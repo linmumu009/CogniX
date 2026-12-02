@@ -1,0 +1,89 @@
+.cx-md {
+  min-width: 0;
+  line-height: 1.72;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+.cx-md > :first-child { margin-top: 0; }
+.cx-md > :last-child { margin-bottom: 0; }
+.cx-md p, .cx-md ul, .cx-md ol, .cx-md blockquote,
+.cx-md .cx-md-table, .cx-md .cx-md-codeblock { margin: .7em 0; }
+.cx-md p, .cx-md blockquote { white-space: pre-line; }
+.cx-md h2, .cx-md h3, .cx-md h4, .cx-md h5, .cx-md h6 {
+  margin: 1.25em 0 .45em;
+  font-size: 1.04em;
+  font-weight: 650;
+  line-height: 1.45;
+}
+.cx-md h2 { font-size: 1.26em; }
+.cx-md h3 { font-size: 1.13em; }
+.cx-md ul, .cx-md ol { padding-inline-start: 1.65em; }
+.cx-md li + li { margin-top: .25em; }
+.cx-md blockquote {
+  padding-inline-start: .9em;
+  margin-inline-start: 0;
+  border-inline-start: 3px solid #a99bbb;
+}
+.cx-md hr { margin: 1.2em 0; border: 0; border-top: 1px solid #a9a3af66; }
+.cx-md :is(code, pre) { font-family: Consolas, "SFMono-Regular", monospace; }
+.cx-md-inline {
+  padding: .12em .32em;
+  border-radius: 4px;
+  background: #9a91aa24;
+  font-size: .9em;
+}
+.cx-md-codeblock {
+  overflow: hidden;
+  border: 1px solid #36333e;
+  border-radius: 10px;
+  color: #f1eef5;
+  background: #24232a;
+}
+.cx-md-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 5px 12px;
+  color: #d6d1de;
+  background: #34313b;
+  font-size: 12px;
+}
+.cx-md-copy {
+  height: auto;
+  margin: 0;
+  padding: 4px 6px;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  font: inherit;
+}
+.cx-md-copy:hover, .cx-md-copy:focus-visible { background: #514958; color: white; }
+.cx-md-copy:focus-visible, .cx-md pre:focus-visible, .cx-md-table:focus-visible {
+  outline: 2px solid #a59ae9;
+  outline-offset: -2px;
+}
+.cx-md pre {
+  max-width: 100%;
+  margin: 0;
+  padding: 13px 15px 15px;
+  overflow-x: auto;
+  white-space: pre;
+  overflow-wrap: normal;
+  font-size: .92em;
+  line-height: 1.55;
+  tab-size: 4;
+}
+.cx-md pre code { color: inherit; background: transparent; white-space: inherit; }
+.cx-md-table { overflow-x: auto; }
+.cx-md-table table { min-width: 40%; border-collapse: collapse; font-size: .94em; }
+.cx-md-table th, .cx-md-table td {
+  padding: .4em .8em;
+  border: 1px solid #9a91aa55;
+  text-align: start;
+  vertical-align: top;
+}
+.cx-md-table th { background: #9a91aa18; font-weight: 650; }
+.cx-md-url { color: inherit; overflow-wrap: anywhere; }

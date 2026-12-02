@@ -1,0 +1,110 @@
+import { createHash } from 'node:crypto';
+import { spawnSync } from 'node:child_process';
+import { createReadStream, createWriteStream, existsSync } from 'node:fs';
+import { cp, mkdir, mkdtemp, readFile, rename, rm, writeFile } from 'node:fs/promises';
+import path from 'node:path';
+import { pipeline } from 'node:stream/promises';
+import { fileURLToPath } from 'node:url';
+
+// Digest shown alongside the official v45.6.0 release asset on GitHub.
+const electronVersion = '45.6.0';
+const expected = 'db3d574a51ccedc5b113002b364a9f5d89def2764dc42f9c3bbcf4fb49759ce9';
+const archiveName = `electron-v${electronVersion}-win32-x64.zip`;
+const root = fileURLToPath(new URL('../', import.meta.url));
+const build = path.join(root, 'build');
+const dist = path.join(root, 'dist');
+
+function run(file, args, options = {}) {
+  const result = spawnSync(file, args, { stdio: 'inherit', cwd: root, ...options });
+  if (result.error) throw result.error;
+  if (result.status !== 0) throw new Error(`${path.basename(file)} exited with ${result.status ?? result.signal}`);
+}
+
+async function acquireRuntime() {
+  const runtime = path.join(build, `electron-${electronVersion}`);
+  if (existsSync(path.join(runtime, 'electron.exe')) &&
+      (await readFile(path.join(runtime, 'version'), 'utf8')).trim().replace(/^v/, '') === electronVersion) return runtime;
+  await mkdir(build, { recursive: true });
+  const temp = await mkdtemp(path.join(build, 'electron-download-'));
+  const archive = process.env.COGNIX_ELECTRON_ZIP || path.join(temp, archiveName);
+  if (!process.env.COGNIX_ELECTRON_ZIP) {
+    const url = `https://github.com/electron/electron/releases/download/v${electronVersion}/${archiveName}`;
+    const response = await fetch(url);
+    if (!response.ok) throw new Error(`Electron download failed: HTTP ${response.status}`);
+    await pipeline(response.body, createWriteStream(archive, { flags: 'wx' }));
+  }
+  const hash = createHash('sha256');
+  for await (const chunk of createReadStream(archive)) hash.update(chunk);
+  if (hash.digest('hex') !== expected) throw new Error('Electron archive SHA-256 does not match the official release.');
+  const extracted = path.join(temp, 'runtime');
+  await mkdir(extracted);
+  run('tar.exe', ['-xf', archive, '-C', extracted]);
+  await rename(extracted, runtime);
+  return runtime;
+}
+
+async function packageApp(runtime, systemOnly, allowPartial) {
+  const appInfo = JSON.parse(await readFile(path.join(root, 'package.json'), 'utf8'));
+  const sourceHarnesses = path.join(build, 'harnesses');
+  if (!systemOnly && !existsSync(sourceHarnesses)) throw new Error('Prepare the CLI distributions with npm run bundle:harnesses first.');
+  const expectedIds = ['codex', 'gemini', 'qwen', 'stepcode'];
+  const bundled = [];
+  if (!systemOnly) {
+    for (const id of expectedIds) {
+      const metadata = path.join(sourceHarnesses, id, 'distribution.json');
+      if (existsSync(metadata)) {
+        const item = JSON.parse(await readFile(metadata, 'utf8'));
+        if (item.id !== id || !item.version) throw new Error('Invalid distribution metadata for ' + id);
+        bundled.push(item);
+      } else if (!allowPartial) {
+        throw new Error('Missing bundled CLI: ' + id + '. Run npm run bundle:harnesses or select --available explicitly.');
+      }
+    }
+    if (!bundled.length) throw new Error('No prepared CLI distributions found.');
+  }
+  await mkdir(dist, { recursive: true });
+  const staging = await mkdtemp(path.join(dist, '.staging-'));
+  const resources = path.join(staging, 'resources');
+  const app = path.join(resources, 'app');
+  await cp(runtime, staging, { recursive: true });
+  await mkdir(app, { recursive: true });
+  for (const folder of ['renderer', 'desktop']) {
+    await cp(path.join(root, folder), path.join(app, folder), { recursive: true, filter: f => !f.endsWith('.test.cjs') });
+  }
+  await mkdir(path.join(app, 'native'));
+  await cp(path.join(root, 'native', 'events.cjs'), path.join(app, 'native', 'events.cjs'));
+  await writeFile(path.join(app, 'package.json'), JSON.stringify({
+    name: appInfo.name, productName: appInfo.productName, version: appInfo.version, main: appInfo.main
+  }, null, 2));
+  await mkdir(path.join(resources, 'bin'));
+  await cp(path.join(root, 'native', 'target', 'release', 'cognix-bridge.exe'), path.join(resources, 'bin', 'cognix-bridge.exe'));
+  const packagedHarnesses = path.join(resources, 'harnesses');
+  if (!systemOnly) await cp(sourceHarnesses, packagedHarnesses, { recursive: true });
+  await mkdir(packagedHarnesses, { recursive: true });
+  await cp(path.join(root, 'scripts', 'provision-harness.ps1'), path.join(packagedHarnesses, 'provision-harness.ps1'));
+  await writeFile(path.join(staging, 'distribution.json'), JSON.stringify({
+    product: appInfo.productName, version: appInfo.version, electron: electronVersion, platform: 'win32-x64', harnesses: bundled
+  }, null, 2) + '\n');
+  await rm(path.join(resources, 'default_app.asar'), { force: true });
+  await rename(path.join(staging, 'electron.exe'), path.join(staging, 'CogniX.exe'));
+  if (existsSync(path.join(staging, 'electron_wer.dll'))) await rename(path.join(staging, 'electron_wer.dll'), path.join(staging, 'CogniX_wer.dll'));
+  const release = `CogniX-${appInfo.version}-win-x64${systemOnly ? '-local' : bundled.length < expectedIds.length ? '-partial' : ''}`;
+  let destination = path.join(dist, release);
+  for (let n = 2; existsSync(destination); n++) destination = path.join(dist, release + '-' + n);
+  await rename(staging, destination);
+  const archive = destination + '.zip';
+  run('tar.exe', ['-a', '-cf', archive, '-C', dist, path.basename(destination)]);
+  console.log(path.join(destination, 'CogniX.exe'), '\n' + archive);
+}
+
+try {
+  if (process.platform !== 'win32' || process.arch !== 'x64') throw new Error('This distribution targets Windows x64.');
+  const command = process.argv[2];
+  if (!['start', 'package'].includes(command)) throw new Error('Usage: node scripts/windows.mjs start | package [--system-only]');
+  const runtime = await acquireRuntime();
+  if (command === 'start') run(path.join(runtime, 'electron.exe'), [root]);
+  else await packageApp(runtime, process.argv.includes('--system-only'), process.argv.includes('--available'));
+} catch (error) {
+  console.error(error.message);
+  process.exitCode = 1;
+}

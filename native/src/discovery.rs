@@ -1,0 +1,205 @@
+use std::{
+    env,
+    fs,
+    io::Read,
+    path::{Path, PathBuf},
+    process::{Command, Stdio},
+    thread,
+    time::{Duration, Instant},
+};
+
+#[cfg(windows)]
+use std::os::windows::process::CommandExt;
+
+pub const IDS: [&str; 4] = ["codex", "gemini", "stepcode", "qwen"];
+
+pub struct Program {
+    bin: PathBuf,
+    prefix: Vec<String>,
+    source: &'static str,
+}
+
+impl Program {
+    fn native(bin: PathBuf, source: &'static str) -> Self {
+        Self { bin, prefix: Vec::new(), source }
+    }
+
+    pub fn interactive_command(&self) -> Command {
+        let mut cmd = Command::new(&self.bin);
+        cmd.args(&self.prefix);
+        cmd
+    }
+
+    pub fn command(&self) -> Command {
+        let mut cmd = self.interactive_command();
+        #[cfg(windows)]
+        cmd.creation_flags(0x08000000); // CREATE_NO_WINDOW
+        cmd
+    }
+}
+
+fn is_executable(path: &Path) -> bool {
+    let Ok(meta) = fs::metadata(path) else {
+        return false;
+    };
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        meta.is_file() && meta.permissions().mode() & 0o111 != 0
+    }
+    #[cfg(not(unix))]
+    {
+        meta.is_file()
+    }
+}
+
+fn filename(name: &str) -> String {
+    format!("{name}{}", env::consts::EXE_SUFFIX)
+}
+
+fn library_root(variable: &str) -> Option<PathBuf> {
+    env::var_os(variable).map(PathBuf::from).filter(|root| root.is_absolute())
+}
+
+fn library_entry(
+    root: &Path,
+    id: &str,
+    packaged_node: Option<&Path>,
+    source: &'static str,
+) -> Option<Program> {
+    let entry = root.join(id);
+    let native = entry.join(filename(id));
+    if is_executable(&native) {
+        return Some(Program::native(native, source));
+    }
+    if id == "stepcode" {
+        return None;
+    }
+    // Per-ID installs publish the whole directory atomically. Distribution
+    // bundles can also share one launchers/ directory and one Node executable.
+    let launcher = [entry.join("launch.cjs"), root.join("launchers").join(format!("{id}.cjs"))]
+        .into_iter().find(|path| path.is_file())?;
+    let node = root.join(filename("node"));
+    let node = std::iter::once(node.as_path()).chain(packaged_node)
+        .find(|path| is_executable(path))?;
+    Some(Program {
+        bin: node.to_owned(),
+        prefix: vec![launcher.to_string_lossy().into_owned()],
+        source,
+    })
+}
+
+fn managed_program(id: &str) -> Option<Program> {
+    let packaged = library_root("COGNIX_HARNESS_DIR");
+    if let Some(user) = library_root("COGNIX_USER_HARNESS_DIR") {
+        let shared_node = packaged.as_ref().map(|root| root.join(filename("node")));
+        if let Some(program) = library_entry(&user, id, shared_node.as_deref(), "已安装到 CogniX") {
+            return Some(program);
+        }
+    }
+    library_entry(packaged.as_deref()?, id, None, "随应用安装")
+}
+
+// npm's .cmd shims use cmd.exe for argument expansion. Instead, start Node
+// directly and import the bin entry declared in the installed official package.
+#[cfg(windows)]
+const NPM_LAUNCH: &str = r#"
+const fs = require('node:fs');
+const path = require('node:path');
+const {pathToFileURL} = require('node:url');
+const [directory, id, ...args] = process.argv.slice(1);
+const manifest = JSON.parse(fs.readFileSync(path.join(directory, 'package.json'), 'utf8'));
+const binary = path.resolve(directory, typeof manifest.bin === 'string' ? manifest.bin : manifest.bin[id]);
+process.argv = [process.execPath, binary, ...args];
+import(pathToFileURL(binary).href).catch(error => { console.error(error.message); process.exitCode = 1; });
+"#;
+
+#[cfg(windows)]
+fn npm_shim(name: &str, dir: &PathBuf, paths: &[PathBuf]) -> Option<Program> {
+    if !dir.join(format!("{name}.cmd")).is_file() {
+        return None;
+    }
+    let package = match name {
+        "codex" => "@openai/codex",
+        "gemini" => "@google/gemini-cli",
+        "qwen" => "@qwen-code/qwen-code",
+        _ => return None,
+    };
+    let package_dir = dir.join("node_modules").join(package);
+    if !package_dir.join("package.json").is_file() {
+        return None;
+    }
+    let bin = std::iter::once(dir).chain(paths.iter())
+        .map(|dir| dir.join("node.exe"))
+        .find(|node| is_executable(node))?;
+    Some(Program {
+        bin,
+        prefix: vec![
+            "-e".into(), NPM_LAUNCH.into(), "--".into(),
+            package_dir.to_string_lossy().into_owned(), name.into(),
+        ],
+        source: "本机 npm",
+    })
+}
+
+pub fn resolve(id: &str) -> Result<Program, String> {
+    let name = match id {
+        "stepcode" => "step",
+        "codex" | "qwen" | "gemini" => id,
+        _ => return Err("未知的 CLI".into()),
+    };
+    if let Some(program) = managed_program(id) {
+        return Ok(program);
+    }
+    let paths: Vec<_> = env::split_paths(&env::var_os("PATH").unwrap_or_default())
+        .filter(|path| path.is_absolute()).collect();
+    for dir in &paths {
+        let bin = dir.join(filename(name));
+        if is_executable(&bin) {
+            return Ok(Program::native(bin, "系统 PATH"));
+        }
+        #[cfg(windows)]
+        if let Some(program) = npm_shim(name, dir, &paths) {
+            return Ok(program);
+        }
+    }
+    Err(format!("未找到 {name}，请安装 CLI 并重启 CogniX，或使用包含该 CLI 的发行包。"))
+}
+
+fn check_gemini_flags(program: &Program) -> Result<(), String> {
+    let mut child = program.command().arg("--help")
+        .stdin(Stdio::null()).stderr(Stdio::null()).stdout(Stdio::piped())
+        .spawn().map_err(|e| e.to_string())?;
+    let output = child.stdout.take().unwrap();
+    let reader = thread::spawn(move || {
+        let mut bytes = Vec::new();
+        output.take(1024 * 1024).read_to_end(&mut bytes).map(|_| bytes)
+    });
+    let deadline = Instant::now() + Duration::from_secs(16);
+    loop {
+        match child.try_wait() {
+            Ok(Some(status)) if status.success() => break,
+            Ok(Some(status)) => return Err(format!("Gemini CLI 启动失败 ({status})")),
+            Ok(None) if Instant::now() < deadline => thread::sleep(Duration::from_millis(40)),
+            _ => {
+                let _ = child.kill();
+                let _ = child.wait();
+                return Err("Gemini CLI 检测超时，请在终端检查 gemini --help。".into());
+            }
+        }
+    }
+    let bytes = reader.join().map_err(|_| "无法读取 Gemini CLI 帮助")?.map_err(|e| e.to_string())?;
+    let help = String::from_utf8_lossy(&bytes);
+    if !help.contains("stream-json") || !help.contains("--resume") {
+        return Err("已安装的 Gemini CLI 不支持流式输出或恢复会话，请升级后刷新。".into());
+    }
+    Ok(())
+}
+
+pub fn readiness(id: &str) -> Result<&'static str, String> {
+    let program = resolve(id)?;
+    if id == "gemini" {
+        check_gemini_flags(&program)?;
+    }
+    Ok(program.source)
+}

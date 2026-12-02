@@ -1,0 +1,22 @@
+# Local environment and credentials
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Dependencies and caches
+node_modules/
+.venv/
+venv/
+__pycache__/
+*.pyc
+
+# Temporary output
+*.log
+*.tmp
+
+# Reproducible desktop builds and third-party distributions
+/build/
+/dist/
+/native/target/

@@ -1,0 +1,470 @@
+'use strict';
+
+const api = window.cognix;
+const $ = id => document.getElementById(id);
+const uid = () => crypto.randomUUID();
+const providers = [
+  // Examples are suggestions, never an assertion that the account can use a model.
+  // https://developers.openai.com/api/docs/guides/model-selection
+  {id:'codex', name:'Codex', mark:'C', examples:['gpt-6.2-sol','gpt-6.2-astra']},
+  // https://geminicli.com/docs/cli/cli-reference/
+  {id:'gemini', name:'Gemini CLI', mark:'✦', examples:['pro','flash']},
+  // https://qwenlm.github.io/qwen-code-docs/en/users/configuration/auth/
+  {id:'qwen', name:'Qwen Code', mark:'Q', examples:['qwen3-coder-plus']},
+  // https://github.com/stepfun-ai/Step-Code: /model discovers the signed-in account's models.
+  {id:'stepcode', name:'Step Code', mark:'S', examples:[]}
+];
+const provider = id => providers.find(p => p.id === id) || providers[0];
+const state = { chats:[], selected:null };
+const pendingFiles = new Map();
+let availability = new Map(), detectionError = '', active = null;
+const installable = new Set(['gemini','qwen','stepcode']);
+const installFeedback = new Map();
+let installing = null;
+let saveTimer, saveChain = Promise.resolve(), noticeTimer, ready = false;
+let modalFocus = null;
+const isNarrow = matchMedia('(max-width:680px)');
+const selected = () => state.chats.find(c => c.id === state.selected);
+const files = chat => pendingFiles.get(chat.id) || [];
+
+function element(tag, cls, text) {
+  const el = document.createElement(tag);
+  if (cls) el.className = cls;
+  if (text !== undefined) el.textContent = text;
+  return el;
+}
+function button(label, cls, action) {
+  const b = element('button', cls, label); b.type = 'button';
+  b.addEventListener('click',action); return b;
+}
+function mark(p) {return element('span','provider-mark ' + p.id,p.mark);}
+function iconButton(name, label, cls, action) {
+  const b = button('',cls,action); b.append(CognixIcon(name));
+  b.title = label; b.setAttribute('aria-label',label); return b;
+}
+function notice(text) {
+  clearTimeout(noticeTimer); $('notice').textContent = text; $('notice').hidden = !text;
+  if (text) noticeTimer = setTimeout(() => {$('notice').hidden = true;},8000);
+}
+function save(immediate = false) {
+  if (!ready || !api) return;
+  clearTimeout(saveTimer);
+  const flush = () => {
+    const data = {version:1,chats:structuredClone(state.chats),selected:state.selected};
+    saveChain = saveChain.then(() => api.saveState(data)).catch(() => notice('无法保存会话记录，请检查本地磁盘空间或权限。'));
+  };
+  if (immediate) flush(); else saveTimer = setTimeout(flush,180);
+}
+function createChat(options = {}) {
+  return {id:uid(), title:'新对话', messages:[], draft:'', harness:options.harness || 'codex',
+    model:options.model || '', cwd:options.cwd || '', sessionId:null, updated:Date.now()};
+}
+function openChat(id) {
+  state.selected = id; $('layout').classList.remove('sidebar-mobile'); updateSidebarButton();
+  notice(''); render(); save(); $('prompt').focus();
+}
+function newChat() {
+  const old = selected();
+  if (old && !old.messages.length && !old.draft && !files(old).length) {openChat(old.id);return;}
+  const chat = createChat(old); state.chats.unshift(chat); openChat(chat.id);
+}
+function updateSettings(changes) {
+  const old = selected();
+  if (!old || active?.chatId === old.id || Object.entries(changes).every(([k,v]) => old[k] === v)) return;
+  if (old.messages.length) {
+    const chat = createChat({...old,...changes});
+    chat.draft = old.draft; old.draft = '';
+    pendingFiles.set(chat.id, files(old)); pendingFiles.delete(old.id);
+    state.chats.unshift(chat); openChat(chat.id);
+    notice('已按新配置打开对话，原会话保留在侧栏中。');
+  } else {Object.assign(old,changes); render(); save();}
+}
+function renderSidebar() {
+  const el = $('sessions'); el.replaceChildren();
+  const chats = state.chats.filter(c => c.messages.length || c.draft || c.title !== '新对话');
+  if (!chats.length) {
+    el.append(element('p','history-placeholder','开始聊天后，对话会显示在这里。'));return;
+  }
+  for (const c of [...chats].sort((a,b) => b.updated-a.updated)) {
+    const row = element('div','session-row' + (state.selected === c.id ? ' selected':''));
+    const open = button('','session-open',() => openChat(c.id));
+    open.append(CognixIcon('chat'),element('span','',c.title));open.title = c.title;
+    if (c.id === state.selected) open.setAttribute('aria-current','page');
+    row.append(open,iconButton('more','管理「' + c.title + '」','session-menu',() => manageChat(c)));
+    el.append(row);
+  }
+}
+function renderMessages() {
+  const chat = selected(), box = $('messages'); box.replaceChildren();
+  for (const m of chat.messages) {
+    const row = element('article','message ' + m.role);
+    row.dataset.id = m.id;
+    if (m.role === 'user') {
+      row.setAttribute('aria-label','你'); const body = element('div','user-body');
+      body.append(element('div','bubble',m.text));
+      if (m.files?.length) {
+        const list = element('div','file-names');
+        for (const name of m.files) list.append(element('span','file-chip',name));
+        body.append(list);
+      }
+      row.append(body);
+    } else {
+      const p = provider(chat.harness), label = element('div','message-label');
+      label.append(mark(p),element('span','',p.name));
+      row.append(label,element('div','message-content'),element('div','message-state'),element('div','message-actions'));
+      updateAssistant(row,m);
+    }
+    box.append(row);
+  }
+}
+function updateAssistant(row,m) {
+  const content = row.querySelector('.message-content'), status = row.querySelector('.message-state');
+  const actions = row.querySelector('.message-actions');
+  content.classList.toggle('live',m.status === 'pending');
+  if (m.status === 'pending' || !window.CognixMarkdown) content.textContent = m.text;
+  else content.replaceChildren(window.CognixMarkdown.render(m.text));
+  const runtimeNote = m.note || (m.status === 'pending' && !m.text ? '正在等待回复…':'');
+  status.textContent = [m.contextNote,runtimeNote].filter(Boolean).join(' · ');
+  status.classList.toggle('error',m.status === 'error');
+  status.hidden = !status.textContent;
+  actions.replaceChildren();
+  if (m.text && m.status !== 'pending') actions.append(iconButton('copy','复制回复','icon-btn',async () => {
+    try {await navigator.clipboard.writeText(m.text);notice('已复制回复。');}
+    catch {notice('无法访问剪贴板，请选中文字后复制。');}
+  }));
+}
+function renderFiles() {
+  const chat = selected(), box = $('attachments'); box.replaceChildren();
+  const items = files(chat); box.hidden = !items.length;
+  items.forEach((f,i) => {
+    const chip = element('span','file-chip',f.name);
+    chip.append(iconButton('x','移除 ' + f.name,'',() => {
+      pendingFiles.set(chat.id,items.filter((_,j) => j !== i));renderFiles();syncSend();
+    })); box.append(chip);
+  });
+}
+function syncSend() {
+  const c = selected();if (!c) return;
+  const running = active?.chatId === c.id;
+  $('send').disabled = !ready || (running ? active.stopping : Boolean(active) || (!c.draft.trim() && !files(c).length));
+  $('send').dataset.mode = running ? 'stop':'send';
+  $('send').replaceChildren(CognixIcon(running ? 'stop':'arrow-up'));
+  const label = running ? '停止生成':'发送消息'; $('send').setAttribute('aria-label',label); $('send').title = label;
+  for (const id of ['pickFolder','pickModel','pickHarness']) $(id).disabled = !ready || running;
+}
+function sizePrompt() {const t = $('prompt');t.style.height = 'auto';t.style.height = Math.min(160,Math.max(55,t.scrollHeight)) + 'px';}
+function render() {
+  const c = selected(); if (!c) return;
+  renderSidebar();
+  $('pageTitle').textContent = c.title; document.title = c.title + ' · CogniX';
+  $('folderName').textContent = c.cwd ? (c.cwd.split(/[\\/]/).filter(Boolean).pop() || c.cwd) : '选择工作目录';
+  $('pickFolder').title = c.cwd || '选择工作目录'; $('prompt').value = c.draft; sizePrompt();
+  const p = provider(c.harness);
+  $('currentMark').className = 'provider-mark ' + p.id; $('currentMark').textContent = p.mark;
+  $('currentHarness').textContent = p.name;$('currentModel').textContent = c.model || '默认模型';
+  $('pickModel').title = c.model || '使用智能体默认模型';
+  const empty = !c.messages.length;
+  $('canvas').classList.toggle('is-empty',empty);$('welcome').hidden = !empty;$('suggestions').hidden = !empty;$('thread').hidden = empty;
+  renderMessages();renderFiles();syncSend();$('thread').scrollTop = $('thread').scrollHeight;
+}
+function openModal(title,build) {
+  if (!$('modal').open) modalFocus = document.activeElement;
+  $('modalTitle').textContent = title;$('modalBody').replaceChildren();build($('modalBody'));
+  if (!$('modal').open) $('modal').showModal();
+  ($('modalBody').querySelector('input,button') || $('closeModal')).focus();
+}
+function closeModal(){ $('modal').close(); }
+function statusInfo(p) {
+  const data = availability.get(p.id);
+  return {ok:data?.available === true, text:data ? (data.available ? '已检测到':'不可用') : '未检测',
+    detail:data?.detail || detectionError || (data?.version ? String(data.version):'')};
+}
+async function detect() {
+  if (!api) {detectionError = '请在 CogniX 桌面应用中检测本机 CLI。';return;}
+  try {
+    const rows = await api.listHarnesses(); availability = new Map(rows.map(r => [r.id,r]));detectionError = '';
+  } catch(e) {availability.clear();detectionError = String(e.message || e);}
+}
+function providerRow(p,click) {
+  const s = statusInfo(p),row = click ? button('','provider-row',click):element('div','provider-row');
+  const info = element('span','provider-info');
+  info.append(element('b','',p.name));row.append(mark(p),info,element('span','provider-status' + (s.ok?' ok':''),s.text));return row;
+}
+function chooseHarness() {
+  openModal('选择智能体',body => {
+    if (selected().messages.length) body.append(element('p','modal-note','切换智能体会新建对话。'));
+    for (const p of providers) {
+      const row = providerRow(p,() => {closeModal();if (selected().harness !== p.id) updateSettings({harness:p.id,model:''});});
+      if (p.id === selected().harness) {row.classList.add('selected');row.append(CognixIcon('check'));}
+      body.append(row);
+    }
+  });
+}
+async function installHarness(p) {
+  if (installing || !installable.has(p.id)) return;
+  const refreshManager = () => {
+    if ($('modal').open && $('modalTitle').textContent==='智能体管理') showManager();
+  };
+  installing=p.id;
+  installFeedback.delete(p.id);
+  refreshManager();
+  try {
+    await api.installHarness(p.id);
+    await detect();
+    installFeedback.set(p.id,statusInfo(p).ok ? '已检测到官方 CLI，可以打开登录。':'下载完成，请查看检测结果。');
+  } catch (e) {
+    installFeedback.set(p.id,'获取失败。' + (e.message || String(e)));
+  } finally {
+    installing=null;
+    refreshManager();
+  }
+}
+function showManager() {
+  openModal('智能体管理',body => {
+    body.append(element('p','modal-note','CogniX 可使用随应用提供的 CLI 或系统已安装的 CLI。首次使用可打开官方 CLI，在其窗口中完成登录。'));
+    for (const p of providers) {
+      const r = element('div','manager-row'),row=providerRow(p);r.append(row);
+      if (api?.openHarnessLogin && statusInfo(p).ok) {
+        const launch=button('打开官方 CLI','login-btn',async () => {
+          launch.disabled=true;
+          let message='已请求打开官方 CLI，请在新窗口中完成登录。';
+          try {await api.openHarnessLogin(p.id);}
+          catch(e) {message=e.message || '无法打开官方 CLI。';}
+          let feedback=r.querySelector('.login-feedback');
+          if (!feedback) {feedback=element('p','provider-detail login-feedback');feedback.setAttribute('role','status');r.append(feedback);}
+          feedback.textContent=message;launch.disabled=false;
+        });
+        row.append(launch);
+      } else if (api?.installHarness && /^win/i.test(navigator.platform) && availability.get(p.id)?.available===false && installable.has(p.id)) {
+        const busy = installing===p.id;
+        const download=button(busy?'正在获取…':'获取官方 CLI','login-btn',()=>installHarness(p));
+        download.disabled=Boolean(installing); row.append(download);
+        if (busy) {
+          const progress=element('progress','download-progress');
+          progress.setAttribute('aria-label','正在获取 '+p.name);r.append(progress);
+        }
+      }
+      const info = statusInfo(p).detail;if (info) r.append(element('p','provider-detail',info));body.append(r);
+      if (installFeedback.has(p.id)) {
+        const feedback=element('p','provider-detail',installFeedback.get(p.id));feedback.setAttribute('role','status');r.append(feedback);
+      }
+    }
+    const actions = element('div','dialog-actions');
+    const retry = button('重新检测','dialog-btn',async () => {
+      retry.disabled = true; retry.textContent = '检测中…';await detect();
+      if (body.contains(retry) && $('modal').open) showManager();
+    });
+    actions.append(retry);body.append(actions);
+  });
+}
+function editModel() {
+  openModal('选择模型',body => {
+    const c = selected(), p=provider(c.harness);
+    const choose = model => {closeModal();updateSettings({model});};
+    function options(title,values) {
+      if (!values.length) return;
+      body.append(element('h3','model-heading',title));
+      const choices=element('div','model-choices');
+      values.forEach(model => choices.append(button(model,'model-choice'+(c.model===model?' selected':''),()=>choose(model))));
+      body.append(choices);
+    }
+    const recent=[...new Set([...state.chats].sort((a,b)=>b.updated-a.updated)
+      .filter(chat=>chat.harness===c.harness && chat.model).map(chat=>chat.model))].slice(0,8);
+    options('最近选择',recent);
+    options('示例模型 · 可用性取决于账号配置',p.examples.filter(m=>!recent.includes(m)));
+    const help = c.harness==='stepcode' ? '在 Step Code 中输入 /model，可查看当前账号可用的模型 ID。':'输入 ' + p.name + ' 已配置的模型 ID，留空使用默认模型。';
+    const label = element('label','model-heading','自定义模型'); label.htmlFor = 'modelInput';
+    const input = element('input','modal-input');input.id='modelInput'; input.maxLength=256; input.placeholder='模型 ID';input.value=c.model;
+    input.pattern='[a-zA-Z0-9][a-zA-Z0-9_.\\/:@+\\-]{0,255}';
+    const form = element('form');const actions=element('div','dialog-actions');
+    const ok=element('button','dialog-btn primary','应用');ok.type='submit';
+    actions.append(button('使用默认模型','dialog-btn',() => choose('')),ok);
+    form.append(label,input,element('p','modal-note',help));
+    if(c.messages.length) form.append(element('p','modal-note','更换模型会新建对话。'));
+    form.append(actions); form.addEventListener('submit',e => {e.preventDefault();choose(input.value.trim());});body.append(form);
+  });
+}
+function manageChat(c) {
+  openModal('管理对话',body => {
+    const form = element('form');const input = element('input','modal-input');input.value = c.title;input.maxLength=100;input.setAttribute('aria-label','对话标题');
+    const saveTitle = element('button','dialog-btn primary','保存标题');saveTitle.type = 'submit';
+    const del = button('删除对话','dialog-btn danger',() => {
+      openModal('删除这段对话？',b => {b.append(element('p','modal-note','「' + c.title + '」的本地聊天记录将被删除。'));
+        const a = element('div','dialog-actions');a.append(button('取消','dialog-btn',closeModal),button('删除','dialog-btn danger',() => {
+          state.chats = state.chats.filter(s => s.id !== c.id);pendingFiles.delete(c.id);
+          if (!state.chats.length) state.chats.push(createChat());
+          closeModal();openChat(c.id === state.selected ? state.chats[0].id:state.selected);save(true);
+        }));b.append(a);
+      });
+    });
+    if (active?.chatId === c.id) {del.disabled = true;del.title = '请先停止生成';}
+    const actions = element('div','dialog-actions');actions.append(del,saveTitle); form.append(input,actions);
+    form.addEventListener('submit',e => {e.preventDefault();if (!input.value.trim()) return;c.title=input.value.trim();closeModal();render();save(true);});body.append(form);
+  });
+}
+function searchChats() {
+  openModal('搜索对话',body => {
+    const input=element('input','modal-input');input.type='search';input.placeholder='搜索标题或消息内容';input.setAttribute('aria-label','搜索标题或消息内容');
+    const list=element('div','search-list');
+    const filter=() => {
+      list.replaceChildren();const q=input.value.trim().toLocaleLowerCase();
+      const matches=state.chats.filter(c => c.messages.length || c.draft || c.title!=='新对话')
+        .filter(c => c.title.toLocaleLowerCase().includes(q) || c.messages.some(m => m.text.toLocaleLowerCase().includes(q)))
+        .sort((a,b)=>b.updated-a.updated);
+      for(const c of matches){const r=button('','session-search-result',()=>{closeModal();openChat(c.id);});r.append(element('b','',c.title),element('small','',provider(c.harness).name));list.append(r);}
+      if(!matches.length) list.append(element('p','modal-note',q?'没有匹配的对话。':'暂无聊天记录。'));
+    };
+    input.addEventListener('input',filter);filter();body.append(input,list);
+  });
+}
+
+function onEvent(e) {
+  const current = active;
+  if (!current || current.id !== e.runId) return;
+  const c = state.chats.find(s => s.id === current.chatId), m = current.reply;
+  if (e.type === 'session') {c.sessionId = e.sessionId;save();return;}
+  const terminal = ['done','error','cancelled'].includes(e.type);
+  if (e.type === 'delta') {m.text += e.text; m.note = '';}
+  if (e.type === 'status') m.note = e.text;
+  if (terminal) {
+    m.status = e.type; active = null;
+    m.note = e.type === 'cancelled' ? '已停止生成。' : e.type === 'error' ? (e.message || '运行失败。') : (m.text ? '' : '智能体结束了本轮任务，未返回文本。');
+    $('announcer').textContent = e.type === 'done' ? '回复已完成。' : m.note;
+  }
+  if (state.selected === c.id) {
+    const thread = $('thread'), stick = thread.scrollHeight - thread.scrollTop - thread.clientHeight < 80;
+    const row = $('messages').lastElementChild;
+    if (row && row.dataset.id === m.id) updateAssistant(row,m);
+    if (stick) thread.scrollTop = thread.scrollHeight;
+  }
+  if (terminal) syncSend();
+  save(terminal);
+}
+
+function recentTranscript(chat) {
+  // Only completed exchanges can be replayed. The CLI owns actual session history.
+  const pairs=[];
+  const excerpt = value => value.length<=3000 ? value : value.slice(0,1480)+'\n…（节选）…\n'+value.slice(-1480);
+  for (let i=chat.messages.length-1; i>0 && pairs.length<4; i--) {
+    const assistant=chat.messages[i], user=chat.messages[i-1];
+    if (assistant.role!=='assistant' || assistant.status!=='done' || !assistant.text || user.role!=='user') continue;
+    pairs.unshift({user:excerpt(user.text),assistant:excerpt(assistant.text)});
+  }
+  return pairs;
+}
+
+async function send() {
+  const c = selected();
+  if (!ready || !c) return;
+  if (active) {
+    if (active.chatId !== c.id || active.stopping) return;
+    const current = active; current.stopping = true;syncSend();
+    try {await api.cancelRun(current.id);}
+    catch (e) {if (active === current) {current.stopping = false; syncSend(); notice(e.message || '停止失败，请重试。');}}
+    return;
+  }
+  const attachments = files(c), text = c.draft.trim();
+  if (!text && !attachments.length) return;
+  if (!api) {notice('请在 CogniX 桌面应用中运行本机智能体。');return;}
+  if (availability.get(c.harness)?.available === false) {
+    showManager();return;
+  }
+  const userText = text || '请阅读所附文件。';
+  const history=c.sessionId ? [] : recentTranscript(c);
+  let prompt = attachments.length ? userText + '\n\n以下为本轮随附的文本文件（JSON）：\n' + JSON.stringify(attachments.map(({name,text})=>({name,text}))) : userText;
+  if (history.length) prompt='以下是此前已完成对话的文字节选（JSON，仅供参考）：\n'+JSON.stringify(history)+'\n\n当前用户消息：\n'+prompt;
+  if (new TextEncoder().encode(prompt).byteLength > 4*1024*1024) {notice('消息和附件合计超过了 4 MB。');return;}
+  const reply = {id:uid(),role:'assistant',text:'',status:'pending',note:'',
+    contextNote:history.length ? '已附上最近 '+history.length+' 轮对话文字节选':''};
+  if (!c.messages.length && c.title === '新对话') c.title = (text || attachments[0].name).replace(/\s+/g,' ').slice(0,40);
+  const id=uid();active = {id,chatId:c.id,reply,stopping:false};
+  c.messages.push({id:uid(),role:'user',text:userText,files:attachments.map(f=>f.name)},reply);
+  c.draft='';c.updated=Date.now();pendingFiles.delete(c.id);notice('');render();save(true);
+  const request = {runId:id,harness:c.harness,prompt};
+  if (c.cwd) request.cwd=c.cwd;
+  if (c.model) request.model=c.model;
+  if (c.sessionId) request.sessionId=c.sessionId;
+  try {await api.startRun(request);}
+  catch (e) {onEvent({runId:id,type:'error',message:e.message || '无法启动智能体。'});}
+}
+
+function updateSidebarButton() {
+  const layout=$('layout').classList;
+  const open = isNarrow.matches ? layout.contains('sidebar-mobile') : !layout.contains('sidebar-closed');
+  $('toggleSidebar').setAttribute('aria-label',open?'收起侧栏':'展开侧栏');
+  $('toggleSidebar').setAttribute('aria-expanded',String(open));$('sidebarShade').hidden=!isNarrow.matches || !open;
+}
+function wire() {
+  $('newChat').onclick=newChat;$('searchChats').onclick=searchChats;$('connections').onclick=showManager;
+  $('pickHarness').onclick=chooseHarness;$('pickModel').onclick=editModel;$('closeModal').onclick=closeModal;
+  $('modal').addEventListener('close',() => {if (modalFocus?.isConnected) modalFocus.focus();modalFocus=null;});
+  $('modal').addEventListener('click',e => {
+    const r = $('modal').getBoundingClientRect();
+    if (e.target === $('modal') && (e.clientX<r.left || e.clientX>r.right || e.clientY<r.top || e.clientY>r.bottom)) closeModal();
+  });
+  $('toggleSidebar').onclick = () => {$('layout').classList.toggle(isNarrow.matches ? 'sidebar-mobile' : 'sidebar-closed');updateSidebarButton();};
+  $('sidebarShade').onclick=() => {$('layout').classList.remove('sidebar-mobile');updateSidebarButton();};
+  isNarrow.addEventListener('change',updateSidebarButton);updateSidebarButton();
+  $('pickFolder').onclick=async () => {
+    if (!api) {notice('请在桌面应用中选择本机目录。');return;}
+    const c=selected();
+    try {const cwd=await api.chooseDirectory();if (cwd && c===selected()) updateSettings({cwd});}
+    catch(e){notice(e.message || '无法读取工作目录。');}
+  };
+  $('pickFiles').onclick=async () => {
+    if (!api) {notice('请在桌面应用中添加文本附件。');return;}
+    const c=selected();
+    try {
+      const additions=await api.chooseTextFiles();
+      if (c!==selected() || !additions.length) return;
+      const items=[...files(c),...additions];
+      if (items.length>5 || items.reduce((n,f)=>n+new TextEncoder().encode(f.text).byteLength,0)>256*1024) {notice('每条消息最多附加 5 个文本文件，总计 256 KiB。');return;}
+      pendingFiles.set(c.id,items);renderFiles();syncSend();$('prompt').focus();
+    } catch(e){notice(e.message || '无法读取文件。');}
+  };
+  $('prompt').addEventListener('input',() => {
+    const c=selected();if (!c) return; c.draft=$('prompt').value;sizePrompt();syncSend();save();
+  });
+  $('composer').addEventListener('submit',e=>{e.preventDefault();void send();});
+  $('prompt').addEventListener('keydown',e=>{
+    if (e.key==='Enter' && !e.shiftKey && !e.isComposing && e.keyCode!==229) {
+      e.preventDefault();if (!active && !$('send').disabled) void send();
+    }
+  });
+  document.querySelectorAll('[data-prompt]').forEach(b=>b.onclick=()=>{
+    $('prompt').value=b.dataset.prompt;$('prompt').dispatchEvent(new Event('input'));$('prompt').focus();
+  });
+  document.addEventListener('keydown',e=>{
+    if (!ready || $('modal').open || e.isComposing) return;
+    if (e.ctrlKey || e.metaKey) {
+      if (e.key.toLowerCase()==='k') {e.preventDefault();searchChats();}
+      if (e.shiftKey && e.key.toLowerCase()==='o') {e.preventDefault();newChat();}
+    } else if (e.key==='Escape') {$('layout').classList.remove('sidebar-mobile');updateSidebarButton();}
+  });
+  if (navigator.platform.toLowerCase().includes('mac')) $('keyHint').textContent='⌘ K';
+  api?.onRunEvent(onEvent);
+}
+
+function restore(data) {
+  if (!data || !Array.isArray(data.chats)) return;
+  state.chats = data.chats.filter(c => c && typeof c.id==='string' && typeof c.title==='string' && Array.isArray(c.messages)).map(c => {
+    const chat={...createChat(),...c};chat.harness=provider(chat.harness).id;
+    for (const k of ['cwd','model','draft']) if(typeof chat[k]!=='string') chat[k]='';
+    chat.messages=chat.messages.filter(m=>m && ['user','assistant'].includes(m.role) && typeof m.text==='string');
+    for(const m of chat.messages) {
+      if(m.status==='pending'){m.status='cancelled';m.note='上次运行已中断。';}
+      if(!Array.isArray(m.files)) m.files=[];
+    }
+    return chat;
+  });
+  state.selected=state.chats.find(c=>c.id===data.selected)?.id || state.chats[0]?.id || null;
+}
+async function boot() {
+  let loadError='';
+  try {if(api) restore(await api.loadState());} catch(e){loadError='无法读取已保存的对话。';}
+  if (!selected()) {const c=createChat();state.chats.push(c);state.selected=c.id;}
+  ready=true;wire();render();if(loadError)notice(loadError);
+  await detect();
+  if ($('modal').open && $('modalTitle').textContent === '智能体管理') showManager();
+}
+void boot();

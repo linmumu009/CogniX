@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>CogniX · 对话工作台</title>
+  <link rel="stylesheet" href="./styles.css">
+  <link rel="stylesheet" href="./markdown.css">
+  <script defer src="./icons.js"></script>
+  <script defer src="./markdown.js"></script>
+  <script defer src="./app.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#prompt">跳到消息输入框</a>
+  <div id="layout">
+    <aside id="sidebar" aria-label="对话导航">
+      <div class="brand"><span class="brand-logo" data-icon="brand"></span><span>Cogni<span class="brand-x">X</span></span></div>
+      <button class="new-chat" id="newChat"><i data-icon="square-plus"></i><span>新建对话</span><i class="new-plus" data-icon="plus"></i></button>
+      <button class="nav-action" id="searchChats"><i data-icon="search"></i><span>搜索对话</span><kbd id="keyHint">Ctrl K</kbd></button>
+      <div class="history-heading">历史对话</div>
+      <nav id="sessions" aria-label="历史对话"></nav>
+      <div class="sidebar-footer"><button id="connections" class="nav-action"><i data-icon="sliders"></i><span>智能体管理</span><i data-icon="chevron-right"></i></button></div>
+    </aside>
+    <button id="sidebarShade" aria-label="收起侧栏" hidden></button>
+    <main id="main">
+      <header><div class="page-title"><button class="icon-btn" id="toggleSidebar" aria-label="收起侧栏" title="切换侧栏"><i data-icon="panel"></i></button><span class="header-divider"></span><span id="pageTitle">新对话</span></div>
+        <button id="pickFolder" class="folder-btn"><i data-icon="folder"></i><span id="folderName">选择工作目录</span></button>
+      </header>
+      <div id="canvas" class="is-empty">
+        <div id="welcome" class="welcome">
+          <div class="welcome-mark" aria-hidden="true"><span data-icon="brand"></span></div>
+          <h1>今天想做点什么？</h1>
+          <p>选择一个智能体，从一句话开始。</p>
+        </div>
+        <div id="thread" tabindex="-1" aria-label="对话内容" hidden><div id="messages" class="content-width"></div></div>
+        <section class="compose-area content-width" aria-label="消息输入">
+          <div id="notice" role="status" hidden></div>
+          <form id="composer">
+            <div id="attachments" aria-label="待发送的附件" hidden></div>
+            <label class="sr-only" for="prompt">输入消息</label>
+            <textarea id="prompt" rows="2" placeholder="输入消息，或描述你想完成的任务…" spellcheck="false"></textarea>
+            <div class="compose-tools">
+              <button type="button" id="pickFiles" class="icon-btn attach-btn" title="添加文本附件" aria-label="添加文本附件"><i data-icon="plus"></i></button>
+              <button type="button" id="pickHarness" class="tool-pill" aria-haspopup="dialog"><span class="provider-mark" id="currentMark">C</span><span id="currentHarness">Codex</span><i data-icon="chevron-down"></i></button>
+              <span class="tool-divider"></span>
+              <button type="button" id="pickModel" class="tool-pill model-pill" aria-haspopup="dialog"><i data-icon="layers"></i><span id="currentModel">默认模型</span><i data-icon="chevron-down"></i></button>
+              <button id="send" type="submit" aria-label="发送消息" title="发送消息" disabled><i data-icon="arrow-up"></i></button>
+            </div>
+          </form>
+          <div id="suggestions" class="suggestions" aria-label="建议任务">
+            <button data-prompt="请帮我梳理一个想法。先问我目标和限制，再一起列出可以验证它的步骤。"><i data-icon="spark"></i>梳理想法</button>
+            <button data-prompt="请阅读当前项目，介绍主要目录、运行入口和核心模块之间的关系。"><i data-icon="code"></i>理解代码</button>
+            <button data-prompt="请帮我把任务拆成一份可执行的计划。先问我目标、截止时间和现有资源。"><i data-icon="list"></i>制定计划</button>
+          </div>
+        </section>
+      </div>
+    </main>
+  </div>
+  <dialog id="modal" aria-labelledby="modalTitle"><div class="modal-head"><h2 id="modalTitle"></h2><button class="icon-btn" id="closeModal" aria-label="关闭"><i data-icon="x"></i></button></div><div id="modalBody"></div></dialog>
+  <div id="announcer" class="sr-only" role="status"></div>
+</body>
+</html>

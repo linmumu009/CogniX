@@ -4,6 +4,8 @@ CogniX 是一个用 Electron 和 Rust 构建的中文桌面对话工作台。可
 
 ![CogniX 新对话界面](docs/preview.png)
 
+后续按模块完善桌面体验。范围、当前进度及各部分的验收场景见[桌面功能总表](docs/desktop-feature-map.md)。
+
 ## 使用
 
 Windows x64 便携版需要解压整个目录，然后打开 `CogniX.exe`。首次使用时，进入「智能体管理」查看 CLI 状态。可点击「获取官方 CLI」安装缺少的 Gemini CLI、Qwen Code 或 Step Code，再用「打开官方 CLI」按厂商的流程登录。实际能选择的模型取决于所用账户和提供方配置。

@@ -1,6 +1,6 @@
 # 随应用分发 CLI
 
-Windows x64 版在安装目录的 `resources/harnesses` 中查找随包 CLI。每个 CLI 的 `distribution.json` 记录实际版本、来源及校验值。某个 CLI 没有随包分发时，CogniX 会检查系统里可用的对应命令。在「引擎管理」中可重新检测。
+Windows x64 版优先使用用户通过「智能体管理」安装的 CLI，其次查找安装目录 `resources/harnesses` 中的随包 CLI，最后检查系统里的对应命令。每个受 CogniX 管理的 CLI 的 `distribution.json` 记录实际版本、来源及校验值。在「智能体管理」中可重新检测。
 
 ## 使用者登录
 

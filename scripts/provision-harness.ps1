@@ -87,7 +87,7 @@ try {
         if ([IO.Directory]::Exists($backup)) { [IO.Directory]::Delete($backup,$true) }
         $null = [IO.Directory]::CreateDirectory($payload)
         switch ($Harness) {
-            'gemini' { $asset = Get-ReleaseAsset 'google-gemini/gemini-cli' '0.71.1' 'gemini.js' }
+            'gemini' { $asset = Get-ReleaseAsset 'google-gemini/gemini-cli' '0.71.1' 'gemini-cli-bundle.zip' }
             'qwen' { $asset = Get-ReleaseAsset 'QwenLM/qwen-code' '0.28.6' 'qwen-code-win-x64.zip' }
             'stepcode' {
                 $asset = @{version='0.1.8';name='step.zip';url='https://static-openapi.stepfun.com/stepcode/0.1.8/step-0.1.8-windows-x64.zip';hash='f739aad2bf69d183348c8a3696872437e3b4003ffdcbdc5bec34bb09798b512b'}
@@ -96,13 +96,13 @@ try {
         $download = Join-Path $stage $asset.name
         Get-FileFromPublisher $asset.url $download
         if ((Get-FileHash -LiteralPath $download -Algorithm SHA256).Hash -ne $asset.hash) { throw 'SHA-256 verification failed. Download discarded.' }
+        Expand-PublisherArchive $download $payload
         if ($Harness -eq 'gemini') {
             $entry = Join-Path $payload 'gemini.js'
-            [IO.File]::Move($download,$entry)
+            if (!(Test-Path -LiteralPath $entry -PathType Leaf)) { throw 'Missing gemini.js in the Gemini CLI release bundle.' }
             Write-Launcher $payload $entry $null
             Ensure-Notice $payload 'LICENSE' 'https://raw.githubusercontent.com/google-gemini/gemini-cli/v0.71.1/LICENSE'
         } else {
-            Expand-PublisherArchive $download $payload
             if ($Harness -eq 'qwen') {
                 $entries = @(Get-ChildItem $payload -Filter 'cli-entry.js' -Recurse -File | Where-Object { $_.FullName -notmatch '\\node_modules\\' })
                 if ($entries.Count -eq 0) { $entries = @(Get-ChildItem $payload -Filter 'cli-entry.js' -Recurse -File | Where-Object { $_.FullName -match '\\@qwen-code\\qwen-code\\' }) }

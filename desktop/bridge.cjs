@@ -4,7 +4,9 @@ const { spawn, execFile } = require('node:child_process');
 const { promisify } = require('node:util');
 const fs = require('node:fs');
 const path = require('node:path');
+const os = require('node:os');
 const readline = require('node:readline');
+const {imageDelivery} = require('../renderer/conversation.js');
 const exec = promisify(execFile);
 
 const harnesses = ['codex', 'gemini', 'qwen', 'stepcode'];
@@ -17,10 +19,24 @@ function bridgePaths(root, packaged, resources, userData) {
   const bundled = packaged ? path.join(resources, 'harnesses') : path.join(root, 'build', 'harnesses');
   return {
     executable: candidates.find(file => fs.existsSync(file)),
+    imageDirectory: path.join(userData, 'turn-images'),
     installer: path.join(packaged ? bundled : path.join(root, 'scripts'), 'provision-harness.ps1'),
     env: { ...process.env, COGNIX_HARNESS_DIR: bundled,
       COGNIX_USER_HARNESS_DIR: path.join(userData, 'harnesses') },
   };
+}
+
+// The local Codex catalog describes model modalities independently of the CLI
+// accepting --image. An absent catalog or unknown model leaves support unknown.
+function codexImageModels(env) {
+  try {
+    const filename = path.join(env.CODEX_HOME || path.join(os.homedir(), '.codex'), 'models_cache.json');
+    if (fs.statSync(filename).size > 8 * 1024 * 1024) return {};
+    const {models} = JSON.parse(fs.readFileSync(filename, 'utf8'));
+    return Object.fromEntries(models.filter(m => typeof m?.slug === 'string' &&
+      Array.isArray(m.input_modalities) && m.input_modalities.length)
+      .map(m => [m.slug, m.input_modalities.includes('image')]));
+  } catch { return {}; }
 }
 
 let activeInstall;
@@ -60,6 +76,7 @@ async function listHarnesses({executable, env}) {
     return harnesses.map(id => {
       const item = catalog.find(entry => entry.id === id);
       return {id, available: item?.available === true, detail: String(item?.detail || ''),
+        ...(id === 'codex' ? {imageModels:codexImageModels(env)} : {}),
         version: String(item?.version || '')};
     });
   } catch (error) {
@@ -121,6 +138,10 @@ function validateRun(request) {
   }
   if (request.sessionId && !validId(request.sessionId)) throw new Error('会话标识无效。');
   if (request.cwd != null && typeof request.cwd !== 'string') throw new Error('工作目录无效。');
+  if (request.images !== undefined) {
+    if (!Array.isArray(request.images) || request.images.length > 5) throw new Error('每轮最多添加 5 份附件。');
+    if (request.images.length && request.harness !== 'codex') throw new Error(imageDelivery(request.harness).note);
+  }
 }
 
 async function killTree(child) {
@@ -144,9 +165,81 @@ async function killTree(child) {
 function launchTurn(paths, request, cwd, emit) {
   validateRun(request);
   if (!paths.executable) throw new Error('未找到 Rust 桥接程序，请重新构建或安装 CogniX。');
+  if (request.images?.length) {
+    const capability = imageDelivery(request.harness, request.model, codexImageModels(paths.env));
+    if (!capability.allowed) throw new Error(capability.note);
+    return launchImageTurn(paths, request, cwd, emit);
+  }
+  return spawnTurn(paths, request, cwd, emit, []);
+}
+
+const preparedImageDirectories = new Map();
+function prepareImageDirectory(directory) {
+  if (!preparedImageDirectories.has(directory)) {
+    const ready = (async () => {
+      await fs.promises.mkdir(directory, {recursive:true, mode:0o700});
+      // The application holds its single-instance lock. Before this process's
+      // first turn, any previous run directories belong to interrupted turns.
+      for (const entry of await fs.promises.readdir(directory, {withFileTypes:true})) {
+        if (entry.isDirectory() && /^run-[a-zA-Z0-9]{6}$/.test(entry.name)) {
+          await fs.promises.rm(path.join(directory,entry.name), {recursive:true, force:true, maxRetries:3});
+        }
+      }
+    })().catch(error => {
+      preparedImageDirectories.delete(directory);
+      throw error;
+    });
+    preparedImageDirectories.set(directory, ready);
+  }
+  return preparedImageDirectories.get(directory);
+}
+
+function launchImageTurn(paths, request, cwd, emit) {
+  let child, stopping = false;
+  const closed = (async () => {
+    let directory;
+    try {
+      await prepareImageDirectory(paths.imageDirectory);
+      directory = await fs.promises.mkdtemp(path.join(paths.imageDirectory, 'run-'));
+      const imagePaths = [];
+      for (const candidate of request.images) {
+        if (stopping) break;
+        const image = candidate?.imageHash && !candidate.dataUrl && paths.loadImage
+          ? await paths.loadImage(candidate)
+          : require('./files.cjs').validateAttachment(candidate);
+        if (stopping) break;
+        if (image.kind !== 'image') throw new Error('图片附件格式无效。');
+        const filename = path.join(directory, String(imagePaths.length + 1) + '.' + image.mime.slice(6));
+        const data = Buffer.from(image.dataUrl.slice(image.dataUrl.indexOf(',') + 1), 'base64');
+        await fs.promises.writeFile(filename, data, {mode:0o600});
+        imagePaths.push(filename);
+      }
+      if (stopping) emit({type:'cancelled'});
+      else {
+        child = spawnTurn(paths, request, cwd, emit, imagePaths);
+        await child.closed;
+      }
+    } catch (error) {
+      emit(stopping ? {type:'cancelled'} : {type:'error', message:error.message});
+    } finally {
+      if (directory) await fs.promises.rm(directory, {recursive:true, force:true, maxRetries:3}).catch(() => {});
+    }
+  })();
+  return {
+    closed,
+    async stop() {
+      stopping = true;
+      if (child) await child.stop();
+      await closed;
+    },
+  };
+}
+
+function spawnTurn(paths, request, cwd, emit, imagePaths) {
   const args = ['run', '--harness', request.harness];
   if (request.model) args.push('--model', request.model);
   if (request.sessionId) args.push('--session', request.sessionId);
+  for (const filename of imagePaths) args.push('--image', filename);
   const decode = require('../native/events.cjs').createDecoder(request.harness);
   const child = spawn(paths.executable, args, {cwd, env: paths.env, windowsHide: true,
     detached: process.platform !== 'win32', shell: false, stdio: ['pipe', 'pipe', 'pipe']});
@@ -203,4 +296,4 @@ function launchTurn(paths, request, cwd, emit) {
   };
 }
 
-module.exports = {bridgePaths, installHarness, listHarnesses, openHarnessLogin, launchTurn, validateRun};
+module.exports = {bridgePaths, installHarness, listHarnesses, openHarnessLogin, prepareImageDirectory, launchTurn, validateRun};

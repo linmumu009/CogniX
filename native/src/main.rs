@@ -7,6 +7,7 @@ use std::{
     env,
     fmt::Write as _,
     io::{self, BufRead, BufReader, Read, Write},
+    path::Path,
     process::{ExitCode, Stdio},
     thread,
 };
@@ -44,6 +45,7 @@ struct Options {
     harness: String,
     model: Option<String>,
     session: Option<String>,
+    images: Vec<String>,
 }
 
 impl Options {
@@ -51,6 +53,13 @@ impl Options {
         let mut options = Self::default();
         while let Some(flag) = args.next() {
             let value = args.next().ok_or("选项缺少参数")?;
+            if flag == "--image" {
+                if !Path::new(&value).is_absolute() || options.images.len() >= 5 {
+                    return Err("图片路径无效或超过 5 份附件上限".into());
+                }
+                options.images.push(value);
+                continue;
+            }
             if value.is_empty() || value.starts_with('-') || value.len() > 256 {
                 return Err("CLI 参数无效".into());
             }
@@ -68,18 +77,28 @@ impl Options {
         if !discovery::IDS.contains(&options.harness.as_str()) {
             return Err("请选择支持的 CLI".into());
         }
+        if !options.images.is_empty() && options.harness != "codex" {
+            return Err("当前智能体适配器仅接收文本".into());
+        }
         Ok(options)
     }
 
     fn cli_args(&self) -> Vec<String> {
         let flags = match self.harness.as_str() {
-            "codex" if self.session.is_some() => vec!["exec", "resume", "--json", "--skip-git-repo-check"],
-            "codex" => vec!["exec", "--json", "--skip-git-repo-check"],
+            "codex" if self.session.is_some() => vec!["exec", "resume", "--json"],
+            "codex" => vec!["exec", "--json"],
             "gemini" | "qwen" => vec!["--output-format", "stream-json"],
             "stepcode" => vec!["--mode", "json"],
             _ => unreachable!(),
         };
         let mut args: Vec<_> = flags.into_iter().map(str::to_owned).collect();
+        if self.harness == "codex" {
+            for image in &self.images {
+                args.extend(["--image".into(), image.clone()]);
+            }
+            // An option after --image delimits the variadic paths in exec.
+            args.push("--skip-git-repo-check".into());
+        }
         if let Some(model) = &self.model {
             args.extend(["--model".into(), model.clone()]);
         }
@@ -173,7 +192,7 @@ fn main() -> ExitCode {
             Ok(()) => ExitCode::SUCCESS,
             Err(error) => { eprintln!("{error}"); ExitCode::FAILURE }
         },
-        _ => Err("Usage: cognix-bridge probe | login --harness <id> | run --harness <id> [--model <model>] [--session <id>]".into()),
+        _ => Err("Usage: cognix-bridge probe | login --harness <id> | run --harness <id> [--model <model>] [--session <id>] [--image <absolute-path>]...".into()),
     };
     match result {
         Ok(()) => ExitCode::SUCCESS,

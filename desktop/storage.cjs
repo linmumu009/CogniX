@@ -2,6 +2,7 @@
 
 const fs = require('node:fs/promises');
 const path = require('node:path');
+const {createHash} = require('node:crypto');
 
 // Serialize writes so an earlier save cannot overwrite a newer conversation.
 class JsonFile {
@@ -36,4 +37,127 @@ class JsonFile {
   }
 }
 
-module.exports = { JsonFile };
+const imageHashPattern = /^[a-f0-9]{64}$/;
+const imageHash = bytes => createHash('sha256').update(bytes).digest('hex');
+
+// Image files belong to the saved conversation tree, including inactive
+// versions. Only retire a blob after its last reference is atomically removed.
+class ConversationFile {
+  constructor(filename) {
+    this.index = new JsonFile(filename);
+    this.directory = filename + '.images';
+    this.pending = Promise.resolve();
+    this.savedHashes = null;
+    this.committedHashes = null;
+  }
+
+  enqueue(operation) {
+    const task = this.pending.then(operation);
+    this.pending = task.catch(() => {});
+    return task;
+  }
+
+  async readIndex() {
+    const state = await this.index.read();
+    const hashes = new Set();
+    for (const chat of Array.isArray(state?.chats) ? state.chats : []) {
+      for (const message of Array.isArray(chat?.messages) ? chat.messages : []) {
+        for (const file of Array.isArray(message?.attachments) ? message.attachments : []) {
+          if (file?.kind === 'image' && imageHashPattern.test(file.imageHash)) {
+            hashes.add(file.imageHash);
+            // A previously missing snapshot can be restored from the original.
+            delete file.unavailable;
+          }
+        }
+      }
+    }
+    this.committedHashes = hashes;
+    return state;
+  }
+
+  read() { return this.enqueue(() => this.readIndex()); }
+
+  loadImage(attachment) {
+    return this.enqueue(async () => {
+      const hash = attachment?.imageHash;
+      if (!this.committedHashes) await this.readIndex();
+      if (attachment?.kind !== 'image' || !imageHashPattern.test(hash) || !this.committedHashes.has(hash)) {
+        throw new Error('本机聊天中找不到这张图片，请重新导入原图。');
+      }
+      const {validateAttachment, maxFileBytes} = require('./files.cjs');
+      try {
+        const filename = path.join(this.directory, hash);
+        const stat = await fs.stat(filename);
+        if (!stat.isFile() || stat.size > maxFileBytes) throw new Error();
+        const bytes = await fs.readFile(filename);
+        if (bytes.length !== stat.size || imageHash(bytes) !== hash) throw new Error();
+        const image = validateAttachment({...attachment, dataUrl:'data:' + attachment.mime + ';base64,' + bytes.toString('base64')});
+        return {...image,imageHash:hash};
+      } catch {
+        throw new Error('无法读取本机图片快照，请检查文件权限或重新导入原图。');
+      }
+    });
+  }
+
+  write(state) {
+    return this.enqueue(async () => {
+      if (!this.committedHashes) await this.readIndex();
+      const retained = new Set();
+      const blobs = new Map();
+      const newHashes = [];
+      function store(file) {
+        if (file?.kind !== 'image') return file;
+        if (!file.dataUrl && (file.unavailable || imageHashPattern.test(file.imageHash))) {
+          if (imageHashPattern.test(file.imageHash)) retained.add(file.imageHash);
+          return file;
+        }
+        const image = require('./files.cjs').validateAttachment(file);
+        const bytes = Buffer.from(image.dataUrl.slice(image.dataUrl.indexOf(',') + 1), 'base64');
+        const hash = imageHash(bytes);
+        blobs.set(hash, bytes);
+        retained.add(hash);
+        newHashes.push(hash);
+        const {dataUrl, ...metadata} = file;
+        return {...metadata, imageHash:hash};
+      }
+      const chats = state.chats.map(chat => {
+        const messages = chat.messages.map(message => {
+          if (!Array.isArray(message.attachments)) return message;
+          return {...message, attachments:message.attachments.map(store)};
+        });
+        return {...chat, messages};
+      });
+      for (const hash of retained) {
+        if (!this.committedHashes.has(hash) && !blobs.has(hash)) throw new Error('本机图片快照未保存，请重新添加原图。');
+      }
+      if (blobs.size) {
+        this.savedHashes = null;
+        await fs.mkdir(this.directory, {recursive:true, mode:0o700});
+      }
+      for (const [hash, bytes] of blobs) {
+        const target = path.join(this.directory, hash);
+        // A fresh import also repairs a missing or corrupted same-size blob.
+        const temp = target + '.tmp';
+        await fs.writeFile(temp, bytes, {mode:0o600});
+        await fs.rename(temp, target);
+      }
+      await this.index.write({...state,chats});
+      this.committedHashes = retained;
+      if (this.savedHashes?.size === retained.size && [...retained].every(hash => this.savedHashes.has(hash))) {
+        return newHashes;
+      }
+      let files;
+      try { files = await fs.readdir(this.directory); }
+      catch (error) { if (error.code !== 'ENOENT') throw error; files = []; }
+      for (const name of files) {
+        if (/^[a-f0-9]{64}(?:\.tmp)?$/.test(name) && !retained.has(name)) {
+          await fs.unlink(path.join(this.directory,name));
+        }
+      }
+      this.savedHashes = retained;
+      return newHashes;
+    });
+  }
+}
+
+module.exports = { JsonFile, ConversationFile };

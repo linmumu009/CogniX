@@ -1,11 +1,13 @@
 {
   "name": "cognix",
   "productName": "CogniX",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "private": true,
   "description": "A local desktop workspace for conversations with coding agents",
   "main": "desktop/main.cjs",
-  "engines": { "node": ">=22" },
+  "engines": {
+    "node": ">=22.13.0"
+  },
   "scripts": {
     "native": "cargo build --locked --release --manifest-path native/Cargo.toml",
     "prestart": "npm run native",
@@ -14,5 +16,14 @@
     "prepackage:win": "npm run native",
     "package:win": "node scripts/windows.mjs package",
     "test": "npm run native && cargo test --locked --manifest-path native/Cargo.toml && node --test desktop/*.test.cjs native/*.test.cjs"
+  },
+  "dependencies": {
+    "image-size": "2.3.0",
+    "saxes": "6.0.0",
+    "unpdf": "2.2.3",
+    "yauzl": "3.4.0"
+  },
+  "devDependencies": {
+    "pdfjs-assets": "npm:pdfjs-dist@6.5.438"
   }
 }

@@ -6,9 +6,13 @@
   <title>CogniX · 对话工作台</title>
   <link rel="stylesheet" href="./styles.css">
   <link rel="stylesheet" href="./markdown.css">
+  <link rel="stylesheet" href="./attachments.css">
+  <link rel="stylesheet" href="./library.css">
   <script defer src="./icons.js"></script>
   <script defer src="./markdown.js"></script>
   <script defer src="./conversation.js"></script>
+  <script defer src="./library.js"></script>
+  <script defer src="./attachments.js"></script>
   <script defer src="./app.js"></script>
 </head>
 <body>
@@ -18,6 +22,7 @@
       <div class="brand"><span class="brand-logo" data-icon="brand"></span><span>Cogni<span class="brand-x">X</span></span></div>
       <button class="new-chat" id="newChat"><i data-icon="square-plus"></i><span>新建对话</span><i class="new-plus" data-icon="plus"></i></button>
       <button class="nav-action" id="searchChats"><i data-icon="search"></i><span>搜索对话</span><kbd id="keyHint">Ctrl K</kbd></button>
+      <button class="nav-action" id="openLibrary"><i data-icon="layers"></i><span>资料库</span></button>
       <div class="history-heading">历史对话</div>
       <nav id="sessions" aria-label="历史对话"></nav>
       <div class="sidebar-footer"><button id="connections" class="nav-action"><i data-icon="sliders"></i><span>智能体管理</span><i data-icon="chevron-right"></i></button></div>
@@ -39,10 +44,14 @@
           <button type="button" id="branchContext" class="context-link" hidden></button>
           <form id="composer">
             <div id="attachments" aria-label="待发送的附件" hidden></div>
+            <div id="importJobs" aria-live="polite" hidden></div>
+            <p id="deliveryNote" role="status" hidden></p>
             <label class="sr-only" for="prompt">输入消息</label>
-            <textarea id="prompt" rows="2" placeholder="输入消息，或描述你想完成的任务…" spellcheck="false"></textarea>
+            <textarea id="prompt" rows="2" placeholder="输入消息，输入 @ 引用聊天或资料…" spellcheck="false" aria-controls="mentions" aria-autocomplete="list"></textarea>
+            <div id="mentions" role="listbox" aria-label="引用候选" hidden></div>
             <div class="compose-tools">
-              <button type="button" id="pickFiles" class="icon-btn attach-btn" title="添加文本附件" aria-label="添加文本附件"><i data-icon="plus"></i></button>
+              <button type="button" id="pickFiles" class="icon-btn attach-btn" title="添加附件或引用" aria-label="添加附件或引用" aria-haspopup="dialog"><i data-icon="plus"></i></button>
+              <input type="file" id="fileInput" multiple hidden>
               <button type="button" id="pickHarness" class="tool-pill" aria-haspopup="dialog"><span class="provider-mark" id="currentMark">C</span><span id="currentHarness">Codex</span><i data-icon="chevron-down"></i></button>
               <span class="tool-divider"></span>
               <button type="button" id="pickModel" class="tool-pill model-pill" aria-haspopup="dialog"><i data-icon="layers"></i><span id="currentModel">默认模型</span><i data-icon="chevron-down"></i></button>

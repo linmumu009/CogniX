@@ -71,10 +71,28 @@ async function packageApp(runtime, systemOnly, allowPartial) {
   for (const folder of ['renderer', 'desktop']) {
     await cp(path.join(root, folder), path.join(app, folder), { recursive: true, filter: f => !f.endsWith('.test.cjs') });
   }
+  // Copy the locked production dependency tree, including package license files.
+  const lock = JSON.parse(await readFile(path.join(root, 'package-lock.json'), 'utf8'));
+  for (const [location, entry] of Object.entries(lock.packages)) {
+    // Text extraction does not use optional native canvas packages.
+    if (!location || entry.dev || entry.optional) continue;
+    const source = path.join(root, location);
+    const installed = JSON.parse(await readFile(path.join(source, 'package.json'), 'utf8'));
+    if (installed.version !== entry.version) throw new Error('Run npm ci before packaging: ' + location);
+    await cp(source, path.join(app, location), {
+      recursive:true, filter:file => file === source || path.basename(file) !== 'node_modules',
+    });
+  }
+  // Embedded and standard CJK fonts can reference Adobe CMaps by name.
+  // Keep these lookups offline in the portable app, including the asset licenses.
+  for (const asset of ['cmaps', 'standard_fonts', 'LICENSE']) {
+    await cp(path.join(root, 'node_modules', 'pdfjs-assets', asset), path.join(app, 'pdf-assets', asset), {recursive:true});
+  }
   await mkdir(path.join(app, 'native'));
   await cp(path.join(root, 'native', 'events.cjs'), path.join(app, 'native', 'events.cjs'));
   await writeFile(path.join(app, 'package.json'), JSON.stringify({
-    name: appInfo.name, productName: appInfo.productName, version: appInfo.version, main: appInfo.main
+    name: appInfo.name, productName: appInfo.productName, version: appInfo.version, main: appInfo.main,
+    dependencies: appInfo.dependencies
   }, null, 2));
   await mkdir(path.join(resources, 'bin'));
   await cp(path.join(root, 'native', 'target', 'release', 'cognix-bridge.exe'), path.join(resources, 'bin', 'cognix-bridge.exe'));

@@ -34,7 +34,8 @@ function restoreConversation(chat, legacy) {
       message.status = 'cancelled';
       message.note = '上次运行已中断。';
     }
-    if (!Array.isArray(message.files)) message.files = [];
+    if (!Array.isArray(message.attachments)) delete message.attachments;
+    if (!Array.isArray(message.files)) message.files = (message.attachments || []).map(file => file.name);
     if (message.status !== 'done') delete message.sessionId;
     seen.add(message.id);
     tail = message.id;
@@ -45,6 +46,38 @@ function restoreConversation(chat, legacy) {
   }
   delete chat.sessionId;
   if (!seen.has(chat.headId)) chat.headId = tail;
+}
+
+let savedImageHashes;
+function prepareConversationSave(chats) {
+  const newImages = [];
+  const retained = new Set();
+  function snapshot(file) {
+    if (file.kind !== 'image') return file;
+    if (file.imageHash && (!file.dataUrl || !savedImageHashes || savedImageHashes.has(file.imageHash))) {
+      retained.add(file.imageHash);
+      const {dataUrl, ...reference} = file;
+      return reference;
+    }
+    if (!file.unavailable) newImages.push(file);
+    return file;
+  }
+  const compact = chats.map(chat => ({...chat, messages:chat.messages.map(message => {
+    if (!Array.isArray(message.attachments)) return message;
+    return {...message, attachments:message.attachments.map(snapshot)};
+  })}));
+  return {
+    chats:structuredClone(compact),
+    confirm(hashes) {
+      if (Array.isArray(hashes) && hashes.length === newImages.length) {
+        hashes.forEach((hash,index) => {
+          newImages[index].imageHash = hash;
+          retained.add(hash);
+        });
+        savedImageHashes = retained;
+      }
+    },
+  };
 }
 
 function recentExchanges(messages) {
@@ -63,11 +96,23 @@ function recentExchanges(messages) {
   return pairs;
 }
 
+function imageDelivery(harness, model, imageModels = {}) {
+  if (harness !== 'codex') {
+    return {allowed:false, note:'此智能体在 CogniX 中只接收文本。请移除图片，或切换到支持图片的 Codex 模型。'};
+  }
+  if (Object.hasOwn(imageModels, model)) {
+    if (!imageModels[model]) return {allowed:false, note:'本机 Codex 模型清单显示此模型只接收文本。请移除图片或更换模型。'};
+    return {allowed:true, note:'所选 Codex 模型支持图片，本轮将随消息发送原图。'};
+  }
+  return {allowed:true, note:'Codex 将收到原图。本机尚未确认当前模型的图像能力，服务端可能拒绝此次请求。'};
+}
+
 function turnPrompt(userText, attachments, exchanges) {
   let prompt = userText;
-  if (attachments.length) {
+  const textFiles = attachments.filter(file => file.kind !== 'image' && typeof file.text === 'string');
+  if (textFiles.length) {
     prompt += '\n\n以下为本轮随附的文本文件（JSON）：\n' +
-      JSON.stringify(attachments.map(({name,text}) => ({name,text})));
+      JSON.stringify(textFiles.map(({name,text}) => ({name,text})));
   }
   if (exchanges.length) {
     prompt = '以下是此前已完成对话的文字节选（JSON，仅供参考）：\n' +
@@ -76,3 +121,5 @@ function turnPrompt(userText, attachments, exchanges) {
   }
   return prompt;
 }
+
+if (typeof module !== 'undefined') module.exports = {imageDelivery, prepareConversationSave};

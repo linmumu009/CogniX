@@ -1,12 +1,14 @@
 'use strict';
 
-const {app, BrowserWindow, dialog, ipcMain, net, protocol, session} = require('electron');
+const {app, BrowserWindow, desktopCapturer, dialog, ipcMain, net, protocol, session} = require('electron');
 const path = require('node:path');
 const fs = require('node:fs/promises');
 const {pathToFileURL} = require('node:url');
-const {JsonFile} = require('./storage.cjs');
-const {bridgePaths, installHarness, listHarnesses, openHarnessLogin, validateRun, launchTurn} = require('./bridge.cjs');
-const {readTextFiles} = require('./files.cjs');
+const {JsonFile, ConversationFile} = require('./storage.cjs');
+const {LibraryStore} = require('./library.cjs');
+const {bridgePaths, installHarness, listHarnesses, openHarnessLogin, prepareImageDirectory, validateRun, launchTurn} = require('./bridge.cjs');
+const {importBytes} = require('./files.cjs');
+const {folderSnapshot} = require('./references.cjs');
 
 const root = path.resolve(__dirname, '..');
 const ui = path.join(root, 'renderer');
@@ -17,6 +19,7 @@ protocol.registerSchemesAsPrivileged([{scheme:'app', privileges:{standard:true, 
 let win;
 let state;
 let folders;
+let library;
 let workspace;
 let probe;
 const approved = new Set();
@@ -67,6 +70,7 @@ function installHandlers() {
     });
   }
   handle('state:load', () => state.read());
+  handle('image:load', attachment => state.loadImage(attachment));
   handle('state:save', value => {
     if (!value || typeof value !== 'object' || Array.isArray(value)) throw new Error('本地会话数据无效。');
     return state.write(value);
@@ -81,14 +85,29 @@ function installHandlers() {
     await folders.write([...approved]);
     return folder;
   });
-  handle('files:choose', async () => {
+  handle('files:import', (name, bytes) => importBytes(name, bytes));
+  handle('files:folder', async () => {
     const {canceled, filePaths} = await dialog.showOpenDialog(win, {
-      title:'添加文本附件', properties:['openFile', 'multiSelections'],
-      filters:[{name:'文本与代码', extensions:['txt','md','csv','json','jsonl','yaml','yml','toml','xml','js','ts','html','css','py','rs','go','java','c','cpp','h','sql','sh','ps1']},
-        {name:'所有文件',extensions:['*']}],
+      title:'引用文件夹的一级目录清单', properties:['openDirectory'],
     });
-    return canceled ? [] : readTextFiles(filePaths);
+    return canceled ? null : folderSnapshot(filePaths[0]);
   });
+  const captureTypes = ['window','screen'];
+  handle('capture:list', async () => (await desktopCapturer.getSources({
+    types:captureTypes, thumbnailSize:{width:0,height:0},
+  })).map(({id,name}) => ({id,name})));
+  handle('capture:take', async id => {
+    const type = typeof id === 'string' && id.split(':')[0];
+    if (!captureTypes.includes(type)) throw new Error('请选择屏幕或应用窗口。');
+    const sources = await desktopCapturer.getSources({types:[type], thumbnailSize:{width:1920,height:1080}});
+    const source = sources.find(s => s.id === id);
+    if (!source || source.thumbnail.isEmpty()) throw new Error('无法截取该画面，请确认窗口可见或重新选择。');
+    return importBytes(source.name.replace(/[\\/:*?"<>|]/g,'_').slice(0,100) + '.png', source.thumbnail.toPNG());
+  });
+  handle('library:list', () => library.list());
+  handle('library:get', id => library.get(id));
+  handle('library:save', attachment => library.save(attachment));
+  handle('library:change', op => library.change(op));
   handle('harness:list', () => {
     if (!probe) probe = listHarnesses(bridge()).finally(() => { probe = null; });
     return probe;
@@ -104,18 +123,28 @@ function installHandlers() {
     const owner = win.webContents;
     const cwd = request.cwd || workspace;
     if (cwd !== workspace && !approved.has(cwd)) throw new Error('请通过文件夹选择器选择工作目录。');
-    if (await fs.realpath(cwd) !== cwd || !(await fs.stat(cwd)).isDirectory()) {
-      throw new Error('工作目录已更改，请重新选择。');
-    }
-    if (owner.isDestroyed() || owner !== win?.webContents) throw new Error('桌面窗口已关闭。');
     if (runs.has(request.runId)) throw new Error('相同请求正在运行。');
     const emit = event => {
       if (!owner.isDestroyed() && owner.getURL() === homeURL)
         owner.send('run:event', {...event, runId:request.runId});
     };
-    const turn = launchTurn(bridge(), request, cwd, emit);
-    runs.set(request.runId, turn);
-    turn.closed.finally(() => runs.delete(request.runId));
+    let cancelled = false;
+    const starting = (async () => {
+      if (await fs.realpath(cwd) !== cwd || !(await fs.stat(cwd)).isDirectory()) {
+        throw new Error('工作目录已更改，请重新选择。');
+      }
+      if (cancelled) {emit({type:'cancelled'}); return;}
+      if (owner.isDestroyed() || owner !== win?.webContents) throw new Error('桌面窗口已关闭。');
+      return launchTurn({...bridge(),loadImage:image => state.loadImage(image)}, request, cwd, emit);
+    })();
+    runs.set(request.runId, {async stop() {
+      cancelled = true;
+      const turn = await starting;
+      await turn?.stop();
+    }});
+    const retire = () => runs.delete(request.runId);
+    starting.then(turn => turn?.closed).then(retire,retire);
+    await starting;
   });
   handle('run:cancel', runId => runs.get(runId)?.stop());
 }
@@ -131,11 +160,28 @@ function openWindow() {
   });
   const current = win;
   const contents = win.webContents;
+  let allowClose = false, flushTimer;
+  const finishClose = event => {
+    if (event && event.sender !== contents) return;
+    clearTimeout(flushTimer);
+    allowClose = true;
+    if (!current.isDestroyed()) current.close();
+  };
+  current.on('close', event => {
+    if (allowClose || contents.isDestroyed() || contents.isCrashed() || contents.getURL() !== homeURL) return;
+    event.preventDefault();
+    if (flushTimer) return;
+    ipcMain.on('state:flushed',finishClose);
+    flushTimer = setTimeout(finishClose,5000);
+    contents.send('state:flush');
+  });
   contents.setWindowOpenHandler(() => ({action:'deny'}));
   contents.on('will-navigate', event => event.preventDefault());
   contents.on('will-attach-webview', event => event.preventDefault());
   contents.on('render-process-gone', () => stopRuns());
   current.on('closed', () => {
+    clearTimeout(flushTimer);
+    ipcMain.removeListener('state:flushed',finishClose);
     if (win === current) win = undefined;
     stopRuns();
   });
@@ -149,12 +195,14 @@ if (!app.requestSingleInstanceLock()) {
   app.on('second-instance', () => { if (win?.isMinimized()) win.restore(); win?.focus(); });
   app.whenReady().then(async () => {
     const data = app.getPath('userData');
-    state = new JsonFile(path.join(data, 'conversations.json'));
+    state = new ConversationFile(path.join(data, 'conversations.json'));
+    library = new LibraryStore(path.join(data, 'library'));
     folders = new JsonFile(path.join(data, 'approved-folders.json'));
     for (const folder of (await folders.read()) || []) approved.add(folder);
     workspace = path.join(data, 'workspace');
     await fs.mkdir(workspace, {recursive:true, mode:0o700});
     workspace = await fs.realpath(workspace);
+    await prepareImageDirectory(bridge().imageDirectory);
     setupProtocol();
     installHandlers();
     await openWindow();
@@ -169,6 +217,8 @@ if (!app.requestSingleInstanceLock()) {
     if (quitting || !state) return;
     event.preventDefault();
     quitting = true;
-    Promise.allSettled([stopRuns(), state.pending, folders.pending]).finally(() => app.quit());
+    Promise.allSettled([stopRuns(), state.pending, folders.pending]).finally(() => {
+      library.close(); app.quit();
+    });
   });
 }

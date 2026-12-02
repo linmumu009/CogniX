@@ -1,0 +1,15 @@
+#composer.is-dragging { outline:2px dashed var(--teal); outline-offset:3px; background:#f3f9ef }
+#composer { position:relative }
+.file-chip .attachment-name { display:inline-block; width:auto; height:auto; max-width:36ch; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; padding:1px 3px; text-align:left }
+.attachment-name:hover, button.file-chip:hover { text-decoration:underline }
+.attachment-text { white-space:pre-wrap; overflow-wrap:anywhere; max-height:46vh; overflow:auto; padding:12px; margin:10px 0; border:1px solid var(--line); border-radius:8px; background:white; font:13px/1.65 ui-monospace,Consolas,monospace }
+.attachment-image { display:block; max-width:100%; max-height:46vh; margin:12px auto; object-fit:contain }
+.import-row { display:flex; align-items:center; flex-wrap:wrap; gap:6px; font-size:12px; margin:4px 0; overflow-wrap:anywhere }
+.import-row .message-action { flex-shrink:0 }
+#deliveryNote { margin:4px 0 8px; font-size:12px; color:var(--muted) }
+#deliveryNote.blocked { color:#90472e }
+#mentions { position:absolute; bottom:calc(100% + 5px); left:0; width:min(100%,460px); max-height:min(32vh,240px); overflow-y:auto; z-index:3; padding:5px; border:1px solid var(--line); background:var(--surface); border-radius:10px; box-shadow:0 6px 20px #193a261a }
+#mentions button { display:block; width:100%; text-align:left; padding:7px 10px; white-space:nowrap; text-overflow:ellipsis; overflow:hidden; font-size:13px; border-radius:6px }
+#mentions button[aria-selected=true], #mentions button:hover { background:#e8f1e5 }
+#modal:has(.attachment-text, .attachment-image) { width:min(690px,calc(100% - 30px)) }
+.attachment-url-text { margin-bottom:10px; min-height:78px }

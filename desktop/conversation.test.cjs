@@ -1,0 +1,59 @@
+'use strict';
+
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const vm = require('node:vm');
+
+const script = fs.readFileSync(path.join(__dirname,'../renderer/conversation.js'),'utf8');
+const { conversationPath, messageVersions, selectVersion, restoreConversation, recentExchanges, turnPrompt } =
+  vm.compileFunction(script + '\nreturn {conversationPath,messageVersions,selectVersion,restoreConversation,recentExchanges,turnPrompt};')();
+
+test('switching a reply version restores that version’s downstream messages', () => {
+  const messages = [
+    {id:'q1',parentId:null,role:'user'},
+    {id:'a1',parentId:'q1',role:'assistant'},
+    {id:'q2',parentId:'a1',role:'user'},
+    {id:'a2',parentId:'q2',role:'assistant'},
+    {id:'retry',parentId:'q1',role:'assistant'},
+  ];
+  const chat = {messages,headId:'retry'};
+  assert.deepEqual(messageVersions(chat,messages[1]).map(m => m.id),['a1','retry']);
+  selectVersion(chat,'a1');
+  assert.deepEqual(conversationPath(chat).map(m => m.id),['q1','a1','q2','a2']);
+  selectVersion(chat,'retry');
+  assert.deepEqual(conversationPath(chat).map(m => m.id),['q1','retry']);
+});
+
+test('legacy history keeps native resume only if the final reply completed', () => {
+  const chat = {sessionId:'native-123',messages:[
+    {id:'q',role:'user',text:'Question',files:['old.txt']},
+    {id:'a',role:'assistant',text:'Reply',status:'done'},
+  ]};
+  const interrupted = structuredClone(chat);
+  interrupted.messages[1].status = 'pending';
+  restoreConversation(chat,true);
+  restoreConversation(interrupted,true);
+  assert.equal(chat.sessionId,undefined);
+  assert.equal(conversationPath(chat).at(-1).sessionId,'native-123');
+  assert.equal(conversationPath(interrupted).at(-1).sessionId,undefined);
+  assert.equal(conversationPath(interrupted).at(-1).status,'cancelled');
+  assert.deepEqual(chat.messages[0].files,['old.txt']);
+});
+
+test('a fresh CLI receives only completed text excerpts from the selected path', () => {
+  const messages = [];
+  for (let n = 0; n < 6; n++) {
+    messages.push(
+      {role:'user',text:'Question '+n,attachments:[{name:'file',text:'PRIVATE FILE'}]},
+      {role:'assistant',text:'Reply '+n,status:n === 5 ? 'error' : 'done',sessionId:'private-session'},
+    );
+  }
+  const context = recentExchanges(messages);
+  assert.deepEqual(context.map(pair => pair.user),['Question 1','Question 2','Question 3','Question 4']);
+  const prompt = turnPrompt('Follow-up',[],context);
+  assert.ok(prompt.includes('Reply 4'));
+  assert.ok(prompt.endsWith('Follow-up'));
+  for (const value of ['Reply 5','PRIVATE FILE','private-session']) assert.ok(!prompt.includes(value));
+});

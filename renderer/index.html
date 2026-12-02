@@ -8,6 +8,7 @@
   <link rel="stylesheet" href="./markdown.css">
   <script defer src="./icons.js"></script>
   <script defer src="./markdown.js"></script>
+  <script defer src="./conversation.js"></script>
   <script defer src="./app.js"></script>
 </head>
 <body>
@@ -35,6 +36,7 @@
         <div id="thread" tabindex="-1" aria-label="对话内容" hidden><div id="messages" class="content-width"></div></div>
         <section class="compose-area content-width" aria-label="消息输入">
           <div id="notice" role="status" hidden></div>
+          <button type="button" id="branchContext" class="context-link" hidden></button>
           <form id="composer">
             <div id="attachments" aria-label="待发送的附件" hidden></div>
             <label class="sr-only" for="prompt">输入消息</label>

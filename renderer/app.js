@@ -50,14 +50,14 @@ function save(immediate = false) {
   if (!ready || !api) return;
   clearTimeout(saveTimer);
   const flush = () => {
-    const data = {version:1,chats:structuredClone(state.chats),selected:state.selected};
+    const data = {version:2,chats:structuredClone(state.chats),selected:state.selected};
     saveChain = saveChain.then(() => api.saveState(data)).catch(() => notice('无法保存会话记录，请检查本地磁盘空间或权限。'));
   };
   if (immediate) flush(); else saveTimer = setTimeout(flush,180);
 }
 function createChat(options = {}) {
   return {id:uid(), title:'新对话', messages:[], draft:'', harness:options.harness || 'codex',
-    model:options.model || '', cwd:options.cwd || '', sessionId:null, updated:Date.now()};
+    model:options.model || '', cwd:options.cwd || '', headId:null, updated:Date.now()};
 }
 function openChat(id) {
   state.selected = id; $('layout').classList.remove('sidebar-mobile'); updateSidebarButton();
@@ -72,11 +72,7 @@ function updateSettings(changes) {
   const old = selected();
   if (!old || active?.chatId === old.id || Object.entries(changes).every(([k,v]) => old[k] === v)) return;
   if (old.messages.length) {
-    const chat = createChat({...old,...changes});
-    chat.draft = old.draft; old.draft = '';
-    pendingFiles.set(chat.id, files(old)); pendingFiles.delete(old.id);
-    state.chats.unshift(chat); openChat(chat.id);
-    notice('已按新配置打开对话，原会话保留在侧栏中。');
+    chooseBranch(old, old.headId, changes);
   } else {Object.assign(old,changes); render(); save();}
 }
 function renderSidebar() {
@@ -96,9 +92,10 @@ function renderSidebar() {
 }
 function renderMessages() {
   const chat = selected(), box = $('messages'); box.replaceChildren();
-  for (const m of chat.messages) {
+  for (const m of conversationPath(chat)) {
     const row = element('article','message ' + m.role);
     row.dataset.id = m.id;
+    row.id = 'message-' + m.id;
     if (m.role === 'user') {
       row.setAttribute('aria-label','你'); const body = element('div','user-body');
       body.append(element('div','bubble',m.text));
@@ -107,17 +104,57 @@ function renderMessages() {
         for (const name of m.files) list.append(element('span','file-chip',name));
         body.append(list);
       }
+      if (!m.inherited) {
+        const actions = element('div','message-actions');
+        actions.append(messageAction('编辑消息',() => reviseTurn(chat,m)));
+        addVersionControls(actions,chat,m);
+        body.append(actions);
+      }
       row.append(body);
     } else {
-      const p = provider(chat.harness), label = element('div','message-label');
+      const p = provider(m.harness || chat.harness), label = element('div','message-label');
       label.append(mark(p),element('span','',p.name));
+      if (m.inherited) label.append(element('span','history-label','来自原对话'));
       row.append(label,element('div','message-content'),element('div','message-state'),element('div','message-actions'));
-      updateAssistant(row,m);
+      updateAssistant(row,chat,m);
     }
     box.append(row);
   }
 }
-function updateAssistant(row,m) {
+function messageAction(label, action) {
+  return button(label,'message-action',action);
+}
+
+function addVersionControls(actions,chat,message) {
+  const versions = messageVersions(chat,message);
+  if (versions.length < 2) return;
+  const index = versions.indexOf(message);
+  const picker = element('div','version-controls');
+  picker.setAttribute('role','group');
+  picker.setAttribute('aria-label',message.role === 'user' ? '提问版本' : '回答版本');
+  const previous = iconButton('chevron-left','上一版本','icon-btn',() => move(-1));
+  const next = iconButton('chevron-right','下一版本','icon-btn',() => move(1));
+  previous.disabled = index === 0;
+  next.disabled = index === versions.length-1;
+  picker.append(previous,element('span','version-count',(index+1)+' / '+versions.length),next);
+  actions.append(picker);
+
+  function move(offset) {
+    if (active?.chatId === chat.id) {notice('请先停止生成或等待回复结束。');return;}
+    const id = versions[index+offset].id;
+    selectVersion(chat,id);
+    render();
+    const row = document.getElementById('message-'+id);
+    row?.scrollIntoView({block:'nearest'});
+    const buttons = row?.querySelectorAll('.version-controls button');
+    const focus = buttons?.[offset > 0 ? 1 : 0];
+    (focus?.disabled ? buttons[1-(offset > 0 ? 1 : 0)] : focus)?.focus({preventScroll:true});
+    $('announcer').textContent = '已切换到版本 '+(index+offset+1)+'。';
+    save(true);
+  }
+}
+
+function updateAssistant(row,chat,m) {
   const content = row.querySelector('.message-content'), status = row.querySelector('.message-state');
   const actions = row.querySelector('.message-actions');
   content.classList.toggle('live',m.status === 'pending');
@@ -132,6 +169,13 @@ function updateAssistant(row,m) {
     try {await navigator.clipboard.writeText(m.text);notice('已复制回复。');}
     catch {notice('无法访问剪贴板，请选中文字后复制。');}
   }));
+  if (m.status === 'pending') return;
+  if (!m.inherited) {
+    const question = chat.messages.find(message => message.id === m.parentId);
+    if (question?.role === 'user') actions.append(messageAction('重试回复',() => reviseTurn(chat,question,true)));
+    addVersionControls(actions,chat,m);
+  }
+  if (m.status === 'done' && m.text) actions.append(messageAction('从这里继续',() => chooseBranch(chat,m.id)));
 }
 function renderFiles() {
   const chat = selected(), box = $('attachments'); box.replaceChildren();
@@ -165,6 +209,9 @@ function render() {
   $('pickModel').title = c.model || '使用智能体默认模型';
   const empty = !c.messages.length;
   $('canvas').classList.toggle('is-empty',empty);$('welcome').hidden = !empty;$('suggestions').hidden = !empty;$('thread').hidden = empty;
+  const pendingContext = c.messages.length > 0 && c.messages.every(m => m.inherited);
+  $('branchContext').hidden = !pendingContext;
+  if (pendingContext) $('branchContext').textContent = '查看将发给 '+p.name+' 的对话节选';
   renderMessages();renderFiles();syncSend();$('thread').scrollTop = $('thread').scrollHeight;
 }
 function openModal(title,build) {
@@ -192,9 +239,13 @@ function providerRow(p,click) {
 }
 function chooseHarness() {
   openModal('选择智能体',body => {
-    if (selected().messages.length) body.append(element('p','modal-note','切换智能体会新建对话。'));
+    if (selected().messages.length) body.append(element('p','modal-note','可带上最近问答，或用新的智能体开启空白对话。'));
     for (const p of providers) {
-      const row = providerRow(p,() => {closeModal();if (selected().harness !== p.id) updateSettings({harness:p.id,model:''});});
+      const row = providerRow(p,() => {
+        const c = selected();
+        if (c.harness === p.id || !c.messages.length) closeModal();
+        if (c.harness !== p.id) updateSettings({harness:p.id,model:''});
+      });
       if (p.id === selected().harness) {row.classList.add('selected');row.append(CognixIcon('check'));}
       body.append(row);
     }
@@ -260,7 +311,10 @@ function showManager() {
 function editModel() {
   openModal('选择模型',body => {
     const c = selected(), p=provider(c.harness);
-    const choose = model => {closeModal();updateSettings({model});};
+    const choose = model => {
+      if (c.model === model || !c.messages.length) closeModal();
+      updateSettings({model});
+    };
     function options(title,values) {
       if (!values.length) return;
       body.append(element('h3','model-heading',title));
@@ -275,13 +329,132 @@ function editModel() {
     const help = c.harness==='stepcode' ? '在 Step Code 中输入 /model，可查看当前账号可用的模型 ID。':'输入 ' + p.name + ' 已配置的模型 ID，留空使用默认模型。';
     const label = element('label','model-heading','自定义模型'); label.htmlFor = 'modelInput';
     const input = element('input','modal-input');input.id='modelInput'; input.maxLength=256; input.placeholder='模型 ID';input.value=c.model;
-    input.pattern='[a-zA-Z0-9][a-zA-Z0-9_.\\/:@+\\-]{0,255}';
+    input.pattern=modelPattern;
     const form = element('form');const actions=element('div','dialog-actions');
     const ok=element('button','dialog-btn primary','应用');ok.type='submit';
     actions.append(button('使用默认模型','dialog-btn',() => choose('')),ok);
     form.append(label,input,element('p','modal-note',help));
-    if(c.messages.length) form.append(element('p','modal-note','更换模型会新建对话。'));
+    if(c.messages.length) form.append(element('p','modal-note','可带上最近问答，或用新模型开启空白对话。'));
     form.append(actions); form.addEventListener('submit',e => {e.preventDefault();choose(input.value.trim());});body.append(form);
+  });
+}
+
+const modelPattern = '[a-zA-Z0-9][a-zA-Z0-9_.\\/:@+\\-]{0,255}';
+
+function contextPreview(exchanges) {
+  const details = element('div','context-preview');
+  for (const {user,assistant} of exchanges) {
+    details.append(element('strong','','你'),element('div','context-text',user),
+      element('strong','','回复'),element('div','context-text',assistant));
+  }
+  details.tabIndex = 0;
+  details.setAttribute('aria-label','将带入的对话文字');
+  return details;
+}
+
+function chooseBranch(chat, headId, changes) {
+  if (active?.chatId === chat.id) {notice('请先停止生成或等待回复结束。');return;}
+  const exchanges = recentExchanges(conversationPath(chat,headId)).map(pair =>
+    ({...pair,harness:pair.harness || chat.harness}));
+  const settings = {...chat,...changes};
+  openModal('从这里继续',body => {
+    const form = element('form','branch-form');
+    const harnessLabel = element('label','model-heading','智能体');
+    const harness = element('select','modal-input');
+    harness.id = 'branchHarness'; harnessLabel.htmlFor = harness.id;
+    for (const p of providers) {
+      const description = statusInfo(p).text;
+      const option = element('option','',p.name + ' · ' + description);
+      option.value = p.id;
+      harness.append(option);
+    }
+    harness.value = settings.harness;
+    const modelLabel = element('label','model-heading','模型 ID');
+    const model = element('input','modal-input');
+    model.id = 'branchModel'; modelLabel.htmlFor = model.id;
+    model.value = settings.model; model.placeholder = '留空使用所选智能体的默认模型';
+    model.maxLength = 256; model.pattern = modelPattern;
+    harness.onchange = () => {model.value = harness.value === settings.harness ? settings.model : '';};
+    const note = exchanges.length
+      ? '首次发送时，所选智能体会收到下方 '+exchanges.length+' 轮文字节选。原附件和原生会话 ID 留在原对话。'
+      : '这段对话还没有可带入的完整问答。';
+    form.append(harnessLabel,harness,modelLabel,model,element('p','modal-note',note));
+    if (settings.cwd) form.append(element('p','modal-note','新对话的工作目录：'+settings.cwd));
+    if (exchanges.length) form.append(contextPreview(exchanges));
+    const actions = element('div','dialog-actions');
+    const open = element('button','dialog-btn primary',exchanges.length ? '带上文字继续' : '打开新对话');
+    open.type = 'submit';
+    if (exchanges.length) actions.append(button('打开空白对话','dialog-btn',() => {
+      if (form.reportValidity()) branch(false);
+    }));
+    actions.append(open);
+    form.append(actions);
+    form.addEventListener('submit',e => {e.preventDefault();branch(true);});
+    body.append(form);
+
+    function branch(carry) {
+      const next = createChat({harness:harness.value, model:model.value.trim(), cwd:settings.cwd});
+      if (changes) next.draft = chat.draft;
+      if (carry && exchanges.length) {
+        next.title = '续聊 · ' + chat.title.slice(0,80);
+        for (const pair of exchanges) {
+          const question = {id:uid(),parentId:next.headId,role:'user',text:pair.user,inherited:true};
+          const reply = {id:uid(),parentId:question.id,role:'assistant',text:pair.assistant,
+            harness:pair.harness,status:'done',inherited:true};
+          next.messages.push(question,reply);
+          next.headId = reply.id;
+        }
+      }
+      closeModal();
+      state.chats.unshift(next);
+      openChat(next.id);
+      save(true);
+    }
+  });
+}
+
+function reviseTurn(chat, question, retry = false) {
+  if (active) {notice('请先停止生成或等待回复结束。');return;}
+  openModal(retry ? '重试这条回复' : '编辑已发消息',body => {
+    const form = element('form');
+    const input = element('textarea','modal-input edit-message');
+    input.value = question.text;
+    input.setAttribute('aria-label','修改消息');
+    if (!retry) form.append(input);
+    const attachments = question.attachments || [];
+    if (attachments.length) {
+      form.append(element('p','modal-note','将重新发送这轮的附件：'+attachments.map(f => f.name).join('、')));
+    }
+    const legacyFiles = !attachments.length && question.files?.length;
+    const missing = element('input');
+    missing.type = 'checkbox';
+    if (legacyFiles) {
+      const label = element('label','context-checkbox');
+      label.append(missing,document.createTextNode('旧记录只保存了附件文件名，本次仅发送消息文字。'));
+      missing.required = true;
+      form.append(label);
+    }
+    form.append(element('p','modal-note',
+      '本次会开始新的 CLI 会话，带上此前最多四轮已完成问答的文字。原来的版本保留，所选智能体会再次执行请求。'));
+    const error = element('p','form-error');
+    error.setAttribute('role','alert');
+    const actions = element('div','dialog-actions');
+    const submit = element('button','dialog-btn primary',retry ? '重试' : '发送修改');
+    submit.type = 'submit';
+    actions.append(button('取消','dialog-btn',closeModal),submit);
+    form.append(error,actions);
+    form.addEventListener('submit',e => {
+      e.preventDefault();
+      const text = input.value.trim();
+      if (!text) {error.textContent = '请输入消息。';return;}
+      void startTurn(chat,{
+        text, attachments, previousId:question.parentId,
+        retryQuestion:retry ? question : null, replay:true,
+        onError:message => {error.textContent = message;},
+      });
+    });
+    body.append(form);
+    if (!legacyFiles && retry) submit.autofocus = true;
   });
 }
 function manageChat(c) {
@@ -311,7 +484,21 @@ function searchChats() {
       const matches=state.chats.filter(c => c.messages.length || c.draft || c.title!=='新对话')
         .filter(c => c.title.toLocaleLowerCase().includes(q) || c.messages.some(m => m.text.toLocaleLowerCase().includes(q)))
         .sort((a,b)=>b.updated-a.updated);
-      for(const c of matches){const r=button('','session-search-result',()=>{closeModal();openChat(c.id);});r.append(element('b','',c.title),element('small','',provider(c.harness).name));list.append(r);}
+      for (const c of matches) {
+        const r=button('','session-search-result',() => {
+          const containsQuery = message => message.text.toLocaleLowerCase().includes(q);
+          let hit = q && conversationPath(c).find(containsQuery);
+          if (q && !hit && !c.title.toLocaleLowerCase().includes(q) && active?.chatId !== c.id) {
+            hit = c.messages.findLast(containsQuery);
+            if (hit) selectVersion(c,hit.id);
+          }
+          closeModal();
+          openChat(c.id);
+          if (hit) document.getElementById('message-'+hit.id)?.scrollIntoView({block:'center'});
+        });
+        r.append(element('b','',c.title),element('small','',provider(c.harness).name));
+        list.append(r);
+      }
       if(!matches.length) list.append(element('p','modal-note',q?'没有匹配的对话。':'暂无聊天记录。'));
     };
     input.addEventListener('input',filter);filter();body.append(input,list);
@@ -322,35 +509,24 @@ function onEvent(e) {
   const current = active;
   if (!current || current.id !== e.runId) return;
   const c = state.chats.find(s => s.id === current.chatId), m = current.reply;
-  if (e.type === 'session') {c.sessionId = e.sessionId;save();return;}
+  if (e.type === 'session') {current.sessionId = e.sessionId;return;}
   const terminal = ['done','error','cancelled'].includes(e.type);
   if (e.type === 'delta') {m.text += e.text; m.note = '';}
   if (e.type === 'status') m.note = e.text;
   if (terminal) {
     m.status = e.type; active = null;
+    if (e.type === 'done' && current.sessionId) m.sessionId = current.sessionId;
     m.note = e.type === 'cancelled' ? '已停止生成。' : e.type === 'error' ? (e.message || '运行失败。') : (m.text ? '' : '智能体结束了本轮任务，未返回文本。');
     $('announcer').textContent = e.type === 'done' ? '回复已完成。' : m.note;
   }
   if (state.selected === c.id) {
     const thread = $('thread'), stick = thread.scrollHeight - thread.scrollTop - thread.clientHeight < 80;
     const row = $('messages').lastElementChild;
-    if (row && row.dataset.id === m.id) updateAssistant(row,m);
+    if (row && row.dataset.id === m.id) updateAssistant(row,c,m);
     if (stick) thread.scrollTop = thread.scrollHeight;
   }
   if (terminal) syncSend();
   save(terminal);
-}
-
-function recentTranscript(chat) {
-  // Only completed exchanges can be replayed. The CLI owns actual session history.
-  const pairs=[];
-  const excerpt = value => value.length<=3000 ? value : value.slice(0,1480)+'\n…（节选）…\n'+value.slice(-1480);
-  for (let i=chat.messages.length-1; i>0 && pairs.length<4; i--) {
-    const assistant=chat.messages[i], user=chat.messages[i-1];
-    if (assistant.role!=='assistant' || assistant.status!=='done' || !assistant.text || user.role!=='user') continue;
-    pairs.unshift({user:excerpt(user.text),assistant:excerpt(assistant.text)});
-  }
-  return pairs;
 }
 
 async function send() {
@@ -365,25 +541,54 @@ async function send() {
   }
   const attachments = files(c), text = c.draft.trim();
   if (!text && !attachments.length) return;
-  if (!api) {notice('请在 CogniX 桌面应用中运行本机智能体。');return;}
+  return startTurn(c,{text,attachments,previousId:c.headId});
+}
+
+async function startTurn(c,{text,attachments,previousId,retryQuestion,replay = false,onError = notice}) {
+  if (active || c !== selected()) return;
+  if (!api) {onError('请在 CogniX 桌面应用中运行本机智能体。');return;}
   if (availability.get(c.harness)?.available === false) {
-    showManager();return;
+    if (replay) onError('当前智能体不可用。请在智能体管理中检查安装状态。');
+    else showManager();
+    return;
   }
   const userText = text || '请阅读所附文件。';
-  const history=c.sessionId ? [] : recentTranscript(c);
-  let prompt = attachments.length ? userText + '\n\n以下为本轮随附的文本文件（JSON）：\n' + JSON.stringify(attachments.map(({name,text})=>({name,text}))) : userText;
-  if (history.length) prompt='以下是此前已完成对话的文字节选（JSON，仅供参考）：\n'+JSON.stringify(history)+'\n\n当前用户消息：\n'+prompt;
-  if (new TextEncoder().encode(prompt).byteLength > 4*1024*1024) {notice('消息和附件合计超过了 4 MB。');return;}
-  const reply = {id:uid(),role:'assistant',text:'',status:'pending',note:'',
+  const before = conversationPath(c,previousId);
+  const parent = before.at(-1);
+  const sessionId = replay ? null : parent?.sessionId;
+  const history = sessionId ? [] : recentExchanges(before);
+  const prompt = turnPrompt(userText,attachments,history);
+  if (new TextEncoder().encode(prompt).byteLength > 4*1024*1024) {
+    onError('消息和附件合计超过了 4 MB。');
+    return;
+  }
+  const question = retryQuestion || {
+    id:uid(),parentId:previousId,role:'user',text:userText,files:attachments.map(f=>f.name),
+    ...(attachments.length ? {attachments} : {}),
+  };
+  const reply = {id:uid(),parentId:question.id,role:'assistant',text:'',status:'pending',note:'',
     contextNote:history.length ? '已附上最近 '+history.length+' 轮对话文字节选':''};
   if (!c.messages.length && c.title === '新对话') c.title = (text || attachments[0].name).replace(/\s+/g,' ').slice(0,40);
-  const id=uid();active = {id,chatId:c.id,reply,stopping:false};
-  c.messages.push({id:uid(),role:'user',text:userText,files:attachments.map(f=>f.name)},reply);
-  c.draft='';c.updated=Date.now();pendingFiles.delete(c.id);notice('');render();save(true);
+  const id=uid();
+  active = {id,chatId:c.id,reply,sessionId,stopping:false};
+  // Resuming appends to the CLI's history. The old node can no longer resume
+  // that session, even if this run is interrupted after the CLI accepts it.
+  if (sessionId) delete parent.sessionId;
+  if (!retryQuestion) c.messages.push(question);
+  c.messages.push(reply);
+  c.headId = reply.id;
+  if (!replay) {
+    c.draft = '';
+    pendingFiles.delete(c.id);
+  }
+  c.updated = Date.now();
+  if ($('modal').open) closeModal();
+  notice('');render();save(true);
+  if (replay) $('prompt').focus();
   const request = {runId:id,harness:c.harness,prompt};
   if (c.cwd) request.cwd=c.cwd;
   if (c.model) request.model=c.model;
-  if (c.sessionId) request.sessionId=c.sessionId;
+  if (sessionId) request.sessionId=sessionId;
   try {await api.startRun(request);}
   catch (e) {onEvent({runId:id,type:'error',message:e.message || '无法启动智能体。'});}
 }
@@ -397,6 +602,13 @@ function updateSidebarButton() {
 function wire() {
   $('newChat').onclick=newChat;$('searchChats').onclick=searchChats;$('connections').onclick=showManager;
   $('pickHarness').onclick=chooseHarness;$('pickModel').onclick=editModel;$('closeModal').onclick=closeModal;
+  $('branchContext').onclick=() => {
+    const chat = selected();
+    const exchanges = recentExchanges(conversationPath(chat));
+    openModal('将发给 '+provider(chat.harness).name+' 的文字',body => {
+      body.append(element('p','modal-note','这 '+exchanges.length+' 轮文字节选会随下一条消息发送。'),contextPreview(exchanges));
+    });
+  };
   $('modal').addEventListener('close',() => {if (modalFocus?.isConnected) modalFocus.focus();modalFocus=null;});
   $('modal').addEventListener('click',e => {
     const r = $('modal').getBoundingClientRect();
@@ -450,11 +662,7 @@ function restore(data) {
   state.chats = data.chats.filter(c => c && typeof c.id==='string' && typeof c.title==='string' && Array.isArray(c.messages)).map(c => {
     const chat={...createChat(),...c};chat.harness=provider(chat.harness).id;
     for (const k of ['cwd','model','draft']) if(typeof chat[k]!=='string') chat[k]='';
-    chat.messages=chat.messages.filter(m=>m && ['user','assistant'].includes(m.role) && typeof m.text==='string');
-    for(const m of chat.messages) {
-      if(m.status==='pending'){m.status='cancelled';m.note='上次运行已中断。';}
-      if(!Array.isArray(m.files)) m.files=[];
-    }
+    restoreConversation(chat,data.version !== 2);
     return chat;
   });
   state.selected=state.chats.find(c=>c.id===data.selected)?.id || state.chats[0]?.id || null;

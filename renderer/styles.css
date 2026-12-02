@@ -39,3 +39,23 @@ dialog{border:1px solid var(--line);border-radius:15px;padding:0;width:min(470px
 .model-heading{display:block;font-size:12px;font-weight:600;margin:0 0 7px}.model-choices{display:flex;gap:7px;flex-wrap:wrap;margin:0 0 16px}.model-choice{font-size:12px;padding:6px 9px;border-radius:6px;border:1px solid var(--line);background:var(--surface);overflow-wrap:anywhere}.model-choice:hover,.model-choice.selected{background:#eaf2e5;border-color:#94af95}
 .login-btn{border:1px solid var(--line);border-radius:6px;background:white;padding:5px 8px;font-size:11px;white-space:nowrap}.login-btn:hover{background:#edf4e8}
 .login-btn:disabled{opacity:.6}.download-progress{display:block;width:calc(100% - 40px);height:5px;margin:9px 0 0 40px;accent-color:var(--teal)}
+
+.message-actions,.version-controls{display:flex;align-items:center;flex-wrap:wrap;gap:4px}
+.message-actions:empty{display:none}
+.user-body .message-actions{justify-content:flex-end}
+.message-action,.context-link{color:#456054;border-radius:6px;padding:5px 8px;font-size:12px}
+.message-action:hover,.context-link:hover{background:#e8eee5}
+.version-controls{gap:2px;border:1px solid #e0e7dd;border-radius:7px}
+.version-controls button:disabled{opacity:.38;cursor:default}
+.version-count{font-size:11px;color:var(--muted);min-width:3ch;text-align:center;white-space:nowrap}
+.history-label{font-size:11px;font-weight:400;color:var(--muted)}
+.context-link{margin:0 0 6px;padding-left:0;text-align:left;text-decoration:underline;text-underline-offset:3px}
+.context-preview{max-height:220px;overflow:auto;border:1px solid var(--line);border-radius:8px;padding:10px 12px;background:#f1f5ee;font-size:12px}
+.context-text{white-space:pre-wrap;overflow-wrap:anywhere;margin:3px 0 12px}
+.context-text:last-child{margin-bottom:0}
+.branch-form .dialog-actions{flex-wrap:wrap}
+.edit-message{height:110px;min-height:80px;max-height:220px;resize:vertical}
+.edit-message:focus{outline:2px solid #729581!important;outline-offset:1px}
+.context-checkbox{display:flex;align-items:flex-start;gap:7px;color:var(--ink);font-size:12px;margin-bottom:11px}
+.form-error{color:#994d32;font-size:12px}
+.form-error:empty{display:none}

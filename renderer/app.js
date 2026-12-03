@@ -322,6 +322,7 @@ function updateAssistant(row,chat,m) {
     catch {notice('无法访问剪贴板，请选中文字后复制。');}
   }));
   if (m.status === 'pending') return;
+  if (m.reviewId) actions.append(messageAction('审阅本轮改动',() => window.CognixWorkspace.open('review',m.reviewId)));
   if (!m.inherited) {
     const question = chat.messages.find(message => message.id === m.parentId);
     if (question?.role === 'user') actions.append(messageAction('重试回复',() => reviseTurn(chat,question,true)));
@@ -779,6 +780,7 @@ function onEvent(e) {
     if (state.selected !== c.id) c.unread = true;
     if (Array.isArray(e.artifacts) && e.artifacts.length) m.artifacts = e.artifacts;
     if (e.artifactNote) m.artifactNote = e.artifactNote;
+    if (e.reviewId) m.reviewId = e.reviewId;
     m.status = e.type; delete m.pendingRunId;
     runningTurns.delete(e.runId);stoppingRuns.delete(e.runId);
     if (e.type === 'done' && current.sessionId) m.sessionId = current.sessionId;

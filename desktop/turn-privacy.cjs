@@ -46,7 +46,10 @@ function createTurnPrivacy(relay,initialSecret) {
     if (tail && ['done','cancelled','error'].includes(event.type)) {
       const last = tail; tail = '';relay({type:'delta',text:filter(last)});
     }
-    if (event.type === 'fileChange' && contains(event.path)) return;
+    if (event.type === 'fileChange') {
+      if (contains(event.path) || (event.moveTo && contains(event.moveTo))) return;
+      if (event.patch && contains(event.patch)) delete event.patch;
+    }
     display(event);relay(event);
   }
   function contains(value) {return [...secrets].some(secret => value.includes(secret));}

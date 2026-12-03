@@ -3,6 +3,12 @@
 const { contextBridge, ipcRenderer } = require('electron');
 
 contextBridge.exposeInMainWorld('cognix', {
+  workbench: {
+    files: (context,op) => ipcRenderer.invoke('workbench:files',context,op),
+    git: (context,op) => ipcRenderer.invoke('workbench:git',context,op),
+    terminal: (context,op) => ipcRenderer.invoke('workbench:terminal',context,op),
+    review: (context,op) => ipcRenderer.invoke('workbench:review',context,op),
+  },
   loadState: () => ipcRenderer.invoke('state:load'),
   loadImage: attachment => ipcRenderer.invoke('image:load', attachment),
   commitState: patch => ipcRenderer.invoke('state:commit', patch),

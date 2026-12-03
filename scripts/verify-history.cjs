@@ -54,7 +54,12 @@ async function verify() {
       args:[...(exe ? [] : [root]),'--user-data-dir='+profile],timeout:30000});
     win = await app.firstWindow();
     win.on('pageerror', e=>errors.push(e.message));
-    await expect(win.locator('#pageTitle')).toHaveText(/.+/);
+    // The static HTML already contains a title while native startup is still
+    // hidden. Send keyboard shortcuts only when the user could press them.
+    await expect(win.locator('html')).toHaveAttribute('data-window-kind','main');
+    const window = await app.browserWindow(win);
+    try {await expect.poll(()=>window.evaluate(w=>w.isVisible())).toBe(true);}
+    finally {await window.dispose();}
   }
   async function close() {await app.close(); app = null;}
   async function restart() {await close(); await launch();}

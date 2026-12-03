@@ -80,7 +80,13 @@ async function packageApp(runtime, systemOnly, allowPartial) {
     const installed = JSON.parse(await readFile(path.join(source, 'package.json'), 'utf8'));
     if (installed.version !== entry.version) throw new Error('Run npm ci before packaging: ' + location);
     await cp(source, path.join(app, location), {
-      recursive:true, filter:file => file === source || path.basename(file) !== 'node_modules',
+      recursive:true, filter:file => {
+        if (file === source) return true;
+        if (path.basename(file) === 'node_modules') return false;
+        if (location !== 'node_modules/node-pty') return true;
+        const rel = path.relative(source,file).split(path.sep);
+        return !file.endsWith('.pdb') && (rel[0] !== 'prebuilds' || !rel[1] || rel[1] === 'win32-x64');
+      },
     });
   }
   // Embedded and standard CJK fonts can reference Adobe CMaps by name.

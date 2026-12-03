@@ -45,3 +45,7 @@ node --test native/events.test.cjs native/bridge.test.cjs
 ## 从桌面打开登录终端
 
 用户点击登录后，Electron 运行 `login --harness <id>`。Windows 桥接进程打开可交互的控制台并将其输入输出直接连接到官方 CLI。Codex 使用 `codex login`，其他三个 CLI 打开自身的交互界面，用户可在其中执行 `/login`。桌面端通过 `ready` 握手确认 CLI 进程已经启动，账号验证结果由官方 CLI 显示。
+
+## 工作区终端
+
+每个集成终端使用自己的 `terminal-host` 桥接进程。Windows Job Object 管理 PTY 宿主、Shell 和派生进程。宿主用 node-pty 连接 Windows ConPTY，把输入、大小调整、输出和最终退出状态交给 Electron。xterm.js 显示终端，面板或窗口的关闭不会结束后台命令。停止会话或退出 CogniX 会结束该进程组。

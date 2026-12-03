@@ -18,6 +18,11 @@
   <link rel="stylesheet" href="./providers.css">
   <link rel="stylesheet" href="./navigation.css">
   <link rel="stylesheet" href="./tasks.css">
+  <link rel="stylesheet" href="/terminal-assets/xterm.css">
+  <link rel="stylesheet" href="./workspace.css">
+  <link rel="stylesheet" href="./workspace-git.css">
+  <link rel="stylesheet" href="./workspace-terminal.css">
+  <link rel="stylesheet" href="./workspace-review.css">
   <script defer src="./icons.js"></script>
   <script defer src="./math-assets/katex.min.js"></script>
   <script defer src="./rich-preview.js"></script>
@@ -38,6 +43,11 @@
   <script defer src="./conversation-sync.js"></script>
   <script defer src="./navigation.js"></script>
   <script defer src="./tasks.js"></script>
+  <script defer src="/terminal-assets/xterm.js"></script>
+  <script defer src="./workspace-git.js"></script>
+  <script defer src="./workspace-terminal.js"></script>
+  <script defer src="./workspace-review.js"></script>
+  <script defer src="./workspace.js"></script>
   <script defer src="./app.js"></script>
 </head>
 <body>
@@ -76,6 +86,7 @@
           <span id="archivedChat" title="继续发送消息会自动恢复这段对话" hidden>已归档 <button id="restoreChat" type="button" class="library-link" title="恢复到最近对话">恢复对话</button></span>
           <button id="findInChat" type="button" class="icon-btn" aria-label="在聊天内查找" title="在聊天内查找 (Ctrl+F)"><i data-icon="search"></i></button>
           <button id="pickFolder" class="folder-btn"><i data-icon="folder"></i><span id="folderName">选择工作目录</span></button>
+          <button id="openWorkbench" type="button" class="icon-btn" aria-label="代码工作区" aria-haspopup="dialog" title="打开代码工作区"><i data-icon="code"></i></button>
           <button id="companionMode" class="compact-action" hidden></button>
           <button id="openInMain" class="compact-action" hidden>在主窗打开</button>
           <button id="openCommands" class="icon-btn" aria-label="命令面板" title="命令面板 (Ctrl+Shift+P)"><i data-icon="more"></i></button>
@@ -124,6 +135,21 @@
   </div>
   <dialog id="modal" aria-labelledby="modalTitle"><div class="modal-head"><h2 id="modalTitle"></h2><button class="icon-btn" id="closeModal" aria-label="关闭"><i data-icon="x"></i></button></div><div id="modalBody"></div></dialog>
   <dialog id="taskDialog" aria-labelledby="taskTitle"><div class="modal-head"><h2 id="taskTitle">任务运行</h2><button type="button" class="icon-btn" id="closeTasks" aria-label="关闭任务面板"><i data-icon="x"></i></button></div><div id="taskBody"></div></dialog>
+  <dialog id="workspaceDialog" aria-labelledby="workbenchTitle">
+    <div class="modal-head workbench-heading">
+      <div><h2 id="workbenchTitle">代码工作区</h2><p id="workbenchPath"></p></div>
+      <button type="button" class="icon-btn" id="workbenchRefresh" title="刷新当前视图" aria-label="刷新当前视图"><i data-icon="refresh"></i></button>
+      <button type="button" class="icon-btn" id="closeWorkbench" title="关闭工作区" aria-label="关闭工作区"><i data-icon="x"></i></button>
+    </div>
+    <div class="workbench-tabs" role="tablist" aria-label="工作区视图">
+      <button type="button" role="tab" id="wbTabFiles" data-workspace-tab="files" aria-controls="workbenchBody">文件</button>
+      <button type="button" role="tab" id="wbTabGit" data-workspace-tab="git" aria-controls="workbenchBody">Git</button>
+      <button type="button" role="tab" id="wbTabReview" data-workspace-tab="review" aria-controls="workbenchBody">轮次审阅</button>
+      <button type="button" role="tab" id="wbTabTerminal" data-workspace-tab="terminal" aria-controls="workbenchBody">终端</button>
+    </div>
+    <div id="workbenchBody" role="tabpanel"></div>
+    <p id="workbenchStatus" role="status" hidden></p>
+  </dialog>
   <div id="announcer" class="sr-only" role="status"></div>
 </body>
 </html>

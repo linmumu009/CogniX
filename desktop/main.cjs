@@ -19,6 +19,10 @@ const {createChatGPTOAuth} = require('./chatgpt-oauth.cjs');
 const {WorkspaceWindows} = require('./workspace-windows.cjs');
 const {SharedConversations} = require('./shared-conversations.cjs');
 const {SystemNavigation,parseLaunchArgs,parseDeepLink} = require('./system-navigation.cjs');
+const {WorkspaceReviews} = require('./workspace-review.cjs');
+const {WorkspaceTerminals} = require('./workspace-terminal.cjs');
+const {runFileAction} = require('./workspace-files.cjs');
+const {runGitAction} = require('./workspace-git.cjs');
 
 const root = path.resolve(__dirname, '..');
 const ui = path.join(root, 'renderer');
@@ -36,6 +40,7 @@ let providers;
 let chatgpt;
 let modelTest;
 let workspace;
+let reviews, terminals;
 let probe;
 const approved = new Set();
 const runs = new Map();
@@ -101,6 +106,8 @@ function setupProtocol() {
     const rel = path.relative(ui, file);
     if (rel.startsWith('..') || path.isAbsolute(rel)) return new Response(null, {status:403});
     if (url.pathname === '/math-assets/katex.min.js') file = require.resolve('katex/dist/katex.min.js');
+    if (url.pathname === '/terminal-assets/xterm.js') file = require.resolve('@xterm/xterm');
+    if (url.pathname === '/terminal-assets/xterm.css') file = require.resolve('@xterm/xterm/css/xterm.css');
     try {
       const source = await net.fetch(pathToFileURL(file).href);
       const headers = new Headers(source.headers);
@@ -141,7 +148,30 @@ function installHandlers() {
   });
   handle('state:load', () => shared.read());
   handle('image:load', attachment => state.loadImage(attachment));
-  withWindow('state:commit', (entry, patch) => shared.commit(patch,{source:entry.id,primary:entry.key === 'main'}));
+  withWindow('state:commit', async (entry, patch) => {
+    const snapshot = await shared.commit(patch,{source:entry.id,primary:entry.key === 'main'});
+    for (const edit of patch?.edits || []) {
+      if (edit.remove && !snapshot.chats.some(c => c.id === edit.id)) reviews.dropChat(edit.id);
+    }
+    return snapshot;
+  });
+  function workbench(name, action) {
+    handle('workbench:'+name,async (context,op) => {
+      if (windows.exiting) throw new Error('CogniX 正在退出。');
+      const chat = (await shared.read()).chats.find(c => c.id === context?.chatId);
+      if (!chat || (chat.cwd || '') !== (context.cwd || '') || (chat.projectId || null) !== (context.projectId || null))
+        throw new Error('对话的工作目录已变化，请重新打开工作区。');
+      // Historical annotations and patches belong to the chat. Reading them
+      // still works after a checkout has moved or been deleted.
+      const directory = projects.runDirectory(chat,workspace);
+      const cwd = await (name === 'review' ? directory.catch(() => null) : directory);
+      return action(cwd,op,chat.id);
+    });
+  }
+  workbench('files',(cwd,op) => runFileAction(cwd,op,shell));
+  workbench('git',(cwd,op) => runGitAction(cwd,op,{approvedDirectories:approved}));
+  workbench('terminal',(cwd,op) => terminals.action(cwd,op));
+  workbench('review',(cwd,op,chatId) => reviews.action(cwd,chatId,op));
   withWindow('run:reserve', (entry, request) => {
     if (windows.exiting) throw new Error('CogniX 正在退出。');
     return shared.reserve(request,entry.id);
@@ -289,6 +319,13 @@ function installHandlers() {
       if (cancelled) {emit({type:'cancelled'}); return;}
       if (owner.isDestroyed() || !windows.record(owner)) throw new Error('桌面窗口已关闭。');
       const outputs = new TurnOutputs(cwd);
+      // Capture the user's existing index and worktree before starting the CLI.
+      // A tracking failure must allow the conversation to continue.
+      const review = await reviews.begin(cwd,request).catch(() => null);
+      if (cancelled) {
+        await reviews.finish(review,[],'cancelled').catch(() => {});
+        emit({type:'cancelled',reviewId:review?.id});return;
+      }
       const paths = bridge();
       paths.env.COGNIX_OUTPUT_DIR = outputs.outputDirectory;
       paths.interactiveCodex = true;
@@ -298,7 +335,10 @@ function installHandlers() {
             /not running in a trusted directory|workspace (?:is )?not trusted/i.test(event.message || '')) {
           event = {...event,message:'Gemini CLI 尚未信任当前工作目录。在「智能体管理」中打开 Gemini 官方 CLI，在该目录确认信任后重试。'};
         }
-        if (event.type === 'fileChange') outputs.add(event.path);
+        if (event.type === 'fileChange') {
+          if (review) reviews.report(review,event);
+          if (event.operation !== 'delete') outputs.add(event.moveTo || event.path);
+        }
         else if (['done','error','cancelled'].includes(event.type)) terminal = event;
         else {
           if (event.type === 'delta') outputs.append(event.text);
@@ -309,12 +349,21 @@ function installHandlers() {
       let child;
       outputs.watch();
       try { child = launchTurn({...paths,loadImage:image => state.loadImage(image)}, request, cwd, receive, connection); }
-      catch (error) { outputs.stopWatching(); throw error; }
+      catch (error) {
+        outputs.stopWatching();
+        await reviews.finish(review,[],'error').catch(() => {});
+        throw error;
+      }
       const closed = child.closed.catch(() => { terminal = {type:'error',message:'智能体进程意外结束。'}; }).then(async () => {
         let files;
         try { files = await artifacts.finish(outputs); }
         catch { files = {artifactNote:'本轮成果清单未能保存。'}; }
         const result = turnResult(terminal || {type:'error',message:'智能体进程已结束，未返回完成状态。'}, files);
+        try {
+          await reviews.finish(review,outputs.observed.values(),result.type);
+          if (review && (review.body.files.length || review.body.prior.length)) result.reviewId = review.id;
+          if (!review) result.artifactNote = [result.artifactNote,'未能取得运行前的工作区基线。'].filter(Boolean).join(' ');
+        } catch { result.artifactNote = [result.artifactNote,'本轮代码审阅记录未能保存。'].filter(Boolean).join(' '); }
         emit(result);
         if (result.type === 'done' || result.type === 'error') await notify(result.type).catch(() => {});
       });
@@ -431,6 +480,8 @@ if (!app.requestSingleInstanceLock({launchArgs})) {
     }});
     chatgpt = new ChatGPTAccounts(path.join(data, 'chatgpt-accounts.json'), safeStorage, oauth);
     library = new LibraryStore(path.join(data, 'library'));
+    reviews = new WorkspaceReviews(library);
+    terminals = new WorkspaceTerminals(data,bridge().executable);
     artifacts = new ArtifactStore(library);
     projects = new ProjectStore(library,{approvedDirectories:approved,readState:() => shared.read()});
     folders = new JsonFile(path.join(data, 'approved-folders.json'));
@@ -487,6 +538,7 @@ if (!app.requestSingleInstanceLock({launchArgs})) {
         if (!choice.response) { windows.exiting = ending = false; windows.show('main'); return; }
       }
       await Promise.allSettled([shared.pending,state.pending,folders.pending,windows.file.pending,providers.pending,chatgpt.pending,system.pending]);
+      await terminals.close();
       system.dispose();
       library.close();
       allowQuit = true; app.quit();

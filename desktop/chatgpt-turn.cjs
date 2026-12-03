@@ -35,6 +35,7 @@ function launchChatGPTTurn(paths, request, cwd, emit, imagePaths, killTree) {
   let turnId;
   let turnRequested = false;
   let textReceived = false;
+  let lastMessage;
   let terminal;
   let acknowledgementTimer;
   let killTimer;
@@ -67,6 +68,11 @@ function launchChatGPTTurn(paths, request, cwd, emit, imagePaths, killTree) {
   }
   function fail(message) {
     finish({type:'error', message:String(message || 'Codex app-server 返回错误。').slice(0,4096)});
+  }
+  function assistantText(itemId,text) {
+    const separator = textReceived && lastMessage !== itemId ? '\n\n' : '';
+    textReceived = true; lastMessage = itemId;
+    emit({type:'delta',text:separator+text});
   }
   function call(id, method, params) {
     clearTimeout(acknowledgementTimer);
@@ -150,17 +156,18 @@ function launchChatGPTTurn(paths, request, cwd, emit, imagePaths, killTree) {
       startTurn(params.turn?.id);
     } else if (method === 'item/agentMessage/delta' && typeof params.delta === 'string' && params.delta) {
       streamed.add(params.itemId);
-      textReceived = true;
-      emit({type:'delta',text:params.delta});
+      assistantText(params.itemId,params.delta);
     } else if (method === 'item/completed' && item?.type === 'agentMessage' && !streamed.has(item.id) && item.text) {
-      textReceived = true;
-      emit({type:'delta',text:item.text});
+      streamed.add(item.id);
+      assistantText(item.id,item.text);
     } else if (method === 'item/started' && ['commandExecution','fileChange','mcpToolCall'].includes(item?.type)) {
       emit({type:'status',text:item.tool || item.type});
     } else if (method === 'item/completed' && item?.type === 'fileChange' && item.status === 'completed') {
       for (const change of (item.changes || []).slice(0,256)) {
-        if (['add','update'].includes(change.kind?.type) && typeof change.path === 'string') {
-          emit({type:'fileChange',path:change.path});
+        if (['add','update','delete'].includes(change.kind?.type) && typeof change.path === 'string') {
+          const patch = typeof change.diff === 'string' && change.diff.length <= 64000 ? change.diff : undefined;
+          emit({type:'fileChange',path:change.path,operation:change.kind.type,patch,
+            ...(typeof change.kind.move_path === 'string' ? {moveTo:change.kind.move_path} : {})});
         }
       }
     } else if (method === 'error') {

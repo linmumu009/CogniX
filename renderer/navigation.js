@@ -197,6 +197,7 @@
       ['开始 Chat 对话','日常提问',() => startScene('chat')],
       ['进入 Work 项目','选择项目与 Space',() => startScene('work')],
       ['开始 Codex 编码','代码与工作目录',() => startScene('codex')],
+      ['打开代码工作区','文件、Git、轮次审阅和终端',() => window.CognixWorkspace.open()],
       ['搜索对话','Ctrl+K',searchChats],
       ['查看任务运行','进度、待处理与运行记录',() => CognixTasks.open()],
       ['选择模型','供应商和账号',editModel],

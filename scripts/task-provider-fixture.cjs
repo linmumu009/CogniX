@@ -24,8 +24,9 @@ async function taskProvider() {
       counts.set(scenario,count);
       const tools = input.tools.map(item => item.name);
       const outputs = input.input.filter(row => row.type === 'function_call_output');
-      calls.push({scenario,count,tools,outputs,userText});
-      if ((['WAIT','CANCEL','ASK','FAIL'].includes(scenario) && count === 1) || (scenario === 'ALLOW' && count === 2)) {
+      const call = {scenario,count,tools,outputs,userText};
+      calls.push(call);
+      if ((['WAIT','CANCEL','ASK','FAIL','REVIEWB'].includes(scenario) && count === 1) || (scenario === 'ALLOW' && count === 2)) {
         await new Promise(resolve => {gates.set(scenario,resolve);res.once('close',resolve);});
         gates.delete(scenario);
         if (res.destroyed) return;
@@ -40,7 +41,13 @@ async function taskProvider() {
         return {type:'function_call',name,call_id:'call_'+id,id:'fc_'+id,status:'completed',arguments:JSON.stringify(args)};
       };
       let item;
-      if (['ALLOW','DENY'].includes(scenario) && count === 1) {
+      if (scenario === 'REVIEWA' && count === 1) {
+        const patch = '*** Begin Patch\n*** Update File: shared.txt\n@@\n-task_seed\n+task_from_A\n*** End Patch';
+        const tool=input.tools.find(t => t.name === 'apply_patch');
+        if (!tool) throw new Error('apply_patch not offered: '+tools.join(', '));
+        item = tool.type === 'custom' ? {type:'custom_tool_call',name:tool.name,call_id:'call_'+id,id:'ct_'+id,
+          status:'completed',input:patch} : fn(tool.name,{input:patch});
+      } else if (['ALLOW','DENY'].includes(scenario) && count === 1) {
         item = fn('update_plan',{explanation:'核对运行步骤',plan:[{step:'核对测试输出',status:'in_progress'}]});
       } else if (['ALLOW','DENY'].includes(scenario) && count === 2) {
         const command = "Set-Content -LiteralPath './cognix-approval-test.txt' -Value COGNIX_SAFE_APPROVAL; Get-Content -LiteralPath './cognix-approval-test.txt'";
@@ -57,15 +64,21 @@ async function taskProvider() {
         if (!agent) throw new Error('Expected a native subagent id from Codex.');
         item = fn('wait_agent',{targets:[agent],timeout_ms:10000});
       } else {
-        item = {type:'message',id:'msg_'+id,role:'assistant',status:'completed',content:[{type:'output_text',text:scenario+'_FINISHED',annotations:[]}]};
+        const note = scenario === 'REVIEWB' ? ' [shared.txt](shared.txt)' : '';
+        // Codex can request another response when a child completion notice
+        // arrives after wait_agent already returned the child's result.
+        call.answer = scenario === 'SUB' && calls.some(c=>c.scenario==='SUB' && c.answer) ?
+          'SUB_NOTICE_RECEIVED' : scenario+'_FINISHED'+note;
+        item = {type:'message',id:'msg_'+id,role:'assistant',status:'completed',content:[{type:'output_text',text:call.answer,annotations:[]}]};
       }
       const response = {object:'response',id:'resp_'+id,model,status:'completed',output:[item],usage:{input_tokens:5,output_tokens:5,total_tokens:10}};
       res.writeHead(200,{'content-type':'text/event-stream'});
       const send = (type,data) => res.write('event: '+type+'\ndata: '+JSON.stringify({type,...data})+'\n\n');
       send('response.created',{response:{...response,status:'in_progress',output:[]}});
       send('response.output_item.added',{output_index:0,item:item.type === 'message' ? {...item,content:[],status:'in_progress'} :
-        {...item,arguments:'',status:'in_progress'}});
+        item.type === 'custom_tool_call' ? {...item,input:'',status:'in_progress'} : {...item,arguments:'',status:'in_progress'}});
       if (item.type === 'message') send('response.output_text.delta',{item_id:item.id,output_index:0,content_index:0,delta:item.content[0].text});
+      else if (item.type === 'custom_tool_call') send('response.custom_tool_call_input.delta',{item_id:item.id,output_index:0,delta:item.input});
       else send('response.function_call_arguments.delta',{item_id:item.id,output_index:0,delta:item.arguments});
       send('response.output_item.done',{output_index:0,item});
       send('response.completed',{response}); res.end();

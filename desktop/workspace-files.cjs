@@ -1,0 +1,189 @@
+'use strict';
+
+const fs = require('node:fs/promises');
+const path = require('node:path');
+const {spawn} = require('node:child_process');
+const {readHandle} = require('./files.cjs');
+
+const maxPreviewBytes = 2 * 1024 * 1024;
+const pageLines = 120;
+const maxLineWidth = 4000;
+const ignoredSearchDirs = new Set(['node_modules','.venv','__pycache__','target','dist','build']);
+const pathError = '请选择工作目录中的普通文件或目录。';
+const sortNames = new Intl.Collator('zh-CN',{numeric:true,sensitivity:'base'});
+
+function safePart(part) {
+  return part && part !== '.' && part !== '..' && part.toLowerCase() !== '.git' &&
+    !/[\\/:*?"<>|\x00-\x1f]|[. ]$/.test(part) &&
+    !/^(con|prn|aux|nul|com[1-9¹²³]|lpt[1-9¹²³])(?:\.|$)/i.test(part);
+}
+
+// Keep the path passed to the editor and the path used by the text reader
+// inside the same approved, canonical root. A junction can occur at any depth.
+async function workspacePath(cwd,relative,kind = 'file') {
+  if (typeof relative !== 'string' || relative.length > 4096) throw new Error(pathError);
+  const parts = relative ? relative.replaceAll('\\','/').split('/') : [];
+  if (!parts.every(safePart) || (!parts.length && kind !== 'directory')) throw new Error(pathError);
+  let filename = cwd;
+  for (const part of parts) {
+    // Windows can host case-sensitive directories. Test the actual directory
+    // entries as well as the canonical path so a junction cannot alias one.
+    if (!(await fs.lstat(filename)).isDirectory()) throw new Error(pathError);
+    filename = path.join(filename,part);
+  }
+  const stats = await fs.lstat(filename,{bigint:true});
+  if (kind === 'directory' ? !stats.isDirectory() : !stats.isFile() || stats.nlink !== 1n)
+    throw new Error(pathError);
+  const canonical = await fs.realpath(filename);
+  if (path.relative(filename,canonical)) throw new Error('工作区无法跟随链接或重定向目录。');
+  return {filename,stats};
+}
+
+async function readText(cwd,relative,limit = maxPreviewBytes) {
+  const {filename,stats} = await workspacePath(cwd,relative);
+  if (stats.size > limit) throw new Error('文件超过文本预览上限（2 MiB）。可在外部编辑器查看。');
+  const handle = await fs.open(filename,'r');
+  try {
+    const opened = await handle.stat({bigint:true});
+    if (!opened.isFile() || opened.nlink !== 1n || opened.dev !== stats.dev || opened.ino !== stats.ino ||
+        opened.birthtimeNs !== stats.birthtimeNs || path.relative(filename,await fs.realpath(filename)))
+      throw new Error('读取时文件已被替换，请刷新后重试。');
+    const bytes = await readHandle(handle,limit);
+    // Most source is UTF-8. Windows PowerShell also creates BOM-tagged UTF-16.
+    const encoding = bytes[0] === 255 && bytes[1] === 254 ? 'utf-16le' :
+      bytes[0] === 254 && bytes[1] === 255 ? 'utf-16be' : 'utf-8';
+    let value;
+    try { value = new TextDecoder(encoding,{fatal:true}).decode(bytes); }
+    catch { throw new Error('文件编码无法预览。可在外部编辑器查看。'); }
+    if (/[\x00-\x08\x0e-\x1f]/.test(value)) throw new Error('二进制文件没有文本预览。');
+    return {value,bytes:bytes.length};
+  } finally { await handle.close(); }
+}
+
+async function list(cwd,relative,offset = 0) {
+  if (!Number.isSafeInteger(offset) || offset < 0) throw new Error('目录页码无效。');
+  const {filename} = await workspacePath(cwd,relative,'directory');
+  const entries = (await fs.readdir(filename,{withFileTypes:true}))
+    .filter(item => safePart(item.name) && (item.isFile() || item.isDirectory()))
+    .sort((a,b) => Number(b.isDirectory()) - Number(a.isDirectory()) || sortNames.compare(a.name,b.name));
+  return {total:entries.length,entries:entries.slice(offset,offset+200).map(item => ({
+    name:item.name,path:relative ? relative+'/'+item.name : item.name,kind:item.isDirectory() ? 'directory' : 'file',
+  }))};
+}
+
+async function search(cwd,{mode,query,scope = ''}) {
+  if (!['name','content'].includes(mode) || typeof query !== 'string' || !query.trim() || query.length > 240)
+    throw new Error('请输入 1 至 240 个字符的搜索词。');
+  const needle = query.toLowerCase(), queue = [scope], results = [];
+  const deadline = Date.now()+8000;
+  let visited = 0, bytesRead = 0, skipped = 0, limited = false;
+  for (let i = 0; i < queue.length && !limited; i++) {
+    const parent = queue[i];
+    let dir;
+    try {
+      const {filename} = await workspacePath(cwd,parent,'directory');
+      dir = await fs.opendir(filename);
+    } catch (error) {
+      if (!i) throw error;
+      skipped++; continue;
+    }
+    for await (const item of dir) {
+      if (++visited > 16000 || bytesRead > 48*1024*1024 || Date.now() > deadline || results.length >= 150) {
+        limited = true; break;
+      }
+      if (!safePart(item.name)) continue;
+      const relative = parent ? parent+'/'+item.name : item.name;
+      if (item.isDirectory()) {
+        if (!ignoredSearchDirs.has(item.name.toLowerCase())) queue.push(relative);
+        continue;
+      }
+      if (!item.isFile()) continue;
+      if (mode === 'name') {
+        if (relative.toLowerCase().includes(needle)) results.push({path:relative,line:1});
+        continue;
+      }
+      let file;
+      try { file = await readText(cwd,relative); } catch { skipped++; continue; }
+      bytesRead += file.bytes;
+      const lines = file.value.split(/\r\n|\r|\n/);
+      for (let n = 0; n < lines.length; n++) {
+        const column = lines[n].toLowerCase().indexOf(needle);
+        if (column < 0) continue;
+        const start = Math.max(0,column-45);
+        results.push({path:relative,line:n+1,text:(start ? '…' : '')+lines[n].slice(start,start+180)});
+        if (results.length >= 150) {limited = true; break;}
+      }
+      if (limited) break;
+    }
+  }
+  return {results,limited,skipped};
+}
+
+function lineNumber(value) {
+  if (value == null) return 1;
+  if (!Number.isSafeInteger(value) || value < 1) throw new Error('请输入正整数行号。');
+  return value;
+}
+
+async function preview(cwd,op) {
+  const {value} = await readText(cwd,op.path);
+  const lines = value.split(/\r\n|\r|\n/);
+  const line = Math.min(lines.length,lineNumber(op.line));
+  const start = Math.floor((line-1)/pageLines)*pageLines;
+  return {path:op.path,total:lines.length,line,first:start+1,lines:lines.slice(start,start+pageLines)
+    .map(text => text.length > maxLineWidth ? text.slice(0,maxLineWidth)+'…' : text)};
+}
+
+async function availableEditors() {
+  const roots = [process.env.LOCALAPPDATA && path.join(process.env.LOCALAPPDATA,'Programs'),
+    process.env.ProgramFiles,process.env['ProgramFiles(x86)']].filter(Boolean);
+  const editorDirs = roots.map(root => path.join(root,'Microsoft VS Code'));
+  // VS Code's installer also adds its bin directory to PATH on custom drives.
+  for (const entry of (process.env.PATH || '').split(path.delimiter)) {
+    const dir = entry.replace(/^"|"$/g,'');
+    if (path.isAbsolute(dir) && path.basename(dir).toLowerCase() === 'bin' &&
+        path.basename(path.dirname(dir)).toLowerCase() === 'microsoft vs code') editorDirs.push(path.dirname(dir));
+  }
+  const choices = [
+    ['vscode','Visual Studio Code',editorDirs.map(dir => path.join(dir,'Code.exe'))],
+    ['notepadpp','Notepad++',roots.map(root => path.join(root,'Notepad++','notepad++.exe'))],
+    ['notepad','记事本',process.env.SystemRoot ? [path.join(process.env.SystemRoot,'System32','notepad.exe')] : []],
+  ];
+  const installed = [];
+  for (const [id,name,filenames] of choices) {
+    for (const filename of new Set(filenames)) {
+      if (!(await fs.stat(filename).catch(() => null))?.isFile()) continue;
+      installed.push({id,name,filename}); break;
+    }
+  }
+  return installed;
+}
+
+async function runFileAction(cwd,op) {
+  switch (op?.type) {
+    case 'info': {
+      await workspacePath(cwd,'','directory');
+      return {cwd,editors:(await availableEditors()).map(({id,name}) => ({id,name}))};
+    }
+    case 'list': return list(cwd,op.path ?? '',op.offset);
+    case 'search': return search(cwd,op);
+    case 'read': return preview(cwd,op);
+    case 'editor': {
+      const {filename} = await workspacePath(cwd,op.path);
+      const editor = (await availableEditors()).find(entry => entry.id === op.editor);
+      if (!editor) throw new Error('此编辑器未安装，或其安装位置已变更。');
+      const line = lineNumber(op.line);
+      const args = editor.id === 'vscode' ? ['--reuse-window','--goto',filename+':'+line+':1'] :
+        editor.id === 'notepadpp' ? ['-n'+line,filename] : [filename];
+      await new Promise((resolve,reject) => {
+        const child = spawn(editor.filename,args,{cwd:path.dirname(editor.filename),shell:false,detached:true,stdio:'ignore'});
+        child.once('error',reject);
+        child.once('spawn',() => {child.unref(); resolve();});
+      });
+      return {opened:true};
+    }
+    default: throw new Error('未知的文件操作。');
+  }
+}
+
+module.exports = {runFileAction,workspacePath};

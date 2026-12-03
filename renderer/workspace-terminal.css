@@ -1,0 +1,14 @@
+.wb-terminal{display:grid;gap:10px;min-width:0;align-content:start}
+.wt-toolbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.wb-terminal label{display:flex;align-items:center;gap:8px;color:var(--muted);font-size:12px}
+.wb-terminal select,.wb-terminal input{min-width:0;max-width:100%;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:6px;padding:5px 7px}
+.wb-terminal button{border:1px solid var(--line);border-radius:6px;padding:5px 9px;background:var(--surface)}
+.wb-terminal button:hover:not(:disabled){border-color:var(--teal);color:var(--teal)}
+.wb-terminal button:disabled{opacity:.45}
+.wt-commands{display:grid;gap:8px;padding:10px;border:1px solid var(--line);border-radius:8px}
+.wt-commands[hidden],.wt-screen[hidden]{display:none}
+.wt-commands label{display:grid;grid-template-columns:minmax(100px,24%) minmax(0,1fr)}
+.wt-feedback{margin:0;color:var(--teal);font-size:12px}
+.wt-feedback:empty{display:none}
+.wt-screen{height:clamp(210px,39vh,480px);background:#182c28;border-radius:7px;padding:6px;overflow:hidden}
+.wt-screen>.xterm{height:100%}

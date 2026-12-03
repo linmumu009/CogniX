@@ -1,0 +1,27 @@
+.git-panel {color:var(--ink);font-size:13px;min-width:0}
+.git-status {margin:6px 0;white-space:pre-wrap;overflow-wrap:anywhere;color:var(--muted)}
+.git-status:empty,.git-confirm:empty,.git-detail:empty {display:none}
+.git-toolbar {display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:8px 0}
+.git-toolbar strong {overflow-wrap:anywhere}
+.git-toolbar small,.git-toolbar code {color:var(--muted)}
+.git-button,.git-input {border:1px solid var(--line);border-radius:6px;padding:5px 8px;background:var(--surface);color:var(--ink);font:inherit}
+.git-button:hover:not(:disabled) {border-color:#779681;background:#eff5ec}
+.git-button:disabled {opacity:.5}
+.git-input {max-width:100%;min-width:70px}
+.git-toolbar input.git-input {flex:1 1 170px}
+.git-group h4,.git-detail h4 {font-size:13px;color:var(--muted);margin:15px 0 6px}
+.git-row,.git-tree {border-bottom:1px solid var(--line);display:flex;align-items:center;gap:7px;padding:3px 0;min-width:0}
+.git-row .git-button {border:0;background:transparent;text-align:left;overflow-wrap:anywhere;flex:1;padding:4px}
+.git-row input {accent-color:var(--teal)}
+.git-flag {color:var(--muted);min-width:2.2em}
+.git-tree {justify-content:space-between;overflow-wrap:anywhere;flex-wrap:wrap}
+.git-detail {border-top:1px solid var(--line);margin-top:12px;padding-top:5px;min-width:0}
+.git-confirm {position:sticky;top:0;z-index:1;background:#fff6e8;border:1px solid #dec8a7;border-radius:7px;padding:7px 9px}
+.git-confirm p {margin:0 0 7px;overflow-wrap:anywhere}.git-confirm button {margin-right:6px}
+.git-danger {color:#8d4636}
+.git-lines {max-height:45vh;overflow:auto;border:1px solid var(--line);border-radius:6px;background:var(--surface);margin:6px 0}
+.git-line {display:flex;min-width:max-content;font:12px/1.65 Consolas,monospace}
+.git-line code {white-space:pre;tab-size:4}
+.git-line.added {background:#e0f1df}.git-line.removed {background:#fae5df}
+.git-line-link,.git-line-number {box-sizing:border-box;min-width:4.5em;padding:0 8px;text-align:right;color:#52695b;flex:none;font:inherit}
+.git-line-link:hover,.git-line-link:focus-visible {background:#bcd7c2;text-decoration:underline}

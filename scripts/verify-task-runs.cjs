@@ -121,7 +121,9 @@ async function verify() {
     assert.match(JSON.stringify(log('ASK','outputs').at(-1).output),/蓝色/);
     step('native Codex subagent and completed child result');
     await send('SUB');await waitStatus('SUB','done');
-    assert.equal((await current('SUB')).text,'SUB_FINISHED');
+    const answers=gateway.calls.filter(c=>c.scenario==='SUB' && c.answer).map(c=>c.answer);
+    assert.equal(answers[0],'SUB_FINISHED');
+    assert.equal((await current('SUB')).text,answers.join('\n\n'));
     assert.match(JSON.stringify(log('SUB','outputs').at(-1).output),/CHILD_FINISHED/);
     assert.ok((await current('SUB')).timeline.some(item=>item.kind==='subtask' && item.detail.includes('CHILD_FINISHED')));
     const sub=await detail();await expect(sub).toContainText('CHILD_FINISHED');await closed();

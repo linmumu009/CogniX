@@ -233,6 +233,10 @@ fn main() -> ExitCode {
     let result = match args.next().as_deref() {
         Some("probe") => { probe(); Ok(()) }
         Some("run") => Options::parse(args).and_then(run),
+        Some("terminal-host") => return match terminal_host(args) {
+            Ok(()) => ExitCode::SUCCESS,
+            Err(error) => { eprintln!("{error}"); ExitCode::FAILURE }
+        },
         Some("codex-info") if args.next().is_none() => { println!("{}", probe_entry("codex")); Ok(()) }
         Some(mode @ ("chatgpt-app-server" | "custom-app-server" | "codex-app-server")) if args.next().is_none() => return match codex_app_server(mode) {
             Ok(()) => ExitCode::SUCCESS,
@@ -251,6 +255,21 @@ fn main() -> ExitCode {
             ExitCode::FAILURE
         }
     }
+}
+
+// The PTY host, shell and its descendants share a private Windows job. Killing
+// the bridge closes the job even if a command detached its child from the PTY.
+fn terminal_host(mut args: impl Iterator<Item = String>) -> Result<(), String> {
+    let runtime = args.next().ok_or("缺少终端运行时")?;
+    let host = args.next().ok_or("缺少终端宿主脚本")?;
+    if !Path::new(&runtime).is_absolute() || !Path::new(&host).is_absolute() || args.next().is_some() {
+        return Err("终端宿主路径无效".into());
+    }
+    #[cfg(windows)]
+    windows_job::bind_turn().map_err(|e| format!("无法创建终端进程组：{e}"))?;
+    let status = std::process::Command::new(runtime).arg(host).env("ELECTRON_RUN_AS_NODE", "1")
+        .status().map_err(|e| format!("无法启动终端宿主：{e}"))?;
+    if status.success() { Ok(()) } else { Err(format!("终端宿主已退出 ({status})")) }
 }
 
 fn custom_codex_options() -> Vec<String> {

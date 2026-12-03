@@ -351,4 +351,4 @@ class ArtifactStore {
   }
 }
 
-module.exports = {ArtifactStore, TurnOutputs, sourceURL, turnResult};
+module.exports = {ArtifactStore, TurnOutputs, sourceURL, turnResult, relativeFile};

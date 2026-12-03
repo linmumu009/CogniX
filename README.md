@@ -41,6 +41,17 @@ Windows x64 便携版需要解压整个目录，然后打开 `CogniX.exe`。首�
 
 后台审批、追问、完成和失败会使用「桌面设置」中的任务通知。Windows 通知的实际显示取决于系统设置。
 
+### 代码工作区、终端与 Git
+
+在聊天顶栏点击「代码工作区」，或在命令面板搜索同名命令。工作区使用当前聊天选择的目录。普通文件夹也能浏览、搜索和运行终端。
+
+- **文件**。展开目录，按文件路径或正文搜索。点正文命中可定位到对应行，也可输入行号。可用已安装的 VS Code、Notepad++ 或 Windows 记事本继续查看。前两者支持跳到选定行。
+- **终端**。选择 Windows PowerShell、命令提示符或已安装发行版的 WSL Bash。可以启动交互 Shell、执行项目的 npm 脚本，或保存带环境初始化脚本的常用命令。关闭面板后任务继续运行，从使用同一目录的其他窗口可以接回终端。退出应用会结束本次进程，重启后可查看结束状态和保存的命令。输出缓冲留在本次运行中。
+- **Git**。在仓库根目录分别查看已暂存、未暂存和未跟踪文件。打开差异可定位到工作文件行。可按文件暂存、取消暂存，或确认后将已跟踪文件的未暂存改动还原到索引版本。勾选「已暂存」里的文件后提交，只提交所选文件在索引里的版本。可以创建和切换本地分支、在选定空目录新建关联工作树，并向选定远程推送当前分支。「查看 PR 检查」通过已登录的 GitHub CLI 读取当前分支的 PR、评审结论和检查结果。
+- **轮次审阅**。在回答下点击「审阅本轮改动」，或在面板中选轮次。可查看开始时已有的暂存与工作区改动、已完成工具返回的补丁，以及运行期间观察到的其他变化。工具只报告路径时，界面只标记该文件的写入事件。每行可以加本地批注。批注和补丁随原对话保存，工作目录移走后仍可查看。
+
+轮次采集最多列出 256 条起始 Git 状态，比较最多 64 个文件。文本比较面向 128 KiB 以内的 UTF-8 源文件，对已有改动使用启动前读取的工作文件，对当时干净的跟踪文件使用起始提交中的内容。二进制、大文件和常见密钥文件只显示可用的状态或路径信息。达到采集上限时界面会提示。
+
 ### 添加模型供应商
 
 1. 在「智能体管理 → 模型供应商」点击「添加供应商」，选择预设或自定义模型 API。填写 ID、显示名称、API 地址和密钥，选择与网关一致的协议。可以为同一网关分别保存 Chat Completions 和 Responses 连接，检查表单中的最终请求地址。
@@ -114,13 +125,15 @@ npm start
 
 第 04 部分运行 `node scripts/verify-history.cjs`，同样支持用 `COGNIX_REVIEW_EXE` 指定便携版。脚本从旧格式聊天开始，检查重启后能否恢复归档，并在窄窗口中核对跨项目搜索、同一消息中的重复命中和旧回答版本。
 
-## 打包 Windows 版
+11 的 Windows 桌面验收使用四个 `scripts/verify-workspace-*.cjs` 脚本。文件脚本加 `--with-editor` 会实际启动隔离的 VS Code，核对文件和光标行。终端脚本检查真实 ConPTY。Git 脚本向临时 bare 远程推送。审阅脚本让两条随包 Codex 会话在同一临时仓库并行，并核对原暂存对象、批注与重启状态。各脚本支持 `COGNIX_REVIEW_EXE`。
 
 01 使用独立用户数据目录验收。`node scripts/verify-quick-chat.cjs` 从另一个 Windows 前台程序发送全局快捷键，使用随包 Codex 和本地测试服务检查图片草稿、跨窗回复与重启。`node scripts/verify-navigation.cjs` 检查标签、命令、工作场景、深链接冷启动和目录授权。`node scripts/verify-system-navigation.cjs` 在隔离的当前用户注册表键和临时目录验证 Windows 注册，指定便携版时还会实际启动 `.lnk` 快捷方式。三者均支持 `COGNIX_REVIEW_EXE`。
 
 Windows 屏保占用前台时，可用 `verify-quick-chat.cjs --desktop-entry` 通过桌面入口验证跨窗接续，用 `verify-navigation.cjs --visibility-only` 核对小窗实际显隐。全局按键及置顶顺序需在可用的前台桌面复验。
 
 10 的 Windows 验收用 `node scripts/verify-task-runs.cjs` 检查并行、审批、追问、引导、排队、失败和重启。用 `node scripts/verify-qwen-goal.cjs --desktop` 检查 Qwen 的原生目标。两者使用随包 Codex 或本机官方 Qwen Code 0.28.6 和本地测试网关。`COGNIX_VERIFY_QWEN_DIR` 可指定包含 `qwen/distribution.json` 的 CLI 安装根目录。
+
+## 打包 Windows 版
 
 ```powershell
 npm run bundle:harnesses

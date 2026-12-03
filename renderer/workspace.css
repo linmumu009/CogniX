@@ -1,0 +1,55 @@
+#workspaceDialog {width:min(1100px,calc(100vw - 32px));height:min(820px,calc(100dvh - 44px));max-height:calc(100dvh - 24px);overflow:hidden}
+#workspaceDialog[open] {display:flex;flex-direction:column}
+.workbench-heading {gap:8px}
+.workbench-heading > div {min-width:0;flex:1}
+#workbenchPath {margin:4px 0 0;color:var(--muted);font:12px/1.5 Consolas,monospace;overflow-wrap:anywhere;max-height:3em;overflow:auto;user-select:text}
+.workbench-tabs {display:flex;flex-wrap:wrap;gap:4px;padding:8px 14px;border-bottom:1px solid var(--line)}
+.workbench-tabs button {min-width:52px;padding:6px 11px;border-radius:7px;font-size:13px}
+.workbench-tabs button:hover,.workbench-tabs button[aria-selected=true] {background:#e7efe4}
+.workbench-tabs button[aria-selected=true] {color:#20563f;font-weight:650}
+#workbenchBody {flex:1;min-height:0;overflow:auto}
+#workbenchStatus {font-size:12px;color:var(--teal);padding:9px 16px;margin:0;border-top:1px solid var(--line);overflow-wrap:anywhere}
+.wb-pane {min-height:100%;padding:16px;box-sizing:border-box}
+.wb-files {display:grid;grid-template-columns:minmax(195px,28%) minmax(0,1fr);height:100%;padding:0}
+.wb-files-side,.wb-file-preview {min-width:0;min-height:0}
+.wb-files-side {display:flex;flex-direction:column;background:#f2f5ef;border-right:1px solid var(--line)}
+.wb-search {display:grid;grid-template-columns:minmax(70px,1fr) auto;gap:6px;padding:12px;border-bottom:1px solid var(--line)}
+.wb-search input {grid-column:1/-1;margin:0}
+.wb-file-list {flex:1;overflow:auto;padding:8px}
+.wb-files select,.wb-line-form input {min-width:0;border:1px solid #beccbd;border-radius:6px;background:#fff;color:var(--ink);font-size:12px;padding:5px}
+.wb-tree-button {max-width:100%;width:100%;display:flex;align-items:center;gap:6px;padding:5px 6px 5px calc(3px + var(--depth,0)*12px);text-align:left;border-radius:6px;font-size:13px}
+.wb-tree-button:hover,.wb-hit:hover,.wb-tree-button[aria-current=true] {background:#e2ecdf}
+.wb-tree-button svg {flex:none;width:15px;height:15px;color:var(--teal)}
+.wb-tree-name {min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.wb-tree-marker {color:var(--muted);width:9px;flex:none}
+.wb-link {font-size:12px;padding:6px;color:var(--teal);text-decoration:underline;text-underline-offset:2px}
+.wb-muted,.wb-file-empty {color:var(--muted);font-size:12px;line-height:1.55;overflow-wrap:anywhere}
+.wb-hit {display:block;width:100%;padding:8px;text-align:left;border-bottom:1px solid var(--line);font-size:12px;overflow-wrap:anywhere}
+.wb-hit strong,.wb-hit span {display:block}
+.wb-hit span {margin-top:3px;font-family:Consolas,monospace;color:var(--muted)}
+.wb-file-preview {display:flex;flex-direction:column;gap:8px;padding:16px;overflow:auto}
+.wb-file-empty {margin:auto;text-align:center}
+.wb-file-path {font:600 14px/1.5 Consolas,monospace;margin:0;overflow-wrap:anywhere}
+.wb-preview-actions,.wb-paging,.wb-editor,.wb-line-form {display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.wb-preview-actions {justify-content:space-between}
+.wb-line-form input {width:72px}
+.wb-code {flex:1;min-height:100px;overflow:auto;position:relative;background:#fff;border:1px solid var(--line);border-radius:6px;font:12px/1.7 Consolas,monospace;user-select:text}
+.wb-code-line {display:flex;align-items:baseline;width:max-content;min-width:100%;min-height:1.7em}
+.wb-code-line[aria-current] {background:#e5f0db;box-shadow:inset 3px 0 #50805e}
+.wb-line-num {display:inline-block;flex:0 0 auto;width:7ch;text-align:right;padding-right:1em;color:var(--muted);user-select:none}
+.wb-code-line code {font:inherit;white-space:pre;tab-size:4;padding-right:1em}
+.wb-paging {justify-content:flex-end}
+@media(max-width:700px){
+  #workspaceDialog {width:calc(100vw - 16px);height:calc(100dvh - 20px);max-height:calc(100dvh - 16px)}
+  .workbench-tabs {padding:5px 8px}
+  .wb-files {grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(135px,32%) minmax(0,1fr)}
+  .wb-files-side {border-right:0;border-bottom:1px solid var(--line)}
+  .wb-search {grid-template-columns:minmax(0,1fr) auto auto;padding:8px}
+  .wb-search input {grid-column:auto}
+  .wb-file-preview {padding:9px}
+  .wb-files select,.wb-search .dialog-btn {padding:4px}
+}
+@media(max-width:460px){
+  .chat-header-actions #openWorkbench {display:none}
+  .wb-preview-actions {align-items:stretch;flex-direction:column}
+}

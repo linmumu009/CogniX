@@ -87,3 +87,5 @@
 }
 .cx-md-table th { background: #9a91aa18; font-weight: 650; }
 .cx-md-url { color: inherit; overflow-wrap: anywhere; }
+.math-display { margin: .8em 0; overflow-x: auto; text-align: center; }
+.site-reading-view header { display: block; height: auto; padding: 0; border: 0; }

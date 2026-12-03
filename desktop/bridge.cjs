@@ -245,7 +245,7 @@ function spawnTurn(paths, request, cwd, emit, imagePaths) {
     detached: process.platform !== 'win32', shell: false, stdio: ['pipe', 'pipe', 'pipe']});
   let diagnostic = '';
   let failure = '';
-  let sawDone = false;
+  let completed;
   let stopping = false;
   let stopPromise;
   const lines = readline.createInterface({input: child.stdout, crlfDelay: Infinity});
@@ -253,11 +253,12 @@ function spawnTurn(paths, request, cwd, emit, imagePaths) {
     if (!line || stopping || failure) return;
     try {
       for (const event of decode(JSON.parse(line))) {
-        if (event.type === 'done') sawDone = true;
+        if (event.type === 'done') completed = event;
         else if (event.type === 'error') failure = String(event.text || '运行失败。');
         else if (event.type === 'text' && typeof event.text === 'string') emit({type:'delta', text:event.text});
         else if (event.type === 'activity' && typeof event.text === 'string') emit({type:'status', text:event.text});
         else if (event.type === 'session' && validId(event.id)) emit({type:'session', sessionId:event.id});
+        else if (event.type === 'fileChange') emit(event);
         else throw new Error('未知的桥接事件。');
       }
     } catch (error) {
@@ -274,8 +275,10 @@ function spawnTurn(paths, request, cwd, emit, imagePaths) {
   const closed = new Promise(resolve => {
     child.once('close', code => {
       if (stopping) emit({type:'cancelled'});
-      else if (failure || code !== 0 || !sawDone) {
+      else if (failure || code !== 0 || !completed) {
         emit({type:'error', message:failure || diagnostic.trim() || 'Rust 桥接进程异常结束。'});
+      } else if (completed.emptyText) {
+        emit({type:'error', reason:'emptyReply', message:'CLI 已退出，但未返回助手文本。请检查 CLI 版本和登录状态。'});
       } else emit({type:'done'});
       resolve();
     });

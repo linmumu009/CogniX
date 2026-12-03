@@ -118,10 +118,16 @@ function turnPrompt(userText, attachments, exchanges) {
   let prompt = userText;
   const instructions = attachments.find(file => file.projectContext?.key === 'instructions');
   if (instructions) prompt = '本轮用户选用的项目指令：\n' + instructions.text + '\n\n当前提问：\n' + prompt;
-  const textFiles = attachments.filter(file => file !== instructions && file.kind !== 'image' && typeof file.text === 'string');
+  const textFiles = attachments.flatMap((file,index) => file !== instructions && file.kind !== 'image' && typeof file.text === 'string'
+    ? [{number:index+1, name:file.name, text:file.text}] : []);
   if (textFiles.length) {
     prompt += '\n\n以下为本轮随附的文本文件（JSON）：\n' +
-      JSON.stringify(textFiles.map(({name,text}) => ({name,text})));
+      JSON.stringify(textFiles);
+  }
+  if (attachments.length) {
+    const sources = attachments.map((file, index) => ({number:index + 1, name:file.name}));
+    prompt += '\n\n本轮来源编号（按附件顺序）：' + JSON.stringify(sources) +
+      '。引用这些材料时请在相应句末标注 [编号]，例如 [1]。';
   }
   if (exchanges.length) {
     prompt = '以下是此前已完成对话的文字节选（JSON，仅供参考）：\n' +

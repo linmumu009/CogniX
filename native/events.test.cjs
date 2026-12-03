@@ -54,5 +54,31 @@ test('provider-level failure wins even after a partial answer and process exit z
     { type: 'turn.failed', error: { message: 'No credentials' } },
   ]);
   assert.deepEqual(output.at(-1), { type: 'error', text: 'No credentials' });
-  assert.equal(replay('qwen', []).at(-1).type, 'error');
+  assert.deepEqual(replay('qwen', []).at(-1), {type:'done',emptyText:true});
+  assert.equal(replay('qwen', [], {type:'error',text:'CLI failed'}).at(-1).type, 'error');
+});
+
+test('only completed file writes produce paths for the desktop artifact registry', () => {
+  const changed = (harness, records) => replay(harness,records).filter(e=>e.type==='fileChange').map(e=>e.path);
+  const changes = [{kind:'add',path:'out.txt'},{kind:'update',path:'changed.md'},{kind:'delete',path:'old.txt'}];
+  assert.deepEqual(changed('codex', ['failed','completed'].map(status=>({
+    type:'item.completed',item:{type:'file_change',status,changes},
+  }))), ['out.txt','changed.md']);
+  assert.deepEqual(changed('gemini', [
+    {type:'tool_use',tool_id:'r',tool_name:'read_file',parameters:{file_path:'input.txt'}},
+    {type:'tool_result',tool_id:'r',status:'success'},
+    {type:'tool_use',tool_id:'w',tool_name:'write_file',parameters:{file_path:'out.txt'}},
+    {type:'tool_use',tool_id:'e',tool_name:'replace',parameters:{file_path:'other.txt'}},
+    {type:'tool_result',tool_id:'e',status:'error'},{type:'tool_result',tool_id:'w',status:'success'},
+    {type:'tool_result',tool_id:'w',status:'success'},
+  ]), ['out.txt']);
+  assert.deepEqual(changed('qwen', [
+    {type:'assistant',message:{content:[{type:'tool_use',id:'x',name:'edit',input:{file_path:'notes.md'}}]}},
+    {type:'user',message:{content:[{type:'tool_result',tool_use_id:'x',content:'ok'}]}},
+  ]), ['notes.md']);
+  assert.deepEqual(changed('stepcode', [
+    {type:'tool_execution_start',toolCallId:'1',toolName:'write',args:{path:'fig.png'}},
+    {type:'tool_execution_end',toolCallId:'2',isError:false},
+    {type:'tool_execution_end',toolCallId:'1',isError:false},
+  ]), ['fig.png']);
 });

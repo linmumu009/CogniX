@@ -114,6 +114,72 @@ test('invalid project requests preserve the complete previous state', async t =>
   assert.deepEqual(store.list(), original);
 });
 
+test('0.3 pages gain versioned notes, atomic restores and project-scoped history across restarts', async t => {
+  const {store, library, openProjects} = await workspace(t);
+  const projectId = (await store.change({type:'create', name:'旧项目'})).projects[0].id;
+  const otherId = (await store.change({type:'create', name:'其他'})).projects[1].id;
+  const db = library.database();
+  db.exec('DROP TABLE project_page_history; ALTER TABLE project_pages DROP COLUMN version; ALTER TABLE project_pages DROP COLUMN notes');
+  db.prepare('INSERT INTO project_pages (id, projectId, title, text, updatedAt) VALUES (?, ?, ?, ?, ?)').run('old', projectId, '旧页', '原始文字', 123);
+  library.close();
+  const reopened = openProjects();
+  const page = reopened.list().projects[0].pages[0];
+  assert.equal(page.version, 1);
+  assert.deepEqual(page.notes, []);
+  const target = {projectId, pageId:page.id};
+  const save = {type:'savePage', ...target, title:page.title, text:page.text, baseVersion:1};
+  const notes = [{start:2, quote:'文字', comment:'留意措辞'}];
+  await reopened.change({...save, notes});
+  await reopened.change({...save, notes}); // retry the committed save
+  await assert.rejects(reopened.change({...save, title:'过期'}), /较新版本/);
+  await assert.rejects(reopened.change({...save, baseVersion:2, notes:[{...notes[0], start:0}]}), /选区/);
+  assert.deepEqual(reopened.pageHistory(target).map(x => x.version), [1]);
+  assert.throws(() => reopened.pageHistory({...target, projectId:otherId, version:1}), /该项目/);
+  assert.throws(() => reopened.pageHistory({...target, version:12}), /找不到/);
+  const inserted = (await reopened.change({...save, baseVersion:2, text:'新增原始文字'})).projects[0].pages[0];
+  assert.equal(inserted.notes[0].start, 4);
+  await reopened.change({...save, baseVersion:3, text:'新增原始结论'});
+  assert.deepEqual(reopened.list().projects[0].pages[0].notes, [{...notes[0], start:null}]);
+  const v2 = reopened.pageHistory({...target, version:2});
+  assert.deepEqual(v2.notes, notes);
+  const restored = (await reopened.change({...save, baseVersion:4, notes:v2.notes, text:v2.text, title:v2.title})).projects[0].pages[0];
+  assert.equal(restored.version, 5);
+  assert.equal(restored.text, '原始文字');
+  assert.deepEqual(reopened.pageHistory(target).map(v => v.version), [4, 3, 2, 1]);
+  library.close();
+  const next = openProjects();
+  assert.deepEqual(next.list().projects[0].pages[0], restored);
+  assert.equal(next.pageHistory({...target, version:1}).updatedAt, 123);
+  await next.change({type:'removePage', ...target});
+  assert.equal(library.database().prepare('SELECT count(*) AS n FROM project_page_history').get().n, 0);
+});
+
+test('failed snapshots roll back the page and its history, and old versions are bounded', async t => {
+  const {store, library} = await workspace(t);
+  const projectId = (await store.change({type:'create', name:'P'})).projects[0].id;
+  const save = {type:'savePage', projectId, title:'P', text:'0'};
+  const pageId = (await store.change(save)).projects[0].pages[0].id;
+  const db = library.database();
+  db.exec("CREATE TRIGGER refuse_page BEFORE UPDATE ON project_pages BEGIN SELECT RAISE(ABORT, 'write failed'); END");
+  await assert.rejects(store.change({...save, pageId, text:'失效'}), /write failed/);
+  assert.equal(store.list().projects[0].pages[0].version, 1);
+  assert.deepEqual(store.pageHistory({projectId, pageId}), []);
+  db.exec('DROP TRIGGER refuse_page');
+  for (let n = 1; n <= 32; n++) await store.change({...save, pageId, text:String(n)});
+  const versions = store.pageHistory({projectId, pageId});
+  assert.equal(versions.length, 30);
+  assert.equal(versions[0].version, 32);
+  assert.equal(versions.at(-1).version, 3);
+});
+
+test('selection edits retain exact note positions around repeated text', () => {
+  const {reanchor} = require('../renderer/page-edits.js');
+  const notes = [0, 1, 2].map(start => ({start, quote:'甲', comment:String(start)}));
+  assert.deepEqual(reanchor(notes, '甲甲甲', '甲甲', {start:0, end:1}).map(x => x.start), [null, 0, 1]);
+  assert.deepEqual(reanchor(notes, '甲甲甲', '甲甲甲甲', {start:1, end:1}).map(x => x.start), [0, 2, 3]);
+  assert.deepEqual(reanchor(notes, '甲甲甲', '甲甲').map(x => x.start), [null, null, null]);
+});
+
 test('ordinary and project runs get stable separate working directories or a user-approved override', async t => {
   const {directory, library, openProjects, store} = await workspace(t);
   const data = await fs.realpath(directory);

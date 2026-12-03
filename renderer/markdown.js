@@ -1,4 +1,4 @@
-// Render provider output as text nodes. Chat content never becomes HTML or an active URL.
+// Keep provider text out of HTML. Each caller decides which references have a destination.
 (() => {
   "use strict";
 
@@ -9,23 +9,45 @@
     return node;
   }
 
-  // Restrict inline expressions to a single line and keep delimiters literal
-  // when they do not form a complete expression (common while streaming).
-  const inlinePattern = /\\([\\`*_~[\]()#>])|`([^`\n]+)`|\*\*([^*\n]+)\*\*|__([^_\n]+)__|~~([^~\n]+)~~|\*([^*\n]+)\*|\[([^\[\]\n]{1,256})\]\(([^()\s]{1,2048})\)/g;
+  const inlinePattern = new RegExp([
+    /(?<!`)(?<ticks>`+)(?!`)(?<code>[^\n]+?)(?<!`)\k<ticks>(?!`)/,
+    /\\\((?<parenMath>[^\n]+?)\\\)|\\\[(?<bracketMath>[^\n]+?)\\\]/,
+    /\$\$(?<doubleMath>[^\n]+?)\$\$|\$(?![\s$])(?<math>(?:\\.|[^$\\\n])+?)(?<!\s)\$(?![\d$])/,
+    /\\(?<escape>[\\`*_~[\]()#>$])/,
+    /\*\*(?<bold>[^*\n]+)\*\*|__(?<boldAlt>[^_\n]+)__|~~(?<strike>[^~\n]+)~~|\*(?<italic>[^*\n]+)\*/,
+    /!?\[(?<label>[^\[\]\n]{1,256})\]\((?:<(?<angleUrl>[^<>\n]{1,2048})>|(?<url>(?:[^()\s]|\([^()\s]*\))+))\)/,
+    /\[(?:来源\s*)?(?<citation>[1-9]\d{0,2})\]/,
+    /(?<web>https?:\/\/[^\s()<>\[\]"'，。；！？、]*[^\s()<>\[\]"'，。；！？、.,;!?])/,
+  ].map(pattern => pattern.source).join("|"), "gi");
 
-  function inline(target, text) {
+  function formula(tex, display, literal) {
+    return window.CognixMath?.render(tex, display) || element(display ? "div" : "span", "", literal);
+  }
+
+  function inline(target, text, references) {
     let position = 0;
     for (const match of text.matchAll(inlinePattern)) {
       target.append(text.slice(position, match.index));
-      const [, escaped, code, bold, boldAlt, strike, italic, label, url] = match;
-      if (escaped !== undefined) target.append(escaped);
-      else if (code !== undefined) target.append(element("code", "cx-md-inline", code));
-      else if (bold !== undefined || boldAlt !== undefined) target.append(element("strong", "", bold ?? boldAlt));
-      else if (strike !== undefined) target.append(element("del", "", strike));
-      else if (italic !== undefined) target.append(element("em", "", italic));
-      else if (url === label) target.append(element("span", "cx-md-url", url));
+      const token = match.groups;
+      if (token.escape !== undefined) target.append(token.escape);
+      else if (token.code !== undefined) target.append(element("code", "cx-md-inline", token.code));
+      else if (token.bold || token.boldAlt || token.strike || token.italic) {
+        const style = element(token.strike ? "del" : token.italic ? "em" : "strong");
+        inline(style, token.bold || token.boldAlt || token.strike || token.italic, references);
+        target.append(style);
+      }
+      else if (token.citation) target.append(references?.citation?.(Number(token.citation), match[0]) || match[0]);
+      else if (token.math || token.parenMath || token.bracketMath || token.doubleMath) {
+        target.append(formula(token.math || token.parenMath || token.bracketMath || token.doubleMath,
+          Boolean(token.bracketMath || token.doubleMath), match[0]));
+      }
       else {
-        target.append(label, " (", element("span", "cx-md-url", url), ")");
+        const url = token.url || token.angleUrl || token.web;
+        const label = token.label || url;
+        const link = references?.link?.(label, url);
+        if (link) target.append(link);
+        else if (label === url) target.append(element("span", "cx-md-url", url));
+        else target.append(label, " (", element("span", "cx-md-url", url), ")");
       }
       position = match.index + match[0].length;
     }
@@ -75,6 +97,24 @@
   const list = /^\s*([-+*]|\d{1,9}[.)])\s+(.+)$/;
   const quote = /^ {0,3}>\s?/;
   const rule = /^ {0,3}(?:-{3,}|\*{3,}|_{3,})\s*$/;
+  const mathStart = /^ {0,3}(\$\$|\\\[)(.*)$/;
+
+  function displayFormula(lines, index) {
+    const match = mathStart.exec(lines[index]);
+    if (!match) return null;
+    const close = match[1] === "$$" ? "$$" : "\\]";
+    const body = [];
+    for (let i = index; i < lines.length; i++) {
+      const line = i === index ? match[2] : lines[i];
+      if (i > index && (fence.test(line) || !line.trim() || (mathStart.test(line) && line.trim() !== close))) break;
+      if (line.trimEnd().endsWith(close)) {
+        body.push(line.trimEnd().slice(0, -close.length));
+        return {end:i + 1, node:formula(body.join("\n").trim(), true, lines.slice(index,i+1).join("\n"))};
+      }
+      body.push(line);
+    }
+    return null;
+  }
 
   function cells(line) {
     return line.trim().replace(/^\||\|$/g, "").split("|").map(cell => cell.trim());
@@ -86,18 +126,18 @@
     return separator.length === cells(lines[index]).length && separator.every(cell => /^:?-{3,}:?$/.test(cell));
   }
 
-  function tableRow(values, cellTag) {
+  function tableRow(values, cellTag, references) {
     const row = element("tr");
     for (const value of values) {
       const cell = element(cellTag);
       if (cellTag === "th") cell.scope = "col";
-      inline(cell, value);
+      inline(cell, value, references);
       row.append(cell);
     }
     return row;
   }
 
-  function render(text) {
+  function render(text, references) {
     const fragment = document.createDocumentFragment();
     const root = element("div", "cx-md");
     fragment.append(root);
@@ -117,6 +157,12 @@
         root.append(codeBlock(open[2].trim().split(/\s/, 1)[0], body));
         continue;
       }
+      const mathBlock = displayFormula(lines,index);
+      if (mathBlock) {
+        root.append(mathBlock.node);
+        index = mathBlock.end;
+        continue;
+      }
       if (rule.test(start)) {
         root.append(element("hr"));
         index++;
@@ -125,7 +171,7 @@
       const title = heading.exec(start);
       if (title) {
         const h = element("h" + Math.min(6, title[1].length + 1));
-        inline(h, title[2]);
+        inline(h, title[2], references);
         root.append(h);
         index++;
         continue;
@@ -134,7 +180,7 @@
         const content = [];
         while (index < lines.length && quote.test(lines[index])) content.push(lines[index++].replace(quote, ""));
         const block = element("blockquote");
-        inline(block, content.join("\n"));
+        inline(block, content.join("\n"), references);
         root.append(block);
         continue;
       }
@@ -147,7 +193,7 @@
           const item = list.exec(lines[index]);
           if (!item || ordered !== /^\d/.test(item[1])) break;
           const li = element("li");
-          inline(li, item[2]);
+          inline(li, item[2], references);
           group.append(li);
           index++;
         }
@@ -161,11 +207,11 @@
         const head = element("thead");
         const body = element("tbody");
         const headers = cells(start);
-        head.append(tableRow(headers, "th"));
+        head.append(tableRow(headers, "th", references));
         index += 2;
         while (index < lines.length && lines[index].includes("|")) {
           const row = cells(lines[index++]);
-          body.append(tableRow(headers.map((_, col) => row[col] || ""), "td"));
+          body.append(tableRow(headers.map((_, col) => row[col] || ""), "td", references));
         }
         table.append(head, body);
         scroll.append(table);
@@ -176,11 +222,11 @@
       while (index < lines.length) {
         const next = lines[index];
         if (!next.trim() || fence.test(next) || heading.test(next) || list.test(next) ||
-            rule.test(next) || quote.test(next) || tableHeader(lines, index)) break;
+            rule.test(next) || quote.test(next) || mathStart.test(next) || tableHeader(lines, index)) break;
         content.push(lines[index++]);
       }
       const p = element("p");
-      inline(p, content.join("\n"));
+      inline(p, content.join("\n"), references);
       root.append(p);
     }
     return fragment;

@@ -1,6 +1,6 @@
 'use strict';
 
-const {app, BrowserWindow, desktopCapturer, dialog, ipcMain, net, protocol, session} = require('electron');
+const {app, BrowserWindow, desktopCapturer, dialog, ipcMain, net, protocol, session, shell} = require('electron');
 const path = require('node:path');
 const fs = require('node:fs/promises');
 const {pathToFileURL} = require('node:url');
@@ -10,6 +10,7 @@ const {ProjectStore} = require('./projects.cjs');
 const {bridgePaths, installHarness, listHarnesses, openHarnessLogin, prepareImageDirectory, validateRun, launchTurn} = require('./bridge.cjs');
 const {importBytes} = require('./files.cjs');
 const {folderSnapshot} = require('./references.cjs');
+const {ArtifactStore, TurnOutputs, sourceURL, turnResult} = require('./artifacts.cjs');
 
 const root = path.resolve(__dirname, '..');
 const ui = path.join(root, 'renderer');
@@ -22,6 +23,7 @@ let state;
 let folders;
 let library;
 let projects;
+let artifacts;
 let workspace;
 let probe;
 const approved = new Set();
@@ -41,6 +43,7 @@ function setupProtocol() {
     } catch { return new Response(null, {status:400}); }
     const rel = path.relative(ui, file);
     if (rel.startsWith('..') || path.isAbsolute(rel)) return new Response(null, {status:403});
+    if (url.pathname === '/math-assets/katex.min.js') file = require.resolve('katex/dist/katex.min.js');
     try {
       const source = await net.fetch(pathToFileURL(file).href);
       const headers = new Headers(source.headers);
@@ -71,11 +74,21 @@ function installHandlers() {
       return fn(...args);
     });
   }
-  handle('state:load', () => state.read());
+  handle('state:load', async () => {
+    const snapshot = await state.read();
+    // History remains readable if the independent artifact database is unavailable.
+    try { artifacts.retainConversationFiles(snapshot,true); }
+    catch (error) { console.warn('无法清理成果索引：',error.message); }
+    return snapshot;
+  });
   handle('image:load', attachment => state.loadImage(attachment));
   handle('state:save', value => {
     if (!value || typeof value !== 'object' || Array.isArray(value)) throw new Error('本地会话数据无效。');
-    return state.write(value);
+    return state.write(value).then(hashes => {
+      try { artifacts.retainConversationFiles(value); }
+      catch (error) { console.warn('无法清理成果索引：',error.message); }
+      return hashes;
+    });
   });
   handle('folder:choose', async () => {
     const {canceled, filePaths} = await dialog.showOpenDialog(win, {
@@ -88,6 +101,18 @@ function installHandlers() {
     return folder;
   });
   handle('files:import', (name, bytes) => importBytes(name, bytes));
+  handle('source:open', url => shell.openExternal(sourceURL(url)));
+  handle('artifact:site-address', (id, value) => artifacts.siteAddress(id, value));
+  handle('artifact:preview', id => artifacts.preview(id));
+  handle('artifact:comments', (id, op) => require('./artifact-comments.cjs').artifactComments(artifacts, id, op));
+  handle('artifact:action', (id, action) => artifacts.act(id, action, {
+    open:filename => shell.openPath(filename),
+    reveal:filename => shell.showItemInFolder(filename),
+    async chooseDestination(name) {
+      const choice = await dialog.showSaveDialog(win, {title:'成果另存为', defaultPath:name});
+      return choice.canceled ? null : choice.filePath;
+    },
+  }));
   handle('files:folder', async () => {
     const {canceled, filePaths} = await dialog.showOpenDialog(win, {
       title:'引用文件夹的一级目录清单', properties:['openDirectory'],
@@ -111,6 +136,12 @@ function installHandlers() {
   handle('library:save', attachment => library.save(attachment));
   handle('library:change', op => library.change(op));
   handle('projects:list', () => projects.list());
+  handle('projects:page-history', request => projects.pageHistory(request));
+  handle('whiteboard:read', id => require('./whiteboard.cjs').whiteboard(projects, id));
+  handle('whiteboard:save', (id, update) => {
+    if (!update) throw new Error('缺少白板内容。');
+    return require('./whiteboard.cjs').whiteboard(projects, id, update);
+  });
   handle('projects:change', op => projects.change(op));
   handle('harness:list', () => {
     if (!probe) probe = listHarnesses(bridge()).finally(() => { probe = null; });
@@ -135,7 +166,29 @@ function installHandlers() {
       const cwd = await projects.runDirectory(request, workspace);
       if (cancelled) {emit({type:'cancelled'}); return;}
       if (owner.isDestroyed() || owner !== win?.webContents) throw new Error('桌面窗口已关闭。');
-      return launchTurn({...bridge(),loadImage:image => state.loadImage(image)}, request, cwd, emit);
+      const outputs = new TurnOutputs(cwd);
+      const paths = bridge();
+      paths.env.COGNIX_OUTPUT_DIR = outputs.outputDirectory;
+      let terminal;
+      const receive = event => {
+        if (event.type === 'fileChange') outputs.add(event.path);
+        else if (['done','error','cancelled'].includes(event.type)) terminal = event;
+        else {
+          if (event.type === 'delta') outputs.append(event.text);
+          emit(event);
+        }
+      };
+      let child;
+      outputs.watch();
+      try { child = launchTurn({...paths,loadImage:image => state.loadImage(image)}, request, cwd, receive); }
+      catch (error) { outputs.stopWatching(); throw error; }
+      const closed = child.closed.then(async () => {
+        let files;
+        try { files = await artifacts.finish(outputs); }
+        catch { files = {artifactNote:'本轮成果清单未能保存。'}; }
+        emit(turnResult(terminal, files));
+      });
+      return {closed, async stop() { await child.stop(); await closed; }};
     })();
     runs.set(request.runId, {async stop() {
       cancelled = true;
@@ -197,6 +250,7 @@ if (!app.requestSingleInstanceLock()) {
     const data = app.getPath('userData');
     state = new ConversationFile(path.join(data, 'conversations.json'));
     library = new LibraryStore(path.join(data, 'library'));
+    artifacts = new ArtifactStore(library);
     projects = new ProjectStore(library, {approvedDirectories:approved, readState:() => state.read()});
     folders = new JsonFile(path.join(data, 'approved-folders.json'));
     for (const folder of (await folders.read()) || []) approved.add(folder);

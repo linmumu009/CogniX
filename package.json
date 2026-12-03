@@ -1,7 +1,7 @@
 {
   "name": "cognix",
   "productName": "CogniX",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "private": true,
   "description": "A local desktop workspace for conversations with coding agents",
   "main": "desktop/main.cjs",
@@ -19,6 +19,7 @@
   },
   "dependencies": {
     "image-size": "2.3.0",
+    "katex": "0.19.1",
     "saxes": "6.0.0",
     "unpdf": "2.2.3",
     "yauzl": "3.4.0"

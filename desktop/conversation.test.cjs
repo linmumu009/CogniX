@@ -75,3 +75,12 @@ test('a fresh CLI receives only completed text excerpts from the selected path',
   assert.ok(prompt.endsWith('Follow-up'));
   for (const value of ['Reply 5','PRIVATE FILE','private-session']) assert.ok(!prompt.includes(value));
 });
+
+test('citation numbers match the saved attachment order including images and project instructions', () => {
+  const files = [{kind:'image',name:'图.png'}, {name:'说明',text:'简练',projectContext:{key:'instructions'}},
+    {kind:'text',name:'数据.csv',text:'1,2'}];
+  const prompt = turnPrompt('总结',files,[]);
+  assert.ok(prompt.includes(JSON.stringify(files.map((file,i)=>({number:i+1,name:file.name})))));
+  assert.ok(prompt.includes('简练') && prompt.includes('1,2'));
+  assert.equal(turnPrompt('总结',[],[]),'总结');
+});

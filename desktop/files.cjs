@@ -84,20 +84,24 @@ function validateAttachment(value) {
 async function readBytes(filename, limit) {
   const file = await fs.open(filename, 'r');
   try {
-    const stats = await file.stat();
-    if (!stats.isFile()) throw new Error('请选择普通文件。');
-    if (stats.size > limit) throw new Error('附件超出大小限制。');
-    // One extra byte detects growth between stat and read.
-    const buffer = Buffer.alloc(stats.size + 1);
-    let length = 0;
-    while (length < buffer.length) {
-      const {bytesRead} = await file.read(buffer, length, buffer.length - length);
-      if (!bytesRead) break;
-      length += bytesRead;
-    }
-    if (length > stats.size) throw new Error('文件在读取时发生了变化，请重试。');
-    return buffer.subarray(0, length);
+    return await readHandle(file, limit);
   } finally { await file.close(); }
+}
+
+async function readHandle(file, limit) {
+  const stats = await file.stat();
+  if (!stats.isFile()) throw new Error('请选择普通文件。');
+  if (stats.size > limit) throw new Error('附件超出大小限制。');
+  // One extra byte detects growth between stat and read.
+  const buffer = Buffer.alloc(stats.size + 1);
+  let length = 0;
+  while (length < buffer.length) {
+    const {bytesRead} = await file.read(buffer, length, buffer.length - length);
+    if (!bytesRead) break;
+    length += bytesRead;
+  }
+  if (length > stats.size) throw new Error('文件在读取时发生了变化，请重试。');
+  return buffer.subarray(0, length);
 }
 
 function extractDocument(format, bytes) {
@@ -171,4 +175,4 @@ async function readTextFiles(paths) {
   return files;
 }
 
-module.exports = {importFile, importBytes, validateAttachment, readTextFiles, maxTextBytes, maxFileBytes};
+module.exports = {importFile, importBytes, validateAttachment, readTextFiles, readHandle, maxTextBytes, maxFileBytes};

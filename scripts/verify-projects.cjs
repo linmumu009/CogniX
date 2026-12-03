@@ -68,6 +68,8 @@ async function main() {
     await win.locator('#prompt').fill(q);
     await btn('发送消息').click();
     await expect(win.locator('.message.assistant .message-content').last()).toHaveText('QA_REPLY_'+n,{timeout:18000});
+    // Text can arrive before the bridge exits and the desktop records outputs.
+    await expect(win.locator('.message.assistant .message-content').last()).not.toHaveClass(/\blive\b/);
   }
   try {
     await open();
@@ -87,6 +89,7 @@ async function main() {
     await expect(win.locator('#notice')).toContainText('保存到');
     await btn('重试回复').click(); await btn('重试').click();
     await expect(win.locator('.message.assistant .message-content').last()).toHaveText('QA_REPLY_2');
+    await expect(win.locator('.message.assistant .message-content').last()).not.toHaveClass(/\blive\b/);
     await win.locator('#newChat').click();
     await win.locator('#pickHarness').click();
     await win.locator('.provider-row').filter({hasText:'Qwen Code'}).click();

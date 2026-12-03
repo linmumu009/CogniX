@@ -1,0 +1,123 @@
+'use strict';
+
+window.CognixWhiteboard = Object.freeze({open(projectId) {
+  if (document.querySelector('#whiteboardDialog')) return;
+  const dialog = element('dialog','project-editor board-dialog');
+  dialog.id = 'whiteboardDialog';
+  dialog.setAttribute('aria-labelledby','boardTitle');
+  const header = element('div','modal-head');
+  const title = element('h2','','项目白板');
+  title.id = 'boardTitle';
+  const body = element('div','project-body'), tools = element('div','board-tools');
+  const status = element('p','project-feedback','正在读取白板…');
+  status.setAttribute('role','status');
+  const close = button('关闭','dialog-btn',dismiss);
+  header.append(title, close);
+  const palette = element('select','project-select');
+  palette.setAttribute('aria-label','画笔颜色');
+  for (const [value,label] of [['ink','墨色'],['teal','青绿'],['coral','朱红']]) palette.append(new Option(label,value));
+  const undo = button('撤销','dialog-btn',() => {const mark=marks.pop(); if (mark) redoStack.push(mark); redraw();});
+  const redo = button('重做','dialog-btn',() => {const mark=redoStack.pop(); if (mark) marks.push(mark); redraw();});
+  tools.append(palette,undo,redo);
+  const input = element('input','modal-input');
+  input.maxLength=120; input.placeholder='输入便笺，点击画布选择位置'; input.setAttribute('aria-label','便笺文字');
+  const notes = element('form','board-notes');
+  const add = element('button','dialog-btn','添加便笺'); add.type='submit';
+  notes.append(input, add);
+  const svgNS = 'http://www.w3.org/2000/svg';
+  function shape(tag, attrs) {
+    const el = document.createElementNS(svgNS,tag);
+    for (const [key,value] of Object.entries(attrs)) el.setAttribute(key,value);
+    return el;
+  }
+  const board = shape('svg',{viewBox:'0 0 1000 650',role:'img','aria-label':'项目白板画布'});
+  board.classList.add('board-canvas');
+  const save = button('保存白板','dialog-btn primary',async () => {
+    if (!ready || !dirty() || saving || stroke) return;
+    saving=true; refresh();
+    try {
+      const result=await api.saveWhiteboard(projectId,{revision,marks});
+      revision=result.revision; savedMarks=marks.slice(); status.textContent='白板已保存。';
+    } catch (error) {status.textContent=error.message;}
+    finally {saving=false; refresh();}
+  });
+  const actions = element('div','dialog-actions');
+  const discard = button('放弃修改并关闭','dialog-btn danger',() => dialog.close()); discard.hidden=true;
+  actions.append(discard, save);
+  body.append(tools, board, notes, status, actions); dialog.append(header,body); document.body.append(dialog);
+  let marks=[], savedMarks=[], redoStack=[], revision=0, ready=false, saving=false, stroke=null;
+  const dirty = () => marks.length !== savedMarks.length || marks.some((mark,i) => mark !== savedMarks[i]);
+  function dismiss() {
+    if (saving) return;
+    if (!dirty() && !input.value.trim()) {dialog.close(); return;}
+    status.textContent='白板还有未保存的内容。'; discard.hidden=false; save.focus();
+  }
+  function refresh() {
+    undo.disabled=!ready || saving || !!stroke || !marks.length;
+    redo.disabled=!ready || saving || !!stroke || !redoStack.length;
+    palette.disabled=input.disabled=add.disabled=!ready || saving;
+    save.disabled=!ready || saving || !!stroke || !dirty();
+    close.disabled=saving; if (!dirty() && !input.value.trim()) discard.hidden=true;
+    board.setAttribute('aria-label','项目白板画布，共 '+marks.length+' 项');
+  }
+  function draw(mark) {
+    if (mark.type === 'note') {
+      const note=shape('text',{x:mark.x,y:mark.y,class:'board-color-'+mark.color});
+      const letters=Array.from(mark.text);
+      for (let i=0;i<letters.length;i+=32) {
+        const line=shape('tspan',{x:mark.x,dy:i ? 25 : 0});
+        line.textContent=letters.slice(i,i+32).join(''); note.append(line);
+      }
+      board.append(note); return note;
+    }
+    const path=shape('path',{class:'board-pen board-color-'+mark.color,d:pathData(mark.points)});
+    board.append(path); return path;
+  }
+  function pathData(points) {
+    const first=points[0];
+    return 'M'+first.join(' ')+'l0.01 0 '+points.slice(1).map(point=>'L'+point.join(' ')).join(' ');
+  }
+  function redraw() {board.replaceChildren(); marks.forEach(draw); refresh();}
+  function changed() {redoStack=[]; discard.hidden=true; status.textContent='有未保存的修改。'; refresh();}
+  function placeNote(x,y) {
+    const text=input.value.trim();
+    if (!ready || saving || !text) return;
+    if (marks.length>=400) {status.textContent='白板已达到 400 项。'; return;}
+    const n=marks.filter(mark=>mark.type==='note').length;
+    const mark={type:'note',text,color:palette.value,x:x ?? 36,y:y ?? 45+(n%5)*124};
+    marks.push(mark); draw(mark); input.value=''; changed(); input.focus();
+  }
+  notes.onsubmit=event => {event.preventDefault(); placeNote();};
+  function point(event) {
+    const p=new DOMPoint(event.clientX,event.clientY).matrixTransform(board.getScreenCTM().inverse());
+    return [Math.round(Math.max(0,Math.min(1000,p.x))), Math.round(Math.max(0,Math.min(650,p.y)))];
+  }
+  board.onpointerdown=event => {
+    if (!ready || saving || stroke || event.button!==0) return;
+    if (input.value.trim()) {placeNote(...point(event)); return;}
+    const pointLimit=40000-marks.reduce((n,mark)=>n+(mark.points?.length || 0),0);
+    if (marks.length>=400 || pointLimit<1) {status.textContent='白板已满。'; return;}
+    const mark={type:'stroke',color:palette.value,points:[point(event)]};
+    stroke={id:event.pointerId,mark,element:draw(mark),pointLimit};
+    board.setPointerCapture(event.pointerId); refresh();
+  };
+  board.onpointermove=event => {
+    if (stroke?.id!==event.pointerId || stroke.mark.points.length>=stroke.pointLimit) return;
+    const p=point(event), points=stroke.mark.points, previous=points.at(-1);
+    if (Math.abs(previous[0]-p[0])+Math.abs(previous[1]-p[1])<3) return;
+    points.push(p); stroke.element.setAttribute('d',pathData(points));
+  };
+  board.onpointerup=event => {
+    if (stroke?.id!==event.pointerId) return;
+    marks.push(stroke.mark); stroke=null; changed();
+  };
+  board.onlostpointercapture=() => {if (stroke) {stroke=null; redraw();}};
+  dialog.addEventListener('cancel',event => {event.preventDefault(); dismiss();});
+  dialog.addEventListener('close',()=>dialog.remove(),{once:true});
+  dialog.showModal(); refresh();
+  api.readWhiteboard(projectId).then(snapshot => {
+    if (!dialog.open) return;
+    marks=snapshot.marks; savedMarks=marks.slice(); revision=snapshot.revision; ready=true;
+    redraw(); status.textContent=marks.length ? '' : '在画布上拖动画笔，或添加文字便笺。';
+  }).catch(error=>{status.textContent=error.message;});
+}});

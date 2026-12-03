@@ -60,7 +60,162 @@
     form.querySelector('input,textarea,select')?.focus();
   }
 
-  function open({activeId = null, onSelect, onChange, onSource}) {
+  async function showPageHistory(projectId, page, restore) {
+    const {dialog, body} = makeDialog('页面版本', 'project-editor');
+    const request = {projectId, pageId:page.id};
+    const status = element('p', 'modal-note', '正在读取版本…');
+    status.setAttribute('role', 'status');
+    body.append(status);
+    dialog.showModal();
+    try {
+      const versions = await api.pageHistory(request);
+      if (!dialog.open) return;
+      status.textContent = '当前版本 v' + page.version + '。保留最近 ' + CognixPageEdits.historyLimit + ' 个旧版本。';
+      if (!versions.length) {
+        body.append(element('p', 'project-empty', '首次保存修改后，原版本会出现在这里。'));
+        return;
+      }
+      const picker = element('select', 'project-select');
+      picker.setAttribute('aria-label', '查看旧版本');
+      for (const item of versions) {
+        picker.append(new Option('v' + item.version + ' · ' + new Date(item.updatedAt).toLocaleString() + ' · ' + item.title, item.version));
+      }
+      const preview = element('div', 'page-history-preview');
+      body.append(picker, preview);
+      async function select() {
+        const version = Number(picker.value);
+        preview.replaceChildren();
+        try {
+          const snapshot = await api.pageHistory({...request, version});
+          if (!dialog.open || Number(picker.value) !== version) return;
+          const notes = element('ul', 'page-notes');
+          for (const note of snapshot.notes) {
+            const row = element('li', 'page-note');
+            row.append(element('q', '', note.quote), element('span', '', note.comment));
+            notes.append(row);
+          }
+          const content = element('div', 'page-preview-content');
+          content.append(element('h3', '', snapshot.title), CognixMarkdown.render(snapshot.text), notes);
+          preview.append(content, button('恢复到草稿', 'dialog-btn', () => { restore(snapshot); dialog.close(); }));
+        } catch (error) {
+          if (Number(picker.value) === version) preview.textContent = errorText(error);
+        }
+      }
+      picker.onchange = select;
+      await select();
+    } catch (error) { status.textContent = errorText(error); }
+  }
+
+  function pageTools(form, projectId, page, title, text) {
+    const {reanchor, maxQuote, maxComment, maxNotes} = CognixPageEdits;
+    let notes = page?.notes || [], oldTitle = title.value, oldText = text.value, editRange;
+    const history = [];
+    const tools = element('div', 'project-actions page-tools');
+    const noteList = element('ul', 'page-notes');
+    const info = element('p', 'project-feedback');
+    info.setAttribute('role', 'status');
+    const range = () => ({start:text.selectionStart, end:text.selectionEnd});
+
+    function checkpoint(selection = range()) {
+      history.push({title:oldTitle, text:oldText, notes, selection});
+      if (history.length > 30) history.shift();
+      undo.disabled = false;
+    }
+    function load(draft) {
+      title.value = oldTitle = draft.title;
+      text.value = draft.text;
+      oldText = text.value;
+      notes = draft.notes;
+      text.focus();
+      text.setSelectionRange(draft.selection?.start || 0, draft.selection?.end || 0);
+      renderNotes();
+    }
+    const undo = button('撤销编辑', 'library-link', () => {
+      if (history.length) load(history.pop());
+      undo.disabled = !history.length;
+      info.textContent = '已撤销上一次编辑。';
+    });
+    undo.disabled = true;
+
+    function renderNotes() {
+      noteList.replaceChildren();
+      for (const [index, note] of notes.entries()) {
+        const row = element('li', 'page-note');
+        const quote = button(note.quote, 'page-note-quote', () => {
+          text.focus();
+          text.setSelectionRange(note.start, note.start + note.quote.length);
+        });
+        quote.disabled = note.start === null;
+        quote.title = quote.disabled ? '原文已修改' : '定位正文选区';
+        row.append(quote, element('span', '', note.comment));
+        if (quote.disabled) row.append(element('small', '', '原文已修改'));
+        row.append(button('移除批注', 'library-link', () => {
+          checkpoint();
+          notes = notes.filter((_, i) => i !== index);
+          renderNotes();
+          undo.focus(); info.textContent = '已移除批注。';
+        }));
+        noteList.append(row);
+      }
+    }
+
+    function selectionDialog(annotate) {
+      const {start, end} = range();
+      if (start === end) {
+        info.textContent = '请先在页面正文中选择一段文字。';
+        text.focus();
+        return;
+      }
+      if (annotate && (end - start > maxQuote || notes.length >= maxNotes)) {
+        info.textContent = '每条批注可引用最多 ' + maxQuote + ' 个字符，每页最多 ' + maxNotes + ' 条批注。';
+        return;
+      }
+      const quote = text.value.slice(start, end);
+      editForm(annotate ? '批注选区' : '修改选区', annotate ? '添加批注' : '应用修改', panel => {
+        panel.append(element('blockquote', 'page-quote', quote));
+        const field = textField(panel, annotate ? '批注内容' : '替换为', annotate ? '' : quote,
+          annotate ? maxComment : text.maxLength - text.value.length + quote.length, true);
+        field.required = annotate;
+        return () => {
+          if (annotate && !field.value.trim()) throw new Error('请输入批注内容。');
+          checkpoint({start, end});
+          if (annotate) {
+            notes = [...notes, {start, quote, comment:field.value.trim()}];
+          } else {
+            text.setRangeText(field.value, start, end, 'select');
+            notes = reanchor(notes, oldText, text.value, {start, end});
+            oldText = text.value;
+          }
+          renderNotes(); info.textContent = annotate ? '已添加批注，保存页面后生效。' : '已修改选区，保存页面后生效。';
+        };
+      });
+    }
+    text.addEventListener('beforeinput', () => { editRange = range(); });
+    text.addEventListener('input', () => {
+      checkpoint(editRange);
+      notes = reanchor(notes, oldText, text.value, editRange);
+      oldText = text.value; editRange = undefined;
+      renderNotes(); info.textContent = '';
+    });
+    title.addEventListener('input', () => { checkpoint(); oldTitle = title.value; });
+    tools.append(button('修改选区', 'dialog-btn', () => selectionDialog(false)),
+      button('批注选区', 'dialog-btn', () => selectionDialog(true)), undo,
+      button('预览页面', 'library-link', () => {
+        const {dialog, body} = makeDialog(title.value.trim() || '预览页面', 'project-editor');
+        body.classList.add('page-preview-content');
+        body.append(CognixMarkdown.render(text.value));
+        dialog.showModal();
+      }));
+    if (page) tools.append(button('页面版本', 'library-link', () => showPageHistory(projectId, page, snapshot => {
+      checkpoint(); load(snapshot);
+      info.textContent = '已将 v' + snapshot.version + ' 恢复到草稿，保存页面后生效。';
+    })));
+    renderNotes();
+    form.append(tools, info, noteList);
+    return () => notes;
+  }
+
+  function open({activeId = null, copyDraft, onSelect, onChange, onSource}) {
     if (document.getElementById('projectsDialog')) return;
     const {dialog, body} = makeDialog('项目与 Space', 'project-dialog');
     dialog.id = 'projectsDialog';
@@ -79,7 +234,7 @@
     const status = element('p', 'project-feedback', '正在读取项目…');
     status.setAttribute('role', 'status');
     body.append(toolbar, details, footer, status);
-    let catalog, currentId = activeId, section = 'materials', revision = 0;
+    let catalog, currentId = activeId, section = copyDraft ? 'pages' : 'materials', revision = 0;
     const current = () => catalog?.projects.find(project => project.id === currentId);
 
     function accept(snapshot) {
@@ -100,6 +255,12 @@
           $('prompt').focus();
         }
       } catch (error) { status.textContent = errorText(error); }
+    }
+
+    function editCopy() {
+      const draft = copyDraft;
+      copyDraft = null;
+      editPage(current(), null, draft);
     }
 
     function settings(project) {
@@ -133,6 +294,7 @@
           currentId = project?.id || snapshot.projects.at(-1).id;
           render();
           status.textContent = project ? '已保存项目设置。' : '已创建项目。';
+          if (copyDraft) editor.addEventListener('close', () => { if (dialog.open) editCopy(); }, {once:true});
         };
       });
     }
@@ -157,12 +319,24 @@
       } catch (error) { feedback.textContent = errorText(error); }
     }
 
-    function editPage(project, page) {
-      editForm(page ? '编辑 Space 页面' : '新建 Space 页面', '保存页面', (form, editor, feedback, actions, commit) => {
-        const title = textField(form, '页面标题', page?.title || '', 120);
+    function editPage(project, page, copy) {
+      editForm(copy ? '在 Space 中编辑副本' : page ? '编辑 Space 页面' : '新建 Space 页面', '保存页面', (form, editor, feedback, actions, commit) => {
+        let destination = project.id;
+        if (copy) {
+          const field = element('label', 'project-field');
+          const select = element('select', 'project-select');
+          select.setAttribute('aria-label', '保存到项目');
+          for (const item of catalog.projects) select.append(new Option(item.name, item.id));
+          select.value = destination;
+          select.onchange = () => { destination = select.value; };
+          field.append(element('span', '', '保存到项目'), select);
+          form.append(field);
+        }
+        const title = textField(form, '页面标题', (page?.title ?? copy?.title ?? '').slice(0, 120), 120);
         title.required = true;
-        const text = textField(form, '页面正文', page?.text || '', 262144, true);
+        const text = textField(form, '页面正文', page?.text ?? copy?.text ?? '', 262144, true);
         text.rows = 10;
+        const getNotes = pageTools(form, project.id, page, title, text);
         if (page?.source) {
           const source = element('div', 'project-origin');
           source.append(element('span', '', '来源对话 · ' + page.source.chatTitle),
@@ -186,7 +360,9 @@
           actions.prepend(remove);
         }
         return async () => {
-          await change({type:'savePage', projectId:project.id, ...(page && {pageId:page.id}), title:title.value, text:text.value});
+          await change({type:'savePage', projectId:destination, ...(page && {pageId:page.id, baseVersion:page.version}),
+            title:title.value, text:text.value, notes:getNotes()});
+          currentId = destination;
           render(); status.textContent = '已保存页面。';
         };
       });
@@ -276,7 +452,10 @@
     }
 
     function renderPages(project, pane) {
-      pane.append(button('新建页面', 'dialog-btn', () => editPage(project)));
+      const tools = element('div', 'project-actions');
+      tools.append(button('新建页面', 'dialog-btn', () => editPage(project)),
+        button('打开白板', 'dialog-btn', () => window.CognixWhiteboard.open(project.id)));
+      pane.append(tools);
       if (!project.pages.length) pane.append(element('p', 'project-empty', '新建页面，或在项目对话的一条回答下选择「保存为项目来源」。'));
       for (const page of project.pages) {
         const row = element('div', 'project-row');
@@ -328,7 +507,13 @@
         currentId = current()?.id || catalog.projects[0]?.id || null;
         create.disabled = personal.disabled = false;
         render();
-        (catalog.projects.length ? picker : create).focus();
+        if (copyDraft) {
+          if (current()) editCopy();
+          else {
+            status.textContent = '创建项目后可继续编辑「' + copyDraft.title + '」的副本。';
+            settings(null);
+          }
+        } else (catalog.projects.length ? picker : create).focus();
       } catch (error) {
         status.textContent = errorText(error);
         details.replaceChildren(button('重新读取项目', 'dialog-btn', load));

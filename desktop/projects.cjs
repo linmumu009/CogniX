@@ -3,6 +3,7 @@
 const {randomUUID} = require('node:crypto');
 const fs = require('node:fs/promises');
 const path = require('node:path');
+const {reanchor, maxNotes, maxQuote, maxComment, historyLimit} = require('../renderer/page-edits.js');
 
 const limits = {name:80, title:120, note:16000, page:262144};
 
@@ -24,6 +25,18 @@ function identifier(value) {
     throw new Error('项目、页面或来源编号无效。');
   }
   return value;
+}
+
+function pageNotes(notes, text) {
+  if (!Array.isArray(notes) || notes.length > maxNotes) throw new Error('每页最多保存 ' + maxNotes + ' 条批注。');
+  return notes.map(note => {
+    const quote = textField(note?.quote, '批注选区', maxQuote);
+    const comment = textField(note?.comment, '批注内容', maxComment).trim();
+    const start = note?.start;
+    if (!quote || !comment || (start !== null && (!Number.isSafeInteger(start) || start < 0 ||
+        text.slice(start, start + quote.length) !== quote))) throw new Error('批注内容或选区无效。');
+    return {start, quote, comment};
+  });
 }
 
 async function checkDirectory(directory) {
@@ -64,13 +77,23 @@ class ProjectStore {
       CREATE TABLE IF NOT EXISTS project_pages (
         id TEXT PRIMARY KEY, projectId TEXT NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
         title TEXT NOT NULL, text TEXT NOT NULL, updatedAt INTEGER NOT NULL,
+        version INTEGER NOT NULL DEFAULT 1, notes TEXT NOT NULL DEFAULT '[]',
         chatId TEXT, messageId TEXT, chatTitle TEXT,
         UNIQUE (projectId, chatId, messageId)
       );
       CREATE TABLE IF NOT EXISTS personal_memory (
         id INTEGER PRIMARY KEY CHECK(id = 1), text TEXT NOT NULL
       );
+      CREATE TABLE IF NOT EXISTS project_page_history (
+        pageId TEXT NOT NULL REFERENCES project_pages(id) ON DELETE CASCADE,
+        version INTEGER NOT NULL, title TEXT NOT NULL, text TEXT NOT NULL,
+        notes TEXT NOT NULL, updatedAt INTEGER NOT NULL, PRIMARY KEY (pageId, version)
+      );
     `);
+    // Existing 0.3 pages become version one, including pages saved from answers.
+    const fields = db.prepare('PRAGMA table_info(project_pages)').all().map(column => column.name);
+    if (!fields.includes('version')) db.exec('ALTER TABLE project_pages ADD COLUMN version INTEGER NOT NULL DEFAULT 1');
+    if (!fields.includes('notes')) db.exec("ALTER TABLE project_pages ADD COLUMN notes TEXT NOT NULL DEFAULT '[]'");
     this.db = db;
     return db;
   }
@@ -85,7 +108,7 @@ class ProjectStore {
     }
     for (const {projectId, chatId, messageId, chatTitle, ...page} of
       db.prepare('SELECT * FROM project_pages ORDER BY updatedAt DESC, rowid DESC').iterate()) {
-      byId.get(projectId).pages.push({...page, source:chatId ? {chatId, messageId, chatTitle} : null});
+      byId.get(projectId).pages.push({...page, notes:JSON.parse(page.notes), source:chatId ? {chatId, messageId, chatTitle} : null});
     }
     const personalMemory = db.prepare('SELECT text FROM personal_memory WHERE id = 1').get()?.text || '';
     return {projects, personalMemory};
@@ -147,6 +170,52 @@ class ProjectStore {
       .run(randomUUID(), projectId, title, text, Date.now(), chatId, messageId, chat.title || '新对话');
   }
 
+  pageHistory({projectId, pageId, version}) {
+    const db = this.database();
+    if (!db.prepare('SELECT 1 FROM project_pages WHERE projectId = ? AND id = ?').get(identifier(projectId), identifier(pageId))) {
+      throw new Error('在该项目中找不到这个页面。');
+    }
+    if (version === undefined) {
+      return db.prepare('SELECT version, updatedAt, title FROM project_page_history WHERE pageId = ? ORDER BY version DESC').all(pageId);
+    }
+    if (!Number.isSafeInteger(version) || version < 1) throw new Error('页面版本无效。');
+    const row = db.prepare('SELECT version, updatedAt, title, text, notes FROM project_page_history WHERE pageId = ? AND version = ?').get(pageId, version);
+    if (!row) throw new Error('找不到这个页面版本。');
+    return {...row, notes:JSON.parse(row.notes)};
+  }
+
+  savePage(db, projectId, op) {
+    const title = titleField(op.title, '页面标题', limits.title);
+    const text = textField(op.text, '页面正文', limits.page);
+    if (op.pageId == null) {
+      const notes = JSON.stringify(pageNotes(op.notes ?? [], text));
+      db.prepare('INSERT INTO project_pages (id, projectId, title, text, notes, updatedAt) VALUES (?, ?, ?, ?, ?, ?)')
+        .run(randomUUID(), projectId, title, text, notes, Date.now());
+      return;
+    }
+    const pageId = identifier(op.pageId);
+    db.exec('BEGIN IMMEDIATE');
+    try {
+      const page = db.prepare('SELECT * FROM project_pages WHERE id = ? AND projectId = ?').get(pageId, projectId);
+      if (!page) throw new Error('在该项目中找不到这个页面。');
+      const notes = JSON.stringify(pageNotes(op.notes ?? reanchor(JSON.parse(page.notes), page.text, text), text));
+      if (page.title !== title || page.text !== text || page.notes !== notes) {
+        if (op.baseVersion !== undefined && op.baseVersion !== page.version) {
+          throw new Error('页面已有较新版本。请先复制要保留的草稿，再重新打开页面。');
+        }
+        db.prepare('INSERT INTO project_page_history (pageId, version, title, text, notes, updatedAt) VALUES (?, ?, ?, ?, ?, ?)')
+          .run(pageId, page.version, page.title, page.text, page.notes, page.updatedAt);
+        db.prepare('UPDATE project_pages SET version = version + 1, title = ?, text = ?, notes = ?, updatedAt = ? WHERE id = ?')
+          .run(title, text, notes, Date.now(), pageId);
+        db.prepare('DELETE FROM project_page_history WHERE pageId = ? AND version <= ?').run(pageId, page.version - historyLimit);
+      }
+      db.exec('COMMIT');
+    } catch (error) {
+      db.exec('ROLLBACK');
+      throw error;
+    }
+  }
+
   async change(op) {
     if (!op || typeof op !== 'object' || Array.isArray(op)) throw new Error('无效的项目操作。');
     const db = this.database();
@@ -181,19 +250,9 @@ class ProjectStore {
         db.prepare('DELETE FROM project_materials WHERE projectId = ? AND materialId = ?')
           .run(projectId, identifier(op.materialId));
         break;
-      case 'savePage': {
-        const title = titleField(op.title, '页面标题', limits.title);
-        const text = textField(op.text, '页面正文', limits.page);
-        if (op.pageId === undefined || op.pageId === null) {
-          db.prepare('INSERT INTO project_pages (id, projectId, title, text, updatedAt) VALUES (?, ?, ?, ?, ?)')
-            .run(randomUUID(), projectId, title, text, Date.now());
-        } else {
-          const updated = db.prepare('UPDATE project_pages SET title = ?, text = ?, updatedAt = ? WHERE id = ? AND projectId = ?')
-            .run(title, text, Date.now(), identifier(op.pageId), projectId);
-          if (!updated.changes) throw new Error('在该项目中找不到这个页面。');
-        }
+      case 'savePage':
+        this.savePage(db, projectId, op);
         break;
-      }
       case 'removePage': {
         const removed = db.prepare('DELETE FROM project_pages WHERE id = ? AND projectId = ?')
           .run(identifier(op.pageId), projectId);

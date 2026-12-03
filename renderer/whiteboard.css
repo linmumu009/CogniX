@@ -1,0 +1,8 @@
+.board-dialog{width:min(760px,90vw)}
+.board-tools,.board-notes{display:flex;align-items:center;gap:8px;margin:8px 0}
+.board-tools select{width:auto}
+.board-notes input{flex:1;min-width:0}
+.board-canvas{display:block;width:100%;background-color:#fff;background-image:radial-gradient(#d6ded9 .8px,transparent .8px);background-size:16px 16px;border:1px solid #dbe1dd;border-radius:8px;touch-action:none;cursor:crosshair}
+.board-pen{fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+.board-color-ink{color:#263633}.board-color-teal{color:#16746b}.board-color-coral{color:#ae492e}
+.board-canvas text{fill:currentColor;font:20px system-ui,sans-serif}

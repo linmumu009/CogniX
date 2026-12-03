@@ -103,8 +103,8 @@ function openProjectSource(chatId,messageId) {
   });
   return true;
 }
-function openProjects() {
-  window.CognixProjects.open({activeId:selected()?.projectId || null,onSelect:enterProject,
+function openProjects(copyDraft) {
+  window.CognixProjects.open({activeId:selected()?.projectId || null,copyDraft,onSelect:enterProject,
     onChange:catalog => {state.projectCatalog=catalog; render();},onSource:openProjectSource});
 }
 async function saveProjectAnswer(chat,message,control) {
@@ -145,7 +145,9 @@ function renderSidebar() {
 }
 function renderMessages() {
   const chat = selected(), box = $('messages'); box.replaceChildren();
-  for (const m of conversationPath(chat)) {
+  const path = conversationPath(chat);
+  window.CognixAnswerResults.sync(chat,path);
+  for (const m of path) {
     const row = element('article','message ' + m.role);
     row.dataset.id = m.id;
     row.id = 'message-' + m.id;
@@ -219,9 +221,9 @@ function updateAssistant(row,chat,m) {
   const actions = row.querySelector('.message-actions');
   content.classList.toggle('live',m.status === 'pending');
   if (m.status === 'pending' || !window.CognixMarkdown) content.textContent = m.text;
-  else content.replaceChildren(window.CognixMarkdown.render(m.text));
+  else window.CognixAnswerResults.render(content,chat,m);
   const runtimeNote = m.note || (m.status === 'pending' && !m.text ? '正在等待回复…':'');
-  status.textContent = [m.contextNote,runtimeNote].filter(Boolean).join(' · ');
+  status.textContent = [m.contextNote,runtimeNote,m.artifactNote].filter(Boolean).join(' · ');
   status.classList.toggle('error',m.status === 'error');
   status.hidden = !status.textContent;
   actions.replaceChildren();
@@ -625,9 +627,12 @@ function onEvent(e) {
   if (e.type === 'delta') {m.text += e.text; m.note = '';}
   if (e.type === 'status') m.note = e.text;
   if (terminal) {
+    if (Array.isArray(e.artifacts) && e.artifacts.length) m.artifacts = e.artifacts;
+    if (e.artifactNote) m.artifactNote = e.artifactNote;
     m.status = e.type; active = null;
     if (e.type === 'done' && current.sessionId) m.sessionId = current.sessionId;
-    m.note = e.type === 'cancelled' ? '已停止生成。' : e.type === 'error' ? (e.message || '运行失败。') : (m.text ? '' : '智能体结束了本轮任务，未返回文本。');
+    m.note = e.type === 'cancelled' ? '已停止生成。' : e.type === 'error' ? (e.message || '运行失败。') :
+      (m.text || m.artifacts?.length ? '' : '智能体结束了本轮任务，未返回文本。');
     $('announcer').textContent = e.type === 'done' ? '回复已完成。' : m.note;
   }
   if (state.selected === c.id) {
@@ -685,7 +690,7 @@ async function startTurn(c,{text,attachments,previousId,retryQuestion,replay = f
     id:uid(),parentId:previousId,role:'user',text:userText,files:attachments.map(f=>f.name),
     ...(attachments.length ? {attachments} : {}),
   };
-  const reply = {id:uid(),parentId:question.id,role:'assistant',text:'',status:'pending',
+  const reply = {id:uid(),parentId:question.id,role:'assistant',text:'',status:'pending',citationScheme:1,
     note:attachments.length ? '正在将 '+attachments.length+' 份材料交给 '+provider(c.harness).name+'…' : '',
     contextNote:history.length ? '已附上最近 '+history.length+' 轮对话文字节选':''};
   if (!c.messages.length && c.title === '新对话') c.title = (text || attachments[0].name).replace(/\s+/g,' ').slice(0,40);
@@ -729,7 +734,7 @@ function updateSidebarButton() {
 }
 function wire() {
   $('newChat').onclick=newChat;$('searchChats').onclick=searchChats;$('connections').onclick=showManager;
-  $('openProjects').onclick=openProjects;
+  $('openProjects').onclick=() => openProjects();
   $('pickHarness').onclick=chooseHarness;$('pickModel').onclick=editModel;$('closeModal').onclick=closeModal;
   $('branchContext').onclick=() => {
     const chat = selected();

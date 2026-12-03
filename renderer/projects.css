@@ -57,3 +57,25 @@ button.project-item-title:hover { background:#edf2e9; }
 .project-form .dialog-actions > .library-danger { margin-right:auto; }
 .project-confirm { padding:10px; border-radius:7px; background:#f7eae3; }
 .project-preview .attachment-text { max-height:55vh; }
+.page-tools { margin:-3px 0 10px; }
+.page-tools button:disabled { opacity:.55; }
+.page-notes {
+  display:grid; gap:6px; padding:0; margin:12px 0; list-style:none;
+}
+.page-notes:empty { display:none; }
+.page-note, .page-quote {
+  padding:8px 12px; border-left:3px solid #a6c2ad; background:#eff4ed;
+  font-size:13px; overflow-wrap:anywhere;
+}
+.page-note { display:grid; gap:5px; }
+.page-note span, .page-note q, .page-quote { white-space:pre-wrap; }
+.page-note .library-link { justify-self:start; }
+.page-note-quote {
+  overflow:hidden; text-overflow:ellipsis; white-space:nowrap; text-align:left;
+  color:var(--teal); font-weight:600;
+}
+.page-note-quote:disabled, .page-note small { color:var(--muted); }
+.page-quote { margin:0 0 12px; max-height:20vh; overflow:auto; }
+.page-preview-content { max-height:52vh; overflow:auto; overflow-wrap:anywhere; }
+.page-history-preview { margin-top:12px; }
+.page-history-preview > button { margin-top:12px; }

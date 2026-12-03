@@ -1,0 +1,12 @@
+.artifact-comments {
+  overflow:auto; max-height:40%; padding:6px 12px; border-top:1px solid var(--line);
+  font-size:12px; scrollbar-width:thin;
+}
+.artifact-comments > summary { color:var(--teal); cursor:pointer; font-weight:600; }
+.artifact-comments ul { margin:0; padding:0; list-style:none; }
+.artifact-comments li { border-bottom:1px solid var(--line); padding:8px 0; }
+.artifact-comments li p { margin:0 0 3px; white-space:pre-wrap; overflow-wrap:anywhere; }
+.artifact-comments time { color:var(--muted); margin-right:8px; }
+.artifact-comments form { display:grid; gap:4px; margin-top:7px; }
+.artifact-comments textarea { margin:0; resize:vertical; }
+.artifact-comments form button { justify-self:end; }

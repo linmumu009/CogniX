@@ -1,0 +1,22 @@
+#pickProjectContext { max-width:100%; overflow-wrap:anywhere; margin-right:12px }
+.project-context-list { margin:0 0 12px; max-height:46vh; overflow:auto }
+.project-context-row {
+  display:grid;
+  grid-template-columns:minmax(0, 1fr) auto;
+  align-items:center;
+  gap:5px 8px;
+  border-bottom:1px solid var(--line);
+  padding:4px 2px;
+}
+.project-context-label {
+  display:flex;
+  align-items:center;
+  gap:8px;
+  padding:5px 0;
+  font-size:13px;
+  overflow-wrap:anywhere;
+  cursor:pointer;
+}
+.project-context-label input { flex-shrink:0; accent-color:var(--teal) }
+.project-context-preview { grid-column:1 / -1; min-width:0 }
+.project-context-preview .attachment-text, .project-context-preview .attachment-image { max-height:26vh }

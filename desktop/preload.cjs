@@ -15,6 +15,8 @@ contextBridge.exposeInMainWorld('cognix', {
   librarySave: attachment => ipcRenderer.invoke('library:save', attachment),
   libraryGet: id => ipcRenderer.invoke('library:get', id),
   libraryChange: op => ipcRenderer.invoke('library:change', op),
+  projectsList: () => ipcRenderer.invoke('projects:list'),
+  projectsChange: op => ipcRenderer.invoke('projects:change', op),
   listHarnesses: () => ipcRenderer.invoke('harness:list'),
   installHarness: id => ipcRenderer.invoke('harness:install', id),
   openHarnessLogin: id => ipcRenderer.invoke('harness:login', id),

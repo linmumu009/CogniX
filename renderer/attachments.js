@@ -8,14 +8,17 @@ const maxAttachments = 5;
 const byteLength = value => new TextEncoder().encode(value).byteLength;
 
 function attachToDraft(chat, attachment, job) {
-  if (!state.chats.includes(chat)) throw new Error('这段对话已删除。');
-  const items = files(chat);
   const reserved = jobsFor(chat).filter(other => other !== job).length;
-  if (items.length + reserved >= maxAttachments) throw new Error('每条消息最多添加 5 份材料。');
-  if ([...items, attachment].reduce((total,item) => total + byteLength(item.text || ''),0) > textBudget) {
+  replaceDraftFiles(chat,[...files(chat), attachment],reserved);
+}
+
+function replaceDraftFiles(chat, items, reserved = jobsFor(chat).length) {
+  if (!state.chats.includes(chat)) throw new Error('这段对话已删除。');
+  if (items.length + reserved > maxAttachments) throw new Error('每条消息最多添加 5 份材料。');
+  if (items.reduce((total,item) => total + byteLength(item.text || ''),0) > textBudget) {
     throw new Error('本轮材料的文字合计超过 256 KiB，请移除材料或缩短内容。');
   }
-  pendingFiles.set(chat.id,[...items, attachment]);
+  pendingFiles.set(chat.id,items);
   refreshMaterials(chat);
 }
 
@@ -112,8 +115,17 @@ function showAttachment(attachment, chat, historical = false) {
       }).catch(error => {feedback.textContent = error.message;});
     }
     const actions = element('div','dialog-actions');
-    const source = attachment.sourceChatId && state.chats.find(c => c.id === attachment.sourceChatId);
-    if (source) actions.append(button('查看来源聊天','dialog-btn',() => {closeModal(); openChat(source.id);}));
+    const context = attachment.projectContext;
+    if (context) body.append(element('p','modal-note','选自' + (context.key === 'personal' ? '个人记忆' : '项目「' + context.projectName + '」') + '。'));
+    if (context?.source) {
+      actions.append(button('查看来源回答','dialog-btn',() => {
+        try {openProjectSource(context.source.chatId,context.source.messageId); closeModal();}
+        catch (error) {feedback.textContent = error.message;}
+      }));
+    } else {
+      const source = attachment.sourceChatId && state.chats.find(c => c.id === attachment.sourceChatId);
+      if (source) actions.append(button('查看来源聊天','dialog-btn',() => {closeModal(); openChat(source.id);}));
+    }
     actions.append(saveToLibrary,button('关闭预览','dialog-btn',closeModal));
     body.append(feedback,actions);
   });

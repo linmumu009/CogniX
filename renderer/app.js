@@ -15,7 +15,7 @@ const providers = [
   {id:'stepcode', name:'Step Code', mark:'S', examples:[]}
 ];
 const provider = id => providers.find(p => p.id === id) || providers[0];
-const state = { chats:[], selected:null };
+const state = { chats:[], selected:null, projectCatalog:{projects:[],personalMemory:''} };
 const pendingFiles = new Map();
 let availability = new Map(), detectionError = '', active = null;
 const installable = new Set(['gemini','qwen','stepcode']);
@@ -26,6 +26,7 @@ let modalFocus = null;
 const isNarrow = matchMedia('(max-width:680px)');
 const selected = () => state.chats.find(c => c.id === state.selected);
 const files = chat => pendingFiles.get(chat.id) || [];
+const projectFor = chat => state.projectCatalog.projects.find(p => p.id === chat?.projectId);
 
 function element(tag, cls, text) {
   const el = document.createElement(tag);
@@ -54,7 +55,8 @@ function save(immediate = false) {
       const snapshot = prepareConversationSave(state.chats);
       const hashes = await api.saveState({version:2,chats:snapshot.chats,selected:state.selected});
       snapshot.confirm(hashes);
-    }).catch(() => notice('无法保存会话记录，请检查本地磁盘空间或权限。'));
+      return true;
+    }).catch(() => {notice('无法保存会话记录，请检查本地磁盘空间或权限。'); return false;});
     return saveChain;
   };
   if (immediate) return flush();
@@ -62,7 +64,8 @@ function save(immediate = false) {
 }
 function createChat(options = {}) {
   return {id:uid(), title:'新对话', messages:[], draft:'', harness:options.harness || 'codex',
-    model:options.model || '', cwd:options.cwd || '', headId:null, updated:Date.now()};
+    model:options.model || '', cwd:options.cwd || '', projectId:options.projectId || null,
+    headId:null, updated:Date.now()};
 }
 function openChat(id) {
   hideMentions();
@@ -72,7 +75,46 @@ function openChat(id) {
 function newChat() {
   const old = selected();
   if (old && !old.messages.length && !old.draft && !files(old).length && !jobsFor(old).length) {openChat(old.id);return;}
-  const chat = createChat(old); state.chats.unshift(chat); openChat(chat.id);
+  const project = projectFor(old);
+  const chat = createChat({...old,cwd:project ? project.directory : old?.cwd});
+  state.chats.unshift(chat); openChat(chat.id);
+}
+function enterProject(projectId) {
+  const current = selected();
+  if (current?.projectId === projectId) return;
+  const previous = state.chats.filter(c => c.projectId === projectId).sort((a,b) => b.updated-a.updated)[0];
+  if (previous) {openChat(previous.id); return;}
+  const project = state.projectCatalog.projects.find(p => p.id === projectId);
+  const chat = createChat({projectId,cwd:project?.directory,harness:current?.harness,model:current?.model});
+  state.chats.unshift(chat); openChat(chat.id);
+}
+function openProjectSource(chatId,messageId) {
+  const chat = state.chats.find(c => c.id === chatId);
+  if (!chat?.messages.some(m => m.id === messageId)) throw new Error('来源对话或回答已删除，仍可查看保存的文字。');
+  if (!conversationPath(chat).some(m => m.id === messageId)) {
+    if (active?.chatId === chatId) throw new Error('请等来源对话结束生成后再切换版本。');
+    selectVersion(chat,messageId);
+  }
+  openChat(chat.id);
+  const row = document.getElementById('message-'+messageId);
+  requestAnimationFrame(() => {
+    if (!row?.isConnected) return;
+    row.scrollIntoView({block:'center'}); row.tabIndex = -1; row.focus({preventScroll:true});
+  });
+  return true;
+}
+function openProjects() {
+  window.CognixProjects.open({activeId:selected()?.projectId || null,onSelect:enterProject,
+    onChange:catalog => {state.projectCatalog=catalog; render();},onSource:openProjectSource});
+}
+async function saveProjectAnswer(chat,message,control) {
+  control.disabled = true;
+  try {
+    if (!await save(true)) return;
+    state.projectCatalog = await api.projectsChange({type:'saveAnswer',projectId:chat.projectId,chatId:chat.id,messageId:message.id});
+    notice('已将回答保存到「'+projectFor(chat).name+'」的 Space。');
+  } catch (error) {notice(error.message || '无法保存回答。');}
+  finally {control.disabled=false;}
 }
 function updateSettings(changes) {
   const old = selected();
@@ -83,7 +125,12 @@ function updateSettings(changes) {
 }
 function renderSidebar() {
   const el = $('sessions'); el.replaceChildren();
-  const chats = state.chats.filter(c => c.messages.length || c.draft || files(c).length || jobsFor(c).length || c.title !== '新对话');
+  const current = selected(), project = projectFor(current);
+  $('currentProjectLabel').textContent = project ? project.name : '项目与 Space';
+  $('openProjects').title = project ? '管理或切换项目 · '+project.name : '管理或切换项目';
+  $('historyHeading').textContent = project ? '项目内对话' : '普通对话';
+  const chats = state.chats.filter(c => c.projectId === current?.projectId &&
+    (c.messages.length || c.draft || files(c).length || jobsFor(c).length || c.title !== '新对话'));
   if (!chats.length) {
     el.append(element('p','history-placeholder','开始聊天后，对话会显示在这里。'));return;
   }
@@ -188,10 +235,14 @@ function updateAssistant(row,chat,m) {
     if (question?.role === 'user') actions.append(messageAction('重试回复',() => reviseTurn(chat,question,true)));
     addVersionControls(actions,chat,m);
   }
-  if (m.status === 'done' && m.text) actions.append(messageAction('从这里继续',() => chooseBranch(chat,m.id)));
+  if (m.status === 'done' && m.text) {
+    actions.append(messageAction('从这里继续',() => chooseBranch(chat,m.id)));
+    if (projectFor(chat) && !m.inherited) actions.append(messageAction('保存为项目来源',e => saveProjectAnswer(chat,m,e.currentTarget)));
+  }
 }
 function renderFiles() {
   showMaterials(selected());
+  renderProjectContext(selected());
 }
 function syncSend() {
   const c = selected();if (!c) return;
@@ -211,15 +262,17 @@ function render() {
   const c = selected(); if (!c) return;
   renderSidebar();
   $('pageTitle').textContent = c.title; document.title = c.title + ' · CogniX';
-  $('folderName').textContent = c.cwd ? (c.cwd.split(/[\\/]/).filter(Boolean).pop() || c.cwd) : '选择工作目录';
-  $('pickFolder').title = c.cwd || '选择工作目录'; $('prompt').value = c.draft; sizePrompt();
+  $('folderName').textContent = c.cwd ? (c.cwd.split(/[\\/]/).filter(Boolean).pop() || c.cwd) :
+    (c.projectId ? '项目默认目录' : '选择工作目录');
+  $('pickFolder').title = c.cwd || (c.projectId ? '使用此项目专属的本机目录，点击可选择其他目录' : '选择工作目录');
+  $('prompt').value = c.draft; sizePrompt();
   const p = provider(c.harness);
   $('currentMark').className = 'provider-mark ' + p.id; $('currentMark').textContent = p.mark;
   $('currentHarness').textContent = p.name;$('currentModel').textContent = c.model || '默认模型';
   $('pickModel').title = c.model || '使用智能体默认模型';
   const empty = !c.messages.length;
   $('canvas').classList.toggle('is-empty',empty);$('welcome').hidden = !empty;$('suggestions').hidden = !empty;$('thread').hidden = empty;
-  const pendingContext = c.messages.length > 0 && c.messages.every(m => m.inherited);
+  const pendingContext = !c.contextStart && c.messages.length > 0 && c.messages.every(m => m.inherited);
   $('branchContext').hidden = !pendingContext;
   if (pendingContext) $('branchContext').textContent = '查看将发给 '+p.name+' 的对话节选';
   renderMessages();renderFiles();syncSend();$('thread').scrollTop = $('thread').scrollHeight;
@@ -391,6 +444,9 @@ function chooseBranch(chat, headId, changes) {
       ? '首次发送时，所选智能体会收到下方 '+exchanges.length+' 轮文字节选。原附件和原生会话 ID 留在原对话。'
       : '这段对话还没有可带入的完整问答。';
     form.append(harnessLabel,harness,modelLabel,model,element('p','modal-note',note));
+    if (changes && files(chat).some(f => f.projectContext)) {
+      form.append(element('p','modal-note','新对话中的项目上下文需要重新选择。'));
+    }
     if (settings.cwd) form.append(element('p','modal-note','新对话的工作目录：'+settings.cwd));
     if (exchanges.length) form.append(contextPreview(exchanges));
     const actions = element('div','dialog-actions');
@@ -405,10 +461,11 @@ function chooseBranch(chat, headId, changes) {
     body.append(form);
 
     function branch(carry) {
-      const next = createChat({harness:harness.value, model:model.value.trim(), cwd:settings.cwd});
+      const next = createChat({harness:harness.value, model:model.value.trim(), cwd:settings.cwd,projectId:chat.projectId});
       if (changes) {
         next.draft = chat.draft;
-        if (files(chat).length) pendingFiles.set(next.id,[...files(chat)]);
+        const directFiles = files(chat).filter(f => !f.projectContext);
+        if (directFiles.length) pendingFiles.set(next.id,directFiles);
       }
       if (carry && exchanges.length) {
         next.title = '续聊 · ' + chat.title.slice(0,80);
@@ -437,9 +494,22 @@ function reviseTurn(chat, question, retry = false) {
     input.setAttribute('aria-label','修改消息');
     if (!retry) form.append(input);
     const attachments = question.attachments || [];
-    if (attachments.length) {
-      form.append(element('p','modal-note','将重新发送这轮的附件：'+attachments.map(f => f.name).join('、')));
+    const earlierWorkspace = chat.messages.indexOf(question) < (chat.contextStart || 0);
+    const previousFiles = attachments.filter(f => f.projectContext && (earlierWorkspace || f.projectContext.projectId !== chat.projectId));
+    const regularFiles = attachments.filter(f => !previousFiles.includes(f));
+    if (regularFiles.length) {
+      form.append(element('p','modal-note','将重新发送这轮的附件：'+regularFiles.map(f => f.name).join('、')));
     }
+    const includePrevious = element('input');
+    if (previousFiles.length) {
+      includePrevious.type = 'checkbox'; includePrevious.required = retry;
+      const label = element('label','context-checkbox');
+      const names = previousFiles.map(f => (f.projectContext.projectName || '普通对话')+' / '+f.name).join('、');
+      label.append(includePrevious,document.createTextNode('在当前对话重新发送移动前选用的快照：'+names+
+        (retry ? '。重试将复用这些原始材料。' : '。')));
+      form.append(label);
+    }
+    if (earlierWorkspace && retry) form.append(element('p','modal-note','这条提问来自移动前的记录，将作为新的提问版本在当前工作目录重试。'));
     const legacyFiles = !attachments.length && question.files?.length;
     const missing = element('input');
     missing.type = 'checkbox';
@@ -463,8 +533,8 @@ function reviseTurn(chat, question, retry = false) {
       const text = input.value.trim();
       if (!text) {error.textContent = '请输入消息。';return;}
       void startTurn(chat,{
-        text, attachments, previousId:question.parentId,
-        retryQuestion:retry ? question : null, replay:true,
+        text, attachments:includePrevious.checked ? attachments : regularFiles, previousId:question.parentId,
+        retryQuestion:retry && !earlierWorkspace ? question : null, replay:true,
         onError:message => {error.textContent = message;},
       });
     });
@@ -480,14 +550,40 @@ function manageChat(c) {
       openModal('删除这段对话？',b => {b.append(element('p','modal-note','「' + c.title + '」的本地聊天记录将被删除。'));
         const a = element('div','dialog-actions');a.append(button('取消','dialog-btn',closeModal),button('删除','dialog-btn danger',() => {
           state.chats = state.chats.filter(s => s.id !== c.id);pendingFiles.delete(c.id);fileJobs.delete(c.id);
-          if (!state.chats.length) state.chats.push(createChat());
-          closeModal();openChat(c.id === state.selected ? state.chats[0].id:state.selected);save(true);
+          closeModal();
+          if (c.id === state.selected) {
+            const remaining = state.chats.find(s => s.projectId === c.projectId);
+            if (remaining) openChat(remaining.id);
+            else enterProject(c.projectId);
+          } else render();
+          save(true);
         }));b.append(a);
       });
     });
     if (active?.chatId === c.id) {del.disabled = true;del.title = '请先停止生成';}
     const actions = element('div','dialog-actions');actions.append(del,saveTitle); form.append(input,actions);
     form.addEventListener('submit',e => {e.preventDefault();if (!input.value.trim()) return;c.title=input.value.trim();closeModal();render();save(true);});body.append(form);
+    if (state.projectCatalog.projects.length) {
+      const move = button('移动到项目…','dialog-option',() => moveChatDialog(c));
+      move.disabled = active?.chatId === c.id || Boolean(jobsFor(c).length);
+      body.append(move);
+    }
+  });
+}
+function moveChatDialog(chat) {
+  openModal('移动对话',body => {
+    const project = projectFor(chat);
+    body.append(element('p','modal-note','当前归属：'+(project?.name || '普通对话')+'。移动后保留聊天记录和手动添加的草稿附件，切换工作目录，并清空草稿中选用的项目上下文。下一次发送将开启新的 CLI 会话，历史问答可手动引用。'));
+    const destinations = [{id:null,name:'普通对话',directory:''},...state.projectCatalog.projects];
+    for (const target of destinations.filter(p => p.id !== chat.projectId)) {
+      body.append(button(target.name,'dialog-option',() => {
+        chat.projectId = target.id; chat.cwd = target.directory; chat.contextStart = chat.messages.length;
+        pendingFiles.set(chat.id,files(chat).filter(f => !f.projectContext));
+        chat.updated = Date.now();
+        closeModal(); openChat(chat.id); save(true);
+        notice('对话已移到「'+target.name+'」。');
+      }));
+    }
   });
 }
 function searchChats() {
@@ -511,7 +607,7 @@ function searchChats() {
           openChat(c.id);
           if (hit) document.getElementById('message-'+hit.id)?.scrollIntoView({block:'center'});
         });
-        r.append(element('b','',c.title),element('small','',provider(c.harness).name));
+        r.append(element('b','',c.title),element('small','',(projectFor(c)?.name || '普通对话')+' · '+provider(c.harness).name));
         list.append(r);
       }
       if(!matches.length) list.append(element('p','modal-note',q?'没有匹配的对话。':'暂无聊天记录。'));
@@ -563,6 +659,9 @@ async function send() {
 async function startTurn(c,{text,attachments,previousId,retryQuestion,replay = false,onError = notice}) {
   if (active || c !== selected()) return;
   if (!api) {onError('请在 CogniX 桌面应用中运行本机智能体。');return;}
+  if (!replay && attachments.some(f => f.projectContext && f.projectContext.projectId !== c.projectId)) {
+    onError('部分材料来自之前的项目，请移除后在当前项目重新选用。');return;
+  }
   if (attachments.some(f => f.unavailable)) {onError('本机缺少这轮附件快照，请重新添加原文件后发送。');return;}
   const images = attachments.filter(f => f.kind === 'image');
   const delivery = images.length && deliveryFor(c);
@@ -573,7 +672,7 @@ async function startTurn(c,{text,attachments,previousId,retryQuestion,replay = f
     return;
   }
   const userText = text || '请阅读所附文件。';
-  const before = conversationPath(c,previousId);
+  const before = currentWorkspacePath(c,previousId);
   const parent = before.at(-1);
   const sessionId = replay ? null : parent?.sessionId;
   const history = sessionId ? [] : recentExchanges(before);
@@ -608,6 +707,7 @@ async function startTurn(c,{text,attachments,previousId,retryQuestion,replay = f
   if (replay) $('prompt').focus();
   hideMentions();
   const request = {runId:id,harness:c.harness,prompt};
+  if (c.projectId) request.projectId=c.projectId;
   if (images.length) request.images = images;
   if (c.cwd) request.cwd=c.cwd;
   if (c.model) request.model=c.model;
@@ -629,6 +729,7 @@ function updateSidebarButton() {
 }
 function wire() {
   $('newChat').onclick=newChat;$('searchChats').onclick=searchChats;$('connections').onclick=showManager;
+  $('openProjects').onclick=openProjects;
   $('pickHarness').onclick=chooseHarness;$('pickModel').onclick=editModel;$('closeModal').onclick=closeModal;
   $('branchContext').onclick=() => {
     const chat = selected();
@@ -656,6 +757,7 @@ function wire() {
     catch(e){notice(e.message || '无法读取工作目录。');}
   };
   wireMaterials();
+  wireProjectContext();
   $('prompt').addEventListener('input',() => {
     const c=selected();if (!c) return; c.draft=$('prompt').value;sizePrompt();syncSend();renderMentions();save();
   });
@@ -686,6 +788,8 @@ function restore(data) {
   state.chats = data.chats.filter(c => c && typeof c.id==='string' && typeof c.title==='string' && Array.isArray(c.messages)).map(c => {
     const chat={...createChat(),...c};chat.harness=provider(chat.harness).id;
     for (const k of ['cwd','model','draft']) if(typeof chat[k]!=='string') chat[k]='';
+    if (typeof chat.projectId !== 'string') chat.projectId=null;
+    if (!Number.isInteger(chat.contextStart) || chat.contextStart < 0) delete chat.contextStart;
     restoreConversation(chat,data.version !== 2);
     return chat;
   });
@@ -694,6 +798,8 @@ function restore(data) {
 async function boot() {
   let loadError='';
   try {if(api) restore(await api.loadState());} catch(e){loadError='无法读取已保存的对话。';}
+  try {if(api?.projectsList) state.projectCatalog = await api.projectsList();}
+  catch {loadError += '无法读取项目，请重新打开项目与 Space。';}
   if (!selected()) {const c=createChat();state.chats.push(c);state.selected=c.id;}
   ready=true;wire();render();if(loadError)notice(loadError);
   await detect();

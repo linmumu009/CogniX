@@ -7,8 +7,26 @@ const path = require('node:path');
 const vm = require('node:vm');
 
 const script = fs.readFileSync(path.join(__dirname,'../renderer/conversation.js'),'utf8');
-const { conversationPath, messageVersions, selectVersion, restoreConversation, recentExchanges, turnPrompt } =
-  vm.compileFunction(script + '\nreturn {conversationPath,messageVersions,selectVersion,restoreConversation,recentExchanges,turnPrompt};')();
+const { conversationPath, currentWorkspacePath, messageVersions, selectVersion, restoreConversation, recentExchanges, turnPrompt } =
+  vm.compileFunction(script + '\nreturn {conversationPath,currentWorkspacePath,messageVersions,selectVersion,restoreConversation,recentExchanges,turnPrompt};')();
+
+test('moving a chat preserves readable versions and starts an independent CLI history', () => {
+  const messages = [
+    {id:'old-q',parentId:null,role:'user',text:'old project'},
+    {id:'old-a',parentId:'old-q',role:'assistant',text:'old answer',status:'done',sessionId:'original'},
+  ];
+  const chat = {messages,headId:'old-a'};
+  assert.equal(currentWorkspacePath(chat).at(-1).sessionId,'original');
+  chat.contextStart = messages.length;
+  assert.deepEqual(currentWorkspacePath(chat),[]);
+  messages.push({id:'new-q',parentId:'old-a',role:'user',text:'new project'},
+    {id:'new-a',parentId:'new-q',role:'assistant',text:'new answer',status:'done',sessionId:'new'});
+  chat.headId = 'new-a';
+  assert.equal(conversationPath(chat).length,4);
+  assert.equal(currentWorkspacePath(chat).at(-1).sessionId,'new');
+  assert.deepEqual(recentExchanges(currentWorkspacePath(chat)).map(pair => pair.user),['new project']);
+  assert.deepEqual(currentWorkspacePath(chat,'old-a'),[]);
+});
 
 test('switching a reply version restores that version’s downstream messages', () => {
   const messages = [

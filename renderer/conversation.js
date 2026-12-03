@@ -11,6 +11,13 @@ function conversationPath(chat, headId = chat.headId) {
   return path.reverse();
 }
 
+// Moving a chat keeps its readable history. Only turns created after the move
+// can provide automatic excerpts or a native session in the new workspace.
+function currentWorkspacePath(chat, headId = chat.headId) {
+  if (!chat.contextStart) return conversationPath(chat,headId);
+  return conversationPath({messages:chat.messages.slice(chat.contextStart)},headId);
+}
+
 function messageVersions(chat, message) {
   return chat.messages.filter(candidate =>
     candidate.parentId === message.parentId && candidate.role === message.role);
@@ -109,7 +116,9 @@ function imageDelivery(harness, model, imageModels = {}) {
 
 function turnPrompt(userText, attachments, exchanges) {
   let prompt = userText;
-  const textFiles = attachments.filter(file => file.kind !== 'image' && typeof file.text === 'string');
+  const instructions = attachments.find(file => file.projectContext?.key === 'instructions');
+  if (instructions) prompt = '本轮用户选用的项目指令：\n' + instructions.text + '\n\n当前提问：\n' + prompt;
+  const textFiles = attachments.filter(file => file !== instructions && file.kind !== 'image' && typeof file.text === 'string');
   if (textFiles.length) {
     prompt += '\n\n以下为本轮随附的文本文件（JSON）：\n' +
       JSON.stringify(textFiles.map(({name,text}) => ({name,text})));

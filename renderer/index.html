@@ -8,11 +8,15 @@
   <link rel="stylesheet" href="./markdown.css">
   <link rel="stylesheet" href="./attachments.css">
   <link rel="stylesheet" href="./library.css">
+  <link rel="stylesheet" href="./projects.css">
+  <link rel="stylesheet" href="./project-context.css">
   <script defer src="./icons.js"></script>
   <script defer src="./markdown.js"></script>
   <script defer src="./conversation.js"></script>
   <script defer src="./library.js"></script>
   <script defer src="./attachments.js"></script>
+  <script defer src="./projects.js"></script>
+  <script defer src="./project-context.js"></script>
   <script defer src="./app.js"></script>
 </head>
 <body>
@@ -23,7 +27,8 @@
       <button class="new-chat" id="newChat"><i data-icon="square-plus"></i><span>新建对话</span><i class="new-plus" data-icon="plus"></i></button>
       <button class="nav-action" id="searchChats"><i data-icon="search"></i><span>搜索对话</span><kbd id="keyHint">Ctrl K</kbd></button>
       <button class="nav-action" id="openLibrary"><i data-icon="layers"></i><span>资料库</span></button>
-      <div class="history-heading">历史对话</div>
+      <button class="nav-action" id="openProjects" aria-haspopup="dialog" title="管理项目与 Space"><i data-icon="folder"></i><span id="currentProjectLabel">项目与 Space</span></button>
+      <div id="historyHeading" class="history-heading">历史对话</div>
       <nav id="sessions" aria-label="历史对话"></nav>
       <div class="sidebar-footer"><button id="connections" class="nav-action"><i data-icon="sliders"></i><span>智能体管理</span><i data-icon="chevron-right"></i></button></div>
     </aside>
@@ -42,6 +47,7 @@
         <section class="compose-area content-width" aria-label="消息输入">
           <div id="notice" role="status" hidden></div>
           <button type="button" id="branchContext" class="context-link" hidden></button>
+          <button type="button" id="pickProjectContext" class="context-link" aria-haspopup="dialog" hidden></button>
           <form id="composer">
             <div id="attachments" aria-label="待发送的附件" hidden></div>
             <div id="importJobs" aria-live="polite" hidden></div>

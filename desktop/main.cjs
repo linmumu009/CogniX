@@ -6,6 +6,7 @@ const fs = require('node:fs/promises');
 const {pathToFileURL} = require('node:url');
 const {JsonFile, ConversationFile} = require('./storage.cjs');
 const {LibraryStore} = require('./library.cjs');
+const {ProjectStore} = require('./projects.cjs');
 const {bridgePaths, installHarness, listHarnesses, openHarnessLogin, prepareImageDirectory, validateRun, launchTurn} = require('./bridge.cjs');
 const {importBytes} = require('./files.cjs');
 const {folderSnapshot} = require('./references.cjs');
@@ -20,6 +21,7 @@ let win;
 let state;
 let folders;
 let library;
+let projects;
 let workspace;
 let probe;
 const approved = new Set();
@@ -108,6 +110,8 @@ function installHandlers() {
   handle('library:get', id => library.get(id));
   handle('library:save', attachment => library.save(attachment));
   handle('library:change', op => library.change(op));
+  handle('projects:list', () => projects.list());
+  handle('projects:change', op => projects.change(op));
   handle('harness:list', () => {
     if (!probe) probe = listHarnesses(bridge()).finally(() => { probe = null; });
     return probe;
@@ -121,8 +125,6 @@ function installHandlers() {
   handle('run:start', async request => {
     validateRun(request);
     const owner = win.webContents;
-    const cwd = request.cwd || workspace;
-    if (cwd !== workspace && !approved.has(cwd)) throw new Error('请通过文件夹选择器选择工作目录。');
     if (runs.has(request.runId)) throw new Error('相同请求正在运行。');
     const emit = event => {
       if (!owner.isDestroyed() && owner.getURL() === homeURL)
@@ -130,9 +132,7 @@ function installHandlers() {
     };
     let cancelled = false;
     const starting = (async () => {
-      if (await fs.realpath(cwd) !== cwd || !(await fs.stat(cwd)).isDirectory()) {
-        throw new Error('工作目录已更改，请重新选择。');
-      }
+      const cwd = await projects.runDirectory(request, workspace);
       if (cancelled) {emit({type:'cancelled'}); return;}
       if (owner.isDestroyed() || owner !== win?.webContents) throw new Error('桌面窗口已关闭。');
       return launchTurn({...bridge(),loadImage:image => state.loadImage(image)}, request, cwd, emit);
@@ -197,6 +197,7 @@ if (!app.requestSingleInstanceLock()) {
     const data = app.getPath('userData');
     state = new ConversationFile(path.join(data, 'conversations.json'));
     library = new LibraryStore(path.join(data, 'library'));
+    projects = new ProjectStore(library, {approvedDirectories:approved, readState:() => state.read()});
     folders = new JsonFile(path.join(data, 'approved-folders.json'));
     for (const folder of (await folders.read()) || []) approved.add(folder);
     workspace = path.join(data, 'workspace');

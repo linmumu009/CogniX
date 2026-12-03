@@ -117,7 +117,7 @@
           for (let i = 0; i < 50 && !next.done; i++, next = hits.next()) {
             const hit = next.value, {chat,message} = hit;
             const row = button('','session-search-result',() => {
-              if (message && active?.chatId === chat.id && !conversationPath(chat).some(m => m.id === message.id)) {
+              if (message && activeIn(chat.id) && !conversationPath(chat).some(m => m.id === message.id)) {
                 feedback.textContent = '生成结束后可打开这条命中所在的版本。'; return;
               }
               closeModal(); closeLocal(false);
@@ -249,13 +249,13 @@
     const f = finder, chat = selected();
     let hit = locate(f.index,number,f.query);
     if (hit && !document.getElementById('message-'+hit.message.id)) {
-      if (navigate && active?.chatId !== chat.id) {
+      if (navigate && !activeIn(chat.id)) {
         f.switching = true;
         try {selectVersion(chat,hit.message.id); render(); save(true);}
         finally {f.switching = false;}
       } else {
         hit = null;
-        f.feedback.textContent = active?.chatId === chat.id ? '生成结束后可打开其他版本。' : '';
+        f.feedback.textContent = activeIn(chat.id) ? '生成结束后可打开其他版本。' : '';
       }
     }
     const sameMark = hit && f.mark?.isConnected && f.current?.message.id === hit.message.id &&

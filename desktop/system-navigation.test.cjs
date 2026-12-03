@@ -1,0 +1,111 @@
+'use strict';
+
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const {EventEmitter} = require('node:events');
+const fs = require('node:fs/promises');
+const path = require('node:path');
+const os = require('node:os');
+const {SystemNavigation,parseDeepLink,parseLaunchArgs,accelerator} = require('./system-navigation.cjs');
+
+test('external routes accept only local navigation actions and leave directory approval to the caller',() => {
+  assert.deepEqual(parseDeepLink('cognix://chat/session-01'),{type:'chat',chatId:'session-01'});
+  assert.deepEqual(parseDeepLink('cognix://quick/'),{type:'quick'});
+  assert.deepEqual(parseLaunchArgs(['CogniX.exe','--','cognix://mini']),{type:'mini'});
+  assert.deepEqual(parseLaunchArgs(['CogniX.exe','--open-dir','D:\\Some project\\.']),{type:'directory',path:'D:\\Some project'});
+  for (const url of ['cognix://chat/%2fhome','cognix://chat/a?cwd=D:/private','cognix://chat/a#share',
+    'cognix://main/../chat/id','cognix://evil@chat/a','cognix://directory/D:/Temp','cognix://chat/%zz']) {
+    assert.equal(parseDeepLink(url),null);
+  }
+  for (const dir of ['relative','--other','\\\\.\\PIPE\\socket','\\\\?\\GLOBALROOT\\x','C:\\test" /other']) {
+    assert.equal(parseLaunchArgs(['--open-dir',dir]),null);
+  }
+});
+
+test('canonical shortcut accepts manual aliases without reserving plain typing',() => {
+  assert.equal(accelerator('Shift+Ctrl + J'),'Ctrl+Shift+J');
+  assert.equal(accelerator('alt+Space'),'Alt+Space');
+  assert.equal(accelerator(''),'');
+  for (const value of ['F9','Shift+A','Ctrl+Ctrl+Q','Ctrl+F25','Alt+constructor',' Ctrl++','__proto__+P']) {
+    assert.throws(() => accelerator(value));
+  }
+});
+
+async function fixture(t) {
+  const dir = await fs.mkdtemp(path.join(os.tmpdir(),'cognix-system-'));
+  t.after(() => fs.rm(dir,{recursive:true,force:true}));
+  const slots = new Map();
+  const actions = [];
+  class Tray extends EventEmitter {
+    setToolTip(){} setContextMenu(menu){this.menu=menu;} destroy(){this.destroyed=true;}
+    displayBalloon(options){this.balloon=options;}
+  }
+  class Notification extends EventEmitter {
+    static isSupported(){return true;}
+    constructor(options){super();this.options=options;}
+    get toastXml(){return this.options.toastXml;}
+    show(){} close(){this.closed=true;}
+  }
+  const electron = {app:{isPackaged:false},Tray,Notification,Menu:{buildFromTemplate:items=>items},
+    globalShortcut:{register(key,cb){if(slots.has(key))return false;slots.set(key,cb);return true;},
+      unregister(key){slots.delete(key);}}};
+  const nav = new SystemNavigation({electron,dataDirectory:dir,onAction:action=>actions.push(action)});
+  await nav.start(); t.after(()=>nav.dispose());
+  return {nav,dir,slots,actions,electron};
+}
+
+test('registration conflicts keep the active shortcut and persisted choice',async t => {
+  const {nav,slots,actions,dir} = await fixture(t);
+  slots.set('Alt+F8',() => {});
+  const saved = await nav.configure({hotkey:'Ctrl+Shift+Y',notifications:false});
+  assert.equal(saved.hotkeyActive,true);
+  assert.equal(slots.has('Ctrl+Alt+Space'),false);
+  await assert.rejects(nav.configure({hotkey:'Alt+F8'}),/占用/);
+  assert.equal(nav.settings().hotkey,'Ctrl+Shift+Y');
+  slots.get('Ctrl+Shift+Y')();
+  await new Promise(resolve=>setImmediate(resolve));
+  assert.deepEqual(actions,[{type:'quick'}]);
+  assert.equal(JSON.parse(await fs.readFile(path.join(dir,'desktop-navigation.json'))).hotkey,'Ctrl+Shift+Y');
+  await nav.configure({hotkey:''}); assert.equal(slots.has('Ctrl+Shift+Y'),false);
+  assert.equal(slots.has('Alt+F8'),true);
+});
+
+test('failed persistence rolls back newly claimed key and serial updates retain other choices',async t => {
+  const {nav,slots} = await fixture(t);
+  const original = nav.file;
+  nav.file={write(){throw new Error('full');}};
+  await assert.rejects(nav.configure({hotkey:'Ctrl+P'}),/full/);
+  assert.ok(slots.has('Ctrl+Alt+Space'));assert.ok(!slots.has('Ctrl+P'));
+  nav.file=original;
+  await Promise.all([nav.configure({tray:false}),nav.configure({hotkey:'Ctrl+P'})]);
+  assert.equal(nav.settings().tray,false);
+  assert.equal(nav.settings().hotkey,'Ctrl+P');
+});
+
+test('tray and native notification activation dispatch exact quick/mini/chat destinations',async t => {
+  const {nav,actions} = await fixture(t);
+  nav.tray.emit('click');
+  nav.tray.menu.find(item=>item.label==='Mini 小窗').click();
+  await nav.configure({tray:false});
+  assert.equal(nav.notify('../outside','invalid'),false);
+  assert.equal(nav.notify('older-chat','任意 <标题>'),true);
+  const note = [...nav.notifications][0];
+  note.emit('click');
+  await new Promise(resolve=>setImmediate(resolve));
+  assert.deepEqual(actions,[{type:'quick'},{type:'mini'},{type:'chat',chatId:'older-chat'}]);
+});
+
+test('Windows Action Center toast carries a cold-start link to the same local chat',
+  {skip:process.platform !== 'win32'},async t => {
+    const {nav} = await fixture(t);
+    nav.prefs.windowsIntegration=true;
+    nav.notify('project:archived','A < B & C');
+    const notification = [...nav.notifications][0];
+    const {toastXml} = notification.options;
+    assert.match(toastXml,/activationType="protocol"/);
+    assert.ok(toastXml.includes('A &lt; B &amp; C'));
+    const link = /launch="([^"]+)"/.exec(toastXml)[1];
+    assert.deepEqual(parseLaunchArgs(['CogniX.exe','--',link]),{type:'chat',chatId:'project:archived'});
+    nav.dispose();
+    assert.equal(notification.closed,undefined);
+  });

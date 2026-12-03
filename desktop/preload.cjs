@@ -5,7 +5,28 @@ const { contextBridge, ipcRenderer } = require('electron');
 contextBridge.exposeInMainWorld('cognix', {
   loadState: () => ipcRenderer.invoke('state:load'),
   loadImage: attachment => ipcRenderer.invoke('image:load', attachment),
-  saveState: value => ipcRenderer.invoke('state:save', value),
+  commitState: patch => ipcRenderer.invoke('state:commit', patch),
+  onStateChanged(listener) {
+    const callback = () => listener();
+    ipcRenderer.on('state:changed',callback);
+    return () => ipcRenderer.off('state:changed',callback);
+  },
+  onCatalogChanged(listener) {
+    const callback = (_event,kind) => listener(kind);
+    ipcRenderer.on('catalog:changed',callback);
+    return () => ipcRenderer.off('catalog:changed',callback);
+  },
+  desktop: {
+    info: () => ipcRenderer.invoke('desktop:info'),
+    ready: () => ipcRenderer.invoke('desktop:ready'),
+    update: patch => ipcRenderer.invoke('desktop:update',patch),
+    action: action => ipcRenderer.invoke('desktop:action',action),
+    onNavigate(listener) {
+      const callback = (_event,action) => listener(action);
+      ipcRenderer.on('desktop:navigate',callback);
+      return () => ipcRenderer.off('desktop:navigate',callback);
+    },
+  },
   chooseDirectory: () => ipcRenderer.invoke('folder:choose'),
   importAttachment: (name, bytes) => ipcRenderer.invoke('files:import', name, bytes),
   openSource: url => ipcRenderer.invoke('source:open', url),
@@ -47,10 +68,13 @@ contextBridge.exposeInMainWorld('cognix', {
   installHarness: id => ipcRenderer.invoke('harness:install', id),
   openHarnessLogin: (id, context) => ipcRenderer.invoke('harness:login', id, context),
   startRun: request => ipcRenderer.invoke('run:start', request),
+  reserveRun: request => ipcRenderer.invoke('run:reserve',request),
+  releaseRun: id => ipcRenderer.invoke('run:release',id),
   cancelRun: runId => ipcRenderer.invoke('run:cancel', runId),
   onFlushState(listener) {
-    ipcRenderer.on('state:flush', async () => {
-      try {await listener();} finally {ipcRenderer.send('state:flushed');}
+    ipcRenderer.on('state:flush', async (_event,token) => {
+      let saved = false;
+      try {saved = await listener() !== false;} finally {ipcRenderer.send('state:flushed',token,saved);}
     });
   },
   onRunEvent(listener) {

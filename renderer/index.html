@@ -16,6 +16,7 @@
   <link rel="stylesheet" href="./history.css">
   <link rel="stylesheet" href="./chat-search.css">
   <link rel="stylesheet" href="./providers.css">
+  <link rel="stylesheet" href="./navigation.css">
   <script defer src="./icons.js"></script>
   <script defer src="./math-assets/katex.min.js"></script>
   <script defer src="./rich-preview.js"></script>
@@ -33,6 +34,8 @@
   <script defer src="./provider-settings.js"></script>
   <script defer src="./chat-search.js"></script>
   <script defer src="./chatgpt-accounts.js"></script>
+  <script defer src="./conversation-sync.js"></script>
+  <script defer src="./navigation.js"></script>
   <script defer src="./app.js"></script>
 </head>
 <body>
@@ -40,21 +43,39 @@
   <div id="layout">
     <aside id="sidebar" aria-label="对话导航">
       <div class="brand"><span class="brand-logo" data-icon="brand"></span><span>Cogni<span class="brand-x">X</span></span></div>
+      <div id="sceneNav" role="group" aria-label="开始新的场景">
+        <button data-scene="chat" title="Chat · 开始日常对话">Chat</button>
+        <button data-scene="work" title="Work · 在项目与 Space 中工作">Work</button>
+        <button data-scene="codex" title="Codex · 在工作目录中处理代码">Codex</button>
+      </div>
       <button class="new-chat" id="newChat"><i data-icon="square-plus"></i><span>新建对话</span><i class="new-plus" data-icon="plus"></i></button>
       <button class="nav-action" id="searchChats"><i data-icon="search"></i><span>搜索对话</span><kbd id="keyHint">Ctrl K</kbd></button>
       <button class="nav-action" id="openLibrary"><i data-icon="layers"></i><span>资料库</span></button>
       <button class="nav-action" id="openProjects" aria-haspopup="dialog" title="管理项目与 Space"><i data-icon="folder"></i><span id="currentProjectLabel">项目与 Space</span></button>
       <div id="historyHeading" class="history-heading">历史对话</div>
       <nav id="sessions" aria-label="历史对话"></nav>
-      <div class="sidebar-footer"><button id="connections" class="nav-action"><i data-icon="sliders"></i><span>智能体管理</span><i data-icon="chevron-right"></i></button></div>
+      <div class="sidebar-footer">
+        <button id="connections" class="nav-action"><i data-icon="sliders"></i><span>智能体管理</span><i data-icon="chevron-right"></i></button>
+        <button id="desktopSettings" class="nav-action"><i data-icon="panel"></i><span>桌面设置</span><i data-icon="chevron-right"></i></button>
+      </div>
     </aside>
     <button id="sidebarShade" aria-label="收起侧栏" hidden></button>
     <main id="main">
-      <header><div class="page-title"><button class="icon-btn" id="toggleSidebar" aria-label="收起侧栏" title="切换侧栏"><i data-icon="panel"></i></button><span class="header-divider"></span><span id="pageTitle">新对话</span></div>
+      <div id="windowTabs" hidden>
+        <div id="tabList" role="tablist" aria-label="对话标签"></div>
+        <button type="button" id="newTab" class="icon-btn" aria-label="新建标签页" title="新建标签页 (Ctrl+T)"><i data-icon="plus"></i></button>
+      </div>
+      <header><div class="page-title"><button class="icon-btn" id="toggleSidebar" aria-label="收起侧栏" title="切换侧栏"><i data-icon="panel"></i></button>
+        <div class="nav-arrows"><button type="button" id="navBack" class="icon-btn" aria-label="后退" title="后退 (Alt+←)"><i data-icon="chevron-left"></i></button>
+        <button type="button" id="navForward" class="icon-btn" aria-label="前进" title="前进 (Alt+→)"><i data-icon="chevron-right"></i></button></div>
+        <span id="companionName" hidden></span><span class="header-divider"></span><span id="pageTitle">新对话</span></div>
         <div class="chat-header-actions">
           <span id="archivedChat" title="继续发送消息会自动恢复这段对话" hidden>已归档 <button id="restoreChat" type="button" class="library-link" title="恢复到最近对话">恢复对话</button></span>
           <button id="findInChat" type="button" class="icon-btn" aria-label="在聊天内查找" title="在聊天内查找 (Ctrl+F)"><i data-icon="search"></i></button>
           <button id="pickFolder" class="folder-btn"><i data-icon="folder"></i><span id="folderName">选择工作目录</span></button>
+          <button id="companionMode" class="compact-action" hidden></button>
+          <button id="openInMain" class="compact-action" hidden>在主窗打开</button>
+          <button id="openCommands" class="icon-btn" aria-label="命令面板" title="命令面板 (Ctrl+Shift+P)"><i data-icon="more"></i></button>
         </div>
       </header>
       <div id="canvas" class="is-empty">

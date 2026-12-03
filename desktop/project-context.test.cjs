@@ -14,7 +14,8 @@ const scripts = ['conversation.js','attachments.js','project-context.js'].map(
 const makeRenderer = vm.compileFunction(scripts + `
   const pendingFiles = new Map(), files = chat => pendingFiles.get(chat.id) || [];
   const selected = () => null, renderSidebar = () => {};
-  return {projectContextChoices,projectSnapshot,turnPrompt,replaceDraftFiles,attachToDraft,files,fileJobs};
+  const savedDrafts = [], save = () => savedDrafts.push(Array.from(pendingFiles.entries()));
+  return {projectContextChoices,projectSnapshot,turnPrompt,replaceDraftFiles,attachToDraft,files,fileJobs,savedDrafts};
 `, ['state']);
 
 const project = {id:'project-A',name:'翻译手册',directory:'private-working-directory',
@@ -43,7 +44,7 @@ test('the current project, personal memory and explicit selection bound the CLI 
 
 test('attachment and project selections share a chat-specific limit and never partially replace a draft', () => {
   const a = {id:'A'}, b = {id:'B'};
-  const {replaceDraftFiles,attachToDraft,files,fileJobs} = makeRenderer({chats:[a,b]});
+  const {replaceDraftFiles,attachToDraft,files,fileJobs,savedDrafts} = makeRenderer({chats:[a,b]});
   const ordinary = {kind:'text',name:'本轮附件',text:'甲'};
   const shared = {kind:'text',name:'项目记忆',text:'乙',projectContext:{key:'memory',projectId:'project-A'}};
   attachToDraft(a,ordinary);
@@ -55,6 +56,7 @@ test('attachment and project selections share a chat-specific limit and never pa
   assert.deepEqual(files(a),[ordinary,shared]);
   replaceDraftFiles(a,[ordinary]);
   assert.deepEqual(files(a),[ordinary]);
+  assert.deepEqual(savedDrafts,[[[a.id,[ordinary]]],[[a.id,[ordinary,shared]]],[[a.id,[ordinary]]]]);
 });
 
 test('replaying a saved answer uses the selected snapshot and keeps its original branch address', async t => {

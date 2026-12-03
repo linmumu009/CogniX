@@ -1,0 +1,47 @@
+#sceneNav {display:flex;gap:3px;margin:0 1px 13px;padding:3px;background:#102e28;border-radius:9px}
+#sceneNav button {flex:1;min-width:0;padding:5px 0;color:#bbd3c4;border-radius:6px;font-size:12px}
+#sceneNav button:hover,#sceneNav button[aria-pressed=true] {background:#345747;color:#fff}
+#sidebar .brand {padding-bottom:17px}
+#windowTabs {display:flex;align-items:center;gap:3px;min-height:37px;padding:3px 14px 0;background:#eaf0e7;border-bottom:1px solid #dbe3d7}
+#tabList {display:flex;align-self:stretch;align-items:stretch;overflow-x:auto;scrollbar-width:thin;min-width:0}
+.workspace-tab {display:flex;align-items:center;max-width:210px;min-width:84px;color:#526457;border-radius:8px 8px 0 0;margin-right:2px}
+.workspace-tab.chosen {background:var(--paper);color:var(--ink);box-shadow:0 -1px 2px #253c2715}
+.workspace-tab:hover:not(.chosen) {background:#e0e8dc}
+.tab-trigger {flex:1;min-width:0;height:100%;padding:5px 5px 5px 12px;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px}
+.tab-close {display:grid;place-items:center;width:23px;height:23px;border-radius:5px;margin-right:4px;color:#66796a;flex-shrink:0}
+.tab-close:hover {background:#dce7d8}.tab-close svg {width:12px;height:12px}
+#newTab {height:26px;width:26px}.nav-arrows {display:flex;gap:1px}.nav-arrows .icon-btn {width:27px;height:29px}
+.nav-arrows .icon-btn:disabled {opacity:.28}.nav-arrows .icon-btn:disabled:hover {background:transparent}
+#main .page-title {gap:8px}
+.compact-action {border:1px solid var(--line);border-radius:7px;padding:5px 8px;color:#3c5b48;white-space:nowrap;font-size:12px}
+.compact-action:hover {background:#e4eddf}
+.command-list {max-height:min(48vh,380px);overflow:auto}
+.command-option {display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;border-radius:7px;padding:9px 10px;text-align:left;color:var(--ink)}
+.command-option[aria-selected=true],.command-option:hover {background:#e6eee2}
+.command-option small {font-size:11px;color:var(--muted);text-align:right}
+.hotkey-edit {display:flex;align-items:center;gap:8px;margin-bottom:5px}
+.hotkey-edit .modal-input {margin:0;min-width:0}.hotkey-edit .dialog-btn {white-space:nowrap}
+.desktop-option {display:flex;align-items:center;justify-content:space-between;gap:16px;border-top:1px solid var(--line);padding:12px 0;cursor:pointer}
+.desktop-option strong,.desktop-option small {display:block}.desktop-option strong {font-size:13px}.desktop-option small {margin-top:3px;color:var(--muted);line-height:1.5;font-size:12px}.desktop-option input {flex:none;accent-color:var(--teal)}
+html:is([data-window-kind=quick],[data-window-kind=mini]) :is(#sidebar,#sidebarShade,#toggleSidebar,.nav-arrows,#suggestions,#findInChat,#pickFolder,#archivedChat,.welcome p) {display:none!important}
+html:is([data-window-kind=quick],[data-window-kind=mini]) header {height:44px;padding:0 12px;gap:8px}
+html:is([data-window-kind=quick],[data-window-kind=mini]) .chat-header-actions {max-width:none;gap:4px;flex-shrink:0}
+#companionName {color:var(--teal);font-weight:700;white-space:nowrap}
+html:is([data-window-kind=quick],[data-window-kind=mini]) #canvas.is-empty {justify-content:center;padding:14px 0}
+html:is([data-window-kind=quick],[data-window-kind=mini]) .content-width {width:calc(100% - 24px)}
+html:is([data-window-kind=quick],[data-window-kind=mini]) .compose-area {padding-bottom:10px}
+html:is([data-window-kind=quick],[data-window-kind=mini]) #messages {padding:14px 0}
+html:is([data-window-kind=quick],[data-window-kind=mini]) .message {margin-bottom:13px}
+html:is([data-window-kind=quick],[data-window-kind=mini]) .welcome {margin:0 0 12px}
+html[data-window-kind=quick] .welcome-mark {width:34px;height:34px;border-radius:10px;margin-bottom:10px}
+html[data-window-kind=quick] .welcome-mark svg {width:24px;height:24px}
+html[data-window-kind=quick] h1 {font-size:23px}
+html[data-window-kind=mini] :is(.welcome,.message-actions) {display:none}
+html[data-window-kind=mini] #composer {border-radius:12px;padding:6px 8px}
+html[data-window-kind=mini] #prompt {height:44px!important;min-height:38px;max-height:70px;line-height:1.4}
+html[data-window-kind=mini] #messages {padding:8px 0}
+html[data-window-kind=mini] .message-label {margin-bottom:3px;font-size:11px}
+html[data-window-kind=mini] .message-content {font-size:13px;line-height:1.55}
+html[data-window-kind=mini] dialog {max-height:calc(100dvh - 12px);width:min(450px,calc(100% - 12px))}
+html[data-window-kind=mini] .modal-head {padding:6px 10px}html[data-window-kind=mini] #modalBody {padding:10px}
+@media(max-width:780px){#windowTabs {padding-left:6px}#main .page-title {gap:4px}.chat-header-actions {gap:3px}.nav-arrows .icon-btn {width:23px}}

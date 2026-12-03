@@ -1,0 +1,153 @@
+'use strict';
+
+const {randomUUID} = require('node:crypto');
+const {JsonFile} = require('./storage.cjs');
+
+// Each workspace has its own renderer and selection. Quick Chat and Mini
+// share one renderer so switching presentation never restarts a turn.
+class WorkspaceWindows {
+  constructor({BrowserWindow,preload,url,settingsFile,canHideMain,ownsRun,onCrash,onClose,onQuit}) {
+    Object.assign(this,{BrowserWindow,preload,url,canHideMain,ownsRun,onCrash,onClose,onQuit});
+    this.file = new JsonFile(settingsFile);
+    this.entries = new Map();
+    this.view = {};
+    this.exiting = false;
+  }
+
+  async init() {
+    this.view = await this.file.read() || {};
+  }
+
+  record(contents) { return this.entries.get(contents?.id); }
+  byKey(key) { return [...this.entries.values()].find(item => item.key === key); }
+  all() { return [...this.entries.values()]; }
+
+  select(entry, id) {
+    if (typeof id !== 'string' || !id || id.length > 200 || /[\x00-\x1f]/.test(id)) return;
+    entry.selected = id;
+    if (['main','quick'].includes(entry.key) && this.view[entry.key] !== id) {
+      this.view[entry.key] = id;
+      return this.file.write(this.view);
+    }
+  }
+
+  info(entry) {
+    return {kind:entry.kind,windowKey:entry.key,initialChatId:entry.initial || null};
+  }
+
+  ready(entry) {
+    entry.ready = true;
+    if (entry.painted && !entry.closing && !this.exiting) entry.win.show();
+    // A peer may have saved a turn between this renderer's first read and
+    // subscription. Pull the current snapshot before handling new navigation.
+    entry.win.webContents.send('state:changed');
+    for (const action of entry.queue.splice(0)) this.navigate(entry,action);
+  }
+
+  navigate(entry,action) {
+    if (entry.win.isDestroyed()) return;
+    if (!entry.ready) entry.queue.push(action);
+    else entry.win.webContents.send('desktop:navigate',action);
+  }
+
+  show(kind = 'main', action) {
+    if (this.exiting) return;
+    const compact = kind === 'quick' || kind === 'mini';
+    const key = compact ? 'quick' : kind === 'window' ? randomUUID() : 'main';
+    let entry = this.byKey(key);
+    if (!entry) {
+      const initial = action?.type === 'chat' ? action.chatId : this.view[key] || null;
+      entry = this.create(key,kind,initial);
+      if (action?.type === 'chat') action = null; // Consumed once via initialChatId at boot.
+      if (!action && compact && !initial) action = {type:'new'};
+    } else if (entry.kind !== kind && compact) {
+      entry.kind = kind;
+      entry.win.setMinimumSize(...(kind === 'mini' ? [340,290] : [420,400]));
+      entry.win.setSize(...(kind === 'mini' ? [440,380] : [650,595]));
+      this.navigate(entry,{type:'mode',kind});
+    }
+    if (action) this.navigate(entry,action);
+    else this.navigate(entry,{type:'focus'});
+    entry.closing = false;
+    if (entry.win.isMinimized()) entry.win.restore();
+    if (entry.painted && entry.ready) { entry.win.show(); entry.win.focus(); }
+    return entry;
+  }
+
+  create(key,kind,initial) {
+    const compact = key === 'quick', mini = kind === 'mini';
+    const win = new this.BrowserWindow({
+      title:compact ? (mini ? 'CogniX Mini' : 'CogniX Quick Chat') : 'CogniX',
+      icon:require('./windows-entries.cjs').iconFile,
+      width:mini ? 440 : compact ? 650 : 1250, height:mini ? 380 : compact ? 595 : 850,
+      minWidth:mini ? 340 : compact ? 420 : 720, minHeight:mini ? 290 : compact ? 400 : 540,
+      alwaysOnTop:compact, backgroundColor:'#f9f9f7',autoHideMenuBar:true,show:false,
+      webPreferences:{preload:this.preload,contextIsolation:true,sandbox:true,
+        nodeIntegration:false,webSecurity:true,webviewTag:false,backgroundThrottling:false},
+    });
+    const contents = win.webContents;
+    const id = contents.id;
+    const entry = {id,key,kind,win,initial,selected:initial,ready:false,painted:false,queue:[],closing:false,flush:null};
+    this.entries.set(id,entry);
+    contents.setWindowOpenHandler(() => ({action:'deny'}));
+    contents.on('will-navigate', event => event.preventDefault());
+    contents.on('will-attach-webview', event => event.preventDefault());
+    contents.on('render-process-gone', () => {
+      entry.ready = false;
+      entry.flush?.finish(false);
+      void this.onCrash(entry);
+    });
+    win.once('ready-to-show', () => {
+      entry.painted = true;
+      if (entry.ready && !this.exiting && !entry.closing) win.show();
+    });
+    win.on('close', event => {
+      if (this.exiting) return;
+      event.preventDefault();
+      if (key === 'main' && !this.canHideMain()) { this.onQuit(); return; }
+      this.hide(entry);
+    });
+    win.on('closed', () => {
+      entry.flush?.finish(false);
+      this.entries.delete(id);
+      this.onClose(entry);
+    });
+    win.loadURL(this.url).catch(() => { if (!win.isDestroyed()) win.destroy(); });
+    return entry;
+  }
+
+  hide(entry) {
+    entry.closing = true;
+    entry.win.hide();
+    // Independent windows retire after their last reply is safely committed.
+    // The reusable compact window stays alive with its attachments and draft.
+    if (entry.kind === 'window') void this.retireHidden(entry);
+    else void this.flush(entry);
+  }
+
+  async retireHidden(entry) {
+    if (!entry.closing || entry.kind !== 'window' || this.ownsRun(entry.id)) return;
+    const saved = await this.flush(entry);
+    if (saved && entry.closing && !entry.win.isDestroyed() && !this.ownsRun(entry.id)) entry.win.destroy();
+  }
+
+  flush(entry) {
+    const contents = entry.win.isDestroyed() ? null : entry.win.webContents;
+    if (!entry.ready || !contents || contents.isCrashed()) return Promise.resolve(true);
+    if (entry.flush) return entry.flush.promise;
+    const token = randomUUID();
+    let finish;
+    const promise = new Promise(resolve => {finish = resolve;});
+    const timer = setTimeout(() => entry.flush?.finish(false),10000);
+    entry.flush = {token,promise,finish(ok) {clearTimeout(timer);entry.flush = null;finish(ok);}};
+    contents.send('state:flush',token);
+    return promise;
+  }
+
+  flushed(contents, token, success) {
+    const job = this.record(contents)?.flush;
+    if (job?.token === token) job.finish(success === true);
+  }
+}
+
+module.exports = {WorkspaceWindows};

@@ -4,6 +4,14 @@ const fs = require('node:fs/promises');
 const path = require('node:path');
 const {createHash} = require('node:crypto');
 
+function jsonForDisk(value) {
+  const content = JSON.stringify(value);
+  if (Buffer.byteLength(content) > 32 * 1024 * 1024) {
+    throw new Error('本地会话已超出 32 MB，请删除不需要的会话后重试。');
+  }
+  return content;
+}
+
 // Serialize writes so an earlier save cannot overwrite a newer conversation.
 class JsonFile {
   constructor(filename) {
@@ -22,10 +30,10 @@ class JsonFile {
   }
 
   write(value) {
-    const content = JSON.stringify(value);
-    if (Buffer.byteLength(content) > 32 * 1024 * 1024) {
-      throw new Error('本地会话已超出 32 MB，请删除不需要的会话后重试。');
-    }
+    return this.writeContent(jsonForDisk(value));
+  }
+
+  writeContent(content) {
     const save = this.pending.then(async () => {
       await fs.mkdir(path.dirname(this.filename), { recursive: true, mode: 0o700 });
       const temp = this.filename + '.tmp';
@@ -61,8 +69,9 @@ class ConversationFile {
     const state = await this.index.read();
     const hashes = new Set();
     for (const chat of Array.isArray(state?.chats) ? state.chats : []) {
-      for (const message of Array.isArray(chat?.messages) ? chat.messages : []) {
-        for (const file of Array.isArray(message?.attachments) ? message.attachments : []) {
+      const materialLists = [chat?.draftFiles, ...(Array.isArray(chat?.messages) ? chat.messages.map(m => m?.attachments) : [])];
+      for (const items of materialLists) {
+        for (const file of Array.isArray(items) ? items : []) {
           if (file?.kind === 'image' && imageHashPattern.test(file.imageHash)) {
             hashes.add(file.imageHash);
             // A previously missing snapshot can be restored from the original.
@@ -125,8 +134,10 @@ class ConversationFile {
           if (!Array.isArray(message.attachments)) return message;
           return {...message, attachments:message.attachments.map(store)};
         });
-        return {...chat, messages};
+        return {...chat, messages, ...(Array.isArray(chat.draftFiles) ? {draftFiles:chat.draftFiles.map(store)} : {})};
       });
+      // An over-limit merged snapshot cannot publish new draft-image blobs.
+      const content = jsonForDisk({...state,chats});
       for (const hash of retained) {
         if (!this.committedHashes.has(hash) && !blobs.has(hash)) throw new Error('本机图片快照未保存，请重新添加原图。');
       }
@@ -141,7 +152,7 @@ class ConversationFile {
         await fs.writeFile(temp, bytes, {mode:0o600});
         await fs.rename(temp, target);
       }
-      await this.index.write({...state,chats});
+      await this.index.writeContent(content);
       this.committedHashes = retained;
       if (this.savedHashes?.size === retained.size && [...retained].every(hash => this.savedHashes.has(hash))) {
         return newHashes;

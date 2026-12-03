@@ -20,6 +20,18 @@ async function workspace(t) {
   return {directory, library, conversations, openProjects, store:openProjects()};
 }
 
+test('project settings from parallel windows merge disjoint edits and reject stale overlapping fields', async t => {
+  const {store} = await workspace(t);
+  const {id} = (await store.change({type:'create',name:'初始'})).projects[0];
+  await store.change({type:'update',projectId:id,name:'新名字',previous:{name:'初始'}});
+  await store.change({type:'update',projectId:id,memory:'新记忆',previous:{memory:''}});
+  await assert.rejects(store.change({type:'update',projectId:id,name:'冲突',previous:{name:'初始'}}));
+  assert.equal(store.list().projects[0].name,'新名字');
+  assert.equal(store.list().projects[0].memory,'新记忆');
+  await store.change({type:'personalMemory',text:'个人记忆',previous:''});
+  await assert.rejects(store.change({type:'personalMemory',text:'旧编辑',previous:''}));
+});
+
 test('opening projects preserves legacy conversations and links existing library materials across restarts', async t => {
   const {directory, library, conversations, openProjects, store} = await workspace(t);
   const legacy = {version:2, selected:'old', chats:[{id:'old', messages:[]}]};

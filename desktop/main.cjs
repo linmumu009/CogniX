@@ -1,6 +1,7 @@
 'use strict';
 
-const {app, BrowserWindow, desktopCapturer, dialog, ipcMain, net, protocol, safeStorage, session, shell} = require('electron');
+const electron = require('electron');
+const {app, BrowserWindow, desktopCapturer, dialog, ipcMain, net, protocol, safeStorage, session, shell} = electron;
 const path = require('node:path');
 const fs = require('node:fs/promises');
 const {pathToFileURL} = require('node:url');
@@ -15,6 +16,9 @@ const {ProviderStore, providerTemplates, protocols, providerEndpoints} = require
 const {supportedProtocols, supportsConnection} = require('./provider-runtime.cjs');
 const {ChatGPTAccounts} = require('./chatgpt-accounts.cjs');
 const {createChatGPTOAuth} = require('./chatgpt-oauth.cjs');
+const {WorkspaceWindows} = require('./workspace-windows.cjs');
+const {SharedConversations} = require('./shared-conversations.cjs');
+const {SystemNavigation,parseLaunchArgs,parseDeepLink} = require('./system-navigation.cjs');
 
 const root = path.resolve(__dirname, '..');
 const ui = path.join(root, 'renderer');
@@ -22,7 +26,7 @@ const homeURL = 'app://cognix/index.html';
 const csp = "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
 protocol.registerSchemesAsPrivileged([{scheme:'app', privileges:{standard:true, secure:true, supportFetchAPI:true}}]);
 
-let win;
+let windows, system, shared;
 let state;
 let folders;
 let library;
@@ -106,7 +110,7 @@ function setupProtocol() {
     } catch { return new Response(null, {status:404}); }
   });
   const allowClipboardWrite = (contents, permission, details) =>
-    contents === win?.webContents && contents?.getURL() === homeURL &&
+    Boolean(windows.record(contents)) && contents?.getURL() === homeURL &&
     permission === 'clipboard-sanitized-write' && details?.isMainFrame !== false;
   session.defaultSession.setPermissionRequestHandler((contents, permission, callback, details) =>
     callback(allowClipboardWrite(contents, permission, details)));
@@ -116,34 +120,50 @@ function setupProtocol() {
 }
 
 function installHandlers() {
-  function handle(channel, fn) {
+  function withWindow(channel, fn) {
     ipcMain.handle(channel, (event, ...args) => {
       const frame = event.senderFrame;
-      if (!win || win.isDestroyed() || event.sender !== win.webContents || !frame ||
+      const entry = windows.record(event.sender);
+      if (!entry || entry.win.isDestroyed() || !frame ||
           frame.parent || frame.processId !== event.sender.mainFrame.processId ||
           frame.routingId !== event.sender.mainFrame.routingId || frame.url !== homeURL) {
         throw new Error('无效的桌面请求来源。');
       }
-      return fn(...args);
+      return fn(entry,...args);
     });
   }
-  handle('state:load', async () => {
-    const snapshot = await state.read();
-    // History remains readable if the independent artifact database is unavailable.
-    try { artifacts.retainConversationFiles(snapshot,true); }
-    catch (error) { console.warn('无法清理成果索引：',error.message); }
-    return snapshot;
+  const handle = (channel,fn) => withWindow(channel,(_entry,...args) => fn(...args));
+  const catalogChange = (channel,kind,fn) => withWindow(channel,async (owner,...args) => {
+    const result = await fn(...args);
+    for (const peer of windows.all()) if (peer !== owner && peer.ready)
+      peer.win.webContents.send('catalog:changed',kind);
+    return result;
   });
+  handle('state:load', () => shared.read());
   handle('image:load', attachment => state.loadImage(attachment));
-  handle('state:save', value => {
-    if (!value || typeof value !== 'object' || Array.isArray(value)) throw new Error('本地会话数据无效。');
-    return state.write(value).then(hashes => {
-      try { artifacts.retainConversationFiles(value); }
-      catch (error) { console.warn('无法清理成果索引：',error.message); }
-      return hashes;
-    });
+  withWindow('state:commit', (entry, patch) => shared.commit(patch,{source:entry.id,primary:entry.key === 'main'}));
+  withWindow('run:reserve', (entry, request) => {
+    if (windows.exiting) throw new Error('CogniX 正在退出。');
+    return shared.reserve(request,entry.id);
   });
-  handle('folder:choose', async () => {
+  withWindow('run:release', async (entry, id) => {
+    await shared.release(id,entry.id);
+    void windows.retireHidden(entry);
+  });
+  ipcMain.on('state:flushed', (event,token,ok) => {
+    if (event.senderFrame?.url === homeURL && !event.senderFrame.parent)
+      windows.flushed(event.sender,token,ok);
+  });
+  withWindow('desktop:info', entry => ({...windows.info(entry),settings:system.settings()}));
+  withWindow('desktop:ready', entry => windows.ready(entry));
+  withWindow('desktop:action', (entry,action) => desktopAction(action,entry));
+  handle('desktop:update', async patch => {
+    await system.configure(patch);
+    const settings = system.settings();
+    if (!settings.tray && !windows.all().some(entry => entry.win.isVisible())) windows.show('main');
+    return settings;
+  });
+  withWindow('folder:choose', async ({win}) => {
     const {canceled, filePaths} = await dialog.showOpenDialog(win, {
       title:'选择工作目录', properties:['openDirectory', 'createDirectory'],
     });
@@ -158,7 +178,7 @@ function installHandlers() {
   handle('artifact:site-address', (id, value) => artifacts.siteAddress(id, value));
   handle('artifact:preview', id => artifacts.preview(id));
   handle('artifact:comments', (id, op) => require('./artifact-comments.cjs').artifactComments(artifacts, id, op));
-  handle('artifact:action', (id, action) => artifacts.act(id, action, {
+  withWindow('artifact:action', ({win}, id, action) => artifacts.act(id, action, {
     open:filename => shell.openPath(filename),
     reveal:filename => shell.showItemInFolder(filename),
     async chooseDestination(name) {
@@ -166,7 +186,7 @@ function installHandlers() {
       return choice.canceled ? null : choice.filePath;
     },
   }));
-  handle('files:folder', async () => {
+  withWindow('files:folder', async ({win}) => {
     const {canceled, filePaths} = await dialog.showOpenDialog(win, {
       title:'引用文件夹的一级目录清单', properties:['openDirectory'],
     });
@@ -195,7 +215,7 @@ function installHandlers() {
     if (!update) throw new Error('缺少白板内容。');
     return require('./whiteboard.cjs').whiteboard(projects, id, update);
   });
-  handle('projects:change', op => projects.change(op));
+  catalogChange('projects:change','projects', op => projects.change(op));
   handle('providers:info', () => ({templates:providerTemplates, protocols, compatibility:supportedProtocols}));
   const compatibleHarnesses = row => Object.keys(supportedProtocols).filter(id => supportsConnection(id,row));
   handle('providers:list', async () => {
@@ -207,17 +227,17 @@ function installHandlers() {
     const endpoints = providerEndpoints(url, protocol, model);
     return {...endpoints, harnesses:compatibleHarnesses({protocol,baseUrl:endpoints.baseUrl})};
   });
-  handle('providers:save', (draft, id) => providers.save(draft, id));
-  handle('providers:remove', id => providers.remove(id));
+  catalogChange('providers:save','providers', (draft, id) => providers.save(draft, id));
+  catalogChange('providers:remove','providers', id => providers.remove(id));
   handle('providers:discover', (draft, id) => providers.discover(draft, id));
   handle('providers:test', testModel);
   handle('chatgpt:list', () => chatgpt.list());
-  handle('chatgpt:signin', id => chatgpt.signIn(id));
+  catalogChange('chatgpt:signin','providers', id => chatgpt.signIn(id));
   handle('chatgpt:cancel', () => chatgpt.cancel());
   handle('chatgpt:select', id => chatgpt.select(id));
-  handle('chatgpt:models', id => chatgpt.refreshModels(id));
+  catalogChange('chatgpt:models','providers', id => chatgpt.refreshModels(id));
   handle('chatgpt:usage', () => shell.openExternal('https://chatgpt.com/settings/usage'));
-  handle('chatgpt:disconnect', async id => {
+  catalogChange('chatgpt:disconnect','providers', async id => {
     const revoke = chatgpt.disconnect(id);
     const affected = [...runs.values(), modelTest].filter(turn => turn?.providerId === id);
     const [result] = await Promise.all([revoke, Promise.allSettled(affected.map(turn => turn.stop()))]);
@@ -237,20 +257,22 @@ function installHandlers() {
     // A detection begun before installation may still be using the old CLI.
     await probe;
   });
-  handle('run:start', async request => {
+  withWindow('run:start', async (entry,request) => {
     validateRun(request);
-    const owner = win.webContents;
+    const owner = entry.win.webContents;
+    if (!request.chatId || !shared.owned(request.runId,entry.id,request.chatId)) throw new Error('此窗口没有取得该对话的生成权限。');
     if (runs.has(request.runId)) throw new Error('相同请求正在运行。');
     const emit = event => {
       if (!owner.isDestroyed() && owner.getURL() === homeURL)
         owner.send('run:event', {...event, runId:request.runId});
     };
+    if (windows.exiting || shared.wasCancelled(request.runId)) {emit({type:'cancelled'}); return;}
     let cancelled = false;
     const starting = (async () => {
       const cwd = await projects.runDirectory(request, workspace);
       const connection = await connectionFor(request);
       if (cancelled) {emit({type:'cancelled'}); return;}
-      if (owner.isDestroyed() || owner !== win?.webContents) throw new Error('桌面窗口已关闭。');
+      if (owner.isDestroyed() || !windows.record(owner)) throw new Error('桌面窗口已关闭。');
       const outputs = new TurnOutputs(cwd);
       const paths = bridge();
       paths.env.COGNIX_OUTPUT_DIR = outputs.outputDirectory;
@@ -275,70 +297,102 @@ function installHandlers() {
         let files;
         try { files = await artifacts.finish(outputs); }
         catch { files = {artifactNote:'本轮成果清单未能保存。'}; }
-        emit(turnResult(terminal, files));
+        const result = turnResult(terminal, files);
+        emit(result);
+        if (result.type === 'done' && !windows.exiting && !windows.all().some(view =>
+          view.win.isFocused() && view.selected === request.chatId)) {
+          const snapshot = await shared.read();
+          const chat = snapshot?.chats?.find(chat => chat.id === request.chatId);
+          if (chat) system.notify(chat.id,chat.title);
+        }
       });
       return {closed, async stop() { await child.stop(); await closed; }};
     })();
-    runs.set(request.runId, {providerId:request.providerId, async stop() {
+    runs.set(request.runId, {providerId:request.providerId,owner:entry.id,chatId:request.chatId, async stop() {
       cancelled = true;
       const turn = await starting;
       await turn?.stop();
     }});
-    const retire = () => runs.delete(request.runId);
+    const retire = () => {
+      runs.delete(request.runId);
+      void windows.retireHidden(entry);
+    };
     starting.then(turn => turn?.closed).then(retire,retire);
-    await starting;
+    try { await starting; } catch (error) { await shared.release(request.runId,entry.id); throw error; }
   });
-  handle('run:cancel', runId => runs.get(runId)?.stop());
+  handle('run:cancel', runId => {
+    shared.requestCancel(runId);
+    return runs.get(runId)?.stop();
+  });
 }
 
 function stopRuns() { return Promise.allSettled([...runs.values(), modelTest].filter(Boolean).map(turn => turn.stop())); }
 
-function openWindow() {
-  win = new BrowserWindow({
-    title:'CogniX', backgroundColor:'#f9f9f7', width:1250, height:850, minWidth:720, minHeight:540,
-    autoHideMenuBar:true, show:false,
-    webPreferences:{preload:path.join(__dirname, 'preload.cjs'), contextIsolation:true,
-      sandbox:true, nodeIntegration:false, webSecurity:true, webviewTag:false},
-  });
-  const current = win;
-  const contents = win.webContents;
-  let allowClose = false, flushTimer;
-  const finishClose = event => {
-    if (event && event.sender !== contents) return;
-    clearTimeout(flushTimer);
-    allowClose = true;
-    if (!current.isDestroyed()) current.close();
-  };
-  current.on('close', event => {
-    if (allowClose || contents.isDestroyed() || contents.isCrashed() || contents.getURL() !== homeURL) return;
-    event.preventDefault();
-    if (flushTimer) return;
-    ipcMain.on('state:flushed',finishClose);
-    flushTimer = setTimeout(finishClose,5000);
-    contents.send('state:flush');
-  });
-  contents.setWindowOpenHandler(() => ({action:'deny'}));
-  contents.on('will-navigate', event => event.preventDefault());
-  contents.on('will-attach-webview', event => event.preventDefault());
-  contents.on('render-process-gone', () => stopRuns());
-  current.on('closed', () => {
-    clearTimeout(flushTimer);
-    ipcMain.removeListener('state:flushed',finishClose);
-    if (win === current) win = undefined;
-    chatgpt.cancel();
-    stopRuns();
-  });
-  current.once('ready-to-show', () => current.show());
-  return current.loadURL(homeURL);
+async function desktopAction(action, sender) {
+  if (!action || typeof action.type !== 'string') throw new Error('桌面入口无效。');
+  if (windows.exiting) return;
+  if (sender && action.type === 'selected') return windows.select(sender,action.chatId);
+  if (action.type === 'quit') { app.quit(); return; }
+  if (sender && action.type === 'hide') {
+    if (sender.key === 'main' && !system.tray) sender.win.minimize();
+    else windows.hide(sender);
+    return;
+  }
+  if (!sender && action.type === 'directory') {
+    const entry = windows.show('main');
+    const input = action.path;
+    if (typeof input !== 'string' || !path.isAbsolute(input)) throw new Error('请选择有效的工作目录。');
+    const choice = await dialog.showMessageBox(entry.win,{type:'question',title:'使用工作目录',
+      message:'在 CogniX 新对话中使用此工作目录？',detail:input,
+      buttons:['使用此目录','取消'],defaultId:1,cancelId:1});
+    if (choice.response !== 0) return;
+    const cwd = await fs.realpath(input);
+    if (!(await fs.stat(cwd)).isDirectory()) throw new Error('指定位置不是目录。');
+    approved.add(cwd); await folders.write([...approved]);
+    windows.navigate(entry,{type:'directory',cwd}); return;
+  }
+  const kind = !sender && action.type === 'chat' ? 'main' : action.type;
+  if (!['main','window','quick','mini'].includes(kind)) throw new Error('未知的桌面入口。');
+  if (sender && !(await windows.flush(sender))) throw new Error('草稿保存失败，请重试。');
+  let target;
+  if (action.chatId != null) {
+    if (typeof action.chatId !== 'string' || action.chatId.length > 200) throw new Error('聊天标识无效。');
+    const snapshot = await shared.read();
+    const found = snapshot?.chats?.some(chat => chat.id === action.chatId);
+    target = {type:found ? 'chat' : 'missing',chatId:action.chatId};
+  }
+  windows.show(kind,target);
+  if (sender?.key === 'quick' && kind === 'main') windows.hide(sender);
 }
 
-if (!app.requestSingleInstanceLock()) {
+let started = false;
+const pendingLaunches = [];
+function dispatchLaunch(action) {
+  if (!started) { if (pendingLaunches.length < 32) pendingLaunches.push(action); return; }
+  desktopAction(action || {type:'main'}).catch(error => dialog.showErrorBox('无法打开桌面入口',error.message));
+}
+
+// Chromium can move positional paths behind its own flags when delivering a
+// second-instance event on Windows. Preserve the original argument ordering.
+const launchArgs = process.argv.slice(1);
+if (!app.requestSingleInstanceLock({launchArgs})) {
   app.quit();
 } else {
-  app.on('second-instance', () => { if (win?.isMinimized()) win.restore(); win?.focus(); });
+  if (process.platform === 'win32') app.setAppUserModelId('CogniX.Desktop');
+  app.on('second-instance', (_event, argv, _directory, data) => {
+    dispatchLaunch(parseLaunchArgs(Array.isArray(data?.launchArgs) ? data.launchArgs : argv));
+  });
+  app.on('open-url', (event,url) => {event.preventDefault(); const action = parseDeepLink(url); if (action) dispatchLaunch(action);});
   app.whenReady().then(async () => {
     const data = app.getPath('userData');
     state = new ConversationFile(path.join(data, 'conversations.json'));
+    shared = new SharedConversations(state,(source,snapshot) => {
+      try { artifacts.retainConversationFiles(snapshot); }
+      catch (error) { console.warn('无法整理成果索引：',error.message); }
+      for (const entry of windows.all()) {
+        if (entry.id !== source && entry.ready) entry.win.webContents.send('state:changed');
+      }
+    });
     providers = new ProviderStore(path.join(data, 'providers.json'), safeStorage);
     const oauth = createChatGPTOAuth({openBrowser:url => {
       if (new URL(url).origin !== 'https://auth.openai.com') throw new Error('无效的 ChatGPT 登录地址。');
@@ -347,30 +401,67 @@ if (!app.requestSingleInstanceLock()) {
     chatgpt = new ChatGPTAccounts(path.join(data, 'chatgpt-accounts.json'), safeStorage, oauth);
     library = new LibraryStore(path.join(data, 'library'));
     artifacts = new ArtifactStore(library);
-    projects = new ProjectStore(library, {approvedDirectories:approved, readState:() => state.read()});
+    projects = new ProjectStore(library,{approvedDirectories:approved,readState:() => shared.read()});
     folders = new JsonFile(path.join(data, 'approved-folders.json'));
     for (const folder of (await folders.read()) || []) approved.add(folder);
     workspace = path.join(data, 'workspace');
     await fs.mkdir(workspace, {recursive:true, mode:0o700});
     workspace = await fs.realpath(workspace);
     await prepareImageDirectory(bridge().imageDirectory);
+    if (process.platform === 'win32') electron.Menu.setApplicationMenu(null);
+    windows = new WorkspaceWindows({BrowserWindow, preload:path.join(__dirname,'preload.cjs'),url:homeURL,
+      settingsFile:path.join(data,'desktop-views.json'),
+      canHideMain:() => Boolean(system.tray),
+      ownsRun:id => shared.hasOwner(id) || [...runs.values()].some(turn => turn.owner === id),
+      onQuit:() => app.quit(), onClose:() => {}, onCrash:async entry => {
+        await Promise.allSettled([...runs.values()].filter(turn => turn.owner === entry.id).map(turn => turn.stop()));
+        await shared.interrupt(entry.id);
+        if (!entry.win.isDestroyed() && !windows.exiting) {
+          entry.queue = entry.selected ? [{type:'chat',chatId:entry.selected}] : [];
+          entry.win.webContents.reload();
+        }
+      },
+    });
+    await windows.init();
+    const snapshot = await shared.read();
+    try { if (snapshot) artifacts.retainConversationFiles(snapshot,true); }
+    catch (error) { console.warn('无法整理成果索引：',error.message); }
+    system = new SystemNavigation({electron,dataDirectory:data,onAction:dispatchLaunch});
     setupProtocol();
     installHandlers();
-    await openWindow();
-    app.on('activate', () => { if (!win) openWindow(); });
+    await system.start();
+    started = true;
+    dispatchLaunch(parseLaunchArgs(launchArgs) || pendingLaunches.shift() || {type:'main'});
+    for (const action of pendingLaunches.splice(0)) dispatchLaunch(action);
+    app.on('activate', () => dispatchLaunch({type:'main'}));
   }).catch(error => {
     dialog.showErrorBox('CogniX 无法启动', error.message);
-    app.quit();
+    app.exit(1);
   });
-  app.on('window-all-closed', () => { if (process.platform !== 'darwin') app.quit(); });
-  let quitting = false;
+  app.on('window-all-closed', () => { if (!system?.tray && process.platform !== 'darwin') app.quit(); });
+  let ending = false, allowQuit = false;
   app.on('before-quit', event => {
-    if (quitting || !state) return;
+    if (allowQuit || !started) return;
     event.preventDefault();
-    quitting = true;
-    chatgpt?.cancel();
-    Promise.allSettled([stopRuns(), state.pending, folders.pending, providers?.pending, chatgpt?.pending]).finally(() => {
-      library.close(); app.quit();
+    if (ending) return;
+    ending = true; windows.exiting = true;
+    (async () => {
+      chatgpt.cancel();
+      await stopRuns();
+      const saved = await Promise.all(windows.all().map(entry => windows.flush(entry)));
+      if (saved.includes(false)) {
+        const choice = await dialog.showMessageBox({type:'warning',title:'草稿尚未保存',
+          message:'部分窗口尚未确认保存。返回应用重试，或退出并放弃未保存的修改。',
+          buttons:['返回应用','仍然退出'],defaultId:0,cancelId:0});
+        if (!choice.response) { windows.exiting = ending = false; windows.show('main'); return; }
+      }
+      await Promise.allSettled([shared.pending,state.pending,folders.pending,windows.file.pending,providers.pending,chatgpt.pending,system.pending]);
+      system.dispose();
+      library.close();
+      allowQuit = true; app.quit();
+    })().catch(error => {
+      ending = windows.exiting = false;
+      windows.show('main'); dialog.showErrorBox('退出时无法保存',error.message);
     });
   });
 }

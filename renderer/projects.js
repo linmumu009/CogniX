@@ -289,8 +289,13 @@
         const memory = textField(form, '项目记忆', project?.memory || '', 16000, true);
         memory.placeholder = '记录适用于这个项目的约定或已确认的决定。';
         return async () => {
-          const snapshot = await change({type:project ? 'update' : 'create', ...(project && {projectId:project.id}),
-            name:name.value, directory, instructions:instructions.value, memory:memory.value});
+          const values = {name:name.value, directory, instructions:instructions.value, memory:memory.value};
+          const previous = {};
+          if (project) for (const key of Object.keys(values)) {
+            if (values[key] === project[key]) delete values[key];
+            else previous[key] = project[key];
+          }
+          const snapshot = await change({type:project ? 'update' : 'create', ...(project && {projectId:project.id,previous}),...values});
           currentId = project?.id || snapshot.projects.at(-1).id;
           render();
           status.textContent = project ? '已保存项目设置。' : '已创建项目。';
@@ -302,9 +307,10 @@
     function editPersonal() {
       editForm('个人记忆', '保存个人记忆', form => {
         form.append(element('p', 'modal-note', '个人记忆可在不同项目和普通对话中按轮选用。'));
-        const memory = textField(form, '个人记忆内容', catalog.personalMemory, 16000, true);
+        const previous = catalog.personalMemory;
+        const memory = textField(form, '个人记忆内容', previous, 16000, true);
         return async () => {
-          await change({type:'personalMemory', text:memory.value});
+          await change({type:'personalMemory', text:memory.value, previous});
           status.textContent = '已保存个人记忆。';
         };
       });
@@ -520,6 +526,14 @@
       }
     }
     picker.disabled = create.disabled = personal.disabled = true;
+    const syncCatalog = event => {
+      if (!dialog.open) return;
+      catalog = event.detail;
+      if (!current()) currentId = catalog.projects[0]?.id || null;
+      render();
+    };
+    document.addEventListener('cognix-projects-changed',syncCatalog);
+    dialog.addEventListener('close',() => document.removeEventListener('cognix-projects-changed',syncCatalog),{once:true});
     dialog.showModal();
     void load();
   }

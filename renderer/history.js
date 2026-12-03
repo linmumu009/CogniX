@@ -218,7 +218,7 @@
       save(true);
       notice(chat.archived ? '已归档，可在侧栏「已归档」中恢复。' : '已恢复到最近对话。');
     });
-    archive.disabled = active?.chatId === chat.id;
+    archive.disabled = Boolean(activeIn(chat.id));
     if (archive.disabled) archive.title='请先停止生成或等待回复结束。';
     options.append(archive); body.append(options);
   }

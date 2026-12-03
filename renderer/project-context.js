@@ -95,7 +95,8 @@ function openProjectContext(chat, project, personalMemory) {
         if (file.kind === 'image') {
           const img = element('img','attachment-image');
           img.alt = file.name;
-          img.src = file.dataUrl;
+          img.src = file.dataUrl || (await api.loadImage(file)).dataUrl;
+          if (!current() || !pane.isConnected) return;
           pane.replaceChildren(element('p','modal-note',deliveryFor(chat).note),img);
         } else {
           const pre = element('pre','attachment-text',file.text);

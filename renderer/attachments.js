@@ -19,6 +19,7 @@ function replaceDraftFiles(chat, items, reserved = jobsFor(chat).length) {
     throw new Error('本轮材料的文字合计超过 256 KiB，请移除材料或缩短内容。');
   }
   pendingFiles.set(chat.id,items);
+  save();
   refreshMaterials(chat);
 }
 
@@ -141,7 +142,7 @@ function showMaterials(chat) {
     const preview = button(f.name,'attachment-name',() => showAttachment(f,chat));
     preview.title = '预览 ' + f.name;
     chip.append(preview,iconButton('x','移除 ' + f.name,'',() => {
-      pendingFiles.set(chat.id,files(chat).filter(item => item !== f)); refreshMaterials(chat);
+      pendingFiles.set(chat.id,files(chat).filter(item => item !== f)); refreshMaterials(chat); save();
     }));
     box.append(chip);
   }

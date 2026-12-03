@@ -29,7 +29,7 @@ function selectVersion(chat, messageId) {
   chat.headId = messageId;
 }
 
-function restoreConversation(chat, legacy) {
+function restoreConversation(chat, legacy, preservePending = false) {
   const seen = new Set();
   let tail = null;
   chat.messages = chat.messages.filter(message => {
@@ -37,7 +37,7 @@ function restoreConversation(chat, legacy) {
         !['user','assistant'].includes(message.role) || typeof message.text !== 'string') return false;
     if (legacy) message.parentId = tail;
     if (message.parentId !== null && !seen.has(message.parentId)) return false;
-    if (message.status === 'pending') {
+    if (message.status === 'pending' && !preservePending) {
       message.status = 'cancelled';
       message.note = '上次运行已中断。';
     }

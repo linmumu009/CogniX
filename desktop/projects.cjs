@@ -134,6 +134,10 @@ class ProjectStore {
   }
 
   saveProject(db, op, current) {
+    if (current && op.previous && Object.entries(op.previous).some(([key,value]) =>
+      ['name','directory','instructions','memory'].includes(key) && current[key] !== value && current[key] !== op[key])) {
+      throw new Error('该项目设置已在另一个窗口修改，请重新打开项目设置后保存。');
+    }
     const fields = {...(current || {directory:'', instructions:'', memory:''}), ...op};
     const name = titleField(fields.name, '项目名称', limits.name);
     const instructions = textField(fields.instructions, '项目说明', limits.note);
@@ -221,6 +225,10 @@ class ProjectStore {
     const db = this.database();
     if (op.type === 'personalMemory') {
       const text = textField(op.text, '个人记忆', limits.note);
+      if (typeof op.previous === 'string') {
+        const stored = db.prepare('SELECT text FROM personal_memory WHERE id = 1').get()?.text || '';
+        if (stored !== op.previous && stored !== text) throw new Error('另一窗口已修改个人记忆，请重新打开编辑。');
+      }
       db.prepare('INSERT INTO personal_memory (id, text) VALUES (1, ?) ON CONFLICT(id) DO UPDATE SET text = excluded.text')
         .run(text);
       return this.list();

@@ -23,6 +23,9 @@
   <link rel="stylesheet" href="./workspace-git.css">
   <link rel="stylesheet" href="./workspace-terminal.css">
   <link rel="stylesheet" href="./workspace-review.css">
+  <link rel="stylesheet" href="./maintenance.css">
+  <link rel="stylesheet" href="./preferences.css">
+  <script defer src="./localization.js"></script>
   <script defer src="./icons.js"></script>
   <script defer src="./math-assets/katex.min.js"></script>
   <script defer src="./rich-preview.js"></script>
@@ -41,6 +44,8 @@
   <script defer src="./chat-search.js"></script>
   <script defer src="./chatgpt-accounts.js"></script>
   <script defer src="./conversation-sync.js"></script>
+  <script defer src="./maintenance.js"></script>
+  <script defer src="./preferences.js"></script>
   <script defer src="./navigation.js"></script>
   <script defer src="./tasks.js"></script>
   <script defer src="/terminal-assets/xterm.js"></script>
@@ -60,7 +65,7 @@
         <button data-scene="work" title="Work · 在项目与 Space 中工作">Work</button>
         <button data-scene="codex" title="Codex · 在工作目录中处理代码">Codex</button>
       </div>
-      <button class="new-chat" id="newChat"><i data-icon="square-plus"></i><span>新建对话</span><i class="new-plus" data-icon="plus"></i></button>
+      <button class="new-chat" id="newChat" aria-keyshortcuts="Control+Shift+O"><i data-icon="square-plus"></i><span>新建对话</span><i class="new-plus" data-icon="plus"></i></button>
       <button class="nav-action" id="searchChats"><i data-icon="search"></i><span>搜索对话</span><kbd id="keyHint">Ctrl K</kbd></button>
       <button class="nav-action" id="openLibrary"><i data-icon="layers"></i><span>资料库</span></button>
       <button class="nav-action" id="openTasks" aria-haspopup="dialog"><i data-icon="list"></i><span>任务运行</span><small id="taskCount" hidden></small></button>
@@ -69,7 +74,7 @@
       <nav id="sessions" aria-label="历史对话"></nav>
       <div class="sidebar-footer">
         <button id="connections" class="nav-action"><i data-icon="sliders"></i><span>智能体管理</span><i data-icon="chevron-right"></i></button>
-        <button id="desktopSettings" class="nav-action"><i data-icon="panel"></i><span>桌面设置</span><i data-icon="chevron-right"></i></button>
+        <button id="desktopSettings" class="nav-action" aria-haspopup="dialog" aria-keyshortcuts="Control+,"><i data-icon="panel"></i><span>桌面设置</span><i data-icon="chevron-right"></i></button>
       </div>
     </aside>
     <button id="sidebarShade" aria-label="收起侧栏" hidden></button>
@@ -97,8 +102,9 @@
           <div class="welcome-mark" aria-hidden="true"><span data-icon="brand"></span></div>
           <h1>今天想做点什么？</h1>
           <p>选择一个智能体，从一句话开始。</p>
+          <button type="button" id="firstUseHelp" class="context-link">使用指南</button>
         </div>
-        <div id="thread" tabindex="-1" aria-label="对话内容" hidden><div id="messages" class="content-width"></div></div>
+        <div id="thread" role="region" tabindex="-1" aria-keyshortcuts="F6" aria-label="对话内容" hidden><div id="messages" class="content-width"></div></div>
         <section class="compose-area content-width" aria-label="消息输入">
           <div id="notice" role="status" hidden></div>
           <div id="turnControls" hidden>
@@ -113,7 +119,8 @@
             <div id="importJobs" aria-live="polite" hidden></div>
             <p id="deliveryNote" role="status" hidden></p>
             <label class="sr-only" for="prompt">输入消息</label>
-            <textarea id="prompt" rows="2" placeholder="输入消息，输入 @ 引用聊天或资料…" spellcheck="false" aria-controls="mentions" aria-autocomplete="list"></textarea>
+            <span id="sendKeyHint" class="sr-only"></span>
+            <textarea id="prompt" rows="2" placeholder="输入消息，输入 @ 引用聊天或资料…" spellcheck="false" aria-controls="mentions" aria-autocomplete="list" aria-describedby="sendKeyHint" aria-keyshortcuts="Shift+F6"></textarea>
             <div id="mentions" role="listbox" aria-label="引用候选" hidden></div>
             <div class="compose-tools">
               <button type="button" id="pickFiles" class="icon-btn attach-btn" title="添加附件或引用" aria-label="添加附件或引用" aria-haspopup="dialog"><i data-icon="plus"></i></button>

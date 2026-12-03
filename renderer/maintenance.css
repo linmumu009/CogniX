@@ -1,0 +1,13 @@
+.maintenance-section {border-top:1px solid var(--line);padding:13px 0 6px}
+.maintenance-section:first-child {border:0;padding-top:0}
+.maintenance-section h3 {margin:0 0 7px;font-size:1em}
+.maintenance-section .dialog-btn,.maintenance > .dialog-btn {margin:2px 6px 6px 0}
+.maintenance-status {font-size:.9em;line-height:1.55;overflow-wrap:anywhere}
+.maintenance-status:empty {display:none}
+.maintenance-status span {display:block}
+.maintenance-report {min-height:11em;width:100%;resize:vertical;white-space:pre-wrap}
+.maintenance-report[hidden] {display:none}
+.maintenance-controls,.maintenance-routes {margin:7px 0}
+.maintenance-routes:empty {display:none}
+.maintenance-steps {padding-inline-start:1.5em;line-height:1.6}
+.maintenance-steps li {margin-bottom:5px}

@@ -95,6 +95,31 @@ test('tray and native notification activation dispatch exact quick/mini/chat des
   assert.deepEqual(actions,[{type:'quick'},{type:'mini'},{type:'chat',chatId:'older-chat'}]);
 });
 
+test('appearance and input preferences migrate, serialize edits from peers and reject invalid values',async t => {
+  const {nav,dir,electron} = await fixture(t);
+  const changes = [];
+  nav.onSettings = state => changes.push(state);
+  assert.equal(nav.settings().theme,'system');
+  assert.equal(nav.settings().sendKey,'enter');
+  await Promise.all([nav.configure({theme:'dark',contrast:'high',motion:'reduced'}),
+    nav.configure({sendKey:'ctrl-enter',fontSize:'extra-large',language:'en',notificationLevel:'attention'})]);
+  assert.deepEqual(changes.map(s => s.revision),[1,2]);
+  assert.equal(changes[1].theme,'dark');
+  assert.equal(nav.notify('test','notification','done'),false);
+  assert.equal(nav.notify('test','notification','question'),true);
+  assert.ok(nav.tray.menu.some(item => item.label === 'Open main window'));
+  await assert.rejects(nav.configure({theme:'light',fontSize:true}));
+  await assert.rejects(nav.configure({revision:75}));
+  assert.equal(changes.length,2);
+  nav.dispose();
+  const restarted = new SystemNavigation({electron,dataDirectory:dir,onAction(){}});
+  t.after(() => restarted.dispose());
+  const restored = await restarted.start();
+  for (const key of ['theme','contrast','motion','sendKey','fontSize','language','notificationLevel']) {
+    assert.equal(restored[key],changes[1][key]);
+  }
+});
+
 test('Windows Action Center toast carries a cold-start link to the same local chat',
   {skip:process.platform !== 'win32'},async t => {
     const {nav} = await fixture(t);

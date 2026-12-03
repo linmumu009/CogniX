@@ -24,11 +24,23 @@ window.CognixWorkspaceTerminal = (() => {
       '<span data-wt="state"></span><button type="button" data-wt="stop">停止终端</button>'+
       '<button type="button" data-wt="remove">移除记录</button></div>'+
       '<p class="wt-feedback" role="status"></p><div class="wt-screen"></div>';
+    CognixI18n.bindTemplate(body,signal);
     container.replaceChildren(body);
     const get = name => body.querySelector('[data-wt="'+name+'"]');
     const screen=body.querySelector('.wt-screen'), feedback=body.querySelector('.wt-feedback');
+    const keyHint = document.createElement('span');
+    keyHint.id='terminal-key-hint';keyHint.className='sr-only';
+    body.append(keyHint);
     const presets=get('preset'), sessions=get('session'), panel=body.querySelector('.wt-commands');
     let catalogue, rows=[], selected='', version=0, term, observer, timer, offset=0, historyNote=false, reader=0;
+    function updateHint() {
+      keyHint.textContent = uiText('Ctrl+Shift+F6 返回终端列表。','Ctrl+Shift+F6 returns to the terminal list.');
+      const strings = window.Terminal.strings;
+      strings.promptLabel = uiText('终端输入','Terminal input');
+      strings.tooMuchOutput = uiText('输出较多，请移动到终端行阅读。','More output is available. Navigate to the terminal rows to read it.');
+      term?.textarea?.setAttribute('aria-label',strings.promptLabel);
+    }
+    updateHint();document.addEventListener('cognix:language',updateHint,{signal});
     const live = () => !signal?.aborted && body.isConnected;
     const report = err => {if (live()) feedback.textContent=String(err?.message || err).replace(/^Error invoking remote method '[^']+': Error: /,'');};
     function click(name,fn) {
@@ -44,7 +56,8 @@ window.CognixWorkspaceTerminal = (() => {
       const record = rows.find(row=>row.id===selected);
       get('stop').disabled=record?.status!=='running';
       get('remove').disabled=!record || record.status==='running';
-      get('state').textContent=record ? statuses[record.status]+(record.exitCode!=null ? ' · 退出码 '+record.exitCode : '') : '';
+      get('state').textContent=record ? uiText(statuses[record.status])+(record.exitCode!=null ?
+        uiText(' · 退出码 {code}',' · exit code {code}',{code:record.exitCode}) : '') : '';
       get('delete').disabled=!catalogue?.saved.some(cmd=>cmd.id===presets.value);
     }
     function form() {
@@ -58,13 +71,13 @@ window.CognixWorkspaceTerminal = (() => {
         const el=option(s.id,s.name+(s.available ? '' : '（未检测到发行版）'));el.disabled=!s.available;return el;
       }));
       if (prev) get('shell').value=prev;
-      presets.replaceChildren(option('','自定义命令'),...[...catalogue.saved,...catalogue.scripts].map(c=>option(c.id,c.title)));
+      presets.replaceChildren(option('',uiText('自定义命令')),...[...catalogue.saved,...catalogue.scripts].map(c=>option(c.id,c.title)));
       presets.value=choose;controls();
     }
     function listView() {
       const before=[...sessions.options].map(o=>o.value+'\n'+o.text);
-      const options=rows.map(r=>[r.id,r.title+' · '+statuses[r.status]]);
-      if (!options.length) options.push(['','暂无终端']);
+      const options=rows.map(r=>[r.id,r.title+' · '+uiText(statuses[r.status])]);
+      if (!options.length) options.push(['',uiText('暂无终端')]);
       if (before.length!==options.length || options.some(([id,text],i)=>before[i]!==id+'\n'+text))
         sessions.replaceChildren(...options.map(([id,text])=>option(id,text)));
       sessions.value=selected;controls();
@@ -79,9 +92,17 @@ window.CognixWorkspaceTerminal = (() => {
       if (!id) {screen.hidden=true;return;}
       screen.hidden=false;
       term = new window.Terminal({cols:90,rows:22,fontFamily:'Consolas, monospace',fontSize:13,scrollback:1800,
+        screenReaderMode:Boolean(window.CognixPreferences.current.screenReaderActive),
+        minimumContrastRatio:document.documentElement.dataset.highContrast==='true'?7:4.5,
         allowProposedApi:false,allowTransparency:false,linkHandler:{activate() {}},
         theme:{background:'#182c28',foreground:'#edf2eb',cursor:'#cae2c9'}});
       term.open(screen);
+      term.textarea?.setAttribute('aria-describedby',keyHint.id);
+      term.attachCustomKeyEventHandler(event => {
+        if (!(event.key==='F6' && event.ctrlKey && event.shiftKey && !event.altKey)) return true;
+        if (event.type==='keydown') {event.preventDefault();sessions.focus();}
+        return false;
+      });
       term.parser.registerOscHandler(52,()=>true);
       const mine=version;
       let input=Promise.resolve();
@@ -148,6 +169,12 @@ window.CognixWorkspaceTerminal = (() => {
       // Terminal keys belong to the shell even when a desktop accelerator exists.
       if (screen.contains(e.target)) e.stopPropagation();
     });
+    document.addEventListener('cognix:preferences',() => {
+      if (term) {
+        term.options.screenReaderMode = Boolean(window.CognixPreferences.current.screenReaderActive);
+        term.options.minimumContrastRatio = document.documentElement.dataset.highContrast==='true'?7:4.5;
+      }
+    },{signal});
     const closed=()=>{clearTimeout(timer);clearView();};
     signal?.addEventListener('abort',closed,{once:true});
     let ticks=0;

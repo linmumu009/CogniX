@@ -6,23 +6,23 @@ window.CognixWhiteboard = Object.freeze({open(projectId) {
   dialog.id = 'whiteboardDialog';
   dialog.setAttribute('aria-labelledby','boardTitle');
   const header = element('div','modal-head');
-  const title = element('h2','','项目白板');
+  const title = element('h2','',uiText('项目白板','Project whiteboard'));
   title.id = 'boardTitle';
   const body = element('div','project-body'), tools = element('div','board-tools');
-  const status = element('p','project-feedback','正在读取白板…');
+  const status = element('p','project-feedback',uiText('正在读取白板…','Loading whiteboard…'));
   status.setAttribute('role','status');
-  const close = button('关闭','dialog-btn',dismiss);
+  const close = button(uiText('关闭','Close'),'dialog-btn',dismiss);
   header.append(title, close);
   const palette = element('select','project-select');
-  palette.setAttribute('aria-label','画笔颜色');
-  for (const [value,label] of [['ink','墨色'],['teal','青绿'],['coral','朱红']]) palette.append(new Option(label,value));
-  const undo = button('撤销','dialog-btn',() => {const mark=marks.pop(); if (mark) redoStack.push(mark); redraw();});
-  const redo = button('重做','dialog-btn',() => {const mark=redoStack.pop(); if (mark) marks.push(mark); redraw();});
+  palette.setAttribute('aria-label',uiText('画笔颜色','Pen color'));
+  for (const [value,label] of [['ink',uiText('墨色','Ink')],['teal',uiText('青绿','Teal')],['coral',uiText('朱红','Coral')]]) palette.append(new Option(label,value));
+  const undo = button(uiText('撤销','Undo'),'dialog-btn',() => {const mark=marks.pop(); if (mark) redoStack.push(mark); redraw();});
+  const redo = button(uiText('重做','Redo'),'dialog-btn',() => {const mark=redoStack.pop(); if (mark) marks.push(mark); redraw();});
   tools.append(palette,undo,redo);
   const input = element('input','modal-input');
-  input.maxLength=120; input.placeholder='输入便笺，点击画布选择位置'; input.setAttribute('aria-label','便笺文字');
+  input.maxLength=120; input.placeholder=uiText('输入便笺，点击画布选择位置','Write a note and click the canvas to place it'); input.setAttribute('aria-label',uiText('便笺文字','Note text'));
   const notes = element('form','board-notes');
-  const add = element('button','dialog-btn','添加便笺'); add.type='submit';
+  const add = element('button','dialog-btn',uiText('添加便笺','Add note')); add.type='submit';
   notes.append(input, add);
   const svgNS = 'http://www.w3.org/2000/svg';
   function shape(tag, attrs) {
@@ -30,19 +30,19 @@ window.CognixWhiteboard = Object.freeze({open(projectId) {
     for (const [key,value] of Object.entries(attrs)) el.setAttribute(key,value);
     return el;
   }
-  const board = shape('svg',{viewBox:'0 0 1000 650',role:'img','aria-label':'项目白板画布'});
+  const board = shape('svg',{viewBox:'0 0 1000 650',role:'img','aria-label':uiText('项目白板画布','Whiteboard canvas')});
   board.classList.add('board-canvas');
-  const save = button('保存白板','dialog-btn primary',async () => {
+  const save = button(uiText('保存白板','Save whiteboard'),'dialog-btn primary',async () => {
     if (!ready || !dirty() || saving || stroke) return;
     saving=true; refresh();
     try {
       const result=await api.saveWhiteboard(projectId,{revision,marks});
-      revision=result.revision; savedMarks=marks.slice(); status.textContent='白板已保存。';
+      revision=result.revision; savedMarks=marks.slice(); status.textContent=uiText('白板已保存。','Whiteboard saved.');
     } catch (error) {status.textContent=error.message;}
     finally {saving=false; refresh();}
   });
   const actions = element('div','dialog-actions');
-  const discard = button('放弃修改并关闭','dialog-btn danger',() => dialog.close()); discard.hidden=true;
+  const discard = button(uiText('放弃修改并关闭','Discard changes and close'),'dialog-btn danger',() => dialog.close()); discard.hidden=true;
   actions.append(discard, save);
   body.append(tools, board, notes, status, actions); dialog.append(header,body); document.body.append(dialog);
   let marks=[], savedMarks=[], redoStack=[], revision=0, ready=false, saving=false, stroke=null;
@@ -50,7 +50,7 @@ window.CognixWhiteboard = Object.freeze({open(projectId) {
   function dismiss() {
     if (saving) return;
     if (!dirty() && !input.value.trim()) {dialog.close(); return;}
-    status.textContent='白板还有未保存的内容。'; discard.hidden=false; save.focus();
+    status.textContent=uiText('白板还有未保存的内容。','The whiteboard has unsaved changes.'); discard.hidden=false; save.focus();
   }
   function refresh() {
     undo.disabled=!ready || saving || !!stroke || !marks.length;
@@ -58,7 +58,7 @@ window.CognixWhiteboard = Object.freeze({open(projectId) {
     palette.disabled=input.disabled=add.disabled=!ready || saving;
     save.disabled=!ready || saving || !!stroke || !dirty();
     close.disabled=saving; if (!dirty() && !input.value.trim()) discard.hidden=true;
-    board.setAttribute('aria-label','项目白板画布，共 '+marks.length+' 项');
+    board.setAttribute('aria-label',uiText('项目白板画布，共 '+marks.length+' 项','Whiteboard canvas, '+marks.length+' items'));
   }
   function draw(mark) {
     if (mark.type === 'note') {
@@ -78,11 +78,11 @@ window.CognixWhiteboard = Object.freeze({open(projectId) {
     return 'M'+first.join(' ')+'l0.01 0 '+points.slice(1).map(point=>'L'+point.join(' ')).join(' ');
   }
   function redraw() {board.replaceChildren(); marks.forEach(draw); refresh();}
-  function changed() {redoStack=[]; discard.hidden=true; status.textContent='有未保存的修改。'; refresh();}
+  function changed() {redoStack=[]; discard.hidden=true; status.textContent=uiText('有未保存的修改。','Unsaved changes.'); refresh();}
   function placeNote(x,y) {
     const text=input.value.trim();
     if (!ready || saving || !text) return;
-    if (marks.length>=400) {status.textContent='白板已达到 400 项。'; return;}
+    if (marks.length>=400) {status.textContent=uiText('白板已达到 400 项。','The whiteboard has reached its 400-item limit.'); return;}
     const n=marks.filter(mark=>mark.type==='note').length;
     const mark={type:'note',text,color:palette.value,x:x ?? 36,y:y ?? 45+(n%5)*124};
     marks.push(mark); draw(mark); input.value=''; changed(); input.focus();
@@ -96,7 +96,7 @@ window.CognixWhiteboard = Object.freeze({open(projectId) {
     if (!ready || saving || stroke || event.button!==0) return;
     if (input.value.trim()) {placeNote(...point(event)); return;}
     const pointLimit=40000-marks.reduce((n,mark)=>n+(mark.points?.length || 0),0);
-    if (marks.length>=400 || pointLimit<1) {status.textContent='白板已满。'; return;}
+    if (marks.length>=400 || pointLimit<1) {status.textContent=uiText('白板已满。','The whiteboard is full.'); return;}
     const mark={type:'stroke',color:palette.value,points:[point(event)]};
     stroke={id:event.pointerId,mark,element:draw(mark),pointLimit};
     board.setPointerCapture(event.pointerId); refresh();
@@ -118,6 +118,6 @@ window.CognixWhiteboard = Object.freeze({open(projectId) {
   api.readWhiteboard(projectId).then(snapshot => {
     if (!dialog.open) return;
     marks=snapshot.marks; savedMarks=marks.slice(); revision=snapshot.revision; ready=true;
-    redraw(); status.textContent=marks.length ? '' : '在画布上拖动画笔，或添加文字便笺。';
+    redraw(); status.textContent=marks.length ? '' : uiText('在画布上拖动画笔，或添加文字便笺。','Drag on the canvas to draw or add a text note.');
   }).catch(error=>{status.textContent=error.message;});
 }});

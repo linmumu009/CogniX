@@ -20,7 +20,7 @@
     context = {chatId:chat.id,cwd:chat.cwd || '',projectId:chat.projectId || null};
     runId = selectedRun;
     explorer = {expanded:new Set(['']),query:'',mode:'name',file:null,line:1,results:null};
-    $('workbenchPath').textContent = '正在读取工作目录…';
+    $('workbenchPath').textContent = uiText('正在读取工作目录…');
     $('workbenchBody').replaceChildren();
     info = null; tab = initialTab;
     report();
@@ -37,7 +37,7 @@
         // A stored review still belongs to its chat when the original
         // directory has been moved, renamed, or removed.
         info = {cwd:chat.cwd || '',editors:[],directoryError:error.message};
-        $('workbenchPath').textContent = info.cwd || '当前对话';
+        $('workbenchPath').textContent = info.cwd || uiText('当前对话');
         $('workbenchPath').title = info.cwd;
         await show(tab);
       }
@@ -64,7 +64,7 @@
     const pane = element('section','wb-pane wb-'+tab);
     $('workbenchBody').replaceChildren(pane);
     if (info.directoryError && tab !== 'review') {
-      pane.append(element('p','wb-muted','工作目录不可读取。恢复目录后可刷新此视图。'));
+      pane.append(element('p','wb-muted',uiText('工作目录不可读取。恢复目录后可刷新此视图。')));
       report(info.directoryError);
       return;
     }
@@ -79,17 +79,17 @@
     const state = explorer;
     const files = op => window.cognix.workbench.files(context,op);
     const side = element('section','wb-files-side');
-    side.setAttribute('aria-label','工作区文件');
+    side.setAttribute('aria-label',uiText('工作区文件'));
     const controls = element('form','wb-search');
     const field = element('input','modal-input');field.type='search';field.value=state.query;
-    field.placeholder='搜索工作区';field.setAttribute('aria-label','搜索工作区');
-    const mode = element('select');mode.setAttribute('aria-label','搜索范围');
-    for (const [id,name] of [['name','文件路径'],['content','文件内容']]) mode.add(new Option(name,id));
+    field.placeholder=uiText('搜索工作区');field.setAttribute('aria-label',uiText('搜索工作区'));
+    const mode = element('select');mode.setAttribute('aria-label',uiText('搜索范围'));
+    for (const [id,name] of [['name',uiText('文件路径')],['content',uiText('文件内容')]]) mode.add(new Option(name,id));
     mode.value=state.mode;
-    const submit = element('button','dialog-btn','搜索');submit.type='submit';
+    const submit = element('button','dialog-btn',uiText('搜索'));submit.type='submit';
     controls.append(field,mode,submit);
-    const tree = element('div','wb-file-list');tree.setAttribute('aria-label','文件树与搜索结果');
-    const preview = element('section','wb-file-preview');preview.setAttribute('aria-label','文件预览');
+    const tree = element('div','wb-file-list');tree.setAttribute('aria-label',uiText('文件树与搜索结果'));
+    const preview = element('section','wb-file-preview');preview.setAttribute('aria-label',uiText('文件预览'));
     side.append(controls,tree);pane.append(side,preview);
     let searchTicket = 0, previewTicket = 0;
 
@@ -131,7 +131,7 @@
             more.remove();void listFolder(parent,relative,depth,next);
           });
           parent.append(more);
-        } else if (!total) parent.append(element('p','wb-muted','此目录为空。'));
+        } else if (!total) parent.append(element('p','wb-muted',uiText('此目录为空。')));
       } catch (error) {
         if (!signal.aborted && parent.isConnected) parent.append(element('p','wb-muted',error.message));
       }
@@ -145,7 +145,7 @@
         void listFolder(rootList,'',0);return;
       }
       const {results,skipped,limited} = state.results;
-      const reset = button('返回文件树','wb-link',() => {
+      const reset = button(uiText('返回文件树'),'wb-link',() => {
         searchTicket++;state.results=null;state.query='';field.value='';submit.disabled=false;renderResults();field.focus();
       });
       tree.append(reset,element('p','wb-muted',results.length+' 处结果'+(limited ? ' · 已到扫描上限，请缩小搜索词' : '')+
@@ -156,7 +156,7 @@
         if (hit.text != null) row.append(element('span','',hit.text));
         tree.append(row);
       }
-      tree.append(element('p','wb-muted','搜索跳过 Git 元数据，以及 node_modules、.venv、__pycache__、target、dist 和 build 目录。'));
+      tree.append(element('p','wb-muted',uiText('搜索跳过 Git 元数据，以及 node_modules、.venv、__pycache__、target、dist 和 build 目录。')));
     }
 
     async function performSearch(event) {
@@ -165,7 +165,7 @@
       state.query=field.value.trim();state.mode=mode.value;
       if (!state.query) {state.results=null;renderResults();return;}
       submit.disabled=true;report();
-      tree.replaceChildren(element('p','wb-muted','正在搜索…'));
+      tree.replaceChildren(element('p','wb-muted',uiText('正在搜索…')));
       try {
         const found = await files({type:'search',mode:state.mode,query:state.query});
         if (signal.aborted || searchTicket !== ticket) return;
@@ -184,12 +184,12 @@
 
     function external(relative,line) {
       const editors = element('div','wb-editor');
-      if (!info.editors?.length) {editors.append(element('span','wb-muted','未检测到外部编辑器。'));return editors;}
-      const pick = element('select');pick.setAttribute('aria-label','外部编辑器');
+      if (!info.editors?.length) {editors.append(element('span','wb-muted',uiText('未检测到外部编辑器。')));return editors;}
+      const pick = element('select');pick.setAttribute('aria-label',uiText('外部编辑器'));
       for (const option of info.editors) pick.add(new Option(option.name,option.id));
       if (info.editors.some(item => item.id === state.editor)) pick.value=state.editor;
       pick.onchange=() => {state.editor=pick.value;};
-      const launch = button('在编辑器打开','dialog-btn',async () => {
+      const launch = button(uiText('在编辑器打开'),'dialog-btn',async () => {
         launch.disabled=true;
         try {
           await files({type:'editor',path:relative,line,editor:pick.value});
@@ -207,7 +207,7 @@
         if (trigger.dataset.filePath === relative) trigger.setAttribute('aria-current','true');
         else trigger.removeAttribute('aria-current');
       }
-      preview.replaceChildren(element('p','wb-muted','正在读取文件…'));
+      preview.replaceChildren(element('p','wb-muted',uiText('正在读取文件…')));
       const heading=element('h3','wb-file-path',relative);
       try {
         const file = await files({type:'read',path:relative,line:requestedLine});
@@ -215,8 +215,8 @@
         state.line = file.line;
         const bar=element('div','wb-preview-actions'),jump=element('form','wb-line-form');
         const input=element('input');input.type='number';input.value=String(file.line);input.min='1';input.max=String(file.total);
-        input.setAttribute('aria-label','行号');
-        const go=element('button','dialog-btn','跳到行');go.type='submit';
+        input.setAttribute('aria-label',uiText('行号'));
+        const go=element('button','dialog-btn',uiText('跳到行'));go.type='submit';
         jump.onsubmit=event=>{event.preventDefault();if(jump.reportValidity()) void read(relative,Number(input.value));};
         jump.append(input,element('span','wb-muted','/ '+file.total+' 行'),go);
         bar.append(jump,external(relative,file.line));
@@ -231,9 +231,9 @@
         });
         const paging=element('div','wb-paging');
         const end=file.first+file.lines.length-1;
-        if (file.first>1) paging.append(button('上一页','wb-link',()=>read(relative,file.first-1)));
+        if (file.first>1) paging.append(button(uiText('上一页'),'wb-link',()=>read(relative,file.first-1)));
         paging.append(element('span','wb-muted','第 '+file.first+'–'+end+' 行'));
-        if (end<file.total) paging.append(button('下一页','wb-link',()=>read(relative,end+1)));
+        if (end<file.total) paging.append(button(uiText('下一页'),'wb-link',()=>read(relative,end+1)));
         preview.replaceChildren(heading,bar,code,paging);
         if (active) code.scrollTop=Math.max(0,active.offsetTop-code.clientHeight/2);
       } catch (error) {
@@ -242,7 +242,7 @@
     }
     renderResults();
     if (state.file) await read(state.file,state.line);
-    else preview.append(element('p','wb-file-empty','选择文件即可查看内容和行号。'));
+    else preview.append(element('p','wb-file-empty',uiText('选择文件即可查看内容和行号。')));
   }
 
   dialog.querySelector('#closeWorkbench').onclick=() => dialog.close();

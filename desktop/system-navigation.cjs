@@ -5,7 +5,13 @@ const {pathToFileURL} = require('node:url');
 const {JsonFile} = require('./storage.cjs');
 const {WindowsEntries} = require('./windows-entries.cjs');
 
-const defaults = {hotkey:'Ctrl+Alt+Space', tray:true, pet:false, notifications:true, windowsIntegration:false};
+const choices = {
+  theme:['system','light','dark'],fontSize:['standard','small','large','extra-large'],
+  contrast:['system','standard','high'],motion:['system','full','reduced'],
+  language:['zh-CN','en','system'],sendKey:['enter','ctrl-enter'],notificationLevel:['all','attention'],
+};
+const defaults = {hotkey:'Ctrl+Alt+Space', tray:true, pet:false, notifications:true, windowsIntegration:false,
+  ...Object.fromEntries(Object.entries(choices).map(([key,values]) => [key,values[0]]))};
 const icon = path.join(__dirname,'assets','cognix-tray.png');
 const chatId = id => typeof id === 'string' && /^[A-Za-z0-9][A-Za-z0-9_.:-]{0,199}$/.test(id);
 
@@ -62,9 +68,11 @@ function escaped(value) {
 }
 
 class SystemNavigation {
-  constructor({electron,dataDirectory,onAction}) {
+  constructor({electron,dataDirectory,onAction,onSettings = () => {}}) {
     this.e = electron;
     this.onAction = onAction;
+    this.onSettings = onSettings;
+    this.revision = 0;
     this.file = new JsonFile(path.join(dataDirectory,'desktop-navigation.json'));
     this.prefs = {...defaults};
     this.pending = Promise.resolve();
@@ -84,8 +92,17 @@ class SystemNavigation {
     }
   }
   settings() {
-    return {...this.prefs, hotkeyActive:Boolean(this.bound),hotkeyError:this.hotkeyError,trayError:this.trayError,
+    return {...this.prefs,revision:this.revision,systemLocale:this.locale(),screenReaderActive:Boolean(this.e.app.isAccessibilitySupportEnabled?.()),
+      hotkeyActive:Boolean(this.bound),hotkeyError:this.hotkeyError,trayError:this.trayError,
       windowsError:this.windowsError,canIntegrate:Boolean(this.entries)};
+  }
+  broadcastSettings() {
+    this.revision++;
+    this.onSettings(this.settings());
+  }
+  locale() { return this.e.app.getPreferredSystemLanguages?.()[0] || this.e.app.getLocale?.() || 'zh-CN'; }
+  english() {
+    return this.prefs.language === 'en' || this.prefs.language === 'system' && !/^zh\b/i.test(this.locale());
   }
   dispatch(action) {
     if (!this.disposed) Promise.resolve().then(() => this.onAction(action)).catch(error => console.warn('桌面入口失败：',error.message));
@@ -97,6 +114,9 @@ class SystemNavigation {
   async start() {
     const stored = await this.file.read();
     if (stored) {
+      for (const [key,values] of Object.entries(choices)) {
+        if (values.includes(stored[key])) this.prefs[key] = stored[key];
+      }
       for (const key of ['tray','pet','notifications','windowsIntegration']) {
         if (typeof stored[key] === 'boolean') this.prefs[key] = stored[key];
       }
@@ -125,12 +145,7 @@ class SystemNavigation {
     const tray = new Tray(icon);
     try {
       tray.setToolTip('CogniX');
-      tray.setContextMenu(Menu.buildFromTemplate([
-        {label:'快速聊天',click:() => this.dispatch({type:'quick'})},
-        {label:'Mini 小窗',click:() => this.dispatch({type:'mini'})},
-        {label:'打开主窗口',click:() => this.dispatch({type:'main'})},
-        {type:'separator'}, {label:'退出 CogniX',click:() => this.dispatch({type:'quit'})},
-      ]));
+      tray.setContextMenu(this.trayMenu(Menu));
       tray.on('click',() => this.dispatch({type:'quick'}));
       tray.on('balloon-click',() => {
         if (this.balloon) this.dispatch({type:'chat',chatId:this.balloon.id});
@@ -140,6 +155,15 @@ class SystemNavigation {
       this.tray = tray; this.trayError = '';
     } catch (error) {tray.destroy(); throw error;}
   }
+  trayMenu(Menu) {
+    const en = this.english();
+    return Menu.buildFromTemplate([
+      {label:en ? 'Quick Chat':'快速聊天',click:() => this.dispatch({type:'quick'})},
+      {label:en ? 'Mini window':'Mini 小窗',click:() => this.dispatch({type:'mini'})},
+      {label:en ? 'Open main window':'打开主窗口',click:() => this.dispatch({type:'main'})},
+      {type:'separator'}, {label:en ? 'Quit CogniX':'退出 CogniX',click:() => this.dispatch({type:'quit'})},
+    ]);
+  }
   advanceBalloon() {
     this.balloon = null;
     if (!this.balloonTimer) this.balloonTimer = setTimeout(() => {
@@ -147,6 +171,7 @@ class SystemNavigation {
     },150);
   }
   showBalloon() {
+    this.balloons = this.balloons.filter(item => this.wantsNotification(item.reason));
     if (!this.tray || this.balloon || this.balloonTimer || !this.balloons.length) return;
     this.balloon = this.balloons.shift();
     try { this.tray.displayBalloon({title:this.balloon.heading,content:this.balloon.title,noSound:true}); }
@@ -176,16 +201,19 @@ class SystemNavigation {
     pet.webContents.setWindowOpenHandler(() => ({action:'deny'}));
     pet.webContents.on('will-navigate',event => event.preventDefault());
     pet.webContents.on('context-menu',() => Menu.buildFromTemplate([
-      {label:'打开 Mini',click:() => this.dispatch({type:'mini'})},
-      {label:'打开主窗口',click:() => this.dispatch({type:'main'})},
-      {type:'separator'}, {label:'收起桌面伙伴',click:() => this.configure({pet:false}).catch(() => {})},
+      {label:this.english()?'Open Mini':'打开 Mini',click:() => this.dispatch({type:'mini'})},
+      {label:this.english()?'Open main window':'打开主窗口',click:() => this.dispatch({type:'main'})},
+      {type:'separator'}, {label:this.english()?'Hide companion':'收起桌面伙伴',click:() => this.configure({pet:false}).catch(() => {})},
     ]).popup({window:pet}));
     pet.on('closed',() => {
       this.e.ipcMain.removeListener('pet:quick',activate);
       if (this.pet === pet) this.pet = null;
     });
-    try { await pet.loadFile(filename); pet.showInactive(); }
+    try { await pet.loadFile(filename); this.applyPetPreferences(); pet.showInactive(); }
     catch (error) {if (!pet.isDestroyed()) pet.destroy(); throw error;}
+  }
+  applyPetPreferences() {
+    this.pet?.webContents.send('pet:preferences',{english:this.english(),motion:this.prefs.motion});
   }
   configure(patch) {
     const apply = this.pending.then(() => this.apply(patch));
@@ -197,7 +225,8 @@ class SystemNavigation {
     const next = {...this.prefs};
     for (const [key,value] of Object.entries(patch)) {
       if (key === 'hotkey') next.hotkey = accelerator(value);
-      else if (Object.hasOwn(defaults,key) && typeof value === 'boolean') next[key] = value;
+      else if (Object.hasOwn(choices,key) && choices[key].includes(value)) next[key] = value;
+      else if (Object.hasOwn(defaults,key) && typeof defaults[key] === 'boolean' && typeof value === 'boolean') next[key] = value;
       else throw new Error('桌面设置无效。');
     }
     const changeKey = Object.hasOwn(patch,'hotkey') && next.hotkey !== this.bound;
@@ -228,18 +257,29 @@ class SystemNavigation {
     if (entriesChanged) this.windowsError = '';
     if (!next.tray) this.disableTray();
     if (!next.pet) this.pet?.destroy();
+    const languageChanged = next.language !== this.prefs.language;
     this.prefs = next;
+    if (languageChanged) {
+      this.tray?.setContextMenu(this.trayMenu(this.e.Menu));
+    }
+    this.applyPetPreferences();
+    this.broadcastSettings();
     return this.settings();
   }
+  wantsNotification(reason) {
+    return !this.disposed && this.prefs.notifications && (reason !== 'done' || this.prefs.notificationLevel !== 'attention');
+  }
   notify(id, title, reason = 'done') {
-    if (!this.prefs.notifications || !chatId(id) || this.disposed) return false;
-    const label = typeof title === 'string' && title.trim() ? title.trim().slice(0,120) : '打开对话';
-    const headings = {done:'回复已完成',error:'任务运行失败',approval:'任务等待审批',question:'任务需要你回答'};
+    if (!this.wantsNotification(reason) || !chatId(id)) return false;
+    const en = this.english();
+    const label = typeof title === 'string' && title.trim() ? title.trim().slice(0,120) : (en?'Open conversation':'打开对话');
+    const headings = en ? {done:'Reply complete',error:'Task failed',approval:'Approval needed',question:'Answer needed'} :
+      {done:'回复已完成',error:'任务运行失败',approval:'任务等待审批',question:'任务需要你回答'};
     const heading = headings[reason];
     if (!Object.hasOwn(headings,reason)) return false;
     const balloon = () => {
-      if (!this.tray || process.platform !== 'win32') return false;
-      this.balloons.push({id,title:label,heading}); this.showBalloon(); return true;
+      if (!this.wantsNotification(reason) || !this.tray || process.platform !== 'win32') return false;
+      this.balloons.push({id,title:label,heading,reason}); this.showBalloon(); return true;
     };
     if (process.platform === 'win32' && !this.prefs.windowsIntegration && this.tray) return balloon();
     const {Notification} = this.e;

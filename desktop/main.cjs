@@ -17,6 +17,7 @@ const {supportedProtocols, supportsConnection} = require('./provider-runtime.cjs
 const {ChatGPTAccounts} = require('./chatgpt-accounts.cjs');
 const {createChatGPTOAuth} = require('./chatgpt-oauth.cjs');
 const {WorkspaceWindows} = require('./workspace-windows.cjs');
+const {ClientMaintenance} = require('./maintenance.cjs');
 const {SharedConversations} = require('./shared-conversations.cjs');
 const {SystemNavigation,parseLaunchArgs,parseDeepLink} = require('./system-navigation.cjs');
 const {WorkspaceReviews} = require('./workspace-review.cjs');
@@ -30,7 +31,7 @@ const homeURL = 'app://cognix/index.html';
 const csp = "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
 protocol.registerSchemesAsPrivileged([{scheme:'app', privileges:{standard:true, secure:true, supportFetchAPI:true}}]);
 
-let windows, system, shared;
+let windows, system, shared, maintenance;
 let state;
 let folders;
 let library;
@@ -126,6 +127,17 @@ function setupProtocol() {
   session.defaultSession.on('will-download', event => event.preventDefault());
 }
 
+const fontZoom = {small:0.9,standard:1,large:1.15,'extra-large':1.3};
+const shellText = (zh,en) => system?.english() ? en : zh;
+function applyWindowPreferences(entry,settings) {
+  if (entry.win.isDestroyed() || entry.win.webContents.isCrashed()) return;
+  entry.win.webContents.setZoomFactor(fontZoom[settings.fontSize] || 1);
+  entry.win.webContents.send('desktop:settings',settings);
+}
+function applyDesktopPreferences(settings) {
+  electron.nativeTheme.themeSource = settings.theme;
+  for (const entry of windows.all()) if (entry.ready) applyWindowPreferences(entry,settings);
+}
 function installHandlers() {
   function withWindow(channel, fn) {
     ipcMain.handle(channel, (event, ...args) => {
@@ -193,7 +205,13 @@ function installHandlers() {
       windows.flushed(event.sender,token,ok);
   });
   withWindow('desktop:info', entry => ({...windows.info(entry),settings:system.settings()}));
-  withWindow('desktop:ready', entry => windows.ready(entry));
+  withWindow('desktop:ready', entry => {
+    applyWindowPreferences(entry,system.settings());
+    windows.ready(entry);
+  });
+  handle('maintenance:info',() => maintenance.info());
+  handle('maintenance:check',() => maintenance.check());
+  handle('maintenance:report',() => maintenance.report());
   withWindow('desktop:action', (entry,action) => desktopAction(action,entry));
   handle('desktop:update', async patch => {
     await system.configure(patch);
@@ -203,7 +221,7 @@ function installHandlers() {
   });
   withWindow('folder:choose', async ({win}) => {
     const {canceled, filePaths} = await dialog.showOpenDialog(win, {
-      title:'选择工作目录', properties:['openDirectory', 'createDirectory'],
+      title:shellText('选择工作目录','Choose working directory'), properties:['openDirectory', 'createDirectory'],
     });
     if (canceled || !filePaths.length) return null;
     const folder = await fs.realpath(filePaths[0]);
@@ -220,13 +238,13 @@ function installHandlers() {
     open:filename => shell.openPath(filename),
     reveal:filename => shell.showItemInFolder(filename),
     async chooseDestination(name) {
-      const choice = await dialog.showSaveDialog(win, {title:'成果另存为', defaultPath:name});
+      const choice = await dialog.showSaveDialog(win, {title:shellText('成果另存为','Save a copy of this file'), defaultPath:name});
       return choice.canceled ? null : choice.filePath;
     },
   }));
   withWindow('files:folder', async ({win}) => {
     const {canceled, filePaths} = await dialog.showOpenDialog(win, {
-      title:'引用文件夹的一级目录清单', properties:['openDirectory'],
+      title:shellText('引用文件夹的一级目录清单','Reference a folder listing'), properties:['openDirectory'],
     });
     return canceled ? null : folderSnapshot(filePaths[0]);
   });
@@ -267,13 +285,15 @@ function installHandlers() {
   });
   catalogChange('providers:save','providers', (draft, id) => providers.save(draft, id));
   catalogChange('providers:remove','providers', id => providers.remove(id));
-  handle('providers:discover', (draft, id) => providers.discover(draft, id));
-  handle('providers:test', testModel);
+  handle('providers:discover', (draft,id) => maintenance.track('catalog',{providerId:id || draft?.id,protocol:draft?.protocol},
+    () => providers.discover(draft,id)));
+  handle('providers:test', selection => maintenance.track('model',selection,() => testModel(selection)));
   handle('chatgpt:list', () => chatgpt.list());
   catalogChange('chatgpt:signin','providers', id => chatgpt.signIn(id));
   handle('chatgpt:cancel', () => chatgpt.cancel());
   handle('chatgpt:select', id => chatgpt.select(id));
-  catalogChange('chatgpt:models','providers', id => chatgpt.refreshModels(id));
+  catalogChange('chatgpt:models','providers', id => maintenance.track('account',{providerId:id,harness:'codex'},
+    () => chatgpt.refreshModels(id)));
   handle('chatgpt:usage', () => shell.openExternal('https://chatgpt.com/settings/usage'));
   catalogChange('chatgpt:disconnect','providers', async id => {
     const revoke = chatgpt.disconnect(id);
@@ -365,7 +385,10 @@ function installHandlers() {
           if (!review) result.artifactNote = [result.artifactNote,'未能取得运行前的工作区基线。'].filter(Boolean).join(' ');
         } catch { result.artifactNote = [result.artifactNote,'本轮代码审阅记录未能保存。'].filter(Boolean).join(' '); }
         emit(result);
-        if (result.type === 'done' || result.type === 'error') await notify(result.type).catch(() => {});
+        if (result.type === 'done' || result.type === 'error') {
+          maintenance.note('turn',request,result.type === 'error' ? result.message : null);
+          await notify(result.type).catch(() => {});
+        }
       });
       return {closed,control:child.control?.bind(child), async stop() { await child.stop(); await closed; }};
     })();
@@ -386,7 +409,7 @@ function installHandlers() {
     };
     starting.then(turn => turn?.closed).then(retire,retire);
     try { await starting; }
-    catch (error) { await notify('error').catch(() => {}); throw error; }
+    catch (error) { maintenance.note('turn',request,error); await notify('error').catch(() => {}); throw error; }
   });
   handle('run:control', (runId, action) => {
     const run = runs.get(runId);
@@ -422,9 +445,9 @@ async function desktopAction(action, sender) {
     const entry = windows.show('main');
     const input = action.path;
     if (typeof input !== 'string' || !path.isAbsolute(input)) throw new Error('请选择有效的工作目录。');
-    const choice = await dialog.showMessageBox(entry.win,{type:'question',title:'使用工作目录',
-      message:'在 CogniX 新对话中使用此工作目录？',detail:input,
-      buttons:['使用此目录','取消'],defaultId:1,cancelId:1});
+    const choice = await dialog.showMessageBox(entry.win,{type:'question',title:shellText('使用工作目录','Use working directory'),
+      message:shellText('在 CogniX 新对话中使用此工作目录？','Use this directory for a new CogniX conversation?'),detail:input,
+      buttons:[shellText('使用此目录','Use this directory'),shellText('取消','Cancel')],defaultId:1,cancelId:1});
     if (choice.response !== 0) return;
     const cwd = await fs.realpath(input);
     if (!(await fs.stat(cwd)).isDirectory()) throw new Error('指定位置不是目录。');
@@ -449,7 +472,7 @@ let started = false;
 const pendingLaunches = [];
 function dispatchLaunch(action) {
   if (!started) { if (pendingLaunches.length < 32) pendingLaunches.push(action); return; }
-  desktopAction(action || {type:'main'}).catch(error => dialog.showErrorBox('无法打开桌面入口',error.message));
+  desktopAction(action || {type:'main'}).catch(error => dialog.showErrorBox(shellText('无法打开桌面入口','Could not open the desktop entry'),error.message));
 }
 
 // Chromium can move positional paths behind its own flags when delivering a
@@ -479,6 +502,9 @@ if (!app.requestSingleInstanceLock({launchArgs})) {
       return shell.openExternal(url);
     }});
     chatgpt = new ChatGPTAccounts(path.join(data, 'chatgpt-accounts.json'), safeStorage, oauth);
+    maintenance = new ClientMaintenance({version:app.getVersion(),packaged:app.isPackaged,
+      bridgePresent:() => Boolean(bridge().executable),harnesses:() => listHarnesses(bridge()),
+      providers:() => providers.list(),accounts:() => chatgpt.list()});
     library = new LibraryStore(path.join(data, 'library'));
     reviews = new WorkspaceReviews(library);
     terminals = new WorkspaceTerminals(data,bridge().executable);
@@ -508,16 +534,17 @@ if (!app.requestSingleInstanceLock({launchArgs})) {
     const snapshot = await shared.read();
     try { if (snapshot) artifacts.retainConversationFiles(snapshot,true); }
     catch (error) { console.warn('无法整理成果索引：',error.message); }
-    system = new SystemNavigation({electron,dataDirectory:data,onAction:dispatchLaunch});
+    system = new SystemNavigation({electron,dataDirectory:data,onAction:dispatchLaunch,onSettings:applyDesktopPreferences});
+    app.on('accessibility-support-changed',() => system.broadcastSettings());
     setupProtocol();
     installHandlers();
-    await system.start();
+    applyDesktopPreferences(await system.start());
     started = true;
     dispatchLaunch(parseLaunchArgs(launchArgs) || pendingLaunches.shift() || {type:'main'});
     for (const action of pendingLaunches.splice(0)) dispatchLaunch(action);
     app.on('activate', () => dispatchLaunch({type:'main'}));
   }).catch(error => {
-    dialog.showErrorBox('CogniX 无法启动', error.message);
+    dialog.showErrorBox(shellText('CogniX 无法启动','Could not start CogniX'), error.message);
     app.exit(1);
   });
   app.on('window-all-closed', () => { if (!system?.tray && process.platform !== 'darwin') app.quit(); });
@@ -532,9 +559,10 @@ if (!app.requestSingleInstanceLock({launchArgs})) {
       await stopRuns();
       const saved = await Promise.all(windows.all().map(entry => windows.flush(entry)));
       if (saved.includes(false)) {
-        const choice = await dialog.showMessageBox({type:'warning',title:'草稿尚未保存',
-          message:'部分窗口尚未确认保存。返回应用重试，或退出并放弃未保存的修改。',
-          buttons:['返回应用','仍然退出'],defaultId:0,cancelId:0});
+        const choice = await dialog.showMessageBox({type:'warning',title:shellText('草稿尚未保存','Unsaved drafts'),
+          message:shellText('部分窗口尚未确认保存。返回应用重试，或退出并放弃未保存的修改。',
+            'Some windows have unsaved edits. Return to CogniX to retry, or quit and discard those edits.'),
+          buttons:[shellText('返回应用','Return to CogniX'),shellText('仍然退出','Quit anyway')],defaultId:0,cancelId:0});
         if (!choice.response) { windows.exiting = ending = false; windows.show('main'); return; }
       }
       await Promise.allSettled([shared.pending,state.pending,folders.pending,windows.file.pending,providers.pending,chatgpt.pending,system.pending]);
@@ -544,7 +572,7 @@ if (!app.requestSingleInstanceLock({launchArgs})) {
       allowQuit = true; app.quit();
     })().catch(error => {
       ending = windows.exiting = false;
-      windows.show('main'); dialog.showErrorBox('退出时无法保存',error.message);
+      windows.show('main'); dialog.showErrorBox(shellText('退出时无法保存','Could not save before quitting'),error.message);
     });
   });
 }

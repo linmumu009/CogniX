@@ -1,7 +1,7 @@
 'use strict';
 
 (() => {
-  let view, tabs = [], current = '', published = '', previousDrawing = '', booted = false;
+  let view, tabs = [], current = '', published = '', previousDrawing = '', booted = false, translateCommands;
   const compact = () => view?.kind === 'quick' || view?.kind === 'mini';
   const storageKey = () => 'cognix.navigation.v1.' + view.windowKey;
   const tab = () => tabs.find(item => item.key === current);
@@ -9,6 +9,7 @@
   const makeTab = id => ({key:uid(),trail:[id],cursor:0});
   const currentId = item => item?.trail[item.cursor];
   const native = () => window.cognix.desktop;
+  const t = (text,en) => window.CognixI18n?.t(text,en) ?? text;
   const errorText = error => String(error?.message || error).replace(/^Error invoking remote method '[^']+': (Error: )?/, '');
 
   function persistTabs() {
@@ -101,12 +102,12 @@
     } else $('canvas').setAttribute('role','tabpanel');
     $('openInMain').hidden = $('companionMode').hidden = $('companionName').hidden = !compact();
     $('companionName').textContent = kind === 'mini' ? 'Mini' : 'Quick Chat';
-    $('companionMode').textContent = kind === 'mini' ? '展开' : 'Mini';
-    $('companionMode').title = kind === 'mini' ? '展开为 Quick Chat' : '切换到 Mini';
+    $('companionMode').textContent = kind === 'mini' ? t('展开') : 'Mini';
+    $('companionMode').title = kind === 'mini' ? t('展开为 Quick Chat') : t('切换到 Mini');
   }
   function drawTabs() {
     const list = $('tabList');
-    const signature = JSON.stringify([current,tabs.map(item => [item.key,currentId(item),chat(currentId(item))?.title])]);
+    const signature = JSON.stringify([current,document.documentElement.lang,tabs.map(item => [item.key,currentId(item),chat(currentId(item))?.title])]);
     if (signature === previousDrawing) return;
     previousDrawing = signature;
     const focused = document.activeElement?.closest('[role=tab]')?.dataset.key;
@@ -120,7 +121,7 @@
       select.setAttribute('role','tab'); select.setAttribute('aria-selected',String(item.key === current));
       select.setAttribute('aria-controls','canvas'); select.tabIndex = item.key === current ? 0 : -1;
       select.title = title;
-      const close = iconButton('x','关闭标签 · '+title,'tab-close',() => closeTab(item.key));
+      const close = iconButton('x',t('关闭标签','Close tab')+' · '+title,'tab-close',() => closeTab(item.key));
       if (item.key !== current) close.tabIndex = -1;
       holder.addEventListener('auxclick',event => {
         if (event.button === 1) {event.preventDefault(); closeTab(item.key);}
@@ -141,10 +142,10 @@
     }
     const scene = c.scene || (c.projectId ? 'work' : 'chat');
     for (const el of $('sceneNav').children) el.setAttribute('aria-pressed',String(el.dataset.scene === scene));
-    $('welcome').querySelector('h1').textContent = compact() ? (view.kind === 'mini' ? 'Mini' : '快速提问') :
-      scene === 'work' ? '接下来要推进什么？' : scene === 'codex' ? '要处理哪个代码问题？' : '今天想做点什么？';
-    $('welcome').querySelector('p').textContent = compact() ? '' : scene === 'work' ? (projectFor(c)?.name || '项目与 Space') :
-      scene === 'codex' ? '选择工作目录，从一段代码或一个问题开始。' : '选择一个智能体，从一句话开始。';
+    $('welcome').querySelector('h1').textContent = t(compact() ? (view.kind === 'mini' ? 'Mini' : '快速提问') :
+      scene === 'work' ? '接下来要推进什么？' : scene === 'codex' ? '要处理哪个代码问题？' : '今天想做点什么？');
+    $('welcome').querySelector('p').textContent = compact() ? '' : scene === 'work' ? (projectFor(c)?.name || t('项目与 Space')) :
+      t(scene === 'codex' ? '选择工作目录，从一段代码或一个问题开始。' : '选择一个智能体，从一句话开始。');
     if (compact()) return;
     tabs = tabs.filter(item => item.key === current || chat(currentId(item)));
     let item = tab();
@@ -166,7 +167,7 @@
   async function copyLink() {
     if (!await save(true)) return;
     await navigator.clipboard.writeText('cognix://chat/'+encodeURIComponent(selected().id));
-    notice('已复制本机对话链接。');
+    notice(t('已复制本机对话链接。'));
   }
   function run(action) {
     return () => Promise.resolve().then(action).catch(error => notice(errorText(error)));
@@ -175,7 +176,7 @@
   async function receive(route) {
     if (!route) return;
     if (route.type === 'mode') {setKind(route.kind);sync();return;}
-    if (route.type === 'missing') {notice('此对话已删除，或未保存在本机。');return;}
+    if (route.type === 'missing') {notice(t('此对话已删除，或未保存在本机。'));return;}
     if (route.type === 'settings') {settings();return;}
     if (route.type === 'focus') {
       if (!document.querySelector('dialog[open]')) $('prompt').focus();
@@ -183,7 +184,7 @@
     }
     if (route.type === 'chat' && route.chatId) {
       if (!chat(route.chatId)) await window.CognixShared?.refresh();
-      if (!chat(route.chatId)) {notice('此对话已删除，或未保存在本机。');return;}
+      if (!chat(route.chatId)) {notice(t('此对话已删除，或未保存在本机。'));return;}
       for (const dialog of document.querySelectorAll('dialog[open]')) dialog.close();
       const existing = tabs.find(item => currentId(item) === route.chatId);
       if (existing) pickTab(existing.key); else openChat(route.chatId);
@@ -207,15 +208,16 @@
       ['打开 Quick Chat','快速提问',() => desktopAction('quick')],
       ['打开 Mini','紧凑小窗',() => desktopAction('mini')],
       ['桌面设置','快捷键、托盘和系统入口',settings],
+      ['帮助与诊断','版本、更新与连接修复',() => window.CognixMaintenance.open()],
       ['隐藏当前窗口','',() => desktopAction('hide',false)],
       ['退出 CogniX','关闭所有窗口',() => desktopAction('quit',false)],
     ];
     if (!compact()) items.splice(3,0,['新建标签页','Ctrl+T',freshTab],['关闭当前标签页','Ctrl+W',() => closeTab()]);
     if (historyIndex(-1) >= 0) items.push(['后退','Alt+←',() => travel(-1)]);
     if (historyIndex(1) >= 0) items.push(['前进','Alt+→',() => travel(1)]);
-    openModal('命令面板',body => {
-      const input = element('input','modal-input');input.type = 'search';input.placeholder = '搜索命令或快捷键';
-      input.id = 'commandQuery';input.setAttribute('aria-label','搜索命令');input.setAttribute('role','combobox');
+    openModal(t('命令面板'),body => {
+      const input = element('input','modal-input');input.type = 'search';
+      input.id = 'commandQuery';input.setAttribute('role','combobox');
       input.setAttribute('aria-expanded','true');input.setAttribute('aria-controls','commandOptions');
       const list = element('div','command-list');list.id='commandOptions';list.setAttribute('role','listbox');
       body.append(input,list);
@@ -233,15 +235,15 @@
       }
       function filter() {
         const query = input.value.trim().toLowerCase();
-        found = items.filter(([name,hint]) => (name+' '+hint).toLowerCase().includes(query));
+        found = items.filter(([name,hint]) => [name,hint,t(name),t(hint)].join(' ').toLowerCase().includes(query));
         list.replaceChildren();
         found.forEach(([name,hint],i) => {
           const row = button('','command-option',() => choose(i));
           row.id = 'command-'+i;row.tabIndex = -1;row.setAttribute('role','option');
-          row.append(element('span','',name));if (hint) row.append(element('small','',hint));
+          row.append(element('span','',t(name)));if (hint) row.append(element('small','',t(hint)));
           list.append(row);
         });
-        if (!found.length) list.append(element('p','modal-note','没有匹配的命令。'));
+        if (!found.length) list.append(element('p','modal-note',t('没有匹配的命令。')));
         highlight(0);
       }
       input.addEventListener('input',filter);
@@ -251,59 +253,24 @@
           event.preventDefault();highlight(index+(event.key === 'ArrowDown' ? 1 : -1));
         } else if (event.key === 'Enter') {event.preventDefault();choose(index);}
       });
-      filter();
+      translateCommands = () => {
+        if (!input.isConnected) {translateCommands = null;return;}
+        $('modalTitle').textContent = t('命令面板');
+        input.placeholder = t('搜索命令或快捷键');
+        input.setAttribute('aria-label',t('搜索命令'));
+        filter();
+      };
+      translateCommands();
     });
   }
 
-  function settings() {
-    openModal('桌面设置',body => {
-      const section = element('section','desktop-preferences');
-      const status = element('p','connection-status');status.setAttribute('role','status');
-      body.append(section,status);
-      async function show() {
-        const {settings:current} = await native().info();
-        if (!body.contains(section)) return;
-        section.replaceChildren();
-        const input = element('input','modal-input');
-        input.id = 'globalShortcut';input.type='text';input.autocomplete='off';input.value=current.hotkey || '';
-        const label = element('label','model-heading','全局快捷键 · Quick Chat');label.htmlFor=input.id;
-        const row = element('div','hotkey-edit');
-        const apply = button('保存快捷键','dialog-btn',() => update({hotkey:input.value.trim()}));
-        input.onkeydown = event => {if(event.key === 'Enter' && !event.isComposing) {event.preventDefault();apply.click();}};
-        row.append(input,apply);
-        const note = current.hotkeyError || (current.hotkeyActive ? '已注册。清空并保存可关闭全局快捷键。' :
-          '可输入 Ctrl+Alt+Space 等组合，留空关闭。');
-        section.append(label,row,element('p','modal-note',note));
-        for (const [key,title,detail] of [
-          ['tray','系统托盘','从托盘打开主窗或快速提问。'],
-          ['pet','浮动伙伴','从桌面浮动入口唤起 Quick Chat。'],
-          ['notifications','任务通知','任务等待审批、需要答复、失败或完成时，点击通知回到对应对话。'],
-          ['windowsIntegration','Windows 入口','注册开始菜单、目录右键和本机对话链接。'],
-        ]) {
-          const option = element('label','desktop-option');
-          const desc = element('span');
-          const message = key === 'windowsIntegration' ? (current.windowsError ||
-            (!current.canIntegrate ? '使用 Windows 便携版后可注册系统入口。' : detail)) :
-            key === 'tray' ? current.trayError || detail : detail;
-          desc.append(element('strong','',title),element('small','',message));
-          const toggle = element('input');toggle.type='checkbox';toggle.checked=Boolean(current[key]);
-          toggle.dataset.setting = key;toggle.setAttribute('aria-label',title);
-          toggle.disabled=key === 'windowsIntegration' && !current.canIntegrate;
-          toggle.onchange=() => update({[key]:toggle.checked});
-          option.append(desc,toggle);section.append(option);
-        }
-      }
-      async function update(patch) {
-        section.inert=true;
-        try {await native().update(patch);await show();status.textContent='桌面设置已保存。';}
-        catch (error) {await show().catch(() => {});status.textContent=errorText(error);}
-        finally {section.inert=false;}
-      }
-      show().catch(error => {status.textContent=errorText(error);});
-    });
-  }
+  const settings = () => window.CognixPreferences.open();
 
   function wireNavigation() {
+    document.addEventListener('cognix:language',() => {
+      translateCommands?.();
+      if (booted) {setKind(view.kind);sync();}
+    });
     $('openCommands').onclick = commands;
     $('desktopSettings').onclick = settings;
     $('navBack').onclick = () => travel(-1);
@@ -339,7 +306,9 @@
 
   async function boot() {
     if (!window.cognix?.desktop) return;
+    native().onSettingsChanged(settings => window.CognixPreferences.apply(settings));
     view = await native().info();
+    window.CognixPreferences.apply(view.settings);
     wireNavigation();setKind(view.kind);
     restoreTabs();
     const initial = view.initialChatId || currentId(tab());

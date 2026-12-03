@@ -1,0 +1,130 @@
+/* Regular light mode uses the original CogniX palette. The other themes share
+   semantic colours across the composer, dialogs and code workspace. */
+:root {
+  --focus-ring:#287459;
+}
+:root[data-color-theme=dark] {
+  color-scheme:dark;
+  --paper:#18221f; --surface:#202d28; --ink:#e5eee6; --muted:#b2c1b7;
+  --line:#52635a; --teal:#99d8b2; --side:#10231f; --side-text:#edf4ed;
+  --subtle:#25352e; --selected:#344b3e; --focus-ring:#a0e0bd;
+  --action-bg:#abdab9; --action-fg:#112c20;
+  --danger-bg:#472d29; --danger-fg:#ffc0ad;
+  --warning-bg:#443820; --warning-fg:#f8d28a;
+  --accent:var(--teal); --border:var(--line);
+}
+:root[data-high-contrast=true][data-color-theme=light] {
+  --paper:#fff; --surface:#fff; --ink:#131b16; --muted:#303e34;
+  --line:#58655d; --teal:#074b32; --side:#111a15; --side-text:#fff;
+  --subtle:#f2f5f1; --selected:#cce5d4; --focus-ring:#115d9a;
+  --action-bg:#183f2b; --action-fg:#fff;
+  --danger-bg:#fce9e4; --danger-fg:#751e09;
+  --warning-bg:#fff0c5; --warning-fg:#473308;
+  --accent:var(--teal); --border:var(--line);
+}
+:root[data-high-contrast=true][data-color-theme=dark] {
+  --paper:#080c0a; --surface:#101612; --ink:#fff; --muted:#e1e8df;
+  --line:#a0afa3; --teal:#a5ffce; --side:#070b08; --side-text:#fff;
+  --subtle:#202922; --selected:#304b3b; --focus-ring:#ffdf68;
+  --action-bg:#c1ffd7; --action-fg:#09160e;
+  --danger-bg:#3e241f; --danger-fg:#ffddce;
+  --warning-bg:#372b0e; --warning-fg:#fff1ac;
+}
+
+:root:is([data-color-theme=dark],[data-high-contrast=true]) {
+  & dialog, & #taskDialog .modal-head, & .skip-link:focus, & .modal-input,
+  & .login-btn, & .folder-btn, & .wb-code, & .wb-files select, & .wb-line-form input {
+    background:var(--surface); color:var(--ink); border-color:var(--line);
+  }
+  & #canvas.is-empty {background:var(--paper)}
+  & header, & #composer, & .manager-row, & .version-controls, & .attach-btn,
+  & .answer-artifact, & .project-select {border-color:var(--line)}
+  & #composer:focus-within {border-color:var(--focus-ring)}
+  & .header-divider, & .tool-divider {background:var(--line)}
+  & #windowTabs, & .library-scopes, & .library-preview, & .attachment-text,
+  & .context-preview, & .task-detail, & .wb-files-side,
+  & .page-note, & .page-quote, & .connection-field input[readonly] {
+    background:var(--subtle); color:var(--ink); border-color:var(--line);
+  }
+  & .workspace-tab:not(.chosen), & .tab-close, & .tool-pill,
+  & .message-action, & .context-link, & .compact-action, & .answer-artifact,
+  & .git-line-number, & .git-line-link {color:var(--muted)}
+  & .message.user .bubble, & .file-chip, & .library-use, & .answer-citation,
+  & .dialog-btn, & .suggestions button, & .provider-status,
+  & #composer.is-dragging {
+    background:var(--subtle); color:var(--ink); border-color:var(--line);
+  }
+  & .suggestions svg, & .suggestions i {color:var(--teal)}
+  & .workspace-tab:hover:not(.chosen), & .tab-close:hover,
+  & .icon-btn:hover, & .folder-btn:hover, & .tool-pill:hover,
+  & .compact-action:hover, & .suggestions button:hover,
+  & .message-action:hover, & .context-link:hover, & .dialog-option:hover,
+  & .provider-row:hover, & .provider-row.selected, & .session-search-result:hover,
+  & .model-choice:hover, & .model-choice.selected, & .login-btn:hover,
+  & .command-option[aria-selected=true], & .command-option:hover,
+  & .library-link:hover, & .library-star:hover, & .library-use:hover,
+  & .answer-citation:hover, & .answer-source:hover, & .answer-link:hover,
+  & .answer-artifact:hover, & button.project-item-title:hover,
+  & .connection-nav-item:is(:hover,[aria-current=true]),
+  & #mentions button:is(:hover,[aria-selected=true]), & .task-list-row:is(:hover,:focus-visible),
+  & .workbench-tabs button:is(:hover,[aria-selected=true]), & .wb-tree-button:is(:hover,[aria-current=true]),
+  & .wb-hit:hover, & .wb-code-line[aria-current], & .git-button:hover:not(:disabled),
+  & .git-line-link:is(:hover,:focus-visible) {
+    background:var(--selected); color:var(--ink); border-color:var(--line);
+  }
+  & .dialog-btn.primary, & #send:enabled {background:var(--action-bg);color:var(--action-fg)}
+  & #send:enabled:hover {outline:2px solid var(--focus-ring);outline-offset:1px}
+  & #send:disabled {background:var(--subtle);color:var(--muted)}
+  & .provider-status.ok, & .git-line.added, & .wr-add {background:var(--selected);color:var(--ink)}
+  & .git-line.removed, & .wr-remove, & .project-confirm,
+  & .dialog-btn.danger, & .library-danger:hover {background:var(--danger-bg);color:var(--danger-fg)}
+  & .message-state.error, & .form-error, & .dialog-option.danger, & .library-danger,
+  & .project-feedback[role=alert], & .git-danger, & #deliveryNote.blocked {color:var(--danger-fg)}
+  & #notice, & .git-confirm, & .chat-find-excerpt, & #taskCount.needs-response {
+    background:var(--warning-bg);color:var(--warning-fg);
+  }
+  & .chat-find-excerpt small, & .needs-response, & .task-status.needs-response {color:var(--warning-fg)}
+  & textarea::placeholder, & input::placeholder {color:var(--muted);opacity:1}
+  & ::selection {background:var(--action-bg);color:var(--action-fg)}
+}
+:root[data-high-contrast=true] {
+  & .nav-action, & .history-heading, & .history-placeholder, & .session-open svg, & .session-pin,
+  & .session-copy .session-group, & .session-task, & .history-settings, & .history-group-filter,
+  & #sceneNav button {color:var(--side-text)}
+  & .session-row.selected, & #sceneNav [aria-pressed=true] {box-shadow:inset 0 0 0 1px var(--side-text)}
+  & .workspace-tab.chosen, & .command-option[aria-selected=true], & .model-choice.selected,
+  & .provider-row.selected, & .connection-nav-item[aria-current=true], & .workbench-tabs [aria-selected=true] {
+    box-shadow:inset 0 -2px var(--teal);
+  }
+  & .compose-tools button, & .dialog-btn, & .compact-action, & .provider-status,
+  & .suggestions button {border:1px solid var(--line)}
+  & .cx-md-codeblock {border-color:var(--line)}
+}
+:root :focus-visible {outline:2px solid var(--focus-ring);outline-offset:2px}
+/* The original composer uses a border on focus-within. Keep the keyboard
+   indicator visible when the textarea itself receives focus. */
+:root textarea:focus-visible {outline:2px solid var(--focus-ring)!important;outline-offset:1px}
+:root[data-reduced-motion=false] :is(.workspace-tab,.dialog-btn,.command-option,.tool-pill,.nav-action,.icon-btn) {
+  transition:background-color 100ms ease-out,border-color 100ms ease-out;
+}
+:root[data-reduced-motion=true] *,
+:root[data-reduced-motion=true] *::before,
+:root[data-reduced-motion=true] *::after {
+  scroll-behavior:auto!important;animation-duration:.001ms!important;
+  animation-iteration-count:1!important;transition-duration:0s!important;
+}
+@media(forced-colors:active) {
+  :root :focus-visible, :root textarea:focus-visible {outline-color:Highlight!important}
+  :root button:is([aria-selected=true],[aria-pressed=true],[aria-current=true]) {outline:1px solid Highlight}
+}
+
+#modal:has(.desktop-preferences) {width:min(530px,calc(100% - 24px))}
+.preference-group + .preference-group {margin-top:20px}
+.preference-group h3 {margin:0 0 7px;font-size:1rem;color:var(--teal)}
+.preference-row {display:grid;grid-template-columns:minmax(72px,1fr) minmax(0,1.2fr);align-items:center;gap:12px;padding:8px 0;border-bottom:1px solid var(--line)}
+.preference-row label {font-weight:550}
+.preference-select {font:inherit;min-width:0;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:6px 8px}
+.desktop-preferences .desktop-option {padding:9px 0}
+.desktop-preferences .modal-note {margin-bottom:8px}
+.preference-keys {display:grid;grid-template-columns:minmax(0,1fr) auto;gap:5px 9px;margin:0 0 14px;font-size:.88rem}
+.preference-keys dd {margin:0;text-align:end;color:var(--muted);font-family:Consolas,monospace}

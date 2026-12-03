@@ -27,11 +27,21 @@ contextBridge.exposeInMainWorld('cognix', {
     ready: () => ipcRenderer.invoke('desktop:ready'),
     update: patch => ipcRenderer.invoke('desktop:update',patch),
     action: action => ipcRenderer.invoke('desktop:action',action),
+    onSettingsChanged(listener) {
+      const callback = (_event,settings) => listener(settings);
+      ipcRenderer.on('desktop:settings',callback);
+      return () => ipcRenderer.off('desktop:settings',callback);
+    },
     onNavigate(listener) {
       const callback = (_event,action) => listener(action);
       ipcRenderer.on('desktop:navigate',callback);
       return () => ipcRenderer.off('desktop:navigate',callback);
     },
+  },
+  maintenance: {
+    info: () => ipcRenderer.invoke('maintenance:info'),
+    check: () => ipcRenderer.invoke('maintenance:check'),
+    report: () => ipcRenderer.invoke('maintenance:report'),
   },
   chooseDirectory: () => ipcRenderer.invoke('folder:choose'),
   importAttachment: (name, bytes) => ipcRenderer.invoke('files:import', name, bytes),

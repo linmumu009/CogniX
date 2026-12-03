@@ -35,15 +35,16 @@ function renderProjectContext(chat) {
   const count = files(chat).filter(file => file.projectContext).length;
   control.hidden = !api || (!chat.projectId && !state.projectCatalog?.personalMemory && !count);
   const target = provider(chat.harness).name;
-  control.textContent = '发给 ' + target + ' 的本轮上下文 · ' + (count ? '已选 ' + count + ' 项' : '未选择');
+  control.textContent = uiText('发给 '+target+' 的本轮上下文 · '+(count ? '已选 '+count+' 项' : '未选择'),
+    'Context for '+target+' · '+(count ? count+' selected' : 'None selected'));
 }
 
 function wireProjectContext() {
   $('pickProjectContext').onclick = () => {
     const chat = selected(), catalog = state.projectCatalog;
-    if (!catalog) {notice('未能读取项目上下文，请重新打开项目。'); return;}
+    if (!catalog) {notice(uiText('未能读取项目上下文，请重新打开项目。','Could not load project context. Reopen the project.')); return;}
     const project = catalog.projects.find(item => item.id === chat.projectId);
-    if (chat.projectId && !project) {notice('当前项目不可用，请重新选择项目。'); return;}
+    if (chat.projectId && !project) {notice(uiText('当前项目不可用，请重新选择项目。','This project is unavailable. Choose a project again.')); return;}
     openProjectContext(chat,project,catalog.personalMemory);
   };
 }
@@ -53,19 +54,20 @@ function openProjectContext(chat, project, personalMemory) {
   const target = provider(chat.harness).name;
   const original = new Map(files(chat).filter(f => f.projectContext?.projectId === projectId)
     .map(f => [f.projectContext.key,f]));
-  openModal('选择本轮上下文', body => {
+  openModal(uiText('选择本轮上下文','Choose context for this turn'), body => {
     const list = element('div','project-context-list');
     const error = element('p','form-error');
     error.setAttribute('role','alert');
     const summary = element('p','modal-note');
     summary.setAttribute('role','status');
     const selectedChoices = new Map();
-    const apply = button('应用到本轮','dialog-btn primary',applySelection);
+    const apply = button(uiText('应用到本轮','Apply to this turn'),'dialog-btn primary',applySelection);
     apply.disabled = true;
     const actions = element('div','dialog-actions');
-    actions.append(button('取消','dialog-btn',closeModal),apply);
-    body.append(element('p','modal-note',(project ? '项目「' + project.name + '」' : '独立对话') +
-      ' · 勾选的材料将随下一条消息发给 ' + target + '。同一 CLI 会话可能保留此前收到的内容。'),list,summary,error,actions);
+    actions.append(button(uiText('取消','Cancel'),'dialog-btn',closeModal),apply);
+    body.append(element('p','modal-note',(project ? uiText('项目「'+project.name+'」','Project “'+project.name+'”') : uiText('独立对话','Standalone chat')) +
+      uiText(' · 勾选的材料将随下一条消息发给 '+target+'。同一 CLI 会话可能保留此前收到的内容。',
+        ' · Checked items will be sent to '+target+' with your next message. An existing CLI session may retain earlier context.')),list,summary,error,actions);
     const current = () => list.isConnected && $('modal').open &&
       selected() === chat && (chat.projectId || null) === projectId;
     let preview, previewButton;
@@ -74,8 +76,9 @@ function openProjectContext(chat, project, personalMemory) {
     const report = err => {error.textContent = String(err.message || err).replace(/^Error invoking remote method '[^']+': (Error: )?/, '');};
     function selectionSummary() {
       const other = files(chat).filter(f => !f.projectContext).length;
-      summary.textContent = '已选 ' + selectedChoices.size + ' 项上下文' +
-        (other ? '，另有 ' + other + ' 份草稿附件' : '') + '。每轮最多 5 份，文字合计 256 KiB。';
+      summary.textContent = uiText('已选 '+selectedChoices.size+' 项上下文',selectedChoices.size+' context items selected') +
+        (other ? uiText('，另有 '+other+' 份草稿附件',', plus '+other+' draft attachments') : '') +
+        uiText('。每轮最多 5 份，文字合计 256 KiB。','. Each turn supports five attachments and 256 KiB of text.');
     }
 
     async function togglePreview(row, control, choice) {
@@ -86,7 +89,7 @@ function openProjectContext(chat, project, personalMemory) {
       if (wasOpen) return;
       previewButton = control;
       control.setAttribute('aria-expanded','true');
-      const pane = element('div','project-context-preview','正在读取…');
+      const pane = element('div','project-context-preview',uiText('正在读取…','Loading…'));
       preview = pane;
       row.append(pane);
       try {
@@ -119,9 +122,15 @@ function openProjectContext(chat, project, personalMemory) {
         error.textContent = '';
         selectionSummary();
       };
-      label.append(check,element('span','',choice.label));
-      const control = button('预览','message-action',() => togglePreview(row,control,choice));
-      control.setAttribute('aria-label','预览' + choice.label);
+      // Translate the application-owned label before its separator, leaving titles and filenames intact.
+      const split = choice.label.indexOf(' · ');
+      const prefix = split < 0 ? choice.label : choice.label.slice(0,split);
+      const labels = {'项目指令':'Project instructions','项目记忆':'Project memory','个人记忆':'Personal memory',
+        '共享资料':'Shared material','回答来源':'Reply source','Space 页面':'Space page','已选快照':'Selected snapshot'};
+      const display = uiText(prefix,labels[prefix])+(split < 0 ? '' : choice.label.slice(split));
+      label.append(check,element('span','',display));
+      const control = button(uiText('预览','Preview'),'message-action',() => togglePreview(row,control,choice));
+      control.setAttribute('aria-label',uiText('预览','Preview ') + display);
       control.setAttribute('aria-expanded','false');
       row.append(label,control);
       list.append(row);
@@ -130,7 +139,7 @@ function openProjectContext(chat, project, personalMemory) {
     async function populate() {
       let items = [];
       if (project?.materialIds.length) {
-        list.textContent = '正在读取共享资料…';
+        list.textContent = uiText('正在读取共享资料…','Loading shared materials…');
         try {items = (await api.libraryList()).items;}
         catch (err) {report(err);}
         if (!current()) return;
@@ -142,14 +151,14 @@ function openProjectContext(chat, project, personalMemory) {
         if (!available.has(key)) choices.push({key,label:'已选快照 · ' + file.name});
       }
       for (const choice of choices) addChoice(choice);
-      if (!choices.length) list.append(element('p','modal-note','暂无可选内容。可在「项目与 Space」中添加资料或填写记忆。'));
+      if (!choices.length) list.append(element('p','modal-note',uiText('暂无可选内容。可在「项目与 Space」中添加资料或填写记忆。','No context is available. Add materials or memory in Projects and Spaces.')));
       selectionSummary();
       apply.disabled = false;
     }
 
     async function applySelection() {
       if (!current() || apply.disabled) return;
-      if (selectedChoices.size > maxAttachments) {error.textContent = '每条消息最多添加 5 份材料。'; return;}
+      if (selectedChoices.size > maxAttachments) {error.textContent = uiText('每条消息最多添加 5 份材料。','A message can include up to five attachments.'); return;}
       apply.disabled = true;
       list.inert = true;
       error.textContent = '';

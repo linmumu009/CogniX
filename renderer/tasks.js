@@ -71,14 +71,14 @@ const CognixTasks = (() => {
     if (!reply) return;
     const blocked = !chat.draft.trim() || Boolean(files(chat).length || jobsFor(chat).length) || !current;
     const count = waiting(reply).length;
-    $('turnProgress').textContent = count ? '待处理 · '+count : reply.queuedFollowup ? '查看已排队的追问' : '查看运行进度';
+    $('turnProgress').textContent = count ? uiText('待处理')+' · '+count : reply.queuedFollowup ? uiText('查看已排队的追问') : uiText('查看运行进度');
     $('turnProgress').onclick = () => open(chat.id,reply.id);
     $('queueFollowup').hidden = !current || Boolean(reply.queuedFollowup);
     $('queueFollowup').disabled = blocked || pendingActions.has('compose:'+reply.id);
-    $('queueFollowup').title = '将输入框中的文字排在本轮回复之后';
+    $('queueFollowup').title = uiText('将输入框中的文字排在本轮回复之后');
     $('steerTurn').hidden = !current || !reply.canSteer;
     $('steerTurn').disabled = blocked || pendingActions.has('compose:'+reply.id);
-    $('steerTurn').title = '将输入框中的文字发送给正在运行的智能体';
+    $('steerTurn').title = uiText('将输入框中的文字发送给正在运行的智能体');
   }
 
   async function submitText(steer) {
@@ -96,13 +96,13 @@ const CognixTasks = (() => {
         if (selected() === chat) {$('prompt').value='';sizePrompt();}
       }
       await queueSync(true);
-      if (selected() === chat) notice(steer ? '智能体已接收本轮引导。' : '追问已排队。');
+      if (selected() === chat) notice(steer ? uiText('智能体已接收本轮引导。') : uiText('追问已排队。'));
     } catch (error) {notice(error.message || '操作未完成，请重试。');}
     finally {pendingActions.delete(key);syncSend();sync();}
   }
 
   const findChat = id => state.chats.find(chat => chat.id === id);
-  const status = reply => waiting(reply).length ? '待处理' : states[reply.status] || reply.status;
+  const status = reply => waiting(reply).length ? uiText('待处理') : uiText(states[reply.status] || reply.status);
   const clock = time => Number.isFinite(time) ? new Date(time).toLocaleString(undefined,{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'}) : '';
   const questionFor = (chat,reply) => chat.messages.find(m => m.id === reply.parentId)?.text || chat.title;
   function collect() {
@@ -128,7 +128,7 @@ const CognixTasks = (() => {
       total++;needs += waiting(m).length;
     }
     const count = $('taskCount');
-    count.hidden = !total;count.textContent = needs ? needs+' 待处理' : String(total);
+    count.hidden = !total;count.textContent = needs ? uiText('{n} 待处理','{n} pending').replace('{n}',needs) : String(total);
     count.classList.toggle('needs-response',Boolean(needs));
     if ($('taskDialog').open) draw();
   }
@@ -138,57 +138,57 @@ const CognixTasks = (() => {
     if (goalFor) return;
     const chat = detail && findChat(detail.chatId), reply = chat?.messages.find(m => m.id === detail.replyId);
     if (reply) {drawDetail(body,chat,reply);return;}
-    detail=null;layout=null;$('taskTitle').textContent='任务运行';
+    detail=null;layout=null;$('taskTitle').textContent=uiText('任务运行');
     const rows = collect();
     const signature = JSON.stringify([selected()?.id,supportsGoals(selected()),rows.map(({chat,reply}) =>
       [reply.id,chat.title,status(reply),reply.queuedFollowup?.id])]);
     if (signature === lastList) return;
     lastList=signature;body.replaceChildren();
-    if (supportsGoals(selected())) body.append(button('管理 Qwen 持续目标','dialog-btn',() => openGoal(selected())));
-    if (!rows.length) {body.append(element('p','modal-note','开始一段对话后，可以在这里查看本机运行记录。'));return;}
+    if (supportsGoals(selected())) body.append(button(uiText('管理 Qwen 持续目标'),'dialog-btn',() => openGoal(selected())));
+    if (!rows.length) {body.append(element('p','modal-note',uiText('开始一段对话后，可以在这里查看本机运行记录。')));return;}
     for (const {chat,reply} of rows) {
       const row = button('','task-list-row',() => open(chat.id,reply.id));
       row.dataset.replyId = reply.id;
       const text = element('span','task-summary');
       text.append(element('strong','',chat.title),element('small','',questionFor(chat,reply).slice(0,120)));
       row.append(text,element('span',waiting(reply).length ? 'task-status needs-response' : 'task-status',
-        status(reply)+(reply.queuedFollowup ? ' · 已排队' : '')));
+        status(reply)+(reply.queuedFollowup ? uiText(' · 已排队',' · queued') : '')));
       body.append(row);
     }
   }
 
   function openGoal(chat) {
     goalFor=chat.id;
-    const body=$('taskBody');body.replaceChildren();$('taskTitle').textContent='Qwen 持续目标';
-    body.append(button('全部任务','library-link',() => open()),element('h3','task-question',chat.title));
+    const body=$('taskBody');body.replaceChildren();$('taskTitle').textContent=uiText('Qwen 持续目标');
+    body.append(button(uiText('全部任务'),'library-link',() => open()),element('h3','task-question',chat.title));
     const form=element('form','task-goal');
     const action=element('select','modal-input'), objective=element('textarea','modal-input');
-    const actionLabel=element('label','task-input','操作'), goalLabel=element('label','task-input','目标内容');
-    for (const [id,title] of [['set','设置或替换目标'],['','查看目标状态'],['edit','修改目标'],['pause','暂停目标'],['resume','继续目标'],['clear','清除目标']]) {
+    const actionLabel=element('label','task-input',uiText('操作')), goalLabel=element('label','task-input',uiText('目标内容'));
+    for (const [id,title] of [['set',uiText('设置或替换目标')],['',uiText('查看目标状态')],['edit',uiText('修改目标')],['pause',uiText('暂停目标')],['resume',uiText('继续目标')],['clear',uiText('清除目标')]]) {
       const option=new Option(title,id);option.disabled=!chat.messages.length && id !== 'set';action.append(option);
     }
     action.id='goalOperation';objective.id='goalObjective';objective.maxLength=8000;objective.rows=3;
     actionLabel.append(action);goalLabel.append(objective);
     const preview=element('pre','task-detail'),feedback=element('p','task-feedback');feedback.setAttribute('role','status');
-    const saveCommand=element('button','dialog-btn primary','放入对话草稿');saveCommand.type='submit';
+    const saveCommand=element('button','dialog-btn primary',uiText('放入对话草稿'));saveCommand.type='submit';
     const command=() => ['/goal',action.value,...(goalLabel.hidden ? [] : [objective.value.trim()])].filter(Boolean).join(' ');
     const update=() => {
       goalLabel.hidden=!['set','edit'].includes(action.value);objective.required=!goalLabel.hidden;
       preview.textContent=command();feedback.textContent='';
     };
     action.onchange=objective.oninput=update;update();
-    const help='目标由 Qwen Code 保存在原生会话中。先将命令放入草稿，在对话中确认并发送。';
+    const help=uiText('目标由 Qwen Code 保存在原生会话中。先将命令放入草稿，在对话中确认并发送。');
     form.append(element('p','modal-note',help),actionLabel,goalLabel,preview,saveCommand,feedback);body.append(form);
     form.onsubmit=async event => {
       event.preventDefault();
       const c=findChat(goalFor);
-      if (!c || !supportsGoals(c)) {feedback.textContent='此对话的 Qwen 连接已更改。';return;}
-      if (activeIn(c.id) || reservations.has(c.id)) {feedback.textContent='请在当前轮结束后发送目标命令。';return;}
-      if (c.draft || files(c).length || jobsFor(c).length) {feedback.textContent='当前对话已有草稿或附件，请先在对话中处理。';return;}
-      if (/\r|\n/.test(command())) {feedback.textContent='请把目标写成一行。';return;}
+      if (!c || !supportsGoals(c)) {feedback.textContent=uiText('此对话的 Qwen 连接已更改。');return;}
+      if (activeIn(c.id) || reservations.has(c.id)) {feedback.textContent=uiText('请在当前轮结束后发送目标命令。');return;}
+      if (c.draft || files(c).length || jobsFor(c).length) {feedback.textContent=uiText('当前对话已有草稿或附件，请先在对话中处理。');return;}
+      if (/\r|\n/.test(command())) {feedback.textContent=uiText('请把目标写成一行。');return;}
       const previous=currentWorkspacePath(c).at(-1);
       if (!previous?.sessionId && !previous?.goalSessionId && (c.messages.length || action.value !== 'set')) {
-        feedback.textContent='此版本没有可续接的原生会话。请回到可续接版本，或在新对话设置目标。';return;
+        feedback.textContent=uiText('此版本没有可续接的原生会话。请回到可续接版本，或在新对话设置目标。');return;
       }
       c.draft=command();
       $('taskDialog').close();openChat(c.id);await save(true);
@@ -197,19 +197,19 @@ const CognixTasks = (() => {
 
   function drawDetail(body,chat,reply) {
     if (!layout) {
-      body.replaceChildren();$('taskTitle').textContent='运行记录';
+      body.replaceChildren();$('taskTitle').textContent=uiText('运行记录');
       const bar = element('div','task-bar');
-      const go = button('打开对话','library-link',() => {
+      const go = button(uiText('打开对话'),'library-link',() => {
         $('taskDialog').close();
         try {openProjectSource(chat.id,reply.id);} catch(error) {notice(error.message);}
       });
-      bar.append(button('全部任务','library-link',() => open()),go);
-      if (supportsGoals(chat)) bar.append(button('管理 Qwen 持续目标','library-link',() => openGoal(chat)));
+      bar.append(button(uiText('全部任务'),'library-link',() => open()),go);
+      if (supportsGoals(chat)) bar.append(button(uiText('管理 Qwen 持续目标'),'library-link',() => openGoal(chat)));
       const title = element('h3','task-question',questionFor(chat,reply).slice(0,500));
       const scope = element('p','modal-note task-scope',[provider(reply.harness || chat.harness).name,
         reply.providerName || reply.providerId,reply.model,reply.taskWorkspace,clock(reply.startedAt)].filter(Boolean).join(' · '));
       const stateText = element('p','task-state');
-      const steps = element('ol','task-steps');steps.setAttribute('aria-label','运行步骤');
+      const steps = element('ol','task-steps');steps.setAttribute('aria-label',uiText('运行步骤'));
       const queueBox = element('section','task-queue');
       const feedback = element('p','task-feedback');feedback.setAttribute('role','status');
       body.append(bar,title,scope,stateText,steps,queueBox,feedback);
@@ -217,7 +217,7 @@ const CognixTasks = (() => {
     }
     const {records,steps,stateText,queueBox}=layout;
     const omitted = reply.omittedSteps ? ' · 另有 '+reply.omittedSteps+' 条较早记录已省略' : '';
-    stateText.textContent = status(reply)+' · '+entries(reply).length+' 条记录'+omitted;
+    stateText.textContent = status(reply)+' · '+entries(reply).length+uiText(' 条记录',' records')+omitted;
     const retained = new Set();
     for (const item of entries(reply)) {
       retained.add(item.id);
@@ -240,7 +240,7 @@ const CognixTasks = (() => {
     const row = element('li','task-step');
     row.dataset.kind=item.kind;row.dataset.state=item.status;
     const line = element('div','task-step-head');
-    line.append(element('strong','',item.title || labels[item.kind]),element('small','',outcomes[item.outcome] || states[item.status] || ''));
+    line.append(element('strong','',item.title || uiText(labels[item.kind])),element('small','',uiText(outcomes[item.outcome] || states[item.status] || '')));
     row.append(line);
     if (item.detail) row.append(element('pre','task-detail',item.detail));
     if (item.status !== 'waiting' || reply.status !== 'pending' || !item.requestId) return row;
@@ -258,20 +258,20 @@ const CognixTasks = (() => {
         await api.controlRun(reply.pendingRunId,{type:'respond',requestId:item.requestId,decision,
           ...(decision === 'answer' ? {answers} : {})});
         inputs.forEach(field => {field.value='';});
-        if (controls.isConnected) controls.replaceChildren(element('span','modal-note','已提交，等待智能体确认。'));
+        if (controls.isConnected) controls.replaceChildren(element('span','modal-note',uiText('已提交，等待智能体确认。')));
       } catch (error) {
         if (controls.isConnected && layout) layout.feedback.textContent = error.message || '答复未提交。';
       } finally {controls.inert=false;pendingActions.delete(key);}
     };
     if (item.kind === 'approval') {
-      controls.append(button('允许本次','dialog-btn',() => submit('allow')),button('拒绝本次','dialog-btn',() => submit('deny')));
+      controls.append(button(uiText('允许本次'),'dialog-btn',() => submit('allow')),button(uiText('拒绝本次'),'dialog-btn',() => submit('deny')));
     } else if (item.kind === 'question') {
       for (const q of item.questions || []) {
         const label = element('label','task-input',q.question || q.header);
         const options = Array.isArray(q.options) ? q.options : [];
         let field;
         if (options.length && !q.isOther && !q.isSecret) {
-          field=element('select','modal-input');field.append(new Option('请选择',''));
+          field=element('select','modal-input');field.append(new Option(uiText('请选择'),''));
           for (const option of options) field.append(new Option(option.label+(option.description ? ' · '+option.description : ''),option.label));
         } else {
           field=element('input','modal-input');field.type=q.isSecret ? 'password' : 'text';field.maxLength=8000;
@@ -285,16 +285,16 @@ const CognixTasks = (() => {
         field.setAttribute('aria-label',q.question || q.header);field.required=true;
         inputs.set(q.id,field);label.append(field);controls.append(label);
       }
-      controls.append(button('提交答复','dialog-btn primary',() => submit('answer')));
+      controls.append(button(uiText('提交答复'),'dialog-btn primary',() => submit('answer')));
     }
     row.append(controls);return row;
   }
 
   function drawQueue(box,chat,reply) {
     const queued=reply.queuedFollowup;
-    if (reply.status === 'pending') box.append(button('停止生成','dialog-btn',() => stopTurn(reply.pendingRunId)));
+    if (reply.status === 'pending') box.append(button(uiText('停止生成'),'dialog-btn',() => stopTurn(reply.pendingRunId)));
     if (!queued) return;
-    box.append(element('h3','model-heading','已排队的追问'),element('p','task-queued-text',queued.text));
+    box.append(element('h3','model-heading',uiText('已排队的追问')),element('p','task-queued-text',queued.text));
     const remove = () => api.queueRun({action:'remove',chatId:chat.id,replyId:reply.id,queueId:queued.id});
     const action = fn => async () => {
       box.inert=true;
@@ -303,15 +303,15 @@ const CognixTasks = (() => {
       finally {box.inert=false;sync();}
     };
     if (reply.status !== 'pending' && chat.headId === reply.id && !activeIn(chat.id))
-      box.append(button('发送排队追问','dialog-btn',action(() => startQueuedTurn(chat,reply,message => {
+      box.append(button(uiText('发送排队追问'),'dialog-btn',action(() => startQueuedTurn(chat,reply,message => {
         if (layout) layout.feedback.textContent=message;
       }))));
-    if (reply.status !== 'pending') box.append(button('复制到草稿','dialog-btn',action(async () => {
+    if (reply.status !== 'pending') box.append(button(uiText('复制到草稿'),'dialog-btn',action(async () => {
       chat.draft = [chat.draft,queued.text].filter(Boolean).join('\n');
       if (!await save(true)) throw new Error('草稿保存失败。');
       await remove();$('taskDialog').close();openChat(chat.id);
     })));
-    box.append(button('移出队列','dialog-btn',action(remove)));
+    box.append(button(uiText('移出队列'),'dialog-btn',action(remove)));
   }
 
   function wire() {

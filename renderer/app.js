@@ -48,7 +48,11 @@ function button(label, cls, action) {
   const b = element('button', cls, label); b.type = 'button';
   b.addEventListener('click',action); return b;
 }
-function mark(p) {return element('span','provider-mark ' + p.id,p.mark);}
+function mark(p) {
+  const badge = element('span','provider-mark ' + p.id,p.mark);
+  badge.setAttribute('aria-hidden','true');
+  return badge;
+}
 function iconButton(name, label, cls, action) {
   const b = button('',cls,action); b.append(CognixIcon(name));
   b.title = label; b.setAttribute('aria-label',label); return b;
@@ -98,10 +102,13 @@ async function synchronize(refresh) {
   merged.selected = keep;
   baseline = {...disk,selected:merged.chats.some(c => c.id === sent.selected) ? sent.selected : keep};
   if (!CognixStateSync.equal(merged,now)) {
+    const previouslyPending = selected()?.messages.findLast(m => m.status === 'pending')?.id;
     state.chats = reconcileRows(state.chats,merged.chats,true);
     pendingFiles.clear();
     for (const chat of state.chats) if (chat.draftFiles?.length) pendingFiles.set(chat.id,chat.draftFiles);
     state.selected = keep; state.modelDefaults = merged.modelDefaults || {}; state.historySort = merged.historySort || 'recent';
+    const finished = previouslyPending && selected()?.messages.find(m => m.id === previouslyPending);
+    if (document.hasFocus() && finished && finished.status !== 'pending') announceReply(finished);
     if (!selected()) {
       const chat = createChat(state.modelDefaults.codex);state.chats.unshift(chat);state.selected=chat.id;save();
     }
@@ -220,12 +227,41 @@ function updateSettings(changes) {
 }
 function renderSidebar() {
   const current = selected(), project = projectFor(current);
-  $('currentProjectLabel').textContent = project ? project.name : '项目与 Space';
-  $('openProjects').title = project ? '管理或切换项目 · '+project.name : '管理或切换项目';
-  $('historyHeading').textContent = project ? '项目内对话' : '普通对话';
+  $('currentProjectLabel').textContent = project ? project.name : uiText('项目与 Space');
+  $('openProjects').title = project ? '管理或切换项目 · '+project.name : uiText('管理或切换项目');
+  $('historyHeading').textContent = project ? uiText('项目内对话') : uiText('普通对话');
   if (current) window.CognixHistory.renderList(current);
 }
+// Restore the focused reply or action after a stream update or a peer save.
+function rememberMessageFocus() {
+  const focus = document.activeElement, row = focus?.closest('#messages .message');
+  if (!row) return null;
+  const action = focus.matches('button,a[href]') ? focus : null;
+  return {id:row.id,name:action && (action.getAttribute('aria-label') || action.textContent)};
+}
+function restoreMessageFocus(saved) {
+  if (!saved || document.activeElement !== document.body) return;
+  const row = document.getElementById(saved.id);
+  if (!row) return;
+  const action = saved.name && [...row.querySelectorAll('button:not(:disabled),a[href]')].find(el =>
+    (el.getAttribute('aria-label') || el.textContent) === saved.name);
+  (action || row).focus({preventScroll:true});
+}
+function announceReply(reply) {
+  $('announcer').textContent = reply.status === 'done' ?
+    uiText('回复已完成。按 F6 阅读。','Reply complete. Press F6 to read it.') : reply.note;
+}
+function readLatestReply() {
+  const reply = conversationPath(selected()).findLast(m => m.role === 'assistant');
+  const row = reply && document.getElementById('message-'+reply.id);
+  if (!row) {
+    notice(uiText('当前对话还没有回复。','There are no replies in this conversation yet.'));
+    $('prompt').focus();return;
+  }
+  row.focus({preventScroll:true});row.scrollIntoView({block:'nearest'});
+}
 function renderMessages() {
+  const bookmark = rememberMessageFocus();
   const chat = selected(), box = $('messages'); box.replaceChildren();
   const path = conversationPath(chat);
   window.CognixAnswerResults.sync(chat,path);
@@ -233,8 +269,9 @@ function renderMessages() {
     const row = element('article','message ' + m.role);
     row.dataset.id = m.id;
     row.id = 'message-' + m.id;
+    row.tabIndex = -1;
     if (m.role === 'user') {
-      row.setAttribute('aria-label','你'); const body = element('div','user-body');
+      row.setAttribute('aria-label',uiText('你')); const body = element('div','user-body');
       body.append(element('div','bubble',m.text));
       if (m.files?.length) {
         const list = element('div','file-names');
@@ -243,14 +280,14 @@ function renderMessages() {
           const chip = snapshot
             ? button(name,'file-chip',() => showAttachment(snapshot,chat,true))
             : element('span','file-chip',name);
-          chip.title = snapshot ? '查看消息中的附件快照' : '旧记录只保存了文件名';
+          chip.title = snapshot ? uiText('查看消息中的附件快照') : uiText('旧记录只保存了文件名');
           list.append(chip);
         });
         body.append(list);
       }
       if (!m.inherited) {
         const actions = element('div','message-actions');
-        actions.append(messageAction('编辑消息',() => reviseTurn(chat,m)));
+        actions.append(messageAction(uiText('编辑消息'),() => reviseTurn(chat,m)));
         addVersionControls(actions,chat,m);
         body.append(actions);
       }
@@ -259,12 +296,18 @@ function renderMessages() {
       const p = provider(m.harness || chat.harness), label = element('div','message-label');
       label.append(mark(p),element('span','',p.name));
       if (m.providerId) label.append(element('span','history-label',(m.providerName || m.providerId)+' · '+m.model));
-      if (m.inherited) label.append(element('span','history-label','来自原对话'));
-      row.append(label,element('div','message-content'),element('div','message-state'),element('div','message-actions'));
+      if (m.inherited) label.append(element('span','history-label',uiText('来自原对话')));
+      label.id = row.id+'-author';
+      row.setAttribute('aria-labelledby',label.id);
+      const content = element('div','message-content'), status = element('div','message-state');
+      content.id = row.id+'-reply'; status.id = row.id+'-state';
+      row.setAttribute('aria-describedby',content.id+' '+status.id);
+      row.append(label,content,status,element('div','message-actions'));
       updateAssistant(row,chat,m);
     }
     box.append(row);
   }
+  restoreMessageFocus(bookmark);
 }
 function messageAction(label, action) {
   return button(label,'message-action',action);
@@ -276,16 +319,16 @@ function addVersionControls(actions,chat,message) {
   const index = versions.indexOf(message);
   const picker = element('div','version-controls');
   picker.setAttribute('role','group');
-  picker.setAttribute('aria-label',message.role === 'user' ? '提问版本' : '回答版本');
-  const previous = iconButton('chevron-left','上一版本','icon-btn',() => move(-1));
-  const next = iconButton('chevron-right','下一版本','icon-btn',() => move(1));
+  picker.setAttribute('aria-label',message.role === 'user' ? uiText('提问版本') : uiText('回答版本'));
+  const previous = iconButton('chevron-left',uiText('上一版本'),'icon-btn',() => move(-1));
+  const next = iconButton('chevron-right',uiText('下一版本'),'icon-btn',() => move(1));
   previous.disabled = index === 0;
   next.disabled = index === versions.length-1;
   picker.append(previous,element('span','version-count',(index+1)+' / '+versions.length),next);
   actions.append(picker);
 
   function move(offset) {
-    if (activeIn(chat.id)) {notice('请先停止生成或等待回复结束。');return;}
+    if (activeIn(chat.id)) {notice(uiText('请先停止生成或等待回复结束。'));return;}
     const id = versions[index+offset].id;
     selectVersion(chat,id);
     render();
@@ -300,38 +343,40 @@ function addVersionControls(actions,chat,message) {
 }
 
 function updateAssistant(row,chat,m) {
+  const bookmark = row.contains(document.activeElement) ? rememberMessageFocus() : null;
   const content = row.querySelector('.message-content'), status = row.querySelector('.message-state');
   const actions = row.querySelector('.message-actions');
   content.classList.toggle('live',m.status === 'pending');
   if (m.status === 'pending' || !window.CognixMarkdown) content.textContent = m.text;
   else window.CognixAnswerResults.render(content,chat,m);
-  const runtimeNote = m.note || (m.status === 'pending' && !m.text ? '正在等待回复…':'');
+  const runtimeNote = m.note || (m.status === 'pending' && !m.text ? uiText('正在等待回复…'):'');
   status.textContent = [m.contextNote,runtimeNote,m.artifactNote].filter(Boolean).join(' · ');
   status.classList.toggle('error',m.status === 'error');
   status.hidden = !status.textContent;
   actions.replaceChildren();
   if (Array.isArray(m.timeline)) {
     const waiting = CognixTasks.waiting(m);
-    const record = messageAction('运行记录',() => CognixTasks.open(chat.id,m.id));
+    const record = messageAction(uiText('运行记录'),() => CognixTasks.open(chat.id,m.id));
     if (waiting.length) record.classList.add('needs-response');
     actions.append(record);
-    if (waiting.length) actions.append(messageAction('待处理 · '+waiting.length,() => CognixTasks.open(chat.id,m.id)));
+    if (waiting.length) actions.append(messageAction(uiText('待处理')+' · '+waiting.length,() => CognixTasks.open(chat.id,m.id)));
   }
-  if (m.text && m.status !== 'pending') actions.append(iconButton('copy','复制回复','icon-btn',async () => {
-    try {await navigator.clipboard.writeText(m.text);notice('已复制回复。');}
-    catch {notice('无法访问剪贴板，请选中文字后复制。');}
+  if (m.text && m.status !== 'pending') actions.append(iconButton('copy',uiText('复制回复'),'icon-btn',async () => {
+    try {await navigator.clipboard.writeText(m.text);notice(uiText('已复制回复。'));}
+    catch {notice(uiText('无法访问剪贴板，请选中文字后复制。'));}
   }));
-  if (m.status === 'pending') return;
-  if (m.reviewId) actions.append(messageAction('审阅本轮改动',() => window.CognixWorkspace.open('review',m.reviewId)));
+  if (m.status === 'pending') {restoreMessageFocus(bookmark);return;}
+  if (m.reviewId) actions.append(messageAction(uiText('审阅本轮改动'),() => window.CognixWorkspace.open('review',m.reviewId)));
   if (!m.inherited) {
     const question = chat.messages.find(message => message.id === m.parentId);
-    if (question?.role === 'user') actions.append(messageAction('重试回复',() => reviseTurn(chat,question,true)));
+    if (question?.role === 'user') actions.append(messageAction(uiText('重试回复'),() => reviseTurn(chat,question,true)));
     addVersionControls(actions,chat,m);
   }
   if (m.status === 'done' && m.text) {
-    actions.append(messageAction('从这里继续',() => chooseBranch(chat,m.id)));
-    if (projectFor(chat) && !m.inherited) actions.append(messageAction('保存为项目来源',e => saveProjectAnswer(chat,m,e.currentTarget)));
+    actions.append(messageAction(uiText('从这里继续'),() => chooseBranch(chat,m.id)));
+    if (projectFor(chat) && !m.inherited) actions.append(messageAction(uiText('保存为项目来源'),e => saveProjectAnswer(chat,m,e.currentTarget)));
   }
+  restoreMessageFocus(bookmark);
 }
 function renderFiles() {
   showMaterials(selected());
@@ -345,7 +390,7 @@ function syncSend() {
     jobsFor(c).length > 0 || blockedImage || (!c.draft.trim() && !files(c).length));
   $('send').dataset.mode = running ? 'stop':'send';
   $('send').replaceChildren(CognixIcon(running ? 'stop':'arrow-up'));
-  const label = running ? '停止生成':'发送消息'; $('send').setAttribute('aria-label',label); $('send').title = label;
+  const label = running ? uiText('停止生成'):uiText('发送消息'); $('send').setAttribute('aria-label',label); $('send').title = label;
   for (const id of ['pickFolder','pickModel','pickHarness']) {
     $(id).disabled = !ready || reservations.has(c.id) || Boolean(running) || Boolean(c.messages.length && jobsFor(c).length);
   }
@@ -354,26 +399,30 @@ function syncSend() {
 function sizePrompt() {const t = $('prompt');t.style.height = 'auto';t.style.height = Math.min(160,Math.max(55,t.scrollHeight)) + 'px';}
 function render() {
   const c = selected(); if (!c) return;
+  const reading = document.activeElement?.closest('#messages .message');
+  const readingOffset = $('thread').scrollTop;
   renderSidebar();
-  $('pageTitle').textContent = c.title; document.title = c.title + ' · CogniX';
+  const displayTitle = !c.messages.length && c.title === '新对话' ? uiText('新对话') : c.title;
+  $('pageTitle').textContent = displayTitle; document.title = displayTitle + ' · CogniX';
   $('archivedChat').hidden = !c.archived;
   $('findInChat').disabled = !c.messages.length;
   $('folderName').textContent = c.cwd ? (c.cwd.split(/[\\/]/).filter(Boolean).pop() || c.cwd) :
-    (c.projectId ? '项目默认目录' : '选择工作目录');
-  $('pickFolder').title = c.cwd || (c.projectId ? '使用此项目专属的本机目录，点击可选择其他目录' : '选择工作目录');
+    (c.projectId ? uiText('项目默认目录') : uiText('选择工作目录'));
+  $('pickFolder').title = c.cwd || (c.projectId ? uiText('使用此项目专属的本机目录，点击可选择其他目录') : uiText('选择工作目录'));
   $('prompt').value = c.draft; sizePrompt();
   const p = provider(c.harness);
   $('currentMark').className = 'provider-mark ' + p.id; $('currentMark').textContent = p.mark;
   $('currentHarness').textContent = p.name;
   const connection = chatConnection(c.providerId);
-  $('currentModel').textContent = c.providerId ? (connection?.name || c.providerId)+' / '+connectionModelLabel(connection,c.model) : c.model || '默认模型';
-  $('pickModel').title = c.providerId ? $('currentModel').textContent : c.model || '使用智能体默认模型';
+  $('currentModel').textContent = c.providerId ? (connection?.name || c.providerId)+' / '+connectionModelLabel(connection,c.model) : c.model || uiText('默认模型');
+  $('pickModel').title = c.providerId ? $('currentModel').textContent : c.model || uiText('使用智能体默认模型');
   const empty = !c.messages.length;
   $('canvas').classList.toggle('is-empty',empty);$('welcome').hidden = !empty;$('suggestions').hidden = !empty;$('thread').hidden = empty;
   const pendingContext = !c.contextStart && c.messages.length > 0 && c.messages.every(m => m.inherited);
   $('branchContext').hidden = !pendingContext;
   if (pendingContext) $('branchContext').textContent = '查看将发给 '+p.name+' 的对话节选';
-  renderMessages();renderFiles();syncSend();$('thread').scrollTop = $('thread').scrollHeight;
+  renderMessages();renderFiles();syncSend();
+  $('thread').scrollTop = reading && document.getElementById(reading.id) ? readingOffset : $('thread').scrollHeight;
   window.CognixChatSearch.sync();
   window.CognixNavigation?.sync();
   CognixTasks.sync();
@@ -382,16 +431,16 @@ function openModal(title,build) {
   if (!$('modal').open) modalFocus = document.activeElement;
   $('modalTitle').textContent = title;$('modalBody').replaceChildren();build($('modalBody'));
   if (!$('modal').open) $('modal').showModal();
-  ($('modalBody').querySelector('input,button') || $('closeModal')).focus();
+  ($('modalBody').querySelector('input:not([hidden]):not(:disabled),select:not(:disabled),button:not(:disabled),textarea:not(:disabled)') || $('closeModal')).focus();
 }
 function closeModal(){ $('modal').close(); }
 function statusInfo(p) {
   const data = availability.get(p.id);
-  return {ok:data?.available === true, text:data ? (data.available ? '已检测到':'不可用') : '未检测',
+  return {ok:data?.available === true, text:data ? (data.available ? uiText('已检测到'):uiText('不可用')) : uiText('未检测'),
     detail:[data?.detail || detectionError, data?.version].filter(Boolean).join(' · ')};
 }
 async function detect() {
-  if (!api) {detectionError = '请在 CogniX 桌面应用中检测本机 CLI。';return;}
+  if (!api) {detectionError = uiText('请在 CogniX 桌面应用中检测本机 CLI。');return;}
   try {
     const rows = await api.listHarnesses(); availability = new Map(rows.map(r => [r.id,r]));detectionError = '';
   } catch(e) {availability.clear();detectionError = String(e.message || e);}
@@ -403,8 +452,8 @@ function providerRow(p,click) {
   info.append(element('b','',p.name));row.append(mark(p),info,element('span','provider-status' + (s.ok?' ok':''),s.text));return row;
 }
 function chooseHarness() {
-  openModal('选择智能体',body => {
-    if (selected().messages.length) body.append(element('p','modal-note','可带上最近问答，或用新的智能体开启空白对话。'));
+  openModal(uiText('选择智能体'),body => {
+    if (selected().messages.length) body.append(element('p','modal-note',uiText('可带上最近问答，或用新的智能体开启空白对话。')));
     for (const p of providers) {
       const row = providerRow(p,() => {
         const c = selected();
@@ -419,7 +468,7 @@ function chooseHarness() {
 async function installHarness(p) {
   if (installing || !installable.has(p.id)) return;
   const refreshManager = () => {
-    if ($('modal').open && $('modalTitle').textContent==='智能体管理') showManager();
+    if ($('modal').open && $('manageProviders')) showManager();
   };
   installing=p.id;
   installFeedback.delete(p.id);
@@ -436,22 +485,22 @@ async function installHarness(p) {
   }
 }
 function showManager() {
-  openModal('智能体管理',body => {
+  openModal(uiText('智能体管理'),body => {
     if (api?.providers) {
-      const settings = button('模型供应商','dialog-btn',() => openProviderSettings());
+      const settings = button(uiText('模型供应商'),'dialog-btn',() => openProviderSettings());
       settings.id = 'manageProviders'; body.append(settings);
     }
-    body.append(element('p','modal-note','CogniX 可使用随应用提供的 CLI 或系统已安装的 CLI。首次使用可打开官方 CLI，在其窗口中完成登录。'));
+    body.append(element('p','modal-note',uiText('CogniX 可使用随应用提供的 CLI 或系统已安装的 CLI。首次使用可打开官方 CLI，在其窗口中完成登录。')));
     for (const p of providers) {
       const r = element('div','manager-row'),row=providerRow(p);r.append(row);
       if (p.id === 'codex' && window.CognixChatGPT) {
-        const account = button('ChatGPT 账号','login-btn',() => window.CognixChatGPT.open(async () => {
+        const account = button(uiText('ChatGPT 账号'),'login-btn',() => window.CognixChatGPT.open(async () => {
           await refreshProviderConnections();render();
         }));
         account.id = 'manageChatGPT'; row.append(account);
       }
       if (api?.openHarnessLogin && statusInfo(p).ok) {
-        const launch=button('打开官方 CLI','login-btn',async () => {
+        const launch=button(uiText('打开官方 CLI'),'login-btn',async () => {
           launch.disabled=true;
           let message='已请求打开官方 CLI，请在新窗口中完成登录。';
           const chat = selected();
@@ -464,7 +513,7 @@ function showManager() {
         row.append(launch);
       } else if (api?.installHarness && /^win/i.test(navigator.platform) && availability.get(p.id)?.available===false && installable.has(p.id)) {
         const busy = installing===p.id;
-        const download=button(busy?'正在获取…':'获取官方 CLI','login-btn',()=>installHarness(p));
+        const download=button(busy?uiText('正在获取…'):uiText('获取官方 CLI'),'login-btn',()=>installHarness(p));
         download.disabled=Boolean(installing); row.append(download);
         if (busy) {
           const progress=element('progress','download-progress');
@@ -477,19 +526,19 @@ function showManager() {
       }
     }
     const actions = element('div','dialog-actions');
-    const retry = button('重新检测','dialog-btn',async () => {
-      retry.disabled = true; retry.textContent = '检测中…';await detect();
+    const retry = button(uiText('重新检测'),'dialog-btn',async () => {
+      retry.disabled = true; retry.textContent = uiText('检测中…');await detect();
       if (body.contains(retry) && $('modal').open) showManager();
     });
     actions.append(retry);body.append(actions);
   });
 }
 function editModel() {
-  openModal('选择模型',body => {
+  openModal(uiText('选择模型'),body => {
     const c = selected(), p=provider(c.harness);
     const remember = element('input'); remember.type = 'checkbox';
     const defaultLabel = element('label','context-checkbox');
-    defaultLabel.append(remember,document.createTextNode('设为 '+p.name+' 新对话的默认模型'));
+    defaultLabel.append(remember,document.createTextNode(uiText('设为 {agent} 新对话的默认模型','Default model for new {agent} chats').replace('{agent}',() => p.name)));
     const choose = (model,providerId = '') => {
       const selection = {model,providerId,providerRevision:chatConnection(providerId)?.revision || ''};
       if (remember.checked) {state.modelDefaults[c.harness] = selection; save();}
@@ -500,17 +549,17 @@ function editModel() {
     const configured = element('section');
     let chosen = {providerId:'',model:''};
     const status = element('p','connection-status'); status.setAttribute('role','status');
-    const test = button('测试模型','dialog-btn',async () => {
+    const test = button(uiText('测试模型'),'dialog-btn',async () => {
       const snapshot = chosen;
-      test.disabled = true;status.textContent = '正在通过 '+p.name+' 发送测试消息…';
+      test.disabled = true;status.textContent = uiText('正在通过 {agent} 发送测试消息…','Sending a test message via {agent}…').replace('{agent}',() => p.name);
       try {
         await api.providers.test({harness:p.id,...snapshot});
-        if (snapshot === chosen) status.textContent = p.name+' 已收到模型回复。';
+        if (snapshot === chosen) status.textContent = uiText('{agent} 已收到模型回复。','{agent} received a model response.').replace('{agent}',() => p.name);
       } catch (error) {
         if (snapshot === chosen) status.textContent = providerError(error);
       } finally {if (snapshot === chosen) test.disabled = false;}
     });
-    const apply = button('应用','dialog-btn primary',() => choose(chosen.model,chosen.providerId));
+    const apply = button(uiText('应用'),'dialog-btn primary',() => choose(chosen.model,chosen.providerId));
     const actionsForConnection = element('div','dialog-actions');
     const installed = availability.get(p.id);
     if (installed?.available && !installed.versionVerified) {
@@ -525,8 +574,8 @@ function editModel() {
       });
       body.append(picker.container);
       const links = element('div','connection-links');
-      links.append(button('管理模型供应商','library-link',() => openProviderSettings(editModel)));
-      if (c.harness === 'codex' && window.CognixChatGPT) links.append(button('管理 ChatGPT 账号','library-link',() => {
+      links.append(button(uiText('管理模型供应商'),'library-link',() => openProviderSettings(editModel)));
+      if (c.harness === 'codex' && window.CognixChatGPT) links.append(button(uiText('管理 ChatGPT 账号'),'library-link',() => {
         window.CognixChatGPT.open(async () => {await refreshProviderConnections();render();});
       }));
       body.append(links);
@@ -540,17 +589,17 @@ function editModel() {
     }
     const recent=[...new Set([...state.chats].sort((a,b)=>b.updated-a.updated)
       .filter(chat=>chat.harness===c.harness && !chat.providerId && chat.model).map(chat=>chat.model))].slice(0,8);
-    options('最近选择',recent);
-    options('示例模型 · 可用性取决于账号配置',p.examples.filter(m=>!recent.includes(m)));
-    const help = c.harness==='stepcode' ? '在 Step Code 中输入 /model，可查看当前账号可用的模型 ID。':'输入 ' + p.name + ' 已配置的模型 ID，留空使用默认模型。';
-    const label = element('label','model-heading','自定义模型'); label.htmlFor = 'modelInput';
-    const input = element('input','modal-input');input.id='modelInput'; input.maxLength=256; input.placeholder='模型 ID';input.value=c.providerId ? '' : c.model;
+    options(uiText('最近选择'),recent);
+    options(uiText('示例模型 · 可用性取决于账号配置'),p.examples.filter(m=>!recent.includes(m)));
+    const help = c.harness==='stepcode' ? uiText('在 Step Code 中输入 /model，可查看当前账号可用的模型 ID。'):uiText('输入 {agent} 已配置的模型 ID，留空使用默认模型。','Enter a model ID configured for {agent}, or leave blank to use its default.').replace('{agent}',() => p.name);
+    const label = element('label','model-heading',uiText('自定义模型')); label.htmlFor = 'modelInput';
+    const input = element('input','modal-input');input.id='modelInput'; input.maxLength=256; input.placeholder=uiText('模型 ID');input.value=c.providerId ? '' : c.model;
     input.pattern=modelPattern;
     const form = element('form');const actions=element('div','dialog-actions');
-    const ok=element('button','dialog-btn primary','应用');ok.type='submit';
-    actions.append(button('使用默认模型','dialog-btn',() => choose('')),ok);
+    const ok=element('button','dialog-btn primary',uiText('应用'));ok.type='submit';
+    actions.append(button(uiText('使用默认模型'),'dialog-btn',() => choose('')),ok);
     form.append(label,input,element('p','modal-note',help));
-    if(c.messages.length) form.append(element('p','modal-note','可带上最近问答，或用新模型开启空白对话。'));
+    if(c.messages.length) form.append(element('p','modal-note',uiText('可带上最近问答，或用新模型开启空白对话。')));
     form.append(actions); form.addEventListener('submit',e => {e.preventDefault();choose(input.value.trim());});
     native.append(form); body.append(defaultLabel, native, configured);
   });
@@ -786,7 +835,7 @@ function onEvent(e) {
     if (e.type === 'done' && current.sessionId) m.sessionId = current.sessionId;
     m.note = e.type === 'cancelled' ? '已停止生成。' : e.type === 'error' ? (e.message || '运行失败。') :
       (m.text || m.artifacts?.length ? '' : '智能体结束了本轮任务，未返回文本。');
-    $('announcer').textContent = e.type === 'done' ? '回复已完成。' : m.note;
+    if (selected()?.id === c.id) announceReply(m);
   }
   if (state.selected === c.id) {
     const thread = $('thread'), stick = thread.scrollHeight - thread.scrollTop - thread.clientHeight < 80;
@@ -904,6 +953,7 @@ async function startTurn(c,{text,attachments,previousId,retryQuestion,replay = f
   } finally {reservations.delete(c.id);syncSend();}
   if (!c.messages.length && c.title === '新对话') c.title = (text || attachments[0].name).replace(/\s+/g,' ').slice(0,40);
   reply.pendingRunId = id;
+  if (c === selected()) $('announcer').textContent = '';
   runningTurns.set(id,{id,chatId:c.id,reply,sessionId});
   if (c.archived) {
     window.CognixHistory.setArchived(c,false);
@@ -948,10 +998,34 @@ async function startTurn(c,{text,attachments,previousId,retryQuestion,replay = f
 function updateSidebarButton() {
   const layout=$('layout').classList;
   const open = isNarrow.matches ? layout.contains('sidebar-mobile') : !layout.contains('sidebar-closed');
-  $('toggleSidebar').setAttribute('aria-label',open?'收起侧栏':'展开侧栏');
+  $('toggleSidebar').setAttribute('aria-label',uiText(open?'收起侧栏':'展开侧栏'));
   $('toggleSidebar').setAttribute('aria-expanded',String(open));$('sidebarShade').hidden=!isNarrow.matches || !open;
 }
 function wire() {
+  document.addEventListener('cognix:language',() => {
+    if (!selected()) return;
+    const thread = $('thread'), top = thread.scrollTop, focused = document.activeElement;
+    const message = focused.closest('.message'), session = focused.closest('.session-row');
+    const owner = message || session;
+    const position = owner ? [...owner.querySelectorAll('button,a')].indexOf(focused) : -1;
+    render();
+    thread.scrollTop = top;
+    updateSidebarButton();
+    if (!focused.isConnected) {
+      const current = message ? document.getElementById(message.id) :
+        session && [...$('sessions').children].find(el => el.dataset.chatId === session.dataset.chatId);
+      const target = position >= 0 ? current?.querySelectorAll('button,a')[position] : current;
+      (target || (focused.id && $(focused.id)) || $('prompt')).focus({preventScroll:true});
+    }
+  });
+  $('firstUseHelp').onclick = () => window.CognixMaintenance.welcome();
+  function sendKeyHint() {
+    $('sendKeyHint').textContent = window.CognixPreferences.current.sendKey === 'ctrl-enter' ?
+      uiText('Ctrl+Enter 发送，Enter 换行。','Ctrl+Enter sends. Enter starts a new line.') :
+      uiText('Enter 发送，Shift+Enter 换行。','Enter sends. Shift+Enter starts a new line.');
+  }
+  sendKeyHint();
+  document.addEventListener('cognix:preferences',sendKeyHint);
   CognixTasks.wire();
   $('newChat').onclick=newChat;$('searchChats').onclick=searchChats;$('connections').onclick=showManager;
   $('openProjects').onclick=() => openProjects();
@@ -999,7 +1073,8 @@ function wire() {
   $('composer').addEventListener('submit',e=>{e.preventDefault();void send();});
   $('prompt').addEventListener('keydown',e=>{
     if (mentionKey(e)) return;
-    if (e.key==='Enter' && !e.shiftKey && !e.isComposing && e.keyCode!==229) {
+    const isSendKey = window.CognixPreferences.current.sendKey !== 'ctrl-enter' || e.ctrlKey || e.metaKey;
+    if (isSendKey && e.key==='Enter' && !e.shiftKey && !e.altKey && !e.isComposing && e.keyCode!==229) {
       e.preventDefault();if (!activeIn(selected()?.id) && !$('send').disabled) void send();
     }
   });
@@ -1007,7 +1082,15 @@ function wire() {
     $('prompt').value=b.dataset.prompt;$('prompt').dispatchEvent(new Event('input'));$('prompt').focus();
   });
   document.addEventListener('keydown',e=>{
-    if (!ready || document.querySelector('dialog[open]') || e.isComposing) return;
+    if (!ready || e.defaultPrevented || document.querySelector('dialog[open]') || e.isComposing) return;
+    if (e.key === 'F6' && !e.altKey && !e.ctrlKey && !e.metaKey) {
+      e.preventDefault();
+      if (e.shiftKey) $('prompt').focus(); else readLatestReply();
+      return;
+    }
+    if ((e.ctrlKey || e.metaKey) && e.key === ',' && !e.altKey && !e.shiftKey) {
+      e.preventDefault();window.CognixPreferences.open();return;
+    }
     if (e.ctrlKey || e.metaKey) {
       if (e.key.toLowerCase()==='k') {e.preventDefault();searchChats();}
       if (e.key.toLowerCase()==='f' && !e.shiftKey && !e.altKey) {e.preventDefault();$('findInChat').click();}
@@ -1081,6 +1164,6 @@ async function boot() {
   if (api && !loadError) await queueSync(true);
   await window.CognixNavigation?.boot();
   await detect();
-  if ($('modal').open && $('modalTitle').textContent === '智能体管理') showManager();
+  if ($('modal').open && $('manageProviders')) showManager();
 }
 void boot();

@@ -1,0 +1,101 @@
+'use strict';
+
+const assert = require('node:assert/strict');
+const fs = require('node:fs/promises');
+const os = require('node:os');
+const path = require('node:path');
+const {createRequire} = require('node:module');
+
+const root = path.resolve(__dirname,'..');
+const fromTest = createRequire(path.resolve(process.env.COGNIX_PLAYWRIGHT_ROOT || root,'package.json'));
+const {_electron} = fromTest('playwright');
+const {expect} = fromTest('playwright/test');
+
+async function verify() {
+  const temp = await fs.realpath(os.tmpdir());
+  const profile = await fs.mkdtemp(path.join(temp,'cognix-language-'));
+  const exe = process.env.COGNIX_REVIEW_EXE;
+  const errors = [];
+  let app, main;
+  async function launch() {
+    app = await _electron.launch({executablePath:exe || path.join(root,'build/electron-45.6.0/electron.exe'),
+      args:[...(exe ? [] : [root]),'--user-data-dir='+profile],timeout:30000});
+    main = await app.firstWindow();
+    main.on('pageerror',e => errors.push(e.message));
+    await expect(main.locator('html')).toHaveAttribute('data-window-kind','main');
+  }
+  try {
+    // The names are deliberately identical to common translated labels. Only
+    // the interface around them may change language.
+    const chat = {id:'language-test',title:'新建对话',harness:'codex',headId:'reply',draft:'取消',messages:[
+      {id:'question',role:'user',parentId:null,text:'代码工作区'},
+      {id:'reply',role:'assistant',parentId:'question',status:'done',text:'发送消息',harness:'codex'},
+    ]};
+    await fs.writeFile(path.join(profile,'conversations.json'),JSON.stringify({version:2,selected:chat.id,chats:[chat]}));
+    await fs.writeFile(path.join(profile,'providers.json'),JSON.stringify([{
+      id:'user-label',name:'保存供应商',baseUrl:'http://127.0.0.1:1/v1',protocol:'openai-responses',
+      revision:'local',encryptedKey:'',models:[{id:'test-model',name:'获取可用模型'}],
+    }]));
+    await launch();
+    await expect(main.locator('#newChat')).toContainText('新建对话');
+    const opened = app.waitForEvent('window');
+    await main.evaluate(() => window.cognix.desktop.action({type:'window',chatId:'language-test'}));
+    const peer = await opened;
+    peer.on('pageerror',e => errors.push(e.message));
+    await expect(peer.locator('html')).toHaveAttribute('data-window-kind','window');
+    await main.locator('#desktopSettings').click();
+    await main.locator('#pref-language').selectOption('en');
+    for (const page of [main,peer]) {
+      await expect(page.locator('html')).toHaveAttribute('lang','en');
+      await expect(page.locator('#newChat')).toContainText('New chat');
+      await expect(page.locator('#pageTitle')).toHaveText(chat.title);
+      await expect(page.locator('.message.user .bubble')).toHaveText('代码工作区');
+      await expect(page.locator('.message.assistant .message-content')).toHaveText('发送消息');
+      await expect(page.locator('#prompt')).toHaveValue('取消');
+      await expect(page.locator('#send')).toHaveAccessibleName('Send message');
+      await expect(page.locator('#openWorkbench')).toHaveAccessibleName('Code workspace');
+      await expect(page.locator('#historyFilter')).toHaveAccessibleName('History filter');
+    }
+    await main.locator('#closeModal').click();
+    await main.locator('#pickModel').click();
+    await expect(main.locator('#modalTitle')).toHaveText('Choose model');
+    const connection = main.getByLabel('Model connection',{exact:true});
+    await connection.selectOption('user-label');
+    await expect(connection.locator('option:checked')).toHaveText('保存供应商');
+    const model = main.getByLabel('Connection model',{exact:true});
+    await expect(model.locator('option:checked')).toContainText('获取可用模型');
+    await main.getByRole('button',{name:'Manage model providers',exact:true}).click();
+    await expect(main.getByLabel('Display name',{exact:true})).toHaveValue('保存供应商');
+    await expect(main.getByRole('button',{name:'Fetch available models',exact:true})).toBeVisible();
+    await main.locator('#closeModal').click();
+    await main.locator('#openTasks').click();
+    await expect(main.locator('#taskTitle')).toHaveText('Task activity');
+    await main.locator('#closeTasks').click();
+    await main.locator('#openWorkbench').click();
+    await expect(main.locator('#wbTabFiles')).toHaveText('Files');
+    await expect(main.getByRole('searchbox',{name:'Search workspace'})).toBeVisible();
+    await main.locator('#closeWorkbench').click();
+    await main.locator('#openProjects').click();
+    await expect(main.getByRole('button',{name:'New project',exact:true})).toBeVisible();
+    await main.keyboard.press('Escape');
+    await main.locator('#openLibrary').click();
+    await expect(main.getByRole('searchbox',{name:'Search materials and folders'})).toBeVisible();
+    await main.keyboard.press('Escape');
+    await app.close(); app = null;
+    await launch();
+    await expect(main.locator('html')).toHaveAttribute('lang','en');
+    await expect(main.locator('#pageTitle')).toHaveText('新建对话');
+    await main.locator('#desktopSettings').click();
+    await main.locator('#pref-language').selectOption('zh-CN');
+    await expect(main.locator('#send')).toHaveAccessibleName('发送消息');
+    assert.deepEqual(errors,[]);
+    console.log('PASS: English/Chinese chrome, forms, accessible labels, peer window and restart. User chat, draft, provider and model names preserved.');
+  } finally {
+    if (app) await app.close().catch(() => {});
+    if (path.dirname(profile) === temp && path.basename(profile).startsWith('cognix-language-')) {
+      await fs.rm(profile,{recursive:true,force:true,maxRetries:5,retryDelay:200});
+    }
+  }
+}
+
+verify().catch(error => {console.error(error);process.exitCode=1;});

@@ -1,6 +1,7 @@
 'use strict';
 
 (() => {
+  const t = window.CognixI18n?.t || (text => text);
   let currentPreview = null;
   const deliveryFolder = /^\.cognix-output\/[\da-f-]{36}\//i;
 
@@ -13,20 +14,20 @@
   }
 
   function showWeb(url, title, excerpt) {
-    openModal('网页来源', body => {
+    openModal(t('网页来源','Web source'), body => {
       const status = element('p','form-error');
       status.setAttribute('role','alert');
       if (title !== url.href) body.append(element('strong','',title));
       body.append(element('p','answer-web-address',url.href));
       if (excerpt) body.append(element('pre','attachment-text',excerpt));
-      const open = button('打开网页','dialog-btn primary',async () => {
+      const open = button(t('打开网页','Open web page'),'dialog-btn primary',async () => {
         open.disabled = true;
         try { await api.openSource(url.href); if (open.isConnected && $('modal').open) closeModal(); }
         catch (err) { status.textContent = cleanError(err); }
         finally { open.disabled = false; }
       });
       const actions = element('div','dialog-actions');
-      actions.append(button('取消','dialog-btn',closeModal),open);
+      actions.append(button(t('取消','Cancel'),'dialog-btn',closeModal),open);
       body.append(status,actions);
     });
   }
@@ -35,8 +36,25 @@
     return String(error.message || error).replace(/^Error invoking remote method '[^']+': (Error: )?/, '');
   }
 
+  function previewNote(note) {
+    if (!note) return '';
+    const changed = '文件已有修改，显示当前磁盘内容。';
+    const labels = {
+      '原位置找不到该文件，可能已移动或删除。':'The file is missing from its original location. It may have been moved or deleted.',
+      '文件或所在目录已被替换，无法确认原成果。':'The file or its folder was replaced. The original output could not be verified.',
+      '无法访问该文件，请检查读取权限。':'The file is inaccessible. Check its read permissions.',
+      '文件超过 8 MiB，无法在应用内预览。':'This file exceeds the 8 MiB preview limit.',
+    };
+    const prefix = note.startsWith(changed) ? t(changed,'This file has changed. Showing its current contents.') : '';
+    const rest = note.slice(prefix ? changed.length : 0);
+    const failed = '无法预览：';
+    const detail = rest.startsWith(failed) ? t(failed,'Preview unavailable: ')+rest.slice(failed.length) :
+      Object.hasOwn(labels,rest) ? t(rest,labels[rest]) : rest;
+    return [prefix,detail].filter(Boolean).join(t('',' '));
+  }
+
   function publishSite(id, file) {
-    openModal('发布网站', body => {
+    openModal(t('发布网站','Publish website'), body => {
       const panel = element('div');
       body.append(panel);
       const status = element('p','modal-note');
@@ -47,40 +65,40 @@
       input.maxLength = 8192;
       input.id = 'sitePublicationUrl';
       input.placeholder = 'https://';
-      const label = element('label','model-heading','托管服务提供的发布网址');
+      const label = element('label','model-heading',t('托管服务提供的发布网址','Published URL from your hosting provider'));
       label.htmlFor = input.id;
       const record = element('p','modal-note');
       const actions = element('div','site-actions');
       const links = element('div','site-actions');
-      const reveal = button('定位源文件','dialog-btn',() => run(() => api.artifactAction(id,'reveal')));
-      const host = button('打开 Netlify Drop','dialog-btn primary',() => run(async () => {
+      const reveal = button(t('定位源文件','Show source file'),'dialog-btn',() => run(() => api.artifactAction(id,'reveal')));
+      const host = button(t('打开 Netlify Drop','Open Netlify Drop'),'dialog-btn primary',() => run(async () => {
         await api.openSource('https://app.netlify.com/drop');
-        status.textContent = '请在浏览器中选择站点文件夹。发布完成后可在下方登记网址。';
+        status.textContent = t('请在浏览器中选择站点文件夹。发布完成后可在下方登记网址。','Choose your site folder in the browser. Enter its published URL below.');
       }));
       reveal.disabled = file.status !== 'available';
       host.disabled = file.status !== 'available';
       actions.append(reveal,host);
-      panel.append(element('p','model-heading','源文件所在目录'),element('p','answer-web-address',directory),
-        element('p','modal-note', '准备一个只包含公开文件的站点文件夹，将首页命名为 index.html 放在根目录，并带上需要的图片和样式。打开 Netlify Drop 后，手动将该文件夹拖入网页发布。'),
+      panel.append(element('p','model-heading',t('源文件所在目录','Source folder')),element('p','answer-web-address',directory),
+        element('p','modal-note', t('准备一个只包含公开文件的站点文件夹，将首页命名为 index.html 放在根目录，并带上需要的图片和样式。打开 Netlify Drop 后，手动将该文件夹拖入网页发布。','Place index.html at the root of a folder containing the files you want to publish. Include the images and stylesheets it uses, then drag the folder onto Netlify Drop.')),
         actions,label,input,record,links,status);
       let address = '';
-      const reopen = button('打开登记的网址','dialog-btn',() => run(() => api.openSource(address)));
-      const update = button('保存网址','dialog-btn',() => run(async () => {
+      const reopen = button(t('打开登记的网址','Open saved URL'),'dialog-btn',() => run(() => api.openSource(address)));
+      const update = button(t('保存网址','Save URL'),'dialog-btn',() => run(async () => {
         const url = webAddress(input.value.trim());
-        if (!url) throw new Error('请输入完整的 HTTP 或 HTTPS 网站地址。');
+        if (!url) throw new Error(t('请输入完整的 HTTP 或 HTTPS 网站地址。','Enter a complete HTTP or HTTPS site URL.'));
         display(await api.artifactSiteAddress(id,url.href));
-        status.textContent = '已在本机保存网址。';
+        status.textContent = t('已在本机保存网址。','URL saved on this device.');
       }));
-      const remove = button('移除网址记录','message-action',() => run(async () => {
+      const remove = button(t('移除网址记录','Remove saved URL'),'message-action',() => run(async () => {
         display(await api.artifactSiteAddress(id,''));
-        status.textContent = '已移除本机记录。';
+        status.textContent = t('已移除本机记录。','Saved URL removed.');
       }));
       links.append(update,reopen,remove);
       function display(value) {
         address = value;
         input.value = address;
         reopen.hidden = remove.hidden = !address;
-        record.textContent = address ? '此网址由你登记。线上发布状态以托管服务为准。' : '本机尚未登记此成果的发布网址。';
+        record.textContent = address ? t('此网址由你登记。线上发布状态以托管服务为准。','You saved this address. Check publication status with the hosting provider.') : t('本机尚未登记此成果的发布网址。','No published URL has been saved for this file.');
       }
       async function run(work) {
         panel.inert = true;
@@ -109,7 +127,7 @@
 
   function previewBody(snapshot) {
     const file = snapshot.preview;
-    if (!file) return element('p','answer-preview-note',snapshot.note || '此文件格式暂不支持内嵌预览。');
+    if (!file) return element('p','answer-preview-note',previewNote(snapshot.note) || t('此文件格式暂不支持内嵌预览。','Inline preview is unavailable for this format.'));
     if (file.kind === 'image') {
       const img = element('img','answer-preview-image');
       img.alt = snapshot.name;
@@ -132,8 +150,8 @@
     title.id = 'answerPreviewTitle';
     title.tabIndex = -1;
     const heading = element('div','answer-preview-head');
-    const close = iconButton('x','关闭预览','icon-btn',() => closePreview());
-    const refresh = iconButton('refresh','刷新','icon-btn',() => load());
+    const close = iconButton('x',t('关闭预览','Close preview'),'icon-btn',() => closePreview());
+    const refresh = iconButton('refresh',t('刷新','Refresh'),'icon-btn',() => load());
     heading.append(title,refresh,close);
     const location = element('p','answer-preview-path',artifact.path);
     const body = element('div','answer-preview-body');
@@ -154,7 +172,7 @@
     async function load() {
       const sequence = ++request;
       refresh.disabled = true;
-      feedback.textContent = '正在读取文件…';
+      feedback.textContent = t('正在读取文件…','Reading file…');
       toolbar.replaceChildren();
       body.replaceChildren();
       try {
@@ -162,32 +180,32 @@
         if (!pane.isConnected || sequence !== request) return;
         location.textContent = data.path || artifact.path;
         if (/\.html?$/i.test(data.name)) {
-          const publish = button('发布网站…','dialog-btn',() => publishSite(artifact.id,data));
+          const publish = button(t('发布网站…','Publish website…'),'dialog-btn',() => publishSite(artifact.id,data));
           publish.setAttribute('aria-haspopup','dialog');
           toolbar.append(publish);
         }
         if (data.status !== 'available') {
-          feedback.textContent = data.note || (data.status === 'missing'
-            ? '原位置找不到文件，可能已移动或删除。' : '当前无法访问此文件。');
+          feedback.textContent = previewNote(data.note) || (data.status === 'missing'
+            ? t('原位置找不到文件，可能已移动或删除。','The file may have been moved or deleted.') : t('当前无法访问此文件。','The file is currently inaccessible.'));
           return;
         }
         body.append(previewBody(data));
         const extracted = ['pdf','docx','pptx','xlsx'].includes(data.preview?.format);
-        feedback.textContent = data.preview ? (data.note || (extracted ? '已提取文档文字。' : '')) : '';
+        feedback.textContent = data.preview ? (previewNote(data.note) || (extracted ? t('已提取文档文字。','Document text extracted.') : '')) : '';
         if (data.preview?.kind === 'text') {
-          toolbar.append(button('在 Space 中编辑副本','dialog-btn',() => {
+          toolbar.append(button(t('在 Space 中编辑副本','Edit a copy in Space'),'dialog-btn',() => {
             const text = ['html','htm'].includes(data.preview.format) ? body.innerText : data.preview.text;
             openProjects({title:data.name, text});
           }));
         }
-        for (const [action,label] of [['open','用默认应用打开'],['reveal','在文件夹中显示'],['saveAs','另存为…']]) {
+        for (const [action,label] of [['open',t('用默认应用打开','Open in default app')],['reveal',t('在文件夹中显示','Show in folder')],['saveAs',t('另存为…','Save as…')]]) {
           if (action === 'open' && !data.canOpen) continue;
           toolbar.append(button(label,'dialog-btn',async () => {
             toolbar.inert = true;
             refresh.disabled = true;
             try {
               const ok = await api.artifactAction(artifact.id,action);
-              if (ok && action === 'saveAs') feedback.textContent = '已另存副本。';
+              if (ok && action === 'saveAs') feedback.textContent = t('已另存副本。','Copy saved.');
             } catch (err) {
               if (!pane.isConnected) return;
               await load();
@@ -259,7 +277,7 @@
     content.replaceChildren(window.CognixMarkdown.render(message.text,{citation,link}));
     if (sources.size) {
       const details = element('details','answer-sources');
-      details.append(element('summary','','来源 · '+sources.size));
+      details.append(element('summary','',t('来源 · ','Sources · ')+sources.size));
       const list = element('ul');
       for (const {name,action} of sources.values()) {
         const row = element('li');
@@ -271,8 +289,8 @@
     }
     if (artifacts.length) {
       const group = element('section','answer-artifacts');
-      group.setAttribute('aria-label','本轮成果');
-      group.append(element('h3','','本轮成果'));
+      group.setAttribute('aria-label',t('本轮成果','Files from this turn'));
+      group.append(element('h3','',t('本轮成果','Files from this turn')));
       for (const file of artifacts) {
         const control = button('','answer-artifact',e => openArtifact(chat,message,file,e.currentTarget));
         control.dataset.artifactId = file.id;

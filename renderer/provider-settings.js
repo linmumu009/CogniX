@@ -23,7 +23,8 @@ function connectionModelLabel(row, model) {
 }
 
 function providerError(error) {
-  return String(error?.message || error).replace(/^Error invoking remote method '[^']+': (Error: )?/, '');
+  const message = String(error?.message || error).replace(/^Error invoking remote method '[^']+': (Error: )?/, '');
+  return CognixI18n.errorMessage(message);
 }
 
 function optionFor(value, text) {
@@ -44,16 +45,16 @@ function providerField(text, control) {
 function connectionPicker(harness, initialId, initialModel, onChange) {
   const container = element('div','connection-picker');
   const source = element('select','modal-input');
-  source.append(optionFor('','沿用 CLI 配置'));
+  source.append(optionFor('',uiText('沿用 CLI 配置')));
   const available = compatibleConnections(harness);
   for (const item of available) source.append(optionFor(item.id,item.name || item.id));
   if (initialId && !available.some(item => item.id === initialId)) {
-    const missing = optionFor(initialId,'连接不可用 · '+initialId);
+    const missing = optionFor(initialId,uiText('连接不可用 · ')+initialId);
     missing.disabled = true; source.append(missing);
   }
   source.value = initialId || '';
   const model = element('select','modal-input');
-  const modelField = providerField('连接中的模型', model);
+  const modelField = providerField(uiText('连接中的模型'), model);
   const selection = () => ({providerId:source.value,model:source.value ? model.value : ''});
   function update() {
     const row = available.find(item => item.id === source.value);
@@ -62,11 +63,11 @@ function connectionPicker(harness, initialId, initialModel, onChange) {
     for (const m of row?.models || []) model.append(optionFor(m.id,m.name && m.name !== m.id ? m.name+' · '+m.id : m.id));
     if (source.value === initialId && initialModel && row?.models.some(item => item.id === initialModel)) model.value = initialModel;
     if (source.value && !model.length) {
-      model.append(optionFor('','请先在设置中连接账号或添加模型'));
+      model.append(optionFor('',uiText('请先在设置中连接账号或添加模型')));
     }
     onChange?.(selection());
   }
-  container.append(providerField('模型连接',source),modelField);
+  container.append(providerField(uiText('模型连接'),source),modelField);
   source.onchange = update;
   model.onchange = () => onChange?.(selection());
   update();
@@ -74,13 +75,13 @@ function connectionPicker(harness, initialId, initialModel, onChange) {
 }
 
 function openProviderSettings(back = showManager, selectedId = null) {
-  openModal('模型供应商', body => {
+  openModal(uiText('模型供应商'), body => {
     const layout = element('div', 'connection-settings');
     const nav = element('nav', 'connection-nav');
-    nav.setAttribute('aria-label', '模型供应商');
+    nav.setAttribute('aria-label', uiText('模型供应商'));
     const editor = element('section', 'connection-editor');
     layout.append(nav,editor);
-    const backButton = button('返回', 'login-btn', back);
+    const backButton = button(uiText('返回'), 'login-btn', back);
     body.append(backButton, layout);
     const init = async () => {
       try {
@@ -105,13 +106,13 @@ function openProviderSettings(back = showManager, selectedId = null) {
           item.dataset.id = row.id;
           nav.append(item);
         }
-        const add = button('＋ 添加供应商','connection-nav-item add',() => select(null));
+        const add = button(uiText('＋ 添加供应商'),'connection-nav-item add',() => select(null));
         add.dataset.id = '';
         nav.append(add);
         select(rows.find(row => row.id === selectedIdNow) || (selectedIdNow === '' ? null : rows[0]));
       } catch (error) {
         if (body.contains(layout)) editor.replaceChildren(element('p','form-error',providerError(error)),
-          button('重试','dialog-btn',() => openProviderSettings(back,selectedId)));
+          button(uiText('重试'),'dialog-btn',() => openProviderSettings(back,selectedId)));
       }
     };
     void init();
@@ -121,24 +122,24 @@ function openProviderSettings(back = showManager, selectedId = null) {
 function providerEditor(container, row, onSave) {
   const form = element('form','connection-form');
   container.replaceChildren(form);
-  form.append(element('h3','',row ? row.name || row.id : '添加供应商'));
+  form.append(element('h3','',row ? row.name || row.id : uiText('添加供应商')));
   const id = element('input','modal-input');
-  id.value = row?.id || ''; id.required = true; id.readOnly = Boolean(row); id.placeholder = '例如 aliyun-chat';
+  id.value = row?.id || ''; id.required = true; id.readOnly = Boolean(row); id.placeholder = uiText('例如 aliyun-chat');
   const name = element('input','modal-input');
-  name.value = row?.name || ''; name.placeholder = '例如 阿里云 · Chat';
+  name.value = row?.name || ''; name.placeholder = uiText('例如 阿里云 · Chat');
   const base = element('input','modal-input'); base.required = true; base.type = 'url';
   base.value = row?.baseUrl || ''; base.placeholder = 'https://gateway.example/v1';
   const protocol = element('select','modal-input');
   connectionCatalog.protocols.forEach(item => protocol.append(optionFor(item.id,item.name)));
   protocol.value = row?.protocol || 'openai-chat';
   const key = element('input','modal-input'); key.type = 'password'; key.autocomplete = 'new-password';
-  key.placeholder = row?.hasKey ? '已保存，留空保留' : 'API 密钥';
+  key.placeholder = row?.hasKey ? uiText('已保存，留空保留') : uiText('API 密钥');
   const clear = element('input'); clear.type = 'checkbox';
   if (!row) {
     const preset = element('select','modal-input');
-    preset.append(optionFor('', '自定义模型 API'));
+    preset.append(optionFor('', uiText('自定义模型 API')));
     connectionCatalog.templates.forEach(item => preset.append(optionFor(item.id,item.name)));
-    form.append(providerField('供应商预设',preset));
+    form.append(providerField(uiText('供应商预设'),preset));
     preset.onchange = () => {
       const item = connectionCatalog.templates.find(entry => entry.id === preset.value);
       id.value = item?.id || ''; name.value = item?.name || ''; base.value = item?.baseUrl || '';
@@ -147,13 +148,13 @@ function providerEditor(container, row, onSave) {
     };
   }
   const pair = element('div','connection-pair');
-  pair.append(providerField('供应商 ID', id), providerField('显示名称', name));
+  pair.append(providerField(uiText('供应商 ID'), id), providerField(uiText('显示名称'), name));
   const preview = element('output','connection-preview');
   const supported = element('p','modal-note');
-  form.append(pair, providerField('API 地址',base), providerField('API 协议',protocol), supported, preview, providerField('API 密钥',key));
+  form.append(pair, providerField(uiText('API 地址'),base), providerField(uiText('API 协议'),protocol), supported, preview, providerField(uiText('API 密钥'),key));
   if (row?.hasKey) {
     const erase = element('label','context-checkbox');
-    erase.append(clear,document.createTextNode('清除已保存的密钥'));
+    erase.append(clear,document.createTextNode(uiText('清除已保存的密钥')));
     form.append(erase);
   }
   const entries = new Map((row?.models || []).map(model => [model.id,{...model}]));
@@ -162,17 +163,17 @@ function providerEditor(container, row, onSave) {
   status.setAttribute('role','status');
   const results = element('div','connection-discovery');
   const included = element('div','connection-model-list');
-  const find = button('获取可用模型','login-btn', discover);
+  const find = button(uiText('获取可用模型'),'login-btn', discover);
   const heading = element('div','connection-heading');
-  heading.append(element('h4','','模型目录'), find);
+  heading.append(element('h4','',uiText('模型目录')), find);
   const manual = element('input','modal-input');
-  manual.placeholder = '输入模型 ID'; manual.setAttribute('aria-label','手动添加模型 ID'); manual.maxLength = 256;
-  const add = button('添加模型','dialog-btn',() => {
+  manual.placeholder = uiText('输入模型 ID'); manual.setAttribute('aria-label',uiText('手动添加模型 ID')); manual.maxLength = 256;
+  const add = button(uiText('添加模型'),'dialog-btn',() => {
     const value = manual.value.trim();
     if (!value || !manual.reportValidity()) return;
-    if (entries.has(value)) {status.textContent = '该模型已在目录中。'; return;}
+    if (entries.has(value)) {status.textContent = uiText('该模型已在目录中。'); return;}
     entries.set(value,{id:value,name:''}); manual.value = ''; rebuildModels(); updateResults();
-    status.textContent = '模型已加入，保存后生效。';
+    status.textContent = uiText('模型已加入，保存后生效。');
   });
   manual.pattern = modelPattern;
   manual.onkeydown = event => {
@@ -189,16 +190,16 @@ function providerEditor(container, row, onSave) {
   async function updatePreview() {
     const version = ++previewNumber;
     const harnesses = providers.filter(p => connectionCatalog.compatibility[p.id]?.includes(protocol.value));
-    supported.textContent = '兼容的智能体：'+harnesses.map(p => p.name).join('、');
+    supported.textContent = uiText('兼容的智能体：')+harnesses.map(p => p.name).join('、');
     preview.textContent = '';
     if (!base.value.trim()) return;
     try {
       const target = await api.providers.preview(base.value.trim(), protocol.value, entries.keys().next().value);
       if (version === previewNumber) {
-        preview.textContent = '请求地址　'+target.requestUrl;
+        preview.textContent = uiText('请求地址　')+target.requestUrl;
         if (target.harnesses) supported.textContent = target.harnesses.length
-          ? '兼容的智能体：'+target.harnesses.map(id => provider(id).name).join('、')
-          : '当前支持的智能体无法使用此协议与版本路径。';
+          ? uiText('兼容的智能体：')+target.harnesses.map(id => provider(id).name).join('、')
+          : uiText('当前支持的智能体无法使用此协议与版本路径。');
       }
     } catch (error) {
       if (version === previewNumber) preview.textContent = providerError(error);
@@ -214,19 +215,19 @@ function providerEditor(container, row, onSave) {
     for (const model of entries.values()) {
       const line = element('div','connection-model');
       const alias = element('input','modal-input');
-      alias.placeholder = '显示名称'; alias.value = model.name || '';
-      alias.setAttribute('aria-label',model.id+' 的显示名称');
+      alias.placeholder = uiText('显示名称'); alias.value = model.name || '';
+      alias.setAttribute('aria-label',uiText('{model} 的显示名称','Display name for {model}').replace('{model}',() => model.id));
       alias.oninput = () => {model.name = alias.value;};
-      const remove = iconButton('x','移除 '+model.id,'icon-btn',() => {
+      const remove = iconButton('x',uiText('移除 {model}','Remove {model}').replace('{model}',() => model.id),'icon-btn',() => {
         entries.delete(model.id); rebuildModels(); updateResults();
       });
       line.append(element('code','',model.id),alias,remove); included.append(line);
     }
-    if (!entries.size) included.append(element('p','modal-note','尚未选择模型。可以获取供应商目录，或手动输入模型 ID。'));
+    if (!entries.size) included.append(element('p','modal-note',uiText('尚未选择模型。可以获取供应商目录，或手动输入模型 ID。')));
     void updatePreview();
   }
   const search = element('input','modal-input');
-  search.type = 'search'; search.placeholder = '搜索供应商模型'; search.setAttribute('aria-label',search.placeholder);
+  search.type = 'search'; search.placeholder = uiText('搜索供应商模型'); search.setAttribute('aria-label',search.placeholder);
   const choices = element('div','connection-checks');
   function updateResults() {
     if (!discovered.length) {results.replaceChildren();return;}
@@ -246,31 +247,31 @@ function providerEditor(container, row, onSave) {
       };
       fragment.append(label);
     }
-    if (!matches.length) fragment.append(element('p','modal-note','没有匹配的模型。'));
+    if (!matches.length) fragment.append(element('p','modal-note',uiText('没有匹配的模型。')));
     choices.append(fragment);
   }
   search.oninput = updateResults;
   async function discover() {
     if (!id.reportValidity() || !base.reportValidity()) return;
     const version = ++requestNumber;
-    find.disabled = true; status.textContent = '正在获取供应商目录…';
+    find.disabled = true; status.textContent = uiText('正在获取供应商目录…');
     try {
       const list = await api.providers.discover(draft(),row?.id);
       if (version !== requestNumber) return;
       discovered = list; search.value = ''; updateResults();
-      status.textContent = list.length ? '发现 '+list.length+' 个模型，勾选后保存。' : '供应商返回了空目录，可以手动添加模型。';
+      status.textContent = list.length ? uiText('发现 {n} 个模型，勾选后保存。','Found {n} models. Select models to keep, then save.').replace('{n}',list.length) : uiText('供应商返回了空目录，可以手动添加模型。');
     } catch (error) {
       if (version === requestNumber) {discovered = []; updateResults();status.textContent = providerError(error);}
     } finally {if (version === requestNumber) find.disabled = false;}
   }
   const actions = element('div','dialog-actions');
   if (row) {
-    const remove = button('删除供应商','dialog-btn danger',() => {
+    const remove = button(uiText('删除供应商'),'dialog-btn danger',() => {
       remove.disabled = true;
       const confirm = element('div','connection-confirm');
-      confirm.append(element('span','','删除后，使用该供应商的对话需要重新选择连接。'),
-        button('取消','login-btn',() => {remove.disabled = false;confirm.remove();}),
-        button('确认删除','dialog-btn danger',async () => {
+      confirm.append(element('span','',uiText('删除后，使用该供应商的对话需要重新选择连接。')),
+        button(uiText('取消'),'login-btn',() => {remove.disabled = false;confirm.remove();}),
+        button(uiText('确认删除'),'dialog-btn danger',async () => {
           form.inert = true;
           try {await api.providers.remove(row.id);await onSave(null);}
           catch (error) {status.textContent = providerError(error);}
@@ -281,12 +282,12 @@ function providerEditor(container, row, onSave) {
     });
     actions.append(remove);
   }
-  const saveButton = element('button','dialog-btn primary','保存供应商');
+  const saveButton = element('button','dialog-btn primary',uiText('保存供应商'));
   saveButton.type = 'submit'; actions.append(saveButton); form.append(actions);
   form.onsubmit = async event => {
     event.preventDefault();
-    if (manual.value.trim()) {status.textContent = '请先点击「添加模型」，或清空未添加的模型 ID。';manual.focus();return;}
-    if (!entries.size) {status.textContent = '请至少选择或添加一个模型。';manual.focus();return;}
+    if (manual.value.trim()) {status.textContent = uiText('请先点击「添加模型」，或清空未添加的模型 ID。');manual.focus();return;}
+    if (!entries.size) {status.textContent = uiText('请至少选择或添加一个模型。');manual.focus();return;}
     form.inert = true;
     try {await api.providers.save(draft(), row?.id);await onSave(id.value.trim());}
     catch (error) {status.textContent = providerError(error);}

@@ -33,7 +33,10 @@ async function verify() {
   }
   async function input(command) {
     await output().locator('textarea').focus();
-    await win.keyboard.insertText(command);
+    // In accessibility mode xterm handles printable keys at keypress and
+    // leaves the input event to assistive software for character echo.
+    if (await win.evaluate(() => window.CognixPreferences.current.screenReaderActive)) await win.keyboard.type(command);
+    else await win.keyboard.insertText(command);
     await win.keyboard.press('Enter');
   }
   try {
@@ -51,9 +54,14 @@ async function verify() {
     const sessionId=await field('session').inputValue();
     await input('echo COGNIX_TERM_LIVE>live.txt');
     await expect.poll(()=>content('live.txt')).toBe('COGNIX_TERM_LIVE');
+    await app.evaluate(({app}) => app.setAccessibilitySupportEnabled(true));
+    await expect.poll(() => win.evaluate(() => window.CognixPreferences.current.screenReaderActive)).toBe(true);
     await input('set COGNIX_DISPLAY=ready');
     await input('echo screen-%COGNIX_DISPLAY%');
     await expect(output().locator('.xterm-rows')).toContainText('screen-ready');
+    await expect(output().locator('textarea')).toHaveAccessibleDescription(/Ctrl\+Shift\+F6/);
+    await win.keyboard.press('Control+Shift+F6');
+    await expect(field('session')).toBeFocused();
     await input('ping.exe -n 3 127.0.0.1>nul && echo COGNIX_BACKGROUND>background.txt');
     await win.locator('#closeWorkbench').click();
     await expect.poll(()=>content('background.txt')).toBe('COGNIX_BACKGROUND');

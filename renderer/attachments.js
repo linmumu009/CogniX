@@ -1,5 +1,7 @@
 'use strict';
 
+const materialText = typeof uiText === 'function' ? uiText : text => text;
+
 // An unfinished import belongs to the chat where the user started it.
 const fileJobs = new Map();
 const jobsFor = chat => fileJobs.get(chat.id) || [];
@@ -13,10 +15,10 @@ function attachToDraft(chat, attachment, job) {
 }
 
 function replaceDraftFiles(chat, items, reserved = jobsFor(chat).length) {
-  if (!state.chats.includes(chat)) throw new Error('这段对话已删除。');
-  if (items.length + reserved > maxAttachments) throw new Error('每条消息最多添加 5 份材料。');
+  if (!state.chats.includes(chat)) throw new Error(materialText('这段对话已删除。','This chat has been deleted.'));
+  if (items.length + reserved > maxAttachments) throw new Error(materialText('每条消息最多添加 5 份材料。','A message can include up to five attachments.'));
   if (items.reduce((total,item) => total + byteLength(item.text || ''),0) > textBudget) {
-    throw new Error('本轮材料的文字合计超过 256 KiB，请移除材料或缩短内容。');
+    throw new Error(materialText('本轮材料的文字合计超过 256 KiB，请移除材料或缩短内容。','The attachments exceed 256 KiB of text. Remove one or shorten its contents.'));
   }
   pendingFiles.set(chat.id,items);
   save();
@@ -49,7 +51,7 @@ async function runImport(chat, job) {
 
 function queueImport(chat, name, read) {
   if (files(chat).length + jobsFor(chat).length >= maxAttachments) {
-    notice('每条消息最多添加 5 份材料。'); return;
+    notice(materialText('每条消息最多添加 5 份材料。','A message can include up to five attachments.')); return;
   }
   const job = {name,read,error:''};
   fileJobs.set(chat.id,[...jobsFor(chat),job]);
@@ -59,15 +61,15 @@ function queueImport(chat, name, read) {
 function importBrowserFiles(chat, incoming) {
   const available = maxAttachments - files(chat).length - jobsFor(chat).length;
   if (incoming.length > available) {
-    notice('本轮还可添加 ' + available + ' 份材料，请重新选择。'); return;
+    notice(materialText('本轮还可添加 ' + available + ' 份材料，请重新选择。','Choose up to '+available+' more attachments for this turn.')); return;
   }
   for (const file of incoming) {
     queueImport(chat,file.name,async () => {
-      if (file.size > 8 * 1024 * 1024) throw new Error('单个文件超过 8 MiB。');
+      if (file.size > 8 * 1024 * 1024) throw new Error(materialText('单个文件超过 8 MiB。','This file exceeds 8 MiB.'));
       const attachment = await api.importAttachment(file.name,new Uint8Array(await file.arrayBuffer()));
       if (attachment.kind === 'image') {
         try {const bitmap = await createImageBitmap(file); bitmap.close();}
-        catch {throw new Error('图片无法解码，请重新导出后再添加。');}
+        catch {throw new Error(materialText('图片无法解码，请重新导出后再添加。','This image could not be decoded. Export it again and retry.'));}
       }
       return attachment;
     });
@@ -75,18 +77,25 @@ function importBrowserFiles(chat, incoming) {
 }
 
 function deliveryFor(chat) {
-  return imageDelivery(chat.harness,chat.model,availability.get(chat.harness)?.imageModels);
+  const delivery = imageDelivery(chat.harness,chat.model,availability.get(chat.harness)?.imageModels);
+  const guidance = {
+    '此智能体在 CogniX 中只接收文本。请移除图片，或切换到支持图片的 Codex 模型。':'This agent accepts only text in CogniX. Remove the image or choose an image-capable Codex model.',
+    '本机 Codex 模型清单显示此模型只接收文本。请移除图片或更换模型。':'The local Codex catalog lists this model as text-only. Remove the image or choose another model.',
+    '所选 Codex 模型支持图片，本轮将随消息发送原图。':'The selected Codex model supports images. The original image will accompany this message.',
+    'Codex 将收到原图。本机尚未确认当前模型的图像能力，服务端可能拒绝此次请求。':'Codex will receive the original image. Its image support is unknown, so the service may decline this request.',
+  };
+  return {...delivery,note:materialText(delivery.note,guidance[delivery.note])};
 }
 
 function showAttachment(attachment, chat, historical = false) {
   openModal(attachment.name,body => {
     if (attachment.unavailable) {
-      body.append(element('p','modal-note','本机缺少这份附件的快照。')); return;
+      body.append(element('p','modal-note',materialText('本机缺少这份附件的快照。','The attachment snapshot is missing from this device.'))); return;
     }
     const image = attachment.kind === 'image';
     const target = provider(chat.harness).name;
-    const note = historical ? '这条消息保存的附件快照' : '本轮将交给 ' + target + ' 的文字';
-    body.append(element('p','modal-note',image ? (historical ? '这条消息保存的原图' : deliveryFor(chat).note) : note));
+    const note = historical ? materialText('这条消息保存的附件快照','Attachment snapshot saved with this message') : materialText('本轮将交给 '+target+' 的文字','Text to send to '+target);
+    body.append(element('p','modal-note',image ? (historical ? materialText('这条消息保存的原图','Original image saved with this message') : deliveryFor(chat).note) : note));
     let original = attachment;
     let imageElement;
     if (image) {
@@ -101,14 +110,14 @@ function showAttachment(attachment, chat, historical = false) {
     }
     const feedback = element('span','modal-note');
     feedback.setAttribute('role','status');
-    const saveToLibrary = button('保存到资料库','dialog-btn',async () => {
+    const saveToLibrary = button(materialText('保存到资料库','Save to library'),'dialog-btn',async () => {
       saveToLibrary.disabled = true;
-      try {await api.librarySave(original); feedback.textContent = '已保存到本机资料库。';}
+      try {await api.librarySave(original); feedback.textContent = materialText('已保存到本机资料库。','Saved to the local library.');}
       catch (error) {feedback.textContent = error.message; saveToLibrary.disabled = false;}
     });
     if (image && !attachment.dataUrl) {
       saveToLibrary.disabled = true;
-      feedback.textContent = '正在读取图片…';
+      feedback.textContent = materialText('正在读取图片…','Loading image…');
       api.loadImage(attachment).then(snapshot => {
         if (!imageElement.isConnected) return;
         original = snapshot; imageElement.src = snapshot.dataUrl; imageElement.hidden = false;
@@ -117,17 +126,17 @@ function showAttachment(attachment, chat, historical = false) {
     }
     const actions = element('div','dialog-actions');
     const context = attachment.projectContext;
-    if (context) body.append(element('p','modal-note','选自' + (context.key === 'personal' ? '个人记忆' : '项目「' + context.projectName + '」') + '。'));
+    if (context) body.append(element('p','modal-note',context.key === 'personal' ? materialText('选自个人记忆。','From personal memory.') : materialText('选自项目「'+context.projectName+'」。','From project “'+context.projectName+'”.')));
     if (context?.source) {
-      actions.append(button('查看来源回答','dialog-btn',() => {
+      actions.append(button(materialText('查看来源回答','View source reply'),'dialog-btn',() => {
         try {openProjectSource(context.source.chatId,context.source.messageId); closeModal();}
         catch (error) {feedback.textContent = error.message;}
       }));
     } else {
       const source = attachment.sourceChatId && state.chats.find(c => c.id === attachment.sourceChatId);
-      if (source) actions.append(button('查看来源聊天','dialog-btn',() => {closeModal(); openChat(source.id);}));
+      if (source) actions.append(button(materialText('查看来源聊天','View source chat'),'dialog-btn',() => {closeModal(); openChat(source.id);}));
     }
-    actions.append(saveToLibrary,button('关闭预览','dialog-btn',closeModal));
+    actions.append(saveToLibrary,button(materialText('关闭预览','Close preview'),'dialog-btn',closeModal));
     body.append(feedback,actions);
   });
 }
@@ -140,8 +149,8 @@ function showMaterials(chat) {
   for (const f of items) {
     const chip = element('span','file-chip');
     const preview = button(f.name,'attachment-name',() => showAttachment(f,chat));
-    preview.title = '预览 ' + f.name;
-    chip.append(preview,iconButton('x','移除 ' + f.name,'',() => {
+    preview.title = materialText('预览 ','Preview ') + f.name;
+    chip.append(preview,iconButton('x',materialText('移除 ','Remove ') + f.name,'',() => {
       pendingFiles.set(chat.id,files(chat).filter(item => item !== f)); refreshMaterials(chat); save();
     }));
     box.append(chip);
@@ -150,9 +159,9 @@ function showMaterials(chat) {
   jobs.replaceChildren();
   for (const job of jobsFor(chat)) {
     const row = element('div','import-row');
-    row.append(element('span','',job.name + ' · ' + (job.error || '正在导入…')));
-    if (job.error) row.append(button('重试','message-action',() => runImport(chat,job)));
-    row.append(button('移除','message-action',() => {forgetJob(chat,job); refreshMaterials(chat);}));
+    row.append(element('span','',job.name + ' · ' + (job.error || materialText('正在导入…','Importing…'))));
+    if (job.error) row.append(button(materialText('重试','Retry'),'message-action',() => runImport(chat,job)));
+    row.append(button(materialText('移除','Remove'),'message-action',() => {forgetJob(chat,job); refreshMaterials(chat);}));
     jobs.append(row);
   }
   jobs.hidden = !jobs.childElementCount;
@@ -167,7 +176,7 @@ function showMaterials(chat) {
 
 function openLibrary(chat, query = '', afterUse) {
   window.CognixLibrary.open({query,onUse:async attachment => {
-    if (chat !== selected()) throw new Error('请在当前对话重新选择资料。');
+    if (chat !== selected()) throw new Error(materialText('请在当前对话重新选择资料。','Select the attachment again in the current chat.'));
     attachToDraft(chat,attachment);
     afterUse?.();
   }});
@@ -182,23 +191,23 @@ function chatReference(chat) {
 function pageReference(url, excerpt) {
   const parsed = new URL(url);
   if (!['http:','https:'].includes(parsed.protocol) || parsed.username || parsed.password) {
-    throw new Error('请输入有效的 HTTP 或 HTTPS 网页地址。');
+    throw new Error(materialText('请输入有效的 HTTP 或 HTTPS 网页地址。','Enter a valid HTTP or HTTPS URL.'));
   }
   return {kind:'text', format:'url', name:'网页 · ' + parsed.hostname,
     text:parsed.href + (excerpt.trim() ? '\n\n' + excerpt.trim() : '')};
 }
 
 function addPage(chat) {
-  openModal('引用浏览器标签页',body => {
+  openModal(materialText('引用浏览器标签页','Reference a browser tab'),body => {
     const form = element('form');
     const url = element('input','modal-input');
     url.type = 'url'; url.required = true; url.placeholder = 'https://';
-    url.setAttribute('aria-label','标签页网址');
+    url.setAttribute('aria-label',materialText('标签页网址','Tab URL'));
     const excerpt = element('textarea','modal-input attachment-url-text');
-    excerpt.placeholder = '粘贴要引用的网页选文（可选）'; excerpt.setAttribute('aria-label','网页选文');
+    excerpt.placeholder = materialText('粘贴要引用的网页选文（可选）','Paste selected text from the page (optional)'); excerpt.setAttribute('aria-label',materialText('网页选文','Selected page text'));
     const error = element('div','form-error'); error.setAttribute('role','alert');
-    const submit = element('button','dialog-btn primary','添加引用'); submit.type = 'submit';
-    form.append(element('p','modal-note','发送下方的网址和选文。也可以从浏览器拖入网址。'),url,excerpt,error,submit);
+    const submit = element('button','dialog-btn primary',materialText('添加引用','Add reference')); submit.type = 'submit';
+    form.append(element('p','modal-note',materialText('发送下方的网址和选文。也可以从浏览器拖入网址。','Send the URL and selected text below. You can also drag a URL from your browser.')),url,excerpt,error,submit);
     form.onsubmit = event => {
       event.preventDefault();
       try {attachToDraft(chat,pageReference(url.value,excerpt.value)); closeModal();}
@@ -209,12 +218,12 @@ function addPage(chat) {
 }
 
 function chooseCapture(chat) {
-  openModal('截取屏幕或应用窗口',body => {
-    const status = element('p','modal-note','正在查找屏幕和窗口…');
+  openModal(materialText('截取屏幕或应用窗口','Capture a screen or window'),body => {
+    const status = element('p','modal-note',materialText('正在查找屏幕和窗口…','Looking for screens and windows…'));
     body.append(status);
     api.captureSources().then(sources => {
       if (!status.isConnected) return;
-      status.textContent = sources.length ? '选择要截取的画面。添加后可预览、移除或发送。' : '未找到可截取的屏幕或窗口。';
+      status.textContent = sources.length ? materialText('选择要截取的画面。添加后可预览、移除或发送。','Choose a screen or window. Preview or remove the capture before sending.') : materialText('未找到可截取的屏幕或窗口。','No screens or windows available for capture.');
       for (const source of sources) {
         body.append(button(source.name,'dialog-option',() => {
           closeModal(); queueImport(chat,source.name,() => api.captureSource(source.id));
@@ -225,23 +234,23 @@ function chooseCapture(chat) {
 }
 
 function addMaterials() {
-  if (!api) {notice('请在桌面应用中添加材料。'); return;}
+  if (!api) {notice(materialText('请在桌面应用中添加材料。','Use the desktop app to add attachments.')); return;}
   const chat = selected();
-  openModal('添加附件或引用',body => {
-    body.append(button('选择文件…','dialog-option',() => {closeModal(); $('fileInput').click();}),
-      button('截取屏幕或应用窗口…','dialog-option',() => chooseCapture(chat)),
-      button('引用文件夹清单…','dialog-option',() => {
-        closeModal(); queueImport(chat,'文件夹清单',() => api.chooseFolderSnapshot());
+  openModal(materialText('添加附件或引用','Add attachments or references'),body => {
+    body.append(button(materialText('选择文件…','Choose files…'),'dialog-option',() => {closeModal(); $('fileInput').click();}),
+      button(materialText('截取屏幕或应用窗口…','Capture a screen or window…'),'dialog-option',() => chooseCapture(chat)),
+      button(materialText('引用文件夹清单…','Reference a folder listing…'),'dialog-option',() => {
+        closeModal(); queueImport(chat,materialText('文件夹清单','Folder listing'),() => api.chooseFolderSnapshot());
       }),
-      button('引用聊天…','dialog-option',() => {
+      button(materialText('引用聊天…','Reference a chat…'),'dialog-option',() => {
         closeModal(); const input = $('prompt'); input.focus();
         const prefix = /[A-Za-z0-9_@]$/.test(input.value.slice(0,input.selectionStart)) ? ' @' : '@';
         input.setRangeText(prefix,input.selectionStart,input.selectionEnd,'end');
         input.dispatchEvent(new Event('input'));
       }),
-      button('引用浏览器标签页…','dialog-option',() => addPage(chat)),
-      button('从资料库添加…','dialog-option',() => {closeModal(); openLibrary(chat);}),
-      element('p','modal-note','也可拖入文件或在输入框粘贴图片。每轮最多 5 份，文字合计 256 KiB。'));
+      button(materialText('引用浏览器标签页…','Reference a browser tab…'),'dialog-option',() => addPage(chat)),
+      button(materialText('从资料库添加…','Add from library…'),'dialog-option',() => {closeModal(); openLibrary(chat);}),
+      element('p','modal-note',materialText('也可拖入文件或在输入框粘贴图片。每轮最多 5 份，文字合计 256 KiB。','Drag files here or paste images into the composer. Each turn supports five attachments and 256 KiB of text.')));
   });
 }
 
@@ -274,17 +283,17 @@ function renderMentions() {
     b.onmousedown = e => e.preventDefault();
     list.append(b);
   }
-  for (const c of candidates) option('聊天 · ' + c.title,() => {
+  for (const c of candidates) option(materialText('聊天 · ','Chat · ') + c.title,() => {
     try {attachToDraft(chat,chatReference(c)); removeToken(); input.focus();}
     catch (e) {notice(e.message);}
   });
-  option(query ? '在资料库中查找「' + query + '」' : '从资料库引用…',() => {
+  option(query ? materialText('在资料库中查找「'+query+'」','Search the library for “'+query+'”') : materialText('从资料库引用…','Reference a library item…'),() => {
     hideMentions(); openLibrary(chat,query,removeToken);
   });
   if (!query) {
-    option('选择本机文件…',() => {removeToken(); $('fileInput').click();});
-    option('引用文件夹清单…',() => {removeToken(); queueImport(chat,'文件夹清单',() => api.chooseFolderSnapshot());});
-    option('引用浏览器标签页…',() => {removeToken(); addPage(chat);});
+    option(materialText('选择本机文件…','Choose a local file…'),() => {removeToken(); $('fileInput').click();});
+    option(materialText('引用文件夹清单…','Reference a folder listing…'),() => {removeToken(); queueImport(chat,materialText('文件夹清单','Folder listing'),() => api.chooseFolderSnapshot());});
+    option(materialText('引用浏览器标签页…','Reference a browser tab…'),() => {removeToken(); addPage(chat);});
   }
   mentionIndex = 0; list.hidden = false; highlightMention();
 }

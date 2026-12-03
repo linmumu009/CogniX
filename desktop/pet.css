@@ -8,4 +8,5 @@ button{position:relative;display:block;width:62px;height:61px;border:0;padding:0
 .leaf{position:absolute;width:17px;height:16px;left:29px;top:4px;border:2px solid #275c47;border-radius:80% 0 80% 10%;background:#86bc73;transform:rotate(-8deg)}
 button:hover .face,button:focus-visible .face{background:#f0f9df;outline:2px solid #568762;outline-offset:1px}
 @keyframes blink{0%,92%,97%,100%{transform:scaleY(1)}94%{transform:scaleY(.16)}}
-@media(prefers-reduced-motion:reduce){.face b{animation:none}}
+html[data-motion=reduced] .face b{animation:none}
+@media(prefers-reduced-motion:reduce){html:not([data-motion=full]) .face b{animation:none}}

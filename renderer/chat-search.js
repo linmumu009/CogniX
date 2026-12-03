@@ -95,13 +95,13 @@
   }
 
   function openGlobal() {
-    openModal('搜索对话', body => {
+    openModal(uiText('搜索对话'), body => {
       const controls = element('div','global-search-tools');
       const input = element('input','modal-input'); input.type = 'search';
-      input.id = 'globalSearchInput'; input.placeholder = '搜索标题或消息内容';
+      input.id = 'globalSearchInput'; input.placeholder = uiText('搜索标题或消息内容');
       input.setAttribute('aria-label',input.placeholder);
-      const scope = element('select','modal-input'); scope.setAttribute('aria-label','搜索范围');
-      for (const [value,label] of [['all','所有对话'],['active','未归档'],['archived','已归档']]) {
+      const scope = element('select','modal-input'); scope.setAttribute('aria-label',uiText('搜索范围'));
+      for (const [value,label] of [['all',uiText('所有对话')],['active',uiText('未归档')],['archived',uiText('已归档')]]) {
         scope.append(new Option(label,value));
       }
       const list = element('div','search-list');
@@ -118,7 +118,7 @@
             const hit = next.value, {chat,message} = hit;
             const row = button('','session-search-result',() => {
               if (message && activeIn(chat.id) && !conversationPath(chat).some(m => m.id === message.id)) {
-                feedback.textContent = '生成结束后可打开这条命中所在的版本。'; return;
+                feedback.textContent = uiText('生成结束后可打开这条命中所在的版本。'); return;
               }
               closeModal(); closeLocal(false);
               if (message && !conversationPath(chat).some(m => m.id === message.id)) selectVersion(chat,message.id);
@@ -134,18 +134,18 @@
               const preview = element('span','global-search-excerpt');
               snippet(preview,hit.text,hit.offset,hit.length); row.append(preview);
             }
-            const labels = [projectFor(chat)?.name || '普通对话', provider(chat.harness).name];
-            if (chat.archived) labels.push('已归档');
+            const labels = [projectFor(chat)?.name || uiText('普通对话'), provider(chat.harness).name];
+            if (chat.archived) labels.push(uiText('已归档'));
             if (message) {
-              labels.push(message.role === 'user' ? '提问' : '回答');
-              if (hit.otherVersion) labels.push('其他版本');
+              labels.push(message.role === 'user' ? uiText('提问') : uiText('回答'));
+              if (hit.otherVersion) labels.push(uiText('其他版本'));
               labels.push('第 '+hit.number+' 处');
             }
             row.append(element('small','',labels.join(' · ')));
             list.append(row);
           }
           if (!next.done) {
-            const more = button('显示更多结果','dialog-btn',() => {
+            const more = button(uiText('显示更多结果'),'dialog-btn',() => {
               const previous = more.previousElementSibling;
               more.remove(); page();
               previous?.nextElementSibling?.focus();
@@ -154,7 +154,7 @@
           }
         }
         page();
-        if (!list.childElementCount) feedback.textContent = query ? '没有匹配的结果。' : '暂无聊天记录。';
+        if (!list.childElementCount) feedback.textContent = query ? uiText('没有匹配的结果。') : uiText('暂无聊天记录。');
       }
       input.addEventListener('input',filter); scope.addEventListener('change',filter);
       body.addEventListener('keydown',event => {
@@ -236,7 +236,7 @@
       part.replaceWith(mark);
     } else {
       const excerpt = element('div','chat-find-excerpt');
-      excerpt.append(element('small','','原文命中'));
+      excerpt.append(element('small','',uiText('原文命中')));
       mark = snippet(excerpt,hit.message.text,hit.offset,hit.length);
       row.append(excerpt);
     }
@@ -255,7 +255,7 @@
         finally {f.switching = false;}
       } else {
         hit = null;
-        f.feedback.textContent = activeIn(chat.id) ? '生成结束后可打开其他版本。' : '';
+        f.feedback.textContent = activeIn(chat.id) ? uiText('生成结束后可打开其他版本。') : '';
       }
     }
     const sameMark = hit && f.mark?.isConnected && f.current?.message.id === hit.message.id &&
@@ -274,7 +274,7 @@
     const query = f.input.value.trim();
     if (f.query !== query) {f.cache = new WeakMap(); f.query = query;}
     f.index = localIndex(chat.messages,query,f.cache);
-    f.feedback.textContent = query && !f.index.total ? '没有匹配的结果。' : '';
+    f.feedback.textContent = query && !f.index.total ? uiText('没有匹配的结果。') : '';
     let number = preferred && resultNumber(f.index,preferred.message.id,preferred.offset,query);
     if (typeof number !== 'number' || number < 0) {
       const visible = new Set(conversationPath(chat).map(m => m.id));
@@ -299,14 +299,14 @@
     }
     closeLocal(false);
     const bar = element('div','chat-find-bar'); bar.id = 'chatFindBar';
-    bar.setAttribute('role','search'); bar.setAttribute('aria-label','聊天内查找');
+    bar.setAttribute('role','search'); bar.setAttribute('aria-label',uiText('聊天内查找'));
     const input = element('input','modal-input'); input.type = 'search'; input.id = 'chatFindInput';
-    input.placeholder = '查找当前聊天'; input.setAttribute('aria-label',input.placeholder);
+    input.placeholder = uiText('查找当前聊天'); input.setAttribute('aria-label',input.placeholder);
     input.value = query || '';
     const count = element('span','chat-find-count'); count.id = 'chatFindCount'; count.setAttribute('role','status');
-    const previous = iconButton('chevron-left','上一处','icon-btn',() => step(-1));
-    const next = iconButton('chevron-right','下一处','icon-btn',() => step(1));
-    const close = iconButton('x','关闭聊天查找','icon-btn',() => closeLocal());
+    const previous = iconButton('chevron-left',uiText('上一处'),'icon-btn',() => step(-1));
+    const next = iconButton('chevron-right',uiText('下一处'),'icon-btn',() => step(1));
+    const close = iconButton('x',uiText('关闭聊天查找'),'icon-btn',() => closeLocal());
     const feedback = element('span','chat-find-status'); feedback.setAttribute('role','status');
     bar.append(input,count,previous,next,close,feedback);
     $('main').insertBefore(bar,$('canvas'));

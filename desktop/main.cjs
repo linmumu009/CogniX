@@ -1,6 +1,6 @@
 'use strict';
 
-const {app, BrowserWindow, desktopCapturer, dialog, ipcMain, net, protocol, session, shell} = require('electron');
+const {app, BrowserWindow, desktopCapturer, dialog, ipcMain, net, protocol, safeStorage, session, shell} = require('electron');
 const path = require('node:path');
 const fs = require('node:fs/promises');
 const {pathToFileURL} = require('node:url');
@@ -11,6 +11,10 @@ const {bridgePaths, installHarness, listHarnesses, openHarnessLogin, prepareImag
 const {importBytes} = require('./files.cjs');
 const {folderSnapshot} = require('./references.cjs');
 const {ArtifactStore, TurnOutputs, sourceURL, turnResult} = require('./artifacts.cjs');
+const {ProviderStore, providerTemplates, protocols, providerEndpoints} = require('./providers.cjs');
+const {supportedProtocols, supportsConnection} = require('./provider-runtime.cjs');
+const {ChatGPTAccounts} = require('./chatgpt-accounts.cjs');
+const {createChatGPTOAuth} = require('./chatgpt-oauth.cjs');
 
 const root = path.resolve(__dirname, '..');
 const ui = path.join(root, 'renderer');
@@ -24,11 +28,60 @@ let folders;
 let library;
 let projects;
 let artifacts;
+let providers;
+let chatgpt;
+let modelTest;
 let workspace;
 let probe;
 const approved = new Set();
 const runs = new Map();
 const bridge = () => bridgePaths(root, app.isPackaged, process.resourcesPath, app.getPath('userData'));
+
+async function connectionFor(request) {
+  if (request.providerId == null || request.providerId === '') return;
+  if (typeof request.providerId !== 'string') throw new Error('模型连接标识无效。');
+  const account = request.providerId.startsWith('chatgpt:');
+  if (account && request.harness !== 'codex') throw new Error('ChatGPT 账号连接适用于 Codex。');
+  const connection = await (account ? chatgpt : providers).resolve(request.providerId, request.model);
+  if (!supportsConnection(request.harness, connection))
+    throw new Error('此智能体不支持所选连接的 API 协议或端点版本。');
+  if (request.providerRevision && connection.revision !== request.providerRevision)
+    throw new Error('模型连接已修改，请重新选择连接后发送。');
+  return connection;
+}
+
+async function testModel(selection) {
+  if (modelTest) throw new Error('正在测试模型，请稍后重试。');
+  if (!selection?.providerId) throw new Error('请选择要测试的连接。');
+  const request = {harness:selection.harness, providerId:selection.providerId,
+    model:selection.model, runId:'connection-test', prompt:'只回复 OK。'};
+  validateRun(request);
+  // Use a fresh directory for the official CLI's one-turn check.
+  let turn, directory, timer, cancelled = false;
+  modelTest = {providerId:request.providerId, stop() { cancelled = true; return turn?.stop(); }};
+  try {
+    const connection = await connectionFor(request);
+    directory = await fs.mkdtemp(path.join(app.getPath('temp'), 'cognix-model-check-'));
+    if (cancelled) throw new Error('测试已取消。');
+    let reply = false, result;
+    const paths = bridge();
+    // The model check runs only in the newly created, empty scratch directory.
+    // Real conversations retain the user's native Gemini workspace decisions.
+    if (request.harness === 'gemini') paths.env.GEMINI_CLI_TRUST_WORKSPACE ??= 'true';
+    turn = launchTurn(paths, request, directory, event => {
+      if (event.type === 'delta' && event.text.trim()) reply = true;
+      if (['done','error','cancelled'].includes(event.type)) result = event;
+    }, connection);
+    timer = setTimeout(() => { cancelled = true; turn.stop().catch(() => {}); }, 60000);
+    await turn.closed;
+    if (cancelled) throw new Error('模型测试超时或已取消。');
+    if (!reply || result?.type !== 'done') throw new Error(result?.message || '模型未返回文本。');
+  } finally {
+    clearTimeout(timer);
+    try { if (directory) await fs.rm(directory, {recursive:true, force:true, maxRetries:3}); }
+    finally { modelTest = null; }
+  }
+}
 
 // Serve only the bundled renderer and give it no remote network capability.
 function setupProtocol() {
@@ -143,11 +196,42 @@ function installHandlers() {
     return require('./whiteboard.cjs').whiteboard(projects, id, update);
   });
   handle('projects:change', op => projects.change(op));
+  handle('providers:info', () => ({templates:providerTemplates, protocols, compatibility:supportedProtocols}));
+  const compatibleHarnesses = row => Object.keys(supportedProtocols).filter(id => supportsConnection(id,row));
+  handle('providers:list', async () => {
+    const [local, accounts] = await Promise.all([providers.list(), chatgpt.list()]);
+    return [...local.map(row => ({...row,harnesses:compatibleHarnesses(row)})),
+      ...accounts.accounts.filter(item => item.connected).map(row => ({...row,harnesses:['codex']}))];
+  });
+  handle('providers:preview', (url, protocol, model) => {
+    const endpoints = providerEndpoints(url, protocol, model);
+    return {...endpoints, harnesses:compatibleHarnesses({protocol,baseUrl:endpoints.baseUrl})};
+  });
+  handle('providers:save', (draft, id) => providers.save(draft, id));
+  handle('providers:remove', id => providers.remove(id));
+  handle('providers:discover', (draft, id) => providers.discover(draft, id));
+  handle('providers:test', testModel);
+  handle('chatgpt:list', () => chatgpt.list());
+  handle('chatgpt:signin', id => chatgpt.signIn(id));
+  handle('chatgpt:cancel', () => chatgpt.cancel());
+  handle('chatgpt:select', id => chatgpt.select(id));
+  handle('chatgpt:models', id => chatgpt.refreshModels(id));
+  handle('chatgpt:usage', () => shell.openExternal('https://chatgpt.com/settings/usage'));
+  handle('chatgpt:disconnect', async id => {
+    const revoke = chatgpt.disconnect(id);
+    const affected = [...runs.values(), modelTest].filter(turn => turn?.providerId === id);
+    const [result] = await Promise.all([revoke, Promise.allSettled(affected.map(turn => turn.stop()))]);
+    return result;
+  });
   handle('harness:list', () => {
     if (!probe) probe = listHarnesses(bridge()).finally(() => { probe = null; });
     return probe;
   });
-  handle('harness:login', id => openHarnessLogin(bridge(), id, workspace));
+  handle('harness:login', async (id, context) => {
+    const directory = id === 'gemini' && context
+      ? await projects.runDirectory({cwd:context.cwd, projectId:context.projectId}, workspace) : workspace;
+    return openHarnessLogin(bridge(), id, directory);
+  });
   handle('harness:install', async id => {
     await installHarness(bridge(), id);
     // A detection begun before installation may still be using the old CLI.
@@ -164,6 +248,7 @@ function installHandlers() {
     let cancelled = false;
     const starting = (async () => {
       const cwd = await projects.runDirectory(request, workspace);
+      const connection = await connectionFor(request);
       if (cancelled) {emit({type:'cancelled'}); return;}
       if (owner.isDestroyed() || owner !== win?.webContents) throw new Error('桌面窗口已关闭。');
       const outputs = new TurnOutputs(cwd);
@@ -171,6 +256,10 @@ function installHandlers() {
       paths.env.COGNIX_OUTPUT_DIR = outputs.outputDirectory;
       let terminal;
       const receive = event => {
+        if (request.harness === 'gemini' && event.type === 'error' &&
+            /not running in a trusted directory|workspace (?:is )?not trusted/i.test(event.message || '')) {
+          event = {...event,message:'Gemini CLI 尚未信任当前工作目录。在「智能体管理」中打开 Gemini 官方 CLI，在该目录确认信任后重试。'};
+        }
         if (event.type === 'fileChange') outputs.add(event.path);
         else if (['done','error','cancelled'].includes(event.type)) terminal = event;
         else {
@@ -180,7 +269,7 @@ function installHandlers() {
       };
       let child;
       outputs.watch();
-      try { child = launchTurn({...paths,loadImage:image => state.loadImage(image)}, request, cwd, receive); }
+      try { child = launchTurn({...paths,loadImage:image => state.loadImage(image)}, request, cwd, receive, connection); }
       catch (error) { outputs.stopWatching(); throw error; }
       const closed = child.closed.then(async () => {
         let files;
@@ -190,7 +279,7 @@ function installHandlers() {
       });
       return {closed, async stop() { await child.stop(); await closed; }};
     })();
-    runs.set(request.runId, {async stop() {
+    runs.set(request.runId, {providerId:request.providerId, async stop() {
       cancelled = true;
       const turn = await starting;
       await turn?.stop();
@@ -202,7 +291,7 @@ function installHandlers() {
   handle('run:cancel', runId => runs.get(runId)?.stop());
 }
 
-function stopRuns() { return Promise.allSettled([...runs.values()].map(turn => turn.stop())); }
+function stopRuns() { return Promise.allSettled([...runs.values(), modelTest].filter(Boolean).map(turn => turn.stop())); }
 
 function openWindow() {
   win = new BrowserWindow({
@@ -236,6 +325,7 @@ function openWindow() {
     clearTimeout(flushTimer);
     ipcMain.removeListener('state:flushed',finishClose);
     if (win === current) win = undefined;
+    chatgpt.cancel();
     stopRuns();
   });
   current.once('ready-to-show', () => current.show());
@@ -249,6 +339,12 @@ if (!app.requestSingleInstanceLock()) {
   app.whenReady().then(async () => {
     const data = app.getPath('userData');
     state = new ConversationFile(path.join(data, 'conversations.json'));
+    providers = new ProviderStore(path.join(data, 'providers.json'), safeStorage);
+    const oauth = createChatGPTOAuth({openBrowser:url => {
+      if (new URL(url).origin !== 'https://auth.openai.com') throw new Error('无效的 ChatGPT 登录地址。');
+      return shell.openExternal(url);
+    }});
+    chatgpt = new ChatGPTAccounts(path.join(data, 'chatgpt-accounts.json'), safeStorage, oauth);
     library = new LibraryStore(path.join(data, 'library'));
     artifacts = new ArtifactStore(library);
     projects = new ProjectStore(library, {approvedDirectories:approved, readState:() => state.read()});
@@ -272,7 +368,8 @@ if (!app.requestSingleInstanceLock()) {
     if (quitting || !state) return;
     event.preventDefault();
     quitting = true;
-    Promise.allSettled([stopRuns(), state.pending, folders.pending]).finally(() => {
+    chatgpt?.cancel();
+    Promise.allSettled([stopRuns(), state.pending, folders.pending, providers?.pending, chatgpt?.pending]).finally(() => {
       library.close(); app.quit();
     });
   });

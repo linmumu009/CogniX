@@ -1,15 +1,16 @@
 # CogniX CLI bridge
 
-Electron 为每个用户回合启动一个 Rust 子进程，指定工作目录，把用户文本写入标准输入并关闭输入。Rust 选择对应 CLI、构造参数、转发 UTF-8 事件和退出状态。Electron 主进程中的 `events.cjs` 将四种事件格式解码为文本、工具活动、会话 ID 或错误。窗口层仅接收这些显示事件。
+Electron 为每轮请求启动一个 Rust 进程。Rust 选择官方 CLI，设置工作目录并管理进程树。普通 CLI 模式从标准输入读取提示词，Electron 将 CLI 事件转换为文本、工具活动、会话 ID 和错误。Codex 的 ChatGPT 账号连接使用下表中的 app-server 协议。
 
 | Harness | 命令与传输 | 有会话 ID 时 | 用户可见文本 |
 | --- | --- | --- | --- |
+| Codex · ChatGPT 账号 | `codex app-server` 的 stdio JSON-RPC，依次初始化、启动线程和轮次 | `thread/resume` 后执行 `turn/start` | 消息增量和已完成的助手消息 |
 | Codex | `codex exec --json --skip-git-repo-check -` | `exec resume --json --skip-git-repo-check <id> -` | 完成的助手消息 |
 | Gemini CLI | `gemini --output-format stream-json`，通过管道输入 | `--resume <id>` | 助手消息分块 |
 | Qwen Code | `qwen --output-format stream-json`，通过管道输入 | `--resume <id>` | 完整的助手消息文本块 |
 | Step Code | `step --mode json`，通过管道输入 | `--session <id>` | 文本增量或完成的助手消息 |
 
-四种适配器都接受可选的 `--model <id>`。留空时采用官方 CLI 当前配置的模型。账号登录和实际可用模型由各 CLI 管理。CogniX 仅采用明确返回的会话 ID 继续对话。Step Code 需要输出包含该 ID 的会话头才能使用原生恢复。
+原生 CLI 路线接受可选的 `--model <id>`。留空时采用 CLI 当前配置。桌面模型连接由主进程校验协议、提供商地址和所选模型，再交给对应的官方 CLI。ChatGPT 授权的目标固定为 OpenAI Responses，app-server 每轮使用当前账号的有效访问令牌。CogniX 仅采用明确返回的会话 ID 继续对话。Step Code 需要输出包含该 ID 的会话头才能使用原生恢复。
 
 对于可识别的写入工具，Electron 在成功事件后核对产物路径。Codex 使用完成的文件变更项，其他适配器按调用编号配对写文件请求与成功结果。CLI 通过 shell 生成文件时，可以在回答中给出工作目录内的 Markdown 文件链接；Windows 桌面会与本轮目录变动核对。工具也可按需创建环境变量 `COGNIX_OUTPUT_DIR` 指定的本轮交付目录并写入成果。每轮最多登记 64 个文件。
 

@@ -30,19 +30,39 @@ fn quote(value: &str) -> String {
     out
 }
 
+fn probe_entry(id: &str) -> String {
+    let program = match discovery::resolve(id) {
+        Ok(program) => program,
+        Err(reason) => return format!(r#"{{"id":"{id}","available":false,"detail":{}}}"#, quote(&reason)),
+    };
+    let status = discovery::readiness(id, &program);
+    let available = status.is_ok();
+    let detail = status.err().unwrap_or_else(|| program.source.to_owned());
+    let mut item = format!(r#"{{"id":"{id}","available":{available},"detail":{}"#, quote(&detail));
+    if !available {
+        let _ = write!(item, r#","source":{}"#, quote(program.source));
+    }
+    if let Some(manifest) = &program.manifest {
+        let _ = write!(item, r#","versionManifest":{}"#, quote(&manifest.to_string_lossy()));
+    } else if let Some(version) = discovery::version_output(&program) {
+        let _ = write!(item, r#","version":{}"#, quote(&version));
+    }
+    item.push('}');
+    item
+}
+
 fn probe() {
-    let items: Vec<_> = discovery::IDS.iter().map(|id| {
-        let status = discovery::readiness(id);
-        let available = status.is_ok();
-        let detail = status.map(str::to_owned).unwrap_or_else(|e| e);
-        format!(r#"{{"id":"{id}","available":{available},"detail":{}}}"#, quote(&detail))
-    }).collect();
+    // The separate CLI processes have independent startup times. Keep the
+    // desktop deadline bounded by the slowest CLI, not all four combined.
+    let workers = discovery::IDS.map(|id| thread::spawn(move || probe_entry(id)));
+    let items: Vec<_> = workers.into_iter().map(|worker| worker.join().expect("CLI probe worker")).collect();
     println!(r#"{{"harnesses":[{}]}}"#, items.join(","));
 }
 
 #[derive(Default)]
 struct Options {
     harness: String,
+    provider_protocol: Option<String>,
     model: Option<String>,
     session: Option<String>,
     images: Vec<String>,
@@ -65,6 +85,7 @@ impl Options {
             }
             match flag.as_str() {
                 "--harness" => options.harness = value,
+                "--provider-protocol" => options.provider_protocol = Some(value),
                 "--model" if value.chars().all(|c| c.is_ascii_alphanumeric() || "._:/@+-".contains(c)) => {
                     options.model = Some(value);
                 }
@@ -76,6 +97,17 @@ impl Options {
         }
         if !discovery::IDS.contains(&options.harness.as_str()) {
             return Err("请选择支持的 CLI".into());
+        }
+        if let Some(protocol) = options.provider_protocol.as_deref() {
+            let supported = match options.harness.as_str() {
+                "codex" => protocol == "openai-responses",
+                "gemini" => protocol == "gemini",
+                "stepcode" => matches!(protocol, "openai-chat" | "openai-responses" | "anthropic-messages"),
+                _ => matches!(protocol, "openai-chat" | "openai-responses" | "anthropic-messages" | "gemini"),
+            };
+            if !supported || options.model.is_none() {
+                return Err("智能体不支持此供应商协议，或尚未选择模型".into());
+            }
         }
         if !options.images.is_empty() && options.harness != "codex" {
             return Err("当前智能体适配器仅接收文本".into());
@@ -92,6 +124,30 @@ impl Options {
             _ => unreachable!(),
         };
         let mut args: Vec<_> = flags.into_iter().map(str::to_owned).collect();
+        if let Some(protocol) = self.provider_protocol.as_deref() {
+            match self.harness.as_str() {
+                "codex" => {
+                    let url = env::var("COGNIX_PROVIDER_BASE_URL").unwrap_or_default();
+                    for setting in [
+                        "model_provider=\"cognix\"".to_owned(),
+                        "model_providers.cognix.name=\"CogniX\"".to_owned(),
+                        format!("model_providers.cognix.base_url={}", quote(&url)),
+                        "model_providers.cognix.env_key=\"COGNIX_MODEL_API_KEY\"".to_owned(),
+                        "model_providers.cognix.wire_api=\"responses\"".to_owned(),
+                        "model_providers.cognix.requires_openai_auth=false".to_owned(),
+                        "shell_environment_policy.exclude=[\"COGNIX_MODEL_API_KEY\"]".to_owned(),
+                    ] {
+                        args.extend(["-c".into(), setting]);
+                    }
+                }
+                "qwen" => {
+                    let auth = match protocol { "gemini" => "gemini", "anthropic-messages" => "anthropic", _ => "openai" };
+                    args.extend(["--auth-type".into(), auth.into()]);
+                }
+                "stepcode" => args.extend(["--provider".into(), "cognix".into()]),
+                _ => {}
+            }
+        }
         if self.harness == "codex" {
             for image in &self.images {
                 args.extend(["--image".into(), image.clone()]);
@@ -188,6 +244,10 @@ fn main() -> ExitCode {
     let result = match args.next().as_deref() {
         Some("probe") => { probe(); Ok(()) }
         Some("run") => Options::parse(args).and_then(run),
+        Some("chatgpt-app-server") if args.next().is_none() => return match chatgpt_app_server() {
+            Ok(()) => ExitCode::SUCCESS,
+            Err(error) => { eprintln!("{error}"); ExitCode::FAILURE }
+        },
         Some("login") => return match login::open(args) {
             Ok(()) => ExitCode::SUCCESS,
             Err(error) => { eprintln!("{error}"); ExitCode::FAILURE }
@@ -201,6 +261,33 @@ fn main() -> ExitCode {
             ExitCode::FAILURE
         }
     }
+}
+
+// Keep the OAuth destination and provider configuration independent of all
+// renderer input. Codex owns tools and native sessions; this command only
+// attaches the desktop JSON-RPC client to the official harness.
+fn chatgpt_app_server() -> Result<(), String> {
+    #[cfg(windows)]
+    windows_job::bind_turn().map_err(|e| format!("无法创建 Codex 进程组：{e}"))?;
+    let program = discovery::resolve("codex")?;
+    let mut cmd = program.command();
+    cmd.args(["app-server", "--listen", "stdio://"]);
+    for value in [
+        "model_provider=\"openai_chatgpt_plan\"",
+        "model_providers.openai_chatgpt_plan.name=\"ChatGPT plan\"",
+        "model_providers.openai_chatgpt_plan.base_url=\"https://api.openai.com/v1\"",
+        "model_providers.openai_chatgpt_plan.env_key=\"ACCESS_TOKEN\"",
+        "model_providers.openai_chatgpt_plan.wire_api=\"responses\"",
+        "model_providers.openai_chatgpt_plan.requires_openai_auth=false",
+        "model_providers.openai_chatgpt_plan.supports_websockets=false",
+        "shell_environment_policy.exclude=[\"ACCESS_TOKEN\"]",
+    ] {
+        cmd.args(["-c", value]);
+    }
+    let status = cmd.stdin(Stdio::inherit()).stdout(Stdio::inherit()).stderr(Stdio::inherit())
+        .status().map_err(|e| format!("无法启动 Codex app-server：{e}"))?;
+    if !status.success() { return Err(format!("Codex app-server 已退出 ({status})")); }
+    Ok(())
 }
 
 #[cfg(test)]

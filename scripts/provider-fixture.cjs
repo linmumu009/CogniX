@@ -1,0 +1,86 @@
+'use strict';
+
+const http = require('node:http');
+const {once} = require('node:events');
+const {randomUUID} = require('node:crypto');
+
+// A deterministic gateway for exercising the real CLI without a paid account.
+async function startProviderFixture(protocol = 'openai-responses', apiVersion = protocol === 'gemini' ? 'v1beta' : 'v1') {
+  const apiKey = 'fixture-' + randomUUID();
+  const model = protocol === 'gemini' ? 'gemini-2.5-flash' : 'gpt-5.4';
+  const requests = [];
+  const routes = [];
+  const server = http.createServer(async (req, res) => {
+    const url = new URL(req.url,'http://localhost');
+    const pathname = url.pathname;
+    const bearer = req.headers.authorization?.replace(/^Bearer /,'');
+    const expectedKey = protocol === 'gemini' ? req.headers['x-goog-api-key'] || url.searchParams.get('key')
+      : protocol === 'anthropic-messages' ? req.headers['x-api-key'] || bearer : bearer;
+    routes.push({method:req.method,pathname,authorized:expectedKey === apiKey});
+    if (expectedKey !== apiKey) {
+      res.writeHead(401).end();
+      return;
+    }
+    if (req.method === 'GET' && pathname === '/v1/models') {
+      res.writeHead(200, {'content-type':'application/json'});
+      res.end(JSON.stringify({data:[{id:model}]}));
+      return;
+    }
+    const target = {'openai-chat':'/v1/chat/completions','openai-responses':'/v1/responses',
+      'anthropic-messages':'/v1/messages',gemini:'/'+apiVersion+'/models/'+model+':streamGenerateContent'}[protocol];
+    if (req.method !== 'POST' || pathname !== target) {
+      res.writeHead(404).end(); return;
+    }
+    try {
+      const chunks = [];
+      for await (const data of req) chunks.push(data);
+      const input = JSON.parse(Buffer.concat(chunks));
+      if (protocol !== 'gemini' && input.model !== model) { res.writeHead(400).end(); return; }
+      const count = requests.push(input);
+      const text = 'COGNIX-OK-' + count;
+      function stream() {res.writeHead(200, {'content-type':'text/event-stream'});}
+      function send(type,fields) {res.write('event: '+type+'\ndata: '+JSON.stringify({type,...fields})+'\n\n');}
+      if (protocol === 'gemini') {
+        stream();
+        res.end('data: '+JSON.stringify({candidates:[{content:{role:'model',parts:[{text}]},index:0,finishReason:'STOP'}],
+          modelVersion:model,usageMetadata:{promptTokenCount:12,candidatesTokenCount:4,totalTokenCount:16}})+'\n\n');
+        return;
+      }
+      if (protocol === 'openai-chat') {
+        stream();
+        const chunk = (delta,finish_reason) => res.write('data: '+JSON.stringify({id:'chat1',object:'chat.completion.chunk',
+          created:Math.floor(Date.now()/1000),model,choices:[{index:0,delta,finish_reason}]})+'\n\n');
+        chunk({role:'assistant',content:text},null); chunk({},'stop');res.end('data: [DONE]\n\n');return;
+      }
+      if (protocol === 'anthropic-messages') {
+        stream();
+        send('message_start',{message:{id:'msg1',type:'message',role:'assistant',model,content:[],
+          stop_reason:null,stop_sequence:null,usage:{input_tokens:12,output_tokens:0}}});
+        send('content_block_start',{index:0,content_block:{type:'text',text:''}});
+        send('content_block_delta',{index:0,delta:{type:'text_delta',text}});
+        send('content_block_stop',{index:0});
+        send('message_delta',{delta:{stop_reason:'end_turn',stop_sequence:null},usage:{output_tokens:4}});
+        send('message_stop',{});res.end();return;
+      }
+      const msg = {id:'msg_' + count, type:'message', role:'assistant', status:'completed',
+        content:[{type:'output_text', text, annotations:[]}]};
+      const response = {id:'resp_' + count, object:'response', model, status:'completed',
+        created_at:Math.floor(Date.now()/1000), output:[msg], usage:{input_tokens:12,output_tokens:4,total_tokens:16}};
+      stream();
+      send('response.created', {response:{...response, status:'in_progress',output:[]}});
+      send('response.output_item.added', {output_index:0,item:{...msg,status:'in_progress',content:[]}});
+      send('response.content_part.added', {item_id:msg.id,output_index:0,content_index:0,part:{type:'output_text',text:'',annotations:[]}});
+      send('response.output_text.delta', {item_id:msg.id,output_index:0,content_index:0,delta:text});
+      send('response.output_text.done', {item_id:msg.id,output_index:0,content_index:0,text});
+      send('response.output_item.done', {output_index:0,item:msg});
+      send('response.completed', {response});
+      res.end();
+    } catch { res.destroy(); }
+  });
+  server.listen(0,'127.0.0.1');
+  await once(server,'listening');
+  return {baseUrl:'http://127.0.0.1:'+server.address().port+'/'+apiVersion, apiKey, model, requests,routes,
+    close() { server.closeAllConnections(); return new Promise(resolve => server.close(resolve)); }};
+}
+
+module.exports = {startProviderFixture};

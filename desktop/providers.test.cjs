@@ -1,0 +1,182 @@
+'use strict';
+
+const {test} = require('node:test');
+const assert = require('node:assert/strict');
+const {createServer} = require('node:http');
+const {randomBytes, createCipheriv, createDecipheriv} = require('node:crypto');
+const fs = require('node:fs/promises');
+const os = require('node:os');
+const path = require('node:path');
+const {ProviderStore, providerEndpoints} = require('./providers.cjs');
+
+const testKey = 'unit-test-credential';
+const masterKey = randomBytes(32);
+const keychain = {
+  isEncryptionAvailable:() => true,
+  encryptString(value) {
+    const iv = randomBytes(12);
+    const cipher = createCipheriv('aes-256-gcm', masterKey, iv);
+    const content = Buffer.concat([cipher.update(value, 'utf8'), cipher.final()]);
+    return Buffer.concat([iv, cipher.getAuthTag(), content]);
+  },
+  decryptString(value) {
+    const cipher = createDecipheriv('aes-256-gcm', masterKey, value.subarray(0, 12));
+    cipher.setAuthTag(value.subarray(12, 28));
+    return Buffer.concat([cipher.update(value.subarray(28)), cipher.final()]).toString();
+  },
+};
+
+async function setup(t, secrets = keychain) {
+  const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'cognix-providers-'));
+  t.after(() => fs.rm(dir, {recursive:true, force:true}));
+  const file = path.join(dir, 'providers.json');
+  return {file, store:new ProviderStore(file, secrets)};
+}
+
+async function gateway(t, handler) {
+  const server = createServer((req, res) => {
+    // Throwing inside a request listener would leave fetch hanging on failed assertions.
+    try { handler(req, res); }
+    catch (error) { res.statusCode = 500; res.end(String(error)); }
+  });
+  await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+  t.after(() => new Promise(resolve => {
+    server.close(resolve);
+    server.closeAllConnections();
+  }));
+  return 'http://127.0.0.1:' + server.address().port;
+}
+
+const sample = {id:'gateway', name:'测试', protocol:'openai-responses',
+  baseUrl:'https://example.test', models:[{id:'local-v1', name:'本地模型'}]};
+
+test('normalizes scoped endpoints, protocol versions and full URLs', () => {
+  assert.deepEqual(providerEndpoints('https://example.test/compatible-mode/v1/responses', 'openai-responses'), {
+    baseUrl:'https://example.test/compatible-mode/v1', modelsUrl:'https://example.test/compatible-mode/v1/models',
+    requestUrl:'https://example.test/compatible-mode/v1/responses',
+  });
+  assert.equal(providerEndpoints('https://example.test/compatible-mode', 'openai-chat').requestUrl,
+    'https://example.test/compatible-mode/v1/chat/completions');
+  assert.equal(providerEndpoints('https://example.test/', 'anthropic-messages').requestUrl, 'https://example.test/v1/messages');
+  assert.equal(providerEndpoints('https://example.test/', 'gemini', 'models/gem').requestUrl,
+    'https://example.test/v1beta/models/gem:streamGenerateContent');
+  assert.equal(providerEndpoints('https://example.test/v1', 'gemini').modelsUrl, 'https://example.test/v1/models');
+  for (const url of ['file:///test', 'https://k@host/', 'https://host/?key=s', 'https://host/#test']) {
+    assert.throws(() => providerEndpoints(url, 'openai-chat'), /地址/);
+  }
+});
+
+test('credentials stay encrypted on disk and absent from every public operation', async t => {
+  const {file, store} = await setup(t);
+  const created = await store.save({...sample, apiKey:testKey});
+  assert.equal(created.hasKey, true);
+  assert.equal(created.apiKey, undefined);
+  assert.equal(created.encryptedKey, undefined);
+  const restarted = new ProviderStore(file, keychain);
+  assert.deepEqual(await restarted.list(), [created]);
+  assert.ok(!(await fs.readFile(file, 'utf8')).includes(testKey));
+  assert.equal((await restarted.resolve(created.id, 'local-v1')).apiKey, testKey);
+  await assert.rejects(restarted.resolve(created.id, 'unselected'), /目录/);
+  const updated = await restarted.save({...created, apiKey:'', name:'新名称'}, created.id);
+  assert.equal(updated.hasKey, true);
+  assert.equal(updated.revision, created.revision);
+  assert.equal((await restarted.resolve(created.id, 'local-v1')).apiKey, testKey);
+  await assert.rejects(restarted.save({...sample, id:'changed'}, created.id), /不能修改/);
+  await assert.rejects(restarted.save({...sample, id:'account:fake'}), /供应商 ID/);
+  assert.notEqual((await restarted.save({...updated, clearKey:true}, updated.id)).revision, updated.revision);
+  assert.equal((await restarted.resolve(created.id, 'local-v1')).apiKey, '');
+  await restarted.remove(created.id);
+  assert.deepEqual(await restarted.list(), []);
+  assert.notEqual((await restarted.save(sample)).revision, created.revision);
+});
+
+test('simultaneous changes preserve independent entries and reject duplicate creates', async t => {
+  const {store} = await setup(t);
+  await Promise.all([store.save(sample), store.save({...sample, id:'second'})]);
+  await assert.rejects(store.save(sample), /已存在/);
+  await assert.rejects(store.save({...sample, models:[]}, 'gateway'), /至少/);
+  assert.deepEqual((await store.list()).map(p => p.id), ['gateway', 'second']);
+});
+
+test('unavailable key protection fails closed without blocking keyless local profiles', async t => {
+  const {store} = await setup(t, {isEncryptionAvailable:() => false});
+  await assert.rejects(store.save({...sample, apiKey:testKey}), /保护不可用/);
+  assert.deepEqual(await store.list(), []);
+  assert.equal((await store.save(sample)).hasKey, false);
+});
+
+test('changing the destination requires a fresh key, including for draft discovery', async t => {
+  const {store} = await setup(t);
+  const seen = [];
+  const baseUrl = await gateway(t, (req, res) => {
+    seen.push({path:req.url, key:req.headers.authorization});
+    res.end(JSON.stringify({data:[{id:'remote-v2'}]}));
+  });
+  const saved = await store.save({...sample, baseUrl, apiKey:testKey});
+  const changed = {...saved, baseUrl:baseUrl + '/other'};
+  await assert.rejects(store.discover(changed, saved.id), /重新填写/);
+  await assert.rejects(store.save(changed, saved.id), /重新填写/);
+  assert.equal(seen.length, 0);
+  assert.deepEqual(await store.discover(saved, saved.id), [{id:'remote-v2', name:'remote-v2'}]);
+  assert.equal(seen[0].key, 'Bearer ' + testKey);
+  assert.deepEqual(await store.discover({...changed, clearKey:true}, saved.id), [{id:'remote-v2', name:'remote-v2'}]);
+  assert.equal(seen[1].key, undefined);
+  assert.deepEqual((await store.list())[0].models, sample.models);
+});
+
+test('supports paged Anthropic and Gemini catalogs with protocol-specific credentials', async t => {
+  const {store} = await setup(t);
+  const seen = [];
+  const baseUrl = await gateway(t, (req, res) => {
+    seen.push({url:req.url, headers:req.headers});
+    if (req.url.startsWith('/v1beta/')) {
+      const next = req.url.includes('pageToken=');
+      res.end(JSON.stringify(next ? {models:[{name:'models/g', displayName:'Gem'}]} : {
+        models:[{name:'models/embedding', supportedGenerationMethods:['embedContent']}], nextPageToken:'two',
+      }));
+    } else {
+      const next = req.url.includes('after_id=');
+      res.end(JSON.stringify({data:[{id:next ? 'b' : 'a', display_name:next ? 'B' : 'A'}], has_more:!next, last_id:'a'}));
+    }
+  });
+  assert.deepEqual(await store.discover({baseUrl, protocol:'anthropic-messages', apiKey:testKey}),
+    [{id:'a', name:'A'}, {id:'b', name:'B'}]);
+  assert.deepEqual(await store.discover({baseUrl, protocol:'gemini', apiKey:testKey}), [{id:'g', name:'Gem'}]);
+  assert.deepEqual(seen.map(item => item.url), ['/v1/models', '/v1/models?after_id=a',
+    '/v1beta/models', '/v1beta/models?pageToken=two']);
+  assert.equal(seen[0].headers['x-api-key'], testKey);
+  assert.ok(seen[0].headers['anthropic-version']);
+  assert.equal(seen[3].headers['x-goog-api-key'], testKey);
+});
+
+test('empty lists, missing route, invalid credentials and redirects are distinguishable', async t => {
+  const {store} = await setup(t);
+  let attempts = 0;
+  const baseUrl = await gateway(t, (req, res) => {
+    attempts++;
+    const code = Number(req.url.split('/')[1]);
+    res.statusCode = code;
+    if (code === 302) res.setHeader('location', '/200/v1/models');
+    res.end(JSON.stringify({data:[]}));
+  });
+  for (const [code, expected] of [[401,/鉴权/],[404,/未提供/],[302,/重定向/]]) {
+    await assert.rejects(store.discover({baseUrl:baseUrl + '/' + code, protocol:'openai-chat', apiKey:testKey}), expected);
+  }
+  assert.deepEqual(await store.discover({baseUrl:baseUrl + '/200', protocol:'openai-chat'}), []);
+  assert.equal(attempts, 4);
+});
+
+test('custom Anthropic gateways can authenticate the catalog with a Bearer key', async t => {
+  const {store} = await setup(t);
+  let calls = 0;
+  const baseUrl = await gateway(t, (req, res) => {
+    calls++;
+    if (req.headers['x-api-key'] || req.headers.authorization !== 'Bearer ' + testKey) {
+      res.writeHead(401).end();
+      return;
+    }
+    res.end(JSON.stringify({data:[{id:'model-a'}]}));
+  });
+  assert.deepEqual(await store.discover({baseUrl, protocol:'anthropic-messages', apiKey:testKey}), [{id:'model-a', name:'model-a'}]);
+  assert.equal(calls, 2);
+});

@@ -1,6 +1,6 @@
 # CogniX
 
-CogniX 是一个用 Electron 和 Rust 构建的中文桌面对话工作台。可以为每段对话选择 Codex、Gemini CLI、Qwen Code 或 Step Code，并指定该 CLI 支持的模型。工具调用、模型请求和账户认证都由选中的官方 CLI 执行。
+CogniX 是一个用 Electron 和 Rust 构建的中文桌面对话工作台。可以为每段对话选择 Codex、Gemini CLI、Qwen Code 或 Step Code，以及该 CLI 兼容的供应商和模型。桌面端管理连接，选中的官方 CLI 执行推理和工具调用。
 
 ![CogniX 新对话界面](docs/preview.png)
 
@@ -10,7 +10,7 @@ CogniX 是一个用 Electron 和 Rust 构建的中文桌面对话工作台。可
 
 Windows x64 便携版需要解压整个目录，然后打开 `CogniX.exe`。首次使用时，进入「智能体管理」查看 CLI 状态。可点击「获取官方 CLI」安装缺少的 Gemini CLI、Qwen Code 或 Step Code，再用「打开官方 CLI」按厂商的流程登录。实际能选择的模型取决于所用账户和提供方配置。
 
-1. 新建对话，在输入框下方选择智能体。模型留空会沿用 CLI 配置，也可以填写账户可用的模型 ID。
+1. 新建对话，在输入框下方选择智能体和模型。可以沿用 CLI 配置、填写模型 ID，也可以选择自己保存的供应商连接。
 2. 需要让智能体阅读项目时，点击右上方选择工作目录。讨论几份材料时，可拖到输入框、粘贴图片，或用加号选择文件、截图和引用。点击材料名称即可预览本轮会发送的内容。
 3. 输入消息并按 Enter 发送，Shift+Enter 换行。回复支持代码块、复制和停止生成。原生 CLI 的事件粒度决定文本是逐段出现还是在消息完成后出现。
 4. 在已发消息下方点击「编辑消息」，或在回答下方点击「重试回复」。原版本会保留，可用消息旁的箭头切换并恢复该版本之后的对话。编辑或重试会以新 CLI 会话再次执行，使用该轮之前的文字节选。
@@ -23,6 +23,30 @@ Windows x64 便携版需要解压整个目录，然后打开 `CogniX.exe`。首�
 - 在一段对话的「管理对话」中可以改名、置顶、标为未读、移到分组或项目、归档或删除。切到别处后完成的回复会标为未读，打开聊天后清除标记。归档会保留消息、附件和所有版本。在「已归档」中打开聊天，点「恢复对话」或继续发送消息，即可回到最近对话。
 - 按 **Ctrl+K** 搜整个本机的聊天标题和消息，可限定为未归档或已归档。每处消息命中都带前后文，旧分支标注「其他版本」。点选就会打开对应聊天和版本。查看归档结果会保留归档状态。
 - 在聊天中按 **Ctrl+F** 输入关键词，用 **Enter / Shift+Enter** 或箭头逐处查看，包括同一消息中的重复词和旧版回答。若命中 Markdown 隐藏的链接地址等内容，会在对应消息下显示「原文命中」。按 **Esc** 收起查找栏。
+
+### 添加模型供应商
+
+1. 在「智能体管理 → 模型供应商」点击「添加供应商」，选择预设或自定义模型 API。填写 ID、显示名称、API 地址和密钥，选择与网关一致的协议。可以为同一网关分别保存 Chat Completions 和 Responses 连接，检查表单中的最终请求地址。
+2. 点击「获取可用模型」，搜索并勾选需要的模型。服务没有目录时可手动添加模型 ID。保存后，重新获取目录会保留手工添加的条目。密钥由系统加密保存，更换端点需要重新提供凭据。
+3. 回到聊天，点击输入框下的模型选择器，选择「模型连接」和模型，再点击「应用」。这里可以设为该智能体的默认连接，或返回「沿用 CLI 配置」。模型测试会让实际 CLI 发送一条小请求，可能消耗所选账户的额度。对话里的模型选择器按 harness 支持的协议显示连接。
+4. 同一连接可以继续原生会话。切换已发过消息的对话时，可预览带入新会话的文字；原生会话按连接和模型隔离。历史消息保留发送时使用的连接信息。
+
+以下组合在 Windows x64 使用官方 CLI 和本地测试网关验证。不同版本可在模型选择器中单独测试。
+
+| 官方 CLI | 自定义供应商协议 |
+| --- | --- |
+| Codex 0.117.0 | OpenAI Responses |
+| Gemini CLI 0.71.1 | Gemini API |
+| Qwen Code 0.28.6 | OpenAI Chat Completions、OpenAI Responses、Anthropic Messages、Gemini API |
+| Step Code 0.1.8 | OpenAI Chat Completions、OpenAI Responses、Anthropic Messages |
+
+Gemini CLI 会检查工作目录是否受信任。若它提示目录尚未信任，可在该对话的「智能体管理」中打开 Gemini 官方 CLI，检查当前目录并按其提示选择。
+
+### 使用 ChatGPT 账号运行 Codex
+
+在「智能体管理 → Codex → ChatGPT 账号」点击 **Continue with ChatGPT**。系统浏览器会打开 OpenAI 登录页。在浏览器里选择账号和工作区，允许 CogniX 使用符合条件的 ChatGPT 套餐额度，再回到应用选择账号模型并开始聊天。API Key 和已有的 CLI 登录也可继续使用。
+
+每个账号注册独立保存，可以刷新目录、重新授权和断开。服务未提供工作区名称时，界面用连接编号区分注册。账号凭据保存在本机系统加密存储，桌面端为每轮 Codex app-server 请求准备当前授权。套餐模型目录来自该账号，单次推理的实际权限取决于套餐和模型。账号页提供 ChatGPT 用量和授权管理入口。[官方账号授权流程](https://developers.openai.com/siwc/token-sharing-open-source/sign-in) · [Codex app-server 接入](https://developers.openai.com/siwc/token-sharing-open-source/codex-app-server)
 
 ### 从回答查看来源和成果
 
@@ -64,6 +88,8 @@ npm start
 ```
 
 `npm start` 编译桥接程序，然后启动 Electron。首次启动会下载固定版本的 Windows 运行时并校验 SHA-256。在离线环境可以将 `COGNIX_ELECTRON_ZIP` 指向同版本的官方压缩包。[Electron v45.6.0 发布页](https://github.com/electron/electron/releases/tag/v45.6.0)
+
+02 的 Windows 桌面验收使用独立的用户数据目录。运行 `node scripts/verify-providers.cjs` 可用随包 Codex 和两个本地网关检查添加供应商、模型获取、收发、切换和重启。运行 `node scripts/verify-chatgpt.cjs` 可检查账号界面、浏览器回调与授权状态。脚本支持 `COGNIX_PLAYWRIGHT_ROOT` 和 `COGNIX_REVIEW_EXE`。真实套餐授权需由账号持有人在 OpenAI 登录页完成。
 
 第 05 部分另有可重复运行的桌面验收。在准备好 Electron 运行时后，执行 `node scripts/verify-projects.cjs`。此脚本使用 Playwright。可设置 `COGNIX_PLAYWRIGHT_ROOT` 指向已安装 `playwright` 的 Node 项目目录，或使用本仓库中已安装的副本。设置 `COGNIX_REVIEW_EXE` 可直接验证打包好的可执行文件。脚本使用独立的临时配置和模拟 CLI，检查实际收到的指令、材料、工作目录以及重启后的来源回跳。
 

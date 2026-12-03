@@ -1,0 +1,290 @@
+'use strict';
+
+const {randomUUID} = require('node:crypto');
+const {JsonFile} = require('./storage.cjs');
+
+const protocols = [
+  {id:'openai-chat', name:'OpenAI Chat Completions'},
+  {id:'openai-responses', name:'OpenAI Responses'},
+  {id:'anthropic-messages', name:'Anthropic Messages'},
+  {id:'gemini', name:'Gemini API'},
+];
+const providerTemplates = [
+  {id:'openai', name:'OpenAI', baseUrl:'https://api.openai.com/v1', protocol:'openai-responses'},
+  {id:'deepseek', name:'DeepSeek', baseUrl:'https://api.deepseek.com/v1', protocol:'openai-chat'},
+  {id:'dashscope', name:'阿里云百炼（中国内地）', baseUrl:'https://dashscope.aliyuncs.com/compatible-mode/v1', protocol:'openai-chat'},
+  {id:'anthropic', name:'Anthropic', baseUrl:'https://api.anthropic.com/v1', protocol:'anthropic-messages'},
+  {id:'google', name:'Google Gemini', baseUrl:'https://generativelanguage.googleapis.com/v1beta', protocol:'gemini'},
+];
+
+const maxModels = 8192;
+const maxCatalogBytes = 8 * 1024 * 1024;
+const modelIdPattern = /^[A-Za-z0-9][A-Za-z0-9_.:@+/\-]{0,255}$/;
+
+function providerId(value) {
+  if (typeof value !== 'string' || !/^[a-z0-9][a-z0-9_-]{0,63}$/.test(value)) {
+    throw new Error('供应商 ID 应以小写字母或数字开头，可包含小写字母、数字、连字符和下划线，最多 64 个字符。');
+  }
+  return value;
+}
+
+function label(value, fallback) {
+  if (value == null || value === '') return fallback;
+  if (typeof value !== 'string' || value.length > 200 || /[\x00-\x1f\x7f]/.test(value)) throw new Error('显示名称无效。');
+  return value.trim() || fallback;
+}
+
+function modelId(value, protocol) {
+  if (typeof value !== 'string') throw new Error('模型 ID 无效。');
+  const id = protocol === 'gemini' ? value.trim().replace(/^models\//, '') : value.trim();
+  if (!modelIdPattern.test(id) || id.split('/').some(part => !part || part === '.' || part === '..')) {
+    throw new Error('模型 ID 无效或超出 CLI 长度限制。');
+  }
+  return id;
+}
+
+function providerEndpoints(input, protocol, selectedModel) {
+  if (!protocols.some(item => item.id === protocol)) throw new Error('请选择支持的 API 协议。');
+  if (typeof input !== 'string' || !/^https?:\/\//i.test(input.trim()) ||
+      input.length > 2048 || /[\s\\?#]/.test(input.trim())) {
+    throw new Error('请输入不含查询参数及片段的 API 基础地址。');
+  }
+  let url;
+  try { url = new URL(input.trim()); } catch { throw new Error('API 地址无效。'); }
+  if (!['https:', 'http:'].includes(url.protocol) || url.username || url.password) {
+    throw new Error('API 地址应使用 HTTP 或 HTTPS，请将凭据填写在密钥栏。');
+  }
+  if (url.protocol === 'http:' && url.hostname !== 'localhost' && url.hostname !== '[::1]' &&
+      !/^127\.\d+\.\d+\.\d+$/.test(url.hostname)) {
+    throw new Error('远程 API 地址应使用 HTTPS，本机回环地址可以使用 HTTP。');
+  }
+  const version = protocol === 'gemini' ? 'v1beta' : 'v1';
+  let prefix = url.pathname.replace(/\/+$/, '');
+  // Accept a full endpoint pasted from a provider's documentation as well as its base URL.
+  prefix = prefix.replace(/\/(?:chat\/completions|responses|messages|models(?:\/[^/]+:(?:streamGenerateContent|generateContent))?)$/, '');
+  if (!/\/v\d+(?:(?:alpha|beta)\d*)?$/i.test(prefix)) prefix += '/' + version;
+  const baseUrl = url.origin + prefix;
+  const paths = {'openai-chat':'chat/completions', 'openai-responses':'responses', 'anthropic-messages':'messages'};
+  let resource = paths[protocol];
+  if (protocol === 'gemini') {
+    const id = selectedModel ? modelId(selectedModel, protocol) : 'MODEL_ID';
+    resource = 'models/' + id.split('/').map(encodeURIComponent).join('/') + ':streamGenerateContent';
+  }
+  return {baseUrl, modelsUrl:baseUrl + '/models', requestUrl:baseUrl + '/' + resource};
+}
+
+function modelSelection(input, protocol) {
+  if (!Array.isArray(input) || !input.length || input.length > maxModels) {
+    throw new Error('至少选择或手动添加一个模型，最多 ' + maxModels + ' 个。');
+  }
+  const models = new Map();
+  for (const item of input) {
+    const id = modelId(item?.id, protocol);
+    if (models.has(id)) throw new Error('模型 ID 重复，请检查模型目录。');
+    models.set(id, {id, name:label(item.name, id)});
+  }
+  return [...models.values()];
+}
+
+function publicProvider(record) {
+  const {id, name, protocol, baseUrl, models, revision} = record;
+  return {id, name, protocol, baseUrl, models, revision, hasKey:Boolean(record.encryptedKey)};
+}
+
+function typedKey(draft, old, baseUrl) {
+  const key = draft.apiKey ?? '';
+  if (typeof key !== 'string' || key.length > 8192 || /[^\x21-\x7e]/.test(key)) {
+    throw new Error('API 密钥不能包含空格、换行或控制字符。');
+  }
+  if (draft.clearKey === true) {
+    if (key) throw new Error('清除密钥和输入新密钥不能同时进行。');
+    return '';
+  }
+  if (key) return key;
+  if (old?.encryptedKey && old.baseUrl !== baseUrl) {
+    throw new Error('API 地址已变化，请重新填写用于新地址的密钥，或清除已保存密钥。');
+  }
+  return null;
+}
+
+async function readCatalogPage(response, remainingBytes) {
+  if (Number(response.headers.get('content-length')) > remainingBytes) {
+    await response.body?.cancel();
+    throw new Error('模型目录太大，请手动添加需要的模型。');
+  }
+  const chunks = [];
+  let size = 0;
+  for await (const chunk of response.body || []) {
+    size += chunk.byteLength;
+    if (size > remainingBytes) throw new Error('模型目录太大，请手动添加需要的模型。');
+    chunks.push(chunk);
+  }
+  try { return {payload:JSON.parse(Buffer.concat(chunks, size).toString('utf8')), size}; }
+  catch { throw new Error('供应商返回的不是有效模型目录，请检查地址、协议或手动添加。'); }
+}
+
+async function fetchModels(fetchImpl, {modelsUrl}, protocol, key) {
+  const headers = {accept:'application/json'};
+  if (protocol === 'anthropic-messages') headers['anthropic-version'] = '2023-06-01';
+  if (key) {
+    if (protocol === 'gemini') headers['x-goog-api-key'] = key;
+    else if (protocol === 'anthropic-messages') headers['x-api-key'] = key;
+    else headers.authorization = 'Bearer ' + key;
+  }
+  const catalog = new Map();
+  const url = new URL(modelsUrl);
+  const cursors = new Set();
+  const signal = AbortSignal.timeout(20000);
+  const getPage = async () => {
+    try { return await fetchImpl(url, {headers, signal, redirect:'manual'}); }
+    catch { throw new Error('无法连接模型目录，请检查网络和 API 地址后重试。'); }
+  };
+  let remainingBytes = maxCatalogBytes;
+  for (;;) {
+    let response = await getPage();
+    // Some Anthropic-compatible gateways use the same Bearer convention as Qwen Code's adapter.
+    if ([401,403].includes(response.status) && headers['x-api-key'] &&
+        url.origin !== 'https://api.anthropic.com') {
+      await response.body?.cancel();
+      delete headers['x-api-key'];
+      headers.authorization = 'Bearer ' + key;
+      response = await getPage();
+    }
+    if (!response.ok) {
+      await response.body?.cancel();
+      const code = response.status;
+      if (code === 401 || code === 403) throw new Error('模型目录鉴权失败，请检查密钥或账号权限。');
+      if (code === 404 || code === 405 || code === 501) throw new Error('供应商未提供此模型目录，可检查协议或手动添加模型。');
+      if (code >= 300 && code < 400) throw new Error('模型目录发生重定向，请直接填写供应商的最终 API 地址。');
+      throw new Error('获取模型目录失败（HTTP ' + code + '），请稍后重试。');
+    }
+    const {payload, size} = await readCatalogPage(response, remainingBytes);
+    remainingBytes -= size;
+    const entries = protocol === 'gemini' ? payload?.models : payload?.data;
+    if (!Array.isArray(entries)) throw new Error('模型目录格式与所选协议不匹配，可检查协议或手动添加模型。');
+    for (const item of entries) {
+      if (!item || typeof item !== 'object') continue;
+      if (protocol === 'gemini' && Array.isArray(item.supportedGenerationMethods) &&
+          !item.supportedGenerationMethods.some(method => ['generateContent','streamGenerateContent'].includes(method))) continue;
+      let id, name;
+      try {
+        id = modelId(protocol === 'gemini' ? item.name : item.id, protocol);
+        name = label(item.display_name ?? item.displayName, id);
+      } catch { continue; }
+      catalog.set(id, {id, name});
+      if (catalog.size > maxModels) throw new Error('模型目录太大，请手动添加需要的模型。');
+    }
+    if (protocol === 'anthropic-messages' && payload.has_more && !payload.last_id) {
+      throw new Error('供应商缺少下一页标识，请手动添加模型。');
+    }
+    const next = protocol === 'gemini' ? payload.nextPageToken :
+      protocol === 'anthropic-messages' && payload.has_more ? payload.last_id : undefined;
+    if (!next) break;
+    if (typeof next !== 'string' || next.length > 8192 || cursors.has(next) || cursors.size >= 100) {
+      throw new Error('供应商的分页目录无效，请手动添加模型。');
+    }
+    cursors.add(next);
+    url.searchParams.set(protocol === 'gemini' ? 'pageToken' : 'after_id', next);
+  }
+  return [...catalog.values()];
+}
+
+class ProviderStore {
+  constructor(filename, safeStorage, fetchImpl = fetch) {
+    this.file = new JsonFile(filename);
+    this.secrets = safeStorage;
+    this.fetch = fetchImpl;
+    this.pending = Promise.resolve();
+  }
+
+  mutate(operation) {
+    const task = this.pending.then(async () => {
+      const records = await this.records();
+      const result = operation(records);
+      await this.file.write(records);
+      return result;
+    });
+    this.pending = task.catch(() => {});
+    return task;
+  }
+
+  async records() {
+    const data = await this.file.read();
+    if (data === null) return [];
+    if (!Array.isArray(data)) throw new Error('供应商配置文件格式错误。');
+    return data;
+  }
+
+  async list() {
+    await this.pending;
+    return (await this.records()).map(publicProvider);
+  }
+
+  find(records, id) {
+    const match = records.find(entry => entry.id === providerId(id));
+    if (!match) throw new Error('供应商连接已不存在，请重新选择。');
+    return match;
+  }
+
+  credentialStore() {
+    if (!this.secrets?.isEncryptionAvailable() ||
+        (process.platform === 'linux' && this.secrets.getSelectedStorageBackend?.() === 'basic_text')) {
+      throw new Error('系统凭据保护不可用，请解锁系统密钥库后重试。');
+    }
+    return this.secrets;
+  }
+
+  readKey(record) {
+    if (!record?.encryptedKey) return '';
+    const storage = this.credentialStore();
+    try { return storage.decryptString(Buffer.from(record.encryptedKey, 'base64')); }
+    catch { throw new Error('无法解锁已保存密钥，请重新输入。'); }
+  }
+
+  save(draft, existingId) {
+    return this.mutate(records => {
+      const id = providerId(draft?.id);
+      const old = existingId == null ? null : this.find(records, existingId);
+      if (old && old.id !== id) throw new Error('已保存供应商的 ID 不能修改。');
+      if (!old && records.some(entry => entry.id === id)) throw new Error('供应商 ID 已存在。');
+      const {protocol} = draft;
+      const {baseUrl} = providerEndpoints(draft.baseUrl, protocol);
+      const name = label(draft.name, id);
+      const models = modelSelection(draft.models, protocol);
+      const key = typedKey(draft, old, baseUrl);
+      const encryptedKey = key === null ? old?.encryptedKey || '' :
+        key ? this.credentialStore().encryptString(key).toString('base64') : '';
+      const keepRoute = old?.protocol === protocol && old.baseUrl === baseUrl &&
+        (key === null || (!key && !old.encryptedKey));
+      const record = {id, name, protocol, baseUrl, models, encryptedKey, revision:keepRoute ? old.revision : randomUUID()};
+      if (old) records[records.indexOf(old)] = record;
+      else records.push(record);
+      return publicProvider(record);
+    });
+  }
+
+  remove(id) {
+    return this.mutate(records => {
+      records.splice(records.indexOf(this.find(records, id)), 1);
+    });
+  }
+
+  async discover(draft, existingId) {
+    const endpoints = providerEndpoints(draft?.baseUrl, draft?.protocol);
+    await this.pending;
+    const old = existingId == null ? null : this.find(await this.records(), existingId);
+    const key = typedKey(draft, old, endpoints.baseUrl) ?? this.readKey(old);
+    return fetchModels(this.fetch, endpoints, draft.protocol, key);
+  }
+
+  async resolve(id, selectedModel) {
+    await this.pending;
+    const record = this.find(await this.records(), id);
+    const model = modelId(selectedModel, record.protocol);
+    if (!record.models.some(item => item.id === model)) throw new Error('所选模型已不在此供应商目录中，请重新选择。');
+    return {id:record.id, name:record.name, revision:record.revision, protocol:record.protocol,
+      baseUrl:record.baseUrl, apiKey:this.readKey(record), model};
+  }
+}
+
+module.exports = {ProviderStore, providerTemplates, protocols, providerEndpoints};

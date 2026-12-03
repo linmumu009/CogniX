@@ -16,12 +16,13 @@ pub const IDS: [&str; 4] = ["codex", "gemini", "stepcode", "qwen"];
 pub struct Program {
     bin: PathBuf,
     prefix: Vec<String>,
-    source: &'static str,
+    pub source: &'static str,
+    pub manifest: Option<PathBuf>,
 }
 
 impl Program {
     fn native(bin: PathBuf, source: &'static str) -> Self {
-        Self { bin, prefix: Vec::new(), source }
+        Self { bin, prefix: Vec::new(), source, manifest: None }
     }
 
     pub fn interactive_command(&self) -> Command {
@@ -69,8 +70,10 @@ fn library_entry(
 ) -> Option<Program> {
     let entry = root.join(id);
     let native = entry.join(filename(id));
+    let metadata = entry.join("distribution.json");
+    let manifest = metadata.is_file().then_some(metadata);
     if is_executable(&native) {
-        return Some(Program::native(native, source));
+        return Some(Program {bin:native, prefix:Vec::new(), source, manifest});
     }
     if id == "stepcode" {
         return None;
@@ -86,6 +89,7 @@ fn library_entry(
         bin: node.to_owned(),
         prefix: vec![launcher.to_string_lossy().into_owned()],
         source,
+        manifest,
     })
 }
 
@@ -139,6 +143,7 @@ fn npm_shim(name: &str, dir: &PathBuf, paths: &[PathBuf]) -> Option<Program> {
             package_dir.to_string_lossy().into_owned(), name.into(),
         ],
         source: "本机 npm",
+        manifest: Some(package_dir.join("package.json")),
     })
 }
 
@@ -166,40 +171,53 @@ pub fn resolve(id: &str) -> Result<Program, String> {
     Err(format!("未找到 {name}，请安装 CLI 并重启 CogniX，或使用包含该 CLI 的发行包。"))
 }
 
-fn check_gemini_flags(program: &Program) -> Result<(), String> {
-    let mut child = program.command().arg("--help")
+fn check_output(program: &Program, option: &str, timeout: Duration) -> Result<String, String> {
+    let mut child = program.command().arg(option)
         .stdin(Stdio::null()).stderr(Stdio::null()).stdout(Stdio::piped())
         .spawn().map_err(|e| e.to_string())?;
     let output = child.stdout.take().unwrap();
-    let reader = thread::spawn(move || {
+    let (send, receive) = std::sync::mpsc::channel();
+    thread::spawn(move || {
         let mut bytes = Vec::new();
-        output.take(1024 * 1024).read_to_end(&mut bytes).map(|_| bytes)
+        let result = output.take(1024 * 1024).read_to_end(&mut bytes).map(|_| bytes);
+        let _ = send.send(result);
     });
-    let deadline = Instant::now() + Duration::from_secs(16);
+    let deadline = Instant::now() + timeout;
     loop {
         match child.try_wait() {
             Ok(Some(status)) if status.success() => break,
-            Ok(Some(status)) => return Err(format!("Gemini CLI 启动失败 ({status})")),
+            Ok(Some(status)) => return Err(format!("CLI 启动失败 ({status})")),
             Ok(None) if Instant::now() < deadline => thread::sleep(Duration::from_millis(40)),
             _ => {
                 let _ = child.kill();
                 let _ = child.wait();
-                return Err("Gemini CLI 检测超时，请在终端检查 gemini --help。".into());
+                return Err(format!("CLI 检测超时，请在终端检查 {option}。"));
             }
         }
     }
-    let bytes = reader.join().map_err(|_| "无法读取 Gemini CLI 帮助")?.map_err(|e| e.to_string())?;
-    let help = String::from_utf8_lossy(&bytes);
+    let bytes = receive.recv_timeout(deadline.saturating_duration_since(Instant::now()))
+        .map_err(|_| "无法在限定时间内读取 CLI 输出")?.map_err(|e| e.to_string())?;
+    Ok(String::from_utf8_lossy(&bytes).into_owned())
+}
+
+pub fn version_output(program: &Program) -> Option<String> {
+    if program.manifest.is_some() { return None; }
+    let output = check_output(program, "--version", Duration::from_secs(4)).ok()?;
+    let version = output.lines().map(str::trim).find(|line| {
+        let Some(word) = line.split_whitespace().last() else { return false };
+        let value = word.strip_prefix('v').unwrap_or(word);
+        line.len() <= 128 && value.as_bytes().first().is_some_and(u8::is_ascii_digit) &&
+            value.bytes().all(|c| c.is_ascii_alphanumeric() || b".-+".contains(&c)) &&
+            value.split('.').count() >= 3
+    })?.split_whitespace().last()?.trim_start_matches('v');
+    Some(version.to_owned())
+}
+
+pub fn readiness(id: &str, program: &Program) -> Result<(), String> {
+    if id != "gemini" { return Ok(()); }
+    let help = check_output(program, "--help", Duration::from_secs(16))?;
     if !help.contains("stream-json") || !help.contains("--resume") {
         return Err("已安装的 Gemini CLI 不支持流式输出或恢复会话，请升级后刷新。".into());
     }
     Ok(())
-}
-
-pub fn readiness(id: &str) -> Result<&'static str, String> {
-    let program = resolve(id)?;
-    if id == "gemini" {
-        check_gemini_flags(&program)?;
-    }
-    Ok(program.source)
 }

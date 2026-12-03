@@ -4,6 +4,8 @@ Windows x64 版优先使用用户通过「智能体管理」安装的 CLI，其�
 
 ## 使用者登录
 
+CogniX 的「智能体管理」可以为兼容的 harness 配置模型供应商，也可在 Codex 下直接连接 ChatGPT 账号。下文的终端命令适用于希望沿用官方 CLI 个人配置的用户。桌面连接独立保存，操作流程见 [README](../README.md#添加模型供应商)。
+
 未安装的 Gemini CLI、Qwen Code、Step Code 可在智能体管理中点击安装。CogniX 按固定版本下载官方发行文件，验证 SHA-256 和启动版本，再把 CLI 保存到当前用户的应用数据目录。Gemini 和 Qwen 使用对应 GitHub Release 的 SHA-256，Step Code 使用固定的归档摘要。安装需要网络，不需要在用户电脑上安装 npm 或 Rust。下载或校验失败时可以重试。
 
 在 `CogniX.exe` 所在目录打开 PowerShell，按使用的 CLI 选一条运行。登录由上游 CLI 完成，随后可返回 CogniX 进行对话。

@@ -7,6 +7,8 @@ const path = require('node:path');
 const os = require('node:os');
 const readline = require('node:readline');
 const {imageDelivery} = require('../renderer/conversation.js');
+const {providerEnvironment} = require('./provider-runtime.cjs');
+const {checkAccountRoute, launchChatGPTTurn} = require('./chatgpt-turn.cjs');
 const exec = promisify(execFile);
 
 const harnesses = ['codex', 'gemini', 'qwen', 'stepcode'];
@@ -20,6 +22,7 @@ function bridgePaths(root, packaged, resources, userData) {
   return {
     executable: candidates.find(file => fs.existsSync(file)),
     imageDirectory: path.join(userData, 'turn-images'),
+    providerDirectory: path.join(userData, 'provider-sessions'),
     installer: path.join(packaged ? bundled : path.join(root, 'scripts'), 'provision-harness.ps1'),
     env: { ...process.env, COGNIX_HARNESS_DIR: bundled,
       COGNIX_USER_HARNESS_DIR: path.join(userData, 'harnesses') },
@@ -73,14 +76,30 @@ async function listHarnesses({executable, env}) {
     });
     const catalog = JSON.parse(stdout).harnesses;
     if (!Array.isArray(catalog)) throw new Error('Rust 桥接程序返回了无效的检测结果。');
-    return harnesses.map(id => {
+    const verifiedVersions = {codex:'0.117.0', gemini:'0.71.1', qwen:'0.28.6', stepcode:'0.1.8'};
+    return Promise.all(harnesses.map(async id => {
       const item = catalog.find(entry => entry.id === id);
-      return {id, available: item?.available === true, detail: String(item?.detail || ''),
+      const available = item?.available === true;
+      let version = item?.version || '';
+      if (item?.versionManifest) {
+        // Rust resolved the same native binary or npm launcher used by run().
+        // Read only its installation manifest, not another copy on PATH.
+        try {
+          const stat = await fs.promises.stat(item.versionManifest);
+          if (stat.isFile() && stat.size <= 512 * 1024) {
+            const metadata = JSON.parse(await fs.promises.readFile(item.versionManifest,'utf8'));
+            if (path.basename(item.versionManifest) === 'package.json' || metadata.id === id) version = metadata.version;
+          }
+        } catch { /* A missing or malformed manifest leaves the default CLI route usable. */ }
+      }
+      if (typeof version !== 'string' || version.length > 100 || !/^\d+\.\d+\.\d+(?:[-+][\w.+-]+)?$/.test(version)) version = '';
+      const source = String(item?.source || (available ? item.detail : '') || '');
+      return {id, available, detail: String(item?.detail || ''), source,
         ...(id === 'codex' ? {imageModels:codexImageModels(env)} : {}),
-        version: String(item?.version || '')};
-    });
+        version, versionVerified:available && version === verifiedVersions[id]};
+    }));
   } catch (error) {
-    return harnesses.map(id => ({id, available: false, detail: error.message}));
+    return harnesses.map(id => ({id, available: false, detail:error.message, source:'', version:'', versionVerified:false}));
   }
 }
 
@@ -162,9 +181,25 @@ async function killTree(child) {
 
 // Each turn owns a process tree. Renderer events are terminal only after the
 // process exits so a second run cannot accidentally reuse a live session.
-function launchTurn(paths, request, cwd, emit) {
+function launchTurn(paths, request, cwd, emit, provider) {
   validateRun(request);
   if (!paths.executable) throw new Error('未找到 Rust 桥接程序，请重新构建或安装 CogniX。');
+  if (provider) {
+    if (provider.kind === 'chatgpt') checkAccountRoute(request, provider);
+    paths = {...paths, env:providerEnvironment(paths, request.harness, request.model, provider),
+      providerProtocol:provider.protocol, chatGPTAccount:provider.kind === 'chatgpt'};
+    if (provider.apiKey) {
+      const relay = emit;
+      emit = event => {
+        // Some upstream errors echo HTTP headers. Keep supplied credentials
+        // out of renderer events, including streamed status and stderr.
+        for (const key of ['message','text']) {
+          if (typeof event[key] === 'string') event[key] = event[key].replaceAll(provider.apiKey, '[已隐藏]');
+        }
+        relay(event);
+      };
+    }
+  }
   if (request.images?.length) {
     const capability = imageDelivery(request.harness, request.model, codexImageModels(paths.env));
     if (!capability.allowed) throw new Error(capability.note);
@@ -236,7 +271,9 @@ function launchImageTurn(paths, request, cwd, emit) {
 }
 
 function spawnTurn(paths, request, cwd, emit, imagePaths) {
+  if (paths.chatGPTAccount) return launchChatGPTTurn(paths, request, cwd, emit, imagePaths, killTree);
   const args = ['run', '--harness', request.harness];
+  if (paths.providerProtocol) args.push('--provider-protocol', paths.providerProtocol);
   if (request.model) args.push('--model', request.model);
   if (request.sessionId) args.push('--session', request.sessionId);
   for (const filename of imagePaths) args.push('--image', filename);

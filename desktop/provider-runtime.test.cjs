@@ -1,0 +1,205 @@
+'use strict';
+
+const {test} = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
+const {bridgePaths,launchTurn,listHarnesses} = require('./bridge.cjs');
+const {checkAccountRoute} = require('./chatgpt-turn.cjs');
+const {startProviderFixture} = require('../scripts/provider-fixture.cjs');
+
+const root = path.resolve(__dirname,'..');
+const launcher = path.join(root,'build','harnesses','launchers','codex.cjs');
+const bundled = process.platform === 'win32' && fs.existsSync(launcher);
+
+function setup(t) {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(),'cognix-transport-'));
+  t.after(() => fs.promises.rm(dir, {recursive:true,force:true,maxRetries:8,retryDelay:150}));
+  const paths = bridgePaths(root,false,'',dir);
+  return {dir,paths};
+}
+
+function mockCodex(dir, paths, source) {
+  const harnessRoot = path.join(dir,'harnesses');
+  paths.env.COGNIX_HARNESS_DIR = harnessRoot;
+  paths.env.COGNIX_USER_HARNESS_DIR = '';
+  fs.mkdirSync(path.join(harnessRoot,'launchers'),{recursive:true});
+  fs.copyFileSync(process.execPath,path.join(harnessRoot,process.platform === 'win32' ? 'node.exe' : 'node'));
+  fs.writeFileSync(path.join(harnessRoot,'launchers','codex.cjs'),source);
+}
+
+function run(t, paths, dir, provider, prompt, sessionId, images) {
+  const events = [];
+  const turn = launchTurn(paths, {
+    runId:'fixture',harness:'codex',model:provider.model,prompt,sessionId,images,
+  },dir,e => events.push(e),provider);
+  const timeout = setTimeout(() => turn.stop().catch(() => {}), 30000);
+  t.after(() => clearTimeout(timeout));
+  return turn.closed.then(() => {
+    clearTimeout(timeout);
+    return events;
+  });
+}
+
+test('CLI detection reports the selected managed version, then the native PATH fallback', async t => {
+  const {dir,paths} = setup(t);
+  mockCodex(dir,paths,"process.stdout.write('codex-cli 0.117.0')");
+  const managed = path.join(paths.env.COGNIX_HARNESS_DIR,'codex');
+  fs.mkdirSync(managed);
+  fs.writeFileSync(path.join(managed,'distribution.json'),JSON.stringify({id:'codex',version:'0.117.0'}));
+  const system = path.join(dir,'system');
+  fs.mkdirSync(system);
+  fs.copyFileSync(process.execPath,path.join(system,process.platform === 'win32' ? 'codex.exe' : 'codex'));
+  paths.env.PATH = system;
+  const probe = async () => (await listHarnesses(paths)).find(item => item.id === 'codex');
+  let item = await probe();
+  assert.equal(item.source,'随应用安装');
+  assert.equal(item.version,'0.117.0');
+  assert.equal(item.versionVerified,true);
+  paths.env.COGNIX_HARNESS_DIR = '';
+  item = await probe();
+  assert.equal(item.source,'系统 PATH');
+  assert.equal(item.version,process.versions.node);
+  assert.equal(item.available,true);
+  assert.equal(item.versionVerified,false);
+});
+
+test('account route is bound to official Codex, protocol and endpoint', () => {
+  const request = {harness:'codex',model:'model'};
+  const provider = {protocol:'openai-responses',baseUrl:'https://api.openai.com/v1',apiKey:'fixture'};
+  checkAccountRoute(request,provider);
+  assert.throws(() => checkAccountRoute(request,{...provider,baseUrl:'https://gateway.invalid/v1'}));
+  assert.throws(() => checkAccountRoute(request,{...provider,protocol:'openai-chat'}));
+  assert.throws(() => checkAccountRoute({...request,harness:'qwen'},provider));
+});
+
+test('real Codex exec sends the selected provider model and resumes with the same scoped connection',
+  {skip:!bundled, timeout:85000}, async t => {
+    const {dir,paths} = setup(t);
+    const fixture = await startProviderFixture();
+    t.after(() => fixture.close());
+    const provider = {id:'test',protocol:'openai-responses',...fixture};
+    const first = await run(t,paths,dir,provider,'Return first test reply.');
+    assert.deepEqual(first.at(-1),{type:'done'},JSON.stringify(first));
+    const session = first.find(event => event.type === 'session').sessionId;
+    const second = await run(t,paths,dir,provider,'Return second test reply.',session);
+    assert.deepEqual(second.at(-1),{type:'done'},JSON.stringify(second));
+    assert.equal(second.filter(event => event.type === 'delta').map(e => e.text).join(''),'COGNIX-OK-2');
+    assert.equal(fixture.requests.length,2);
+  });
+
+test('real app-server initializes, sends a turn and resumes after token replacement',
+  {skip:!bundled, timeout:85000}, async t => {
+    const {dir,paths} = setup(t);
+    const fixture = await startProviderFixture();
+    t.after(() => fixture.close());
+    // Intercept only the test launcher. Production Rust always uses the
+    // official endpoint. Even this test verifies that invariant before
+    // redirecting the actual installed CLI to its loopback fixture.
+    const shim = path.join(paths.env.COGNIX_USER_HARNESS_DIR,'codex');
+    fs.mkdirSync(shim,{recursive:true});
+    fs.writeFileSync(path.join(shim,'launch.cjs'), `
+      const assert = require('node:assert/strict');
+      const fs = require('node:fs');
+      const args = process.argv.slice(2);
+      assert.deepEqual(args.slice(0,3), ['app-server','--listen','stdio://']);
+      const expected = 'model_providers.openai_chatgpt_plan.base_url="https://api.openai.com/v1"';
+      const index = args.indexOf(expected);
+      assert.ok(index > 0);
+      assert.equal(process.env.COGNIX_MODEL_API_KEY,undefined);
+      assert.ok(!args.some(arg => arg.includes(process.env.ACCESS_TOKEN)));
+      assert.ok(args.includes('shell_environment_policy.exclude=["ACCESS_TOKEN"]'));
+      const token = fs.existsSync('second') ? 'replacement-fixture-token' : 'first-fixture-token';
+      assert.equal(process.env.ACCESS_TOKEN, token);
+      fs.writeFileSync('second','1');
+      process.env.ACCESS_TOKEN = ${JSON.stringify(fixture.apiKey)};
+      args[index] = 'model_providers.openai_chatgpt_plan.base_url=' + JSON.stringify(${JSON.stringify(fixture.baseUrl)});
+      process.argv = [process.execPath,${JSON.stringify(launcher)},...args];
+      require(${JSON.stringify(launcher)});
+    `,'utf8');
+    const provider = {kind:'chatgpt', id:'chatgpt:test', revision:'account-one',
+      baseUrl:'https://api.openai.com/v1', protocol:'openai-responses', model:fixture.model, apiKey:'first-fixture-token'};
+    const picture = {kind:'image',name:'pixel.png',mime:'image/png',format:'png',
+      dataUrl:'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAICAIAAABLbSncAAAAEUlEQVR4nGMwdArGihiGlgQAT2UxgXpwLboAAAAASUVORK5CYII='};
+    const first = await run(t,paths,dir,provider,'Real app-server first message.',undefined,[picture]);
+    assert.deepEqual(first.at(-1),{type:'done'},JSON.stringify(first));
+    assert.equal(first.filter(event => event.type === 'delta').map(e => e.text).join(''),'COGNIX-OK-1');
+    assert.ok(fixture.requests[0].input.some(item => Array.isArray(item.content) &&
+      item.content.some(part => part.type === 'input_image' && part.image_url.startsWith('data:image/'))));
+    const session = first.find(event => event.type === 'session').sessionId;
+    const second = await run(t,paths,dir,{...provider,apiKey:'replacement-fixture-token'},'Resume this session.',session);
+    assert.deepEqual(second.at(-1),{type:'done'},JSON.stringify(second));
+    assert.equal(second.find(event => event.type === 'session').sessionId,session);
+    assert.equal(second.filter(event => event.type === 'delta').map(e => e.text).join(''),'COGNIX-OK-2');
+    assert.equal(fixture.requests.length,2);
+  });
+
+test('account approvals stay ungranted and a failed turn redacts its bearer', async t => {
+  const {dir,paths} = setup(t);
+  mockCodex(dir,paths, `
+    const rl = require('node:readline').createInterface({input:process.stdin});
+    const send = value => console.log(JSON.stringify(value));
+    rl.on('line', value => {
+      const m = JSON.parse(value);
+      if (m.method === 'initialize') send({id:m.id,result:{}});
+      if (m.method === 'thread/start') send({id:m.id,result:{thread:{id:'session-id'}}});
+      if (m.method === 'turn/start') {
+        send({id:m.id,result:{turn:{id:'turn-id'}}});
+        send({id:91,method:'item/commandExecution/requestApproval',params:{threadId:'session-id'}});
+      }
+      if (m.id === 91 && m.result?.decision === 'decline') {
+        send({method:'turn/completed',params:{threadId:'session-id',turn:{id:'turn-id',status:'failed',
+          error:{message:'rejected bearer ' + process.env.ACCESS_TOKEN}}}});
+      }
+    });
+  `);
+  const provider = {kind:'chatgpt',id:'chatgpt:fixture',revision:'1',baseUrl:'https://api.openai.com/v1',
+    protocol:'openai-responses',model:'model',apiKey:'secret-only-for-test'};
+  const events = await run(t,paths,dir,provider,'Request explicit approval.');
+  assert.deepEqual(events.at(-1),{type:'error',message:'rejected bearer [已隐藏]'});
+  assert.ok(!JSON.stringify(events).includes(provider.apiKey));
+});
+
+test('custom Codex protects its shell credential and redacts upstream diagnostics', async t => {
+  const {dir,paths} = setup(t);
+  mockCodex(dir,paths, `
+    require('node:assert/strict').ok(process.argv.includes('shell_environment_policy.exclude=["COGNIX_MODEL_API_KEY"]'));
+    process.stderr.write('Bad authorization: Bearer '+process.env.COGNIX_MODEL_API_KEY);
+    process.exitCode = 1;
+  `);
+  const events = await run(t,paths,dir,{id:'custom',revision:'1',protocol:'openai-responses',
+    baseUrl:'http://127.0.0.1:1234/v1',model:'model',apiKey:'custom-test-token'},'Test.');
+  assert.deepEqual(events.at(-1),{type:'error',message:'Bad authorization: Bearer [已隐藏]'});
+});
+
+test('cancelling a live account turn sends its exact turn id and emits one cancellation', async t => {
+  const {dir,paths} = setup(t);
+  mockCodex(dir,paths, `
+    const rl = require('node:readline').createInterface({input:process.stdin});
+    const send = value => console.log(JSON.stringify(value));
+    rl.on('line', value => {
+      const m = JSON.parse(value);
+      if (m.method === 'initialize') send({id:m.id,result:{}});
+      if (m.method === 'thread/start') send({id:m.id,result:{thread:{id:'session-fixture'}}});
+      if (m.method === 'turn/start') {
+        send({id:m.id,result:{turn:{id:'turn-fixture'}}});
+        send({method:'item/started',params:{threadId:'session-fixture',turnId:'turn-fixture',item:{type:'commandExecution'}}});
+      }
+      if (m.method === 'turn/interrupt') require('node:fs').writeFileSync('interrupt.json',JSON.stringify(m.params));
+    });
+  `);
+  const events = [];
+  const provider = {kind:'chatgpt',id:'chatgpt:fixture',revision:'1',baseUrl:'https://api.openai.com/v1',
+    protocol:'openai-responses',model:'model',apiKey:'fixture'};
+  const turn = launchTurn(paths,{runId:'cancel',harness:'codex',model:'model',prompt:'Test.'},dir,event => {
+    events.push(event);
+    if (event.type === 'status') void turn.stop();
+  },provider);
+  const timeout = setTimeout(() => turn.stop().catch(() => {}),10000);
+  t.after(() => clearTimeout(timeout));
+  await turn.closed;
+  assert.deepEqual(events.map(e => e.type),['session','status','cancelled']);
+  assert.deepEqual(JSON.parse(fs.readFileSync(path.join(dir,'interrupt.json'),'utf8')),
+    {threadId:'session-fixture',turnId:'turn-fixture'});
+});

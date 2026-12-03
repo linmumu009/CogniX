@@ -15,7 +15,7 @@ const providers = [
   {id:'stepcode', name:'Step Code', mark:'S', examples:[]}
 ];
 const provider = id => providers.find(p => p.id === id) || providers[0];
-const state = { chats:[], selected:null, historySort:'recent', projectCatalog:{projects:[],personalMemory:''} };
+const state = { chats:[], selected:null, historySort:'recent', modelDefaults:{}, projectCatalog:{projects:[],personalMemory:''} };
 const pendingFiles = new Map();
 let availability = new Map(), detectionError = '', active = null;
 const installable = new Set(['gemini','qwen','stepcode']);
@@ -53,7 +53,7 @@ function save(immediate = false) {
   const flush = () => {
     saveChain = saveChain.then(async () => {
       const snapshot = prepareConversationSave(state.chats);
-      const hashes = await api.saveState({version:2,chats:snapshot.chats,selected:state.selected,historySort:state.historySort});
+      const hashes = await api.saveState({version:2,chats:snapshot.chats,selected:state.selected,historySort:state.historySort,modelDefaults:state.modelDefaults});
       snapshot.confirm(hashes);
       return true;
     }).catch(() => {notice('无法保存会话记录，请检查本地磁盘空间或权限。'); return false;});
@@ -64,7 +64,8 @@ function save(immediate = false) {
 }
 function createChat(options = {}) {
   return {id:uid(), title:'新对话', messages:[], draft:'', harness:options.harness || 'codex',
-    model:options.model || '', cwd:options.cwd || '', projectId:options.projectId || null,
+    model:options.model || '', providerId:options.providerId || '', providerRevision:options.providerRevision || '',
+    cwd:options.cwd || '', projectId:options.projectId || null,
     headId:null, updated:Date.now(), pinned:false, archived:false, unread:false, group:''};
 }
 function openChat(id,{reveal=true} = {}) {
@@ -78,10 +79,14 @@ function openChat(id,{reveal=true} = {}) {
 }
 function newChat() {
   const old = selected();
+  const preferred = state.modelDefaults[old?.harness || 'codex'];
   if (old && !old.archived && !old.group && !old.pinned && !old.unread && old.title === '新对话' &&
-      !old.messages.length && !old.draft && !files(old).length && !jobsFor(old).length) {openChat(old.id);return;}
+      !old.messages.length && !old.draft && !files(old).length && !jobsFor(old).length) {
+    if (preferred) Object.assign(old,preferred);
+    openChat(old.id);return;
+  }
   const project = projectFor(old);
-  const chat = createChat({...old,cwd:project ? project.directory : old?.cwd});
+  const chat = createChat({...old,...preferred,cwd:project ? project.directory : old?.cwd});
   state.chats.unshift(chat); openChat(chat.id);
 }
 function enterProject(projectId) {
@@ -94,7 +99,8 @@ function openRecentChat(projectId) {
   if (previous) {openChat(previous.id); return;}
   const current = selected();
   const project = state.projectCatalog.projects.find(p => p.id === projectId);
-  const chat = createChat({projectId,cwd:project?.directory,harness:current?.harness,model:current?.model});
+  const chat = createChat({projectId,cwd:project?.directory,harness:current?.harness,providerId:current?.providerId,providerRevision:current?.providerRevision,
+    model:current?.model,...state.modelDefaults[current?.harness || 'codex']});
   state.chats.unshift(chat); openChat(chat.id);
 }
 function openProjectSource(chatId,messageId) {
@@ -172,6 +178,7 @@ function renderMessages() {
     } else {
       const p = provider(m.harness || chat.harness), label = element('div','message-label');
       label.append(mark(p),element('span','',p.name));
+      if (m.providerId) label.append(element('span','history-label',(m.providerName || m.providerId)+' · '+m.model));
       if (m.inherited) label.append(element('span','history-label','来自原对话'));
       row.append(label,element('div','message-content'),element('div','message-state'),element('div','message-actions'));
       updateAssistant(row,chat,m);
@@ -268,8 +275,10 @@ function render() {
   $('prompt').value = c.draft; sizePrompt();
   const p = provider(c.harness);
   $('currentMark').className = 'provider-mark ' + p.id; $('currentMark').textContent = p.mark;
-  $('currentHarness').textContent = p.name;$('currentModel').textContent = c.model || '默认模型';
-  $('pickModel').title = c.model || '使用智能体默认模型';
+  $('currentHarness').textContent = p.name;
+  const connection = chatConnection(c.providerId);
+  $('currentModel').textContent = c.providerId ? (connection?.name || c.providerId)+' / '+connectionModelLabel(connection,c.model) : c.model || '默认模型';
+  $('pickModel').title = c.providerId ? $('currentModel').textContent : c.model || '使用智能体默认模型';
   const empty = !c.messages.length;
   $('canvas').classList.toggle('is-empty',empty);$('welcome').hidden = !empty;$('suggestions').hidden = !empty;$('thread').hidden = empty;
   const pendingContext = !c.contextStart && c.messages.length > 0 && c.messages.every(m => m.inherited);
@@ -288,7 +297,7 @@ function closeModal(){ $('modal').close(); }
 function statusInfo(p) {
   const data = availability.get(p.id);
   return {ok:data?.available === true, text:data ? (data.available ? '已检测到':'不可用') : '未检测',
-    detail:data?.detail || detectionError || (data?.version ? String(data.version):'')};
+    detail:[data?.detail || detectionError, data?.version].filter(Boolean).join(' · ')};
 }
 async function detect() {
   if (!api) {detectionError = '请在 CogniX 桌面应用中检测本机 CLI。';return;}
@@ -309,7 +318,7 @@ function chooseHarness() {
       const row = providerRow(p,() => {
         const c = selected();
         if (c.harness === p.id || !c.messages.length) closeModal();
-        if (c.harness !== p.id) updateSettings({harness:p.id,model:''});
+        if (c.harness !== p.id) updateSettings({harness:p.id,model:'',providerId:'',providerRevision:'',...state.modelDefaults[p.id]});
       });
       if (p.id === selected().harness) {row.classList.add('selected');row.append(CognixIcon('check'));}
       body.append(row);
@@ -337,14 +346,25 @@ async function installHarness(p) {
 }
 function showManager() {
   openModal('智能体管理',body => {
+    if (api?.providers) {
+      const settings = button('模型供应商','dialog-btn',() => openProviderSettings());
+      settings.id = 'manageProviders'; body.append(settings);
+    }
     body.append(element('p','modal-note','CogniX 可使用随应用提供的 CLI 或系统已安装的 CLI。首次使用可打开官方 CLI，在其窗口中完成登录。'));
     for (const p of providers) {
       const r = element('div','manager-row'),row=providerRow(p);r.append(row);
+      if (p.id === 'codex' && window.CognixChatGPT) {
+        const account = button('ChatGPT 账号','login-btn',() => window.CognixChatGPT.open(async () => {
+          await refreshProviderConnections();render();
+        }));
+        account.id = 'manageChatGPT'; row.append(account);
+      }
       if (api?.openHarnessLogin && statusInfo(p).ok) {
         const launch=button('打开官方 CLI','login-btn',async () => {
           launch.disabled=true;
           let message='已请求打开官方 CLI，请在新窗口中完成登录。';
-          try {await api.openHarnessLogin(p.id);}
+          const chat = selected();
+          try {await api.openHarnessLogin(p.id, p.id === 'gemini' && chat ? {cwd:chat.cwd,projectId:chat.projectId} : undefined);}
           catch(e) {message=e.message || '无法打开官方 CLI。';}
           let feedback=r.querySelector('.login-feedback');
           if (!feedback) {feedback=element('p','provider-detail login-feedback');feedback.setAttribute('role','status');r.append(feedback);}
@@ -376,31 +396,72 @@ function showManager() {
 function editModel() {
   openModal('选择模型',body => {
     const c = selected(), p=provider(c.harness);
-    const choose = model => {
-      if (c.model === model || !c.messages.length) closeModal();
-      updateSettings({model});
+    const remember = element('input'); remember.type = 'checkbox';
+    const defaultLabel = element('label','context-checkbox');
+    defaultLabel.append(remember,document.createTextNode('设为 '+p.name+' 新对话的默认模型'));
+    const choose = (model,providerId = '') => {
+      const selection = {model,providerId,providerRevision:chatConnection(providerId)?.revision || ''};
+      if (remember.checked) {state.modelDefaults[c.harness] = selection; save();}
+      if (Object.entries(selection).every(([key,value]) => c[key] === value) || !c.messages.length) closeModal();
+      updateSettings(selection);
     };
+    const native = element('section');
+    const configured = element('section');
+    let chosen = {providerId:'',model:''};
+    const status = element('p','connection-status'); status.setAttribute('role','status');
+    const test = button('测试模型','dialog-btn',async () => {
+      const snapshot = chosen;
+      test.disabled = true;status.textContent = '正在通过 '+p.name+' 发送测试消息…';
+      try {
+        await api.providers.test({harness:p.id,...snapshot});
+        if (snapshot === chosen) status.textContent = p.name+' 已收到模型回复。';
+      } catch (error) {
+        if (snapshot === chosen) status.textContent = providerError(error);
+      } finally {if (snapshot === chosen) test.disabled = false;}
+    });
+    const apply = button('应用','dialog-btn primary',() => choose(chosen.model,chosen.providerId));
+    const actionsForConnection = element('div','dialog-actions');
+    const installed = availability.get(p.id);
+    if (installed?.available && !installed.versionVerified) {
+      configured.append(element('p','modal-note',p.name+' '+(installed.version || '版本未知')+
+        ' 的自定义协议兼容性尚未验证。可用「测试模型」检查当前连接。'));
+    }
+    actionsForConnection.append(test, apply);configured.append(status,actionsForConnection);
+    if (api?.providers) {
+      const picker = connectionPicker(c.harness,c.providerId,c.model,selection => {
+        chosen = selection; native.hidden = Boolean(chosen.providerId); configured.hidden = !chosen.providerId;
+        test.disabled = apply.disabled = !chosen.model;status.textContent = '';
+      });
+      body.append(picker.container);
+      const links = element('div','connection-links');
+      links.append(button('管理模型供应商','library-link',() => openProviderSettings(editModel)));
+      if (c.harness === 'codex' && window.CognixChatGPT) links.append(button('管理 ChatGPT 账号','library-link',() => {
+        window.CognixChatGPT.open(async () => {await refreshProviderConnections();render();});
+      }));
+      body.append(links);
+    } else configured.hidden = true;
     function options(title,values) {
       if (!values.length) return;
-      body.append(element('h3','model-heading',title));
+      native.append(element('h3','model-heading',title));
       const choices=element('div','model-choices');
-      values.forEach(model => choices.append(button(model,'model-choice'+(c.model===model?' selected':''),()=>choose(model))));
-      body.append(choices);
+      values.forEach(model => choices.append(button(model,'model-choice'+(!c.providerId && c.model===model?' selected':''),()=>choose(model))));
+      native.append(choices);
     }
     const recent=[...new Set([...state.chats].sort((a,b)=>b.updated-a.updated)
-      .filter(chat=>chat.harness===c.harness && chat.model).map(chat=>chat.model))].slice(0,8);
+      .filter(chat=>chat.harness===c.harness && !chat.providerId && chat.model).map(chat=>chat.model))].slice(0,8);
     options('最近选择',recent);
     options('示例模型 · 可用性取决于账号配置',p.examples.filter(m=>!recent.includes(m)));
     const help = c.harness==='stepcode' ? '在 Step Code 中输入 /model，可查看当前账号可用的模型 ID。':'输入 ' + p.name + ' 已配置的模型 ID，留空使用默认模型。';
     const label = element('label','model-heading','自定义模型'); label.htmlFor = 'modelInput';
-    const input = element('input','modal-input');input.id='modelInput'; input.maxLength=256; input.placeholder='模型 ID';input.value=c.model;
+    const input = element('input','modal-input');input.id='modelInput'; input.maxLength=256; input.placeholder='模型 ID';input.value=c.providerId ? '' : c.model;
     input.pattern=modelPattern;
     const form = element('form');const actions=element('div','dialog-actions');
     const ok=element('button','dialog-btn primary','应用');ok.type='submit';
     actions.append(button('使用默认模型','dialog-btn',() => choose('')),ok);
     form.append(label,input,element('p','modal-note',help));
     if(c.messages.length) form.append(element('p','modal-note','可带上最近问答，或用新模型开启空白对话。'));
-    form.append(actions); form.addEventListener('submit',e => {e.preventDefault();choose(input.value.trim());});body.append(form);
+    form.append(actions); form.addEventListener('submit',e => {e.preventDefault();choose(input.value.trim());});
+    native.append(form); body.append(defaultLabel, native, configured);
   });
 }
 
@@ -438,13 +499,24 @@ function chooseBranch(chat, headId, changes) {
     const modelLabel = element('label','model-heading','模型 ID');
     const model = element('input','modal-input');
     model.id = 'branchModel'; modelLabel.htmlFor = model.id;
-    model.value = settings.model; model.placeholder = '留空使用所选智能体的默认模型';
+    model.value = settings.providerId ? '' : settings.model; model.placeholder = '留空使用所选智能体的默认模型';
     model.maxLength = 256; model.pattern = modelPattern;
-    harness.onchange = () => {model.value = harness.value === settings.harness ? settings.model : '';};
+    const connection = element('div');
+    let chosen;
+    const setupPicker = () => {
+      const start = harness.value === settings.harness ? settings : state.modelDefaults[harness.value] || {};
+      model.value = start.providerId ? '' : start.model || '';
+      const picker = connectionPicker(harness.value,start.providerId,start.model,selection => {
+        chosen = selection;
+        modelLabel.hidden = model.hidden = model.disabled = Boolean(chosen.providerId);
+      });
+      if (api?.providers) connection.replaceChildren(picker.container);
+    };
+    harness.onchange = setupPicker; setupPicker();
     const note = exchanges.length
       ? '首次发送时，所选智能体会收到下方 '+exchanges.length+' 轮文字节选。原附件和原生会话 ID 留在原对话。'
       : '这段对话还没有可带入的完整问答。';
-    form.append(harnessLabel,harness,modelLabel,model,element('p','modal-note',note));
+    form.append(harnessLabel,harness,connection,modelLabel,model,element('p','modal-note',note));
     if (changes && files(chat).some(f => f.projectContext)) {
       form.append(element('p','modal-note','新对话中的项目上下文需要重新选择。'));
     }
@@ -462,7 +534,10 @@ function chooseBranch(chat, headId, changes) {
     body.append(form);
 
     function branch(carry) {
-      const next = createChat({harness:harness.value, model:model.value.trim(), cwd:settings.cwd,projectId:chat.projectId});
+      if (chosen.providerId && !chosen.model) {notice('请先选择可用的连接与模型。');return;}
+      const next = createChat({harness:harness.value,providerId:chosen.providerId,
+        providerRevision:chatConnection(chosen.providerId)?.revision,model:chosen.providerId ? chosen.model : model.value.trim(),
+        cwd:settings.cwd,projectId:chat.projectId});
       if (changes) {
         next.draft = chat.draft;
         const directFiles = files(chat).filter(f => !f.projectContext);
@@ -639,6 +714,13 @@ async function send() {
 async function startTurn(c,{text,attachments,previousId,retryQuestion,replay = false,onError = notice}) {
   if (active || c !== selected()) return;
   if (!api) {onError('请在 CogniX 桌面应用中运行本机智能体。');return;}
+  const connection = chatConnection(c.providerId);
+  if (c.providerId && (!compatibleConnections(c.harness).includes(connection) || !connection?.models.some(item => item.id === c.model))) {
+    onError('这段对话选用的连接或模型已不可用，请点击模型选择器重新选择。');return;
+  }
+  if (c.providerRevision && c.providerRevision !== connection?.revision) {
+    onError('原模型连接已更改，请点击模型选择器确认当前连接，再选择是否带入历史文字。');return;
+  }
   if (!replay && attachments.some(f => f.projectContext && f.projectContext.projectId !== c.projectId)) {
     onError('部分材料来自之前的项目，请移除后在当前项目重新选用。');return;
   }
@@ -654,7 +736,9 @@ async function startTurn(c,{text,attachments,previousId,retryQuestion,replay = f
   const userText = text || '请阅读所附文件。';
   const before = currentWorkspacePath(c,previousId);
   const parent = before.at(-1);
-  const sessionId = replay ? null : parent?.sessionId;
+  const sameConnection = (parent?.providerId || '') === c.providerId &&
+    (!c.providerId || parent?.providerRevision === connection.revision && parent.model === c.model);
+  const sessionId = !replay && sameConnection ? parent?.sessionId : null;
   const history = sessionId ? [] : recentExchanges(before);
   const prompt = turnPrompt(userText,attachments,history);
   if (new TextEncoder().encode(prompt).byteLength > 4*1024*1024) {
@@ -665,7 +749,8 @@ async function startTurn(c,{text,attachments,previousId,retryQuestion,replay = f
     id:uid(),parentId:previousId,role:'user',text:userText,files:attachments.map(f=>f.name),
     ...(attachments.length ? {attachments} : {}),
   };
-  const reply = {id:uid(),parentId:question.id,role:'assistant',text:'',status:'pending',citationScheme:1,
+  const reply = {id:uid(),parentId:question.id,role:'assistant',text:'',status:'pending',citationScheme:1,harness:c.harness,
+    ...(connection ? {providerId:connection.id,providerName:connection.name,providerRevision:connection.revision,model:c.model} : {}),
     note:attachments.length ? '正在将 '+attachments.length+' 份材料交给 '+provider(c.harness).name+'…' : '',
     contextNote:history.length ? '已附上最近 '+history.length+' 轮对话文字节选':''};
   if (!c.messages.length && c.title === '新对话') c.title = (text || attachments[0].name).replace(/\s+/g,' ').slice(0,40);
@@ -696,6 +781,7 @@ async function startTurn(c,{text,attachments,previousId,retryQuestion,replay = f
   if (images.length) request.images = images;
   if (c.cwd) request.cwd=c.cwd;
   if (c.model) request.model=c.model;
+  if (connection) {request.providerId=connection.id;request.providerRevision=connection.revision;}
   if (sessionId) request.sessionId=sessionId;
   try {
     await api.startRun(request);
@@ -782,9 +868,16 @@ function wire() {
 function restore(data) {
   if (!data || !Array.isArray(data.chats)) return;
   state.historySort = ['recent','oldest','title'].includes(data.historySort) ? data.historySort : 'recent';
+  for (const {id} of providers) {
+    const value = data.modelDefaults?.[id];
+    if (typeof value?.model === 'string' && typeof value?.providerId === 'string') {
+      state.modelDefaults[id] = {model:value.model,providerId:value.providerId,
+        providerRevision:typeof value.providerRevision === 'string' ? value.providerRevision : ''};
+    }
+  }
   state.chats = data.chats.filter(c => c && typeof c.id==='string' && typeof c.title==='string' && Array.isArray(c.messages)).map(c => {
     const chat={...createChat(),...c};chat.harness=provider(chat.harness).id;
-    for (const k of ['cwd','model','draft']) if(typeof chat[k]!=='string') chat[k]='';
+    for (const k of ['cwd','model','draft','providerId']) if(typeof chat[k]!=='string') chat[k]='';
     if (typeof chat.projectId !== 'string') chat.projectId=null;
     if (!Number.isInteger(chat.contextStart) || chat.contextStart < 0) delete chat.contextStart;
     if (!Number.isFinite(c.updated)) chat.updated = 0;
@@ -799,7 +892,9 @@ async function boot() {
   try {if(api) restore(await api.loadState());} catch(e){loadError='无法读取已保存的对话。';}
   try {if(api?.projectsList) state.projectCatalog = await api.projectsList();}
   catch {loadError += '无法读取项目，请重新打开项目与 Space。';}
-  if (!selected()) {const c=createChat();state.chats.push(c);state.selected=c.id;}
+  try {await refreshProviderConnections();}
+  catch {loadError += '无法读取模型供应商，请在智能体管理中重新打开模型供应商。';}
+  if (!selected()) {const c=createChat(state.modelDefaults.codex);state.chats.push(c);state.selected=c.id;}
   window.CognixHistory.reveal(selected());
   ready=true;wire();render();if(loadError)notice(loadError);
   await detect();

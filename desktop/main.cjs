@@ -27,6 +27,8 @@ const {runGitAction} = require('./workspace-git.cjs');
 const {PortableBackup} = require('./portable-backup.cjs');
 const {PrivacyData} = require('./privacy.cjs');
 const {TemporaryTurns} = require('./temporary-turn.cjs');
+const {ExtensionCenter,profileKey} = require('./extension-center.cjs');
+const {TaskPresets} = require('./task-presets.cjs');
 
 const root = path.resolve(__dirname, '..');
 const ui = path.join(root, 'renderer');
@@ -46,10 +48,19 @@ let modelTest;
 let workspace;
 let reviews, terminals;
 let privacy, temporary;
+let extensions, presets, lastDetection;
 let probe;
 const approved = new Set();
 const runs = new Map();
 const bridge = () => bridgePaths(root, app.isPackaged, process.resourcesPath, app.getPath('userData'));
+
+function detectHarnesses(recent = false) {
+  if (recent && lastDetection && Date.now() - lastDetection.at < 30000) return lastDetection.items;
+  if (!probe) probe = listHarnesses(bridge()).then(items => {
+    lastDetection = {at:Date.now(),items};return items;
+  }).finally(() => {probe = null;});
+  return probe;
+}
 
 async function connectionFor(request) {
   if (request.providerId == null || request.providerId === '') return;
@@ -72,7 +83,8 @@ async function testModel(selection) {
   validateRun(request);
   // Use a fresh directory for the official CLI's one-turn check.
   let turn, directory, timer, cancelled = false;
-  modelTest = {providerId:request.providerId, stop() { cancelled = true; return turn?.stop(); }};
+  extensions.checkStart(request);
+  modelTest = {providerId:request.providerId,profile:profileKey(request),stop() { cancelled = true; return turn?.stop(); }};
   try {
     const connection = await connectionFor(request);
     directory = await fs.mkdtemp(path.join(app.getPath('temp'), 'cognix-model-check-'));
@@ -147,7 +159,8 @@ function installHandlers() {
   // Keep the window flush handshake and read-only snapshot reads available.
   const mutations = new Set(['state:commit','run:reserve','run:queue','projects:change',
     'whiteboard:save','artifact:site-address','artifact:comments','library:save','library:change',
-    'providers:save','providers:remove','workbench:terminal','workbench:git','workbench:review']);
+    'providers:save','providers:remove','workbench:terminal','workbench:git','workbench:review',
+    'extensions:change','presets:save','presets:remove']);
   function withWindow(channel, fn) {
     ipcMain.handle(channel, (event, ...args) => {
       const frame = event.senderFrame;
@@ -192,8 +205,8 @@ function installHandlers() {
       title:shellText('清理本机数据','Clear local data'),
       message:all ? shellText('清除本机聊天和资料内容？','Clear local chats and library content?') :
         shellText('清除本机全部聊天历史？','Clear all local chat history?'),
-      detail:all ? shellText('将清除聊天及图片、项目、记忆、资料、评审和终端记录。工作目录内的文件、凭据、已有备份及上游记录会保留。',
-        'Removes chats and images, projects, memories, materials, reviews and terminal records. Workspace files, credentials, previous backups and upstream records remain.') :
+      detail:all ? shellText('将清除聊天及图片、项目、记忆、资料、评审、任务预设和终端记录。工作目录内的文件、CLI 扩展配置、凭据和已有备份会保留。',
+        'Removes chats and images, projects, memories, materials, reviews, custom presets and terminal records. Workspace files, CLI extensions, credentials and earlier backups remain.') :
         shellText('将清除所有聊天、草稿、对话图片、成果索引和评审。项目资料、记忆及磁盘工作文件会保留。',
           'Removes all chats, drafts, chat images, artifact records and reviews. Project materials, memories and workspace files remain.'),
       buttons:[shellText('取消','Cancel'),shellText('清除','Clear')],defaultId:0,cancelId:0});
@@ -210,6 +223,15 @@ function installHandlers() {
       peer.win.webContents.send('catalog:changed',kind);
     return result;
   });
+  handle('extensions:list',context => extensions.list(context));
+  catalogChange('extensions:change','extensions',(context,op) => extensions.change(context,op));
+  withWindow('extensions:choose-source',async ({win}) => {
+    const result = await dialog.showOpenDialog(win, {title:shellText('选择本机扩展来源目录','Select local extension folder'),properties:['openDirectory']});
+    return result.canceled ? null : result.filePaths[0];
+  });
+  handle('presets:list',() => presets.list());
+  catalogChange('presets:save','presets',input => presets.save(input));
+  catalogChange('presets:remove','presets',input => presets.remove(input));
   handle('state:load', () => shared.read());
   handle('image:load', attachment => state.loadImage(attachment));
   withWindow('state:commit', async (entry, patch) => {
@@ -337,8 +359,15 @@ function installHandlers() {
     const endpoints = providerEndpoints(url, protocol, model);
     return {...endpoints, harnesses:compatibleHarnesses({protocol,baseUrl:endpoints.baseUrl})};
   });
-  catalogChange('providers:save','providers', (draft, id) => providers.save(draft, id));
-  catalogChange('providers:remove','providers', id => providers.remove(id));
+  catalogChange('providers:save','providers', async (draft, id) => {
+    const result = await providers.save(draft,id);
+    if (id) await extensions.cancelAuthorization(id);
+    return result;
+  });
+  catalogChange('providers:remove','providers', async id => {
+    const result = await providers.remove(id);
+    await extensions.cancelAuthorization(id);return result;
+  });
   handle('providers:discover', (draft,id) => maintenance.track('catalog',{providerId:id || draft?.id,protocol:draft?.protocol},
     () => providers.discover(draft,id)));
   handle('providers:test', selection => maintenance.track('model',selection,() => testModel(selection)));
@@ -352,13 +381,10 @@ function installHandlers() {
   catalogChange('chatgpt:disconnect','providers', async id => {
     const revoke = chatgpt.disconnect(id);
     const affected = [...runs.values(), modelTest].filter(turn => turn?.providerId === id);
-    const [result] = await Promise.all([revoke, temporary.stopProvider(id), Promise.allSettled(affected.map(turn => turn.stop()))]);
+    const [result] = await Promise.all([revoke,temporary.stopProvider(id),extensions.cancelAuthorization(id),Promise.allSettled(affected.map(turn => turn.stop()))]);
     return result;
   });
-  handle('harness:list', () => {
-    if (!probe) probe = listHarnesses(bridge()).finally(() => { probe = null; });
-    return probe;
-  });
+  handle('harness:list', () => detectHarnesses());
   handle('harness:login', async (id, context) => {
     const directory = id === 'gemini' && context
       ? await projects.runDirectory({cwd:context.cwd, projectId:context.projectId}, workspace) : workspace;
@@ -368,9 +394,11 @@ function installHandlers() {
     await installHarness(bridge(), id);
     // A detection begun before installation may still be using the old CLI.
     await probe;
+    lastDetection = null;
   });
   withWindow('run:start', async (entry,request) => {
     validateRun(request);
+    extensions.checkStart(request);
     const owner = entry.win.webContents;
     if (!request.chatId || !shared.owned(request.runId,entry.id,request.chatId)) throw new Error('此窗口没有取得该对话的生成权限。');
     if (runs.has(request.runId)) throw new Error('相同请求正在运行。');
@@ -446,7 +474,7 @@ function installHandlers() {
       });
       return {closed,control:child.control?.bind(child), async stop() { await child.stop(); await closed; }};
     })();
-    runs.set(request.runId, {providerId:request.providerId,owner:entry.id,chatId:request.chatId,
+    runs.set(request.runId, {providerId:request.providerId,profile:profileKey(request),owner:entry.id,chatId:request.chatId,
       async control(action) {
         const turn = await starting;
         if (cancelled || windows.exiting || !turn?.control) throw new Error('当前任务无法接收此操作。');
@@ -596,7 +624,20 @@ if (!app.requestSingleInstanceLock({launchArgs})) {
       },
     });
     await windows.init();
-    const stores = {dataDirectory:data,shared,library,projects,artifacts,providers,terminals};
+    presets = new TaskPresets(path.join(data,'task-presets.json'));
+    extensions = new ExtensionCenter({bridge,read:() => shared.read(),runDirectory:chat => projects.runDirectory(chat,workspace),
+      installed:() => detectHarnesses(true),providerList:async id => id.startsWith('chatgpt:') ?
+        (await chatgpt.list()).accounts : providers.list(),
+      isRunning:profile => modelTest?.profile === profile || [...runs.values()].some(turn => turn.profile === profile),
+      openExtensionAuth:address => {
+        const url = new URL(address);
+        if (url.username || url.password || !(url.protocol === 'https:' || url.protocol === 'http:' &&
+            ['localhost','127.0.0.1','[::1]'].includes(url.hostname))) throw new Error('扩展返回了无效的授权页面。');
+        return shell.openExternal(url.href);
+      },onExtensionAuthChanged:() => {
+        for (const entry of windows.all()) if (entry.ready && !entry.win.isDestroyed()) entry.win.webContents.send('catalog:changed','extensions');
+      }});
+    const stores = {dataDirectory:data,shared,library,projects,artifacts,providers,terminals,presets};
     const backup = new PortableBackup(stores);
     privacy = new PrivacyData({...stores,backup},{
       flush:async () => {
@@ -619,6 +660,8 @@ if (!app.requestSingleInstanceLock({launchArgs})) {
             contents.send('state:changed');
             contents.send('catalog:changed','projects');
             contents.send('catalog:changed','providers');
+            contents.send('catalog:changed','presets');
+            contents.send('catalog:changed','extensions');
           }
         }
       },
@@ -652,6 +695,8 @@ if (!app.requestSingleInstanceLock({launchArgs})) {
       chatgpt.cancel();
       await Promise.all([stopRuns(),temporary.stopAll()]);
       if (privacy.operation) await privacy.operation.catch(() => {});
+      await Promise.all([extensions.pending,presets.pending]);
+      await extensions.cancelAuthorization();
       await privacy.updating;
       const saved = await Promise.all(windows.all().map(entry => windows.flush(entry)));
       if (saved.includes(false)) {

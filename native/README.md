@@ -2,6 +2,8 @@
 
 Electron 为每轮请求启动一个 Rust 进程。Rust 选择官方 CLI，设置工作目录并管理进程树。普通 CLI 模式从标准输入读取提示词。Electron 将 CLI 事件转换为助手文本、工具步骤、输出、会话 ID 和错误。
 
+扩展管理复用同一套 CLI 定位。Codex 通过独立的 app-server 读取目录和管理 MCP、技能及插件。其他 CLI 的原生包操作通过 `extension-cli --harness <id>` 调用。Rust 按智能体限定支持的管理子命令，直接传递参数，在 Windows 上用独立作业对象管理子进程。管理进程使用当前连接的配置目录，模型密钥和 ChatGPT 访问令牌只在推理路径上提供。
+
 | Harness | 命令与传输 | 有会话 ID 时 | 用户可见文本 |
 | --- | --- | --- | --- |
 | Codex 0.117.0 桌面对话、Codex 的 ChatGPT 账号连接 | `codex app-server` 的 stdio JSON-RPC，依次初始化、启动线程和轮次 | `thread/resume` 后执行 `turn/start` | 消息增量和已完成的助手消息 |

@@ -27,6 +27,7 @@
   <link rel="stylesheet" href="./maintenance.css">
   <link rel="stylesheet" href="./preferences.css">
   <link rel="stylesheet" href="./privacy.css">
+  <link rel="stylesheet" href="./extensions.css">
   <script defer src="./localization.js"></script>
   <script defer src="./icons.js"></script>
   <script defer src="./math-assets/katex.min.js"></script>
@@ -49,6 +50,7 @@
   <script defer src="./maintenance.js"></script>
   <script defer src="./preferences.js"></script>
   <script defer src="./privacy.js"></script>
+  <script defer src="./extensions.js"></script>
   <script defer src="./navigation.js"></script>
   <script defer src="./temporary.js"></script>
   <script defer src="./tasks.js"></script>
@@ -125,7 +127,7 @@
             <p id="deliveryNote" role="status" hidden></p>
             <label class="sr-only" for="prompt">输入消息</label>
             <span id="sendKeyHint" class="sr-only"></span>
-            <textarea id="prompt" rows="2" placeholder="输入消息，输入 @ 引用聊天或资料…" spellcheck="false" aria-controls="mentions" aria-autocomplete="list" aria-describedby="sendKeyHint" aria-keyshortcuts="Shift+F6"></textarea>
+            <textarea id="prompt" rows="2" placeholder="输入消息，@ 引用资料，/ 查找工具和预设…" spellcheck="false" aria-controls="mentions" aria-autocomplete="list" aria-describedby="sendKeyHint" aria-keyshortcuts="Shift+F6"></textarea>
             <div id="mentions" role="listbox" aria-label="引用候选" hidden></div>
             <div class="compose-tools">
               <button type="button" id="pickFiles" class="icon-btn attach-btn" title="添加附件或引用" aria-label="添加附件或引用" aria-haspopup="dialog"><i data-icon="plus"></i></button>

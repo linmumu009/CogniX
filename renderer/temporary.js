@@ -75,7 +75,7 @@
       node('temporaryRoute').append(button(t('打开智能体管理','Open Agent Manager'),'secondary',() => {end();showManager();}));
     }
   }
-  async function open() {
+  async function open({preset} = {}) {
     if (dialog.open) {input.focus();return;}
     const current = {history:[],active:null,stopping:false};
     session = current;
@@ -86,10 +86,22 @@
     node('temporaryBoundary').textContent = t(
       '只在此窗口保留消息。续聊会发送最近四轮文字节选。每轮用所选连接在隔离目录运行，结束后清理；服务商仍可能保留请求。',
       'Messages stay in this window. Follow-ups include excerpts of the last four turns. Each turn runs in a disposable folder with the selected connection. Providers may retain requests.');
+    input.value = preset?.prompt || '';
     dialog.showModal();input.focus();refresh();
     try {
       const connections = await window.cognix.providers.list();
-      if (session === current) chooseRoute(current,connections,selected());
+      if (session === current) {
+        const previous = selected();
+        const preferred = !preset || previous?.harness === preset.harness ? previous :
+          {...state.modelDefaults[preset.harness],harness:preset.harness};
+        chooseRoute(current,connections,preferred);
+        if (preset && current.harness.value !== preset.harness) {
+          current.harness.value = '';current.provider.replaceChildren();current.model.replaceChildren();
+          current.connection = null;refresh();
+          status.textContent = t('此预设的智能体尚无可用模型连接。请选择其他智能体或在智能体管理中添加连接。',
+            'This preset’s agent has no available model connection. Choose another agent or add a connection in Agent Manager.');
+        }
+      }
     } catch (error) {if (session === current) status.textContent = error.message;}
   }
   function event(value) {

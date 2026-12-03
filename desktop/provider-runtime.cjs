@@ -4,6 +4,7 @@ const crypto = require('node:crypto');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
+const {parse,modify,applyEdits} = require('jsonc-parser');
 const {providerEndpoints} = require('./providers.cjs');
 
 // Protocols understood by the native harness configuration generated below.
@@ -28,15 +29,45 @@ function supportsConnection(harness, provider) {
   return true;
 }
 
-function writeProfile(file, content) {
+function writeProfileText(file, text) {
   fs.mkdirSync(path.dirname(file), {recursive:true, mode:0o700});
   const temporary = file + '.' + crypto.randomUUID() + '.tmp';
   try {
-    fs.writeFileSync(temporary, JSON.stringify(content), {flag:'wx', mode:0o600});
+    fs.writeFileSync(temporary, text, {flag:'wx', mode:0o600});
     fs.renameSync(temporary, file);
   } finally {
     fs.rmSync(temporary, {force:true});
   }
+}
+
+// The native extension manager also owns parts of this file. Update only
+// our routing fields, keeping the CLI's MCP, skills, hook settings and comments.
+function writeRoutingSettings(file, fields) {
+  let text = '{}';
+  try { text = fs.readFileSync(file,'utf8'); }
+  catch (error) { if (error.code !== 'ENOENT') throw error; }
+  const bom = text.startsWith('\uFEFF') ? '\uFEFF' : '';
+  if (bom) text = text.slice(1);
+  const errors = [];
+  const current = parse(text, errors, {allowTrailingComma:true});
+  if (errors.length || !current || typeof current !== 'object' || Array.isArray(current))
+    throw new Error('模型连接的 CLI 设置文件格式无效，请先修复 settings.json。');
+  const previous = text;
+  for (const [keys,value] of fields) {
+    if (JSON.stringify(keys.reduce((node,key) => node?.[key],current)) === JSON.stringify(value)) continue;
+    text = applyEdits(text,modify(text,keys,value,{formattingOptions:{insertSpaces:true,tabSize:2}}));
+  }
+  if (text !== previous) writeProfileText(file,bom+text);
+}
+
+function providerProfile(paths,harness,model,provider) {
+  const {baseUrl} = providerEndpoints(provider.baseUrl,provider.protocol,model);
+  const fingerprint = crypto.createHash('sha256').update(JSON.stringify(
+    [harness,provider.id,provider.revision,provider.protocol,baseUrl,model])).digest('hex');
+  const directory = path.join(paths.providerDirectory,fingerprint);
+  const homes = {codex:{CODEX_HOME:directory},qwen:{QWEN_HOME:directory},gemini:{GEMINI_CLI_HOME:directory},
+    stepcode:{STEP_CODING_AGENT_DIR:path.join(directory,'agent'),STEP_CODING_AGENT_SESSION_DIR:path.join(directory,'sessions')}};
+  return {directory,baseUrl,home:homes[harness]};
 }
 
 const stepProtocols = {
@@ -49,13 +80,10 @@ const stepProtocols = {
 function providerEnvironment(paths, harness, model, provider) {
   if (!supportsProtocol(harness, provider.protocol)) throw new Error('所选智能体不支持此供应商协议。');
   if (!model) throw new Error('请选择该供应商中的模型。');
-  const {baseUrl} = providerEndpoints(provider.baseUrl, provider.protocol, model);
+  const {baseUrl,directory,home} = providerProfile(paths,harness,model,provider);
   if (!supportsConnection(harness,{...provider,baseUrl})) throw new Error('此版本的智能体不支持该 API 地址的版本路径。');
-  const fingerprint = crypto.createHash('sha256').update(JSON.stringify(
-    [harness, provider.id, provider.revision, provider.protocol, baseUrl, model])).digest('hex');
-  const directory = path.join(paths.providerDirectory, fingerprint);
   fs.mkdirSync(directory, {recursive:true, mode:0o700});
-  const env = {...paths.env};
+  const env = {...paths.env,...home};
   for (const key of Object.keys(env)) {
     if (/^(?:OPENAI_|AZURE_OPENAI_|CODEX_API_KEY$|QWEN_(?:OAUTH|MODEL|API)|DASHSCOPE_API_KEY$|ANTHROPIC_|GEMINI_API_|GOOGLE_(?:GENAI_|GEMINI_|VERTEX_|API_KEY$|APPLICATION_CREDENTIALS$)|COGNIX_(?:MODEL_|PROVIDER_))/i.test(key)) delete env[key];
   }
@@ -64,45 +92,38 @@ function providerEnvironment(paths, harness, model, provider) {
   const secret = provider.apiKey || 'local-no-key';
   env.COGNIX_MODEL_API_KEY = secret;
   if (harness === 'codex') {
-    env.CODEX_HOME = directory;
     env.COGNIX_PROVIDER_BASE_URL = baseUrl;
   } else if (harness === 'stepcode') {
     // Step 0.1.8 opens the provider catalog in the parent of its agent dir.
-    env.STEP_CODING_AGENT_DIR = path.join(directory, 'agent');
-    env.STEP_CODING_AGENT_SESSION_DIR = path.join(directory, 'sessions');
     // Anthropic's SDK appends /v1/messages, while OpenAI appends /responses
     // or /chat/completions to the supplied versioned base URL.
     const endpoint = provider.protocol === 'anthropic-messages' ? baseUrl.replace(/\/v1$/, '') : baseUrl;
-    writeProfile(path.join(directory, 'models.json'), {
+    writeProfileText(path.join(directory, 'models.json'), JSON.stringify({
       providers:{cognix:{baseUrl:endpoint, api:stepProtocols[provider.protocol],
         apiKey:'$COGNIX_MODEL_API_KEY', models:[{id:model}]}},
-    });
+    }));
   } else if (harness === 'qwen') {
-    env.QWEN_HOME = directory;
     const type = provider.protocol.startsWith('openai-') ? 'openai'
       : provider.protocol === 'anthropic-messages' ? 'anthropic' : 'gemini';
     const endpoint = type === 'gemini' ? baseUrl.replace(/\/v1(?:alpha|beta)?$/, '')
       : type === 'anthropic' ? baseUrl.replace(/\/v1$/, '') : baseUrl;
     const route = {id:model, baseUrl:endpoint, envKey:'COGNIX_MODEL_API_KEY'};
     if (provider.protocol === 'openai-responses') route.wireApi = 'responses';
-    writeProfile(path.join(directory, 'settings.json'), {
-      security:{auth:{selectedType:type}}, model:{name:model}, modelProviders:{[type]:[route]},
-    });
+    writeRoutingSettings(path.join(directory,'settings.json'),[
+      [['security','auth'],{selectedType:type}], [['model','name'],model], [['modelProviders'],{[type]:[route]}],
+    ]);
   } else {
     // Retain the user's existing folder trust decisions when isolating
     // credentials and sessions. The CLI still decides whether to run.
-    env.GEMINI_CLI_TRUSTED_FOLDERS_PATH ||= path.join(env.GEMINI_CLI_HOME || os.homedir(), '.gemini','trustedFolders.json');
-    env.GEMINI_CLI_HOME = directory;
+    env.GEMINI_CLI_TRUSTED_FOLDERS_PATH ||= path.join(paths.env.GEMINI_CLI_HOME || os.homedir(), '.gemini','trustedFolders.json');
     env.GEMINI_API_KEY = secret;
     delete env.COGNIX_MODEL_API_KEY;
     const version = baseUrl.slice(baseUrl.lastIndexOf('/') + 1);
     env.GOOGLE_GENAI_API_VERSION = version;
     env.GOOGLE_GEMINI_BASE_URL = baseUrl.slice(0, -version.length - 1);
-    writeProfile(path.join(directory, '.gemini', 'settings.json'), {
-      security:{auth:{selectedType:'gemini-api-key'}},
-    });
+    writeRoutingSettings(path.join(directory,'.gemini','settings.json'),[[['security','auth'],{selectedType:'gemini-api-key'}]]);
   }
   return env;
 }
 
-module.exports = {providerEnvironment, supportedProtocols, supportsProtocol, supportsConnection};
+module.exports = {providerEnvironment, providerProfile, supportedProtocols, supportsProtocol, supportsConnection};

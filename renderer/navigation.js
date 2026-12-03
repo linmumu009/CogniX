@@ -71,6 +71,10 @@
     const harness = options.harness || old?.harness || 'codex';
     const choice = old?.harness === harness ? old : state.modelDefaults[harness];
     const created = createChat({...choice,harness,projectId:null,cwd:'',...options});
+    if (options.draft) {
+      created.draft = options.draft;
+      created.title = options.title || created.title;
+    }
     created.scene = options.scene || 'chat';
     state.chats.unshift(created);
     if (addTab) {
@@ -206,6 +210,7 @@
       ['搜索对话','Ctrl+K',searchChats],
       ['查看任务运行','进度、待处理与运行记录',() => CognixTasks.open()],
       ['选择模型','供应商和账号',editModel],
+      ['扩展与助手','工具、技能与任务预设',() => window.CognixExtensions.open()],
       ['复制当前对话链接','cognix://',copyLink],
       ['在独立窗口打开','Ctrl+Shift+N',() => desktopAction('window')],
       ['在主窗口打开','当前对话',() => desktopAction('main')],
@@ -330,5 +335,11 @@
     });
     await native().ready();
   }
-  window.CognixNavigation = {boot,sync};
+  function startPreset(preset) {
+    if (window.CognixPrivacy?.settings.historyEnabled === false) return window.CognixTemporary.open({preset});
+    const current = selected();
+    fresh({title:preset.name,draft:preset.prompt,harness:preset.harness,projectId:current?.projectId,
+      cwd:current?.cwd,scene:current?.scene},!compact());
+  }
+  window.CognixNavigation = {boot,sync,startPreset};
 })();

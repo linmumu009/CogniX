@@ -1,0 +1,33 @@
+#modal:has(.extension-manager) {width:min(800px,calc(100% - 28px))}
+.extension-manager, .extension-form, .extension-pane {display:grid;gap:12px;min-width:0}
+.extension-manager :is(h3,h4,p,dl,pre) {margin:0}
+.extension-manager h3 {font-size:16px;font-weight:650}
+.extension-manager h4 {font-size:13px}
+.extension-toolbar, .extension-tools, .extension-actions {display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.extension-tools .modal-input {flex:1;min-width:8em}
+.extension-toolbar {justify-content:space-between}
+.extension-toolbar .extension-field {display:flex;align-items:center;gap:10px}
+.extension-field {display:grid;gap:5px;min-width:0;font-size:13px}
+.extension-manager .modal-input {margin:0;color:var(--ink);background:var(--surface);border-color:var(--line)}
+.extension-manager textarea {resize:vertical}
+.extension-tabs {display:flex;gap:12px;border-bottom:1px solid var(--line)}
+.extension-tab {padding:6px 4px;border-bottom:2px solid transparent;font-weight:600;color:var(--muted)}
+.extension-tab[aria-pressed=true] {color:var(--teal);border-bottom-color:var(--teal)}
+.extension-scope,.extension-status {color:var(--muted);font-size:12px;overflow-wrap:anywhere}
+.extension-status:empty {display:none}
+.extension-layout {display:grid;grid-template-columns:minmax(160px,1fr) minmax(0,2fr);gap:18px;align-items:start}
+.extension-list {display:grid;gap:3px;max-height:42vh;overflow:auto}
+.extension-item {display:grid;text-align:left;gap:3px;padding:8px 10px;border:1px solid transparent;border-radius:7px;overflow-wrap:anywhere}
+.extension-item:hover, .extension-item[aria-current=true] {background:var(--subtle,#eef3eb)}
+.extension-item[aria-current=true] {border-color:var(--teal)}
+.extension-item small, .extension-facts dt {color:var(--muted)}
+.extension-detail {align-content:start;border-left:1px solid var(--line);padding-left:16px;overflow-wrap:anywhere}
+.extension-facts {display:grid;grid-template-columns:max-content minmax(0,1fr);gap:8px 12px;font-size:12px}
+.extension-facts dd {margin:0;white-space:pre-line;overflow-wrap:anywhere}
+.extension-preview {white-space:pre-wrap;overflow:auto;max-height:33vh;font:inherit;padding:10px;border:1px solid var(--line);border-radius:7px}
+@media(max-width:600px) {
+  .extension-layout {grid-template-columns:1fr;gap:12px}
+  .extension-detail {border-left:0;padding-left:0;border-top:1px solid var(--line);padding-top:10px}
+  .extension-list {max-height:20vh}
+  .extension-facts {grid-template-columns:1fr;gap:3px}
+}

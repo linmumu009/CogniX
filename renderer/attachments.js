@@ -256,15 +256,48 @@ function addMaterials() {
   });
 }
 
-let mentionIndex = 0;
+let mentionIndex = 0, mentionGeneration = 0;
 function hideMentions() {
+  mentionGeneration++;
   $('mentions').hidden = true; $('prompt').removeAttribute('aria-activedescendant');
+}
+function mentionOption(label,action) {
+  const list = $('mentions'), b = button(label,'',action);
+  b.setAttribute('role','option'); b.tabIndex = -1;
+  b.id = 'mention-' + list.childElementCount;
+  b.onmousedown = event => event.preventDefault();
+  list.append(b);return b;
 }
 function renderMentions() {
   const input = $('prompt'), list = $('mentions'), chat = selected();
   hideMentions(); list.replaceChildren();
   if (input.selectionStart !== input.selectionEnd) return;
   const end = input.selectionStart;
+  const slash = /(?:^|\n)\/([^/\s]{0,80})$/u.exec(input.value.slice(0,end));
+  if (slash && window.cognix?.extensions && !(chat.harness === 'qwen' && CognixTasks.goalOperation(input.value.trim()))) {
+    const generation = mentionGeneration, query = slash[1], start = end - query.length - 1;
+    const original = input.value;
+    const current = () => selected() === chat && input.value === original && mentionGeneration === generation;
+    const placeholder = mentionOption(uiText('正在查找工具与预设…','Finding tools and presets…'),() => {});
+    placeholder.disabled = true;mentionIndex = 0;list.hidden = false;highlightMention();
+    window.CognixExtensions.suggestions(chat,query).then(rows => {
+      if (!current()) return;
+      list.replaceChildren();
+      for (const row of rows) mentionOption(row.label,async () => {
+        try {
+          const pick = await row.resolve();
+          if (!current()) return;
+          if (pick.open) {hideMentions();window.CognixExtensions.open();return;}
+          input.setRangeText(pick.preset ? '' : pick.text + ' ',start,end,'end');
+          input.dispatchEvent(new Event('input'));hideMentions();
+          if (pick.preset) await window.CognixNavigation.startPreset(pick.preset);
+          else input.focus();
+        } catch (error) {hideMentions();notice(error.message);}
+      });
+      if (rows.length) highlightMention();else hideMentions();
+    }).catch(error => {if (current()) {hideMentions();notice(error.message);}});
+    return;
+  }
   const match = /(?:^|[^A-Za-z0-9_@])@([^@\s]{0,80})$/u.exec(input.value.slice(0,end));
   if (!match) return;
   const query = match[1], start = end - query.length - 1, original = input.value;
@@ -278,24 +311,17 @@ function renderMentions() {
   const candidates = state.chats.filter(c => c !== chat && recentExchanges(conversationPath(c)).length)
     .filter(c => c.title.toLocaleLowerCase().includes(q) || conversationPath(c).some(m => m.text.toLocaleLowerCase().includes(q)))
     .sort((a,b) => b.updated-a.updated).slice(0,8);
-  function option(label, action) {
-    const b = button(label,'',action);
-    b.setAttribute('role','option'); b.tabIndex = -1;
-    b.id = 'mention-' + list.childElementCount;
-    b.onmousedown = e => e.preventDefault();
-    list.append(b);
-  }
-  for (const c of candidates) option(materialText('聊天 · ','Chat · ') + c.title,() => {
+  for (const c of candidates) mentionOption(materialText('聊天 · ','Chat · ') + c.title,() => {
     try {attachToDraft(chat,chatReference(c)); removeToken(); input.focus();}
     catch (e) {notice(e.message);}
   });
-  option(query ? materialText('在资料库中查找「'+query+'」','Search the library for “'+query+'”') : materialText('从资料库引用…','Reference a library item…'),() => {
+  mentionOption(query ? materialText('在资料库中查找「'+query+'」','Search the library for “'+query+'”') : materialText('从资料库引用…','Reference a library item…'),() => {
     hideMentions(); openLibrary(chat,query,removeToken);
   });
   if (!query) {
-    option(materialText('选择本机文件…','Choose a local file…'),() => {removeToken(); $('fileInput').click();});
-    option(materialText('引用文件夹清单…','Reference a folder listing…'),() => {removeToken(); queueImport(chat,materialText('文件夹清单','Folder listing'),() => api.chooseFolderSnapshot());});
-    option(materialText('引用浏览器标签页…','Reference a browser tab…'),() => {removeToken(); addPage(chat);});
+    mentionOption(materialText('选择本机文件…','Choose a local file…'),() => {removeToken(); $('fileInput').click();});
+    mentionOption(materialText('引用文件夹清单…','Reference a folder listing…'),() => {removeToken(); queueImport(chat,materialText('文件夹清单','Folder listing'),() => api.chooseFolderSnapshot());});
+    mentionOption(materialText('引用浏览器标签页…','Reference a browser tab…'),() => {removeToken(); addPage(chat);});
   }
   mentionIndex = 0; list.hidden = false; highlightMention();
 }

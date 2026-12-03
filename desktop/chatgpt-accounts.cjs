@@ -64,7 +64,7 @@ class ChatGPTAccounts {
     return {active:data.active, accounts:data.accounts.map((row, index) => ({
       id:row.id, name:'ChatGPT · '+(row.email || '账号 '+(index + 1))+' · '+(row.workspace || '连接 '+(index + 1)),
       workspace:row.workspace, email:row.email, connected:Boolean(row.secret),
-      models:row.models, revision:row.revision, kind:'chatgpt', protocol:'openai-responses',
+      models:row.models, revision:row.revision, kind:'chatgpt', protocol:'openai-responses',baseUrl:apiBase,
     }))};
   }
 

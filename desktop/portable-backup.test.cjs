@@ -22,6 +22,7 @@ async function sandbox(t) {
 test('portable full backup restores images, history branches, Space revisions, saved comments and review notes across independent profiles',async t=>{
   const {src,dst,filename}=await sandbox(t);
   await seed(src);
+  const preset=(await src.presets.save({name:'复核材料',harness:'qwen',prompt:'找出待核对的记录。'})).at(-1);
   await src.backup.exportFile(filename);
   const content=await fs.readFile(filename,'utf8');
   for (const excluded of ['LOCAL-ENCRYPTED-KEY','old-control-token','native-secret-session','native-goal','native-old','native-new','original-directory'])
@@ -50,9 +51,11 @@ test('portable full backup restores images, history branches, Space revisions, s
   const review=dst.reviews.action(null,chat.id,{type:'get',runId:chat.messages[2].reviewId});
   assert.equal(review.notes[0].text,'行内批注');assert.equal(review.sameDirectory,false);
   assert.equal((await dst.providers.list())[0].hasKey,false);
+  assert.equal((await dst.presets.list()).find(row => row.id === preset.id)?.prompt,preset.prompt);
   assert.equal((await dst.backup.inspectFile(filename)).conflicts,1);
   const again=await dst.backup.restoreFile(filename,{digest:summary.digest,conflicts:'skip'});
   assert.equal(again.skipped,1);assert.equal(dst.projects.list().projects.length,1);
+  assert.equal((await dst.presets.list()).filter(row => row.id === preset.id).length,1);
   const copy=await dst.backup.restoreFile(filename,{digest:summary.digest,conflicts:'copy'});
   assert.equal(copy.imported,1);assert.notEqual(copy.firstChatId,chat.id);
   assert.equal(dst.projects.list().projects.length,2);

@@ -3,6 +3,14 @@
 const { contextBridge, ipcRenderer } = require('electron');
 
 contextBridge.exposeInMainWorld('cognix', {
+  extensions:{
+    list:context => ipcRenderer.invoke('extensions:list',context),
+    change:(context,operation) => ipcRenderer.invoke('extensions:change',context,operation),
+    chooseSource:() => ipcRenderer.invoke('extensions:choose-source'),
+    presets:() => ipcRenderer.invoke('presets:list'),
+    savePreset:input => ipcRenderer.invoke('presets:save',input),
+    removePreset:input => ipcRenderer.invoke('presets:remove',input),
+  },
   privacy:{
     info:() => ipcRenderer.invoke('privacy:info'),
     update:patch => ipcRenderer.invoke('privacy:update',patch),

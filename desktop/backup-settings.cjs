@@ -3,6 +3,7 @@
 const path = require('node:path');
 const {createHash,randomUUID} = require('node:crypto');
 const {portableProvider} = require('./providers.cjs');
+const {presetContent} = require('./task-presets.cjs');
 const uuid = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i;
 
 // A terminal belongs to a work directory on this computer. Only a project
@@ -12,7 +13,7 @@ async function loadTerminals(terminals) {
   await terminals.savingCommands;
 }
 
-async function exportSettings({projects,providers,terminals,dataDirectory}) {
+async function exportSettings({projects,providers,terminals,dataDirectory,presets}) {
   await loadTerminals(terminals);
   const roots = new Map();
   for (const project of projects.list().projects) {
@@ -26,7 +27,8 @@ async function exportSettings({projects,providers,terminals,dataDirectory}) {
   const commands = terminals.commands.map(row => ({...entry(row),command:row.command,setup:row.setup}));
   const sessions = [...terminals.sessions.values()].map(({info}) => ({...entry(info),started:info.started,
     ended:info.ended,exitCode:info.exitCode,status:info.status === 'running' ? 'interrupted' : info.status}));
-  return {providers:(await providers.list()).map(portableProvider),commands,sessions};
+  const taskPresets = presets ? (await presets.list()).filter(row => !row.builtin).map(row => ({id:row.id,...presetContent(row)})) : [];
+  return {providers:(await providers.list()).map(portableProvider),commands,sessions,taskPresets};
 }
 
 function items(value,max) {
@@ -39,7 +41,7 @@ function field(value,max) {
   return value;
 }
 
-async function prepareSettings(imported, {dataDirectory}, {projectIds = new Map()} = {}) {
+async function prepareSettings(imported, {dataDirectory,presets}, {projectIds = new Map()} = {}) {
   const providers = items(imported?.providers,2048).map(row => ({...portableProvider(row),revision:randomUUID()}));
   function terminal(row) {
     if (!row || !['cmd','powershell','wsl'].includes(row.shell) || typeof row.id !== 'string' || row.id.length > 200)
@@ -60,11 +62,23 @@ async function prepareSettings(imported, {dataDirectory}, {projectIds = new Map(
   const sessions = items(imported?.sessions,20000).map(row => ({...terminal(row),started:stamp(row.started) || 0,
     ended:stamp(row.ended),exitCode:Number.isSafeInteger(row.exitCode) ? row.exitCode : null,
     status:['done','failed','stopped'].includes(row.status) ? row.status : 'interrupted'}));
-  return {providers,commands,sessions};
+  const taskPresets = items(imported?.taskPresets,256).map(row => {
+    if (!uuid.test(row?.id)) throw new Error('备份中的预设编号无效。');
+    return {id:row.id,...presetContent(row),builtin:false,revision:randomUUID()};
+  });
+  if (taskPresets.length && presets) {
+    const existing = (await presets.list()).filter(row => !row.builtin);
+    if (new Set([...existing,...taskPresets].map(row => row.id)).size > 256) throw new Error('还原后将超过 256 个本机任务预设。');
+  }
+  return {providers,commands,sessions,taskPresets};
 }
 
-async function applySettings(plan,{providers,terminals}) {
+async function applySettings(plan,{providers,terminals,presets}) {
   if (!plan) return;
+  if (plan.taskPresets?.length) await presets.edit(rows => {
+    const ids = new Set(rows.map(row => row.id));
+    for (const row of plan.taskPresets) if (!ids.has(row.id)) {rows.push(row);ids.add(row.id);}
+  });
   if (plan.providers?.length) await providers.mutate(records => {
     for (const row of plan.providers) if (!records.some(existing => existing.id === row.id))
       records.push({...portableProvider(row),revision:row.revision,encryptedKey:''});

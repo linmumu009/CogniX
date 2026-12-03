@@ -244,6 +244,10 @@ fn main() -> ExitCode {
     let result = match args.next().as_deref() {
         Some("probe") => { probe(); Ok(()) }
         Some("run") => Options::parse(args).and_then(run),
+        Some("extension-cli") => return match extension_cli(args) {
+            Ok(code) => ExitCode::from(code),
+            Err(error) => { eprintln!("{error}"); ExitCode::FAILURE }
+        },
         Some("terminal-host") => return match terminal_host(args) {
             Ok(()) => ExitCode::SUCCESS,
             Err(error) => { eprintln!("{error}"); ExitCode::FAILURE }
@@ -266,6 +270,29 @@ fn main() -> ExitCode {
             ExitCode::FAILURE
         }
     }
+}
+
+// Use the same installed executable as a chat, without npm's shell shim.
+fn extension_cli(mut args: impl Iterator<Item = String>) -> Result<u8, String> {
+    if args.next().as_deref() != Some("--harness") { return Err("缺少扩展所属的 CLI".into()); }
+    let harness = args.next().ok_or("缺少扩展所属的 CLI")?;
+    let command = args.next().ok_or("缺少扩展操作")?;
+    let args: Vec<_> = args.collect();
+    let supported = match harness.as_str() {
+        "codex" => command == "mcp" && args.len() == 2 && args[0] == "logout" &&
+            !args[1].is_empty() && args[1].len() <= 80 && !args[1].starts_with('-') &&
+            args[1].bytes().all(|c| c.is_ascii_alphanumeric() || c == b'_' || c == b'-'),
+        "gemini" | "qwen" => matches!(command.as_str(), "mcp" | "extensions" | "skills"),
+        "stepcode" => matches!(command.as_str(), "mcp" | "list" | "install" | "remove" | "update"),
+        _ => false,
+    };
+    if !supported { return Err("不支持此 CLI 扩展操作".into()); }
+    #[cfg(windows)]
+    windows_job::bind_turn().map_err(|e| format!("无法创建扩展进程组：{e}"))?;
+    let status = discovery::resolve(&harness)?.command().arg(command).args(args)
+        .stdin(Stdio::null()).stdout(Stdio::inherit()).stderr(Stdio::inherit())
+        .status().map_err(|e| format!("无法启动 {harness}：{e}"))?;
+    Ok(status.code().and_then(|n| u8::try_from(n).ok()).unwrap_or(1))
 }
 
 // The PTY host, shell and its descendants share a private Windows job. Killing

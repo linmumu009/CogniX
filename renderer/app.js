@@ -487,6 +487,10 @@ async function installHarness(p) {
 }
 function showManager() {
   openModal(uiText('智能体管理'),body => {
+    if (api?.extensions) {
+      const manager = button(uiText('扩展与助手'),'dialog-btn',() => window.CognixExtensions.open());
+      manager.id = 'manageExtensions'; body.append(manager);
+    }
     if (api?.providers) {
       const settings = button(uiText('模型供应商'),'dialog-btn',() => openProviderSettings());
       settings.id = 'manageProviders'; body.append(settings);
@@ -1129,6 +1133,9 @@ function wire() {
         state.projectCatalog = catalog;
         document.dispatchEvent(new CustomEvent('cognix-projects-changed',{detail:catalog}));
       } else if (kind === 'providers') await refreshProviderConnections();
+      else if (kind === 'extensions' || kind === 'presets') {
+        window.CognixExtensions.changed(kind); return;
+      }
       if (selected()) render();
     } catch (error) { notice(error.message || '无法更新其他窗口的设置。'); }
   });

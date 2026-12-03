@@ -1,0 +1,29 @@
+#taskDialog {width:min(600px,calc(100% - 24px))}
+#taskDialog .modal-head {position:sticky;top:0;background:#fcfdfa;z-index:1}
+#taskBody {padding:15px 18px 20px}
+#taskCount {margin-left:auto;border-radius:8px;padding:2px 6px;background:#36584e;color:#eff8ee;font-size:11px}
+#taskCount.needs-response {background:#fff1c9;color:#714b0d}
+.session-task {color:#c2dcc7;font-size:11px}
+#turnControls {display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+#turnControls button {margin-bottom:3px}
+#turnControls button:disabled {opacity:.5;cursor:default}
+.needs-response {color:#80541f}
+.task-list-row {width:100%;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px;text-align:left;border-bottom:1px solid var(--line)}
+.task-list-row:hover,.task-list-row:focus-visible {background:#eef3ec}
+.task-summary {display:grid;min-width:0;gap:4px}
+.task-summary strong,.task-summary small {overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.task-summary strong,.task-question {font-size:14px}.task-summary small,.task-status,.task-state {color:var(--muted);font-size:12px}
+.task-status {flex:none}.task-status.needs-response {color:#80541f}
+.task-bar {display:flex;justify-content:space-between;gap:8px}
+.task-question {margin:14px 0 6px;white-space:pre-wrap;overflow-wrap:anywhere}.task-scope {margin-bottom:4px}
+.task-steps {list-style:none;padding:0;margin:12px 0}.task-step {border-inline-start:2px solid var(--line);padding:4px 0 10px 12px}
+.task-step[data-state=waiting] {border-color:#bd8f46}.task-step[data-state=running] {border-color:var(--teal)}
+.task-step-head {display:flex;align-items:baseline;justify-content:space-between;gap:10px}
+.task-step-head strong {font-size:13px;font-weight:600;overflow-wrap:anywhere;white-space:pre-wrap}
+.task-step-head small {color:var(--muted);font-size:11px;white-space:nowrap}
+.task-detail {white-space:pre-wrap;overflow-wrap:anywhere;font:12px/1.55 ui-monospace,Consolas,monospace;margin:6px 0 0;background:#f2f5ef;padding:8px;border-radius:5px;max-height:220px;overflow:auto}
+.task-response {display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}.task-input {display:block;width:100%;font-size:13px}
+.task-input input,.task-input select {margin:5px 0 3px}
+.task-queue .dialog-btn {margin:3px 6px 0 0}
+.task-queued-text,.task-feedback {white-space:pre-wrap;overflow-wrap:anywhere;font-size:13px}
+.task-feedback {color:var(--teal);margin-bottom:0}

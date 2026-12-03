@@ -1,8 +1,6 @@
 'use strict';
 
 const assert = require('node:assert/strict');
-const {execFile} = require('node:child_process');
-const {promisify} = require('node:util');
 const fs = require('node:fs/promises');
 const os = require('node:os');
 const path = require('node:path');
@@ -13,13 +11,51 @@ const root = path.resolve(__dirname,'..');
 const fromTests = createRequire(path.resolve(process.env.COGNIX_PLAYWRIGHT_ROOT || root,'package.json'));
 const {_electron} = fromTests('playwright');
 const {expect} = fromTests('playwright/test');
-const exec = promisify(execFile);
 const png = [
   'iVBORw0KGgoAAAANSUhEUgAAAAYAAAAGCAIAAABvrngfAAAAFElEQVR4nGNkaGhgQAVMaHwqCwEAcp4BDHQCol8AAAAASUVORK5CYII=',
   'iVBORw0KGgoAAAANSUhEUgAAAAgAAAAICAIAAABLbSncAAAAE0lEQVR4nGNsaGDACpiwCw9WCQDNiAEQka+66wAAAABJRU5ErkJggg==',
 ];
 
+async function openFromExternalHotkey(app) {
+  // Windows lets a foreground process start another foreground process.
+  // Keep the app visible until the external form confirms it owns focus,
+  // then close the main window and authorize the single test keystroke.
+  const [proof,opened] = await Promise.all([
+    app.evaluate(async ({BrowserWindow},script) => {
+      const main = BrowserWindow.getAllWindows().find(win => win.webContents.getURL() === 'app://cognix/index.html');
+      if (!main || !main.isVisible()) throw new Error('The test main window must be visible before launching the external form.');
+      main.focus();
+      const hwnd = main.getNativeWindowHandle().readBigUInt64LE().toString();
+      const {spawn} = process.getBuiltinModule('node:child_process');
+      const child = spawn('powershell.exe',['-NoProfile','-STA','-ExecutionPolicy','Bypass','-File',script,'-MainHandle',hwnd],
+        {windowsHide:true,stdio:['pipe','pipe','pipe']});
+      const lines = process.getBuiltinModule('node:readline').createInterface({input:child.stdout});
+      let hidden = false, proof = '', errors = '';
+      child.stderr.setEncoding('utf8').on('data',chunk => {errors += chunk;});
+      child.stdin.on('error',error => {errors += error.message;});
+      lines.on('line',line => {
+        if (line === 'External form owns foreground.') {
+          main.close();
+          hidden = !main.isVisible();
+          child.stdin.end(hidden ? 'send\n' : 'abort\n');
+        } else proof += line;
+      });
+      const timer = setTimeout(() => child.kill(),18000);
+      try {
+        const [code] = await process.getBuiltinModule('node:events').once(child,'close');
+        if (code !== 0 || !hidden || !proof.includes('Ctrl+Alt+F8 sent.'))
+          throw new Error(errors.trim() || 'External foreground/hide validation failed.');
+        return proof;
+      } finally {clearTimeout(timer);}
+    },path.join(__dirname,'verify-global-hotkey.ps1')),
+    app.waitForEvent('window',{timeout:25000}),
+  ]);
+  console.log(proof);
+  return opened;
+}
+
 async function verify() {
+  const desktopEntry = process.argv.includes('--desktop-entry');
   const profile = await fs.mkdtemp(path.join(os.tmpdir(),'cognix-quick-e2e-'));
   let release, app, main;
   const gate = new Promise(resolve => {release = resolve;});
@@ -67,17 +103,19 @@ async function verify() {
     }
     await app.close(); await launch();
     await choose(main,'desk-a');
-    await main.evaluate(() => window.cognix.desktop.update({hotkey:'Ctrl+Alt+F8',tray:true,notifications:false}));
+    await main.evaluate(key => window.cognix.desktop.update({hotkey:key,tray:true,notifications:false}),desktopEntry ? '' : 'Ctrl+Alt+F8');
     await main.locator('#prompt').fill('主窗口未发送的草稿');
     await image(main,0);
-    await closeNative(main);
-    const [keyResult,opened] = await Promise.all([
-      exec('powershell.exe',['-NoProfile','-STA','-ExecutionPolicy','Bypass',
-        '-File',path.join(__dirname,'verify-global-hotkey.ps1')],{windowsHide:true,timeout:20000}),
-      app.waitForEvent('window',{timeout:25000}),
-    ]);
-    console.log(keyResult.stdout.trim());
-    let quick = opened;
+    let quick;
+    if (desktopEntry) {
+      await closeNative(main);
+      const hidden = await app.browserWindow(main);
+      try {assert.equal(await hidden.evaluate(win => win.isVisible()),false);}
+      finally {await hidden.dispose();}
+      quick = await showQuick();
+    } else {
+      quick = await openFromExternalHotkey(app);
+    }
     await expect(quick.locator('html')).toHaveAttribute('data-window-kind','quick');
     await choose(quick,'quick-b');
     await quick.locator('#prompt').fill('小窗内独立的图片草稿');
@@ -126,7 +164,17 @@ async function verify() {
     assert.equal(chat.messages.at(-1).sessionId,first[0].sessionId);
     assert.equal(chat.messages.at(-1).providerId,'quick-b');
     assert.equal(a.requests.length,0); assert.equal(b.requests.length,2);
-    console.log('PASS: foreign foreground hotkey, native close, two independent image drafts/providers after restart, Mini/main handoff, complete unique background reply and native Codex resume.');
+    const entry = desktopEntry ? 'desktop IPC from hidden main window' : 'foreign foreground hotkey';
+    console.log('PASS: '+entry+', native close, two independent image drafts/providers after restart, Mini/main handoff, complete unique background reply and native Codex resume.');
+  } catch (error) {
+    if (main && !main.isClosed()) {
+      const snapshot = await saved().catch(() => null);
+      console.error('Isolated draft summaries:',snapshot?.chats.map(chat => ({
+        id:chat.id,title:chat.title,draft:chat.draft,connection:chat.providerId,
+        imageNames:chat.draftFiles?.map(file=>file.name),
+      })));
+    }
+    throw error;
   } finally {
     release();
     if (app) await app.close().catch(() => {});

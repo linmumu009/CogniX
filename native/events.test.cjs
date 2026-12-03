@@ -82,3 +82,14 @@ test('only completed file writes produce paths for the desktop artifact registry
     {type:'tool_execution_end',toolCallId:'1',isError:false},
   ]), ['fig.png']);
 });
+
+test('Qwen persisted goal queries can complete on native state alone and unrelated empty turns still fail',() => {
+  const state = goal => ({type:'stream_event',session_id:'goal-session',event:{type:'goal_state',goal_state:{v:2,goal,activity:'idle'}}});
+  const goal = {objective:'核对文稿',status:'paused',turnCount:2,tokensUsed:100,tokenBudget:500};
+  const decode = createDecoder('qwen',{goalCommand:true});
+  const steps = decode({type:'record',line:JSON.stringify(state(goal))});
+  assert.equal(steps.at(-1).goalRecorded,true);
+  assert.match(steps.at(-1).detail,/核对文稿/);
+  const result = decode({type:'done'}); assert.match(result[0].text,/已暂停/); assert.deepEqual(result.at(-1),{type:'done'});
+  assert.deepEqual(replay('qwen',[state(null)]).at(-1),{type:'done',emptyText:true});
+});

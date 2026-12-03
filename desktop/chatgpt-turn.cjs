@@ -3,6 +3,8 @@
 const {spawn} = require('node:child_process');
 const readline = require('node:readline');
 const {version} = require('../package.json');
+const {trackSteps} = require('./codex-steps.cjs');
+const {createInteractions} = require('./codex-interaction.cjs');
 
 const providerName = 'openai_chatgpt_plan';
 const apiBase = 'https://api.openai.com/v1';
@@ -15,13 +17,17 @@ function checkAccountRoute(request, provider) {
   }
 }
 
-// A new app-server is initialized on every turn. This binds both initial and
-// resumed threads to the selected profile's freshly resolved access token.
+// Each process owns one turn. Initial and resumed threads use the same
+// resolved CLI route, and account turns receive the current token.
 function launchChatGPTTurn(paths, request, cwd, emit, imagePaths, killTree) {
-  const env = {...paths.env, ACCESS_TOKEN:paths.env.COGNIX_MODEL_API_KEY};
-  delete env.COGNIX_MODEL_API_KEY;
-  delete env.COGNIX_PROVIDER_BASE_URL;
-  const child = spawn(paths.executable, ['chatgpt-app-server'], {
+  const env = {...paths.env};
+  const mode = paths.chatGPTAccount ? 'chatgpt-app-server' : paths.providerProtocol ? 'custom-app-server' : 'codex-app-server';
+  if (paths.chatGPTAccount) {
+    env.ACCESS_TOKEN = env.COGNIX_MODEL_API_KEY;
+    delete env.COGNIX_MODEL_API_KEY;
+    delete env.COGNIX_PROVIDER_BASE_URL;
+  }
+  const child = spawn(paths.executable, [mode], {
     cwd, env, windowsHide:true, detached:process.platform !== 'win32', shell:false,
     stdio:['pipe','pipe','pipe'],
   });
@@ -34,12 +40,27 @@ function launchChatGPTTurn(paths, request, cwd, emit, imagePaths, killTree) {
   let killTimer;
   let diagnostic = '';
   const streamed = new Set();
-  const send = message => child.stdin.write(JSON.stringify(message) + '\n');
+  const interactive = Boolean(paths.interactiveCodex);
+  const controls = new Map();
+  let controlId = 10, announced = false;
+  function send(message,confirm) {
+    const line = JSON.stringify(message)+'\n';
+    if (confirm) return new Promise((resolve,reject) => child.stdin.write(line,error => error ? reject(error) : resolve()));
+    child.stdin.write(line);
+  }
+  const interactions = createInteractions({emit,send,privacy:paths.privacy});
+  const updateSteps = trackSteps(emit);
   const lines = readline.createInterface({input:child.stdout, crlfDelay:Infinity});
 
+  function closeControls() {
+    interactions.close();
+    for (const entry of controls.values()) entry.reject(new Error('Codex 轮次已结束。'));
+    controls.clear();
+  }
   function finish(event) {
     if (terminal) return;
     terminal = event;
+    closeControls();
     clearTimeout(acknowledgementTimer);
     child.stdin.end();
     killTimer = setTimeout(() => killTree(child).catch(() => {}), 1500);
@@ -52,36 +73,52 @@ function launchChatGPTTurn(paths, request, cwd, emit, imagePaths, killTree) {
     acknowledgementTimer = setTimeout(() => fail('等待 Codex 确认 ' + method + ' 超时。'), 60000);
     send({id,method,params});
   }
-  function answerRequest(message) {
-    const {id,method} = message;
-    // This UI has no tool-approval dialog. A requested elevation cannot be
-    // granted implicitly by the desktop adapter.
-    let result;
-    if (['item/commandExecution/requestApproval','item/fileChange/requestApproval'].includes(method)) {
-      result = {decision:'decline'};
-    } else if (['applyPatchApproval','execCommandApproval'].includes(method)) {
-      result = {decision:'denied'};
-    } else if (method === 'item/permissions/requestApproval') {
-      result = {permissions:{}, scope:'turn'};
-    } else if (method === 'mcpServer/elicitation/request') {
-      result = {action:'decline'};
-    } else if (method === 'item/tool/requestUserInput') {
-      result = {answers:{}};
-    }
-    if (result) {
-      send({id,result});
-      emit({type:'status',text:'Codex 请求人工确认，当前操作已跳过。'});
-    } else {
-      send({id,error:{code:-32601,message:'This client does not support this request.'}});
-    }
+  function startTurn(id) {
+    if (!validSession(id) || (turnId && turnId !== id)) return fail('Codex 返回了无效的轮次标识。');
+    turnId = id;
+    if (interactive && !announced) { announced = true; emit({type:'capabilities',steer:true}); }
+  }
+  async function control(action) {
+    if (!interactive || !turnId || terminal || child.exitCode !== null || !child.stdin.writable) throw new Error('此轮不再接受交互。');
+    if (action?.type === 'respond') return interactions.respond(action);
+    if (action?.type !== 'steer' || typeof action.text !== 'string' || !action.text.trim() ||
+        action.text.length > 8000) throw new Error('请输入最多 8,000 个字符的引导。');
+    if (controls.size) throw new Error('请等待上一次引导确认。');
+    const id = controlId++;
+    return new Promise((resolve,reject) => {
+      const timeout = setTimeout(() => {
+        controls.delete(id);reject(new Error('Codex 尚未确认收到引导。'));
+      },15000);
+      controls.set(id,{resolve() {clearTimeout(timeout);resolve();},reject(error) {clearTimeout(timeout);reject(error);}});
+      send({id,method:'turn/steer',params:{threadId,expectedTurnId:turnId,input:[{type:'text',text:action.text}]}},true).catch(error => {
+        controls.get(id)?.reject(error); controls.delete(id);
+      });
+    });
   }
   function handle(message) {
-    if (message.method && message.id != null) return answerRequest(message);
+    if (message.method && message.id != null) {
+      const p = message.params;
+      return interactions.request(message,interactive && turnId && p?.turnId === turnId && p.threadId === threadId);
+    }
     if (message.id != null) {
+      if (message.id >= 10) {
+        const call = controls.get(message.id);
+        if (call) {
+          controls.delete(message.id);
+          if (message.error || message.result?.turnId !== turnId) call.reject(new Error('Codex 未接受这次引导。'));
+          else call.resolve();
+        }
+        return;
+      }
       if (message.error) return fail(message.error.message);
       if (message.id === 1) {
         send({method:'initialized'});
-        const params = {cwd, model:request.model, modelProvider:providerName};
+        const params = {cwd};
+        if (request.model) params.model = request.model;
+        if (paths.chatGPTAccount) params.modelProvider = providerName;
+        else if (paths.providerProtocol) params.modelProvider = 'cognix';
+        if (interactive) Object.assign(params,{approvalPolicy:'on-request',approvalsReviewer:'user',
+          config:{'features.default_mode_request_user_input':true}});
         if (request.sessionId) params.threadId = request.sessionId;
         call(2, request.sessionId ? 'thread/resume' : 'thread/start', params);
       } else if (message.id === 2) {
@@ -95,8 +132,7 @@ function launchChatGPTTurn(paths, request, cwd, emit, imagePaths, killTree) {
         call(3,'turn/start',{threadId,input});
       } else if (message.id === 3) {
         clearTimeout(acknowledgementTimer);
-        turnId = message.result?.turn?.id;
-        if (!validSession(turnId)) fail('Codex 返回了无效的轮次标识。');
+        startTurn(message.result?.turn?.id);
       }
       return;
     }
@@ -105,8 +141,13 @@ function launchChatGPTTurn(paths, request, cwd, emit, imagePaths, killTree) {
     const current = params.turnId || params.turn?.id;
     if (turnId && current && current !== turnId) return;
     const item = params.item;
+    if (interactive) {
+      updateSteps(method,params);
+      if (method === 'item/started' || method === 'item/completed') interactions.remember(item);
+      if (method === 'serverRequest/resolved') interactions.resolved(params.requestId);
+    }
     if (method === 'turn/started') {
-      turnId = params.turn?.id;
+      startTurn(params.turn?.id);
     } else if (method === 'item/agentMessage/delta' && typeof params.delta === 'string' && params.delta) {
       streamed.add(params.itemId);
       textReceived = true;
@@ -141,16 +182,19 @@ function launchChatGPTTurn(paths, request, cwd, emit, imagePaths, killTree) {
   child.stdin.on('error', error => { if (error.code !== 'EPIPE') fail(error.message); });
   child.on('error', error => fail(error.message));
   const closed = new Promise(resolve => child.once('close', () => {
+    closeControls();
     clearTimeout(acknowledgementTimer);
     clearTimeout(killTimer);
     emit(terminal || {type:'error',message:diagnostic.trim() || 'Codex app-server 提前退出。'});
     resolve();
   }));
   child.once('spawn', () => {
-    if (!terminal) call(1,'initialize',{clientInfo:{name:'CogniX',title:'CogniX',version}});
+    if (!terminal) call(1,'initialize',{clientInfo:{name:'CogniX',title:'CogniX',version},
+      ...(interactive && {capabilities:{experimentalApi:true}})});
   });
   return {
     closed,
+    control,
     async stop() {
       if (!terminal) {
         if (threadId && turnId) send({id:4,method:'turn/interrupt',params:{threadId,turnId}});

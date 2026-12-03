@@ -99,10 +99,11 @@ test('Windows Action Center toast carries a cold-start link to the same local ch
   {skip:process.platform !== 'win32'},async t => {
     const {nav} = await fixture(t);
     nav.prefs.windowsIntegration=true;
-    nav.notify('project:archived','A < B & C');
+    nav.notify('project:archived','A < B & C','approval');
     const notification = [...nav.notifications][0];
     const {toastXml} = notification.options;
     assert.match(toastXml,/activationType="protocol"/);
+    assert.match(toastXml,/任务等待审批/);
     assert.ok(toastXml.includes('A &lt; B &amp; C'));
     const link = /launch="([^"]+)"/.exec(toastXml)[1];
     assert.deepEqual(parseLaunchArgs(['CogniX.exe','--',link]),{type:'chat',chatId:'project:archived'});

@@ -149,7 +149,7 @@ class SystemNavigation {
   showBalloon() {
     if (!this.tray || this.balloon || this.balloonTimer || !this.balloons.length) return;
     this.balloon = this.balloons.shift();
-    try { this.tray.displayBalloon({title:'回复已完成',content:this.balloon.title,noSound:true}); }
+    try { this.tray.displayBalloon({title:this.balloon.heading,content:this.balloon.title,noSound:true}); }
     catch {this.advanceBalloon();}
   }
   disableTray() {
@@ -231,20 +231,23 @@ class SystemNavigation {
     this.prefs = next;
     return this.settings();
   }
-  notify(id, title) {
+  notify(id, title, reason = 'done') {
     if (!this.prefs.notifications || !chatId(id) || this.disposed) return false;
     const label = typeof title === 'string' && title.trim() ? title.trim().slice(0,120) : '打开对话';
+    const headings = {done:'回复已完成',error:'任务运行失败',approval:'任务等待审批',question:'任务需要你回答'};
+    const heading = headings[reason];
+    if (!Object.hasOwn(headings,reason)) return false;
     const balloon = () => {
       if (!this.tray || process.platform !== 'win32') return false;
-      this.balloons.push({id,title:label}); this.showBalloon(); return true;
+      this.balloons.push({id,title:label,heading}); this.showBalloon(); return true;
     };
     if (process.platform === 'win32' && !this.prefs.windowsIntegration && this.tray) return balloon();
     const {Notification} = this.e;
     if (!Notification.isSupported()) return balloon();
-    const options = {title:'CogniX · 回复已完成',body:label,icon,silent:true};
+    const options = {title:'CogniX · '+heading,body:label,icon,silent:true};
     if (process.platform === 'win32' && this.prefs.windowsIntegration) {
       options.toastXml = '<toast activationType="protocol" launch="cognix://chat/'+encodeURIComponent(id)+'">'+
-        '<visual><binding template="ToastGeneric"><text>CogniX · 回复已完成</text><text>'+escaped(label)+'</text>'+
+        '<visual><binding template="ToastGeneric"><text>'+escaped(options.title)+'</text><text>'+escaped(label)+'</text>'+
         '</binding></visual><audio silent="true"/></toast>';
     }
     const note = new Notification(options);

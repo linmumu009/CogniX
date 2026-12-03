@@ -42,6 +42,47 @@ const CognixStateSync = (() => {
     const defaults = fields(before.modelDefaults || {},after.modelDefaults || {});
     return edits.length || settings || defaults ? {edits,settings,defaults} : null;
   }
+  // The disk acknowledgement replaces inline image bytes with SHA-256
+  // references. A later edit from this same window still remembers those
+  // inline bytes as its base. Verify their identities before rebasing it.
+  async function acknowledgedDraftImages(submitted,committed) {
+    const urls = new Set();
+    for (const f of submitted) {
+      if (f.kind === 'image' && f.dataUrl) urls.add(f.dataUrl);
+    }
+    const found = new Map();
+    if (!urls.size) return found;
+    const durable = new Set();
+    for (const f of committed) {
+      if (f.kind === 'image' && f.imageHash && !f.dataUrl) durable.add(f.imageHash);
+    }
+    if (!durable.size) return found;
+    for (const url of urls) {
+      const raw = atob(url.slice(url.indexOf(',')+1));
+      const bytes = new Uint8Array(raw.length);
+      for (let i=0;i<raw.length;i++) bytes[i]=raw.charCodeAt(i);
+      const digest = new Uint8Array(await crypto.subtle.digest('SHA-256',bytes));
+      const hash = Array.from(digest,n => n.toString(16).padStart(2,'0')).join('');
+      if (durable.has(hash)) found.set(url,hash);
+    }
+    return found;
+  }
+  function asReferences(files,images) {
+    if (!images.size) return files;
+    return files.map(file => {
+      const hash = file.kind === 'image' && images.get(file.dataUrl);
+      if (!hash) return file;
+      const {dataUrl,...metadata}=file;
+      return {...metadata,imageHash:hash};
+    });
+  }
+  function rebase(disk,later,images,options) {
+    if (images.size) for (const edit of later?.edits || []) {
+      if (edit.oldFiles) edit.oldFiles=asReferences(edit.oldFiles,images);
+      if (edit.change?.set.draftFiles) edit.change.set.draftFiles=asReferences(edit.change.set.draftFiles,images);
+    }
+    return apply(disk,later,options);
+  }
   function assign(row,change,omit = []) {
     if (!change) return;
     for (const key of Object.keys(change.set)) {
@@ -90,7 +131,7 @@ const CognixStateSync = (() => {
     result.chats = applyRecords(data.chats || [],patch.edits,true,options);
     return result;
   }
-  return {diff,apply,equal};
+  return {diff,apply,equal,acknowledgedDraftImages,asReferences,rebase};
 })();
 
 if (typeof module !== 'undefined') module.exports = CognixStateSync;

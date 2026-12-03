@@ -121,12 +121,17 @@ async function verify() {
     await expect.poll(() => app.windows().some(page => page.url().endsWith('/pet.html'))).toBe(true);
     const pet = app.windows().find(page => page.url().endsWith('/pet.html'));
     await mini.evaluate(() => window.cognix.desktop.action({type:'hide'}));
-    const companionVisible = () => app.evaluate(({BrowserWindow}) =>
-      BrowserWindow.getAllWindows().some(window => window.isVisible() && window.isAlwaysOnTop() &&
-        window.webContents.getURL() === 'app://cognix/index.html'));
+    const companion = await app.browserWindow(mini);
+    const companionVisible = () => companion.evaluate(window => window.isVisible());
     await expect.poll(companionVisible).toBe(false);
     await pet.getByRole('button',{name:'打开快速聊天'}).click();
     await expect.poll(companionVisible).toBe(true);
+    // A screensaver can disallow native topmost windows. Keep exact-window
+    // hide/show verifiable there, while the normal desktop still checks Z-order.
+    if (!process.argv.includes('--visibility-only')) {
+      await expect.poll(() => companion.evaluate(window => window.isAlwaysOnTop())).toBe(true);
+    } else console.log('Verified the compact window by native handle. Foreground Z-order was not tested.');
+    await companion.dispose();
     await win.bringToFront();
     await win.getByRole('checkbox',{name:'浮动伙伴'}).uncheck();
     await expect.poll(() => app.windows().some(page => page.url().endsWith('/pet.html'))).toBe(false);

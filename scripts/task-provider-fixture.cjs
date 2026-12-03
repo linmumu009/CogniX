@@ -1,0 +1,81 @@
+'use strict';
+
+const http = require('node:http');
+const {once} = require('node:events');
+const {randomUUID} = require('node:crypto');
+
+// Supply model responses to the official Codex executable. It must run its
+// own tools and return the actual result before we issue the next instruction.
+async function taskProvider() {
+  const model = 'gpt-5.4', apiKey = 'qa-' + randomUUID();
+  const calls = [], counts = new Map(), errors = [], gates = new Map();
+  const server = http.createServer(async (req,res) => {
+    try {
+      if (req.headers.authorization !== 'Bearer '+apiKey) return res.writeHead(401).end();
+      if (req.method !== 'POST' || req.url !== '/v1/responses') return res.writeHead(404).end();
+      const body = [];
+      for await (const chunk of req) body.push(chunk);
+      const input = JSON.parse(Buffer.concat(body));
+      const userText = input.input.filter(row => row.role === 'user').map(row =>
+        typeof row.content === 'string' ? row.content : row.content.map(part => part.text || '').join('')).join('\n');
+      const scenario = [...userText.matchAll(/TASKCASE_([A-Z]+)/g)].at(-1)?.[1];
+      if (!scenario) throw new Error('No task test marker in the user input.');
+      const count = (counts.get(scenario) || 0) + 1;
+      counts.set(scenario,count);
+      const tools = input.tools.map(item => item.name);
+      const outputs = input.input.filter(row => row.type === 'function_call_output');
+      calls.push({scenario,count,tools,outputs,userText});
+      if ((['WAIT','CANCEL','ASK','FAIL'].includes(scenario) && count === 1) || (scenario === 'ALLOW' && count === 2)) {
+        await new Promise(resolve => {gates.set(scenario,resolve);res.once('close',resolve);});
+        gates.delete(scenario);
+        if (res.destroyed) return;
+      }
+      if (scenario === 'FAIL' && count === 1) {
+        res.writeHead(400,{'content-type':'application/json'}).end(JSON.stringify({error:{message:'TASK_GATEWAY_REJECTED'}}));
+        return;
+      }
+      const id = randomUUID();
+      const fn = (name,args) => {
+        if (!tools.includes(name)) throw new Error('Harness did not offer '+name+' (offered '+tools.join(', ')+')');
+        return {type:'function_call',name,call_id:'call_'+id,id:'fc_'+id,status:'completed',arguments:JSON.stringify(args)};
+      };
+      let item;
+      if (['ALLOW','DENY'].includes(scenario) && count === 1) {
+        item = fn('update_plan',{explanation:'核对运行步骤',plan:[{step:'核对测试输出',status:'in_progress'}]});
+      } else if (['ALLOW','DENY'].includes(scenario) && count === 2) {
+        const command = "Set-Content -LiteralPath './cognix-approval-test.txt' -Value COGNIX_SAFE_APPROVAL; Get-Content -LiteralPath './cognix-approval-test.txt'";
+        const tool = tools.includes('shell_command') ? 'shell_command' : 'exec_command';
+        item = fn(tool,{[tool === 'shell_command' ? 'command' : 'cmd']:command,
+          sandbox_permissions:'require_escalated',justification:'在本轮临时工作目录写入并读回固定测试标记。'});
+      } else if (['ASK','EXIT'].includes(scenario) && count === 1) {
+        item = fn('request_user_input',{questions:[{id:'color',header:'颜色',question:'请选择验收颜色',
+          options:[{label:'蓝色',description:'记录为蓝色。'},{label:'绿色',description:'记录为绿色。'}]}]});
+      } else if (scenario === 'SUB' && count === 1) {
+        item = fn('spawn_agent',{message:'TASKCASE_CHILD'});
+      } else if (scenario === 'SUB' && count === 2) {
+        const agent = JSON.parse(outputs.at(-1).output).agent_id;
+        if (!agent) throw new Error('Expected a native subagent id from Codex.');
+        item = fn('wait_agent',{targets:[agent],timeout_ms:10000});
+      } else {
+        item = {type:'message',id:'msg_'+id,role:'assistant',status:'completed',content:[{type:'output_text',text:scenario+'_FINISHED',annotations:[]}]};
+      }
+      const response = {object:'response',id:'resp_'+id,model,status:'completed',output:[item],usage:{input_tokens:5,output_tokens:5,total_tokens:10}};
+      res.writeHead(200,{'content-type':'text/event-stream'});
+      const send = (type,data) => res.write('event: '+type+'\ndata: '+JSON.stringify({type,...data})+'\n\n');
+      send('response.created',{response:{...response,status:'in_progress',output:[]}});
+      send('response.output_item.added',{output_index:0,item:item.type === 'message' ? {...item,content:[],status:'in_progress'} :
+        {...item,arguments:'',status:'in_progress'}});
+      if (item.type === 'message') send('response.output_text.delta',{item_id:item.id,output_index:0,content_index:0,delta:item.content[0].text});
+      else send('response.function_call_arguments.delta',{item_id:item.id,output_index:0,delta:item.arguments});
+      send('response.output_item.done',{output_index:0,item});
+      send('response.completed',{response}); res.end();
+    } catch (error) {errors.push(error.message);res.destroy();}
+  });
+  server.listen(0,'127.0.0.1');
+  await once(server,'listening');
+  return {calls,counts,errors,model,apiKey,baseUrl:'http://127.0.0.1:'+server.address().port+'/v1',
+    release(scenario) {gates.get(scenario)?.();},close() {
+    server.closeAllConnections();return new Promise(resolve => server.close(resolve));
+  }};
+}
+module.exports = {taskProvider};

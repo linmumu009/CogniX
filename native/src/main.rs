@@ -127,18 +127,7 @@ impl Options {
         if let Some(protocol) = self.provider_protocol.as_deref() {
             match self.harness.as_str() {
                 "codex" => {
-                    let url = env::var("COGNIX_PROVIDER_BASE_URL").unwrap_or_default();
-                    for setting in [
-                        "model_provider=\"cognix\"".to_owned(),
-                        "model_providers.cognix.name=\"CogniX\"".to_owned(),
-                        format!("model_providers.cognix.base_url={}", quote(&url)),
-                        "model_providers.cognix.env_key=\"COGNIX_MODEL_API_KEY\"".to_owned(),
-                        "model_providers.cognix.wire_api=\"responses\"".to_owned(),
-                        "model_providers.cognix.requires_openai_auth=false".to_owned(),
-                        "shell_environment_policy.exclude=[\"COGNIX_MODEL_API_KEY\"]".to_owned(),
-                    ] {
-                        args.extend(["-c".into(), setting]);
-                    }
+                    args.extend(custom_codex_options());
                 }
                 "qwen" => {
                     let auth = match protocol { "gemini" => "gemini", "anthropic-messages" => "anthropic", _ => "openai" };
@@ -244,7 +233,8 @@ fn main() -> ExitCode {
     let result = match args.next().as_deref() {
         Some("probe") => { probe(); Ok(()) }
         Some("run") => Options::parse(args).and_then(run),
-        Some("chatgpt-app-server") if args.next().is_none() => return match chatgpt_app_server() {
+        Some("codex-info") if args.next().is_none() => { println!("{}", probe_entry("codex")); Ok(()) }
+        Some(mode @ ("chatgpt-app-server" | "custom-app-server" | "codex-app-server")) if args.next().is_none() => return match codex_app_server(mode) {
             Ok(()) => ExitCode::SUCCESS,
             Err(error) => { eprintln!("{error}"); ExitCode::FAILURE }
         },
@@ -263,26 +253,41 @@ fn main() -> ExitCode {
     }
 }
 
-// Keep the OAuth destination and provider configuration independent of all
-// renderer input. Codex owns tools and native sessions; this command only
-// attaches the desktop JSON-RPC client to the official harness.
-fn chatgpt_app_server() -> Result<(), String> {
+fn custom_codex_options() -> Vec<String> {
+    let url = env::var("COGNIX_PROVIDER_BASE_URL").unwrap_or_default();
+    [
+        "model_provider=\"cognix\"".to_owned(),
+        "model_providers.cognix.name=\"CogniX\"".to_owned(),
+        format!("model_providers.cognix.base_url={}", quote(&url)),
+        "model_providers.cognix.env_key=\"COGNIX_MODEL_API_KEY\"".to_owned(),
+        "model_providers.cognix.wire_api=\"responses\"".to_owned(),
+        "model_providers.cognix.requires_openai_auth=false".to_owned(),
+        "shell_environment_policy.exclude=[\"COGNIX_MODEL_API_KEY\"]".to_owned(),
+    ].into_iter().flat_map(|setting| ["-c".to_owned(), setting]).collect()
+}
+
+fn codex_app_server(mode: &str) -> Result<(), String> {
     #[cfg(windows)]
     windows_job::bind_turn().map_err(|e| format!("无法创建 Codex 进程组：{e}"))?;
     let program = discovery::resolve("codex")?;
     let mut cmd = program.command();
     cmd.args(["app-server", "--listen", "stdio://"]);
-    for value in [
-        "model_provider=\"openai_chatgpt_plan\"",
-        "model_providers.openai_chatgpt_plan.name=\"ChatGPT plan\"",
-        "model_providers.openai_chatgpt_plan.base_url=\"https://api.openai.com/v1\"",
-        "model_providers.openai_chatgpt_plan.env_key=\"ACCESS_TOKEN\"",
-        "model_providers.openai_chatgpt_plan.wire_api=\"responses\"",
-        "model_providers.openai_chatgpt_plan.requires_openai_auth=false",
-        "model_providers.openai_chatgpt_plan.supports_websockets=false",
-        "shell_environment_policy.exclude=[\"ACCESS_TOKEN\"]",
-    ] {
-        cmd.args(["-c", value]);
+    if mode == "custom-app-server" {
+        cmd.args(custom_codex_options());
+    } else if mode == "chatgpt-app-server" {
+        // OAuth credentials are confined to the fixed official endpoint.
+        for value in [
+            "model_provider=\"openai_chatgpt_plan\"",
+            "model_providers.openai_chatgpt_plan.name=\"ChatGPT plan\"",
+            "model_providers.openai_chatgpt_plan.base_url=\"https://api.openai.com/v1\"",
+            "model_providers.openai_chatgpt_plan.env_key=\"ACCESS_TOKEN\"",
+            "model_providers.openai_chatgpt_plan.wire_api=\"responses\"",
+            "model_providers.openai_chatgpt_plan.requires_openai_auth=false",
+            "model_providers.openai_chatgpt_plan.supports_websockets=false",
+            "shell_environment_policy.exclude=[\"ACCESS_TOKEN\"]",
+        ] {
+            cmd.args(["-c", value]);
+        }
     }
     let status = cmd.stdin(Stdio::inherit()).stdout(Stdio::inherit()).stderr(Stdio::inherit())
         .status().map_err(|e| format!("无法启动 Codex app-server：{e}"))?;

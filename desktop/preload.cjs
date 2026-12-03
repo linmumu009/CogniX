@@ -69,7 +69,10 @@ contextBridge.exposeInMainWorld('cognix', {
   openHarnessLogin: (id, context) => ipcRenderer.invoke('harness:login', id, context),
   startRun: request => ipcRenderer.invoke('run:start', request),
   reserveRun: request => ipcRenderer.invoke('run:reserve',request),
-  releaseRun: id => ipcRenderer.invoke('run:release',id),
+  releaseRun: (id,queueId) => ipcRenderer.invoke('run:release',id,queueId),
+  queueRun: request => ipcRenderer.invoke('run:queue',request),
+  finishQueue: id => ipcRenderer.invoke('run:finish-queue',id),
+  controlRun: (runId,action) => ipcRenderer.invoke('run:control',runId,action),
   cancelRun: runId => ipcRenderer.invoke('run:cancel', runId),
   onFlushState(listener) {
     ipcRenderer.on('state:flush', async (_event,token) => {

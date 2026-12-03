@@ -9,6 +9,7 @@ const readline = require('node:readline');
 const {imageDelivery} = require('../renderer/conversation.js');
 const {providerEnvironment} = require('./provider-runtime.cjs');
 const {checkAccountRoute, launchChatGPTTurn} = require('./chatgpt-turn.cjs');
+const {createTurnPrivacy} = require('./turn-privacy.cjs');
 const exec = promisify(execFile);
 
 const harnesses = ['codex', 'gemini', 'qwen', 'stepcode'];
@@ -68,6 +69,31 @@ async function installHarness({installer, env}, id) {
   return work;
 }
 
+async function installationVersion(item) {
+  let version = item?.version || '';
+  if (item?.versionManifest) {
+    try {
+      const stat = await fs.promises.stat(item.versionManifest);
+      if (stat.isFile() && stat.size <= 512 * 1024) {
+        const metadata = JSON.parse(await fs.promises.readFile(item.versionManifest,'utf8'));
+        if (path.basename(item.versionManifest) === 'package.json' || metadata.id === item.id) version = metadata.version;
+      }
+    } catch { /* Unknown versions keep the existing CLI route. */ }
+  }
+  return typeof version === 'string' && version.length <= 100 && /^\d+\.\d+\.\d+(?:[-+][\w.+-]+)?$/.test(version) ? version : '';
+}
+
+async function supportsInteractiveCodex(paths) {
+  try {
+    const env = {...paths.env};
+    delete env.COGNIX_MODEL_API_KEY;
+    delete env.ACCESS_TOKEN;
+    const {stdout} = await exec(paths.executable,['codex-info'],{env,windowsHide:true,timeout:6500,maxBuffer:16384});
+    const item = JSON.parse(stdout);
+    return item.available && await installationVersion(item) === '0.117.0';
+  } catch { return false; }
+}
+
 async function listHarnesses({executable, env}) {
   try {
     if (!executable) throw new Error('未找到 Rust 桥接程序，请重新构建或安装 CogniX。');
@@ -80,19 +106,7 @@ async function listHarnesses({executable, env}) {
     return Promise.all(harnesses.map(async id => {
       const item = catalog.find(entry => entry.id === id);
       const available = item?.available === true;
-      let version = item?.version || '';
-      if (item?.versionManifest) {
-        // Rust resolved the same native binary or npm launcher used by run().
-        // Read only its installation manifest, not another copy on PATH.
-        try {
-          const stat = await fs.promises.stat(item.versionManifest);
-          if (stat.isFile() && stat.size <= 512 * 1024) {
-            const metadata = JSON.parse(await fs.promises.readFile(item.versionManifest,'utf8'));
-            if (path.basename(item.versionManifest) === 'package.json' || metadata.id === id) version = metadata.version;
-          }
-        } catch { /* A missing or malformed manifest leaves the default CLI route usable. */ }
-      }
-      if (typeof version !== 'string' || version.length > 100 || !/^\d+\.\d+\.\d+(?:[-+][\w.+-]+)?$/.test(version)) version = '';
+      const version = await installationVersion(item);
       const source = String(item?.source || (available ? item.detail : '') || '');
       return {id, available, detail: String(item?.detail || ''), source,
         ...(id === 'codex' ? {imageModels:codexImageModels(env)} : {}),
@@ -184,27 +198,19 @@ async function killTree(child) {
 function launchTurn(paths, request, cwd, emit, provider) {
   validateRun(request);
   if (!paths.executable) throw new Error('未找到 Rust 桥接程序，请重新构建或安装 CogniX。');
+  const privacy = createTurnPrivacy(emit,provider?.apiKey);
+  paths = {...paths,privacy};
+  emit = privacy.emit;
   if (provider) {
     if (provider.kind === 'chatgpt') checkAccountRoute(request, provider);
     paths = {...paths, env:providerEnvironment(paths, request.harness, request.model, provider),
       providerProtocol:provider.protocol, chatGPTAccount:provider.kind === 'chatgpt'};
-    if (provider.apiKey) {
-      const relay = emit;
-      emit = event => {
-        // Some upstream errors echo HTTP headers. Keep supplied credentials
-        // out of renderer events, including streamed status and stderr.
-        for (const key of ['message','text']) {
-          if (typeof event[key] === 'string') event[key] = event[key].replaceAll(provider.apiKey, '[已隐藏]');
-        }
-        relay(event);
-      };
-    }
   }
   if (request.images?.length) {
     const capability = imageDelivery(request.harness, request.model, codexImageModels(paths.env));
     if (!capability.allowed) throw new Error(capability.note);
-    return launchImageTurn(paths, request, cwd, emit);
   }
+  if (request.images?.length || (request.harness === 'codex' && paths.interactiveCodex)) return prepareTurn(paths, request, cwd, emit);
   return spawnTurn(paths, request, cwd, emit, []);
 }
 
@@ -229,15 +235,20 @@ function prepareImageDirectory(directory) {
   return preparedImageDirectories.get(directory);
 }
 
-function launchImageTurn(paths, request, cwd, emit) {
+function prepareTurn(paths, request, cwd, emit) {
   let child, stopping = false;
   const closed = (async () => {
     let directory;
     try {
-      await prepareImageDirectory(paths.imageDirectory);
-      directory = await fs.promises.mkdtemp(path.join(paths.imageDirectory, 'run-'));
+      if (request.harness === 'codex' && paths.interactiveCodex) {
+        paths = {...paths, interactiveCodex:await supportsInteractiveCodex(paths)};
+      }
+      if (request.images?.length) {
+        await prepareImageDirectory(paths.imageDirectory);
+        directory = await fs.promises.mkdtemp(path.join(paths.imageDirectory, 'run-'));
+      }
       const imagePaths = [];
-      for (const candidate of request.images) {
+      for (const candidate of request.images || []) {
         if (stopping) break;
         const image = candidate?.imageHash && !candidate.dataUrl && paths.loadImage
           ? await paths.loadImage(candidate)
@@ -262,6 +273,10 @@ function launchImageTurn(paths, request, cwd, emit) {
   })();
   return {
     closed,
+    control(action) {
+      if (!child?.control || stopping) throw new Error('此轮尚未准备好或不支持交互。');
+      return child.control(action);
+    },
     async stop() {
       stopping = true;
       if (child) await child.stop();
@@ -271,13 +286,17 @@ function launchImageTurn(paths, request, cwd, emit) {
 }
 
 function spawnTurn(paths, request, cwd, emit, imagePaths) {
-  if (paths.chatGPTAccount) return launchChatGPTTurn(paths, request, cwd, emit, imagePaths, killTree);
+  if (request.harness === 'codex' && (paths.chatGPTAccount || paths.interactiveCodex)) {
+    return launchChatGPTTurn(paths, request, cwd, emit, imagePaths, killTree);
+  }
   const args = ['run', '--harness', request.harness];
   if (paths.providerProtocol) args.push('--provider-protocol', paths.providerProtocol);
   if (request.model) args.push('--model', request.model);
   if (request.sessionId) args.push('--session', request.sessionId);
   for (const filename of imagePaths) args.push('--image', filename);
-  const decode = require('../native/events.cjs').createDecoder(request.harness);
+  const decode = require('../native/events.cjs').createDecoder(request.harness,{
+    goalCommand:request.harness === 'qwen' && /^\/goal(?:\s|$)/.test(request.prompt.trim()),
+  });
   const child = spawn(paths.executable, args, {cwd, env: paths.env, windowsHide: true,
     detached: process.platform !== 'win32', shell: false, stdio: ['pipe', 'pipe', 'pipe']});
   let diagnostic = '';
@@ -295,7 +314,7 @@ function spawnTurn(paths, request, cwd, emit, imagePaths) {
         else if (event.type === 'text' && typeof event.text === 'string') emit({type:'delta', text:event.text});
         else if (event.type === 'activity' && typeof event.text === 'string') emit({type:'status', text:event.text});
         else if (event.type === 'session' && validId(event.id)) emit({type:'session', sessionId:event.id});
-        else if (event.type === 'fileChange') emit(event);
+        else if (event.type === 'fileChange' || event.type === 'step') emit(event);
         else throw new Error('未知的桥接事件。');
       }
     } catch (error) {

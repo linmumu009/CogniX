@@ -7,7 +7,7 @@ const os = require('node:os');
 const fs = require('node:fs/promises');
 const {ConversationFile} = require('./storage.cjs');
 const {SharedConversations} = require('./shared-conversations.cjs');
-const {diff} = require('../renderer/conversation-sync.js');
+const {diff,acknowledgedDraftImages,asReferences,rebase} = require('../renderer/conversation-sync.js');
 
 const image = {kind:'image',name:'draft.png',mime:'image/png',format:'png',
   dataUrl:'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAICAIAAABLbSncAAAAEUlEQVR4nGMwdArGihiGlgQAT2UxgXpwLboAAAAASUVORK5CYII='};
@@ -67,6 +67,44 @@ test('concurrent edits to the same draft preserve both versions, and stale write
   assert.ok(!(await shared.read()).chats.some(c=>c.id==='a'));
 });
 
+test('typing while a draft image is being committed preserves one draft with the verified blob', async t => {
+  const {shared,data} = await setup(t,[chat('quick')]);
+  const sent = structuredClone(data);
+  const draft = sent.chats[0];
+  draft.draft = '第一版';draft.draftFiles = [{...image,projectContext:{key:'material:1'}}];
+  const disk = await shared.commit(diff(data,sent),{source:1});
+  const saved = disk.chats[0].draftFiles;
+  const images = await acknowledgedDraftImages(draft.draftFiles,saved);
+  const later = change(sent,s => {s.chats[0].draft = '第二版';});
+  const options = {recoverDraft:c => ({...c,id:'recovered'})};
+  const next = rebase(disk,later,images,options);
+  assert.deepEqual(next.chats.map(c => c.draft),['第二版']);
+  assert.deepEqual(next.chats[0].draftFiles,saved);
+  assert.deepEqual(asReferences(draft.draftFiles,images),saved);
+  const changedSource = [{...draft.draftFiles[0],projectContext:{key:'material:2'}}];
+  assert.notDeepEqual(asReferences(changedSource,images),saved);
+});
+
+test('a peer replacing an image with another of the same name, dimensions and size still produces a recoverable conflict', async t => {
+  const {shared,data} = await setup(t,[chat('quick')]);
+  const png = payload => ({...image,dataUrl:'data:image/png;base64,'+payload});
+  const first = png('iVBORw0KGgoAAAANSUhEUgAAAAgAAAAICAIAAABLbSncAAAAFElEQVR4nGPkFpFjwAaYsIoOWgkANiMATWcHw3kAAAAASUVORK5CYII=');
+  const second = png('iVBORw0KGgoAAAANSUhEUgAAAAgAAAAICAIAAABLbSncAAAAFElEQVR4nGPkEZFjwAaYsIoOWgkANuoATp2Jx3kAAAAASUVORK5CYII=');
+  const sent = structuredClone(data);
+  sent.chats[0].draft = '原文';sent.chats[0].draftFiles=[first];
+  const ack = await shared.commit(diff(data,sent),{source:1});
+  const disk = await shared.commit(change(ack,s => {s.chats[0].draftFiles=[second];}),{source:2});
+  assert.notEqual(disk.chats[0].draftFiles[0].imageHash,ack.chats[0].draftFiles[0].imageHash);
+  const imgs = await acknowledgedDraftImages([first],disk.chats[0].draftFiles);
+  assert.equal(imgs.size,0);
+  assert.notDeepEqual(asReferences([first],imgs),disk.chats[0].draftFiles);
+  const later = change(sent,s => {s.chats[0].draft='修改文字';s.chats[0].draftFiles=[];});
+  const merged = rebase(disk,later,imgs,{recoverDraft:c=>({...c,id:'recovered'})});
+  assert.deepEqual(merged.chats.map(c=>c.draft),['原文','修改文字']);
+  assert.deepEqual(merged.chats[0].draftFiles,disk.chats[0].draftFiles);
+  assert.deepEqual(merged.chats[1].draftFiles,[]);
+});
+
 test('one generating owner per chat, stale heads refused, peer refresh preserves live status and restart repairs interrupted turns', async t => {
   const {file,shared,data} = await setup(t,[chat('a'),chat('b')]);
   await shared.reserve({chatId:'a',runId:'r1',headId:null},11);
@@ -102,4 +140,44 @@ test('over-limit concurrent save preserves both durable state and its image owne
   await assert.rejects(fs.readdir(file.directory),{code:'ENOENT'});
   await shared.commit(change(data,s=> {s.chats[0].draft='可重试';}),{source:1});
   assert.equal((await file.read()).chats[0].draft,'可重试');
+});
+
+test('a queued follow-up is persisted and consumed only with its next durable turn', async t => {
+  const {file,shared,data} = await setup(t,[chat('a')]);
+  await shared.reserve({chatId:'a',runId:'run1',headId:null},11);
+  const pending = await shared.commit(change(data,s => {
+    const c = s.chats[0]; c.headId = 'reply';
+    c.messages.push({id:'reply',role:'assistant',status:'pending',pendingRunId:'run1',canSteer:true,
+      timeline:[{kind:'approval',status:'waiting'},{kind:'tool',status:'running'}]});
+  }),{source:11});
+  const add = {chatId:'a',replyId:'reply',action:'add',text:'稍后继续'};
+  const attempts = await Promise.allSettled([shared.queue(add),shared.queue(add)]);
+  assert.deepEqual(attempts.map(a => a.status),['fulfilled','rejected']);
+  const {id} = attempts[0].value;
+  const persisted = await file.read();
+  assert.equal(persisted.chats[0].messages[0].queuedFollowup.text,add.text);
+  const cold = await new SharedConversations(file).read();
+  assert.equal(cold.chats[0].messages[0].queuedFollowup.id,id);
+  assert.equal(cold.chats[0].messages[0].timeline[0].outcome,'expired');
+  assert.equal(cold.chats[0].messages[0].timeline[1].status,'closed');
+
+  // The owner still has a pre-queue baseline when its final reply arrives.
+  const completed = await shared.commit(change(pending,s => {
+    const m = s.chats[0].messages[0]; m.status = 'done'; delete m.pendingRunId;
+  }),{source:11});
+  assert.equal(completed.chats[0].messages[0].queuedFollowup.id,id);
+  shared.release('run1',11,id);
+  assert.equal(shared.hasOwner(11),true);
+  await assert.rejects(shared.reserve({chatId:'a',runId:'other',headId:'reply',queueId:'stale'},12));
+  await shared.reserve({chatId:'a',runId:'run2',headId:'reply',queueId:id},11);
+  await assert.rejects(shared.queue({...add,action:'remove',queueId:id}),/正在发送/);
+  const next = await shared.commit(change(completed,s => {
+    s.chats[0].messages.push({id:'q2',parentId:'reply',role:'user',queuedFrom:id,text:add.text},
+      {id:'r2',parentId:'q2',role:'assistant',status:'pending',pendingRunId:'run2'});
+    s.chats[0].headId = 'r2';
+  }),{source:11});
+  assert.equal(next.chats[0].messages[0].queuedFollowup,undefined);
+  shared.release('run2',11); shared.finishQueue(id,11);
+  assert.equal(shared.hasOwner(11),false);
+  assert.equal((await file.read()).chats[0].messages.filter(m => m.queuedFrom === id).length,1);
 });

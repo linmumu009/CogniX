@@ -11,14 +11,16 @@ function errorMessage(value, fallback) {
 }
 
 // Consume exactly one provider turn. Only normalized display events cross the renderer boundary.
-function createDecoder(harness) {
+function createDecoder(harness,{goalCommand = false} = {}) {
   let receivedText = false;
   let lastSession;
   let messageHasDeltas = false;
   let providerError;
   let malformed = false;
   let ended = false;
+  let lastGoalSummary;
   const pendingWrites = new Map();
+  const toolNames = new Map();
 
   return function decode(frame) {
     if (ended) return [];
@@ -27,6 +29,9 @@ function createDecoder(harness) {
       let problem = providerError;
       if (frame.type === 'error' && !problem) problem = frame.text || 'CLI 已异常退出。';
       if (!problem && malformed) problem = 'CLI 输出包含无效的 JSON 事件，请检查 CLI 版本。';
+      if (!problem && !receivedText && goalCommand && lastGoalSummary) {
+        return [{type:'text',text:lastGoalSummary},{type:'done'}];
+      }
       if (!problem && !receivedText) return [{type:'done', emptyText:true}];
       return problem ? [{ type: 'error', text: problem }] : [{ type: 'done' }];
     }
@@ -53,15 +58,31 @@ function createDecoder(harness) {
     function fileChange(path) {
       if (typeof path === 'string' && path.length > 0 && path.length <= 4096) output.push({type:'fileChange', path});
     }
+    function step(id,kind,title,detail,status,extra) {
+      if (typeof id !== 'string' || !id || id.length > 200) return;
+      output.push({type:'step',id,kind,title:String(title || '').slice(0,200),detail:String(detail || '').slice(0,4000),status,...extra});
+    }
     function startTool(id, name, args) {
       activity(name);
       if (typeof id !== 'string' || !id || id.length > 256) return;
+      const detail = args?.command || args?.file_path || args?.path || args?.description || args?.query || '';
+      const kind = /^(?:agent|task|spawn_agent)$/i.test(name) ? 'subtask' : /^(?:TodoWrite|write_todos|todo_write)$/i.test(name) ? 'plan' : 'tool';
+      const preview = kind === 'plan' && Array.isArray(args?.todos) ? args.todos.slice(0,40).map(t => (t.status || '')+' '+(t.content || t.description || '')).join('\n') : detail;
+      step(id,kind,name,preview,'running');
+      if (toolNames.size >= 256) toolNames.delete(toolNames.keys().next().value);
+      toolNames.set(id,{name,kind,detail:String(preview).slice(0,2000)});
       pendingWrites.delete(id);
       if (!['write_file','replace','edit_file','Write','Edit','write','edit'].includes(name)) return;
       const path = args?.file_path ?? args?.path;
       if (typeof path === 'string' && path.length <= 4096 && pendingWrites.size < 256) pendingWrites.set(id, path);
     }
-    function finishTool(id, success) {
+    function finishTool(id, success, value) {
+      const tool = toolNames.get(id);
+      if (tool) {
+        const summary = typeof value === 'string' ? value : textBlocks(Array.isArray(value) ? value : value?.content);
+        step(id,tool.kind,tool.name,[tool.detail,summary].filter(Boolean).join('\n'),success ? 'done':'error');
+        toolNames.delete(id);
+      }
       if (success) fileChange(pendingWrites.get(id));
       pendingWrites.delete(id);
     }
@@ -78,6 +99,19 @@ function createDecoder(harness) {
         if (event.type === 'item.started' && ['command_execution','file_change','mcp_tool_call','web_search'].includes(event.item?.type)) {
           activity(event.item.tool || event.item.type);
         }
+        if (['item.started','item.updated','item.completed'].includes(event.type) && event.item?.id) {
+          const item = event.item;
+          const done = event.type === 'item.completed';
+          const types = {command_execution:'执行命令',file_change:'文件修改',mcp_tool_call:item.tool,
+            web_search:'搜索网页',todo_list:'执行计划',collab_tool_call:'子任务'};
+          if (Object.hasOwn(types,item.type)) {
+            const kind = item.type === 'todo_list' ? 'plan' : item.type === 'collab_tool_call' ? 'subtask' : 'tool';
+            const detail = [item.command,item.aggregated_output,item.query,textBlocks(item.result?.content),
+              ...(item.items || []).slice(0,40).map(s => (s.completed ? '已完成 ' : '待执行 ')+s.text),
+              ...(item.changes || []).slice(0,30).map(c => c.kind+' '+c.path)].filter(Boolean).join('\n');
+            step(item.id,kind,types[item.type],detail,item.status === 'failed' || item.exit_code ? 'error' : done ? 'done':'running');
+          }
+        }
         if (event.type === 'error') activity(event.message);
         if (event.type === 'turn.failed') providerError = errorMessage(event.error, 'Codex 会话失败。');
         break;
@@ -85,7 +119,7 @@ function createDecoder(harness) {
         if (event.type === 'init') session(event.session_id);
         if (event.type === 'message' && event.role === 'assistant') append(event.content);
         if (event.type === 'tool_use') startTool(event.tool_id, event.tool_name, event.parameters);
-        if (event.type === 'tool_result') finishTool(event.tool_id, event.status === 'success');
+        if (event.type === 'tool_result') finishTool(event.tool_id, event.status === 'success',event.output || event.error?.message);
         if (event.type === 'error') {
           if (event.severity === 'warning') activity(event.message);
           else providerError = errorMessage(event.message, 'Gemini CLI 会话失败。');
@@ -94,6 +128,20 @@ function createDecoder(harness) {
         break;
       case 'qwen':
         session(event.session_id);
+        if (event.type === 'stream_event' && event.event?.type === 'goal_state') {
+          const snapshot = event.event.goal_state;
+          const goal = snapshot?.goal;
+          if (snapshot?.v === 2 && (goal || goalCommand) && (goal === null || typeof goal?.objective === 'string')) {
+            const labels = {active:'进行中',paused:'已暂停',complete:'已完成',blocked:'受阻',usage_limited:'已达用量限制'};
+            const state = goal ? labels[goal.status] || goal.status : snapshot.clearedGoal ? '已清除' : '未设置';
+            const title = 'Qwen 持续目标 · '+state;
+            const details = [goal?.objective,goal?.lastReason,goal?.turnCount > 0 && '已运行 '+goal.turnCount+' 轮',
+              goal?.tokensUsed > 0 && '已用 '+goal.tokensUsed+(goal.tokenBudget > 0 ? ' / '+goal.tokenBudget : '')+' token'];
+            const detail = details.filter(entry => typeof entry === 'string' && entry.length).join('\n').slice(0,4000);
+            lastGoalSummary = [title,detail].filter(Boolean).join('\n');
+            step('qwen-goal','plan',title,detail,goal?.status === 'active' ? 'running':'done',{goalRecorded:Boolean(goal)});
+          }
+        }
         if (event.type === 'assistant' && Array.isArray(event.message?.content)) {
           append(textBlocks(event.message.content), true);
           for (const block of event.message.content) {
@@ -102,7 +150,7 @@ function createDecoder(harness) {
         }
         if (event.type === 'user' && Array.isArray(event.message?.content)) {
           for (const block of event.message.content) {
-            if (block?.type === 'tool_result') finishTool(block.tool_use_id, !block.is_error);
+            if (block?.type === 'tool_result') finishTool(block.tool_use_id, !block.is_error,block.content);
           }
         }
         if (event.type === 'result') {
@@ -127,7 +175,7 @@ function createDecoder(harness) {
           messageHasDeltas = false;
         }
         if (event.type === 'tool_execution_start') startTool(event.toolCallId, event.toolName, event.args);
-        if (event.type === 'tool_execution_end') finishTool(event.toolCallId, event.isError === false);
+        if (event.type === 'tool_execution_end') finishTool(event.toolCallId, event.isError === false,event.result);
         break;
       }
     }

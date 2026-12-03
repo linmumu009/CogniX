@@ -148,6 +148,11 @@
       if (c.group) copy.append(element('small','session-group',c.group));
       open.append(CognixIcon('chat'),copy);
       const states = [];
+      const running = c.messages.findLast(m => m.status === 'pending');
+      if (running) {
+        const status = window.CognixTasks?.waiting(running).length ? '待处理' : '运行中';
+        copy.append(element('small','session-task',status));states.push(status);
+      }
       if (c.pinned) {open.append(element('small','session-pin','置顶')); states.push('已置顶');}
       if (c.unread) {row.classList.add('unread'); open.append(element('i','session-unread')); states.push('未读');}
       if (c.group) states.push('分组：'+c.group);

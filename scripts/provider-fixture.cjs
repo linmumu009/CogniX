@@ -47,6 +47,7 @@ async function startProviderFixture(protocol = 'openai-responses', apiVersion = 
         return;
       }
       if (protocol === 'openai-chat') {
+        if (count === 1 && gateFirstMessage) await gateFirstMessage;
         stream();
         const chunk = (delta,finish_reason) => res.write('data: '+JSON.stringify({id:'chat1',object:'chat.completion.chunk',
           created:Math.floor(Date.now()/1000),model,choices:[{index:0,delta,finish_reason}]})+'\n\n');

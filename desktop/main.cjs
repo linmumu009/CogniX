@@ -146,8 +146,16 @@ function installHandlers() {
     if (windows.exiting) throw new Error('CogniX 正在退出。');
     return shared.reserve(request,entry.id);
   });
-  withWindow('run:release', async (entry, id) => {
-    await shared.release(id,entry.id);
+  handle('run:queue', request => {
+    if (windows.exiting) throw new Error('CogniX 正在退出。');
+    return shared.queue(request);
+  });
+  withWindow('run:finish-queue', (entry, queueId) => {
+    shared.finishQueue(queueId,entry.id);
+    void windows.retireHidden(entry);
+  });
+  withWindow('run:release', async (entry, id, queueId) => {
+    await shared.release(id,entry.id,queueId);
     void windows.retireHidden(entry);
   });
   ipcMain.on('state:flushed', (event,token,ok) => {
@@ -266,6 +274,13 @@ function installHandlers() {
       if (!owner.isDestroyed() && owner.getURL() === homeURL)
         owner.send('run:event', {...event, runId:request.runId});
     };
+    const notify = async reason => {
+      const snapshot = await shared.read();
+      const chat = snapshot.chats.find(chat => chat.id === request.chatId);
+      if (!chat || windows.exiting || windows.all().some(view =>
+        view.win.isFocused() && view.selected === request.chatId)) return;
+      system.notify(chat.id,chat.title,reason);
+    };
     if (windows.exiting || shared.wasCancelled(request.runId)) {emit({type:'cancelled'}); return;}
     let cancelled = false;
     const starting = (async () => {
@@ -276,6 +291,7 @@ function installHandlers() {
       const outputs = new TurnOutputs(cwd);
       const paths = bridge();
       paths.env.COGNIX_OUTPUT_DIR = outputs.outputDirectory;
+      paths.interactiveCodex = true;
       let terminal;
       const receive = event => {
         if (request.harness === 'gemini' && event.type === 'error' &&
@@ -287,28 +303,30 @@ function installHandlers() {
         else {
           if (event.type === 'delta') outputs.append(event.text);
           emit(event);
+          if (event.type === 'request') void notify(event.kind === 'question' ? 'question' : 'approval').catch(() => {});
         }
       };
       let child;
       outputs.watch();
       try { child = launchTurn({...paths,loadImage:image => state.loadImage(image)}, request, cwd, receive, connection); }
       catch (error) { outputs.stopWatching(); throw error; }
-      const closed = child.closed.then(async () => {
+      const closed = child.closed.catch(() => { terminal = {type:'error',message:'智能体进程意外结束。'}; }).then(async () => {
         let files;
         try { files = await artifacts.finish(outputs); }
         catch { files = {artifactNote:'本轮成果清单未能保存。'}; }
-        const result = turnResult(terminal, files);
+        const result = turnResult(terminal || {type:'error',message:'智能体进程已结束，未返回完成状态。'}, files);
         emit(result);
-        if (result.type === 'done' && !windows.exiting && !windows.all().some(view =>
-          view.win.isFocused() && view.selected === request.chatId)) {
-          const snapshot = await shared.read();
-          const chat = snapshot?.chats?.find(chat => chat.id === request.chatId);
-          if (chat) system.notify(chat.id,chat.title);
-        }
+        if (result.type === 'done' || result.type === 'error') await notify(result.type).catch(() => {});
       });
-      return {closed, async stop() { await child.stop(); await closed; }};
+      return {closed,control:child.control?.bind(child), async stop() { await child.stop(); await closed; }};
     })();
-    runs.set(request.runId, {providerId:request.providerId,owner:entry.id,chatId:request.chatId, async stop() {
+    runs.set(request.runId, {providerId:request.providerId,owner:entry.id,chatId:request.chatId,
+      async control(action) {
+        const turn = await starting;
+        if (cancelled || windows.exiting || !turn?.control) throw new Error('当前任务无法接收此操作。');
+        await turn.control(action);
+        if (action.type === 'steer') emit({type:'steered',text:action.text});
+      }, async stop() {
       cancelled = true;
       const turn = await starting;
       await turn?.stop();
@@ -318,7 +336,20 @@ function installHandlers() {
       void windows.retireHidden(entry);
     };
     starting.then(turn => turn?.closed).then(retire,retire);
-    try { await starting; } catch (error) { await shared.release(request.runId,entry.id); throw error; }
+    try { await starting; }
+    catch (error) { await notify('error').catch(() => {}); throw error; }
+  });
+  handle('run:control', (runId, action) => {
+    const run = runs.get(runId);
+    if (!run || shared.wasCancelled(runId)) throw new Error('任务已停止或结束。');
+    if (action?.type === 'steer') {
+      if (typeof action.text !== 'string' || !action.text.trim() || action.text.length > 8000)
+        throw new Error('引导消息需要 1 至 8000 个字符。');
+      return run.control({type:'steer',text:action.text.trim()});
+    }
+    if (action?.type !== 'respond' || typeof action.requestId !== 'string' ||
+        !['allow','deny','answer'].includes(action.decision)) throw new Error('任务答复无效。');
+    return run.control({type:'respond',requestId:action.requestId,decision:action.decision,answers:action.answers});
   });
   handle('run:cancel', runId => {
     shared.requestCancel(runId);

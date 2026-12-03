@@ -1,20 +1,24 @@
 # CogniX CLI bridge
 
-Electron 为每轮请求启动一个 Rust 进程。Rust 选择官方 CLI，设置工作目录并管理进程树。普通 CLI 模式从标准输入读取提示词，Electron 将 CLI 事件转换为文本、工具活动、会话 ID 和错误。Codex 的 ChatGPT 账号连接使用下表中的 app-server 协议。
+Electron 为每轮请求启动一个 Rust 进程。Rust 选择官方 CLI，设置工作目录并管理进程树。普通 CLI 模式从标准输入读取提示词。Electron 将 CLI 事件转换为助手文本、工具步骤、输出、会话 ID 和错误。
 
 | Harness | 命令与传输 | 有会话 ID 时 | 用户可见文本 |
 | --- | --- | --- | --- |
-| Codex · ChatGPT 账号 | `codex app-server` 的 stdio JSON-RPC，依次初始化、启动线程和轮次 | `thread/resume` 后执行 `turn/start` | 消息增量和已完成的助手消息 |
-| Codex | `codex exec --json --skip-git-repo-check -` | `exec resume --json --skip-git-repo-check <id> -` | 完成的助手消息 |
+| Codex 0.117.0 桌面对话、Codex 的 ChatGPT 账号连接 | `codex app-server` 的 stdio JSON-RPC，依次初始化、启动线程和轮次 | `thread/resume` 后执行 `turn/start` | 消息增量和已完成的助手消息 |
+| Codex 其他版本的 CLI／自定义供应商对话、自定义连接模型测试 | `codex exec --json --skip-git-repo-check -` | `exec resume --json --skip-git-repo-check <id> -` | 完成的助手消息 |
 | Gemini CLI | `gemini --output-format stream-json`，通过管道输入 | `--resume <id>` | 助手消息分块 |
-| Qwen Code | `qwen --output-format stream-json`，通过管道输入 | `--resume <id>` | 完整的助手消息文本块 |
+| Qwen Code | `qwen --output-format stream-json`，通过管道输入 | `--resume <id>` | 助手消息文本块与原生 `/goal` 的目标状态 |
 | Step Code | `step --mode json`，通过管道输入 | `--session <id>` | 文本增量或完成的助手消息 |
 
 原生 CLI 路线接受可选的 `--model <id>`。留空时采用 CLI 当前配置。桌面模型连接由主进程校验协议、提供商地址和所选模型，再交给对应的官方 CLI。ChatGPT 授权的目标固定为 OpenAI Responses，app-server 每轮使用当前账号的有效访问令牌。CogniX 仅采用明确返回的会话 ID 继续对话。Step Code 需要输出包含该 ID 的会话头才能使用原生恢复。
 
-对于可识别的写入工具，Electron 在成功事件后核对产物路径。Codex 使用完成的文件变更项，其他适配器按调用编号配对写文件请求与成功结果。CLI 通过 shell 生成文件时，可以在回答中给出工作目录内的 Markdown 文件链接；Windows 桌面会与本轮目录变动核对。工具也可按需创建环境变量 `COGNIX_OUTPUT_DIR` 指定的本轮交付目录并写入成果。每轮最多登记 64 个文件。
+已核实版本的 app-server 支持 `turn/steer`、`turn/interrupt`、单次命令与文件修改审批，以及补充回答。文件和网络权限请求会显示完整范围，允许后在本轮有效。CLI 提供的计划、工具输出和子任务状态均可回看。Qwen 的持续目标保存在其原生会话里，桌面解码 `goal_state` 的状态、目标说明、消耗及暂停原因。
 
-Codex 的新回合与恢复回合均可重复传入 `--image <绝对路径>`，每轮最多五张。Electron 从用户确认的附件快照生成本轮临时文件，Rust 将每个文件作为独立参数传给 Codex，文字仍走标准输入。回合结束或取消后清理临时目录。其他三个适配器目前接收文本附件及文档提取结果。
+在 Codex 0.117.0，CogniX 初始化时声明 `capabilities.experimentalApi=true`，以接收可用决策和额外权限等扩展字段。默认模式的补充回答由 `features.default_mode_request_user_input=true` 启用。已用该版 CLI 验证，关闭 experimentalApi 后，开启这一功能仍能收到问题并将答案传回模型。标为私密的回答会交给官方 CLI，桌面任务记录会遮盖已知私密值和已配置的供应商密钥。官方 CLI 单独管理其原生会话文件。
+
+对于可识别的写入工具，Electron 在成功事件后核对产物路径。Codex 使用完成的文件变更项，其他适配器按调用编号配对写文件请求与成功结果。CLI 通过 shell 生成文件时，可以在回答中给出工作目录内的 Markdown 文件链接。Windows 桌面会与本轮目录变动核对。工具也可按需创建环境变量 `COGNIX_OUTPUT_DIR` 指定的本轮交付目录并写入成果。每轮最多登记 64 个文件。
+
+Codex 的新回合与恢复回合每轮最多接收五张图片。Electron 从用户确认的附件快照生成本轮临时文件，app-server 通过 `localImage` 输入传递每份图片，exec 模式为每份图片添加一个 `--image <绝对路径>` 参数。回合结束或取消后清理临时目录。其他三个适配器目前接收文本附件及文档提取结果。
 
 ## 运行和验证
 

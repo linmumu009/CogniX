@@ -198,6 +198,7 @@
       ['进入 Work 项目','选择项目与 Space',() => startScene('work')],
       ['开始 Codex 编码','代码与工作目录',() => startScene('codex')],
       ['搜索对话','Ctrl+K',searchChats],
+      ['查看任务运行','进度、待处理与运行记录',() => CognixTasks.open()],
       ['选择模型','供应商和账号',editModel],
       ['复制当前对话链接','cognix://',copyLink],
       ['在独立窗口打开','Ctrl+Shift+N',() => desktopAction('window')],
@@ -275,7 +276,7 @@
         for (const [key,title,detail] of [
           ['tray','系统托盘','从托盘打开主窗或快速提问。'],
           ['pet','浮动伙伴','从桌面浮动入口唤起 Quick Chat。'],
-          ['notifications','回复完成通知','点击通知回到对应对话。'],
+          ['notifications','任务通知','任务等待审批、需要答复、失败或完成时，点击通知回到对应对话。'],
           ['windowsIntegration','Windows 入口','注册开始菜单、目录右键和本机对话链接。'],
         ]) {
           const option = element('label','desktop-option');

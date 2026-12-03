@@ -17,6 +17,7 @@
   <link rel="stylesheet" href="./chat-search.css">
   <link rel="stylesheet" href="./providers.css">
   <link rel="stylesheet" href="./navigation.css">
+  <link rel="stylesheet" href="./tasks.css">
   <script defer src="./icons.js"></script>
   <script defer src="./math-assets/katex.min.js"></script>
   <script defer src="./rich-preview.js"></script>
@@ -36,6 +37,7 @@
   <script defer src="./chatgpt-accounts.js"></script>
   <script defer src="./conversation-sync.js"></script>
   <script defer src="./navigation.js"></script>
+  <script defer src="./tasks.js"></script>
   <script defer src="./app.js"></script>
 </head>
 <body>
@@ -51,6 +53,7 @@
       <button class="new-chat" id="newChat"><i data-icon="square-plus"></i><span>新建对话</span><i class="new-plus" data-icon="plus"></i></button>
       <button class="nav-action" id="searchChats"><i data-icon="search"></i><span>搜索对话</span><kbd id="keyHint">Ctrl K</kbd></button>
       <button class="nav-action" id="openLibrary"><i data-icon="layers"></i><span>资料库</span></button>
+      <button class="nav-action" id="openTasks" aria-haspopup="dialog"><i data-icon="list"></i><span>任务运行</span><small id="taskCount" hidden></small></button>
       <button class="nav-action" id="openProjects" aria-haspopup="dialog" title="管理项目与 Space"><i data-icon="folder"></i><span id="currentProjectLabel">项目与 Space</span></button>
       <div id="historyHeading" class="history-heading">历史对话</div>
       <nav id="sessions" aria-label="历史对话"></nav>
@@ -87,6 +90,11 @@
         <div id="thread" tabindex="-1" aria-label="对话内容" hidden><div id="messages" class="content-width"></div></div>
         <section class="compose-area content-width" aria-label="消息输入">
           <div id="notice" role="status" hidden></div>
+          <div id="turnControls" hidden>
+            <button type="button" id="turnProgress" class="context-link"></button>
+            <button type="button" id="queueFollowup" class="context-link">排入下一轮</button>
+            <button type="button" id="steerTurn" class="context-link" hidden>引导本轮</button>
+          </div>
           <button type="button" id="branchContext" class="context-link" hidden></button>
           <button type="button" id="pickProjectContext" class="context-link" aria-haspopup="dialog" hidden></button>
           <form id="composer">
@@ -115,6 +123,7 @@
     </main>
   </div>
   <dialog id="modal" aria-labelledby="modalTitle"><div class="modal-head"><h2 id="modalTitle"></h2><button class="icon-btn" id="closeModal" aria-label="关闭"><i data-icon="x"></i></button></div><div id="modalBody"></div></dialog>
+  <dialog id="taskDialog" aria-labelledby="taskTitle"><div class="modal-head"><h2 id="taskTitle">任务运行</h2><button type="button" class="icon-btn" id="closeTasks" aria-label="关闭任务面板"><i data-icon="x"></i></button></div><div id="taskBody"></div></dialog>
   <div id="announcer" class="sr-only" role="status"></div>
 </body>
 </html>

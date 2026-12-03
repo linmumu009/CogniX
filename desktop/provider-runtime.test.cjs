@@ -135,6 +135,34 @@ test('real app-server initializes, sends a turn and resumes after token replacem
     assert.equal(fixture.requests.length,2);
   });
 
+test('verified Codex app-server resumes a legacy exec session and keeps the custom endpoint across turns',
+  {skip:!bundled,timeout:85000}, async t => {
+    const {dir,paths} = setup(t);
+    const fixture = await startProviderFixture();
+    t.after(() => fixture.close());
+    const provider = {id:'upgrade',protocol:'openai-responses',...fixture};
+    const previous = await run(t,paths,dir,provider,'First message in exec.');
+    const session = previous.find(e => e.type === 'session').sessionId;
+    const current = await run(t,{...paths,interactiveCodex:true},dir,provider,'Continue in app server.',session);
+    assert.deepEqual(current.at(-1),{type:'done'},JSON.stringify(current));
+    assert.equal(current.find(e => e.type === 'session').sessionId,session);
+    assert.ok(current.some(e => e.type === 'capabilities' && e.steer));
+    assert.equal(current.filter(e => e.type === 'delta').map(e => e.text).join(''),'COGNIX-OK-2');
+  });
+
+test('an unverified managed Codex stays on the exec path for interactive desktop requests', async t => {
+  const {dir,paths} = setup(t);
+  mockCodex(dir,paths,`
+    if (process.argv.includes('--version')) { console.log('codex 0.111.0'); return; }
+    require('node:assert/strict').ok(process.argv.includes('exec'));
+    console.log(JSON.stringify({type:'item.completed',item:{type:'agent_message',text:'legacy ok'}}));
+  `);
+  const responses = [];
+  const turn = launchTurn({...paths,interactiveCodex:true},{runId:'old',harness:'codex',prompt:'test'},dir,e=>responses.push(e));
+  await turn.closed;
+  assert.deepEqual(responses,[{type:'delta',text:'legacy ok'},{type:'done'}]);
+});
+
 test('account approvals stay ungranted and a failed turn redacts its bearer', async t => {
   const {dir,paths} = setup(t);
   mockCodex(dir,paths, `

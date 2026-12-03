@@ -45,3 +45,12 @@ html[data-window-kind=mini] .message-content {font-size:13px;line-height:1.55}
 html[data-window-kind=mini] dialog {max-height:calc(100dvh - 12px);width:min(450px,calc(100% - 12px))}
 html[data-window-kind=mini] .modal-head {padding:6px 10px}html[data-window-kind=mini] #modalBody {padding:10px}
 @media(max-width:780px){#windowTabs {padding-left:6px}#main .page-title {gap:4px}.chat-header-actions {gap:3px}.nav-arrows .icon-btn {width:23px}}
+@media (max-height:680px) {
+  #sidebar {padding-block:12px 8px;overflow-y:auto;scrollbar-width:thin}
+  #sidebar .brand {padding-block:0 8px}
+  #sceneNav {margin-bottom:6px}
+  #sidebar .nav-action,#sidebar .new-chat {min-height:34px}
+  #sidebar .history-heading {margin-top:13px}
+  #sidebar .sidebar-footer {margin-top:6px;padding-top:5px}
+  #sessions {flex:1 0 80px}
+}

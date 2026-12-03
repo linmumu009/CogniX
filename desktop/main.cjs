@@ -24,6 +24,9 @@ const {WorkspaceReviews} = require('./workspace-review.cjs');
 const {WorkspaceTerminals} = require('./workspace-terminal.cjs');
 const {runFileAction} = require('./workspace-files.cjs');
 const {runGitAction} = require('./workspace-git.cjs');
+const {PortableBackup} = require('./portable-backup.cjs');
+const {PrivacyData} = require('./privacy.cjs');
+const {TemporaryTurns} = require('./temporary-turn.cjs');
 
 const root = path.resolve(__dirname, '..');
 const ui = path.join(root, 'renderer');
@@ -42,6 +45,7 @@ let chatgpt;
 let modelTest;
 let workspace;
 let reviews, terminals;
+let privacy, temporary;
 let probe;
 const approved = new Set();
 const runs = new Map();
@@ -139,6 +143,11 @@ function applyDesktopPreferences(settings) {
   for (const entry of windows.all()) if (entry.ready) applyWindowPreferences(entry,settings);
 }
 function installHandlers() {
+  // Content writes already in progress must finish before a restore/clear.
+  // Keep the window flush handshake and read-only snapshot reads available.
+  const mutations = new Set(['state:commit','run:reserve','run:queue','projects:change',
+    'whiteboard:save','artifact:site-address','artifact:comments','library:save','library:change',
+    'providers:save','providers:remove','workbench:terminal','workbench:git','workbench:review']);
   function withWindow(channel, fn) {
     ipcMain.handle(channel, (event, ...args) => {
       const frame = event.senderFrame;
@@ -148,10 +157,53 @@ function installHandlers() {
           frame.routingId !== event.sender.mainFrame.routingId || frame.url !== homeURL) {
         throw new Error('无效的桌面请求来源。');
       }
-      return fn(entry,...args);
+      const invoke = () => fn(entry,...args);
+      return mutations.has(channel) ? privacy.mutate(invoke) : invoke();
     });
   }
   const handle = (channel,fn) => withWindow(channel,(_entry,...args) => fn(...args));
+  handle('privacy:info',() => privacy.info());
+  handle('privacy:update',patch => privacy.update(patch));
+  handle('privacy:open-storage',async () => {
+    const error = await shell.openPath(privacy.dataDirectory);
+    if (error) throw new Error(error);
+  });
+  const backupFilters = [{name:'CogniX Backup',extensions:['json']}];
+  withWindow('privacy:export',async (entry,options) => {
+    const chatId = options?.chatId;
+    if (chatId != null && (typeof chatId !== 'string' || !chatId || chatId.length > 200)) throw new Error('聊天编号无效。');
+    const file = await dialog.showSaveDialog(entry.win,{title:shellText('导出 CogniX 备份','Export CogniX backup'),
+      defaultPath:'CogniX-'+(chatId ? 'chat' : 'backup')+'-'+new Date().toISOString().slice(0,10)+'.cognix.json',filters:backupFilters});
+    if (file.canceled || !file.filePath) return null;
+    const result = await privacy.exclusive(() => privacy.backup.exportFile(file.filePath,{chatId}),{idle:false});
+    return {...result,fileName:path.basename(file.filePath)};
+  });
+  withWindow('privacy:preview',async entry => {
+    privacy.forget(entry.id);
+    const file = await dialog.showOpenDialog(entry.win,{title:shellText('预览备份','Preview backup'),filters:backupFilters,properties:['openFile']});
+    if (file.canceled || !file.filePaths.length) return null;
+    return privacy.preview(entry.id,file.filePaths[0]);
+  });
+  withWindow('privacy:restore',(entry,options) => privacy.restore(entry.id,options));
+  withWindow('privacy:clear',async (entry,{scope} = {}) => {
+    if (!['history','all-content'].includes(scope)) throw new Error('清理范围无效。');
+    const all = scope === 'all-content';
+    const result = await dialog.showMessageBox(entry.win,{type:'warning',
+      title:shellText('清理本机数据','Clear local data'),
+      message:all ? shellText('清除本机聊天和资料内容？','Clear local chats and library content?') :
+        shellText('清除本机全部聊天历史？','Clear all local chat history?'),
+      detail:all ? shellText('将清除聊天及图片、项目、记忆、资料、评审和终端记录。工作目录内的文件、凭据、已有备份及上游记录会保留。',
+        'Removes chats and images, projects, memories, materials, reviews and terminal records. Workspace files, credentials, previous backups and upstream records remain.') :
+        shellText('将清除所有聊天、草稿、对话图片、成果索引和评审。项目资料、记忆及磁盘工作文件会保留。',
+          'Removes all chats, drafts, chat images, artifact records and reviews. Project materials, memories and workspace files remain.'),
+      buttons:[shellText('取消','Cancel'),shellText('清除','Clear')],defaultId:0,cancelId:0});
+    return result.response === 1 ? privacy.clear(scope) : null;
+  });
+  withWindow('temporary:start',(entry,request) => {
+    if (windows.exiting || privacy.busy) throw new Error('应用正在处理数据，请稍后重试。');
+    return temporary.start(entry.id,request);
+  });
+  withWindow('temporary:stop',entry => temporary.stop(entry.id));
   const catalogChange = (channel,kind,fn) => withWindow(channel,async (owner,...args) => {
     const result = await fn(...args);
     for (const peer of windows.all()) if (peer !== owner && peer.ready)
@@ -161,7 +213,7 @@ function installHandlers() {
   handle('state:load', () => shared.read());
   handle('image:load', attachment => state.loadImage(attachment));
   withWindow('state:commit', async (entry, patch) => {
-    const snapshot = await shared.commit(patch,{source:entry.id,primary:entry.key === 'main'});
+    const snapshot = await shared.commit(privacy.historyPatch(patch,entry.id),{source:entry.id,primary:entry.key === 'main'});
     for (const edit of patch?.edits || []) {
       if (edit.remove && !snapshot.chats.some(c => c.id === edit.id)) reviews.dropChat(edit.id);
     }
@@ -186,10 +238,12 @@ function installHandlers() {
   workbench('review',(cwd,op,chatId) => reviews.action(cwd,chatId,op));
   withWindow('run:reserve', (entry, request) => {
     if (windows.exiting) throw new Error('CogniX 正在退出。');
+    if (!privacy.prefs.historyEnabled) throw new Error('已关闭聊天历史，请使用临时聊天。');
     return shared.reserve(request,entry.id);
   });
   handle('run:queue', request => {
     if (windows.exiting) throw new Error('CogniX 正在退出。');
+    if (request?.action === 'add' && !privacy.prefs.historyEnabled) throw new Error('已关闭聊天历史，请使用临时聊天。');
     return shared.queue(request);
   });
   withWindow('run:finish-queue', (entry, queueId) => {
@@ -298,7 +352,7 @@ function installHandlers() {
   catalogChange('chatgpt:disconnect','providers', async id => {
     const revoke = chatgpt.disconnect(id);
     const affected = [...runs.values(), modelTest].filter(turn => turn?.providerId === id);
-    const [result] = await Promise.all([revoke, Promise.allSettled(affected.map(turn => turn.stop()))]);
+    const [result] = await Promise.all([revoke, temporary.stopProvider(id), Promise.allSettled(affected.map(turn => turn.stop()))]);
     return result;
   });
   handle('harness:list', () => {
@@ -515,13 +569,24 @@ if (!app.requestSingleInstanceLock({launchArgs})) {
     workspace = path.join(data, 'workspace');
     await fs.mkdir(workspace, {recursive:true, mode:0o700});
     workspace = await fs.realpath(workspace);
+    temporary = new TemporaryTurns({directory:path.join(data,'temporary-runs'),bridge,connectionFor,emit:(owner,event) => {
+      const entry = windows?.entries.get(owner);
+      if (entry && !entry.win.isDestroyed() && entry.win.webContents.getURL() === homeURL) entry.win.webContents.send('temporary:event',event);
+    }});
+    await temporary.init();
     await prepareImageDirectory(bridge().imageDirectory);
     if (process.platform === 'win32') electron.Menu.setApplicationMenu(null);
     windows = new WorkspaceWindows({BrowserWindow, preload:path.join(__dirname,'preload.cjs'),url:homeURL,
       settingsFile:path.join(data,'desktop-views.json'),
       canHideMain:() => Boolean(system.tray),
       ownsRun:id => shared.hasOwner(id) || [...runs.values()].some(turn => turn.owner === id),
-      onQuit:() => app.quit(), onClose:() => {}, onCrash:async entry => {
+      onHide:entry => {
+        void temporary.stop(entry.id).catch(() => {});
+        windows.navigate(entry,{type:'endTemporary'});
+      },
+      onQuit:() => app.quit(), onClose:entry => {privacy.forget(entry.id);void temporary.stop(entry.id).catch(() => {});}, onCrash:async entry => {
+        privacy.forget(entry.id);
+        await temporary.stop(entry.id).catch(() => {});
         await Promise.allSettled([...runs.values()].filter(turn => turn.owner === entry.id).map(turn => turn.stop()));
         await shared.interrupt(entry.id);
         if (!entry.win.isDestroyed() && !windows.exiting) {
@@ -531,6 +596,35 @@ if (!app.requestSingleInstanceLock({launchArgs})) {
       },
     });
     await windows.init();
+    const stores = {dataDirectory:data,shared,library,projects,artifacts,providers,terminals};
+    const backup = new PortableBackup(stores);
+    privacy = new PrivacyData({...stores,backup},{
+      flush:async () => {
+        const saved = await Promise.all(windows.all().map(entry => windows.flush(entry)));
+        if (saved.includes(false)) throw new Error('有窗口尚未保存草稿，请重试。');
+      },
+      active:() => runs.size || shared.leases.size || shared.handoffs.size || temporary.busy ||
+        [...terminals.sessions.values()].some(s => s.info.status === 'running'),
+      resetViews:async () => {
+        windows.view = {};
+        await windows.file.write({});
+        for (const entry of windows.all()) {entry.initial = entry.selected = null;entry.queue = [];}
+        await session.defaultSession.clearStorageData({origin:'app://cognix',storages:['localstorage']});
+      },
+      changed:kind => {
+        for (const entry of windows.all()) if (entry.ready && !entry.win.isDestroyed()) {
+          const contents = entry.win.webContents;
+          contents.send('privacy:changed',{...privacy.prefs});
+          if (kind !== 'preferences') {
+            contents.send('state:changed');
+            contents.send('catalog:changed','projects');
+            contents.send('catalog:changed','providers');
+          }
+        }
+      },
+    });
+    await backup.recover();
+    await privacy.init();
     const snapshot = await shared.read();
     try { if (snapshot) artifacts.retainConversationFiles(snapshot,true); }
     catch (error) { console.warn('无法整理成果索引：',error.message); }
@@ -556,7 +650,9 @@ if (!app.requestSingleInstanceLock({launchArgs})) {
     ending = true; windows.exiting = true;
     (async () => {
       chatgpt.cancel();
-      await stopRuns();
+      await Promise.all([stopRuns(),temporary.stopAll()]);
+      if (privacy.operation) await privacy.operation.catch(() => {});
+      await privacy.updating;
       const saved = await Promise.all(windows.all().map(entry => windows.flush(entry)));
       if (saved.includes(false)) {
         const choice = await dialog.showMessageBox({type:'warning',title:shellText('草稿尚未保存','Unsaved drafts'),

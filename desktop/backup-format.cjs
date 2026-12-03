@@ -1,0 +1,142 @@
+'use strict';
+
+const {createHash} = require('node:crypto');
+const path = require('node:path');
+const {validateAttachment,maxFileBytes} = require('./files.cjs');
+
+const hash = bytes => createHash('sha256').update(bytes).digest('hex');
+const fail = label => {throw new Error('备份内容无效：'+label);};
+const record = (x,label) => x && typeof x === 'object' && !Array.isArray(x) ? x : fail(label);
+const array = (x,label) => Array.isArray(x) ? x : fail(label);
+const str = (x,n,label) => typeof x === 'string' && x.length <= n && !x.includes('\0') ? x : fail(label);
+const num = (x,label) => Number.isSafeInteger(x) && x>=0 ? x : fail(label);
+const id = x => typeof x === 'string' && /^[A-Za-z0-9][A-Za-z0-9_.:-]{0,199}$/.test(x) ? x : fail('ID');
+const harness = x => ['codex','gemini','qwen','stepcode'].includes(x) ? x : 'codex';
+const checkedImages = new WeakMap();
+const imageBudgets = new WeakMap();
+const maxBytes = 256*1024*1024;
+
+function storeImage(images,digest,encoded) {
+  if (Object.hasOwn(images,digest)) return;
+  const total=(imageBudgets.get(images) || 0)+encoded.length;
+  if (total>maxBytes) throw new Error('备份图片总量超过 256 MiB，请分批导出。');
+  imageBudgets.set(images,total); images[digest]=encoded;
+}
+
+function unique(rows,key) {
+  const seen = new Set();
+  for (const row of rows) {
+    const k = id(row[key]);
+    if (seen.has(k)) fail('重复的 '+key);
+    seen.add(k);
+  }
+  return rows;
+}
+
+function attachment(value, images) {
+  record(value,'附件');
+  let out;
+  if (value.kind === 'image') {
+    let encoded, digest = value.imageHash;
+    if (value.dataUrl) {
+      const a = validateAttachment(value);
+      encoded = a.dataUrl.slice(a.dataUrl.indexOf(',')+1);
+      const actual = hash(Buffer.from(encoded,'base64'));
+      if (digest && actual !== digest) fail('图片 SHA-256');
+      digest = actual;
+      storeImage(images,digest,encoded);
+    }
+    if (typeof digest !== 'string' || !/^[a-f0-9]{64}$/.test(digest) || !Object.hasOwn(images,digest)) fail('缺少图片原件');
+    let checked = checkedImages.get(images);
+    if (!checked) {checked=new Set();checkedImages.set(images,checked);}
+    const key = digest+':'+value.mime;
+    if (!checked.has(key)) {
+      validateAttachment({...value,dataUrl:'data:'+value.mime+';base64,'+images[digest]});
+      checked.add(key);
+    }
+    const name=path.win32.basename(str(value.name,255,'图片名'));
+    if (!name.trim() || name==='.' || name==='..' || /[\x00-\x1f]/.test(name)) fail('图片名');
+    out = {kind:'image',name,mime:value.mime,format:path.extname(name).slice(1).toLowerCase(),imageHash:digest};
+  } else out = validateAttachment(value);
+  if (value.projectContext) {
+    const p = value.projectContext;
+    out.projectContext = {key:str(p.key,240,'上下文'),projectName:str(p.projectName || '',100,'项目'),projectId:p.projectId ? id(p.projectId) : null};
+    if (p.source?.chatId) out.projectContext.source = {chatId:id(p.source.chatId),messageId:id(p.source.messageId),chatTitle:str(p.source.chatTitle || '',1024,'来源')};
+  }
+  return out;
+}
+
+function historicalStep(s,index) {
+  record(s,'任务记录');
+  const waiting = s.status === 'waiting';
+  return {id:'history-'+index,kind:str(s.kind,64,'任务类型'),title:str(s.title || '',64000,'任务'),
+    detail:str(s.detail || '',64000,'任务详情'),status:waiting || s.status === 'running' ? 'closed' : str(s.status || '',64,'状态'),
+    ...(s.outcome || waiting ? {outcome:waiting ? 'expired' : str(s.outcome,64,'结果')} : {}),
+    ...(s.at ? {at:num(s.at,'时间')} : {})};
+}
+
+function cleanChat(c, images, legacy) {
+  record(c,'聊天');
+  const result = {id:id(c.id),title:str(c.title,65536,'标题'),draft:str(c.draft || '',32*1024*1024,'草稿'),harness:harness(c.harness),
+    model:str(c.model || '',256,'模型'),projectId:c.projectId ? id(c.projectId) : null,headId:null,
+    updated:num(c.updated || 0,'更新时间'),pinned:c.pinned === true,archived:c.archived === true,
+    unread:c.unread === true,group:str(c.group || '',1024,'分组'),messages:[]};
+  if (c.portableOriginId) result.portableOriginId = id(c.portableOriginId);
+  if (['chat','work','codex'].includes(c.scene)) result.scene = c.scene;
+  if (c.contextStart) result.contextStart = num(c.contextStart,'上下文位置');
+  if (c.draftFiles) result.draftFiles = array(c.draftFiles,'草稿附件').map(a=>attachment(a,images));
+  const seen = new Set();
+  for (const m of array(c.messages,'消息')) {
+    const mid = id(m.id);
+    const parentId = legacy ? result.headId : m.parentId;
+    if (seen.has(mid) || (parentId !== null && !seen.has(parentId)) || !['assistant','user'].includes(m.role)) fail('消息版本树');
+    const message = {id:mid,parentId,role:m.role,text:str(m.text,32*1024*1024,'消息')};
+    seen.add(mid);
+    if (m.files) message.files = array(m.files,'附件名').map(name=>str(name,255,'附件名'));
+    if (m.attachments) message.attachments = array(m.attachments,'附件').map(a=>attachment(a,images));
+    if (!message.files && message.attachments) message.files = message.attachments.map(file=>file.name);
+    if (m.inherited) message.inherited = true;
+    if (m.role === 'assistant') {
+      message.status = ['error','cancelled','pending'].includes(m.status) ? (m.status === 'pending' ? 'cancelled' : m.status) : 'done';
+      message.harness = harness(m.harness || c.harness);
+      for (const key of ['note','contextNote','artifactNote','providerName','model']) if (m[key]) message[key] = str(m[key],65536,key);
+      if (m.status === 'pending') message.note = '导出时尚在运行；已作为中断记录恢复。';
+      for (const key of ['citationScheme','startedAt','finishedAt','omittedSteps']) if (m[key] != null) message[key] = num(m[key],key);
+      if (m.timeline) message.timeline = array(m.timeline,'任务时间线').map(historicalStep);
+      if (m.reviewId) message.reviewId = id(m.reviewId);
+      if (m.artifacts) message.artifacts = array(m.artifacts,'成果').map(a=>({id:id(a.id),name:str(a.name,255,'成果名'),
+        path:str(a.path || a.name,4096,'成果相对位置'),...(a.links ? {links:array(a.links,'成果链接').map(link=>str(link,2048,'链接'))} : {})}));
+      if (m.queuedFollowup?.text) message.queuedFollowup = {id:id(m.queuedFollowup.id),text:str(m.queuedFollowup.text,32000,'排队追问'),route:[]};
+    }
+    result.messages.push(message); result.headId = mid;
+  }
+  if (!legacy && c.headId != null) {
+    if (!seen.has(c.headId)) fail('当前消息版本');
+    result.headId = c.headId;
+  }
+  return result;
+}
+
+function decode(raw) {
+  let sourceFormat = raw?.format==='cognix.backup' ? 'cognix' : 'legacy';
+  if (raw?.format !== 'cognix.backup' && !(raw?.format == null && [1,2].includes(raw?.version) && Array.isArray(raw.chats))) {
+    const foreign = require('./foreign-chat.cjs').decodeForeignChat(raw);
+    if (foreign) {raw = foreign;sourceFormat='foreign';}
+  }
+  record(raw,'文件格式');
+  const native = raw.format === 'cognix.backup';
+  if (!native && (raw.format != null || ![1,2].includes(raw.version))) fail('仅支持 CogniX 备份或旧版会话 JSON');
+  if (native && (raw.version !== 1 || !['chat','full'].includes(raw.kind))) fail('不支持的备份版本或类型');
+  const images = Object.create(null);
+  for (const [k,v] of Object.entries(record(raw.images || {},'图片清单'))) {
+    if (!/^[a-f0-9]{64}$/.test(k) || typeof v !== 'string' || v.length>Math.ceil(maxFileBytes/3)*4) fail('图片');
+    const bytes = Buffer.from(v,'base64');
+    if (bytes.toString('base64') !== v || hash(bytes)!==k) fail('图片校验');
+    storeImage(images,k,v);
+  }
+  const chats = unique(array(raw.chats,'对话列表').map(c=>cleanChat(c,images,!native && raw.version === 1)),'id');
+  if (raw.kind === 'chat' && chats.length!==1) fail('单聊数量');
+  return {kind:native ? raw.kind : 'full',sourceFormat,chats,images,catalog:native ? record(raw.catalog,'资料清单') : {},
+    settings:native ? raw.settings : undefined};
+}
+module.exports = {maxBytes,storeImage,cleanChat,decode,attachment,unique,hash,str,id,record,array,num,fail};

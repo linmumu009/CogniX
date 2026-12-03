@@ -223,6 +223,24 @@ class ProjectStore {
   async change(op) {
     if (!op || typeof op !== 'object' || Array.isArray(op)) throw new Error('无效的项目操作。');
     const db = this.database();
+    if (op.type === 'clearMemory') {
+      if (!Array.isArray(op.items) || !op.items.length) throw new Error('请选择要清除的记忆。');
+      db.exec('PRAGMA secure_delete=ON; BEGIN IMMEDIATE');
+      try {
+        for (const item of op.items) {
+          const previous = textField(item?.previous, '记忆', limits.note);
+          const result = item.projectId === null
+            ? db.prepare('DELETE FROM personal_memory WHERE id = 1 AND text = ?').run(previous)
+            : db.prepare("UPDATE projects SET memory = '' WHERE id = ? AND memory = ?").run(identifier(item.projectId),previous);
+          if (!previous || result.changes !== 1) throw new Error('记忆已变更，请重新查看后再清除。');
+        }
+        db.exec('COMMIT');
+      } catch (error) {
+        db.exec('ROLLBACK');
+        throw error;
+      }
+      return this.list();
+    }
     if (op.type === 'personalMemory') {
       const text = textField(op.text, '个人记忆', limits.note);
       if (typeof op.previous === 'string') {
@@ -277,4 +295,4 @@ class ProjectStore {
   }
 }
 
-module.exports = {ProjectStore};
+module.exports = {ProjectStore,pageNotes};

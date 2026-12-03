@@ -86,6 +86,13 @@ function modelSelection(input, protocol) {
   return [...models.values()];
 }
 
+function portableProvider(draft) {
+  const id = providerId(draft?.id);
+  const protocol = draft.protocol;
+  return {id, name:label(draft.name,id), protocol, baseUrl:providerEndpoints(draft.baseUrl,protocol).baseUrl,
+    models:modelSelection(draft.models,protocol)};
+}
+
 function publicProvider(record) {
   const {id, name, protocol, baseUrl, models, revision} = record;
   return {id, name, protocol, baseUrl, models, revision, hasKey:Boolean(record.encryptedKey)};
@@ -287,4 +294,4 @@ class ProviderStore {
   }
 }
 
-module.exports = {ProviderStore, providerTemplates, protocols, providerEndpoints};
+module.exports = {ProviderStore, providerTemplates, protocols, providerEndpoints, portableProvider};

@@ -290,6 +290,7 @@ function spawnTurn(paths, request, cwd, emit, imagePaths) {
     return launchChatGPTTurn(paths, request, cwd, emit, imagePaths, killTree);
   }
   const args = ['run', '--harness', request.harness];
+  if (paths.ephemeral && request.harness === 'codex') args.push('--ephemeral');
   if (paths.providerProtocol) args.push('--provider-protocol', paths.providerProtocol);
   if (request.model) args.push('--model', request.model);
   if (request.sessionId) args.push('--session', request.sessionId);

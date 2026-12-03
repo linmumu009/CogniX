@@ -1,0 +1,149 @@
+'use strict';
+
+(() => {
+  const node = id => document.getElementById(id);
+  const dialog = node('temporaryDialog');
+  const input = node('temporaryPrompt');
+  const messages = node('temporaryMessages');
+  const status = node('temporaryStatus');
+  const send = node('temporarySend');
+  const t = (zh,en) => uiText(zh,en);
+  let session,closing = Promise.resolve();
+
+  function applyHistory(enabled) {
+    document.documentElement.dataset.historyEnabled = String(enabled);
+    node('historyOffCompose').hidden = enabled;
+    node('historyOffCompose').textContent = t('在临时聊天中提问','Ask in Temporary Chat');
+  }
+  function clear() {
+    const old = session;
+    session = null;
+    input.value = '';
+    messages.replaceChildren();node('temporaryRoute').replaceChildren();status.textContent = '';
+    if (old?.active) closing = window.cognix.temporary.stop().catch(error => notice(error.message));
+  }
+  function end() {
+    clear();
+    if (dialog.open) dialog.close();
+  }
+  function refresh() {
+    if (!session) return;
+    const busy = Boolean(session.active);
+    send.textContent = busy ? t('停止','Stop') : t('发送','Send');
+    send.disabled = busy ? session.stopping : !input.value.trim() || !session.model?.value;
+    for (const control of node('temporaryRoute').querySelectorAll('select')) {
+      control.disabled = busy || session.history.some(m => m.status === 'done');
+    }
+  }
+  function append(role,text) {
+    const row = element('article','temporary-message '+role);
+    row.append(element('strong','',role === 'user' ? t('你','You') : session.harness.selectedOptions[0].textContent));
+    const content = element('div','temporary-message-text',text);row.append(content);
+    messages.append(row);messages.scrollTop = messages.scrollHeight;
+    return content;
+  }
+  function addSelect(id,label) {
+    const wrap = element('label','temporary-field'), control = element('select');
+    control.id = id;wrap.append(element('span','',label),control);node('temporaryRoute').append(wrap);
+    return control;
+  }
+  function options(select,rows,preferred) {
+    select.replaceChildren();
+    for (const {id,name} of rows) select.add(new Option(name || id,id));
+    if (rows.some(row => row.id === preferred)) select.value = preferred;
+  }
+  function chooseRoute(current,connections,preferred) {
+    current.harness = addSelect('temporaryHarness',t('智能体','Agent'));
+    current.provider = addSelect('temporaryProvider',t('模型连接','Model connection'));
+    current.model = addSelect('temporaryModel',t('模型','Model'));
+    const canRun = providers.filter(p => availability.get(p.id)?.available !== false &&
+      connections.some(c => c.harnesses.includes(p.id) && c.models?.length));
+    options(current.harness,canRun,preferred?.harness);
+    const chooseModel = () => {
+      current.connection = connections.find(c => c.id === current.provider.value);
+      options(current.model,current.connection?.models || [],preferred?.model);
+      refresh();
+    };
+    const chooseProvider = () => {
+      options(current.provider,connections.filter(c => c.harnesses.includes(current.harness.value) && c.models?.length),preferred?.providerId);
+      chooseModel();
+    };
+    current.harness.onchange=chooseProvider;current.provider.onchange=chooseModel;
+    current.model.onchange=refresh;chooseProvider();
+    if (!canRun.length) {
+      status.textContent = t('请在智能体管理中添加模型供应商或连接 ChatGPT 账号。','Add a model provider or connect a ChatGPT account in Agent Manager.');
+      node('temporaryRoute').append(button(t('打开智能体管理','Open Agent Manager'),'secondary',() => {end();showManager();}));
+    }
+  }
+  async function open() {
+    if (dialog.open) {input.focus();return;}
+    const current = {history:[],active:null,stopping:false};
+    session = current;
+    node('temporaryTitle').textContent = t('临时聊天','Temporary Chat');
+    node('endTemporary').textContent = t('结束聊天','End chat');
+    node('temporaryLabel').textContent = t('消息','Message');
+    messages.setAttribute('aria-label',t('临时消息','Temporary messages'));
+    node('temporaryBoundary').textContent = t(
+      '只在此窗口保留消息。续聊会发送最近四轮文字节选。每轮用所选连接在隔离目录运行，结束后清理；服务商仍可能保留请求。',
+      'Messages stay in this window. Follow-ups include excerpts of the last four turns. Each turn runs in a disposable folder with the selected connection. Providers may retain requests.');
+    dialog.showModal();input.focus();refresh();
+    try {
+      const connections = await window.cognix.providers.list();
+      if (session === current) chooseRoute(current,connections,selected());
+    } catch (error) {if (session === current) status.textContent = error.message;}
+  }
+  function event(value) {
+    const current = session, active = current?.active;
+    if (!active || active.id !== value.runId) return;
+    if (value.type === 'delta') {
+      active.reply.text += value.text;active.body.textContent = active.reply.text;
+      messages.scrollTop = messages.scrollHeight;return;
+    }
+    if (!['done','cancelled','error'].includes(value.type)) return;
+    active.reply.status = value.type;
+    status.textContent = value.type === 'done' ? t('回复已完成。','Reply complete.') :
+      value.type === 'cancelled' ? t('已停止。','Stopped.') : value.message;
+    current.active = null;current.stopping = false;refresh();
+  }
+  async function submit() {
+    const current = session;
+    if (!current) return;
+    if (current.active) {
+      current.stopping = true;refresh();
+      try {await window.cognix.temporary.stop();} catch (error) {
+        if (current === session) {current.stopping=false;status.textContent=error.message;refresh();}
+      }
+      return;
+    }
+    const text = input.value.trim();
+    if (!text || !current.connection || !current.model.value) return;
+    const prompt = turnPrompt(text,[],recentExchanges(current.history));
+    const id = uid(), reply = {role:'assistant',harness:current.harness.value,text:'',status:'pending'};
+    current.history.push({role:'user',text},reply);
+    append('user',text);
+    current.active = {id,reply,body:append('assistant','')};
+    input.value='';status.textContent=t('正在生成…','Generating…');refresh();
+    try {
+      await closing;
+      if (session !== current || current.stopping || !current.active) {
+        event({type:'cancelled',runId:id});return;
+      }
+      await window.cognix.temporary.start({runId:id,harness:current.harness.value,prompt,
+        providerId:current.connection.id,providerRevision:current.connection.revision,model:current.model.value});
+    } catch (error) {event({type:'error',message:error.message,runId:id});}
+  }
+  node('historyOffCompose').onclick = open;
+  node('endTemporary').onclick = end;
+  dialog.addEventListener('close',() => {if (!dialog.open) clear();});
+  node('temporaryForm').onsubmit = e => {e.preventDefault();void submit();};
+  input.oninput = refresh;
+  input.onkeydown = e => {
+    if (e.key !== 'Enter' || e.isComposing || e.keyCode === 229 || e.shiftKey) return;
+    const modified = e.ctrlKey || e.metaKey;
+    if (modified === (window.CognixPreferences?.current.sendKey === 'ctrl-enter')) {
+      e.preventDefault();if (!session?.active) void submit();
+    }
+  };
+  window.cognix?.temporary?.onEvent(event);
+  window.CognixTemporary = {open,end,applyHistory};
+})();

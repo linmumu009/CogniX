@@ -3,6 +3,29 @@
 const { contextBridge, ipcRenderer } = require('electron');
 
 contextBridge.exposeInMainWorld('cognix', {
+  privacy:{
+    info:() => ipcRenderer.invoke('privacy:info'),
+    update:patch => ipcRenderer.invoke('privacy:update',patch),
+    openStorage:() => ipcRenderer.invoke('privacy:open-storage'),
+    export:options => ipcRenderer.invoke('privacy:export',options),
+    previewImport:() => ipcRenderer.invoke('privacy:preview'),
+    restore:options => ipcRenderer.invoke('privacy:restore',options),
+    clear:options => ipcRenderer.invoke('privacy:clear',options),
+    onChanged(listener) {
+      const fn = (_event,settings) => listener(settings);
+      ipcRenderer.on('privacy:changed',fn);
+      return () => ipcRenderer.off('privacy:changed',fn);
+    },
+  },
+  temporary:{
+    start:request => ipcRenderer.invoke('temporary:start',request),
+    stop:() => ipcRenderer.invoke('temporary:stop'),
+    onEvent(listener) {
+      const fn = (_event,event) => listener(event);
+      ipcRenderer.on('temporary:event',fn);
+      return () => ipcRenderer.off('temporary:event',fn);
+    },
+  },
   workbench: {
     files: (context,op) => ipcRenderer.invoke('workbench:files',context,op),
     git: (context,op) => ipcRenderer.invoke('workbench:git',context,op),

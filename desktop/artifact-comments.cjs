@@ -3,10 +3,7 @@
 const initialized = new WeakSet();
 const commentId = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i;
 
-function artifactComments(store, artifactId, action) {
-  // A file can disappear after registration. Its record still owns its comments.
-  store.lookup(artifactId);
-  const db = store.database();
+function ensureComments(db) {
   if (!initialized.has(db)) {
     db.exec(`CREATE TABLE IF NOT EXISTS turn_file_comments (
       artifactId TEXT NOT NULL REFERENCES turn_files(id) ON DELETE CASCADE,
@@ -15,6 +12,13 @@ function artifactComments(store, artifactId, action) {
     )`);
     initialized.add(db);
   }
+}
+
+function artifactComments(store, artifactId, action) {
+  // A file can disappear after registration. Its record still owns its comments.
+  store.lookup(artifactId);
+  const db = store.database();
+  ensureComments(db);
   if (action !== undefined) {
     if (typeof action?.id !== 'string' || !commentId.test(action.id)) throw new Error('评论编号无效。');
     if (action.type === 'add') {
@@ -36,4 +40,4 @@ function artifactComments(store, artifactId, action) {
     .all(artifactId);
 }
 
-module.exports = {artifactComments};
+module.exports = {artifactComments,ensureComments};

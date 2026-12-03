@@ -165,6 +165,7 @@ function openChat(id,{reveal=true} = {}) {
   notice(''); render(); save(); $('prompt').focus();
 }
 function newChat() {
+  if (window.CognixPrivacy?.settings.historyEnabled === false) return window.CognixTemporary.open();
   const old = selected();
   const preferred = state.modelDefaults[old?.harness || 'codex'];
   if (old && !old.archived && !old.group && !old.pinned && !old.unread && old.title === '新对话' &&
@@ -709,7 +710,9 @@ function reviseTurn(chat, question, retry = false) {
     input.value = question.text;
     input.setAttribute('aria-label','修改消息');
     if (!retry) form.append(input);
-    const attachments = question.attachments || [];
+    const original = question.attachments || [], attachments = permittedContextFiles(original,chat);
+    if (attachments.length !== original.length) form.append(element('p','modal-note',
+      uiText('这轮的记忆快照已停用。重试将创建单独的提问版本。','Memory snapshots are off. Retrying creates a separate question version.')));
     const earlierWorkspace = chat.messages.indexOf(question) < (chat.contextStart || 0);
     const previousFiles = attachments.filter(f => f.projectContext && (earlierWorkspace || f.projectContext.projectId !== chat.projectId));
     const regularFiles = attachments.filter(f => !previousFiles.includes(f));
@@ -726,7 +729,7 @@ function reviseTurn(chat, question, retry = false) {
       form.append(label);
     }
     if (earlierWorkspace && retry) form.append(element('p','modal-note','这条提问来自移动前的记录，将作为新的提问版本在当前工作目录重试。'));
-    const legacyFiles = !attachments.length && question.files?.length;
+    const legacyFiles = !original.length && question.files?.length;
     const missing = element('input');
     missing.type = 'checkbox';
     if (legacyFiles) {
@@ -750,7 +753,7 @@ function reviseTurn(chat, question, retry = false) {
       if (!text) {error.textContent = '请输入消息。';return;}
       void startTurn(chat,{
         text, attachments:includePrevious.checked ? attachments : regularFiles, previousId:question.parentId,
-        retryQuestion:retry && !earlierWorkspace ? question : null, replay:true,
+        retryQuestion:retry && !earlierWorkspace && attachments.length === original.length ? question : null, replay:true,
         onError:message => {error.textContent = message;},
       });
     });
@@ -880,6 +883,15 @@ function startQueuedTurn(chat,reply,onError = notice) {
 
 async function startTurn(c,{text,attachments,previousId,retryQuestion,replay = false,queueId,onError = notice}) {
   if (reservations.has(c.id) || activeIn(c.id) || (!queueId && c !== selected())) return;
+  if (window.CognixPrivacy?.settings.historyEnabled === false) {
+    onError(uiText('历史记录已关闭。可在临时聊天中提问。','History is off. Use Temporary Chat to send a message.'));return;
+  }
+  const permitted = list => permittedContextFiles(list,c);
+  const memoryEnabled = memoryPermitted(c);
+  const supplied = attachments;
+  attachments = permitted(supplied);
+  if (!text && !attachments.length) {onError(uiText('请先输入消息或选择允许使用的材料。','Enter a message or select an available attachment.'));return;}
+  if (retryQuestion && attachments.length !== supplied.length) retryQuestion = null;
   if (!api) {onError('请在 CogniX 桌面应用中运行本机智能体。');return;}
   const connection = chatConnection(c.providerId);
   if (c.providerId && (!compatibleConnections(c.harness).includes(connection) || !connection?.models.some(item => item.id === c.model))) {
@@ -901,13 +913,17 @@ async function startTurn(c,{text,attachments,previousId,retryQuestion,replay = f
     return;
   }
   const userText = text || '请阅读所附文件。';
-  const before = currentWorkspacePath(c,previousId);
+  let before = currentWorkspacePath(c,previousId);
+  const resetAt = before.findLastIndex(m => m.privacyContextReset);
+  if (resetAt >= 0) before = before.slice(Math.max(0,resetAt-1));
+  // A resumed native thread still has the memory previously sent to it.
+  const startsWithoutMemory = before.some(m => m.attachments?.length && permitted(m.attachments).length !== m.attachments.length);
   const parent = before.at(-1);
   const sameConnection = (parent?.providerId || '') === c.providerId &&
     (!c.providerId || parent?.providerRevision === connection.revision && parent.model === c.model);
   const goal = c.harness === 'qwen' && CognixTasks.goalOperation(userText);
   const resumeId = () => parent?.sessionId || (goal ? parent?.goalSessionId : null);
-  const sessionId = !replay && sameConnection ? resumeId() : null;
+  const sessionId = !replay && sameConnection && !startsWithoutMemory ? resumeId() : null;
   if (goal) {
     if (!CognixTasks.supportsGoals(c)) {onError('当前 Qwen CLI 版本尚未验证持续目标命令。');return;}
     if (attachments.length || /\r|\n/.test(userText)) {
@@ -917,7 +933,7 @@ async function startTurn(c,{text,attachments,previousId,retryQuestion,replay = f
       onError('此版本没有可续接的原生会话。请回到可续接版本，或在新对话设置目标。');return;
     }
   }
-  const history = sessionId ? [] : recentExchanges(before);
+  const history = sessionId || startsWithoutMemory ? [] : recentExchanges(before);
   const prompt = turnPrompt(userText,attachments,history);
   if (new TextEncoder().encode(prompt).byteLength > 4*1024*1024) {
     onError('消息和附件合计超过了 4 MB。');
@@ -929,6 +945,7 @@ async function startTurn(c,{text,attachments,previousId,retryQuestion,replay = f
     ...(attachments.length ? {attachments} : {}),
   };
   const reply = {id:uid(),parentId:question.id,role:'assistant',text:'',status:'pending',timeline:[],startedAt:Date.now(),citationScheme:1,harness:c.harness,
+    ...(startsWithoutMemory ? {privacyContextReset:true} : {}),
     taskWorkspace:c.cwd || projectFor(c)?.directory || (c.projectId ? '本机项目工作目录' : '本机默认工作目录'),
     ...(connection ? {providerId:connection.id,providerName:connection.name,providerRevision:connection.revision,model:c.model} : {}),
     note:attachments.length ? '正在将 '+attachments.length+' 份材料交给 '+provider(c.harness).name+'…' : '',
@@ -943,9 +960,10 @@ async function startTurn(c,{text,attachments,previousId,retryQuestion,replay = f
     const verified = await CognixStateSync.acknowledgedDraftImages(attachments,files(c));
     await api.reserveRun({chatId:c.id,runId:id,headId:expectedHead,...(queueId ? {queueId} : {})});
     const sameMaterials = replay || queueId || CognixStateSync.equal(
-      CognixStateSync.asReferences(attachments,verified),CognixStateSync.asReferences(files(c),verified));
+      CognixStateSync.asReferences(attachments,verified),CognixStateSync.asReferences(permitted(files(c)),verified));
     if (!state.chats.includes(c) || c.headId !== expectedHead || !CognixStateSync.equal(route(),expectedRoute) ||
-        !sameMaterials || (!replay && !queueId && c.draft.trim() !== text) || (sessionId && resumeId() !== sessionId)) {
+        !sameMaterials || window.CognixPrivacy?.settings.historyEnabled === false || memoryPermitted(c) !== memoryEnabled ||
+        (!replay && !queueId && c.draft.trim() !== text) || (sessionId && resumeId() !== sessionId)) {
       await api.releaseRun(id); onError('当前对话或草稿已变化，请重新确认发送。'); return;
     }
   } catch (error) {
@@ -1148,6 +1166,8 @@ function restore(data) {
   state.selected=state.chats.find(c=>c.id===data.selected)?.id || state.chats.find(c=>!c.archived)?.id || null;
 }
 async function boot() {
+  await window.CognixPrivacy?.ready;
+  window.CognixTemporary?.applyHistory(window.CognixPrivacy?.settings.historyEnabled !== false);
   let loadError='';
   try {if(api) {
     const saved = await api.loadState();

@@ -23,8 +23,10 @@
   <link rel="stylesheet" href="./workspace-git.css">
   <link rel="stylesheet" href="./workspace-terminal.css">
   <link rel="stylesheet" href="./workspace-review.css">
+  <link rel="stylesheet" href="./temporary.css">
   <link rel="stylesheet" href="./maintenance.css">
   <link rel="stylesheet" href="./preferences.css">
+  <link rel="stylesheet" href="./privacy.css">
   <script defer src="./localization.js"></script>
   <script defer src="./icons.js"></script>
   <script defer src="./math-assets/katex.min.js"></script>
@@ -46,7 +48,9 @@
   <script defer src="./conversation-sync.js"></script>
   <script defer src="./maintenance.js"></script>
   <script defer src="./preferences.js"></script>
+  <script defer src="./privacy.js"></script>
   <script defer src="./navigation.js"></script>
+  <script defer src="./temporary.js"></script>
   <script defer src="./tasks.js"></script>
   <script defer src="/terminal-assets/xterm.js"></script>
   <script defer src="./workspace-git.js"></script>
@@ -66,6 +70,7 @@
         <button data-scene="codex" title="Codex · 在工作目录中处理代码">Codex</button>
       </div>
       <button class="new-chat" id="newChat" aria-keyshortcuts="Control+Shift+O"><i data-icon="square-plus"></i><span>新建对话</span><i class="new-plus" data-icon="plus"></i></button>
+      <button class="nav-action" id="newTemporaryChat" aria-haspopup="dialog"><i data-icon="chat"></i><span>临时聊天</span></button>
       <button class="nav-action" id="searchChats"><i data-icon="search"></i><span>搜索对话</span><kbd id="keyHint">Ctrl K</kbd></button>
       <button class="nav-action" id="openLibrary"><i data-icon="layers"></i><span>资料库</span></button>
       <button class="nav-action" id="openTasks" aria-haspopup="dialog"><i data-icon="list"></i><span>任务运行</span><small id="taskCount" hidden></small></button>
@@ -131,6 +136,7 @@
               <button id="send" type="submit" aria-label="发送消息" title="发送消息" disabled><i data-icon="arrow-up"></i></button>
             </div>
           </form>
+          <button id="historyOffCompose" type="button" class="context-link" hidden>在临时聊天中提问</button>
           <div id="suggestions" class="suggestions" aria-label="建议任务">
             <button data-prompt="请帮我梳理一个想法。先问我目标和限制，再一起列出可以验证它的步骤。"><i data-icon="spark"></i>梳理想法</button>
             <button data-prompt="请阅读当前项目，介绍主要目录、运行入口和核心模块之间的关系。"><i data-icon="code"></i>理解代码</button>
@@ -142,6 +148,19 @@
   </div>
   <dialog id="modal" aria-labelledby="modalTitle"><div class="modal-head"><h2 id="modalTitle"></h2><button class="icon-btn" id="closeModal" aria-label="关闭"><i data-icon="x"></i></button></div><div id="modalBody"></div></dialog>
   <dialog id="taskDialog" aria-labelledby="taskTitle"><div class="modal-head"><h2 id="taskTitle">任务运行</h2><button type="button" class="icon-btn" id="closeTasks" aria-label="关闭任务面板"><i data-icon="x"></i></button></div><div id="taskBody"></div></dialog>
+  <dialog id="temporaryDialog" aria-labelledby="temporaryTitle">
+    <div class="modal-head"><h2 id="temporaryTitle">临时聊天</h2><button id="endTemporary" type="button" class="modal-button">结束聊天</button></div>
+    <div class="temporary-body">
+      <p id="temporaryBoundary" class="modal-note"></p>
+      <div id="temporaryRoute"></div>
+      <div id="temporaryMessages" role="region" tabindex="0" aria-label="临时消息"></div>
+      <form id="temporaryForm">
+        <label for="temporaryPrompt" id="temporaryLabel">消息</label>
+        <textarea id="temporaryPrompt" rows="3" spellcheck="false" autocomplete="off"></textarea>
+        <div class="temporary-actions"><span id="temporaryStatus" role="status"></span><button id="temporarySend" type="submit" class="modal-button primary">发送</button></div>
+      </form>
+    </div>
+  </dialog>
   <dialog id="workspaceDialog" aria-labelledby="workbenchTitle">
     <div class="modal-head workbench-heading">
       <div><h2 id="workbenchTitle">代码工作区</h2><p id="workbenchPath"></p></div>

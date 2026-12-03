@@ -214,7 +214,7 @@ class WorkspaceReviews {
       if (op.text.trim()) this.db.prepare('INSERT OR REPLACE INTO workspace_review_notes VALUES(?,?,?,?,?)').run(...key,op.text.trim());
       else this.db.prepare('DELETE FROM workspace_review_notes WHERE run=? AND path=? AND section=? AND position=?').run(...key);
     } else if (op.type !== 'get') throw new Error('未知的审阅操作。');
-    return {...body,id:run.id,cwd:run.cwd,sameDirectory:Boolean(cwd) && path.relative(cwd,run.cwd)==='',
+    return {...body,id:run.id,cwd:run.cwd,sameDirectory:Boolean(cwd && run.cwd) && path.relative(cwd,run.cwd)==='',
       notes:this.db.prepare('SELECT path,section,position,text FROM workspace_review_notes WHERE run=?').all(run.id)};
   }
 }

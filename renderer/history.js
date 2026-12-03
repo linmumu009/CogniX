@@ -227,7 +227,9 @@
     });
     archive.disabled = Boolean(activeIn(chat.id));
     if (archive.disabled) archive.title=uiText('请先停止生成或等待回复结束。');
-    options.append(archive); body.append(options);
+    const download = button(uiText('导出这段对话…'),'dialog-option',() => window.CognixPrivacy.exportChat(chat.id));
+    download.id = 'exportManagedChat';
+    options.append(archive,download); body.append(options);
   }
 
   const history = {normalize,reveal,setArchived,hasHistory,renderList,appendActions};

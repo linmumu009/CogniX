@@ -6,8 +6,8 @@ const {JsonFile} = require('./storage.cjs');
 // Each workspace has its own renderer and selection. Quick Chat and Mini
 // share one renderer so switching presentation never restarts a turn.
 class WorkspaceWindows {
-  constructor({BrowserWindow,preload,url,settingsFile,canHideMain,ownsRun,onCrash,onClose,onQuit}) {
-    Object.assign(this,{BrowserWindow,preload,url,canHideMain,ownsRun,onCrash,onClose,onQuit});
+  constructor({BrowserWindow,preload,url,settingsFile,canHideMain,ownsRun,onCrash,onClose,onQuit,onHide}) {
+    Object.assign(this,{BrowserWindow,preload,url,canHideMain,ownsRun,onCrash,onClose,onQuit,onHide});
     this.file = new JsonFile(settingsFile);
     this.entries = new Map();
     this.view = {};
@@ -118,6 +118,7 @@ class WorkspaceWindows {
 
   hide(entry) {
     entry.closing = true;
+    this.onHide?.(entry);
     entry.win.hide();
     // Independent windows retire after their last reply is safely committed.
     // The reusable compact window stays alive with its attachments and draft.

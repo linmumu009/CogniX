@@ -108,7 +108,7 @@ class ConversationFile {
     });
   }
 
-  write(state) {
+  write(state, importedImages = new Map()) {
     return this.enqueue(async () => {
       if (!this.committedHashes) await this.readIndex();
       const retained = new Set();
@@ -138,6 +138,12 @@ class ConversationFile {
       });
       // An over-limit merged snapshot cannot publish new draft-image blobs.
       const content = jsonForDisk({...state,chats});
+      for (const [hash,bytes] of importedImages) {
+        if (retained.has(hash)) {
+          if (imageHash(bytes) !== hash) throw new Error('备份图片校验失败。');
+          blobs.set(hash,bytes);
+        }
+      }
       for (const hash of retained) {
         if (!this.committedHashes.has(hash) && !blobs.has(hash)) throw new Error('本机图片快照未保存，请重新添加原图。');
       }
@@ -171,4 +177,4 @@ class ConversationFile {
   }
 }
 
-module.exports = { JsonFile, ConversationFile };
+module.exports = { JsonFile, ConversationFile, jsonForDisk };

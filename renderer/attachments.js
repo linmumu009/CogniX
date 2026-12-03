@@ -148,7 +148,9 @@ function showMaterials(chat) {
   box.hidden = !items.length;
   for (const f of items) {
     const chip = element('span','file-chip');
-    const preview = button(f.name,'attachment-name',() => showAttachment(f,chat));
+    const blocked = !permittedContextFiles([f],chat).length;
+    const preview = button(f.name + (blocked ? materialText(' · 本轮停用',' · Excluded from this turn') : ''),
+      'attachment-name',() => showAttachment(f,chat));
     preview.title = materialText('预览 ','Preview ') + f.name;
     chip.append(preview,iconButton('x',materialText('移除 ','Remove ') + f.name,'',() => {
       pendingFiles.set(chat.id,files(chat).filter(item => item !== f)); refreshMaterials(chat); save();

@@ -137,4 +137,4 @@ function turnPrompt(userText, attachments, exchanges) {
   return prompt;
 }
 
-if (typeof module !== 'undefined') module.exports = {imageDelivery, prepareConversationSave};
+if (typeof module !== 'undefined') module.exports = {imageDelivery, prepareConversationSave, restoreConversation};

@@ -1,13 +1,21 @@
 'use strict';
 
-function projectContextChoices(project, personalMemory, libraryItems) {
+function memoryPermitted(chat) {
+  return !chat?.temporary && globalThis.CognixPrivacy?.settings.memoryEnabled !== false;
+}
+
+function permittedContextFiles(items, chat, allowMemory = memoryPermitted(chat)) {
+  return allowMemory ? items : items.filter(file => !['memory','personal'].includes(file.projectContext?.key));
+}
+
+function projectContextChoices(project, personalMemory, libraryItems, allowMemory = true) {
   const choices = [];
   function addText(key, label, text, source) {
     if (text?.trim()) choices.push({key,label,text,source});
   }
   if (project) {
     addText('instructions','项目指令',project.instructions);
-    addText('memory','项目记忆',project.memory);
+    if (allowMemory) addText('memory','项目记忆',project.memory);
     const linked = new Set(project.materialIds);
     for (const item of libraryItems) {
       if (!item.trashed && linked.has(item.id)) {
@@ -18,7 +26,7 @@ function projectContextChoices(project, personalMemory, libraryItems) {
       addText('page:' + page.id,(page.source ? '回答来源 · ' : 'Space 页面 · ') + page.title,page.text,page.source);
     }
   }
-  addText('personal','个人记忆',personalMemory);
+  if (allowMemory) addText('personal','个人记忆',personalMemory);
   return choices;
 }
 
@@ -32,14 +40,17 @@ async function projectSnapshot(choice, project, libraryGet) {
 
 function renderProjectContext(chat) {
   const control = $('pickProjectContext');
-  const count = files(chat).filter(file => file.projectContext).length;
-  control.hidden = !api || (!chat.projectId && !state.projectCatalog?.personalMemory && !count);
+  const count = permittedContextFiles(files(chat),chat).filter(file => file.projectContext).length;
+  control.hidden = !api || (!chat.projectId && !(memoryPermitted(chat) && state.projectCatalog?.personalMemory) && !count);
   const target = provider(chat.harness).name;
   control.textContent = uiText('发给 '+target+' 的本轮上下文 · '+(count ? '已选 '+count+' 项' : '未选择'),
     'Context for '+target+' · '+(count ? count+' selected' : 'None selected'));
 }
 
 function wireProjectContext() {
+  document.addEventListener('cognix:privacy',() => {
+    if (selected()) renderFiles();
+  });
   $('pickProjectContext').onclick = () => {
     const chat = selected(), catalog = state.projectCatalog;
     if (!catalog) {notice(uiText('未能读取项目上下文，请重新打开项目。','Could not load project context. Reopen the project.')); return;}
@@ -52,7 +63,7 @@ function wireProjectContext() {
 function openProjectContext(chat, project, personalMemory) {
   const projectId = project?.id || null;
   const target = provider(chat.harness).name;
-  const original = new Map(files(chat).filter(f => f.projectContext?.projectId === projectId)
+  const original = new Map(permittedContextFiles(files(chat),chat).filter(f => f.projectContext?.projectId === projectId)
     .map(f => [f.projectContext.key,f]));
   openModal(uiText('选择本轮上下文','Choose context for this turn'), body => {
     const list = element('div','project-context-list');
@@ -145,7 +156,7 @@ function openProjectContext(chat, project, personalMemory) {
         if (!current()) return;
       }
       list.replaceChildren();
-      const choices = projectContextChoices(project,personalMemory,items);
+      const choices = projectContextChoices(project,personalMemory,items,memoryPermitted(chat));
       const available = new Set(choices.map(choice => choice.key));
       for (const [key,file] of original) {
         if (!available.has(key)) choices.push({key,label:'已选快照 · ' + file.name});
@@ -166,7 +177,7 @@ function openProjectContext(chat, project, personalMemory) {
         const next = await Promise.all([...selectedChoices.values()].map(snapshot));
         if (!current()) return;
         const retained = files(chat).filter(file => !file.projectContext);
-        replaceDraftFiles(chat,[...retained,...next]);
+        replaceDraftFiles(chat,[...retained,...permittedContextFiles(next,chat)]);
         closeModal();
       } catch (err) {report(err);}
       finally {list.inert = false; apply.disabled = false;}

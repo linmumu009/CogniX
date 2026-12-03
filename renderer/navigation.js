@@ -66,6 +66,7 @@
   }
 
   function fresh(options = {}, addTab = false) {
+    if (window.CognixPrivacy?.settings.historyEnabled === false) return window.CognixTemporary.open();
     const old = selected();
     const harness = options.harness || old?.harness || 'codex';
     const choice = old?.harness === harness ? old : state.modelDefaults[harness];
@@ -175,6 +176,7 @@
 
   async function receive(route) {
     if (!route) return;
+    if (route.type === 'endTemporary') {window.CognixTemporary.end();return;}
     if (route.type === 'mode') {setKind(route.kind);sync();return;}
     if (route.type === 'missing') {notice(t('此对话已删除，或未保存在本机。'));return;}
     if (route.type === 'settings') {settings();return;}
@@ -198,6 +200,8 @@
       ['开始 Chat 对话','日常提问',() => startScene('chat')],
       ['进入 Work 项目','选择项目与 Space',() => startScene('work')],
       ['开始 Codex 编码','代码与工作目录',() => startScene('codex')],
+      ['新建临时聊天','仅在此窗口保留',() => window.CognixTemporary.open()],
+      ['隐私与数据','历史、记忆和备份',() => window.CognixPrivacy.open()],
       ['打开代码工作区','文件、Git、轮次审阅和终端',() => window.CognixWorkspace.open()],
       ['搜索对话','Ctrl+K',searchChats],
       ['查看任务运行','进度、待处理与运行记录',() => CognixTasks.open()],

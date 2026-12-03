@@ -37,4 +37,4 @@ function whiteboard(projects, id, update) {
   return {revision:revision+1};
 }
 
-module.exports = {whiteboard};
+module.exports = {whiteboard,validateMarks};

@@ -148,6 +148,10 @@
         ['all','全部任务通知','All task events'],['attention','待处理与失败','Actions and failures'],
       ],'all');
       updates.push(() => {$('pref-notificationLevel').disabled = !current.notifications;});
+      const data = group('数据控制','Data controls');
+      const privacy = translate(button('','dialog-btn',() => window.CognixPrivacy.open()),
+        '隐私与数据','Privacy and data');
+      privacy.id = 'preferencesPrivacy'; data.append(privacy);
       const support = group('客户端维护','App maintenance');
       const maintenance = translate(button('','dialog-btn',() => window.CognixMaintenance.open()),
         '帮助与诊断','Help and diagnostics');

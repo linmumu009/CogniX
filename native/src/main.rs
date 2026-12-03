@@ -66,12 +66,17 @@ struct Options {
     model: Option<String>,
     session: Option<String>,
     images: Vec<String>,
+    ephemeral: bool,
 }
 
 impl Options {
     fn parse(mut args: impl Iterator<Item = String>) -> Result<Self, String> {
         let mut options = Self::default();
         while let Some(flag) = args.next() {
+            if flag == "--ephemeral" {
+                options.ephemeral = true;
+                continue;
+            }
             let value = args.next().ok_or("选项缺少参数")?;
             if flag == "--image" {
                 if !Path::new(&value).is_absolute() || options.images.len() >= 5 {
@@ -97,6 +102,9 @@ impl Options {
         }
         if !discovery::IDS.contains(&options.harness.as_str()) {
             return Err("请选择支持的 CLI".into());
+        }
+        if options.ephemeral && (options.harness != "codex" || options.session.is_some()) {
+            return Err("临时运行需要新的 Codex 会话".into());
         }
         if let Some(protocol) = options.provider_protocol.as_deref() {
             let supported = match options.harness.as_str() {
@@ -138,6 +146,9 @@ impl Options {
             }
         }
         if self.harness == "codex" {
+            if self.ephemeral {
+                args.extend(["--ephemeral".into(), "--sandbox".into(), "read-only".into()]);
+            }
             for image in &self.images {
                 args.extend(["--image".into(), image.clone()]);
             }

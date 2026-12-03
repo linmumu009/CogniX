@@ -120,6 +120,7 @@ function launchChatGPTTurn(paths, request, cwd, emit, imagePaths, killTree) {
       if (message.id === 1) {
         send({method:'initialized'});
         const params = {cwd};
+        if (paths.ephemeral) Object.assign(params,{ephemeral:true,sandbox:'read-only',approvalPolicy:'never'});
         if (request.model) params.model = request.model;
         if (paths.chatGPTAccount) params.modelProvider = providerName;
         else if (paths.providerProtocol) params.modelProvider = 'cognix';
@@ -128,6 +129,9 @@ function launchChatGPTTurn(paths, request, cwd, emit, imagePaths, killTree) {
         if (request.sessionId) params.threadId = request.sessionId;
         call(2, request.sessionId ? 'thread/resume' : 'thread/start', params);
       } else if (message.id === 2) {
+        if (paths.ephemeral && message.result?.thread?.ephemeral !== true) {
+          return fail('此 Codex 版本没有确认临时线程，消息尚未发出。');
+        }
         threadId = message.result?.thread?.id;
         if (!validSession(threadId) || (request.sessionId && threadId !== request.sessionId)) {
           return fail('Codex 返回了无效的对话标识。');

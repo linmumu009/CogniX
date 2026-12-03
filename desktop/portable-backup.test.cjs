@@ -1,0 +1,121 @@
+'use strict';
+
+const test=require('node:test');
+const assert=require('node:assert/strict');
+const fs=require('node:fs/promises');
+const os=require('node:os');
+const path=require('node:path');
+const {profile,seed,png}=require('../scripts/backup-fixture.cjs');
+const {artifactComments}=require('./artifact-comments.cjs');
+const {whiteboard}=require('./whiteboard.cjs');
+
+async function sandbox(t) {
+  const dir=await fs.realpath(await fs.mkdtemp(path.join(os.tmpdir(),'cognix-backup-check-')));
+  const src=await profile(path.join(dir,'source')),dst=await profile(path.join(dir,'destination'));
+  t.after(async()=>{
+    src.library.close();dst.library.close();
+    if (path.dirname(dir)===await fs.realpath(os.tmpdir()) && path.basename(dir).startsWith('cognix-backup-check-'))
+      await fs.rm(dir,{recursive:true,force:true,maxRetries:3});
+  });
+  return {src,dst,dir,filename:path.join(dir,'中文 备份.cognix.json')};
+}
+test('portable full backup restores images, history branches, Space revisions, saved comments and review notes across independent profiles',async t=>{
+  const {src,dst,filename}=await sandbox(t);
+  await seed(src);
+  await src.backup.exportFile(filename);
+  const content=await fs.readFile(filename,'utf8');
+  for (const excluded of ['LOCAL-ENCRYPTED-KEY','old-control-token','native-secret-session','native-goal','native-old','native-new','original-directory'])
+    assert.equal(content.includes(excluded),false,excluded);
+  const summary=await dst.backup.inspectFile(filename);
+  assert.deepEqual([summary.chats,summary.projects,summary.materials,summary.images],[1,1,1,1]);
+  const restored=await dst.backup.restoreFile(filename,{digest:summary.digest,conflicts:'skip'});
+  assert.equal(restored.imported,1);
+  const chat=(await dst.shared.read()).chats[0];
+  assert.notEqual(chat.id,'chat-a'); assert.equal(chat.headId,'a2');
+  assert.deepEqual(chat.messages.map(m=>m.parentId),[null,'q1','q1']);
+  assert.equal(chat.messages[2].queuedFollowup.text,'等候的追问');
+  assert.equal(chat.messages[2].timeline[0].status,'closed');
+  assert.equal(chat.cwd,'');assert.equal(chat.providerId,'');
+  for (const att of [chat.draftFiles[0],chat.messages[0].attachments[0]]) assert.equal((await dst.shared.file.loadImage(att)).dataUrl,png.dataUrl);
+  const p=dst.projects.list().projects[0],page=p.pages[0];
+  assert.equal(chat.projectId,p.id); assert.equal(p.directory,'');assert.equal(page.source.chatId,chat.id);
+  assert.equal(dst.projects.pageHistory({projectId:p.id,pageId:page.id,version:1}).text,'旧版回答');
+  assert.equal(whiteboard(dst.projects,p.id).marks[0].text,'便笺');
+  assert.equal(dst.library.get(p.materialIds[0]).dataUrl,png.dataUrl);
+  assert.equal(dst.projects.list().personalMemory,'个人记忆');
+  const aid=chat.messages[2].artifacts[0].id;
+  assert.equal((await dst.artifacts.preview(aid)).status,'missing');
+  assert.equal(artifactComments(dst.artifacts,aid)[0].text,'原成果旁的评论');
+  assert.equal(dst.artifacts.siteAddress(aid),'https://example.org/report');
+  const review=dst.reviews.action(null,chat.id,{type:'get',runId:chat.messages[2].reviewId});
+  assert.equal(review.notes[0].text,'行内批注');assert.equal(review.sameDirectory,false);
+  assert.equal((await dst.providers.list())[0].hasKey,false);
+  assert.equal((await dst.backup.inspectFile(filename)).conflicts,1);
+  const again=await dst.backup.restoreFile(filename,{digest:summary.digest,conflicts:'skip'});
+  assert.equal(again.skipped,1);assert.equal(dst.projects.list().projects.length,1);
+  const copy=await dst.backup.restoreFile(filename,{digest:summary.digest,conflicts:'copy'});
+  assert.equal(copy.imported,1);assert.notEqual(copy.firstChatId,chat.id);
+  assert.equal(dst.projects.list().projects.length,2);
+});
+
+test('single chat backup validates bytes and topology, checks preview identity and completes an interrupted two-store recovery once', async t=>{
+  const {src,dst,filename}=await sandbox(t);
+  await seed(src);await src.backup.exportFile(filename,{chatId:'chat-a'});
+  const original=await fs.readFile(filename,'utf8'), parsed=JSON.parse(original);
+  const preview=await dst.backup.inspectFile(filename);
+  assert.equal(preview.projects,0);assert.equal(preview.kind,'chat');
+  parsed.chats[0].messages[0].parentId='a2';
+  await fs.writeFile(filename,JSON.stringify(parsed));await assert.rejects(dst.backup.inspectFile(filename),/版本树/);
+  const damaged=JSON.parse(original);damaged.images[Object.keys(damaged.images)[0]]='bad';
+  await fs.writeFile(filename,JSON.stringify(damaged));await assert.rejects(dst.backup.inspectFile(filename),/图片/);
+  await fs.writeFile(filename,original+' ');await assert.rejects(dst.backup.restoreFile(filename,{digest:preview.digest}),/文件已变更/);
+  await fs.writeFile(filename,original);
+  const normal=dst.shared.file.write.bind(dst.shared.file);
+  dst.shared.file.write=()=>Promise.reject(new Error('模拟写盘中断'));
+  await assert.rejects(dst.backup.restoreFile(filename,{digest:preview.digest,conflicts:'copy'}),/写盘中断/);
+  assert.equal(dst.backup.hasPending(),true);
+  dst.shared.file.write=normal;dst.library.close();
+  const reopened=await profile(dst.dataDirectory);
+  try {
+    await reopened.backup.recover();assert.equal(reopened.backup.hasPending(),false);
+    const restored=(await reopened.shared.read()).chats[0];
+    assert.equal(restored.projectId,null);
+    assert.equal((await reopened.shared.file.loadImage(restored.draftFiles[0])).dataUrl,png.dataUrl);
+    assert.equal((await reopened.shared.read()).chats.length,1);
+    assert.equal(await reopened.backup.recover(),false);
+    assert.equal(artifactComments(reopened.artifacts,restored.messages[2].artifacts[0].id)[0].text,'原成果旁的评论');
+  } finally {reopened.library.close();}
+});
+
+test('legacy conversation JSON reconstructs a linear tree and keeps filename-only attachments without an executable session',async t=>{
+  const {dst,filename}=await sandbox(t);
+  await fs.writeFile(filename,JSON.stringify({version:1,chats:[{id:'old',title:'旧档',sessionId:'old-session',messages:[
+    {id:'q',role:'user',text:'Q',files:['旧文档.pdf']},{id:'a',role:'assistant',text:'A',status:'done'}]}]}));
+  const {digest}=await dst.backup.inspectFile(filename);
+  await dst.backup.restoreFile(filename,{digest});
+  const [chat]=(await dst.shared.read()).chats;
+  assert.equal(chat.headId,'a');assert.equal(chat.messages[1].parentId,'q');
+  assert.deepEqual(chat.messages[0].files,['旧文档.pdf']);assert.equal(chat.messages[1].sessionId,undefined);
+});
+
+test('original legacy profile restores only referenced images from its sibling directory and rechecks the file after preview',async t=>{
+  const {src,dst}=await sandbox(t);
+  await seed(src);
+  const index=path.join(src.dataDirectory,'conversations.json');
+  const preview=await dst.backup.inspectFile(index);
+  assert.equal(preview.images,1);
+  const digest=(await src.shared.read()).chats[0].draftFiles[0].imageHash;
+  const img=path.join(index+'.images',digest);
+  const bytes=await fs.readFile(img);
+  await fs.writeFile(img,Buffer.alloc(bytes.length));
+  await assert.rejects(dst.backup.restoreFile(index,{digest:preview.digest}),/旧档图片/);
+  assert.equal((await dst.shared.read()).chats.length,0);
+  await fs.unlink(img);await assert.rejects(dst.backup.inspectFile(index),/旧档图片/);
+  const original=path.join(src.dataDirectory,'原图.png');
+  await fs.writeFile(original,bytes);await fs.link(original,img);
+  await assert.rejects(dst.backup.inspectFile(index),/旧档图片/);
+  await fs.unlink(img);await fs.writeFile(img,bytes);
+  await dst.backup.restoreFile(index,{digest:preview.digest});
+  const [restored]=(await dst.shared.read()).chats;
+  assert.equal((await dst.shared.file.loadImage(restored.messages[0].attachments[0])).dataUrl,png.dataUrl);
+});

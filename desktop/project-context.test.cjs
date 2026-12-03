@@ -15,7 +15,7 @@ const makeRenderer = vm.compileFunction(scripts + `
   const pendingFiles = new Map(), files = chat => pendingFiles.get(chat.id) || [];
   const selected = () => null, renderSidebar = () => {};
   const savedDrafts = [], save = () => savedDrafts.push(Array.from(pendingFiles.entries()));
-  return {projectContextChoices,projectSnapshot,turnPrompt,replaceDraftFiles,attachToDraft,files,fileJobs,savedDrafts};
+  return {projectContextChoices,permittedContextFiles,projectSnapshot,turnPrompt,replaceDraftFiles,attachToDraft,files,fileJobs,savedDrafts};
 `, ['state']);
 
 const project = {id:'project-A',name:'翻译手册',directory:'private-working-directory',
@@ -23,6 +23,15 @@ const project = {id:'project-A',name:'翻译手册',directory:'private-working-d
   pages:[{id:'page',title:'步骤',text:'检查标点。'},
     {id:'answer',title:'术语',text:'使用「目录」。',source:{chatId:'source-chat',messageId:'second-version',chatTitle:'术语讨论'}}]};
 const materials = [{id:'shared',name:'术语.csv'}, {id:'trashed',name:'旧稿',trashed:true}, {id:'unlinked',name:'另一项目资料'}];
+
+test('memory-off excludes saved memories from fresh choices and previously selected snapshots', () => {
+  const {projectContextChoices,permittedContextFiles} = makeRenderer({});
+  const choices = projectContextChoices(project,'个人记忆',materials,false);
+  assert.deepEqual(choices.map(c => c.key),['instructions','material:shared','page:page','page:answer']);
+  const files = [{text:'ordinary'},{projectContext:{key:'personal'}},{projectContext:{key:'memory'}},{projectContext:{key:'instructions'}}];
+  assert.deepEqual(permittedContextFiles(files,{},false),[files[0],files[3]]);
+  assert.deepEqual(permittedContextFiles(files,{temporary:true}),[files[0],files[3]]);
+});
 
 test('the current project, personal memory and explicit selection bound the CLI prompt', async () => {
   const {projectContextChoices,projectSnapshot,turnPrompt} = makeRenderer({});

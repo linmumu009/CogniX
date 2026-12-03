@@ -133,6 +133,10 @@ test('real app-server initializes, sends a turn and resumes after token replacem
     assert.equal(second.find(event => event.type === 'session').sessionId,session);
     assert.equal(second.filter(event => event.type === 'delta').map(e => e.text).join(''),'COGNIX-OK-2');
     assert.equal(fixture.requests.length,2);
+    const ephemeral = await run(t,{...paths,ephemeral:true},dir,{...provider,apiKey:'replacement-fixture-token'},'An ephemeral account turn.');
+    assert.deepEqual(ephemeral.at(-1),{type:'done'},JSON.stringify(ephemeral));
+    assert.equal(ephemeral.filter(event => event.type === 'delta').map(e => e.text).join(''),'COGNIX-OK-3');
+    assert.notEqual(ephemeral.find(event => event.type === 'session').sessionId,session);
   });
 
 test('verified Codex app-server resumes a legacy exec session and keeps the custom endpoint across turns',

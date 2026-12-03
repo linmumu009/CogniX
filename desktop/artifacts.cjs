@@ -286,6 +286,7 @@ class ArtifactStore {
   }
 
   async check(row) {
+    if (row.identity === 'portable') return {status:'missing',note:'备份保留了成果记录和评论。原工作目录中的文件需单独迁移。'};
     let stats;
     try { stats = await canonicalFile(row.filename); }
     catch (error) {

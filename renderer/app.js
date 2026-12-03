@@ -15,7 +15,7 @@ const providers = [
   {id:'stepcode', name:'Step Code', mark:'S', examples:[]}
 ];
 const provider = id => providers.find(p => p.id === id) || providers[0];
-const state = { chats:[], selected:null, projectCatalog:{projects:[],personalMemory:''} };
+const state = { chats:[], selected:null, historySort:'recent', projectCatalog:{projects:[],personalMemory:''} };
 const pendingFiles = new Map();
 let availability = new Map(), detectionError = '', active = null;
 const installable = new Set(['gemini','qwen','stepcode']);
@@ -53,7 +53,7 @@ function save(immediate = false) {
   const flush = () => {
     saveChain = saveChain.then(async () => {
       const snapshot = prepareConversationSave(state.chats);
-      const hashes = await api.saveState({version:2,chats:snapshot.chats,selected:state.selected});
+      const hashes = await api.saveState({version:2,chats:snapshot.chats,selected:state.selected,historySort:state.historySort});
       snapshot.confirm(hashes);
       return true;
     }).catch(() => {notice('无法保存会话记录，请检查本地磁盘空间或权限。'); return false;});
@@ -65,25 +65,34 @@ function save(immediate = false) {
 function createChat(options = {}) {
   return {id:uid(), title:'新对话', messages:[], draft:'', harness:options.harness || 'codex',
     model:options.model || '', cwd:options.cwd || '', projectId:options.projectId || null,
-    headId:null, updated:Date.now()};
+    headId:null, updated:Date.now(), pinned:false, archived:false, unread:false, group:''};
 }
-function openChat(id) {
+function openChat(id,{reveal=true} = {}) {
+  const chat = state.chats.find(c => c.id === id);
+  if (!chat) return;
   hideMentions();
+  chat.unread = false;
+  if (reveal) window.CognixHistory.reveal(chat);
   state.selected = id; $('layout').classList.remove('sidebar-mobile'); updateSidebarButton();
   notice(''); render(); save(); $('prompt').focus();
 }
 function newChat() {
   const old = selected();
-  if (old && !old.messages.length && !old.draft && !files(old).length && !jobsFor(old).length) {openChat(old.id);return;}
+  if (old && !old.archived && !old.group && !old.pinned && !old.unread && old.title === '新对话' &&
+      !old.messages.length && !old.draft && !files(old).length && !jobsFor(old).length) {openChat(old.id);return;}
   const project = projectFor(old);
   const chat = createChat({...old,cwd:project ? project.directory : old?.cwd});
   state.chats.unshift(chat); openChat(chat.id);
 }
 function enterProject(projectId) {
   const current = selected();
-  if (current?.projectId === projectId) return;
-  const previous = state.chats.filter(c => c.projectId === projectId).sort((a,b) => b.updated-a.updated)[0];
+  if (current?.projectId === projectId && !current.archived) return;
+  openRecentChat(projectId);
+}
+function openRecentChat(projectId) {
+  const previous = state.chats.filter(c => c.projectId === projectId && !c.archived).sort((a,b) => b.updated-a.updated)[0];
   if (previous) {openChat(previous.id); return;}
+  const current = selected();
   const project = state.projectCatalog.projects.find(p => p.id === projectId);
   const chat = createChat({projectId,cwd:project?.directory,harness:current?.harness,model:current?.model});
   state.chats.unshift(chat); openChat(chat.id);
@@ -124,24 +133,11 @@ function updateSettings(changes) {
   } else {Object.assign(old,changes); render(); save();}
 }
 function renderSidebar() {
-  const el = $('sessions'); el.replaceChildren();
   const current = selected(), project = projectFor(current);
   $('currentProjectLabel').textContent = project ? project.name : '项目与 Space';
   $('openProjects').title = project ? '管理或切换项目 · '+project.name : '管理或切换项目';
   $('historyHeading').textContent = project ? '项目内对话' : '普通对话';
-  const chats = state.chats.filter(c => c.projectId === current?.projectId &&
-    (c.messages.length || c.draft || files(c).length || jobsFor(c).length || c.title !== '新对话'));
-  if (!chats.length) {
-    el.append(element('p','history-placeholder','开始聊天后，对话会显示在这里。'));return;
-  }
-  for (const c of [...chats].sort((a,b) => b.updated-a.updated)) {
-    const row = element('div','session-row' + (state.selected === c.id ? ' selected':''));
-    const open = button('','session-open',() => openChat(c.id));
-    open.append(CognixIcon('chat'),element('span','',c.title));open.title = c.title;
-    if (c.id === state.selected) open.setAttribute('aria-current','page');
-    row.append(open,iconButton('more','管理「' + c.title + '」','session-menu',() => manageChat(c)));
-    el.append(row);
-  }
+  if (current) window.CognixHistory.renderList(current);
 }
 function renderMessages() {
   const chat = selected(), box = $('messages'); box.replaceChildren();
@@ -264,6 +260,8 @@ function render() {
   const c = selected(); if (!c) return;
   renderSidebar();
   $('pageTitle').textContent = c.title; document.title = c.title + ' · CogniX';
+  $('archivedChat').hidden = !c.archived;
+  $('findInChat').disabled = !c.messages.length;
   $('folderName').textContent = c.cwd ? (c.cwd.split(/[\\/]/).filter(Boolean).pop() || c.cwd) :
     (c.projectId ? '项目默认目录' : '选择工作目录');
   $('pickFolder').title = c.cwd || (c.projectId ? '使用此项目专属的本机目录，点击可选择其他目录' : '选择工作目录');
@@ -278,6 +276,7 @@ function render() {
   $('branchContext').hidden = !pendingContext;
   if (pendingContext) $('branchContext').textContent = '查看将发给 '+p.name+' 的对话节选';
   renderMessages();renderFiles();syncSend();$('thread').scrollTop = $('thread').scrollHeight;
+  window.CognixChatSearch.sync();
 }
 function openModal(title,build) {
   if (!$('modal').open) modalFocus = document.activeElement;
@@ -553,11 +552,8 @@ function manageChat(c) {
         const a = element('div','dialog-actions');a.append(button('取消','dialog-btn',closeModal),button('删除','dialog-btn danger',() => {
           state.chats = state.chats.filter(s => s.id !== c.id);pendingFiles.delete(c.id);fileJobs.delete(c.id);
           closeModal();
-          if (c.id === state.selected) {
-            const remaining = state.chats.find(s => s.projectId === c.projectId);
-            if (remaining) openChat(remaining.id);
-            else enterProject(c.projectId);
-          } else render();
+          if (c.id === state.selected) openRecentChat(c.projectId);
+          else render();
           save(true);
         }));b.append(a);
       });
@@ -565,6 +561,7 @@ function manageChat(c) {
     if (active?.chatId === c.id) {del.disabled = true;del.title = '请先停止生成';}
     const actions = element('div','dialog-actions');actions.append(del,saveTitle); form.append(input,actions);
     form.addEventListener('submit',e => {e.preventDefault();if (!input.value.trim()) return;c.title=input.value.trim();closeModal();render();save(true);});body.append(form);
+    window.CognixHistory.appendActions(body,c);
     if (state.projectCatalog.projects.length) {
       const move = button('移动到项目…','dialog-option',() => moveChatDialog(c));
       move.disabled = active?.chatId === c.id || Boolean(jobsFor(c).length);
@@ -580,6 +577,7 @@ function moveChatDialog(chat) {
     for (const target of destinations.filter(p => p.id !== chat.projectId)) {
       body.append(button(target.name,'dialog-option',() => {
         chat.projectId = target.id; chat.cwd = target.directory; chat.contextStart = chat.messages.length;
+        chat.group = '';
         pendingFiles.set(chat.id,files(chat).filter(f => !f.projectContext));
         chat.updated = Date.now();
         closeModal(); openChat(chat.id); save(true);
@@ -589,33 +587,7 @@ function moveChatDialog(chat) {
   });
 }
 function searchChats() {
-  openModal('搜索对话',body => {
-    const input=element('input','modal-input');input.type='search';input.placeholder='搜索标题或消息内容';input.setAttribute('aria-label','搜索标题或消息内容');
-    const list=element('div','search-list');
-    const filter=() => {
-      list.replaceChildren();const q=input.value.trim().toLocaleLowerCase();
-      const matches=state.chats.filter(c => c.messages.length || c.draft || c.title!=='新对话')
-        .filter(c => c.title.toLocaleLowerCase().includes(q) || c.messages.some(m => m.text.toLocaleLowerCase().includes(q)))
-        .sort((a,b)=>b.updated-a.updated);
-      for (const c of matches) {
-        const r=button('','session-search-result',() => {
-          const containsQuery = message => message.text.toLocaleLowerCase().includes(q);
-          let hit = q && conversationPath(c).find(containsQuery);
-          if (q && !hit && !c.title.toLocaleLowerCase().includes(q) && active?.chatId !== c.id) {
-            hit = c.messages.findLast(containsQuery);
-            if (hit) selectVersion(c,hit.id);
-          }
-          closeModal();
-          openChat(c.id);
-          if (hit) document.getElementById('message-'+hit.id)?.scrollIntoView({block:'center'});
-        });
-        r.append(element('b','',c.title),element('small','',(projectFor(c)?.name || '普通对话')+' · '+provider(c.harness).name));
-        list.append(r);
-      }
-      if(!matches.length) list.append(element('p','modal-note',q?'没有匹配的对话。':'暂无聊天记录。'));
-    };
-    input.addEventListener('input',filter);filter();body.append(input,list);
-  });
+  window.CognixChatSearch.openGlobal();
 }
 
 function onEvent(e) {
@@ -627,6 +599,8 @@ function onEvent(e) {
   if (e.type === 'delta') {m.text += e.text; m.note = '';}
   if (e.type === 'status') m.note = e.text;
   if (terminal) {
+    c.updated = Date.now();
+    if (state.selected !== c.id) c.unread = true;
     if (Array.isArray(e.artifacts) && e.artifacts.length) m.artifacts = e.artifacts;
     if (e.artifactNote) m.artifactNote = e.artifactNote;
     m.status = e.type; active = null;
@@ -640,8 +614,9 @@ function onEvent(e) {
     const row = $('messages').lastElementChild;
     if (row && row.dataset.id === m.id) updateAssistant(row,c,m);
     if (stick) thread.scrollTop = thread.scrollHeight;
+    if (e.type === 'delta' || terminal) window.CognixChatSearch.sync();
   }
-  if (terminal) syncSend();
+  if (terminal) {renderSidebar(); syncSend();}
   save(terminal);
 }
 
@@ -696,6 +671,11 @@ async function startTurn(c,{text,attachments,previousId,retryQuestion,replay = f
   if (!c.messages.length && c.title === '新对话') c.title = (text || attachments[0].name).replace(/\s+/g,' ').slice(0,40);
   const id=uid();
   active = {id,chatId:c.id,reply,sessionId,stopping:false};
+  if (c.archived) {
+    window.CognixHistory.setArchived(c,false);
+    window.CognixHistory.reveal(c);
+  }
+  c.unread = false;
   // Resuming appends to the CLI's history. The old node can no longer resume
   // that session, even if this run is interrupted after the CLI accepts it.
   if (sessionId) delete parent.sessionId;
@@ -735,6 +715,13 @@ function updateSidebarButton() {
 function wire() {
   $('newChat').onclick=newChat;$('searchChats').onclick=searchChats;$('connections').onclick=showManager;
   $('openProjects').onclick=() => openProjects();
+  $('findInChat').onclick=() => window.CognixChatSearch.openLocal();
+  $('restoreChat').onclick=() => {
+    const chat = selected();
+    window.CognixHistory.setArchived(chat,false);
+    window.CognixHistory.reveal(chat);
+    render(); save(true); $('prompt').focus(); notice('已恢复到最近对话。');
+  };
   $('pickHarness').onclick=chooseHarness;$('pickModel').onclick=editModel;$('closeModal').onclick=closeModal;
   $('branchContext').onclick=() => {
     const chat = selected();
@@ -764,7 +751,10 @@ function wire() {
   wireMaterials();
   wireProjectContext();
   $('prompt').addEventListener('input',() => {
-    const c=selected();if (!c) return; c.draft=$('prompt').value;sizePrompt();syncSend();renderMentions();save();
+    const c=selected();if (!c) return;
+    const hadDraft=Boolean(c.draft); c.draft=$('prompt').value;
+    if (!c.messages.length && hadDraft !== Boolean(c.draft)) renderSidebar();
+    sizePrompt();syncSend();renderMentions();save();
   });
   $('composer').addEventListener('submit',e=>{e.preventDefault();void send();});
   $('prompt').addEventListener('keydown',e=>{
@@ -780,6 +770,7 @@ function wire() {
     if (!ready || document.querySelector('dialog[open]') || e.isComposing) return;
     if (e.ctrlKey || e.metaKey) {
       if (e.key.toLowerCase()==='k') {e.preventDefault();searchChats();}
+      if (e.key.toLowerCase()==='f' && !e.shiftKey && !e.altKey) {e.preventDefault();$('findInChat').click();}
       if (e.shiftKey && e.key.toLowerCase()==='o') {e.preventDefault();newChat();}
     } else if (e.key==='Escape') {$('layout').classList.remove('sidebar-mobile');updateSidebarButton();}
   });
@@ -790,15 +781,18 @@ function wire() {
 
 function restore(data) {
   if (!data || !Array.isArray(data.chats)) return;
+  state.historySort = ['recent','oldest','title'].includes(data.historySort) ? data.historySort : 'recent';
   state.chats = data.chats.filter(c => c && typeof c.id==='string' && typeof c.title==='string' && Array.isArray(c.messages)).map(c => {
     const chat={...createChat(),...c};chat.harness=provider(chat.harness).id;
     for (const k of ['cwd','model','draft']) if(typeof chat[k]!=='string') chat[k]='';
     if (typeof chat.projectId !== 'string') chat.projectId=null;
     if (!Number.isInteger(chat.contextStart) || chat.contextStart < 0) delete chat.contextStart;
+    if (!Number.isFinite(c.updated)) chat.updated = 0;
+    window.CognixHistory.normalize(chat);
     restoreConversation(chat,data.version !== 2);
     return chat;
   });
-  state.selected=state.chats.find(c=>c.id===data.selected)?.id || state.chats[0]?.id || null;
+  state.selected=state.chats.find(c=>c.id===data.selected)?.id || state.chats.find(c=>!c.archived)?.id || null;
 }
 async function boot() {
   let loadError='';
@@ -806,6 +800,7 @@ async function boot() {
   try {if(api?.projectsList) state.projectCatalog = await api.projectsList();}
   catch {loadError += '无法读取项目，请重新打开项目与 Space。';}
   if (!selected()) {const c=createChat();state.chats.push(c);state.selected=c.id;}
+  window.CognixHistory.reveal(selected());
   ready=true;wire();render();if(loadError)notice(loadError);
   await detect();
   if ($('modal').open && $('modalTitle').textContent === '智能体管理') showManager();

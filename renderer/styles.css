@@ -59,3 +59,6 @@ dialog{border:1px solid var(--line);border-radius:15px;padding:0;width:min(470px
 .context-checkbox{display:flex;align-items:flex-start;gap:7px;color:var(--ink);font-size:12px;margin-bottom:11px}
 .form-error{color:#994d32;font-size:12px}
 .form-error:empty{display:none}
+.chat-header-actions {display:flex;align-items:center;justify-content:flex-end;gap:6px;min-width:0;max-width:68%}
+.chat-header-actions .folder-btn {max-width:clamp(72px,20vw,270px);min-width:0}
+#archivedChat {display:inline-flex;align-items:center;gap:5px;font-size:12px;color:var(--muted);white-space:nowrap}

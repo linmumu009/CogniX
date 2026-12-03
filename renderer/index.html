@@ -13,6 +13,8 @@
   <link rel="stylesheet" href="./answer-results.css">
   <link rel="stylesheet" href="./artifact-comments.css">
   <link rel="stylesheet" href="./whiteboard.css">
+  <link rel="stylesheet" href="./history.css">
+  <link rel="stylesheet" href="./chat-search.css">
   <script defer src="./icons.js"></script>
   <script defer src="./math-assets/katex.min.js"></script>
   <script defer src="./rich-preview.js"></script>
@@ -26,6 +28,8 @@
   <script defer src="./whiteboard.js"></script>
   <script defer src="./projects.js"></script>
   <script defer src="./project-context.js"></script>
+  <script defer src="./history.js"></script>
+  <script defer src="./chat-search.js"></script>
   <script defer src="./app.js"></script>
 </head>
 <body>
@@ -44,7 +48,11 @@
     <button id="sidebarShade" aria-label="收起侧栏" hidden></button>
     <main id="main">
       <header><div class="page-title"><button class="icon-btn" id="toggleSidebar" aria-label="收起侧栏" title="切换侧栏"><i data-icon="panel"></i></button><span class="header-divider"></span><span id="pageTitle">新对话</span></div>
-        <button id="pickFolder" class="folder-btn"><i data-icon="folder"></i><span id="folderName">选择工作目录</span></button>
+        <div class="chat-header-actions">
+          <span id="archivedChat" title="继续发送消息会自动恢复这段对话" hidden>已归档 <button id="restoreChat" type="button" class="library-link" title="恢复到最近对话">恢复对话</button></span>
+          <button id="findInChat" type="button" class="icon-btn" aria-label="在聊天内查找" title="在聊天内查找 (Ctrl+F)"><i data-icon="search"></i></button>
+          <button id="pickFolder" class="folder-btn"><i data-icon="folder"></i><span id="folderName">选择工作目录</span></button>
+        </div>
       </header>
       <div id="canvas" class="is-empty">
         <div id="welcome" class="welcome">

@@ -1,0 +1,27 @@
+.global-search-tools {
+  display:grid;
+  grid-template-columns:minmax(0,1fr) auto;
+  gap:8px;
+}
+.global-search-tools select {width:auto; max-width:8em;}
+.global-search-excerpt {white-space:pre-wrap; overflow-wrap:anywhere; line-height:1.5;}
+.global-search-status,.chat-find-status {font-size:12px; color:var(--muted);}
+.global-search-status:not(:empty) {padding:8px 0;}
+.search-list .dialog-btn {margin:6px 10px;}
+.global-search-excerpt mark,.session-search-result b mark {border-radius:2px; background:#efe5a7; color:#28291c;}
+.chat-find-bar {
+  display:flex;
+  align-items:center;
+  gap:4px;
+  flex-wrap:wrap;
+  padding:6px 20px;
+  border-bottom:1px solid var(--line);
+  background:var(--surface);
+}
+.chat-find-bar input {width:min(240px,45%); min-width:100px; margin:0; padding:6px 9px;}
+.chat-find-count {min-width:3.6em; text-align:center; font-size:12px; font-variant-numeric:tabular-nums;}
+.chat-find-status:not(:empty) {padding:0 5px;}
+.chat-find-current {border-radius:2px; background:#ffe599; color:#292212; outline:1px solid #a87816;}
+.chat-find-excerpt {margin:8px 0; padding:8px 10px; border-inline-start:2px solid #b9a462; background:#f8f4e7; white-space:pre-wrap; overflow-wrap:anywhere;}
+.chat-find-excerpt small {display:block; margin-bottom:3px; font-size:11px; color:#6b6349;}
+@media(max-width:760px) {.chat-find-bar {padding:5px 10px;}}

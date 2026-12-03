@@ -1,0 +1,341 @@
+'use strict';
+
+(() => {
+  function literalPattern(query) {
+    return new RegExp(query.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'),'giu');
+  }
+
+  // JS RegExp returns UTF-16 offsets in the original string, even when
+  // Unicode case folding changes a character (for example the Kelvin sign).
+  function* occurrences(text, query) {
+    if (!query) return;
+    const pattern = literalPattern(query);
+    let match;
+    while ((match = pattern.exec(text))) yield {offset:match.index,length:match[0].length};
+  }
+
+  function* globalHits(chats, query, scope) {
+    const ordered = chats.filter(c => scope === 'archived' ? c.archived : scope === 'active' ? !c.archived : true)
+      .sort((a,b) => (b.updated || 0) - (a.updated || 0));
+    for (const chat of ordered) {
+      if (!query) {yield {chat,text:chat.title}; continue;}
+      for (const hit of occurrences(chat.title,query)) yield {chat,text:chat.title,...hit};
+      let path;
+      for (const message of chat.messages) {
+        let number = 0;
+        for (const hit of occurrences(message.text,query)) {
+          path ??= new Set(conversationPath(chat).map(m => m.id));
+          yield {chat,message,text:message.text,otherVersion:!path.has(message.id),number:++number,...hit};
+        }
+      }
+    }
+  }
+
+  // Index every occurrence while retaining just one offset per 128 matches.
+  // This bounds the cost of stepping through large messages and common words.
+  const stride = 128;
+  function indexMessage(message, query) {
+    const checkpoints = [];
+    let count = 0;
+    for (const hit of occurrences(message.text,query)) {
+      if (count++ % stride === 0) checkpoints.push(hit.offset);
+    }
+    return {text:message.text,count,checkpoints};
+  }
+
+  function localIndex(messages, query, cache = new WeakMap()) {
+    const groups = [];
+    let total = 0;
+    if (query) for (const message of messages) {
+      let group = cache.get(message);
+      if (!group || group.text !== message.text) {
+        group = indexMessage(message,query);
+        cache.set(message,group);
+      }
+      if (group.count) {
+        groups.push({...group,message,start:total});
+        total += group.count;
+      }
+    }
+    return {groups,total};
+  }
+
+  function locate(index, number, query) {
+    const group = index.groups.find(g => number >= g.start && number < g.start + g.count);
+    if (!group) return null;
+    const ordinal = number - group.start;
+    const pattern = literalPattern(query);
+    pattern.lastIndex = group.checkpoints[Math.floor(ordinal / stride)];
+    let match;
+    for (let n = 0; n <= ordinal % stride; n++) match = pattern.exec(group.text);
+    return {message:group.message,offset:match.index,length:match[0].length,ordinal,count:group.count};
+  }
+
+  function resultNumber(index, messageId, offset, query) {
+    const group = index.groups.find(g => g.message.id === messageId);
+    if (!group) return -1;
+    const block = group.checkpoints.findLastIndex(start => start <= offset);
+    if (block < 0) return -1;
+    const pattern = literalPattern(query);
+    pattern.lastIndex = group.checkpoints[block];
+    for (let n = 0; n < stride; n++) {
+      const match = pattern.exec(group.text);
+      if (!match || match.index > offset) break;
+      if (match.index === offset) return group.start + block * stride + n;
+    }
+    return -1;
+  }
+
+  function snippet(target, text, offset, length, radius = 36) {
+    const begin = Math.max(0,offset-radius), end = Math.min(text.length,offset+length+radius);
+    const mark = element('mark','',text.slice(offset,offset+length));
+    target.append((begin ? '…' : '') + text.slice(begin,offset),mark,
+      text.slice(offset+length,end) + (end < text.length ? '…' : ''));
+    return mark;
+  }
+
+  function openGlobal() {
+    openModal('搜索对话', body => {
+      const controls = element('div','global-search-tools');
+      const input = element('input','modal-input'); input.type = 'search';
+      input.id = 'globalSearchInput'; input.placeholder = '搜索标题或消息内容';
+      input.setAttribute('aria-label',input.placeholder);
+      const scope = element('select','modal-input'); scope.setAttribute('aria-label','搜索范围');
+      for (const [value,label] of [['all','所有对话'],['active','未归档'],['archived','已归档']]) {
+        scope.append(new Option(label,value));
+      }
+      const list = element('div','search-list');
+      const feedback = element('div','global-search-status'); feedback.setAttribute('role','status');
+      controls.append(input,scope); body.append(controls,list,feedback);
+      function filter() {
+        const query = input.value.trim();
+        list.replaceChildren(); list.scrollTop = 0; feedback.textContent = '';
+        const chats = state.chats.filter(c => window.CognixHistory.hasHistory(c,files(c).length || jobsFor(c).length));
+        const hits = globalHits(chats,query,scope.value);
+        let next = hits.next();
+        function page() {
+          for (let i = 0; i < 50 && !next.done; i++, next = hits.next()) {
+            const hit = next.value, {chat,message} = hit;
+            const row = button('','session-search-result',() => {
+              if (message && active?.chatId === chat.id && !conversationPath(chat).some(m => m.id === message.id)) {
+                feedback.textContent = '生成结束后可打开这条命中所在的版本。'; return;
+              }
+              closeModal(); closeLocal(false);
+              if (message && !conversationPath(chat).some(m => m.id === message.id)) selectVersion(chat,message.id);
+              openChat(chat.id);
+              if (message) openLocal(query,hit);
+            });
+            row.dataset.chatId = chat.id; row.dataset.messageId = message?.id || '';
+            if (hit.offset !== undefined) row.dataset.offset = hit.offset;
+            const title = element('b','',chat.title);
+            if (!message && query) {title.replaceChildren(); snippet(title,chat.title,hit.offset,hit.length,80);}
+            row.append(title);
+            if (message) {
+              const preview = element('span','global-search-excerpt');
+              snippet(preview,hit.text,hit.offset,hit.length); row.append(preview);
+            }
+            const labels = [projectFor(chat)?.name || '普通对话', provider(chat.harness).name];
+            if (chat.archived) labels.push('已归档');
+            if (message) {
+              labels.push(message.role === 'user' ? '提问' : '回答');
+              if (hit.otherVersion) labels.push('其他版本');
+              labels.push('第 '+hit.number+' 处');
+            }
+            row.append(element('small','',labels.join(' · ')));
+            list.append(row);
+          }
+          if (!next.done) {
+            const more = button('显示更多结果','dialog-btn',() => {
+              const previous = more.previousElementSibling;
+              more.remove(); page();
+              previous?.nextElementSibling?.focus();
+            });
+            list.append(more);
+          }
+        }
+        page();
+        if (!list.childElementCount) feedback.textContent = query ? '没有匹配的结果。' : '暂无聊天记录。';
+      }
+      input.addEventListener('input',filter); scope.addEventListener('change',filter);
+      body.addEventListener('keydown',event => {
+        if (event.key === 'Escape' && !event.isComposing) {
+          event.preventDefault(); event.stopPropagation(); closeModal();
+        }
+      });
+      input.addEventListener('keydown',event => {
+        if (event.isComposing) return;
+        const first = list.querySelector('button');
+        if (event.key === 'ArrowDown' && first) {event.preventDefault(); first.focus();}
+        if (event.key === 'Enter' && first) {event.preventDefault(); first.click();}
+      });
+      filter();
+    });
+  }
+
+  let finder = null;
+
+  function clearMark() {
+    const mark = finder?.mark;
+    if (!mark) return;
+    const excerpt = mark.closest('.chat-find-excerpt');
+    if (excerpt) excerpt.remove();
+    else if (mark.isConnected) {
+      const parent = mark.parentNode;
+      mark.replaceWith(document.createTextNode(mark.textContent));
+      parent.normalize();
+    }
+    finder.mark = null;
+  }
+
+  function closeLocal(restoreFocus = true) {
+    if (!finder) return;
+    clearMark();
+    finder.bar.remove();
+    finder = null;
+    if (restoreFocus) $('findInChat')?.focus();
+  }
+
+  function highlight(hit, scroll) {
+    const row = document.getElementById('message-'+hit.message.id);
+    if (!row) return;
+    const body = hit.message.role === 'user' ? row.querySelector('.bubble') :
+      row.querySelector('.message-content .cx-md, .message-content.live');
+    const walker = body && document.createTreeWalker(body,NodeFilter.SHOW_TEXT);
+    let node, candidate, exact, visible = 0, contextChecks = 0;
+    while (walker && (node = walker.nextNode())) {
+      if (node.parentElement.closest('.cx-md-toolbar, .math-inline, .math-display')) continue;
+      if (node.data === hit.message.text) {
+        exact = {node,offset:hit.offset,length:hit.length}; break;
+      }
+      for (const match of occurrences(node.data,finder.query)) {
+        if (visible++ === hit.ordinal) candidate = {node,...match};
+        // Unique surrounding text identifies a visible occurrence even when
+        // other occurrences in this message only appear in Markdown syntax.
+        // Limit whole-source comparisons on long, repetitive Markdown. The
+        // ordinal and source-excerpt paths below handle the remaining cases.
+        if (contextChecks < 4 && node.length > match.length) {
+          const start = hit.offset - match.offset;
+          if (start >= 0 && start + node.length <= hit.message.text.length) {
+            contextChecks++;
+            if (hit.message.text.startsWith(node.data,start) && hit.message.text.indexOf(node.data) === start &&
+                hit.message.text.lastIndexOf(node.data) === start) {exact = {node,...match}; break;}
+          }
+        }
+      }
+      if (exact) break;
+    }
+    // Rendered Markdown can hide a URL, a formula source or delimiters. When
+    // the visible sequence cannot identify the raw occurrence unambiguously,
+    // show its exact source excerpt inside the matching message.
+    let mark;
+    const selected = exact || (visible === hit.count ? candidate : null);
+    if (selected) {
+      const part = selected.node.splitText(selected.offset);
+      part.splitText(selected.length);
+      mark = element('mark','',part.data);
+      part.replaceWith(mark);
+    } else {
+      const excerpt = element('div','chat-find-excerpt');
+      excerpt.append(element('small','','原文命中'));
+      mark = snippet(excerpt,hit.message.text,hit.offset,hit.length);
+      row.append(excerpt);
+    }
+    mark.className = 'chat-find-current'; mark.dataset.offset = hit.offset;
+    finder.mark = mark;
+    if (scroll) mark.scrollIntoView({block:'center',inline:'nearest'});
+  }
+
+  function show(number, navigate, scroll) {
+    const f = finder, chat = selected();
+    let hit = locate(f.index,number,f.query);
+    if (hit && !document.getElementById('message-'+hit.message.id)) {
+      if (navigate && active?.chatId !== chat.id) {
+        f.switching = true;
+        try {selectVersion(chat,hit.message.id); render(); save(true);}
+        finally {f.switching = false;}
+      } else {
+        hit = null;
+        f.feedback.textContent = active?.chatId === chat.id ? '生成结束后可打开其他版本。' : '';
+      }
+    }
+    const sameMark = hit && f.mark?.isConnected && f.current?.message.id === hit.message.id &&
+      f.current.offset === hit.offset && f.current.length === hit.length;
+    if (!sameMark) clearMark();
+    f.position = number;
+    f.current = hit;
+    f.count.textContent = f.query ? (f.index.total ? (number+1)+' / '+f.index.total : '0 / 0') : '';
+    f.previous.disabled = f.next.disabled = f.index.total <= 1;
+    if (sameMark && scroll) f.mark.scrollIntoView({block:'center',inline:'nearest'});
+    else if (hit && !sameMark) highlight(hit,scroll);
+  }
+
+  function refresh(preferred, navigate = false, scroll = false) {
+    const f = finder, chat = selected();
+    const query = f.input.value.trim();
+    if (f.query !== query) {f.cache = new WeakMap(); f.query = query;}
+    f.index = localIndex(chat.messages,query,f.cache);
+    f.feedback.textContent = query && !f.index.total ? '没有匹配的结果。' : '';
+    let number = preferred && resultNumber(f.index,preferred.message.id,preferred.offset,query);
+    if (typeof number !== 'number' || number < 0) {
+      const visible = new Set(conversationPath(chat).map(m => m.id));
+      number = f.index.groups.find(g => visible.has(g.message.id))?.start || 0;
+    }
+    show(number,navigate,scroll);
+  }
+
+  function step(delta) {
+    const f = finder;
+    if (!f.index.total) return;
+    const number = (f.position + delta + f.index.total) % f.index.total;
+    f.feedback.textContent = '';
+    show(number,true,true);
+  }
+
+  function openLocal(query, hit) {
+    const chat = selected();
+    if (!chat) return;
+    if (finder?.chatId === chat.id && query === undefined) {
+      finder.input.focus(); finder.input.select(); return;
+    }
+    closeLocal(false);
+    const bar = element('div','chat-find-bar'); bar.id = 'chatFindBar';
+    bar.setAttribute('role','search'); bar.setAttribute('aria-label','聊天内查找');
+    const input = element('input','modal-input'); input.type = 'search'; input.id = 'chatFindInput';
+    input.placeholder = '查找当前聊天'; input.setAttribute('aria-label',input.placeholder);
+    input.value = query || '';
+    const count = element('span','chat-find-count'); count.id = 'chatFindCount'; count.setAttribute('role','status');
+    const previous = iconButton('chevron-left','上一处','icon-btn',() => step(-1));
+    const next = iconButton('chevron-right','下一处','icon-btn',() => step(1));
+    const close = iconButton('x','关闭聊天查找','icon-btn',() => closeLocal());
+    const feedback = element('span','chat-find-status'); feedback.setAttribute('role','status');
+    bar.append(input,count,previous,next,close,feedback);
+    $('main').insertBefore(bar,$('canvas'));
+    finder = {chatId:chat.id,bar,input,count,previous,next,feedback};
+    input.addEventListener('input',() => refresh(null,true,true));
+    input.addEventListener('keydown',event => {
+      if (!event.isComposing && event.key === 'Enter') {event.preventDefault(); step(event.shiftKey ? -1 : 1);}
+    });
+    bar.addEventListener('keydown',event => {
+      if (!event.isComposing && event.key === 'Escape') {event.preventDefault(); event.stopPropagation(); closeLocal();}
+    });
+    refresh(hit,true,true); input.focus({preventScroll:true});
+  }
+
+  let scheduled = false;
+  function sync() {
+    if (!finder || finder.switching) return;
+    if (selected()?.id !== finder.chatId) {closeLocal(false); return;}
+    if (scheduled) return;
+    scheduled = true;
+    requestAnimationFrame(() => {
+      scheduled = false;
+      if (!finder || finder.chatId !== selected()?.id) return;
+      const current = finder.current;
+      const stillVisible = current && document.getElementById('message-'+current.message.id);
+      refresh(stillVisible ? current : null,false,Boolean(stillVisible) && !finder.mark?.isConnected);
+    });
+  }
+
+  if (typeof module !== 'undefined' && module.exports) module.exports = {occurrences,globalHits,localIndex,locate,resultNumber};
+  else window.CognixChatSearch = Object.freeze({openGlobal,openLocal,sync});
+})();

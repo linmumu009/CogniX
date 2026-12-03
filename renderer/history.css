@@ -1,0 +1,19 @@
+.history-heading { margin-bottom:5px; }
+.history-tools { display:flex; align-items:center; flex-wrap:wrap; gap:4px; margin:0 6px 7px; }
+.history-select { min-width:0; padding:6px 8px; font:inherit; color:var(--ink); border:1px solid var(--line); border-radius:6px; background:var(--surface); }
+.history-tools .history-select { flex:1; background:var(--side); color:var(--side-text); border-color:#497065; font-size:12px; }
+.history-settings { display:grid; place-items:center; width:29px; height:29px; color:#cae1d2; border-radius:6px; }
+.history-settings:hover,.history-group-filter:hover { background:#305348; }
+.history-group-filter { display:block; width:100%; padding:4px 6px; text-align:left; color:#c5d9ca; font-size:12px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.history-form { display:grid; gap:10px; }
+.history-field { display:grid; gap:5px; font-size:13px; color:var(--muted); }
+.history-field .modal-input { margin:0; }
+.history-actions { display:grid; grid-template-columns:1fr 1fr; gap:3px; margin-top:12px; padding-top:8px; border-top:1px solid var(--line); }
+.dialog-option:disabled { opacity:.6; }
+.session-copy { flex:1; min-width:0; display:flex; flex-direction:column; gap:2px; }
+.session-copy .session-title,.session-copy .session-group { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.session-copy .session-group { font-size:10px; color:#adccba; }
+.session-pin { color:#bad2bb; flex:none; font-size:10px; font-weight:500; }
+.session-row.unread .session-title { font-weight:650; }
+.session-unread { width:7px; height:7px; border-radius:50%; background:#b8e0a9; flex:none; }
+.history-select:focus-visible { outline:2px solid #81b396; outline-offset:2px; }

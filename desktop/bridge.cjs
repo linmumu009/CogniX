@@ -170,6 +170,8 @@ function validateRun(request) {
     throw new Error('模型标识无效。');
   }
   if (request.sessionId && !validId(request.sessionId)) throw new Error('会话标识无效。');
+  if (request.researchMode !== undefined && (request.harness !== 'codex' ||
+      !['live','disabled'].includes(request.researchMode))) throw new Error('当前适配器仅支持 Codex 的实时检索或关闭检索。');
   if (request.cwd != null && typeof request.cwd !== 'string') throw new Error('工作目录无效。');
   if (request.images !== undefined) {
     if (!Array.isArray(request.images) || request.images.length > 5) throw new Error('每轮最多添加 5 份附件。');
@@ -242,6 +244,9 @@ function prepareTurn(paths, request, cwd, emit) {
     try {
       if (request.harness === 'codex' && paths.interactiveCodex) {
         paths = {...paths, interactiveCodex:await supportsInteractiveCodex(paths)};
+        if (request.browserTool && !paths.interactiveCodex) {
+          throw new Error('当前 Codex 版本未通过内置标签工具验证。请切换到随包 Codex 0.117.0，或取消本轮标签授权。');
+        }
       }
       if (request.images?.length) {
         await prepareImageDirectory(paths.imageDirectory);
@@ -290,6 +295,7 @@ function spawnTurn(paths, request, cwd, emit, imagePaths) {
     return launchChatGPTTurn(paths, request, cwd, emit, imagePaths, killTree);
   }
   const args = ['run', '--harness', request.harness];
+  if (request.researchMode) args.push('--web-search',request.researchMode);
   if (paths.ephemeral && request.harness === 'codex') args.push('--ephemeral');
   if (paths.providerProtocol) args.push('--provider-protocol', paths.providerProtocol);
   if (request.model) args.push('--model', request.model);
@@ -315,7 +321,7 @@ function spawnTurn(paths, request, cwd, emit, imagePaths) {
         else if (event.type === 'text' && typeof event.text === 'string') emit({type:'delta', text:event.text});
         else if (event.type === 'activity' && typeof event.text === 'string') emit({type:'status', text:event.text});
         else if (event.type === 'session' && validId(event.id)) emit({type:'session', sessionId:event.id});
-        else if (event.type === 'fileChange' || event.type === 'step') emit(event);
+        else if (event.type === 'fileChange' || event.type === 'step' || event.type === 'research') emit(event);
         else throw new Error('未知的桥接事件。');
       }
     } catch (error) {

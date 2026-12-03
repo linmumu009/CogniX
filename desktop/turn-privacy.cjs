@@ -50,6 +50,17 @@ function createTurnPrivacy(relay,initialSecret) {
       if (contains(event.path) || (event.moveTo && contains(event.moveTo))) return;
       if (event.patch && contains(event.patch)) delete event.patch;
     }
+    if (event.type === 'research') {
+      const unsafeUrl = url => {
+        if (contains(url)) return true;
+        try {return contains(decodeURIComponent(url));} catch {return true;}
+      };
+      if (event.url && unsafeUrl(event.url)) delete event.url;
+      if (event.pattern) event.pattern = filter(event.pattern);
+      event.queries = event.queries.map(q => filter(q));
+      if (event.sources) event.sources = event.sources.filter(url => !unsafeUrl(url));
+      if (event.server) event.server = filter(event.server);
+    }
     display(event);relay(event);
   }
   function contains(value) {return [...secrets].some(secret => value.includes(secret));}

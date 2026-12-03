@@ -5,6 +5,9 @@ const {app, BrowserWindow, desktopCapturer, dialog, ipcMain, net, protocol, safe
 const path = require('node:path');
 const fs = require('node:fs/promises');
 const {pathToFileURL} = require('node:url');
+const {randomUUID} = require('node:crypto');
+const {ResearchBrowser} = require('./browser.cjs');
+const {turnPageAccess} = require('./page-access.cjs');
 const {JsonFile, ConversationFile} = require('./storage.cjs');
 const {LibraryStore} = require('./library.cjs');
 const {ProjectStore} = require('./projects.cjs');
@@ -48,6 +51,8 @@ let modelTest;
 let workspace;
 let reviews, terminals;
 let privacy, temporary;
+let browser;
+const pendingReferences = new Map();
 let extensions, presets, lastDetection;
 let probe;
 const approved = new Set();
@@ -175,6 +180,16 @@ function installHandlers() {
     });
   }
   const handle = (channel,fn) => withWindow(channel,(_entry,...args) => fn(...args));
+  withWindow('browser:open',async (entry,{chatId,url} = {}) => {
+    if (privacy.busy || windows.exiting) throw new Error('应用正在处理数据，请稍后重试。');
+    if (!(await shared.read()).chats.some(chat => chat.id === chatId)) throw new Error('请先保存当前对话。');
+    await browser.open({ownerId:entry.id,chatId,temporary:!privacy.prefs.historyEnabled,url:url ? sourceURL(url) : undefined});
+  });
+  withWindow('browser:grants',(entry,{chatId} = {}) => browser.grants({ownerId:entry.id,chatId}));
+  withWindow('browser:received',(entry,id,error) => {
+    const pending = pendingReferences.get(id);
+    if (pending?.owner === entry.id) pending.finish(error);
+  });
   handle('privacy:info',() => privacy.info());
   handle('privacy:update',patch => privacy.update(patch));
   handle('privacy:open-storage',async () => {
@@ -205,8 +220,8 @@ function installHandlers() {
       title:shellText('清理本机数据','Clear local data'),
       message:all ? shellText('清除本机聊天和资料内容？','Clear local chats and library content?') :
         shellText('清除本机全部聊天历史？','Clear all local chat history?'),
-      detail:all ? shellText('将清除聊天及图片、项目、记忆、资料、评审、任务预设和终端记录。工作目录内的文件、CLI 扩展配置、凭据和已有备份会保留。',
-        'Removes chats and images, projects, memories, materials, reviews, custom presets and terminal records. Workspace files, CLI extensions, credentials and earlier backups remain.') :
+      detail:all ? shellText('将清除聊天及图片、项目、记忆、资料、评审、任务预设、终端和内置浏览器的数据（包括书签、批注、Cookie 和站点权限）。工作目录、已下载的文件、CLI 配置和已有备份会保留。',
+        'Removes chats, images, projects, memories, materials, reviews, presets, terminal records and built-in browser data, including bookmarks, annotations, cookies and site permissions. Workspace files, downloaded files, CLI settings and earlier backups remain.') :
         shellText('将清除所有聊天、草稿、对话图片、成果索引和评审。项目资料、记忆及磁盘工作文件会保留。',
           'Removes all chats, drafts, chat images, artifact records and reviews. Project materials, memories and workspace files remain.'),
       buttons:[shellText('取消','Cancel'),shellText('清除','Clear')],defaultId:0,cancelId:0});
@@ -420,6 +435,11 @@ function installHandlers() {
       const connection = await connectionFor(request);
       if (cancelled) {emit({type:'cancelled'}); return;}
       if (owner.isDestroyed() || !windows.record(owner)) throw new Error('桌面窗口已关闭。');
+      const paths = bridge();
+      if (request.harness === 'codex') {
+        paths.browserTool = turnPageAccess(browser,{ownerId:entry.id,chatId:request.chatId},request.browserTool,
+          () => !cancelled && !windows.exiting && shared.owned(request.runId,entry.id,request.chatId));
+      } else if (request.browserTool) throw new Error('此智能体未接入内置网页工具。');
       const outputs = new TurnOutputs(cwd);
       // Capture the user's existing index and worktree before starting the CLI.
       // A tracking failure must allow the conversation to continue.
@@ -428,7 +448,6 @@ function installHandlers() {
         await reviews.finish(review,[],'cancelled').catch(() => {});
         emit({type:'cancelled',reviewId:review?.id});return;
       }
-      const paths = bridge();
       paths.env.COGNIX_OUTPUT_DIR = outputs.outputDirectory;
       paths.interactiveCodex = true;
       let terminal;
@@ -612,7 +631,8 @@ if (!app.requestSingleInstanceLock({launchArgs})) {
         void temporary.stop(entry.id).catch(() => {});
         windows.navigate(entry,{type:'endTemporary'});
       },
-      onQuit:() => app.quit(), onClose:entry => {privacy.forget(entry.id);void temporary.stop(entry.id).catch(() => {});}, onCrash:async entry => {
+      onQuit:() => app.quit(), onClose:entry => {browser.closeOwner(entry.id);privacy.forget(entry.id);void temporary.stop(entry.id).catch(() => {});}, onCrash:async entry => {
+        browser.closeOwner(entry.id);
         privacy.forget(entry.id);
         await temporary.stop(entry.id).catch(() => {});
         await Promise.allSettled([...runs.values()].filter(turn => turn.owner === entry.id).map(turn => turn.stop()));
@@ -624,6 +644,23 @@ if (!app.requestSingleInstanceLock({launchArgs})) {
       },
     });
     await windows.init();
+    browser = new ResearchBrowser({electron,dataDirectory:data,english:() => system?.english(),
+      onReference:async ({ownerId,chatId,attachment}) => {
+        const owner = windows.entries.get(ownerId);
+        if (windows.exiting || privacy.busy || !privacy.prefs.historyEnabled || !owner?.ready || owner.win.isDestroyed() ||
+            !(await shared.read()).chats.some(c => c.id === chatId)) throw new Error('当前对话无法接收引用。');
+        return new Promise((resolve,reject) => {
+          const id = randomUUID();
+          const finish = error => {
+            clearTimeout(timer);pendingReferences.delete(id);
+            if (error) reject(new Error(String(error).slice(0,512))); else resolve();
+          };
+          const timer = setTimeout(() => finish('对话窗口未确认保存引用，请检查草稿。'),10000);
+          pendingReferences.set(id,{owner:ownerId,finish});
+          try {owner.win.webContents.send('browser:reference',{id,chatId,attachment});}
+          catch {finish('对话窗口已关闭。');}
+        });
+      }});
     presets = new TaskPresets(path.join(data,'task-presets.json'));
     extensions = new ExtensionCenter({bridge,read:() => shared.read(),runDirectory:chat => projects.runDirectory(chat,workspace),
       installed:() => detectHarnesses(true),providerList:async id => id.startsWith('chatgpt:') ?
@@ -637,7 +674,7 @@ if (!app.requestSingleInstanceLock({launchArgs})) {
       },onExtensionAuthChanged:() => {
         for (const entry of windows.all()) if (entry.ready && !entry.win.isDestroyed()) entry.win.webContents.send('catalog:changed','extensions');
       }});
-    const stores = {dataDirectory:data,shared,library,projects,artifacts,providers,terminals,presets};
+    const stores = {dataDirectory:data,shared,library,projects,artifacts,providers,terminals,presets,browser};
     const backup = new PortableBackup(stores);
     privacy = new PrivacyData({...stores,backup},{
       flush:async () => {
@@ -649,11 +686,14 @@ if (!app.requestSingleInstanceLock({launchArgs})) {
       resetViews:async () => {
         windows.view = {};
         await windows.file.write({});
-        for (const entry of windows.all()) {entry.initial = entry.selected = null;entry.queue = [];}
+        for (const entry of windows.all()) {
+          browser.closeOwner(entry.id);entry.initial = entry.selected = null;entry.queue = [];
+        }
         await session.defaultSession.clearStorageData({origin:'app://cognix',storages:['localstorage']});
       },
       changed:kind => {
         for (const entry of windows.all()) if (entry.ready && !entry.win.isDestroyed()) {
+          if (kind === 'preferences' && !privacy.prefs.historyEnabled) browser.closeOwner(entry.id);
           const contents = entry.win.webContents;
           contents.send('privacy:changed',{...privacy.prefs});
           if (kind !== 'preferences') {
@@ -708,6 +748,7 @@ if (!app.requestSingleInstanceLock({launchArgs})) {
       }
       await Promise.allSettled([shared.pending,state.pending,folders.pending,windows.file.pending,providers.pending,chatgpt.pending,system.pending]);
       await terminals.close();
+      await browser.dispose();
       system.dispose();
       library.close();
       allowQuit = true; app.quit();

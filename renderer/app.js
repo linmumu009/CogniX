@@ -362,6 +362,10 @@ function updateAssistant(row,chat,m) {
     actions.append(record);
     if (waiting.length) actions.append(messageAction(uiText('待处理')+' · '+waiting.length,() => CognixTasks.open(chat.id,m.id)));
   }
+  if (m.research) {
+    const title = m.research.mode === 'report' ? uiText('研究报告','Research report') : uiText('研究记录','Research history');
+    actions.append(button(title,'message-action research-record',() => window.CognixResearch.report(chat,m)));
+  }
   if (m.text && m.status !== 'pending') actions.append(iconButton('copy',uiText('复制回复'),'icon-btn',async () => {
     try {await navigator.clipboard.writeText(m.text);notice(uiText('已复制回复。'));}
     catch {notice(uiText('无法访问剪贴板，请选中文字后复制。'));}
@@ -396,6 +400,7 @@ function syncSend() {
     $(id).disabled = !ready || reservations.has(c.id) || Boolean(running) || Boolean(c.messages.length && jobsFor(c).length);
   }
   CognixTasks.composer(c,running);
+  window.CognixResearch?.sync(c,!ready || reservations.has(c.id) || Boolean(running));
 }
 function sizePrompt() {const t = $('prompt');t.style.height = 'auto';t.style.height = Math.min(160,Math.max(55,t.scrollHeight)) + 'px';}
 function render() {
@@ -742,6 +747,7 @@ function reviseTurn(chat, question, retry = false) {
       missing.required = true;
       form.append(label);
     }
+    const researchChoice = window.CognixResearch.retryChoice(form,chat);
     form.append(element('p','modal-note',
       '本次会开始新的 CLI 会话，带上此前最多四轮已完成问答的文字。原来的版本保留，所选智能体会再次执行请求。'));
     const error = element('p','form-error');
@@ -757,7 +763,7 @@ function reviseTurn(chat, question, retry = false) {
       if (!text) {error.textContent = '请输入消息。';return;}
       void startTurn(chat,{
         text, attachments:includePrevious.checked ? attachments : regularFiles, previousId:question.parentId,
-        retryQuestion:retry && !earlierWorkspace && attachments.length === original.length ? question : null, replay:true,
+        retryQuestion:retry && !earlierWorkspace && attachments.length === original.length ? question : null, replay:true,researchChoice:researchChoice(),
         onError:message => {error.textContent = message;},
       });
     });
@@ -818,6 +824,7 @@ function onEvent(e) {
   const c = state.chats.find(s => s.id === current.chatId), m = current.reply;
   if (e.type === 'session') {
     current.sessionId=e.sessionId;current.seenSession=true;
+    if (e.browserToolRegistered === true) m.browserToolRegistered=true;
     if (m.goalRecorded) {m.goalSessionId=e.sessionId;save(true);}
     return;
   }
@@ -828,6 +835,7 @@ function onEvent(e) {
     else delete m.goalSessionId;
   }
   const terminal = ['done','error','cancelled'].includes(e.type);
+  window.CognixResearch.record(m,e);
   const recorded = CognixTasks.record(m,e);
   if (e.type === 'delta') {m.text += e.text; m.note = '';}
   if (e.type === 'status') m.note = e.text;
@@ -885,7 +893,7 @@ function startQueuedTurn(chat,reply,onError = notice) {
   return startTurn(chat,{text:reply.queuedFollowup.text,attachments:[],previousId:reply.id,queueId:reply.queuedFollowup.id,onError});
 }
 
-async function startTurn(c,{text,attachments,previousId,retryQuestion,replay = false,queueId,onError = notice}) {
+async function startTurn(c,{text,attachments,previousId,retryQuestion,replay = false,queueId,researchChoice,onError = notice}) {
   if (reservations.has(c.id) || activeIn(c.id) || (!queueId && c !== selected())) return;
   if (window.CognixPrivacy?.settings.historyEnabled === false) {
     onError(uiText('历史记录已关闭。可在临时聊天中提问。','History is off. Use Temporary Chat to send a message.'));return;
@@ -928,6 +936,10 @@ async function startTurn(c,{text,attachments,previousId,retryQuestion,replay = f
   const goal = c.harness === 'qwen' && CognixTasks.goalOperation(userText);
   const resumeId = () => parent?.sessionId || (goal ? parent?.goalSessionId : null);
   const sessionId = !replay && sameConnection && !startsWithoutMemory ? resumeId() : null;
+  const research = researchChoice || (replay || queueId ? {mode:'off'} : window.CognixResearch.choice(c));
+  if (research.browserTool && sessionId && !parent.browserToolRegistered) {
+    onError(uiText('此原生会话尚未登记网页工具。请关闭标签读取，或在新聊天中使用该工具。','This native session predates the browser tool. Turn off tab reading or use it in a new chat.'));return;
+  }
   if (goal) {
     if (!CognixTasks.supportsGoals(c)) {onError('当前 Qwen CLI 版本尚未验证持续目标命令。');return;}
     if (attachments.length || /\r|\n/.test(userText)) {
@@ -938,7 +950,7 @@ async function startTurn(c,{text,attachments,previousId,retryQuestion,replay = f
     }
   }
   const history = sessionId || startsWithoutMemory ? [] : recentExchanges(before);
-  const prompt = turnPrompt(userText,attachments,history);
+  const prompt = window.CognixResearch.brief(research.mode,turnPrompt(userText,attachments,history));
   if (new TextEncoder().encode(prompt).byteLength > 4*1024*1024) {
     onError('消息和附件合计超过了 4 MB。');
     return;
@@ -950,6 +962,7 @@ async function startTurn(c,{text,attachments,previousId,retryQuestion,replay = f
   };
   const reply = {id:uid(),parentId:question.id,role:'assistant',text:'',status:'pending',timeline:[],startedAt:Date.now(),citationScheme:1,harness:c.harness,
     ...(startsWithoutMemory ? {privacyContextReset:true} : {}),
+    ...(['search','report'].includes(research.mode) ? {research:{mode:research.mode,actions:[]}} : {}),
     taskWorkspace:c.cwd || projectFor(c)?.directory || (c.projectId ? '本机项目工作目录' : '本机默认工作目录'),
     ...(connection ? {providerId:connection.id,providerName:connection.name,providerRevision:connection.revision,model:c.model} : {}),
     note:attachments.length ? '正在将 '+attachments.length+' 份材料交给 '+provider(c.harness).name+'…' : '',
@@ -989,6 +1002,7 @@ async function startTurn(c,{text,attachments,previousId,retryQuestion,replay = f
   c.messages.push(reply);
   c.headId = reply.id;
   if (!replay && !queueId) {
+    window.CognixResearch.clear(c);
     c.draft = '';
     pendingFiles.delete(c.id);
   }
@@ -1001,6 +1015,14 @@ async function startTurn(c,{text,attachments,previousId,retryQuestion,replay = f
   if (c === selected()) render();
   else {renderSidebar();CognixTasks.sync();}
   const request = {runId:id,chatId:c.id,harness:c.harness,prompt};
+  if (c.harness === 'codex') {
+    if (research.mode !== 'native') request.researchMode = research.mode === 'off' ? 'disabled' : 'live';
+    if (research.browserTool) request.browserTool = research.browserTool;
+    if (sessionId && parent.browserToolRegistered) {
+      request.browserToolRegistered = true;
+      reply.browserToolRegistered = true;
+    }
+  }
   if (c.projectId) request.projectId=c.projectId;
   if (images.length) request.images = images;
   if (c.cwd) request.cwd=c.cwd;
@@ -1024,6 +1046,7 @@ function updateSidebarButton() {
   $('toggleSidebar').setAttribute('aria-expanded',String(open));$('sidebarShade').hidden=!isNarrow.matches || !open;
 }
 function wire() {
+  window.CognixResearch.wire();
   document.addEventListener('cognix:language',() => {
     if (!selected()) return;
     const thread = $('thread'), top = thread.scrollTop, focused = document.activeElement;

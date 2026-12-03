@@ -63,6 +63,7 @@ fn probe() {
 struct Options {
     harness: String,
     provider_protocol: Option<String>,
+    web_search: Option<String>,
     model: Option<String>,
     session: Option<String>,
     images: Vec<String>,
@@ -91,6 +92,7 @@ impl Options {
             match flag.as_str() {
                 "--harness" => options.harness = value,
                 "--provider-protocol" => options.provider_protocol = Some(value),
+                "--web-search" if matches!(value.as_str(), "live" | "disabled") => options.web_search = Some(value),
                 "--model" if value.chars().all(|c| c.is_ascii_alphanumeric() || "._:/@+-".contains(c)) => {
                     options.model = Some(value);
                 }
@@ -102,6 +104,9 @@ impl Options {
         }
         if !discovery::IDS.contains(&options.harness.as_str()) {
             return Err("请选择支持的 CLI".into());
+        }
+        if options.web_search.is_some() && options.harness != "codex" {
+            return Err("当前仅支持为 Codex 设置检索模式".into());
         }
         if options.ephemeral && (options.harness != "codex" || options.session.is_some()) {
             return Err("临时运行需要新的 Codex 会话".into());
@@ -146,6 +151,9 @@ impl Options {
             }
         }
         if self.harness == "codex" {
+            if let Some(mode) = &self.web_search {
+                args.extend(["-c".into(), format!("web_search={}", quote(mode))]);
+            }
             if self.ephemeral {
                 args.extend(["--ephemeral".into(), "--sandbox".into(), "read-only".into()]);
             }

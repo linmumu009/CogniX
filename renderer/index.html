@@ -11,6 +11,7 @@
   <link rel="stylesheet" href="./projects.css">
   <link rel="stylesheet" href="./project-context.css">
   <link rel="stylesheet" href="./answer-results.css">
+  <link rel="stylesheet" href="./research.css">
   <link rel="stylesheet" href="./artifact-comments.css">
   <link rel="stylesheet" href="./whiteboard.css">
   <link rel="stylesheet" href="./history.css">
@@ -34,6 +35,7 @@
   <script defer src="./rich-preview.js"></script>
   <script defer src="./markdown.js"></script>
   <script defer src="./answer-results.js"></script>
+  <script defer src="./research.js"></script>
   <script defer src="./artifact-comments.js"></script>
   <script defer src="./conversation.js"></script>
   <script defer src="./library.js"></script>
@@ -75,6 +77,7 @@
       <button class="nav-action" id="newTemporaryChat" aria-haspopup="dialog"><i data-icon="chat"></i><span>临时聊天</span></button>
       <button class="nav-action" id="searchChats"><i data-icon="search"></i><span>搜索对话</span><kbd id="keyHint">Ctrl K</kbd></button>
       <button class="nav-action" id="openLibrary"><i data-icon="layers"></i><span>资料库</span></button>
+      <button class="nav-action" id="openBrowser"><i data-icon="globe"></i><span>网页浏览器</span></button>
       <button class="nav-action" id="openTasks" aria-haspopup="dialog"><i data-icon="list"></i><span>任务运行</span><small id="taskCount" hidden></small></button>
       <button class="nav-action" id="openProjects" aria-haspopup="dialog" title="管理项目与 Space"><i data-icon="folder"></i><span id="currentProjectLabel">项目与 Space</span></button>
       <div id="historyHeading" class="history-heading">历史对话</div>
@@ -135,6 +138,7 @@
               <button type="button" id="pickHarness" class="tool-pill" aria-haspopup="dialog"><span class="provider-mark" id="currentMark">C</span><span id="currentHarness">Codex</span><i data-icon="chevron-down"></i></button>
               <span class="tool-divider"></span>
               <button type="button" id="pickModel" class="tool-pill model-pill" aria-haspopup="dialog"><i data-icon="layers"></i><span id="currentModel">默认模型</span><i data-icon="chevron-down"></i></button>
+              <button type="button" id="researchOptions" class="tool-pill" aria-haspopup="dialog" aria-label="本轮网页工具" title="本轮网页工具"><i data-icon="globe"></i><span id="researchLabel">网页工具</span></button>
               <button id="send" type="submit" aria-label="发送消息" title="发送消息" disabled><i data-icon="arrow-up"></i></button>
             </div>
           </form>

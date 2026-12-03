@@ -113,6 +113,15 @@ Gemini CLI 会检查工作目录是否受信任。若它提示目录尚未信任
 
 每个账号注册独立保存，可以刷新目录、重新授权和断开。服务未提供工作区名称时，界面用连接编号区分注册。账号凭据保存在本机系统加密存储，桌面端为每轮 Codex app-server 请求准备当前授权。套餐模型目录来自该账号，单次推理的实际权限取决于套餐和模型。账号页提供 ChatGPT 用量和授权管理入口。[官方账号授权流程](https://developers.openai.com/siwc/token-sharing-open-source/sign-in) · [Codex app-server 接入](https://developers.openai.com/siwc/token-sharing-open-source/codex-app-server)
 
+### 浏览网页与研究
+
+1. 从聊天侧栏打开「网页浏览器」，输入 HTTP 或 HTTPS 地址。可以开多个标签、前进后退、收藏页面、查看历史和下载记录。保存下载时可选择本机位置。普通浏览窗口会记住这个聊天上次打开的标签。
+2. 在网页上选中文字，点「引用选文」将当时的网址和原文送回发起聊天的草稿。「引用标签」只附网址和标题。在「批注」中可给选文写笔记。发送后，即使网站改版，仍可从回答查看当时引用的文字。
+3. 用 Codex 时，从输入框的「网页工具」选择本轮联网检索或多来源报告。普通聊天默认沿用 Codex 的设置，也可针对本轮关闭 Codex 自带的搜索。在「扩展与助手」接入的 MCP 由对应扩展开关控制。报告会列出上游实际返回的查询与访问记录、回答所列链接和本轮附上的网页快照。从回复下的入口或命令面板的「研究记录」可以重新打开。所用模型连接须支持对应工具。其他智能体可以接收手工引用的网页材料。
+4. 要让 Codex 读取打开的网页或在页内定位文字，先在浏览器「权限」中允许当前标签，再在聊天的网页工具中为本轮选择它。关闭授权或离开页面会立即停止后续读取和定位，再次授权需重新选择。仍可手工浏览、复制和打开报告中的实时来源。0.13 以前的原生会话可以继续检索，在新聊天或分支中可使用标签工具。
+
+单聊和全量备份包含已发网页快照及研究记录。浏览器的 Cookie、站点权限和标签授权仅在本机管理。关闭聊天历史后手工查看来源会使用独立的临时浏览分区。
+
 ### 从回答查看来源和成果
 
 1. 打开回复中的 `[1]` 等编号，可以看到该轮实际发送的材料快照。「来源」汇总回答引用的材料和网页。点击网页链接可核对完整地址，在系统浏览器打开。
@@ -175,6 +184,8 @@ Windows 屏保占用前台时，可用 `verify-quick-chat.cjs --desktop-entry` �
 17 的 Windows 验收使用 `scripts/verify-privacy-data.cjs`、`scripts/verify-privacy-memory.cjs` 和 `scripts/verify-temporary.cjs`。脚本在独立测试档案中验证双向导出/还原操作、跨窗清理、记忆选用和临时对话的磁盘边界。指定 `COGNIX_REVIEW_EXE` 可以验证打包程序。
 
 12 的桌面验收脚本为 `node scripts/verify-extensions.cjs`，支持用 `COGNIX_REVIEW_EXE` 指定便携版。`node scripts/verify-codex-extensions.cjs` 通过真实 Codex 检查本地工具回执、原生会话撤销、技能、插件和回环 OAuth。`node scripts/verify-cli-extensions.cjs` 使用另外三家官方 CLI、本地 MCP 服务和可控模型端点。
+
+08 的 Windows 验收使用 `node scripts/verify-browser.cjs` 检查浏览器，使用 `node scripts/verify-research.cjs` 检查随包 Codex、两个本地网页、撤权和单聊迁移。`node scripts/verify-research-live-mcp.cjs` 让 Codex 向公网 OpenAI Docs MCP 发起查询、读取文档，再从报告打开原文。该脚本用本地模型测试端点选择工具和生成回答模板。以上均支持 `COGNIX_REVIEW_EXE`。`node scripts/verify-research-live.cjs --page-only` 会打开 RFC Editor 公共页面，`--live` 需要本机已登录、可用且支持联网检索的 Codex 模型连接。
 
 ## 打包 Windows 版
 

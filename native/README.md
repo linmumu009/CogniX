@@ -12,6 +12,8 @@ Electron 为每轮请求启动一个 Rust 进程。Rust 选择官方 CLI，设�
 | Qwen Code | `qwen --output-format stream-json`，通过管道输入 | `--resume <id>` | 助手消息文本块与原生 `/goal` 的目标状态 |
 | Step Code | `step --mode json`，通过管道输入 | `--session <id>` | 文本增量或完成的助手消息 |
 
+Codex 的实时检索与显式关闭分别使用 `web_search=live`、`web_search=disabled`。对 app-server，主进程在本轮的 `thread/start` 或 `thread/resume` 上传入配置。对 exec，Rust 桥接接受 `--web-search live` 或 `--web-search disabled`；省略时沿用 CLI 设置。0.117.0 的新线程还会登记 `cognix_read_page` 客户端工具。每次读取或页内定位都要通过主进程对本轮所选标签与当前授权的检查。MCP 的启停沿用对应连接的原生配置。
+
 原生 CLI 路线接受可选的 `--model <id>`。留空时采用 CLI 当前配置。桌面模型连接由主进程校验协议、提供商地址和所选模型，再交给对应的官方 CLI。ChatGPT 授权的目标固定为 OpenAI Responses，app-server 每轮使用当前账号的有效访问令牌。CogniX 仅采用明确返回的会话 ID 继续对话。Step Code 需要输出包含该 ID 的会话头才能使用原生恢复。
 
 已核实版本的 app-server 支持 `turn/steer`、`turn/interrupt`、单次命令与文件修改审批，以及补充回答。文件和网络权限请求会显示完整范围，允许后在本轮有效。CLI 提供的计划、工具输出和子任务状态均可回看。Qwen 的持续目标保存在其原生会话里，桌面解码 `goal_state` 的状态、目标说明、消耗及暂停原因。

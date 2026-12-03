@@ -13,7 +13,7 @@
     } catch { return null; }
   }
 
-  function showWeb(url, title, excerpt) {
+  function showWeb(url, title, excerpt, chat) {
     openModal(t('网页来源','Web source'), body => {
       const status = element('p','form-error');
       status.setAttribute('role','alert');
@@ -28,6 +28,16 @@
       });
       const actions = element('div','dialog-actions');
       actions.append(button(t('取消','Cancel'),'dialog-btn',closeModal),open);
+      if (window.CognixResearch && chat) {
+        const live = button(t('在内置浏览器查看','View in built-in browser'),'dialog-btn',async () => {
+          live.disabled = true;
+          try {await window.CognixResearch.openBrowser(chat,url.href);if (live.isConnected) closeModal();}
+          catch (error) {status.textContent = cleanError(error);}
+          finally {live.disabled = false;}
+        });
+        live.id = 'openLiveSource';
+        actions.append(live);
+      }
       body.append(status,actions);
     });
   }
@@ -252,7 +262,7 @@
         if (file.format === 'url') {
           const [address,...excerpt] = (file.text || '').split('\n');
           const url = webAddress(address);
-          if (url) { showWeb(url,file.name,excerpt.join('\n').trim()); return; }
+          if (url) { showWeb(url,file.name,excerpt.join('\n').trim(),chat); return; }
         }
         showAttachment(file,chat,true);
       };
@@ -261,7 +271,7 @@
 
     function link(label, raw) {
       const url = webAddress(raw);
-      if (url) return reference(url.href,url.href,label,() => showWeb(url,label),'answer-link');
+      if (url) return reference(url.href,url.href,label,() => showWeb(url,label,'',chat),'answer-link');
       let relative = raw;
       try { relative = decodeURIComponent(raw); } catch { /* A literal percent is valid in a file name. */ }
       relative = relative.replaceAll('\\','/').replace(/^\.\//,'');
@@ -304,5 +314,5 @@
       content.append(group);
     }
   }
-  window.CognixAnswerResults = Object.freeze({render,sync});
+  window.CognixAnswerResults = Object.freeze({render,sync,webAddress,showWeb});
 })();

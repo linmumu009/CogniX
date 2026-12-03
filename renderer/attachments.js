@@ -125,6 +125,16 @@ function showAttachment(attachment, chat, historical = false) {
       }).catch(error => {feedback.textContent = error.message;});
     }
     const actions = element('div','dialog-actions');
+    if (attachment.format === 'url' && window.CognixResearch) {
+      const url = window.CognixAnswerResults.webAddress(attachment.text?.split('\n')[0]);
+      if (url) {
+        const live = button(materialText('在内置浏览器查看','View in built-in browser'),'dialog-btn',async () => {
+          try {await window.CognixResearch.openBrowser(chat,url.href);if (live.isConnected) closeModal();}
+          catch (error) {feedback.textContent = error.message;}
+        });
+        live.id = 'openLiveSource';actions.append(live);
+      }
+    }
     const context = attachment.projectContext;
     if (context) body.append(element('p','modal-note',context.key === 'personal' ? materialText('选自个人记忆。','From personal memory.') : materialText('选自项目「'+context.projectName+'」。','From project “'+context.projectName+'”.')));
     if (context?.source) {
@@ -209,6 +219,10 @@ function addPage(chat) {
     excerpt.placeholder = materialText('粘贴要引用的网页选文（可选）','Paste selected text from the page (optional)'); excerpt.setAttribute('aria-label',materialText('网页选文','Selected page text'));
     const error = element('div','form-error'); error.setAttribute('role','alert');
     const submit = element('button','dialog-btn primary',materialText('添加引用','Add reference')); submit.type = 'submit';
+    if (window.CognixResearch) body.append(button(materialText('从内置浏览器选择标签或选文','Choose a tab or selection in the browser'),'dialog-option',async () => {
+      try {await window.CognixResearch.openBrowser(chat);if (form.isConnected) closeModal();}
+      catch (e) {error.textContent = e.message;}
+    }));
     form.append(element('p','modal-note',materialText('发送下方的网址和选文。也可以从浏览器拖入网址。','Send the URL and selected text below. You can also drag a URL from your browser.')),url,excerpt,error,submit);
     form.onsubmit = event => {
       event.preventDefault();

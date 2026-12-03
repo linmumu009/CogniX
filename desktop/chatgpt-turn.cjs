@@ -5,6 +5,8 @@ const readline = require('node:readline');
 const {version} = require('../package.json');
 const {trackSteps} = require('./codex-steps.cjs');
 const {createInteractions} = require('./codex-interaction.cjs');
+const {researchEvent} = require('../native/events.cjs');
+const {pageTool,readBrowserTool} = require('./research-browser-tool.cjs');
 
 const providerName = 'openai_chatgpt_plan';
 const apiBase = 'https://api.openai.com/v1';
@@ -42,6 +44,7 @@ function launchChatGPTTurn(paths, request, cwd, emit, imagePaths, killTree) {
   let diagnostic = '';
   const streamed = new Set();
   const interactive = Boolean(paths.interactiveCodex);
+  const browserTool = interactive && !paths.ephemeral ? paths.browserTool : null;
   const controls = new Map();
   let controlId = 10, announced = false;
   function send(message,confirm) {
@@ -104,6 +107,13 @@ function launchChatGPTTurn(paths, request, cwd, emit, imagePaths, killTree) {
   function handle(message) {
     if (message.method && message.id != null) {
       const p = message.params;
+      if (message.method === 'item/tool/call' && p?.tool === pageTool.name) {
+        const active = () => Boolean(turnRequested && turnId && !terminal && p.threadId === threadId && p.turnId === turnId);
+        void readBrowserTool(browserTool,p.arguments,active).then(result => {
+          if (!terminal && !child.stdin.destroyed && child.stdin.writable) send({id:message.id,result});
+        });
+        return;
+      }
       return interactions.request(message,interactive && turnId && p?.turnId === turnId && p.threadId === threadId);
     }
     if (message.id != null) {
@@ -126,6 +136,8 @@ function launchChatGPTTurn(paths, request, cwd, emit, imagePaths, killTree) {
         else if (paths.providerProtocol) params.modelProvider = 'cognix';
         if (interactive) Object.assign(params,{approvalPolicy:'on-request',approvalsReviewer:'user',
           config:{'features.default_mode_request_user_input':true}});
+        if (request.researchMode) params.config = {...params.config,web_search:request.researchMode};
+        if (browserTool && !request.sessionId) params.dynamicTools = [pageTool];
         if (request.sessionId) params.threadId = request.sessionId;
         call(2, request.sessionId ? 'thread/resume' : 'thread/start', params);
       } else if (message.id === 2) {
@@ -136,7 +148,13 @@ function launchChatGPTTurn(paths, request, cwd, emit, imagePaths, killTree) {
         if (!validSession(threadId) || (request.sessionId && threadId !== request.sessionId)) {
           return fail('Codex 返回了无效的对话标识。');
         }
-        emit({type:'session',sessionId:threadId});
+        const registered = browserTool && (!request.sessionId || request.browserToolRegistered === true);
+        emit({type:'session',sessionId:threadId,...(registered && {browserToolRegistered:true})});
+        if (browserTool && request.sessionId && !registered) {
+          Promise.resolve().then(() => browserTool.list()).then(grants => {
+            if (!terminal && grants.length) emit({type:'status',text:'此旧原生会话未登记网页工具。请新建对话或从这里继续后再读取标签。'});
+          }).catch(() => {});
+        }
         const input = [{type:'text',text:request.prompt}, ...imagePaths.map(path => ({type:'localImage',path}))];
         turnRequested = true;
         call(3,'turn/start',{threadId,input});
@@ -151,6 +169,10 @@ function launchChatGPTTurn(paths, request, cwd, emit, imagePaths, killTree) {
     const current = params.turnId || params.turn?.id;
     if (turnId && current && current !== turnId) return;
     const item = params.item;
+    if (method === 'item/started' || method === 'item/completed') {
+      const event = researchEvent(item,method === 'item/completed' ? 'done' : 'running');
+      if (event) emit(event);
+    }
     if (interactive) {
       updateSteps(method,params);
       if (method === 'item/started' || method === 'item/completed') interactions.remember(item);
@@ -201,7 +223,7 @@ function launchChatGPTTurn(paths, request, cwd, emit, imagePaths, killTree) {
   }));
   child.once('spawn', () => {
     if (!terminal) call(1,'initialize',{clientInfo:{name:'CogniX',title:'CogniX',version},
-      ...(interactive && {capabilities:{experimentalApi:true}})});
+      ...((interactive || browserTool) && {capabilities:{experimentalApi:true}})});
   });
   return {
     closed,

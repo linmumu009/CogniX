@@ -147,6 +147,7 @@ class PrivacyData {
       db.exec('COMMIT');
     } catch (error) {db.exec('ROLLBACK');throw error;}
     if (all) {
+      await this.browser?.clear();
       if (this.presets) await this.presets.edit(rows => {rows.length = 0;});
       const host = this.terminals;
       await (host.ready ||= host.load().catch(error => {host.ready=null;throw error;}));

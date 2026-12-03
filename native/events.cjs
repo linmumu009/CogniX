@@ -10,6 +10,73 @@ function errorMessage(value, fallback) {
   return fallback;
 }
 
+function sourceUrl(value) {
+  try {
+    if (typeof value !== 'string' || value.length > 4096) return;
+    const url = new URL(value);
+    if (['https:','http:'].includes(url.protocol) && !url.username && !url.password) return url.href;
+  } catch { /* Some providers use opaque source IDs rather than URLs. */ }
+}
+
+// Record the upstream's returned result URLs, never infer successful
+// retrieval from the prompt or the final answer. The MCP server name is
+// user-configurable, so retain it and the exact tool name for provenance.
+function docsSearchRecord(item,status) {
+  const search = item.tool === 'search_openai_docs';
+  if (!search && item.tool !== 'fetch_openai_doc') return null;
+  const args = item.arguments || {};
+  const record = {type:'research',id:item.id,action:search ? 'search' : 'open',via:'mcp',
+    server:String(item.server || '').slice(0,100),tool:item.tool,
+    queries:search && typeof args.query === 'string' ? [args.query.slice(0,600)] : [],
+    status:item.error || item.status === 'failed' ? 'error':status};
+  if (!search) {
+    const url = sourceUrl(args.url);
+    if (url) record.url = url;
+  } else if (record.status === 'done') {
+    const sources = new Set();
+    function collect(result) {
+      if (!Array.isArray(result?.hits)) return;
+      for (const hit of result.hits.slice(0,20)) {
+        const url = sourceUrl(hit?.url);
+        if (url && sources.size < 20) sources.add(url);
+      }
+    }
+    collect(item.result?.structuredContent || item.result?.structured_content);
+    for (const block of (Array.isArray(item.result?.content) ? item.result.content : []).slice(0,6)) {
+      if (block?.type !== 'text' || typeof block.text !== 'string' || block.text.length > 512000) continue;
+      try { collect(JSON.parse(block.text)); } catch { /* Plain-text tool diagnostics carry no result catalog. */ }
+    }
+    if (sources.size) record.sources = [...sources];
+  }
+  return record;
+}
+
+// Exec JSON and app-server name the same native item differently. Search
+// queries and opened pages are evidence from the CLI, independent of links
+// the model may later put in its answer.
+function researchEvent(item, status) {
+  if (typeof item?.id !== 'string' || !item.id || item.id.length > 200) return null;
+  if (['mcpToolCall','mcp_tool_call'].includes(item.type)) return docsSearchRecord(item,status);
+  if (!['webSearch','web_search'].includes(item.type)) return null;
+  const native = item.action || {};
+  const rawQueries = [item.query,native.query,...(Array.isArray(native.queries) ? native.queries.slice(0,12) : [])];
+  const queries = [...new Set(rawQueries.filter(q => typeof q === 'string' && q.trim()).map(q => q.trim().slice(0,600)))];
+  const kind = native.type;
+  const action = ['openPage','open_page'].includes(kind) ? 'open' :
+    ['findInPage','find_in_page','find'].includes(kind) ? 'find' :
+    kind === 'search' || (!kind && queries.length) ? 'search' : 'unknown';
+  const record = {type:'research',id:item.id,action,queries:action === 'search' ? queries : [],
+    status:item.status === 'failed' ? 'error' : status};
+  // Exec 0.117 collapses open/find to "other" and puts the address in
+  // query. Keep the address without claiming which action took place.
+  if (action !== 'search') {
+    const url = sourceUrl(native.url || (kind === 'other' ? item.query : null));
+    if (url) record.url = url;
+    if (action === 'find' && typeof native.pattern === 'string') record.pattern = native.pattern.slice(0,600);
+  }
+  return record;
+}
+
 // Consume exactly one provider turn. Only normalized display events cross the renderer boundary.
 function createDecoder(harness,{goalCommand = false} = {}) {
   let receivedText = false;
@@ -102,6 +169,8 @@ function createDecoder(harness,{goalCommand = false} = {}) {
         if (['item.started','item.updated','item.completed'].includes(event.type) && event.item?.id) {
           const item = event.item;
           const done = event.type === 'item.completed';
+          const research = researchEvent(item,done ? 'done' : 'running');
+          if (research) output.push(research);
           const types = {command_execution:'执行命令',file_change:'文件修改',mcp_tool_call:item.tool,
             web_search:'搜索网页',todo_list:'执行计划',collab_tool_call:'子任务'};
           if (Object.hasOwn(types,item.type)) {
@@ -183,4 +252,4 @@ function createDecoder(harness,{goalCommand = false} = {}) {
   };
 }
 
-module.exports = { createDecoder };
+module.exports = {createDecoder,researchEvent};

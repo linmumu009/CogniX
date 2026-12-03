@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="color-scheme" content="light dark"><title>CogniX · 网页浏览器</title>
+<link rel="stylesheet" href="browser-shell.css"><script defer src="browser-shell.js"></script></head>
+<body><header id="chrome">
+  <div class="strip"><span id="brand" lang="en">CogniX</span><nav id="tabs" aria-label="标签"></nav><button id="newTab" title="新标签" data-title="New tab">＋</button><span id="private" hidden data-en="Temporary">临时</span></div>
+  <div class="location">
+    <button id="back" title="后退" data-title="Back">←</button><button id="forward" title="前进" data-title="Forward">→</button>
+    <button id="reload" title="重新加载" data-title="Reload">↻</button>
+    <form id="addressForm"><input id="address" aria-label="网页地址" placeholder="输入网页地址" autocomplete="off" spellcheck="false"><button type="submit" data-en="Go">前往</button></form>
+    <button id="bookmark" title="添加或取消书签" data-title="Toggle bookmark">☆</button>
+  </div>
+  <div class="actions">
+    <button id="referencePage" data-en="Cite tab">引用标签</button><button id="referenceSelection" data-en="Cite selection">引用选文</button>
+    <button id="copy" data-en="Copy">复制</button><div class="separator"></div>
+    <button data-panel="bookmarks" data-en="Bookmarks">书签</button><button data-panel="history" data-en="History">历史</button>
+    <button data-panel="downloads" data-en="Downloads">下载</button><button data-panel="notes" data-en="Notes">批注</button>
+    <button data-panel="permissions" data-en="Permissions">权限</button>
+  </div>
+  <div id="status" role="status" hidden></div>
+</header>
+<main id="newPage"><h1 data-en="New tab">新标签页</h1><p data-en="Enter a website address, or open a bookmark.">输入网页地址，或从书签打开网页。</p></main>
+<aside id="panel" hidden><div class="panel-title"><h2 id="panelTitle"></h2><button id="closePanel" title="关闭面板" data-title="Close panel">×</button></div><div id="panelBody"></div></aside>
+</body></html>

@@ -207,6 +207,8 @@
       ['新建临时聊天','仅在此窗口保留',() => window.CognixTemporary.open()],
       ['隐私与数据','历史、记忆和备份',() => window.CognixPrivacy.open()],
       ['打开代码工作区','文件、Git、轮次审阅和终端',() => window.CognixWorkspace.open()],
+      ['网页浏览器','浏览、批注与引用',() => window.CognixResearch.openBrowser(selected())],
+      ['研究记录','检索过程、报告与来源',() => window.CognixResearch.history()],
       ['搜索对话','Ctrl+K',searchChats],
       ['查看任务运行','进度、待处理与运行记录',() => CognixTasks.open()],
       ['选择模型','供应商和账号',editModel],

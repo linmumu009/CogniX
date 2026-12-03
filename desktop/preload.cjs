@@ -3,6 +3,19 @@
 const { contextBridge, ipcRenderer } = require('electron');
 
 contextBridge.exposeInMainWorld('cognix', {
+  browser:{
+    open:options => ipcRenderer.invoke('browser:open',options),
+    grants:context => ipcRenderer.invoke('browser:grants',context),
+    onReference(listener) {
+      const receive = async (_event,{id,chatId,attachment}) => {
+        let error;
+        try {await listener({chatId,attachment});} catch (e) {error = e?.message || '无法保存网页引用。';}
+        await ipcRenderer.invoke('browser:received',id,error);
+      };
+      ipcRenderer.on('browser:reference',receive);
+      return () => ipcRenderer.off('browser:reference',receive);
+    },
+  },
   extensions:{
     list:context => ipcRenderer.invoke('extensions:list',context),
     change:(context,operation) => ipcRenderer.invoke('extensions:change',context,operation),

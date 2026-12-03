@@ -3,6 +3,7 @@
 const {createHash} = require('node:crypto');
 const path = require('node:path');
 const {validateAttachment,maxFileBytes} = require('./files.cjs');
+const {sourceURL} = require('./artifacts.cjs');
 
 const hash = bytes => createHash('sha256').update(bytes).digest('hex');
 const fail = label => {throw new Error('备份内容无效：'+label);};
@@ -75,6 +76,33 @@ function historicalStep(s,index) {
     ...(s.at ? {at:num(s.at,'时间')} : {})};
 }
 
+function historicalResearch(value) {
+  record(value,'研究记录');
+  if (!['search','report'].includes(value.mode)) fail('研究模式');
+  const items = array(value.actions,'研究步骤');
+  if (items.length > 100) fail('研究步骤过多');
+  return {mode:value.mode,actions:items.map(item => {
+    record(item,'研究步骤');
+    if (!['search','open','find','unknown'].includes(item.action) ||
+        !['running','done','error'].includes(item.status)) fail('研究步骤状态');
+    const queries = array(item.queries || [],'查询');
+    if (queries.length > 16) fail('查询过多');
+    const action = {id:str(item.id,256,'研究步骤编号'),action:item.action,
+      queries:queries.map(query => str(query,2048,'查询')),status:item.status === 'running' ? 'error' : item.status};
+    if (item.url) action.url = sourceURL(item.url);
+    if (item.pattern) action.pattern = str(item.pattern,2048,'页内查找');
+    if (item.via === 'mcp') {
+      action.via = 'mcp';
+      action.server = str(item.server,256,'检索服务');
+      action.tool = str(item.tool,256,'检索工具');
+      const sources = array(item.sources || [],'候选来源');
+      if (sources.length > 32) fail('候选来源过多');
+      action.sources = [...new Set(sources.map(sourceURL))];
+    }
+    return action;
+  })};
+}
+
 function cleanChat(c, images, legacy) {
   record(c,'聊天');
   const result = {id:id(c.id),title:str(c.title,65536,'标题'),draft:str(c.draft || '',32*1024*1024,'草稿'),harness:harness(c.harness),
@@ -103,6 +131,7 @@ function cleanChat(c, images, legacy) {
       if (m.status === 'pending') message.note = '导出时尚在运行；已作为中断记录恢复。';
       for (const key of ['citationScheme','startedAt','finishedAt','omittedSteps']) if (m[key] != null) message[key] = num(m[key],key);
       if (m.timeline) message.timeline = array(m.timeline,'任务时间线').map(historicalStep);
+      if (m.research) message.research = historicalResearch(m.research);
       if (m.reviewId) message.reviewId = id(m.reviewId);
       if (m.artifacts) message.artifacts = array(m.artifacts,'成果').map(a=>({id:id(a.id),name:str(a.name,255,'成果名'),
         path:str(a.path || a.name,4096,'成果相对位置'),...(a.links ? {links:array(a.links,'成果链接').map(link=>str(link,2048,'链接'))} : {})}));

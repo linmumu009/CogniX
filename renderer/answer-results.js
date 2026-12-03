@@ -130,7 +130,7 @@
     $('canvas').classList.remove('answer-preview-open');
     if (!restoreFocus) return;
     const row = document.getElementById('message-' + messageId);
-    const replacement = [...(row?.querySelectorAll('.answer-artifact') || [])]
+    const replacement = [...(row?.querySelectorAll('[data-artifact-id]') || [])]
       .find(node => node.dataset.artifactId === artifactId);
     (opener.isConnected ? opener : replacement || $('thread')).focus({preventScroll:true});
   }
@@ -151,32 +151,66 @@
     return pre;
   }
 
-  function openArtifact(chat, message, artifact, opener) {
+  function previewFrame(chat,message,item,opener,onRefresh) {
     closePreview(false);
     const pane = element('aside','answer-preview');
     pane.id = 'answerPreview';
     pane.setAttribute('aria-labelledby','answerPreviewTitle');
-    const title = element('h2','',artifact.name);
+    const title = element('h2','',item.name);
     title.id = 'answerPreviewTitle';
     title.tabIndex = -1;
     const heading = element('div','answer-preview-head');
     const close = iconButton('x',t('关闭预览','Close preview'),'icon-btn',() => closePreview());
-    const refresh = iconButton('refresh',t('刷新','Refresh'),'icon-btn',() => load());
+    const refresh = iconButton('refresh',t('刷新','Refresh'),'icon-btn',onRefresh);
     heading.append(title,refresh,close);
-    const location = element('p','answer-preview-path',artifact.path);
+    const location = element('p','answer-preview-path',item.path);
     const body = element('div','answer-preview-body');
     const feedback = element('p','answer-preview-status');
     feedback.setAttribute('role','status');
     const toolbar = element('div','answer-preview-actions');
-    pane.append(heading,location,body,feedback,toolbar,renderArtifactComments(artifact.id));
+    pane.append(heading,location,body,feedback,toolbar);
     const canvas = $('canvas');
     canvas.append(pane);
     canvas.classList.add('answer-preview-open');
-    currentPreview = {pane,chatId:chat.id,messageId:message.id,artifactId:artifact.id,opener};
+    currentPreview = {pane,chatId:chat.id,messageId:message.id,artifactId:item.id,opener};
     pane.addEventListener('keydown', event => {
       if (event.key === 'Escape') { event.preventDefault(); closePreview(); }
     });
     title.focus({preventScroll:true});
+    return {pane,body,feedback,toolbar,refresh,location};
+  }
+
+  function openImage(chat,message,image,opener) {
+    const info = {id:image.imageHash,name:image.name,path:t('保存在对话中的图片原件','Original image saved with this chat')};
+    const {pane,body,feedback,toolbar,refresh} = previewFrame(chat,message,info,opener,load);
+    async function load() {
+      refresh.disabled = true;toolbar.replaceChildren();body.replaceChildren();
+      feedback.textContent=t('正在读取图片…','Loading image…');
+      try {
+        const original = image.dataUrl ? image : await api.loadImage(image);
+        if (!pane.isConnected) return;
+        body.append(previewBody({name:image.name,preview:original}));
+        feedback.textContent = '';
+        for (const [label,action,success] of [
+          [t('保存到资料库','Save to library'),() => api.librarySave(original),t('已保存到本机资料库。','Saved to the local library.')],
+          [t('另存为…','Save as…'),() => api.media.saveImage(image),t('已另存副本。','Copy saved.')],
+        ]) {
+          toolbar.append(button(label,'dialog-btn',async () => {
+            toolbar.inert = true;
+            try {if (await action()) feedback.textContent = success;}
+            catch (error) {feedback.textContent = cleanError(error);}
+            finally {toolbar.inert = false;}
+          }));
+        }
+      } catch (error) {feedback.textContent=cleanError(error);}
+      finally {refresh.disabled = false;}
+    }
+    void load();
+  }
+
+  function openArtifact(chat, message, artifact, opener) {
+    const {pane,body,feedback,toolbar,refresh,location} = previewFrame(chat,message,artifact,opener,load);
+    pane.append(renderArtifactComments(artifact.id));
     let request = 0;
 
     async function load() {
@@ -314,5 +348,5 @@
       content.append(group);
     }
   }
-  window.CognixAnswerResults = Object.freeze({render,sync,webAddress,showWeb});
+  window.CognixAnswerResults = Object.freeze({render,sync,webAddress,showWeb,openImage});
 })();

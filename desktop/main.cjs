@@ -32,11 +32,15 @@ const {PrivacyData} = require('./privacy.cjs');
 const {TemporaryTurns} = require('./temporary-turn.cjs');
 const {ExtensionCenter,profileKey} = require('./extension-center.cjs');
 const {TaskPresets} = require('./task-presets.cjs');
+const {MediaHost} = require('./media-host.cjs');
+const {runImage,saveImage} = require('./media-images.cjs');
+const {transcribe,synthesize,listVoices} = require('./media-speech.cjs');
+const {negotiateRealtime} = require('./media-realtime.cjs');
 
 const root = path.resolve(__dirname, '..');
 const ui = path.join(root, 'renderer');
 const homeURL = 'app://cognix/index.html';
-const csp = "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
+const csp = "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; media-src 'self' blob:; font-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
 protocol.registerSchemesAsPrivileged([{scheme:'app', privileges:{standard:true, secure:true, supportFetchAPI:true}}]);
 
 let windows, system, shared, maintenance;
@@ -51,6 +55,7 @@ let modelTest;
 let workspace;
 let reviews, terminals;
 let privacy, temporary;
+let media;
 let browser;
 const pendingReferences = new Map();
 let extensions, presets, lastDetection;
@@ -141,10 +146,12 @@ function setupProtocol() {
   const allowClipboardWrite = (contents, permission, details) =>
     Boolean(windows.record(contents)) && contents?.getURL() === homeURL &&
     permission === 'clipboard-sanitized-write' && details?.isMainFrame !== false;
+  const localMediaOwner = contents => contents?.getURL() === homeURL ? windows.record(contents)?.id : null;
   session.defaultSession.setPermissionRequestHandler((contents, permission, callback, details) =>
-    callback(allowClipboardWrite(contents, permission, details)));
-  session.defaultSession.setPermissionCheckHandler((contents, permission, _origin, details) =>
-    allowClipboardWrite(contents, permission, details));
+    callback(allowClipboardWrite(contents, permission, details) ||
+      media.permits(localMediaOwner(contents),permission,details.requestingUrl,details,false)));
+  session.defaultSession.setPermissionCheckHandler((contents, permission, origin, details) =>
+    allowClipboardWrite(contents, permission, details) || media.permits(localMediaOwner(contents),permission,origin,details,true));
   session.defaultSession.on('will-download', event => event.preventDefault());
 }
 
@@ -180,6 +187,30 @@ function installHandlers() {
     });
   }
   const handle = (channel,fn) => withWindow(channel,(_entry,...args) => fn(...args));
+  withWindow('media:mic',async (entry,purpose,token) => {
+    if (windows.exiting || privacy.busy || entry.closing || !entry.win.isVisible()) return false;
+    return media.requestMic(entry.id,purpose,token,async () => {
+      const answer = await dialog.showMessageBox(entry.win,{
+        type:'question',title:shellText('CogniX · 麦克风','CogniX · Microphone'),
+        message:shellText('允许 CogniX 在本次操作中使用麦克风？','Allow CogniX to use the microphone for this action?'),
+        detail:shellText('停止或关闭窗口后会释放麦克风。内置浏览器的网页没有这项权限。',
+          'Stopping or closing the window releases the microphone. Web pages in the built-in browser have separate permissions.'),
+        buttons:[shellText('允许这一次','Allow once'),shellText('取消','Cancel')],defaultId:1,cancelId:1});
+      return answer.response === 0 && !windows.exiting && !entry.win.isDestroyed() && entry.win.isVisible();
+    });
+  });
+  withWindow('media:release',(entry,token) => media.releaseMic(entry.id,token));
+  withWindow('media:run',(entry,kind,request) => {
+    if (windows.exiting || privacy.busy || privacy.needsRecovery || entry.closing) throw new Error('当前窗口无法开始媒体操作。');
+    if (!privacy.prefs.historyEnabled && ['image','transcribe'].includes(kind))
+      throw new Error('请先启用普通对话记录，才能保存图片或听写草稿。');
+    return kind === 'image' ? privacy.mutate(() => media.run(entry,kind,request)) : media.run(entry,kind,request);
+  });
+  withWindow('media:cancel',(entry,kind) => media.cancel(entry.id,kind));
+  withWindow('media:save-image', (entry,attachment) => saveImage({attachment,state,chooseDestination:async name => {
+    const result = await dialog.showSaveDialog(entry.win,{defaultPath:name,title:shellText('图片另存为','Save image as')});
+    return result.canceled ? null : result.filePath;
+  }}));
   withWindow('browser:open',async (entry,{chatId,url} = {}) => {
     if (privacy.busy || windows.exiting) throw new Error('应用正在处理数据，请稍后重试。');
     if (!(await shared.read()).chats.some(chat => chat.id === chatId)) throw new Error('请先保存当前对话。');
@@ -376,12 +407,12 @@ function installHandlers() {
   });
   catalogChange('providers:save','providers', async (draft, id) => {
     const result = await providers.save(draft,id);
-    if (id) await extensions.cancelAuthorization(id);
+    if (id) await Promise.all([extensions.cancelAuthorization(id),media.stopProvider(id)]);
     return result;
   });
   catalogChange('providers:remove','providers', async id => {
     const result = await providers.remove(id);
-    await extensions.cancelAuthorization(id);return result;
+    await Promise.all([extensions.cancelAuthorization(id),media.stopProvider(id)]);return result;
   });
   handle('providers:discover', (draft,id) => maintenance.track('catalog',{providerId:id || draft?.id,protocol:draft?.protocol},
     () => providers.discover(draft,id)));
@@ -628,10 +659,12 @@ if (!app.requestSingleInstanceLock({launchArgs})) {
       canHideMain:() => Boolean(system.tray),
       ownsRun:id => shared.hasOwner(id) || [...runs.values()].some(turn => turn.owner === id),
       onHide:entry => {
+        void media.stop(entry.id);
         void temporary.stop(entry.id).catch(() => {});
         windows.navigate(entry,{type:'endTemporary'});
       },
-      onQuit:() => app.quit(), onClose:entry => {browser.closeOwner(entry.id);privacy.forget(entry.id);void temporary.stop(entry.id).catch(() => {});}, onCrash:async entry => {
+      onQuit:() => app.quit(), onClose:entry => {void media.stop(entry.id);browser.closeOwner(entry.id);privacy.forget(entry.id);void temporary.stop(entry.id).catch(() => {});}, onCrash:async entry => {
+        await media.stop(entry.id);
         browser.closeOwner(entry.id);
         privacy.forget(entry.id);
         await temporary.stop(entry.id).catch(() => {});
@@ -644,6 +677,17 @@ if (!app.requestSingleInstanceLock({launchArgs})) {
       },
     });
     await windows.init();
+    media = new MediaHost({resolve:(id,model) => providers.resolve(id,model),services:{
+      image:(owner,request,connection,signal) => runImage({owner,request,connection,signal,shared,state}),
+      transcribe:(_entry,request,connection,signal) => transcribe(connection,request,signal),
+      realtime:(_entry,request,connection,signal) => negotiateRealtime(connection,request,signal),
+      speech:(_entry,request,_connection,signal) => synthesize(request,signal),
+      voices:(_entry,_request,_connection,signal) => listVoices(signal),
+    },notify:id => {
+      const entry = windows.entries.get(id);
+      if (entry?.ready && !entry.win.isDestroyed() && !entry.win.webContents.isCrashed())
+        entry.win.webContents.send('media:stop');
+    }});
     browser = new ResearchBrowser({electron,dataDirectory:data,english:() => system?.english(),
       onReference:async ({ownerId,chatId,attachment}) => {
         const owner = windows.entries.get(ownerId);
@@ -681,7 +725,7 @@ if (!app.requestSingleInstanceLock({launchArgs})) {
         const saved = await Promise.all(windows.all().map(entry => windows.flush(entry)));
         if (saved.includes(false)) throw new Error('有窗口尚未保存草稿，请重试。');
       },
-      active:() => runs.size || shared.leases.size || shared.handoffs.size || temporary.busy ||
+      active:() => runs.size || shared.leases.size || shared.handoffs.size || temporary.busy || media.busy ||
         [...terminals.sessions.values()].some(s => s.info.status === 'running'),
       resetViews:async () => {
         windows.view = {};
@@ -693,7 +737,9 @@ if (!app.requestSingleInstanceLock({launchArgs})) {
       },
       changed:kind => {
         for (const entry of windows.all()) if (entry.ready && !entry.win.isDestroyed()) {
-          if (kind === 'preferences' && !privacy.prefs.historyEnabled) browser.closeOwner(entry.id);
+          if (kind === 'preferences' && !privacy.prefs.historyEnabled) {
+            browser.closeOwner(entry.id);void media.stop(entry.id);
+          }
           const contents = entry.win.webContents;
           contents.send('privacy:changed',{...privacy.prefs});
           if (kind !== 'preferences') {
@@ -733,7 +779,7 @@ if (!app.requestSingleInstanceLock({launchArgs})) {
     ending = true; windows.exiting = true;
     (async () => {
       chatgpt.cancel();
-      await Promise.all([stopRuns(),temporary.stopAll()]);
+      await Promise.all([stopRuns(),temporary.stopAll(),...windows.all().map(entry => media.stop(entry.id))]);
       if (privacy.operation) await privacy.operation.catch(() => {});
       await Promise.all([extensions.pending,presets.pending]);
       await extensions.cancelAuthorization();

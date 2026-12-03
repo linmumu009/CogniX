@@ -1,0 +1,12 @@
+.image-studio,.image-controls,.image-connections,.image-field {display:grid;gap:.55rem;min-width:0}
+.image-controls {border:0;margin:0;padding:0;gap:1rem}
+.image-choices {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.8rem}
+.image-references {display:flex;align-items:end;gap:.5rem}
+.image-references .image-field {flex:1}
+.image-studio [hidden] {display:none}
+.image-field > span {font-size:.88rem;font-weight:600}
+.image-prompt {min-height:6em;resize:vertical}
+.media-image-result {margin:.6rem 0;max-width:36rem}
+.media-image-preview {display:block;max-width:100%;padding:0;border:0;background:transparent;cursor:zoom-in}
+.media-image-preview img {display:block;min-width:3rem;min-height:3rem;max-width:100%;max-height:24rem;object-fit:contain;border-radius:.7rem}
+.image-result-actions {display:flex;flex-wrap:wrap;gap:.25rem .7rem;margin-top:.45rem}

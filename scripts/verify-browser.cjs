@@ -124,6 +124,9 @@ async function verify() {
     await expect.poll(()=>shell.evaluate(async()=>{const s=await browserControls.act({type:'info'});return s.live&&s.url;})).toBe(b.url+'retriable');
     await panel('history');await expect(shell.locator('#panelBody')).toContainText(b.url);
     await panel('bookmarks');await shell.locator('#panelBody button').first().click();await expect(shell.locator('#address')).toHaveValue(a.url);
+    // The address field updates before the WebContents commits the bookmarked
+    // document. Wait for its actual download link before issuing a click.
+    await expect.poll(() => remote(a.url,"Boolean(document.querySelector('a[download]'))").catch(()=>false)).toBe(true);
     // The Windows save dialog decision is isolated to a temporary path. The
     // DownloadItem, network response and bytes on disk are real.
     await app.evaluate(({dialog},file)=>{dialog.showSaveDialogSync=()=>file;},download);

@@ -288,14 +288,16 @@ function renderMessages() {
       }
       if (!m.inherited) {
         const actions = element('div','message-actions');
-        actions.append(messageAction(uiText('编辑消息'),() => reviseTurn(chat,m)));
+        const imageReply = path.find(reply => reply.parentId === m.id && window.CognixMediaImages?.isResult(reply));
+        actions.append(messageAction(uiText('编辑消息'),() => imageReply ? window.CognixMediaImages.retry(chat,imageReply) : reviseTurn(chat,m)));
         addVersionControls(actions,chat,m);
         body.append(actions);
       }
       row.append(body);
     } else {
       const p = provider(m.harness || chat.harness), label = element('div','message-label');
-      label.append(mark(p),element('span','',p.name));
+      if (window.CognixMediaImages?.isResult(m)) label.append(element('span','',uiText('图像服务','Image service')));
+      else label.append(mark(p),element('span','',p.name));
       if (m.providerId) label.append(element('span','history-label',(m.providerName || m.providerId)+' · '+m.model));
       if (m.inherited) label.append(element('span','history-label',uiText('来自原对话')));
       label.id = row.id+'-author';
@@ -350,6 +352,7 @@ function updateAssistant(row,chat,m) {
   content.classList.toggle('live',m.status === 'pending');
   if (m.status === 'pending' || !window.CognixMarkdown) content.textContent = m.text;
   else window.CognixAnswerResults.render(content,chat,m);
+  if (window.CognixMediaImages?.isResult(m)) window.CognixMediaImages.renderResult(content,chat,m);
   const runtimeNote = m.note || (m.status === 'pending' && !m.text ? uiText('正在等待回复…'):'');
   status.textContent = [m.contextNote,runtimeNote,m.artifactNote].filter(Boolean).join(' · ');
   status.classList.toggle('error',m.status === 'error');
@@ -374,10 +377,12 @@ function updateAssistant(row,chat,m) {
   if (m.reviewId) actions.append(messageAction(uiText('审阅本轮改动'),() => window.CognixWorkspace.open('review',m.reviewId)));
   if (!m.inherited) {
     const question = chat.messages.find(message => message.id === m.parentId);
-    if (question?.role === 'user') actions.append(messageAction(uiText('重试回复'),() => reviseTurn(chat,question,true)));
+    if (question?.role === 'user') actions.append(messageAction(uiText('重试回复'),() =>
+      window.CognixMediaImages?.isResult(m) ? window.CognixMediaImages.retry(chat,m) : reviseTurn(chat,question,true)));
     addVersionControls(actions,chat,m);
   }
   if (m.status === 'done' && m.text) {
+    actions.append(messageAction(uiText('朗读回答','Read aloud'),() => window.CognixSpeech.read(chat,m)));
     actions.append(messageAction(uiText('从这里继续'),() => chooseBranch(chat,m.id)));
     if (projectFor(chat) && !m.inherited) actions.append(messageAction(uiText('保存为项目来源'),e => saveProjectAnswer(chat,m,e.currentTarget)));
   }
@@ -405,6 +410,7 @@ function syncSend() {
 function sizePrompt() {const t = $('prompt');t.style.height = 'auto';t.style.height = Math.min(160,Math.max(55,t.scrollHeight)) + 'px';}
 function render() {
   const c = selected(); if (!c) return;
+  window.CognixMedia?.syncChat(c.id);
   const reading = document.activeElement?.closest('#messages .message');
   const readingOffset = $('thread').scrollTop;
   renderSidebar();
@@ -1046,6 +1052,7 @@ function updateSidebarButton() {
   $('toggleSidebar').setAttribute('aria-expanded',String(open));$('sidebarShade').hidden=!isNarrow.matches || !open;
 }
 function wire() {
+  window.CognixMedia?.wire();
   window.CognixResearch.wire();
   document.addEventListener('cognix:language',() => {
     if (!selected()) return;

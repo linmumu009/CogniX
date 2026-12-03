@@ -29,6 +29,10 @@
   <link rel="stylesheet" href="./preferences.css">
   <link rel="stylesheet" href="./privacy.css">
   <link rel="stylesheet" href="./extensions.css">
+  <link rel="stylesheet" href="./media.css">
+  <link rel="stylesheet" href="./media-images.css">
+  <link rel="stylesheet" href="./media-speech.css">
+  <link rel="stylesheet" href="./media-realtime.css">
   <script defer src="./localization.js"></script>
   <script defer src="./icons.js"></script>
   <script defer src="./math-assets/katex.min.js"></script>
@@ -61,6 +65,10 @@
   <script defer src="./workspace-terminal.js"></script>
   <script defer src="./workspace-review.js"></script>
   <script defer src="./workspace.js"></script>
+  <script defer src="./media.js"></script>
+  <script defer src="./media-images.js"></script>
+  <script defer src="./media-speech.js"></script>
+  <script defer src="./media-realtime.js"></script>
   <script defer src="./app.js"></script>
 </head>
 <body>
@@ -139,6 +147,7 @@
               <span class="tool-divider"></span>
               <button type="button" id="pickModel" class="tool-pill model-pill" aria-haspopup="dialog"><i data-icon="layers"></i><span id="currentModel">默认模型</span><i data-icon="chevron-down"></i></button>
               <button type="button" id="researchOptions" class="tool-pill" aria-haspopup="dialog" aria-label="本轮网页工具" title="本轮网页工具"><i data-icon="globe"></i><span id="researchLabel">网页工具</span></button>
+              <button type="button" id="openMedia" class="tool-pill" aria-haspopup="dialog" aria-label="图像与语音" title="图像与语音"><i data-icon="waveform"></i><span>图像与语音</span></button>
               <button id="send" type="submit" aria-label="发送消息" title="发送消息" disabled><i data-icon="arrow-up"></i></button>
             </div>
           </form>

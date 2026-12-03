@@ -132,6 +132,10 @@ function cleanChat(c, images, legacy) {
       for (const key of ['citationScheme','startedAt','finishedAt','omittedSteps']) if (m[key] != null) message[key] = num(m[key],key);
       if (m.timeline) message.timeline = array(m.timeline,'任务时间线').map(historicalStep);
       if (m.research) message.research = historicalResearch(m.research);
+      if (message.attachments?.some(file => file.kind === 'image')) {
+        if (['generate','edit','variation'].includes(m.imageOperation)) message.imageOperation=m.imageOperation;
+        if (['auto','1024x1024','1536x1024','1024x1536'].includes(m.imageSize)) message.imageSize=m.imageSize;
+      }
       if (m.reviewId) message.reviewId = id(m.reviewId);
       if (m.artifacts) message.artifacts = array(m.artifacts,'成果').map(a=>({id:id(a.id),name:str(a.name,255,'成果名'),
         path:str(a.path || a.name,4096,'成果相对位置'),...(a.links ? {links:array(a.links,'成果链接').map(link=>str(link,2048,'链接'))} : {})}));

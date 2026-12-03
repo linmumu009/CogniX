@@ -122,6 +122,17 @@ Gemini CLI 会检查工作目录是否受信任。若它提示目录尚未信任
 
 单聊和全量备份包含已发网页快照及研究记录。浏览器的 Cookie、站点权限和标签授权仅在本机管理。关闭聊天历史后手工查看来源会使用独立的临时浏览分区。
 
+### 图像与语音
+
+从输入框工具栏打开「图像与语音」。图像、听写和实时语音可以分别选用不同的媒体模型。先在「智能体管理 → 模型供应商」保存一个提供相应 OpenAI 兼容 API 的连接，并获取或手工加入模型 ID。每次开始前都能看到接收请求的供应商地址。媒体能力、授权、额度和费用取决于这条连接，Codex 的 ChatGPT 订阅登录仅用于相应的 Codex 聊天。
+
+- **图像**。选择「生成或编辑图片」，输入描述并选尺寸。编辑和变体可以使用本机图片、草稿图片或以前的生成结果。点回答中的图片可并排预览原件、另存 PNG、保存到资料库，或将其加入下一轮附件。文字草稿会保留，原图可随单聊备份迁移。[图像 API](https://developers.openai.com/api/docs/guides/image-generation)
+- **听写**。选择「听写到草稿」和麦克风，允许本次使用后开始录音。停止后，录音会发给选中的转写服务。转写失败时可以重试这段录音；成功后可修改文字，再用原聊天的智能体发送。取消会释放麦克风。[转写 API](https://developers.openai.com/api/docs/guides/speech-to-text)
+- **朗读**。在已有回答下点击「朗读回答」，选择 Windows 已安装的音色与播放设备。朗读在本机合成，可以随时停止。[Windows 语音合成](https://learn.microsoft.com/dotnet/api/system.speech.synthesis.speechsynthesizer)
+- **实时语音**。选择支持 Realtime WebRTC 的模型、音色与设备，点击开始通话。对方回答时可直接说话或点击打断，也可以静音或挂断。离开通话后可继续使用原文字草稿。实时通话按所选服务计量。[Realtime WebRTC](https://developers.openai.com/api/docs/guides/realtime-webrtc)
+
+听写与实时通话按窗口申请一次麦克风权限。停止、关窗或切换聊天会释放录音设备。08 的网页浏览器使用独立权限。在 Windows 禁用麦克风或设备不可用时，可继续使用文字聊天。
+
 ### 从回答查看来源和成果
 
 1. 打开回复中的 `[1]` 等编号，可以看到该轮实际发送的材料快照。「来源」汇总回答引用的材料和网页。点击网页链接可核对完整地址，在系统浏览器打开。
@@ -152,6 +163,8 @@ Gemini CLI 会检查工作目录是否受信任。若它提示目录尚未信任
 聊天、已发附件快照、资料库、项目、Space 页面和本机记忆保存在 Electron 用户数据目录。历史上只有文件名的记录会在重试前提示确认。发送的消息和附件会交给所选 CLI，并依照它的配置传给模型服务。各家 CLI 保留自己的登录态、工具权限与会话文件。
 
 ## 开发与验证
+
+09 的 Windows 桌面验收脚本为 `scripts/verify-media-images.cjs`、`scripts/verify-media-speech.cjs` 和 `scripts/verify-media-realtime.cjs`。分别用 Node 运行，可用 `COGNIX_REVIEW_EXE` 指定便携版。测试使用隔离数据目录、本地媒体端点、Windows 合成语音和 Chromium 虚拟音频设备。线上模型质量、真实账号额度和物理音响效果需在目标环境确认。
 
 Windows x64 开发需要 Node.js 22.13 或更高版本、Rust stable 和 MSVC C++ 构建工具。`npm ci` 安装锁定的本地文档解析依赖，便携版已包含这些依赖。
 

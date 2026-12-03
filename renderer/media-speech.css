@@ -1,0 +1,6 @@
+.speech-panel { padding: 16px; display: grid; gap: 12px; }
+.speech-panel fieldset { border: 0; padding: 0; margin: 0; min-width: 0; display: grid; gap: 10px; }
+.speech-panel label { display: grid; gap: 5px; }
+.speech-panel .speech-voice { width: 100%; color: var(--ink); background: var(--surface, transparent); padding: 6px; }
+.speech-panel .modal-note { margin: 0; }
+.speech-panel .dialog-actions { flex-wrap: wrap; }

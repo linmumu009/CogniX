@@ -88,6 +88,7 @@ class ResearchBrowser {
     if (this.sessions.has(partition)) return;
     const ses = this.e.session.fromPartition(partition);
     const allowed = (wc,permission,requesting,details) => {
+      if (['media','display-capture','speaker-selection'].includes(permission)) return false;
       const tab = wc && this.pages.get(wc.id);
       const origin = originOf(requesting);
       return Boolean(tab && tab.room.active === tab.id && !tab.failed && origin && origin === originOf(wc.getURL()) &&

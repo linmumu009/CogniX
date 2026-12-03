@@ -1,0 +1,7 @@
+#openMedia {color:var(--muted); flex-shrink:0}
+#openMedia svg {width:16px;height:16px}
+.media-field {display:grid;gap:5px;margin:6px 0;min-width:0}
+.media-field select {width:100%;min-width:0}
+.media-devices {display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));align-items:end;gap:4px 12px}
+.media-devices .message-action {justify-self:start}
+@media(max-width:860px) {#openMedia span {display:none}}

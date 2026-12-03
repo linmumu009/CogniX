@@ -3,6 +3,19 @@
 const { contextBridge, ipcRenderer } = require('electron');
 
 contextBridge.exposeInMainWorld('cognix', {
+  media:{
+    run:(kind,request) => ipcRenderer.invoke('media:run',kind,request),
+    cancel:kind => ipcRenderer.invoke('media:cancel',kind),
+    voices:() => ipcRenderer.invoke('media:run','voices',{}),
+    saveImage:attachment => ipcRenderer.invoke('media:save-image',attachment),
+    requestMic:(purpose,token) => ipcRenderer.invoke('media:mic',purpose,token),
+    releaseMic:token => ipcRenderer.invoke('media:release',token),
+    onStop(listener) {
+      const receive = () => listener();
+      ipcRenderer.on('media:stop',receive);
+      return () => ipcRenderer.off('media:stop',receive);
+    },
+  },
   browser:{
     open:options => ipcRenderer.invoke('browser:open',options),
     grants:context => ipcRenderer.invoke('browser:grants',context),

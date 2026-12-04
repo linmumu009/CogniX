@@ -340,6 +340,10 @@ function renderMentions() {
         try {
           const pick = await row.resolve();
           if (!current()) return;
+          if (pick.assistant) {
+            window.CognixExtensions.applyAssistant(chat,pick.assistant,original.slice(0,start)+original.slice(end));
+            return;
+          }
           replaceToken(pick.preset || pick.open ? '' : pick.text + ' ');
           if (pick.open) {window.CognixExtensions.open();return;}
           if (pick.preset) await window.CognixNavigation.startPreset(pick.preset);

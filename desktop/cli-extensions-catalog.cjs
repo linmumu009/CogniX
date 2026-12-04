@@ -65,6 +65,7 @@ function mcpRow(name,info,file,{h,user,blocked,disabled,reason,scope}) {
   if (includes.length) permissions.push('工具白名单：'+includes.slice(0,20).join('、'));
   if (excludes.length) permissions.push('工具排除：'+excludes.slice(0,20).join('、'));
   if (info.env || info.headers || info.oauth || info.bearer_token_env_var) permissions.push('附带环境变量或认证配置，登录状态由 CLI 确认');
+  if (h === 'gemini' && name.includes('_')) permissions.push('Gemini 0.71.1 的策略按首个下划线拆分服务名。需要按服务授权时，建议为该连接使用短横线名称。');
   const enabled = !blocked && !disabled;
   return makeRow('mcp',name,file,{enabled,description:scope+' · MCP 服务器',permissions,
     actions:user ? [...(h === 'stepcode' || blocked ? [] : [enabled ? 'disable':'enable']),'remove'] : [],

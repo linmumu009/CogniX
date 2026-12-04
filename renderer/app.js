@@ -772,7 +772,8 @@ function reviseTurn(chat, question, retry = false) {
       if (!text) {error.textContent = '请输入消息。';return;}
       void startTurn(chat,{
         text, attachments:includePrevious.checked ? attachments : regularFiles, previousId:question.parentId,
-        retryQuestion:retry && !earlierWorkspace && attachments.length === original.length ? question : null, replay:true,researchChoice:researchChoice(),
+        retryQuestion:retry && !earlierWorkspace && attachments.length === original.length ? question : null,
+        replay:true,previousAssistant:question.nativeAssistant,researchChoice:researchChoice(),
         onError:message => {error.textContent = message;},
       });
     });
@@ -912,7 +913,7 @@ function startQueuedTurn(chat,reply,onError = notice) {
   return startTurn(chat,{text:reply.queuedFollowup.text,attachments:[],previousId:reply.id,queueId:reply.queuedFollowup.id,onError});
 }
 
-async function startTurn(c,{text,attachments,previousId,retryQuestion,replay = false,queueId,scheduledRunId,researchChoice,onError = notice}) {
+async function startTurn(c,{text,attachments,previousId,retryQuestion,replay = false,previousAssistant,queueId,scheduledRunId,researchChoice,onError = notice}) {
   if (reservations.has(c.id) || activeIn(c.id) || (!queueId && !scheduledRunId && c !== selected())) return;
   if (window.CognixPrivacy?.settings.historyEnabled === false) {
     onError(uiText('历史记录已关闭。可在临时聊天中提问。','History is off. Use Temporary Chat to send a message.'));return;
@@ -969,13 +970,23 @@ async function startTurn(c,{text,attachments,previousId,retryQuestion,replay = f
     }
   }
   const history = sessionId || startsWithoutMemory ? [] : recentExchanges(before);
-  const prompt = window.CognixResearch.brief(research.mode,turnPrompt(userText,attachments,history));
+  const assistant = queueId || scheduledRunId ? null :
+    window.CognixExtensions.activeAssistant(c,text,replay ? previousAssistant || null : c.draftAssistant);
+  const instruction = assistant ? userText.slice(assistant.text.length).trimStart() : userText;
+  if (assistant && !instruction && !attachments.length) {
+    onError(uiText('请在助手调用后填写任务。','Add a task after the assistant invocation.'));return;
+  }
+  // Gemini's native @assistant selector must precede history, project context
+  // and any research instructions. Keep the reviewed user text in chat history.
+  const body = window.CognixResearch.brief(research.mode,turnPrompt(instruction,attachments,history));
+  const prompt = assistant ? assistant.text+' '+body : body;
   if (new TextEncoder().encode(prompt).byteLength > 4*1024*1024) {
     onError('消息和附件合计超过了 4 MB。');
     return;
   }
   const question = retryQuestion || {
     id:uid(),parentId:previousId,role:'user',text:userText,files:attachments.map(f=>f.name),
+    ...(assistant && {nativeAssistant:assistant}),
     ...(queueId ? {queuedFrom:queueId} : {}),
     ...(attachments.length ? {attachments} : {}),
   };
@@ -994,11 +1005,13 @@ async function startTurn(c,{text,attachments,previousId,retryQuestion,replay = f
   reservations.add(c.id);syncSend();
   try {
     if (!await save(true) || !state.chats.includes(c)) return;
+    if (assistant) await window.CognixExtensions.validateAssistant(assistant,c);
     const verified = await CognixStateSync.acknowledgedDraftImages(attachments,files(c));
     await api.reserveRun({chatId:c.id,runId:id,headId:expectedHead,...(queueId ? {queueId} : {})});
     const sameMaterials = replay || queueId || CognixStateSync.equal(
       CognixStateSync.asReferences(attachments,verified),CognixStateSync.asReferences(permitted(files(c)),verified));
     if (!state.chats.includes(c) || c.headId !== expectedHead || !CognixStateSync.equal(route(),expectedRoute) ||
+        (assistant && !replay && !CognixStateSync.equal(assistant,window.CognixExtensions.activeAssistant(c,c.draft.trim()))) ||
         !sameMaterials || window.CognixPrivacy?.settings.historyEnabled === false || memoryPermitted(c) !== memoryEnabled ||
         (!replay && !queueId && c.draft.trim() !== text) || (sessionId && resumeId() !== sessionId)) {
       await api.releaseRun(id); onError('当前对话或草稿已变化，请重新确认发送。'); return;
@@ -1025,6 +1038,7 @@ async function startTurn(c,{text,attachments,previousId,retryQuestion,replay = f
   if (!replay && !queueId) {
     window.CognixResearch.clear(c);
     c.draft = '';
+    delete c.draftAssistant;
     pendingFiles.delete(c.id);
   }
   c.updated = Date.now();
@@ -1143,6 +1157,7 @@ function wire() {
   $('prompt').addEventListener('input',() => {
     const c=selected();if (!c) return;
     const hadDraft=Boolean(c.draft); c.draft=$('prompt').value;
+    if (c.draftAssistant && !window.CognixExtensions.activeAssistant(c,c.draft)) delete c.draftAssistant;
     if (!c.messages.length && hadDraft !== Boolean(c.draft)) renderSidebar();
     sizePrompt();syncSend();renderMentions();save();
   });

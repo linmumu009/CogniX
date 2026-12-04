@@ -1,10 +1,17 @@
 'use strict';
 
 const fs = require('node:fs/promises');
+const path = require('node:path');
 const {createHash} = require('node:crypto');
 const {providerProfile,supportsConnection,supportedProtocols} = require('./provider-runtime.cjs');
+const {nativeAssistants,changeNativeAssistant} = require('./native-assistants.cjs');
+const {locations} = require('./cli-extensions-catalog.cjs');
 
-const actions = new Set(['add','install','update','enable','disable','remove','reconnect','authorize','cancelAuth','logout']);
+const actions = new Set(['add','edit','acknowledge','install','update','enable','disable','remove','reconnect','authorize','cancelAuth','logout']);
+function workspaceKey(harness,cwd) {
+  const directory = path.resolve(cwd);
+  return JSON.stringify([harness,process.platform === 'win32' ? directory.toLowerCase() : directory]);
+}
 function profileKey(request) {
   return JSON.stringify(request.providerId ? [request.harness,request.providerId,request.model] : [request.harness]);
 }
@@ -20,13 +27,15 @@ function managementPaths(paths,home) {
 }
 
 class ExtensionCenter {
-  constructor({bridge,read,runDirectory,installed,providerList,isRunning,openExtensionAuth,onExtensionAuthChanged}) {
-    Object.assign(this,{bridge,read,runDirectory,installed,providerList,isRunning,openExtensionAuth,onExtensionAuthChanged});
+  constructor({bridge,read,runDirectory,installed,providerList,isRunning,isWorkspaceRunning,openExtensionAuth,onExtensionAuthChanged}) {
+    Object.assign(this,{bridge,read,runDirectory,installed,providerList,isRunning,isWorkspaceRunning,openExtensionAuth,onExtensionAuthChanged});
     this.pending = Promise.resolve();
     this.changing = new Set();
+    this.changingWorkspaces = new Set();
   }
-  checkStart(request) {
+  checkStart(request,cwd) {
     if (this.changing.has(profileKey(request))) throw new Error('此连接正在更改扩展配置，完成后可重试。');
+    if (cwd && this.changingWorkspaces.has(workspaceKey(request.harness,cwd))) throw new Error('正在更改此工作区的助手，完成后可重试。');
   }
   change(context,operation) {
     if (!actions.has(operation?.type)) throw new Error('未知的扩展操作。');
@@ -60,30 +69,40 @@ class ExtensionCenter {
     const scopeKey = createHash('sha256').update(JSON.stringify([profile,cwd,directory])).digest('hex');
     const info = (await this.installed()).find(item => item.id === harness);
     const base = {scope,scopeKey,harness,available:!!info?.available,version:info?.version || ''};
+    const supportsAssistants = harness === 'gemini' || harness === 'qwen';
+    if (supportsAssistants) base.workspace = cwd;
+    const assistantChange = supportsAssistants && op.kind === 'agent';
+    if ((op.type === 'edit' || op.type === 'acknowledge' || op.kind === 'agent') && !assistantChange) throw new Error('此操作仅适用于支持的工作区助手。');
     const writing = op.type !== 'list';
     if (!info?.available || !info.versionVerified) {
       if (writing) throw new Error('此 CLI 版本尚无可用的扩展适配。');
       return {...base,items:[],addKinds:[],notices:[info?.available ? '当前 CLI 版本尚未验证扩展管理。' : '请在智能体管理中安装此 CLI，然后刷新。']};
     }
     if (writing && op.scopeKey !== scopeKey) throw new Error('扩展配置范围已变化，请刷新后重试。');
-    if (writing && !['reconnect','authorize','cancelAuth'].includes(op.type) && this.isRunning(profile)) throw new Error('请先结束此模型连接中正在运行的任务，再更改扩展。');
-    if (writing) this.changing.add(profile);
+    const key = assistantChange ? workspaceKey(harness,cwd) : profile;
+    const changes = assistantChange ? this.changingWorkspaces : this.changing;
+    if (assistantChange && this.isWorkspaceRunning?.(key)) throw new Error('请先结束此智能体在本工作区的任务，再更改助手。');
+    if (writing && !assistantChange && !['reconnect','authorize','cancelAuth'].includes(op.type) && this.isRunning(profile)) throw new Error('请先结束此模型连接中正在运行的任务，再更改扩展。');
+    if (writing) changes.add(key);
     try {
       if (directory) await fs.mkdir(directory,{recursive:true,mode:0o700});
       const effective = managementPaths(paths,home);
+      if (harness === 'qwen') base.qwenSettings = path.join(locations(harness,effective.env,cwd).user,'settings.json');
       effective.extensionProviderId = selection.providerId || '';
       effective.openExtensionAuth = this.openExtensionAuth;
       effective.onExtensionAuthChanged = this.onExtensionAuthChanged;
+      if (assistantChange) await changeNativeAssistant(harness,effective.env,cwd,op);
       const catalog = harness === 'codex' ? await require('./codex-extensions.cjs').codexExtensions(effective,cwd,op)
-        : await require('./cli-extensions.cjs').cliExtensions(harness,effective,cwd,op);
-      if (harness === 'gemini' || harness === 'qwen') {
-        const assistants = await require('./native-assistants.cjs').nativeAssistants(harness,effective.env,cwd);
+        : await require('./cli-extensions.cjs').cliExtensions(harness,effective,cwd,assistantChange ? {type:'list'} : op);
+      if (supportsAssistants) {
+        const assistants = await nativeAssistants(harness,effective.env,cwd);
         catalog.items.push(...assistants.items);
         catalog.notices.push(...assistants.notices);
+        catalog.addKinds = [...catalog.addKinds,...assistants.addKinds];
       }
       return {...catalog,...base};
-    } finally {if (writing) this.changing.delete(profile);}
+    } finally {if (writing) changes.delete(key);}
   }
 }
 
-module.exports = {ExtensionCenter,profileKey,managementPaths};
+module.exports = {ExtensionCenter,profileKey,workspaceKey,managementPaths};

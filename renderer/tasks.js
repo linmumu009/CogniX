@@ -135,11 +135,14 @@ const CognixTasks = (() => {
     if (!reply) return;
     const materials=files(chat);
     const unsupported = materials.length > 0 && !canSendImages(chat,reply,materials);
+    const assistantDraft = window.CognixExtensions.activeAssistant(chat,chat.draft.trim());
     const blocked = !current || jobsFor(chat).length || (!chat.draft.trim() && !materials.length) ||
-      unsupported || pendingActions.has('compose:'+reply.id);
+      unsupported || assistantDraft || pendingActions.has('compose:'+reply.id);
     const hint=$('controlMaterialHint');
-    hint.hidden=!current || !unsupported;
-    if (!hint.hidden) hint.textContent=reply.controlImages ?
+    hint.hidden=!current || (!unsupported && !assistantDraft);
+    if (current && assistantDraft) hint.textContent=uiText('助手任务已保留在草稿中。本轮结束后可确认并发送。',
+      'The assistant task is saved in your draft. Review and send it when this turn finishes.');
+    else if (!hint.hidden) hint.textContent=reply.controlImages ?
       uiText('本轮引导和追问可附上当前模型支持的图片。','Active-turn inputs accept supported images.') :
       uiText('当前运行只支持文字引导或追问。','This run accepts text-only guidance or follow-ups.');
     const count = waiting(reply).length;
@@ -168,7 +171,7 @@ const CognixTasks = (() => {
   async function submitText(chat,runId,reply,steer) {
     const raw=chat.draft, text=raw.trim(), materials=files(chat).slice(), native=reply.nativeQueue;
     if (selected() !== chat || !runId || !queueReady(reply,reply.harness || chat.harness) || activeIn(chat.id)?.reply.id !== reply.id || (!text && !materials.length) ||
-        jobsFor(chat).length || (materials.length && !canSendImages(chat,reply,materials))) return;
+        jobsFor(chat).length || window.CognixExtensions.activeAssistant(chat,text) || (materials.length && !canSendImages(chat,reply,materials))) return;
     const key = 'compose:'+reply.id;
     if (pendingActions.has(key)) return;
     pendingActions.add(key);syncSend();

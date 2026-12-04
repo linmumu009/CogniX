@@ -33,7 +33,7 @@ const {PortableBackup} = require('./portable-backup.cjs');
 const {PrivacyData} = require('./privacy.cjs');
 const {ChatVault} = require('./chat-vault.cjs');
 const {TemporaryTurns} = require('./temporary-turn.cjs');
-const {ExtensionCenter,profileKey} = require('./extension-center.cjs');
+const {ExtensionCenter,profileKey,workspaceKey} = require('./extension-center.cjs');
 const {TaskPresets} = require('./task-presets.cjs');
 const {Schedules} = require('./schedules.cjs');
 const {ScheduleHost,resultOf} = require('./schedule-host.cjs');
@@ -643,6 +643,8 @@ function installHandlers() {
         stepInputs = new StepInputs(shared,request,shared.leases.get(request.chatId),reply.id);
       }
       const cwd = await projects.runDirectory(chat?.sideChat ? chat : request, workspace);
+      extensions.checkStart(request,cwd);
+      runs.get(request.runId).workspace = workspaceKey(request.harness,cwd);
       const connection = await connectionFor(request);
       if (cancelled) {emit({type:'cancelled'}); return;}
       if (owner.isDestroyed() || !windows.record(owner)) throw new Error('桌面窗口已关闭。');
@@ -961,6 +963,7 @@ if (!app.requestSingleInstanceLock({launchArgs})) {
       installed:() => detectHarnesses(true),providerList:async id => id.startsWith('chatgpt:') ?
         (await chatgpt.list()).accounts : providers.list(),
       isRunning:profile => modelTest?.profile === profile || [...runs.values()].some(turn => turn.profile === profile),
+      isWorkspaceRunning:key => [...runs.values()].some(turn => turn.workspace === key),
       openExtensionAuth:address => {
         const url = new URL(address);
         if (url.username || url.password || !(url.protocol === 'https:' || url.protocol === 'http:' &&

@@ -164,8 +164,8 @@ Gemini CLI 会检查工作目录是否受信任。若它提示目录尚未信任
 | 智能体 | 在桌面可以做什么 |
 | --- | --- |
 | Codex 0.117.0 | 添加、启停和移除 MCP，重新连接以读取工具及授权状态。远程 OAuth 服务可用系统浏览器登录、取消或登出本机授权。可启停技能，从已有原生插件目录安装、更新本地来源或卸载插件，查看 hooks 事件声明和原生子智能体角色。 |
-| Gemini CLI 0.71.1 | 管理 MCP、本地技能和扩展，可按工作区启停扩展。安装本地扩展前，先按 Gemini 的要求信任来源目录。可检查 hooks、原生助手定义及工具限制。 |
-| Qwen Code 0.28.6 | 管理 MCP 和本地扩展，查看技能、hooks 与原生助手定义。启停 MCP 后，下一次聊天会按新的配置连接。 |
+| Gemini CLI 0.71.1 | 管理 MCP、本地技能和扩展，检查 hooks，并在当前工作区创建、编辑、确认和启停原生助手。安装本地扩展前，先按 Gemini 的要求信任来源目录。 |
+| Qwen Code 0.28.6 | 管理 MCP 和本地扩展，查看技能和 hooks，创建、编辑和启停工作区原生助手。下一轮聊天加载新的配置。 |
 | Step Code 0.1.8 | 添加或移除 MCP、本地扩展包，查看技能和扩展记录。引用本机目录的包在下次运行时读取源文件，已有远程包的更新由 Step 处理。 |
 
 1. 在扩展目录中点击「添加扩展」。本地 MCP 需要程序及逐项启动参数，远程 MCP 需要服务地址。查看来源后保存。Codex 需重新连接才能列出服务器实际返回的工具。使用自定义环境变量的服务可能仍要通过官方 CLI 配置认证。
@@ -173,6 +173,14 @@ Gemini CLI 会检查工作目录是否受信任。若它提示目录尚未信任
 3. 在「任务预设」预览或新建提示词，选择智能体，再点「从预设开始对话」。原聊天草稿会保留，新聊天中的提示词可以继续编辑。关闭聊天历史时，预设会在临时聊天中打开。临时聊天使用独立配置。
 
 企业私有目录需要提供方授权。ChatGPT 的自定义 GPT 商店、组织发布及服务端授权撤销仍由提供方管理。[Codex MCP 文档](https://developers.openai.com/codex/mcp/)
+
+#### 在当前对话调用工作区助手
+
+1. 在「扩展与助手」选择 Gemini 或 Qwen，点「新建工作区助手」，填写名称、用途、完整指令和工具清单。例如填写 `read_file`，即可让助手只使用原生读取工具。面板显示实际工作目录，声明保存在该目录的 `.gemini/agents/` 或 `.qwen/agents/`。
+2. Gemini 要求信任目录，并按连接确认助手的具体版本。对可完整预览的本地声明，点「确认此版本」，审阅后确认。指令或权限改变后需重新确认。含内联 MCP、远程执行等高级配置的声明，请在官方 CLI 中审阅。Qwen 沿用当前连接的权限。非交互委派被拒时，可查看卡片中的原生设置路径，按需使用 Ask Permissions（`tools.approvalMode: "default"`），在 `permissions.allow` 中授权指定名字，例如 `Agent(report-reader)`。
+3. 在助手卡片选择用于当前对话，或在输入框键入 `/` 搜索助手。补充任务后发送，原草稿与附件会保留。Gemini 使用 `@助手名`，Qwen 向父模型请求通过原生 Agent 工具委派。模型决定是否调用，实际工具仍受 CLI 策略约束。[Gemini 工作区助手](https://geminicli.com/docs/core/subagents/) · [Qwen 子助手](https://qwenlm.github.io/qwen-code-docs/en/users/features/sub-agents/)
+
+助手文件属于工作区，共用该目录的连接能看到同一份声明。停用会保留原文，再启用可恢复。个人声明和外部执行器可在面板检查。Gemini 的非交互 MCP 也受工具策略约束，卡片列出当前连接的策略目录，允许单个工具后即可在聊天中调用。
 
 ### 使用 ChatGPT 账号运行 Codex
 
@@ -277,6 +285,8 @@ npm start
 18 的 `node scripts/verify-study.cjs` 使用独立档案、随包 Codex 和本地测试网关验证从回答到闪卡和测验。脚本覆盖失败重试、跨窗进度冲突和离线重启，可用 `COGNIX_REVIEW_EXE` 指定便携版。
 
 12 的桌面验收脚本为 `node scripts/verify-extensions.cjs`，支持用 `COGNIX_REVIEW_EXE` 指定便携版。`node scripts/verify-codex-extensions.cjs` 通过真实 Codex 检查本地工具回执、原生会话撤销、技能、插件和回环 OAuth。`node scripts/verify-cli-extensions.cjs` 使用另外三家官方 CLI、本地 MCP 服务和可控模型端点。
+
+`node scripts/verify-workspace-assistants.cjs` 使用随包 Gemini 和 Qwen 验证真实子助手的读取权限、工作区隔离和停用后再启用。`node scripts/verify-native-assistants-ui.cjs` 验证桌面管理、草稿委派、失效提示和重启后的发送。
 
 08 的 Windows 验收使用 `node scripts/verify-browser.cjs` 检查浏览器，使用 `node scripts/verify-research.cjs` 检查随包 Codex、两个本地网页、撤权和单聊迁移。`node scripts/verify-research-live-mcp.cjs` 让 Codex 向公网 OpenAI Docs MCP 发起查询、读取文档，再从报告打开原文。该脚本用本地模型测试端点选择工具和生成回答模板。以上均支持 `COGNIX_REVIEW_EXE`。`node scripts/verify-research-live.cjs --page-only` 会打开 RFC Editor 公共页面，`--live` 需要本机已登录、可用且支持联网检索的 Codex 模型连接。
 

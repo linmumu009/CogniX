@@ -138,6 +138,9 @@ async function snapshot(h,paths,loc) {
   const notices = ['权限与启停读取自当前连接的 CLI 配置。新一轮调用重新加载，工作区信任、账号授权及运行时工具发现由 CLI 决定。'];
   if (h === 'stepcode') notices.push('本地包引用源目录，修改后下轮生效。祖先目录和包内按过滤规则加载的额外技能可在 Step 中查看。');
   if (h === 'gemini') notices.push('安装本地扩展前，需在 Gemini CLI 中信任所选来源目录。扩展启停作用于当前工作目录。');
+  if (h === 'gemini' && rows.some(item => item.kind === 'mcp')) {
+    notices.push('Gemini 非交互聊天只提供策略允许的工具。可用 TOML 规则的 mcpName 和 toolName 授权单个工具。当前连接的策略目录 · '+path.join(loc.user,'policies'));
+  }
   if (h === 'qwen') notices.push('项目 MCP 可能需要在 Qwen 中批准。指定单个服务器的 reconnect 在 0.28.6 存在参数冲突，新启动的聊天轮次会重新连接。');
   return {items:rows,notices,addKinds:addKinds[h],references};
 }

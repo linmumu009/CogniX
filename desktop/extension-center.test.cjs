@@ -7,7 +7,7 @@ const os = require('node:os');
 const path = require('node:path');
 const {parse} = require('jsonc-parser');
 const {TaskPresets} = require('./task-presets.cjs');
-const {ExtensionCenter,managementPaths,profileKey} = require('./extension-center.cjs');
+const {ExtensionCenter,managementPaths,profileKey,workspaceKey} = require('./extension-center.cjs');
 const {providerEnvironment,providerProfile} = require('./provider-runtime.cjs');
 const {nativeAssistants} = require('./native-assistants.cjs');
 
@@ -67,6 +67,36 @@ test('extension inspection selects the same provider home without handing model 
   await assert.rejects(center.change({chatId:'chat',harness:'codex'},{type:'remove',id:'mcp:x',scopeKey:'stale'}),/范围已变化/);
   chat.providerRevision='old';
   await assert.rejects(center.list({chatId:'chat',harness:'codex'}),/模型连接已变化/);
+});
+
+test('workspace assistant mutations use the approved chat directory across provider connections',async t => {
+  const base = await directory(t), cwd = path.join(base,'one'), peer = path.join(base,'two');
+  await Promise.all([cwd,peer].map(dir => fs.mkdir(dir)));
+  const chat = {id:'a',harness:'gemini',model:'first',providerId:'custom',providerRevision:'1'};
+  const sibling = {...chat,id:'b',model:'second'};
+  const context = {chatId:'a',harness:'gemini'};
+  let running = true;
+  const center = new ExtensionCenter({bridge:()=>({providerDirectory:path.join(base,'profiles'),env:{HOME:base,USERPROFILE:base}}),
+    read:()=>({chats:[chat,sibling]}),runDirectory:record=>record.id === 'a' ? cwd : peer,
+    installed:()=>[{id:'gemini',available:true,versionVerified:true}],
+    providerList:()=>[{id:'custom',name:'Test',revision:'1',baseUrl:'https://example.test/v1beta',protocol:'gemini',models:[{id:'first'},{id:'second'}]}],
+    isRunning:()=>false,isWorkspaceRunning:key=>running && key===workspaceKey('gemini',cwd)});
+  const record = await center.list(context);
+  assert.equal(record.workspace,cwd);
+  assert.ok(record.addKinds.includes('agent'));
+  const add = {type:'add',kind:'agent',name:'local_reader',description:'Read locally',prompt:'Read.',tools:['read_file'],scopeKey:record.scopeKey};
+  await assert.rejects(center.change(context,add),/本工作区/);
+  running=false;
+  const saved = await center.change(context,add);
+  assert.equal(saved.items.find(row=>row.name===add.name).scope,'workspace');
+  const peerContext = {...context,chatId:'b'};
+  assert.equal((await center.list(peerContext)).items.some(row=>row.name===add.name),false);
+  await assert.rejects(center.change(peerContext,add),/范围已变化/);
+  // Switching the original turn's provider profile keeps the workspace file.
+  chat.model='second';
+  const switched=await center.list(context);
+  assert.notEqual(switched.scopeKey,record.scopeKey);
+  assert.ok(switched.items.some(row=>row.name===add.name));
 });
 
 test('restarting routed Gemini and Qwen preserves native extension config and comments without copying across profiles',async t => {

@@ -23,10 +23,22 @@ function messageVersions(chat, message) {
     candidate.parentId === message.parentId && candidate.role === message.role);
 }
 
+function rememberVersion(chat) {
+  const path = conversationPath(chat);
+  for (let i = 1; i < path.length; i++) path[i-1].preferredChildId = path[i].id;
+}
+
 function selectVersion(chat, messageId) {
-  const newestChild = new Map(chat.messages.map(message => [message.parentId, message.id]));
-  while (newestChild.has(messageId)) messageId = newestChild.get(messageId);
-  chat.headId = messageId;
+  rememberVersion(chat);
+  const byId = new Map(chat.messages.map(message => [message.id,message]));
+  const newestChild = new Map(chat.messages.map(message => [message.parentId,message]));
+  let node = byId.get(messageId);
+  if (!node) return;
+  while (newestChild.has(node.id)) {
+    const preferred = byId.get(node.preferredChildId);
+    node = preferred?.parentId === node.id ? preferred : newestChild.get(node.id);
+  }
+  chat.headId = node.id;
 }
 
 function restoreConversation(chat, legacy, preservePending = false) {
@@ -103,6 +115,21 @@ function recentExchanges(messages) {
   return pairs;
 }
 
+function inheritExchanges(chat,exchanges,newId) {
+  for (const {user,assistant,harness} of exchanges) {
+    const question = {id:newId(),parentId:chat.headId,role:'user',text:user,inherited:true};
+    const reply = {id:newId(),parentId:question.id,role:'assistant',text:assistant,harness,status:'done',inherited:true};
+    chat.messages.push(question,reply);
+    chat.headId = reply.id;
+  }
+}
+
+function sideChatContext(chat,headId = chat.headId) {
+  const path = currentWorkspacePath(chat,headId);
+  const reset = path.findLastIndex(message => message.privacyContextReset);
+  return recentExchanges(reset < 0 ? path : path.slice(Math.max(0,reset-1)));
+}
+
 function imageDelivery(harness, model, imageModels = {}) {
   if (harness !== 'codex') {
     return {allowed:false, note:'此智能体在 CogniX 中只接收文本。请移除图片，或切换到支持图片的 Codex 模型。'};
@@ -137,4 +164,5 @@ function turnPrompt(userText, attachments, exchanges) {
   return prompt;
 }
 
-if (typeof module !== 'undefined') module.exports = {imageDelivery, prepareConversationSave, restoreConversation};
+if (typeof module !== 'undefined') module.exports = {imageDelivery, prepareConversationSave, restoreConversation,
+  sideChatContext, inheritExchanges, rememberVersion, selectVersion};

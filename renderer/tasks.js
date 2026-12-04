@@ -321,6 +321,6 @@ const CognixTasks = (() => {
     $('queueFollowup').onclick=() => submitText(false);
     $('steerTurn').onclick=() => submitText(true);
   }
-  return {wire,composer,open,sync,record,waiting,supportsGoals,goalOperation};
+  return {wire,composer,open,openGoal,sync,record,waiting,supportsGoals,goalOperation};
 })();
 window.CognixTasks = CognixTasks;

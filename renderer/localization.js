@@ -4,6 +4,9 @@
 // for interface messages. User names, filenames, model IDs, prompts and CLI
 // output are passed through at their rendering sites.
 const englishInterface = Object.freeze({
+  '开启旁聊': 'Start a side chat',
+  '独立对话与上下文预览': 'Independent chat with a context preview',
+  '输入消息，@ 引用资料，/ 查找命令…': 'Enter a message, @ to reference materials, / to find commands…',
   "CogniX · 对话工作台": "CogniX · Chat workspace",
   "跳到消息输入框": "Skip to message input",
   "对话导航": "Chat navigation",

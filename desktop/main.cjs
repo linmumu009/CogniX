@@ -568,7 +568,8 @@ function installHandlers() {
     if (windows.exiting || shared.wasCancelled(request.runId)) {emit({type:'cancelled'}); return;}
     let cancelled = false;
     const starting = (async () => {
-      const cwd = await projects.runDirectory(request, workspace);
+      const chat = (await shared.read()).chats.find(item => item.id === request.chatId);
+      const cwd = await projects.runDirectory(chat?.sideChat ? chat : request, workspace);
       const connection = await connectionFor(request);
       if (cancelled) {emit({type:'cancelled'}); return;}
       if (owner.isDestroyed() || !windows.record(owner)) throw new Error('桌面窗口已关闭。');

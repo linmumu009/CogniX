@@ -195,6 +195,7 @@ class PortableBackup {
         Object.assign(maps,insertCatalog(this.stores,b.catalog,b.images,maps));
         const imageData=Object.create(null);
         for (const c of fresh) {
+          if (c.sideChat) c.sideChat.chatId = maps.chats.get(c.sideChat.chatId) || byId.get(c.sideChat.chatId) || c.sideChat.chatId;
           remapAttachments(c,maps);
           for (const imported of filesOf(c)) if (imported.imageHash) imageData[imported.imageHash]=b.images[imported.imageHash];
           for (const m of c.messages) {

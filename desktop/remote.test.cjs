@@ -81,9 +81,14 @@ test('per-chat sync round trips images, preserves confirmed local message metada
   const {host,client,pair}=await fixture(t);
   const a=await client('a'),b=await client('b');
   const aa=await pair(a,onlyHistory), bb=await pair(b,onlyHistory);
-  await a.shared.commit({edits:[{id:chat.id,create:chat},{id:'not-synced',create:{...chat,id:'not-synced',title:'Private'}}]});
+  const localChat = structuredClone(chat);
+  localChat.sideChat = {chatId:'not-synced',replyId:'original-answer'};
+  localChat.messages[1].feedback = 'helpful';
+  await a.shared.commit({edits:[{id:chat.id,create:localChat},{id:'not-synced',create:{...chat,id:'not-synced',title:'Private'}}]});
   assert.equal((await a.sync(aa.id,chat.id)).kind,'pushed');
   const published=host.history(chat.id).value;
+  assert.equal(published.chat.sideChat,undefined);
+  assert.equal(published.chat.messages[1].feedback,undefined);
   for (const field of ['local-session','local-review','local-file','local-queued','test-connection','D:\\\\private'])
     assert.ok(!JSON.stringify(published).includes(field),field);
   assert.deepEqual((await b.historyList(bb.id)).map(row=>row.id),[chat.id]);
@@ -94,7 +99,8 @@ test('per-chat sync round trips images, preserves confirmed local message metada
   assert.equal((await a.sync(aa.id,chat.id)).kind,'pulled');
   const pulled=await get(a,chat.id);
   assert.equal(pulled.title,'Remote rename');
-  assert.deepEqual(pulled.messages,chat.messages);
+  assert.deepEqual(pulled.messages,localChat.messages);
+  assert.deepEqual(pulled.sideChat,localChat.sideChat);
   assert.equal(pulled.cwd,chat.cwd);
   await edit(a,chat.id,{draft:'local edit'});await edit(b,copy,{draft:'remote edit'});
   await b.sync(bb.id,copy);
@@ -116,6 +122,12 @@ test('per-chat sync round trips images, preserves confirmed local message metada
   assert.equal(replacement.sessionId,undefined);
   assert.equal(replacement.reviewId,undefined);
   assert.equal(replacement.queuedFollowup,undefined);
+  assert.equal(replacement.feedback,'helpful');
+  const altered=host.history(chat.id);
+  altered.value.chat.messages[1].text='Edited reply';
+  host.putHistory(chat.id,{expected:altered.revision,value:altered.value});
+  assert.equal((await a.sync(aa.id,chat.id)).kind,'pulled');
+  assert.equal((await get(a,chat.id)).messages[1].feedback,undefined);
 });
 
 test('an explicit disconnect aborts a history read before upload or local apply; reconnect can retry',async t=>{

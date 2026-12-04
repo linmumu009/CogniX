@@ -1,6 +1,6 @@
 'use strict';
 
-const {randomUUID} = require('node:crypto');
+const {createHash, randomUUID} = require('node:crypto');
 const fs = require('node:fs/promises');
 const path = require('node:path');
 const {reanchor, maxNotes, maxQuote, maxComment, historyLimit} = require('../renderer/page-edits.js');
@@ -114,7 +114,7 @@ class ProjectStore {
     return {projects, personalMemory};
   }
 
-  async runDirectory({projectId, cwd}, workspace) {
+  async runDirectory({id, projectId, cwd, sideChat}, workspace) {
     if (projectId != null) {
       // Only IDs minted at project creation may become a directory component.
       if (typeof projectId !== 'string' ||
@@ -129,6 +129,11 @@ class ProjectStore {
     }
     if (cwd && (projectId != null || cwd !== workspace) && !this.approvedDirectories.has(cwd)) {
       throw new Error('请通过文件夹选择器选择工作目录。');
+    }
+    if (!cwd && sideChat) {
+      const name = createHash('sha256').update(identifier(id)).digest('hex');
+      const root = await makeLocalDirectory(path.join(path.dirname(workspace),'side-chat-workspaces'));
+      return makeLocalDirectory(path.join(root,name));
     }
     return checkDirectory(cwd || workspace);
   }

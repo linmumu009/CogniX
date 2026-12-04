@@ -61,6 +61,30 @@ test('portable full backup restores images, history branches, Space revisions, s
   assert.equal(dst.projects.list().projects.length,2);
 });
 
+test('full and single chat backups retain local feedback and restore exact side chat origins',async t=>{
+  const {src,dst,filename,dir}=await sandbox(t);
+  await seed(src);
+  const original=(await src.shared.read()).chats[0];
+  await src.shared.commit({edits:[{id:original.id,messages:[{id:'a2',change:{set:{feedback:'helpful'},unset:[]}}]},
+    {id:'side',create:{id:'side',title:'独立旁聊',harness:'codex',messages:[],headId:null,
+      sideChat:{chatId:original.id,replyId:'a2'}}}]});
+  const single=path.join(dir,'side.json');
+  await src.backup.exportFile(single,{chatId:'side'});
+  const singlePreview=await dst.backup.inspectFile(single);
+  const first=await dst.backup.restoreFile(single,{digest:singlePreview.digest,conflicts:'skip'});
+  const standalone=(await dst.shared.read()).chats.find(c=>c.id===first.firstChatId);
+  assert.deepEqual(standalone.sideChat,{chatId:original.id,replyId:'a2'});
+  await src.backup.exportFile(filename);
+  const preview=await dst.backup.inspectFile(filename);
+  await dst.backup.restoreFile(filename,{digest:preview.digest,conflicts:'copy'});
+  const saved=(await dst.shared.read()).chats;
+  const parent=saved.find(c=>c.portableOriginId===original.id);
+  const side=saved.find(c=>c.portableOriginId==='side' && c.id!==standalone.id);
+  assert.deepEqual(side.sideChat,{chatId:parent.id,replyId:'a2'});
+  assert.equal(parent.messages.find(m=>m.id==='a2').feedback,'helpful');
+  assert.equal(parent.messages.find(m=>m.id==='a1').feedback,undefined);
+});
+
 test('single chat backup validates bytes and topology, checks preview identity and completes an interrupted two-store recovery once', async t=>{
   const {src,dst,filename}=await sandbox(t);
   await seed(src);await src.backup.exportFile(filename,{chatId:'chat-a'});

@@ -111,6 +111,10 @@ function cleanChat(c, images, legacy) {
     unread:c.unread === true,group:str(c.group || '',1024,'分组'),messages:[]};
   if (c.portableOriginId) result.portableOriginId = id(c.portableOriginId);
   if (['chat','work','codex'].includes(c.scene)) result.scene = c.scene;
+  if (c.sideChat) {
+    const source = record(c.sideChat,'旁聊来源');
+    result.sideChat = {chatId:id(source.chatId),replyId:source.replyId == null ? null : id(source.replyId)};
+  }
   if (c.contextStart) result.contextStart = num(c.contextStart,'上下文位置');
   if (c.draftFiles) result.draftFiles = array(c.draftFiles,'草稿附件').map(a=>attachment(a,images));
   const seen = new Set();
@@ -126,6 +130,8 @@ function cleanChat(c, images, legacy) {
     if (m.inherited) message.inherited = true;
     if (m.role === 'assistant') {
       message.status = ['error','cancelled','pending'].includes(m.status) ? (m.status === 'pending' ? 'cancelled' : m.status) : 'done';
+      if (!m.inherited && message.status === 'done' && ['helpful','unhelpful'].includes(m.feedback)) message.feedback = m.feedback;
+      if (m.privacyContextReset === true) message.privacyContextReset = true;
       message.harness = harness(m.harness || c.harness);
       for (const key of ['note','contextNote','artifactNote','providerName','model']) if (m[key]) message[key] = str(m[key],65536,key);
       if (m.status === 'pending') message.note = '导出时尚在运行；已作为中断记录恢复。';
@@ -142,6 +148,14 @@ function cleanChat(c, images, legacy) {
       if (m.queuedFollowup?.text) message.queuedFollowup = {id:id(m.queuedFollowup.id),text:str(m.queuedFollowup.text,32000,'排队追问'),route:[]};
     }
     result.messages.push(message); result.headId = mid;
+  }
+  if (!legacy) {
+    const preferred = new Map(c.messages.map(message => [message.id,message.preferredChildId]));
+    const parents = new Map(result.messages.map(message => [message.id,message.parentId]));
+    for (const message of result.messages) {
+      const child = preferred.get(message.id);
+      if (parents.get(child) === message.id) message.preferredChildId = child;
+    }
   }
   if (!legacy && c.headId != null) {
     if (!seen.has(c.headId)) fail('当前消息版本');

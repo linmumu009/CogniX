@@ -55,6 +55,15 @@
     if (!item || !chat(currentId(item))) return;
     current = key; persistTabs(); openChat(currentId(item));
   }
+
+  function openConversation(id,{newTab = false} = {}) {
+    const existing = tabs.find(item => currentId(item) === id);
+    if (existing) {pickTab(existing.key);return;}
+    if (newTab && booted && !compact()) {
+      const item = makeTab(id);tabs.push(item);current = item.key;persistTabs();
+    }
+    openChat(id);
+  }
   function closeTab(key = current) {
     const n = tabs.findIndex(item => item.key === key);
     if (n < 0) return;
@@ -192,8 +201,7 @@
       if (!chat(route.chatId)) await window.CognixShared?.refresh();
       if (!chat(route.chatId)) {notice(t('此对话已删除，或未保存在本机。'));return;}
       for (const dialog of document.querySelectorAll('dialog[open]')) dialog.close();
-      const existing = tabs.find(item => currentId(item) === route.chatId);
-      if (existing) pickTab(existing.key); else openChat(route.chatId);
+      openConversation(route.chatId);
       if (route.replyId) {
         const hasReply = () => chat(route.chatId)?.messages.some(m => m.id === route.replyId);
         if (!hasReply()) await window.CognixShared?.refresh();
@@ -210,6 +218,7 @@
       ['开始 Chat 对话','日常提问',() => startScene('chat')],
       ['进入 Work 项目','选择项目与 Space',() => startScene('work')],
       ['开始 Codex 编码','代码与工作目录',() => startScene('codex')],
+      ['开启旁聊','独立对话与上下文预览',() => window.CognixChatActions.openSideChat(selected())],
       ['新建临时聊天','仅在此窗口保留',() => window.CognixTemporary.open()],
       ['隐私与数据','历史、记忆和备份',() => window.CognixPrivacy.open()],
       ['打开代码工作区','文件、Git、轮次审阅和终端',() => window.CognixWorkspace.open()],
@@ -353,5 +362,5 @@
     fresh({title:preset.name,draft:preset.prompt,harness:preset.harness,projectId:current?.projectId,
       cwd:current?.cwd,scene:current?.scene},!compact());
   }
-  window.CognixNavigation = {boot,sync,startPreset};
+  window.CognixNavigation = {boot,sync,startPreset,openConversation};
 })();

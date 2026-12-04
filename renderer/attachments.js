@@ -291,28 +291,42 @@ function renderMentions() {
   if (input.selectionStart !== input.selectionEnd) return;
   const end = input.selectionStart;
   const slash = /(?:^|\n)\/([^/\s]{0,80})$/u.exec(input.value.slice(0,end));
-  if (slash && window.cognix?.extensions && !(chat.harness === 'qwen' && CognixTasks.goalOperation(input.value.trim()))) {
+  if (slash && !(chat.harness === 'qwen' && CognixTasks.goalOperation(input.value.trim()))) {
     const generation = mentionGeneration, query = slash[1], start = end - query.length - 1;
     const original = input.value;
     const current = () => selected() === chat && input.value === original && mentionGeneration === generation;
-    const placeholder = mentionOption(uiText('正在查找工具与预设…','Finding tools and presets…'),() => {});
-    placeholder.disabled = true;mentionIndex = 0;list.hidden = false;highlightMention();
+    const replaceToken = text => {
+      input.setRangeText(text,start,end,'end');
+      chat.draft = input.value;sizePrompt();syncSend();save();hideMentions();
+    };
+    const local = window.CognixChatActions.commands(chat,query);
+    for (const row of local) mentionOption(row.label,async () => {
+      if (!current()) return;
+      replaceToken('');
+      try {await row.action();} catch (error) {notice(error.message);}
+    });
+    const extensions = window.cognix?.extensions;
+    if (!local.length && extensions) {
+      mentionOption(uiText('正在查找工具与预设…','Finding tools and presets…'),() => {}).disabled = true;
+    }
+    mentionIndex = 0;
+    if (list.childElementCount) {list.hidden = false;highlightMention();}
+    if (!extensions) return;
     window.CognixExtensions.suggestions(chat,query).then(rows => {
       if (!current()) return;
-      list.replaceChildren();
+      if (!local.length) list.replaceChildren();
       for (const row of rows) mentionOption(row.label,async () => {
         try {
           const pick = await row.resolve();
           if (!current()) return;
-          if (pick.open) {hideMentions();window.CognixExtensions.open();return;}
-          input.setRangeText(pick.preset ? '' : pick.text + ' ',start,end,'end');
-          input.dispatchEvent(new Event('input'));hideMentions();
+          replaceToken(pick.preset || pick.open ? '' : pick.text + ' ');
+          if (pick.open) {window.CognixExtensions.open();return;}
           if (pick.preset) await window.CognixNavigation.startPreset(pick.preset);
           else input.focus();
-        } catch (error) {hideMentions();notice(error.message);}
+        } catch (error) {if (current()) hideMentions();notice(error.message);}
       });
-      if (rows.length) highlightMention();else hideMentions();
-    }).catch(error => {if (current()) {hideMentions();notice(error.message);}});
+      if (list.childElementCount) {list.hidden = false;highlightMention();} else hideMentions();
+    }).catch(error => {if (current() && !local.length) {hideMentions();notice(error.message);}});
     return;
   }
   const match = /(?:^|[^A-Za-z0-9_@])@([^@\s]{0,80})$/u.exec(input.value.slice(0,end));

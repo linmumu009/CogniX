@@ -17,7 +17,7 @@ function portableChat(chat, id) {
   return {id,title,draft,harness,scene,headId,contextStart,updated,
     draftFiles:(chat.draftFiles || []).map(portableAttachment),
     messages:chat.messages.map(m => {
-      const {artifacts,reviewId,queuedFollowup,research,...portable} = m;
+      const {artifacts,reviewId,queuedFollowup,research,feedback,...portable} = m;
       if (m.attachments) portable.attachments = m.attachments.map(portableAttachment);
       return portable;
     }),
@@ -70,11 +70,20 @@ function blankLocal(chat) {
 function preserveLocalMessages(incoming,local,wire) {
   const preserved=new Set([null]);
   const localRows=new Map(local.messages.map(message=>[message.id,message]));
-  const wireRows=new Map((wire?.messages || []).map(message=>[message.id,JSON.stringify(message)]));
+  const withoutChoice = ({preferredChildId,...message}) => JSON.stringify(message);
+  const wireRows=new Map((wire?.messages || []).map(message=>[message.id,withoutChoice(message)]));
   return incoming.map(message=>{
-    if (!preserved.has(message.parentId) || wireRows.get(message.id)!==JSON.stringify(message)) return message;
-    preserved.add(message.id);
-    return localRows.get(message.id) || message;
+    if (wireRows.get(message.id)!==withoutChoice(message)) return message;
+    const local = localRows.get(message.id);
+    if (preserved.has(message.parentId)) {
+      preserved.add(message.id);
+      if (!local) return message;
+      const row = {...local};
+      if (message.preferredChildId) row.preferredChildId = message.preferredChildId;
+      else delete row.preferredChildId;
+      return row;
+    }
+    return local?.feedback ? {...message,feedback:local.feedback} : message;
   });
 }
 
@@ -98,6 +107,7 @@ async function applyHistory(shared,{hostId,id,expected,remote,localId,localWire,
       next = blankLocal(chat);
       if (found && !conflict) Object.assign(next,{id:found.id,remoteBinding:binding,
         cwd:found.cwd,projectId:found.projectId,model:found.model,providerId:found.providerId,
+        ...(found.sideChat ? {sideChat:found.sideChat} : {}),
         providerRevision:found.providerRevision,archived:found.archived,pinned:found.pinned,group:found.group,unread:found.unread,
         draftFiles:JSON.stringify(chat.draftFiles)===JSON.stringify(localWire?.draftFiles) ? found.draftFiles : chat.draftFiles,
         messages:preserveLocalMessages(chat.messages,found,localWire)});

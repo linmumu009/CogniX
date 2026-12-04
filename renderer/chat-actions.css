@@ -1,0 +1,12 @@
+#sideChatSource {
+  display: flex;
+  align-items: baseline;
+  gap: .6rem;
+  padding-block: .25rem;
+  font-size: .8rem;
+}
+#sideChatSource[hidden] { display: none; }
+#sideChatSource > span:first-child { font-weight: 600; flex: none; }
+#sideChatSource button { overflow-wrap: anywhere; text-align: start; }
+.reply-feedback { display: inline-flex; gap: .2rem; }
+.reply-feedback button[aria-pressed=true] { font-weight: 700; text-decoration: underline; }

@@ -387,10 +387,13 @@ function updateAssistant(row,chat,m) {
       messageAction(uiText('制作闪卡','Make flashcards'),() => window.CognixFlashcards.fromReply(chat,m)),
       messageAction(uiText('制作测验','Make a quiz'),() => window.CognixQuiz.fromReply(chat,m)));
     actions.append(messageAction(uiText('从这里继续'),() => chooseBranch(chat,m.id)));
+    if (!m.inherited) actions.append(messageAction(uiText('从此回答开旁聊','Side chat from this reply'),
+      () => window.CognixChatActions.openSideChat(chat,m.id)));
     if (projectFor(chat) && !m.inherited) actions.append(messageAction(uiText('保存为项目来源'),e => saveProjectAnswer(chat,m,e.currentTarget)));
   }
   if (m.status === 'done' && (m.text || m.artifacts?.length)) actions.append(messageAction(uiText('分享此回答','Share this answer'),
     () => window.CognixCollaboration.share({kind:'answer',id:chat.id,message:m.id})));
+  if (m.status === 'done' && !m.inherited) window.CognixChatActions.addFeedback(actions,chat,m);
   restoreMessageFocus(bookmark);
 }
 function renderFiles() {
@@ -424,8 +427,9 @@ function render() {
   $('archivedChat').hidden = !c.archived;
   $('findInChat').disabled = !c.messages.length;
   $('folderName').textContent = c.cwd ? (c.cwd.split(/[\\/]/).filter(Boolean).pop() || c.cwd) :
-    (c.projectId ? uiText('项目默认目录') : uiText('选择工作目录'));
-  $('pickFolder').title = c.cwd || (c.projectId ? uiText('使用此项目专属的本机目录，点击可选择其他目录') : uiText('选择工作目录'));
+    (c.projectId ? uiText('项目默认目录') : c.sideChat ? uiText('旁聊目录','Side chat folder') : uiText('选择工作目录'));
+  $('pickFolder').title = c.cwd || (c.projectId ? uiText('使用此项目专属的本机目录，点击可选择其他目录') :
+    c.sideChat ? uiText('使用这段旁聊的本机目录，点击可选择其他目录','Using this side chat’s local folder. Click to choose another.') : uiText('选择工作目录'));
   $('prompt').value = c.draft; sizePrompt();
   const p = provider(c.harness);
   $('currentMark').className = 'provider-mark ' + p.id; $('currentMark').textContent = p.mark;
@@ -438,6 +442,7 @@ function render() {
   const pendingContext = !c.contextStart && c.messages.length > 0 && c.messages.every(m => m.inherited);
   $('branchContext').hidden = !pendingContext;
   if (pendingContext) $('branchContext').textContent = '查看将发给 '+p.name+' 的对话节选';
+  window.CognixChatActions.renderSideChat(c);
   renderMessages();renderFiles();syncSend();
   $('thread').scrollTop = reading && document.getElementById(reading.id) ? readingOffset : $('thread').scrollHeight;
   window.CognixChatSearch.sync();
@@ -699,6 +704,8 @@ function chooseBranch(chat, headId, changes) {
       const next = createChat({harness:harness.value,providerId:chosen.providerId,
         providerRevision:chatConnection(chosen.providerId)?.revision,model:chosen.providerId ? chosen.model : model.value.trim(),
         cwd:settings.cwd,projectId:chat.projectId});
+      if (chat.scene) next.scene = chat.scene;
+      if (chat.sideChat) next.sideChat = {...chat.sideChat};
       if (changes) {
         next.draft = chat.draft;
         const directFiles = files(chat).filter(f => !f.projectContext);
@@ -706,13 +713,7 @@ function chooseBranch(chat, headId, changes) {
       }
       if (carry && exchanges.length) {
         next.title = '续聊 · ' + chat.title.slice(0,80);
-        for (const pair of exchanges) {
-          const question = {id:uid(),parentId:next.headId,role:'user',text:pair.user,inherited:true};
-          const reply = {id:uid(),parentId:question.id,role:'assistant',text:pair.assistant,
-            harness:pair.harness,status:'done',inherited:true};
-          next.messages.push(question,reply);
-          next.headId = reply.id;
-        }
+        inheritExchanges(next,exchanges,uid);
       }
       closeModal();
       state.chats.unshift(next);
@@ -974,7 +975,7 @@ async function startTurn(c,{text,attachments,previousId,retryQuestion,replay = f
   const reply = {id:scheduledRunId ? 'result-'+scheduledRunId : uid(),parentId:question.id,role:'assistant',text:'',status:'pending',timeline:[],startedAt:Date.now(),citationScheme:1,harness:c.harness,
     ...(startsWithoutMemory ? {privacyContextReset:true} : {}),
     ...(['search','report'].includes(research.mode) ? {research:{mode:research.mode,actions:[]}} : {}),
-    taskWorkspace:c.cwd || projectFor(c)?.directory || (c.projectId ? '本机项目工作目录' : '本机默认工作目录'),
+    taskWorkspace:c.cwd || projectFor(c)?.directory || (c.projectId ? '本机项目工作目录' : c.sideChat ? '本机旁聊工作目录' : '本机默认工作目录'),
     ...(connection ? {providerId:connection.id,providerName:connection.name,providerRevision:connection.revision,model:c.model} : {}),
     note:attachments.length ? '正在将 '+attachments.length+' 份材料交给 '+provider(c.harness).name+'…' : '',
     contextNote:history.length ? '已附上最近 '+history.length+' 轮对话文字节选':''};
@@ -1009,6 +1010,7 @@ async function startTurn(c,{text,attachments,previousId,retryQuestion,replay = f
   // Resuming appends to the CLI's history. The old node can no longer resume
   // that session, even if this run is interrupted after the CLI accepts it.
   if (sessionId) {delete parent.sessionId;delete parent.goalSessionId;}
+  if (replay) rememberVersion(c);
   if (!retryQuestion) c.messages.push(question);
   c.messages.push(reply);
   c.headId = reply.id;
@@ -1057,6 +1059,10 @@ function updateSidebarButton() {
   $('toggleSidebar').setAttribute('aria-expanded',String(open));$('sidebarShade').hidden=!isNarrow.matches || !open;
 }
 function wire() {
+  $('openSideChat').onclick = () => window.CognixChatActions.openSideChat(selected());
+  document.addEventListener('cognix:privacy',() => {
+    if (selected()) window.CognixChatActions.renderSideChat(selected());
+  });
   $('openRemote').onclick=()=>window.CognixRemote.open();
   $('openCollaboration').onclick=()=>window.CognixCollaboration.open();
   window.CognixScheduledTurn?.wire();

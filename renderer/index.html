@@ -19,6 +19,7 @@
   <link rel="stylesheet" href="./chat-search.css">
   <link rel="stylesheet" href="./providers.css">
   <link rel="stylesheet" href="./navigation.css">
+  <link rel="stylesheet" href="./chat-actions.css">
   <link rel="stylesheet" href="./tasks.css">
   <link rel="stylesheet" href="./schedules.css">
   <link rel="stylesheet" href="./remote.css">
@@ -46,6 +47,7 @@
   <script defer src="./research.js"></script>
   <script defer src="./artifact-comments.js"></script>
   <script defer src="./conversation.js"></script>
+  <script defer src="./chat-actions.js"></script>
   <script defer src="./flashcards-model.js"></script>
   <script defer src="./quiz-model.js"></script>
   <script defer src="./study-dialog.js"></script>
@@ -126,6 +128,7 @@
           <button id="findInChat" type="button" class="icon-btn" aria-label="在聊天内查找" title="在聊天内查找 (Ctrl+F)"><i data-icon="search"></i></button>
           <button id="pickFolder" class="folder-btn"><i data-icon="folder"></i><span id="folderName">选择工作目录</span></button>
           <button id="openWorkbench" type="button" class="icon-btn" aria-label="代码工作区" aria-haspopup="dialog" title="打开代码工作区"><i data-icon="code"></i></button>
+          <button id="openSideChat" type="button" class="icon-btn" aria-label="开启旁聊" aria-haspopup="dialog" title="开启旁聊"><i data-icon="chat"></i></button>
           <button id="companionMode" class="compact-action" hidden></button>
           <button id="openInMain" class="compact-action" hidden>在主窗打开</button>
           <button id="openCommands" class="icon-btn" aria-label="命令面板" title="命令面板 (Ctrl+Shift+P)"><i data-icon="more"></i></button>
@@ -141,6 +144,7 @@
         <div id="thread" role="region" tabindex="-1" aria-keyshortcuts="F6" aria-label="对话内容" hidden><div id="messages" class="content-width"></div></div>
         <section class="compose-area content-width" aria-label="消息输入">
           <div id="notice" role="status" hidden></div>
+          <div id="sideChatSource" hidden></div>
           <div id="turnControls" hidden>
             <button type="button" id="turnProgress" class="context-link"></button>
             <button type="button" id="queueFollowup" class="context-link">排入下一轮</button>
@@ -154,7 +158,7 @@
             <p id="deliveryNote" role="status" hidden></p>
             <label class="sr-only" for="prompt">输入消息</label>
             <span id="sendKeyHint" class="sr-only"></span>
-            <textarea id="prompt" rows="2" placeholder="输入消息，@ 引用资料，/ 查找工具和预设…" spellcheck="false" aria-controls="mentions" aria-autocomplete="list" aria-describedby="sendKeyHint" aria-keyshortcuts="Shift+F6"></textarea>
+            <textarea id="prompt" rows="2" placeholder="输入消息，@ 引用资料，/ 查找命令…" spellcheck="false" aria-controls="mentions" aria-autocomplete="list" aria-describedby="sendKeyHint" aria-keyshortcuts="Shift+F6"></textarea>
             <div id="mentions" role="listbox" aria-label="引用候选" hidden></div>
             <div class="compose-tools">
               <button type="button" id="pickFiles" class="icon-btn attach-btn" title="添加附件或引用" aria-label="添加附件或引用" aria-haspopup="dialog"><i data-icon="plus"></i></button>

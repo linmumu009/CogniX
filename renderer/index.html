@@ -42,8 +42,10 @@
   <link rel="stylesheet" href="./thread-view.css">
   <link rel="stylesheet" href="./workspace-frame.css">
   <link rel="stylesheet" href="./home.css">
+  <link rel="stylesheet" href="./surfaces.css">
   <script defer src="./localization.js"></script>
   <script defer src="./icons.js"></script>
+  <script defer src="./surfaces.js"></script>
   <script defer src="./math-assets/katex.min.js"></script>
   <script defer src="./rich-preview.js"></script>
   <script defer src="./markdown.js"></script>
@@ -161,7 +163,7 @@
           <button id="openSideChat" type="button" class="icon-btn" aria-label="开启旁聊" aria-haspopup="dialog" title="开启旁聊"><i data-icon="chat"></i></button>
           <button id="companionMode" class="compact-action" hidden></button>
           <button id="openInMain" class="compact-action" hidden>在主窗打开</button>
-          <button id="openCommands" class="icon-btn" aria-label="命令面板" title="命令面板 (Ctrl+Shift+P)"><i data-icon="more"></i></button>
+          <button id="openCommands" class="icon-btn" aria-label="命令面板" aria-haspopup="dialog" aria-keyshortcuts="Control+Shift+P"><i data-icon="more"></i></button>
         </div>
       </header>
       <div id="canvas" class="is-empty">
@@ -175,7 +177,6 @@
           <button type="button" id="threadBottom" class="icon-btn" aria-controls="thread" aria-keyshortcuts="Control+End" hidden><i data-icon="arrow-down"></i><span>回到底部</span></button>
         </div>
         <section class="compose-area content-width" aria-label="消息输入">
-          <div id="notice" role="status" hidden></div>
           <div id="sideChatSource" hidden></div>
           <div id="turnControls" hidden>
             <button type="button" id="turnProgress" class="context-link"></button>
@@ -272,6 +273,15 @@
     <div id="workbenchBody" role="tabpanel"></div>
     <p id="workbenchStatus" role="status" hidden></p>
   </dialog>
+  <div id="noticeSurface" hidden>
+    <i id="noticeIcon" aria-hidden="true"></i>
+    <div class="notice-copy">
+      <div id="notice" role="status" hidden></div>
+      <button id="noticeAction" type="button" hidden></button>
+    </div>
+    <button id="noticeDismiss" type="button" class="icon-btn" aria-label="关闭提示"><i data-icon="x"></i></button>
+  </div>
+  <div id="surfaceTooltip" popover="manual" role="tooltip" aria-hidden="true"></div>
   <div id="announcer" class="sr-only" role="status"></div>
 </body>
 </html>

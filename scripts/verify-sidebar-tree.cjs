@@ -104,8 +104,9 @@ async function verify() {
     await shot(app,page,'light-hover');
     await opener('unread').focus();
     await page.keyboard.press('Shift+F10');
-    await expect(modal()).toBeVisible();
-    await expect(modal().getByRole('textbox',{name:'对话标题'})).toHaveValue('未读的会议笔记');
+    const options = page.locator('#workspaceMenu');
+    await expect(options).toBeVisible();
+    await expect(options.getByRole('menuitem',{name:'重命名…',exact:true})).toBeFocused();
     await shot(app,page,'keyboard-row-menu');
     await page.keyboard.press('Escape');
     await expect(opener('unread')).toBeFocused();
@@ -116,7 +117,7 @@ async function verify() {
     await expect(page.locator('.history-section').filter({has:pinTarget}).locator(row('unread'))).toBeVisible();
     await expect(current()).toHaveText('日程梳理');
     await menu('unread').click();
-    await modal().getByRole('button',{name:'取消置顶',exact:true}).click();
+    await options.getByRole('menuitem',{name:'取消置顶',exact:true}).click();
     await expect(page.locator('.history-section').filter({has:header('recent')}).locator(row('unread'))).toBeVisible();
 
     await opener('drag').scrollIntoViewIfNeeded();
@@ -169,6 +170,7 @@ async function verify() {
     const beforeRename = await scroll();
     assert.ok(beforeRename>100);
     await page.keyboard.press('Shift+F10');
+    await options.getByRole('menuitem',{name:'重命名…',exact:true}).click();
     await modal().getByRole('textbox',{name:'对话标题'}).fill('第十二条材料 · 已重命名');
     await modal().getByRole('button',{name:'保存标题',exact:true}).click();
     await expect(menu('project-12')).toBeFocused();

@@ -114,7 +114,7 @@ async function main() {
     await expect(win.locator('#modal')).toHaveJSProperty('open',false);
     await expect(win.locator('.message.assistant .message-content')).toHaveText('QA_REPLY_1');
     await win.locator('#sessions .selected .session-menu').click();
-    await btn('移动到项目…').click();
+    await win.locator('#workspaceMenu').getByRole('menuitem',{name:'移动到项目…',exact:true}).click();
     await win.locator('#modal').getByRole('button',{name:'归档组',exact:true}).click();
     await send('first after move',6);
     await btn('重试回复').first().click();

@@ -21,7 +21,7 @@ let availability = new Map(), detectionError = '';
 const runningTurns = new Map();
 const reservations = new Set();
 const stoppingRuns = new Set();
-let saveTimer, saveChain = Promise.resolve(), noticeTimer, ready = false;
+let saveTimer, saveChain = Promise.resolve(), noticeTimer, noticeOwner, ready = false;
 let baseline = {version:2,chats:[],selected:null}, refreshQueued = false;
 const completedLeases = new Map();
 let modalFocus = null;
@@ -57,9 +57,39 @@ function iconButton(name, label, cls, action) {
   const b = button('',cls,action); b.append(CognixIcon(name));
   b.title = label; b.setAttribute('aria-label',label); return b;
 }
-function notice(text) {
-  clearTimeout(noticeTimer); $('notice').textContent = text; $('notice').hidden = !text;
-  if (text) noticeTimer = setTimeout(() => {$('notice').hidden = true;},8000);
+function hideNotice(restore = false) {
+  const panel = $('noticeSurface');
+  clearTimeout(noticeTimer);
+  if (restore && panel.contains(document.activeElement)) {
+    const original = noticeOwner !== document.body && noticeOwner?.getClientRects().length && !noticeOwner.disabled;
+    const fallback = $('main').inert ? $('historyFilter') : $('prompt');
+    (original ? noticeOwner : fallback)?.focus({preventScroll:true});
+  }
+  panel.hidden = true;
+  $('notice').hidden = true;
+}
+function resumeNotice() {
+  const panel = $('noticeSurface');
+  clearTimeout(noticeTimer);
+  if (!panel.hidden && !panel.matches(':hover,:focus-within'))
+    noticeTimer = setTimeout(hideNotice,8500);
+}
+function notice(text,{tone = 'info',label,action} = {}) {
+  const panel = $('noticeSurface'), message = $('notice'), next = $('noticeAction');
+  if (!text) {message.textContent = '';hideNotice();return;}
+  const parent = $('modal').open ? $('modal') : document.body;
+  if (panel.parentElement !== parent) parent.append(panel);
+  if (!panel.contains(document.activeElement)) noticeOwner = document.activeElement;
+  panel.dataset.tone = tone;
+  $('noticeIcon').replaceChildren(CognixIcon(tone === 'success' ? 'check' : 'alert'));
+  $('noticeDismiss').setAttribute('aria-label',uiText('关闭提示','Dismiss notification'));
+  next.hidden = !action;
+  next.textContent = label || '';
+  next.onclick = action ? () => {hideNotice(true);action();} : null;
+  panel.hidden = false;
+  message.hidden = false;
+  message.textContent = text;
+  resumeNotice();
 }
 function localSnapshot() {
   const chats = state.chats.map(chat => {
@@ -381,8 +411,8 @@ function updateAssistant(row,chat,m) {
     actions.append(button(title,'message-action research-record',() => window.CognixResearch.report(chat,m)));
   }
   if (m.text && m.status !== 'pending') actions.append(iconButton('copy',uiText('复制回复'),'icon-btn',async () => {
-    try {await navigator.clipboard.writeText(m.text);notice(uiText('已复制回复。'));}
-    catch {notice(uiText('无法访问剪贴板，请选中文字后复制。'));}
+    try {await navigator.clipboard.writeText(m.text);notice(uiText('已复制回复。'),{tone:'success'});}
+    catch {notice(uiText('无法访问剪贴板，请选中文字后复制。'),{tone:'error'});}
   }));
   if (m.status === 'pending') {restoreMessageFocus(bookmark);return;}
   if (m.reviewId) actions.append(messageAction(uiText('审阅本轮改动'),() => window.CognixWorkspace.open('review',m.reviewId)));
@@ -517,9 +547,12 @@ function setComposerAnchor(anchor) {
     composerDialogResize.observe($('composer'));
   }
 }
-function openModal(title,build,{anchor} = {}) {
+function openModal(title,build,{anchor,surface} = {}) {
+  window.CognixSurfaces.dismiss();
+  window.CognixSurfaces.hideTip();
   if (!$('modal').open) modalFocus = document.activeElement;
   setComposerAnchor(anchor);
+  $('modal').dataset.surface = surface || 'dialog';
   $('modalTitle').textContent = title;$('modalBody').replaceChildren();build($('modalBody'));
   if (!$('modal').open) $('modal').showModal();
   positionComposerDialog();
@@ -861,37 +894,41 @@ function reviseTurn(chat, question, retry = false) {
     if (!legacyFiles && retry) submit.autofocus = true;
   });
 }
-function manageChat(c) {
-  openModal('管理对话',body => {
-    const form = element('form');const input = element('input','modal-input');input.value = c.title;input.maxLength=100;input.setAttribute('aria-label','对话标题');
-    const saveTitle = element('button','dialog-btn primary','保存标题');saveTitle.type = 'submit';
-    const del = button('删除对话','dialog-btn danger',() => {
-      openModal('删除这段对话？',b => {b.append(element('p','modal-note','「' + c.title + '」的本地聊天记录将被删除。'));
-        const a = element('div','dialog-actions');a.append(button('取消','dialog-btn',closeModal),button('删除','dialog-btn danger',() => {
-          state.chats = state.chats.filter(s => s.id !== c.id);pendingFiles.delete(c.id);fileJobs.delete(c.id);
-          closeModal();
-          if (c.id === state.selected) openRecentChat(c.projectId);
-          else render();
-          save(true);
-        }));b.append(a);
-      });
-    });
-    if (activeIn(c.id)) {del.disabled = true;del.title = '请先停止生成';}
-    const actions = element('div','dialog-actions');actions.append(del,saveTitle); form.append(input,actions);
-    form.addEventListener('submit',e => {
-      e.preventDefault();
+function renameChatDialog(c) {
+  openModal(uiText('重命名对话','Rename chat'),body => {
+    const form = element('form','history-form');
+    const field = element('label','history-field',uiText('对话标题','Chat title'));
+    const input = element('input','modal-input'); input.value = c.title; input.maxLength = 100; input.required = true;
+    field.append(input);
+    const saveTitle = element('button','dialog-btn primary',uiText('保存标题')); saveTitle.type = 'submit';
+    const actions = element('div','dialog-actions');
+    actions.append(button(uiText('取消'),'dialog-btn',closeModal),saveTitle);
+    form.append(field,actions);
+    form.addEventListener('submit',event => {
+      event.preventDefault();
       const title = input.value.trim();
       const chat = state.chats.find(item => item.id === c.id);
       if (!title || !chat) return;
-      chat.title=title;
+      chat.title = title;
       window.CognixHistory.finishEdit(chat,uiText('已保存标题。','Chat renamed.'),true);
-    });body.append(form);
-    window.CognixHistory.appendActions(body,c);
-    if (state.projectCatalog.projects.length) {
-      const move = button('移动到项目…','dialog-option',() => moveChatDialog(c));
-      move.disabled = Boolean(activeIn(c.id)) || Boolean(jobsFor(c).length);
-      body.append(move);
-    }
+    });
+    body.append(form);
+  });
+}
+function deleteChatDialog(c) {
+  openModal(uiText('删除这段对话？','Delete this chat?'),body => {
+    body.append(element('p','modal-note',uiText('将删除「{title}」的本地聊天记录。','Local chat history for “{title}” will be deleted.',{title:c.title})));
+    const actions = element('div','dialog-actions');
+    const cancel = button(uiText('取消'),'dialog-btn',closeModal); cancel.dataset.modalFocus = '';
+    actions.append(cancel,button(uiText('删除'),'dialog-btn danger',() => {
+      if (activeIn(c.id)) {closeModal();notice(uiText('请先停止生成或等待回复结束。'));return;}
+      state.chats = state.chats.filter(chat => chat.id !== c.id); pendingFiles.delete(c.id); fileJobs.delete(c.id);
+      closeModal();
+      if (c.id === state.selected) openRecentChat(c.projectId);
+      else render();
+      save(true);
+    }));
+    body.append(actions);
   });
 }
 function moveChatDialog(source,onlyDestination) {
@@ -1195,6 +1232,13 @@ function dismissSidebar() {
   $('toggleSidebar').focus();
 }
 function wire() {
+  window.CognixSurfaces.wire();
+  const noticePanel = $('noticeSurface');
+  for (const event of ['pointerenter','focusin'])
+    noticePanel.addEventListener(event,() => clearTimeout(noticeTimer));
+  noticePanel.addEventListener('pointerleave',resumeNotice);
+  noticePanel.addEventListener('focusout',() => queueMicrotask(resumeNotice));
+  $('noticeDismiss').onclick = () => hideNotice(true);
   $('openSideChat').onclick = () => window.CognixChatActions.openSideChat(selected());
   document.addEventListener('cognix:privacy',() => {
     if (selected()) window.CognixChatActions.renderSideChat(selected());
@@ -1248,6 +1292,10 @@ function wire() {
   };
   $('modal').addEventListener('close',() => {
     if ($('modal').open) return;
+    if (noticePanel.parentElement === $('modal')) {
+      document.body.append(noticePanel);
+      resumeNotice();
+    }
     setComposerAnchor(null);
     if (modalFocus?.isConnected && document.activeElement === document.body &&
         !document.querySelector('dialog[open]')) modalFocus.focus();
@@ -1255,9 +1303,15 @@ function wire() {
   });
   window.addEventListener('resize',positionComposerDialog);
   document.addEventListener('scroll',positionComposerDialog,true);
-  $('modal').addEventListener('click',e => {
+  function onBackdrop(e) {
     const r = $('modal').getBoundingClientRect();
-    if (e.target === $('modal') && (e.clientX<r.left || e.clientX>r.right || e.clientY<r.top || e.clientY>r.bottom)) closeModal();
+    return e.target === $('modal') && (e.clientX<r.left || e.clientX>r.right || e.clientY<r.top || e.clientY>r.bottom);
+  }
+  let backdropPress = false;
+  $('modal').addEventListener('pointerdown',e => {backdropPress = onBackdrop(e);});
+  $('modal').addEventListener('click',e => {
+    if (backdropPress && onBackdrop(e)) closeModal();
+    backdropPress = false;
   });
   $('toggleSidebar').onclick = () => {
     window.CognixHistory.rememberPosition();

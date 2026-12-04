@@ -247,18 +247,19 @@
     if (labels.length) open.setAttribute('aria-description',labels.join('，'));
     if (chat.id === current.id) open.setAttribute('aria-current','page');
     const live = () => state.chats.find(c => c.id === chat.id);
-    const manage = () => {
-      const current = live();
-      if (current) manageChat(current);
-    };
-    const menu = iconButton('more',uiText('管理「{title}」','Manage “{title}”',{title:chat.title}),'session-menu',manage);
-    menu.setAttribute('aria-haspopup','dialog');
+    const menu = iconButton('more',uiText('管理「{title}」','Manage “{title}”',{title:chat.title}),'session-menu',
+      () => showActions(live(),menu));
+    menu.removeAttribute('title');
+    menu.dataset.surfaceHint = uiText('对话操作','Chat actions');
+    menu.setAttribute('aria-haspopup','menu');
     row.oncontextmenu = event => {
-      event.preventDefault(); open.focus({preventScroll:true}); manage();
+      event.preventDefault();
+      showActions(live(),open,event.button === 2 ? {x:event.clientX,y:event.clientY} : undefined);
     };
     row.onkeydown = event => {
       if (event.key === 'ContextMenu' || (event.shiftKey && event.key === 'F10')) {
-        event.preventDefault(); manage();
+        event.preventDefault();
+        showActions(live(),event.target === menu ? menu : open);
       }
     };
     open.draggable = canDrag(chat);
@@ -397,6 +398,7 @@
       el.replaceChildren(list);
       restorePosition(position);
       if (focusKey) focusInRow(findKey(focusKey),menu);
+      window.CognixSurfaces.reconcile();
     }
     revealCurrent();
   }
@@ -427,64 +429,96 @@
     $('announcer').textContent = message;
   }
 
-  function chooseGroup(chat) {
-    const move = name => {
-      chat.group = name;
-      finishEdit(chat,name ? '已移入分组「'+name+'」。' : '已移出分组。');
-    };
-    openModal(uiText('移动到分组'),body => {
-      const groups = groupNames(scopedChats(state.chats,chat.projectId));
-      for (const name of groups) {
-        const choice = button(name,'dialog-option',()=>move(name));
-        if (chat.group === name) {choice.disabled=true; choice.append(CognixIcon('check'));}
-        body.append(choice);
-      }
-      if (chat.group) body.append(button(uiText('移出分组'),'dialog-option',()=>move('')));
-      const form=element('form','history-form');
-      const input=element('input','modal-input'); input.maxLength=48; input.required=true;
-      const label=element('label','history-field',uiText('新分组名称')); label.append(input);
+  function moveGroup(chat,name) {
+    chat.group = name;
+    finishEdit(chat,name ? uiText('已移入分组「{name}」。','Moved to “{name}”.',{name}) :
+      uiText('已移出分组。','Removed from the group.'));
+  }
+
+  function newGroup(chat) {
+    openModal(uiText('新建分组','New group'),body => {
+      const form = element('form','history-form');
+      const input = element('input','modal-input'); input.maxLength=48; input.required=true;
+      const label = element('label','history-field',uiText('新分组名称')); label.append(input);
       const actions=element('div','dialog-actions');
       const submit=element('button','dialog-btn primary',uiText('新建并移入')); submit.type='submit';
-      actions.append(button(uiText('取消'),'dialog-btn',()=>manageChat(chat)),submit);
+      actions.append(button(uiText('取消'),'dialog-btn',closeModal),submit);
       form.append(label,actions); body.append(form);
       form.onsubmit = event => {
         event.preventDefault();
         const name=groupName(input.value);
-        if (!name) {input.setCustomValidity('请输入 1–48 个字符的分组名称。'); input.reportValidity(); return;}
-        move(name);
+        if (!name) {input.setCustomValidity(uiText('请输入 1–48 个字符的分组名称。','Enter a group name of 1–48 characters.')); input.reportValidity(); return;}
+        moveGroup(chat,name);
       };
       input.oninput = () => input.setCustomValidity('');
     });
   }
 
-  function appendActions(body,chat) {
-    const options = element('div','history-actions');
-    options.append(button(chat.pinned ? uiText('取消置顶') : uiText('置顶对话'),'dialog-option',() => {
-      chat.pinned = !chat.pinned; finishEdit(chat,chat.pinned ? '已置顶对话。' : '已取消置顶。');
-    }),button(chat.unread ? uiText('标为已读') : uiText('标为未读'),'dialog-option',() => {
-      chat.unread = !chat.unread; finishEdit(chat,chat.unread ? '对话已标为未读。' : '对话已标为已读。');
-    }),button(uiText('移动到分组…'),'dialog-option',()=>chooseGroup(chat)));
-    const archive = button(chat.archived ? uiText('恢复对话') : uiText('归档对话'),'dialog-option',() => {
-      setArchived(chat,!chat.archived); closeModal();
-      if (selected()?.id === chat.id) {
-        if (chat.archived) openRecentChat(chat.projectId);
-        else {reveal(chat); render();}
-      } else renderSidebar();
-      save(true);
-      notice(chat.archived ? '已归档，可在侧栏「已归档」中恢复。' : '已恢复到最近对话。');
-    });
-    archive.disabled = Boolean(activeIn(chat.id));
-    if (archive.disabled) archive.title=uiText('请先停止生成或等待回复结束。');
-    const download = button(uiText('导出这段对话…'),'dialog-option',() => window.CognixPrivacy.exportChat(chat.id));
-    download.id = 'exportManagedChat';
-    const lock = button(uiText('锁定这段对话…','Lock this chat…'),'dialog-option',() => window.CognixVault.lock(chat.id));
-    lock.id='vaultLockChat';
-    options.append(archive,download,lock,button(uiText('分享这段对话…','Share this conversation…'),'dialog-option',()=>{
-      closeModal();window.CognixCollaboration.share({kind:'chat',id:chat.id});
-    }));body.append(options);
+  function viewArchived(id) {
+    const chat = state.chats.find(item => item.id === id && item.archived);
+    if (chat && chat.projectId !== selected().projectId) openChat(chat.id);
+    const view = viewFor(selected().projectId);
+    view.range = 'archived';
+    view.group = null;
+    renderSidebar();
+    const sidebar = $('sidebar');
+    if (!sidebar.getClientRects().length) $('toggleSidebar').click();
+    $('historyFilter')?.focus({preventScroll:true});
   }
 
-  const history = {normalize,reveal,setArchived,hasHistory,renderList,appendActions,
+  function archiveChat(chat) {
+    if (activeIn(chat.id)) {notice(uiText('请先停止生成或等待回复结束。'));return;}
+    setArchived(chat,!chat.archived);
+    if (selected()?.id === chat.id) {
+      if (chat.archived) openRecentChat(chat.projectId);
+      else {reveal(chat); render();}
+    } else renderSidebar();
+    save(true);
+    if (chat.archived) {
+      notice(uiText('已归档。可从侧栏的「已归档」恢复。','Archived. Find the chat in Archived in the sidebar.'),{
+        tone:'success',label:uiText('查看已归档','View archived'),action:() => viewArchived(chat.id),
+      });
+    } else notice(uiText('已恢复到最近对话。','Restored to recent chats.'),{tone:'success'});
+  }
+
+  function showActions(chat,anchor,point) {
+    if (!chat) return;
+    const groups = groupNames(scopedChats(state.chats,chat.projectId)).map(name => ({
+      label:name,disabled:chat.group === name,action:() => moveGroup(chat,name),
+    }));
+    if (chat.group) groups.push({label:uiText('移出分组'),action:() => moveGroup(chat,'')});
+    if (groups.length) groups.push({separator:true});
+    groups.push({label:uiText('新建分组…','New group…'),icon:'plus',action:() => newGroup(chat)});
+    const busy = Boolean(activeIn(chat.id));
+    const entries = [
+      {label:uiText('重命名…','Rename…'),icon:'edit',action:() => renameChatDialog(chat)},
+      {label:uiText(chat.pinned ? '取消置顶' : '置顶对话'),icon:'pin',action:() => {
+        chat.pinned = !chat.pinned;
+        finishEdit(chat,uiText(chat.pinned ? '已置顶对话。' : '已取消置顶。'));
+      }},
+      {label:uiText(chat.unread ? '标为已读' : '标为未读'),icon:'chat',action:() => {
+        chat.unread = !chat.unread;
+        finishEdit(chat,uiText(chat.unread ? '对话已标为未读。' : '对话已标为已读。'));
+      }},
+      {label:uiText('移动到分组…'),icon:'layers',children:groups},
+    ];
+    if (state.projectCatalog.projects.length) entries.push({
+      label:uiText('移动到项目…'),icon:'folder',disabled:busy || Boolean(jobsFor(chat).length),action:() => moveChatDialog(chat),
+    });
+    entries.push({separator:true},
+      {label:uiText('分享这段对话…','Share this conversation…'),icon:'link',
+        action:() => window.CognixCollaboration.share({kind:'chat',id:chat.id})},
+      {label:uiText('导出这段对话…'),icon:'file',id:'exportManagedChat',action:() => window.CognixPrivacy.exportChat(chat.id)},
+      {label:uiText('锁定这段对话…','Lock this chat…'),icon:'lock',id:'vaultLockChat',action:() => window.CognixVault.lock(chat.id)},
+      {label:uiText(chat.archived ? '恢复对话' : '归档对话'),icon:'archive',disabled:busy,action:() => archiveChat(chat)},
+      {label:uiText('删除对话'),icon:'trash',disabled:busy,danger:true,action:() => deleteChatDialog(chat)});
+    const selector = anchor.matches('.session-menu') ? '.session-menu' : '.session-open';
+    window.CognixSurfaces.open(anchor,uiText('对话操作','Chat actions'),entries,{
+      point,returnTo:() => findKey('chat:'+chat.id)?.querySelector(selector) || selectedControl(),
+    });
+  }
+
+  const history = {normalize,reveal,setArchived,hasHistory,renderList,
     rememberPosition,openDestination,finishEdit,keys,
     showSidebar() {restorePosition();revealCurrent();}};
   if (typeof module !== 'undefined' && module.exports) module.exports = {...history,viewFor,listChats,scopedChats,groupNames};

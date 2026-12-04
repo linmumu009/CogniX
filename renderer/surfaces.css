@@ -1,0 +1,178 @@
+/* Shared application overlays. Top-layer menus avoid clipping by scrolled panes. */
+.surface-menu, #surfaceTooltip {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  color: var(--ink);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  box-shadow: var(--work-dialog-shadow);
+}
+.surface-menu {
+  width: min(232px, calc(100vw - 16px));
+  max-height: calc(100dvh - 16px);
+  border-radius: 11px;
+  padding: 5px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+.surface-submenu {width: min(206px, calc(100vw - 16px))}
+.surface-menu-item {
+  width: 100%;
+  min-height: 33px;
+  display: flex;
+  gap: 9px;
+  align-items: center;
+  border-radius: 6px;
+  padding: 5px 8px;
+  text-align: start;
+  font-size: var(--type-ui, 13px);
+}
+.surface-menu-item:is(:hover,:focus-visible,[aria-expanded=true]):enabled {
+  background: var(--work-hover);
+  outline-offset: -1px;
+}
+.surface-menu-item[aria-expanded=true] {background: var(--work-selected)}
+.surface-menu-item:disabled {opacity: .55}
+.surface-menu-item[data-danger] {color: var(--danger-fg)}
+.surface-menu-item svg {flex: none; width: 16px; height: 16px}
+.surface-menu-item[aria-haspopup=menu] svg:last-child {margin-inline-start: auto; width: 13px}
+.surface-menu-label {min-width: 0; overflow-wrap: anywhere}
+.surface-menu-divider {margin: 4px 6px; border-bottom: 1px solid var(--line)}
+.session-menu[aria-expanded=true] {opacity: 1; background: var(--work-selected)}
+#surfaceTooltip {
+  pointer-events: none;
+  width: max-content;
+  max-width: min(280px, calc(100vw - 16px));
+  border-radius: 6px;
+  padding: 4px 8px;
+  font-size: var(--type-caption, 12px);
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+#modal:not([data-composer-popover]) > .modal-head {
+  position: sticky;
+  z-index: 2;
+  top: 0;
+  background: var(--surface);
+}
+#modal[data-surface=commands] {
+  width: min(548px, calc(100vw - 24px));
+  max-height: min(78dvh, 590px);
+}
+#modal[data-surface=commands] #modalBody {padding: 10px 12px 0}
+.command-search {position: relative; color: var(--muted)}
+.command-search > svg {
+  position: absolute;
+  inset-inline-start: 10px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 16px;
+  height: 16px;
+  pointer-events: none;
+}
+.command-search #commandQuery {padding-inline-start: 34px; margin: 0}
+.command-list {
+  max-height: min(43dvh, 380px);
+  margin-top: 7px;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+#modal .command-option {gap: 9px; border-radius: 7px; padding: 8px 9px}
+#modal .command-option:is(:hover,[aria-selected=true]) {background: var(--work-hover)}
+#modal .command-option[aria-selected=true] {box-shadow: inset 2px 0 var(--focus-ring)}
+.command-option > span {min-width: 0; overflow-wrap: anywhere}
+.command-option small {max-width: 47%; overflow-wrap: anywhere}
+.command-option kbd, .command-footer kbd {
+  color: var(--muted);
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  padding: 1px 4px;
+  white-space: nowrap;
+  font: 11px/1.35 Consolas, monospace;
+}
+.command-empty {margin: 14px 4px; color: var(--muted); font-size: var(--type-ui, 13px)}
+.command-footer {
+  position: sticky;
+  bottom: 0;
+  display: flex;
+  gap: 13px;
+  flex-wrap: wrap;
+  margin: 6px -12px 0;
+  padding: 8px 12px;
+  border-top: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--muted);
+  font-size: var(--type-caption, 12px);
+}
+.command-footer span {display: flex; gap: 4px; align-items: center}
+
+#noticeSurface {
+  position: fixed;
+  z-index: 8;
+  top: 100px;
+  inset-inline-end: 14px;
+  width: min(360px, calc(100vw - 28px));
+  display: grid;
+  grid-template-columns: auto minmax(0,1fr) auto;
+  align-items: start;
+  gap: 9px;
+  padding: 9px 9px 9px 12px;
+  color: var(--ink);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  box-shadow: var(--work-dialog-shadow);
+}
+dialog > #noticeSurface {position: sticky; top: auto; bottom: 8px; margin: 8px auto}
+#noticeIcon {width: 20px; height: 25px; color: var(--muted)}
+#noticeSurface[data-tone=success] #noticeIcon {color: var(--teal)}
+#noticeSurface[data-tone=error] #noticeIcon {color: var(--danger-fg)}
+#noticeSurface #notice {
+  margin: 0;
+  background: transparent;
+  color: var(--ink);
+  padding: 3px 0;
+  font-size: var(--type-ui, 13px);
+  overflow-wrap: anywhere;
+  max-height: 27dvh;
+  overflow: auto;
+}
+#noticeSurface #noticeDismiss {width: 26px; height: 26px}
+#noticeDismiss svg {width: 14px; height: 14px}
+#noticeAction {
+  display: block;
+  color: var(--teal);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  text-align: start;
+  min-height: 26px;
+  padding: 2px 0;
+  font-size: var(--type-caption, 12px);
+}
+#composer #deliveryNote {
+  margin: 4px 0 8px;
+  padding: 6px 8px;
+  border-inline-start: 2px solid var(--line);
+  border-radius: 4px;
+  background: var(--work-quiet);
+}
+#composer #deliveryNote.blocked {
+  color: var(--danger-fg);
+  border-color: var(--danger-fg);
+}
+html:is([data-window-kind=mini],[data-window-kind=quick]) #noticeSurface {top: 51px}
+html:is([data-window-kind=mini],[data-window-kind=quick]) dialog > #noticeSurface {top: auto}
+@media (max-height: 430px) {
+  #modal[data-surface=commands] {max-height: calc(100dvh - 18px)}
+  .command-list {max-height: 41dvh}
+  #noticeSurface {top: 58px}
+}
+@media (forced-colors: active) {
+  .surface-menu-item:is([aria-expanded=true],:focus-visible), #modal .command-option[aria-selected=true] {
+    outline: 1px solid Highlight;
+    outline-offset: -2px;
+  }
+}

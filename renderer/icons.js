@@ -1,6 +1,8 @@
 'use strict';
 (() => {
   const paths = {
+    lock: ['M7 10V8a5 5 0 1 1 10 0v2M5 10h14v10H5zM12 14v2'],
+    trash: ['M4 6h16M9 6V3h6v3M6 6l1 14h10l1-14M10 10v6m4-6v6'],
     'at-sign': ['M16 15v-3a4 4 0 1 0-4 4c1.4 0 2.6-.7 4-2v1a2.5 2.5 0 0 0 5 0v-3a9 9 0 1 0-4 7.4'],
     terminal: ['M5 7l5 5-5 5m8 0h6'],
     file: ['M6 3h8l4 4v14H6zM14 3v5h4M9 12h6m-6 4h6'],

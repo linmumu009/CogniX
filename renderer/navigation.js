@@ -352,39 +352,50 @@
       ['退出 CogniX','关闭所有窗口',() => desktopAction('quit',false)],
     ];
     if (!compact()) items.splice(3,0,['新建标签页','Ctrl+T',freshTab],['关闭当前标签页','Ctrl+W',() => closeTab()],
-      view.detachedTab?.key === current ? ['停靠回原窗口','Dock in original window',() => moveTab(current,true)] :
-        ['将标签移到独立窗口','Move tab to separate window',() => moveTab(current)]);
+      view.detachedTab?.key === current ? ['停靠回原窗口',t('返回原标签组','Return to the original tab group'),() => moveTab(current,true)] :
+        ['将标签移到独立窗口',t('保留当前对话','Keep the current chat'),() => moveTab(current)]);
     if (historyIndex(-1) >= 0) items.push(['后退','Alt+←',() => travel(-1)]);
     if (historyIndex(1) >= 0) items.push(['前进','Alt+→',() => travel(1)]);
     openModal(t('命令面板'),body => {
       const input = element('input','modal-input');input.type = 'search';
       input.id = 'commandQuery';input.setAttribute('role','combobox');
       input.setAttribute('aria-expanded','true');input.setAttribute('aria-controls','commandOptions');
+      input.setAttribute('aria-autocomplete','list');input.setAttribute('autocomplete','off');
+      const search = element('div','command-search');
+      search.append(CognixIcon('search'),input);
       const list = element('div','command-list');list.id='commandOptions';list.setAttribute('role','listbox');
-      body.append(input,list);
+      const empty = element('p','command-empty');
+      empty.setAttribute('role','status');
+      const footer = element('div','command-footer');
+      body.append(search,list,empty,footer);
       let index = 0, found = [];
       function choose(n) {
         const action = found[n]?.[2];
         if (action) {closeModal();void run(action)();}
       }
-      function highlight(n) {
+      function highlight(n,scroll = true) {
         if (!found.length) {input.removeAttribute('aria-activedescendant');return;}
         index = (n+found.length)%found.length;
         Array.from(list.children).forEach((row,i) => row.setAttribute('aria-selected',String(i === index)));
         input.setAttribute('aria-activedescendant',list.children[index].id);
-        list.children[index].scrollIntoView({block:'nearest'});
+        if (scroll) list.children[index].scrollIntoView({block:'nearest'});
       }
       function filter() {
-        const query = input.value.trim().toLowerCase();
-        found = items.filter(([name,hint]) => [name,hint,t(name),t(hint)].join(' ').toLowerCase().includes(query));
+        const words = input.value.trim().toLocaleLowerCase().split(/\s+/);
+        found = items.filter(([name,hint]) => {
+          const text = [name,hint,t(name),t(hint)].join(' ').toLocaleLowerCase();
+          return words.every(word => text.includes(word));
+        });
         list.replaceChildren();
         found.forEach(([name,hint],i) => {
           const row = button('','command-option',() => choose(i));
           row.id = 'command-'+i;row.tabIndex = -1;row.setAttribute('role','option');
-          row.append(element('span','',t(name)));if (hint) row.append(element('small','',t(hint)));
+          row.append(element('span','',t(name)));
+          if (hint) row.append(element(/^(Ctrl|Alt)\+/.test(hint) ? 'kbd' : 'small','',t(hint)));
+          row.addEventListener('pointermove',() => {if (index !== i) highlight(i,false);});
           list.append(row);
         });
-        if (!found.length) list.append(element('p','modal-note',t('没有匹配的命令。')));
+        empty.hidden = Boolean(found.length);
         highlight(0);
       }
       input.addEventListener('input',filter);
@@ -393,22 +404,40 @@
         if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
           event.preventDefault();highlight(index+(event.key === 'ArrowDown' ? 1 : -1));
         } else if (event.key === 'Enter') {event.preventDefault();choose(index);}
+        else if (event.key === 'Escape' && input.value) {
+          event.preventDefault();
+          input.value = '';
+          filter();
+        }
       });
       translateCommands = () => {
         if (!input.isConnected) {translateCommands = null;return;}
         $('modalTitle').textContent = t('命令面板');
         input.placeholder = t('搜索命令或快捷键');
         input.setAttribute('aria-label',t('搜索命令'));
+        list.setAttribute('aria-label',t('可用命令','Available commands'));
+        empty.textContent = t('没有匹配的命令。');
+        footer.replaceChildren();
+        for (const [keys,zh,en] of [['↑ ↓','选择','Select'],['Enter','执行','Run'],['Esc','返回','Back']]) {
+          const hint = element('span');
+          hint.append(element('kbd','',keys),document.createTextNode(t(zh,en)));
+          footer.append(hint);
+        }
         filter();
       };
       translateCommands();
-    });
+    },{surface:'commands'});
   }
 
   const settings = () => window.CognixPreferences.open();
 
   function wireNavigation() {
+    function commandHint() {
+      $('openCommands').dataset.surfaceHint = t('命令面板','Command palette')+' · Ctrl+Shift+P';
+    }
+    commandHint();
     document.addEventListener('cognix:language',() => {
+      commandHint();
       translateCommands?.();
       if (booted) {setKind(view.kind);sync();}
     });

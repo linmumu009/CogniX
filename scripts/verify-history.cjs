@@ -65,7 +65,7 @@ async function verify() {
   async function restart() {await close(); await launch();}
   async function manage(title,action) {
     await row(title).locator('.session-menu').click();
-    await win.locator('#modal').getByRole('button',{name:action,exact:true}).click();
+    await win.locator('#workspaceMenu').getByRole('menuitem',{name:action,exact:true}).click();
   }
   async function titles(expected) {
     await expect(win.locator('#sessions .session-title')).toHaveText(expected);
@@ -139,11 +139,12 @@ async function verify() {
     await filter().selectOption('recent');
 
     await manage(legacyTitle,'移动到分组…');
+    await win.locator('#workspaceSubmenu').getByRole('menuitem',{name:'新建分组…',exact:true}).click();
     await win.getByRole('textbox',{name:'新分组名称'}).fill('要复核');
     await button('新建并移入').click();
-    await manage(notesTitle,'移动到分组…'); await button('要复核').click();
+    await manage(notesTitle,'移动到分组…'); await win.locator('#workspaceSubmenu').getByRole('menuitem',{name:'要复核',exact:true}).click();
     await options('历史分组','要复核'); await titles([legacyTitle,notesTitle]);
-    await manage(notesTitle,'移动到分组…'); await button('移出分组').click();
+    await manage(notesTitle,'移动到分组…'); await win.locator('#workspaceSubmenu').getByRole('menuitem',{name:'移出分组',exact:true}).click();
     await titles([legacyTitle]);
     await options('历史分组','全部分组');
     await manage(projectTitle,'移动到项目…'); await win.locator('#modal').getByRole('button',{name:projectName,exact:true}).click();
@@ -264,7 +265,7 @@ async function verify() {
     await expect(win.locator('#pageTitle')).toHaveText(legacyTitle);
     await filter().selectOption('recent');
 
-    await row(notesTitle).locator('.session-menu').click();
+    await manage(notesTitle,'重命名…');
     const renamed = 'M 整理完毕';
     await win.getByRole('textbox',{name:'对话标题'}).fill(renamed);
     await button('保存标题').click();

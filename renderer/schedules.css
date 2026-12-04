@@ -1,0 +1,42 @@
+#scheduleDialog {width:min(820px,calc(100% - 24px));background:var(--surface);color:var(--ink)}
+#scheduleDialog .modal-head {position:sticky;top:0;z-index:1;background:var(--surface)}
+#scheduleBody {padding:16px 18px}
+#scheduleStatus {color:var(--teal);margin:0 18px 14px;font-size:13px;white-space:pre-wrap;overflow-wrap:anywhere}
+#scheduleStatus:empty {margin:0}
+#scheduleBody :is(h3,h4,p,dl) {margin:0}
+#scheduleBody h3 {font-size:16px}
+#scheduleBody h4 {margin-top:12px;font-size:14px}
+#scheduleBody .modal-input {margin:0;background:var(--surface);color:var(--ink);border-color:var(--line)}
+.schedule-toolbar,.schedule-actions {display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.schedule-toolbar {justify-content:space-between;margin-bottom:14px}
+.schedule-toolbar select {width:auto}
+.schedule-layout {display:grid;grid-template-columns:minmax(140px,1fr) minmax(0,2fr);gap:18px}
+.schedule-list,.schedule-detail,.schedule-form,.schedule-target,.schedule-run-info {display:grid;align-content:start;min-width:0;gap:10px}
+.schedule-list {max-height:54vh;overflow:auto;gap:4px}
+.schedule-item {display:grid;gap:4px;padding:9px 10px;text-align:start;border:1px solid transparent;border-radius:7px;overflow-wrap:anywhere}
+.schedule-item:hover,.schedule-item[aria-current=true] {background:var(--paper)}
+.schedule-item[aria-current=true] {border-color:var(--teal)}
+.schedule-item small,.schedule-runs small,.schedule-facts dt,.schedule-empty {color:var(--muted)}
+.schedule-detail {border-inline-start:1px solid var(--line);padding-inline-start:17px}
+.schedule-instruction,.schedule-run-note {white-space:pre-wrap;overflow-wrap:anywhere;font-size:13px}
+.schedule-facts {display:grid;grid-template-columns:max-content minmax(0,1fr);gap:5px 12px;font-size:12px}
+.schedule-facts dd {margin:0;overflow-wrap:anywhere}
+.schedule-runs {list-style:none;padding:0;margin:0}
+.schedule-run {display:flex;gap:8px;align-items:flex-start;justify-content:space-between;padding:8px 0;border-top:1px solid var(--line)}
+.schedule-run button {flex-shrink:0}
+.schedule-run-info {gap:4px}
+.schedule-run strong {font-size:13px}
+.schedule-form {gap:12px}
+.schedule-form textarea {height:auto;resize:vertical}
+.schedule-field {display:grid;gap:5px;font-size:13px;min-width:0}
+.schedule-grid {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 14px}
+.schedule-target {border:1px solid var(--line);border-radius:8px;padding:10px 12px}
+.schedule-target legend {font-size:13px;font-weight:600;padding:0 5px}
+.schedule-route {display:grid;gap:10px}
+.schedule-field[hidden] {display:none}
+@media(max-width:620px) {
+  .schedule-layout {grid-template-columns:1fr;gap:12px}
+  .schedule-list {max-height:18vh}
+  .schedule-detail {border-inline-start:0;border-top:1px solid var(--line);padding:12px 0 0}
+  .schedule-grid {grid-template-columns:1fr}
+}

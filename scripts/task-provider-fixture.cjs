@@ -9,9 +9,13 @@ const {randomUUID} = require('node:crypto');
 async function taskProvider() {
   const model = 'gpt-5.4', apiKey = 'qa-' + randomUUID();
   const calls = [], counts = new Map(), errors = [], gates = new Map();
+  let revoked = false, denied = 0;
   const server = http.createServer(async (req,res) => {
     try {
-      if (req.headers.authorization !== 'Bearer '+apiKey) return res.writeHead(401).end();
+      if (revoked || req.headers.authorization !== 'Bearer '+apiKey) {
+        denied++;
+        return res.writeHead(401,{'content-type':'application/json'}).end(JSON.stringify({error:{message:'Test credential expired'}}));
+      }
       if (req.method !== 'POST' || req.url !== '/v1/responses') return res.writeHead(404).end();
       const body = [];
       for await (const chunk of req) body.push(chunk);
@@ -47,9 +51,9 @@ async function taskProvider() {
         if (!tool) throw new Error('apply_patch not offered: '+tools.join(', '));
         item = tool.type === 'custom' ? {type:'custom_tool_call',name:tool.name,call_id:'call_'+id,id:'ct_'+id,
           status:'completed',input:patch} : fn(tool.name,{input:patch});
-      } else if (['ALLOW','DENY'].includes(scenario) && count === 1) {
+      } else if (['ALLOW','DENY','SCHEDULE'].includes(scenario) && count === 1) {
         item = fn('update_plan',{explanation:'核对运行步骤',plan:[{step:'核对测试输出',status:'in_progress'}]});
-      } else if (['ALLOW','DENY'].includes(scenario) && count === 2) {
+      } else if (['ALLOW','DENY','SCHEDULE'].includes(scenario) && count === 2) {
         const command = "Set-Content -LiteralPath './cognix-approval-test.txt' -Value COGNIX_SAFE_APPROVAL; Get-Content -LiteralPath './cognix-approval-test.txt'";
         const tool = tools.includes('shell_command') ? 'shell_command' : 'exec_command';
         item = fn(tool,{[tool === 'shell_command' ? 'command' : 'cmd']:command,
@@ -64,7 +68,8 @@ async function taskProvider() {
         if (!agent) throw new Error('Expected a native subagent id from Codex.');
         item = fn('wait_agent',{targets:[agent],timeout_ms:10000});
       } else {
-        const note = scenario === 'REVIEWB' ? ' [shared.txt](shared.txt)' : '';
+        const note = scenario === 'SCHEDULE' ? ' [cognix-approval-test.txt](cognix-approval-test.txt)' :
+          scenario === 'REVIEWB' ? ' [shared.txt](shared.txt)' : '';
         // Codex can request another response when a child completion notice
         // arrives after wait_agent already returned the child's result.
         call.answer = scenario === 'SUB' && calls.some(c=>c.scenario==='SUB' && c.answer) ?
@@ -87,6 +92,7 @@ async function taskProvider() {
   server.listen(0,'127.0.0.1');
   await once(server,'listening');
   return {calls,counts,errors,model,apiKey,baseUrl:'http://127.0.0.1:'+server.address().port+'/v1',
+    revoke() {revoked=true;}, get denied() {return denied;},
     release(scenario) {gates.get(scenario)?.();},close() {
     server.closeAllConnections();return new Promise(resolve => server.close(resolve));
   }};

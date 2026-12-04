@@ -191,7 +191,7 @@ window.CognixPrivacy = (() => {
       else part.append(note(preview.kind==='chat' ? 'CogniX 单聊备份' : 'CogniX 全量备份',preview.kind==='chat' ? 'CogniX single-chat backup' : 'CogniX full backup'));
       const stats=element('dl','privacy-summary');
       for (const [key,zh,en] of [['chats','对话','Chats'],['images','图片原件','Original images'],['projects','项目','Projects'],
-        ['materials','资料库条目','Library items'],['conflicts','与本机重复的对话','Conflicting chats']]) {
+        ['materials','资料库条目','Library items'],['schedules','计划任务（恢复后暂停）','Schedules (paused on import)'],['conflicts','与本机重复的对话','Conflicting chats']]) {
         if (Number.isSafeInteger(preview[key])) stats.append(label(element('dt'),zh,en),element('dd','',String(preview[key])));
       }
       part.append(stats);

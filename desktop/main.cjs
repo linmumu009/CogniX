@@ -32,6 +32,8 @@ const {PrivacyData} = require('./privacy.cjs');
 const {TemporaryTurns} = require('./temporary-turn.cjs');
 const {ExtensionCenter,profileKey} = require('./extension-center.cjs');
 const {TaskPresets} = require('./task-presets.cjs');
+const {Schedules} = require('./schedules.cjs');
+const {ScheduleHost,resultOf} = require('./schedule-host.cjs');
 const {MediaHost} = require('./media-host.cjs');
 const {runImage,saveImage} = require('./media-images.cjs');
 const {transcribe,synthesize,listVoices} = require('./media-speech.cjs');
@@ -59,6 +61,7 @@ let media;
 let browser;
 const pendingReferences = new Map();
 let extensions, presets, lastDetection;
+let schedules, scheduleHost, polling, scheduleTimer;
 let probe;
 const approved = new Set();
 const runs = new Map();
@@ -166,13 +169,22 @@ function applyDesktopPreferences(settings) {
   electron.nativeTheme.themeSource = settings.theme;
   for (const entry of windows.all()) if (entry.ready) applyWindowPreferences(entry,settings);
 }
+function scheduleAllowed() {
+  return started && !windows.exiting && privacy.prefs.historyEnabled && !privacy.busy && !privacy.needsRecovery;
+}
+function pollSchedules(eventKey) {
+  if (!scheduleAllowed() || (polling && !eventKey)) return;
+  const job = privacy.mutate(async () => eventKey ? scheduleHost.unlock(eventKey) : scheduleHost.poll(await shared.read()));
+  if (!eventKey) polling = job;
+  job.catch(error => console.warn('计划任务检查失败',error.message)).finally(() => {if (polling === job) polling = null;});
+}
 function installHandlers() {
   // Content writes already in progress must finish before a restore/clear.
   // Keep the window flush handshake and read-only snapshot reads available.
   const mutations = new Set(['state:commit','run:reserve','run:queue','projects:change',
     'whiteboard:save','artifact:site-address','artifact:comments','library:save','library:change',
     'providers:save','providers:remove','workbench:terminal','workbench:git','workbench:review',
-    'extensions:change','presets:save','presets:remove']);
+    'extensions:change','presets:save','presets:remove','schedules:save','schedules:state','schedules:manual']);
   function withWindow(channel, fn) {
     ipcMain.handle(channel, (event, ...args) => {
       const frame = event.senderFrame;
@@ -251,10 +263,10 @@ function installHandlers() {
       title:shellText('清理本机数据','Clear local data'),
       message:all ? shellText('清除本机聊天和资料内容？','Clear local chats and library content?') :
         shellText('清除本机全部聊天历史？','Clear all local chat history?'),
-      detail:all ? shellText('将清除聊天及图片、项目、记忆、资料、评审、任务预设、终端和内置浏览器的数据（包括书签、批注、Cookie 和站点权限）。工作目录、已下载的文件、CLI 配置和已有备份会保留。',
-        'Removes chats, images, projects, memories, materials, reviews, presets, terminal records and built-in browser data, including bookmarks, annotations, cookies and site permissions. Workspace files, downloaded files, CLI settings and earlier backups remain.') :
-        shellText('将清除所有聊天、草稿、对话图片、成果索引和评审。项目资料、记忆及磁盘工作文件会保留。',
-          'Removes all chats, drafts, chat images, artifact records and reviews. Project materials, memories and workspace files remain.'),
+      detail:all ? shellText('将清除聊天及图片、项目、记忆、资料、评审、任务预设、计划任务与运行记录、终端和内置浏览器的数据（包括书签、批注、Cookie 和站点权限）。工作目录、已下载的文件、CLI 配置和已有备份会保留。',
+        'Removes chats, images, projects, memories, materials, reviews, presets, schedules and their runs, terminal records and built-in browser data, including bookmarks, annotations, cookies and site permissions. Workspace files, downloaded files, CLI settings and earlier backups remain.') :
+        shellText('将清除所有聊天、草稿、对话图片、成果索引、评审和计划运行记录。项目资料、记忆、计划定义及磁盘工作文件会保留。',
+          'Removes all chats, drafts, chat images, artifact records, reviews and schedule run history. Project materials, memories, schedule definitions and workspace files remain.'),
       buttons:[shellText('取消','Cancel'),shellText('清除','Clear')],defaultId:0,cancelId:0});
     return result.response === 1 ? privacy.clear(scope) : null;
   });
@@ -278,10 +290,39 @@ function installHandlers() {
   handle('presets:list',() => presets.list());
   catalogChange('presets:save','presets',input => presets.save(input));
   catalogChange('presets:remove','presets',input => presets.remove(input));
+  handle('schedules:list',() => schedules.list());
+  handle('schedules:save',async input => {
+    if (!scheduleAllowed()) throw new Error('请先开启聊天历史，再配置计划任务。');
+    await projects.runDirectory({projectId:input.projectId || null,cwd:input.cwd || ''},workspace);
+    if (input.providerId) {
+      // Inspect only public configuration here. Account tokens are resolved by
+      // the existing part-02 runner at the time of each actual execution.
+      const account = input.providerId.startsWith('chatgpt:');
+      const rows = account ? (await chatgpt.list()).accounts.filter(row => row.connected) : await providers.list();
+      const row = rows.find(item => item.id === input.providerId);
+      if (!row || row.revision !== input.providerRevision ||
+          !(account ? input.harness === 'codex' : supportsConnection(input.harness,row)) ||
+          !row.models?.some(model => model.id === input.model)) throw new Error('模型连接已变化，请重新选择连接和模型。');
+    }
+    return schedules.save(input);
+  });
+  handle('schedules:state',input => {
+    if (input.state === 'active' && !scheduleAllowed()) throw new Error('请先开启聊天历史。');
+    return schedules.updateState(input);
+  });
+  handle('schedules:manual',(id,key) => scheduleHost.manual(id,key));
+  withWindow('schedule:failed',(entry,id,detail) => scheduleHost.fail(entry.id,id,detail));
+  withWindow('schedules:result',async (entry,id) => {
+    const run = (await schedules.list()).runs.find(row => row.id === id);
+    const chat = run?.chatId && (await shared.read()).chats.find(row => row.id === run.chatId);
+    if (!chat) throw new Error('本次没有可打开的对话，或该对话已清除。');
+    windows.navigate(entry,{type:'chat',chatId:chat.id,replyId:run.replyId});
+  });
   handle('state:load', () => shared.read());
   handle('image:load', attachment => state.loadImage(attachment));
   withWindow('state:commit', async (entry, patch) => {
     const snapshot = await shared.commit(privacy.historyPatch(patch,entry.id),{source:entry.id,primary:entry.key === 'main'});
+    await scheduleHost.observe(snapshot);
     for (const edit of patch?.edits || []) {
       if (edit.remove && !snapshot.chats.some(c => c.id === edit.id)) reviews.dropChat(edit.id);
     }
@@ -330,6 +371,7 @@ function installHandlers() {
   withWindow('desktop:ready', entry => {
     applyWindowPreferences(entry,system.settings());
     windows.ready(entry);
+    pollSchedules();
   });
   handle('maintenance:info',() => maintenance.info());
   handle('maintenance:check',() => maintenance.check());
@@ -444,6 +486,7 @@ function installHandlers() {
   });
   withWindow('run:start', async (entry,request) => {
     validateRun(request);
+    scheduleHost.validateRequest(entry.id,request);
     extensions.checkStart(request);
     const owner = entry.win.webContents;
     if (!request.chatId || !shared.owned(request.runId,entry.id,request.chatId)) throw new Error('此窗口没有取得该对话的生成权限。');
@@ -500,7 +543,15 @@ function installHandlers() {
       };
       let child;
       outputs.watch();
-      try { child = launchTurn({...paths,loadImage:image => state.loadImage(image)}, request, cwd, receive, connection); }
+      try {
+        await scheduleHost.authorize(entry.id,request);
+        if (cancelled || windows.exiting) {
+          outputs.stopWatching();
+          await reviews.finish(review,[],'cancelled').catch(() => {});
+          emit({type:'cancelled'});return;
+        }
+        child = launchTurn({...paths,loadImage:image => state.loadImage(image)}, request, cwd, receive, connection);
+      }
       catch (error) {
         outputs.stopWatching();
         await reviews.finish(review,[],'error').catch(() => {});
@@ -657,7 +708,8 @@ if (!app.requestSingleInstanceLock({launchArgs})) {
     windows = new WorkspaceWindows({BrowserWindow, preload:path.join(__dirname,'preload.cjs'),url:homeURL,
       settingsFile:path.join(data,'desktop-views.json'),
       canHideMain:() => Boolean(system.tray),
-      ownsRun:id => shared.hasOwner(id) || [...runs.values()].some(turn => turn.owner === id),
+      ownsRun:id => shared.hasOwner(id) || [...runs.values()].some(turn => turn.owner === id) ||
+        [...(scheduleHost?.deliveries.values() || [])].some(item => item.owner === id),
       onHide:entry => {
         void media.stop(entry.id);
         void temporary.stop(entry.id).catch(() => {});
@@ -670,6 +722,7 @@ if (!app.requestSingleInstanceLock({launchArgs})) {
         await temporary.stop(entry.id).catch(() => {});
         await Promise.allSettled([...runs.values()].filter(turn => turn.owner === entry.id).map(turn => turn.stop()));
         await shared.interrupt(entry.id);
+        await scheduleHost.lost(entry.id,await shared.read());
         if (!entry.win.isDestroyed() && !windows.exiting) {
           entry.queue = entry.selected ? [{type:'chat',chatId:entry.selected}] : [];
           entry.win.webContents.reload();
@@ -706,6 +759,19 @@ if (!app.requestSingleInstanceLock({launchArgs})) {
         });
       }});
     presets = new TaskPresets(path.join(data,'task-presets.json'));
+    schedules = new Schedules(path.join(data,'schedules.json'),{onChange:() => {
+      for (const entry of windows.all()) if (entry.ready && !entry.win.isDestroyed() && !entry.win.webContents.isCrashed())
+        entry.win.webContents.send('schedules:changed');
+    }});
+    scheduleHost = new ScheduleHost({store:schedules,allowed:scheduleAllowed,retire:id => {
+      const entry = windows.entries.get(id);
+      if (entry) void windows.retireHidden(entry);
+    },windowFor:() => {
+      const usable = entry => entry?.ready && !entry.win.isDestroyed() && !entry.win.webContents.isCrashed() &&
+        !(entry.kind === 'window' && entry.closing);
+      const main = windows.byKey('main');
+      return usable(main) ? main : windows.all().find(usable);
+    }});
     extensions = new ExtensionCenter({bridge,read:() => shared.read(),runDirectory:chat => projects.runDirectory(chat,workspace),
       installed:() => detectHarnesses(true),providerList:async id => id.startsWith('chatgpt:') ?
         (await chatgpt.list()).accounts : providers.list(),
@@ -718,14 +784,14 @@ if (!app.requestSingleInstanceLock({launchArgs})) {
       },onExtensionAuthChanged:() => {
         for (const entry of windows.all()) if (entry.ready && !entry.win.isDestroyed()) entry.win.webContents.send('catalog:changed','extensions');
       }});
-    const stores = {dataDirectory:data,shared,library,projects,artifacts,providers,terminals,presets,browser};
+    const stores = {dataDirectory:data,shared,library,projects,artifacts,providers,terminals,presets,browser,schedules};
     const backup = new PortableBackup(stores);
     privacy = new PrivacyData({...stores,backup},{
       flush:async () => {
         const saved = await Promise.all(windows.all().map(entry => windows.flush(entry)));
         if (saved.includes(false)) throw new Error('有窗口尚未保存草稿，请重试。');
       },
-      active:() => runs.size || shared.leases.size || shared.handoffs.size || temporary.busy || media.busy ||
+      active:() => runs.size || scheduleHost.deliveries.size || shared.leases.size || shared.handoffs.size || temporary.busy || media.busy ||
         [...terminals.sessions.values()].some(s => s.info.status === 'running'),
       resetViews:async () => {
         windows.view = {};
@@ -736,6 +802,8 @@ if (!app.requestSingleInstanceLock({launchArgs})) {
         await session.defaultSession.clearStorageData({origin:'app://cognix',storages:['localstorage']});
       },
       changed:kind => {
+        if (kind === 'preferences' && !privacy.prefs.historyEnabled)
+          void scheduleHost.cancelPending().catch(error => console.warn('无法取消待派发的计划',error.message));
         for (const entry of windows.all()) if (entry.ready && !entry.win.isDestroyed()) {
           if (kind === 'preferences' && !privacy.prefs.historyEnabled) {
             browser.closeOwner(entry.id);void media.stop(entry.id);
@@ -753,6 +821,8 @@ if (!app.requestSingleInstanceLock({launchArgs})) {
       },
     });
     await backup.recover();
+    const savedRuns = await shared.read();
+    await schedules.recover(run => resultOf(savedRuns,run,true));
     await privacy.init();
     const snapshot = await shared.read();
     try { if (snapshot) artifacts.retainConversationFiles(snapshot,true); }
@@ -763,6 +833,15 @@ if (!app.requestSingleInstanceLock({launchArgs})) {
     installHandlers();
     applyDesktopPreferences(await system.start());
     started = true;
+    scheduleTimer = setInterval(pollSchedules,5000);
+    scheduleTimer.unref();
+    electron.powerMonitor.on('resume',() => pollSchedules());
+    let lockCycle;
+    electron.powerMonitor.on('lock-screen',() => {lockCycle ??= schedules.captureLock();});
+    electron.powerMonitor.on('unlock-screen',() => {
+      const cycle = lockCycle;lockCycle = null;
+      if (cycle) pollSchedules(cycle);
+    });
     dispatchLaunch(parseLaunchArgs(launchArgs) || pendingLaunches.shift() || {type:'main'});
     for (const action of pendingLaunches.splice(0)) dispatchLaunch(action);
     app.on('activate', () => dispatchLaunch({type:'main'}));
@@ -792,7 +871,8 @@ if (!app.requestSingleInstanceLock({launchArgs})) {
           buttons:[shellText('返回应用','Return to CogniX'),shellText('仍然退出','Quit anyway')],defaultId:0,cancelId:0});
         if (!choice.response) { windows.exiting = ending = false; windows.show('main'); return; }
       }
-      await Promise.allSettled([shared.pending,state.pending,folders.pending,windows.file.pending,providers.pending,chatgpt.pending,system.pending]);
+      await Promise.allSettled([polling,schedules.pending,shared.pending,state.pending,folders.pending,windows.file.pending,providers.pending,chatgpt.pending,system.pending]);
+      clearInterval(scheduleTimer);
       await terminals.close();
       await browser.dispose();
       system.dispose();

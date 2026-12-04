@@ -899,8 +899,8 @@ function startQueuedTurn(chat,reply,onError = notice) {
   return startTurn(chat,{text:reply.queuedFollowup.text,attachments:[],previousId:reply.id,queueId:reply.queuedFollowup.id,onError});
 }
 
-async function startTurn(c,{text,attachments,previousId,retryQuestion,replay = false,queueId,researchChoice,onError = notice}) {
-  if (reservations.has(c.id) || activeIn(c.id) || (!queueId && c !== selected())) return;
+async function startTurn(c,{text,attachments,previousId,retryQuestion,replay = false,queueId,scheduledRunId,researchChoice,onError = notice}) {
+  if (reservations.has(c.id) || activeIn(c.id) || (!queueId && !scheduledRunId && c !== selected())) return;
   if (window.CognixPrivacy?.settings.historyEnabled === false) {
     onError(uiText('历史记录已关闭。可在临时聊天中提问。','History is off. Use Temporary Chat to send a message.'));return;
   }
@@ -926,7 +926,7 @@ async function startTurn(c,{text,attachments,previousId,retryQuestion,replay = f
   const delivery = images.length && deliveryFor(c);
   if (delivery && !delivery.allowed) {onError(delivery.note);return;}
   if (availability.get(c.harness)?.available === false) {
-    if (replay || queueId) onError('当前智能体不可用。请在智能体管理中检查安装状态。');
+    if (replay || queueId || scheduledRunId) onError('当前智能体不可用。请在智能体管理中检查安装状态。');
     else showManager();
     return;
   }
@@ -966,14 +966,14 @@ async function startTurn(c,{text,attachments,previousId,retryQuestion,replay = f
     ...(queueId ? {queuedFrom:queueId} : {}),
     ...(attachments.length ? {attachments} : {}),
   };
-  const reply = {id:uid(),parentId:question.id,role:'assistant',text:'',status:'pending',timeline:[],startedAt:Date.now(),citationScheme:1,harness:c.harness,
+  const reply = {id:scheduledRunId ? 'result-'+scheduledRunId : uid(),parentId:question.id,role:'assistant',text:'',status:'pending',timeline:[],startedAt:Date.now(),citationScheme:1,harness:c.harness,
     ...(startsWithoutMemory ? {privacyContextReset:true} : {}),
     ...(['search','report'].includes(research.mode) ? {research:{mode:research.mode,actions:[]}} : {}),
     taskWorkspace:c.cwd || projectFor(c)?.directory || (c.projectId ? '本机项目工作目录' : '本机默认工作目录'),
     ...(connection ? {providerId:connection.id,providerName:connection.name,providerRevision:connection.revision,model:c.model} : {}),
     note:attachments.length ? '正在将 '+attachments.length+' 份材料交给 '+provider(c.harness).name+'…' : '',
     contextNote:history.length ? '已附上最近 '+history.length+' 轮对话文字节选':''};
-  const id=uid();
+  const id=scheduledRunId || uid();
   const expectedHead = c.headId;
   const route = () => [c.harness,c.model,c.providerId,c.providerRevision,c.projectId,c.cwd];
   const expectedRoute = route();
@@ -1013,7 +1013,7 @@ async function startTurn(c,{text,attachments,previousId,retryQuestion,replay = f
     pendingFiles.delete(c.id);
   }
   c.updated = Date.now();
-  if (c === selected() && !queueId) {
+  if (c === selected() && !queueId && !scheduledRunId) {
     if ($('modal').open) closeModal();
     notice('');hideMentions();
     if (replay) $('prompt').focus();
@@ -1052,6 +1052,7 @@ function updateSidebarButton() {
   $('toggleSidebar').setAttribute('aria-expanded',String(open));$('sidebarShade').hidden=!isNarrow.matches || !open;
 }
 function wire() {
+  window.CognixScheduledTurn?.wire();
   window.CognixMedia?.wire();
   window.CognixResearch.wire();
   document.addEventListener('cognix:language',() => {

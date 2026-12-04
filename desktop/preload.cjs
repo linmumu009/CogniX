@@ -3,6 +3,24 @@
 const { contextBridge, ipcRenderer } = require('electron');
 
 contextBridge.exposeInMainWorld('cognix', {
+  schedules:{
+    list:() => ipcRenderer.invoke('schedules:list'),
+    save:input => ipcRenderer.invoke('schedules:save',input),
+    updateState:input => ipcRenderer.invoke('schedules:state',input),
+    manual:(id,key) => ipcRenderer.invoke('schedules:manual',id,key),
+    openResult:id => ipcRenderer.invoke('schedules:result',id),
+    dispatchFailed:(id,detail) => ipcRenderer.invoke('schedule:failed',id,detail),
+    onChanged(listener) {
+      const fn = () => listener();
+      ipcRenderer.on('schedules:changed',fn);
+      return () => ipcRenderer.off('schedules:changed',fn);
+    },
+    onDispatch(listener) {
+      const fn = (_event,job) => listener(job);
+      ipcRenderer.on('schedule:dispatch',fn);
+      return () => ipcRenderer.off('schedule:dispatch',fn);
+    },
+  },
   media:{
     run:(kind,request) => ipcRenderer.invoke('media:run',kind,request),
     cancel:kind => ipcRenderer.invoke('media:cancel',kind),

@@ -13,6 +13,7 @@ const {WorkspaceReviews}=require('../desktop/workspace-review.cjs');
 const {WorkspaceTerminals}=require('../desktop/workspace-terminal.cjs');
 const {ProviderStore}=require('../desktop/providers.cjs');
 const {TaskPresets}=require('../desktop/task-presets.cjs');
+const {Schedules}=require('../desktop/schedules.cjs');
 const {artifactComments}=require('../desktop/artifact-comments.cjs');
 const {whiteboard}=require('../desktop/whiteboard.cjs');
 
@@ -27,7 +28,8 @@ async function profile(directory) {
   const providers=new ProviderStore(path.join(directory,'providers.json'));
   const terminals=new WorkspaceTerminals(directory);
   const presets=new TaskPresets(path.join(directory,'task-presets.json'));
-  const stores={dataDirectory:directory,shared,library,projects,artifacts,reviews,providers,terminals,presets};
+  const schedules=new Schedules(path.join(directory,'schedules.json'));
+  const stores={dataDirectory:directory,shared,library,projects,artifacts,reviews,providers,terminals,presets,schedules};
   return {...stores,backup:new PortableBackup(stores)};
 }
 async function seed(s) {

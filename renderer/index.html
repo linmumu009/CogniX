@@ -19,6 +19,7 @@
   <link rel="stylesheet" href="./providers.css">
   <link rel="stylesheet" href="./navigation.css">
   <link rel="stylesheet" href="./tasks.css">
+  <link rel="stylesheet" href="./schedules.css">
   <link rel="stylesheet" href="/terminal-assets/xterm.css">
   <link rel="stylesheet" href="./workspace.css">
   <link rel="stylesheet" href="./workspace-git.css">
@@ -60,6 +61,8 @@
   <script defer src="./navigation.js"></script>
   <script defer src="./temporary.js"></script>
   <script defer src="./tasks.js"></script>
+  <script defer src="./schedules.js"></script>
+  <script defer src="./scheduled-turn.js"></script>
   <script defer src="/terminal-assets/xterm.js"></script>
   <script defer src="./workspace-git.js"></script>
   <script defer src="./workspace-terminal.js"></script>
@@ -87,6 +90,7 @@
       <button class="nav-action" id="openLibrary"><i data-icon="layers"></i><span>资料库</span></button>
       <button class="nav-action" id="openBrowser"><i data-icon="globe"></i><span>网页浏览器</span></button>
       <button class="nav-action" id="openTasks" aria-haspopup="dialog"><i data-icon="list"></i><span>任务运行</span><small id="taskCount" hidden></small></button>
+      <button class="nav-action" id="openSchedules" aria-haspopup="dialog"><i data-icon="calendar"></i><span>计划任务</span></button>
       <button class="nav-action" id="openProjects" aria-haspopup="dialog" title="管理项目与 Space"><i data-icon="folder"></i><span id="currentProjectLabel">项目与 Space</span></button>
       <div id="historyHeading" class="history-heading">历史对话</div>
       <nav id="sessions" aria-label="历史对话"></nav>
@@ -163,6 +167,7 @@
   </div>
   <dialog id="modal" aria-labelledby="modalTitle"><div class="modal-head"><h2 id="modalTitle"></h2><button class="icon-btn" id="closeModal" aria-label="关闭"><i data-icon="x"></i></button></div><div id="modalBody"></div></dialog>
   <dialog id="taskDialog" aria-labelledby="taskTitle"><div class="modal-head"><h2 id="taskTitle">任务运行</h2><button type="button" class="icon-btn" id="closeTasks" aria-label="关闭任务面板"><i data-icon="x"></i></button></div><div id="taskBody"></div></dialog>
+  <dialog id="scheduleDialog" aria-labelledby="scheduleTitle"><div class="modal-head"><h2 id="scheduleTitle">计划任务</h2><button type="button" class="icon-btn" id="closeSchedules" aria-label="关闭计划任务"><i data-icon="x"></i></button></div><div id="scheduleBody"></div><p id="scheduleStatus" role="status" aria-live="polite"></p></dialog>
   <dialog id="temporaryDialog" aria-labelledby="temporaryTitle">
     <div class="modal-head"><h2 id="temporaryTitle">临时聊天</h2><button id="endTemporary" type="button" class="modal-button">结束聊天</button></div>
     <div class="temporary-body">

@@ -42,7 +42,7 @@ function providerField(text, control) {
   return label;
 }
 
-function connectionPicker(harness, initialId, initialModel, onChange) {
+function connectionPicker(harness, initialId, initialModel, onChange, expectedRevision) {
   const container = element('div','connection-picker');
   const source = element('select','modal-input');
   source.append(optionFor('',uiText('沿用 CLI 配置')));
@@ -55,13 +55,18 @@ function connectionPicker(harness, initialId, initialModel, onChange) {
   source.value = initialId || '';
   const model = element('select','modal-input');
   const modelField = providerField(uiText('连接中的模型'), model);
-  const selection = () => ({providerId:source.value,model:source.value ? model.value : ''});
+  const selection = () => ({providerId:source.value,model:source.value ? model.value : '',
+    providerRevision:available.find(row => row.id === source.value)?.revision || ''});
   function update() {
     const row = available.find(item => item.id === source.value);
     model.replaceChildren();
     modelField.hidden = !source.value;
     for (const m of row?.models || []) model.append(optionFor(m.id,m.name && m.name !== m.id ? m.name+' · '+m.id : m.id));
-    if (source.value === initialId && initialModel && row?.models.some(item => item.id === initialModel)) model.value = initialModel;
+    if (source.value === initialId && row && expectedRevision &&
+        (row.revision !== expectedRevision || !row.models.some(item => item.id === initialModel))) {
+      const confirm = optionFor('',uiText('连接或模型已更改，请重新选择模型','Connection or model changed. Select a model again.'));
+      confirm.disabled = true;model.prepend(confirm);model.value = '';
+    } else if (source.value === initialId && initialModel && row?.models.some(item => item.id === initialModel)) model.value = initialModel;
     if (source.value && !model.length) {
       model.append(optionFor('',uiText('请先在设置中连接账号或添加模型')));
     }

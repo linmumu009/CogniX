@@ -146,6 +146,7 @@ class PrivacyData {
       for (const name of tables) if (existing.has(name)) db.exec('DELETE FROM '+name);
       db.exec('COMMIT');
     } catch (error) {db.exec('ROLLBACK');throw error;}
+    await this.schedules?.clear(scope);
     if (all) {
       await this.browser?.clear();
       if (this.presets) await this.presets.edit(rows => {rows.length = 0;});

@@ -194,6 +194,12 @@
       for (const dialog of document.querySelectorAll('dialog[open]')) dialog.close();
       const existing = tabs.find(item => currentId(item) === route.chatId);
       if (existing) pickTab(existing.key); else openChat(route.chatId);
+      if (route.replyId) {
+        const hasReply = () => chat(route.chatId)?.messages.some(m => m.id === route.replyId);
+        if (!hasReply()) await window.CognixShared?.refresh();
+        if (hasReply()) openProjectSource(route.chatId,route.replyId);
+        else notice(uiText('找不到这次运行的回答。','The reply for this run is unavailable.'));
+      }
     } else if (route.type === 'directory') fresh({scene:'codex',harness:'codex',cwd:route.cwd});
     else if (route.type === 'new') fresh();
     else if (route.type === 'scenario') startScene(route.scenario);
@@ -211,6 +217,7 @@
       ['研究记录','检索过程、报告与来源',() => window.CognixResearch.history()],
       ['搜索对话','Ctrl+K',searchChats],
       ['查看任务运行','进度、待处理与运行记录',() => CognixTasks.open()],
+      ['计划任务','定时执行与运行记录',() => window.CognixSchedules.open()],
       ['选择模型','供应商和账号',editModel],
       ['扩展与助手','工具、技能与任务预设',() => window.CognixExtensions.open()],
       ['复制当前对话链接','cognix://',copyLink],

@@ -16,6 +16,7 @@ const filesOf = c => [c.draftFiles || [],...c.messages.map(m=>m.attachments || [
 function summary(b,current) {
   const existing = new Set(current.chats.flatMap(c=>[c.id,c.portableOriginId]));
   return {kind:b.kind,sourceFormat:b.sourceFormat || 'cognix',chats:b.chats.length,images:Object.keys(b.images).length,
+    schedules:b.settings?.schedules?.tasks?.length || 0,
     projects:b.catalog.projects.length,materials:b.catalog.materials.length,
     conflicts:b.chats.filter(c=>existing.has(c.id) || existing.has(c.portableOriginId || c.id)).length};
 }

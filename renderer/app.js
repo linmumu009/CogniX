@@ -155,15 +155,18 @@ function createChat(options = {}) {
     cwd:options.cwd || '', projectId:options.projectId || null,
     headId:null, updated:Date.now(), pinned:false, archived:false, unread:false, group:''};
 }
-function openChat(id,{reveal=true} = {}) {
+function openChat(id,{reveal=true,focusSidebar=false} = {}) {
   if (window.CognixVault.has(id)) {window.CognixVault.open(id);return;}
   const chat = state.chats.find(c => c.id === id);
   if (!chat) return;
   hideMentions();
   chat.unread = false;
   if (reveal) window.CognixHistory.reveal(chat);
+  const keepSidebarFocus = focusSidebar && !isNarrow.matches && $('sidebar').contains(document.activeElement);
+  if ($('layout').classList.contains('sidebar-mobile')) window.CognixHistory.rememberPosition();
   state.selected = id; $('layout').classList.remove('sidebar-mobile'); updateSidebarButton();
-  notice(''); render(); save(); $('prompt').focus();
+  notice(''); render(); save();
+  if (!keepSidebarFocus) $('prompt').focus();
 }
 function newChat() {
   if (window.CognixPrivacy?.settings.historyEnabled === false) return window.CognixTemporary.open();
@@ -810,7 +813,14 @@ function manageChat(c) {
     });
     if (activeIn(c.id)) {del.disabled = true;del.title = '请先停止生成';}
     const actions = element('div','dialog-actions');actions.append(del,saveTitle); form.append(input,actions);
-    form.addEventListener('submit',e => {e.preventDefault();if (!input.value.trim()) return;c.title=input.value.trim();closeModal();render();save(true);});body.append(form);
+    form.addEventListener('submit',e => {
+      e.preventDefault();
+      const title = input.value.trim();
+      const chat = state.chats.find(item => item.id === c.id);
+      if (!title || !chat) return;
+      chat.title=title;
+      window.CognixHistory.finishEdit(chat,uiText('已保存标题。','Chat renamed.'),true);
+    });body.append(form);
     window.CognixHistory.appendActions(body,c);
     if (state.projectCatalog.projects.length) {
       const move = button('移动到项目…','dialog-option',() => moveChatDialog(c));
@@ -819,21 +829,31 @@ function manageChat(c) {
     }
   });
 }
-function moveChatDialog(chat) {
+function moveChatDialog(source,onlyDestination) {
   openModal('移动对话',body => {
-    const project = projectFor(chat);
+    const project = projectFor(source);
     body.append(element('p','modal-note','当前归属：'+(project?.name || '普通对话')+'。移动后保留聊天记录和手动添加的草稿附件，切换工作目录，并清空草稿中选用的项目上下文。下一次发送将开启新的 CLI 会话，历史问答可手动引用。'));
     const destinations = [{id:null,name:'普通对话',directory:''},...state.projectCatalog.projects];
-    for (const target of destinations.filter(p => p.id !== chat.projectId)) {
+    for (const target of destinations.filter(p => p.id !== source.projectId && (onlyDestination === undefined || p.id === onlyDestination))) {
       body.append(button(target.name,'dialog-option',() => {
-        chat.projectId = target.id; chat.cwd = target.directory; chat.contextStart = chat.messages.length;
+        const chat = state.chats.find(c => c.id === source.id);
+        const destination = target.id === null ? target : state.projectCatalog.projects.find(p => p.id === target.id);
+        if (!chat || chat.projectId !== source.projectId || !destination || activeIn(chat.id) || jobsFor(chat).length) {
+          closeModal(); notice(uiText('对话或目标项目已变化，请重新选择。','The chat or destination changed. Try again.')); return;
+        }
+        chat.projectId = destination.id; chat.cwd = destination.directory; chat.contextStart = chat.messages.length;
         chat.group = '';
         pendingFiles.set(chat.id,files(chat).filter(f => !f.projectContext));
         chat.updated = Date.now();
-        closeModal(); openChat(chat.id); save(true);
-        notice('对话已移到「'+target.name+'」。');
+        window.CognixHistory.openDestination(destination.id,selected()?.projectId);
+        closeModal();
+        if (onlyDestination === undefined || selected()?.id === chat.id) openChat(chat.id);
+        else renderSidebar();
+        save(true);
+        notice('对话已移到「'+destination.name+'」。');
       }));
     }
+    if (onlyDestination !== undefined) body.append(button(uiText('取消'),'dialog-btn',closeModal));
   });
 }
 function searchChats() {
@@ -1092,6 +1112,14 @@ function updateSidebarButton() {
   const open = isNarrow.matches ? layout.contains('sidebar-mobile') : !layout.contains('sidebar-closed');
   $('toggleSidebar').setAttribute('aria-label',uiText(open?'收起侧栏':'展开侧栏'));
   $('toggleSidebar').setAttribute('aria-expanded',String(open));$('sidebarShade').hidden=!isNarrow.matches || !open;
+  $('main').inert = isNarrow.matches && open;
+}
+function dismissSidebar() {
+  if (!$('layout').classList.contains('sidebar-mobile')) return;
+  window.CognixHistory.rememberPosition();
+  $('layout').classList.remove('sidebar-mobile');
+  updateSidebarButton();
+  $('toggleSidebar').focus();
 }
 function wire() {
   $('openSideChat').onclick = () => window.CognixChatActions.openSideChat(selected());
@@ -1114,7 +1142,7 @@ function wire() {
     updateSidebarButton();
     if (!focused.isConnected) {
       const current = message ? document.getElementById(message.id) :
-        session && [...$('sessions').children].find(el => el.dataset.chatId === session.dataset.chatId);
+        session && $('sessions').querySelector('[data-chat-id="'+CSS.escape(session.dataset.chatId)+'"]');
       const target = position >= 0 ? current?.querySelectorAll('button,a')[position] : current;
       (target || (focused.id && $(focused.id)) || $('prompt')).focus({preventScroll:true});
     }
@@ -1155,8 +1183,15 @@ function wire() {
     const r = $('modal').getBoundingClientRect();
     if (e.target === $('modal') && (e.clientX<r.left || e.clientX>r.right || e.clientY<r.top || e.clientY>r.bottom)) closeModal();
   });
-  $('toggleSidebar').onclick = () => {$('layout').classList.toggle(isNarrow.matches ? 'sidebar-mobile' : 'sidebar-closed');updateSidebarButton();};
-  $('sidebarShade').onclick=() => {$('layout').classList.remove('sidebar-mobile');updateSidebarButton();};
+  $('toggleSidebar').onclick = () => {
+    window.CognixHistory.rememberPosition();
+    const shown = $('layout').classList.toggle(isNarrow.matches ? 'sidebar-mobile' : 'sidebar-closed');
+    updateSidebarButton();
+    if (shown === isNarrow.matches) window.CognixHistory.showSidebar();
+    if (shown && isNarrow.matches) $('newChat').focus({preventScroll:true});
+  };
+  $('sidebarShade').onclick=dismissSidebar;
+  $('sessions').addEventListener('keydown',window.CognixHistory.keys);
   isNarrow.addEventListener('change',updateSidebarButton);updateSidebarButton();
   $('pickFolder').onclick=async () => {
     if (!api) {notice('请在桌面应用中选择本机目录。');return;}
@@ -1198,7 +1233,7 @@ function wire() {
       if (e.key.toLowerCase()==='k') {e.preventDefault();searchChats();}
       if (e.key.toLowerCase()==='f' && !e.shiftKey && !e.altKey) {e.preventDefault();$('findInChat').click();}
       if (e.shiftKey && e.key.toLowerCase()==='o') {e.preventDefault();newChat();}
-    } else if (e.key==='Escape') {$('layout').classList.remove('sidebar-mobile');updateSidebarButton();}
+    } else if (e.key==='Escape') dismissSidebar();
   });
   if (navigator.platform.toLowerCase().includes('mac')) $('keyHint').textContent='⌘ K';
   api?.onRunEvent(onEvent);

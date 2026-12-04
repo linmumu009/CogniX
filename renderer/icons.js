@@ -1,6 +1,8 @@
 'use strict';
 (() => {
   const paths = {
+    pin: ['m14 3 7 7-3 1.5-3 4.5H9l-1-1V9l4.5-3z','m8 16-5 5'],
+    archive: ['M4 4h16v5H4zM5.5 9v11h13V9M10 13h4'],
     dock: ['M14 8h6v13H3V8h5m3-5v11m-4-4 4 4 4-4'],
     expand: ['M9 4H4v5m11-5h5v5m0 6v5h-5M4 15v5h5'],
     collapse: ['M4 9h5V4m6 0v5h5m0 6h-5v5M4 15h5v5'],

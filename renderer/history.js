@@ -34,6 +34,9 @@
     const view = viewFor(chat.projectId);
     if (!matchesRange(chat,view.range)) view.range = chat.archived ? 'archived' : 'recent';
     if (view.group !== null && view.group !== (chat.group || '')) view.group = null;
+    openDestination(chat.projectId);
+    if (chat.pinned) treeView(chat.projectId).pinned = true;
+    revealId = chat.id;
   }
 
   function setArchived(chat, archived) {
@@ -131,51 +134,296 @@
     }
   }
 
-  function renderList(chat) {
-    const el = $('sessions');
-    const view = viewFor(chat.projectId);
-    const scoped = scopedChats(state.chats,chat.projectId);
-    if (view.group && !scoped.some(c=>c.group === view.group)) view.group = null;
-    updateToolbar(view);
-    const visible = scoped.filter(c=>hasHistory(c,files(c).length || jobsFor(c).length));
-    const chats = listChats(visible,view,state.historySort);
-    const list = document.createDocumentFragment();
-    for (const c of chats) {
-      const row = element('div','session-row' + (chat.id === c.id ? ' selected':''));
-      row.dataset.chatId = c.id;
-      const open = button('','session-open',() => openChat(c.id,{reveal:false}));
-      const title = element('span','session-title',c.title);
-      const copy = element('span','session-copy');
-      copy.append(title);
-      if (c.group) copy.append(element('small','session-group',c.group));
-      open.append(CognixIcon('chat'),copy);
-      const states = [];
-      const running = c.messages.findLast(m => m.status === 'pending');
-      if (running) {
-        const status = window.CognixTasks?.waiting(running).length ? uiText('待处理') : uiText('运行中');
-        copy.append(element('small','session-task',status));states.push(status);
-      }
-      if (c.pinned) {open.append(element('small','session-pin',uiText('置顶'))); states.push(uiText('已置顶'));}
-      if (c.unread) {row.classList.add('unread'); open.append(element('i','session-unread')); states.push(uiText('未读'));}
-      if (c.group) states.push('分组：'+c.group);
-      open.title = [c.title,...states].join(' · ');
-      open.setAttribute('aria-label',c.title);
-      if (states.length) open.setAttribute('aria-description',states.join('，'));
-      if (c.id === chat.id) open.setAttribute('aria-current','page');
-      row.append(open,iconButton('more',uiText('管理「{title}」','Manage “{title}”',{title:c.title}),'session-menu',() => manageChat(c)));
-      list.append(row);
-    }
-    if (!chats.length) {
-      const empty = {recent:uiText('暂无最近对话。'),archived:uiText('暂无已归档对话。'),pinned:uiText('暂无置顶对话。'),unread:uiText('暂无未读对话。')};
-      list.append(element('p','history-placeholder',view.group !== null ? uiText('这个分组中没有符合条件的对话。') : empty[view.range]));
-    }
-    el.replaceChildren(list);
+  const expandedProjects = new Map();
+  const treeViews = new Map();
+  let dragId = null;
+  let savedPosition = {top:0,key:null,offset:0};
+  let revealId = null;
+
+  function treeView(projectId) {
+    const key = projectId ?? null;
+    if (!treeViews.has(key)) treeViews.set(key,{pinned:true,recent:key === null});
+    return treeViews.get(key);
   }
 
-  function finishEdit(chat, message) {
-    closeModal(); renderSidebar(); save(true);
-    const row = [...$('sessions').children].find(node=>node.dataset.chatId === chat.id);
-    (row?.querySelector('.session-menu') || $('historyFilter')).focus({preventScroll:true});
+  function openDestination(projectId,scope = projectId) {
+    if (projectId != null) expandedProjects.set(projectId,true);
+    else treeView(scope).recent = true;
+  }
+
+  function projectKey(id) {return 'project:'+id;}
+  function findKey(key) {
+    return key && $('sessions').querySelector('[data-history-key="'+CSS.escape(key)+'"]');
+  }
+
+  function selectedControl() {
+    const chat = selected();
+    return findKey('chat:'+chat?.id)?.querySelector('.session-open') ||
+      findKey(projectKey(chat?.projectId)) || $('historyFilter');
+  }
+
+  function rememberPosition() {
+    const list = $('sessions');
+    if (!list.clientHeight) return savedPosition;
+    const top = list.getBoundingClientRect().top;
+    const anchor = [...list.querySelectorAll('[data-history-key]')].find(node => node.getBoundingClientRect().bottom > top+1);
+    savedPosition = {top:list.scrollTop,key:anchor?.dataset.historyKey,offset:anchor ? anchor.getBoundingClientRect().top-top : 0};
+    return savedPosition;
+  }
+
+  function restorePosition(position = savedPosition) {
+    const list = $('sessions');
+    if (!list.clientHeight) return;
+    const node = findKey(position.key);
+    list.scrollTop = position.top;
+    if (node) list.scrollTop += node.getBoundingClientRect().top-list.getBoundingClientRect().top-position.offset;
+  }
+
+  function scrollWithinList(control) {
+    if (!control || !control.getClientRects().length) return;
+    const list = $('sessions'), bounds = list.getBoundingClientRect(), row = control.getBoundingClientRect();
+    if (row.top < bounds.top+3) list.scrollTop += row.top-bounds.top-3;
+    else if (row.bottom > bounds.bottom-3) list.scrollTop += row.bottom-bounds.bottom+3;
+  }
+
+  function revealCurrent() {
+    if (!revealId || !$('sessions').clientHeight) return;
+    if (selected()?.id === revealId) scrollWithinList(findKey('chat:'+revealId));
+    revealId = null;
+  }
+
+  function canDrag(chat) {
+    return chat && !chat.archived && !activeIn(chat.id) && !jobsFor(chat).length && !window.CognixVault.has(chat.id);
+  }
+
+  function dropTarget(control, accepts, apply) {
+    let current;
+    const clear = () => {control.removeAttribute('data-drop-ready'); current = null;};
+    control.ondragover = event => {
+      const chat = state.chats.find(c => c.id === dragId);
+      if (!canDrag(chat) || !accepts(chat)) {clear(); return;}
+      event.preventDefault();
+      event.dataTransfer.dropEffect = 'move';
+      current = chat.id;
+      control.setAttribute('data-drop-ready','');
+    };
+    control.ondragleave = event => {
+      if (!control.contains(event.relatedTarget)) clear();
+    };
+    control.ondrop = event => {
+      const chat = state.chats.find(c => c.id === current && c.id === dragId);
+      clear();
+      if (!canDrag(chat) || !accepts(chat)) return;
+      event.preventDefault();
+      dragId = null;
+      control.focus({preventScroll:true});
+      apply(chat);
+    };
+  }
+
+  function threadRow(chat, current) {
+    const row = element('div','session-row' + (current.id === chat.id ? ' selected':''));
+    row.dataset.chatId = chat.id;
+    row.dataset.historyKey = 'chat:'+chat.id;
+    const open = button('','session-open',() => openChat(chat.id,{reveal:false,focusSidebar:true}));
+    const copy = element('span','session-copy');
+    copy.append(element('span','session-title',chat.title));
+    const icon = chat.archived ? 'archive' : chat.pinned ? 'pin' : 'chat';
+    open.append(CognixIcon(icon),copy);
+    const labels = [];
+    const running = chat.messages.findLast(m => m.status === 'pending');
+    if (running) {
+      const status = window.CognixTasks?.waiting(running).length ? uiText('待处理') : uiText('运行中');
+      copy.append(element('small','session-task',status)); labels.push(status);
+    }
+    if (chat.pinned) labels.push(uiText('已置顶'));
+    if (chat.unread) {row.classList.add('unread'); open.append(element('i','session-unread')); labels.push(uiText('未读'));}
+    if (chat.group) {
+      copy.append(element('small','session-group',chat.group));
+      labels.push(uiText('分组','Group')+' · '+chat.group);
+    }
+    open.title = [chat.title,...labels].join(' · ');
+    open.setAttribute('aria-label',chat.title);
+    if (labels.length) open.setAttribute('aria-description',labels.join('，'));
+    if (chat.id === current.id) open.setAttribute('aria-current','page');
+    const live = () => state.chats.find(c => c.id === chat.id);
+    const manage = () => {
+      const current = live();
+      if (current) manageChat(current);
+    };
+    const menu = iconButton('more',uiText('管理「{title}」','Manage “{title}”',{title:chat.title}),'session-menu',manage);
+    menu.setAttribute('aria-haspopup','dialog');
+    row.oncontextmenu = event => {
+      event.preventDefault(); open.focus({preventScroll:true}); manage();
+    };
+    row.onkeydown = event => {
+      if (event.key === 'ContextMenu' || (event.shiftKey && event.key === 'F10')) {
+        event.preventDefault(); manage();
+      }
+    };
+    open.draggable = canDrag(chat);
+    open.ondragstart = event => {
+      if (!canDrag(live())) {event.preventDefault();return;}
+      dragId = chat.id;
+      event.dataTransfer.effectAllowed = 'move';
+      event.dataTransfer.setData('application/x-cognix-thread','move');
+      row.dataset.dragging = '';
+    };
+    open.ondragend = () => {
+      dragId = null;
+      delete row.dataset.dragging;
+      for (const target of $('sessions').querySelectorAll('[data-drop-ready]')) target.removeAttribute('data-drop-ready');
+      renderSidebar();
+    };
+    row.append(open,menu);
+    return row;
+  }
+
+  function disclosure(key, label, open, onToggle, icon) {
+    const section = element('section','history-section');
+    const heading = element('h3','history-section-heading');
+    const trigger = button('','history-disclosure',() => {
+      onToggle(!open); renderSidebar();
+    });
+    trigger.dataset.historyKey = key;
+    trigger.title = label;
+    trigger.setAttribute('aria-expanded',String(open));
+    const body = element('div','history-section-body');
+    body.id = 'history-'+key;
+    body.hidden = !open;
+    trigger.setAttribute('aria-controls',body.id);
+    const chevron = CognixIcon('chevron-right');
+    chevron.classList.add('history-chevron');
+    trigger.append(chevron);
+    if (icon) trigger.append(CognixIcon(icon));
+    trigger.append(element('span','history-disclosure-label',label));
+    trigger.onkeydown = event => {
+      if ((event.key === 'ArrowRight' && !open) || (event.key === 'ArrowLeft' && open)) {
+        event.preventDefault(); trigger.click();
+      }
+    };
+    heading.append(trigger);
+    section.append(heading,body);
+    return {section, trigger, body};
+  }
+
+  function renderTree(fragment,chat,ordinary,byProject) {
+    const projectId = chat.projectId ?? null;
+    const local = treeView(projectId);
+    const sorted = rows => listChats(rows,initialView(),state.historySort);
+    const current = projectId === null ? ordinary : byProject.get(projectId) || [];
+    const pinned = sorted(current).filter(row => row.pinned);
+    const inScope = other => (other.projectId ?? null) === projectId;
+    const pin = disclosure('pinned',uiText('已置顶'),local.pinned,open => {local.pinned=open;});
+    dropTarget(pin.trigger,other => inScope(other) && !other.pinned,other => {
+      local.pinned=true; other.pinned=true;
+      finishEdit(other,uiText('已置顶对话。','Chat pinned.'));
+    });
+    if (local.pinned) {
+      for (const row of pinned) pin.body.append(threadRow(row,chat));
+      if (!pinned.length) pin.body.append(element('p','history-placeholder',uiText('暂无置顶对话。')));
+    }
+    fragment.append(pin.section);
+
+    if (state.projectCatalog.projects.length) {
+      const projects = element('section','history-projects');
+      projects.append(element('h3','history-section-caption',uiText('项目','Projects')));
+      for (const project of state.projectCatalog.projects) {
+        const active = project.id === projectId;
+        const open = expandedProjects.get(project.id) ?? active;
+        const item = disclosure(projectKey(project.id),project.name,open,value => expandedProjects.set(project.id,value),'folder');
+        item.section.classList.add('history-project');
+        if (active) {
+          item.trigger.classList.add('history-project-current');
+          if (!open) item.trigger.setAttribute('aria-description',uiText('当前对话位于此项目','The current chat is in this project'));
+        }
+        dropTarget(item.trigger,other => other.projectId !== project.id,other => moveChatDialog(other,project.id));
+        if (open) {
+          const rows = sorted(byProject.get(project.id) || []).filter(row => !active || !row.pinned);
+          for (const row of rows) item.body.append(threadRow(row,chat));
+          if (!rows.length) item.body.append(element('p','history-placeholder',uiText('项目内暂无对话。','No chats in this project.')));
+        }
+        projects.append(item.section);
+      }
+      fragment.append(projects);
+    }
+
+    const recent = disclosure('recent',uiText('最近对话'),local.recent,open => {local.recent=open;});
+    dropTarget(recent.trigger,other => other.projectId != null || (projectId === null && other.pinned),other => {
+      local.recent = true;
+      if (other.projectId != null) moveChatDialog(other,null);
+      else {other.pinned=false; finishEdit(other,uiText('已取消置顶。','Chat unpinned.'));}
+    });
+    if (local.recent) {
+      const rows = sorted(ordinary).filter(row => projectId !== null || !row.pinned);
+      for (const row of rows) recent.body.append(threadRow(row,chat));
+      if (!rows.length) recent.body.append(element('p','history-placeholder',uiText('暂无最近对话。')));
+    }
+    fragment.append(recent.section);
+  }
+
+  function renderList(chat) {
+    // Keep the native drag source attached until the gesture ends.
+    if (dragId) return;
+    const el = $('sessions'), view = viewFor(chat.projectId);
+    const visible = state.chats.filter(c => hasHistory(c,files(c).length || jobsFor(c).length));
+    const scoped = scopedChats(visible,chat.projectId);
+    if (view.group && !scoped.some(c=>c.group === view.group)) view.group = null;
+    updateToolbar(view);
+    const focus = document.activeElement;
+    const focusKey = el.contains(focus) && focus.closest('[data-history-key]')?.dataset.historyKey;
+    const menu = focus.classList.contains('session-menu');
+    const position = rememberPosition();
+    const list = document.createDocumentFragment();
+    if (view.range === 'recent' && view.group === null) {
+      const byProject = new Map();
+      for (const item of visible) {
+        const key = item.projectId ?? null;
+        if (!byProject.has(key)) byProject.set(key,[]);
+        byProject.get(key).push(item);
+      }
+      renderTree(list,chat,byProject.get(null) || [],byProject);
+    } else {
+      const rows = listChats(scoped,view,state.historySort);
+      for (const row of rows) list.append(threadRow(row,chat));
+      if (!rows.length) {
+        const empty = {recent:'暂无最近对话。',archived:'暂无已归档对话。',pinned:'暂无置顶对话。',unread:'暂无未读对话。'};
+        list.append(element('p','history-placeholder',uiText(view.group === null ? empty[view.range] : '这个分组中没有符合条件的对话。')));
+      }
+    }
+    const unchanged = list.children.length === el.children.length &&
+      [...list.children].every((node,index) => node.isEqualNode(el.children[index]));
+    if (!unchanged) {
+      el.replaceChildren(list);
+      restorePosition(position);
+      if (focusKey) focusInRow(findKey(focusKey),menu);
+    }
+    revealCurrent();
+  }
+
+  function focusInRow(row,menu) {
+    const control = row?.matches('button') ? row : row?.querySelector(menu ? '.session-menu' : '.session-open');
+    (control || selectedControl())?.focus({preventScroll:true});
+  }
+
+  function keys(event) {
+    if (event.defaultPrevented || event.altKey || event.ctrlKey || event.shiftKey || event.metaKey) return;
+    if (!['ArrowUp','ArrowDown','Home','End'].includes(event.key)) return;
+    const control = event.target.closest('.history-disclosure,.session-open,.session-menu');
+    if (!control) return;
+    const rows = [...$('sessions').querySelectorAll('.history-disclosure,.session-open')];
+    const index = rows.indexOf(control.matches('.session-menu') ? control.previousElementSibling : control);
+    const offset = event.key === 'ArrowUp' ? -1 : 1;
+    const target = event.key === 'Home' ? rows[0] : event.key === 'End' ? rows.at(-1) : rows[index+offset];
+    event.preventDefault();
+    if (target) {target.focus({preventScroll:true});scrollWithinList(target);}
+  }
+
+  function finishEdit(chat, message, full = false) {
+    closeModal();
+    if (full) render(); else renderSidebar();
+    save(true);
+    focusInRow(findKey('chat:'+chat.id),true);
     $('announcer').textContent = message;
   }
 
@@ -236,7 +484,9 @@
     }));body.append(options);
   }
 
-  const history = {normalize,reveal,setArchived,hasHistory,renderList,appendActions};
+  const history = {normalize,reveal,setArchived,hasHistory,renderList,appendActions,
+    rememberPosition,openDestination,finishEdit,keys,
+    showSidebar() {restorePosition();revealCurrent();}};
   if (typeof module !== 'undefined' && module.exports) module.exports = {...history,viewFor,listChats,scopedChats,groupNames};
   else window.CognixHistory = Object.freeze(history);
 })();

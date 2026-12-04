@@ -52,6 +52,13 @@
 - **标签与窗控**。将三枚标签中间的一枚拖入独立窗口，再用键盘停靠回去，保留标签 ID、相邻顺序和草稿。长标题有省略处理与完整悬停标题。标签圆点表示仍有未发送草稿。Windows 主窗和独立窗使用 Electron 原生窗控覆盖区域，验收核对了标签按钮和拖动留白与其边界。另检查深浅主题和 130% 缩放。截图只含应用渲染区，物理多屏、系统贴靠菜单和原生按钮的鼠标触发未实测。[Electron 窗口标题栏](https://www.electronjs.org/docs/latest/tutorial/custom-title-bar)
 - **复跑**。执行 `node scripts/verify-workspace-frame.cjs --screenshots`。截图写入 `build/visual-v02/`，含分屏、全宽、窄窗、拖出和停靠后的画面。[验收脚本](../scripts/verify-workspace-frame.cjs)
 
+## V03 左侧导航与线程树验收
+
+- **参考实见**。随 Windows 26.1123.13983.0 包附带的 macOS 演示第 3 秒可看到顶部入口、置顶、项目、聊天及底部设置。Windows 包内的 `sidebar.pinned`、`sidebar.projects.optionsTooltip`、`sidebar.recents.sort` 和 `sidebar.toggle` 印证相应入口。当前 Windows 登录档案的侧栏、账号专属分组与设备入口未采样。
+- **CogniX 实测**。在隔离 Windows 档案中同时展示选中行、悬停行和未读点。用 `Shift+F10` 打开行菜单，再用 Esc 回到线程行。用方向键展开和折叠 24 条记录的长项目。修改项目名及线程名后，项目保持展开，当前对话和列表滚动位置保留。窄窗以 130% 界面缩放检查抽屉焦点及底部设置。另核对了深色和应用高对比度设置。
+- **拖放与保留**。使用实际鼠标操作显示目标插入线。跨项目拖放会打开原移动确认。取消保留原归属，确认移动保留草稿和当前对话。线程继续按既定排序展示。设置与智能体管理留在底部。
+- **复跑**。执行 `node scripts/verify-sidebar-tree.cjs --screenshots`，截图写入 `build/visual-v03/`。原有历史与项目流程分别通过 `verify-history.cjs` 和 `verify-projects.cjs` 复查。[侧栏脚本](../scripts/verify-sidebar-tree.cjs)
+
 ## 跨部分验收
 
 | 连续场景 | 每个部分负责的画面 |

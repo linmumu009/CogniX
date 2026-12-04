@@ -17,3 +17,105 @@
 .session-row.unread .session-title { font-weight:650; }
 .session-unread { width:7px; height:7px; border-radius:50%; background:#b8e0a9; flex:none; }
 .history-select:focus-visible { outline:2px solid #81b396; outline-offset:2px; }
+
+/* Keep the history scroll area independent of the primary actions and settings. */
+#sidebar {min-height:0}
+#sidebar .brand {flex:none}
+#sidebar .sidebar-footer {flex:none}
+#sidebar .history-heading {flex:none; margin-block:10px 4px}
+#sidebar .history-tools {flex:none; flex-wrap:nowrap; position:relative; margin-inline:3px}
+#sidebar .history-tools:has(.history-group-filter:not([hidden])) {flex-wrap:wrap}
+#sidebar .history-tools .history-select {
+  border-color:var(--work-sidebar-line);
+  min-height:28px;
+  padding:3px 6px;
+}
+#sidebar #sessions {
+  flex:1 1 0;
+  min-height:62px;
+  padding:3px;
+  scrollbar-gutter:stable;
+}
+#sidebar .history-settings {flex:none}
+#sidebar .history-placeholder {margin:4px 0 6px; padding-inline:24px 8px}
+#sidebar .history-section + .history-section,
+#sidebar .history-projects + .history-section,
+#sidebar .history-section + .history-projects {margin-top:7px}
+#sidebar .history-project + .history-project {margin-top:1px}
+.history-section-heading,.history-section-caption {margin:0; font-size:12px; font-weight:620}
+.history-section-caption {padding:5px 8px 3px; color:var(--muted)}
+.history-disclosure {
+  position:relative;
+  width:100%;
+  min-height:27px;
+  display:flex;
+  align-items:center;
+  gap:6px;
+  text-align:start;
+  border-radius:var(--control-radius);
+  color:var(--side-text);
+  padding:3px 7px;
+}
+.history-disclosure-label {flex:1; min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+#sidebar .history-disclosure svg {width:14px; height:14px; flex:none}
+#sidebar .history-disclosure .history-chevron {width:11px; height:11px}
+.history-disclosure[aria-expanded=true] .history-chevron {transform:rotate(90deg)}
+.history-disclosure:hover {background:var(--work-hover)}
+.history-disclosure:active {background:var(--work-pressed)}
+.history-project > .history-section-body {
+  margin-inline-start:12px;
+  padding-inline-start:4px;
+  border-inline-start:1px solid var(--work-sidebar-line);
+}
+.history-project .history-disclosure {font-weight:500; min-height:29px}
+.history-project .history-project-current {font-weight:650}
+.history-project-current[aria-expanded=false]::after {
+  content:"";
+  flex:none;
+  width:5px;
+  height:5px;
+  border-radius:50%;
+  background:var(--teal);
+}
+#sidebar .session-row {position:relative; min-height:30px; margin-block:1px}
+#sidebar .session-open {padding:5px 6px 5px 8px; min-height:30px; gap:8px}
+#sidebar .session-open svg {width:15px; height:15px}
+#sidebar .session-open[aria-current=page] {font-weight:600}
+#sidebar .session-row.selected::before {
+  content:"";
+  position:absolute;
+  inset-block:7px;
+  inset-inline-start:0;
+  border-inline-start:2px solid var(--teal);
+  border-radius:2px;
+  pointer-events:none;
+}
+#sidebar .session-menu {
+  flex:none;
+  margin-inline-end:3px;
+  width:23px;
+  height:24px;
+}
+#sidebar .session-menu svg {width:14px; height:14px}
+#sidebar .session-unread {margin-inline-end:2px; width:6px; height:6px}
+#sidebar .session-row[data-dragging] {opacity:.56}
+.history-disclosure[data-drop-ready] {background:var(--work-selected)}
+.history-disclosure[data-drop-ready]::before {
+  content:"";
+  pointer-events:none;
+  position:absolute;
+  inset-inline:8px;
+  bottom:0;
+  border-bottom:2px solid var(--teal);
+  border-radius:2px;
+}
+#sidebar :is(.history-disclosure,.session-open,.session-menu):focus-visible {outline-offset:-2px}
+:root[data-high-contrast=true] #sidebar .history-section-caption {color:var(--side-text)}
+:root[data-high-contrast=true] #sidebar :is(.session-row.selected,.history-disclosure[data-drop-ready])::before {
+  border-color:var(--side-text);
+}
+:root[data-high-contrast=true] #sidebar .history-project-current[aria-expanded=false]::after {background:var(--side-text)}
+@media(max-height:680px) {
+  #sidebar .sidebar-actions {flex:0 1 clamp(74px,26dvh,178px); min-height:74px}
+  #sidebar #sessions {flex-basis:120px; min-height:84px}
+}

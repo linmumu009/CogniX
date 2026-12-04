@@ -3,13 +3,13 @@
 (() => {
   const errorText = error => String(error?.message || error).replace(/^Error invoking remote method '[^']+': (Error: )?/, '');
 
-  function makeDialog(title, className) {
+  function makeDialog(title, className, dismiss) {
     const dialog = element('dialog', className);
     const heading = element('h2', '', title);
     heading.id = 'project-heading-' + crypto.randomUUID();
     dialog.setAttribute('aria-labelledby', heading.id);
     const header = element('div', 'modal-head');
-    header.append(heading, iconButton('x', uiText('关闭') + title, 'icon-btn', () => dialog.close()));
+    header.append(heading, iconButton('x', uiText('关闭') + title, 'icon-btn', () => dismiss ? dismiss() : dialog.close()));
     const body = element('div', 'project-body');
     dialog.append(header, body);
     dialog.addEventListener('close', () => dialog.remove(), {once:true});
@@ -28,17 +28,24 @@
     return input;
   }
 
-  function editForm(title, submitLabel, build) {
-    const {dialog, body} = makeDialog(title, 'project-editor');
+  function editForm(title, submitLabel, build, className = 'project-editor') {
+    let saving = false, guard;
+    const leave = action => {
+      if (saving) return;
+      if (guard) guard(action);
+      else action();
+    };
+    const dismiss = () => leave(() => dialog.close());
+    const {dialog, body} = makeDialog(title, className, dismiss);
     const form = element('form', 'project-form');
     const status = element('div', 'project-feedback');
     status.setAttribute('role', 'alert');
-    const cancel = button(uiText('取消'), 'dialog-btn', () => dialog.close());
+    const footer = element('div','project-form-footer');
+    const cancel = button(uiText('取消'), 'dialog-btn', dismiss);
     const submit = element('button', 'dialog-btn primary', submitLabel);
     submit.type = 'submit';
     const actions = element('div', 'dialog-actions');
     actions.append(cancel, submit);
-    let saving = false;
     async function commit(work) {
       if (saving) return;
       saving = true;
@@ -48,9 +55,10 @@
       catch (error) { status.textContent = errorText(error); }
       finally { saving = false; dialog.inert = false; }
     }
-    dialog.addEventListener('cancel', event => { if (saving) event.preventDefault(); });
-    const save = build(form, dialog, status, actions, commit);
-    form.append(status, actions);
+    dialog.addEventListener('cancel', event => { event.preventDefault(); dismiss(); });
+    const save = build(form, dialog, status, actions, commit, {leave,footer,setGuard:check => {guard = check;}});
+    footer.append(status,actions);
+    form.append(footer);
     form.onsubmit = event => {
       event.preventDefault();
       void commit(save);
@@ -61,7 +69,7 @@
   }
 
   async function showPageHistory(projectId, page, restore) {
-    const {dialog, body} = makeDialog('页面版本', 'project-editor');
+    const {dialog, body} = makeDialog(uiText('页面版本','Page versions'), 'project-editor page-version-dialog');
     const request = {projectId, pageId:page.id};
     const status = element('p', 'modal-note', '正在读取版本…');
     status.setAttribute('role', 'status');
@@ -81,7 +89,9 @@
         picker.append(new Option('v' + item.version + ' · ' + new Date(item.updatedAt).toLocaleString() + ' · ' + item.title, item.version));
       }
       const preview = element('div', 'page-history-preview');
-      body.append(picker, preview);
+      const label = element('label','project-field');
+      label.append(element('span','',uiText('查看旧版本','View older version')),picker);
+      body.append(label, preview);
       async function select() {
         const version = Number(picker.value);
         preview.replaceChildren();
@@ -94,10 +104,12 @@
             row.append(element('q', '', note.quote), element('span', '', note.comment));
             notes.append(row);
           }
-          const content = element('div', 'page-preview-content');
+          const content = element('div', 'page-preview-content document-paper');
           content.append(element('h3', '', snapshot.title), CognixMarkdown.render(snapshot.text), notes);
-          preview.append(content, button('恢复到草稿', 'dialog-btn', () => { restore(snapshot); dialog.close(); }),
+          const actions = element('div','dialog-actions');
+          actions.append(button('恢复到草稿', 'dialog-btn primary', () => { dialog.close(); restore(snapshot); }),
             button(uiText('分享此旧版本','Share this version'),'dialog-btn',()=>window.CognixCollaboration.share({kind:'page',id:projectId,page:page.id,version})));
+          preview.append(content,actions);
         } catch (error) {
           if (Number(picker.value) === version) preview.textContent = errorText(error);
         }
@@ -107,7 +119,7 @@
     } catch (error) { status.textContent = errorText(error); }
   }
 
-  function pageTools(form, projectId, page, title, text) {
+  function pageTools(projectId, page, title, text, update, revealSelection) {
     const {reanchor, maxQuote, maxComment, maxNotes} = CognixPageEdits;
     let notes = page?.notes || [], oldTitle = title.value, oldText = text.value, editRange;
     const history = [];
@@ -127,9 +139,11 @@
       text.value = draft.text;
       oldText = text.value;
       notes = draft.notes;
+      revealSelection();
       text.focus();
       text.setSelectionRange(draft.selection?.start || 0, draft.selection?.end || 0);
       renderNotes();
+      update();
     }
     const undo = button('撤销编辑', 'library-link', () => {
       if (history.length) load(history.pop());
@@ -143,6 +157,7 @@
       for (const [index, note] of notes.entries()) {
         const row = element('li', 'page-note');
         const quote = button(note.quote, 'page-note-quote', () => {
+          revealSelection();
           text.focus();
           text.setSelectionRange(note.start, note.start + note.quote.length);
         });
@@ -154,6 +169,7 @@
           checkpoint();
           notes = notes.filter((_, i) => i !== index);
           renderNotes();
+          update();
           undo.focus(); info.textContent = '已移除批注。';
         }));
         noteList.append(row);
@@ -188,6 +204,7 @@
             oldText = text.value;
           }
           renderNotes(); info.textContent = annotate ? '已添加批注，保存页面后生效。' : '已修改选区，保存页面后生效。';
+          update();
         };
       });
     }
@@ -196,24 +213,24 @@
       checkpoint(editRange);
       notes = reanchor(notes, oldText, text.value, editRange);
       oldText = text.value; editRange = undefined;
-      renderNotes(); info.textContent = '';
+      renderNotes(); info.textContent = ''; update();
     });
-    title.addEventListener('input', () => { checkpoint(); oldTitle = title.value; });
+    title.addEventListener('input', () => { checkpoint(); oldTitle = title.value; update(); });
     tools.append(button('修改选区', 'dialog-btn', () => selectionDialog(false)),
-      button('批注选区', 'dialog-btn', () => selectionDialog(true)), undo,
-      button('预览页面', 'library-link', () => {
-        const {dialog, body} = makeDialog(title.value.trim() || '预览页面', 'project-editor');
-        body.classList.add('page-preview-content');
-        body.append(CognixMarkdown.render(text.value));
-        dialog.showModal();
-      }));
-    if (page) tools.append(button('页面版本', 'library-link', () => showPageHistory(projectId, page, snapshot => {
+      button('批注选区', 'dialog-btn', () => selectionDialog(true)), undo);
+    const versions = page && button('页面版本', 'dialog-btn', () => showPageHistory(projectId, page, snapshot => {
       checkpoint(); load(snapshot);
       info.textContent = '已将 v' + snapshot.version + ' 恢复到草稿，保存页面后生效。';
-    })));
+    }));
     renderNotes();
-    form.append(tools, info, noteList);
-    return () => notes;
+    const annotations = element('aside','page-annotations');
+    const heading = element('h3','',uiText('批注','Annotations'));
+    const empty = element('p','document-empty',uiText('选取正文后可添加批注。','Select text to add an annotation.'));
+    annotations.setAttribute('aria-label',heading.textContent);
+    annotations.append(heading,noteList,empty);
+    const footer = element('div','page-tools-status');
+    footer.append(info);
+    return {tools,footer,annotations,versions,getNotes:() => notes};
   }
 
   function open({activeId = null, copyDraft, onSelect, onChange, onSource}) {
@@ -328,7 +345,10 @@
     }
 
     function editPage(project, page, copy) {
-      editForm(copy ? uiText('在 Space 中编辑副本') : page ? uiText('编辑 Space 页面') : uiText('新建 Space 页面'), uiText('保存页面'), (form, editor, feedback, actions, commit) => {
+      editForm(copy ? uiText('在 Space 中编辑副本') : page ? uiText('编辑 Space 页面') : uiText('新建 Space 页面'), uiText('保存页面'), (form, editor, feedback, actions, commit, navigation) => {
+        form.classList.add('document-editor');
+        const metadata = element('div','document-metadata');
+        form.append(metadata);
         let destination = project.id;
         if (copy) {
           const field = element('label', 'project-field');
@@ -338,18 +358,115 @@
           select.value = destination;
           select.onchange = () => { destination = select.value; };
           field.append(element('span', '', uiText('保存到项目')), select);
-          form.append(field);
+          metadata.append(field);
         }
-        const title = textField(form, uiText('页面标题'), (page?.title ?? copy?.title ?? '').slice(0, 120), 120);
+        const title = textField(metadata, uiText('页面标题'), (page?.title ?? copy?.title ?? '').slice(0, 120), 120);
         title.required = true;
-        const text = textField(form, uiText('页面正文'), page?.text ?? copy?.text ?? '', 262144, true);
+        const bar = element('div','document-bar');
+        const modes = element('div','document-modes');
+        modes.setAttribute('role','group');
+        modes.setAttribute('aria-label',uiText('文稿视图','Document view'));
+        const layout = element('div','document-layout');
+        const input = element('div','document-input');
+        const text = textField(input, uiText('页面正文'), page?.text ?? copy?.text ?? '', 262144, true);
         text.rows = 10;
-        const getNotes = pageTools(form, project.id, page, title, text);
+        const reading = element('section','document-reading');
+        const rendered = element('div','document-paper page-preview-content');
+        rendered.setAttribute('aria-label',uiText('页面预览','Page preview'));
+        rendered.setAttribute('role','region');
+        rendered.tabIndex = 0;
+        reading.append(element('h3','',uiText('页面预览','Page preview')),rendered);
+        const zoom = CognixDocumentView.zoom(rendered,uiText('页面预览缩放','Page preview zoom'));
+        const saved = {title:title.value,text:text.value,notes:JSON.stringify(page?.notes || [])};
+        const state = element('span','document-save-state');
+        state.setAttribute('role','status');
+        let selectedMode = 'split', compact = true, paint;
+        const confirm = element('div','document-discard');
+        confirm.hidden = true;
+        const {tools,footer,annotations,versions,getNotes} = pageTools(project.id,page,title,text,update,() => {
+          if (selectedMode !== 'read') return;
+          selectedMode = compact ? 'edit' : 'split';
+          arrange();
+        });
+        const dirty = () => saved.title !== title.value || saved.text !== text.value || saved.notes !== JSON.stringify(getNotes());
+
+        function update() {
+          const pending = dirty();
+          state.dataset.dirty = String(pending);
+          state.textContent = pending ? uiText('有未保存的修改','Unsaved changes') :
+            page ? uiText('已保存 · v','Saved · v') + page.version : uiText('新页面','New page');
+          if (!pending) confirm.hidden = true;
+          if (reading.hidden || paint !== undefined) return;
+          paint = requestAnimationFrame(() => {
+            paint = undefined;
+            if (!editor.open || reading.hidden) return;
+            const top = rendered.scrollTop;
+            rendered.replaceChildren(text.value.trim() ? CognixMarkdown.render(text.value) :
+              element('p','document-empty',uiText('页面还没有正文。','The page has no content yet.')));
+            rendered.scrollTop = top;
+          });
+        }
+        const controls = [
+          ['edit',uiText('编辑','Edit')],['split',uiText('并排','Side by side')],['read',uiText('预览页面','Preview page')],
+        ].map(([mode,label]) => {
+          const control = button(label,'dialog-btn',() => {selectedMode = mode; arrange();});
+          modes.append(control);
+          return [mode,control];
+        });
+        function arrange() {
+          const mode = selectedMode === 'split' && compact ? 'edit' : selectedMode;
+          for (const [id,control] of controls) {
+            if (id === 'split') {
+              if (compact && document.activeElement === control) controls[0][1].focus();
+              control.disabled = compact;
+              control.title = compact ? uiText('加宽窗口后可并排查看','Widen the window to use side-by-side view') : '';
+            }
+            control.setAttribute('aria-pressed',String(id === mode));
+          }
+          layout.dataset.mode = mode;
+          input.hidden = tools.hidden = mode === 'read';
+          reading.hidden = zoom.hidden = mode === 'edit';
+          update();
+        }
+        const observer = new ResizeObserver(([entry]) => {
+          const next = entry.contentRect.width < 620;
+          if (next !== compact) {compact = next; arrange();}
+        });
+        observer.observe(layout);
+        editor.addEventListener('close',() => {observer.disconnect(); if (paint !== undefined) cancelAnimationFrame(paint);},{once:true});
+        bar.append(modes,zoom);
+        if (versions) bar.append(versions);
+        bar.append(state);
+        layout.append(input,reading);
+        form.append(bar,tools,layout,footer,annotations);
+        arrange();
+        let exit, priorFocus;
+        const stay = button(uiText('继续编辑','Continue editing'),'dialog-btn',() => {
+          confirm.hidden = true;
+          (priorFocus?.isConnected ? priorFocus : text).focus({preventScroll:true});
+        });
+        confirm.append(element('span','',uiText('页面有未保存的修改。','This page has unsaved changes.')),stay,
+          button(uiText('放弃修改','Discard changes'),'dialog-btn danger',() => exit?.()));
+        navigation.footer.append(confirm);
+        navigation.setGuard(action => {
+          if (!dirty()) {action();return;}
+          priorFocus = document.activeElement;
+          exit = action;
+          confirm.hidden = false;
+          stay.focus();
+        });
+        if (copy?.returnToPreview) {
+          actions.prepend(button(uiText('返回成果预览','Back to artifact preview'),'library-link',() => navigation.leave(() => {
+            editor.close();
+            dialog.close();
+            copy.returnToPreview();
+          })));
+        }
         if (page?.source) {
           const source = element('div', 'project-origin');
           source.append(element('span', '', '来源对话 · ' + page.source.chatTitle),
-            button(uiText('查看原回答'), 'library-link', () => goToSource(page.source, editor, feedback)));
-          form.append(source);
+            button(uiText('查看原回答'), 'library-link', () => navigation.leave(() => goToSource(page.source, editor, feedback))));
+          metadata.append(source);
         }
         if (page) {
           const remove = button(uiText('删除页面'), 'library-danger', () => {
@@ -363,7 +480,7 @@
               render(); status.textContent = uiText('已删除页面。');
             }));
             confirmation.append(element('span', '', '删除「' + page.title + '」？'), cancel, confirm);
-            form.insertBefore(confirmation, feedback); cancel.focus();
+            feedback.before(confirmation); cancel.focus();
           });
           actions.prepend(remove);
         }
@@ -373,7 +490,7 @@
           currentId = destination;
           render(); status.textContent = uiText('已保存页面。');
         };
-      });
+      },'project-editor document-dialog');
     }
 
     function previewMaterial(item) {

@@ -79,7 +79,7 @@
   }
 
   function previewState(body,feedback,state,heading,detail = '') {
-    body.setAttribute('aria-busy',String(state === 'loading'));
+    body.parentElement.setAttribute('aria-busy',String(state === 'loading'));
     const placeholder = element('div','answer-preview-placeholder');
     placeholder.dataset.state = state;
     placeholder.append(CognixIcon(state === 'error' ? 'alert' : 'file'),element('strong','',heading));
@@ -90,7 +90,7 @@
   }
 
   function clearPreviewState(body,feedback) {
-    body.setAttribute('aria-busy','false');
+    body.parentElement.setAttribute('aria-busy','false');
     body.replaceChildren();
     delete feedback.dataset.placeholder;
     feedback.textContent = '';
@@ -252,6 +252,7 @@
     if (file.kind === 'image') {
       const img = element('img','answer-preview-image');
       img.alt = snapshot.name;
+      img.onload = () => img.parentElement?.style.setProperty('--preview-natural-width',img.naturalWidth+'px');
       img.src = file.dataUrl;
       return img;
     }
@@ -283,13 +284,23 @@
     const expand = iconButton('expand',t('展开为全宽','Expand to full width'),'icon-btn',() => {full = !full; layout();});
     expand.id = 'expandAnswerPreview';
     expand.setAttribute('aria-controls',pane.id);
-    heading.append(title,refresh,expand,close);
     const location = element('p','answer-preview-path',item.path);
-    const body = element('div','answer-preview-body');
+    location.title = item.path;
+    const identity = element('div','answer-preview-identity');
+    identity.append(title,location);
+    const controls = element('div','answer-preview-controls');
+    controls.append(refresh,expand,close);
+    heading.append(identity,controls);
+    const viewport = element('div','answer-preview-body');
+    const body = element('div','answer-preview-sheet');
+    viewport.append(body);
+    viewport.tabIndex = 0;
+    viewport.setAttribute('role','region');
+    viewport.setAttribute('aria-label',t('预览正文','Preview content'));
     const feedback = element('p','answer-preview-status');
     feedback.setAttribute('role','status');
     const toolbar = element('div','answer-preview-actions');
-    pane.append(heading,location,body,feedback,toolbar);
+    pane.append(heading,viewport,feedback,toolbar);
     const canvas = $('canvas');
     const divider = element('div','workspace-divider');
     divider.id = 'previewDivider';
@@ -353,24 +364,38 @@
       event.preventDefault();setWidth(width,true);
     });
     canvas.addEventListener('keydown', event => {
-      if (event.key === 'Escape') { event.preventDefault(); closePreview(); }
+      if (event.key === 'Escape' && !event.defaultPrevented) { event.preventDefault(); closePreview(); }
     },{signal:events.signal});
     layout();
-    title.focus({preventScroll:true});
-    return {pane,body,feedback,toolbar,refresh,location};
+    close.focus({preventScroll:true});
+    return {pane,body,feedback,toolbar,refresh,location,controls};
+  }
+
+  function addPreviewZoom({body,controls}) {
+    const zoom = CognixDocumentView.zoom(body);
+    zoom.hidden = true;
+    controls.prepend(zoom);
+    return (kind) => {
+      body.dataset.content = kind || '';
+      body.style.removeProperty('--preview-natural-width');
+      zoom.hidden = !kind;
+    };
   }
 
   function openImage(chat,message,image,opener) {
     const info = {id:image.imageHash,name:image.name,path:t('保存在对话中的图片原件','Original image saved with this chat')};
-    const {pane,body,feedback,toolbar,refresh} = previewFrame(chat,message,info,opener,load);
+    const frame = previewFrame(chat,message,info,opener,load);
+    const {pane,body,feedback,toolbar,refresh} = frame;
+    const zoom = addPreviewZoom(frame);
     async function load() {
-      refresh.disabled = true;toolbar.replaceChildren();
+      refresh.disabled = true;toolbar.replaceChildren();zoom('');
       previewState(body,feedback,'loading',t('正在读取图片…','Loading image…'));
       try {
         const original = image.dataUrl ? image : await api.loadImage(image);
         if (!pane.isConnected) return;
         clearPreviewState(body,feedback);
         body.append(previewBody({name:image.name,preview:original}));
+        zoom('image');
         for (const [label,action,success] of [
           [t('保存到资料库','Save to library'),() => api.librarySave(original),t('已保存到本机资料库。','Saved to the local library.')],
           [t('另存为…','Save as…'),() => api.media.saveImage(image),t('已另存副本。','Copy saved.')],
@@ -391,7 +416,9 @@
   }
 
   function openArtifact(chat, message, artifact, opener) {
-    const {pane,body,feedback,toolbar,refresh,location} = previewFrame(chat,message,artifact,opener,load);
+    const frame = previewFrame(chat,message,artifact,opener,load);
+    const {pane,body,feedback,toolbar,refresh,location} = frame;
+    const zoom = addPreviewZoom(frame);
     pane.append(renderArtifactComments(artifact.id));
     let request = 0;
 
@@ -399,11 +426,12 @@
       const sequence = ++request;
       refresh.disabled = true;
       toolbar.replaceChildren();
+      zoom('');
       previewState(body,feedback,'loading',t('正在读取文件…','Reading file…'));
       try {
         const data = await api.artifactPreview(artifact.id);
         if (!pane.isConnected || sequence !== request) return;
-        location.textContent = data.path || artifact.path;
+        location.title = location.textContent = data.path || artifact.path;
         if (/\.html?$/i.test(data.name)) {
           const publish = button(t('发布网站…','Publish website…'),'dialog-btn',() => publishSite(artifact.id,data));
           publish.setAttribute('aria-haspopup','dialog');
@@ -416,7 +444,10 @@
           return;
         }
         clearPreviewState(body,feedback);
-        if (data.preview) body.append(previewBody(data));
+        if (data.preview) {
+          body.append(previewBody(data));
+          zoom(data.preview.kind);
+        }
         else previewState(body,feedback,'empty',t('没有内嵌预览','No inline preview'),previewNote(data.note) ||
           t('可使用下方操作打开原文件。','Use the actions below to open the file.'));
         if (data.preview) toolbar.append(button(t('分享成果预览','Share artifact preview'),'dialog-btn',
@@ -424,10 +455,11 @@
         const extracted = ['pdf','docx','pptx','xlsx'].includes(data.preview?.format);
         if (data.preview) feedback.textContent = previewNote(data.note) || (extracted ? t('已提取文档文字。','Document text extracted.') : '');
         if (data.preview?.kind === 'text') {
-          toolbar.append(button(t('在 Space 中编辑副本','Edit a copy in Space'),'dialog-btn',() => {
+          const edit = button(t('在 Space 中编辑副本','Edit a copy in Space'),'dialog-btn primary',() => {
             const text = ['html','htm'].includes(data.preview.format) ? body.innerText : data.preview.text;
-            openProjects({title:data.name, text});
-          }));
+            openProjects({title:data.name,text,returnToPreview:() => edit.focus({preventScroll:true})});
+          });
+          toolbar.prepend(edit);
         }
         for (const [action,label] of [['open',t('用默认应用打开','Open in default app')],['reveal',t('在文件夹中显示','Show in folder')],['saveAs',t('另存为…','Save as…')]]) {
           if (action === 'open' && !data.canOpen) continue;

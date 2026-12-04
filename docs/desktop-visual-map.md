@@ -103,6 +103,12 @@
 - **CogniX 实测**。在浅色 1240×820 内容区搜索重复关键词，分别核对项目与普通对话、当前对话、置顶、归档和命中片段。用方向键浏览，再用 Enter 定位到归档回答内的第二处匹配。项目资料按名称排序，筛到零项后清除筛选并回到原列表，再打开指定文件。Space 按标题筛选，打开后核对页面正文。
 - **资料与窄窗**。资料库切换文件夹与收藏，预览指定资料，并从面包屑回到当前范围。键盘选中资料后保留焦点。深色 740×610 内容区、130% 缩放下将两份资料移入回收站，再选择并恢复这两份，原有回收站记录及收藏状态保持可见。另检查同尺寸下的项目和搜索。复跑 `node scripts/verify-collections.cjs --screenshots`，预览输出到 `build/visual-v10/`。[验收脚本](../scripts/verify-collections.cjs)
 
+## V11 成果预览、文档编辑与画布验收
+
+- **参考证据**。已核对本机 ChatGPT 26.1123.13983.0 的 `webview.asar`。其中 `artifactTab.docx.showRedlines`、`artifactTab.docx.hideRedlines` 和 `artifactReviewBar.moveToolbar` 印证了修订显示入口和选区工具条。账号内 DOCX 红线、在线协作文稿和服务端画布局部状态未取样。CogniX 改造前的并排成果画面使用前序的隔离 Electron 实图对照。
+- **CogniX 实测**。在浅色 1240×820 窗口从本轮成果打开 Markdown，查看本机评论，放大到 150% 后在分屏与全宽间切换。编辑副本时打开选区批注、替换原文、撤销、查看旧版并恢复到草稿。未保存时，按 Esc 或返回成果均可先继续编辑。关闭成果预览后焦点回到原回答中的链接。
+- **缩放与画布**。在深色 740×610 窗口使用 130% 界面字号，再将文稿或白板放大到 150%。文稿可在编辑和预览间切换，保存入口保持可见。白板实测画笔、便笺、方向键横滚、撤销与重做、未保存提示，以及保存后重启。V11 复用 Space 的本地文本修改和历史版本，DOCX 文件仍显示提取文本。复跑 `node scripts/verify-answer-results.cjs --document-workspace` 与 `node scripts/verify-page-edits.cjs --visual`，截图在 `build/visual-v11/`。[成果验收](../scripts/verify-answer-results.cjs) · [文稿与白板验收](../scripts/verify-page-edits.cjs)
+
 ## 跨部分验收
 
 | 连续场景 | 每个部分负责的画面 |

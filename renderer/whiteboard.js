@@ -2,6 +2,7 @@
 
 window.CognixWhiteboard = Object.freeze({open(projectId) {
   if (document.querySelector('#whiteboardDialog')) return;
+  const opener = document.activeElement;
   const dialog = element('dialog','project-editor board-dialog');
   dialog.id = 'whiteboardDialog';
   dialog.setAttribute('aria-labelledby','boardTitle');
@@ -32,6 +33,15 @@ window.CognixWhiteboard = Object.freeze({open(projectId) {
   }
   const board = shape('svg',{viewBox:'0 0 1000 650',role:'img','aria-label':uiText('项目白板画布','Whiteboard canvas')});
   board.classList.add('board-canvas');
+  const viewport = element('div','board-viewport');
+  viewport.tabIndex = 0;
+  viewport.setAttribute('role','region');
+  viewport.setAttribute('aria-label',uiText('画布视图','Canvas view'));
+  viewport.append(board);
+  tools.append(CognixDocumentView.zoom(viewport,uiText('白板缩放','Whiteboard zoom')));
+  const state = element('span','board-state');
+  state.setAttribute('aria-live','polite');
+  tools.append(state);
   const save = button(uiText('保存白板','Save whiteboard'),'dialog-btn primary',async () => {
     if (!ready || !dirty() || saving || stroke) return;
     saving=true; refresh();
@@ -42,22 +52,36 @@ window.CognixWhiteboard = Object.freeze({open(projectId) {
     finally {saving=false; refresh();}
   });
   const actions = element('div','dialog-actions');
-  const discard = button(uiText('放弃修改并关闭','Discard changes and close'),'dialog-btn danger',() => dialog.close()); discard.hidden=true;
-  actions.append(discard, save);
-  body.append(tools, board, notes, status, actions); dialog.append(header,body); document.body.append(dialog);
+  const unsaved = element('div','document-discard');
+  unsaved.hidden = true;
+  const stay = button(uiText('继续编辑','Continue editing'),'dialog-btn',() => {
+    unsaved.hidden = true;
+    (priorFocus?.isConnected ? priorFocus : viewport).focus({preventScroll:true});
+  });
+  unsaved.append(element('span','',uiText('白板有未保存的内容。','The whiteboard has unsaved changes.')),stay,
+    button(uiText('放弃修改并关闭','Discard changes and close'),'dialog-btn danger',() => dialog.close()));
+  actions.append(save);
+  body.append(tools,viewport,notes,status,unsaved,actions); dialog.append(header,body); document.body.append(dialog);
   let marks=[], savedMarks=[], redoStack=[], revision=0, ready=false, saving=false, stroke=null;
+  let priorFocus;
   const dirty = () => marks.length !== savedMarks.length || marks.some((mark,i) => mark !== savedMarks[i]);
   function dismiss() {
     if (saving) return;
     if (!dirty() && !input.value.trim()) {dialog.close(); return;}
-    status.textContent=uiText('白板还有未保存的内容。','The whiteboard has unsaved changes.'); discard.hidden=false; save.focus();
+    priorFocus = document.activeElement;
+    unsaved.hidden = false;
+    stay.focus();
   }
   function refresh() {
     undo.disabled=!ready || saving || !!stroke || !marks.length;
     redo.disabled=!ready || saving || !!stroke || !redoStack.length;
     palette.disabled=input.disabled=add.disabled=!ready || saving;
     save.disabled=!ready || saving || !!stroke || !dirty();
-    close.disabled=saving; if (!dirty() && !input.value.trim()) discard.hidden=true;
+    close.disabled=saving;
+    const pending = Boolean(dirty() || input.value.trim());
+    if (!pending) unsaved.hidden = true;
+    state.dataset.dirty = String(pending);
+    state.textContent = pending ? uiText('有未保存的修改','Unsaved changes') : '';
     board.setAttribute('aria-label',uiText('项目白板画布，共 '+marks.length+' 项','Whiteboard canvas, '+marks.length+' items'));
   }
   function draw(mark) {
@@ -78,7 +102,7 @@ window.CognixWhiteboard = Object.freeze({open(projectId) {
     return 'M'+first.join(' ')+'l0.01 0 '+points.slice(1).map(point=>'L'+point.join(' ')).join(' ');
   }
   function redraw() {board.replaceChildren(); marks.forEach(draw); refresh();}
-  function changed() {redoStack=[]; discard.hidden=true; status.textContent=uiText('有未保存的修改。','Unsaved changes.'); refresh();}
+  function changed() {redoStack=[]; unsaved.hidden=true; status.textContent=''; refresh();}
   function placeNote(x,y) {
     const text=input.value.trim();
     if (!ready || saving || !text) return;
@@ -88,6 +112,13 @@ window.CognixWhiteboard = Object.freeze({open(projectId) {
     marks.push(mark); draw(mark); input.value=''; changed(); input.focus();
   }
   notes.onsubmit=event => {event.preventDefault(); placeNote();};
+  input.oninput = refresh;
+  viewport.onkeydown = event => {
+    if ((!event.ctrlKey && !event.metaKey) || event.altKey) return;
+    const key = event.key.toLowerCase();
+    const action = key === 'z' ? (event.shiftKey ? redo : undo) : key === 'y' ? redo : null;
+    if (action && !action.disabled) {event.preventDefault();action.click();}
+  };
   function point(event) {
     const p=new DOMPoint(event.clientX,event.clientY).matrixTransform(board.getScreenCTM().inverse());
     return [Math.round(Math.max(0,Math.min(1000,p.x))), Math.round(Math.max(0,Math.min(650,p.y)))];
@@ -113,7 +144,7 @@ window.CognixWhiteboard = Object.freeze({open(projectId) {
   };
   board.onlostpointercapture=() => {if (stroke) {stroke=null; redraw();}};
   dialog.addEventListener('cancel',event => {event.preventDefault(); dismiss();});
-  dialog.addEventListener('close',()=>dialog.remove(),{once:true});
+  dialog.addEventListener('close',() => {dialog.remove(); if (opener?.isConnected) opener.focus({preventScroll:true});},{once:true});
   dialog.showModal(); refresh();
   api.readWhiteboard(projectId).then(snapshot => {
     if (!dialog.open) return;

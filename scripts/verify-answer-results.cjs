@@ -11,7 +11,8 @@ const {_electron} = fromTests('playwright');
 const {expect} = fromTests('playwright/test');
 const baseline = process.argv.includes('--baseline');
 const visual = baseline || process.argv.includes('--visual');
-const screenshotDir = path.join(root,'build','visual-v08');
+const documentWorkspace = process.argv.includes('--document-workspace');
+const screenshotDir = path.join(root,'build',documentWorkspace ? 'visual-v11' : 'visual-v08');
 
 // Runs as a child of the Rust bridge, in the workspace selected in the app.
 function codex(log, sample) {
@@ -73,8 +74,9 @@ async function verify() {
     } finally {await handle.dispose();}
   }
   async function shot(name) {
-    if (!visual) return;
+    if (!visual && !documentWorkspace) return;
     await fs.mkdir(screenshotDir,{recursive:true});
+    await win.evaluate(() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done))));
     await nativeWindow(async (window,file) => {
       const image = await window.webContents.capturePage(undefined,{stayHidden:true,stayAwake:true});
       if (image.isEmpty()) throw new Error('Empty Electron capture');
@@ -97,7 +99,7 @@ async function verify() {
       args:[...(executable ? [] : [root]),'--user-data-dir='+profile],timeout:30000});
     win = await app.firstWindow();
     win.on('pageerror',error => errors.push(error.message));
-    if (visual) await nativeWindow(window => window.setContentSize(1240,820));
+    if (visual || documentWorkspace) await nativeWindow(window => window.setContentSize(1240,820));
     else await win.setViewportSize({width:1240,height:820});
     // Capture only the OS boundary. The renderer, IPC, file store, byte copy and Rust child are real.
     await app.evaluate(({shell,dialog}, {workspace,copy}) => {
@@ -186,6 +188,11 @@ async function verify() {
     await shot('preview-loading');
     await app.evaluate(() => globalThis.releaseV08Preview());
     await expect(win.locator('.answer-preview-image')).toBeVisible();
+    const fitted = (await win.locator('.answer-preview-image').boundingBox()).width;
+    const zoom = win.getByLabel('预览缩放',{exact:true});
+    await zoom.selectOption('150');
+    await expect.poll(async () => (await win.locator('.answer-preview-image').boundingBox()).width).toBeGreaterThan(fitted);
+    await zoom.selectOption('100');
     await shot('preview-split');
     await win.evaluate(() => render());
     await win.keyboard.press('Escape');
@@ -294,6 +301,19 @@ async function verify() {
     await win.getByLabel('评论内容').fill('请复核公式符号。');
     await button('添加评论').click();
     await expect(win.locator('.artifact-comments li')).toContainText('请复核公式符号。');
+    if (documentWorkspace) {
+      await shot('artifact-split-comments');
+      const zoom = win.getByLabel('预览缩放',{exact:true});
+      await zoom.selectOption('150');
+      await expect.poll(() => win.locator('.answer-preview-sheet > .cx-md').evaluate(el => getComputedStyle(el).zoom)).toBe('1.5');
+      await button('展开为全宽').press('Enter');
+      await expect(win.locator('#canvas')).toHaveAttribute('data-preview-mode','full');
+      await expect(win.locator('#thread')).not.toBeVisible();
+      await shot('artifact-full-zoom');
+      await button('还原分屏').press('Enter');
+      await expect(win.locator('#canvas')).toHaveAttribute('data-preview-mode','split');
+      await expect(zoom).toHaveValue('150');
+    }
     await win.locator('.artifact-comments summary').click();
     await button('用默认应用打开').click();
     await button('在文件夹中显示').click();
@@ -313,6 +333,21 @@ async function verify() {
     await expect(win.locator('.project-pane')).toContainText('report-1.md');
     await button('关闭项目与 Space').click();
     assert.equal(await fs.readFile(filename,'utf8'),reportText);
+    if (documentWorkspace) {
+      const editCopy = button('在 Space 中编辑副本');
+      await editCopy.click();
+      await expect(draft).toHaveValue(reportText);
+      await draft.fill('这段只用于检查撤销。');
+      await button('返回成果预览').press('Enter');
+      await expect(win.locator('.document-discard')).toBeVisible();
+      await button('继续编辑').press('Enter');
+      await button('撤销编辑').press('Enter');
+      await expect(draft).toHaveValue(reportText);
+      await button('返回成果预览').press('Enter');
+      await expect(editCopy).toBeFocused();
+      await win.keyboard.press('Escape');
+      await expect(button('下载报告')).toBeFocused();
+    }
     await win.evaluate(async () => { await window.cognix.projectsChange({type:'create',name:'站点'}); });
     await card('site-1.html').click();
     await expect(win.getByLabel('网页静态预览')).toContainText('网站预览 1');

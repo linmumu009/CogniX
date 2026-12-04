@@ -11,7 +11,7 @@
 .tab-close {display:grid;place-items:center;width:23px;height:23px;border-radius:5px;margin-right:4px;color:#66796a;flex-shrink:0}
 .tab-close:hover {background:#dce7d8}.tab-close svg {width:12px;height:12px}
 #newTab {height:26px;width:26px}.nav-arrows {display:flex;gap:1px}.nav-arrows .icon-btn {width:27px;height:29px}
-.nav-arrows .icon-btn:disabled {opacity:.28}.nav-arrows .icon-btn:disabled:hover {background:transparent}
+.nav-arrows .icon-btn:disabled:hover {background:transparent}
 #main .page-title {gap:8px}
 .compact-action {border:1px solid var(--line);border-radius:7px;padding:5px 8px;color:#3c5b48;white-space:nowrap;font-size:12px}
 .compact-action:hover {background:#e4eddf}

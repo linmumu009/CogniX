@@ -1,8 +1,4 @@
-/* Regular light mode uses the original CogniX palette. The other themes share
-   semantic colours across the composer, dialogs and code workspace. */
-:root {
-  --focus-ring:#287459;
-}
+/* High-contrast palettes and compatibility colours for feature panels. */
 :root[data-color-theme=dark] {
   color-scheme:dark;
   --paper:#18221f; --surface:#202d28; --ink:#e5eee6; --muted:#b2c1b7;
@@ -39,7 +35,6 @@
   & #canvas.is-empty {background:var(--paper)}
   & header, & #composer, & .manager-row, & .version-controls, & .attach-btn,
   & .answer-artifact, & .project-select {border-color:var(--line)}
-  & #composer:focus-within {border-color:var(--focus-ring)}
   & .header-divider, & .tool-divider {background:var(--line)}
   & #windowTabs, & .library-scopes, & .library-preview, & .attachment-text,
   & .context-preview, & .task-detail, & .wb-files-side,
@@ -56,11 +51,7 @@
   }
   & .suggestions svg, & .suggestions i {color:var(--teal)}
   & .workspace-tab:hover:not(.chosen), & .tab-close:hover,
-  & .icon-btn:hover, & .folder-btn:hover, & .tool-pill:hover,
-  & .compact-action:hover, & .suggestions button:hover,
-  & .message-action:hover, & .context-link:hover, & .dialog-option:hover,
-  & .provider-row:hover, & .provider-row.selected, & .session-search-result:hover,
-  & .model-choice:hover, & .model-choice.selected, & .login-btn:hover,
+  & .suggestions button:enabled:hover, & .provider-row.selected, & .model-choice.selected,
   & .command-option[aria-selected=true], & .command-option:hover,
   & .library-link:hover, & .library-star:hover, & .library-use:hover,
   & .answer-citation:hover, & .answer-source:hover, & .answer-link:hover,
@@ -73,7 +64,6 @@
     background:var(--selected); color:var(--ink); border-color:var(--line);
   }
   & .dialog-btn.primary, & #send:enabled {background:var(--action-bg);color:var(--action-fg)}
-  & #send:enabled:hover {outline:2px solid var(--focus-ring);outline-offset:1px}
   & #send:disabled {background:var(--subtle);color:var(--muted)}
   & .provider-status.ok, & .git-line.added, & .wr-add {background:var(--selected);color:var(--ink)}
   & .git-line.removed, & .wr-remove, & .project-confirm,
@@ -101,12 +91,6 @@
   & .cx-md-codeblock {border-color:var(--line)}
 }
 :root :focus-visible {outline:2px solid var(--focus-ring);outline-offset:2px}
-/* The original composer uses a border on focus-within. Keep the keyboard
-   indicator visible when the textarea itself receives focus. */
-:root textarea:focus-visible {outline:2px solid var(--focus-ring)!important;outline-offset:1px}
-:root[data-reduced-motion=false] :is(.workspace-tab,.dialog-btn,.command-option,.tool-pill,.nav-action,.icon-btn) {
-  transition:background-color 100ms ease-out,border-color 100ms ease-out;
-}
 :root[data-reduced-motion=true] *,
 :root[data-reduced-motion=true] *::before,
 :root[data-reduced-motion=true] *::after {
@@ -114,8 +98,11 @@
   animation-iteration-count:1!important;transition-duration:0s!important;
 }
 @media(forced-colors:active) {
-  :root :focus-visible, :root textarea:focus-visible {outline-color:Highlight!important}
-  :root button:is([aria-selected=true],[aria-pressed=true],[aria-current=true]) {outline:1px solid Highlight}
+  :root[data-high-contrast=true] {--focus-ring:Highlight}
+  :root button:is([aria-selected=true],[aria-pressed=true],[aria-current=true]):not(:focus-visible) {
+    outline:1px solid Highlight;
+    outline-offset:-1px;
+  }
 }
 
 #modal:has(.desktop-preferences) {width:min(530px,calc(100% - 24px))}

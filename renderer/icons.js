@@ -27,7 +27,7 @@
   function icon(name) {
     const ns = 'http://www.w3.org/2000/svg';
     const svg = document.createElementNS(ns, 'svg');
-    for (const [k,v] of Object.entries({viewBox:'0 0 24 24',fill:'none',stroke:'currentColor','stroke-width':name === 'brand' ? '2.3':'1.65','stroke-linecap':'round','stroke-linejoin':'round','aria-hidden':'true'})) svg.setAttribute(k,v);
+    for (const [k,v] of Object.entries({class:'cognix-icon',viewBox:'0 0 24 24',fill:'none',stroke:'currentColor','stroke-width':name === 'brand' ? '2.2':'1.75','stroke-linecap':'round','stroke-linejoin':'round','aria-hidden':'true'})) svg.setAttribute(k,v);
     for (const d of paths[name] || []) {
       const p = document.createElementNS(ns, 'path'); p.setAttribute('d',d); svg.append(p);
     }

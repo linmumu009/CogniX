@@ -111,7 +111,9 @@ function openProjectContext(chat, project, personalMemory) {
           img.alt = file.name;
           img.src = file.dataUrl || (await api.loadImage(file)).dataUrl;
           if (!current() || !pane.isConnected) return;
-          pane.replaceChildren(element('p','modal-note',deliveryFor(chat).note),img);
+          pane.replaceChildren(element('p','modal-note',deliveryFor(chat,[file]).note),img);
+        } else if (file.kind === 'document') {
+          pane.replaceChildren(); previewOriginalPdf(file,pane);
         } else {
           const pre = element('pre','attachment-text',file.text);
           pre.tabIndex = 0;

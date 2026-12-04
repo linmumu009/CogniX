@@ -407,7 +407,8 @@ function renderFiles() {
 function syncSend() {
   const c = selected();if (!c) return;
   const running = activeIn(c.id);
-  const blockedImage = files(c).some(f => f.kind === 'image') && !deliveryFor(c).allowed;
+  const materials = permittedContextFiles(files(c),c);
+  const blockedImage = materials.some(f => f.kind === 'image' || f.kind === 'document') && !deliveryFor(c,materials).allowed;
   $('send').disabled = !ready || reservations.has(c.id) || (running ? stoppingRuns.has(running.id) :
     jobsFor(c).length > 0 || blockedImage || (!c.draft.trim() && !files(c).length));
   $('send').dataset.mode = running ? 'stop':'send';
@@ -924,8 +925,8 @@ async function startTurn(c,{text,attachments,previousId,retryQuestion,replay = f
     onError('部分材料来自之前的项目，请移除后在当前项目重新选用。');return;
   }
   if (attachments.some(f => f.unavailable)) {onError('本机缺少这轮附件快照，请重新添加原文件后发送。');return;}
-  const images = attachments.filter(f => f.kind === 'image');
-  const delivery = images.length && deliveryFor(c);
+  const images = attachments.filter(f => f.kind === 'image' || f.kind === 'document');
+  const delivery = images.length && deliveryFor(c,images);
   if (delivery && !delivery.allowed) {onError(delivery.note);return;}
   if (availability.get(c.harness)?.available === false) {
     if (replay || queueId || scheduledRunId) onError('当前智能体不可用。请在智能体管理中检查安装状态。');

@@ -116,7 +116,7 @@ function insertCatalog(stores,c,images,maps) {
   }
   for (const item of c.materials) {
     const snap=item.snapshot;
-    const complete = snap.kind==='image' ? {...snap,dataUrl:'data:'+snap.mime+';base64,'+images[snap.imageHash]} : {...snap};
+    const complete = snap.imageHash ? {...snap,dataUrl:'data:'+snap.mime+';base64,'+images[snap.imageHash]} : {...snap};
     if (complete.sourceChatId) {
       const source = maps.chats.get(complete.sourceChatId);
       if (source) complete.sourceChatId=source; else delete complete.sourceChatId;

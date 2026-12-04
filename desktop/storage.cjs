@@ -3,6 +3,7 @@
 const fs = require('node:fs/promises');
 const path = require('node:path');
 const {createHash} = require('node:crypto');
+const {isBinaryAttachment} = require('./files.cjs');
 
 function jsonForDisk(value) {
   const content = JSON.stringify(value);
@@ -72,7 +73,7 @@ class ConversationFile {
       const materialLists = [chat?.draftFiles, ...(Array.isArray(chat?.messages) ? chat.messages.map(m => m?.attachments) : [])];
       for (const items of materialLists) {
         for (const file of Array.isArray(items) ? items : []) {
-          if (file?.kind === 'image' && imageHashPattern.test(file.imageHash)) {
+          if (isBinaryAttachment(file) && imageHashPattern.test(file.imageHash)) {
             hashes.add(file.imageHash);
             // A previously missing snapshot can be restored from the original.
             delete file.unavailable;
@@ -90,8 +91,8 @@ class ConversationFile {
     return this.enqueue(async () => {
       const hash = attachment?.imageHash;
       if (!this.committedHashes) await this.readIndex();
-      if (attachment?.kind !== 'image' || !imageHashPattern.test(hash) || !this.committedHashes.has(hash)) {
-        throw new Error('本机聊天中找不到这张图片，请重新导入原图。');
+      if (!isBinaryAttachment(attachment) || !imageHashPattern.test(hash) || !this.committedHashes.has(hash)) {
+        throw new Error('本机聊天中找不到这份附件，请重新导入原文件。');
       }
       const {validateAttachment, maxFileBytes} = require('./files.cjs');
       try {
@@ -103,7 +104,8 @@ class ConversationFile {
         const image = validateAttachment({...attachment, dataUrl:'data:' + attachment.mime + ';base64,' + bytes.toString('base64')});
         return {...image,imageHash:hash};
       } catch {
-        throw new Error('无法读取本机图片快照，请检查文件权限或重新导入原图。');
+        throw new Error(attachment.kind==='document' ? '无法读取本机 PDF 快照，请检查文件权限或重新导入原件。' :
+          '无法读取本机图片快照，请检查文件权限或重新导入原图。');
       }
     });
   }
@@ -115,7 +117,7 @@ class ConversationFile {
       const blobs = new Map();
       const newHashes = [];
       function store(file) {
-        if (file?.kind !== 'image') return file;
+        if (!isBinaryAttachment(file)) return file;
         if (!file.dataUrl && (file.unavailable || imageHashPattern.test(file.imageHash))) {
           if (imageHashPattern.test(file.imageHash)) retained.add(file.imageHash);
           return file;
@@ -140,12 +142,12 @@ class ConversationFile {
       const content = jsonForDisk({...state,chats});
       for (const [hash,bytes] of importedImages) {
         if (retained.has(hash)) {
-          if (imageHash(bytes) !== hash) throw new Error('备份图片校验失败。');
+          if (imageHash(bytes) !== hash) throw new Error('备份附件校验失败。');
           blobs.set(hash,bytes);
         }
       }
       for (const hash of retained) {
-        if (!this.committedHashes.has(hash) && !blobs.has(hash)) throw new Error('本机图片快照未保存，请重新添加原图。');
+        if (!this.committedHashes.has(hash) && !blobs.has(hash)) throw new Error('本机附件快照未保存，请重新添加原文件。');
       }
       if (blobs.size) {
         this.savedHashes = null;

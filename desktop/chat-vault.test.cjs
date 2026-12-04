@@ -61,6 +61,41 @@ test('scrypt/GCM locks all versions, images, review and artifact metadata; read-
   assert.equal(s.vault.db().prepare('SELECT count(*) AS n FROM chat_vault').get().n,0);
 });
 
+test('original PDFs survive draft persistence, backup and encrypted chat restore with exact bytes',async t=>{
+  const s=await fixture(t),id='chat-a';
+  const {pdfOriginal,validateAttachment}=require('./files.cjs');
+  const bytes=Buffer.from(require('../scripts/attachment-fixtures.cjs').blankPdf(),'base64');
+  const pdf=pdfOriginal('scanned.pdf',bytes);
+  assert.throws(()=>pdfOriginal('scan.txt',bytes),/PDF/);
+  assert.throws(()=>pdfOriginal('scan.pdf',Buffer.from('plain text')),/PDF/);
+  assert.throws(()=>pdfOriginal('scan.pdf',Buffer.alloc(8*1024*1024+1)),/PDF/);
+  assert.throws(()=>validateAttachment({...pdf,dataUrl:pdf.dataUrl+' '}),/PDF/);
+  const state=structuredClone(await s.shared.read());
+  state.chats[0].draftFiles.push(pdf);
+  state.chats[0].messages[0].attachments.push({...pdf,name:'copy.pdf'});
+  await s.shared.file.write(state);
+  s.shared.current=await s.shared.file.read();
+  const ref=s.shared.current.chats[0].draftFiles.at(-1);
+  assert.equal(ref.imageHash,s.shared.current.chats[0].messages[0].attachments.at(-1).imageHash);
+  assert.equal(ref.dataUrl,undefined);
+  const filename=path.join(path.dirname(s.dataDirectory),'original.json');
+  await s.backup.exportFile(filename,{chatId:id});
+  const raw=JSON.parse(await fs.readFile(filename,'utf8'));
+  assert.equal(raw.chats[0].draftFiles.at(-1).kind,'document');
+  assert.deepEqual(Buffer.from(raw.images[ref.imageHash],'base64'),bytes);
+  assert.equal((await s.backup.inspectFile(filename)).chats,1);
+  raw.chats[0].draftFiles.at(-1).name='same-hash.txt';
+  await fs.writeFile(filename,JSON.stringify(raw));
+  await assert.rejects(s.backup.inspectFile(filename),/PDF/);
+  await s.vault.lock(id,password);
+  await assert.rejects(fs.access(path.join(s.shared.file.directory,ref.imageHash)));
+  await assert.rejects(s.shared.file.loadImage(ref),/找不到/);
+  const view=await s.vault.view(id,password);
+  assert.equal(view.images[ref.imageHash],pdf.dataUrl);
+  await s.vault.unlock(id,password);
+  assert.equal((await s.shared.file.loadImage(ref)).dataUrl,pdf.dataUrl);
+});
+
 test('portable cipher rejects modified metadata and bytes; imported IDs, native sessions and external file capabilities stay isolated',async t=>{
   const s=await fixture(t);
   await s.vault.lock('chat-a',password);

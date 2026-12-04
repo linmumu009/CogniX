@@ -137,6 +137,11 @@ window.CognixVault = (() => {
       if (typeof url==='string' && /^data:image\/(?:png|jpeg|webp|gif);base64,/i.test(url)) {
         const img=element('img');img.alt=file.name;img.src=url;details.append(img);
       } else details.append(description('图片快照不可用。','Image snapshot unavailable.'));
+    } else if (file.kind==='document') {
+      const dataUrl=file.dataUrl || images?.[file.imageHash];
+      if (!file.unavailable && typeof dataUrl==='string' && dataUrl.startsWith('data:application/pdf;base64,'))
+        previewOriginalPdf({...file,dataUrl},details);
+      else details.append(description('本机缺少这份 PDF 原件。','The original PDF is unavailable.'));
     } else if (typeof file.text==='string') details.append(element('pre','vault-text',file.text));
     return details;
   }

@@ -50,6 +50,18 @@ function checkImageDimensions(bytes) {
   if (size.width * size.height > 40_000_000) throw new Error('图片超过 4000 万像素，请缩小后重试。');
 }
 
+const isBinaryAttachment = value => value?.kind === 'image' || value?.kind === 'document';
+
+function pdfOriginal(inputName, bytes) {
+  const name = fileName(inputName);
+  if (path.extname(name).toLowerCase() !== '.pdf' || !(bytes instanceof Uint8Array) ||
+      bytes.length > maxFileBytes || !Buffer.from(bytes.subarray(0,5)).equals(Buffer.from('%PDF-'))) {
+    throw new Error('请选择 8 MiB 以内的 PDF 原件。');
+  }
+  return {kind:'document', name, format:'pdf', mime:'application/pdf',
+    dataUrl:'data:application/pdf;base64,'+Buffer.from(bytes).toString('base64')};
+}
+
 function validateAttachment(value) {
   if (value?.kind === 'text' && ['chat','folder','url'].includes(value.format)) {
     if (typeof value.name !== 'string' || !value.name.trim() || value.name.length > 255 ||
@@ -64,6 +76,16 @@ function validateAttachment(value) {
   }
   const name = fileName(value?.name);
   const format = path.extname(name).slice(1).toLowerCase();
+  if (value.kind === 'document') {
+    const prefix = 'data:application/pdf;base64,';
+    if (value.mime !== 'application/pdf' || typeof value.dataUrl !== 'string' ||
+        !value.dataUrl.startsWith(prefix) || value.dataUrl.length > prefix.length + Math.ceil(maxFileBytes/3)*4) {
+      throw new Error('PDF 原件格式或大小无效。');
+    }
+    const original = pdfOriginal(name,Buffer.from(value.dataUrl.slice(prefix.length),'base64'));
+    if (original.dataUrl !== value.dataUrl) throw new Error('PDF 原件内容无效。');
+    return original;
+  }
   if (value.kind === 'image') {
     const mime = value.mime;
     const dataUrl = value.dataUrl;
@@ -175,4 +197,4 @@ async function readTextFiles(paths) {
   return files;
 }
 
-module.exports = {importFile, importBytes, validateAttachment, readTextFiles, readHandle, maxTextBytes, maxFileBytes};
+module.exports = {importFile, importBytes, pdfOriginal, isBinaryAttachment, validateAttachment, readTextFiles, readHandle, maxTextBytes, maxFileBytes};

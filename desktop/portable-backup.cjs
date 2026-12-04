@@ -50,14 +50,14 @@ async function legacyImages(raw,filename) {
   const missing=new Set();
   for (const c of raw.chats) for (const file of filesOf(c)) {
     if (missingChatImage(file)) continue;
-    if (file?.kind==='image' && !file.dataUrl && !Object.hasOwn(raw.images || {},file.imageHash)) {
-      if (typeof file.imageHash!=='string' || !/^[a-f0-9]{64}$/.test(file.imageHash)) throw new Error('旧档缺少有效的图片原件标识。');
+    if (['image','document'].includes(file?.kind) && !file.dataUrl && !Object.hasOwn(raw.images || {},file.imageHash)) {
+      if (typeof file.imageHash!=='string' || !/^[a-f0-9]{64}$/.test(file.imageHash)) throw new Error('旧档缺少有效的附件原件标识。');
       missing.add(file.imageHash);
     }
   }
   if (!missing.size) return;
   const index=path.resolve(filename), directory=index+'.images';
-  if (path.basename(index).toLowerCase()!=='conversations.json') throw new Error('请同时放置旧档 conversations.json 与同级 conversations.json.images 图片目录，再选择原名的 JSON 文件。');
+  if (path.basename(index).toLowerCase()!=='conversations.json') throw new Error('请同时放置旧档 conversations.json 与同级 conversations.json.images 原件目录，再选择原名的 JSON 文件。');
   const samePath=async p=>path.relative(p,await fs.realpath(p))==='';
   const unchanged=(a,b)=>a.dev===b.dev && a.ino===b.ino && a.birthtimeNs===b.birthtimeNs;
   try {
@@ -82,7 +82,7 @@ async function legacyImages(raw,filename) {
         images[digest]=encoded;
       } finally {await handle.close();}
     }
-  } catch {throw new Error('无法还原旧档图片。请检查同级 conversations.json.images 中的原件是否存在、完整，并确认目录和文件没有被重定向。');}
+  } catch {throw new Error('无法还原旧档图片或 PDF。请检查同级 conversations.json.images 中的原件是否存在、完整，并确认目录和文件没有被重定向。');}
 }
 
 async function readBackup(filename) {
@@ -104,7 +104,7 @@ async function readBackup(filename) {
   if (data.kind === 'chat' && data.settings != null) throw new Error('单聊备份不包含供应商或终端配置。');
   if (data.kind==='chat' && data.chats[0].sealed &&
       (Object.keys(data.images).length || data.catalog.reviews.length || data.catalog.artifacts.length))
-    throw new Error('锁定聊天的单聊备份须将图片、评审和成果登记一并加密。');
+    throw new Error('锁定聊天的单聊备份须将附件原件、评审和成果登记一并加密。');
   return {data,digest:hash(bytes)};
 }
 
@@ -162,7 +162,7 @@ class PortableBackup {
       if (chatId!=null && selected.length!==1) throw new Error('找不到要导出的已保存对话。');
       const images=Object.create(null);
       for (const c of selected.filter(row=>!row.sealed)) for (const file of filesOf(c)) {
-        if (file.kind!=='image' || missingChatImage(file) || file.dataUrl || Object.hasOwn(images,file.imageHash)) continue;
+        if (!['image','document'].includes(file.kind) || missingChatImage(file) || file.dataUrl || Object.hasOwn(images,file.imageHash)) continue;
         const original=await this.shared.file.loadImage(file);
         storeImage(images,file.imageHash,original.dataUrl.slice(original.dataUrl.indexOf(',')+1));
       }

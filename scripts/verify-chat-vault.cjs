@@ -121,7 +121,7 @@ async function verify() {
     const persisted=await fs.readFile(path.join(source,'conversations.json'),'utf8');
     for (const s of [title,old,secret,password,png.dataUrl]) assert.ok(!persisted.includes(s));
     await assert.rejects(fs.access(path.join(source,'conversations.json.images',originalImage.imageHash)),{code:'ENOENT'});
-    await assert.rejects(a.win.evaluate(f=>window.cognix.loadImage(f),originalImage),/图片/);
+    await assert.rejects(a.win.evaluate(f=>window.cognix.loadImage(f),originalImage),/找不到这份附件/);
     await assert.rejects(peer.evaluate(id=>window.cognix.reserveRun({runId:'stale',chatId:id,headId:null}),id),/锁定/);
     await peer.evaluate(id=>window.cognix.commitState({edits:[{id,change:{set:{draft:'过时写入'},unset:[]},messages:[]}]}),id);
     await assert.rejects(a.win.evaluate(token=>window.cognix.collaboration.publish({token,include:[0]}),preview.token),/预览/);

@@ -77,11 +77,15 @@ test('HTTPS/loopback endpoints and scope preview enforce read/write and run inde
   await assert.rejects(b.status(execution.id),/已撤销/);
 });
 
-test('per-chat sync round trips images, preserves confirmed local message metadata, and forks conflicts',async t=>{
+test('per-chat sync round trips images, PDFs and missing originals, preserves local metadata, and forks conflicts',async t=>{
   const {host,client,pair}=await fixture(t);
   const a=await client('a'),b=await client('b');
   const aa=await pair(a,onlyHistory), bb=await pair(b,onlyHistory);
   const localChat = structuredClone(chat);
+  const originalPdf = {kind:'document',name:'original.pdf',mime:'application/pdf',
+    dataUrl:'data:application/pdf;base64,'+require('../scripts/attachment-fixtures.cjs').blankPdf()};
+  const missingPdf = {kind:'document',name:'old.pdf',mime:'application/pdf',format:'pdf',unavailable:true};
+  localChat.draftFiles.push(originalPdf,missingPdf);
   localChat.sideChat = {chatId:'not-synced',replyId:'original-answer'};
   localChat.messages[1].feedback = 'helpful';
   await a.shared.commit({edits:[{id:chat.id,create:localChat},{id:'not-synced',create:{...chat,id:'not-synced',title:'Private'}}]});
@@ -103,6 +107,9 @@ test('per-chat sync round trips images, preserves confirmed local message metada
   assert.deepEqual((await b.historyList(bb.id)).map(row=>row.id),[chat.id]);
   const {chatId:copy}=await b.importHistory(bb.id,chat.id);
   assert.equal((await b.shared.file.loadImage((await get(b,copy)).draftFiles[0])).dataUrl.split(',')[1],image);
+  const [,pdf,missing] = (await get(b,copy)).draftFiles;
+  assert.equal((await b.shared.file.loadImage(pdf)).dataUrl,originalPdf.dataUrl);
+  assert.deepEqual(missing,missingPdf);
   await edit(b,copy,{title:'Remote rename'});
   assert.equal((await b.sync(bb.id,copy)).kind,'pushed');
   assert.equal((await a.sync(aa.id,chat.id)).kind,'pulled');

@@ -112,8 +112,8 @@ window.CognixPrivacy = (() => {
     panel('导出这段对话','Export this chat',({status,busy,group}) => {
       const part=group();
       part.append(element('strong','',chat.title),
-        note('将保存所有消息版本、附件快照和图片原件。导出文件可恢复到另一份 CogniX 档案，请妥善保管其中的明文内容。',
-          'Saves all message versions, attachment snapshots and original images. You can restore this plaintext export into another CogniX profile.'),
+        note('将保存所有消息版本、附件快照和图片、PDF 原件。导出文件可恢复到另一份 CogniX 档案，请妥善保管其中的明文内容。',
+          'Saves all message versions, attachment snapshots, and original images and PDFs. You can restore this plaintext export into another CogniX profile.'),
         actions(action('取消','Cancel',closeModal),action('选择保存位置…','Choose where to save…',busy(() => exportData(id,status)),'privacyExportOne','primary')));
     });
   }
@@ -190,7 +190,7 @@ window.CognixPrivacy = (() => {
       else if (preview.sourceFormat === 'legacy') part.append(note('已识别旧版 CogniX 聊天文件。','Recognized a legacy CogniX chat file.'));
       else part.append(note(preview.kind==='chat' ? 'CogniX 单聊备份' : 'CogniX 全量备份',preview.kind==='chat' ? 'CogniX single-chat backup' : 'CogniX full backup'));
       const stats=element('dl','privacy-summary');
-      for (const [key,zh,en] of [['chats','对话','Chats'],['sealedChats','受保护的对话','Protected chats'],['images','可直接读取的图片','Readable images'],['projects','项目','Projects'],
+      for (const [key,zh,en] of [['chats','对话','Chats'],['sealedChats','受保护的对话','Protected chats'],['images','可直接读取的原件（图片和 PDF，已去重）','Readable originals (unique images and PDFs)'],['projects','项目','Projects'],
         ['materials','资料库条目','Library items'],['schedules','计划任务（恢复后暂停）','Schedules (paused on import)'],['conflicts','与本机重复的对话','Conflicting chats']]) {
         if (Number.isSafeInteger(preview[key])) stats.append(label(element('dt'),zh,en),element('dd','',String(preview[key])));
       }
@@ -228,7 +228,7 @@ window.CognixPrivacy = (() => {
     const full=scope==='all-content';
     panel(full?'清除全部本机内容？':'清除聊天历史？',full?'Clear all local content?':'Clear chat history?',({status,busy,group}) => {
       const part=group();
-      part.append(note('将删除此档案中的全部对话、回答版本、草稿、对话图片、对应的成果评论和评审。','Deletes every chat, reply version, draft, chat image and associated artifact comment and review in this profile.'));
+      part.append(note('将删除此档案中的全部对话、回答版本、草稿、对话内的图片和 PDF 原件，以及对应的成果评论和评审。','Deletes every chat, reply version, draft, original chat image or PDF, and associated artifact comment and review in this profile.'));
       if (full) part.append(note('还将删除资料库、项目、Space 页面与版本、白板、已保存记忆和终端历史。','Also deletes the library, projects, Space pages and versions, whiteboards, saved memories and terminal history.'));
       else part.append(note('资料库、项目、Space 和独立保存的记忆保留在本机。','The library, projects, Spaces and separately saved memories stay on this device.'));
       part.append(note('工作目录里的文件、已导出的备份、已批准目录、模型连接、账号凭据和桌面设置会保留。CLI 与服务端的记录需在对应服务中管理。','Working-folder files, exported backups, approved folders, model connections, credentials and desktop settings are retained. Manage CLI and service records with their respective providers.'),

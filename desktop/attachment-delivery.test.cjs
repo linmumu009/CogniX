@@ -69,13 +69,20 @@ test('a missing image leaves its message and the rest of the history recoverable
 });
 
 test('image guidance distinguishes text-only models, native inputs and unknown capabilities', () => {
-  const models = {'vision-model':true,'text-model':false};
-  assert.equal(imageDelivery('codex','vision-model',models).allowed,true);
-  assert.equal(imageDelivery('codex','text-model',models).allowed,false);
-  assert.match(imageDelivery('codex','custom',models).note,/尚未确认/);
-  assert.equal(imageDelivery('qwen','custom').allowed,false);
+  for (const harness of ['codex','stepcode','gemini','qwen']) {
+    assert.equal(imageDelivery(harness,true,[picture]).allowed,true);
+    assert.equal(imageDelivery(harness,false,[picture]).allowed,false);
+    assert.match(imageDelivery(harness,undefined,[picture]).note,/尚未确认/);
+  }
+  const pdf = {kind:'document'};
+  assert.equal(imageDelivery('qwen',true,Array(5).fill(picture)).allowed,false);
+  for (const harness of ['stepcode','codex']) assert.equal(imageDelivery(harness,true,[pdf]).allowed,false);
+  assert.equal(imageDelivery('qwen',true,[pdf],'openai-responses',true).allowed,false);
+  assert.equal(imageDelivery('qwen',true,[pdf],'openai-chat',false).allowed,false);
+  assert.equal(imageDelivery('gemini',false,[pdf],'gemini',true).allowed,true);
+  assert.equal(imageDelivery('gemini',false,[picture,pdf],'gemini',true).allowed,false);
   const request = {runId:'run', harness:'stepcode', prompt:'test', images:[picture]};
-  assert.throws(() => validateRun(request), /文本/);
+  assert.doesNotThrow(() => validateRun(request));
   assert.throws(() => validateRun({...request,harness:'codex',images:Array(6).fill(picture)}), /5/);
 });
 
@@ -105,7 +112,7 @@ test('Rust delivers isolated image snapshots on original and resumed Codex turns
     {slug:'text-model',input_modalities:['text']},
   ]}));
   const request = {runId:'images',harness:'codex',prompt:'inspect',images:[picture,picture]};
-  assert.throws(() => launchTurn(paths,{...request,model:'text-model'},cwd,()=>{}),/只接收文本/);
+  assert.throws(() => launchTurn(paths,{...request,model:'text-model'},cwd,()=>{}),/不支持图片/);
   for (const sessionId of [undefined, 'existing-session']) {
     const events = [];
     await launchTurn(paths,{...request,sessionId},cwd,e => events.push(e)).closed;

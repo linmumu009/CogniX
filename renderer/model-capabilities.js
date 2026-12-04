@@ -17,7 +17,16 @@ const CognixModelCapabilities = (() => {
     const reasoningLevels = levels.filter(level => advertised.includes(level) || value.capabilities?.effort?.[level]?.supported === true);
     const maxInputTokens = positive(value.maxInputTokens ?? value.max_input_tokens ?? value.inputTokenLimit);
     const contextWindow = positive(value.contextWindow ?? value.context_window ?? value.context_length);
-    return {...(reasoningLevels.length && {reasoningLevels}),...(maxInputTokens && {maxInputTokens}),...(contextWindow && {contextWindow})};
+    const inputs = value.input_modalities ?? value.inputModalities ?? value.architecture?.input_modalities;
+    const modalities = Array.isArray(inputs) && inputs.length && inputs.every(v => typeof v === 'string')
+      ? inputs.map(v => v.toLowerCase()) : [];
+    const imageInput = typeof value.imageInput === 'boolean' ? value.imageInput :
+      modalities.length ? modalities.includes('image') : value.capabilities?.image_input?.supported;
+    const pdfInput = typeof value.pdfInput === 'boolean' ? value.pdfInput :
+      modalities.some(v => ['application/pdf','pdf'].includes(v)) ? true :
+      modalities.length && modalities.every(v => v === 'text') ? false : undefined;
+    return {...(reasoningLevels.length && {reasoningLevels}),...(maxInputTokens && {maxInputTokens}),...(contextWindow && {contextWindow}),
+      ...(typeof imageInput === 'boolean' && {imageInput}),...(typeof pdfInput === 'boolean' && {pdfInput})};
   }
   function available(harness, info, protocol) {
     return (info?.reasoningLevels || []).filter(level => byHarness[harness]?.includes(level) &&

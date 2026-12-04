@@ -385,6 +385,8 @@
         if (attachment.kind === 'image') {
           const img = element('img', 'attachment-image'); img.src = attachment.dataUrl; img.alt = item.name;
           result.replaceChildren(img);
+        } else if (attachment.kind === 'document') {
+          result.replaceChildren(); previewOriginalPdf(attachment,result);
         } else result.replaceChildren(element('pre', 'attachment-text', attachment.text || uiText('（空文件）')));
       }).catch(error => { result.textContent = errorText(error); });
     }

@@ -202,6 +202,8 @@
           if (attachment.kind === 'image') {
             const img = node('img'); img.src = attachment.dataUrl; img.alt = attachment.name;
             preview.replaceChildren(img);
+          } else if (attachment.kind === 'document') {
+            preview.replaceChildren(); previewOriginalPdf(attachment,preview);
           } else if (study) {
             const count = study.model.decode(attachment.text).length;
             preview.textContent = study.kind === 'quiz' ? uiText(count+' 道题',count+' questions') :

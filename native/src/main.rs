@@ -70,6 +70,7 @@ struct Options {
     session: Option<String>,
     images: Vec<String>,
     ephemeral: bool,
+    protocol_stdio: bool,
 }
 
 impl Options {
@@ -144,7 +145,9 @@ impl Options {
         let flags = match self.harness.as_str() {
             "codex" if self.session.is_some() => vec!["exec", "resume", "--json"],
             "codex" => vec!["exec", "--json"],
+            "gemini" | "qwen" if self.protocol_stdio => vec!["--acp"],
             "gemini" | "qwen" => vec!["--output-format", "stream-json"],
+            "stepcode" if self.protocol_stdio => vec!["--mode", "rpc", "--include-live-events"],
             "stepcode" => vec!["--mode", "json"],
             _ => unreachable!(),
         };
@@ -269,11 +272,36 @@ fn run(options: Options) -> Result<(), String> {
     Ok(())
 }
 
+// Preserve the official protocol's stdout framing and bidirectional stdin.
+// The Rust process still owns the CLI and its descendants for cancellation.
+fn agent_protocol(harness: &str, args: impl Iterator<Item = String>) -> Result<(), String> {
+    let args: Vec<_> = args.collect();
+    for pair in args.chunks(2) {
+        if pair.len() != 2 || !match pair[0].as_str() {
+            "--model" | "--provider-protocol" => true,
+            "--session" | "--reasoning-effort" => harness == "stepcode",
+            _ => false,
+        } { return Err("无效的智能体协议参数".into()); }
+    }
+    let mut options = Options::parse(["--harness".to_owned(), harness.to_owned()].into_iter().chain(args))?;
+    options.protocol_stdio = true;
+    #[cfg(windows)]
+    windows_job::bind_turn().map_err(|e| format!("无法创建可取消的 CLI 进程组：{e}"))?;
+    let status = discovery::resolve(harness)?.command().args(options.cli_args())
+        .stdin(Stdio::inherit()).stdout(Stdio::inherit()).stderr(Stdio::inherit())
+        .status().map_err(|e| format!("无法启动 {harness}：{e}"))?;
+    if status.success() { Ok(()) } else { Err(format!("{harness} 已退出 ({status})")) }
+}
+
 fn main() -> ExitCode {
     let mut args = env::args().skip(1);
     let result = match args.next().as_deref() {
         Some("probe") => { probe(); Ok(()) }
         Some("run") => Options::parse(args).and_then(run),
+        Some(mode @ ("stepcode-rpc" | "gemini-acp" | "qwen-acp")) => return match agent_protocol(mode.split('-').next().unwrap(), args) {
+            Ok(()) => ExitCode::SUCCESS,
+            Err(error) => { eprintln!("{error}"); ExitCode::FAILURE }
+        },
         Some("extension-cli") => return match extension_cli(args) {
             Ok(code) => ExitCode::from(code),
             Err(error) => { eprintln!("{error}"); ExitCode::FAILURE }

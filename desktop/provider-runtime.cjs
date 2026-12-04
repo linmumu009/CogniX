@@ -120,7 +120,8 @@ function providerEnvironment(paths, harness, model, provider) {
     const endpoint = provider.protocol === 'anthropic-messages' ? baseUrl.replace(/\/v1$/, '') : baseUrl;
     writeProfileText(path.join(directory, 'models.json'), JSON.stringify({
       providers:{cognix:{baseUrl:endpoint, api:stepProtocols[provider.protocol],
-        apiKey:'$COGNIX_MODEL_API_KEY', models:[{id:model,...(provider.modelInfo?.reasoningLevels?.length && {reasoning:true}),
+        apiKey:'$COGNIX_MODEL_API_KEY', models:[{id:model,input:provider.modelInfo?.imageInput === false ? ['text'] : ['text','image'],
+          ...(provider.modelInfo?.reasoningLevels?.length && {reasoning:true}),
           ...(provider.modelInfo?.contextWindow && {contextWindow:provider.modelInfo.contextWindow})}]}},
     }));
   } else if (harness === 'qwen') {
@@ -130,6 +131,10 @@ function providerEnvironment(paths, harness, model, provider) {
       : type === 'anthropic' ? baseUrl.replace(/\/v1$/, '') : baseUrl;
     const route = {id:model, baseUrl:endpoint, envKey:'COGNIX_MODEL_API_KEY'};
     if (provider.modelInfo?.contextWindow) route.generationConfig={contextWindowSize:provider.modelInfo.contextWindow};
+    const modalities = {};
+    if (typeof provider.modelInfo?.imageInput === 'boolean') modalities.image = provider.modelInfo.imageInput;
+    if (typeof provider.modelInfo?.pdfInput === 'boolean') modalities.pdf = provider.modelInfo.pdfInput;
+    if (Object.keys(modalities).length) route.generationConfig = {...route.generationConfig,modalities};
     if (provider.protocol === 'openai-responses') route.wireApi = 'responses';
     writeRoutingSettings(path.join(directory,'settings.json'),[
       [['security','auth'],{selectedType:type}], [['model','name'],model], [['modelProviders'],{[type]:[route]}],

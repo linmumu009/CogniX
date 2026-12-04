@@ -20,6 +20,7 @@ function attachment(file,loadImage,required=false) {
   const type=refs.has(file.format) || file.projectContext ? 'reference' : 'attachment';
   let name=label(file.name,'附件');
   if (type==='attachment') name=path.win32.basename(name) || '附件';
+  if (file.kind==='document') return textBlock(name,'此分享包含 PDF 文件名，原件未随分享传送。',type);
   if (file.kind!=='image') return textBlock(name,file.text,type);
   if (!file.dataUrl && (!file.imageHash || file.unavailable)) {
     if (required) fail(404,'找不到此图片原件。');

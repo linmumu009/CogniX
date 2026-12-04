@@ -19,6 +19,29 @@ async function sandbox(t) {
   });
   return {src,dst,dir,filename:path.join(dir,'中文 备份.cognix.json')};
 }
+test('full backup restores a reusable library PDF and preserves a missing chat PDF without duplicating bytes',async t=>{
+  const {src,dst,filename}=await sandbox(t);
+  const dataUrl='data:application/pdf;base64,'+require('../scripts/attachment-fixtures.cjs').blankPdf();
+  const pdf={kind:'document',name:'budget.pdf',format:'pdf',mime:'application/pdf',dataUrl};
+  const missing={kind:'document',name:'old.pdf',format:'pdf',mime:'application/pdf',unavailable:true};
+  src.library.save(pdf);
+  await src.shared.commit({edits:[{id:'pdf-chat',create:{id:'pdf-chat',title:'PDF',harness:'gemini',draftFiles:[pdf,missing],messages:[]}}]});
+  await src.backup.exportFile(filename,{});
+  const preview=await dst.backup.inspectFile(filename);
+  assert.equal(preview.images,1); assert.equal(preview.materials,1);
+  const raw=JSON.parse(await fs.readFile(filename,'utf8'));
+  const [digest]=Object.keys(raw.images);
+  assert.equal(raw.catalog.materials[0].snapshot.imageHash,digest);
+  assert.equal(raw.chats[0].draftFiles[0].imageHash,digest);
+  await dst.backup.restoreFile(filename,{digest:preview.digest});
+  const [restored,placeholder]=(await dst.shared.read()).chats[0].draftFiles;
+  assert.equal((await dst.shared.file.loadImage(restored)).dataUrl,dataUrl);
+  assert.deepEqual(dst.library.get(dst.library.list().items[0].id),pdf);
+  assert.deepEqual(placeholder,missing);
+  await fs.unlink(path.join(dst.shared.file.directory,restored.imageHash));
+  await assert.rejects(dst.backup.exportFile(filename,{}),/PDF 快照/);
+});
+
 test('sealed chat and full backups restore ciphertext only, support skip/copy and survive an interrupted restore',async t=>{
   const {src,dst,filename,dir}=await sandbox(t);
   const {ChatVault}=require('./chat-vault.cjs');

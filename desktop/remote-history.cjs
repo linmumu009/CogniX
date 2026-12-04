@@ -1,8 +1,9 @@
 'use strict';
 
 const {randomUUID} = require('node:crypto');
-const {cleanChat,decode,storeImage} = require('./backup-format.cjs');
+const {cleanChat,decode,storeImage,missingChatImage} = require('./backup-format.cjs');
 const {restoreConversation} = require('../renderer/conversation.js');
+const {isBinaryAttachment} = require('./files.cjs');
 const {digest,encode,isId,isRevision,maxBody,RemoteError} = require('./remote-wire.cjs');
 
 const filesOf = chat => [chat.draftFiles || [],...chat.messages.map(m => m.attachments || [])].flat();
@@ -32,7 +33,7 @@ function snapshot(raw, id) {
   }
   let data;
   try {data = decode({format:'cognix.backup',version:1,kind:'chat',chats:[portableChat(raw.chat,id)],images:raw.images,catalog:{}});}
-  catch {throw new RemoteError(400,'同步对话或图片校验失败。');}
+  catch {throw new RemoteError(400,'同步对话或附件校验失败。');}
   const chat = data.chats[0];
   const images = Object.fromEntries([...new Set(filesOf(chat).map(f => f.imageHash).filter(Boolean))].sort()
     .map(hash => [hash,data.images[hash]]));
@@ -52,11 +53,11 @@ async function localSnapshot(shared, chatId, remoteId) {
     const images = Object.create(null);
     let bytes=0;
     for (const file of filesOf(row)) {
-      if (file.kind !== 'image' || file.dataUrl || Object.hasOwn(images,file.imageHash)) continue;
+      if (!isBinaryAttachment(file) || missingChatImage(file) || file.dataUrl || Object.hasOwn(images,file.imageHash)) continue;
       const image = await shared.file.loadImage(file);
       const originalBytes=image.dataUrl.split(',')[1];
       bytes+=originalBytes.length;
-      if (bytes>maxBody) throw new Error('图片总量超过单段对话的 12 MiB 同步上限。');
+      if (bytes>maxBody) throw new Error('附件原件编码后超过单段对话的 12 MiB 同步上限。');
       storeImage(images,file.imageHash,originalBytes);
     }
     const id = remoteId || row.remoteBinding?.remoteId || chatId;

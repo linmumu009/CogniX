@@ -1,7 +1,7 @@
 'use strict';
 
 const {randomUUID} = require('node:crypto');
-const {validateAttachment} = require('./files.cjs');
+const {validateAttachment,isBinaryAttachment} = require('./files.cjs');
 const {hash,missingChatImage} = require('./backup-format.cjs');
 const {catalogFor,cleanCatalog,insertCatalog} = require('./backup-catalog.cjs');
 const {maxBody} = require('./chat-vault-crypto.cjs');
@@ -14,12 +14,12 @@ async function loadImages(file,chat) {
   const images=Object.create(null);
   let size=0;
   for (const item of filesOf(chat)) {
-    if (item.kind!=='image' || missingChatImage(item)) continue;
+    if (!isBinaryAttachment(item) || missingChatImage(item)) continue;
     if (item.imageHash && Object.hasOwn(images,item.imageHash)) continue;
     const image=item.dataUrl ? validateAttachment(item) : await file.loadImage(item);
     const encoded=image.dataUrl.slice(image.dataUrl.indexOf(',')+1);
     size+=encoded.length;
-    if (size>maxBody) throw new Error('单聊图片超过加密容量。');
+    if (size>maxBody) throw new Error('单聊附件原件超过加密容量。');
     const digest=item.imageHash || hash(Buffer.from(encoded,'base64'));
     images[digest]=encoded;
   }
@@ -137,7 +137,7 @@ function restorePortable(stores,body) {
 function displayImages(body) {
   const images=Object.create(null);
   for (const item of filesOf(body.chat)) {
-    if (item.kind==='image' && item.imageHash && Object.hasOwn(body.images,item.imageHash))
+    if (isBinaryAttachment(item) && item.imageHash && Object.hasOwn(body.images,item.imageHash))
       images[item.imageHash]='data:'+item.mime+';base64,'+body.images[item.imageHash];
   }
   return images;

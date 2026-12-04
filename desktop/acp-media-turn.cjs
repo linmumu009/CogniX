@@ -1,0 +1,116 @@
+'use strict';
+
+const {spawn} = require('node:child_process');
+const {readProtocolLines} = require('./protocol-lines.cjs');
+const {version} = require('../package.json');
+
+// Start one native ACP session turn in the cancellable Rust process tree.
+// Replay notifications during session/load belong to the previous transcript.
+function launchAcpMediaTurn(paths, request, cwd, emit, attachments, killTree, adapter) {
+  const args = [adapter.command];
+  if (request.model) args.push('--model', request.model);
+  if (adapter.useProviderProtocol && paths.providerProtocol) args.push('--provider-protocol', paths.providerProtocol);
+  const child = spawn(paths.executable, args, {cwd, env:paths.env, windowsHide:true,
+    detached:process.platform !== 'win32', shell:false, stdio:['pipe','pipe','pipe']});
+  const label = adapter.label;
+  let sessionId = request.sessionId, phase = 'init', receivedText = false, terminal, diagnostic = '';
+  let handshakeTimer, shutdownTimer, forcedShutdown = false;
+  function send(fields) {
+    if (!child.stdin.destroyed && child.stdin.writable) child.stdin.write(JSON.stringify({jsonrpc:'2.0', ...fields}) + '\n');
+  }
+  function finish(event) {
+    if (terminal) return;
+    terminal = event;
+    clearTimeout(handshakeTimer);
+    child.stdin.end();
+    shutdownTimer = setTimeout(() => {forcedShutdown = true; killTree(child).catch(() => {});}, 2000);
+  }
+  function fail(message) {finish({type:'error', message:String(message || label+' ACP 运行失败。').slice(0,2000)});}
+  function handle(message) {
+    if (message.method && message.id != null) {
+      if (message.method === 'session/request_permission') {
+        send({id:message.id, result:{outcome:{outcome:'cancelled'}}});
+        emit({type:'status', text:label+' 请求了额外权限，本轮未授予。'});
+      } else send({id:message.id, error:{code:-32601,message:'Unsupported client method'}});
+      return;
+    }
+    if (message.method === 'session/update') {
+      if (phase !== 'prompt' || message.params?.sessionId !== sessionId) return;
+      const u = message.params.update;
+      if (u?.sessionUpdate === 'agent_message_chunk' && u.content?.type === 'text' &&
+          typeof u.content.text === 'string' && u.content.text) {
+        receivedText ||= /\S/.test(u.content.text);
+        emit({type:'delta', text:u.content.text});
+      } else if (u?.sessionUpdate === 'tool_call' || u?.sessionUpdate === 'tool_call_update') {
+        if (typeof u.toolCallId !== 'string' || !u.toolCallId || u.toolCallId.length > 200) return;
+        const status = u.status === 'completed' ? 'done' : u.status === 'failed' ? 'error' : 'running';
+        emit({type:'step',id:u.toolCallId,kind:'tool',title:String(u.title || u.kind || label+' 工具').slice(0,200),status});
+      }
+      return;
+    }
+    if (message.id == null || message.method) return;
+    if (message.error) {fail(message.error.data?.details || message.error.message); return;}
+    const result = message.result;
+    if (message.id === 1 && phase === 'init') {
+      const caps = result?.agentCapabilities;
+      if (result?.protocolVersion !== 1 || result?.agentInfo?.name !== adapter.agentName ||
+          (attachments.some(f => f.mime.startsWith('image/')) && caps?.promptCapabilities?.image !== true) ||
+          (attachments.some(f => f.mime === 'application/pdf') && caps?.promptCapabilities?.embeddedContext !== true) ||
+          (sessionId && caps?.loadSession !== true)) {
+        fail('当前 '+label+' 未声明本轮所需的原生输入或会话恢复能力。'); return;
+      }
+      adapter.validateCapabilities?.(caps, attachments);
+      phase = 'session';
+      send({id:2,method:sessionId ? 'session/load' : 'session/new',params:{cwd,mcpServers:[],...(sessionId && {sessionId})}});
+    } else if (message.id === 2 && phase === 'session') {
+      if (result?.sessionId && sessionId && sessionId !== result.sessionId) {
+        fail(label+' 恢复了其他会话，未发送附件。'); return;
+      }
+      sessionId ||= result?.sessionId;
+      if (typeof sessionId !== 'string' || !/^[A-Za-z0-9_-]{1,200}$/.test(sessionId)) {
+        fail(label+' 返回了无效的会话标识。'); return;
+      }
+      adapter.validateSession?.(result,request,attachments,paths);
+      const prompt = adapter.promptBlocks(request.prompt,attachments);
+      clearTimeout(handshakeTimer);
+      emit({type:'session',sessionId});
+      phase = 'prompt';
+      send({id:3,method:'session/prompt',params:{sessionId,prompt}});
+    } else if (message.id === 3 && phase === 'prompt') {
+      if (result?.stopReason === 'cancelled') finish({type:'cancelled'});
+      else if (result?.stopReason !== 'end_turn') fail(label+' 已停止：'+(result?.stopReason || '未知原因'));
+      else if (!receivedText) finish({type:'error',reason:'emptyReply',message:label+' 已结束，未返回助手文本。'});
+      else finish({type:'done'});
+    }
+  }
+  // Loading a previous turn can replay five 8 MiB attachments in base64.
+  readProtocolLines(child.stdout,72*1024*1024,line => handle(JSON.parse(line)),error =>
+    fail(error instanceof SyntaxError ? '无法读取 '+label+' ACP 事件。' : error.message),() => Boolean(terminal));
+  child.stderr.setEncoding('utf8');
+  child.stderr.on('data', data => { diagnostic = (diagnostic + data).slice(-2048); });
+  child.stdin.on('error', error => {if (error.code !== 'EPIPE') fail(error.message);});
+  child.once('error', error => fail(error.message));
+  const closed = new Promise(resolve => child.once('close', code => {
+    clearTimeout(handshakeTimer);
+    clearTimeout(shutdownTimer);
+    if (!terminal || (terminal.type === 'done' && code !== 0 && !forcedShutdown)) {
+      terminal = {type:'error', message:diagnostic.trim() || label+' ACP 异常退出。'};
+    }
+    emit(terminal);
+    resolve();
+  }));
+  child.once('spawn', () => {
+    if (terminal) return;
+    handshakeTimer = setTimeout(() => fail(label+' 建立会话超时，请检查登录及工作目录。'), 90000);
+    send({id:1,method:'initialize',params:{protocolVersion:1,clientCapabilities:{},clientInfo:{name:'CogniX',version}}});
+  });
+  return {closed, async stop() {
+    if (!terminal) {
+      if (phase === 'prompt') send({method:'session/cancel',params:{sessionId}});
+      finish({type:'cancelled'});
+    }
+    await closed;
+  }};
+}
+
+module.exports = {launchAcpMediaTurn};

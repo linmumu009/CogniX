@@ -55,6 +55,20 @@ test('a selected old answer carries only its own quotation and allowlisted attac
   for (const kind of ['answer','chat']) await assert.rejects(source(locked,{id:'chat',kind,message:'old'}),/解锁/);
 });
 
+test('sharing a PDF material or chat includes the filename while keeping binary snapshots private',async()=>{
+  const file={kind:'document',name:'预算.pdf',mime:'application/pdf',imageHash:'a'.repeat(64),
+    dataUrl:'data:application/pdf;base64,'+require('../scripts/attachment-fixtures.cjs').blankPdf()};
+  const chat={id:'sample',title:'Review',headId:'q',messages:[{id:'q',role:'user',text:'Review',parentId:null,attachments:[file]}]};
+  const stores={library:{get:()=>file},shared:{read:async()=>({version:2,chats:[chat]}),file:{loadImage:()=>assert.fail('Shared a binary original')}}};
+  for (const kind of ['material','chat']) {
+    const content=snapshot(await source(stores,{kind,id:'sample'}));
+    assert.ok(content.blocks.some(b=>b.label===file.name));
+    assert.ok(!JSON.stringify(content).includes(file.imageHash));
+    assert.ok(!JSON.stringify(content).includes(file.dataUrl.slice(file.dataUrl.indexOf(',')+1)));
+    assert.ok(content.blocks.every(b=>!b.image));
+  }
+});
+
 test('HTTP enforces identity, separate source access, inheritance, stale writes and in-flight downgrade across restart',async t=>{
   const f=await fixture(t);
   const project=f.host.publish(content('project','Team project','Project'));

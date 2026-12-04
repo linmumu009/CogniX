@@ -263,8 +263,8 @@ window.CognixRemote = (() => {
 
   function drawHistory(panel) {
     const area=section(panel,t('个人聊天同步','Personal chat sync'));
-    area.append(element('p','modal-note',t('同步会将选中对话的文字、版本和图片存到这台主机，已配对设备可取回。',
-      'Sync stores this chat’s text, versions, and images on this host, where paired devices can retrieve them.')));
+    area.append(element('p','modal-note',t('同步会将选中对话的文字、版本、草稿及附件原件（图片和 PDF）存到这台主机，获历史权限的配对设备可取回。',
+      'Sync stores this chat’s text, versions, drafts, and original images and PDFs on the host. Paired devices with history access can retrieve them.')));
     if (!route || !history) return;
     const doSync=async (action,input)=>{
       if (!await save(true)) throw new Error(t('无法保存本机对话。','Could not save the local chat.'));

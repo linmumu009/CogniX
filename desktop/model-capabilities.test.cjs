@@ -14,6 +14,9 @@ test('provider model metadata keeps input and context separate and filters unsup
   assert.deepEqual(info,{maxInputTokens:4000,contextWindow:5000,reasoningLevels:['low','medium','max']});
   assert.deepEqual(caps.available('codex',info),['low','medium']);
   assert.deepEqual(caps.normalize({context_length:Infinity,inputTokenLimit:-1}),{});
+  assert.deepEqual(caps.normalize({architecture:{input_modalities:['text']}}),{imageInput:false,pdfInput:false});
+  assert.deepEqual(caps.normalize({inputModalities:['text','image']}),{imageInput:true});
+  assert.deepEqual(caps.normalize({inputModalities:['PDF'],imageInput:true}),{imageInput:true,pdfInput:true});
 });
 
 test('exact token preflight rejects oversized input before inference and does not send plan grants to counter',async t => {

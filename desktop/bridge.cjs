@@ -219,7 +219,6 @@ function validateRun(request) {
   if (request.cwd != null && typeof request.cwd !== 'string') throw new Error('工作目录无效。');
   if (request.images !== undefined) {
     if (!Array.isArray(request.images) || request.images.length > 5) throw new Error('每轮最多添加 5 份附件。');
-    if (request.images.length && request.harness !== 'codex') throw new Error(imageDelivery(request.harness).note);
   }
 }
 
@@ -261,15 +260,18 @@ function launchReservedTurn(paths, request, cwd, emit, provider) {
     if (!modelCaps.available(request.harness,info,provider?.protocol).includes(request.reasoningEffort))
       throw new Error('当前智能体与模型未声明此推理强度，请重新选择或沿用默认值。');
   }
+  if (request.images?.length) {
+    const model = modelCaps.normalize(provider?.modelInfo);
+    const imageInput = provider ? model.imageInput :
+      request.harness === 'codex' ? codexImageModels(paths.env)[request.model] : undefined;
+    const capability = imageDelivery(request.harness,imageInput,request.images,provider?.protocol,model.pdfInput);
+    if (!capability.allowed) throw new Error(capability.note);
+  }
   if (provider) {
     if (provider.kind === 'chatgpt') checkAccountRoute(request, provider);
     paths = {...paths, env:providerEnvironment(paths, request.harness, request.model, provider),
       providerProtocol:provider.protocol, chatGPTAccount:provider.kind === 'chatgpt',
       contextWindow:modelCaps.normalize(provider.modelInfo).contextWindow};
-  }
-  if (request.images?.length) {
-    const capability = imageDelivery(request.harness, request.model, codexImageModels(paths.env));
-    if (!capability.allowed) throw new Error(capability.note);
   }
   if (canCountInput(provider) || request.images?.length || (request.harness === 'codex' && paths.interactiveCodex) ||
       (request.reasoningEffort && request.harness==='qwen')) return prepareTurn(paths, request, cwd, emit,provider);
@@ -314,26 +316,38 @@ function prepareTurn(paths, request, cwd, emit,provider) {
           throw new Error('当前 Codex 版本未通过内置标签工具验证。请切换到随包 Codex 0.117.0，或取消本轮标签授权。');
         }
       }
-      if (request.images?.length) {
+      if (request.images?.length && request.harness === 'codex') {
         await prepareImageDirectory(paths.imageDirectory);
         directory = await fs.promises.mkdtemp(path.join(paths.imageDirectory, 'run-'));
       }
-      const imagePaths = [];
+      const imagePaths = [], blocks = [];
       for (const candidate of request.images || []) {
         if (stopping) break;
         const image = candidate?.imageHash && !candidate.dataUrl && paths.loadImage
           ? await paths.loadImage(candidate)
           : require('./files.cjs').validateAttachment(candidate);
         if (stopping) break;
-        if (image.kind !== 'image') throw new Error('图片附件格式无效。');
+        if (!['image','document'].includes(image.kind)) throw new Error('原始附件格式无效。');
+        const encoded = image.dataUrl.slice(image.dataUrl.indexOf(',')+1);
+        if (request.harness !== 'codex') {
+          blocks.push({name:image.name,mime:image.mime,data:encoded});
+          continue;
+        }
+        if (image.kind !== 'image') throw new Error('Codex 原生输入只支持文字和图片。');
         const filename = path.join(directory, String(imagePaths.length + 1) + '.' + image.mime.slice(6));
-        const data = Buffer.from(image.dataUrl.slice(image.dataUrl.indexOf(',') + 1), 'base64');
+        const data = Buffer.from(encoded,'base64');
         await fs.promises.writeFile(filename, data, {mode:0o600});
         imagePaths.push(filename);
       }
       if (stopping) emit({type:'cancelled'});
       else {
-        child = spawnTurn(paths, request, cwd, emit, imagePaths);
+        if (blocks.length && request.harness === 'stepcode') {
+          child = require('./step-rpc.cjs').launchStepImageTurn(paths,request,cwd,emit,blocks,killTree);
+        } else if (blocks.length && request.harness === 'gemini') {
+          child = require('./gemini-acp.cjs').launchGeminiTurn(paths,request,cwd,emit,blocks,killTree);
+        } else if (blocks.length && request.harness === 'qwen') {
+          child = require('./qwen-media-turn.cjs').launchQwenMediaTurn(paths,request,cwd,emit,blocks,killTree);
+        } else child = spawnTurn(paths, request, cwd, emit, imagePaths);
         await child.closed;
       }
     } catch (error) {

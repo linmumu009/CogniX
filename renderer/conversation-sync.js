@@ -48,13 +48,13 @@ const CognixStateSync = (() => {
   async function acknowledgedDraftImages(submitted,committed) {
     const urls = new Set();
     for (const f of submitted) {
-      if (f.kind === 'image' && f.dataUrl) urls.add(f.dataUrl);
+      if ((f.kind === 'image' || f.kind === 'document') && f.dataUrl) urls.add(f.dataUrl);
     }
     const found = new Map();
     if (!urls.size) return found;
     const durable = new Set();
     for (const f of committed) {
-      if (f.kind === 'image' && f.imageHash && !f.dataUrl) durable.add(f.imageHash);
+      if (f.imageHash && !f.dataUrl) durable.add(f.imageHash);
     }
     if (!durable.size) return found;
     for (const url of urls) {
@@ -70,7 +70,7 @@ const CognixStateSync = (() => {
   function asReferences(files,images) {
     if (!images.size) return files;
     return files.map(file => {
-      const hash = file.kind === 'image' && images.get(file.dataUrl);
+      const hash = images.get(file.dataUrl);
       if (!hash) return file;
       const {dataUrl,...metadata}=file;
       return {...metadata,imageHash:hash};

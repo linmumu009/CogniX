@@ -58,7 +58,7 @@ function queueImport(chat, name, read) {
   void runImport(chat,job);
 }
 
-function importBrowserFiles(chat, incoming) {
+function importBrowserFiles(chat, incoming, asPdf = false) {
   const available = maxAttachments - files(chat).length - jobsFor(chat).length;
   if (incoming.length > available) {
     notice(materialText('本轮还可添加 ' + available + ' 份材料，请重新选择。','Choose up to '+available+' more attachments for this turn.')); return;
@@ -66,7 +66,7 @@ function importBrowserFiles(chat, incoming) {
   for (const file of incoming) {
     queueImport(chat,file.name,async () => {
       if (file.size > 8 * 1024 * 1024) throw new Error(materialText('单个文件超过 8 MiB。','This file exceeds 8 MiB.'));
-      const attachment = await api.importAttachment(file.name,new Uint8Array(await file.arrayBuffer()));
+      const attachment = await api.importAttachment(file.name,new Uint8Array(await file.arrayBuffer()),asPdf);
       if (attachment.kind === 'image') {
         try {const bitmap = await createImageBitmap(file); bitmap.close();}
         catch {throw new Error(materialText('图片无法解码，请重新导出后再添加。','This image could not be decoded. Export it again and retry.'));}
@@ -76,15 +76,28 @@ function importBrowserFiles(chat, incoming) {
   }
 }
 
-function deliveryFor(chat) {
-  const delivery = imageDelivery(chat.harness,chat.model,availability.get(chat.harness)?.imageModels);
-  const guidance = {
-    '此智能体在 CogniX 中只接收文本。请移除图片，或切换到支持图片的 Codex 模型。':'This agent accepts only text in CogniX. Remove the image or choose an image-capable Codex model.',
-    '本机 Codex 模型清单显示此模型只接收文本。请移除图片或更换模型。':'The local Codex catalog lists this model as text-only. Remove the image or choose another model.',
-    '所选 Codex 模型支持图片，本轮将随消息发送原图。':'The selected Codex model supports images. The original image will accompany this message.',
-    'Codex 将收到原图。本机尚未确认当前模型的图像能力，服务端可能拒绝此次请求。':'Codex will receive the original image. Its image support is unknown, so the service may decline this request.',
-  };
-  return {...delivery,note:materialText(delivery.note,guidance[delivery.note])};
+function deliveryFor(chat, materials = []) {
+  const connection = chat.providerId && chatConnection(chat.providerId);
+  const model = connection?.models?.find(m => m.id === chat.model);
+  const imageInput = chat.providerId ? model?.imageInput : availability.get(chat.harness)?.imageModels?.[chat.model];
+  const delivery = imageDelivery(chat.harness,imageInput,materials,connection?.protocol,model?.pdfInput);
+  return {...delivery,note:materialText(delivery.note,delivery.english)};
+}
+
+function previewOriginalPdf(file,pane) {
+  const output = element('pre','attachment-text');
+  output.hidden = true;
+  const show = button(materialText('预览 PDF 文字层','Preview PDF text'),'dialog-btn',async () => {
+    show.disabled = true;
+    try {
+      const original = file.dataUrl ? file : await api.loadImage(file);
+      const bytes = Uint8Array.fromBase64(original.dataUrl.slice(original.dataUrl.indexOf(',')+1));
+      const preview = await api.importAttachment(file.name,bytes);
+      output.textContent = preview.text;
+    } catch (error) {output.textContent = String(error.message || error).replace(/^Error invoking remote method .*?: Error: /,'');}
+    output.hidden = false;
+  });
+  pane.append(element('p','modal-note',materialText('PDF 原件包含所有页面、扫描图和内嵌内容。','The original PDF includes all pages, scans and embedded content.')),show,output);
 }
 
 function showAttachment(attachment, chat, historical = false) {
@@ -95,7 +108,8 @@ function showAttachment(attachment, chat, historical = false) {
     const image = attachment.kind === 'image';
     const target = provider(chat.harness).name;
     const note = historical ? materialText('这条消息保存的附件快照','Attachment snapshot saved with this message') : materialText('本轮将交给 '+target+' 的文字','Text to send to '+target);
-    body.append(element('p','modal-note',image ? (historical ? materialText('这条消息保存的原图','Original image saved with this message') : deliveryFor(chat).note) : note));
+    const pdf = attachment.kind === 'document';
+    body.append(element('p','modal-note',image || pdf ? (historical ? materialText('这条消息保存的原件','Original saved with this message') : deliveryFor(chat,[attachment]).note) : note));
     let original = attachment;
     let imageElement;
     if (image) {
@@ -104,6 +118,8 @@ function showAttachment(attachment, chat, historical = false) {
       if (attachment.dataUrl) img.src = attachment.dataUrl;
       else img.hidden = true;
       imageElement = img; body.append(img);
+    } else if (pdf) {
+      previewOriginalPdf(attachment,body);
     } else {
       const pre = element('pre','attachment-text',attachment.text);
       pre.tabIndex = 0; body.append(pre);
@@ -112,7 +128,10 @@ function showAttachment(attachment, chat, historical = false) {
     feedback.setAttribute('role','status');
     const saveToLibrary = button(materialText('保存到资料库','Save to library'),'dialog-btn',async () => {
       saveToLibrary.disabled = true;
-      try {await api.librarySave(original); feedback.textContent = materialText('已保存到本机资料库。','Saved to the local library.');}
+      try {
+        if (pdf && !original.dataUrl) original = await api.loadImage(original);
+        await api.librarySave(original); feedback.textContent = materialText('已保存到本机资料库。','Saved to the local library.');
+      }
       catch (error) {feedback.textContent = error.message; saveToLibrary.disabled = false;}
     });
     if (image && !attachment.dataUrl) {
@@ -178,9 +197,10 @@ function showMaterials(chat) {
   }
   jobs.hidden = !jobs.childElementCount;
   const hint = $('deliveryNote');
-  hint.hidden = !items.some(f => f.kind === 'image');
+  const permitted = permittedContextFiles(items,chat);
+  hint.hidden = !permitted.some(f => f.kind === 'image' || f.kind === 'document');
   if (!hint.hidden) {
-    const delivery = deliveryFor(chat);
+    const delivery = deliveryFor(chat,permitted);
     hint.textContent = delivery.note;
     hint.classList.toggle('blocked',!delivery.allowed);
   }
@@ -254,6 +274,7 @@ function addMaterials() {
   const chat = selected();
   openModal(materialText('添加附件或引用','Add attachments or references'),body => {
     body.append(button(materialText('选择文件…','Choose files…'),'dialog-option',() => {closeModal(); $('fileInput').click();}),
+      button(materialText('添加 PDF 原件…','Attach original PDF…'),'dialog-option',() => {closeModal(); $('pdfInput').click();}),
       button(materialText('截取屏幕或应用窗口…','Capture a screen or window…'),'dialog-option',() => chooseCapture(chat)),
       button(materialText('引用文件夹清单…','Reference a folder listing…'),'dialog-option',() => {
         closeModal(); queueImport(chat,materialText('文件夹清单','Folder listing'),() => api.chooseFolderSnapshot());
@@ -379,6 +400,9 @@ function wireMaterials() {
   $('pickFiles').onclick = addMaterials;
   $('fileInput').onchange = e => {
     importBrowserFiles(selected(),[...e.target.files]); e.target.value = '';
+  };
+  $('pdfInput').onchange = e => {
+    importBrowserFiles(selected(),[...e.target.files],true); e.target.value = '';
   };
   const composer = $('composer');
   document.addEventListener('dragover',e => e.preventDefault());

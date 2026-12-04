@@ -2,7 +2,7 @@
 
 const {createHash} = require('node:crypto');
 const path = require('node:path');
-const {validateAttachment,maxFileBytes} = require('./files.cjs');
+const {validateAttachment,maxFileBytes,isBinaryAttachment} = require('./files.cjs');
 const {sourceURL} = require('./artifacts.cjs');
 
 const hash = bytes => createHash('sha256').update(bytes).digest('hex');
@@ -20,7 +20,7 @@ const maxBytes = 256*1024*1024;
 function storeImage(images,digest,encoded) {
   if (Object.hasOwn(images,digest)) return;
   const total=(imageBudgets.get(images) || 0)+encoded.length;
-  if (total>maxBytes) throw new Error('备份图片总量超过 256 MiB，请分批导出。');
+  if (total>maxBytes) throw new Error('备份的图片和 PDF 原件编码后超过 256 MiB，请分批导出。');
   imageBudgets.set(images,total); images[digest]=encoded;
 }
 
@@ -35,13 +35,13 @@ function unique(rows,key) {
 }
 
 // Historical chat entries may explicitly record that no original was saved.
-// A hash or inline payload always claims a real image and must be verified.
-const missingChatImage = file => file?.kind==='image' && file.unavailable===true &&
+// A hash or inline payload always claims a real original and must be verified.
+const missingChatImage = file => isBinaryAttachment(file) && file.unavailable===true &&
   file.imageHash==null && file.dataUrl==null;
 
 function imageName(value) {
-  const name=path.win32.basename(str(value,255,'图片名'));
-  if (!name.trim() || name==='.' || name==='..' || /[\x00-\x1f]/.test(name)) fail('图片名');
+  const name=path.win32.basename(str(value,255,'附件名称'));
+  if (!name.trim() || name==='.' || name==='..' || /[\x00-\x1f]/.test(name)) fail('附件名称');
   return name;
 }
 
@@ -49,34 +49,38 @@ function attachment(value, images, allowMissing=false) {
   record(value,'附件');
   let out;
   if (allowMissing && missingChatImage(value)) {
-    const name=imageName(value.name ?? '缺失的图片');
-    out={kind:'image',name,unavailable:true};
+    const document = value.kind === 'document';
+    const name=imageName(value.name ?? (document ? '缺失的原件.pdf' : '缺失的图片'));
+    if (document && path.extname(name).toLowerCase() !== '.pdf') fail('PDF 文件名');
+    out={kind:value.kind,name,unavailable:true};
     if (value.mime!=null) {
-      if (typeof value.mime!=='string' || !/^image\/[a-z0-9][a-z0-9.+-]{0,63}$/i.test(value.mime)) fail('图片类型');
+      if (document ? value.mime!=='application/pdf' :
+          typeof value.mime!=='string' || !/^image\/[a-z0-9][a-z0-9.+-]{0,63}$/i.test(value.mime)) fail('附件类型');
       out.mime=value.mime;
     }
     const format=path.extname(name).slice(1).toLowerCase();
     if (format) out.format=format;
-  } else if (value.kind === 'image') {
+  } else if (isBinaryAttachment(value)) {
     let encoded, digest = value.imageHash;
     if (value.dataUrl) {
       const a = validateAttachment(value);
       encoded = a.dataUrl.slice(a.dataUrl.indexOf(',')+1);
       const actual = hash(Buffer.from(encoded,'base64'));
-      if (digest && actual !== digest) fail('图片 SHA-256');
+      if (digest && actual !== digest) fail('附件 SHA-256');
       digest = actual;
       storeImage(images,digest,encoded);
     }
-    if (typeof digest !== 'string' || !/^[a-f0-9]{64}$/.test(digest) || !Object.hasOwn(images,digest)) fail('缺少图片原件');
+    if (typeof digest !== 'string' || !/^[a-f0-9]{64}$/.test(digest) || !Object.hasOwn(images,digest)) fail(value.kind==='document' ? '缺少 PDF 原件' : '缺少图片原件');
     let checked = checkedImages.get(images);
     if (!checked) {checked=new Set();checkedImages.set(images,checked);}
-    const key = digest+':'+value.mime;
+    const name=imageName(value.name);
+    if (value.kind === 'document' && path.extname(name).toLowerCase() !== '.pdf') fail('PDF 原件名称');
+    const key = digest+':'+value.mime+':'+value.kind;
     if (!checked.has(key)) {
       validateAttachment({...value,dataUrl:'data:'+value.mime+';base64,'+images[digest]});
       checked.add(key);
     }
-    const name=imageName(value.name);
-    out = {kind:'image',name,mime:value.mime,format:path.extname(name).slice(1).toLowerCase(),imageHash:digest};
+    out = {kind:value.kind,name,mime:value.mime,format:path.extname(name).slice(1).toLowerCase(),imageHash:digest};
   } else out = validateAttachment(value);
   if (value.projectContext) {
     const p = value.projectContext;

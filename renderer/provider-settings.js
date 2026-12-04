@@ -252,6 +252,13 @@ function providerEditor(container, row, onSave) {
       });
       const details = element('details','connection-model-caps');
       details.append(element('summary','',uiText('模型能力与上限','Model capabilities and limits')));
+      for (const [key,title] of [['imageInput',uiText('图像输入','Image input')],['pdfInput',uiText('PDF 原件','Original PDF')]]) {
+        const support = element('select','modal-input');
+        support.append(optionFor('',uiText('未知','Unknown')),optionFor('yes',uiText('支持','Supported')),optionFor('no',uiText('不支持','Unsupported')));
+        support.value = typeof model[key] === 'boolean' ? (model[key] ? 'yes' : 'no') : '';
+        support.onchange = () => {if (support.value) model[key] = support.value === 'yes'; else delete model[key];};
+        details.append(providerField(title,support));
+      }
       for (const [key,title] of [['maxInputTokens',uiText('最大输入 token 数','Maximum input tokens')],
         ['contextWindow',uiText('上下文窗口（token）','Context window (tokens)')]]) {
         const input = element('input','modal-input');input.type='number';input.min='1';input.step='1';

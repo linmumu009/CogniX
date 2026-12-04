@@ -72,7 +72,7 @@ function prepareConversationSave(chats) {
   const newImages = [];
   const retained = new Set();
   function snapshot(file) {
-    if (file.kind !== 'image') return file;
+    if (file.kind !== 'image' && file.kind !== 'document') return file;
     if (file.imageHash && (!file.dataUrl || !savedImageHashes || savedImageHashes.has(file.imageHash))) {
       retained.add(file.imageHash);
       const {dataUrl, ...reference} = file;
@@ -130,15 +130,28 @@ function sideChatContext(chat,headId = chat.headId) {
   return recentExchanges(reset < 0 ? path : path.slice(Math.max(0,reset-1)));
 }
 
-function imageDelivery(harness, model, imageModels = {}) {
-  if (harness !== 'codex') {
-    return {allowed:false, note:'此智能体在 CogniX 中只接收文本。请移除图片，或切换到支持图片的 Codex 模型。'};
+function imageDelivery(harness, imageInput, materials = [], protocol, pdfInput) {
+  const name = {codex:'Codex',stepcode:'Step Code',gemini:'Gemini CLI',qwen:'Qwen Code'}[harness];
+  if (!name) return {allowed:false,note:'当前智能体没有原图输入接口。',english:'This harness has no image input.'};
+  const images = materials.filter(f => f?.kind === 'image').length;
+  const pdf = materials.some(f => f?.kind === 'document');
+  if (harness === 'qwen' && images > 4) return {allowed:false,note:'Qwen Code 每轮最多接收 4 张图片。请分开发送。',
+    english:'Qwen Code accepts up to four images per turn. Split them across messages.'};
+  if (pdf && (pdfInput === false || !['gemini','qwen'].includes(harness) ||
+      (harness === 'qwen' && protocol === 'openai-responses'))) {
+    return {allowed:false,note:'此连接无法发送 PDF 原件。请移除它并用「选择文件」添加提取的文字，或切换连接。',
+      english:'This route cannot send the original PDF. Remove it and use Choose files to attach its text, or switch connections.'};
   }
-  if (Object.hasOwn(imageModels, model)) {
-    if (!imageModels[model]) return {allowed:false, note:'本机 Codex 模型清单显示此模型只接收文本。请移除图片或更换模型。'};
-    return {allowed:true, note:'所选 Codex 模型支持图片，本轮将随消息发送原图。'};
-  }
-  return {allowed:true, note:'Codex 将收到原图。本机尚未确认当前模型的图像能力，服务端可能拒绝此次请求。'};
+  if ((images || !pdf) && imageInput === false) return {allowed:false,note:'所选模型不支持图片。请移除图片或更换模型。',
+    english:'The selected model does not accept images. Remove the images or choose another model.'};
+  if (pdf) return {allowed:true,note:'将通过 '+name+' 发送完整 PDF，包括扫描页和图表。'+
+      (pdfInput !== true ? '尚未确认此模型支持 PDF。':'')+(images ? '本轮也将发送所选图片。':''),
+    english:'The complete PDF, including scans and graphics, will be sent through '+name+'. '+
+      (pdfInput !== true ? 'PDF support for this model is unconfirmed. ':'')+(images ? 'Selected images are included.' : '')};
+  return imageInput === true
+    ? {allowed:true,note:'本轮通过 '+name+' 的原生接口发送图片。',english:'Images will be sent through the native '+name+' interface.'}
+    : {allowed:true,note:name+' 可以接收图片。尚未确认所选模型的图像能力，服务端可能拒绝本轮。',
+      english:name+' accepts images. Support for this model is unknown and the service may decline this turn.'};
 }
 
 function turnPrompt(userText, attachments, exchanges) {

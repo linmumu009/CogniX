@@ -24,7 +24,18 @@ Codex 的实时检索与显式关闭分别使用 `web_search=live`、`web_search
 
 对于可识别的写入工具，Electron 在成功事件后核对产物路径。Codex 使用完成的文件变更项，其他适配器按调用编号配对写文件请求与成功结果。CLI 通过 shell 生成文件时，可以在回答中给出工作目录内的 Markdown 文件链接。Windows 桌面会与本轮目录变动核对。工具也可按需创建环境变量 `COGNIX_OUTPUT_DIR` 指定的本轮交付目录并写入成果。每轮最多登记 64 个文件。
 
-Codex 的新回合与恢复回合每轮最多接收五张图片。Electron 从用户确认的附件快照生成本轮临时文件，app-server 通过 `localImage` 输入传递每份图片，exec 模式为每份图片添加一个 `--image <绝对路径>` 参数。回合结束或取消后清理临时目录。其他三个适配器目前接收文本附件及文档提取结果。
+### 原生附件接口
+
+每轮最多选五份材料，每份原件最多 8 MiB。Rust 在同一个可取消的进程树中启动官方 CLI。文字与 Office 提取结果进入提示词。图片和显式选择的 PDF 原件按以下接口传给 CLI。
+
+| 随包 CLI | 图片及会话 | PDF 原件 |
+| --- | --- | --- |
+| Codex 0.117.0 | exec 的 `--image` 或 app-server 的 `localImage` 读取本轮临时快照，结束或取消后清理。CLI 可在请求中缩放和重编码。 | exec 参数和 app-server 的 `TurnStartParams.UserInput` 均只提供图片类二进制输入。 |
+| Step Code 0.1.8 | `--mode rpc` 先用 `get_state` 校验当前会话和模型，再以 `prompt.images` 发送 MIME 与 base64。按 `agent_settled` 结束，可用原会话接续文字。 | RPC 只有图像块。位置参数 `@file` 会把 PDF 当文字读取。 |
+| Gemini CLI 0.71.1 | ACP 的 `session/new` 或 `session/load` 后，用 `session/prompt` 发送图片。混合材料统一使用内嵌资源以保留图片和顺序。 | `resource.blob` 在 Gemini 请求中形成含完整字节的 `inlineData`。 |
+| Qwen Code 0.28.6 | ACP 确认当前模型的能力后投递，每轮最多四张图片。纯文字及原生目标命令继续走原接口。 | 模型须明确声明 PDF。已验证 Gemini、Anthropic Messages 和显式 OpenAI Chat 连接。Responses 会改写为文字占位，桌面会拦截。 |
+
+三个 RPC/ACP 入口通过标准输入发送所选快照。Step 的接口与事件见随包 `stepcode/docs/rpc.md`。Gemini 和 Qwen 在初始化时检查 ACP 版本、附件能力和会话恢复能力。测试脚本及线上验证边界见[功能总表 06](../docs/desktop-feature-map.md#part-06)。
 
 ## 运行和验证
 

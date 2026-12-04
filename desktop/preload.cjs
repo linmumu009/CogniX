@@ -152,7 +152,7 @@ contextBridge.exposeInMainWorld('cognix', {
     report: () => ipcRenderer.invoke('maintenance:report'),
   },
   chooseDirectory: () => ipcRenderer.invoke('folder:choose'),
-  importAttachment: (name, bytes) => ipcRenderer.invoke('files:import', name, bytes),
+  importAttachment: (name, bytes, asPdf) => ipcRenderer.invoke('files:import', name, bytes, asPdf),
   openSource: url => ipcRenderer.invoke('source:open', url),
   artifactSiteAddress: (id, value) => ipcRenderer.invoke('artifact:site-address', id, value),
   artifactPreview: id => ipcRenderer.invoke('artifact:preview', id),

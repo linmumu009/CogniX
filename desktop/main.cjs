@@ -509,7 +509,7 @@ function installHandlers() {
     await folders.write([...approved]);
     return folder;
   });
-  handle('files:import', (name, bytes) => importBytes(name, bytes));
+  handle('files:import', (name, bytes, asPdf) => asPdf === true ? require('./files.cjs').pdfOriginal(name,bytes) : importBytes(name, bytes));
   handle('source:open', url => shell.openExternal(sourceURL(url)));
   handle('artifact:site-address', (id, value) => artifacts.siteAddress(id, value));
   handle('artifact:preview', id => artifacts.preview(id));

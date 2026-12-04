@@ -59,6 +59,13 @@
 - **拖放与保留**。使用实际鼠标操作显示目标插入线。跨项目拖放会打开原移动确认。取消保留原归属，确认移动保留草稿和当前对话。线程继续按既定排序展示。设置与智能体管理留在底部。
 - **复跑**。执行 `node scripts/verify-sidebar-tree.cjs --screenshots`，截图写入 `build/visual-v03/`。原有历史与项目流程分别通过 `verify-history.cjs` 和 `verify-projects.cjs` 复查。[侧栏脚本](../scripts/verify-sidebar-tree.cjs)
 
+## V04 启动、首页与新对话验收
+
+- **参考实见**。随 Windows 26.1123.13983.0 提供的 macOS 演示中，第 2 至 4 秒的草稿处于内容区中央。第 6 至 8 秒已发材料和首条问题出现在对话上方，续写框移至底部。Windows 安装包样式另含 `--thread-composer-bottom-inset`、`--thread-content-max-width` 和 `--composer-gutter`，可核对输入区的底部留白与阅读宽度由布局控制。未采样个人登录档案的 Windows 冷启动与首次授权画面。
+- **CogniX 启动与场景**。主窗首帧可显示等待状态，导航与输入在本地状态就绪后才可用。隔离档案的 Electron 测试在重载时延迟本地启动脚本，检查真实窗口的状态、键盘隔离和减少动效。Chat 显示日常建议，Work 展示所选项目及可点击的项目入口，Codex 展示工作目录和编码建议。首次连接保存回到同一草稿，切换场景再返回可找回原草稿。测试目录由夹具经原选择器返回。
+- **首条消息**。在 1240 × 820 的浅色窗口和主窗 760 × 585、130% 界面缩放的深色窄窗核对布局。用 Enter 发送后，欢迎和建议区收起，第一条用户消息出现，同一输入框移到底部并保留焦点。隔离档案通过官方 Codex 和本机受控端点收到首轮流式回复。未用个人 ChatGPT 授权或付费模型账号。
+- **复跑**。执行 `node scripts/verify-startup-home.cjs --screenshots`。截图位于 `build/visual-v04/`，覆盖等待、首次使用、Work 项目、Codex 目录、已配置深色窄窗、首条消息和回复。[验收脚本](../scripts/verify-startup-home.cjs)
+
 ## 跨部分验收
 
 | 连续场景 | 每个部分负责的画面 |

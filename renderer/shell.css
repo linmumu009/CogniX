@@ -222,15 +222,6 @@ svg.cognix-icon {width: var(--icon-size); height: var(--icon-size); flex: none}
 .welcome-mark svg {width: 26px; height: 26px; color: inherit; transform: none}
 .welcome h1 {font-size: clamp(24px, 2.8vw, 34px); line-height: 1.25; font-weight: 630}
 .welcome p {margin: 8px 0 0}
-.welcome-actions {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-wrap: wrap;
-  gap: 9px;
-  margin: 9px 0 0;
-}
-.welcome-actions .context-link {margin: 0; padding: 6px}
 .suggestions {margin-top: 12px; gap: 6px}
 :root .suggestions button {
   background: transparent;
@@ -450,7 +441,6 @@ button.provider-row[aria-pressed=true] {box-shadow: inset 3px 0 var(--teal)}
 @media (max-height: 470px) {
   #canvas.is-empty {justify-content: flex-start; padding: 12px 0}
   .welcome {margin-bottom: 8px}
-  .welcome-actions {margin-top: 3px}
 }
 html:is([data-window-kind=quick],[data-window-kind=mini]) #main > header {height: 43px}
 html:is([data-window-kind=quick],[data-window-kind=mini]) .chat-header-actions {max-width: none}

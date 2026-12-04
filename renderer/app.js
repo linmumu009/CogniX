@@ -179,6 +179,7 @@ function newChat() {
   }
   const project = projectFor(old);
   const chat = createChat({...old,...preferred,cwd:project ? project.directory : old?.cwd});
+  if (old?.scene) chat.scene = old.scene;
   state.chats.unshift(chat); openChat(chat.id);
 }
 function enterProject(projectId) {
@@ -454,7 +455,11 @@ function render() {
   $('pickModel').title = missing ? model + ' · ' + uiText('供应商连接不可用','Provider connection unavailable') : model;
   $('pickModel').setAttribute('aria-label',uiText('模型','Model') + ' · ' + $('pickModel').title);
   const empty = !c.messages.length;
-  $('canvas').classList.toggle('is-empty',empty);$('welcome').hidden = !empty;$('suggestions').hidden = !empty;$('thread').hidden = empty;
+  const canvas = $('canvas');
+  if (!empty && canvas.classList.contains('is-empty')) canvas.scrollTop = 0;
+  canvas.classList.toggle('is-empty',empty);
+  $('welcome').hidden = $('homeDetails').hidden = !empty;
+  $('thread').hidden = empty;
   const pendingContext = !c.contextStart && c.messages.length > 0 && c.messages.every(m => m.inherited);
   $('branchContext').hidden = !pendingContext;
   if (pendingContext) $('branchContext').textContent = '查看将发给 '+p.name+' 的对话节选';
@@ -929,7 +934,7 @@ async function send() {
   const attachments = files(c), text = c.draft.trim();
   if (jobsFor(c).length) {notice('请等待材料导入完成，或移除失败的项目。');return;}
   if (!text && !attachments.length) return;
-  return startTurn(c,{text,attachments,previousId:c.headId});
+  return startTurn(c,{text,attachments,previousId:c.headId,fromComposer:$('composer').contains(document.activeElement)});
 }
 
 async function stopTurn(runId,replyId) {
@@ -945,7 +950,7 @@ function startQueuedTurn(chat,reply,onError = notice) {
   return startTurn(chat,{text:reply.queuedFollowup.text,attachments:[],previousId:reply.id,queueId:reply.queuedFollowup.id,onError});
 }
 
-async function startTurn(c,{text,attachments,previousId,retryQuestion,replay = false,previousAssistant,queueId,scheduledRunId,researchChoice,onError = notice}) {
+async function startTurn(c,{text,attachments,previousId,retryQuestion,replay = false,previousAssistant,queueId,scheduledRunId,researchChoice,fromComposer,onError = notice}) {
   if (reservations.has(c.id) || activeIn(c.id) || (!queueId && !scheduledRunId && c !== selected())) return;
   if (window.CognixPrivacy?.settings.historyEnabled === false) {
     onError(uiText('历史记录已关闭。可在临时聊天中提问。','History is off. Use Temporary Chat to send a message.'));return;
@@ -1079,8 +1084,12 @@ async function startTurn(c,{text,attachments,previousId,retryQuestion,replay = f
     notice('');hideMentions();
     if (replay) $('prompt').focus();
   }
-  if (c === selected()) render();
-  else {renderSidebar();CognixTasks.sync();}
+  if (c === selected()) {
+    const restoreInput = !previousId && fromComposer &&
+      [document.body,$('prompt'),$('send')].includes(document.activeElement);
+    render();
+    if (restoreInput) $('prompt').focus({preventScroll:true});
+  } else {renderSidebar();CognixTasks.sync();}
   const request = {runId:id,chatId:c.id,harness:c.harness,prompt};
   if (c.harness === 'codex') {
     if (research.mode !== 'native') request.researchMode = research.mode === 'off' ? 'disabled' : 'live';
@@ -1216,9 +1225,7 @@ function wire() {
       e.preventDefault();if (!activeIn(selected()?.id) && !$('send').disabled) void send();
     }
   });
-  document.querySelectorAll('[data-prompt]').forEach(b=>b.onclick=()=>{
-    $('prompt').value=b.dataset.prompt;$('prompt').dispatchEvent(new Event('input'));$('prompt').focus();
-  });
+  window.CognixHome.wire();
   document.addEventListener('keydown',e=>{
     if (!ready || e.defaultPrevented || document.querySelector('dialog[open]') || e.isComposing) return;
     if (e.key === 'F6' && !e.altKey && !e.ctrlKey && !e.metaKey) {
@@ -1290,6 +1297,8 @@ function restore(data) {
   state.selected=state.chats.find(c=>c.id===data.selected)?.id || state.chats.find(c=>!c.archived)?.id || null;
 }
 async function boot() {
+  const view = await api?.desktop?.info();
+  if (view) window.CognixPreferences.apply(view.settings);
   await window.CognixPrivacy?.ready;
   window.CognixTemporary?.applyHistory(window.CognixPrivacy?.settings.historyEnabled !== false);
   let loadError='';
@@ -1304,10 +1313,25 @@ async function boot() {
   catch {loadError += '无法读取模型供应商，请在智能体管理中重新打开模型供应商。';}
   if (!selected()) {const c=createChat(state.modelDefaults.codex);state.chats.push(c);state.selected=c.id;}
   window.CognixHistory.reveal(selected());
-  ready=true;wire();render();if(loadError)notice(loadError);
+  ready=true;wire();render();
   if (api && !loadError) await queueSync(true);
-  await window.CognixNavigation?.boot();
+  await window.CognixNavigation?.boot(view);
+  $('layout').inert = false;
+  $('layout').removeAttribute('aria-busy');
+  document.querySelector('.skip-link').hidden = false;
+  $('startup').hidden = true;
+  if (view?.kind !== 'mini' && document.activeElement === document.body && !document.querySelector('dialog[open]'))
+    $('prompt').focus({preventScroll:true});
+  if (loadError) notice(loadError);
   await detect();
   if ($('modal').open && $('manageProviders')) showManager();
 }
-void boot();
+void boot().catch(error => {
+  console.error(error);
+  if ($('startup').hidden) return;
+  const status = $('startupStatus'), retry = $('startupRetry');
+  status.textContent = uiText('无法打开本地工作台。','Could not open the local workspace.');
+  retry.hidden = false;
+  retry.onclick = () => location.reload();
+  retry.focus();
+});

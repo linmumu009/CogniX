@@ -947,6 +947,7 @@ if (!app.requestSingleInstanceLock({launchArgs})) {
     windows = new WorkspaceWindows({BrowserWindow, preload:path.join(__dirname,'preload.cjs'),url:homeURL,
       settingsFile:path.join(data,'desktop-views.json'),
       canHideMain:() => Boolean(system.tray),
+      onStartup:entry => updateCaption(entry,system.settings()),
       ownsRun:id => shared.hasOwner(id) || [...runs.values()].some(turn => turn.owner === id) ||
         [...(scheduleHost?.deliveries.values() || [])].some(item => item.owner === id),
       onHide:entry => {

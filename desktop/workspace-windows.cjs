@@ -8,8 +8,8 @@ const captionHeight = 38;
 // Each workspace has its own renderer and selection. Quick Chat and Mini
 // share one renderer so switching presentation never restarts a turn.
 class WorkspaceWindows {
-  constructor({BrowserWindow,preload,url,settingsFile,canHideMain,ownsRun,onCrash,onClose,onQuit,onHide,platform = process.platform}) {
-    Object.assign(this,{BrowserWindow,preload,url,canHideMain,ownsRun,onCrash,onClose,onQuit,onHide,platform});
+  constructor({BrowserWindow,preload,url,settingsFile,canHideMain,ownsRun,onCrash,onClose,onQuit,onHide,onStartup,platform = process.platform}) {
+    Object.assign(this,{BrowserWindow,preload,url,canHideMain,ownsRun,onCrash,onClose,onQuit,onHide,onStartup,platform});
     this.file = new JsonFile(settingsFile);
     this.entries = new Map();
     this.view = {};
@@ -73,10 +73,13 @@ class WorkspaceWindows {
   }
 
   present(entry) {
-    if (!entry.pendingShow || !entry.painted || !entry.ready || entry.closing || entry.preserveVisibility ||
+    const startup = entry.key === 'main' && !entry.presented;
+    if (!entry.pendingShow || !entry.painted || (!entry.ready && !startup) || entry.closing || entry.preserveVisibility ||
         this.exiting || entry.win.isDestroyed() || this.entries.get(entry.id) !== entry) return;
     entry.pendingShow = false;
+    entry.presented = true;
     const win = entry.win;
+    if (!entry.ready) this.onStartup?.(entry);
     if (entry.kind === 'mini') {
       // On Windows showInactive also restores an iconic window without taking
       // foreground ownership. An explicit restore() here would activate it.

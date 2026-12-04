@@ -49,6 +49,18 @@ test('Windows caption overlays keep native controls on workspace windows and spa
   assert.equal(quick.win.caption,undefined);
 });
 
+test('the first main window paints its startup view before navigation is ready',() => {
+  const spaces = workspace();
+  const entry = spaces.show('main',{type:'directory',cwd:'sample'});
+  assert.deepEqual(entry.win.calls,[]);
+  entry.win.emit('ready-to-show');
+  assert.deepEqual(entry.win.calls,['show','focus']);
+  assert.deepEqual(entry.win.webContents.sent,[]);
+  spaces.ready(entry);
+  assert.deepEqual(entry.win.calls,['show','focus']);
+  assert.deepEqual(entry.win.webContents.sent.at(-1),['desktop:navigate',{type:'directory',cwd:'sample'}]);
+});
+
 test('a moved tab takes the original trail and the original neighbor on return, after acknowledgement',async () => {
   const spaces = workspace();
   const main = spaces.show('main');

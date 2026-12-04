@@ -40,6 +40,7 @@
   <link rel="stylesheet" href="./media-realtime.css">
   <link rel="stylesheet" href="./shell.css">
   <link rel="stylesheet" href="./workspace-frame.css">
+  <link rel="stylesheet" href="./home.css">
   <script defer src="./localization.js"></script>
   <script defer src="./icons.js"></script>
   <script defer src="./math-assets/katex.min.js"></script>
@@ -92,11 +93,21 @@
   <script defer src="./media-images.js"></script>
   <script defer src="./media-speech.js"></script>
   <script defer src="./media-realtime.js"></script>
+  <script defer src="./home.js"></script>
   <script defer src="./app.js"></script>
 </head>
 <body>
-  <a class="skip-link" href="#prompt">跳到消息输入框</a>
-  <div id="layout">
+  <section id="startup">
+    <div class="startup-grip" aria-hidden="true"></div>
+    <div class="startup-content">
+      <span class="brand-logo" data-icon="brand" aria-hidden="true"></span>
+      <strong>CogniX</strong>
+      <p id="startupStatus" role="status">正在打开本地工作台…</p>
+      <button type="button" id="startupRetry" class="dialog-btn primary" hidden>重新加载</button>
+    </div>
+  </section>
+  <a class="skip-link" href="#prompt" hidden>跳到消息输入框</a>
+  <div id="layout" inert aria-busy="true">
     <aside id="sidebar" aria-label="对话导航">
       <div class="brand"><span class="brand-logo" data-icon="brand"></span><span>Cogni<span class="brand-x">X</span></span></div>
       <div id="sceneNav" role="group" aria-label="开始新的场景">
@@ -152,14 +163,10 @@
         </div>
       </header>
       <div id="canvas" class="is-empty">
-        <div id="welcome" class="welcome">
+        <div id="welcome" class="welcome content-width">
           <div class="welcome-mark" aria-hidden="true"><span data-icon="brand"></span></div>
           <h1>今天想做点什么？</h1>
-          <p id="welcomeContext" hidden></p>
-          <div class="welcome-actions">
-            <button type="button" id="firstConnection" class="dialog-btn" hidden>配置第一条模型连接</button>
-            <button type="button" id="firstUseHelp" class="context-link">使用指南</button>
-          </div>
+          <button type="button" id="welcomeContext" class="welcome-context" hidden><i aria-hidden="true"></i><span></span></button>
         </div>
         <div id="thread" role="region" tabindex="-1" aria-keyshortcuts="F6" aria-label="对话内容" hidden><div id="messages" class="content-width"></div></div>
         <section class="compose-area content-width" aria-label="消息输入">
@@ -197,10 +204,20 @@
             </div>
           </form>
           <button id="historyOffCompose" type="button" class="context-link" hidden>在临时聊天中提问</button>
-          <div id="suggestions" class="suggestions" aria-label="建议任务">
-            <button data-prompt="请帮我梳理一个想法。先问我目标和限制，再一起列出可以验证它的步骤。"><i data-icon="spark"></i>梳理想法</button>
-            <button data-prompt="请阅读当前项目，介绍主要目录、运行入口和核心模块之间的关系。"><i data-icon="code"></i>理解代码</button>
-            <button data-prompt="请帮我把任务拆成一份可执行的计划。先问我目标、截止时间和现有资源。"><i data-icon="list"></i>制定计划</button>
+          <div id="homeDetails">
+            <div id="homeSetup" hidden>
+              <div class="home-setup-copy">
+                <strong>连接模型，开始第一段对话</strong>
+                <p>沿用已有 CLI 登录，或添加模型供应商。</p>
+              </div>
+              <button type="button" id="firstConnection" class="dialog-btn primary">配置第一条模型连接</button>
+            </div>
+            <div id="suggestions" class="suggestions" aria-label="建议任务" role="group">
+              <button type="button" data-starter><i aria-hidden="true"></i><span></span></button>
+              <button type="button" data-starter><i aria-hidden="true"></i><span></span></button>
+              <button type="button" data-starter><i aria-hidden="true"></i><span></span></button>
+            </div>
+            <button type="button" id="firstUseHelp" class="context-link">使用指南</button>
           </div>
         </section>
       </div>

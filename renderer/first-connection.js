@@ -6,7 +6,7 @@ window.CognixFirstConnection = (() => {
   function sync() {
     const entry = $('firstConnection');
     entry.textContent = t('配置第一条模型连接','Set up your first model connection');
-    entry.hidden = !window.cognix?.providers || window.CognixPreferences?.current.firstConnectionConfigured ||
+    $('homeSetup').hidden = !window.cognix?.providers || window.CognixPreferences?.current.firstConnectionConfigured ||
       window.CognixPrivacy?.settings.historyEnabled === false || Object.keys(state.modelDefaults).length > 0 ||
       state.chats.some(c => c.messages.length > 0 || c.providerId || c.model);
   }
@@ -16,8 +16,7 @@ window.CognixFirstConnection = (() => {
     if (window.CognixPrivacy?.settings.historyEnabled !== false) {
       state.modelDefaults[route.harness] = {model:route.model,providerId:route.providerId,
         providerRevision:route.providerRevision,reasoningEffort:''};
-      const empty = old && !old.messages.length && !old.draft && !files(old).length && !jobsFor(old).length &&
-        !old.archived && !old.projectId && !old.cwd && !old.task && !old.sideChat && !old.pinned && !old.group && old.title === '新对话';
+      const empty = old && !old.messages.length && !old.archived && !old.task && !old.sideChat;
       const options = {harness:route.harness,...state.modelDefaults[route.harness]};
       const chat = empty ? Object.assign(old,options) : createChat(options);
       if (!empty) state.chats.unshift(chat);

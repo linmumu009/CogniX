@@ -79,6 +79,12 @@
 - **CogniX 实测**。在隔离 Electron 档案中用 `@` 查看查找、无匹配和分组候选，键盘选中已有线程后查看问答快照，关闭预览恢复焦点，移除卡片回到输入框。用剪贴板和拖放的测试事件添加 PNG 和多份文件，检查实际原件预览、卡片恢复和读取失败后单独重试。`/` 先展示应用命令，扩展结果到达后保留当前选项，并实测旁聊入口。覆盖浅色 1240×820 和深色 760×585、130% 界面缩放。已发引用摘要由 V08 验收。
 - **复跑**。运行 `node scripts/verify-materials-ui.cjs --screenshots`，输出到 `build/visual-v06/`。夹具控制一次文件读取失败及扩展查询返回时机，附件解析与保存使用实际 IPC。[验收脚本](../scripts/verify-materials-ui.cjs)
 
+## V07 对话流、滚动与消息操作验收
+
+- **参考实见**。Windows 26.1123.13983.0 随包 macOS 演示第 6 至 10 秒可见右侧提问、左侧回答、底部续写区和回答下方的紧凑工具。Windows 安装资源中 `--thread-content-max-width`、`chatgptConversations.regenerate.previous`、`codex.userMessage.cancelEditMessage` 及回到底部控件资源印证阅读宽度、版本和编辑入口。个人 Windows 登录窗口的日期分隔、滚动阈值和高亮时长未实见。
+- **CogniX 实测**。从独立档案发送首句，再打开 12 轮、两天的工作日志。用官方 Codex 接入本机可控端点，分段收到回复时保留旧段落的位置。按键或点击回到底部后恢复跟随。另核对在上方阅读时停止、切换对话再回来、重试和编辑产生的版本、版本按钮焦点、分支预览，以及从旁聊返回并高亮原回答。实测包括浅色宽窗和深色窄窗的 130% 字号及减少动效。
+- **复跑**。运行 `node scripts/verify-thread-view.cjs --screenshots`，预览位于 `build/visual-v07/`。对没有可用时间记录的旧消息，继续展示原有内容。实体读屏和个人在线账号不在本项夹具范围。[验收脚本](../scripts/verify-thread-view.cjs)
+
 ## 跨部分验收
 
 | 连续场景 | 每个部分负责的画面 |

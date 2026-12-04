@@ -24,6 +24,7 @@ const englishInterface = Object.freeze({
   "本轮网页工具": "Web tools for this turn",
   "网页工具": "Web tools",
   "图像与语音": "Images and voice",
+  "回到底部": "Back to bottom",
   "研究记录": "Research history",
   "检索过程、报告与来源": "Search activity, reports and sources",
   "浏览、批注与引用": "Browse, annotate and cite",

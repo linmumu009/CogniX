@@ -76,18 +76,24 @@ async function startProviderFixture(protocol = 'openai-responses', apiVersion = 
         created_at:Math.floor(Date.now()/1000), output:[msg], usage:{input_tokens:12,output_tokens:4,total_tokens:16}};
       stream();
       send('response.created', {response:{...response, status:'in_progress',output:[]}});
-      if (count === 1 && gateFirstMessage) {
-        const partial = {...msg,id:'msg_progress',phase:'commentary',content:[{type:'output_text',text:'正在生成测试回复。',annotations:[]}]};
-        send('response.output_item.added',{output_index:0,item:{...partial,status:'in_progress',content:[]}});
-        send('response.output_text.delta',{item_id:partial.id,output_index:0,content_index:0,delta:partial.content[0].text});
-        send('response.output_item.done',{output_index:0,item:partial});
+      let outputIndex = 0;
+      const progress = text => {
+        const index = outputIndex++;
+        const partial = {...msg,id:'msg_progress_'+index,phase:'commentary',content:[{type:'output_text',text,annotations:[]}]};
+        send('response.output_item.added',{output_index:index,item:{...partial,status:'in_progress',content:[]}});
+        send('response.output_text.delta',{item_id:partial.id,output_index:index,content_index:0,delta:text});
+        send('response.output_item.done',{output_index:index,item:partial});
+      };
+      if (typeof gateFirstMessage === 'function') await gateFirstMessage(progress,count);
+      else if (count === 1 && gateFirstMessage) {
+        progress('正在生成测试回复。');
         await gateFirstMessage;
       }
-      send('response.output_item.added', {output_index:0,item:{...msg,status:'in_progress',content:[]}});
-      send('response.content_part.added', {item_id:msg.id,output_index:0,content_index:0,part:{type:'output_text',text:'',annotations:[]}});
-      send('response.output_text.delta', {item_id:msg.id,output_index:0,content_index:0,delta:text});
-      send('response.output_text.done', {item_id:msg.id,output_index:0,content_index:0,text});
-      send('response.output_item.done', {output_index:0,item:msg});
+      send('response.output_item.added', {output_index:outputIndex,item:{...msg,status:'in_progress',content:[]}});
+      send('response.content_part.added', {item_id:msg.id,output_index:outputIndex,content_index:0,part:{type:'output_text',text:'',annotations:[]}});
+      send('response.output_text.delta', {item_id:msg.id,output_index:outputIndex,content_index:0,delta:text});
+      send('response.output_text.done', {item_id:msg.id,output_index:outputIndex,content_index:0,text});
+      send('response.output_item.done', {output_index:outputIndex,item:msg});
       send('response.completed', {response});
       res.end();
     } catch { res.destroy(); }

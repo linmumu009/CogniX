@@ -84,7 +84,7 @@
   grid-template-columns: minmax(0,1fr) 6px minmax(0,var(--preview-width,420px));
   align-items: stretch;
 }
-#canvas.answer-preview-open #thread {grid-column: 1; grid-row: 1}
+#canvas.answer-preview-open #threadPane {grid-column: 1; grid-row: 1}
 #canvas.answer-preview-open .compose-area {grid-column: 1; grid-row: 2; justify-self: center; padding-top: 0}
 #canvas.answer-preview-open .content-width {width: min(770px,calc(100% - 22px))}
 .workspace-divider {
@@ -127,7 +127,7 @@
   grid-template-columns: minmax(0,1fr);
   grid-template-rows: minmax(0,1fr);
 }
-#canvas:is([data-preview-mode=full],[data-preview-mode=compact]) :is(#thread,.compose-area) {display: none}
+#canvas:is([data-preview-mode=full],[data-preview-mode=compact]) :is(#threadPane,.compose-area) {display: none}
 #canvas:is([data-preview-mode=full],[data-preview-mode=compact]) .answer-preview {grid-column: 1}
 @media (max-height: 420px) {
   .answer-preview-head {min-height: 34px}

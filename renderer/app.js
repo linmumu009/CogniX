@@ -114,9 +114,7 @@ async function synchronize(refresh) {
     if (!selected()) {
       const chat = createChat(state.modelDefaults.codex);state.chats.unshift(chat);state.selected=chat.id;save();
     }
-    const thread = $('thread'), scroll = thread.scrollTop;
-    const atEnd = thread.scrollHeight - scroll - thread.clientHeight < 80;
-    render(); if (!atEnd) thread.scrollTop = scroll;
+    render();
   }
   // A transient save failure can be retried on the next save/window flush.
   for (const [runId,finished] of completedLeases) {
@@ -207,10 +205,8 @@ function openProjectSource(chatId,messageId) {
     selectVersion(chat,messageId);
   }
   openChat(chat.id);
-  const row = document.getElementById('message-'+messageId);
   requestAnimationFrame(() => {
-    if (!row?.isConnected) return;
-    row.scrollIntoView({block:'center'}); row.tabIndex = -1; row.focus({preventScroll:true});
+    if (selected()?.id === chatId) CognixThreadView.focusRow(messageId,{sourceChat:chatId,center:true});
   });
   return true;
 }
@@ -269,14 +265,18 @@ function readLatestReply() {
     notice(uiText('当前对话还没有回复。','There are no replies in this conversation yet.'));
     $('prompt').focus();return;
   }
-  row.focus({preventScroll:true});row.scrollIntoView({block:'nearest'});
+  CognixThreadView.focusRow(reply.id);
 }
 function renderMessages() {
   const bookmark = rememberMessageFocus();
   const chat = selected(), box = $('messages'); box.replaceChildren();
   const path = conversationPath(chat);
   window.CognixAnswerResults.sync(chat,path);
-  for (const m of path) {
+  let day;
+  for (const [i,m] of path.entries()) {
+    const next = path[i+1];
+    const at = m.startedAt ?? (m.role === 'user' && next?.parentId === m.id ? next.startedAt : undefined);
+    day = CognixThreadView.appendDate(box,at,day);
     const row = element('article','message ' + m.role);
     row.dataset.id = m.id;
     row.id = 'message-' + m.id;
@@ -299,7 +299,7 @@ function renderMessages() {
       if (!m.inherited) {
         const actions = element('div','message-actions');
         const imageReply = path.find(reply => reply.parentId === m.id && window.CognixMediaImages?.isResult(reply));
-        actions.append(messageAction(uiText('编辑消息'),() => imageReply ? window.CognixMediaImages.retry(chat,imageReply) : reviseTurn(chat,m)));
+        actions.append(messageAction(uiText('编辑消息'),() => imageReply ? window.CognixMediaImages.retry(chat,imageReply) : reviseTurn(chat,m),'edit'));
         addVersionControls(actions,chat,m);
         body.append(actions);
       }
@@ -323,8 +323,13 @@ function renderMessages() {
   }
   restoreMessageFocus(bookmark);
 }
-function messageAction(label, action) {
-  return button(label,'message-action',action);
+function messageAction(label,action,icon) {
+  const control = button(label,'message-action',action);
+  if (icon) {
+    control.classList.add('message-with-icon');
+    control.prepend(CognixIcon(icon));
+  }
+  return control;
 }
 
 function addVersionControls(actions,chat,message) {
@@ -347,11 +352,11 @@ function addVersionControls(actions,chat,message) {
     selectVersion(chat,id);
     render();
     const row = document.getElementById('message-'+id);
-    row?.scrollIntoView({block:'nearest'});
+    CognixThreadView.focusRow(id);
     const buttons = row?.querySelectorAll('.version-controls button');
     const focus = buttons?.[offset > 0 ? 1 : 0];
     (focus?.disabled ? buttons[1-(offset > 0 ? 1 : 0)] : focus)?.focus({preventScroll:true});
-    $('announcer').textContent = '已切换到版本 '+(index+offset+1)+'。';
+    $('announcer').textContent = uiText('已切换到版本 {version}。','Switched to version {version}.',{version:index+offset+1});
     save(true);
   }
 }
@@ -360,6 +365,7 @@ function updateAssistant(row,chat,m) {
   const bookmark = row.contains(document.activeElement) ? rememberMessageFocus() : null;
   const content = row.querySelector('.message-content'), status = row.querySelector('.message-state');
   const actions = row.querySelector('.message-actions');
+  row.dataset.state = m.status || '';
   content.classList.toggle('live',m.status === 'pending');
   if (m.status === 'pending' || !window.CognixMarkdown) content.textContent = m.text;
   else window.CognixAnswerResults.render(content,chat,m);
@@ -368,9 +374,14 @@ function updateAssistant(row,chat,m) {
   status.textContent = [m.contextNote,runtimeNote,m.artifactNote].filter(Boolean).join(' · ');
   status.classList.toggle('error',m.status === 'error');
   status.hidden = !status.textContent;
+  const waiting = Array.isArray(m.timeline) ? CognixTasks.waiting(m) : [];
+  if (m.status === 'pending') {
+    const key = JSON.stringify([Boolean(m.timeline),waiting.length,m.research?.mode,document.documentElement.lang]);
+    if (actions.dataset.pendingKey === key) return;
+    actions.dataset.pendingKey = key;
+  } else delete actions.dataset.pendingKey;
   actions.replaceChildren();
   if (Array.isArray(m.timeline)) {
-    const waiting = CognixTasks.waiting(m);
     const record = messageAction(uiText('运行记录'),() => CognixTasks.open(chat.id,m.id));
     if (waiting.length) record.classList.add('needs-response');
     actions.append(record);
@@ -389,7 +400,7 @@ function updateAssistant(row,chat,m) {
   if (!m.inherited) {
     const question = chat.messages.find(message => message.id === m.parentId);
     if (question?.role === 'user') actions.append(messageAction(uiText('重试回复'),() =>
-      window.CognixMediaImages?.isResult(m) ? window.CognixMediaImages.retry(chat,m) : reviseTurn(chat,question,true)));
+      window.CognixMediaImages?.isResult(m) ? window.CognixMediaImages.retry(chat,m) : reviseTurn(chat,question,true),'refresh'));
     addVersionControls(actions,chat,m);
   }
   if (m.status === 'done' && m.text) {
@@ -397,7 +408,7 @@ function updateAssistant(row,chat,m) {
     if (m.text.trim() && !window.CognixMediaImages?.isResult(m)) actions.append(
       messageAction(uiText('制作闪卡','Make flashcards'),() => window.CognixFlashcards.fromReply(chat,m)),
       messageAction(uiText('制作测验','Make a quiz'),() => window.CognixQuiz.fromReply(chat,m)));
-    actions.append(messageAction(uiText('从这里继续'),() => chooseBranch(chat,m.id)));
+    actions.append(messageAction(uiText('从这里继续'),() => chooseBranch(chat,m.id),'branch'));
     if (!m.inherited) actions.append(messageAction(uiText('从此回答开旁聊','Side chat from this reply'),
       () => window.CognixChatActions.openSideChat(chat,m.id)));
     if (projectFor(chat) && !m.inherited) actions.append(messageAction(uiText('保存为项目来源'),e => saveProjectAnswer(chat,m,e.currentTarget)));
@@ -436,11 +447,10 @@ function syncSend() {
   window.CognixResearch?.sync(c,!ready || reservations.has(c.id) || Boolean(running));
   window.CognixNavigation?.refreshTabs();
 }
-function render() {
+function render({followThread = false} = {}) {
   const c = selected(); if (!c) return;
   window.CognixMedia?.syncChat(c.id);
-  const reading = document.activeElement?.closest('#messages .message');
-  const readingOffset = $('thread').scrollTop;
+  const reading = CognixThreadView.capture();
   renderSidebar();
   const displayTitle = !c.messages.length && c.title === '新对话' ? uiText('新对话') : c.title;
   $('pageTitle').textContent = displayTitle; document.title = displayTitle + ' · CogniX';
@@ -473,13 +483,13 @@ function render() {
   if (!empty && canvas.classList.contains('is-empty')) canvas.scrollTop = 0;
   canvas.classList.toggle('is-empty',empty);
   $('welcome').hidden = $('homeDetails').hidden = !empty;
-  $('thread').hidden = empty;
+  $('threadPane').hidden = empty;
   const pendingContext = !c.contextStart && c.messages.length > 0 && c.messages.every(m => m.inherited);
   $('branchContext').hidden = !pendingContext;
   if (pendingContext) $('branchContext').textContent = '查看将发给 '+p.name+' 的对话节选';
   window.CognixChatActions.renderSideChat(c);
   renderMessages();renderFiles();syncSend();
-  $('thread').scrollTop = reading && document.getElementById(reading.id) ? readingOffset : $('thread').scrollHeight;
+  CognixThreadView.restore(c.id,reading,followThread);
   window.CognixChatSearch.sync();
   window.CognixFirstConnection?.sync();
   window.CognixNavigation?.sync();
@@ -970,14 +980,17 @@ function onEvent(e) {
       (m.text || m.artifacts?.length ? '' : '智能体结束了本轮任务，未返回文本。');
     if (selected()?.id === c.id) announceReply(m);
   }
-  if (state.selected === c.id) {
-    const thread = $('thread'), stick = thread.scrollHeight - thread.scrollTop - thread.clientHeight < 80;
-    const row = $('messages').lastElementChild;
-    if (row && row.dataset.id === m.id) updateAssistant(row,c,m);
-    if (stick) thread.scrollTop = thread.scrollHeight;
-    if (e.type === 'delta' || terminal) window.CognixChatSearch.sync();
+  const isCurrent = state.selected === c.id;
+  const reading = isCurrent && CognixThreadView.capture();
+  if (isCurrent) {
+    const row = document.getElementById('message-'+m.id);
+    if (row) updateAssistant(row,c,m);
   }
   if (terminal || recorded) {renderSidebar();syncSend();CognixTasks.sync();}
+  if (isCurrent) {
+    CognixThreadView.restore(c.id,reading);
+    if (e.type === 'delta' || terminal) window.CognixChatSearch.sync();
+  }
   if (terminal) {
     // The lease spans the final durable write, including attachment bookkeeping.
     completedLeases.set(current.id,{chatId:current.chatId,replyId:m.id});
@@ -1082,13 +1095,14 @@ async function startTurn(c,{text,attachments,previousId,retryQuestion,replay = f
     onError('消息和附件合计超过了 4 MB。');
     return;
   }
+  const startedAt = Date.now();
   const question = retryQuestion || {
-    id:uid(),parentId:previousId,role:'user',text:userText,files:attachments.map(f=>f.name),
+    id:uid(),parentId:previousId,role:'user',text:userText,startedAt,files:attachments.map(f=>f.name),
     ...(assistant && {nativeAssistant:assistant}),
     ...(queueId ? {queuedFrom:queueId} : {}),
     ...(attachments.length ? {attachments} : {}),
   };
-  const reply = {id:scheduledRunId ? 'result-'+scheduledRunId : uid(),parentId:question.id,role:'assistant',text:'',status:'pending',timeline:[],startedAt:Date.now(),citationScheme:1,harness:c.harness,
+  const reply = {id:scheduledRunId ? 'result-'+scheduledRunId : uid(),parentId:question.id,role:'assistant',text:'',status:'pending',timeline:[],startedAt,citationScheme:1,harness:c.harness,
     ...(startsWithoutMemory ? {privacyContextReset:true} : {}),
     ...(['search','report'].includes(research.mode) ? {research:{mode:research.mode,actions:[]}} : {}),
     taskWorkspace:c.cwd || projectFor(c)?.directory || (c.projectId ? '本机项目工作目录' : c.sideChat ? '本机旁聊工作目录' : '本机默认工作目录'),
@@ -1148,7 +1162,7 @@ async function startTurn(c,{text,attachments,previousId,retryQuestion,replay = f
   if (c === selected()) {
     const restoreInput = !previousId && fromComposer &&
       [document.body,$('prompt'),$('send')].includes(document.activeElement);
-    render();
+    render({followThread:fromComposer || replay});
     if (restoreInput) $('prompt').focus({preventScroll:true});
   } else {renderSidebar();CognixTasks.sync();}
   const request = {runId:id,chatId:c.id,harness:c.harness,prompt};
@@ -1203,12 +1217,11 @@ function wire() {
   window.CognixResearch.wire();
   document.addEventListener('cognix:language',() => {
     if (!selected()) return;
-    const thread = $('thread'), top = thread.scrollTop, focused = document.activeElement;
+    const focused = document.activeElement;
     const message = focused.closest('.message'), session = focused.closest('.session-row');
     const owner = message || session;
     const position = owner ? [...owner.querySelectorAll('button,a')].indexOf(focused) : -1;
     render();
-    thread.scrollTop = top;
     updateSidebarButton();
     if (!focused.isConnected) {
       const current = message ? document.getElementById(message.id) :

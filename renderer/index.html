@@ -39,6 +39,7 @@
   <link rel="stylesheet" href="./media-speech.css">
   <link rel="stylesheet" href="./media-realtime.css">
   <link rel="stylesheet" href="./shell.css">
+  <link rel="stylesheet" href="./thread-view.css">
   <link rel="stylesheet" href="./workspace-frame.css">
   <link rel="stylesheet" href="./home.css">
   <script defer src="./localization.js"></script>
@@ -94,6 +95,7 @@
   <script defer src="./media-speech.js"></script>
   <script defer src="./media-realtime.js"></script>
   <script defer src="./home.js"></script>
+  <script defer src="./thread-view.js"></script>
   <script defer src="./app.js"></script>
 </head>
 <body>
@@ -168,7 +170,10 @@
           <h1>今天想做点什么？</h1>
           <button type="button" id="welcomeContext" class="welcome-context" hidden><i aria-hidden="true"></i><span></span></button>
         </div>
-        <div id="thread" role="region" tabindex="-1" aria-keyshortcuts="F6" aria-label="对话内容" hidden><div id="messages" class="content-width"></div></div>
+        <div id="threadPane" hidden>
+          <div id="thread" role="region" tabindex="-1" aria-keyshortcuts="F6" aria-label="对话内容"><div id="messages" class="content-width"></div></div>
+          <button type="button" id="threadBottom" class="icon-btn" aria-controls="thread" aria-keyshortcuts="Control+End" hidden><i data-icon="arrow-down"></i><span>回到底部</span></button>
+        </div>
         <section class="compose-area content-width" aria-label="消息输入">
           <div id="notice" role="status" hidden></div>
           <div id="sideChatSource" hidden></div>

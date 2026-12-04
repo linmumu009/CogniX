@@ -97,6 +97,12 @@
 - **CogniX 实测**。在隔离 Electron 档案核对窗口边缘的提示、右键菜单、分组子菜单和输入选择器。浅色 1240×820 内容区的右键菜单向上避让，子菜单向右展开。深色 740×610 内容区、130% 界面缩放下，分组菜单向左缩窄，两级菜单保持可见。方向键和两次 Esc 可依次回到父项和对话，第三次关闭窄窗侧栏并归还焦点。另验收命令查询、键盘选中、背景点击、归档通知悬停或聚焦期间保留，以及消退后从「已归档」找回对话。
 - **复跑**。执行 `node scripts/verify-surfaces.cjs --screenshots`。预览输出到 `build/visual-v09/`，含工具提示、两级菜单、命令面板、归档反馈和窄窗选择器。[验收脚本](../scripts/verify-surfaces.cjs)
 
+## V10 搜索、项目、Space 与资料库验收
+
+- **参考证据**。本机 ChatGPT 26.1123.13983.0 的 `webview.asar` 包含 `searchThreads`、`searchResultsTitle`、`projectWorkspaceRoots`、`space.library.selectPage` 和 `library.emptyTrash.title`。这些资源用于核对搜索、项目、Space 和回收站的入口与状态。账号内的分组顺序、共享项目和云端资料库实际画面未查看。改造前的 CogniX 用独立 Electron 档案截取了平铺搜索、项目和资料库实图。
+- **CogniX 实测**。在浅色 1240×820 内容区搜索重复关键词，分别核对项目与普通对话、当前对话、置顶、归档和命中片段。用方向键浏览，再用 Enter 定位到归档回答内的第二处匹配。项目资料按名称排序，筛到零项后清除筛选并回到原列表，再打开指定文件。Space 按标题筛选，打开后核对页面正文。
+- **资料与窄窗**。资料库切换文件夹与收藏，预览指定资料，并从面包屑回到当前范围。键盘选中资料后保留焦点。深色 740×610 内容区、130% 缩放下将两份资料移入回收站，再选择并恢复这两份，原有回收站记录及收藏状态保持可见。另检查同尺寸下的项目和搜索。复跑 `node scripts/verify-collections.cjs --screenshots`，预览输出到 `build/visual-v10/`。[验收脚本](../scripts/verify-collections.cjs)
+
 ## 跨部分验收
 
 | 连续场景 | 每个部分负责的画面 |

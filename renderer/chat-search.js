@@ -96,25 +96,45 @@
 
   function openGlobal() {
     openModal(uiText('搜索对话'), body => {
-      const controls = element('div','global-search-tools');
+      const surface = element('div','global-search-surface');
+      const controls = element('div','global-search-tools collection-tools');
       const input = element('input','modal-input'); input.type = 'search';
       input.id = 'globalSearchInput'; input.placeholder = uiText('搜索标题或消息内容');
       input.setAttribute('aria-label',input.placeholder);
+      const field = element('div','collection-search');
+      field.append(CognixIcon('search'),input);
       const scope = element('select','modal-input'); scope.setAttribute('aria-label',uiText('搜索范围'));
       for (const [value,label] of [['all',uiText('所有对话')],['active',uiText('未归档')],['archived',uiText('已归档')]]) {
         scope.append(new Option(label,value));
       }
       const list = element('div','search-list');
+      list.setAttribute('role','region'); list.setAttribute('aria-label',uiText('搜索结果','Search results'));
       const feedback = element('div','global-search-status'); feedback.setAttribute('role','status');
-      controls.append(input,scope); body.append(controls,list,feedback);
+      controls.append(field,scope); surface.append(controls,feedback,list); body.append(surface);
       function filter() {
         const query = input.value.trim();
         list.replaceChildren(); list.scrollTop = 0; feedback.textContent = '';
         const chats = state.chats.filter(c => window.CognixHistory.hasHistory(c,files(c).length || jobsFor(c).length));
         const hits = globalHits(chats,query,scope.value);
-        let next = hits.next();
+        const sections = new Map();
+        const currentChatId = selected()?.id;
+        let next = hits.next(), shown = 0;
+        let markedCurrent = false;
+        function group(chat) {
+          const project = projectFor(chat);
+          const key = project?.id || '';
+          if (!sections.has(key)) {
+            const section = element('section','global-search-group');
+            const heading = element('h3','collection-group-heading');
+            heading.append(CognixIcon(project ? 'folder' : 'chat'),element('span','',project?.name || uiText('普通对话')));
+            section.setAttribute('aria-label',project?.name || uiText('普通对话'));
+            section.append(heading); list.append(section); sections.set(key,section);
+          }
+          return sections.get(key);
+        }
         function page() {
-          for (let i = 0; i < 50 && !next.done; i++, next = hits.next()) {
+          let first;
+          for (let i = 0; i < 50 && !next.done; i++, shown++, next = hits.next()) {
             const hit = next.value, {chat,message} = hit;
             const row = button('','session-search-result',() => {
               if (message && activeIn(chat.id) && !conversationPath(chat).some(m => m.id === message.id)) {
@@ -129,32 +149,49 @@
             if (hit.offset !== undefined) row.dataset.offset = hit.offset;
             const title = element('b','',chat.title);
             if (!message && query) {title.replaceChildren(); snippet(title,chat.title,hit.offset,hit.length,80);}
-            row.append(title);
+            const summary = element('span','global-search-summary'); summary.append(title);
+            if (chat.pinned) summary.append(element('span','collection-state',uiText('已置顶','Pinned')));
+            if (chat.archived) summary.append(element('span','collection-state archived',uiText('已归档')));
+            if (!markedCurrent && currentChatId === chat.id) {
+              row.setAttribute('aria-current','true'); markedCurrent = true;
+            }
+            row.append(summary);
             if (message) {
               const preview = element('span','global-search-excerpt');
               snippet(preview,hit.text,hit.offset,hit.length); row.append(preview);
             }
-            const labels = [projectFor(chat)?.name || uiText('普通对话'), provider(chat.harness).name];
-            if (chat.archived) labels.push(uiText('已归档'));
+            const labels = [provider(chat.harness).name];
             if (message) {
               labels.push(message.role === 'user' ? uiText('提问') : uiText('回答'));
               if (hit.otherVersion) labels.push(uiText('其他版本'));
-              labels.push('第 '+hit.number+' 处');
+              labels.push(uiText('第 '+hit.number+' 处','Match '+hit.number));
             }
-            row.append(element('small','',labels.join(' · ')));
-            list.append(row);
+            const metadata = element('small');
+            metadata.append(element('span','sr-only',(projectFor(chat)?.name || uiText('普通对话'))+' · '),labels.join(' · '));
+            row.append(metadata);
+            group(chat).append(row);
+            first ??= row;
           }
           if (!next.done) {
             const more = button(uiText('显示更多结果'),'dialog-btn',() => {
-              const previous = more.previousElementSibling;
-              more.remove(); page();
-              previous?.nextElementSibling?.focus();
+              more.remove(); page()?.focus();
             });
             list.append(more);
           }
+          feedback.textContent = next.done ? uiText(shown+' 条结果',shown+' results') :
+            uiText('已显示 '+shown+' 条结果','Showing '+shown+' results');
+          return first;
         }
         page();
-        if (!list.childElementCount) feedback.textContent = query ? uiText('没有匹配的结果。') : uiText('暂无聊天记录。');
+        if (!shown) {
+          feedback.textContent = '';
+          const empty = element('div','collection-empty'); empty.setAttribute('role','status');
+          empty.append(element('p','',query ? uiText('没有匹配的结果。') : uiText('暂无聊天记录。')));
+          if (query || scope.value !== 'all') empty.append(button(uiText('清除筛选','Clear filters'),'dialog-btn',() => {
+            input.value = ''; scope.value = 'all'; filter(); input.focus();
+          }));
+          list.append(empty);
+        }
       }
       input.addEventListener('input',filter); scope.addEventListener('change',filter);
       body.addEventListener('keydown',event => {
@@ -164,9 +201,19 @@
       });
       input.addEventListener('keydown',event => {
         if (event.isComposing) return;
-        const first = list.querySelector('button');
+        const first = list.querySelector('.session-search-result');
         if (event.key === 'ArrowDown' && first) {event.preventDefault(); first.focus();}
         if (event.key === 'Enter' && first) {event.preventDefault(); first.click();}
+      });
+      list.addEventListener('keydown',event => {
+        if (event.isComposing || !['ArrowDown','ArrowUp','Home','End'].includes(event.key)) return;
+        const rows = [...list.querySelectorAll('.session-search-result')];
+        const index = rows.indexOf(event.target);
+        if (index < 0) return;
+        event.preventDefault();
+        const target = event.key === 'Home' ? rows[0] : event.key === 'End' ? rows.at(-1) :
+          event.key === 'ArrowDown' ? rows[index+1] || rows[index] : rows[index-1] || input;
+        target.focus();
       });
       filter();
     });

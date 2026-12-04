@@ -35,6 +35,11 @@
     search.placeholder = uiText('搜索资料名称或文件夹');
     search.setAttribute('aria-label', search.placeholder);
     search.value = query;
+    const field = node('div','collection-search'); field.append(window.CognixIcon('search'),search);
+    const order = node('select','library-select');
+    order.setAttribute('aria-label',uiText('排序资料','Sort library items'));
+    order.append(new Option(uiText('最近添加','Recently added'),'recent'),new Option(uiText('名称 A–Z','Name A–Z'),'name'));
+    const tools = node('div','collection-tools'); tools.append(field,order);
     const filters = node('div', 'library-filters');
     const scopeButtons = new Map();
     const scopes = node('div', 'library-scopes');
@@ -58,11 +63,42 @@
     createForm.append(folderName, create);
     const status = node('div', 'library-status');
     status.setAttribute('role', 'status');
+    const path = node('nav','collection-path'); path.setAttribute('aria-label',uiText('当前位置','Current location'));
+    const summary = node('p','collection-summary'); summary.setAttribute('role','status');
+    const selection = node('div','library-selection'); selection.hidden = true;
+    const selectedCount = node('span'); selectedCount.setAttribute('role','status');
+    const selectAll = button(uiText('选择当前结果','Select visible'),'library-link',() => {
+      for (const id of visibleIds) checked.add(id);
+      render();
+    });
+    const clearSelection = button(uiText('取消选择','Clear selection'),'library-link',() => {checked.clear(); render();});
+    const bulk = button('','dialog-btn',() => act(async () => {
+      const operationScope = scope;
+      const type = operationScope === 'trash' ? 'restore' : 'trash';
+      const ids = [...checked];
+      let completed = 0;
+      try {
+        for (const id of ids) {
+          data = await api.libraryChange({type,id}); checked.delete(id); completed++;
+        }
+        status.textContent = uiText('已处理 '+completed+' 项资料。','Updated '+completed+' library items.');
+      } finally {
+        if (dialog.open) {
+          const restoreFocus = scope === operationScope && selecting && document.activeElement === bulk;
+          render();
+          if (restoreFocus && bulk.disabled) selectMode.focus();
+        }
+      }
+    }));
+    selection.append(selectedCount,selectAll,clearSelection,bulk);
+    const selectMode = button(uiText('多选','Select items'),'library-link',() => {
+      selecting = !selecting; checked.clear(); render();
+    });
     const list = node('div', 'library-list');
     list.setAttribute('role', 'list');
     list.setAttribute('aria-label', uiText('资料列表'));
-    filters.append(scopes, folders, newFolder);
-    body.append(search, filters, createForm, status, list);
+    filters.append(scopes, folders, newFolder, selectMode);
+    body.append(tools, filters, createForm, path, summary, selection, status, list);
     dialog.append(header, body);
     document.body.append(dialog);
 
@@ -72,9 +108,11 @@
       [CognixQuizModel.format,{kind:'quiz',type:uiText('测验','Quiz'),
         label:uiText('继续测验','Continue quiz'),model:CognixQuizModel,open:window.CognixQuiz.fromLibrary}],
     ]);
-    let data = {folders:[], items:[]}, scope = 'all', expanded = null, busy = false;
+    let data = {folders:[], items:[]}, scope = 'all', expanded = null, busy = false, selecting = false;
+    let visibleIds = [];
+    const checked = new Set();
     for (const [key, label] of [['all',uiText('全部')], ['favorites',uiText('收藏')], ['trash',uiText('回收站')]]) {
-      const control = button(label, 'library-scope', () => { scope = key; expanded = null; render(); });
+      const control = button(label, 'library-scope', () => { scope = key; expanded = null; checked.clear(); render(); });
       scopes.append(control);
       scopeButtons.set(key, control);
     }
@@ -99,11 +137,33 @@
           && (!folders.value || folders.value === (item.folderId || 'unfiled'))
           && (!term || item.name.toLocaleLowerCase().includes(term) || place.toLocaleLowerCase().includes(term));
       });
+      if (order.value === 'name') items.sort((a,b) => a.name.localeCompare(b.name));
+      visibleIds = items.map(item => item.id);
+      const visible = new Set(visibleIds);
+      for (const id of checked) if (!visible.has(id)) checked.delete(id);
+      path.replaceChildren(window.CognixIcon(scope === 'trash' ? 'trash' : 'library'));
+      const scopeName = scopeButtons.get(scope).textContent;
+      if (folders.value) {
+        path.append(button(scopeName,'library-link',() => {folders.value = ''; render(); folders.focus();}),window.CognixIcon('chevron-right'));
+      }
+      const location = node('span','',folders.value ? folders.selectedOptions[0].textContent : scopeName);
+      location.setAttribute('aria-current','page'); path.append(location);
+      summary.textContent = uiText(items.length+' 项资料',items.length+' library items');
+      selectMode.setAttribute('aria-pressed',String(selecting));
+      selection.hidden = !selecting;
+      selectedCount.textContent = uiText('已选 '+checked.size+' 项',checked.size+' selected');
+      selectAll.disabled = checked.size === items.length;
+      clearSelection.disabled = bulk.disabled = !checked.size;
+      bulk.textContent = scope === 'trash' ? uiText('恢复所选','Restore selected') : uiText('移入回收站（所选）','Move selected to trash');
       if (!items.length) {
         const empty = term || folders.value ? uiText('没有匹配的资料。') : scope === 'trash' ? uiText('回收站是空的。') :
           scope === 'favorites' ? uiText('还没有收藏的资料。') : uiText('可以保存附件、闪卡和测验。',
             'Save attachments, flashcards, and quizzes here.');
-        list.append(node('p', 'library-empty', empty));
+        const panel = node('div','collection-empty'); panel.append(node('p','',empty));
+        if (term || folders.value) panel.append(button(uiText('清除筛选','Clear filters'),'dialog-btn',() => {
+          search.value = ''; folders.value = ''; render(); search.focus();
+        }));
+        list.append(panel);
       }
       for (const item of items) list.append(rowFor(item, names.get(item.folderId) || uiText('未归类')));
       if (focusKey) {
@@ -129,6 +189,8 @@
     function rowFor(item, place) {
       const row = node('div', 'library-item');
       row.setAttribute('role', 'listitem');
+      row.dataset.itemId = item.id;
+      row.dataset.selected = String(checked.has(item.id));
       const top = node('div', 'library-item-top');
       const action = (label, style, key, fn) => {
         const b = button(label, style, fn);
@@ -139,7 +201,16 @@
       const study = item.kind === 'text' && studyTypes.get(item.format);
       const name = node('strong', '', study ? item.name.slice(0,-(item.format.length+1)) : item.name);
       info.append(name, node('small', '', [study?.type || item.format?.toUpperCase(), place].filter(Boolean).join(' · ')));
-      top.append(info);
+      if (selecting) {
+        const check = node('input','library-check'); check.type = 'checkbox';
+        check.checked = checked.has(item.id);
+        check.setAttribute('aria-label',uiText('选择 '+item.name,'Select '+item.name));
+        check.dataset.libraryKey = item.id+'/select';
+        check.onchange = () => {if (check.checked) checked.add(item.id); else checked.delete(item.id); render();};
+        top.append(check);
+      }
+      const icon = node('span','collection-item-icon'); icon.append(window.CognixIcon(item.trashed ? 'trash' : item.kind === 'image' ? 'image' : 'file'));
+      top.append(icon,info);
       row.append(top);
       if (item.trashed) {
         top.append(action(uiText('恢复'), 'library-use', 'restore', () => act(() => change({type:'restore', id:item.id}))));
@@ -225,15 +296,14 @@
         newFolder.focus();
       });
     };
-    search.oninput = render;
-    folders.onchange = render;
+    search.oninput = folders.onchange = order.onchange = () => {list.scrollTop = 0; render();};
     dialog.addEventListener('close', () => dialog.remove(), {once:true});
     dialog.showModal();
     search.focus();
-    status.textContent = uiText('正在读取资料库…');
     act(async () => {
+      status.textContent = uiText('正在读取资料库…');
       data = await api.libraryList();
-      if (dialog.open) render();
+      if (dialog.open) {status.textContent = ''; render();}
     });
   }
   window.CognixLibrary = {open};

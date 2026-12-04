@@ -1,0 +1,239 @@
+/* Search, projects/Space and the library use the same browsing controls. */
+.collection-tools {
+  display: grid;
+  grid-template-columns: minmax(0,1fr) minmax(0,auto);
+  gap: var(--space-2);
+  align-items: center;
+  min-width: 0;
+}
+.collection-search {position: relative; min-width: 0}
+.collection-search > svg {
+  position: absolute;
+  inset-inline-start: 11px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--muted);
+  width: var(--icon-size);
+  height: var(--icon-size);
+  pointer-events: none;
+}
+.collection-search .modal-input {
+  display: block;
+  min-width: 0;
+  margin: 0;
+  padding-inline-start: 34px;
+}
+.collection-tools > select {
+  width: auto;
+  min-width: 0;
+  max-width: 12em;
+  margin: 0;
+  padding: 8px;
+  min-height: 36px;
+  border: 1px solid var(--work-field-line);
+  border-radius: var(--control-radius);
+  background: var(--work-field);
+  color: var(--ink);
+  font: inherit;
+  font-size: var(--type-control);
+}
+.collection-tools > select:hover {border-color: var(--focus-ring)}
+.collection-path {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  column-gap: 6px;
+  color: var(--muted);
+  font-size: var(--type-caption);
+}
+.collection-path > svg {width: 14px; height: 14px; flex: none}
+.collection-path button {min-width: 0; padding-inline: 3px; overflow-wrap: anywhere}
+.collection-path [aria-current] {color: var(--ink); font-weight: 630; overflow-wrap: anywhere}
+.collection-summary, .global-search-status:not(:empty) {
+  margin: 0;
+  padding: 9px 2px 5px;
+  color: var(--muted);
+  font-size: var(--type-caption);
+}
+.collection-empty {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-2);
+  padding: 20px var(--space-3);
+  margin: 5px 0;
+  border: 1px dashed var(--work-field-line);
+  border-radius: var(--control-radius);
+  background: var(--work-quiet);
+  text-align: center;
+  color: var(--muted);
+}
+.collection-empty p {margin: 0; line-height: 1.5}
+.collection-state {
+  display: inline-block;
+  padding: 2px 6px;
+  border: 1px solid transparent;
+  border-radius: 5px;
+  background: var(--work-selected);
+  color: var(--ink);
+  font-size: var(--type-caption);
+  font-weight: 600;
+}
+.collection-state.archived {border-color: var(--line); background: var(--work-quiet); color: var(--muted)}
+.collection-item-icon {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 31px;
+  height: 31px;
+  border: 1px solid var(--line);
+  border-radius: var(--control-radius);
+  background: var(--work-quiet);
+  color: var(--teal);
+}
+.collection-item-icon svg {width: var(--icon-size); height: var(--icon-size)}
+.collection-list {min-width: 0; padding: 3px}
+
+#modal:has(.global-search-surface) {width: min(690px,calc(100% - 24px))}
+:is(#modal:has(.global-search-surface),.project-dialog,.library-dialog) > .modal-head {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--surface);
+}
+.global-search-surface .search-list {
+  max-height: min(52dvh,max(105px,calc(86dvh - 170px)),460px);
+  padding: 3px;
+  scrollbar-width: thin;
+}
+.global-search-group + .global-search-group {margin-top: 12px}
+.collection-group-heading {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 4px;
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--line);
+  font-size: var(--type-caption);
+  font-weight: 650;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+.collection-group-heading svg {width: 14px; height: 14px; flex: none; color: var(--teal)}
+.global-search-summary {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 3px 7px;
+  width: 100%;
+}
+.global-search-surface .session-search-result {
+  gap: 3px;
+  padding: 8px 9px;
+  border-inline-start: 2px solid transparent;
+  border-radius: var(--control-radius);
+  overflow-wrap: anywhere;
+}
+.global-search-surface .session-search-result[aria-current=true] {
+  border-inline-start-color: var(--teal);
+  background: var(--work-quiet);
+}
+.global-search-surface .session-search-result:is(:hover,:focus-visible) {background: var(--work-hover)}
+.global-search-surface .session-search-result b {white-space: normal; font-size: var(--type-control)}
+.global-search-surface .session-search-result small {font-size: var(--type-caption)}
+.global-search-excerpt {color: var(--ink)}
+.global-search-surface .session-search-result mark {
+  color: var(--ink);
+  background: var(--work-selected);
+  text-decoration: underline;
+  text-decoration-color: var(--teal);
+  text-underline-offset: 2px;
+}
+
+.project-dialog {width: min(740px,calc(100% - 24px))}
+.project-overview {
+  display: flex;
+  gap: var(--space-3);
+  align-items: center;
+  flex-wrap: wrap;
+  margin: 0 0 9px;
+  padding: 9px;
+  border: 1px solid var(--line);
+  border-radius: var(--control-radius);
+  background: var(--work-quiet);
+}
+.project-overview-info {flex: 1; min-width: 95px}
+.project-overview .project-actions {flex: none; max-width: 100%}
+.project-overview h3 {margin: 0; font-size: var(--type-heading); overflow-wrap: anywhere}
+.project-overview .project-path {margin: 3px 0 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis}
+.project-details > .collection-path {margin: -6px 0 7px}
+.project-dialog .project-pane {max-height: none; overflow: visible}
+.project-pane .collection-list {max-height: 36dvh; overflow: auto; scrollbar-width: thin}
+.project-dialog .project-select {border-color: var(--work-field-line)}
+.project-section:hover {background: var(--work-hover)}
+.project-row {min-width: 0; padding: 5px 4px; flex-wrap: wrap; border-color: var(--line)}
+.project-row .project-item-title {flex: 1 1 130px}
+.project-row .project-item-title:hover {background: var(--work-hover)}
+
+.library-dialog {width: min(750px,calc(100% - 24px))}
+.library-dialog .library-filters {margin: 10px 0 6px; gap: 5px}
+.library-dialog .library-scopes {background: var(--work-quiet); border: 1px solid var(--line)}
+.library-dialog .library-scope {border-block-end: 2px solid transparent}
+.library-dialog .library-scope:hover {background: var(--work-hover)}
+.library-dialog .library-scope[aria-pressed=true] {
+  background: var(--surface);
+  border-block-end-color: var(--teal);
+  color: var(--ink);
+  box-shadow: none;
+}
+.library-dialog .library-select {border-color: var(--work-field-line)}
+.library-dialog .library-list {padding: 3px; max-height: 40dvh}
+.library-dialog .library-item {
+  border: 1px solid var(--line);
+  border-radius: var(--control-radius);
+  padding: 6px;
+  margin-bottom: 5px;
+}
+.library-dialog .library-item[data-selected=true] {
+  border-color: var(--teal);
+  background: var(--work-selected);
+}
+.library-item-top {flex-wrap: wrap; gap: 5px}
+.library-info {flex: 1 1 105px}
+.library-check {flex: none; margin: 0 3px; width: 15px; height: 15px; accent-color: var(--teal)}
+.library-selection {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px;
+  padding: 5px;
+  margin: 3px 0 5px;
+  border: 1px solid var(--line);
+  border-radius: var(--control-radius);
+  background: var(--work-quiet);
+  color: var(--ink);
+  font-size: var(--type-caption);
+}
+.library-selection > span {margin-inline-end: auto; padding-inline: 4px; font-weight: 650}
+.library-dialog .library-link[aria-pressed=true] {background: var(--work-selected); box-shadow: inset 0 -2px var(--teal)}
+.library-dialog .library-link:disabled {opacity: .6}
+.library-dialog .library-link:hover:enabled {background: var(--work-hover)}
+
+@media (max-width: 520px) {
+  .library-body, .project-body {padding: 12px}
+  .project-row .project-item-title {flex-basis: 100px}
+  .collection-list, .global-search-surface .search-list, .library-dialog .library-list {
+    max-height: 36dvh;
+  }
+}
+@media (max-width: 600px) {
+  .project-pane .collection-list {max-height: none; overflow: visible}
+}
+@media (max-width: 350px) {
+  .collection-tools {grid-template-columns: minmax(0,1fr)}
+  .collection-tools > select {justify-self: start}
+}
+@media (forced-colors: active) {
+  .collection-state, .collection-empty {border-color: CanvasText}
+  .library-dialog .library-item[data-selected=true],
+  .global-search-surface .session-search-result[aria-current=true] {outline: 1px solid Highlight}
+}

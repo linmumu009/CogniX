@@ -236,6 +236,7 @@
     status.setAttribute('role', 'status');
     body.append(toolbar, details, footer, status);
     let catalog, currentId = activeId, section = copyDraft ? 'pages' : 'materials', revision = 0;
+    const views = {materials:{query:'',sort:'default'},pages:{query:'',sort:'default'}};
     const current = () => catalog?.projects.find(project => project.id === currentId);
 
     function accept(snapshot) {
@@ -405,6 +406,42 @@
       });
     }
 
+    function collection(pane, items, renderItem, emptyMessage) {
+      const view = views[section];
+      const isPages = section === 'pages';
+      const tools = element('div','collection-tools');
+      const field = element('div','collection-search');
+      const input = element('input','modal-input'); input.type = 'search';
+      input.placeholder = isPages ? uiText('筛选 Space 页面','Filter Space pages') : uiText('筛选项目资料','Filter project materials');
+      input.setAttribute('aria-label',input.placeholder);
+      input.value = view.query; field.append(CognixIcon('search'),input);
+      const order = element('select','project-select');
+      order.setAttribute('aria-label',uiText('排序项目内容','Sort project contents'));
+      order.append(new Option(isPages ? uiText('最近更新','Recently updated') : uiText('项目顺序','Project order'),'default'),
+        new Option(uiText('名称 A–Z','Name A–Z'),'name'));
+      order.value = view.sort; tools.append(field,order);
+      const summary = element('p','collection-summary'); summary.setAttribute('role','status');
+      const list = element('div','collection-list');
+      pane.append(tools,summary,list);
+      function update() {
+        const term = view.query.trim().toLocaleLowerCase();
+        const visible = items.filter(item => !term || item.searchText.toLocaleLowerCase().includes(term));
+        if (view.sort === 'name') visible.sort((a,b) => a.label.localeCompare(b.label));
+        summary.textContent = uiText(visible.length+' 项',''+visible.length+' items');
+        list.replaceChildren(); list.scrollTop = 0;
+        if (visible.length) {for (const item of visible) list.append(renderItem(item)); return;}
+        const empty = element('div','collection-empty');
+        empty.append(element('p','',term ? uiText('没有匹配的项目内容。','No matching project items.') : emptyMessage));
+        if (term) empty.append(button(uiText('清除筛选','Clear filters'),'dialog-btn',() => {
+          input.value = view.query = ''; update(); input.focus();
+        }));
+        list.append(empty);
+      }
+      input.oninput = () => {view.query = input.value; update();};
+      order.onchange = () => {view.sort = order.value; update();};
+      update();
+    }
+
     async function renderMaterials(project, pane, token) {
       const loading = element('p', 'modal-note', uiText('正在读取资料…'));
       pane.append(loading);
@@ -437,21 +474,28 @@
         };
         const controls = element('div', 'project-actions');
         controls.append(upload, add, file); pane.append(controls);
-        if (!project.materialIds.length) pane.append(element('p', 'project-empty', uiText('将文件加入项目后，各段项目对话都可以选用。')));
         const byId = new Map(items.map(item => [item.id, item]));
-        for (const id of project.materialIds) {
+        const entries = project.materialIds.map(id => {
           const item = byId.get(id);
+          const label = item?.name || uiText('资料已不可用');
+          return {id,item,label,searchText:[label,item?.format].join(' ')};
+        });
+        collection(pane,entries,({id,item,label}) => {
           const row = element('div', 'project-row');
           const available = item && !item.trashed;
-          const name = available ? button(item.name, 'project-item-title', () => previewMaterial(item))
-            : element('span', 'project-item-title', item ? item.name + '（在回收站）' : uiText('资料已不可用'));
+          const name = available ? button(label, 'project-item-title', () => previewMaterial(item))
+            : element('span', 'project-item-title', label);
+          const tile = element('span','collection-item-icon'); tile.append(CognixIcon('file'));
+          row.append(tile,name);
+          if (item?.trashed) row.append(element('span','collection-state archived',uiText('在回收站','In trash')));
+          if (item?.favorite && available) row.append(element('span','collection-state',uiText('已收藏','Favorite')));
           const unlink = button(uiText('移出项目'), 'library-link', async () => {
             unlink.disabled = true;
             try { await change({type:'unlinkMaterial', projectId:project.id, materialId:id}); render(); }
             catch (error) { status.textContent = errorText(error); unlink.disabled = false; }
           });
-          row.append(name, unlink); pane.append(row);
-        }
+          row.append(unlink); return row;
+        },uiText('将文件加入项目后，各段项目对话都可以选用。'));
       } catch (error) {
         if (revision === token) {
           loading.textContent = errorText(error);
@@ -465,17 +509,17 @@
       tools.append(button(uiText('新建页面'), 'dialog-btn', () => editPage(project)),
         button(uiText('打开白板'), 'dialog-btn', () => window.CognixWhiteboard.open(project.id)));
       pane.append(tools);
-      if (!project.pages.length) pane.append(element('p', 'project-empty', uiText('新建页面，或在项目对话的一条回答下选择「保存为项目来源」。')));
-      for (const page of project.pages) {
+      collection(pane,project.pages.map(page => ({page,label:page.title,searchText:[page.title,page.source?.chatTitle].join(' ')})), ({page}) => {
         const row = element('div', 'project-row');
+        const tile = element('span','collection-item-icon'); tile.append(CognixIcon('file'));
         const title = button('', 'project-item-title', () => editPage(project, page));
         title.append(element('strong', '', page.title), element('small', '', page.source
           ? '来源对话 · ' + page.source.chatTitle : '更新于 ' + new Date(page.updatedAt).toLocaleDateString()));
-        row.append(title,button(uiText('分享页面','Share page'),'library-link',
+        row.append(tile,title,button(uiText('分享页面','Share page'),'library-link',
           ()=>window.CognixCollaboration.share({kind:'page',id:project.id,page:page.id,version:page.version})));
         if (page.source) row.append(button(uiText('查看原回答'), 'library-link', () => goToSource(page.source, null, status)));
-        pane.append(row);
-      }
+        return row;
+      },uiText('新建页面，或在项目对话的一条回答下选择「保存为项目来源」。'));
     }
 
     function render() {
@@ -491,10 +535,26 @@
         details.append(element('p', 'project-empty', uiText('创建项目，让多段对话共用资料、指令和 Space 页面。')));
         return;
       }
+      const overview = element('div','project-overview');
+      const tile = element('span','collection-item-icon'); tile.append(CognixIcon('folder'));
+      const info = element('div','project-overview-info');
+      const title = element('h3','',project.name);
+      info.append(title);
+      if (project.directory) {
+        const directory = element('p','project-path',project.directory);
+        directory.title = project.directory; info.append(directory);
+      }
+      overview.append(tile,info);
+      const breadcrumb = element('nav','collection-path'); breadcrumb.setAttribute('aria-label',uiText('当前位置','Current location'));
+      const projectName = button(project.name,'library-link',() => picker.focus());
+      const currentSection = element('span','',section === 'pages' ? uiText('Space 页面') : uiText('共享资料'));
+      currentSection.setAttribute('aria-current','page');
+      breadcrumb.append(projectName,CognixIcon('chevron-right'),currentSection);
       const actions = element('div', 'project-actions');
       actions.append(button(uiText('进入项目对话'), 'dialog-btn primary', () => enter(project.id)),
         button(uiText('项目设置'), 'dialog-btn', () => settings(project)),
         button(uiText('分享项目','Share project'),'dialog-btn',()=>window.CognixCollaboration.share({kind:'project',id:project.id})));
+      overview.append(actions);
       const sections = element('div', 'project-sections');
       sections.setAttribute('role', 'group'); sections.setAttribute('aria-label', uiText('项目内容'));
       for (const [id, label, count] of [['materials',uiText('共享资料'),project.materialIds.length], ['pages',uiText('Space 页面'),project.pages.length]]) {
@@ -504,12 +564,16 @@
       }
       const pane = element('section', 'project-pane');
       pane.setAttribute('aria-label', section === 'pages' ? uiText('Space 页面') : uiText('共享资料'));
-      details.append(actions, sections, pane);
+      details.append(overview,sections,breadcrumb,pane);
       if (section === 'pages') renderPages(project, pane); else void renderMaterials(project, pane, token);
       if (focusedSection) sections.querySelector('[aria-pressed=true]').focus({preventScroll:true});
     }
 
-    picker.onchange = () => { currentId = picker.value; render(); };
+    picker.onchange = () => {
+      currentId = picker.value;
+      for (const view of Object.values(views)) view.query = '';
+      render();
+    };
     async function load() {
       try {
         const snapshot = await api.projectsList();

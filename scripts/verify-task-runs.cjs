@@ -12,6 +12,8 @@ const fromTests = createRequire(path.resolve(process.env.COGNIX_PLAYWRIGHT_ROOT 
 const {_electron} = fromTests('playwright');
 const {expect} = fromTests('playwright/test');
 const wait = {timeout:30000};
+const visual = process.argv.includes('--visual');
+const previewDir = path.join(root,'build','visual-v12');
 
 async function verify() {
   const temp = await fs.realpath(os.tmpdir());
@@ -20,7 +22,8 @@ async function verify() {
   const exe = process.env.COGNIX_REVIEW_EXE;
   const codexHome = path.join(profile,'cli-home');
   const qwenRoot = path.resolve(process.env.COGNIX_VERIFY_QWEN_DIR || path.join(root,'build/provider-test-harnesses'),'qwen');
-  const names = {ALLOW:'并行运行 A',DENY:'并行运行 B',ASK:'工具追问',SUB:'上游子任务',WAIT:'一次性 CLI 排队',CANCEL:'停止与恢复',FAIL:'失败与重试',EXIT:'退出时正在运行'};
+  const names = {ALLOW:'并行运行 A',DENY:'并行运行 B',ASK:'工具追问',SUB:'上游子任务',WAIT:'一次性 CLI 排队',CANCEL:'停止与恢复',
+    ABORT:'停止等待中的请求',FAIL:'失败与重试',BACKGROUND:'后台错误通知',EXIT:'退出时正在运行'};
   let app,win,stage='setup';
   const errors = [];
   const step = name => {stage=name; console.log('Checking '+name);};
@@ -40,6 +43,27 @@ async function verify() {
     return page.locator('#taskDialog');
   };
   const closed = async (page=win) => {await page.locator('#closeTasks').click();};
+  const latestRun = () => win.locator('.run-activity:not([hidden])').last();
+  const requestCard = dialog => dialog.locator('.task-step[data-kind=approval]').last();
+  async function size(width,height) {
+    const handle=await app.browserWindow(win);
+    try {await handle.evaluate((window,dimensions)=>window.setContentSize(...dimensions),[width,height]);}
+    finally {await handle.dispose();}
+  }
+  async function shot(name) {
+    if (!visual) return;
+    await fs.mkdir(previewDir,{recursive:true});
+    const handle=await app.browserWindow(win);
+    try {
+      await handle.evaluate(async (window,destination) => {
+        const image = await window.webContents.capturePage(undefined,{stayHidden:true,stayAwake:true});
+        if (image.isEmpty()) throw new Error('No Electron frame to capture');
+        await process.getBuiltinModule('node:fs/promises').writeFile(destination,image.toPNG());
+      },path.join(previewDir,name+'.png'));
+    } finally {
+      await handle.dispose();
+    }
+  }
   const count = key => gateway.counts.get(key) || 0;
   const log = (key,field) => (gateway.calls.filter(c => c.scenario === key).at(-1) || {})[field];
   const notification = (id,reason) => expect.poll(()=>app.evaluate((_,target)=>
@@ -61,7 +85,7 @@ async function verify() {
     await fs.writeFile(path.join(shim,'distribution.json'),JSON.stringify(qwenDist));
     await fs.writeFile(path.join(shim,'launch.cjs'),'require('+JSON.stringify(path.join(qwenRoot,'launch.cjs'))+');');
     await fs.mkdir(codexHome);
-    await fs.writeFile(path.join(profile,'desktop-navigation.json'),JSON.stringify({hotkey:'',tray:true,notifications:true}));
+    await fs.writeFile(path.join(profile,'desktop-navigation.json'),JSON.stringify({theme:'light',language:'zh-CN',hotkey:'',tray:true,notifications:true}));
     await launch();
     const provider = await win.evaluate(draft=>window.cognix.providers.save(draft),{
       id:'run-fixture',name:'验收模型',protocol:'openai-responses',baseUrl:gateway.baseUrl,apiKey:gateway.apiKey,
@@ -81,8 +105,21 @@ async function verify() {
       SystemNavigation.prototype.notify=function(id,title,reason) {globalThis.taskTestNotifications.push({id,reason});return true;};
     });
     step('single-window parallel Codex runs');
+    await size(1240,820);
     await send('ALLOW');await expect.poll(()=>count('ALLOW'),wait).toBe(2);
+    const fold = latestRun().locator('summary');
+    await expect(fold).toHaveAttribute('data-state','pending');
+    await fold.focus();await win.keyboard.press('Enter');
+    await expect(latestRun().locator('.run-recent')).toBeVisible();
+    await expect(fold).toBeFocused();
+    const elapsed=fold.locator('.task-elapsed');
+    const initial=await elapsed.textContent();
+    await expect(elapsed).not.toHaveText(initial);
+    await shot('01-running');
     await send('DENY');await waiting('DENY','approval');
+    await expect(latestRun().locator('summary')).toHaveAttribute('data-state','waiting');
+    await latestRun().locator('summary').press('Enter');
+    await expect(latestRun().locator('.run-recent [data-state=waiting]')).toBeVisible();
     gateway.release('ALLOW');await waiting('ALLOW','approval');
     await expect(win.locator('#taskCount')).toContainText('2 待处理',wait);
     await notification('ALLOW','approval');
@@ -92,20 +129,39 @@ async function verify() {
     await closed();
     const d=await detail();
     await expect(d).toContainText('核对测试输出');await expect(d).toContainText('cognix-approval-test.txt');
-    await btn('拒绝本次',d).click();await expect(d).toContainText('已拒绝本次',wait);await closed();
+    const request = requestCard(d);
+    await expect(request.locator('summary')).toBeFocused();
+    await expect(request.locator('.task-detail')).toBeVisible();
+    await request.locator('summary').press('Space');
+    await expect(btn('拒绝本次',request)).toBeHidden();
+    await request.locator('summary').press('Space');
+    await expect(btn('允许本次',request)).toBeVisible();
+    await shot('02-waiting');
+    await btn('拒绝本次',request).press('Enter');
+    await expect(request.locator('.task-step-state')).toHaveText('已拒绝本次',wait);
+    await expect(request.locator('[data-decision]')).toHaveCount(0);
+    await expect(request.locator('.task-detail')).toContainText('cognix-approval-test.txt');
     await waitStatus('DENY','done');
+    await expect(d.locator('.task-meta')).toHaveAttribute('data-state','done');
+    await expect(d.locator('.task-meta .task-elapsed')).not.toHaveAttribute('data-start',/.+/);
+    await shot('03-denied-complete');
+    await win.keyboard.press('Escape');
+    await expect(latestRun().getByRole('button',{name:'运行记录'})).toBeFocused();
     assert.match(JSON.stringify(log('DENY','outputs').at(-1).output),/rejected by user/i);
     const marker=path.join(profile,'workspace','cognix-approval-test.txt');
     await assert.rejects(fs.access(marker));
     step('peer-window approval and turn guidance');
     await choose('ALLOW');
+    await expect(latestRun().locator('summary')).toHaveAttribute('data-state','waiting');
+    await expect(latestRun().locator('.run-recent [data-state=waiting]')).toBeVisible();
     const opened=app.waitForEvent('window');await win.keyboard.press('Control+Shift+n');
     const peer=await opened;await expect(peer.locator('html')).toHaveAttribute('data-window-kind','window',wait);
     await peer.locator('#prompt').fill('VERIFY_GUIDE_IN_SAME_TURN');
     await peer.locator('#steerTurn').click();
     await expect.poll(async()=> (await current('ALLOW')).timeline.some(item=>item.kind==='steer'),wait).toBe(true);
     const pd=await detail(peer);await btn('允许本次',pd).click();
-    await expect(pd).toContainText('已允许本次',wait);await closed(peer);
+    await expect(requestCard(pd).locator('.task-step-state')).toHaveText('已允许本次',wait);
+    await expect(requestCard(pd).locator('[data-decision]')).toHaveCount(0);await closed(peer);
     await waitStatus('ALLOW','done');
     assert.match(JSON.stringify(log('ALLOW','outputs').at(-1).output),/Exit code: 0[\s\S]*COGNIX_SAFE_APPROVAL/);
     assert.ok(gateway.calls.some(c=>c.scenario==='ALLOW' && c.userText.includes('VERIFY_GUIDE_IN_SAME_TURN')));
@@ -115,10 +171,35 @@ async function verify() {
     await send('ASK');await expect.poll(()=>count('ASK'),wait).toBe(1);
     await choose('DENY');gateway.release('ASK');await waiting('ASK','question');
     await notification('ASK','question');await choose('ASK');
+    await size(740,610);
+    await win.evaluate(() => window.cognix.desktop.update({theme:'dark',fontSize:'extra-large'}));
+    await expect(win.locator('html')).toHaveAttribute('data-color-theme','dark');
+    await expect(win.locator('html')).toHaveAttribute('data-font-size','extra-large');
     const question=await detail();
-    await question.getByLabel('请选择验收颜色').fill('蓝色');await btn('提交答复',question).click();
-    await expect(question).toContainText('已答复',wait);await closed();await waitStatus('ASK','done');
+    await expect(question.locator('.task-question-count')).toHaveText('问题 1 / 2');
+    await expect(question.getByLabel('请选择报告视图')).toBeHidden();
+    await question.getByLabel('请选择验收颜色').fill('蓝色');
+    await btn('下一题',question).press('Enter');
+    await expect(question.getByLabel('请选择报告视图')).toBeFocused();
+    await question.getByLabel('请选择报告视图').fill('明细');
+    await btn('上一题',question).press('Enter');
+    await expect(question.getByLabel('请选择验收颜色')).toHaveValue('蓝色');
+    await btn('下一题',question).press('Enter');
+    await expect(question.getByLabel('请选择报告视图')).toHaveValue('明细');
+    const panel = await question.boundingBox();
+    const action = await btn('提交答复',question).boundingBox();
+    assert.ok(panel && action && action.x >= panel.x && action.x+action.width <= panel.x+panel.width &&
+      action.y >= panel.y && action.y+action.height <= panel.y+panel.height,'question navigation fits the narrow dialog');
+    await shot('04-dark-question');
+    await btn('提交答复',question).press('Enter');
+    await expect(question).toContainText('已答复',wait);
+    await win.keyboard.press('Escape');
+    await expect(latestRun().getByRole('button',{name:'运行记录'})).toBeFocused();
+    await waitStatus('ASK','done');
     assert.match(JSON.stringify(log('ASK','outputs').at(-1).output),/蓝色/);
+    assert.match(JSON.stringify(log('ASK','outputs').at(-1).output),/明细/);
+    await win.evaluate(() => window.cognix.desktop.update({theme:'light',fontSize:'standard'}));
+    await size(1240,820);
     step('native Codex subagent and completed child result');
     await send('SUB');await waitStatus('SUB','done');
     const answers=gateway.calls.filter(c=>c.scenario==='SUB' && c.answer).map(c=>c.answer);
@@ -126,7 +207,12 @@ async function verify() {
     assert.equal((await current('SUB')).text,answers.join('\n\n'));
     assert.match(JSON.stringify(log('SUB','outputs').at(-1).output),/CHILD_FINISHED/);
     assert.ok((await current('SUB')).timeline.some(item=>item.kind==='subtask' && item.detail.includes('CHILD_FINISHED')));
-    const sub=await detail();await expect(sub).toContainText('CHILD_FINISHED');await closed();
+    const sub=await detail();
+    const child=sub.locator('.task-step[data-kind=subtask]',{hasText:'CHILD_FINISHED'}).last();
+    await expect(child.locator('.task-detail')).toBeHidden();
+    await child.locator('summary').press('Enter');
+    await expect(child.locator('.task-detail')).toBeVisible();
+    await shot('05-subtask-output');await closed();
     step('one-shot Qwen queue running in background');
     await send('WAIT');await expect.poll(()=>count('WAIT'),wait).toBe(1);
     await expect(win.locator('#steerTurn')).toBeHidden();await win.locator('#prompt').fill('TASKCASE_QUEUED');
@@ -147,14 +233,33 @@ async function verify() {
     await expect.poll(async ()=>(await current('CANCEL'))?.text,wait).toContain('RECOVER_FINISHED');
     await waitStatus('CANCEL','done');await closed();
     assert.equal((await saved()).chats.find(c=>c.id==='CANCEL').messages.filter(m=>m.role==='user' && m.text==='TASKCASE_RECOVER').length,1);
+    step('stop a live question and retain the expired request');
+    await send('ABORT');await waiting('ABORT','question');
+    const stopped=await detail();
+    await btn('停止生成',stopped).click();await waitStatus('ABORT','cancelled');
+    await expect(stopped.locator('.task-meta')).toHaveAttribute('data-state','cancelled');
+    await expect(stopped.locator('.task-step[data-kind=question] .task-step-state')).toHaveText('已失效');
+    await expect(stopped.locator('[data-decision]')).toHaveCount(0);
+    await expect(btn('停止生成',stopped)).toHaveCount(0);
+    await shot('06-stopped');await closed();
     step('failed reply and versioned retry');
-    await send('FAIL');await expect.poll(()=>count('FAIL'),wait).toBe(1);
-    await choose('ALLOW');gateway.release('FAIL');await waitStatus('FAIL','error');
-    await notification('FAIL','error');await choose('FAIL');
+    await send('FAIL');await expect.poll(()=>count('FAIL'),wait).toBe(2);
+    const failed=await detail();
+    await failed.locator('.task-step[data-kind=plan] summary').press('Enter');
+    gateway.release('FAIL');await waitStatus('FAIL','error');
+    await expect(failed.locator('.task-meta')).toHaveAttribute('data-state','error');
+    await expect(failed.locator('.task-result-note')).toContainText('TASK_GATEWAY_REJECTED');
+    await expect(failed.locator('.task-step[data-kind=plan] .task-detail')).toBeVisible();
+    await expect(btn('停止生成',failed)).toHaveCount(0);
+    await shot('07-failed');await closed();
     const original=(await current('FAIL')).id;
     await btn('重试回复').click();await btn('重试',win.locator('#modal')).click();
     await expect.poll(async ()=>(await current('FAIL'))?.text,wait).toContain('FAIL_FINISHED');
     await waitStatus('FAIL','done');assert.equal((await replies('FAIL')).find(row=>row.id===original).status,'error');
+    step('notification for a failed background conversation');
+    await send('BACKGROUND');await expect.poll(()=>count('BACKGROUND'),wait).toBe(1);
+    await choose('ALLOW');gateway.release('BACKGROUND');
+    await waitStatus('BACKGROUND','error');await notification('BACKGROUND','error');
     step('shutdown and persistent run history');
     await send('EXIT');await waiting('EXIT','question');
     await app.close();app=null;

@@ -30,12 +30,13 @@ async function taskProvider() {
       const outputs = input.input.filter(row => row.type === 'function_call_output');
       const call = {scenario,count,tools,outputs,userText};
       calls.push(call);
-      if ((['WAIT','CANCEL','ASK','FAIL','REVIEWB'].includes(scenario) && count === 1) || (scenario === 'ALLOW' && count === 2)) {
+      if ((['WAIT','CANCEL','ASK','REVIEWB','BACKGROUND'].includes(scenario) && count === 1) ||
+          (['ALLOW','FAIL'].includes(scenario) && count === 2)) {
         await new Promise(resolve => {gates.set(scenario,resolve);res.once('close',resolve);});
         gates.delete(scenario);
         if (res.destroyed) return;
       }
-      if (scenario === 'FAIL' && count === 1) {
+      if ((scenario === 'FAIL' && count === 2) || (scenario === 'BACKGROUND' && count === 1)) {
         res.writeHead(400,{'content-type':'application/json'}).end(JSON.stringify({error:{message:'TASK_GATEWAY_REJECTED'}}));
         return;
       }
@@ -51,16 +52,19 @@ async function taskProvider() {
         if (!tool) throw new Error('apply_patch not offered: '+tools.join(', '));
         item = tool.type === 'custom' ? {type:'custom_tool_call',name:tool.name,call_id:'call_'+id,id:'ct_'+id,
           status:'completed',input:patch} : fn(tool.name,{input:patch});
-      } else if (['ALLOW','DENY','SCHEDULE'].includes(scenario) && count === 1) {
+      } else if (['ALLOW','DENY','SCHEDULE','FAIL'].includes(scenario) && count === 1) {
         item = fn('update_plan',{explanation:'核对运行步骤',plan:[{step:'核对测试输出',status:'in_progress'}]});
       } else if (['ALLOW','DENY','SCHEDULE'].includes(scenario) && count === 2) {
         const command = "Set-Content -LiteralPath './cognix-approval-test.txt' -Value COGNIX_SAFE_APPROVAL; Get-Content -LiteralPath './cognix-approval-test.txt'";
         const tool = tools.includes('shell_command') ? 'shell_command' : 'exec_command';
         item = fn(tool,{[tool === 'shell_command' ? 'command' : 'cmd']:command,
           sandbox_permissions:'require_escalated',justification:'在本轮临时工作目录写入并读回固定测试标记。'});
-      } else if (['ASK','EXIT'].includes(scenario) && count === 1) {
-        item = fn('request_user_input',{questions:[{id:'color',header:'颜色',question:'请选择验收颜色',
-          options:[{label:'蓝色',description:'记录为蓝色。'},{label:'绿色',description:'记录为绿色。'}]}]});
+      } else if (['ASK','EXIT','ABORT'].includes(scenario) && count === 1) {
+        const questions = [{id:'color',header:'颜色',question:'请选择验收颜色',
+          options:[{label:'蓝色',description:'记录为蓝色。'},{label:'绿色',description:'记录为绿色。'}]}];
+        if (scenario === 'ASK') questions.push({id:'view',header:'视图',question:'请选择报告视图',
+          options:[{label:'明细',description:'逐项展示。'},{label:'摘要',description:'仅显示摘要。'}]});
+        item = fn('request_user_input',{questions});
       } else if (scenario === 'SUB' && count === 1) {
         item = fn('spawn_agent',{message:'TASKCASE_CHILD'});
       } else if (scenario === 'SUB' && count === 2) {

@@ -274,7 +274,8 @@ function rememberMessageFocus() {
   const focus = document.activeElement, row = focus?.closest('#messages .message');
   if (!row) return null;
   const action = focus.matches('button,a[href]') ? focus : null;
-  return {id:row.id,name:action && (action.getAttribute('aria-label') || action.textContent)};
+  return {id:row.id,name:action && (action.getAttribute('aria-label') || action.textContent),
+    runFold:focus.matches('.run-fold-toggle')};
 }
 function restoreMessageFocus(saved) {
   if (!saved || document.activeElement !== document.body) return;
@@ -282,7 +283,7 @@ function restoreMessageFocus(saved) {
   if (!row) return;
   const action = saved.name && [...row.querySelectorAll('button:not(:disabled),a[href]')].find(el =>
     (el.getAttribute('aria-label') || el.textContent) === saved.name);
-  (action || row).focus({preventScroll:true});
+  (action || (saved.runFold && row.querySelector('.run-fold-toggle')) || row).focus({preventScroll:true});
 }
 function announceReply(reply) {
   $('announcer').textContent = reply.status === 'done' ?
@@ -335,7 +336,7 @@ function renderMessages() {
       const content = element('div','message-content'), status = element('div','message-state');
       content.id = row.id+'-reply'; status.id = row.id+'-state';
       row.setAttribute('aria-describedby',content.id+' '+status.id);
-      row.append(label,content,status,element('div','message-actions'));
+      row.append(label,element('div','run-activity'),content,status,element('div','message-actions'));
       updateAssistant(row,chat,m);
     }
     box.append(row);
@@ -393,19 +394,13 @@ function updateAssistant(row,chat,m) {
   status.textContent = [m.contextNote,runtimeNote,m.artifactNote].filter(Boolean).join(' · ');
   status.classList.toggle('error',m.status === 'error');
   status.hidden = !status.textContent;
-  const waiting = Array.isArray(m.timeline) ? CognixTasks.waiting(m) : [];
+  CognixTasks.renderActivity(row.querySelector('.run-activity'),chat,m);
   if (m.status === 'pending') {
-    const key = JSON.stringify([Boolean(m.timeline),waiting.length,m.research?.mode,document.documentElement.lang]);
+    const key = JSON.stringify([m.research?.mode,document.documentElement.lang]);
     if (actions.dataset.pendingKey === key) return;
     actions.dataset.pendingKey = key;
   } else delete actions.dataset.pendingKey;
   actions.replaceChildren();
-  if (Array.isArray(m.timeline)) {
-    const record = messageAction(uiText('运行记录'),() => CognixTasks.open(chat.id,m.id));
-    if (waiting.length) record.classList.add('needs-response');
-    actions.append(record);
-    if (waiting.length) actions.append(messageAction(uiText('待处理')+' · '+waiting.length,() => CognixTasks.open(chat.id,m.id)));
-  }
   if (m.research) {
     const title = m.research.mode === 'report' ? uiText('研究报告','Research report') : uiText('研究记录','Research history');
     actions.append(button(title,'message-action research-record',() => window.CognixResearch.report(chat,m)));

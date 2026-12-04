@@ -109,6 +109,13 @@
 - **CogniX 实测**。在浅色 1240×820 窗口从本轮成果打开 Markdown，查看本机评论，放大到 150% 后在分屏与全宽间切换。编辑副本时打开选区批注、替换原文、撤销、查看旧版并恢复到草稿。未保存时，按 Esc 或返回成果均可先继续编辑。关闭成果预览后焦点回到原回答中的链接。
 - **缩放与画布**。在深色 740×610 窗口使用 130% 界面字号，再将文稿或白板放大到 150%。文稿可在编辑和预览间切换，保存入口保持可见。白板实测画笔、便笺、方向键横滚、撤销与重做、未保存提示，以及保存后重启。V11 复用 Space 的本地文本修改和历史版本，DOCX 文件仍显示提取文本。复跑 `node scripts/verify-answer-results.cjs --document-workspace` 与 `node scripts/verify-page-edits.cjs --visual`，截图在 `build/visual-v11/`。[成果验收](../scripts/verify-answer-results.cjs) · [文稿与白板验收](../scripts/verify-page-edits.cjs)
 
+## V12 运行过程、工具活动与审批验收
+
+- **参考证据**。本机 ChatGPT 26.1123.13983.0 的 `webview.asar` 可查到 `localConversation.agentActivity.runningCommand`、`approvalRequestCard.allowOnce`、`approvalRequestCard.deny` 和逐题追问的前后导航。Windows 登录档案中的实时审批、账号限定工具、等待动画和精确尺寸未取样。调整前的 CogniX 使用独立档案截取实际审批画面，当时工具输出和审批正文同时展开。
+- **CogniX 实测**。在浅色 1240×820 内容区，用真实 Codex 和本机受控模型端点验证运行计时、等待审批、用键盘折叠及展开详情、单次允许和拒绝。决定后隐藏审批控件，保留决定与命令内容。完成后可单独展开子任务输出，失败时保留以往步骤与错误原因。停止等待中的请求后显示「已失效」，重启仍可回看请求。
+- **追问与兼容**。深色 740×610 内容区、130% 缩放下，实测两道原生追问前后切换、保留答案并统一提交，按 Esc 回到消息入口。另回归 Qwen 排队、停止后恢复，以及 Step Code 原生确认、输入、编辑和取消。模型请求连接本机端点，实际 Windows 通知只验证派发调用。
+- **复跑**。执行 `node scripts/verify-task-runs.cjs --visual` 与 `node scripts/verify-step-interactions.cjs --desktop`。运行、审批、决定、窄窗追问、子任务、停止与失败画面输出到 `build/visual-v12/`。[任务与审批验收](../scripts/verify-task-runs.cjs) · [Step 交互验收](../scripts/verify-step-interactions.cjs)
+
 ## 跨部分验收
 
 | 连续场景 | 每个部分负责的画面 |

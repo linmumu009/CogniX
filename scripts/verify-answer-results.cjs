@@ -9,9 +9,12 @@ const root = path.resolve(__dirname, '..');
 const fromTests = createRequire(path.resolve(process.env.COGNIX_PLAYWRIGHT_ROOT || root, 'package.json'));
 const {_electron} = fromTests('playwright');
 const {expect} = fromTests('playwright/test');
+const baseline = process.argv.includes('--baseline');
+const visual = baseline || process.argv.includes('--visual');
+const screenshotDir = path.join(root,'build','visual-v08');
 
 // Runs as a child of the Rust bridge, in the workspace selected in the app.
-function codex(log) {
+function codex(log, sample) {
   const fs = require('node:fs'), path = require('node:path');
   if (process.argv.includes('--version')) { console.log('codex 1.0.0'); return; }
   let prompt = '';
@@ -24,13 +27,15 @@ function codex(log) {
     fs.mkdirSync(out, {recursive:true});
     fs.writeFileSync(path.join(out,'site-' + version + '.html'),
       '<h1>网站预览 ' + version + '</h1><p>结论已经核对。</p><button>站内按钮</button>');
+    if (sample && fs.existsSync(path.join(path.dirname(log),'diagram-fixture.png')))
+      fs.copyFileSync(path.join(path.dirname(log),'diagram-fixture.png'),path.join(out,'diagram.png'));
     const record = value => console.log(JSON.stringify(value));
     record({type:'thread.started', thread_id:'answer-test-' + version});
     // The retry models a shell-written report, discovered by its Markdown
     // link and the directory notification without a structured file change.
     if (version === 1) record({type:'item.completed',item:{type:'file_change',status:'completed',changes:[{path:report,kind:'add'}]}});
     record({type:'item.completed',item:{type:'agent_message',text:'结果版本 ' + version +
-      '，依据材料 [1]。参见[网页出处](https://example.org/answer-test) 和[下载报告](' + report + ')。\n\n$$x^2$$'}});
+      '，依据材料 [1]。参见[网页出处](https://example.org/answer-test) 和[下载报告](' + report + ')。\n\n$$x^2$$' + sample}});
   });
 }
 
@@ -47,13 +52,53 @@ async function verify() {
   const errors = [];
   const button = name => win.getByRole('button',{name,exact:true});
   const card = name => win.locator('.answer-artifact').filter({hasText:name});
+  const sample = [
+    '', '', '# 发布评审 · 工作台',
+    '先核对内容层次，再验证这份结果的导航。结论引用讨论 [2]。', '',
+    '## 本次核对', '- **导航**。可回到引用的位置。', '- **排版**。横向内容保留可读宽度。', '',
+    '> 图表只包含这次验收的示例数据。', '', '## 数据对照',
+    '| 指标 | 问题描述 | 做法 | 截止 | 当前状态 | 验证路径 | 深色主题 | 缩放 | 备注 |',
+    '| --- | --- | --- | --- | ---: | --- | --- | --- | --- |',
+    '| 阅读位置 | 缩窄窗口仍能阅读首列 | 左右键滚动 | 本轮 | 通过 | 键盘和鼠标 | 对照 | 130% | 示例 |', '',
+    '## 复现片段', '```javascript', 'const checked = ["正文", "来源", "成果"];',
+    'console.log(checked.join(" / "));', '```', '',
+    '行内验证 $s = vt$。', '![趋势示意图](diagram.png)', '',
+    ...Array.from({length:8},(_,i) => `### 复查记录 ${i+1}\n记录首列、链接位置和文件预览。\n`),
+  ].join('\n');
+
+  async function nativeWindow(action,value) {
+    const handle = await app.browserWindow(win);
+    try {
+      return await handle.evaluate(action,value);
+    } finally {await handle.dispose();}
+  }
+  async function shot(name) {
+    if (!visual) return;
+    await fs.mkdir(screenshotDir,{recursive:true});
+    await nativeWindow(async (window,file) => {
+      const image = await window.webContents.capturePage(undefined,{stayHidden:true,stayAwake:true});
+      if (image.isEmpty()) throw new Error('Empty Electron capture');
+      await process.getBuiltinModule('node:fs/promises').writeFile(file,image.toPNG());
+    },path.join(screenshotDir,name+'.png'));
+  }
+
+  async function scrollAnswer(locator,center = false) {
+    await locator.evaluate((node,center) => {
+      const thread = document.getElementById('thread');
+      const section = node.getBoundingClientRect();
+      const viewport = thread.getBoundingClientRect();
+      const inset = center ? Math.max(14,(viewport.height-section.height)/2) : 14;
+      thread.scrollTop += section.top-viewport.top-inset;
+    },center);
+  }
 
   async function launch() {
     app = await _electron.launch({executablePath:executable || path.join(root,'build/electron-45.6.0/electron.exe'),
       args:[...(executable ? [] : [root]),'--user-data-dir='+profile],timeout:30000});
     win = await app.firstWindow();
     win.on('pageerror',error => errors.push(error.message));
-    await win.setViewportSize({width:1240,height:820});
+    if (visual) await nativeWindow(window => window.setContentSize(1240,820));
+    else await win.setViewportSize({width:1240,height:820});
     // Capture only the OS boundary. The renderer, IPC, file store, byte copy and Rust child are real.
     await app.evaluate(({shell,dialog}, {workspace,copy}) => {
       globalThis.recordedAnswerActions = [];
@@ -71,29 +116,166 @@ async function verify() {
   async function checkCards(version) {
     await expect(card('report-'+version+'.md')).toHaveCount(1,{timeout:20000});
     await expect(card('site-'+version+'.html')).toHaveCount(1);
-    await expect(win.locator('.answer-artifact')).toHaveCount(2);
+    await expect(win.locator('.answer-artifact')).toHaveCount(visual && !baseline ? 3 : 2);
     await expect(win.locator('.message-content .math-display math')).toHaveCount(1);
   }
   async function checkSnapshot() {
-    await win.locator('.answer-citation').click();
+    await win.locator('.answer-citation').first().click();
     await expect(win.locator('#modalTitle')).toHaveText('材料.txt');
     await expect(win.locator('.attachment-text')).toHaveText('本轮核对的原始材料。');
     await button('关闭预览').click();
   }
+  async function verifyVisual() {
+    const heading = win.getByRole('heading',{name:'发布评审 · 工作台'});
+    const cite = win.locator('.answer-citation').nth(1);
+    const image = win.locator('.answer-inline-open img');
+    const sent = win.locator('.sent-material').filter({hasText:'发布讨论'});
+    await expect(sent).toContainText('请检查文档来源');
+    await sent.focus();
+    await sent.press('Enter');
+    await expect(win.locator('.attachment-text')).toContainText('发布时要再核对什么');
+    await win.keyboard.press('Escape');
+    await expect(sent).toBeFocused();
+    await shot('sent-thread');
+
+    await scrollAnswer(heading);
+    assert.ok((await win.locator('#main > header').boundingBox()).y >= 0);
+    await cite.hover();
+    const hint = win.getByRole('tooltip');
+    await expect(hint).toContainText('发布讨论');
+    await hint.hover();
+    await expect(hint).toBeVisible();
+    await cite.focus();
+    await expect(cite).toHaveAttribute('aria-describedby','answerSourceHint');
+    await shot('light-answer');
+    await cite.press('Escape');
+    await expect(hint).toHaveCount(0);
+    await cite.press('Enter');
+    await expect(win.locator('#modalTitle')).toContainText('发布讨论');
+    await expect(button('查看来源聊天')).toBeVisible();
+    await win.keyboard.press('Escape');
+    await expect(cite).toBeFocused();
+
+    const code = win.locator('.cx-md-codeblock');
+    await code.getByRole('button',{name:'复制代码'}).press('Enter');
+    await expect(code.getByRole('status')).toHaveText('已复制');
+    const copied = await app.evaluate(({clipboard}) => clipboard.readText());
+    assert.equal(copied.replace(/\r\n/g,'\n'),'const checked = ["正文", "来源", "成果"];\nconsole.log(checked.join(" / "));');
+    await scrollAnswer(win.locator('.answer-inline-open'),true);
+    await expect.poll(() => image.evaluate(img => img.naturalWidth)).toBe(520);
+    await shot('inline-image');
+
+    await app.evaluate(({ipcMain}) => {
+      const original = ipcMain._invokeHandlers.get('artifact:preview');
+      ipcMain.removeHandler('artifact:preview');
+      ipcMain.handle('artifact:preview',async (...args) => {
+        ipcMain.removeHandler('artifact:preview');
+        ipcMain.handle('artifact:preview',original);
+        await new Promise(resolve => {globalThis.releaseV08Preview = resolve;});
+        return original(...args);
+      });
+    });
+    const opener = win.getByRole('button',{name:'预览图片 · 趋势示意图'});
+    await scrollAnswer(opener,true);
+    const offset = () => opener.evaluate(el => el.getBoundingClientRect().top - document.getElementById('thread').getBoundingClientRect().top);
+    await opener.evaluate(el => el.focus({preventScroll:true}));
+    const before = await offset();
+    await win.keyboard.press('Enter');
+    await expect(win.locator('.answer-preview-body')).toHaveAttribute('aria-busy','true');
+    await expect(win.locator('.answer-preview-placeholder')).toHaveText('正在读取文件…');
+    await shot('preview-loading');
+    await app.evaluate(() => globalThis.releaseV08Preview());
+    await expect(win.locator('.answer-preview-image')).toBeVisible();
+    await shot('preview-split');
+    await win.evaluate(() => render());
+    await win.keyboard.press('Escape');
+    await expect(opener).toBeFocused();
+    assert.ok(Math.abs((await offset())-before)<=3,'closing a split preview preserves the image anchor');
+
+    await win.evaluate(() => window.cognix.desktop.update({theme:'dark',fontSize:'extra-large',motion:'reduced'}));
+    await expect(win.locator('html')).toHaveAttribute('data-font-size','extra-large');
+    await expect(win.locator('html')).toHaveAttribute('data-color-theme','dark');
+    await expect.poll(() => nativeWindow(window => window.webContents.getZoomFactor())).toBe(1.3);
+    await nativeWindow(window => window.setContentSize(760,600));
+    const table = win.locator('.cx-md-table');
+    await table.evaluate(el => {el.scrollLeft = 0;});
+    await scrollAnswer(table,true);
+    await table.focus();
+    await table.press('ArrowRight');
+    await expect.poll(() => table.evaluate(el => el.scrollLeft)).toBeGreaterThan(0);
+    const afterKey = await table.evaluate(el => el.scrollLeft);
+    await table.hover();
+    await win.mouse.wheel(110,0);
+    await expect.poll(() => table.evaluate(el => el.scrollLeft)).toBeGreaterThan(afterKey);
+    assert.ok(await table.evaluate(el => el.scrollWidth > el.clientWidth &&
+      document.getElementById('thread').scrollWidth === document.getElementById('thread').clientWidth));
+    await shot('dark-wide-table');
+
+    await scrollAnswer(opener,true);
+    await opener.evaluate(el => el.focus({preventScroll:true}));
+    const beforeCompact = await offset();
+    await win.keyboard.press('Enter');
+    await expect(win.locator('#canvas')).toHaveAttribute('data-preview-mode','compact');
+    await expect(win.locator('.answer-preview-image')).toBeVisible();
+    await shot('preview-compact');
+    await button('关闭预览').press('Enter');
+    await expect(opener).toBeFocused();
+    const afterCompact = await offset();
+    assert.ok(Math.abs(afterCompact-beforeCompact)<=3,
+      'closing a compact preview preserves the image anchor: '+beforeCompact+' → '+afterCompact);
+    await win.evaluate(() => window.cognix.desktop.update({theme:'light',fontSize:'standard',motion:'system'}));
+    await expect.poll(() => nativeWindow(window => window.webContents.getZoomFactor())).toBe(1);
+    await nativeWindow(window => window.setContentSize(1240,820));
+  }
   try {
     await fs.mkdir(workspace);
+    if (visual && !baseline) {
+      const history = {id:'v08-notes',title:'发布讨论',harness:'codex',scene:'chat',headId:'v08-a',updated:Date.now(),messages:[
+        {id:'v08-q',role:'user',text:'发布时要再核对什么？',parentId:null},
+        {id:'v08-a',role:'assistant',text:'请检查文档来源、图表数据和关闭预览后的位置。',status:'done',harness:'codex',parentId:'v08-q'},
+      ]};
+      await fs.writeFile(path.join(profile,'conversations.json'),JSON.stringify({version:2,chats:[history],selected:history.id}));
+      await fs.writeFile(path.join(profile,'desktop-navigation.json'),
+        JSON.stringify({theme:'light',language:'zh-CN',tray:false,pet:false,hotkey:'',firstConnectionConfigured:true}));
+    }
     const cli = path.join(profile,'harnesses','codex');
     await fs.mkdir(cli,{recursive:true});
     await fs.copyFile(process.execPath,path.join(cli,'..','node.exe'));
-    await fs.writeFile(path.join(cli,'launch.cjs'),'('+codex.toString()+')('+JSON.stringify(log)+');');
+    await fs.writeFile(path.join(cli,'launch.cjs'),'('+codex.toString()+')('+JSON.stringify(log)+','+JSON.stringify(visual ? sample : '')+');');
     await launch();
+    if (visual && !baseline) {
+      await win.locator('#newChat').click();
+      const diagram = await win.evaluate(() => {
+        const canvas = document.createElement('canvas');
+        canvas.width = 520;canvas.height = 200;
+        const ctx = canvas.getContext('2d');
+        ctx.fillStyle='#edf3ee';ctx.fillRect(0,0,520,200);
+        const heights = [72,105,135,161];
+        heights.forEach((h,i) => {ctx.fillStyle=i%2 ? '#315f50' : '#739c89';ctx.fillRect(80+100*i,174-h,62,h);});
+        ctx.fillStyle='#51675d';ctx.fillRect(65,173,400,2);
+        return canvas.toDataURL('image/png').split(',')[1];
+      });
+      await fs.writeFile(path.join(profile,'diagram-fixture.png'),Buffer.from(diagram,'base64'));
+    }
     await win.locator('#pickFolder').click();
     await expect(win.locator('#folderName')).toHaveText(path.basename(workspace));
     await win.locator('#fileInput').setInputFiles({name:'材料.txt',mimeType:'text/plain',buffer:Buffer.from('本轮核对的原始材料。')});
     await expect(win.locator('#attachments')).toContainText('材料.txt');
+    if (visual && !baseline) {
+      await win.locator('#prompt').fill('@发布讨论');
+      await expect(win.locator('#mentions').getByRole('option').first()).toContainText('发布讨论');
+      await win.locator('#prompt').press('Enter');
+      await expect(win.locator('#attachments')).toContainText('发布讨论');
+    }
     await win.locator('#prompt').fill('请基于附件生成报告和网页。');
     await button('发送消息').click();
     await checkCards(1);
+    if (baseline) {
+      await scrollAnswer(win.getByRole('heading',{name:'发布评审 · 工作台'}));
+      await shot('before-answer');
+      return;
+    }
+    if (visual) await verifyVisual();
     await checkSnapshot();
 
     await button('网页出处').click();
@@ -190,6 +372,8 @@ async function verify() {
     await fs.rename(filename,path.join(workspace,'moved.md'));
     await button('刷新').click();
     await expect(win.locator('.answer-preview-status')).toContainText('可能已移动或删除');
+    await expect(win.locator('.answer-preview-placeholder[data-state=error]')).toContainText('无法预览文件');
+    await shot('preview-error');
     await expect(win.locator('.answer-preview-actions button')).toHaveCount(0);
     await win.locator('.artifact-comments summary').click();
     await expect(win.locator('.artifact-comments li')).toContainText('请复核公式符号。');

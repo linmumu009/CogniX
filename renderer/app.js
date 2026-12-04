@@ -284,18 +284,7 @@ function renderMessages() {
     if (m.role === 'user') {
       row.setAttribute('aria-label',uiText('你')); const body = element('div','user-body');
       body.append(element('div','bubble',m.text));
-      if (m.files?.length) {
-        const list = element('div','file-names');
-        m.files.forEach((name,i) => {
-          const snapshot = m.attachments?.[i];
-          const chip = snapshot
-            ? button(name,'file-chip',() => showAttachment(snapshot,chat,true))
-            : element('span','file-chip',name);
-          chip.title = snapshot ? uiText('查看消息中的附件快照') : uiText('旧记录只保存了文件名');
-          list.append(chip);
-        });
-        body.append(list);
-      }
+      if (m.files?.length) body.append(sentMaterials(chat,m));
       if (!m.inherited) {
         const actions = element('div','message-actions');
         const imageReply = path.find(reply => reply.parentId === m.id && window.CognixMediaImages?.isResult(reply));

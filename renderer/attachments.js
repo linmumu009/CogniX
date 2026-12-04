@@ -103,7 +103,12 @@ function previewOriginalPdf(file,pane) {
 function showAttachment(attachment, chat, historical = false) {
   openModal(attachment.name,body => {
     if (attachment.unavailable) {
-      body.append(element('p','modal-note',materialText('本机缺少这份附件的快照。','The attachment snapshot is missing from this device.'))); return;
+      const missing = element('div','answer-preview-placeholder');
+      missing.dataset.state = 'error';
+      missing.append(CognixIcon('alert'),element('strong','',materialText('附件快照不可用','Attachment snapshot unavailable')));
+      missing.append(element('p','',materialText('本机缺少这份附件的快照。','The attachment snapshot is missing from this device.')));
+      body.append(missing,button(materialText('关闭预览','Close preview'),'dialog-btn',closeModal));
+      return;
     }
     const image = attachment.kind === 'image';
     const target = provider(chat.harness).name;
@@ -137,11 +142,23 @@ function showAttachment(attachment, chat, historical = false) {
     if (image && !attachment.dataUrl) {
       saveToLibrary.disabled = true;
       feedback.textContent = materialText('正在读取图片…','Loading image…');
-      api.loadImage(attachment).then(snapshot => {
+      const placeholder = element('div','answer-preview-placeholder');
+      placeholder.dataset.state = 'loading';
+      const stateLabel = element('strong','',feedback.textContent);
+      placeholder.append(CognixIcon('image'),stateLabel);
+      body.append(placeholder);
+      api.loadImage(attachment).then(async snapshot => {
         if (!imageElement.isConnected) return;
-        original = snapshot; imageElement.src = snapshot.dataUrl; imageElement.hidden = false;
-        saveToLibrary.disabled = false; feedback.textContent = '';
-      }).catch(error => {feedback.textContent = error.message;});
+        imageElement.src = snapshot.dataUrl;
+        await imageElement.decode();
+        if (!imageElement.isConnected) return;
+        original = snapshot; imageElement.hidden = false;
+        placeholder.remove(); saveToLibrary.disabled = false; feedback.textContent = '';
+      }).catch(() => {
+        const message = materialText('无法读取保存的图片。','The saved image could not be read.');
+        placeholder.dataset.state = 'error';
+        stateLabel.textContent = feedback.textContent = message;
+      });
     }
     const actions = element('div','dialog-actions');
     if (attachment.format === 'url' && window.CognixResearch) {
@@ -170,6 +187,36 @@ function showAttachment(attachment, chat, historical = false) {
   });
 }
 
+function sentMaterials(chat,message) {
+  const cards = element('div','file-names sent-materials');
+  cards.setAttribute('role','group');
+  cards.setAttribute('aria-label',materialText('这条消息的附件','Attachments in this message'));
+  message.files.forEach((name,index) => {
+    const snapshot = message.attachments?.[index];
+    const type = snapshot ? materialKind(snapshot) : {icon:'file',label:materialText('仅保存文件名','File name only')};
+    const card = snapshot ? button('','sent-material',() => showAttachment(snapshot,chat,true)) : element('div','sent-material');
+    const mark = element('span','answer-file-icon');
+    mark.append(CognixIcon(type.icon));
+    const label = snapshot?.unavailable ? materialText('快照缺失','Snapshot missing') : type.label;
+    const copy = element('span','sent-material-copy');
+    copy.append(element('strong','',name),element('small','',label));
+    if (snapshot?.format === 'chat' && !snapshot.unavailable && snapshot.text) {
+      const excerpt = snapshot.text.slice(0,260).replace(/^来源聊天：[^\n]*\n\s*/, '').trim();
+      if (excerpt) copy.append(element('span','sent-material-excerpt',excerpt));
+    }
+    card.title = name + ' · ' + label;
+    card.append(mark,copy);
+    if (snapshot) {
+      card.setAttribute('aria-label',card.title);
+      card.append(CognixIcon('chevron-right'));
+    }
+    cards.append(card);
+    if (snapshot?.kind === 'image' && !snapshot.unavailable)
+      window.CognixAnswerResults.deferPreview(mark,() => materialThumbnail(mark,snapshot));
+  });
+  return cards;
+}
+
 const materialRows = new WeakMap();
 function showMaterials(chat) {
   const box = $('attachments');
@@ -196,7 +243,7 @@ function showMaterials(chat) {
     chip.dataset.excluded = String(blocked);
     const art = element('span','material-art');
     art.append(CognixIcon(kind.icon));
-    if (f.kind === 'image' && !blocked) draftThumbnail(art,f);
+    if (f.kind === 'image' && !blocked) materialThumbnail(art,f);
     const copy = element('span','material-copy');
     copy.append(element('span','material-name',f.name),element('small','material-detail',detail));
     preview.append(art,copy);
@@ -262,7 +309,7 @@ function materialKind(file) {
 }
 
 const thumbnailSources = new WeakMap();
-function draftThumbnail(frame,file) {
+function materialThumbnail(frame,file) {
   let source = thumbnailSources.get(file);
   if (!source) {
     source = file.dataUrl ? Promise.resolve(file.dataUrl) : api.loadImage(file).then(snapshot => snapshot.dataUrl);

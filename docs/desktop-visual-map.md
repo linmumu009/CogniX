@@ -85,6 +85,12 @@
 - **CogniX 实测**。从独立档案发送首句，再打开 12 轮、两天的工作日志。用官方 Codex 接入本机可控端点，分段收到回复时保留旧段落的位置。按键或点击回到底部后恢复跟随。另核对在上方阅读时停止、切换对话再回来、重试和编辑产生的版本、版本按钮焦点、分支预览，以及从旁聊返回并高亮原回答。实测包括浅色宽窗和深色窄窗的 130% 字号及减少动效。
 - **复跑**。运行 `node scripts/verify-thread-view.cjs --screenshots`，预览位于 `build/visual-v07/`。对没有可用时间记录的旧消息，继续展示原有内容。实体读屏和个人在线账号不在本项夹具范围。[验收脚本](../scripts/verify-thread-view.cjs)
 
+## V08 回答正文、引用与内嵌结果验收
+
+- **参考实见**。本机 Windows 26.1123.13983.0 随包的 macOS 演示第 9 至 12 秒可见已发送的网页缩略卡及回答正文。Windows 安装资源另含 `--markdown-line-height`、`--markdown-wide-block-max-width`、`--color-token-text-code-block-background` 和 `--citation-badge-background`。个人 Windows 登录档案中的来源浮层、线上卡片加载、表格和公式样本未实见。
+- **CogniX 实测**。在独立 Electron 档案的同一条长回答内核对分级标题、列表、引文、宽表、代码、LaTeX 公式和本轮 PNG。核对 Tab 聚焦、鼠标悬停、关闭浮层、原始代码复制、已发线程快照和文件打开。成果读取经过现有 IPC 并覆盖加载、成功和磁盘文件移动后的占位。预览关闭时核对触发控件及其相对滚动位置。测试覆盖浅色 1240×820 和深色 760×600、130% 字号。
+- **复跑**。运行 `node scripts/verify-answer-results.cjs --visual`，预览位于 `build/visual-v08/`。夹具经 Rust 桥接生成本地结果，系统打开和对话框在测试中记录调用。在线来源生成、真实托管和实体读屏不在本项验收范围。[验收脚本](../scripts/verify-answer-results.cjs)
+
 ## 跨部分验收
 
 | 连续场景 | 每个部分负责的画面 |

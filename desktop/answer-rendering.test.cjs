@@ -25,7 +25,7 @@ function setup() {
   const button = (label,cls,click) => Object.assign(element('button',cls,label),{click});
   window.CognixMath = {render(tex, display) {formulas.push({tex,display}); return element('math','',tex);}};
   const api = {window,document,element,button,CognixIcon:() => element('svg'),
-    showAttachment:file => viewed.push(file.name), URL};
+    showAttachment:file => viewed.push(file.name), URL,queueMicrotask};
   for (const name of ['markdown.js','answer-results.js']) {
     vm.runInNewContext(fs.readFileSync(path.join(__dirname,'../renderer',name),'utf8'),api);
   }
@@ -77,6 +77,17 @@ test('artifact aliases match registered links and unambiguous paths inside the d
   ]};
   window.CognixAnswerResults.render(content,{messages:[]},reply);
   assert.deepEqual(all(content,'className','answer-link').map(b => b.textContent),['报告','原路径']);
+});
+
+test('only a registered image artifact in the current turn gets an inline preview', () => {
+  const {window} = setup();
+  const content = element('div');
+  window.CognixAnswerResults.render(content,{messages:[]},{
+    text:'![Local](chart.png)\n![Remote](https://example.org/chart.png)\n![Unregistered](other.png)\n![Text](notes.md)',
+    artifacts:[{id:'one',name:'chart.png',path:'chart.png'},{id:'two',name:'notes.md',path:'notes.md'}],
+  });
+  assert.deepEqual(all(content,'className','answer-inline-image').length,1);
+  assert.deepEqual(all(content,'className','answer-link').map(b => b.textContent),['Remote','Text']);
 });
 
 test('Markdown math is isolated from source numbers, code and link targets', () => {

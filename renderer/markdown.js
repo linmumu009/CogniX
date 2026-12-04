@@ -1,6 +1,7 @@
 // Keep provider text out of HTML. Each caller decides which references have a destination.
 (() => {
   "use strict";
+  const t = (zh,en) => window.CognixI18n?.t(zh,en) || zh;
 
   function element(tag, className, text) {
     const node = document.createElement(tag);
@@ -77,17 +78,25 @@
     const code = element("code", "", lines.join("\n"));
     pre.append(code);
     pre.tabIndex = 0;
-    const copy = element("button", "cx-md-copy", "复制代码");
+    pre.setAttribute("role", "region");
+    pre.setAttribute("aria-label", language || t("代码", "Code"));
+    const copy = element("button", "cx-md-copy");
+    const copyLabel = t("复制代码", "Copy code");
+    const caption = element("span", "", copyLabel);
+    if (window.CognixIcon) copy.append(window.CognixIcon("copy"));
+    copy.append(caption);
     copy.type = "button";
-    copy.setAttribute("aria-live", "polite");
+    const status = element("span", "sr-only");
+    status.setAttribute("role", "status");
     let reset;
     copy.addEventListener("click", async () => {
       const copied = await copyCode(code);
-      copy.textContent = copied ? "已复制" : "请按复制快捷键";
+      caption.textContent = copied ? t("已复制", "Copied") : t("请按复制快捷键", "Press the copy shortcut");
+      status.textContent = caption.textContent;
       clearTimeout(reset);
-      reset = setTimeout(() => { copy.textContent = "复制代码"; }, 2200);
+      reset = setTimeout(() => { caption.textContent = copyLabel; status.textContent = ""; }, 2200);
     });
-    toolbar.append(element("span", "", language || "代码"), copy);
+    toolbar.append(element("span", "", language || t("代码", "Code")), copy, status);
     frame.append(toolbar, pre);
     return frame;
   }
@@ -98,6 +107,12 @@
   const quote = /^ {0,3}>\s?/;
   const rule = /^ {0,3}(?:-{3,}|\*{3,}|_{3,})\s*$/;
   const mathStart = /^ {0,3}(\$\$|\\\[)(.*)$/;
+  const imageBlock = /^!\[([^\[\]\n]{0,256})\]\((?:<([^<>\n]{1,2048})>|((?:[^()\s]|\([^()\s]*\))+))\)$/;
+
+  function blockImage(line, references) {
+    const match = imageBlock.exec(line.trim());
+    return match && references?.image?.(match[1],match[2] || match[3]);
+  }
 
   function displayFormula(lines, index) {
     const match = mathStart.exec(lines[index]);
@@ -126,11 +141,12 @@
     return separator.length === cells(lines[index]).length && separator.every(cell => /^:?-{3,}:?$/.test(cell));
   }
 
-  function tableRow(values, cellTag, references) {
+  function tableRow(values, cellTag, references, alignment) {
     const row = element("tr");
-    for (const value of values) {
+    for (const [index,value] of values.entries()) {
       const cell = element(cellTag);
       if (cellTag === "th") cell.scope = "col";
+      cell.dataset.align = alignment[index];
       inline(cell, value, references);
       row.append(cell);
     }
@@ -163,6 +179,8 @@
         index = mathBlock.end;
         continue;
       }
+      const image = blockImage(start,references);
+      if (image) { root.append(image); index++; continue; }
       if (rule.test(start)) {
         root.append(element("hr"));
         index++;
@@ -203,15 +221,18 @@
       if (tableHeader(lines, index)) {
         const scroll = element("div", "cx-md-table");
         scroll.tabIndex = 0;
+        scroll.setAttribute("role", "region");
+        scroll.setAttribute("aria-label", t("表格，可横向滚动", "Table, scrolls horizontally"));
         const table = element("table");
         const head = element("thead");
         const body = element("tbody");
         const headers = cells(start);
-        head.append(tableRow(headers, "th", references));
+        const alignment = cells(lines[index + 1]).map(cell => cell.endsWith(":") ? (cell.startsWith(":") ? "center" : "end") : "start");
+        head.append(tableRow(headers, "th", references, alignment));
         index += 2;
         while (index < lines.length && lines[index].includes("|")) {
           const row = cells(lines[index++]);
-          body.append(tableRow(headers.map((_, col) => row[col] || ""), "td", references));
+          body.append(tableRow(headers.map((_, col) => row[col] || ""), "td", references, alignment));
         }
         table.append(head, body);
         scroll.append(table);
@@ -222,7 +243,8 @@
       while (index < lines.length) {
         const next = lines[index];
         if (!next.trim() || fence.test(next) || heading.test(next) || list.test(next) ||
-            rule.test(next) || quote.test(next) || mathStart.test(next) || tableHeader(lines, index)) break;
+            rule.test(next) || quote.test(next) || mathStart.test(next) || tableHeader(lines, index) ||
+            (references?.image && imageBlock.test(next.trim()))) break;
         content.push(lines[index++]);
       }
       const p = element("p");

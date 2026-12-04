@@ -4,7 +4,97 @@
   const t = window.CognixI18n?.t || (text => text);
   let currentPreview = null;
   let previewWidth = .44;
+  let dismissHint, hintOwner;
+  let previewObserver;
+  const waitingPreviews = new Map();
   const deliveryFolder = /^\.cognix-output\/[\da-f-]{36}\//i;
+
+  function deferPreview(node,load) {
+    queueMicrotask(() => {
+      if (!node.isConnected) return;
+      previewObserver ??= new IntersectionObserver(entries => {
+        for (const {target,isIntersecting} of entries) {
+          if (!isIntersecting) continue;
+          const action = waitingPreviews.get(target);
+          waitingPreviews.delete(target);
+          previewObserver.unobserve(target);
+          if (target.isConnected) action?.();
+        }
+      },{root:$('thread'),rootMargin:'80px'});
+      waitingPreviews.set(node,load);
+      previewObserver.observe(node);
+    });
+  }
+
+  function discardPreviews(container) {
+    for (const node of waitingPreviews.keys()) {
+      if (node.isConnected && !container?.contains(node)) continue;
+      waitingPreviews.delete(node);
+      previewObserver.unobserve(node);
+    }
+  }
+
+  function sourceHint(control, title, description) {
+    const show = () => {
+      dismissHint?.();
+      const hint = element('div','answer-source-hint');
+      hint.id = 'answerSourceHint';
+      hint.setAttribute('role','tooltip');
+      hint.append(element('strong','',title));
+      if (description) hint.append(element('span','',description));
+      document.body.append(hint);
+      control.setAttribute('aria-describedby',hint.id);
+      const anchor = control.getBoundingClientRect(), box = hint.getBoundingClientRect();
+      hint.style.left = Math.max(8,Math.min(anchor.left,window.innerWidth-box.width-8))+'px';
+      hint.style.top = (anchor.bottom+box.height+14 > window.innerHeight
+        ? Math.max(8,anchor.top-box.height-6) : anchor.bottom+6)+'px';
+      const events = new AbortController();
+      let leaving;
+      dismissHint = () => {
+        clearTimeout(leaving);
+        events.abort();hint.remove();control.removeAttribute('aria-describedby');
+        dismissHint = null;hintOwner = null;
+      };
+      const options = {signal:events.signal};
+      hintOwner = control;
+      function leave() {
+        clearTimeout(leaving);
+        leaving = setTimeout(() => {
+          if (!hint.matches(':hover') && !control.matches(':hover,:focus-visible')) dismissHint?.();
+        },140);
+      }
+      control.addEventListener('blur',leave,options);
+      control.addEventListener('pointerleave',leave,options);
+      control.addEventListener('click',dismissHint,options);
+      hint.addEventListener('pointerenter',() => clearTimeout(leaving),options);
+      hint.addEventListener('pointerleave',leave,options);
+      document.addEventListener('keydown',event => {
+        if (event.key === 'Escape') {event.preventDefault();event.stopPropagation();dismissHint?.();}
+      },{...options,capture:true});
+      window.addEventListener('resize',dismissHint,options);
+      document.addEventListener('scroll',dismissHint,{...options,capture:true});
+    };
+    control.addEventListener('pointerenter',show);
+    control.addEventListener('focus',show);
+  }
+
+  function previewState(body,feedback,state,heading,detail = '') {
+    body.setAttribute('aria-busy',String(state === 'loading'));
+    const placeholder = element('div','answer-preview-placeholder');
+    placeholder.dataset.state = state;
+    placeholder.append(CognixIcon(state === 'error' ? 'alert' : 'file'),element('strong','',heading));
+    if (detail) placeholder.append(element('p','',detail));
+    body.replaceChildren(placeholder);
+    feedback.dataset.placeholder = 'true';
+    feedback.textContent = detail || heading;
+  }
+
+  function clearPreviewState(body,feedback) {
+    body.setAttribute('aria-busy','false');
+    body.replaceChildren();
+    delete feedback.dataset.placeholder;
+    feedback.textContent = '';
+  }
 
   function webAddress(raw) {
     if (typeof raw !== 'string' || !/^https?:\/\//i.test(raw) || /[\u0000-\u0020\\\u007f]/.test(raw)) return null;
@@ -133,7 +223,7 @@
 
   function closePreview(restoreFocus = true) {
     if (!currentPreview) return;
-    const {pane,messageId,artifactId,opener,divider,observer,events} = currentPreview;
+    const {pane,messageId,opener,place,divider,observer,events} = currentPreview;
     currentPreview = null;
     events.abort();
     observer.disconnect();
@@ -145,14 +235,20 @@
     for (const content of [$('thread'),canvas.querySelector('.compose-area')]) content.inert = false;
     if (!restoreFocus) return;
     const row = document.getElementById('message-' + messageId);
-    const replacement = [...(row?.querySelectorAll('[data-artifact-id],.answer-citation,.answer-source,.answer-link') || [])]
-      .find(node => artifactId ? node.dataset.artifactId === artifactId : node.title && node.title === opener?.title);
-    (opener?.isConnected ? opener : replacement || $('thread')).focus({preventScroll:true});
+    const replacement = [...(row?.querySelectorAll('[data-answer-anchor],[data-artifact-id]') || [])]
+      .find(node => opener?.dataset.answerAnchor ? node.dataset.answerAnchor === opener.dataset.answerAnchor
+        : opener?.dataset.artifactId && node.dataset.artifactId === opener.dataset.artifactId);
+    const thread = $('thread');
+    const target = opener?.isConnected ? opener : replacement;
+    if (target?.closest('details')) target.closest('details').open = true;
+    if (place?.offset != null && target?.getClientRects().length) {
+      thread.scrollTop += target.getBoundingClientRect().top - thread.getBoundingClientRect().top - place.offset;
+    } else if (place) thread.scrollTop = place.top;
+    (target || row || thread).focus({preventScroll:true});
   }
 
   function previewBody(snapshot) {
     const file = snapshot.preview;
-    if (!file) return element('p','answer-preview-note',previewNote(snapshot.note) || t('此文件格式暂不支持内嵌预览。','Inline preview is unavailable for this format.'));
     if (file.kind === 'image') {
       const img = element('img','answer-preview-image');
       img.alt = snapshot.name;
@@ -168,6 +264,10 @@
 
   function previewFrame(chat,message,item,opener,onRefresh) {
     closePreview(false);
+    dismissHint?.();
+    const thread = $('thread');
+    const place = {top:thread.scrollTop,offset:thread.contains(opener)
+      ? opener.getBoundingClientRect().top-thread.getBoundingClientRect().top : null};
     const pane = element('aside','answer-preview');
     pane.id = 'answerPreview';
     pane.setAttribute('aria-labelledby','answerPreviewTitle');
@@ -203,7 +303,7 @@
     const observer = new ResizeObserver(layout);
     observer.observe(canvas);
     const events = new AbortController();
-    currentPreview = {pane,divider,observer,events,chatId:chat.id,messageId:message.id,artifactId:item.id,opener};
+    currentPreview = {pane,divider,observer,events,chatId:chat.id,messageId:message.id,opener,place};
 
     function limits() {
       const width = canvas.clientWidth;
@@ -264,13 +364,13 @@
     const info = {id:image.imageHash,name:image.name,path:t('保存在对话中的图片原件','Original image saved with this chat')};
     const {pane,body,feedback,toolbar,refresh} = previewFrame(chat,message,info,opener,load);
     async function load() {
-      refresh.disabled = true;toolbar.replaceChildren();body.replaceChildren();
-      feedback.textContent=t('正在读取图片…','Loading image…');
+      refresh.disabled = true;toolbar.replaceChildren();
+      previewState(body,feedback,'loading',t('正在读取图片…','Loading image…'));
       try {
         const original = image.dataUrl ? image : await api.loadImage(image);
         if (!pane.isConnected) return;
+        clearPreviewState(body,feedback);
         body.append(previewBody({name:image.name,preview:original}));
-        feedback.textContent = '';
         for (const [label,action,success] of [
           [t('保存到资料库','Save to library'),() => api.librarySave(original),t('已保存到本机资料库。','Saved to the local library.')],
           [t('另存为…','Save as…'),() => api.media.saveImage(image),t('已另存副本。','Copy saved.')],
@@ -282,7 +382,9 @@
             finally {toolbar.inert = false;}
           }));
         }
-      } catch (error) {feedback.textContent=cleanError(error);}
+      } catch (error) {
+        if (pane.isConnected) previewState(body,feedback,'error',t('无法预览图片','Image preview unavailable'),cleanError(error));
+      }
       finally {refresh.disabled = false;}
     }
     void load();
@@ -296,9 +398,8 @@
     async function load() {
       const sequence = ++request;
       refresh.disabled = true;
-      feedback.textContent = t('正在读取文件…','Reading file…');
       toolbar.replaceChildren();
-      body.replaceChildren();
+      previewState(body,feedback,'loading',t('正在读取文件…','Reading file…'));
       try {
         const data = await api.artifactPreview(artifact.id);
         if (!pane.isConnected || sequence !== request) return;
@@ -309,15 +410,19 @@
           toolbar.append(publish);
         }
         if (data.status !== 'available') {
-          feedback.textContent = previewNote(data.note) || (data.status === 'missing'
+          const detail = previewNote(data.note) || (data.status === 'missing'
             ? t('原位置找不到文件，可能已移动或删除。','The file may have been moved or deleted.') : t('当前无法访问此文件。','The file is currently inaccessible.'));
+          previewState(body,feedback,'error',t('无法预览文件','File preview unavailable'),detail);
           return;
         }
-        body.append(previewBody(data));
+        clearPreviewState(body,feedback);
+        if (data.preview) body.append(previewBody(data));
+        else previewState(body,feedback,'empty',t('没有内嵌预览','No inline preview'),previewNote(data.note) ||
+          t('可使用下方操作打开原文件。','Use the actions below to open the file.'));
         if (data.preview) toolbar.append(button(t('分享成果预览','Share artifact preview'),'dialog-btn',
           ()=>window.CognixCollaboration.share({kind:'artifact',id:artifact.id})));
         const extracted = ['pdf','docx','pptx','xlsx'].includes(data.preview?.format);
-        feedback.textContent = data.preview ? (previewNote(data.note) || (extracted ? t('已提取文档文字。','Document text extracted.') : '')) : '';
+        if (data.preview) feedback.textContent = previewNote(data.note) || (extracted ? t('已提取文档文字。','Document text extracted.') : '');
         if (data.preview?.kind === 'text') {
           toolbar.append(button(t('在 Space 中编辑副本','Edit a copy in Space'),'dialog-btn',() => {
             const text = ['html','htm'].includes(data.preview.format) ? body.innerText : data.preview.text;
@@ -331,7 +436,10 @@
             refresh.disabled = true;
             try {
               const ok = await api.artifactAction(artifact.id,action);
-              if (ok && action === 'saveAs') feedback.textContent = t('已另存副本。','Copy saved.');
+              if (ok && action === 'saveAs') {
+                delete feedback.dataset.placeholder;
+                feedback.textContent = t('已另存副本。','Copy saved.');
+              }
             } catch (err) {
               if (!pane.isConnected) return;
               await load();
@@ -343,7 +451,8 @@
           }));
         }
       } catch (err) {
-        if (sequence === request) feedback.textContent = cleanError(err);
+        if (pane.isConnected && sequence === request)
+          previewState(body,feedback,'error',t('无法预览文件','File preview unavailable'),cleanError(err));
       } finally {
         if (sequence === request) refresh.disabled = false;
       }
@@ -352,11 +461,44 @@
   }
 
   function sync(chat, path) {
+    dismissHint?.();
+    discardPreviews();
     if (currentPreview && (currentPreview.chatId !== chat.id ||
         !path.some(m => m.id === currentPreview.messageId))) closePreview(false);
   }
 
+  function inlineArtifact(chat,message,file,label,index) {
+    const frame = element('figure','answer-inline-image');
+    const name = label || file.name;
+    const open = button('','answer-inline-open',() => openArtifact(chat,message,file,open));
+    open.dataset.answerAnchor = 'inline:' + file.id + ':' + index;
+    open.setAttribute('aria-label',t('预览图片','Preview image')+' · '+name);
+    const placeholder = element('span','answer-image-placeholder');
+    const status = element('span','',t('正在读取图片…','Loading image…'));
+    status.setAttribute('role','status');
+    placeholder.append(CognixIcon('image'),status);
+    open.append(placeholder);
+    frame.append(open,element('figcaption','',name));
+    deferPreview(frame,async () => {
+      try {
+        const data = await api.artifactPreview(file.id);
+        if (!frame.isConnected) return;
+        if (data.preview?.kind !== 'image') throw new Error();
+        const img = element('img');
+        img.alt = name;
+        img.src = data.preview.dataUrl;
+        await img.decode();
+        if (frame.isConnected) open.replaceChildren(img);
+      } catch {
+        if (frame.isConnected) status.textContent = t('图片不可用，打开查看详情','Image unavailable. Open for details.');
+      }
+    });
+    return frame;
+  }
+
   function render(content, chat, message) {
+    if (hintOwner && content.contains(hintOwner)) dismissHint?.();
+    discardPreviews(content);
     const parent = message.citationScheme === 1 && !message.inherited
       ? chat.messages.find(m => m.id === message.parentId && m.role === 'user') : null;
     const materials = parent?.attachments || [];
@@ -364,30 +506,35 @@
       .filter(item => item && typeof item.id === 'string' && typeof item.path === 'string' && typeof item.name === 'string');
     const sources = new Map();
 
-    function reference(key,name,label,action,cls) {
-      if (!sources.has(key)) sources.set(key,{name,action});
-      const control = button(label,cls,action);
-      control.title = name;
+    let referenceIndex = 0, imageCount = 0;
+
+    function reference(key,name,label,action,cls,description) {
+      if (!sources.has(key)) sources.set(key,{name,action,description});
+      const control = button(label,cls,() => action(control));
+      control.dataset.answerAnchor = 'source:' + key + ':' + referenceIndex++;
+      sourceHint(control,name,description);
       return control;
     }
 
     function citation(index,literal) {
       const file = materials[index-1];
       if (!file) return null;
-      const show = () => {
+      const show = opener => {
         if (file.format === 'url') {
           const [address,...excerpt] = (file.text || '').split('\n');
           const url = webAddress(address);
-          if (url) { showWeb(url,file.name,excerpt.join('\n').trim(),chat,message,document.activeElement); return; }
+          if (url) { showWeb(url,file.name,excerpt.join('\n').trim(),chat,message,opener); return; }
         }
         showAttachment(file,chat,true);
       };
-      return reference(index,'['+index+'] '+file.name,literal,show,'answer-citation');
+      const description = file.unavailable ? t('快照缺失','Snapshot missing') : file.format === 'chat'
+        ? t('打开已发送的线程快照','Open the saved thread snapshot') : t('打开本轮材料','Open the material from this turn');
+      const control = reference(index,'['+index+'] '+file.name,literal,show,'answer-citation',description);
+      control.setAttribute('aria-label',t('来源','Source')+' '+index+' · '+file.name);
+      return control;
     }
 
-    function link(label, raw) {
-      const url = webAddress(raw);
-      if (url) return reference(url.href,url.href,label,() => showWeb(url,label,'',chat,message,document.activeElement),'answer-link');
+    function artifactFor(raw) {
       let relative = raw;
       try { relative = decodeURIComponent(raw); } catch { /* A literal percent is valid in a file name. */ }
       relative = relative.replaceAll('\\','/').replace(/^\.\//,'');
@@ -396,18 +543,36 @@
         return (Array.isArray(item.links) && item.links.includes(raw)) || path === relative ||
           path.replace(deliveryFolder,'') === relative;
       });
-      if (matches.length !== 1) return null;
-      const file = matches[0];
-      return button(label,'answer-link',e => openArtifact(chat,message,file,e.currentTarget));
+      return matches.length === 1 ? matches[0] : null;
     }
-    content.replaceChildren(window.CognixMarkdown.render(message.text,{citation,link}));
+
+    function link(label, raw) {
+      const url = webAddress(raw);
+      if (url) return reference(url.href,url.href,label,opener => showWeb(url,label,'',chat,message,opener),'answer-link',url.hostname);
+      const file = artifactFor(raw);
+      if (!file) return null;
+      const control = button(label,'answer-link',() => openArtifact(chat,message,file,control));
+      control.dataset.answerAnchor = 'artifact-link:' + file.id + ':' + referenceIndex++;
+      return control;
+    }
+
+    function image(label, raw) {
+      if (imageCount >= 4 || webAddress(raw)) return null;
+      const file = artifactFor(raw);
+      if (!file || artifactType(file).icon !== 'image') return null;
+      return inlineArtifact(chat,message,file,label,imageCount++);
+    }
+    content.replaceChildren(window.CognixMarkdown.render(message.text,{citation,link,image}));
     if (sources.size) {
       const details = element('details','answer-sources');
       details.append(element('summary','',t('来源 · ','Sources · ')+sources.size));
       const list = element('ul');
-      for (const {name,action} of sources.values()) {
+      for (const [key,{name,action,description}] of sources) {
         const row = element('li');
-        row.append(button(name,'answer-source',action));
+        const control = button(name,'answer-source',() => action(control));
+        control.dataset.answerAnchor = 'source-list:' + key;
+        sourceHint(control,name,description);
+        row.append(control);
         list.append(row);
       }
       details.append(list);
@@ -418,17 +583,28 @@
       group.setAttribute('aria-label',t('本轮成果','Files from this turn'));
       group.append(element('h3','',t('本轮成果','Files from this turn')));
       for (const file of artifacts) {
-        const control = button('','answer-artifact',e => openArtifact(chat,message,file,e.currentTarget));
+        const control = button('','answer-artifact',() => openArtifact(chat,message,file,control));
         control.dataset.artifactId = file.id;
+        control.dataset.answerAnchor = 'artifact-card:' + file.id;
         control.title = file.path;
         const name = element('span','answer-artifact-name',file.name);
         const relative = file.path.replace(deliveryFolder,'');
-        if (relative !== file.name) name.append(element('small','',relative));
-        control.append(CognixIcon('layers'),name,CognixIcon('chevron-right'));
+        const type = artifactType(file);
+        name.append(element('small','',relative !== file.name ? type.label+' · '+relative : type.label));
+        const mark = element('span','answer-file-icon');
+        mark.append(CognixIcon(type.icon));
+        control.append(mark,name,CognixIcon('chevron-right'));
         group.append(control);
       }
       content.append(group);
     }
   }
-  window.CognixAnswerResults = Object.freeze({render,sync,webAddress,showWeb,openImage});
+
+  function artifactType(file) {
+    const extension = /\.([a-z\d]{1,8})$/i.exec(file.name)?.[1].toLowerCase();
+    if (['png','jpg','jpeg','webp','gif'].includes(extension)) return {icon:'image',label:t('图片','Image')};
+    if (['html','htm'].includes(extension)) return {icon:'globe',label:t('网页','Web page')};
+    return {icon:'file',label:extension?.toUpperCase() || t('文件','File')};
+  }
+  window.CognixAnswerResults = Object.freeze({render,sync,webAddress,showWeb,openImage,deferPreview});
 })();

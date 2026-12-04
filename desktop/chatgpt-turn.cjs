@@ -137,6 +137,7 @@ function launchChatGPTTurn(paths, request, cwd, emit, imagePaths, killTree) {
         if (interactive) Object.assign(params,{approvalPolicy:'on-request',approvalsReviewer:'user',
           config:{'features.default_mode_request_user_input':true}});
         if (request.researchMode) params.config = {...params.config,web_search:request.researchMode};
+        if (paths.contextWindow) params.config = {...params.config,model_context_window:paths.contextWindow};
         if (browserTool && !request.sessionId) params.dynamicTools = [pageTool];
         if (request.sessionId) params.threadId = request.sessionId;
         call(2, request.sessionId ? 'thread/resume' : 'thread/start', params);
@@ -157,7 +158,7 @@ function launchChatGPTTurn(paths, request, cwd, emit, imagePaths, killTree) {
         }
         const input = [{type:'text',text:request.prompt}, ...imagePaths.map(path => ({type:'localImage',path}))];
         turnRequested = true;
-        call(3,'turn/start',{threadId,input});
+        call(3,'turn/start',{threadId,input,...(request.reasoningEffort && {effort:request.reasoningEffort})});
       } else if (message.id === 3) {
         clearTimeout(acknowledgementTimer);
         startTurn(message.result?.turn?.id);

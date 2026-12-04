@@ -16,6 +16,8 @@ Codex 的实时检索与显式关闭分别使用 `web_search=live`、`web_search
 
 原生 CLI 路线接受可选的 `--model <id>`。留空时采用 CLI 当前配置。桌面模型连接由主进程校验协议、提供商地址和所选模型，再交给对应的官方 CLI。ChatGPT 授权的目标固定为 OpenAI Responses，app-server 每轮使用当前账号的有效访问令牌。CogniX 仅采用明确返回的会话 ID 继续对话。Step Code 需要输出包含该 ID 的会话头才能使用原生恢复。
 
+选定推理强度后，Codex exec 使用原生的 `model_reasoning_effort`，app-server 使用 `turn/start.effort`，Step Code 使用 `--thinking`。Qwen Code 读取本次进程的设置文件，保留更高优先级的管理策略。Gemini CLI 0.71.1 使用自身默认值。受管 CLI 更新时，`verify-cli <id>` 可在切回随包或系统版本前验证候选程序能够启动。
+
 已核实版本的 app-server 支持 `turn/steer`、`turn/interrupt`、单次命令与文件修改审批，以及补充回答。文件和网络权限请求会显示完整范围，允许后在本轮有效。CLI 提供的计划、工具输出和子任务状态均可回看。Qwen 的持续目标保存在其原生会话里，桌面解码 `goal_state` 的状态、目标说明、消耗及暂停原因。
 
 在 Codex 0.117.0，CogniX 初始化时声明 `capabilities.experimentalApi=true`，以接收可用决策和额外权限等扩展字段。默认模式的补充回答由 `features.default_mode_request_user_input=true` 启用。已用该版 CLI 验证，关闭 experimentalApi 后，开启这一功能仍能收到问题并将答案传回模型。标为私密的回答会交给官方 CLI，桌面任务记录会遮盖已知私密值和已配置的供应商密钥。官方 CLI 单独管理其原生会话文件。

@@ -18,6 +18,30 @@ function chatConnection(id) {
   return connectionCatalog.providers.find(row => row.id === id);
 }
 
+function modelControls() {
+  const container=element('div','model-limits');
+  const input=element('select','modal-input');
+  const limits=element('p','modal-note');
+  container.append(providerField(uiText('推理强度','Reasoning effort'),input),limits);
+  let target='';
+  function update(harness,id,model,preferred='') {
+    const row=chatConnection(id);
+    const info=id ? row?.models.find(m => m.id===model) : availability.get(harness)?.modelCapabilities?.[model];
+    const levels=CognixModelCapabilities.available(harness,info,row?.protocol);
+    const next=JSON.stringify([harness,id,model]);
+    const keep=next===target ? input.value : preferred;
+    target=next;
+    input.replaceChildren(optionFor('',uiText('沿用智能体默认值','Harness default')),...levels.map(x=>optionFor(x,x)));
+    input.value=levels.includes(keep) ? keep : '';
+    input.disabled=!levels.length;
+    const unknown=uiText('未知','Unknown');
+    limits.textContent=uiText('输入上限','Input limit')+' '+(info?.maxInputTokens?.toLocaleString() || unknown)+
+      ' · '+uiText('上下文窗口','Context window')+' '+(info?.contextWindow?.toLocaleString() || unknown)+' (tokens)';
+    return input.value;
+  }
+  return {container,update,input};
+}
+
 function connectionModelLabel(row, model) {
   return row?.models.find(item => item.id === model)?.name || model;
 }
@@ -190,7 +214,7 @@ function providerEditor(container, row, onSave) {
 
   function draft() {
     return {id:id.value.trim(),name:name.value.trim(),baseUrl:base.value.trim(),protocol:protocol.value,
-      apiKey:key.value,clearKey:clear.checked,models:[...entries.values()].map(model => ({id:model.id,name:model.name.trim()}))};
+      apiKey:key.value,clearKey:clear.checked,models:[...entries.values()].map(model => ({...model,name:model.name.trim()}))};
   }
   async function updatePreview() {
     const version = ++previewNumber;
@@ -226,7 +250,26 @@ function providerEditor(container, row, onSave) {
       const remove = iconButton('x',uiText('移除 {model}','Remove {model}').replace('{model}',() => model.id),'icon-btn',() => {
         entries.delete(model.id); rebuildModels(); updateResults();
       });
-      line.append(element('code','',model.id),alias,remove); included.append(line);
+      const details = element('details','connection-model-caps');
+      details.append(element('summary','',uiText('模型能力与上限','Model capabilities and limits')));
+      for (const [key,title] of [['maxInputTokens',uiText('最大输入 token 数','Maximum input tokens')],
+        ['contextWindow',uiText('上下文窗口（token）','Context window (tokens)')]]) {
+        const input = element('input','modal-input');input.type='number';input.min='1';input.step='1';
+        input.placeholder=uiText('未知','Unknown');input.value=model[key] || '';
+        input.oninput=() => {if (input.value) model[key]=Number(input.value);else delete model[key];};
+        details.append(providerField(title,input));
+      }
+      const set = element('fieldset','connection-levels');set.append(element('legend','',uiText('模型支持的推理强度','Supported reasoning levels')));
+      for (const level of CognixModelCapabilities.levels) {
+        const checkbox = element('input');checkbox.type='checkbox';checkbox.checked=model.reasoningLevels?.includes(level) || false;
+        const label=element('label');label.append(checkbox,document.createTextNode(level));set.append(label);
+        checkbox.onchange=() => {
+          const old = model.reasoningLevels || [];
+          model.reasoningLevels=checkbox.checked ? [...old,level] : old.filter(x => x !== level);
+        };
+      }
+      details.append(set);
+      line.append(element('code','',model.id),alias,remove); included.append(line,details);
     }
     if (!entries.size) included.append(element('p','modal-note',uiText('尚未选择模型。可以获取供应商目录，或手动输入模型 ID。')));
     void updatePreview();
@@ -246,7 +289,7 @@ function providerEditor(container, row, onSave) {
       const label = element('label');
       label.append(input,document.createTextNode(item.name && item.name !== item.id ? item.name+' · '+item.id : item.id));
       input.onchange = () => {
-        if (input.checked) entries.set(item.id,{id:item.id,name:item.name || ''});
+        if (input.checked) entries.set(item.id,{...item,name:item.name || ''});
         else entries.delete(item.id);
         rebuildModels();
       };
@@ -263,7 +306,12 @@ function providerEditor(container, row, onSave) {
     try {
       const list = await api.providers.discover(draft(),row?.id);
       if (version !== requestNumber) return;
-      discovered = list; search.value = ''; updateResults();
+      discovered = list;
+      for (const item of list) {
+        const selectedModel=entries.get(item.id);
+        if (selectedModel) Object.assign(selectedModel,CognixModelCapabilities.normalize(item));
+      }
+      rebuildModels();search.value = ''; updateResults();
       status.textContent = list.length ? uiText('发现 {n} 个模型，勾选后保存。','Found {n} models. Select models to keep, then save.').replace('{n}',list.length) : uiText('供应商返回了空目录，可以手动添加模型。');
     } catch (error) {
       if (version === requestNumber) {discovered = []; updateResults();status.textContent = providerError(error);}

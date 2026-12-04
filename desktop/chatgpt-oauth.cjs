@@ -260,7 +260,8 @@ function createChatGPTOAuth({openBrowser, fetchImpl = fetch, listen = listenForC
       for (const item of result.models) {
         if (item?.visibility === 'list' && typeof item.slug === 'string' &&
             /^[A-Za-z0-9][A-Za-z0-9_.:@+/\-]{0,255}$/.test(item.slug)) {
-          models.set(item.slug, {id:item.slug, name:typeof item.display_name === 'string' ? item.display_name : item.slug});
+          models.set(item.slug, {id:item.slug, name:typeof item.display_name === 'string' ? item.display_name : item.slug,
+            ...require('../renderer/model-capabilities.js').normalize(item)});
         }
       }
       return [...models.values()];

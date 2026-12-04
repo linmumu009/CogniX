@@ -1,7 +1,9 @@
 param(
-    [Parameter(Mandatory)][ValidateSet('gemini','qwen','stepcode')][string] $Harness,
+    [Parameter(Mandatory)][ValidateSet('codex','gemini','qwen','stepcode')][string] $Harness,
     [Parameter(Mandatory)][string] $Destination,
-    [Parameter(Mandatory)][string] $BundledRoot
+    [Parameter(Mandatory)][string] $BundledRoot,
+    [ValidateSet('install','update','rollback')][string] $Action = 'install',
+    [switch] $ExternalFallback
 )
 
 $ErrorActionPreference = 'Stop'
@@ -9,17 +11,6 @@ $ProgressPreference = 'SilentlyContinue'
 [Console]::OutputEncoding = [Text.UTF8Encoding]::new($false)
 [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
 $utf8 = [Text.UTF8Encoding]::new($false)
-$headers = @{ 'User-Agent'='CogniX-Desktop'; Accept='application/vnd.github+json' }
-
-function Get-ReleaseAsset($Repository, $Version, $Name) {
-    $release = Invoke-RestMethod -Uri "https://api.github.com/repos/$Repository/releases/tags/v$Version" -Headers $headers -TimeoutSec 45
-    $assets = @($release.assets | Where-Object name -eq $Name)
-    $expected = "https://github.com/$Repository/releases/download/v$Version/$Name"
-    if ($assets.Count -ne 1 -or $assets[0].browser_download_url -ne $expected -or $assets[0].digest -notmatch '^sha256:([a-fA-F0-9]{64})$') {
-        throw "Missing verified $Name in the official v$Version release."
-    }
-    return @{ url=$expected; hash=$Matches[1].ToLowerInvariant(); version=$Version; name=$Name }
-}
 
 function Get-FileFromPublisher($Url, $OutFile) {
     Invoke-WebRequest -UseBasicParsing -Uri $Url -OutFile $OutFile -TimeoutSec 480 -UserAgent 'CogniX-Desktop'
@@ -69,74 +60,247 @@ function Ensure-Notice($Folder, $File, $Url) {
     }
 }
 
-try {
-    if ($env:OS -ne 'Windows_NT' -or ![Environment]::Is64BitOperatingSystem) { throw 'Windows x64 is required.' }
-    if (![IO.Path]::IsPathRooted($Destination) -or ![IO.Path]::IsPathRooted($BundledRoot)) { throw 'Absolute runtime paths are required.' }
-    $rootPath = [IO.Path]::GetFullPath($Destination).TrimEnd('\')
-    $null = [IO.Directory]::CreateDirectory($rootPath)
-    $stageName = '.download-' + $Harness + '-' + [Guid]::NewGuid().ToString('N')
-    $stage = Join-Path $rootPath $stageName
-    $payload = Join-Path $stage 'app'
-    $target = Join-Path $rootPath $Harness
-    $backup = Join-Path $rootPath ('.previous-' + $Harness)
-    $node = Join-Path ([IO.Path]::GetFullPath($BundledRoot)) 'node.exe'
-    $lockFile = Join-Path $rootPath ('.install-' + $Harness + '.lock')
-    $lock = [IO.File]::Open($lockFile,[IO.FileMode]::OpenOrCreate,[IO.FileAccess]::ReadWrite,[IO.FileShare]::None)
-    try {
-        if ([IO.Directory]::Exists($backup) -and ![IO.Directory]::Exists($target)) { [IO.Directory]::Move($backup,$target) }
-        if ([IO.Directory]::Exists($backup)) { [IO.Directory]::Delete($backup,$true) }
-        $null = [IO.Directory]::CreateDirectory($payload)
-        switch ($Harness) {
-            'gemini' { $asset = Get-ReleaseAsset 'google-gemini/gemini-cli' '0.71.1' 'gemini-cli-bundle.zip' }
-            'qwen' { $asset = Get-ReleaseAsset 'QwenLM/qwen-code' '0.28.6' 'qwen-code-win-x64.zip' }
-            'stepcode' {
-                $asset = @{version='0.1.8';name='step.zip';url='https://static-openapi.stepfun.com/stepcode/0.1.8/step-0.1.8-windows-x64.zip';hash='f739aad2bf69d183348c8a3696872437e3b4003ffdcbdc5bec34bb09798b512b'}
-            }
+
+function Assert-ManagedPath($Candidate) {
+    $full = [IO.Path]::GetFullPath($Candidate)
+    if (!$full.StartsWith($rootPath + '\',[StringComparison]::OrdinalIgnoreCase)) { throw 'Path outside the managed CLI directory.' }
+    if ([IO.Directory]::Exists($full) -and ((Get-Item -LiteralPath $full -Force).Attributes -band [IO.FileAttributes]::ReparsePoint)) {
+        throw 'Refusing to move or remove a linked runtime directory.'
+    }
+}
+
+function Move-Runtime($From, $To) {
+    Assert-ManagedPath $From
+    Assert-ManagedPath $To
+    # Windows can briefly deny an image-directory rename after the CLI exits.
+    $timer = [Diagnostics.Stopwatch]::StartNew()
+    $delay = 150
+    while ($true) {
+        try { [IO.Directory]::Move($From,$To); return }
+        catch {
+            $code = $_.Exception.GetBaseException().HResult -band 0xffff
+            $remaining = 12000 - $timer.ElapsedMilliseconds
+            if ($code -notin @(5,32,33) -or $remaining -le 0) { throw }
+            Start-Sleep -Milliseconds ([int][Math]::Min($remaining,[long]$delay))
+            $delay = [Math]::Min(1200,$delay * 2)
         }
-        $download = Join-Path $stage $asset.name
-        Get-FileFromPublisher $asset.url $download
-        if ((Get-FileHash -LiteralPath $download -Algorithm SHA256).Hash -ne $asset.hash) { throw 'SHA-256 verification failed. Download discarded.' }
+    }
+}
+
+function Test-Cli($Folder, $ExpectedVersion, [switch]$PriorVersion) {
+    $baseArgs = @()
+    $program = Join-Path $Folder ($Harness + '.exe')
+    if (!(Test-Path -LiteralPath $program -PathType Leaf)) {
+        $vendorCodex = Join-Path $Folder 'package/vendor/x86_64-pc-windows-msvc/bin/codex.exe'
+        if ($Harness -eq 'codex' -and (Test-Path -LiteralPath $vendorCodex -PathType Leaf)) { $program = $vendorCodex }
+        else { $program = $node; $baseArgs = @(Join-Path $Folder 'launch.cjs') }
+    }
+    if (!(Test-Path -LiteralPath $program -PathType Leaf)) { throw "Missing $Harness executable in installed archive." }
+    $result = (& $program @baseArgs '--version' | Out-String).Trim()
+    if ($LASTEXITCODE -ne 0 -or !$ExpectedVersion -or $result -notmatch ('(?m)(^|\s)v?' + [regex]::Escape($ExpectedVersion) + '(\s|$)')) {
+        throw "$Harness failed the exact version check ($ExpectedVersion)."
+    }
+    # An older CLI might pre-date custom providers but still serve ordinary chats.
+    if ($PriorVersion -and $Harness -ne 'gemini') { return }
+    [string[]]$helpArgs = if ($Harness -eq 'codex') { 'exec','--help' } else { '--help' }
+    $help = (& $program @baseArgs @helpArgs | Out-String)
+    if ($LASTEXITCODE -ne 0) { throw "$Harness help failed." }
+    $flags = switch ($Harness) {
+        'codex' { @('--json','--skip-git-repo-check','resume') }
+        'gemini' { @('stream-json','--resume') }
+        'qwen' { @('--output-format','--resume','--auth-type') }
+        'stepcode' { @('--mode','--session','--provider') }
+    }
+    foreach ($flag in $flags) { if (!$help.Contains($flag)) { throw "$Harness does not support $flag." } }
+    if ($Harness -eq 'codex') {
+        $help = (& $program 'app-server' '--help' | Out-String)
+        if ($LASTEXITCODE -ne 0 -or !$help.Contains('--listen')) { throw 'Codex app-server stdio transport is unavailable.' }
+    }
+}
+
+function Prepare-Payload {
+    $download = Join-Path $stage 'release.archive'
+    Get-FileFromPublisher $asset.url $download
+    $hash = if ($asset.algorithm -eq 'SHA512') { [Security.Cryptography.SHA512]::Create() } else { [Security.Cryptography.SHA256]::Create() }
+    $stream = [IO.File]::OpenRead($download)
+    try { $digest = [BitConverter]::ToString($hash.ComputeHash($stream)).Replace('-','').ToLowerInvariant() }
+    finally { $stream.Dispose(); $hash.Dispose() }
+    if ($digest -ne $asset.digest) { throw 'Official archive checksum mismatch. Download discarded.' }
+    if ($Harness -eq 'codex') {
+        $tar = Join-Path $env:SystemRoot 'System32/tar.exe'
+        $names = & $tar '-tf' $download
+        if ($LASTEXITCODE -ne 0 -or !$names -or @($names | Where-Object { $_ -notmatch '^package/' -or $_ -match '([:\\]|(^|/)\.\.(/|$))' }).Count) {
+            throw 'Unexpected path in official Codex archive.'
+        }
+        & $tar '-xf' $download '-C' $payload
+        if ($LASTEXITCODE -ne 0) { throw 'Cannot expand Codex package.' }
+        foreach ($file in @('LICENSE','NOTICE')) { Ensure-Notice $payload $file "https://raw.githubusercontent.com/openai/codex/rust-v$($asset.version)/$file" }
+    } else {
         Expand-PublisherArchive $download $payload
         if ($Harness -eq 'gemini') {
             $entry = Join-Path $payload 'gemini.js'
-            if (!(Test-Path -LiteralPath $entry -PathType Leaf)) { throw 'Missing gemini.js in the Gemini CLI release bundle.' }
+            if (!(Test-Path -LiteralPath $entry -PathType Leaf)) { throw 'Missing gemini.js.' }
             Write-Launcher $payload $entry $null
-            Ensure-Notice $payload 'LICENSE' 'https://raw.githubusercontent.com/google-gemini/gemini-cli/v0.71.1/LICENSE'
+            Ensure-Notice $payload 'LICENSE' "https://raw.githubusercontent.com/google-gemini/gemini-cli/v$($asset.version)/LICENSE"
+        } elseif ($Harness -eq 'qwen') {
+            $entries = @(Get-ChildItem $payload -Filter 'cli-entry.js' -Recurse -File | Where-Object { $_.FullName -notmatch '\\node_modules\\' })
+            if (!$entries.Count) { $entries = @(Get-ChildItem $payload -Filter 'cli-entry.js' -Recurse -File | Where-Object { $_.FullName -match '\\@qwen-code\\qwen-code\\' }) }
+            $nodes = @(Get-ChildItem $payload -Filter 'node.exe' -Recurse -File | Where-Object { $_.FullName -notmatch '\\node_modules\\' })
+            if ($entries.Count -ne 1 -or $nodes.Count -ne 1) { throw 'Unexpected Qwen standalone release layout.' }
+            Write-Launcher $payload $entries[0].FullName $nodes[0].FullName
         } else {
-            if ($Harness -eq 'qwen') {
-                $entries = @(Get-ChildItem $payload -Filter 'cli-entry.js' -Recurse -File | Where-Object { $_.FullName -notmatch '\\node_modules\\' })
-                if ($entries.Count -eq 0) { $entries = @(Get-ChildItem $payload -Filter 'cli-entry.js' -Recurse -File | Where-Object { $_.FullName -match '\\@qwen-code\\qwen-code\\' }) }
-                $nodes = @(Get-ChildItem $payload -Filter 'node.exe' -Recurse -File | Where-Object { $_.FullName -notmatch '\\node_modules\\' })
-                if ($entries.Count -ne 1 -or $nodes.Count -ne 1) { throw 'Unexpected Qwen standalone release layout.' }
-                Write-Launcher $payload $entries[0].FullName $nodes[0].FullName
-            } else {
-                $entries = @(Get-ChildItem $payload -Filter 'step.exe' -Recurse -File)
-                if ($entries.Count -ne 1) { throw 'Unexpected Step Code release layout.' }
-                Copy-Item -LiteralPath $entries[0].FullName -Destination (Join-Path $payload 'stepcode.exe')
-                foreach ($notice in @('LICENSE','NOTICE','THIRD_PARTY_NOTICES.md')) {
-                    Ensure-Notice $payload $notice "https://raw.githubusercontent.com/stepfun-ai/Step-Code/main/$notice"
-                }
+            $entries = @(Get-ChildItem $payload -Filter 'step.exe' -Recurse -File)
+            if ($entries.Count -ne 1) { throw 'Unexpected Step Code release layout.' }
+            Copy-Item -LiteralPath $entries[0].FullName -Destination (Join-Path $payload 'stepcode.exe')
+            foreach ($file in @('LICENSE','NOTICE','THIRD_PARTY_NOTICES.md')) {
+                Ensure-Notice $payload $file "https://raw.githubusercontent.com/stepfun-ai/Step-Code/main/$file"
             }
         }
-        $program = if ($Harness -eq 'stepcode') { Join-Path $payload 'stepcode.exe' } else { $node }
-        $baseArgs = @()
-        if ($Harness -ne 'stepcode') { $baseArgs = @(Join-Path $payload 'launch.cjs') }
-        $result = (& $program @baseArgs '--version' | Out-String).Trim()
-        if ($LASTEXITCODE -ne 0 -or !$result.Contains($asset.version)) { throw "Installed CLI failed v$($asset.version) validation." }
-        if ($Harness -eq 'gemini') {
-            $help = (& $program @baseArgs '--help' | Out-String)
-            if ($LASTEXITCODE -ne 0 -or !$help.Contains('stream-json') -or !$help.Contains('--resume')) { throw 'Gemini CLI lacks required stream and resume options.' }
+    }
+    Test-Cli $payload $asset.version
+    $meta = @{id=$Harness;version=$asset.version;source=$asset.url;externalFallback=$originalFallback}
+    $meta[$asset.algorithm.ToLowerInvariant()] = $digest
+    [IO.File]::WriteAllText((Join-Path $payload 'distribution.json'), ($meta | ConvertTo-Json), $utf8)
+}
+
+function Publish-Payload {
+    $saved = Join-Path $stage 'older'
+    $beforeSlot = if ($sameVersion) { $repair } else { $backup }
+    $hadCurrent = [IO.Directory]::Exists($target)
+    $promoted = $false
+    $storedCurrent = $false
+    try {
+        [IO.File]::WriteAllText((Join-Path $payload '.cognix-pending'),'awaiting live verification',$utf8)
+        if (!$sameVersion -and [IO.Directory]::Exists($backup)) { Move-Runtime $backup $saved }
+        if ($hadCurrent) { Move-Runtime $target $beforeSlot; $storedCurrent = $true }
+        Move-Runtime $payload $target
+        $promoted = $true
+        Test-Cli $target $asset.version
+        [IO.File]::Delete((Join-Path $target '.cognix-pending'))
+    } catch {
+        $problem = $_
+        try {
+            if ($promoted) { Move-Runtime $target $payload }
+            if ($storedCurrent) { Move-Runtime $beforeSlot $target }
+            if ([IO.Directory]::Exists($saved)) { Move-Runtime $saved $backup }
+        } catch { $script:keepStage = $true; throw "Recovery did not finish. Previous runtime retained in $rootPath. $_" }
+        throw $problem
+    }
+    if ($sameVersion -and [IO.Directory]::Exists($repair)) {
+        try { Move-Runtime $repair (Join-Path $stage 'completed-repair') }
+        catch { Write-Warning "The verified runtime is active. A repair copy will be cleaned up during the next installation." }
+    }
+}
+
+function Restore-Previous {
+    if (![IO.Directory]::Exists($target)) { throw 'No managed active version to roll back.' }
+    $hasPrevious = [IO.Directory]::Exists($backup)
+    if (!$hasPrevious) {
+        $recorded = $activeMeta.externalFallback
+        if (!$verifiedFallback -or !$recorded.kind -or
+            $recorded.kind -cne $verifiedFallback.kind -or $recorded.version -cne $verifiedFallback.version -or
+            ![string]::Equals($recorded.location,$verifiedFallback.location,[StringComparison]::OrdinalIgnoreCase)) {
+            throw 'Original external CLI source, path and version could not be verified. Current installation retained.'
         }
-        $metadata = @{id=$Harness;version=$asset.version;source=$asset.url;sha256=$asset.hash} | ConvertTo-Json
-        [IO.File]::WriteAllText((Join-Path $payload 'distribution.json'), $metadata, $utf8)
-        if ([IO.Directory]::Exists($target)) { [IO.Directory]::Move($target,$backup) }
-        try { [IO.Directory]::Move($payload,$target) }
-        catch { if ([IO.Directory]::Exists($backup)) { [IO.Directory]::Move($backup,$target) }; throw }
-        if ([IO.Directory]::Exists($backup)) { [IO.Directory]::Delete($backup,$true) }
-        Write-Output "Installed $Harness $($asset.version)"
+    }
+    if ($hasPrevious) {
+        $meta = Get-Content -Raw -LiteralPath (Join-Path $backup 'distribution.json') | ConvertFrom-Json
+        if ($meta.id -ne $Harness) { throw 'Previous version metadata is invalid.' }
+        Test-Cli $backup $meta.version -PriorVersion
+    }
+    $removed = Join-Path $stage 'replaced'
+    Move-Runtime $target $removed
+    try {
+        if ($hasPrevious) { Move-Runtime $backup $target; Test-Cli $target $meta.version -PriorVersion }
+    } catch {
+        $problem = $_
+        try {
+            if ([IO.Directory]::Exists($target)) { Move-Runtime $target $backup }
+            Move-Runtime $removed $target
+        } catch { $script:keepStage = $true; throw "Recovery did not finish. Previous runtime retained in $rootPath. $_" }
+        throw $problem
+    }
+}
+
+try {
+    if ($env:OS -ne 'Windows_NT' -or ![Environment]::Is64BitOperatingSystem) { throw 'Windows x64 is required.' }
+    if (![IO.Path]::IsPathRooted($Destination) -or ![IO.Path]::IsPathRooted($BundledRoot)) { throw 'Absolute runtime paths are required.' }
+    $Catalog = @('../desktop/harness-releases.json','../app/desktop/harness-releases.json','../../desktop/harness-releases.json') |
+        ForEach-Object { Join-Path $PSScriptRoot $_ } | Where-Object { Test-Path -LiteralPath $_ -PathType Leaf } | Select-Object -First 1
+    if (!$Catalog) { throw 'Missing trusted CogniX release catalog.' }
+    $asset = (Get-Content -LiteralPath $Catalog -Raw | ConvertFrom-Json).$Harness
+    if (!$asset -or $asset.url -notmatch '^https://' -or $asset.algorithm -notin @('SHA256','SHA512')) { throw 'Unknown pinned release.' }
+    $rootPath = [IO.Path]::GetFullPath($Destination).TrimEnd('\')
+    $null = [IO.Directory]::CreateDirectory($rootPath)
+    $stage = Join-Path $rootPath ('.download-' + $Harness + '-' + [Guid]::NewGuid().ToString('N'))
+    $payload = Join-Path $stage 'app'
+    $target = Join-Path $rootPath $Harness
+    $backup = Join-Path $rootPath ('.previous-' + $Harness)
+    $repair = Join-Path $rootPath ('.repair-' + $Harness)
+    $node = Join-Path ([IO.Path]::GetFullPath($BundledRoot)) 'node.exe'
+    $lockFile = Join-Path $rootPath ('.install-' + $Harness + '.lock')
+    try { $lock = [IO.File]::Open($lockFile,[IO.FileMode]::OpenOrCreate,[IO.FileAccess]::ReadWrite,[IO.FileShare]::None) }
+    catch [IO.IOException] {
+        if (($_.Exception.HResult -band 0xffff) -in @(32,33)) {
+            throw 'This CLI is in use. Close its official sign-in window or wait for the other maintenance operation, then retry.'
+        }
+        throw
+    }
+    $keepStage = $false
+    try {
+        foreach ($candidate in @($stage,$payload,$target,$backup,$repair)) { Assert-ManagedPath $candidate }
+        $null = [IO.Directory]::CreateDirectory($payload)
+        $probe = Join-Path $stage 'probe'
+        $null = [IO.Directory]::CreateDirectory($probe)
+        $env:CODEX_HOME=$probe; $env:GEMINI_CLI_HOME=$probe; $env:QWEN_HOME=$probe
+        $env:STEP_CODING_AGENT_DIR=Join-Path $probe 'agent'
+        $verifiedFallback = $null
+        if ($ExternalFallback) {
+            $verifiedFallback = $env:COGNIX_VERIFIED_FALLBACK | ConvertFrom-Json
+            if ($verifiedFallback.kind -cnotin @('bundle','npm','path') -or
+                $verifiedFallback.version -notmatch '^\d+\.\d+\.\d+(?:[-+][\w.+-]+)?$' -or
+                ![IO.Path]::IsPathRooted($verifiedFallback.location)) {
+                throw 'Invalid external CLI identity.'
+            }
+        }
+        $recovered = $false
+        if (Test-Path -LiteralPath (Join-Path $target '.cognix-pending') -PathType Leaf) {
+            Move-Runtime $target (Join-Path $stage 'unverified')
+            $recovered = $true
+        }
+        if ([IO.Directory]::Exists($repair)) {
+            if ([IO.Directory]::Exists($target)) { Move-Runtime $repair (Join-Path $stage 'stale-repair') }
+            else {
+                Move-Runtime $repair $target
+                # A repair restored the same version. Any requested rollback still needs to run.
+                $recovered = $false
+            }
+        }
+        if ([IO.Directory]::Exists($backup) -and ![IO.Directory]::Exists($target)) {
+            Move-Runtime $backup $target
+            $recovered = $true
+        }
+        $activeMeta = $null
+        $metadataFile = Join-Path $target 'distribution.json'
+        if ([IO.File]::Exists($metadataFile)) {
+            try { $activeMeta = Get-Content -LiteralPath $metadataFile -Raw -Encoding UTF8 | ConvertFrom-Json }
+            catch { Write-Warning 'Active runtime metadata is unreadable.' }
+            if ($activeMeta.id -cne $Harness) { $activeMeta = $null }
+        }
+        $sameVersion = $activeMeta -and $activeMeta.version -ceq $asset.version
+        $originalFallback = if ($activeMeta.externalFallback) { $activeMeta.externalFallback }
+            elseif ($verifiedFallback) { $verifiedFallback }
+            elseif ($env:COGNIX_UNCONFIRMED_FALLBACK -eq '1') { $true }
+        if ($Action -eq 'rollback') { if (!$recovered) { Restore-Previous } }
+        else { Prepare-Payload; Publish-Payload }
     } finally {
-        try { if ([IO.Directory]::Exists($stage)) { [IO.Directory]::Delete($stage,$true) } }
-        finally { $lock.Dispose() }
+        try {
+            if (!$keepStage -and [IO.Directory]::Exists($stage)) {
+                Assert-ManagedPath $stage
+                try { [IO.Directory]::Delete($stage,$true) }
+                catch { Write-Warning "A temporary staging directory could not be cleaned up: $stage" }
+            }
+        } finally { $lock.Dispose() }
     }
 } catch {
     [Console]::Error.WriteLine($_.Exception.Message)

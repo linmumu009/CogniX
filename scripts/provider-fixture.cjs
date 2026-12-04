@@ -5,9 +5,9 @@ const {once} = require('node:events');
 const {randomUUID} = require('node:crypto');
 
 // A deterministic gateway for exercising the real CLI without a paid account.
-async function startProviderFixture(protocol = 'openai-responses', apiVersion = protocol === 'gemini' ? 'v1beta' : 'v1', gateFirstMessage, replyText) {
+async function startProviderFixture(protocol = 'openai-responses', apiVersion = protocol === 'gemini' ? 'v1beta' : 'v1', gateFirstMessage, replyText, modelInfo = {}) {
   const apiKey = 'fixture-' + randomUUID();
-  const model = protocol === 'gemini' ? 'gemini-2.5-flash' : 'gpt-5.4';
+  const model = modelInfo.id || (protocol === 'gemini' ? 'gemini-2.5-flash' : 'gpt-5.4');
   const requests = [];
   const routes = [];
   const server = http.createServer(async (req, res) => {
@@ -23,8 +23,15 @@ async function startProviderFixture(protocol = 'openai-responses', apiVersion = 
     }
     if (req.method === 'GET' && pathname === '/v1/models') {
       res.writeHead(200, {'content-type':'application/json'});
-      res.end(JSON.stringify({data:[{id:model}]}));
+      res.end(JSON.stringify({data:[{id:model,...modelInfo}]}));
       return;
+    }
+    if (pathname === '/v1/responses/input_tokens' && req.method==='POST') {
+      const chunks=[];
+      for await (const chunk of req) chunks.push(chunk);
+      const input=JSON.parse(Buffer.concat(chunks));
+      res.writeHead(200,{'content-type':'application/json'});
+      res.end(JSON.stringify({input_tokens:String(input.input).includes('OVER-LIMIT') ? 3000 : 12}));return;
     }
     const target = {'openai-chat':'/v1/chat/completions','openai-responses':'/v1/responses',
       'anthropic-messages':'/v1/messages',gemini:'/'+apiVersion+'/models/'+model+':streamGenerateContent'}[protocol];

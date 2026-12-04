@@ -56,7 +56,8 @@ window.CognixMaintenance = (() => {
         element('li','',t('新建对话，在输入框下选择智能体、连接和模型。','Start a chat, then select an agent, connection, and model below the message box.')),
         element('li','',t('输入问题并发送。在桌面设置里可以更改发送键、外观和通知。','Type a question and send it. Desktop settings let you change the send key, appearance, and notifications.')),
       );
-      chat.append(steps,action(t('打开智能体管理','Open agent manager'),showManager),action(t('开始聊天','Start chatting'),() => {
+      chat.append(steps,action(t('配置聊天连接','Set up a chat connection'),() => CognixFirstConnection.open()),
+        action(t('打开智能体管理','Open agent manager'),showManager),action(t('开始聊天','Start chatting'),() => {
         closeModal();newChat();$('prompt').focus();
       }));
       const help = section(content,t('键盘操作','Keyboard navigation'));

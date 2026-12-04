@@ -1,7 +1,7 @@
 'use strict';
 
 window.CognixChatGPT = {
-  open(onChanged) {
+  open(onChanged,{back,onUse} = {}) {
     const client = window.cognix?.chatgpt;
     if (!client) return;
     openModal(uiText('Codex · ChatGPT 账号'), body => {
@@ -15,6 +15,10 @@ window.CognixChatGPT = {
       const cancel = button(uiText('取消登录'),'dialog-btn',() => client.cancel().catch(showError));
       cancel.hidden = true;
       const usage = button(uiText('查看 ChatGPT 用量与授权'),'library-link',() => client.usage().catch(showError));
+      if (back) actions.append(button(uiText('返回','Back'),'dialog-btn',() => {
+        if (!cancel.hidden) client.cancel().catch(() => {});
+        back();
+      }));
       actions.append(connect,cancel);
       body.append(element('p','modal-note',uiText('授权后，可在 CogniX 的 Codex 对话中使用所选 ChatGPT 工作区的套餐额度。')),
         list, feedback, actions, usage);
@@ -50,6 +54,11 @@ window.CognixChatGPT = {
           section.append(element('h3','',account.name),element('p','provider-detail',
             account.connected ? (account.id === active ? uiText('当前账号') : uiText('已连接'))+' · '+account.models.length+' 个模型' : uiText('已断开')));
           const controls = element('div','connection-links');
+          if (window.CognixAccountUsage && window.cognix?.accountUsage) {
+            controls.append(button(uiText('账号、套餐与额度','Account, plan and limits'),'login-btn',() =>
+              window.CognixAccountUsage.open({harness:'codex',providerId:account.id},
+                {back:() => window.CognixChatGPT.open(onChanged,{back,onUse})})));
+          }
           if (account.connected) {
             if (account.models.length) {
               const model = element('select','modal-input');
@@ -59,8 +68,9 @@ window.CognixChatGPT = {
               controls.append(button(uiText('使用此账号聊天'),'dialog-btn',() => act(async () => {
                 await client.select(account.id); await onChanged();
                 if (!visible()) return;
-                closeModal();
-                updateSettings({harness:'codex',providerId:account.id,providerRevision:account.revision,model:model.value});
+                const selected = {harness:'codex',providerId:account.id,providerRevision:account.revision,model:model.value};
+                if (onUse) await onUse(selected);
+                else {closeModal(); updateSettings(selected);}
               })));
             }
             controls.append(button(uiText('刷新模型'),'login-btn',() => act(async () => {

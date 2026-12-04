@@ -69,19 +69,26 @@ async function verify() {
     return data.chats.find(c => c.id === data.selected).messages.at(-1);
   }
   try {
-    gateways.push(await startProviderFixture(),await startProviderFixture());
+    const metadata={context_window:48000,max_input_tokens:32000,supported_reasoning_levels:[{effort:'low'},{effort:'high'}]};
+    gateways.push(await startProviderFixture('openai-responses','v1',undefined,undefined,metadata),await startProviderFixture());
     const [a,b] = gateways;
     await launch(); await openSettings();
     await addGateway('fixture-a',a); await addGateway('fixture-b',b);
     await win.locator('#closeModal').click();await choose('fixture-a');
+    await expect(win.locator('.model-limits')).toContainText('32,000');
+    await field('推理强度').selectOption('low');
+    await win.getByRole('checkbox',{name:'设为 Codex 新对话的默认模型'}).check();
     await button('测试模型').click();
     await expect(win.locator('.connection-status')).toContainText('已收到模型回复',{timeout:60000});
     await button('应用').click();
     const first = await send('FIRST-A','COGNIX-OK-2');
     assert.equal(first.providerId,'fixture-a');
+    assert.equal(first.reasoningEffort,'low');
+    assert.equal(a.requests.at(-1).reasoning.effort,'low');
     assert.ok(first.sessionId);
     const resumed = await send('RESUME-A','COGNIX-OK-3');
     assert.equal(resumed.sessionId, first.sessionId);
+    assert.equal(a.requests.at(-1).reasoning.effort,'low');
     assert.equal(b.requests.length,0);
     await choose('fixture-b');await button('应用').click();await button('打开空白对话').click();
     const second = await send('FIRST-B','COGNIX-OK-1');
@@ -100,6 +107,12 @@ async function verify() {
     await win.locator('#closeModal').click();
     const again = await send('AFTER-RESTART','COGNIX-OK-2');
     assert.equal(again.sessionId,second.sessionId);
+    await win.locator('#newChat').click();await win.locator('#pickModel').click();
+    await expect(field('模型连接')).toHaveValue('fixture-a');
+    await expect(field('推理强度')).toHaveValue('low');
+    await win.locator('#closeModal').click();
+    const stored=await win.evaluate(()=>window.cognix.loadState());
+    assert.ok(stored.chats.some(chat=>chat.messages.some(message=>message.sessionId===first.sessionId && message.reasoningEffort==='low')));
     assert.deepEqual(errors,[]);
     console.log('Provider settings, discovery, manual models, Codex test and replies, session isolation and restart passed.');
   } finally {

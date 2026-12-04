@@ -65,11 +65,20 @@ fn library_root(variable: &str) -> Option<PathBuf> {
 fn library_entry(
     root: &Path,
     id: &str,
+    entry_name: &str,
     packaged_node: Option<&Path>,
     source: &'static str,
 ) -> Option<Program> {
-    let entry = root.join(id);
-    let native = entry.join(filename(id));
+    let entry = root.join(entry_name);
+    if entry.join(".cognix-pending").is_file() {
+        // The staged package moved into place, but its live startup check did
+        // not commit. Continue using the last verified selection.
+        return None;
+    }
+    let mut native = entry.join(filename(id));
+    if id == "codex" && !is_executable(&native) {
+        native = entry.join("package/vendor/x86_64-pc-windows-msvc/bin/codex.exe");
+    }
     let metadata = entry.join("distribution.json");
     let manifest = metadata.is_file().then_some(metadata);
     if is_executable(&native) {
@@ -80,8 +89,9 @@ fn library_entry(
     }
     // Per-ID installs publish the whole directory atomically. Distribution
     // bundles can also share one launchers/ directory and one Node executable.
-    let launcher = [entry.join("launch.cjs"), root.join("launchers").join(format!("{id}.cjs"))]
-        .into_iter().find(|path| path.is_file())?;
+    let launcher = std::iter::once(entry.join("launch.cjs")).chain(
+        (id == entry_name).then(|| root.join("launchers").join(format!("{id}.cjs")))
+    ).find(|path| path.is_file())?;
     let node = root.join(filename("node"));
     let node = std::iter::once(node.as_path()).chain(packaged_node)
         .find(|path| is_executable(path))?;
@@ -97,11 +107,19 @@ fn managed_program(id: &str) -> Option<Program> {
     let packaged = library_root("COGNIX_HARNESS_DIR");
     if let Some(user) = library_root("COGNIX_USER_HARNESS_DIR") {
         let shared_node = packaged.as_ref().map(|root| root.join(filename("node")));
-        if let Some(program) = library_entry(&user, id, shared_node.as_deref(), "已安装到 CogniX") {
+        if let Some(program) = library_entry(&user, id, id, shared_node.as_deref(), "已安装到 CogniX") {
+            return Some(program);
+        }
+        if let Some(program) = library_entry(&user, id, &format!(".repair-{id}"), shared_node.as_deref(), "重装前的受管版本") {
+            return Some(program);
+        }
+        // A power loss during directory replacement can leave only the previous
+        // slot. Use its working runtime immediately, before the next install.
+        if let Some(program) = library_entry(&user, id, &format!(".previous-{id}"), shared_node.as_deref(), "上一个受管版本") {
             return Some(program);
         }
     }
-    library_entry(packaged.as_deref()?, id, None, "随应用安装")
+    library_entry(packaged.as_deref()?, id, id, None, "随应用安装")
 }
 
 // npm's .cmd shims use cmd.exe for argument expansion. Instead, start Node
@@ -201,7 +219,6 @@ fn check_output(program: &Program, option: &str, timeout: Duration) -> Result<St
 }
 
 pub fn version_output(program: &Program) -> Option<String> {
-    if program.manifest.is_some() { return None; }
     let output = check_output(program, "--version", Duration::from_secs(4)).ok()?;
     let version = output.lines().map(str::trim).find(|line| {
         let Some(word) = line.split_whitespace().last() else { return false };
@@ -211,6 +228,25 @@ pub fn version_output(program: &Program) -> Option<String> {
             value.split('.').count() >= 3
     })?.split_whitespace().last()?.trim_start_matches('v');
     Some(version.to_owned())
+}
+
+pub fn verify_cli(id: &str) -> Result<(), String> {
+    #[cfg(windows)]
+    crate::windows_job::bind_turn().map_err(|e| e.to_string())?;
+    let program = resolve(id)?;
+    readiness(id,&program)?;
+    let version = version_output(&program).ok_or("无法从实际 CLI 获取版本")?;
+    let location = program.manifest.as_ref().unwrap_or(&program.bin);
+    let origin = match program.source {
+        "随应用安装" => "bundle",
+        "本机 npm" => "npm",
+        "系统 PATH" => "path",
+        _ => "managed",
+    };
+    let location = fs::canonicalize(location).map_err(|e| e.to_string())?;
+    println!(r#"{{"kind":"{origin}","version":{},"location":{}}}"#,
+        crate::quote(&version),crate::quote(&location.to_string_lossy()));
+    Ok(())
 }
 
 pub fn readiness(id: &str, program: &Program) -> Result<(), String> {

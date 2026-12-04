@@ -8,6 +8,7 @@ const {DatabaseSync} = require('node:sqlite');
 const {JsonFile} = require('./storage.cjs');
 const {launchTurn,validateRun} = require('./bridge.cjs');
 const {snapshot} = require('./remote-history.cjs');
+const {accountLabel} = require('./backup-format.cjs');
 const {RemoteError,encode,readJson,maxBody,maxPrompt,key,digest,isKey,isId,isRevision,permissions,text} = require('./remote-wire.cjs');
 
 const activeStates = "('starting','running')";
@@ -241,7 +242,14 @@ class RemoteHost {
   history(id) {
     const row=this.db.prepare('SELECT revision,body FROM history WHERE id=?').get(id);
     if (!row) throw new RemoteError(404,'主机没有此同步对话。');
-    return {revision:row.revision,value:JSON.parse(row.body)};
+    const value = JSON.parse(row.body);
+    if (value.chat.messages.some(accountLabel)) {
+      const sanitized = snapshot(value,id);
+      this.db.prepare('UPDATE history SET revision=?, body=? WHERE id=? AND revision=?')
+        .run(sanitized.revision,encode(sanitized.value).toString(),id,row.revision);
+      return sanitized;
+    }
+    return {revision:row.revision,value};
   }
 
   putHistory(id,input) {

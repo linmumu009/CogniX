@@ -103,6 +103,13 @@ function historicalResearch(value) {
   })};
 }
 
+// Sign-in profile display names include an account email and workspace. Old
+// exports retained the generated label while omitting its local route ID.
+function accountLabel(message) {
+  return typeof message.providerName === 'string' && (typeof message.providerId === 'string' &&
+    message.providerId.startsWith('chatgpt:') || !message.providerId && message.providerName.startsWith('ChatGPT · '));
+}
+
 function cleanChat(c, images, legacy) {
   record(c,'聊天');
   const result = {id:id(c.id),title:str(c.title,65536,'标题'),draft:str(c.draft || '',32*1024*1024,'草稿'),harness:harness(c.harness),
@@ -133,7 +140,8 @@ function cleanChat(c, images, legacy) {
       if (!m.inherited && message.status === 'done' && ['helpful','unhelpful'].includes(m.feedback)) message.feedback = m.feedback;
       if (m.privacyContextReset === true) message.privacyContextReset = true;
       message.harness = harness(m.harness || c.harness);
-      for (const key of ['note','contextNote','artifactNote','providerName','model']) if (m[key]) message[key] = str(m[key],65536,key);
+      for (const key of ['note','contextNote','artifactNote','model']) if (m[key]) message[key] = str(m[key],65536,key);
+      if (m.providerName && !accountLabel(m)) message.providerName = str(m.providerName,65536,'providerName');
       if (m.status === 'pending') message.note = '导出时尚在运行；已作为中断记录恢复。';
       for (const key of ['citationScheme','startedAt','finishedAt','omittedSteps']) if (m[key] != null) message[key] = num(m[key],key);
       if (m.timeline) message.timeline = array(m.timeline,'任务时间线').map(historicalStep);
@@ -186,4 +194,4 @@ function decode(raw) {
   return {kind:native ? raw.kind : 'full',sourceFormat,chats,images,catalog:native ? record(raw.catalog,'资料清单') : {},
     settings:native ? raw.settings : undefined};
 }
-module.exports = {maxBytes,storeImage,cleanChat,decode,attachment,unique,hash,str,id,record,array,num,fail};
+module.exports = {maxBytes,storeImage,cleanChat,accountLabel,decode,attachment,unique,hash,str,id,record,array,num,fail};

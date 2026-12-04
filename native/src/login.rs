@@ -54,16 +54,65 @@ fn ready_channel() -> io::Result<impl Write> {
     Ok(io::stdout())
 }
 
+#[cfg(windows)]
+fn runtime_lease(id: &str) -> Result<Option<std::fs::File>, String> {
+    use std::{env, fs, os::windows::fs::OpenOptionsExt, path::PathBuf};
+    let Some(root) = env::var_os("COGNIX_USER_HARNESS_DIR").map(PathBuf::from) else { return Ok(None) };
+    if root.as_os_str().is_empty() { return Ok(None); }
+    if !root.is_absolute() { return Err("CLI 安装目录必须使用绝对路径。".into()); }
+    fs::create_dir_all(&root).map_err(|e| e.to_string())?;
+    // Multiple login windows share this handle; the provisioner opens the
+    // very same file with FileShare.None before it touches a runtime.
+    fs::OpenOptions::new().read(true).write(true).create(true).truncate(false)
+        .share_mode(0x1 | 0x2) // FILE_SHARE_READ | FILE_SHARE_WRITE
+        .open(root.join(format!(".install-{id}.lock")))
+        .map(Some).map_err(|e| match e.raw_os_error() {
+            Some(32 | 33) => "该 CLI 正在维护，请稍后再打开官方登录。".into(),
+            _ => format!("无法锁定 CLI 安装目录：{e}"),
+        })
+}
+
+#[cfg(windows)]
+fn protect_child(lease: &std::fs::File, child: &std::process::Child) -> io::Result<()> {
+    use std::{ffi::c_void, os::windows::io::AsRawHandle, ptr};
+    type Handle = *mut c_void;
+    #[link(name = "kernel32")]
+    extern "system" {
+        fn GetCurrentProcess() -> Handle;
+        fn DuplicateHandle(source: Handle, file: Handle, target: Handle, copy: *mut Handle,
+                           access: u32, inherit: i32, options: u32) -> i32;
+    }
+    // The official foreground process also owns the lease if its supervisor
+    // exits unexpectedly. The handle is non-inheritable, so browsers opened for
+    // OAuth can outlive the login without keeping the install directory busy.
+    let mut copy = ptr::null_mut();
+    // SAFETY: both owned handles remain alive for the call. Windows closes
+    // the remote handle when the target exits, even if it was force-terminated.
+    let ok = unsafe { DuplicateHandle(GetCurrentProcess(), lease.as_raw_handle(),
+        child.as_raw_handle(), &mut copy, 0, 0, 0x2 /* DUPLICATE_SAME_ACCESS */) };
+    if ok == 0 { Err(io::Error::last_os_error()) } else { Ok(()) }
+}
+
 pub fn open(args: impl Iterator<Item = String>) -> Result<(), String> {
     let id = parse_harness(args)?;
+    #[cfg(windows)]
+    let lease = runtime_lease(&id)?;
     let program = discovery::resolve(&id)?;
     let mut cmd = program.interactive_command();
-    if id == "codex" {
+    if id == "codex" || id == "stepcode" {
         cmd.arg("login");
     }
     let mut ready = ready_channel().map_err(|e| e.to_string())?;
     attach_terminal(&mut cmd).map_err(|e| format!("无法打开登录终端：{e}"))?;
     let mut child = cmd.spawn().map_err(|e| format!("无法启动 {id}：{e}"))?;
+    #[cfg(windows)]
+    if let Some(file) = &lease {
+        if let Err(error) = protect_child(file, &child) {
+            let _ = child.kill();
+            let _ = child.wait();
+            return Err(format!("无法保护官方登录进程：{error}"));
+        }
+    }
     writeln!(ready, "ready").and_then(|_| ready.flush()).map_err(|e| e.to_string())?;
     let status = child.wait().map_err(|e| e.to_string())?;
     if !status.success() {

@@ -60,6 +60,26 @@ function writeRoutingSettings(file, fields) {
   if (text !== previous) writeProfileText(file,bom+text);
 }
 
+// A separate file per turn keeps simultaneous Qwen chats independent.
+// Qwen's regular user, workspace and managed policy settings retain precedence.
+function effortDefaults(paths,effort) {
+  const systemDir = process.platform === 'win32' ? 'C:\\ProgramData\\qwen-code' :
+    process.platform === 'darwin' ? '/Library/Application Support/QwenCode' : '/etc/qwen-code';
+  const variable = 'QWEN_CODE_SYSTEM_DEFAULTS_PATH';
+  const systemFile = paths.env.QWEN_CODE_SYSTEM_SETTINGS_PATH || path.join(systemDir,'settings.json');
+  const baseFile = paths.env[variable] || path.join(path.dirname(systemFile),'system-defaults.json');
+  let settings={};
+  try {
+    const errors=[];
+    settings=parse(fs.readFileSync(baseFile,'utf8').replace(/^\uFEFF/,''),errors,{allowTrailingComma:true});
+    if (errors.length || !settings || typeof settings!=='object' || Array.isArray(settings)) throw new Error('智能体的系统默认设置无效。');
+  } catch (error) {if (error.code!=='ENOENT') throw error;}
+  settings.model={...settings.model,reasoningEffort:effort};
+  const file=path.join(paths.providerDirectory,'run-settings',crypto.randomUUID()+'.json');
+  writeProfileText(file,JSON.stringify(settings));
+  return {file,env:{...paths.env,[variable]:file}};
+}
+
 function providerProfile(paths,harness,model,provider) {
   const {baseUrl} = providerEndpoints(provider.baseUrl,provider.protocol,model);
   const fingerprint = crypto.createHash('sha256').update(JSON.stringify(
@@ -100,7 +120,8 @@ function providerEnvironment(paths, harness, model, provider) {
     const endpoint = provider.protocol === 'anthropic-messages' ? baseUrl.replace(/\/v1$/, '') : baseUrl;
     writeProfileText(path.join(directory, 'models.json'), JSON.stringify({
       providers:{cognix:{baseUrl:endpoint, api:stepProtocols[provider.protocol],
-        apiKey:'$COGNIX_MODEL_API_KEY', models:[{id:model}]}},
+        apiKey:'$COGNIX_MODEL_API_KEY', models:[{id:model,...(provider.modelInfo?.reasoningLevels?.length && {reasoning:true}),
+          ...(provider.modelInfo?.contextWindow && {contextWindow:provider.modelInfo.contextWindow})}]}},
     }));
   } else if (harness === 'qwen') {
     const type = provider.protocol.startsWith('openai-') ? 'openai'
@@ -108,6 +129,7 @@ function providerEnvironment(paths, harness, model, provider) {
     const endpoint = type === 'gemini' ? baseUrl.replace(/\/v1(?:alpha|beta)?$/, '')
       : type === 'anthropic' ? baseUrl.replace(/\/v1$/, '') : baseUrl;
     const route = {id:model, baseUrl:endpoint, envKey:'COGNIX_MODEL_API_KEY'};
+    if (provider.modelInfo?.contextWindow) route.generationConfig={contextWindowSize:provider.modelInfo.contextWindow};
     if (provider.protocol === 'openai-responses') route.wireApi = 'responses';
     writeRoutingSettings(path.join(directory,'settings.json'),[
       [['security','auth'],{selectedType:type}], [['model','name'],model], [['modelProviders'],{[type]:[route]}],
@@ -126,4 +148,4 @@ function providerEnvironment(paths, harness, model, provider) {
   return env;
 }
 
-module.exports = {providerEnvironment, providerProfile, supportedProtocols, supportsProtocol, supportsConnection};
+module.exports = {providerEnvironment, providerProfile, supportedProtocols, supportsProtocol, supportsConnection,effortDefaults};

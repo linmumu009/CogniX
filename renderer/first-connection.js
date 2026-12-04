@@ -1,0 +1,141 @@
+'use strict';
+
+window.CognixFirstConnection = (() => {
+  const t = (zh,en) => uiText(zh,en);
+
+  function sync() {
+    const entry = $('firstConnection');
+    entry.textContent = t('配置第一条模型连接','Set up your first model connection');
+    entry.hidden = !window.cognix?.providers || window.CognixPreferences?.current.firstConnectionConfigured ||
+      window.CognixPrivacy?.settings.historyEnabled === false || Object.keys(state.modelDefaults).length > 0 ||
+      state.chats.some(c => c.messages.length > 0 || c.providerId || c.model);
+  }
+
+  async function useRoute(route) {
+    const old = selected();
+    if (window.CognixPrivacy?.settings.historyEnabled !== false) {
+      state.modelDefaults[route.harness] = {model:route.model,providerId:route.providerId,
+        providerRevision:route.providerRevision,reasoningEffort:''};
+      const empty = old && !old.messages.length && !old.draft && !files(old).length && !jobsFor(old).length &&
+        !old.archived && !old.projectId && !old.cwd && !old.task && !old.sideChat && !old.pinned && !old.group && old.title === '新对话';
+      const options = {harness:route.harness,...state.modelDefaults[route.harness]};
+      const chat = empty ? Object.assign(old,options) : createChat(options);
+      if (!empty) state.chats.unshift(chat);
+      openChat(chat.id);
+      if (!await save(true)) throw new Error(t('无法保存默认连接，请重试。','Could not save the default connection. Try again.'));
+    }
+    const prefs = await api.desktop.update({firstConnectionConfigured:true});
+    window.CognixPreferences.apply(prefs);
+  }
+
+  function open(draft) {
+    const current = selected();
+    draft ||= {harness:current?.harness || 'codex',providerId:current?.providerId || '',
+      model:current?.model || '',providerRevision:current?.providerRevision || ''};
+    openModal(t('配置聊天连接','Set up a chat connection'),body => {
+      const temporary = window.CognixPrivacy?.settings.historyEnabled === false;
+      const panel = element('section','maintenance');
+      const harness = element('select','modal-input');
+      harness.id = 'setupHarness';
+      for (const p of providers) harness.append(optionFor(p.id,p.name));
+      harness.value = draft.harness;
+      const cli = element('p','provider-detail'), install = element('div','connection-links');
+      const choose = element('div'), links = element('div','connection-links');
+      const stateLabel = element('p','provider-detail'); stateLabel.setAttribute('role','status');
+      const test = button(t('发送测试请求','Send test request'),'dialog-btn',() => perform(async () => {
+        stateLabel.textContent = t('正在等待模型回复…','Waiting for a reply…');
+        await api.providers.test({...draft,useCliConfig:!draft.providerId});
+        stateLabel.textContent = t('已收到模型回复。可以开始聊天。','Model replied. You can start chatting.');
+      }));
+      const finish = button(temporary ? t('开始临时聊天','Start a temporary chat') : t('保存并开始聊天','Save and start chatting'),'dialog-btn primary',() => perform(async () => {
+        await useRoute(draft);
+        if (panel.isConnected) {
+          closeModal();
+          if (temporary) await window.CognixTemporary.open({route:draft});
+          else $('prompt').focus();
+        }
+      }));
+      test.id='setupTest'; finish.id='setupFinish';
+      const actions = element('div','dialog-actions');actions.append(test,finish);
+      panel.append(providerField(t('使用哪个智能体','Choose an agent'),harness),cli,install,choose,links,
+        element('p','modal-note',t('测试会通过所选 CLI 发送一条简短消息，可能使用账号额度。你也可以直接保存。',
+          'Testing sends a short message through this CLI and may use account credit. You can also save directly.')),stateLabel,actions);
+      body.append(panel);
+      let detected = false, valid = false, busy = false;
+      function buttons() {
+        test.disabled = !detected || !valid || busy;
+        finish.disabled = test.disabled || (temporary && !draft.providerId);
+      }
+      function setBusy(value) { busy=value; panel.inert=value; buttons(); }
+      async function perform(work) {
+        if (busy) return;
+        setBusy(true);
+        try { await work(); }
+        catch (error) { stateLabel.textContent = providerError(error); }
+        finally { setBusy(false); }
+      }
+      function currentRoute() {
+        const info = availability.get(draft.harness);
+        detected = Boolean(info?.available);
+        cli.textContent = [provider(draft.harness).name, info?.version, info?.detail || t('尚未检测到 CLI','CLI not detected')].filter(Boolean).join(' · ');
+        install.replaceChildren(); links.replaceChildren(); choose.replaceChildren();
+        if (!detected) {
+          const get = button(t('获取官方 CLI','Get official CLI'),'login-btn',() => perform(async () => {
+            stateLabel.textContent = t('正在安装官方 CLI…','Installing the official CLI…');
+            await api.installHarness(draft.harness,'install'); await detect();
+            if (panel.isConnected) {stateLabel.textContent='';currentRoute();}
+          }));
+          install.append(get);
+        }
+        install.append(button(t('重新检测','Check again'),'login-btn',() => perform(load)));
+        if (detected) links.append(button(t('打开官方 CLI 登录','Sign in through the official CLI'),'login-btn',() => perform(async () => {
+          await api.openHarnessLogin(draft.harness);
+          stateLabel.textContent=t('请在官方 CLI 中完成登录，再回到这里测试。','Finish sign-in in the official CLI, then return here to test.');
+        })));
+        links.append(button(t('添加或编辑供应商','Add or edit a provider'),'login-btn',() => {
+          const before = new Set(connectionCatalog.providers.map(row => row.id));
+          openProviderSettings(() => {
+            const added=compatibleConnections(draft.harness).filter(row => !before.has(row.id));
+            if (added.length === 1 && added[0].models.length) Object.assign(draft,{
+              providerId:added[0].id,providerRevision:added[0].revision,model:added[0].models[0].id});
+            open(draft);
+          });
+        }));
+        if (draft.harness === 'codex') links.append(button(t('连接 ChatGPT 账号','Connect a ChatGPT account'),'login-btn',() =>
+          CognixChatGPT.open(refreshProviderConnections,{back:() => open(draft),onUse:route => open({...route})})));
+        const nativeModel = element('input','modal-input');nativeModel.id='setupNativeModel';
+        nativeModel.maxLength=256;nativeModel.placeholder=t('留空沿用 CLI 默认模型','Leave empty for CLI default');
+        nativeModel.value = draft.providerId ? '' : draft.model;
+        const field = providerField(t('CLI 模型 ID','CLI model ID'),nativeModel);
+        const picker = connectionPicker(draft.harness,draft.providerId,draft.model,selection => {
+          Object.assign(draft,selection);
+          field.hidden = Boolean(selection.providerId);
+          if (!selection.providerId) draft.model=nativeModel.value.trim();
+          valid = selection.providerId ? Boolean(selection.model && chatConnection(selection.providerId)) :
+            !draft.model || /^[a-zA-Z0-9][a-zA-Z0-9_./:@+-]{0,255}$/.test(draft.model);
+          stateLabel.textContent = temporary && !selection.providerId
+            ? t('临时聊天需要选择供应商连接或 ChatGPT 账号。','Select a provider connection or ChatGPT account for Temporary Chat.')
+            : t('当前选择尚未测试。','This selection has not been tested.');buttons();
+        },draft.providerRevision);
+        nativeModel.oninput = () => {
+          draft.model=nativeModel.value.trim();
+          valid = !draft.model || /^[a-zA-Z0-9][a-zA-Z0-9_./:@+-]{0,255}$/.test(draft.model);
+          stateLabel.textContent=t('当前选择尚未测试。','This selection has not been tested.');buttons();
+        };
+        choose.append(picker.container,field);buttons();
+      }
+      async function load() {
+        await Promise.all([detect(),refreshProviderConnections()]);
+        if (panel.isConnected) currentRoute();
+      }
+      harness.onchange = () => {
+        const stored=state.modelDefaults[harness.value];
+        Object.assign(draft,{harness:harness.value,model:'',providerId:'',providerRevision:''},stored);
+        currentRoute();
+      };
+      buttons(); void perform(load);
+    });
+  }
+  document.addEventListener('cognix:preferences',() => {if (typeof ready !== 'undefined' && ready) sync();});
+  return {open,sync};
+})();

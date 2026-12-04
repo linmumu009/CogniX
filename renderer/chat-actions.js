@@ -38,7 +38,7 @@ window.CognixChatActions = (() => {
         return;
       }
       const chat = createChat({harness:source.harness,model:source.model,providerId:source.providerId,
-        providerRevision:source.providerRevision});
+        providerRevision:source.providerRevision,reasoningEffort:source.reasoningEffort});
       chat.title = t('旁聊','Side chat') + ' · ' + source.title.slice(0,80);
       chat.scene = source.scene || (source.projectId ? 'work' : 'chat');
       chat.sideChat = {chatId:source.id,replyId:anchor?.id || null};

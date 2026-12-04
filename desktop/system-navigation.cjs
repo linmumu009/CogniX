@@ -10,7 +10,7 @@ const choices = {
   contrast:['system','standard','high'],motion:['system','full','reduced'],
   language:['zh-CN','en','system'],sendKey:['enter','ctrl-enter'],notificationLevel:['all','attention'],
 };
-const defaults = {hotkey:'Ctrl+Alt+Space', tray:true, pet:false, notifications:true, windowsIntegration:false,
+const defaults = {hotkey:'Ctrl+Alt+Space', tray:true, pet:false, notifications:true, windowsIntegration:false, firstConnectionConfigured:false,
   ...Object.fromEntries(Object.entries(choices).map(([key,values]) => [key,values[0]]))};
 const icon = path.join(__dirname,'assets','cognix-tray.png');
 const chatId = id => typeof id === 'string' && /^[A-Za-z0-9][A-Za-z0-9_.:-]{0,199}$/.test(id);
@@ -117,7 +117,7 @@ class SystemNavigation {
       for (const [key,values] of Object.entries(choices)) {
         if (values.includes(stored[key])) this.prefs[key] = stored[key];
       }
-      for (const key of ['tray','pet','notifications','windowsIntegration']) {
+      for (const key of ['tray','pet','notifications','windowsIntegration','firstConnectionConfigured']) {
         if (typeof stored[key] === 'boolean') this.prefs[key] = stored[key];
       }
       if (typeof stored.hotkey === 'string') {

@@ -1,0 +1,90 @@
+'use strict';
+
+const fs = require('node:fs/promises');
+const path = require('node:path');
+const releases = require('./harness-releases.json');
+
+const runs = new Map();
+let maintenance;
+
+function acquireHarness(id) {
+  if (maintenance?.id === id) throw new Error('此智能体正在安装或恢复，请稍后重试。');
+  runs.set(id,(runs.get(id) || 0) + 1);
+  return () => {
+    const count = runs.get(id) - 1;
+    if (count) runs.set(id,count);
+    else runs.delete(id);
+  };
+}
+
+async function withHarnessInUse(id, work) {
+  const release = acquireHarness(id);
+  try { return await work(); } finally { release(); }
+}
+
+function maintain(id, action, work) {
+  if (maintenance) {
+    if (maintenance.id === id && maintenance.action === action) return maintenance.work;
+    throw new Error('另一个智能体正在安装或恢复，请稍后再试。');
+  }
+  if (runs.has(id)) throw new Error('此智能体正在运行，请等任务结束或停止后再更新。');
+  const promise = Promise.resolve().then(work).finally(() => { maintenance = undefined; });
+  maintenance = {id,action,work:promise};
+  return promise;
+}
+
+function compareVersion(actual, target) {
+  const match = /^(\d+)\.(\d+)\.(\d+)(?:-([^+]+))?(?:\+.*)?$/.exec(actual);
+  if (!match) return null;
+  const parts = target.split('.').map(Number);
+  for (let i = 0; i < parts.length; i++) {
+    const difference = Number(match[i+1]) - parts[i];
+    if (difference) return Math.sign(difference);
+  }
+  return match[4] ? -1 : 0;
+}
+
+async function metadata(file) {
+  try {
+    if ((await fs.stat(file)).size > 512 * 1024) return;
+    return JSON.parse(await fs.readFile(file,'utf8'));
+  } catch { return undefined; }
+}
+
+function externalIdentity(value) {
+  return Boolean(value && ['bundle','npm','path'].includes(value.kind) && typeof value.version === 'string'
+    && /^\d+\.\d+\.\d+(?:[-+][\w.+-]+)?$/.test(value.version)
+    && typeof value.location === 'string' && path.isAbsolute(value.location));
+}
+
+function sameExternal(expected, actual) {
+  return externalIdentity(expected) && externalIdentity(actual) && expected.kind === actual.kind &&
+    expected.version === actual.version && expected.location.toLowerCase() === actual.location.toLowerCase();
+}
+
+async function describeUpdate(item, env) {
+  const targetVersion = releases[item.id].version;
+  const cmp = compareVersion(item.version,targetVersion);
+  const state = !item.available ? (item.source ? 'incompatible' : 'missing') : cmp === null ? 'unknown' :
+    cmp < 0 ? 'update' : cmp > 0 ? 'newer' : 'current';
+  let canRollback = false, previousVersion = '', external = null, unconfirmedExternal = false;
+  if (item.source === '上一个受管版本') { canRollback = true; previousVersion = item.version; }
+  if (env?.COGNIX_USER_HARNESS_DIR && ['已安装到 CogniX','重装前的受管版本'].includes(item.source)) {
+    const directory = env.COGNIX_USER_HARNESS_DIR;
+    const [old, active] = await Promise.all([
+      metadata(path.join(directory,'.previous-'+item.id,'distribution.json')),
+      metadata(path.join(directory,(item.source === '重装前的受管版本' ? '.repair-' : '')+item.id,'distribution.json')),
+    ]);
+    if (old?.id === item.id && typeof old.version === 'string') {
+      canRollback = true; previousVersion = old.version;
+    } else if (active?.id === item.id && active.externalFallback) {
+      if (externalIdentity(active.externalFallback)) {
+        canRollback = true;
+        external = active.externalFallback;
+      } else unconfirmedExternal = true;
+    }
+  }
+  return {state,targetVersion,canRollback,previousVersion,external,unconfirmedExternal};
+}
+
+module.exports = {acquireHarness,withHarnessInUse,maintain,describeUpdate,releases,externalIdentity,sameExternal};

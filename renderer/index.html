@@ -60,11 +60,15 @@
   <script defer src="./projects.js"></script>
   <script defer src="./project-context.js"></script>
   <script defer src="./history.js"></script>
+  <script defer src="./model-capabilities.js"></script>
   <script defer src="./provider-settings.js"></script>
   <script defer src="./chat-search.js"></script>
   <script defer src="./chatgpt-accounts.js"></script>
   <script defer src="./conversation-sync.js"></script>
   <script defer src="./maintenance.js"></script>
+  <script defer src="./first-connection.js"></script>
+  <script defer src="./account-usage.js"></script>
+  <script defer src="./harness-updates.js"></script>
   <script defer src="./preferences.js"></script>
   <script defer src="./privacy.js"></script>
   <script defer src="./extensions.js"></script>
@@ -140,6 +144,7 @@
           <h1>今天想做点什么？</h1>
           <p>选择一个智能体，从一句话开始。</p>
           <button type="button" id="firstUseHelp" class="context-link">使用指南</button>
+          <button type="button" id="firstConnection" class="dialog-btn" hidden>配置第一条模型连接</button>
         </div>
         <div id="thread" role="region" tabindex="-1" aria-keyshortcuts="F6" aria-label="对话内容" hidden><div id="messages" class="content-width"></div></div>
         <section class="compose-area content-width" aria-label="消息输入">

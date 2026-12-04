@@ -184,7 +184,11 @@ contextBridge.exposeInMainWorld('cognix', {
     usage: () => ipcRenderer.invoke('chatgpt:usage'),
   },
   listHarnesses: () => ipcRenderer.invoke('harness:list'),
-  installHarness: id => ipcRenderer.invoke('harness:install', id),
+  installHarness: (id, operation) => ipcRenderer.invoke('harness:install', id, operation),
+  accountUsage: {
+    read: request => ipcRenderer.invoke('account-usage:read',request),
+    openPage: source => ipcRenderer.invoke('account-usage:open',source),
+  },
   openHarnessLogin: (id, context) => ipcRenderer.invoke('harness:login', id, context),
   startRun: request => ipcRenderer.invoke('run:start', request),
   reserveRun: request => ipcRenderer.invoke('run:reserve',request),

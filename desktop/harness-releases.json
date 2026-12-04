@@ -1,0 +1,26 @@
+{
+  "codex": {
+    "version": "0.173.0",
+    "url": "https://registry.npmjs.org/@openai/codex/-/codex-0.173.0-win32-x64.tgz",
+    "algorithm": "SHA512",
+    "digest": "d7b91e0c6c9ed7f72c871019ad17c56a224e6e6e966848f35f0f752a7a7f9781b644c408b0549c877e6c1b64b3e585c50248850d5dfb28daec539aea910ff0ee"
+  },
+  "gemini": {
+    "version": "0.71.1",
+    "url": "https://github.com/google-gemini/gemini-cli/releases/download/v0.71.1/gemini-cli-bundle.zip",
+    "algorithm": "SHA256",
+    "digest": "2761ebcdf6a0e5610e80a6541596ba9c71cdcf13ce837f3a7cba8c3763ff7f62"
+  },
+  "qwen": {
+    "version": "0.28.6",
+    "url": "https://github.com/QwenLM/qwen-code/releases/download/v0.28.6/qwen-code-win-x64.zip",
+    "algorithm": "SHA256",
+    "digest": "dad1ab3ebadc33c0c8e4dec364adbf18fa7728c20bedf5c1b2af99f9d26eaf1e"
+  },
+  "stepcode": {
+    "version": "0.1.8",
+    "url": "https://static-openapi.stepfun.com/stepcode/0.1.8/step-0.1.8-windows-x64.zip",
+    "algorithm": "SHA256",
+    "digest": "f739aad2bf69d183348c8a3696872437e3b4003ffdcbdc5bec34bb09798b512b"
+  }
+}

@@ -126,6 +126,15 @@ async function verify() {
     await expect(modal).toContainText('fixture@example.test');
     await expect(modal).toContainText('测试工作区');
     await expect(modal).toContainText('当前账号 · 1 个模型');
+    await button('账号、套餐与额度').click();
+    const usage = modal.locator('.account-usage');
+    await expect(usage).toContainText('ChatGPT 应用授权');
+    await expect(usage).toContainText('工作区　测试工作区');
+    await expect(usage).toContainText('套餐　未知');
+    await expect(usage).toContainText('可用额度　未知');
+    await button('在官方后台查看').click();
+    assert.equal((await external(3)).href,'https://chatgpt.com/settings/usage');
+    await button('返回').click();
     await button('刷新模型').click();
     await expect(modal).toContainText('当前账号 · 2 个模型');
     await modal.getByRole('combobox').selectOption('account-b');

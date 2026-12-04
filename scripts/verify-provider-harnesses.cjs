@@ -13,7 +13,8 @@ const root = path.resolve(__dirname,'..');
 async function check(harness,protocol,version) {
   const base = await fs.realpath(os.tmpdir());
   const dir = await fs.mkdtemp(path.join(base,'cognix-wire-'));
-  const gateway = await startProviderFixture(protocol,version);
+  const gateway = await startProviderFixture(protocol,version,undefined,undefined,
+    harness==='gemini' ? {id:'gemini-3-flash-preview'} : {});
   const userHarnessDir = process.env['COGNIX_VERIFY_'+harness.toUpperCase()+'_DIR'] ||
     process.env.COGNIX_USER_HARNESS_DIR;
   try {
@@ -33,8 +34,9 @@ async function check(harness,protocol,version) {
       await fs.mkdir(trustDir,{recursive:true});
       await fs.writeFile(path.join(trustDir,'trustedFolders.json'),JSON.stringify({[dir]:'TRUST_FOLDER'}));
     }
-    const request = {harness,model:gateway.model,prompt:'Please respond OK without running tools.',runId:'verify'};
-    const provider = {id:'local-fixture',revision:'v1',baseUrl:gateway.baseUrl,protocol,apiKey:gateway.apiKey};
+    const effort=harness === 'gemini' ? '' : protocol === 'gemini' ? 'low' : 'high';
+    const request = {harness,model:gateway.model,prompt:'Please respond OK without running tools.',runId:'verify',reasoningEffort:effort};
+    const provider = {id:'local-fixture',revision:'v1',baseUrl:gateway.baseUrl,protocol,apiKey:gateway.apiKey,modelInfo:{reasoningLevels:[effort]}};
     const events = [];
     const proc = launchTurn(paths,request,dir,e => events.push(e),provider);
     const timer = setTimeout(() => proc.stop().catch(() => {}),35000);
@@ -44,6 +46,14 @@ async function check(harness,protocol,version) {
     assert.ok(gateway.requests.length >= 1,diagnostic);
     assert.ok(events.some(e => e.type === 'done'),diagnostic);
     assert.match(events.filter(e => e.type === 'delta').map(e => e.text).join(''),/COGNIX-OK-\d+/,diagnostic);
+    const payload=gateway.requests.find(r=>JSON.stringify(r).includes(request.prompt)) || gateway.requests.at(-1);
+    if (protocol==='openai-responses') assert.equal(payload.reasoning?.effort,effort);
+    if (protocol==='openai-chat') assert.equal(payload.reasoning_effort,effort);
+    if (protocol==='anthropic-messages') {
+      if (harness==='qwen') assert.equal(payload.output_config?.effort,effort);
+      else {assert.equal(payload.thinking?.type,'enabled');assert.equal(payload.thinking.budget_tokens,15360);}
+    }
+    if (protocol==='gemini' && harness==='qwen') assert.equal(payload.generationConfig?.thinkingConfig?.thinkingLevel,'LOW');
     console.log(harness+' '+protocol+' '+gateway.routes.find(x => x.authorized && x.method === 'POST').pathname+' → reply');
   } finally {
     await gateway.close();

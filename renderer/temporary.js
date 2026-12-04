@@ -75,7 +75,7 @@
       node('temporaryRoute').append(button(t('打开智能体管理','Open Agent Manager'),'secondary',() => {end();showManager();}));
     }
   }
-  async function open({preset} = {}) {
+  async function open({preset,route} = {}) {
     if (dialog.open) {input.focus();return;}
     const current = {history:[],active:null,stopping:false};
     session = current;
@@ -92,8 +92,8 @@
       const connections = await window.cognix.providers.list();
       if (session === current) {
         const previous = selected();
-        const preferred = !preset || previous?.harness === preset.harness ? previous :
-          {...state.modelDefaults[preset.harness],harness:preset.harness};
+        const preferred = route || (!preset || previous?.harness === preset.harness ? previous :
+          {...state.modelDefaults[preset.harness],harness:preset.harness});
         chooseRoute(current,connections,preferred);
         if (preset && current.harness.value !== preset.harness) {
           current.harness.value = '';current.provider.replaceChildren();current.model.replaceChildren();

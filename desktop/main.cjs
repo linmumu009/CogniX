@@ -11,7 +11,8 @@ const {turnPageAccess} = require('./page-access.cjs');
 const {JsonFile, ConversationFile} = require('./storage.cjs');
 const {LibraryStore} = require('./library.cjs');
 const {ProjectStore} = require('./projects.cjs');
-const {bridgePaths, installHarness, listHarnesses, openHarnessLogin, prepareImageDirectory, validateRun, launchTurn} = require('./bridge.cjs');
+const {bridgePaths, installHarness, listHarnesses, openHarnessLogin, prepareImageDirectory, validateRun, launchTurn, withHarnessInUse} = require('./bridge.cjs');
+const {createAccountUsage, usagePages} = require('./account-usage.cjs');
 const {importBytes} = require('./files.cjs');
 const {folderSnapshot} = require('./references.cjs');
 const {ArtifactStore, TurnOutputs, sourceURL, turnResult} = require('./artifacts.cjs');
@@ -57,6 +58,7 @@ let library;
 let projects;
 let artifacts;
 let providers;
+let accountUsage;
 let chatgpt;
 let modelTest;
 let workspace;
@@ -98,9 +100,10 @@ async function connectionFor(request) {
 
 async function testModel(selection) {
   if (modelTest) throw new Error('正在测试模型，请稍后重试。');
-  if (!selection?.providerId) throw new Error('请选择要测试的连接。');
+  if (!selection?.providerId && selection?.useCliConfig !== true) throw new Error('请选择要测试的连接。');
   const request = {harness:selection.harness, providerId:selection.providerId,
-    model:selection.model, runId:'connection-test', prompt:'只回复 OK。'};
+    providerRevision:selection.providerRevision,model:selection.model,reasoningEffort:selection.reasoningEffort,
+    runId:'connection-test', prompt:'只回复 OK。'};
   validateRun(request);
   // Use a fresh directory for the official CLI's one-turn check.
   let turn, directory, timer, cancelled = false;
@@ -536,16 +539,25 @@ function installHandlers() {
     return result;
   });
   handle('harness:list', () => detectHarnesses());
+  handle('account-usage:read', selection => {
+    const read = () => accountUsage.read(selection);
+    return selection?.harness === 'codex' && !selection.providerId ? withHarnessInUse('codex',read) : read();
+  });
+  handle('account-usage:open', source => {
+    if (typeof source !== 'string' || !Object.hasOwn(usagePages,source)) throw new Error('未知的账号管理入口。');
+    return shell.openExternal(usagePages[source]);
+  });
   handle('harness:login', async (id, context) => {
     const directory = id === 'gemini' && context
       ? await projects.runDirectory({cwd:context.cwd, projectId:context.projectId}, workspace) : workspace;
     return openHarnessLogin(bridge(), id, directory);
   });
-  handle('harness:install', async id => {
-    await installHarness(bridge(), id);
-    // A detection begun before installation may still be using the old CLI.
-    await probe;
-    lastDetection = null;
+  handle('harness:install', async (id,operation) => {
+    try { return await installHarness(bridge(), id, operation); }
+    finally {
+      // A detection begun before the change may still describe the previous CLI.
+      await probe; lastDetection = null;
+    }
   });
   withWindow('run:start', async (entry,request) => {
     validateRun(request);
@@ -751,6 +763,12 @@ if (!app.requestSingleInstanceLock({launchArgs})) {
       return shell.openExternal(url);
     }});
     chatgpt = new ChatGPTAccounts(path.join(data, 'chatgpt-accounts.json'), safeStorage, oauth);
+    accountUsage = createAccountUsage({providers,chatgpt,bridge,workspace:async selection => {
+      if (!selection?.chatId) return workspace;
+      const chat = (await shared.read()).chats.find(row => row.id === selection.chatId);
+      if (!chat) throw new Error('该聊天已关闭，请重新选择连接。');
+      return projects.runDirectory(chat,workspace);
+    }});
     maintenance = new ClientMaintenance({version:app.getVersion(),packaged:app.isPackaged,
       bridgePresent:() => Boolean(bridge().executable),harnesses:() => listHarnesses(bridge()),
       providers:() => providers.list(),accounts:() => chatgpt.list()});

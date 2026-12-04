@@ -105,6 +105,7 @@ async function packageApp(runtime, systemOnly, allowPartial) {
   const packagedHarnesses = path.join(resources, 'harnesses');
   if (!systemOnly) await cp(sourceHarnesses, packagedHarnesses, { recursive: true });
   await mkdir(packagedHarnesses, { recursive: true });
+  await cp(path.join(root, 'scripts', 'harness-login.ps1'), path.join(packagedHarnesses, 'login.ps1'));
   await cp(path.join(root, 'scripts', 'provision-harness.ps1'), path.join(packagedHarnesses, 'provision-harness.ps1'));
   await writeFile(path.join(staging, 'distribution.json'), JSON.stringify({
     product: appInfo.productName, version: appInfo.version, electron: electronVersion, platform: 'win32-x64', harnesses: bundled

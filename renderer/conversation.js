@@ -164,5 +164,5 @@ function turnPrompt(userText, attachments, exchanges) {
   return prompt;
 }
 
-if (typeof module !== 'undefined') module.exports = {imageDelivery, prepareConversationSave, restoreConversation,
+if (typeof module !== 'undefined') module.exports = {imageDelivery, prepareConversationSave, restoreConversation, conversationPath,
   sideChatContext, inheritExchanges, rememberVersion, selectVersion};

@@ -7,9 +7,12 @@ const path = require('node:path');
 const os = require('node:os');
 const readline = require('node:readline');
 const {imageDelivery} = require('../renderer/conversation.js');
-const {providerEnvironment} = require('./provider-runtime.cjs');
+const {providerEnvironment,effortDefaults} = require('./provider-runtime.cjs');
+const modelCaps = require('../renderer/model-capabilities.js');
+const {canCountInput,checkModelInput} = require('./model-input.cjs');
 const {checkAccountRoute, launchChatGPTTurn} = require('./chatgpt-turn.cjs');
 const {createTurnPrivacy} = require('./turn-privacy.cjs');
+const updates = require('./harness-updates.cjs');
 const exec = promisify(execFile);
 
 const harnesses = ['codex', 'gemini', 'qwen', 'stepcode'];
@@ -32,41 +35,72 @@ function bridgePaths(root, packaged, resources, userData) {
 
 // The local Codex catalog describes model modalities independently of the CLI
 // accepting --image. An absent catalog or unknown model leaves support unknown.
-function codexImageModels(env) {
+function codexCatalog(env) {
   try {
     const filename = path.join(env.CODEX_HOME || path.join(os.homedir(), '.codex'), 'models_cache.json');
-    if (fs.statSync(filename).size > 8 * 1024 * 1024) return {};
+    if (fs.statSync(filename).size > 8 * 1024 * 1024) return [];
     const {models} = JSON.parse(fs.readFileSync(filename, 'utf8'));
-    return Object.fromEntries(models.filter(m => typeof m?.slug === 'string' &&
-      Array.isArray(m.input_modalities) && m.input_modalities.length)
-      .map(m => [m.slug, m.input_modalities.includes('image')]));
-  } catch { return {}; }
+    return Array.isArray(models) ? models.filter(m => typeof m?.slug === 'string') : [];
+  } catch { return []; }
+}
+function codexImageModels(env) {
+  return Object.fromEntries(codexCatalog(env).filter(m => Array.isArray(m.input_modalities) && m.input_modalities.length)
+    .map(m => [m.slug,m.input_modalities.includes('image')]));
 }
 
-let activeInstall;
+async function verifyExternalRuntime(paths,id) {
+  const probe = await fs.promises.mkdtemp(path.join(os.tmpdir(),'cognix-fallback-'));
+  try {
+    const {stdout} = await exec(paths.executable,['verify-cli',id],{cwd:probe,env:{...paths.env,COGNIX_USER_HARNESS_DIR:'',
+      CODEX_HOME:probe,GEMINI_CLI_HOME:probe,QWEN_HOME:probe,STEP_CODING_AGENT_DIR:path.join(probe,'agent')},
+      windowsHide:true,timeout:25000,maxBuffer:16384});
+    const identity = JSON.parse(stdout);
+    if (updates.externalIdentity(identity)) return identity;
+  } catch { /* A fallback is usable only after a successful startup and identity check. */ }
+  finally { await fs.promises.rm(probe,{recursive:true,force:true,maxRetries:3}); }
+  return null;
+}
 
-async function installHarness({installer, env}, id) {
-  if (!['gemini', 'qwen', 'stepcode'].includes(id)) throw new Error('此智能体不支持应用内安装。');
-  if (process.platform !== 'win32') throw new Error('应用内安装当前支持 Windows。');
-  if (activeInstall) {
-    if (activeInstall.id === id) return activeInstall.work;
-    throw new Error('另一个智能体正在安装，请稍后再试。');
-  }
-  if (!fs.existsSync(installer)) throw new Error('未找到组件安装器，请重新安装 CogniX。');
-  const powershell = path.join(process.env.SystemRoot || 'C:\\Windows', 'System32',
-    'WindowsPowerShell', 'v1.0', 'powershell.exe');
-  const args = ['-NoLogo', '-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass',
-    '-File', installer, '-Harness', id, '-Destination', env.COGNIX_USER_HARNESS_DIR,
-    '-BundledRoot', env.COGNIX_HARNESS_DIR];
-  const work = exec(powershell, args, {
-    cwd:path.dirname(installer), env, windowsHide:true, timeout:15 * 60 * 1000, maxBuffer:4 * 1024 * 1024,
-  }).then(() => undefined).catch(error => {
-    if (error.killed) throw new Error('安装超时，请检查网络连接并重试。');
-    const message = String(error.stderr || error.stdout || error.message).trim().slice(-2048);
-    throw new Error('安装失败。' + message);
-  }).finally(() => { activeInstall = undefined; });
-  activeInstall = {id, work};
-  return work;
+async function installHarness(paths, id, action = 'install') {
+  if (!Object.hasOwn(updates.releases,id) || !['install','update','rollback'].includes(action))
+    throw new Error('不支持此智能体或维护操作。');
+  if (process.platform !== 'win32' || process.arch !== 'x64') throw new Error('应用内安装当前支持 Windows x64。');
+  return updates.maintain(id,action,async () => {
+    const {installer,env} = paths;
+    if (!fs.existsSync(installer)) throw new Error('未找到组件安装器，请重新安装 CogniX。');
+    let externalFallback = null, unconfirmedFallback = false;
+    if (paths.executable) {
+      const current = (await listHarnesses(paths)).find(item => item.id === id);
+      if (current.update.state === 'newer' && action !== 'rollback')
+        throw new Error('当前版本高于维护目录中的目标版本，已保留现用 CLI。');
+      if (action !== 'rollback' && current.available && ['系统 PATH','本机 npm','随应用安装'].includes(current.source)) {
+        externalFallback = await verifyExternalRuntime(paths,id);
+        unconfirmedFallback = !externalFallback;
+      }
+      if (action === 'rollback' && !current.update.previousVersion) {
+        if (current.update.unconfirmedExternal) throw new Error('旧记录没有保存原 CLI 的来源和版本，无法确认回退对象。');
+        if (!current.update.canRollback) throw new Error('没有可恢复的上一版本。');
+        externalFallback = await verifyExternalRuntime(paths,id);
+        if (!updates.sameExternal(current.update.external,externalFallback))
+          throw new Error('原 CLI 的来源、安装位置或版本已变化，或未能启动。已保留现用版本。');
+      }
+    }
+    const powershell = path.join(process.env.SystemRoot || 'C:\\Windows','System32','WindowsPowerShell','v1.0','powershell.exe');
+    const args = ['-NoLogo','-NoProfile','-NonInteractive','-ExecutionPolicy','Bypass','-File',installer,
+      '-Harness',id,'-Destination',env.COGNIX_USER_HARNESS_DIR,'-BundledRoot',env.COGNIX_HARNESS_DIR,
+      '-Action',action];
+    if (externalFallback) args.push('-ExternalFallback');
+    try {
+      await exec(powershell,args,{cwd:path.dirname(installer),env:{...env,COGNIX_VERIFIED_FALLBACK:JSON.stringify(externalFallback),
+        COGNIX_UNCONFIRMED_FALLBACK:unconfirmedFallback ? '1' : ''},
+        windowsHide:true,timeout:15*60*1000,maxBuffer:4*1024*1024});
+    } catch (error) {
+      if (error.killed) throw new Error('维护超时，请重新检测当前版本。');
+      if (String(error.stderr).includes('This CLI is in use.'))
+        throw new Error('此 CLI 正在使用中。请关闭它的官方登录窗口，或等其他维护操作结束后重试。');
+      throw new Error('CLI 维护失败。'+String(error.stderr || error.stdout || error.message).trim().slice(-2048));
+    }
+  });
 }
 
 async function installationVersion(item) {
@@ -108,12 +142,15 @@ async function listHarnesses({executable, env}) {
       const available = item?.available === true;
       const version = await installationVersion(item);
       const source = String(item?.source || (available ? item.detail : '') || '');
-      return {id, available, detail: String(item?.detail || ''), source,
-        ...(id === 'codex' ? {imageModels:codexImageModels(env)} : {}),
+      const row = {id, available, detail: String(item?.detail || ''), source,
+        ...(id === 'codex' ? {imageModels:codexImageModels(env),
+          modelCapabilities:Object.fromEntries(codexCatalog(env).map(m => [m.slug,modelCaps.normalize(m)]))} : {}),
         version, versionVerified:available && version === verifiedVersions[id]};
+      return {...row,update:await updates.describeUpdate(row,env)};
     }));
   } catch (error) {
-    return harnesses.map(id => ({id, available: false, detail:error.message, source:'', version:'', versionVerified:false}));
+    return harnesses.map(id => ({id, available: false, detail:error.message, source:'', version:'', versionVerified:false,
+      update:{state:'missing',targetVersion:updates.releases[id].version,canRollback:false,previousVersion:''}}));
   }
 }
 
@@ -123,9 +160,14 @@ async function openHarnessLogin({executable, env}, id, cwd) {
   if (!executable) throw new Error('未找到 Rust 桥接程序，请重新构建或安装 CogniX。');
   // Rust connects the official CLI directly to its console. These pipes carry
   // only the bridge launch acknowledgement and startup diagnostics.
-  const child = spawn(executable, ['login', '--harness', id], {
-    cwd, env, detached:true, windowsHide:false, shell:false, stdio:['ignore','pipe','pipe'],
-  });
+  const release = updates.acquireHarness(id);
+  let child;
+  try {
+    child = spawn(executable, ['login', '--harness', id], {
+      cwd, env, detached:true, windowsHide:false, shell:false, stdio:['ignore','pipe','pipe'],
+    });
+  } catch (error) { release(); throw error; }
+  child.once('close',release);
   await new Promise((resolve, reject) => {
     let output = '';
     let diagnostic = '';
@@ -170,6 +212,8 @@ function validateRun(request) {
     throw new Error('模型标识无效。');
   }
   if (request.sessionId && !validId(request.sessionId)) throw new Error('会话标识无效。');
+  if (request.reasoningEffort != null && request.reasoningEffort !== '' &&
+      !modelCaps.levels.includes(request.reasoningEffort)) throw new Error('推理强度无效。');
   if (request.researchMode !== undefined && (request.harness !== 'codex' ||
       !['live','disabled'].includes(request.researchMode))) throw new Error('当前适配器仅支持 Codex 的实时检索或关闭检索。');
   if (request.cwd != null && typeof request.cwd !== 'string') throw new Error('工作目录无效。');
@@ -198,21 +242,37 @@ async function killTree(child) {
 // Each turn owns a process tree. Renderer events are terminal only after the
 // process exits so a second run cannot accidentally reuse a live session.
 function launchTurn(paths, request, cwd, emit, provider) {
+  const release = updates.acquireHarness(request?.harness);
+  try {
+    const turn = launchReservedTurn(paths, request, cwd, emit, provider);
+    return {...turn, closed:turn.closed.finally(release)};
+  } catch (error) { release(); throw error; }
+}
+
+function launchReservedTurn(paths, request, cwd, emit, provider) {
   validateRun(request);
   if (!paths.executable) throw new Error('未找到 Rust 桥接程序，请重新构建或安装 CogniX。');
   const privacy = createTurnPrivacy(emit,provider?.apiKey);
   paths = {...paths,privacy};
   emit = privacy.emit;
+  if (request.reasoningEffort) {
+    const info=provider ? provider.modelInfo : request.harness === 'codex' ?
+      modelCaps.normalize(codexCatalog(paths.env).find(m => m.slug===request.model)) : undefined;
+    if (!modelCaps.available(request.harness,info,provider?.protocol).includes(request.reasoningEffort))
+      throw new Error('当前智能体与模型未声明此推理强度，请重新选择或沿用默认值。');
+  }
   if (provider) {
     if (provider.kind === 'chatgpt') checkAccountRoute(request, provider);
     paths = {...paths, env:providerEnvironment(paths, request.harness, request.model, provider),
-      providerProtocol:provider.protocol, chatGPTAccount:provider.kind === 'chatgpt'};
+      providerProtocol:provider.protocol, chatGPTAccount:provider.kind === 'chatgpt',
+      contextWindow:modelCaps.normalize(provider.modelInfo).contextWindow};
   }
   if (request.images?.length) {
     const capability = imageDelivery(request.harness, request.model, codexImageModels(paths.env));
     if (!capability.allowed) throw new Error(capability.note);
   }
-  if (request.images?.length || (request.harness === 'codex' && paths.interactiveCodex)) return prepareTurn(paths, request, cwd, emit);
+  if (canCountInput(provider) || request.images?.length || (request.harness === 'codex' && paths.interactiveCodex) ||
+      (request.reasoningEffort && request.harness==='qwen')) return prepareTurn(paths, request, cwd, emit,provider);
   return spawnTurn(paths, request, cwd, emit, []);
 }
 
@@ -237,11 +297,17 @@ function prepareImageDirectory(directory) {
   return preparedImageDirectories.get(directory);
 }
 
-function prepareTurn(paths, request, cwd, emit) {
+function prepareTurn(paths, request, cwd, emit,provider) {
   let child, stopping = false;
+  const cancel=new AbortController();
   const closed = (async () => {
-    let directory;
+    let directory,defaults;
     try {
+      if (canCountInput(provider)) await checkModelInput(provider,request,cancel.signal,emit);
+      if (request.reasoningEffort && request.harness==='qwen') {
+        defaults=effortDefaults(paths,request.reasoningEffort);
+        paths={...paths,env:defaults.env};
+      }
       if (request.harness === 'codex' && paths.interactiveCodex) {
         paths = {...paths, interactiveCodex:await supportsInteractiveCodex(paths)};
         if (request.browserTool && !paths.interactiveCodex) {
@@ -273,6 +339,7 @@ function prepareTurn(paths, request, cwd, emit) {
     } catch (error) {
       emit(stopping ? {type:'cancelled'} : {type:'error', message:error.message});
     } finally {
+      if (defaults) await fs.promises.rm(defaults.file,{force:true});
       if (directory) await fs.promises.rm(directory, {recursive:true, force:true, maxRetries:3}).catch(() => {});
     }
   })();
@@ -283,6 +350,7 @@ function prepareTurn(paths, request, cwd, emit) {
       return child.control(action);
     },
     async stop() {
+      cancel.abort();
       stopping = true;
       if (child) await child.stop();
       await closed;
@@ -298,6 +366,8 @@ function spawnTurn(paths, request, cwd, emit, imagePaths) {
   if (request.researchMode) args.push('--web-search',request.researchMode);
   if (paths.ephemeral && request.harness === 'codex') args.push('--ephemeral');
   if (paths.providerProtocol) args.push('--provider-protocol', paths.providerProtocol);
+  if (request.harness==='codex' && paths.contextWindow) args.push('--context-window',String(paths.contextWindow));
+  if (request.reasoningEffort && ['codex','stepcode'].includes(request.harness)) args.push('--reasoning-effort',request.reasoningEffort);
   if (request.model) args.push('--model', request.model);
   if (request.sessionId) args.push('--session', request.sessionId);
   for (const filename of imagePaths) args.push('--image', filename);
@@ -362,4 +432,5 @@ function spawnTurn(paths, request, cwd, emit, imagePaths) {
   };
 }
 
-module.exports = {bridgePaths, installHarness, listHarnesses, openHarnessLogin, prepareImageDirectory, launchTurn, validateRun};
+module.exports = {bridgePaths, installHarness, listHarnesses, openHarnessLogin, prepareImageDirectory, launchTurn, validateRun,
+  withHarnessInUse:updates.withHarnessInUse};

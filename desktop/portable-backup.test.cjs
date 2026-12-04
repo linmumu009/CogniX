@@ -85,6 +85,43 @@ test('full and single chat backups retain local feedback and restore exact side 
   assert.equal(parent.messages.find(m=>m.id==='a1').feedback,undefined);
 });
 
+test('model metadata is portable without leaking ChatGPT connection identity, credentials or quota in exports and shares',async t=>{
+  const {src,filename}=await sandbox(t);
+  const {source}=require('./collaboration-source.cjs');
+  const {localSnapshot}=require('./remote-history.cjs');
+  const privateName='ChatGPT · private-user@example.test · PRIVATE-WORKSPACE';
+  const chat={id:'usage-test',title:'Routing test',headId:'a2',harness:'codex',providerId:'chatgpt:registration-secret',
+    model:'test-model',reasoningEffort:'high',accountUsage:{quota:'PRIVATE-QUOTA'},messages:[
+      {id:'q1',role:'user',parentId:null,text:'Question'},
+      {id:'a1',role:'assistant',parentId:'q1',status:'done',text:'Legacy message',providerName:privateName},
+      {id:'a2',role:'assistant',parentId:'q1',status:'done',text:'Answer',providerId:'chatgpt:registration-secret',
+        providerName:privateName,model:'test-model',reasoningEffort:'high',accessToken:'PRIVATE-TOKEN'},
+    ]};
+  await src.shared.file.write({version:2,chats:[chat],selected:chat.id});
+  await src.providers.file.write([{id:'test',name:'Test',protocol:'openai-responses',baseUrl:'https://example.org/v1',
+    models:[{id:'test-model',name:'Model',contextWindow:12000,maxInputTokens:9000,reasoningLevels:['high','PRIVATE-LEVEL'],
+      accountUsage:{balance:'PRIVATE-QUOTA'}}],encryptedKey:'PRIVATE-KEY',revision:'PRIVATE-REVISION'}]);
+  await fs.writeFile(path.join(src.dataDirectory,'chatgpt-accounts.json'), JSON.stringify({accounts:[{secret:'PRIVATE-ACCOUNT-FILE'}]}));
+  const exclude=/private-user@example\.test|PRIVATE-(?:WORKSPACE|QUOTA|TOKEN|KEY|LEVEL|ACCOUNT-FILE|REVISION)|registration-secret/;
+  for (const options of [{},{chatId:chat.id}]) {
+    await src.backup.exportFile(filename,options);
+    const raw=await fs.readFile(filename,'utf8');
+    assert.doesNotMatch(raw,exclude);
+    const data=JSON.parse(raw);
+    if (!options.chatId) assert.deepEqual(data.settings.providers[0].models,[{
+      id:'test-model',name:'Model',contextWindow:12000,maxInputTokens:9000,reasoningLevels:['high'],
+    }]);
+    else assert.equal(data.settings,undefined);
+  }
+  for (const kind of ['chat','answer']) {
+    const preview=await source(src,{id:chat.id,kind,message:'a2'});
+    assert.doesNotMatch(JSON.stringify(preview),exclude);
+    assert.ok(preview.blocks.some(block=>block.text==='Answer'));
+  }
+  const remote=await localSnapshot(src.shared,chat.id,chat.id);
+  assert.doesNotMatch(JSON.stringify(remote.value),exclude);
+});
+
 test('single chat backup validates bytes and topology, checks preview identity and completes an interrupted two-store recovery once', async t=>{
   const {src,dst,filename}=await sandbox(t);
   await seed(src);await src.backup.exportFile(filename,{chatId:'chat-a'});

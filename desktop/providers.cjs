@@ -2,6 +2,7 @@
 
 const {randomUUID} = require('node:crypto');
 const {JsonFile} = require('./storage.cjs');
+const capabilities = require('../renderer/model-capabilities.js');
 
 const protocols = [
   {id:'openai-chat', name:'OpenAI Chat Completions'},
@@ -81,7 +82,7 @@ function modelSelection(input, protocol) {
   for (const item of input) {
     const id = modelId(item?.id, protocol);
     if (models.has(id)) throw new Error('模型 ID 重复，请检查模型目录。');
-    models.set(id, {id, name:label(item.name, id)});
+    models.set(id, {id, name:label(item.name, id), ...capabilities.normalize(item)});
   }
   return [...models.values()];
 }
@@ -178,7 +179,7 @@ async function fetchModels(fetchImpl, {modelsUrl}, protocol, key) {
         id = modelId(protocol === 'gemini' ? item.name : item.id, protocol);
         name = label(item.display_name ?? item.displayName, id);
       } catch { continue; }
-      catalog.set(id, {id, name});
+      catalog.set(id, {id, name,...capabilities.normalize(item)});
       if (catalog.size > maxModels) throw new Error('模型目录太大，请手动添加需要的模型。');
     }
     if (protocol === 'anthropic-messages' && payload.has_more && !payload.last_id) {
@@ -288,9 +289,10 @@ class ProviderStore {
     await this.pending;
     const record = this.find(await this.records(), id);
     const model = modelId(selectedModel, record.protocol);
-    if (!record.models.some(item => item.id === model)) throw new Error('所选模型已不在此供应商目录中，请重新选择。');
+    const modelInfo = record.models.find(item => item.id === model);
+    if (!modelInfo) throw new Error('所选模型已不在此供应商目录中，请重新选择。');
     return {id:record.id, name:record.name, revision:record.revision, protocol:record.protocol,
-      baseUrl:record.baseUrl, apiKey:this.readKey(record), model};
+      baseUrl:record.baseUrl, apiKey:this.readKey(record), model,modelInfo:capabilities.normalize(modelInfo)};
   }
 }
 

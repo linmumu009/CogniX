@@ -64,6 +64,8 @@ struct Options {
     harness: String,
     provider_protocol: Option<String>,
     web_search: Option<String>,
+    effort: Option<String>,
+    context_window: Option<u64>,
     model: Option<String>,
     session: Option<String>,
     images: Vec<String>,
@@ -93,6 +95,8 @@ impl Options {
                 "--harness" => options.harness = value,
                 "--provider-protocol" => options.provider_protocol = Some(value),
                 "--web-search" if matches!(value.as_str(), "live" | "disabled") => options.web_search = Some(value),
+                "--reasoning-effort" if matches!(value.as_str(), "off" | "none" | "minimal" | "low" | "medium" | "high" | "xhigh" | "max") => options.effort = Some(value),
+                "--context-window" => options.context_window = Some(value.parse::<u64>().ok().filter(|n| *n > 0 && *n <= 9_007_199_254_740_991).ok_or("模型上下文窗口无效")?),
                 "--model" if value.chars().all(|c| c.is_ascii_alphanumeric() || "._:/@+-".contains(c)) => {
                     options.model = Some(value);
                 }
@@ -108,6 +112,14 @@ impl Options {
         if options.web_search.is_some() && options.harness != "codex" {
             return Err("当前仅支持为 Codex 设置检索模式".into());
         }
+        if let Some(level) = options.effort.as_deref() {
+            if !match options.harness.as_str() {
+                "codex" => !matches!(level, "off" | "max"),
+                "stepcode" => level != "none",
+                _ => false,
+            } { return Err("此智能体不支持该推理强度参数".into()); }
+        }
+        if options.context_window.is_some() && options.harness != "codex" {return Err("不支持此上下文窗口参数".into());}
         if options.ephemeral && (options.harness != "codex" || options.session.is_some()) {
             return Err("临时运行需要新的 Codex 会话".into());
         }
@@ -137,6 +149,16 @@ impl Options {
             _ => unreachable!(),
         };
         let mut args: Vec<_> = flags.into_iter().map(str::to_owned).collect();
+        if let Some(window) = self.context_window {
+            args.extend(["-c".into(),format!("model_context_window={window}")]);
+        }
+        if let Some(effort) = &self.effort {
+            if self.harness == "codex" {
+                args.extend(["-c".into(), format!("model_reasoning_effort={}", quote(effort))]);
+            } else {
+                args.extend(["--thinking".into(), effort.clone()]);
+            }
+        }
         if let Some(protocol) = self.provider_protocol.as_deref() {
             match self.harness.as_str() {
                 "codex" => {
@@ -261,6 +283,10 @@ fn main() -> ExitCode {
             Err(error) => { eprintln!("{error}"); ExitCode::FAILURE }
         },
         Some("codex-info") if args.next().is_none() => { println!("{}", probe_entry("codex")); Ok(()) }
+        Some("verify-cli") => match (args.next(),args.next()) {
+            (Some(id),None) => discovery::verify_cli(&id),
+            _ => Err("Usage: verify-cli <harness>".into()),
+        },
         Some(mode @ ("chatgpt-app-server" | "custom-app-server" | "codex-app-server")) if args.next().is_none() => return match codex_app_server(mode) {
             Ok(()) => ExitCode::SUCCESS,
             Err(error) => { eprintln!("{error}"); ExitCode::FAILURE }

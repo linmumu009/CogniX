@@ -89,6 +89,15 @@ test('per-chat sync round trips images, preserves confirmed local message metada
   const published=host.history(chat.id).value;
   assert.equal(published.chat.sideChat,undefined);
   assert.equal(published.chat.messages[1].feedback,undefined);
+  const legacy=structuredClone(published);
+  legacy.chat.messages[1].providerName='ChatGPT · old-user@example.test · Private workspace';
+  const oldBytes=Buffer.from(JSON.stringify(legacy));
+  host.db.prepare('UPDATE history SET body=?, revision=? WHERE id=?').run(oldBytes.toString(),
+    require('node:crypto').createHash('sha256').update(oldBytes).digest('hex'),chat.id);
+  const migrated=host.history(chat.id);
+  assert.deepEqual(migrated.value,published);
+  assert.equal(host.historyList().find(row=>row.id===chat.id).revision,migrated.revision);
+  assert.doesNotMatch(host.db.prepare('SELECT body FROM history WHERE id=?').get(chat.id).body,/old-user@example\.test/);
   for (const field of ['local-session','local-review','local-file','local-queued','test-connection','D:\\\\private'])
     assert.ok(!JSON.stringify(published).includes(field),field);
   assert.deepEqual((await b.historyList(bb.id)).map(row=>row.id),[chat.id]);

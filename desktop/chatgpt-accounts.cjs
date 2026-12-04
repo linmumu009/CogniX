@@ -149,9 +149,10 @@ class ChatGPTAccounts {
     return this.serial(async data => {
       const row = this.get(data,id);
       if (!row.secret) throw new Error('请重新连接该 ChatGPT 账号。');
-      if (!row.models.some(item => item.id === model)) throw new Error('请刷新账号模型并重新选择。');
+      const modelInfo = row.models.find(item => item.id === model);
+      if (!modelInfo) throw new Error('请刷新账号模型并重新选择。');
       const grant = await this.grant(data,row);
-      return {kind:'chatgpt',id,model,revision:row.revision,protocol:'openai-responses',baseUrl:apiBase,apiKey:grant.accessToken};
+      return {kind:'chatgpt',id,model,modelInfo,revision:row.revision,protocol:'openai-responses',baseUrl:apiBase,apiKey:grant.accessToken};
     });
   }
 

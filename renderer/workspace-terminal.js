@@ -3,6 +3,14 @@
 window.CognixWorkspaceTerminal = (() => {
   const last = new Map();
   const statuses = {running:'运行中',done:'已完成',failed:'运行失败',interrupted:'上次运行中断',stopped:'已停止'};
+  const theme = () => {
+    const {colorTheme,highContrast} = document.documentElement.dataset;
+    if (colorTheme === 'dark') return {background:highContrast==='true'?'#101612':'#1a2021',foreground:'#edf2eb',cursor:'#a4dbc8'};
+    return {background:highContrast==='true'?'#fff':'#f5f7f6',foreground:'#263b34',cursor:'#216951',selectionBackground:'#ccded6',
+      black:'#222',red:'#9a3727',green:'#236446',yellow:'#76561b',blue:'#315b9d',magenta:'#853c8b',cyan:'#236b72',white:'#555',
+      brightBlack:'#565f5b',brightRed:'#a31d19',brightGreen:'#1b6649',brightYellow:'#70530b',brightBlue:'#3155a6',
+      brightMagenta:'#863893',brightCyan:'#19616e',brightWhite:'#323b39'};
+  };
 
   async function open(container,{context,signal}) {
     const call = op => window.cognix.workbench.terminal(context,op);
@@ -10,28 +18,31 @@ window.CognixWorkspaceTerminal = (() => {
     const body = document.createElement('section');
     body.className='wb-terminal';
     // Only the fixed panel structure is HTML. Shell output goes to xterm.
-    body.innerHTML = '<div class="wt-toolbar"><label>Shell <select data-wt="shell"></select></label>'+
-      '<button type="button" data-wt="start">新建终端</button>'+
+    body.innerHTML = '<div class="wt-toolbar wt-launch"><label>Shell <select data-wt="shell"></select></label>'+
+      '<button type="button" data-wt="start" disabled>新建终端</button>'+
       '<button type="button" data-wt="toggle" aria-expanded="false">项目命令</button></div>'+
       '<section class="wt-commands" hidden><label>已保存和项目脚本<select data-wt="preset"></select></label>'+
       '<label>名称<input data-wt="title" maxlength="100" placeholder="例如：构建项目"></label>'+
       '<label>命令<input data-wt="command" maxlength="8192" placeholder="npm run build"></label>'+
       '<label>环境脚本（可选）<input data-wt="setup" placeholder="工作区内相对路径" maxlength="1024"></label>'+
-      '<div class="wt-toolbar"><button type="button" data-wt="execute">运行命令</button>'+
+      '<div class="wt-toolbar"><button type="button" data-wt="execute" disabled>运行命令</button>'+
       '<button type="button" data-wt="save">保存常用命令</button>'+
       '<button type="button" data-wt="delete">删除常用命令</button></div></section>'+
-      '<div class="wt-toolbar"><label>终端列表 <select data-wt="session"></select></label>'+
+      '<div class="wt-toolbar wt-session"><label>终端列表 <select data-wt="session"></select></label>'+
       '<span data-wt="state"></span><button type="button" data-wt="stop">停止终端</button>'+
       '<button type="button" data-wt="remove">移除记录</button></div>'+
-      '<p class="wt-feedback" role="status"></p><div class="wt-screen"></div>';
+      '<p class="wt-feedback" role="status"></p><div class="wt-screen" hidden></div>';
     CognixI18n.bindTemplate(body,signal);
     container.replaceChildren(body);
     const get = name => body.querySelector('[data-wt="'+name+'"]');
     const screen=body.querySelector('.wt-screen'), feedback=body.querySelector('.wt-feedback');
+    const empty=element('p','wt-empty',uiText('新建终端后可在当前工作目录输入命令。','Open a terminal to enter commands in this workspace.'));
+    empty.prepend(CognixIcon('terminal'));body.append(empty);
     const keyHint = document.createElement('span');
     keyHint.id='terminal-key-hint';keyHint.className='sr-only';
     body.append(keyHint);
     const presets=get('preset'), sessions=get('session'), panel=body.querySelector('.wt-commands');
+    const pending = new Set();
     let catalogue, rows=[], selected='', version=0, term, observer, timer, offset=0, historyNote=false, reader=0;
     function updateHint() {
       keyHint.textContent = uiText('Ctrl+Shift+F6 返回终端列表。','Ctrl+Shift+F6 returns to the terminal list.');
@@ -45,19 +56,22 @@ window.CognixWorkspaceTerminal = (() => {
     const report = err => {if (live()) feedback.textContent=String(err?.message || err).replace(/^Error invoking remote method '[^']+': Error: /,'');};
     function click(name,fn) {
       get(name).onclick=async () => {
+        pending.add(name);
         get(name).disabled=true;
         feedback.textContent='';
         try {await fn();} catch(error) {report(error);}
-        finally {if (live()) {get(name).disabled=false;controls();}}
+        finally {pending.delete(name);if (live()) {get(name).disabled=false;controls();}}
       };
     }
     const option=(id,label) => new Option(label,id);
     function controls() {
       const record = rows.find(row=>row.id===selected);
+      for (const name of ['start','execute']) get(name).disabled=!get('shell').value || pending.has(name);
       get('stop').disabled=record?.status!=='running';
       get('remove').disabled=!record || record.status==='running';
       get('state').textContent=record ? uiText(statuses[record.status])+(record.exitCode!=null ?
         uiText(' · 退出码 {code}',' · exit code {code}',{code:record.exitCode}) : '') : '';
+      get('state').dataset.status=record?.status || '';
       get('delete').disabled=!catalogue?.saved.some(cmd=>cmd.id===presets.value);
     }
     function form() {
@@ -89,13 +103,14 @@ window.CognixWorkspaceTerminal = (() => {
     function display(id) {
       clearView();selected=id;last.set(key,id);offset=0;historyNote=false;
       listView();
+      empty.hidden=Boolean(id);
       if (!id) {screen.hidden=true;return;}
       screen.hidden=false;
       term = new window.Terminal({cols:90,rows:22,fontFamily:'Consolas, monospace',fontSize:13,scrollback:1800,
         screenReaderMode:Boolean(window.CognixPreferences.current.screenReaderActive),
         minimumContrastRatio:document.documentElement.dataset.highContrast==='true'?7:4.5,
         allowProposedApi:false,allowTransparency:false,linkHandler:{activate() {}},
-        theme:{background:'#182c28',foreground:'#edf2eb',cursor:'#cae2c9'}});
+        theme:theme()});
       term.open(screen);
       term.textarea?.setAttribute('aria-describedby',keyHint.id);
       term.attachCustomKeyEventHandler(event => {
@@ -169,8 +184,12 @@ window.CognixWorkspaceTerminal = (() => {
       // Terminal keys belong to the shell even when a desktop accelerator exists.
       if (screen.contains(e.target)) e.stopPropagation();
     });
+    const refreshTheme=() => {if (term) term.options.theme=theme();};
+    for (const query of ['(prefers-color-scheme: dark)','(prefers-contrast: more)','(forced-colors: active)'])
+      matchMedia(query).addEventListener('change',refreshTheme,{signal});
     document.addEventListener('cognix:preferences',() => {
       if (term) {
+        refreshTheme();
         term.options.screenReaderMode = Boolean(window.CognixPreferences.current.screenReaderActive);
         term.options.minimumContrastRatio = document.documentElement.dataset.highContrast==='true'?7:4.5;
       }

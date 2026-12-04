@@ -1,14 +1,22 @@
-.wb-terminal{display:grid;gap:10px;min-width:0;align-content:start}
-.wt-toolbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-.wb-terminal label{display:flex;align-items:center;gap:8px;color:var(--muted);font-size:12px}
-.wb-terminal select,.wb-terminal input{min-width:0;max-width:100%;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:6px;padding:5px 7px}
-.wb-terminal button{border:1px solid var(--line);border-radius:6px;padding:5px 9px;background:var(--surface)}
-.wb-terminal button:hover:not(:disabled){border-color:var(--teal);color:var(--teal)}
-.wb-terminal button:disabled{opacity:.45}
-.wt-commands{display:grid;gap:8px;padding:10px;border:1px solid var(--line);border-radius:8px}
-.wt-commands[hidden],.wt-screen[hidden]{display:none}
-.wt-commands label{display:grid;grid-template-columns:minmax(100px,24%) minmax(0,1fr)}
-.wt-feedback{margin:0;color:var(--teal);font-size:12px}
-.wt-feedback:empty{display:none}
-.wt-screen{height:clamp(210px,39vh,480px);background:#182c28;border-radius:7px;padding:6px;overflow:hidden}
-.wt-screen>.xterm{height:100%}
+.wb-pane.wb-terminal {box-sizing: border-box; height: 100%; padding: 0}
+.wb-terminal > .wb-terminal {display: flex; flex-direction: column; gap: 6px; min-width: 0; min-height: 100%}
+.wt-toolbar {display: flex; align-items: center; gap: 6px; flex-wrap: wrap; padding: 5px 8px}
+.wt-launch,.wt-session {border-bottom: 1px solid var(--line); background: var(--wb-rail)}
+.wb-terminal label {display: flex; align-items: center; gap: 7px; min-width: 0; color: var(--muted); font-size: 12px}
+.wb-terminal select,.wb-terminal input {min-width: 0; max-width: 100%; border: 1px solid var(--line); background: var(--surface); color: var(--ink); border-radius: 6px; padding: 5px 7px}
+.wb-terminal button {border: 1px solid var(--line); border-radius: 6px; padding: 5px 8px; background: var(--surface)}
+.wb-terminal button:hover:not(:disabled) {background: var(--wb-hover)}
+.wb-terminal button:disabled {opacity: .55}
+.wt-commands {display: grid; gap: 7px; margin: 0 8px; padding: 8px; border: 1px solid var(--line); border-radius: 6px}
+.wt-commands label {display: grid; grid-template-columns: minmax(86px,24%) minmax(0,1fr)}
+.wt-commands .wt-toolbar {padding: 0}
+.wt-session select {max-width: min(48vw, 32ch)}
+.wt-session [data-status]:not([data-status=""]) {border-radius: 5px; padding: 3px 5px; background: var(--wb-hover); color: var(--muted); font-size: 11px}
+.wt-session [data-status=running] {color: var(--teal)}
+.wt-feedback {margin: 0; padding: 0 8px; color: var(--teal); font-size: 12px; overflow-wrap: anywhere}
+.wt-feedback:empty {display: none}
+.wt-empty {display: grid; justify-items: center; gap: 7px; margin: auto; padding: 12px; color: var(--muted); font-size: 12px; text-align: center}
+.wt-empty svg {width: 21px; height: 21px; color: var(--teal)}
+.wt-screen {flex: 1 0 170px; margin: 0 8px 8px; border: 1px solid var(--line); border-radius: 6px; padding: 5px; overflow: hidden; background: var(--wb-rail)}
+.wt-screen:focus-within {border-color: var(--teal)}
+.wt-screen > .xterm {height: 100%}

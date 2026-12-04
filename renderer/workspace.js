@@ -4,6 +4,83 @@
   const dialog = document.getElementById('workspaceDialog');
   const tabs = [...dialog.querySelectorAll('[data-workspace-tab]')];
   let context, info, runId, tab, display, explorer, opening = 0;
+  let widths, gitLocation;
+
+  function splitView(host, first, second, label, signal) {
+    const separator = element('div','wb-splitter');
+    separator.tabIndex = 0;
+    separator.setAttribute('role','separator');
+    separator.setAttribute('aria-label',label);
+    host.classList.add('wb-split');
+    host.append(first,separator,second);
+    const sizes = widths[tab] ||= {};
+    let drag;
+    function range() {
+      const vertical = getComputedStyle(host).getPropertyValue('--wb-split-axis').trim() === 'vertical';
+      const extent = vertical ? host.clientHeight : host.clientWidth;
+      return {vertical, min:Math.min(vertical ? 105 : 142, Math.round(extent*.34)),
+        max:Math.min(vertical ? 245 : 400, Math.round(extent*(vertical ? .54 : .56)))};
+    }
+    function size(value) {
+      const {vertical,min,max} = range();
+      const axis = vertical ? 'height' : 'width';
+      const next = Math.max(min,Math.min(max,Math.round(value ?? sizes[axis] ?? (vertical ? 152 : 232))));
+      if (value != null) sizes[axis] = next;
+      host.style.setProperty('--wb-split-size',next+'px');
+      separator.setAttribute('aria-orientation',vertical ? 'horizontal' : 'vertical');
+      separator.setAttribute('aria-valuemin',String(min));
+      separator.setAttribute('aria-valuemax',String(max));
+      separator.setAttribute('aria-valuenow',String(next));
+      separator.setAttribute('aria-valuetext',next+' px');
+    }
+    separator.onkeydown=event => {
+      const {vertical,min,max} = range();
+      const arrows = vertical ? ['ArrowUp','ArrowDown'] : ['ArrowLeft','ArrowRight'];
+      const current = Number(separator.getAttribute('aria-valuenow'));
+      const step = event.shiftKey ? 44 : 16;
+      const next = {[arrows[0]]:current-step,[arrows[1]]:current+step,Home:min,End:max};
+      if (!Object.hasOwn(next,event.key)) return;
+      event.preventDefault();size(next[event.key]);
+    };
+    separator.onpointerdown=event => {
+      if (event.button !== 0 || drag) return;
+      const coord = range().vertical ? 'clientY' : 'clientX';
+      drag = {id:event.pointerId,coord,start:event[coord],size:Number(separator.getAttribute('aria-valuenow'))};
+      separator.setPointerCapture(event.pointerId);
+      separator.dataset.resizing = 'true';
+      separator.focus({preventScroll:true});
+    };
+    separator.onpointermove=event => {
+      if (drag?.id === event.pointerId) size(drag.size+event[drag.coord]-drag.start);
+    };
+    separator.onlostpointercapture=() => {drag=null;delete separator.dataset.resizing;};
+    const observer = new ResizeObserver(() => size());
+    observer.observe(host);size();
+    signal.addEventListener('abort',() => observer.disconnect(),{once:true});
+  }
+
+  function diffSections(patch) {
+    let section = {heading:'',rows:[]}, old = 0, current = 0;
+    const sections = [section];
+    const lines = patch.split(/\r?\n/);
+    if (lines.at(-1) === '') lines.pop();
+    for (const [position,text] of lines.entries()) {
+      const header = /^@@ -(\d+)(?:,\d+)? \+(\d+)(?:,\d+)? @@/.exec(text);
+      if (header) {
+        old=Number(header[1]);current=Number(header[2]);
+        section={heading:text,position,rows:[]};sections.push(section);
+        continue;
+      }
+      const row = {position,text,kind:'header'};
+      if (section.heading) {
+        if (text.startsWith('+')) Object.assign(row,{newLine:current++,kind:'added'});
+        else if (text.startsWith('-')) Object.assign(row,{oldLine:old++,kind:'removed'});
+        else if (text.startsWith(' ')) Object.assign(row,{oldLine:old++,newLine:current++,kind:'context'});
+      }
+      section.rows.push(row);
+    }
+    return sections.filter(part => part.rows.length || part.heading);
+  }
 
   function report(message = '') {
     const status = $('workbenchStatus');
@@ -19,6 +96,7 @@
     display?.abort();
     context = {chatId:chat.id,cwd:chat.cwd || '',projectId:chat.projectId || null};
     runId = selectedRun;
+    widths = {};gitLocation = null;
     explorer = {expanded:new Set(['']),query:'',mode:'name',file:null,line:1,results:null};
     $('workbenchPath').textContent = uiText('正在读取工作目录…');
     $('workbenchBody').replaceChildren();
@@ -45,7 +123,9 @@
   }
 
   async function openFile(relative,line = 1) {
-    explorer.file = relative; explorer.line = line;
+    explorer.file = relative; explorer.line = line;explorer.focusLine = true;
+    const parts = relative.split('/');
+    for (let i=1;i<parts.length;i++) explorer.expanded.add(parts.slice(0,i).join('/'));
     await show('files');
   }
 
@@ -71,7 +151,11 @@
     const modules = {git:window.CognixWorkspaceGit,terminal:window.CognixWorkspaceTerminal,review:window.CognixWorkspaceReview};
     try {
       if (tab === 'files') await filesView(pane,signal);
-      else await modules[tab].open(pane,{context,openFile,refresh:() => show(tab),runId,signal});
+      else await modules[tab].open(pane,{context,openFile,runId,signal,diffSections,
+        location:gitLocation,onLocation:value => {gitLocation=value;},
+        split:(host,first,second,label) => splitView(host,first,second,label,signal),openTerminal:() => {
+          $('wbTabTerminal').focus();return show('terminal');
+        }});
     } catch (error) { if (!signal.aborted) report(error.message); }
   }
 
@@ -90,7 +174,8 @@
     controls.append(field,mode,submit);
     const tree = element('div','wb-file-list');tree.setAttribute('aria-label',uiText('文件树与搜索结果'));
     const preview = element('section','wb-file-preview');preview.setAttribute('aria-label',uiText('文件预览'));
-    side.append(controls,tree);pane.append(side,preview);
+    side.append(element('h3','wb-rail-heading',uiText('文件树','File tree')),controls,tree);
+    splitView(pane,side,preview,uiText('调整文件树面板','Resize file tree'),signal);
     let searchTicket = 0, previewTicket = 0;
 
     async function listFolder(parent,relative,depth,offset = 0) {
@@ -114,7 +199,7 @@
           });
           trigger.dataset.filePath=item.path;trigger.title=item.path;
           const marker = element('span','wb-tree-marker',directory ? '▸' : '');marker.setAttribute('aria-hidden','true');
-          trigger.append(marker,CognixIcon(directory ? 'folder' : 'code'),element('span','wb-tree-name',item.name));
+          trigger.append(marker,CognixIcon(directory ? 'folder' : 'file'),element('span','wb-tree-name',item.name));
           row.append(trigger); parent.append(row);
           let children;
           if (directory) {
@@ -192,7 +277,7 @@
       const launch = button(uiText('在编辑器打开'),'dialog-btn',async () => {
         launch.disabled=true;
         try {
-          await files({type:'editor',path:relative,line,editor:pick.value});
+          await files({type:'editor',path:relative,line:state.file === relative ? state.line : line,editor:pick.value});
           if (!signal.aborted) report('已交给'+pick.selectedOptions[0].text+'。');
         } catch (error) {if (!signal.aborted) report(error.message);}
         finally {launch.disabled=false;}
@@ -201,7 +286,8 @@
     }
 
     async function read(relative,requestedLine) {
-      const ticket = ++previewTicket;
+      const ticket = ++previewTicket, focusLine = state.focusLine;
+      state.focusLine=false;
       state.file=relative;state.line=requestedLine;report();
       for (const trigger of tree.querySelectorAll('[data-file-path]')) {
         if (trigger.dataset.filePath === relative) trigger.setAttribute('aria-current','true');
@@ -219,13 +305,25 @@
         const go=element('button','dialog-btn',uiText('跳到行'));go.type='submit';
         jump.onsubmit=event=>{event.preventDefault();if(jump.reportValidity()) void read(relative,Number(input.value));};
         jump.append(input,element('span','wb-muted','/ '+file.total+' 行'),go);
-        bar.append(jump,external(relative,file.line));
+        const difference = button(uiText('在 Git 查看差异','Show Git diff'),'dialog-btn',() => {
+          const side=gitLocation?.path===relative ? gitLocation.side : undefined;
+          gitLocation={path:relative,line:state.line,side,focus:true};
+          void show('git');
+        });
+        const actions=element('div','wb-editor');actions.append(difference,external(relative,file.line));
+        bar.append(jump,actions);
         const code=element('div','wb-code');code.tabIndex=0;code.setAttribute('aria-label',relative+' 文件内容');
         let active;
         file.lines.forEach((text,index) => {
           const n=file.first+index;
           const row=element('div','wb-code-line');row.dataset.line=n;
-          row.append(element('span','wb-line-num',String(n)),element('code','',text));
+          const number=button(String(n),'wb-line-num',() => {
+            code.querySelector('[aria-current=location]')?.removeAttribute('aria-current');
+            row.setAttribute('aria-current','location');state.line=n;input.value=String(n);
+          });
+          number.tabIndex=-1;
+          number.title=uiText('选中第 {line} 行','Select line {line}',{line:n});
+          row.append(number,element('code','',text));
           if (n === file.line) {row.setAttribute('aria-current','location');active=row;}
           code.append(row);
         });
@@ -234,8 +332,11 @@
         if (file.first>1) paging.append(button(uiText('上一页'),'wb-link',()=>read(relative,file.first-1)));
         paging.append(element('span','wb-muted','第 '+file.first+'–'+end+' 行'));
         if (end<file.total) paging.append(button(uiText('下一页'),'wb-link',()=>read(relative,end+1)));
-        preview.replaceChildren(heading,bar,code,paging);
+        const disk=element('p','wb-disk-note',uiText('磁盘快照 · 编辑器中未保存的内容会在保存并刷新后显示。',
+          'Disk snapshot · Save in your editor, then refresh to see changes.'));
+        preview.replaceChildren(heading,bar,code,paging,disk);
         if (active) code.scrollTop=Math.max(0,active.offsetTop-code.clientHeight/2);
+        if (focusLine) code.focus({preventScroll:true});
       } catch (error) {
         if (!signal.aborted && ticket === previewTicket) preview.replaceChildren(heading,external(relative,requestedLine),element('p','wb-muted',error.message));
       }

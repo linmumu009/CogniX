@@ -116,6 +116,12 @@
 - **追问与兼容**。深色 740×610 内容区、130% 缩放下，实测两道原生追问前后切换、保留答案并统一提交，按 Esc 回到消息入口。另回归 Qwen 排队、停止后恢复，以及 Step Code 原生确认、输入、编辑和取消。模型请求连接本机端点，实际 Windows 通知只验证派发调用。
 - **复跑**。执行 `node scripts/verify-task-runs.cjs --visual` 与 `node scripts/verify-step-interactions.cjs --desktop`。运行、审批、决定、窄窗追问、子任务、停止与失败画面输出到 `build/visual-v12/`。[任务与审批验收](../scripts/verify-task-runs.cjs) · [Step 交互验收](../scripts/verify-step-interactions.cjs)
 
+### V13 代码工作区、终端与差异审阅
+
+- **参考证据**。本机 ChatGPT 26.1123.13983.0 的 `webview.asar` 包含 `thread.sidePanel.diffTab`、`thread.sidePanel.newTab.terminal.title`、`files.diff.navigateChanges`、`codex.review.expandOrCollapseDiffMenu.collapse` 和 `code.diffComment.addToReview`。可核对客户端有终端、差异行导航、折叠和评论入口。登录档案的活动工作区、线上 PR 评论状态和精确布局未取样。改造前的 CogniX 用临时仓库从真实 Electron 窗口截取了纵向排列的 Git 面板。
+- **CogniX 交付**。文件视图和 Git 列表分栏，支持鼠标拖动及方向键调整，窄窗自动改为上下。Git 与轮次审阅区分旧、新行号和增删，按差异块折叠。文件与 Git 能往返已显示的同一工作文件行。提交区保留原有暂存文件勾选，冲突单列并提供文件和终端入口。行内批注支持 Esc 回到触发位置。终端独立显示会话、状态和操作，并跟随深浅主题。
+- **复跑**。运行 `node scripts/verify-workspace-git.cjs --visual`、`node scripts/verify-workspace-review.cjs --visual`、`node scripts/verify-workspace-files.cjs` 和 `node scripts/verify-workspace-terminal.cjs`。前两项在 `build/visual-v13/` 输出实机预览。编辑器缓冲区用可控夹具模拟，验证写入磁盘前后两种预览状态。GitHub 登录后的 PR 检查、真实 WSL 发行版及上游在线评论需相应账号或环境。[Git 与视觉验收](../scripts/verify-workspace-git.cjs) · [轮次审阅](../scripts/verify-workspace-review.cjs)
+
 ## 跨部分验收
 
 | 连续场景 | 每个部分负责的画面 |
@@ -136,6 +142,7 @@
 | `composer.atMentionList.chats.loading`，`composer.atMentionList.filesAndChats.emptyQuery`，`chatgptConversations.modelPicker.ariaLabel` | 线程候选、加载和空查询、模型入口 |
 | `chatgpt.citation.hover.nextSource`，`artifactTab.docx.showRedlines`，`artifactReviewBar.moveToolbar` | 引用浮层、修订显示与选区工具条 |
 | `localConversation.agentActivity.runningCommand`，`approvalRequestCard.allowOnce`，`requestInputPanel.nextQuestion` | 运行状态、审批与多步追问 |
+| `thread.sidePanel.diffTab`，`files.diff.navigateChanges`，`code.diffComment.addToReview` | 代码文件差异、定位和行内评论 |
 | `composer.realtime.mute.aria`，`composer.realtime.ending`，`plugins.installModal.installing`，`inbox.automations.search` | 通话控件、扩展安装和收件箱搜索 |
 | `codex.sharedSnapshot.shareDialog.copyFailed`，`settings.remoteControlConnections.details.lastSeen`，`quickChat.dock.openInRightPanel` | 分享失败、设备信息、小窗与主界面的衔接 |
 

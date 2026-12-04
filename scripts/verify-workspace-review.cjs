@@ -8,6 +8,7 @@ const {promisify} = require('node:util');
 const exec = promisify(require('node:child_process').execFile);
 const {createRequire} = require('node:module');
 const {taskProvider} = require('./task-provider-fixture.cjs');
+const {snapshot} = require('./workspace-visual-fixture.cjs');
 const root = path.resolve(__dirname,'..');
 const { _electron } = createRequire(path.resolve(process.env.COGNIX_PLAYWRIGHT_ROOT || root,'package.json'))('playwright');
 const {expect} = createRequire(path.resolve(process.env.COGNIX_PLAYWRIGHT_ROOT || root,'package.json'))('playwright/test');
@@ -43,7 +44,7 @@ async function verify() {
     const initial=staged.replace('unstaged_seed','unstaged_old');
     await fs.writeFile(filename,staged);await git('add','shared.txt');await fs.writeFile(filename,initial);
     const beforeIndex=await git('rev-parse',':shared.txt');
-    await fs.writeFile(path.join(profile,'desktop-navigation.json'),JSON.stringify({hotkey:'',tray:true,notifications:false}));
+    await fs.writeFile(path.join(profile,'desktop-navigation.json'),JSON.stringify({hotkey:'',tray:true,notifications:false,language:'zh-CN'}));
     await launch();
     const provider=await win.evaluate(d=>window.cognix.providers.save(d),{id:'review-qa',name:'审阅验收',protocol:'openai-responses',
       baseUrl:gateway.baseUrl,apiKey:gateway.apiKey,models:[{id:gateway.model,name:gateway.model}]});
@@ -92,9 +93,17 @@ async function verify() {
     await panel.locator('.wr-baseline summary').click();
     await expect(panel.locator('.wr-prior')).toContainText('已暂存 M · 未暂存 M');
     const row=panel.locator('.wr-row').filter({hasText:'+independent_writer'});
-    await row.getByRole('button',{name:'批注'}).click();
+    const edit=row.getByRole('button',{name:'批注',exact:true});
+    await edit.click();
+    await panel.getByLabel('行内批注').fill('此草稿将取消');
+    await win.keyboard.press('Escape');
+    await expect(edit).toBeFocused();
+    await expect(panel.getByLabel('行内批注')).toHaveCount(0);
+    await edit.click();
     await panel.getByLabel('行内批注').fill('独立改动待核对');await button('保存批注').click();
     await expect(panel.locator('.wr-note')).toHaveText('独立改动待核对');
+    await expect(row.getByRole('button',{name:'编辑批注'})).toBeFocused();
+    if (process.argv.includes('--visual')) await snapshot(app,win,'inline-review');
     await row.locator('button.wr-location').click();
     await expect(panel.locator('.wb-code-line[aria-current=location]')).toContainText('independent_writer');
     await app.close();app=null;

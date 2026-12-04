@@ -1,55 +1,190 @@
-#workspaceDialog {width:min(1100px,calc(100vw - 32px));height:min(820px,calc(100dvh - 44px));max-height:calc(100dvh - 24px);overflow:hidden}
-#workspaceDialog[open] {display:flex;flex-direction:column}
-.workbench-heading {gap:8px}
-.workbench-heading > div {min-width:0;flex:1}
-#workbenchPath {margin:4px 0 0;color:var(--muted);font:12px/1.5 Consolas,monospace;overflow-wrap:anywhere;max-height:3em;overflow:auto;user-select:text}
-.workbench-tabs {display:flex;flex-wrap:wrap;gap:4px;padding:8px 14px;border-bottom:1px solid var(--line)}
-.workbench-tabs button {min-width:52px;padding:6px 11px;border-radius:7px;font-size:13px}
-.workbench-tabs button:hover,.workbench-tabs button[aria-selected=true] {background:#e7efe4}
-.workbench-tabs button[aria-selected=true] {color:#20563f;font-weight:650}
-#workbenchBody {flex:1;min-height:0;overflow:auto}
-#workbenchStatus {font-size:12px;color:var(--teal);padding:9px 16px;margin:0;border-top:1px solid var(--line);overflow-wrap:anywhere}
-.wb-pane {min-height:100%;padding:16px;box-sizing:border-box}
-.wb-files {display:grid;grid-template-columns:minmax(195px,28%) minmax(0,1fr);height:100%;padding:0}
-.wb-files-side,.wb-file-preview {min-width:0;min-height:0}
-.wb-files-side {display:flex;flex-direction:column;background:#f2f5ef;border-right:1px solid var(--line)}
-.wb-search {display:grid;grid-template-columns:minmax(70px,1fr) auto;gap:6px;padding:12px;border-bottom:1px solid var(--line)}
-.wb-search input {grid-column:1/-1;margin:0}
-.wb-file-list {flex:1;overflow:auto;padding:8px}
-.wb-files select,.wb-line-form input {min-width:0;border:1px solid #beccbd;border-radius:6px;background:#fff;color:var(--ink);font-size:12px;padding:5px}
-.wb-tree-button {max-width:100%;width:100%;display:flex;align-items:center;gap:6px;padding:5px 6px 5px calc(3px + var(--depth,0)*12px);text-align:left;border-radius:6px;font-size:13px}
-.wb-tree-button:hover,.wb-hit:hover,.wb-tree-button[aria-current=true] {background:#e2ecdf}
-.wb-tree-button svg {flex:none;width:15px;height:15px;color:var(--teal)}
-.wb-tree-name {min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.wb-tree-marker {color:var(--muted);width:9px;flex:none}
-.wb-link {font-size:12px;padding:6px;color:var(--teal);text-decoration:underline;text-underline-offset:2px}
-.wb-muted,.wb-file-empty {color:var(--muted);font-size:12px;line-height:1.55;overflow-wrap:anywhere}
-.wb-hit {display:block;width:100%;padding:8px;text-align:left;border-bottom:1px solid var(--line);font-size:12px;overflow-wrap:anywhere}
-.wb-hit strong,.wb-hit span {display:block}
-.wb-hit span {margin-top:3px;font-family:Consolas,monospace;color:var(--muted)}
-.wb-file-preview {display:flex;flex-direction:column;gap:8px;padding:16px;overflow:auto}
-.wb-file-empty {margin:auto;text-align:center}
-.wb-file-path {font:600 14px/1.5 Consolas,monospace;margin:0;overflow-wrap:anywhere}
-.wb-preview-actions,.wb-paging,.wb-editor,.wb-line-form {display:flex;align-items:center;gap:6px;flex-wrap:wrap}
-.wb-preview-actions {justify-content:space-between}
-.wb-line-form input {width:72px}
-.wb-code {flex:1;min-height:100px;overflow:auto;position:relative;background:#fff;border:1px solid var(--line);border-radius:6px;font:12px/1.7 Consolas,monospace;user-select:text}
-.wb-code-line {display:flex;align-items:baseline;width:max-content;min-width:100%;min-height:1.7em}
-.wb-code-line[aria-current] {background:#e5f0db;box-shadow:inset 3px 0 #50805e}
-.wb-line-num {display:inline-block;flex:0 0 auto;width:7ch;text-align:right;padding-right:1em;color:var(--muted);user-select:none}
-.wb-code-line code {font:inherit;white-space:pre;tab-size:4;padding-right:1em}
-.wb-paging {justify-content:flex-end}
-@media(max-width:700px){
-  #workspaceDialog {width:calc(100vw - 16px);height:calc(100dvh - 20px);max-height:calc(100dvh - 16px)}
-  .workbench-tabs {padding:5px 8px}
-  .wb-files {grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(135px,32%) minmax(0,1fr)}
-  .wb-files-side {border-right:0;border-bottom:1px solid var(--line)}
-  .wb-search {grid-template-columns:minmax(0,1fr) auto auto;padding:8px}
-  .wb-search input {grid-column:auto}
-  .wb-file-preview {padding:9px}
-  .wb-files select,.wb-search .dialog-btn {padding:4px}
+#workspaceDialog {
+  --wb-rail: var(--work-quiet);
+  --wb-hover: var(--work-hover);
+  --wb-active: var(--work-selected);
+  --wb-add: color-mix(in srgb, var(--teal) 18%, var(--surface));
+  --wb-remove: color-mix(in srgb, #c86757 19%, var(--surface));
+  --wb-code-font: 12px/1.75 Consolas, monospace;
+  width: min(1130px,calc(100vw - 30px));
+  height: min(844px,calc(100dvh - 36px));
+  max-height: calc(100dvh - 30px);
+  overflow: hidden;
 }
-@media(max-width:460px){
-  .chat-header-actions #openWorkbench {display:none}
-  .wb-preview-actions {align-items:stretch;flex-direction:column}
+#workspaceDialog[open] {display: flex; flex-direction: column}
+#workspaceDialog:where([data-high-contrast=true] *) {--wb-add: var(--selected); --wb-remove: var(--danger-bg)}
+.workbench-heading {gap: 10px}
+.workbench-heading > i {
+  width: 33px;
+  height: 33px;
+  flex: none;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--wb-rail);
+  color: var(--teal);
+}
+.workbench-heading > div {min-width: 0; flex: 1}
+#workbenchPath {
+  margin: 3px 0 0;
+  color: var(--muted);
+  font: var(--wb-code-font);
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  user-select: text;
+}
+.workbench-tabs {display: flex; flex-wrap: wrap; gap: 3px; padding: 4px 10px 0; border-bottom: 1px solid var(--line)}
+#workspaceDialog .workbench-tabs button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-width: 48px;
+  border-radius: 6px 6px 0 0;
+  border-bottom: 2px solid transparent;
+  padding: 7px 8px;
+  color: var(--muted);
+  font-size: 13px;
+  white-space: nowrap;
+}
+#workspaceDialog .workbench-tabs button:hover {background: var(--wb-hover)}
+#workspaceDialog .workbench-tabs button[aria-selected=true] {
+  border-color: var(--teal);
+  background: var(--wb-active);
+  color: var(--ink);
+  font-weight: 650;
+}
+.workbench-tabs button svg {width: 15px; height: 15px}
+#workbenchBody {container: workbench / inline-size; flex: 1; min-height: 0; overflow: auto}
+#workbenchStatus {font-size: 12px; color: var(--teal); padding: 8px 14px; margin: 0; border-top: 1px solid var(--line); overflow-wrap: anywhere}
+.wb-pane {min-height: 100%; min-width: 0; padding: 12px}
+.wb-pane:is(.wb-files,.wb-git) {height: 100%; min-height: 0; padding: 0}
+.wb-pane:is(.wb-files,.wb-git) > .wb-muted {padding: 12px}
+.wb-split {
+  --wb-split-axis: horizontal;
+  display: grid;
+  grid-template-columns: var(--wb-split-size,232px) 8px minmax(0,1fr);
+  grid-template-rows: minmax(0,1fr);
+  min-width: 0;
+  min-height: 0;
+}
+.wb-splitter {
+  position: relative;
+  display: grid;
+  place-items: center;
+  touch-action: none;
+  cursor: col-resize;
+  background: var(--surface);
+  outline-offset: -2px;
+}
+.wb-splitter::before,.wb-splitter::after {content: ''; grid-area: 1 / 1}
+.wb-splitter::before {height: 100%; width: 1px; background: var(--line)}
+.wb-splitter::after {height: 24px; width: 3px; border-radius: 3px; background: var(--muted)}
+.wb-splitter:focus-visible {outline: 0}
+.wb-splitter:is(:hover,:focus-visible,[data-resizing=true])::after {width: 5px; background: var(--teal)}
+@media(forced-colors:active) {.wb-splitter:focus-visible {outline: 2px solid Highlight}}
+.wb-files-side,.wb-file-preview {min-width: 0; min-height: 0}
+#workspaceDialog .wb-files-side {display: flex; flex-direction: column; background: var(--wb-rail)}
+.wb-rail-heading {margin: 0; padding: 10px 10px 4px; color: var(--muted); font-size: 12px; font-weight: 650}
+.wb-search {display: grid; grid-template-columns: minmax(0,1fr) auto; gap: 5px; padding: 6px 8px 8px; border-bottom: 1px solid var(--line)}
+.wb-search input {grid-column: 1 / -1; margin: 0}
+.wb-file-list {flex: 1; overflow: auto; scrollbar-width: thin; padding: 5px}
+.wb-files select,.wb-line-form input,.wb-review select {
+  min-width: 0;
+  max-width: 100%;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 12px;
+  padding: 5px;
+}
+.wb-tree-button {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 6px 5px min(38%,calc(4px + var(--depth,0)*10px));
+  text-align: start;
+  border-radius: 5px;
+  font-size: 13px;
+}
+#workspaceDialog .wb-tree-button:hover,#workspaceDialog .wb-hit:hover {background: var(--wb-hover)}
+#workspaceDialog .wb-tree-button[aria-current=true] {background: var(--wb-active); box-shadow: inset 2px 0 var(--teal)}
+.wb-tree-button svg {flex: none; width: 15px; height: 15px; color: var(--teal)}
+.wb-tree-name {min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap}
+.wb-tree-marker {color: var(--muted); width: 9px; flex: none}
+.wb-link {font-size: 12px; padding: 6px; color: var(--teal); text-decoration: underline; text-underline-offset: 2px}
+.wb-muted,.wb-file-empty,.wb-disk-note {color: var(--muted); font-size: 12px; line-height: 1.55; overflow-wrap: anywhere}
+.wb-hit {display: block; width: 100%; padding: 8px; text-align: start; border-bottom: 1px solid var(--line); font-size: 12px; overflow-wrap: anywhere}
+.wb-hit strong,.wb-hit span {display: block}
+.wb-hit span {margin-top: 3px; font: var(--wb-code-font); color: var(--muted)}
+.wb-file-preview {display: flex; flex-direction: column; gap: 7px; padding: 12px 14px; overflow: auto}
+.wb-file-empty {margin: auto; max-width: 40ch; padding: 18px; text-align: center}
+.wb-file-path {font: 600 14px/1.5 Consolas,monospace; margin: 0; overflow-wrap: anywhere}
+.wb-preview-actions,.wb-paging,.wb-editor,.wb-line-form {display: flex; align-items: center; gap: 5px; flex-wrap: wrap}
+.wb-preview-actions {justify-content: space-between}
+.wb-line-form input {width: 62px}
+#workspaceDialog .wb-code {
+  flex: 1;
+  min-height: 72px;
+  overflow: auto;
+  position: relative;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  font: var(--wb-code-font);
+  user-select: text;
+  scrollbar-width: thin;
+}
+.wb-code-line {display: flex; align-items: baseline; width: max-content; min-width: 100%; min-height: 1.75em}
+#workspaceDialog .wb-code-line[aria-current] {background: var(--wb-active); box-shadow: inset 2px 0 var(--teal)}
+.wb-line-num {
+  display: inline-block;
+  flex: 0 0 auto;
+  width: 6ch;
+  padding-right: .8em;
+  text-align: end;
+  color: var(--muted);
+  font: inherit;
+  user-select: none;
+}
+.wb-line-num:hover {color: var(--teal); text-decoration: underline}
+.wb-code-line code {font: inherit; white-space: pre; tab-size: 4; padding-right: 1em}
+.wb-paging {justify-content: flex-end}
+.wb-disk-note {margin: 0; border-top: 1px solid var(--line); padding-top: 6px}
+.wb-diff-hunk + .wb-diff-hunk {border-top: 1px solid var(--line)}
+.wb-hunk-title {
+  padding: 5px 8px;
+  background: var(--wb-rail);
+  color: var(--muted);
+  font: var(--wb-code-font);
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+.wb-hunk-title:hover {background: var(--wb-hover); color: var(--ink)}
+.wb-hunk-title:focus-visible {outline-offset: -2px}
+.wb-diff-labels {color: var(--muted); font: var(--wb-code-font); border-bottom: 1px solid var(--line)}
+@container workbench (max-width: 585px) {
+  .wb-split {
+    --wb-split-axis: vertical;
+    grid-template-columns: minmax(0,1fr);
+    grid-template-rows: var(--wb-split-size,152px) 8px minmax(0,1fr);
+  }
+  .wb-splitter {cursor: row-resize}
+  .wb-splitter::before {width: 100%; height: 1px}
+  .wb-splitter::after {width: 24px; height: 3px}
+  .wb-splitter:is(:hover,:focus-visible,[data-resizing=true])::after {width: 24px; height: 5px}
+  .wb-search {grid-template-columns: minmax(0,1fr) auto auto}
+  .wb-search input {grid-column: auto}
+  .wb-file-preview {padding: 8px}
+}
+@media(max-width: 700px) {
+  #workspaceDialog {width: calc(100vw - 14px); height: calc(100dvh - 18px); max-height: calc(100dvh - 14px)}
+  .workbench-heading {padding: 8px}
+  .workbench-tabs {padding-inline: 6px}
+}
+@media(max-width: 460px) {
+  .chat-header-actions #openWorkbench {display: none}
+  #workspaceDialog .workbench-tabs button {padding-inline: 5px}
+  .workbench-tabs button svg {width: 13px; height: 13px}
 }

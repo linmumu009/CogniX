@@ -1,20 +1,30 @@
-.wb-review { display:block; overflow:auto; padding:14px 18px; }
-.wb-review select { max-width:100%; }
-.wr-content { display:grid; gap:12px; margin-top:12px; }
-.wr-content p,.wr-content h3 { margin:0; }
-.wr-warning,.wr-note { color:var(--accent,#325e52); }
-.wr-baseline summary { cursor:pointer; padding:5px 0; }
-.wr-prior { padding:3px 8px; overflow-wrap:anywhere; }
-.wr-section { min-width:0; }
-.wr-section h3 { font-size:14px; margin-bottom:6px; }
-.wr-diff { overflow:auto; max-height:44vh; border:1px solid var(--line,#d6d8d2); border-radius:6px; }
-.wr-row { display:grid; grid-template-columns:4.2em minmax(12ch,1fr) 5.5em; align-items:start; padding:2px 4px; gap:4px; font:12px/1.6 Consolas,monospace; }
-.wr-row code { white-space:pre-wrap; overflow-wrap:anywhere; }
-.wr-add { background:rgba(65,147,88,.12); }
-.wr-remove { background:rgba(180,80,75,.12); }
-.wr-location,.wr-note-button { padding:0 4px; font:inherit; color:inherit; background:transparent; border:none; }
-.wr-location { text-align:right; }
-button.wr-location { text-decoration:underline; }
-.wr-note,.wr-editor:not(:empty) { padding:5px 12px 5px 4.3em; }
-.wr-note { white-space:pre-wrap; }
-.wr-editor textarea { width:100%; min-height:46px; }
+.wb-review {padding: 10px 14px}
+.wr-toolbar {display: flex; flex-wrap: wrap; align-items: center; gap: 7px; color: var(--muted); font-size: 12px}
+.wr-content {display: grid; gap: 9px; margin-top: 8px}
+.wr-content p,.wr-content h3 {margin: 0}
+.wr-content > select {justify-self: start}
+.wr-warning,.wr-note {color: var(--accent,var(--teal))}
+.wr-baseline {border: 1px solid var(--line); border-radius: 6px}
+.wr-baseline summary {cursor: pointer; padding: 6px 8px; background: var(--wb-rail)}
+.wr-baseline[open] {padding-bottom: 5px}
+.wr-baseline p,.wr-prior {padding: 4px 8px; overflow-wrap: anywhere}
+.wr-section {min-width: 0}
+.wr-section h3 {font-size: 13px; margin-bottom: 5px}
+.wr-diff {overflow: auto; border: 1px solid var(--line); border-radius: 6px; scrollbar-width: thin}
+.wr-row {display: grid; grid-template-columns: 3.4em 3.4em minmax(0,1fr) auto; align-items: start; gap: 4px; padding: 1px 5px; font: var(--wb-code-font)}
+.wr-row code {white-space: pre-wrap; overflow-wrap: anywhere}
+#workspaceDialog .wr-add {background: var(--wb-add)}
+#workspaceDialog .wr-remove {background: var(--wb-remove)}
+.wr-location,.wr-note-button {padding: 0 3px; font: inherit; color: var(--muted); background: transparent}
+.wr-location {text-align: end}
+button.wr-location {text-decoration: underline; text-underline-offset: 2px}
+.wr-note-button {font-family: inherit; border-radius: 4px; white-space: nowrap}
+.wr-note-button:hover,.wr-note-button[aria-expanded=true] {background: var(--wb-hover); color: var(--ink)}
+.wr-note,.wr-editor {margin: 4px 8px 4px clamp(8px,9%,78px); padding: 6px 8px; border-left: 2px solid var(--teal); background: var(--wb-rail)}
+.wr-content .wr-note {margin: 4px 8px 4px clamp(8px,9%,78px); white-space: pre-wrap; overflow-wrap: anywhere}
+.wr-editor textarea {margin-bottom: 5px; min-height: 54px; resize: vertical}
+.wr-editor-actions {display: flex; justify-content: flex-end; gap: 5px}
+@container workbench (max-width: 585px) {
+  .wb-review {padding: 8px}
+  .wr-row {grid-template-columns: 2.5em 2.5em minmax(0,1fr) auto; gap: 2px}
+}

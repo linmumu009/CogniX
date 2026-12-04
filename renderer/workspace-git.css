@@ -1,27 +1,48 @@
-.git-panel {color:var(--ink);font-size:13px;min-width:0}
-.git-status {margin:6px 0;white-space:pre-wrap;overflow-wrap:anywhere;color:var(--muted)}
-.git-status:empty,.git-confirm:empty,.git-detail:empty {display:none}
-.git-toolbar {display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:8px 0}
-.git-toolbar strong {overflow-wrap:anywhere}
-.git-toolbar small,.git-toolbar code {color:var(--muted)}
-.git-button,.git-input {border:1px solid var(--line);border-radius:6px;padding:5px 8px;background:var(--surface);color:var(--ink);font:inherit}
-.git-button:hover:not(:disabled) {border-color:#779681;background:#eff5ec}
-.git-button:disabled {opacity:.5}
-.git-input {max-width:100%;min-width:70px}
-.git-toolbar input.git-input {flex:1 1 170px}
-.git-group h4,.git-detail h4 {font-size:13px;color:var(--muted);margin:15px 0 6px}
-.git-row,.git-tree {border-bottom:1px solid var(--line);display:flex;align-items:center;gap:7px;padding:3px 0;min-width:0}
-.git-row .git-button {border:0;background:transparent;text-align:left;overflow-wrap:anywhere;flex:1;padding:4px}
-.git-row input {accent-color:var(--teal)}
-.git-flag {color:var(--muted);min-width:2.2em}
-.git-tree {justify-content:space-between;overflow-wrap:anywhere;flex-wrap:wrap}
-.git-detail {border-top:1px solid var(--line);margin-top:12px;padding-top:5px;min-width:0}
-.git-confirm {position:sticky;top:0;z-index:1;background:#fff6e8;border:1px solid #dec8a7;border-radius:7px;padding:7px 9px}
-.git-confirm p {margin:0 0 7px;overflow-wrap:anywhere}.git-confirm button {margin-right:6px}
-.git-danger {color:#8d4636}
-.git-lines {max-height:45vh;overflow:auto;border:1px solid var(--line);border-radius:6px;background:var(--surface);margin:6px 0}
-.git-line {display:flex;min-width:max-content;font:12px/1.65 Consolas,monospace}
-.git-line code {white-space:pre;tab-size:4}
-.git-line.added {background:#e0f1df}.git-line.removed {background:#fae5df}
-.git-line-link,.git-line-number {box-sizing:border-box;min-width:4.5em;padding:0 8px;text-align:right;color:#52695b;flex:none;font:inherit}
-.git-line-link:hover,.git-line-link:focus-visible {background:#bcd7c2;text-decoration:underline}
+.git-panel {height: 100%; display: flex; flex-direction: column; color: var(--ink); font-size: 13px}
+.git-columns {flex: 1}
+.git-status {margin: 6px 10px; white-space: pre-wrap; overflow-wrap: anywhere; color: var(--muted)}
+.git-status:empty,.git-confirm:empty {display: none}
+.git-content,.git-detail {min-width: 0; min-height: 0; overflow: auto; scrollbar-width: thin}
+.git-content {background: var(--wb-rail); padding: 0 8px 8px}
+.git-detail {display: flex; flex-direction: column; padding: 8px 12px}
+.git-detail > * {flex-shrink: 0}
+.git-detail:focus-visible {outline-offset: -2px}
+.git-toolbar {display: flex; flex-wrap: wrap; align-items: center; gap: 5px; margin: 4px 0 8px}
+.git-toolbar strong {overflow-wrap: anywhere}
+.git-toolbar small,.git-toolbar code {color: var(--muted)}
+.git-repository {padding-bottom: 8px; margin-top: 8px; border-bottom: 1px solid var(--line)}
+.git-button,.git-input {border: 1px solid var(--line); border-radius: 6px; padding: 5px 7px; background: var(--surface); color: var(--ink); font: inherit}
+#workspaceDialog .git-button:hover:not(:disabled) {border-color: var(--line); background: var(--wb-hover)}
+.git-button:disabled {opacity: .55}
+.git-input {max-width: 100%; min-width: 70px}
+.git-toolbar input.git-input {flex: 1 1 145px}
+.git-group h4,.git-detail h4,.git-commit h4 {font-size: 12px; color: var(--muted); margin: 9px 0 5px}
+.git-row,.git-tree {display: flex; align-items: center; gap: 5px; padding: 2px 0; min-width: 0}
+.git-row .git-button {border: 0; background: transparent; text-align: start; flex: 1; padding: 4px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap}
+.git-row .git-button[aria-current=true] {background: var(--wb-active); box-shadow: inset 2px 0 var(--teal)}
+.git-row input {accent-color: var(--teal)}
+.git-flag {color: var(--muted); min-width: 2.4em; text-align: center; font-size: 11px; flex: none}
+.git-row-conflict .git-flag {color: var(--warning-fg,#7b4a1f); background: var(--warning-bg,#f7e6d2); border-radius: 4px}
+.git-conflict {padding: 10px; border: 1px solid var(--line); border-radius: 7px; background: var(--wb-rail); overflow-wrap: anywhere}
+.git-conflict h4 {margin: 0; color: var(--ink)}
+.git-conflict button {margin-inline-end: 5px}
+.git-tree {justify-content: space-between; overflow-wrap: anywhere; flex-wrap: wrap}
+.git-confirm {background: var(--warning-bg,#fff6e8); border: 1px solid var(--line); border-radius: 7px; padding: 7px 9px; margin: 6px 8px}
+.git-confirm p {margin: 0 0 6px; overflow-wrap: anywhere}
+.git-confirm button {margin-inline-end: 5px}
+.git-danger {color: var(--danger-fg,#8d4636)}
+.git-commit {border-top: 1px solid var(--line); margin-top: 10px; padding-top: 5px; display: grid; align-items: stretch}
+.git-commit h4 {margin: 4px 0 0}
+.git-commit textarea {height: 62px; min-height: 56px; resize: vertical; width: 100%}
+.git-commit-action:not(:disabled) {background: var(--action-bg); color: var(--action-fg)}
+#workspaceDialog .git-commit-action:hover:not(:disabled) {background: var(--action-bg); outline: 1px solid var(--teal)}
+.git-lines {overflow: auto; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); scrollbar-width: thin}
+.git-line {display: flex; min-width: max-content; align-items: baseline; font: var(--wb-code-font)}
+.git-line[aria-current=location] {box-shadow: inset 3px 0 var(--teal); outline: 1px solid var(--teal); outline-offset: -1px}
+.git-line code {white-space: pre; tab-size: 4; padding-right: .8em}
+#workspaceDialog .git-line.added {background: var(--wb-add)}
+#workspaceDialog .git-line.removed {background: var(--wb-remove)}
+.git-line-link,.git-line-number {width: 4.4em; padding: 0 .6em; color: var(--muted); text-align: end; flex: none; font: inherit}
+.git-line-link {text-decoration: underline; text-underline-offset: 2px}
+#workspaceDialog .git-line-link:hover,.git-line-link:focus-visible {background: var(--wb-hover); color: var(--ink)}
+.git-lines details > .git-button {margin: 5px}

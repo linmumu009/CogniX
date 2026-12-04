@@ -263,15 +263,15 @@
   </dialog>
   <dialog id="workspaceDialog" aria-labelledby="workbenchTitle">
     <div class="modal-head workbench-heading">
-      <div><h2 id="workbenchTitle">代码工作区</h2><p id="workbenchPath"></p></div>
+      <i data-icon="code"></i><div><h2 id="workbenchTitle">代码工作区</h2><p id="workbenchPath"></p></div>
       <button type="button" class="icon-btn" id="workbenchRefresh" title="刷新当前视图" aria-label="刷新当前视图"><i data-icon="refresh"></i></button>
       <button type="button" class="icon-btn" id="closeWorkbench" title="关闭工作区" aria-label="关闭工作区"><i data-icon="x"></i></button>
     </div>
     <div class="workbench-tabs" role="tablist" aria-label="工作区视图">
-      <button type="button" role="tab" id="wbTabFiles" data-workspace-tab="files" aria-controls="workbenchBody">文件</button>
-      <button type="button" role="tab" id="wbTabGit" data-workspace-tab="git" aria-controls="workbenchBody">Git</button>
-      <button type="button" role="tab" id="wbTabReview" data-workspace-tab="review" aria-controls="workbenchBody">轮次审阅</button>
-      <button type="button" role="tab" id="wbTabTerminal" data-workspace-tab="terminal" aria-controls="workbenchBody">终端</button>
+      <button type="button" role="tab" id="wbTabFiles" data-workspace-tab="files" aria-controls="workbenchBody"><i data-icon="folder"></i>文件</button>
+      <button type="button" role="tab" id="wbTabGit" data-workspace-tab="git" aria-controls="workbenchBody"><i data-icon="branch"></i>Git</button>
+      <button type="button" role="tab" id="wbTabReview" data-workspace-tab="review" aria-controls="workbenchBody"><i data-icon="list"></i>轮次审阅</button>
+      <button type="button" role="tab" id="wbTabTerminal" data-workspace-tab="terminal" aria-controls="workbenchBody"><i data-icon="terminal"></i>终端</button>
     </div>
     <div id="workbenchBody" role="tabpanel"></div>
     <p id="workbenchStatus" role="status" hidden></p>

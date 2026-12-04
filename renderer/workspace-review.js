@@ -2,20 +2,7 @@
 
 (() => {
   const outcomes = {done:'已完成',error:'失败',cancelled:'已停止',running:'运行中',interrupted:'上次中断'};
-  function linesOf(patch) {
-    let before = null, after = null;
-    return patch.split('\n').map(text => {
-      const hunk = /^@@ -(\d+)(?:,\d+)? \+(\d+)(?:,\d+)? @@/.exec(text);
-      if (hunk) {before=Number(hunk[1]);after=Number(hunk[2]);}
-      else if (before !== null) {
-        if (text.startsWith('+')) return {text,line:after++,kind:'add'};
-        if (text.startsWith('-')) return {text,oldLine:before++,kind:'remove'};
-        if (text.startsWith(' ')) {before++;return {text,line:after++,kind:'context'};}
-      }
-      return {text,kind:'header'};
-    });
-  }
-  async function open(container,{context,openFile,runId,signal}) {
+  async function open(container,{context,openFile,runId,signal,diffSections}) {
     const api = op => window.cognix.workbench.review(context,op);
     const runs = await api({type:'list'});
     if (signal.aborted) return;
@@ -28,8 +15,11 @@
     if (runId && runs.some(run => run.id === runId)) select.value = runId;
     const content = element('div','wr-content'), status = element('p','wb-muted');
     status.setAttribute('role','status');
-    container.append(select,status,content);
+    const toolbar=element('label','wr-toolbar');
+    toolbar.append(element('span','',uiText('审阅轮次','Review turn')),select);
+    container.append(toolbar,status,content);
     let ticket = 0, detail, selectedFile;
+    const foldState = new Map();
     async function read() {
       const sequence = ++ticket;
       try {
@@ -77,21 +67,53 @@
       if (detail.sameDirectory) content.append(button(uiText('打开当前文件'),'dialog-btn',() => openFile(file.path,1)));
     }
     function drawPatch(group,file,section,patch) {
-      const lines=linesOf(patch), list=element('div','wr-diff');
-      let shown=0;
-      function more() {
-        const end=Math.min(lines.length,shown+120);
-        for (;shown<end;shown++) {
-          const position=shown,line=lines[position];
-          const row=element('div','wr-row wr-'+line.kind);
-          const location=line.line && detail.sameDirectory ?
-            button(String(line.line),'wr-location',() => openFile(file.path,line.line)) :
-            element('span','wr-location',line.oldLine || '');
-          if (location.tagName==='BUTTON') location.title='定位当前文件第 '+line.line+' 行';
+      const sections=diffSections(patch), list=element('div','wr-diff');
+      list.tabIndex=0;
+      list.setAttribute('aria-label',uiText('轮次差异内容','Turn diff content'));
+      const labels=element('div','wr-row wb-diff-labels');
+      labels.append(element('span','wr-location',uiText('旧','Old')),element('span','wr-location',uiText('新','New')),
+        element('span','',uiText('差异','Changes')),element('span','',uiText('行内批注','Inline comments')));
+      list.append(labels);
+      const notes = new Map(detail.notes.filter(item=>item.path===file.path && item.section===section)
+        .map(item=>[item.position,item]));
+      for (const [index,block] of sections.entries()) {
+        const key = JSON.stringify([detail.id,file.path,section,index]);
+        const fold=element('details','wb-diff-hunk');
+        fold.open=foldState.get(key) ?? Boolean(block.heading || sections.length === 1);
+        fold.ontoggle=() => {if (fold.isConnected) foldState.set(key,fold.open);};
+        fold.append(element('summary','wb-hunk-title',block.heading || uiText('补丁元数据','Patch metadata')));
+        const rows=element('div','wb-hunk-rows');
+        const lines = notes.has(block.position)
+          ? [{position:block.position,text:block.heading,kind:'header'},...block.rows] : block.rows;
+        let shown=0;
+        const next=button(uiText('显示更多差异行'),'wb-link',()=>more(shown+120));
+        function more(limit) {
+          for (;shown<Math.min(lines.length,limit);shown++) drawLine(lines[shown],rows);
+          next.hidden=shown>=lines.length;
+        }
+        fold.append(rows,next);list.append(fold);
+        let lastNote=-1;
+        for (const [index,line] of lines.entries()) if (notes.has(line.position)) lastNote=index;
+        more(Math.max(120,lastNote+1));
+      }
+      group.append(list);
+
+      function drawLine(line,rows) {
+          const {position} = line;
+          const row=element('div','wr-row wr-'+({added:'add',removed:'remove'}[line.kind] || line.kind));
+          const old=element('span','wr-location',line.oldLine ?? '');
+          const location=line.newLine && detail.sameDirectory ?
+            button(String(line.newLine),'wr-location',() => openFile(file.path,line.newLine)) :
+            element('span','wr-location',line.newLine ?? '');
+          if (location.tagName==='BUTTON') location.title='定位当前文件第 '+line.newLine+' 行';
           const code=element('code','',line.text);
-          const note=detail.notes.find(item=>item.path===file.path && item.section===section && item.position===position);
+          const note=notes.get(position);
+          const editor=element('div','wr-editor');editor.hidden=true;
+          const editId='wr-note-'+section+'-'+position;
+          editor.id=editId+'-editor';
+          function cancel() {editor.hidden=true;editor.replaceChildren();edit.setAttribute('aria-expanded','false');edit.focus();}
           const edit=button(note ? uiText('编辑批注') : uiText('批注'),'wr-note-button',() => {
-            if (editor.childElementCount) {editor.replaceChildren();return;}
+            if (!editor.hidden) {cancel();return;}
             const input=element('textarea','modal-input');input.maxLength=2400;input.value=note?.text || '';
             input.setAttribute('aria-label',uiText('行内批注'));input.placeholder=uiText('添加行内批注');
             const saveNote=button(uiText('保存批注'),'dialog-btn',async () => {
@@ -99,18 +121,20 @@
               try {
                 await api({type:'note',runId:detail.id,path:file.path,section,position,text:input.value,previous:note?.text || ''});
                 await read();
+                if (!signal.aborted) container.querySelector('#'+editId)?.focus({preventScroll:true});
               } catch(error) {status.textContent=error.message;saveNote.disabled=false;}
             });
-            editor.append(input,saveNote);input.focus();
+            const actions=element('div','wr-editor-actions');
+            actions.append(button(uiText('取消'),'dialog-btn',cancel),saveNote);
+            editor.append(input,actions);editor.hidden=false;edit.setAttribute('aria-expanded','true');input.focus();
           });
-          row.append(location,code,edit);list.append(row);
-          if (note) list.append(element('p','wr-note',note.text));
-          const editor=element('div','wr-editor');list.append(editor);
-        }
-        next.hidden=shown>=lines.length;
+          edit.id=editId;
+          edit.setAttribute('aria-expanded','false');edit.setAttribute('aria-controls',editor.id);
+          editor.onkeydown=event=>{if (event.key==='Escape') {event.preventDefault();event.stopPropagation();cancel();}};
+          row.append(old,location,code,edit);rows.append(row);
+          if (note) rows.append(element('p','wr-note',note.text));
+          rows.append(editor);
       }
-      const next=button(uiText('显示更多差异行'),'wb-link',more);
-      group.append(list,next);more();
     }
     select.onchange=read;await read();
   }

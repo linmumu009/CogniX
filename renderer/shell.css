@@ -267,21 +267,31 @@ svg.cognix-icon {width: var(--icon-size); height: var(--icon-size); flex: none}
 }
 #prompt {
   height: auto;
-  min-height: 43px;
-  max-height: min(160px, 26dvh);
-  padding: 2px 4px 5px;
+  min-height: 2.75em;
+  max-height: min(11rem, 29dvh);
+  padding: 4px 6px 7px;
   font-size: 1rem;
   line-height: 1.55;
   field-sizing: content;
+  scrollbar-width: thin;
+  scrollbar-color: var(--line) transparent;
 }
 #prompt::placeholder {color: var(--muted)}
 #prompt:focus-visible {outline: none}
-.compose-tools {display: flex; align-items: center; gap: 6px; min-width: 0}
+.compose-tools {
+  display: grid;
+  grid-template-columns: auto minmax(0,1fr) auto;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
 .compose-route {
   display: flex;
   align-items: center;
   gap: 2px;
   min-width: 0;
+  width: max-content;
+  max-width: 100%;
   padding: 1px 2px;
   border: 1px solid var(--line);
   border-radius: var(--control-radius);
@@ -291,24 +301,30 @@ svg.cognix-icon {width: var(--icon-size); height: var(--icon-size); flex: none}
 .compose-route .tool-pill i {flex: none}
 .compose-route .tool-pill > span:not(.provider-mark) {overflow: hidden; text-overflow: ellipsis; white-space: nowrap}
 #pickHarness {flex: 0 0 auto; max-width: 57%}
-#pickModel {border-inline-start: 1px solid var(--line); border-radius: 0 5px 5px 0; max-width: none; min-width: min(38px, 40%)}
+#pickModel {border-inline-start: 1px solid var(--line); border-radius: 0 5px 5px 0; max-width: none; min-width: 28px}
+#currentModel {display: flex; align-items: center; gap: 4px; min-width: 0}
+#currentModel span {min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap}
+#currentProvider {max-width: 45%; font-weight: 400; white-space: pre}
+#currentModelName {flex: 0 1 auto}
 #pickModel[data-missing=true] {color: var(--danger-fg, #8d4228)}
 #pickModel[data-missing=true]::before {content: ''; width: 5px; height: 5px; border-radius: 100%; background: currentColor; flex: none}
-.compose-actions {display: flex; align-items: center; gap: 3px; margin-inline-start: auto; flex: none}
+.compose-actions {display: flex; align-items: center; justify-self: end; gap: 3px}
 .compose-actions :is(.icon-btn,.tool-pill) {height: 30px; min-width: 30px}
 .attach-btn {flex: none; border-color: var(--line); background: var(--work-quiet)}
+#composer button[aria-expanded=true] {background: var(--work-selected); color: var(--ink)}
+#openMedia {gap: 5px}
 #researchOptions[data-active=true] {background: var(--work-selected); color: var(--ink)}
 #researchOptions:enabled:active {background: var(--work-pressed)}
 #researchLabel {max-width: 15ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap}
 #composer[data-running=true] .compose-route {background: transparent}
-#composer #send {margin-inline-start: 2px; width: 32px; height: 32px; border-radius: 10px}
+#composer #send {margin-inline-start: 4px; width: 34px; height: 34px; border-radius: 10px}
 #composer #send:enabled {background: var(--action-bg); color: var(--action-fg)}
 #composer #send:enabled:hover {background: color-mix(in srgb, var(--action-bg), var(--action-fg) 10%)}
 #composer #send:enabled:active {background: color-mix(in srgb, var(--action-bg), var(--action-fg) 20%)}
 #composer #send:disabled {background: var(--work-disabled-fill); color: var(--work-disabled-text)}
-@container (max-width: 575px) {
-  #researchLabel {display: none}
-  #researchOptions {width: 30px; justify-content: center; padding: 0}
+@container (max-width: 620px) {
+  #researchLabel, #openMedia span {display: none}
+  #researchOptions, #openMedia {width: 30px; justify-content: center; padding: 0}
 }
 @container (max-width: 360px) {
   .compose-tools {gap: 3px}
@@ -317,6 +333,41 @@ svg.cognix-icon {width: var(--icon-size); height: var(--icon-size); flex: none}
   .compose-route .tool-pill {gap: 3px; padding-inline: 4px}
   #pickHarness .provider-mark {width: 16px; height: 16px; border-radius: 4px; font-size: 10px}
 }
+@container (max-width: 280px) {
+  .compose-tools {grid-template-columns: auto minmax(0,1fr); row-gap: 4px}
+  .compose-actions {grid-column: 1 / -1}
+}
+
+#modal[data-composer-popover] {
+  position: fixed;
+  inset: auto;
+  left: var(--picker-left, 8px);
+  width: min(390px,calc(100% - 16px));
+  max-height: var(--picker-height, calc(100dvh - 16px));
+  margin: 0;
+  scroll-padding-block-start: 50px;
+}
+#modal[data-composer-popover][data-side=above] {bottom: var(--picker-edge)}
+#modal[data-composer-popover][data-side=below] {top: var(--picker-edge)}
+#modal[data-composer-popover][data-side=sheet] {
+  inset: 8px;
+  height: fit-content;
+  max-height: calc(100dvh - 16px);
+  margin: auto;
+}
+#modal[data-composer-popover]::backdrop {background: color-mix(in srgb,var(--work-backdrop) 35%,transparent)}
+#modal[data-composer-popover] .modal-head {
+  position: sticky;
+  z-index: 1;
+  top: 0;
+  padding: 8px 11px;
+  background: var(--work-raised);
+}
+#modal[data-composer-popover] #modalBody {padding: 10px}
+#modal[data-composer-popover]:has(.harness-options) {width: min(318px,calc(100% - 16px))}
+#modal[data-composer-popover] .connection-links {flex-wrap: wrap}
+#modal[data-composer-popover] .connection-field {margin-bottom: 7px}
+#modal[data-composer-popover] .model-limits .modal-note {margin-bottom: 8px}
 
 :root dialog {
   color: var(--ink);

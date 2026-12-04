@@ -291,7 +291,7 @@ function addMaterials() {
         closeModal(); Promise.resolve(window.CognixMediaImages.open(chat)).catch(error => notice(error.message));
       }),
       element('p','modal-note',materialText('也可拖入文件或在输入框粘贴图片。每轮最多 5 份，文字合计 256 KiB。','Drag files here or paste images into the composer. Each turn supports five attachments and 256 KiB of text.')));
-  });
+  },{anchor:$('pickFiles')});
 }
 
 let mentionIndex = 0, mentionGeneration = 0;

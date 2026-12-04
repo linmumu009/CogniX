@@ -25,6 +25,9 @@ let saveTimer, saveChain = Promise.resolve(), noticeTimer, ready = false;
 let baseline = {version:2,chats:[],selected:null}, refreshQueued = false;
 const completedLeases = new Map();
 let modalFocus = null;
+let composerAnchor = null;
+let composingChatId = null, compositionReset;
+let committingPrompt = false;
 const isNarrow = matchMedia('(max-width:680px)');
 const selected = () => state.chats.find(c => c.id === state.selected);
 const files = chat => pendingFiles.get(chat.id) || [];
@@ -414,11 +417,18 @@ function syncSend() {
   $('composer').dataset.running = String(Boolean(running));
   const materials = permittedContextFiles(files(c),c);
   const blockedImage = materials.some(f => f.kind === 'image' || f.kind === 'document') && !deliveryFor(c,materials).allowed;
-  $('send').disabled = !ready || reservations.has(c.id) || (running ? stoppingRuns.has(running.id) :
-    jobsFor(c).length > 0 || blockedImage || (!c.draft.trim() && !files(c).length));
-  $('send').dataset.mode = running ? 'stop':'send';
-  $('send').replaceChildren(CognixIcon(running ? 'stop':'arrow-up'));
-  const label = running ? uiText('停止生成'):uiText('发送消息'); $('send').setAttribute('aria-label',label); $('send').title = label;
+  const sendButton = $('send');
+  const stopping = Boolean(running && stoppingRuns.has(running.id));
+  sendButton.disabled = !ready || reservations.has(c.id) || (running ? stopping :
+    composingChatId === c.id || jobsFor(c).length > 0 || blockedImage || (!c.draft.trim() && !files(c).length));
+  const mode = running ? 'stop' : 'send';
+  if (sendButton.dataset.mode !== mode) {
+    sendButton.dataset.mode = mode;
+    sendButton.replaceChildren(CognixIcon(running ? 'stop' : 'arrow-up'));
+  }
+  const label = stopping ? uiText('正在停止…','Stopping…') : running ? uiText('停止生成') : uiText('发送消息');
+  sendButton.setAttribute('aria-label',label);
+  sendButton.title = running ? label : label + ' (' + (window.CognixPreferences.current.sendKey === 'ctrl-enter' ? 'Ctrl+Enter' : 'Enter') + ')';
   for (const id of ['pickFolder','pickModel','pickHarness']) {
     $(id).disabled = !ready || reservations.has(c.id) || Boolean(running) || Boolean(c.messages.length && jobsFor(c).length);
   }
@@ -441,15 +451,19 @@ function render() {
     (c.projectId ? uiText('项目默认目录') : c.sideChat ? uiText('旁聊目录','Side chat folder') : uiText('选择工作目录'));
   $('pickFolder').title = c.cwd || (c.projectId ? uiText('使用此项目专属的本机目录，点击可选择其他目录') :
     c.sideChat ? uiText('使用这段旁聊的本机目录，点击可选择其他目录','Using this side chat’s local folder. Click to choose another.') : uiText('选择工作目录'));
-  $('prompt').value = c.draft;
+  if (composingChatId !== c.id && $('prompt').value !== c.draft) $('prompt').value = c.draft;
   const p = provider(c.harness);
   $('currentMark').className = 'provider-mark ' + p.id; $('currentMark').textContent = p.mark;
   $('currentHarness').textContent = p.name;
   $('pickHarness').title = p.name + ' · ' + statusInfo(p).text;
   $('pickHarness').setAttribute('aria-label',uiText('智能体','Harness') + ' · ' + $('pickHarness').title);
   const connection = chatConnection(c.providerId);
-  const model = c.providerId ? (connection?.name || c.providerId)+' / '+connectionModelLabel(connection,c.model) : c.model || uiText('默认模型');
-  $('currentModel').textContent = model;
+  const modelName = connectionModelLabel(connection,c.model) || uiText('默认模型');
+  const providerName = connection?.name || c.providerId;
+  $('currentProvider').hidden = !providerName;
+  $('currentProvider').textContent = providerName ? providerName + ' / ' : '';
+  $('currentModelName').textContent = modelName;
+  const model = $('currentModel').textContent;
   const missing = Boolean(c.providerId && !connection);
   $('pickModel').dataset.missing = String(missing);
   $('pickModel').title = missing ? model + ' · ' + uiText('供应商连接不可用','Provider connection unavailable') : model;
@@ -471,11 +485,50 @@ function render() {
   window.CognixNavigation?.sync();
   CognixTasks.sync();
 }
-function openModal(title,build) {
+function positionComposerDialog() {
+  const modal = $('modal');
+  if (!composerAnchor?.getClientRects().length || !modal.open) return;
+  const gap = 8, viewport = document.documentElement;
+  const buttonBox = composerAnchor.getBoundingClientRect();
+  const width = modal.offsetWidth;
+  const availableAbove = buttonBox.top - gap * 2;
+  const availableBelow = viewport.clientHeight - buttonBox.bottom - gap * 2;
+  const needed = modal.scrollHeight + modal.offsetHeight - modal.clientHeight;
+  const above = availableAbove >= needed || availableAbove >= availableBelow;
+  const height = Math.max(0,above ? availableAbove : availableBelow);
+  if (height < Math.min(needed,168)) {
+    modal.dataset.side = 'sheet';
+    return;
+  }
+  const aligned = composerAnchor.closest('.compose-actions') ? buttonBox.right - width : buttonBox.left;
+  modal.style.setProperty('--picker-height',height+'px');
+  modal.style.setProperty('--picker-left',Math.max(gap,Math.min(aligned,viewport.clientWidth-width-gap))+'px');
+  modal.style.setProperty('--picker-edge',above ? (viewport.clientHeight-buttonBox.top+gap)+'px' : (buttonBox.bottom+gap)+'px');
+  modal.dataset.side = above ? 'above' : 'below';
+}
+const composerDialogResize = new ResizeObserver(positionComposerDialog);
+function setComposerAnchor(anchor) {
+  composerDialogResize.disconnect();
+  composerAnchor?.setAttribute('aria-expanded','false');
+  composerAnchor = anchor?.getClientRects().length ? anchor : null;
+  $('modal').toggleAttribute('data-composer-popover',Boolean(composerAnchor));
+  if (composerAnchor) {
+    composerAnchor.setAttribute('aria-expanded','true');
+    composerDialogResize.observe($('modalBody'));
+    composerDialogResize.observe($('composer'));
+  }
+}
+function openModal(title,build,{anchor} = {}) {
   if (!$('modal').open) modalFocus = document.activeElement;
+  setComposerAnchor(anchor);
   $('modalTitle').textContent = title;$('modalBody').replaceChildren();build($('modalBody'));
   if (!$('modal').open) $('modal').showModal();
-  ($('modalBody').querySelector('input:not([hidden]):not(:disabled),select:not(:disabled),button:not(:disabled),textarea:not(:disabled)') || $('closeModal')).focus();
+  positionComposerDialog();
+  const content = $('modalBody');
+  const focus = content.querySelector('[data-modal-focus]') ||
+    [...content.querySelectorAll('input:enabled,select:enabled,button:enabled,textarea:enabled')]
+      .find(control => control.getClientRects().length);
+  (focus || $('closeModal')).focus();
 }
 function closeModal(){ $('modal').close(); }
 function statusInfo(p) {
@@ -507,11 +560,19 @@ function chooseHarness() {
       });
       const current = p.id === selected().harness;
       row.setAttribute('aria-pressed',String(current));
-      if (current) {row.classList.add('selected');row.append(CognixIcon('check'));}
+      if (current) {row.classList.add('selected');row.dataset.modalFocus = '';row.append(CognixIcon('check'));}
       list.append(row);
     }
+    list.addEventListener('keydown',event => {
+      const choices = [...list.children];
+      const position = choices.indexOf(event.target);
+      const next = {ArrowUp:(position+choices.length-1)%choices.length,ArrowDown:(position+1)%choices.length,Home:0,End:choices.length-1}[event.key];
+      if (position < 0 || next === undefined) return;
+      event.preventDefault();
+      choices[next].focus();
+    });
     body.append(list);
-  });
+  },{anchor:$('pickHarness')});
 }
 function showManager() {
   openModal(uiText('智能体管理'),body => {
@@ -641,7 +702,7 @@ function editModel() {
     if(c.messages.length) form.append(element('p','modal-note',uiText('可带上最近问答，或用新模型开启空白对话。')));
     form.append(actions); form.addEventListener('submit',e => {e.preventDefault();choose(input.value.trim());});
     native.append(form); body.append(controls.container,defaultLabel, native, configured);
-  });
+  },{anchor:$('pickModel')});
 }
 
 const modelPattern = '[a-zA-Z0-9][a-zA-Z0-9_.\\/:@+\\-]{0,255}';
@@ -1184,10 +1245,14 @@ function wire() {
     });
   };
   $('modal').addEventListener('close',() => {
+    if ($('modal').open) return;
+    setComposerAnchor(null);
     if (modalFocus?.isConnected && document.activeElement === document.body &&
         !document.querySelector('dialog[open]')) modalFocus.focus();
     modalFocus=null;
   });
+  window.addEventListener('resize',positionComposerDialog);
+  document.addEventListener('scroll',positionComposerDialog,true);
   $('modal').addEventListener('click',e => {
     const r = $('modal').getBoundingClientRect();
     if (e.target === $('modal') && (e.clientX<r.left || e.clientX>r.right || e.clientY<r.top || e.clientY>r.bottom)) closeModal();
@@ -1210,18 +1275,43 @@ function wire() {
   };
   wireMaterials();
   wireProjectContext();
-  $('prompt').addEventListener('input',() => {
+  function updateDraft() {
     const c=selected();if (!c) return;
     const hadDraft=Boolean(c.draft); c.draft=$('prompt').value;
     if (c.draftAssistant && !window.CognixExtensions.activeAssistant(c,c.draft)) delete c.draftAssistant;
     if (!c.messages.length && hadDraft !== Boolean(c.draft)) renderSidebar();
     syncSend();renderMentions();save();
+  }
+  const prompt = $('prompt');
+  prompt.addEventListener('compositionstart',() => {
+    clearTimeout(compositionReset);
+    committingPrompt = false;
+    composingChatId = selected()?.id || null;
+    hideMentions();
+    syncSend();
   });
-  $('composer').addEventListener('submit',e=>{e.preventDefault();void send();});
-  $('prompt').addEventListener('keydown',e=>{
+  prompt.addEventListener('compositionend',() => {
+    const owner = composingChatId;
+    composingChatId = null;
+    // Some IMEs report the confirming Enter just after compositionend.
+    committingPrompt = true;
+    compositionReset = setTimeout(() => {committingPrompt = false;});
+    if (owner === selected()?.id) updateDraft();
+    else if (selected()) {prompt.value = selected().draft;syncSend();}
+  });
+  prompt.addEventListener('input',event => {
+    if (!composingChatId && !event.isComposing) updateDraft();
+  });
+  $('composer').addEventListener('submit',e=>{
+    e.preventDefault();
+    if ((!composingChatId && !committingPrompt) || activeIn(selected()?.id)) void send();
+  });
+  prompt.addEventListener('keydown',e=>{
+    if (composingChatId || e.isComposing || e.keyCode===229) return;
+    if (committingPrompt && e.key === 'Enter') {e.preventDefault();return;}
     if (mentionKey(e)) return;
     const isSendKey = window.CognixPreferences.current.sendKey !== 'ctrl-enter' || e.ctrlKey || e.metaKey;
-    if (isSendKey && e.key==='Enter' && !e.shiftKey && !e.altKey && !e.isComposing && e.keyCode!==229) {
+    if (isSendKey && e.key==='Enter' && !e.shiftKey && !e.altKey) {
       e.preventDefault();if (!activeIn(selected()?.id) && !$('send').disabled) void send();
     }
   });

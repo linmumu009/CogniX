@@ -120,7 +120,7 @@ window.CognixResearch = (() => {
         openBrowser(chat).then(closeModal).catch(e => notice(errorText(e)));
       }),button(t('研究记录','Research history'),'dialog-btn',history));
       pane.append(actions);
-    });
+    },{anchor:$('researchOptions')});
   }
 
   function sync(chat,busy) {

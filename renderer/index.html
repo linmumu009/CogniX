@@ -189,16 +189,16 @@
             <textarea id="prompt" rows="2" placeholder="输入消息，@ 引用资料，/ 查找命令…" spellcheck="false" aria-controls="mentions" aria-autocomplete="list" aria-describedby="sendKeyHint" aria-keyshortcuts="Shift+F6"></textarea>
             <div id="mentions" role="listbox" aria-label="引用候选" hidden></div>
             <div class="compose-tools">
-              <button type="button" id="pickFiles" class="icon-btn attach-btn" title="添加附件或引用" aria-label="添加附件或引用" aria-haspopup="dialog"><i data-icon="plus"></i></button>
+              <button type="button" id="pickFiles" class="icon-btn attach-btn" title="添加附件或引用" aria-label="添加附件或引用" aria-haspopup="dialog" aria-controls="modal" aria-expanded="false"><i data-icon="plus"></i></button>
               <input type="file" id="fileInput" multiple hidden>
               <input type="file" id="pdfInput" accept=".pdf,application/pdf" multiple hidden>
-              <div class="compose-route">
-                <button type="button" id="pickHarness" class="tool-pill" aria-haspopup="dialog"><span class="provider-mark" id="currentMark" aria-hidden="true">C</span><span id="currentHarness">Codex</span><i data-icon="chevron-down"></i></button>
-                <button type="button" id="pickModel" class="tool-pill model-pill" aria-haspopup="dialog"><span id="currentModel">默认模型</span><i data-icon="chevron-down"></i></button>
+              <div class="compose-route" role="group" aria-label="智能体与模型">
+                <button type="button" id="pickHarness" class="tool-pill" aria-haspopup="dialog" aria-controls="modal" aria-expanded="false"><span class="provider-mark" id="currentMark" aria-hidden="true">C</span><span id="currentHarness">Codex</span><i data-icon="chevron-down"></i></button>
+                <button type="button" id="pickModel" class="tool-pill model-pill" aria-haspopup="dialog" aria-controls="modal" aria-expanded="false"><span id="currentModel"><span id="currentProvider" hidden></span><span id="currentModelName">默认模型</span></span><i data-icon="chevron-down"></i></button>
               </div>
               <div class="compose-actions">
-                <button type="button" id="researchOptions" class="tool-pill" aria-haspopup="dialog" aria-label="本轮网页工具" title="本轮网页工具"><i data-icon="globe"></i><span id="researchLabel">网页工具</span></button>
-                <button type="button" id="openMedia" class="icon-btn" aria-haspopup="dialog" aria-label="图像与语音" title="图像与语音"><i data-icon="waveform"></i></button>
+                <button type="button" id="researchOptions" class="tool-pill" aria-haspopup="dialog" aria-controls="modal" aria-expanded="false" aria-label="本轮网页工具" title="本轮网页工具"><i data-icon="globe"></i><span id="researchLabel">网页工具</span></button>
+                <button type="button" id="openMedia" class="tool-pill" aria-haspopup="dialog" aria-controls="modal" aria-expanded="false" aria-label="图像与语音" title="图像与语音"><i data-icon="waveform"></i><span>图像与语音</span></button>
                 <button id="send" type="submit" aria-label="发送消息" title="发送消息" disabled><i data-icon="arrow-up"></i></button>
               </div>
             </div>

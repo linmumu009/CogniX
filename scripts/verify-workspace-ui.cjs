@@ -12,7 +12,7 @@ const load = createRequire(path.resolve(process.env.COGNIX_PLAYWRIGHT_ROOT || ro
 const {_electron} = load('playwright');
 const {expect} = load('playwright/test');
 const capture = process.argv.includes('--screenshots');
-const screenshotDir = path.join(root,'build','workspace-ui');
+const screenshotDir = path.join(root,'build',process.argv.includes('--composer') ? 'visual-v05' : 'workspace-ui');
 
 async function resize(app,page,width,height) {
   const handle = await app.browserWindow(page);
@@ -41,6 +41,7 @@ async function fits(page,selectors,container = '#layout') {
 async function shot(app,page,name) {
   if (!capture) return;
   await fs.mkdir(screenshotDir,{recursive:true});
+  await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
   const handle = await app.browserWindow(page);
   try {
     await handle.evaluate(async (win,filename) => {
@@ -50,6 +51,47 @@ async function shot(app,page,name) {
     },path.join(screenshotDir,name+'.png'));
   } finally {
     await handle.dispose();
+  }
+}
+
+async function anchored(page,trigger) {
+  await expect(page.locator(trigger)).toHaveAttribute('aria-expanded','true');
+  await fits(page,['#modal']);
+  const panel = await page.locator('#modal').boundingBox();
+  const opener = await page.locator(trigger).boundingBox();
+  const gap = Math.max(opener.y-panel.y-panel.height,panel.y-opener.y-opener.height);
+  assert.ok(gap >= 6 && gap <= 10,'chooser opens beside the toolbar');
+}
+
+async function composeChinese(page) {
+  const prompt = page.locator('#prompt');
+  const emptyHeight = (await prompt.boundingBox()).height;
+  await prompt.fill('请把今天要做的工作分成三步。\n每一步写清要交付什么。\n最后补一个');
+  assert.ok((await prompt.boundingBox()).height > emptyHeight,'multiline draft increases the editor height');
+  await prompt.press('End');
+  const session = await page.context().newCDPSession(page);
+  try {
+    // Chromium emits its actual composition events. The committed characters
+    // are supplied explicitly because the OS candidate window isn't available.
+    await session.send('Input.imeSetComposition',{text:'jihua',selectionStart:5,selectionEnd:5});
+    await expect(prompt).toHaveValue(/jihua$/);
+    await expect(page.locator('#send')).toBeDisabled();
+    await prompt.evaluate(node => {
+      node.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',bubbles:true,cancelable:true}));
+      node.addEventListener('compositionend',() => {
+        const confirm = new KeyboardEvent('keydown',{key:'Enter',bubbles:true,cancelable:true});
+        node.dispatchEvent(confirm);
+        node.dataset.compositionConfirmPrevented = String(confirm.defaultPrevented);
+      },{once:true});
+    });
+    await expect(page.locator('#messages .message.user')).toHaveCount(0);
+    await session.send('Input.insertText',{text:'计划'});
+    await expect(prompt).toHaveValue(/最后补一个计划$/);
+    await expect(prompt).toHaveAttribute('data-composition-confirm-prevented','true');
+    await expect(page.locator('#send')).toBeEnabled();
+    await expect(page.locator('#messages .message.user')).toHaveCount(0);
+  } finally {
+    await session.detach();
   }
 }
 
@@ -70,7 +112,7 @@ async function verify() {
       'env_key = "COGNIX_FIXTURE_TOKEN"','wire_api = "responses"','',
     ].join('\n'));
     await fs.writeFile(path.join(profile,'desktop-navigation.json'),
-      JSON.stringify({theme:'light',language:'zh-CN',tray:false,pet:false,hotkey:'',notifications:false}));
+      JSON.stringify({theme:'light',language:'zh-CN',motion:'reduced',tray:false,pet:false,hotkey:'',notifications:false}));
     const executable = process.env.COGNIX_REVIEW_EXE;
     app = await _electron.launch({
       executablePath:executable || path.join(root,'build/electron-45.6.0/electron.exe'),
@@ -81,14 +123,17 @@ async function verify() {
     const errors = [];
     page.on('pageerror',error => errors.push(error.message));
     await resize(app,page,1240,820);
+    await expect(page.locator('#startup')).toBeHidden();
     await expect(page.locator('#tabList [aria-selected=true]')).toBeVisible();
     await expect(page.locator('#firstConnection')).toBeVisible();
     await expect(page.locator('#pickHarness')).toBeEnabled();
+    await expect(page.locator('#send')).toBeDisabled();
     await fits(page,['#prompt','#pickHarness','#pickModel','#openMedia','#send'],'#composer');
     await page.locator('#prompt').blur();
     await shot(app,page,'light-empty');
     await page.locator('#pickHarness').focus();
     await page.keyboard.press('Enter');
+    await anchored(page,'#pickHarness');
     await expect(page.locator('.harness-options button')).toHaveCount(4);
     await expect(page.locator('.harness-options button').first()).toHaveAttribute('aria-pressed','true');
     await shot(app,page,'harness-picker');
@@ -96,10 +141,15 @@ async function verify() {
     await expect(page.locator('#pickHarness')).toBeFocused();
     const outline = await page.locator('#pickHarness').evaluate(node => getComputedStyle(node).outlineWidth);
     assert.ok(parseFloat(outline) >= 2,'keyboard focus indicator is visible');
-    await page.locator('#pickHarness').click();
-    await page.locator('.harness-options button').filter({hasText:'Qwen Code'}).click();
+    await page.keyboard.press('Enter');
+    await page.keyboard.press('ArrowDown');
+    await page.keyboard.press('ArrowDown');
+    await expect(page.locator('.harness-options button').filter({hasText:'Qwen Code'})).toBeFocused();
+    await page.keyboard.press('Enter');
     await expect(page.locator('#currentHarness')).toHaveText('Qwen Code');
-    await page.locator('#pickModel').click();
+    await page.locator('#pickModel').focus();
+    await page.keyboard.press('Enter');
+    await anchored(page,'#pickModel');
     await page.locator('#modelInput').fill('company/model-with-a-long-name-for-the-workspace-layout-check');
     await page.locator('#modelInput').press('Enter');
     await expect(page.locator('#currentModel')).toContainText('layout-check');
@@ -114,14 +164,60 @@ async function verify() {
     await expect(page.locator('#currentHarness')).toHaveText('Codex');
     await resize(app,page,1240,820);
 
-    await page.locator('#prompt').fill('帮我把今天的工作拆成一个简短的计划。');
-    await page.locator('#send').click();
+    for (const [trigger,inside,preview] of [
+      ['#pickFiles','#modalBody .dialog-option','add-menu'],
+      ['#researchOptions','#researchMode','research-mode'],
+      ['#openMedia','#openMediaDictation','voice-menu'],
+    ]) {
+      await page.locator(trigger).focus();
+      await page.keyboard.press('Enter');
+      await anchored(page,trigger);
+      await expect(page.locator(inside).first()).toBeVisible();
+      await shot(app,page,preview);
+      await page.keyboard.press('Escape');
+      await expect(page.locator(trigger)).toBeFocused();
+    }
+
+    const connectionName = '本地测试供应商 · 团队开发环境';
+    const modelName = '对话模型 · 带长名称的版本标记 2026-12';
+    await page.evaluate(async record => {
+      await window.cognix.providers.save(record);
+      await refreshProviderConnections();
+    },{id:'ui-fixture',name:connectionName,protocol:'openai-responses',baseUrl:fixture.baseUrl,
+      apiKey:fixture.apiKey,models:[{id:fixture.model,name:modelName}]});
+    await page.locator('#pickModel').focus();
+    await page.keyboard.press('Enter');
+    const source = page.getByLabel('模型连接',{exact:true});
+    await expect(source).toBeFocused();
+    await source.press('End');
+    await expect(source).toHaveValue('ui-fixture');
+    await expect(page.getByLabel('连接中的模型',{exact:true})).toHaveValue(fixture.model);
+    await shot(app,page,'provider-model');
+    await page.getByRole('button',{name:'应用',exact:true}).press('Enter');
+    await expect(page.locator('#currentProvider')).toContainText(connectionName);
+    await expect(page.locator('#currentModelName')).toHaveText(modelName);
+
+    await composeChinese(page);
+    assert.equal(fixture.requests.length,0,'confirming text alone did not send the draft');
+    await shot(app,page,'multiline');
+    await page.locator('#prompt').press('Enter');
     await expect(page.locator('#send')).toHaveAttribute('data-mode','stop');
     await expect(page.locator('#pickHarness')).toBeDisabled();
     await expect(page.locator('#pickModel')).toBeDisabled();
     await expect.poll(() => fixture.requests.length,{timeout:45000}).toBe(1);
+    await expect(page.locator('.message.user .bubble')).toContainText('最后补一个计划');
+    assert.ok(!JSON.stringify(fixture.requests[0].input).includes('jihua'));
     await shot(app,page,'running');
+    await page.locator('#prompt').fill('保留的下一轮草稿');
+    await page.locator('#prompt').press('Enter');
+    await expect(page.locator('#send')).toHaveAttribute('data-mode','stop');
+    await page.locator('#send').press('Enter');
+    await expect(page.locator('.message-state').last()).toContainText('已停止生成');
+    await expect(page.locator('#prompt')).toHaveValue('保留的下一轮草稿');
     resume();
+    await page.locator('#newChat').click();
+    await page.locator('#prompt').fill('帮我把今天的工作拆成一个简短的计划。');
+    await page.locator('#send').click();
     await expect(page.locator('.message.assistant .message-content')).toContainText('约定下次检查的时间',{timeout:45000});
     await expect(page.locator('#pickHarness')).toBeEnabled();
     await page.locator('#desktopSettings').click();
@@ -149,8 +245,23 @@ async function verify() {
     await compact.locator('#prompt').fill('一段用于检查滚动与输入换行的示例草稿。\n'.repeat(12));
     await fits(compact,['#prompt','#pickHarness','#pickModel','#send'],'#composer');
     await shot(app,compact,'mini');
+    await compact.evaluate(() => window.cognix.desktop.update({fontSize:'extra-large'}));
+    await expect(compact.locator('html')).toHaveAttribute('data-font-size','extra-large');
+    await expect.poll(() => compact.evaluate(() => innerWidth)).toBeLessThan(280);
+    await fits(compact,['#prompt','#pickFiles','#pickHarness','#pickModel','#openMedia','#send'],'#composer');
+    await shot(app,compact,'mini-130');
+    await compact.locator('#pickModel').focus();
+    await compact.keyboard.press('Enter');
+    await expect(compact.locator('#modal')).toHaveAttribute('data-side','sheet');
+    await fits(compact,['#modal']);
+    await expect(compact.getByLabel('模型连接',{exact:true})).toBeFocused();
+    await compact.keyboard.press('Tab');
+    await expect(compact.getByLabel('连接中的模型',{exact:true})).toBeFocused();
+    await shot(app,compact,'mini-model-130');
+    await compact.keyboard.press('Escape');
+    await expect(compact.locator('#pickModel')).toBeFocused();
     assert.deepEqual(errors,[]);
-    console.log('PASS: wide and narrow workspace, keyboard focus, harness and model selection, actual Codex reply, settings, Quick Chat and Mini.');
+    console.log('PASS: anchored menus and keyboard selection, native Chromium IME events, multiline growth, real Codex cancellation and recovery, wide and narrow windows, dark theme, Quick Chat and 130% Mini.');
   } finally {
     resume();
     if (app) await app.close();

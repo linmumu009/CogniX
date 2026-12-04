@@ -66,6 +66,13 @@
 - **首条消息**。在 1240 × 820 的浅色窗口和主窗 760 × 585、130% 界面缩放的深色窄窗核对布局。用 Enter 发送后，欢迎和建议区收起，第一条用户消息出现，同一输入框移到底部并保留焦点。隔离档案通过官方 Codex 和本机受控端点收到首轮流式回复。未用个人 ChatGPT 授权或付费模型账号。
 - **复跑**。执行 `node scripts/verify-startup-home.cjs --screenshots`。截图位于 `build/visual-v04/`，覆盖等待、首次使用、Work 项目、Codex 目录、已配置深色窄窗、首条消息和回复。[验收脚本](../scripts/verify-startup-home.cjs)
 
+## V05 输入框与底部控制条验收
+
+- **参考实见**。随 Windows 安装包提供的 macOS 演示第 3 至 7 秒，附件与配置位于输入区下方，发送和停止共用右侧位置。本机 Windows 26.1123.13983.0 包中的 `--composer-editor-line-height`、`--composer-editor-max-height`、`--spacing-token-button-composer-sm` 印证输入区分级尺寸。另有 `codex.command.composer.openModelPicker`、`codex.command.composer.toggleDictation`、`codex.command.composer.startVoiceMode` 和 `chatgptConversations.composer.stop.ariaLabel` 等界面资源。当前个人账号的面板、Windows 候选窗外观和设备授权画面未采样。
+- **CogniX 实测**。空草稿禁用发送，多行内容撑高输入区。加号、智能体、供应商与模型、逐轮网页模式、语音入口均在按钮邻近打开。方向键浏览智能体，原生选择框可选择供应商，Esc 将焦点交还按钮。测试覆盖 1240×820、720×545、Quick Chat 及 360×310 的 Mini。Mini 在 130% 放大时将工具分两排，发送、停止和两种选择器均保留。空间不足时模型面板改为居中滚动，仍能用 Tab 切换供应商和模型。通过官方 Codex 和本机测试端点验证发送、停止、保留下一轮草稿及重新发送。
+- **输入法与设备范围**。Electron 中通过 Chromium 的组合输入接口走拼音组字与中文字提交，确认候选时不发送，下一次 Enter 才发送。隔离环境没有实测 Windows 微软拼音的原生候选窗或物理麦克风，只检查语音面板的显示与键盘返回。
+- **复跑**。运行 `node scripts/verify-workspace-ui.cjs --composer --screenshots`。预览位于 `build/visual-v05/`，包含多行草稿、供应商与模型、发出后停止、深浅主题和 130% Mini。[验收脚本](../scripts/verify-workspace-ui.cjs)
+
 ## 跨部分验收
 
 | 连续场景 | 每个部分负责的画面 |

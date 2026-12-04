@@ -157,7 +157,7 @@ window.CognixMedia = (() => {
         });
         control.id = id;body.append(control);
       }
-    });
+    },{anchor:$('openMedia')});
   }
   function wire() {
     $('openMedia').onclick = show;

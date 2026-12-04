@@ -43,6 +43,7 @@ const englishInterface = Object.freeze({
   "管理或切换项目": "Manage or switch projects",
   "历史对话": "Chat history",
   "智能体管理": "Manage agents",
+  "智能体与模型": "Agent and model",
   "扩展与助手": "Extensions and assistants",
   "工具、技能与任务预设": "Tools, skills and task presets",
   "CLI 默认配置": "Default CLI configuration",

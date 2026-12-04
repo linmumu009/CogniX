@@ -11,7 +11,7 @@ const {jsonForDisk} = require('./storage.cjs');
 const {ensureComments} = require('./artifact-comments.cjs');
 const {restoreConversation} = require('../renderer/conversation.js');
 
-const filesOf = c => [c.draftFiles || [],...c.messages.map(m=>m.attachments || [])].flat();
+const {chatAttachments:filesOf} = require('./chat-attachments.cjs');
 const originOf = chat => chat.portableOriginId || chat.id;
 
 function chatIndex(current) {

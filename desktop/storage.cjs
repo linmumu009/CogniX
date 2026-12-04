@@ -4,6 +4,7 @@ const fs = require('node:fs/promises');
 const path = require('node:path');
 const {createHash} = require('node:crypto');
 const {isBinaryAttachment} = require('./files.cjs');
+const {attachmentOwners,chatAttachments} = require('./chat-attachments.cjs');
 
 function jsonForDisk(value) {
   const content = JSON.stringify(value);
@@ -70,14 +71,11 @@ class ConversationFile {
     const state = await this.index.read();
     const hashes = new Set();
     for (const chat of Array.isArray(state?.chats) ? state.chats : []) {
-      const materialLists = [chat?.draftFiles, ...(Array.isArray(chat?.messages) ? chat.messages.map(m => m?.attachments) : [])];
-      for (const items of materialLists) {
-        for (const file of Array.isArray(items) ? items : []) {
-          if (isBinaryAttachment(file) && imageHashPattern.test(file.imageHash)) {
-            hashes.add(file.imageHash);
-            // A previously missing snapshot can be restored from the original.
-            delete file.unavailable;
-          }
+      for (const file of chatAttachments(chat)) {
+        if (isBinaryAttachment(file) && imageHashPattern.test(file.imageHash)) {
+          hashes.add(file.imageHash);
+          // A previously missing snapshot can be restored from the original.
+          delete file.unavailable;
         }
       }
     }
@@ -133,8 +131,10 @@ class ConversationFile {
       }
       const chats = state.chats.map(chat => {
         const messages = chat.messages.map(message => {
-          if (!Array.isArray(message.attachments)) return message;
-          return {...message, attachments:message.attachments.map(store)};
+          if (!attachmentOwners(message).length) return message;
+          const copy = structuredClone(message);
+          for (const item of attachmentOwners(copy)) item.attachments = item.attachments.map(store);
+          return copy;
         });
         return {...chat, messages, ...(Array.isArray(chat.draftFiles) ? {draftFiles:chat.draftFiles.map(store)} : {})};
       });

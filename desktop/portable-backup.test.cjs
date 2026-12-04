@@ -19,6 +19,33 @@ async function sandbox(t) {
   });
   return {src,dst,dir,filename:path.join(dir,'中文 备份.cognix.json')};
 }
+test('Step steering history and an image-only interrupted follow-up survive vault and portable recovery',async t=>{
+  const {src,dst,filename}=await sandbox(t);
+  const id='step-recovery',replyId='last',queueId='interrupted';
+  const reply={id:replyId,parentId:null,role:'assistant',status:'cancelled',text:'partial',
+    timeline:[{id:'native:sent',kind:'steer',title:'guide',status:'done',attachments:[png]}],
+    queuedFollowup:{id:queueId,mode:'native',text:'',route:[],attachments:[png]}};
+  await src.shared.commit({edits:[{id,create:{id,title:'Step',harness:'stepcode',headId:replyId,messages:[reply]}}]});
+  const {ChatVault}=require('./chat-vault.cjs');
+  const vault=new ChatVault(src);
+  const password='Step local recovery test';
+  await vault.lock(id,password);
+  const view=await vault.view(id,password);
+  assert.equal(view.images[view.chat.messages[0].timeline[0].attachments[0].imageHash],png.dataUrl);
+  await vault.unlock(id,password);
+  await src.backup.exportFile(filename,{chatId:id});
+  const preview=await dst.backup.inspectFile(filename);
+  assert.equal(preview.images,1);
+  await dst.backup.restoreFile(filename,{digest:preview.digest});
+  const restored=(await dst.shared.read()).chats[0];
+  const message=restored.messages[0];
+  assert.equal(message.queuedFollowup.mode,'native');
+  for (const att of [message.timeline[0].attachments[0],message.queuedFollowup.attachments[0]])
+    assert.equal((await dst.shared.file.loadImage(att)).dataUrl,png.dataUrl);
+  await dst.shared.queue({chatId:restored.id,replyId:message.id,action:'restore',mode:'follow_up',queueId:message.queuedFollowup.id});
+  assert.equal((await dst.shared.read()).chats[0].draftFiles.length,1);
+});
+
 test('full backup restores a reusable library PDF and preserves a missing chat PDF without duplicating bytes',async t=>{
   const {src,dst,filename}=await sandbox(t);
   const dataUrl='data:application/pdf;base64,'+require('../scripts/attachment-fixtures.cjs').blankPdf();

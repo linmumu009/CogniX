@@ -90,13 +90,14 @@ function attachment(value, images, allowMissing=false) {
   return out;
 }
 
-function historicalStep(s,index) {
+function historicalStep(s,index,images) {
   record(s,'任务记录');
   const waiting = s.status === 'waiting';
   return {id:'history-'+index,kind:str(s.kind,64,'任务类型'),title:str(s.title || '',64000,'任务'),
     detail:str(s.detail || '',64000,'任务详情'),status:waiting || s.status === 'running' ? 'closed' : str(s.status || '',64,'状态'),
     ...(s.outcome || waiting ? {outcome:waiting ? 'expired' : str(s.outcome,64,'结果')} : {}),
-    ...(s.at ? {at:num(s.at,'时间')} : {})};
+    ...(s.at ? {at:num(s.at,'时间')} : {}),
+    ...(s.attachments ? {attachments:array(s.attachments,'引导附件').map(a=>attachment(a,images,true))} : {})};
 }
 
 function historicalResearch(value) {
@@ -167,7 +168,7 @@ function cleanChat(c, images, legacy) {
       if (m.providerName && !accountLabel(m)) message.providerName = str(m.providerName,65536,'providerName');
       if (m.status === 'pending') message.note = '导出时尚在运行；已作为中断记录恢复。';
       for (const key of ['citationScheme','startedAt','finishedAt','omittedSteps']) if (m[key] != null) message[key] = num(m[key],key);
-      if (m.timeline) message.timeline = array(m.timeline,'任务时间线').map(historicalStep);
+      if (m.timeline) message.timeline = array(m.timeline,'任务时间线').map((s,i)=>historicalStep(s,i,images));
       if (m.research) message.research = historicalResearch(m.research);
       if (message.attachments?.some(file => file.kind === 'image')) {
         if (['generate','edit','variation'].includes(m.imageOperation)) message.imageOperation=m.imageOperation;
@@ -176,7 +177,13 @@ function cleanChat(c, images, legacy) {
       if (m.reviewId) message.reviewId = id(m.reviewId);
       if (m.artifacts) message.artifacts = array(m.artifacts,'成果').map(a=>({id:id(a.id),name:str(a.name,255,'成果名'),
         path:str(a.path || a.name,4096,'成果相对位置'),...(a.links ? {links:array(a.links,'成果链接').map(link=>str(link,2048,'链接'))} : {})}));
-      if (m.queuedFollowup?.text) message.queuedFollowup = {id:id(m.queuedFollowup.id),text:str(m.queuedFollowup.text,32000,'排队追问'),route:[]};
+      for (const field of ['queuedFollowup','queuedSteer']) {
+        const queued=m[field];
+        if (queued && (queued.text || queued.attachments?.length)) message[field] = {
+          id:id(queued.id),text:str(queued.text || '',32000,'排队输入'),route:[],
+          ...(queued.mode === 'native' ? {mode:'native'} : {}),
+          ...(queued.attachments ? {attachments:array(queued.attachments,'排队附件').map(a=>attachment(a,images,true))} : {})};
+      }
     }
     result.messages.push(message); result.headId = mid;
   }

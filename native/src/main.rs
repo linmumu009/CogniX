@@ -311,6 +311,7 @@ fn main() -> ExitCode {
             Err(error) => { eprintln!("{error}"); ExitCode::FAILURE }
         },
         Some("codex-info") if args.next().is_none() => { println!("{}", probe_entry("codex")); Ok(()) }
+        Some("stepcode-info") if args.next().is_none() => { println!("{}", probe_entry("stepcode")); Ok(()) }
         Some("verify-cli") => match (args.next(),args.next()) {
             (Some(id),None) => discovery::verify_cli(&id),
             _ => Err("Usage: verify-cli <harness>".into()),

@@ -117,14 +117,14 @@ async function installationVersion(item) {
   return typeof version === 'string' && version.length <= 100 && /^\d+\.\d+\.\d+(?:[-+][\w.+-]+)?$/.test(version) ? version : '';
 }
 
-async function supportsInteractiveCodex(paths) {
+async function supportsInteractiveHarness(paths,harness,version) {
   try {
     const env = {...paths.env};
     delete env.COGNIX_MODEL_API_KEY;
     delete env.ACCESS_TOKEN;
-    const {stdout} = await exec(paths.executable,['codex-info'],{env,windowsHide:true,timeout:6500,maxBuffer:16384});
+    const {stdout} = await exec(paths.executable,[harness+'-info'],{env,windowsHide:true,timeout:6500,maxBuffer:16384});
     const item = JSON.parse(stdout);
-    return item.available && await installationVersion(item) === '0.117.0';
+    return item.available && await installationVersion(item) === version;
   } catch { return false; }
 }
 
@@ -274,6 +274,7 @@ function launchReservedTurn(paths, request, cwd, emit, provider) {
       contextWindow:modelCaps.normalize(provider.modelInfo).contextWindow};
   }
   if (canCountInput(provider) || request.images?.length || (request.harness === 'codex' && paths.interactiveCodex) ||
+      (request.harness === 'stepcode' && paths.interactiveStep) ||
       (request.reasoningEffort && request.harness==='qwen')) return prepareTurn(paths, request, cwd, emit,provider);
   return spawnTurn(paths, request, cwd, emit, []);
 }
@@ -311,10 +312,15 @@ function prepareTurn(paths, request, cwd, emit,provider) {
         paths={...paths,env:defaults.env};
       }
       if (request.harness === 'codex' && paths.interactiveCodex) {
-        paths = {...paths, interactiveCodex:await supportsInteractiveCodex(paths)};
+        paths = {...paths, interactiveCodex:await supportsInteractiveHarness(paths,'codex','0.117.0')};
         if (request.browserTool && !paths.interactiveCodex) {
           throw new Error('当前 Codex 版本未通过内置标签工具验证。请切换到随包 Codex 0.117.0，或取消本轮标签授权。');
         }
+      }
+      if (request.harness === 'stepcode' && paths.interactiveStep) {
+        paths = {...paths,interactiveStep:await supportsInteractiveHarness(paths,'stepcode','0.1.8'),
+          stepModelImages:modelCaps.normalize(provider?.modelInfo).imageInput !== false};
+        if (!paths.interactiveStep && !stopping) emit({type:'capabilities',nativeQueue:false,steer:false});
       }
       if (request.images?.length && request.harness === 'codex') {
         await prepareImageDirectory(paths.imageDirectory);
@@ -341,8 +347,8 @@ function prepareTurn(paths, request, cwd, emit,provider) {
       }
       if (stopping) emit({type:'cancelled'});
       else {
-        if (blocks.length && request.harness === 'stepcode') {
-          child = require('./step-rpc.cjs').launchStepImageTurn(paths,request,cwd,emit,blocks,killTree);
+        if (request.harness === 'stepcode' && (blocks.length || paths.interactiveStep)) {
+          child = require('./step-rpc.cjs').launchStepTurn(paths,request,cwd,emit,blocks,killTree);
         } else if (blocks.length && request.harness === 'gemini') {
           child = require('./gemini-acp.cjs').launchGeminiTurn(paths,request,cwd,emit,blocks,killTree);
         } else if (blocks.length && request.harness === 'qwen') {

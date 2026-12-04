@@ -184,7 +184,14 @@ class TurnOutputs {
       for await (const entry of await fs.opendir(real)) {
         if (++entriesRead > 256) { this.truncated = true; break; }
         const filename = path.join(real, entry.name);
-        if (entry.isFile()) this.add(filename);
+        if (entry.isFile()) {
+          if (this.directoryFrom || this.directoryUntil) {
+            const stat = await fs.stat(filename,{bigint:true});
+            if (this.directoryFrom && stat.mtimeNs < this.directoryFrom ||
+                this.directoryUntil && stat.mtimeNs >= this.directoryUntil) continue;
+          }
+          this.add(filename);
+        }
         if (entry.isDirectory()) directories.push(filename);
         if (this.truncated) break;
       }

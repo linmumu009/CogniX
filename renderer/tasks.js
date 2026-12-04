@@ -3,11 +3,14 @@
 const CognixTasks = (() => {
   const labels = {tool:'工具',plan:'计划',subtask:'子任务',goal:'持续目标',status:'进度',steer:'中途引导',approval:'审批',question:'追问'};
   const states = {pending:'运行中',waiting:'待处理',running:'进行中',reported:'原生状态',done:'已完成',error:'失败',closed:'已结束',cancelled:'已停止'};
-  const outcomes = {allow:'已允许本次',deny:'已拒绝本次',answer:'已答复',expired:'已失效'};
+  const outcomes = {allow:'已允许本次',deny:'已拒绝本次',answer:'已答复',cancel:'已取消',expired:'已失效'};
   const pendingActions = new Set();
+  const editorValues = new Map();
+  const submittedResponses = new WeakMap();
   const limit = 140;
   const entries = reply => Array.isArray(reply.timeline) ? reply.timeline : [];
   const waiting = reply => reply.status === 'pending' ? entries(reply).filter(item => item.status === 'waiting') : [];
+  const queueReady = (reply,harness) => harness !== 'stepcode' || typeof reply.nativeQueue === 'boolean';
   let detail, lastList, layout, goalFor;
   const supportsGoals = chat => chat?.harness === 'qwen' && availability.get('qwen')?.available &&
     availability.get('qwen').version === '0.28.6';
@@ -19,10 +22,17 @@ const CognixTasks = (() => {
 
   function record(reply,event) {
     if (!Array.isArray(reply.timeline)) reply.timeline = [];
-    if (event.type === 'capabilities') {reply.canSteer = event.steer === true;return true;}
+    if (event.type === 'capabilities') {
+      reply.canSteer = event.steer === true;
+      if (typeof event.nativeQueue === 'boolean') {
+        reply.nativeQueue=event.nativeQueue;reply.canFollowUp=event.followUp === true;reply.controlImages=event.controlImages === true;
+      }
+      return true;
+    }
     const list = reply.timeline;
     if (['done','error','cancelled'].includes(event.type)) {
-      delete reply.canSteer;reply.finishedAt = Date.now();
+      delete reply.canSteer;delete reply.canFollowUp;delete reply.nativeQueue;delete reply.controlImages;
+      editorValues.delete(reply.id);submittedResponses.delete(reply);reply.finishedAt = Date.now();
       for (const item of list) {
         if (item.status === 'waiting') {item.outcome = 'expired';item.status = 'closed';}
         if (item.status === 'running') item.status = 'closed';
@@ -30,14 +40,33 @@ const CognixTasks = (() => {
       return true;
     }
     if (event.type === 'requestResolved') {
+      editorValues.get(reply.id)?.delete(event.requestId);
+      submittedResponses.get(reply)?.delete(event.requestId);
       const item = list.find(item => item.requestId === event.requestId);
       if (item) {item.outcome = event.outcome;item.status = event.outcome === 'expired' ? 'closed' : 'done';}
       return Boolean(item);
     }
     let update;
     if (event.type === 'request') {
+      if (event.ephemeralValues && event.requiresPrefill) {
+        if (!editorValues.has(reply.id)) editorValues.set(reply.id,new Map());
+        editorValues.get(reply.id).set(event.requestId,event.ephemeralValues);
+      }
+      const questions = event.questions?.map(q => {
+        const {id,header,question,options,isOther,isSecret,multiline,placeholder} = q;
+        return {id,header,question,options:options?.map(({label,description})=>({label,description})),isOther,isSecret,multiline,placeholder};
+      });
       update = {id:'request:'+event.requestId,requestId:event.requestId,kind:event.kind,title:event.title,
-        detail:event.detail || '',questions:event.questions,status:'waiting'};
+        detail:event.detail || '',questions,status:'waiting',
+        ...(event.extensionMethod ? {extensionMethod:event.extensionMethod,cancellable:event.cancellable === true,requiresPrefill:event.requiresPrefill === true} : {})};
+    } else if (event.type === 'nativeQueued' || event.type === 'nativeDropped') {
+      update = {id:'queue:'+event.inputId,kind:'status',title:event.mode === 'steer' ? 'Step 本轮引导' : 'Step 原生追问',
+        detail:event.type === 'nativeQueued' ? 'Step 已接收，等待送入对话。' : '输入尚未送入对话。',
+        status:event.type === 'nativeQueued' ? 'running' : 'closed'};
+    } else if (event.type === 'nativeDelivery' && event.mode === 'steer') {
+      markDelivered(reply,event.inputId);
+      update = {id:'native:'+event.inputId,kind:'steer',title:event.text || '图片引导',detail:'',status:'done',
+        ...(event.attachments?.length ? {attachments:event.attachments} : {})};
     } else if (event.type === 'step') {
       // A persisted Qwen goal can remain active after its CLI process stops.
       const persistentGoal=event.id === 'qwen-goal' && typeof event.goalRecorded === 'boolean';
@@ -52,11 +81,11 @@ const CognixTasks = (() => {
     if (existing) Object.assign(existing,update);
     else {
       if (list.length >= limit) {
-        const ended = item => item.status !== 'waiting' && item.status !== 'running';
+        const ended = item => item.status !== 'waiting' && item.status !== 'running' && item.id !== 'native:'+reply.queuedSteer?.id;
         let i = list.findIndex(item => ended(item) && !item.requestId);
         if (i < 0) i = list.findIndex(ended);
         if (i >= 0) {list.splice(i,1);reply.omittedSteps = (reply.omittedSteps || 0)+1;}
-        else if (update.kind !== 'approval' && update.kind !== 'question') {
+        else if (!update.requestId && !update.id.startsWith('native:')) {
           reply.omittedSteps = (reply.omittedSteps || 0)+1;return true;
         }
       }
@@ -65,38 +94,108 @@ const CognixTasks = (() => {
     return true;
   }
 
-  function composer(chat,current) {
-    const reply = current?.reply || chat.messages.find(m => m.id === chat.headId && m.queuedFollowup);
-    $('turnControls').hidden = !reply;
-    if (!reply) return;
-    const blocked = !chat.draft.trim() || Boolean(files(chat).length || jobsFor(chat).length) || !current;
-    const count = waiting(reply).length;
-    $('turnProgress').textContent = count ? uiText('待处理')+' · '+count : reply.queuedFollowup ? uiText('查看已排队的追问') : uiText('查看运行进度');
-    $('turnProgress').onclick = () => open(chat.id,reply.id);
-    $('queueFollowup').hidden = !current || Boolean(reply.queuedFollowup);
-    $('queueFollowup').disabled = blocked || pendingActions.has('compose:'+reply.id);
-    $('queueFollowup').title = uiText('将输入框中的文字排在本轮回复之后');
-    $('steerTurn').hidden = !current || !reply.canSteer;
-    $('steerTurn').disabled = blocked || pendingActions.has('compose:'+reply.id);
-    $('steerTurn').title = uiText('将输入框中的文字发送给正在运行的智能体');
+  function markDelivered(reply,inputId) {
+    const receipt=entries(reply).find(item => item.id === 'queue:'+inputId);
+    if (receipt) {receipt.status='done';receipt.detail='输入已送入本次原生会话。';}
   }
 
-  async function submitText(steer) {
-    const chat = selected(),current = activeIn(chat.id);
-    const reply = current?.reply, raw = chat.draft, text = raw.trim();
-    if (!reply || !text || files(chat).length || jobsFor(chat).length) return;
+  function nativeFollowup(chat,previous,event,runId) {
+    if (event.originalReplyId !== previous.id || !event.questionId || !event.replyId || !event.inputId) return;
+    const seen = chat.messages.find(m => m.queuedFrom === event.inputId);
+    if (seen) return chat.messages.find(m => m.id === event.replyId && m.parentId === seen.id);
+    if (chat.headId !== previous.id || previous.status !== 'pending') return;
+    const attachments=event.attachments || [];
+    const question={id:event.questionId,parentId:previous.id,role:'user',queuedFrom:event.inputId,
+      text:event.text || '请阅读所附图片。',files:attachments.map(f=>f.name),...(attachments.length ? {attachments} : {})};
+    const reply={id:event.replyId,parentId:question.id,role:'assistant',text:'',note:'',status:'pending',
+      pendingRunId:runId,startedAt:Date.now(),timeline:[],citationScheme:1};
+    for (const key of ['harness','providerId','providerName','providerRevision','model','reasoningEffort','taskWorkspace',
+      'browserToolRegistered','canSteer','nativeQueue','canFollowUp','controlImages']) {
+      if (Object.hasOwn(previous,key)) reply[key]=previous[key];
+    }
+    if (previous.research?.mode) reply.research={mode:previous.research.mode,actions:[]};
+    const reported=event.previousResult?.type || event.previousStatus;
+    const status=['done','error','cancelled'].includes(reported) ? reported : 'done';
+    markDelivered(previous,event.inputId);
+    record(previous,{type:status});
+    previous.status=status;previous.note=event.previousResult?.message || event.previousNote ||
+      (previous.text || event.previousResult?.artifacts?.length ? '' : '智能体结束了本轮任务，未返回文本。');
+    if (event.previousResult) for (const key of ['artifacts','artifactNote','reviewId']) {
+      if (event.previousResult[key]) previous[key]=event.previousResult[key];
+    }
+    delete previous.pendingRunId;delete previous.sessionId;
+    if (previous.queuedFollowup?.id === event.inputId) delete previous.queuedFollowup;
+    chat.messages.push(question,reply);chat.headId=reply.id;chat.updated=Date.now();
+    return reply;
+  }
+
+  function composer(chat,current) {
+    const reply = current?.reply || chat.messages.find(m => m.id === chat.headId && (m.queuedFollowup || m.queuedSteer));
+    $('turnControls').hidden = !reply;
+    if (!reply) return;
+    const materials=files(chat);
+    const unsupported = materials.length > 0 && !canSendImages(chat,reply,materials);
+    const blocked = !current || jobsFor(chat).length || (!chat.draft.trim() && !materials.length) ||
+      unsupported || pendingActions.has('compose:'+reply.id);
+    const hint=$('controlMaterialHint');
+    hint.hidden=!current || !unsupported;
+    if (!hint.hidden) hint.textContent=reply.controlImages ?
+      uiText('本轮引导和追问可附上当前模型支持的图片。','Active-turn inputs accept supported images.') :
+      uiText('当前运行只支持文字引导或追问。','This run accepts text-only guidance or follow-ups.');
+    const count = waiting(reply).length;
+    $('turnProgress').textContent = count ? uiText('待处理')+' · '+count : reply.queuedSteer || reply.queuedFollowup?.mode === 'native' ?
+      uiText('查看排队输入','View queued inputs') : reply.queuedFollowup ? uiText('查看已排队的追问') : uiText('查看运行进度');
+    $('turnProgress').onclick = () => open(chat.id,reply.id);
+    const follow=$('queueFollowup');
+    follow.hidden = !current || !queueReady(reply,reply.harness || chat.harness) || Boolean(reply.queuedFollowup) ||
+      (reply.nativeQueue === true && !reply.canFollowUp);
+    follow.disabled = blocked;
+    follow.dataset.native=String(Boolean(reply.nativeQueue));
+    follow.textContent=reply.nativeQueue ? uiText('原生追问','Native follow-up') : uiText('排入下一轮');
+    follow.title = reply.nativeQueue ? uiText('让 Step Code 在当前工作结束后开始下一轮','Start another Step Code turn after the current work finishes') : uiText('将输入框中的文字排在本轮回复之后');
+    $('steerTurn').hidden = !current || !reply.canSteer;
+    $('steerTurn').disabled = blocked || Boolean(reply.queuedSteer);
+    $('steerTurn').title = uiText('将输入框中的文字发送给正在运行的智能体');
+    follow.onclick=() => submitText(chat,current?.id,reply,false);
+    $('steerTurn').onclick=() => submitText(chat,current?.id,reply,true);
+  }
+
+  function canSendImages(chat,reply,materials) {
+    return reply.nativeQueue && reply.controlImages && materials.every(f => f.kind === 'image' && !f.unavailable &&
+      (!f.projectContext || f.projectContext.projectId === chat.projectId)) &&
+      permittedContextFiles(materials,chat).length === materials.length && deliveryFor(chat,materials).allowed;
+  }
+  async function submitText(chat,runId,reply,steer) {
+    const raw=chat.draft, text=raw.trim(), materials=files(chat).slice(), native=reply.nativeQueue;
+    if (selected() !== chat || !runId || !queueReady(reply,reply.harness || chat.harness) || activeIn(chat.id)?.reply.id !== reply.id || (!text && !materials.length) ||
+        jobsFor(chat).length || (materials.length && !canSendImages(chat,reply,materials))) return;
     const key = 'compose:'+reply.id;
     if (pendingActions.has(key)) return;
     pendingActions.add(key);syncSend();
     try {
-      if (steer) await api.controlRun(current.id,{type:'steer',text});
+      const sameFiles=verified => CognixStateSync.equal(CognixStateSync.asReferences(materials,verified),
+        CognixStateSync.asReferences(files(chat),verified));
+      if (native) {
+        // The new answer may have just been attached to a running Step process.
+        // Its ID must be durable before the host can reserve this input.
+        if (!await save(true)) throw new Error(uiText('未能保存当前轮次。','The current turn could not be saved.'));
+        const hashes=await CognixStateSync.acknowledgedDraftImages(materials,files(chat));
+        if (activeIn(chat.id)?.reply.id !== reply.id || chat.draft !== raw || !sameFiles(hashes) ||
+            (materials.length && !canSendImages(chat,reply,materials))) {
+          throw new Error(uiText('当前轮次或草稿已更改，请检查后重试。','The turn or draft changed. Review it and try again.'));
+        }
+        await api.controlRun(runId,{type:steer ? 'steer':'follow_up',replyId:reply.id,text,images:files(chat)});
+      }
+      else if (steer) await api.controlRun(runId,{type:'steer',replyId:reply.id,text});
       else await api.queueRun({chatId:chat.id,replyId:reply.id,action:'add',text});
-      if (chat.draft === raw) {
-        chat.draft = '';
-        if (selected() === chat) {$('prompt').value='';sizePrompt();}
+      const verified=await CognixStateSync.acknowledgedDraftImages(materials,files(chat));
+      if (chat.draft === raw && sameFiles(verified)) {
+        chat.draft = '';pendingFiles.delete(chat.id);
+        if (selected() === chat) {$('prompt').value='';sizePrompt();renderFiles();}
       }
       await queueSync(true);
-      if (selected() === chat) notice(steer ? uiText('智能体已接收本轮引导。') : uiText('追问已排队。'));
+      if (selected() === chat) notice(native ? uiText('Step Code 已接收输入，可在运行记录中查看投递状态。','Step Code accepted the input. Open run progress to check delivery.') :
+        steer ? uiText('智能体已接收本轮引导。') : uiText('追问已排队。'));
     } catch (error) {notice(error.message || '操作未完成，请重试。');}
     finally {pendingActions.delete(key);syncSend();sync();}
   }
@@ -110,7 +209,7 @@ const CognixTasks = (() => {
     for (const chat of state.chats) for (const reply of chat.messages) {
       if (!reply.inherited && Array.isArray(reply.timeline)) found.push({chat,reply});
     }
-    const priority = m => waiting(m).length ? 3 : m.status === 'pending' ? 2 : m.queuedFollowup ? 1 : 0;
+    const priority = m => waiting(m).length ? 3 : m.status === 'pending' ? 2 : m.queuedFollowup || m.queuedSteer ? 1 : 0;
     return found.sort((a,b) => priority(b.reply)-priority(a.reply) || b.reply.startedAt-a.reply.startedAt);
   }
 
@@ -141,7 +240,7 @@ const CognixTasks = (() => {
     detail=null;layout=null;$('taskTitle').textContent=uiText('任务运行');
     const rows = collect();
     const signature = JSON.stringify([selected()?.id,supportsGoals(selected()),rows.map(({chat,reply}) =>
-      [reply.id,chat.title,status(reply),reply.queuedFollowup?.id])]);
+      [reply.id,chat.title,status(reply),reply.queuedFollowup?.id,reply.queuedSteer?.id])]);
     if (signature === lastList) return;
     lastList=signature;body.replaceChildren();
     if (supportsGoals(selected())) body.append(button(uiText('管理 Qwen 持续目标'),'dialog-btn',() => openGoal(selected())));
@@ -152,7 +251,7 @@ const CognixTasks = (() => {
       const text = element('span','task-summary');
       text.append(element('strong','',chat.title),element('small','',questionFor(chat,reply).slice(0,120)));
       row.append(text,element('span',waiting(reply).length ? 'task-status needs-response' : 'task-status',
-        status(reply)+(reply.queuedFollowup ? uiText(' · 已排队',' · queued') : '')));
+        status(reply)+(reply.queuedFollowup || reply.queuedSteer ? uiText(' · 已排队',' · queued') : '')));
       body.append(row);
     }
   }
@@ -222,14 +321,16 @@ const CognixTasks = (() => {
     for (const item of entries(reply)) {
       retained.add(item.id);
       const previous = records.get(item.id);
-      const signature = JSON.stringify([item.status,item.outcome,item.title,item.detail,reply.status]);
+      const signature = JSON.stringify([item.status,item.outcome,item.title,item.detail,item.questions,
+        Boolean(editorValues.get(reply.id)?.has(item.requestId)),reply.status]);
       if (previous?.signature === signature) continue;
       const row = drawStep(chat,reply,item);
       if (previous) previous.row.replaceWith(row); else steps.append(row);
       records.set(item.id,{row,signature});
     }
     for (const [id,old] of records) if (!retained.has(id)) {old.row.remove();records.delete(id);}
-    const queueSignature = JSON.stringify([reply.status,reply.queuedFollowup,chat.headId === reply.id,Boolean(activeIn(chat.id))]);
+    const queueSignature = JSON.stringify([reply.status,reply.queuedFollowup?.id,queueStatus(reply,reply.queuedFollowup),
+      reply.queuedSteer?.id,queueStatus(reply,reply.queuedSteer),chat.headId === reply.id,Boolean(activeIn(chat.id))]);
     if (queueSignature !== layout.queueSignature) {
       queueBox.replaceChildren();layout.queueSignature=queueSignature;
       drawQueue(queueBox,chat,reply);
@@ -239,34 +340,51 @@ const CognixTasks = (() => {
   function drawStep(chat,reply,item) {
     const row = element('li','task-step');
     row.dataset.kind=item.kind;row.dataset.state=item.status;
+    if (item.extensionMethod) row.dataset.method=item.extensionMethod;
     const line = element('div','task-step-head');
-    line.append(element('strong','',item.title || uiText(labels[item.kind])),element('small','',uiText(outcomes[item.outcome] || states[item.status] || '')));
+    const result=item.extensionMethod === 'confirm' && item.outcome === 'allow' ? uiText('已确认','Confirmed') :
+      item.extensionMethod === 'confirm' && item.outcome === 'deny' ? uiText('已选否','Answered no') : uiText(outcomes[item.outcome] || states[item.status] || '');
+    line.append(element('strong','',item.title || uiText(labels[item.kind])),element('small','',result));
     row.append(line);
     if (item.detail) row.append(element('pre','task-detail',item.detail));
+    for (const file of item.attachments || []) row.append(button(file.name,'library-link',() => showAttachment(file,chat,true)));
     if (item.status !== 'waiting' || reply.status !== 'pending' || !item.requestId) return row;
-    const controls=element('div','task-response'), inputs=new Map();
+    const runId=reply.pendingRunId, controls=element('div','task-response'), inputs=new Map();
+    const prefill=editorValues.get(reply.id)?.get(item.requestId);
+    const submitted=() => element('span','modal-note',uiText('已提交，等待智能体确认。'));
+    if (submittedResponses.get(reply)?.has(item.requestId)) {row.append(submitted());return row;}
     const submit = async decision => {
       const key='request:'+reply.id+':'+item.requestId;
-      if (pendingActions.has(key)) return;
+      if (pendingActions.has(key) || submittedResponses.get(reply)?.has(item.requestId)) return;
       const answers=Object.create(null);
-      for (const [id,field] of inputs) {
+      if (decision === 'answer') for (const [id,field] of inputs) {
         if (!field.reportValidity()) return;
         answers[id]=field.value;
       }
       pendingActions.add(key);controls.inert=true;
       try {
-        await api.controlRun(reply.pendingRunId,{type:'respond',requestId:item.requestId,decision,
+        await api.controlRun(runId,{type:'respond',replyId:reply.id,requestId:item.requestId,decision,
           ...(decision === 'answer' ? {answers} : {})});
+        if (waiting(reply).some(q => q.requestId === item.requestId)) {
+          if (!submittedResponses.has(reply)) submittedResponses.set(reply,new Set());
+          submittedResponses.get(reply).add(item.requestId);
+        }
         inputs.forEach(field => {field.value='';});
-        if (controls.isConnected) controls.replaceChildren(element('span','modal-note',uiText('已提交，等待智能体确认。')));
+        if (controls.isConnected) controls.replaceChildren(submitted());
       } catch (error) {
         if (controls.isConnected && layout) layout.feedback.textContent = error.message || '答复未提交。';
       } finally {controls.inert=false;pendingActions.delete(key);}
     };
+    const actionButton=(title,decision,cls='dialog-btn') => {
+      const el=button(title,cls,() => submit(decision));el.dataset.decision=decision;return el;
+    };
     if (item.kind === 'approval') {
-      controls.append(button(uiText('允许本次'),'dialog-btn',() => submit('allow')),button(uiText('拒绝本次'),'dialog-btn',() => submit('deny')));
+      controls.append(actionButton(item.extensionMethod ? uiText('确认','Confirm') : uiText('允许本次'),'allow'),
+        actionButton(item.extensionMethod ? uiText('否','No') : uiText('拒绝本次'),'deny'));
     } else if (item.kind === 'question') {
-      for (const q of item.questions || []) {
+      if (item.requiresPrefill && !prefill) {
+        controls.append(element('p','modal-note',uiText('请在发起本轮的窗口查看并编辑原文。','Review the original text in the window that started this run.')));
+      } else for (const q of item.questions || []) {
         const label = element('label','task-input',q.question || q.header);
         const options = Array.isArray(q.options) ? q.options : [];
         let field;
@@ -274,26 +392,38 @@ const CognixTasks = (() => {
           field=element('select','modal-input');field.append(new Option(uiText('请选择'),''));
           for (const option of options) field.append(new Option(option.label+(option.description ? ' · '+option.description : ''),option.label));
         } else {
-          field=element('input','modal-input');field.type=q.isSecret ? 'password' : 'text';field.maxLength=8000;
+          field=element(q.multiline && !q.isSecret ? 'textarea' : 'input','modal-input');
+          if (field.tagName === 'INPUT') field.type=q.isSecret ? 'password' : 'text';
+          else field.rows=5;
+          field.maxLength=item.extensionMethod ? 32000 : 8000;
           field.autocomplete='off';
+          if (q.placeholder) field.placeholder=q.placeholder;
+          if (prefill && Object.hasOwn(prefill,q.id)) field.value=prefill[q.id];
           if (options.length) {
             const choices=element('datalist');choices.id='choices-'+uid();field.setAttribute('list',choices.id);
             for (const option of options) choices.append(new Option(option.description || option.label,option.label));
             controls.append(choices);
           }
         }
-        field.setAttribute('aria-label',q.question || q.header);field.required=true;
+        field.setAttribute('aria-label',q.question || q.header);
+        field.required=!item.extensionMethod || item.extensionMethod === 'select';
         inputs.set(q.id,field);label.append(field);controls.append(label);
       }
-      controls.append(button(uiText('提交答复'),'dialog-btn primary',() => submit('answer')));
+      if (inputs.size) controls.append(actionButton(uiText('提交答复'),'answer','dialog-btn primary'));
     }
+    if (item.cancellable) controls.append(actionButton(uiText('取消请求','Cancel request'),'cancel'));
     row.append(controls);return row;
   }
 
   function drawQueue(box,chat,reply) {
     const queued=reply.queuedFollowup;
-    if (reply.status === 'pending') box.append(button(uiText('停止生成'),'dialog-btn',() => stopTurn(reply.pendingRunId)));
+    if (reply.status === 'pending') {
+      const runId=reply.pendingRunId;
+      box.append(button(uiText('停止生成'),'dialog-btn',() => stopTurn(runId,reply.id)));
+    }
+    if (reply.queuedSteer?.mode === 'native') drawNativeInput(box,chat,reply,reply.queuedSteer,'steer');
     if (!queued) return;
+    if (queued.mode === 'native') {drawNativeInput(box,chat,reply,queued,'follow_up');return;}
     box.append(element('h3','model-heading',uiText('已排队的追问')),element('p','task-queued-text',queued.text));
     const remove = () => api.queueRun({action:'remove',chatId:chat.id,replyId:reply.id,queueId:queued.id});
     const action = fn => async () => {
@@ -314,13 +444,39 @@ const CognixTasks = (() => {
     box.append(button(uiText('移出队列'),'dialog-btn',action(remove)));
   }
 
+  const queueStatus=(reply,input) => input && entries(reply).find(item => item.id === 'queue:'+input.id)?.status;
+  function drawNativeInput(box,chat,reply,input,mode) {
+    const section=element('section','task-native-input');section.dataset.mode=mode;
+    section.append(element('h3','model-heading',mode === 'steer' ? uiText('本轮引导','Turn guidance') : uiText('原生追问','Native follow-up')));
+    if (input.text) section.append(element('p','task-queued-text',input.text));
+    for (const file of input.attachments || []) section.append(button(file.name,'library-link',() => showAttachment(file,chat,true)));
+    box.append(section);
+    if (reply.status === 'pending' || activeIn(chat.id)) {
+      section.append(element('p','modal-note',queueStatus(reply,input) === 'closed' || reply.status !== 'pending' ?
+        uiText('本轮结束后可取回这条输入。','Restore this input after the run ends.') :
+        uiText('等待 Step Code 将输入送入对话。','Waiting for Step Code to deliver this input to the conversation.')));
+      return;
+    }
+    section.append(element('p','modal-note',uiText('未记录投递。取回草稿后可检查并发送。','No delivery was recorded. Restore the draft to review and send it.')));
+    const action = name => async () => {
+      if (section.inert) return;section.inert=true;
+      try {
+        if (!await save(true)) throw new Error(uiText('无法保存当前草稿。','The current draft could not be saved.'));
+        await api.queueRun({action:name,chatId:chat.id,replyId:reply.id,mode,queueId:input.id});
+        await queueSync(true);
+        if (name === 'restore') {$('taskDialog').close();openChat(chat.id);}
+      } catch (error) {if (layout) layout.feedback.textContent=error.message;}
+      finally {section.inert=false;sync();}
+    };
+    section.append(button(uiText('取回草稿','Restore to draft'),'dialog-btn',action('restore')),
+      button(uiText('移除','Remove'),'dialog-btn',action('remove')));
+  }
+
   function wire() {
     $('openTasks').onclick=() => open();
     $('closeTasks').onclick=() => $('taskDialog').close();
     $('taskDialog').addEventListener('close',() => {detail=null;layout=null;lastList=null;goalFor=null;$('taskBody').replaceChildren();});
-    $('queueFollowup').onclick=() => submitText(false);
-    $('steerTurn').onclick=() => submitText(true);
   }
-  return {wire,composer,open,openGoal,sync,record,waiting,supportsGoals,goalOperation};
+  return {wire,composer,open,openGoal,sync,record,waiting,supportsGoals,goalOperation,nativeFollowup};
 })();
 window.CognixTasks = CognixTasks;

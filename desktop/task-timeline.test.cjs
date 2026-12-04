@@ -6,8 +6,13 @@ const path = require('node:path');
 const {test} = require('node:test');
 const vm = require('node:vm');
 const {randomUUID} = require('node:crypto');
+const {diff,rebase} = require('../renderer/conversation-sync.js');
 const application = readFileSync(path.join(__dirname,'../renderer/tasks.js'),'utf8');
-const {record,waiting,goalOperation} = vm.compileFunction(application+'\nreturn CognixTasks;',['window','uid'])({},randomUUID);
+function loadTasks(dependencies={}) {
+  const bindings={window:{},uid:randomUUID,...dependencies};
+  return vm.compileFunction(application+'\nreturn CognixTasks;',Object.keys(bindings))(...Object.values(bindings));
+}
+const {record,waiting,goalOperation,nativeFollowup} = loadTasks();
 
 test('per-reply updates merge steps, preserve actual decisions and expire outstanding work', () => {
   const a={status:'pending'},b={status:'pending'};
@@ -46,4 +51,73 @@ test('only full Qwen goal commands select a goal operation, and stopping a proce
   record(reply,{type:'step',id:'qwen-goal',kind:'plan',status:'running',goalRecorded:true,title:'Qwen 持续目标 · 进行中'});
   record(reply,{type:'cancelled'});
   assert.equal(reply.timeline[0].status,'reported');
+});
+
+test('Step receipt alone does not create a follow-up; delivery moves the lease and separates model, tool and review history', () => {
+  const first={id:'first',parentId:'original',role:'assistant',text:'first answer',status:'pending',pendingRunId:'proc',
+    harness:'stepcode',providerId:'local',providerRevision:'r1',taskWorkspace:'workspace',model:'vision',
+    queuedFollowup:{id:'input',mode:'native',text:'next'},research:{mode:'search',actions:[{id:'prior lookup'}]}};
+  const chat={headId:first.id,messages:[first]};
+  record(first,{type:'capabilities',nativeQueue:true,followUp:true,steer:true,controlImages:true});
+  record(first,{type:'step',id:'one',kind:'tool',title:'search',status:'done'});
+  record(first,{type:'nativeQueued',inputId:'input',mode:'follow_up'});
+  assert.equal(chat.messages.length,1);
+  const event={type:'nativeDelivery',mode:'follow_up',inputId:'input',originalReplyId:first.id,questionId:'nextQ',replyId:'nextA',
+    text:'next',attachments:[{kind:'image',imageHash:'abcdef',name:'photo.png'}],previousResult:{reviewId:'first-review'}};
+  const next=nativeFollowup(chat,first,event,'proc');
+  assert.deepEqual(chat.messages.map(m=>m.id),['first','nextQ','nextA']);
+  assert.equal(first.queuedFollowup,undefined);assert.equal(first.status,'done');assert.equal(first.pendingRunId,undefined);
+  assert.equal(first.text,'first answer');assert.equal(first.reviewId,'first-review');assert.equal(first.canSteer,undefined);
+  const question=chat.messages[1];assert.equal(question.queuedFrom,'input');assert.equal(question.parentId,first.id);
+  assert.equal(question.attachments[0].imageHash,'abcdef');
+  assert.equal(next.pendingRunId,'proc');assert.equal(next.parentId,question.id);assert.equal(next.canSteer,true);
+  assert.equal(next.text,'');assert.equal(next.timeline.length,0);assert.equal(next.reviewId,undefined);assert.equal(next.research.actions.length,0);
+  assert.equal(next.providerRevision,'r1');assert.equal(chat.headId,next.id);
+  assert.equal(nativeFollowup(chat,first,event,'proc'),next);
+  assert.equal(nativeFollowup(chat,next,{...event,inputId:'wrong'},'proc'),undefined);
+  assert.equal(chat.messages.length,3);
+});
+
+test('extension editor originals and answers stay out of the timeline; accepted guidance keeps one receipt per delivery', () => {
+  const reply={id:'reply',status:'pending'};
+  record(reply,{type:'request',requestId:'edit',kind:'question',extensionMethod:'editor',cancellable:true,requiresPrefill:true,
+    ephemeralValues:{value:'PRIVATE_ORIGINAL'},questions:[{id:'value',question:'Edit',multiline:true,initialValue:'PRIVATE_ORIGINAL'}]});
+  assert.equal(reply.timeline[0].requiresPrefill,true);assert.equal(reply.timeline[0].questions[0].multiline,true);
+  record(reply,{type:'requestResolved',requestId:'edit',outcome:'cancel',answers:{value:'PRIVATE_ANSWER'}});
+  assert.doesNotMatch(JSON.stringify(reply),/PRIVATE_/);
+  assert.equal(reply.timeline[0].outcome,'cancel');
+  const event={type:'nativeDelivery',mode:'steer',text:'focus',inputId:'one',attachments:[{kind:'image',name:'guide.png'}]};
+  record(reply,event);record(reply,event);
+  const steps=reply.timeline.filter(item => item.kind==='steer');
+  assert.equal(steps.length,1);assert.equal(steps[0].id,'native:one');assert.equal(steps[0].attachments[0].name,'guide.png');
+});
+
+test('Step cannot queue before it identifies its protocol, while one-shot and other harnesses retain the desktop queue', () => {
+  const elements=new Map();
+  const $=id=>{if (!elements.has(id)) elements.set(id,{dataset:{}});return elements.get(id);};
+  const tasks=loadTasks({$,files:()=>[],jobsFor:()=>[],uiText:text=>text});
+  const reply={id:'reply',status:'pending',harness:'stepcode'},running={id:'run',reply};
+  const chat={id:'chat',harness:'stepcode',draft:'next',messages:[reply]};
+  tasks.composer(chat,running);assert.equal($('queueFollowup').hidden,true);assert.equal($('steerTurn').hidden,true);
+  tasks.record(reply,{type:'capabilities',nativeQueue:false,steer:false});tasks.composer(chat,running);
+  assert.equal($('queueFollowup').hidden,false);assert.equal($('queueFollowup').dataset.native,'false');assert.equal($('steerTurn').hidden,true);
+  tasks.record(reply,{type:'capabilities',nativeQueue:true,steer:true,followUp:true});tasks.composer(chat,running);
+  assert.equal($('queueFollowup').dataset.native,'true');assert.equal($('steerTurn').hidden,false);
+  tasks.record(reply,{type:'done'});assert.equal(reply.nativeQueue,undefined);
+  chat.harness=reply.harness='qwen';tasks.composer(chat,running);assert.equal($('queueFollowup').hidden,false);
+});
+
+test('an in-flight peer refresh preserves the owner’s undurable delivery, newer question, assistant text and independent peer draft', () => {
+  const first={id:'a1',role:'assistant',status:'pending',text:'first answer',timeline:[],pendingRunId:'run',
+    harness:'stepcode',nativeQueue:true,canFollowUp:true,queuedFollowup:{id:'n1',text:'next',mode:'native'}};
+  const before={chats:[{id:'c',messages:[first],headId:first.id,draft:''}]},latest=structuredClone(before);
+  const [chat]=latest.chats;
+  const next=nativeFollowup(chat,chat.messages[0],{type:'nativeDelivery',mode:'follow_up',inputId:'n1',
+    originalReplyId:'a1',questionId:'q2',replyId:'a2',text:'next'},'run');
+  next.text='early second answer bytes';
+  const disk=structuredClone(before);disk.chats[0].draft='peer draft';
+  const [result]=rebase(disk,diff(before,latest),new Map()).chats;
+  assert.equal(result.headId,'a2');assert.equal(result.draft,'peer draft');
+  assert.deepEqual(result.messages.map(m=>[m.id,m.text]),[['a1','first answer'],['q2','next'],['a2','early second answer bytes']]);
+  assert.equal(result.messages[0].pendingRunId,undefined);assert.equal(result.messages[2].pendingRunId,'run');
 });

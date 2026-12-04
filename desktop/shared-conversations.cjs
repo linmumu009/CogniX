@@ -13,6 +13,9 @@ function interruptReply(reply, note) {
   delete reply.pendingRunId;
   delete reply.sessionId;
   delete reply.canSteer;
+  delete reply.nativeQueue;
+  delete reply.canFollowUp;
+  delete reply.controlImages;
   for (const step of reply.timeline || []) {
     if (step.status === 'waiting') {step.status = 'closed'; step.outcome = 'expired';}
     else if (step.status === 'running') step.status = 'closed';
@@ -58,6 +61,7 @@ class SharedConversations {
       const sealed = new Set(this.current.chats.filter(chat => chat.sealed).map(chat => chat.id));
       // A stale edit, including a delete, must not replace a protected row.
       patch = {...patch,edits:patch.edits.filter(edit => !sealed.has(edit.id))};
+      const consumedReceipts = [];
       for (const edit of patch.edits) {
         if (edit.create?.sealed || Object.hasOwn(edit.change?.set || {},'sealed') ||
             edit.change?.unset?.includes('sealed')) throw new Error('请从隐私设置更改聊天保护。');
@@ -68,7 +72,8 @@ class SharedConversations {
         for (const item of edit.messages || []) {
           if (item.change) {
             delete item.change.set.queuedFollowup;
-            item.change.unset = item.change.unset.filter(key => key !== 'queuedFollowup');
+            delete item.change.set.queuedSteer;
+            item.change.unset = item.change.unset.filter(key => !['queuedFollowup','queuedSteer'].includes(key));
           }
         }
       }
@@ -85,8 +90,24 @@ class SharedConversations {
       // pending reply. A crash before that write leaves a recoverable queue.
       for (const edit of patch.edits) {
         const lease = this.leases.get(edit.id);
-        if (lease?.owner !== source || !lease?.queueId) continue;
+        if (!lease || lease.owner !== source) continue;
         const chat = next.chats.find(c => c.id === edit.id);
+        for (const [inputId, receipt] of lease.deliveries || []) {
+          const original = chat?.messages.find(m => m.id === receipt.originalReplyId);
+          const consumed = receipt.mode === 'steer'
+            ? chat?.messages.some(m => m.id === receipt.replyId && m.timeline?.some(step => step.id === 'native:'+inputId))
+            : chat?.messages.some(m => m.id === receipt.questionId && m.role === 'user' &&
+              m.queuedFrom === inputId && m.parentId === receipt.originalReplyId) &&
+              chat.messages.some(m => m.id === receipt.replyId && m.parentId === receipt.questionId);
+          const field = receipt.mode === 'steer' ? 'queuedSteer' : 'queuedFollowup';
+          if (consumed && original?.[field]?.id === inputId) {
+            const copy = {...original};
+            delete copy[field];
+            chat.messages = chat.messages.map(m => m === original ? copy : m);
+            consumedReceipts.push([lease,inputId]);
+          }
+        }
+        if (!lease.queueId) continue;
         const question = chat?.messages.find(m => m.queuedFrom === lease.queueId && m.role === 'user' &&
           m.parentId === lease.headId);
         const parent = chat?.messages.find(m => m.id === lease.headId);
@@ -103,34 +124,51 @@ class SharedConversations {
       if (equal(this.current,next)) return this.current;
       await this.file.write(next);
       this.current = await this.file.read(); // Return the durable image references.
+      for (const [lease,inputId] of consumedReceipts) lease.deliveries.delete(inputId);
       for (const edit of patch.edits) if (edit.remove) this.deleted.add(edit.id);
       this.onChanged(source,this.current);
       return this.current;
     });
   }
 
-  queue({chatId,replyId,action,queueId,text}) {
+  queue({chatId,replyId,action,queueId,text,mode},native) {
     return this.enqueue(async () => {
       const next = structuredClone(this.current);
       const chat = next.chats.find(c => c.id === chatId);
       const reply = chat?.messages.find(m => m.id === replyId && m.role === 'assistant');
       if (!reply) throw new Error('找不到此轮任务。');
       const lease = this.leases.get(chatId);
+      const field = mode === 'steer' ? 'queuedSteer' : 'queuedFollowup';
+      const queued = reply[field];
       if (action === 'add') {
-        if (reply.status !== 'pending' || !lease || lease.runId !== reply.pendingRunId)
+        if (reply.status !== 'pending' || !lease || lease.runId !== reply.pendingRunId || lease.cancelled)
           throw new Error('此轮已经结束，请直接发送下一条消息。');
-        if (reply.queuedFollowup) throw new Error('本轮已有排队消息。');
-        if (typeof text !== 'string' || !text.trim() || text.length > 32000)
-          throw new Error('排队消息需要 1 至 32000 个字符。');
-        reply.queuedFollowup = {id:randomUUID(),text:text.trim(),route:routeOf(chat)};
-      } else if (action === 'remove') {
-        if (!reply.queuedFollowup || reply.queuedFollowup.id !== queueId || lease?.queueId === queueId)
+        if (chat.harness === 'stepcode' && !Object.hasOwn(lease,'nativeQueue'))
+          throw new Error('正在确认 Step Code 的运行能力，请稍候。');
+        if (Boolean(lease.nativeQueue) !== Boolean(native) || (mode === 'steer' && !native))
+          throw new Error('当前运行的队列已经变化，请重新打开任务。');
+        if (queued) throw new Error('本轮已有同类排队消息。');
+        if (typeof text !== 'string' || (!text.trim() && !native?.images?.length) || text.length > 32000)
+          throw new Error('请输入文字或添加图片，文字最多 32000 个字符。');
+        reply[field] = {id:randomUUID(),text:text.trim(),route:routeOf(chat),
+          ...(native && {mode:'native'}),...(native?.images?.length && {attachments:native.images})};
+      } else if (action === 'remove' || action === 'restore') {
+        if (!queued || queued.id !== queueId || lease?.queueId === queueId ||
+            (queued.mode === 'native' && lease && !native?.rollback))
           throw new Error('排队消息已变化或正在发送。');
-        delete reply.queuedFollowup;
+        if (action === 'restore') {
+          const sameDraft = (chat.draft || '') === queued.text && equal(chat.draftFiles || [],queued.attachments || []);
+          const files = sameDraft ? chat.draftFiles || [] : [...(chat.draftFiles || []),...(queued.attachments || [])];
+          if (files.length > 5) throw new Error('取回后将超过五份附件，请先整理当前草稿。');
+          if (!sameDraft) chat.draft = [chat.draft,queued.text].filter(Boolean).join('\n');
+          if (files.length) chat.draftFiles = files;
+        }
+        delete reply[field];
       } else throw new Error('未知的排队操作。');
       await this.file.write(next);
-      this.current = next; this.onChanged(null,next);
-      return reply.queuedFollowup || null;
+      this.current = native?.images?.length ? await this.file.read() : next;
+      this.onChanged(null,this.current);
+      return this.current.chats.find(c => c.id === chatId).messages.find(m => m.id === replyId)[field] || null;
     });
   }
   reserve({runId,chatId,headId,queueId},owner) {
@@ -143,7 +181,7 @@ class SharedConversations {
       if (!chat || (chat.headId || null) !== (headId || null)) throw new Error('这段对话已有变化，请检查最新消息后再发送。');
       if (queueId != null) {
         const queued = chat.messages.find(m => m.id === headId)?.queuedFollowup;
-        if (!queued || queued.id !== queueId || !equal(queued.route,routeOf(chat)))
+        if (!queued || queued.mode === 'native' || queued.id !== queueId || !equal(queued.route,routeOf(chat)))
           throw new Error('排队消息或连接已变化，可将文字放回草稿后重新发送。');
       }
       this.leases.set(chatId,{owner,runId,queueId,headId});
@@ -167,7 +205,7 @@ class SharedConversations {
     for (const [id,lease] of this.leases) {
       if (lease.runId === runId && lease.owner === owner) {
         const chat = this.current?.chats.find(c => c.id === id);
-        if (queueId && chat?.messages.some(m => m.status === 'done' && m.queuedFollowup?.id === queueId)) {
+        if (queueId && chat?.messages.some(m => m.status === 'done' && m.queuedFollowup?.mode !== 'native' && m.queuedFollowup?.id === queueId)) {
           this.handoffs.set(queueId,owner);
         }
         this.leases.delete(id); return true;

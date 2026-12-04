@@ -206,7 +206,7 @@ contextBridge.exposeInMainWorld('cognix', {
   queueRun: request => ipcRenderer.invoke('run:queue',request),
   finishQueue: id => ipcRenderer.invoke('run:finish-queue',id),
   controlRun: (runId,action) => ipcRenderer.invoke('run:control',runId,action),
-  cancelRun: runId => ipcRenderer.invoke('run:cancel', runId),
+  cancelRun: (runId,replyId) => ipcRenderer.invoke('run:cancel', runId,replyId),
   onFlushState(listener) {
     ipcRenderer.on('state:flush', async (_event,token,purpose) => {
       let saved = false;

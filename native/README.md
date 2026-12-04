@@ -10,11 +10,13 @@ Electron 为每轮请求启动一个 Rust 进程。Rust 选择官方 CLI，设�
 | Codex 其他版本的 CLI／自定义供应商对话、自定义连接模型测试 | `codex exec --json --skip-git-repo-check -` | `exec resume --json --skip-git-repo-check <id> -` | 完成的助手消息 |
 | Gemini CLI | `gemini --output-format stream-json`，通过管道输入 | `--resume <id>` | 助手消息分块 |
 | Qwen Code | `qwen --output-format stream-json`，通过管道输入 | `--resume <id>` | 助手消息文本块与原生 `/goal` 的目标状态 |
-| Step Code | `step --mode json`，通过管道输入 | `--session <id>` | 文本增量或完成的助手消息 |
+| Step Code | 桌面聊天在 0.1.8 使用 `--mode rpc --include-live-events`；普通一次性文字运行使用 `--mode json` | `--session <id>` | 助手消息、工具事件、原生输入投递和扩展请求 |
 
 Codex 的实时检索与显式关闭分别使用 `web_search=live`、`web_search=disabled`。对 app-server，主进程在本轮的 `thread/start` 或 `thread/resume` 上传入配置。对 exec，Rust 桥接接受 `--web-search live` 或 `--web-search disabled`；省略时沿用 CLI 设置。0.117.0 的新线程还会登记 `cognix_read_page` 客户端工具。每次读取或页内定位都要通过主进程对本轮所选标签与当前授权的检查。MCP 的启停沿用对应连接的原生配置。
 
-原生 CLI 路线接受可选的 `--model <id>`。留空时采用 CLI 当前配置。桌面模型连接由主进程校验协议、提供商地址和所选模型，再交给对应的官方 CLI。ChatGPT 授权的目标固定为 OpenAI Responses，app-server 每轮使用当前账号的有效访问令牌。CogniX 仅采用明确返回的会话 ID 继续对话。Step Code 需要输出包含该 ID 的会话头才能使用原生恢复。
+原生 CLI 路线接受可选的 `--model <id>`。留空时采用 CLI 当前配置。桌面模型连接由主进程校验协议、提供商地址和所选模型，再交给对应的官方 CLI。ChatGPT 授权的目标固定为 OpenAI Responses，app-server 每轮使用当前账号的有效访问令牌。CogniX 仅采用明确返回的会话 ID 继续对话。Step RPC 通过 `get_state` 核对会话，JSON 入口从会话头读取 ID。
+
+Step 的 `steer` 和 `follow_up` 可携带原图。命令回执表示 Step 已接收；对应用户消息事件表示已经投递。桌面在后一个事件上分开追问及其回答。停止时先请求 `clear_queue`，确认清空后发送 `abort`。扩展的 `confirm`、`select`、`input`、`editor` 按各自请求 ID 回传答案或取消。协议依据为随包 `stepcode/docs/rpc.md`。
 
 选定推理强度后，Codex exec 使用原生的 `model_reasoning_effort`，app-server 使用 `turn/start.effort`，Step Code 使用 `--thinking`。Qwen Code 读取本次进程的设置文件，保留更高优先级的管理策略。Gemini CLI 0.71.1 使用自身默认值。受管 CLI 更新时，`verify-cli <id>` 可在切回随包或系统版本前验证候选程序能够启动。
 

@@ -6,7 +6,7 @@ const {hash,missingChatImage} = require('./backup-format.cjs');
 const {catalogFor,cleanCatalog,insertCatalog} = require('./backup-catalog.cjs');
 const {maxBody} = require('./chat-vault-crypto.cjs');
 
-const filesOf=chat=>[...(chat.draftFiles || []),...chat.messages.flatMap(m=>m.attachments || [])];
+const {chatAttachments:filesOf} = require('./chat-attachments.cjs');
 const artifactIds=chat=>new Set(chat.messages.flatMap(m=>(m.artifacts || []).map(a=>a.id)));
 const has=(db,table)=>Boolean(db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?").get(table));
 

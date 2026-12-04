@@ -7,6 +7,7 @@ const os = require('node:os');
 const fs = require('node:fs/promises');
 const {ConversationFile} = require('./storage.cjs');
 const {SharedConversations} = require('./shared-conversations.cjs');
+const {StepInputs} = require('./step-inputs.cjs');
 const {diff,acknowledgedDraftImages,asReferences,rebase} = require('../renderer/conversation-sync.js');
 
 const image = {kind:'image',name:'draft.png',mime:'image/png',format:'png',
@@ -24,6 +25,55 @@ const change = (base,edit) => {
   const copy = structuredClone(base); edit(copy);
   return diff(base,copy);
 };
+
+test('Step receipts bind delivery to one answer and preserve undelivered images across restart', async t => {
+  const {shared,file} = await setup(t,[{...chat('step'),harness:'stepcode'}]);
+  await shared.reserve({runId:'run',chatId:'step',headId:null},1);
+  await shared.commit(change(await shared.read(),s => {
+    const c=s.chats[0]; c.headId='first';
+    c.messages.push({id:'first',parentId:null,role:'assistant',status:'pending',pendingRunId:'run',timeline:[]});
+  }),{source:1});
+  const inputs=new StepInputs(shared,{chatId:'step'},shared.leases.get('step'),'first');
+  inputs.event({type:'capabilities',nativeQueue:true,controlImages:true});
+  const command={type:'follow_up',replyId:'first',text:'follow',images:[image]};
+  await assert.rejects(inputs.submit({...command,text:'/rejected'},async op => {
+    inputs.event({type:'nativeDropped',mode:op.type,inputId:op.inputId});
+    throw new Error('upstream refused');
+  }),/upstream refused/);
+  assert.equal((await shared.read()).chats[0].messages[0].queuedFollowup,undefined);
+  let sent;
+  await inputs.submit(command,async action => {sent=action;});
+  const original=(await shared.read()).chats[0].messages[0];
+  assert.equal(sent.images[0].imageHash,original.queuedFollowup.attachments[0].imageHash);
+  assert.equal((await file.loadImage(sent.images[0])).dataUrl,image.dataUrl);
+  assert.equal(inputs.event({type:'nativeQueued',inputId:sent.inputId,mode:'follow_up'}).replyId,'first');
+  assert.equal(inputs.event({type:'nativeDelivery',inputId:sent.inputId,mode:'steer'}),null);
+  const delivery=inputs.event({type:'nativeDelivery',inputId:sent.inputId,mode:'follow_up'});
+  assert.notEqual(delivery.replyId,'first');
+  assert.equal(inputs.event({type:'nativeDelivery',inputId:sent.inputId,mode:'follow_up'}),null);
+  await assert.rejects(inputs.submit(command,async () => {}),/所属/);
+  const after=await shared.commit(change(await shared.read(),s => {
+    const c=s.chats[0],m=c.messages[0];
+    m.status='done';delete m.pendingRunId;
+    c.messages.push({id:delivery.questionId,parentId:m.id,role:'user',text:delivery.text,
+      queuedFrom:sent.inputId,attachments:delivery.attachments},
+      {id:delivery.replyId,parentId:delivery.questionId,role:'assistant',status:'pending',pendingRunId:'run'});
+    c.headId=delivery.replyId;
+  }),{source:1});
+  assert.equal(after.chats[0].messages[0].queuedFollowup,undefined);
+  await inputs.submit({type:'steer',replyId:delivery.replyId,text:'keep',images:[image]},async op => {sent=op;});
+  const recovery={chatId:'step',mode:'steer',replyId:delivery.replyId,action:'restore',queueId:sent.inputId};
+  await assert.rejects(shared.queue(recovery),/正在发送/);
+  const restarted=new SharedConversations(file);
+  const latest=(await restarted.read()).chats[0].messages.at(-1);
+  assert.equal(latest.status,'cancelled');
+  assert.equal(latest.queuedSteer.text,'keep');
+  await restarted.queue(recovery);
+  const saved=(await restarted.read()).chats[0];
+  assert.equal(saved.messages.at(-1).queuedSteer,undefined);
+  assert.equal(saved.draft,'keep');
+  assert.equal((await file.loadImage(saved.draftFiles[0])).dataUrl,image.dataUrl);
+});
 
 test('simultaneous windows retain edits, draft images, branches and main selection after restart', async t => {
   const {file,shared,data} = await setup(t,[chat('a'),chat('b')]);

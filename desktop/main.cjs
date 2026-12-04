@@ -23,6 +23,7 @@ const {createChatGPTOAuth} = require('./chatgpt-oauth.cjs');
 const {WorkspaceWindows} = require('./workspace-windows.cjs');
 const {ClientMaintenance} = require('./maintenance.cjs');
 const {SharedConversations} = require('./shared-conversations.cjs');
+const {StepInputs} = require('./step-inputs.cjs');
 const {SystemNavigation,parseLaunchArgs,parseDeepLink} = require('./system-navigation.cjs');
 const {WorkspaceReviews} = require('./workspace-review.cjs');
 const {WorkspaceTerminals} = require('./workspace-terminal.cjs');
@@ -633,8 +634,14 @@ function installHandlers() {
     };
     if (windows.exiting || shared.wasCancelled(request.runId)) {emit({type:'cancelled'}); return;}
     let cancelled = false;
+    let stepInputs;
     const starting = (async () => {
       const chat = (await shared.read()).chats.find(item => item.id === request.chatId);
+      if (request.harness === 'stepcode') {
+        const reply = chat?.messages.find(m => m.pendingRunId === request.runId && m.status === 'pending');
+        if (!reply) throw new Error('未找到需要运行的 Step Code 回答。');
+        stepInputs = new StepInputs(shared,request,shared.leases.get(request.chatId),reply.id);
+      }
       const cwd = await projects.runDirectory(chat?.sideChat ? chat : request, workspace);
       const connection = await connectionFor(request);
       if (cancelled) {emit({type:'cancelled'}); return;}
@@ -644,18 +651,32 @@ function installHandlers() {
         paths.browserTool = turnPageAccess(browser,{ownerId:entry.id,chatId:request.chatId},request.browserTool,
           () => !cancelled && !windows.exiting && shared.owned(request.runId,entry.id,request.chatId));
       } else if (request.browserTool) throw new Error('此智能体未接入内置网页工具。');
-      const outputs = new TurnOutputs(cwd);
+      let outputs = new TurnOutputs(cwd);
       // Capture the user's existing index and worktree before starting the CLI.
       // A tracking failure must allow the conversation to continue.
-      const review = await reviews.begin(cwd,request).catch(() => null);
+      let review = await reviews.begin(cwd,request).catch(() => null);
       if (cancelled) {
         await reviews.finish(review,[],'cancelled').catch(() => {});
         emit({type:'cancelled',reviewId:review?.id});return;
       }
       paths.env.COGNIX_OUTPUT_DIR = outputs.outputDirectory;
       paths.interactiveCodex = true;
+      paths.interactiveStep = Boolean(stepInputs);
       let terminal;
-      const receive = event => {
+      async function finishSegment(last,changes,outcome) {
+        let files;
+        try { files = await artifacts.finish(last); }
+        catch { files = {artifactNote:'本轮成果清单未能保存。'}; }
+        const result = turnResult(outcome,files);
+        try {
+          await reviews.finish(changes,last.observed.values(),result.type);
+          if (changes && (changes.body.files.length || changes.body.prior.length)) result.reviewId = changes.id;
+          if (!changes) result.artifactNote = [result.artifactNote,'未能取得运行前的工作区基线。'].filter(Boolean).join(' ');
+        } catch { result.artifactNote = [result.artifactNote,'本轮代码审阅记录未能保存。'].filter(Boolean).join(' '); }
+        return result;
+      }
+      let boundary;
+      const processEvent = event => {
         if (request.harness === 'gemini' && event.type === 'error' &&
             /not running in a trusted directory|workspace (?:is )?not trusted/i.test(event.message || '')) {
           event = {...event,message:'Gemini CLI 尚未信任当前工作目录。在「智能体管理」中打开 Gemini 官方 CLI，在该目录确认信任后重试。'};
@@ -670,6 +691,27 @@ function installHandlers() {
           emit(event);
           if (event.type === 'request') void notify(event.kind === 'question' ? 'question' : 'approval').catch(() => {});
         }
+      };
+      const receive = raw => {
+        const event = stepInputs ? stepInputs.event(raw) : raw;
+        if (!event) return;
+        if (stepInputs?.lease.nativeQueue) event.replyId ||= stepInputs.replyId;
+        if (event.type === 'nativeDelivery' && event.mode === 'follow_up') {
+          const previous = outputs, next = new TurnOutputs(cwd);
+          // The existing Step process retains its output directory. Split the
+          // watcher and timestamp range at the actual user-message boundary.
+          previous.stopWatching();
+          next.outputDirectory = previous.outputDirectory;
+          next.watch();
+          next.directoryFrom = previous.directoryUntil = next.startedNs;
+          boundary = Promise.resolve(boundary).then(async () => {
+            const result = await finishSegment(previous,review,event.previousResult || {type:'done'});
+            outputs = next;
+            review = await reviews.begin(cwd,{...request,runId:event.replyId}).catch(() => null);
+            emit({...event,previousResult:result});
+          });
+        } else if (boundary) boundary = boundary.then(() => processEvent(event));
+        else processEvent(event);
       };
       let child;
       outputs.watch();
@@ -688,15 +730,8 @@ function installHandlers() {
         throw error;
       }
       const closed = child.closed.catch(() => { terminal = {type:'error',message:'智能体进程意外结束。'}; }).then(async () => {
-        let files;
-        try { files = await artifacts.finish(outputs); }
-        catch { files = {artifactNote:'本轮成果清单未能保存。'}; }
-        const result = turnResult(terminal || {type:'error',message:'智能体进程已结束，未返回完成状态。'}, files);
-        try {
-          await reviews.finish(review,outputs.observed.values(),result.type);
-          if (review && (review.body.files.length || review.body.prior.length)) result.reviewId = review.id;
-          if (!review) result.artifactNote = [result.artifactNote,'未能取得运行前的工作区基线。'].filter(Boolean).join(' ');
-        } catch { result.artifactNote = [result.artifactNote,'本轮代码审阅记录未能保存。'].filter(Boolean).join(' '); }
+        await boundary;
+        const result = await finishSegment(outputs,review,terminal || {type:'error',message:'智能体进程已结束，未返回完成状态。'});
         emit(result);
         if (result.type === 'done' || result.type === 'error') {
           maintenance.note('turn',request,result.type === 'error' ? result.message : null);
@@ -709,8 +744,17 @@ function installHandlers() {
       async control(action) {
         const turn = await starting;
         if (cancelled || windows.exiting || !turn?.control) throw new Error('当前任务无法接收此操作。');
+        if (stepInputs?.lease.nativeQueue) {
+          stepInputs.check(action.replyId);
+          if (['steer','follow_up'].includes(action.type)) return stepInputs.submit(action,op => turn.control(op));
+        } else if (action.type === 'respond' && stepInputs) {
+          stepInputs.check(action.replyId);
+        } else if (action.type === 'follow_up' || action.images?.length || action.decision === 'cancel')
+          throw new Error('当前运行不支持此原生输入。');
         await turn.control(action);
         if (action.type === 'steer') emit({type:'steered',text:action.text});
+      }, checkTarget(replyId) {
+        if (replyId && stepInputs?.lease.nativeQueue) stepInputs.check(replyId);
       }, async stop() {
       cancelled = true;
       const turn = await starting;
@@ -727,16 +771,17 @@ function installHandlers() {
   handle('run:control', (runId, action) => {
     const run = runs.get(runId);
     if (!run || shared.wasCancelled(runId)) throw new Error('任务已停止或结束。');
-    if (action?.type === 'steer') {
-      if (typeof action.text !== 'string' || !action.text.trim() || action.text.length > 8000)
-        throw new Error('引导消息需要 1 至 8000 个字符。');
-      return run.control({type:'steer',text:action.text.trim()});
+    if (['steer','follow_up'].includes(action?.type)) {
+      if (typeof action.text !== 'string' || (!action.text.trim() && !action.images?.length) ||
+          action.text.length > (action.type === 'steer' ? 8000 : 32000)) throw new Error('运行输入无效。');
+      return run.control({type:action.type,text:action.text.trim(),replyId:action.replyId,images:action.images});
     }
     if (action?.type !== 'respond' || typeof action.requestId !== 'string' ||
-        !['allow','deny','answer'].includes(action.decision)) throw new Error('任务答复无效。');
-    return run.control({type:'respond',requestId:action.requestId,decision:action.decision,answers:action.answers});
+        !['allow','deny','answer','cancel'].includes(action.decision)) throw new Error('任务答复无效。');
+    return run.control({type:'respond',requestId:action.requestId,replyId:action.replyId,decision:action.decision,answers:action.answers});
   });
-  handle('run:cancel', runId => {
+  handle('run:cancel', (runId,replyId) => {
+    runs.get(runId)?.checkTarget(replyId);
     shared.requestCancel(runId);
     return runs.get(runId)?.stop();
   });

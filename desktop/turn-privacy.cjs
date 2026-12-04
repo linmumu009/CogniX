@@ -30,7 +30,7 @@ function createTurnPrivacy(relay,initialSecret) {
   }
   function display(object) {
     for (const [key,value] of Object.entries(object)) {
-      if (typeof value === 'string' && ['message','text','detail','title','header','question','label','description'].includes(key)) {
+      if (typeof value === 'string' && ['message','text','detail','title','header','question','label','description','previousNote','placeholder'].includes(key)) {
         object[key] = filter(value);
       } else if (value && typeof value === 'object') display(value);
     }
@@ -43,7 +43,7 @@ function createTurnPrivacy(relay,initialSecret) {
       if (text) relay({...event,text});
       return;
     }
-    if (tail && ['done','cancelled','error'].includes(event.type)) {
+    if (tail && (['done','cancelled','error'].includes(event.type) || event.type === 'nativeDelivery' && event.mode === 'follow_up')) {
       const last = tail; tail = '';relay({type:'delta',text:filter(last)});
     }
     if (event.type === 'fileChange') {

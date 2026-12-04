@@ -45,6 +45,13 @@
 - **无障碍与尺寸**。采样的新建对话、正文和已启用表单在高对比度下达到 7:1。减少动效时实测共用按钮的颜色过渡被抑制。主窗以 750 px 内容宽度及 130% 界面缩放检查设置表单，Mini 用同一档字号检查输入、发送和命令面板入口仍在视口内。测试使用应用的高对比度选项和 Electron 媒体模拟，Windows 原生对比度主题和实体读屏器未在本项操作。
 - **复跑**。安装 Playwright 后运行 `node scripts/verify-preference-appearance.cjs --screenshots`，也可按 README 指定 `COGNIX_PLAYWRIGHT_ROOT`。截图写到 `build/visual-v01/`，涵盖深浅主题下的同一对话和表单、选中与焦点并存、悬停及按下，以及高对比度窄窗和 Mini。[验收脚本](../scripts/verify-preference-appearance.cjs)
 
+## V02 主窗口、顶栏、标签与分屏验收
+
+- **参考实见**。安装包随附的 macOS 演示显示，窗口控件、短标题和右侧工具入口共用紧凑的顶区，顶栏与正文由细线分隔。另从本机 Windows 26.1123.13983.0 安装包复核了 `webview/detached-window.html`、`appShell.tabs.dragNewWindowCue` 和 `threadWorkspace.tab.restoreSplitView`。它们印证独立标签与分屏还原入口，当前个人账号的窗口位置和动画未采样。
+- **CogniX 实测**。在独立 Windows 档案打开网页引用并在右栏阅读摘录，用鼠标拖动分隔线、方向键微调，验证全宽与还原保留宽度。以 1240 和 760 CSS 像素检查分屏和窄窗预览互换。Esc 关闭预览并将焦点归还到原引用。已有 Markdown、HTML 成果预览及另存流程通过回归。
+- **标签与窗控**。将三枚标签中间的一枚拖入独立窗口，再用键盘停靠回去，保留标签 ID、相邻顺序和草稿。长标题有省略处理与完整悬停标题。标签圆点表示仍有未发送草稿。Windows 主窗和独立窗使用 Electron 原生窗控覆盖区域，验收核对了标签按钮和拖动留白与其边界。另检查深浅主题和 130% 缩放。截图只含应用渲染区，物理多屏、系统贴靠菜单和原生按钮的鼠标触发未实测。[Electron 窗口标题栏](https://www.electronjs.org/docs/latest/tutorial/custom-title-bar)
+- **复跑**。执行 `node scripts/verify-workspace-frame.cjs --screenshots`。截图写入 `build/visual-v02/`，含分屏、全宽、窄窗、拖出和停靠后的画面。[验收脚本](../scripts/verify-workspace-frame.cjs)
+
 ## 跨部分验收
 
 | 连续场景 | 每个部分负责的画面 |

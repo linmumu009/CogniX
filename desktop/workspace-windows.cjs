@@ -3,6 +3,8 @@
 const {randomUUID} = require('node:crypto');
 const {JsonFile} = require('./storage.cjs');
 
+const captionHeight = 38;
+
 // Each workspace has its own renderer and selection. Quick Chat and Mini
 // share one renderer so switching presentation never restarts a turn.
 class WorkspaceWindows {
@@ -32,7 +34,13 @@ class WorkspaceWindows {
   }
 
   info(entry) {
-    return {kind:entry.kind,windowKey:entry.key,initialChatId:entry.initial || null};
+    return {kind:entry.kind,windowKey:entry.key,initialChatId:entry.initial || null,detachedTab:entry.detached?.tab};
+  }
+
+  caption(entry,dark,contrast) {
+    if (!entry.overlay || entry.win.isDestroyed()) return;
+    const symbolColor = contrast ? (dark ? '#ffffff' : '#000000') : (dark ? '#ebeeec' : '#293330');
+    entry.win.setTitleBarOverlay({height:captionHeight,color:'#00000000',symbolColor});
   }
 
   ready(entry) {
@@ -45,6 +53,7 @@ class WorkspaceWindows {
     // subscription. Pull the current snapshot before handling new navigation.
     entry.win.webContents.send('state:changed');
     for (const action of entry.queue.splice(0)) this.navigate(entry,action);
+    entry.tabReady?.(true);
   }
 
   navigate(entry,action) {
@@ -80,14 +89,14 @@ class WorkspaceWindows {
     this.pinCompact(entry);
   }
 
-  show(kind = 'main', action) {
+  show(kind = 'main', action, detached) {
     if (this.exiting) return;
     const compact = kind === 'quick' || kind === 'mini';
     const key = compact ? 'quick' : kind === 'window' ? randomUUID() : 'main';
     let entry = this.byKey(key);
     if (!entry) {
       const initial = action?.type === 'chat' ? action.chatId : this.view[key] || null;
-      entry = this.create(key,kind,initial);
+      entry = this.create(key,kind,initial,detached);
       if (action?.type === 'chat') action = null; // Consumed once via initialChatId at boot.
       if (!action && compact && !initial) action = {type:'new'};
     } else if (entry.kind !== kind && compact) {
@@ -105,20 +114,22 @@ class WorkspaceWindows {
     return entry;
   }
 
-  create(key,kind,initial) {
+  create(key,kind,initial,detached) {
     const compact = key === 'quick', mini = kind === 'mini';
+    const overlay = !compact && this.platform === 'win32';
     const win = new this.BrowserWindow({
       title:compact ? (mini ? 'CogniX Mini' : 'CogniX Quick Chat') : 'CogniX',
       icon:require('./windows-entries.cjs').iconFile,
       width:mini ? 440 : compact ? 650 : 1250, height:mini ? 380 : compact ? 595 : 850,
       minWidth:mini ? 340 : compact ? 420 : 720, minHeight:mini ? 290 : compact ? 400 : 540,
       alwaysOnTop:compact, backgroundColor:'#f9f9f7',autoHideMenuBar:true,show:false,
+      ...(overlay && {titleBarStyle:'hidden',titleBarOverlay:{height:captionHeight,color:'#00000000',symbolColor:'#293330'}}),
       webPreferences:{preload:this.preload,contextIsolation:true,sandbox:true,
         nodeIntegration:false,webSecurity:true,webviewTag:false,backgroundThrottling:false},
     });
     const contents = win.webContents;
     const id = contents.id;
-    const entry = {id,key,kind,win,initial,selected:initial,ready:false,painted:false,pendingShow:false,queue:[],closing:false,flush:null};
+    const entry = {id,key,kind,win,initial,detached,overlay,selected:initial,ready:false,painted:false,pendingShow:false,queue:[],closing:false,flush:null};
     this.entries.set(id,entry);
     this.pinCompact(entry);
     contents.setWindowOpenHandler(() => ({action:'deny'}));
@@ -151,11 +162,45 @@ class WorkspaceWindows {
     });
     win.on('closed', () => {
       entry.flush?.finish(false);
+      entry.tabReady?.(false);
+      entry.tabDock?.finish(false);
       this.entries.delete(id);
       this.onClose(entry);
     });
     win.loadURL(this.url).catch(() => { if (!win.isDestroyed()) win.destroy(); });
     return entry;
+  }
+
+  waitForTabReady(entry) {
+    if (entry.ready) return Promise.resolve(true);
+    return new Promise(resolve => {
+      const timer = setTimeout(() => entry.tabReady(false),10000);
+      entry.tabReady = ok => {clearTimeout(timer);entry.tabReady = null;resolve(ok);};
+    });
+  }
+
+  returnTab(source,tab) {
+    const origin = source.detached;
+    const parent = this.byKey(origin.origin) || this.show('main');
+    if (parent.tabDock || parent.win.isDestroyed()) throw new Error('原窗口正在处理另一个标签，请重试。');
+    return new Promise(resolve => {
+      const token = randomUUID();
+      const timer = setTimeout(() => finish(false),10000);
+      function finish(ok) {
+        clearTimeout(timer);
+        parent.tabDock = null;
+        resolve(ok);
+      }
+      parent.tabDock = {token,finish};
+      this.navigate(parent,{type:'dockTab',token,tab,index:origin.index,before:origin.before,after:origin.after});
+    }).then(ok => {
+      if (ok && !parent.win.isDestroyed()) {
+        parent.closing = false;
+        parent.pendingShow = true;
+        this.present(parent);
+      }
+      return ok;
+    });
   }
 
   hide(entry) {

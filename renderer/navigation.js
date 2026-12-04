@@ -2,6 +2,7 @@
 
 (() => {
   let view, tabs = [], current = '', published = '', previousDrawing = '', booted = false, translateCommands;
+  let movingTab = false;
   const compact = () => view?.kind === 'quick' || view?.kind === 'mini';
   const storageKey = () => 'cognix.navigation.v1.' + view.windowKey;
   const tab = () => tabs.find(item => item.key === current);
@@ -74,6 +75,98 @@
     } else { persistTabs(); sync(); }
   }
 
+  async function moveTab(key, docking = false) {
+    if (movingTab || compact()) return;
+    const index = tabs.findIndex(item => item.key === key);
+    const item = tabs[index];
+    const conversation = chat(currentId(item));
+    if (!conversation) return;
+    if (activeIn(conversation.id) || jobsFor(conversation).length) {
+      notice(t('请等待当前回复或附件导入结束，再移动标签。','Wait for the reply or attachment import before moving this tab.'));
+      return;
+    }
+    movingTab = true;
+    $('windowTabs').dataset.moving = 'true';
+    try {
+      const moved = await native().action({type:docking ? 'dockTab' : 'detachTab',tab:item,index,
+        before:tabs[index-1]?.key,after:tabs[index+1]?.key});
+      if (!moved) return;
+      if (docking) view.detachedTab = null;
+      if (!tabs.some(tab => tab.key === key)) return;
+      if (tabs.length === 1) {
+        if (view.kind === 'window') return await desktopAction('hide',false);
+        tabs = [];current = '';
+        fresh();
+      } else closeTab(key);
+    } finally {
+      movingTab = false;
+      delete $('windowTabs').dataset.moving;
+      drawTabs();
+    }
+  }
+
+  async function dockTab(route) {
+    let accepted = false;
+    try {
+      if (compact() || !await window.CognixShared.refresh()) return;
+      const id = currentId(route.tab);
+      if (!chat(id) || window.CognixVault.has(id)) return;
+      tabs = tabs.filter(item => item.key !== route.tab.key && currentId(item) !== id);
+      const following = tabs.findIndex(item => item.key === route.after);
+      const previous = tabs.findIndex(item => item.key === route.before);
+      const index = following >= 0 ? following : previous >= 0 ? previous + 1 : route.index;
+      tabs.splice(index,0,route.tab);
+      pickTab(route.tab.key);
+      $('tabList').querySelector('[aria-selected=true]')?.focus({preventScroll:true});
+      accepted = true;
+    } finally {await native().action({type:'tabDockReceipt',token:route.token,ok:accepted});}
+  }
+
+  function dragTab(select,item) {
+    let start, suppressClick = false;
+    select.addEventListener('click',event => {
+      if (!suppressClick || event.detail === 0) return;
+      suppressClick = false;
+      event.stopImmediatePropagation();
+    },true);
+    select.addEventListener('pointerdown',event => {
+      suppressClick = false;
+      if (event.button !== 0 || movingTab || view.detachedTab?.key === item.key) return;
+      start = {id:event.pointerId,x:event.clientX,y:event.clientY,armed:false};
+      select.setPointerCapture(event.pointerId);
+    });
+    function outside(event) {
+      const bar = $('windowTabs').getBoundingClientRect();
+      return event.clientY > bar.bottom + 18 || event.clientY < bar.top - 18 ||
+        event.clientX < bar.left - 22 || event.clientX > bar.right + 22;
+    }
+    select.addEventListener('pointermove',event => {
+      if (!start || event.pointerId !== start.id) return;
+      start.armed = Math.hypot(event.clientX-start.x,event.clientY-start.y) > 18 && outside(event);
+      const hint = $('tabDragHint');
+      hint.textContent = t('松开以移到独立窗口','Release to move into a separate window');
+      hint.hidden = !start.armed;
+    });
+    function reset() {start = null;$('tabDragHint').hidden = true;}
+    select.addEventListener('lostpointercapture',reset);
+    select.addEventListener('keydown',event => {
+      if (!start || event.key !== 'Escape') return;
+      event.preventDefault();
+      suppressClick = true;
+      if (select.hasPointerCapture(start.id)) select.releasePointerCapture(start.id);
+      reset();
+    });
+    select.addEventListener('pointerup',event => {
+      if (!start || event.pointerId !== start.id) return;
+      const detached = start.armed && outside(event);
+      reset();
+      if (detached) {
+        suppressClick = true;
+        void run(() => moveTab(item.key))();
+      }
+    });
+  }
+
   function fresh(options = {}, addTab = false) {
     if (window.CognixPrivacy?.settings.historyEnabled === false) return window.CognixTemporary.open();
     const old = selected();
@@ -111,6 +204,7 @@
     view.kind = kind;
     document.documentElement.dataset.windowKind = kind;
     $('windowTabs').hidden = compact();
+    document.documentElement.toggleAttribute('data-native-caption',Boolean(navigator.windowControlsOverlay?.visible));
     if (compact()) {
       $('canvas').removeAttribute('role');$('canvas').removeAttribute('aria-labelledby');
     } else $('canvas').setAttribute('role','tabpanel');
@@ -120,21 +214,36 @@
     $('companionMode').title = kind === 'mini' ? t('展开为 Quick Chat') : t('切换到 Mini');
   }
   function drawTabs() {
+    if (!view || compact()) return;
     const list = $('tabList');
-    const signature = JSON.stringify([current,document.documentElement.lang,tabs.map(item => [item.key,currentId(item),chat(currentId(item))?.title])]);
+    const info = tabs.map(item => {
+      const id = currentId(item), conversation = chat(id);
+      const title = !conversation || (!conversation.messages.length && conversation.title === '新对话') ?
+        t('新对话','New chat') : conversation.title;
+      return {item,title,draft:Boolean(conversation && (conversation.draft || files(conversation).length || jobsFor(conversation).length))};
+    });
+    $('dockTab').hidden = view.detachedTab?.key !== current;
+    const signature = JSON.stringify([current,document.documentElement.lang,info]);
     if (signature === previousDrawing) return;
     previousDrawing = signature;
     const focused = document.activeElement?.closest('[role=tab]')?.dataset.key;
     list.replaceChildren();
-    for (const item of tabs) {
-      const title = chat(currentId(item))?.title || '新对话';
+    for (const {item,title,draft} of info) {
       const holder = element('div','workspace-tab');
       holder.classList.toggle('chosen',item.key === current);
-      const select = button(title,'tab-trigger',() => pickTab(item.key));
+      const select = button('','tab-trigger',() => pickTab(item.key));
+      select.append(element('span','tab-caption',title));
       select.dataset.key = item.key; select.id = 'cognix-tab-'+item.key;
       select.setAttribute('role','tab'); select.setAttribute('aria-selected',String(item.key === current));
       select.setAttribute('aria-controls','canvas'); select.tabIndex = item.key === current ? 0 : -1;
       select.title = title;
+      if (draft) {
+        select.setAttribute('aria-description',t('有未发送的草稿','Has an unsent draft'));
+        const dot = element('span','tab-draft');
+        dot.setAttribute('aria-hidden','true');
+        select.append(dot);
+      }
+      dragTab(select,item);
       const close = iconButton('x',t('关闭标签','Close tab')+' · '+title,'tab-close',() => closeTab(item.key));
       if (item.key !== current) close.tabIndex = -1;
       holder.addEventListener('auxclick',event => {
@@ -195,6 +304,7 @@
     if (route.type === 'mode') {setKind(route.kind);sync();return;}
     if (route.type === 'missing') {notice(t('此对话已删除，或未保存在本机。'));return;}
     if (route.type === 'settings') {settings();return;}
+    if (route.type === 'dockTab') return dockTab(route);
     if (route.type === 'focus') {
       if (!document.querySelector('dialog[open]')) $('prompt').focus();
       return;
@@ -245,7 +355,9 @@
       ['隐藏当前窗口','',() => desktopAction('hide',false)],
       ['退出 CogniX','关闭所有窗口',() => desktopAction('quit',false)],
     ];
-    if (!compact()) items.splice(3,0,['新建标签页','Ctrl+T',freshTab],['关闭当前标签页','Ctrl+W',() => closeTab()]);
+    if (!compact()) items.splice(3,0,['新建标签页','Ctrl+T',freshTab],['关闭当前标签页','Ctrl+W',() => closeTab()],
+      view.detachedTab?.key === current ? ['停靠回原窗口','Dock in original window',() => moveTab(current,true)] :
+        ['将标签移到独立窗口','Move tab to separate window',() => moveTab(current)]);
     if (historyIndex(-1) >= 0) items.push(['后退','Alt+←',() => travel(-1)]);
     if (historyIndex(1) >= 0) items.push(['前进','Alt+→',() => travel(1)]);
     openModal(t('命令面板'),body => {
@@ -309,6 +421,10 @@
     $('navBack').onclick = () => travel(-1);
     $('navForward').onclick = () => travel(1);
     $('newTab').onclick = freshTab;
+    $('dockTab').onclick = run(() => moveTab(current,true));
+    navigator.windowControlsOverlay?.addEventListener('geometrychange',() => {
+      document.documentElement.toggleAttribute('data-native-caption',navigator.windowControlsOverlay.visible);
+    });
     $('openInMain').onclick = run(() => desktopAction('main'));
     $('companionMode').onclick = run(() => desktopAction(view.kind === 'mini' ? 'quick' : 'mini'));
     for (const b of $('sceneNav').children) b.onclick = () => startScene(b.dataset.scene);
@@ -344,6 +460,10 @@
     window.CognixPreferences.apply(view.settings);
     wireNavigation();setKind(view.kind);
     restoreTabs();
+    if (view.detachedTab && chat(currentId(view.detachedTab))) {
+      tabs.push(view.detachedTab);
+      current = view.detachedTab.key;
+    }
     const initial = view.initialChatId || currentId(tab());
     // A new companion's first 'new' event owns its separate conversation.
     // Do not publish the primary window's temporary selection during startup.
@@ -369,5 +489,5 @@
     fresh({title:preset.name,draft:preset.prompt,harness:preset.harness,projectId:current?.projectId,
       cwd:current?.cwd,scene:current?.scene},!compact());
   }
-  window.CognixNavigation = {boot,sync,startPreset,openConversation};
+  window.CognixNavigation = {boot,sync,startPreset,openConversation,refreshTabs:drawTabs};
 })();

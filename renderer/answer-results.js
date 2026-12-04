@@ -3,6 +3,7 @@
 (() => {
   const t = window.CognixI18n?.t || (text => text);
   let currentPreview = null;
+  let previewWidth = .44;
   const deliveryFolder = /^\.cognix-output\/[\da-f-]{36}\//i;
 
   function webAddress(raw) {
@@ -13,7 +14,7 @@
     } catch { return null; }
   }
 
-  function showWeb(url, title, excerpt, chat) {
+  function showWeb(url, title, excerpt, chat, message, opener) {
     openModal(t('网页来源','Web source'), body => {
       const status = element('p','form-error');
       status.setAttribute('role','alert');
@@ -28,6 +29,14 @@
       });
       const actions = element('div','dialog-actions');
       actions.append(button(t('取消','Cancel'),'dialog-btn',closeModal),open);
+      if (chat && message) actions.prepend(button(t('在右侧查看','View in side panel'),'dialog-btn',() => {
+        closeModal();
+        const {body,toolbar,feedback} = previewFrame(chat,message,{name:title,path:url.href},opener);
+        body.append(element(excerpt ? 'pre' : 'p',excerpt ? 'attachment-text' : 'answer-preview-note',
+          excerpt || t('打开原网页阅读全文。','Open the source page to read the full text.')));
+        toolbar.append(button(t('打开网页','Open web page'),'dialog-btn',() =>
+          api.openSource(url.href).catch(error => {feedback.textContent = cleanError(error);})));
+      }));
       if (window.CognixResearch && chat) {
         const live = button(t('在内置浏览器查看','View in built-in browser'),'dialog-btn',async () => {
           live.disabled = true;
@@ -124,15 +133,21 @@
 
   function closePreview(restoreFocus = true) {
     if (!currentPreview) return;
-    const {pane,messageId,artifactId,opener} = currentPreview;
+    const {pane,messageId,artifactId,opener,divider,observer,events} = currentPreview;
     currentPreview = null;
+    events.abort();
+    observer.disconnect();
+    divider.remove();
     pane.remove();
-    $('canvas').classList.remove('answer-preview-open');
+    const canvas = $('canvas');
+    canvas.classList.remove('answer-preview-open');
+    delete canvas.dataset.previewMode;
+    for (const content of [$('thread'),canvas.querySelector('.compose-area')]) content.inert = false;
     if (!restoreFocus) return;
     const row = document.getElementById('message-' + messageId);
-    const replacement = [...(row?.querySelectorAll('[data-artifact-id]') || [])]
-      .find(node => node.dataset.artifactId === artifactId);
-    (opener.isConnected ? opener : replacement || $('thread')).focus({preventScroll:true});
+    const replacement = [...(row?.querySelectorAll('[data-artifact-id],.answer-citation,.answer-source,.answer-link') || [])]
+      .find(node => artifactId ? node.dataset.artifactId === artifactId : node.title && node.title === opener?.title);
+    (opener?.isConnected ? opener : replacement || $('thread')).focus({preventScroll:true});
   }
 
   function previewBody(snapshot) {
@@ -158,11 +173,17 @@
     pane.setAttribute('aria-labelledby','answerPreviewTitle');
     const title = element('h2','',item.name);
     title.id = 'answerPreviewTitle';
+    title.title = item.name;
     title.tabIndex = -1;
     const heading = element('div','answer-preview-head');
     const close = iconButton('x',t('关闭预览','Close preview'),'icon-btn',() => closePreview());
     const refresh = iconButton('refresh',t('刷新','Refresh'),'icon-btn',onRefresh);
-    heading.append(title,refresh,close);
+    refresh.hidden = !onRefresh;
+    let full = false;
+    const expand = iconButton('expand',t('展开为全宽','Expand to full width'),'icon-btn',() => {full = !full; layout();});
+    expand.id = 'expandAnswerPreview';
+    expand.setAttribute('aria-controls',pane.id);
+    heading.append(title,refresh,expand,close);
     const location = element('p','answer-preview-path',item.path);
     const body = element('div','answer-preview-body');
     const feedback = element('p','answer-preview-status');
@@ -170,12 +191,71 @@
     const toolbar = element('div','answer-preview-actions');
     pane.append(heading,location,body,feedback,toolbar);
     const canvas = $('canvas');
-    canvas.append(pane);
+    const divider = element('div','workspace-divider');
+    divider.id = 'previewDivider';
+    divider.tabIndex = 0;
+    divider.setAttribute('role','separator');
+    divider.setAttribute('aria-orientation','vertical');
+    divider.setAttribute('aria-controls',pane.id);
+    divider.setAttribute('aria-label',t('调整预览宽度','Resize preview'));
+    canvas.append(divider,pane);
     canvas.classList.add('answer-preview-open');
-    currentPreview = {pane,chatId:chat.id,messageId:message.id,artifactId:item.id,opener};
-    pane.addEventListener('keydown', event => {
-      if (event.key === 'Escape') { event.preventDefault(); closePreview(); }
+    const observer = new ResizeObserver(layout);
+    observer.observe(canvas);
+    const events = new AbortController();
+    currentPreview = {pane,divider,observer,events,chatId:chat.id,messageId:message.id,artifactId:item.id,opener};
+
+    function limits() {
+      const width = canvas.clientWidth;
+      return {width,min:300,max:Math.max(300,width-354)};
+    }
+    function setWidth(value,remember = false) {
+      const {width,min,max} = limits();
+      const pixels = Math.round(Math.min(max,Math.max(min,value)));
+      if (remember) previewWidth = pixels / width;
+      canvas.style.setProperty('--preview-width',pixels+'px');
+      for (const [key,val] of [['min',min],['max',max],['now',pixels]]) divider.setAttribute('aria-value'+key,String(val));
+      divider.setAttribute('aria-valuetext',Math.round(pixels/width*100)+'%');
+    }
+    function layout() {
+      if (!pane.isConnected) return;
+      const width = canvas.clientWidth;
+      const narrow = width < 690;
+      const mode = narrow ? 'compact' : full ? 'full' : 'split';
+      const moveFocus = (narrow && expand === document.activeElement) || (mode !== 'split' &&
+        (divider === document.activeElement || document.activeElement?.closest('#thread,.compose-area')));
+      canvas.dataset.previewMode = mode;
+      for (const content of [$('thread'),canvas.querySelector('.compose-area')]) content.inert = mode !== 'split';
+      divider.hidden = mode !== 'split';
+      expand.hidden = narrow;
+      expand.setAttribute('aria-pressed',String(full));
+      expand.setAttribute('aria-label',full ? t('还原分屏','Restore split view') : t('展开为全宽','Expand to full width'));
+      expand.title = expand.getAttribute('aria-label');
+      expand.replaceChildren(CognixIcon(full ? 'collapse' : 'expand'));
+      if (mode === 'split') setWidth(width*previewWidth);
+      if (moveFocus) title.focus({preventScroll:true});
+    }
+    divider.addEventListener('pointerdown',event => {
+      if (event.button !== 0) return;
+      divider.setPointerCapture(event.pointerId);
+      divider.focus({preventScroll:true});
+      divider.dataset.resizing = 'true';
     });
+    divider.addEventListener('pointermove',event => {
+      if (divider.hasPointerCapture(event.pointerId)) setWidth(canvas.getBoundingClientRect().right-event.clientX,true);
+    });
+    divider.addEventListener('lostpointercapture',() => {delete divider.dataset.resizing;});
+    divider.addEventListener('keydown',event => {
+      const {min,max} = limits();
+      const now = Number(divider.getAttribute('aria-valuenow'));
+      const width = {ArrowLeft:now+16,ArrowRight:now-16,Home:min,End:max}[event.key];
+      if (width === undefined) return;
+      event.preventDefault();setWidth(width,true);
+    });
+    canvas.addEventListener('keydown', event => {
+      if (event.key === 'Escape') { event.preventDefault(); closePreview(); }
+    },{signal:events.signal});
+    layout();
     title.focus({preventScroll:true});
     return {pane,body,feedback,toolbar,refresh,location};
   }
@@ -298,7 +378,7 @@
         if (file.format === 'url') {
           const [address,...excerpt] = (file.text || '').split('\n');
           const url = webAddress(address);
-          if (url) { showWeb(url,file.name,excerpt.join('\n').trim(),chat); return; }
+          if (url) { showWeb(url,file.name,excerpt.join('\n').trim(),chat,message,document.activeElement); return; }
         }
         showAttachment(file,chat,true);
       };
@@ -307,7 +387,7 @@
 
     function link(label, raw) {
       const url = webAddress(raw);
-      if (url) return reference(url.href,url.href,label,() => showWeb(url,label,'',chat),'answer-link');
+      if (url) return reference(url.href,url.href,label,() => showWeb(url,label,'',chat,message,document.activeElement),'answer-link');
       let relative = raw;
       try { relative = decodeURIComponent(raw); } catch { /* A literal percent is valid in a file name. */ }
       relative = relative.replaceAll('\\','/').replace(/^\.\//,'');

@@ -1,0 +1,187 @@
+'use strict';
+
+const assert = require('node:assert/strict');
+const fs = require('node:fs/promises');
+const os = require('node:os');
+const path = require('node:path');
+const {createRequire} = require('node:module');
+const root = path.resolve(__dirname,'..');
+const load = createRequire(path.resolve(process.env.COGNIX_PLAYWRIGHT_ROOT || root,'package.json'));
+const {_electron} = load('playwright');
+const {expect} = load('playwright/test');
+const capture = process.argv.includes('--screenshots');
+const screenshotDir = path.join(root,'build','visual-v02');
+const longTitle = '从主窗口拖出再停靠的测试标签：一段足以触发标题省略的示例对话';
+const draft = '这段草稿随标签移动，等待确认后再发送。';
+
+async function onNative(app,page,fn,arg) {
+  const handle = await app.browserWindow(page);
+  try {return await handle.evaluate(fn,arg);}
+  finally {await handle.dispose();}
+}
+
+async function resize(app,page,width,height) {
+  await onNative(app,page,(win,size) => win.setContentSize(...size),[width,height]);
+  await expect.poll(() => page.evaluate(() => innerWidth)).toBe(width);
+}
+
+async function shot(app,page,name) {
+  if (!capture) return;
+  await fs.mkdir(screenshotDir,{recursive:true});
+  await onNative(app,page,async (win,filename) => {
+    const image = await win.webContents.capturePage(undefined,{stayHidden:true,stayAwake:true});
+    if (image.isEmpty()) throw new Error('Electron returned an empty capture');
+    await process.getBuiltinModule('node:fs/promises').writeFile(filename,image.toPNG());
+  },path.join(screenshotDir,name+'.png'));
+}
+
+function transcript(id,title) {
+  const question = {
+    id:id+'-question',role:'user',parentId:null,text:'把材料和原文放在一起，便于对照。',
+    attachments:[{kind:'text',format:'url',name:'城市步行路线 · 样本来源',text:
+      'https://example.org/walking-routes\n同一段河岸沿线有两个无障碍入口。建议在出发前检查当日的天气和施工提示。'}],
+  };
+  const reply = {id:id+'-reply',role:'assistant',parentId:question.id,status:'done',harness:'codex',citationScheme:1,
+    text:'先从河岸的公共步道出发，再经过街角公园。\n\n- 出发前核对两个无障碍入口。\n- 临时关闭时，改走平行街道。\n\n路线资料 [1]。'};
+  return {id,title,harness:'codex',draft:'',headId:reply.id,messages:[question,reply],updated:12};
+}
+
+async function verify() {
+  const temp = await fs.realpath(os.tmpdir());
+  const profile = await fs.mkdtemp(path.join(temp,'cognix-window-frame-'));
+  let app;
+  try {
+    await fs.writeFile(path.join(profile,'desktop-navigation.json'),
+      JSON.stringify({hotkey:'',language:'zh-CN',theme:'light',tray:false,pet:false,notifications:false}));
+    await fs.writeFile(path.join(profile,'conversations.json'),JSON.stringify({version:2,selected:'alpha',
+      chats:[transcript('alpha','城市步行计划'),transcript('beta',longTitle),transcript('gamma','后续安排')]}));
+    const exe = process.env.COGNIX_REVIEW_EXE;
+    app = await _electron.launch({executablePath:exe || path.join(root,'build/electron-45.6.0/electron.exe'),
+      args:[...(exe ? [] : [root]),'--user-data-dir='+profile],timeout:30000});
+    const main = await app.firstWindow();
+    const errors = [];
+    main.on('pageerror',error => errors.push(error.message));
+    await resize(app,main,1240,820);
+    const html = main.locator('html');
+    await expect(html).toHaveAttribute('data-native-caption','');
+    const overlay = await main.evaluate(() => {
+      const bounds = navigator.windowControlsOverlay.getTitlebarAreaRect();
+      const tabs = document.querySelector('.window-grip');
+      return {width:bounds.width, end:tabs.getBoundingClientRect().right, grip:tabs.getBoundingClientRect().width,
+        drag:getComputedStyle(tabs).getPropertyValue('-webkit-app-region'),
+        interactive:getComputedStyle(document.querySelector('#newTab')).getPropertyValue('-webkit-app-region')};
+    });
+    assert.ok(overlay.grip > 20 && overlay.end <= overlay.width+2,JSON.stringify(overlay));
+    assert.equal(overlay.drag,'drag');
+    assert.equal(overlay.interactive,'no-drag');
+    const visible = name => main.getByRole('button',{name,exact:true});
+    const panel = main.locator('#answerPreview');
+    await expect(panel).toBeHidden();
+    await main.locator('.answer-citation').click();
+    await visible('在右侧查看').click();
+    await expect(panel).toContainText('无障碍入口');
+    const divider = main.locator('#previewDivider');
+    await expect(divider).toBeVisible();
+    await expect(main.locator('#thread')).toBeVisible();
+    const originalWidth = Number(await divider.getAttribute('aria-valuenow'));
+    const box = await divider.boundingBox();
+    await main.mouse.move(box.x+3,box.y+120);
+    await main.mouse.down();
+    await main.mouse.move(box.x-80,box.y+120,{steps:7});
+    await main.mouse.up();
+    const resized = Number(await divider.getAttribute('aria-valuenow'));
+    assert.ok(resized > originalWidth+65,{originalWidth,resized});
+    await divider.focus();
+    await main.keyboard.press('ArrowRight');
+    const adjusted = resized-16;
+    await expect(divider).toHaveAttribute('aria-valuenow',String(adjusted));
+    await shot(app,main,'light-split');
+    await main.locator('#expandAnswerPreview').click();
+    await expect(main.locator('#canvas')).toHaveAttribute('data-preview-mode','full');
+    await expect(main.locator('#thread')).toBeHidden();
+    await expect(divider).toBeHidden();
+    await shot(app,main,'light-full-preview');
+    await main.locator('#expandAnswerPreview').click();
+    await expect(divider).toHaveAttribute('aria-valuenow',String(adjusted));
+    await resize(app,main,760,580);
+    await expect(main.locator('#canvas')).toHaveAttribute('data-preview-mode','compact');
+    await expect(panel).toBeVisible();
+    await expect(main.locator('#expandAnswerPreview')).toBeHidden();
+    await expect(main.locator('#thread')).toBeHidden();
+    await shot(app,main,'narrow-preview');
+    await resize(app,main,1240,820);
+    await expect(main.locator('#canvas')).toHaveAttribute('data-preview-mode','split');
+    await expect(divider).toHaveAttribute('aria-valuenow',String(adjusted));
+    await divider.focus();
+    await main.keyboard.press('Escape');
+    await expect(panel).toBeHidden();
+    await expect(main.locator('.answer-citation')).toBeFocused();
+
+    await main.locator('#newTab').click();
+    await visible(longTitle).click();
+    const active = main.getByRole('tab',{selected:true});
+    const identity = await active.getAttribute('id');
+    await expect(active).toHaveAttribute('title',longTitle);
+    assert.ok(await active.locator('.tab-caption').evaluate(node => node.scrollWidth > node.clientWidth));
+    await main.locator('#prompt').fill(draft);
+    await expect(active).toHaveAttribute('aria-description','有未发送的草稿');
+    await main.locator('#newTab').click();
+    await visible('后续安排').click();
+    const strip = main.locator('#tabList');
+    await expect(strip.getByRole('tab')).toHaveCount(3);
+    const toMove = strip.getByRole('tab',{name:longTitle});
+    const originalOrder = await strip.getByRole('tab').allTextContents();
+    const target = await toMove.boundingBox();
+    await main.mouse.move(target.x+target.width/2,target.y+target.height/2);
+    await main.mouse.down();
+    await main.mouse.move(target.x+target.width/2,target.y+target.height+75,{steps:10});
+    await expect(main.locator('#tabDragHint')).toBeVisible();
+    await shot(app,main,'tab-drag');
+    const opened = app.waitForEvent('window');
+    await main.mouse.up();
+    const detached = await opened;
+    detached.on('pageerror',error => errors.push(error.message));
+    await expect(detached.locator('#dockTab')).toBeVisible();
+    await expect(detached.locator('#prompt')).toHaveValue(draft);
+    await expect(detached.getByRole('tab',{selected:true})).toHaveAttribute('id',identity);
+    await expect(strip.getByRole('tab')).toHaveCount(2);
+    await shot(app,detached,'detached-tab');
+    await detached.locator('#dockTab').focus();
+    await detached.keyboard.press('Enter');
+    await expect(strip.getByRole('tab')).toHaveCount(3);
+    await expect(main.locator('#prompt')).toHaveValue(draft);
+    await expect(main.locator('#pageTitle')).toHaveAttribute('title',longTitle);
+    assert.deepEqual(await strip.getByRole('tab').allTextContents(),originalOrder);
+    await expect(strip.getByRole('tab',{selected:true})).toBeFocused();
+    await expect.poll(() => detached.isClosed()).toBe(true);
+
+    await main.locator('#desktopSettings').click();
+    await main.locator('#pref-theme').selectOption('dark');
+    await expect(html).toHaveAttribute('data-color-theme','dark');
+    await main.keyboard.press('Escape');
+    await main.locator('.answer-citation').click();
+    await visible('在右侧查看').click();
+    await expect(divider).toBeVisible();
+    await shot(app,main,'dark-docked-split');
+    await main.getByRole('button',{name:'关闭预览',exact:true}).click();
+    await resize(app,main,760,580);
+    await main.locator('#desktopSettings').click();
+    await main.locator('#pref-fontSize').selectOption('extra-large');
+    await expect.poll(() => onNative(app,main,win => win.webContents.getZoomFactor())).toBe(1.3);
+    await main.keyboard.press('Escape');
+    await expect(main.locator('#folderName')).toHaveCSS('clip-path','inset(50%)');
+    await expect(main.locator('#openCommands')).toBeVisible();
+    const outsideCaption = await main.locator('#newTab').evaluate(node =>
+      node.getBoundingClientRect().right < navigator.windowControlsOverlay.getTitlebarAreaRect().width);
+    assert.ok(outsideCaption,'zoomed tab controls overlap the Windows caption');
+    await shot(app,main,'zoomed-title');
+    assert.deepEqual(errors,[]);
+    console.log('PASS: Windows caption bounds, adjustable preview, full width and return, narrow resize, real drag, draft and tab order, dock by keyboard, dark theme and zoom.');
+  } finally {
+    if (app) await app.close();
+    const target = await fs.realpath(profile);
+    if (path.dirname(target) === temp && path.basename(target).startsWith('cognix-window-frame-'))
+      await fs.rm(target,{recursive:true,force:true,maxRetries:5});
+  }
+}
+verify().catch(error => {console.error(error);process.exitCode = 1;});

@@ -175,8 +175,15 @@ function setupProtocol() {
 
 const fontZoom = {small:0.9,standard:1,large:1.15,'extra-large':1.3};
 const shellText = (zh,en) => system?.english() ? en : zh;
+function updateCaption(entry,settings) {
+  const dark = settings.theme === 'system' ? electron.nativeTheme.shouldUseDarkColors : settings.theme === 'dark';
+  const contrast = settings.contrast === 'high' ||
+    (settings.contrast === 'system' && electron.nativeTheme.shouldUseHighContrastColors);
+  windows.caption(entry,dark,contrast);
+}
 function applyWindowPreferences(entry,settings) {
   if (entry.win.isDestroyed() || entry.win.webContents.isCrashed()) return;
+  updateCaption(entry,settings);
   entry.win.webContents.setZoomFactor(fontZoom[settings.fontSize] || 1);
   entry.win.webContents.send('desktop:settings',settings);
 }
@@ -798,10 +805,50 @@ function installHandlers() {
 
 function stopRuns() { return Promise.allSettled([...runs.values(), modelTest].filter(Boolean).map(turn => turn.stop())); }
 
+async function moveWorkspaceTab(sender,action) {
+  if (!sender.ready || sender.closing || sender.key === 'quick' || sender.tabMoving)
+    throw new Error('当前窗口无法移动标签。');
+  const {tab,index,before,after} = action;
+  const isKey = value => typeof value === 'string' && /^[\da-f-]{36}$/i.test(value);
+  const isChatId = value => typeof value === 'string' && value.length > 0 && value.length <= 200;
+  if (!isKey(tab?.key) || !Array.isArray(tab.trail) || tab.trail.length > 100 || !tab.trail.every(isChatId) ||
+      !Number.isInteger(tab.cursor) || !tab.trail[tab.cursor]) throw new Error('标签状态无效。');
+  const docking = action.type === 'dockTab';
+  if (docking && sender.detached?.tab.key !== tab.key) throw new Error('此标签没有原停靠窗口。');
+  if (!docking && sender.detached?.tab.key === tab.key) throw new Error('请先将标签停靠回原窗口。');
+  sender.tabMoving = true;
+  try {
+    if (!await windows.flush(sender)) throw new Error('草稿保存失败，请重试。');
+    const snapshot = await shared.read();
+    const available = new Set(snapshot.chats.filter(chat => !chat.sealed).map(chat => chat.id));
+    const chatId = tab.trail[tab.cursor];
+    if (!available.has(chatId)) throw new Error('此对话已删除或锁定。');
+    const prior = tab.trail.slice(0,tab.cursor).filter(id => available.has(id));
+    const transfer = {key:tab.key,trail:[...prior,chatId,...tab.trail.slice(tab.cursor+1).filter(id => available.has(id))],cursor:prior.length};
+    if (docking) {
+      if (!await windows.returnTab(sender,transfer)) throw new Error('原窗口未接收标签，请重试。');
+      sender.detached = null;
+    } else {
+      const detached = windows.show('window',{type:'chat',chatId},{tab:transfer,origin:sender.key,
+        index:Number.isSafeInteger(index) ? Math.max(0,index) : 0,before:isKey(before) ? before : null,after:isKey(after) ? after : null});
+      if (!await windows.waitForTabReady(detached)) {
+        if (!detached.win.isDestroyed()) detached.win.destroy();
+        throw new Error('独立窗口未打开，请重试。');
+      }
+    }
+    return true;
+  } finally {sender.tabMoving = false;}
+}
+
 async function desktopAction(action, sender) {
   if (!action || typeof action.type !== 'string') throw new Error('桌面入口无效。');
   if (windows.exiting) return;
   if (sender && action.type === 'selected') return windows.select(sender,action.chatId);
+  if (sender && ['detachTab','dockTab'].includes(action.type)) return moveWorkspaceTab(sender,action);
+  if (sender && action.type === 'tabDockReceipt') {
+    if (sender.tabDock?.token === action.token) sender.tabDock.finish(action.ok === true);
+    return;
+  }
   if (action.type === 'quit') { app.quit(); return; }
   if (sender && action.type === 'hide') {
     if (sender.key === 'main' && !system.tray) sender.win.minimize();
@@ -924,6 +971,11 @@ if (!app.requestSingleInstanceLock({launchArgs})) {
       },
     });
     await windows.init();
+    electron.nativeTheme.on('updated',() => {
+      const prefs = system?.settings();
+      if (!prefs) return;
+      for (const entry of windows.all()) updateCaption(entry,prefs);
+    });
     media = new MediaHost({resolve:(id,model) => providers.resolve(id,model),services:{
       image:(owner,request,connection,signal) => runImage({owner,request,connection,signal,shared,state}),
       transcribe:(_entry,request,connection,signal) => transcribe(connection,request,signal),

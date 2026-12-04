@@ -420,6 +420,7 @@ function syncSend() {
   }
   CognixTasks.composer(c,running);
   window.CognixResearch?.sync(c,!ready || reservations.has(c.id) || Boolean(running));
+  window.CognixNavigation?.refreshTabs();
 }
 function render() {
   const c = selected(); if (!c) return;
@@ -429,6 +430,7 @@ function render() {
   renderSidebar();
   const displayTitle = !c.messages.length && c.title === '新对话' ? uiText('新对话') : c.title;
   $('pageTitle').textContent = displayTitle; document.title = displayTitle + ' · CogniX';
+  $('pageTitle').title = displayTitle;
   $('archivedChat').hidden = !c.archived;
   $('findInChat').disabled = !c.messages.length;
   $('folderName').textContent = c.cwd ? (c.cwd.split(/[\\/]/).filter(Boolean).pop() || c.cwd) :

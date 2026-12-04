@@ -10,6 +10,7 @@ function workspace({floatingWorks = false} = {}) {
   class Window extends EventEmitter {
     constructor(options) {
       super();
+      this.options = options;
       this.calls = [];
       this.topmost = options.alwaysOnTop && floatingWorks;
       this.webContents = Object.assign(new EventEmitter(),{id:nextId++,sent:[],
@@ -31,9 +32,44 @@ function workspace({floatingWorks = false} = {}) {
     hide() { this.calls.push('hide'); this.emit('hide'); }
     setMinimumSize() {}
     setSize() {}
+    setTitleBarOverlay(overlay) {this.caption = overlay;}
   }
   return new WorkspaceWindows({BrowserWindow:Window,platform:'win32',onClose:() => {}});
 }
+
+test('Windows caption overlays keep native controls on workspace windows and spare the companion',() => {
+  const spaces = workspace();
+  const main = spaces.show('main'), quick = spaces.show('quick');
+  assert.equal(main.win.options.titleBarStyle,'hidden');
+  assert.equal(main.win.options.titleBarOverlay.height,38);
+  assert.equal(quick.win.options.titleBarOverlay,undefined);
+  spaces.caption(main,true,true);
+  spaces.caption(quick,true,true);
+  assert.equal(main.win.caption.symbolColor,'#ffffff');
+  assert.equal(quick.win.caption,undefined);
+});
+
+test('a moved tab takes the original trail and the original neighbor on return, after acknowledgement',async () => {
+  const spaces = workspace();
+  const main = spaces.show('main');
+  const tab = {key:'tab-1',trail:['first','second'],cursor:1};
+  const detached = spaces.show('window',{type:'chat',chatId:'second'},
+    {tab,origin:main.key,index:2,before:'tab-before',after:'tab-after'});
+  const opening = spaces.waitForTabReady(detached);
+  spaces.ready(detached);
+  assert.equal(await opening,true);
+  assert.deepEqual(spaces.info(detached).detachedTab,tab);
+  spaces.ready(main);
+  const docking = spaces.returnTab(detached,tab);
+  const request = main.win.webContents.sent.at(-1)[1];
+  assert.deepEqual(request,{type:'dockTab',token:main.tabDock.token,tab,index:2,before:'tab-before',after:'tab-after'});
+  main.tabDock.finish(true);
+  assert.equal(await docking,true);
+  assert.equal(main.tabDock,null);
+  const cancelled = spaces.returnTab(detached,tab);
+  main.win.emit('closed');
+  assert.equal(await cancelled,false);
+});
 
 test('native pin falls back on a missing Windows topmost flag and never activates during maintenance',() => {
   const spaces = workspace(), entry = spaces.show('mini'), win = entry.win;

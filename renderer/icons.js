@@ -1,6 +1,9 @@
 'use strict';
 (() => {
   const paths = {
+    dock: ['M14 8h6v13H3V8h5m3-5v11m-4-4 4 4 4-4'],
+    expand: ['M9 4H4v5m11-5h5v5m0 6v5h-5M4 15v5h5'],
+    collapse: ['M4 9h5V4m6 0v5h5m0 6h-5v5M4 15h5v5'],
     devices: ['M4 17H3V5h14v6M7 21h3m-1-4v4', 'M14 11h7v10h-7z'],
     incognito: ['M5 7h14M7 7l2-4h6l2 4M4 11a5 5 0 0 1 4-1l4 2 4-2a5 5 0 0 1 4 1v4a3 3 0 0 1-4 3l-4-2-4 2a3 3 0 0 1-4-3z','M7 14h2m6 0h2'],
     library: ['M4 4h4v16H4zM11 4h4v16h-4zM17 6l3-1 3 14-3 1z'],

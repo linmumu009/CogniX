@@ -150,6 +150,27 @@ test('a Windows unlock is consumed once per lock cycle, ignores archived tasks a
   assert.equal(Object.keys((await cold.read()).receipts).length,0);
 });
 
+test('sealing a scheduled reply retires the linked receipt and error detail without reissuing its ticket',async t=>{
+  const {s,store,file}=await setup(t);
+  const task=await s.save(definition());
+  const run=await s.manual(task.id,task.manualKey);
+  const chatId='schedule-'+run.id;
+  await s.begin(run.id);
+  await s.finish(run.id,{status:'failed',chatId,replyId:'result-'+run.id,detail:'fixture-private-error'});
+  const hidden=new Set([chatId]);
+  assert.deepEqual((await s.exportPortable(hidden)).runs,[]);
+  assert.deepEqual(preparePortable(await s.exportPortable(),new Map(),hidden).runs,[]);
+  const fake={...run,id:'another-id'};
+  assert.equal(require('./schedule-host.cjs').resultOf({chats:[{id:'schedule-'+fake.id,sealed:true,
+    messages:[{id:'result-'+fake.id,role:'assistant',status:'error',text:'fixture-private-error'}]}]},fake),null);
+  await s.forgetChat(chatId);await s.forgetChat(chatId);
+  const cold=store();
+  const rows=await cold.list();
+  assert.equal(rows.tasks.length,1);assert.deepEqual(rows.runs,[]);
+  assert.equal((await fs.readFile(file,'utf8')).includes('fixture-private-error'),false);
+  await assert.rejects(cold.manual(task.id,task.manualKey));
+});
+
 test('portable schedules stay inert and unbound, map only restored chats, and never overwrite a rebound definition',async t=>{
   const source=await setup(t),target=await setup(t);
   const task=await source.s.save(definition({model:'old-model',providerId:'old-connection',providerRevision:'private-revision',

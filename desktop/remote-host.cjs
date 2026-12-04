@@ -16,8 +16,9 @@ const optionsDefault = {enabled:false,port:48627,harness:'codex',providerId:'',m
 const maxJobs = 1000;
 
 class RemoteHost {
-  constructor({directory,bridge,connectionFor,allowed}) {
+  constructor({directory,bridge,connectionFor,allowed,isSealed=()=>false}) {
     this.directory=directory;this.bridge=bridge;this.connectionFor=connectionFor;this.allowed=allowed;
+    this.isSealed=isSealed;
     this.prefsFile=new JsonFile(path.join(directory,'host.json'));
     this.options={...optionsDefault};this.jobs=new Map();this.pending=Promise.resolve();
   }
@@ -123,8 +124,11 @@ class RemoteHost {
 
   removeHistory(id) {
     if (!isId(id)) throw new Error('聊天编号无效。');
-    this.db.prepare('DELETE FROM history WHERE id=?').run(id);
+    this.forgetChat(id);
     return this.info();
+  }
+  forgetChat(id) {
+    this.db.prepare('DELETE FROM history WHERE id=?').run(id);
   }
 
   removeJob(id) {
@@ -238,8 +242,12 @@ class RemoteHost {
     throw new RemoteError(404,'未找到远程接口。');
   }
 
-  historyList() {return this.db.prepare('SELECT id,title,revision,modified FROM history ORDER BY modified DESC LIMIT 300').all();}
+  historyList() {
+    return this.db.prepare('SELECT id,title,revision,modified FROM history ORDER BY modified DESC LIMIT 300').all()
+      .filter(row=>!this.isSealed(row.id));
+  }
   history(id) {
+    if (this.isSealed(id)) throw new RemoteError(404,'主机没有此同步对话。');
     const row=this.db.prepare('SELECT revision,body FROM history WHERE id=?').get(id);
     if (!row) throw new RemoteError(404,'主机没有此同步对话。');
     const value = JSON.parse(row.body);
@@ -253,6 +261,7 @@ class RemoteHost {
   }
 
   putHistory(id,input) {
+    if (this.isSealed(id)) throw new RemoteError(403,'锁定聊天不能参与同步。');
     if (input?.expected !== null && !isRevision(input?.expected)) throw new RemoteError(400,'同步版本无效。');
     const current=this.db.prepare('SELECT revision FROM history WHERE id=?').get(id);
     if ((current?.revision || null) !== input.expected) throw new RemoteError(409,'主机对话已更新，请重新同步。');

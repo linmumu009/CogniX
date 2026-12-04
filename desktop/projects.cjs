@@ -164,7 +164,7 @@ class ProjectStore {
     const chatId = identifier(op.chatId);
     const messageId = identifier(op.messageId);
     const state = await this.readState();
-    const chat = state?.chats?.find(chat => chat.id === chatId && chat.projectId === projectId);
+    const chat = state?.chats?.find(chat => !chat.sealed && chat.id === chatId && chat.projectId === projectId);
     const answer = chat?.messages?.find(message => message.id === messageId);
     if (answer?.role !== 'assistant' || answer.status !== 'done' || !answer.text?.trim()) {
       throw new Error('在该项目中找不到这条已完成的回答。');

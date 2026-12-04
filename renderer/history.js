@@ -229,7 +229,9 @@
     if (archive.disabled) archive.title=uiText('请先停止生成或等待回复结束。');
     const download = button(uiText('导出这段对话…'),'dialog-option',() => window.CognixPrivacy.exportChat(chat.id));
     download.id = 'exportManagedChat';
-    options.append(archive,download,button(uiText('分享这段对话…','Share this conversation…'),'dialog-option',()=>{
+    const lock = button(uiText('锁定这段对话…','Lock this chat…'),'dialog-option',() => window.CognixVault.lock(chat.id));
+    lock.id='vaultLockChat';
+    options.append(archive,download,lock,button(uiText('分享这段对话…','Share this conversation…'),'dialog-option',()=>{
       closeModal();window.CognixCollaboration.share({kind:'chat',id:chat.id});
     }));body.append(options);
   }

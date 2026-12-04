@@ -107,20 +107,22 @@ async function runImage({owner,request,connection,signal,shared,state}) {
   } finally {shared.release(runId,owner.id);}
 }
 
-async function saveImage({attachment,state,chooseDestination}) {
-  const original = await state.loadImage(attachment);
-  const extension = supportedMime.get(original.mime);
+async function saveImage({attachment,state,chooseDestination,commit=operation=>operation()}) {
+  const extension = supportedMime.get(attachment?.mime);
   if (!extension) throw new Error('无法保存此图像格式。');
-  const destination = await chooseDestination(path.parse(original.name).name+'.'+extension);
+  const destination = await chooseDestination(path.parse(attachment.name || 'CogniX').name+'.'+extension);
   if (!destination) return false;
   const ext = path.extname(destination).slice(1).toLowerCase();
   if (ext !== extension && !(extension === 'jpg' && ext === 'jpeg')) throw new Error('请选择与图像格式一致的扩展名。');
-  const temp = path.join(path.dirname(destination),'.cognix-image-'+randomUUID()+'.tmp');
-  try {
-    await fs.writeFile(temp,Buffer.from(original.dataUrl.split(',')[1],'base64'),{flag:'wx',mode:0o600});
-    await fs.rename(temp,destination);
-    return true;
-  } finally {await fs.rm(temp,{force:true});}
+  return commit(async () => {
+    const original = await state.loadImage(attachment);
+    const temp = path.join(path.dirname(destination),'.cognix-image-'+randomUUID()+'.tmp');
+    try {
+      await fs.writeFile(temp,Buffer.from(original.dataUrl.split(',')[1],'base64'),{flag:'wx',mode:0o600});
+      await fs.rename(temp,destination);
+      return true;
+    } finally {await fs.rm(temp,{force:true});}
+  });
 }
 
 module.exports = {runImage,saveImage};

@@ -3,6 +3,16 @@
 const { contextBridge, ipcRenderer } = require('electron');
 
 contextBridge.exposeInMainWorld('cognix', {
+  vault:{
+    lock:input => ipcRenderer.invoke('vault:lock',input),
+    view:input => ipcRenderer.invoke('vault:view',input),
+    unprotect:input => ipcRenderer.invoke('vault:unprotect',input),
+    onChanged(listener) {
+      const receive = () => listener();
+      ipcRenderer.on('vault:changed',receive);
+      return () => ipcRenderer.off('vault:changed',receive);
+    },
+  },
   collaboration:{
     info:()=>ipcRenderer.invoke('collaboration:info'),
     host:(action,input)=>ipcRenderer.invoke('collaboration:host',action,input),
@@ -198,9 +208,9 @@ contextBridge.exposeInMainWorld('cognix', {
   controlRun: (runId,action) => ipcRenderer.invoke('run:control',runId,action),
   cancelRun: runId => ipcRenderer.invoke('run:cancel', runId),
   onFlushState(listener) {
-    ipcRenderer.on('state:flush', async (_event,token) => {
+    ipcRenderer.on('state:flush', async (_event,token,purpose) => {
       let saved = false;
-      try {saved = await listener() !== false;} finally {ipcRenderer.send('state:flushed',token,saved);}
+      try {saved = await listener(purpose) !== false;} finally {ipcRenderer.send('state:flushed',token,saved);}
     });
   },
   onRunEvent(listener) {

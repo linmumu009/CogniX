@@ -55,7 +55,12 @@ class SharedConversations {
   commit(patch,{source,primary} = {}) {
     return this.enqueue(async () => {
       if (!patch) return this.current;
+      const sealed = new Set(this.current.chats.filter(chat => chat.sealed).map(chat => chat.id));
+      // A stale edit, including a delete, must not replace a protected row.
+      patch = {...patch,edits:patch.edits.filter(edit => !sealed.has(edit.id))};
       for (const edit of patch.edits) {
+        if (edit.create?.sealed || Object.hasOwn(edit.change?.set || {},'sealed') ||
+            edit.change?.unset?.includes('sealed')) throw new Error('请从隐私设置更改聊天保护。');
         const lease = this.leases.get(edit.id);
         if (lease && edit.remove) throw new Error('请等待此对话生成结束后再删除。');
         // The host owns the queue field. An older renderer snapshot must
@@ -134,6 +139,7 @@ class SharedConversations {
       if (this.leases.has(chatId) || [...this.leases.values()].some(lease => lease.runId === runId))
         throw new Error('这段对话已在另一个窗口生成回复。');
       const chat = this.current.chats.find(c => c.id === chatId);
+      if (chat?.sealed) throw new Error('此聊天已锁定。');
       if (!chat || (chat.headId || null) !== (headId || null)) throw new Error('这段对话已有变化，请检查最新消息后再发送。');
       if (queueId != null) {
         const queued = chat.messages.find(m => m.id === headId)?.queuedFollowup;

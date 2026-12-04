@@ -65,7 +65,7 @@ function localSnapshot() {
     else delete row.draftFiles;
     return row;
   });
-  return structuredClone({version:2,chats,selected:state.selected,historySort:state.historySort,modelDefaults:state.modelDefaults});
+  return structuredClone({version:2,chats:window.CognixVault.withPlaceholders(chats),selected:state.selected,historySort:state.historySort,modelDefaults:state.modelDefaults});
 }
 
 // Keep references held by the active CLI turn, file import or open dialog valid.
@@ -95,12 +95,14 @@ async function synchronize(refresh) {
   const merged = structuredClone(CognixStateSync.rebase(disk,later,images,{recoverDraft:chat => ({
     ...chat,id:uid(),title:'恢复的草稿 · '+chat.title,messages:[],headId:null,contextStart:0,updated:Date.now(),
   })}));
-  const keep = merged.chats.some(c => c.id === now.selected) ? now.selected : merged.selected;
+  const ordinary = window.CognixVault.ordinary(merged.chats,disk.chats);
+  const keep = ordinary.some(c => c.id === now.selected) ? now.selected :
+    ordinary.find(c => c.id === merged.selected)?.id || ordinary[0]?.id || null;
   merged.selected = keep;
   baseline = {...disk,selected:merged.chats.some(c => c.id === sent.selected) ? sent.selected : keep};
   if (!CognixStateSync.equal(merged,now)) {
     const previouslyPending = selected()?.messages.findLast(m => m.status === 'pending')?.id;
-    state.chats = reconcileRows(state.chats,merged.chats,true);
+    state.chats = reconcileRows(state.chats,ordinary,true);
     pendingFiles.clear();
     for (const chat of state.chats) if (chat.draftFiles?.length) pendingFiles.set(chat.id,chat.draftFiles);
     state.selected = keep; state.modelDefaults = merged.modelDefaults || {}; state.historySort = merged.historySort || 'recent';
@@ -154,6 +156,7 @@ function createChat(options = {}) {
     headId:null, updated:Date.now(), pinned:false, archived:false, unread:false, group:''};
 }
 function openChat(id,{reveal=true} = {}) {
+  if (window.CognixVault.has(id)) {window.CognixVault.open(id);return;}
   const chat = state.chats.find(c => c.id === id);
   if (!chat) return;
   hideMentions();
@@ -1161,7 +1164,7 @@ function wire() {
   });
   if (navigator.platform.toLowerCase().includes('mac')) $('keyHint').textContent='⌘ K';
   api?.onRunEvent(onEvent);
-  api?.onFlushState?.(() => save(true));
+  api?.onFlushState?.(purpose => purpose === 'vault' && $('temporaryDialog')?.open ? false : save(true));
   const catalogRequests = new Map();
   api?.onCatalogChanged?.(async kind => {
     const generation = (catalogRequests.get(kind) || 0) + 1;
@@ -1200,7 +1203,7 @@ function restore(data) {
         providerRevision:typeof value.providerRevision === 'string' ? value.providerRevision : ''};
     }
   }
-  state.chats = data.chats.filter(c => c && typeof c.id==='string' && typeof c.title==='string' && Array.isArray(c.messages)).map(c => {
+  state.chats = window.CognixVault.ordinary(data.chats).filter(c => c && typeof c.id==='string' && typeof c.title==='string' && Array.isArray(c.messages)).map(c => {
     const chat={...createChat(),...c};chat.harness=provider(chat.harness).id;
     for (const k of ['cwd','model','draft','providerId']) if(typeof chat[k]!=='string') chat[k]='';
     if (typeof chat.projectId !== 'string') chat.projectId=null;

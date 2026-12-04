@@ -71,6 +71,8 @@
   <script defer src="./harness-updates.js"></script>
   <script defer src="./preferences.js"></script>
   <script defer src="./privacy.js"></script>
+  <script defer src="./vault-state.js"></script>
+  <script defer src="./vault.js"></script>
   <script defer src="./extensions.js"></script>
   <script defer src="./navigation.js"></script>
   <script defer src="./temporary.js"></script>
@@ -187,6 +189,10 @@
     </main>
   </div>
   <dialog id="modal" aria-labelledby="modalTitle"><div class="modal-head"><h2 id="modalTitle"></h2><button class="icon-btn" id="closeModal" aria-label="关闭"><i data-icon="x"></i></button></div><div id="modalBody"></div></dialog>
+  <dialog id="vaultDialog" aria-labelledby="vaultTitle">
+    <div class="modal-head"><h2 id="vaultTitle"></h2><button type="button" class="icon-btn" id="vaultClose" aria-label="关闭"><i data-icon="x"></i></button></div>
+    <div id="vaultBody"></div>
+  </dialog>
   <dialog id="taskDialog" aria-labelledby="taskTitle"><div class="modal-head"><h2 id="taskTitle">任务运行</h2><button type="button" class="icon-btn" id="closeTasks" aria-label="关闭任务面板"><i data-icon="x"></i></button></div><div id="taskBody"></div></dialog>
   <dialog id="scheduleDialog" aria-labelledby="scheduleTitle"><div class="modal-head"><h2 id="scheduleTitle">计划任务</h2><button type="button" class="icon-btn" id="closeSchedules" aria-label="关闭计划任务"><i data-icon="x"></i></button></div><div id="scheduleBody"></div><p id="scheduleStatus" role="status" aria-live="polite"></p></dialog>
   <dialog id="remoteDialog" aria-labelledby="remoteTitle">

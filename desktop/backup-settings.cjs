@@ -14,7 +14,7 @@ async function loadTerminals(terminals) {
   await terminals.savingCommands;
 }
 
-async function exportSettings({projects,providers,terminals,dataDirectory,presets,schedules}) {
+async function exportSettings({projects,providers,terminals,dataDirectory,presets,schedules},protectedIds=new Set()) {
   await loadTerminals(terminals);
   const roots = new Map();
   for (const project of projects.list().projects) {
@@ -30,7 +30,7 @@ async function exportSettings({projects,providers,terminals,dataDirectory,preset
     ended:info.ended,exitCode:info.exitCode,status:info.status === 'running' ? 'interrupted' : info.status}));
   const taskPresets = presets ? (await presets.list()).filter(row => !row.builtin).map(row => ({id:row.id,...presetContent(row)})) : [];
   return {providers:(await providers.list()).map(portableProvider),commands,sessions,taskPresets,
-    ...(schedules ? {schedules:await schedules.exportPortable()} : {})};
+    ...(schedules ? {schedules:await schedules.exportPortable(protectedIds)} : {})};
 }
 
 function items(value,max) {
@@ -43,7 +43,7 @@ function field(value,max) {
   return value;
 }
 
-async function prepareSettings(imported, {dataDirectory,presets,schedules}, {projectIds = new Map(),chats = new Map()} = {}) {
+async function prepareSettings(imported, {dataDirectory,presets,schedules}, {projectIds = new Map(),chats = new Map(),protectedIds=new Set()} = {}) {
   const providers = items(imported?.providers,2048).map(row => ({...portableProvider(row),revision:randomUUID()}));
   function terminal(row) {
     if (!row || !['cmd','powershell','wsl'].includes(row.shell) || typeof row.id !== 'string' || row.id.length > 200)
@@ -72,7 +72,7 @@ async function prepareSettings(imported, {dataDirectory,presets,schedules}, {pro
     const existing = (await presets.list()).filter(row => !row.builtin);
     if (new Set([...existing,...taskPresets].map(row => row.id)).size > 256) throw new Error('还原后将超过 256 个本机任务预设。');
   }
-  const schedulePlan=preparePortable(imported?.schedules,chats);
+  const schedulePlan=preparePortable(imported?.schedules,chats,protectedIds);
   if (schedulePlan.tasks.length && schedules) {
     const saved=await schedules.list();
     if (new Set([...saved.tasks,...schedulePlan.tasks].map(row => row.id)).size > 256)

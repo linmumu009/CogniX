@@ -79,21 +79,27 @@ class PrivacyData {
     return {...patch,edits};
   }
 
-  async exclusive(operation,{idle = true,restore = false} = {}) {
+  async exclusive(operation,{idle = true,restore = false,purpose} = {}) {
     if (this.operation) throw new Error('另一项数据操作尚未完成。');
     const task = (async () => {
-      if (!this.needsRecovery) await this.flush();
+      if (!this.needsRecovery) await this.flush(purpose);
       this.busy = true;
-      if (idle && this.active()) throw new Error('请先结束正在运行的对话或终端，再恢复或清理数据。');
+      const busyMessage = '请先结束正在运行的对话、媒体操作或终端，再更改本机数据。';
+      if (idle && this.active()) throw new Error(busyMessage);
       await Promise.allSettled([...this.mutations]);
-      if (idle && this.active()) throw new Error('请先结束正在运行的对话或终端，再恢复或清理数据。');
+      if (idle && this.active()) throw new Error(busyMessage);
       if (!restore && this.backup.hasPending()) await this.backup.recover();
+      if (this.vault?.hasPending()) {
+        await this.vault.recover();
+        this.changed('vault-recovered');
+      }
       const pending = await this.intent.read();
       if (pending) await this.erase(pending.scope);
       this.needsRecovery = false;
       try {return await operation();}
       catch (error) {
-        this.needsRecovery = this.backup.hasPending() || !!await this.intent.read();
+        this.needsRecovery = this.backup.hasPending() || !!this.vault?.hasPending() || !!await this.intent.read();
+        if (this.vault?.hasPending()) this.changed('vault-recovered');
         throw error;
       }
     })();
@@ -138,7 +144,7 @@ class PrivacyData {
     const all = scope === 'all-content';
     const db = this.projects.database();
     const existing = new Set(db.prepare("SELECT name FROM sqlite_master WHERE type='table'").all().map(row => row.name));
-    const tables = ['turn_file_comments','turn_file_sites','turn_files','workspace_review_notes','workspace_reviews'];
+    const tables = ['turn_file_comments','turn_file_sites','turn_files','workspace_review_notes','workspace_reviews','chat_vault'];
     if (all) tables.push('project_page_history','project_pages','whiteboards','project_materials','backup_project_origins',
       'projects','personal_memory','materials','folders');
     db.exec('PRAGMA secure_delete=ON; BEGIN IMMEDIATE');

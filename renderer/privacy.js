@@ -190,7 +190,7 @@ window.CognixPrivacy = (() => {
       else if (preview.sourceFormat === 'legacy') part.append(note('已识别旧版 CogniX 聊天文件。','Recognized a legacy CogniX chat file.'));
       else part.append(note(preview.kind==='chat' ? 'CogniX 单聊备份' : 'CogniX 全量备份',preview.kind==='chat' ? 'CogniX single-chat backup' : 'CogniX full backup'));
       const stats=element('dl','privacy-summary');
-      for (const [key,zh,en] of [['chats','对话','Chats'],['images','图片原件','Original images'],['projects','项目','Projects'],
+      for (const [key,zh,en] of [['chats','对话','Chats'],['sealedChats','受保护的对话','Protected chats'],['images','可直接读取的图片','Readable images'],['projects','项目','Projects'],
         ['materials','资料库条目','Library items'],['schedules','计划任务（恢复后暂停）','Schedules (paused on import)'],['conflicts','与本机重复的对话','Conflicting chats']]) {
         if (Number.isSafeInteger(preview[key])) stats.append(label(element('dt'),zh,en),element('dd','',String(preview[key])));
       }
@@ -218,6 +218,8 @@ window.CognixPrivacy = (() => {
       const controls=actions(action('返回隐私与数据','Back to privacy and data',open));
       if (result.firstChatId && state.chats.some(item => item.id===result.firstChatId)) {
         controls.append(action('打开已还原的对话','Open restored chat',() => {closeModal();openChat(result.firstChatId);},'privacyOpenRestored','primary'));
+      } else if (result.sealedChats) {
+        controls.append(action('查看受保护的对话','View protected chats',() => window.CognixVault.list(),'privacyOpenRestored'));
       }
       part.append(controls);
     });
@@ -267,10 +269,11 @@ window.CognixPrivacy = (() => {
       toggle('historyEnabled','保存聊天历史','Save chat history','关闭后，新提问使用临时聊天。已有历史可以继续查看。','Turn off to use temporary chats for new messages. Your saved history remains available to read.');
       toggle('memoryEnabled','允许选用已保存的记忆','Use saved memories','可逐轮勾选个人和项目记忆。关闭后，草稿或重试中的记忆快照也会暂停发送。CLI 和提供方可能保有此前收到的内容。','Choose personal or project memories for individual turns. Turning this off also excludes memory snapshots from drafts and retries. CLIs and providers may retain previously sent content.');
       scope.append(actions(action('查看与清理记忆','Review saved memories',memoryPanel,'privacyMemories'),
-        action('新建临时聊天','Start a temporary chat',startTemporary,'privacyTemporary')));
+        action('新建临时聊天','Start a temporary chat',startTemporary,'privacyTemporary'),
+        action('受保护的对话','Protected chats',() => window.CognixVault.list(),'privacyVault')));
       const backups=group('导出与迁移','Export and migration');
-      backups.append(note('备份为明文，保留消息版本和附件。全量备份还包括资料库、项目与记忆。导入后需要重新连接账号，工作目录中的文件另行迁移。',
-        'Backups contain plaintext message versions and attachments. A full backup also includes the library, projects and memories. Reconnect accounts after import and move working-folder files separately.'),
+      backups.append(note('备份保留消息版本和附件。受保护的对话以密文迁移，其他内容可直接读取。全量备份还包括资料库、项目与记忆。导入后需要重新连接账号，工作目录中的文件另行迁移。',
+        'Backups preserve message versions and attachments. Protected chats remain encrypted. Other content is readable. Full backups include the library, projects and memories. Reconnect accounts after import and move working-folder files separately.'),
         actions(action('导出当前对话…','Export current chat…',() => exportChat(selected().id),'privacyExportChat'),
           action('全量备份…','Back up all content…',busy(() => exportData(null,status)),'privacyBackup'),
           action('导入或还原…','Import or restore…',busy(async () => {const preview=await client.previewImport();if (preview && root.isConnected) previewImport(preview); }),'privacyImport')),

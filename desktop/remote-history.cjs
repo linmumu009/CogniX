@@ -25,6 +25,7 @@ function portableChat(chat, id) {
 }
 
 function snapshot(raw, id) {
+  if (raw?.chat?.sealed || raw?.chat?.envelope != null) throw new RemoteError(403,'锁定聊天不能参与同步。');
   if (!isId(id) || raw?.chat?.id !== id || !Array.isArray(raw.chat.messages) ||
       raw.chat.messages.some(m => m?.status === 'pending')) {
     throw new RemoteError(400,'同步需要一个没有运行中消息的有效对话。');
@@ -43,6 +44,7 @@ async function localSnapshot(shared, chatId, remoteId) {
   return shared.enqueue(async () => {
     const original = shared.current.chats.find(c => c.id === chatId);
     if (!original || !isId(chatId)) throw new Error('找不到已保存的对话。');
+    if (original.sealed) throw new Error('锁定聊天不能参与同步。');
     if (shared.leases.has(chatId) || original.messages.some(m => m.status === 'pending'))
       throw new Error('此对话正在生成，请在本轮完成后同步。');
     const row = structuredClone(original);
@@ -92,6 +94,7 @@ async function applyHistory(shared,{hostId,id,expected,remote,localId,localWire,
     guard?.();
     const current = shared.current;
     const found = current.chats.find(c => c.id === localId);
+    if (found?.sealed || current.chats.some(c=>c.sealed && c.id===id)) throw new Error('锁定聊天不能参与同步。');
     if (localId && (!found || shared.leases.has(localId) || JSON.stringify(found) !== expected))
       throw new Error('此对话在同步时发生变化，请重新同步。');
     if (!remote || !isRevision(remote.revision)) throw new Error('主机未返回有效的聊天版本。');
@@ -99,6 +102,7 @@ async function applyHistory(shared,{hostId,id,expected,remote,localId,localWire,
     const copyId = 'remote-copy-'+digest(hostId+':'+id+':'+remote.revision).slice(0,48);
     const existing = current.chats.find(c => (conflict && c.id === copyId) || (!found && !conflict &&
       c.remoteBinding?.hostId === hostId && c.remoteBinding?.remoteId === id));
+    if (existing?.sealed) throw new Error('锁定聊天不能参与同步。');
     if (existing) return existing.id;
     let next;
     if (remote.value) {
@@ -123,10 +127,11 @@ async function applyHistory(shared,{hostId,id,expected,remote,localId,localWire,
 
 async function write(shared,chat,images) {
   const current = shared.current;
-  const exists = current.chats.some(c => c.id === chat.id);
+  const exists = current.chats.find(c => c.id === chat.id);
+  if (exists?.sealed || chat.sealed) throw new Error('锁定聊天不能参与同步。');
   const chats = exists ? current.chats.map(c => c.id === chat.id ? chat : c) : [chat,...current.chats];
   if (current.version !== 2) for (const row of chats) {
-    if (row === chat) continue;
+    if (row === chat || row.sealed) continue;
     const index = chats.indexOf(row), migrated = structuredClone(row);
     restoreConversation(migrated,true,true);chats[index] = migrated;
   }

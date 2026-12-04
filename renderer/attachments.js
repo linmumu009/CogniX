@@ -339,7 +339,7 @@ function renderMentions() {
     hideMentions();
   };
   const q = query.toLocaleLowerCase();
-  const candidates = state.chats.filter(c => c !== chat && recentExchanges(conversationPath(c)).length)
+  const candidates = state.chats.filter(c => !c.sealed && c !== chat && recentExchanges(conversationPath(c)).length)
     .filter(c => c.title.toLocaleLowerCase().includes(q) || conversationPath(c).some(m => m.text.toLocaleLowerCase().includes(q)))
     .sort((a,b) => b.updated-a.updated).slice(0,8);
   for (const c of candidates) mentionOption(materialText('聊天 · ','Chat · ') + c.title,() => {

@@ -160,7 +160,9 @@ class RemoteClient {
     const id='remote-run-'+digest(peer.hostId+':'+job.id).slice(0,48);
     return this.shared.enqueue(async () => {
       this.assertLink(peer,signal);
-      if (this.shared.current.chats.some(row=>row.id===id)) return id;
+      const existing=this.shared.current.chats.find(row=>row.id===id);
+      if (existing?.sealed) throw new Error('请先解锁此聊天。');
+      if (existing) return id;
       const user={id:randomUUID(),role:'user',parentId:null,text:job.prompt};
       const answer={id:randomUUID(),role:'assistant',parentId:user.id,text:job.answer,harness:job.harness,
         status:job.status==='done' ? 'done' : job.status==='failed' ? 'error' : 'cancelled',
@@ -192,6 +194,7 @@ class RemoteClient {
     const peer=this.row(peerId);
     const signal=this.link(peerId);
     const guard=()=>this.assertLink(peer,signal);
+    if ((await this.shared.read()).chats.some(c=>c.id===id && c.sealed)) throw new Error('锁定聊天不能参与同步。');
     const remote=await this.getHistory(peer,id,signal);
     if (!remote) throw new Error('主机已移除此对话。');
     const existing=(await this.shared.read()).chats.find(c=>c.remoteBinding?.hostId===peer.hostId && c.remoteBinding?.remoteId===id);
@@ -230,6 +233,8 @@ class RemoteClient {
       if (resolve.localRevision!==local.revision || resolve.remoteRevision!==head.revision)
         throw new Error('同步冲突的版本已变化，请重新比较。');
     } else if (resolve) throw new Error('同步冲突已变化，请重新比较。');
+    guard();
+    if (this.shared.current.chats.find(c=>c.id===chatId)?.sealed) throw new Error('锁定聊天不能参与同步。');
     const pushed=await this.request(peer,'/history/'+id,{method:'PUT',signal,
       body:{expected:head?.revision || null,value:local.value}});
     if (pushed?.revision!==local.revision) throw new RemoteError(502,'主机未确认已上传的版本。');

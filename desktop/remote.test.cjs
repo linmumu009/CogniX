@@ -139,6 +139,46 @@ test('per-chat sync round trips images, preserves confirmed local message metada
   assert.equal((await get(a,chat.id)).messages[1].feedback,undefined);
 });
 
+test('sealing while a peer checks its head prevents upload; host refuses older and forged writes to protected IDs',async t=>{
+  const {host,client,pair}=await fixture(t);
+  const a=await client('sealed'), peer=await pair(a);
+  await a.shared.commit({edits:[{id:chat.id,create:chat}]});
+  const protectedChat=require('./chat-vault.cjs').lockedChat(chat.id);
+  const {applyHistory,snapshot,write}=require('./remote-history.cjs');
+  const wire=snapshot({chat:{...chat,draftFiles:[]},images:{}},chat.id);
+  let uploads=0;
+  const getHistory=a.getHistory.bind(a);
+  a.getHistory=async(...args)=>{
+    const prior=await getHistory(...args);
+    await a.shared.enqueue(async()=>{
+      a.shared.current={...a.shared.current,chats:[protectedChat]};
+      await a.shared.file.write(a.shared.current);
+    });
+    return prior;
+  };
+  const route=host.route.bind(host);
+  host.route=(device,method,...rest)=>{
+    if (method==='PUT') uploads++;
+    return route(device,method,...rest);
+  };
+  await assert.rejects(a.sync(peer.id,chat.id),/锁定/);
+  assert.equal(uploads,0);
+  await assert.rejects(a.sync(peer.id,chat.id),/锁定/);
+  await assert.rejects(a.importHistory(peer.id,chat.id),/锁定/);
+  await assert.rejects(applyHistory(a.shared,{id:chat.id,localId:chat.id,remote:wire}),/锁定/);
+  await assert.rejects(write(a.shared,chat),/锁定/);
+  assert.deepEqual((await a.shared.read()).chats,[protectedChat]);
+  host.putHistory(chat.id,{expected:null,value:wire.value});
+  host.isSealed=id=>id===chat.id;
+  assert.deepEqual(await a.historyList(peer.id),[]);
+  assert.throws(()=>host.history(chat.id),/没有/);
+  assert.throws(()=>host.putHistory(chat.id,{expected:wire.revision,value:wire.value}),/锁定/);
+  host.forgetChat(chat.id);
+  assert.equal(host.db.prepare('SELECT count(*) AS n FROM history WHERE id=?').get(chat.id).n,0);
+  const fake={...wire.value,chat:{...wire.value.chat,id:'forged',sealed:true}};
+  assert.throws(()=>host.putHistory('forged',{expected:null,value:fake}),/锁定/);
+});
+
 test('an explicit disconnect aborts a history read before upload or local apply; reconnect can retry',async t=>{
   const {host,client,pair}=await fixture(t);
   const a=await client('a');const aa=await pair(a);

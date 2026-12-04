@@ -51,6 +51,8 @@ test('a selected old answer carries only its own quotation and allowlisted attac
   assert.doesNotMatch(JSON.stringify(preview),/New answer|private|UNSENT|OTHER-PRIVATE-ID|UPSTREAM-SESSION|secret-model/);
   const clean=snapshot({...preview,blocks:[preview.blocks[0],{...preview.blocks[2],localId:'private'}],cwd:'private'});
   assert.deepEqual(clean.blocks.map(block=>block.text),['Old answer','FILE']);assert.doesNotMatch(JSON.stringify(clean),/private|Question|EXCERPT/);
+  const locked={shared:{read:async()=>({version:2,chats:[{...original,sealed:true}]})}};
+  for (const kind of ['answer','chat']) await assert.rejects(source(locked,{id:'chat',kind,message:'old'}),/解锁/);
 });
 
 test('HTTP enforces identity, separate source access, inheritance, stale writes and in-flight downgrade across restart',async t=>{

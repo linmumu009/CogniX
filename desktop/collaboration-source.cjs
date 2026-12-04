@@ -35,6 +35,7 @@ async function conversation({shared,artifacts},input) {
   const state=await shared.read();
   const saved=state?.chats.find(chat=>chat.id===input.id);
   if (!saved) fail(404,'找不到已保存的对话。');
+  if (saved.sealed) fail(403,'请先解锁此聊天，再选择分享内容。');
   const chat=structuredClone(saved);
   restoreConversation(chat,state.version!==2,true);
   if (input.kind==='answer') {

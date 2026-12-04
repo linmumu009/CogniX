@@ -6,6 +6,7 @@ window.CognixChatActions = (() => {
   let sourceDisplay = '';
 
   function openSideChat(source,replyId) {
+    if (source?.sealed || window.CognixVault?.has(source?.id)) return;
     if (!source || !historyOn()) {
       notice(t('旁聊需要开启历史记录。要进行不保存的对话，可打开临时聊天。',
         'Side chats require chat history. Use Temporary Chat for a conversation that stays unsaved.'));
@@ -33,7 +34,7 @@ window.CognixChatActions = (() => {
     });
 
     function create(carry) {
-      if (!historyOn() || selected() !== source || !state.chats.includes(source)) {
+      if (!historyOn() || source.sealed || window.CognixVault?.has(source.id) || selected() !== source || !state.chats.includes(source)) {
         closeModal();notice(t('原对话或历史设置已变化，请重新打开旁聊。','The original chat or history setting changed. Open the side chat again.'));
         return;
       }
@@ -61,6 +62,7 @@ window.CognixChatActions = (() => {
     if (signature === sourceDisplay) return;
     sourceDisplay = signature;
     const label = element('span','',t('旁聊','Side chat'));
+    if (window.CognixVault?.has(chatId)) {place.replaceChildren(label,element('span','',t('原对话已受保护','The original chat is protected')));return;}
     if (!source) {place.replaceChildren(label,element('span','',t('本机找不到原对话','Original chat is unavailable on this device')));return;}
     const link = button(t('返回原对话','Return to original chat')+' · '+source.title,'context-link',() => {
       window.CognixNavigation.openConversation(source.id);

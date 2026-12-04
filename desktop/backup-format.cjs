@@ -34,10 +34,30 @@ function unique(rows,key) {
   return rows;
 }
 
-function attachment(value, images) {
+// Historical chat entries may explicitly record that no original was saved.
+// A hash or inline payload always claims a real image and must be verified.
+const missingChatImage = file => file?.kind==='image' && file.unavailable===true &&
+  file.imageHash==null && file.dataUrl==null;
+
+function imageName(value) {
+  const name=path.win32.basename(str(value,255,'图片名'));
+  if (!name.trim() || name==='.' || name==='..' || /[\x00-\x1f]/.test(name)) fail('图片名');
+  return name;
+}
+
+function attachment(value, images, allowMissing=false) {
   record(value,'附件');
   let out;
-  if (value.kind === 'image') {
+  if (allowMissing && missingChatImage(value)) {
+    const name=imageName(value.name ?? '缺失的图片');
+    out={kind:'image',name,unavailable:true};
+    if (value.mime!=null) {
+      if (typeof value.mime!=='string' || !/^image\/[a-z0-9][a-z0-9.+-]{0,63}$/i.test(value.mime)) fail('图片类型');
+      out.mime=value.mime;
+    }
+    const format=path.extname(name).slice(1).toLowerCase();
+    if (format) out.format=format;
+  } else if (value.kind === 'image') {
     let encoded, digest = value.imageHash;
     if (value.dataUrl) {
       const a = validateAttachment(value);
@@ -55,8 +75,7 @@ function attachment(value, images) {
       validateAttachment({...value,dataUrl:'data:'+value.mime+';base64,'+images[digest]});
       checked.add(key);
     }
-    const name=path.win32.basename(str(value.name,255,'图片名'));
-    if (!name.trim() || name==='.' || name==='..' || /[\x00-\x1f]/.test(name)) fail('图片名');
+    const name=imageName(value.name);
     out = {kind:'image',name,mime:value.mime,format:path.extname(name).slice(1).toLowerCase(),imageHash:digest};
   } else out = validateAttachment(value);
   if (value.projectContext) {
@@ -123,7 +142,7 @@ function cleanChat(c, images, legacy) {
     result.sideChat = {chatId:id(source.chatId),replyId:source.replyId == null ? null : id(source.replyId)};
   }
   if (c.contextStart) result.contextStart = num(c.contextStart,'上下文位置');
-  if (c.draftFiles) result.draftFiles = array(c.draftFiles,'草稿附件').map(a=>attachment(a,images));
+  if (c.draftFiles) result.draftFiles = array(c.draftFiles,'草稿附件').map(a=>attachment(a,images,true));
   const seen = new Set();
   for (const m of array(c.messages,'消息')) {
     const mid = id(m.id);
@@ -132,7 +151,7 @@ function cleanChat(c, images, legacy) {
     const message = {id:mid,parentId,role:m.role,text:str(m.text,32*1024*1024,'消息')};
     seen.add(mid);
     if (m.files) message.files = array(m.files,'附件名').map(name=>str(name,255,'附件名'));
-    if (m.attachments) message.attachments = array(m.attachments,'附件').map(a=>attachment(a,images));
+    if (m.attachments) message.attachments = array(m.attachments,'附件').map(a=>attachment(a,images,true));
     if (!message.files && message.attachments) message.files = message.attachments.map(file=>file.name);
     if (m.inherited) message.inherited = true;
     if (m.role === 'assistant') {
@@ -181,7 +200,7 @@ function decode(raw) {
   record(raw,'文件格式');
   const native = raw.format === 'cognix.backup';
   if (!native && (raw.format != null || ![1,2].includes(raw.version))) fail('仅支持 CogniX 备份或旧版会话 JSON');
-  if (native && (raw.version !== 1 || !['chat','full'].includes(raw.kind))) fail('不支持的备份版本或类型');
+  if (native && (![1,2].includes(raw.version) || !['chat','full'].includes(raw.kind))) fail('不支持的备份版本或类型');
   const images = Object.create(null);
   for (const [k,v] of Object.entries(record(raw.images || {},'图片清单'))) {
     if (!/^[a-f0-9]{64}$/.test(k) || typeof v !== 'string' || v.length>Math.ceil(maxFileBytes/3)*4) fail('图片');
@@ -189,9 +208,21 @@ function decode(raw) {
     if (bytes.toString('base64') !== v || hash(bytes)!==k) fail('图片校验');
     storeImage(images,k,v);
   }
-  const chats = unique(array(raw.chats,'对话列表').map(c=>cleanChat(c,images,!native && raw.version === 1)),'id');
+  const sealedEnvelopes = new Map();
+  const chats = unique(array(raw.chats,'对话列表').map(c=>{
+    if (!c?.sealed && !Object.hasOwn(c || {},'envelope')) return cleanChat(c,images,!native && raw.version === 1);
+    if (!native || raw.version!==2 || c.sealed!==true || !c.envelope) fail('锁定聊天需要包含密文的便携备份');
+    if (Object.keys(c).some(key=>!['id','sealed','portableOriginId','envelope'].includes(key))) fail('锁定聊天条目含有额外字段');
+    const {lockedChat,validateEnvelope}=require('./chat-vault.cjs');
+    const chatId=id(c.id);
+    const originId=c.portableOriginId==null ? chatId : id(c.portableOriginId);
+    const envelope=validateEnvelope(c.envelope);
+    if (envelope.sourceId!==originId) fail('密文与聊天的来源标识不匹配');
+    sealedEnvelopes.set(chatId,envelope);
+    return lockedChat(chatId,originId!==chatId ? originId : undefined);
+  }),'id');
   if (raw.kind === 'chat' && chats.length!==1) fail('单聊数量');
-  return {kind:native ? raw.kind : 'full',sourceFormat,chats,images,catalog:native ? record(raw.catalog,'资料清单') : {},
+  return {kind:native ? raw.kind : 'full',sourceFormat,chats,sealedEnvelopes,images,catalog:native ? record(raw.catalog,'资料清单') : {},
     settings:native ? raw.settings : undefined};
 }
-module.exports = {maxBytes,storeImage,cleanChat,accountLabel,decode,attachment,unique,hash,str,id,record,array,num,fail};
+module.exports = {maxBytes,storeImage,missingChatImage,cleanChat,accountLabel,decode,attachment,unique,hash,str,id,record,array,num,fail};

@@ -403,8 +403,10 @@ class ResearchBrowser {
     }
     this.publishRoomData(data);
   }
-  closeOwner(ownerId) {
-    for (const room of this.rooms.values()) if (room.ownerId===ownerId && !room.win.isDestroyed()) room.win.destroy();
+  closeOwner(ownerId,chatId) {
+    for (const room of this.rooms.values()) {
+      if (room.ownerId===ownerId && (!chatId || room.chatId===chatId) && !room.win.isDestroyed()) room.win.destroy();
+    }
   }
   async clear() {
     this.clearing=true;this.dataEpoch++;

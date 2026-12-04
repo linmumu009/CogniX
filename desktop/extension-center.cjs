@@ -43,7 +43,7 @@ class ExtensionCenter {
     const harness = context?.harness;
     if (!Object.hasOwn(supportedProtocols,harness)) throw new Error('请选择扩展所属的智能体。');
     const chat = (await this.read()).chats.find(c => c.id === context?.chatId);
-    if (!chat) throw new Error('请重新打开对话后查看扩展。');
+    if (!chat || chat.sealed) throw new Error('请打开未锁定的对话后查看扩展。');
     const cwd = await this.runDirectory(chat);
     const selection = chat.harness === harness ? chat : {harness};
     let scope = 'CLI 默认配置', home, directory;

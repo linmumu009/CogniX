@@ -37,7 +37,8 @@ class WorkspaceWindows {
 
   ready(entry) {
     entry.ready = true;
-    if (entry.painted && !entry.closing && !this.exiting) entry.win.show();
+    if (entry.painted && !entry.closing && !entry.preserveVisibility && !this.exiting) entry.win.show();
+    entry.preserveVisibility = false;
     // A peer may have saved a turn between this renderer's first read and
     // subscription. Pull the current snapshot before handling new navigation.
     entry.win.webContents.send('state:changed');
@@ -69,6 +70,7 @@ class WorkspaceWindows {
     if (action) this.navigate(entry,action);
     else this.navigate(entry,{type:'focus'});
     entry.closing = false;
+    entry.preserveVisibility = false;
     if (entry.win.isMinimized()) entry.win.restore();
     if (entry.painted && entry.ready) { entry.win.show(); entry.win.focus(); }
     return entry;
@@ -92,6 +94,12 @@ class WorkspaceWindows {
     contents.setWindowOpenHandler(() => ({action:'deny'}));
     contents.on('will-navigate', event => event.preventDefault());
     contents.on('will-attach-webview', event => event.preventDefault());
+    const closePrivateView = () => {
+      if (entry.ready && !contents.isDestroyed() && !contents.isCrashed())
+        contents.send('desktop:navigate',{type:'endVault'});
+    };
+    win.on('hide',closePrivateView);
+    win.on('minimize',closePrivateView);
     contents.on('render-process-gone', () => {
       entry.ready = false;
       entry.flush?.finish(false);
@@ -132,16 +140,20 @@ class WorkspaceWindows {
     if (saved && entry.closing && !entry.win.isDestroyed() && !this.ownsRun(entry.id)) entry.win.destroy();
   }
 
-  flush(entry) {
+  flush(entry,purpose) {
     const contents = entry.win.isDestroyed() ? null : entry.win.webContents;
     if (!entry.ready || !contents || contents.isCrashed()) return Promise.resolve(true);
-    if (entry.flush) return entry.flush.promise;
+    if (entry.flush) {
+      if (purpose && purpose !== entry.flush.purpose)
+        return entry.flush.promise.then(ok => ok && this.flush(entry,purpose));
+      return entry.flush.promise;
+    }
     const token = randomUUID();
     let finish;
     const promise = new Promise(resolve => {finish = resolve;});
     const timer = setTimeout(() => entry.flush?.finish(false),10000);
-    entry.flush = {token,promise,finish(ok) {clearTimeout(timer);entry.flush = null;finish(ok);}};
-    contents.send('state:flush',token);
+    entry.flush = {token,promise,purpose,finish(ok) {clearTimeout(timer);entry.flush = null;finish(ok);}};
+    contents.send('state:flush',token,purpose);
     return promise;
   }
 

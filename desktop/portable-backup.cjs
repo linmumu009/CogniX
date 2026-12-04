@@ -3,7 +3,7 @@
 const fs = require('node:fs/promises');
 const path = require('node:path');
 const {randomUUID} = require('node:crypto');
-const {cleanChat,decode,hash,storeImage,maxBytes} = require('./backup-format.cjs');
+const {cleanChat,decode,hash,storeImage,maxBytes,missingChatImage} = require('./backup-format.cjs');
 const {catalogFor,cleanCatalog,mapProjects,insertCatalog} = require('./backup-catalog.cjs');
 const {exportSettings,prepareSettings,applySettings} = require('./backup-settings.cjs');
 const {readHandle,maxFileBytes} = require('./files.cjs');
@@ -12,13 +12,36 @@ const {ensureComments} = require('./artifact-comments.cjs');
 const {restoreConversation} = require('../renderer/conversation.js');
 
 const filesOf = c => [c.draftFiles || [],...c.messages.map(m=>m.attachments || [])].flat();
+const originOf = chat => chat.portableOriginId || chat.id;
+
+function chatIndex(current) {
+  const local=new Map(current.chats.map(c=>[c.id,c]));
+  const origins=new Map(current.chats.map(c=>[originOf(c),c]));
+  const copies=new Map();
+  for (const c of current.chats) if (c.portableSourceId) {
+    if (!copies.has(c.portableSourceId)) copies.set(c.portableSourceId,new Map());
+    copies.get(c.portableSourceId).set(originOf(c),c);
+  }
+  function match(incoming) {
+    const origin=originOf(incoming),exact=local.get(incoming.id);
+    // A copied encrypted entry has a local alias and an authenticated origin.
+    // An alias from a different lineage must never claim a local chat.
+    if (exact && (incoming.id===origin || originOf(exact)===origin)) return exact;
+    return copies.get(incoming.id)?.get(origin) || local.get(origin) || origins.get(origin);
+  }
+  function reference(id) {
+    const aliases=copies.get(id);
+    return local.get(id) || (aliases?.size===1 ? [...aliases.values()][0] : null) || origins.get(id);
+  }
+  return {match,reference};
+}
 
 function summary(b,current) {
-  const existing = new Set(current.chats.flatMap(c=>[c.id,c.portableOriginId]));
-  return {kind:b.kind,sourceFormat:b.sourceFormat || 'cognix',chats:b.chats.length,images:Object.keys(b.images).length,
+  const existing=chatIndex(current);
+  return {kind:b.kind,sourceFormat:b.sourceFormat || 'cognix',chats:b.chats.length,sealedChats:b.chats.filter(c=>c.sealed).length,images:Object.keys(b.images).length,
     schedules:b.settings?.schedules?.tasks?.length || 0,
     projects:b.catalog.projects.length,materials:b.catalog.materials.length,
-    conflicts:b.chats.filter(c=>existing.has(c.id) || existing.has(c.portableOriginId || c.id)).length};
+    conflicts:b.chats.filter(c=>existing.match(c)).length};
 }
 
 // Old conversation indexes store image originals in a sibling content-addressed
@@ -26,6 +49,7 @@ function summary(b,current) {
 async function legacyImages(raw,filename) {
   const missing=new Set();
   for (const c of raw.chats) for (const file of filesOf(c)) {
+    if (missingChatImage(file)) continue;
     if (file?.kind==='image' && !file.dataUrl && !Object.hasOwn(raw.images || {},file.imageHash)) {
       if (typeof file.imageHash!=='string' || !/^[a-f0-9]{64}$/.test(file.imageHash)) throw new Error('旧档缺少有效的图片原件标识。');
       missing.add(file.imageHash);
@@ -71,10 +95,16 @@ async function readBackup(filename) {
   let raw;
   try {raw=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(bytes));}
   catch {throw new Error('备份不是有效的 UTF-8 JSON。');}
-  if (raw?.format == null && [1,2].includes(raw?.version) && Array.isArray(raw.chats)) await legacyImages(raw,filename);
+  if (raw?.format == null && [1,2].includes(raw?.version) && Array.isArray(raw.chats)) {
+    if (raw.chats.some(c=>c?.sealed)) throw new Error('旧版会话索引不含锁定聊天的密文，请使用 CogniX 导出的便携备份。');
+    await legacyImages(raw,filename);
+  }
   const data=decode(raw);
   data.catalog=cleanCatalog(data.catalog,data.images,data.kind);
   if (data.kind === 'chat' && data.settings != null) throw new Error('单聊备份不包含供应商或终端配置。');
+  if (data.kind==='chat' && data.chats[0].sealed &&
+      (Object.keys(data.images).length || data.catalog.reviews.length || data.catalog.artifacts.length))
+    throw new Error('锁定聊天的单聊备份须将图片、评审和成果登记一并加密。');
   return {data,digest:hash(bytes)};
 }
 
@@ -131,16 +161,34 @@ class PortableBackup {
       const selected=chatId==null ? state.chats : state.chats.filter(c=>c.id===chatId);
       if (chatId!=null && selected.length!==1) throw new Error('找不到要导出的已保存对话。');
       const images=Object.create(null);
-      for (const c of selected) for (const file of filesOf(c)) {
-        if (file.kind!=='image' || file.dataUrl || Object.hasOwn(images,file.imageHash)) continue;
+      for (const c of selected.filter(row=>!row.sealed)) for (const file of filesOf(c)) {
+        if (file.kind!=='image' || missingChatImage(file) || file.dataUrl || Object.hasOwn(images,file.imageHash)) continue;
         const original=await this.shared.file.loadImage(file);
         storeImage(images,file.imageHash,original.dataUrl.slice(original.dataUrl.indexOf(',')+1));
       }
-      const chats=selected.map(c=>cleanChat(c,images,state.version!==2));
+      const chats=selected.map(c=>{
+        if (!c.sealed) return cleanChat(c,images,state.version!==2);
+        if (!this.stores.vault) throw new Error('无法读取锁定聊天的密文。');
+        const envelope=this.stores.vault.exportEnvelope(c.id);
+        return {id:c.id,sealed:true,...(envelope.sourceId!==c.id ? {portableOriginId:envelope.sourceId} : {}),envelope};
+      });
       const full=chatId==null,kind=full?'full':'chat';
-      const catalog=catalogFor(this.stores,chats,full,images);
-      const bundle={format:'cognix.backup',version:1,kind,createdAt:new Date().toISOString(),chats,images,catalog};
-      if (full) bundle.settings=await exportSettings(this.stores);
+      const openChats=chats.filter(c=>!c.sealed);
+      const catalog=catalogFor(this.stores,openChats,full,images);
+      const protectedIds=new Set(state.chats.filter(c=>c.sealed).map(c=>c.id));
+      for (const c of openChats) {
+        if (protectedIds.has(c.sideChat?.chatId)) delete c.sideChat;
+        for (const file of filesOf(c)) {
+          if (protectedIds.has(file.sourceChatId)) delete file.sourceChatId;
+          if (protectedIds.has(file.projectContext?.source?.chatId)) delete file.projectContext.source;
+        }
+      }
+      for (const project of catalog.projects) for (const page of project.pages) {
+        if (protectedIds.has(page.source?.chatId)) page.source=null;
+      }
+      for (const material of catalog.materials) if (protectedIds.has(material.snapshot.sourceChatId)) delete material.snapshot.sourceChatId;
+      const bundle={format:'cognix.backup',version:openChats.length===chats.length ? 1 : 2,kind,createdAt:new Date().toISOString(),chats,images,catalog};
+      if (full) bundle.settings=await exportSettings(this.stores,protectedIds);
       const content=JSON.stringify(bundle);
       if (Buffer.byteLength(content)>maxBytes) throw new Error('备份超过 256 MiB，可按对话分别导出。');
       return {content,summary:summary(bundle,state)};
@@ -170,16 +218,30 @@ class PortableBackup {
         if (completed.digest === digest && completed.conflicts === conflicts) return completed.result;
       }
       const current=this.shared.current;
-      const byId=new Map(current.chats.flatMap(c=>[[c.id,c.id],[c.portableOriginId || c.id,c.id]]));
+      const existingChats=chatIndex(current);
       const db=this.db();
       const maps={...mapProjects(db,b.catalog.projects,conflicts),chats:new Map(),artifacts:new Map(),reviews:new Map()};
-      const fresh=[], sourceIds=new Set();
+      const fresh=[], sourceIds=new Set(), sealedImports=[];
+      const protectedIds=new Set(current.chats.filter(c=>c.sealed).map(c=>c.id));
       for (const c of b.chats) {
-        const origin=c.portableOriginId || c.id;
-        const existing=byId.get(c.id) || byId.get(origin);
-        if (existing && conflicts==='skip') {maps.chats.set(c.id,existing); continue;}
-        const cid=randomUUID();maps.chats.set(c.id,cid);sourceIds.add(c.id);
-        const chat={...c,id:cid,portableOriginId:origin,cwd:'',model:'',providerId:'',providerRevision:'',
+        const origin=originOf(c);
+        const existing=existingChats.match(c);
+        if (existing && conflicts==='skip') {
+          if (!c.sealed && !existing.sealed) maps.chats.set(c.id,existing.id);
+          else protectedIds.add(c.id);
+          continue;
+        }
+        const cid=randomUUID();
+        if (c.sealed) {
+          if (!this.stores.vault) throw new Error('无法恢复锁定聊天的密文。');
+          fresh.push(require('./chat-vault.cjs').lockedChat(cid,origin,c.id));
+          sealedImports.push({id:cid,envelope:b.sealedEnvelopes.get(c.id)});
+          protectedIds.add(c.id);
+          continue;
+        }
+        maps.chats.set(c.id,cid);sourceIds.add(c.id);
+        const chat={...c,id:cid,portableOriginId:origin,...(c.id!==origin ? {portableSourceId:c.id} : {}),
+          cwd:'',model:'',providerId:'',providerRevision:'',
           projectId:maps.projectIds.get(c.projectId) || null};
         fresh.push(chat);
         for (const m of chat.messages) for (const a of m.artifacts || []) {
@@ -188,14 +250,21 @@ class PortableBackup {
       }
       for (const r of b.catalog.reviews) if (sourceIds.has(r.chat)) maps.reviews.set(r.id,randomUUID());
       const result={...summary(b,current),imported:fresh.length,skipped:b.chats.length-fresh.length,firstChatId:fresh[0]?.id || null};
-      const settings=b.settings ? await prepareSettings(b.settings,this.stores,maps) : null;
+      const settings=b.settings ? await prepareSettings(b.settings,this.stores,{...maps,protectedIds}) : null;
       ensureComments(this.stores.artifacts.database());
       db.exec('BEGIN IMMEDIATE');
       try {
+        for (const {id,envelope} of sealedImports) this.stores.vault.installEnvelope(id,envelope);
         Object.assign(maps,insertCatalog(this.stores,b.catalog,b.images,maps));
         const imageData=Object.create(null);
         for (const c of fresh) {
-          if (c.sideChat) c.sideChat.chatId = maps.chats.get(c.sideChat.chatId) || byId.get(c.sideChat.chatId) || c.sideChat.chatId;
+          if (c.sealed) continue;
+          if (c.sideChat) {
+            const source=c.sideChat.chatId;
+            const old=existingChats.reference(source);
+            if (!maps.chats.has(source) && (protectedIds.has(source) || old?.sealed)) delete c.sideChat;
+            else c.sideChat.chatId=maps.chats.get(source) || old?.id || source;
+          }
           remapAttachments(c,maps);
           for (const imported of filesOf(c)) if (imported.imageHash) imageData[imported.imageHash]=b.images[imported.imageHash];
           for (const m of c.messages) {

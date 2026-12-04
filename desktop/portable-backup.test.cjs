@@ -19,6 +19,138 @@ async function sandbox(t) {
   });
   return {src,dst,dir,filename:path.join(dir,'中文 备份.cognix.json')};
 }
+test('sealed chat and full backups restore ciphertext only, support skip/copy and survive an interrupted restore',async t=>{
+  const {src,dst,filename,dir}=await sandbox(t);
+  const {ChatVault}=require('./chat-vault.cjs');
+  const vaultFor=profile=>profile.backup.stores.vault=new ChatVault(profile.backup.stores);
+  const vault=vaultFor(src),target=vaultFor(dst);
+  await seed(src);
+  const password='fixture-密文恢复-2026';
+  const plain=path.join(dir,'plain.json');
+  await src.backup.exportFile(plain,{chatId:'chat-a'});
+  await vault.lock('chat-a',password);
+  let preview;
+  for (const options of [{},{chatId:'chat-a'}]) {
+    await src.backup.exportFile(filename,options);
+    const text=await fs.readFile(filename,'utf8');
+    assert.doesNotMatch(text,/新版回答|原成果旁的评论|行内批注|native-secret-session|old-control-token|fixture-密文恢复/);
+    const raw=JSON.parse(text);
+    assert.equal(raw.version,2);
+    assert.deepEqual(Object.keys(raw.chats[0]).sort(),['envelope','id','sealed']);
+    assert.equal(raw.chats[0].envelope.scope,'portable');
+    assert.deepEqual(raw.catalog.reviews,[]);
+    assert.deepEqual(raw.catalog.artifacts,[]);
+    if (options.chatId) assert.deepEqual(raw.images,{});
+    else assert.equal(raw.catalog.projects[0].pages[0].source,null);
+    preview=await dst.backup.inspectFile(filename);
+    assert.equal(preview.sealedChats,1);
+    if (!options.chatId) {
+      const restored=await dst.backup.restoreFile(filename,{digest:preview.digest});
+      assert.equal((await dst.shared.read()).chats[0].id,restored.firstChatId);
+      assert.equal((await dst.shared.read()).chats[0].sealed,true);
+    }
+  }
+  const original=(await dst.shared.read()).chats[0];
+  const envelope=target.exportEnvelope(original.id);
+  for (const file of [filename,plain]) {
+    const {digest}=await dst.backup.inspectFile(file);
+    const result=await dst.backup.restoreFile(file,{digest});
+    assert.equal(result.skipped,1);
+    assert.deepEqual(target.exportEnvelope(original.id),envelope);
+    assert.deepEqual((await dst.shared.read()).chats,[original]);
+  }
+  const write=dst.shared.file.write;
+  dst.shared.file.write=async()=>{throw new Error('simulated disk failure');};
+  await assert.rejects(dst.backup.restoreFile(filename,{digest:preview.digest,conflicts:'copy'}),/disk failure/);
+  dst.shared.file.write=write;
+  dst.library.close();
+  const cold=await profile(dst.dataDirectory),coldVault=vaultFor(cold);
+  try {
+    assert.equal(cold.backup.hasPending(),true);
+    await cold.backup.recover();
+    await coldVault.recover();
+    const chats=(await cold.shared.read()).chats;
+    assert.equal(chats.length,2);
+    assert.ok(chats.every(c=>c.sealed && c.messages.length===0 && c.portableOriginId==='chat-a'));
+    const copy=chats.find(c=>c.id!==original.id);
+    await assert.rejects(coldVault.unlock(copy.id,'incorrect-fixture-pass'),/密码/);
+    assert.deepEqual(coldVault.exportEnvelope(copy.id),envelope);
+    assert.deepEqual((await cold.shared.read()).chats,chats);
+    await coldVault.unlock(copy.id,password);
+    const restored=(await cold.shared.read()).chats.find(c=>c.id===copy.id);
+    assert.deepEqual(restored.messages.map(m=>m.text),['提问','旧版回答','新版回答']);
+    assert.equal((await cold.shared.file.loadImage(restored.draftFiles[0])).dataUrl,png.dataUrl);
+    assert.doesNotMatch(JSON.stringify(restored),/native-secret-session|native-new|native-old|old-control-token|original-directory/);
+    const answer=restored.messages.at(-1);
+    assert.equal(artifactComments(cold.artifacts,answer.artifacts[0].id)[0].text,'原成果旁的评论');
+    assert.equal(cold.reviews.action(null,copy.id,{type:'get',runId:answer.reviewId}).notes[0].text,'行内批注');
+    assert.deepEqual(coldVault.exportEnvelope(original.id),envelope);
+    const {PrivacyData}=require('./privacy.cjs');
+    const privacy=new PrivacyData({...cold,vault:coldVault},{active:()=>false,flush:async()=>{},resetViews:async()=>{},changed:()=>{}});
+    await privacy.clear('history');
+    assert.deepEqual((await cold.shared.read()).chats,[]);
+    assert.throws(()=>coldVault.exportEnvelope(original.id));
+    assert.equal(cold.projects.database().prepare('SELECT count(*) AS n FROM chat_vault').get().n,0);
+    assert.equal((await cold.backup.inspectFile(filename)).sealedChats,1);
+  } finally {cold.library.close();}
+});
+test('encrypted imports verify their source and preserve distinct copy references across a third profile and re-encryption',async t=>{
+  const {src,dst,filename}=await sandbox(t);
+  const thirdDir=await fs.mkdtemp(path.join(os.tmpdir(),'cognix-backup-third-'));
+  const third=await profile(thirdDir);
+  t.after(async()=>{third.library.close();await fs.rm(thirdDir,{recursive:true,force:true,maxRetries:3});});
+  const {ChatVault}=require('./chat-vault.cjs');
+  const vault=s=>s.backup.stores.vault ||= new ChatVault(s.backup.stores);
+  const restore=async(s,conflicts='skip')=>s.backup.restoreFile(filename,{digest:(await s.backup.inspectFile(filename)).digest,conflicts});
+  const password='fixture-reprotect-2026';
+  await seed(src);
+  await vault(src).lock('chat-a',password);
+  await src.backup.exportFile(filename,{chatId:'chat-a'});
+  const archived=JSON.parse(await fs.readFile(filename,'utf8'));
+  const entry=archived.chats[0];
+  archived.chats=[{...entry,id:'substituted-chat'}];
+  await fs.writeFile(filename,JSON.stringify(archived));
+  await assert.rejects(dst.backup.inspectFile(filename),/来源标识/);
+  // A foreign archive can label a valid copy with a local ID. The source
+  // authenticates independently of that transport alias.
+  const unrelated={id:'already-local',title:'Independent',messages:[]};
+  await dst.shared.commit({edits:[{id:unrelated.id,create:unrelated}]});
+  archived.chats=[{...entry,id:unrelated.id,portableOriginId:'chat-a'}];
+  await fs.writeFile(filename,JSON.stringify(archived));
+  assert.equal((await dst.backup.inspectFile(filename)).conflicts,0);
+  vault(dst);
+  const retained=(await restore(dst)).firstChatId;
+  const edited=(await restore(dst,'copy')).firstChatId;
+  assert.notEqual(retained,unrelated.id);
+  assert.equal((await dst.shared.read()).chats.find(c=>c.id===unrelated.id).title,unrelated.title);
+  await vault(dst).unlock(edited,password);
+  await dst.backup.exportFile(filename);
+  vault(third);
+  await restore(third);
+  const original=third.shared.current.chats.find(c=>c.portableSourceId===retained);
+  const copy=third.shared.current.chats.find(c=>c.portableSourceId===edited);
+  assert.equal(original.sealed,true);assert.ok(!copy.sealed);
+  await dst.shared.commit({edits:[{id:'side',create:{id:'side',title:'side',messages:[],sideChat:{chatId:edited,replyId:'a2'}}}]});
+  await dst.backup.exportFile(filename);
+  const repeated=await restore(third);
+  assert.equal(repeated.imported,1);
+  assert.equal(third.shared.current.chats.find(c=>c.id===repeated.firstChatId).sideChat.chatId,copy.id);
+  const ref={kind:'text',format:'chat',name:'From this copy',text:'quote',sourceChatId:copy.id};
+  await third.shared.commit({edits:[{id:copy.id,change:{set:{draftFiles:[ref]},unset:[]}}]});
+  await vault(third).lock(copy.id,password);
+  assert.equal(third.shared.current.chats.find(c=>c.id===copy.id).portableSourceId,edited);
+  await third.backup.exportFile(filename,{chatId:copy.id});
+  const wire=JSON.parse(await fs.readFile(filename,'utf8')).chats[0];
+  assert.equal(wire.portableOriginId,'chat-a');assert.equal(wire.envelope.sourceId,'chat-a');
+  assert.equal(wire.portableSourceId,undefined);
+  const relay=(await restore(src,'copy')).firstChatId;
+  await vault(src).unlock(relay,password);
+  const restored=src.shared.current.chats.find(c=>c.id===relay);
+  assert.equal(restored.portableSourceId,copy.id);
+  assert.equal(restored.draftFiles[0].sourceChatId,relay);
+  assert.equal(src.reviews.action(null,relay,{type:'get',runId:restored.messages.at(-1).reviewId}).notes[0].text,'行内批注');
+});
+
 test('portable full backup restores images, history branches, Space revisions, saved comments and review notes across independent profiles',async t=>{
   const {src,dst,filename}=await sandbox(t);
   await seed(src);

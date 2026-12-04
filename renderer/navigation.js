@@ -199,6 +199,7 @@
     }
     if (route.type === 'chat' && route.chatId) {
       if (!chat(route.chatId)) await window.CognixShared?.refresh();
+      if (window.CognixVault.has(route.chatId)) {window.CognixVault.open(route.chatId);return;}
       if (!chat(route.chatId)) {notice(t('此对话已删除，或未保存在本机。'));return;}
       for (const dialog of document.querySelectorAll('dialog[open]')) dialog.close();
       openConversation(route.chatId);
@@ -349,9 +350,13 @@
     if (initial && chat(initial)) {
       const existing = currentId(tab()) === initial ? tab() : tabs.find(item => currentId(item) === initial);
       if (existing) pickTab(existing.key); else openChat(initial);
-    } else sync();
+    } else {
+      sync();
+      if (window.CognixVault.has(initial)) window.CognixVault.open(initial);
+    }
     let scheduled = Promise.resolve();
     native().onNavigate(route => {
+        if (route?.type === 'endVault') {window.CognixVault.close();return;}
       scheduled = scheduled.then(() => receive(route)).catch(error => notice(errorText(error)));
     });
     await native().ready();

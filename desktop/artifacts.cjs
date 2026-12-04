@@ -335,18 +335,22 @@ class ArtifactStore {
     } else if (action === 'saveAs') {
       const destination = await host.chooseDestination(row.name);
       if (!destination) return false;
-      const latest = await this.check(row);
-      if (latest.status !== 'available') throw new Error(latest.note);
-      if (path.relative(row.filename,destination) === '') return true;
-      const handle = await this.openHandle(row);
-      const temporary = path.join(path.dirname(destination), '.cognix-' + randomUUID() + '.tmp');
-      try {
-        await pipeline(handle.createReadStream(),createWriteStream(temporary,{flags:'wx',mode:0o600}));
-        await fs.rename(temporary,destination);
-      } finally {
-        await handle.close();
-        await fs.rm(temporary,{force:true});
-      }
+      const commit = host.commit || (operation=>operation());
+      return commit(async () => {
+        const current = this.lookup(id), latest = await this.check(current);
+        if (latest.status !== 'available') throw new Error(latest.note);
+        if (path.relative(current.filename,destination) === '') return true;
+        const handle = await this.openHandle(current);
+        const temporary = path.join(path.dirname(destination), '.cognix-' + randomUUID() + '.tmp');
+        try {
+          await pipeline(handle.createReadStream(),createWriteStream(temporary,{flags:'wx',mode:0o600}));
+          await fs.rename(temporary,destination);
+          return true;
+        } finally {
+          await handle.close();
+          await fs.rm(temporary,{force:true});
+        }
+      });
     } else throw new Error('未知的成果操作。');
     return true;
   }

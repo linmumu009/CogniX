@@ -347,7 +347,13 @@ class Schedules {
       } else Object.assign(staged,blank());
     });
   }
-  exportPortable() {return this.transaction(data => portableRows(data));}
+  forgetChat(chatId) {
+    return this.transaction((data,edit)=>{
+      const runs=data.runs.filter(row=>row.chatId!==chatId && 'schedule-'+row.id!==chatId);
+      if (runs.length!==data.runs.length) edit().runs=runs;
+    });
+  }
+  exportPortable(protectedIds=new Set()) {return this.transaction(data => portableRows(data,protectedIds));}
   importPortable(prepared) {
     return this.transaction((data,edit) => {
       // Only the backup journal supplies an already mapped chat ID here.
@@ -367,12 +373,13 @@ class Schedules {
   }
 }
 
-function portableRows(data) {
+function portableRows(data,protectedIds) {
   return {tasks:data.tasks.map(({id,name,prompt,harness,trigger,missed})=>({id,name,prompt,harness,trigger,missed})),
-    runs:data.runs.map(({id,taskId,taskName,source,dueAt,status,detail,createdAt,finishedAt,chatId,replyId})=>
+    runs:data.runs.filter(row=>!protectedIds.has(row.chatId) && !protectedIds.has('schedule-'+row.id))
+      .map(({id,taskId,taskName,source,dueAt,status,detail,createdAt,finishedAt,chatId,replyId})=>
       ({id,taskId,taskName,source,dueAt,status,detail,createdAt,finishedAt,chatId,replyId}))};
 }
-function preparePortable(data,chatIds=new Map()) {
+function preparePortable(data,chatIds=new Map(),protectedIds=new Set()) {
   if (!data) return {tasks:[],runs:[]};
   if (!Array.isArray(data.tasks) || data.tasks.length>maxTasks || !Array.isArray(data.runs) || data.runs.length>maxRuns)
     throw new Error('备份中的计划任务或记录数量无效。');
@@ -385,7 +392,7 @@ function preparePortable(data,chatIds=new Map()) {
     return {...content,id,revision:randomUUID(),manualKey:randomUUID(),state:'paused',needsBinding:true,imported:true,nextAt:null,lastDueAt:null};
   });
   const stamp=value=>Number.isSafeInteger(value) && value>=0 && value<=8640000000000000 ? value : null;
-  const runs=data.runs.map(r=>{
+  const runs=data.runs.filter(r=>!protectedIds.has(r?.chatId) && !protectedIds.has('schedule-'+r?.id)).map(r=>{
     const id=requiredId(r?.id),taskId=requiredId(r.taskId);
     if (!ids.has(taskId) || runIds.has(id) || !['manual','timer','event'].includes(r.source))
       throw new Error('备份中的计划运行引用无效。');

@@ -30,6 +30,7 @@ const {runFileAction} = require('./workspace-files.cjs');
 const {runGitAction} = require('./workspace-git.cjs');
 const {PortableBackup} = require('./portable-backup.cjs');
 const {PrivacyData} = require('./privacy.cjs');
+const {ChatVault} = require('./chat-vault.cjs');
 const {TemporaryTurns} = require('./temporary-turn.cjs');
 const {ExtensionCenter,profileKey} = require('./extension-center.cjs');
 const {TaskPresets} = require('./task-presets.cjs');
@@ -63,7 +64,7 @@ let chatgpt;
 let modelTest;
 let workspace;
 let reviews, terminals;
-let privacy, temporary;
+let privacy, temporary, vault;
 let media;
 let browser;
 const pendingReferences = new Map();
@@ -72,6 +73,7 @@ let schedules, scheduleHost, polling, scheduleTimer;
 let remoteHost, remoteClient;
 let collaborationHost, collaborationClient;
 const collaborationPreviews = new Map();
+let vaultRevision = 0;
 let probe;
 const approved = new Set();
 const runs = new Map();
@@ -193,14 +195,45 @@ function pollSchedules(eventKey) {
   if (!eventKey) polling = job;
   job.catch(error => console.warn('计划任务检查失败',error.message)).finally(() => {if (polling === job) polling = null;});
 }
+// Search, image and share dialogs may hold snapshots from before a lock.
+// Replace the old documents only after all workspaces have saved their drafts.
+function invalidateVaultViews(chatId,openIn) {
+  vaultRevision++;
+  collaborationPreviews.clear();
+  privacy.previews.clear();
+  for (const pending of pendingReferences.values()) pending.finish('窗口已更新，请重新引用。');
+  for (const entry of windows.all()) {
+    if (entry.win.isDestroyed() || entry.win.webContents.isCrashed()) continue;
+    browser.closeOwner(entry.id,chatId);
+    const contents = entry.win.webContents;
+    contents.send('vault:changed');
+    const target = entry===openIn ? chatId : entry.selected;
+    entry.initial = shared.current?.chats.some(c=>c.id===target && c.sealed) ? null : target;
+    entry.ready = false;
+    entry.preserveVisibility = true;
+    entry.replacingDocument = true;
+    contents.once('did-navigate',() => {entry.replacingDocument = false;});
+    contents.reload();
+  }
+}
 function installHandlers() {
+  // Native file pickers may outlive the document that opened them. Recheck
+  // its generation after selection and serialize the actual read and write.
+  function fileWriteGuard(entry) {
+    const revision = vaultRevision;
+    return operation => privacy.mutate(() => {
+      if (revision !== vaultRevision || entry.win.isDestroyed()) throw new Error('聊天保护状态已变化，请重新选择文件。');
+      return operation();
+    });
+  }
   // Content writes already in progress must finish before a restore/clear.
   // Keep the window flush handshake and read-only snapshot reads available.
   const mutations = new Set(['state:commit','run:reserve','run:queue','projects:change',
     'whiteboard:save','artifact:site-address','artifact:comments','library:save','library:change','study:save','study:update',
     'providers:save','providers:remove','workbench:terminal','workbench:git','workbench:review',
     'extensions:change','presets:save','presets:remove','schedules:save','schedules:state','schedules:manual',
-    'remote:host','remote:pair','remote:peer','remote:sync','remote:job','collaboration:host','collaboration:publish','collaboration:join','collaboration:forget']);
+    'remote:host','remote:pair','remote:peer','remote:sync','remote:job','collaboration:host','collaboration:preview','collaboration:publish','collaboration:join','collaboration:forget',
+    'vault:view','browser:open']);
   function withWindow(channel, fn) {
     ipcMain.handle(channel, (event, ...args) => {
       const frame = event.senderFrame;
@@ -210,6 +243,10 @@ function installHandlers() {
           frame.routingId !== event.sender.mainFrame.routingId || frame.url !== homeURL) {
         throw new Error('无效的桌面请求来源。');
       }
+      if (entry.replacingDocument) throw new Error('窗口正在更新，请稍后重试。');
+      if (privacy.needsRecovery && vault.hasPending() &&
+          !['privacy:export','privacy:clear','privacy:restore','vault:lock','vault:unprotect','desktop:info','desktop:ready','privacy:info','state:load'].includes(channel))
+        throw new Error('聊天保护操作尚待恢复，请重启 CogniX 后重试。');
       const invoke = () => fn(entry,...args);
       return mutations.has(channel) ? privacy.mutate(invoke) : invoke();
     });
@@ -223,12 +260,14 @@ function installHandlers() {
     const payload=await collaborationSource({shared,projects,library,presets,schedules,artifacts},input);
     if (!remoteAllowed() || entry.win.isDestroyed()) throw new Error('当前窗口或分享设置已变化。');
     const token=randomUUID();
-    collaborationPreviews.set(entry.id,{payload,token,expires:Date.now()+900000});
+    collaborationPreviews.set(entry.id,{payload,token,chatId:['chat','answer'].includes(input.kind) ? input.id : null,expires:Date.now()+900000});
     return {...payload,token};
   });
   withWindow('collaboration:publish',(entry,{token,include,parent,source,title}={})=>{
     const stored=collaborationPreviews.get(entry.id);
-    if (!stored || stored.token!==token || Date.now()>stored.expires) throw new Error('分享预览已失效，请重新预览。');
+    if (!stored || stored.token!==token || Date.now()>stored.expires ||
+        (stored.chatId && !shared.current?.chats.some(c=>c.id===stored.chatId && !c.sealed)))
+      throw new Error('分享预览已失效，请重新预览。');
     const {payload}=stored;
     if (!Array.isArray(include) || !include.length || include.length>payload.blocks.length || new Set(include).size!==include.length ||
         include.some(index=>!Number.isInteger(index) || !payload.blocks[index] || payload.blocks[index].unavailable) ||
@@ -277,18 +316,20 @@ function installHandlers() {
   withWindow('media:release',(entry,token) => media.releaseMic(entry.id,token));
   withWindow('media:run',(entry,kind,request) => {
     if (windows.exiting || privacy.busy || privacy.needsRecovery || entry.closing) throw new Error('当前窗口无法开始媒体操作。');
+    if (request?.chatId && shared.current?.chats.some(c=>c.id===request.chatId && c.sealed))
+      throw new Error('此聊天已锁定。');
     if (!privacy.prefs.historyEnabled && ['image','transcribe'].includes(kind))
       throw new Error('请先启用普通对话记录，才能保存图片或听写草稿。');
     return kind === 'image' ? privacy.mutate(() => media.run(entry,kind,request)) : media.run(entry,kind,request);
   });
   withWindow('media:cancel',(entry,kind) => media.cancel(entry.id,kind));
-  withWindow('media:save-image', (entry,attachment) => saveImage({attachment,state,chooseDestination:async name => {
+  withWindow('media:save-image', (entry,attachment) => saveImage({attachment,state,commit:fileWriteGuard(entry),chooseDestination:async name => {
     const result = await dialog.showSaveDialog(entry.win,{defaultPath:name,title:shellText('图片另存为','Save image as')});
     return result.canceled ? null : result.filePath;
   }}));
   withWindow('browser:open',async (entry,{chatId,url} = {}) => {
     if (privacy.busy || windows.exiting) throw new Error('应用正在处理数据，请稍后重试。');
-    if (!(await shared.read()).chats.some(chat => chat.id === chatId)) throw new Error('请先保存当前对话。');
+    if (!(await shared.read()).chats.some(chat => chat.id === chatId && !chat.sealed)) throw new Error('请选择已保存且未锁定的对话。');
     await browser.open({ownerId:entry.id,chatId,temporary:!privacy.prefs.historyEnabled,url:url ? sourceURL(url) : undefined});
   });
   withWindow('browser:grants',(entry,{chatId} = {}) => browser.grants({ownerId:entry.id,chatId}));
@@ -297,6 +338,14 @@ function installHandlers() {
     if (pending?.owner === entry.id) pending.finish(error);
   });
   handle('privacy:info',() => privacy.info());
+  handle('vault:view',({chatId,password}) => vault.view(chatId,password));
+  for (const [channel,method] of [['vault:lock','lock'],['vault:unprotect','unlock']]) {
+    withWindow(channel,(entry,{chatId,password}) => privacy.exclusive(async () => {
+      await vault[method](chatId,password);
+      invalidateVaultViews(chatId,method==='unlock' ? entry : null);
+      return {chatId};
+    },{purpose:'vault'}));
+  }
   handle('privacy:update',patch => privacy.update(patch));
   handle('privacy:open-storage',async () => {
     const error = await shell.openPath(privacy.dataDirectory);
@@ -378,10 +427,14 @@ function installHandlers() {
   withWindow('schedules:result',async (entry,id) => {
     const run = (await schedules.list()).runs.find(row => row.id === id);
     const chat = run?.chatId && (await shared.read()).chats.find(row => row.id === run.chatId);
-    if (!chat) throw new Error('本次没有可打开的对话，或该对话已清除。');
+    if (!chat || chat.sealed) throw new Error('本次对话已锁定、已清除或尚未生成。');
     windows.navigate(entry,{type:'chat',chatId:chat.id,replyId:run.replyId});
   });
-  handle('state:load', () => shared.read());
+  handle('state:load', async () => {
+    const snapshot = await shared.read();
+    if (privacy.needsRecovery && vault.hasPending()) throw new Error('聊天保护操作尚待恢复，请重启 CogniX。');
+    return snapshot;
+  });
   handle('image:load', attachment => state.loadImage(attachment));
   withWindow('state:commit', async (entry, patch) => {
     const snapshot = await shared.commit(privacy.historyPatch(patch,entry.id),{source:entry.id,primary:entry.key === 'main'});
@@ -395,7 +448,7 @@ function installHandlers() {
     handle('workbench:'+name,async (context,op) => {
       if (windows.exiting) throw new Error('CogniX 正在退出。');
       const chat = (await shared.read()).chats.find(c => c.id === context?.chatId);
-      if (!chat || (chat.cwd || '') !== (context.cwd || '') || (chat.projectId || null) !== (context.projectId || null))
+      if (!chat || chat.sealed || (chat.cwd || '') !== (context.cwd || '') || (chat.projectId || null) !== (context.projectId || null))
         throw new Error('对话的工作目录已变化，请重新打开工作区。');
       // Historical annotations and patches belong to the chat. Reading them
       // still works after a checkout has moved or been deleted.
@@ -461,11 +514,12 @@ function installHandlers() {
   handle('artifact:site-address', (id, value) => artifacts.siteAddress(id, value));
   handle('artifact:preview', id => artifacts.preview(id));
   handle('artifact:comments', (id, op) => require('./artifact-comments.cjs').artifactComments(artifacts, id, op));
-  withWindow('artifact:action', ({win}, id, action) => artifacts.act(id, action, {
+  withWindow('artifact:action', (entry, id, action) => artifacts.act(id, action, {
+    commit:fileWriteGuard(entry),
     open:filename => shell.openPath(filename),
     reveal:filename => shell.showItemInFolder(filename),
     async chooseDestination(name) {
-      const choice = await dialog.showSaveDialog(win, {title:shellText('成果另存为','Save a copy of this file'), defaultPath:name});
+      const choice = await dialog.showSaveDialog(entry.win, {title:shellText('成果另存为','Save a copy of this file'), defaultPath:name});
       return choice.canceled ? null : choice.filePath;
     },
   }));
@@ -766,7 +820,7 @@ if (!app.requestSingleInstanceLock({launchArgs})) {
     accountUsage = createAccountUsage({providers,chatgpt,bridge,workspace:async selection => {
       if (!selection?.chatId) return workspace;
       const chat = (await shared.read()).chats.find(row => row.id === selection.chatId);
-      if (!chat) throw new Error('该聊天已关闭，请重新选择连接。');
+      if (!chat || chat.sealed) throw new Error('该聊天已关闭或锁定，请重新选择连接。');
       return projects.runDirectory(chat,workspace);
     }});
     maintenance = new ClientMaintenance({version:app.getVersion(),packaged:app.isPackaged,
@@ -831,7 +885,7 @@ if (!app.requestSingleInstanceLock({launchArgs})) {
       onReference:async ({ownerId,chatId,attachment}) => {
         const owner = windows.entries.get(ownerId);
         if (windows.exiting || privacy.busy || !privacy.prefs.historyEnabled || !owner?.ready || owner.win.isDestroyed() ||
-            !(await shared.read()).chats.some(c => c.id === chatId)) throw new Error('当前对话无法接收引用。');
+            !(await shared.read()).chats.some(c => c.id === chatId && !c.sealed)) throw new Error('当前对话无法接收引用。');
         return new Promise((resolve,reject) => {
           const id = randomUUID();
           const finish = error => {
@@ -870,12 +924,14 @@ if (!app.requestSingleInstanceLock({launchArgs})) {
       },onExtensionAuthChanged:() => {
         for (const entry of windows.all()) if (entry.ready && !entry.win.isDestroyed()) entry.win.webContents.send('catalog:changed','extensions');
       }});
-    const stores = {dataDirectory:data,shared,library,projects,artifacts,providers,terminals,presets,browser,schedules};
+    const stores = {dataDirectory:data,shared,library,projects,artifacts,providers,terminals,presets,browser,schedules,
+      onSeal:id=>remoteHost.forgetChat(id)};
+    stores.vault = vault = new ChatVault(stores);
     const backup = new PortableBackup(stores);
     privacy = new PrivacyData({...stores,backup},{
-      flush:async () => {
-        const saved = await Promise.all(windows.all().map(entry => windows.flush(entry)));
-        if (saved.includes(false)) throw new Error('有窗口尚未保存草稿，请重试。');
+      flush:async purpose => {
+        const saved = await Promise.all(windows.all().map(entry => windows.flush(entry,purpose)));
+        if (saved.includes(false)) throw new Error(purpose==='vault' ? '请先结束临时聊天并确认各窗口的草稿已保存，再重试。' : '有窗口尚未保存草稿，请重试。');
       },
       active:() => runs.size || remoteHost?.jobs.size || scheduleHost.deliveries.size || shared.leases.size || shared.handoffs.size || temporary.busy || media.busy ||
         [...terminals.sessions.values()].some(s => s.info.status === 'running'),
@@ -894,6 +950,8 @@ if (!app.requestSingleInstanceLock({launchArgs})) {
         await session.defaultSession.clearStorageData({origin:'app://cognix',storages:['localstorage']});
       },
       changed:kind => {
+        if (kind === 'vault-recovered') {invalidateVaultViews();return;}
+        if (kind === 'cleared' || kind === 'restored') vaultRevision++;
         if (kind === 'preferences' && !privacy.prefs.historyEnabled) {
           void scheduleHost.cancelPending().catch(error => console.warn('无法取消待派发的计划',error.message));
           remoteClient.abortAll();
@@ -920,12 +978,14 @@ if (!app.requestSingleInstanceLock({launchArgs})) {
       },
     });
     await backup.recover();
-    const savedRuns = await shared.read();
-    await schedules.recover(run => resultOf(savedRuns,run,true));
-    remoteHost=new RemoteHost({directory:path.join(data,'remote-host'),bridge,connectionFor,allowed:remoteAllowed});
+    remoteHost=new RemoteHost({directory:path.join(data,'remote-host'),bridge,connectionFor,allowed:remoteAllowed,
+      isSealed:id=>shared.current?.chats.some(c=>c.id===id && c.sealed)});
     remoteClient=new RemoteClient(path.join(data,'remote-devices.json'),safeStorage,shared,remoteAllowed);
     await remoteClient.init();
     await remoteHost.init({listen:false});
+    await vault.recover();
+    const savedRuns = await shared.read();
+    await schedules.recover(run => resultOf(savedRuns,run,true));
     collaborationHost=new CollaborationHost(path.join(data,'collaboration-host'),remoteAllowed);
     collaborationClient=new CollaborationClient(path.join(data,'collaboration-identities.json'),safeStorage,remoteAllowed);
     await Promise.all([collaborationHost.init(),collaborationClient.init()]);
@@ -944,7 +1004,12 @@ if (!app.requestSingleInstanceLock({launchArgs})) {
     scheduleTimer.unref();
     electron.powerMonitor.on('resume',() => pollSchedules());
     let lockCycle;
-    electron.powerMonitor.on('lock-screen',() => {lockCycle ??= schedules.captureLock();});
+    const closePrivateViewers = () => {
+      for (const entry of windows.all()) if (entry.ready && !entry.win.isDestroyed())
+        windows.navigate(entry,{type:'endVault'});
+    };
+    electron.powerMonitor.on('suspend',closePrivateViewers);
+    electron.powerMonitor.on('lock-screen',() => {closePrivateViewers();lockCycle ??= schedules.captureLock();});
     electron.powerMonitor.on('unlock-screen',() => {
       const cycle = lockCycle;lockCycle = null;
       if (cycle) pollSchedules(cycle);

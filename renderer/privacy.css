@@ -17,3 +17,15 @@
 .privacy-status {margin:0; color:var(--muted); overflow-wrap:anywhere}
 .privacy-status[data-error=true] {color:var(--danger-fg,#923d30)}
 .privacy-status:empty {display:none}
+#vaultDialog {width:min(700px,calc(100% - 24px));max-height:88vh;padding:0;background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:12px}
+#vaultDialog::backdrop {background:#10231f80}
+#vaultBody {overflow:auto;max-height:calc(88vh - 66px);padding:12px 20px 20px}
+.vault-form,.vault-list,.vault-reader {display:grid;gap:12px}
+.vault-form .modal-note,.vault-reader h3,.vault-text {margin:0}
+.vault-field {display:grid;gap:5px}
+.vault-entry,.vault-message {border-bottom:1px solid var(--line);padding:8px 0;overflow-wrap:anywhere}
+.vault-entry strong {display:block;margin-bottom:8px}
+.vault-text {white-space:pre-wrap;overflow-wrap:anywhere;font:inherit;margin:6px 0}
+.vault-attachment summary {cursor:pointer}
+.vault-attachment img {display:block;max-width:100%;height:auto;margin-top:8px}
+.vault-versions {display:inline-flex;gap:4px;align-items:center;margin-inline-start:12px}

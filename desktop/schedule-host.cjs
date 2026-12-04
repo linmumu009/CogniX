@@ -5,7 +5,7 @@ const chatIdFor = runId => 'schedule-'+runId;
 const replyIdFor = runId => 'result-'+runId;
 
 function resultOf(snapshot,run,recovering = false) {
-  const chat = snapshot.chats.find(row => row.id === chatIdFor(run.id));
+  const chat = snapshot.chats.find(row => !row.sealed && row.id === chatIdFor(run.id));
   const reply = chat?.messages.find(row => row.id === replyIdFor(run.id) && row.role === 'assistant');
   if (!reply || !['done','error','cancelled'].includes(reply.status)) return null;
   const interrupted = recovering && reply.status === 'cancelled' && !reply.finishedAt;
@@ -85,7 +85,7 @@ class ScheduleHost {
       const {run} = delivery;
       const outcome = resultOf(snapshot,run);
       if (outcome) await this.complete(run.id,outcome);
-      else if (!delivery.linked && snapshot.chats.some(c => c.id === chatIdFor(run.id) &&
+      else if (!delivery.linked && snapshot.chats.some(c => !c.sealed && c.id === chatIdFor(run.id) &&
           c.messages.some(m => m.id === replyIdFor(run.id)))) {
         await this.store.link(run.id,{chatId:chatIdFor(run.id),replyId:replyIdFor(run.id)});
         delivery.linked = true;

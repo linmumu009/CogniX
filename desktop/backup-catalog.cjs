@@ -143,7 +143,7 @@ function insertCatalog(stores,c,images,maps) {
       const chatId=maps.chats.get(page.source?.chatId);
       const messageId=chatId ? page.source.messageId : null;
       db.prepare('INSERT INTO project_pages(id,projectId,title,text,updatedAt,version,notes,chatId,messageId,chatTitle) VALUES(?,?,?,?,?,?,?,?,?,?)')
-        .run(pageId,pid,page.title,page.text,page.updatedAt,page.version,JSON.stringify(page.notes),chatId || null,messageId,page.source?.chatTitle || null);
+        .run(pageId,pid,page.title,page.text,page.updatedAt,page.version,JSON.stringify(page.notes),chatId || null,messageId,chatId ? page.source.chatTitle : null);
       for (const h of page.history) db.prepare('INSERT INTO project_page_history(pageId,version,title,text,notes,updatedAt) VALUES(?,?,?,?,?,?)')
         .run(pageId,h.version,h.title,h.text,JSON.stringify(h.notes),h.updatedAt);
     }

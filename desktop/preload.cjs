@@ -155,6 +155,11 @@ contextBridge.exposeInMainWorld('cognix', {
   librarySave: attachment => ipcRenderer.invoke('library:save', attachment),
   libraryGet: id => ipcRenderer.invoke('library:get', id),
   libraryChange: op => ipcRenderer.invoke('library:change', op),
+  study: Object.freeze({
+    open:(kind,id) => ipcRenderer.invoke('study:open',kind,id),
+    save:(kind,input) => ipcRenderer.invoke('study:save',kind,input),
+    update:(kind,id,revision,round) => ipcRenderer.invoke('study:update',kind,id,revision,round),
+  }),
   projectsList: () => ipcRenderer.invoke('projects:list'),
   pageHistory: request => ipcRenderer.invoke('projects:page-history', request),
   readWhiteboard: id => ipcRenderer.invoke('whiteboard:read', id),

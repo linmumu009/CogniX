@@ -1,0 +1,33 @@
+.flashcards-dialog {width:min(660px,calc(100% - 24px));max-height:calc(100dvh - 24px);overflow:auto}
+.flashcards-body {display:grid;gap:14px;padding:8px 20px 20px}
+.flashcards-status {margin:7px 20px;color:var(--muted);font-size:13px;overflow-wrap:anywhere}
+.flashcards-status:empty {display:none}
+.flashcards-editor {display:grid;gap:14px}
+.flashcards-caption,.flashcards-library-label,.flashcards-detail {color:var(--muted);font-size:13px;margin:0}
+.flashcards-field {display:grid;gap:4px;font-size:13px}
+.flashcards-field .modal-input {margin:0;width:100%;font:inherit}
+.flashcards-field textarea {resize:vertical;min-height:3.2em}
+.flashcards-fields {display:grid;justify-items:start;gap:8px;min-width:0;margin:0;padding:10px 12px;border:1px solid var(--line);border-radius:10px}
+.flashcards-fields .flashcards-field {width:100%}
+.flashcards-fields legend {padding:0 5px;color:var(--muted);font-size:12px}
+.flashcards-tools,.flashcards-detail {display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.flashcards-detail {justify-content:space-between}
+.flashcard-face,.flashcards-summary {border:1px solid var(--line);background:var(--surface);border-radius:14px;padding:18px;min-height:142px;min-width:0}
+.flashcard-face h3,.flashcards-summary h3 {margin:0 0 10px;font-size:14px}
+.flashcard-face p {font-size:1.08em;margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
+.flashcards-summary button {margin:0 8px 8px 0}
+.quiz-prompt {color:var(--ink);font-size:1em;font-weight:600;max-width:100%;overflow-wrap:anywhere;white-space:pre-wrap}
+.quiz-option,.quiz-correct {display:flex;align-items:flex-start;gap:8px;min-width:0;font-size:13px}
+.quiz-option {width:100%;padding:9px 8px;border-radius:8px}
+.quiz-option:hover,.quiz-option:has(input:checked) {background:var(--surface)}
+.quiz-option span {white-space:pre-wrap;overflow-wrap:anywhere}
+.quiz-edit-options,.quiz-edit-option {display:grid;gap:8px;width:100%;min-width:0}
+.quiz-edit-option {grid-template-columns:minmax(0,1fr) auto;padding:6px 0;border-bottom:1px solid var(--line);align-items:center}
+.quiz-edit-option .flashcards-field {grid-column:1/-1}
+.quiz-results {display:grid;gap:10px;margin:0;padding-inline-start:1.5em}
+.quiz-result {padding:9px 12px;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
+.quiz-result :is(h4,p) {margin:4px 0;white-space:pre-wrap}
+@media (max-width:460px) {
+  .flashcards-body,.flashcard-face,.flashcards-summary {padding:12px}
+  .flashcards-status {margin-inline:12px}
+}

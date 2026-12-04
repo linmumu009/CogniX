@@ -90,6 +90,36 @@ test('single chat backup validates bytes and topology, checks preview identity a
   } finally {reopened.library.close();}
 });
 
+test('full backup restores both study formats and preserves newer progress on repeat import', async t => {
+  const {src,dst,filename} = await sandbox(t);
+  const cards = [{front:'第一题',back:'回答'},{front:'第二题',back:'解释'}];
+  const round = {order:[1,0],results:[true],revealed:true};
+  src.library.saveStudy('flashcards',{title:'闪卡资料',cards,round});
+  const questions = [{prompt:'单选',options:['甲','乙'],correct:0}];
+  const answers = {order:[0],answers:[1]};
+  src.library.saveStudy('quiz',{title:'测验资料',questions,round:answers});
+  await src.backup.exportFile(filename);
+  const {digest} = await dst.backup.inspectFile(filename);
+  await dst.backup.restoreFile(filename,{digest});
+  const {items} = dst.library.list();
+  const {id} = items.find(item => item.format === 'cognix-cards');
+  const quiz = dst.library.openStudy('quiz',items.find(item => item.format === 'cognix-quiz').id);
+  assert.deepEqual(quiz.questions,questions);
+  assert.deepEqual(quiz.round,answers);
+  const saved = dst.library.openStudy('flashcards',id);
+  assert.deepEqual(saved.cards,cards);
+  assert.deepEqual(saved.round,round);
+  const latest = {order:[1,0],results:[true,false],revealed:false};
+  dst.library.updateStudy('flashcards',id,saved.revision,latest);
+  await dst.backup.restoreFile(filename,{digest});
+  assert.equal(dst.library.list().items.length,2);
+  assert.deepEqual(dst.library.openStudy('flashcards',id).round,latest);
+  const broken = JSON.parse(await fs.readFile(filename,'utf8'));
+  broken.catalog.materials.find(item => item.name.endsWith('.cognix-cards')).review.order = [1,1];
+  await fs.writeFile(filename,JSON.stringify(broken));
+  await assert.rejects(dst.backup.inspectFile(filename),/闪卡练习记录/);
+});
+
 test('legacy conversation JSON reconstructs a linear tree and keeps filename-only attachments without an executable session',async t=>{
   const {dst,filename}=await sandbox(t);
   await fs.writeFile(filename,JSON.stringify({version:1,chats:[{id:'old',title:'旧档',sessionId:'old-session',messages:[

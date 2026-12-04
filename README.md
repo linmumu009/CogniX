@@ -17,6 +17,14 @@ Windows x64 便携版需要解压整个目录，然后打开 `CogniX.exe`。首�
 5. 点击某条回答下方的「从这里继续」，预览即将带入的问答，再选智能体和模型。新对话首次发送时才会将预览里的文字交给所选 CLI。已有消息后在输入区更改智能体或模型，也可以选择带上问答或打开空白对话。原附件和原生会话 ID 留在原对话。
 6. 通过侧栏重新打开对话，或按 Ctrl+K 搜索。当前版本可续接时优先使用其 CLI 会话 ID。切回已经在原生会话中被继续过的旧轮次时，会标明并带上最近最多四组成功问答的文字节选，每条至多 3,000 个字符。
 
+### 从回答制作闪卡和测验
+
+1. 在完成的文字回答下点击「制作闪卡」。可直接编辑提取出的问答卡、增删卡片和命名卡组。原回答结构较少时，编辑器会提供一个可修改的问答起点。
+2. 点「开始自测」，想好答案后翻面，标记「记住了」或「没记住」。「洗牌」打乱尚未自测的卡片。结束后可以只重试未记住的卡，或再练全部。
+3. 点「保存到资料库」后，可在侧栏「资料库」搜索卡组并点「练习闪卡」。重启后会回到保存的卡面和进度。制作和练习在本机进行，全量备份包含卡组和进度。再次保存同名同内容卡组会载入之前保存的练习。
+
+「制作测验」可以从同一条回答整理单选题。检查题干，编辑 2 到 4 个选项并标记正确答案。答完可查看得分、所选答案及错题的正确答案，也可以只重做错题。保存后，从资料库点「继续测验」可恢复已提交的答案和当前题目。全量备份同时包含测验及其进度。
+
 ### 偏好、无障碍与帮助
 
 - 打开侧栏「桌面设置」或按 **Ctrl+,**。可选择系统、浅色或深色主题，调整四档字号、高对比度和减少动效，切换中文、英文或跟随系统。设置保存在当前用户的本机档案，主窗、独立窗口与小窗同步生效。
@@ -232,6 +240,8 @@ Windows 屏保占用前台时，可用 `verify-quick-chat.cjs --desktop-entry` �
 10 的 Windows 验收用 `node scripts/verify-task-runs.cjs` 检查并行、审批、追问、引导、排队、失败和重启。用 `node scripts/verify-qwen-goal.cjs --desktop` 检查 Qwen 的原生目标。两者使用随包 Codex 或本机官方 Qwen Code 0.28.6 和本地测试网关。`COGNIX_VERIFY_QWEN_DIR` 可指定包含 `qwen/distribution.json` 的 CLI 安装根目录。
 
 17 的 Windows 验收使用 `scripts/verify-privacy-data.cjs`、`scripts/verify-privacy-memory.cjs` 和 `scripts/verify-temporary.cjs`。脚本在独立测试档案中验证双向导出/还原操作、跨窗清理、记忆选用和临时对话的磁盘边界。指定 `COGNIX_REVIEW_EXE` 可以验证打包程序。
+
+18 的 `node scripts/verify-study.cjs` 使用独立档案、随包 Codex 和本地测试网关验证从回答到闪卡和测验。脚本覆盖失败重试、跨窗进度冲突和离线重启，可用 `COGNIX_REVIEW_EXE` 指定便携版。
 
 12 的桌面验收脚本为 `node scripts/verify-extensions.cjs`，支持用 `COGNIX_REVIEW_EXE` 指定便携版。`node scripts/verify-codex-extensions.cjs` 通过真实 Codex 检查本地工具回执、原生会话撤销、技能、插件和回环 OAuth。`node scripts/verify-cli-extensions.cjs` 使用另外三家官方 CLI、本地 MCP 服务和可控模型端点。
 

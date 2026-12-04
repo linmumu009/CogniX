@@ -66,6 +66,12 @@
     dialog.append(header, body);
     document.body.append(dialog);
 
+    const studyTypes = new Map([
+      [CognixFlashcardsModel.format,{kind:'flashcards',type:uiText('闪卡','Flashcards'),
+        label:uiText('练习闪卡','Practice flashcards'),model:CognixFlashcardsModel,open:window.CognixFlashcards.fromLibrary}],
+      [CognixQuizModel.format,{kind:'quiz',type:uiText('测验','Quiz'),
+        label:uiText('继续测验','Continue quiz'),model:CognixQuizModel,open:window.CognixQuiz.fromLibrary}],
+    ]);
     let data = {folders:[], items:[]}, scope = 'all', expanded = null, busy = false;
     for (const [key, label] of [['all',uiText('全部')], ['favorites',uiText('收藏')], ['trash',uiText('回收站')]]) {
       const control = button(label, 'library-scope', () => { scope = key; expanded = null; render(); });
@@ -95,7 +101,8 @@
       });
       if (!items.length) {
         const empty = term || folders.value ? uiText('没有匹配的资料。') : scope === 'trash' ? uiText('回收站是空的。') :
-          scope === 'favorites' ? uiText('还没有收藏的资料。') : uiText('资料库是空的。在附件预览中选择「保存到资料库」。');
+          scope === 'favorites' ? uiText('还没有收藏的资料。') : uiText('可以保存附件、闪卡和测验。',
+            'Save attachments, flashcards, and quizzes here.');
         list.append(node('p', 'library-empty', empty));
       }
       for (const item of items) list.append(rowFor(item, names.get(item.folderId) || uiText('未归类')));
@@ -129,8 +136,9 @@
         return b;
       };
       const info = node('div', 'library-info');
-      const name = node('strong', '', item.name);
-      info.append(name, node('small', '', [item.format?.toUpperCase(), place].filter(Boolean).join(' · ')));
+      const study = item.kind === 'text' && studyTypes.get(item.format);
+      const name = node('strong', '', study ? item.name.slice(0,-(item.format.length+1)) : item.name);
+      info.append(name, node('small', '', [study?.type || item.format?.toUpperCase(), place].filter(Boolean).join(' · ')));
       top.append(info);
       row.append(top);
       if (item.trashed) {
@@ -153,6 +161,10 @@
       star.setAttribute('aria-label', '收藏 ' + item.name);
       star.setAttribute('aria-pressed', String(item.favorite));
       top.append(star);
+      if (study) top.append(action(study.label, 'library-use', 'practice', () => act(async () => {
+        const data = await api.study.open(study.kind,item.id);
+        if (dialog.open) study.open(data);
+      })));
       if (onUse) top.append(action(uiText('引用'), 'library-use', 'use', () => act(async () => {
         const attachment = await api.libraryGet(item.id);
         if (!dialog.open) return;
@@ -190,6 +202,10 @@
           if (attachment.kind === 'image') {
             const img = node('img'); img.src = attachment.dataUrl; img.alt = attachment.name;
             preview.replaceChildren(img);
+          } else if (study) {
+            const count = study.model.decode(attachment.text).length;
+            preview.textContent = study.kind === 'quiz' ? uiText(count+' 道题',count+' questions') :
+              uiText(count+' 张闪卡',count+' flashcards');
           } else {
             preview.replaceChildren(node('pre', '', attachment.text || uiText('（空文件）')));
           }

@@ -23,6 +23,8 @@ Chat、Work 和 Codex 是参考应用的三种使用方式。在 CogniX，同一
 
 [15 分享、协作与团队管理](#part-15) 的自托管分享、成员角色、评论和页面编辑已随 0.17.0 交付。
 
+[18 专项内容与条件入口](#part-18) 已随 0.18.0 交付本机闪卡与测验，并记录其他专项的可用条件。
+
 ## 快速索引
 
 | 功能组 | 部分 |
@@ -237,16 +239,28 @@ Chat、Work 和 Codex 是参考应用的三种使用方式。在 CogniX，同一
 ### 18 专项内容与条件入口
 
 - **功能范围**　互动学习与闪卡、专用内容卡等有独立的操作流程。例如闪卡可翻面、重试和打乱顺序。购物、健康、受管理的学习模式以及特定硬件等，仅登记检测到的条件入口。
-- **CogniX 0.1.1 · 待确认取舍**　没有这些专门入口。它们可保留在对照清单中，由后续产品取舍决定优先级。
-- **可独立验收的场景**　以闪卡为例，能从回复打开卡组、翻面、自测并回到资料库。每个新增专项先核实本机入口、上游能力与账号条件，再列独立验收。
-- **实现归属**　可接现有服务、插件或系统能力。只有共享翻译、实验资源或特定硬件文案的条目保持待核。
+- **CogniX 0.18.0**　从已完成的文字回答提取问答、术语或小节，在本机审校卡片后自测。支持翻面、标记掌握情况、洗牌、只重试没记住的卡和整组重练。同一回答还可制作单选测验，编辑题干、选项和正确答案，提交后查看得分及逐题结果，只重做错题。资料库存放这两类材料和进度，重启和全量备份都可恢复。
+- **Windows 验收**　以随包官方 Codex 和本地测试网关取得一条结构化回答，覆盖编辑、键盘翻面、洗牌、错卡重试、测验提交与得分、错题讲评及重做、保存失败后的重试、断开网关后的重启，以及第二窗口更新进度和回收站恢复。验收脚本为 [verify-study.cjs](../scripts/verify-study.cjs)。
+
+2026-12-04 检查本机已安装的 Windows x64 参考客户端 **26.1123.13983.0**，证据来自安装包的 `app.asar` 和 `webview.asar`。其中打包的组件、设置和能力检查仅用于确认客户端有相应资源。实际可用性仍以服务条件和账号复验为准。
+
+| 专项 | Windows 安装包证据 | 服务、账号和设备条件及待验项 |
+| --- | --- | --- |
+| 闪卡 | `learning-flashcards.dil.tsx`、翻面、保存进度、洗牌及打开侧栏的动作 | CogniX 本机流程已验收。参考服务的发布说明列出 Web 和移动端，Windows 包含组件，参考账号还要验证能否在 Windows 对话中触发及保存。[闪卡帮助](https://help.openai.com/en/articles/20001533-flashcards-in-chatgpt) · [发布说明](https://help.openai.com/en/articles/6825453-chatgpt-release-notes) |
+| 交互测验与学科可视化 | 找到 `LearningQuiz.dil.tsx`、提交答案和重新开始。学科可视化独立入口未由本机资源证实 | CogniX 已实现本机单选题测验。官方记录了消费计划及 Edu 在 Web、移动端使用参考测验，也有在部分数学和理科主题中提供交互图示的单独能力。待有权限的参考账号验证在线出题和图示操作。[测验发布说明](https://help.openai.com/en/articles/6825453-chatgpt-release-notes) · [学科可视化](https://openai.com/index/new-ways-to-learn-math-and-science-in-chatgpt/) |
+| 受管理的学习模式 | 找到受家长管理的输入框状态、学习时段设置和周计划字段 | Web 和移动端有学习模式。部分 Edu 或 K–12 工作区可按角色强制开启，已关联的青少年账号可使用学习时段。待用真实组织角色和家庭账号分别验证策略生效。[学习模式](https://help.openai.com/en/articles/11780217-using-study-mode-in-chatgpt) |
+| 购物 | 找到 `ProductCarousel.dil.tsx`、商品轮播动作、购物搜索和虚拟试穿标记 | 商品卡来自 ChatGPT 搜索和商家商品数据，购买方式随商品和商家变化。待用符合条件的参考账号检查商品卡与商家跳转，核对商品、地区及费用。[购物搜索](https://help.openai.com/en/articles/11128490-shopping-with-chatgpt-search) |
+| 健康 | 找到健康引导、Apple Health、Health Connect 及启用状态检查 | 官方说明列出符合条件的美国 Free、Go、Plus 和 Pro 登录账号，桌面端在逐步推出。Apple Health 和 Health Connect 分别依赖 iPhone 和 Android，医疗记录还需要受支持机构及用户授权。待在本人明确授权的账号和设备上复验入口与断开。[健康帮助](https://help.openai.com/en/articles/20001036-health-in-chatgpt) |
+| 股票图表、航班等专用卡 | 找到 `StockChart.dil.tsx` 和 `FlightCard.dil.tsx` 及渲染器 | 界面资源可以确认卡片形态。还需用在线响应确认触发、数据来源、最新时间及跳转。使用连接应用时另需相应插件和服务权限。[连接应用](https://help.openai.com/en/articles/11487775-connected-apps-in-chatgpt) |
+| 会议录音与电脑历史 | 发现 `recordMeetingAudio`、录音设置和 `computerHistoryAvailable`。本机包含能力检查 | Meetings 官方当前列为 macOS 插件，需合格计划、工作区支持及麦克风和系统音频授权。电脑历史也列为 macOS 功能，受地区、套餐和组织授权约束。待在 macOS 分别实测录音、暂停和删除，以及电脑历史开关与时间线。[会议插件](https://help.openai.com/en/articles/20001546-the-meetings-plugin-in-chatgpt) · [电脑历史](https://learn.chatgpt.com/docs/customization/computer-history) |
+| 外部设备的快捷控制 | 此 Windows 包未证实 Apple 系统级入口 | Apple Intelligence 的快捷控制需兼容设备并配置扩展。CarPlay 需要兼容车辆、已更新的 ChatGPT 和运行 iOS 26.4 或更新版本的 iPhone。待在对应的 Apple 系统和设备上实测。[Apple Intelligence](https://help.openai.com/en/articles/10269382-setting-up-chatgpt-with-apple-intelligence) · [CarPlay](https://help.openai.com/en/articles/20001153-using-chatgpt-in-carplay) |
 
 ## 建议实施顺序
 
 1. **日常使用**。03 的首批能力、06 的本地附件与资料库、05 的项目与本机 Space、07 的本机成果查看与编辑和 04 的历史整理与搜索已交付。02 已加入供应商连接、协议与目录管理，以及 Codex 的 ChatGPT 账号接入。01 已加入系统快捷键、Quick Chat、并行窗口和 Windows 导航入口。
 2. **执行与桌面效率**。01 已有多窗口和系统入口，10 已加入并行运行、进度回看、审批、追问与排队。11 已交付本地代码工作区、终端与 Git 审阅。16 已加入跨窗偏好、键盘阅读和客户端维护。17 已加入临时聊天、记忆管理及跨档案备份恢复。
 3. **按提供方能力扩展**。12 已接入原生扩展管理、本地助手与任务预设。08 浏览与研究、09 媒体和 13 自动化仍按各自范围独立验收。
-4. **独立服务与专用场景**。14 远程与同步和 15 分享协作已有自托管版本。18 保留独立里程碑，可按需要选定场景和可用服务。
+4. **独立服务与专用场景**。14 远程与同步和 15 分享协作已有自托管版本。18 已加入本机闪卡和测验，其他专项按各自服务、账号和设备条件另行验收。
 
 ## 对原 41 项检查的覆盖
 

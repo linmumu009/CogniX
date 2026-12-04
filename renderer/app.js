@@ -383,6 +383,9 @@ function updateAssistant(row,chat,m) {
   }
   if (m.status === 'done' && m.text) {
     actions.append(messageAction(uiText('朗读回答','Read aloud'),() => window.CognixSpeech.read(chat,m)));
+    if (m.text.trim() && !window.CognixMediaImages?.isResult(m)) actions.append(
+      messageAction(uiText('制作闪卡','Make flashcards'),() => window.CognixFlashcards.fromReply(chat,m)),
+      messageAction(uiText('制作测验','Make a quiz'),() => window.CognixQuiz.fromReply(chat,m)));
     actions.append(messageAction(uiText('从这里继续'),() => chooseBranch(chat,m.id)));
     if (projectFor(chat) && !m.inherited) actions.append(messageAction(uiText('保存为项目来源'),e => saveProjectAnswer(chat,m,e.currentTarget)));
   }

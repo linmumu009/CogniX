@@ -194,7 +194,7 @@ function installHandlers() {
   // Content writes already in progress must finish before a restore/clear.
   // Keep the window flush handshake and read-only snapshot reads available.
   const mutations = new Set(['state:commit','run:reserve','run:queue','projects:change',
-    'whiteboard:save','artifact:site-address','artifact:comments','library:save','library:change',
+    'whiteboard:save','artifact:site-address','artifact:comments','library:save','library:change','study:save','study:update',
     'providers:save','providers:remove','workbench:terminal','workbench:git','workbench:review',
     'extensions:change','presets:save','presets:remove','schedules:save','schedules:state','schedules:manual',
     'remote:host','remote:pair','remote:peer','remote:sync','remote:job','collaboration:host','collaboration:publish','collaboration:join','collaboration:forget']);
@@ -488,6 +488,9 @@ function installHandlers() {
   handle('library:get', id => library.get(id));
   handle('library:save', attachment => library.save(attachment));
   handle('library:change', op => library.change(op));
+  handle('study:open', (kind,id) => library.openStudy(kind,id));
+  handle('study:save', (kind,input) => library.saveStudy(kind,input));
+  handle('study:update', (kind,id,revision,round) => library.updateStudy(kind,id,revision,round));
   handle('projects:list', () => projects.list());
   handle('projects:page-history', request => projects.pageHistory(request));
   handle('whiteboard:read', id => require('./whiteboard.cjs').whiteboard(projects, id));

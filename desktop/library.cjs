@@ -5,6 +5,7 @@ const {mkdirSync} = require('node:fs');
 const path = require('node:path');
 const {DatabaseSync} = require('node:sqlite');
 const {validateAttachment} = require('./files.cjs');
+const {studyFormat,studyTitle} = require('./study.cjs');
 
 const columns = 'id, name, kind, format, folderId, favorite, trashed, createdAt';
 
@@ -34,6 +35,10 @@ class LibraryStore {
           folderId TEXT REFERENCES folders(id) ON DELETE SET NULL,
           favorite INTEGER NOT NULL DEFAULT 0, trashed INTEGER NOT NULL DEFAULT 0,
           createdAt INTEGER NOT NULL, snapshot TEXT NOT NULL
+        );
+        CREATE TABLE IF NOT EXISTS study_progress (
+          materialId TEXT PRIMARY KEY REFERENCES materials(id) ON DELETE CASCADE,
+          revision INTEGER NOT NULL, progress TEXT NOT NULL
         );
       `);
       this.db = db;
@@ -73,6 +78,48 @@ class LibraryStore {
     const row = this.database().prepare('SELECT snapshot FROM materials WHERE id = ? AND trashed = 0').get(id);
     if (!row) throw new Error('资料不存在或已移入回收站。');
     return JSON.parse(row.snapshot);
+  }
+
+  openStudy(kind,id) {
+    const {key,model,round:validate} = studyFormat(kind);
+    const material = this.get(id);
+    if (material.kind !== 'text' || material.format !== model.format) throw new Error('所选资料与练习类型不符。');
+    const items = model.decode(material.text);
+    const saved = this.database().prepare('SELECT revision,progress FROM study_progress WHERE materialId = ?').get(id);
+    const round = saved ? validate(JSON.parse(saved.progress),items) : model.newRound(items.length);
+    return {id,title:material.name.slice(0,-model.format.length-1),[key]:items,round,revision:saved?.revision || 0};
+  }
+
+  saveStudy(kind,input) {
+    const {key,model,round:validate} = studyFormat(kind);
+    const title = studyTitle(input?.title);
+    const items = model.deck(input?.[key]);
+    const round = validate(input?.round,items);
+    const db = this.database();
+    db.exec('BEGIN');
+    try {
+      const item = this.save({kind:'text',name:title+'.'+model.format,text:JSON.stringify({version:1,[key]:items})});
+      const inserted = db.prepare('INSERT OR IGNORE INTO study_progress VALUES (?,1,?)').run(item.id,JSON.stringify(round));
+      const result = this.openStudy(kind,item.id);
+      db.exec('COMMIT');
+      return {...result,...(inserted.changes ? {} : {existing:true})};
+    } catch (error) {
+      db.exec('ROLLBACK');
+      throw error;
+    }
+  }
+
+  updateStudy(kind,id,revision,input) {
+    const {key,round:validate} = studyFormat(kind);
+    const current = this.openStudy(kind,id);
+    if (current.revision !== revision) return {conflict:true,...current};
+    const round = validate(input,current[key]);
+    const db = this.database();
+    db.prepare(`
+      INSERT INTO study_progress VALUES (?,1,?)
+      ON CONFLICT(materialId) DO UPDATE SET progress=excluded.progress, revision=revision+1
+    `).run(id,JSON.stringify(round));
+    return {...current,round,revision:revision+1};
   }
 
   change(op) {

@@ -5,7 +5,7 @@ const {once} = require('node:events');
 const {randomUUID} = require('node:crypto');
 
 // A deterministic gateway for exercising the real CLI without a paid account.
-async function startProviderFixture(protocol = 'openai-responses', apiVersion = protocol === 'gemini' ? 'v1beta' : 'v1', gateFirstMessage) {
+async function startProviderFixture(protocol = 'openai-responses', apiVersion = protocol === 'gemini' ? 'v1beta' : 'v1', gateFirstMessage, replyText) {
   const apiKey = 'fixture-' + randomUUID();
   const model = protocol === 'gemini' ? 'gemini-2.5-flash' : 'gpt-5.4';
   const requests = [];
@@ -37,7 +37,7 @@ async function startProviderFixture(protocol = 'openai-responses', apiVersion = 
       const input = JSON.parse(Buffer.concat(chunks));
       if (protocol !== 'gemini' && input.model !== model) { res.writeHead(400).end(); return; }
       const count = requests.push(input);
-      const text = 'COGNIX-OK-' + count;
+      const text = replyText || 'COGNIX-OK-' + count;
       function stream() {res.writeHead(200, {'content-type':'text/event-stream'});}
       function send(type,fields) {res.write('event: '+type+'\ndata: '+JSON.stringify({type,...fields})+'\n\n');}
       if (protocol === 'gemini') {

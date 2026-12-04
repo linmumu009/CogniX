@@ -4,6 +4,7 @@ const {randomUUID} = require('node:crypto');
 const path = require('node:path');
 const {id,str,num,unique,array,attachment,hash,fail} = require('./backup-format.cjs');
 const {validateAttachment} = require('./files.cjs');
+const {restoreReview} = require('./study.cjs');
 const {pageNotes} = require('./projects.cjs');
 const {whiteboard,validateMarks} = require('./whiteboard.cjs');
 const {artifactComments} = require('./artifact-comments.cjs');
@@ -14,8 +15,13 @@ function catalogFor(stores,chats,all,images) {
   const items = all ? stores.library.list() : {items:[],folders:[]};
   const projects = all ? stores.projects.list() : {projects:[],personalMemory:''};
   const readMaterial = db.prepare('SELECT snapshot FROM materials WHERE id=?');
+  const readReview = db.prepare('SELECT progress FROM study_progress WHERE materialId=?');
   const catalog = {folders:items.folders,personalMemory:projects.personalMemory,
-    materials:items.items.map(item => ({...item,snapshot:attachment(JSON.parse(readMaterial.get(item.id).snapshot),images)})),
+    materials:items.items.map(item => {
+      const review = readReview.get(item.id);
+      return {...item,snapshot:attachment(JSON.parse(readMaterial.get(item.id).snapshot),images),
+        ...(review ? {review:JSON.parse(review.progress)} : {})};
+    }),
     projects:projects.projects.map(p => ({id:p.id,name:p.name,instructions:p.instructions,memory:p.memory,materialIds:p.materialIds,
       pages:p.pages.map(page => ({...page,history:db.prepare('SELECT version,title,text,updatedAt,notes FROM project_page_history WHERE pageId=? ORDER BY version')
         .all(page.id).map(r=>({...r,notes:JSON.parse(r.notes)}))})),whiteboard:whiteboard(stores.projects,p.id)})),
@@ -54,8 +60,10 @@ function cleanCatalog(c,images,kind) {
   const folderIds=new Set(folders.map(f=>f.id));
   const materials=unique(list('materials').map(m=>{
     if (m.folderId && !folderIds.has(m.folderId)) fail('资料夹关联');
+    const snapshot = attachment(m.snapshot,images);
+    const review = m.review !== undefined ? restoreReview(snapshot,m.review) : null;
     return {id:id(m.id),folderId:m.folderId || null,favorite:m.favorite === true,trashed:m.trashed === true,
-      createdAt:num(m.createdAt,'资料时间'),snapshot:attachment(m.snapshot,images)};
+      createdAt:num(m.createdAt,'资料时间'),snapshot,...(review ? {review} : {})};
   }),'id');
   const matIds = new Set(materials.map(m=>m.id));
   const projects=unique(list('projects').map(p=>({
@@ -119,6 +127,7 @@ function insertCatalog(stores,c,images,maps) {
     const mid=existing?.id || randomUUID();materials.set(item.id,mid);
     if (!existing) db.prepare('INSERT INTO materials(id,digest,name,kind,format,folderId,favorite,trashed,createdAt,snapshot) VALUES(?,?,?,?,?,?,?,?,?,?)')
       .run(mid,digest,normalized.name,normalized.kind,normalized.format || '',folders.get(item.folderId) || null,+item.favorite,+item.trashed,item.createdAt,snapshot);
+    if (item.review) db.prepare('INSERT OR IGNORE INTO study_progress VALUES (?,1,?)').run(mid,JSON.stringify(item.review));
   }
   function addProject(pid,name,instructions,memory,origin) {
     db.prepare('INSERT INTO projects(id,name,directory,instructions,memory) VALUES(?,?,?,?,?)').run(pid,name,'',instructions,memory);

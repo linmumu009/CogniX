@@ -1,0 +1,380 @@
+/* Desktop frame and shared controls. Feature panels keep their own layout. */
+body {overflow: hidden}
+:root {
+  --work-hover: #e7eaea;
+  --work-quiet: #eef0f0;
+  --work-selected: #dce8e3;
+  --work-sidebar-line: #dce1df;
+  --work-message: #edf2ef;
+  --work-brand-bg: #dcebe4;
+  --work-brand-ink: #27624f;
+  --work-shadow: 0 1px 2px #1728240b, 0 8px 24px #1728240a;
+  --work-dialog-shadow: 0 18px 66px #14201d40;
+  --work-content-width: 780px;
+  --work-gutter: 32px;
+}
+:root:not([data-color-theme=dark],[data-high-contrast=true]) {
+  --paper: #fbfcfb;
+  --surface: #fff;
+  --ink: #252d2b;
+  --muted: #54645e;
+  --line: #d5ddda;
+  --teal: #28614f;
+  --side: #f0f2f1;
+  --side-text: #303b37;
+  --subtle: #eef1f0;
+  --selected: var(--work-selected);
+  --focus-ring: #267364;
+  --action-bg: #226551;
+  --action-fg: #fff;
+}
+:root[data-color-theme=dark]:not([data-high-contrast=true]) {
+  --paper: #1b1e20;
+  --surface: #23282a;
+  --ink: #f0f3f1;
+  --muted: #b4c0bb;
+  --line: #424c49;
+  --teal: #93cfb8;
+  --side: #202526;
+  --side-text: #e1e9e5;
+  --subtle: #292f31;
+  --selected: var(--work-selected);
+  --focus-ring: #a4dbc8;
+  --action-bg: #9fd6bf;
+  --action-fg: #112a22;
+  --work-hover: #303838;
+  --work-quiet: #272f30;
+  --work-selected: #30463e;
+  --work-sidebar-line: #363e3e;
+  --work-message: #2a3432;
+  --work-brand-bg: #29463b;
+  --work-brand-ink: #b3e2cc;
+  --work-shadow: 0 1px 2px #0003, 0 8px 24px #0002;
+  --work-dialog-shadow: 0 18px 66px #0008;
+}
+:root[data-high-contrast=true] {
+  --work-hover: var(--subtle);
+  --work-quiet: var(--subtle);
+  --work-selected: var(--selected);
+  --work-sidebar-line: var(--line);
+  --work-message: var(--surface);
+  --work-brand-bg: var(--surface);
+  --work-brand-ink: var(--teal);
+}
+:root[data-high-contrast=true] #sidebar {
+  --work-hover: var(--side);
+  --work-quiet: var(--side);
+  --work-selected: var(--side);
+  --work-sidebar-line: var(--side-text);
+}
+
+#sidebar {
+  width: 250px;
+  padding: 12px 10px 8px;
+  border-inline-end: 1px solid var(--work-sidebar-line);
+  scrollbar-color: var(--line) transparent;
+}
+#sidebar .brand {
+  gap: 9px;
+  padding: 3px 7px 13px;
+  font-size: 16px;
+  font-weight: 670;
+  letter-spacing: -.035em;
+}
+.brand-x {color: inherit}
+.brand-logo, .welcome-mark {
+  border: 1px solid color-mix(in srgb, var(--work-brand-ink) 22%, var(--work-brand-bg));
+  background: var(--work-brand-bg);
+  color: var(--work-brand-ink);
+  box-shadow: none;
+}
+.brand-logo {width: 27px; height: 27px; border-radius: 8px}
+.brand-logo svg {width: 18px; height: 18px; transform: none}
+#sceneNav {
+  flex: none;
+  gap: 2px;
+  margin: 0 3px 12px;
+  padding: 3px;
+  border: 1px solid var(--work-sidebar-line);
+  background: var(--work-quiet);
+}
+#sceneNav button {padding: 4px 2px; color: var(--side-text)}
+#sceneNav button:hover, #sceneNav button[aria-pressed=true] {
+  background: var(--work-selected);
+  color: var(--side-text);
+}
+#sceneNav button[aria-pressed=true] {font-weight: 650}
+.sidebar-set + .sidebar-set {margin-top: 7px; border-top: 1px solid var(--work-sidebar-line); padding-top: 7px}
+.sidebar-actions {min-height: 77px; overflow-y: auto; scrollbar-width: thin; padding: 2px}
+#sidebar :is(.new-chat,.nav-action) {
+  min-height: 31px;
+  gap: 9px;
+  padding: 0 8px;
+  color: var(--side-text);
+  border-radius: 7px;
+}
+#sidebar .new-chat {margin-bottom: 1px; background: var(--work-selected)}
+#sidebar :is(.new-chat,.nav-action,.session-row):hover {background: var(--work-hover)}
+#sidebar :is(.nav-action,.new-chat) svg {width: 16px; height: 16px}
+#sidebar .nav-action span {overflow: hidden; text-overflow: ellipsis; white-space: nowrap}
+#sidebar .nav-action kbd {
+  color: inherit;
+  border-color: var(--work-sidebar-line);
+  background: var(--work-quiet);
+  font: 10px/1.5 Consolas, monospace;
+}
+#sidebar .history-heading {
+  margin: 15px 8px 5px;
+  color: var(--side-text);
+  letter-spacing: .028em;
+  font-weight: 650;
+}
+#sessions {
+  padding: 3px;
+  scrollbar-color: var(--work-sidebar-line) transparent;
+}
+#sidebar .session-row.selected {background: var(--work-selected)}
+.session-open {padding: 6px; gap: 7px}
+#sidebar :is(.session-open svg,.session-group,.session-pin,.session-task,.history-placeholder,
+  .history-group-filter,.history-settings) {color: var(--side-text)}
+#sidebar .session-unread {background: var(--work-brand-ink)}
+:root[data-high-contrast=true] #sidebar .session-unread {background: var(--side-text)}
+#sidebar :is(.session-menu,.history-settings,.history-group-filter):hover {background: var(--work-hover)}
+#sidebar .history-select {border-color: var(--work-sidebar-line)}
+.sidebar-footer {
+  border-color: var(--work-sidebar-line);
+  padding-top: 7px;
+  margin-top: 7px;
+}
+:root[data-high-contrast=true] #sidebar .new-chat {border: 1px solid var(--side-text)}
+:root[data-high-contrast=true] #sidebar :focus-visible {outline-color: var(--side-text)}
+
+#main > header {
+  height: 52px;
+  gap: 12px;
+  padding-inline: 16px;
+  background: var(--paper);
+  border-color: var(--line);
+}
+#main .page-title {gap: 7px; flex: 1}
+#pageTitle {min-width: 0}
+.header-divider {background: var(--line)}
+.chat-header-actions {flex: none; gap: 4px; max-width: 65%}
+:root :is(.icon-btn,.compact-action,.folder-btn) {color: var(--muted)}
+:root :is(.icon-btn,.compact-action,.folder-btn):hover {background: var(--work-hover); color: var(--ink)}
+#main :is(.compact-action,.folder-btn) {background-color: transparent; border-color: transparent}
+#main :is(.compact-action,.folder-btn):hover {background: var(--work-hover)}
+#main :is(.folder-btn,.compact-action) svg {width: 16px; height: 16px}
+#windowTabs {background: var(--work-quiet); border-color: var(--line)}
+.workspace-tab:not(.chosen), .tab-close {color: var(--muted)}
+.workspace-tab:hover:not(.chosen), .tab-close:hover {background: var(--work-hover)}
+.content-width {width: min(var(--work-content-width), calc(100% - var(--work-gutter) * 2))}
+#canvas.is-empty {
+  justify-content: safe center;
+  background: var(--paper);
+  padding: 22px 0 9vh;
+}
+.welcome {margin: 0 0 19px}
+.welcome-mark {
+  width: 41px;
+  height: 41px;
+  margin: 0 auto 15px;
+  border-radius: 13px;
+  transform: none;
+}
+.welcome-mark svg {width: 26px; height: 26px; color: inherit; transform: none}
+.welcome h1 {font-size: clamp(24px, 2.8vw, 34px); line-height: 1.25; font-weight: 630}
+.welcome p {margin: 8px 0 0}
+.welcome-actions {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 9px;
+  margin: 9px 0 0;
+}
+.welcome-actions .context-link {margin: 0; padding: 6px}
+.suggestions {margin-top: 12px; gap: 6px}
+:root .suggestions button {
+  background: transparent;
+  color: var(--muted);
+  border-color: var(--line);
+  border-radius: 8px;
+  padding: 6px 9px;
+}
+:root .suggestions button:hover {background: var(--work-quiet); color: var(--ink)}
+.suggestions button:nth-child(n) i {color: var(--teal)}
+
+#thread {scrollbar-color: var(--line) transparent}
+#messages {padding: 30px 0 12px}
+.message {margin-bottom: 25px}
+:root .message.user .bubble {
+  background: var(--work-message);
+  color: var(--ink);
+  border-color: transparent;
+  border-radius: 14px 14px 4px 14px;
+  padding: 10px 13px;
+}
+:root[data-high-contrast=true] .message.user .bubble {border-color: var(--line)}
+.message-label {flex-wrap: wrap; gap: 5px 8px}
+.message-label .history-label {min-width: 0; overflow-wrap: anywhere}
+.message-state {padding-top: 6px}
+:root :is(.message-action,.context-link,.tool-pill) {color: var(--muted)}
+:root :is(.message-action,.context-link,.tool-pill):hover {background: var(--work-hover); color: var(--ink)}
+
+.compose-area {padding-bottom: 20px; container-type: inline-size}
+#composer {
+  position: relative;
+  border-color: var(--line);
+  border-radius: 15px;
+  padding: 11px 10px 9px;
+  background: var(--surface);
+  box-shadow: var(--work-shadow);
+}
+:root #composer:focus-within {border-color: var(--focus-ring)}
+#prompt {
+  height: auto;
+  min-height: 43px;
+  max-height: min(160px, 26dvh);
+  padding: 2px 4px 5px;
+  font-size: 14px;
+  line-height: 1.55;
+  field-sizing: content;
+}
+#prompt::placeholder {color: var(--muted)}
+.compose-tools {display: flex; align-items: center; gap: 6px; min-width: 0}
+.compose-route {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  min-width: 0;
+  padding: 1px 2px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--work-quiet);
+}
+.compose-route .tool-pill {height: 27px; padding: 0 5px; gap: 5px}
+.compose-route .tool-pill i {flex: none}
+.compose-route .tool-pill > span:not(.provider-mark) {overflow: hidden; text-overflow: ellipsis; white-space: nowrap}
+#pickHarness {flex: 0 0 auto; max-width: 57%}
+#pickModel {border-inline-start: 1px solid var(--line); border-radius: 0 5px 5px 0; max-width: none; min-width: min(38px, 40%)}
+#pickModel[data-missing=true] {color: var(--danger-fg, #8d4228)}
+#pickModel[data-missing=true]::before {content: ''; width: 5px; height: 5px; border-radius: 100%; background: currentColor; flex: none}
+.compose-actions {display: flex; align-items: center; gap: 3px; margin-inline-start: auto; flex: none}
+.compose-actions :is(.icon-btn,.tool-pill) {height: 30px; min-width: 30px}
+.attach-btn {flex: none; border-color: var(--line); background: var(--work-quiet)}
+#researchOptions i svg, #openMedia svg {width: 16px; height: 16px}
+#researchOptions[data-active=true] {background: var(--work-selected); color: var(--ink)}
+#researchLabel {max-width: 15ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap}
+#composer[data-running=true] .compose-route {background: transparent}
+#composer #send {margin-inline-start: 2px; width: 32px; height: 32px; border-radius: 10px}
+#composer #send:enabled {background: var(--action-bg); color: var(--action-fg)}
+#composer #send:enabled:hover {outline: 1px solid var(--focus-ring); outline-offset: 1px}
+#composer #send:disabled {background: var(--subtle); color: var(--muted)}
+@container (max-width: 575px) {
+  #researchLabel {display: none}
+  #researchOptions {width: 30px; justify-content: center; padding: 0}
+}
+@container (max-width: 360px) {
+  .compose-tools {gap: 3px}
+  .compose-actions {gap: 1px}
+  .compose-actions :is(.icon-btn,.tool-pill), .attach-btn {width: 27px; min-width: 27px}
+  .compose-route .tool-pill {gap: 3px; padding-inline: 4px}
+  #pickHarness .provider-mark {width: 16px; height: 16px; border-radius: 4px; font-size: 10px}
+}
+
+:root dialog {
+  color: var(--ink);
+  border-color: var(--line);
+  background: var(--surface);
+  box-shadow: var(--work-dialog-shadow);
+  scrollbar-width: thin;
+  scrollbar-color: var(--line) transparent;
+}
+dialog::backdrop {background: #131c1c57}
+.modal-head {padding: 13px 15px}
+.modal-head h2 {font-size: 15px}
+:root :is(.modal-input,.login-btn,.preference-select) {border-color: var(--line); background: var(--surface); color: var(--ink)}
+:root :is(.dialog-btn,.compact-action,.provider-status) {color: var(--ink); background: var(--work-quiet)}
+:root .provider-status.ok {color: var(--teal); background: var(--work-selected)}
+:root .dialog-btn.primary {color: var(--action-fg); background: var(--action-bg)}
+:root .dialog-btn.danger {color: var(--danger-fg, #93462b); background: var(--danger-bg, #f6e7e1)}
+:root :is(.provider-row:hover,.session-search-result:hover,.dialog-option:hover,.model-choice:hover,.login-btn:hover) {
+  background: var(--work-hover);
+}
+:root :is(.provider-row.selected,.model-choice.selected,.connection-nav-item[aria-current=true]) {
+  background: var(--work-selected);
+  border-color: var(--line);
+}
+.harness-options {display: grid; gap: 4px}
+.harness-options .provider-row {min-height: 48px}
+#modal:has(.desktop-preferences) {width: min(704px, calc(100% - 24px))}
+#modal:has(.desktop-preferences) .modal-head {
+  position: sticky;
+  z-index: 1;
+  top: 0;
+  background: var(--surface);
+}
+#modalBody:has(.desktop-preferences) {padding: 0}
+.desktop-preferences {display: grid; grid-template-columns: minmax(125px, 29%) minmax(0, 1fr)}
+.preference-nav {
+  position: sticky;
+  top: 59px;
+  align-self: start;
+  padding: 11px 8px;
+  min-width: 0;
+  background: var(--work-quiet);
+  border-inline-end: 1px solid var(--line);
+}
+.preference-nav-item {
+  display: block;
+  width: 100%;
+  text-align: start;
+  border-radius: 6px;
+  padding: 7px 8px;
+  color: var(--ink);
+  font-size: 13px;
+}
+.preference-nav-item:hover {background: var(--work-hover)}
+.preference-content {min-width: 0; padding: 15px}
+.preference-group {scroll-margin-top: 65px}
+.preference-group h3 {color: var(--ink)}
+.preference-select {max-width: 62%; min-width: 0}
+
+@media (max-width: 850px) {
+  :root {--work-gutter: 20px}
+  #sidebar {width: 220px}
+}
+@media (max-width: 680px) {
+  :root {--work-gutter: 13px}
+  #sidebar {width: 235px}
+  #main > header {padding-inline: 9px; gap: 4px}
+  #main .page-title {gap: 3px}
+  .chat-header-actions {gap: 2px}
+  .chat-header-actions .folder-btn {padding-inline: 6px}
+  .chat-header-actions #folderName, #archivedChat > button {text-overflow: ellipsis}
+  .compose-area {padding-bottom: 11px}
+}
+@media (max-width: 480px) {
+  #main .chat-header-actions .folder-btn {font-size: 0; padding-inline: 5px}
+  #folderName {position: absolute; width: 1px; height: 1px; clip-path: inset(50%)}
+  #main > header .icon-btn {width: 27px}
+  .page-title .header-divider {display: none}
+  .desktop-preferences {display: block}
+  .preference-nav {position: static; border-inline-end: 0; border-bottom: 1px solid var(--line); display: flex; flex-wrap: wrap; gap: 2px}
+  .preference-nav-item {width: auto}
+}
+@media (max-height: 680px) {
+  #sidebar .history-heading {margin-top: 9px}
+  #sessions {flex-basis: 65px}
+}
+@media (max-height: 470px) {
+  #canvas.is-empty {justify-content: flex-start; padding: 12px 0}
+  .welcome {margin-bottom: 8px}
+  .welcome-actions {margin-top: 3px}
+}
+html:is([data-window-kind=quick],[data-window-kind=mini]) #main > header {height: 43px}
+html:is([data-window-kind=quick],[data-window-kind=mini]) .chat-header-actions {max-width: none}
+html[data-window-kind=quick] .welcome h1 {font-size: 22px}
+html[data-window-kind=mini] #composer {padding: 5px 7px}
+html[data-window-kind=mini] #prompt {min-height: 30px; height: auto!important; max-height: 56px}

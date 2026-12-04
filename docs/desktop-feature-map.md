@@ -1,6 +1,6 @@
 # CogniX 桌面功能总表
 
-首次对照于 2026-12-02，参考 Windows x64 **ChatGPT 26.1120.6357.0**，当时的 CogniX 基线为 **0.1.1**（`c3d56c6`）。当前交付版本为 **CogniX 0.21.5**。第 18 部分另有 2026-12-04 的安装资源复核。
+首次对照于 2026-12-02，参考 Windows x64 **ChatGPT 26.1120.6357.0**，当时的 CogniX 基线为 **0.1.1**（`c3d56c6`）。当前交付版本为 **CogniX 0.22.0**。第 18 部分另有 2026-12-04 的安装资源复核。
 
 Chat、Work 和 Codex 是参考应用的三种使用方式。在 CogniX，同一套消息、项目、材料和结果界面可以服务于不同方式。**用户要做的事、执行任务的 harness、harness 可用的模型是三个不同的选择。** Electron 管理交互与桌面资源，Rust 负责 CLI 发现、进程与事件适配，模型调用、工具执行及原生会话由厂商 harness 承担。[新版桌面应用说明](https://help.openai.com/en/articles/20001276-moving-to-the-new-chatgpt-desktop-app) · [CogniX 桥接说明](../native/README.md)
 

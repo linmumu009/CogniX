@@ -158,8 +158,10 @@
     for (const el of $('sceneNav').children) el.setAttribute('aria-pressed',String(el.dataset.scene === scene));
     $('welcome').querySelector('h1').textContent = t(compact() ? (view.kind === 'mini' ? 'Mini' : '快速提问') :
       scene === 'work' ? '接下来要推进什么？' : scene === 'codex' ? '要处理哪个代码问题？' : '今天想做点什么？');
-    $('welcome').querySelector('p').textContent = compact() ? '' : scene === 'work' ? (projectFor(c)?.name || t('项目与 Space')) :
-      t(scene === 'codex' ? '选择工作目录，从一段代码或一个问题开始。' : '选择一个智能体，从一句话开始。');
+    const context = $('welcomeContext');
+    context.hidden = compact() || scene === 'chat';
+    context.textContent = scene === 'work' ? (projectFor(c)?.name || t('项目与 Space')) :
+      t('选择工作目录，从一段代码或一个问题开始。');
     if (compact()) return;
     tabs = tabs.filter(item => item.key === current || chat(currentId(item)));
     let item = tab();

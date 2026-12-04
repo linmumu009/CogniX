@@ -36,11 +36,15 @@
   function open() {
     openModal(t('桌面设置','Desktop settings'),body => {
       const panel = element('div','desktop-preferences');
+      const sections = element('nav','preference-nav');
+      const content = element('div','preference-content');
       const updates = [];
       const status = element('p','connection-status');
       status.setAttribute('role','status');
       status.setAttribute('aria-live','polite');
-      body.append(panel,status);
+      panel.append(sections,content);
+      body.append(panel);
+      updates.push(() => sections.setAttribute('aria-label',t('设置分类','Settings sections')));
       let changeNumber = 0, shortcutEdited = false;
       function translate(node,zh,en) {
         updates.push(() => {node.textContent = t(zh,en);});
@@ -49,7 +53,13 @@
       function group(zh,en) {
         const section = element('section','preference-group');
         const title = translate(element('h3'),zh,en);
-        section.append(title); panel.append(section);
+        title.tabIndex = -1;
+        const shortcut = translate(button('','preference-nav-item',() => {
+          title.focus({preventScroll:true});
+          section.scrollIntoView({block:'start'});
+        }),zh,en);
+        sections.append(shortcut);
+        section.append(title); content.append(section);
         return section;
       }
       async function saveSetting(patch) {
@@ -156,6 +166,7 @@
       const maintenance = translate(button('','dialog-btn',() => window.CognixMaintenance.open()),
         '帮助与诊断','Help and diagnostics');
       maintenance.id = 'preferencesMaintenance';support.append(maintenance);
+      content.append(status);
       updateForm = () => {
         if (!panel.isConnected) {updateForm = null;return;}
         $('modalTitle').textContent = t('桌面设置','Desktop settings');

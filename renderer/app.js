@@ -407,6 +407,7 @@ function renderFiles() {
 function syncSend() {
   const c = selected();if (!c) return;
   const running = activeIn(c.id);
+  $('composer').dataset.running = String(Boolean(running));
   const materials = permittedContextFiles(files(c),c);
   const blockedImage = materials.some(f => f.kind === 'image' || f.kind === 'document') && !deliveryFor(c,materials).allowed;
   $('send').disabled = !ready || reservations.has(c.id) || (running ? stoppingRuns.has(running.id) :
@@ -420,7 +421,6 @@ function syncSend() {
   CognixTasks.composer(c,running);
   window.CognixResearch?.sync(c,!ready || reservations.has(c.id) || Boolean(running));
 }
-function sizePrompt() {const t = $('prompt');t.style.height = 'auto';t.style.height = Math.min(160,Math.max(55,t.scrollHeight)) + 'px';}
 function render() {
   const c = selected(); if (!c) return;
   window.CognixMedia?.syncChat(c.id);
@@ -435,13 +435,19 @@ function render() {
     (c.projectId ? uiText('项目默认目录') : c.sideChat ? uiText('旁聊目录','Side chat folder') : uiText('选择工作目录'));
   $('pickFolder').title = c.cwd || (c.projectId ? uiText('使用此项目专属的本机目录，点击可选择其他目录') :
     c.sideChat ? uiText('使用这段旁聊的本机目录，点击可选择其他目录','Using this side chat’s local folder. Click to choose another.') : uiText('选择工作目录'));
-  $('prompt').value = c.draft; sizePrompt();
+  $('prompt').value = c.draft;
   const p = provider(c.harness);
   $('currentMark').className = 'provider-mark ' + p.id; $('currentMark').textContent = p.mark;
   $('currentHarness').textContent = p.name;
+  $('pickHarness').title = p.name + ' · ' + statusInfo(p).text;
+  $('pickHarness').setAttribute('aria-label',uiText('智能体','Harness') + ' · ' + $('pickHarness').title);
   const connection = chatConnection(c.providerId);
-  $('currentModel').textContent = c.providerId ? (connection?.name || c.providerId)+' / '+connectionModelLabel(connection,c.model) : c.model || uiText('默认模型');
-  $('pickModel').title = c.providerId ? $('currentModel').textContent : c.model || uiText('使用智能体默认模型');
+  const model = c.providerId ? (connection?.name || c.providerId)+' / '+connectionModelLabel(connection,c.model) : c.model || uiText('默认模型');
+  $('currentModel').textContent = model;
+  const missing = Boolean(c.providerId && !connection);
+  $('pickModel').dataset.missing = String(missing);
+  $('pickModel').title = missing ? model + ' · ' + uiText('供应商连接不可用','Provider connection unavailable') : model;
+  $('pickModel').setAttribute('aria-label',uiText('模型','Model') + ' · ' + $('pickModel').title);
   const empty = !c.messages.length;
   $('canvas').classList.toggle('is-empty',empty);$('welcome').hidden = !empty;$('suggestions').hidden = !empty;$('thread').hidden = empty;
   const pendingContext = !c.contextStart && c.messages.length > 0 && c.messages.every(m => m.inherited);
@@ -481,6 +487,7 @@ function providerRow(p,click) {
 }
 function chooseHarness() {
   openModal(uiText('选择智能体'),body => {
+    const list = element('div','harness-options');
     if (selected().messages.length) body.append(element('p','modal-note',uiText('可带上最近问答，或用新的智能体开启空白对话。')));
     for (const p of providers) {
       const row = providerRow(p,() => {
@@ -488,9 +495,12 @@ function chooseHarness() {
         if (c.harness === p.id || !c.messages.length) closeModal();
         if (c.harness !== p.id) updateSettings({harness:p.id,model:'',reasoningEffort:'',providerId:'',providerRevision:'',...state.modelDefaults[p.id]});
       });
-      if (p.id === selected().harness) {row.classList.add('selected');row.append(CognixIcon('check'));}
-      body.append(row);
+      const current = p.id === selected().harness;
+      row.setAttribute('aria-pressed',String(current));
+      if (current) {row.classList.add('selected');row.append(CognixIcon('check'));}
+      list.append(row);
     }
+    body.append(list);
   });
 }
 function showManager() {
@@ -1159,7 +1169,7 @@ function wire() {
     const hadDraft=Boolean(c.draft); c.draft=$('prompt').value;
     if (c.draftAssistant && !window.CognixExtensions.activeAssistant(c,c.draft)) delete c.draftAssistant;
     if (!c.messages.length && hadDraft !== Boolean(c.draft)) renderSidebar();
-    sizePrompt();syncSend();renderMentions();save();
+    syncSend();renderMentions();save();
   });
   $('composer').addEventListener('submit',e=>{e.preventDefault();void send();});
   $('prompt').addEventListener('keydown',e=>{

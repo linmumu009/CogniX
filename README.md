@@ -10,6 +10,8 @@ CogniX 是一个用 Electron 和 Rust 构建的桌面对话工作台，提供中
 
 Windows x64 便携版需要解压整个目录，然后打开 `CogniX.exe`。在空白聊天点「配置第一条模型连接」，选择智能体，再沿用已有 CLI 配置、添加供应商或为 Codex 连接 ChatGPT 账号。可以点「发送测试请求」等待实际模型回复，也可直接保存为默认连接。已在使用的用户可以从「智能体管理 → 配置聊天连接」重新进入，原来的聊天仍可继续。
 
+在输入框下方，先选智能体，再选供应商连接与模型。窄窗下模型名称会截短，停留鼠标可看到全名。深浅主题、字号和发送键可从「桌面设置」按类别找到。
+
 1. 新建对话，在输入框下方选择智能体和模型。可以沿用 CLI 配置、填写模型 ID，也可以选择自己保存的供应商连接。
 2. 需要让智能体阅读项目时，点击右上方选择工作目录。讨论几份材料时，可拖到输入框、粘贴图片，或用加号选择文件、截图和引用。点击材料名称即可预览本轮会发送的内容。
 3. 默认按 Enter 发送，Shift+Enter 换行。习惯用 Enter 换行时，可在桌面设置中改为 Ctrl+Enter 发送。回复支持代码块、复制和停止生成。原生 CLI 的事件粒度决定文本是逐段出现还是在消息完成后出现。
@@ -283,6 +285,8 @@ npm start
 03 使用 `node scripts/verify-chat-versions.cjs`。脚本支持上述两个环境变量，在隔离档案中使用随包 Codex、Qwen Code 和本地网关验证主任务与旁聊并行、预览与实际请求逐项一致、反馈隔离、旧分支重启恢复和按场景选命令。
 
 第 05 部分另有可重复运行的桌面验收。在准备好 Electron 运行时后，执行 `node scripts/verify-projects.cjs`。此脚本使用 Playwright。可设置 `COGNIX_PLAYWRIGHT_ROOT` 指向已安装 `playwright` 的 Node 项目目录，或使用本仓库中已安装的副本。设置 `COGNIX_REVIEW_EXE` 可直接验证打包好的可执行文件。脚本使用独立的临时配置和模拟 CLI，检查实际收到的指令、材料、工作目录以及重启后的来源回跳。
+
+运行 `node scripts/verify-workspace-ui.cjs --screenshots` 可回归主窗口、选择器、设置和两个小窗。脚本在独立档案中用官方 Codex 连接本机测试端点，截图输出到 `build/workspace-ui/`。与项目验收脚本使用相同的 Playwright 和便携版环境变量。
 
 第 07 部分复用相同的 Playwright 设置。运行 `node scripts/verify-answer-results.cjs` 验证材料引用、真实文件、版本切换、另存与文件移动；运行 `node scripts/verify-page-edits.cjs` 验证选区修订、旧版本恢复和白板。两项均可针对源码或打包版运行。
 

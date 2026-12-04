@@ -6,8 +6,8 @@ const {randomUUID} = require('node:crypto');
 const {JsonFile} = require('./storage.cjs');
 
 class PrivacyData {
-  constructor(stores,{flush,active,resetViews,changed}) {
-    Object.assign(this,stores,{flush,active,resetViews,changed});
+  constructor(stores,{flush,active,resetViews,clearRemote,changed}) {
+    Object.assign(this,stores,{flush,active,resetViews,clearRemote,changed});
     this.file = new JsonFile(path.join(this.dataDirectory,'privacy.json'));
     this.intent = new JsonFile(path.join(this.dataDirectory,'clear-content.json'));
     this.prefs = {historyEnabled:true,memoryEnabled:true};
@@ -147,6 +147,7 @@ class PrivacyData {
       db.exec('COMMIT');
     } catch (error) {db.exec('ROLLBACK');throw error;}
     await this.schedules?.clear(scope);
+    await this.clearRemote?.(scope);
     if (all) {
       await this.browser?.clear();
       if (this.presets) await this.presets.edit(rows => {rows.length = 0;});

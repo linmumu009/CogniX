@@ -38,6 +38,8 @@ const {MediaHost} = require('./media-host.cjs');
 const {runImage,saveImage} = require('./media-images.cjs');
 const {transcribe,synthesize,listVoices} = require('./media-speech.cjs');
 const {negotiateRealtime} = require('./media-realtime.cjs');
+const {RemoteHost} = require('./remote-host.cjs');
+const {RemoteClient} = require('./remote-client.cjs');
 
 const root = path.resolve(__dirname, '..');
 const ui = path.join(root, 'renderer');
@@ -62,6 +64,7 @@ let browser;
 const pendingReferences = new Map();
 let extensions, presets, lastDetection;
 let schedules, scheduleHost, polling, scheduleTimer;
+let remoteHost, remoteClient;
 let probe;
 const approved = new Set();
 const runs = new Map();
@@ -172,6 +175,10 @@ function applyDesktopPreferences(settings) {
 function scheduleAllowed() {
   return started && !windows.exiting && privacy.prefs.historyEnabled && !privacy.busy && !privacy.needsRecovery;
 }
+
+function remoteAllowed() {
+  return !windows.exiting && privacy.prefs.historyEnabled && !privacy.busy && !privacy.needsRecovery;
+}
 function pollSchedules(eventKey) {
   if (!scheduleAllowed() || (polling && !eventKey)) return;
   const job = privacy.mutate(async () => eventKey ? scheduleHost.unlock(eventKey) : scheduleHost.poll(await shared.read()));
@@ -184,7 +191,8 @@ function installHandlers() {
   const mutations = new Set(['state:commit','run:reserve','run:queue','projects:change',
     'whiteboard:save','artifact:site-address','artifact:comments','library:save','library:change',
     'providers:save','providers:remove','workbench:terminal','workbench:git','workbench:review',
-    'extensions:change','presets:save','presets:remove','schedules:save','schedules:state','schedules:manual']);
+    'extensions:change','presets:save','presets:remove','schedules:save','schedules:state','schedules:manual',
+    'remote:host','remote:pair','remote:peer','remote:sync','remote:job']);
   function withWindow(channel, fn) {
     ipcMain.handle(channel, (event, ...args) => {
       const frame = event.senderFrame;
@@ -199,6 +207,27 @@ function installHandlers() {
     });
   }
   const handle = (channel,fn) => withWindow(channel,(_entry,...args) => fn(...args));
+  handle('remote:info',()=>({host:remoteHost.info(),peers:remoteClient.list(),allowed:remoteAllowed()}));
+  handle('remote:host',(action,input) => {
+    if (action==='configure') return remoteHost.config(input);
+    if (action==='invite') return remoteHost.issue(input);
+    if (action==='revoke') return remoteHost.revoke(input);
+    if (action==='removeHistory') return remoteHost.removeHistory(input);
+    if (action==='removeJob') return remoteHost.removeJob(input);
+    throw new Error('未知的主机操作。');
+  });
+  handle('remote:pair',input=>remoteClient.pair(input));
+  handle('remote:preview',input=>remoteClient.preview(input));
+  handle('remote:peer',(id,action)=>remoteClient.change(id,action));
+  handle('remote:status',id=>remoteClient.status(id));
+  handle('remote:jobs',id=>remoteClient.jobs(id));
+  handle('remote:job',(id,jobId,action,prompt)=>remoteClient.job(id,jobId,action,prompt));
+  handle('remote:history',id=>remoteClient.historyList(id));
+  handle('remote:sync',(peerId,action,input) => {
+    if (action==='sync') return remoteClient.sync(peerId,input?.chatId,input?.resolve);
+    if (action==='import') return remoteClient.importHistory(peerId,input?.id);
+    throw new Error('未知的聊天同步操作。');
+  });
   withWindow('media:mic',async (entry,purpose,token) => {
     if (windows.exiting || privacy.busy || entry.closing || !entry.win.isVisible()) return false;
     return media.requestMic(entry.id,purpose,token,async () => {
@@ -263,10 +292,10 @@ function installHandlers() {
       title:shellText('清理本机数据','Clear local data'),
       message:all ? shellText('清除本机聊天和资料内容？','Clear local chats and library content?') :
         shellText('清除本机全部聊天历史？','Clear all local chat history?'),
-      detail:all ? shellText('将清除聊天及图片、项目、记忆、资料、评审、任务预设、计划任务与运行记录、终端和内置浏览器的数据（包括书签、批注、Cookie 和站点权限）。工作目录、已下载的文件、CLI 配置和已有备份会保留。',
-        'Removes chats, images, projects, memories, materials, reviews, presets, schedules and their runs, terminal records and built-in browser data, including bookmarks, annotations, cookies and site permissions. Workspace files, downloaded files, CLI settings and earlier backups remain.') :
-        shellText('将清除所有聊天、草稿、对话图片、成果索引、评审和计划运行记录。项目资料、记忆、计划定义及磁盘工作文件会保留。',
-          'Removes all chats, drafts, chat images, artifact records, reviews and schedule run history. Project materials, memories, schedule definitions and workspace files remain.'),
+      detail:all ? shellText('将清除聊天及图片、项目、记忆、资料、评审、任务预设、计划任务与运行记录、终端、内置浏览器数据，以及本机保存的远程配对、任务和同步副本。工作文件、CLI 配置、已有备份和其他设备上的数据会保留。',
+        'Removes chats, images, projects, memories, materials, reviews, presets, schedules and runs, terminal and browser data, and locally stored remote pairings, jobs and synced copies. Workspace files, CLI settings, backups and data on other devices remain.') :
+        shellText('将清除聊天、草稿、图片、成果索引、评审、计划运行记录及本机托管的远程任务和同步副本。项目资料、记忆、计划定义及工作文件会保留。',
+          'Removes chats, drafts, images, artifact records, reviews, schedule runs, remotely submitted jobs stored on this host and its synced copies. Project materials, memories, schedules and workspace files remain.'),
       buttons:[shellText('取消','Cancel'),shellText('清除','Clear')],defaultId:0,cancelId:0});
     return result.response === 1 ? privacy.clear(scope) : null;
   });
@@ -666,7 +695,9 @@ if (!app.requestSingleInstanceLock({launchArgs})) {
 } else {
   if (process.platform === 'win32') app.setAppUserModelId('CogniX.Desktop');
   app.on('second-instance', (_event, argv, _directory, data) => {
-    dispatchLaunch(parseLaunchArgs(Array.isArray(data?.launchArgs) ? data.launchArgs : argv));
+    const args=Array.isArray(data?.launchArgs) ? data.launchArgs : argv;
+    const action=parseLaunchArgs(args);
+    if (action || !args.includes('--remote-worker')) dispatchLaunch(action);
   });
   app.on('open-url', (event,url) => {event.preventDefault(); const action = parseDeepLink(url); if (action) dispatchLaunch(action);});
   app.whenReady().then(async () => {
@@ -791,8 +822,12 @@ if (!app.requestSingleInstanceLock({launchArgs})) {
         const saved = await Promise.all(windows.all().map(entry => windows.flush(entry)));
         if (saved.includes(false)) throw new Error('有窗口尚未保存草稿，请重试。');
       },
-      active:() => runs.size || scheduleHost.deliveries.size || shared.leases.size || shared.handoffs.size || temporary.busy || media.busy ||
+      active:() => runs.size || remoteHost?.jobs.size || scheduleHost.deliveries.size || shared.leases.size || shared.handoffs.size || temporary.busy || media.busy ||
         [...terminals.sessions.values()].some(s => s.info.status === 'running'),
+      clearRemote:async scope => {
+        await remoteHost.clear(scope);
+        if (scope==='all-content') await remoteClient.clear();
+      },
       resetViews:async () => {
         windows.view = {};
         await windows.file.write({});
@@ -802,8 +837,11 @@ if (!app.requestSingleInstanceLock({launchArgs})) {
         await session.defaultSession.clearStorageData({origin:'app://cognix',storages:['localstorage']});
       },
       changed:kind => {
-        if (kind === 'preferences' && !privacy.prefs.historyEnabled)
+        if (kind === 'preferences' && !privacy.prefs.historyEnabled) {
           void scheduleHost.cancelPending().catch(error => console.warn('无法取消待派发的计划',error.message));
+          remoteClient.abortAll();
+          void remoteHost.suspend().catch(error => console.warn('无法暂停远程主机',error.message));
+        }
         for (const entry of windows.all()) if (entry.ready && !entry.win.isDestroyed()) {
           if (kind === 'preferences' && !privacy.prefs.historyEnabled) {
             browser.closeOwner(entry.id);void media.stop(entry.id);
@@ -823,7 +861,12 @@ if (!app.requestSingleInstanceLock({launchArgs})) {
     await backup.recover();
     const savedRuns = await shared.read();
     await schedules.recover(run => resultOf(savedRuns,run,true));
+    remoteHost=new RemoteHost({directory:path.join(data,'remote-host'),bridge,connectionFor,allowed:remoteAllowed});
+    remoteClient=new RemoteClient(path.join(data,'remote-devices.json'),safeStorage,shared,remoteAllowed);
+    await remoteClient.init();
+    await remoteHost.init({listen:false});
     await privacy.init();
+    await remoteHost.resume();
     const snapshot = await shared.read();
     try { if (snapshot) artifacts.retainConversationFiles(snapshot,true); }
     catch (error) { console.warn('无法整理成果索引：',error.message); }
@@ -842,7 +885,8 @@ if (!app.requestSingleInstanceLock({launchArgs})) {
       const cycle = lockCycle;lockCycle = null;
       if (cycle) pollSchedules(cycle);
     });
-    dispatchLaunch(parseLaunchArgs(launchArgs) || pendingLaunches.shift() || {type:'main'});
+    const initial=parseLaunchArgs(launchArgs) || pendingLaunches.shift();
+    if (initial || !launchArgs.includes('--remote-worker') || !remoteHost.server) dispatchLaunch(initial || {type:'main'});
     for (const action of pendingLaunches.splice(0)) dispatchLaunch(action);
     app.on('activate', () => dispatchLaunch({type:'main'}));
   }).catch(error => {
@@ -875,6 +919,8 @@ if (!app.requestSingleInstanceLock({launchArgs})) {
       clearInterval(scheduleTimer);
       await terminals.close();
       await browser.dispose();
+      await remoteClient.pending;
+      await remoteHost.close();
       system.dispose();
       library.close();
       allowQuit = true; app.quit();

@@ -218,6 +218,7 @@
       ['搜索对话','Ctrl+K',searchChats],
       ['查看任务运行','进度、待处理与运行记录',() => CognixTasks.open()],
       ['计划任务','定时执行与运行记录',() => window.CognixSchedules.open()],
+      ['远程设备','主机配对、云端运行和聊天同步',() => window.CognixRemote.open()],
       ['选择模型','供应商和账号',editModel],
       ['扩展与助手','工具、技能与任务预设',() => window.CognixExtensions.open()],
       ['复制当前对话链接','cognix://',copyLink],

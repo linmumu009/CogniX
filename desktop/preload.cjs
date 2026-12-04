@@ -3,6 +3,18 @@
 const { contextBridge, ipcRenderer } = require('electron');
 
 contextBridge.exposeInMainWorld('cognix', {
+  remote:{
+    info:()=>ipcRenderer.invoke('remote:info'),
+    host:(action,input)=>ipcRenderer.invoke('remote:host',action,input),
+    pair:input=>ipcRenderer.invoke('remote:pair',input),
+    preview:input=>ipcRenderer.invoke('remote:preview',input),
+    peer:(id,action)=>ipcRenderer.invoke('remote:peer',id,action),
+    status:id=>ipcRenderer.invoke('remote:status',id),
+    jobs:id=>ipcRenderer.invoke('remote:jobs',id),
+    job:(id,jobId,action,prompt)=>ipcRenderer.invoke('remote:job',id,jobId,action,prompt),
+    history:id=>ipcRenderer.invoke('remote:history',id),
+    sync:(id,action,input)=>ipcRenderer.invoke('remote:sync',id,action,input),
+  },
   schedules:{
     list:() => ipcRenderer.invoke('schedules:list'),
     save:input => ipcRenderer.invoke('schedules:save',input),

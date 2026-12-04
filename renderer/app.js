@@ -1052,6 +1052,7 @@ function updateSidebarButton() {
   $('toggleSidebar').setAttribute('aria-expanded',String(open));$('sidebarShade').hidden=!isNarrow.matches || !open;
 }
 function wire() {
+  $('openRemote').onclick=()=>window.CognixRemote.open();
   window.CognixScheduledTurn?.wire();
   window.CognixMedia?.wire();
   window.CognixResearch.wire();

@@ -269,3 +269,70 @@ test('a shared image and artifact remain usable; recovery completes an unlock wh
   assert.deepEqual((await s.shared.read()).chats,[chat,peer]);
   assert.deepEqual(artifactComments(s.artifacts,art.id).map(row=>row.text),['原成果旁的评论',comment.text]);
 });
+
+test('a signed webhook result remains password-protected across export and redelivery; task sharing contains only its description',async t=>{
+  const {execFile}=require('node:child_process');
+  const {promisify}=require('node:util');
+  const {randomBytes}=require('node:crypto');
+  const {ScheduleWebhookHost}=require('./schedule-webhook-host.cjs');
+  const {source}=require('./collaboration-source.cjs');
+  const s=await fixture(t);
+  s.backup.stores.vault=s.vault;
+  // Isolate the OS credential boundary; the chat uses the real vault and KDF.
+  const handle=randomBytes(32);
+  let storedSecret;
+  s.schedules.safeStorage={
+    isEncryptionAvailable:()=>true,
+    encryptString:value=>{storedSecret=value;return handle;},
+    decryptString:value=>{assert.deepEqual(value,handle);return storedSecret;},
+  };
+  const task=await s.schedules.save({name:'测试周报',prompt:'生成已审批的本机周报',harness:'codex',
+    model:'vault-fixture-model',providerId:'private-provider',providerRevision:'local-only',
+    cwd:s.dataDirectory,missed:'skip',trigger:{type:'webhook',timezone:'UTC'}});
+  const resultText='仅解锁后可见的 Webhook 结果',detail='本次运行的私密备注';
+  let calls=0;
+  const host=new ScheduleWebhookHost({filename:path.join(s.dataDirectory,'hook-port.json'),store:s.schedules,
+    enabled:()=>true,accepting:()=>true,mutate:fn=>fn(),host:{windowFor:()=>true,dispatch:async ([run])=>{
+      const claim=await s.schedules.begin(run.id);
+      assert.equal(claim.task.id,task.id);calls++;
+      const chatId='schedule-'+run.id,replyId='result-'+run.id;
+      const chat={id:chatId,title:task.name,headId:replyId,draft:'',harness:task.harness,messages:[
+        {id:'question',parentId:null,role:'user',text:task.prompt},
+        {id:replyId,parentId:'question',role:'assistant',status:'done',text:resultText},
+      ]};
+      await s.shared.commit({edits:[{id:chatId,create:chat}]});
+      await s.schedules.finish(run.id,{chatId,replyId,status:'done',detail});
+    }}});
+  t.after(()=>host.close());
+  const bound=await host.change({...task,action:'bind'});
+  await s.schedules.updateState({...task,revision:bound.revision,state:'active'});
+  const env={COGNIX_WEBHOOK_URL:bound.endpoint,COGNIX_WEBHOOK_SECRET:bound.secret};
+  if (process.env.SystemRoot) env.SystemRoot=process.env.SystemRoot;
+  const send=()=>promisify(execFile)(process.execPath,
+    [path.join(__dirname,'../scripts/send-schedule-webhook.cjs'),'vault-test-event'],{env,windowsHide:true,timeout:10000});
+  assert.equal((await send()).stdout.trim(),'accepted');
+  const [run]=(await s.schedules.list()).runs;
+  assert.equal(run.source,'webhook');assert.equal(run.status,'done');assert.equal(run.detail,detail);
+  const answer={kind:'answer',id:run.chatId,message:run.replyId};
+  assert.equal((await source(s,answer)).blocks[0].text,resultText);
+
+  await s.vault.lock(run.chatId,password);
+  assert.deepEqual((await s.schedules.list()).runs,[]);
+  assert.deepEqual((await s.shared.read()).chats.find(chat=>chat.id===run.chatId),lockedChat(run.chatId));
+  await assert.rejects(source(s,answer),/解锁/);
+  await assert.rejects(s.vault.view(run.chatId,wrong),/密码不正确/);
+  const filename=path.join(path.dirname(s.dataDirectory),'protected-event.json');
+  await s.backup.exportFile(filename);
+  const raw=await fs.readFile(filename,'utf8'),backup=JSON.parse(raw);
+  assert.deepEqual(backup.settings.schedules.runs,[]);
+  assert.ok(backup.chats.find(chat=>chat.id===run.chatId)?.envelope);
+  for (const privateValue of [resultText,detail,bound.secret,bound.endpoint,'vault-test-event'])
+    assert.ok(!raw.includes(privateValue));
+  assert.equal((await send()).stdout.trim(),'duplicate');
+  assert.equal(calls,1);assert.deepEqual((await s.schedules.list()).runs,[]);
+  assert.deepEqual(await source(s,{kind:'task',id:task.id}),{
+    kind:'task',title:task.name,blocks:[{type:'content',label:'任务说明',text:task.prompt}],truncated:false,
+  });
+  await s.vault.unlock(run.chatId,password);
+  assert.equal((await source(s,answer)).blocks[0].text,resultText);
+});

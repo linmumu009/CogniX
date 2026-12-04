@@ -1,15 +1,16 @@
 'use strict';
 
-const {createHash,randomUUID} = require('node:crypto');
+const {createHash,randomBytes,randomUUID} = require('node:crypto');
 const path = require('node:path');
 const {JsonFile} = require('./storage.cjs');
 
 const minute = 60000, day = 1440 * minute;
 const maxTasks = 256, maxRuns = 4096;
+const maxWebhookEvents = 4096, maxProfileEvents = 65536;
 const harnesses = ['codex','qwen','gemini','stepcode'];
 const finalStates = ['done','failed','cancelled','interrupted','skipped'];
 const open = run => run.status === 'claimed' || run.status === 'running';
-const blank = () => ({version:1,tasks:[],runs:[],receipts:{}});
+const blank = () => ({version:1,tasks:[],runs:[],receipts:{},webhookBindings:{}});
 const views = new Map();
 
 function text(value,max,required = false) {
@@ -59,10 +60,10 @@ function resolveWall(wall,zone) {
   return result.length ? Math.min(...result) : null;
 }
 function triggerOf(input) {
-  if (!input || !['once','daily','weekly','unlock'].includes(input.type)) throw new Error('请选择有效的触发方式。');
+  if (!input || !['once','daily','weekly','unlock','webhook'].includes(input.type)) throw new Error('请选择有效的触发方式。');
   clock(input.timezone);
   const trigger = {type:input.type,timezone:input.timezone};
-  if (trigger.type === 'unlock') return trigger;
+  if (trigger.type === 'unlock' || trigger.type === 'webhook') return trigger;
   if (typeof input.time !== 'string' || !/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(input.time))
     throw new Error('请输入 24 小时制时间。');
   trigger.time = input.time;
@@ -84,7 +85,7 @@ function triggerOf(input) {
 // Find the next (exclusive) or latest (inclusive) wall-clock occurrence
 // directly near the anchor, even after months of downtime.
 function occurrence(trigger,anchor,direction) {
-  if (trigger.type === 'unlock') return null;
+  if (trigger.type === 'unlock' || trigger.type === 'webhook') return null;
   const matches = stamp => stamp != null && (direction > 0 ? stamp > anchor : stamp <= anchor);
   if (trigger.type === 'once') {
     const stamp = resolveWall(Date.parse(trigger.date+'T'+trigger.time+':00Z'),trigger.timezone);
@@ -144,8 +145,8 @@ function newRun(task,source,dueAt,now) {
   return {id:randomUUID(),taskId:task.id,taskName:task.name,source,dueAt,status:'claimed',detail:'',
     createdAt:now,startedAt:null,finishedAt:null,chatId:null,replyId:null};
 }
-function cancelClaims(data,id,now) {
-  for (const run of data.runs) if (run.taskId === id && run.status === 'claimed')
+function cancelClaims(data,id,now,source) {
+  for (const run of data.runs) if (run.taskId === id && run.status === 'claimed' && (!source || run.source===source))
     settle(run,'cancelled','任务设置已变更，本次待执行记录已取消。',now);
 }
 function getTask(data,id,revision) {
@@ -159,10 +160,11 @@ function keyFor(parts) {
 }
 
 class Schedules {
-  constructor(filename,{now=Date.now,onChange=()=>{}}={}) {
+  constructor(filename,{now=Date.now,onChange=()=>{},safeStorage}={}) {
     this.file=new JsonFile(filename);
     this.now=now;
     this.onChange=onChange;
+    this.safeStorage=safeStorage;
     this.pending=Promise.resolve();
     this.current=null;
   }
@@ -172,6 +174,7 @@ class Schedules {
       if (data.version !== 1 || !Array.isArray(data.tasks) || !Array.isArray(data.runs) || !data.receipts)
         throw new Error('本机计划任务数据格式无效。');
       for (const task of data.tasks) task.manualKey ||= keyFor(['next-manual',task.id,task.revision]);
+      data.webhookBindings ??= {};
       this.current=data;
     }
     return this.current;
@@ -208,6 +211,16 @@ class Schedules {
       const updated={...old,...value,id:old?.id ?? randomUUID(),revision:randomUUID(),manualKey:randomUUID(),state:old?.state ?? 'active',
         lastDueAt:changed ? null : old.lastDueAt,nextAt:old && old.state !== 'active' ? null : next,needsBinding:false};
       const staged=edit();
+      // Signing authority is granted for one local task definition. Editing a
+      // destination or the instructions cannot grant the old sender new work.
+      const changedWork=old && ['prompt','harness','model','providerId','providerRevision','projectId','cwd']
+        .some(key=>old[key]!==value[key]);
+      if (updated.webhookBindingId && (value.trigger.type!=='webhook' || changedWork)) {
+        delete staged.webhookBindings[updated.webhookBindingId];
+        delete updated.webhookBindingId;
+        updated.state='paused';updated.nextAt=null;
+      }
+      if (value.trigger.type==='webhook' && !updated.webhookBindingId && updated.state==='active') updated.state='paused';
       if (old) {
         cancelClaims(staged,old.id,now);
         staged.tasks[staged.tasks.findIndex(row => row.id === old.id)]=updated;
@@ -221,12 +234,17 @@ class Schedules {
       if (!['active','paused','archived'].includes(state)) throw new Error('未知的计划任务状态。');
       if (current.state === state) return current;
       if (current.needsBinding && state === 'active') throw new Error('请先重新选择本机执行目标。');
+      if (state==='active' && current.trigger.type==='webhook' && !data.webhookBindings[current.webhookBindingId])
+        throw new Error('请先为此计划绑定 Webhook。');
       const staged=edit(), task=getTask(staged,id), now=this.now();
       task.state=state;
       task.revision=randomUUID();
       task.manualKey=randomUUID();
       task.nextAt=state === 'active' ? occurrence(task.trigger,Math.max(now,task.lastDueAt ?? 0),1) : null;
       if (state !== 'active') cancelClaims(staged,id,now);
+      if (state==='archived' && task.webhookBindingId) {
+        delete staged.webhookBindings[task.webhookBindingId]; delete task.webhookBindingId;
+      }
       return task;
     });
   }
@@ -248,6 +266,72 @@ class Schedules {
       staged.receipts[key]=run.id;
       staged.runs.unshift(run);
       return run;
+    });
+  }
+  hasWebhookBindings() {return this.transaction(data=>Object.keys(data.webhookBindings).length>0);}
+
+  keyStorage() {
+    if (!this.safeStorage?.isEncryptionAvailable() ||
+        (process.platform==='linux' && this.safeStorage.getSelectedStorageBackend?.()==='basic_text'))
+      throw new Error('系统凭据存储不可用，无法保护 Webhook 密钥。');
+    return this.safeStorage;
+  }
+
+  bindWebhook({id,revision,action}) {
+    return this.transaction((data,edit) => {
+      const current=getTask(data,id,revision ?? '');
+      if (current.trigger.type!=='webhook' || current.needsBinding || current.state==='archived')
+        throw new Error('请先确认本机执行目标，再绑定 Webhook。');
+      if (!['bind','rotate','unbind'].includes(action)) throw new Error('未知的 Webhook 操作。');
+      const existing=current.webhookBindingId;
+      if (action==='bind' ? existing : !existing || !Object.hasOwn(data.webhookBindings,existing))
+        throw new Error('Webhook 绑定已变化，请刷新后重试。');
+      const staged=edit(),task=getTask(staged,id);
+      task.revision=randomUUID();task.manualKey=randomUUID();
+      if (action==='unbind') {
+        delete staged.webhookBindings[existing];delete task.webhookBindingId;
+        task.state='paused';task.nextAt=null;
+        cancelClaims(staged,id,this.now());
+        return {bindingId:null,revision:task.revision};
+      }
+      const secret=randomBytes(32).toString('base64url');
+      const ciphertext=this.keyStorage().encryptString(secret).toString('base64');
+      const bindingId=existing || randomUUID();
+      task.webhookBindingId=bindingId;
+      if (existing) {
+        staged.webhookBindings[existing].ciphertext=ciphertext;
+        cancelClaims(staged,id,this.now(),'webhook');
+      } else staged.webhookBindings[bindingId]={taskId:id,ciphertext,seen:[]};
+      return {bindingId,secret,revision:task.revision};
+    });
+  }
+
+  acceptWebhook(bindingId,eventId,verify) {
+    return this.transaction((data,edit) => {
+      if (typeof bindingId!=='string' || !Object.hasOwn(data.webhookBindings,bindingId) ||
+          typeof eventId!=='string' || !/^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$/.test(eventId)) return {status:'invalid'};
+      const binding=data.webhookBindings[bindingId],now=this.now();
+      let verified=false;
+      try {
+        const secret=this.keyStorage().decryptString(Buffer.from(binding.ciphertext,'base64'));
+        verified=verify(secret,now)===true;
+      } catch { /* Invalid signature or unavailable OS credential. */ }
+      if (!verified) return {status:'invalid'};
+      const task=data.tasks.find(row=>row.id===binding.taskId);
+      if (task?.trigger.type!=='webhook' || task.webhookBindingId!==bindingId) return {status:'invalid'};
+      const digest=createHash('sha256').update(eventId).digest('base64url');
+      if (binding.seen.includes(digest)) return {status:'duplicate'};
+      if (task.state!=='active' || task.needsBinding) return {status:'inactive'};
+      if (data.runs.some(row=>row.taskId===task.id && open(row))) return {status:'busy'};
+      // A sender can sign a retry with a new timestamp. Never age out an ID
+      // while this endpoint still exists, even after rotating its secret.
+      if (binding.seen.length>=maxWebhookEvents ||
+          Object.values(data.webhookBindings).reduce((n,row)=>n+row.seen.length,0)>=maxProfileEvents)
+        return {status:'full'};
+      const staged=edit(),run=newRun(task,'webhook',now,now);
+      staged.webhookBindings[bindingId].seen.push(digest);
+      staged.runs.unshift(run);
+      return {status:'accepted',run};
     });
   }
   tick() {
@@ -297,7 +381,8 @@ class Schedules {
       const item=data.runs.find(r=>r.id===id);
       if (!item || item.status!=='claimed') return null;
       const task=getTask(data,item.taskId),run=edit().runs.find(r=>r.id===id);
-      if (task.state!=='active' || task.needsBinding) {
+      if (task.state!=='active' || task.needsBinding || (item.source==='webhook' &&
+          (task.trigger.type!=='webhook' || !data.webhookBindings[task.webhookBindingId]))) {
         settle(run,'cancelled','执行前任务已停用。',this.now());return null;
       }
       run.status='running';run.startedAt=this.now();
@@ -394,7 +479,7 @@ function preparePortable(data,chatIds=new Map(),protectedIds=new Set()) {
   const stamp=value=>Number.isSafeInteger(value) && value>=0 && value<=8640000000000000 ? value : null;
   const runs=data.runs.filter(r=>!protectedIds.has(r?.chatId) && !protectedIds.has('schedule-'+r?.id)).map(r=>{
     const id=requiredId(r?.id),taskId=requiredId(r.taskId);
-    if (!ids.has(taskId) || runIds.has(id) || !['manual','timer','event'].includes(r.source))
+    if (!ids.has(taskId) || runIds.has(id) || !['manual','timer','event','webhook'].includes(r.source))
       throw new Error('备份中的计划运行引用无效。');
     runIds.add(id);
     const chatId=reference(chatIds.get(r.chatId)) || null;

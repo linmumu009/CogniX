@@ -38,6 +38,8 @@ contextBridge.exposeInMainWorld('cognix', {
   },
   schedules:{
     list:() => ipcRenderer.invoke('schedules:list'),
+    webhookInfo:id => ipcRenderer.invoke('schedules:webhook-info',id),
+    changeWebhook:input => ipcRenderer.invoke('schedules:webhook-change',input),
     save:input => ipcRenderer.invoke('schedules:save',input),
     updateState:input => ipcRenderer.invoke('schedules:state',input),
     manual:(id,key) => ipcRenderer.invoke('schedules:manual',id,key),

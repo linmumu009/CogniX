@@ -107,6 +107,8 @@ async function packageApp(runtime, systemOnly, allowPartial) {
   await mkdir(packagedHarnesses, { recursive: true });
   await cp(path.join(root, 'scripts', 'harness-login.ps1'), path.join(packagedHarnesses, 'login.ps1'));
   await cp(path.join(root, 'scripts', 'provision-harness.ps1'), path.join(packagedHarnesses, 'provision-harness.ps1'));
+  await mkdir(path.join(staging, 'tools'));
+  await cp(path.join(root, 'scripts', 'send-schedule-webhook.cjs'), path.join(staging, 'tools', 'send-schedule-webhook.cjs'));
   await writeFile(path.join(staging, 'distribution.json'), JSON.stringify({
     product: appInfo.productName, version: appInfo.version, electron: electronVersion, platform: 'win32-x64', harnesses: bundled
   }, null, 2) + '\n');

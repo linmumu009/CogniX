@@ -37,6 +37,7 @@ const {ExtensionCenter,profileKey,workspaceKey} = require('./extension-center.cj
 const {TaskPresets} = require('./task-presets.cjs');
 const {Schedules} = require('./schedules.cjs');
 const {ScheduleHost,resultOf} = require('./schedule-host.cjs');
+const {ScheduleWebhookHost} = require('./schedule-webhook-host.cjs');
 const {MediaHost} = require('./media-host.cjs');
 const {runImage,saveImage} = require('./media-images.cjs');
 const {transcribe,synthesize,listVoices} = require('./media-speech.cjs');
@@ -70,7 +71,7 @@ let media;
 let browser;
 const pendingReferences = new Map();
 let extensions, presets, lastDetection;
-let schedules, scheduleHost, polling, scheduleTimer;
+let schedules, scheduleHost, webhookHost, polling, scheduleTimer;
 let remoteHost, remoteClient;
 let collaborationHost, collaborationClient;
 const collaborationPreviews = new Map();
@@ -232,7 +233,7 @@ function installHandlers() {
   const mutations = new Set(['state:commit','run:reserve','run:queue','projects:change',
     'whiteboard:save','artifact:site-address','artifact:comments','library:save','library:change','study:save','study:update',
     'providers:save','providers:remove','workbench:terminal','workbench:git','workbench:review',
-    'extensions:change','presets:save','presets:remove','schedules:save','schedules:state','schedules:manual',
+    'extensions:change','presets:save','presets:remove','schedules:save','schedules:state','schedules:manual','schedules:webhook-change',
     'remote:host','remote:pair','remote:peer','remote:sync','remote:job','collaboration:host','collaboration:preview','collaboration:publish','collaboration:join','collaboration:forget',
     'vault:view','browser:open']);
   function withWindow(channel, fn) {
@@ -404,6 +405,8 @@ function installHandlers() {
   catalogChange('presets:save','presets',input => presets.save(input));
   catalogChange('presets:remove','presets',input => presets.remove(input));
   handle('schedules:list',() => schedules.list());
+  handle('schedules:webhook-info',id => webhookHost.info(id));
+  handle('schedules:webhook-change',input => webhookHost.change(input));
   handle('schedules:save',async input => {
     if (!scheduleAllowed()) throw new Error('请先开启聊天历史，再配置计划任务。');
     await projects.runDirectory({projectId:input.projectId || null,cwd:input.cwd || ''},workspace);
@@ -417,11 +420,15 @@ function installHandlers() {
           !(account ? input.harness === 'codex' : supportsConnection(input.harness,row)) ||
           !row.models?.some(model => model.id === input.model)) throw new Error('模型连接已变化，请重新选择连接和模型。');
     }
-    return schedules.save(input);
+    const task = await schedules.save(input);
+    await webhookHost.refresh();
+    return task;
   });
-  handle('schedules:state',input => {
+  handle('schedules:state',async input => {
     if (input.state === 'active' && !scheduleAllowed()) throw new Error('请先开启聊天历史。');
-    return schedules.updateState(input);
+    const task = await schedules.updateState(input);
+    await webhookHost.refresh();
+    return task;
   });
   handle('schedules:manual',(id,key) => scheduleHost.manual(id,key));
   withWindow('schedule:failed',(entry,id,detail) => scheduleHost.fail(entry.id,id,detail));
@@ -946,7 +953,7 @@ if (!app.requestSingleInstanceLock({launchArgs})) {
         });
       }});
     presets = new TaskPresets(path.join(data,'task-presets.json'));
-    schedules = new Schedules(path.join(data,'schedules.json'),{onChange:() => {
+    schedules = new Schedules(path.join(data,'schedules.json'),{safeStorage,onChange:() => {
       for (const entry of windows.all()) if (entry.ready && !entry.win.isDestroyed() && !entry.win.webContents.isCrashed())
         entry.win.webContents.send('schedules:changed');
     }});
@@ -959,6 +966,9 @@ if (!app.requestSingleInstanceLock({launchArgs})) {
       const main = windows.byKey('main');
       return usable(main) ? main : windows.all().find(usable);
     }});
+    webhookHost = new ScheduleWebhookHost({filename:path.join(data,'schedule-webhook-port.json'),store:schedules,host:scheduleHost,
+      enabled:() => !windows.exiting && Boolean(privacy?.prefs.historyEnabled),accepting:scheduleAllowed,
+      mutate:fn => privacy.mutate(fn)});
     extensions = new ExtensionCenter({bridge,read:() => shared.read(),runDirectory:chat => projects.runDirectory(chat,workspace),
       installed:() => detectHarnesses(true),providerList:async id => id.startsWith('chatgpt:') ?
         (await chatgpt.list()).accounts : providers.list(),
@@ -999,6 +1009,7 @@ if (!app.requestSingleInstanceLock({launchArgs})) {
       },
       changed:kind => {
         if (kind === 'vault-recovered') {invalidateVaultViews();return;}
+        if (['preferences','cleared','restored'].includes(kind)) void webhookHost.refresh();
         if (kind === 'cleared' || kind === 'restored') vaultRevision++;
         if (kind === 'preferences' && !privacy.prefs.historyEnabled) {
           void scheduleHost.cancelPending().catch(error => console.warn('无法取消待派发的计划',error.message));
@@ -1038,7 +1049,7 @@ if (!app.requestSingleInstanceLock({launchArgs})) {
     collaborationClient=new CollaborationClient(path.join(data,'collaboration-identities.json'),safeStorage,remoteAllowed);
     await Promise.all([collaborationHost.init(),collaborationClient.init()]);
     await privacy.init();
-    await Promise.all([remoteHost.resume(),collaborationHost.resume()]);
+    await Promise.all([remoteHost.resume(),collaborationHost.resume(),webhookHost.refresh()]);
     const snapshot = await shared.read();
     try { if (snapshot) artifacts.retainConversationFiles(snapshot,true); }
     catch (error) { console.warn('无法整理成果索引：',error.message); }
@@ -1100,7 +1111,7 @@ if (!app.requestSingleInstanceLock({launchArgs})) {
       await browser.dispose();
       await remoteClient.pending;
       collaborationClient.interrupt();
-      await Promise.all([remoteHost.close(),collaborationHost.close(),collaborationClient.pending]);
+      await Promise.all([remoteHost.close(),collaborationHost.close(),collaborationClient.pending,webhookHost.close()]);
       system.dispose();
       library.close();
       allowQuit = true; app.quit();

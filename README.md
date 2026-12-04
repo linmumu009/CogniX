@@ -74,6 +74,22 @@ Windows x64 便携版需要解压整个目录，然后打开 `CogniX.exe`。在�
 
 全量备份可迁移任务和运行记录。在新档案中打开旧结果可以直接阅读。继续调度需要先编辑任务、绑定目标档案的连接与目录，再启用。关闭聊天历史会暂停新派发。
 
+#### 用本机事件触发计划
+
+1. 新建计划，在「频率」选择「签名 Webhook」。核对指令、智能体、模型连接和执行目录后保存。
+2. 点击「绑定 Webhook」，把本机接收地址和此次显示的签名密钥保存到发送方，再点击「启用任务」。每个绑定只对应这一个计划。需要用户审批的工具操作会出现在「任务运行」中。
+3. 在发送进程的环境中设置 `COGNIX_WEBHOOK_URL` 和 `COGNIX_WEBHOOK_SECRET`。从 Windows 完整便携包的根目录运行下面的命令，其中 `build-1842` 是发送方为这次事件分配的唯一 ID。同一事件重试时沿用原 ID。源码版命令为 `node scripts/send-schedule-webhook.cjs build-1842`。
+
+   ```powershell
+   .\resources\harnesses\node.exe .\tools\send-schedule-webhook.cjs build-1842
+   ```
+
+4. 在「运行记录」查看 Webhook 触发的对话、审批和成果。HTTP 202 表示已受理，200 表示这次事件已处理，503 表示本机暂时无法受理，可稍后用同一 ID 重新签名投递。401 时请核对密钥和双方时钟，409 表示任务未启用。
+
+接收地址只监听 `127.0.0.1`。发送方用 `POST` 提交 JSON 空对象，按计划详情中的格式用 HMAC-SHA256 签名。签名覆盖绑定 ID、时间戳、事件 ID 和原始正文，允许五分钟时差。邮件或云端事件需由自托管适配器在本机完成投递。CogniX 退出或设备休眠期间，由发送方保留事件并在恢复后重试。
+
+暂停会挡住新事件并取消还未启动的派发。换钥后更新发送方即可继续使用原地址，已处理的 ID 仍会判为重复。解绑、归档、修改指令或执行目标会撤销原地址和密钥。单个绑定最多记录 4,096 个不同事件，整个档案最多 65,536 个。达到上限后拒收新事件，可在发送方确认旧队列已清空后解绑，再建立新绑定。迁移备份后也需生成新绑定。
+
 ### 远程设备、云主机与聊天同步
 
 1. 在运行端打开「远程设备 → 本机作为主机」，选择此主机的智能体、模型连接和端口，然后启用。主机只监听 `127.0.0.1`。生成一次性配对码时，可分别授权运行远程任务和读写已同步历史。配对码五分钟内有效，使用后失效。
@@ -245,6 +261,8 @@ Gemini CLI 会检查工作目录是否受信任。若它提示目录尚未信任
 14 的 `node scripts/verify-remote.cjs` 启动两个隔离的 Windows 应用档案，通过回环主机和随包 Codex 验证配对、断开与重连、后台主机、聊天与图片冲突、交接以及撤销。`COGNIX_REVIEW_EXE` 可指定便携版。`npm test` 还覆盖仅执行／仅同步凭据、主动断开在途同步，以及远端改名时保留原有本机回答资料。
 
 13 的 Windows 验收使用隔离档案与本地模型服务。运行 `node scripts/verify-schedules.cjs` 可验证实际分钟触发、审批、成果和 HTTP 401。运行 `node scripts/verify-schedule-crash.cjs` 可在 CLI 已发请求时中断测试进程并检查重启防重，`node scripts/verify-schedule-restore.cjs` 可验证迁移后需要重新绑定、启用。`node scripts/verify-schedule-harnesses.cjs` 可在同一计划上切换 Qwen、Gemini、Step 并检查实际回复。均可用 `COGNIX_REVIEW_EXE` 指定便携版。
+
+运行 `node scripts/verify-schedule-webhook.cjs` 可用独立发送方对真实回环端口投递，检查签名、撤销、应用重启和跨档案备份恢复，并通过随包 Codex 验证执行和审批。
 
 09 的 Windows 桌面验收脚本为 `scripts/verify-media-images.cjs`、`scripts/verify-media-speech.cjs` 和 `scripts/verify-media-realtime.cjs`。分别用 Node 运行，可用 `COGNIX_REVIEW_EXE` 指定便携版。测试使用隔离数据目录、本地媒体端点、Windows 合成语音和 Chromium 虚拟音频设备。线上模型质量、真实账号额度和物理音响效果需在目标环境确认。
 

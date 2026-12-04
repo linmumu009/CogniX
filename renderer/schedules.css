@@ -34,6 +34,11 @@
 .schedule-target legend {font-size:13px;font-weight:600;padding:0 5px}
 .schedule-route {display:grid;gap:10px}
 .schedule-field[hidden] {display:none}
+.schedule-hook {min-width:0;display:grid;gap:8px;padding:10px 0;border-block:1px solid var(--line)}
+.schedule-hook-protocol {font-size:12px;color:var(--muted)}
+.schedule-hook-protocol summary {cursor:pointer;color:var(--ink)}
+.schedule-hook-protocol pre {white-space:pre-wrap;overflow-wrap:anywhere;background:var(--paper);padding:8px;border-radius:6px}
+.schedule-hook-protocol[open] summary {margin-bottom:8px}
 @media(max-width:620px) {
   .schedule-layout {grid-template-columns:1fr;gap:12px}
   .schedule-list {max-height:18vh}

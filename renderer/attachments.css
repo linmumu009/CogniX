@@ -1,15 +1,196 @@
-#composer.is-dragging { outline:2px dashed var(--teal); outline-offset:3px; background:#f3f9ef }
-#composer { position:relative }
-.file-chip .attachment-name { display:inline-block; width:auto; height:auto; max-width:36ch; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; padding:1px 3px; text-align:left }
-.attachment-name:hover, button.file-chip:hover { text-decoration:underline }
-.attachment-text { white-space:pre-wrap; overflow-wrap:anywhere; max-height:46vh; overflow:auto; padding:12px; margin:10px 0; border:1px solid var(--line); border-radius:8px; background:white; font:13px/1.65 ui-monospace,Consolas,monospace }
-.attachment-image { display:block; max-width:100%; max-height:46vh; margin:12px auto; object-fit:contain }
-.import-row { display:flex; align-items:center; flex-wrap:wrap; gap:6px; font-size:12px; margin:4px 0; overflow-wrap:anywhere }
-.import-row .message-action { flex-shrink:0 }
-#deliveryNote { margin:4px 0 8px; font-size:12px; color:var(--muted) }
-#deliveryNote.blocked { color:#90472e }
-#mentions { position:absolute; bottom:calc(100% + 5px); left:0; width:min(100%,460px); max-height:min(32vh,240px); overflow-y:auto; z-index:3; padding:5px; border:1px solid var(--line); background:var(--surface); border-radius:10px; box-shadow:0 6px 20px #193a261a }
-#mentions button { display:block; width:100%; text-align:left; padding:7px 10px; white-space:nowrap; text-overflow:ellipsis; overflow:hidden; font-size:13px; border-radius:6px }
-#mentions button[aria-selected=true], #mentions button:hover { background:#e8f1e5 }
-#modal:has(.attachment-text, .attachment-image) { width:min(690px,calc(100% - 30px)) }
-.attachment-url-text { margin-bottom:10px; min-height:78px }
+#composer {position:relative}
+#materialDrop {
+  position:absolute;
+  z-index:4;
+  inset:5px;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  gap:9px;
+  padding:12px;
+  border:2px dashed var(--teal);
+  border-radius:inherit;
+  background:var(--work-raised);
+  color:var(--teal);
+  font-size:14px;
+  pointer-events:none;
+}
+#materialDrop svg {width:21px;height:21px}
+#attachments {
+  flex-wrap:nowrap;
+  align-items:stretch;
+  gap:6px;
+  margin:0 0 6px;
+  padding:3px;
+  overflow:auto hidden;
+  scrollbar-width:thin;
+  scrollbar-color:var(--line) transparent;
+}
+#attachments .draft-material {
+  flex:0 0 min(185px,90%);
+  display:flex;
+  align-items:center;
+  min-width:0;
+  gap:2px;
+  padding:2px;
+  border-color:var(--line);
+  border-radius:9px;
+  background:var(--work-quiet);
+  color:var(--ink);
+}
+#attachments .draft-material[data-excluded=true] {border-style:dashed}
+.draft-material[data-kind=chat] .material-art {background:var(--work-selected);color:var(--teal)}
+#attachments .attachment-name {
+  width:auto;
+  height:auto;
+  min-width:0;
+  flex:1;
+  display:flex;
+  align-items:center;
+  gap:7px;
+  padding:2px;
+  text-align:start;
+  border-radius:6px;
+}
+#attachments .attachment-name:hover,.material-remove:hover,.material-retry:hover {background:var(--work-hover)}
+#attachments button:focus-visible,#importJobs button:focus-visible {outline-offset:0}
+.material-art {
+  position:relative;
+  display:grid;
+  place-items:center;
+  width:32px;
+  height:32px;
+  flex:none;
+  border-radius:6px;
+  overflow:hidden;
+  background:var(--work-raised);
+  color:var(--teal);
+}
+.material-art svg,#attachments .material-art svg {width:17px;height:17px}
+.material-thumbnail {position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.material-copy {display:grid;gap:2px;min-width:0}
+.material-name {overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600;font-size:12px}
+.material-detail {color:var(--muted);font-size:11px;line-height:1.35}
+#attachments .material-detail {overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#attachments .material-remove,#importJobs .material-remove {
+  align-self:center;
+  display:grid;
+  place-items:center;
+  flex:none;
+  width:25px;
+  height:26px;
+  padding:0;
+  border-radius:5px;
+  color:var(--muted);
+}
+.material-remove svg,#attachments .material-remove svg {width:13px;height:13px}
+button.file-chip:hover {text-decoration:underline}
+.attachment-text {
+  white-space:pre-wrap;
+  overflow-wrap:anywhere;
+  max-height:46vh;
+  overflow:auto;
+  padding:12px;
+  margin:10px 0;
+  border:1px solid var(--line);
+  border-radius:8px;
+  background:var(--work-field);
+  font:13px/1.65 ui-monospace,Consolas,monospace;
+}
+.attachment-image {display:block;max-width:100%;max-height:46vh;margin:12px auto;object-fit:contain}
+#importJobs {
+  display:grid;
+  gap:4px;
+  margin-bottom:7px;
+  padding:2px;
+  max-height:24dvh;
+  overflow-y:auto;
+  scrollbar-width:thin;
+}
+.import-row {
+  display:flex;
+  align-items:center;
+  gap:7px;
+  min-width:0;
+  border:1px solid var(--line);
+  border-radius:8px;
+  background:var(--work-quiet);
+  padding:4px 6px;
+}
+.import-row .material-copy {flex:1}
+.import-row .material-art {width:27px;height:27px}
+.import-row[data-state=error] .material-art {color:var(--danger-fg,#8d4228)}
+.import-row[data-state=error] .material-detail {color:var(--danger-fg,#8d4228);overflow-wrap:anywhere}
+.import-actions {display:flex;align-items:center;gap:4px}
+.material-retry {font-size:12px;border-radius:5px;padding:4px 6px}
+#deliveryNote {margin:4px 0 8px;font-size:12px;color:var(--muted)}
+#deliveryNote.blocked {color:var(--danger-fg,#8d4228)}
+#mentionPanel {
+  position:fixed;
+  z-index:8;
+  display:flex;
+  flex-direction:column;
+  padding:4px;
+  background:var(--work-raised);
+  border:1px solid var(--line);
+  border-radius:11px;
+  box-shadow:var(--work-dialog-shadow);
+  overflow:hidden;
+}
+.mention-heading {
+  display:flex;
+  align-items:center;
+  gap:7px;
+  flex:none;
+  padding:5px 7px 7px;
+  border-bottom:1px solid var(--line);
+  color:var(--ink);
+  font-size:12px;
+}
+.mention-heading svg {width:15px;height:15px;color:var(--teal)}
+#mentionStatus {flex:none;margin:0;padding:7px 8px;overflow-wrap:anywhere;color:var(--muted);font-size:12px}
+#mentionStatus[data-state=error] {color:var(--danger-fg,#8d4228)}
+#mentions {min-height:0;overflow-y:auto;scrollbar-width:thin;scrollbar-color:var(--line) transparent}
+.mention-group + .mention-group {margin-top:4px;padding-top:3px;border-top:1px solid var(--line)}
+.mention-group-label {padding:6px 7px 3px;color:var(--muted);font-size:11px;font-weight:600}
+#mentions .mention-option {
+  position:relative;
+  display:flex;
+  align-items:center;
+  gap:7px;
+  width:100%;
+  min-height:34px;
+  padding:4px 7px;
+  border:1px solid transparent;
+  border-radius:6px;
+  font-size:12px;
+  color:var(--ink);
+  text-align:start;
+}
+.mention-mark {
+  flex:none;
+  display:grid;
+  place-items:center;
+  width:23px;
+  height:23px;
+  border-radius:5px;
+  background:var(--work-quiet);
+  color:var(--teal);
+}
+.mention-mark svg {width:15px;height:15px}
+.mention-label,.mention-detail {overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mention-label {min-width:0}
+.mention-detail {max-width:34%;margin-inline-start:auto;color:var(--muted);font-size:11px}
+:root #mentions .mention-option:hover {background:var(--work-hover)}
+:root #mentions .mention-option[aria-selected=true] {background:var(--work-selected);box-shadow:inset 2px 0 var(--teal)}
+:root[data-high-contrast=true] #mentions .mention-option[aria-selected=true],
+:root[data-high-contrast=true] #attachments .draft-material,
+:root[data-high-contrast=true] .import-row {border-color:var(--teal)}
+@media(max-height:400px) {
+  #attachments .draft-material {flex-basis:min(155px,92%)}
+  .material-art {width:25px;height:25px}
+  #attachments .material-detail {font-size:10px}
+  .mention-heading {padding-block:3px}
+}
+#modal:has(.attachment-text,.attachment-image) {width:min(690px,calc(100% - 30px))}
+.attachment-url-text {margin-bottom:10px;min-height:78px}

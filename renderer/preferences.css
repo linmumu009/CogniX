@@ -45,8 +45,7 @@
   & .message-action, & .context-link, & .compact-action, & .answer-artifact,
   & .git-line-number, & .git-line-link {color:var(--muted)}
   & .message.user .bubble, & .file-chip, & .library-use, & .answer-citation,
-  & .dialog-btn, & .suggestions button, & .provider-status,
-  & #composer.is-dragging {
+  & .dialog-btn, & .suggestions button, & .provider-status {
     background:var(--subtle); color:var(--ink); border-color:var(--line);
   }
   & .suggestions svg, & .suggestions i {color:var(--teal)}
@@ -57,7 +56,7 @@
   & .answer-citation:hover, & .answer-source:hover, & .answer-link:hover,
   & .answer-artifact:hover, & button.project-item-title:hover,
   & .connection-nav-item:is(:hover,[aria-current=true]),
-  & #mentions button:is(:hover,[aria-selected=true]), & .task-list-row:is(:hover,:focus-visible),
+  & .task-list-row:is(:hover,:focus-visible),
   & .workbench-tabs button:is(:hover,[aria-selected=true]), & .wb-tree-button:is(:hover,[aria-current=true]),
   & .wb-hit:hover, & .wb-code-line[aria-current], & .git-button:hover:not(:disabled),
   & .git-line-link:is(:hover,:focus-visible) {

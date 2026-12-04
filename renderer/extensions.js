@@ -490,16 +490,16 @@ window.CognixExtensions = (() => {
     const matches = row => [row.name,row.kind,row.description].filter(Boolean).some(text => text.toLocaleLowerCase().includes(query.toLocaleLowerCase()));
     for (const row of catalog.items) {
       if (!catalog.available || !canInsert(row) || !matches(row)) continue;
-      result.push({label:kindName(row.kind)+' · '+row.name,resolve:async () => {
+      result.push({label:kindName(row.kind)+' · '+row.name,kind:row.kind,resolve:async () => {
         const text = await insertion(row,ctx,catalog.scopeKey);
         return {text,...(row.kind === 'agent' && {assistant:assistantRef(row,chat,catalog.scopeKey,text)})};
       }});
     }
     for (const preset of presets.map(localPreset)) {
-      if (preset.harness === chat.harness && matches(preset)) result.push({label:t('预设 · ','Preset · ')+preset.name,
+      if (preset.harness === chat.harness && matches(preset)) result.push({label:t('预设 · ','Preset · ')+preset.name,kind:'preset',
         resolve:async () => ({preset:await latestPreset(preset)})});
     }
-    if (!query) result.push({label:t('管理扩展与预设…','Manage extensions and presets…'),resolve:async () => ({open:true})});
+    if (!query) result.push({label:t('管理扩展与预设…','Manage extensions and presets…'),kind:'manage',resolve:async () => ({open:true})});
     return result;
   }
   function changed(kind) {

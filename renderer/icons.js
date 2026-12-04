@@ -1,6 +1,12 @@
 'use strict';
 (() => {
   const paths = {
+    'at-sign': ['M16 15v-3a4 4 0 1 0-4 4c1.4 0 2.6-.7 4-2v1a2.5 2.5 0 0 0 5 0v-3a9 9 0 1 0-4 7.4'],
+    terminal: ['M5 7l5 5-5 5m8 0h6'],
+    file: ['M6 3h8l4 4v14H6zM14 3v5h4M9 12h6m-6 4h6'],
+    image: ['M4 5h16v14H4zM4 16l5-5 4 4 3-3 4 4M15 9h.1'],
+    upload: ['M12 16V4m-5 5 5-5 5 5M4 15v5h16v-5'],
+    alert: ['M12 4 3 20h18zM12 10v4m0 3h.1'],
     pin: ['m14 3 7 7-3 1.5-3 4.5H9l-1-1V9l4.5-3z','m8 16-5 5'],
     archive: ['M4 4h16v5H4zM5.5 9v11h13V9M10 13h4'],
     dock: ['M14 8h6v13H3V8h5m3-5v11m-4-4 4 4 4-4'],

@@ -73,6 +73,12 @@
 - **输入法与设备范围**。Electron 中通过 Chromium 的组合输入接口走拼音组字与中文字提交，确认候选时不发送，下一次 Enter 才发送。隔离环境没有实测 Windows 微软拼音的原生候选窗或物理麦克风，只检查语音面板的显示与键盘返回。
 - **复跑**。运行 `node scripts/verify-workspace-ui.cjs --composer --screenshots`。预览位于 `build/visual-v05/`，包含多行草稿、供应商与模型、发出后停止、深浅主题和 130% Mini。[验收脚本](../scripts/verify-workspace-ui.cjs)
 
+## V06 输入材料、@ 线程与 / 候选验收
+
+- **参考实见**。Windows 26.1123.13983.0 随包 macOS 演示第 2 至 4 秒可见草稿中的网页材料缩略图和短标签。本机 Windows 安装包中 `--composer-attachment-inset`、`--composer-attachment-border-radius` 以及 `composer.atMentionList`、`composer.slashCommands.noResults`、`composer.fileAttachment.retry` 和 `composer.dropOverlay.dropToAttach` 印证各入口、无结果、错误重试和覆盖提示。个人 Windows 档案的候选内容、远程资料加载和系统剪贴板设备未采样。
+- **CogniX 实测**。在隔离 Electron 档案中用 `@` 查看查找、无匹配和分组候选，键盘选中已有线程后查看问答快照，关闭预览恢复焦点，移除卡片回到输入框。用剪贴板和拖放的测试事件添加 PNG 和多份文件，检查实际原件预览、卡片恢复和读取失败后单独重试。`/` 先展示应用命令，扩展结果到达后保留当前选项，并实测旁聊入口。覆盖浅色 1240×820 和深色 760×585、130% 界面缩放。已发引用摘要由 V08 验收。
+- **复跑**。运行 `node scripts/verify-materials-ui.cjs --screenshots`，输出到 `build/visual-v06/`。夹具控制一次文件读取失败及扩展查询返回时机，附件解析与保存使用实际 IPC。[验收脚本](../scripts/verify-materials-ui.cjs)
+
 ## 跨部分验收
 
 | 连续场景 | 每个部分负责的画面 |

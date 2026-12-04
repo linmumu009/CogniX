@@ -170,32 +170,78 @@ function showAttachment(attachment, chat, historical = false) {
   });
 }
 
+const materialRows = new WeakMap();
 function showMaterials(chat) {
   const box = $('attachments');
+  const jobs = $('importJobs');
+  const oldChips = [...box.children];
+  const oldJobs = [...jobs.children];
+  const focused = document.activeElement;
+  const chipIndex = oldChips.indexOf(focused.closest('.draft-material'));
+  const jobIndex = oldJobs.indexOf(focused.closest('.import-row'));
+  const action = focused.dataset.materialAction;
   box.replaceChildren();
   const items = files(chat);
   box.hidden = !items.length;
   for (const f of items) {
-    const chip = element('span','file-chip');
+    const chip = element('span','file-chip draft-material');
     const blocked = !permittedContextFiles([f],chat).length;
-    const preview = button(f.name + (blocked ? materialText(' · 本轮停用',' · Excluded from this turn') : ''),
-      'attachment-name',() => showAttachment(f,chat));
-    preview.title = materialText('预览 ','Preview ') + f.name;
-    chip.append(preview,iconButton('x',materialText('移除 ','Remove ') + f.name,'',() => {
+    const kind = materialKind(f);
+    const detail = blocked ? materialText('本轮停用','Excluded from this turn') : kind.label;
+    const preview = button('','attachment-name',() => showAttachment(f,chat));
+    preview.dataset.materialAction = 'preview';
+    preview.title = materialText('预览 ','Preview ') + f.name + ' · ' + detail;
+    preview.setAttribute('aria-label',preview.title);
+    chip.dataset.kind = kind.icon;
+    chip.dataset.excluded = String(blocked);
+    const art = element('span','material-art');
+    art.append(CognixIcon(kind.icon));
+    if (f.kind === 'image' && !blocked) draftThumbnail(art,f);
+    const copy = element('span','material-copy');
+    copy.append(element('span','material-name',f.name),element('small','material-detail',detail));
+    preview.append(art,copy);
+    const remove = iconButton('x',materialText('移除 ','Remove ') + f.name,'material-remove',() => {
       pendingFiles.set(chat.id,files(chat).filter(item => item !== f)); refreshMaterials(chat); save();
-    }));
+    });
+    remove.dataset.materialAction = 'remove';
+    chip.append(preview,remove);
+    materialRows.set(chip,f);
     box.append(chip);
   }
-  const jobs = $('importJobs');
   jobs.replaceChildren();
   for (const job of jobsFor(chat)) {
     const row = element('div','import-row');
-    row.append(element('span','',job.name + ' · ' + (job.error || materialText('正在导入…','Importing…'))));
-    if (job.error) row.append(button(materialText('重试','Retry'),'message-action',() => runImport(chat,job)));
-    row.append(button(materialText('移除','Remove'),'message-action',() => {forgetJob(chat,job); refreshMaterials(chat);}));
+    row.dataset.state = job.error ? 'error' : 'loading';
+    const mark = element('span','material-art');
+    mark.append(CognixIcon(job.error ? 'alert' : 'upload'));
+    const copy = element('span','material-copy');
+    const name = element('span','material-name',job.name); name.title = job.name;
+    copy.append(name,element('small','material-detail',job.error || materialText('正在导入…','Importing…')));
+    const actions = element('div','import-actions');
+    if (job.error) {
+      const retry = button(materialText('重试','Retry'),'material-retry',() => runImport(chat,job));
+      retry.dataset.materialAction = 'retry';
+      actions.append(retry);
+    }
+    const remove = iconButton('x',materialText('移除 ','Remove ') + job.name,'material-remove',() => {
+      forgetJob(chat,job); refreshMaterials(chat);
+    });
+    remove.dataset.materialAction = 'remove';
+    actions.append(remove);
+    row.append(mark,copy,actions);
+    materialRows.set(row,job);
     jobs.append(row);
   }
   jobs.hidden = !jobs.childElementCount;
+  if (chipIndex !== -1 || jobIndex !== -1) {
+    const root = chipIndex !== -1 ? box : jobs;
+    const index = chipIndex !== -1 ? chipIndex : jobIndex;
+    const previous = materialRows.get((chipIndex !== -1 ? oldChips : oldJobs)[index]);
+    const row = [...root.children].find(node => materialRows.get(node) === previous) ||
+      root.children[Math.min(index,root.childElementCount - 1)];
+    const target = row?.querySelector('[data-material-action="'+action+'"]') || row?.querySelector('button');
+    (target || $('prompt')).focus();
+  }
   const hint = $('deliveryNote');
   const permitted = permittedContextFiles(items,chat);
   hint.hidden = !permitted.some(f => f.kind === 'image' || f.kind === 'document');
@@ -204,6 +250,35 @@ function showMaterials(chat) {
     hint.textContent = delivery.note;
     hint.classList.toggle('blocked',!delivery.allowed);
   }
+}
+
+function materialKind(file) {
+  if (file.kind === 'image') return {icon:'image',label:materialText('图片','Image')};
+  if (file.kind === 'document') return {icon:'file',label:materialText('PDF 原件','Original PDF')};
+  if (file.format === 'chat') return {icon:'chat',label:materialText('线程引用','Thread reference')};
+  if (file.format === 'folder') return {icon:'folder',label:materialText('文件夹清单','Folder listing')};
+  if (file.format === 'url') return {icon:'globe',label:materialText('网页引用','Web reference')};
+  return {icon:'file',label:materialText('文件','File')};
+}
+
+const thumbnailSources = new WeakMap();
+function draftThumbnail(frame,file) {
+  let source = thumbnailSources.get(file);
+  if (!source) {
+    source = file.dataUrl ? Promise.resolve(file.dataUrl) : api.loadImage(file).then(snapshot => snapshot.dataUrl);
+    thumbnailSources.set(file,source);
+    source.catch(() => thumbnailSources.delete(file));
+  }
+  source.then(url => {
+    if (!frame.isConnected || !url) return;
+    const thumbnail = element('img','material-thumbnail');
+    thumbnail.alt = '';
+    thumbnail.decoding = 'async';
+    thumbnail.addEventListener('load',() => {frame.querySelector('svg').setAttribute('hidden','');});
+    thumbnail.addEventListener('error',() => thumbnail.remove());
+    thumbnail.src = url;
+    frame.append(thumbnail);
+  }).catch(() => {}); // Keep the image icon when the local snapshot cannot be displayed.
 }
 
 function openLibrary(chat, query = '', afterUse) {
@@ -294,107 +369,205 @@ function addMaterials() {
   },{anchor:$('pickFiles')});
 }
 
-let mentionIndex = 0, mentionGeneration = 0;
+let mentionGeneration = 0, mentionTimer, mentionActive = null;
 function hideMentions() {
   mentionGeneration++;
-  $('mentions').hidden = true; $('prompt').removeAttribute('aria-activedescendant');
+  clearTimeout(mentionTimer);
+  mentionActive = null;
+  $('mentionPanel').hidden = $('mentions').hidden = true;
+  $('mentions').removeAttribute('aria-busy');
+  $('prompt').removeAttribute('aria-activedescendant');
 }
-function mentionOption(label,action) {
-  const list = $('mentions'), b = button(label,'',action);
-  b.setAttribute('role','option'); b.tabIndex = -1;
-  b.id = 'mention-' + list.childElementCount;
+function placeMentions() {
+  const panel = $('mentionPanel');
+  if (panel.hidden) return;
+  const composer = $('composer').getBoundingClientRect();
+  const canvas = $('canvas').getBoundingClientRect();
+  const gap = 7, top = Math.max(gap,canvas.top + gap), bottom = Math.min(innerHeight,canvas.bottom) - gap;
+  let anchor = composer;
+  if (Math.max(anchor.top - top,bottom - anchor.bottom) < 125)
+    anchor = $('prompt').getBoundingClientRect();
+  const above = anchor.top - top, below = bottom - anchor.bottom;
+  const dropBelow = above < 218 && below > above;
+  panel.style.width = Math.min(composer.width,424) + 'px';
+  panel.style.left = composer.left + 'px';
+  panel.style.maxHeight = Math.max(1,(dropBelow ? below : above) - gap) + 'px';
+  panel.style.top = dropBelow ? (anchor.bottom + gap) + 'px' : 'auto';
+  panel.style.bottom = dropBelow ? 'auto' : (innerHeight - anchor.top + gap) + 'px';
+}
+function showMentionStatus(text, state = '') {
+  const status = $('mentionStatus');
+  if (status.textContent !== text) status.textContent = text;
+  status.hidden = !text;
+  status.dataset.state = state;
+  if (state === 'loading') $('mentions').setAttribute('aria-busy','true');
+  else $('mentions').removeAttribute('aria-busy');
+}
+function mentionGroup(title) {
+  const group = element('div','mention-group');
+  group.setAttribute('role','group');
+  group.setAttribute('aria-label',title);
+  const heading = element('div','mention-group-label',title);
+  heading.setAttribute('aria-hidden','true');
+  group.append(heading);
+  $('mentions').append(group);
+  return group;
+}
+function mentionOption(group,{label,detail,icon},action) {
+  const b = button('','mention-option',action);
+  b.setAttribute('role','option');
+  b.setAttribute('aria-selected','false');
+  b.tabIndex = -1;
+  b.id = 'mention-' + $('mentions').querySelectorAll('[role=option]').length;
   b.onmousedown = event => event.preventDefault();
-  list.append(b);return b;
+  b.title = label;
+  const mark = element('span','mention-mark');
+  mark.append(CognixIcon(icon));
+  b.append(mark,element('span','mention-label',label));
+  if (detail) b.append(element('span','mention-detail',detail));
+  group.append(b);
+}
+function mentionOptions() {
+  return [...$('mentions').querySelectorAll('[role=option]')];
+}
+function highlightMention(option) {
+  if (!option) return;
+  mentionActive?.setAttribute('aria-selected','false');
+  mentionActive = option;
+  option.setAttribute('aria-selected','true');
+  $('prompt').setAttribute('aria-activedescendant',option.id);
+  const list = $('mentions'), row = option.getBoundingClientRect(), frame = list.getBoundingClientRect();
+  if (row.top < frame.top) list.scrollTop += row.top - frame.top;
+  else if (row.bottom > frame.bottom) list.scrollTop += row.bottom - frame.bottom;
 }
 function renderMentions() {
   const input = $('prompt'), list = $('mentions'), chat = selected();
-  hideMentions(); list.replaceChildren();
+  hideMentions();
+  list.replaceChildren();
   if (input.selectionStart !== input.selectionEnd) return;
-  const end = input.selectionStart;
-  const slash = /(?:^|\n)\/([^/\s]{0,80})$/u.exec(input.value.slice(0,end));
-  if (slash && !(chat.harness === 'qwen' && CognixTasks.goalOperation(input.value.trim()))) {
-    const generation = mentionGeneration, query = slash[1], start = end - query.length - 1;
-    const original = input.value;
-    const current = () => selected() === chat && input.value === original && mentionGeneration === generation;
-    const replaceToken = text => {
-      input.setRangeText(text,start,end,'end');
-      chat.draft = input.value;sizePrompt();syncSend();save();hideMentions();
-    };
+  const end = input.selectionStart, before = input.value.slice(0,end);
+  const slash = /(?:^|\n)\/([^/\s]{0,80})$/u.exec(before);
+  const command = slash && !(chat.harness === 'qwen' && CognixTasks.goalOperation(input.value.trim()));
+  const match = command ? slash : /(?:^|[^A-Za-z0-9_@])@([^@\s]{0,80})$/u.exec(before);
+  if (!match) return;
+  const generation = mentionGeneration, query = match[1], start = end - query.length - 1;
+  const original = input.value;
+  const current = () => selected() === chat && input.value === original && input.selectionStart === end &&
+    input.selectionEnd === end && mentionGeneration === generation;
+  const replaceToken = text => {
+    if (!current()) return;
+    input.setRangeText(text,start,end,'end');
+    hideMentions();
+    input.dispatchEvent(new Event('input'));
+  };
+  $('mentionHeading').textContent = command ? materialText('命令候选','Command suggestions') : materialText('引用候选','Reference suggestions');
+  $('mentionIcon').replaceChildren(CognixIcon(command ? 'terminal' : 'at-sign'));
+  showMentionStatus('');
+  $('mentionPanel').hidden = list.hidden = false;
+  list.scrollTop = 0;
+  const selectFirst = () => {placeMentions(); if (!mentionActive) highlightMention(mentionOptions()[0]);};
+  if (command) {
     const local = window.CognixChatActions.commands(chat,query);
-    for (const row of local) mentionOption(row.label,async () => {
-      if (!current()) return;
-      replaceToken('');
-      try {await row.action();} catch (error) {notice(error.message);}
-    });
-    const extensions = window.cognix?.extensions;
-    if (!local.length && extensions) {
-      mentionOption(uiText('正在查找工具与预设…','Finding tools and presets…'),() => {}).disabled = true;
+    if (local.length) {
+      const group = mentionGroup(materialText('应用命令','App commands'));
+      for (const row of local) mentionOption(group,{label:row.label,detail:materialText('命令','Command'),icon:'terminal'},async () => {
+        if (!current()) return;
+        replaceToken('');
+        try {await row.action();} catch (error) {notice(error.message);}
+      });
     }
-    mentionIndex = 0;
-    if (list.childElementCount) {list.hidden = false;highlightMention();}
-    if (!extensions) return;
+    const empty = () => showMentionStatus(local.length ? '' : materialText('没有匹配的命令。','No matching commands.'),'empty');
+    if (!window.cognix?.extensions) {empty(); selectFirst();return;}
+    showMentionStatus(materialText('正在查找工具与预设…','Finding tools and presets…'),'loading');
+    selectFirst();
     window.CognixExtensions.suggestions(chat,query).then(rows => {
       if (!current()) return;
-      if (!local.length) list.replaceChildren();
-      for (const row of rows) mentionOption(row.label,async () => {
-        try {
-          const pick = await row.resolve();
+      if (!rows.length) {empty(); selectFirst();return;}
+      showMentionStatus('');
+      const group = mentionGroup(materialText('扩展与预设','Extensions and presets'));
+      for (const row of rows) {
+        const icon = row.kind === 'preset' ? 'spark' : row.kind === 'manage' ? 'settings' : 'code';
+        mentionOption(group,{label:row.label,icon},async () => {
           if (!current()) return;
-          if (pick.assistant) {
-            window.CognixExtensions.applyAssistant(chat,pick.assistant,original.slice(0,start)+original.slice(end));
-            return;
-          }
-          replaceToken(pick.preset || pick.open ? '' : pick.text + ' ');
-          if (pick.open) {window.CognixExtensions.open();return;}
-          if (pick.preset) await window.CognixNavigation.startPreset(pick.preset);
-          else input.focus();
-        } catch (error) {if (current()) hideMentions();notice(error.message);}
-      });
-      if (list.childElementCount) {list.hidden = false;highlightMention();} else hideMentions();
-    }).catch(error => {if (current() && !local.length) {hideMentions();notice(error.message);}});
+          try {
+            const pick = await row.resolve();
+            if (!current()) return;
+            if (pick.assistant) {
+              hideMentions();
+              window.CognixExtensions.applyAssistant(chat,pick.assistant,original.slice(0,start)+original.slice(end));
+              return;
+            }
+            replaceToken(pick.preset || pick.open ? '' : pick.text + ' ');
+            if (pick.open) {window.CognixExtensions.open();return;}
+            if (pick.preset) await window.CognixNavigation.startPreset(pick.preset);
+            else input.focus();
+          } catch (error) {if (current()) hideMentions();notice(error.message);}
+        });
+      }
+      selectFirst();
+    }).catch(error => {
+      if (!current()) return;
+      showMentionStatus(materialText('无法读取工具与预设。','Could not load tools and presets.'),'error');
+      selectFirst();
+    });
     return;
   }
-  const match = /(?:^|[^A-Za-z0-9_@])@([^@\s]{0,80})$/u.exec(input.value.slice(0,end));
-  if (!match) return;
-  const query = match[1], start = end - query.length - 1, original = input.value;
-  const removeToken = () => {
-    if (selected() === chat && input.value === original) {
-      input.setRangeText('',start,end,'end'); chat.draft = input.value; sizePrompt(); syncSend(); save();
+  showMentionStatus(materialText('正在查找可引用的聊天…','Finding chats you can reference…'),'loading');
+  placeMentions();
+  // Wait for a pause in typing before walking local chat history.
+  mentionTimer = setTimeout(() => {
+    if (!current()) return;
+    const search = query.toLocaleLowerCase();
+    const candidates = state.chats.filter(from => {
+      if (from === chat || from.sealed) return false;
+      const path = conversationPath(from);
+      return (from.title.toLocaleLowerCase().includes(search) || path.some(m => m.text.toLocaleLowerCase().includes(search))) &&
+        recentExchanges(path).length > 0;
+    }).sort((a,b) => b.updated-a.updated).slice(0,8);
+    showMentionStatus(candidates.length ? '' : materialText('没有匹配的聊天。','No matching chats.'),'empty');
+    if (candidates.length) {
+      const group = mentionGroup(materialText('聊天线程','Chat threads'));
+      for (const from of candidates) mentionOption(group,{label:from.title,detail:projectFor(from)?.name || materialText('聊天','Chat'),icon:'chat'},() => {
+        if (!current() || !state.chats.includes(from) || from.sealed) return;
+        try {attachToDraft(chat,chatReference(from)); replaceToken(''); input.focus();}
+        catch (error) {notice(error.message);}
+      });
     }
-    hideMentions();
-  };
-  const q = query.toLocaleLowerCase();
-  const candidates = state.chats.filter(c => !c.sealed && c !== chat && recentExchanges(conversationPath(c)).length)
-    .filter(c => c.title.toLocaleLowerCase().includes(q) || conversationPath(c).some(m => m.text.toLocaleLowerCase().includes(q)))
-    .sort((a,b) => b.updated-a.updated).slice(0,8);
-  for (const c of candidates) mentionOption(materialText('聊天 · ','Chat · ') + c.title,() => {
-    try {attachToDraft(chat,chatReference(c)); removeToken(); input.focus();}
-    catch (e) {notice(e.message);}
-  });
-  mentionOption(query ? materialText('在资料库中查找「'+query+'」','Search the library for “'+query+'”') : materialText('从资料库引用…','Reference a library item…'),() => {
-    hideMentions(); openLibrary(chat,query,removeToken);
-  });
-  if (!query) {
-    mentionOption(materialText('选择本机文件…','Choose a local file…'),() => {removeToken(); $('fileInput').click();});
-    mentionOption(materialText('引用文件夹清单…','Reference a folder listing…'),() => {removeToken(); queueImport(chat,materialText('文件夹清单','Folder listing'),() => api.chooseFolderSnapshot());});
-    mentionOption(materialText('引用浏览器标签页…','Reference a browser tab…'),() => {removeToken(); addPage(chat);});
-  }
-  mentionIndex = 0; list.hidden = false; highlightMention();
-}
-function highlightMention() {
-  const options = [...$('mentions').children];
-  options.forEach((option,index) => option.setAttribute('aria-selected',String(index === mentionIndex)));
-  $('prompt').setAttribute('aria-activedescendant',options[mentionIndex].id);
-  options[mentionIndex].scrollIntoView({block:'nearest'});
+    const group = mentionGroup(materialText('其他引用方式','Other references'));
+    mentionOption(group,{label:query ? materialText('在资料库中查找「'+query+'」','Search the library for “'+query+'”') :
+      materialText('从资料库引用…','Reference a library item…'),icon:'library'},() => {
+      if (!current()) return;
+      hideMentions();
+      openLibrary(chat,query,() => {
+        if (selected() !== chat || input.value !== original) return;
+        input.setRangeText('',start,end,'end');
+        input.focus();
+        input.dispatchEvent(new Event('input'));
+      });
+    });
+    if (!query) {
+      mentionOption(group,{label:materialText('选择本机文件…','Choose a local file…'),icon:'file'},() => {replaceToken(''); $('fileInput').click();});
+      mentionOption(group,{label:materialText('引用文件夹清单…','Reference a folder listing…'),icon:'folder'},() => {
+        replaceToken('');
+        queueImport(chat,materialText('文件夹清单','Folder listing'),() => api.chooseFolderSnapshot());
+      });
+      mentionOption(group,{label:materialText('引用浏览器标签页…','Reference a browser tab…'),icon:'globe'},() => {replaceToken(''); addPage(chat);});
+    }
+    selectFirst();
+  },140);
 }
 function mentionKey(event) {
   if ($('mentions').hidden || event.isComposing || event.keyCode === 229) return false;
-  const options = $('mentions').children;
   if (event.key === 'Escape') hideMentions();
-  else if (event.key === 'Enter' && !event.shiftKey) options[mentionIndex].click();
-  else if (['ArrowDown','ArrowUp'].includes(event.key)) {
-    mentionIndex = (mentionIndex + (event.key === 'ArrowDown' ? 1 : -1) + options.length) % options.length;
-    highlightMention();
+  else if (event.key === 'Enter' && !event.shiftKey && !event.ctrlKey && !event.metaKey && !event.altKey) {
+    if (mentionActive) mentionActive.click();
+    else if ($('mentions').getAttribute('aria-busy') !== 'true') return false;
+  } else if (['ArrowDown','ArrowUp'].includes(event.key)) {
+    const options = mentionOptions();
+    if (options.length) {
+      const next = options.indexOf(mentionActive) + (event.key === 'ArrowDown' ? 1 : -1);
+      highlightMention(options[(options.length + next) % options.length]);
+    }
   } else return false;
   event.preventDefault(); return true;
 }
@@ -409,12 +582,26 @@ function wireMaterials() {
     importBrowserFiles(selected(),[...e.target.files],true); e.target.value = '';
   };
   const composer = $('composer');
+  const overlay = $('materialDrop');
+  function clearDrop() {overlay.hidden = true;}
   document.addEventListener('dragover',e => e.preventDefault());
-  document.addEventListener('drop',e => e.preventDefault());
-  composer.ondragover = e => {e.preventDefault(); composer.classList.add('is-dragging');};
-  composer.ondragleave = e => {if (!composer.contains(e.relatedTarget)) composer.classList.remove('is-dragging');};
+  document.addEventListener('drop',e => {e.preventDefault();clearDrop();});
+  window.addEventListener('dragend',clearDrop);
+  composer.ondragover = e => {
+    e.preventDefault();
+    const types = e.dataTransfer.types;
+    const files = types.includes('Files'), link = types.includes('text/uri-list');
+    if (!files && !link) {clearDrop();return;}
+    if (overlay.hidden) {
+      hideMentions();
+      $('materialDropLabel').textContent = files ? materialText('松开以添加附件','Drop to attach files') : materialText('松开以引用网页','Drop to reference the page');
+      overlay.hidden = false;
+    }
+    e.dataTransfer.dropEffect = 'copy';
+  };
+  composer.ondragleave = e => {if (!composer.contains(e.relatedTarget)) clearDrop();};
   composer.ondrop = e => {
-    e.preventDefault(); composer.classList.remove('is-dragging');
+    e.preventDefault(); clearDrop();
     const transfer = e.dataTransfer;
     if (transfer.files.length) importBrowserFiles(selected(),[...transfer.files]);
     else {
@@ -433,6 +620,16 @@ function wireMaterials() {
     if (images.length) {e.preventDefault(); importBrowserFiles(selected(),images);}
   };
   $('prompt').addEventListener('click',renderMentions);
-  $('prompt').addEventListener('keyup',e => {if (['ArrowLeft','ArrowRight','Home','End'].includes(e.key)) renderMentions();});
-  document.addEventListener('focusin',e => {if (e.target !== $('prompt') && !$('mentions').contains(e.target)) hideMentions();});
+  $('prompt').addEventListener('keyup',e => {
+    if (!e.isComposing && e.keyCode !== 229 && ['ArrowLeft','ArrowRight','Home','End'].includes(e.key)) renderMentions();
+  });
+  window.addEventListener('resize',placeMentions);
+  $('canvas').addEventListener('scroll',placeMentions);
+  new ResizeObserver(placeMentions).observe(composer);
+  document.addEventListener('focusin',e => {
+    if (!$('mentions').hidden && e.target !== $('prompt') && !$('mentions').contains(e.target)) hideMentions();
+  });
+  document.addEventListener('pointerdown',e => {
+    if (!$('mentions').hidden && e.target !== $('prompt') && !$('mentionPanel').contains(e.target)) hideMentions();
+  });
 }

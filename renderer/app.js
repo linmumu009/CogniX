@@ -386,6 +386,8 @@ function updateAssistant(row,chat,m) {
     actions.append(messageAction(uiText('从这里继续'),() => chooseBranch(chat,m.id)));
     if (projectFor(chat) && !m.inherited) actions.append(messageAction(uiText('保存为项目来源'),e => saveProjectAnswer(chat,m,e.currentTarget)));
   }
+  if (m.status === 'done' && (m.text || m.artifacts?.length)) actions.append(messageAction(uiText('分享此回答','Share this answer'),
+    () => window.CognixCollaboration.share({kind:'answer',id:chat.id,message:m.id})));
   restoreMessageFocus(bookmark);
 }
 function renderFiles() {
@@ -1053,6 +1055,7 @@ function updateSidebarButton() {
 }
 function wire() {
   $('openRemote').onclick=()=>window.CognixRemote.open();
+  $('openCollaboration').onclick=()=>window.CognixCollaboration.open();
   window.CognixScheduledTurn?.wire();
   window.CognixMedia?.wire();
   window.CognixResearch.wire();

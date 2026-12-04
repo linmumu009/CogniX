@@ -96,7 +96,8 @@
           }
           const content = element('div', 'page-preview-content');
           content.append(element('h3', '', snapshot.title), CognixMarkdown.render(snapshot.text), notes);
-          preview.append(content, button('恢复到草稿', 'dialog-btn', () => { restore(snapshot); dialog.close(); }));
+          preview.append(content, button('恢复到草稿', 'dialog-btn', () => { restore(snapshot); dialog.close(); }),
+            button(uiText('分享此旧版本','Share this version'),'dialog-btn',()=>window.CognixCollaboration.share({kind:'page',id:projectId,page:page.id,version})));
         } catch (error) {
           if (Number(picker.value) === version) preview.textContent = errorText(error);
         }
@@ -468,7 +469,8 @@
         const title = button('', 'project-item-title', () => editPage(project, page));
         title.append(element('strong', '', page.title), element('small', '', page.source
           ? '来源对话 · ' + page.source.chatTitle : '更新于 ' + new Date(page.updatedAt).toLocaleDateString()));
-        row.append(title);
+        row.append(title,button(uiText('分享页面','Share page'),'library-link',
+          ()=>window.CognixCollaboration.share({kind:'page',id:project.id,page:page.id,version:page.version})));
         if (page.source) row.append(button(uiText('查看原回答'), 'library-link', () => goToSource(page.source, null, status)));
         pane.append(row);
       }
@@ -489,7 +491,8 @@
       }
       const actions = element('div', 'project-actions');
       actions.append(button(uiText('进入项目对话'), 'dialog-btn primary', () => enter(project.id)),
-        button(uiText('项目设置'), 'dialog-btn', () => settings(project)));
+        button(uiText('项目设置'), 'dialog-btn', () => settings(project)),
+        button(uiText('分享项目','Share project'),'dialog-btn',()=>window.CognixCollaboration.share({kind:'project',id:project.id})));
       const sections = element('div', 'project-sections');
       sections.setAttribute('role', 'group'); sections.setAttribute('aria-label', uiText('项目内容'));
       for (const [id, label, count] of [['materials',uiText('共享资料'),project.materialIds.length], ['pages',uiText('Space 页面'),project.pages.length]]) {

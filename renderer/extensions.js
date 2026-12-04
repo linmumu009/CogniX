@@ -231,6 +231,9 @@ window.CognixExtensions = (() => {
       action(t('移除','Remove'),() => confirmAction(m,preset.name,
         t('将移除本机保存的预设。','Remove this saved preset from this device.'),t('移除','Remove'),
         () => mutate(m,() => service().removePreset({id:preset.id,revision:preset.revision}))), 'danger'));
+    controls.append(action(t('分享助手预设','Share assistant preset'),()=>{
+      closeModal();window.CognixCollaboration.share({kind:'preset',id:preset.id});
+    }));
     detail.append(controls);
   }
   function cancelEdit(m) {return action(t('返回目录','Back to catalog'),() => load(m));}

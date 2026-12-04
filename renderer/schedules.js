@@ -125,6 +125,7 @@ window.CognixSchedules = (() => {
       actions.append(manual,enable,control(task.needsBinding ? t('绑定执行目标','Bind execution target') : t('编辑','Edit'),
         () => editor(task)),control(t('归档','Archive'),() => set('archived')));
     }
+    actions.append(control(t('分享任务说明','Share task description'),()=>window.CognixCollaboration.share({kind:'task',id:task.id})));
     detail.append(actions,element('h4','',t('运行记录','Run history')));
     if (!runs.length) detail.append(element('p','modal-note',t('尚无运行记录。','No runs yet.')));
     const history=element('ol','schedule-runs');

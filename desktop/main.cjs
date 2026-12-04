@@ -40,6 +40,9 @@ const {transcribe,synthesize,listVoices} = require('./media-speech.cjs');
 const {negotiateRealtime} = require('./media-realtime.cjs');
 const {RemoteHost} = require('./remote-host.cjs');
 const {RemoteClient} = require('./remote-client.cjs');
+const {CollaborationHost} = require('./collaboration-host.cjs');
+const {CollaborationClient} = require('./collaboration-client.cjs');
+const {source:collaborationSource} = require('./collaboration-source.cjs');
 
 const root = path.resolve(__dirname, '..');
 const ui = path.join(root, 'renderer');
@@ -65,6 +68,8 @@ const pendingReferences = new Map();
 let extensions, presets, lastDetection;
 let schedules, scheduleHost, polling, scheduleTimer;
 let remoteHost, remoteClient;
+let collaborationHost, collaborationClient;
+const collaborationPreviews = new Map();
 let probe;
 const approved = new Set();
 const runs = new Map();
@@ -192,7 +197,7 @@ function installHandlers() {
     'whiteboard:save','artifact:site-address','artifact:comments','library:save','library:change',
     'providers:save','providers:remove','workbench:terminal','workbench:git','workbench:review',
     'extensions:change','presets:save','presets:remove','schedules:save','schedules:state','schedules:manual',
-    'remote:host','remote:pair','remote:peer','remote:sync','remote:job']);
+    'remote:host','remote:pair','remote:peer','remote:sync','remote:job','collaboration:host','collaboration:publish','collaboration:join','collaboration:forget']);
   function withWindow(channel, fn) {
     ipcMain.handle(channel, (event, ...args) => {
       const frame = event.senderFrame;
@@ -207,6 +212,32 @@ function installHandlers() {
     });
   }
   const handle = (channel,fn) => withWindow(channel,(_entry,...args) => fn(...args));
+  handle('collaboration:info',()=>({host:collaborationHost.info(),peers:collaborationClient.list(),allowed:remoteAllowed()}));
+  handle('collaboration:host',(action,input)=>collaborationHost.local(action,input));
+  withWindow('collaboration:preview',async (entry,input)=>{
+    if (!remoteAllowed() || !collaborationHost.server) throw new Error('请先启用协作主机和聊天历史。');
+    collaborationPreviews.delete(entry.id);
+    const payload=await collaborationSource({shared,projects,library,presets,schedules,artifacts},input);
+    if (!remoteAllowed() || entry.win.isDestroyed()) throw new Error('当前窗口或分享设置已变化。');
+    const token=randomUUID();
+    collaborationPreviews.set(entry.id,{payload,token,expires:Date.now()+900000});
+    return {...payload,token};
+  });
+  withWindow('collaboration:publish',(entry,{token,include,parent,source,title}={})=>{
+    const stored=collaborationPreviews.get(entry.id);
+    if (!stored || stored.token!==token || Date.now()>stored.expires) throw new Error('分享预览已失效，请重新预览。');
+    const {payload}=stored;
+    if (!Array.isArray(include) || !include.length || include.length>payload.blocks.length || new Set(include).size!==include.length ||
+        include.some(index=>!Number.isInteger(index) || !payload.blocks[index] || payload.blocks[index].unavailable) ||
+        (payload.kind==='page' && !include.includes(0))) throw new Error('请选择可分享的内容。');
+    const result=collaborationHost.publish({kind:payload.kind,title,blocks:payload.blocks.filter((_block,index)=>include.includes(index))},parent,source);
+    collaborationPreviews.delete(entry.id);return result;
+  });
+  handle('collaboration:link',raw=>collaborationClient.inspect(raw));
+  handle('collaboration:join',(raw,name)=>collaborationClient.join(raw,name));
+  handle('collaboration:objects',id=>collaborationClient.objects(id));
+  handle('collaboration:object',(peer,id,action,input)=>collaborationClient.object(collaborationClient.row(peer),id,action,input));
+  handle('collaboration:forget',id=>collaborationClient.forget(id));
   handle('remote:info',()=>({host:remoteHost.info(),peers:remoteClient.list(),allowed:remoteAllowed()}));
   handle('remote:host',(action,input) => {
     if (action==='configure') return remoteHost.config(input);
@@ -292,10 +323,10 @@ function installHandlers() {
       title:shellText('清理本机数据','Clear local data'),
       message:all ? shellText('清除本机聊天和资料内容？','Clear local chats and library content?') :
         shellText('清除本机全部聊天历史？','Clear all local chat history?'),
-      detail:all ? shellText('将清除聊天及图片、项目、记忆、资料、评审、任务预设、计划任务与运行记录、终端、内置浏览器数据，以及本机保存的远程配对、任务和同步副本。工作文件、CLI 配置、已有备份和其他设备上的数据会保留。',
-        'Removes chats, images, projects, memories, materials, reviews, presets, schedules and runs, terminal and browser data, and locally stored remote pairings, jobs and synced copies. Workspace files, CLI settings, backups and data on other devices remain.') :
-        shellText('将清除聊天、草稿、图片、成果索引、评审、计划运行记录及本机托管的远程任务和同步副本。项目资料、记忆、计划定义及工作文件会保留。',
-          'Removes chats, drafts, images, artifact records, reviews, schedule runs, remotely submitted jobs stored on this host and its synced copies. Project materials, memories, schedules and workspace files remain.'),
+      detail:all ? shellText('将清除聊天及图片、项目、记忆、资料、评审、预设、计划任务、终端、浏览器数据、远程配对和同步记录，以及本机托管的分享和协作身份。工作文件、CLI 配置、已有备份和其他设备上的数据会保留。',
+        'Removes local chats, images, projects, memories, materials, reviews, presets, schedules, terminal and browser data, remote pairings and synced records, and locally hosted shares and collaboration identities. Workspace files, CLI settings, backups and data on other devices remain.') :
+        shellText('将清除聊天、草稿、图片、成果索引、评审、计划运行记录、本机的远程任务及同步副本，以及本机托管的聊天、回答、任务和成果分享。项目资料、记忆、计划定义及工作文件会保留。',
+          'Removes local chats, drafts, images, artifact records, reviews, schedule runs, remote jobs and synced copies, and locally hosted shares of chats, answers, artifacts and tasks. Project materials, memories, schedules and workspace files remain.'),
       buttons:[shellText('取消','Cancel'),shellText('清除','Clear')],defaultId:0,cancelId:0});
     return result.response === 1 ? privacy.clear(scope) : null;
   });
@@ -697,7 +728,7 @@ if (!app.requestSingleInstanceLock({launchArgs})) {
   app.on('second-instance', (_event, argv, _directory, data) => {
     const args=Array.isArray(data?.launchArgs) ? data.launchArgs : argv;
     const action=parseLaunchArgs(args);
-    if (action || !args.includes('--remote-worker')) dispatchLaunch(action);
+    if (action || !args.some(arg=>arg==='--remote-worker' || arg==='--collaboration-worker')) dispatchLaunch(action);
   });
   app.on('open-url', (event,url) => {event.preventDefault(); const action = parseDeepLink(url); if (action) dispatchLaunch(action);});
   app.whenReady().then(async () => {
@@ -746,10 +777,12 @@ if (!app.requestSingleInstanceLock({launchArgs})) {
         void temporary.stop(entry.id).catch(() => {});
         windows.navigate(entry,{type:'endTemporary'});
       },
-      onQuit:() => app.quit(), onClose:entry => {void media.stop(entry.id);browser.closeOwner(entry.id);privacy.forget(entry.id);void temporary.stop(entry.id).catch(() => {});}, onCrash:async entry => {
+      onQuit:() => app.quit(), onClose:entry => {void media.stop(entry.id);browser.closeOwner(entry.id);privacy.forget(entry.id);
+        collaborationPreviews.delete(entry.id);void temporary.stop(entry.id).catch(() => {});}, onCrash:async entry => {
         await media.stop(entry.id);
         browser.closeOwner(entry.id);
         privacy.forget(entry.id);
+        collaborationPreviews.delete(entry.id);
         await temporary.stop(entry.id).catch(() => {});
         await Promise.allSettled([...runs.values()].filter(turn => turn.owner === entry.id).map(turn => turn.stop()));
         await shared.interrupt(entry.id);
@@ -826,7 +859,9 @@ if (!app.requestSingleInstanceLock({launchArgs})) {
         [...terminals.sessions.values()].some(s => s.info.status === 'running'),
       clearRemote:async scope => {
         await remoteHost.clear(scope);
-        if (scope==='all-content') await remoteClient.clear();
+        collaborationPreviews.clear();
+        collaborationHost.clear(scope==='all-content');
+        if (scope==='all-content') await Promise.all([remoteClient.clear(),collaborationClient.clear()]);
       },
       resetViews:async () => {
         windows.view = {};
@@ -841,7 +876,11 @@ if (!app.requestSingleInstanceLock({launchArgs})) {
           void scheduleHost.cancelPending().catch(error => console.warn('无法取消待派发的计划',error.message));
           remoteClient.abortAll();
           void remoteHost.suspend().catch(error => console.warn('无法暂停远程主机',error.message));
+          collaborationPreviews.clear();
+          collaborationClient.interrupt();
+          void collaborationHost.suspend().catch(error => console.warn('无法暂停协作主机',error.message));
         }
+        if (kind==='preferences' && privacy.prefs.historyEnabled) void collaborationHost.resume();
         for (const entry of windows.all()) if (entry.ready && !entry.win.isDestroyed()) {
           if (kind === 'preferences' && !privacy.prefs.historyEnabled) {
             browser.closeOwner(entry.id);void media.stop(entry.id);
@@ -865,8 +904,11 @@ if (!app.requestSingleInstanceLock({launchArgs})) {
     remoteClient=new RemoteClient(path.join(data,'remote-devices.json'),safeStorage,shared,remoteAllowed);
     await remoteClient.init();
     await remoteHost.init({listen:false});
+    collaborationHost=new CollaborationHost(path.join(data,'collaboration-host'),remoteAllowed);
+    collaborationClient=new CollaborationClient(path.join(data,'collaboration-identities.json'),safeStorage,remoteAllowed);
+    await Promise.all([collaborationHost.init(),collaborationClient.init()]);
     await privacy.init();
-    await remoteHost.resume();
+    await Promise.all([remoteHost.resume(),collaborationHost.resume()]);
     const snapshot = await shared.read();
     try { if (snapshot) artifacts.retainConversationFiles(snapshot,true); }
     catch (error) { console.warn('无法整理成果索引：',error.message); }
@@ -886,7 +928,9 @@ if (!app.requestSingleInstanceLock({launchArgs})) {
       if (cycle) pollSchedules(cycle);
     });
     const initial=parseLaunchArgs(launchArgs) || pendingLaunches.shift();
-    if (initial || !launchArgs.includes('--remote-worker') || !remoteHost.server) dispatchLaunch(initial || {type:'main'});
+    const background=(launchArgs.includes('--remote-worker') && remoteHost.server) ||
+      (launchArgs.includes('--collaboration-worker') && collaborationHost.server);
+    if (initial || !background) dispatchLaunch(initial || {type:'main'});
     for (const action of pendingLaunches.splice(0)) dispatchLaunch(action);
     app.on('activate', () => dispatchLaunch({type:'main'}));
   }).catch(error => {
@@ -920,7 +964,8 @@ if (!app.requestSingleInstanceLock({launchArgs})) {
       await terminals.close();
       await browser.dispose();
       await remoteClient.pending;
-      await remoteHost.close();
+      collaborationClient.interrupt();
+      await Promise.all([remoteHost.close(),collaborationHost.close(),collaborationClient.pending]);
       system.dispose();
       library.close();
       allowQuit = true; app.quit();

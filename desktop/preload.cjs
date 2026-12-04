@@ -3,6 +3,17 @@
 const { contextBridge, ipcRenderer } = require('electron');
 
 contextBridge.exposeInMainWorld('cognix', {
+  collaboration:{
+    info:()=>ipcRenderer.invoke('collaboration:info'),
+    host:(action,input)=>ipcRenderer.invoke('collaboration:host',action,input),
+    preview:input=>ipcRenderer.invoke('collaboration:preview',input),
+    publish:input=>ipcRenderer.invoke('collaboration:publish',input),
+    link:raw=>ipcRenderer.invoke('collaboration:link',raw),
+    join:(raw,name)=>ipcRenderer.invoke('collaboration:join',raw,name),
+    objects:peer=>ipcRenderer.invoke('collaboration:objects',peer),
+    object:(peer,id,action,input)=>ipcRenderer.invoke('collaboration:object',peer,id,action,input),
+    forget:peer=>ipcRenderer.invoke('collaboration:forget',peer),
+  },
   remote:{
     info:()=>ipcRenderer.invoke('remote:info'),
     host:(action,input)=>ipcRenderer.invoke('remote:host',action,input),

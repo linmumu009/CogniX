@@ -181,7 +181,8 @@
         });
         const label = node('label', 'library-move', uiText('所属文件夹'));
         label.append(folder);
-        operations.append(label, action(uiText('移入回收站'), 'library-danger', 'trash',
+        operations.append(label, action(uiText('分享资料','Share library item'),'library-link','share',
+          ()=>window.CognixCollaboration.share({kind:'material',id:item.id})), action(uiText('移入回收站'), 'library-danger', 'trash',
           () => act(() => change({type:'trash', id:item.id}))));
         row.append(preview, operations);
         api.libraryGet(item.id).then(attachment => {

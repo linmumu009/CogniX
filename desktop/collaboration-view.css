@@ -1,0 +1,9 @@
+:root { color-scheme:light dark; font:16px/1.55 system-ui,sans-serif; }
+body { margin:0; background:Canvas; color:CanvasText; }
+main { max-width:740px; margin:0 auto; padding:clamp(18px,5vw,64px); }
+header { font-weight:650; letter-spacing:.04em; }
+h1 { overflow-wrap:anywhere; }
+section { padding:1rem 0; border-top:1px solid color-mix(in srgb,currentColor 25%,transparent); }
+h2 { font-size:1.05rem; margin:0 0 .45rem; overflow-wrap:anywhere; }
+pre { font:inherit; white-space:pre-wrap; overflow-wrap:anywhere; margin:0; }
+img { display:block; max-width:100%; max-height:55vh; object-fit:contain; }

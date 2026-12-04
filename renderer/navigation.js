@@ -219,6 +219,8 @@
       ['查看任务运行','进度、待处理与运行记录',() => CognixTasks.open()],
       ['计划任务','定时执行与运行记录',() => window.CognixSchedules.open()],
       ['远程设备','主机配对、云端运行和聊天同步',() => window.CognixRemote.open()],
+      ['分享与协作','链接、工作区与成员权限',() => window.CognixCollaboration.open()],
+      ['分享当前对话','先预览要发布的内容',() => window.CognixCollaboration.share({kind:'chat',id:selected().id})],
       ['选择模型','供应商和账号',editModel],
       ['扩展与助手','工具、技能与任务预设',() => window.CognixExtensions.open()],
       ['复制当前对话链接','cognix://',copyLink],

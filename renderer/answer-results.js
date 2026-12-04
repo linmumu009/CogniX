@@ -234,6 +234,8 @@
           return;
         }
         body.append(previewBody(data));
+        if (data.preview) toolbar.append(button(t('分享成果预览','Share artifact preview'),'dialog-btn',
+          ()=>window.CognixCollaboration.share({kind:'artifact',id:artifact.id})));
         const extracted = ['pdf','docx','pptx','xlsx'].includes(data.preview?.format);
         feedback.textContent = data.preview ? (previewNote(data.note) || (extracted ? t('已提取文档文字。','Document text extracted.') : '')) : '';
         if (data.preview?.kind === 'text') {

@@ -6,8 +6,8 @@ const {JsonFile} = require('./storage.cjs');
 // Each workspace has its own renderer and selection. Quick Chat and Mini
 // share one renderer so switching presentation never restarts a turn.
 class WorkspaceWindows {
-  constructor({BrowserWindow,preload,url,settingsFile,canHideMain,ownsRun,onCrash,onClose,onQuit,onHide}) {
-    Object.assign(this,{BrowserWindow,preload,url,canHideMain,ownsRun,onCrash,onClose,onQuit,onHide});
+  constructor({BrowserWindow,preload,url,settingsFile,canHideMain,ownsRun,onCrash,onClose,onQuit,onHide,platform = process.platform}) {
+    Object.assign(this,{BrowserWindow,preload,url,canHideMain,ownsRun,onCrash,onClose,onQuit,onHide,platform});
     this.file = new JsonFile(settingsFile);
     this.entries = new Map();
     this.view = {};
@@ -36,8 +36,10 @@ class WorkspaceWindows {
   }
 
   ready(entry) {
+    if (entry.win.isDestroyed() || this.entries.get(entry.id) !== entry) return;
     entry.ready = true;
-    if (entry.painted && !entry.closing && !entry.preserveVisibility && !this.exiting) entry.win.show();
+    if (entry.preserveVisibility) entry.pendingShow = false;
+    this.present(entry);
     entry.preserveVisibility = false;
     // A peer may have saved a turn between this renderer's first read and
     // subscription. Pull the current snapshot before handling new navigation.
@@ -46,9 +48,36 @@ class WorkspaceWindows {
   }
 
   navigate(entry,action) {
-    if (entry.win.isDestroyed()) return;
+    if (entry.win.isDestroyed() || (action.type === 'focus' && entry.kind === 'mini')) return;
     if (!entry.ready) entry.queue.push(action);
     else entry.win.webContents.send('desktop:navigate',action);
+  }
+
+  pinCompact(entry) {
+    const win = entry.win;
+    if (this.platform !== 'win32' || entry.key !== 'quick' || this.exiting || entry.closing ||
+        win.isDestroyed() || this.entries.get(entry.id) !== entry || win.isAlwaysOnTop()) return;
+    // Electron places floating windows immediately below the Windows taskbar.
+    // If that also clears WS_EX_TOPMOST, its next band keeps the native flag.
+    win.setAlwaysOnTop(true,'floating');
+    if (!win.isAlwaysOnTop()) win.setAlwaysOnTop(true,'pop-up-menu');
+  }
+
+  present(entry) {
+    if (!entry.pendingShow || !entry.painted || !entry.ready || entry.closing || entry.preserveVisibility ||
+        this.exiting || entry.win.isDestroyed() || this.entries.get(entry.id) !== entry) return;
+    entry.pendingShow = false;
+    const win = entry.win;
+    if (entry.kind === 'mini') {
+      // On Windows showInactive also restores an iconic window without taking
+      // foreground ownership. An explicit restore() here would activate it.
+      win.showInactive();
+    } else {
+      if (win.isMinimized()) win.restore();
+      win.show();
+      win.focus();
+    }
+    this.pinCompact(entry);
   }
 
   show(kind = 'main', action) {
@@ -71,8 +100,8 @@ class WorkspaceWindows {
     else this.navigate(entry,{type:'focus'});
     entry.closing = false;
     entry.preserveVisibility = false;
-    if (entry.win.isMinimized()) entry.win.restore();
-    if (entry.painted && entry.ready) { entry.win.show(); entry.win.focus(); }
+    entry.pendingShow = true;
+    this.present(entry);
     return entry;
   }
 
@@ -89,8 +118,9 @@ class WorkspaceWindows {
     });
     const contents = win.webContents;
     const id = contents.id;
-    const entry = {id,key,kind,win,initial,selected:initial,ready:false,painted:false,queue:[],closing:false,flush:null};
+    const entry = {id,key,kind,win,initial,selected:initial,ready:false,painted:false,pendingShow:false,queue:[],closing:false,flush:null};
     this.entries.set(id,entry);
+    this.pinCompact(entry);
     contents.setWindowOpenHandler(() => ({action:'deny'}));
     contents.on('will-navigate', event => event.preventDefault());
     contents.on('will-attach-webview', event => event.preventDefault());
@@ -100,6 +130,10 @@ class WorkspaceWindows {
     };
     win.on('hide',closePrivateView);
     win.on('minimize',closePrivateView);
+    const checkPin = () => this.pinCompact(entry);
+    win.on('show',checkPin);
+    win.on('restore',checkPin);
+    win.on('blur',checkPin);
     contents.on('render-process-gone', () => {
       entry.ready = false;
       entry.flush?.finish(false);
@@ -107,7 +141,7 @@ class WorkspaceWindows {
     });
     win.once('ready-to-show', () => {
       entry.painted = true;
-      if (entry.ready && !this.exiting && !entry.closing) win.show();
+      this.present(entry);
     });
     win.on('close', event => {
       if (this.exiting) return;
@@ -126,6 +160,7 @@ class WorkspaceWindows {
 
   hide(entry) {
     entry.closing = true;
+    entry.pendingShow = false;
     this.onHide?.(entry);
     entry.win.hide();
     // Independent windows retire after their last reply is safely committed.

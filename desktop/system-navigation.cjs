@@ -108,7 +108,13 @@ class SystemNavigation {
     if (!this.disposed) Promise.resolve().then(() => this.onAction(action)).catch(error => console.warn('桌面入口失败：',error.message));
   }
   register(key) {
-    try { return this.e.globalShortcut.register(key,() => this.dispatch({type:'quick'})); }
+    try {
+      return this.e.globalShortcut.register(key,() => {
+        // A replacement is reserved before settings are written. Keep the
+        // previous key in effect until that write succeeds.
+        if (this.bound === key) this.dispatch({type:'quick'});
+      });
+    }
     catch { return false; }
   }
   async start() {

@@ -82,6 +82,47 @@ test('failed persistence rolls back newly claimed key and serial updates retain 
   assert.equal(nav.settings().hotkey,'Ctrl+P');
 });
 
+test('only the committed shortcut opens Quick Chat while another shortcut is being saved',async t => {
+  const {nav,slots,actions} = await fixture(t);
+  const previous = slots.get(nav.settings().hotkey);
+  let writing, finish;
+  const started = new Promise(resolve => {writing = resolve;});
+  nav.file = {write:() => {writing(); return new Promise(resolve => {finish = resolve;});}};
+  const change = nav.configure({hotkey:'Ctrl+Alt+F23'});
+  await started;
+  const next = slots.get('Ctrl+Alt+F23');
+  next(); previous();
+  await new Promise(resolve=>setImmediate(resolve));
+  assert.deepEqual(actions,[{type:'quick'}]);
+  finish(); await change;
+  previous(); next();
+  await new Promise(resolve=>setImmediate(resolve));
+  assert.deepEqual(actions,[{type:'quick'},{type:'quick'}]);
+});
+
+test('a persisted key occupied on restart can be retried unchanged after it is released',async t => {
+  const {nav,slots,dir,electron} = await fixture(t);
+  const key = 'Ctrl+Alt+F22';
+  await nav.configure({hotkey:key});
+  nav.dispose();
+  const other = () => {};
+  slots.set(key,other);
+  const reopened = new SystemNavigation({electron,dataDirectory:dir,onAction(){}});
+  t.after(() => reopened.dispose());
+  const blocked = await reopened.start();
+  assert.equal(blocked.hotkey,key);
+  assert.equal(blocked.hotkeyActive,false);
+  assert.match(blocked.hotkeyError,/占用/);
+  await assert.rejects(reopened.configure({hotkey:key}),/占用/);
+  assert.equal(slots.get(key),other);
+  slots.delete(key);
+  const recovered = await reopened.configure({hotkey:key});
+  assert.equal(recovered.hotkeyActive,true);
+  assert.equal(recovered.hotkeyError,'');
+  reopened.dispose();
+  assert.equal(slots.has(key),false);
+});
+
 test('tray and native notification activation dispatch exact quick/mini/chat destinations',async t => {
   const {nav,actions} = await fixture(t);
   nav.tray.emit('click');

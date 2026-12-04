@@ -101,7 +101,8 @@ ssh -N -L 127.0.0.1:48628:127.0.0.1:48627 user@host
 
 ### 桌面入口与窗口
 
-- **快速提问**。从其他应用按 **Ctrl+Alt+Space** 打开 Quick Chat，也可以点击系统托盘图标。小窗可切换到更紧凑的 Mini。点击「在主窗打开」会定位到同一段对话。隐藏窗口后，正在生成的回复仍会完成。重新唤起小窗或打开历史记录，可以找回聊天、文字草稿和已导入的附件。Windows 构建 26300 上的 Mini 可能被其他窗口盖住。
+- **快速提问**。从其他应用按 **Ctrl+Alt+Space** 打开 Quick Chat 并输入问题，也可以点击系统托盘图标。需要同时查看回复和操作其他应用时，可从托盘打开 Mini。Mini 显示或从最小化恢复时会保留当前应用的键盘焦点，点击输入框即可在小窗打字。点击「在主窗打开」会定位到同一段对话。隐藏窗口后，正在生成的回复仍会完成。重新唤起小窗或打开历史记录，可以找回聊天、文字草稿和已导入的附件。
+- **Windows 小窗置顶**。CogniX 会在小窗显示和恢复时检查置顶状态。若系统在默认层级清除了置顶标志，小窗会使用更高的层级。这时把小窗拖到任务栏上可能遮住任务栏。
 - **切换工作方式**。「Chat」开始日常聊天，「Work」进入项目与 Space，「Codex」开始 Codex 编码对话。每个聊天仍可选择兼容的模型和连接。
 - **标签、窗口与导航**。Ctrl+T 新建标签，Ctrl+W 关闭标签，Ctrl+Tab 切换标签。Alt+← 和 Alt+→ 在当前标签的历史位置之间移动。Ctrl+Shift+N 在独立窗口打开当前对话。Ctrl+Shift+P 打开命令面板，可搜索窗口、项目、模型和对话链接等操作。
 - **系统设置**。在「桌面设置」更换全局快捷键、开关托盘、回复通知和可点击的浮动伙伴。快捷键已被占用时可改用其他组合。开启托盘时关闭主窗会隐藏到托盘。从托盘或命令面板选择「退出 CogniX」会保存历史并停止尚在进行的生成。
@@ -261,7 +262,7 @@ npm start
 
 01 使用独立用户数据目录验收。`node scripts/verify-quick-chat.cjs` 从另一个 Windows 前台程序发送全局快捷键，使用随包 Codex 和本地测试服务检查图片草稿、跨窗回复与重启。`node scripts/verify-navigation.cjs` 检查标签、命令、工作场景、深链接冷启动和目录授权。`node scripts/verify-system-navigation.cjs` 在隔离的当前用户注册表键和临时目录验证 Windows 注册，指定便携版时还会实际启动 `.lnk` 快捷方式。三者均支持 `COGNIX_REVIEW_EXE`。
 
-Windows 屏保占用前台时，可用 `verify-quick-chat.cjs --desktop-entry` 通过桌面入口验证跨窗接续，用 `verify-navigation.cjs --visibility-only` 核对小窗实际显隐。全局按键及置顶顺序需在可用的前台桌面复验。
+`node scripts/verify-mini-windows.cjs` 直接检查 Windows 的置顶标志、重叠点下的窗口和前台焦点。`node scripts/verify-quick-chat.cjs --hotkey-only --default-hotkey` 检查默认快捷键的系统注册与唤起，测试窗取得前台后才发键。屏保占用前台时，可以用 `node scripts/verify-quick-chat.cjs --desktop-entry` 单独验证草稿和跨窗续聊。在已解锁、允许普通程序获得焦点的桌面运行前两个脚本，可复验实际的键盘交接。
 
 10 的 Windows 验收用 `node scripts/verify-task-runs.cjs` 检查并行、审批、追问、引导、排队、失败和重启。用 `node scripts/verify-qwen-goal.cjs --desktop` 检查 Qwen 的原生目标。两者使用随包 Codex 或本机官方 Qwen Code 0.28.6 和本地测试网关。`COGNIX_VERIFY_QWEN_DIR` 可指定包含 `qwen/distribution.json` 的 CLI 安装根目录。
 

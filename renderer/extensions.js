@@ -14,6 +14,15 @@ window.CognixExtensions = (() => {
     cancelAuth:['取消授权','Cancel authorization'],logout:['断开本机授权','Disconnect local authorization'],
   };
   const kindName = kind => names[kind] ? t(...names[kind]) : kind;
+  const categories = [
+    ['all','全部','All'],
+    ['apps','应用与扩展','Apps and extensions',['plugin','extension','marketplace']],
+    ['connections','MCP 服务','MCP servers',['mcp']],
+    ['skills','技能与工具','Skills and tools',['skill','tool','hook','command','template']],
+    ['assistants','助手','Assistants',['agent']],
+  ];
+  const kindIcons = {plugin:'puzzle',extension:'puzzle',marketplace:'puzzle',mcp:'link',agent:'assistant',
+    skill:'spark',tool:'terminal',command:'terminal',hook:'settings',template:'file',preset:'list'};
   const errorMessage = err => t(String(err?.message || err).replace(/^Error invoking remote method '[^']+': (Error: )?/, ''));
   const context = (chat,harness = chat.harness) => ({chatId:chat.id,harness});
   const pane = () => element('section','extension-pane');
@@ -22,6 +31,7 @@ window.CognixExtensions = (() => {
   function catalogLabel(value) {
     if (!value || window.CognixI18n.language !== 'en') return value;
     return value.split(' · ').map(part => t(part)
+      .replace(/^此插件还需要连接账号$/,'This plugin still requires an account connection')
       .replace(/^上次连接发现 (\d+) 个工具$/,'Tools discovered on last connection: $1')
       .replace(/^工具白名单：/,'Allowed tools: ').replace(/^工具排除：/,'Excluded tools: ')
       .replace(/^清单声明的 MCP：/,'Declared MCP servers: ')).join(' · ');
@@ -49,6 +59,37 @@ window.CognixExtensions = (() => {
     label.append(element('span','',text),control); return label;
   }
   const note = text => element('p','modal-note',text);
+  function extensionIcon(kind) {
+    const icon = element('span','extension-icon');
+    icon.dataset.kind = kind;
+    icon.append(CognixIcon(kindIcons[kind] || 'layers'));
+    return icon;
+  }
+  function itemState(row,connectionHint) {
+    const actions = row.actions || [];
+    if (row.kind === 'plugin' && (actions.includes('install') || row.status === '可发现，未安装'))
+      return ['idle',t('未安装','Not installed')];
+    if (row.kind === 'agent' && row.acknowledged === false && row.status?.startsWith('当前连接尚未确认'))
+      return ['attention',t('待确认','Needs review')];
+    if (row.enabled === false) return ['disabled',t('已停用','Disabled')];
+    if (actions.includes('cancelAuth')) return ['working',t('等待授权','Awaiting authorization')];
+    if (connectionHint || (actions.includes('authorize') && !actions.includes('logout')))
+      return ['attention',t('需要连接','Connection required')];
+    if (row.kind === 'mcp' && row.status?.startsWith('上次连接发现 '))
+      return ['ready',t('已就绪','Ready')];
+    if (row.kind === 'mcp' && row.status?.includes('未发现可调用工具'))
+      return ['attention',t('未发现可用工具','No tools discovered')];
+    if (row.kind === 'mcp') return ['idle',t('已配置','Configured')];
+    if (row.enabled === true) return ['ready',t('已启用','Enabled')];
+    return ['idle',t('已发现','Discovered')];
+  }
+  function stateBadge(state) {
+    const badge = element('span','extension-badge',state[1]);
+    badge.dataset.state = state[0];return badge;
+  }
+  function feedback(m,message,tone = '') {
+    m.status.textContent = message;m.status.dataset.tone = tone;
+  }
   function actions(...controls) {
     const row = element('div','extension-actions');row.append(...controls);return row;
   }
@@ -68,88 +109,172 @@ window.CognixExtensions = (() => {
       const tabs = element('div','extension-tabs');tabs.setAttribute('role','group');
       tabs.setAttribute('aria-label',t('扩展与助手'));
       const view = pane(), status = element('p','extension-status');status.setAttribute('role','status');
-      const instance = {root,chat,picker,tabs,view,status,mode:previous?.mode || 'items',id:previous?.id || '',sequence:0,editing:false,busy:false};
+      const instance = {root,chat,picker,tabs,view,status,mode:previous?.mode || 'items',
+        views:previous?.views || new Map(),sequence:0,editing:false,busy:false};
       manager = instance;
       for (const [mode,label] of [['items',t('扩展目录','Extensions')],['presets',t('任务预设','Task presets')]]) {
-        const tab = button(label,'extension-tab',() => {instance.mode = mode;instance.id = '';load(instance);});
+        const tab = button(label,'extension-tab',() => {
+          if (instance.mode === mode) return;
+          instance.mode = mode;void load(instance);
+        });
         tab.dataset.mode = mode;tabs.append(tab);
       }
       const refresh = action(t('刷新','Refresh'),() => load(instance));
       refresh.id = 'refreshExtensions';refresh.title = t('重新读取官方配置和预设','Read native configuration and presets again');
       const bar = element('div','extension-toolbar');
       bar.append(field(t('智能体','Agent'),picker),refresh);
-      root.append(bar,tabs,status,view);body.append(root);
-      picker.onchange = () => {instance.id = '';load(instance);};
-      void load(instance);
-    });
+      root.append(bar,tabs,view);body.append(root);
+      picker.onchange = () => load(instance);
+      void load(instance,previous?.selection?.detail ? 'detail' : '');
+    },{surface:'extensions'});
   }
   function live(m) {return manager === m && m.root.isConnected && $('modal').open;}
   function setBusy(m,busy) {
     m.busy = busy;
-    m.picker.disabled = busy;m.tabs.inert = busy;
-    m.root.querySelector('#refreshExtensions').disabled = busy;
-    m.view.inert = busy;m.view.setAttribute('aria-busy',String(busy));
+    if (busy) {
+      m.locked = [...m.root.querySelectorAll('button:enabled,input:enabled,textarea:enabled,select:enabled')];
+      m.locked.forEach(control => {control.disabled = true;});
+    } else {
+      m.locked?.forEach(control => {control.disabled = false;});m.locked = null;
+    }
+  }
+  function currentView(m) {
+    const key = m.picker.value+'/'+m.mode;
+    if (!m.views.has(key)) m.views.set(key,{query:'',category:'all',id:'',detail:false,scroll:0,connections:new Map()});
+    return m.views.get(key);
   }
   function catalogContext(m) {return context(m.chat,m.picker.value);}
   const change = (m,op) => service().change(catalogContext(m),{...op,scopeKey:m.data.scopeKey});
-  async function load(m) {
+  async function load(m,focus = '') {
     const seq = ++m.sequence;
     clearTimeout(m.authTimer);
-    m.editing = false;
+    m.editing = false;m.selection = currentView(m);
+    if (!focus && m.view.contains(document.activeElement)) {
+      focus = document.activeElement.id === 'extensionSearch' ? 'search' : m.selection.detail ? 'detail' : 'selected';
+    }
     for (const tab of m.tabs.children) tab.setAttribute('aria-pressed',String(tab.dataset.mode === m.mode));
-    m.view.replaceChildren();m.status.textContent = t('正在读取…','Loading…');
+    m.view.replaceChildren(m.status);feedback(m,t('正在读取目录…','Loading catalog…'),'working');
     try {
       if (!await save(true)) throw new Error(t('请先保存当前草稿后重试。','Save the current draft and try again.'));
       const result = m.mode === 'presets' ? await service().presets() : await service().list(catalogContext(m));
-      if (live(m) && seq === m.sequence) {m.status.textContent = '';display(m,result);}
-    } catch (error) {if (live(m) && seq === m.sequence) m.status.textContent = errorMessage(error);}
+      if (live(m) && seq === m.sequence) display(m,result,focus);
+    } catch (error) {
+      if (live(m) && seq === m.sequence) {
+        feedback(m,errorMessage(error),'error');
+        if (focus) m.root.querySelector('#refreshExtensions').focus();
+      }
+    }
   }
-  function display(m,data) {
+  function display(m,data,focus = '') {
     m.editing = false;m.data = data;
     const presets = m.mode === 'presets';
+    const selection = m.selection;
     const rows = presets ? data.filter(row => row.harness === m.picker.value).map(localPreset) : data.items;
+    for (const id of selection.connections.keys()) {
+      if (!rows.some(row => row.id === id && !row.actions?.includes('install') && row.status !== '可发现，未安装'))
+        selection.connections.delete(id);
+    }
+    feedback(m,'');
     m.view.replaceChildren();
     if (!presets) {
       const origin = element('p','extension-scope',[provider(m.picker.value).name,data.version,t(data.scope)].filter(Boolean).join(' · '));
       m.view.append(origin);
-      for (const message of data.notices || []) m.view.append(note(catalogLabel(message)));
+      const associated = new Set([...selection.connections.values()].flat());
+      const notices = (data.notices || []).filter(message => !associated.has(message));
+      if (notices.length) {
+        const noticesPanel = element('details','extension-notices');
+        noticesPanel.open = !data.available;
+        noticesPanel.append(element('summary','',data.available ? t('目录提示','Catalog notices') : t('当前 CLI 不可管理','CLI unavailable for management')),
+          ...notices.map(message => note(catalogLabel(message))));
+        m.view.append(noticesPanel);
+      }
     }
+    const layout = element('div','extension-layout'), catalog = element('section','extension-catalog');
+    const detail = pane();detail.classList.add('extension-detail');
     const tools = element('div','extension-tools');
     const query = element('input','modal-input');query.type = 'search';
+    query.id = 'extensionSearch';query.value = selection.query;
     query.placeholder = query.ariaLabel = presets ? t('搜索预设','Search presets') : t('搜索扩展','Search extensions');
-    tools.append(query);
+    const search = element('div','extension-search');search.append(CognixIcon('search'),query);tools.append(search);
     if (presets) tools.append(action(t('新建预设','New preset'),() => presetForm(m)));
     else if (data.available) {
       if (data.addKinds.includes('agent')) tools.append(action(t('新建工作区助手','New workspace assistant'),() => assistantForm(m)));
       if (data.addKinds.some(kind => kind !== 'agent')) tools.append(action(t('添加扩展','Add extension'),() => addForm(m)));
     }
-    const layout = element('div','extension-layout');
-    const list = element('div','extension-list'), detail = pane();detail.classList.add('extension-detail');
-    layout.append(list,detail);m.view.append(tools,layout);
-    function draw() {
+    const filters = element('div','extension-filters');
+    filters.setAttribute('role','group');filters.setAttribute('aria-label',t('扩展分类','Extension categories'));
+    if (!presets) for (const [key,zh,en] of categories) {
+      const filter = button(t(zh,en),'extension-filter',() => {
+        selection.category = key;selection.scroll = 0;selection.detail = false;draw();
+      });
+      filter.dataset.category = key;filters.append(filter);
+    }
+    const list = element('div','extension-list');
+    list.addEventListener('scroll',() => {
+      if (layout.dataset.detail !== 'true' && list.getClientRects().length) selection.scroll = list.scrollTop;
+    });
+    catalog.append(tools,filters,list);layout.append(catalog,detail);m.view.append(layout);
+    function draw(moveFocus = '') {
+      const listPosition = selection.scroll;
       list.replaceChildren();detail.replaceChildren();
-      const needle = query.value.trim().toLocaleLowerCase();
-      const shown = rows.filter(row => [row.name,row.description,kindName(row.kind)].filter(Boolean).some(s => s.toLocaleLowerCase().includes(needle)));
+      const needle = selection.query.trim().toLocaleLowerCase();
+      const kinds = categories.find(category => category[0] === selection.category)?.[3];
+      const shown = rows.filter(row => (!kinds || kinds.includes(row.kind)) &&
+        [row.name,row.description,kindName(row.kind),row.source].some(value => value?.toLocaleLowerCase().includes(needle)));
+      const choice = shown.find(row => row.id === selection.id);
+      const open = selection.detail && !!choice;
+      if (!choice) selection.detail = false;
+      layout.dataset.detail = String(open);detail.hidden = !open;
+      for (const filter of filters.children) filter.setAttribute('aria-pressed',String(filter.dataset.category === selection.category));
       if (!shown.length) {
-        detail.append(note(needle ? t('没有匹配项。','No matches.') : presets ? t('这个智能体还没有任务预设。','This agent has no task presets yet.') :
-          t('当前配置未发现扩展。','No extensions found in this configuration.')));return;
+        const empty = element('div','extension-empty');
+        empty.append(CognixIcon(needle ? 'search' : 'puzzle'),element('p','',needle ? t('没有匹配项。','No matches.') :
+          presets ? t('这个智能体还没有任务预设。','This agent has no task presets yet.') :
+          t('当前分类未发现扩展。','No extensions found in this category.')));
+        if (needle || selection.category !== 'all') empty.append(action(t('清除筛选','Clear filters'),() => {
+          selection.query = query.value = '';selection.category = 'all';selection.scroll = 0;draw();query.focus();
+        }));
+        list.append(empty);
       }
-      const choice = shown.find(row => row.id === m.id) || shown[0];
-      m.id = choice.id;
       for (const row of shown) {
         const select = button('','extension-item',() => {
-          m.id = row.id;draw();list.querySelector('[aria-current=true]')?.focus({preventScroll:true});
+          feedback(m,'');selection.id = row.id;selection.detail = true;draw('detail');
         });
+        select.dataset.id = row.id;
         const sub = presets ? (row.builtin ? t('内置预设','Built-in preset') : t('我的预设','My preset')) : kindName(row.kind);
-        select.setAttribute('aria-current',String(row === choice));
-        select.append(element('strong','',row.name),element('small','',sub));
+        select.setAttribute('aria-current',String(row === choice));select.setAttribute('aria-controls','extensionDetail');
+        const copy = element('span','extension-item-copy');
+        copy.append(element('strong','',row.name),element('small','extension-kind',sub));
+        if (row.description) copy.append(element('small','extension-summary',row.description));
+        select.append(extensionIcon(presets ? 'preset' : row.kind),copy);
+        if (!presets) select.append(stateBadge(itemState(row,selection.connections.has(row.id))));
+        select.append(CognixIcon('chevron-right'));
         list.append(select);
       }
-      detail.append(element('h3','',choice.name));
-      if (choice.description) detail.append(note(choice.description));
-      if (presets) presetDetail(m,detail,choice);else itemDetail(m,detail,choice);
+      detail.id = 'extensionDetail';
+      if (open) {
+        const back = button(t('返回目录','Back to catalog'),'extension-back',() => {
+          feedback(m,'');selection.detail = false;draw('selected');
+        });
+        back.prepend(CognixIcon('chevron-left'));
+        const title = element('h3','',choice.name);title.tabIndex = -1;title.id = 'extensionDetailTitle';
+        detail.setAttribute('aria-labelledby',title.id);
+        const heading = element('div','extension-detail-heading'), copy = element('div','');
+        const kind = element('p','extension-kind',presets ? kindName('preset') : kindName(choice.kind));
+        const headingLine = element('div','extension-title-line');headingLine.append(title);
+        if (!presets) headingLine.append(stateBadge(itemState(choice,selection.connections.has(choice.id))));
+        copy.append(kind,headingLine);heading.append(extensionIcon(presets ? 'preset' : choice.kind),copy);
+        detail.append(back,heading);
+        if (choice.description) detail.append(note(choice.description));
+        if (presets) presetDetail(m,detail,choice);else itemDetail(m,detail,choice);
+      } else catalog.insertBefore(m.status,list);
+      if (list.getClientRects().length) list.scrollTop = listPosition;
+      if (moveFocus === 'detail' && open) detail.querySelector('h3').focus();
+      else if (moveFocus === 'search') query.focus();
+      else if (moveFocus) (list.querySelector('[aria-current=true]') || query).focus();
     }
-    query.oninput = draw;draw();
+    query.oninput = () => {selection.query = query.value;selection.scroll = 0;selection.detail = false;draw();};
+    draw(focus);
     if (!presets) watchAuthorization(m,data);
   }
   function watchAuthorization(m,data) {
@@ -165,10 +290,10 @@ window.CognixExtensions = (() => {
         if (!current()) return;
         if (pending(next.items) === before) watchAuthorization(m,data);
         else {
-          display(m,next);
-          m.status.textContent = t('授权状态已更新。','Authorization status updated.');
+          display(m,next,m.view.contains(document.activeElement) ? 'detail' : '');
+          feedback(m,t('授权状态已更新。','Authorization status updated.'));
         }
-      } catch (error) {if (current()) m.status.textContent = errorMessage(error);}
+      } catch (error) {if (current()) feedback(m,errorMessage(error),'error');}
     },2500);
   }
   function fact(dl,label,value) {
@@ -178,14 +303,27 @@ window.CognixExtensions = (() => {
     return row.enabled !== false && row.insertText && !row.actions?.includes('acknowledge');
   }
   function itemDetail(m,detail,row) {
+    const controls = actions(), operations = row.actions || [];
+    const operationBox = element('div','extension-operation');
+    operationBox.append(controls,m.status);
+    detail.append(operationBox);
+    const connectionHint = m.selection.connections.get(row.id);
+    const state = itemState(row,connectionHint);
+    if (connectionHint?.length || state[0] === 'attention' || operations.includes('cancelAuth')) {
+      const hint = element('div','extension-state-note'), messages = element('div','');
+      messages.append(...(connectionHint || [row.status]).filter(Boolean).map(message => note(catalogLabel(message))));
+      hint.append(CognixIcon(state[0] === 'working' ? 'history' : 'alert'),messages);
+      detail.append(hint);
+    }
     const facts = element('dl','extension-facts');
-    const awaitingReview = row.kind === 'agent' && row.acknowledged === false && row.status?.startsWith('当前连接尚未确认');
-    const enabled = row.enabled === true ? t('已启用','Enabled') : row.enabled === false && !awaitingReview ? t('已停用','Disabled') : '';
     fact(facts,t('来源','Source'),row.source);
     if (row.kind === 'agent' && row.scope) fact(facts,t('生效范围','Scope'),row.scope === 'workspace' ?
       t('当前工作目录','Current working folder') : t('当前 CLI 用户配置','Current CLI user profile'));
-    fact(facts,t('状态','Status'),Array.from(new Set([enabled,catalogLabel(row.status)].filter(Boolean))).join(' · '));
-    if (row.permissions?.length) fact(facts,t('权限与访问范围','Permissions and access'),row.permissions.map(catalogLabel).join('\n'));
+    fact(facts,t('状态','Status'),catalogLabel(row.status));
+    permissionFact(facts,row.permissions);
+    if (canInsert(row)) fact(facts,t('插入到草稿的内容','Draft insertion'),row.insertText);
+    if (facts.children.length) detail.append(facts);
+
     if (m.picker.value === 'qwen' && row.kind === 'agent' && row.scope === 'workspace' && m.data.qwenSettings) {
       const settings = element('details','extension-prompt-preview');
       settings.append(element('summary','',t('Qwen 委派权限','Qwen delegation permissions')),
@@ -194,12 +332,10 @@ window.CognixExtensions = (() => {
         element('pre','extension-preview',m.data.qwenSettings+'\n\npermissions.allow → Agent('+row.name+')'));
       detail.append(settings);
     }
-    if (m.picker.value === 'codex' && row.actions.includes('reconnect')) {
+    if (m.picker.value === 'codex' && operations.includes('reconnect')) {
       detail.append(note(t('重新连接时，Codex 会探测当前配置中所有启用的 MCP 服务。本地程序会被启动。',
         'Reconnecting probes all enabled MCP servers in this Codex configuration and starts any local server programs.')));
     }
-    if (canInsert(row)) fact(facts,t('插入到草稿的内容','Draft insertion'),row.insertText);
-    detail.append(facts);
     if (row.kind === 'agent' && m.picker.value !== m.chat.harness && canInsert(row)) {
       detail.append(note(t('在使用此智能体的对话中打开目录，即可把助手加入该对话的草稿。',
         'Open the catalog from a chat using this agent to draft a task for the assistant.')));
@@ -209,7 +345,10 @@ window.CognixExtensions = (() => {
       preview.append(element('summary','',t('预览助手指令','Preview assistant instructions')),element('pre','extension-preview',row.promptPreview));
       detail.append(preview);
     }
-    const controls = actions();
+
+    const primary = ['acknowledge','install','enable','cancelAuth'].find(verb => operations.includes(verb)) ||
+      (state[0] === 'attention' && operations.includes('authorize') ? 'authorize' :
+        row.kind === 'mcp' && operations.includes('reconnect') ? 'reconnect' : '');
     if (canInsert(row) && m.data.available && m.picker.value === m.chat.harness &&
         selected()?.id === m.chat.id && window.CognixPrivacy?.settings.historyEnabled !== false) {
       controls.append(action(row.kind === 'agent' ? t('将任务交给此助手','Draft a task for this assistant') : t('在当前对话中使用','Use in this chat'),async () => {
@@ -221,12 +360,12 @@ window.CognixExtensions = (() => {
           if (row.kind === 'agent') {applyAssistant(m.chat,assistantRef(row,m.chat,m.data.scopeKey,text),input.value);return;}
           input.setRangeText((end && !/\s$/.test(input.value) ? ' ' : '') + text + ' ',end,end,'end');
           input.dispatchEvent(new Event('input'));input.focus();
-        } catch (error) {if (live(m)) m.status.textContent = errorMessage(error);}
-      }));
+        } catch (error) {if (live(m)) feedback(m,errorMessage(error),'error');}
+      },primary ? '' : 'primary'));
     }
-    for (const verb of row.actions || []) {
+    for (const verb of operations) {
       if (row.kind === 'agent' && verb === 'acknowledge' && row.definition) {
-        controls.append(action(t('确认此版本','Review and approve'),() => reviewAssistant(m,row),'primary'));
+        controls.prepend(action(t('确认此版本','Review and approve'),() => reviewAssistant(m,row),'primary'));
         continue;
       }
       if (row.kind === 'agent' && verb === 'edit' && row.definition) {
@@ -234,20 +373,64 @@ window.CognixExtensions = (() => {
         continue;
       }
       if (!verbs[verb]) continue;
-      controls.append(action(t(...verbs[verb]),() => {
-        const apply = () => mutate(m,() => change(m,{type:verb,id:row.id,
-          ...(row.kind === 'agent' && {kind:'agent',revision:row.revision})}));
+      const style = verb === primary ? 'primary' : verb === 'remove' ? 'danger' : '';
+      const control = action(t(...verbs[verb]),() => {
+        const apply = trigger => mutate(m,async () => {
+          const result = await change(m,{type:verb,id:row.id,
+            ...(row.kind === 'agent' && {kind:'agent',revision:row.revision})});
+          if (row.kind === 'plugin' && ['install','update'].includes(verb)) {
+            const needed = (result.notices || []).filter(value => value.startsWith('此插件还需要连接账号 · '));
+            if (needed.length) m.selection.connections.set(row.id,needed);
+          }
+          return result;
+        },{verb,trigger});
         if (['remove','install','update','logout'].includes(verb)) {
           const explanation = verb === 'logout' ? t('官方 CLI 将清除本机凭据。服务端授权可在服务商的账号设置中撤回。',
             'The CLI will clear local credentials. Use the provider’s account settings to revoke the server-side grant.') :
             verb === 'remove' ? t('将从当前智能体配置中移除此项。','Remove this item from the selected agent configuration.') :
             t('官方 CLI 会从下方来源加载此项，权限取决于扩展内容。','The CLI will load this item from the listed source with the permissions its contents require.');
-          confirmAction(m,row.name,explanation,
-            t(...verbs[verb]),apply,row);
-        } else void apply();
-      },verb === 'remove' ? 'danger' : ''));
+          confirmItem(m,operationBox,controls,control,row,verb,explanation,apply);
+        } else void apply(control);
+      },style);
+      if (verb === primary) controls.prepend(control);else controls.append(control);
     }
-    detail.append(controls);
+    if (!controls.children.length) controls.hidden = true;
+  }
+  function permissionFact(facts,permissions,label = t('权限与访问范围','Permissions and access')) {
+    if (!permissions?.length) return;
+    const list = element('ul','extension-permissions');
+    list.append(...permissions.map(permission => element('li','',catalogLabel(permission))));
+    const body = element('dd','');body.append(list);
+    facts.append(element('dt','',label),body);
+  }
+  function confirmItem(m,operationBox,controls,origin,row,verb,explanation,apply) {
+    m.editing = true;feedback(m,'');controls.hidden = true;
+    const confirm = element('div','extension-confirm');
+    const title = element('h4','',t(...verbs[verb])+' · '+row.name);
+    const facts = element('dl','extension-facts');
+    fact(facts,t('来源','Source'),row.source);
+    permissionFact(facts,row.permissions);
+    const cancel = action(t('取消','Cancel'),() => {
+      m.editing = false;feedback(m,'');confirm.remove();controls.hidden = false;
+      applyItemState(m,itemState(row,m.selection.connections.has(row.id)));
+      origin.focus();
+    });
+    const submit = action(t(...verbs[verb]),() => apply(submit),'primary');
+    confirm.append(title,note(explanation));
+    if (facts.children.length) {
+      const review = element('div','extension-confirm-review');
+      review.tabIndex = 0;review.setAttribute('role','region');
+      review.setAttribute('aria-label',t('来源与权限','Source and permissions'));
+      review.append(facts);confirm.append(review);
+    }
+    confirm.append(actions(cancel,submit));
+    operationBox.prepend(confirm);
+    cancel.focus();
+  }
+  function applyItemState(m,[state,label]) {
+    for (const badge of m.view.querySelectorAll('.extension-detail-heading .extension-badge, .extension-item[aria-current=true] .extension-badge')) {
+      badge.dataset.state = state;badge.textContent = label;
+    }
   }
   function reviewAssistant(m,row) {
     m.editing = true;
@@ -258,24 +441,23 @@ window.CognixExtensions = (() => {
     fact(facts,t('助手名称','Assistant name'),definition.name);
     fact(facts,t('来源','Source'),row.source);
     fact(facts,t('适用任务说明','When to delegate'),definition.description);
-    fact(facts,t('工具权限','Tool access'),(row.permissions || []).map(catalogLabel).join('\n'));
+    permissionFact(facts,row.permissions,t('工具权限','Tool access'));
     const cancel = cancelEdit(m), approve = action(t('确认并允许此版本','Approve this version'),() =>
       mutate(m,() => change(m,{type:'acknowledge',kind:'agent',id:row.id,revision:row.revision})),'primary');
     m.view.replaceChildren(element('h3','',t('确认 Gemini 助手版本','Review Gemini assistant version')),
       note(t('确认后，Gemini 可在当前连接和工作区加载这个版本。修改声明后需要重新确认。',
         'Approving allows Gemini to load this version for the current connection and workspace. Changes to the declaration require a new review.')),
-      facts,element('h4','',t('完整助手指令','Full assistant instructions')),
+      m.status,facts,element('h4','',t('完整助手指令','Full assistant instructions')),
       element('pre','extension-preview',definition.prompt),actions(cancel,approve));
     cancel.focus();
   }
   function presetDetail(m,detail,preset) {
-    detail.append(element('h4','',t('发送前预览','Prompt preview')),element('pre','extension-preview',preset.prompt));
     const controls = actions(action(t('从预设开始对话','Start chat from preset'),async () => {
       try {
         const current = await latestPreset(preset);
         if (!live(m)) return;
         closeModal();await window.CognixNavigation.startPreset(current);
-      } catch (error) {if (live(m)) m.status.textContent = errorMessage(error);}
+      } catch (error) {if (live(m)) feedback(m,errorMessage(error),'error');}
     },'primary'));
     if (!preset.builtin) controls.append(action(t('编辑','Edit'),() => presetForm(m,preset)),
       action(t('移除','Remove'),() => confirmAction(m,preset.name,
@@ -284,29 +466,46 @@ window.CognixExtensions = (() => {
     controls.append(action(t('分享助手预设','Share assistant preset'),()=>{
       closeModal();window.CognixCollaboration.share({kind:'preset',id:preset.id});
     }));
-    detail.append(controls);
+    detail.append(controls,m.status,element('h4','',t('发送前预览','Prompt preview')),element('pre','extension-preview',preset.prompt));
   }
   function cancelEdit(m) {return action(t('返回目录','Back to catalog'),() => load(m));}
   function confirmAction(m,title,description,verb,confirm,row) {
     m.editing = true;
-    m.view.replaceChildren(element('h3','',title),note(description));
+    m.view.replaceChildren(element('h3','',title),note(description),m.status);
     if (row) {
       const facts = element('dl','extension-facts');
-      fact(facts,t('来源','Source'),row.source);fact(facts,t('权限与访问范围','Permissions and access'),row.permissions?.map(catalogLabel).join('\n'));
+      fact(facts,t('来源','Source'),row.source);permissionFact(facts,row.permissions);
       m.view.append(facts);
     }
     const cancel = cancelEdit(m);m.view.append(actions(cancel,action(verb,confirm,'primary')));cancel.focus();
   }
-  async function mutate(m,change) {
+  async function mutate(m,change,{verb,trigger = document.activeElement} = {}) {
     if (m.busy) return;
-    setBusy(m,true);m.status.textContent = t('正在应用更改…','Applying changes…');
+    const originalLabel = trigger?.textContent;
+    const pending = verb === 'install' ? t('正在安装…','Installing…') :
+      verb === 'authorize' ? t('正在启动授权…','Starting authorization…') :
+      verb === 'reconnect' ? t('正在检查连接…','Checking connection…') : t('正在应用更改…','Applying changes…');
+    if (verb) {trigger.textContent = pending;trigger.dataset.pending = 'true';}
+    if (verb === 'install') applyItemState(m,['working',t('安装中','Installing')]);
+    setBusy(m,true);feedback(m,verb === 'install' ? t('正在等待官方 CLI 的安装结果。','Waiting for the CLI to finish installation.') : pending,'working');
     try {
       const next = await change();
       suggestionsCache = null;
       if (!live(m)) return;
-      setBusy(m,false);display(m,next);m.status.textContent = t('已重新读取当前状态。','Current state reloaded.');
-      m.view.querySelector('[aria-current=true],input,button')?.focus();
-    } catch (error) {if (live(m)) m.status.textContent = errorMessage(error);}
+      setBusy(m,false);display(m,next,'detail');
+      feedback(m,t('已重新读取当前状态。','Current state reloaded.'),'success');
+    } catch (error) {
+      if (live(m)) {
+        setBusy(m,false);
+        if (verb === 'install') applyItemState(m,['error',t('安装失败','Installation failed')]);
+        if (verb) {
+          delete trigger.dataset.pending;
+          trigger.textContent = verb === 'install' ? t('重试安装','Retry installation') : originalLabel;
+        }
+        feedback(m,errorMessage(error),'error');
+        if (trigger?.isConnected) trigger.focus();
+      }
+    }
     finally {if (live(m)) setBusy(m,false);}
   }
   function presetForm(m,row) {
@@ -325,11 +524,23 @@ window.CognixExtensions = (() => {
       void mutate(m,async () => {
         const result = await service().savePreset(draft);
         const saved = row || result.find(item => item.harness === draft.harness && item.name === draft.name && item.prompt === draft.prompt);
-        if (saved) m.id = saved.id;
+        if (saved) showCreated(m,saved);
         return result;
       });
     };
-    m.view.replaceChildren(form);name.focus();
+    showForm(m,form);name.focus();
+  }
+  function showCreated(m,row) {
+    const filter = categories.find(category => category[0] === m.selection.category)?.[3];
+    if (filter && !filter.includes(row.kind)) m.selection.category = 'all';
+    const needle = m.selection.query.trim().toLocaleLowerCase();
+    if (needle && ![row.name,row.description,row.source,kindName(row.kind)].some(text => text?.toLocaleLowerCase().includes(needle)))
+      m.selection.query = '';
+    m.selection.id = row.id;m.selection.detail = true;
+  }
+  function showForm(m,form) {
+    feedback(m,'');
+    form.firstChild.after(m.status);m.view.replaceChildren(form);
   }
   function assistantForm(m,row) {
     m.editing = true;
@@ -373,17 +584,17 @@ window.CognixExtensions = (() => {
     form.onsubmit = event => {
       event.preventDefault();
       const allow = toolMode.value === 'inherit' ? null : toolMode.value === 'none' ? [] : tools.value.split(/\r?\n/).map(s=>s.trim()).filter(Boolean);
-      if (toolMode.value === 'list' && !allow.length) {m.status.textContent = t('请填写工具名，或选择其他权限方式。','Enter a tool name or choose a different access mode.');tools.focus();return;}
+      if (toolMode.value === 'list' && !allow.length) {feedback(m,t('请填写工具名，或选择其他权限方式。','Enter a tool name or choose a different access mode.'),'error');tools.focus();return;}
       const op = {type:row ? 'edit' : 'add',kind:'agent',name:name.value.trim(),description:description.value.trim(),
         prompt:prompt.value.trim(),tools:allow,...(row && {id:row.id,revision:row.revision})};
       void mutate(m,async () => {
         const result = await change(m,op);
         const saved = result.items.find(item => item.kind === 'agent' && item.scope === 'workspace' && item.name === op.name);
-        if (saved) m.id = saved.id;
+        if (saved) showCreated(m,saved);
         return result;
       });
     };
-    m.view.replaceChildren(form);(row ? description : name).focus();
+    showForm(m,form);(row ? description : name).focus();
   }
   function addForm(m) {
     m.editing = true;
@@ -398,7 +609,7 @@ window.CognixExtensions = (() => {
     url.type = 'url';name.required = command.required = url.required = true;
     const browse = action(t('选择目录…','Choose folder…'),async () => {
       try {const path = await service().chooseSource();if (path && live(m)) source.value = path;}
-      catch (error) {if (live(m)) m.status.textContent = errorMessage(error);}
+      catch (error) {if (live(m)) feedback(m,errorMessage(error),'error');}
     });
     function renderFields() {
       fields.replaceChildren();
@@ -423,17 +634,17 @@ window.CognixExtensions = (() => {
         if (transport.value === 'stdio') Object.assign(op,{command:command.value.trim(),args:args.value.split(/\r?\n/).filter(Boolean)});
         else op.url = url.value.trim();
       } else {
-        if (!source.value) {m.status.textContent = t('请选择来源目录。','Choose a source folder.');browse.focus();return;}
+        if (!source.value) {feedback(m,t('请选择来源目录。','Choose a source folder.'),'error');browse.focus();return;}
         op.path = source.value;
       }
       void mutate(m,async () => {
         const result = await change(m,op);
         const added = result.items.find(item => item.kind === op.kind && (item.name === op.name || item.source === op.path));
-        if (added) m.id = added.id;
+        if (added) showCreated(m,added);
         return result;
       });
     };
-    renderFields();m.view.replaceChildren(form);kind.focus();
+    renderFields();showForm(m,form);kind.focus();
   }
   async function latestPreset(row) {
     const fresh = (await service().presets()).find(preset => preset.id === row.id);
@@ -506,7 +717,7 @@ window.CognixExtensions = (() => {
     suggestionsCache = null;
     const m = manager;
     if (m && live(m) && !m.busy && kind === (m.mode === 'presets' ? 'presets' : 'extensions')) {
-      if (m.editing) m.status.textContent = t('其他窗口已更改目录。返回目录可查看最新状态。','Another window changed the catalog. Return to the catalog to see the latest state.');
+      if (m.editing) feedback(m,t('其他窗口已更改目录。返回目录可查看最新状态。','Another window changed the catalog. Return to the catalog to see the latest state.'));
       else void load(m);
     }
     if (!$('mentions').hidden && $('prompt') === document.activeElement) renderMentions();

@@ -136,6 +136,12 @@
 - **语音实测**。使用 Chromium 虚拟麦克风、Windows 合成语音和本机 WebRTC 对端。覆盖连接、聆听、检测到发言、开始播放、静音、打断、结束、设备不可用和权限拒绝。活动图案反映录音或 WebRTC 事件。深色 130% 窄窗下，Esc 将焦点归还输入栏的媒体按钮，转写失败后键盘可重试同一段录音。360×310 Mini 的媒体入口、开始通话和焦点归还也通过检查。另回归转写加入草稿、Windows 本地朗读、挂断释放设备及网页隔离。真实设备与线上供应商的声学效果需另行验证。
 - **复跑**。在独立档案运行以下三个脚本并加上 `--visual`，同时输出 `build/visual-v15/` 实机截图。此前的基线可用 `--baseline` 模式采集。[图像](../scripts/verify-media-images.cjs) · [听写与朗读](../scripts/verify-media-speech.cjs) · [实时语音](../scripts/verify-media-realtime.cjs)
 
+### V16 应用、扩展、技能与助手目录
+
+- **参考证据**。本机 ChatGPT 26.1123.13983.0 的 `webview.asar` 包含 `plugins.category.marketplace`、`plugins.detail.breadcrumb.root`、`plugins.detail.requiredAppUnavailableExplanation`、`plugins.install.connectorUnavailable`、`plugins.detail.disabledByAdminButton` 和 `skills.appsPage.marketplace.loadError.retry`。它们用于核对分类、详情返回、授权依赖、禁用和重试等入口。Windows 当前登录账号里的在线目录和服务端画面未取样。目录资格、管理员策略、地区、账号套餐及插件自身连接要求取决于参考应用和提供方。本项未使用额外设备。
+- **CogniX 实测**。使用独立档案先采集改造前的目录、安装确认和窄窗连接详情。随后在浅色 1240×820 验证分类、搜索、权限清单和未安装、安装中、失败、原地重试。在深色 740×610、130% 界面字号下，详情独立显示，主操作随状态切换，并验证需要连接、就绪、停用。进入详情、返回目录、刷新或切换预设后核对选择和筛选。键盘确认、取消、失败和返回分别检查焦点。视觉状态由本机夹具经既有扩展 IPC 提供。
+- **相邻流程与复跑**。运行 `node scripts/verify-extension-directory.cjs --visual`，输出位于 `build/visual-v16/`。另通过原有 MCP、斜杠菜单和预设验收，以及真实 Gemini、Qwen 工作区助手的权限审阅与委派验收。安装结果若报告额外的插件账号连接要求，当前目录展示原生提示。线上插件安装、账号授权后续页面与组织级策略未实测。[V16 视觉验收](../scripts/verify-extension-directory.cjs) · [扩展与预设](../scripts/verify-extensions.cjs) · [工作区助手](../scripts/verify-native-assistants-ui.cjs)
+
 ## 跨部分验收
 
 | 连续场景 | 每个部分负责的画面 |

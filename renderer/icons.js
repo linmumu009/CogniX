@@ -1,6 +1,8 @@
 'use strict';
 (() => {
   const paths = {
+    puzzle: ['M4 4h6v2a2 2 0 0 0 4 0V4h6v6h-2a2 2 0 0 0 0 4h2v6h-6v-2a2 2 0 0 0-4 0v2H4v-6h2a2 2 0 0 0 0-4H4z'],
+    assistant: ['M7 5h10a3 3 0 0 1 3 3v7a3 3 0 0 1-3 3h-4l-3 3v-3H7a3 3 0 0 1-3-3V8a3 3 0 0 1 3-3z','M8 10h.01M16 10h.01M10 14h4'],
     bookmark: ['M6 4h12v17l-6-4-6 4z'],
     history: ['M3 12a9 9 0 1 1 2.7 6.4M3 7v5h5m4-5v5l3 2'],
     quote: ['M10 7H4v7h5l-2 4m13-11h-6v7h5l-2 4'],

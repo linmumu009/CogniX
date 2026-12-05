@@ -1,33 +1,270 @@
-#modal:has(.extension-manager) {width:min(800px,calc(100% - 28px))}
-.extension-manager, .extension-form, .extension-pane {display:grid;gap:12px;min-width:0}
-.extension-manager :is(h3,h4,p,dl,pre) {margin:0}
-.extension-manager h3 {font-size:16px;font-weight:650}
-.extension-manager h4 {font-size:13px}
-.extension-toolbar, .extension-tools, .extension-actions {display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-.extension-tools .modal-input {flex:1;min-width:8em}
-.extension-toolbar {justify-content:space-between}
-.extension-toolbar .extension-field {display:flex;align-items:center;gap:10px}
-.extension-field {display:grid;gap:5px;min-width:0;font-size:13px}
-.extension-manager .modal-input {margin:0;color:var(--ink);background:var(--surface);border-color:var(--line)}
-.extension-manager textarea {resize:vertical}
-.extension-tabs {display:flex;gap:12px;border-bottom:1px solid var(--line)}
-.extension-tab {padding:6px 4px;border-bottom:2px solid transparent;font-weight:600;color:var(--muted)}
-.extension-tab[aria-pressed=true] {color:var(--teal);border-bottom-color:var(--teal)}
-.extension-scope,.extension-status {color:var(--muted);font-size:12px;overflow-wrap:anywhere}
-.extension-status:empty {display:none}
-.extension-layout {display:grid;grid-template-columns:minmax(160px,1fr) minmax(0,2fr);gap:18px;align-items:start}
-.extension-list {display:grid;gap:3px;max-height:42vh;overflow:auto}
-.extension-item {display:grid;text-align:left;gap:3px;padding:8px 10px;border:1px solid transparent;border-radius:7px;overflow-wrap:anywhere}
-.extension-item:hover, .extension-item[aria-current=true] {background:var(--subtle,#eef3eb)}
-.extension-item[aria-current=true] {border-color:var(--teal)}
-.extension-item small, .extension-facts dt {color:var(--muted)}
-.extension-detail {align-content:start;border-left:1px solid var(--line);padding-left:16px;overflow-wrap:anywhere}
-.extension-facts {display:grid;grid-template-columns:max-content minmax(0,1fr);gap:8px 12px;font-size:12px}
-.extension-facts dd {margin:0;white-space:pre-line;overflow-wrap:anywhere}
-.extension-preview {white-space:pre-wrap;overflow:auto;max-height:33vh;font:inherit;padding:10px;border:1px solid var(--line);border-radius:7px}
-@media(max-width:600px) {
-  .extension-layout {grid-template-columns:1fr;gap:12px}
-  .extension-detail {border-left:0;padding-left:0;border-top:1px solid var(--line);padding-top:10px}
-  .extension-list {max-height:20vh}
-  .extension-facts {grid-template-columns:1fr;gap:3px}
+#modal[data-surface=extensions] {
+  width: min(1000px, calc(100% - 24px));
+  max-height: min(805px, calc(100dvh - 24px));
+}
+#modal[data-surface=extensions] .modal-head {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--surface);
+}
+#modal[data-surface=extensions] #modalBody {container-type: inline-size; padding: 14px 16px 16px}
+.extension-manager, .extension-form, .extension-pane {display: grid; gap: 12px; min-width: 0}
+.extension-manager :is(h3,h4,p,dl,pre) {margin: 0}
+.extension-manager h3 {font-size: 16px; font-weight: 650}
+.extension-manager h4 {font-size: 13px}
+.extension-toolbar, .extension-tools, .extension-actions, .extension-filters {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 7px;
+  min-width: 0;
+}
+.extension-toolbar {justify-content: space-between}
+.extension-toolbar .extension-field {display: flex; align-items: center; gap: 8px}
+.extension-toolbar .extension-field span {white-space: nowrap}
+#extensionHarness {width: auto; max-width: 100%}
+.extension-field {display: grid; gap: 5px; min-width: 0; font-size: 13px; overflow-wrap: anywhere}
+.extension-manager .modal-input {margin: 0; min-width: 0}
+.extension-manager textarea {resize: vertical}
+.extension-tabs {display: flex; gap: 8px; border-bottom: 1px solid var(--line)}
+.extension-tab {
+  padding: 7px 10px;
+  border-bottom: 2px solid transparent;
+  border-radius: 6px 6px 0 0;
+  font-weight: 600;
+  color: var(--muted);
+}
+.extension-tab:hover {background: var(--work-hover)}
+.extension-tab[aria-pressed=true] {color: var(--teal); border-bottom-color: var(--teal)}
+.extension-scope {color: var(--muted); font-size: 12px; overflow-wrap: anywhere}
+.extension-notices {
+  display: grid;
+  padding: 9px 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--work-quiet);
+}
+.extension-notices summary, .extension-prompt-preview summary {cursor: pointer; font-weight: 600}
+.extension-notices p, .extension-prompt-preview p {margin-block-start: 6px}
+.extension-layout, .extension-catalog {
+  display: grid;
+  align-content: start;
+  gap: 10px;
+  min-width: 0;
+}
+.extension-search {position: relative; flex: 1 1 11em; min-width: 0}
+.extension-search .modal-input {padding-inline-start: 32px}
+.extension-search > svg {
+  position: absolute;
+  inset-inline-start: 10px;
+  top: 50%;
+  width: 15px;
+  height: 15px;
+  color: var(--muted);
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+.extension-filters:empty {display: none}
+.extension-filter {
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  padding: 5px 9px;
+  color: var(--muted);
+  font-size: 12px;
+}
+.extension-filter:hover {background: var(--work-hover)}
+.extension-filter[aria-pressed=true] {
+  border-color: var(--work-field-line);
+  background: var(--work-selected);
+  color: var(--ink);
+  font-weight: 650;
+}
+.extension-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr));
+  align-content: start;
+  gap: 8px;
+  max-height: 48dvh;
+  overflow: auto;
+  scrollbar-width: thin;
+  padding: 4px;
+}
+.extension-item {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-rows: auto auto;
+  align-content: start;
+  align-items: start;
+  gap: 4px 9px;
+  padding: 10px;
+  text-align: start;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface);
+}
+.extension-item:hover {background: var(--work-hover)}
+.extension-item[aria-current=true] {border-color: var(--focus-ring); background: var(--work-selected)}
+.extension-item:disabled:not([aria-current=true]) {opacity: .72}
+.extension-item > svg {width: 13px; height: 13px; grid-column: 3; grid-row: 1; color: var(--muted)}
+.extension-icon {
+  display: inline-grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  flex: none;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: var(--work-quiet);
+  color: var(--muted);
+}
+.extension-icon:is([data-kind=plugin],[data-kind=extension],[data-kind=marketplace],[data-kind=agent]) {
+  background: var(--work-brand-bg);
+  color: var(--work-brand-ink);
+}
+.extension-icon svg {width: 18px; height: 18px}
+.extension-item-copy {display: grid; gap: 2px; min-width: 0; overflow-wrap: anywhere}
+.extension-item-copy strong {font-size: 13px}
+.extension-item-copy .extension-kind, .extension-kind, .extension-summary {color: var(--muted); font-size: 11px}
+.extension-summary {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+.extension-item .extension-badge {grid-column: 2 / -1; justify-self: start}
+.extension-badge {
+  display: inline-flex;
+  width: fit-content;
+  max-width: 100%;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 7px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: var(--work-quiet);
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.extension-badge::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  flex: none;
+  border: 1px solid currentColor;
+  border-radius: 50%;
+}
+.extension-badge[data-state=ready] {background: var(--work-brand-bg); color: var(--work-brand-ink)}
+.extension-badge[data-state=ready]::before {background: currentColor}
+.extension-badge:is([data-state=attention],[data-state=working]) {
+  background: var(--warning-bg,#fff1d5);
+  color: var(--warning-fg,#704716);
+}
+.extension-badge[data-state=disabled] {border-color: var(--line)}
+.extension-badge[data-state=error], .extension-status[data-tone=error] {
+  background: var(--danger-bg,#fae9e2);
+  color: var(--danger-fg,#873c24);
+}
+.extension-empty {
+  grid-column: 1 / -1;
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  padding: 20px;
+  text-align: center;
+  border: 1px dashed var(--line);
+  border-radius: 10px;
+  color: var(--muted);
+}
+.extension-empty svg {width: 20px; height: 20px}
+.extension-layout[data-detail=true] {grid-template-columns: minmax(225px, 1fr) minmax(0, 1.55fr)}
+.extension-layout[data-detail=true] .extension-list {grid-template-columns: minmax(0, 1fr)}
+.extension-detail {
+  align-content: start;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--work-raised);
+  overflow-wrap: anywhere;
+}
+.extension-back {
+  display: inline-flex;
+  justify-self: start;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 7px;
+  border-radius: 6px;
+  color: var(--muted);
+  font-size: 12px;
+}
+.extension-back:hover {background: var(--work-hover); color: var(--ink)}
+.extension-back svg {width: 14px; height: 14px}
+.extension-detail-heading, .extension-title-line {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+}
+.extension-title-line {flex-wrap: wrap}
+.extension-detail-heading .extension-icon {width: 41px; height: 41px}
+.extension-detail-heading h3 {font-size: 18px; overflow-wrap: anywhere; min-width: 0}
+.extension-operation, .extension-confirm {display: grid; gap: 8px}
+.extension-operation:not(:has(.extension-confirm, .extension-actions:not([hidden]), .extension-status:not(:empty))) {display: none}
+.extension-confirm, .extension-state-note, .extension-status {
+  padding: 9px 11px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--work-quiet);
+  overflow-wrap: anywhere;
+}
+.extension-confirm {padding: 10px}
+.extension-confirm-review {max-height: min(25dvh, 150px); overflow: auto; scrollbar-width: thin}
+.extension-detail:has(.extension-confirm) > .extension-facts {display: none}
+.extension-state-note {display: flex; align-items: start; gap: 7px}
+.extension-state-note > svg {width: 16px; height: 16px; flex: none; color: var(--warning-fg,#704716)}
+.extension-status {font-size: 12px; color: var(--muted); line-height: 1.5}
+.extension-status:empty {display: none}
+.extension-status[data-tone=success] {color: var(--teal)}
+.extension-status[data-tone=working] {color: var(--ink)}
+.extension-operation button[data-pending=true] {min-width: 9ch}
+.extension-facts {
+  display: grid;
+  grid-template-columns: minmax(85px, 28%) minmax(0, 1fr);
+  gap: 0 9px;
+  font-size: 12px;
+  padding-top: 5px;
+  border-top: 1px solid var(--line);
+}
+.extension-facts :is(dt,dd) {margin: 0; padding: 6px 0; overflow-wrap: anywhere}
+.extension-facts dt {color: var(--muted); font-weight: 600}
+.extension-facts dd {white-space: pre-line}
+.extension-permissions {margin: 0; padding-inline-start: 16px}
+.extension-permissions li + li {margin-top: 5px}
+.extension-preview {
+  white-space: pre-wrap;
+  overflow: auto;
+  max-height: 33dvh;
+  font: inherit;
+  padding: 10px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: var(--surface);
+}
+.extension-prompt-preview .extension-preview {margin-block-start: 7px}
+:root[data-high-contrast=true] .extension-badge {border-color: currentColor}
+@media (forced-colors: active) {
+  .extension-item[aria-current=true], .extension-filter[aria-pressed=true] {border-color: Highlight}
+}
+@container (max-width: 640px) {
+  .extension-layout[data-detail=true] {grid-template-columns: minmax(0, 1fr)}
+  .extension-layout[data-detail=true] .extension-catalog {display: none}
+}
+@container (max-width: 375px) {
+  .extension-facts {grid-template-columns: minmax(0, 1fr)}
+  .extension-facts dt {padding-bottom: 0}
+  .extension-facts dd {padding-top: 3px}
+  .extension-layout, .extension-catalog, .extension-detail {gap: 8px}
+  .extension-detail {padding: 9px}
 }

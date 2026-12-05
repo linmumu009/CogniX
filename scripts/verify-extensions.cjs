@@ -113,7 +113,7 @@ async function verify() {
     assert.equal(await count(),before);
     await win.locator('#endTemporary').click();
     await button(peer,'移除').click();await button(peer,'移除').click();
-    await expect(peer.locator('.extension-preview')).not.toHaveText(prompt+' EDIT',wait);
+    await expect(peer.locator('.extension-detail')).toBeHidden(wait);
     await expect(row(peer,'WindowPreset')).toHaveCount(0,wait);
     await win.locator('#desktopSettings').click();await win.locator('#pref-language').selectOption('en');
     await expect(peer.locator('#modalTitle')).toHaveText('Extensions and assistants',wait);

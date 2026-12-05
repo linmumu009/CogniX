@@ -67,7 +67,8 @@ class ProjectStore {
     db.exec(`
       CREATE TABLE IF NOT EXISTS projects (
         id TEXT PRIMARY KEY, name TEXT NOT NULL, directory TEXT NOT NULL,
-        instructions TEXT NOT NULL, memory TEXT NOT NULL
+        instructions TEXT NOT NULL, memory TEXT NOT NULL,
+        pinned INTEGER NOT NULL DEFAULT 0
       );
       CREATE TABLE IF NOT EXISTS project_materials (
         projectId TEXT NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
@@ -94,6 +95,9 @@ class ProjectStore {
     const fields = db.prepare('PRAGMA table_info(project_pages)').all().map(column => column.name);
     if (!fields.includes('version')) db.exec('ALTER TABLE project_pages ADD COLUMN version INTEGER NOT NULL DEFAULT 1');
     if (!fields.includes('notes')) db.exec("ALTER TABLE project_pages ADD COLUMN notes TEXT NOT NULL DEFAULT '[]'");
+    if (!db.prepare('PRAGMA table_info(projects)').all().some(column => column.name === 'pinned')) {
+      db.exec('ALTER TABLE projects ADD COLUMN pinned INTEGER NOT NULL DEFAULT 0');
+    }
     this.db = db;
     return db;
   }
@@ -101,7 +105,7 @@ class ProjectStore {
   list() {
     const db = this.database();
     const projects = db.prepare('SELECT * FROM projects ORDER BY rowid').all()
-      .map(project => ({...project, materialIds:[], pages:[]}));
+      .map(project => ({...project, pinned:project.pinned === 1, materialIds:[], pages:[]}));
     const byId = new Map(projects.map(project => [project.id, project]));
     for (const {projectId, materialId} of db.prepare('SELECT * FROM project_materials ORDER BY rowid').iterate()) {
       byId.get(projectId).materialIds.push(materialId);
@@ -267,6 +271,10 @@ class ProjectStore {
     switch (op.type) {
       case 'update':
         this.saveProject(db, op, project);
+        break;
+      case 'setPinned':
+        if (typeof op.pinned !== 'boolean') throw new Error('项目置顶状态无效。');
+        db.prepare('UPDATE projects SET pinned = ? WHERE id = ?').run(Number(op.pinned), projectId);
         break;
       case 'linkMaterial': {
         const materialId = identifier(op.materialId);

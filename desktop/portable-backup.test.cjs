@@ -204,6 +204,7 @@ test('encrypted imports verify their source and preserve distinct copy reference
 test('portable full backup restores images, history branches, Space revisions, saved comments and review notes across independent profiles',async t=>{
   const {src,dst,filename}=await sandbox(t);
   await seed(src);
+  await src.projects.change({type:'setPinned',projectId:src.projects.list().projects[0].id,pinned:true});
   const preset=(await src.presets.save({name:'复核材料',harness:'qwen',prompt:'找出待核对的记录。'})).at(-1);
   await src.backup.exportFile(filename);
   const content=await fs.readFile(filename,'utf8');
@@ -221,6 +222,7 @@ test('portable full backup restores images, history branches, Space revisions, s
   assert.equal(chat.cwd,'');assert.equal(chat.providerId,'');
   for (const att of [chat.draftFiles[0],chat.messages[0].attachments[0]]) assert.equal((await dst.shared.file.loadImage(att)).dataUrl,png.dataUrl);
   const p=dst.projects.list().projects[0],page=p.pages[0];
+  assert.equal(p.pinned,true);
   assert.equal(chat.projectId,p.id); assert.equal(p.directory,'');assert.equal(page.source.chatId,chat.id);
   assert.equal(dst.projects.pageHistory({projectId:p.id,pageId:page.id,version:1}).text,'旧版回答');
   assert.equal(whiteboard(dst.projects,p.id).marks[0].text,'便笺');

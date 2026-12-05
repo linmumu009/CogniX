@@ -35,7 +35,7 @@
     if (!matchesRange(chat,view.range)) view.range = chat.archived ? 'archived' : 'recent';
     if (view.group !== null && view.group !== (chat.group || '')) view.group = null;
     openDestination(chat.projectId);
-    if (chat.pinned) treeView(chat.projectId).pinned = true;
+    if (chat.pinned || chat.projectId != null) treeView(chat.projectId).pinned = true;
     revealId = chat.id;
   }
 
@@ -135,6 +135,8 @@
   }
 
   const expandedProjects = new Map();
+  const fullProjectLists = new Set();
+  const projectPreviewSize = 5;
   const treeViews = new Map();
   let dragId = null;
   let savedPosition = {top:0,key:null,offset:0};
@@ -221,7 +223,7 @@
     };
   }
 
-  function threadRow(chat, current) {
+  function threadRow(chat, current, projectChild = false) {
     const row = element('div','session-row' + (current.id === chat.id ? ' selected':''));
     row.dataset.chatId = chat.id;
     row.dataset.historyKey = 'chat:'+chat.id;
@@ -229,14 +231,18 @@
     const copy = element('span','session-copy');
     copy.append(element('span','session-title',chat.title));
     const icon = chat.archived ? 'archive' : chat.pinned ? 'pin' : 'chat';
-    open.append(CognixIcon(icon),copy);
+    if (!projectChild) open.append(CognixIcon(icon));
+    open.append(copy);
     const labels = [];
     const running = chat.messages.findLast(m => m.status === 'pending');
     if (running) {
       const status = window.CognixTasks?.waiting(running).length ? uiText('待处理') : uiText('运行中');
       copy.append(element('small','session-task',status)); labels.push(status);
     }
-    if (chat.pinned) labels.push(uiText('已置顶'));
+    if (chat.pinned) {
+      if (projectChild) open.append(CognixIcon('pin'));
+      labels.push(uiText('已置顶'));
+    }
     if (chat.unread) {row.classList.add('unread'); open.append(element('i','session-unread')); labels.push(uiText('未读'));}
     if (chat.group) {
       copy.append(element('small','session-group',chat.group));
@@ -308,43 +314,115 @@
     return {section, trigger, body};
   }
 
+  function projectRow(project, chat, chats, inActivePinList) {
+    const active = project.id === chat.projectId;
+    const open = expandedProjects.get(project.id) ?? (active || project.pinned);
+    const key = projectKey(project.id);
+    const item = disclosure(key,project.name,open,value => expandedProjects.set(project.id,value),'folder');
+    item.section.classList.add('history-project');
+    if (active) {
+      item.trigger.classList.add('history-project-current');
+      if (!open) item.trigger.setAttribute('aria-description',uiText('当前对话位于此项目','The current chat is in this project'));
+    }
+    const menu = iconButton('more',uiText('管理项目「{title}」','Manage project “{title}”',{title:project.name}),
+      'session-menu project-history-menu',() => projectActions(menu));
+    menu.removeAttribute('title');
+    menu.dataset.surfaceHint = uiText('项目操作','Project actions');
+    menu.setAttribute('aria-haspopup','menu');
+    function projectActions(anchor, point) {
+      const current = state.projectCatalog.projects.find(entry => entry.id === project.id);
+      if (!current) return;
+      const pinned = !current.pinned;
+      CognixSurfaces.open(anchor,uiText('项目操作','Project actions'),[{
+        label:pinned ? uiText('置顶项目','Pin project') : uiText('取消置顶项目','Unpin project'),icon:'pin',
+        action:async () => {
+          try {
+            state.projectCatalog = await api.projectsChange({type:'setPinned',projectId:project.id,pinned});
+            if (pinned) {
+              expandedProjects.set(project.id,true);
+              treeView(selected()?.projectId).pinned = true;
+            }
+            renderSidebar();
+            $('announcer').textContent = pinned ? uiText('已置顶项目。','Project pinned.') : uiText('已取消置顶项目。','Project unpinned.');
+          } catch (error) {
+            notice(String(error?.message || error));
+          }
+        },
+      }],{point,returnTo:() => {
+        const trigger = findKey(key);
+        return anchor === menu ? trigger?.nextElementSibling || selectedControl() : trigger || selectedControl();
+      }});
+    }
+    const heading = item.trigger.parentElement;
+    heading.append(menu);
+    heading.oncontextmenu = event => {
+      event.preventDefault();
+      const anchor = event.target.closest('button') || item.trigger;
+      projectActions(anchor,event.button === 2 ? {x:event.clientX,y:event.clientY} : undefined);
+    };
+    heading.onkeydown = event => {
+      if (event.key === 'ContextMenu' || (event.shiftKey && event.key === 'F10')) {
+        event.preventDefault();
+        projectActions(event.target);
+      }
+    };
+    dropTarget(item.trigger,other => other.projectId !== project.id,other => moveChatDialog(other,project.id));
+    if (!open) return item.section;
+    const rows = chats.filter(row => !inActivePinList || !row.pinned);
+    if (!rows.length) {
+      item.body.append(element('p','history-placeholder',uiText('项目内暂无对话。','No chats in this project.')));
+      return item.section;
+    }
+    const preview = rows.filter((row,index) => index < projectPreviewSize || row.id === chat.id);
+    const full = fullProjectLists.has(project.id);
+    const visible = full ? rows : preview;
+    const count = rows.length-preview.length;
+    for (const row of visible) item.body.append(threadRow(row,chat,true));
+    if (count) {
+      const more = button(full ? uiText('收起较早的对话','Show fewer chats') :
+        uiText('显示其余 {count} 条对话','Show {count} more chats',{count}),'history-more',() => {
+          if (full) fullProjectLists.delete(project.id);
+          else fullProjectLists.add(project.id);
+          renderSidebar();
+          scrollWithinList(findKey(key+':more'));
+        });
+      more.dataset.historyKey = key+':more';
+      more.setAttribute('aria-expanded',String(full));
+      item.body.append(more);
+    }
+    return item.section;
+  }
+
   function renderTree(fragment,chat,ordinary,byProject) {
     const projectId = chat.projectId ?? null;
     const local = treeView(projectId);
     const sorted = rows => listChats(rows,initialView(),state.historySort);
     const current = projectId === null ? ordinary : byProject.get(projectId) || [];
-    const pinned = sorted(current).filter(row => row.pinned);
+    const catalog = state.projectCatalog.projects;
+    const pinnedProjects = catalog.filter(project => project.pinned);
+    const activeProjectPinned = pinnedProjects.some(project => project.id === projectId);
+    const standalonePins = activeProjectPinned ? [] : sorted(current).filter(row => row.pinned);
     const inScope = other => (other.projectId ?? null) === projectId;
-    const pin = disclosure('pinned',uiText('已置顶'),local.pinned,open => {local.pinned=open;});
+    const pin = disclosure('pinned',uiText('置顶','Pinned'),local.pinned,open => {local.pinned=open;});
     dropTarget(pin.trigger,other => inScope(other) && !other.pinned,other => {
       local.pinned=true; other.pinned=true;
       finishEdit(other,uiText('已置顶对话。','Chat pinned.'));
     });
     if (local.pinned) {
-      for (const row of pinned) pin.body.append(threadRow(row,chat));
-      if (!pinned.length) pin.body.append(element('p','history-placeholder',uiText('暂无置顶对话。')));
+      for (const project of pinnedProjects) pin.body.append(projectRow(project,chat,sorted(byProject.get(project.id) || []),false));
+      for (const row of standalonePins) pin.body.append(threadRow(row,chat));
+      if (!pinnedProjects.length && !standalonePins.length) {
+        pin.body.append(element('p','history-placeholder',uiText('暂无置顶项目或对话。','No pinned projects or chats.')));
+      }
     }
     fragment.append(pin.section);
 
-    if (state.projectCatalog.projects.length) {
+    const otherProjects = catalog.filter(project => !project.pinned);
+    if (otherProjects.length) {
       const projects = element('section','history-projects');
       projects.append(element('h3','history-section-caption',uiText('项目','Projects')));
-      for (const project of state.projectCatalog.projects) {
-        const active = project.id === projectId;
-        const open = expandedProjects.get(project.id) ?? active;
-        const item = disclosure(projectKey(project.id),project.name,open,value => expandedProjects.set(project.id,value),'folder');
-        item.section.classList.add('history-project');
-        if (active) {
-          item.trigger.classList.add('history-project-current');
-          if (!open) item.trigger.setAttribute('aria-description',uiText('当前对话位于此项目','The current chat is in this project'));
-        }
-        dropTarget(item.trigger,other => other.projectId !== project.id,other => moveChatDialog(other,project.id));
-        if (open) {
-          const rows = sorted(byProject.get(project.id) || []).filter(row => !active || !row.pinned);
-          for (const row of rows) item.body.append(threadRow(row,chat));
-          if (!rows.length) item.body.append(element('p','history-placeholder',uiText('项目内暂无对话。','No chats in this project.')));
-        }
-        projects.append(item.section);
+      for (const project of otherProjects) {
+        projects.append(projectRow(project,chat,sorted(byProject.get(project.id) || []),project.id === projectId));
       }
       fragment.append(projects);
     }
@@ -372,7 +450,8 @@
     if (view.group && !scoped.some(c=>c.group === view.group)) view.group = null;
     updateToolbar(view);
     const focus = document.activeElement;
-    const focusKey = el.contains(focus) && focus.closest('[data-history-key]')?.dataset.historyKey;
+    const focusKey = el.contains(focus) && (focus.closest('[data-history-key]') ||
+      focus.closest('.history-section-heading')?.querySelector('.history-disclosure'))?.dataset.historyKey;
     const menu = focus.classList.contains('session-menu');
     const position = rememberPosition();
     const list = document.createDocumentFragment();
@@ -404,16 +483,17 @@
   }
 
   function focusInRow(row,menu) {
-    const control = row?.matches('button') ? row : row?.querySelector(menu ? '.session-menu' : '.session-open');
+    const control = row?.matches('.history-disclosure') && menu ? row.nextElementSibling || row :
+      row?.matches('button') ? row : row?.querySelector(menu ? '.session-menu' : '.session-open');
     (control || selectedControl())?.focus({preventScroll:true});
   }
 
   function keys(event) {
     if (event.defaultPrevented || event.altKey || event.ctrlKey || event.shiftKey || event.metaKey) return;
     if (!['ArrowUp','ArrowDown','Home','End'].includes(event.key)) return;
-    const control = event.target.closest('.history-disclosure,.session-open,.session-menu');
+    const control = event.target.closest('.history-disclosure,.session-open,.session-menu,.history-more');
     if (!control) return;
-    const rows = [...$('sessions').querySelectorAll('.history-disclosure,.session-open')];
+    const rows = [...$('sessions').querySelectorAll('.history-disclosure,.session-open,.history-more')];
     const index = rows.indexOf(control.matches('.session-menu') ? control.previousElementSibling : control);
     const offset = event.key === 'ArrowUp' ? -1 : 1;
     const target = event.key === 'Home' ? rows[0] : event.key === 'End' ? rows.at(-1) : rows[index+offset];

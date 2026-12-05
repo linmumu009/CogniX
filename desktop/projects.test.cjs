@@ -56,7 +56,9 @@ test('opening projects preserves legacy conversations and links existing library
   const first = (await store.change({type:'create', name:' 开发 ', instructions:'说明', memory:'长期约定', directory})).projects[0];
   const second = (await store.change({type:'create', name:'评审'})).projects[1];
   assert.equal(first.name, '开发');
+  assert.equal(first.pinned, false);
   assert.equal(second.directory, '');
+  await store.change({type:'setPinned',projectId:first.id,pinned:true});
   for (const projectId of [first.id, second.id, first.id]) {
     await store.change({type:'linkMaterial', projectId, materialId:material.id});
   }
@@ -66,7 +68,7 @@ test('opening projects preserves legacy conversations and links existing library
   const reopened = openProjects();
   const state = reopened.list();
   assert.deepEqual(state.projects, [
-    {...first, name:'迭代', instructions:'第二版', materialIds:[material.id]}, {...second, materialIds:[material.id]},
+    {...first, name:'迭代', instructions:'第二版', pinned:true, materialIds:[material.id]}, {...second, materialIds:[material.id]},
   ]);
   assert.equal(state.personalMemory, '使用中文');
   assert.deepEqual(await conversations.read(), legacy);

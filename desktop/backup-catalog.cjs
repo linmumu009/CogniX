@@ -22,7 +22,7 @@ function catalogFor(stores,chats,all,images) {
       return {...item,snapshot:attachment(JSON.parse(readMaterial.get(item.id).snapshot),images),
         ...(review ? {review:JSON.parse(review.progress)} : {})};
     }),
-    projects:projects.projects.map(p => ({id:p.id,name:p.name,instructions:p.instructions,memory:p.memory,materialIds:p.materialIds,
+    projects:projects.projects.map(p => ({id:p.id,name:p.name,instructions:p.instructions,memory:p.memory,pinned:p.pinned,materialIds:p.materialIds,
       pages:p.pages.map(page => ({...page,history:db.prepare('SELECT version,title,text,updatedAt,notes FROM project_page_history WHERE pageId=? ORDER BY version')
         .all(page.id).map(r=>({...r,notes:JSON.parse(r.notes)}))})),whiteboard:whiteboard(stores.projects,p.id)})),
     artifacts:[],reviews:[]};
@@ -68,6 +68,7 @@ function cleanCatalog(c,images,kind) {
   const matIds = new Set(materials.map(m=>m.id));
   const projects=unique(list('projects').map(p=>({
     id:id(p.id),name:str(p.name,80,'项目名'),memory:str(p.memory,16000,'项目记忆'),instructions:str(p.instructions,16000,'项目指令'),
+    pinned:p.pinned === true,
     materialIds:array(p.materialIds,'共享资料').map(i=>matIds.has(i) ? i : fail('项目资料关联')),
     whiteboard:{revision:num(p.whiteboard.revision,'白板版本'),marks:validateMarks(p.whiteboard.marks)},
     pages:unique(array(p.pages,'Space 页面').map(page=>({...cleanPage(page),id:id(page.id),
@@ -129,14 +130,15 @@ function insertCatalog(stores,c,images,maps) {
       .run(mid,digest,normalized.name,normalized.kind,normalized.format || '',folders.get(item.folderId) || null,+item.favorite,+item.trashed,item.createdAt,snapshot);
     if (item.review) db.prepare('INSERT OR IGNORE INTO study_progress VALUES (?,1,?)').run(mid,JSON.stringify(item.review));
   }
-  function addProject(pid,name,instructions,memory,origin) {
-    db.prepare('INSERT INTO projects(id,name,directory,instructions,memory) VALUES(?,?,?,?,?)').run(pid,name,'',instructions,memory);
+  function addProject(pid,name,instructions,memory,origin,pinned = false) {
+    db.prepare('INSERT INTO projects(id,name,directory,instructions,memory,pinned) VALUES(?,?,?,?,?,?)')
+      .run(pid,name,'',instructions,memory,Number(pinned));
     db.prepare('INSERT INTO backup_project_origins VALUES(?,?)').run(origin,pid);
   }
   for (const p of c.projects) {
     const pid=maps.projectIds.get(p.id);
     if (maps.existing.has(p.id)) continue;
-    addProject(pid,p.name,p.instructions,p.memory,p.id);
+    addProject(pid,p.name,p.instructions,p.memory,p.id,p.pinned);
     for (const mid of p.materialIds) db.prepare('INSERT OR IGNORE INTO project_materials VALUES(?,?)').run(pid,materials.get(mid));
     for (const page of p.pages) {
       const pageId=randomUUID();pages.set(page.id,pageId);

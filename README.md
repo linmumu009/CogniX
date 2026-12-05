@@ -6,7 +6,7 @@ CogniX 是一个用 Electron 和 Rust 构建的桌面对话工作台，提供中
 
 按 01 至 18 查找功能入口、Windows 验收记录和外部实测条件，见[桌面功能总表](docs/desktop-feature-map.md)。
 
-按 V01 至 V21 查找侧栏、输入区、消息、工作区和小窗的画面与交互验收场景，见[桌面界面分区表](docs/desktop-visual-map.md)。
+0.23.0 汇集 V01 至 V21 的界面改造。各项的操作路径、实机验收、复跑命令与参考范围见[桌面界面验收总表](docs/desktop-visual-map.md)。
 
 ## 使用
 

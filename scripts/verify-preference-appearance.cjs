@@ -64,12 +64,16 @@ async function legible(page,selector,minimum = 7) {
   assert.ok(ratio >= minimum,selector+' contrast is '+ratio.toFixed(2));
 }
 
-async function visibleFocus(locator) {
-  await expect(locator).toBeFocused();
+async function assertFocusRing(locator) {
   assert.equal(await paint(locator,'outlineStyle'),'solid');
   const physicalWidth = await locator.evaluate(node =>
     parseFloat(getComputedStyle(node).outlineWidth) * devicePixelRatio);
   assert.ok(Math.round(physicalWidth) >= 2,'keyboard ring must be at least two screen pixels');
+}
+
+async function visibleFocus(locator) {
+  await expect(locator).toBeFocused();
+  await assertFocusRing(locator);
 }
 
 async function controlStates(app,page,theme) {
@@ -114,7 +118,7 @@ async function controlStates(app,page,theme) {
   await page.keyboard.press('Shift+F6');
   await expect(page.locator('#prompt')).toBeFocused();
   assert.equal(await paint(page.locator('#prompt'),'outlineStyle'),'none');
-  assert.ok(parseFloat(await paint(page.locator('#composer'),'outlineWidth')) >= 2);
+  await assertFocusRing(page.locator('#composer'));
   const icon = iconButton.locator('svg');
   assert.equal(await paint(icon,'width'),'16px');
   assert.equal(await paint(icon,'strokeWidth'),'1.75px');
@@ -197,6 +201,8 @@ async function check() {
     await main.keyboard.press('Control+,');
     await set('theme','light');await set('contrast','high');
     await expect(main.locator('html')).toHaveAttribute('data-high-contrast','true');
+    await expect(main.locator('html')).toHaveAttribute('data-color-theme','light');
+    assert.equal(await paint(main.locator('#pref-theme'),'transitionDuration'),'0s');
     await legible(main,'#pref-theme');
     await main.keyboard.press('Escape');
     await legible(main,'#newChat'); await legible(main,'.message-content');

@@ -457,7 +457,7 @@ button.provider-row[aria-pressed=true] {box-shadow: inset 3px 0 var(--teal)}
   opacity: 1;
 }
 :root .nav-arrows .icon-btn:disabled {background: transparent}
-:root[data-reduced-motion=false] :is(.icon-btn,.tool-pill,.nav-action,.dialog-btn,.preference-nav-item,.modal-input,
+:root[data-reduced-motion=false]:not([data-high-contrast=true]) :is(.icon-btn,.tool-pill,.nav-action,.dialog-btn,.preference-nav-item,.modal-input,
   .preference-select,.folder-btn,button.provider-row,#sceneNav button,#send) {
   transition: background-color 120ms ease-out, border-color 120ms ease-out, color 120ms ease-out;
 }

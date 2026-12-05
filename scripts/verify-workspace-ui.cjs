@@ -18,7 +18,8 @@ async function resize(app,page,width,height) {
   const handle = await app.browserWindow(page);
   try {
     await handle.evaluate((win,{width,height}) => win.setContentSize(width,height),{width,height});
-    await expect.poll(() => page.evaluate(() => innerWidth)).toBe(width);
+    // Windows can round a frameless content size when converting monitor DPI.
+    await expect.poll(async () => Math.abs((await page.evaluate(() => innerWidth)) - width)).toBeLessThanOrEqual(2);
   } finally {
     await handle.dispose();
   }
@@ -139,8 +140,14 @@ async function verify() {
     await shot(app,page,'harness-picker');
     await page.keyboard.press('Escape');
     await expect(page.locator('#pickHarness')).toBeFocused();
-    const outline = await page.locator('#pickHarness').evaluate(node => getComputedStyle(node).outlineWidth);
-    assert.ok(parseFloat(outline) >= 2,'keyboard focus indicator is visible');
+    const outline = await page.locator('#pickHarness').evaluate(node => {
+      const style = getComputedStyle(node);
+      return {
+        visible: node.matches(':focus-visible') && style.outlineStyle === 'solid',
+        screenPixels: Math.round(parseFloat(style.outlineWidth) * devicePixelRatio),
+      };
+    });
+    assert.ok(outline.visible && outline.screenPixels >= 2,'keyboard focus indicator is visible');
     await page.keyboard.press('Enter');
     await page.keyboard.press('ArrowDown');
     await page.keyboard.press('ArrowDown');

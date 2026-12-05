@@ -259,9 +259,7 @@ svg.cognix-icon {width: var(--icon-size); height: var(--icon-size); flex: none}
   background: var(--work-raised);
   box-shadow: var(--work-shadow);
 }
-:root #composer:focus-within {border-color: var(--focus-ring)}
-:root #composer:has(#prompt:focus-visible) {
-  border-color: var(--line);
+:root #composer:not([data-pointer-focus]):has(#prompt:focus-visible) {
   outline: 2px solid var(--focus-ring);
   outline-offset: 2px;
 }
@@ -277,7 +275,7 @@ svg.cognix-icon {width: var(--icon-size); height: var(--icon-size); flex: none}
   scrollbar-color: var(--line) transparent;
 }
 #prompt::placeholder {color: var(--muted)}
-#prompt:focus-visible {outline: none}
+:root #prompt:focus-visible {outline: none}
 .compose-tools {
   display: grid;
   grid-template-columns: auto minmax(0,1fr) auto;

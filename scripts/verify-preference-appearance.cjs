@@ -76,15 +76,53 @@ async function visibleFocus(locator) {
   await assertFocusRing(locator);
 }
 
+async function composerFocus(page) {
+  const prompt = page.locator('#prompt');
+  const composer = page.locator('#composer');
+  const card = () => composer.evaluate(node => {
+    const {outlineStyle,borderTopColor,boxShadow} = getComputedStyle(node);
+    return {outlineStyle,borderTopColor,boxShadow,rect:node.getBoundingClientRect().toJSON()};
+  });
+  for (const forcedColors of ['none','active']) {
+    await page.emulateMedia({forcedColors});
+    await expect(page.locator('html')).toHaveAttribute('data-high-contrast',String(forcedColors === 'active'));
+    await page.locator('.message.assistant .message-content').click();
+    const idle = await card();
+    await prompt.click();
+    await expect(prompt).toBeFocused();
+    assert.equal(await paint(prompt,'outlineStyle'),'none');
+    assert.deepEqual(await card(),idle);
+
+    await page.keyboard.type('Focus check');
+    await expect(prompt).toHaveValue('Focus check');
+    assert.deepEqual(await card(),idle);
+    await page.keyboard.press('Control+a');
+    await page.keyboard.press('Backspace');
+    await page.keyboard.press('Tab');
+    await expect(page.locator('#pickFiles')).toBeFocused();
+    await page.keyboard.press('Shift+Tab');
+    await expect(prompt).toBeFocused();
+    await assertFocusRing(composer);
+    assert.deepEqual(await card(),{...idle,outlineStyle:'solid'});
+
+    await prompt.click();
+    assert.deepEqual(await card(),idle);
+    await page.keyboard.press('Shift+F6');
+    await expect(prompt).toBeFocused();
+    await assertFocusRing(composer);
+  }
+  await page.emulateMedia({forcedColors:'none'});
+}
+
 async function controlStates(app,page,theme) {
   await expect(page.locator('html')).toHaveAttribute('data-color-theme',theme);
   const iconButton = page.locator('#toggleSidebar');
   const back = page.locator('#navBack');
-  const heading = page.locator('#pageTitle');
+  const body = page.locator('.message.assistant .message-content');
   const disabledSend = page.locator('#send');
   const surface = await background(page.locator('#canvas'));
   const sidebar = await background(page.locator('#sidebar'));
-  await heading.hover();
+  await body.hover();
   const normal = await background(iconButton);
   await iconButton.hover();
   await settle(iconButton);
@@ -100,7 +138,7 @@ async function controlStates(app,page,theme) {
     const press = await background(iconButton);
     assert.notEqual(press,normal);
     await screenshot(app,page,theme+'-pressed');
-    await heading.hover(); // Release outside the button to leave the sidebar open.
+    await body.hover(); // Release outside the button to leave the sidebar open.
   } finally {
     await page.mouse.up();
   }
@@ -149,7 +187,7 @@ async function check() {
   let app;
   try {
     await fs.writeFile(path.join(profile,'desktop-navigation.json'),
-      JSON.stringify({tray:false,pet:false,hotkey:'',language:'zh-CN',contrast:'standard',notifications:false}));
+      JSON.stringify({tray:false,pet:false,hotkey:'',language:'zh-CN',contrast:'system',notifications:false}));
     await fs.writeFile(path.join(profile,'conversations.json'),JSON.stringify({
       version:2,selected:'visual-sample',chats:[{
         id:'visual-sample',title:'每周项目回顾',harness:'codex',updated:Date.now(),headId:'visual-answer',messages:[
@@ -198,6 +236,7 @@ async function check() {
       await screenshot(app,main,theme+'-form');
       await main.keyboard.press('Escape');
     }
+    await composerFocus(main);
     await main.keyboard.press('Control+,');
     await set('theme','light');await set('contrast','high');
     await expect(main.locator('html')).toHaveAttribute('data-high-contrast','true');
@@ -260,7 +299,7 @@ async function check() {
     }));
     assert.ok(fits,'Mini controls overflowed their viewport');
     await screenshot(app,mini,'mini-high-contrast');
-    console.log('PASS: matching light/dark control states and form, keyboard focus, high contrast in both themes, reduced motion and largest text in Mini.');
+    console.log('PASS: light/dark controls, composer pointer and keyboard focus with forced colors, high contrast, reduced motion and largest text in Mini.');
   } finally {
     if (app) await app.close();
     const target = await fs.realpath(profile);

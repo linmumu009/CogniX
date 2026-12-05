@@ -1341,6 +1341,16 @@ function wire() {
     syncSend();renderMentions();save();
   }
   const prompt = $('prompt');
+  const composer = $('composer');
+  // Chromium treats editable fields as focus-visible even after a pointer click.
+  document.addEventListener('pointerdown',() => {
+    composer.dataset.pointerFocus = '';
+  },{capture:true,passive:true});
+  document.addEventListener('keydown',event => {
+    if (!event.isComposing && (event.target !== prompt || event.key === 'Tab' || event.key === 'F6')) {
+      delete composer.dataset.pointerFocus;
+    }
+  },{capture:true});
   prompt.addEventListener('compositionstart',() => {
     clearTimeout(compositionReset);
     committingPrompt = false;
@@ -1360,7 +1370,7 @@ function wire() {
   prompt.addEventListener('input',event => {
     if (!composingChatId && !event.isComposing) updateDraft();
   });
-  $('composer').addEventListener('submit',e=>{
+  composer.addEventListener('submit',e=>{
     e.preventDefault();
     if ((!composingChatId && !committingPrompt) || activeIn(selected()?.id)) void send();
   });

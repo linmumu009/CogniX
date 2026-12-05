@@ -1,0 +1,220 @@
+/* Shared settings surfaces use the desktop palette and keep status beside its action. */
+#modal[data-surface=settings] {
+  max-height: min(86vh, 790px);
+  scroll-padding-block: 64px 65px;
+}
+#modal[data-surface=settings] .modal-head {
+  position: sticky;
+  z-index: 4;
+  top: 0;
+  background: var(--work-raised);
+}
+#modal[data-surface=settings]:has(.desktop-preferences) {width: min(790px, calc(100% - 24px))}
+#modal[data-surface=settings]:has(.settings-account, .account-usage, .settings-setup, .settings-maintenance, .privacy-panel) {
+  width: min(636px, calc(100% - 24px));
+}
+.settings-feedback {
+  margin: 0;
+  padding: 7px 10px;
+  color: var(--ink);
+  background: var(--work-quiet);
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  font-size: .88rem;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+.settings-feedback:empty {display: none}
+.settings-feedback[data-state=busy] {border-inline-start: 3px solid var(--teal)}
+.settings-feedback[data-state=success] {background: var(--work-selected); border-color: var(--teal)}
+.settings-feedback:is([data-state=error],[data-error=true]),
+.connection-preview[data-state=error] {
+  color: var(--danger-fg, #8d4228);
+  border-color: currentColor;
+  background: var(--danger-bg, #fff3ed);
+}
+#modal[data-surface=settings] .modal-input[aria-invalid=true] {border-color: var(--danger-fg, #8d4228)}
+.desktop-preferences {grid-template-columns: minmax(138px, 27%) minmax(0, 1fr)}
+.preference-nav {z-index: 3;display: grid;gap: 4px}
+.preference-nav-item {
+  display: flex;
+  align-items: center;
+  min-height: 33px;
+  gap: 8px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.preference-nav-item svg, .settings-link-row svg {width: 16px; height: 16px; flex: none}
+.preference-nav-item[aria-current=location] {
+  color: var(--ink);
+  background: var(--work-selected);
+  box-shadow: inset 2px 0 var(--teal);
+  font-weight: 650;
+}
+.preference-content {padding: 16px 20px 19px}
+.preference-group {scroll-margin-top: 12px}
+.preference-group + .preference-group {margin-top: 24px}
+.preference-group h3 {font-size: 1.1rem}
+.preference-select {max-width: 100%;width: min(100%, 15rem);justify-self: end}
+.preference-row {min-height: 43px}
+.desktop-preferences > .settings-feedback:not(:empty) {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  grid-column: 1 / -1;
+  border-radius: 0;
+  border-width: 1px 0 0;
+  padding-inline: 16px;
+}
+.settings-link-grid {
+  display: grid;
+  gap: 3px;
+  padding: 3px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+}
+.settings-link-row {
+  display: flex;
+  align-items: center;
+  min-height: 37px;
+  gap: 10px;
+  padding: 7px 9px;
+  border-radius: 6px;
+  text-align: start;
+}
+.settings-link-row:hover {background: var(--work-hover)}
+.settings-link-row span {flex: 1; overflow-wrap: anywhere}
+.settings-link-row svg {color: var(--muted)}
+.settings-switch {
+  appearance: none;
+  display: grid;
+  align-items: center;
+  width: 35px;
+  height: 20px;
+  margin: 0;
+  padding: 2px;
+  background: var(--work-quiet);
+  border: 1px solid var(--muted);
+  border-radius: 20px;
+  cursor: pointer;
+}
+.settings-switch::before {
+  content: '';
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--muted);
+}
+.settings-switch:checked {background: var(--action-bg); border-color: var(--action-bg)}
+.settings-switch:checked::before {justify-self: end; background: var(--action-fg)}
+.settings-switch:disabled {opacity: .58; cursor: default}
+@media (forced-colors: active) {
+  .settings-switch {appearance: auto;width: auto;height: auto}
+  .settings-switch::before {content: none}
+  .preference-nav-item[aria-current=location] {outline: 1px solid Highlight;outline-offset: -1px}
+}
+.connection-nav {min-width: 0}
+.connection-nav-item {border-radius: 8px}
+.connection-preview {
+  padding: 7px 9px;
+  background: var(--work-quiet);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  margin-bottom: 9px;
+}
+.connection-model-list:has(.connection-model) {
+  background: var(--work-quiet);
+  padding: 7px 9px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+.connection-form .connection-model {margin-bottom: 2px}
+.connection-form .connection-model-caps {margin-bottom: 7px}
+.connection-form .connection-model-caps:last-child {margin-bottom: 0}
+.connection-save {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  margin-top: 8px;
+  padding: 8px 0 3px;
+  border-top: 1px solid var(--line);
+  background: var(--work-raised);
+}
+.connection-save .settings-feedback {flex: 1 1 185px; margin: 0}
+.connection-save .dialog-actions {margin: 0 0 0 auto;flex-wrap: wrap}
+.settings-account-intro {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 11px;
+  margin-bottom: 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--work-quiet);
+}
+.settings-account-intro p {margin: 0}
+.settings-account-icon {display: grid; place-items: center; flex: none; width: 32px; height: 32px;color: var(--teal)}
+.settings-account-icon svg {width: 22px;height: 22px}
+.settings-account > .library-link {margin-top: 6px}
+.settings-account-empty {font-size: .9rem;color: var(--muted);margin: 0 0 12px}
+.chatgpt-accounts {display: grid;gap: 8px;margin-bottom: 9px}
+.chatgpt-profile {padding: 11px;border: 1px solid var(--line);border-radius: 9px}
+.settings-account-identity {display: flex;flex-wrap: wrap;align-items: center;gap: 5px 9px}
+.settings-account-identity h3 {flex: 1 1 190px;margin: 0}
+.chatgpt-profile .connection-links {justify-content: space-between;align-items: start;margin-bottom: 0}
+.chatgpt-profile .dialog-option {width: auto}
+.settings-account-options {border: 1px solid var(--line);border-radius: 7px}
+.settings-account-options summary {
+  cursor: pointer;
+  padding: 7px 9px;
+  color: var(--ink);
+}
+.settings-account-menu {display: grid;gap: 2px;padding: 0 4px 4px}
+.settings-account-menu button {padding: 7px 8px}
+.settings-account :is(.dialog-actions,.connection-confirm) {flex-wrap: wrap}
+.settings-account .connection-confirm {background: var(--work-quiet);padding: 9px;border-radius: 7px}
+.account-usage {display: grid;gap: 6px}
+.account-usage h3 {font-size: 1.05rem;margin: 0 0 5px;overflow-wrap: anywhere}
+.account-usage > .provider-detail {padding: 6px 9px;border: 1px solid var(--line);border-radius: 6px;margin: 0;color: var(--ink)}
+.account-usage meter {width: 100%;height: 12px;display: block;accent-color: var(--teal)}
+.account-usage .modal-note {margin: 2px 0 0}
+.settings-setup :is(.connection-links,.dialog-actions) {gap: 6px;flex-wrap: wrap}
+.settings-setup .connection-links {justify-content: start;margin: 5px 0 10px}
+.settings-setup .provider-detail {overflow-wrap: anywhere}
+.settings-maintenance .maintenance-section:not(:first-child), .privacy-panel section {
+  margin-top: 9px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 11px;
+}
+.settings-maintenance .maintenance-status:not(:empty), .privacy-panel .privacy-status:not(:empty) {margin: 6px 0}
+.privacy-panel > .privacy-status:not(:empty) {position: sticky;bottom: 0;z-index: 2}
+.privacy-panel > .dialog-btn:first-child {justify-self: start}
+@media (max-width: 650px) {
+  .desktop-preferences {display: block}
+  .preference-nav {
+    position: sticky;
+    top: 56px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2px;
+    padding: 5px 7px;
+    border-inline-end: 0;
+    border-bottom: 1px solid var(--line);
+  }
+  .preference-nav-item {width: auto;padding: 5px 6px;min-height: 28px}
+  .preference-content {padding: 12px}
+  .preference-group {scroll-margin-top: 73px}
+}
+@media (max-width: 470px) {
+  .connection-settings .connection-pair {grid-template-columns: minmax(0,1fr);gap: 0}
+  .connection-settings .connection-model {grid-template-columns: minmax(0,1fr) auto}
+  .connection-model code {grid-column: 1 / -1}
+  .connection-save {position: static}
+  .preference-nav {position: static}
+  .preference-group {scroll-margin-top: 8px}
+}

@@ -148,6 +148,13 @@
 - **CogniX 实测**。浅色 1240×820 中，从空列表进入有真实待审批事项的列表。用键盘打开运行、按 Esc 返回并检查选中筛选与运行行焦点。处理请求后返回，焦点回到原筛选，运行可在「已结束」找到。在深色 740×610、130% 界面字号下测试单次与每周字段切换，提交无效时区后检查错误、焦点和原表单，再改正保存。暂停与启用会更新状态筛选和下次执行，手动执行记录可以打开原回答。任务借助官方 Codex 和本机受控端点，审批卡沿用 V12。
 - **复跑**。执行 `node scripts/verify-task-center.cjs --visual`，截图位于 `build/visual-v17/`。计划定时、恢复、供应商变化和签名 Webhook 可使用原有测试复跑。解锁验收使用 Electron 模拟系统事件，物理锁屏、休眠和参考应用线上账号需另行验证。[V17 界面验收](../scripts/verify-task-center.cjs) · [计划验收](../scripts/verify-schedules.cjs) · [Webhook 验收](../scripts/verify-schedule-webhook.cjs)
 
+### V18 设置、账号与连接表单
+
+- **参考证据**。本机 ChatGPT 26.1123.13983.0 的附带演示实见侧栏底部设置入口。Windows 包的 `codex.commandMenuTitle.settings`、`codex.commandMenuTitle.logOut`、`settings.account.plan.help`、`settings.appearance.customAccent.syncError`、`settings.dataControls.archivedChats.deleteError` 和 `settings.general.openLinkInTargetPreference.saveError` 提供设置、退出及保存状态的入口线索。登录后参考客户端的具体画面、真实套餐额度、组织权限、地区和插件条件未采样。Windows 原生高对比度主题与实际读屏设备需另验。
+- **CogniX 设置与供应商实测**。独立 Electron 档案的浅色宽窗为 1240×800、100%。用键盘切换分类，核对当前分类和目标标题焦点。修改通知开关并保存，再输入无效快捷键，检查错误可见。供应商表单验证不允许的 API 地址、协议对应的请求地址、目录 401、修复密钥后查找和选择模型，以及保存后密钥留空、ID 只读和当前项焦点。深色窄窗为 750×590、130%，检查供应商、隐私开关、更新失败后重试、匿名诊断和返回设置焦点。保存后可从 V05 的选择器区分两个供应商的同名模型。「配置聊天连接」另用官方 Codex 对本机测试端点实际发出消息。
+- **CogniX 账号与数据实测**。使用真实回环监听器模拟授权拒绝并验证取消。本机合成授权夹具验证登录成功、模型刷新、重新授权、取消和确认断开、当前账号徽标和 Esc 关闭菜单。现有 ChatGPT 应用授权的未知额度照实显示。数值及重置时间使用专用渲染夹具验证。更新失败和恢复使用受控响应，诊断使用真实本地检查。独立档案另回归导出、导入、恢复和重启。深色高对比度下抽测主题选择框，文字与背景对比度达到 7:1。套餐权益、远端撤销和付费余额仍需对应账号验证。
+- **复跑**。在现有 Electron 运行时，使用 `node scripts/verify-settings-ui.cjs --visual` 和 `node scripts/verify-chatgpt.cjs --visual`。实机截图位于 `build/visual-v18/`。首次连接和隐私数据保留各自的回归命令。[V18 设置与表单](../scripts/verify-settings-ui.cjs) · [账号验收](../scripts/verify-chatgpt.cjs) · [首次连接](../scripts/verify-first-connection.cjs) · [隐私与数据](../scripts/verify-privacy-data.cjs)
+
 ## 跨部分验收
 
 | 连续场景 | 每个部分负责的画面 |

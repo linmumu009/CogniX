@@ -183,8 +183,8 @@ window.CognixMaintenance = (() => {
 
   function open() {
     openModal(t('帮助与诊断','Help and diagnostics'),body => {
-      const root = element('div','maintenance');body.append(root);
-      root.append(action(t('返回桌面设置','Back to desktop settings'),() => $('desktopSettings').click()));
+      const root = element('div','maintenance settings-maintenance');body.append(root);
+      root.append(action(t('返回桌面设置','Back to desktop settings'),() => window.CognixPreferences.open('preferencesMaintenance')));
       const about = section(root,t('客户端与更新','Client and updates'));
       const identity = desc('');identity.id='clientVersion';about.append(identity);
       let desktop,checked,previewed;
@@ -196,15 +196,18 @@ window.CognixMaintenance = (() => {
         desktop=info;drawIdentity(info);
       }).catch(()=>{identity.textContent=t('无法读取当前版本。','Could not read the client version.');});
       const update = outcomes(about);
+      update.classList.add('settings-feedback');
       const drawCheck = result => {
+        const failed = ['offline','unavailable','invalid','limited'];
+        update.dataset.state=[result.release,result.source].every(item => failed.includes(item.state)) ? 'error' : 'info';
         update.replaceChildren(element('span','',t('GitHub 稳定发布','GitHub stable release')+' · '+updateLabel(result.release,'release')),
           element('span','',t('main 源码','Source on main')+' · '+updateLabel(result.source,'source')));
       };
       const check = action(t('检查更新','Check for updates'),async () => {
-        check.disabled=true;checked=null;update.textContent=t('正在检查 GitHub。','Checking GitHub.');
+        check.disabled=true;checked=null;update.dataset.state='busy';update.textContent=t('正在检查 GitHub。','Checking GitHub.');
         try {
           checked=await client().check();drawCheck(checked);
-        } catch {update.textContent=t('检查更新失败，请重试。','Update check failed. Try again.');}
+        } catch {update.dataset.state='error';update.textContent=t('检查更新失败，请重试。','Update check failed. Try again.');}
         finally {check.disabled=false;}
       },'checkClientUpdate');
       about.append(check,action(t('查看发布页','View releases'),()=>external(project+'/releases')),
@@ -218,17 +221,18 @@ window.CognixMaintenance = (() => {
       report.id='diagnosticPreview';report.readOnly=true;report.hidden=true;
       report.setAttribute('aria-label',t('诊断预览','Diagnostic preview'));report.spellcheck=false;
       const feedback = outcomes(diagnostics);
+      feedback.classList.add('settings-feedback');
       let generation = 0;
       const preview = action(t('预览或刷新诊断','Preview or refresh diagnostics'),async () => {
         const sequence=++generation;
         preview.disabled=true;copy.disabled=true;
-        feedback.textContent=t('正在检测本机 CLI。','Checking local CLIs.');
+        feedback.dataset.state='busy';feedback.textContent=t('正在检测本机 CLI。','Checking local CLIs.');
         try {
           const data=await client().report();
           if (sequence !== generation || !root.isConnected) return;
           previewed=data;report.value=formatReport(data);report.hidden=false;copy.disabled=false;
-          feedback.textContent=t('诊断预览已就绪。','Diagnostic preview ready.');
-        } catch {feedback.textContent=t('诊断读取失败，请重试。','Could not read diagnostics. Try again.');}
+          feedback.dataset.state='success';feedback.textContent=t('诊断预览已就绪。','Diagnostic preview ready.');
+        } catch {feedback.dataset.state='error';feedback.textContent=t('诊断读取失败，请重试。','Could not read diagnostics. Try again.');}
         finally {if (sequence===generation) preview.disabled=false;}
       },'previewDiagnostics');
       const copy = action(t('复制已预览的诊断','Copy previewed diagnostics'),async () => {
@@ -243,7 +247,7 @@ window.CognixMaintenance = (() => {
         if (previewed) report.value=formatReport(previewed);
       };
       connectionRepair(root,()=>{if (!report.hidden && root.isConnected) preview.click();});
-    });
+    },{surface:'settings'});
   }
   return {open,welcome};
 })();

@@ -33,16 +33,16 @@
 
   // Reuse controls across saves. Remote changes must preserve keyboard focus,
   // the open select and an unsubmitted accelerator in this window.
-  function open() {
+  function open(returnTo) {
     openModal(t('桌面设置','Desktop settings'),body => {
       const panel = element('div','desktop-preferences');
       const sections = element('nav','preference-nav');
       const content = element('div','preference-content');
       const updates = [];
-      const status = element('p','connection-status');
+      const status = element('p','connection-status settings-feedback');
       status.setAttribute('role','status');
       status.setAttribute('aria-live','polite');
-      panel.append(sections,content);
+      panel.append(sections,content,status);
       body.append(panel);
       updates.push(() => sections.setAttribute('aria-label',t('设置分类','Settings sections')));
       let changeNumber = 0, shortcutEdited = false;
@@ -50,28 +50,44 @@
         updates.push(() => {node.textContent = t(zh,en);});
         return node;
       }
-      function group(zh,en) {
+      function group(zh,en,icon) {
         const section = element('section','preference-group');
         const title = translate(element('h3'),zh,en);
         title.tabIndex = -1;
-        const shortcut = translate(button('','preference-nav-item',() => {
+        const shortcut = button('','preference-nav-item',() => {
           title.focus({preventScroll:true});
           section.scrollIntoView({block:'start'});
-        }),zh,en);
+        });
+        section.id = 'settings-section-' + sections.children.length;
+        shortcut.setAttribute('aria-controls',section.id);
+        shortcut.append(CognixIcon(icon),translate(element('span'),zh,en));
+        section.addEventListener('focusin',() => {
+          for (const item of sections.children) {
+            if (item === shortcut) item.setAttribute('aria-current','location');
+            else item.removeAttribute('aria-current');
+          }
+        });
         sections.append(shortcut);
         section.append(title); content.append(section);
         return section;
       }
       async function saveSetting(patch) {
         const number = ++changeNumber;
-        status.textContent = '';
+        status.dataset.state = 'busy';
+        status.textContent = t('正在保存设置…','Saving settings…');
         try {
           const saved = await desktop().update(patch);
           apply(saved);
-          if (number === changeNumber) status.textContent = t('桌面设置已保存。','Desktop settings saved.');
+          if (number === changeNumber) {
+            status.dataset.state = 'success';
+            status.textContent = t('桌面设置已保存。','Desktop settings saved.');
+          }
         } catch (error) {
-          if (number === changeNumber) status.textContent = t(String(error?.message || error)
-            .replace(/^Error invoking remote method '[^']+': (Error: )?/, ''));
+          if (number === changeNumber) {
+            status.dataset.state = 'error';
+            status.textContent = t(String(error?.message || error)
+              .replace(/^Error invoking remote method '[^']+': (Error: )?/, ''));
+          }
         } finally {
           if (Object.hasOwn(patch,'hotkey')) shortcutEdited = false;
           if (panel.isConnected) updateForm?.();
@@ -91,19 +107,19 @@
         row.append(label,select); section.append(row);
       }
       const system = ['system','跟随系统','Use system setting'];
-      const appearance = group('外观与阅读','Appearance and reading');
+      const appearance = group('外观与阅读','Appearance and reading','settings');
       choice(appearance,'theme','主题','Theme',[system,['light','浅色','Light'],['dark','深色','Dark']],'system');
       choice(appearance,'fontSize','界面字号','Interface text size',[
         ['small','较小','Small'],['standard','标准','Standard'],['large','大','Large'],['extra-large','特大','Extra large'],
       ],'standard');
       choice(appearance,'contrast','对比度','Contrast',[system,['standard','标准','Standard'],['high','高对比度','High contrast']],'system');
       choice(appearance,'motion','动效','Motion',[system,['full','开启动效','Full motion'],['reduced','减少动效','Reduced motion']],'system');
-      const input = group('语言与输入','Language and input');
+      const input = group('语言与输入','Language and input','chat');
       choice(input,'language','界面语言','Interface language',[system,['zh-CN','简体中文','简体中文'],['en','English','English']],'zh-CN');
       choice(input,'sendKey','发送键','Send messages with',[
         ['enter','Enter 发送','Enter to send'],['ctrl-enter','Ctrl+Enter 发送','Ctrl+Enter to send'],
       ],'enter');
-      const shell = group('快捷键与系统入口','Shortcuts and desktop');
+      const shell = group('快捷键与系统入口','Shortcuts and desktop','terminal');
       const keys = element('dl','preference-keys');
       for (const [label,english,key] of [
         ['新建对话','New chat','Ctrl+Shift+O'],['阅读最新回复','Read latest reply','F6'],
@@ -140,7 +156,8 @@
         const copy = element('span');
         const caption = translate(element('strong'),zh,en);
         const hint = element('small');hint.id = 'pref-hint-'+key;
-        const toggle = element('input');toggle.type = 'checkbox'; toggle.dataset.setting = key;
+        const toggle = element('input','settings-switch');toggle.type = 'checkbox'; toggle.dataset.setting = key;
+        toggle.setAttribute('role','switch');
         toggle.id = 'pref-'+key; row.htmlFor = toggle.id;
         toggle.setAttribute('aria-describedby',hint.id);
         toggle.onchange = () => saveSetting({[key]:toggle.checked});
@@ -158,23 +175,39 @@
         ['all','全部任务通知','All task events'],['attention','待处理与失败','Actions and failures'],
       ],'all');
       updates.push(() => {$('pref-notificationLevel').disabled = !current.notifications;});
-      const data = group('数据控制','Data controls');
+      const account = group('账号与连接','Accounts and connections','sliders');
+      const links = element('div','settings-link-grid');
+      function link(id,zh,en,icon,open) {
+        const control = button('','settings-link-row',open);
+        control.id = id;
+        control.append(CognixIcon(icon),translate(element('span'),zh,en),CognixIcon('chevron-right'));
+        links.append(control);
+      }
+      if (api?.providers) link('preferencesProviders','模型供应商','Model providers','layers',
+        () => openProviderSettings(() => open('preferencesProviders')));
+      if (api?.chatgpt) link('preferencesAccounts','Codex · ChatGPT 账号','Codex · ChatGPT account','assistant',() =>
+        CognixChatGPT.open(async () => {await refreshProviderConnections();render();},{back:() => open('preferencesAccounts')}));
+      if (api?.accountUsage && selected()) link('preferencesUsage','账号、套餐与额度','Account, plan and limits','list',() => {
+        const {harness,providerId,id:chatId}=selected();
+        CognixAccountUsage.open({harness,providerId,chatId},{back:() => open('preferencesUsage')});
+      });
+      account.append(links);
+      const data = group('数据控制','Data controls','lock');
       const privacy = translate(button('','dialog-btn',() => window.CognixPrivacy.open()),
         '隐私与数据','Privacy and data');
       privacy.id = 'preferencesPrivacy'; data.append(privacy);
-      const support = group('客户端维护','App maintenance');
+      const support = group('客户端维护','App maintenance','refresh');
       const maintenance = translate(button('','dialog-btn',() => window.CognixMaintenance.open()),
         '帮助与诊断','Help and diagnostics');
       maintenance.id = 'preferencesMaintenance';support.append(maintenance);
-      content.append(status);
       updateForm = () => {
         if (!panel.isConnected) {updateForm = null;return;}
         $('modalTitle').textContent = t('桌面设置','Desktop settings');
         for (const update of updates) update();
       };
       updateForm();
-    });
-    $('pref-theme').focus();
+    },{surface:'settings'});
+    ($(returnTo) || $('pref-theme')).focus();
   }
   window.CognixPreferences = {open,apply,get current() {return current;}};
 })();

@@ -33,18 +33,19 @@ window.CognixFirstConnection = (() => {
       model:current?.model || '',providerRevision:current?.providerRevision || ''};
     openModal(t('配置聊天连接','Set up a chat connection'),body => {
       const temporary = window.CognixPrivacy?.settings.historyEnabled === false;
-      const panel = element('section','maintenance');
+      const panel = element('section','maintenance settings-setup');
       const harness = element('select','modal-input');
       harness.id = 'setupHarness';
       for (const p of providers) harness.append(optionFor(p.id,p.name));
       harness.value = draft.harness;
       const cli = element('p','provider-detail'), install = element('div','connection-links');
       const choose = element('div'), links = element('div','connection-links');
-      const stateLabel = element('p','provider-detail'); stateLabel.setAttribute('role','status');
+      const stateLabel = element('p','provider-detail settings-feedback'); stateLabel.setAttribute('role','status');
+      function report(message,state = 'info') {stateLabel.dataset.state=state;stateLabel.textContent=message;}
       const test = button(t('发送测试请求','Send test request'),'dialog-btn',() => perform(async () => {
-        stateLabel.textContent = t('正在等待模型回复…','Waiting for a reply…');
+        report(t('正在等待模型回复…','Waiting for a reply…'),'busy');
         await api.providers.test({...draft,useCliConfig:!draft.providerId});
-        stateLabel.textContent = t('已收到模型回复。可以开始聊天。','Model replied. You can start chatting.');
+        report(t('已收到模型回复。可以开始聊天。','Model replied. You can start chatting.'),'success');
       }));
       const finish = button(temporary ? t('开始临时聊天','Start a temporary chat') : t('保存并开始聊天','Save and start chatting'),'dialog-btn primary',() => perform(async () => {
         await useRoute(draft);
@@ -65,13 +66,20 @@ window.CognixFirstConnection = (() => {
         test.disabled = !detected || !valid || busy;
         finish.disabled = test.disabled || (temporary && !draft.providerId);
       }
-      function setBusy(value) { busy=value; panel.inert=value; buttons(); }
+      function setBusy(value) { busy=value; panel.inert=value; panel.setAttribute('aria-busy',String(value));buttons(); }
       async function perform(work) {
         if (busy) return;
+        const focus = document.activeElement;
         setBusy(true);
         try { await work(); }
-        catch (error) { stateLabel.textContent = providerError(error); }
-        finally { setBusy(false); }
+        catch (error) { report(providerError(error),'error'); }
+        finally {
+          setBusy(false);
+          if (panel.isConnected && panel.contains(focus) &&
+              [document.body,$('modal'),$('closeModal')].includes(document.activeElement)) {
+            (focus.isConnected ? focus : harness).focus();
+          }
+        }
       }
       function currentRoute() {
         const info = availability.get(draft.harness);
@@ -80,16 +88,16 @@ window.CognixFirstConnection = (() => {
         install.replaceChildren(); links.replaceChildren(); choose.replaceChildren();
         if (!detected) {
           const get = button(t('获取官方 CLI','Get official CLI'),'login-btn',() => perform(async () => {
-            stateLabel.textContent = t('正在安装官方 CLI…','Installing the official CLI…');
+            report(t('正在安装官方 CLI…','Installing the official CLI…'),'busy');
             await api.installHarness(draft.harness,'install'); await detect();
-            if (panel.isConnected) {stateLabel.textContent='';currentRoute();}
+            if (panel.isConnected) {report('');currentRoute();}
           }));
           install.append(get);
         }
         install.append(button(t('重新检测','Check again'),'login-btn',() => perform(load)));
         if (detected) links.append(button(t('打开官方 CLI 登录','Sign in through the official CLI'),'login-btn',() => perform(async () => {
           await api.openHarnessLogin(draft.harness);
-          stateLabel.textContent=t('请在官方 CLI 中完成登录，再回到这里测试。','Finish sign-in in the official CLI, then return here to test.');
+          report(t('请在官方 CLI 中完成登录，再回到这里测试。','Finish sign-in in the official CLI, then return here to test.'));
         })));
         links.append(button(t('添加或编辑供应商','Add or edit a provider'),'login-btn',() => {
           const before = new Set(connectionCatalog.providers.map(row => row.id));
@@ -112,14 +120,14 @@ window.CognixFirstConnection = (() => {
           if (!selection.providerId) draft.model=nativeModel.value.trim();
           valid = selection.providerId ? Boolean(selection.model && chatConnection(selection.providerId)) :
             !draft.model || /^[a-zA-Z0-9][a-zA-Z0-9_./:@+-]{0,255}$/.test(draft.model);
-          stateLabel.textContent = temporary && !selection.providerId
+          report(temporary && !selection.providerId
             ? t('临时聊天需要选择供应商连接或 ChatGPT 账号。','Select a provider connection or ChatGPT account for Temporary Chat.')
-            : t('当前选择尚未测试。','This selection has not been tested.');buttons();
+            : t('当前选择尚未测试。','This selection has not been tested.'));buttons();
         },draft.providerRevision);
         nativeModel.oninput = () => {
           draft.model=nativeModel.value.trim();
           valid = !draft.model || /^[a-zA-Z0-9][a-zA-Z0-9_./:@+-]{0,255}$/.test(draft.model);
-          stateLabel.textContent=t('当前选择尚未测试。','This selection has not been tested.');buttons();
+          report(t('当前选择尚未测试。','This selection has not been tested.'));buttons();
         };
         choose.append(picker.container,field);buttons();
       }
@@ -133,7 +141,7 @@ window.CognixFirstConnection = (() => {
         currentRoute();
       };
       buttons(); void perform(load);
-    });
+    },{surface:'settings'});
   }
   document.addEventListener('cognix:preferences',() => {if (typeof ready !== 'undefined' && ready) sync();});
   return {open,sync};

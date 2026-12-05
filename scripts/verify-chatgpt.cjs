@@ -43,6 +43,21 @@ async function verify() {
     await win.locator('#connections').click();
     await win.locator('#manageChatGPT').click();
     const modal = win.locator('#modal');
+    const accountActions = modal.locator('.settings-account-options summary');
+    async function capture(name) {
+      if (!process.argv.includes('--visual')) return;
+      await win.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+      const directory = path.join(root,'build','visual-v18');
+      await fs.mkdir(directory,{recursive:true});
+      const window = await app.browserWindow(win);
+      try {
+        await window.evaluate(async (win,file) => {
+          const image = await win.webContents.capturePage(undefined,{stayHidden:true,stayAwake:true});
+          if (image.isEmpty()) throw new Error('Empty account capture');
+          await process.getBuiltinModule('node:fs/promises').writeFile(file,image.toPNG());
+        },path.join(directory,name+'.png'));
+      } finally {await window.dispose();}
+    }
     await expect(modal).toContainText('Codex · ChatGPT 账号');
     const start = modal.getByRole('button', {name:/Continue with ChatGPT/});
     const cancel = modal.getByRole('button', {name:'取消登录', exact:true});
@@ -55,6 +70,8 @@ async function verify() {
     await start.click();
     await expect(cancel).toBeVisible();
     await expect(start).toBeDisabled();
+    await expect(cancel).toBeFocused();
+    await capture('05-account-awaiting-approval');
     const first = await external(1);
     assert.equal(first.origin + first.pathname, 'https://auth.openai.com/api/accounts/authorize');
     const query = first.searchParams;
@@ -75,6 +92,7 @@ async function verify() {
     assert.equal((await fetch(callback)).status, 200);
     await expect(status).toContainText('授权未完成');
     await expect(start).toBeEnabled();
+    await expect(start).toBeFocused();
     await expect(cancel).toBeHidden();
 
     await start.click();
@@ -126,15 +144,24 @@ async function verify() {
     await expect(modal).toContainText('fixture@example.test');
     await expect(modal).toContainText('测试工作区');
     await expect(modal).toContainText('当前账号 · 1 个模型');
+    await accountActions.press('Enter');
+    await expect(button('重新授权')).toBeVisible();
+    await accountActions.press('Escape');
+    await expect(button('重新授权')).toBeHidden();
+    await expect(accountActions).toBeFocused();
+    await accountActions.press('Enter');
+    await capture('06-account-actions');
     await button('账号、套餐与额度').click();
     const usage = modal.locator('.account-usage');
     await expect(usage).toContainText('ChatGPT 应用授权');
     await expect(usage).toContainText('工作区　测试工作区');
     await expect(usage).toContainText('套餐　未知');
     await expect(usage).toContainText('可用额度　未知');
+    await capture('07-usage-unknown');
     await button('在官方后台查看').click();
     assert.equal((await external(3)).href,'https://chatgpt.com/settings/usage');
     await button('返回').click();
+    await accountActions.click();
     await button('刷新模型').click();
     await expect(modal).toContainText('当前账号 · 2 个模型');
     await modal.getByRole('combobox').selectOption('account-b');
@@ -154,6 +181,14 @@ async function verify() {
 
     await win.locator('#connections').click();
     await win.locator('#manageChatGPT').click();
+    await accountActions.click();
+    await button('重新授权').click();
+    await expect(status).toContainText('已连接 ChatGPT 账号');
+    await expect(modal).toContainText('当前账号 · 1 个模型');
+    await accountActions.click();
+    await button('断开连接').click();
+    await button('取消').click();
+    await expect(accountActions).toBeFocused();
     await button('断开连接').click();
     await button('确认断开').click();
     await expect(status).toContainText('账号已断开');
@@ -162,6 +197,7 @@ async function verify() {
     assert.equal(disconnected.accounts[0].models.length, 0);
     assert.equal(disconnected.active, null);
     await expect(button('重新授权')).toBeVisible();
+    await capture('08-account-disconnected');
     assert.deepEqual(errors, []);
     console.log('PASS: Windows Electron ChatGPT sign-in, usage link, loopback denial/cancellation; synthetic account authorization, catalog refresh, switch a provider-selected draft to account model and revision, disconnect.');
   } finally {

@@ -30,26 +30,29 @@ window.CognixAccountUsage = (() => {
     if (!client) return;
     openModal(uiText('账号、套餐与额度','Account, plan and limits'),body => {
       const details = element('div','account-usage');
-      details.setAttribute('role','status');
+      const status = element('p','settings-feedback');
+      status.setAttribute('role','status');
+      const report = (message,state = 'info') => {status.dataset.state=state;status.textContent=message;};
       const refresh = button(uiText('刷新','Refresh'),'dialog-btn',load);
       const actions = element('div','dialog-actions');
       if (back) actions.append(button(uiText('返回','Back'),'dialog-btn',back));
       actions.append(refresh);
-      body.append(details,actions);
+      body.append(status,details,actions);
       let busy = false;
       function field(parent, label, value) {
         const p = element('p','provider-detail');
         p.append(element('strong','',label+'　'),document.createTextNode(value ?? uiText('未知','Unknown')));
-        parent.append(p);
+        parent.append(p);return p;
       }
       async function load() {
         if (busy) return;
         busy = true; refresh.disabled = true;
-        details.textContent = uiText('正在读取账号与额度…','Reading account and limits…');
+        report(uiText('正在读取账号与额度…','Reading account and limits…'),'busy');
         try {
           const result = await client.read(selection);
           if (!body.contains(details)) return;
           details.replaceChildren(element('h3','',result.name));
+          report('');
           const origin = {native:['CLI 原生配置','Native CLI configuration'],siwc:['ChatGPT 应用授权','ChatGPT app authorization'],
             provider:['供应商 API 连接','Provider API connection']};
           field(details,uiText('来源','Source'),uiText(...origin[result.source]));
@@ -64,7 +67,10 @@ window.CognixAccountUsage = (() => {
             const period = row.period === 'primary' ? uiText('主要窗口','Primary window') : uiText('次要窗口','Secondary window');
             const scope = [row.bucket,period,row.durationMins && uiText('{n} 分钟','{n} min',{n:row.durationMins})].filter(Boolean).join(' · ');
             const used = uiText('已使用 {n}%','{n}% used',{n:row.usedPercent});
-            field(details,scope,row.resetsAt ? used+' · '+uiText('重置时间','Resets')+' '+formats(row.resetsAt) : used);
+            const window = field(details,scope,row.resetsAt ? used+' · '+uiText('重置时间','Resets')+' '+formats(row.resetsAt) : used);
+            const meter = element('meter');
+            meter.max = 100;meter.value = row.usedPercent;meter.setAttribute('aria-label',scope);
+            window.append(meter);
           }
           for (const row of result.credits) {
             const credit = row.unlimited ? uiText('无限','Unlimited') : row.balance ??
@@ -84,14 +90,14 @@ window.CognixAccountUsage = (() => {
           if (result.usagePage && client.openPage) {
             details.append(button(uiText('在官方后台查看','Open provider dashboard'),'library-link',async () => {
               try {await client.openPage(result.usagePage);}
-              catch (error) {details.append(element('p','provider-detail',providerError(error)));}
+              catch (error) {report(providerError(error),'error');}
             }));
           }
-        } catch (error) {details.textContent = providerError(error);}
+        } catch (error) {report(providerError(error),'error');}
         finally {busy = false;refresh.disabled = false;}
       }
       load();
-    });
+    },{surface:'settings'});
   }
   return {open,button:selection => button(uiText('账号、套餐与额度','Account, plan and limits'),'login-btn',() => open(selection))};
 })();

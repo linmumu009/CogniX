@@ -50,7 +50,7 @@ window.CognixPrivacy = (() => {
     openModal(uiText(zh,en),body => {
       label($('modalTitle'),zh,en);
       const root = element('div','privacy-panel');
-      const status = element('p','privacy-status');
+      const status = element('p','privacy-status settings-feedback');
       status.setAttribute('role','status');
       status.setAttribute('aria-live','polite');
       root.append(status); body.append(root);
@@ -58,11 +58,16 @@ window.CognixPrivacy = (() => {
       function busy(fn) {
         return async () => {
           if (pending) return;
+          const focused = document.activeElement;
           pending=true;root.inert=true;root.setAttribute('aria-busy','true');
           labels.delete(status); status.dataset.error='false'; status.textContent='';
           try {await fn();}
           catch (error) {report(status,error);}
-          finally {pending=false;root.inert=false;root.removeAttribute('aria-busy');}
+          finally {
+            pending=false;root.inert=false;root.removeAttribute('aria-busy');
+            if (root.isConnected && root.contains(focused) && document.activeElement === document.body)
+              focused.focus();
+          }
         };
       }
       function group(title,english) {
@@ -71,7 +76,7 @@ window.CognixPrivacy = (() => {
         root.insertBefore(part,status); return part;
       }
       build({root,status,busy,group});
-    });
+    },{surface:'settings'});
   }
   const note = (zh,en) => label(element('p','modal-note'),zh,en);
   function whileOpen(root,event,update) {
@@ -242,6 +247,7 @@ window.CognixPrivacy = (() => {
   }
   function open(message='') {
     panel('隐私与数据','Privacy and data',({root,status,busy,group}) => {
+      root.prepend(action('返回桌面设置','Back to desktop settings',() => window.CognixPreferences.open('preferencesPrivacy')));
       const scope=group('聊天与记忆','Chats and memory');
       const switches={};
       const path=element('code','privacy-path');path.id='privacyStoragePath';
@@ -255,8 +261,9 @@ window.CognixPrivacy = (() => {
           label(totals,'{chats} 段对话 · {projects} 个项目 · {materials} 份资料','{chats} chats · {projects} projects · {materials} library items',counts);
       }
       function toggle(key,zh,en,description,english) {
-        const row=element('label','desktop-option');const copy=element('span');const field=element('input');
+        const row=element('label','desktop-option');const copy=element('span');const field=element('input','settings-switch');
         field.type='checkbox';field.id='privacy-'+key;row.htmlFor=field.id;
+        field.setAttribute('role','switch');
         const title=label(element('strong'),zh,en);title.id=field.id+'-label';
         const hint=label(element('small'),description,english);hint.id=field.id+'-hint';
         field.setAttribute('aria-labelledby',title.id);field.setAttribute('aria-describedby',hint.id);

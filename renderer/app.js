@@ -625,7 +625,7 @@ function showManager() {
       if (p.id === 'codex' && window.CognixChatGPT) {
         const account = button(uiText('ChatGPT 账号'),'login-btn',() => window.CognixChatGPT.open(async () => {
           await refreshProviderConnections();render();
-        }));
+        },{back:() => {showManager();$('manageChatGPT')?.focus();}}));
         account.id = 'manageChatGPT'; row.append(account);
       }
       if (api?.openHarnessLogin && statusInfo(p).ok) {
@@ -1293,8 +1293,14 @@ function wire() {
       resumeNotice();
     }
     setComposerAnchor(null);
-    if (modalFocus?.isConnected && document.activeElement === document.body &&
-        !document.querySelector('dialog[open]')) modalFocus.focus();
+    const opener = modalFocus;
+    if (opener?.isConnected && !document.querySelector('dialog[open]')) {
+      if ($('modal').dataset.surface === 'settings' && opener.closest('#sidebar') && !opener.getClientRects().length) {
+        const focused = document.activeElement;
+        if (focused === document.body || focused === opener || $('modal').contains(focused))
+          $('toggleSidebar').focus({preventScroll:true});
+      } else if (document.activeElement === document.body) opener.focus();
+    }
     modalFocus=null;
   });
   window.addEventListener('resize',positionComposerDialog);

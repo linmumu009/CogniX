@@ -1,0 +1,217 @@
+'use strict';
+const assert = require('node:assert/strict');
+const fs = require('node:fs/promises');
+const os = require('node:os');
+const path = require('node:path');
+const {createRequire} = require('node:module');
+const {startProviderFixture} = require('./provider-fixture.cjs');
+
+const root = path.resolve(__dirname,'..');
+const kit = createRequire(path.resolve(process.env.COGNIX_PLAYWRIGHT_ROOT || root,'package.json'));
+const {_electron} = kit('playwright');
+const {expect} = kit('playwright/test');
+const visual = process.argv.includes('--visual');
+
+async function verify() {
+  const temp = await fs.realpath(os.tmpdir());
+  const profile = await fs.mkdtemp(path.join(temp,'cognix-v18-'));
+  const fixture = await startProviderFixture();
+  let app,page;
+  const modal = () => page.locator('#modal');
+  const button = name => modal().getByRole('button',{name,exact:true});
+  const field = name => modal().getByLabel(name,{exact:true});
+  const status = () => modal().locator('.settings-feedback').first();
+
+  async function viewport(width,height,zoom) {
+    const window = await app.browserWindow(page);
+    try {
+      await window.evaluate((win,args) => win.setContentSize(...args),[width,height]);
+      await expect.poll(() => window.evaluate(win=>win.webContents.getZoomFactor())).toBe(zoom);
+    } finally {await window.dispose();}
+  }
+  async function shot(name) {
+    if (!visual) return;
+    await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+    const folder = path.join(root,'build','visual-v18');
+    await fs.mkdir(folder,{recursive:true});
+    const window = await app.browserWindow(page);
+    try {
+      await window.evaluate(async (win,file) => {
+        const image = await win.webContents.capturePage(undefined,{stayHidden:true,stayAwake:true});
+        if (image.isEmpty()) throw new Error('Empty settings capture');
+        await process.getBuiltinModule('node:fs/promises').writeFile(file,image.toPNG());
+      },path.join(folder,name+'.png'));
+    } finally {await window.dispose();}
+  }
+  async function category(name) {
+    const item = button(name);
+    await item.press('Enter');
+    await expect(item).toHaveAttribute('aria-current','location');
+    await expect(modal().getByRole('heading',{name,exact:true})).toBeFocused();
+  }
+  async function dialogFits() {
+    assert.ok(await modal().evaluate(node => {
+      const bounds=node.getBoundingClientRect();
+      return bounds.left>=0 && bounds.right<=innerWidth+1 && bounds.top>=0 &&
+        bounds.bottom<=innerHeight+1 && node.scrollWidth<=node.clientWidth+1;
+    }),'settings dialog overflows viewport');
+  }
+  try {
+    await fs.writeFile(path.join(profile,'desktop-navigation.json'),JSON.stringify({
+      tray:false,pet:false,hotkey:'',theme:'light',language:'zh-CN',notifications:false,motion:'reduced',
+    }));
+    const codexHome = path.join(profile,'codex');
+    await fs.mkdir(codexHome);
+    app = await _electron.launch({executablePath:path.join(root,'build','electron-45.6.0','electron.exe'),
+      args:[root,'--user-data-dir='+profile],env:{...process.env,CODEX_HOME:codexHome},timeout:30000});
+    const errors=[];
+    page = await app.firstWindow();
+    page.on('pageerror',error=>errors.push(error.message));
+    await viewport(1240,800,1);
+    await page.locator('#desktopSettings').click();
+    await expect(page.locator('#pref-theme')).toBeFocused();
+    await shot('01-settings-light');
+    await category('快捷键与系统入口');
+    await expect(page.locator('#pref-notifications')).toHaveAttribute('role','switch');
+    await page.locator('#pref-notifications').press('Space');
+    await expect(page.locator('#pref-notifications')).toBeChecked();
+    await expect(status()).toHaveAttribute('data-state','success');
+    await expect(page.locator('#pref-notifications')).toBeFocused();
+    await page.locator('#globalShortcut').fill('not a shortcut');
+    await button('保存快捷键').click();
+    await expect(status()).toHaveAttribute('data-state','error');
+    await expect(status()).toContainText('Ctrl+Alt+Space');
+    await category('账号与连接');
+    await page.locator('#preferencesProviders').click();
+    const url = field('API 地址');
+    const key = field('API 密钥');
+    await field('供应商 ID').fill('v18-local');
+    await field('显示名称').fill('本地测试供应商');
+    await url.fill('http://not-local.example/v1');
+    await expect(url).toHaveAttribute('aria-invalid','true');
+    await expect(modal().locator('.connection-preview')).toHaveAttribute('data-state','error');
+    await url.fill(fixture.baseUrl);
+    await field('API 协议').selectOption('openai-responses');
+    await expect(modal().locator('.connection-preview')).toContainText('/v1/responses');
+    await expect(url).not.toHaveAttribute('aria-invalid','true');
+    await key.fill('fixture-invalid');
+    await button('获取可用模型').click();
+    await expect(status()).toHaveAttribute('data-state','error');
+    await expect(status()).toContainText(/401|鉴权|认证/i);
+    await expect(field('显示名称')).toHaveValue('本地测试供应商');
+    await shot('02-provider-auth-error');
+    await key.fill(fixture.apiKey);
+    await button('获取可用模型').click();
+    await expect(status()).toContainText('发现 1 个模型');
+    await field('搜索供应商模型').fill('no-such-model');
+    await expect(modal()).toContainText('没有匹配的模型');
+    await field('搜索供应商模型').clear();
+    await modal().getByRole('checkbox',{name:fixture.model,exact:true}).check();
+    await field(fixture.model+' 的显示名称').fill('同名模型');
+    await button('保存供应商').click();
+    await expect(status()).toHaveAttribute('data-state','success');
+    await expect(status()).toContainText('供应商已保存');
+    await expect(key).toHaveValue('');
+    await expect(field('供应商 ID')).toHaveJSProperty('readOnly',true);
+    await expect(modal().locator('.connection-nav-item[data-id=v18-local]')).toBeFocused();
+    await shot('03-provider-saved');
+    await button('返回').click();
+    await expect(page.locator('#preferencesProviders')).toBeFocused();
+
+    await page.locator('#pref-theme').selectOption('dark');
+    await expect(page.locator('html')).toHaveAttribute('data-color-theme','dark');
+    await page.locator('#pref-contrast').selectOption('high');
+    await expect(page.locator('html')).toHaveAttribute('data-high-contrast','true');
+    const contrast = await page.locator('#pref-theme').evaluate(node => {
+      const style=getComputedStyle(node);
+      const luminance=color=>color.match(/[0-9.]+/g).slice(0,3).map(value=>Number(value)/255)
+        .map(value=>value<=.04045?value/12.92:((value+.055)/1.055)**2.4)
+        .reduce((total,value,index)=>total+value*[.2126,.7152,.0722][index],0);
+      const [low,high]=[luminance(style.color),luminance(style.backgroundColor)].sort((a,b)=>a-b);
+      return (high+.05)/(low+.05);
+    });
+    assert.ok(contrast >= 7,'high contrast settings selection');
+    await page.locator('#pref-contrast').selectOption('standard');
+    await expect(page.locator('html')).toHaveAttribute('data-high-contrast','false');
+    await page.locator('#pref-fontSize').selectOption('extra-large');
+    await viewport(750,590,1.3);
+    await category('数据控制');
+    await dialogFits();
+    await page.locator('#preferencesPrivacy').click();
+    const memory = modal().locator('#privacy-memoryEnabled');
+    await expect(memory).toHaveAttribute('role','switch');
+    const wasChecked = await memory.isChecked();
+    await memory.press('Space');
+    await expect(modal().locator('.privacy-status')).toContainText('已保存');
+    assert.notEqual(await memory.isChecked(),wasChecked);
+    await dialogFits();
+    await shot('04-privacy-dark-130');
+    await button('返回桌面设置').click();
+    await expect(page.locator('#preferencesPrivacy')).toBeFocused();
+    await page.locator('#preferencesMaintenance').click();
+    await app.evaluate(({app})=>{
+      const load = process.getBuiltinModule('node:module').createRequire(app.getAppPath()+'/package.json');
+      const {ClientMaintenance}=load('./desktop/maintenance.cjs');
+      let calls=0;
+      ClientMaintenance.prototype.check=async () => {
+        if (!calls++) return {release:{state:'offline'},source:{state:'offline'}};
+        return {release:{state:'empty'},source:{state:'current',version:'0.22.0'}};
+      };
+    });
+    await page.locator('#checkClientUpdate').click();
+    await expect(modal().locator('.maintenance-status').first()).toHaveAttribute('data-state','error');
+    await page.locator('#checkClientUpdate').click();
+    await expect(modal().locator('.maintenance-status').first()).toContainText('main 源码');
+    await page.locator('#previewDiagnostics').click();
+    await expect(page.locator('#diagnosticPreview')).toBeVisible({timeout:35000});
+    const report=await page.locator('#diagnosticPreview').inputValue();
+    for (const privateValue of [profile,fixture.apiKey,fixture.baseUrl,'v18-local']) assert.ok(!report.includes(privateValue));
+    await shot('09-diagnostics-dark-130');
+    await button('返回桌面设置').click();
+    await expect(page.locator('#preferencesMaintenance')).toBeFocused();
+    await page.evaluate(input => window.cognix.providers.save(input),{
+      id:'v18-second',name:'第二个本地供应商',protocol:'openai-responses',baseUrl:fixture.baseUrl,apiKey:fixture.apiKey,
+      models:[{id:fixture.model,name:'同名模型'}],
+    });
+    await category('账号与连接');
+    await page.locator('#preferencesProviders').click();
+    await expect(modal().locator('.connection-nav-item[data-id=v18-local]')).toBeVisible();
+    await dialogFits();
+    await shot('10-provider-dark-130');
+    await button('返回').click();
+    await app.evaluate(({ipcMain}) => {
+      // A render fixture for a known upstream quota. The separate account test
+      // leaves the real account IPC in place and checks the unknown SIWC quota.
+      ipcMain.removeHandler('account-usage:read');
+      ipcMain.handle('account-usage:read',() => ({name:'Codex 测试额度',account:'fixture@example.test',
+        source:'native',state:'authorized',plan:'Fixture',windows:[{bucket:'Codex',period:'primary',usedPercent:36,
+          durationMins:300,resetsAt:Date.now()+60000}],credits:[],balances:[],notes:[],checkedAt:Date.now()}));
+    });
+    await page.locator('#preferencesUsage').click();
+    await expect(modal().locator('meter')).toHaveJSProperty('value',36);
+    await expect(modal()).toContainText('已使用 36%');
+    await shot('11-usage-known-dark-130');
+    await button('返回').click();
+    await page.keyboard.press('Escape');
+    await expect(modal()).not.toBeVisible();
+    await expect(page.locator('#toggleSidebar')).toBeFocused();
+
+    await page.locator('#pickModel').click();
+    await expect(field('模型连接').locator('option')).toHaveText(['沿用 CLI 配置','本地测试供应商','第二个本地供应商']);
+    await field('模型连接').selectOption('v18-second');
+    await expect(field('连接中的模型')).toHaveValue(fixture.model);
+    await field('模型连接').selectOption('v18-local');
+    await field('连接中的模型').selectOption(fixture.model);
+    await button('应用').click();
+    await expect(page.locator('#currentModel')).toContainText('同名模型');
+    assert.deepEqual(errors,[]);
+    console.log('PASS V18: category focus, save and validation, provider URL/protocol/401/directory/save, privacy switch, diagnostics/update retry, quota, high contrast and same-name model picker.');
+  } finally {
+    try {await app?.close();} finally {await fixture.close();}
+    const directory = await fs.realpath(profile);
+    if (path.dirname(directory)===temp && path.basename(directory).startsWith('cognix-v18-'))
+      await fs.rm(directory,{recursive:true,force:true,maxRetries:5});
+  }
+}
+
+verify().catch(error=>{console.error(error);process.exitCode=1;});

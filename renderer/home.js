@@ -21,13 +21,13 @@ window.CognixHome = (() => {
   const starterButtons = [...document.querySelectorAll('[data-starter]')];
 
   function sync(chat,scene,kind) {
-    if (chat.messages.length) return;
     const compact = kind === 'quick' || kind === 'mini';
+    const context = $('welcomeContext');
+    context.hidden = Boolean(chat.messages.length) || compact || scene === 'chat';
+    if (chat.messages.length) return;
     $('welcome').querySelector('h1').textContent = uiText(compact ? (kind === 'mini' ? 'Mini' : '快速提问') :
       scene === 'work' ? '接下来要推进什么？' : scene === 'codex' ? '要处理哪个代码问题？' : '今天想做点什么？');
 
-    const context = $('welcomeContext');
-    context.hidden = compact || scene === 'chat';
     if (!context.hidden) {
       const project = projectFor(chat);
       const target = scene === 'work' ? $('openProjects') : $('pickFolder');

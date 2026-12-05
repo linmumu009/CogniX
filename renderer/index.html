@@ -184,11 +184,25 @@
         <div id="welcome" class="welcome content-width">
           <div class="welcome-mark" aria-hidden="true"><span data-icon="brand"></span></div>
           <h1>今天想做点什么？</h1>
-          <button type="button" id="welcomeContext" class="welcome-context" hidden><i aria-hidden="true"></i><span></span></button>
         </div>
         <div id="threadPane" hidden>
           <div id="thread" role="region" tabindex="-1" aria-keyshortcuts="F6" aria-label="对话内容"><div id="messages" class="content-width"></div></div>
           <button type="button" id="threadBottom" class="icon-btn" aria-controls="thread" aria-keyshortcuts="Control+End" hidden><i data-icon="arrow-down"></i><span>回到底部</span></button>
+        </div>
+        <div id="homeDetails" class="content-width">
+          <div id="homeSetup" hidden>
+            <div class="home-setup-copy">
+              <strong>连接模型，开始第一段对话</strong>
+              <p>沿用已有 CLI 登录，或添加模型供应商。</p>
+            </div>
+            <button type="button" id="firstConnection" class="dialog-btn primary">配置第一条模型连接</button>
+          </div>
+          <div id="suggestions" class="suggestions" aria-label="建议任务" role="group">
+            <button type="button" data-starter><i aria-hidden="true"></i><span></span></button>
+            <button type="button" data-starter><i aria-hidden="true"></i><span></span></button>
+            <button type="button" data-starter><i aria-hidden="true"></i><span></span></button>
+          </div>
+          <button type="button" id="firstUseHelp" class="context-link">使用指南</button>
         </div>
         <section class="compose-area content-width" aria-label="消息输入">
           <div id="sideChatSource" hidden></div>
@@ -199,7 +213,10 @@
             <small id="controlMaterialHint" role="status" hidden></small>
           </div>
           <button type="button" id="branchContext" class="context-link" hidden></button>
-          <button type="button" id="pickProjectContext" class="context-link" aria-haspopup="dialog" hidden></button>
+          <div class="compose-context">
+            <button type="button" id="welcomeContext" class="welcome-context" hidden><i aria-hidden="true"></i><span></span></button>
+            <button type="button" id="pickProjectContext" class="context-link" aria-haspopup="dialog" hidden></button>
+          </div>
           <form id="composer">
             <div id="materialDrop" aria-hidden="true" hidden><i data-icon="upload"></i><strong id="materialDropLabel"></strong></div>
             <div id="attachments" aria-label="待发送的附件" hidden></div>
@@ -224,21 +241,6 @@
             </div>
           </form>
           <button id="historyOffCompose" type="button" class="context-link" hidden>在临时聊天中提问</button>
-          <div id="homeDetails">
-            <div id="homeSetup" hidden>
-              <div class="home-setup-copy">
-                <strong>连接模型，开始第一段对话</strong>
-                <p>沿用已有 CLI 登录，或添加模型供应商。</p>
-              </div>
-              <button type="button" id="firstConnection" class="dialog-btn primary">配置第一条模型连接</button>
-            </div>
-            <div id="suggestions" class="suggestions" aria-label="建议任务" role="group">
-              <button type="button" data-starter><i aria-hidden="true"></i><span></span></button>
-              <button type="button" data-starter><i aria-hidden="true"></i><span></span></button>
-              <button type="button" data-starter><i aria-hidden="true"></i><span></span></button>
-            </div>
-            <button type="button" id="firstUseHelp" class="context-link">使用指南</button>
-          </div>
         </section>
       </div>
     </main>

@@ -52,23 +52,41 @@
 
 #canvas.is-empty {
   overflow-y: auto;
-  justify-content: safe center;
-  padding: 20px 0 clamp(25px, 7dvh, 60px);
+  justify-content: flex-start;
+  padding: 14px 0 0;
   background: var(--paper);
   scrollbar-width: thin;
 }
-#canvas.is-empty :is(#welcome,.compose-area) {flex: none}
-#welcome {margin-block: 0 17px}
+#canvas.is-empty :is(#homeDetails,.compose-area) {flex: none}
+#welcome {
+  display: grid;
+  align-content: center;
+  flex: 1 0 auto;
+  min-height: max-content;
+  margin: 0;
+  padding-block: clamp(12px, 8dvh, 88px) 18px;
+}
 #welcome .welcome-mark {width: 37px; height: 37px; margin-bottom: 12px}
 #welcome .welcome-mark svg {width: 23px; height: 23px}
 #welcome h1 {font-size: clamp(1.57rem, 2.5vw, 2.21rem); line-height: 1.25}
-#canvas.is-empty .compose-area {padding-bottom: 0}
+html:not([data-window-kind=quick],[data-window-kind=mini]) #canvas .compose-area {padding-bottom: 16px}
+.is-empty .compose-context:has(#welcomeContext:not([hidden])) {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0 8px;
+  margin-inline: 12px;
+  padding: 3px 5px;
+  border: 1px solid var(--line);
+  border-bottom: 0;
+  border-radius: 12px 12px 0 0;
+  background: var(--work-quiet);
+}
 .welcome-context {
   display: inline-flex;
   align-items: center;
   max-width: min(100%, 48ch);
   min-height: 28px;
-  margin-top: 7px;
   gap: 7px;
   padding: 3px 8px;
   border-radius: var(--control-radius);
@@ -78,7 +96,7 @@
 .welcome-context svg {--icon-size: 14px}
 .welcome-context span {min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap}
 
-#homeDetails {margin: 12px 0 0; text-align: center}
+#homeDetails {margin: 0 0 12px; text-align: center}
 #homeSetup {
   display: flex;
   align-items: center;
@@ -101,13 +119,18 @@
 #firstUseHelp {margin: 6px 0 0; padding: 4px 6px}
 
 @media (max-height: 515px) {
-  #canvas.is-empty {padding-block: 14px 16px}
-  #welcome {margin-bottom: 11px}
-  #homeDetails {margin-top: 9px}
+  #canvas.is-empty {padding-top: 8px}
+  #welcome {padding-block: 5px 10px}
+  #homeDetails {margin-bottom: 8px}
 }
 html:is([data-window-kind=quick],[data-window-kind=mini]) #canvas.is-empty {
   justify-content: safe center;
   padding: 14px 0;
 }
+html:is([data-window-kind=quick],[data-window-kind=mini]) #welcome {flex: none; padding-block: 0 8px}
+html:is([data-window-kind=quick],[data-window-kind=mini]) #canvas.is-empty .compose-area {padding-bottom: 0}
 html[data-window-kind=quick] #welcome h1 {font-size: 1.4rem}
 html[data-window-kind=mini] #homeDetails {display: none}
+@media (max-height: 285px) {
+  html[data-window-kind=mini] #canvas.is-empty:has(#prompt:not(:placeholder-shown)) #welcome {display: none}
+}

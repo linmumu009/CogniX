@@ -11,7 +11,10 @@ const root = path.resolve(__dirname,'..');
 const load = createRequire(path.resolve(process.env.COGNIX_PLAYWRIGHT_ROOT || root,'package.json'));
 const {_electron} = load('playwright');
 const {expect} = load('playwright/test');
-const output = path.join(root,'build','visual-v04');
+const baseline = process.argv.includes('--baseline-home');
+const compare = baseline || process.argv.includes('--compare-home');
+const output = path.join(root,'build',...(compare ? ['ui-refinement','03-home-composer'] : ['visual-v04']));
+const metrics = {};
 
 async function verify() {
   const temp = await fs.realpath(os.tmpdir());
@@ -31,7 +34,7 @@ async function verify() {
       'env_key = "COGNIX_FIXTURE_TOKEN"','wire_api = "responses"','',
     ].join('\n'));
     await fs.writeFile(path.join(profile,'desktop-navigation.json'),JSON.stringify({
-      theme:'light', language:'zh-CN', tray:false, pet:false, notifications:false, hotkey:'',
+      theme:compare ? 'dark' : 'light', language:'zh-CN', tray:false, pet:false, notifications:false, hotkey:'',
     }));
     const exe = process.env.COGNIX_REVIEW_EXE;
     app = await _electron.launch({
@@ -51,11 +54,34 @@ async function verify() {
         const image = await win.webContents.capturePage(undefined,{stayHidden:true,stayAwake:true});
         if (image.isEmpty()) throw new Error('Electron returned an empty capture');
         await process.getBuiltinModule('node:fs/promises').writeFile(filename,image.toPNG());
-      },path.join(output,name+'.png'));
+      },path.join(output,(compare ? baseline ? 'before-' : 'after-' : '')+name+'.png'));
     }
     const heading = page.locator('#welcome h1');
     const prompt = page.locator('#prompt');
     const send = page.locator('#send');
+    async function measureHome(name) {
+      const layout = await page.evaluate(() => {
+        const rect = selector => {
+          const {x,y,width,height,bottom} = document.querySelector(selector).getBoundingClientRect();
+          return {x,y,width,height,bottom};
+        };
+        const canvas = rect('#canvas'), form = rect('#composer');
+        const heading = rect('#welcome h1'), details = rect('#homeDetails');
+        const context = rect('#welcomeContext'), harness = rect('#pickHarness');
+        const send = rect('#send'), prompt = rect('#prompt');
+        return {viewport:[innerWidth,innerHeight],dpr:devicePixelRatio,canvas,form,heading,details,context,harness,send,prompt,
+          scroll:document.querySelector('#canvas').scrollTop,bottom:canvas.bottom-form.bottom};
+      });
+      metrics[name] = layout;
+      if (baseline) return;
+      const {canvas,form,heading,details,context,harness,send,prompt,bottom,scroll} = layout;
+      assert.ok(bottom >= 14 && bottom <= 18, name+': desktop composer stays 16 CSS pixels from the bottom');
+      assert.ok(Math.abs(form.x+form.width/2-canvas.x-canvas.width/2) < 2, name+': composer centered horizontally');
+      assert.ok(heading.y >= canvas.y && heading.bottom <= details.y && details.bottom <= form.y, name+': welcome and suggestions remain above the input');
+      assert.ok(!context.height || (context.y >= details.bottom && context.bottom <= form.y), name+': real context sits directly above the composer');
+      assert.ok(harness.width > 0 && harness.bottom <= form.bottom && send.bottom <= form.bottom && prompt.bottom <= send.y + send.height/2, name+': composer controls fit');
+      assert.equal(scroll,0,name+': the initial viewport does not need to scroll');
+    }
     const selectScene = async scene => {
       const button = page.locator('#sceneNav [data-scene='+scene+']');
       await button.focus();
@@ -83,10 +109,11 @@ async function verify() {
     await reloaded;
     await page.unroute('**/app.js');
     await expect(page.locator('#startup')).toBeHidden();
+    if (compare) await resize(2048,1106);
     await expect(heading).toHaveText('今天想做点什么？');
     await expect(page.locator('#homeSetup')).toBeVisible();
     await prompt.blur();
-    await shot('first-use-light');
+    await shot(compare ? 'first-use-dark' : 'first-use-light');
 
     await app.evaluate(({dialog},directory) => {
       dialog.showOpenDialog = async () => ({canceled:false,filePaths:[directory]});
@@ -123,12 +150,19 @@ async function verify() {
     await expect(page.locator('#homeSetup')).toBeHidden();
     await expect(prompt).toBeFocused();
     assert.deepEqual(await page.evaluate(() => ({id:selected().id,draft:selected().draft,cwd:selected().cwd})),before);
+    await prompt.fill('');
+    await prompt.blur();
+    await measureHome('work-home');
+    await shot('work-home');
+    await prompt.fill(before.draft);
 
     await selectScene('codex');
     await expect(heading).toHaveText('要处理哪个代码问题？');
     await expect(page.locator('#welcomeContext')).toContainText('sample-workspace');
     await expect(page.locator('#sceneNav [data-scene=codex]')).toHaveAttribute('aria-pressed','true');
     await expect(page.getByRole('button',{name:'设计测试',exact:true})).toBeVisible();
+    await prompt.blur();
+    await measureHome('codex-home');
     await shot('codex-workspace');
     await page.locator('#navBack').click();
     await expect(prompt).toHaveValue(before.draft);
@@ -137,6 +171,9 @@ async function verify() {
     await expect(heading).toHaveText('今天想做点什么？');
     await expect(page.locator('#homeSetup')).toBeHidden();
     await expect(page.locator('#welcomeContext')).toBeHidden();
+    await prompt.blur();
+    await measureHome('chat-home');
+    await shot('chat-home');
     await page.evaluate(() => window.cognix.desktop.update({theme:'dark',fontSize:'extra-large',motion:'reduced'}));
     await expect(page.locator('html')).toHaveAttribute('data-font-size','extra-large');
     await expect(page.locator('html')).toHaveAttribute('data-color-theme','dark');
@@ -149,13 +186,30 @@ async function verify() {
         return b.width > 0 && b.height > 0 && b.left >= 0 && b.right <= innerWidth && b.top >= 0 && b.bottom <= innerHeight;
       }));
     assert.ok(fits,'welcome and send fit at 130% in a narrow window');
-    const centered = await page.evaluate(() => {
-      const c = document.querySelector('#canvas').getBoundingClientRect();
-      const p = document.querySelector('#composer').getBoundingClientRect();
-      return Math.abs((p.left+p.right)/2-(c.left+c.right)/2) < 3 && c.bottom-p.bottom > 60;
-    });
-    assert.ok(centered,'the draft starts horizontally centered with space below');
+    await measureHome('chat-narrow');
     await shot('configured-dark-narrow');
+
+    const multiline = Array.from({length:20},(_,i) => '需要保留的草稿第 '+(i+1)+' 行。').join('\n');
+    await prompt.fill(multiline);
+    await measureHome('chat-narrow-multiline');
+    if (!baseline) {
+      assert.ok(metrics['chat-narrow-multiline'].form.height > metrics['chat-narrow'].form.height);
+      assert.ok(await prompt.evaluate(el => el.scrollHeight > el.clientHeight),'long drafts scroll within the editor');
+    }
+    await shot('chat-narrow-multiline');
+    if (baseline) return;
+
+    await page.locator('#pickHarness').click();
+    await page.locator('.harness-options .provider-row').filter({hasText:'Gemini CLI'}).click();
+    await expect(page.locator('#currentHarness')).toHaveText('Gemini CLI');
+    await page.locator('#pickHarness').click();
+    await page.locator('.harness-options .provider-row').filter({hasText:'Codex'}).click();
+    await expect(page.locator('#currentHarness')).toHaveText('Codex');
+    await expect(prompt).toHaveValue(multiline);
+    await page.locator('#pickModel').click();
+    await expect(page.locator('#modal')).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(page.locator('#pickModel')).toBeFocused();
 
     const first = '请从一句可执行的下一步开始。';
     await prompt.fill(first);
@@ -172,22 +226,57 @@ async function verify() {
       const p = document.querySelector('#composer').getBoundingClientRect();
       return c.bottom-p.bottom < 35;
     });
-    assert.ok(docked,'the same composer moves to the bottom on the first accepted message');
+    assert.ok(docked,'the same composer stays at the bottom after the first accepted message');
     await expect.poll(() => fixture.requests.length,{timeout:45000}).toBe(1);
     await shot('first-message-docked');
     finishReply();
     await expect(page.locator('#messages .assistant .message-content')).toContainText('先确认目标，再安排下一步',{timeout:45000});
     await expect(page.locator('#pickHarness')).toBeEnabled();
     await shot('first-reply');
+
+    await resize(1240,820);
+    const replyFor = async (scene,text) => {
+      await selectScene(scene);
+      if (scene === 'work') {
+        const projects = page.locator('#projectsDialog');
+        await projects.locator('#projectPicker').selectOption({label:'示例项目 · 交付计划'});
+        await projects.getByRole('button',{name:'进入项目对话',exact:true}).click();
+      }
+      await expect(heading).toBeVisible();
+      await resize(760,585);
+      await expect.poll(() => page.evaluate(() => innerWidth)).toBeLessThan(680);
+      await prompt.blur();
+      await measureHome(scene+'-narrow');
+      await shot(scene+'-narrow');
+      await prompt.fill(text);
+      await prompt.press('Enter');
+      await expect(page.locator('#messages .assistant .message-content')).toContainText('先确认目标，再安排下一步',{timeout:45000});
+      await expect(heading).toBeHidden();
+      await expect(page.locator('#welcomeContext')).toBeHidden();
+      await expect(page.locator('#pickHarness')).toBeVisible();
+      await expect(page.locator('#pickModel')).toBeVisible();
+      assert.ok(await page.locator('#composer').evaluate(el => document.querySelector('#canvas').getBoundingClientRect().bottom-el.getBoundingClientRect().bottom < 28));
+      await shot(scene+'-with-history');
+      await resize(1240,820);
+      await expect.poll(() => page.evaluate(() => innerWidth)).toBeGreaterThan(850);
+    };
+    await replyFor('work','请列出项目验收事项。');
+    await replyFor('codex','请说明改动后怎样走一遍验证。');
+    assert.equal(fixture.requests.length,3);
     await page.evaluate(() => window.cognix.desktop.update({language:'en'}));
     await expect(page.locator('html')).toHaveAttribute('lang','en');
+    await selectScene('chat');
     await page.keyboard.press('Control+Shift+O');
     await expect(heading).toHaveText('What would you like to do?');
     await expect(page.getByRole('button',{name:'Draft a message',exact:true})).toBeVisible();
     await expect(page.locator('#homeSetup')).toBeHidden();
     assert.deepEqual(errors,[]);
-    console.log('PASS: startup waiting, clean and configured home, three scenes, draft preserved through setup and switching, first message and real Codex reply, dark narrow at 130%.');
+    console.log('PASS: startup, Chat/Work/Codex homes and replies, draft and context across scenes, bottom docking, multiline and narrow at 130%.');
   } finally {
+    if (compare && process.argv.includes('--screenshots')) {
+      await fs.mkdir(output,{recursive:true});
+      await fs.writeFile(path.join(output,baseline ? 'before.json' : 'after.json'),JSON.stringify(metrics,null,2)+'\n');
+    }
     releaseStartup?.();
     finishReply();
     await native?.dispose();

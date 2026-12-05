@@ -142,6 +142,12 @@
 - **CogniX 实测**。使用独立档案先采集改造前的目录、安装确认和窄窗连接详情。随后在浅色 1240×820 验证分类、搜索、权限清单和未安装、安装中、失败、原地重试。在深色 740×610、130% 界面字号下，详情独立显示，主操作随状态切换，并验证需要连接、就绪、停用。进入详情、返回目录、刷新或切换预设后核对选择和筛选。键盘确认、取消、失败和返回分别检查焦点。视觉状态由本机夹具经既有扩展 IPC 提供。
 - **相邻流程与复跑**。运行 `node scripts/verify-extension-directory.cjs --visual`，输出位于 `build/visual-v16/`。另通过原有 MCP、斜杠菜单和预设验收，以及真实 Gemini、Qwen 工作区助手的权限审阅与委派验收。安装结果若报告额外的插件账号连接要求，当前目录展示原生提示。线上插件安装、账号授权后续页面与组织级策略未实测。[V16 视觉验收](../scripts/verify-extension-directory.cjs) · [扩展与预设](../scripts/verify-extensions.cjs) · [工作区助手](../scripts/verify-native-assistants-ui.cjs)
 
+### V17 收件箱、任务中心与计划管理
+
+- **参考证据**。本机 ChatGPT 26.1123.13983.0 的 `webview.asar` 包含 `inbox.emptyDescription`、`inbox.automations.search`、`inbox.automations.statusFilter.paused`、`inbox.automations.nextRun.none`、`inbox.automations.updateError` 和 `automations.runs.empty`，可据此核对入口和状态。参考应用的在线收件箱、云计划及团队历史需要相应账号与服务权限，地区可用性和插件状态未核实。Windows 解锁触发需要相应设备和系统会话。独立 CogniX 档案已采集改造前的收件箱、每周编辑器和计划详情实图。
+- **CogniX 实测**。浅色 1240×820 中，从空列表进入有真实待审批事项的列表。用键盘打开运行、按 Esc 返回并检查选中筛选与运行行焦点。处理请求后返回，焦点回到原筛选，运行可在「已结束」找到。在深色 740×610、130% 界面字号下测试单次与每周字段切换，提交无效时区后检查错误、焦点和原表单，再改正保存。暂停与启用会更新状态筛选和下次执行，手动执行记录可以打开原回答。任务借助官方 Codex 和本机受控端点，审批卡沿用 V12。
+- **复跑**。执行 `node scripts/verify-task-center.cjs --visual`，截图位于 `build/visual-v17/`。计划定时、恢复、供应商变化和签名 Webhook 可使用原有测试复跑。解锁验收使用 Electron 模拟系统事件，物理锁屏、休眠和参考应用线上账号需另行验证。[V17 界面验收](../scripts/verify-task-center.cjs) · [计划验收](../scripts/verify-schedules.cjs) · [Webhook 验收](../scripts/verify-schedule-webhook.cjs)
+
 ## 跨部分验收
 
 | 连续场景 | 每个部分负责的画面 |

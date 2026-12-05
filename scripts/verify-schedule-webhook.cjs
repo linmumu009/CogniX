@@ -109,7 +109,8 @@ async function verify() {
     assert.equal((await list()).runs.length,1);
     assert.equal(await deliver(endpoint,key,'another-while-busy'),503);
     await button('查看进度').click();
-    await win.locator('#messages').getByRole('button',{name:/待处理/}).click({timeout:wait.timeout});
+    const pendingRun=win.locator('#messages .run-activity').filter({has:win.locator('summary[data-state=waiting]')});
+    await pendingRun.getByRole('button',{name:'运行记录',exact:true}).click(wait);
     await button('允许本次',win.locator('#taskDialog')).click();await win.locator('#closeTasks').click();
     await expect.poll(()=>runStatus(1),wait).toBe(true);
     assert.equal((await fs.readFile(artifact,'utf8')).replace(/^\uFEFF/,'').trim(),'COGNIX_SAFE_APPROVAL');

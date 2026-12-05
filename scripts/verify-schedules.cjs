@@ -67,8 +67,8 @@ async function verify() {
     await fs.access(path.join(profile,'workspace','cognix-approval-test.txt')).then(
       ()=>{throw new Error('Command executed before approval');},err=>assert.equal(err.code,'ENOENT'));
     await button('查看进度').click();
-    await expect(win.locator('#messages').getByRole('button',{name:/待处理/})).toBeVisible(wait);
-    await win.locator('#messages').getByRole('button',{name:/待处理/}).click();
+    const pendingRun=win.locator('#messages .run-activity').filter({has:win.locator('summary[data-state=waiting]')});
+    await pendingRun.getByRole('button',{name:'运行记录',exact:true}).click(wait);
     await button('允许本次',win.locator('#taskDialog')).click();
     await win.locator('#closeTasks').click();
     await expect.poll(async ()=>(await runFor(scheduled.id))?.status,wait).toBe('done');
@@ -127,12 +127,12 @@ async function verify() {
     const model=dialog().getByLabel('连接中的模型',{exact:true});
     await expect(model).toHaveValue('');
     await button('保存更改').click();
-    await expect(win.locator('#scheduleStatus')).toContainText('选择');
+    await expect(dialog().locator('#scheduleFormError')).toContainText('选择');
     await model.selectOption(gateway.model);
     const revisionBefore=unlock.revision;
     await replaceRoute();
     await button('保存更改').click();
-    await expect(win.locator('#scheduleStatus')).toContainText('连接已变化');
+    await expect(dialog().locator('#scheduleFormError')).toContainText('连接已变化');
     assert.equal((await snapshot()).tasks.find(t=>t.id===unlock.id).revision,revisionBefore);
     await win.locator('#closeSchedules').click();await open();await button('编辑').click();
     await model.selectOption(gateway.model);await button('保存更改').click();
@@ -142,7 +142,7 @@ async function verify() {
   } catch (error) {
     console.error('Stage:',stage,'Accepted requests:',Object.fromEntries(gateway.counts),'Denied:',gateway.denied,'Errors:',errors);
     if (win && !win.isClosed()) {
-      console.error('Schedule status:',await win.locator('#scheduleStatus').textContent().catch(()=>''));
+      console.error('Schedule feedback:',await dialog().locator('#scheduleFormError,#scheduleStatus').allTextContents().catch(()=>[]));
       console.error('Runs:',await snapshot().then(s=>s.runs.map(r=>[r.status,r.source,r.detail])).catch(()=>[]));
     }
     throw error;

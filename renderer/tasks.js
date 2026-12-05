@@ -13,6 +13,11 @@ const CognixTasks = (() => {
   const waiting = reply => reply.status === 'pending' ? entries(reply).filter(item => item.status === 'waiting') : [];
   const queueReady = (reply,harness) => harness !== 'stepcode' || typeof reply.nativeQueue === 'boolean';
   let detail, lastList, layout, goalFor, returnFocus, elapsedTimer;
+  let listFilter = 'all', listReturn;
+  const filters = [
+    ['all','全部','All'],['waiting','待处理','Needs attention'],['running','运行中','Running'],['finished','已结束','Finished'],
+  ];
+  const groupFor = reply => waiting(reply).length ? 'waiting' : reply.status === 'pending' ? 'running' : 'finished';
   const supportsGoals = chat => chat?.harness === 'qwen' && availability.get('qwen')?.available &&
     availability.get('qwen').version === '0.28.6';
   function goalOperation(text) {
@@ -305,13 +310,25 @@ const CognixTasks = (() => {
     lastList = null;layout = null;
     const dialog = $('taskDialog');
     if (!dialog.open) {
+      listReturn = null;
       returnFocus={trigger,replyId};
       dialog.showModal();
     }
     dialog.scrollTop=0;
     draw();
     const first = layout?.steps.querySelector('.task-step[data-state=waiting] .task-step-head');
-    (first || $('closeTasks')).focus();
+    (first || (detail ? $('closeTasks') : selectedFilter())).focus();
+  }
+  const selectedFilter = () => $('taskBody').querySelector('.task-filter[aria-pressed=true]') || $('closeTasks');
+  function backToList() {
+    const from = listReturn;
+    listReturn=null;
+    open();
+    if (from) {
+      const row = [...$('taskBody').querySelectorAll('[data-reply-id]')].find(node => node.dataset.replyId === from.replyId);
+      $('taskDialog').scrollTop = from.offset;
+      (row || selectedFilter()).focus({preventScroll:true});
+    }
   }
   function sync() {
     let total = 0,needs = 0;
@@ -332,20 +349,73 @@ const CognixTasks = (() => {
     if (reply) {drawDetail(body,chat,reply);return;}
     detail=null;layout=null;$('taskTitle').textContent=uiText('任务运行');
     const rows = collect();
-    const signature = JSON.stringify([selected()?.id,supportsGoals(selected()),rows.map(({chat,reply}) =>
-      [reply.id,chat.title,status(reply),reply.queuedFollowup?.id,reply.queuedSteer?.id])]);
+    const signature = JSON.stringify([document.documentElement.lang,listFilter,selected()?.id,supportsGoals(selected()),
+      rows.map(({chat,reply}) => [reply.id,chat.title,status(reply),waiting(reply).length,reply.queuedFollowup?.id,reply.queuedSteer?.id])]);
     if (signature === lastList) return;
+    const focused = body.contains(document.activeElement) ? document.activeElement : null;
+    const dialog = $('taskDialog'), offset = dialog.scrollTop;
     lastList=signature;body.replaceChildren();
-    if (supportsGoals(selected())) body.append(button(uiText('管理 Qwen 持续目标'),'dialog-btn',() => openGoal(selected())));
-    if (!rows.length) {body.append(element('p','modal-note',uiText('开始一段对话后，可以在这里查看本机运行记录。')));return;}
-    for (const {chat,reply} of rows) {
-      const row = button('','task-list-row',() => open(chat.id,reply.id));
+    const tools = element('div','task-toolbar');
+    const bar = element('div','task-filters');
+    bar.setAttribute('role','group');bar.setAttribute('aria-label',uiText('筛选运行记录','Filter runs'));
+    const counts = {all:rows.length,waiting:0,running:0,finished:0};
+    for (const {reply} of rows) counts[groupFor(reply)]++;
+    for (const [filter,zh,en] of filters) {
+      const control = button('','task-filter',() => {
+        listFilter=filter;dialog.scrollTop=0;draw();
+      });
+      control.dataset.filter=filter;
+      control.setAttribute('aria-pressed',String(filter===listFilter));
+      control.append(element('span','',uiText(zh,en)),element('small','task-filter-count',String(counts[filter])));
+      bar.append(control);
+    }
+    tools.append(bar);
+    if (supportsGoals(selected())) {
+      const goal = button(uiText('管理 Qwen 持续目标'),'dialog-btn',() => openGoal(selected()));
+      goal.dataset.taskGoal='true';tools.append(goal);
+    }
+    const list = element('ul','task-center-list');
+    body.append(tools,list);
+    const matches = listFilter === 'all' ? rows : rows.filter(({reply}) => groupFor(reply) === listFilter);
+    if (!matches.length) {
+      const message = rows.length ? {
+        waiting:uiText('没有待处理的请求','No requests need attention'),
+        running:uiText('没有正在运行的任务','No tasks are running'),
+        finished:uiText('没有已结束的任务','No runs have finished'),
+      }[listFilter] : uiText('暂无运行记录','No runs yet');
+      const empty = element('li','task-center-empty');
+      empty.append(CognixIcon(listFilter==='waiting' ? 'check' : 'list'),element('strong','',message));
+      if (!rows.length) empty.append(element('p','',uiText('开始一段对话后，可以在这里查看本机运行记录。')));
+      list.append(empty);
+    }
+    for (const {chat,reply} of matches) {
+      const row = button('','task-list-row',() => {
+        listReturn={replyId:reply.id,offset:dialog.scrollTop};
+        open(chat.id,reply.id);
+      });
       row.dataset.replyId = reply.id;
+      const requests=waiting(reply).length;
+      row.dataset.state=requests ? 'waiting' : reply.status;
       const text = element('span','task-summary');
-      text.append(element('strong','',chat.title),element('small','',questionFor(chat,reply).slice(0,120)));
-      row.append(text,element('span',waiting(reply).length ? 'task-status needs-response' : 'task-status',
-        status(reply)+(reply.queuedFollowup || reply.queuedSteer ? uiText(' · 已排队',' · queued') : '')));
-      body.append(row);
+      const question = questionFor(chat,reply).slice(0,120);
+      text.append(element('strong','',chat.title));
+      if (question !== chat.title) text.append(element('small','',question));
+      const meta = element('span','task-list-state');
+      meta.dataset.state=row.dataset.state;
+      const label = requests ? uiText('{n} 项待处理','{n} pending',{n:requests}) : status(reply);
+      meta.append(element('span','task-pill',label));
+      if (reply.queuedFollowup || reply.queuedSteer) meta.append(element('small','',uiText('已排队','Queued')));
+      const context = [provider(reply.harness || chat.harness).name,clock(reply.startedAt)].filter(Boolean).join(' · ');
+      text.append(element('small','task-list-context',context));
+      row.append(text,meta);
+      const item=element('li');item.append(row);list.append(item);
+    }
+    if (focused) {
+      const focus = focused.dataset.replyId ? [...list.querySelectorAll('[data-reply-id]')]
+        .find(row => row.dataset.replyId === focused.dataset.replyId) : focused.dataset.taskGoal ?
+        tools.querySelector('[data-task-goal]') : bar.querySelector('[data-filter="'+focused.dataset.filter+'"]');
+      (focus || selectedFilter()).focus({preventScroll:true});
+      dialog.scrollTop=offset;
     }
   }
 
@@ -395,7 +465,9 @@ const CognixTasks = (() => {
         $('taskDialog').close();
         try {openProjectSource(chat.id,reply.id);} catch(error) {notice(error.message);}
       });
-      bar.append(button(uiText('全部任务'),'library-link',() => open()),go);
+      const back = button(uiText('返回任务列表','Back to runs'),'library-link task-back',backToList);
+      back.prepend(CognixIcon('chevron-left'));
+      bar.append(back,go);
       if (supportsGoals(chat)) bar.append(button(uiText('管理 Qwen 持续目标'),'library-link',() => openGoal(chat)));
       const title = element('h3','task-question',questionFor(chat,reply).slice(0,500));
       const scope = element('p','modal-note task-scope',[provider(reply.harness || chat.harness).name,
@@ -649,9 +721,13 @@ const CognixTasks = (() => {
   function wire() {
     $('openTasks').onclick=() => open();
     $('closeTasks').onclick=() => $('taskDialog').close();
+    $('taskDialog').addEventListener('cancel',event => {
+      if (!detail || !listReturn) return;
+      event.preventDefault();backToList();
+    });
     $('taskDialog').addEventListener('close',() => {
       const source=returnFocus;returnFocus=null;
-      detail=null;layout=null;lastList=null;goalFor=null;$('taskBody').replaceChildren();
+      detail=null;layout=null;lastList=null;goalFor=null;listReturn=null;$('taskBody').replaceChildren();
       if (!source || document.querySelector('dialog[open]')) return;
       const current=source.trigger?.isConnected ? source.trigger :
         source.replyId && $('message-'+source.replyId)?.querySelector('[data-run-record]');

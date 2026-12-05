@@ -390,6 +390,7 @@
     const info = {id:image.imageHash,name:image.name,path:t('保存在对话中的图片原件','Original image saved with this chat')};
     const frame = previewFrame(chat,message,info,opener,load);
     const {pane,body,feedback,toolbar,refresh} = frame;
+    pane.classList.add('media-image-viewer');
     const zoom = addPreviewZoom(frame);
     async function load() {
       refresh.disabled = true;toolbar.replaceChildren();zoom('');

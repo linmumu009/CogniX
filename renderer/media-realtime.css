@@ -1,8 +1,9 @@
-.realtime-body { padding: 16px 18px; }
-.realtime-options { padding: 0; margin: 0; border: 0; min-width: 0; }
-.realtime-options label { display: block; font-size: 13px; }
-.realtime-options select { margin-top: 4px; }
-.realtime-body .dialog-actions { flex-wrap: wrap; }
-.realtime-transcript { max-height: 8em; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; }
-.realtime-transcript:empty { display: none; }
-.realtime-dialog [hidden] { display: none; }
+.realtime-voice {display:grid;gap:5px}
+.realtime-transcript {
+  max-height:8em;overflow:auto;
+  padding:9px 10px;margin:0;
+  border:1px solid var(--line);
+  border-radius:var(--control-radius);
+  white-space:pre-wrap;overflow-wrap:anywhere;
+}
+.realtime-transcript:empty {display:none}

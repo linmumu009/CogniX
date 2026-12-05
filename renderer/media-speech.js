@@ -24,11 +24,12 @@
   }
   let current;
 
-  function stop() {
+  function stop(restoreFocus = false) {
     const s = current;
     if (!s) return;
     current = null;
     clearTimeout(s.timer);
+    clearInterval(s.ticker);
     if (s.recorder?.state === 'recording') s.recorder.stop();
     if (s.kind === 'transcribe') window.CognixMedia.release('dictation');
     window.CognixMedia.release('devices');
@@ -36,37 +37,38 @@
     if (s.requesting) window.cognix.media.cancel(s.requesting).catch(() => {});
     if (s.dialog.open) s.dialog.close();
     s.dialog.remove();
+    if (restoreFocus && s.opener?.isConnected && !document.querySelector('dialog[open]')) s.opener.focus();
   }
 
   function panel(kind,title) {
     stop();
     if ($('modal').open) closeModal();
-    const dialog = element('dialog');
+    const dialog = element('dialog','speech-dialog');
     dialog.id = 'speechDialog';
     dialog.setAttribute('aria-labelledby','speechTitle');
     const head = element('div','modal-head');
     const heading = element('h2','',title);
     heading.id = 'speechTitle';
-    head.append(heading,iconButton('x',t('关闭','Close'),'icon-btn',stop));
+    head.append(heading,iconButton('x',t('关闭','Close'),'icon-btn',() => stop(true)));
     const body = element('div','speech-panel');
     const fields = element('fieldset');
-    const status = element('p','modal-note');
-    status.id = 'speechStatus';
-    status.setAttribute('role','status');
-    const actions = element('div','dialog-actions');
-    body.append(fields,status,actions);
-    dialog.append(head,body);
-    const s = {kind,dialog,fields,status,actions,requesting:false};
+    const activity = window.CognixMedia.activity('speechStatus');
+    const actions = element('div','dialog-actions media-dock audio-dock');
+    body.append(activity.panel,fields);
+    dialog.append(head,body,actions);
+    const opener = kind === 'transcribe' ? $('openMedia') : document.activeElement;
+    const s = {kind,dialog,fields,activity,actions,opener,requesting:false};
     current = s;
-    dialog.addEventListener('cancel',event => {event.preventDefault();stop();});
-    dialog.addEventListener('close',() => {if (current === s) stop();});
+    dialog.addEventListener('cancel',event => {event.preventDefault();stop(true);});
+    dialog.addEventListener('close',() => {if (current === s) stop(true);});
     document.body.append(dialog);
     dialog.showModal();
     return s;
   }
 
-  function control(s,id,zh,en,action,primary = false) {
+  function control(s,id,zh,en,action,primary = false,icon) {
     const el = button(t(zh,en),'dialog-btn'+(primary ? ' primary' : ''),action);
+    if (icon) el.prepend(CognixIcon(icon));
     el.id = id;
     s.actions.append(el);
     return el;
@@ -80,19 +82,48 @@
     }
     const s = panel('transcribe',t('听写','Dictation'));
     let selection, devices, recording, route;
-    const record = control(s,'dictationStart','开始录音','Record',start,true);
-    const finish = control(s,'dictationFinish','结束并转写','Finish and transcribe',finishRecording,true);
-    const retry = control(s,'dictationRetry','转写这段录音','Transcribe this recording',upload,true);
-    control(s,'dictationCancel','取消','Cancel',stop);
+    const record = control(s,'dictationStart','开始录音','Record',start,true,'microphone');
+    const finish = control(s,'dictationFinish','结束并转写','Finish and transcribe',finishRecording,true,'stop');
+    const retry = control(s,'dictationRetry','转写这段录音','Transcribe this recording',upload,true,'refresh');
+    const cancel = control(s,'dictationCancel','取消','Cancel',() => stop(true));
+    const clock = element('time','audio-clock');
+    clock.setAttribute('aria-hidden','true');
+    s.activity.panel.append(clock);
+    const labels = {
+      loading:['正在准备','Getting ready','waveform'],
+      idle:['准备录音','Ready to record','microphone'],
+      opening:['麦克风授权','Microphone permission','microphone'],
+      recording:['录音中','Recording','microphone'],
+      stopping:['正在结束录音','Finishing the recording','stop'],
+      uploading:['正在转写','Transcribing','waveform'],
+      recorded:['录音已保留','Recording retained','check'],
+      unavailable:['录音未能继续','Recording unavailable','alert'],
+    };
 
-    function stage(name,text) {
+    function stage(name,text,failed = false) {
+      const focused = document.activeElement;
       s.stage = name;
       record.hidden = !['idle','recorded'].includes(name);
-      record.disabled = !selection;
+      record.disabled = !selection?.available();
+      record.classList.toggle('primary',name !== 'recorded');
       finish.hidden = name !== 'recording';
       retry.hidden = name !== 'recorded';
       s.fields.disabled = !['idle','recorded'].includes(name);
-      s.status.textContent = text;
+      s.fields.hidden = s.fields.disabled && name !== 'loading';
+      const [zh,en,icon] = labels[failed && name === 'idle' ? 'unavailable' : name];
+      s.activity.set(failed ? 'error' : name,t(zh,en),text,failed ? 'alert' : icon);
+      clock.hidden = name !== 'recording';
+      clearInterval(s.ticker);
+      if (name === 'recording') {
+        const started = performance.now();
+        function tick() {
+          const seconds = Math.floor((performance.now() - started)/1000);
+          clock.textContent = Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0');
+        }
+        tick();s.ticker = setInterval(tick,250);
+      }
+      if ([record,finish,retry].includes(focused) || (focused === cancel && ['idle','recording','recorded'].includes(name)))
+        (name === 'recording' ? finish : name === 'recorded' ? retry : name === 'idle' && !record.disabled ? record : cancel).focus();
     }
 
     async function start() {
@@ -142,11 +173,11 @@
         recorder.start(400);
         recording = null;
         s.timer = setTimeout(() => s.finish(false),5*60*1000);
-        stage('recording',t('正在录音。单次最长五分钟。','Recording. Up to five minutes per clip.'));
+        stage('recording',t('单次最长五分钟。','Up to five minutes per clip.'));
       } catch (error) {
         if (current !== s) return;
         window.CognixMedia.release('dictation');
-        stage(recording ? 'recorded':'idle',errorText(error));
+        stage(recording ? 'recorded':'idle',errorText(error),true);
       }
     }
     function finishRecording() {
@@ -172,7 +203,7 @@
         stop();
         prompt.focus();prompt.setSelectionRange(prompt.value.length,prompt.value.length);
       } catch (error) {
-        if (current === s) stage('recorded',errorText(error));
+        if (current === s) stage('recorded',errorText(error),true);
       } finally {s.requesting = false;}
     }
     stage('loading',t('正在读取设备和连接…','Loading devices and connections…'));
@@ -180,7 +211,9 @@
       selection = await window.CognixMedia.connectionControls(s.fields,{kind:'transcribe',providerId:chat.providerId});
       if (current !== s) return;
       devices = await window.CognixMedia.devices(s.fields,{input:true});
-      if (current === s) stage('idle',t('结束录音后，音频会发给所选供应商。文字将加入当前草稿。','Finishing sends the recording to the selected provider. The transcript is added to this draft.'));
+      if (current !== s) return;
+      stage('idle',t('结束录音后，音频会发给所选供应商。文字将加入当前草稿。','Finishing sends the recording to the selected provider. The transcript is added to this draft.'));
+      s.fields.addEventListener('change',() => {record.disabled = !selection.available();});
     } catch (error) {if (current === s) stage('unavailable',errorText(error));}
   }
 
@@ -215,7 +248,7 @@
       await window.CognixMedia.setOutput(audio,output);
       if (current !== s) return;
       await audio.play();
-      s.status.textContent = t('正在朗读…','Reading aloud…');
+      s.activity.set('playing',t('正在朗读','Reading aloud'),'','speaker');
       await ended;
     } finally {
       audio.onended = audio.onerror = null;
@@ -228,35 +261,36 @@
     if (!message?.text?.trim() || message.status === 'pending') return;
     const s = panel('speech',t('朗读回答','Read aloud'));
     const row = element('label','',t('Windows 音色','Windows voice'));
-    const voice = element('select','speech-voice');
+    const voice = element('select','modal-input speech-voice');
     voice.id = 'readAloudVoice';
     row.append(voice);s.fields.append(row);
     let devices;
-    const begin = control(s,'readAloudStart','开始朗读','Start reading',start,true);
-    control(s,'readAloudStop','停止并关闭','Stop and close',stop);
+    const begin = control(s,'readAloudStart','开始朗读','Start reading',start,true,'speaker');
+    const cancel = control(s,'readAloudStop','停止并关闭','Stop and close',() => stop(true),'stop');
     begin.disabled = true;
     async function start() {
       if (!devices || begin.disabled) return;
       begin.disabled = true;s.fields.disabled = true;
+      cancel.focus();
       try {
         for (const text of passages(message.text)) {
           s.requesting = 'speech';
-          s.status.textContent = t('正在合成本机语音…','Synthesizing local speech…');
+          s.activity.set('thinking',t('正在合成本机语音','Synthesizing local speech'),'','speaker');
           const wave = await window.cognix.media.run('speech',{text,voice:voice.value});
           s.requesting = false;
           if (current !== s) return;
           await play(s,wave,devices.output());
           if (current !== s) return;
         }
-        s.status.textContent = t('朗读结束。','Finished reading.');
+        s.activity.set('ended',t('朗读结束','Finished reading'),'','check');
       } catch (error) {
-        if (current === s) s.status.textContent = errorText(error);
+        if (current === s) s.activity.set('error',t('无法朗读','Reading unavailable'),errorText(error),'alert');
       } finally {
         s.requesting = false;
         if (current === s) {s.fields.disabled = false; begin.disabled = false;}
       }
     }
-    s.status.textContent = t('正在读取本机音色…','Loading installed voices…');
+    s.activity.set('loading',t('正在读取本机音色','Loading installed voices'),'','speaker');
     try {
       s.requesting = 'voices';
       const voices = await window.cognix.media.voices();
@@ -270,8 +304,8 @@
       devices = await window.CognixMedia.devices(s.fields,{output:true});
       if (current !== s) return;
       begin.disabled = false;
-      s.status.textContent = t('所选音色将在本机合成回答。','The selected voice reads this answer locally.');
-    } catch (error) {if (current === s) s.status.textContent = errorText(error);}
+      s.activity.set('ready',t('准备朗读','Ready to read'),t('所选音色将在本机合成回答。','The selected voice reads this answer locally.'),'speaker');
+    } catch (error) {if (current === s) s.activity.set('error',t('无法朗读','Reading unavailable'),errorText(error),'alert');}
     finally {s.requesting = false;}
   }
   window.CognixSpeech = {dictate,read,stop};

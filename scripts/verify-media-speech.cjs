@@ -9,6 +9,7 @@ const {once} = require('node:events');
 const {createRequire} = require('node:module');
 const {listVoices,synthesize} = require('../desktop/media-speech.cjs');
 const {startProviderFixture} = require('./provider-fixture.cjs');
+const {snapshot,layout,fits,visual} = require('./media-visual-fixture.cjs');
 const root = path.resolve(__dirname,'..');
 const fromTests = createRequire(path.resolve(process.env.COGNIX_PLAYWRIGHT_ROOT || root,'package.json'));
 const {_electron} = fromTests('playwright');
@@ -71,6 +72,7 @@ async function verify() {
       await win.evaluate(d => window.cognix.providers.save({...d,protocol:'openai-responses',models:[{id:d.model}]}),draft);
     }
     await app.close(); await launch();
+    await layout(app,win,{width:1240,height:820,theme:'light'});
     await app.evaluate(({dialog}) => {
       const real = dialog.showMessageBox.bind(dialog);
       globalThis.dictationDecisions = [1,0,0,0,0];
@@ -109,17 +111,33 @@ async function verify() {
     await win.evaluate(() => {window.noTestMicrophone = true;});
     await openDictation();await win.locator('#dictationStart').click();
     await expect(win.locator('#speechStatus')).toContainText('找不到所选麦克风');
+    if (visual) {
+      await expect(win.locator('.audio-activity')).toHaveAttribute('data-phase','error');
+      await snapshot(app,win,'dictation-device-unavailable');
+    }
     await win.locator('#dictationCancel').click();
     await expect(win.locator('#prompt')).toHaveValue('可以继续打字。');
     assert.equal(transcriptRequests.length,0);
     await win.evaluate(() => {window.noTestMicrophone = false;});
     await openDictation();await win.locator('#dictationStart').click();
     await expect(win.locator('#dictationFinish')).toBeVisible();
+    if (visual) await expect(win.locator('#dictationFinish')).toBeFocused();
     await expect.poll(liveTracks).toBe(1);
     await win.waitForTimeout(1300); // Record an actual interval from the virtual audio device.
+    if (visual) {
+      await expect(win.locator('.audio-clock')).toHaveText('0:01');
+      await expect(win.locator('.audio-activity')).toHaveAttribute('data-phase','recording');
+    }
+    await snapshot(app,win,'dictation-recording');
     await win.locator('#dictationFinish').click();
     await expect(win.locator('#dictationRetry')).toBeVisible();
     await expect(win.locator('#speechStatus')).toContainText('503');
+    if (visual) {
+      await layout(app,win,{width:740,height:610,theme:'dark',fontSize:'extra-large'});
+      await expect(win.locator('#dictationRetry')).toBeFocused();
+      assert.ok(await fits(win,'#speechDialog .media-dock'));
+      await snapshot(app,win,'dictation-retry-dark');
+    }
     await expect.poll(liveTracks).toBe(0);
     await win.locator('#dictationRetry').click();
     await expect(win.locator('#prompt')).toHaveValue('可以继续打字。\n'+phrase);
@@ -142,6 +160,10 @@ async function verify() {
     await win.locator('#readAloudVoice').selectOption(chosen.name);
     await win.locator('#readAloudStart').click();
     await expect.poll(() => win.evaluate(() => (window.lastSpeechPlayer?.currentTime || 0)>0)).toBe(true);
+    if (visual) {
+      await expect(win.locator('.audio-activity')).toHaveAttribute('data-phase','playing');
+      await snapshot(app,win,'read-aloud-dark');
+    }
     await win.locator('#readAloudStop').click();
     assert.equal(await win.evaluate(() => window.lastSpeechPlayer.paused),true);
     await expect(win.locator('#prompt')).toBeEditable();

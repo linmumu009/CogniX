@@ -8,7 +8,7 @@ const images = [
   'iVBORw0KGgoAAAANSUhEUgAAAAgAAAAICAIAAABLbSncAAAAE0lEQVR4nGNsaGDACpiwCw9WCQDNiAEQka+66wAAAABJRU5ErkJggg==',
 ];
 
-async function imageGateway() {
+async function imageGateway(frames = images) {
   const calls = [],behavior = {next:'ok'};
   const server = http.createServer(async (req,res) => {
     const chunks = [];
@@ -27,7 +27,7 @@ async function imageGateway() {
     }
     if (next === 'error') {res.writeHead(403);res.end('private diagnostic');return;}
     if (next === 'redirect') {res.writeHead(307,{location:'/other'});res.end();return;}
-    const b64 = req.url.endsWith('/edits') && call.image === images[0] ? images[1] : images[0];
+    const b64 = req.url.endsWith('/edits') && call.image === frames[0] ? frames[1] : frames[0];
     res.writeHead(200,{'content-type':'application/json'});
     res.end(JSON.stringify({data:[next === 'invalid' ? {url:'https://example.invalid/hidden.png'} : {b64_json:b64}]}));
   });

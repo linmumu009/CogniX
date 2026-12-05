@@ -129,6 +129,13 @@
 - **研究实测**。使用随包 Codex 和本机测试端点。报告显示进行中，完成后更新为正文、活动与来源。宽窗右侧分开列出回答链接和发送时的快照，740×610 内容区在 130% 缩放下可跳到文末来源。用键盘打开历史快照并按 Esc 返回，保留原按钮和报告滚动位置。打开当前网页复用相应标签，并在聊天窗保留报告。测试还验证网页变化后旧快照保持原文，以及跨档案迁移后权限仍需重新授权。线上账号研究效果和真实站点授权体验另需对应环境。
 - **复跑**。执行 `node scripts/verify-browser.cjs --visual` 和 `node scripts/verify-research.cjs --visual`，截图输出到 `build/visual-v14/`。[浏览器验收](../scripts/verify-browser.cjs) · [研究与来源验收](../scripts/verify-research.cjs)
 
+### V15 图片、语音与实时通话
+
+- **参考证据**。本机 ChatGPT 26.1123.13983.0 的 `webview.asar` 包含 `imagegen.request.sending`、`imageGeneration.error`、`dictation.setup.demo.listening` 和 `realtimeVoice.launch.microphonePermissionDenied`，`app.asar` 含 `realtimeVoice.endCall` 与 `realtimeVoice.toggleMicrophoneMute`。据此核对状态和操作入口。改造前 CogniX 的生成中、失败、录音和通话面板均取自独立 Electron 实图。参考应用的登录档案、地区限定模型、插件音色和设备控件的实际画面未取样。
+- **图片实测**。用本机测试端点验证按尺寸显示生成占位、HTTP 403、取消和重试。结果可打开侧栏查看器并缩放到 150%，关闭后焦点回到原图。深色 740×610、130% 界面字号下，编辑器预览了刚生成的参考图，确认按钮保持可见。另回归生成文件的真实字节、变体、保存到资料库、加入草稿、重启和单聊备份恢复。
+- **语音实测**。使用 Chromium 虚拟麦克风、Windows 合成语音和本机 WebRTC 对端。覆盖连接、聆听、检测到发言、开始播放、静音、打断、结束、设备不可用和权限拒绝。活动图案反映录音或 WebRTC 事件。深色 130% 窄窗下，Esc 将焦点归还输入栏的媒体按钮，转写失败后键盘可重试同一段录音。360×310 Mini 的媒体入口、开始通话和焦点归还也通过检查。另回归转写加入草稿、Windows 本地朗读、挂断释放设备及网页隔离。真实设备与线上供应商的声学效果需另行验证。
+- **复跑**。在独立档案运行以下三个脚本并加上 `--visual`，同时输出 `build/visual-v15/` 实机截图。此前的基线可用 `--baseline` 模式采集。[图像](../scripts/verify-media-images.cjs) · [听写与朗读](../scripts/verify-media-speech.cjs) · [实时语音](../scripts/verify-media-realtime.cjs)
+
 ## 跨部分验收
 
 | 连续场景 | 每个部分负责的画面 |

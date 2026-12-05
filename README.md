@@ -232,10 +232,10 @@ Gemini CLI 会检查工作目录是否受信任。若它提示目录尚未信任
 
 从输入框工具栏打开「图像与语音」。图像、听写和实时语音可以分别选用不同的媒体模型。先在「智能体管理 → 模型供应商」保存一个提供相应 OpenAI 兼容 API 的连接，并获取或手工加入模型 ID。每次开始前都能看到接收请求的供应商地址。媒体能力、授权、额度和费用取决于这条连接，Codex 的 ChatGPT 订阅登录仅用于相应的 Codex 聊天。
 
-- **图像**。选择「生成或编辑图片」，输入描述并选尺寸。编辑和变体可以使用本机图片、草稿图片或以前的生成结果。点回答中的图片可并排预览原件、另存 PNG、保存到资料库，或将其加入下一轮附件。文字草稿会保留，原图可随单聊备份迁移。[图像 API](https://developers.openai.com/api/docs/guides/image-generation)
-- **听写**。选择「听写到草稿」和麦克风，允许本次使用后开始录音。停止后，录音会发给选中的转写服务。转写失败时可以重试这段录音；成功后可修改文字，再用原聊天的智能体发送。取消会释放麦克风。[转写 API](https://developers.openai.com/api/docs/guides/speech-to-text)
+- **图像**。选择「生成或编辑图片」，输入描述并选尺寸。预览区显示生成状态，编辑和变体可预览选中的参考图。点回答中的图片可并排查看并缩放原件，也可另存 PNG、保存到资料库，或加入下一轮附件。文字草稿会保留，原图可随单聊备份迁移。[图像 API](https://developers.openai.com/api/docs/guides/image-generation)
+- **听写**。选择「听写到草稿」和麦克风，允许本次使用后开始录音。面板显示已录时长。点击「结束并转写」后，录音会发给所选服务。失败时可重试同一段录音，成功后可修改文字再发送。取消会释放麦克风。[转写 API](https://developers.openai.com/api/docs/guides/speech-to-text)
 - **朗读**。在已有回答下点击「朗读回答」，选择 Windows 已安装的音色与播放设备。朗读在本机合成，可以随时停止。[Windows 语音合成](https://learn.microsoft.com/dotnet/api/system.speech.synthesis.speechsynthesizer)
-- **实时语音**。选择支持 Realtime WebRTC 的模型、音色与设备，点击开始通话。对方回答时可直接说话或点击打断，也可以静音或挂断。离开通话后可继续使用原文字草稿。实时通话按所选服务计量。[Realtime WebRTC](https://developers.openai.com/api/docs/guides/realtime-webrtc)
+- **实时语音**。选择支持 Realtime WebRTC 的模型、音色与设备，点击「开始通话」。通话面板显示连接、聆听、发言或播放状态，底栏可静音、打断或结束。离开通话后可继续使用原文字草稿。实时通话按所选服务计量。[Realtime WebRTC](https://developers.openai.com/api/docs/guides/realtime-webrtc)
 
 听写与实时通话按窗口申请一次麦克风权限。停止、关窗或切换聊天会释放录音设备。08 的网页浏览器使用独立权限。在 Windows 禁用麦克风或设备不可用时，可继续使用文字聊天。
 

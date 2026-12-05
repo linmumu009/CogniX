@@ -1,6 +1,104 @@
 #openMedia {color:var(--muted); flex-shrink:0}
 #openMedia svg {width:16px;height:16px}
-.media-field {display:grid;gap:5px;margin:6px 0;min-width:0}
-.media-field select {width:100%;min-width:0}
-.media-devices {display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));align-items:end;gap:4px 12px}
-.media-devices .message-action {justify-self:start}
+.media-menu-item {display:flex;align-items:center;gap:10px;min-height:37px}
+.media-menu-item svg {width:17px;height:17px;color:var(--teal);flex:none}
+.media-connection-fields,.media-devices {
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(min(145px,100%),1fr));
+  align-items:end;
+  gap:7px 10px;
+}
+.media-field {display:grid;gap:5px;min-width:0}
+.media-field > span,.realtime-voice > span {font-size:var(--type-control);font-weight:600}
+.media-field .modal-input,.realtime-voice .modal-input {width:100%;min-width:0;margin:0}
+.media-connection-note,.media-device-feedback {grid-column:1/-1;margin:0;overflow-wrap:anywhere}
+.media-device-feedback:empty {display:none}
+.media-devices .message-action {grid-column:1/-1;justify-self:start}
+
+#modal[data-surface=image-studio]:not([data-composer-popover]),
+:is(.speech-dialog,.realtime-dialog) {
+  max-height:min(90dvh,calc(100dvh - 16px));
+  overflow:hidden;
+}
+#modal[data-surface=image-studio][open],:is(.speech-dialog,.realtime-dialog)[open] {
+  display:flex;
+  flex-direction:column;
+}
+#modal[data-surface=image-studio] > .modal-head,:is(.speech-dialog,.realtime-dialog) > .modal-head {flex:none}
+:is(.speech-dialog,.realtime-dialog) {width:min(540px,calc(100% - 24px))}
+.realtime-body,.speech-panel {min-height:0;overflow:auto;display:grid;gap:12px;padding:14px;scrollbar-width:thin}
+.realtime-options,.speech-panel fieldset {display:grid;gap:11px;padding:0;margin:0;border:0;min-width:0}
+.media-dock.dialog-actions {
+  flex:none;
+  flex-wrap:wrap;
+  align-items:center;
+  margin:0;
+  padding:11px 14px;
+  border-top:1px solid var(--line);
+  background:var(--work-raised);
+}
+.audio-dock .dialog-btn {display:inline-flex;align-items:center;gap:6px}
+.audio-dock .dialog-btn[aria-pressed=true] {background:var(--work-selected);box-shadow:inset 0 0 0 1px var(--teal)}
+.audio-dock svg {width:16px;height:16px;flex:none}
+
+.audio-activity {
+  position:relative;
+  display:grid;
+  justify-items:center;
+  gap:9px;
+  padding:14px 12px;
+  border:1px solid var(--line);
+  border-radius:var(--panel-radius);
+  background:var(--work-quiet);
+  text-align:center;
+}
+.audio-signal {display:grid;justify-items:center;gap:6px;color:var(--teal)}
+.audio-emblem {
+  display:grid;
+  place-items:center;
+  width:48px;height:48px;
+  border:1px solid var(--line);
+  border-radius:50%;
+  background:var(--work-brand-bg);
+  color:var(--work-brand-ink);
+}
+.audio-emblem svg {width:23px;height:23px}
+.audio-copy {min-width:0;overflow-wrap:anywhere}
+.audio-copy strong {font-size:var(--type-heading)}
+.audio-copy .modal-note {margin:3px 0 0}
+.audio-copy .modal-note:empty {display:none}
+.audio-bars {display:flex;align-items:center;gap:3px;height:14px}
+.audio-bars span {width:3px;height:3px;border-radius:3px;background:currentColor}
+.audio-activity:is([data-phase=recording],[data-phase=speaking],[data-phase=playing]) .audio-bars span:nth-child(odd) {height:7px}
+.audio-activity:is([data-phase=recording],[data-phase=speaking],[data-phase=playing]) .audio-bars span:nth-child(even) {height:11px}
+:root[data-reduced-motion=false] .audio-activity:is([data-phase=recording],[data-phase=speaking],[data-phase=playing]) .audio-bars span {
+  animation:audio-activity-work 850ms ease-in-out infinite alternate;
+}
+:root[data-reduced-motion=false] .audio-activity:is([data-phase=recording],[data-phase=speaking],[data-phase=playing]) .audio-bars span:nth-child(even) {animation-delay:180ms}
+.audio-activity[data-muted=true]:not([data-phase=playing]) .audio-bars span {animation:none;height:3px}
+.audio-activity[data-muted=true] .audio-emblem {background:var(--surface);color:var(--muted)}
+.audio-activity[data-phase=recording] :is(.audio-emblem,.audio-signal,.audio-clock),
+.audio-activity[data-phase=error] :is(.audio-emblem,.audio-copy strong) {color:var(--danger-fg)}
+.audio-clock {
+  font:600 var(--type-caption)/1.5 Consolas,monospace;
+  font-variant-numeric:tabular-nums;
+  padding:2px 7px;
+  border:1px solid var(--line);
+  border-radius:7px;
+  background:var(--surface);
+}
+@media (max-height:435px) {
+  .audio-activity {
+    grid-template-columns:auto minmax(0,1fr);
+    align-items:center;
+    justify-items:start;
+    gap:5px 9px;
+    padding:8px 9px;
+    text-align:start;
+  }
+  .audio-signal {gap:2px}
+  .audio-emblem {width:33px;height:33px}
+  .audio-emblem svg {width:17px;height:17px}
+  .audio-clock {grid-column:2}
+}
+@keyframes audio-activity-work {from {transform:scaleY(.55)} to {transform:scaleY(1)}}

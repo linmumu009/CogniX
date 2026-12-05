@@ -20,10 +20,11 @@ window.CognixMedia = (() => {
     const records = (await window.cognix.providers.list()).filter(record =>
       ['openai-chat','openai-responses'].includes(record.protocol) && record.models?.length);
     const saved = routes.get(kind);
-    const service = field(container,t('媒体供应商','Media provider'),'data-media-provider');
-    const models = field(container,t('媒体模型','Media model'),'data-media-model');
-    const description = element('p','modal-note');
-    container.append(description);
+    const fields = element('div','media-connection-fields');
+    const service = field(fields,t('媒体供应商','Media provider'),'data-media-provider');
+    const models = field(fields,t('媒体模型','Media model'),'data-media-model');
+    const description = element('p','modal-note media-connection-note');
+    fields.append(description);container.append(fields);
     const pattern = {image:/image/i,transcribe:/transcri|whisper/i,realtime:/realtime/i}[kind];
     for (const r of records) service.add(new Option(r.name,r.id));
     const preselect = [model && providerId,saved?.providerId,providerId,selected()?.providerId].find(id => records.some(r => r.id === id));
@@ -48,7 +49,30 @@ window.CognixMedia = (() => {
     service.onchange = () => {fill();routes.set(kind,value());};
     models.onchange = () => routes.set(kind,value());
     fill();
-    return {value};
+    return {value,available:() => Boolean(service.value && models.value)};
+  }
+
+  function activity(statusId) {
+    const panel = element('div','audio-activity');
+    const signal = element('div','audio-signal');
+    signal.setAttribute('aria-hidden','true');
+    const emblem = element('span','audio-emblem');
+    const bars = element('span','audio-bars');
+    for (let i = 0; i < 5; i++) bars.append(element('span'));
+    signal.append(emblem,bars);
+    const copy = element('div','audio-copy');
+    copy.setAttribute('role','status');
+    copy.setAttribute('aria-atomic','true');
+    const label = element('strong');
+    const detail = element('p','modal-note');
+    detail.id = statusId;
+    copy.append(label,detail);panel.append(signal,copy);
+    return {panel,set(phase,title,text,icon = 'waveform') {
+      panel.dataset.phase = phase;
+      emblem.replaceChildren(CognixIcon(icon));
+      label.textContent = title;
+      detail.textContent = text || '';
+    }};
   }
 
   async function updateDevices() {
@@ -89,7 +113,7 @@ window.CognixMedia = (() => {
         } catch (error) {feedback.textContent = error.message;}
         finally {refresh.disabled = false;}
       });
-      const feedback = element('span','modal-note');feedback.setAttribute('role','status');
+      const feedback = element('span','modal-note media-device-feedback');feedback.setAttribute('role','status');
       group.append(refresh,feedback);
     }
     return {input:() => mic?.value || '',output:() => speaker?.value || ''};
@@ -146,15 +170,16 @@ window.CognixMedia = (() => {
     const chat = selected();
     openModal(t('图像与语音','Images and voice'),body => {
       const items = [
-        ['openMediaImages',t('生成或编辑图片','Generate or edit an image'),() => window.CognixMediaImages.open(chat)],
-        ['openMediaDictation',t('听写到草稿','Dictate into draft'),() => window.CognixSpeech.dictate()],
-        ['openMediaRealtime',t('实时语音对话','Realtime voice conversation'),() => window.CognixRealtime.open()],
+        ['openMediaImages','image',t('生成或编辑图片','Generate or edit an image'),() => window.CognixMediaImages.open(chat)],
+        ['openMediaDictation','microphone',t('听写到草稿','Dictate into draft'),() => window.CognixSpeech.dictate()],
+        ['openMediaRealtime','waveform',t('实时语音对话','Realtime voice conversation'),() => window.CognixRealtime.open()],
       ];
-      for (const [id,label,action] of items) {
-        const control = button(label,'dialog-option',() => {
+      for (const [id,icon,label,action] of items) {
+        const control = button('','dialog-option media-menu-item',() => {
           closeModal();
           Promise.resolve().then(action).catch(error => notice(error.message));
         });
+        control.append(CognixIcon(icon),element('span','',label));
         control.id = id;body.append(control);
       }
     },{anchor:$('openMedia')});
@@ -168,5 +193,5 @@ window.CognixMedia = (() => {
       if (document.querySelector('[data-media-devices]')) void updateDevices().catch(() => {});
     });
   }
-  return {connectionControls,devices,capture,release,setOutput,syncChat,wire};
+  return {connectionControls,activity,devices,capture,release,setOutput,syncChat,wire};
 })();

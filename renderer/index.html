@@ -39,6 +39,7 @@
   <link rel="stylesheet" href="./media-speech.css">
   <link rel="stylesheet" href="./media-realtime.css">
   <link rel="stylesheet" href="./shell.css">
+  <link rel="stylesheet" href="./compact.css">
   <link rel="stylesheet" href="./settings.css">
   <link rel="stylesheet" href="./thread-view.css">
   <link rel="stylesheet" href="./workspace-frame.css">
@@ -165,11 +166,20 @@
           <button id="pickFolder" class="folder-btn"><i data-icon="folder"></i><span id="folderName">选择工作目录</span></button>
           <button id="openWorkbench" type="button" class="icon-btn" aria-label="代码工作区" aria-haspopup="dialog" title="打开代码工作区"><i data-icon="code"></i></button>
           <button id="openSideChat" type="button" class="icon-btn" aria-label="开启旁聊" aria-haspopup="dialog" title="开启旁聊"><i data-icon="chat"></i></button>
-          <button id="companionMode" class="compact-action" hidden></button>
-          <button id="openInMain" class="compact-action" hidden>在主窗打开</button>
+          <button id="companionMode" class="icon-btn" hidden><i></i></button>
+          <button id="openInMain" class="icon-btn" aria-label="在主窗打开" title="在主窗打开" hidden><i data-icon="window-return"></i></button>
           <button id="openCommands" class="icon-btn" aria-label="命令面板" aria-haspopup="dialog" aria-keyshortcuts="Control+Shift+P"><i data-icon="more"></i></button>
         </div>
       </header>
+      <div id="companionStrip" hidden>
+        <button id="companionRecents" type="button" class="compact-surface-button" aria-haspopup="menu" aria-expanded="false">
+          <i data-icon="history"></i><span>最近对话</span><i data-icon="chevron-down"></i>
+        </button>
+        <button id="companionDock" type="button" class="compact-surface-button" aria-haspopup="menu" aria-expanded="false">
+          <i data-icon="pin"></i><span>置顶</span><i data-icon="chevron-down"></i>
+        </button>
+        <span id="companionDockStatus" class="sr-only" role="status"></span>
+      </div>
       <div id="canvas" class="is-empty">
         <div id="welcome" class="welcome content-width">
           <div class="welcome-mark" aria-hidden="true"><span data-icon="brand"></span></div>

@@ -845,6 +845,8 @@ async function desktopAction(action, sender) {
   if (!action || typeof action.type !== 'string') throw new Error('桌面入口无效。');
   if (windows.exiting) return;
   if (sender && action.type === 'selected') return windows.select(sender,action.chatId);
+  if (sender?.key === 'quick' && action.type === 'compactDock' && ['left','right'].includes(action.side))
+    return windows.placeCompact(sender,action.side);
   if (sender && ['detachTab','dockTab'].includes(action.type)) return moveWorkspaceTab(sender,action);
   if (sender && action.type === 'tabDockReceipt') {
     if (sender.tabDock?.token === action.token) sender.tabDock.finish(action.ok === true);
@@ -878,7 +880,7 @@ async function desktopAction(action, sender) {
     const snapshot = await shared.read();
     const found = snapshot?.chats?.some(chat => chat.id === action.chatId);
     target = {type:found ? 'chat' : 'missing',chatId:action.chatId};
-  }
+  } else if (!sender && kind === 'quick' && action.fresh === true) target = {type:'new'};
   windows.show(kind,target);
   if (sender?.key === 'quick' && kind === 'main') windows.hide(sender);
 }
@@ -945,7 +947,7 @@ if (!app.requestSingleInstanceLock({launchArgs})) {
     await temporary.init();
     await prepareImageDirectory(bridge().imageDirectory);
     if (process.platform === 'win32') electron.Menu.setApplicationMenu(null);
-    windows = new WorkspaceWindows({BrowserWindow, preload:path.join(__dirname,'preload.cjs'),url:homeURL,
+    windows = new WorkspaceWindows({BrowserWindow,screen:electron.screen,preload:path.join(__dirname,'preload.cjs'),url:homeURL,
       settingsFile:path.join(data,'desktop-views.json'),
       canHideMain:() => Boolean(system.tray),
       onStartup:entry => updateCaption(entry,system.settings()),

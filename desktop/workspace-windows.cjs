@@ -4,12 +4,14 @@ const {randomUUID} = require('node:crypto');
 const {JsonFile} = require('./storage.cjs');
 
 const captionHeight = 38;
+const compactInset = 10;
+const compactReach = 24;
 
 // Each workspace has its own renderer and selection. Quick Chat and Mini
 // share one renderer so switching presentation never restarts a turn.
 class WorkspaceWindows {
-  constructor({BrowserWindow,preload,url,settingsFile,canHideMain,ownsRun,onCrash,onClose,onQuit,onHide,onStartup,platform = process.platform}) {
-    Object.assign(this,{BrowserWindow,preload,url,canHideMain,ownsRun,onCrash,onClose,onQuit,onHide,onStartup,platform});
+  constructor({BrowserWindow,screen,preload,url,settingsFile,canHideMain,ownsRun,onCrash,onClose,onQuit,onHide,onStartup,platform = process.platform}) {
+    Object.assign(this,{BrowserWindow,screen,preload,url,canHideMain,ownsRun,onCrash,onClose,onQuit,onHide,onStartup,platform});
     this.file = new JsonFile(settingsFile);
     this.entries = new Map();
     this.view = {};
@@ -34,7 +36,8 @@ class WorkspaceWindows {
   }
 
   info(entry) {
-    return {kind:entry.kind,windowKey:entry.key,initialChatId:entry.initial || null,detachedTab:entry.detached?.tab};
+    return {kind:entry.kind,windowKey:entry.key,initialChatId:entry.initial || null,detachedTab:entry.detached?.tab,
+      ...(entry.key === 'quick' && {dock:entry.dock})};
   }
 
   caption(entry,dark,contrast) {
@@ -72,6 +75,31 @@ class WorkspaceWindows {
     if (!win.isAlwaysOnTop()) win.setAlwaysOnTop(true,'pop-up-menu');
   }
 
+  placeCompact(entry,side,area) {
+    const win = entry.win;
+    const bounds = win.getBounds();
+    area ??= this.screen.getDisplayMatching(bounds).workArea;
+    if (entry.dock !== side) {
+      entry.dock = side;
+      this.navigate(entry,{type:'compactDock',side});
+    }
+    if (!side) return;
+    const inset = Math.min(compactInset,Math.max(0,Math.floor((area.width-bounds.width)/2)));
+    const x = side === 'left' ? area.x+inset : Math.max(area.x,area.x+area.width-bounds.width-inset);
+    const y = Math.max(area.y,Math.min(bounds.y,area.y+area.height-bounds.height));
+    if (Math.abs(bounds.x-x) > 1 || Math.abs(bounds.y-y) > 1) win.setPosition(x,y);
+  }
+
+  detectCompactDock(entry) {
+    if (!entry.presented || entry.closing || entry.win.isDestroyed() || entry.win.isMinimized() || !entry.win.isVisible()) return;
+    const bounds = entry.win.getBounds();
+    const {workArea} = this.screen.getDisplayMatching(bounds);
+    const left = Math.abs(bounds.x-workArea.x);
+    const right = Math.abs(workArea.x+workArea.width-bounds.x-bounds.width);
+    const side = Math.min(left,right) <= compactReach ? (left <= right ? 'left' : 'right') : null;
+    this.placeCompact(entry,side,workArea);
+  }
+
   present(entry) {
     const startup = entry.key === 'main' && !entry.presented;
     if (!entry.pendingShow || !entry.painted || (!entry.ready && !startup) || entry.closing || entry.preserveVisibility ||
@@ -103,9 +131,12 @@ class WorkspaceWindows {
       if (action?.type === 'chat') action = null; // Consumed once via initialChatId at boot.
       if (!action && compact && !initial) action = {type:'new'};
     } else if (entry.kind !== kind && compact) {
+      const dock = entry.dock;
+      const area = dock && this.screen.getDisplayMatching(entry.win.getBounds()).workArea;
       entry.kind = kind;
       entry.win.setMinimumSize(...(kind === 'mini' ? [340,290] : [420,400]));
       entry.win.setSize(...(kind === 'mini' ? [440,380] : [650,595]));
+      if (dock) this.placeCompact(entry,dock,area);
       this.navigate(entry,{type:'mode',kind});
     }
     if (action) this.navigate(entry,action);
@@ -132,7 +163,7 @@ class WorkspaceWindows {
     });
     const contents = win.webContents;
     const id = contents.id;
-    const entry = {id,key,kind,win,initial,detached,overlay,selected:initial,ready:false,painted:false,pendingShow:false,queue:[],closing:false,flush:null};
+    const entry = {id,key,kind,win,initial,detached,overlay,dock:null,selected:initial,ready:false,painted:false,pendingShow:false,queue:[],closing:false,flush:null};
     this.entries.set(id,entry);
     this.pinCompact(entry);
     contents.setWindowOpenHandler(() => ({action:'deny'}));
@@ -148,6 +179,12 @@ class WorkspaceWindows {
     win.on('show',checkPin);
     win.on('restore',checkPin);
     win.on('blur',checkPin);
+    if (compact && this.screen) {
+      win.on('moved',() => this.detectCompactDock(entry));
+      win.on('resized',() => {
+        if (entry.dock && !entry.closing && !win.isMinimized()) this.placeCompact(entry,entry.dock);
+      });
+    }
     contents.on('render-process-gone', () => {
       entry.ready = false;
       entry.flush?.finish(false);

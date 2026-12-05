@@ -127,13 +127,14 @@ test('tray and native notification activation dispatch exact quick/mini/chat des
   const {nav,actions} = await fixture(t);
   nav.tray.emit('click');
   nav.tray.menu.find(item=>item.label==='Mini 小窗').click();
+  nav.tray.menu.find(item=>item.label==='新建快速对话').click();
   await nav.configure({tray:false});
   assert.equal(nav.notify('../outside','invalid'),false);
   assert.equal(nav.notify('older-chat','任意 <标题>'),true);
   const note = [...nav.notifications][0];
   note.emit('click');
   await new Promise(resolve=>setImmediate(resolve));
-  assert.deepEqual(actions,[{type:'quick'},{type:'mini'},{type:'chat',chatId:'older-chat'}]);
+  assert.deepEqual(actions,[{type:'quick'},{type:'mini'},{type:'quick',fresh:true},{type:'chat',chatId:'older-chat'}]);
 });
 
 test('appearance and input preferences migrate, serialize edits from peers and reject invalid values',async t => {
@@ -172,6 +173,7 @@ test('Windows Action Center toast carries a cold-start link to the same local ch
     assert.match(toastXml,/任务等待审批/);
     assert.ok(toastXml.includes('A &lt; B &amp; C'));
     const link = /launch="([^"]+)"/.exec(toastXml)[1];
+    assert.ok(toastXml.includes('<action content="打开对话" activationType="protocol" arguments="'+link+'"/>'));
     assert.deepEqual(parseLaunchArgs(['CogniX.exe','--',link]),{type:'chat',chatId:'project:archived'});
     nav.dispose();
     assert.equal(notification.closed,undefined);

@@ -165,7 +165,9 @@ class SystemNavigation {
     const en = this.english();
     return Menu.buildFromTemplate([
       {label:en ? 'Quick Chat':'快速聊天',click:() => this.dispatch({type:'quick'})},
+      {label:en ? 'New quick chat':'新建快速对话',click:() => this.dispatch({type:'quick',fresh:true})},
       {label:en ? 'Mini window':'Mini 小窗',click:() => this.dispatch({type:'mini'})},
+      {type:'separator'},
       {label:en ? 'Open main window':'打开主窗口',click:() => this.dispatch({type:'main'})},
       {type:'separator'}, {label:en ? 'Quit CogniX':'退出 CogniX',click:() => this.dispatch({type:'quit'})},
     ]);
@@ -199,27 +201,32 @@ class SystemNavigation {
     this.pet = pet;
     const filename = path.join(__dirname,'pet.html');
     const allowedURL = pathToFileURL(filename).href;
-    const activate = event => {
-      if (!pet.isDestroyed() && event.sender === pet.webContents && event.senderFrame === pet.webContents.mainFrame &&
-          event.senderFrame.url === allowedURL) this.dispatch({type:'quick'});
-    };
-    this.e.ipcMain.on('pet:quick',activate);
-    pet.webContents.setWindowOpenHandler(() => ({action:'deny'}));
-    pet.webContents.on('will-navigate',event => event.preventDefault());
-    pet.webContents.on('context-menu',() => Menu.buildFromTemplate([
+    const trusted = event => !pet.isDestroyed() && event.sender === pet.webContents &&
+      event.senderFrame === pet.webContents.mainFrame && event.senderFrame.url === allowedURL;
+    const activate = event => {if (trusted(event)) this.dispatch({type:'quick'});};
+    const popup = () => Menu.buildFromTemplate([
+      {label:this.english()?'Quick Chat':'快速聊天',click:() => this.dispatch({type:'quick'})},
       {label:this.english()?'Open Mini':'打开 Mini',click:() => this.dispatch({type:'mini'})},
       {label:this.english()?'Open main window':'打开主窗口',click:() => this.dispatch({type:'main'})},
       {type:'separator'}, {label:this.english()?'Hide companion':'收起桌面伙伴',click:() => this.configure({pet:false}).catch(() => {})},
-    ]).popup({window:pet}));
+    ]).popup({window:pet});
+    const showMenu = event => {if (trusted(event)) popup();};
+    this.e.ipcMain.on('pet:quick',activate);
+    this.e.ipcMain.on('pet:menu',showMenu);
+    pet.webContents.setWindowOpenHandler(() => ({action:'deny'}));
+    pet.webContents.on('will-navigate',event => event.preventDefault());
+    pet.webContents.on('context-menu',popup);
     pet.on('closed',() => {
       this.e.ipcMain.removeListener('pet:quick',activate);
+      this.e.ipcMain.removeListener('pet:menu',showMenu);
       if (this.pet === pet) this.pet = null;
     });
     try { await pet.loadFile(filename); this.applyPetPreferences(); pet.showInactive(); }
     catch (error) {if (!pet.isDestroyed()) pet.destroy(); throw error;}
   }
   applyPetPreferences() {
-    this.pet?.webContents.send('pet:preferences',{english:this.english(),motion:this.prefs.motion});
+    this.pet?.webContents.send('pet:preferences',{english:this.english(),motion:this.prefs.motion,
+      theme:this.prefs.theme,contrast:this.prefs.contrast});
   }
   configure(patch) {
     const apply = this.pending.then(() => this.apply(patch));
@@ -283,18 +290,21 @@ class SystemNavigation {
       {done:'回复已完成',error:'任务运行失败',approval:'任务等待审批',question:'任务需要你回答'};
     const heading = headings[reason];
     if (!Object.hasOwn(headings,reason)) return false;
+    const returnLabel = en ? 'Open conversation' : '打开对话';
     const balloon = () => {
       if (!this.wantsNotification(reason) || !this.tray || process.platform !== 'win32') return false;
-      this.balloons.push({id,title:label,heading,reason}); this.showBalloon(); return true;
+      this.balloons.push({id,title:label+'\n'+returnLabel,heading,reason}); this.showBalloon(); return true;
     };
     if (process.platform === 'win32' && !this.prefs.windowsIntegration && this.tray) return balloon();
     const {Notification} = this.e;
     if (!Notification.isSupported()) return balloon();
     const options = {title:'CogniX · '+heading,body:label,icon,silent:true};
     if (process.platform === 'win32' && this.prefs.windowsIntegration) {
-      options.toastXml = '<toast activationType="protocol" launch="cognix://chat/'+encodeURIComponent(id)+'">'+
+      const url = 'cognix://chat/'+encodeURIComponent(id);
+      options.toastXml = '<toast activationType="protocol" launch="'+url+'">'+
         '<visual><binding template="ToastGeneric"><text>'+escaped(options.title)+'</text><text>'+escaped(label)+'</text>'+
-        '</binding></visual><audio silent="true"/></toast>';
+        '</binding></visual><actions><action content="'+returnLabel+'" activationType="protocol" arguments="'+url+'"/>'+
+        '</actions><audio silent="true"/></toast>';
     }
     const note = new Notification(options);
     this.notifications.add(note);

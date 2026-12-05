@@ -162,6 +162,14 @@
 - **CogniX 配对与远程连接**。两份隔离档案在同一台 Windows 机器经回环配对。实测错误码、等待确认、按权限配对、已连接、Codex 真实运行、忙碌、主动断开、重新连接和主机不可达。重连后继续刷新可见任务。主机列表只将已登记设备标为「已配对」。远端模型使用受控测试端点；SSH 隧道、公网 HTTPS、物理第二台设备与线上认证需相应环境验证。
 - **复跑**。在现有 Electron 运行时执行 `node scripts/verify-collaboration.cjs --visual` 和 `node scripts/verify-remote.cjs --visual`。窗口覆盖浅色宽窗和深色 130% 窄窗，截图位于 `build/visual-v19/`。预览隐藏测试链接和配对码。原有分享的权限继承与撤销、聊天同步、历史冲突、远程交接与撤销也在两脚本中回归。[分享与协作验收](../scripts/verify-collaboration.cjs) · [远程设备验收](../scripts/verify-remote.cjs)
 
+### V20 Quick Chat、Mini 与系统入口
+
+- **参考证据**。本机 Windows ChatGPT 26.1123.13983.0 的 `webview.asar` 中，`quickChat.emptyState.recentChats`、`quickChat.dock.dragHint`、`quickChat.dock.openTab` 和 `quickChat.openCompletedResponse` 印证最近对话、拖动提示、打开标签和查看回复的入口。核对范围为安装资源。个人登录档案中对应的小窗、通知外观与账号、地区或插件相关的可用条件未采样。CogniX 改造前的两种小窗取自本机隔离 Electron 档案。
+- **CogniX 实测**。浅色 Quick Chat 可通过托盘打开，键盘可浏览最近对话并用 Esc 还原焦点。两份独立草稿在失焦、切换和再打开后可找回。Mini 的停靠菜单支持左右边缘，拖动结束使用实际窗口坐标和受控 Electron 事件验收。缩放窗口或切换到 Quick Chat 会保持停靠侧。深色 Mini 在 378×310 内容区、130% 缩放下可见最近对话、停靠、模式切换、回主窗、输入和发送。回主窗后恢复同一段对话、原草稿和输入焦点。桌面伙伴支持高对比度、减少动效、Enter 唤起及 Shift+F10 菜单。
+- **系统验证边界**。隔离档案使用真实托盘菜单和官方 Codex 接入本机受控端点。后台任务完成后验证了托盘通知内容，通过托盘点击事件回到对应聊天。Windows 通知中心的「打开对话」已核对生成的协议路由，实际系统弹出与用户点击未实测。Win32 探针核对了 Mini 的原生置顶位、与普通窗重叠时的层叠顺序，以及五次被动操作均保留原前台 HWND。普通测试窗未取得系统前台，物理鼠标拖停靠、全局热键和普通应用之间的焦点交接需在交互桌面复验。通知要启用任务通知，并受 Windows 通知设置影响。
+- **复跑**。执行 `node scripts/verify-compact-surfaces.cjs --visual`，实机截图在 `build/visual-v20/`。相邻的跨窗附件、回复完成和官方 CLI 续聊用 `node scripts/verify-quick-chat.cjs --desktop-entry`。`node scripts/verify-mini-windows.cjs` 核对 Win32 置顶及前台，无法完整观察交互桌面时以退出码 2 标识。[小窗和系统入口](../scripts/verify-compact-surfaces.cjs) · [跨窗回归](../scripts/verify-quick-chat.cjs) · [Win32 探针](../scripts/verify-mini-windows.cjs)
+- **基线复核**。通用外观脚本在本项与前一版 `7b37dd4` 均停于主窗 Shift+F6 的输入框外轮廓断言。V20 自身通过小窗菜单焦点和轮廓、主窗口输入焦点回交、窄窗及缩放验收。[通用外观脚本](../scripts/verify-preference-appearance.cjs)
+
 ## 跨部分验收
 
 | 连续场景 | 每个部分负责的画面 |

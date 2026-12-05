@@ -1,0 +1,84 @@
+/* Quick Chat and Mini share one native window and conversation renderer. */
+html:is([data-window-kind=quick],[data-window-kind=mini]) #main > header {
+  min-height: 39px;
+  height: 39px;
+  padding-inline: 10px;
+  background: var(--surface);
+}
+html:is([data-window-kind=quick],[data-window-kind=mini]) .page-title #companionName {
+  flex: none;
+  padding: 3px 6px;
+  border-radius: 5px;
+  background: var(--work-brand-bg);
+  color: var(--work-brand-ink);
+  font-size: 11px;
+}
+html:is([data-window-kind=quick],[data-window-kind=mini]) .page-title #pageTitle {
+  color: var(--muted);
+  font-size: 12px;
+}
+html:is([data-window-kind=quick],[data-window-kind=mini]) #main > header .icon-btn {
+  width: 28px;
+  height: 28px;
+}
+html:is([data-window-kind=quick],[data-window-kind=mini]) #openInMain {
+  background: var(--work-quiet);
+  color: var(--teal);
+}
+html:is([data-window-kind=quick],[data-window-kind=mini]) #openInMain:hover {background: var(--work-selected)}
+#companionStrip {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 4px 10px;
+  background: var(--paper);
+  border-bottom: 1px solid var(--line);
+}
+.compact-surface-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 25px;
+  min-width: 0;
+  padding: 2px 5px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  color: var(--muted);
+  font-size: 11px;
+}
+.compact-surface-button:hover, .compact-surface-button[aria-expanded=true] {
+  background: var(--work-hover);
+  color: var(--ink);
+}
+.compact-surface-button span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.compact-surface-button i {flex: none}
+.compact-surface-button i svg {width: 14px; height: 14px}
+.compact-surface-button i:last-child svg {width: 11px; height: 11px}
+#companionDock {margin-inline-start: auto}
+#companionDock[data-side]:not([data-side=""]) {
+  border-color: var(--line);
+  background: var(--work-selected);
+  color: var(--ink);
+}
+html[data-window-kind=quick] #canvas.is-empty {justify-content: safe center}
+html[data-window-kind=mini] #canvas.is-empty {
+  justify-content: flex-end;
+  padding: 8px 0 0;
+}
+html[data-window-kind=mini] .compose-area {padding-bottom: 8px}
+html[data-window-kind=mini] .content-width {width: calc(100% - 16px)}
+html[data-window-kind=mini] #prompt {max-height: min(56px, 25dvh)}
+html[data-window-kind=mini] #threadBottom span {display: none}
+@media (max-width: 465px) {
+  html:is([data-window-kind=quick],[data-window-kind=mini]) #main > header :is(#openSideChat,#openWorkbench) {display: none!important}
+}
+@media (max-height: 285px) {
+  html[data-window-kind=quick] #canvas.is-empty {justify-content: flex-start}
+  html[data-window-kind=quick] .welcome-mark {display: none}
+}

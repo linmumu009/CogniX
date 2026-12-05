@@ -208,10 +208,54 @@
     if (compact()) {
       $('canvas').removeAttribute('role');$('canvas').removeAttribute('aria-labelledby');
     } else $('canvas').setAttribute('role','tabpanel');
-    $('openInMain').hidden = $('companionMode').hidden = $('companionName').hidden = !compact();
+    $('companionStrip').hidden = $('openInMain').hidden = $('companionMode').hidden = $('companionName').hidden = !compact();
     $('companionName').textContent = kind === 'mini' ? 'Mini' : 'Quick Chat';
-    $('companionMode').textContent = kind === 'mini' ? t('展开') : 'Mini';
-    $('companionMode').title = kind === 'mini' ? t('展开为 Quick Chat') : t('切换到 Mini');
+    const mode = $('companionMode');
+    mode.querySelector('i').replaceChildren(CognixIcon(kind === 'mini' ? 'expand' : 'collapse'));
+    mode.title = kind === 'mini' ? t('展开为 Quick Chat','Expand to Quick Chat') : t('切换到 Mini','Switch to Mini');
+    mode.setAttribute('aria-label',mode.title);
+    syncCompactDock(view.dock);
+  }
+
+  function syncCompactDock(side) {
+    view.dock = side;
+    const control = $('companionDock');
+    const title = side === 'left' ? t('左侧停靠','Docked left') : side === 'right' ?
+      t('右侧停靠','Docked right') : t('置顶','On top');
+    control.dataset.side = side || '';
+    control.querySelector('span').textContent = title;
+    control.querySelector('i').replaceChildren(CognixIcon(side ? 'dock-'+side : 'pin'));
+    control.title = t('拖动标题栏到屏幕边缘，或选择停靠位置。','Drag the title bar to a screen edge, or choose a side.');
+    $('companionDockStatus').textContent = title;
+  }
+
+  function compactDockMenu() {
+    const anchor = $('companionDock');
+    CognixSurfaces.open(anchor,t('小窗停靠','Window docking'),['left','right'].map(side => ({
+      label:side === 'left' ? t('停靠左侧','Dock left') : t('停靠右侧','Dock right'),
+      icon:'dock-'+side,disabled:view.dock === side,
+      action:run(() => native().action({type:'compactDock',side})),
+    })));
+  }
+
+  function compactRecents() {
+    const anchor = $('companionRecents');
+    const history = window.CognixPrivacy?.settings.historyEnabled !== false;
+    const entries = [{label:t('新建快速对话','New quick chat'),icon:'square-plus',action:run(async () => {
+      if (await save(true)) newChat();
+    })},{separator:true}];
+    const recent = history ? state.chats.filter(c => !c.archived && !c.sealed && (c.messages.length || c.draft || files(c).length))
+      .sort((a,b) => b.updated-a.updated).slice(0,6) : [];
+    if (!recent.length) entries.push({label:history ? t('暂无最近对话','No recent chats') :
+      t('聊天历史已关闭','Chat history is off'),disabled:true});
+    for (const c of recent) {
+      const prefix = activeIn(c.id) ? t('运行中','Running') : c.draft || files(c).length ? t('草稿','Draft') : '';
+      const question = c.draft.trim().replace(/\s+/g,' ').slice(0,96);
+      const title = c.title === '新对话' ? question || t('新对话','New chat') : c.title;
+      entries.push({label:[prefix,title].filter(Boolean).join(' · '),icon:c.id === selected()?.id ? 'check' : 'chat',
+        action:run(async () => {if (await save(true)) openConversation(c.id);})});
+    }
+    CognixSurfaces.open(anchor,t('最近对话','Recent chats'),entries);
   }
   function drawTabs() {
     if (!view || compact()) return;
@@ -267,7 +311,7 @@
       native().action({type:'selected',chatId:c.id}).catch(error => notice(errorText(error)));
     }
     for (const el of $('sceneNav').children) el.setAttribute('aria-pressed',String(el.dataset.scene === scene));
-    if (compact()) return;
+    if (compact()) {document.title = 'CogniX · '+$('companionName').textContent;return;}
     tabs = tabs.filter(item => item.key === current || chat(currentId(item)));
     let item = tab();
     if (!item) {
@@ -298,6 +342,7 @@
     if (!route) return;
     if (route.type === 'endTemporary') {window.CognixTemporary.end();return;}
     if (route.type === 'mode') {setKind(route.kind);sync();return;}
+    if (route.type === 'compactDock') {if (compact()) syncCompactDock(route.side);return;}
     if (route.type === 'missing') {notice(t('此对话已删除，或未保存在本机。'));return;}
     if (route.type === 'settings') {settings();return;}
     if (route.type === 'dockTab') return dockTab(route);
@@ -452,6 +497,8 @@
     });
     $('openInMain').onclick = run(() => desktopAction('main'));
     $('companionMode').onclick = run(() => desktopAction(view.kind === 'mini' ? 'quick' : 'mini'));
+    $('companionRecents').onclick = compactRecents;
+    $('companionDock').onclick = compactDockMenu;
     for (const b of $('sceneNav').children) b.onclick = () => startScene(b.dataset.scene);
     $('tabList').onkeydown = event => {
       if (!event.target.matches('[role=tab]')) return;

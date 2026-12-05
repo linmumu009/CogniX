@@ -14,8 +14,30 @@ window.CognixCollaboration = (() => {
   const paragraph=(zh,en)=>element('p','modal-note',t(zh,en));
   const input=(value='',kind='text')=>Object.assign(element('input','modal-input'),{type:kind,value});
   const area=(value='',rows=5)=>Object.assign(element('textarea','modal-input'),{value,rows});
+  let returnFocus;
+
+  function feedback(view,state,text) {
+    if (!view.dialog.open) return;
+    view.status.dataset.state=state;
+    view.status.textContent=text;
+  }
+
+  function avatar(name) {
+    const letters=name.trim().split(/\s+/).slice(0,2).map(word=>Array.from(word)[0]).join('');
+    const badge=element('span','share-avatar',letters.toLocaleUpperCase() || '·');
+    badge.setAttribute('aria-hidden','true');
+    return badge;
+  }
+
+  function person(name,detail) {
+    const item=element('div','share-person'),text=element('div','share-person-text');
+    text.append(element('strong','',name));
+    if (detail) text.append(element('span','share-muted',detail));
+    item.append(avatar(name),text);
+    return item;
+  }
   function field(name,node) {
-    const label=element('label','share-field'),caption=element('span','',name);
+    const label=element('label',node.type==='checkbox' ? 'share-field share-checkbox' : 'share-field'),caption=element('span','',name);
     caption.id='collaboration-'+uid();node.setAttribute('aria-labelledby',caption.id);
     label.append(caption,node);return label;
   }
@@ -27,29 +49,47 @@ window.CognixCollaboration = (() => {
   const roleSelect=(choices,value)=>select(choices.map(role=>[role,roleLabel(role)]),value);
 
   function screen(title) {
-    $('collaborationDialog')?.close();
+    const previous=$('collaborationDialog');
+    if (!previous?.open) returnFocus=document.activeElement;
+    if (previous) {previous.close();previous.remove();}
     const dialog=element('dialog','collaboration-dialog');dialog.id='collaborationDialog';
     dialog.setAttribute('aria-labelledby','collaborationTitle');
     const header=element('div','modal-head'),heading=element('h2','',title);heading.id='collaborationTitle';
     header.append(heading,iconButton('x',t('关闭分享与协作','Close collaboration'),'icon-btn',()=>dialog.close()));
     const body=element('div','share-body'),status=element('p','share-status');status.setAttribute('role','status');
     dialog.append(header,body,status);document.body.append(dialog);
-    dialog.addEventListener('close',()=>dialog.remove(),{once:true});
+    dialog.addEventListener('keydown',event=>{if (event.key==='Escape') event.stopPropagation();});
+    dialog.addEventListener('close',()=>{
+      dialog.remove();
+      if (!document.querySelector('dialog[open]') && returnFocus?.isConnected)
+        (returnFocus.getClientRects().length ? returnFocus : $('toggleSidebar')).focus({preventScroll:true});
+    },{once:true});
     dialog.showModal();
     return {dialog,body,status,heading};
   }
 
   async function run(view,operation) {
     if (view.busy) return;
-    view.busy=true;view.body.inert=true;view.status.textContent='';
+    const origin=document.activeElement;
+    view.busy=true;view.body.inert=true;view.body.setAttribute('aria-busy','true');
+    feedback(view,'busy',t('正在处理…','Working…'));
     try {await operation();}
-    catch(error) {view.status.textContent=providerError(error);}
-    finally {view.busy=false;view.body.inert=false;}
+    catch(error) {feedback(view,'error',providerError(error));}
+    finally {
+      view.busy=false;view.body.inert=false;view.body.removeAttribute('aria-busy');
+      if (view.dialog.open) {
+        if (view.status.dataset.state==='busy') feedback(view,'','');
+        const explicit=view.focusAfter;
+        const target=explicit || (view.body.contains(origin) ? origin : null);
+        view.focusAfter=null;
+        target?.focus({preventScroll:!explicit});
+      }
+    }
   }
 
-  function blockView(block) {
+  function blockView(block,showLabel=true) {
     const section=element('section','share-block');
-    section.append(element('strong','',block.label));
+    if (showLabel) section.append(element('strong','',block.label));
     if (block.text) section.append(element('pre','',block.text));
     if (block.image && /^data:image\/(?:png|jpeg|webp|gif);base64,/.test(block.image)) {
       const image=element('img');image.src=block.image;image.alt=block.label;section.append(image);
@@ -63,19 +103,28 @@ window.CognixCollaboration = (() => {
     return holder;
   }
 
-  function linkOutput(view,value) {
+  function linkOutput(view,value,label) {
     const output=element('div','share-link');
+    const header=element('p','share-link-label',label);header.prepend(CognixIcon('link'));
     const box=input(value,'url');box.readOnly=true;box.setAttribute('aria-label',t('生成的分享链接','Generated share link'));
-    output.append(box,control(t('复制链接','Copy link'),async ()=>{
-      try {await navigator.clipboard.writeText(value);view.status.textContent=t('已复制链接。','Link copied.');}
-      catch {box.focus();box.select();view.status.textContent=t('请按 Ctrl+C 复制选中的链接。','Press Ctrl+C to copy the selected link.');}
-    }));
-    view.body.querySelector('.share-link')?.remove();view.body.append(output);box.select();
+    const copy=control(t('复制链接','Copy link'),async ()=>{
+      try {await navigator.clipboard.writeText(value);feedback(view,'success',t('已复制链接。','Link copied.'));}
+      catch {
+        box.focus();box.select();
+        feedback(view,'error',t('无法写入剪贴板。请按 Ctrl+C 复制选中的链接。','Clipboard unavailable. Press Ctrl+C to copy the selected link.'));
+      }
+    },true);
+    copy.prepend(CognixIcon('copy'));
+    const actions=element('div','share-link-actions');actions.append(box,copy);
+    output.append(header,actions);
+    view.body.querySelector('.share-link-slot')?.replaceChildren(output);
+    feedback(view,'success',t('链接已就绪。','Link is ready.'));
+    if (view.busy) view.focusAfter=copy; else copy.focus();
   }
 
   function hostForm(view,info,onSave) {
     const {policy,address}=info.host;
-    const form=element('form','share-form');
+    const form=element('form','share-form share-host-form');
     const name=input(policy.name),port=input(String(policy.port),'number'),url=input(policy.address,'url');
     name.required=true;name.maxLength=80;port.min='1024';port.max='65535';port.required=true;
     url.placeholder='https://example.org';
@@ -93,8 +142,11 @@ window.CognixCollaboration = (() => {
         await onSave();
       });
     };
-    const label=info.host.online ? t('主机在线 · ','Host online · ')+address : (info.host.error || t('主机离线','Host offline'));
-    return [element('p','share-host-state',label),paragraph('服务绑定本机。另一台设备需要能访问上面的分享地址。',
+    const state=element('span','share-badge',info.host.online ? t('主机在线','Host online') : t('主机离线','Host offline'));
+    state.dataset.state=info.host.online ? 'success' : 'idle';
+    const status=element('div','share-line');status.append(state);
+    if (info.host.online || info.host.error) status.append(element('span','share-muted',info.host.error || address));
+    return [status,paragraph('服务绑定本机。另一台设备需要能访问设置中的分享地址。',
       'The service binds locally. Other devices need access to the share address above.'),form];
   }
 
@@ -111,7 +163,7 @@ window.CognixCollaboration = (() => {
         rows(element('div','share-list'),info.host.objects,item=>control(kindLabel(item.kind)+' · '+item.title,()=>ownerObject(item.id))));
       if (info.host.members.length) view.body.append(element('h3','',t('团队成员','Team members')),
         rows(element('div','share-list'),info.host.members,member=>{
-          const row=element('div','share-line');row.append(element('span','',member.name),control(t('移除成员','Remove member'),()=>{
+          const row=element('div','share-member');row.append(person(member.name),control(t('移除成员','Remove member'),()=>{
             if (confirm(t('移除此成员在整个工作区的访问权限？','Remove this member from the entire workspace?')))
               return run(view,async ()=>{await service().host('removeMember',{member:member.id});open();});
           }));return row;
@@ -160,6 +212,7 @@ window.CognixCollaboration = (() => {
 
   function share(source) {
     const view=screen(t('分享前预览','Preview before sharing'));
+    view.dialog.dataset.view='preview';
     void run(view,async ()=>{
       const info=await service().info();
       if (!info.allowed) throw new Error(t('临时聊天和维护状态下无法发布。','Publishing is unavailable in temporary chat or during maintenance.'));
@@ -182,51 +235,80 @@ window.CognixCollaboration = (() => {
         const box=input(String(index),'checkbox');box.checked=block.type==='content' || payload.blocks.length===1;
         box.disabled=block.unavailable || payload.kind==='page' && index===0;
         const row=element('details','share-preview-section');
-        const summary=element('summary');summary.append(field((block.type==='attachment' ? t('附件','Attachment')+' · ' :
-          block.type==='reference' ? t('引用','Excerpt')+' · ' : '')+block.label,box));
-        row.append(summary,blockView(block));row.open=block.type==='content' || payload.blocks.length===1;list.append(row);
+        const label=(block.type==='attachment' ? t('附件','Attachment')+' · ' :
+          block.type==='reference' ? t('引用','Excerpt')+' · ' : '')+block.label;
+        const item=element('div','share-preview-item');
+        const summary=element('summary','',t('预览','Preview'));
+        summary.setAttribute('aria-label',t('预览','Preview')+' · '+label);
+        row.append(summary,blockView(block,false));row.open=block.type==='content' || payload.blocks.length===1;
+        item.append(field(label,box),row);list.append(item);
         return [box,block];
       });
       if (payload.truncated) view.body.append(paragraph('仅列出前 240 项。','Only the first 240 items are shown.'));
-      view.body.append(list,control(t('发布所选内容','Publish selected content'),()=>run(view,async ()=>{
-        const include=boxes.flatMap(([box,block],index)=>box.checked && !block.unavailable ? [index] : []);
-        const row=await service().publish({token:payload.token,include,title:title.value,parent:parent.value,source:origin.value});
+      const selectedBlocks=()=>boxes.flatMap(([box,block],index)=>box.checked && !block.unavailable ? [index] : []);
+      const footer=element('div','share-preview-footer'),selection=element('span','share-muted');
+      const updateCount=()=>{selection.textContent=t('已选 {count} 项','{count} selected').replace('{count}',String(selectedBlocks().length));};
+      list.onchange=updateCount;updateCount();
+      footer.append(selection,control(t('发布所选内容','Publish selected content'),()=>run(view,async ()=>{
+        const row=await service().publish({token:payload.token,include:selectedBlocks(),title:title.value,parent:parent.value,source:origin.value});
         ownerObject(row.id);
       }),true));
+      view.body.append(list,footer);
     });
   }
 
   async function access(view,row,policy,reload) {
     const actions=element('section','share-access');
+    const links=element('div','share-actions');
+    const members=element('div','share-members');
     const pausedPreset=row.content.kind==='preset' && !policy.allowPresets;
     if (pausedPreset) actions.append(paragraph('团队策略已暂停该助手预设的对外访问。','Team policy has suspended external access to this assistant preset.'));
-    actions.append(element('h3','',t('共享权限','Share access')),
-      control(t('生成成员访问链接','Show member-access link'),()=>linkOutput(view,row.link)),
+    const memberLink=t('成员访问链接','Member-access link'),browserLink=t('浏览器查看链接','Browser view link');
+    links.append(
+      control(t('生成成员访问链接','Show member-access link'),()=>linkOutput(view,row.link,memberLink)),
       control(row.linked ? t('更换浏览器查看链接','Replace browser link') : t('生成浏览器查看链接','Create browser link'),
-        ()=>run(view,async ()=>{const result=await service().host('link',{id:row.id,active:true});await reload();linkOutput(view,result.link);})),
+        ()=>run(view,async ()=>{const result=await service().host('link',{id:row.id,active:true});await reload();linkOutput(view,result.link,browserLink);})),
       ...(row.linked ? [control(t('撤销浏览器链接','Revoke browser link'),()=>run(view,async ()=>{
         await service().host('link',{id:row.id,active:false});await reload();
+        feedback(view,'success',t('浏览器链接已撤销。','Browser link revoked.'));
       }))] : []));
+    actions.append(element('h3','',t('共享权限','Share access')),links,element('div','share-link-slot'));
     if (!policy.allowLinks) actions.append(paragraph('团队策略已关闭浏览器查看链接。','Team policy disables browser view links.'));
     if (policy.allowInvites && !pausedPreset) {
       const role=roleSelect(['view','chat','edit'],'view');
       const target=select([['',t('新成员或持邀请的成员','New member or invitation holder')],...row.members.map(member=>[member.id,member.name])]);
-      actions.append(field(t('邀请角色','Invitation role'),role),field(t('邀请对象','Invitee'),target),
+      const inviteControls=element('div','share-invite');
+      inviteControls.append(field(t('邀请角色','Invitation role'),role),field(t('邀请对象','Invitee'),target),
         control(t('生成一次性邀请','Create one-time invitation'),()=>run(view,async ()=>{
-          const invite=await service().host('invite',{id:row.id,role:role.value,member:target.value});await reload();linkOutput(view,invite.link);
+          const invite=await service().host('invite',{id:row.id,role:role.value,member:target.value});
+          await reload();linkOutput(view,invite.link,t('一次性成员邀请','One-time member invitation'));
         })));
+      actions.append(inviteControls);
       for (const invite of row.invites) actions.append(control(t('撤销未接受邀请','Revoke pending invitation')+' · '+roleLabel(invite.role)+' · '+invite.id.slice(0,7),
         ()=>run(view,async ()=>{await service().host('uninvite',{id:row.id,invite:invite.id});await reload();})));
     } else actions.append(paragraph('团队策略已关闭邀请。','Team policy disables invitations.'));
+    if (row.members.length) members.append(element('h3','',t('成员访问','Member access')));
     for (const member of row.members) {
+      const item=element('div','share-member');
       const next=roleSelect(['inherit','deny','view','chat','edit'],member.override);
-      actions.append(field(member.name+' · '+roleLabel(member.role),next),control(t('保存成员权限','Save member access')+' · '+member.name,
-        ()=>run(view,async ()=>{await service().host('grant',{id:row.id,member:member.id,role:next.value,policyRevision:row.policyRevision});await reload();})));
+      next.id='share-role-'+member.id;
+      const saveRole=control(t('保存','Save'),()=>run(view,async ()=>{
+        await service().host('grant',{id:row.id,member:member.id,role:next.value,policyRevision:row.policyRevision});
+        await reload();
+        view.focusAfter=$(next.id);
+        feedback(view,'success',t('已保存成员权限。','Member access saved.'));
+      }));
+      saveRole.setAttribute('aria-label',t('保存成员权限','Save member access')+' · '+member.name);
+      item.append(person(member.name,t('当前权限','Current access')+' · '+roleLabel(member.role)),
+        field(t('调整 {name} 的角色','Change {name}’s role').replace('{name}',()=>member.name),next),saveRole);
+      members.append(item);
     }
-    actions.append(control(t('撤销整个分享','Revoke this share'),()=>{
+    const revoke=control(t('撤销整个分享','Revoke this share'),()=>{
       const message=row.content.kind==='project' ? t('撤销项目及其所有子分享？','Revoke this project and all child shares?') : t('撤销此分享及其链接？','Revoke this share and its links?');
       if (confirm(message)) return run(view,async ()=>{await service().host('revoke',{id:row.id});open();});
-    }));
+    });
+    revoke.classList.add('danger');
+    actions.append(members,revoke);
     return actions;
   }
 
@@ -248,7 +330,7 @@ window.CognixCollaboration = (() => {
     tools.append(back,control(t('刷新共享内容','Refresh shared content'),()=>run(view,reload)));
     async function draw(row) {
       current=row;view.heading.textContent=row.content.title;
-      pane.replaceChildren(element('p','share-host-state',row.workspace+' · '+roleLabel(row.role)),...row.content.blocks.map(blockView));
+      pane.replaceChildren(element('p','share-host-state',row.workspace+' · '+roleLabel(row.role)),...row.content.blocks.map(block=>blockView(block)));
       const mayChat=['chat','edit','owner'].includes(row.role),mayEdit=['edit','owner'].includes(row.role);
       if (row.note) pane.append(blockView({label:t('协作备注','Collaboration note'),text:row.note}));
       for (const item of row.related) pane.append(control((item.source ? t('打开来源','Open source') : kindLabel(item.kind))+' · '+item.title,
@@ -260,7 +342,7 @@ window.CognixCollaboration = (() => {
         if (!view.dialog.open) return;
         const chat=createChat(state.modelDefaults.codex);state.chats.unshift(chat);
         attachToDraft(chat,{kind:'text',name:t('共享内容','Shared content')+'.txt',format:'txt',text:snapshot.excerpt});
-        view.dialog.close();openChat(chat.id);
+        returnFocus=null;view.dialog.close();openChat(chat.id);
         notice(t('已将共享文字加入草稿，发送前可检查。','Shared text is in your draft. Review it before sending.'));
       })));
       if (mayEdit) {
@@ -275,7 +357,10 @@ window.CognixCollaboration = (() => {
         if (isPage) details.append(field(t('共享页面标题','Shared page title'),title),field(t('共享页面正文','Shared page text'),text));
         details.append(field(t('协作备注','Collaboration note'),note),control(t('保存共享编辑','Save shared edit'),()=>run(view,async ()=>{
           editDraft=read();
-          try {const after=await request('edit',editDraft);editDraft=null;await draw(after);view.status.textContent=t('共享副本已保存。','Shared copy saved.');}
+          try {
+            const after=await request('edit',editDraft);editDraft=null;await draw(after);
+            feedback(view,'success',t('共享副本已保存。','Shared copy saved.'));
+          }
           catch(error) {await reload().catch(()=>{});throw error;}
         }),true));
         if (editDraft && editDraft.revision!==row.revision) details.append(control(t('核对后用当前草稿覆盖新版','Use this draft against the current revision after review'),()=>{
@@ -302,7 +387,8 @@ window.CognixCollaboration = (() => {
         // Mutation responses omit the administrator's private grants. Reload
         // through the local IPC before redrawing that section.
         const owner=row.members ? row : await request('get');
-        const info=await service().info();pane.append(await access(view,owner,info.host.policy,reload));
+        const info=await service().info();
+        pane.firstElementChild.after(await access(view,owner,info.host.policy,reload));
       }
     }
     void run(view,async ()=>initial ? draw(initial.object) : reload());

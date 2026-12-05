@@ -1,22 +1,127 @@
-#remoteDialog { width:min(760px,calc(100vw - 2rem)); max-height:calc(100dvh - 2rem); overflow:auto; }
-#remoteBody { padding:0 1.15rem; }
-#remoteStatus { padding:0 1.15rem; margin:0.8rem 0 1.15rem; color:var(--muted); overflow-wrap:anywhere; }
-#remoteStatus:empty { margin-bottom:0.55rem; }
-.remote-tabs,.remote-actions { display:flex; align-items:center; gap:0.55rem; flex-wrap:wrap; }
-.remote-tabs { border-bottom:1px solid var(--line); padding:0 0 0.75rem; }
-.remote-tabs button[aria-pressed=true] { font-weight:650; border-color:currentColor; }
-.remote-panel { display:grid; gap:0.75rem; padding:0.85rem 0; }
-.remote-panel section { border:1px solid var(--line); border-radius:12px; padding:0.85rem; display:grid; gap:0.65rem; min-width:0; }
-.remote-panel h3,.remote-panel p { margin:0; }
-.remote-panel h3 { font-size:1rem; }
-.remote-form { display:grid; gap:0.65rem; grid-template-columns:repeat(2,minmax(0,1fr)); }
-.remote-form .remote-actions,.remote-pair-scope { grid-column:1/-1; }
-.remote-field { display:grid; align-content:start; gap:0.35rem; min-width:0; font-size:0.88rem; }
-.remote-field .modal-input { width:100%; margin:0; min-width:0; }
-.remote-panel textarea { min-height:6rem; resize:vertical; }
-.remote-list { display:grid; gap:0.3rem; max-height:12rem; overflow:auto; }
-.remote-row { display:flex; justify-content:space-between; gap:0.65rem; align-items:baseline; padding:0.35rem 0; border-bottom:1px solid var(--line); min-width:0; }
-.remote-row > span,.remote-address,.remote-panel code { overflow-wrap:anywhere; min-width:0; }
-.remote-row button { flex-shrink:0; }
-.remote-result { margin:0; max-height:13rem; overflow:auto; white-space:pre-wrap; overflow-wrap:anywhere; background:var(--paper); border-radius:8px; padding:0.7rem; }
-@media (max-width:540px) { .remote-form { grid-template-columns:minmax(0,1fr); } }
+#remoteDialog {width: min(790px, calc(100vw - 28px)); max-height: calc(100dvh - 28px); overflow: auto}
+#remoteDialog > .modal-head, #remoteStatus {position: sticky; z-index: 1; background: var(--surface)}
+#remoteDialog > .modal-head {top: 0}
+#remoteBody {padding: 0 18px}
+#remoteStatus {
+  bottom: 0;
+  padding: 9px 18px;
+  margin: 0;
+  border-top: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+#remoteStatus:empty {display: none}
+#remoteStatus[data-state=busy] {color: var(--muted)}
+#remoteStatus[data-state=success] {background: var(--work-selected)}
+#remoteStatus[data-state=error] {background: var(--danger-bg,#f6e7e1); color: var(--danger-fg,#7c341d)}
+.remote-tabs, .remote-actions {display: flex; align-items: center; gap: 7px; flex-wrap: wrap}
+.remote-tabs {border-bottom: 1px solid var(--line); padding: 10px 0}
+#remoteDialog .remote-tabs .dialog-btn {background: transparent}
+#remoteDialog .remote-tabs .dialog-btn:is(:hover,[aria-pressed=true]) {background: var(--work-selected); color: var(--ink)}
+#remoteDialog .remote-tabs button[aria-pressed=true] {box-shadow: inset 0 -2px var(--teal)}
+.remote-panel {display: grid; gap: 10px; padding: 12px 0; min-width: 0}
+.remote-panel section {
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 11px 13px;
+  display: grid;
+  gap: 9px;
+  min-width: 0;
+}
+.remote-panel details > summary {padding: 5px 0; cursor: pointer}
+.remote-panel h3, .remote-panel p {margin: 0}
+.remote-panel h3 {font-size: 1rem}
+.remote-form {display: grid; gap: 9px; grid-template-columns: repeat(2,minmax(0,1fr))}
+.remote-pair-fields {display: contents}
+.remote-form .remote-actions, .remote-pair-scope {grid-column: 1 / -1}
+.remote-field {display: grid; align-content: start; gap: 5px; min-width: 0; font-size: .88rem; color: var(--muted)}
+.remote-field .modal-input {width: 100%; margin: 0; min-width: 0}
+.remote-panel textarea {min-height: 6rem; resize: vertical}
+.remote-wizard {
+  grid-template-columns: minmax(0,1fr) auto;
+  align-items: start;
+}
+.remote-wizard > :not(h3,.remote-wizard-state) {grid-column: 1 / -1}
+.remote-wizard-state {justify-self: end}
+.remote-steps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: steps;
+}
+.remote-steps li {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  padding: 3px 7px;
+  border-radius: 6px;
+  font-size: .87rem;
+  color: var(--muted);
+}
+.remote-steps li::before {counter-increment: steps; content: counter(steps); font-variant-numeric: tabular-nums}
+.remote-steps li[aria-current=step] {background: var(--work-selected); color: var(--ink); font-weight: 650}
+.remote-pair-scope:not(:empty), .remote-confirm {
+  display: grid;
+  gap: 7px;
+  padding: 9px;
+  background: var(--work-quiet);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+.remote-pair-scope > .dialog-btn {justify-self: start}
+.remote-permissions label {display: flex; align-items: center; gap: 3px; font-size: .9rem}
+.remote-permissions input {accent-color: var(--teal)}
+.remote-list {display: grid; gap: 4px; max-height: 12rem; overflow: auto}
+.remote-row, .remote-device-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 7px;
+  align-items: center;
+  padding: 5px 0;
+  border-bottom: 1px solid var(--line);
+  min-width: 0;
+}
+.remote-device-row {background: var(--work-quiet); border: 1px solid var(--line); border-radius: 8px; padding: 8px}
+.remote-identity {display: flex; flex: 1 1 185px; min-width: 0; gap: 8px; align-items: center}
+.remote-device-icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  width: 33px;
+  height: 33px;
+  background: var(--work-brand-bg);
+  color: var(--work-brand-ink);
+}
+.remote-device-icon svg {width: 17px; height: 17px}
+.remote-device-copy {display: grid; gap: 2px; min-width: 0; overflow-wrap: anywhere}
+.remote-address {font-size: .86rem; color: var(--muted)}
+.remote-row > span, .remote-address, .remote-panel code {overflow-wrap: anywhere; min-width: 0}
+.remote-badge {
+  display: inline-flex;
+  gap: 5px;
+  align-items: center;
+  width: fit-content;
+  min-width: 0;
+  padding: 3px 7px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  color: var(--ink);
+  background: var(--surface);
+  font-size: .84rem;
+  font-weight: 600;
+}
+.remote-badge::before {content: ''; flex: none; width: 6px; height: 6px; border-radius: 50%; outline: 1px solid currentColor}
+.remote-badge:is([data-state=connected],[data-state=working],[data-state=paired]) {background: var(--work-selected)}
+.remote-badge:is([data-state=connected],[data-state=working],[data-state=confirm])::before {background: var(--teal); outline-color: var(--teal)}
+.remote-badge:is([data-state=confirm],[data-state=checking],[data-state=reconnecting]) {border-style: dashed}
+.remote-badge[data-state=unavailable] {background: var(--danger-bg,#f6e7e1); color: var(--danger-fg,#7c341d)}
+.remote-result {margin: 0; max-height: 13rem; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; background: var(--paper); border-radius: 8px; padding: 8px}
+@media (max-width: 600px) {
+  #remoteBody, #remoteStatus {padding-inline: 11px}
+  .remote-form {grid-template-columns: minmax(0,1fr)}
+}

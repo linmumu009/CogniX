@@ -10,6 +10,7 @@ const {createRequire}=require('node:module');
 const {ConversationFile}=require('../desktop/storage.cjs');
 const {request,parseLink}=require('../desktop/collaboration-wire.cjs');
 const {png}=require('./backup-fixture.cjs');
+const {appearance,capture}=require('./visual-v19-fixture.cjs');
 
 const root=path.resolve(__dirname,'..'),exe=process.env.COGNIX_REVIEW_EXE;
 const fromTests=createRequire(path.resolve(process.env.COGNIX_PLAYWRIGHT_ROOT || root,'package.json'));
@@ -47,7 +48,7 @@ async function verify() {
   async function launch(name,worker=false) {
     const data=path.join(dir,name);
     await fs.mkdir(path.join(data,'codex-home'),{recursive:true});
-    await fs.writeFile(path.join(data,'desktop-navigation.json'),JSON.stringify({hotkey:'',tray:false,notifications:false}));
+    await fs.writeFile(path.join(data,'desktop-navigation.json'),JSON.stringify({hotkey:'',tray:false,pet:false,notifications:false,theme:'light',language:'zh-CN'}));
     const app=await _electron.launch({executablePath:exe || path.join(root,'build/electron-45.6.0/electron.exe'),
       args:[...(exe ? [] : [root]),'--user-data-dir='+data,...(worker ? ['--collaboration-worker'] : [])],
       env:{...process.env,CODEX_HOME:path.join(data,'codex-home')},timeout:30000});
@@ -77,6 +78,7 @@ async function verify() {
         {id:'answer-new',role:'assistant',parentId:'question',text:'NEW-ANSWER-EXCLUDED',status:'done'},
       ]}]});
     let A=await launch('owner'),B=await launch('guest');
+    await appearance(A,{theme:'light',fontSize:'standard'},[1200,810]);
     stage='host configuration and exact answer preview';
     await open(A);await nameLabels(A,'回环端口').fill(String(port));
     await nameLabels(A,'启用协作主机').check();await nameLabels(A,'允许持链接者在浏览器查看').check();
@@ -88,10 +90,28 @@ async function verify() {
     await expect(box(A)).not.toContainText('NEW-ANSWER-EXCLUDED');
     await nameLabels(A,'共享标题').fill('旧回答分享');
     await nameLabels(A,'附件 · 图.png').check();await nameLabels(A,'引用 · 选择这条引用').check();
+    await capture(A,'#collaborationDialog','01-share-preview');
     await btn(A,'发布所选内容').click();await expect(body(A)).toContainText('SELECTED REFERENCE',wait);
     const answer=await published(A,'旧回答分享');assert.ok(answer);
     await btn(A,'生成浏览器查看链接').click();
     const publicLink=await nameLabels(A,'生成的分享链接').inputValue(wait);
+    await expect(btn(A,'复制链接')).toBeFocused();
+    await A.win.evaluate(()=>{
+      Object.defineProperty(navigator.clipboard,'writeText',{configurable:true,value:async text=>{window.copiedV19Link=text;}});
+    });
+    await btn(A,'复制链接').press('Enter');
+    await expect(status(A)).toHaveAttribute('data-state','success');
+    assert.equal(await A.win.evaluate(()=>window.copiedV19Link),publicLink);
+    await capture(A,'#collaborationDialog','02-link-copied');
+    await A.win.evaluate(()=>{
+      Object.defineProperty(navigator.clipboard,'writeText',{configurable:true,value:async()=>{throw new Error('test clipboard unavailable');}});
+    });
+    await btn(A,'复制链接').press('Enter');
+    await expect(status(A)).toHaveAttribute('data-state','error');
+    await expect(status(A)).toContainText('Ctrl+C');
+    await expect(nameLabels(A,'生成的分享链接')).toBeFocused();
+    await capture(A,'#collaborationDialog','03-copy-recovery');
+    await A.win.evaluate(()=>{delete navigator.clipboard.writeText;delete window.copiedV19Link;});
     const browserPage=B.app.waitForEvent('window');
     const viewerId=await B.app.evaluate(({BrowserWindow},url)=>{
       const browser=new BrowserWindow({show:false,webPreferences:{sandbox:true,contextIsolation:true}});
@@ -130,12 +150,40 @@ async function verify() {
     await expect(btn(B,'打开来源 · 旧回答分享')).toHaveCount(0);
     const member=(await info(A)).host.members[0].id,peer=(await info(B)).peers[0].id;
     await assert.rejects(use(B,'object',peer,answer.id,'get'),/无权|撤销/);
-    await grant(A,answer,member,'view');await fresh(B);
+    await close(A);
+    await expect(box(A)).toHaveCount(0,wait);
+    for (let i=0;i<3 && await A.win.locator('dialog[open]').count();i++) await A.win.keyboard.press('Escape');
+    await expect(A.win.locator('dialog[open]')).toHaveCount(0,wait);
+    await open(A);
+    await btn(A,'回答版本 · 旧回答分享').click();
+    await appearance(A,{theme:'dark',fontSize:'extra-large'},[720,640]);
+    await expect(A.win.locator('html')).toHaveAttribute('data-color-theme','dark',wait);
+    await expect(A.win.locator('html')).toHaveAttribute('data-font-size','extra-large',wait);
+    const role=nameLabels(A,'调整 验收成员 的角色');
+    await role.selectOption('view');
+    await btn(A,'保存成员权限 · 验收成员').press('Enter');
+    await expect(status(A)).toHaveAttribute('data-state','success');
+    await expect(role).toBeFocused();
+    await expect(box(A).locator('.share-member')).toContainText('当前权限 · 查看');
+    await capture(A,'#collaborationDialog','04-member-role-narrow-dark');
+    await fresh(B);
     await btn(B,'打开来源 · 旧回答分享').click();
     await expect(body(B)).toContainText('SELECTED REFERENCE',wait);
     await expect(body(B)).not.toContainText(/PRIVATE|EXCLUDED/);
     await expect(btn(B,'发送评论')).toHaveCount(0);
-    await grant(A,answer,member,'deny');await fresh(B);await expect(status(B)).toContainText(/无权|撤销/);
+    await grant(A,answer,member,'deny');
+    await role.selectOption('chat');
+    await btn(A,'保存成员权限 · 验收成员').press('Enter');
+    await expect(status(A)).toHaveAttribute('data-state','error');
+    await expect(status(A)).toContainText('请刷新');
+    await expect(role).toHaveValue('chat');
+    await expect(btn(A,'保存成员权限 · 验收成员')).toBeFocused();
+    await capture(A,'#collaborationDialog','05-role-conflict');
+    await fresh(A);
+    await expect(role).toHaveValue('deny');
+    await A.win.keyboard.press('Escape');
+    await expect(A.win.locator('#toggleSidebar')).toBeFocused();
+    await fresh(B);await expect(status(B)).toContainText(/无权|撤销/);
 
     stage='server-side downgrade, comments and private continuation';
     const memberPage=(await manage(A,'get',{id:page.id})).link;

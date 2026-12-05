@@ -155,6 +155,13 @@
 - **CogniX 账号与数据实测**。使用真实回环监听器模拟授权拒绝并验证取消。本机合成授权夹具验证登录成功、模型刷新、重新授权、取消和确认断开、当前账号徽标和 Esc 关闭菜单。现有 ChatGPT 应用授权的未知额度照实显示。数值及重置时间使用专用渲染夹具验证。更新失败和恢复使用受控响应，诊断使用真实本地检查。独立档案另回归导出、导入、恢复和重启。深色高对比度下抽测主题选择框，文字与背景对比度达到 7:1。套餐权益、远端撤销和付费余额仍需对应账号验证。
 - **复跑**。在现有 Electron 运行时，使用 `node scripts/verify-settings-ui.cjs --visual` 和 `node scripts/verify-chatgpt.cjs --visual`。实机截图位于 `build/visual-v18/`。首次连接和隐私数据保留各自的回归命令。[V18 设置与表单](../scripts/verify-settings-ui.cjs) · [账号验收](../scripts/verify-chatgpt.cjs) · [首次连接](../scripts/verify-first-connection.cjs) · [隐私与数据](../scripts/verify-privacy-data.cjs)
 
+### V19 分享、协作、设备与远程连接
+
+- **参考画面与资源**。本机 Windows ChatGPT 26.1123.13983.0 的配对配图 `remote-control-authorization-dialog-artwork.fedcaab624.png` 和 `dialog-artwork-ssh-remote-control-allow.5e062bcfcd.png` 展示电脑与远端设备的关系。它们是安装包插图。包内界面资源 `chatgptConversations.shareDialog.copyLink`、`chatgptConversations.shareDialog.shareCopyFailed`、`librarySharing.collaborators.confirmTitle`、`settings.remoteConnections.authorizationDialog.heading.windows` 和 `settings.remoteConnections.connect.error` 印证分享反馈、角色确认和连接失败入口。当前登录档案、参考应用的共享策略、地区、组织及插件条件未实测。
+- **CogniX 分享与协作**。发布前分别勾选内容、展开预览。发布后在共享权限区区分成员链接、浏览器链接与一次性邀请。用隔离 Electron 档案实际发布和撤销回环分享，浏览器只取得已勾选的内容。剪贴板用夹具验证写入值和失败时的手动复制路径。测试通过角色菜单保存权限，再用另一修改制造权限版本冲突，核对焦点、失败反馈、未保存的选择及刷新后的权限。头像由已知成员名称生成。
+- **CogniX 配对与远程连接**。两份隔离档案在同一台 Windows 机器经回环配对。实测错误码、等待确认、按权限配对、已连接、Codex 真实运行、忙碌、主动断开、重新连接和主机不可达。重连后继续刷新可见任务。主机列表只将已登记设备标为「已配对」。远端模型使用受控测试端点；SSH 隧道、公网 HTTPS、物理第二台设备与线上认证需相应环境验证。
+- **复跑**。在现有 Electron 运行时执行 `node scripts/verify-collaboration.cjs --visual` 和 `node scripts/verify-remote.cjs --visual`。窗口覆盖浅色宽窗和深色 130% 窄窗，截图位于 `build/visual-v19/`。预览隐藏测试链接和配对码。原有分享的权限继承与撤销、聊天同步、历史冲突、远程交接与撤销也在两脚本中回归。[分享与协作验收](../scripts/verify-collaboration.cjs) · [远程设备验收](../scripts/verify-remote.cjs)
+
 ## 跨部分验收
 
 | 连续场景 | 每个部分负责的画面 |

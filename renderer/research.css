@@ -1,17 +1,82 @@
-#researchOptions {flex-shrink:0; color:var(--muted)}
-#researchOptions i svg {width:15px;height:15px}
-#researchOptions[data-active="true"] {color:var(--teal);background:var(--surface)}
-.research-settings {display:grid;gap:12px}
-.research-setting {display:grid;gap:5px}
-.research-setting > select {width:100%;min-width:0}
-.research-list {list-style:none;margin:6px 0 14px;padding:0}
-.research-list li {padding:6px 0;overflow-wrap:anywhere}
-.research-list li + li {border-top:1px solid var(--line)}
-.research-list small {display:block;color:var(--muted);white-space:pre-wrap}
-.research-records .dialog-option {display:block;text-align:start}
-.research-records strong {display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.research-records small {display:block;color:var(--muted);margin-top:3px}
-#researchReport {overflow-wrap:anywhere}
-#researchReport h3 {font-size:14px;margin:16px 0 5px;color:var(--ink)}
-#researchReport .research-question {margin:0 0 8px;font-weight:600;white-space:pre-wrap}
-#researchReport .research-status {font-size:12px;color:var(--muted)}
+#researchOptions {flex-shrink: 0; color: var(--muted)}
+#researchOptions i svg {width: 15px; height: 15px}
+#researchOptions[data-active=true] {color: var(--teal); background: var(--surface)}
+.research-settings {display: grid; gap: 12px}
+.research-setting {display: grid; gap: 5px}
+.research-setting > select {width: 100%; min-width: 0}
+.research-records {display: grid; gap: 4px}
+.research-records .dialog-option {display: block; text-align: start; border: 1px solid var(--line)}
+.research-records strong {display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap}
+.research-records small {display: block; color: var(--muted); margin-top: 3px}
+
+#modal[data-surface=research-report] {width: min(970px, calc(100% - 28px)); scrollbar-width: thin}
+#modal[data-surface=research-report] > .modal-head {
+  position: sticky; top: 0; z-index: 2; background: var(--surface);
+}
+#researchReport {min-width: 0; overflow-wrap: anywhere}
+.research-summary {
+  background: var(--work-quiet); border: 1px solid var(--line); border-radius: 12px;
+  padding: 12px 14px; margin-bottom: 14px;
+}
+.research-question {font-size: 1.07rem; font-weight: 650; margin: 0 0 7px; white-space: pre-wrap}
+.research-state-line {display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: var(--type-caption)}
+.research-state-line svg {width: 15px; height: 15px; color: var(--teal); flex: none}
+.research-state-line[data-state=error] svg {color: var(--danger-fg)}
+.research-status {color: var(--muted)}
+.research-count {margin-inline-start: auto; font-variant-numeric: tabular-nums; color: var(--muted)}
+.research-count:empty {display: none}
+.research-progress {display: block; width: 100%; height: 4px; margin-top: 10px; accent-color: var(--teal)}
+.research-columns {display: grid; gap: 17px}
+.research-columns:has(.research-evidence) {grid-template-columns: minmax(0, 1fr) minmax(195px, 30%)}
+.research-reading {min-width: 0}
+.research-reading > .cx-md {max-width: 70ch; margin-inline: auto}
+.research-evidence {
+  align-self: start; min-width: 0; padding: 10px; border-radius: 10px;
+  border: 1px solid var(--line); background: var(--work-quiet);
+  position: sticky; top: 64px; max-height: 65dvh; overflow: auto; scrollbar-width: thin;
+}
+.research-summary .research-jump {display: none}
+.research-jump svg {width: 14px; height: 14px}
+.research-evidence h3 {font-size: var(--type-control); margin: 0 0 5px}
+.research-list {list-style: none; margin: 0; padding: 0}
+.research-evidence h3:not(:first-child) {margin-top: 12px}
+.research-evidence li + li {margin-top: 5px}
+.research-evidence li {
+  min-width: 0; padding: 4px 7px 5px; border-radius: 7px;
+  border: 1px solid var(--line); background: var(--surface);
+}
+.research-evidence button {
+  width: 100%; display: flex; align-items: flex-start; gap: 5px;
+  text-align: start; white-space: normal; overflow-wrap: anywhere;
+}
+.research-evidence svg {width: 14px; height: 14px; flex: none; margin-top: 2px}
+.research-evidence small {padding-left: 20px; color: var(--muted)}
+.research-trace {
+  padding: 0 9px; margin-top: 12px; background: var(--work-quiet);
+  border: 1px solid var(--line); border-radius: 9px;
+}
+.research-trace > summary {padding: 8px 2px; cursor: pointer; font-size: var(--type-control); font-weight: 640}
+.research-activity > li {
+  border-top: 1px solid var(--line); padding: 7px 2px 8px;
+  overflow-wrap: anywhere;
+}
+.research-activity small {display: block; color: var(--muted); white-space: pre-wrap}
+.research-step {display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 8px}
+.research-step-status {color: var(--muted); font-size: var(--type-caption)}
+.research-activity .answer-link {max-width: 100%; text-align: start; overflow-wrap: anywhere}
+.research-empty {color: var(--muted); font-size: var(--type-control)}
+.research-footer {display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; margin-top: 12px}
+.research-source-kind {
+  display: table; padding: 4px 7px; margin: 0 0 8px;
+  color: var(--teal); background: var(--work-quiet); border: 1px solid var(--line);
+  border-radius: 6px; font-size: var(--type-caption);
+}
+@media (max-width: 700px) {
+  .research-columns:has(.research-evidence) {grid-template-columns: minmax(0, 1fr)}
+  .research-summary .research-jump {display: inline-flex; align-items: center; gap: 4px; margin-top: 8px}
+  .research-evidence {position: static; max-height: none; margin-top: 2px; scroll-margin-top: 64px}
+}
+@media (max-width: 560px) {
+  #researchOptions span {display: none}
+  #researchOptions[data-active=true] {box-shadow: inset 0 -2px var(--teal)}
+}

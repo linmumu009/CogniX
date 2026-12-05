@@ -1,6 +1,9 @@
 'use strict';
 (() => {
   const paths = {
+    bookmark: ['M6 4h12v17l-6-4-6 4z'],
+    history: ['M3 12a9 9 0 1 1 2.7 6.4M3 7v5h5m4-5v5l3 2'],
+    quote: ['M10 7H4v7h5l-2 4m13-11h-6v7h5l-2 4'],
     'task-approval': ['M12 3 4.5 6v5c0 4.2 2.6 7.2 7.5 10 4.9-2.8 7.5-5.8 7.5-10V6z','M12 8.5V13m0 3h.01'],
     lock: ['M7 10V8a5 5 0 1 1 10 0v2M5 10h14v10H5zM12 14v2'],
     trash: ['M4 6h16M9 6V3h6v3M6 6l1 14h10l1-14M10 10v6m4-6v6'],

@@ -2,7 +2,7 @@
 
 window.CognixResearch = (() => {
   let choices = new WeakMap();
-  const t = (zh,en) => window.CognixI18n.t(zh,en);
+  const t = (zh,en,values) => window.CognixI18n.t(zh,en,values);
   const idle = () => ({mode:'native'});
   function choice(chat) {
     const saved = choices.get(chat);
@@ -193,45 +193,109 @@ window.CognixResearch = (() => {
     return t('已收到回复，尚无已完成的上游检索记录','Reply received without a completed search event from the harness');
   }
 
-  function report(chat,message) {
+  let reportView;
+
+  function updateReport(message) {
+    const view = reportView;
+    if (!view?.pane.isConnected || view.message.id !== message.id || !$('modal').open) return;
+    const count = message.research.actions.length;
+    const description = status(message);
+    if (view.status.textContent !== description) view.status.textContent = description;
+    const label = count ? t('检索步骤 {n}','Search steps {n}',{n:count}) : '';
+    if (view.count.textContent !== label) view.count.textContent = label;
+    if (view.pending && message.status !== 'pending') {
+      view.pending = false;
+      queueMicrotask(() => {
+        if (view.pane.isConnected && $('modal').open)
+          report(view.chat,message,{scroll:$('modal').scrollTop,activityOpen:view.activity.open});
+      });
+    }
+  }
+
+  function report(chat,message,reading = {}) {
     const heading = message.research.mode === 'report' ? t('研究报告','Research report') : t('研究记录','Research history');
     openModal(heading,body => {
       const pane = element('section');pane.id = 'researchReport';
-      body.append(pane);
       const question = chat.messages.find(m => m.id === message.parentId && m.role === 'user');
       const attachments = question?.attachments || [];
-      pane.append(element('p','research-question',question?.text || chat.title),element('p','research-status',status(message)));
-      if (message.note && message.status === 'error') pane.append(element('p','form-error',message.note));
+      const summary = element('div','research-summary');
+      const stateLine = element('div','research-state-line');
+      const stateText = element('span','research-status',status(message));
+      stateText.setAttribute('role','status');
+      const count = element('span','research-count');
+      if (message.research.actions.length) count.textContent = t('检索步骤 {n}','Search steps {n}',{n:message.research.actions.length});
+      stateLine.dataset.state = message.status || 'done';
+      stateLine.append(CognixIcon(message.status === 'error' ? 'alert' : message.status === 'pending' ? 'history' : 'globe'),stateText,count);
+      const title = element('p','research-question',question?.text || chat.title);
+      title.tabIndex = -1;title.dataset.modalFocus = '';
+      summary.append(title,stateLine);
+      if (message.status === 'pending') {
+        const progress = element('progress','research-progress');
+        progress.setAttribute('aria-label',t('研究进行中','Research in progress'));
+        summary.append(progress);
+      }
+      if (message.note && message.status === 'error') summary.append(element('p','form-error',message.note));
+
+      function viewSource(control,open) {
+        const dialog = $('modal');
+        const scroll = dialog.scrollTop;
+        open(() => {
+          openModal(heading,container => container.append(pane),{surface:'research-report'});
+          reportView = view;
+          control.focus({preventScroll:true});
+          dialog.scrollTop = scroll;
+          updateReport(message);
+        });
+      }
+
+      const columns = element('div','research-columns');
+      const article = element('article','research-reading');
+      const evidence = element('aside','research-evidence');
+      evidence.setAttribute('aria-label',t('报告来源','Report sources'));
+      evidence.tabIndex = -1;
       const sources = new Map();
-      function link(name,address) {
+      function link(name,address,listed = false) {
         const url = webAddress(address);
         if (!url) return null;
-        if (!sources.has(url.href)) sources.set(url.href,name);
-        return button(name,'answer-link',() => window.CognixAnswerResults.showWeb(url,name,'',chat));
+        if (listed && !sources.has(url.href)) sources.set(url.href,name);
+        return button(name,'answer-link',event => viewSource(event.currentTarget,onReturn =>
+          window.CognixAnswerResults.showWeb(url,name,'',chat,null,null,{onReturn})));
       }
-      if (message.text) pane.append(window.CognixMarkdown.render(message.text,{
-        link,citation:(index,literal) => {
-          const file = attachments[index-1];
-          return file ? button(literal,'answer-citation',() => showAttachment(file,chat,true)) : null;
-        },
+      function snapshot(file,label,style) {
+        return button(label,style,event => viewSource(event.currentTarget,onReturn =>
+          showAttachment(file,chat,true,{onReturn})));
+      }
+      if (message.text) article.append(window.CognixMarkdown.render(message.text,{
+        link:(name,address) => link(name,address,true),
+        citation:(index,literal) => attachments[index-1] ? snapshot(attachments[index-1],literal,'answer-citation') : null,
       }));
-      function list(title,css) {
+      else article.append(element('p','research-empty',message.status === 'pending' ?
+        t('收到正文后会显示在这里。','The report will appear here as text becomes available.') :
+        t('这一轮没有可阅读的正文。','There is no report text for this turn.')));
+
+      function list(parent,title,css) {
         const ul = element('ul','research-list '+css);
-        pane.append(element('h3','',title),ul);return ul;
+        parent.append(element('h3','',title),ul);
+        return ul;
       }
+      const activity = element('details','research-trace');
+      activity.open = reading.activityOpen ?? message.status === 'pending';
+      activity.append(element('summary','',t('上游检索过程','Harness search activity')));
       if (message.research.actions.length) {
-        const activity = list(t('上游检索过程','Harness search activity'),'research-activity');
+        const steps = element('ol','research-list research-activity');
         const verbs = {search:t('搜索','Search'),open:t('打开网页','Open page'),find:t('页内查找','Find on page'),unknown:t('网页检索','Web search')};
         for (const item of message.research.actions) {
           const row = element('li');
           const state = item.status === 'done' ? t('完成','Completed') : item.status === 'error' ? t('失败','Failed') :
             message.status === 'pending' ? t('进行中','In progress') : t('未收到完成事件','Completion unconfirmed');
-          row.append(element('strong','',verbs[item.action]+' · '+state));
+          const meta = element('div','research-step');
+          meta.append(element('strong','',verbs[item.action]),element('span','research-step-status',state));
+          row.append(meta);
           if (item.via === 'mcp') row.append(element('small','','MCP · '+[item.server,item.tool].filter(Boolean).join(' / ')));
           for (const query of item.queries) row.append(element('small','',query));
           if (item.pattern) row.append(element('small','',item.pattern));
           const url = item.url && webAddress(item.url);
-          if (url) row.append(button(url.href,'answer-link',() => window.CognixAnswerResults.showWeb(url,url.href,'',chat)));
+          if (url) row.append(link(url.href,url.href));
           if (item.sources?.length) {
             const details = element('details','answer-sources');
             details.append(element('summary','',t('搜索返回的候选网页','Pages returned by search')+' · '+item.sources.length));
@@ -239,36 +303,65 @@ window.CognixResearch = (() => {
             for (const raw of item.sources) {
               const candidate = webAddress(raw);
               if (!candidate) continue;
-              const li = element('li');li.append(button(candidate.href,'answer-link',() => window.CognixAnswerResults.showWeb(candidate,candidate.href,'',chat)));
+              const li = element('li');li.append(link(candidate.href,candidate.href));
               ul.append(li);
             }
             details.append(ul);row.append(details);
           }
-          activity.append(row);
+          steps.append(row);
         }
-      }
+        activity.append(steps);
+      } else activity.append(element('p','research-empty',t('暂未收到检索步骤。','No search steps have been received.')));
+      article.append(activity);
+
       if (sources.size) {
-        const links = list(t('回答列出的网页来源','Web sources cited in the reply'),'research-report-sources');
+        const links = list(evidence,t('回答列出的网页来源','Web sources cited in the reply'),'research-report-sources');
         for (const [address,name] of sources) {
-          const row = element('li');row.append(link(name,address));
-          if (name !== address) row.append(element('small','',address));
+          const url = webAddress(address);
+          const row = element('li');
+          const control = link(name,address);
+          control.prepend(CognixIcon('globe'));
+          row.append(control,element('small','',url.hostname));
           links.append(row);
         }
       }
       const sent = attachments.filter(f => f.format === 'url');
       if (sent.length) {
-        const inputs = list(t('发送时的网页快照','Web snapshots sent with the question'),'research-input-sources');
+        const inputs = list(evidence,t('发送时的网页快照','Web snapshots sent with the question'),'research-input-sources');
         for (const file of sent) {
-          const row = element('li');row.append(button(file.name,'answer-source',() => showAttachment(file,chat,true)));inputs.append(row);
+          const row = element('li'),control=snapshot(file,file.name,'answer-source');
+          control.prepend(CognixIcon('quote'));
+          row.append(control);inputs.append(row);
         }
       }
-      const actions = element('div','dialog-actions');
-      if (message.status === 'pending') actions.append(button(t('刷新研究记录','Refresh research history'),'dialog-btn',() => report(chat,message)));
-      actions.append(button(t('全部研究记录','All research history'),'dialog-btn',history));pane.append(actions);
-    });
+      const actions = element('div','research-footer');
+      if (message.status === 'pending') actions.append(button(t('刷新研究记录','Refresh research history'),'dialog-btn',
+        () => report(chat,message,{scroll:$('modal').scrollTop,activityOpen:activity.open})));
+      actions.append(button(t('全部研究记录','All research history'),'dialog-btn',history));
+
+      columns.append(article);
+      if (evidence.childElementCount) {
+        columns.append(evidence);
+        const jump = button(t('查看来源','Go to sources'),'dialog-btn research-jump',() => {
+          evidence.focus({preventScroll:true});
+          evidence.scrollIntoView({block:'start'});
+        });
+        jump.prepend(CognixIcon('arrow-down'));summary.append(jump);
+      }
+      pane.append(summary,columns,actions);body.append(pane);
+      const view = {pane,chat,message,activity,status:stateText,count,pending:message.status === 'pending'};
+      reportView = view;
+    },{surface:'research-report'});
+    $('modal').scrollTop = reading.scroll || 0;
   }
 
   function wire() {
+    $('modal').addEventListener('close',() => {if (!$('modal').open) reportView = null;});
+    $('modal').addEventListener('cancel',event => {
+      const back = $('modalBody').querySelector('[data-research-return]');
+      if (!back || $('modal').dataset.surface !== 'research-source') return;
+      event.preventDefault();back.click();
+    });
     $('openBrowser').onclick = () => openBrowser(selected()).catch(e => notice(errorText(e)));
     $('researchOptions').onclick = () => options(selected());
     document.addEventListener('cognix:privacy',event => {
@@ -279,5 +372,5 @@ window.CognixResearch = (() => {
     });
     api?.browser?.onReference(reference);
   }
-  return {openBrowser,history,report,retryChoice,choice,clear:chat => choices.delete(chat),sync,brief,record,wire};
+  return {openBrowser,history,report,retryChoice,choice,clear:chat => choices.delete(chat),sync,brief,record,updateReport,wire};
 })();

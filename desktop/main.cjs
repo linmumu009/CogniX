@@ -189,6 +189,7 @@ function applyWindowPreferences(entry,settings) {
 }
 function applyDesktopPreferences(settings) {
   electron.nativeTheme.themeSource = settings.theme;
+  browser?.setAppearance({theme:settings.theme,contrast:settings.contrast,motion:settings.motion,zoom:fontZoom[settings.fontSize] || 1});
   for (const entry of windows.all()) if (entry.ready) applyWindowPreferences(entry,settings);
 }
 function scheduleAllowed() {

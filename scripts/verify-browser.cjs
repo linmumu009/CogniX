@@ -5,6 +5,7 @@ const http=require('node:http');
 const fs=require('node:fs/promises');
 const path=require('node:path');
 const os=require('node:os');
+const {snapshot}=require('./research-visual-fixture.cjs');
 const {createRequire}=require('node:module');
 const root=path.resolve(__dirname,'..');
 const fromTests=createRequire(path.resolve(process.env.COGNIX_PLAYWRIGHT_ROOT || root,'package.json'));
@@ -13,8 +14,11 @@ const {expect}=fromTests('playwright/test');
 
 async function site(title) {
   let pageReady=false,downloadReady=false;
-  const server=http.createServer((req,res)=>{
+  let release;
+  const pending=new Promise(resolve=>{release=resolve;});
+  const server=http.createServer(async (req,res)=>{
     if(req.url==='/retriable' && !pageReady){req.socket.destroy();return;}
+    if(req.url==='/pending')await pending;
     if(req.url==='/slow') {
       res.writeHead(200,{'content-type':'application/octet-stream','content-disposition':'attachment; filename="slow.txt"',
         'x-content-type-options':'nosniff','content-length':4101});
@@ -26,11 +30,15 @@ async function site(title) {
       return res.end('verified browser download');
     }
     res.writeHead(200,{'content-type':'text/html; charset=utf-8','cache-control':'no-store'});
-    res.end('<!doctype html><title>'+title+'</title><p id="quote">original quote '+title+'</p><a href="/download" download>Download</a><a href="/slow" download>Slow</a>');
+    res.end('<!doctype html><meta charset="utf-8"><title>'+title+'</title>'+
+      '<style>body{font:16px/1.65 system-ui;margin:0;color:#253742;background:#fbfaf6}article{max-width:670px;margin:auto;padding:42px 24px}h1{margin:6px 0 16px}nav{display:flex;gap:12px}p{margin-block:14px}footer{margin-top:28px;color:#526475}</style>'+
+      '<article><header><small>本机测试资料</small><h1>网页引用示例 · '+title+'</h1></header><p id="quote">original quote '+title+'</p>'+
+      '<p>选取一段正文后，可以从浏览器工具栏将引用加入当前对话。报告中保留引用时取得的文字。</p>'+
+      '<nav><a href="/download" download>Download</a><a href="/slow" download>Slow</a></nav><footer>CogniX 浏览器测试夹具</footer></article>');
   });
   await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
-  return {url:'http://127.0.0.1:'+server.address().port+'/',allowPage:()=>{pageReady=true;},allowDownload:()=>{downloadReady=true;},
-    close:()=>new Promise(resolve=>{server.closeAllConnections();server.close(resolve);})};
+  return {url:'http://127.0.0.1:'+server.address().port+'/',allowPage:()=>{pageReady=true;},allowDownload:()=>{downloadReady=true;},release,
+    close:()=>new Promise(resolve=>{release();server.closeAllConnections();server.close(resolve);})};
 }
 
 async function verify() {
@@ -38,6 +46,7 @@ async function verify() {
   const [a,b]=await Promise.all([site('Page A'),site('Page B')]);
   const download=path.join(profile,'saved-source.txt'),exe=process.env.COGNIX_REVIEW_EXE;
   let app,main,shell,chatId;
+  const shot = (name) => process.argv.includes('--visual') ? snapshot(app,shell,name) : undefined;
   async function boot() {
     app=await _electron.launch({executablePath:exe||path.join(root,'build/electron-45.6.0/electron.exe'),
       args:[...(exe?[]:[root]),'--user-data-dir='+profile],timeout:30000});
@@ -70,6 +79,17 @@ async function verify() {
   }
   try {
     await boot();await open(a.url);
+    if (process.argv.includes('--baseline')) {
+      await panel('permissions');await snapshot(app,shell,'before-browser');return;
+    }
+    await expect(shell.locator('#back svg path')).toHaveCount(1);
+    await shell.locator('#address').fill(a.url+'pending');await shell.locator('#address').press('Enter');
+    await expect(shell.locator('#loadingPage')).toBeVisible();
+    await expect(shell.locator('#referenceSelection')).toBeDisabled();await shot('browser-loading');
+    a.release();
+    await expect(shell.locator('#referenceSelection')).toBeEnabled();
+    await expect(shell.locator('#loadingPage')).toBeHidden();
+    await address(a.url);
     const isolated=await app.evaluate(({webContents,session},url)=>{
       const wc=webContents.getAllWebContents().find(w=>w.getURL()===url);
       const toolbar=webContents.getAllWebContents().find(w=>w.getURL().endsWith('/browser-shell.html'));
@@ -79,7 +99,7 @@ async function verify() {
     assert.equal(await remote(a.url,"[typeof window.cognix,typeof window.browserControls,typeof require].join(',')"),'undefined,undefined,undefined');
     assert.ok((await remote(a.url,"document.cookie='testCookie=normal; SameSite=Strict; Max-Age=3600';document.cookie")).includes('testCookie=normal'));
     const seen=await main.evaluate(()=>document.cookie);assert.ok(!seen.includes('testCookie=normal'));
-    await shell.locator('#bookmark').click();await expect(shell.locator('#bookmark')).toHaveText('★');
+    await shell.locator('#bookmark').click();await expect(shell.locator('#bookmark')).toHaveAttribute('aria-pressed','true');
     await remote(a.url,"const r=document.createRange();r.selectNodeContents(document.getElementById('quote'));getSelection().removeAllRanges();getSelection().addRange(r);");
     await panel('notes');await shell.locator('#noteText').fill('review annotation');await shell.locator('#saveNote').click();
     await expect(shell.locator('#panelBody')).toContainText('review annotation');
@@ -93,6 +113,15 @@ async function verify() {
     await expect(shell.locator('#site-geolocation')).toBeChecked();
     assert.equal(await remote(a.url,"navigator.permissions.query({name:'geolocation'}).then(p=>p.state)"),'granted');
     await shell.locator('#toolGrant').check();
+    await expect(shell.locator('.permission-state')).toHaveAttribute('data-granted','true');
+    await shot('browser-permissions');
+    const position=await remote(a.url,"document.body.style.minHeight='200vh';window.scrollTo(0,210);window.scrollY");
+    assert.ok(position>0);
+    const closePanel=shell.locator('#closePanel');await closePanel.focus();await shell.keyboard.press('Escape');
+    await expect(shell.locator('#panel')).toBeHidden();
+    await expect(shell.locator('[data-panel=permissions]')).toBeFocused();
+    assert.equal(await remote(a.url,'window.scrollY'),position);
+    await panel('permissions');
     // Exercise the same host read used by official harness tool dispatch. Capture
     // its receiver once at the production grants IPC, keeping the check intact.
     await app.evaluate(({app})=>{
@@ -111,17 +140,52 @@ async function verify() {
     assert.ok((await readTool({findText:'changed quote'})).error);
     await shell.locator('#toolGrant').check();
     assert.ok((await readTool({findText:'changed quote'})).error,'a new grant must reject an old capability');
+    // Find-in-page can scroll to its match. Record the reading position at the
+    // actual point where the user changes tabs.
+    const tabPosition=await remote(a.url,'window.scrollTo(0,210);window.scrollY');
     await shell.locator('#newTab').click();await address(b.url);
+    const active=shell.locator('#tabs [aria-current=page]');await active.focus();
+    await shell.keyboard.press('Home');await expect(shell.locator('#tabs [data-tab-role=select]').first()).toBeFocused();
+    await shell.keyboard.press('End');await expect(active).toBeFocused();
+    await app.evaluate(({webContents},url)=>{
+      const site=webContents.getAllWebContents().find(w=>w.getURL()===url);
+      site.focus();site.sendInputEvent({type:'keyDown',keyCode:'L',modifiers:['control']});
+    },b.url);
+    await expect(shell.locator('#address')).toBeFocused();
     await expect(shell.locator('#toolGrant')).not.toBeChecked();
     await expect(shell.locator('#site-geolocation')).not.toBeChecked();
     assert.notEqual(await remote(b.url,"navigator.permissions.query({name:'geolocation'}).then(p=>p.state)"),'granted');
     await expect.poll(()=>main.evaluate(chatId=>cognix.browser.grants({chatId}).then(rows=>rows.length),chatId)).toBe(0);
+    const tabButtons=shell.locator('#tabs [data-tab-role=select]');
+    await tabButtons.first().press('Enter');
+    await expect(shell.locator('#address')).toHaveValue(a.url);
+    assert.equal(await remote(a.url,'window.scrollY'),tabPosition);
+    await expect(shell.locator('#toolGrant')).not.toBeChecked();
+    await tabButtons.last().press('Enter');
+    await expect(shell.locator('#address')).toHaveValue(b.url);
     await address(a.url+'second');await shell.locator('#back').click();await expect(shell.locator('#address')).toHaveValue(b.url);
     await shell.locator('#forward').click();await expect(shell.locator('#address')).toHaveValue(a.url+'second');
     await shell.locator('#address').fill(b.url+'retriable');await shell.locator('#address').press('Enter');
-    await expect(shell.locator('#status')).toContainText('加载失败');
-    b.allowPage();await shell.locator('#reload').click();
+    await expect(shell.locator('#errorPage')).toContainText('加载失败');
+    await expect(shell.locator('#errorPage')).toBeVisible();await shot('browser-error');
+    b.allowPage();await shell.locator('#retryPage').click();
     await expect.poll(()=>shell.evaluate(async()=>{const s=await browserControls.act({type:'info'});return s.live&&s.url;})).toBe(b.url+'retriable');
+    await main.evaluate(()=>window.cognix.desktop.update({theme:'dark',fontSize:'extra-large'}));
+    const browserWindow=await app.browserWindow(shell);
+    try {
+      await browserWindow.evaluate(win=>win.setContentSize(690,490));
+      await expect.poll(()=>browserWindow.evaluate(win=>win.webContents.getZoomFactor())).toBe(1.3);
+      await expect(shell.locator('html')).toHaveAttribute('data-color-theme','dark');
+      await expect.poll(async()=>{
+        const chrome=await shell.evaluate(()=>({zoomWidth:innerWidth, chromeHeight:document.getElementById('chrome').getBoundingClientRect().height,
+          panelWidth:document.getElementById('panel').getBoundingClientRect().width, scrollWidth:document.body.scrollWidth}));
+        const native=await browserWindow.evaluate(win=>({size:win.getContentSize(),page:win.contentView.children.at(-1).getBounds()}));
+        // CSS pixels, Chromium zoom, and Windows DPI round independently.
+        return chrome.scrollWidth===chrome.zoomWidth && Math.abs(native.page.y-chrome.chromeHeight*1.3)<=2 &&
+          Math.abs(native.size[0]-native.page.width-chrome.panelWidth*1.3)<=2 && native.page.height+native.page.y===native.size[1];
+      }).toBe(true);
+      await shot('browser-dark-130');
+    } finally {await browserWindow.dispose();}
     await panel('history');await expect(shell.locator('#panelBody')).toContainText(b.url);
     await panel('bookmarks');await shell.locator('#panelBody button').first().click();await expect(shell.locator('#address')).toHaveValue(a.url);
     // The address field updates before the WebContents commits the bookmarked

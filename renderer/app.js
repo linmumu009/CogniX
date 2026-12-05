@@ -385,6 +385,7 @@ function updateAssistant(row,chat,m) {
   const bookmark = row.contains(document.activeElement) ? rememberMessageFocus() : null;
   const content = row.querySelector('.message-content'), status = row.querySelector('.message-state');
   const actions = row.querySelector('.message-actions');
+  if (m.research) window.CognixResearch.updateReport(m);
   row.dataset.state = m.status || '';
   content.classList.toggle('live',m.status === 'pending');
   if (m.status === 'pending' || !window.CognixMarkdown) content.textContent = m.text;

@@ -27,6 +27,7 @@ class ResearchBrowser {
     this.sessions = new Map();
     this.activeDownloads = new Map();
     this.dataEpoch = 0;
+    this.appearance = {theme:'system',contrast:'system',motion:'system',zoom:1};
     electron.ipcMain.handle('browser:action',(event,op) => {
       const room = this.rooms.get(event.sender.id);
       if (!room || !event.senderFrame || event.senderFrame !== event.sender.mainFrame || event.senderFrame.url !== shellURL)
@@ -74,6 +75,7 @@ class ResearchBrowser {
     try {
       await win.loadFile(shellFile);
       if (win.isDestroyed()) return;
+      shell.setZoomFactor(this.appearance.zoom);
       const restored = !temporary && data.value.sessions.find(item => item.chatId === chatId);
       const urls = Array.isArray(restored?.urls) ? restored.urls.filter(originOf).slice(0,20) : [];
       for (const href of urls) this.addTab(room,href,false);
@@ -143,7 +145,7 @@ class ResearchBrowser {
   }
   addTab(room,url,activate = true) {
     if (room.tabs.size >= 24) throw new Error('最多可同时打开 24 个标签。');
-    const tab = {room,id:randomUUID(),url,title:'',view:null,failed:'',epoch:0,grant:null};
+    const tab = {room,id:randomUUID(),url,title:'',view:null,failed:'',loading:false,epoch:0,grant:null};
     room.tabs.set(tab.id,tab);
     if (activate) this.activate(room,tab);
     return tab;
@@ -157,13 +159,27 @@ class ResearchBrowser {
     room.active = tab.id;
     if (!tab.view && tab.url) this.createPage(tab);
     if (tab.view) room.win.contentView.addChildView(tab.view);
-    this.layout(room); this.remember(room); this.publish(room);
+    this.remember(room); this.publish(room);
+  }
+  setAppearance(next) {
+    const previous = this.appearance;
+    if (Object.keys(next).every(key=>next[key]===previous[key])) return;
+    this.appearance = next;
+    for (const room of this.rooms.values()) {
+      if (room.win.isDestroyed()) continue;
+      if (previous.zoom!==next.zoom) room.win.webContents.setZoomFactor(next.zoom);
+      this.publish(room);
+    }
   }
   layout(room) {
     const tab = room.tabs.get(room.active);
     if (room.win.isDestroyed() || !tab?.view) return;
     const [width,height] = room.win.getContentSize();
-    tab.view.setBounds({x:0,y:room.top,width:Math.max(1,width-room.side),height:Math.max(1,height-room.top)});
+    const zoom = room.win.webContents.getZoomFactor();
+    const top = Math.min(height-1,Math.ceil(room.top*zoom));
+    const side = Math.min(width-1,Math.ceil(room.side*zoom));
+    tab.view.setBounds({x:0,y:top,width:width-side,height:height-top});
+    tab.view.setVisible(this.pageState(tab).live);
   }
   createPage(tab) {
     const room = tab.room;
@@ -171,6 +187,12 @@ class ResearchBrowser {
       navigateOnDragDrop:false,disableDialogs:true}});
     tab.view = view;
     const wc = view.webContents; this.pages.set(wc.id,tab);
+    wc.on('before-input-event',(event,input) => {
+      if (room.active!==tab.id || input.type!=='keyDown' || !input.control || input.alt || input.shift || input.key.toLowerCase()!=='l') return;
+      event.preventDefault();
+      room.win.webContents.focus();
+      room.win.webContents.send('browser:address-focus');
+    });
     const guard = event => {
       if (originOf(event.url) || (!event.isMainFrame && /^about:(blank|srcdoc)$/.test(event.url))) return;
       event.preventDefault();
@@ -184,7 +206,11 @@ class ResearchBrowser {
       return {action:'deny'};
     });
     wc.on('did-start-navigation',event => {
-      if (event.isMainFrame) {tab.epoch++;this.revoke(tab);tab.failed = '';this.publish(room);}
+      if (event.isMainFrame) {
+        tab.epoch++;this.revoke(tab);tab.failed = '';
+        if (!event.isSameDocument) tab.loading = true;
+        this.publish(room);
+      }
     });
     const visited = url => {
       if (!originOf(url)) return;
@@ -196,11 +222,11 @@ class ResearchBrowser {
     wc.on('did-navigate-in-page',(_event,url,main) => {if (main) visited(url);});
     wc.on('page-title-updated',(_e,title) => {tab.title = title.slice(0,180);this.publish(room);});
     wc.on('did-finish-load',() => {if (originOf(wc.getURL())) this.background(room,room.data.visit(tab.url,wc.getTitle().slice(0,180)));});
-    wc.on('did-stop-loading',() => this.publish(room));
+    wc.on('did-stop-loading',() => {tab.loading=false;this.publish(room);});
     wc.on('did-fail-load',(_e,code,description,url,main) => {
-      if (main && code !== -3) {tab.failed = description;this.revoke(tab);if (originOf(url)) tab.url=url;this.publish(room);}
+      if (main && code !== -3) {tab.loading=false;tab.failed = description;this.revoke(tab);if (originOf(url)) tab.url=url;this.publish(room);}
     });
-    wc.on('render-process-gone',() => {tab.failed='页面进程已停止，请重新加载。';this.revoke(tab);this.publish(room);});
+    wc.on('render-process-gone',() => {tab.loading=false;tab.failed='页面进程已停止，请重新加载。';this.revoke(tab);this.publish(room);});
     wc.on('context-menu',(_event,p) => {
       const template = [];
       if (p.selectionText) template.push({label:this.english()?'Copy selection':'复制选文',click:()=>wc.copy()});
@@ -211,11 +237,13 @@ class ResearchBrowser {
     if (tab.url) this.load(tab,tab.url);
   }
   load(tab,url) {
-    tab.url = webURL(url);tab.failed='';this.revoke(tab);tab.epoch++;
+    tab.url = webURL(url);tab.failed='';tab.loading=true;this.revoke(tab);tab.epoch++;
     if (!tab.view) {this.createPage(tab);this.activate(tab.room,tab);return;}
-    tab.view.webContents.loadURL(tab.url).catch(error => {
+    const load=tab.view.webContents.loadURL(tab.url);
+    this.publish(tab.room);
+    load.catch(error => {
       if (tab.view && !tab.view.webContents.isDestroyed() && tab.url===url && error.code !== 'ERR_ABORTED' && error.errno !== -3) {
-        tab.failed=error.message;this.publish(tab.room);
+        tab.loading=false;tab.failed ||= error.code || error.message;this.publish(tab.room);
       }
     });
   }
@@ -237,18 +265,27 @@ class ResearchBrowser {
   }
   publishRoomData(data) {for (const room of this.rooms.values()) if (room.data===data) this.publish(room);}
   publish(room,error) {
-    if (!room.win.isDestroyed() && room.win.webContents.getURL() === shellURL)
+    if (!room.win.isDestroyed() && room.win.webContents.getURL() === shellURL) {
+      this.layout(room);
       room.win.webContents.send('browser:state',this.info(room),error);
+    }
+  }
+  pageState(tab) {
+    const wc = tab?.view?.webContents;
+    const available = wc && !wc.isDestroyed() && !wc.isCrashed();
+    const loading = Boolean(available && !tab.failed && (tab.loading || wc.isLoadingMainFrame()));
+    const live = Boolean(available && !tab.failed && !loading && originOf(wc.getURL()));
+    return {loading,live};
   }
   info(room) {
     const tab = room.tabs.get(room.active);
     const wc = tab?.view?.webContents;
-    const live = Boolean(wc && !wc.isDestroyed() && !wc.isCrashed() && !tab.failed && originOf(wc.getURL()) && !wc.isLoadingMainFrame());
     const nav = wc && !wc.isDestroyed() && wc.navigationHistory;
     const catalog = room.data.value;
     const origin = originOf(tab?.url);
-    return {english:this.english(),temporary:room.temporary,tabs:[...room.tabs.values()].map(t=>({id:t.id,url:t.url,title:t.title})),
-      active:room.active,url:tab?.url || '',origin,failed:tab?.failed || '',live,
+    return {english:this.english(),temporary:room.temporary,appearance:this.appearance,
+      tabs:[...room.tabs.values()].map(t=>({id:t.id,url:t.url,title:t.title,failed:Boolean(t.failed),loading:this.pageState(t).loading})),
+      active:room.active,url:tab?.url || '',origin,failed:tab?.failed || '',...this.pageState(tab),
       back:Boolean(nav?.canGoBack()),forward:Boolean(nav?.canGoForward()),grant:Boolean(tab?.grant),
       bookmarked:catalog.bookmarks.some(x=>x.url===tab?.url),permissions:catalog.sites.filter(x=>x.origin===origin).map(x=>x.permission),
       bookmarks:catalog.bookmarks,history:catalog.history,notes:catalog.notes,downloads:catalog.downloads};

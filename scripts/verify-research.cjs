@@ -8,6 +8,7 @@ const os = require('node:os');
 const path = require('node:path');
 const {createRequire} = require('node:module');
 const {researchProvider} = require('./research-provider-fixture.cjs');
+const {snapshot} = require('./research-visual-fixture.cjs');
 const root = path.resolve(__dirname,'..');
 const fromTests = createRequire(path.resolve(process.env.COGNIX_PLAYWRIGHT_ROOT || root,'package.json'));
 const {_electron} = fromTests('playwright');
@@ -33,6 +34,7 @@ async function verify() {
   const fullBackup = path.join(directory,'full.cognix.json');
   const [a,b,gateway] = await Promise.all([source('OLD_QUOTE_A'),source('SOURCE_B_PRIVATE'),researchProvider()]);
   let app,win,shell,release,chatId;
+  const shot = name => process.argv.includes('--visual') ? snapshot(app,win,name) : undefined;
   const errors=[];
   const close = async () => {if (app) {await app.close();app=null;}};
   async function launch(profile) {
@@ -81,10 +83,22 @@ async function verify() {
     return last();
   }
   const report=async () => {await win.locator('.research-record').first().click();await expect(win.locator('#researchReport')).toBeVisible();};
-  async function oldQuote() {
-    await report();await win.locator('.research-input-sources button').first().click();
+  async function oldQuote(restorePosition = false) {
+    await report();
+    const source = win.locator('.research-input-sources button').first();
+    await source.evaluate(el=>el.scrollIntoView({block:'center'}));
+    const position = await win.locator('#modal').evaluate(el=>el.scrollTop);
+    if (restorePosition) assert.ok(position>0,'Source should be below the first screen in the narrow report');
+    await source.press('Enter');
     await expect(win.locator('.attachment-text')).toContainText('OLD_QUOTE_A');
     await expect(win.locator('.attachment-text')).not.toContainText('NEW_CONTENT_A');
+    if (restorePosition) {
+      await shot('research-snapshot');
+      await win.keyboard.press('Escape');
+      await expect(win.locator('#researchReport')).toBeVisible();
+      await expect(source).toBeFocused();
+      await expect.poll(()=>win.locator('#modal').evaluate(el=>el.scrollTop)).toBe(position);
+    }
     await win.locator('#closeModal').click();
   }
   try {
@@ -101,15 +115,46 @@ async function verify() {
     await shell.locator('#referenceSelection').click();await expect(win.locator('#attachments')).toContainText('Research');
 
     await options('report');
-    gateway.enqueue({type:'search',query:'verify historical source',url:a.url,text:'REPORT_READY [source A]('+a.url+') [1]'});
-    await send('Compare evidence from the supplied material.');const first=await completed('REPORT_READY');
+    const reportText=['## 来源与引用范围',
+      '引用快照保存的是发出消息时取得的内容。当前网页可以单独打开，核对这段文字现在是否仍然存在。',
+      '### 研究记录',
+      '[本地来源 A]('+a.url+') [1] 用于这次对照。记录页保留搜索词与打开的地址。',
+      '### 回看方式',
+      '网页随后改变时，先检查发送时的快照，再打开当前页面。报告和来源各自保留定位。',
+      ...Array.from({length:8},(_,index)=>'#### 核对 '+(index+1)+'\n\n对照页面与快照的文字，逐条记录当前可核对的内容。'),
+      'REPORT_READY'].join('\n\n');
+    gateway.enqueue({type:'search',query:'verify historical source',url:a.url,text:reportText,gate:new Promise(resolve=>{release=resolve;})});
+    await send('比较引用快照与当前网页，并列出能够核对的来源。');
+    await expect.poll(()=>gateway.calls.length,wait).toBe(1);
+    await report();await expect(win.locator('.research-progress')).toBeVisible();await shot('research-progress');
+    release();const first=await completed('REPORT_READY');
+    await expect(win.locator('.research-progress')).toBeHidden();
+    await expect(win.locator('.research-report-sources button')).toHaveCount(1);
+    await expect(win.locator('.research-input-sources button')).toHaveCount(1);
+    await shot('research-report');
+    await win.locator('#closeModal').click();
     assert.ok(first.sessionId);
     assert.ok(first.research.actions.some(x=>x.queries.includes('verify historical source')));
     assert.ok(first.research.actions.some(x=>x.url===a.url));
     assert.ok(JSON.stringify(gateway.calls[0].input).includes('OLD_QUOTE_A'));
     a.update('NEW_CONTENT_A');
     await shell.locator('#reload').click();await expect.poll(()=>remote(a.url)).toBe('NEW_CONTENT_A');
-    await oldQuote();
+    const window = await app.browserWindow(win);
+    try {
+      await window.evaluate(window=>window.setContentSize(740,610));
+      await win.evaluate(()=>cognix.desktop.update({theme:'dark',fontSize:'extra-large'}));
+      await expect.poll(()=>window.evaluate(window=>window.webContents.getZoomFactor())).toBe(1.3);
+      await oldQuote(true);
+      await report();
+      await expect.poll(()=>win.locator('.research-columns').evaluate(el=>getComputedStyle(el).gridTemplateColumns.split(' ').length)).toBe(1);
+      await win.locator('.research-jump').press('Enter');
+      await expect(win.locator('.research-evidence')).toBeFocused();
+      await expect(win.locator('.research-report-sources')).toBeInViewport();
+      await shot('research-narrow-130');
+      await win.locator('#closeModal').click();
+      await win.evaluate(()=>cognix.desktop.update({theme:'light',fontSize:'standard'}));
+      await window.evaluate(window=>window.setContentSize(1220,800));
+    } finally {await window.dispose();}
 
     await shell.locator('[data-panel="permissions"]').click();await shell.locator('#site-notifications').check();
     await shell.locator('#toolGrant').check();
@@ -170,6 +215,8 @@ async function verify() {
     await oldQuote();assert.deepEqual(await grants(),[]);
     await report();await win.locator('.research-report-sources button').first().click();
     await win.locator('#openLiveSource').click();await findShell();await expect.poll(()=>remote(a.url),wait).toBe('NEW_CONTENT_A');
+    await expect(win.locator('#researchReport')).toBeVisible();
+    await expect(win.locator('.research-report-sources button').first()).toBeFocused();
     await shell.locator('[data-panel="permissions"]').click();await expect(shell.locator('#site-notifications')).not.toBeChecked();
     assert.deepEqual(errors,[]);
     console.log('PASS: Windows Electron and bundled Codex, report and historical selection, actual read, wrong-origin and mid-turn revocation on the same native session, manual navigation after revocation, separate-profile migration and live sources.');

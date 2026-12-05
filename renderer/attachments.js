@@ -100,20 +100,27 @@ function previewOriginalPdf(file,pane) {
   pane.append(element('p','modal-note',materialText('PDF 原件包含所有页面、扫描图和内嵌内容。','The original PDF includes all pages, scans and embedded content.')),show,output);
 }
 
-function showAttachment(attachment, chat, historical = false) {
+function showAttachment(attachment, chat, historical = false, {onReturn} = {}) {
+  const finished = onReturn || closeModal;
+  function backButton() {
+    const control = button(onReturn ? materialText('返回研究报告','Back to research report') : materialText('关闭预览','Close preview'),'dialog-btn',finished);
+    control.toggleAttribute('data-research-return',Boolean(onReturn));
+    return control;
+  }
   openModal(attachment.name,body => {
     if (attachment.unavailable) {
       const missing = element('div','answer-preview-placeholder');
       missing.dataset.state = 'error';
       missing.append(CognixIcon('alert'),element('strong','',materialText('附件快照不可用','Attachment snapshot unavailable')));
       missing.append(element('p','',materialText('本机缺少这份附件的快照。','The attachment snapshot is missing from this device.')));
-      body.append(missing,button(materialText('关闭预览','Close preview'),'dialog-btn',closeModal));
+      body.append(missing,backButton());
       return;
     }
     const image = attachment.kind === 'image';
     const target = provider(chat.harness).name;
     const note = historical ? materialText('这条消息保存的附件快照','Attachment snapshot saved with this message') : materialText('本轮将交给 '+target+' 的文字','Text to send to '+target);
     const pdf = attachment.kind === 'document';
+    if (onReturn) body.append(element('p','research-source-kind',materialText('引用时的快照','Snapshot at the time of citation')));
     body.append(element('p','modal-note',image || pdf ? (historical ? materialText('这条消息保存的原件','Original saved with this message') : deliveryFor(chat,[attachment]).note) : note));
     let original = attachment;
     let imageElement;
@@ -165,7 +172,7 @@ function showAttachment(attachment, chat, historical = false) {
       const url = window.CognixAnswerResults.webAddress(attachment.text?.split('\n')[0]);
       if (url) {
         const live = button(materialText('在内置浏览器查看','View in built-in browser'),'dialog-btn',async () => {
-          try {await window.CognixResearch.openBrowser(chat,url.href);if (live.isConnected) closeModal();}
+          try {await window.CognixResearch.openBrowser(chat,url.href);if (live.isConnected) finished();}
           catch (error) {feedback.textContent = error.message;}
         });
         live.id = 'openLiveSource';actions.append(live);
@@ -182,9 +189,9 @@ function showAttachment(attachment, chat, historical = false) {
       const source = attachment.sourceChatId && state.chats.find(c => c.id === attachment.sourceChatId);
       if (source) actions.append(button(materialText('查看来源聊天','View source chat'),'dialog-btn',() => {closeModal(); openChat(source.id);}));
     }
-    actions.append(saveToLibrary,button(materialText('关闭预览','Close preview'),'dialog-btn',closeModal));
+    actions.append(saveToLibrary,backButton());
     body.append(feedback,actions);
-  });
+  },{surface:onReturn ? 'research-source' : undefined});
 }
 
 function sentMaterials(chat,message) {

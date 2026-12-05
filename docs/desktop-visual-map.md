@@ -122,6 +122,13 @@
 - **CogniX 交付**。文件视图和 Git 列表分栏，支持鼠标拖动及方向键调整，窄窗自动改为上下。Git 与轮次审阅区分旧、新行号和增删，按差异块折叠。文件与 Git 能往返已显示的同一工作文件行。提交区保留原有暂存文件勾选，冲突单列并提供文件和终端入口。行内批注支持 Esc 回到触发位置。终端独立显示会话、状态和操作，并跟随深浅主题。
 - **复跑**。运行 `node scripts/verify-workspace-git.cjs --visual`、`node scripts/verify-workspace-review.cjs --visual`、`node scripts/verify-workspace-files.cjs` 和 `node scripts/verify-workspace-terminal.cjs`。前两项在 `build/visual-v13/` 输出实机预览。编辑器缓冲区用可控夹具模拟，验证写入磁盘前后两种预览状态。GitHub 登录后的 PR 检查、真实 WSL 发行版及上游在线评论需相应账号或环境。[Git 与视觉验收](../scripts/verify-workspace-git.cjs) · [轮次审阅](../scripts/verify-workspace-review.cjs)
 
+### V14 浏览器、网页引用与研究阅读
+
+- **参考画面与资源**。查看了本机 ChatGPT 26.1123.13983.0 安装包内的 `browser-preview.15adb50108.webp`，可辨认独立标签条、同一行的导航按钮与地址栏。`334728.54c7a8a753.js` 包含 `browserTab`、`browserPanel`。`898327.ac6199d03c.js` 包含 `browserTab`、`sourceList`，另有 `deep-research` 资源。登录账号下的真实线上深度研究、权限弹层和精确窗口尺寸未取样。旧版 CogniX 的地址栏和权限面板来自独立 Electron 档案实图。
+- **浏览器实测**。在可控本机网页验证加载提示、成功后可引用、断开后显示可重试状态及重试成功。选文与批注可加入原聊天。打开和收起权限栏、在两个标签间切换时保留原网页滚动位置。关闭权限栏会归还焦点，标签可用 Home、End 与方向键导航，在网页内按 `Ctrl+L` 可回到地址栏。验证浅色及深色 130% 窄窗下工具栏、权限栏和实际网页区域对齐。
+- **研究实测**。使用随包 Codex 和本机测试端点。报告显示进行中，完成后更新为正文、活动与来源。宽窗右侧分开列出回答链接和发送时的快照，740×610 内容区在 130% 缩放下可跳到文末来源。用键盘打开历史快照并按 Esc 返回，保留原按钮和报告滚动位置。打开当前网页复用相应标签，并在聊天窗保留报告。测试还验证网页变化后旧快照保持原文，以及跨档案迁移后权限仍需重新授权。线上账号研究效果和真实站点授权体验另需对应环境。
+- **复跑**。执行 `node scripts/verify-browser.cjs --visual` 和 `node scripts/verify-research.cjs --visual`，截图输出到 `build/visual-v14/`。[浏览器验收](../scripts/verify-browser.cjs) · [研究与来源验收](../scripts/verify-research.cjs)
+
 ## 跨部分验收
 
 | 连续场景 | 每个部分负责的画面 |

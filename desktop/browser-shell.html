@@ -1,25 +1,77 @@
 <!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'; base-uri 'none'; form-action 'none'">
-<meta name="color-scheme" content="light dark"><title>CogniX · 网页浏览器</title>
-<link rel="stylesheet" href="browser-shell.css"><script defer src="browser-shell.js"></script></head>
-<body><header id="chrome">
-  <div class="strip"><span id="brand" lang="en">CogniX</span><nav id="tabs" aria-label="标签"></nav><button id="newTab" title="新标签" data-title="New tab">＋</button><span id="private" hidden data-en="Temporary">临时</span></div>
-  <div class="location">
-    <button id="back" title="后退" data-title="Back">←</button><button id="forward" title="前进" data-title="Forward">→</button>
-    <button id="reload" title="重新加载" data-title="Reload">↻</button>
-    <form id="addressForm"><input id="address" aria-label="网页地址" placeholder="输入网页地址" autocomplete="off" spellcheck="false"><button type="submit" data-en="Go">前往</button></form>
-    <button id="bookmark" title="添加或取消书签" data-title="Toggle bookmark">☆</button>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'; base-uri 'none'; form-action 'none'">
+  <meta name="color-scheme" content="light dark">
+  <title>CogniX · 网页浏览器</title>
+  <link rel="stylesheet" href="browser-shell.css">
+  <script defer src="../renderer/icons.js"></script>
+  <script defer src="browser-shell.js"></script>
+</head>
+<body>
+  <header id="chrome">
+    <div class="strip">
+      <span id="brand"><i data-icon="brand"></i><span lang="en">CogniX</span></span>
+      <nav id="tabs" aria-label="浏览器标签" data-label="Browser tabs"></nav>
+      <button type="button" id="newTab" class="icon-control" title="新标签" data-title="New tab"><i data-icon="plus"></i></button>
+      <span id="private" hidden><i data-icon="incognito"></i><span data-en="Temporary">临时</span></span>
+    </div>
+    <div class="location">
+      <button type="button" id="back" class="icon-control" title="后退" data-title="Back"><i data-icon="chevron-left"></i></button>
+      <button type="button" id="forward" class="icon-control" title="前进" data-title="Forward"><i data-icon="chevron-right"></i></button>
+      <button type="button" id="reload" class="icon-control" title="重新加载" data-title="Reload"><i data-icon="refresh"></i></button>
+      <form id="addressForm">
+        <i data-icon="globe"></i>
+        <input id="address" aria-label="网页地址" data-label="Web address" placeholder="输入网页地址" autocomplete="off" spellcheck="false">
+        <button type="submit" id="go" data-en="Go">前往</button>
+      </form>
+      <button type="button" id="bookmark" class="icon-control" title="添加或取消书签" data-title="Toggle bookmark" aria-pressed="false"><i data-icon="bookmark"></i></button>
+    </div>
+    <div class="actions">
+      <div class="action-set" role="group" aria-label="引用与复制" data-label="Cite and copy">
+        <button type="button" id="referencePage"><i data-icon="link"></i><span data-en="Cite tab">引用标签</span></button>
+        <button type="button" id="referenceSelection" class="cite-selection"><i data-icon="quote"></i><span data-en="Cite selection">引用选文</span></button>
+        <button type="button" id="copy"><i data-icon="copy"></i><span data-en="Copy">复制</span></button>
+      </div>
+      <div class="action-set" role="group" aria-label="浏览器面板" data-label="Browser panels">
+        <button type="button" data-panel="bookmarks" aria-controls="panel" title="书签" data-title="Bookmarks"><i data-icon="bookmark"></i><span data-en="Bookmarks">书签</span></button>
+        <button type="button" data-panel="history" aria-controls="panel" title="历史" data-title="History"><i data-icon="history"></i><span data-en="History">历史</span></button>
+        <button type="button" data-panel="downloads" aria-controls="panel" title="下载" data-title="Downloads"><i data-icon="arrow-down"></i><span data-en="Downloads">下载</span></button>
+        <button type="button" data-panel="notes" aria-controls="panel" title="批注" data-title="Notes"><i data-icon="edit"></i><span data-en="Notes">批注</span></button>
+        <button type="button" data-panel="permissions" aria-controls="panel" title="权限" data-title="Permissions"><i data-icon="task-approval"></i><span data-en="Permissions">权限</span></button>
+      </div>
+    </div>
+    <p id="status" role="status" hidden></p>
+    <div id="progressLine" hidden></div>
+  </header>
+  <div id="browserContent">
+    <main id="pageSurface" aria-label="网页区域" data-label="Web page area">
+      <section id="newPage" class="page-state">
+        <i data-icon="globe"></i>
+        <h1 data-en="New tab">新标签页</h1>
+        <p data-en="Enter a web address or open a bookmark.">输入网页地址，或从书签打开网页。</p>
+        <button type="button" id="focusAddress" data-en="Enter address">输入地址</button>
+      </section>
+      <section id="loadingPage" class="page-state" hidden>
+        <i data-icon="refresh"></i>
+        <h1 data-en="Loading page">正在加载网页</h1>
+        <p id="loadingAddress" class="page-origin"></p>
+      </section>
+      <section id="errorPage" class="page-state" hidden>
+        <i data-icon="alert"></i>
+        <h1 data-en="Could not load page">网页加载失败</h1>
+        <p id="errorAddress" class="page-origin"></p>
+        <p id="errorDetail"></p>
+        <button type="button" id="retryPage" data-en="Retry">重新加载</button>
+      </section>
+    </main>
+    <aside id="panel" aria-labelledby="panelTitle" hidden>
+      <div class="panel-title"><h2 id="panelTitle"></h2><button type="button" id="closePanel" class="icon-control" title="关闭面板" data-title="Close panel"><i data-icon="x"></i></button></div>
+      <div id="panelBody"></div>
+    </aside>
   </div>
-  <div class="actions">
-    <button id="referencePage" data-en="Cite tab">引用标签</button><button id="referenceSelection" data-en="Cite selection">引用选文</button>
-    <button id="copy" data-en="Copy">复制</button><div class="separator"></div>
-    <button data-panel="bookmarks" data-en="Bookmarks">书签</button><button data-panel="history" data-en="History">历史</button>
-    <button data-panel="downloads" data-en="Downloads">下载</button><button data-panel="notes" data-en="Notes">批注</button>
-    <button data-panel="permissions" data-en="Permissions">权限</button>
-  </div>
-  <div id="status" role="status" hidden></div>
-</header>
-<main id="newPage"><h1 data-en="New tab">新标签页</h1><p data-en="Enter a website address, or open a bookmark.">输入网页地址，或从书签打开网页。</p></main>
-<aside id="panel" hidden><div class="panel-title"><h2 id="panelTitle"></h2><button id="closePanel" title="关闭面板" data-title="Close panel">×</button></div><div id="panelBody"></div></aside>
-</body></html>
+  <span id="pageAnnouncement" class="sr-only" role="status"></span>
+</body>
+</html>

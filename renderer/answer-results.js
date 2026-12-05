@@ -104,21 +104,25 @@
     } catch { return null; }
   }
 
-  function showWeb(url, title, excerpt, chat, message, opener) {
+  function showWeb(url, title, excerpt, chat, message, opener, {onReturn} = {}) {
+    const finished = onReturn || closeModal;
     openModal(t('网页来源','Web source'), body => {
       const status = element('p','form-error');
       status.setAttribute('role','alert');
+      if (onReturn) body.append(element('p','research-source-kind',t('当前网页','Live page')));
       if (title !== url.href) body.append(element('strong','',title));
       body.append(element('p','answer-web-address',url.href));
       if (excerpt) body.append(element('pre','attachment-text',excerpt));
       const open = button(t('打开网页','Open web page'),'dialog-btn primary',async () => {
         open.disabled = true;
-        try { await api.openSource(url.href); if (open.isConnected && $('modal').open) closeModal(); }
+        try { await api.openSource(url.href); if (open.isConnected && $('modal').open) finished(); }
         catch (err) { status.textContent = cleanError(err); }
         finally { open.disabled = false; }
       });
       const actions = element('div','dialog-actions');
-      actions.append(button(t('取消','Cancel'),'dialog-btn',closeModal),open);
+      const back = button(onReturn ? t('返回研究报告','Back to research report') : t('取消','Cancel'),'dialog-btn',finished);
+      back.toggleAttribute('data-research-return',Boolean(onReturn));
+      actions.append(back,open);
       if (chat && message) actions.prepend(button(t('在右侧查看','View in side panel'),'dialog-btn',() => {
         closeModal();
         const {body,toolbar,feedback} = previewFrame(chat,message,{name:title,path:url.href},opener);
@@ -130,7 +134,7 @@
       if (window.CognixResearch && chat) {
         const live = button(t('在内置浏览器查看','View in built-in browser'),'dialog-btn',async () => {
           live.disabled = true;
-          try {await window.CognixResearch.openBrowser(chat,url.href);if (live.isConnected) closeModal();}
+          try {await window.CognixResearch.openBrowser(chat,url.href);if (live.isConnected) finished();}
           catch (error) {status.textContent = cleanError(error);}
           finally {live.disabled = false;}
         });
@@ -138,7 +142,7 @@
         actions.append(live);
       }
       body.append(status,actions);
-    });
+    },{surface:onReturn ? 'research-source' : undefined});
   }
 
   function cleanError(error) {

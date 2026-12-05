@@ -11,16 +11,22 @@
     if (!panel) return;
     const {heading,status,body,change,focusCurrent} = panel;
     const edit = {title:data.title,questions:structuredClone(data.questions)};
+    let submitted = null;
 
     function renderRound() {
-      const {id,title,questions,round} = panel.session;
+      const {id,title,questions,round,conflict,existing} = panel.session;
       heading.textContent = title;status.textContent = '';
+      body.dataset.stage = 'practice';
       body.replaceChildren();
       const index = round.answers.length;
       const question = questions[round.order[index]];
-      if (question) renderQuestion(question,round,index);
+      const previous = round.order[index-1];
+      if (submitted && (conflict || existing || submitted.index !== index-1 || submitted.id !== previous ||
+        submitted.choice !== round.answers[index-1])) submitted = null;
+      if (submitted) renderFeedback(questions[previous],round,index-1);
+      else if (question) renderQuestion(question,round,index);
       else renderResults(questions,round);
-      const tools = el('div','flashcards-tools');
+      const tools = el('div','flashcards-tools study-footer');
       if (id) tools.append(el('span','flashcards-library-label',t('资料库 · 测验','Library · Quiz')));
       else tools.append(control(t('返回编辑','Edit questions'),() => {
         edit.title = title;edit.questions = structuredClone(questions);renderEditor();
@@ -28,10 +34,20 @@
       body.append(tools);focusCurrent();
     }
 
+    function questionProgress(round,index) {
+      const total = round.order.length;
+      return panel.progress(t('第 '+(index+1)+' / '+total+' 题','Question '+(index+1)+' of '+total),round.answers.length,total);
+    }
+
+    function optionContent(index,value) {
+      const key = el('span','quiz-letter',letters[index]);
+      key.setAttribute('aria-hidden','true');
+      return [key,el('span','quiz-option-text',value)];
+    }
+
     function renderQuestion(question,round,index) {
       const form = el('form','flashcards-editor');
-      const position = t('第 '+(index+1)+' / '+round.order.length+' 题','Question '+(index+1)+' of '+round.order.length);
-      const group = el('fieldset','flashcards-fields quiz-options');
+      const group = el('fieldset','quiz-options');
       const prompt = el('legend','quiz-prompt',question.prompt);
       prompt.tabIndex = -1;prompt.dataset.focus = '';
       group.append(prompt);
@@ -42,33 +58,70 @@
         const input = el('input');
         input.type = 'radio';input.name = 'choice';input.value = i;input.required = true;
         input.onchange = () => {submit.disabled = false;panel.resetClose();};
-        label.append(input,el('span','',letters[i]+'. '+value));group.append(label);
+        label.append(...optionContent(i,value),input);group.append(label);
       });
-      const tools = el('div','flashcards-tools');tools.append(submit);
-      form.append(el('p','flashcards-caption',position),group,tools);
+      const tools = el('div','flashcards-tools study-actions');tools.append(submit);
+      form.append(questionProgress(round,index),group,tools);
       form.onsubmit = event => {
         event.preventDefault();
         const selected = new FormData(form).get('choice');
-        if (selected !== null) change({...round,answers:[...round.answers,Number(selected)]});
+        if (selected === null) return;
+        const choice = Number(selected);
+        submitted = {index,id:round.order[index],choice};
+        change({...round,answers:[...round.answers,choice]});
       };
       body.append(form);
+    }
+
+    function renderFeedback(question,round,index) {
+      const choice = round.answers[index];
+      const right = choice === question.correct;
+      const result = el('section','quiz-feedback');
+      result.dataset.result = right ? 'correct' : 'incorrect';
+      const title = el('h3','study-verdict',right ? t('答对了','Correct') : t('答错了','Incorrect'));
+      title.prepend(CognixIcon(right ? 'check' : 'x'));
+      title.tabIndex = -1;title.dataset.focus = '';
+      result.append(title,el('p','quiz-prompt',question.prompt));
+
+      const list = el('ul','quiz-reviewed');
+      question.options.forEach((value,i) => {
+        const row = el('li','quiz-option');
+        row.append(...optionContent(i,value));
+        if (i === question.correct) {
+          row.dataset.result = 'correct';
+          row.append(el('strong','study-verdict',t('正确答案','Correct answer')));
+        } else if (i === choice) {
+          row.dataset.result = 'incorrect';
+          row.append(el('strong','study-verdict',t('你的选择','Your choice')));
+        }
+        list.append(row);
+      });
+      const done = round.answers.length === round.order.length;
+      const actions = el('div','flashcards-tools study-actions');
+      actions.append(control(done ? t('查看成绩','View score') : t('下一题','Next question'),() => {
+        submitted = null;renderRound();
+      },true));
+      result.append(list,actions);
+      body.append(questionProgress(round,index),result);
     }
 
     function renderResults(questions,round) {
       const marked = model.marked(questions,round);
       const correct = marked.filter(row => row.right).length;
       const summary = el('div','flashcards-summary');
-      const title = el('h3','',t('答对 '+correct+' / '+marked.length+' 题','Score: '+correct+' / '+marked.length));
+      const title = el('h3','study-score',t('答对 '+correct+' / '+marked.length+' 题','Score: '+correct+' / '+marked.length));
       title.dataset.focus = '';title.tabIndex = -1;
-      summary.append(title);
+      const actions = el('div','flashcards-tools');
       const missed = marked.filter(row => !row.right).map(row => row.id);
-      if (missed.length) summary.append(control(t('只重做错题','Retry incorrect'),() =>
+      if (missed.length) actions.append(control(t('只重做错题','Retry incorrect'),() =>
         change(model.newRound(questions.length,missed)),true));
-      summary.append(control(t('重做全部','Retry all'),() => change(model.newRound(questions.length))));
+      actions.append(control(t('重做全部','Retry all'),() => change(model.newRound(questions.length)),!missed.length));
+      summary.append(title,actions);
       const results = el('ol','quiz-results');
       for (const {question,choice,right} of marked) {
         const row = el('li','quiz-result');
-        row.append(el('h4','',question.prompt),el('strong','',right ? t('正确','Correct') : t('错误','Incorrect')),
+        row.dataset.result = right ? 'correct' : 'incorrect';
+        row.append(el('h4','',question.prompt),el('strong','study-verdict',right ? t('正确','Correct') : t('错误','Incorrect')),
           el('p','',t('你选了 ','You chose ')+question.options[choice]));
         if (!right) row.append(el('p','',t('正确答案 ','Correct answer ')+question.options[question.correct]));
         results.append(row);
@@ -110,6 +163,8 @@
 
     function renderEditor(index,focusLast = false) {
       panel.resetClose();
+      submitted = null;
+      body.dataset.stage = 'editor';
       heading.textContent = t('制作测验','Make a quiz');status.textContent = '';
       const form = el('form','flashcards-editor');
       form.append(el('p','flashcards-caption',t('检查题干和选项，每道题设一个正确答案。',

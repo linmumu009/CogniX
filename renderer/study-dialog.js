@@ -18,6 +18,17 @@
     title.replace(/[<>:"\\/|?*\x00-\x1f]/g,' ').trim().slice(0,CognixFlashcardsModel.maxTitle) || fallback;
   const questionFrom = (chat,reply) => chat.messages.find(m => m.id === reply.parentId && m.role === 'user')?.text;
 
+  function progress(label,completed,total) {
+    const detail = el('div','study-progress');
+    const caption = el('span','',label);
+    const bar = el('progress');
+    bar.max = total;
+    bar.value = completed;
+    bar.setAttribute('aria-label',t('练习进度','Practice progress'));
+    detail.append(caption,bar);
+    return detail;
+  }
+
   function field(label,value,limit,write,area = false) {
     const wrap = el('label','flashcards-field',label);
     const input = el(area ? 'textarea' : 'input','modal-input');
@@ -32,23 +43,35 @@
     if (document.querySelector('#quizDialog, #flashcardsDialog')) return null;
     const api = window.cognix.study;
     const previousFocus = document.activeElement;
+    const previousReply = previousFocus?.closest('#messages .message')?.id;
+    const previousLabel = previousFocus?.getAttribute('aria-label') || previousFocus?.textContent;
     const dialog = el('dialog','flashcards-dialog');
     dialog.id = id;
     const heading = el('h2');
     heading.id = id+'Heading';
     dialog.setAttribute('aria-labelledby',heading.id);
-    const close = control(t('关闭','Close'),() => requestClose());
+    const close = iconButton('x',t('关闭','Close'),'icon-btn study-close',() => requestClose());
     const status = el('p','flashcards-status');
     status.setAttribute('role','status');
+    status.tabIndex = -1;
     const body = el('div','flashcards-body');
     let session = data, busy = false, confirmClose = false;
-    dialog.append(el('div','modal-head'),status,body);
-    dialog.firstChild.append(heading,close);
+    const head = el('div','modal-head flashcards-head');
+    const name = el('div','study-heading');
+    const badge = el('i','study-mark');
+    badge.append(CognixIcon(kind === 'quiz' ? 'list' : 'layers'));
+    name.append(badge,heading);
+    head.append(name,close);
+    dialog.append(head,status,body);
     document.body.append(dialog);
     dialog.addEventListener('cancel',event => {event.preventDefault();requestClose();});
     dialog.addEventListener('close',() => {
       dialog.remove();
-      if (previousFocus?.isConnected) previousFocus.focus({preventScroll:true});
+      const originalReply = previousReply && document.getElementById(previousReply);
+      const restored = previousFocus?.isConnected ? previousFocus : originalReply &&
+        [...originalReply.querySelectorAll('button')].find(button =>
+          (button.getAttribute('aria-label') || button.textContent) === previousLabel);
+      (restored || originalReply)?.focus({preventScroll:true});
     },{once:true});
     dialog.showModal();
 
@@ -56,18 +79,22 @@
       if (busy) return;
       if (session.id || confirmClose) {dialog.close();return;}
       confirmClose = true;
+      status.dataset.state = 'warning';
       status.textContent = t('本次练习尚未保存。再次关闭将放弃内容和进度。',
         'This practice is unsaved. Close again to discard the content and your progress.');
-      status.tabIndex = -1;status.focus();
+      status.focus();
     }
 
     async function commit(work) {
       if (busy) return;
-      busy = true;close.disabled = true;body.inert = true;status.textContent = '';
+      busy = true;close.disabled = true;body.inert = true;
+      status.dataset.state = 'busy';
+      status.textContent = t('正在保存进度…','Saving progress…');
       try {
         const updated = await work();
         if (!dialog.open) return;
         session = updated;renderRound();
+        status.dataset.state = updated.conflict ? 'warning' : 'saved';
         if (updated.conflict) status.textContent = t('另一窗口已更新进度，已打开该窗口保存的练习。',
           'Another window updated this material. Its saved progress has been loaded.');
         else if (updated.existing) status.textContent = t('资料库已有相同内容，已载入之前保存的练习。',
@@ -75,9 +102,9 @@
         else status.textContent = t('进度已保存到资料库。','Progress saved to the Library.');
       } catch (error) {
         if (dialog.open) {
+          status.dataset.state = 'error';
           status.textContent = errorText(error);
-          const target = body.querySelector('[data-focus], button');
-          queueMicrotask(() => target?.focus({preventScroll:true}));
+          queueMicrotask(() => status.focus());
         }
       } finally {busy = false;close.disabled = false;body.inert = false;}
     }
@@ -89,12 +116,19 @@
     }
 
     function focusCurrent() {
-      queueMicrotask(() => {if (dialog.open) body.querySelector('[data-focus]')?.focus({preventScroll:true});});
+      queueMicrotask(() => {
+        if (!dialog.open) return;
+        dialog.scrollTop = 0;
+        body.querySelector('[data-focus]')?.focus({preventScroll:true});
+      });
     }
 
-    return {heading,status,body,change,focusCurrent,get session() {return session;},
+    return {heading,status,body,change,focusCurrent,progress,get session() {return session;},
       set session(value) {session = value;confirmClose = false;},
-      resetClose() {confirmClose = false;},
+      resetClose() {
+        if (confirmClose) status.textContent = '';
+        confirmClose = false;
+      },
       save:() => commit(() => api.save(kind,session)),
     };
   }

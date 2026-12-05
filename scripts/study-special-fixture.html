@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>V21 条件界面 · 本机样本</title>
+<style>
+  :root {color-scheme:light dark; font:15px/1.6 system-ui,sans-serif; color:light-dark(#25342c,#e5eeea);
+    background:light-dark(#f3f6f4,#1d2221); --line:light-dark(#bcc9c2,#56645d); --surface:light-dark(white,#29322e);
+    --mark:light-dark(#2c6952,#a2e0c1)}
+  main {width:min(680px,calc(100% - 36px)); margin:24px auto}
+  h1 {font-size:1.4rem;margin:0} h2 {font-size:1.08rem;margin:0 0 9px}
+  p {margin:7px 0} section {padding:14px;border:1px solid var(--line);border-radius:12px;background:var(--surface)}
+  .cards {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:12px;margin-top:13px}
+  nav {display:flex; gap:8px; flex-wrap:wrap; margin-top:10px}
+  button {font:inherit;padding:4px 9px;border:1px solid var(--line);border-radius:7px;background:var(--surface);color:inherit}
+  button:disabled {opacity:.62}
+  :is(button,summary,a):focus-visible {outline:2px solid var(--mark);outline-offset:2px}
+  [aria-pressed=true] {border-color:var(--mark);font-weight:700} a {color:var(--mark)} summary {cursor:pointer}
+  svg {display:block;width:100%;height:72px;color:var(--mark)}
+</style>
+<main>
+  <h1>专用卡交互样本</h1>
+  <p>本机验收素材 · 使用已经编好的示例内容，无线上数据或账号。</p>
+  <div class="cards">
+    <section aria-labelledby="product-title">
+      <h2 id="product-title">商品轮播</h2>
+      <p id="product-name" role="status">样品 A · 1 / 2</p>
+      <nav aria-label="示例商品翻页"><button id="product-prev" disabled>上一件</button><button id="product-next">下一件</button></nav>
+    </section>
+    <section aria-labelledby="chart-title">
+      <h2 id="chart-title">行情图</h2>
+      <svg id="chart" viewBox="0 0 160 40" role="img" aria-label="合成的价格趋势图">
+        <path d="M0 32H160M0 20H160M0 8H160" stroke="currentColor" opacity=".22"/>
+        <path d="M2 29l30-7 22 2 31-11 22 5 25-7 26 3" stroke="currentColor" fill="none" stroke-width="2"/>
+      </svg>
+      <p id="chart-status" role="status">一日 · 合成走势，未连接行情服务</p>
+      <nav aria-label="示例行情范围"><button id="day" aria-pressed="true">一日</button><button id="week" aria-pressed="false">一周</button></nav>
+    </section>
+    <section aria-labelledby="flight-title">
+      <h2 id="flight-title">航班卡</h2>
+      <details id="flight"><summary>查看示例航班详情</summary><p>示例航站楼 A → 示例航站楼 B</p><p>暂无实时航班数据。</p></details>
+    </section>
+    <section aria-labelledby="health-title">
+      <h2 id="health-title">健康引导与设备控制</h2>
+      <details id="health"><summary>查看连接条件</summary><p>需要受支持的地区、账号、平台和设备授权。</p><p id="device-status">未连接示例设备。</p><button id="device" disabled>设备操作不可用</button></details>
+    </section>
+  </div>
+</main>
+<script>
+  const item = document.querySelector('#product-name');
+  const [previous,next] = ['product-prev','product-next'].map(id => document.getElementById(id));
+  function product(index) {
+    item.textContent = index ? '样品 B · 2 / 2' : '样品 A · 1 / 2';
+    previous.disabled = !index;
+    next.disabled = Boolean(index);
+    (index ? previous : next).focus();
+  }
+  previous.onclick = () => product(0);
+  next.onclick = () => product(1);
+  const [day,week] = ['day','week'].map(id => document.getElementById(id));
+  function range(ready) {
+    document.querySelector('#chart').style.display = ready ? '' : 'none';
+    document.querySelector('#chart-status').textContent = ready ? '一日 · 合成走势，未连接行情服务' : '一周 · 暂无示例数据';
+    day.setAttribute('aria-pressed',String(ready));
+    week.setAttribute('aria-pressed',String(!ready));
+  }
+  day.onclick = () => range(true);
+  week.onclick = () => range(false);
+</script>
+</html>

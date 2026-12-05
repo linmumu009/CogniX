@@ -170,6 +170,20 @@
 - **复跑**。执行 `node scripts/verify-compact-surfaces.cjs --visual`，实机截图在 `build/visual-v20/`。相邻的跨窗附件、回复完成和官方 CLI 续聊用 `node scripts/verify-quick-chat.cjs --desktop-entry`。`node scripts/verify-mini-windows.cjs` 核对 Win32 置顶及前台，无法完整观察交互桌面时以退出码 2 标识。[小窗和系统入口](../scripts/verify-compact-surfaces.cjs) · [跨窗回归](../scripts/verify-quick-chat.cjs) · [Win32 探针](../scripts/verify-mini-windows.cjs)
 - **基线复核**。通用外观脚本在本项与前一版 `7b37dd4` 均停于主窗 Shift+F6 的输入框外轮廓断言。V20 自身通过小窗菜单焦点和轮廓、主窗口输入焦点回交、窄窗及缩放验收。[通用外观脚本](../scripts/verify-preference-appearance.cjs)
 
+### V21 学习与其他条件专用界面
+
+- **参考证据**。本机 Windows ChatGPT 26.1123.13983.0 的 `webview.asar` 可核对 `chatgpt.flashcards.study.card.button.flip`、`chatgpt.flashcards.study.card.side.front`、`chatgpt.flashcards.study.card.side.back` 和 `chatgpt.flashcards.study.controls.button.shuffle`。另有 `quizAnswer` 和测验继续、保存失败入口，以及受管理的学习模式设置资源。以上来自安装包。参考客户端的登录后卡面、在线学习与组织或家庭策略未采样。
+- **CogniX 学习实测**。独立档案先用 V20 基线 `1dd629a` 采集改造前卡面、选项和成绩。新版在浅色 1160×780、100% 下，从官方 Codex 及本机受控网关的文字回复进入编辑，检查闪卡翻面、判断、洗牌和只重试未记住的卡。测验支持键盘选项，提交后标明结果、所选错误答案与正确答案。确认「下一题」才换题，完成后进入逐题成绩和错题重练。保存失败可重试，跨窗冲突打开已保存进度。从 V10 资料库恢复以及 V07 回答入口的关闭焦点均在隔离档案核对。深色 748×580、130% 验证继续答题和成绩，无横向溢出。
+
+| 条件界面 | ChatGPT 安装资源证据 | CogniX 本机样本验收与条件 |
+| --- | --- | --- |
+| 商品轮播 | `ProductCarousel.dil.tsx`、`chatgpt.contentReferences.productCarousel.next` | 本机样本切换两件商品，核对首尾禁用和焦点。线上由搜索账号、商家数据和地区决定，商品与购买流程未实测。 |
+| 行情图 | `StockChart.dil.tsx` | 本机样本在合成趋势与空数据之间切换。线上数据源、刷新时间及插件权限未验。 |
+| 航班卡 | `FlightCard.dil.tsx` | 本机样本展开行程，展示暂无实时数据。实际航班服务、实时状态、插件和跳转未验。 |
+| 健康引导与设备控制 | `HealthOnboarding`、Apple Health 图标、Health Connect 资源、`settings.chatGpt.personalization.recordMode.reference` | 本机样本可展开连接条件，设备断开时操作禁用。服务开放地区、符合条件的账号、移动平台连接、实际设备授权与专属硬件功能未验。 |
+
+- **复跑**。运行 `node scripts/verify-study.cjs --visual`，现有 Electron 会输出 `build/visual-v21/` 下的画面。专用卡样本由 CogniX 内置浏览器经回环地址打开，验证后关闭并回到原聊天。样本仅用于验收，无厂商连接与线上数据。[学习及条件样本验收](../scripts/verify-study.cjs) · [本机条件样本](../scripts/study-special-fixture.html)
+
 ## 跨部分验收
 
 | 连续场景 | 每个部分负责的画面 |

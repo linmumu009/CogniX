@@ -16,9 +16,10 @@
       status.textContent = '';
       body.replaceChildren();
       const {round,cards} = session;
+      body.dataset.stage = 'practice';
       const index = round.results.length;
       const current = cards[round.order[index]];
-      const tools = el('div','flashcards-tools');
+      const tools = el('div','flashcards-tools study-footer');
       if (!session.id) {
         tools.append(control(text('返回编辑','Edit cards'),() => {
           editingCopy.title = session.title;editingCopy.cards = cards.map(card => ({...card}));renderEditor();
@@ -32,14 +33,17 @@
         const title = el('h3','',text('本轮完成','Round complete'));
         title.dataset.focus = '';title.tabIndex = -1;
         const remaining = model.missed(round);
-        summary.append(title,el('p','',text('记住 '+known+' / '+index+' 张','Recalled '+known+' of '+index)));
-        if (remaining.length) summary.append(control(text('重试未记住','Retry missed'),() => change(model.newRound(cards.length,remaining)),true));
-        summary.append(control(text('再练全部','Practice all again'),() => change(model.newRound(cards.length))));
+        const stats = el('p','study-score',text('记住 '+known+' / '+index+' 张','Recalled '+known+' of '+index));
+        const actions = el('div','flashcards-tools');
+        if (remaining.length) actions.append(control(text('重试未记住','Retry missed'),() => change(model.newRound(cards.length,remaining)),true));
+        actions.append(control(text('再练全部','Practice all again'),() => change(model.newRound(cards.length)),!remaining.length));
+        summary.append(title,stats,actions);
         body.append(summary,tools);focusCurrent();return;
       }
 
       const detail = el('div','flashcards-detail');
-      detail.append(el('span','',text('第 '+(index+1)+' / '+round.order.length+' 张','Card '+(index+1)+' of '+round.order.length)));
+      detail.append(panel.progress(text('第 '+(index+1)+' / '+round.order.length+' 张','Card '+(index+1)+' of '+round.order.length),
+        index,round.order.length));
       const shuffle = control(text('洗牌','Shuffle'),() => {
         const remaining = round.order.slice(index);
         let next = model.shuffle(remaining);
@@ -51,18 +55,24 @@
       detail.append(shuffle);
 
       const card = el('section','flashcard-face');
+      card.dataset.side = round.revealed ? 'answer' : 'question';
       const side = el('h3','',round.revealed ? text('答案','Answer') : text('问题','Question'));
+      side.id = 'flashcardSide';
       side.tabIndex = -1;side.dataset.focus = '';
       const value = el('p','',round.revealed ? current.back : current.front);
       value.id = 'flashcardText';
       side.setAttribute('aria-describedby',value.id);
       card.append(side,value);
-      const actions = el('div','flashcards-tools');
+      card.setAttribute('aria-labelledby',side.id);
+      const actions = el('div','flashcards-tools study-actions');
       actions.append(control(round.revealed ? text('看问题','Show question') : text('翻面看答案','Flip to answer'),
         () => change({...round,revealed:!round.revealed}),!round.revealed));
       if (round.revealed) {
         for (const [label,result] of [[text('没记住','Missed'),false],[text('记住了','Recalled'),true]]) {
-          actions.append(control(label,() => change({...round,results:[...round.results,result],revealed:false}),result));
+          const grade = control(label,() => change({...round,results:[...round.results,result],revealed:false}),result);
+          grade.classList.add('study-grade');
+          grade.prepend(CognixIcon(result ? 'check' : 'x'));
+          actions.append(grade);
         }
       }
       body.append(detail,card,actions,tools);focusCurrent();
@@ -70,6 +80,7 @@
 
     function renderEditor(focusIndex) {
       panel.resetClose();
+      body.dataset.stage = 'editor';
       heading.textContent = text('制作闪卡','Make flashcards');
       status.textContent = '';
       const form = el('form','flashcards-editor');
@@ -94,6 +105,7 @@
       const start = el('button','dialog-btn primary',text('开始自测','Start practice'));
       start.type = 'submit';
       const actions = el('div','flashcards-tools');actions.append(add,start);form.append(actions);
+      form.oninput = () => panel.resetClose();
       form.onsubmit = event => {
         event.preventDefault();
         try {

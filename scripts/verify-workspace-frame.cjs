@@ -10,7 +10,9 @@ const load = createRequire(path.resolve(process.env.COGNIX_PLAYWRIGHT_ROOT || ro
 const {_electron} = load('playwright');
 const {expect} = load('playwright/test');
 const capture = process.argv.includes('--screenshots');
-const screenshotDir = path.join(root,'build','visual-v02');
+const baselineTabs = process.argv.includes('--baseline-single-tab');
+const onlyTabs = baselineTabs || process.argv.includes('--single-tab');
+const screenshotDir = path.join(root,'build',...(onlyTabs ? ['ui-refinement','02-single-tab'] : ['visual-v02']));
 const longTitle = '从主窗口拖出再停靠的测试标签：一段足以触发标题省略的示例对话';
 const draft = '这段草稿随标签移动，等待确认后再发送。';
 
@@ -28,11 +30,92 @@ async function resize(app,page,width,height) {
 async function shot(app,page,name) {
   if (!capture) return;
   await fs.mkdir(screenshotDir,{recursive:true});
+  const filename = path.join(screenshotDir,name+'.png');
+  if (onlyTabs) {
+    await page.screenshot({path:filename,scale:'device'});
+    return;
+  }
   await onNative(app,page,async (win,filename) => {
     const image = await win.webContents.capturePage(undefined,{stayHidden:true,stayAwake:true});
     if (image.isEmpty()) throw new Error('Electron returned an empty capture');
     await process.getBuiltinModule('node:fs/promises').writeFile(filename,image.toPNG());
-  },path.join(screenshotDir,name+'.png'));
+  },filename);
+}
+
+async function tabFrame(main) {
+  return main.evaluate(() => {
+    const header = document.querySelector('#main > header').getBoundingClientRect();
+    const bar = document.querySelector('#windowTabs').getBoundingClientRect();
+    const overlay = navigator.windowControlsOverlay.getTitlebarAreaRect();
+    const actions = [...document.querySelectorAll('#main > header button,.tab-close')];
+    const captionHits = [...new Set(actions)].filter(button => {
+      const b = button.getBoundingClientRect();
+      return b.width > 0 && b.top < overlay.bottom && b.right > overlay.right+1;
+    }).map(button => button.id || button.className);
+    return {top:Math.min(header.top,bar.top), bottom:Math.max(header.bottom,bar.bottom),
+      titlebarHeight:overlay.height, captionHits, dpr:devicePixelRatio};
+  });
+}
+
+async function verifySingleTab(app,main) {
+  const frame = main.locator('#main > header');
+  const tab = main.locator('#tabList [role=tab][aria-selected=true]');
+  const command = main.locator('#openCommands');
+  const control = main.locator('#toggleSidebar');
+  const results = {};
+  await expect(main.locator('#startup')).toBeHidden();
+  await expect(main.locator('html')).toHaveAttribute('data-color-theme','dark');
+  await main.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+  await expect(tab).toHaveText('城市步行计划');
+  results.wide = await tabFrame(main);
+  await shot(app,main,baselineTabs?'01-before-wide':'03-after-wide');
+  await resize(app,main,736,580);
+  results.narrow = await tabFrame(main);
+  await shot(app,main,baselineTabs?'02-before-narrow':'04-after-narrow');
+  if (baselineTabs) {
+    console.log(JSON.stringify(results));
+    return;
+  }
+  await expect(frame).toHaveAttribute('data-tabs','single');
+  await expect(control).toBeVisible();
+  await command.press('Enter');
+  await expect(main.locator('#commandQuery')).toBeFocused();
+  await main.keyboard.press('Escape');
+  await expect(command).toBeFocused();
+  await main.locator('#newTab').click();
+  await expect(frame).toHaveAttribute('data-tabs','multiple');
+  await expect(main.getByRole('tab')).toHaveCount(2);
+  await expect(tab).toHaveText('新对话');
+  await main.keyboard.press('Control+Tab');
+  await expect(tab).toHaveText('城市步行计划');
+  results.multiple = await tabFrame(main);
+  await shot(app,main,'05-multiple-narrow');
+  await tab.press('ArrowRight');
+  await expect(tab).toHaveText('新对话');
+  await main.keyboard.press('Control+w');
+  await expect(frame).toHaveAttribute('data-tabs','single');
+  await expect(main.getByRole('tab')).toHaveCount(1);
+  await expect(tab).toHaveText('城市步行计划');
+  assert.deepEqual(await tabFrame(main),results.narrow);
+  await expect(main.locator('#pickHarness')).toBeVisible();
+  await resize(app,main,1240,820);
+  await expect(tab).toBeVisible();
+  if (capture) {
+    const id = await onNative(app,main,win => win.getMediaSourceId());
+    await app.evaluate(async ({desktopCapturer}, {id,filename}) => {
+      const sources = await desktopCapturer.getSources({types:['window'],thumbnailSize:{width:1550,height:1025}});
+      const image = sources.find(source => source.id === id)?.thumbnail;
+      if (image && !image.isEmpty()) await process.getBuiltinModule('node:fs/promises').writeFile(filename,image.toPNG());
+    },{id,filename:path.join(screenshotDir,'06-native-caption.png')});
+  }
+  for (const item of [results.wide,results.narrow]) {
+    assert.equal(item.top,0);
+    assert.ok(item.bottom <= item.titlebarHeight+2,JSON.stringify(item));
+    assert.deepEqual(item.captionHits,[]);
+  }
+  assert.ok(results.multiple.bottom > results.narrow.bottom+35);
+  assert.deepEqual(results.multiple.captionHits,[]);
+  console.log(JSON.stringify(results));
 }
 
 function transcript(id,title) {
@@ -52,7 +135,7 @@ async function verify() {
   let app;
   try {
     await fs.writeFile(path.join(profile,'desktop-navigation.json'),
-      JSON.stringify({hotkey:'',language:'zh-CN',theme:'light',tray:false,pet:false,notifications:false}));
+      JSON.stringify({hotkey:'',language:'zh-CN',theme:onlyTabs?'dark':'light',tray:false,pet:false,notifications:false}));
     await fs.writeFile(path.join(profile,'conversations.json'),JSON.stringify({version:2,selected:'alpha',
       chats:[transcript('alpha','城市步行计划'),transcript('beta',longTitle),transcript('gamma','后续安排')]}));
     const exe = process.env.COGNIX_REVIEW_EXE;
@@ -64,6 +147,11 @@ async function verify() {
     await resize(app,main,1240,820);
     const html = main.locator('html');
     await expect(html).toHaveAttribute('data-native-caption','');
+    if (onlyTabs) {
+      await verifySingleTab(app,main);
+      assert.deepEqual(errors,[]);
+      return;
+    }
     const overlay = await main.evaluate(() => {
       const bounds = navigator.windowControlsOverlay.getTitlebarAreaRect();
       const tabs = document.querySelector('.window-grip');

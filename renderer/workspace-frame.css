@@ -1,5 +1,37 @@
-/* Window controls use Electron's Windows caption overlay. Only the empty part
-   of the tab strip takes part in native window dragging. */
+/* Only the unoccupied part of the tab strip participates in native dragging. */
+#workspaceHeader {
+  --caption-height: max(38px, env(titlebar-area-height, 38px));
+  --caption-inset: calc(100vw - env(titlebar-area-width, 100vw) - env(titlebar-area-x, 0px));
+}
+#workspaceHeader[data-tabs] {
+  display: grid;
+  height: auto;
+  grid-template-columns: minmax(0, 1fr) minmax(0, max-content);
+  grid-template-rows: var(--caption-height) 51px;
+  gap: 0 10px;
+  padding: 0;
+}
+#workspaceHeader[data-tabs] .page-title {padding-inline-start: 14px}
+#workspaceHeader[data-tabs] .chat-header-actions {max-width: none; padding-inline-end: 14px}
+#workspaceHeader[data-tabs=multiple] #windowTabs {grid-column: 1 / -1; height: 100%}
+#workspaceHeader[data-tabs=single] {
+  grid-template-columns: max-content minmax(0, 1fr) max-content;
+  grid-template-rows: var(--caption-height);
+  gap: 0 4px;
+  padding-inline-end: 6px;
+}
+[data-native-caption] #workspaceHeader[data-tabs=single] {
+  padding-inline-end: max(6px, calc(var(--caption-inset) + 4px));
+}
+#workspaceHeader[data-tabs=single] .page-title {padding-inline-start: 9px}
+#workspaceHeader[data-tabs=single] .chat-header-actions {padding-inline-end: 0; gap: 3px}
+#workspaceHeader[data-tabs=single] .header-divider {display: none}
+#workspaceHeader[data-tabs=single] #pageTitle {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  clip-path: inset(50%);
+}
 #windowTabs {
   position: relative;
   flex: none;
@@ -7,11 +39,43 @@
   max-width: 100%;
   padding-block: 3px 0;
 }
-[data-native-caption] #windowTabs {
-  min-height: max(35px, env(titlebar-area-height, 38px));
-  padding-inline-end: max(12px, calc(100vw - env(titlebar-area-width, 100vw) - env(titlebar-area-x, 0px)));
+[data-native-caption] [data-tabs=multiple] #windowTabs {
+  padding-inline-end: max(12px, var(--caption-inset));
 }
-#newTab, #dockTab, #tabList {-webkit-app-region: no-drag}
+#workspaceHeader[data-tabs=single] #windowTabs {
+  align-self: stretch;
+  min-height: 0;
+  padding: 0;
+  background: transparent;
+  border: 0;
+}
+[data-tabs=single] #tabList {align-items: center; overflow: hidden}
+[data-tabs=single] .workspace-tab {
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: min(320px, 38vw);
+  background: transparent;
+  border: 0;
+  border-radius: 6px;
+}
+[data-tabs=single] .tab-trigger {font-size: 13px; font-weight: 600}
+[data-tabs=single] .tab-close {margin-inline-end: 0}
+[data-tabs=single] .tab-close:not(:hover,:focus-visible) {opacity: .65}
+[data-tabs=single] .window-grip {flex-basis: 16px}
+@media (max-width: 850px) {
+  #workspaceHeader[data-tabs=single] .page-title {padding-inline-start: 5px; gap: 3px}
+  #workspaceHeader[data-tabs=single] .chat-header-actions {gap: 1px}
+  #workspaceHeader[data-tabs=single] .chat-header-actions .icon-btn {width: 27px}
+  #workspaceHeader[data-tabs=single] .tab-close {width: 18px}
+  #workspaceHeader[data-tabs=single] .folder-btn {padding-inline: 5px}
+  #workspaceHeader[data-tabs=single] #folderName {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    clip-path: inset(50%);
+  }
+}
+#newTab, #dockTab, #tabList, #workspaceHeader button {-webkit-app-region: no-drag}
 #tabList {overflow-x: auto; padding-inline: 2px; scrollbar-width: none}
 #tabList:has(:focus-visible) {scrollbar-width: thin}
 .window-grip {
@@ -73,7 +137,7 @@
   }
 }
 @media (max-width: 620px) {
-  #main > header .nav-arrows {display: none}
+  #main > header:not([data-tabs=single]) .nav-arrows {display: none}
 }
 
 /* The preview occupies a second grid track until there is no room for two

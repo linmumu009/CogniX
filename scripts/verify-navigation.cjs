@@ -117,7 +117,7 @@ async function verify() {
     assert.equal(await win.evaluate(async () => (await window.cognix.desktop.info()).settings.hotkeyActive),true);
     await shortcut.fill('');await button('保存快捷键').click();
     await expect.poll(() => win.evaluate(async () => (await window.cognix.desktop.info()).settings.hotkey)).toBe('');
-    await win.getByRole('checkbox',{name:'浮动伙伴'}).check();
+    await win.getByRole('switch',{name:'浮动伙伴'}).check();
     await expect.poll(() => app.windows().some(page => page.url().endsWith('/pet.html'))).toBe(true);
     const pet = app.windows().find(page => page.url().endsWith('/pet.html'));
     await mini.evaluate(() => window.cognix.desktop.action({type:'hide'}));
@@ -133,7 +133,7 @@ async function verify() {
     } else console.log('Verified the compact window by native handle. Foreground Z-order was not tested.');
     await companion.dispose();
     await win.bringToFront();
-    await win.getByRole('checkbox',{name:'浮动伙伴'}).uncheck();
+    await win.getByRole('switch',{name:'浮动伙伴'}).uncheck();
     await expect.poll(() => app.windows().some(page => page.url().endsWith('/pet.html'))).toBe(false);
     await app.close();app=null;
     await launch('cognix://chat/alpha');

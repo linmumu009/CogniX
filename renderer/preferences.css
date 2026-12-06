@@ -33,7 +33,7 @@
     background:var(--surface); color:var(--ink); border-color:var(--line);
   }
   & #canvas.is-empty {background:var(--paper)}
-  & header, & #composer, & .manager-row, & .version-controls, & .attach-btn,
+  & header, & .manager-row, & .version-controls, & .attach-btn,
   & .answer-artifact, & .project-select {border-color:var(--line)}
   & .header-divider, & .tool-divider {background:var(--line)}
   & #windowTabs, & .library-scopes, & .library-preview, & .attachment-text,
@@ -80,7 +80,7 @@
   & .nav-action, & .history-heading, & .history-placeholder, & .session-open svg, & .session-pin,
   & .session-copy .session-group, & .session-task, & .history-settings, & .history-group-filter,
   & #sceneNav button {color:var(--side-text)}
-  & .session-row.selected, & #sceneNav [aria-pressed=true] {box-shadow:inset 0 0 0 1px var(--side-text)}
+  & #sceneNav [aria-pressed=true] {box-shadow:inset 0 0 0 1px var(--side-text)}
   & .workspace-tab.chosen, & .command-option[aria-selected=true], & .model-choice.selected,
   & .provider-row.selected, & .connection-nav-item[aria-current=true], & .workbench-tabs [aria-selected=true] {
     box-shadow:inset 0 -2px var(--teal);

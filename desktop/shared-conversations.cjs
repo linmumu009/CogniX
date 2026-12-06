@@ -11,6 +11,7 @@ function interruptReply(reply, note) {
   reply.status = 'cancelled';
   reply.note = note;
   delete reply.pendingRunId;
+  delete reply.runApprovalMode;
   delete reply.sessionId;
   delete reply.canSteer;
   delete reply.nativeQueue;

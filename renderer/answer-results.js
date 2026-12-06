@@ -7,6 +7,8 @@
   let dismissHint, hintOwner;
   let previewObserver;
   const waitingPreviews = new Map();
+  const replySources = new WeakMap();
+  const expandedSources = new Set();
   const deliveryFolder = /^\.cognix-output\/[\da-f-]{36}\//i;
 
   function deferPreview(node,load) {
@@ -69,7 +71,9 @@
       hint.addEventListener('pointerenter',() => clearTimeout(leaving),options);
       hint.addEventListener('pointerleave',leave,options);
       document.addEventListener('keydown',event => {
-        if (event.key === 'Escape') {event.preventDefault();event.stopPropagation();dismissHint?.();}
+        if (event.key !== 'Escape') return;
+        if (!control.closest('.run-summary')) {event.preventDefault();event.stopPropagation();}
+        dismissHint?.();
       },{...options,capture:true});
       window.addEventListener('resize',dismissHint,options);
       document.addEventListener('scroll',dismissHint,{...options,capture:true});
@@ -236,6 +240,7 @@
     const canvas = $('canvas');
     canvas.classList.remove('answer-preview-open');
     delete canvas.dataset.previewMode;
+    $('main').style.removeProperty('--preview-width');
     for (const content of [$('thread'),canvas.querySelector('.compose-area')]) content.inert = false;
     if (!restoreFocus) return;
     const row = document.getElementById('message-' + messageId);
@@ -328,7 +333,7 @@
       const {width,min,max} = limits();
       const pixels = Math.round(Math.min(max,Math.max(min,value)));
       if (remember) previewWidth = pixels / width;
-      canvas.style.setProperty('--preview-width',pixels+'px');
+      $('main').style.setProperty('--preview-width',pixels+'px');
       for (const [key,val] of [['min',min],['max',max],['now',pixels]]) divider.setAttribute('aria-value'+key,String(val));
       divider.setAttribute('aria-valuetext',Math.round(pixels/width*100)+'%');
     }
@@ -533,7 +538,7 @@
     return frame;
   }
 
-  function render(content, chat, message) {
+  function render(content, chat, message, sourceArea = content) {
     if (hintOwner && content.contains(hintOwner)) dismissHint?.();
     discardPreviews(content);
     const parent = message.citationScheme === 1 && !message.inherited
@@ -545,8 +550,8 @@
 
     let referenceIndex = 0, imageCount = 0;
 
-    function reference(key,name,label,action,cls,description) {
-      if (!sources.has(key)) sources.set(key,{name,action,description});
+    function reference(key,name,label,action,cls,description,file) {
+      if (!sources.has(key)) sources.set(key,{name,action,description,file});
       const control = button(label,cls,() => action(control));
       control.dataset.answerAnchor = 'source:' + key + ':' + referenceIndex++;
       sourceHint(control,name,description);
@@ -566,7 +571,7 @@
       };
       const description = file.unavailable ? t('快照缺失','Snapshot missing') : file.format === 'chat'
         ? t('打开已发送的线程快照','Open the saved thread snapshot') : t('打开本轮材料','Open the material from this turn');
-      const control = reference(index,'['+index+'] '+file.name,literal,show,'answer-citation',description);
+      const control = reference(index,'['+index+'] '+file.name,literal,show,'answer-citation',description,file);
       control.setAttribute('aria-label',t('来源','Source')+' '+index+' · '+file.name);
       return control;
     }
@@ -600,21 +605,6 @@
       return inlineArtifact(chat,message,file,label,imageCount++);
     }
     content.replaceChildren(window.CognixMarkdown.render(message.text,{citation,link,image}));
-    if (sources.size) {
-      const details = element('details','answer-sources');
-      details.append(element('summary','',t('来源 · ','Sources · ')+sources.size));
-      const list = element('ul');
-      for (const [key,{name,action,description}] of sources) {
-        const row = element('li');
-        const control = button(name,'answer-source',() => action(control));
-        control.dataset.answerAnchor = 'source-list:' + key;
-        sourceHint(control,name,description);
-        row.append(control);
-        list.append(row);
-      }
-      details.append(list);
-      content.append(details);
-    }
     if (artifacts.length) {
       const group = element('section','answer-artifacts');
       group.setAttribute('aria-label',t('本轮成果','Files from this turn'));
@@ -635,6 +625,51 @@
       }
       content.append(group);
     }
+    replySources.set(message,sources);
+    if (sourceArea !== content) sourceArea.replaceChildren();
+    if (sources.size) {
+      const details = element('details','answer-sources');
+      const summary = element('summary','',t('来源 · ','Sources · ')+sources.size);
+      summary.dataset.answerAnchor = 'sources';
+      details.open = expandedSources.has(message.id);
+      details.ontoggle = () => {
+        if (!details.isConnected) return;
+        if (details.open) expandedSources.add(message.id);
+        else expandedSources.delete(message.id);
+      };
+      details.append(summary,sourceList(sources));
+      sourceArea.append(details);
+    }
+  }
+
+  function sourceList(sources, compact = false) {
+    const list = element('ul');
+    for (const [key,{name,action,description,file}] of sources) {
+      const row = element('li');
+      const control = button('','answer-source',() => action(control));
+      control.dataset.answerAnchor = 'source-list:' + key;
+      const icon = element('span','answer-source-icon');
+      icon.append(CognixIcon(file ? materialKind(file).icon : 'globe'));
+      control.append(icon,element('span','answer-source-name',name));
+      sourceHint(control,name,description);
+      if (compact && file?.kind === 'image' && !file.unavailable) materialThumbnail(icon,file);
+      row.append(control);
+      list.append(row);
+    }
+    return list;
+  }
+
+  function renderSummarySources(box,reply) {
+    const items = reply.status !== 'pending' ? replySources.get(reply) : undefined;
+    const key = JSON.stringify([document.documentElement.lang,[...items || []].map(([id,value]) => [id,value.name,value.description])]);
+    box.hidden = !items?.size;
+    if (box.dataset.sources === key) return;
+    box.dataset.sources = key;
+    const focus = box.contains(document.activeElement) ? document.activeElement.dataset.answerAnchor : null;
+    box.replaceChildren();
+    if (!box.hidden) box.append(element('h4','',t('来源 · ','Sources · ')+items.size),sourceList(items,true));
+    if (focus) ([...box.querySelectorAll('button')].find(el => el.dataset.answerAnchor === focus) ||
+      box.closest('.run-summary').querySelector('.run-summary-close')).focus({preventScroll:true});
   }
 
   function artifactType(file) {
@@ -643,5 +678,6 @@
     if (['html','htm'].includes(extension)) return {icon:'globe',label:t('网页','Web page')};
     return {icon:'file',label:extension?.toUpperCase() || t('文件','File')};
   }
-  window.CognixAnswerResults = Object.freeze({render,sync,webAddress,showWeb,openImage,deferPreview});
+  window.CognixAnswerResults = Object.freeze({render,sync,webAddress,showWeb,openImage,deferPreview,renderSummarySources,
+    hasSources:reply => Boolean(replySources.get(reply)?.size)});
 })();

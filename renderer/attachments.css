@@ -17,17 +17,20 @@
 }
 #materialDrop svg {width:21px;height:21px}
 #attachments {
-  flex-wrap:nowrap;
-  align-items:stretch;
+  --draft-thumbnail-size:36px;
+  --draft-attachment-row:calc(var(--draft-thumbnail-size) + 10px);
+  display:grid;
+  grid-template-columns:repeat(auto-fill,minmax(min(100%,10rem),1fr));
+  grid-auto-rows:var(--draft-attachment-row);
   gap:6px;
   margin:0 0 6px;
   padding:3px;
-  overflow:auto hidden;
+  max-block-size:calc(var(--draft-attachment-row) * 2 + 12px);
+  overflow:auto;
   scrollbar-width:thin;
   scrollbar-color:var(--line) transparent;
 }
 #attachments .draft-material {
-  flex:0 0 min(185px,90%);
   display:flex;
   align-items:center;
   min-width:0;
@@ -67,6 +70,7 @@
   color:var(--teal);
 }
 .material-art svg,#attachments .material-art svg {width:17px;height:17px}
+#attachments .material-art {width:var(--draft-thumbnail-size);height:var(--draft-thumbnail-size)}
 .material-thumbnail {position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .material-copy {display:grid;gap:2px;min-width:0}
 .material-name {overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600;font-size:12px}
@@ -187,7 +191,10 @@ button.file-chip:hover {text-decoration:underline}
 :root[data-high-contrast=true] #attachments .draft-material,
 :root[data-high-contrast=true] .import-row {border-color:var(--teal)}
 @media(max-height:400px) {
-  #attachments .draft-material {flex-basis:min(155px,92%)}
+  #attachments {
+    --draft-thumbnail-size:27px;
+    max-block-size:calc(var(--draft-attachment-row) + 6px);
+  }
   .material-art {width:25px;height:25px}
   #attachments .material-detail {font-size:10px}
   .mention-heading {padding-block:3px}

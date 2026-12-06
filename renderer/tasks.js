@@ -6,6 +6,7 @@ const CognixTasks = (() => {
   const outcomes = {allow:'已允许本次',deny:'已拒绝本次',answer:'已答复',cancel:'已取消',expired:'已失效'};
   const pendingActions = new Set();
   const expandedRuns = new Set();
+  const changeSummaries = new WeakMap();
   const editorValues = new Map();
   const submittedResponses = new WeakMap();
   const limit = 140;
@@ -16,6 +17,7 @@ const CognixTasks = (() => {
   const queueReady = (reply,harness) => harness !== 'stepcode' || typeof reply.nativeQueue === 'boolean';
   let detail, lastList, layout, goalFor, returnFocus, elapsedTimer;
   let listFilter = 'all', listReturn;
+  let summaryPanel, summaryRun;
   const filters = [
     ['all','全部','All'],['waiting','待处理','Needs attention'],['running','运行中','Running'],['finished','已结束','Finished'],
   ];
@@ -133,7 +135,7 @@ const CognixTasks = (() => {
     const reply={id:event.replyId,parentId:question.id,role:'assistant',text:'',note:'',status:'pending',
       pendingRunId:runId,startedAt:Date.now(),timeline:[],citationScheme:1};
     for (const key of ['harness','providerId','providerName','providerRevision','model','reasoningEffort','taskWorkspace',
-      'browserToolRegistered','canSteer','nativeQueue','canFollowUp','controlImages']) {
+      'browserToolRegistered','canSteer','nativeQueue','canFollowUp','controlImages','runApprovalMode']) {
       if (Object.hasOwn(previous,key)) reply[key]=previous[key];
     }
     if (previous.research?.mode) reply.research={mode:previous.research.mode,actions:[]};
@@ -146,7 +148,7 @@ const CognixTasks = (() => {
     if (event.previousResult) for (const key of ['artifacts','artifactNote','reviewId']) {
       if (event.previousResult[key]) previous[key]=event.previousResult[key];
     }
-    delete previous.pendingRunId;delete previous.sessionId;
+    delete previous.pendingRunId;delete previous.runApprovalMode;delete previous.sessionId;
     if (previous.queuedFollowup?.id === event.inputId) delete previous.queuedFollowup;
     chat.messages.push(question,reply);chat.headId=reply.id;chat.updated=Date.now();
     return reply;
@@ -310,50 +312,29 @@ const CognixTasks = (() => {
     if (badge.textContent !== text) badge.textContent = text;
   }
 
-  function renderActivity(box,chat,reply) {
-    box.hidden = !Array.isArray(reply.timeline);
-    if (box.hidden) return;
-    if (!box.firstChild) {
-      const header = element('div','run-activity-head');
-      const fold = element('details','run-fold');
-      const opener = element('summary','run-fold-toggle');
-      opener.append(CognixIcon('chevron-right'),element('span',''),statePill(),element('span','task-elapsed'));
-      fold.open = expandedRuns.has(reply.id);
-      const recent = element('ul','run-recent');
-      fold.append(opener,recent);
-      fold.addEventListener('toggle',() => {
-        if (fold.open) expandedRuns.add(reply.id);
-        else expandedRuns.delete(reply.id);
-      });
-      const record = button(uiText('运行记录'),'run-record',event => open(chat.id,reply.id,event.currentTarget));
-      record.dataset.runRecord='';
-      const agents = element('div','run-agents');
-      const agentLink = button('','run-agent-link',event => open(chat.id,reply.id,event.currentTarget,true));
-      agentLink.dataset.runRecord='agents';
-      agentLink.append(element('span','run-agent-label'),element('span','run-agent-icons'),element('span','run-agent-count'),
-        CognixIcon('chevron-right'));
-      const announce = element('span','sr-only');
-      announce.setAttribute('role','status');
-      agents.append(agentLink,announce);
-      header.append(fold,record);box.append(header,agents);
-    }
-    renderAgentSummary(box.querySelector('.run-agents'),reply);
-    const opener = box.querySelector('summary');
-    const badge = opener.querySelector('.task-pill');
-    setState(badge,reply);
-    elapsed(opener.querySelector('.task-elapsed'),reply);
-    const title = uiText('运行过程','Run activity');
-    if (opener.children[1].textContent !== title) {
-      opener.children[1].textContent=title;
-      box.querySelector('.run-record').textContent=uiText('运行记录');
-    }
-    const list = entries(reply), requests = waiting(reply);
-    const recent = [...list.filter(item=>!requests.includes(item)).slice(-3),...requests.slice(-3)].slice(-3);
+  function agentSummaryLink(chat,reply) {
+    const agents = element('div','run-agents');
+    const control = button('','run-agent-link',event => open(chat.id,reply.id,event.currentTarget,true));
+    control.dataset.runRecord='agents';
+    control.append(element('span','run-agent-label'),element('span','run-agent-icons'),element('span','run-agent-count'),
+      CognixIcon('chevron-right'));
+    const announce = element('span','sr-only');
+    announce.setAttribute('role','status');
+    agents.append(control,announce);
+    return agents;
+  }
+
+  function stepCount(reply) {
+    return uiText('{n} 个步骤','{n} steps',{n:entries(reply).length+(reply.omittedSteps || 0)});
+  }
+
+  function renderRecent(list,reply) {
+    const requests = waiting(reply);
+    const recent = [...entries(reply).filter(item=>!requests.includes(item)).slice(-3),...requests.slice(-3)].slice(-3);
     const signature = JSON.stringify([document.documentElement.lang,recent.map(item=>[item.id,item.title,item.kind,item.status,item.outcome])]);
-    if (box.dataset.activity === signature) return;
-    box.dataset.activity=signature;
-    const preview = box.querySelector('.run-recent');
-    preview.replaceChildren(...recent.map(item => {
+    if (list.dataset.activity === signature) return;
+    list.dataset.activity=signature;
+    list.replaceChildren(...recent.map(item => {
       const li = element('li','run-recent-item');
       li.dataset.state=item.status;
       const text = element('span','run-recent-title',item.title || kindLabel(item));
@@ -361,7 +342,174 @@ const CognixTasks = (() => {
       li.append(CognixIcon(stepIcon[item.kind] || 'list'),text,element('small','',stateLabel(item)));
       return li;
     }));
-    if (!recent.length) preview.append(element('li','run-recent-empty',uiText('暂无步骤记录','No steps recorded')));
+    if (!recent.length) list.append(element('li','run-recent-empty',uiText('暂无步骤记录','No steps recorded')));
+  }
+
+  function renderActivity(box,chat,reply) {
+    const hasTimeline = Array.isArray(reply.timeline);
+    box.hidden = !hasTimeline && !reply.subagents?.length && !reply.reviewId &&
+      !window.CognixAnswerResults.hasSources(reply);
+    if (box.hidden) return;
+    if (!box.firstChild) {
+      const header = element('div','run-activity-head');
+      const fold = element('details','run-fold');
+      const opener = element('summary','run-fold-toggle');
+      opener.append(CognixIcon('chevron-right'),statePill(),element('span','run-step-count'),element('span','task-elapsed'));
+      fold.open = expandedRuns.has(reply.id);
+      const recent = element('ul','run-recent');
+      fold.append(opener,recent);
+      fold.addEventListener('toggle',() => {
+        if (!fold.isConnected) return;
+        if (fold.open) expandedRuns.add(reply.id);
+        else expandedRuns.delete(reply.id);
+      });
+      const record = button(uiText('运行记录'),'run-record',event => open(chat.id,reply.id,event.currentTarget));
+      record.dataset.runRecord='';
+      const summary = button('','run-summary-trigger',event => {
+        if (summaryRun?.replyId === reply.id && summaryRun.chatId === chat.id) closeSummary();
+        else openSummary(chat,reply,event.currentTarget);
+      });
+      summary.setAttribute('aria-controls','runSummary');
+      summary.append(CognixIcon('panel'),element('span'));
+      const controls = element('div','run-activity-actions');
+      controls.append(record,summary);
+      header.append(fold,controls);box.append(header,agentSummaryLink(chat,reply));
+    }
+    renderAgentSummary(box.querySelector('.run-agents'),reply);
+    const record = box.querySelector('.run-record'), summary = box.querySelector('.run-summary-trigger');
+    record.hidden = !hasTimeline;
+    record.textContent=uiText('运行记录');
+    summary.lastElementChild.textContent=uiText('摘要','Summary');
+    summary.setAttribute('aria-label',uiText('运行摘要','Run summary'));
+    summary.setAttribute('aria-expanded',String(summaryRun?.replyId === reply.id && summaryRun.chatId === chat.id));
+    box.querySelector('.run-fold').hidden = !hasTimeline;
+    const opener = box.querySelector('summary');
+    const badge = opener.querySelector('.task-pill');
+    setState(badge,reply);
+    const count = stepCount(reply);
+    opener.querySelector('.run-step-count').textContent=count;
+    opener.setAttribute('aria-label',[uiText('运行步骤','Run steps'),status(reply),count].filter(Boolean).join(' · '));
+    elapsed(opener.querySelector('.task-elapsed'),reply);
+    renderRecent(box.querySelector('.run-recent'),reply);
+  }
+
+  function renderChanges(box,chat,reply) {
+    if (!reply.reviewId) {box.replaceChildren();delete box.dataset.review;return;}
+    const key = JSON.stringify([reply.reviewId,document.documentElement.lang,chat.cwd,chat.projectId]);
+    if (box.dataset.review === key) return;
+    box.dataset.review = key;
+    const group = element('section','message-review');
+    const heading = element('div','message-review-head');
+    const title = element('h3','',uiText('代码变更','Code changes'));
+    const review = button(uiText('审阅本轮改动','Review turn changes'),'message-review-open',
+      () => window.CognixWorkspace.open('review',reply.reviewId));
+    heading.append(title,review);
+    const files = element('ul','message-review-files');
+    const note = element('p','message-review-note');
+    files.hidden = note.hidden = true;
+    group.append(heading,files,note);
+    box.replaceChildren(group);
+    window.CognixAnswerResults.deferPreview(group,async () => {
+      let preview = changeSummaries.get(reply);
+      if (preview?.key !== key) {
+        const context = {chatId:chat.id,cwd:chat.cwd || '',projectId:chat.projectId || null};
+        preview = {key,request:api.workbench.review(context,{type:'summary',runId:reply.reviewId})};
+        changeSummaries.set(reply,preview);
+      }
+      try {
+        const result = await preview.request;
+        if (!group.isConnected) return;
+        const count = result.files.length;
+        title.textContent = count ? uiText('代码变更 · {n} 个文件','Code changes · {n} files',{n:count}) :
+          uiText('轮次审阅','Turn review');
+        files.hidden = !count;
+        for (const data of result.files.slice(0,3)) {
+          const name = element('span','message-review-path',data.path);
+          name.title = data.path;
+          const file = element('li');
+          file.append(CognixIcon('file'),name);
+          if (!data.reported) file.append(element('small','',uiText('来源未确认','Unconfirmed')));
+          files.append(file);
+        }
+        const more = count > 3 ? uiText('另有 {n} 个文件','{n} more files',{n:count-3}) : '';
+        note.textContent = [more,result.limited && uiText('记录有限','Partial record')].filter(Boolean).join(' · ');
+        note.hidden = !note.textContent;
+      } catch {
+        if (changeSummaries.get(reply) === preview) changeSummaries.delete(reply);
+      }
+    });
+  }
+
+  function summaryTrigger(replyId) {
+    return $('message-'+replyId)?.querySelector('.run-summary-trigger');
+  }
+
+  function closeSummary(restore = true) {
+    if (!summaryRun) return;
+    const trigger = summaryTrigger(summaryRun.replyId);
+    const chatId = summaryRun.chatId;
+    const position = restore && CognixThreadView.capture();
+    summaryRun = null;
+    summaryPanel.hidden = true;
+    summaryPanel.replaceChildren();
+    trigger?.setAttribute('aria-expanded','false');
+    if (restore) {
+      CognixThreadView.restore(chatId,position);
+      (trigger || $('thread')).focus();
+    }
+  }
+
+  function openSummary(chat,reply,trigger) {
+    const position = CognixThreadView.capture();
+    closeSummary(false);
+    const heading = element('h3','','');
+    heading.id = 'runSummaryHeading';
+    const close = iconButton('x',uiText('关闭运行摘要','Close run summary'),'icon-btn run-summary-close',() => closeSummary());
+    const head = element('div','run-summary-head');
+    head.append(heading,close);
+    const meta = element('div','run-summary-meta');
+    const badge = statePill(), time = element('span','task-elapsed'), count = element('span','run-step-count');
+    meta.append(badge,count,time);
+    const stepSection = element('section','run-summary-section');
+    const stepHeading = element('h4');
+    const recent = element('ul','run-recent');
+    const record = button('','run-record',event => open(chat.id,reply.id,event.currentTarget));
+    record.dataset.runRecord='';
+    const review = button(uiText('查看代码变更','View code changes'),'run-record',
+      () => window.CognixWorkspace.open('review',summaryRun?.reviewId));
+    stepSection.append(stepHeading,recent,record);
+    const agents = agentSummaryLink(chat,reply);
+    agents.classList.add('run-summary-section');
+    const sources = element('section','run-summary-section run-summary-sources');
+    summaryPanel.append(head,meta,stepSection,review,agents,sources);
+    summaryRun = {chatId:chat.id,replyId:reply.id,heading,badge,time,count,stepHeading,stepSection,recent,record,review,agents,sources};
+    summaryPanel.hidden = false;
+    trigger.setAttribute('aria-expanded','true');
+    drawSummary();
+    CognixThreadView.restore(chat.id,position);
+    close.focus({preventScroll:true});
+  }
+
+  function drawSummary() {
+    if (!summaryRun) return;
+    const chat = selected();
+    const reply = chat?.id === summaryRun.chatId && conversationPath(chat).find(m => m.id === summaryRun.replyId);
+    if (!reply) {closeSummary(false);return;}
+    const {heading,badge,time,count,stepHeading,stepSection,recent,record,review,agents,sources} = summaryRun;
+    heading.textContent = uiText('运行摘要','Run summary');
+    badge.hidden = !reply.status;
+    setState(badge,reply);
+    elapsed(time,reply);
+    count.hidden = !Array.isArray(reply.timeline);
+    count.textContent=stepCount(reply);
+    stepSection.hidden = !Array.isArray(reply.timeline);
+    stepHeading.textContent=uiText('最近步骤','Recent steps');
+    record.textContent=uiText('查看运行记录','View run record');
+    summaryRun.reviewId = reply.reviewId;
+    review.hidden = !reply.reviewId;
+    renderRecent(recent,reply);
+    renderAgentSummary(agents,reply);
+    window.CognixAnswerResults.renderSummarySources(sources,reply);
   }
   function collect() {
     const found = [];
@@ -408,6 +556,7 @@ const CognixTasks = (() => {
     count.hidden = !total;count.textContent = needs ? uiText('{n} 待处理','{n} pending').replace('{n}',needs) : String(total);
     count.classList.toggle('needs-response',Boolean(needs));
     if ($('taskDialog').open) draw();
+    drawSummary();
     tickElapsed();
   }
 
@@ -811,6 +960,18 @@ const CognixTasks = (() => {
   }
 
   function wire() {
+    const pane = $('threadPane');
+    summaryPanel = element('aside','run-summary');
+    summaryPanel.id = 'runSummary';
+    summaryPanel.setAttribute('aria-labelledby','runSummaryHeading');
+    summaryPanel.hidden = true;
+    pane.append(summaryPanel);
+    pane.addEventListener('keydown',event => {
+      if (event.key !== 'Escape' || !summaryRun || document.querySelector('dialog[open]')) return;
+      event.preventDefault();
+      event.stopPropagation();
+      closeSummary();
+    });
     $('openTasks').onclick=() => open();
     $('closeTasks').onclick=() => $('taskDialog').close();
     $('taskDialog').addEventListener('cancel',event => {
@@ -827,6 +988,6 @@ const CognixTasks = (() => {
       if (document.activeElement === document.body || $('taskDialog').contains(document.activeElement)) current?.focus({preventScroll:true});
     });
   }
-  return {wire,composer,open,openGoal,sync,record,waiting,supportsGoals,goalOperation,nativeFollowup,renderActivity,subagents};
+  return {wire,composer,open,openGoal,sync,record,waiting,supportsGoals,goalOperation,nativeFollowup,renderActivity,renderChanges,subagents};
 })();
 window.CognixTasks = CognixTasks;

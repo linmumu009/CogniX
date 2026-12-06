@@ -12,6 +12,7 @@ const modelCaps = require('../renderer/model-capabilities.js');
 const {canCountInput,checkModelInput} = require('./model-input.cjs');
 const {checkAccountRoute, launchChatGPTTurn} = require('./chatgpt-turn.cjs');
 const {createTurnPrivacy} = require('./turn-privacy.cjs');
+const {verifiedVersions,modes:approvalModes,supportedModes} = require('./approval-modes.cjs');
 const updates = require('./harness-updates.cjs');
 const exec = promisify(execFile);
 
@@ -136,7 +137,6 @@ async function listHarnesses({executable, env}) {
     });
     const catalog = JSON.parse(stdout).harnesses;
     if (!Array.isArray(catalog)) throw new Error('Rust 桥接程序返回了无效的检测结果。');
-    const verifiedVersions = {codex:'0.117.0', gemini:'0.71.1', qwen:'0.28.6', stepcode:'0.1.8'};
     return Promise.all(harnesses.map(async id => {
       const item = catalog.find(entry => entry.id === id);
       const available = item?.available === true;
@@ -145,7 +145,8 @@ async function listHarnesses({executable, env}) {
       const row = {id, available, detail: String(item?.detail || ''), source,
         ...(id === 'codex' ? {imageModels:codexImageModels(env),
           modelCapabilities:Object.fromEntries(codexCatalog(env).map(m => [m.slug,modelCaps.normalize(m)]))} : {}),
-        version, versionVerified:available && version === verifiedVersions[id]};
+        version, versionVerified:available && version === verifiedVersions[id],
+        ...(available && version === verifiedVersions[id] && {approvalModes:approvalModes[id]})};
       return {...row,update:await updates.describeUpdate(row,env)};
     }));
   } catch (error) {
@@ -220,6 +221,8 @@ function validateRun(request) {
   if (request.images !== undefined) {
     if (!Array.isArray(request.images) || request.images.length > 5) throw new Error('每轮最多添加 5 份附件。');
   }
+  if (request.approvalMode !== undefined && !Object.values(approvalModes[request.harness])
+    .some(values => values.includes(request.approvalMode))) throw new Error('此智能体不支持所选批准方式。');
 }
 
 async function killTree(child) {
@@ -250,6 +253,9 @@ function launchTurn(paths, request, cwd, emit, provider) {
 
 function launchReservedTurn(paths, request, cwd, emit, provider) {
   validateRun(request);
+  if (request.approvalMode !== undefined && (!supportedModes(request.harness,paths.ephemeral,request.images?.length)
+    .includes(request.approvalMode) || (request.harness === 'codex' && !paths.interactiveCodex)))
+    throw new Error('当前执行通道不支持所选批准方式。');
   if (!paths.executable) throw new Error('未找到 Rust 桥接程序，请重新构建或安装 CogniX。');
   const privacy = createTurnPrivacy(emit,provider?.apiKey);
   paths = {...paths,privacy};
@@ -275,7 +281,8 @@ function launchReservedTurn(paths, request, cwd, emit, provider) {
   }
   if (canCountInput(provider) || request.images?.length || (request.harness === 'codex' && paths.interactiveCodex) ||
       (request.harness === 'stepcode' && paths.interactiveStep) ||
-      (request.reasoningEffort && request.harness==='qwen')) return prepareTurn(paths, request, cwd, emit,provider);
+      request.approvalMode !== undefined || (request.reasoningEffort && request.harness==='qwen'))
+    return prepareTurn(paths, request, cwd, emit,provider);
   return spawnTurn(paths, request, cwd, emit, []);
 }
 
@@ -306,19 +313,25 @@ function prepareTurn(paths, request, cwd, emit,provider) {
   const closed = (async () => {
     let directory,defaults;
     try {
+      const {harness,approvalMode} = request;
+      const checkVersion = approvalMode !== undefined ||
+        (harness === 'codex' && paths.interactiveCodex) || (harness === 'stepcode' && paths.interactiveStep);
+      const verified = checkVersion && await supportsInteractiveHarness(paths,harness,verifiedVersions[harness]);
+      if (approvalMode !== undefined && !verified)
+        throw new Error('CLI 版本已变化或无法确认。请重新检测后选择批准方式。');
       if (canCountInput(provider)) await checkModelInput(provider,request,cancel.signal,emit);
       if (request.reasoningEffort && request.harness==='qwen') {
         defaults=effortDefaults(paths,request.reasoningEffort);
         paths={...paths,env:defaults.env};
       }
       if (request.harness === 'codex' && paths.interactiveCodex) {
-        paths = {...paths, interactiveCodex:await supportsInteractiveHarness(paths,'codex','0.117.0')};
+        paths = {...paths, interactiveCodex:verified};
         if (request.browserTool && !paths.interactiveCodex) {
           throw new Error('当前 Codex 版本未通过内置标签工具验证。请切换到随包 Codex 0.117.0，或取消本轮标签授权。');
         }
       }
       if (request.harness === 'stepcode' && paths.interactiveStep) {
-        paths = {...paths,interactiveStep:await supportsInteractiveHarness(paths,'stepcode','0.1.8'),
+        paths = {...paths,interactiveStep:verified,
           stepModelImages:modelCaps.normalize(provider?.modelInfo).imageInput !== false};
         if (!paths.interactiveStep && !stopping) emit({type:'capabilities',nativeQueue:false,steer:false});
       }
@@ -383,6 +396,7 @@ function spawnTurn(paths, request, cwd, emit, imagePaths) {
     return launchChatGPTTurn(paths, request, cwd, emit, imagePaths, killTree);
   }
   const args = ['run', '--harness', request.harness];
+  if (request.approvalMode) args.push('--approval-mode',request.approvalMode);
   if (request.researchMode) args.push('--web-search',request.researchMode);
   if (paths.ephemeral && request.harness === 'codex') args.push('--ephemeral');
   if (paths.providerProtocol) args.push('--provider-protocol', paths.providerProtocol);

@@ -43,7 +43,7 @@
   function panel(kind,title) {
     stop();
     if ($('modal').open) closeModal();
-    const dialog = element('dialog','speech-dialog');
+    const dialog = element('dialog',kind === 'transcribe' ? 'speech-dialog dictation-dialog' : 'speech-dialog');
     dialog.id = 'speechDialog';
     dialog.setAttribute('aria-labelledby','speechTitle');
     const head = element('div','modal-head');
@@ -82,10 +82,10 @@
     }
     const s = panel('transcribe',t('听写','Dictation'));
     let selection, devices, recording, route;
+    const cancel = control(s,'dictationCancel','取消','Cancel',() => stop(true));
     const record = control(s,'dictationStart','开始录音','Record',start,true,'microphone');
     const finish = control(s,'dictationFinish','结束并转写','Finish and transcribe',finishRecording,true,'stop');
     const retry = control(s,'dictationRetry','转写这段录音','Transcribe this recording',upload,true,'refresh');
-    const cancel = control(s,'dictationCancel','取消','Cancel',() => stop(true));
     const clock = element('time','audio-clock');
     clock.setAttribute('aria-hidden','true');
     s.activity.panel.append(clock);

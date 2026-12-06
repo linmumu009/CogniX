@@ -1,4 +1,51 @@
-/* Only the unoccupied part of the tab strip participates in native dragging. */
+/* The header and both chat views use the same reading column. */
+#main {
+  container: chat-frame / inline-size;
+  --preview-divider-width: 6px;
+  --document-preview-space: 0px;
+  --run-summary-width: 278px;
+  --run-summary-gap: 10px;
+}
+#main:has(> #canvas[data-preview-mode=split]) {
+  --document-preview-space: calc(var(--preview-width, 420px) + var(--preview-divider-width));
+}
+#main > :is(#workspaceHeader,#canvas) {
+  --run-summary-space: 0px;
+  --chat-end-space: calc(var(--document-preview-space) + var(--run-summary-space));
+  --chat-pane-width: calc(100cqi - var(--chat-end-space));
+  --chat-gutter: clamp(12px, calc(var(--chat-pane-width) * .035), 32px);
+  --chat-reading-width: min(var(--work-content-width), calc(var(--chat-pane-width) - 2 * var(--chat-gutter)));
+  --chat-reading-inset: calc((var(--chat-pane-width) - var(--chat-reading-width)) / 2);
+}
+html:not([data-window-kind=quick],[data-window-kind=mini]) #canvas :is(#welcome,#homeDetails,#messages,.compose-area) {
+  width: var(--chat-reading-width);
+}
+html:not([data-window-kind=quick],[data-window-kind=mini]) :is(#canvas.is-empty,#thread) {
+  scrollbar-gutter: stable both-edges;
+}
+
+/* Keep the run summary over the transcript when the window is narrow or a
+   document already occupies the second column. */
+@container chat-frame (min-width: 820px) {
+  html:not([data-window-kind=quick],[data-window-kind=mini]) #main:has(> #canvas:not(.answer-preview-open) #runSummary:not([hidden])) {
+    > :is(#workspaceHeader,#canvas) {--run-summary-space: calc(var(--run-summary-width) + var(--run-summary-gap))}
+    #threadPane {flex-direction: row}
+    #thread {min-width: 0}
+    #threadBottom {inset-inline-start: calc(var(--chat-pane-width) / 2)}
+    .compose-area {margin-inline-end: var(--run-summary-space)}
+    #runSummary {
+      position: relative;
+      z-index: auto;
+      inset: auto;
+      flex: 0 0 var(--run-summary-width);
+      width: auto;
+      align-self: flex-start;
+      margin-block-start: 11px;
+      margin-inline-end: var(--run-summary-gap);
+    }
+  }
+}
+
 #workspaceHeader {
   --caption-height: max(38px, env(titlebar-area-height, 38px));
   --caption-inset: calc(100vw - env(titlebar-area-width, 100vw) - env(titlebar-area-x, 0px));
@@ -15,15 +62,28 @@
 #workspaceHeader[data-tabs] .chat-header-actions {max-width: none; padding-inline-end: 14px}
 #workspaceHeader[data-tabs=multiple] #windowTabs {grid-column: 1 / -1; height: 100%}
 #workspaceHeader[data-tabs=single] {
-  grid-template-columns: max-content minmax(0, 1fr) max-content;
+  --caption-padding: 6px;
+  --header-end-space: max(0px, calc(var(--chat-end-space) + var(--chat-reading-inset) - var(--caption-padding) - 4px));
+  grid-template-columns: minmax(max-content, max(0px, calc(var(--chat-reading-inset) - 16px)))
+    minmax(min(110px, 16cqi), 1fr) max-content minmax(0px, var(--header-end-space));
   grid-template-rows: var(--caption-height);
   gap: 0 4px;
-  padding-inline-end: 6px;
+  padding-inline-end: var(--caption-padding);
 }
 [data-native-caption] #workspaceHeader[data-tabs=single] {
-  padding-inline-end: max(6px, calc(var(--caption-inset) + 4px));
+  --caption-padding: max(6px, calc(var(--caption-inset) + 4px));
 }
-#workspaceHeader[data-tabs=single] .page-title {padding-inline-start: 9px}
+#workspaceHeader[data-tabs=single]::after {
+  content: '';
+  grid-area: 1 / 4;
+  align-self: stretch;
+  -webkit-app-region: drag;
+}
+#workspaceHeader[data-tabs=single] .page-title {
+  align-self: stretch;
+  padding-inline-start: 9px;
+  -webkit-app-region: drag;
+}
 #workspaceHeader[data-tabs=single] .chat-header-actions {padding-inline-end: 0; gap: 3px}
 #workspaceHeader[data-tabs=single] .header-divider {display: none}
 #workspaceHeader[data-tabs=single] #pageTitle {
@@ -62,7 +122,13 @@
 [data-tabs=single] .tab-close {margin-inline-end: 0}
 [data-tabs=single] .tab-close:not(:hover,:focus-visible) {opacity: .65}
 [data-tabs=single] .window-grip {flex-basis: 16px}
-@media (max-width: 850px) {
+@container chat-frame (max-width: 600px) {
+  #workspaceHeader[data-tabs=single] .nav-arrows {display: none}
+}
+@container chat-frame (max-width: 760px) {
+  #workspaceHeader[data-tabs=single] {--header-end-space: 0px}
+}
+@container chat-frame (max-width: 850px) {
   #workspaceHeader[data-tabs=single] .page-title {padding-inline-start: 5px; gap: 3px}
   #workspaceHeader[data-tabs=single] .chat-header-actions {gap: 1px}
   #workspaceHeader[data-tabs=single] .chat-header-actions .icon-btn {width: 27px}
@@ -74,6 +140,12 @@
     height: 1px;
     clip-path: inset(50%);
   }
+}
+#main:has(#canvas[data-preview-mode=split]) #workspaceHeader[data-tabs=single] #folderName {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  clip-path: inset(50%);
 }
 #newTab, #dockTab, #tabList, #workspaceHeader button {-webkit-app-region: no-drag}
 #tabList {overflow-x: auto; padding-inline: 2px; scrollbar-width: none}
@@ -145,12 +217,11 @@
 #canvas.answer-preview-open {
   display: grid;
   grid-template-rows: minmax(0,1fr) auto;
-  grid-template-columns: minmax(0,1fr) 6px minmax(0,var(--preview-width,420px));
+  grid-template-columns: minmax(0,1fr) var(--preview-divider-width) minmax(0,var(--preview-width,420px));
   align-items: stretch;
 }
 #canvas.answer-preview-open #threadPane {grid-column: 1; grid-row: 1}
 #canvas.answer-preview-open .compose-area {grid-column: 1; grid-row: 2; justify-self: center; padding-top: 0}
-#canvas.answer-preview-open .content-width {width: min(770px,calc(100% - 22px))}
 .workspace-divider {
   grid-column: 2;
   grid-row: 1 / -1;

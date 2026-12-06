@@ -173,6 +173,7 @@ contextBridge.exposeInMainWorld('cognix', {
     update:(kind,id,revision,round) => ipcRenderer.invoke('study:update',kind,id,revision,round),
   }),
   projectsList: () => ipcRenderer.invoke('projects:list'),
+  projectOpenDirectory: id => ipcRenderer.invoke('projects:open-directory', id),
   pageHistory: request => ipcRenderer.invoke('projects:page-history', request),
   readWhiteboard: id => ipcRenderer.invoke('whiteboard:read', id),
   saveWhiteboard: (id, update) => ipcRenderer.invoke('whiteboard:save', id, update),

@@ -8,9 +8,13 @@ const vm = require('node:vm');
 
 // Record the DOM built by the renderer without an Electron process or a real shell action.
 function element(tag, className, text) {
-  return {tag, className, textContent:text, children:[], dataset:{},
+  return {tag, className, children:[], dataset:{},
+    get textContent() {
+      return (text ?? '') + this.children.map(node => typeof node === 'string' ? node : node?.textContent ?? '').join('');
+    },
+    set textContent(value) { text = value; this.children = []; },
     append(...children) { this.children.push(...children); },
-    replaceChildren(...children) { this.children = children; },
+    replaceChildren(...children) { text=undefined; this.children = children; },
     setAttribute(key,value) { this[key] = value; },
     addEventListener(key,listener) { this[key] = listener; },
   };
@@ -24,7 +28,7 @@ function setup() {
   const document = {createElement:element, createDocumentFragment:() => element('fragment')};
   const button = (label,cls,click) => Object.assign(element('button',cls,label),{click});
   window.CognixMath = {render(tex, display) {formulas.push({tex,display}); return element('math','',tex);}};
-  const api = {window,document,element,button,CognixIcon:() => element('svg'),
+  const api = {window,document,element,button,CognixIcon:() => element('svg'),materialKind:()=>({icon:'file'}),
     showAttachment:file => viewed.push(file.name), URL,queueMicrotask};
   for (const name of ['markdown.js','answer-results.js']) {
     vm.runInNewContext(fs.readFileSync(path.join(__dirname,'../renderer',name),'utf8'),api);
@@ -39,13 +43,17 @@ test('citations resolve against their own question and leave code, legacy number
     {id:'q2',role:'user',attachments:[{name:'current.txt'},{name:'uncited.txt'}]},
   ]};
   const reply = {parentId:'q2',citationScheme:1,text:'**见[1]** 与[来源 1]。[3]。 `[2]`\n\n```txt\n[2]\n```'};
-  const content = element('div');
-  window.CognixAnswerResults.render(content,chat,reply);
+  const content = element('div'), sourceArea = element('div');
+  window.CognixAnswerResults.render(content,chat,reply,sourceArea);
   const citations = all(content,'className','answer-citation');
   assert.deepEqual(citations.map(b => b.textContent),['[1]','[来源 1]']);
   citations[0].click();
   assert.deepEqual(viewed,['current.txt']);
-  assert.deepEqual(all(content,'className','answer-source').map(b => b.textContent),['[1] current.txt']);
+  assert.equal(all(content,'className','answer-source').length,0);
+  const [source] = all(sourceArea,'className','answer-source');
+  assert.equal(source.textContent,'[1] current.txt');
+  source.click();
+  assert.deepEqual(viewed,['current.txt','current.txt']);
   for (const changes of [{citationScheme:undefined},{inherited:true},{parentId:'absent'}]) {
     window.CognixAnswerResults.render(content,chat,{...reply,...changes});
     assert.equal(all(content,'className','answer-citation').length,0);

@@ -48,15 +48,25 @@
     actions.append(cancel, submit);
     async function commit(work) {
       if (saving) return;
+      const focused = document.activeElement;
+      const wasDisabled = submit.disabled;
       saving = true;
+      submit.disabled = true;
+      form.setAttribute('aria-busy','true');
       dialog.inert = true;
       status.textContent = '';
       try { await work(); if (dialog.open) dialog.close(); }
       catch (error) { status.textContent = errorText(error); }
-      finally { saving = false; dialog.inert = false; }
+      finally {
+        saving = false;
+        dialog.inert = false;
+        submit.disabled = wasDisabled;
+        form.removeAttribute('aria-busy');
+        if (dialog.open && form.contains(focused)) focused.focus({preventScroll:true});
+      }
     }
     dialog.addEventListener('cancel', event => { event.preventDefault(); dismiss(); });
-    const save = build(form, dialog, status, actions, commit, {leave,footer,setGuard:check => {guard = check;}});
+    const save = build(form, dialog, status, actions, commit, {leave,footer,submit,setGuard:check => {guard = check;}});
     footer.append(status,actions);
     form.append(footer);
     form.onsubmit = event => {
@@ -70,9 +80,12 @@
   }
 
   function editProject(project, onSave) {
-    return editForm(project ? uiText('项目设置') : uiText('新建项目'), project ? uiText('保存项目设置') : uiText('创建项目'), (form, editor, feedback) => {
+    return editForm(project ? uiText('项目设置') : uiText('新建项目'), project ? uiText('保存项目设置') : uiText('创建项目'), (form, editor, feedback, _actions, _commit, {submit}) => {
       const name = textField(form, uiText('项目名称'), project?.name || '', 80);
       name.required = true;
+      const syncSubmit = () => {submit.disabled = !name.value.trim();};
+      name.addEventListener('input',syncSubmit);
+      syncSubmit();
       let directory = project?.directory || '';
       const field = element('div', 'project-field');
       const directoryText = element('span', 'project-path', directory || uiText('尚未选择'));
@@ -327,13 +340,22 @@
     }
 
     function settings(project) {
-      editProject(project,(snapshot,id,editor) => {
+      const opener = document.activeElement;
+      let saved = false;
+      const editor = editProject(project,(snapshot,id) => {
         accept(snapshot);
         currentId = id;
         render();
+        saved = true;
         status.textContent = project ? uiText('已保存项目设置。') : uiText('已创建项目。');
-        if (copyDraft) editor.addEventListener('close', () => { if (dialog.open) editCopy(); }, {once:true});
       });
+      editor.addEventListener('close',() => {
+        if (!dialog.open) return;
+        if (saved && copyDraft) {editCopy();return;}
+        const target = opener?.isConnected && dialog.contains(opener) ? opener :
+          details.querySelector('[data-project-settings]') || picker;
+        target.focus({preventScroll:true});
+      },{once:true});
     }
 
     function editPersonal() {
@@ -681,8 +703,10 @@
       currentSection.setAttribute('aria-current','page');
       breadcrumb.append(projectName,CognixIcon('chevron-right'),currentSection);
       const actions = element('div', 'project-actions');
+      const projectSettings = button(uiText('项目设置'), 'dialog-btn', () => settings(project));
+      projectSettings.dataset.projectSettings = '';
       actions.append(button(uiText('进入项目对话'), 'dialog-btn primary', () => enter(project.id)),
-        button(uiText('项目设置'), 'dialog-btn', () => settings(project)),
+        projectSettings,
         button(uiText('分享项目','Share project'),'dialog-btn',()=>window.CognixCollaboration.share({kind:'project',id:project.id})));
       overview.append(actions);
       const sections = element('div', 'project-sections');
@@ -737,5 +761,5 @@
     void load();
   }
 
-  window.CognixProjects = {open,create:onSave => editProject(null,onSave)};
+  window.CognixProjects = {open,edit:editProject,create:onSave => editProject(null,onSave)};
 })();

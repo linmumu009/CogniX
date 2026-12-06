@@ -44,6 +44,8 @@ function launchChatGPTTurn(paths, request, cwd, emit, imagePaths, killTree) {
   let diagnostic = '';
   const streamed = new Set();
   const interactive = Boolean(paths.interactiveCodex);
+  const approvalPolicy = request.approvalMode === 'never' ? 'never' : 'on-request';
+  const approvalsReviewer = request.approvalMode === 'guardian' ? 'guardian_subagent' : 'user';
   const browserTool = interactive && !paths.ephemeral ? paths.browserTool : null;
   const controls = new Map();
   let controlId = 10, announced = false;
@@ -134,7 +136,7 @@ function launchChatGPTTurn(paths, request, cwd, emit, imagePaths, killTree) {
         if (request.model) params.model = request.model;
         if (paths.chatGPTAccount) params.modelProvider = providerName;
         else if (paths.providerProtocol) params.modelProvider = 'cognix';
-        if (interactive) Object.assign(params,{approvalPolicy:'on-request',approvalsReviewer:'user',
+        if (interactive) Object.assign(params,{approvalPolicy,approvalsReviewer,
           config:{'features.default_mode_request_user_input':true}});
         if (request.researchMode) params.config = {...params.config,web_search:request.researchMode};
         if (paths.contextWindow) params.config = {...params.config,model_context_window:paths.contextWindow};
@@ -142,6 +144,10 @@ function launchChatGPTTurn(paths, request, cwd, emit, imagePaths, killTree) {
         if (request.sessionId) params.threadId = request.sessionId;
         call(2, request.sessionId ? 'thread/resume' : 'thread/start', params);
       } else if (message.id === 2) {
+        if (request.approvalMode && (message.result?.approvalPolicy !== approvalPolicy ||
+            message.result?.approvalsReviewer !== approvalsReviewer)) {
+          return fail('Codex 未确认所选批准方式，消息尚未发出。');
+        }
         if (paths.ephemeral && message.result?.thread?.ephemeral !== true) {
           return fail('此 Codex 版本没有确认临时线程，消息尚未发出。');
         }
@@ -178,6 +184,16 @@ function launchChatGPTTurn(paths, request, cwd, emit, imagePaths, killTree) {
     if (interactive) {
       if (method === 'item/started' || method === 'item/completed') interactions.remember(item);
       if (method === 'serverRequest/resolved') interactions.resolved(params.requestId);
+    }
+    if (request.approvalMode === 'guardian' && method?.startsWith('item/autoApprovalReview/')) {
+      const labels = {inProgress:'Codex 正在自动审核',approved:'Codex 自动审核已批准',
+        denied:'Codex 自动审核已拒绝',aborted:'Codex 自动审核已中止'};
+      const review = params.review?.status;
+      if (Object.hasOwn(labels,review) && typeof params.targetItemId === 'string') emit({
+        type:'step',id:'guardian:'+params.targetItemId,kind:'approval',title:labels[review],
+        detail:typeof params.review.rationale === 'string' ? params.review.rationale.slice(0,2000) : '',
+        status:review === 'inProgress' ? 'running' : review === 'approved' ? 'done' : 'closed',
+      });
     }
     if (method === 'turn/started') {
       startTurn(params.turn?.id);

@@ -20,9 +20,14 @@
 .approval-trigger:hover, .approval-trigger[aria-expanded=true] {background: var(--work-hover); color: var(--ink)}
 .approval-trigger[hidden] {display: none}
 #temporaryStatus {flex: 1; min-width: 0; overflow-wrap: anywhere}
-#modal[data-surface=approval] {width: min(310px, calc(100% - 16px))}
+#modal[data-surface=approval] {width: min(360px, calc(100% - 16px))}
 .approval-policy {display: block; padding: 2px 3px; font-size: 14px; color: var(--ink)}
 .approval-detail {margin: 4px 3px 6px; font-size: 13px; line-height: 1.55; color: var(--muted)}
+.approval-scope {margin: 8px 3px 3px; color: var(--muted); font-size: 12px; line-height: 1.4}
+.approval-choices {display: grid; gap: 3px; margin-top: 5px}
+.approval-option {display: grid; gap: 3px; text-align: start; white-space: normal}
+.approval-option small {display: block; color: var(--muted); font-size: 12px; font-weight: 400; line-height: 1.4}
+.approval-option[aria-pressed=true] {background: var(--work-hover); font-weight: 650}
 @container (max-width: 480px) {
   #composerApproval {justify-content: center; padding: 0 3px}
   #composerApproval span {display: none}

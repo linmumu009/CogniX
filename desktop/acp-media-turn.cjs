@@ -26,6 +26,13 @@ function launchAcpMediaTurn(paths, request, cwd, emit, attachments, killTree, ad
     shutdownTimer = setTimeout(() => {forcedShutdown = true; killTree(child).catch(() => {});}, 2000);
   }
   function fail(message) {finish({type:'error', message:String(message || label+' ACP 运行失败。').slice(0,2000)});}
+  function promptSession() {
+    const prompt = adapter.promptBlocks(request.prompt,attachments);
+    clearTimeout(handshakeTimer);
+    emit({type:'session',sessionId});
+    phase = 'prompt';
+    send({id:3,method:'session/prompt',params:{sessionId,prompt}});
+  }
   function handle(message) {
     if (message.method && message.id != null) {
       if (message.method === 'session/request_permission') {
@@ -71,11 +78,15 @@ function launchAcpMediaTurn(paths, request, cwd, emit, attachments, killTree, ad
         fail(label+' 返回了无效的会话标识。'); return;
       }
       adapter.validateSession?.(result,request,attachments,paths);
-      const prompt = adapter.promptBlocks(request.prompt,attachments);
-      clearTimeout(handshakeTimer);
-      emit({type:'session',sessionId});
-      phase = 'prompt';
-      send({id:3,method:'session/prompt',params:{sessionId,prompt}});
+      if (!request.approvalMode) return promptSession();
+      const modeId = adapter.approvalMode?.(request.approvalMode) || request.approvalMode;
+      if (!result?.modes?.availableModes?.some(mode => mode.id === modeId)) {
+        fail(label+' 未声明所选批准方式，消息和附件尚未发出。');return;
+      }
+      phase = 'mode';
+      send({id:4,method:'session/set_mode',params:{sessionId,modeId}});
+    } else if (message.id === 4 && phase === 'mode') {
+      promptSession();
     } else if (message.id === 3 && phase === 'prompt') {
       if (result?.stopReason === 'cancelled') finish({type:'cancelled'});
       else if (result?.stopReason !== 'end_turn') fail(label+' 已停止：'+(result?.stopReason || '未知原因'));

@@ -118,6 +118,17 @@ class ProjectStore {
     return {projects, personalMemory};
   }
 
+  async boundDirectory(projectId) {
+    const project = this.database().prepare('SELECT directory FROM projects WHERE id = ?').get(identifier(projectId));
+    if (!project) throw new Error('项目不存在，请重新选择。');
+    if (!project.directory) throw new Error('此项目尚未绑定工作目录。');
+    if (!this.approvedDirectories.has(project.directory)) {
+      throw new Error('请通过文件夹选择器指定项目目录。');
+    }
+    try {return await checkDirectory(project.directory);}
+    catch {throw new Error('无法访问项目工作目录，请在项目设置中重新选择。');}
+  }
+
   async runDirectory({id, projectId, cwd, sideChat}, workspace) {
     if (projectId != null) {
       // Only IDs minted at project creation may become a directory component.

@@ -567,6 +567,11 @@ function installHandlers() {
   handle('study:save', (kind,input) => library.saveStudy(kind,input));
   handle('study:update', (kind,id,revision,round) => library.updateStudy(kind,id,revision,round));
   handle('projects:list', () => projects.list());
+  handle('projects:open-directory', async id => {
+    const directory = await projects.boundDirectory(id);
+    const error = await shell.openPath(directory);
+    if (error) throw new Error(shellText('无法在资源管理器中打开项目目录。','Could not open the project folder in File Explorer.'));
+  });
   handle('projects:page-history', request => projects.pageHistory(request));
   handle('whiteboard:read', id => require('./whiteboard.cjs').whiteboard(projects, id));
   handle('whiteboard:save', (id, update) => {

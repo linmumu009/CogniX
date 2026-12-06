@@ -15,11 +15,29 @@
 }
 .message {margin-block: 0 20px; min-width: 0; border-radius: 10px}
 .message:last-child {margin-bottom: 4px}
-.message.assistant + .message.user {margin-top: 26px}
-.message.assistant .message-label {margin-bottom: 8px}
-.message.user .user-body {max-width: min(83%, 570px)}
-:root .message.user .bubble {border-radius: 13px 13px 4px 13px}
+.message.assistant + .message.user {margin-top: 30px}
+.message.assistant .message-label {
+  flex-wrap: wrap;
+  gap: 4px 7px;
+  margin-bottom: 6px;
+}
+.message.assistant .message-label .history-label {min-width: 0; overflow-wrap: anywhere}
+.message.user .user-body {min-width: 0; max-width: min(88%, 590px)}
+:root .message.user .bubble {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+  padding: 8px 12px;
+  border-radius: 14px 14px 5px 14px;
+  white-space: normal;
+}
+.user-text {min-width: 0; overflow-wrap: anywhere; white-space: pre-wrap}
+.message-content {line-height: 1.72}
+.message-content > .cx-md {line-height: inherit}
+.message-state {padding-top: 6px; white-space: pre-wrap}
+:root .message-state.error {color: var(--danger-fg)}
 .message-actions {min-width: 0; column-gap: 4px; row-gap: 3px}
+.message.assistant .message-actions {margin-top: 8px}
 .message-actions .icon-btn {width: 28px; height: 27px}
 .message-actions .version-controls {flex-wrap: nowrap; flex: none; gap: 1px}
 .version-count {font-variant-numeric: tabular-nums}
@@ -30,7 +48,8 @@
   gap: 10px;
   color: var(--muted);
   margin: 2px 0 20px;
-  font-size: .78rem;
+  font-size: var(--type-caption);
+  line-height: 18px;
   font-variant-numeric: tabular-nums;
 }
 .thread-date::before, .thread-date::after {

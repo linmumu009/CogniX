@@ -18,6 +18,7 @@
   function clear() {
     const old = session;
     session = null;
+    CognixApproval.clearTemporary();
     input.value = '';
     messages.replaceChildren();node('temporaryRoute').replaceChildren();status.textContent = '';
     if (old?.active) closing = window.cognix.temporary.stop().catch(error => notice(error.message));
@@ -28,7 +29,7 @@
   }
   function refresh() {
     if (!session) return;
-    CognixApproval.temporary(session.harness?.value);
+    CognixApproval.temporary(session,refresh);
     const busy = Boolean(session.active);
     send.textContent = busy ? t('停止','Stop') : t('发送','Send');
     send.disabled = busy ? session.stopping : !input.value.trim() || !session.model?.value;
@@ -142,17 +143,20 @@
     const text = input.value.trim();
     if (!text || !current.connection || !current.model.value) return;
     const prompt = turnPrompt(text,[],recentExchanges(current.history));
+    const {mode:approvalMode,invalid:approvalInvalid} = CognixApproval.temporaryMode(current);
+    if (approvalInvalid) {status.textContent = CognixApproval.invalidMessage();return;}
+    CognixApproval.clearTemporary();
     const id = uid(), reply = {role:'assistant',harness:current.harness.value,text:'',status:'pending'};
     current.history.push({role:'user',text},reply);
     append('user',text);
-    current.active = {id,reply,body:append('assistant','')};
+    current.active = {id,reply,approvalMode,body:append('assistant','')};
     input.value='';status.textContent=t('正在生成…','Generating…');refresh();
     try {
       await closing;
       if (session !== current || current.stopping || !current.active) {
         event({type:'cancelled',runId:id});return;
       }
-      await window.cognix.temporary.start({runId:id,harness:current.harness.value,prompt,
+      await window.cognix.temporary.start({runId:id,harness:current.harness.value,prompt,approvalMode,
         providerId:current.connection.id,providerRevision:current.connection.revision,model:current.model.value});
     } catch (error) {event({type:'error',message:error.message,runId:id});}
   }

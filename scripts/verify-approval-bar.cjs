@@ -2,47 +2,71 @@
 
 const assert = require('node:assert/strict');
 const fs = require('node:fs/promises');
-const os = require('node:os');
 const path = require('node:path');
 const {createRequire} = require('node:module');
 const {taskProvider} = require('./task-provider-fixture.cjs');
+const {startProviderFixture} = require('./provider-fixture.cjs');
+const {providerProfile} = require('../desktop/provider-runtime.cjs');
 const root = path.resolve(__dirname,'..');
 const load = createRequire(path.resolve(process.env.COGNIX_PLAYWRIGHT_ROOT || root,'package.json'));
 const {_electron} = load('playwright');
 const {expect} = load('playwright/test');
 
 async function verify() {
-  const temp = await fs.realpath(os.tmpdir());
+  const temp = path.join(root,'build','ui-refinement-0.26','10');
+  await fs.mkdir(temp,{recursive:true});
   const profile = await fs.mkdtemp(path.join(temp,'cognix-approval-'));
   const visual = process.argv.includes('--visual');
-  let app,win,gateway;
+  let app,win,gateway,qwen;
   try {
     gateway = await taskProvider();
     const codexHome = path.join(profile,'codex-home');
+    const workspace = path.join(profile,'approval-workspace');
     await fs.mkdir(codexHome);
+    await fs.mkdir(workspace);
+    const qwenFilename = path.join(workspace,'no-plan-write.txt');
+    let qwenAttempted = false;
+    qwen = await startProviderFixture('openai-chat',undefined,undefined,'QWEN_PLAN_FINISHED',{},payload => {
+      if (qwenAttempted || !payload.messages.some(row=>row.role === 'user' && JSON.stringify(row).includes('VERIFY_QWEN_PLAN'))) return;
+      qwenAttempted = true;
+      return {name:'write_file',args:{file_path:qwenFilename,content:'UNEXPECTED_PLAN_WRITE'}};
+    });
     await fs.writeFile(path.join(profile,'desktop-navigation.json'), JSON.stringify({
       firstConnectionConfigured:true,language:'zh-CN',theme:'dark',tray:false,hotkey:'',pet:false,
     }));
+    await fs.writeFile(path.join(profile,'conversations.json'),JSON.stringify({version:2,selected:'approval-qa',
+      chats:[{id:'approval-qa',title:'审批验收',scene:'codex',harness:'codex',cwd:workspace,updated:1,messages:[],draft:''}]}));
+    await fs.writeFile(path.join(profile,'approved-folders.json'),JSON.stringify([workspace]));
     const exe = process.env.COGNIX_REVIEW_EXE;
-    app = await _electron.launch({executablePath:exe || path.join(root,'build','electron-45.6.0','electron.exe'),
-      args:[...(exe ? [] : [root]),'--headless','--user-data-dir='+profile],timeout:45000,env:{...process.env,CODEX_HOME:codexHome}});
-    const page = await app.firstWindow();
+    const launch = () => _electron.launch({executablePath:exe || process.env.COGNIX_TEST_ELECTRON_EXE ||
+      path.join(root,'build','electron-45.6.0','electron.exe'),
+      args:[...(exe ? [] : [root]),'--headless','--force-device-scale-factor=1.25','--user-data-dir='+profile],timeout:45000,
+      env:{...process.env,HOME:profile,USERPROFILE:profile,CODEX_HOME:codexHome,QWEN_HOME:profile,
+        GEMINI_CLI_HOME:profile,STEP_CODING_AGENT_DIR:profile,NO_PROXY:'127.0.0.1,localhost,::1',
+        HTTP_PROXY:'http://127.0.0.1:1',HTTPS_PROXY:'http://127.0.0.1:1'}});
+    app = await launch();
+    let page = await app.firstWindow();
     const errors = [];
     page.on('pageerror',error => errors.push(error.message));
     win = await app.browserWindow(page);
     const resize = (width,height) => win.evaluate((w,[width,height]) => w.setContentSize(width,height),[width,height]);
-    const screenshot = async name => {
+    const screenshot = async (name,target = page) => {
       if (!visual) return;
-      const out = path.join(root,'build','ui-next-review','approval');
+      const out = path.join(root,'build','ui-refinement-0.26','10');
       await fs.mkdir(out,{recursive:true});
-      await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
-      await win.evaluate(async (w,file) => {
-        const frame = await w.webContents.capturePage(undefined,{stayHidden:true,stayAwake:true});
-        if (frame.isEmpty()) throw new Error('Empty window capture');
-        await process.getBuiltinModule('node:fs/promises').writeFile(file,frame.toPNG());
-      },path.join(out,name+'.png'));
+      await target.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+      const captureWindow = target === page ? win : await app.browserWindow(target);
+      try {
+        await captureWindow.evaluate(async (w,file) => {
+          const frame = await w.webContents.capturePage(undefined,{stayHidden:true,stayAwake:true});
+          if (frame.isEmpty()) throw new Error('Empty window capture');
+          await process.getBuiltinModule('node:fs/promises').writeFile(file,frame.toPNG());
+        },path.join(out,name+'.png'));
+      } finally {
+        if (captureWindow !== win) await captureWindow.dispose();
+      }
     };
-    await resize(1260,820);
+    await resize(1240,820);
     await expect(page.locator('#startup')).toBeHidden({timeout:30000});
     const trigger = page.locator('#composerApproval'), modal = page.locator('#modal');
     for (const [agent,policy,detail] of [
@@ -54,7 +78,9 @@ async function verify() {
       await expect(trigger).toHaveAccessibleName('操作批准 · '+agent+' · '+policy,{timeout:30000});
       await trigger.press('Enter');
       await expect(modal.locator('.approval-detail')).toContainText(detail);
-      if (agent === 'Codex') await screenshot('codex-dark-policy');
+      const options = modal.locator('.approval-option');
+      await expect(options).toHaveCount({'Codex':3,'Gemini CLI':3,'Qwen Code':5,'Step Code':3}[agent]);
+      if (agent === 'Codex') await screenshot('codex-dark-options');
       await page.keyboard.press('Escape');
       await expect(trigger).toBeFocused();
     }
@@ -66,6 +92,14 @@ async function verify() {
     await expect(trigger).toHaveAccessibleName(/不追加授权/);
     await trigger.click();
     await expect(modal.locator('.approval-detail')).toContainText('取消该请求');
+    await expect(modal.getByRole('button',{name:/自动批准编辑/})).toBeVisible();
+    await screenshot('gemini-attachment-options');
+    await modal.getByRole('button',{name:/自动批准编辑/}).click();
+    await expect(trigger).toHaveAccessibleName(/自动批准编辑/);
+    await page.getByRole('button',{name:'移除 original.pdf'}).click();
+    await expect(trigger).toHaveAccessibleName(/CLI 配置/);
+    await page.locator('#pdfInput').setInputFiles({name:'original.pdf',mimeType:'application/pdf',
+      buffer:Buffer.from(require('./attachment-fixtures.cjs').blankPdf(),'base64')});
     await page.keyboard.press('Escape');
 
     await win.evaluate(w => w.setMinimumSize(300,300));
@@ -90,23 +124,45 @@ async function verify() {
     await page.keyboard.press('Shift+F6');
     await expect(page.locator('#prompt')).toBeFocused();
 
-    await resize(1260,820);
+    await resize(1240,820);
     await page.evaluate(draft => window.cognix.providers.save(draft),{id:'approval-test',name:'Approval test',
       protocol:'openai-responses',baseUrl:gateway.baseUrl,apiKey:gateway.apiKey,models:[{id:gateway.model}]});
+    const qwenProvider = await page.evaluate(draft => window.cognix.providers.save(draft),{id:'approval-qwen',name:'Qwen approval test',
+      protocol:'openai-chat',baseUrl:qwen.baseUrl,apiKey:qwen.apiKey,models:[{id:qwen.model}]});
+    // Deliberately give just this disposable connection a more permissive
+    // default so falling back from plan mode would actually write the marker.
+    const {directory:qwenHome} = providerProfile({providerDirectory:path.join(profile,'provider-sessions')},'qwen',qwen.model,
+      {...qwenProvider,id:'approval-qwen',protocol:'openai-chat',baseUrl:qwen.baseUrl});
+    await fs.mkdir(qwenHome,{recursive:true});
+    await fs.writeFile(path.join(qwenHome,'settings.json'),JSON.stringify({tools:{approvalMode:'auto-edit'}}));
     await page.locator('#newTemporaryChat').click();
     const temporary = page.locator('#temporaryApproval');
     await page.locator('#temporaryHarness').selectOption('codex');
     await expect(temporary).toHaveAccessibleName(/只读/);
     await temporary.press('Enter');
     await expect(modal.locator('.approval-detail')).toContainText('只读沙箱');
+    await expect(modal.locator('.approval-option')).toHaveCount(0);
     await page.keyboard.press('Escape');
     await expect(temporary).toBeFocused();
     await page.locator('#temporaryHarness').selectOption('stepcode');
     await expect(temporary).toHaveAccessibleName(/临时会话/);
     await temporary.press('Enter');
     await expect(modal.locator('.approval-detail')).toContainText('独立配置');
+    await expect(modal.getByRole('button',{name:/工具确认/})).toBeVisible();
     await screenshot('temporary-step');
-    await page.keyboard.press('Escape');
+    await modal.getByRole('button',{name:/工具确认/}).click();
+    await expect(temporary).toHaveAccessibleName(/工具确认/);
+    await page.locator('#endTemporary').click();
+    await page.locator('#newTemporaryChat').click();
+    await page.locator('#temporaryHarness').selectOption('stepcode');
+    await page.locator('#temporaryProvider').selectOption('approval-qwen');
+    await expect(temporary).toHaveAccessibleName(/临时会话/);
+    await temporary.click();
+    await modal.getByRole('button',{name:/工具确认/}).click();
+    await expect(temporary).toHaveAccessibleName(/工具确认/);
+    await page.locator('#temporaryPrompt').fill('Verify the reopened temporary session.');
+    await page.locator('#temporarySend').click();
+    await expect(page.locator('#temporaryStatus')).toContainText('回复已完成',{timeout:45000});
     await page.locator('#endTemporary').click();
     await page.getByRole('button',{name:'移除 original.pdf'}).click();
     await expect(trigger).toHaveAccessibleName(/CLI 配置/);
@@ -126,14 +182,124 @@ async function verify() {
     const deny = page.locator('#taskDialog').getByRole('button',{name:'拒绝本次'});
     await deny.click();
     await expect.poll(() => gateway.calls.at(-1)?.outputs.at(-1)?.output,{timeout:30000}).toMatch(/rejected by user/i);
+    const idle = () => expect(page.locator('#composer')).toHaveAttribute('data-running','false',{timeout:45000});
+    await idle();
+    if (await page.locator('#taskDialog').isVisible()) await page.keyboard.press('Escape');
+    const selectNever = async () => {
+      await trigger.click();
+      await modal.getByRole('button',{name:/禁止追加批准/}).click();
+      await expect(trigger).toHaveAccessibleName(/禁止追加批准/);
+    };
+    // Opening and dismissing the menu does not apply a choice.
+    await trigger.click();
+    await page.keyboard.press('Escape');
+    await expect(trigger).toHaveAccessibleName(/按需批准/);
+    await selectNever();
+    await page.locator('#prompt').fill('TASKCASE_NEVER');
+    await page.locator('#send').click();
+    await expect.poll(() => gateway.calls.filter(row=>row.scenario==='NEVER').at(-1)?.outputs.at(-1)?.output,
+      {timeout:30000}).toMatch(/approval policy|never|reject/i);
+    await assert.rejects(fs.access(path.join(workspace,'cognix-approval-test.txt')),{code:'ENOENT'});
+    await idle();
+    await expect(trigger).toHaveAccessibleName(/按需批准/);
+    await page.locator('#prompt').fill('TASKCASE_ALLOW');
+    await page.locator('#send').click();
+    await expect.poll(() => gateway.counts.get('ALLOW'),{timeout:30000}).toBe(2);
+    gateway.release('ALLOW');
+    await expect(page.locator('#turnProgress')).toContainText('待处理',{timeout:45000});
+    await trigger.click();
+    await expect(modal.locator('.approval-option')).toHaveCount(0);
+    await expect(modal).toContainText('已锁定');
+    await modal.getByRole('button',{name:'查看本轮请求'}).click();
+    await page.locator('#taskDialog').getByRole('button',{name:'允许本次'}).click();
+    await expect.poll(() => gateway.calls.filter(row=>row.scenario==='ALLOW').at(-1)?.outputs.at(-1)?.output,
+      {timeout:30000}).toMatch(/COGNIX_SAFE_APPROVAL/);
+    assert.match(await fs.readFile(path.join(workspace,'cognix-approval-test.txt'),'utf8'),/COGNIX_SAFE_APPROVAL/);
+    await idle();
+    if (await page.locator('#taskDialog').isVisible()) await page.keyboard.press('Escape');
+    await selectNever();
+    await page.locator('#prompt').fill('TASKCASE_CANCEL');
+    await page.locator('#send').click();
+    await expect.poll(() => gateway.counts.get('CANCEL'),{timeout:30000}).toBe(1);
+    await trigger.click();
+    await expect(modal.locator('.approval-option')).toHaveCount(0);
+    await expect(modal).toContainText('禁止追加批准');
+    await screenshot('codex-running-locked');
+    await page.keyboard.press('Escape');
+    const peerOpening = app.waitForEvent('window');
+    await page.evaluate(() => window.cognix.desktop.action({type:'window',chatId:selected().id}));
+    const peer = await peerOpening;
+    await expect(peer.locator('#composerApproval')).toHaveAccessibleName(/禁止追加批准/,{timeout:30000});
+    await peer.locator('#composerApproval').click();
+    await expect(peer.locator('#modal .approval-option')).toHaveCount(0);
+    await expect(peer.locator('#modal')).toContainText('已锁定');
+    await screenshot('codex-peer-locked',peer);
+    await peer.evaluate(() => {delete activeIn(selected().id).reply.runApprovalMode;syncSend();});
+    await expect(peer.locator('#composerApproval')).toHaveAccessibleName(/方式未记录/);
+    await peer.keyboard.press('Escape');
+    await page.locator('#send').click();
+    await idle();
+    await expect(trigger).toHaveAccessibleName(/按需批准/);
+    await selectNever();
+    await win.dispose();
+    win = null;
+    await app.close();
+    app = await launch();
+    page = await app.firstWindow();
+    win = await app.browserWindow(page);
+    await resize(1240,820);
+    page.on('pageerror',error => errors.push(error.message));
+    await expect(page.locator('#composerApproval')).toHaveAccessibleName(/按需批准/,{timeout:30000});
+    const currentTrigger = page.locator('#composerApproval');
+    const choosePlan = async () => {
+      await currentTrigger.click();
+      await page.locator('#modal').getByRole('button',{name:/计划模式/}).click();
+      await expect(currentTrigger).toHaveAccessibleName(/计划模式/);
+    };
+    await page.evaluate(async ({workspace,model}) => {
+      await refreshProviderConnections();
+      const connection = chatConnection('approval-qwen');
+      const route = {cwd:workspace,harness:'qwen',model,providerId:connection.id,providerRevision:connection.revision};
+      for (const title of ['QA Qwen A','QA Qwen B']) state.chats.unshift({...createChat(route),title});
+      openChat(state.chats.find(chat=>chat.title==='QA Qwen A').id);
+      await save(true);
+    },{workspace,model:qwen.model});
+    await choosePlan();
+    await page.evaluate(() => openChat(state.chats.find(chat=>chat.title==='QA Qwen B').id));
+    await expect(currentTrigger).toHaveAccessibleName(/CLI 配置/);
+    await choosePlan();
+    const qwenBefore = qwen.requests.length;
+    await page.evaluate(() => {
+      window.approvalVerifiedQwen = availability.get('qwen');
+      availability.set('qwen',{...window.approvalVerifiedQwen,versionVerified:false,approvalModes:undefined});
+      syncSend();
+    });
+    await expect(currentTrigger).toHaveAccessibleName(/已失效/);
+    await page.locator('#prompt').fill('VERIFY_QWEN_PLAN');
+    await page.locator('#send').click();
+    await expect(currentTrigger).toHaveAccessibleName(/已失效/);
+    assert.equal(qwen.requests.length,qwenBefore);
+    await currentTrigger.click();
+    await expect(page.locator('#modal').getByRole('button',{name:/沿用当前通道/})).toBeVisible();
+    await screenshot('qwen-mode-unavailable');
+    await page.keyboard.press('Escape');
+    await page.evaluate(() => {availability.set('qwen',window.approvalVerifiedQwen);syncSend();});
+    await expect(currentTrigger).toHaveAccessibleName(/计划模式/);
+    await page.locator('#send').click();
+    await expect.poll(() => qwen.requests.at(-1)?.messages.findLast(row=>row.role==='tool')?.content,
+      {timeout:45000}).toEqual(expect.arrayContaining([expect.objectContaining({text:expect.stringMatching(/declined|deny|plan mode/i)})]));
+    assert.equal(qwenAttempted,true);
+    await assert.rejects(fs.access(qwenFilename),{code:'ENOENT'});
     assert.deepEqual(errors,[]);
-    console.log('PASS: four bundled harnesses, original media, temporary sessions, keyboard focus, narrow window and real Codex denial');
+    assert.deepEqual(gateway.errors,[]);
+    console.log('PASS: four bundled harnesses, attachments, temporary reopen, keyboard, narrow window, real Codex allow/deny, shared active mode, cancellation, restart, Qwen chat switch and invalidation.');
   } finally {
     await win?.dispose();
     await app?.close();
     await gateway?.close();
+    await qwen?.close();
     if (path.dirname(profile) === temp && path.basename(profile).startsWith('cognix-approval-'))
-      await fs.rm(profile,{recursive:true,force:true,maxRetries:5});
+      await fs.rm(profile,{recursive:true,force:true,maxRetries:5}).catch(error=>console.error('Temporary profile cleanup:',error.message));
   }
 }
 verify().catch(error => {console.error(error);process.exitCode=1;});

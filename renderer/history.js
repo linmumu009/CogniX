@@ -337,7 +337,30 @@
       const current = state.projectCatalog.projects.find(entry => entry.id === project.id);
       if (!current) return;
       const pinned = !current.pinned;
+      const returnTo = () => {
+        const trigger = findKey(key);
+        return (anchor === menu ? trigger?.nextElementSibling : trigger) || selectedControl();
+      };
+      const reportError = error => notice(String(error?.message || error).replace(/^Error invoking remote method '[^']+': (Error: )?/, ''));
       CognixSurfaces.open(anchor,uiText('项目操作','Project actions'),[{
+        label:uiText('编辑项目','Edit project'),icon:'edit',
+        action:() => {
+          const editor = CognixProjects.edit(current,snapshot => {
+            state.projectCatalog = snapshot;
+            render();
+            $('announcer').textContent = uiText('已保存项目设置。');
+          });
+          editor.addEventListener('close',() => {
+            const control = returnTo();
+            control?.focus({preventScroll:true});
+            scrollWithinList(control);
+          },{once:true});
+        },
+      },{
+        label:uiText('在资源管理器中打开目录','Open folder in File Explorer'),icon:'folder',
+        disabled:!current.directory,
+        action:() => api.projectOpenDirectory(current.id).catch(reportError),
+      },{
         label:pinned ? uiText('置顶项目','Pin project') : uiText('取消置顶项目','Unpin project'),icon:'pin',
         action:async () => {
           try {
@@ -347,15 +370,14 @@
               treeView(selected()?.projectId).pinned = true;
             } else treeView(selected()?.projectId).projects = true;
             renderSidebar();
+            const control = returnTo();
+            if (control === document.activeElement) scrollWithinList(control);
             $('announcer').textContent = pinned ? uiText('已置顶项目。','Project pinned.') : uiText('已取消置顶项目。','Project unpinned.');
           } catch (error) {
-            notice(String(error?.message || error));
+            reportError(error);
           }
         },
-      }],{point,returnTo:() => {
-        const trigger = findKey(key);
-        return anchor === menu ? trigger?.nextElementSibling || selectedControl() : trigger || selectedControl();
-      }});
+      }],{point,returnTo});
     }
     const heading = item.trigger.parentElement;
     heading.append(menu);
@@ -601,7 +623,7 @@
   function showActions(chat,anchor,point) {
     if (!chat) return;
     const groups = groupNames(scopedChats(state.chats,chat.projectId)).map(name => ({
-      label:name,disabled:chat.group === name,action:() => moveGroup(chat,name),
+      label:name,current:chat.group === name,disabled:chat.group === name,action:() => moveGroup(chat,name),
     }));
     if (chat.group) groups.push({label:uiText('移出分组'),action:() => moveGroup(chat,'')});
     if (groups.length) groups.push({separator:true});

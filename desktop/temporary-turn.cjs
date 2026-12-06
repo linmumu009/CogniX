@@ -43,8 +43,8 @@ class TemporaryTurns {
     await fs.rm(directory,{recursive:true,force:true,maxRetries:6,retryDelay:100});
   }
   async start(owner,input) {
-    const {runId,harness,providerId,providerRevision,model,prompt} = input || {};
-    const request = {runId,harness,providerId,providerRevision,model,prompt};
+    const {runId,harness,providerId,providerRevision,model,prompt,approvalMode} = input || {};
+    const request = {runId,harness,providerId,providerRevision,model,prompt,approvalMode};
     validateRun(request);
     if (!providerId || !model) throw new Error('临时聊天需要选择已配置的模型供应商或 ChatGPT 账号。');
     if (this.runs.has(owner)) throw new Error('请等待当前临时回复结束。');

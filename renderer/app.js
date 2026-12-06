@@ -274,17 +274,20 @@ function renderSidebar() {
 function rememberMessageFocus() {
   const focus = document.activeElement, row = focus?.closest('#messages .message');
   if (!row) return null;
-  const action = focus.matches('button,a[href]') ? focus : null;
+  const action = focus.matches('button,a[href],summary') ? focus : null;
   return {id:row.id,name:action && (action.getAttribute('aria-label') || action.textContent),
-    runFold:focus.matches('.run-fold-toggle')};
+    anchor:focus.dataset.answerAnchor, runFold:focus.matches('.run-fold-toggle'),
+    runSummary:focus.matches('.run-summary-trigger')};
 }
 function restoreMessageFocus(saved) {
   if (!saved || document.activeElement !== document.body) return;
   const row = document.getElementById(saved.id);
   if (!row) return;
-  const action = saved.name && [...row.querySelectorAll('button:not(:disabled),a[href]')].find(el =>
-    (el.getAttribute('aria-label') || el.textContent) === saved.name);
-  (action || (saved.runFold && row.querySelector('.run-fold-toggle')) || row).focus({preventScroll:true});
+  const action = [...row.querySelectorAll('button:not(:disabled),a[href],summary')].find(el =>
+    saved.anchor ? el.dataset.answerAnchor === saved.anchor :
+      saved.name && (el.getAttribute('aria-label') || el.textContent) === saved.name);
+  (action || (saved.runFold && row.querySelector('.run-fold-toggle')) ||
+    (saved.runSummary && row.querySelector('.run-summary-trigger')) || row).focus({preventScroll:true});
 }
 function announceReply(reply) {
   $('announcer').textContent = reply.status === 'done' ?
@@ -315,8 +318,11 @@ function renderMessages() {
     row.tabIndex = -1;
     if (m.role === 'user') {
       row.setAttribute('aria-label',uiText('你')); const body = element('div','user-body');
-      body.append(element('div','bubble',m.text));
-      if (m.files?.length) body.append(sentMaterials(chat,m));
+      const bubble = element('div','bubble');
+      if (m.files?.length) bubble.append(sentMaterials(chat,m));
+      if (m.text) bubble.append(element('div','user-text',m.text));
+      bubble.hidden = !bubble.childElementCount;
+      body.append(bubble);
       if (!m.inherited) {
         const actions = element('div','message-actions');
         const imageReply = path.find(reply => reply.parentId === m.id && window.CognixMediaImages?.isResult(reply));
@@ -337,7 +343,8 @@ function renderMessages() {
       const content = element('div','message-content'), status = element('div','message-state');
       content.id = row.id+'-reply'; status.id = row.id+'-state';
       row.setAttribute('aria-describedby',content.id+' '+status.id);
-      row.append(label,element('div','run-activity'),content,status,element('div','message-actions'));
+      row.append(label,element('div','run-activity'),content,status,element('div','message-changes'),
+        element('div','message-sources'),element('div','message-actions'));
       updateAssistant(row,chat,m);
     }
     box.append(row);
@@ -385,21 +392,26 @@ function addVersionControls(actions,chat,message) {
 function updateAssistant(row,chat,m) {
   const bookmark = row.contains(document.activeElement) ? rememberMessageFocus() : null;
   const content = row.querySelector('.message-content'), status = row.querySelector('.message-state');
+  const sources = row.querySelector('.message-sources');
   const actions = row.querySelector('.message-actions');
   if (m.research) window.CognixResearch.updateReport(m);
   row.dataset.state = m.status || '';
   content.classList.toggle('live',m.status === 'pending');
-  if (m.status === 'pending' || !window.CognixMarkdown) content.textContent = m.text;
-  else window.CognixAnswerResults.render(content,chat,m);
+  if (m.status === 'pending' || !window.CognixMarkdown) {
+    if (content.textContent !== m.text) content.textContent = m.text;
+    sources.replaceChildren();
+  } else window.CognixAnswerResults.render(content,chat,m,sources);
   if (window.CognixMediaImages?.isResult(m)) window.CognixMediaImages.renderResult(content,chat,m);
+  content.hidden = !m.text && !content.childElementCount;
   const runtimeNote = m.note || (m.status === 'pending' && !m.text ? uiText('正在等待回复…'):'');
   status.textContent = [m.contextNote,runtimeNote,m.artifactNote].filter(Boolean).join(' · ');
   status.classList.toggle('error',m.status === 'error');
   status.hidden = !status.textContent;
   CognixTasks.renderActivity(row.querySelector('.run-activity'),chat,m);
+  CognixTasks.renderChanges(row.querySelector('.message-changes'),chat,m);
   if (m.status === 'pending') {
     const key = JSON.stringify([m.research?.mode,document.documentElement.lang]);
-    if (actions.dataset.pendingKey === key) return;
+    if (actions.dataset.pendingKey === key) {restoreMessageFocus(bookmark);return;}
     actions.dataset.pendingKey = key;
   } else delete actions.dataset.pendingKey;
   actions.replaceChildren();
@@ -412,7 +424,6 @@ function updateAssistant(row,chat,m) {
     catch {notice(uiText('无法访问剪贴板，请选中文字后复制。'),{tone:'error'});}
   }));
   if (m.status === 'pending') {restoreMessageFocus(bookmark);return;}
-  if (m.reviewId) actions.append(messageAction(uiText('审阅本轮改动'),() => window.CognixWorkspace.open('review',m.reviewId)));
   if (!m.inherited) {
     const question = chat.messages.find(message => message.id === m.parentId);
     if (question?.role === 'user') actions.append(messageAction(uiText('重试回复'),() =>
@@ -443,7 +454,7 @@ function syncSend() {
   const running = activeIn(c.id);
   $('composer').dataset.running = String(Boolean(running));
   const materials = permittedContextFiles(files(c),c);
-  CognixApproval.composer(c,materials,running);
+  CognixApproval.composer(c,materials,running,reservations.has(c.id));
   const blockedImage = materials.some(f => f.kind === 'image' || f.kind === 'document') && !deliveryFor(c,materials).allowed;
   const sendButton = $('send');
   const stopping = Boolean(running && stoppingRuns.has(running.id));
@@ -1014,7 +1025,7 @@ function onEvent(e) {
     if (Array.isArray(e.artifacts) && e.artifacts.length) m.artifacts = e.artifacts;
     if (e.artifactNote) m.artifactNote = e.artifactNote;
     if (e.reviewId) m.reviewId = e.reviewId;
-    m.status = e.type; delete m.pendingRunId;
+    m.status = e.type; delete m.pendingRunId; delete m.runApprovalMode;
     runningTurns.delete(e.runId);stoppingRuns.delete(e.runId);
     if ((e.type === 'done' || e.sessionResumable === true) && (e.sessionId || current.sessionId)) m.sessionId = e.sessionId || current.sessionId;
     m.note = e.type === 'cancelled' ? '已停止生成。' : e.type === 'error' ? (e.message || '运行失败。') :
@@ -1049,7 +1060,7 @@ async function send() {
   const attachments = files(c), text = c.draft.trim();
   if (jobsFor(c).length) {notice('请等待材料导入完成，或移除失败的项目。');return;}
   if (!text && !attachments.length) return;
-  return startTurn(c,{text,attachments,previousId:c.headId,fromComposer:$('composer').contains(document.activeElement)});
+  return startTurn(c,{text,attachments,previousId:c.headId,directSend:true,fromComposer:$('composer').contains(document.activeElement)});
 }
 
 async function stopTurn(runId,replyId) {
@@ -1065,7 +1076,7 @@ function startQueuedTurn(chat,reply,onError = notice) {
   return startTurn(chat,{text:reply.queuedFollowup.text,attachments:[],previousId:reply.id,queueId:reply.queuedFollowup.id,onError});
 }
 
-async function startTurn(c,{text,attachments,previousId,retryQuestion,replay = false,previousAssistant,queueId,scheduledRunId,researchChoice,fromComposer,onError = notice}) {
+async function startTurn(c,{text,attachments,previousId,retryQuestion,replay = false,previousAssistant,queueId,scheduledRunId,researchChoice,directSend,fromComposer,onError = notice}) {
   if (reservations.has(c.id) || activeIn(c.id) || (!queueId && !scheduledRunId && c !== selected())) return;
   if (window.CognixPrivacy?.settings.historyEnabled === false) {
     onError(uiText('历史记录已关闭。可在临时聊天中提问。','History is off. Use Temporary Chat to send a message.'));return;
@@ -1092,6 +1103,8 @@ async function startTurn(c,{text,attachments,previousId,retryQuestion,replay = f
   }
   if (attachments.some(f => f.unavailable)) {onError('本机缺少这轮附件快照，请重新添加原文件后发送。');return;}
   const images = attachments.filter(f => f.kind === 'image' || f.kind === 'document');
+  const {mode:approvalMode,invalid:approvalInvalid} = directSend ? CognixApproval.composerMode(c,attachments) : {};
+  if (approvalInvalid) {onError(CognixApproval.invalidMessage());return;}
   const delivery = images.length && deliveryFor(c,images);
   if (delivery && !delivery.allowed) {onError(delivery.note);return;}
   if (availability.get(c.harness)?.available === false) {
@@ -1177,7 +1190,9 @@ async function startTurn(c,{text,attachments,previousId,retryQuestion,replay = f
   } finally {reservations.delete(c.id);syncSend();}
   if (!c.messages.length && c.title === '新对话') c.title = (text || attachments[0].name).replace(/\s+/g,' ').slice(0,40);
   reply.pendingRunId = id;
+  reply.runApprovalMode = approvalMode || 'channel';
   if (c === selected()) $('announcer').textContent = '';
+  if (approvalMode) CognixApproval.consumeComposer(c,attachments,approvalMode);
   runningTurns.set(id,{id,chatId:c.id,reply,sessionId});
   if (c.archived) {
     window.CognixHistory.setArchived(c,false);
@@ -1210,6 +1225,7 @@ async function startTurn(c,{text,attachments,previousId,retryQuestion,replay = f
     if (restoreInput) $('prompt').focus({preventScroll:true});
   } else {renderSidebar();CognixTasks.sync();}
   const request = {runId:id,chatId:c.id,harness:c.harness,prompt};
+  if (approvalMode) request.approvalMode = approvalMode;
   if (c.harness === 'codex') {
     if (research.mode !== 'native') request.researchMode = research.mode === 'off' ? 'disabled' : 'live';
     if (research.browserTool) request.browserTool = research.browserTool;
@@ -1407,7 +1423,8 @@ function wire() {
   });
   window.CognixHome.wire();
   document.addEventListener('keydown',e=>{
-    if (!ready || e.defaultPrevented || document.querySelector('dialog[open]') || e.isComposing) return;
+    if (!ready || e.defaultPrevented || e.isComposing || e.keyCode === 229 ||
+        (composingChatId && e.target === prompt) || document.querySelector('dialog[open]')) return;
     if (e.key === 'F6' && !e.altKey && !e.ctrlKey && !e.metaKey) {
       e.preventDefault();
       if (e.shiftKey) $('prompt').focus(); else readLatestReply();

@@ -12,15 +12,21 @@
 
   function place(panel,box) {
     const {clientWidth:width,clientHeight:height} = document.documentElement;
-    const w = panel.offsetWidth, h = panel.offsetHeight;
-    const preferred = box.left;
-    const fallback = box.right - w;
-    const left = preferred + w <= width - inset ? preferred : fallback;
-    const below = box.bottom + gap, above = box.top - h - gap;
-    const top = below + h <= height - inset || above < inset ? below : above;
+    const w = panel.offsetWidth;
+    const left = box.left + w <= width - inset ? box.left : box.right - w;
+    const below = box.bottom + gap, above = box.top - gap;
+    const roomBelow = height - inset - below, roomAbove = above - inset;
+    // Read the content height even when a previous placement capped the menu.
+    const needed = panel.scrollHeight + panel.offsetHeight - panel.clientHeight;
+    const opensBelow = needed <= roomBelow || needed > roomAbove && roomBelow >= roomAbove;
+    const room = opensBelow ? roomBelow : roomAbove;
+    const fitsByAnchor = room >= Math.min(needed, 48);
+    if (panel.classList.contains('surface-menu') && fitsByAnchor) panel.style.maxHeight = room+'px';
+    else panel.style.removeProperty('max-height');
+    const h = panel.offsetHeight;
     panel.style.left = clamp(left,inset,width-w-inset)+'px';
-    panel.style.top = clamp(top,inset,height-h-inset)+'px';
-    panel.dataset.placement = top === below ? 'below' : 'above';
+    panel.style.top = clamp(opensBelow ? below : above-h,inset,height-h-inset)+'px';
+    panel.dataset.placement = opensBelow ? 'below' : 'above';
   }
 
   function placeChild() {
@@ -64,11 +70,13 @@
     active = null;
     panel.hidePopover();
     panel.remove();
-    anchor.setAttribute('aria-expanded','false');
-    if (restore) {
+    if (anchor.getAttribute('aria-haspopup') === 'menu') anchor.setAttribute('aria-expanded','false');
+    const restoreFocus = () => {
       const target = usable(anchor) ? anchor : returnTo?.();
       if (usable(target)) target.focus({preventScroll:true});
-    }
+    };
+    if (restore) restoreFocus();
+    return restoreFocus;
   }
 
   function enabled(panel) {return [...panel.querySelectorAll('button:not(:disabled)')];}
@@ -124,6 +132,7 @@
       row.setAttribute('role','menuitem');
       row.tabIndex = -1;
       row.disabled = Boolean(entry.disabled);
+      if (entry.current) row.setAttribute('aria-current','true');
       if (entry.danger) row.dataset.danger = '';
       if (entry.children) {
         row.setAttribute('aria-haspopup','menu');
@@ -146,7 +155,7 @@
     if (same || !usable(anchor)) return;
     const panel = menuPanel('workspaceMenu',label);
     active = {panel,anchor,point,returnTo};
-    anchor.setAttribute('aria-expanded','true');
+    if (anchor.getAttribute('aria-haspopup') === 'menu') anchor.setAttribute('aria-expanded','true');
     build(panel,entries);
     document.body.append(panel);
     panel.showPopover();
@@ -212,6 +221,7 @@
   }
 
   function wire() {
+    let restoreAfterClick;
     document.addEventListener('keydown',event => {
       if (menuKeys(event)) {event.stopPropagation();return;}
       if (event.key === 'Escape' && tipAnchor) {
@@ -222,8 +232,16 @@
     },true);
     document.addEventListener('pointerdown',event => {
       hideTip();
+      restoreAfterClick = null;
       if (active && ![active.anchor,active.panel,active.child?.panel].some(node => node?.contains(event.target)))
-        dismiss(false);
+        restoreAfterClick = dismiss(false);
+    },true);
+    document.addEventListener('click',() => {
+      const restore = restoreAfterClick;
+      restoreAfterClick = null;
+      if (restore) queueMicrotask(() => {
+        if (document.activeElement === document.body && !active && !document.querySelector('dialog[open]')) restore();
+      });
     },true);
     document.addEventListener('focusin',event => {
       if (active && ![active.anchor,active.panel,active.child?.panel].some(node => node?.contains(event.target)))

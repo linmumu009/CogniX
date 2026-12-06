@@ -22,6 +22,7 @@ function promptBlocks(prompt, attachments) {
 function launchGeminiTurn(paths, request, cwd, emit, attachments, killTree) {
   return launchAcpMediaTurn(paths, request, cwd, emit, attachments, killTree, {
     command:'gemini-acp', label:'Gemini CLI', agentName:'gemini-cli', promptBlocks,
+    approvalMode:mode => mode === 'auto_edit' ? 'autoEdit' : mode,
     validateSession(result,request) {
       const current = result?.models?.currentModelId;
       if (request.model && current && current !== request.model)

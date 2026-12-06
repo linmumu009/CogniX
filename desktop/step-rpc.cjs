@@ -23,6 +23,7 @@ function launchStepTurn(paths, request, cwd, emit, blocks, killTree) {
   const args = ['stepcode-rpc'];
   if (paths.providerProtocol) args.push('--provider-protocol',paths.providerProtocol);
   if (request.model) args.push('--model',request.model);
+  if (request.approvalMode) args.push('--approval-mode',request.approvalMode);
   if (request.reasoningEffort) args.push('--reasoning-effort',request.reasoningEffort);
   if (request.sessionId) args.push('--session',request.sessionId);
   const child = spawn(paths.executable,args,{cwd,env:paths.env,windowsHide:true,

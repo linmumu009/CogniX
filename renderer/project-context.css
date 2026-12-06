@@ -1,4 +1,4 @@
-#pickProjectContext { max-width:100%; overflow-wrap:anywhere; margin-right:12px }
+#pickProjectContext { max-width:100%; overflow-wrap:anywhere; margin:0 }
 .project-context-list { margin:0 0 12px; max-height:46vh; overflow:auto }
 .project-context-row {
   display:grid;

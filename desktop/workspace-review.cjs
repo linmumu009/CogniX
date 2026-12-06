@@ -202,6 +202,10 @@ class WorkspaceReviews {
     const run = this.db.prepare('SELECT * FROM workspace_reviews WHERE id=? AND chat=?').get(op?.runId || '',chatId);
     if (!run) throw new Error('找不到本轮工作区记录。');
     const body = JSON.parse(run.body);
+    if (op.type === 'summary') return {
+      files:body.files.map(({path,reported}) => ({path,reported})),
+      limited:body.limited
+    };
     if (op.type === 'note') {
       const file = body.files.find(file=>file.path === op.path);
       const patch = file?.sections[op.section]?.patch;

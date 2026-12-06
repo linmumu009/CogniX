@@ -1,23 +1,26 @@
 /* Desktop frame and shared controls. Feature panels keep their own layout. */
 body {overflow: hidden}
 :root {
-  --work-hover: #e6ece8;
-  --work-pressed: #d3e3db;
-  --work-quiet: #edf1ee;
-  --work-selected: #dbe9e1;
+  --work-hover: #e6eaef;
+  --work-pressed: #d5dfe8;
+  --work-quiet: #edf0f3;
+  --work-selected: #dde5ed;
+  --work-context: #e8edf2;
   --work-raised: #fff;
   --composer-surface: #fff;
+  --compose-line: transparent;
+  --composer-shadow: 0 1px 3px #202b3a1a, 0 8px 26px #202b3a16;
   --work-field: #fbfcfb;
   --work-field-line: #829189;
   --work-disabled-text: #63706a;
   --work-disabled-fill: #e9eeeb;
   --work-backdrop: #17252058;
-  --work-sidebar-line: #dce1df;
+  --work-sidebar-line: #d9dfe5;
   --work-message: #edf2ef;
   --work-brand-bg: #dcebe4;
   --work-brand-ink: #27624f;
   --work-shadow: 0 1px 2px #17282412, 0 6px 20px #1728240b;
-  --work-dialog-shadow: 0 4px 16px #1728241c, 0 18px 58px #14201d38;
+  --work-dialog-shadow: 0 4px 16px #202b3a24, 0 18px 50px #202b3a36;
   --control-radius: 8px;
   --panel-radius: 16px;
   --space-1: 4px;
@@ -31,15 +34,15 @@ body {overflow: hidden}
   --work-gutter: 32px;
 }
 :root:not([data-color-theme=dark],[data-high-contrast=true]) {
-  --paper: #f9fbfa;
+  --paper: #fafbfd;
   --surface: #fff;
-  --ink: #252d2b;
-  --muted: #54645e;
-  --line: #d5ddda;
+  --ink: #252c34;
+  --muted: #4e5b67;
+  --line: #d8dee5;
   --teal: #28614f;
-  --side: #edf1ef;
-  --side-text: #303b37;
-  --subtle: #eef1f0;
+  --side: #eff2f5;
+  --side-text: #303b45;
+  --subtle: var(--work-quiet);
   --selected: var(--work-selected);
   --focus-ring: #267364;
   --action-bg: #226551;
@@ -47,31 +50,33 @@ body {overflow: hidden}
   --danger-fg: #8d4228;
 }
 :root[data-color-theme=dark]:not([data-high-contrast=true]) {
-  --paper: #1b1e20;
-  --surface: #23282a;
-  --ink: #f0f3f1;
-  --muted: #b4c0bb;
-  --line: #424c49;
+  --paper: #191b1e;
+  --surface: #24272c;
+  --ink: #f1f3f5;
+  --muted: #bac2c9;
+  --line: #484d54;
   --teal: #93cfb8;
-  --side: #202526;
-  --side-text: #e1e9e5;
-  --subtle: #292f31;
+  --side: #222529;
+  --side-text: #e0e5eb;
+  --subtle: var(--work-quiet);
   --selected: var(--work-selected);
   --focus-ring: #a4dbc8;
   --action-bg: #9fd6bf;
   --action-fg: #112a22;
-  --work-hover: #303838;
-  --work-pressed: #38534a;
-  --work-quiet: #272f30;
-  --work-selected: #30463e;
-  --work-raised: #272d2e;
-  --composer-surface: #303537;
+  --work-hover: #3b4148;
+  --work-pressed: #444f59;
+  --work-quiet: #272b30;
+  --work-selected: #363e48;
+  --work-context: #2c3036;
+  --work-raised: #30343a;
+  --composer-surface: #353940;
+  --composer-shadow: 0 2px 5px #0004, 0 10px 27px #0004;
   --work-field: #202626;
   --work-field-line: #75837c;
   --work-disabled-text: #91a098;
   --work-disabled-fill: #292f2e;
   --work-backdrop: #0e171778;
-  --work-sidebar-line: #363e3e;
+  --work-sidebar-line: #373c43;
   --work-message: #2a3432;
   --work-brand-bg: #29463b;
   --work-brand-ink: #b3e2cc;
@@ -83,8 +88,11 @@ body {overflow: hidden}
   --work-pressed: color-mix(in srgb, var(--surface), var(--ink) 23%);
   --work-quiet: var(--subtle);
   --work-selected: var(--selected);
+  --work-context: var(--surface);
   --work-raised: var(--surface);
   --composer-surface: var(--surface);
+  --compose-line: var(--line);
+  --composer-shadow: none;
   --work-field: var(--surface);
   --work-field-line: var(--line);
   --work-disabled-text: var(--muted);
@@ -174,6 +182,10 @@ body {overflow: hidden}
   scrollbar-color: var(--work-sidebar-line) transparent;
 }
 #sidebar .session-row.selected {background: var(--work-selected)}
+:root[data-high-contrast=true] #sidebar .session-row.selected {
+  outline: 1px solid var(--side-text);
+  outline-offset: -1px;
+}
 .session-open {padding: 6px; gap: 7px}
 #sidebar :is(.session-open svg,.session-group,.session-pin,.session-task,.history-placeholder,
   .history-group-filter,.history-settings) {color: var(--side-text)}
@@ -188,6 +200,12 @@ body {overflow: hidden}
 }
 :root[data-high-contrast=true] #sidebar .new-chat {border: 1px solid var(--side-text)}
 :root[data-high-contrast=true] #sidebar :focus-visible {outline-color: var(--side-text)}
+@media (forced-colors: active) {
+  :root, :root[data-high-contrast=true] {--compose-line: CanvasText}
+  #sidebar {border-inline-end-color: CanvasText}
+  :root[data-high-contrast] #sidebar .session-row.selected {outline: 1px solid Highlight; outline-offset: -1px}
+  :root[data-high-contrast=true] #sidebar :focus-visible {outline-color: Highlight}
+}
 
 #main > header {
   height: 52px;
@@ -256,13 +274,12 @@ svg.cognix-icon {width: var(--icon-size); height: var(--icon-size); flex: none}
 .compose-area {padding-bottom: 20px; container-type: inline-size}
 #composer {
   position: relative;
-  border-color: var(--line);
+  border-color: var(--compose-line);
   border-radius: var(--panel-radius);
   padding: var(--space-3) 10px var(--space-2);
   background: var(--composer-surface);
-  box-shadow: var(--work-shadow);
+  box-shadow: var(--composer-shadow);
 }
-:root:not([data-high-contrast=true]) #composer {border-color: transparent}
 :root:not([data-high-contrast=true]) #composer :is(.attach-btn,.compose-route) {
   border-color: transparent;
   background: transparent;
@@ -319,15 +336,15 @@ svg.cognix-icon {width: var(--icon-size); height: var(--icon-size); flex: none}
 .compose-actions :is(.icon-btn,.tool-pill) {height: 30px; min-width: 30px}
 .attach-btn {flex: none; border-color: var(--line); background: var(--work-quiet)}
 #composer button[aria-expanded=true] {background: var(--work-selected); color: var(--ink)}
+#composer button[aria-expanded=true]:enabled:hover {background: var(--work-hover)}
+#composer button[aria-expanded=true]:enabled:active,
+:root:not([data-high-contrast=true]) #composer .attach-btn:enabled:active {background: var(--work-pressed)}
 #openMedia {gap: 5px}
 #researchOptions[data-active=true] {background: var(--work-selected); color: var(--ink)}
 #researchOptions:enabled:active {background: var(--work-pressed)}
 #researchLabel {max-width: 15ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap}
 #composer[data-running=true] .compose-route {background: transparent}
 #composer #send {margin-inline-start: 4px; width: 34px; height: 34px; border-radius: 10px}
-#composer #send:enabled {background: var(--action-bg); color: var(--action-fg)}
-#composer #send:enabled:hover {background: color-mix(in srgb, var(--action-bg), var(--action-fg) 10%)}
-#composer #send:enabled:active {background: color-mix(in srgb, var(--action-bg), var(--action-fg) 20%)}
 #composer #send:disabled {background: var(--work-disabled-fill); color: var(--work-disabled-text)}
 @container (max-width: 620px) {
   #researchLabel, #openMedia span {display: none}
@@ -352,6 +369,7 @@ svg.cognix-icon {width: var(--icon-size); height: var(--icon-size); flex: none}
   width: min(390px,calc(100% - 16px));
   max-height: var(--picker-height, calc(100dvh - 16px));
   margin: 0;
+  background: var(--work-raised);
   scroll-padding-block-start: 50px;
 }
 #modal[data-composer-popover][data-side=above] {bottom: var(--picker-edge)}
@@ -452,11 +470,16 @@ button.provider-row[aria-pressed=true] {box-shadow: inset 3px 0 var(--teal)}
   button.provider-row,.session-search-result,.dialog-option,.model-choice,.login-btn,.preference-nav-item):enabled:active {
   background-color: var(--work-pressed);
 }
-:root .dialog-btn.primary:enabled:is(:hover,:active) {
-  background: color-mix(in srgb,var(--action-bg),var(--action-fg) var(--action-state, 10%));
+:root .dialog-btn.primary:enabled, #composer #send:enabled {
+  background: var(--action-bg);
   color: var(--action-fg);
 }
-:root .dialog-btn.primary:enabled:active {--action-state: 20%}
+:root .dialog-btn.primary:enabled:hover, #composer #send:enabled:hover {
+  background: color-mix(in srgb,var(--action-bg),var(--action-fg) 10%);
+}
+:root .dialog-btn.primary:enabled:active, #composer #send:enabled:active {
+  background: color-mix(in srgb,var(--action-bg),var(--action-fg) 20%);
+}
 :root .dialog-btn.danger:enabled:is(:hover,:active) {color: var(--danger-fg)}
 :root :is(.icon-btn,.dialog-btn,.tool-pill,.login-btn,.dialog-option,.model-choice,.modal-input,.preference-select):disabled {
   background: var(--work-disabled-fill);

@@ -64,6 +64,7 @@ struct Options {
     harness: String,
     provider_protocol: Option<String>,
     web_search: Option<String>,
+    approval_mode: Option<String>,
     effort: Option<String>,
     context_window: Option<u64>,
     model: Option<String>,
@@ -96,6 +97,7 @@ impl Options {
                 "--harness" => options.harness = value,
                 "--provider-protocol" => options.provider_protocol = Some(value),
                 "--web-search" if matches!(value.as_str(), "live" | "disabled") => options.web_search = Some(value),
+                "--approval-mode" => options.approval_mode = Some(value),
                 "--reasoning-effort" if matches!(value.as_str(), "off" | "none" | "minimal" | "low" | "medium" | "high" | "xhigh" | "max") => options.effort = Some(value),
                 "--context-window" => options.context_window = Some(value.parse::<u64>().ok().filter(|n| *n > 0 && *n <= 9_007_199_254_740_991).ok_or("模型上下文窗口无效")?),
                 "--model" if value.chars().all(|c| c.is_ascii_alphanumeric() || "._:/@+-".contains(c)) => {
@@ -112,6 +114,15 @@ impl Options {
         }
         if options.web_search.is_some() && options.harness != "codex" {
             return Err("当前仅支持为 Codex 设置检索模式".into());
+        }
+        if let Some(mode) = options.approval_mode.as_deref() {
+            let supported = match options.harness.as_str() {
+                "gemini" => matches!(mode, "default" | "auto_edit"),
+                "qwen" => matches!(mode, "default" | "auto-edit" | "auto" | "plan"),
+                "stepcode" => matches!(mode, "confirm" | "step-auto"),
+                _ => false,
+            };
+            if !supported { return Err("此智能体不支持所选批准方式".into()); }
         }
         if let Some(level) = options.effort.as_deref() {
             if !match options.harness.as_str() {
@@ -152,6 +163,13 @@ impl Options {
             _ => unreachable!(),
         };
         let mut args: Vec<_> = flags.into_iter().map(str::to_owned).collect();
+        if let Some(mode) = &self.approval_mode {
+            let cli_mode = if mode == "step-auto" { "auto" } else { mode };
+            args.extend(["--approval-mode".into(), cli_mode.into()]);
+            if self.harness == "stepcode" {
+                args.extend(["--non-interactive-approval".into(), "deny".into()]);
+            }
+        }
         if let Some(window) = self.context_window {
             args.extend(["-c".into(),format!("model_context_window={window}")]);
         }
@@ -279,7 +297,7 @@ fn agent_protocol(harness: &str, args: impl Iterator<Item = String>) -> Result<(
     for pair in args.chunks(2) {
         if pair.len() != 2 || !match pair[0].as_str() {
             "--model" | "--provider-protocol" => true,
-            "--session" | "--reasoning-effort" => harness == "stepcode",
+            "--session" | "--reasoning-effort" | "--approval-mode" => harness == "stepcode",
             _ => false,
         } { return Err("无效的智能体协议参数".into()); }
     }
@@ -311,6 +329,8 @@ fn main() -> ExitCode {
             Err(error) => { eprintln!("{error}"); ExitCode::FAILURE }
         },
         Some("codex-info") if args.next().is_none() => { println!("{}", probe_entry("codex")); Ok(()) }
+        Some("gemini-info") if args.next().is_none() => { println!("{}", probe_entry("gemini")); Ok(()) }
+        Some("qwen-info") if args.next().is_none() => { println!("{}", probe_entry("qwen")); Ok(()) }
         Some("stepcode-info") if args.next().is_none() => { println!("{}", probe_entry("stepcode")); Ok(()) }
         Some("verify-cli") => match (args.next(),args.next()) {
             (Some(id),None) => discovery::verify_cli(&id),

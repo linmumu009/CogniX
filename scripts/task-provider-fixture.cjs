@@ -6,7 +6,7 @@ const {randomUUID} = require('node:crypto');
 
 // Supply model responses to the official Codex executable. It must run its
 // own tools and return the actual result before we issue the next instruction.
-async function taskProvider({gateChild = false} = {}) {
+async function taskProvider({gateChild = false,review} = {}) {
   const model = 'gpt-5.4', apiKey = 'qa-' + randomUUID();
   const calls = [], counts = new Map(), errors = [], gates = new Map();
   let revoked = false, denied = 0;
@@ -23,7 +23,17 @@ async function taskProvider({gateChild = false} = {}) {
       const userText = input.input.filter(row => row.role === 'user').map(row =>
         typeof row.content === 'string' ? row.content : row.content.map(part => part.text || '').join('')).join('\n');
       const scenario = [...userText.matchAll(/TASKCASE_([A-Z]+)/g)].at(-1)?.[1];
-      if (!scenario) throw new Error('No task test marker in the user input.');
+      const reviewText = review?.(input);
+      if (!scenario && !reviewText) throw new Error('No task test marker in the user input.');
+      if (reviewText) {
+        const response = {object:'response',id:'review_'+randomUUID(),model:input.model,status:'completed',
+          output:[{type:'message',id:'review_msg',role:'assistant',status:'completed',
+            content:[{type:'output_text',text:reviewText,annotations:[]}]}]};
+        res.writeHead(200,{'content-type':'text/event-stream'});
+        res.end(['response.output_item.done','response.completed'].map(type => 'event: '+type+'\ndata: '+
+          JSON.stringify({type,item:response.output[0],response,output_index:0})+'\n\n').join(''));
+        return;
+      }
       const count = (counts.get(scenario) || 0) + 1;
       counts.set(scenario,count);
       const tools = input.tools.map(item => item.name);
@@ -53,9 +63,9 @@ async function taskProvider({gateChild = false} = {}) {
         if (!tool) throw new Error('apply_patch not offered: '+tools.join(', '));
         item = tool.type === 'custom' ? {type:'custom_tool_call',name:tool.name,call_id:'call_'+id,id:'ct_'+id,
           status:'completed',input:patch} : fn(tool.name,{input:patch});
-      } else if (['ALLOW','DENY','SCHEDULE','FAIL'].includes(scenario) && count === 1) {
+      } else if (['ALLOW','DENY','NEVER','GALLOW','GDENY','SCHEDULE','FAIL'].includes(scenario) && count === 1) {
         item = fn('update_plan',{explanation:'核对运行步骤',plan:[{step:'核对测试输出',status:'in_progress'}]});
-      } else if (['ALLOW','DENY','SCHEDULE'].includes(scenario) && count === 2) {
+      } else if (['ALLOW','DENY','NEVER','GALLOW','GDENY','SCHEDULE'].includes(scenario) && count === 2) {
         const command = "Set-Content -LiteralPath './cognix-approval-test.txt' -Value COGNIX_SAFE_APPROVAL; Get-Content -LiteralPath './cognix-approval-test.txt'";
         const tool = tools.includes('shell_command') ? 'shell_command' : 'exec_command';
         item = fn(tool,{[tool === 'shell_command' ? 'command' : 'cmd']:command,

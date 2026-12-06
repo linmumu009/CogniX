@@ -29,6 +29,11 @@ async function verify() {
     try {
       await window.evaluate((win,args) => win.setContentSize(...args),[width,height]);
       await expect.poll(() => window.evaluate(win=>win.webContents.getZoomFactor())).toBe(zoom);
+      const [actualWidth,actualHeight] = await window.evaluate(win => win.getContentSize());
+      // The renderer receives the new viewport after the main process applies zoom.
+      await expect.poll(() => page.evaluate(([w,h,z]) =>
+        Math.max(Math.abs(innerWidth-w/z),Math.abs(innerHeight-h/z)),[actualWidth,actualHeight,zoom])
+      ).toBeLessThanOrEqual(2);
     } finally {await window.dispose();}
   }
   async function shot(name) {

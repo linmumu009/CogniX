@@ -32,6 +32,27 @@ test('project settings from parallel windows merge disjoint edits and reject sta
   await assert.rejects(store.change({type:'personalMemory',text:'旧编辑',previous:''}));
 });
 
+test('opening a project folder resolves only its approved existing binding', async t => {
+  const {directory, library, store} = await workspace(t);
+  const bound = await fs.realpath(await fs.mkdtemp(path.join(directory, 'bound-')));
+  store.approvedDirectories.add(bound);
+  const {id} = (await store.change({type:'create',name:'已绑定',directory:bound})).projects[0];
+  const unbound = (await store.change({type:'create',name:'无目录'})).projects[1];
+
+  assert.equal(await store.boundDirectory(id),bound);
+  await assert.rejects(store.boundDirectory(unbound.id),/尚未绑定/);
+  await assert.rejects(store.boundDirectory(bound),/项目不存在/);
+  const restricted = new ProjectStore(library,{approvedDirectories:new Set([directory])});
+  await assert.rejects(restricted.boundDirectory(id),/文件夹选择器/);
+
+  await fs.rmdir(bound);
+  await assert.rejects(store.boundDirectory(id),/无法访问项目工作目录/);
+  await assert.rejects(fs.stat(bound),{code:'ENOENT'});
+  await fs.writeFile(bound,'保留磁盘文件');
+  await assert.rejects(store.boundDirectory(id),/无法访问项目工作目录/);
+  assert.equal(await fs.readFile(bound,'utf8'),'保留磁盘文件');
+});
+
 test('clearing reviewed memories is atomic and retains other project contents', async t => {
   const {store,openProjects} = await workspace(t);
   const {id} = (await store.change({type:'create',name:'手册',instructions:'保留指令',memory:'项目记忆'})).projects[0];

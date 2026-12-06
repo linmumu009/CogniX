@@ -34,6 +34,10 @@ test('mixed index and worktree, overlapping directory scopes, independent notes 
   assert.ok(result.files[0].sections.find(s=>s.kind==='observed').patch.includes('-third\n+C'));
   assert.equal(read('B',root).files[0].reported,false);
   assert.throws(()=>store.action(root,'B',{type:'get',runId:'A'}));
+  assert.deepEqual(store.action(sub,'A',{type:'summary',runId:'A'}),{
+    files:[{path:'f.txt',reported:true}],limited:result.limited
+  });
+  assert.throws(()=>store.action(root,'B',{type:'summary',runId:'A'}));
   const note={type:'note',runId:'A',path:'f.txt',section:0,position:2,previous:'',text:'行内'};
   store.action(sub,'A',note);
   assert.throws(()=>store.action(sub,'A',{...note,text:'并行编辑'}),/更新/);

@@ -202,6 +202,7 @@ function sentMaterials(chat,message) {
     const snapshot = message.attachments?.[index];
     const type = snapshot ? materialKind(snapshot) : {icon:'file',label:materialText('仅保存文件名','File name only')};
     const card = snapshot ? button('','sent-material',() => showAttachment(snapshot,chat,true)) : element('div','sent-material');
+    if (snapshot?.kind === 'image' && !snapshot.unavailable) card.classList.add('sent-material-image');
     const mark = element('span','answer-file-icon');
     mark.append(CognixIcon(type.icon));
     const label = snapshot?.unavailable ? materialText('快照缺失','Snapshot missing') : type.label;

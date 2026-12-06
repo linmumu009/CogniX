@@ -234,7 +234,7 @@
     const anchor = $('companionDock');
     CognixSurfaces.open(anchor,t('小窗停靠','Window docking'),['left','right'].map(side => ({
       label:side === 'left' ? t('停靠左侧','Dock left') : t('停靠右侧','Dock right'),
-      icon:'dock-'+side,disabled:view.dock === side,
+      icon:'dock-'+side,current:view.dock === side,disabled:view.dock === side,
       action:run(() => native().action({type:'compactDock',side})),
     })));
   }
@@ -253,7 +253,8 @@
       const prefix = activeIn(c.id) ? t('运行中','Running') : c.draft || files(c).length ? t('草稿','Draft') : '';
       const question = c.draft.trim().replace(/\s+/g,' ').slice(0,96);
       const title = c.title === '新对话' ? question || t('新对话','New chat') : c.title;
-      entries.push({label:[prefix,title].filter(Boolean).join(' · '),icon:c.id === selected()?.id ? 'check' : 'chat',
+      const current = c.id === selected()?.id;
+      entries.push({label:[prefix,title].filter(Boolean).join(' · '),icon:current ? 'check' : 'chat',current,
         action:run(async () => {if (await save(true)) openConversation(c.id);})});
     }
     CognixSurfaces.open(anchor,t('最近对话','Recent chats'),entries);

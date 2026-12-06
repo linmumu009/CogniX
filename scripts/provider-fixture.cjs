@@ -5,7 +5,7 @@ const {once} = require('node:events');
 const {randomUUID} = require('node:crypto');
 
 // A deterministic gateway for exercising the real CLI without a paid account.
-async function startProviderFixture(protocol = 'openai-responses', apiVersion = protocol === 'gemini' ? 'v1beta' : 'v1', gateFirstMessage, replyText, modelInfo = {}) {
+async function startProviderFixture(protocol = 'openai-responses', apiVersion = protocol === 'gemini' ? 'v1beta' : 'v1', gateFirstMessage, replyText, modelInfo = {}, toolCall) {
   const apiKey = 'fixture-' + randomUUID();
   const model = modelInfo.id || (protocol === 'gemini' ? 'gemini-2.5-flash' : 'gpt-5.4');
   const requests = [];
@@ -45,11 +45,13 @@ async function startProviderFixture(protocol = 'openai-responses', apiVersion = 
       if (protocol !== 'gemini' && input.model !== model) { res.writeHead(400).end(); return; }
       const count = requests.push(input);
       const text = replyText || 'COGNIX-OK-' + count;
+      const tool = toolCall?.(input);
       function stream() {res.writeHead(200, {'content-type':'text/event-stream'});}
       function send(type,fields) {res.write('event: '+type+'\ndata: '+JSON.stringify({type,...fields})+'\n\n');}
       if (protocol === 'gemini') {
         stream();
-        res.end('data: '+JSON.stringify({candidates:[{content:{role:'model',parts:[{text}]},index:0,finishReason:'STOP'}],
+        const part = tool ? {functionCall:{name:tool.name,args:tool.args}} : {text};
+        res.end('data: '+JSON.stringify({candidates:[{content:{role:'model',parts:[part]},index:0,finishReason:'STOP'}],
           modelVersion:model,usageMetadata:{promptTokenCount:12,candidatesTokenCount:4,totalTokenCount:16}})+'\n\n');
         return;
       }
@@ -58,7 +60,12 @@ async function startProviderFixture(protocol = 'openai-responses', apiVersion = 
         stream();
         const chunk = (delta,finish_reason) => res.write('data: '+JSON.stringify({id:'chat1',object:'chat.completion.chunk',
           created:Math.floor(Date.now()/1000),model,choices:[{index:0,delta,finish_reason}]})+'\n\n');
-        chunk({role:'assistant',content:text},null); chunk({},'stop');res.end('data: [DONE]\n\n');return;
+        if (tool) {
+          chunk({role:'assistant',tool_calls:[{index:0,id:'call_'+count,type:'function',
+            function:{name:tool.name,arguments:JSON.stringify(tool.args)}}]},null);
+          chunk({},'tool_calls');
+        } else {chunk({role:'assistant',content:text},null);chunk({},'stop');}
+        res.end('data: [DONE]\n\n');return;
       }
       if (protocol === 'anthropic-messages') {
         stream();

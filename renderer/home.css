@@ -58,6 +58,18 @@
   scrollbar-width: thin;
 }
 #canvas.is-empty :is(#homeDetails,.compose-area) {flex: none}
+.home-intro {display:contents}
+html:not([data-window-kind=quick],[data-window-kind=mini]) #canvas.is-empty .home-intro {
+  display:flex;
+  flex:1 1 0;
+  flex-direction:column;
+  align-items:center;
+  width:100%;
+  min-height:0;
+  overflow-y:auto;
+  scrollbar-width:thin;
+  scrollbar-gutter:stable both-edges;
+}
 #welcome {
   display: grid;
   align-content: center;
@@ -70,17 +82,17 @@
 #welcome .welcome-mark svg {width: 23px; height: 23px}
 #welcome h1 {font-size: clamp(1.57rem, 2.5vw, 2.21rem); line-height: 1.25}
 html:not([data-window-kind=quick],[data-window-kind=mini]) #canvas .compose-area {padding-bottom: 16px}
-.is-empty .compose-context:has(#welcomeContext:not([hidden])) {
+:root:not([data-history-enabled=false]) .compose-context:has(> :is(#welcomeContext,#pickProjectContext):not([hidden])) {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
   gap: 0 8px;
   margin-inline: 12px;
   padding: 3px 5px;
-  border: 1px solid var(--line);
+  border: 1px solid var(--compose-line);
   border-bottom: 0;
   border-radius: 12px 12px 0 0;
-  background: var(--work-quiet);
+  background: var(--work-context);
 }
 .welcome-context {
   display: inline-flex;
@@ -91,9 +103,6 @@ html:not([data-window-kind=quick],[data-window-kind=mini]) #canvas .compose-area
   padding: 3px 8px;
   border-radius: var(--control-radius);
   color: var(--muted);
-}
-:root:not([data-high-contrast=true]) .is-empty .compose-context:has(#welcomeContext:not([hidden])) {
-  border-color: transparent;
 }
 .welcome-context:hover {background: var(--work-hover); color: var(--ink)}
 .welcome-context svg {--icon-size: 14px}

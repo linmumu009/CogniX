@@ -142,8 +142,10 @@ async function verify() {
     const first = disclosure(names[0]);
     await first.focus();
     await page.keyboard.press('Shift+F10');
-    await expect(item('置顶项目')).toBeFocused();
+    await expect(item('编辑项目')).toBeFocused();
     await screenshot('02-project-menu');
+    await page.keyboard.press('End');
+    await expect(item('置顶项目')).toBeFocused();
     await page.keyboard.press('Enter');
     await expect(pinnedProjects()).toHaveText([names[0]]);
     await expect(first).toHaveAttribute('aria-expanded','true');

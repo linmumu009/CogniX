@@ -48,8 +48,30 @@
 .answer-sources summary:hover {background: var(--work-quiet)}
 .answer-sources ul {margin: 0; padding: 3px 6px 6px; list-style: none; border-top: 1px solid var(--line)}
 .answer-sources li {padding-top: 3px}
-.answer-source {display: block; width: 100%; padding: 4px 6px; border-radius: 5px}
+.answer-source {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  padding: 4px 6px;
+  border-radius: 5px;
+}
 .answer-source:hover, .answer-source:focus-visible {background: var(--work-hover)}
+.message-sources:not(:empty) {margin-top: 10px}
+.message-sources .answer-sources {margin-block: 0}
+.answer-source-icon {
+  display: inline-grid;
+  position: relative;
+  place-items: center;
+  flex: none;
+  width: 20px;
+  height: 20px;
+  overflow: hidden;
+  border-radius: 4px;
+  background: var(--work-quiet);
+}
+.answer-source-icon svg {width: 13px; height: 13px}
+.answer-source-name {min-width: 0; overflow-wrap: anywhere}
 .answer-web-address, .answer-preview-path {overflow-wrap: anywhere; user-select: all}
 .site-actions {display: flex; flex-wrap: wrap; gap: 6px; margin: 9px 0 16px}
 .answer-artifacts {
@@ -100,10 +122,18 @@
   font-size: .86em;
   font-weight: 400;
 }
-.sent-materials {gap: 6px}
-.sent-material {width: min(100%,215px); min-height: 45px}
-.sent-material > .answer-file-icon:has(.material-thumbnail) {width: 35px; height: 35px}
-.sent-material-copy strong {display: block; font-weight: 600}
+.bubble .sent-materials {gap: 5px; margin: 0; justify-content: flex-start; align-items: flex-start}
+.sent-material {width: min(100%,208px); min-height: 42px}
+.sent-material.sent-material-image {
+  display: grid;
+  gap: 4px;
+  grid-template-columns: minmax(0,1fr);
+  width: min(100%,108px);
+  padding: 4px;
+}
+.sent-material-image .answer-file-icon {width: 100%; height: auto; aspect-ratio: 16 / 10}
+.sent-material-image > svg,.sent-material-image small {display: none}
+.sent-material-copy strong {display: block; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap}
 .sent-material-excerpt {
   display: -webkit-box;
   overflow: hidden;

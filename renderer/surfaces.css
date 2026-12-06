@@ -4,7 +4,7 @@
   inset: auto;
   margin: 0;
   color: var(--ink);
-  background: var(--surface);
+  background: var(--work-raised);
   border: 1px solid var(--line);
   box-shadow: var(--work-dialog-shadow);
 }
@@ -27,15 +27,17 @@
   border-radius: 6px;
   padding: 5px 8px;
   text-align: start;
-  font-size: var(--type-ui, 13px);
+  font-size: var(--type-control);
 }
-.surface-menu-item:is(:hover,:focus-visible,[aria-expanded=true]):enabled {
-  background: var(--work-hover);
-  outline-offset: -1px;
+.surface-menu-item:is([aria-current=true],[aria-expanded=true]) {
+  background: var(--work-selected);
+  box-shadow: inset 2px 0 var(--teal);
 }
-.surface-menu-item[aria-expanded=true] {background: var(--work-selected)}
-.surface-menu-item:disabled {opacity: .55}
+.surface-menu-item:enabled:hover {background: var(--work-hover)}
+.surface-menu-item:enabled:active {background: var(--work-pressed)}
+:root .surface-menu-item:focus-visible {outline-offset: -2px}
 .surface-menu-item[data-danger] {color: var(--danger-fg)}
+.surface-menu-item:disabled {color: var(--work-disabled-text)}
 .surface-menu-item svg {flex: none; width: 16px; height: 16px}
 .surface-menu-item[aria-haspopup=menu] svg:last-child {margin-inline-start: auto; width: 13px}
 .surface-menu-label {min-width: 0; overflow-wrap: anywhere}
@@ -52,12 +54,15 @@
   overflow-wrap: anywhere;
 }
 
-#modal:not([data-composer-popover]) > .modal-head {
+#modal:not([data-composer-popover]) > .modal-head,
+dialog.project-editor > .modal-head {
   position: sticky;
   z-index: 2;
   top: 0;
   background: var(--surface);
 }
+.project-editor .project-form-footer .dialog-btn:not(.primary,.danger):enabled:not(:hover,:active),
+.project-editor .project-field .dialog-btn:enabled:not(:hover,:active) {background: transparent}
 #modal[data-surface=commands] {
   width: min(548px, calc(100vw - 24px));
   max-height: min(78dvh, 590px);
@@ -81,8 +86,11 @@
   scrollbar-width: thin;
 }
 #modal .command-option {gap: 9px; border-radius: 7px; padding: 8px 9px}
-#modal .command-option:is(:hover,[aria-selected=true]) {background: var(--work-hover)}
-#modal .command-option[aria-selected=true] {box-shadow: inset 2px 0 var(--focus-ring)}
+#modal .command-option:hover {background: var(--work-hover)}
+#modal .command-option[aria-selected=true] {
+  background: var(--work-selected);
+  box-shadow: inset 2px 0 var(--focus-ring);
+}
 .command-option > span {min-width: 0; overflow-wrap: anywhere}
 .command-option small {max-width: 47%; overflow-wrap: anywhere}
 .command-option kbd, .command-footer kbd {
@@ -170,8 +178,15 @@ html:is([data-window-kind=mini],[data-window-kind=quick]) dialog > #noticeSurfac
   .command-list {max-height: 41dvh}
   #noticeSurface {top: 58px}
 }
+:root[data-high-contrast=true] :is(.surface-menu-item:is([aria-current=true],[aria-expanded=true]),
+  #modal .command-option[aria-selected=true]):not(:focus-visible) {
+  outline: 1px solid var(--focus-ring);
+  outline-offset: -2px;
+}
 @media (forced-colors: active) {
-  .surface-menu-item:is([aria-expanded=true],:focus-visible), #modal .command-option[aria-selected=true] {
+  .surface-menu, #surfaceTooltip {border-color: CanvasText}
+  .surface-menu-item:is([aria-current=true],[aria-expanded=true],:focus-visible),
+  #modal .command-option[aria-selected=true] {
     outline: 1px solid Highlight;
     outline-offset: -2px;
   }

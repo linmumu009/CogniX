@@ -1,6 +1,7 @@
 'use strict';
 
 const {randomUUID} = require('node:crypto');
+const {isDeepStrictEqual} = require('node:util');
 const {JsonFile} = require('./storage.cjs');
 const capabilities = require('../renderer/model-capabilities.js');
 
@@ -82,7 +83,8 @@ function modelSelection(input, protocol) {
   for (const item of input) {
     const id = modelId(item?.id, protocol);
     if (models.has(id)) throw new Error('模型 ID 重复，请检查模型目录。');
-    models.set(id, {id, name:label(item.name, id), ...capabilities.normalize(item)});
+    models.set(id, {id, name:label(item.name, id), ...capabilities.normalize(item),
+      ...(item.enabled === false && {enabled:false})});
   }
   return [...models.values()];
 }
@@ -249,12 +251,16 @@ class ProviderStore {
     catch { throw new Error('无法解锁已保存密钥，请重新输入。'); }
   }
 
-  save(draft, existingId) {
+  save(draft, existingId, expected) {
     return this.mutate(records => {
       const id = providerId(draft?.id);
       const old = existingId == null ? null : this.find(records, existingId);
       if (old && old.id !== id) throw new Error('已保存供应商的 ID 不能修改。');
       if (!old && records.some(entry => entry.id === id)) throw new Error('供应商 ID 已存在。');
+      if (old && expected && (old.revision !== expected.revision || old.name !== expected.name ||
+          !isDeepStrictEqual(old.models,modelSelection(expected.models,old.protocol)))) {
+        throw new Error('此供应商已在其他窗口更改。请重新打开模型供应商，确认最新设置后再保存。');
+      }
       const {protocol} = draft;
       const {baseUrl} = providerEndpoints(draft.baseUrl, protocol);
       const name = label(draft.name, id);
@@ -277,6 +283,20 @@ class ProviderStore {
     });
   }
 
+  updateModel(id, revision, expected, draft) {
+    return this.mutate(records => {
+      const record = this.find(records,id);
+      const [replacement] = modelSelection([draft],record.protocol);
+      const index = record.models.findIndex(item => item.id === replacement.id);
+      const [previous] = modelSelection([expected],record.protocol);
+      if (record.revision !== revision || index < 0 || !isDeepStrictEqual(record.models[index],previous)) {
+        throw new Error('供应商或模型已更改。请重新打开模型供应商后再试。');
+      }
+      record.models[index] = replacement;
+      return replacement;
+    });
+  }
+
   async discover(draft, existingId) {
     const endpoints = providerEndpoints(draft?.baseUrl, draft?.protocol);
     await this.pending;
@@ -285,12 +305,13 @@ class ProviderStore {
     return fetchModels(this.fetch, endpoints, draft.protocol, key);
   }
 
-  async resolve(id, selectedModel) {
+  async resolve(id, selectedModel, {allowDisabled = false} = {}) {
     await this.pending;
     const record = this.find(await this.records(), id);
     const model = modelId(selectedModel, record.protocol);
     const modelInfo = record.models.find(item => item.id === model);
     if (!modelInfo) throw new Error('所选模型已不在此供应商目录中，请重新选择。');
+    if (modelInfo.enabled === false && !allowDisabled) throw new Error('当前模型已停用，请重新选择模型。');
     return {id:record.id, name:record.name, revision:record.revision, protocol:record.protocol,
       baseUrl:record.baseUrl, apiKey:this.readKey(record), model,modelInfo:capabilities.normalize(modelInfo)};
   }

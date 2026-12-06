@@ -205,7 +205,7 @@ window.CognixRemote = (() => {
         ...compatibleConnections(harness.value).map(p=>[p.id,p.name])],preferred);
       fill(host.providerId);
       harness.onchange=()=>{fill('');model.value='';};
-      connection.onchange=()=>{model.value=chatConnection(connection.value)?.models?.[0]?.id || '';};
+      connection.onchange=()=>{model.value=enabledModels(chatConnection(connection.value))[0]?.id || '';};
       const tools=submit(box,host.online ? t('保存主机设置','Save host settings') : t('启用此主机','Enable this host'));
       if (host.enabled || host.online) tools.append(control(t('停用主机','Disable host'),()=>run(async()=>{
         await api().host('configure',{enabled:false});invite=null;await readCatalog();draw();

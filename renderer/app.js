@@ -142,7 +142,7 @@ async function synchronize(refresh) {
     const finished = previouslyPending && selected()?.messages.find(m => m.id === previouslyPending);
     if (document.hasFocus() && finished && finished.status !== 'pending') announceReply(finished);
     if (!selected()) {
-      const chat = createChat(state.modelDefaults.codex);state.chats.unshift(chat);state.selected=chat.id;save();
+      const chat = createChat(availableModelDefaults(state.modelDefaults.codex));state.chats.unshift(chat);state.selected=chat.id;save();
     }
     render();
   }
@@ -202,14 +202,14 @@ function openChat(id,{reveal=true,focusSidebar=false} = {}) {
 function newChat() {
   if (window.CognixPrivacy?.settings.historyEnabled === false) return window.CognixTemporary.open();
   const old = selected();
-  const preferred = state.modelDefaults[old?.harness || 'codex'];
+  const preferred = availableModelDefaults(state.modelDefaults[old?.harness || 'codex']);
   if (old && !old.archived && !old.group && !old.pinned && !old.unread && old.title === '新对话' &&
       !old.messages.length && !old.draft && !files(old).length && !jobsFor(old).length) {
-    if (preferred) Object.assign(old,preferred);
+    Object.assign(old,preferred || availableModelDefaults(old));
     openChat(old.id);return;
   }
   const project = projectFor(old);
-  const chat = createChat({...old,...preferred,cwd:project ? project.directory : old?.cwd});
+  const chat = createChat(availableModelDefaults({...old,...preferred,cwd:project ? project.directory : old?.cwd}));
   if (old?.scene) chat.scene = old.scene;
   state.chats.unshift(chat); openChat(chat.id);
 }
@@ -223,8 +223,9 @@ function openRecentChat(projectId) {
   if (previous) {openChat(previous.id); return;}
   const current = selected();
   const project = state.projectCatalog.projects.find(p => p.id === projectId);
-  const chat = createChat({projectId,cwd:project?.directory,harness:current?.harness,providerId:current?.providerId,providerRevision:current?.providerRevision,
-    model:current?.model,reasoningEffort:current?.reasoningEffort,...state.modelDefaults[current?.harness || 'codex']});
+  const chat = createChat(availableModelDefaults({projectId,cwd:project?.directory,harness:current?.harness,providerId:current?.providerId,
+    providerRevision:current?.providerRevision,model:current?.model,reasoningEffort:current?.reasoningEffort,
+    ...state.modelDefaults[current?.harness || 'codex']}));
   state.chats.unshift(chat); openChat(chat.id);
 }
 function openProjectSource(chatId,messageId) {
@@ -491,7 +492,9 @@ function render({followThread = false} = {}) {
   const model = $('currentModel').textContent;
   const missing = Boolean(c.providerId && !connection);
   $('pickModel').dataset.missing = String(missing);
-  $('pickModel').title = missing ? model + ' · ' + uiText('供应商连接不可用','Provider connection unavailable') : model;
+  const disabled = connection?.models.some(item => item.id === c.model && item.enabled === false);
+  $('pickModel').title = missing ? model + ' · ' + uiText('供应商连接不可用','Provider connection unavailable') :
+    disabled ? model + ' · ' + uiText('已停用，请重新选择模型','Disabled. Select a model again.') : model;
   $('pickModel').setAttribute('aria-label',uiText('模型','Model') + ' · ' + $('pickModel').title);
   const empty = !c.messages.length;
   const canvas = $('canvas');
@@ -584,7 +587,7 @@ function chooseHarness() {
       const row = providerRow(p,() => {
         const c = selected();
         if (c.harness === p.id || !c.messages.length) closeModal();
-        if (c.harness !== p.id) updateSettings({harness:p.id,model:'',reasoningEffort:'',providerId:'',providerRevision:'',...state.modelDefaults[p.id]});
+        if (c.harness !== p.id) updateSettings({harness:p.id,model:'',reasoningEffort:'',providerId:'',providerRevision:'',...availableModelDefaults(state.modelDefaults[p.id])});
       });
       const current = p.id === selected().harness;
       row.setAttribute('aria-pressed',String(current));
@@ -654,7 +657,7 @@ function showManager() {
     actions.append(retry);body.append(actions);
   });
 }
-function editModel() {
+function editModel(draft) {
   openModal(uiText('选择模型'),body => {
     const c = selected(), p=provider(c.harness);
     const remember = element('input'); remember.type = 'checkbox';
@@ -691,17 +694,23 @@ function editModel() {
     }
     actionsForConnection.append(test, apply);configured.append(status,actionsForConnection);
     if (api?.providers) {
-      const picker = connectionPicker(c.harness,c.providerId,c.model,selection => {
+      const restore = draft?.chatId === c.id;
+      const picker = connectionPicker(c.harness,restore ? draft.providerId : c.providerId,restore ? draft.model : c.model,selection => {
         chosen = selection; native.hidden = Boolean(chosen.providerId); configured.hidden = !chosen.providerId;
         const target=chosen.providerId ? chosen.model : (c.providerId ? '' : c.model);
-        controls.update(c.harness,chosen.providerId,target,chosen.providerId===c.providerId && target===c.model ? c.reasoningEffort : '');
+        const effort = restore && chosen.providerId === draft.providerId && target === draft.model ? draft.reasoningEffort :
+          chosen.providerId === c.providerId && target === c.model ? c.reasoningEffort : '';
+        controls.update(c.harness,chosen.providerId,target,effort);
         test.disabled = apply.disabled = !chosen.model;status.textContent = '';
-      });
+      },restore ? draft.providerRevision : c.providerRevision);
       body.append(picker.container);
       const links = element('div','connection-links');
       links.append(button(uiText('账号、套餐与额度','Account, plan and limits'),'library-link',() =>
         CognixAccountUsage.open({harness:c.harness,providerId:chosen.providerId || '',chatId:c.id})));
-      links.append(button(uiText('管理模型供应商'),'library-link',() => openProviderSettings(editModel)));
+      links.append(button(uiText('管理模型供应商'),'library-link',() => {
+        const snapshot = {chatId:c.id,...chosen,reasoningEffort:controls.input.value};
+        openProviderSettings(() => editModel(snapshot),chosen.providerId || null);
+      }));
       if (c.harness === 'codex' && window.CognixChatGPT) links.append(button(uiText('管理 ChatGPT 账号'),'library-link',() => {
         window.CognixChatGPT.open(async () => {await refreshProviderConnections();render();});
       }));
@@ -1059,7 +1068,10 @@ async function startTurn(c,{text,attachments,previousId,retryQuestion,replay = f
   if (retryQuestion && attachments.length !== supplied.length) retryQuestion = null;
   if (!api) {onError('请在 CogniX 桌面应用中运行本机智能体。');return;}
   const connection = chatConnection(c.providerId);
-  if (c.providerId && (!compatibleConnections(c.harness).includes(connection) || !connection?.models.some(item => item.id === c.model))) {
+  if (c.providerId && connection?.models.some(item => item.id === c.model && item.enabled === false)) {
+    onError(uiText('当前模型已停用，请点击模型选择器重新选择。','The current model is disabled. Open the model picker to select another model.'));return;
+  }
+  if (c.providerId && (!compatibleConnections(c.harness).includes(connection) || !enabledModels(connection).some(item => item.id === c.model))) {
     onError('这段对话选用的连接或模型已不可用，请点击模型选择器重新选择。');return;
   }
   if (c.providerRevision && c.providerRevision !== connection?.revision) {
@@ -1278,7 +1290,7 @@ function wire() {
     window.CognixHistory.reveal(chat);
     render(); save(true); $('prompt').focus(); notice('已恢复到最近对话。');
   };
-  $('pickHarness').onclick=chooseHarness;$('pickModel').onclick=editModel;$('closeModal').onclick=closeModal;
+  $('pickHarness').onclick=chooseHarness;$('pickModel').onclick=() => editModel();$('closeModal').onclick=closeModal;
   $('branchContext').onclick=() => {
     const chat = selected();
     const exchanges = recentExchanges(conversationPath(chat));
@@ -1469,7 +1481,7 @@ async function boot() {
   catch {loadError += '无法读取项目，请重新打开项目与 Space。';}
   try {await refreshProviderConnections();}
   catch {loadError += '无法读取模型供应商，请在智能体管理中重新打开模型供应商。';}
-  if (!selected()) {const c=createChat(state.modelDefaults.codex);state.chats.push(c);state.selected=c.id;}
+  if (!selected()) {const c=createChat(availableModelDefaults(state.modelDefaults.codex));state.chats.push(c);state.selected=c.id;}
   window.CognixHistory.reveal(selected());
   ready=true;wire();render();
   if (api && !loadError) await queueSync(true);

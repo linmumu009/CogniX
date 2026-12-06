@@ -73,7 +73,7 @@ async function nativeCodex(paths,cwd,rpc) {
 }
 
 async function readDeepseek(result, provider, providers, fetchImpl) {
-  const credential = await providers.resolve(provider.id,provider.models[0].id);
+  const credential = await providers.resolve(provider.id,provider.models[0].id,{allowDisabled:true});
   if (credential.baseUrl !== deepseekBase || credential.revision !== provider.revision) {
     throw new Error('供应商连接已更改，请重新查看。');
   }

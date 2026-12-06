@@ -124,6 +124,24 @@ test('changing the destination requires a fresh key, including for draft discove
   assert.deepEqual((await store.list())[0].models, sample.models);
 });
 
+test('updates a single model with conflict detection and preserves disabled entries across restart', async t => {
+  const {store,file} = await setup(t);
+  const initial = await store.save({...sample,apiKey:testKey,models:[...sample.models,{id:'other',name:'其他模型'}]});
+  assert.notEqual(initial.models[0].enabled,false);
+  const [before,other] = initial.models;
+  const changed = await store.updateModel(initial.id,initial.revision,before,{...before,enabled:false,contextWindow:48000});
+  await assert.rejects(store.updateModel(initial.id,initial.revision,before,{...before,contextWindow:64000}),/已更改/);
+  await assert.rejects(store.save({...initial,name:'来自另一个窗口'},initial.id,initial),/其他窗口更改/);
+  const restarted = new ProviderStore(file,keychain);
+  await assert.rejects(restarted.resolve(initial.id,before.id),/已停用/);
+  assert.equal((await restarted.resolve(initial.id,before.id,{allowDisabled:true})).apiKey,testKey);
+  const [saved] = await restarted.list();
+  assert.deepEqual(saved.models,[changed,other]);
+  assert.equal(saved.revision,initial.revision);
+  await restarted.updateModel(initial.id,initial.revision,changed,{...changed,enabled:true});
+  assert.equal((await restarted.resolve(initial.id,before.id)).modelInfo.contextWindow,48000);
+});
+
 test('supports paged Anthropic and Gemini catalogs with protocol-specific credentials', async t => {
   const {store} = await setup(t);
   const seen = [];

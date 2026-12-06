@@ -107,7 +107,9 @@ async function verify() {
     await expect(modal()).toContainText('没有匹配的模型');
     await field('搜索供应商模型').clear();
     await modal().getByRole('checkbox',{name:fixture.model,exact:true}).check();
-    await field(fixture.model+' 的显示名称').fill('同名模型');
+    await button('编辑模型 '+fixture.model).click();
+    await page.getByRole('dialog',{name:'模型配置'}).getByLabel('显示名称',{exact:true}).fill('同名模型');
+    await button('保存模型').click();
     await button('保存供应商').click();
     await expect(status()).toHaveAttribute('data-state','success');
     await expect(status()).toContainText('供应商已保存');

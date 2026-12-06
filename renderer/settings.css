@@ -122,15 +122,6 @@
   border-radius: 6px;
   margin-bottom: 9px;
 }
-.connection-model-list:has(.connection-model) {
-  background: var(--work-quiet);
-  padding: 7px 9px;
-  border: 1px solid var(--line);
-  border-radius: 8px;
-}
-.connection-form .connection-model {margin-bottom: 2px}
-.connection-form .connection-model-caps {margin-bottom: 7px}
-.connection-form .connection-model-caps:last-child {margin-bottom: 0}
 .connection-save {
   position: sticky;
   bottom: 0;
@@ -211,9 +202,6 @@
   .preference-group {scroll-margin-top: 73px}
 }
 @media (max-width: 470px) {
-  .connection-settings .connection-pair {grid-template-columns: minmax(0,1fr);gap: 0}
-  .connection-settings .connection-model {grid-template-columns: minmax(0,1fr) auto}
-  .connection-model code {grid-column: 1 / -1}
   .connection-save {position: static}
   .preference-nav {position: static}
   .preference-group {scroll-margin-top: 8px}

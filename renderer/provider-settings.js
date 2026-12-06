@@ -18,6 +18,15 @@ function chatConnection(id) {
   return connectionCatalog.providers.find(row => row.id === id);
 }
 
+function enabledModels(row) {
+  return (row?.models || []).filter(model => model.enabled !== false);
+}
+
+function availableModelDefaults(choice) {
+  return chatConnection(choice?.providerId)?.models.some(model => model.id === choice.model && model.enabled === false)
+    ? {...choice,model:'',providerId:'',providerRevision:'',reasoningEffort:''} : choice;
+}
+
 function modelControls() {
   const container=element('div','model-limits');
   const input=element('select','modal-input');
@@ -83,16 +92,24 @@ function connectionPicker(harness, initialId, initialModel, onChange, expectedRe
     providerRevision:available.find(row => row.id === source.value)?.revision || ''});
   function update() {
     const row = available.find(item => item.id === source.value);
+    const candidates = enabledModels(row);
     model.replaceChildren();
     modelField.hidden = !source.value;
-    for (const m of row?.models || []) model.append(optionFor(m.id,m.name && m.name !== m.id ? m.name+' · '+m.id : m.id));
-    if (source.value === initialId && row && expectedRevision &&
-        (row.revision !== expectedRevision || !row.models.some(item => item.id === initialModel))) {
-      const confirm = optionFor('',uiText('连接或模型已更改，请重新选择模型','Connection or model changed. Select a model again.'));
+    for (const m of candidates) model.append(optionFor(m.id,m.name && m.name !== m.id ? m.name+' · '+m.id : m.id));
+    const current = source.value === initialId && row?.models.find(item => item.id === initialModel);
+    const stale = source.value === initialId && row && (current?.enabled === false ||
+      (expectedRevision && (row.revision !== expectedRevision || !current)));
+    if (stale) {
+      const hint = current?.enabled === false
+        ? uiText('当前模型已停用，请重新选择模型','The current model is disabled. Select a model again.')
+        : uiText('连接或模型已更改，请重新选择模型','Connection or model changed. Select a model again.');
+      const confirm = optionFor('',hint);
       confirm.disabled = true;model.prepend(confirm);model.value = '';
-    } else if (source.value === initialId && initialModel && row?.models.some(item => item.id === initialModel)) model.value = initialModel;
+    } else if (current) model.value = initialModel;
     if (source.value && !model.length) {
-      model.append(optionFor('',uiText('请先在设置中连接账号或添加模型')));
+      model.append(optionFor('',row?.models.length
+        ? uiText('该供应商没有启用的模型','This provider has no enabled models')
+        : uiText('请先在设置中连接账号或添加模型')));
     }
     onChange?.(selection());
   }
@@ -105,41 +122,57 @@ function connectionPicker(harness, initialId, initialModel, onChange, expectedRe
 
 function openProviderSettings(back = showManager, selectedId = null, savedMessage = '') {
   openModal(uiText('模型供应商'), body => {
+    const workspace = element('div','model-settings-workspace');
+    workspace.append(CognixPreferences.providerNavigation(back));
     const layout = element('div', 'connection-settings');
+    const directory = element('div','connection-directory');
     const nav = element('nav', 'connection-nav');
-    nav.setAttribute('aria-label', uiText('模型供应商'));
+    nav.setAttribute('aria-label', uiText('已配置的供应商','Configured providers'));
     const editor = element('section', 'connection-editor');
-    layout.append(nav,editor);
-    const backButton = button(uiText('返回'), 'login-btn', back);
-    body.append(backButton, layout);
+    editor.setAttribute('aria-label',uiText('供应商配置','Provider configuration'));
+    directory.append(element('h3','connection-directory-title',uiText('供应商','Providers')),nav);
+    layout.append(directory,editor);
+    workspace.append(layout);
+    body.append(workspace);
     editor.append(element('p','modal-note',uiText('正在读取供应商…','Loading providers…')));
     const init = async () => {
       try {
         await refreshProviderConnections();
         if (!body.contains(layout)) return;
         const rows = connectionCatalog.providers.filter(row => row.kind !== 'chatgpt');
-        let selectedIdNow = selectedId;
+        const panels = new Map();
+        let activeId;
         const select = (row,message = '') => {
-          selectedIdNow = row?.id || '';
+          const id = row?.id || '';
+          if (activeId === id) return;
+          activeId = id;
           for (const item of nav.querySelectorAll('[data-id]')) {
-            item.setAttribute('aria-current', String(item.dataset.id === selectedIdNow));
+            item.setAttribute('aria-current', String(item.dataset.id === id));
           }
-          providerEditor(editor, row, async (id,notice) => {
-            await refreshProviderConnections();
-            if (selected()) render();
-            if (body.contains(layout)) openProviderSettings(back, id, notice);
-          },message);
+          if (!panels.has(id)) {
+            const panel = element('div','connection-panel');
+            providerEditor(panel,row,async (savedId,notice) => {
+              await refreshProviderConnections();
+              if (selected()) render();
+              if (body.contains(layout)) openProviderSettings(back,savedId,notice);
+            },message);
+            panels.set(id,panel);
+          }
+          editor.replaceChildren(panels.get(id));
         };
         for (const row of rows) {
           const item = button('', 'connection-nav-item', () => select(row));
-          item.append(element('strong','',row.name || row.id), element('small','',row.id));
+          const label = element('span','connection-nav-label');
+          label.append(element('strong','',row.name || row.id));
+          if (row.name && row.name !== row.id) label.append(element('small','',row.id));
+          item.append(CognixIcon('layers'),label);
           item.dataset.id = row.id;
           nav.append(item);
         }
         const add = button(uiText('＋ 添加供应商'),'connection-nav-item add',() => select(null));
         add.dataset.id = '';
         nav.append(add);
-        select(rows.find(row => row.id === selectedIdNow) || (selectedIdNow === '' ? null : rows[0]),savedMessage);
+        select(rows.find(row => row.id === selectedId) || (selectedId === '' ? null : rows[0]),savedMessage);
         if (savedMessage) nav.querySelector('[aria-current=true]')?.focus();
       } catch (error) {
         if (body.contains(layout)) editor.replaceChildren(element('p','form-error',providerError(error)),
@@ -148,6 +181,93 @@ function openProviderSettings(back = showManager, selectedId = null, savedMessag
     };
     void init();
   },{surface:'settings'});
+}
+
+function openProviderModel(model, anchor, persist, onSave) {
+  const sheet = element('dialog','connection-model-dialog');
+  const form = element('form','connection-model-edit');
+  const head = element('div','modal-head');
+  const heading = element('h2','',uiText('模型配置','Model configuration'));
+  heading.id = 'connection-model-title';
+  sheet.setAttribute('aria-labelledby',heading.id);
+  const close = () => sheet.close();
+  const closeButton = iconButton('x',uiText('关闭'),'icon-btn',close);
+  head.append(heading,closeButton);
+  const content = element('div','connection-model-fields');
+  const alias = element('input','modal-input');
+  alias.value = model.name;
+  alias.placeholder = model.id;
+  const identity = element('input','modal-input'); identity.readOnly = true; identity.value = model.id;
+  content.append(providerField(uiText('模型 ID'),identity),providerField(uiText('显示名称'),alias));
+
+  const limits = element('div','connection-pair');
+  const numbers = [
+    ['contextWindow',uiText('上下文窗口（token）','Context window (tokens)')],
+    ['maxInputTokens',uiText('最大输入 token 数','Maximum input tokens')],
+  ].map(([key,label]) => {
+    const field = element('input','modal-input');
+    field.type = 'number'; field.min = '1'; field.step = '1'; field.max = String(Number.MAX_SAFE_INTEGER);
+    field.placeholder = uiText('未知','Unknown'); field.value = model[key] || '';
+    limits.append(providerField(label,field));
+    return [key,field];
+  });
+  content.append(limits);
+  const advanced = element('details','connection-model-advanced');
+  advanced.append(element('summary','',uiText('输入能力与推理','Input capabilities and reasoning')));
+  const inputs = element('div','connection-pair');
+  const capabilities = [
+    ['imageInput',uiText('图像输入','Image input')],['pdfInput',uiText('PDF 原件','Original PDF')],
+  ].map(([key,label]) => {
+    const field = element('select','modal-input');
+    field.append(optionFor('',uiText('未知','Unknown')),optionFor('yes',uiText('支持','Supported')),optionFor('no',uiText('不支持','Unsupported')));
+    field.value = typeof model[key] === 'boolean' ? (model[key] ? 'yes' : 'no') : '';
+    inputs.append(providerField(label,field));
+    return [key,field];
+  });
+  const levels = element('fieldset','connection-levels');
+  levels.append(element('legend','',uiText('模型支持的推理强度','Supported reasoning levels')));
+  const checkboxes = CognixModelCapabilities.levels.map(level => {
+    const checkbox = element('input'); checkbox.type = 'checkbox'; checkbox.value = level;
+    checkbox.checked = model.reasoningLevels?.includes(level) || false;
+    const label = element('label');
+    label.append(checkbox,document.createTextNode(level)); levels.append(label);
+    return checkbox;
+  });
+  advanced.append(inputs,levels);
+  content.append(advanced);
+  const status = element('p','settings-feedback'); status.setAttribute('role','status');
+  const actions = element('div','dialog-actions');
+  const cancel = button(uiText('取消'),'dialog-btn',close);
+  const save = element('button','dialog-btn primary',uiText('保存模型','Save model')); save.type = 'submit';
+  actions.append(cancel,save);
+  if (!persist) content.append(element('p','modal-note',uiText('新模型随供应商一起保存。','New models take effect when the provider is saved.')));
+  content.append(status);
+  form.append(head,content,actions); sheet.append(form); $('modal').append(sheet);
+
+  let pending = false;
+  sheet.addEventListener('cancel',event => {if (pending) event.preventDefault();});
+  let returnTo = anchor;
+  sheet.addEventListener('close',() => {
+    sheet.remove();
+    returnTo?.focus();
+  },{once:true});
+  form.onsubmit = async event => {
+    event.preventDefault();
+    if (pending) return;
+    const next = {id:model.id,name:alias.value.trim(),
+      reasoningLevels:checkboxes.filter(field => field.checked).map(field => field.value)};
+    for (const [key,field] of numbers) if (field.value) next[key] = field.valueAsNumber;
+    for (const [key,field] of capabilities) if (field.value) next[key] = field.value === 'yes';
+    pending = closeButton.disabled = cancel.disabled = save.disabled = true;
+    try {
+      returnTo = onSave(persist ? await persist(next) : next);
+      sheet.close();
+    } catch (error) {
+      status.dataset.state = 'error'; status.textContent = providerError(error);
+      save.disabled = false; save.focus();
+    } finally {pending = closeButton.disabled = cancel.disabled = save.disabled = false;}
+  };
+  sheet.showModal(); alias.focus();
 }
 
 function providerEditor(container, row, onSave, savedMessage) {
@@ -184,7 +304,7 @@ function providerEditor(container, row, onSave, savedMessage) {
   const pair = element('div','connection-pair');
   pair.append(providerField(uiText('供应商 ID'), id), providerField(uiText('显示名称'), name));
   const preview = element('p','connection-preview');
-  preview.id = 'provider-endpoint-preview';
+  preview.id = 'provider-endpoint-'+uid();
   base.setAttribute('aria-describedby',preview.id);
   const supported = element('p','modal-note');
   form.append(pair, providerField(uiText('API 地址'),base), providerField(uiText('API 协议'),protocol), supported, preview, providerField(uiText('API 密钥'),key));
@@ -194,12 +314,26 @@ function providerEditor(container, row, onSave, savedMessage) {
     form.append(erase);
   }
   const entries = new Map((row?.models || []).map(model => [model.id,{...model}]));
+  const savedModels = new Map((row?.models || []).map(model => [model.id,model]));
+  async function persistModel(next) {
+    const saved = await api.providers.updateModel(row.id,row.revision,savedModels.get(next.id),next);
+    savedModels.set(saved.id,saved);
+    const latest = chatConnection(row.id);
+    if (latest?.revision === row.revision) {
+      latest.models = latest.models.map(model => model.id === saved.id ? saved : model);
+    }
+    return saved;
+  }
   let discovered = [], requestNumber = 0, previewNumber = 0;
   const results = element('div','connection-discovery');
   const included = element('div','connection-model-list');
   const find = button(uiText('获取可用模型'),'login-btn', discover);
   const heading = element('div','connection-heading');
-  heading.append(element('h4','',uiText('模型目录')), find);
+  const modelTitle = element('h4','',uiText('模型目录'));
+  const count = element('span','connection-model-count');
+  const titleGroup = element('div','connection-title-group');
+  titleGroup.append(modelTitle,count);
+  heading.append(titleGroup, find);
   const manual = element('input','modal-input');
   manual.placeholder = uiText('输入模型 ID'); manual.setAttribute('aria-label',uiText('手动添加模型 ID')); manual.maxLength = 256;
   const add = button(uiText('添加模型'),'dialog-btn',() => {
@@ -252,42 +386,70 @@ function providerEditor(container, row, onSave, savedMessage) {
   for (const field of [base,protocol,key,clear]) field.addEventListener('input', invalidateDirectory);
   function rebuildModels() {
     included.replaceChildren();
+    count.textContent = String(entries.size);
     for (const model of entries.values()) {
       const line = element('div','connection-model');
-      const alias = element('input','modal-input');
-      alias.placeholder = uiText('显示名称'); alias.value = model.name || '';
-      alias.setAttribute('aria-label',uiText('{model} 的显示名称','Display name for {model}').replace('{model}',() => model.id));
-      alias.oninput = () => {model.name = alias.value;};
-      const remove = iconButton('x',uiText('移除 {model}','Remove {model}').replace('{model}',() => model.id),'icon-btn',() => {
-        entries.delete(model.id); rebuildModels(); updateResults();
-      });
-      const details = element('details','connection-model-caps');
-      details.append(element('summary','',uiText('模型能力与上限','Model capabilities and limits')));
-      for (const [key,title] of [['imageInput',uiText('图像输入','Image input')],['pdfInput',uiText('PDF 原件','Original PDF')]]) {
-        const support = element('select','modal-input');
-        support.append(optionFor('',uiText('未知','Unknown')),optionFor('yes',uiText('支持','Supported')),optionFor('no',uiText('不支持','Unsupported')));
-        support.value = typeof model[key] === 'boolean' ? (model[key] ? 'yes' : 'no') : '';
-        support.onchange = () => {if (support.value) model[key] = support.value === 'yes'; else delete model[key];};
-        details.append(providerField(title,support));
+      line.classList.toggle('model-disabled',model.enabled === false);
+      const details = element('div','connection-model-identity');
+      if (model.name && model.name !== model.id) details.append(element('strong','',model.name));
+      details.append(element('code','',model.id));
+      const badges = element('div','connection-model-badges');
+      if (model.contextWindow) {
+        const compact = new Intl.NumberFormat('en',{notation:'compact',maximumFractionDigits:1}).format(model.contextWindow);
+        const context = element('span','connection-model-badge',uiText('上下文','Context')+' '+compact);
+        context.title = uiText('上下文窗口（token）','Context window (tokens)')+' '+model.contextWindow.toLocaleString();
+        badges.append(context);
       }
-      for (const [key,title] of [['maxInputTokens',uiText('最大输入 token 数','Maximum input tokens')],
-        ['contextWindow',uiText('上下文窗口（token）','Context window (tokens)')]]) {
-        const input = element('input','modal-input');input.type='number';input.min='1';input.step='1';
-        input.placeholder=uiText('未知','Unknown');input.value=model[key] || '';
-        input.oninput=() => {if (input.value) model[key]=Number(input.value);else delete model[key];};
-        details.append(providerField(title,input));
-      }
-      const set = element('fieldset','connection-levels');set.append(element('legend','',uiText('模型支持的推理强度','Supported reasoning levels')));
-      for (const level of CognixModelCapabilities.levels) {
-        const checkbox = element('input');checkbox.type='checkbox';checkbox.checked=model.reasoningLevels?.includes(level) || false;
-        const label=element('label');label.append(checkbox,document.createTextNode(level));set.append(label);
-        checkbox.onchange=() => {
-          const old = model.reasoningLevels || [];
-          model.reasoningLevels=checkbox.checked ? [...old,level] : old.filter(x => x !== level);
+      if (model.imageInput === true) badges.append(element('span','connection-model-badge',uiText('图像','Image')));
+      if (model.pdfInput === true) badges.append(element('span','connection-model-badge','PDF'));
+      const actions = element('div','connection-model-actions');
+      const edit = iconButton('edit',uiText('编辑模型 {model}','Edit model {model}',{model:model.id}),'icon-btn connection-edit-model',() => {
+        const latest = entries.get(model.id);
+        const persist = savedModels.has(model.id) ? next => persistModel({...next,enabled:latest.enabled}) : null;
+        const apply = updated => {
+          entries.set(updated.id,updated); rebuildModels();
+          report(persist ? uiText('模型已保存。','Model saved.') : uiText('模型已更新，保存供应商后生效。','Model updated. Save the provider to apply it.'),
+            persist ? 'success' : 'info');
+          return [...included.querySelectorAll('.connection-edit-model')]
+            .find(candidate => candidate.dataset.modelId === model.id) || manual;
         };
-      }
-      details.append(set);
-      line.append(element('code','',model.id),alias,remove); included.append(line,details);
+        openProviderModel(latest,edit,persist,updated => apply({...updated,enabled:latest.enabled}));
+      });
+      edit.dataset.modelId = model.id;
+      const remove = iconButton('trash',uiText('移除 {model}','Remove {model}',{model:model.id}),'icon-btn',() => {
+        const index = [...included.children].indexOf(line);
+        entries.delete(model.id); rebuildModels(); updateResults();
+        const buttons = included.querySelectorAll('.connection-edit-model');
+        (buttons[Math.min(index,buttons.length-1)] || manual).focus();
+        report(uiText('模型已移出，保存供应商后生效。','Model removed. Save the provider to apply it.'));
+      });
+      const toggle = element('input','settings-switch');
+      toggle.type = 'checkbox';
+      toggle.setAttribute('role','switch');
+      toggle.setAttribute('aria-label',uiText('启用模型 {model}','Enable model {model}',{model:model.id}));
+      toggle.checked = model.enabled !== false;
+      toggle.onchange = async () => {
+        const enabled = toggle.checked;
+        const previous = savedModels.get(model.id);
+        toggle.disabled = edit.disabled = remove.disabled = saveButton.disabled = true;
+        try {
+          if (previous) await persistModel({...previous,enabled});
+          const current = entries.get(model.id);
+          if (current) current.enabled = enabled;
+          line.classList.toggle('model-disabled',!enabled);
+          if (previous && selected()) render();
+          report(previous ? (enabled ? uiText('模型已启用。','Model enabled.') : uiText('模型已停用。','Model disabled.')) :
+            uiText('保存供应商后应用模型状态。','Save the provider to apply this model status.'),previous ? 'success' : 'info');
+        } catch (error) {
+          toggle.checked = !enabled;
+          report(providerError(error),'error');
+        } finally {
+          toggle.disabled = edit.disabled = remove.disabled = saveButton.disabled = false;
+          if (toggle.isConnected && document.activeElement === document.body) toggle.focus();
+        }
+      };
+      actions.append(edit,remove,toggle);
+      line.append(details,badges,actions); included.append(line);
     }
     if (!entries.size) included.append(element('p','modal-note',uiText('尚未选择模型。可以获取供应商目录，或手动输入模型 ID。')));
     void updatePreview();
@@ -368,7 +530,11 @@ function providerEditor(container, row, onSave, savedMessage) {
     if (!entries.size) {report(uiText('请至少选择或添加一个模型。'),'error');manual.focus();return;}
     form.inert = true;
     report(uiText('正在保存供应商…','Saving provider…'),'busy');
-    try {await api.providers.save(draft(), row?.id);await onSave(id.value.trim(),uiText('供应商已保存。','Provider saved.'));}
+    try {
+      const expected = row && {revision:row.revision,name:row.name,models:[...savedModels.values()]};
+      await api.providers.save(draft(),row?.id,expected);
+      await onSave(id.value.trim(),uiText('供应商已保存。','Provider saved.'));
+    }
     catch (error) {
       report(providerError(error),'error');
       form.inert = false;

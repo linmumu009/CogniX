@@ -8,6 +8,34 @@
   const forcedColors = matchMedia('(forced-colors: active)');
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   let current = {}, updateForm;
+  const categories = {
+    appearance:['外观与阅读','Appearance and reading','settings'],
+    input:['语言与输入','Language and input','chat'],
+    shell:['快捷键与系统入口','Shortcuts and desktop','terminal'],
+    account:['账号与连接','Accounts and connections','sliders'],
+    providers:['模型供应商','Model providers','layers'],
+    data:['数据控制','Data controls','lock'],
+    support:['客户端维护','App maintenance','refresh'],
+  };
+
+  function providerNavigation(back) {
+    const nav = element('nav','provider-settings-nav');
+    nav.setAttribute('aria-label',t('设置分类','Settings sections'));
+    const goBack = button(t('返回','Back'),'preference-nav-item provider-settings-back',back);
+    goBack.dataset.modalFocus = '';
+    nav.append(goBack);
+    for (const [id,[zh,en,icon]] of Object.entries(categories)) {
+      const item = button('','preference-nav-item',() => {
+        if (id === 'providers') return;
+        open();
+        $('preference-category-'+id)?.click();
+      });
+      item.append(CognixIcon(icon),element('span','',t(zh,en)));
+      if (id === 'providers') item.setAttribute('aria-current','page');
+      nav.append(item);
+    }
+    return nav;
+  }
 
   function resolveAppearance() {
     const root = document.documentElement;
@@ -50,7 +78,8 @@
         updates.push(() => {node.textContent = t(zh,en);});
         return node;
       }
-      function group(zh,en,icon) {
+      function group(id) {
+        const [zh,en,icon] = categories[id];
         const section = element('section','preference-group');
         const title = translate(element('h3'),zh,en);
         title.tabIndex = -1;
@@ -59,6 +88,7 @@
           section.scrollIntoView({block:'start'});
         });
         section.id = 'settings-section-' + sections.children.length;
+        shortcut.id = 'preference-category-'+id;
         shortcut.setAttribute('aria-controls',section.id);
         shortcut.append(CognixIcon(icon),translate(element('span'),zh,en));
         section.addEventListener('focusin',() => {
@@ -107,19 +137,19 @@
         row.append(label,select); section.append(row);
       }
       const system = ['system','跟随系统','Use system setting'];
-      const appearance = group('外观与阅读','Appearance and reading','settings');
+      const appearance = group('appearance');
       choice(appearance,'theme','主题','Theme',[system,['light','浅色','Light'],['dark','深色','Dark']],'system');
       choice(appearance,'fontSize','界面字号','Interface text size',[
         ['small','较小','Small'],['standard','标准','Standard'],['large','大','Large'],['extra-large','特大','Extra large'],
       ],'standard');
       choice(appearance,'contrast','对比度','Contrast',[system,['standard','标准','Standard'],['high','高对比度','High contrast']],'system');
       choice(appearance,'motion','动效','Motion',[system,['full','开启动效','Full motion'],['reduced','减少动效','Reduced motion']],'system');
-      const input = group('语言与输入','Language and input','chat');
+      const input = group('input');
       choice(input,'language','界面语言','Interface language',[system,['zh-CN','简体中文','简体中文'],['en','English','English']],'zh-CN');
       choice(input,'sendKey','发送键','Send messages with',[
         ['enter','Enter 发送','Enter to send'],['ctrl-enter','Ctrl+Enter 发送','Ctrl+Enter to send'],
       ],'enter');
-      const shell = group('快捷键与系统入口','Shortcuts and desktop','terminal');
+      const shell = group('shell');
       const keys = element('dl','preference-keys');
       for (const [label,english,key] of [
         ['新建对话','New chat','Ctrl+Shift+O'],['阅读最新回复','Read latest reply','F6'],
@@ -175,7 +205,7 @@
         ['all','全部任务通知','All task events'],['attention','待处理与失败','Actions and failures'],
       ],'all');
       updates.push(() => {$('pref-notificationLevel').disabled = !current.notifications;});
-      const account = group('账号与连接','Accounts and connections','sliders');
+      const account = group('account');
       const links = element('div','settings-link-grid');
       function link(id,zh,en,icon,open) {
         const control = button('','settings-link-row',open);
@@ -183,8 +213,13 @@
         control.append(CognixIcon(icon),translate(element('span'),zh,en),CognixIcon('chevron-right'));
         links.append(control);
       }
-      if (api?.providers) link('preferencesProviders','模型供应商','Model providers','layers',
-        () => openProviderSettings(() => open('preferencesProviders')));
+      if (api?.providers) {
+        const showProviders = () => openProviderSettings(() => open('preferencesProviders'));
+        link('preferencesProviders',...categories.providers,showProviders);
+        const providerCategory = button('','preference-nav-item',showProviders);
+        providerCategory.append(CognixIcon(categories.providers[2]),translate(element('span'),...categories.providers));
+        sections.append(providerCategory);
+      }
       if (api?.chatgpt) link('preferencesAccounts','Codex · ChatGPT 账号','Codex · ChatGPT account','assistant',() =>
         CognixChatGPT.open(async () => {await refreshProviderConnections();render();},{back:() => open('preferencesAccounts')}));
       if (api?.accountUsage && selected()) link('preferencesUsage','账号、套餐与额度','Account, plan and limits','list',() => {
@@ -192,11 +227,11 @@
         CognixAccountUsage.open({harness,providerId,chatId},{back:() => open('preferencesUsage')});
       });
       account.append(links);
-      const data = group('数据控制','Data controls','lock');
+      const data = group('data');
       const privacy = translate(button('','dialog-btn',() => window.CognixPrivacy.open()),
         '隐私与数据','Privacy and data');
       privacy.id = 'preferencesPrivacy'; data.append(privacy);
-      const support = group('客户端维护','App maintenance','refresh');
+      const support = group('support');
       const maintenance = translate(button('','dialog-btn',() => window.CognixMaintenance.open()),
         '帮助与诊断','Help and diagnostics');
       maintenance.id = 'preferencesMaintenance';support.append(maintenance);
@@ -209,5 +244,5 @@
     },{surface:'settings'});
     ($(returnTo) || $('pref-theme')).focus();
   }
-  window.CognixPreferences = {open,apply,get current() {return current;}};
+  window.CognixPreferences = {open,apply,providerNavigation,get current() {return current;}};
 })();

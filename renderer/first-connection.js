@@ -102,9 +102,9 @@ window.CognixFirstConnection = (() => {
         links.append(button(t('添加或编辑供应商','Add or edit a provider'),'login-btn',() => {
           const before = new Set(connectionCatalog.providers.map(row => row.id));
           openProviderSettings(() => {
-            const added=compatibleConnections(draft.harness).filter(row => !before.has(row.id));
-            if (added.length === 1 && added[0].models.length) Object.assign(draft,{
-              providerId:added[0].id,providerRevision:added[0].revision,model:added[0].models[0].id});
+            const added=compatibleConnections(draft.harness).filter(row => !before.has(row.id) && enabledModels(row).length);
+            if (added.length === 1) Object.assign(draft,{
+              providerId:added[0].id,providerRevision:added[0].revision,model:enabledModels(added[0])[0].id});
             open(draft);
           });
         }));

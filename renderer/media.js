@@ -18,7 +18,7 @@ window.CognixMedia = (() => {
 
   async function connectionControls(container,{kind,providerId,model}) {
     const records = (await window.cognix.providers.list()).filter(record =>
-      ['openai-chat','openai-responses'].includes(record.protocol) && record.models?.length);
+      ['openai-chat','openai-responses'].includes(record.protocol) && enabledModels(record).length);
     const saved = routes.get(kind);
     const fields = element('div','media-connection-fields');
     const service = field(fields,t('媒体供应商','Media provider'),'data-media-provider');
@@ -37,10 +37,11 @@ window.CognixMedia = (() => {
     function fill() {
       const r = records.find(r => r.id === service.value);
       models.replaceChildren();
-      for (const m of r?.models || []) models.add(new Option(m.name || m.id,m.id));
-      const id = r?.models.find(m => r.id === providerId && m.id === model)?.id ||
-        r?.models.find(m => r.id === saved?.providerId && m.id === saved.model)?.id ||
-        r?.models.find(m => pattern?.test(m.id))?.id;
+      const candidates = enabledModels(r);
+      for (const m of candidates) models.add(new Option(m.name || m.id,m.id));
+      const id = candidates.find(m => r.id === providerId && m.id === model)?.id ||
+        candidates.find(m => r.id === saved?.providerId && m.id === saved.model)?.id ||
+        candidates.find(m => pattern?.test(m.id))?.id;
       if (id) models.value = id;
       service.disabled = models.disabled = !r;
       description.textContent = r ? r.baseUrl+' · '+t('请求发往此供应商，媒体能力、费用与额度由该服务决定。','Requests go to this provider. Media support, prices and limits depend on its service.') :

@@ -56,23 +56,34 @@
     current.harness = addSelect('temporaryHarness',t('智能体','Agent'));
     current.provider = addSelect('temporaryProvider',t('模型连接','Model connection'));
     current.model = addSelect('temporaryModel',t('模型','Model'));
+    const usable = connections.filter(connection => enabledModels(connection).length);
     const canRun = providers.filter(p => availability.get(p.id)?.available !== false &&
-      connections.some(c => c.harnesses.includes(p.id) && c.models?.length));
+      usable.some(c => c.harnesses.includes(p.id)));
     options(current.harness,canRun,preferred?.harness);
-    const chooseModel = () => {
-      current.connection = connections.find(c => c.id === current.provider.value);
-      options(current.model,current.connection?.models || [],preferred?.model);
+    const chooseModel = preferredModel => {
+      current.connection = usable.find(c => c.id === current.provider.value);
+      options(current.model,enabledModels(current.connection),preferredModel);
+      status.textContent = '';
       refresh();
     };
-    const chooseProvider = () => {
-      options(current.provider,connections.filter(c => c.harnesses.includes(current.harness.value) && c.models?.length),preferred?.providerId);
-      chooseModel();
+    const chooseProvider = (providerId,modelId) => {
+      options(current.provider,usable.filter(c => c.harnesses.includes(current.harness.value)),providerId);
+      chooseModel(current.provider.value === providerId ? modelId : undefined);
     };
-    current.harness.onchange=chooseProvider;current.provider.onchange=chooseModel;
-    current.model.onchange=refresh;chooseProvider();
+    current.harness.onchange = () => chooseProvider();
+    current.provider.onchange = () => chooseModel();
+    current.model.onchange = () => {status.textContent = '';refresh();};
+    chooseProvider(preferred?.providerId,preferred?.model);
     if (!canRun.length) {
-      status.textContent = t('请在智能体管理中添加模型供应商或连接 ChatGPT 账号。','Add a model provider or connect a ChatGPT account in Agent Manager.');
+      status.textContent = t('请启用模型、添加模型供应商或连接 ChatGPT 账号。','Enable a model, add a provider, or connect a ChatGPT account.');
       node('temporaryRoute').append(button(t('打开智能体管理','Open Agent Manager'),'secondary',() => {end();showManager();}));
+    } else if (connections.find(c => c.id === preferred?.providerId)?.models
+      .some(model => model.id === preferred.model && model.enabled === false)) {
+      const placeholder = new Option(t('请选择模型','Select a model'),'');
+      placeholder.disabled = true;
+      current.model.prepend(placeholder); current.model.value = '';
+      status.textContent = t('先前的模型已停用，请选择一个启用的模型。','The previous model is disabled. Select an enabled model.');
+      refresh();
     }
   }
   async function open({preset,route} = {}) {

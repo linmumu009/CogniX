@@ -240,7 +240,7 @@ function installHandlers() {
   // Keep the window flush handshake and read-only snapshot reads available.
   const mutations = new Set(['state:commit','run:reserve','run:queue','projects:change',
     'whiteboard:save','artifact:site-address','artifact:comments','library:save','library:change','study:save','study:update',
-    'providers:save','providers:remove','workbench:terminal','workbench:git','workbench:review',
+    'providers:save','providers:update-model','providers:remove','workbench:terminal','workbench:git','workbench:review',
     'extensions:change','presets:save','presets:remove','schedules:save','schedules:state','schedules:manual','schedules:webhook-change',
     'remote:host','remote:pair','remote:peer','remote:sync','remote:job','collaboration:host','collaboration:preview','collaboration:publish','collaboration:join','collaboration:forget',
     'vault:view','browser:open']);
@@ -424,9 +424,11 @@ function installHandlers() {
       const account = input.providerId.startsWith('chatgpt:');
       const rows = account ? (await chatgpt.list()).accounts.filter(row => row.connected) : await providers.list();
       const row = rows.find(item => item.id === input.providerId);
+      const model = row?.models?.find(model => model.id === input.model);
+      if (model?.enabled === false) throw new Error('计划任务的模型已停用，请重新选择模型。');
       if (!row || row.revision !== input.providerRevision ||
           !(account ? input.harness === 'codex' : supportsConnection(input.harness,row)) ||
-          !row.models?.some(model => model.id === input.model)) throw new Error('模型连接已变化，请重新选择连接和模型。');
+          !model) throw new Error('模型连接已变化，请重新选择连接和模型。');
     }
     const task = await schedules.save(input);
     await webhookHost.refresh();
@@ -583,11 +585,13 @@ function installHandlers() {
     const endpoints = providerEndpoints(url, protocol, model);
     return {...endpoints, harnesses:compatibleHarnesses({protocol,baseUrl:endpoints.baseUrl})};
   });
-  catalogChange('providers:save','providers', async (draft, id) => {
-    const result = await providers.save(draft,id);
+  catalogChange('providers:save','providers', async (draft, id, expected) => {
+    const result = await providers.save(draft,id,expected);
     if (id) await Promise.all([extensions.cancelAuthorization(id),media.stopProvider(id)]);
     return result;
   });
+  catalogChange('providers:update-model','providers',(id,revision,expected,draft) =>
+    providers.updateModel(id,revision,expected,draft));
   catalogChange('providers:remove','providers', async id => {
     const result = await providers.remove(id);
     await Promise.all([extensions.cancelAuthorization(id),media.stopProvider(id)]);return result;

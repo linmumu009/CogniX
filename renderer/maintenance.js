@@ -163,9 +163,9 @@ window.CognixMaintenance = (() => {
         const choose = () => {
           const row = source();
           harness.replaceChildren(...(row.harnesses || []).map(id => optionFor(id,provider(id).name)));
-          model.replaceChildren(...row.models.map(m=>optionFor(m.id,m.name || m.id)));
+          model.replaceChildren(...enabledModels(row).map(m=>optionFor(m.id,m.name || m.id)));
           if (row.harnesses?.includes(current?.harness)) harness.value=current.harness;
-          if (row.id === current?.providerId && row.models.some(m => m.id === current.model)) model.value=current.model;
+          if (row.id === current?.providerId && enabledModels(row).some(m => m.id === current.model)) model.value=current.model;
           test.disabled=!harness.value || !model.value;
         };
         connection.onchange=choose;choose();

@@ -21,13 +21,28 @@ async function verify() {
   let app, win;
   const button = name => win.getByRole('button',{name,exact:true});
   const field = name => win.getByLabel(name,{exact:true});
+  const shots = process.env.COGNIX_PROVIDER_SCREENSHOTS;
+  async function capture(name) {
+    if (!shots) return;
+    await fs.mkdir(shots,{recursive:true});
+    const native = await app.browserWindow(win);
+    try {
+      await native.evaluate(async (window,file) => {
+        const frame = await window.webContents.capturePage(undefined,{stayHidden:true,stayAwake:true});
+        if (frame.isEmpty()) throw new Error('Empty model workspace capture');
+        await process.getBuiltinModule('node:fs/promises').writeFile(file,frame.toPNG());
+      },path.join(shots,name+'.png'));
+    } finally {await native.dispose();}
+  }
   async function launch() {
     const exe = process.env.COGNIX_REVIEW_EXE;
     app = await _electron.launch({executablePath:exe || path.join(root,'build/electron-45.6.0/electron.exe'),
       args:[...(exe ? [] : [root]),'--user-data-dir='+profile],timeout:30000});
     win = await app.firstWindow();
     win.on('pageerror',e => errors.push(e.message));
-    await win.setViewportSize({width:1220,height:840});
+    const window = await app.browserWindow(win);
+    try {await window.evaluate(native => {native.unmaximize();native.setContentSize(1220,840);});}
+    finally {await window.dispose();}
     await expect(win.locator('#pickModel')).toBeVisible();
   }
   async function openSettings() {
@@ -69,11 +84,73 @@ async function verify() {
     return data.chats.find(c => c.id === data.selected).messages.at(-1);
   }
   try {
-    const metadata={context_window:48000,max_input_tokens:32000,supported_reasoning_levels:[{effort:'low'},{effort:'high'}]};
+    await fs.writeFile(path.join(profile,'desktop-navigation.json'),JSON.stringify({
+      theme:'dark',language:'zh-CN',tray:false,pet:false,notifications:false,hotkey:'',
+    }));
+    const metadata={context_window:48000,max_input_tokens:32000,input_modalities:['text','image','pdf'],
+      supported_reasoning_levels:[{effort:'low'},{effort:'high'}]};
     gateways.push(await startProviderFixture('openai-responses','v1',undefined,undefined,metadata),await startProviderFixture());
     const [a,b] = gateways;
     await launch(); await openSettings();
     await addGateway('fixture-a',a); await addGateway('fixture-b',b);
+    await win.locator('#closeModal').click();
+    await win.locator('#desktopSettings').click();
+    await win.locator('#preferencesProviders').click();
+    if (process.argv.includes('--capture-before')) {
+      await win.locator('.connection-nav-item[data-id="fixture-a"]').click();
+      await capture('before-directory');
+      const oldEditor = win.locator('.connection-model-caps').first();
+      await oldEditor.locator('summary').click();
+      await oldEditor.locator('.connection-levels').scrollIntoViewIfNeeded();
+      await capture('before-model-editor');
+      return;
+    }
+    const workspace = win.locator('.model-settings-workspace');
+    const modelRow = workspace.locator('.connection-model').filter({has:button('编辑模型 '+a.model)});
+    const edit = modelRow.getByRole('button',{name:'编辑模型 '+a.model,exact:true});
+    const detail = win.getByRole('dialog',{name:'模型配置',exact:true});
+    const toggle = modelRow.getByRole('switch',{name:'启用模型 '+a.model,exact:true});
+    await expect(workspace.locator('[aria-current=page]')).toHaveText('模型供应商');
+    await expect(modelRow).toContainText('48K');
+    await expect(modelRow).toContainText('图像');
+    await expect(modelRow).toContainText('PDF');
+    await expect(toggle).toBeChecked();
+    await capture('after-directory');
+    await edit.press('Enter');
+    await expect(detail).toBeVisible();
+    await detail.getByText('输入能力与推理',{exact:true}).click();
+    await expect(detail.getByLabel('图像输入',{exact:true})).toHaveValue('yes');
+    await expect(detail.getByLabel('最大输入 token 数',{exact:true})).toHaveValue('32000');
+    await capture('after-model-editor');
+    await detail.getByLabel('显示名称',{exact:true}).fill('应被取消的名称');
+    await win.keyboard.press('Escape');
+    await expect(detail).toBeHidden(); await expect(edit).toBeFocused();
+    await expect(modelRow).not.toContainText('应被取消的名称');
+
+    await edit.click();
+    await detail.getByLabel('显示名称',{exact:true}).fill('本地对话模型');
+    await button('保存模型').click();
+    await expect(edit).toBeFocused();
+    await expect(modelRow).toContainText('本地对话模型');
+    const saved = await win.evaluate(async () => (await window.cognix.providers.list()).find(p => p.id === 'fixture-a'));
+    assert.equal(saved.models.find(m=>m.contextWindow===48000).name,'本地对话模型');
+    await capture('after-model-saved');
+    const native = await app.browserWindow(win);
+    try {
+      await native.evaluate(window => {window.setContentSize(690,640);window.webContents.setZoomFactor(1.3);});
+      await expect(workspace).toBeVisible();
+      await expect.poll(() => win.locator('#modal').evaluate(node => {
+        const bounds = node.getBoundingClientRect();
+        return node.scrollWidth <= node.clientWidth + 1 && bounds.right <= innerWidth + 1 &&
+          bounds.bottom <= innerHeight + 1;
+      })).toBe(true);
+      await capture('after-narrow');
+      await modelRow.evaluate(row => row.scrollIntoView({block:'center'}));
+      await expect(modelRow.getByRole('switch')).toBeInViewport({ratio:1});
+      await capture('after-narrow-directory');
+      await native.evaluate(window => {window.webContents.setZoomFactor(1);window.setContentSize(1220,840);});
+    } finally {await native.dispose();}
+    await button('返回').click(); await expect(win.locator('#preferencesProviders')).toBeFocused();
     await win.locator('#closeModal').click();await choose('fixture-a');
     await expect(win.locator('.model-limits')).toContainText('32,000');
     await field('推理强度').selectOption('low');
@@ -90,6 +167,52 @@ async function verify() {
     assert.equal(resumed.sessionId, first.sessionId);
     assert.equal(a.requests.at(-1).reasoning.effort,'low');
     assert.equal(b.requests.length,0);
+    await capture('after-reply');
+    await win.locator('#pickModel').click();
+    await button('管理模型供应商').click();
+    await toggle.press('Space');
+    await expect(toggle).not.toBeChecked();
+    await expect(workspace.getByRole('status')).toHaveText('模型已停用。');
+    await capture('after-disabled');
+    await button('返回').click();
+    await expect(field('模型连接')).toHaveValue('fixture-a');
+    await expect(field('连接中的模型')).toHaveValue('');
+    await expect(field('连接中的模型')).toContainText('当前模型已停用');
+    assert.equal(await field('连接中的模型').locator('option[value="'+a.model+'"]').count(),0);
+    await assert.rejects(win.evaluate(({providerId,providerRevision,model}) =>
+      window.cognix.schedules.save({harness:'codex',providerId,providerRevision,model}),
+    {providerId:'fixture-a',providerRevision:saved.revision,model:a.model}),/计划任务的模型已停用/);
+    await capture('after-picker-disabled');
+    await win.locator('#closeModal').click();
+    await expect(win.locator('#currentModelName')).toHaveText('本地对话模型');
+    await win.locator('#prompt').fill('DISABLED-MUST-NOT-SEND');
+    await win.locator('#send').click();
+    await expect(win.getByText('当前模型已停用，请点击模型选择器重新选择。',{exact:true})).toBeVisible();
+    assert.equal(a.requests.length,3);
+    await win.locator('#prompt').clear();
+    await win.evaluate(() => window.cognix.privacy.update({historyEnabled:false}));
+    await expect(win.locator('#historyOffCompose')).toBeVisible();
+    await win.locator('#newChat').click();
+    const temporaryModel = win.locator('#temporaryModel');
+    await expect(win.locator('#temporaryStatus')).toHaveText('先前的模型已停用，请选择一个启用的模型。');
+    await expect(temporaryModel).toHaveValue('');
+    assert.equal(await temporaryModel.locator('option[value="'+a.model+'"]').count(),0);
+    await expect(temporaryModel.locator('option[value=manual-model]')).toHaveCount(1);
+    await win.locator('#temporaryPrompt').fill('TEST DISABLED DEFAULT');
+    await expect(win.locator('#temporarySend')).toBeDisabled();
+    await capture('after-temporary-disabled');
+    await win.locator('#endTemporary').click();
+    await win.evaluate(() => window.cognix.privacy.update({historyEnabled:true}));
+    await expect(win.locator('#composer')).toBeVisible();
+    await openSettings();
+    await toggle.press('Space');
+    await expect(toggle).toBeChecked();
+    await expect(workspace.getByRole('status')).toHaveText('模型已启用。');
+    await capture('after-reenabled');
+    await win.locator('#closeModal').click();
+    await choose('fixture-a');
+    await expect(field('连接中的模型').locator('option[value="'+a.model+'"]')).toHaveText('本地对话模型 · '+a.model);
+    await win.locator('#closeModal').click();
     await choose('fixture-b');await button('应用').click();await button('打开空白对话').click();
     const second = await send('FIRST-B','COGNIX-OK-1');
     assert.equal(second.providerId,'fixture-b'); assert.ok(second.sessionId);
@@ -114,7 +237,7 @@ async function verify() {
     const stored=await win.evaluate(()=>window.cognix.loadState());
     assert.ok(stored.chats.some(chat=>chat.messages.some(message=>message.sessionId===first.sessionId && message.reasoningEffort==='low')));
     assert.deepEqual(errors,[]);
-    console.log('Provider settings, discovery, manual models, Codex test and replies, session isolation and restart passed.');
+    console.log('Provider workspace, model editor and switches, discovery, Codex replies, session isolation and restart passed.');
   } finally {
     if (app) await app.close();
     for (const gateway of gateways) await gateway.close();

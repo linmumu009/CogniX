@@ -41,6 +41,7 @@ async function verify() {
   async function settings() {
     if (await win.locator('#modal[open]').count()) await win.locator('#closeModal').click();
     await win.locator('#desktopSettings').click();
+    await win.locator('#preference-category-data').click();
     await win.locator('#preferencesPrivacy').click();
     await expect(win.locator('#privacyStoragePath')).not.toBeEmpty();
   }

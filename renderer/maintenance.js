@@ -52,7 +52,7 @@ window.CognixMaintenance = (() => {
       const chat = section(content,t('开始第一段对话','Start your first chat'));
       const steps = element('ol','maintenance-steps');
       steps.append(
-        element('li','',t('打开「智能体管理」检查已安装的 CLI。可用已有 CLI 配置、添加模型供应商，或在 Codex 中连接 ChatGPT 账号。','Open Agent manager to check installed CLIs. Use an existing CLI configuration, add a model provider, or connect a ChatGPT account for Codex.')),
+        element('li','',t('打开「桌面设置 → 智能体管理」检查已安装的 CLI。可用已有 CLI 配置、添加模型供应商，或在 Codex 中连接 ChatGPT 账号。','Open Desktop settings → Agent manager to check installed CLIs. Use an existing CLI configuration, add a model provider, or connect a ChatGPT account for Codex.')),
         element('li','',t('新建对话，在输入框下选择智能体、连接和模型。','Start a chat, then select an agent, connection, and model below the message box.')),
         element('li','',t('输入问题并发送。在桌面设置里可以更改发送键、外观和通知。','Type a question and send it. Desktop settings let you change the send key, appearance, and notifications.')),
       );
@@ -132,7 +132,7 @@ window.CognixMaintenance = (() => {
       controls.replaceChildren();
       routes.replaceChildren();
       controls.append(action(t('管理 CLI','Manage CLIs'),showManager),
-        action(t('配置模型供应商','Configure model providers'),()=>openProviderSettings(open)),
+        action(t('模型设置','Model settings'),()=>openProviderSettings(open)),
         action(t('管理 ChatGPT 账号','Manage ChatGPT accounts'),openAccount));
       status.textContent = t('正在读取连接。','Loading connections.');
       try {

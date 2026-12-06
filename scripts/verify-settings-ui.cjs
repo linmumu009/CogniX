@@ -10,17 +10,19 @@ const root = path.resolve(__dirname,'..');
 const kit = createRequire(path.resolve(process.env.COGNIX_PLAYWRIGHT_ROOT || root,'package.json'));
 const {_electron} = kit('playwright');
 const {expect} = kit('playwright/test');
-const visual = process.argv.includes('--visual');
+const before = process.argv.includes('--baseline');
+const visual = before || process.argv.includes('--visual');
 
 async function verify() {
   const temp = await fs.realpath(os.tmpdir());
   const profile = await fs.mkdtemp(path.join(temp,'cognix-v18-'));
   const fixture = await startProviderFixture();
   let app,page;
+  const measurements = {};
   const modal = () => page.locator('#modal');
   const button = name => modal().getByRole('button',{name,exact:true});
   const field = name => modal().getByLabel(name,{exact:true});
-  const status = () => modal().locator('.settings-feedback').first();
+  const status = () => modal().locator('.settings-feedback:visible').first();
 
   async function viewport(width,height,zoom) {
     const window = await app.browserWindow(page);
@@ -32,8 +34,14 @@ async function verify() {
   async function shot(name) {
     if (!visual) return;
     await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
-    const folder = path.join(root,'build','visual-v18');
+    const folder = path.join(root,'build',process.env.COGNIX_SETTINGS_SHOTS || 'visual-v18');
     await fs.mkdir(folder,{recursive:true});
+    const nav = modal().locator('.preference-nav,.provider-settings-nav');
+    measurements[name] = {
+      window:await modal().boundingBox(),
+      navigation:await nav.count() ? await nav.first().boundingBox() : null,
+    };
+    await fs.writeFile(path.join(folder,(before ? 'before' : 'after')+'-measurements.json'),JSON.stringify(measurements,null,2));
     const window = await app.browserWindow(page);
     try {
       await window.evaluate(async (win,file) => {
@@ -44,10 +52,31 @@ async function verify() {
     } finally {await window.dispose();}
   }
   async function category(name) {
-    const item = button(name);
+    const item = modal().locator('.preference-nav').getByRole('button',{name,exact:true});
     await item.press('Enter');
-    await expect(item).toHaveAttribute('aria-current','location');
+    await expect(item).toHaveAttribute('aria-current','page');
     await expect(modal().getByRole('heading',{name,exact:true})).toBeFocused();
+  }
+  async function matchingPages(label) {
+    const home = await modal().boundingBox();
+    const rail = modal().locator('.preference-nav');
+    const navigation = await rail.boundingBox();
+    const captions = await rail.locator('[aria-controls]').allTextContents();
+    assert.equal(captions.length,8);
+    for (const name of captions) {
+      await category(name);
+      assert.deepEqual(await modal().boundingBox(),home,name+' changes the settings window');
+      assert.deepEqual(await rail.boundingBox(),navigation,name+' moves the settings navigation');
+      assert.equal(await modal().locator('.preference-group:visible').count(),1);
+      const active = modal().locator('.preference-group:visible');
+      await expect(active.getByRole('heading',{name,exact:true})).toBeVisible();
+      const pageId = await active.getAttribute('id');
+      if (pageId === 'settings-section-providers') await expect(active.locator('.connection-form')).toBeVisible();
+      if (pageId === 'settings-section-agents') await expect(active.locator('.manager-row').first()).toBeVisible();
+      await shot(label+'-'+pageId);
+      await dialogFits();
+      assert.ok(await modal().locator('.preference-content').evaluate(node => node.scrollWidth <= node.clientWidth+1),name+' overflows the content column');
+    }
   }
   async function dialogFits() {
     assert.ok(await modal().evaluate(node => {
@@ -62,15 +91,47 @@ async function verify() {
     }));
     const codexHome = path.join(profile,'codex');
     await fs.mkdir(codexHome);
-    app = await _electron.launch({executablePath:path.join(root,'build','electron-45.6.0','electron.exe'),
-      args:[root,'--user-data-dir='+profile],env:{...process.env,CODEX_HOME:codexHome},timeout:30000});
+    const exe = process.env.COGNIX_REVIEW_EXE;
+    if (before && !exe) throw new Error('Set COGNIX_REVIEW_EXE to the previous portable build for baseline capture.');
+    app = await _electron.launch({executablePath:exe || path.join(root,'build','electron-45.6.0','electron.exe'),
+      args:[...(exe ? [] : [root]),'--user-data-dir='+profile],env:{...process.env,CODEX_HOME:codexHome},timeout:30000});
     const errors=[];
     page = await app.firstWindow();
     page.on('pageerror',error=>errors.push(error.message));
     await viewport(1240,800,1);
+    if (before) {
+      await page.locator('#desktopSettings').click();
+      await expect(page.locator('#pref-theme')).toBeFocused();
+      await shot('before-appearance');
+      await page.locator('#preferencesProviders').click();
+      await expect(page.locator('.connection-form')).toBeVisible();
+      await shot('before-models');
+      await page.locator('#closeModal').click();
+      await page.locator('#connections').click();
+      await expect(page.locator('#manageProviders')).toBeVisible();
+      await shot('before-agents');
+      return;
+    }
     await page.locator('#desktopSettings').click();
     await expect(page.locator('#pref-theme')).toBeFocused();
     await shot('01-settings-light');
+    await expect(page.locator('#connections')).toHaveCount(0);
+    await matchingPages('wide-light');
+    await category('智能体管理');
+    const shell = await modal().locator('.desktop-preferences').elementHandle();
+    await page.locator('#manageProviders').click();
+    assert.equal(await shell.evaluate(node => node.isConnected),true);
+    await shell.dispose();
+    await expect(page.locator('#preference-category-providers')).toHaveAttribute('aria-current','page');
+    await button('返回').click();
+    await expect(page.locator('#manageProviders')).toBeFocused();
+    await category('语言与输入');
+    await page.locator('#pref-language').selectOption('en');
+    await expect(page.locator('#modalTitle')).toHaveText('Desktop settings');
+    await matchingPages('wide-en');
+    await category('Language and input');
+    await page.locator('#pref-language').selectOption('zh-CN');
+    await expect(page.locator('#modalTitle')).toHaveText('桌面设置');
     await category('快捷键与系统入口');
     await expect(page.locator('#pref-notifications')).toHaveAttribute('role','switch');
     await page.locator('#pref-notifications').press('Space');
@@ -120,6 +181,7 @@ async function verify() {
     await button('返回').click();
     await expect(page.locator('#preferencesProviders')).toBeFocused();
 
+    await category('外观与阅读');
     await page.locator('#pref-theme').selectOption('dark');
     await expect(page.locator('html')).toHaveAttribute('data-color-theme','dark');
     await page.locator('#pref-contrast').selectOption('high');
@@ -137,6 +199,7 @@ async function verify() {
     await expect(page.locator('html')).toHaveAttribute('data-high-contrast','false');
     await page.locator('#pref-fontSize').selectOption('extra-large');
     await viewport(750,590,1.3);
+    await matchingPages('narrow-dark');
     await category('数据控制');
     await dialogFits();
     await page.locator('#preferencesPrivacy').click();
@@ -150,6 +213,7 @@ async function verify() {
     await shot('04-privacy-dark-130');
     await button('返回桌面设置').click();
     await expect(page.locator('#preferencesPrivacy')).toBeFocused();
+    await category('客户端维护');
     await page.locator('#preferencesMaintenance').click();
     await app.evaluate(({app})=>{
       const load = process.getBuiltinModule('node:module').createRequire(app.getAppPath()+'/package.json');
@@ -207,7 +271,7 @@ async function verify() {
     await button('应用').click();
     await expect(page.locator('#currentModel')).toContainText('同名模型');
     assert.deepEqual(errors,[]);
-    console.log('PASS V18: category focus, save and validation, provider URL/protocol/401/directory/save, privacy switch, diagnostics/update retry, quota, high contrast and same-name model picker.');
+    console.log('PASS Settings: identical bounds and navigation across all 8 categories, English and Chinese, wide/light and narrow/dark, agent and model deep links, category focus, save and validation, provider URL/protocol/401/directory/save, privacy switch, diagnostics/update retry, quota, high contrast and same-name model picker.');
   } finally {
     try {await app?.close();} finally {await fixture.close();}
     const directory = await fs.realpath(profile);

@@ -44,6 +44,7 @@
   <link rel="stylesheet" href="./thread-view.css">
   <link rel="stylesheet" href="./workspace-frame.css">
   <link rel="stylesheet" href="./home.css">
+  <link rel="stylesheet" href="./approval.css">
   <link rel="stylesheet" href="./surfaces.css">
   <link rel="stylesheet" href="./collections.css">
   <link rel="stylesheet" href="./document-workspace.css">
@@ -86,6 +87,7 @@
   <script defer src="./vault.js"></script>
   <script defer src="./extensions.js"></script>
   <script defer src="./navigation.js"></script>
+  <script defer src="./approval.js"></script>
   <script defer src="./temporary.js"></script>
   <script defer src="./tasks.js"></script>
   <script defer src="./schedules.js"></script>
@@ -143,7 +145,6 @@
         <button class="nav-action" id="openCollaboration" aria-haspopup="dialog"><i data-icon="link"></i><span>分享与协作</span></button>
       </div>
       <div class="sidebar-footer">
-        <button id="connections" class="nav-action"><i data-icon="sliders"></i><span>智能体管理</span><i data-icon="chevron-right"></i></button>
         <button id="desktopSettings" class="nav-action" aria-haspopup="dialog" aria-keyshortcuts="Control+,"><i data-icon="settings"></i><span>桌面设置</span><i data-icon="chevron-right"></i></button>
       </div>
     </aside>
@@ -226,7 +227,10 @@
             <span id="sendKeyHint" class="sr-only"></span>
             <textarea id="prompt" rows="2" placeholder="输入消息，@ 引用资料，/ 查找命令…" spellcheck="false" aria-controls="mentions" aria-autocomplete="list" aria-describedby="sendKeyHint" aria-keyshortcuts="Shift+F6"></textarea>
             <div class="compose-tools">
-              <button type="button" id="pickFiles" class="icon-btn attach-btn" title="添加附件或引用" aria-label="添加附件或引用" aria-haspopup="dialog" aria-controls="modal" aria-expanded="false"><i data-icon="plus"></i></button>
+              <div class="compose-permissions">
+                <button type="button" id="pickFiles" class="icon-btn attach-btn" title="添加附件或引用" aria-label="添加附件或引用" aria-haspopup="dialog" aria-controls="modal" aria-expanded="false"><i data-icon="plus"></i></button>
+                <button type="button" id="composerApproval" class="approval-trigger" aria-haspopup="dialog" aria-controls="modal" aria-expanded="false" hidden><i data-icon="task-approval" aria-hidden="true"></i><span></span></button>
+              </div>
               <input type="file" id="fileInput" multiple hidden>
               <input type="file" id="pdfInput" accept=".pdf,application/pdf" multiple hidden>
               <div class="compose-route" role="group" aria-label="智能体与模型">
@@ -270,7 +274,7 @@
       <form id="temporaryForm">
         <label for="temporaryPrompt" id="temporaryLabel">消息</label>
         <textarea id="temporaryPrompt" rows="3" spellcheck="false" autocomplete="off"></textarea>
-        <div class="temporary-actions"><span id="temporaryStatus" role="status"></span><button id="temporarySend" type="submit" class="modal-button primary">发送</button></div>
+        <div class="temporary-actions"><button type="button" id="temporaryApproval" class="approval-trigger" aria-haspopup="dialog" aria-controls="modal" aria-expanded="false" hidden><i data-icon="task-approval" aria-hidden="true"></i><span></span></button><span id="temporaryStatus" role="status"></span><button id="temporarySend" type="submit" class="modal-button primary">发送</button></div>
       </form>
     </div>
   </dialog>

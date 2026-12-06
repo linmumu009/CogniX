@@ -40,7 +40,8 @@ async function verify() {
       await expect.poll(() => app.evaluate(() => globalThis.cognixTestExternal.length)).toBe(index + 1);
       return new URL(await app.evaluate((_, i) => globalThis.cognixTestExternal[i], index));
     };
-    await win.locator('#connections').click();
+    await win.locator('#desktopSettings').click();
+    await win.locator('#preference-category-agents').click();
     await win.locator('#manageChatGPT').click();
     const modal = win.locator('#modal');
     const accountActions = modal.locator('.settings-account-options summary');
@@ -137,7 +138,8 @@ async function verify() {
         return originalSignIn.apply(this,args);
       };
     });
-    await win.locator('#connections').click();
+    await win.locator('#desktopSettings').click();
+    await win.locator('#preference-category-agents').click();
     await win.locator('#manageChatGPT').click();
     await start.click();
     await expect(status).toContainText('登录成功');
@@ -179,7 +181,8 @@ async function verify() {
     assert.equal(selected.model, 'account-b');
     await expect(win.locator('#currentModel')).toContainText('账号模型 B');
 
-    await win.locator('#connections').click();
+    await win.locator('#desktopSettings').click();
+    await win.locator('#preference-category-agents').click();
     await win.locator('#manageChatGPT').click();
     await accountActions.click();
     await button('重新授权').click();

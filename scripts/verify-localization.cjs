@@ -44,6 +44,7 @@ async function verify() {
     peer.on('pageerror',e => errors.push(e.message));
     await expect(peer.locator('html')).toHaveAttribute('data-window-kind','window');
     await main.locator('#desktopSettings').click();
+    await main.locator('#preference-category-input').click();
     await main.locator('#pref-language').selectOption('en');
     for (const page of [main,peer]) {
       await expect(page.locator('html')).toHaveAttribute('lang','en');
@@ -64,7 +65,7 @@ async function verify() {
     await expect(connection.locator('option:checked')).toHaveText('保存供应商');
     const model = main.getByLabel('Connection model',{exact:true});
     await expect(model.locator('option:checked')).toContainText('获取可用模型');
-    await main.getByRole('button',{name:'Manage model providers',exact:true}).click();
+    await main.getByRole('button',{name:'Model settings',exact:true}).click();
     await expect(main.getByLabel('Display name',{exact:true})).toHaveValue('保存供应商');
     await expect(main.getByRole('button',{name:'Fetch available models',exact:true})).toBeVisible();
     await main.locator('#closeModal').click();
@@ -86,6 +87,7 @@ async function verify() {
     await expect(main.locator('html')).toHaveAttribute('lang','en');
     await expect(main.locator('#pageTitle')).toHaveText('新建对话');
     await main.locator('#desktopSettings').click();
+    await main.locator('#preference-category-input').click();
     await main.locator('#pref-language').selectOption('zh-CN');
     await expect(main.locator('#send')).toHaveAccessibleName('发送消息');
     assert.deepEqual(errors,[]);

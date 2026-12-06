@@ -45,6 +45,7 @@ async function verify() {
   async function vaultList(win) {
     await closeDialogs(win);
     await win.locator('#desktopSettings').click();
+    await win.locator('#preference-category-data').click();
     await win.locator('#preferencesPrivacy').click();
     await win.locator('#privacyVault').click();
     return win.locator('#vaultList .vault-entry').first();

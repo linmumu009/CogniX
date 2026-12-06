@@ -92,6 +92,9 @@ html:not([data-window-kind=quick],[data-window-kind=mini]) #canvas .compose-area
   border-radius: var(--control-radius);
   color: var(--muted);
 }
+:root:not([data-high-contrast=true]) .is-empty .compose-context:has(#welcomeContext:not([hidden])) {
+  border-color: transparent;
+}
 .welcome-context:hover {background: var(--work-hover); color: var(--ink)}
 .welcome-context svg {--icon-size: 14px}
 .welcome-context span {min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap}

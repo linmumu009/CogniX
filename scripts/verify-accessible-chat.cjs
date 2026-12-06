@@ -48,7 +48,9 @@ async function verify() {
     await mainSetting('fontSize').selectOption('large');
     await mainSetting('contrast').selectOption('high');
     await mainSetting('motion').selectOption('reduced');
+    await main.locator('#preference-category-input').click();
     await mainSetting('language').selectOption('en');
+    await peer.locator('#preference-category-input').click();
     await peerSetting('sendKey').selectOption('ctrl-enter');
     await expect(mainSetting('sendKey')).toHaveValue('ctrl-enter');
     await expect(peerSetting('theme')).toHaveValue('dark');

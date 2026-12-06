@@ -101,6 +101,7 @@ async function verify() {
     await expect(win.locator('#sceneNav [data-scene=work]')).toHaveAttribute('aria-pressed','true');
 
     await command('桌面设置');
+    await win.locator('#preference-category-shell').click();
     const shortcut = win.locator('#globalShortcut'), feedback=win.locator('#modal .connection-status');
     const reserved = await app.evaluate(({globalShortcut}) => {
       for (const suffix of ['F21','F22','F23','F24']) {

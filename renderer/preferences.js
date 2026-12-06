@@ -13,29 +13,11 @@
     input:['语言与输入','Language and input','chat'],
     shell:['快捷键与系统入口','Shortcuts and desktop','terminal'],
     account:['账号与连接','Accounts and connections','sliders'],
-    providers:['模型供应商','Model providers','layers'],
+    agents:['智能体管理','Agent manager','assistant'],
+    providers:['模型设置','Model settings','layers'],
     data:['数据控制','Data controls','lock'],
     support:['客户端维护','App maintenance','refresh'],
   };
-
-  function providerNavigation(back) {
-    const nav = element('nav','provider-settings-nav');
-    nav.setAttribute('aria-label',t('设置分类','Settings sections'));
-    const goBack = button(t('返回','Back'),'preference-nav-item provider-settings-back',back);
-    goBack.dataset.modalFocus = '';
-    nav.append(goBack);
-    for (const [id,[zh,en,icon]] of Object.entries(categories)) {
-      const item = button('','preference-nav-item',() => {
-        if (id === 'providers') return;
-        open();
-        $('preference-category-'+id)?.click();
-      });
-      item.append(CognixIcon(icon),element('span','',t(zh,en)));
-      if (id === 'providers') item.setAttribute('aria-current','page');
-      nav.append(item);
-    }
-    return nav;
-  }
 
   function resolveAppearance() {
     const root = document.documentElement;
@@ -61,7 +43,8 @@
 
   // Reuse controls across saves. Remote changes must preserve keyboard focus,
   // the open select and an unsubmitted accelerator in this window.
-  function open(returnTo) {
+  function open(returnTo,route = {}) {
+    let initialFocus;
     openModal(t('桌面设置','Desktop settings'),body => {
       const panel = element('div','desktop-preferences');
       const sections = element('nav','preference-nav');
@@ -78,42 +61,73 @@
         updates.push(() => {node.textContent = t(zh,en);});
         return node;
       }
-      function group(id) {
+      const pages = new Map();
+      let activePage, returnAction = route.back;
+      const back = button('','preference-nav-item settings-back',() => returnAction?.());
+      back.append(CognixIcon('chevron-left'),translate(element('span'),'返回','Back'));
+      sections.append(back);
+      function show(id,focus = true) {
+        const page = pages.get(id);
+        if (!page) return;
+        if (activePage !== id) status.replaceChildren();
+        activePage = id;
+        for (const [key,item] of pages) {
+          item.section.hidden = key !== id;
+          if (key === id) item.shortcut.setAttribute('aria-current','page');
+          else item.shortcut.removeAttribute('aria-current');
+        }
+        back.hidden = !returnAction;
+        panel.classList.toggle('model-settings-workspace',id === 'providers');
+        if (page.mount && !page.slot.hasChildNodes()) page.mount(page.slot);
+        content.scrollTop = 0;
+        if (focus) page.title.focus({preventScroll:true});
+      }
+      content.addEventListener('click',event => {
+        const link = event.target.closest('[data-settings-page]');
+        if (!link) return;
+        const origin = activePage;
+        returnAction = () => {
+          returnAction = route.back;
+          show(origin,false);
+          (document.getElementById(link.id) || pages.get(origin).title).focus();
+        };
+        show(link.dataset.settingsPage);
+      });
+      function group(id,mount) {
         const [zh,en,icon] = categories[id];
         const section = element('section','preference-group');
+        section.id = 'settings-section-'+id;
         const title = translate(element('h3'),zh,en);
+        title.id = section.id+'-title';
         title.tabIndex = -1;
+        section.setAttribute('aria-labelledby',title.id);
         const shortcut = button('','preference-nav-item',() => {
-          title.focus({preventScroll:true});
-          section.scrollIntoView({block:'start'});
+          returnAction = route.back;
+          show(id);
         });
-        section.id = 'settings-section-' + sections.children.length;
         shortcut.id = 'preference-category-'+id;
         shortcut.setAttribute('aria-controls',section.id);
         shortcut.append(CognixIcon(icon),translate(element('span'),zh,en));
-        section.addEventListener('focusin',() => {
-          for (const item of sections.children) {
-            if (item === shortcut) item.setAttribute('aria-current','location');
-            else item.removeAttribute('aria-current');
-          }
-        });
         sections.append(shortcut);
         section.append(title); content.append(section);
+        const slot = mount && element('div','settings-page-body');
+        if (slot) section.append(slot);
+        pages.set(id,{section,title,shortcut,slot,mount});
         return section;
       }
       async function saveSetting(patch) {
-        const number = ++changeNumber;
+        const number = ++changeNumber, sourcePage = activePage;
         status.dataset.state = 'busy';
         status.textContent = t('正在保存设置…','Saving settings…');
         try {
           const saved = await desktop().update(patch);
           apply(saved);
-          if (number === changeNumber) {
+          if (number === changeNumber && sourcePage === activePage) {
             status.dataset.state = 'success';
             status.textContent = t('桌面设置已保存。','Desktop settings saved.');
           }
         } catch (error) {
-          if (number === changeNumber) {
+          if (number === changeNumber && sourcePage === activePage) {
             status.dataset.state = 'error';
             status.textContent = t(String(error?.message || error)
               .replace(/^Error invoking remote method '[^']+': (Error: )?/, ''));
@@ -212,14 +226,9 @@
         control.id = id;
         control.append(CognixIcon(icon),translate(element('span'),zh,en),CognixIcon('chevron-right'));
         links.append(control);
+        return control;
       }
-      if (api?.providers) {
-        const showProviders = () => openProviderSettings(() => open('preferencesProviders'));
-        link('preferencesProviders',...categories.providers,showProviders);
-        const providerCategory = button('','preference-nav-item',showProviders);
-        providerCategory.append(CognixIcon(categories.providers[2]),translate(element('span'),...categories.providers));
-        sections.append(providerCategory);
-      }
+      if (api?.providers) link('preferencesProviders',...categories.providers).dataset.settingsPage = 'providers';
       if (api?.chatgpt) link('preferencesAccounts','Codex · ChatGPT 账号','Codex · ChatGPT account','assistant',() =>
         CognixChatGPT.open(async () => {await refreshProviderConnections();render();},{back:() => open('preferencesAccounts')}));
       if (api?.accountUsage && selected()) link('preferencesUsage','账号、套餐与额度','Account, plan and limits','list',() => {
@@ -227,6 +236,8 @@
         CognixAccountUsage.open({harness,providerId,chatId},{back:() => open('preferencesUsage')});
       });
       account.append(links);
+      group('agents',renderAgentManager);
+      if (api?.providers) group('providers',slot => renderProviderSettings(slot,route.selectedId,route.savedMessage));
       const data = group('data');
       const privacy = translate(button('','dialog-btn',() => window.CognixPrivacy.open()),
         '隐私与数据','Privacy and data');
@@ -235,14 +246,28 @@
       const maintenance = translate(button('','dialog-btn',() => window.CognixMaintenance.open()),
         '帮助与诊断','Help and diagnostics');
       maintenance.id = 'preferencesMaintenance';support.append(maintenance);
+      let language;
       updateForm = () => {
         if (!panel.isConnected) {updateForm = null;return;}
         $('modalTitle').textContent = t('桌面设置','Desktop settings');
         for (const update of updates) update();
+        const nextLanguage = document.documentElement.lang;
+        if (language && language !== nextLanguage) {
+          // A language change from another window must preserve an unfinished provider form.
+          for (const page of pages.values()) {
+            if (page.slot && !page.slot.querySelector('[data-edited]')) page.slot.replaceChildren();
+          }
+          if (activePage) show(activePage,false);
+        }
+        language = nextLanguage;
       };
       updateForm();
+      const returningPage = [...pages.entries()].find(([,page]) => returnTo && page.section.contains(document.getElementById(returnTo)));
+      const first = pages.get(route.page) ? route.page : returningPage?.[0] || 'appearance';
+      show(first,false);
+      initialFocus = document.getElementById(returnTo) || (first === 'appearance' ? $('pref-theme') : pages.get(first).title);
     },{surface:'settings'});
-    ($(returnTo) || $('pref-theme')).focus();
+    initialFocus.focus({preventScroll:true});
   }
-  window.CognixPreferences = {open,apply,providerNavigation,get current() {return current;}};
+  window.CognixPreferences = {open,apply,get current() {return current;}};
 })();

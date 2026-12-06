@@ -109,7 +109,12 @@ async function verify() {
     const button = name => page.getByRole('button',{name,exact:true});
     const card = name => page.locator('.extension-item').filter({has:page.getByText(name,{exact:true})});
     async function open() {
-      await page.locator('#connections').click();await page.locator('#manageExtensions').click();
+      if (baseline) await page.locator('#connections').click();
+      else {
+        await page.locator('#desktopSettings').click();
+        await page.locator('#preference-category-agents').click();
+      }
+      await page.locator('#manageExtensions').click();
       await expect(card('笔记助手')).toBeVisible();
     }
     await open();

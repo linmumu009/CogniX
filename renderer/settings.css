@@ -9,7 +9,16 @@
   top: 0;
   background: var(--work-raised);
 }
-#modal[data-surface=settings]:has(.desktop-preferences) {width: min(790px, calc(100% - 24px))}
+#modal[data-surface=settings][open]:has(.desktop-preferences) {
+  display: flex;
+  flex-direction: column;
+  width: min(1280px, calc(100% - 32px));
+  height: min(900px, calc(100dvh - 64px));
+  max-height: none;
+  overflow: hidden;
+}
+#modal:has(.desktop-preferences) > .modal-head {flex: none}
+#modalBody:has(.desktop-preferences) {flex: 1;min-height: 0;overflow: hidden}
 #modal[data-surface=settings]:has(.settings-account, .account-usage, .settings-setup, .settings-maintenance, .privacy-panel) {
   width: min(636px, calc(100% - 24px));
 }
@@ -34,8 +43,23 @@
   background: var(--danger-bg, #fff3ed);
 }
 #modal[data-surface=settings] .modal-input[aria-invalid=true] {border-color: var(--danger-fg, #8d4228)}
-.desktop-preferences {grid-template-columns: minmax(138px, 27%) minmax(0, 1fr)}
-.preference-nav {z-index: 3;display: grid;gap: 4px}
+.desktop-preferences {
+  display: grid;
+  grid-template-columns: clamp(175px, 19%, 228px) minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr) auto;
+  height: 100%;
+  min-height: 0;
+}
+.preference-nav {
+  grid-column: 1;
+  grid-row: 1 / -1;
+  position: static;
+  display: flex;
+  flex-direction: column;
+  align-self: stretch;
+  gap: 4px;
+  overflow: auto;
+}
 .preference-nav-item {
   display: flex;
   align-items: center;
@@ -45,15 +69,20 @@
   overflow-wrap: anywhere;
 }
 .preference-nav-item svg, .settings-link-row svg {width: 16px; height: 16px; flex: none}
-.preference-nav-item[aria-current=location] {
+.preference-nav-item[aria-current=page] {
   color: var(--ink);
   background: var(--work-selected);
   box-shadow: inset 2px 0 var(--teal);
   font-weight: 650;
 }
-.preference-content {padding: 16px 20px 19px}
+.preference-content {grid-column: 2;grid-row: 1;min-height: 0;overflow: auto;padding: 16px 20px 19px}
+.preference-group[hidden], .preference-nav-item[hidden] {display: none}
+.preference-group:not(#settings-section-providers) {max-width: 780px}
+.preference-group > h3 {width: fit-content;max-width: 100%;margin: 0 0 12px}
+.preference-nav .settings-back {color: var(--muted)}
+.settings-page-body > .dialog-btn {margin: 0 6px 6px 0}
 .preference-group {scroll-margin-top: 12px}
-.preference-group + .preference-group {margin-top: 24px}
+.preference-group + .preference-group {margin-top: 0}
 .preference-group h3 {font-size: 1.1rem}
 .preference-select {max-width: 100%;width: min(100%, 15rem);justify-self: end}
 .preference-row {min-height: 43px}
@@ -61,7 +90,8 @@
   position: sticky;
   bottom: 0;
   z-index: 2;
-  grid-column: 1 / -1;
+  grid-column: 2;
+  grid-row: 2;
   border-radius: 0;
   border-width: 1px 0 0;
   padding-inline: 16px;
@@ -111,7 +141,7 @@
 @media (forced-colors: active) {
   .settings-switch {appearance: auto;width: auto;height: auto}
   .settings-switch::before {content: none}
-  .preference-nav-item[aria-current=location] {outline: 1px solid Highlight;outline-offset: -1px}
+  .preference-nav-item[aria-current=page] {outline: 1px solid Highlight;outline-offset: -1px}
 }
 .connection-nav {min-width: 0}
 .connection-nav-item {border-radius: 8px}
@@ -186,19 +216,23 @@
 .privacy-panel > .privacy-status:not(:empty) {position: sticky;bottom: 0;z-index: 2}
 .privacy-panel > .dialog-btn:first-child {justify-self: start}
 @media (max-width: 650px) {
-  .desktop-preferences {display: block}
+  #modal[data-surface=settings][open]:has(.desktop-preferences) {
+    width: calc(100% - 16px);
+    height: calc(100dvh - 32px);
+  }
+  .desktop-preferences {grid-template-columns: minmax(0, 1fr);grid-template-rows: auto minmax(0, 1fr) auto}
   .preference-nav {
-    position: sticky;
-    top: 56px;
-    display: flex;
-    flex-wrap: wrap;
-    gap: 2px;
-    padding: 5px 7px;
+    grid-row: 1;
+    flex-direction: row;
+    flex-wrap: nowrap;
+    gap: 3px;
+    padding: 6px 8px;
     border-inline-end: 0;
     border-bottom: 1px solid var(--line);
   }
-  .preference-nav-item {width: auto;padding: 5px 6px;min-height: 28px}
-  .preference-content {padding: 12px}
+  .preference-nav-item {width: auto;flex: none;padding: 5px 8px;min-height: 32px}
+  .preference-content {grid-column: 1;grid-row: 2;padding: 12px}
+  .desktop-preferences > .settings-feedback:not(:empty) {grid-column: 1;grid-row: 3}
   .preference-group {scroll-margin-top: 73px}
 }
 @media (max-width: 470px) {

@@ -31,7 +31,7 @@ window.CognixMedia = (() => {
     if (preselect) service.value = preselect;
     function value() {
       const r = records.find(r => r.id === service.value);
-      if (!r || !models.value) throw new Error(t('请在模型供应商中添加支持此媒体服务的连接和模型。','Add a compatible connection and model in Model Providers.'));
+      if (!r || !models.value) throw new Error(t('请在模型设置中添加支持此媒体服务的连接和模型。','Add a compatible connection and model in Model settings.'));
       return {providerId:r.id,providerRevision:r.revision,model:models.value};
     }
     function fill() {
@@ -45,7 +45,7 @@ window.CognixMedia = (() => {
       if (id) models.value = id;
       service.disabled = models.disabled = !r;
       description.textContent = r ? r.baseUrl+' · '+t('请求发往此供应商，媒体能力、费用与额度由该服务决定。','Requests go to this provider. Media support, prices and limits depend on its service.') :
-        t('请在「智能体管理 → 模型供应商」中添加支持相应媒体 API 的连接和模型。','Add a connection and model supporting this media API in Agent Manager → Model Providers.');
+        t('请在「桌面设置 → 模型设置」中添加支持相应媒体 API 的连接和模型。','Add a connection and model supporting this media API in Desktop settings → Model settings.');
     }
     service.onchange = () => {fill();routes.set(kind,value());};
     models.onchange = () => routes.set(kind,value());

@@ -6,6 +6,7 @@ body {overflow: hidden}
   --work-quiet: #edf1ee;
   --work-selected: #dbe9e1;
   --work-raised: #fff;
+  --composer-surface: #fff;
   --work-field: #fbfcfb;
   --work-field-line: #829189;
   --work-disabled-text: #63706a;
@@ -64,6 +65,7 @@ body {overflow: hidden}
   --work-quiet: #272f30;
   --work-selected: #30463e;
   --work-raised: #272d2e;
+  --composer-surface: #303537;
   --work-field: #202626;
   --work-field-line: #75837c;
   --work-disabled-text: #91a098;
@@ -82,6 +84,7 @@ body {overflow: hidden}
   --work-quiet: var(--subtle);
   --work-selected: var(--selected);
   --work-raised: var(--surface);
+  --composer-surface: var(--surface);
   --work-field: var(--surface);
   --work-field-line: var(--line);
   --work-disabled-text: var(--muted);
@@ -256,9 +259,15 @@ svg.cognix-icon {width: var(--icon-size); height: var(--icon-size); flex: none}
   border-color: var(--line);
   border-radius: var(--panel-radius);
   padding: var(--space-3) 10px var(--space-2);
-  background: var(--work-raised);
+  background: var(--composer-surface);
   box-shadow: var(--work-shadow);
 }
+:root:not([data-high-contrast=true]) #composer {border-color: transparent}
+:root:not([data-high-contrast=true]) #composer :is(.attach-btn,.compose-route) {
+  border-color: transparent;
+  background: transparent;
+}
+:root:not([data-high-contrast=true]) #composer .attach-btn:enabled:hover {background: var(--work-hover)}
 :root #composer:not([data-pointer-focus]):has(#prompt:focus-visible) {
   outline: 2px solid var(--focus-ring);
   outline-offset: 2px;

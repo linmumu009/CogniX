@@ -120,67 +120,67 @@ function connectionPicker(harness, initialId, initialModel, onChange, expectedRe
   return {container,selection};
 }
 
-function openProviderSettings(back = showManager, selectedId = null, savedMessage = '') {
-  openModal(uiText('模型供应商'), body => {
-    const workspace = element('div','model-settings-workspace');
-    workspace.append(CognixPreferences.providerNavigation(back));
-    const layout = element('div', 'connection-settings');
-    const directory = element('div','connection-directory');
-    const nav = element('nav', 'connection-nav');
-    nav.setAttribute('aria-label', uiText('已配置的供应商','Configured providers'));
-    const editor = element('section', 'connection-editor');
-    editor.setAttribute('aria-label',uiText('供应商配置','Provider configuration'));
-    directory.append(element('h3','connection-directory-title',uiText('供应商','Providers')),nav);
-    layout.append(directory,editor);
-    workspace.append(layout);
-    body.append(workspace);
-    editor.append(element('p','modal-note',uiText('正在读取供应商…','Loading providers…')));
-    const init = async () => {
-      try {
-        await refreshProviderConnections();
-        if (!body.contains(layout)) return;
-        const rows = connectionCatalog.providers.filter(row => row.kind !== 'chatgpt');
-        const panels = new Map();
-        let activeId;
-        const select = (row,message = '') => {
-          const id = row?.id || '';
-          if (activeId === id) return;
-          activeId = id;
-          for (const item of nav.querySelectorAll('[data-id]')) {
-            item.setAttribute('aria-current', String(item.dataset.id === id));
-          }
-          if (!panels.has(id)) {
-            const panel = element('div','connection-panel');
-            providerEditor(panel,row,async (savedId,notice) => {
-              await refreshProviderConnections();
-              if (selected()) render();
-              if (body.contains(layout)) openProviderSettings(back,savedId,notice);
-            },message);
-            panels.set(id,panel);
-          }
-          editor.replaceChildren(panels.get(id));
-        };
-        for (const row of rows) {
-          const item = button('', 'connection-nav-item', () => select(row));
-          const label = element('span','connection-nav-label');
-          label.append(element('strong','',row.name || row.id));
-          if (row.name && row.name !== row.id) label.append(element('small','',row.id));
-          item.append(CognixIcon('layers'),label);
-          item.dataset.id = row.id;
-          nav.append(item);
+function openProviderSettings(back = showManager,selectedId = null,savedMessage = '') {
+  CognixPreferences.open(null,{page:'providers',back,selectedId,savedMessage});
+}
+
+function renderProviderSettings(body,selectedId = null,savedMessage = '') {
+  const layout = element('div', 'connection-settings');
+  layout.addEventListener('input',() => {layout.dataset.edited = '';},{once:true});
+  const directory = element('div','connection-directory');
+  const nav = element('nav', 'connection-nav');
+  nav.setAttribute('aria-label', uiText('已配置的供应商','Configured providers'));
+  const editor = element('section', 'connection-editor');
+  editor.setAttribute('aria-label',uiText('供应商配置','Provider configuration'));
+  directory.append(element('h3','connection-directory-title',uiText('供应商','Providers')),nav);
+  layout.append(directory,editor);
+  body.replaceChildren(layout);
+  editor.append(element('p','modal-note',uiText('正在读取供应商…','Loading providers…')));
+  const init = async () => {
+    try {
+      await refreshProviderConnections();
+      if (!layout.isConnected) return;
+      const rows = connectionCatalog.providers.filter(row => row.kind !== 'chatgpt');
+      const panels = new Map();
+      let activeId;
+      const select = (row,message = '') => {
+        const id = row?.id || '';
+        if (activeId === id) return;
+        activeId = id;
+        for (const item of nav.querySelectorAll('[data-id]')) {
+          item.setAttribute('aria-current', String(item.dataset.id === id));
         }
-        const add = button(uiText('＋ 添加供应商'),'connection-nav-item add',() => select(null));
-        add.dataset.id = '';
-        nav.append(add);
-        select(rows.find(row => row.id === selectedId) || (selectedId === '' ? null : rows[0]),savedMessage);
-        if (savedMessage) nav.querySelector('[aria-current=true]')?.focus();
-      } catch (error) {
-        if (body.contains(layout)) editor.replaceChildren(element('p','form-error',providerError(error)),
-          button(uiText('重试'),'dialog-btn',() => openProviderSettings(back,selectedId)));
+        if (!panels.has(id)) {
+          const panel = element('div','connection-panel');
+          providerEditor(panel,row,async (savedId,notice) => {
+            await refreshProviderConnections();
+            if (selected()) render();
+            if (layout.isConnected) renderProviderSettings(body,savedId,notice);
+          },message);
+          panels.set(id,panel);
+        }
+        editor.replaceChildren(panels.get(id));
+      };
+      for (const row of rows) {
+        const item = button('', 'connection-nav-item', () => select(row));
+        const label = element('span','connection-nav-label');
+        label.append(element('strong','',row.name || row.id));
+        if (row.name && row.name !== row.id) label.append(element('small','',row.id));
+        item.append(CognixIcon('layers'),label);
+        item.dataset.id = row.id;
+        nav.append(item);
       }
-    };
-    void init();
-  },{surface:'settings'});
+      const add = button(uiText('＋ 添加供应商'),'connection-nav-item add',() => select(null));
+      add.dataset.id = '';
+      nav.append(add);
+      select(rows.find(row => row.id === selectedId) || (selectedId === '' ? null : rows[0]),savedMessage);
+      if (savedMessage && !layout.closest('[hidden]')) nav.querySelector('[aria-current=true]')?.focus();
+    } catch (error) {
+      if (layout.isConnected) editor.replaceChildren(element('p','form-error',providerError(error)),
+        button(uiText('重试'),'dialog-btn',() => renderProviderSettings(body,selectedId)));
+    }
+  };
+  void init();
 }
 
 function openProviderModel(model, anchor, persist, onSave) {

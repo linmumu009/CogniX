@@ -49,7 +49,9 @@ test('scoped filtering keeps archived rows separate and preserves pinned priorit
   assert.deepEqual(chats.map(c=>c.title),['文稿 10','文稿 2','置顶','留存','其他']);
 });
 
-test('opening from outside the sidebar changes only incompatible filters in the target project', () => {
+test('opening from outside the sidebar changes only incompatible filters in ordinary and pinned projects', t => {
+  globalThis.state = {projectCatalog:{projects:[{id:'first',pinned:false},{id:'second',pinned:true}]}};
+  t.after(() => {delete globalThis.state;});
   const chat={projectId:'first',unread:true,group:'研发'};
   const view=history.viewFor(chat.projectId), other=history.viewFor('second');
   Object.assign(view,{range:'unread',group:'研发'}); other.range='archived';
@@ -60,6 +62,9 @@ test('opening from outside the sidebar changes only incompatible filters in the 
   history.setArchived(chat,false); history.reveal(chat);
   assert.deepEqual(view,{range:'recent',group:null});
   assert.equal(other.range,'archived');
+  history.reveal({projectId:'second',group:'',archived:false});
+  assert.deepEqual(other,{range:'recent',group:null});
+  assert.deepEqual(view,{range:'recent',group:null});
 });
 
 test('chat organization survives a disk restart, restore keeps the draft and all answer versions', async t => {

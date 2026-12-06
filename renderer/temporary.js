@@ -28,6 +28,7 @@
   }
   function refresh() {
     if (!session) return;
+    CognixApproval.temporary(session.harness?.value);
     const busy = Boolean(session.active);
     send.textContent = busy ? t('停止','Stop') : t('发送','Send');
     send.disabled = busy ? session.stopping : !input.value.trim() || !session.model?.value;

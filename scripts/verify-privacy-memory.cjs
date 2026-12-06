@@ -28,6 +28,7 @@ async function verify() {
   const button = (page,name) => page.getByRole('button',{name,exact:true});
   async function openPrivacy(page) {
     await page.locator('#desktopSettings').click();
+    await page.locator('#preference-category-data').click();
     await page.locator('#preferencesPrivacy').click();
     await expect(page.locator('#privacyStoragePath')).toHaveText(profile);
   }
@@ -89,7 +90,9 @@ async function verify() {
     assert.equal(catalog.personalMemory,'');assert.equal(catalog.projects[0].memory,'');
     assert.equal(catalog.projects[0].instructions,'KEEP_INSTRUCTIONS_17');
     await peer.locator('#closeModal').click();
-    await peer.locator('#desktopSettings').click();await peer.locator('#pref-language').selectOption('en');
+    await peer.locator('#desktopSettings').click();await peer.locator('#preference-category-input').click();
+    await peer.locator('#pref-language').selectOption('en');
+    await peer.locator('#preference-category-data').click();
     await peer.locator('#preferencesPrivacy').click();
     await expect(peer.locator('#modalTitle')).toHaveText('Privacy and data');
     await expect(peer.getByRole('checkbox',{name:'Use saved memories',exact:true})).not.toBeChecked();

@@ -9,7 +9,8 @@ const root = path.resolve(__dirname,'..');
 const load = createRequire(path.resolve(process.env.COGNIX_PLAYWRIGHT_ROOT || root,'package.json'));
 const {_electron} = load('playwright');
 const {expect} = load('playwright/test');
-const screenshotDir = process.argv.includes('--screenshots') && path.join(root,'build','visual-v01');
+const screenshotDir = process.env.COGNIX_APPEARANCE_SCREENSHOTS ||
+  (process.argv.includes('--screenshots') && path.join(root,'build','visual-v01'));
 
 // Measure text against its actual painted ancestor in the Electron renderer.
 // The sampled controls use opaque foreground and solid backgrounds.
@@ -76,7 +77,7 @@ async function visibleFocus(locator) {
   await assertFocusRing(locator);
 }
 
-async function composerFocus(page) {
+async function composerFocus(app,page,theme) {
   const prompt = page.locator('#prompt');
   const composer = page.locator('#composer');
   const card = () => composer.evaluate(node => {
@@ -88,6 +89,10 @@ async function composerFocus(page) {
     await expect(page.locator('html')).toHaveAttribute('data-high-contrast',String(forcedColors === 'active'));
     await page.locator('.message.assistant .message-content').click();
     const idle = await card();
+    if (forcedColors === 'none') {
+      assert.equal(idle.borderTopColor,'rgba(0, 0, 0, 0)');
+      await screenshot(app,page,theme+'-composer-idle');
+    }
     await prompt.click();
     await expect(prompt).toBeFocused();
     assert.equal(await paint(prompt,'outlineStyle'),'none');
@@ -96,6 +101,7 @@ async function composerFocus(page) {
     await page.keyboard.type('Focus check');
     await expect(prompt).toHaveValue('Focus check');
     assert.deepEqual(await card(),idle);
+    if (forcedColors === 'none') await screenshot(app,page,theme+'-composer-typing');
     await page.keyboard.press('Control+a');
     await page.keyboard.press('Backspace');
     await page.keyboard.press('Tab');
@@ -104,6 +110,7 @@ async function composerFocus(page) {
     await expect(prompt).toBeFocused();
     await assertFocusRing(composer);
     assert.deepEqual(await card(),{...idle,outlineStyle:'solid'});
+    if (forcedColors === 'none') await screenshot(app,page,theme+'-composer-keyboard');
 
     await prompt.click();
     assert.deepEqual(await card(),idle);
@@ -226,17 +233,19 @@ async function check() {
         await main.keyboard.press('Escape');
       }
       await controlStates(app,main,theme);
+      await composerFocus(app,main,theme);
       await main.keyboard.press('Control+,');
       const field = main.locator('#pref-theme');
       await visibleFocus(field);
       await legible(main,'#pref-theme',4.5);
+      const fieldColor = await background(field);
+      await main.locator('#preference-category-shell').click();
       const muted = main.locator('#pref-notificationLevel');
       await expect(muted).toBeDisabled();
-      assert.notEqual(await background(field),await background(muted));
+      assert.notEqual(fieldColor,await background(muted));
       await screenshot(app,main,theme+'-form');
       await main.keyboard.press('Escape');
     }
-    await composerFocus(main);
     await main.keyboard.press('Control+,');
     await set('theme','light');await set('contrast','high');
     await expect(main.locator('html')).toHaveAttribute('data-high-contrast','true');
@@ -262,7 +271,7 @@ async function check() {
     await screenshot(app,main,'dark-high-contrast');
     for (const [entry,selector] of [
       ['#openLibrary','#libraryHeading'],['#openProjects','#projectPicker'],['#openTasks','#taskTitle'],
-      ['#connections','#modalTitle'],['#openWorkbench','#workbenchPath'],
+      ['#desktopSettings','#modalTitle'],['#openWorkbench','#workbenchPath'],
     ]) {
       await main.locator(entry).click();
       await legible(main,selector);

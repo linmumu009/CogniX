@@ -35,7 +35,8 @@ async function verify() {
     await expect(win.locator('html')).toHaveAttribute('data-window-kind','main',wait);
   }
   async function open() {
-    await win.locator('#connections').click();await win.locator('#manageExtensions').click();
+    await win.locator('#desktopSettings').click();
+    await win.locator('#preference-category-agents').click();await win.locator('#manageExtensions').click();
     await expect(button('新建工作区助手')).toBeVisible(wait);
   }
   async function chatFor(h) {

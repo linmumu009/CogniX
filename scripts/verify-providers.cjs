@@ -46,7 +46,11 @@ async function verify() {
     await expect(win.locator('#pickModel')).toBeVisible();
   }
   async function openSettings() {
-    await win.locator('#connections').click();
+    if (process.argv.includes('--capture-before')) await win.locator('#connections').click();
+    else {
+      await win.locator('#desktopSettings').click();
+      await win.locator('#preference-category-agents').click();
+    }
     await win.locator('#manageProviders').click();
   }
   async function addGateway(id, gateway) {
@@ -95,6 +99,7 @@ async function verify() {
     await addGateway('fixture-a',a); await addGateway('fixture-b',b);
     await win.locator('#closeModal').click();
     await win.locator('#desktopSettings').click();
+    if (!process.argv.includes('--capture-before')) await win.locator('#preference-category-account').click();
     await win.locator('#preferencesProviders').click();
     if (process.argv.includes('--capture-before')) {
       await win.locator('.connection-nav-item[data-id="fixture-a"]').click();
@@ -110,7 +115,7 @@ async function verify() {
     const edit = modelRow.getByRole('button',{name:'编辑模型 '+a.model,exact:true});
     const detail = win.getByRole('dialog',{name:'模型配置',exact:true});
     const toggle = modelRow.getByRole('switch',{name:'启用模型 '+a.model,exact:true});
-    await expect(workspace.locator('[aria-current=page]')).toHaveText('模型供应商');
+    await expect(workspace.locator('[aria-current=page]')).toHaveText('模型设置');
     await expect(modelRow).toContainText('48K');
     await expect(modelRow).toContainText('图像');
     await expect(modelRow).toContainText('PDF');
@@ -169,10 +174,10 @@ async function verify() {
     assert.equal(b.requests.length,0);
     await capture('after-reply');
     await win.locator('#pickModel').click();
-    await button('管理模型供应商').click();
+    await button('模型设置').click();
     await toggle.press('Space');
     await expect(toggle).not.toBeChecked();
-    await expect(workspace.getByRole('status')).toHaveText('模型已停用。');
+    await expect(workspace.locator('.connection-form').getByRole('status')).toHaveText('模型已停用。');
     await capture('after-disabled');
     await button('返回').click();
     await expect(field('模型连接')).toHaveValue('fixture-a');
@@ -207,7 +212,7 @@ async function verify() {
     await openSettings();
     await toggle.press('Space');
     await expect(toggle).toBeChecked();
-    await expect(workspace.getByRole('status')).toHaveText('模型已启用。');
+    await expect(workspace.locator('.connection-form').getByRole('status')).toHaveText('模型已启用。');
     await capture('after-reenabled');
     await win.locator('#closeModal').click();
     await choose('fixture-a');

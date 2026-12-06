@@ -30,7 +30,8 @@ async function verify() {
     await expect(win.locator('html')).toHaveAttribute('data-window-kind','main',wait);
   }
   async function manage(page) {
-    await page.locator('#connections').click();await page.locator('#manageExtensions').click();
+    await page.locator('#desktopSettings').click();
+    await page.locator('#preference-category-agents').click();await page.locator('#manageExtensions').click();
     await expect(page.locator('.extension-manager')).toBeVisible(wait);
   }
   const list = page => page.locator('.extension-list');
@@ -115,7 +116,8 @@ async function verify() {
     await button(peer,'移除').click();await button(peer,'移除').click();
     await expect(peer.locator('.extension-detail')).toBeHidden(wait);
     await expect(row(peer,'WindowPreset')).toHaveCount(0,wait);
-    await win.locator('#desktopSettings').click();await win.locator('#pref-language').selectOption('en');
+    await win.locator('#desktopSettings').click();await win.locator('#preference-category-input').click();
+    await win.locator('#pref-language').selectOption('en');
     await expect(peer.locator('#modalTitle')).toHaveText('Extensions and assistants',wait);
     await expect(row(peer,'Project guide')).toBeVisible(wait);await win.locator('#closeModal').click();
     const miniOpened = app.waitForEvent('window');

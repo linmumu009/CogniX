@@ -66,6 +66,50 @@
     body.append(form);
     dialog.showModal();
     form.querySelector('input,textarea,select')?.focus();
+    return dialog;
+  }
+
+  function editProject(project, onSave) {
+    return editForm(project ? uiText('项目设置') : uiText('新建项目'), project ? uiText('保存项目设置') : uiText('创建项目'), (form, editor, feedback) => {
+      const name = textField(form, uiText('项目名称'), project?.name || '', 80);
+      name.required = true;
+      let directory = project?.directory || '';
+      const field = element('div', 'project-field');
+      const directoryText = element('span', 'project-path', directory || uiText('尚未选择'));
+      const choose = button(uiText('选择目录…'), 'dialog-btn', async () => {
+        try {
+          const path = await api.chooseDirectory();
+          if (path) { directory = path; directoryText.textContent = path; clear.hidden = false; }
+        } catch (error) { feedback.textContent = errorText(error); }
+      });
+      const clear = button(uiText('清除目录'), 'library-link', () => {
+        directory = ''; directoryText.textContent = uiText('尚未选择'); clear.hidden = true; choose.focus();
+      });
+      clear.hidden = !directory;
+      const directoryActions = element('div', 'project-actions');
+      directoryActions.append(choose, clear);
+      field.append(element('span', '', uiText('工作目录（可选）','Working directory (optional)')), directoryText, directoryActions);
+      form.append(field);
+      const notes = project ? form : element('details','project-field');
+      if (!project) {
+        notes.append(element('summary','',uiText('项目说明与记忆（可选）','Instructions and memory (optional)')));
+        form.append(notes);
+      }
+      const instructions = textField(notes, uiText('项目说明与指令'), project?.instructions || '', 16000, true);
+      instructions.placeholder = uiText('例如，审阅文稿时请保留原有章节标题。');
+      const memory = textField(notes, uiText('项目记忆'), project?.memory || '', 16000, true);
+      memory.placeholder = uiText('记录适用于这个项目的约定或已确认的决定。');
+      return async () => {
+        const values = {name:name.value, directory, instructions:instructions.value, memory:memory.value};
+        const previous = {};
+        if (project) for (const key of Object.keys(values)) {
+          if (values[key] === project[key]) delete values[key];
+          else previous[key] = project[key];
+        }
+        const snapshot = await api.projectsChange({type:project ? 'update' : 'create', ...(project && {projectId:project.id,previous}),...values});
+        onSave(snapshot,project?.id || snapshot.projects.at(-1).id,editor);
+      };
+    });
   }
 
   async function showPageHistory(projectId, page, restore) {
@@ -283,43 +327,12 @@
     }
 
     function settings(project) {
-      editForm(project ? uiText('项目设置') : uiText('新建项目'), project ? uiText('保存项目设置') : uiText('创建项目'), (form, editor, feedback) => {
-        const name = textField(form, uiText('项目名称'), project?.name || '', 80);
-        name.required = true;
-        let directory = project?.directory || '';
-        const field = element('div', 'project-field');
-        const directoryText = element('span', 'project-path', directory || uiText('尚未选择'));
-        const choose = button(uiText('选择目录…'), 'dialog-btn', async () => {
-          try {
-            const path = await api.chooseDirectory();
-            if (path) { directory = path; directoryText.textContent = path; clear.hidden = false; }
-          } catch (error) { feedback.textContent = errorText(error); }
-        });
-        const clear = button(uiText('清除目录'), 'library-link', () => {
-          directory = ''; directoryText.textContent = uiText('尚未选择'); clear.hidden = true; choose.focus();
-        });
-        clear.hidden = !directory;
-        const directoryActions = element('div', 'project-actions');
-        directoryActions.append(choose, clear);
-        field.append(element('span', '', uiText('新对话的工作目录')), directoryText, directoryActions);
-        form.append(field);
-        const instructions = textField(form, uiText('项目说明与指令'), project?.instructions || '', 16000, true);
-        instructions.placeholder = uiText('例如，审阅文稿时请保留原有章节标题。');
-        const memory = textField(form, uiText('项目记忆'), project?.memory || '', 16000, true);
-        memory.placeholder = uiText('记录适用于这个项目的约定或已确认的决定。');
-        return async () => {
-          const values = {name:name.value, directory, instructions:instructions.value, memory:memory.value};
-          const previous = {};
-          if (project) for (const key of Object.keys(values)) {
-            if (values[key] === project[key]) delete values[key];
-            else previous[key] = project[key];
-          }
-          const snapshot = await change({type:project ? 'update' : 'create', ...(project && {projectId:project.id,previous}),...values});
-          currentId = project?.id || snapshot.projects.at(-1).id;
-          render();
-          status.textContent = project ? uiText('已保存项目设置。') : uiText('已创建项目。');
-          if (copyDraft) editor.addEventListener('close', () => { if (dialog.open) editCopy(); }, {once:true});
-        };
+      editProject(project,(snapshot,id,editor) => {
+        accept(snapshot);
+        currentId = id;
+        render();
+        status.textContent = project ? uiText('已保存项目设置。') : uiText('已创建项目。');
+        if (copyDraft) editor.addEventListener('close', () => { if (dialog.open) editCopy(); }, {once:true});
       });
     }
 
@@ -724,5 +737,5 @@
     void load();
   }
 
-  window.CognixProjects = {open};
+  window.CognixProjects = {open,create:onSave => editProject(null,onSave)};
 })();

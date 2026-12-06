@@ -43,7 +43,8 @@ async function verify() {
       shell.openExternal=async url=>{globalThis.maintenanceExternal.push(url);};
     });
     await win.evaluate(()=>{navigator.clipboard.writeText=async text=>{window.copiedMaintenanceReport=text;};});
-    await win.locator('#desktopSettings').click();await win.locator('#preferencesMaintenance').click();
+    await win.locator('#desktopSettings').click();await win.locator('#preference-category-support').click();
+    await win.locator('#preferencesMaintenance').click();
     await expect(win.locator('#clientVersion')).toContainText('CogniX '+version);
     await expect(win.locator('#copyDiagnostics')).toBeDisabled();
     await win.locator('#previewDiagnostics').click();

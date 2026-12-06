@@ -259,7 +259,7 @@ class ProviderStore {
       if (!old && records.some(entry => entry.id === id)) throw new Error('供应商 ID 已存在。');
       if (old && expected && (old.revision !== expected.revision || old.name !== expected.name ||
           !isDeepStrictEqual(old.models,modelSelection(expected.models,old.protocol)))) {
-        throw new Error('此供应商已在其他窗口更改。请重新打开模型供应商，确认最新设置后再保存。');
+        throw new Error('此供应商已在其他窗口更改。请重新打开模型设置，确认最新设置后再保存。');
       }
       const {protocol} = draft;
       const {baseUrl} = providerEndpoints(draft.baseUrl, protocol);
@@ -290,7 +290,7 @@ class ProviderStore {
       const index = record.models.findIndex(item => item.id === replacement.id);
       const [previous] = modelSelection([expected],record.protocol);
       if (record.revision !== revision || index < 0 || !isDeepStrictEqual(record.models[index],previous)) {
-        throw new Error('供应商或模型已更改。请重新打开模型供应商后再试。');
+        throw new Error('供应商或模型已更改。请重新打开模型设置后再试。');
       }
       record.models[index] = replacement;
       return replacement;

@@ -32,7 +32,8 @@ async function verify() {
     const pass=win.locator('#vaultPassword'),confirm=win.locator('#vaultConfirmPassword'),submit=win.locator('#vaultSubmit');
     const row=id=>win.locator('.session-row[data-chat-id="'+id+'"]');
     async function view() {
-      await win.locator('#desktopSettings').click();await win.locator('#preferencesPrivacy').click();
+      await win.locator('#desktopSettings').click();await win.locator('#preference-category-data').click();
+      await win.locator('#preferencesPrivacy').click();
       await win.locator('#privacyVault').click();await win.locator('#vaultList [data-action=view]').click();
     }
     await expect(win.locator('html')).toHaveAttribute('data-window-kind','main');

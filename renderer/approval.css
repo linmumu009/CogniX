@@ -1,0 +1,29 @@
+.compose-permissions {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+.approval-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 28px;
+  min-height: 28px;
+  padding: 0 6px;
+  border-radius: var(--control-radius);
+  color: var(--muted);
+  font-size: 12px;
+  white-space: nowrap;
+}
+.approval-trigger > i {display: inline-flex}
+.approval-trigger svg {width: 15px; height: 15px}
+.approval-trigger:hover, .approval-trigger[aria-expanded=true] {background: var(--work-hover); color: var(--ink)}
+.approval-trigger[hidden] {display: none}
+#temporaryStatus {flex: 1; min-width: 0; overflow-wrap: anywhere}
+#modal[data-surface=approval] {width: min(310px, calc(100% - 16px))}
+.approval-policy {display: block; padding: 2px 3px; font-size: 14px; color: var(--ink)}
+.approval-detail {margin: 4px 3px 6px; font-size: 13px; line-height: 1.55; color: var(--muted)}
+@container (max-width: 480px) {
+  #composerApproval {justify-content: center; padding: 0 3px}
+  #composerApproval span {display: none}
+}

@@ -27,7 +27,7 @@ async function verify() {
       args:[...(exe ? [] : [root]),'--user-data-dir='+profile],
       env:{...process.env,CODEX_HOME:codexHome,COGNIX_FIXTURE_TOKEN:fixture.apiKey},timeout:45000});
     win=await app.firstWindow(); win.on('pageerror',error => issues.push(error.message));
-    await expect(win.locator('#connections')).toBeVisible();
+    await expect(win.locator('#desktopSettings')).toBeVisible();
   }
   try {
     await fs.mkdir(codexHome);
@@ -76,7 +76,8 @@ async function verify() {
       for (const [operation,nextReply] of [
         ['update','COGNIX-OK-4'],['install','COGNIX-OK-5'],['rollback','COGNIX-OK-6']
       ]) {
-        await win.locator('#connections').click();
+        await win.locator('#desktopSettings').click();
+        await win.locator('#preference-category-agents').click();
         const row=win.locator('.manager-row[data-harness=codex]');
         await row.locator('[data-operation='+operation+']').click();
         const status=row.getByRole('status');
@@ -95,7 +96,8 @@ async function verify() {
     await win.locator('#pickModel').click();await button('账号、套餐与额度').click();
     await expect(win.locator('#modalBody')).toContainText('未知');
     await win.locator('#closeModal').click();
-    await win.locator('#connections').click();await button('配置聊天连接').click();
+    await win.locator('#desktopSettings').click();
+    await win.locator('#preference-category-agents').click();await button('配置聊天连接').click();
     await button('保存并开始聊天').click();
     await expect(win.locator('#modal')).not.toBeVisible();
     const data = await win.evaluate(() => window.cognix.loadState());
@@ -106,7 +108,8 @@ async function verify() {
     await expect(win.locator('#firstConnection')).toBeHidden();
     await win.evaluate(() => window.cognix.privacy.update({historyEnabled:false}));
     await expect(win.locator('#historyOffCompose')).toBeVisible();
-    await win.locator('#connections').click();await button('配置聊天连接').click();
+    await win.locator('#desktopSettings').click();
+    await win.locator('#preference-category-agents').click();await button('配置聊天连接').click();
     await button('开始临时聊天').click();
     await expect(win.locator('#temporaryProvider')).toHaveValue('setup-test');
     await expect(win.locator('#temporaryModel')).toHaveValue(fixture.model);

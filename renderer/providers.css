@@ -1,28 +1,7 @@
-#modal[data-surface=settings]:has(.model-settings-workspace) {
-  width:min(1480px,calc(100% - 24px));
-  height:calc(100dvh - 68px);
-  max-height:none;
-  margin:56px auto 0;
-  background:var(--paper);
-  scroll-padding:60px 0 72px;
-}
-#modalBody:has(.model-settings-workspace) {padding:0}
-.model-settings-workspace {
-  display:grid;
-  grid-template-columns:minmax(164px,18%) minmax(0,1fr);
-  min-height:calc(100dvh - 124px);
-}
-.provider-settings-nav {
-  align-self:start;
-  padding:12px 9px;
-}
-.provider-settings-nav .preference-nav-item {margin-bottom:3px}
-.provider-settings-back {color:var(--muted);margin-bottom:10px!important}
-.provider-settings-nav [aria-current=page] {background:var(--work-selected);font-weight:650}
 .connection-settings {
   display:grid;
   grid-template-columns:minmax(160px,24%) minmax(0,1fr);
-  margin:14px 16px 14px 0;
+  margin:14px 0 0;
   border:1px solid var(--line);
   border-radius:var(--panel-radius);
   background:var(--work-raised);
@@ -100,12 +79,6 @@
 .connection-levels label {display:flex;align-items:center;gap:4px;padding:4px;border:1px solid var(--line);border-radius:5px}
 .connection-levels input {margin:0}
 .connection-model-fields .settings-feedback:not(:empty) {margin-top:9px}
-@media(max-width:890px) {
-  .model-settings-workspace {display:block}
-  .provider-settings-nav {display:flex;flex-wrap:wrap;gap:3px;padding:8px 10px}
-  .provider-settings-nav .preference-nav-item {width:auto;margin:0}
-  .connection-settings {margin:0 10px 10px}
-}
 @media(max-width:650px) {
   .connection-settings {grid-template-columns:minmax(0,1fr)}
   .connection-directory {border-inline-end:0;border-bottom:1px solid var(--line);padding:7px 9px}

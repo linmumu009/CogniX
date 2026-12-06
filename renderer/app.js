@@ -443,6 +443,7 @@ function syncSend() {
   const running = activeIn(c.id);
   $('composer').dataset.running = String(Boolean(running));
   const materials = permittedContextFiles(files(c),c);
+  CognixApproval.composer(c,materials,running);
   const blockedImage = materials.some(f => f.kind === 'image' || f.kind === 'document') && !deliveryFor(c,materials).allowed;
   const sendButton = $('send');
   const stopping = Boolean(running && stoppingRuns.has(running.id));
@@ -606,56 +607,65 @@ function chooseHarness() {
   },{anchor:$('pickHarness')});
 }
 function showManager() {
-  openModal(uiText('智能体管理'),body => {
-    body.append(button(uiText('配置聊天连接','Set up a chat connection'),'dialog-btn',() => CognixFirstConnection.open()));
-    if (api?.extensions) {
-      const manager = button(uiText('扩展与助手'),'dialog-btn',() => window.CognixExtensions.open());
-      manager.id = 'manageExtensions'; body.append(manager);
+  CognixPreferences.open(null,{page:'agents'});
+}
+function refreshAgentSettings() {
+  const slot = $('settings-section-agents')?.querySelector('.settings-page-body');
+  if (!slot?.hasChildNodes()) return;
+  const focused = slot.contains(document.activeElement) ? document.activeElement : null;
+  slot.replaceChildren();
+  renderAgentManager(slot);
+  if (focused) (document.getElementById(focused.id) || $('settings-section-agents-title')).focus();
+}
+function renderAgentManager(body) {
+  body.append(button(uiText('配置聊天连接','Set up a chat connection'),'dialog-btn',() => CognixFirstConnection.open()));
+  if (api?.extensions) {
+    const manager = button(uiText('扩展与助手'),'dialog-btn',() => window.CognixExtensions.open());
+    manager.id = 'manageExtensions'; body.append(manager);
+  }
+  if (api?.providers) {
+    const settings = button(uiText('模型设置','Model settings'),'dialog-btn');
+    settings.id = 'manageProviders';settings.dataset.settingsPage = 'providers';body.append(settings);
+  }
+  if (api?.accountUsage && selected()) {
+    body.append(button(uiText('账号、套餐与额度','Account, plan and limits'),'dialog-btn',() => {
+      const {harness,providerId,id:chatId}=selected();
+      CognixAccountUsage.open({harness,providerId,chatId},{back:showManager});
+    }));
+  }
+  body.append(element('p','modal-note',uiText('CogniX 可使用随应用提供的 CLI 或系统已安装的 CLI。首次使用可打开官方 CLI，在其窗口中完成登录。')));
+  for (const p of providers) {
+    const r = element('div','manager-row'),row=providerRow(p);r.dataset.harness=p.id;r.append(row);
+    if (p.id === 'codex' && window.CognixChatGPT) {
+      const account = button(uiText('ChatGPT 账号'),'login-btn',() => window.CognixChatGPT.open(async () => {
+        await refreshProviderConnections();render();
+      },{back:() => {showManager();$('manageChatGPT')?.focus();}}));
+      account.id = 'manageChatGPT'; row.append(account);
     }
-    if (api?.providers) {
-      const settings = button(uiText('模型供应商'),'dialog-btn',() => openProviderSettings());
-      settings.id = 'manageProviders'; body.append(settings);
-    }
-    if (api?.accountUsage && selected()) {
-      body.append(button(uiText('账号、套餐与额度','Account, plan and limits'),'dialog-btn',() => {
-        const {harness,providerId,id:chatId}=selected();
-        CognixAccountUsage.open({harness,providerId,chatId},{back:showManager});
-      }));
-    }
-    body.append(element('p','modal-note',uiText('CogniX 可使用随应用提供的 CLI 或系统已安装的 CLI。首次使用可打开官方 CLI，在其窗口中完成登录。')));
-    for (const p of providers) {
-      const r = element('div','manager-row'),row=providerRow(p);r.dataset.harness=p.id;r.append(row);
-      if (p.id === 'codex' && window.CognixChatGPT) {
-        const account = button(uiText('ChatGPT 账号'),'login-btn',() => window.CognixChatGPT.open(async () => {
-          await refreshProviderConnections();render();
-        },{back:() => {showManager();$('manageChatGPT')?.focus();}}));
-        account.id = 'manageChatGPT'; row.append(account);
-      }
-      if (api?.openHarnessLogin && statusInfo(p).ok) {
-        const launch=button(uiText('打开官方 CLI'),'login-btn',async () => {
-          launch.disabled=true;
-          let message='已请求打开官方 CLI，请在新窗口中完成登录。';
-          const chat = selected();
-          try {await api.openHarnessLogin(p.id, p.id === 'gemini' && chat ? {cwd:chat.cwd,projectId:chat.projectId} : undefined);}
-          catch(e) {message=e.message || '无法打开官方 CLI。';}
-          let feedback=r.querySelector('.login-feedback');
-          if (!feedback) {feedback=element('p','provider-detail login-feedback');feedback.setAttribute('role','status');r.append(feedback);}
-          feedback.textContent=message;launch.disabled=false;
-        });
-        row.append(launch);
-      }
-      window.CognixHarnessUpdates?.append(r,p,availability.get(p.id),async () => {
-        await detect(); if ($('modal').open && $('manageProviders')) showManager();
+    if (api?.openHarnessLogin && statusInfo(p).ok) {
+      const launch=button(uiText('打开官方 CLI'),'login-btn',async () => {
+        launch.disabled=true;
+        let message='已请求打开官方 CLI，请在新窗口中完成登录。';
+        const chat = selected();
+        try {await api.openHarnessLogin(p.id, p.id === 'gemini' && chat ? {cwd:chat.cwd,projectId:chat.projectId} : undefined);}
+        catch(e) {message=e.message || '无法打开官方 CLI。';}
+        let feedback=r.querySelector('.login-feedback');
+        if (!feedback) {feedback=element('p','provider-detail login-feedback');feedback.setAttribute('role','status');r.append(feedback);}
+        feedback.textContent=message;launch.disabled=false;
       });
-      const info = statusInfo(p).detail;if (info) r.append(element('p','provider-detail',info));body.append(r);
+      row.append(launch);
     }
-    const actions = element('div','dialog-actions');
-    const retry = button(uiText('重新检测'),'dialog-btn',async () => {
-      retry.disabled = true; retry.textContent = uiText('检测中…');await detect();
-      if (body.contains(retry) && $('modal').open) showManager();
+    window.CognixHarnessUpdates?.append(r,p,availability.get(p.id),async () => {
+      await detect(); if (r.isConnected && $('modal').open) refreshAgentSettings();
     });
-    actions.append(retry);body.append(actions);
+    const info = statusInfo(p).detail;if (info) r.append(element('p','provider-detail',info));body.append(r);
+  }
+  const actions = element('div','dialog-actions');
+  const retry = button(uiText('重新检测'),'dialog-btn',async () => {
+    retry.disabled = true; retry.textContent = uiText('检测中…');await detect();
+    if (retry.isConnected && $('modal').open) refreshAgentSettings();
   });
+  actions.append(retry);body.append(actions);
 }
 function editModel(draft) {
   openModal(uiText('选择模型'),body => {
@@ -707,7 +717,7 @@ function editModel(draft) {
       const links = element('div','connection-links');
       links.append(button(uiText('账号、套餐与额度','Account, plan and limits'),'library-link',() =>
         CognixAccountUsage.open({harness:c.harness,providerId:chosen.providerId || '',chatId:c.id})));
-      links.append(button(uiText('管理模型供应商'),'library-link',() => {
+      links.append(button(uiText('模型设置','Model settings'),'library-link',() => {
         const snapshot = {chatId:c.id,...chosen,reasoningEffort:controls.input.value};
         openProviderSettings(() => editModel(snapshot),chosen.providerId || null);
       }));
@@ -1281,7 +1291,7 @@ function wire() {
   sendKeyHint();
   document.addEventListener('cognix:preferences',sendKeyHint);
   CognixTasks.wire();
-  $('newChat').onclick=newChat;$('searchChats').onclick=searchChats;$('connections').onclick=showManager;
+  $('newChat').onclick=newChat;$('searchChats').onclick=searchChats;
   $('openProjects').onclick=() => openProjects();
   $('findInChat').onclick=() => window.CognixChatSearch.openLocal();
   $('restoreChat').onclick=() => {
@@ -1480,7 +1490,7 @@ async function boot() {
   try {if(api?.projectsList) state.projectCatalog = await api.projectsList();}
   catch {loadError += '无法读取项目，请重新打开项目与 Space。';}
   try {await refreshProviderConnections();}
-  catch {loadError += '无法读取模型供应商，请在智能体管理中重新打开模型供应商。';}
+  catch {loadError += '无法读取模型供应商，请重新打开桌面设置中的「模型设置」。';}
   if (!selected()) {const c=createChat(availableModelDefaults(state.modelDefaults.codex));state.chats.push(c);state.selected=c.id;}
   window.CognixHistory.reveal(selected());
   ready=true;wire();render();
@@ -1494,7 +1504,7 @@ async function boot() {
     $('prompt').focus({preventScroll:true});
   if (loadError) notice(loadError);
   await detect();
-  if ($('modal').open && $('manageProviders')) showManager();
+  if ($('modal').open) refreshAgentSettings();
 }
 void boot().catch(error => {
   console.error(error);

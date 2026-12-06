@@ -100,6 +100,21 @@ function historicalStep(s,index,images) {
     ...(s.attachments ? {attachments:array(s.attachments,'引导附件').map(a=>attachment(a,images,true))} : {})};
 }
 
+function historicalSubagents(value) {
+  const agents = array(value,'子智能体记录');
+  if (agents.length > 256) fail('子智能体记录过多');
+  const ids = new Set();
+  return agents.map(agent => {
+    record(agent,'子智能体记录');
+    const {id,status} = agent;
+    if (typeof id !== 'string' || !/^[a-f0-9]{24}$/.test(id) || ids.has(id) ||
+        !['running','done','error','cancelled','closed'].includes(status))
+      fail('子智能体身份或状态');
+    ids.add(id);
+    return {id,status:status === 'running' ? 'closed' : status};
+  });
+}
+
 function historicalResearch(value) {
   record(value,'研究记录');
   if (!['search','report'].includes(value.mode)) fail('研究模式');
@@ -169,6 +184,8 @@ function cleanChat(c, images, legacy) {
       if (m.status === 'pending') message.note = '导出时尚在运行；已作为中断记录恢复。';
       for (const key of ['citationScheme','startedAt','finishedAt','omittedSteps']) if (m[key] != null) message[key] = num(m[key],key);
       if (m.timeline) message.timeline = array(m.timeline,'任务时间线').map((s,i)=>historicalStep(s,i,images));
+      if (m.subagents) message.subagents = historicalSubagents(m.subagents);
+      if (m.subagentsTruncated === true) message.subagentsTruncated = true;
       if (m.research) message.research = historicalResearch(m.research);
       if (message.attachments?.some(file => file.kind === 'image')) {
         if (['generate','edit','variation'].includes(m.imageOperation)) message.imageOperation=m.imageOperation;

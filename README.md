@@ -324,7 +324,9 @@ npm start
 
 `node scripts/verify-mini-windows.cjs` 直接检查 Windows 的置顶标志、重叠点下的窗口和前台焦点。`node scripts/verify-quick-chat.cjs --hotkey-only --default-hotkey` 检查默认快捷键的系统注册与唤起，测试窗取得前台后才发键。屏保占用前台时，可以用 `node scripts/verify-quick-chat.cjs --desktop-entry` 单独验证草稿和跨窗续聊。在已解锁、允许普通程序获得焦点的桌面运行前两个脚本，可复验实际的键盘交接。
 
-10 的 Windows 验收用 `node scripts/verify-task-runs.cjs` 检查并行、审批、追问、引导、排队、失败和重启。用 `node scripts/verify-qwen-goal.cjs --desktop` 检查 Qwen 的原生目标。两者使用随包 Codex 或本机官方 Qwen Code 0.28.6 和本地测试网关。`COGNIX_VERIFY_QWEN_DIR` 可指定包含 `qwen/distribution.json` 的 CLI 安装根目录。
+Codex 上报子智能体身份和状态时，对话中的「子智能体」摘要会显示本轮的运行结果。点击摘要可以打开运行记录，查看与摘要对应的身份图标和单项状态。
+
+10 的 Windows 验收用 `node scripts/verify-task-runs.cjs` 检查并行、子智能体状态、审批、追问、引导、排队、失败和重启。用 `node scripts/verify-qwen-goal.cjs --desktop` 检查 Qwen 的原生目标。两者使用随包 Codex 或本机官方 Qwen Code 0.28.6 和本地测试网关。`COGNIX_VERIFY_QWEN_DIR` 可指定包含 `qwen/distribution.json` 的 CLI 安装根目录。
 
 17 的 Windows 验收使用 `scripts/verify-privacy-data.cjs`、`scripts/verify-privacy-memory.cjs` 和 `scripts/verify-temporary.cjs`。脚本在独立测试档案中验证双向导出/还原操作、跨窗清理、记忆选用和临时对话的磁盘边界。指定 `COGNIX_REVIEW_EXE` 可以验证打包程序。
 

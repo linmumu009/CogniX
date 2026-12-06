@@ -7,9 +7,29 @@ function stepId(id) {
   return createHash('sha256').update(String(id)).digest('hex').slice(0,24);
 }
 
+const agentStates = new Map(Object.entries({
+  pendingInit:'running',running:'running',completed:'done',errored:'error',interrupted:'cancelled',shutdown:'closed',
+}));
+function agentsFor(item) {
+  const targets = Array.isArray(item.receiverThreadIds) ? item.receiverThreadIds : [];
+  const reported = item.agentsStates || {};
+  const ids = new Set([...targets.slice(0,128),...Object.keys(reported).slice(0,128)]);
+  const agents = [];
+  for (const id of ids) {
+    if (typeof id !== 'string' || !id || id.length > 256) continue;
+    const state = Object.hasOwn(reported,id) ? reported[id]?.status : undefined;
+    // A lookup of an absent target is not evidence of a child agent.
+    if (state === 'notFound') continue;
+    const status = agentStates.get(state) ||
+      (item.tool === 'spawnAgent' && item.status === 'completed' && targets.includes(id) ? 'running' : '');
+    if (status) agents.push({id:stepId(id),status});
+  }
+  return agents;
+}
+
 function codexItem(item,completed) {
   if (!item?.id) return;
-  let kind = 'tool', title,detail;
+  let kind = 'tool',title,detail,agents;
   let status = completed ? 'done':'running';
   if (['failed','declined','errored'].includes(item.status) || item.exitCode != null && item.exitCode !== 0 || item.success === false) status = 'error';
   switch (item.type) {
@@ -24,13 +44,15 @@ function codexItem(item,completed) {
     case 'collabAgentToolCall':
       kind = 'subtask'; title = '子任务 · '+text(item.tool);
       detail = [text(item.prompt),...Object.entries(item.agentsStates || {}).slice(0,20).map(([agent,s]) =>
-        text(agent)+' · '+text(s.status)+(s.message ? '\n'+text(s.message) : ''))].filter(Boolean).join('\n');
+        text(agent)+' · '+text(s?.status)+(s?.message ? '\n'+text(s.message) : ''))].filter(Boolean).join('\n');
+      agents = agentsFor(item);
       break;
     case 'webSearch': title = '搜索网页'; detail = text(item.query); break;
     case 'imageView': title = '查看图片'; detail = text(item.path); break;
     default: return;
   }
-  return {type:'step',id:stepId(item.id),kind,title:text(title).slice(0,200),detail:text(detail),status};
+  return {type:'step',id:stepId(item.id),kind,title:text(title).slice(0,200),detail:text(detail),status,
+    ...(agents?.length ? {agents} : {})};
 }
 
 function planStep(params) {

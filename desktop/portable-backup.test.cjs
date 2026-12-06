@@ -19,6 +19,20 @@ async function sandbox(t) {
   });
   return {src,dst,dir,filename:path.join(dir,'中文 备份.cognix.json')};
 }
+
+test('portable conversations retain subagent identities and known results without reviving active work',async t=>{
+  const {src,dst,filename}=await sandbox(t);
+  const id='native-subagent-history';
+  const subagents=[{id:'111111111111111111111111',status:'done'},{id:'222222222222222222222222',status:'running'}];
+  const reply={id:'answer',parentId:null,role:'assistant',status:'done',text:'done',subagents};
+  await src.shared.commit({edits:[{id,create:{id,title:'Codex',harness:'codex',headId:reply.id,messages:[reply]}}]});
+  await src.backup.exportFile(filename,{chatId:id});
+  const preview=await dst.backup.inspectFile(filename);
+  await dst.backup.restoreFile(filename,{digest:preview.digest});
+  const [message]=(await dst.shared.read()).chats[0].messages;
+  assert.deepEqual(message.subagents,[subagents[0],{id:subagents[1].id,status:'closed'}]);
+});
+
 test('Step steering history and an image-only interrupted follow-up survive vault and portable recovery',async t=>{
   const {src,dst,filename}=await sandbox(t);
   const id='step-recovery',replyId='last',queueId='interrupted';

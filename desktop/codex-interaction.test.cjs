@@ -70,8 +70,14 @@ test('Codex plan and tool steps hold visible outputs, exit codes, and subtask st
   assert.match(planStep(params).detail,/已完成.*读取文件/);
   const item = {id:'x',type:'commandExecution',command:'echo',exitCode:2,aggregatedOutput:'failed'};
   assert.deepEqual([codexItem(item,true).status,codexItem(item,true).detail],['error','echo\nfailed\n退出码 2']);
-  const subtask = codexItem({id:'s',type:'collabAgentToolCall',tool:'wait',agentsStates:{child:{status:'completed',message:'done'}}},true);
+  const spawn = codexItem({id:'a',type:'collabAgentToolCall',tool:'spawnAgent',status:'completed',receiverThreadIds:['child']},true);
+  const subtask = codexItem({id:'s',type:'collabAgentToolCall',tool:'wait',
+    agentsStates:{child:{status:'completed',message:'done'},missing:{status:'notFound'},failed:{status:'errored'}}},true);
   assert.equal(subtask.kind,'subtask'); assert.match(subtask.detail,/child.*completed\ndone/);
+  assert.equal(spawn.agents[0].status,'running');
+  assert.equal(subtask.agents[0].id,spawn.agents[0].id);
+  assert.deepEqual(subtask.agents.map(agent=>agent.status),['done','error']);
+  assert.equal(codexItem(item,true).agents,undefined);
 });
 
 test('a secret response echoed in split assistant text, tool output or failure stays out of desktop events',async () => {

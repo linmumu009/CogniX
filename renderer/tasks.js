@@ -9,6 +9,8 @@ const CognixTasks = (() => {
   const editorValues = new Map();
   const submittedResponses = new WeakMap();
   const limit = 140;
+  const agentLimit = 256;
+  const agentIcons = ['agent-beacon','agent-orbit','agent-signal','agent-lens','agent-sail','agent-link'];
   const entries = reply => Array.isArray(reply.timeline) ? reply.timeline : [];
   const waiting = reply => reply.status === 'pending' ? entries(reply).filter(item => item.status === 'waiting') : [];
   const queueReady = (reply,harness) => harness !== 'stepcode' || typeof reply.nativeQueue === 'boolean';
@@ -24,6 +26,20 @@ const CognixTasks = (() => {
     if (!/^\/goal(?:\s|$)/.test(text)) return null;
     const word = text.slice(5).trim().split(/\s+/,1)[0];
     return !word ? 'status' : ['set','edit','pause','resume','clear'].includes(word) ? word : 'set';
+  }
+
+  function recordAgents(reply,updates) {
+    const agents = new Map((reply.subagents || []).map(agent => [agent.id,agent]));
+    for (const {id,status} of updates) {
+      const previous = agents.get(id);
+      if (!previous && agents.size >= agentLimit) {
+        reply.subagentsTruncated = true;
+        continue;
+      }
+      // Closing a completed agent releases it without changing its result.
+      if (status !== 'closed' || !previous || previous.status === 'running') agents.set(id,{id,status});
+    }
+    reply.subagents = [...agents.values()];
   }
 
   function record(reply,event) {
@@ -78,6 +94,7 @@ const CognixTasks = (() => {
       const persistentGoal=event.id === 'qwen-goal' && typeof event.goalRecorded === 'boolean';
       update = {id:'step:'+event.id,kind:event.kind,title:event.title,detail:event.detail || '',
         status:persistentGoal ? 'reported' : event.status};
+      if (event.kind === 'subtask' && event.agents?.length) recordAgents(reply,event.agents);
     } else if (event.type === 'status' || event.type === 'steered') {
       const text = String(event.text || '').trim();
       if (!text || (event.type === 'status' && list.at(-1)?.title === text)) return false;
@@ -220,6 +237,48 @@ const CognixTasks = (() => {
       uiText(outcomes[item.outcome] || states[item.status] || '');
   const stepIcon = {tool:'code',plan:'list',subtask:'layers',goal:'spark',status:'list',steer:'chat',question:'chat',approval:'task-approval'};
 
+  function subagents(reply) {
+    return (reply.subagents || []).map(agent => agent.status === 'running' && reply.status !== 'pending'
+      ? {...agent,status:'closed'} : agent);
+  }
+  function agentIcon(agent) {
+    const mark = element('span','subagent-mark');
+    const shape = Number.parseInt(agent.id.slice(0,4),16) % agentIcons.length;
+    mark.dataset.tone = Number.parseInt(agent.id.slice(-4),16) % 5;
+    mark.append(CognixIcon(agentIcons[shape]));
+    mark.setAttribute('aria-hidden','true');
+    return mark;
+  }
+  function agentCount(agents) {
+    const counts = [['running','{n} 运行中','{n} running'],['done','{n} 完成','{n} completed'],
+      ['error','{n} 失败','{n} failed'],['cancelled','{n} 停止','{n} stopped'],['closed','{n} 已结束','{n} closed']];
+    return counts.map(([status,zh,en]) => {
+      const n = agents.filter(agent => agent.status === status).length;
+      return n ? uiText(zh,en,{n}) : '';
+    }).filter(Boolean).join(' · ');
+  }
+  function agentSignature(reply,agents) {
+    return JSON.stringify([document.documentElement.lang,reply.subagentsTruncated,agents]);
+  }
+  function renderAgentSummary(box,reply) {
+    const agents = subagents(reply);
+    box.hidden = !agents.length;
+    if (box.hidden) return;
+    const signature = agentSignature(reply,agents);
+    if (box.dataset.agents === signature) return;
+    box.dataset.agents=signature;
+    const summary = box.querySelector('button'), icons = box.querySelector('.run-agent-icons');
+    const visible = agents.slice(0,4);
+    const count = agentCount(agents);
+    const label = uiText('子智能体','Subagents');
+    icons.replaceChildren(...visible.map(agentIcon));
+    if (agents.length > visible.length) icons.append(element('span','run-agent-overflow','+'+(agents.length-visible.length)));
+    summary.querySelector('.run-agent-label').textContent=label;
+    summary.querySelector('.run-agent-count').textContent=count;
+    box.querySelector('[role=status]').textContent=label+' · '+count;
+    summary.setAttribute('aria-label',uiText('查看子智能体运行记录','View subagent run details')+' · '+count);
+  }
+
   function duration(milliseconds) {
     const total = Math.floor(Math.max(0,milliseconds)/1000), minutes = Math.floor(total/60);
     const seconds = total%60;
@@ -268,8 +327,17 @@ const CognixTasks = (() => {
       });
       const record = button(uiText('运行记录'),'run-record',event => open(chat.id,reply.id,event.currentTarget));
       record.dataset.runRecord='';
-      header.append(fold,record);box.append(header);
+      const agents = element('div','run-agents');
+      const agentLink = button('','run-agent-link',event => open(chat.id,reply.id,event.currentTarget,true));
+      agentLink.dataset.runRecord='agents';
+      agentLink.append(element('span','run-agent-label'),element('span','run-agent-icons'),element('span','run-agent-count'),
+        CognixIcon('chevron-right'));
+      const announce = element('span','sr-only');
+      announce.setAttribute('role','status');
+      agents.append(agentLink,announce);
+      header.append(fold,record);box.append(header,agents);
     }
+    renderAgentSummary(box.querySelector('.run-agents'),reply);
     const opener = box.querySelector('summary');
     const badge = opener.querySelector('.task-pill');
     setState(badge,reply);
@@ -304,7 +372,7 @@ const CognixTasks = (() => {
     return found.sort((a,b) => priority(b.reply)-priority(a.reply) || b.reply.startedAt-a.reply.startedAt);
   }
 
-  function open(chatId,replyId,trigger = document.activeElement) {
+  function open(chatId,replyId,trigger = document.activeElement,showAgents = false) {
     goalFor=null;
     detail = chatId && replyId ? {chatId,replyId} : null;
     lastList = null;layout = null;
@@ -317,7 +385,8 @@ const CognixTasks = (() => {
     dialog.scrollTop=0;
     draw();
     const first = layout?.steps.querySelector('.task-step[data-state=waiting] .task-step-head');
-    (first || (detail ? $('closeTasks') : selectedFilter())).focus();
+    const heading = showAgents && layout?.agentHeading;
+    (heading || first || (detail ? $('closeTasks') : selectedFilter())).focus();
   }
   const selectedFilter = () => $('taskBody').querySelector('.task-filter[aria-pressed=true]') || $('closeTasks');
   function backToList() {
@@ -480,14 +549,37 @@ const CognixTasks = (() => {
       const resultNote = element('p','task-result-note');
       meta.append(badge,time,count,jump);
       overview.append(title,scope,meta,resultNote);
+      const agentBox = element('section','task-agents');
+      const agentHeading = element('h4','task-agents-heading',uiText('子智能体','Subagents'));
+      agentHeading.id='taskAgentsHeading';
+      agentHeading.tabIndex=-1;
+      agentBox.setAttribute('aria-labelledby',agentHeading.id);
+      const agentList = element('ul','task-agent-list');
+      agentBox.append(agentHeading,agentList,element('p','task-agents-note'));
       const steps = element('ol','task-steps');steps.setAttribute('aria-label',uiText('运行步骤'));
       const empty = element('p','task-empty');
       const queueBox = element('section','task-queue');
       const feedback = element('p','task-feedback');feedback.setAttribute('role','status');
-      body.append(bar,overview,feedback,empty,steps,queueBox);
-      layout={steps,queueBox,badge,time,count,jump,empty,feedback,resultNote,records:new Map()};
+      body.append(bar,overview,feedback,agentBox,empty,steps,queueBox);
+      layout={steps,queueBox,badge,time,count,jump,empty,feedback,resultNote,agentBox,agentHeading,agentList,records:new Map()};
     }
     const {records,steps,badge,time,count,jump,empty,queueBox,resultNote}=layout;
+    const agents = subagents(reply);
+    const agentKey = agentSignature(reply,agents);
+    layout.agentBox.hidden = !agents.length;
+    if (agents.length && layout.agentKey !== agentKey) {
+      layout.agentKey=agentKey;
+      layout.agentList.replaceChildren(...agents.map((agent,index) => {
+        const row = element('li','task-agent');
+        row.append(agentIcon(agent),element('span','task-agent-name',uiText('子智能体 {n}','Subagent {n}',{n:index+1})),
+          element('small','task-agent-status',uiText(states[agent.status] || '原生状态')));
+        row.dataset.state=agent.status;
+        return row;
+      }));
+      const note = layout.agentBox.querySelector('.task-agents-note');
+      note.hidden = !reply.subagentsTruncated;
+      note.textContent=uiText('这里只显示保留在本轮记录中的子智能体。','Only subagents retained in this run are shown.');
+    }
     const requests = waiting(reply).length;
     setState(badge,reply);elapsed(time,reply);
     count.textContent = uiText('{n} 条记录','{n} records',{n:entries(reply).length}) +
@@ -730,10 +822,11 @@ const CognixTasks = (() => {
       detail=null;layout=null;lastList=null;goalFor=null;listReturn=null;$('taskBody').replaceChildren();
       if (!source || document.querySelector('dialog[open]')) return;
       const current=source.trigger?.isConnected ? source.trigger :
-        source.replyId && $('message-'+source.replyId)?.querySelector('[data-run-record]');
+        source.replyId && $('message-'+source.replyId)?.querySelector(source.trigger?.dataset.runRecord === 'agents'
+          ? '.run-agent-link' : '.run-record');
       if (document.activeElement === document.body || $('taskDialog').contains(document.activeElement)) current?.focus({preventScroll:true});
     });
   }
-  return {wire,composer,open,openGoal,sync,record,waiting,supportsGoals,goalOperation,nativeFollowup,renderActivity};
+  return {wire,composer,open,openGoal,sync,record,waiting,supportsGoals,goalOperation,nativeFollowup,renderActivity,subagents};
 })();
 window.CognixTasks = CognixTasks;

@@ -6,7 +6,7 @@ const {randomUUID} = require('node:crypto');
 
 // Supply model responses to the official Codex executable. It must run its
 // own tools and return the actual result before we issue the next instruction.
-async function taskProvider() {
+async function taskProvider({gateChild = false} = {}) {
   const model = 'gpt-5.4', apiKey = 'qa-' + randomUUID();
   const calls = [], counts = new Map(), errors = [], gates = new Map();
   let revoked = false, denied = 0;
@@ -31,6 +31,7 @@ async function taskProvider() {
       const call = {scenario,count,tools,outputs,userText};
       calls.push(call);
       if ((['WAIT','CANCEL','ASK','REVIEWB','BACKGROUND'].includes(scenario) && count === 1) ||
+          (gateChild && scenario === 'CHILD' && count === 1) ||
           (['ALLOW','FAIL'].includes(scenario) && count === 2)) {
         await new Promise(resolve => {gates.set(scenario,resolve);res.once('close',resolve);});
         gates.delete(scenario);

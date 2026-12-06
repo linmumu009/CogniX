@@ -12,7 +12,20 @@ function loadTasks(dependencies={}) {
   const bindings={window:{},uid:randomUUID,...dependencies};
   return vm.compileFunction(application+'\nreturn CognixTasks;',Object.keys(bindings))(...Object.values(bindings));
 }
-const {record,waiting,goalOperation,nativeFollowup} = loadTasks();
+const {record,waiting,goalOperation,nativeFollowup,subagents} = loadTasks();
+
+test('subagents are deduplicated across operations and keep native outcomes when a turn ends', () => {
+  const reply={status:'pending'};
+  const agentStep=(id,agents) => record(reply,{type:'step',id,kind:'subtask',status:'done',agents});
+  agentStep('spawn',[{id:'first',status:'running'},{id:'other',status:'running'}]);
+  agentStep('wait',[{id:'first',status:'done'},{id:'failed',status:'error'},{id:'stopped',status:'cancelled'}]);
+  agentStep('close',[{id:'first',status:'closed'}]);
+  for (let i=0;i<160;i++) record(reply,{type:'status',text:'progress '+i});
+  assert.deepEqual(Array.from(subagents(reply),agent=>agent.status),['done','running','error','cancelled']);
+  record(reply,{type:'done'});
+  reply.status='done';
+  assert.deepEqual(Array.from(subagents(reply),agent=>agent.status),['done','closed','error','cancelled']);
+});
 
 test('per-reply updates merge steps, preserve actual decisions and expire outstanding work', () => {
   const a={status:'pending'},b={status:'pending'};

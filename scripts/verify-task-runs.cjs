@@ -13,17 +13,17 @@ const {_electron} = fromTests('playwright');
 const {expect} = fromTests('playwright/test');
 const wait = {timeout:30000};
 const visual = process.argv.includes('--visual');
-const previewDir = path.join(root,'build','visual-v12');
+const previewDir = path.resolve(process.env.COGNIX_TASK_SCREENSHOTS || path.join(root,'build','visual-v12'));
 
 async function verify() {
   const temp = await fs.realpath(os.tmpdir());
   const profile = await fs.mkdtemp(path.join(temp,'cognix-task-runs-'));
-  const gateway = await taskProvider();
+  const gateway = await taskProvider({gateChild:true});
   const exe = process.env.COGNIX_REVIEW_EXE;
   const codexHome = path.join(profile,'cli-home');
   const qwenRoot = path.resolve(process.env.COGNIX_VERIFY_QWEN_DIR || path.join(root,'build/provider-test-harnesses'),'qwen');
   const names = {ALLOW:'并行运行 A',DENY:'并行运行 B',ASK:'工具追问',SUB:'上游子任务',WAIT:'一次性 CLI 排队',CANCEL:'停止与恢复',
-    ABORT:'停止等待中的请求',FAIL:'失败与重试',BACKGROUND:'后台错误通知',EXIT:'退出时正在运行'};
+    ABORT:'停止等待中的请求',FAIL:'失败与重试',BACKGROUND:'后台错误通知',EXIT:'退出时正在运行',AGENTS:'界面验收 · 混合子智能体状态'};
   let app,win,stage='setup';
   const errors = [];
   const step = name => {stage=name; console.log('Checking '+name);};
@@ -94,6 +94,17 @@ async function verify() {
     const chats=Object.entries(names).map(([key,title]) => ({id:key,title,draft:'',messages:[],
       harness:['WAIT','CANCEL'].includes(key) ? 'qwen' : 'codex',model:gateway.model,providerId:'run-fixture',
       providerRevision:provider.revision || '',cwd:'',headId:null,updated:Date.now()}));
+    const fixture = chats.find(chat => chat.id === 'AGENTS');
+    const {createHash} = require('node:crypto');
+    const subagents = ['done','done','error','cancelled','closed','done'].map((status,index) => ({
+      id:createHash('sha256').update('visual-agent-'+index).digest('hex').slice(0,24),status,
+    }));
+    const start = Date.now()-4000;
+    fixture.messages.push({id:'fixture-question',parentId:null,role:'user',text:'核对窗口、侧栏和设置页面的展示。'},
+      {id:'fixture-answer',parentId:'fixture-question',role:'assistant',status:'done',subagents,harness:'codex',
+        startedAt:start,finishedAt:start+3900,text:'界面验收已结束。可在上方打开子智能体明细，查看每项结果。',timeline:
+          [{id:'fixture-operation',kind:'subtask',status:'done',title:'子任务 · wait',detail:'已记录测试样例的任务状态。'}]});
+    fixture.headId='fixture-answer';
     await fs.writeFile(path.join(profile,'conversations.json'),JSON.stringify({version:2,chats,selected:'ALLOW'}));
     await launch();
     // Observe only host notification dispatch. Avoid publishing test messages
@@ -107,6 +118,7 @@ async function verify() {
     step('single-window parallel Codex runs');
     await size(1240,820);
     await send('ALLOW');await expect.poll(()=>count('ALLOW'),wait).toBe(2);
+    await expect(latestRun().locator('.run-agent-link')).toBeHidden();
     const fold = latestRun().locator('summary');
     await expect(fold).toHaveAttribute('data-state','pending');
     await fold.focus();await win.keyboard.press('Enter');
@@ -198,21 +210,54 @@ async function verify() {
     await waitStatus('ASK','done');
     assert.match(JSON.stringify(log('ASK','outputs').at(-1).output),/蓝色/);
     assert.match(JSON.stringify(log('ASK','outputs').at(-1).output),/明细/);
-    await win.evaluate(() => window.cognix.desktop.update({theme:'light',fontSize:'standard'}));
+    await win.evaluate(() => window.cognix.desktop.update({theme:'dark',fontSize:'standard'}));
     await size(1240,820);
     step('native Codex subagent and completed child result');
-    await send('SUB');await waitStatus('SUB','done');
+    await send('SUB');await expect.poll(()=>count('CHILD'),wait).toBe(1);
+    const summary=latestRun().locator('.run-agent-link');
+    await expect(summary).toHaveAccessibleName('查看子智能体运行记录 · 1 运行中',wait);
+    const identity=summary.locator('.subagent-mark').first();
+    const icon=await identity.innerHTML();
+    const tone=await identity.getAttribute('data-tone');
+    await shot('05a-subagent-running');
+    await summary.focus();
+    await summary.press('Enter');
+    const sub=win.locator('#taskDialog');
+    await expect(sub.locator('#taskAgentsHeading')).toBeFocused();
+    await expect(sub.locator('.task-agent')).toHaveAttribute('data-state','running');
+    gateway.release('CHILD');
+    await waitStatus('SUB','done');
+    await expect(sub.locator('.task-agent')).toHaveAttribute('data-state','done');
+    assert.equal(await sub.locator('.subagent-mark').innerHTML(),icon);
+    assert.equal(await sub.locator('.subagent-mark').getAttribute('data-tone'),tone);
     const answers=gateway.calls.filter(c=>c.scenario==='SUB' && c.answer).map(c=>c.answer);
     assert.equal(answers[0],'SUB_FINISHED');
     assert.equal((await current('SUB')).text,answers.join('\n\n'));
     assert.match(JSON.stringify(log('SUB','outputs').at(-1).output),/CHILD_FINISHED/);
     assert.ok((await current('SUB')).timeline.some(item=>item.kind==='subtask' && item.detail.includes('CHILD_FINISHED')));
-    const sub=await detail();
     const child=sub.locator('.task-step[data-kind=subtask]',{hasText:'CHILD_FINISHED'}).last();
     await expect(child.locator('.task-detail')).toBeHidden();
     await child.locator('summary').press('Enter');
     await expect(child.locator('.task-detail')).toBeVisible();
-    await shot('05-subtask-output');await closed();
+    await shot('05b-subagent-detail');await win.keyboard.press('Escape');
+    await expect(summary).toBeFocused();
+    await expect(summary).toHaveAccessibleName('查看子智能体运行记录 · 1 完成');
+    assert.equal(await identity.innerHTML(),icon);
+    assert.deepEqual((await current('SUB')).subagents.map(agent=>agent.status),['done']);
+    await shot('05c-subagent-completed');
+    step('subagent overflow, failed and stopped statuses in a persisted reply');
+    await choose('AGENTS');
+    await expect(summary).toHaveAccessibleName('查看子智能体运行记录 · 3 完成 · 1 失败 · 1 停止 · 1 已结束');
+    await expect(summary.locator('.subagent-mark')).toHaveCount(4);
+    await expect(summary.locator('.run-agent-overflow')).toHaveText('+2');
+    await shot('05d-subagent-overflow');
+    await size(750,610);
+    await win.evaluate(() => window.cognix.desktop.update({theme:'light'}));
+    await expect(win.locator('html')).toHaveAttribute('data-color-theme','light');
+    await summary.click();
+    await expect(sub.locator('.task-agent')).toHaveCount(6);
+    await shot('05e-subagent-narrow-light');await closed();
+    await size(1240,820);
     step('one-shot Qwen queue running in background');
     await send('WAIT');await expect.poll(()=>count('WAIT'),wait).toBe(1);
     await expect(win.locator('#steerTurn')).toBeHidden();await win.locator('#prompt').fill('TASKCASE_QUEUED');

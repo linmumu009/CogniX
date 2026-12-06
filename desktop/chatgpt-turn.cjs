@@ -174,8 +174,8 @@ function launchChatGPTTurn(paths, request, cwd, emit, imagePaths, killTree) {
       const event = researchEvent(item,method === 'item/completed' ? 'done' : 'running');
       if (event) emit(event);
     }
+    if (interactive || item?.type === 'collabAgentToolCall') updateSteps(method,params);
     if (interactive) {
-      updateSteps(method,params);
       if (method === 'item/started' || method === 'item/completed') interactions.remember(item);
       if (method === 'serverRequest/resolved') interactions.resolved(params.requestId);
     }

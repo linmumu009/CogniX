@@ -131,6 +131,71 @@
 .run-recent-title {overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .run-recent-empty {color:var(--muted);padding:5px;font-size:var(--type-caption)}
 
+.run-agents {margin-block-start:4px}
+.run-agent-link {
+  display:inline-flex;
+  align-items:center;
+  flex-wrap:wrap;
+  gap:4px 8px;
+  max-width:100%;
+  min-height:32px;
+  padding:3px 8px;
+  border-radius:var(--control-radius);
+  color:var(--muted);
+  text-align:start;
+  font-size:var(--type-caption);
+}
+.run-agent-link:hover {background:var(--work-hover);color:var(--ink)}
+.run-agent-link > svg {width:12px;height:12px}
+.run-agent-label {font-weight:600;color:var(--ink)}
+.run-agent-icons {display:inline-flex;align-items:center;gap:4px;white-space:nowrap}
+.run-agent-overflow {font-variant-numeric:tabular-nums}
+.run-agent-count {overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.subagent-mark {
+  --agent-hue:166;
+  width:21px;
+  height:21px;
+  display:inline-grid;
+  place-items:center;
+  flex:none;
+  border-radius:6px;
+  color:hsl(var(--agent-hue) 58% 32%);
+  background:color-mix(in srgb,currentColor 10%,transparent);
+}
+:root[data-color-theme=dark] .subagent-mark {color:hsl(var(--agent-hue) 75% 74%)}
+.subagent-mark[data-tone="1"] {--agent-hue:265}
+.subagent-mark[data-tone="2"] {--agent-hue:37}
+.subagent-mark[data-tone="3"] {--agent-hue:206}
+.subagent-mark[data-tone="4"] {--agent-hue:330}
+.subagent-mark svg {width:15px;height:15px}
+.task-agents {margin-block:8px 12px;padding-block-end:10px;border-block-end:1px solid var(--line)}
+.task-agents-heading {margin:0 0 7px;font-size:var(--type-control);font-weight:640}
+.task-agent-list {
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(min(100%,170px),1fr));
+  gap:5px 8px;
+  margin:0;
+  padding:0;
+  list-style:none;
+}
+.task-agent {
+  display:flex;
+  align-items:center;
+  flex-wrap:wrap;
+  gap:4px 6px;
+  min-height:29px;
+  padding:3px 6px;
+  border-radius:var(--control-radius);
+  background:var(--work-quiet);
+  font-size:var(--type-caption);
+}
+.task-agent-status {margin-inline-start:auto;color:var(--muted)}
+.task-agent[data-state=error] .task-agent-status {color:var(--danger-fg)}
+.task-agents-note {margin:7px 0 0;color:var(--muted);font-size:var(--type-caption)}
+@media (forced-colors:active) {
+  .subagent-mark {color:CanvasText;border:1px solid CanvasText}
+}
+
 .task-steps {list-style:none;padding:0;margin:0;display:grid;gap:6px}
 .task-step {
   min-width:0;

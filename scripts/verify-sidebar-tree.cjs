@@ -124,7 +124,11 @@ async function verify() {
     await target.scrollIntoViewIfNeeded();
     await drag(opener('drag'),target, async () => {
       await expect(target).toHaveAttribute('data-drop-ready','');
-      assert.equal(await target.evaluate(node => getComputedStyle(node,'::before').borderBottomWidth),'2px');
+      const {width, physicalPixel} = await target.evaluate(node => ({
+        width: parseFloat(getComputedStyle(node,'::before').borderBottomWidth),
+        physicalPixel: 1 / devicePixelRatio,
+      }));
+      assert.ok(width > 0 && Math.abs(width - 2) < physicalPixel, `Unexpected drop indicator width: ${width}px`);
       await shot(app,page,'drag-insertion');
     });
     await expect(modal().getByRole('button',{name:'备选项目',exact:true})).toBeVisible();
@@ -165,6 +169,8 @@ async function verify() {
     await expect(project).toHaveAttribute('title',longProject+' · 本轮更新');
     await expect(project).toHaveAttribute('aria-expanded','true');
 
+    const more = page.locator('.history-more[data-history-key="project:'+first+':more"][aria-expanded=false]');
+    if (await more.count()) await more.click();
     await opener('project-12').scrollIntoViewIfNeeded();
     await opener('project-12').focus();
     const beforeRename = await scroll();

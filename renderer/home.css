@@ -80,33 +80,47 @@ html:not([data-window-kind=quick],[data-window-kind=mini]) #canvas.is-empty .hom
 }
 #welcome .welcome-mark {width: 37px; height: 37px; margin-bottom: 12px}
 #welcome .welcome-mark svg {width: 23px; height: 23px}
-#welcome h1 {font-size: clamp(1.57rem, 2.5vw, 2.21rem); line-height: 1.25}
+#welcome h1 {
+  font-family: var(--ui-heading-font);
+  font-size: clamp(1.57rem, 2.5vw, 2.21rem);
+  line-height: 1.25;
+  font-weight: 650;
+  letter-spacing: -.025em;
+}
+#welcome h1:lang(zh) {letter-spacing: normal}
 html:not([data-window-kind=quick],[data-window-kind=mini]) #canvas .compose-area {padding-bottom: 16px}
-:root:not([data-history-enabled=false]) .compose-context:has(> :is(#welcomeContext,#pickProjectContext):not([hidden])) {
+.compose-context {display: none}
+:root:not([data-history-enabled=false]) .compose-context:has(> button:not([hidden])) {
   display: flex;
   align-items: center;
-  flex-wrap: wrap;
-  gap: 0 8px;
+  gap: 3px;
   margin-inline: 12px;
-  padding: 3px 5px;
+  padding: 2px 5px;
   border: 1px solid var(--compose-line);
   border-bottom: 0;
   border-radius: 12px 12px 0 0;
   background: var(--work-context);
 }
-.welcome-context {
+#composerProject {max-width: 36%}
+#pickProjectContext {max-width: 40%; margin-inline-start: auto}
+.compose-context-action {
   display: inline-flex;
   align-items: center;
-  max-width: min(100%, 48ch);
+  min-width: 0;
+  max-width: 100%;
   min-height: 28px;
-  gap: 7px;
-  padding: 3px 8px;
+  gap: 6px;
+  padding: 3px 7px;
   border-radius: var(--control-radius);
   color: var(--muted);
+  font-size: var(--type-control);
 }
-.welcome-context:hover {background: var(--work-hover); color: var(--ink)}
-.welcome-context svg {--icon-size: 14px}
-.welcome-context span {min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap}
+.compose-context-action:enabled:hover {background: var(--work-hover); color: var(--ink)}
+.compose-context-action:enabled:active {background: var(--work-pressed)}
+.compose-context-action:disabled {color: var(--work-disabled-text); opacity: 1}
+.compose-context-action i {flex: none}
+.compose-context-action svg {--icon-size: 14px}
+.compose-context-action span {min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap}
 
 #homeDetails {margin: 0 0 12px; text-align: center}
 #homeSetup {

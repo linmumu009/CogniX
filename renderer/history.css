@@ -148,7 +148,36 @@
 }
 #sidebar .session-row .session-menu {align-self:flex-start; margin-block-start:2px}
 #sidebar .session-unread {margin-inline-end:2px; width:6px; height:6px}
-#sidebar .session-open .session-unread {margin-block-start:6px}
+#sidebar .session-row:has(.session-indicator) {padding-inline-end:19px}
+#sidebar .session-indicator {
+  position:absolute;
+  inset-block-start:0;
+  inset-inline-end:3px;
+  display:grid;
+  place-items:center;
+  width:16px;
+  height:30px;
+  color:var(--work-brand-ink);
+}
+#sidebar .session-indicator .session-unread {margin:0}
+#sidebar .session-indicator[data-status=waiting] {color:var(--warning-fg)}
+#sidebar .session-indicator svg {width:14px; height:14px}
+#sidebar .session-spinner {
+  box-sizing:border-box;
+  width:12px;
+  height:12px;
+  border:1.5px solid currentColor;
+  border-inline-end-color:transparent;
+  border-radius:50%;
+  animation:session-spin .85s linear infinite;
+}
+@keyframes session-spin {to {transform:rotate(1turn)}}
+:root[data-reduced-motion=true] #sidebar .session-spinner {animation:none}
+:root[data-high-contrast=true] #sidebar .session-indicator {color:var(--side-text)}
+@media(forced-colors:active) {
+  #sidebar .session-spinner {border-inline-end-style:none}
+  #sidebar .session-indicator .session-unread {background:CanvasText; forced-color-adjust:none}
+}
 #sidebar .session-row[data-dragging] {opacity:.56}
 .history-disclosure[data-drop-ready] {background:var(--work-selected)}
 .history-disclosure[data-drop-ready]::before {
@@ -168,7 +197,6 @@
 }
 :root[data-high-contrast=true] #sidebar .history-project-current[aria-expanded=false]::after {background:var(--side-text)}
 @media(max-height:680px) {
-  #sidebar .sidebar-actions {flex:0 1 auto; min-height:64px}
   #sidebar .sidebar-tools .nav-action {min-height:25px}
   #sidebar #sessions {flex-basis:120px; min-height:84px}
 }

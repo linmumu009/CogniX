@@ -1,4 +1,5 @@
 'use strict';
+const {revealSidebarActions}=require('./sidebar-actions-fixture.cjs');
 
 const assert=require('node:assert/strict');
 const fs=require('node:fs/promises');
@@ -49,7 +50,7 @@ async function verify() {
   const button=(win,name)=>modal(win).getByRole('button',{name,exact:true});
   const connection=win=>win.locator('#remoteConnectionState .remote-badge');
   const open=async win=>{
-    if (!await win.locator('#openRemote').isVisible()) await win.locator('#toggleSidebar').click();
+    await revealSidebarActions(win);
     await win.locator('#openRemote').click();await expect(modal(win)).toBeVisible();
   };
   const close=win=>win.locator('#closeRemote').click();

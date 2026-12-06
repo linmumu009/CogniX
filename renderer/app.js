@@ -28,8 +28,10 @@ let modalFocus = null;
 let composerAnchor = null;
 let composingChatId = null, compositionReset;
 let committingPrompt = false;
+let defaultWorkingDirectory, folderPickerOpen = false;
 const isNarrow = matchMedia('(max-width:680px)');
 const selected = () => state.chats.find(c => c.id === state.selected);
+const hasReadingFocus = () => document.visibilityState === 'visible' && document.hasFocus();
 const files = chat => pendingFiles.get(chat.id) || [];
 function activeIn(chatId) {
   for (const current of runningTurns.values()) if (current.chatId === chatId) return current;
@@ -140,7 +142,7 @@ async function synchronize(refresh) {
     for (const chat of state.chats) if (chat.draftFiles?.length) pendingFiles.set(chat.id,chat.draftFiles);
     state.selected = keep; state.modelDefaults = merged.modelDefaults || {}; state.historySort = merged.historySort || 'recent';
     const finished = previouslyPending && selected()?.messages.find(m => m.id === previouslyPending);
-    if (document.hasFocus() && finished && finished.status !== 'pending') announceReply(finished);
+    if (hasReadingFocus() && finished && finished.status !== 'pending') announceReply(finished);
     if (!selected()) {
       const chat = createChat(availableModelDefaults(state.modelDefaults.codex));state.chats.unshift(chat);state.selected=chat.id;save();
     }
@@ -191,12 +193,13 @@ function openChat(id,{reveal=true,focusSidebar=false} = {}) {
   const chat = state.chats.find(c => c.id === id);
   if (!chat) return;
   hideMentions();
-  chat.unread = false;
+  const markRead = chat.unread && hasReadingFocus() && $('startup').hidden;
+  if (markRead) chat.unread = false;
   if (reveal) window.CognixHistory.reveal(chat);
   const keepSidebarFocus = focusSidebar && !isNarrow.matches && $('sidebar').contains(document.activeElement);
   if ($('layout').classList.contains('sidebar-mobile')) window.CognixHistory.rememberPosition();
   state.selected = id; $('layout').classList.remove('sidebar-mobile'); updateSidebarButton();
-  notice(''); render(); save();
+  notice(''); render(); save(markRead);
   if (!keepSidebarFocus) $('prompt').focus();
 }
 function newChat() {
@@ -449,6 +452,36 @@ function renderFiles() {
   showMaterials(selected());
   renderProjectContext(selected());
 }
+function folderContext(chat) {
+  return {id:chat.id,projectId:chat.projectId,cwd:chat.cwd,sideChat:Boolean(chat.sideChat)};
+}
+function renderWorkingDirectory(chat) {
+  const key = chat.projectId ? 'project:'+chat.projectId : chat.sideChat ? 'side:'+chat.id : 'workspace';
+  if (!chat.cwd && api && defaultWorkingDirectory?.key !== key) {
+    const lookup = defaultWorkingDirectory = {key};
+    api.workingDirectory(folderContext(chat)).then(directory => {
+      lookup.directory = directory;
+      if (defaultWorkingDirectory === lookup && selected()) renderWorkingDirectory(selected());
+    }).catch(() => {});
+  }
+  const directory = chat.cwd || (defaultWorkingDirectory?.key === key ? defaultWorkingDirectory.directory : '');
+  const choose = uiText('选择工作目录','Choose working folder');
+  const label = chat.cwd ? (chat.cwd.split(/[\\/]/).filter(Boolean).pop() || chat.cwd) :
+    chat.projectId ? uiText('项目默认目录') : chat.sideChat ? uiText('旁聊目录','Side chat folder') : choose;
+  const control = $('pickFolder');
+  $('folderName').textContent = label;
+  const location = uiText('本机工作目录','Local working folder') + (directory ? ' · ' + directory : '');
+  control.title = chat.cwd || (directory ? location : label);
+  control.setAttribute('aria-label',choose + (directory ? ' · ' + location : label === choose ? '' : ' · ' + label));
+}
+function renderComposerProject(chat) {
+  const control = $('composerProject'), project = projectFor(chat);
+  control.hidden = !project && chat.scene !== 'work';
+  control.querySelector('span').textContent = project?.name || uiText('项目与 Space');
+  const action = uiText('管理或切换项目','Manage or switch projects');
+  control.title = project ? action + ' · ' + project.name : action;
+  control.setAttribute('aria-label',control.title);
+}
 function syncSend() {
   const c = selected();if (!c) return;
   const running = activeIn(c.id);
@@ -485,10 +518,8 @@ function render({followThread = false} = {}) {
   $('pageTitle').title = displayTitle;
   $('archivedChat').hidden = !c.archived;
   $('findInChat').disabled = !c.messages.length;
-  $('folderName').textContent = c.cwd ? (c.cwd.split(/[\\/]/).filter(Boolean).pop() || c.cwd) :
-    (c.projectId ? uiText('项目默认目录') : c.sideChat ? uiText('旁聊目录','Side chat folder') : uiText('选择工作目录'));
-  $('pickFolder').title = c.cwd || (c.projectId ? uiText('使用此项目专属的本机目录，点击可选择其他目录') :
-    c.sideChat ? uiText('使用这段旁聊的本机目录，点击可选择其他目录','Using this side chat’s local folder. Click to choose another.') : uiText('选择工作目录'));
+  renderWorkingDirectory(c);
+  renderComposerProject(c);
   if (composingChatId !== c.id && $('prompt').value !== c.draft) $('prompt').value = c.draft;
   const p = provider(c.harness);
   $('currentMark').className = 'provider-mark ' + p.id; $('currentMark').textContent = p.mark;
@@ -1021,7 +1052,6 @@ function onEvent(e) {
   if (e.type === 'status') m.note = e.text;
   if (terminal) {
     c.updated = Date.now();
-    if (state.selected !== c.id) c.unread = true;
     if (Array.isArray(e.artifacts) && e.artifacts.length) m.artifacts = e.artifacts;
     if (e.artifactNote) m.artifactNote = e.artifactNote;
     if (e.reviewId) m.reviewId = e.reviewId;
@@ -1030,7 +1060,7 @@ function onEvent(e) {
     if ((e.type === 'done' || e.sessionResumable === true) && (e.sessionId || current.sessionId)) m.sessionId = e.sessionId || current.sessionId;
     m.note = e.type === 'cancelled' ? '已停止生成。' : e.type === 'error' ? (e.message || '运行失败。') :
       (m.text || m.artifacts?.length ? '' : '智能体结束了本轮任务，未返回文本。');
-    if (selected()?.id === c.id) announceReply(m);
+    if (selected()?.id === c.id && hasReadingFocus()) announceReply(m);
   }
   const isCurrent = state.selected === c.id;
   const reading = isCurrent && CognixThreadView.capture();
@@ -1358,16 +1388,33 @@ function wire() {
     const shown = $('layout').classList.toggle(isNarrow.matches ? 'sidebar-mobile' : 'sidebar-closed');
     updateSidebarButton();
     if (shown === isNarrow.matches) window.CognixHistory.showSidebar();
-    if (shown && isNarrow.matches) $('newChat').focus({preventScroll:true});
+    if (shown && isNarrow.matches) $('newChat').focus();
   };
   $('sidebarShade').onclick=dismissSidebar;
+  const sidebarToolsToggle = $('toggleSidebarTools');
+  const extraSidebarTools = $('extraSidebarTools');
+  function toggleSidebarTools() {
+    const expanded = extraSidebarTools.hidden;
+    const restoreFocus = !expanded && extraSidebarTools.contains(document.activeElement);
+    extraSidebarTools.hidden = !expanded;
+    sidebarToolsToggle.setAttribute('aria-expanded',String(expanded));
+    if (restoreFocus) sidebarToolsToggle.focus();
+  }
+  sidebarToolsToggle.onclick = toggleSidebarTools;
   $('sessions').addEventListener('keydown',window.CognixHistory.keys);
   isNarrow.addEventListener('change',updateSidebarButton);updateSidebarButton();
-  $('pickFolder').onclick=async () => {
-    if (!api) {notice('请在桌面应用中选择本机目录。');return;}
-    const c=selected();
-    try {const cwd=await api.chooseDirectory();if (cwd && c===selected()) updateSettings({cwd});}
-    catch(e){notice(e.message || '无法读取工作目录。');}
+  $('composerProject').onclick = () => $('openProjects').click();
+  const folderButton = $('pickFolder');
+  folderButton.onclick = async () => {
+    if (folderPickerOpen || folderButton.disabled) return;
+    if (!api) {notice(uiText('请在桌面应用中选择本机目录。','Choose a local folder in the desktop app.'));return;}
+    const chat = selected();
+    folderPickerOpen = true;
+    try {
+      const cwd = await api.chooseDirectory(folderContext(chat));
+      if (cwd && chat === selected() && !folderButton.disabled) updateSettings({cwd});
+    } catch (error) {notice(error.message || uiText('无法读取工作目录。','Could not read the working folder.'));}
+    finally {folderPickerOpen = false;}
   };
   wireMaterials();
   wireProjectContext();
@@ -1437,7 +1484,12 @@ function wire() {
       if (e.key.toLowerCase()==='k') {e.preventDefault();searchChats();}
       if (e.key.toLowerCase()==='f' && !e.shiftKey && !e.altKey) {e.preventDefault();$('findInChat').click();}
       if (e.shiftKey && e.key.toLowerCase()==='o') {e.preventDefault();newChat();}
-    } else if (e.key==='Escape') dismissSidebar();
+    } else if (e.key==='Escape') {
+      if (!extraSidebarTools.hidden && (e.target === sidebarToolsToggle || extraSidebarTools.contains(e.target))) {
+        e.preventDefault();
+        toggleSidebarTools();
+      } else dismissSidebar();
+    }
   });
   if (navigator.platform.toLowerCase().includes('mac')) $('keyHint').textContent='⌘ K';
   api?.onRunEvent(onEvent);

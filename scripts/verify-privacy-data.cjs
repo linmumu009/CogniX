@@ -42,7 +42,6 @@ async function verify() {
     if (await win.locator('#modal[open]').count()) await win.locator('#closeModal').click();
     await win.locator('#desktopSettings').click();
     await win.locator('#preference-category-data').click();
-    await win.locator('#preferencesPrivacy').click();
     await expect(win.locator('#privacyStoragePath')).not.toBeEmpty();
   }
   const fileChoice = filename => app.evaluate((_,v) => {globalThis.backupFile=v;},filename);
@@ -72,6 +71,9 @@ async function verify() {
       await fs.writeFile(path.join(source,'approved-folders.json'),JSON.stringify([source]));
     } finally {stores.library.close();}
     await launch(source);await settings();await fileChoice(one);
+    await clicks('privacyExportChat');
+    await win.getByRole('button',{name:'取消',exact:true}).click();
+    await expect(win.locator('#privacyExportChat')).toBeFocused();
     await clicks('privacyExportChat','privacyExportOne');
     await expect(win.locator('#modalBody')).toContainText(path.basename(one));
     await settings();await fileChoice(all);await clicks('privacyBackup');
@@ -82,7 +84,12 @@ async function verify() {
     await app.close();app=null;
 
     await launch(destination);
+    await settings();await fileChoice(one);await clicks('privacyImport');
+    await win.getByRole('button',{name:'返回',exact:true}).click();
+    await expect(win.locator('#privacyImport')).toBeFocused();
     await restore(one,'skip','已导入 1 段对话');
+    await win.getByRole('button',{name:'返回隐私与数据',exact:true}).click();
+    await expect(win.locator('#privacyImport')).toBeFocused();
     await restore(one,'skip','跳过 1 段');
     await restore(all,'copy','已导入 1 段对话');
     const imported=(await snapshot()).chats.find(c => c.projectId && c.portableOriginId==='chat-a');
@@ -112,6 +119,9 @@ async function verify() {
     const opened=app.waitForEvent('window');
     await win.evaluate(id=>window.cognix.desktop.action({type:'window',chatId:id}),imported.id);
     const peer=await opened;await expect(peer.locator('#pageTitle')).toHaveText(imported.title);
+    await settings();await clicks('privacyClearHistory');
+    await win.getByRole('button',{name:'取消',exact:true}).click();
+    await expect(win.locator('#privacyClearHistory')).toBeFocused();
     await clear('privacyClearHistory',false);
     assert.ok((await snapshot()).chats.some(c=>c.id===imported.id));
     await clear('privacyClearHistory',true);

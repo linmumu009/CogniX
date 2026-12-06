@@ -1,4 +1,5 @@
 'use strict';
+const {revealSidebarActions} = require('./sidebar-actions-fixture.cjs');
 
 const assert = require('node:assert/strict');
 const fs = require('node:fs/promises');
@@ -69,6 +70,7 @@ async function verify() {
     await expect(main.getByLabel('Display name',{exact:true})).toHaveValue('保存供应商');
     await expect(main.getByRole('button',{name:'Fetch available models',exact:true})).toBeVisible();
     await main.locator('#closeModal').click();
+    await revealSidebarActions(main);
     await main.locator('#openTasks').click();
     await expect(main.locator('#taskTitle')).toHaveText('Task activity');
     await main.locator('#closeTasks').click();

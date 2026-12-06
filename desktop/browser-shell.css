@@ -5,7 +5,7 @@
   --accent: #226551; --focus: #267364; --selected: #dbe9e1; --pressed: #d3e3db;
   --danger: #8d4228; --danger-bg: #f9ede6;
   --panel-width: min(322px, 48vw);
-  font: 14px/1.45 "Segoe UI","Microsoft YaHei UI",system-ui,sans-serif;
+  font: 14px/1.45 var(--ui-font);
   color: var(--ink); background: var(--page);
 }
 :root[data-color-theme=dark] {

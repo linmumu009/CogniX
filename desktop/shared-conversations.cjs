@@ -2,6 +2,7 @@
 
 const {randomUUID} = require('node:crypto');
 const {apply,equal} = require('../renderer/conversation-sync.js');
+const terminalReplies = new Set(['done','error','cancelled']);
 
 function routeOf(chat) {
   return ['harness','model','providerId','providerRevision','projectId','cwd'].map(key => chat[key] || '');
@@ -56,7 +57,20 @@ class SharedConversations {
 
   read() { return this.enqueue(() => this.current); }
 
-  commit(patch,{source,primary} = {}) {
+  markRead(chatId,isReading) {
+    return this.enqueue(async () => {
+      const index = this.current.chats.findIndex(c => c.id === chatId && c.unread && !c.sealed);
+      if (index < 0 || !isReading(chatId)) return;
+      const chats = this.current.chats.slice();
+      chats[index] = {...chats[index],unread:false};
+      const next = {...this.current,chats};
+      await this.file.write(next);
+      this.current = next;
+      this.onChanged(null,next);
+    });
+  }
+
+  commit(patch,{source,primary,isReading} = {}) {
     return this.enqueue(async () => {
       if (!patch) return this.current;
       const sealed = new Set(this.current.chats.filter(chat => chat.sealed).map(chat => chat.id));
@@ -93,6 +107,15 @@ class SharedConversations {
         const lease = this.leases.get(edit.id);
         if (!lease || lease.owner !== source) continue;
         const chat = next.chats.find(c => c.id === edit.id);
+        // The foreground window can differ from the window that owns the turn.
+        if (isReading && chat && edit.messages?.some(item => terminalReplies.has(item.change?.set.status)) &&
+            !chat.messages.some(m => m.pendingRunId === lease.runId && m.status === 'pending')) {
+          const previous = this.current.chats.find(c => c.id === edit.id);
+          const pending = previous?.messages.find(m => m.pendingRunId === lease.runId && m.status === 'pending');
+          if (pending && chat.messages.some(m => m.id === pending.id && terminalReplies.has(m.status))) {
+            chat.unread = !isReading(edit.id);
+          }
+        }
         for (const [inputId, receipt] of lease.deliveries || []) {
           const original = chat?.messages.find(m => m.id === receipt.originalReplyId);
           const consumed = receipt.mode === 'steer'

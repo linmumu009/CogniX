@@ -124,10 +124,11 @@ window.CognixChatActions = (() => {
       if (chat.projectId) add('context',t('选择本轮项目上下文','Choose project context for this turn'),() => $('pickProjectContext').click());
       add('schedule',t('计划任务','Schedules'),() => window.CognixSchedules.open());
     }
-    if (scene === 'codex' && historyOn()) {
+    if (scene === 'codex' && historyOn())
       add('workspace',t('打开代码工作区','Open code workspace'),() => window.CognixWorkspace.open());
-      if (!activeIn(chat.id)) add('folder',t('选择工作目录','Choose a working folder'),() => $('pickFolder').click());
-    }
+    const folder = $('pickFolder');
+    if (historyOn() && !folder.disabled && folder.getClientRects().length)
+      add('folder',t('选择工作目录','Choose working folder'),() => {folder.focus();folder.click();});
     if (historyOn() && CognixTasks.supportsGoals(chat))
       add('goal',t('管理 Qwen 持续目标','Manage Qwen persistent goals'),() => CognixTasks.openGoal(chat));
     const needle = query.toLocaleLowerCase();

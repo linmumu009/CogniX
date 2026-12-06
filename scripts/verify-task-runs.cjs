@@ -1,4 +1,5 @@
 'use strict';
+const {revealSidebarActions} = require('./sidebar-actions-fixture.cjs');
 
 const assert = require('node:assert/strict');
 const fs = require('node:fs/promises');
@@ -135,6 +136,7 @@ async function verify() {
     gateway.release('ALLOW');await waiting('ALLOW','approval');
     await expect(win.locator('#taskCount')).toContainText('2 待处理',wait);
     await notification('ALLOW','approval');
+    await revealSidebarActions(win);
     await win.locator('#openTasks').click();
     await expect(win.locator('#taskDialog')).toContainText(names.ALLOW);
     await expect(win.locator('#taskDialog')).toContainText(names.DENY);

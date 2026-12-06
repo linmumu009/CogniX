@@ -19,7 +19,7 @@
 }
 #modal:has(.desktop-preferences) > .modal-head {flex: none}
 #modalBody:has(.desktop-preferences) {flex: 1;min-height: 0;overflow: hidden}
-#modal[data-surface=settings]:has(.settings-account, .account-usage, .settings-setup, .settings-maintenance, .privacy-panel) {
+#modal[data-surface=settings]:has(.settings-account, .account-usage, .settings-setup, > #modalBody > .privacy-panel) {
   width: min(636px, calc(100% - 24px));
 }
 .settings-feedback {
@@ -206,15 +206,17 @@
 .settings-setup :is(.connection-links,.dialog-actions) {gap: 6px;flex-wrap: wrap}
 .settings-setup .connection-links {justify-content: start;margin: 5px 0 10px}
 .settings-setup .provider-detail {overflow-wrap: anywhere}
-.settings-maintenance .maintenance-section:not(:first-child), .privacy-panel section {
+.settings-maintenance .maintenance-section, .privacy-panel section {
   margin-top: 9px;
   border: 1px solid var(--line);
   border-radius: 8px;
   padding: 11px;
 }
+.settings-page-body > .privacy-panel {gap: 8px}
+.settings-page-body > .privacy-panel section {margin-top: 0}
+.privacy-panel-title {margin: 0;font-size: 1rem}
 .settings-maintenance .maintenance-status:not(:empty), .privacy-panel .privacy-status:not(:empty) {margin: 6px 0}
 .privacy-panel > .privacy-status:not(:empty) {position: sticky;bottom: 0;z-index: 2}
-.privacy-panel > .dialog-btn:first-child {justify-self: start}
 @media (max-width: 650px) {
   #modal[data-surface=settings][open]:has(.desktop-preferences) {
     width: calc(100% - 16px);

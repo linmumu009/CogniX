@@ -1,4 +1,5 @@
 'use strict';
+const {revealSidebarActions}=require('./sidebar-actions-fixture.cjs');
 
 const assert=require('node:assert/strict');
 const fs=require('node:fs/promises');
@@ -39,6 +40,7 @@ async function verify() {
   function nameLabels(profile,label) {return box(profile).getByLabel(label,{exact:true});}
   async function open(profile) {
     if (await box(profile).count()) await close(profile);
+    await revealSidebarActions(profile.win);
     await profile.win.locator('#openCollaboration').click();await expect(box(profile)).toBeVisible(wait);
   }
   async function syncLink(profile,link) {

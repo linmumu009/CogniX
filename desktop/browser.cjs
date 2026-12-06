@@ -27,7 +27,7 @@ class ResearchBrowser {
     this.sessions = new Map();
     this.activeDownloads = new Map();
     this.dataEpoch = 0;
-    this.appearance = {theme:'system',contrast:'system',motion:'system',zoom:1};
+    this.appearance = {theme:'system',contrast:'system',motion:'system',fontPreset:'modern',zoom:1};
     electron.ipcMain.handle('browser:action',(event,op) => {
       const room = this.rooms.get(event.sender.id);
       if (!room || !event.senderFrame || event.senderFrame !== event.sender.mainFrame || event.senderFrame.url !== shellURL)

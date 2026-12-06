@@ -1,4 +1,5 @@
 'use strict';
+const {revealSidebarActions}=require('./sidebar-actions-fixture.cjs');
 
 const assert = require('node:assert/strict');
 const {spawn} = require('node:child_process');
@@ -33,6 +34,7 @@ async function verifyDesktop(dir,gateway,harnessDirectory) {
   }
   const latest = () => win.evaluate(async () => (await window.cognix.loadState()).chats.find(c => c.id === 'goals').messages.at(-1));
   async function goal(operation,objective) {
+    await revealSidebarActions(win);
     await win.locator('#openTasks').click();
     await win.getByRole('button',{name:'管理 Qwen 持续目标',exact:true}).click();
     await win.locator('#goalOperation').selectOption(operation);

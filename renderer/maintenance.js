@@ -4,14 +4,13 @@ window.CognixMaintenance = (() => {
   const project = 'https://github.com/linmumu009/CogniX';
   const client = () => window.cognix.maintenance;
   const labels = new Map();
-  let redrawValues = null;
+  const redrawValues = new WeakMap();
   function t(zh,en) {
     const pair = [zh,en];
     labels.set(zh,pair);labels.set(en,pair);
     return window.CognixI18n?.t(zh,en) ?? zh;
   }
-  // Keep the focused control and any pending model test when a peer changes
-  // language. Only our labels participate; option text belongs to the user.
+  // Translate in place so a language change preserves focus and pending tests.
   document.addEventListener('cognix:language',() => {
     const root = document.querySelector('#modal[open] .maintenance');
     if (!root) return;
@@ -24,7 +23,7 @@ window.CognixMaintenance = (() => {
     for (const el of root.querySelectorAll('[aria-label]')) {
       const pair=labels.get(el.getAttribute('aria-label'));if (pair) el.setAttribute('aria-label',t(...pair));
     }
-    redrawValues?.();
+    redrawValues.get(root)?.();
   });
   const desc = text => element('p','modal-note',text);
   const action = (label,fn,id) => {
@@ -32,9 +31,9 @@ window.CognixMaintenance = (() => {
     if (id) control.id = id;
     return control;
   };
-  function section(parent,title) {
+  function section(parent,title,heading = 'h3') {
     const group = element('section','maintenance-section');
-    group.append(element('h3','',title)); parent.append(group);
+    group.append(element(heading,'',title)); parent.append(group);
     return group;
   }
   function outcomes(parent) {
@@ -45,8 +44,7 @@ window.CognixMaintenance = (() => {
   function external(url) {
     return window.cognix.openSource(url).catch(() => notice(t('无法打开系统浏览器。','Could not open the system browser.')));
   }
-  function welcome() {
-    redrawValues = null;
+  function welcome(back = () => open()) {
     openModal(t('入门指南','Getting started'),body => {
       const content = element('div','maintenance');body.append(content);
       const chat = section(content,t('开始第一段对话','Start your first chat'));
@@ -63,7 +61,7 @@ window.CognixMaintenance = (() => {
       const help = section(content,t('键盘操作','Keyboard navigation'));
       help.append(desc(t('Ctrl+Shift+O 新建对话，F6 阅读最新回复，Shift+F6 返回输入框。Ctrl+Shift+P 打开命令面板，Ctrl+, 打开桌面设置。','Ctrl+Shift+O starts a chat, F6 reads the latest reply, and Shift+F6 returns to the composer. Ctrl+Shift+P opens commands and Ctrl+, opens desktop settings.')));
       help.append(action(t('打开桌面设置','Open desktop settings'),() => $('desktopSettings').click()),
-        action(t('帮助与诊断','Help and diagnostics'),open));
+        action(t('帮助与诊断','Help and diagnostics'),back));
     });
   }
 
@@ -119,21 +117,29 @@ window.CognixMaintenance = (() => {
     return lines.join('\n');
   }
 
-  function connectionRepair(root,refreshPreview) {
-    const group = section(root,t('连接修复','Connection repair'));
+  function connectionRepair(root,refreshPreview,returnTo,repairConnectionId) {
+    const group = section(root,t('连接修复','Connection repair'),'h4');
     const controls = element('div','maintenance-controls');
     const routes = element('div','maintenance-routes');
     const status = outcomes(group);
     group.append(routes,controls);
-    const openAccount = () => window.CognixChatGPT.open(async () => {await refreshProviderConnections();render();});
+    const openAccount = (returnTo,connectionId) => window.CognixChatGPT.open(
+      async () => {await refreshProviderConnections();render();},{back:() => open(returnTo,connectionId)});
+    const agents = action(t('管理 CLI','Manage CLIs'),undefined,'repairManageClis');
+    agents.dataset.settingsPage = 'agents';
+    const providers = action(t('模型设置','Model settings'),undefined,'repairModelSettings');
+    providers.dataset.settingsPage = 'providers';
+    const retry = action(t('重试读取连接','Retry loading connections'),load);
+    retry.hidden = true;
+    controls.append(agents,providers,
+      action(t('管理 ChatGPT 账号','Manage ChatGPT accounts'),() => openAccount('repairManageAccounts'),'repairManageAccounts'),retry);
     let loadSequence = 0;
     async function load() {
       const generation = ++loadSequence;
-      controls.replaceChildren();
+      const previous = routes.querySelector('#repairConnection')?.value || repairConnectionId;
+      const current = selected();
+      retry.hidden = true;
       routes.replaceChildren();
-      controls.append(action(t('管理 CLI','Manage CLIs'),showManager),
-        action(t('模型设置','Model settings'),()=>openProviderSettings(open)),
-        action(t('管理 ChatGPT 账号','Manage ChatGPT accounts'),openAccount));
       status.textContent = t('正在读取连接。','Loading connections.');
       try {
         const rows = await window.cognix.providers.list();
@@ -146,19 +152,31 @@ window.CognixMaintenance = (() => {
         const connection = element('select','modal-input'), harness = element('select','modal-input'), model = element('select','modal-input');
         connection.id = 'repairConnection';harness.id = 'repairHarness';model.id = 'repairModel';
         for (const row of rows) connection.append(optionFor(row.id,row.name));
-        const current = selected();
-        if (rows.some(row => row.id === current?.providerId)) connection.value = current.providerId;
+        for (const id of [previous,current?.providerId]) {
+          if (rows.some(row => row.id === id)) {connection.value = id;break;}
+        }
         const source = () => rows.find(row => row.id === connection.value);
         const repair = action(t('编辑所选连接','Edit selected connection'),() => {
-          const row = source();if (row.kind === 'chatgpt') openAccount();else openProviderSettings(open,row.id);
+          const row = source();
+          if (row.kind === 'chatgpt') openAccount('repairEdit',row.id);
+          else openProviderSettings(() => open('repairEdit',row.id),row.id);
         },'repairEdit');
         const test = action(t('发送测试请求','Send test request'),async () => {
           const request = {harness:harness.value,model:model.value,providerId:connection.value};
           connection.disabled = harness.disabled = model.disabled = test.disabled = true;
           status.textContent = t('正在等待所选模型回复。','Waiting for the selected model.');
-          try {await window.cognix.providers.test(request);status.textContent = t('所选模型已返回测试回复。','The selected model returned a test reply.');}
-          catch {status.textContent = t('测试失败。打开诊断预览查看原因，编辑连接后可重新测试。','Test failed. Preview diagnostics for the cause, edit the connection, then retry.');}
-          finally {connection.disabled = harness.disabled = model.disabled = test.disabled = false;refreshPreview();}
+          const attached = () => generation === loadSequence && root.isConnected;
+          try {
+            await window.cognix.providers.test(request);
+            if (attached()) status.textContent = t('所选模型已返回测试回复。','The selected model returned a test reply.');
+          } catch {
+            if (attached()) status.textContent = t('测试失败。打开诊断预览查看原因，编辑连接后可重新测试。','Test failed. Preview diagnostics for the cause, edit the connection, then retry.');
+          } finally {
+            if (attached()) {
+              connection.disabled = harness.disabled = model.disabled = test.disabled = false;
+              refreshPreview();
+            }
+          }
         },'repairTest');
         const choose = () => {
           const row = source();
@@ -172,82 +190,85 @@ window.CognixMaintenance = (() => {
         routes.append(providerField(t('要修复的连接','Connection to repair'),connection),
           providerField(t('测试用 CLI','Test CLI'),harness),providerField(t('测试模型','Test model'),model),
           desc(t('发送测试请求将通过官方 CLI 请求所选模型，可能消耗账号额度。','The test sends one request through the official CLI and may use account credit.')),repair,test);
+        if (generation === 1 && returnTo === repair.id && document.activeElement === $('settings-section-support-title')) repair.focus();
       } catch {
-        if (generation !== loadSequence) return;
+        if (!root.isConnected || generation !== loadSequence) return;
         status.textContent=t('读取连接失败。请检查本机配置后重试。','Could not read connections. Check local configuration and retry.');
-        controls.append(action(t('重试读取连接','Retry loading connections'),load));
+        retry.hidden = false;
       }
     }
     void load();
+    return load;
   }
 
-  function open() {
-    openModal(t('帮助与诊断','Help and diagnostics'),body => {
-      const root = element('div','maintenance settings-maintenance');body.append(root);
-      root.append(action(t('返回桌面设置','Back to desktop settings'),() => window.CognixPreferences.open('preferencesMaintenance')));
-      const about = section(root,t('客户端与更新','Client and updates'));
-      const identity = desc('');identity.id='clientVersion';about.append(identity);
-      let desktop,checked,previewed;
-      const drawIdentity = info => {
-        identity.textContent=['CogniX '+info.version,'Electron '+info.electron,info.platform+' '+info.arch,
-          info.packaged ? t('便携版','Portable') : t('开发版','Development')].join(' · ');
-      };
-      client().info().then(info => {
-        desktop=info;drawIdentity(info);
-      }).catch(()=>{identity.textContent=t('无法读取当前版本。','Could not read the client version.');});
-      const update = outcomes(about);
-      update.classList.add('settings-feedback');
-      const drawCheck = result => {
-        const failed = ['offline','unavailable','invalid','limited'];
-        update.dataset.state=[result.release,result.source].every(item => failed.includes(item.state)) ? 'error' : 'info';
-        update.replaceChildren(element('span','',t('GitHub 稳定发布','GitHub stable release')+' · '+updateLabel(result.release,'release')),
-          element('span','',t('main 源码','Source on main')+' · '+updateLabel(result.source,'source')));
-      };
-      const check = action(t('检查更新','Check for updates'),async () => {
-        check.disabled=true;checked=null;update.dataset.state='busy';update.textContent=t('正在检查 GitHub。','Checking GitHub.');
-        try {
-          checked=await client().check();drawCheck(checked);
-        } catch {update.dataset.state='error';update.textContent=t('检查更新失败，请重试。','Update check failed. Try again.');}
-        finally {check.disabled=false;}
-      },'checkClientUpdate');
-      about.append(check,action(t('查看发布页','View releases'),()=>external(project+'/releases')),
-        action(t('打开使用文档','Open user guide'),()=>external(project+'/blob/main/README.md')));
-      const help = section(root,t('帮助与反馈','Help and feedback'));
-      help.append(action(t('入门指南','Getting started'),welcome),action(t('在 GitHub 填写反馈','Write feedback on GitHub'),()=>external(project+'/issues/new')),
-        desc(t('反馈将在浏览器中由你填写和提交。如需附上诊断，可先预览并复制。','Write and submit feedback in your browser. To attach diagnostics, preview and copy the report first.')));
-      const diagnostics = section(root,t('本机诊断','Local diagnostics'));
-      diagnostics.append(desc(t('预览会重新检测本机 CLI，列出匿名的连接数量和最近结果。','Preview checks local CLIs and lists anonymous connection counts and recent outcomes.')));
-      const report = element('textarea','modal-input maintenance-report');
-      report.id='diagnosticPreview';report.readOnly=true;report.hidden=true;
-      report.setAttribute('aria-label',t('诊断预览','Diagnostic preview'));report.spellcheck=false;
-      const feedback = outcomes(diagnostics);
-      feedback.classList.add('settings-feedback');
-      let generation = 0;
-      const preview = action(t('预览或刷新诊断','Preview or refresh diagnostics'),async () => {
-        const sequence=++generation;
-        preview.disabled=true;copy.disabled=true;
-        feedback.dataset.state='busy';feedback.textContent=t('正在检测本机 CLI。','Checking local CLIs.');
-        try {
-          const data=await client().report();
-          if (sequence !== generation || !root.isConnected) return;
-          previewed=data;report.value=formatReport(data);report.hidden=false;copy.disabled=false;
-          feedback.dataset.state='success';feedback.textContent=t('诊断预览已就绪。','Diagnostic preview ready.');
-        } catch {feedback.dataset.state='error';feedback.textContent=t('诊断读取失败，请重试。','Could not read diagnostics. Try again.');}
-        finally {if (sequence===generation) preview.disabled=false;}
-      },'previewDiagnostics');
-      const copy = action(t('复制已预览的诊断','Copy previewed diagnostics'),async () => {
-        try {await navigator.clipboard.writeText(report.value);feedback.textContent=t('诊断已复制。','Diagnostics copied.');}
-        catch {report.focus();report.select();feedback.textContent=t('请按 Ctrl+C 复制所选预览。','Press Ctrl+C to copy the selected preview.');}
-      },'copyDiagnostics');
-      copy.disabled=true;
-      diagnostics.append(preview,copy,report);
-      redrawValues = () => {
-        if (desktop) drawIdentity(desktop);
-        if (checked) drawCheck(checked);
-        if (previewed) report.value=formatReport(previewed);
-      };
-      connectionRepair(root,()=>{if (!report.hidden && root.isConnected) preview.click();});
-    },{surface:'settings'});
+  function open(returnTo = null,repairConnectionId) {
+    window.CognixPreferences.open(returnTo,{page:'support',repairConnectionId});
   }
-  return {open,welcome};
+  function mount(body,returnTo,repairConnectionId) {
+    const root = element('div','maintenance settings-maintenance');body.append(root);
+    const about = section(root,t('客户端与更新','Client and updates'),'h4');
+    const identity = desc('');identity.id='clientVersion';about.append(identity);
+    let desktop,checked,previewed;
+    const drawIdentity = info => {
+      identity.textContent=['CogniX '+info.version,'Electron '+info.electron,info.platform+' '+info.arch,
+        info.packaged ? t('便携版','Portable') : t('开发版','Development')].join(' · ');
+    };
+    client().info().then(info => {
+      desktop=info;drawIdentity(info);
+    }).catch(()=>{identity.textContent=t('无法读取当前版本。','Could not read the client version.');});
+    const update = outcomes(about);
+    update.classList.add('settings-feedback');
+    const drawCheck = result => {
+      const failed = ['offline','unavailable','invalid','limited'];
+      update.dataset.state=[result.release,result.source].every(item => failed.includes(item.state)) ? 'error' : 'info';
+      update.replaceChildren(element('span','',t('GitHub 稳定发布','GitHub stable release')+' · '+updateLabel(result.release,'release')),
+        element('span','',t('main 源码','Source on main')+' · '+updateLabel(result.source,'source')));
+    };
+    const check = action(t('检查更新','Check for updates'),async () => {
+      check.disabled=true;checked=null;update.dataset.state='busy';update.textContent=t('正在检查 GitHub。','Checking GitHub.');
+      try {
+        checked=await client().check();drawCheck(checked);
+      } catch {update.dataset.state='error';update.textContent=t('检查更新失败，请重试。','Update check failed. Try again.');}
+      finally {check.disabled=false;}
+    },'checkClientUpdate');
+    about.append(check,action(t('查看发布页','View releases'),()=>external(project+'/releases')),
+      action(t('打开使用文档','Open user guide'),()=>external(project+'/blob/main/README.md')));
+    const help = section(root,t('帮助与反馈','Help and feedback'),'h4');
+    help.append(action(t('入门指南','Getting started'),() => welcome(() => open('maintenanceGuide')),'maintenanceGuide'),
+      action(t('在 GitHub 填写反馈','Write feedback on GitHub'),()=>external(project+'/issues/new')),
+      desc(t('反馈将在浏览器中由你填写和提交。如需附上诊断，可先预览并复制。','Write and submit feedback in your browser. To attach diagnostics, preview and copy the report first.')));
+    const diagnostics = section(root,t('本机诊断','Local diagnostics'),'h4');
+    diagnostics.append(desc(t('预览会重新检测本机 CLI，列出匿名的连接数量和最近结果。','Preview checks local CLIs and lists anonymous connection counts and recent outcomes.')));
+    const report = element('textarea','modal-input maintenance-report');
+    report.id='diagnosticPreview';report.readOnly=true;report.hidden=true;
+    report.setAttribute('aria-label',t('诊断预览','Diagnostic preview'));report.spellcheck=false;
+    const feedback = outcomes(diagnostics);
+    feedback.classList.add('settings-feedback');
+    let generation = 0;
+    const preview = action(t('预览或刷新诊断','Preview or refresh diagnostics'),async () => {
+      const sequence=++generation;
+      preview.disabled=true;copy.disabled=true;
+      feedback.dataset.state='busy';feedback.textContent=t('正在检测本机 CLI。','Checking local CLIs.');
+      try {
+        const data=await client().report();
+        if (sequence !== generation || !root.isConnected) return;
+        previewed=data;report.value=formatReport(data);report.hidden=false;copy.disabled=false;
+        feedback.dataset.state='success';feedback.textContent=t('诊断预览已就绪。','Diagnostic preview ready.');
+      } catch {feedback.dataset.state='error';feedback.textContent=t('诊断读取失败，请重试。','Could not read diagnostics. Try again.');}
+      finally {if (sequence===generation) preview.disabled=false;}
+    },'previewDiagnostics');
+    const copy = action(t('复制已预览的诊断','Copy previewed diagnostics'),async () => {
+      try {await navigator.clipboard.writeText(report.value);feedback.textContent=t('诊断已复制。','Diagnostics copied.');}
+      catch {report.focus();report.select();feedback.textContent=t('请按 Ctrl+C 复制所选预览。','Press Ctrl+C to copy the selected preview.');}
+    },'copyDiagnostics');
+    copy.disabled=true;
+    diagnostics.append(preview,copy,report);
+    redrawValues.set(root,() => {
+      if (desktop) drawIdentity(desktop);
+      if (checked) drawCheck(checked);
+      if (previewed) report.value=formatReport(previewed);
+    });
+    return connectionRepair(root,()=>{if (!report.hidden && root.isConnected) preview.click();},returnTo,repairConnectionId);
+  }
+  return {open,mount,welcome};
 })();

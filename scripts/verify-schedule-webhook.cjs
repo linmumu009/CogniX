@@ -1,4 +1,5 @@
 'use strict';
+const {revealSidebarActions}=require('./sidebar-actions-fixture.cjs');
 
 const assert = require('node:assert/strict');
 const {createHmac,randomUUID} = require('node:crypto');
@@ -57,7 +58,10 @@ async function verify() {
   const field=name=>dialog().getByLabel(name,{exact:true});
   const list=()=>win.evaluate(()=>window.cognix.schedules.list());
   const info=id=>win.evaluate(id=>window.cognix.schedules.webhookInfo(id),id);
-  const open=async ()=>{await win.locator('#openSchedules').click();await expect(dialog()).toBeVisible();};
+  const open=async ()=>{
+    await revealSidebarActions(win);
+    await win.locator('#openSchedules').click();await expect(dialog()).toBeVisible();
+  };
   const closeDialog=()=>win.locator('#closeSchedules').click();
   const runStatus=async count=>{
     const runs=(await list()).runs;

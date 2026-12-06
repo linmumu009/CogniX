@@ -25,7 +25,7 @@
 .hotkey-edit .modal-input {margin:0;min-width:0}.hotkey-edit .dialog-btn {white-space:nowrap}
 .desktop-option {display:flex;align-items:center;justify-content:space-between;gap:16px;border-top:1px solid var(--line);padding:12px 0;cursor:pointer}
 .desktop-option strong,.desktop-option small {display:block}.desktop-option strong {font-size:13px}.desktop-option small {margin-top:3px;color:var(--muted);line-height:1.5;font-size:12px}.desktop-option input {flex:none;accent-color:var(--teal)}
-html:is([data-window-kind=quick],[data-window-kind=mini]) :is(#sidebar,#sidebarShade,#toggleSidebar,.nav-arrows,#suggestions,#findInChat,#pickFolder,#archivedChat,.welcome p) {display:none!important}
+html:is([data-window-kind=quick],[data-window-kind=mini]) :is(#sidebar,#sidebarShade,#toggleSidebar,.nav-arrows,#suggestions,#findInChat,#pickFolder,#composerProject,.compose-context:has(#pickProjectContext[hidden]),#archivedChat,.welcome p) {display:none!important}
 html:is([data-window-kind=quick],[data-window-kind=mini]) header {height:44px;padding:0 12px;gap:8px}
 html:is([data-window-kind=quick],[data-window-kind=mini]) .chat-header-actions {max-width:none;gap:4px;flex-shrink:0}
 #companionName {color:var(--teal);font-weight:700;white-space:nowrap}
@@ -48,7 +48,7 @@ html[data-window-kind=mini] dialog {max-height:calc(100dvh - 12px);width:min(450
 html[data-window-kind=mini] .modal-head {padding:6px 10px}html[data-window-kind=mini] #modalBody {padding:10px}
 @media(max-width:780px){#windowTabs {padding-left:6px}#main .page-title {gap:4px}.chat-header-actions {gap:3px}.nav-arrows .icon-btn {width:23px}}
 @media (max-height:680px) {
-  #sidebar {padding-block:12px 8px;overflow-y:auto;scrollbar-width:thin}
+  #sidebar {padding-block:12px 8px}
   #sidebar .brand {padding-block:0 8px}
   #sceneNav {margin-bottom:6px}
   #sidebar .nav-action,#sidebar .new-chat {min-height:34px}

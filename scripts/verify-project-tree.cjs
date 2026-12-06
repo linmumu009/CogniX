@@ -1,4 +1,5 @@
 'use strict';
+const {revealSidebarActions} = require('./sidebar-actions-fixture.cjs');
 
 const assert = require('node:assert/strict');
 const fs = require('node:fs/promises');
@@ -180,15 +181,28 @@ async function verify() {
     await launch();
     await expect(pinnedProjects()).toHaveText([names[2]]);
     await desktop.evaluate(w => w.setContentSize(760,615));
-    for (const id of ['openProjects','openLibrary','openBrowser','openTasks','openSchedules','openRemote','openCollaboration']) {
-      const control = page.locator('#'+id);
-      await expect(control).toBeInViewport();
+    for (const id of ['openProjects','openBrowser','desktopSettings']) {
+      await expect(page.locator('#'+id)).toBeInViewport();
+    }
+    const toggle = page.locator('#toggleSidebarTools');
+    await expect(toggle).toHaveAttribute('aria-expanded','false');
+    const additionalControls = ['openTasks','openRemote','openLibrary','openCollaboration','openSchedules']
+      .map(id => page.locator('#'+id));
+    for (const control of additionalControls) await expect(control).toBeHidden();
+    await revealSidebarActions(page);
+    await expect(toggle).toHaveAttribute('aria-expanded','true');
+    for (const control of additionalControls) {
       await control.focus();
       await expect(control).toBeFocused();
+      await expect(control).toBeInViewport();
     }
     await page.getByRole('button',{name:names[2],exact:true}).focus();
     await expect(page.locator('#pickHarness')).toBeVisible();
     await screenshot('05-narrow');
+    await additionalControls.at(-1).focus();
+    await page.keyboard.press('Escape');
+    await expect(toggle).toHaveAttribute('aria-expanded','false');
+    await expect(toggle).toBeFocused();
     await desktop.evaluate(w => w.setContentSize(1240,820));
     for (const key of ['pinned','projects','recent']) {
       if (await group(key).getAttribute('aria-expanded') === 'true') await group(key).click();

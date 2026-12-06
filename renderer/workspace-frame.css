@@ -133,19 +133,6 @@ html:not([data-window-kind=quick],[data-window-kind=mini]) :is(#canvas.is-empty,
   #workspaceHeader[data-tabs=single] .chat-header-actions {gap: 1px}
   #workspaceHeader[data-tabs=single] .chat-header-actions .icon-btn {width: 27px}
   #workspaceHeader[data-tabs=single] .tab-close {width: 18px}
-  #workspaceHeader[data-tabs=single] .folder-btn {padding-inline: 5px}
-  #workspaceHeader[data-tabs=single] #folderName {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    clip-path: inset(50%);
-  }
-}
-#main:has(#canvas[data-preview-mode=split]) #workspaceHeader[data-tabs=single] #folderName {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  clip-path: inset(50%);
 }
 #newTab, #dockTab, #tabList, #workspaceHeader button {-webkit-app-region: no-drag}
 #tabList {overflow-x: auto; padding-inline: 2px; scrollbar-width: none}
@@ -196,18 +183,6 @@ html:not([data-window-kind=quick],[data-window-kind=mini]) :is(#canvas.is-empty,
   pointer-events: none;
 }
 #pageTitle {overflow: hidden; text-overflow: ellipsis; white-space: nowrap}
-@media (max-width: 850px) {
-  #main > header .folder-btn {max-width: clamp(32px, 18vw, 126px)}
-}
-@media (max-width: 760px) {
-  #main > header .folder-btn {padding-inline: 5px}
-  #main > header #folderName {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    clip-path: inset(50%);
-  }
-}
 @media (max-width: 620px) {
   #main > header:not([data-tabs=single]) .nav-arrows {display: none}
 }

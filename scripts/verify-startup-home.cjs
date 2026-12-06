@@ -67,7 +67,7 @@ async function verify() {
         };
         const canvas = rect('#canvas'), form = rect('#composer');
         const heading = rect('#welcome h1'), details = rect('#homeDetails');
-        const context = rect('#welcomeContext'), harness = rect('#pickHarness');
+        const context = rect('.compose-context'), harness = rect('#pickHarness');
         const send = rect('#send'), prompt = rect('#prompt');
         return {viewport:[innerWidth,innerHeight],dpr:devicePixelRatio,canvas,form,heading,details,context,harness,send,prompt,
           scroll:document.querySelector('#canvas').scrollTop,bottom:canvas.bottom-form.bottom};
@@ -78,7 +78,8 @@ async function verify() {
       assert.ok(bottom >= 14 && bottom <= 18, name+': desktop composer stays 16 CSS pixels from the bottom');
       assert.ok(Math.abs(form.x+form.width/2-canvas.x-canvas.width/2) < 2, name+': composer centered horizontally');
       assert.ok(heading.y >= canvas.y && heading.bottom <= details.y && details.bottom <= form.y, name+': welcome and suggestions remain above the input');
-      assert.ok(!context.height || (context.y >= details.bottom && context.bottom <= form.y), name+': real context sits directly above the composer');
+      assert.ok(!context.height || (context.y >= details.bottom - 1 && Math.abs(context.bottom - form.y) <= 1),
+        name+': context row sits directly above the composer '+JSON.stringify({details,context,form}));
       assert.ok(harness.width > 0 && harness.bottom <= form.bottom && send.bottom <= form.bottom && prompt.bottom <= send.y + send.height/2, name+': composer controls fit');
       assert.equal(scroll,0,name+': the initial viewport does not need to scroll');
     }
@@ -125,13 +126,14 @@ async function verify() {
     await page.getByRole('button',{name:'创建项目',exact:true}).click();
     await page.getByRole('button',{name:'进入项目对话',exact:true}).click();
     await expect(heading).toHaveText('接下来要推进什么？');
-    await expect(page.locator('#welcomeContext')).toContainText('示例项目 · 交付计划');
+    const projectContext = page.locator(baseline ? '#welcomeContext' : '#composerProject');
+    await expect(projectContext).toContainText('示例项目 · 交付计划');
     await expect(page.locator('#sceneNav [data-scene=work]')).toHaveAttribute('aria-pressed','true');
-    await page.locator('#welcomeContext').press('Enter');
+    await projectContext.press('Enter');
     await expect(page.locator('#projectsDialog')).toBeVisible();
     await page.keyboard.press('Escape');
     await expect(page.locator('#projectsDialog')).toBeHidden();
-    await expect(page.locator('#welcomeContext')).toBeFocused();
+    await expect(projectContext).toBeFocused();
     await prompt.blur();
     await shot('work-project');
 
@@ -158,7 +160,7 @@ async function verify() {
 
     await selectScene('codex');
     await expect(heading).toHaveText('要处理哪个代码问题？');
-    await expect(page.locator('#welcomeContext')).toContainText('sample-workspace');
+    await expect(page.locator(baseline ? '#welcomeContext' : '#folderName')).toContainText('sample-workspace');
     await expect(page.locator('#sceneNav [data-scene=codex]')).toHaveAttribute('aria-pressed','true');
     await expect(page.getByRole('button',{name:'设计测试',exact:true})).toBeVisible();
     await prompt.blur();
@@ -170,7 +172,7 @@ async function verify() {
     await selectScene('chat');
     await expect(heading).toHaveText('今天想做点什么？');
     await expect(page.locator('#homeSetup')).toBeHidden();
-    await expect(page.locator('#welcomeContext')).toBeHidden();
+    await expect(projectContext).toBeHidden();
     await prompt.blur();
     await measureHome('chat-home');
     await shot('chat-home');
@@ -252,7 +254,7 @@ async function verify() {
       await prompt.press('Enter');
       await expect(page.locator('#messages .assistant .message-content')).toContainText('先确认目标，再安排下一步',{timeout:45000});
       await expect(heading).toBeHidden();
-      await expect(page.locator('#welcomeContext')).toBeHidden();
+      await expect(page.locator('.compose-context #pickFolder')).toBeVisible();
       await expect(page.locator('#pickHarness')).toBeVisible();
       await expect(page.locator('#pickModel')).toBeVisible();
       assert.ok(await page.locator('#composer').evaluate(el => document.querySelector('#canvas').getBoundingClientRect().bottom-el.getBoundingClientRect().bottom < 28));

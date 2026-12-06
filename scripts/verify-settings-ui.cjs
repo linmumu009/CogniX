@@ -78,6 +78,8 @@ async function verify() {
       const pageId = await active.getAttribute('id');
       if (pageId === 'settings-section-providers') await expect(active.locator('.connection-form')).toBeVisible();
       if (pageId === 'settings-section-agents') await expect(active.locator('.manager-row').first()).toBeVisible();
+      if (pageId === 'settings-section-data') await expect(active.locator('#privacy-memoryEnabled')).toBeEnabled();
+      if (pageId === 'settings-section-support') await expect(active.locator('#clientVersion')).toContainText('CogniX');
       await shot(label+'-'+pageId);
       await dialogFits();
       assert.ok(await modal().locator('.preference-content').evaluate(node => node.scrollWidth <= node.clientWidth+1),name+' overflows the content column');
@@ -207,19 +209,16 @@ async function verify() {
     await matchingPages('narrow-dark');
     await category('数据控制');
     await dialogFits();
-    await page.locator('#preferencesPrivacy').click();
     const memory = modal().locator('#privacy-memoryEnabled');
     await expect(memory).toHaveAttribute('role','switch');
     const wasChecked = await memory.isChecked();
     await memory.press('Space');
     await expect(modal().locator('.privacy-status')).toContainText('已保存');
     assert.notEqual(await memory.isChecked(),wasChecked);
+    assert.equal(await page.evaluate(async () => (await window.cognix.privacy.info()).memoryEnabled),!wasChecked);
     await dialogFits();
     await shot('04-privacy-dark-130');
-    await button('返回桌面设置').click();
-    await expect(page.locator('#preferencesPrivacy')).toBeFocused();
     await category('客户端维护');
-    await page.locator('#preferencesMaintenance').click();
     await app.evaluate(({app})=>{
       const load = process.getBuiltinModule('node:module').createRequire(app.getAppPath()+'/package.json');
       const {ClientMaintenance}=load('./desktop/maintenance.cjs');
@@ -238,12 +237,29 @@ async function verify() {
     const report=await page.locator('#diagnosticPreview').inputValue();
     for (const privateValue of [profile,fixture.apiKey,fixture.baseUrl,'v18-local']) assert.ok(!report.includes(privateValue));
     await shot('09-diagnostics-dark-130');
-    await button('返回桌面设置').click();
-    await expect(page.locator('#preferencesMaintenance')).toBeFocused();
-    await page.evaluate(input => window.cognix.providers.save(input),{
+    await page.locator('#repairManageClis').click();
+    await expect(page.locator('#preference-category-agents')).toHaveAttribute('aria-current','page');
+    await button('返回').click();
+    await expect(page.locator('#repairManageClis')).toBeFocused();
+    await page.locator('#repairModelSettings').click();
+    await expect(page.locator('#preference-category-providers')).toHaveAttribute('aria-current','page');
+    await page.evaluate(async input => {
+      await window.cognix.providers.save(input);
+      await refreshProviderConnections();
+    },{
       id:'v18-second',name:'第二个本地供应商',protocol:'openai-responses',baseUrl:fixture.baseUrl,apiKey:fixture.apiKey,
       models:[{id:fixture.model,name:'同名模型'}],
     });
+    await button('返回').click();
+    await expect(page.locator('#repairModelSettings')).toBeFocused();
+    await expect(page.locator('#repairConnection option[value=v18-second]')).toHaveText('第二个本地供应商');
+    await expect(page.locator('#diagnosticPreview')).toHaveValue(report);
+    await category('数据控制');
+    assert.equal(await memory.isChecked(),!wasChecked);
+    await page.locator('#privacy-historyEnabled').uncheck();
+    await expect(page.locator('html')).toHaveAttribute('data-history-enabled','false');
+    await page.locator('#privacy-historyEnabled').check();
+    await expect(page.locator('html')).toHaveAttribute('data-history-enabled','true');
     await category('账号与连接');
     await page.locator('#preferencesProviders').click();
     await expect(modal().locator('.connection-nav-item[data-id=v18-local]')).toBeVisible();
@@ -275,8 +291,38 @@ async function verify() {
     await field('连接中的模型').selectOption(fixture.model);
     await button('应用').click();
     await expect(page.locator('#currentModel')).toContainText('同名模型');
+
+    async function command(name,heading) {
+      await page.keyboard.press('Control+Shift+p');
+      await modal().locator('#commandQuery').fill(name);
+      await expect(modal().locator('#commandOptions [aria-selected=true]')).toContainText(name);
+      await modal().locator('#commandQuery').press('Enter');
+      await expect(modal().getByRole('heading',{name:heading,exact:true})).toBeFocused();
+      await expect(modal().locator('.preference-nav [aria-controls]')).toHaveCount(8);
+      await expect(modal().locator('.preference-nav [aria-current=page]')).toBeInViewport({ratio:0.99});
+    }
+    await command('隐私与数据','数据控制');
+    await expect(memory).toBeEnabled();
+    await page.keyboard.press('Escape');
+    await command('帮助与诊断','客户端维护');
+    await page.locator('#maintenanceGuide').click();
+    await expect(modal()).toContainText('开始第一段对话');
+    await button('帮助与诊断').click();
+    await expect(page.locator('#maintenanceGuide')).toBeFocused();
+    await page.keyboard.press('Escape');
+    for (const [entry,id] of [['preferencesPrivacy','data'],['preferencesMaintenance','support']]) {
+      await page.evaluate(entry => window.CognixPreferences.open(entry),entry);
+      await expect(page.locator('#settings-section-'+id+'-title')).toBeFocused();
+      await expect(page.locator('#preference-category-'+id)).toBeInViewport({ratio:0.99});
+      await page.keyboard.press('Escape');
+    }
+    await page.keyboard.press('Control+,');
+    await category('语言与输入');
+    await page.locator('#pref-language').selectOption('en');
+    await expect(page.locator('#modalTitle')).toHaveText('Desktop settings');
+    await matchingPages('narrow-dark-en');
     assert.deepEqual(errors,[]);
-    console.log('PASS Settings: identical bounds and navigation across all 8 categories, English and Chinese, wide/light and narrow/dark, agent and model deep links, category focus, save and validation, provider URL/protocol/401/directory/save, privacy switch, diagnostics/update retry, quota, high contrast and same-name model picker.');
+    console.log('PASS Settings: identical bounds and navigation across all 8 categories in Chinese and English, wide/light and narrow/dark at 130%, provider validation and save, inline privacy persistence, maintenance diagnostics/update retry and return focus, command and legacy deep links, quota, high contrast and same-name model picker.');
   } finally {
     try {await app?.close();} finally {await fixture.close();}
     const directory = await fs.realpath(profile);

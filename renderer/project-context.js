@@ -43,8 +43,10 @@ function renderProjectContext(chat) {
   const count = permittedContextFiles(files(chat),chat).filter(file => file.projectContext).length;
   control.hidden = !api || (!chat.projectId && !(memoryPermitted(chat) && state.projectCatalog?.personalMemory) && !count);
   const target = provider(chat.harness).name;
-  control.textContent = uiText('发给 '+target+' 的本轮上下文 · '+(count ? '已选 '+count+' 项' : '未选择'),
-    'Context for '+target+' · '+(count ? count+' selected' : 'None selected'));
+  const selection = count ? uiText('已选 {count} 项','{count} selected').replace('{count}',count) : uiText('未选择','None selected');
+  control.firstElementChild.textContent = uiText('本轮上下文','Turn context') + ' · ' + selection;
+  control.title = uiText('发给 {agent} 的本轮上下文','Turn context for {agent}').replace('{agent}',target) + ' · ' + selection;
+  control.setAttribute('aria-label',control.title);
 }
 
 function wireProjectContext() {

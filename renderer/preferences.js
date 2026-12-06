@@ -18,6 +18,7 @@
     data:['数据控制','Data controls','lock'],
     support:['客户端维护','App maintenance','refresh'],
   };
+  const previousEntries = {preferencesPrivacy:'data',preferencesMaintenance:'support'};
 
   function resolveAppearance() {
     const root = document.documentElement;
@@ -25,6 +26,7 @@
     root.dataset.theme = theme;
     root.dataset.colorTheme = theme === 'system' ? (dark.matches ? 'dark' : 'light') : theme;
     root.dataset.fontSize = current.fontSize || 'standard';
+    root.dataset.fontPreset = current.fontPreset || 'modern';
     root.dataset.highContrast = String(current.contrast === 'high' ||
       ((current.contrast || 'system') === 'system' && (moreContrast.matches || forcedColors.matches)));
     root.dataset.reducedMotion = String(current.motion === 'reduced' ||
@@ -44,7 +46,8 @@
   // Reuse controls across saves. Remote changes must preserve keyboard focus,
   // the open select and an unsubmitted accelerator in this window.
   function open(returnTo,route = {}) {
-    let initialFocus;
+    let initialFocus, initialShortcut, returningControl;
+    const revealShortcut = shortcut => shortcut.scrollIntoView({block:'nearest',inline:'nearest',container:'nearest'});
     openModal(t('桌面设置','Desktop settings'),body => {
       const panel = element('div','desktop-preferences');
       const sections = element('nav','preference-nav');
@@ -69,7 +72,8 @@
       function show(id,focus = true) {
         const page = pages.get(id);
         if (!page) return;
-        if (activePage !== id) status.replaceChildren();
+        const entering = activePage !== id;
+        if (entering) status.replaceChildren();
         activePage = id;
         for (const [key,item] of pages) {
           item.section.hidden = key !== id;
@@ -78,8 +82,10 @@
         }
         back.hidden = !returnAction;
         panel.classList.toggle('model-settings-workspace',id === 'providers');
-        if (page.mount && !page.slot.hasChildNodes()) page.mount(page.slot);
+        if (page.mount && !page.slot.hasChildNodes()) page.resume = page.mount(page.slot);
+        else if (entering) page.resume?.();
         content.scrollTop = 0;
+        if ($('modal').open) revealShortcut(page.shortcut);
         if (focus) page.title.focus({preventScroll:true});
       }
       content.addEventListener('click',event => {
@@ -93,7 +99,7 @@
         };
         show(link.dataset.settingsPage);
       });
-      function group(id,mount) {
+      function group(id,mount,{translateInPlace = false} = {}) {
         const [zh,en,icon] = categories[id];
         const section = element('section','preference-group');
         section.id = 'settings-section-'+id;
@@ -112,7 +118,7 @@
         section.append(title); content.append(section);
         const slot = mount && element('div','settings-page-body');
         if (slot) section.append(slot);
-        pages.set(id,{section,title,shortcut,slot,mount});
+        pages.set(id,{section,title,shortcut,slot,mount,translateInPlace});
         return section;
       }
       async function saveSetting(patch) {
@@ -153,9 +159,35 @@
       const system = ['system','跟随系统','Use system setting'];
       const appearance = group('appearance');
       choice(appearance,'theme','主题','Theme',[system,['light','浅色','Light'],['dark','深色','Dark']],'system');
-      choice(appearance,'fontSize','界面字号','Interface text size',[
+      const typography = element('section','preference-typography');
+      const fontHeading = translate(element('h4'),'字体设置','Font settings');
+      fontHeading.id = 'preference-font-heading';
+      typography.setAttribute('aria-labelledby',fontHeading.id);
+      typography.append(fontHeading);
+      choice(typography,'fontPreset','界面字体方案','Interface font preset',[
+        ['modern','现代无衬线（默认）','Modern sans (default)'],
+        ['classic','经典无衬线','Classic sans'],
+        ['serif','衬线阅读','Reading serif'],
+      ],'modern');
+      choice(typography,'fontSize','界面字号','Interface text size',[
         ['small','较小','Small'],['standard','标准','Standard'],['large','大','Large'],['extra-large','特大','Extra large'],
       ],'standard');
+      const preview = element('div','preference-font-preview');
+      const samples = [
+        ['strong','preference-font-sample-title','阅读预览','Reading preview'],
+        ['p','preference-font-sample-text','在同一处阅读对话与笔记。','Read chats and notes in one place.'],
+      ];
+      for (const [tag,cls,zh,en] of samples) {
+        const line = element(tag,cls);
+        const chinese = element('span','',zh);
+        const english = element('span','',en);
+        chinese.lang = 'zh-CN';
+        english.lang = 'en';
+        line.append(chinese,english);
+        preview.append(line);
+      }
+      typography.append(preview);
+      appearance.append(typography);
       choice(appearance,'contrast','对比度','Contrast',[system,['standard','标准','Standard'],['high','高对比度','High contrast']],'system');
       choice(appearance,'motion','动效','Motion',[system,['full','开启动效','Full motion'],['reduced','减少动效','Reduced motion']],'system');
       const input = group('input');
@@ -238,14 +270,8 @@
       account.append(links);
       group('agents',renderAgentManager);
       if (api?.providers) group('providers',slot => renderProviderSettings(slot,route.selectedId,route.savedMessage));
-      const data = group('data');
-      const privacy = translate(button('','dialog-btn',() => window.CognixPrivacy.open()),
-        '隐私与数据','Privacy and data');
-      privacy.id = 'preferencesPrivacy'; data.append(privacy);
-      const support = group('support');
-      const maintenance = translate(button('','dialog-btn',() => window.CognixMaintenance.open()),
-        '帮助与诊断','Help and diagnostics');
-      maintenance.id = 'preferencesMaintenance';support.append(maintenance);
+      group('data',slot => window.CognixPrivacy.mount(slot,route.privacyMessage),{translateInPlace:true});
+      group('support',slot => window.CognixMaintenance.mount(slot,returnTo,route.repairConnectionId),{translateInPlace:true});
       let language;
       updateForm = () => {
         if (!panel.isConnected) {updateForm = null;return;}
@@ -255,19 +281,24 @@
         if (language && language !== nextLanguage) {
           // A language change from another window must preserve an unfinished provider form.
           for (const page of pages.values()) {
-            if (page.slot && !page.slot.querySelector('[data-edited]')) page.slot.replaceChildren();
+            if (page.slot && !page.translateInPlace && !page.slot.querySelector('[data-edited]')) page.slot.replaceChildren();
           }
-          if (activePage) show(activePage,false);
+          const active = pages.get(activePage);
+          if (active?.slot && !active.slot.hasChildNodes()) show(activePage,false);
         }
         language = nextLanguage;
       };
       updateForm();
       const returningPage = [...pages.entries()].find(([,page]) => returnTo && page.section.contains(document.getElementById(returnTo)));
-      const first = pages.get(route.page) ? route.page : returningPage?.[0] || 'appearance';
+      const first = pages.has(route.page) ? route.page : returningPage?.[0] ||
+        (Object.hasOwn(previousEntries,returnTo) ? previousEntries[returnTo] : 'appearance');
       show(first,false);
-      initialFocus = document.getElementById(returnTo) || (first === 'appearance' ? $('pref-theme') : pages.get(first).title);
+      initialShortcut = pages.get(first).shortcut;
+      returningControl = document.getElementById(returnTo);
+      initialFocus = returningControl || (first === 'appearance' ? $('pref-theme') : pages.get(first).title);
     },{surface:'settings'});
-    initialFocus.focus({preventScroll:true});
+    revealShortcut(initialShortcut);
+    initialFocus.focus({preventScroll:!returningControl});
   }
   window.CognixPreferences = {open,apply,get current() {return current;}};
 })();

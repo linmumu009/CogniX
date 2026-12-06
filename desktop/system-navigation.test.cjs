@@ -143,21 +143,23 @@ test('appearance and input preferences migrate, serialize edits from peers and r
   nav.onSettings = state => changes.push(state);
   assert.equal(nav.settings().theme,'system');
   assert.equal(nav.settings().sendKey,'enter');
+  assert.equal(nav.settings().fontPreset,'modern');
   await Promise.all([nav.configure({theme:'dark',contrast:'high',motion:'reduced'}),
-    nav.configure({sendKey:'ctrl-enter',fontSize:'extra-large',language:'en',notificationLevel:'attention'})]);
+    nav.configure({sendKey:'ctrl-enter',fontSize:'extra-large',fontPreset:'serif',language:'en',notificationLevel:'attention'})]);
   assert.deepEqual(changes.map(s => s.revision),[1,2]);
   assert.equal(changes[1].theme,'dark');
   assert.equal(nav.notify('test','notification','done'),false);
   assert.equal(nav.notify('test','notification','question'),true);
   assert.ok(nav.tray.menu.some(item => item.label === 'Open main window'));
   await assert.rejects(nav.configure({theme:'light',fontSize:true}));
+  await assert.rejects(nav.configure({theme:'light',fontPreset:'unknown'}));
   await assert.rejects(nav.configure({revision:75}));
   assert.equal(changes.length,2);
   nav.dispose();
   const restarted = new SystemNavigation({electron,dataDirectory:dir,onAction(){}});
   t.after(() => restarted.dispose());
   const restored = await restarted.start();
-  for (const key of ['theme','contrast','motion','sendKey','fontSize','language','notificationLevel']) {
+  for (const key of ['theme','contrast','motion','sendKey','fontSize','fontPreset','language','notificationLevel']) {
     assert.equal(restored[key],changes[1][key]);
   }
 });

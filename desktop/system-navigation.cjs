@@ -7,6 +7,7 @@ const {WindowsEntries} = require('./windows-entries.cjs');
 
 const choices = {
   theme:['system','light','dark'],fontSize:['standard','small','large','extra-large'],
+  fontPreset:['modern','classic','serif'],
   contrast:['system','standard','high'],motion:['system','full','reduced'],
   language:['zh-CN','en','system'],sendKey:['enter','ctrl-enter'],notificationLevel:['all','attention'],
 };

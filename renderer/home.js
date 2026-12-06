@@ -22,25 +22,9 @@ window.CognixHome = (() => {
 
   function sync(chat,scene,kind) {
     const compact = kind === 'quick' || kind === 'mini';
-    const context = $('welcomeContext');
-    context.hidden = Boolean(chat.messages.length) || compact || scene === 'chat';
     if (chat.messages.length) return;
     $('welcome').querySelector('h1').textContent = uiText(compact ? (kind === 'mini' ? 'Mini' : '快速提问') :
       scene === 'work' ? '接下来要推进什么？' : scene === 'codex' ? '要处理哪个代码问题？' : '今天想做点什么？');
-
-    if (!context.hidden) {
-      const project = projectFor(chat);
-      const target = scene === 'work' ? $('openProjects') : $('pickFolder');
-      const directory = chat.cwd || project?.directory;
-      const label = scene === 'work' ? project?.name || uiText('项目与 Space') :
-        directory ? directory.split(/[\\/]/).filter(Boolean).pop() : uiText('选择工作目录');
-      const action = scene === 'work' ? uiText('选择项目','Choose a project') : uiText('选择工作目录','Choose working directory');
-      context.querySelector('i').replaceChildren(CognixIcon(scene === 'work' ? 'layers' : 'folder'));
-      context.querySelector('span').textContent = label;
-      context.title = scene === 'codex' && directory ? directory : action;
-      context.setAttribute('aria-label',label === action ? action : action + ' · ' + label);
-      context.onclick = () => target.click();
-    }
 
     (starters[scene] || starters.chat).forEach(([icon,zh,en,prompt,english],i) => {
       const button = starterButtons[i];

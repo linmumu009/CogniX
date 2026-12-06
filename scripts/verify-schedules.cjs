@@ -1,4 +1,5 @@
 'use strict';
+const {revealSidebarActions}=require('./sidebar-actions-fixture.cjs');
 
 const assert = require('node:assert/strict');
 const fs = require('node:fs/promises');
@@ -28,7 +29,10 @@ async function verify() {
   const button=(name,where=dialog())=>where.getByRole('button',{name,exact:true});
   const snapshot=()=>win.evaluate(()=>window.cognix.schedules.list());
   const state=()=>win.evaluate(()=>window.cognix.loadState());
-  const open=async ()=>{await win.locator('#openSchedules').click();await expect(dialog()).toBeVisible();};
+  const open=async ()=>{
+    await revealSidebarActions(win);
+    await win.locator('#openSchedules').click();await expect(dialog()).toBeVisible();
+  };
   const create=async (title,instruction) => {
     await button('新建计划任务').click();
     await dialog().getByLabel('任务名称',{exact:true}).fill(title);

@@ -2,6 +2,7 @@
 <html lang="zh-CN">
 <head>
   <meta charset="utf-8">
+  <link rel="stylesheet" href="./typography.css">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>CogniX · 对话工作台</title>
   <link rel="stylesheet" href="./styles.css">
@@ -131,18 +132,21 @@
           <button class="new-chat" id="newChat" aria-keyshortcuts="Control+Shift+O"><i data-icon="square-plus"></i><span>新建对话</span></button>
           <button class="nav-action" id="searchChats"><i data-icon="search"></i><span>搜索对话</span><kbd id="keyHint">Ctrl K</kbd></button>
           <button class="nav-action" id="newTemporaryChat" aria-haspopup="dialog"><i data-icon="incognito"></i><span>临时聊天</span></button>
+          <button type="button" id="toggleSidebarTools" aria-label="更多侧栏入口" title="更多侧栏入口" aria-controls="extraSidebarTools" aria-expanded="false"><i data-icon="chevron-down" aria-hidden="true"></i></button>
+          <div id="extraSidebarTools" hidden>
+            <button class="nav-action" id="openTasks" aria-haspopup="dialog"><i data-icon="list"></i><span>任务运行</span><small id="taskCount" hidden></small></button>
+            <button class="nav-action" id="openRemote" aria-haspopup="dialog"><i data-icon="devices"></i><span>远程设备</span></button>
+            <button class="nav-action" id="openLibrary" aria-haspopup="dialog"><i data-icon="library"></i><span>资料库</span></button>
+            <button class="nav-action" id="openCollaboration" aria-haspopup="dialog"><i data-icon="link"></i><span>分享与协作</span></button>
+            <button class="nav-action" id="openSchedules" aria-haspopup="dialog"><i data-icon="calendar"></i><span>计划任务</span></button>
+          </div>
         </div>
       </div>
       <div id="historyHeading" class="history-heading">历史对话</div>
       <nav id="sessions" aria-labelledby="historyHeading"></nav>
       <div class="sidebar-tools">
         <button class="nav-action" id="openProjects" aria-haspopup="dialog" title="管理项目与 Space"><i data-icon="folder"></i><span id="currentProjectLabel">项目与 Space</span></button>
-        <button class="nav-action" id="openLibrary"><i data-icon="library"></i><span>资料库</span></button>
         <button class="nav-action" id="openBrowser"><i data-icon="globe"></i><span>网页浏览器</span></button>
-        <button class="nav-action" id="openTasks" aria-haspopup="dialog"><i data-icon="list"></i><span>任务运行</span><small id="taskCount" hidden></small></button>
-        <button class="nav-action" id="openSchedules" aria-haspopup="dialog"><i data-icon="calendar"></i><span>计划任务</span></button>
-        <button class="nav-action" id="openRemote" aria-haspopup="dialog"><i data-icon="devices"></i><span>远程设备</span></button>
-        <button class="nav-action" id="openCollaboration" aria-haspopup="dialog"><i data-icon="link"></i><span>分享与协作</span></button>
       </div>
       <div class="sidebar-footer">
         <button id="desktopSettings" class="nav-action" aria-haspopup="dialog" aria-keyshortcuts="Control+,"><i data-icon="settings"></i><span>桌面设置</span><i data-icon="chevron-right"></i></button>
@@ -164,7 +168,6 @@
         <div class="chat-header-actions">
           <span id="archivedChat" title="继续发送消息会自动恢复这段对话" hidden>已归档 <button id="restoreChat" type="button" class="library-link" title="恢复到最近对话">恢复对话</button></span>
           <button id="findInChat" type="button" class="icon-btn" aria-label="在聊天内查找" title="在聊天内查找 (Ctrl+F)"><i data-icon="search"></i></button>
-          <button id="pickFolder" class="folder-btn"><i data-icon="folder"></i><span id="folderName">选择工作目录</span></button>
           <button id="openWorkbench" type="button" class="icon-btn" aria-label="代码工作区" aria-haspopup="dialog" title="打开代码工作区"><i data-icon="code"></i></button>
           <button id="openSideChat" type="button" class="icon-btn" aria-label="开启旁聊" aria-haspopup="dialog" title="开启旁聊"><i data-icon="chat"></i></button>
           <button id="companionMode" class="icon-btn" hidden><i></i></button>
@@ -217,8 +220,9 @@
           </div>
           <button type="button" id="branchContext" class="context-link" hidden></button>
           <div class="compose-context">
-            <button type="button" id="welcomeContext" class="welcome-context" hidden><i aria-hidden="true"></i><span></span></button>
-            <button type="button" id="pickProjectContext" class="context-link" aria-haspopup="dialog" hidden></button>
+            <button type="button" id="pickFolder" class="compose-context-action" aria-haspopup="dialog" disabled><i data-icon="folder" aria-hidden="true"></i><span id="folderName">选择工作目录</span></button>
+            <button type="button" id="composerProject" class="compose-context-action" aria-haspopup="dialog" hidden><i data-icon="layers" aria-hidden="true"></i><span></span></button>
+            <button type="button" id="pickProjectContext" class="compose-context-action" aria-haspopup="dialog" hidden><span></span></button>
           </div>
           <form id="composer">
             <div id="materialDrop" aria-hidden="true" hidden><i data-icon="upload"></i><strong id="materialDropLabel"></strong></div>

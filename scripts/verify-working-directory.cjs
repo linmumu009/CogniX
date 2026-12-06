@@ -1,0 +1,296 @@
+'use strict';
+
+const assert = require('node:assert/strict');
+const fs = require('node:fs/promises');
+const {createHash} = require('node:crypto');
+const os = require('node:os');
+const path = require('node:path');
+const {createRequire} = require('node:module');
+const root = path.resolve(__dirname,'..');
+const load = createRequire(path.resolve(process.env.COGNIX_PLAYWRIGHT_ROOT || root,'package.json'));
+const {_electron} = load('playwright');
+const {expect} = load('playwright/test');
+const output = path.join(root,'build','ui-refinement-0.27','04');
+const before = process.argv.includes('--before');
+const phase = before ? 'before' : 'after';
+const wait = {timeout:20000};
+
+async function installHarness(profile,log,release) {
+  const harnesses = path.join(profile,'harnesses');
+  const codex = path.join(harnesses,'codex');
+  await fs.mkdir(codex,{recursive:true});
+  await fs.copyFile(process.execPath,path.join(harnesses,'node.exe'));
+  await fs.writeFile(path.join(codex,'launch.cjs'),harness.toString() + '\nharness(' +
+    [log,release].map(value => JSON.stringify(value)).join(',') + ');');
+
+  function harness(log,release) {
+    const fs = require('node:fs');
+    const args = process.argv.slice(2);
+    if (args.includes('--version')) {console.log('codex-cli 0.26.0');return;}
+    process.stdin.resume().on('end',() => {
+      fs.appendFileSync(log,JSON.stringify({cwd:process.cwd(),args})+'\n');
+      const waiting = setInterval(() => {
+        if (!fs.existsSync(release)) return;
+        clearInterval(waiting);
+        console.log(JSON.stringify({type:'thread.started',thread_id:'fixture-session'}));
+        console.log(JSON.stringify({type:'item.completed',item:{type:'agent_message',text:'已核对工作目录。'}}));
+      },30);
+    });
+  }
+}
+
+function transcript(scene,projectId) {
+  const messages = [];
+  let parentId = null;
+  for (let i = 1; i <= 10; i++) {
+    messages.push({id:`${scene}-question-${i}`,parentId,role:'user',text:'整理发布记录，列出验收时要检查的事项。'});
+    parentId = `${scene}-reply-${i}`;
+    messages.push({id:parentId,parentId:`${scene}-question-${i}`,role:'assistant',status:'done',harness:'codex',
+      sessionId:'historical-session',text:'### 发布验收记录\n\n核对本轮工作目录、交付文件和运行结果。将更换目录前的问答保留在原会话中。'});
+  }
+  return {scene,projectId,id:`${scene}-history`,title:'有消息的 '+scene+' 对话',headId:parentId,messages,
+    draft:'',harness:'codex',updated:Date.now()};
+}
+
+async function verify() {
+  const temp = await fs.realpath(os.tmpdir());
+  const profile = await fs.mkdtemp(path.join(temp,'cognix-composer-folder-'));
+  const projectFolder = path.join(profile,'发布工作区');
+  const otherFolder = path.join(profile,'Release workspace with a long folder name for narrow windows');
+  const defaultFolder = path.join(profile,'workspace');
+  const log = path.join(profile,'calls.jsonl');
+  const release = path.join(profile,'finish-reply');
+  const errors = [];
+  let app;
+  try {
+    await fs.mkdir(projectFolder);
+    await fs.mkdir(otherFolder);
+    await fs.mkdir(output,{recursive:true});
+    if (!before) await installHarness(profile,log,release);
+    await fs.writeFile(path.join(profile,'desktop-navigation.json'),JSON.stringify({
+      theme:'light',language:'zh-CN',hotkey:'',tray:false,pet:false,notifications:false,
+    }));
+    app = await _electron.launch({executablePath:path.join(root,'build/electron-45.6.0/electron.exe'),
+      args:[root,'--user-data-dir='+profile],cwd:profile,timeout:30000});
+    const page = await app.firstWindow();
+    page.on('pageerror',error => errors.push(error.message));
+    const win = await app.browserWindow(page);
+    const prompt = page.locator('#prompt');
+    const folder = page.locator('#pickFolder');
+    const resize = async (width,height) => {
+      await win.evaluate((window,size) => window.setContentSize(...size),[width,height]);
+      await expect.poll(async () => Math.abs(await page.evaluate(() => innerWidth) - width)).toBeLessThanOrEqual(1);
+    };
+    const shot = async name => {
+      await page.evaluate(async () => {
+        await document.fonts.ready;
+        await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+      });
+      await win.evaluate(async (window,filename) => {
+        const image = await window.webContents.capturePage(undefined,{stayHidden:true,stayAwake:true});
+        if (image.isEmpty()) throw new Error('Empty screenshot: '+filename);
+        await process.getBuiltinModule('node:fs/promises').writeFile(filename,image.toPNG());
+      },path.join(output,phase+'-'+name+'.png'));
+    };
+    const chooseScene = scene => page.locator(`#sceneNav [data-scene=${scene}]`).click();
+    const button = name => page.getByRole('button',{name,exact:true});
+    const form = page.locator('#composer');
+    const modal = page.locator('#modal');
+    const chooseProject = async name => {
+      const dialog = page.locator('#projectsDialog');
+      await dialog.locator('#projectPicker').selectOption({label:name});
+      await dialog.getByRole('button',{name:'进入项目对话',exact:true}).click();
+      await expect(dialog).toBeHidden();
+    };
+    const seed = (scene,projectId) => page.evaluate(async chat => {
+      if (!state.chats.some(existing => existing.id === chat.id)) state.chats.unshift(chat);
+      openChat(chat.id);
+      await save(true);
+    },transcript(scene,projectId));
+    await expect(page.locator('#startup')).toBeHidden();
+    await resize(1240,810);
+    await expect(folder).toBeVisible();
+    if (before) await expect(page.locator('#workspaceHeader #pickFolder')).toHaveCount(1);
+    else {
+      await expect(folder).toHaveAccessibleName('选择工作目录 · 本机工作目录 · '+defaultFolder);
+      await expect(page.locator('#workspaceHeader #pickFolder')).toHaveCount(0);
+    }
+    await prompt.blur();
+    await shot('chat-no-folder');
+
+    await app.evaluate(({dialog}) => {
+      dialog.fixtureFolder = null;
+      dialog.folderRequests = [];
+      dialog.showOpenDialog = async (owner,options) => {
+        dialog.folderRequests.push({owner:owner.id,...options});
+        return {canceled:!dialog.fixtureFolder,filePaths:dialog.fixtureFolder ? [dialog.fixtureFolder] : []};
+      };
+    });
+    const nextFolder = directory => app.evaluate(({dialog},value) => {dialog.fixtureFolder = value;},directory);
+    const requests = () => app.evaluate(({dialog}) => dialog.folderRequests);
+    await nextFolder(projectFolder);
+    const projectId = await page.evaluate(async () => {
+      const api = window.cognix;
+      const directory = await api.chooseDirectory();
+      const result = await api.projectsChange({type:'create',name:'发布验收项目',directory,instructions:'核对提交和便携版。'});
+      return result.projects[0].id;
+    });
+    await chooseScene('work');
+    await chooseProject('发布验收项目');
+    await expect(page.locator('#folderName')).toHaveText(path.basename(projectFolder));
+    if (!before) {
+      await expect(page.locator('#composerProject')).toHaveText('发布验收项目');
+      await page.locator('#composerProject').press('Enter');
+      await expect(page.locator('#projectsDialog')).toBeVisible();
+      await page.keyboard.press('Escape');
+      await expect(page.locator('#composerProject')).toBeFocused();
+      await page.locator('#pickProjectContext').press('Enter');
+      await expect(modal).toBeVisible();
+      await page.keyboard.press('Escape');
+      await expect(page.locator('#pickProjectContext')).toBeFocused();
+    }
+    await prompt.blur();
+    await shot('work-selected-folder');
+    await chooseScene('codex');
+    await expect(page.locator('#folderName')).toHaveText(path.basename(projectFolder));
+    await prompt.blur();
+    await shot('codex-selected-folder');
+    await seed('chat',null);
+    await expect(page.locator('#messages .assistant')).toHaveCount(10);
+    await prompt.blur();
+    await shot('chat-with-messages');
+
+    if (before) {
+      await page.evaluate(() => window.cognix.desktop.update({theme:'dark',language:'en'}));
+      await expect(page.locator('html')).toHaveAttribute('lang','en');
+      await resize(735,550);
+      await shot('narrow-with-messages');
+      assert.deepEqual(errors,[]);
+      console.log('PASS: captured the shared 0.26.0 renderer after item 03 and before any item 04 changes.');
+      return;
+    }
+
+    async function chooseDirectory(directory,key,expectedDefault) {
+      const count = (await requests()).length;
+      await nextFolder(directory);
+      if (key) await folder.press(key);
+      else await folder.click();
+      await expect.poll(async () => (await requests()).length).toBe(count + 1);
+      assert.deepEqual((await requests()).at(-1),{
+        owner:await win.evaluate(window => window.id),title:'选择工作目录',
+        properties:['openDirectory','createDirectory'],defaultPath:expectedDefault,
+      });
+    }
+
+    await chooseScene('chat');
+    await expect(folder).toHaveAccessibleName('选择工作目录 · 本机工作目录 · '+defaultFolder);
+    await prompt.fill('换目录时保留这段草稿。');
+    await prompt.focus();
+    await page.keyboard.press('Shift+Tab');
+    await expect(folder).toBeFocused();
+    const original = await page.evaluate(() => selected().id);
+    await chooseDirectory(null,'Enter',defaultFolder);
+    await expect(folder).toBeFocused();
+    assert.equal(await page.evaluate(() => selected().id),original);
+    await chooseDirectory(projectFolder,'Space',defaultFolder);
+    await expect(folder).toHaveAttribute('title',projectFolder);
+    await chooseDirectory(otherFolder,null,projectFolder);
+    await expect(folder).toHaveAttribute('title',otherFolder);
+    await expect(prompt).toHaveValue('换目录时保留这段草稿。');
+    assert.equal(await page.evaluate(() => selected().id),original);
+    assert.equal(await page.evaluate(async id => {
+      await save(true);
+      return (await window.cognix.loadState()).chats.find(chat => chat.id === id).cwd;
+    },original),otherFolder);
+
+    const projectFallback = path.join(profile,'project-workspaces',projectId);
+    for (const scene of ['chat','work','codex']) {
+      const inProject = scene !== 'chat';
+      await seed(scene,inProject ? projectId : null);
+      const expectedDefault = inProject ? projectFallback : defaultFolder;
+      await expect(folder).toHaveAccessibleName('选择工作目录 · 本机工作目录 · '+expectedDefault);
+      await chooseDirectory(otherFolder,'Enter',expectedDefault);
+      await expect(modal).toContainText(otherFolder);
+      await page.keyboard.press('Escape');
+      await expect(modal).toBeHidden();
+      await expect(folder).toBeFocused();
+      assert.equal(await page.evaluate(() => selected().id),scene+'-history');
+      await expect(folder).toHaveAccessibleName('选择工作目录 · 本机工作目录 · '+expectedDefault);
+      if (scene === 'codex') await shot('codex-with-messages');
+    }
+    await assert.rejects(fs.stat(projectFallback),{code:'ENOENT'});
+
+    await page.locator('#openSideChat').click();
+    await button('打开空白旁聊').click();
+    const sideId = await page.evaluate(() => selected().id);
+    const sideFolder = path.join(profile,'side-chat-workspaces',createHash('sha256').update(sideId).digest('hex'));
+    await expect(folder).toHaveAccessibleName('选择工作目录 · 本机工作目录 · '+sideFolder);
+    await assert.rejects(fs.stat(sideFolder),{code:'ENOENT'});
+    await page.getByRole('button',{name:/返回原对话/}).click();
+    await expect(page.locator('#messages .assistant')).toHaveCount(10);
+    await prompt.fill('继续核对发布产物。');
+    await chooseDirectory(otherFolder,'Enter',projectFallback);
+    await button('带上文字继续').click();
+    await expect(folder).toHaveAttribute('title',otherFolder);
+    await expect(prompt).toHaveValue('继续核对发布产物。');
+    const branchId = await page.evaluate(() => selected().id);
+    assert.notEqual(branchId,'codex-history');
+    assert.equal(await page.evaluate(() => state.chats.find(chat => chat.id === 'codex-history').cwd || ''),'');
+    await expect(page.locator('#messages .assistant').first()).toBeVisible();
+    await expect(page.locator('#currentHarness')).toHaveText('Codex');
+    await expect(page.locator('#pickHarness')).toBeEnabled();
+    await expect(page.locator('#pickModel')).toBeEnabled();
+    await prompt.press('Enter');
+    await expect(form).toHaveAttribute('data-running','true');
+    await expect(folder).toBeDisabled();
+    await expect(folder).toHaveAttribute('title',otherFolder);
+    await expect(page.locator('#pickHarness')).toBeDisabled();
+    await expect(page.locator('#pickModel')).toBeDisabled();
+    const requestCount = (await requests()).length;
+    await folder.evaluate(control => control.click());
+    assert.equal((await requests()).length,requestCount);
+    await expect.poll(async () => fs.readFile(log,'utf8').then(raw => raw.trim(),() => ''),wait).toBeTruthy();
+    const launched = JSON.parse((await fs.readFile(log,'utf8')).trim());
+    assert.equal(launched.cwd,otherFolder);
+    assert.ok(!launched.args.includes('resume') && !launched.args.includes('historical-session'));
+    await shot('codex-running-folder-locked');
+    await fs.writeFile(release,'finish');
+    await expect(page.locator('#messages .assistant .message-content').last()).toHaveText('已核对工作目录。',wait);
+    await expect(folder).toBeEnabled(wait);
+
+    await seed('chat',null);
+    await page.evaluate(() => window.cognix.desktop.update({theme:'dark',language:'en'}));
+    await expect(page.locator('html')).toHaveAttribute('lang','en');
+    await resize(735,550);
+    await shot('narrow-with-messages');
+    await page.evaluate(id => openChat(id),branchId);
+    await page.evaluate(() => window.cognix.desktop.update({fontSize:'extra-large'}));
+    await expect.poll(() => win.evaluate(window => window.webContents.getZoomFactor())).toBe(1.3);
+    await expect(folder).toHaveAccessibleName('Choose working folder · Local working folder · '+otherFolder);
+    const dimensions = await page.evaluate(() => {
+      const rect = id => document.getElementById(id).getBoundingClientRect();
+      const row = document.querySelector('.compose-context');
+      const bounds = row.getBoundingClientRect();
+      const controls = [...row.querySelectorAll('button:not([hidden])')].map(control => control.getBoundingClientRect());
+      const name = document.getElementById('folderName');
+      return {bottom:rect('canvas').bottom - rect('composer').bottom,viewport:innerWidth,
+        rowHeight:bounds.height,atComposer:Math.abs(bounds.bottom - rect('composer').top),
+        oneRow:controls.every(control => control.top === controls[0].top && control.right <= bounds.right),
+        truncated:name.scrollWidth > name.clientWidth,toolsFit:['pickHarness','pickModel','send'].every(id => rect(id).right <= innerWidth)};
+    });
+    assert.ok(dimensions.viewport < 680 && dimensions.oneRow && dimensions.truncated && dimensions.toolsFit,JSON.stringify(dimensions));
+    assert.ok(dimensions.bottom >= 14 && dimensions.bottom <= 18 && dimensions.atComposer <= 1,JSON.stringify(dimensions));
+    await shot('narrow-long-folder-130-percent');
+    await fs.writeFile(path.join(output,'layout.json'),JSON.stringify(dimensions,null,2)+'\n');
+    assert.deepEqual(errors,[]);
+    console.log('PASS: Chat, Work and Codex blank and active conversations; working-folder defaults, select, switch and cancel; keyboard and focus; approved native picker arguments; project and side-chat isolation; branch starts a fresh CLI in the chosen directory; active run locks the control; long names at 130% fit above the docked composer.');
+  } finally {
+    if (app) await app.close();
+    const target = await fs.realpath(profile);
+    if (path.dirname(target) === temp && path.basename(target).startsWith('cognix-composer-folder-')) {
+      await fs.rm(target,{recursive:true,force:true,maxRetries:5});
+    }
+  }
+}
+
+verify().catch(error => {console.error(error);process.exitCode = 1;});

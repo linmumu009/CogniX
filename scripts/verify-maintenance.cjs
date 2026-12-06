@@ -44,7 +44,6 @@ async function verify() {
     });
     await win.evaluate(()=>{navigator.clipboard.writeText=async text=>{window.copiedMaintenanceReport=text;};});
     await win.locator('#desktopSettings').click();await win.locator('#preference-category-support').click();
-    await win.locator('#preferencesMaintenance').click();
     await expect(win.locator('#clientVersion')).toContainText('CogniX '+version);
     await expect(win.locator('#copyDiagnostics')).toBeDisabled();
     await win.locator('#previewDiagnostics').click();
@@ -69,13 +68,14 @@ async function verify() {
     await expect(win.getByLabel('API 密钥',{exact:true})).toHaveValue('');
     await button('返回').click();
     await expect(win.locator('#repairConnection')).toHaveValue(id);
+    await expect(win.locator('#repairEdit')).toBeFocused();
     await win.locator('#repairHarness').selectOption('codex');
     await win.locator('#repairTest').click();
     await expect(modal).toContainText('所选模型已返回测试回复。',{timeout:65000});
     await win.locator('#previewDiagnostics').click();await expect(report).toHaveValue(/单次推理测试 · codex · 自定义连接 · 成功/,{timeout:45000});
     assert.equal(gateway.requests.length,1);
     await win.evaluate(()=>window.cognix.desktop.update({language:'en'}));
-    await expect(modal).toContainText('Help and diagnostics');
+    await expect(modal.getByRole('heading',{name:'App maintenance',exact:true})).toBeVisible();
     await expect(report).toHaveValue(/Model test · codex · Custom connection · OK/);
     await expect(win.locator('#repairConnection')).toHaveValue(id);
     assert.deepEqual(errors,[]);

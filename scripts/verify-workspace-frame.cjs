@@ -257,7 +257,8 @@ async function verify() {
     await main.locator('#pref-fontSize').selectOption('extra-large');
     await expect.poll(() => onNative(app,main,win => win.webContents.getZoomFactor())).toBe(1.3);
     await main.keyboard.press('Escape');
-    await expect(main.locator('#folderName')).toHaveCSS('clip-path','inset(50%)');
+    await expect(main.locator('#workspaceHeader #pickFolder')).toHaveCount(0);
+    await expect(main.locator('.compose-context #folderName')).toBeVisible();
     await expect(main.locator('#openCommands')).toBeVisible();
     const outsideCaption = await main.locator('#newTab').evaluate(node =>
       node.getBoundingClientRect().right < navigator.windowControlsOverlay.getTitlebarAreaRect().width);

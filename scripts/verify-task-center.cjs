@@ -1,4 +1,5 @@
 'use strict';
+const {revealSidebarActions} = require('./sidebar-actions-fixture.cjs');
 const fs = require('node:fs/promises');
 const os = require('node:os');
 const path = require('node:path');
@@ -71,6 +72,7 @@ async function verify() {
     await page.evaluate(data => window.cognix.providers.save(data),{
       id:'v17-local',name:'本机验收连接',protocol:'openai-responses',baseUrl:gateway.baseUrl,apiKey:gateway.apiKey,
       models:[{id:gateway.model,name:gateway.model}]});
+    await revealSidebarActions(page);
     await page.locator('#openTasks').click();
     await expect(task()).toBeVisible();
     if (!baseline) {

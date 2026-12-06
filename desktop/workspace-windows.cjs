@@ -10,8 +10,8 @@ const compactReach = 24;
 // Each workspace has its own renderer and selection. Quick Chat and Mini
 // share one renderer so switching presentation never restarts a turn.
 class WorkspaceWindows {
-  constructor({BrowserWindow,screen,preload,url,settingsFile,canHideMain,ownsRun,onCrash,onClose,onQuit,onHide,onStartup,platform = process.platform}) {
-    Object.assign(this,{BrowserWindow,screen,preload,url,canHideMain,ownsRun,onCrash,onClose,onQuit,onHide,onStartup,platform});
+  constructor({BrowserWindow,screen,preload,url,settingsFile,canHideMain,ownsRun,onCrash,onClose,onQuit,onHide,onStartup,onFocus,platform = process.platform}) {
+    Object.assign(this,{BrowserWindow,screen,preload,url,canHideMain,ownsRun,onCrash,onClose,onQuit,onHide,onStartup,onFocus,platform});
     this.file = new JsonFile(settingsFile);
     this.entries = new Map();
     this.view = {};
@@ -25,6 +25,10 @@ class WorkspaceWindows {
   record(contents) { return this.entries.get(contents?.id); }
   byKey(key) { return [...this.entries.values()].find(item => item.key === key); }
   all() { return [...this.entries.values()]; }
+  isReading(chatId) {
+    return this.all().some(({selected,ready,win}) => selected === chatId && ready && !win.isDestroyed() &&
+      win.isVisible() && !win.isMinimized() && win.isFocused());
+  }
 
   select(entry, id) {
     if (typeof id !== 'string' || !id || id.length > 200 || /[\x00-\x1f]/.test(id)) return;
@@ -52,6 +56,7 @@ class WorkspaceWindows {
     if (entry.preserveVisibility) entry.pendingShow = false;
     this.present(entry);
     entry.preserveVisibility = false;
+    if (this.onFocus && entry.win.isFocused()) this.onFocus(entry);
     // A peer may have saved a turn between this renderer's first read and
     // subscription. Pull the current snapshot before handling new navigation.
     entry.win.webContents.send('state:changed');
@@ -179,6 +184,7 @@ class WorkspaceWindows {
     win.on('show',checkPin);
     win.on('restore',checkPin);
     win.on('blur',checkPin);
+    win.on('focus',() => {if (entry.ready) this.onFocus?.(entry);});
     if (compact && this.screen) {
       win.on('moved',() => this.detectCompactDock(entry));
       win.on('resized',() => {

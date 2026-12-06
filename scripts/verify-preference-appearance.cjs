@@ -1,4 +1,5 @@
 'use strict';
+const {revealSidebarActions} = require('./sidebar-actions-fixture.cjs');
 
 const assert = require('node:assert/strict');
 const fs = require('node:fs/promises');
@@ -269,6 +270,7 @@ async function check() {
     assert.ok(parseFloat(await paint(main.locator('#toggleSidebar'),'transitionDuration')) < 0.01);
     await main.keyboard.press('Shift+F6');
     await screenshot(app,main,'dark-high-contrast');
+    await revealSidebarActions(main);
     for (const [entry,selector] of [
       ['#openLibrary','#libraryHeading'],['#openProjects','#projectPicker'],['#openTasks','#taskTitle'],
       ['#desktopSettings','#modalTitle'],['#openWorkbench','#workbenchPath'],

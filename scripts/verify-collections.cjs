@@ -1,4 +1,5 @@
 'use strict';
+const {revealSidebarActions} = require('./sidebar-actions-fixture.cjs');
 
 const assert = require('node:assert/strict');
 const fs = require('node:fs/promises');
@@ -146,6 +147,7 @@ async function verify() {
       await page.keyboard.press('Escape');
     }
     await page.keyboard.press('Escape');
+    await revealSidebarActions(page);
     await page.locator('#openLibrary').click();
     await expect(library.getByText('A 巡检清单.txt',{exact:true})).toBeVisible();
     await shot('library');

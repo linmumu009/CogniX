@@ -29,7 +29,6 @@ async function verify() {
   async function openPrivacy(page) {
     await page.locator('#desktopSettings').click();
     await page.locator('#preference-category-data').click();
-    await page.locator('#preferencesPrivacy').click();
     await expect(page.locator('#privacyStoragePath')).toHaveText(profile);
   }
   async function attachMemory() {
@@ -89,13 +88,15 @@ async function verify() {
     const catalog=await win.evaluate(() => window.cognix.projectsList());
     assert.equal(catalog.personalMemory,'');assert.equal(catalog.projects[0].memory,'');
     assert.equal(catalog.projects[0].instructions,'KEEP_INSTRUCTIONS_17');
+    await button(peer,'返回隐私与数据').click();
+    await expect(peer.locator('#privacyMemories')).toBeFocused();
     await peer.locator('#closeModal').click();
     await peer.locator('#desktopSettings').click();await peer.locator('#preference-category-input').click();
     await peer.locator('#pref-language').selectOption('en');
     await peer.locator('#preference-category-data').click();
-    await peer.locator('#preferencesPrivacy').click();
-    await expect(peer.locator('#modalTitle')).toHaveText('Privacy and data');
-    await expect(peer.getByRole('checkbox',{name:'Use saved memories',exact:true})).not.toBeChecked();
+    await expect(peer.locator('#modalTitle')).toHaveText('Desktop settings');
+    await expect(peer.getByRole('heading',{name:'Privacy and data',exact:true})).toBeVisible();
+    await expect(peer.getByRole('switch',{name:'Use saved memories',exact:true})).not.toBeChecked();
     await app.close();app=null;await start();
     await openPrivacy(win);
     await expect(win.locator('#privacy-memoryEnabled')).not.toBeChecked();

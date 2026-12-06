@@ -189,7 +189,8 @@ function applyWindowPreferences(entry,settings) {
 }
 function applyDesktopPreferences(settings) {
   electron.nativeTheme.themeSource = settings.theme;
-  browser?.setAppearance({theme:settings.theme,contrast:settings.contrast,motion:settings.motion,zoom:fontZoom[settings.fontSize] || 1});
+  browser?.setAppearance({theme:settings.theme,contrast:settings.contrast,motion:settings.motion,
+    fontPreset:settings.fontPreset,zoom:fontZoom[settings.fontSize] || 1});
   for (const entry of windows.all()) if (entry.ready) applyWindowPreferences(entry,settings);
 }
 function scheduleAllowed() {
@@ -455,7 +456,9 @@ function installHandlers() {
   });
   handle('image:load', attachment => state.loadImage(attachment));
   withWindow('state:commit', async (entry, patch) => {
-    const snapshot = await shared.commit(privacy.historyPatch(patch,entry.id),{source:entry.id,primary:entry.key === 'main'});
+    const snapshot = await shared.commit(privacy.historyPatch(patch,entry.id),{
+      source:entry.id,primary:entry.key === 'main',isReading:chatId => windows.isReading(chatId),
+    });
     await scheduleHost.observe(snapshot);
     for (const edit of patch?.edits || []) {
       if (edit.remove && !snapshot.chats.some(c => c.id === edit.id)) reviews.dropChat(edit.id);
@@ -517,9 +520,15 @@ function installHandlers() {
     if (!settings.tray && !windows.all().some(entry => entry.win.isVisible())) windows.show('main');
     return settings;
   });
-  withWindow('folder:choose', async ({win}) => {
+  handle('folder:current', context => projects.workingDirectory(context,workspace).directory);
+  withWindow('folder:choose', async ({win}, context) => {
+    let defaultPath;
+    if (context) {
+      try {defaultPath = projects.workingDirectory(context,workspace).directory;} catch {}
+    }
     const {canceled, filePaths} = await dialog.showOpenDialog(win, {
       title:shellText('选择工作目录','Choose working directory'), properties:['openDirectory', 'createDirectory'],
+      ...(defaultPath && {defaultPath}),
     });
     if (canceled || !filePaths.length) return null;
     const folder = await fs.realpath(filePaths[0]);
@@ -652,8 +661,7 @@ function installHandlers() {
     const notify = async reason => {
       const snapshot = await shared.read();
       const chat = snapshot.chats.find(chat => chat.id === request.chatId);
-      if (!chat || windows.exiting || windows.all().some(view =>
-        view.win.isFocused() && view.selected === request.chatId)) return;
+      if (!chat || windows.exiting || windows.isReading(request.chatId)) return;
       system.notify(chat.id,chat.title,reason);
     };
     if (windows.exiting || shared.wasCancelled(request.runId)) {emit({type:'cancelled'}); return;}
@@ -850,10 +858,20 @@ async function moveWorkspaceTab(sender,action) {
   } finally {sender.tabMoving = false;}
 }
 
+function readSelectedChat(entry) {
+  const isReading = id => !windows.exiting && windows.isReading(id);
+  if (entry.selected && isReading(entry.selected))
+    void shared.markRead(entry.selected,isReading).catch(error => console.warn('Could not mark chat as read:',error.message));
+}
+
 async function desktopAction(action, sender) {
   if (!action || typeof action.type !== 'string') throw new Error('桌面入口无效。');
   if (windows.exiting) return;
-  if (sender && action.type === 'selected') return windows.select(sender,action.chatId);
+  if (sender && action.type === 'selected') {
+    const saved = windows.select(sender,action.chatId);
+    if (sender.selected === action.chatId) readSelectedChat(sender);
+    return saved;
+  }
   if (sender?.key === 'quick' && action.type === 'compactDock' && ['left','right'].includes(action.side))
     return windows.placeCompact(sender,action.side);
   if (sender && ['detachTab','dockTab'].includes(action.type)) return moveWorkspaceTab(sender,action);
@@ -960,6 +978,7 @@ if (!app.requestSingleInstanceLock({launchArgs})) {
       settingsFile:path.join(data,'desktop-views.json'),
       canHideMain:() => Boolean(system.tray),
       onStartup:entry => updateCaption(entry,system.settings()),
+      onFocus:readSelectedChat,
       ownsRun:id => shared.hasOwner(id) || [...runs.values()].some(turn => turn.owner === id) ||
         [...(scheduleHost?.deliveries.values() || [])].some(item => item.owner === id),
       onHide:entry => {

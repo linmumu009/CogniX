@@ -129,7 +129,7 @@ class ProjectStore {
     catch {throw new Error('无法访问项目工作目录，请在项目设置中重新选择。');}
   }
 
-  async runDirectory({id, projectId, cwd, sideChat}, workspace) {
+  workingDirectory({id, projectId, cwd, sideChat}, workspace) {
     if (projectId != null) {
       // Only IDs minted at project creation may become a directory component.
       if (typeof projectId !== 'string' ||
@@ -138,8 +138,7 @@ class ProjectStore {
         throw new Error('项目不存在，请重新选择。');
       }
       if (!cwd) {
-        const root = await makeLocalDirectory(path.join(path.dirname(workspace), 'project-workspaces'));
-        return makeLocalDirectory(path.join(root, projectId));
+        return {directory:path.join(path.dirname(workspace),'project-workspaces',projectId), managed:true};
       }
     }
     if (cwd && (projectId != null || cwd !== workspace) && !this.approvedDirectories.has(cwd)) {
@@ -147,10 +146,16 @@ class ProjectStore {
     }
     if (!cwd && sideChat) {
       const name = createHash('sha256').update(identifier(id)).digest('hex');
-      const root = await makeLocalDirectory(path.join(path.dirname(workspace),'side-chat-workspaces'));
-      return makeLocalDirectory(path.join(root,name));
+      return {directory:path.join(path.dirname(workspace),'side-chat-workspaces',name), managed:true};
     }
-    return checkDirectory(cwd || workspace);
+    return {directory:cwd || workspace, managed:false};
+  }
+
+  async runDirectory(context, workspace) {
+    const {directory,managed} = this.workingDirectory(context,workspace);
+    if (!managed) return checkDirectory(directory);
+    await makeLocalDirectory(path.dirname(directory));
+    return makeLocalDirectory(directory);
   }
 
   saveProject(db, op, current) {

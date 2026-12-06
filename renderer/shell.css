@@ -116,6 +116,8 @@ body {overflow: hidden}
   width: 250px;
   padding: 12px 10px 8px;
   border-inline-end: 1px solid var(--work-sidebar-line);
+  overflow-y: auto;
+  scrollbar-width: thin;
   scrollbar-color: var(--line) transparent;
 }
 #sidebar .brand {
@@ -152,8 +154,23 @@ body {overflow: hidden}
 }
 /* A press is momentary. A selected control keeps its marker when the pointer moves away. */
 #sceneNav button:active, #sidebar :is(.new-chat,.nav-action,.session-menu):active {background: var(--work-pressed)}
-.sidebar-set + .sidebar-set {margin-top: 7px; border-top: 1px solid var(--work-sidebar-line); padding-top: 7px}
-.sidebar-actions {min-height: 77px; overflow-y: auto; scrollbar-width: thin; padding: 2px}
+.sidebar-actions {flex: none; padding: 2px}
+#toggleSidebarTools {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  margin: 2px auto;
+  padding: 0;
+  border: 1px solid var(--work-sidebar-line);
+  border-radius: 50%;
+  background: var(--work-quiet);
+  color: var(--side-text);
+}
+#toggleSidebarTools:hover {background: var(--work-hover)}
+#toggleSidebarTools:active {background: var(--work-pressed)}
+#toggleSidebarTools svg {width: 16px; height: 16px}
+#toggleSidebarTools[aria-expanded=true] svg {transform: rotate(180deg)}
 #sidebar :is(.new-chat,.nav-action) {
   min-height: 31px;
   gap: 9px;
@@ -161,8 +178,9 @@ body {overflow: hidden}
   color: var(--side-text);
   border-radius: var(--control-radius);
   font-size: var(--type-control);
+  line-height: 1.4;
 }
-#sidebar .new-chat {margin-bottom: 1px; background: var(--work-selected)}
+#sidebar .new-chat {margin-bottom: 1px; background: var(--work-selected); font-weight: 550}
 #sidebar :is(.new-chat,.nav-action):enabled:hover:not(:active), #sidebar .session-row:hover {background: var(--work-hover)}
 #sidebar .nav-action span {overflow: hidden; text-overflow: ellipsis; white-space: nowrap}
 #sidebar .nav-action kbd {
@@ -218,10 +236,10 @@ body {overflow: hidden}
 #pageTitle {min-width: 0}
 .header-divider {background: var(--line)}
 .chat-header-actions {flex: none; gap: 4px; max-width: 65%}
-:root :is(.icon-btn,.compact-action,.folder-btn) {color: var(--muted); border-radius: var(--control-radius)}
-#main :is(.compact-action,.folder-btn) {background-color: transparent; border-color: transparent}
-#main :is(.compact-action,.folder-btn):enabled:hover {background-color: var(--work-hover)}
-#main :is(.compact-action,.folder-btn):enabled:active {background-color: var(--work-pressed)}
+:root :is(.icon-btn,.compact-action) {color: var(--muted); border-radius: var(--control-radius)}
+#main .compact-action {background-color: transparent; border-color: transparent}
+#main .compact-action:enabled:hover {background-color: var(--work-hover)}
+#main .compact-action:enabled:active {background-color: var(--work-pressed)}
 svg.cognix-icon {width: var(--icon-size); height: var(--icon-size); flex: none}
 #windowTabs {background: var(--work-quiet); border-color: var(--line)}
 .workspace-tab:not(.chosen), .tab-close {color: var(--muted)}
@@ -461,12 +479,12 @@ button.provider-row[aria-pressed=true] {box-shadow: inset 3px 0 var(--teal)}
 .preference-select {max-width: 62%; min-width: 0}
 
 /* Use physical feedback only on controls that can be activated. */
-:root :is(.icon-btn,.message-action,.context-link,.tool-pill,.dialog-btn,.compact-action,.folder-btn,
+:root :is(.icon-btn,.message-action,.context-link,.tool-pill,.dialog-btn,.compact-action,
   button.provider-row,.session-search-result,.dialog-option,.model-choice,.login-btn,.preference-nav-item):enabled:hover {
   background-color: var(--work-hover);
   color: var(--ink);
 }
-:root :is(.icon-btn,.message-action,.context-link,.tool-pill,.dialog-btn,.compact-action,.folder-btn,
+:root :is(.icon-btn,.message-action,.context-link,.tool-pill,.dialog-btn,.compact-action,
   button.provider-row,.session-search-result,.dialog-option,.model-choice,.login-btn,.preference-nav-item):enabled:active {
   background-color: var(--work-pressed);
 }
@@ -488,7 +506,7 @@ button.provider-row[aria-pressed=true] {box-shadow: inset 3px 0 var(--teal)}
 }
 :root .nav-arrows .icon-btn:disabled {background: transparent}
 :root[data-reduced-motion=false]:not([data-high-contrast=true]) :is(.icon-btn,.tool-pill,.nav-action,.dialog-btn,.preference-nav-item,.modal-input,
-  .preference-select,.folder-btn,button.provider-row,#sceneNav button,#send) {
+  .preference-select,.compose-context-action,button.provider-row,#sceneNav button,#send) {
   transition: background-color 120ms ease-out, border-color 120ms ease-out, color 120ms ease-out;
 }
 
@@ -502,13 +520,10 @@ button.provider-row[aria-pressed=true] {box-shadow: inset 3px 0 var(--teal)}
   #main > header {padding-inline: 9px; gap: 4px}
   #main .page-title {gap: 3px}
   .chat-header-actions {gap: 2px}
-  .chat-header-actions .folder-btn {padding-inline: 6px}
-  .chat-header-actions #folderName, #archivedChat > button {text-overflow: ellipsis}
+  #archivedChat > button {text-overflow: ellipsis}
   .compose-area {padding-bottom: 11px}
 }
 @media (max-width: 480px) {
-  #main .chat-header-actions .folder-btn {font-size: 0; padding-inline: 5px}
-  #folderName {position: absolute; width: 1px; height: 1px; clip-path: inset(50%)}
   #main > header .icon-btn {width: 27px}
   .page-title .header-divider {display: none}
   .desktop-preferences {display: block}

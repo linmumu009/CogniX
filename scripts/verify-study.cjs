@@ -1,4 +1,5 @@
 'use strict';
+const {revealSidebarActions} = require('./sidebar-actions-fixture.cjs');
 
 const assert = require('node:assert/strict');
 const http = require('node:http');
@@ -128,6 +129,7 @@ async function verify() {
   const press = name => dialog().getByRole('button',{name,exact:true}).click();
   const round = id => win.evaluate(id => window.cognix.study.open('flashcards',id),id);
   async function openDeck() {
+    await revealSidebarActions(win);
     await win.locator('#openLibrary').click();
     await win.locator('#libraryDialog').getByRole('button',{name:'练习闪卡'}).click();
     await expect(dialog()).toBeVisible();
@@ -299,8 +301,8 @@ async function verify() {
       await win.evaluate(() => window.cognix.desktop.update({theme:'dark',fontSize:'extra-large'}));
       await viewport(748,580,1.3);
       await expect(win.locator('html')).toHaveAttribute('data-color-theme','dark');
-      if (!await win.locator('#openLibrary').isVisible()) await win.locator('#toggleSidebar').press('Enter');
     }
+    await revealSidebarActions(win);
     await win.locator('#openLibrary').click();
     await win.locator('#libraryDialog').getByRole('button',{name:'继续测验'}).click();
     await expect(quiz()).toContainText('第 3 / 3 题');

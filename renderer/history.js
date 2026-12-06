@@ -239,15 +239,17 @@
     open.append(copy);
     const labels = [];
     const running = chat.messages.findLast(m => m.status === 'pending');
+    const waiting = running && window.CognixTasks?.waiting(running).length;
     if (running) {
-      const status = window.CognixTasks?.waiting(running).length ? uiText('待处理') : uiText('运行中');
-      copy.append(element('small','session-task',status)); labels.push(status);
+      const status = waiting ? uiText('待处理') : uiText('运行中');
+      if (waiting) copy.append(element('small','session-task',status));
+      labels.push(status);
     }
     if (chat.pinned) {
       if (projectChild) open.append(CognixIcon('pin'));
       labels.push(uiText('已置顶'));
     }
-    if (chat.unread) {row.classList.add('unread'); open.append(element('i','session-unread')); labels.push(uiText('未读'));}
+    if (!running && chat.unread) {row.classList.add('unread'); labels.push(uiText('未读'));}
     if (chat.group) {
       copy.append(element('small','session-group',chat.group));
       labels.push(uiText('分组','Group')+' · '+chat.group);
@@ -286,6 +288,13 @@
       for (const target of $('sessions').querySelectorAll('[data-drop-ready]')) target.removeAttribute('data-drop-ready');
       renderSidebar();
     };
+    if (running || chat.unread) {
+      const indicator = element('span','session-indicator');
+      indicator.setAttribute('aria-hidden','true');
+      indicator.dataset.status = waiting ? 'waiting' : running ? 'running' : 'unread';
+      indicator.append(waiting ? CognixIcon('alert') : element('span',running ? 'session-spinner' : 'session-unread'));
+      open.append(indicator);
+    }
     row.append(open,menu);
     return row;
   }

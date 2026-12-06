@@ -28,6 +28,95 @@
 .approval-option {display: grid; gap: 3px; text-align: start; white-space: normal}
 .approval-option small {display: block; color: var(--muted); font-size: 12px; font-weight: 400; line-height: 1.4}
 .approval-option[aria-pressed=true] {background: var(--work-hover); font-weight: 650}
+
+.composer-approvals {
+  margin: 0 0 9px;
+  padding: 8px 10px;
+  border: 1px solid color-mix(in srgb, var(--line), var(--warning-fg,#774f15) 28%);
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--composer-surface), var(--warning-bg,#fbefdc) 45%);
+}
+.composer-approvals-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+}
+.composer-approvals-header h2 {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  color: var(--warning-fg,#774f15);
+  font-size: .93rem;
+  font-weight: 650;
+}
+.composer-approvals-header i {display: inline-flex}
+.composer-approvals-header svg {width: 16px; height: 16px}
+#composerApprovalCards:has(.composer-approval-card:nth-child(2)) {
+  max-height: min(18rem, 39dvh);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-color: var(--line) transparent;
+  padding: 3px;
+  margin: 0 -3px -3px;
+}
+.composer-approval-card {padding-top: 4px; min-width: 0}
+.composer-approval-card + .composer-approval-card {
+  margin-top: 7px;
+  padding-top: 7px;
+  border-top: 1px solid var(--line);
+}
+.composer-approval-title {
+  margin: 0 0 3px;
+  font-size: 1rem;
+  font-weight: 660;
+  overflow-wrap: anywhere;
+}
+.composer-approval-preview,
+.composer-approval-detail {
+  margin: 0;
+  min-width: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-size: .89rem;
+  line-height: 1.4;
+}
+.composer-approval-preview {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  color: var(--ink);
+}
+.composer-approval-detail {
+  max-height: min(10rem, 22dvh);
+  margin-top: 6px;
+  overflow: auto;
+  padding: 7px 9px;
+  border: 1px solid var(--line);
+  border-radius: var(--control-radius);
+  background: var(--work-field);
+  scrollbar-color: var(--line) transparent;
+}
+.composer-approval-tools,
+.composer-approval-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+}
+.composer-approval-tools {justify-content: space-between; margin-top: 5px}
+.composer-approval-actions {justify-content: end; margin-inline-start: auto}
+.composer-approval-actions .dialog-btn {min-height: 30px; padding: 4px 10px}
+.composer-approval-actions [aria-disabled=true] {opacity: .58; cursor: wait}
+.composer-approvals .context-link {min-height: 28px; padding: 2px 5px}
+.composer-approval-tools [aria-expanded=true] {text-decoration: underline}
+.composer-approval-scope,
+.composer-approval-feedback {margin: 5px 0 0; color: var(--muted); font-size: .89rem}
+.composer-approval-feedback {color: var(--danger-fg)}
+
 @container (max-width: 480px) {
   #composerApproval {justify-content: center; padding: 0 3px}
   #composerApproval span {display: none}

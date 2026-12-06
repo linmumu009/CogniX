@@ -1,6 +1,3 @@
-#researchOptions {flex-shrink: 0; color: var(--muted)}
-#researchOptions i svg {width: 15px; height: 15px}
-#researchOptions[data-active=true] {color: var(--teal); background: var(--surface)}
 .research-settings {display: grid; gap: 12px}
 .research-setting {display: grid; gap: 5px}
 .research-setting > select {width: 100%; min-width: 0}
@@ -75,8 +72,4 @@
   .research-columns:has(.research-evidence) {grid-template-columns: minmax(0, 1fr)}
   .research-summary .research-jump {display: inline-flex; align-items: center; gap: 4px; margin-top: 8px}
   .research-evidence {position: static; max-height: none; margin-top: 2px; scroll-margin-top: 64px}
-}
-@media (max-width: 560px) {
-  #researchOptions span {display: none}
-  #researchOptions[data-active=true] {box-shadow: inset 0 -2px var(--teal)}
 }

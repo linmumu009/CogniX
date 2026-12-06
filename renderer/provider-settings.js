@@ -27,27 +27,48 @@ function availableModelDefaults(choice) {
     ? {...choice,model:'',providerId:'',providerRevision:'',reasoningEffort:''} : choice;
 }
 
+function modelDetails(harness,id,model) {
+  const row=chatConnection(id);
+  const installed=availability.get(harness);
+  const info=id ? enabledModels(row).find(m=>m.id===model) : installed?.modelCapabilities?.[model];
+  const levels=model && (!id || info) ? CognixModelCapabilities.available(harness,info,row?.protocol,{
+    model,version:installed?.version,baseUrl:row?.baseUrl,connected:Boolean(id),
+  }) : [];
+  return {row,info,levels};
+}
+
 function modelControls() {
   const container=element('div','model-limits');
-  const input=element('select','modal-input');
+  const input=element('select','modal-input model-effort');
+  const field=providerField(uiText('思考强度','Reasoning effort'),input);
   const limits=element('p','modal-note');
-  container.append(providerField(uiText('推理强度','Reasoning effort'),input),limits);
-  let target='';
+  container.append(field,limits);
+  const captions={
+    none:uiText('关闭','Off'),off:uiText('关闭','Off'),minimal:uiText('最低','Minimal'),
+    low:uiText('低','Low'),medium:uiText('中','Medium'),high:uiText('高','High'),
+    xhigh:uiText('极高','Extra high'),max:uiText('最高','Maximum'),
+  };
+  let target='',pending='',refresh;
   function update(harness,id,model,preferred='') {
-    const row=chatConnection(id);
-    const info=id ? row?.models.find(m => m.id===model) : availability.get(harness)?.modelCapabilities?.[model];
-    const levels=CognixModelCapabilities.available(harness,info,row?.protocol);
-    const next=JSON.stringify([harness,id,model]);
-    const keep=next===target ? input.value : preferred;
+    const {row,info,levels}=modelDetails(harness,id,model);
+    const next=JSON.stringify([harness,id,row?.revision,model]);
+    const keep=next===target ? input.value || pending : preferred;
     target=next;
-    input.replaceChildren(optionFor('',uiText('沿用智能体默认值','Harness default')),...levels.map(x=>optionFor(x,x)));
+    pending=availability.has(harness) ? '' : keep;
+    refresh=()=>update(harness,id,model);
+    input.replaceChildren(optionFor('',uiText('沿用智能体默认值','Harness default')),...levels.map(x=>optionFor(x,captions[x])));
     input.value=levels.includes(keep) ? keep : '';
-    input.disabled=!levels.length;
-    const unknown=uiText('未知','Unknown');
-    limits.textContent=uiText('输入上限','Input limit')+' '+(info?.maxInputTokens?.toLocaleString() || unknown)+
-      ' · '+uiText('上下文窗口','Context window')+' '+(info?.contextWindow?.toLocaleString() || unknown)+' (tokens)';
+    field.hidden=input.disabled=!levels.length;
+    limits.textContent=[
+      info?.maxInputTokens && uiText('输入上限','Input limit')+' '+info.maxInputTokens.toLocaleString(),
+      info?.contextWindow && uiText('上下文窗口','Context window')+' '+info.contextWindow.toLocaleString(),
+    ].filter(Boolean).join(' · ');
+    limits.hidden=!limits.textContent;
+    if (!limits.hidden) limits.textContent+=' (tokens)';
+    container.hidden=field.hidden && limits.hidden;
     return input.value;
   }
+  container.addEventListener('cognix:harness-catalog',()=>refresh?.());
   return {container,update,input};
 }
 

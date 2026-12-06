@@ -667,12 +667,13 @@ function installHandlers() {
     if (windows.exiting || shared.wasCancelled(request.runId)) {emit({type:'cancelled'}); return;}
     let cancelled = false;
     let stepInputs;
+    let initialReplyId;
     const starting = (async () => {
       const chat = (await shared.read()).chats.find(item => item.id === request.chatId);
+      initialReplyId = chat?.messages.find(m => m.pendingRunId === request.runId && m.status === 'pending')?.id;
       if (request.harness === 'stepcode') {
-        const reply = chat?.messages.find(m => m.pendingRunId === request.runId && m.status === 'pending');
-        if (!reply) throw new Error('未找到需要运行的 Step Code 回答。');
-        stepInputs = new StepInputs(shared,request,shared.leases.get(request.chatId),reply.id);
+        if (!initialReplyId) throw new Error('未找到需要运行的 Step Code 回答。');
+        stepInputs = new StepInputs(shared,request,shared.leases.get(request.chatId),initialReplyId);
       }
       const cwd = await projects.runDirectory(chat?.sideChat ? chat : request, workspace);
       extensions.checkStart(request,cwd);
@@ -781,9 +782,11 @@ function installHandlers() {
         if (stepInputs?.lease.nativeQueue) {
           stepInputs.check(action.replyId);
           if (['steer','follow_up'].includes(action.type)) return stepInputs.submit(action,op => turn.control(op));
-        } else if (action.type === 'respond' && stepInputs) {
-          stepInputs.check(action.replyId);
-        } else if (action.type === 'follow_up' || action.images?.length || action.decision === 'cancel')
+        } else if (action.type === 'respond') {
+          if (stepInputs) stepInputs.check(action.replyId);
+          else if (action.replyId !== initialReplyId || !initialReplyId || action.decision === 'cancel')
+            throw new Error('此请求已过期或不支持所选操作。');
+        } else if (action.type === 'follow_up' || action.images?.length)
           throw new Error('当前运行不支持此原生输入。');
         await turn.control(action);
         if (action.type === 'steer') emit({type:'steered',text:action.text});
@@ -811,7 +814,7 @@ function installHandlers() {
       return run.control({type:action.type,text:action.text.trim(),replyId:action.replyId,images:action.images});
     }
     if (action?.type !== 'respond' || typeof action.requestId !== 'string' ||
-        !['allow','deny','answer','cancel'].includes(action.decision)) throw new Error('任务答复无效。');
+        !['allow','deny','allowSession','answer','cancel'].includes(action.decision)) throw new Error('任务答复无效。');
     return run.control({type:'respond',requestId:action.requestId,replyId:action.replyId,decision:action.decision,answers:action.answers});
   });
   handle('run:cancel', (runId,replyId) => {

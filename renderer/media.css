@@ -1,5 +1,3 @@
-#openMedia {color:var(--muted); flex-shrink:0}
-#openMedia svg {width:16px;height:16px}
 .media-menu-item {display:flex;align-items:center;gap:10px;min-height:37px}
 .media-menu-item svg {width:17px;height:17px;color:var(--teal);flex:none}
 .media-connection-fields,.media-devices {

@@ -351,27 +351,27 @@ svg.cognix-icon {width: var(--icon-size); height: var(--icon-size); flex: none}
 #pickModel[data-missing=true] {color: var(--danger-fg, #8d4228)}
 #pickModel[data-missing=true]::before {content: ''; width: 5px; height: 5px; border-radius: 100%; background: currentColor; flex: none}
 .compose-actions {display: flex; align-items: center; justify-self: end; gap: 3px}
-.compose-actions :is(.icon-btn,.tool-pill) {height: 30px; min-width: 30px}
+.compose-actions .icon-btn {width: 30px; height: 30px}
+.compose-actions .icon-btn svg {width: 20px; height: 20px}
 .attach-btn {flex: none; border-color: var(--line); background: var(--work-quiet)}
 #composer button[aria-expanded=true] {background: var(--work-selected); color: var(--ink)}
 #composer button[aria-expanded=true]:enabled:hover {background: var(--work-hover)}
 #composer button[aria-expanded=true]:enabled:active,
 :root:not([data-high-contrast=true]) #composer .attach-btn:enabled:active {background: var(--work-pressed)}
-#openMedia {gap: 5px}
-#researchOptions[data-active=true] {background: var(--work-selected); color: var(--ink)}
-#researchOptions:enabled:active {background: var(--work-pressed)}
-#researchLabel {max-width: 15ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap}
+#researchOptions[data-active=true] {box-shadow: inset 0 -2px currentColor}
+#researchOptions[data-active=true]:enabled {background: var(--work-selected); color: var(--ink)}
+#researchOptions[data-active=true]:enabled:hover {background: var(--work-hover)}
+#researchOptions[data-active=true]:enabled:active {background: var(--work-pressed)}
 #composer[data-running=true] .compose-route {background: transparent}
 #composer #send {margin-inline-start: 4px; width: 34px; height: 34px; border-radius: 10px}
 #composer #send:disabled {background: var(--work-disabled-fill); color: var(--work-disabled-text)}
-@container (max-width: 620px) {
-  #researchLabel, #openMedia span {display: none}
-  #researchOptions, #openMedia {width: 30px; justify-content: center; padding: 0}
+@media (any-pointer: coarse) {
+  .compose-actions .icon-btn {width: 44px; height: 44px}
 }
 @container (max-width: 360px) {
   .compose-tools {gap: 3px}
   .compose-actions {gap: 1px}
-  .compose-actions :is(.icon-btn,.tool-pill), .attach-btn {width: 27px; min-width: 27px}
+  .attach-btn {width: 27px; min-width: 27px}
   .compose-route .tool-pill {gap: 3px; padding-inline: 4px}
   #pickHarness .provider-mark {width: 16px; height: 16px; border-radius: 4px; font-size: 10px}
 }

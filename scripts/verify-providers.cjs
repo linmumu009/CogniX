@@ -158,8 +158,8 @@ async function verify() {
     await button('返回').click(); await expect(win.locator('#preferencesProviders')).toBeFocused();
     await win.locator('#closeModal').click();await choose('fixture-a');
     await expect(win.locator('.model-limits')).toContainText('32,000');
-    await field('推理强度').selectOption('low');
-    await win.getByRole('checkbox',{name:'设为 Codex 新对话的默认模型'}).check();
+    await field('思考强度').selectOption('low');
+    await win.getByRole('checkbox',{name:'用于 Codex 的新对话'}).check();
     await button('测试模型').click();
     await expect(win.locator('.connection-status')).toContainText('已收到模型回复',{timeout:60000});
     await button('应用').click();
@@ -237,7 +237,7 @@ async function verify() {
     assert.equal(again.sessionId,second.sessionId);
     await win.locator('#newChat').click();await win.locator('#pickModel').click();
     await expect(field('模型连接')).toHaveValue('fixture-a');
-    await expect(field('推理强度')).toHaveValue('low');
+    await expect(field('思考强度')).toHaveValue('low');
     await win.locator('#closeModal').click();
     const stored=await win.evaluate(()=>window.cognix.loadState());
     assert.ok(stored.chats.some(chat=>chat.messages.some(message=>message.sessionId===first.sessionId && message.reasoningEffort==='low')));

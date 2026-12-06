@@ -6,6 +6,7 @@ const os = require('node:os');
 const path = require('node:path');
 const {parse,modify,applyEdits} = require('jsonc-parser');
 const {providerEndpoints} = require('./providers.cjs');
+const modelCaps = require('../renderer/model-capabilities.js');
 
 // Protocols understood by the native harness configuration generated below.
 const wireProtocols = Object.freeze(['openai-chat', 'openai-responses', 'anthropic-messages', 'gemini']);
@@ -97,7 +98,7 @@ const stepProtocols = {
 
 // Only the main process resolves the provider credential. Settings files name
 // the subprocess environment slot; the credential is never a CLI argument.
-function providerEnvironment(paths, harness, model, provider) {
+function providerEnvironment(paths, harness, model, provider, effort) {
   if (!supportsProtocol(harness, provider.protocol)) throw new Error('所选智能体不支持此供应商协议。');
   if (!model) throw new Error('请选择该供应商中的模型。');
   const {baseUrl,directory,home} = providerProfile(paths,harness,model,provider);
@@ -118,10 +119,15 @@ function providerEnvironment(paths, harness, model, provider) {
     // Anthropic's SDK appends /v1/messages, while OpenAI appends /responses
     // or /chat/completions to the supplied versioned base URL.
     const endpoint = provider.protocol === 'anthropic-messages' ? baseUrl.replace(/\/v1$/, '') : baseUrl;
+    // Step's undocumented/omitted extended tiers clamp to high. Register
+    // identity mappings only when the selected gateway model declares them.
+    const tiers=modelCaps.available('stepcode',provider.modelInfo,provider.protocol);
+    const extended=Object.fromEntries(tiers.filter(tier=>tier==='xhigh' || tier==='max').map(tier=>[tier,tier]));
     writeProfileText(path.join(directory, 'models.json'), JSON.stringify({
       providers:{cognix:{baseUrl:endpoint, api:stepProtocols[provider.protocol],
         apiKey:'$COGNIX_MODEL_API_KEY', models:[{id:model,input:provider.modelInfo?.imageInput === false ? ['text'] : ['text','image'],
           ...(provider.modelInfo?.reasoningLevels?.length && {reasoning:true}),
+          ...(Object.keys(extended).length && {thinkingLevelMap:extended}),
           ...(provider.modelInfo?.contextWindow && {contextWindow:provider.modelInfo.contextWindow})}]}},
     }));
   } else if (harness === 'qwen') {
@@ -148,9 +154,21 @@ function providerEnvironment(paths, harness, model, provider) {
     const version = baseUrl.slice(baseUrl.lastIndexOf('/') + 1);
     env.GOOGLE_GENAI_API_VERSION = version;
     env.GOOGLE_GEMINI_BASE_URL = baseUrl.slice(0, -version.length - 1);
-    writeRoutingSettings(path.join(directory,'.gemini','settings.json'),[[['security','auth'],{selectedType:'gemini-api-key'}]]);
+    const fields=[[['security','auth'],{selectedType:'gemini-api-key'}]];
+    if (effort) fields.push([['modelConfigs','customAliases',geminiEffortAlias(model,effort)],{
+      extends:modelCaps.geminiAliasBase(model),
+      modelConfig:{model,generateContentConfig:{thinkingConfig:modelCaps.geminiThinkingConfig(model,effort)}},
+    }]);
+    writeRoutingSettings(path.join(directory,'.gemini','settings.json'),fields);
   }
   return env;
 }
 
-module.exports = {providerEnvironment, providerProfile, supportedProtocols, supportsProtocol, supportsConnection,effortDefaults};
+// Select an immutable alias per process. Concurrent turns share the provider
+// profile and session storage, and the default route still uses the model ID.
+function geminiEffortAlias(model,effort) {
+  const id=crypto.createHash('sha256').update(model).digest('hex').slice(0,16);
+  return 'cognix-effort-'+id+'-'+effort;
+}
+
+module.exports = {providerEnvironment, providerProfile, supportedProtocols, supportsProtocol, supportsConnection,effortDefaults,geminiEffortAlias};

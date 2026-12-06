@@ -3,7 +3,7 @@
 const CognixTasks = (() => {
   const labels = {tool:'工具',plan:'计划',subtask:'子任务',goal:'持续目标',status:'进度',steer:'中途引导',approval:'审批',question:'追问'};
   const states = {pending:'运行中',waiting:'待处理',running:'进行中',reported:'原生状态',done:'已完成',error:'失败',closed:'已结束',cancelled:'已停止'};
-  const outcomes = {allow:'已允许本次',deny:'已拒绝本次',answer:'已答复',cancel:'已取消',expired:'已失效'};
+  const outcomes = {allow:'已允许本次',deny:'已拒绝本次',allowSession:'已在本会话允许',answer:'已答复',cancel:'已取消',expired:'已失效'};
   const pendingActions = new Set();
   const expandedRuns = new Set();
   const changeSummaries = new WeakMap();
@@ -14,6 +14,30 @@ const CognixTasks = (() => {
   const agentIcons = ['agent-beacon','agent-orbit','agent-signal','agent-lens','agent-sail','agent-link'];
   const entries = reply => Array.isArray(reply.timeline) ? reply.timeline : [];
   const waiting = reply => reply.status === 'pending' ? entries(reply).filter(item => item.status === 'waiting') : [];
+  const responseKey = (reply,item) => 'request:'+reply.id+':'+item.requestId;
+  function responseState(reply,item) {
+    if (submittedResponses.get(reply)?.has(item.requestId)) return 'submitted';
+    if (pendingActions.has(responseKey(reply,item))) return 'sending';
+    return '';
+  }
+  async function respond(chatId,replyId,runId,requestId,decision,answers) {
+    const current = activeIn(chatId);
+    const item = current && waiting(current.reply).find(row => row.requestId === requestId);
+    if (!item || current.id !== runId || current.reply.id !== replyId || stoppingRuns.has(runId)) {
+      throw new Error(uiText('这条请求已处理或已过期。','This request has been answered or has expired.'));
+    }
+    const reply = current.reply, key = responseKey(reply,item);
+    if (responseState(reply,item)) return;
+    pendingActions.add(key);
+    try {
+      syncSend();
+      await api.controlRun(runId,{type:'respond',replyId,requestId,decision,...(decision === 'answer' && {answers})});
+      if (waiting(reply).some(row => row.requestId === requestId)) {
+        if (!submittedResponses.has(reply)) submittedResponses.set(reply,new Set());
+        submittedResponses.get(reply).add(requestId);
+      }
+    } finally {pendingActions.delete(key);syncSend();}
+  }
   const queueReady = (reply,harness) => harness !== 'stepcode' || typeof reply.nativeQueue === 'boolean';
   let detail, lastList, layout, goalFor, returnFocus, elapsedTimer;
   let listFilter = 'all', listReturn;
@@ -82,6 +106,7 @@ const CognixTasks = (() => {
       });
       update = {id:'request:'+event.requestId,requestId:event.requestId,kind:event.kind,title:event.title,
         detail:event.detail || '',questions,status:'waiting',
+        ...(event.approval ? {approval:event.approval} : {}),
         ...(event.extensionMethod ? {extensionMethod:event.extensionMethod,cancellable:event.cancellable === true,requiresPrefill:event.requiresPrefill === true} : {})};
     } else if (event.type === 'nativeQueued' || event.type === 'nativeDropped') {
       update = {id:'queue:'+event.inputId,kind:'status',title:event.mode === 'steer' ? 'Step 本轮引导' : 'Step 原生追问',
@@ -234,7 +259,8 @@ const CognixTasks = (() => {
   const questionFor = (chat,reply) => chat.messages.find(m => m.id === reply.parentId)?.text || chat.title;
   const visibleState = reply => waiting(reply).length ? 'waiting' : reply.status;
   const kindLabel = item => uiText(labels[item.kind] || '进度');
-  const stateLabel = item => item.extensionMethod === 'confirm' && item.outcome === 'allow' ? uiText('已确认','Confirmed') :
+  const stateLabel = item => item.outcome === 'allowSession' ? uiText(outcomes.allowSession,'Allowed for this session') :
+    item.extensionMethod === 'confirm' && item.outcome === 'allow' ? uiText('已确认','Confirmed') :
     item.extensionMethod === 'confirm' && item.outcome === 'deny' ? uiText('已选否','Answered no') :
       uiText(outcomes[item.outcome] || states[item.status] || '');
   const stepIcon = {tool:'code',plan:'list',subtask:'layers',goal:'spark',status:'list',steer:'chat',question:'chat',approval:'task-approval'};
@@ -520,7 +546,7 @@ const CognixTasks = (() => {
     return found.sort((a,b) => priority(b.reply)-priority(a.reply) || b.reply.startedAt-a.reply.startedAt);
   }
 
-  function open(chatId,replyId,trigger = document.activeElement,showAgents = false) {
+  function open(chatId,replyId,trigger = document.activeElement,showAgents = false,stepId) {
     goalFor=null;
     detail = chatId && replyId ? {chatId,replyId} : null;
     lastList = null;layout = null;
@@ -532,7 +558,8 @@ const CognixTasks = (() => {
     }
     dialog.scrollTop=0;
     draw();
-    const first = layout?.steps.querySelector('.task-step[data-state=waiting] .task-step-head');
+    const first = layout?.records.get(stepId)?.row.querySelector('.task-step-head') ||
+      layout?.steps.querySelector('.task-step[data-state=waiting] .task-step-head');
     const heading = showAgents && layout?.agentHeading;
     (heading || first || (detail ? $('closeTasks') : selectedFilter())).focus();
   }
@@ -744,7 +771,7 @@ const CognixTasks = (() => {
       retained.add(item.id);
       const previous = records.get(item.id);
       const actionable = item.status === 'waiting' && reply.status === 'pending' && Boolean(item.requestId);
-      const signature = JSON.stringify([document.documentElement.lang,item.status,item.outcome,item.title,item.detail,item.questions,
+      const signature = JSON.stringify([document.documentElement.lang,item.status,item.outcome,item.title,item.detail,item.approval,item.questions,
         Boolean(editorValues.get(reply.id)?.has(item.requestId)),actionable]);
       if (previous?.signature === signature) continue;
       const row = drawStep(chat,reply,item);
@@ -780,7 +807,8 @@ const CognixTasks = (() => {
     const symbol = element('span','task-step-icon');
     symbol.append(CognixIcon(stepIcon[item.kind] || 'list'));
     const title = element('span','task-step-title');
-    title.append(element('small','task-step-kind',kindLabel(item)),element('strong','',item.title || kindLabel(item)));
+    title.append(element('small','task-step-kind',kindLabel(item)),
+      element('strong','',item.approval ? CognixApproval.requestTitle(item) : item.title || kindLabel(item)));
     const stamp = element('span','task-step-stamp');
     stamp.append(element('small','task-step-state',stateLabel(item)));
     if (Number.isFinite(item.at) && Number.isFinite(reply.startedAt)) {
@@ -795,7 +823,7 @@ const CognixTasks = (() => {
     const body = element('div','task-step-body');
     fold.append(line,body);row.append(fold);
     if (item.detail) {
-      const output = element('pre','task-detail',item.detail);
+      const output = element('pre','task-detail',item.approval ? CognixApproval.requestDetail(item) : item.detail);
       output.tabIndex=0;
       output.setAttribute('aria-label',item.requestId ? uiText('请求详情','Request details') : uiText('步骤输出','Step output'));
       body.append(output);
@@ -814,28 +842,22 @@ const CognixTasks = (() => {
     const submitted=() => element('span','modal-note',uiText('已提交，等待智能体确认。'));
     if (submittedResponses.get(reply)?.has(item.requestId)) {body.append(submitted());return row;}
     const submit = async decision => {
-      const key='request:'+reply.id+':'+item.requestId;
-      if (pendingActions.has(key) || submittedResponses.get(reply)?.has(item.requestId)) return;
+      if (responseState(reply,item)) return;
       const answers=Object.create(null);
       if (decision === 'answer') for (const [id,field] of inputs) {
         if (!field.reportValidity()) return;
         answers[id]=field.value;
       }
       const focused = controls.contains(document.activeElement);
-      pendingActions.add(key);controls.inert=true;
+      controls.inert=true;
       if (focused) line.focus({preventScroll:true});
       try {
-        await api.controlRun(runId,{type:'respond',replyId:reply.id,requestId:item.requestId,decision,
-          ...(decision === 'answer' ? {answers} : {})});
-        if (waiting(reply).some(q => q.requestId === item.requestId)) {
-          if (!submittedResponses.has(reply)) submittedResponses.set(reply,new Set());
-          submittedResponses.get(reply).add(item.requestId);
-        }
+        await respond(chat.id,reply.id,runId,item.requestId,decision,answers);
         inputs.forEach(field => {field.value='';});
         if (controls.isConnected) controls.replaceChildren(submitted());
       } catch (error) {
         if (controls.isConnected && layout) layout.feedback.textContent = error.message || '答复未提交。';
-      } finally {controls.inert=false;pendingActions.delete(key);}
+      } finally {controls.inert=false;}
     };
     const actionButton=(title,decision,cls='dialog-btn') => {
       const el=button(title,cls,() => submit(decision));el.dataset.decision=decision;return el;
@@ -844,6 +866,11 @@ const CognixTasks = (() => {
     if (item.kind === 'approval') {
       actions.append(actionButton(item.extensionMethod ? uiText('否','No') : uiText('拒绝本次'),'deny'),
         actionButton(item.extensionMethod ? uiText('确认','Confirm') : uiText('允许本次'),'allow','dialog-btn primary'));
+      const scope = CognixApproval.sessionScope(item);
+      if (scope) {
+        controls.append(element('p','modal-note',scope));
+        actions.append(actionButton(uiText('本会话允许','Allow for session'),'allowSession'));
+      }
     } else if (item.kind === 'question') {
       const pages = [];
       if (item.requiresPrefill && !prefill) {
@@ -988,6 +1015,6 @@ const CognixTasks = (() => {
       if (document.activeElement === document.body || $('taskDialog').contains(document.activeElement)) current?.focus({preventScroll:true});
     });
   }
-  return {wire,composer,open,openGoal,sync,record,waiting,supportsGoals,goalOperation,nativeFollowup,renderActivity,renderChanges,subagents};
+  return {wire,composer,open,openGoal,sync,record,waiting,respond,responseState,supportsGoals,goalOperation,nativeFollowup,renderActivity,renderChanges,subagents};
 })();
 window.CognixTasks = CognixTasks;

@@ -30,6 +30,29 @@ test('command decisions are explicit, single use and bound to the upstream reque
   assert.equal(events.at(-1).outcome,'expired');
 });
 
+test('only an explicitly advertised command request accepts a session decision', async () => {
+  const {api,events,sent} = setup();
+  const method = 'item/commandExecution/requestApproval';
+  const params = {command:'echo fixture',cwd:'fixture-workspace'};
+  api.request({id:'single',method,params},true);
+  const single = events.at(-1);
+  assert.equal(single.approval.session,undefined);
+  await assert.rejects(api.respond({requestId:single.requestId,decision:'allowSession'}),/不支持/);
+  const extended = {id:'session',method,params:{...params,availableDecisions:['accept','acceptForSession','cancel'],
+    proposedExecpolicyAmendment:['echo']}};
+  api.request(extended,true);
+  const session = events.at(-1);
+  api.request(extended,true);
+  assert.equal(events.length,2);
+  assert.equal(session.approval.session,'command');
+  await api.respond({requestId:session.requestId,decision:'allowSession'});
+  assert.deepEqual(sent,[{id:'session',result:{decision:'acceptForSession'}}]);
+  api.request(extended,true);
+  assert.equal(events.length,3);
+  await api.respond({requestId:single.requestId,decision:'allow'});
+  assert.deepEqual(sent.at(-1),{id:'single',result:{decision:'accept'}});
+});
+
 test('unreviewable scopes are declined and finite permission requests grant only the displayed turn scope',async () => {
   const {api,events,sent} = setup();
   const method = 'item/permissions/requestApproval';
@@ -38,6 +61,7 @@ test('unreviewable scopes are declined and finite permission requests grant only
   const permissions = {network:{enabled:true}};
   api.request({id:2,method,params:{permissions}},true);
   assert.match(events.at(-1).detail,/网络/);
+  await assert.rejects(api.respond({...events.at(-1),decision:'allowSession'}),/不支持/);
   await api.respond({...events.at(-1),decision:'allow',permissions:{danger:'ignore'}});
   assert.deepEqual(sent.at(-1).result,{permissions,scope:'turn'});
   for (const params of [{grantRoot:'wide'},{itemId:'unseen'}]) {

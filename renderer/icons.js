@@ -13,6 +13,7 @@
     terminal: ['M5 7l5 5-5 5m8 0h6'],
     file: ['M6 3h8l4 4v14H6zM14 3v5h4M9 12h6m-6 4h6'],
     image: ['M4 5h16v14H4zM4 16l5-5 4 4 3-3 4 4M15 9h.1'],
+    'image-voice': ['M3 6h10v12H3zM3 15l3-3 3 3 2-2 2 2M9 9h.01','M16 10v4m3-7v10m3-7v4'],
     microphone: ['M12 3a3 3 0 0 0-3 3v5a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3z','M5 10v1a7 7 0 0 0 14 0v-1M12 18v3m-3 0h6'],
     'microphone-off': ['m3 3 18 18M9 10v1a3 3 0 0 0 5.1 2.1M9 6a3 3 0 0 1 6 0v2M5 10v1a7 7 0 0 0 11.4 5.4M19 10v1a7 7 0 0 1-.3 2M12 18v3m-3 0h6'],
     speaker: ['M4 9h4l5-4v14l-5-4H4zM16 9a4 4 0 0 1 0 6m2-8a7 7 0 0 1 0 10'],

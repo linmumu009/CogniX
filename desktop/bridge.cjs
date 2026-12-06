@@ -7,7 +7,7 @@ const path = require('node:path');
 const os = require('node:os');
 const readline = require('node:readline');
 const {imageDelivery} = require('../renderer/conversation.js');
-const {providerEnvironment,effortDefaults} = require('./provider-runtime.cjs');
+const {providerEnvironment,effortDefaults,geminiEffortAlias} = require('./provider-runtime.cjs');
 const modelCaps = require('../renderer/model-capabilities.js');
 const {canCountInput,checkModelInput} = require('./model-input.cjs');
 const {checkAccountRoute, launchChatGPTTurn} = require('./chatgpt-turn.cjs');
@@ -47,6 +47,18 @@ function codexCatalog(env) {
 function codexImageModels(env) {
   return Object.fromEntries(codexCatalog(env).filter(m => Array.isArray(m.input_modalities) && m.input_modalities.length)
     .map(m => [m.slug,m.input_modalities.includes('image')]));
+}
+
+async function codexModelCapabilities(paths) {
+  const cached=codexCatalog(paths.env);
+  if (cached.length) return Object.fromEntries(cached.map(m=>[m.slug,modelCaps.normalize(m)]));
+  try {
+    const {withCodexServer}=require('./codex-extensions-rpc.cjs');
+    const result=await withCodexServer(paths,os.tmpdir(),call=>call('model/list',{limit:100}),
+      {signal:AbortSignal.timeout(4000)});
+    return Object.fromEntries((result.data || []).filter(m=>!m.hidden && typeof m.model==='string')
+      .map(m=>[m.model,modelCaps.normalize(m)]));
+  } catch { return {}; }
 }
 
 async function verifyExternalRuntime(paths,id) {
@@ -118,18 +130,19 @@ async function installationVersion(item) {
   return typeof version === 'string' && version.length <= 100 && /^\d+\.\d+\.\d+(?:[-+][\w.+-]+)?$/.test(version) ? version : '';
 }
 
-async function supportsInteractiveHarness(paths,harness,version) {
+async function currentHarnessVersion(paths,harness) {
   try {
     const env = {...paths.env};
     delete env.COGNIX_MODEL_API_KEY;
     delete env.ACCESS_TOKEN;
     const {stdout} = await exec(paths.executable,[harness+'-info'],{env,windowsHide:true,timeout:6500,maxBuffer:16384});
     const item = JSON.parse(stdout);
-    return item.available && await installationVersion(item) === version;
-  } catch { return false; }
+    return item.available ? await installationVersion(item) : '';
+  } catch { return ''; }
 }
 
-async function listHarnesses({executable, env}) {
+async function listHarnesses(paths) {
+  const {executable,env}=paths;
   try {
     if (!executable) throw new Error('未找到 Rust 桥接程序，请重新构建或安装 CogniX。');
     const { stdout } = await exec(executable, ['probe'], {
@@ -144,7 +157,7 @@ async function listHarnesses({executable, env}) {
       const source = String(item?.source || (available ? item.detail : '') || '');
       const row = {id, available, detail: String(item?.detail || ''), source,
         ...(id === 'codex' ? {imageModels:codexImageModels(env),
-          modelCapabilities:Object.fromEntries(codexCatalog(env).map(m => [m.slug,modelCaps.normalize(m)]))} : {}),
+          modelCapabilities:available && modelCaps.verifiedVersions.codex.includes(version) ? await codexModelCapabilities(paths) : {}} : {}),
         version, versionVerified:available && version === verifiedVersions[id],
         ...(available && version === verifiedVersions[id] && {approvalModes:approvalModes[id]})};
       return {...row,update:await updates.describeUpdate(row,env)};
@@ -260,10 +273,12 @@ function launchReservedTurn(paths, request, cwd, emit, provider) {
   const privacy = createTurnPrivacy(emit,provider?.apiKey);
   paths = {...paths,privacy};
   emit = privacy.emit;
-  if (request.reasoningEffort) {
-    const info=provider ? provider.modelInfo : request.harness === 'codex' ?
-      modelCaps.normalize(codexCatalog(paths.env).find(m => m.slug===request.model)) : undefined;
-    if (!modelCaps.available(request.harness,info,provider?.protocol).includes(request.reasoningEffort))
+  if (request.reasoningEffort && (provider || request.harness !== 'codex')) {
+    if (!modelCaps.available(request.harness,provider?.modelInfo,provider?.protocol,{
+      model:request.model,baseUrl:provider?.baseUrl,connected:Boolean(provider),
+      version:modelCaps.verifiedVersions[request.harness]?.at(-1),
+    })
+      .includes(request.reasoningEffort))
       throw new Error('当前智能体与模型未声明此推理强度，请重新选择或沿用默认值。');
   }
   if (request.images?.length) {
@@ -275,13 +290,13 @@ function launchReservedTurn(paths, request, cwd, emit, provider) {
   }
   if (provider) {
     if (provider.kind === 'chatgpt') checkAccountRoute(request, provider);
-    paths = {...paths, env:providerEnvironment(paths, request.harness, request.model, provider),
+    paths = {...paths, env:providerEnvironment(paths, request.harness, request.model, provider,request.reasoningEffort),
       providerProtocol:provider.protocol, chatGPTAccount:provider.kind === 'chatgpt',
       contextWindow:modelCaps.normalize(provider.modelInfo).contextWindow};
   }
   if (canCountInput(provider) || request.images?.length || (request.harness === 'codex' && paths.interactiveCodex) ||
       (request.harness === 'stepcode' && paths.interactiveStep) ||
-      request.approvalMode !== undefined || (request.reasoningEffort && request.harness==='qwen'))
+      request.approvalMode !== undefined || request.reasoningEffort)
     return prepareTurn(paths, request, cwd, emit,provider);
   return spawnTurn(paths, request, cwd, emit, []);
 }
@@ -313,16 +328,27 @@ function prepareTurn(paths, request, cwd, emit,provider) {
   const closed = (async () => {
     let directory,defaults;
     try {
-      const {harness,approvalMode} = request;
+      const {harness,approvalMode,reasoningEffort} = request;
       const checkVersion = approvalMode !== undefined ||
-        (harness === 'codex' && paths.interactiveCodex) || (harness === 'stepcode' && paths.interactiveStep);
-      const verified = checkVersion && await supportsInteractiveHarness(paths,harness,verifiedVersions[harness]);
+        (harness === 'codex' && paths.interactiveCodex) || (harness === 'stepcode' && paths.interactiveStep) || reasoningEffort;
+      const version = checkVersion ? await currentHarnessVersion(paths,harness) : '';
+      const verified = version === verifiedVersions[harness];
+      if (reasoningEffort && !modelCaps.verifiedVersions[harness]?.includes(version))
+        throw new Error('当前 CLI 版本未验证思考强度设置。请重新检测或沿用默认值。');
+      if (reasoningEffort && harness==='codex') {
+        const info=provider ? provider.modelInfo : (await codexModelCapabilities(paths))[request.model];
+        if (!modelCaps.available(harness,info,provider?.protocol,{version}).includes(reasoningEffort))
+          throw new Error('当前智能体与模型未声明此推理强度，请重新选择或沿用默认值。');
+      }
       if (approvalMode !== undefined && !verified)
         throw new Error('CLI 版本已变化或无法确认。请重新检测后选择批准方式。');
       if (canCountInput(provider)) await checkModelInput(provider,request,cancel.signal,emit);
       if (request.reasoningEffort && request.harness==='qwen') {
         defaults=effortDefaults(paths,request.reasoningEffort);
         paths={...paths,env:defaults.env};
+      }
+      if (reasoningEffort && harness === 'gemini') {
+        request={...request,model:geminiEffortAlias(request.model,reasoningEffort)};
       }
       if (request.harness === 'codex' && paths.interactiveCodex) {
         paths = {...paths, interactiveCodex:verified};

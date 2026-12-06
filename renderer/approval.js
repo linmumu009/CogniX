@@ -2,12 +2,14 @@
 
 window.CognixApproval = (() => {
   const displayed = new WeakMap();
+  const requestCards = new Map();
+  let requestTurn;
   let draftChoice, temporaryChoice;
   const policies = {
     unknown: ['待检测','Checking CLI','检测到本机智能体后，这里会显示它的批准方式。','The approval policy will appear after CLI detection.'],
     missing: ['不可用','Unavailable','尚未检测到此智能体。可在桌面设置的智能体管理中检查安装状态。','This CLI was not detected. Check its installation in Desktop Settings under Agent Manager.'],
-    ask: ['按需批准','Ask on request','Codex 请求执行命令、修改文件或取得额外权限时，由你在任务运行面板中允许或拒绝。','When Codex requests approval to run a command, change files or obtain additional permissions, you can allow or deny the request in Task Runs.'],
-    extension: ['扩展确认','Extension prompts','Step Code 扩展可以在任务运行面板请求确认或提问。工具的执行权限由 Step Code 及其扩展控制。','Step Code extensions can ask for confirmation or input in Task Runs. Step Code and its extensions govern tool execution.'],
+    ask: ['按需批准','Ask on request','Codex 请求执行命令、修改文件或取得额外权限时，可在输入框上方或任务运行面板允许或拒绝。','When Codex requests approval to run a command, change files or obtain additional permissions, respond above the message input or in Task Runs.'],
+    extension: ['扩展确认','Extension prompts','Step Code 扩展可以在输入框上方请求确认，也可以在任务运行面板提问。工具的执行权限由 Step Code 及其扩展控制。','Step Code extensions can ask for confirmation above the message input and ask questions in Task Runs. Step Code and its extensions govern tool execution.'],
     cli: ['CLI 配置','CLI policy','按当前 CLI 的配置运行。此文本对话通道无法在桌面端回答交互式权限请求。','Uses the current CLI configuration. This text channel cannot answer interactive permission prompts in the desktop app.'],
     fallback: ['CLI 配置','CLI policy','此安装版本未启用桌面交互审批。请在智能体管理中检查 CLI 版本。','Interactive desktop approval is unavailable with this CLI version. Check the installed version in Agent Manager.'],
     media: ['不追加授权','No extra grants','原始图片或文档通过附件通道发送。智能体在此通道请求额外权限时，CogniX 会取消该请求。','Original images or documents use the attachment channel. CogniX cancels requests for additional permissions on this channel.'],
@@ -21,10 +23,184 @@ window.CognixApproval = (() => {
     edit: ['自动批准编辑','Auto-approve edits','CLI 自动批准符合其规则的文件编辑。其他需要确认的操作会被拒绝或取消。','The CLI auto-approves edits allowed by its rules. Other actions that require confirmation are denied or cancelled.'],
     auto: ['分类审核','Classifier review','Qwen 用分类器审核工具操作，按其规则自动批准或拦截。需要桌面确认的请求仍会被拒绝或取消。','Qwen uses its classifier and policy to approve or block tool actions. Requests that still need confirmation are denied or cancelled.'],
     plan: ['计划模式','Plan mode','采用 CLI 的计划模式。正常文件编辑和执行受限，可使用 CLI 自身允许的规划操作。','Uses the CLI’s plan mode. Ordinary edits and execution are restricted. The CLI may still perform planning operations.'],
-    confirm: ['工具确认','Confirm tools','Step Code 将工具确认交给任务运行面板。无审批界面的通道拒绝需要确认的工具操作。','Step Code sends tool prompts to Task Runs. Channels without an approval UI deny actions that require confirmation.'],
+    confirm: ['工具确认','Confirm tools','Step Code 的工具确认可在输入框上方和任务运行面板处理。无审批界面的通道拒绝需要确认的工具操作。','Respond to Step Code tool prompts above the message input or in Task Runs. Channels without an approval UI deny actions that require confirmation.'],
     'temporary-confirm': ['工具确认','Confirm tools','临时会话在隔离目录内使用确认模式，自动拒绝需要人工确认的操作。','Temporary Chat uses confirmation mode in its disposable folder and denies actions that need a response.'],
-    'step-auto': ['自动批准常规操作','Auto-approve routine actions','Step Code 按内置规则自动批准常规操作。仍需确认的操作会出现在任务运行面板。','Step Code auto-approves routine actions under its built-in rules. Actions that still need confirmation appear in Task Runs.'],
+    'step-auto': ['自动批准常规操作','Auto-approve routine actions','Step Code 按内置规则自动批准常规操作。仍需确认的操作可在输入框上方和任务运行面板处理。','Step Code auto-approves routine actions under its built-in rules. Respond to other action prompts above the message input or in Task Runs.'],
   };
+
+  const requestTitles = {
+    command:['执行命令','Run command'],file:['修改文件','Modify files'],permissions:['授予本轮权限','Grant permissions for this turn'],
+  };
+  const fieldLabels = {
+    command:['命令','Command'],cwd:['工作目录','Working folder'],network:['网络访问','Network access'],
+    read:['读取','Read'],write:['写入','Write'],add:['新增','Add'],update:['修改','Modify'],delete:['删除','Delete'],
+    reason:['原因','Reason'],
+  };
+  const decisionOutcomes = {
+    expired:['批准请求已失效。','The approval request expired.'],
+    deny:['已拒绝本次请求。','The request was denied.'],
+    allow:['已确认本次请求。','The request was confirmed.'],
+    allowSession:['已在本会话允许。','Allowed for this session.'],
+    cancel:['已取消请求。','The request was cancelled.'],
+  };
+  function requestTitle(item) {
+    const operation = item.approval?.operation;
+    const label = Object.hasOwn(requestTitles,operation) && requestTitles[operation];
+    return label ? uiText(...label) : item.title;
+  }
+  function fieldText(field) {
+    const label = Object.hasOwn(fieldLabels,field.kind) ? uiText(...fieldLabels[field.kind]) : '';
+    if (!label) return field.text || '';
+    return field.text ? label + ' · ' + field.text : label;
+  }
+  function requestDetail(item) {
+    if (!Array.isArray(item.approval?.fields)) return item.detail;
+    const lines = item.approval.fields.map(field => fieldText(field)+(field.detail ? '\n'+field.detail : ''));
+    if (item.approval.operation === 'permissions') lines.push(
+      uiText('仅本轮有效，停止运行即结束授权。','Applies to this turn only and ends when the run stops.'));
+    return lines.join('\n');
+  }
+  function commandPreview(command) {
+    // The full invocation remains in Details. Lead with the script when Codex
+    // supplies the standard Windows PowerShell launcher and a quoted script.
+    const wrapper = /^(?:"[^"\r\n]*[\\/](?:pwsh|powershell)\.exe"|(?:pwsh|powershell)(?:\.exe)?) +(?:(?:-NoLogo|-NoProfile|-NonInteractive) +)*-Command +"([\s\S]*)"$/i;
+    return wrapper.exec(command)?.[1] || command;
+  }
+  function sessionScope(item) {
+    const scope = item.approval?.session;
+    if (scope === 'network') return uiText(
+      '本会话允许此主机的网络访问，范围限于当前 Codex 运行。',
+      'Allow network access to this host for the current Codex run.');
+    if (scope === 'command') return uiText(
+      '本会话允许此命令以及 Codex 判定匹配的命令，范围限于当前运行。',
+      'Allow this command and matching commands for the current Codex run.');
+    return '';
+  }
+
+  function requestCard(chatId,replyId,runId,item) {
+    const card = element('article','composer-approval-card');
+    const title = element('h3','composer-approval-title',requestTitle(item));
+    title.tabIndex = -1;title.id = 'approval-title-'+item.requestId;
+    card.setAttribute('aria-labelledby',title.id);
+    const rawDetail = requestDetail(item);
+    const fields = Array.isArray(item.approval?.fields) ? item.approval.fields.filter(field => field.kind !== 'reason') : [];
+    const network = item.approval?.operation === 'command' && fields.find(field => field.kind === 'network');
+    const targets = network ? [network,fields[0]] : fields;
+    const preview = targets.length ? targets.slice(0,2).map(field =>
+      field.kind === 'command' ? commandPreview(field.text) : fieldText(field)).join('\n') : rawDetail;
+    card.append(title);
+    if (preview) card.append(element(item.approval ? 'pre':'p','composer-approval-preview',preview));
+
+    const tools = element('div','composer-approval-tools');
+    const actions = element('div','composer-approval-actions');
+    const feedback = element('p','composer-approval-feedback');
+    feedback.setAttribute('role','status');
+    feedback.hidden = true;
+    const decisionButton = (text,decision,isPrimary = false) => {
+      const control = button(text,'dialog-btn'+(isPrimary ? ' primary':''),async () => {
+        const active = activeIn(chatId), chat = selected();
+        if (!card.isConnected || chat?.id !== chatId || chat.headId !== replyId ||
+            active?.id !== runId || active.reply.id !== replyId || control.getAttribute('aria-disabled') === 'true') return;
+        feedback.hidden = true;
+        try {await CognixTasks.respond(chatId,replyId,runId,item.requestId,decision);}
+        catch {
+          if (card.isConnected) {
+            feedback.hidden = false;
+            feedback.textContent = uiText('未能提交决定，请检查请求是否仍有效。','Could not submit the decision. Check whether the request is still pending.');
+          }
+        }
+      });
+      control.dataset.decision = decision;
+      return control;
+    };
+    const remaining = targets.length-2;
+    const scope = [
+      sessionScope(item) || (item.approval?.operation === 'permissions' ? uiText('仅本轮有效。','Applies to this turn only.') : ''),
+      !network && remaining > 0 ?
+        uiText('详情还有 {n} 项。',remaining === 1 ? '1 more item in Details.' : '{n} more items in Details.',{n:remaining}) : '',
+    ].filter(Boolean).join(' ');
+    if (scope) {
+      const note = element('p','composer-approval-scope',scope);
+      note.id = 'approval-scope-'+item.requestId;
+      card.append(note);
+    }
+    actions.append(decisionButton(item.extensionMethod ? uiText('否','No') : uiText('拒绝本次'),'deny'),
+      decisionButton(item.extensionMethod ? uiText('确认','Confirm') : uiText('允许本次'),'allow',true));
+    if (item.approval?.session) {
+      const session = decisionButton(uiText('本会话允许','Allow for session'),'allowSession');
+      session.setAttribute('aria-describedby','approval-scope-'+item.requestId);
+      actions.prepend(session);
+    }
+    tools.append(actions);
+    if (rawDetail) {
+      const details = element('pre','composer-approval-detail',rawDetail);
+      details.id = 'approval-details-'+item.requestId;
+      details.tabIndex = 0;details.hidden = true;
+      const toggle = button(uiText('详情','Details'),'context-link',() => {
+        const expanded = details.hidden;
+        details.hidden = !expanded;
+        toggle.setAttribute('aria-expanded',String(expanded));
+      });
+      details.setAttribute('aria-label',uiText('请求详情','Request details'));
+      toggle.setAttribute('aria-controls',details.id);
+      toggle.setAttribute('aria-expanded','false');
+      tools.prepend(toggle);card.append(tools,details);
+    } else card.append(tools);
+    card.append(feedback);
+    return card;
+  }
+
+  function requests(chat,running) {
+    const surface = $('composerApprovalRequests'), cards = $('composerApprovalCards');
+    const activeElement = document.activeElement, hadFocus = surface.contains(activeElement);
+    const reply = running?.reply;
+    const pending = reply && chat.headId === reply.id ? CognixTasks.waiting(reply) : [];
+    const approvals = pending.filter(item => item.kind === 'approval' && item.requestId);
+    const turn = chat.id+':'+chat.headId;
+    const turnChanged = turn !== requestTurn;
+    if (turnChanged) {
+      cards.replaceChildren();requestCards.clear();requestTurn = turn;
+    }
+    surface.hidden = approvals.length === 0;
+    const heading = $('composerApprovalsHeading').querySelector('span');
+    heading.textContent = approvals.length > 1 ?
+      uiText('{n} 项待批准','{n} approvals needed',{n:approvals.length}) : uiText('等待批准','Approval needed');
+    const other = $('composerOtherRequests'), otherCount = pending.length-approvals.length;
+    other.hidden = otherCount === 0;
+    other.textContent = uiText('查看其他 {n} 项请求',otherCount === 1 ? 'View 1 other request' : 'View {n} other requests',{n:otherCount});
+    const firstOther = pending.find(item => !approvals.includes(item));
+    other.onclick = otherCount ? () => CognixTasks.open(chat.id,reply.id,other,false,firstOther?.id) : null;
+    const retained = new Set();
+    for (const item of approvals) {
+      retained.add(item.requestId);
+      const signature = JSON.stringify([document.documentElement.lang,item.title,item.detail,item.approval]);
+      let entry = requestCards.get(item.requestId);
+      if (entry?.signature !== signature) {
+        const card = requestCard(chat.id,reply.id,running.id,item);
+        if (entry) entry.card.replaceWith(card);
+        else cards.append(card);
+        entry = {card,signature};requestCards.set(item.requestId,entry);
+      }
+      const response = CognixTasks.responseState(reply,item);
+      const disabled = Boolean(response || stoppingRuns.has(running.id));
+      if (response === 'sending') entry.card.setAttribute('aria-busy','true');
+      else entry.card.removeAttribute('aria-busy');
+      for (const action of entry.card.querySelectorAll('[data-decision]')) action.setAttribute('aria-disabled',String(disabled));
+    }
+    let lastOutcome;
+    const timeline = reply?.timeline || (requestCards.size && chat.messages.find(message => message.id === chat.headId)?.timeline);
+    for (const [id,{card}] of requestCards) if (!retained.has(id)) {
+      card.remove();requestCards.delete(id);
+      lastOutcome = timeline?.find(item => item.requestId === id)?.outcome;
+    }
+    if (hadFocus && (!activeElement.isConnected || surface.hidden || activeElement.hidden)) {
+      (cards.querySelector('.composer-approval-title') || $('prompt')).focus({preventScroll:true});
+    }
+    const announcement = $('composerApprovalAnnouncement');
+    const message = approvals.length ? heading.textContent :
+      decisionOutcomes[lastOutcome] ? uiText(...decisionOutcomes[lastOutcome]) : turnChanged ? '' : announcement.textContent;
+    if (announcement.textContent !== message) announcement.textContent = message;
+  }
 
   function policyFor(harness,installed,temporary,media) {
     if (!installed) return 'unknown';
@@ -111,6 +287,7 @@ window.CognixApproval = (() => {
   }
 
   function composer(chat,materials,running,reserved) {
+    requests(chat,running);
     const reply = running?.reply;
     const harness = reply?.harness || chat.harness;
     if (reply) materials = chat.messages.find(message => message.id === reply.parentId)?.attachments || [];
@@ -154,6 +331,6 @@ window.CognixApproval = (() => {
     if (draftChoice?.mode === mode && draftChoice?.key === composerRoute(chat,materials).key) draftChoice = undefined;
   }
   function invalidMessage() {return uiText(policies.invalid[2],policies.invalid[3]);}
-  return {composer,composerMode,consumeComposer,invalidMessage,
+  return {composer,composerMode,consumeComposer,invalidMessage,requestTitle,requestDetail,sessionScope,
     temporary,temporaryMode,clearTemporary:() => {temporaryChoice = undefined;}};
 })();

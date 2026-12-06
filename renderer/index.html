@@ -229,6 +229,14 @@
             <div id="attachments" aria-label="待发送的附件" hidden></div>
             <div id="importJobs" aria-live="polite" hidden></div>
             <p id="deliveryNote" role="status" hidden></p>
+            <section id="composerApprovalRequests" class="composer-approvals" aria-labelledby="composerApprovalsHeading" hidden>
+              <div class="composer-approvals-header">
+                <h2 id="composerApprovalsHeading"><i data-icon="task-approval" aria-hidden="true"></i><span></span></h2>
+                <button type="button" id="composerOtherRequests" class="context-link" hidden></button>
+              </div>
+              <div id="composerApprovalCards"></div>
+            </section>
+            <p id="composerApprovalAnnouncement" class="sr-only" role="status"></p>
             <label class="sr-only" for="prompt">输入消息</label>
             <span id="sendKeyHint" class="sr-only"></span>
             <textarea id="prompt" rows="2" placeholder="输入消息，@ 引用资料，/ 查找命令…" spellcheck="false" aria-controls="mentions" aria-autocomplete="list" aria-describedby="sendKeyHint" aria-keyshortcuts="Shift+F6"></textarea>
@@ -244,8 +252,8 @@
                 <button type="button" id="pickModel" class="tool-pill model-pill" aria-haspopup="dialog" aria-controls="modal" aria-expanded="false"><span id="currentModel"><span id="currentProvider" hidden></span><span id="currentModelName">默认模型</span></span><i data-icon="chevron-down"></i></button>
               </div>
               <div class="compose-actions">
-                <button type="button" id="researchOptions" class="tool-pill" aria-haspopup="dialog" aria-controls="modal" aria-expanded="false" aria-label="本轮网页工具" title="本轮网页工具"><i data-icon="globe"></i><span id="researchLabel">网页工具</span></button>
-                <button type="button" id="openMedia" class="tool-pill" aria-haspopup="dialog" aria-controls="modal" aria-expanded="false" aria-label="图像与语音" title="图像与语音"><i data-icon="waveform"></i><span>图像与语音</span></button>
+                <button type="button" id="researchOptions" class="icon-btn" aria-haspopup="dialog" aria-controls="modal" aria-expanded="false" aria-label="本轮网页工具" hidden><i data-icon="globe" aria-hidden="true"></i></button>
+                <button type="button" id="openMedia" class="icon-btn" aria-haspopup="dialog" aria-controls="modal" aria-expanded="false" aria-label="图像与语音" hidden><i data-icon="image-voice" aria-hidden="true"></i></button>
                 <button id="send" type="submit" aria-label="发送消息" title="发送消息" disabled><i data-icon="arrow-up"></i></button>
               </div>
             </div>

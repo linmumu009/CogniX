@@ -3,6 +3,7 @@
 const http = require('node:http');
 const {once} = require('node:events');
 const {randomUUID} = require('node:crypto');
+const commandCases = ['ALLOW','DENY','DENYAGAIN','EXPIRE','NEVER','GALLOW','GDENY','SCHEDULE','TEMPORARYAPPROVAL'];
 
 // Supply model responses to the official Codex executable. It must run its
 // own tools and return the actual result before we issue the next instruction.
@@ -63,9 +64,9 @@ async function taskProvider({gateChild = false,review} = {}) {
         if (!tool) throw new Error('apply_patch not offered: '+tools.join(', '));
         item = tool.type === 'custom' ? {type:'custom_tool_call',name:tool.name,call_id:'call_'+id,id:'ct_'+id,
           status:'completed',input:patch} : fn(tool.name,{input:patch});
-      } else if (['ALLOW','DENY','NEVER','GALLOW','GDENY','SCHEDULE','FAIL'].includes(scenario) && count === 1) {
+      } else if ((commandCases.includes(scenario) || scenario === 'FAIL') && count === 1) {
         item = fn('update_plan',{explanation:'核对运行步骤',plan:[{step:'核对测试输出',status:'in_progress'}]});
-      } else if (['ALLOW','DENY','NEVER','GALLOW','GDENY','SCHEDULE'].includes(scenario) && count === 2) {
+      } else if (commandCases.includes(scenario) && count === 2) {
         const command = "Set-Content -LiteralPath './cognix-approval-test.txt' -Value COGNIX_SAFE_APPROVAL; Get-Content -LiteralPath './cognix-approval-test.txt'";
         const tool = tools.includes('shell_command') ? 'shell_command' : 'exec_command';
         item = fn(tool,{[tool === 'shell_command' ? 'command' : 'cmd']:command,

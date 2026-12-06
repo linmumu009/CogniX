@@ -126,7 +126,7 @@ impl Options {
         }
         if let Some(level) = options.effort.as_deref() {
             if !match options.harness.as_str() {
-                "codex" => !matches!(level, "off" | "max"),
+                "codex" => level != "off",
                 "stepcode" => level != "none",
                 _ => false,
             } { return Err("此智能体不支持该推理强度参数".into()); }

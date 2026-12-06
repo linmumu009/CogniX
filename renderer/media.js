@@ -186,8 +186,14 @@ window.CognixMedia = (() => {
     },{anchor:$('openMedia')});
   }
   function wire() {
-    $('openMedia').onclick = show;
-    window.cognix?.media.onStop(stopAudio);
+    const control = $('openMedia'), media = window.cognix?.media;
+    if (!media) return;
+    control.hidden = false;
+    control.onclick = show;
+    const updateHint = () => {control.dataset.surfaceHint = control.getAttribute('aria-label');};
+    updateHint();
+    document.addEventListener('cognix:language',updateHint);
+    media.onStop(stopAudio);
     window.addEventListener('pagehide',stopAudio);
     document.addEventListener('visibilitychange',() => {if (document.hidden) stopAudio();});
     navigator.mediaDevices?.addEventListener('devicechange',() => {

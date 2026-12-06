@@ -126,13 +126,17 @@ window.CognixResearch = (() => {
   function sync(chat,busy) {
     const control = $('researchOptions'), current = choice(chat);
     control.disabled = busy;
-    const research = ['search','report'].includes(current.mode);
-    control.dataset.active = String(current.mode !== 'native' || Boolean(current.browserTool));
-    $('researchLabel').textContent = research ? label(current.mode) :
-      current.mode === 'off' && !current.browserTool ? t('检索已关','Search off') :
-      current.browserTool ? t('标签工具','Tab tools') : t('网页工具','Web tools');
-    control.title = control.dataset.active === 'true' ? $('researchLabel').textContent : t('本轮网页工具','Web tools for this turn');
-    control.setAttribute('aria-label',control.title);
+    const detail = [
+      current.mode === 'off' ? t('检索已关','Search off') : current.mode !== 'native' && label(current.mode),
+      current.browserTool && t('标签工具','Tab tools'),
+    ].filter(Boolean).join(' · ');
+    control.dataset.active = String(Boolean(detail));
+    if (detail) control.setAttribute('aria-description',detail);
+    else control.removeAttribute('aria-description');
+    const hint = [control.getAttribute('aria-label'),detail].filter(Boolean).join(' · ');
+    control.dataset.surfaceHint = hint;
+    if (busy) control.title = hint;
+    else control.removeAttribute('title');
   }
 
   function brief(mode,prompt) {
@@ -363,7 +367,11 @@ window.CognixResearch = (() => {
       event.preventDefault();back.click();
     });
     $('openBrowser').onclick = () => openBrowser(selected()).catch(e => notice(errorText(e)));
-    $('researchOptions').onclick = () => options(selected());
+    const control = $('researchOptions');
+    if (api?.browser) {
+      control.hidden = false;
+      control.onclick = () => options(selected());
+    }
     document.addEventListener('cognix:privacy',event => {
       if (event.detail?.historyEnabled === false) {
         choices = new WeakMap();

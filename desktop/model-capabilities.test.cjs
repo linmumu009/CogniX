@@ -17,6 +17,36 @@ test('provider model metadata keeps input and context separate and filters unsup
   assert.deepEqual(caps.normalize({architecture:{input_modalities:['text']}}),{imageInput:false,pdfInput:false});
   assert.deepEqual(caps.normalize({inputModalities:['text','image']}),{imageInput:true});
   assert.deepEqual(caps.normalize({inputModalities:['PDF'],imageInput:true}),{imageInput:true,pdfInput:true});
+  assert.deepEqual(caps.normalize({supportedReasoningEfforts:[{reasoningEffort:'low'}]}),{reasoningLevels:['low']});
+});
+
+test('reasoning tiers require a verified adapter and a model whose wire format can express them',() => {
+  const info={reasoningLevels:['off','low','medium','high','xhigh','max']};
+  const gemini={connected:true,version:'0.71.1',model:'gemini-3-pro-preview',baseUrl:'https://gateway.invalid/v1beta'};
+  assert.deepEqual(caps.available('gemini',info,'gemini',gemini),['low','high']);
+  assert.deepEqual(caps.available('gemini',{},'gemini',gemini),[]);
+  assert.deepEqual(caps.available('gemini',{},'gemini',{...gemini,baseUrl:'https://generativelanguage.googleapis.com/v1beta'}),['low','high']);
+  assert.deepEqual(caps.available('gemini',info,'gemini',{...gemini,baseUrl:'https://generativelanguage.googleapis.com/v1beta2'}),[]);
+  assert.deepEqual(caps.available('gemini',info,'gemini',{...gemini,model:'gemini-4-neon'}),['low','medium','high','xhigh']);
+  assert.deepEqual(caps.available('gemini',info,'gemini',{...gemini,model:'gemini-3-conjecture-7000'}),[]);
+  assert.deepEqual(caps.available('gemini',info,'gemini',{...gemini,version:'0.72.0'}),[]);
+  assert.deepEqual(caps.geminiThinkingConfig('gemini-2.5-flash','off'),{thinkingBudget:0});
+  assert.equal(caps.geminiThinkingConfig('gemini-2.5-pro','off'),undefined);
+  assert.deepEqual(caps.available('stepcode',info,'openai-chat'),['low','medium','high','xhigh','max']);
+  assert.deepEqual(caps.available('stepcode',info,'anthropic-messages'),['off','low','medium','high']);
+  assert.deepEqual(caps.available('qwen',info,'anthropic-messages'),['low','medium','high']);
+  assert.deepEqual(caps.available('qwen',info,'gemini',{model:'gemini-4-neon'}),['low','medium','high','xhigh']);
+  assert.deepEqual(caps.available('qwen',info,'gemini',{model:'gemini-2.5-flash'}),[]);
+  assert.deepEqual(caps.available('qwen',info,'openai-responses',{model:'gpt-5.4'}),['low','medium','high','xhigh']);
+  assert.deepEqual(caps.available('qwen',info,'openai-chat',{model:'kimi-k3'}),['low','high','max']);
+  assert.deepEqual(caps.available('qwen',info,'openai-chat',{model:'deepseek-v4-pro',baseUrl:'https://gateway.invalid/v1'}),['high','max']);
+  assert.deepEqual(caps.available('qwen',info,'openai-chat',{model:'deepseek-v4-pro',baseUrl:'https://api.deepseek.com/v1'}),['low','high','max']);
+  const qwenCloud={baseUrl:'https://maas.qwencloudapi.com/compatible-mode/v1'};
+  assert.deepEqual(caps.available('qwen',info,'openai-chat',{...qwenCloud,model:'qwen3.7-plus'}),[]);
+  assert.deepEqual(caps.available('qwen',info,'openai-chat',{...qwenCloud,model:'qwen3.8-flash'}),['low','medium','xhigh']);
+  assert.deepEqual(caps.available('qwen',info,'openai-chat',{model:'gemini-2.5-flash'}),['low','medium','high','xhigh']);
+  assert.deepEqual(caps.available('codex',info,'openai-responses',{version:'0.117.0'}),['low','medium','high','xhigh']);
+  assert.deepEqual(caps.available('codex',info,'openai-responses',{version:'0.173.0'}),['low','medium','high','xhigh','max']);
 });
 
 test('exact token preflight rejects oversized input before inference and does not send plan grants to counter',async t => {

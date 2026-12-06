@@ -14,7 +14,7 @@ async function check(harness,protocol,version) {
   const base = await fs.realpath(os.tmpdir());
   const dir = await fs.mkdtemp(path.join(base,'cognix-wire-'));
   const gateway = await startProviderFixture(protocol,version,undefined,undefined,
-    harness==='gemini' ? {id:'gemini-3-flash-preview'} : {});
+    protocol==='gemini' ? {id:'gemini-3-flash-preview'} : {});
   const userHarnessDir = process.env['COGNIX_VERIFY_'+harness.toUpperCase()+'_DIR'] ||
     process.env.COGNIX_USER_HARNESS_DIR;
   try {

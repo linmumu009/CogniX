@@ -4,16 +4,100 @@
 const CognixModelCapabilities = (() => {
   const levels = ['none','off','minimal','low','medium','high','xhigh','max'];
   const byHarness = {
-    codex:['none','minimal','low','medium','high','xhigh'],
+    codex:['none','minimal','low','medium','high','xhigh','max'],
     stepcode:['off','minimal','low','medium','high','xhigh','max'],
-    qwen:['low','medium','high','xhigh','max'],
-    // 0.71.1 keeps its native thinking config in headless mode.
-    gemini:[],
   };
+  const verifiedVersions = {
+    codex:['0.117.0','0.173.0'], stepcode:['0.1.8'], qwen:['0.28.6'], gemini:['0.71.1'],
+  };
+  // Model IDs from the Google thinking guide and the Gemini CLI 0.71.1
+  // generation-config catalog. CLI aliases such as "flash" can resolve to
+  // different models according to the account and are deliberately absent.
+  const geminiFlashLevels = ['minimal','low','medium','high'];
+  const gemini4Levels=Object.freeze({
+    'gemini-4-carbon':['low','medium','high'],
+    'gemini-4-argon':['low','medium','high'],
+    'gemini-4-neon':['low','medium','high','xhigh'],
+    'gemini-4-hydrogen':['low','medium','high','xhigh'],
+  });
+  const geminiLevels = Object.freeze({
+    'gemini-3-flash-preview':geminiFlashLevels,
+    'gemini-3-pro-preview':['low','high'],
+    'gemini-3.1-pro-preview':['low','medium','high'],
+    'gemini-3.1-flash-lite':geminiFlashLevels,
+    'gemini-3.5-flash-lite':geminiFlashLevels,
+    'gemini-3.8-flash':['low','medium','high'],
+    ...gemini4Levels,
+  });
+  const geminiBudgets = Object.freeze({
+    'gemini-2.5-pro':{low:1024,medium:8192,high:16384},
+    'gemini-2.5-flash':{off:0,low:1024,medium:8192,high:16384},
+    'gemini-2.5-flash-lite':{off:0,low:1024,medium:8192,high:16384},
+  });
+  const qwenStandard = ['low','medium','high'];
+  const qwenExtended = [...qwenStandard,'xhigh'];
+  const qwenFull = [...qwenExtended,'max'];
+  // Exact IDs and wire tiers from Qwen Code 0.28.6's reasoning catalog. The
+  // generic gateway path lacks a catalog, so it still needs a model declaration.
+  const qwenOpenAi = new Map([
+    ...['gpt-5','gpt-5-mini','gpt-5-nano','gpt-5.1','gpt-5.1-codex'].map(id=>[id,qwenStandard]),
+    ['gpt-5-pro',['high']],
+    ...['gpt-5.2','gpt-5.4','gpt-5.4-mini','gpt-5.4-nano','gpt-5.1-codex-max','gpt-5.2-codex','gpt-5.3-codex','gpt-5.5']
+      .map(id=>[id,qwenExtended]),
+    ...['gpt-5.2-pro','gpt-5.4-pro','gpt-5.5-pro'].map(id=>[id,['medium','high','xhigh']]),
+    ...['gpt-5.6','gpt-5.6-sol','gpt-5.6-terra','gpt-5.6-luna','gpt-6-astra'].map(id=>[id,qwenFull]),
+  ]);
+  const qwenCloudTiers = new Map([
+    ['qwen3.7-plus',[]],
+    ['qwen3.8-max',['low','medium','xhigh']],
+    ['qwen3.8-flash',['low','medium','xhigh']],
+    ['qwen4-max',['low','high','xhigh']],
+    ['deepseek-v4-pro-0813',['low','high','max']],
+    ['deepseek-v4.1-flash',['low','high','max']],
+  ]);
+  function qwenWireLevels(protocol,model,baseUrl) {
+    const id=model?.toLowerCase().split('/').at(-1).replace(/-\d{4}-\d{2}-\d{2}$/,'');
+    if (protocol==='gemini') {
+      // The Qwen adapter serializes thinkingLevel; these Google 2.5 models
+      // require thinkingBudget. A saved declaration cannot fix that mismatch.
+      if (Object.hasOwn(geminiBudgets,id)) return [];
+      if (['gemini-4-neon','gemini-4-hydrogen'].includes(id)) return qwenExtended;
+      return qwenStandard.filter(level=>!Object.hasOwn(geminiLevels,id) || geminiLevels[id].includes(level));
+    }
+    if (protocol==='anthropic-messages') {
+      if (['claude-opus-4-7','claude-opus-4.7'].includes(id)) return qwenFull;
+      if (['claude-opus-4-6','claude-opus-4.6','claude-sonnet-4-6','claude-sonnet-4.6'].includes(id))
+        return [...qwenStandard,'max'];
+      return qwenStandard;
+    }
+    if (protocol==='openai-chat') {
+      if (/^https:\/\/maas\.(?:qianwenaiapi|qwencloudapi)\.com(?:\/|$)/i.test(baseUrl) && qwenCloudTiers.has(id))
+        return qwenCloudTiers.get(id);
+      if (['k3','kimi-k3'].includes(id)) return ['low','high','max'];
+      if (['deepseek-v4-pro','deepseek-v4-flash'].includes(id)) {
+        const official=/^https:\/\/api\.deepseek\.com(?:\/|$)/i.test(baseUrl);
+        return official ? ['low','high','max'] : ['high','max'];
+      }
+      return qwenOpenAi.get(id) || qwenExtended;
+    }
+    return qwenOpenAi.get(id) || qwenFull;
+  }
+  function geminiThinkingConfig(model,level) {
+    if (Object.hasOwn(geminiLevels,model) && geminiLevels[model].includes(level))
+      return {thinkingLevel:level.toUpperCase()};
+    if (Object.hasOwn(geminiBudgets,model) && Object.hasOwn(geminiBudgets[model],level))
+      return {thinkingBudget:geminiBudgets[model][level]};
+  }
+  function geminiAliasBase(model) {
+    // These models postdate 0.71.1's native aliases but the SDK can send
+    // their documented levels when the alias supplies the exact model ID.
+    return Object.hasOwn(gemini4Levels,model) ? 'chat-base' : model;
+  }
   function positive(value) {return Number.isSafeInteger(value) && value > 0 ? value : undefined;}
   function normalize(value = {}) {
-    const raw = value.reasoningLevels ?? value.supported_reasoning_levels ?? value.supported_reasoning_efforts;
-    const advertised = Array.isArray(raw) ? raw.map(x => typeof x === 'string' ? x.toLowerCase() : x?.effort) : [];
+    const raw = value.reasoningLevels ?? value.supported_reasoning_levels ?? value.supported_reasoning_efforts ??
+      value.supportedReasoningEfforts ?? value.capabilities?.reasoning?.efforts;
+    const advertised = Array.isArray(raw) ? raw.map(x => typeof x === 'string' ? x.toLowerCase() : x?.effort ?? x?.reasoningEffort) : [];
     const reasoningLevels = levels.filter(level => advertised.includes(level) || value.capabilities?.effort?.[level]?.supported === true);
     const maxInputTokens = positive(value.maxInputTokens ?? value.max_input_tokens ?? value.inputTokenLimit);
     const contextWindow = positive(value.contextWindow ?? value.context_window ?? value.context_length);
@@ -28,10 +112,28 @@ const CognixModelCapabilities = (() => {
     return {...(reasoningLevels.length && {reasoningLevels}),...(maxInputTokens && {maxInputTokens}),...(contextWindow && {contextWindow}),
       ...(typeof imageInput === 'boolean' && {imageInput}),...(typeof pdfInput === 'boolean' && {pdfInput})};
   }
-  function available(harness, info, protocol) {
-    return (info?.reasoningLevels || []).filter(level => byHarness[harness]?.includes(level) &&
-      !(harness === 'qwen' && protocol === 'gemini' && ['xhigh','max'].includes(level)));
+  function available(harness, info, protocol, route = {}) {
+    const {model,version,connected,baseUrl}=route;
+    if (Object.hasOwn(route,'version') && !verifiedVersions[harness]?.includes(version)) return [];
+    const declared=info?.reasoningLevels || [];
+    if (harness === 'gemini') {
+      const official=/^https:\/\/generativelanguage\.googleapis\.com(?:\/|$)/i.test(baseUrl);
+      if (official && !/\/v1(?:beta|alpha)?$/.test(baseUrl)) return [];
+      return connected && protocol==='gemini' && (official || declared.length) ? levels.filter(level => geminiThinkingConfig(model,level) &&
+        (!declared.length || declared.includes(level))) : [];
+    }
+    if (harness === 'qwen') {
+      const supported=qwenWireLevels(protocol,model,baseUrl);
+      return declared.filter(level=>supported.includes(level));
+    }
+    return declared.filter(level => {
+      if (!byHarness[harness]?.includes(level)) return false;
+      if (harness === 'codex' && level === 'max' && version !== '0.173.0') return false;
+      if (harness === 'stepcode' && protocol === 'openai-chat' && level === 'off') return false;
+      if (harness === 'stepcode' && protocol === 'anthropic-messages' && ['xhigh','max'].includes(level)) return false;
+      return true;
+    });
   }
-  return {levels,normalize,available};
+  return {levels,normalize,available,geminiThinkingConfig,geminiAliasBase,verifiedVersions};
 })();
 if (typeof module !== 'undefined') module.exports = CognixModelCapabilities;

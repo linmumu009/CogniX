@@ -12,7 +12,7 @@ function permissionScope(profile) {
   if (profile.network != null) {
     if (typeof profile.network !== 'object' || !Object.keys(profile.network).every(k => k === 'enabled') ||
         typeof profile.network.enabled !== 'boolean') return null;
-    if (profile.network.enabled) lines.push('网络访问');
+    if (profile.network.enabled) lines.push({kind:'network'});
   }
   if (profile.fileSystem != null) {
     const files = profile.fileSystem;
@@ -21,29 +21,42 @@ function permissionScope(profile) {
       if (files[key] == null) continue;
       if (!Array.isArray(files[key]) || files[key].length > 64 ||
           !files[key].every(p => bounded(p,4096) && path.isAbsolute(p))) return null;
-      for (const p of files[key]) lines.push((key === 'read' ? '读取 ' : '写入 ') + p);
+      for (const p of files[key]) lines.push({kind:key,text:p});
     }
   }
-  return lines.length ? lines.join('\n') : null;
+  return lines.length ? lines : null;
 }
 
 function requestDetails(method,p,changedFiles) {
   const reason = typeof p.reason === 'string' ? p.reason : '';
-  let title, scope, questions;
+  let title, scope, questions, approval;
   if (method === 'item/commandExecution/requestApproval') {
     title = '允许执行这次命令？';
-    if (!bounded(p.command,MAX_SCOPE) || p.additionalPermissions || p.skillMetadata) return null;
-    if (p.availableDecisions && !p.availableDecisions.includes('accept')) return null;
-    scope = ['命令　'+p.command,p.cwd && '目录　'+p.cwd,p.networkApprovalContext && '网络　'+JSON.stringify(p.networkApprovalContext)].filter(Boolean).join('\n');
+    if (!bounded(p.command,MAX_SCOPE) || p.additionalPermissions || p.skillMetadata ||
+        (p.cwd != null && typeof p.cwd !== 'string')) return null;
+    const decisions = p.availableDecisions;
+    if (decisions != null && (!Array.isArray(decisions) || !decisions.includes('accept'))) return null;
+    const network = p.networkApprovalContext;
+    const fields = [{kind:'command',text:p.command}];
+    if (p.cwd) fields.push({kind:'cwd',text:p.cwd});
+    if (network) fields.push({kind:'network',text:JSON.stringify(network)});
+    approval = {operation:'command',fields,
+      ...(decisions?.includes('acceptForSession') && (!network || bounded(network.host,4096)) &&
+        {session:network ? 'network':'command'})};
+    scope = fields.map(({kind,text}) => ({command:'命令',cwd:'目录',network:'网络'}[kind]+'　'+text)).join('\n');
   } else if (method === 'item/fileChange/requestApproval') {
     title = '允许这次文件修改？';
     if (p.grantRoot || !changedFiles?.length) return null;
-    scope = changedFiles.map(c => c.kind?.type+' '+c.path+(c.kind?.move_path ? ' → '+c.kind.move_path : '')+'\n'+(c.diff || '')).join('\n');
+    const fields = changedFiles.map(c => ({kind:c.kind.type,text:c.path+(c.kind.move_path ? ' → '+c.kind.move_path : ''),detail:c.diff}));
+    approval = {operation:'file',fields};
+    scope = fields.map(field => field.kind+' '+field.text+'\n'+field.detail).join('\n');
   } else if (method === 'item/permissions/requestApproval') {
     title = '允许 Codex 在本轮使用这些权限？';
-    scope = permissionScope(p.permissions);
-    if (!scope) return null;
-    scope += '\n仅本轮有效，停止运行即结束授权。';
+    const fields = permissionScope(p.permissions);
+    if (!fields) return null;
+    approval = {operation:'permissions',fields};
+    scope = fields.map(({kind,text}) => ({network:'网络访问',read:'读取 ',write:'写入 '}[kind]+(text || ''))).join('\n') +
+      '\n仅本轮有效，停止运行即结束授权。';
   } else if (method === 'item/tool/requestUserInput') {
     if (!Array.isArray(p.questions) || !p.questions.length || p.questions.length > 12) return null;
     questions = [];
@@ -60,7 +73,9 @@ function requestDetails(method,p,changedFiles) {
   } else return null;
   const detail = [scope,reason].filter(Boolean).join('\n');
   if (detail.length > MAX_SCOPE || (questions && JSON.stringify(questions).length > MAX_SCOPE)) return null;
-  return {type:'request',requestId:randomUUID(),kind:questions ? 'question':'approval',title,detail,...(questions && {questions})};
+  if (approval && reason) approval.fields.push({kind:'reason',text:reason});
+  return {type:'request',requestId:randomUUID(),kind:questions ? 'question':'approval',title,detail,
+    ...(questions && {questions}),...(approval && {approval})};
 }
 
 function replyTo(method,accepted,params) {
@@ -89,6 +104,7 @@ function questionAnswers(questions, answers) {
 // renderer can return only a decision against a random, single-use prompt.
 function createInteractions({emit,send,privacy}) {
   const pending = new Map();
+  const seen = new Set();
   const changes = new Map();
   function remove(key,outcome) {
     pending.delete(key);
@@ -106,6 +122,8 @@ function createInteractions({emit,send,privacy}) {
     },
     request(message,enabled) {
       const {method,id,params = {}} = message;
+      if (seen.has(id)) return;
+      seen.add(id);
       const preview = enabled && pending.size < 24 && requestDetails(method,params,changes.get(params.itemId));
       const visible = preview && [preview.title,preview.detail,...(preview.questions || []).flatMap(q =>
         [q.header,q.question,...q.options.flatMap(o => [o.label,o.description])])];
@@ -129,6 +147,8 @@ function createInteractions({emit,send,privacy}) {
       }
       else if (decision === 'deny' || (decision === 'allow' && item.preview.kind === 'approval')) {
         result = replyTo(item.method,decision === 'allow',item.params);
+      } else if (decision === 'allowSession' && item.preview.approval?.session) {
+        result = {decision:'acceptForSession'};
       } else throw new Error('此请求不支持所选操作。');
       item.answering = true;
       try { await send({id:item.id,result},true); }
@@ -140,6 +160,7 @@ function createInteractions({emit,send,privacy}) {
     },
     close() {
       for (const key of [...pending.keys()]) remove(key,'expired');
+      seen.clear();
       changes.clear();
     },
   };

@@ -1,0 +1,261 @@
+'use strict';
+
+const assert = require('node:assert/strict');
+const fs = require('node:fs/promises');
+const path = require('node:path');
+const {createRequire} = require('node:module');
+const {taskProvider} = require('./task-provider-fixture.cjs');
+const {stepGateway} = require('./step-interaction-fixture.cjs');
+const {bridgePaths} = require('../desktop/bridge.cjs');
+const {providerEnvironment} = require('../desktop/provider-runtime.cjs');
+
+const root = path.resolve(__dirname,'..');
+const load = createRequire(path.resolve(process.env.COGNIX_PLAYWRIGHT_ROOT || root,'package.json'));
+const {_electron} = load('playwright');
+const {expect} = load('playwright/test');
+const baseline = process.argv.includes('--baseline');
+const out = path.resolve(process.env.COGNIX_REVIEW_OUTPUT || path.join(root,'build/input-refinement-0.28/01'));
+const exe = process.env.COGNIX_REVIEW_EXE || (baseline ? path.join(root,'dist/CogniX-0.27.0-win-x64/CogniX.exe') : undefined);
+const windowExe = exe || process.env.COGNIX_TEST_ELECTRON_EXE || path.join(root,'build/electron-45.6.0/electron.exe');
+const wait = {timeout:45000};
+
+async function verify() {
+  await fs.mkdir(out,{recursive:true});
+  const profile = await fs.mkdtemp(path.join(out,'profile-'));
+  const codexHome = path.join(profile,'codex-home');
+  const stepHome = path.join(profile,'step-home');
+  const work = path.join(profile,'workspace');
+  const marker = path.join(work,'cognix-approval-test.txt');
+  const stepReceipts = path.join(profile,'step-decisions.json');
+  const gateway = await taskProvider();
+  const step = await stepGateway();
+  const errors = [];
+  let app, page;
+  const panel = target => target.locator('#composerApprovalRequests');
+  const cards = target => panel(target).locator('.composer-approval-card');
+  const action = (card,decision) => card.locator('[data-decision='+decision+']');
+  const selectChat = async (title,target = page) => {
+    await target.locator('#sessions').getByRole('button',{name:title,exact:true}).click();
+    await expect(target.locator('#pageTitle')).toHaveText(title);
+  };
+  const send = async (prompt,target = page) => {
+    await target.locator('#prompt').fill(prompt);
+    await target.locator('#send').click();
+  };
+  const idle = (target = page) => expect(target.locator('#composer')).toHaveAttribute('data-running','false',wait);
+  const output = scenario => gateway.calls.filter(row => row.scenario === scenario).at(-1)?.outputs.at(-1)?.output;
+  const proof = (scenario,pattern) => expect.poll(() => output(scenario),wait).toMatch(pattern);
+  const receipt = target => target.evaluate(() => {
+    const reply = activeIn(selected().id).reply;
+    return {runId:reply.pendingRunId,replyId:reply.id,requestId:CognixTasks.waiting(reply)[0].requestId};
+  });
+  const sendReceipt = (target,ticket,decision) => target.evaluate(async ({runId,replyId,requestId,decision}) => {
+    try {await window.cognix.controlRun(runId,{type:'respond',replyId,requestId,decision});return true;}
+    catch {return false;}
+  },{...ticket,decision});
+  async function capture(name,target = page,size) {
+    const win = await app.browserWindow(target);
+    try {
+      if (size) await win.evaluate((window,size) => window.setContentSize(...size),size);
+      await target.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+      await win.evaluate(async (window,destination) => {
+        const frame = await window.webContents.capturePage(undefined,{stayHidden:true,stayAwake:true});
+        if (frame.isEmpty()) throw new Error('Empty Electron capture');
+        await process.getBuiltinModule('node:fs/promises').writeFile(destination,frame.toPNG());
+      },path.join(out,name+'.png'));
+    } finally {await win.dispose();}
+  }
+  const launch = () => _electron.launch({executablePath:windowExe,
+    args:[...(exe ? [] : [root]),'--headless','--force-device-scale-factor=1','--user-data-dir='+profile],
+    timeout:45000,env:{...process.env,HOME:profile,USERPROFILE:profile,CODEX_HOME:codexHome,STEP_CODING_AGENT_DIR:stepHome,
+      NO_PROXY:'127.0.0.1,localhost,::1',HTTP_PROXY:'http://127.0.0.1:1',HTTPS_PROXY:'http://127.0.0.1:1'}});
+  async function open() {
+    app = await launch();
+    app.on('window',target => target.on('pageerror',error => errors.push(error.message)));
+    page = await app.firstWindow();
+    page.on('pageerror',error => errors.push(error.message));
+    await expect(page.locator('#startup')).toBeHidden(wait);
+    await expect(page.locator('#send')).toBeVisible(wait);
+  }
+  try {
+    await Promise.all([codexHome,stepHome,work].map(directory => fs.mkdir(directory)));
+    await fs.writeFile(path.join(profile,'desktop-navigation.json'),JSON.stringify({
+      firstConnectionConfigured:true,theme:'light',language:'zh-CN',hotkey:'',tray:false,notifications:false,pet:false,
+    }));
+    await fs.writeFile(path.join(profile,'approved-folders.json'),JSON.stringify([work]));
+    await open();
+    const saveProvider = (id,g,protocol) => page.evaluate(draft=>window.cognix.providers.save(draft),{
+      id,name:id,protocol,baseUrl:g.baseUrl,apiKey:g.apiKey,models:[{id:g.model,name:g.model}],
+    });
+    const connection = await saveProvider('local-codex',gateway,'openai-responses');
+    const stepConnection = baseline ? null : await saveProvider('local-step',step,'openai-chat');
+    await app.close();app = null;
+    if (stepConnection) {
+      const resources = exe ? path.join(path.dirname(path.resolve(exe)),'resources') : '';
+      const bridge = bridgePaths(root,Boolean(exe),resources,profile);
+      Object.assign(bridge.env,{HOME:profile,USERPROFILE:profile,STEP_CODING_AGENT_DIR:stepHome});
+      const provider = {...stepConnection,apiKey:step.apiKey};
+      const env = providerEnvironment(bridge,'stepcode',step.model,provider);
+      const extensions = path.join(env.STEP_CODING_AGENT_DIR,'extensions');
+      await fs.mkdir(extensions,{recursive:true});
+      await fs.writeFile(path.join(extensions,'approval-qa.ts'),`
+import {writeFileSync} from 'node:fs';
+export default function (pi) {
+  pi.on('input',async (event,ctx) => {
+    if (!event.text.includes('STEPCASE_MULTIPLE')) return;
+    const results = await Promise.all([
+      ctx.ui.confirm('核对测试记录 A','本地验收标记 A'),
+      ctx.ui.confirm('核对测试记录 B','本地验收标记 B'),
+      ctx.ui.input('验收附言','填入文字')
+    ]);
+    writeFileSync(${JSON.stringify(stepReceipts)},JSON.stringify(results));
+  });
+}`);
+    }
+    const chats = [['codex-qa','审批验收','codex',connection,gateway.model],['other','其他对话','codex',connection,gateway.model]];
+    if (stepConnection) chats.push(['step-qa','扩展确认验收','stepcode',stepConnection,step.model]);
+    await fs.writeFile(path.join(profile,'conversations.json'),JSON.stringify({version:2,selected:'codex-qa',
+      chats:chats.map(([id,title,harness,c,model])=>({id,title,harness,model,cwd:work,
+        providerId:c.id,providerRevision:c.revision,updated:Date.now(),messages:[],draft:''}))}));
+    await open();
+    const win = await app.browserWindow(page);
+    try {await win.evaluate(window=>window.setContentSize(1080,740));}
+    finally {await win.dispose();}
+    await expect(page.locator('#composerApproval')).toHaveAccessibleName(/按需批准/,wait);
+    await send('TASKCASE_ALLOW');
+    await expect.poll(() => gateway.counts.get('ALLOW'),wait).toBe(2);
+    gateway.release('ALLOW');
+    await expect(page.locator('#turnProgress')).toContainText('待处理',wait);
+    await assert.rejects(fs.access(marker),{code:'ENOENT'});
+    if (baseline) {
+      await expect(panel(page)).toHaveCount(0);
+      await capture('01-before-input');
+      await page.locator('#turnProgress').click();
+      await capture('02-before-task-runs');
+      await page.locator('#taskDialog').getByRole('button',{name:'允许本次',exact:true}).click();
+      await proof('ALLOW',/COGNIX_SAFE_APPROVAL/);
+      console.log('PASS baseline: same real command required Task Runs to approve.');
+      return;
+    }
+
+    const card = cards(page).first();
+    const taskDialog = page.locator('#taskDialog');
+    await expect(panel(page)).toBeVisible(wait);
+    await expect(card.locator('.composer-approval-preview')).toHaveText(/^Set-Content -LiteralPath.*cognix-approval-test.txt/s);
+    await expect(taskDialog).toBeHidden();
+    await expect(action(card,'allowSession')).toHaveCount(0);
+    const initial = await receipt(page);
+    assert.equal(await sendReceipt(page,initial,'allowSession'),false);
+    assert.equal(await sendReceipt(page,{...initial,replyId:'wrong-reply'},'allow'),false);
+    await assert.rejects(fs.access(marker),{code:'ENOENT'});
+    await capture('03-after-input-light-zh');
+    const toggle = card.getByRole('button',{name:'详情',exact:true});
+    await toggle.press('Enter');
+    await expect(toggle).toBeFocused();
+    await expect(toggle).toHaveAttribute('aria-expanded','true');
+    await expect(card.locator('.composer-approval-detail')).toContainText(work);
+    await capture('04-after-details-light-zh');
+    await toggle.press('Enter');
+
+    await selectChat('其他对话');
+    await expect(panel(page)).toBeHidden();
+    await selectChat('审批验收');
+    await expect(panel(page)).toBeVisible();
+    const peerOpening = app.waitForEvent('window');
+    await page.evaluate(() => window.cognix.desktop.action({type:'window',chatId:'codex-qa'}));
+    const peer = await peerOpening;
+    await expect(cards(peer)).toHaveCount(1,wait);
+    await peer.evaluate(() => window.cognix.desktop.update({theme:'dark',language:'en'}));
+    await expect(peer.locator('html')).toHaveAttribute('data-color-theme','dark',wait);
+    await expect(action(cards(peer).first(),'allow')).toHaveAccessibleName('Allow once');
+    await capture('05-after-narrow-dark-en',peer,[560,630]);
+    assert.ok(await panel(peer).evaluate(section => {
+      const bounds = section.getBoundingClientRect();
+      return innerWidth <= 720 && bounds.left >= 0 && bounds.right <= innerWidth &&
+        bounds.bottom <= document.querySelector('#prompt').getBoundingClientRect().top;
+    }));
+    await action(cards(peer).first(),'allow').press('Enter');
+    await proof('ALLOW',/COGNIX_SAFE_APPROVAL/);
+    assert.match(await fs.readFile(marker,'utf8'),/COGNIX_SAFE_APPROVAL/);
+    await expect(panel(page)).toBeHidden(wait);
+    await expect(panel(peer)).toBeHidden(wait);
+    await expect(peer.locator('#prompt')).toBeFocused();
+    assert.equal(await sendReceipt(page,initial,'deny'),false);
+    await idle(page);
+    await fs.unlink(marker);
+    console.log('PASS current chat, keyboard, details, themes, locales, same-run peers, original Codex request and duplicate protection.');
+
+    await send('TASKCASE_DENYAGAIN');
+    await expect(card).toBeVisible(wait);
+    // Same command and cwd, resumed chat, a new approval is still required.
+    await assert.rejects(fs.access(marker),{code:'ENOENT'});
+    await action(card,'deny').click();
+    await proof('DENYAGAIN',/rejected by user/i);
+    await idle(page);
+    await assert.rejects(fs.access(marker),{code:'ENOENT'});
+    await send('TASKCASE_EXPIRE');
+    await expect(card).toBeVisible(wait);
+    const expire = await receipt(page);
+    await page.locator('#send').click();
+    await idle(page);
+    await expect(panel(page)).toBeHidden();
+    assert.equal(await sendReceipt(peer,expire,'allow'),false);
+    await assert.rejects(fs.access(marker),{code:'ENOENT'});
+    console.log('PASS once-only scope, real denial, and stopping a pending request.');
+
+    await page.locator('#newTemporaryChat').click();
+    const temporary = page.locator('#temporaryDialog');
+    await expect(temporary).toBeVisible();
+    await page.locator('#temporaryProvider').selectOption(connection.id);
+    await page.locator('#temporaryPrompt').fill('TASKCASE_TEMPORARYAPPROVAL');
+    await page.locator('#temporarySend').click();
+    await proof('TEMPORARYAPPROVAL',/approval policy|never|reject/i);
+    await expect(page.locator('#temporaryStatus')).toContainText('Reply complete.',wait);
+    await expect(panel(page)).toBeHidden();
+    await expect(temporary.locator('[data-decision]')).toHaveCount(0);
+    await capture('06-temporary-dark-en');
+    await page.locator('#endTemporary').click();
+    console.log('PASS Temporary Chat rejects escalation without offering interactive grants.');
+
+    await selectChat('扩展确认验收');
+    await send('STEPCASE_MULTIPLE');
+    await expect(cards(page)).toHaveCount(2,wait);
+    const other = page.locator('#composerOtherRequests');
+    await expect(other).toHaveText('View 1 other request');
+    const [first,second] = ['核对测试记录 A','核对测试记录 B'].map(name => cards(page).filter({hasText:name}));
+    await expect(action(first,'allow')).toHaveAccessibleName('Confirm');
+    await expect(action(second,'deny')).toHaveAccessibleName('No');
+    await expect(panel(page).locator('[data-decision=allowSession]')).toHaveCount(0);
+    await capture('07-multiple-step-dark-en');
+    await other.click();
+    await expect(taskDialog.locator('.task-step[data-kind=question] summary')).toBeFocused();
+    await page.locator('#closeTasks').click();
+    await expect(other).toBeFocused();
+    await action(first,'allow').click();
+    await expect(first).toHaveCount(0,wait);
+    await expect(second).toBeVisible();
+    await action(second,'deny').click();
+    await expect(panel(page)).toBeHidden(wait);
+    await page.locator('#turnProgress').click();
+    await expect(taskDialog).toBeVisible();
+    await taskDialog.getByRole('textbox',{name:'验收附言'}).fill('hello');
+    await taskDialog.getByRole('button',{name:'Submit answer',exact:true}).click();
+    await expect.poll(() => fs.readFile(stepReceipts,'utf8').catch(() => ''),wait).toBe('[true,false,"hello"]');
+    await idle(page);
+    assert.deepEqual(step.errors,[]);
+    assert.deepEqual(gateway.errors,[]);
+    assert.deepEqual(errors,[]);
+    console.log('PASS simultaneous Step confirmations and remaining Task Runs question returned to the original extension.');
+  } catch (error) {
+    if (page && !page.isClosed()) await capture(baseline ? 'baseline-failure':'failure').catch(() => {});
+    throw error;
+  } finally {
+    await app?.close().catch(() => {});
+    await Promise.all([gateway.close(),step.close()]);
+    if (path.dirname(profile) === out && path.basename(profile).startsWith('profile-')) {
+      await fs.rm(profile,{recursive:true,force:true,maxRetries:6,retryDelay:120});
+    }
+  }
+}
+
+verify().catch(error => {console.error(error);process.exitCode=1;});

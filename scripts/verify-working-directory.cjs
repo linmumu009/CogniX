@@ -12,6 +12,7 @@ const {_electron} = load('playwright');
 const {expect} = load('playwright/test');
 const output = process.env.COGNIX_WORKING_DIRECTORY_OUTPUT || path.join(root,'build','ui-refinement-0.27','04');
 const before = process.argv.includes('--before');
+const clearFolder = process.argv.includes('--clear-folder');
 const phase = before ? 'before' : 'after';
 const wait = {timeout:20000};
 
@@ -71,7 +72,7 @@ async function verify() {
     await fs.mkdir(output,{recursive:true});
     if (!before) await installHarness(profile,log,release);
     await fs.writeFile(path.join(profile,'desktop-navigation.json'),JSON.stringify({
-      theme:'light',language:'zh-CN',hotkey:'',tray:false,pet:false,notifications:false,
+      theme:clearFolder ? 'dark' : 'light',language:'zh-CN',hotkey:'',tray:false,pet:false,notifications:false,
     }));
     app = await launch();
     const page = await app.firstWindow();
@@ -130,6 +131,10 @@ async function verify() {
     });
     const nextFolder = directory => app.evaluate(({dialog},value) => {dialog.fixtureFolder = value;},directory);
     const requests = () => app.evaluate(({dialog}) => dialog.folderRequests);
+    if (clearFolder) {
+      await verifyClearFolder();
+      return;
+    }
     await nextFolder(projectFolder);
     const projectId = await page.evaluate(async () => {
       const api = window.cognix;
@@ -290,6 +295,65 @@ async function verify() {
     await fs.writeFile(path.join(output,'layout.json'),JSON.stringify(dimensions,null,2)+'\n');
     assert.deepEqual(errors,[]);
     console.log('PASS: Chat, Work and Codex blank and active conversations; working-folder defaults, select, switch and cancel; keyboard and focus; approved native picker arguments; project and side-chat isolation; branch starts a fresh CLI in the chosen directory; active run locks the control; long names at 130% fit above the docked composer.');
+
+    async function verifyClearFolder() {
+      const manualFolder = path.join(profile,'manual','workspace');
+      const clear = page.getByRole('button',{name:'取消选择工作目录',exact:true});
+      const id = await page.evaluate(() => selected().id);
+      await fs.mkdir(manualFolder,{recursive:true});
+      await nextFolder(manualFolder);
+      await expect(clear).toBeHidden();
+      await folder.click();
+      await expect(folder).toHaveAttribute('title',manualFolder);
+      await expect(folder).toHaveText('workspace');
+      await expect(page.locator('#detachComposerProject')).toBeHidden();
+      const clearBounds = await clear.boundingBox();
+      const folderBounds = await folder.boundingBox();
+      assert.ok(clearBounds && folderBounds && clearBounds.x < folderBounds.x);
+      await shot('standalone-workspace');
+      await page.locator('.compose-area').screenshot({path:path.join(output,'workspace-close-button.png'),animations:'disabled'});
+      await clear.click();
+      await expect(clear).toBeHidden();
+      await expect(folder).toHaveText('选择工作目录');
+      await expect(prompt).toBeFocused();
+      await shot('standalone-workspace-cleared');
+
+      await folder.click();
+      await expect(clear).toBeEnabled();
+      await prompt.fill('手动工作目录');
+      await prompt.press('Enter');
+      await expect(form).toHaveAttribute('data-running','true',wait);
+      await expect(clear).toBeDisabled();
+      await expect.poll(() => fs.readFile(log,'utf8').then(raw => raw.trim(),() => ''),wait).toBeTruthy();
+      await fs.writeFile(release,'finish');
+      await expect(page.locator('#messages .assistant .message-content').last()).toHaveText('已核对工作目录。',wait);
+      await expect(clear).toBeEnabled(wait);
+      await prompt.fill('切回默认目录后的草稿');
+      await clear.press('Enter');
+      await expect(prompt).toHaveValue('切回默认目录后的草稿');
+      await expect(page.locator('#messages .assistant')).toHaveCount(1);
+      assert.equal(await page.evaluate(() => selected().id),id);
+      await prompt.press('Enter');
+      await expect.poll(() => fs.readFile(log,'utf8').then(raw => raw.trim().split('\n').length),wait).toBe(2);
+      const [beforeClear,afterClear] = (await fs.readFile(log,'utf8')).trim().split('\n').map(JSON.parse);
+      assert.equal(beforeClear.cwd,manualFolder);
+      assert.equal(afterClear.cwd,defaultFolder);
+      assert.ok(!afterClear.args.includes('resume') && !afterClear.args.includes('fixture-session'));
+      await expect(page.locator('#messages .assistant .message-content').last()).toHaveText('已核对工作目录。',wait);
+      await expect(folder).toBeEnabled(wait);
+      await page.evaluate(() => save(true));
+      await win.dispose();
+      await app.close();
+      app = null;
+      app = await launch();
+      const restored = await app.firstWindow();
+      await expect(restored.locator('#startup')).toBeHidden();
+      await expect(restored.locator('#folderName')).toHaveText('选择工作目录');
+      await expect(restored.locator('#clearComposerFolder')).toBeHidden();
+      assert.deepEqual(await restored.evaluate(() => ({id:selected().id,cwd:selected().cwd})),{id,cwd:''});
+      assert.deepEqual(errors,[]);
+      console.log('PASS: one-click clearing beside workspace, default folder and new CLI session, active-run lock, draft and chat history retention, and restart persistence.');
+    }
 
     async function verifyProjectDetach(projectId) {
       const detach = page.getByRole('button',{name:'将此对话移出项目',exact:true});

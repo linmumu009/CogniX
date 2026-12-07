@@ -474,6 +474,10 @@ function renderWorkingDirectory(chat) {
   const location = uiText('本机工作目录','Local working folder') + (directory ? ' · ' + directory : '');
   control.title = chat.cwd || (directory ? location : label);
   control.setAttribute('aria-label',choose + (directory ? ' · ' + location : label === choose ? '' : ' · ' + label));
+  const clear = $('clearComposerFolder');
+  clear.hidden = !chat.cwd || Boolean(chat.projectId);
+  clear.title = uiText('取消选择工作目录','Clear selected working folder');
+  clear.setAttribute('aria-label',clear.title);
 }
 function renderComposerProject(chat) {
   const control = $('composerProject'), project = projectFor(chat);
@@ -509,7 +513,8 @@ function syncSend() {
   for (const id of ['pickFolder','pickModel','pickHarness']) {
     $(id).disabled = !ready || reservations.has(c.id) || Boolean(running) || Boolean(c.messages.length && jobsFor(c).length);
   }
-  $('detachComposerProject').disabled = !canMoveChat(c);
+  const workspaceLocked = !canChangeChatWorkspace(c,running);
+  $('detachComposerProject').disabled = $('clearComposerFolder').disabled = workspaceLocked;
   CognixTasks.composer(c,running);
   window.CognixResearch?.sync(c,!ready || reservations.has(c.id) || Boolean(running));
   window.CognixNavigation?.refreshTabs();
@@ -1019,8 +1024,8 @@ function deleteChatDialog(c) {
     body.append(actions);
   });
 }
-function canMoveChat(chat) {
-  return ready && chat && !reservations.has(chat.id) && !activeIn(chat.id) && !jobsFor(chat).length;
+function canChangeChatWorkspace(chat,running = chat && activeIn(chat.id)) {
+  return ready && chat && !reservations.has(chat.id) && !running && !jobsFor(chat).length;
 }
 
 function applyChatProject(chat, destination) {
@@ -1042,7 +1047,7 @@ function moveChatDialog(source,onlyDestination) {
       body.append(button(target.name,'dialog-option',() => {
         const chat = state.chats.find(c => c.id === source.id);
         const destination = target.id === null ? target : state.projectCatalog.projects.find(p => p.id === target.id);
-        if (!canMoveChat(chat) || chat.projectId !== source.projectId || !destination) {
+        if (!canChangeChatWorkspace(chat) || chat.projectId !== source.projectId || !destination) {
           closeModal(); notice(uiText('对话或目标项目已变化，请重新选择。','The chat or destination changed. Try again.')); return;
         }
         applyChatProject(chat,destination);
@@ -1453,12 +1458,25 @@ function wire() {
   $('composerProject').onclick = () => $('openProjects').click();
   $('detachComposerProject').onclick = () => {
     const chat = selected();
-    if (!canMoveChat(chat) || !chat.projectId) return;
+    if (!canChangeChatWorkspace(chat) || !chat.projectId) return;
     applyChatProject(chat,{id:null,directory:''});
     openChat(chat.id);
     void save(true).then(saved => {
       if (saved && selected()?.id === chat.id && !chat.projectId) {
         $('announcer').textContent = uiText('已移出项目。','Chat removed from the project.');
+      }
+    });
+  };
+  $('clearComposerFolder').onclick = () => {
+    const chat = selected();
+    if (folderPickerOpen || !canChangeChatWorkspace(chat) || !chat.cwd || chat.projectId) return;
+    chat.cwd = '';
+    chat.contextStart = chat.messages.length;
+    render();
+    $('prompt').focus();
+    void save(true).then(saved => {
+      if (saved && selected()?.id === chat.id && !chat.cwd) {
+        $('announcer').textContent = uiText('已恢复默认工作目录。','Default working folder restored.');
       }
     });
   };

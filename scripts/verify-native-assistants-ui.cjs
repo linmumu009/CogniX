@@ -1,4 +1,5 @@
 'use strict';
+const {openAdvancedModelPicker} = require('./model-picker-fixture.cjs');
 
 const assert = require('node:assert/strict');
 const fs = require('node:fs/promises');
@@ -45,7 +46,7 @@ async function verify() {
     await chooseConnection('test-'+h);
   }
   async function chooseConnection(id) {
-    await win.locator('#pickModel').click();await win.getByLabel('模型连接',{exact:true}).selectOption(id);
+    await openAdvancedModelPicker(win);await win.getByLabel('模型连接',{exact:true}).selectOption(id);
     await button('应用').click();
   }
   const catalog = () => win.evaluate(() => window.cognix.extensions.list({chatId:selected().id,harness:selected().harness}));

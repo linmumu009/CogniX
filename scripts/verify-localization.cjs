@@ -1,4 +1,5 @@
 'use strict';
+const {openAdvancedModelPicker} = require('./model-picker-fixture.cjs');
 const {revealSidebarActions} = require('./sidebar-actions-fixture.cjs');
 
 const assert = require('node:assert/strict');
@@ -59,7 +60,7 @@ async function verify() {
       await expect(page.locator('#historyFilter')).toHaveAccessibleName('History filter');
     }
     await main.locator('#closeModal').click();
-    await main.locator('#pickModel').click();
+    await openAdvancedModelPicker(main);
     await expect(main.locator('#modalTitle')).toHaveText('Choose model');
     const connection = main.getByLabel('Model connection',{exact:true});
     await connection.selectOption('user-label');

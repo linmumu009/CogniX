@@ -1,4 +1,5 @@
 'use strict';
+const {openAdvancedModelPicker} = require('./model-picker-fixture.cjs');
 
 const assert = require('node:assert/strict');
 const fs = require('node:fs/promises');
@@ -52,7 +53,7 @@ async function verify() {
     await win.evaluate(data => window.cognix.providers.save(data),{id:'extensions-test',name:'extensions-test',
       protocol:'openai-responses',baseUrl:gateway.baseUrl,apiKey:gateway.apiKey,models:[{id:gateway.model,name:gateway.model}]});
     await app.close();app = null;await launch();
-    await win.locator('#pickModel').click();
+    await openAdvancedModelPicker(win);
     await win.getByLabel('模型连接',{exact:true}).selectOption('extensions-test');
     await button(win,'应用').click();
     await manage(win);await expect(win.locator('.extension-scope')).toContainText('extensions-test',wait);

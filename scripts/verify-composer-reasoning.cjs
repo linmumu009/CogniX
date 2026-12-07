@@ -11,6 +11,8 @@ const load=createRequire(path.resolve(process.env.COGNIX_PLAYWRIGHT_ROOT || root
 const {_electron}=load('playwright');
 const {expect}=load('playwright/test');
 const baseline=process.argv.includes('--baseline');
+const compactPicker=process.argv.includes('--compact-picker');
+const previousPicker=process.argv.includes('--previous-picker');
 const output=path.resolve(process.env.COGNIX_REVIEW_OUTPUT || path.join(root,'build/desktop-fixes-0.29/04'));
 const exe=process.env.COGNIX_REVIEW_EXE ? path.resolve(process.env.COGNIX_REVIEW_EXE) :
   baseline ? path.join(root,'dist/CogniX-0.28.0-win-x64/CogniX.exe') : '';
@@ -21,7 +23,10 @@ async function verify() {
   await fs.mkdir(output,{recursive:true});
   const profile=await fs.mkdtemp(path.join(output,'reasoning-profile-'));
   const work=path.join(profile,'workspace'), codex=path.join(profile,'codex');
-  const gateway=await startProviderFixture();
+  const gateway=compactPicker
+    ? await startProviderFixture('openai-responses','v1',undefined,undefined,{
+      name:'Atlas',effort:{supported_levels:['low','medium','high'],default_level:'medium'},context_window:32000})
+    : await startProviderFixture();
   const unknown=await startProviderFixture('openai-responses',undefined,undefined,undefined,{id:'unknown-6-9000'});
   const emptyAccount='chatgpt:00000000-0000-4000-8000-000000000004';
   let app,win,page;
@@ -45,7 +50,8 @@ async function verify() {
     page=await app.firstWindow();win=await app.browserWindow(page);
     assert.equal(await app.evaluate(({app})=>app.getPath('userData')),profile);
     page.on('pageerror',error=>errors.push(error.message));
-    await expect(loc('startup')).toBeHidden(wait);
+    try {await expect(loc('startup')).toBeHidden(wait);}
+    catch (error) {console.error(await loc('startup').innerText(),errors);throw error;}
     await expect(loc('send')).toBeVisible(wait);
   }
   async function close() {await win?.dispose();win=null;await app?.close();app=null;}
@@ -62,7 +68,11 @@ async function verify() {
       function assertImage(value) {if (value.isEmpty()) throw new Error('Empty Electron capture');}
     },path.join(output,prefix+'-'+name+'.png'));
   }
-  async function picker() {await loc('pickModel').press('Enter');await expect(modal()).toBeVisible();}
+  async function openPicker() {await loc('pickModel').press('Enter');await expect(modal()).toBeVisible();}
+  async function picker() {
+    await openPicker();
+    if (!baseline) await require('./model-picker-fixture.cjs').enterAdvancedModelSettings(page);
+  }
   async function firstScreen(dialog,modelField,row) {
     await expect(row).toBeVisible(wait);
     const visible=await dialog.evaluate(node=>{
@@ -101,14 +111,21 @@ async function verify() {
     await fs.writeFile(path.join(profile,'approved-folders.json'),JSON.stringify([work]));
     await open();
     const save=draft=>page.evaluate(draft=>window.cognix.providers.save(draft),draft);
-    const connection=await save({id:'reasoning-a',name:'思考强度验收',baseUrl:gateway.baseUrl,
-      protocol:'openai-responses',apiKey:gateway.apiKey,models:[
-        {id:gateway.model,name:'对话模型 · 已声明思考强度',reasoningLevels:['low','high','max'],contextWindow:32000},
+    const primary={id:'reasoning-a',name:compactPicker ? '开发网关' : '思考强度验收',
+      baseUrl:gateway.baseUrl,protocol:'openai-responses',apiKey:gateway.apiKey};
+    const [firstModel]=compactPicker
+      ? await page.evaluate(draft=>window.cognix.providers.discover(draft),primary)
+      : [{id:gateway.model,name:'对话模型 · 已声明思考强度',reasoningLevels:['low','high','max'],contextWindow:32000}];
+    if (compactPicker) assert.equal(firstModel.defaultReasoningEffort,'medium');
+    const connection=await save({...primary,models:[
+        firstModel,
         {id:'unknown-7-9000',name:'未声明能力的模型'},
         {id:'no-reasoning-fixture',name:'不支持思考强度',reasoningLevels:[]},
       ]});
-    await save({id:'reasoning-b',name:'Independent gateway',baseUrl:unknown.baseUrl,
-      protocol:'openai-responses',apiKey:unknown.apiKey,models:[{id:gateway.model,name:'Same ID · Different provider'}]});
+    await save({id:'reasoning-b',name:compactPicker ? '实验网关' : 'Independent gateway',baseUrl:unknown.baseUrl,
+      protocol:'openai-responses',apiKey:unknown.apiKey,models:[{id:gateway.model,name:compactPicker ? 'Atlas' : 'Same ID · Different provider',
+        ...(compactPicker && {reasoningLevels:['minimal','low','medium','high']})},
+        ...(compactPicker ? [{id:'atlas-long',name:'Atlas Long',reasoningLevels:['minimal','low','medium','high','xhigh']}] : [])]});
     await close();
     await fs.writeFile(path.join(profile,'chatgpt-accounts.json'),JSON.stringify({hostId:'fixture',accounts:[{
       id:emptyAccount,models:[],revision:'empty-catalog',secret:'placeholder-never-used-for-inference',
@@ -119,6 +136,17 @@ async function verify() {
     }]}));
     await open();
     await resize(1240,820);
+    if (previousPicker) {
+      await openPicker();
+      await expect(effort()).toBeVisible(wait);
+      await shot('previous-picker');
+      return;
+    }
+    if (compactPicker) {
+      await require('./verify-chat-model-picker.cjs')({app,page,openPicker,shot,resize,send,model:gateway.model,expect});
+      assert.deepEqual(errors,[]);
+      return;
+    }
     await picker();
     await expect(effort()).toHaveValue('',wait);
     await shot('wide-zh');

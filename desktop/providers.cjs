@@ -84,6 +84,7 @@ function modelSelection(input, protocol) {
     const id = modelId(item?.id, protocol);
     if (models.has(id)) throw new Error('模型 ID 重复，请检查模型目录。');
     models.set(id, {id, name:label(item.name, id), ...capabilities.normalize(item),
+      ...(item.reasoningLevelsSource==='catalog' && Array.isArray(item.reasoningLevels) && {reasoningLevelsSource:'catalog'}),
       ...(item.enabled === false && {enabled:false})});
   }
   return [...models.values()];
@@ -179,7 +180,7 @@ async function fetchModels(fetchImpl, {modelsUrl}, protocol, key) {
       let id, name;
       try {
         id = modelId(protocol === 'gemini' ? item.name : item.id, protocol);
-        name = label(item.display_name ?? item.displayName, id);
+        name = label(item.display_name ?? item.displayName ?? (protocol!=='gemini' ? item.name : undefined), id);
       } catch { continue; }
       catalog.set(id, {id, name,...capabilities.normalize(item)});
       if (catalog.size > maxModels) throw new Error('模型目录太大，请手动添加需要的模型。');

@@ -75,6 +75,7 @@
   <script defer src="./history.js"></script>
   <script defer src="./model-capabilities.js"></script>
   <script defer src="./provider-settings.js"></script>
+  <script defer src="./chat-model-picker.js"></script>
   <script defer src="./chat-search.js"></script>
   <script defer src="./chatgpt-accounts.js"></script>
   <script defer src="./conversation-sync.js"></script>
@@ -249,7 +250,7 @@
               <input type="file" id="pdfInput" accept=".pdf,application/pdf" multiple hidden>
               <div class="compose-route" role="group" aria-label="智能体与模型">
                 <button type="button" id="pickHarness" class="tool-pill" aria-haspopup="dialog" aria-controls="modal" aria-expanded="false"><span class="provider-mark" id="currentMark" aria-hidden="true">C</span><span id="currentHarness">Codex</span><i data-icon="chevron-down"></i></button>
-                <button type="button" id="pickModel" class="tool-pill model-pill" aria-haspopup="dialog" aria-controls="modal" aria-expanded="false"><span id="currentModel"><span id="currentProvider" hidden></span><span id="currentModelName">默认模型</span></span><i data-icon="chevron-down"></i></button>
+                <button type="button" id="pickModel" class="tool-pill model-pill" aria-haspopup="dialog" aria-controls="modal" aria-expanded="false"><span id="currentModel"><span id="currentProvider" hidden></span><span id="currentModelName">默认模型</span><span id="currentEffort"></span></span><i data-icon="chevron-down"></i></button>
               </div>
               <div class="compose-actions">
                 <button type="button" id="researchOptions" class="icon-btn" aria-haspopup="dialog" aria-controls="modal" aria-expanded="false" aria-label="本轮网页工具" hidden><i data-icon="globe" aria-hidden="true"></i></button>

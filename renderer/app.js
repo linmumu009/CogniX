@@ -527,19 +527,7 @@ function render({followThread = false} = {}) {
   $('currentHarness').textContent = p.name;
   $('pickHarness').title = p.name + ' · ' + statusInfo(p).text;
   $('pickHarness').setAttribute('aria-label',uiText('智能体','Harness') + ' · ' + $('pickHarness').title);
-  const connection = chatConnection(c.providerId);
-  const modelName = connectionModelLabel(connection,c.model) || uiText('默认模型');
-  const providerName = connection?.name || c.providerId;
-  $('currentProvider').hidden = !providerName;
-  $('currentProvider').textContent = providerName ? providerName + ' / ' : '';
-  $('currentModelName').textContent = modelName;
-  const model = $('currentModel').textContent;
-  const missing = Boolean(c.providerId && !connection);
-  $('pickModel').dataset.missing = String(missing);
-  const disabled = connection?.models.some(item => item.id === c.model && item.enabled === false);
-  $('pickModel').title = missing ? model + ' · ' + uiText('供应商连接不可用','Provider connection unavailable') :
-    disabled ? model + ' · ' + uiText('已停用，请重新选择模型','Disabled. Select a model again.') : model;
-  $('pickModel').setAttribute('aria-label',uiText('模型','Model') + ' · ' + $('pickModel').title);
+  renderModelButton(c);
   const empty = !c.messages.length;
   const canvas = $('canvas');
   if (!empty && canvas.classList.contains('is-empty')) canvas.scrollTop = 0;
@@ -620,7 +608,7 @@ async function detect() {
   } catch(e) {availability.clear();detectionError = String(e.message || e);}
   for (const controls of document.querySelectorAll('dialog[open] .model-limits'))
     controls.dispatchEvent(new Event('cognix:harness-catalog'));
-  if (selected()) {renderFiles();syncSend();CognixTasks.sync();}
+  if (selected()) {renderModelButton(selected());renderFiles();syncSend();CognixTasks.sync();}
 }
 function providerRow(p,click) {
   const s = statusInfo(p),row = click ? button('','provider-row',click):element('div','provider-row');
@@ -714,7 +702,7 @@ function renderAgentManager(body) {
   });
   actions.append(retry);body.append(actions);
 }
-function editModel(draft) {
+function editModelSettings(draft) {
   openModal(uiText('选择模型'),body => {
     const c = selected(), p=provider(c.harness);
     const remember = element('input'); remember.type = 'checkbox';
@@ -776,7 +764,7 @@ function editModel(draft) {
       links.append(button(uiText('模型设置','Model settings'),'library-link',() => {
         const snapshot = {chatId:c.id,...chosen,model:chosen.providerId ? chosen.model : input.value.trim(),
           reasoningEffort:controls.selection().reasoningEffort};
-        openProviderSettings(() => editModel(snapshot),chosen.providerId || null);
+        openProviderSettings(() => editModelSettings(snapshot),chosen.providerId || null);
       }));
       if (c.harness === 'codex' && window.CognixChatGPT) links.append(button(uiText('管理 ChatGPT 账号'),'library-link',() => {
         window.CognixChatGPT.open(async () => {await refreshProviderConnections();render();});

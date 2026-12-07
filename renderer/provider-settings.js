@@ -29,7 +29,7 @@ function availableModelDefaults(choice) {
 
 function modelDetails(harness,id,model,native,row=chatConnection(id)) {
   const installed=availability.get(harness);
-  const requested=model || native?.model || '';
+  const requested=model || (!id && native?.model) || '';
   const resolved=!id && !Object.hasOwn(native?.models || {},requested) && Object.hasOwn(native?.aliases || {},requested)
     ? native.aliases[requested] : requested;
   const info=id ? enabledModels(row).find(m=>m.id===resolved) :
@@ -264,7 +264,7 @@ function renderProviderSettings(body,selectedId = null,savedMessage = '') {
   void init();
 }
 
-function openProviderModel(model, anchor, persist, onSave) {
+function openProviderModel(model, anchor, persist, onSave, discovered) {
   const sheet = element('dialog','connection-model-dialog');
   const form = element('form','connection-model-edit');
   const head = element('div','modal-head');
@@ -307,13 +307,25 @@ function openProviderModel(model, anchor, persist, onSave) {
   });
   const levels = element('fieldset','connection-levels');
   levels.append(element('legend','',uiText('模型支持的推理强度','Supported reasoning levels')));
+  const follow = element('input'); follow.type = 'checkbox';
+  follow.checked = CognixModelCapabilities.followsCatalog(model);
+  const directory = discovered || (follow.checked ? model : {});
+  const source = element('label');
+  source.append(follow,document.createTextNode(uiText('随供应商目录更新','Use provider catalog levels')));
+  levels.append(source);
   const checkboxes = CognixModelCapabilities.levels.map(level => {
     const checkbox = element('input'); checkbox.type = 'checkbox'; checkbox.value = level;
     checkbox.checked = model.reasoningLevels?.includes(level) || false;
+    checkbox.onchange = () => {follow.checked = false;};
     const label = element('label');
     label.append(checkbox,document.createTextNode(level)); levels.append(label);
     return checkbox;
   });
+  follow.onchange = () => {
+    if (follow.checked) {
+      for (const checkbox of checkboxes) checkbox.checked = directory.reasoningLevels?.includes(checkbox.value) || false;
+    }
+  };
   advanced.append(inputs,levels);
   content.append(advanced);
   const status = element('p','settings-feedback'); status.setAttribute('role','status');
@@ -336,9 +348,13 @@ function openProviderModel(model, anchor, persist, onSave) {
     event.preventDefault();
     if (pending) return;
     const reasoningLevels=checkboxes.filter(field => field.checked).map(field => field.value);
-    const next = {id:model.id,name:alias.value.trim(),
-      ...(reasoningLevels.length || model.reasoningLevels?.length===0 ? {reasoningLevels} : {}),
-      ...(reasoningLevels.includes(model.defaultReasoningEffort) && {defaultReasoningEffort:model.defaultReasoningEffort})};
+    const next = {id:model.id,name:alias.value.trim()};
+    if (!follow.checked || Array.isArray(directory.reasoningLevels)) {
+      next.reasoningLevels=reasoningLevels;
+      if (follow.checked) next.reasoningLevelsSource='catalog';
+    }
+    const defaultEffort=(follow.checked ? directory : model).defaultReasoningEffort;
+    if (reasoningLevels.includes(defaultEffort)) next.defaultReasoningEffort=defaultEffort;
     for (const [key,field] of numbers) if (field.value) next[key] = field.valueAsNumber;
     for (const [key,field] of capabilities) if (field.value) next[key] = field.value === 'yes';
     pending = closeButton.disabled = cancel.disabled = save.disabled = true;
@@ -496,7 +512,7 @@ function providerEditor(container, row, onSave, savedMessage) {
           return [...included.querySelectorAll('.connection-edit-model')]
             .find(candidate => candidate.dataset.modelId === model.id) || manual;
         };
-        openProviderModel(latest,edit,persist,updated => apply({...updated,enabled:latest.enabled}));
+        openProviderModel(latest,edit,persist,updated => apply({...updated,enabled:latest.enabled}),discovered.find(item=>item.id===model.id));
       });
       edit.dataset.modelId = model.id;
       const remove = iconButton('trash',uiText('移除 {model}','Remove {model}',{model:model.id}),'icon-btn',() => {
@@ -552,7 +568,7 @@ function providerEditor(container, row, onSave, savedMessage) {
       const label = element('label');
       label.append(input,document.createTextNode(item.name && item.name !== item.id ? item.name+' · '+item.id : item.id));
       input.onchange = () => {
-        if (input.checked) entries.set(item.id,{...item,name:item.name || ''});
+        if (input.checked) entries.set(item.id,CognixModelCapabilities.refreshCatalogModel({id:item.id,name:item.name || ''},item));
         else entries.delete(item.id);
         rebuildModels();
       };
@@ -572,7 +588,7 @@ function providerEditor(container, row, onSave, savedMessage) {
       discovered = list;
       for (const item of list) {
         const selectedModel=entries.get(item.id);
-        if (selectedModel) Object.assign(selectedModel,CognixModelCapabilities.normalize(item));
+        if (selectedModel) entries.set(item.id,CognixModelCapabilities.refreshCatalogModel(selectedModel,item));
       }
       rebuildModels();search.value = ''; updateResults();
       report(list.length ? uiText('发现 {n} 个模型，勾选后保存。','Found {n} models. Select models to keep, then save.').replace('{n}',list.length) : uiText('供应商返回了空目录，可以手动添加模型。'));

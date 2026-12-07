@@ -167,6 +167,33 @@ test('supports paged Anthropic and Gemini catalogs with protocol-specific creden
   assert.equal(seen[3].headers['x-goog-api-key'], testKey);
 });
 
+test('provider-scoped discovery and storage retain three, four, five or no declared reasoning levels',async t => {
+  const {store,file}=await setup(t);
+  const levels=['low','medium','high','xhigh','max'];
+  const baseUrl=await gateway(t,(req,res)=>{
+    const data=req.url.startsWith('/other/') ? [{id:'same',supported_reasoning_efforts:levels.slice(0,4)}] : [
+      {id:'same',name:'DeepSeek deployment',effort:{supported_levels:['low','high','max'],default_level:'high'}},
+      {id:'five',capabilities:{effort:Object.fromEntries(levels.map(level=>[level,{supported:true}]))}},
+      {id:'unspecified'},
+    ];
+    res.end(JSON.stringify({data}));
+  });
+  for (const [id,endpoint] of [['primary',baseUrl],['other',baseUrl+'/other']]) {
+    const provider={id,baseUrl:endpoint,protocol:'openai-responses'};
+    const models=await store.discover(provider);
+    await store.save({...provider,models:models.map(model=>({...model,reasoningLevelsSource:'catalog'}))});
+  }
+  const reopened=new ProviderStore(file,keychain);
+  const fetchInfo=async (provider,id)=>(await reopened.resolve(provider,id)).modelInfo;
+  assert.deepEqual(await fetchInfo('primary','same'),{reasoningLevels:['low','high','max'],defaultReasoningEffort:'high'});
+  assert.deepEqual(await fetchInfo('other','same'),{reasoningLevels:levels.slice(0,4)});
+  assert.deepEqual(await fetchInfo('primary','five'),{reasoningLevels:levels});
+  assert.deepEqual(await fetchInfo('primary','unspecified'),{});
+  const [primary]=await reopened.list();
+  assert.equal(primary.models[0].name,'DeepSeek deployment');
+  assert.equal(primary.models[0].reasoningLevelsSource,'catalog');
+});
+
 test('empty lists, missing route, invalid credentials and redirects are distinguishable', async t => {
   const {store} = await setup(t);
   let attempts = 0;

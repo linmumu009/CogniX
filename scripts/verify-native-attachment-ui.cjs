@@ -1,4 +1,5 @@
 'use strict';
+const {openAdvancedModelPicker} = require('./model-picker-fixture.cjs');
 
 const assert = require('node:assert/strict');
 const fs = require('node:fs/promises');
@@ -63,7 +64,7 @@ async function verify() {
     await expect(win.locator('html')).toHaveAttribute('data-window-kind','main',{timeout:15000});
   }
   async function chooseModel(id) {
-    await win.locator('#pickModel').click();
+    await openAdvancedModelPicker(win);
     await win.getByLabel('模型连接',{exact:true}).selectOption('step-chat');
     await win.getByLabel('连接中的模型',{exact:true}).selectOption(id);
     await win.getByRole('button',{name:'应用',exact:true}).click();

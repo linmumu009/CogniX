@@ -342,12 +342,14 @@ svg.cognix-icon {width: var(--icon-size); height: var(--icon-size); flex: none}
 .compose-route .tool-pill {height: 27px; padding: 0 5px; gap: 5px}
 .compose-route .tool-pill i {flex: none}
 .compose-route .tool-pill > span:not(.provider-mark) {overflow: hidden; text-overflow: ellipsis; white-space: nowrap}
-#pickHarness {flex: 0 0 auto; max-width: 57%}
+#pickHarness {flex: 0 0 auto; max-width: min(160px, calc(100% - 32px))}
 #pickModel {border-inline-start: 1px solid var(--line); border-radius: 0 5px 5px 0; max-width: none; min-width: 28px}
 #currentModel {display: flex; align-items: center; gap: 4px; min-width: 0}
 #currentModel span {min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap}
 #currentProvider {max-width: 45%; font-weight: 400; white-space: pre}
 #currentModelName {flex: 0 1 auto}
+#currentEffort {flex: none; max-width: 40%; color: var(--muted); font-weight: 400}
+#currentEffort:empty {display: none}
 #pickModel[data-missing=true] {color: var(--danger-fg, #8d4228)}
 #pickModel[data-missing=true]::before {content: ''; width: 5px; height: 5px; border-radius: 100%; background: currentColor; flex: none}
 .compose-actions {display: flex; align-items: center; justify-self: end; gap: 3px}
@@ -373,6 +375,7 @@ svg.cognix-icon {width: var(--icon-size); height: var(--icon-size); flex: none}
   .compose-actions {gap: 1px}
   .attach-btn {width: 27px; min-width: 27px}
   .compose-route .tool-pill {gap: 3px; padding-inline: 4px}
+  #pickHarness {max-width: min(100px, calc(100% - 32px))}
   #pickHarness .provider-mark {width: 16px; height: 16px; border-radius: 4px; font-size: 10px}
 }
 @container (max-width: 280px) {
@@ -411,6 +414,82 @@ svg.cognix-icon {width: var(--icon-size); height: var(--icon-size); flex: none}
 #modal[data-composer-popover] .connection-links {flex-wrap: wrap}
 #modal[data-composer-popover] .connection-field {margin-bottom: 7px}
 #modal[data-composer-popover] .model-limits .modal-note {margin-bottom: 8px}
+
+#modal[data-surface=chat-model-picker] {
+  width: min(320px, calc(100% - 16px));
+  border-radius: 12px;
+  scroll-padding: 0;
+}
+#modal[data-surface=chat-model-picker]::backdrop {background: transparent}
+#modal[data-surface=chat-model-picker] .modal-head {display: none}
+#modal[data-surface=chat-model-picker] #modalBody {padding: 5px}
+.chat-model-picker {
+  display: flex;
+  flex-direction: column;
+  max-height: min(420px, calc(100dvh - 28px), calc(var(--picker-height, 100dvh) - 12px));
+  font-size: var(--type-control);
+  line-height: 1.4;
+}
+#modal[data-side=sheet] .chat-model-picker {max-height: min(420px, calc(100dvh - 28px))}
+.chat-model-picker :is(.picker-row,.picker-option,.picker-back,.picker-advanced) {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 34px;
+  padding: 6px 9px;
+  border-radius: 7px;
+  text-align: start;
+}
+.picker-row-value {
+  margin-inline-start: auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--muted);
+}
+.picker-row-label,.picker-chevron,.picker-check {flex: none}
+.picker-chevron {color: var(--muted)}
+.picker-check {margin-inline-start: auto; color: var(--teal)}
+.chat-model-picker :is(.picker-chevron,.picker-check,.picker-back) svg {width: 15px; height: 15px}
+.picker-page-header {display: flex; align-items: center; gap: 6px; font-weight: 600}
+.picker-search {
+  width: calc(100% - 8px);
+  min-height: 32px;
+  margin: 2px 4px 5px;
+  padding: 5px 9px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: var(--work-field);
+  color: var(--ink);
+}
+.picker-search::placeholder {color: var(--muted)}
+.picker-options {min-height: 0; overflow: auto; overscroll-behavior: contain; scrollbar-width: thin}
+.chat-model-picker[data-page=models] .picker-options {scroll-padding-block-start: 2em}
+.picker-group-label {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  margin: 0;
+  padding: 8px 9px 3px;
+  background: var(--work-raised);
+  color: var(--muted);
+  font-size: var(--type-caption);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.picker-option {width: 100%}
+.picker-option-label {min-width: 0; overflow-wrap: anywhere}
+.picker-option[aria-pressed=true] {background: var(--work-selected)}
+.picker-empty {margin: 0; padding: 10px 9px; color: var(--muted)}
+.picker-advanced {margin-top: 4px; color: var(--muted); font-size: var(--type-caption)}
+.chat-model-picker button:enabled:hover {background: var(--work-hover)}
+.chat-model-picker button:enabled:active {background: var(--work-pressed)}
+.chat-model-picker button:disabled {color: var(--work-disabled-text)}
+:root .chat-model-picker :focus-visible {outline-offset: -2px}
+@media (any-pointer: coarse) {
+  .chat-model-picker :is(.picker-row,.picker-option,.picker-back,.picker-advanced) {min-height: 44px}
+}
 
 :root dialog {
   color: var(--ink);

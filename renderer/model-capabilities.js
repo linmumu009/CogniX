@@ -96,10 +96,16 @@ const CognixModelCapabilities = (() => {
   function positive(value) {return Number.isSafeInteger(value) && value > 0 ? value : undefined;}
   function normalize(value = {}) {
     const raw = value.reasoningLevels ?? value.supported_reasoning_levels ?? value.supported_reasoning_efforts ??
-      value.supportedReasoningEfforts ?? value.capabilities?.reasoning?.efforts;
-    const advertised = Array.isArray(raw) ? raw.map(x => typeof x === 'string' ? x.toLowerCase() : x?.effort ?? x?.reasoningEffort) : [];
-    const reasoningLevels = levels.filter(level => advertised.includes(level) || value.capabilities?.effort?.[level]?.supported === true);
-    const defaultReasoningEffort = value.defaultReasoningEffort ?? value.default_reasoning_effort ?? value.default_reasoning_level;
+      value.supportedReasoningEfforts ?? value.effort?.supported_levels ?? value.capabilities?.reasoning?.efforts;
+    const effortMap=value.capabilities?.effort;
+    const advertised=Array.isArray(raw) ? raw.map(x => {
+      const level=typeof x==='string' ? x : x?.effort ?? x?.reasoningEffort;
+      return typeof level==='string' ? level.toLowerCase() : undefined;
+    }) : levels.filter(level => effortMap?.[level]?.supported===true);
+    const reasoningLevels=levels.filter(level=>advertised.includes(level));
+    const hasDeclaration=Array.isArray(raw) || effortMap?.supported===false ||
+      levels.some(level=>typeof effortMap?.[level]?.supported==='boolean');
+    const defaultReasoningEffort = value.defaultReasoningEffort ?? value.default_reasoning_effort ?? value.default_reasoning_level ?? value.effort?.default_level;
     const maxInputTokens = positive(value.maxInputTokens ?? value.max_input_tokens ?? value.inputTokenLimit);
     const contextWindow = positive(value.contextWindow ?? value.context_window ?? value.context_length);
     const inputs = value.input_modalities ?? value.inputModalities ?? value.architecture?.input_modalities;
@@ -110,10 +116,27 @@ const CognixModelCapabilities = (() => {
     const pdfInput = typeof value.pdfInput === 'boolean' ? value.pdfInput :
       modalities.some(v => ['application/pdf','pdf'].includes(v)) ? true :
       modalities.length && modalities.every(v => v === 'text') ? false : undefined;
-    return {...((reasoningLevels.length || (Array.isArray(raw) && !raw.length)) && {reasoningLevels}),
+    return {...(hasDeclaration && {reasoningLevels}),
       ...(levels.includes(defaultReasoningEffort) && {defaultReasoningEffort}),
       ...(maxInputTokens && {maxInputTokens}),...(contextWindow && {contextWindow}),
       ...(typeof imageInput === 'boolean' && {imageInput}),...(typeof pdfInput === 'boolean' && {pdfInput})};
+  }
+  function followsCatalog(model) {
+    // Older saved models have no provenance. Keep their explicit choices until
+    // the user opts in to updates from the provider.
+    return model.reasoningLevelsSource==='catalog' || !Array.isArray(model.reasoningLevels);
+  }
+  function refreshCatalogModel(model, item) {
+    const {reasoningLevels,defaultReasoningEffort,...metadata}=normalize(item);
+    const next={...model,...metadata};
+    if (followsCatalog(model)) {
+      delete next.reasoningLevels;
+      delete next.defaultReasoningEffort;
+      delete next.reasoningLevelsSource;
+      if (reasoningLevels) Object.assign(next,{reasoningLevels,reasoningLevelsSource:'catalog'});
+      if (reasoningLevels?.includes(defaultReasoningEffort)) next.defaultReasoningEffort=defaultReasoningEffort;
+    }
+    return next;
   }
   function available(harness, info, protocol, route = {}) {
     const {model,version,connected,baseUrl}=route;
@@ -123,7 +146,7 @@ const CognixModelCapabilities = (() => {
       const official=/^https:\/\/generativelanguage\.googleapis\.com(?:\/|$)/i.test(baseUrl);
       if (official && !/\/v1(?:beta|alpha)?$/.test(baseUrl)) return [];
       return connected && protocol==='gemini' && (official || declared.length) ? levels.filter(level => geminiThinkingConfig(model,level) &&
-        (!declared.length || declared.includes(level))) : [];
+        (!Array.isArray(info?.reasoningLevels) || declared.includes(level))) : [];
     }
     if (harness === 'qwen') {
       const supported=qwenWireLevels(protocol,model,baseUrl);
@@ -137,6 +160,6 @@ const CognixModelCapabilities = (() => {
       return true;
     });
   }
-  return {levels,normalize,available,geminiThinkingConfig,geminiAliasBase,verifiedVersions};
+  return {levels,normalize,available,followsCatalog,refreshCatalogModel,geminiThinkingConfig,geminiAliasBase,verifiedVersions};
 })();
 if (typeof module !== 'undefined') module.exports = CognixModelCapabilities;

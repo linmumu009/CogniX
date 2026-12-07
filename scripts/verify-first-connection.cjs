@@ -1,4 +1,5 @@
 'use strict';
+const {openAdvancedModelPicker} = require('./model-picker-fixture.cjs');
 
 const assert = require('node:assert/strict');
 const fs = require('node:fs/promises');
@@ -93,7 +94,7 @@ async function verify() {
       }
       console.log('PASS: official Codex update, same-version reinstall and rollback all continued the original chat.');
     }
-    await win.locator('#pickModel').click();await button('账号、套餐与额度').click();
+    await openAdvancedModelPicker(win);await button('账号、套餐与额度').click();
     await expect(win.locator('#modalBody')).toContainText('未知');
     await win.locator('#closeModal').click();
     await win.locator('#desktopSettings').click();

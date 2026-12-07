@@ -68,6 +68,11 @@ test('CLI detection reports the selected managed version, then the native PATH f
 test('native model settings prefer effective configuration and resolve catalog aliases', async t => {
   const {dir,paths} = setup(t);
   paths.env.CODEX_HOME=path.join(dir,'isolated-codex');
+  fs.mkdirSync(paths.env.CODEX_HOME);
+  fs.writeFileSync(path.join(paths.env.CODEX_HOME,'models_cache.json'),JSON.stringify({models:[
+    {slug:'resolved-account-model',visibility:'list',supported_reasoning_levels:['low']},
+    {slug:'hidden-model',visibility:'list'},{slug:'cache-only',visibility:'list'},{slug:'hidden-cache',visibility:'hide'},
+  ]}));
   const project=path.join(dir,'project'), unreadable=path.join(dir,'unreadable');
   for (const workspace of [project,unreadable]) fs.mkdirSync(workspace);
   mockCodex(dir,paths,`
@@ -81,10 +86,13 @@ test('native model settings prefer effective configuration and resolve catalog a
         console.log(JSON.stringify(folder==='unreadable' ? {id,error:{code:-32603}} : {id,result:{config:
           folder==='project' ? {model:'local-project-model',model_reasoning_effort:'low'} : {}}}));
       }
+      if (method==='model/list' && path.basename(process.cwd())==='project') {
+        console.log(JSON.stringify({id,error:{code:-32603}})); return;
+      }
       if (method==='model/list') console.log(JSON.stringify({id,result:{data:[{
         id:'account-default',model:'resolved-account-model',isDefault:true,defaultReasoningEffort:'high',
         supportedReasoningEfforts:[{reasoningEffort:'high'}],
-      }]}}));
+      },{id:'historical-model',model:'hidden-model',hidden:true,supportedReasoningEfforts:[]}]}}));
     });
   `);
   const serverDefault=await readCodexModelSettings(paths,dir);
@@ -92,9 +100,12 @@ test('native model settings prefer effective configuration and resolve catalog a
   assert.equal(serverDefault.model,'resolved-account-model');
   assert.equal(serverDefault.aliases['account-default'],'resolved-account-model');
   assert.deepEqual(serverDefault.models[serverDefault.model],{reasoningLevels:['high'],defaultReasoningEffort:'high'});
+  assert.deepEqual(serverDefault.visibleModels,['resolved-account-model']);
+  assert.deepEqual(serverDefault.models['hidden-model'].reasoningLevels,[]);
   const nativeProject=await readCodexModelSettings(paths,project);
   assert.equal(nativeProject.model,'local-project-model');
   assert.equal(nativeProject.effort,'low');
+  assert.deepEqual(nativeProject.visibleModels,['resolved-account-model','hidden-model','cache-only']);
   assert.equal((await readCodexModelSettings(paths,unreadable)).model,'');
 });
 

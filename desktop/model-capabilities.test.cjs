@@ -29,6 +29,7 @@ test('reasoning tiers require a verified adapter and a model whose wire format c
   assert.deepEqual(caps.available('gemini',info,'gemini',gemini),['low','high']);
   assert.deepEqual(caps.available('gemini',{},'gemini',gemini),[]);
   assert.deepEqual(caps.available('gemini',{},'gemini',{...gemini,baseUrl:'https://generativelanguage.googleapis.com/v1beta'}),['low','high']);
+  assert.deepEqual(caps.available('gemini',{reasoningLevels:[]},'gemini',{...gemini,baseUrl:'https://generativelanguage.googleapis.com/v1beta'}),[]);
   assert.deepEqual(caps.available('gemini',info,'gemini',{...gemini,baseUrl:'https://generativelanguage.googleapis.com/v1beta2'}),[]);
   assert.deepEqual(caps.available('gemini',info,'gemini',{...gemini,model:'gemini-4-neon'}),['low','medium','high','xhigh']);
   assert.deepEqual(caps.available('gemini',info,'gemini',{...gemini,model:'gemini-3-conjecture-7000'}),[]);
@@ -50,6 +51,21 @@ test('reasoning tiers require a verified adapter and a model whose wire format c
   assert.deepEqual(caps.available('qwen',info,'openai-chat',{model:'gemini-2.5-flash'}),['low','medium','high','xhigh']);
   assert.deepEqual(caps.available('codex',info,'openai-responses',{version:'0.117.0'}),['low','medium','high','xhigh']);
   assert.deepEqual(caps.available('codex',info,'openai-responses',{version:'0.173.0'}),['low','medium','high','xhigh','max']);
+});
+
+test('catalog refresh follows provider changes while preserving explicit and legacy model choices',() => {
+  const manual={id:'deployment',reasoningLevels:['low']};
+  const metadata={effort:{supported_levels:['low','high','max'],default_level:'high'},context_window:65536};
+  assert.deepEqual(caps.refreshCatalogModel(manual,metadata),{...manual,contextWindow:65536});
+  assert.deepEqual(caps.refreshCatalogModel({id:manual.id,reasoningLevels:[]},metadata).reasoningLevels,[]);
+  const automatic=caps.refreshCatalogModel({id:manual.id},metadata);
+  assert.deepEqual(automatic,{id:manual.id,reasoningLevelsSource:'catalog',contextWindow:65536,
+    reasoningLevels:['low','high','max'],defaultReasoningEffort:'high'});
+  const withdrawn=caps.refreshCatalogModel(automatic,{capabilities:{effort:{low:{supported:false},high:{supported:false}}}});
+  assert.deepEqual(withdrawn.reasoningLevels,[]);
+  assert.equal(withdrawn.defaultReasoningEffort,undefined);
+  assert.deepEqual(caps.refreshCatalogModel(withdrawn,{id:manual.id}),{id:manual.id,contextWindow:65536});
+  assert.deepEqual(caps.normalize({supportedReasoningEfforts:['unknown']}),{reasoningLevels:[]});
 });
 
 test('exact token preflight rejects oversized input before inference and does not send plan grants to counter',async t => {

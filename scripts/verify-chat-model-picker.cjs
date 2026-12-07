@@ -1,0 +1,104 @@
+'use strict';
+
+const assert = require('node:assert/strict');
+
+// Run through verify-composer-reasoning.cjs --compact-picker with an isolated
+// profile, two saved providers, a real Electron window, and a local Responses API.
+module.exports = async function verifyChatModelPicker({page, openPicker, shot, resize, send, model, expect}) {
+  const modal = page.locator('#modal');
+  const overview = modal.locator('[data-page="overview"]');
+  const models = modal.locator('[data-page="models"]');
+  const effort = modal.locator('[data-page="effort"]');
+  const effortRow = overview.locator('[data-open="effort"]');
+  const modelRow = overview.locator('[data-open="models"]');
+  const search = models.locator('.picker-search');
+  const modelOption = (provider,id) => models.locator(`[data-provider="${provider}"][data-model="${id}"]`);
+  const three = ['low','medium','high'];
+  const four = ['minimal',...three];
+  const five = [...four,'xhigh'];
+
+  async function showOverview() {
+    if (!await modal.isVisible()) await openPicker();
+    await expect(overview).toBeVisible();
+  }
+  async function selectModel(provider,id) {
+    await showOverview();
+    await modelRow.click();
+    await modelOption(provider,id).click();
+    await showOverview();
+  }
+  async function checkEfforts(expected, checked = '') {
+    await effortRow.click();
+    const options = effort.locator('[data-effort]');
+    await expect(options).toHaveCount(1 + expected.length);
+    assert.deepEqual(await options.evaluateAll(items => items.map(item => item.dataset.effort)),['',...expected]);
+    await expect(effort.locator('[aria-pressed="true"]')).toHaveAttribute('data-effort',checked);
+  }
+  async function closePicker() {
+    if (await effort.isVisible() || await models.isVisible()) await page.keyboard.press('Escape');
+    if (await modal.isVisible()) await page.keyboard.press('Escape');
+    await expect(page.locator('#pickModel')).toBeFocused();
+  }
+  await showOverview();
+  await expect(overview.locator('[data-open]')).toHaveCount(2);
+  await expect(modelRow).toContainText('Atlas');
+  await expect(effortRow).toBeVisible();
+  await expect(effortRow).toBeEnabled();
+  await shot('overview-light');
+  await modelRow.click();
+  await expect(search).toBeFocused();
+  await expect(modelOption('reasoning-a',model)).toHaveAttribute('aria-pressed','true');
+  await expect(modelOption('reasoning-b',model)).not.toHaveAttribute('aria-pressed','true');
+  await shot('suppliers');
+  await search.fill('实验网关');
+  await expect(modelOption('reasoning-a',model)).toHaveCount(0);
+  await expect(modelOption('reasoning-b',model)).toBeVisible();
+  await search.fill('ATLAS LONG');
+  await expect(modelOption('reasoning-b','atlas-long')).toBeVisible();
+  await expect(modelOption('reasoning-a',model)).toHaveCount(0);
+  await search.fill(model);
+  await expect(modelOption('reasoning-a',model)).toBeVisible();
+  await expect(modelOption('reasoning-b',model)).toBeVisible();
+  await shot('same-id');
+  await closePicker();
+
+  await showOverview();
+  await checkEfforts(three);
+  await shot('three-levels');
+  await effort.locator('[data-effort="high"]').click();
+  await selectModel('reasoning-b',model);
+  await checkEfforts(four);
+  await shot('four-levels');
+  await effort.locator('[data-effort="minimal"]').click();
+  await selectModel('reasoning-b','atlas-long');
+  await checkEfforts(five);
+  await shot('five-levels');
+  await closePicker();
+
+  await selectModel('reasoning-a','unknown-7-9000');
+  await expect(effortRow).toHaveCount(0);
+  await shot('undeclared');
+  await closePicker();
+  await page.evaluate(()=>window.cognix.desktop.update({language:'en',theme:'dark'}));
+  await expect(page.locator('html')).toHaveAttribute('lang','en');
+  await resize(385,610);
+  await selectModel('reasoning-a',model);
+  await checkEfforts(three);
+  assert.ok(await modal.evaluate(node=>{
+    const rect=node.getBoundingClientRect();
+    return rect.left>=0 && rect.right<=innerWidth+1 && rect.top>=0 && rect.bottom<=innerHeight+1;
+  }), 'Effort menu remains within the narrow window');
+  await shot('narrow-dark');
+  await effort.locator('[data-effort="high"]').press('Enter');
+  if (await modal.isVisible()) await closePicker();
+  assert.deepEqual(await send('Verify selected provider model and reasoning. Reply OK.'),{model,effort:'high'});
+  await showOverview();
+  await checkEfforts(three,'high');
+  await effort.locator('[data-effort=""]').click();
+  if (await modal.isVisible()) await closePicker();
+  const state=await page.evaluate(async () => {await save(true);return window.cognix.loadState();});
+  const chat=state.chats.find(row=>row.id === state.selected);
+  assert.equal(chat.reasoningEffort,'');
+  assert.equal(chat.providerId,'reasoning-a');
+  console.log('Verified provider grouping, search, duplicate IDs, 3/4/5 levels, undeclared levels, reset, and a real CLI request.');
+};

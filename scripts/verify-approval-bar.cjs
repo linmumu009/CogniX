@@ -1,4 +1,5 @@
 'use strict';
+const {openAdvancedModelPicker} = require('./model-picker-fixture.cjs');
 
 const assert = require('node:assert/strict');
 const fs = require('node:fs/promises');
@@ -169,7 +170,7 @@ async function verify() {
     await page.locator('#pickHarness').click();
     await modal.locator('.provider-row').filter({hasText:'Codex'}).click();
     await page.evaluate(() => refreshProviderConnections());
-    await page.locator('#pickModel').click();
+    await openAdvancedModelPicker(page);
     await modal.getByLabel('模型连接',{exact:true}).selectOption('approval-test');
     await modal.getByLabel('连接中的模型',{exact:true}).selectOption(gateway.model);
     await modal.getByRole('button',{name:'应用',exact:true}).click();

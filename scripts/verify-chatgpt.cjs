@@ -1,4 +1,5 @@
 'use strict';
+const {openAdvancedModelPicker} = require('./model-picker-fixture.cjs');
 
 const assert = require('node:assert/strict');
 const fs = require('node:fs/promises');
@@ -110,7 +111,7 @@ async function verify() {
     assert.equal(saved.hostId, query.get('ext_agent_host_id'));
 
     await win.locator('#closeModal').click();
-    await win.locator('#pickModel').click();
+    await openAdvancedModelPicker(win);
     await win.getByLabel('模型连接', {exact:true}).selectOption('test-gateway');
     await win.getByLabel('连接中的模型', {exact:true}).selectOption('gateway-model');
     await button('应用').click();

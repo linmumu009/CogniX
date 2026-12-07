@@ -1,4 +1,5 @@
 'use strict';
+const {openAdvancedModelPicker} = require('./model-picker-fixture.cjs');
 const {revealSidebarActions}=require('./sidebar-actions-fixture.cjs');
 
 const assert = require('node:assert/strict');
@@ -49,7 +50,7 @@ async function verifyDesktop(dir,gateway,harnessDirectory) {
       id:'local-goals',name:'local-goals',baseUrl:gateway.baseUrl,protocol:'openai-chat',apiKey:gateway.apiKey,
       models:[{id:gateway.model,name:gateway.model}]});
     await app.close();app=null;await launch();
-    await win.locator('#pickModel').click();
+    await openAdvancedModelPicker(win);
     await win.getByLabel('模型连接',{exact:true}).selectOption('local-goals');
     await win.getByRole('button',{name:'应用',exact:true}).click();
     await goal('set','Report the local fixture status');

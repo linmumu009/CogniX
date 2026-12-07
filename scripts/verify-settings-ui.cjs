@@ -1,4 +1,5 @@
 'use strict';
+const {openAdvancedModelPicker} = require('./model-picker-fixture.cjs');
 const assert = require('node:assert/strict');
 const fs = require('node:fs/promises');
 const os = require('node:os');
@@ -283,7 +284,7 @@ async function verify() {
     await expect(modal()).not.toBeVisible();
     await expect(page.locator('#toggleSidebar')).toBeFocused();
 
-    await page.locator('#pickModel').click();
+    await openAdvancedModelPicker(page);
     await expect(field('模型连接').locator('option')).toHaveText(['沿用 CLI 配置','本地测试供应商','第二个本地供应商']);
     await field('模型连接').selectOption('v18-second');
     await expect(field('连接中的模型')).toHaveValue(fixture.model);

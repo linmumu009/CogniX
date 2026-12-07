@@ -55,7 +55,7 @@ function nativeModelId(value) {
 }
 
 async function readCodexModelSettings(paths,cwd) {
-  const settings={status:'unavailable',model:'',models:{},aliases:{}};
+  const settings={status:'unavailable',model:'',models:{},aliases:{},visibleModels:[]};
   try {
     await withCodexServer(paths,cwd,async call => {
       const {config}=await call('config/read',{cwd});
@@ -64,7 +64,7 @@ async function readCodexModelSettings(paths,cwd) {
       const nativeProvider=!config.model_provider || config.model_provider==='openai';
       const cached=config.model_catalog_json || !nativeProvider ? [] : codexCatalog(paths.env);
       const models=new Map(),aliases=new Map();
-      const defaults=new Set();
+      const defaults=new Set(),visible=new Set();
       if (nativeProvider || config.model_catalog_json) {
         try {
           let cursor;
@@ -74,6 +74,7 @@ async function readCodexModelSettings(paths,cwd) {
             for (const row of result.data) {
               if (!nativeModelId(row?.model)) continue;
               models.set(row.model,modelCaps.normalize(row));
+              if (row.hidden!==true) visible.add(row.model);
               if (nativeModelId(row.id) && row.id!==row.model) aliases.set(row.id,row.model);
               if (row.isDefault===true && !row.hidden) defaults.add(row.model);
             }
@@ -83,10 +84,13 @@ async function readCodexModelSettings(paths,cwd) {
         } catch { /* Keep the effective config and any available catalog data. */ }
       } else settings.status='cli';
       for (const row of cached) {
-        if (nativeModelId(row.slug)) models.set(row.slug,{...models.get(row.slug),...modelCaps.normalize(row)});
+        if (!nativeModelId(row.slug)) continue;
+        if (settings.status!=='ready' && !models.has(row.slug) && row.visibility==='list') visible.add(row.slug);
+        models.set(row.slug,{...modelCaps.normalize(row),...models.get(row.slug)});
       }
       settings.models=Object.fromEntries(models);
       settings.aliases=Object.fromEntries(aliases);
+      settings.visibleModels=[...visible];
       if (!settings.model && !config.model && settings.status==='ready' && defaults.size===1)
         [settings.model]=defaults;
     },{signal:AbortSignal.timeout(5000)});

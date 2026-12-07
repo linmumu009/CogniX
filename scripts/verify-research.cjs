@@ -1,4 +1,5 @@
 'use strict';
+const {openAdvancedModelPicker} = require('./model-picker-fixture.cjs');
 
 const assert = require('node:assert/strict');
 const fs = require('node:fs/promises');
@@ -106,7 +107,7 @@ async function verify() {
     await win.evaluate(row=>window.cognix.providers.save(row),{id:'research-gateway',name:'Research gateway',
       baseUrl:gateway.baseUrl,protocol:'openai-responses',apiKey:gateway.apiKey,models:[{id:gateway.model,name:gateway.model}]});
     await close();await launch(profile);
-    await win.locator('#pickModel').click();
+    await openAdvancedModelPicker(win);
     await win.getByLabel('模型连接',{exact:true}).selectOption('research-gateway');
     await win.getByRole('button',{name:'应用',exact:true}).click();
     chatId=(await saved()).selected;

@@ -1,4 +1,5 @@
 'use strict';
+const {enterAdvancedModelSettings} = require('./model-picker-fixture.cjs');
 
 const assert = require('node:assert/strict');
 const fs = require('node:fs/promises');
@@ -157,6 +158,7 @@ async function verify() {
     await page.locator('#pickModel').focus();
     await page.keyboard.press('Enter');
     await anchored(page,'#pickModel');
+    await enterAdvancedModelSettings(page,{keyboard:true});
     await page.locator('#modelInput').fill('company/model-with-a-long-name-for-the-workspace-layout-check');
     await page.locator('#modelInput').press('Enter');
     await expect(page.locator('#currentModel')).toContainText('layout-check');
@@ -194,6 +196,7 @@ async function verify() {
       apiKey:fixture.apiKey,models:[{id:fixture.model,name:modelName}]});
     await page.locator('#pickModel').focus();
     await page.keyboard.press('Enter');
+    await enterAdvancedModelSettings(page,{keyboard:true});
     const source = page.getByLabel('模型连接',{exact:true});
     await expect(source).toBeFocused();
     await source.press('End');
@@ -259,6 +262,7 @@ async function verify() {
     await shot(app,compact,'mini-130');
     await compact.locator('#pickModel').focus();
     await compact.keyboard.press('Enter');
+    await enterAdvancedModelSettings(compact,{keyboard:true});
     await expect(compact.locator('#modal')).toHaveAttribute('data-side','sheet');
     await fits(compact,['#modal']);
     await expect(compact.getByLabel('模型连接',{exact:true})).toBeFocused();

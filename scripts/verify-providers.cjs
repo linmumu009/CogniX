@@ -1,4 +1,5 @@
 'use strict';
+const {openAdvancedModelPicker} = require('./model-picker-fixture.cjs');
 
 const assert = require('node:assert/strict');
 const fs = require('node:fs/promises');
@@ -71,7 +72,7 @@ async function verify() {
     await expect(win.locator('.connection-model-list')).toContainText('manual-model');
   }
   async function choose(id) {
-    await win.locator('#pickModel').click();
+    await openAdvancedModelPicker(win);
     await field('模型连接').selectOption(id);
     await field('连接中的模型').selectOption(gateways[0].model);
   }
@@ -173,7 +174,7 @@ async function verify() {
     assert.equal(a.requests.at(-1).reasoning.effort,'low');
     assert.equal(b.requests.length,0);
     await capture('after-reply');
-    await win.locator('#pickModel').click();
+    await openAdvancedModelPicker(win);
     await button('模型设置').click();
     await toggle.press('Space');
     await expect(toggle).not.toBeChecked();
@@ -235,7 +236,7 @@ async function verify() {
     await win.locator('#closeModal').click();
     const again = await send('AFTER-RESTART','COGNIX-OK-2');
     assert.equal(again.sessionId,second.sessionId);
-    await win.locator('#newChat').click();await win.locator('#pickModel').click();
+    await win.locator('#newChat').click();await openAdvancedModelPicker(win);
     await expect(field('模型连接')).toHaveValue('fixture-a');
     await expect(field('思考强度')).toHaveValue('low');
     await win.locator('#closeModal').click();

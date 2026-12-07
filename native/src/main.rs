@@ -395,7 +395,7 @@ fn terminal_host(mut args: impl Iterator<Item = String>) -> Result<(), String> {
 
 fn custom_codex_options() -> Vec<String> {
     let url = env::var("COGNIX_PROVIDER_BASE_URL").unwrap_or_default();
-    [
+    let mut settings = vec![
         "model_provider=\"cognix\"".to_owned(),
         "model_providers.cognix.name=\"CogniX\"".to_owned(),
         format!("model_providers.cognix.base_url={}", quote(&url)),
@@ -403,7 +403,11 @@ fn custom_codex_options() -> Vec<String> {
         "model_providers.cognix.wire_api=\"responses\"".to_owned(),
         "model_providers.cognix.requires_openai_auth=false".to_owned(),
         "shell_environment_policy.exclude=[\"COGNIX_MODEL_API_KEY\"]".to_owned(),
-    ].into_iter().flat_map(|setting| ["-c".to_owned(), setting]).collect()
+    ];
+    if env::var("COGNIX_PROVIDER_EXPLICIT_EFFORT").as_deref() == Ok("1") {
+        settings.push("model_supports_reasoning_summaries=true".into());
+    }
+    settings.into_iter().flat_map(|setting| ["-c".to_owned(), setting]).collect()
 }
 
 fn codex_app_server(mode: &str) -> Result<(), String> {

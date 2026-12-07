@@ -314,7 +314,8 @@ class ProviderStore {
     if (!modelInfo) throw new Error('所选模型已不在此供应商目录中，请重新选择。');
     if (modelInfo.enabled === false && !allowDisabled) throw new Error('当前模型已停用，请重新选择模型。');
     return {id:record.id, name:record.name, revision:record.revision, protocol:record.protocol,
-      baseUrl:record.baseUrl, apiKey:this.readKey(record), model,modelInfo:capabilities.normalize(modelInfo)};
+      baseUrl:record.baseUrl, apiKey:this.readKey(record), model,
+      modelInfo:capabilities.normalize(capabilities.withProviderReasoning(modelInfo,record))};
   }
 }
 

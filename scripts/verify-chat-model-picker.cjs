@@ -79,6 +79,17 @@ module.exports = async function verifyChatModelPicker({page, openPicker, shot, r
   await expect(effortRow).toHaveCount(0);
   await shot('undeclared');
   await closePicker();
+  await selectModel('aliyun','qwen4-max');
+  await checkEfforts(['low','high','xhigh']);
+  await shot('aliyun-qwen4-max-levels');
+  await effort.locator('[data-effort="xhigh"]').click();
+  await openPicker();
+  await require('./model-picker-fixture.cjs').enterAdvancedModelSettings(page);
+  const selector=modal.locator('.model-effort');
+  await expect(selector).toHaveValue('xhigh');
+  await expect(selector.locator('option')).toHaveText(['沿用智能体默认值 · 高','低','高','极高']);
+  await shot('aliyun-qwen4-max-settings');
+  await page.keyboard.press('Escape');
   await page.evaluate(()=>window.cognix.desktop.update({language:'en',theme:'dark'}));
   await expect(page.locator('html')).toHaveAttribute('lang','en');
   await resize(385,610);

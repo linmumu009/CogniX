@@ -376,6 +376,10 @@ function prepareTurn(paths, request, cwd, emit,provider) {
         const info=provider ? provider.modelInfo : Object.hasOwn(native.models,request.model) ? native.models[request.model] : undefined;
         if (!modelCaps.available(harness,info,provider?.protocol,{version}).includes(reasoningEffort))
           throw new Error('当前智能体与模型未声明此推理强度，请重新选择或沿用默认值。');
+        // Codex 0.117 gates the entire Responses reasoning object on this
+        // capability, even when turn/start has an explicit effort.
+        if (provider && provider.kind !== 'chatgpt' && version === '0.117.0')
+          paths={...paths,env:{...paths.env,COGNIX_PROVIDER_EXPLICIT_EFFORT:'1'}};
       }
       if (request.resetReasoningEffort===true && request.sessionId && harness==='codex' && !provider && !reasoningEffort &&
           paths.interactiveCodex && modelCaps.verifiedVersions.codex.includes(version)) {

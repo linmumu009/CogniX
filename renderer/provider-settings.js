@@ -40,7 +40,7 @@ function modelDetails(harness,id,model,native,row=chatConnection(id)) {
   const requested=model || (!id && native?.model) || '';
   const resolved=!id && !Object.hasOwn(native?.models || {},requested) && Object.hasOwn(native?.aliases || {},requested)
     ? native.aliases[requested] : requested;
-  const info=id ? enabledModels(row).find(m=>m.id===resolved) :
+  const info=id ? CognixModelCapabilities.withProviderReasoning(enabledModels(row).find(m=>m.id===resolved),row) :
     Object.hasOwn(native?.models || {},resolved) ? native.models[resolved] : undefined;
   const levels=resolved && (!id || info) ? CognixModelCapabilities.available(harness,info,row?.protocol,{
     model:resolved,version:installed?.version,baseUrl:row?.baseUrl,connected:Boolean(id),
@@ -284,7 +284,7 @@ function renderProviderSettings(body,selectedId = null,savedMessage = '',context
   void init();
 }
 
-function openProviderModel(model, anchor, persist, onSave, discovered) {
+function openProviderModel(model, anchor, persist, onSave, discovered, provider) {
   const sheet = element('dialog','connection-model-dialog');
   const form = element('form','connection-model-edit');
   const head = element('div','modal-head');
@@ -355,12 +355,14 @@ function openProviderModel(model, anchor, persist, onSave, discovered) {
   const follow = element('input'); follow.type = 'checkbox';
   follow.checked = CognixModelCapabilities.followsCatalog(model);
   const directory = discovered || (follow.checked ? model : {});
+  const effectiveModel = CognixModelCapabilities.withProviderReasoning(model,provider);
+  const effectiveDirectory = CognixModelCapabilities.withProviderReasoning({id:model.id,...directory},provider);
   const source = element('label');
   source.append(follow,document.createTextNode(uiText('随供应商目录更新','Use provider catalog levels')));
   levels.append(source);
   const checkboxes = CognixModelCapabilities.levels.map(level => {
     const checkbox = element('input'); checkbox.type = 'checkbox'; checkbox.value = level;
-    checkbox.checked = model.reasoningLevels?.includes(level) || false;
+    checkbox.checked = effectiveModel.reasoningLevels?.includes(level) || false;
     checkbox.onchange = () => {follow.checked = false;};
     const label = element('label');
     label.append(checkbox,document.createTextNode(level)); levels.append(label);
@@ -368,7 +370,7 @@ function openProviderModel(model, anchor, persist, onSave, discovered) {
   });
   follow.onchange = () => {
     if (follow.checked) {
-      for (const checkbox of checkboxes) checkbox.checked = directory.reasoningLevels?.includes(checkbox.value) || false;
+      for (const checkbox of checkboxes) checkbox.checked = effectiveDirectory.reasoningLevels?.includes(checkbox.value) || false;
     }
   };
   advanced.append(levels);
@@ -557,7 +559,8 @@ function providerEditor(container, row, onSave, savedMessage) {
           return [...included.querySelectorAll('.connection-edit-model')]
             .find(candidate => candidate.dataset.modelId === model.id) || manual;
         };
-        openProviderModel(latest,edit,persist,updated => apply({...updated,enabled:latest.enabled}),discovered.find(item=>item.id===model.id));
+        openProviderModel(latest,edit,persist,updated => apply({...updated,enabled:latest.enabled}),
+          discovered.find(item=>item.id===model.id),{baseUrl:base.value.trim(),protocol:protocol.value});
       });
       edit.dataset.modelId = model.id;
       const remove = iconButton('trash',uiText('移除 {model}','Remove {model}',{model:model.id}),'icon-btn',() => {

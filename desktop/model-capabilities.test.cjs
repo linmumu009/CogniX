@@ -7,6 +7,7 @@ const path=require('node:path');
 const caps=require('../renderer/model-capabilities.js');
 const {bridgePaths,launchTurn}=require('./bridge.cjs');
 const {startProviderFixture}=require('../scripts/provider-fixture.cjs');
+const {ProviderStore}=require('./providers.cjs');
 const {checkModelInput,canCountInput}=require('./model-input.cjs');
 
 test('provider model metadata keeps input and context separate and filters unsupported levels',() => {
@@ -80,6 +81,49 @@ test('exact token preflight rejects oversized input before inference and does no
 
 const root=path.resolve(__dirname,'..');
 const installed=process.platform==='win32' && fs.existsSync(path.join(root,'build/harnesses/launchers/codex.cjs'));
+const bailian={baseUrl:'https://dashscope.aliyuncs.com/compatible-mode/v1',protocol:'openai-responses'};
+
+test('Qwen4-Max uses documented Bailian tiers only in the absence of a model declaration',() => {
+  const model={id:'qwen4-max',contextWindow:1000000};
+  const effective=caps.withProviderReasoning(model,bailian);
+  assert.deepEqual(effective,{...model,reasoningLevels:['low','high','xhigh'],defaultReasoningEffort:'high'});
+  assert.deepEqual(caps.available('codex',effective,bailian.protocol,{version:'0.173.0'}),['low','high','xhigh']);
+  for (const reasoningLevels of [[],['low']]) {
+    const declared={...model,reasoningLevels};
+    assert.equal(caps.withProviderReasoning(declared,bailian),declared);
+  }
+  for (const baseUrl of ['https://dashscope.aliyuncs.com.example.org/v1','https://proxy.test/v1']) {
+    assert.equal(caps.withProviderReasoning(model,{...bailian,baseUrl}),model);
+  }
+  assert.equal(caps.withProviderReasoning(model,{...bailian,protocol:'gemini'}),model);
+  assert.equal(caps.withProviderReasoning({id:'qwen4-max-alias'},bailian).reasoningLevels,undefined);
+  assert.equal(model.reasoningLevels,undefined);
+});
+
+test('an ID-only saved Bailian model sends each selectable effort through bundled Codex', {skip:!installed},async t => {
+  const dir=fs.mkdtempSync(path.join(os.tmpdir(),'cognix-qwen4-max-'));
+  t.after(() => fs.promises.rm(dir,{recursive:true,force:true,maxRetries:4}));
+  const model='qwen4-max';
+  const store=new ProviderStore(path.join(dir,'providers.json'));
+  await store.save({...bailian,id:'aliyun',models:[{id:model}]});
+  const resolved=await store.resolve('aliyun',model);
+  assert.deepEqual(resolved.modelInfo.reasoningLevels,['low','high','xhigh']);
+  const gateway=await startProviderFixture('openai-responses','v1',undefined,undefined,{id:model});
+  t.after(()=>gateway.close());
+  const provider={...resolved,baseUrl:gateway.baseUrl,apiKey:gateway.apiKey};
+  const paths=bridgePaths(root,false,'',dir);
+  if (process.env.COGNIX_QA_CODEX_DIR) paths.env.COGNIX_USER_HARNESS_DIR=process.env.COGNIX_QA_CODEX_DIR;
+  for (const reasoningEffort of resolved.modelInfo.reasoningLevels) {
+    const request={harness:'codex',runId:'verify-'+reasoningEffort,model,reasoningEffort,prompt:'Reply OK.'};
+    const events=[];
+    const turn=launchTurn({...paths,interactiveCodex:reasoningEffort !== 'high'},request,dir,e=>events.push(e),provider);
+    const timer=setTimeout(()=>turn.stop().catch(()=>{}),45000);
+    try {await turn.closed;} finally {clearTimeout(timer);}
+    assert.equal(events.at(-1)?.type,'done',events.at(-1)?.message);
+    assert.equal(gateway.requests.at(-1)?.reasoning?.effort,reasoningEffort);
+  }
+});
+
 test('bundled Codex exec and app-server use the selected effort on the wire', {skip:!installed},async t => {
   const dir=fs.mkdtempSync(path.join(os.tmpdir(),'cognix-model-settings-'));
   t.after(() => fs.promises.rm(dir,{recursive:true,force:true,maxRetries:4}));

@@ -111,6 +111,8 @@ async function verify() {
     await fs.writeFile(path.join(profile,'approved-folders.json'),JSON.stringify([work]));
     await open();
     const save=draft=>page.evaluate(draft=>window.cognix.providers.save(draft),draft);
+    if (compactPicker) await save({id:'aliyun',name:'aliyun',baseUrl:'https://dashscope.aliyuncs.com/compatible-mode/v1',
+      protocol:'openai-responses',models:[{id:'qwen4-max'}]});
     const primary={id:'reasoning-a',name:compactPicker ? '开发网关' : '思考强度验收',
       baseUrl:gateway.baseUrl,protocol:'openai-responses',apiKey:gateway.apiKey};
     const [firstModel]=compactPicker

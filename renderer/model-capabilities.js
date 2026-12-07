@@ -47,14 +47,29 @@ const CognixModelCapabilities = (() => {
     ...['gpt-5.2-pro','gpt-5.4-pro','gpt-5.5-pro'].map(id=>[id,['medium','high','xhigh']]),
     ...['gpt-5.6','gpt-5.6-sol','gpt-5.6-terra','gpt-5.6-luna','gpt-6-astra'].map(id=>[id,qwenFull]),
   ]);
+  const qwen4MaxLevels = ['low','high','xhigh'];
   const qwenCloudTiers = new Map([
     ['qwen3.7-plus',[]],
     ['qwen3.8-max',['low','medium','xhigh']],
     ['qwen3.8-flash',['low','medium','xhigh']],
-    ['qwen4-max',['low','high','xhigh']],
+    ['qwen4-max',qwen4MaxLevels],
     ['deepseek-v4-pro-0813',['low','high','max']],
     ['deepseek-v4.1-flash',['low','high','max']],
   ]);
+  // https://help.aliyun.com/zh/model-studio/qwen4-max
+  // /models can return just the ID. Resolve the documented levels when using
+  // the official endpoint, without writing inferred metadata into user settings.
+  function withProviderReasoning(model, provider) {
+    if (model?.id !== 'qwen4-max' || Array.isArray(model.reasoningLevels) || !provider?.baseUrl) return model;
+    if (!['openai-chat','openai-responses','anthropic-messages'].includes(provider.protocol)) return model;
+    let url;
+    try { url = new URL(provider.baseUrl); } catch { return model; }
+    const dashscope = ['dashscope.aliyuncs.com','dashscope-intl.aliyuncs.com','dashscope-us.aliyuncs.com',
+      'cn-hongkong.dashscope.aliyuncs.com'].includes(url.hostname);
+    const workspace = /^[a-z0-9-]+\.(?:cn-beijing|ap-southeast-1|us-east-1|eu-central-1|ap-northeast-1|cn-hongkong)\.maas\.aliyuncs\.com$/.test(url.hostname);
+    if (url.protocol !== 'https:' || (!dashscope && !workspace)) return model;
+    return {...model,reasoningLevels:[...qwen4MaxLevels],defaultReasoningEffort:model.defaultReasoningEffort ?? 'high'};
+  }
   function qwenWireLevels(protocol,model,baseUrl) {
     const id=model?.toLowerCase().split('/').at(-1).replace(/-\d{4}-\d{2}-\d{2}$/,'');
     if (protocol==='gemini') {
@@ -160,6 +175,6 @@ const CognixModelCapabilities = (() => {
       return true;
     });
   }
-  return {levels,normalize,available,followsCatalog,refreshCatalogModel,geminiThinkingConfig,geminiAliasBase,verifiedVersions};
+  return {levels,normalize,available,withProviderReasoning,followsCatalog,refreshCatalogModel,geminiThinkingConfig,geminiAliasBase,verifiedVersions};
 })();
 if (typeof module !== 'undefined') module.exports = CognixModelCapabilities;

@@ -41,7 +41,9 @@ async function verify() {
     await expect(win.locator('#setupTest')).toBeEnabled({timeout:40000});
     await button('发送测试请求').click();
     await expect(win.getByRole('status').filter({hasText:'已收到模型回复'})).toBeVisible({timeout:60000});
-    await button('添加或编辑供应商').click();
+    await expect(button('打开官方 CLI 登录')).toHaveCount(0);
+    await button('模型设置').click();
+    await button('＋ 添加供应商').click();
     await field('供应商 ID').fill('setup-test');await field('显示名称').fill('首次配置网关');
     await field('API 地址').fill(fixture.baseUrl);await field('API 协议').selectOption('openai-responses');
     await field('API 密钥').fill('invalid-fixture-key');
@@ -50,14 +52,14 @@ async function verify() {
     await button('返回').click();
     await expect(field('模型连接')).toHaveValue('setup-test');
     await button('发送测试请求').click();
-    await expect(win.locator('#modalBody [role=status]')).toContainText(/401|unauthorized|鉴权|认证/i,{timeout:65000});
-    await button('添加或编辑供应商').click();
+    await expect(win.locator('#modalBody .settings-feedback')).toContainText(/401|unauthorized|鉴权|认证/i,{timeout:65000});
+    await button('模型设置').click();
     await field('API 密钥').fill(fixture.apiKey); await button('保存供应商').click();
     await expect(field('API 密钥')).toHaveValue('');
     await button('返回').click();
     await field('连接中的模型').selectOption(fixture.model);
     await button('发送测试请求').click();
-    await expect(win.locator('#modalBody [role=status]')).toContainText('已收到模型回复',{timeout:65000});
+    await expect(win.locator('#modalBody .settings-feedback')).toContainText('已收到模型回复',{timeout:65000});
     await button('保存并开始聊天').click();
     await expect(win.locator('#modal')).not.toBeVisible();
     await expect(win.locator('#currentModel')).toContainText('首次配置网关');

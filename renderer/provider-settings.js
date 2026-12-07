@@ -1,11 +1,19 @@
 'use strict';
 
 const connectionCatalog = {providers:[], templates:[], protocols:[], compatibility:{}};
+let latestCatalogRead;
 
-async function refreshProviderConnections() {
+function refreshProviderConnections() {
   if (!api?.providers) return;
-  const [rows, info] = await Promise.all([api.providers.list(), api.providers.info()]);
-  Object.assign(connectionCatalog, info, {providers:rows});
+  const read = Promise.all([api.providers.list(), api.providers.info()]).then(([rows,info]) => {
+    if (latestCatalogRead !== read) return latestCatalogRead;
+    Object.assign(connectionCatalog, info, {providers:rows});
+  },error => {
+    if (latestCatalogRead !== read) return latestCatalogRead;
+    throw error;
+  });
+  latestCatalogRead = read;
+  return read;
 }
 
 function compatibleConnections(harness) {
@@ -201,16 +209,16 @@ function connectionPicker(harness, initialId, initialModel, onChange, expectedRe
   return {container,selection};
 }
 
-function openProviderSettings(back = showManager,selectedId = null,savedMessage = '') {
-  CognixPreferences.open(null,{page:'providers',back,selectedId,savedMessage});
+function openProviderSettings(back = showManager,selectedId = null,savedMessage = '',onUse) {
+  CognixPreferences.open(null,{page:'providers',back,selectedId,savedMessage,onUse});
 }
 
-function renderProviderSettings(body,selectedId = null,savedMessage = '') {
+function renderProviderSettings(body,selectedId = null,savedMessage = '',context = {}) {
   const layout = element('div', 'connection-settings');
   layout.addEventListener('input',() => {layout.dataset.edited = '';},{once:true});
   const directory = element('div','connection-directory');
   const nav = element('nav', 'connection-nav');
-  nav.setAttribute('aria-label', uiText('已配置的供应商','Configured providers'));
+  nav.setAttribute('aria-label', uiText('模型供应商','Model providers'));
   const editor = element('section', 'connection-editor');
   editor.setAttribute('aria-label',uiText('供应商配置','Provider configuration'));
   directory.append(element('h3','connection-directory-title',uiText('供应商','Providers')),nav);
@@ -222,6 +230,7 @@ function renderProviderSettings(body,selectedId = null,savedMessage = '') {
       await refreshProviderConnections();
       if (!layout.isConnected) return;
       const rows = connectionCatalog.providers.filter(row => row.kind !== 'chatgpt');
+      const chatgpt = api?.chatgpt && {id:'chatgpt:signin',name:'ChatGPT'};
       const panels = new Map();
       let activeId;
       const select = (row,message = '') => {
@@ -231,34 +240,45 @@ function renderProviderSettings(body,selectedId = null,savedMessage = '') {
         for (const item of nav.querySelectorAll('[data-id]')) {
           item.setAttribute('aria-current', String(item.dataset.id === id));
         }
+        if (chatgpt && row === chatgpt) {
+          editor.replaceChildren();
+          CognixChatGPT.mount(editor,{
+            onUse:context.onUse,
+            accountId:selectedId,
+          });
+          return;
+        }
         if (!panels.has(id)) {
           const panel = element('div','connection-panel');
           providerEditor(panel,row,async (savedId,notice) => {
             await refreshProviderConnections();
             if (selected()) render();
-            if (layout.isConnected) renderProviderSettings(body,savedId,notice);
+            if (layout.isConnected) renderProviderSettings(body,savedId,notice,context);
           },message);
           panels.set(id,panel);
         }
         editor.replaceChildren(panels.get(id));
       };
-      for (const row of rows) {
+      for (const row of (chatgpt ? [chatgpt,...rows] : rows)) {
         const item = button('', 'connection-nav-item', () => select(row));
         const label = element('span','connection-nav-label');
         label.append(element('strong','',row.name || row.id));
-        if (row.name && row.name !== row.id) label.append(element('small','',row.id));
-        item.append(CognixIcon('layers'),label);
+        const method = row === chatgpt ? uiText('账号登录','Account sign-in') : 'API';
+        label.append(element('small','',row !== chatgpt && row.name && row.name !== row.id ? method+' · '+row.id : method));
+        item.append(CognixIcon(row === chatgpt ? 'assistant' : 'layers'),label);
         item.dataset.id = row.id;
         nav.append(item);
       }
       const add = button(uiText('＋ 添加供应商'),'connection-nav-item add',() => select(null));
       add.dataset.id = '';
       nav.append(add);
-      select(rows.find(row => row.id === selectedId) || (selectedId === '' ? null : rows[0]),savedMessage);
+      const initial = selectedId === '' ? null : rows.find(row => row.id === selectedId) ||
+        (selectedId?.startsWith('chatgpt:') ? chatgpt : rows[0] || chatgpt);
+      select(initial,savedMessage);
       if (savedMessage && !layout.closest('[hidden]')) nav.querySelector('[aria-current=true]')?.focus();
     } catch (error) {
       if (layout.isConnected) editor.replaceChildren(element('p','form-error',providerError(error)),
-        button(uiText('重试'),'dialog-btn',() => renderProviderSettings(body,selectedId)));
+        button(uiText('重试'),'dialog-btn',() => renderProviderSettings(body,selectedId,savedMessage,context)));
     }
   };
   void init();

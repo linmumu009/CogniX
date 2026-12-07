@@ -101,21 +101,19 @@ window.CognixFirstConnection = (() => {
           install.append(get);
         }
         install.append(button(t('重新检测','Check again'),'login-btn',() => perform(load)));
-        if (detected) links.append(button(t('打开官方 CLI 登录','Sign in through the official CLI'),'login-btn',() => perform(async () => {
+        if (detected && draft.harness !== 'codex') links.append(button(t('打开官方 CLI 登录','Sign in through the official CLI'),'login-btn',() => perform(async () => {
           await api.openHarnessLogin(draft.harness);
           report(t('请在官方 CLI 中完成登录，再回到这里测试。','Finish sign-in in the official CLI, then return here to test.'));
         })));
-        links.append(button(t('添加或编辑供应商','Add or edit a provider'),'login-btn',() => {
+        links.append(button(t('模型设置','Model settings'),'login-btn',() => {
           const before = new Set(connectionCatalog.providers.map(row => row.id));
           openProviderSettings(() => {
             const added=compatibleConnections(draft.harness).filter(row => !before.has(row.id) && enabledModels(row).length);
             if (added.length === 1) Object.assign(draft,{
               providerId:added[0].id,providerRevision:added[0].revision,model:enabledModels(added[0])[0].id,reasoningEffort:''});
             open(draft);
-          });
+          },draft.providerId || null,'',route => open({...draft,...route,reasoningEffort:''}));
         }));
-        if (draft.harness === 'codex') links.append(button(t('连接 ChatGPT 账号','Connect a ChatGPT account'),'login-btn',() =>
-          CognixChatGPT.open(refreshProviderConnections,{back:() => open(draft),onUse:route => open({...route})})));
         nativeModel.value = draft.providerId ? '' : draft.model;
         const field = providerField(t('CLI 模型 ID','CLI model ID'),nativeModel);
         const initial={...draft};
@@ -130,9 +128,10 @@ window.CognixFirstConnection = (() => {
           valid = selection.providerId ? Boolean(selection.model && chatConnection(selection.providerId)) :
             !draft.model || /^[a-zA-Z0-9][a-zA-Z0-9_./:@+-]{0,255}$/.test(draft.model);
           report(temporary && !selection.providerId
-            ? t('临时聊天需要选择供应商连接或 ChatGPT 账号。','Select a provider connection or ChatGPT account for Temporary Chat.')
+            ? t('临时聊天需要选择已配置的模型供应商。','Select a configured model provider for Temporary Chat.')
             : t('当前选择尚未测试。','This selection has not been tested.'));buttons();
         },draft.providerRevision);
+        picker.container.addEventListener('cognix-providers-changed',currentRoute);
         opening=false;
         nativeModel.oninput = () => {
           draft.model=nativeModel.value.trim();

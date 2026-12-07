@@ -56,6 +56,10 @@
     for (const {id,name} of rows) select.add(new Option(name || id,id));
     if (rows.some(row => row.id === preferred)) select.value = preferred;
   }
+  function selectedRoute(current) {
+    return {harness:current.harness.value,providerId:current.provider.value,providerRevision:current.connection?.revision,
+      model:current.model.value,reasoningEffort:current.effort.selection().reasoningEffort};
+  }
   function chooseRoute(current,connections,preferred) {
     const usable = connections.filter(connection => enabledModels(connection).length);
     const canRun = providers.filter(p => availability.get(p.id)?.available !== false &&
@@ -64,6 +68,7 @@
     const updateEffort = (effort='') => current.effort.update(current.harness.value,current.provider.value,
       current.model.value,effort,current.connection);
     const chooseModel = (preferredModel,preferredEffort='') => {
+      current.unavailableRoute = null;
       current.connection = usable.find(c => c.id === current.provider.value);
       options(current.model,enabledModels(current.connection),preferredModel);
       updateEffort(current.model.value===preferredModel ? preferredEffort : '');
@@ -77,18 +82,29 @@
     };
     current.harness.onchange = () => chooseProvider();
     current.provider.onchange = () => chooseModel();
-    current.model.onchange = () => {updateEffort();status.textContent = '';refresh();};
+    current.model.onchange = () => {current.unavailableRoute = null;updateEffort();status.textContent = '';refresh();};
     if (current.harness.value===preferred?.harness) chooseProvider(preferred.providerId,preferred.model,preferred.reasoningEffort);
     else chooseProvider();
-    if (!canRun.length) {
-      status.textContent = t('请启用模型、添加模型供应商或连接 ChatGPT 账号。','Enable a model, add a provider, or connect a ChatGPT account.');
-    } else if (connections.find(c => c.id === preferred?.providerId)?.models
-      .some(model => model.id === preferred.model && model.enabled === false)) {
+    const previousConnection=usable.find(row => row.id===preferred?.providerId && row.harnesses.includes(preferred.harness));
+    if (preferred?.providerId && (!previousConnection || !canRun.some(row => row.id===preferred.harness))) {
+      current.unavailableRoute = preferred;
+      current.provider.value = '';current.model.replaceChildren();current.connection = null;
+      updateEffort();
+      status.textContent = t('先前的模型连接不可用。请在「模型设置」中检查供应商。','The previous connection is unavailable. Check the provider in Model settings.');
+      refresh();
+    } else if (!canRun.length) {
+      status.textContent = t('请在「模型设置」中配置供应商并启用模型。','Configure a provider and enable a model in Model settings.');
+    } else if (previousConnection && ((preferred.providerRevision && previousConnection.revision !== preferred.providerRevision) ||
+      (preferred.model && !enabledModels(previousConnection).some(model => model.id === preferred.model)))) {
+      current.unavailableRoute = preferred;
       const placeholder = new Option(t('请选择模型','Select a model'),'');
       placeholder.disabled = true;
       current.model.prepend(placeholder); current.model.value = '';
       updateEffort();
-      status.textContent = t('先前的模型已停用，请选择一个启用的模型。','The previous model is disabled. Select an enabled model.');
+      const disabled=previousConnection.models.some(model => model.id===preferred.model && model.enabled===false);
+      status.textContent = disabled
+        ? t('先前的模型已停用，请选择一个启用的模型。','The previous model is disabled. Select an enabled model.')
+        : t('连接或模型已更改，请重新选择模型。','Connection or model changed. Select a model again.');
       refresh();
     }
   }
@@ -109,30 +125,35 @@
     current.effort=modelControls({requiresConnection:true});
     current.effort.update('','','','',undefined,true);
     current.settings=button(t('模型设置','Model settings'),'library-link',() => {
-      const providerId=current.provider.value;
-      const draft={harness:current.harness.value,providerId,providerRevision:current.connection?.revision,
-        model:current.model.value,prompt:input.value};
+      const draft={...(current.unavailableRoute || selectedRoute(current)),prompt:input.value};
+      const resume=choice => {
+        if ($('modal').open) closeModal();
+        return open({preset,route:{...draft,...choice}});
+      };
       end();
-      openProviderSettings(() => open({preset,route:draft}),providerId || null);
+      openProviderSettings(() => resume(),draft.providerId || null,'',choice => resume({...choice,reasoningEffort:''}));
     });
     node('temporaryRoute').append(current.effort.container,current.settings);
     current.effort.container.addEventListener('cognix:harness-catalog',refresh);
     input.value = route?.prompt ?? preset?.prompt ?? '';
     dialog.showModal();input.focus();refresh();
+    let loaded=false;
+    current.syncConnections = connections => {
+      const previous = selected();
+      const preferred = loaded ? current.unavailableRoute || selectedRoute(current) :
+        route || (!preset || previous?.harness === preset.harness ? previous : {...state.modelDefaults[preset.harness],harness:preset.harness});
+      loaded=true;
+      chooseRoute(current,connections,preferred);
+      if (preset && current.harness.value !== preset.harness) {
+        current.harness.value = '';current.provider.replaceChildren();current.model.replaceChildren();
+        current.connection = null;current.effort.update('','','');refresh();
+        status.textContent = t('此预设的智能体尚无可用模型连接。请选择其他智能体或在「模型设置」中添加连接。',
+          'This preset’s agent has no available model connection. Choose another agent or add a connection in Model settings.');
+      }
+    };
     try {
       const connections = await window.cognix.providers.list();
-      if (session === current) {
-        const previous = selected();
-        const preferred = route || (!preset || previous?.harness === preset.harness ? previous :
-          {...state.modelDefaults[preset.harness],harness:preset.harness});
-        chooseRoute(current,connections,preferred);
-        if (preset && current.harness.value !== preset.harness) {
-          current.harness.value = '';current.provider.replaceChildren();current.model.replaceChildren();
-          current.connection = null;current.effort.update('','','');refresh();
-          status.textContent = t('此预设的智能体尚无可用模型连接。请选择其他智能体或在智能体管理中添加连接。',
-            'This preset’s agent has no available model connection. Choose another agent or add a connection in Agent Manager.');
-        }
-      }
+      if (session === current && !loaded) current.syncConnections(connections);
     } catch (error) {
       if (session === current) {current.effort.update('','','');status.textContent = error.message;refresh();}
     }
@@ -166,7 +187,7 @@
     const {mode:approvalMode,invalid:approvalInvalid} = CognixApproval.temporaryMode(current);
     if (approvalInvalid) {status.textContent = CognixApproval.invalidMessage();return;}
     CognixApproval.clearTemporary();
-    const {reasoningEffort}=current.effort.selection();
+    const route=selectedRoute(current);
     const id = uid(), reply = {role:'assistant',harness:current.harness.value,text:'',status:'pending'};
     current.history.push({role:'user',text},reply);
     append('user',text);
@@ -177,9 +198,7 @@
       if (session !== current || current.stopping || !current.active) {
         event({type:'cancelled',runId:id});return;
       }
-      await window.cognix.temporary.start({runId:id,harness:current.harness.value,prompt,approvalMode,
-        ...(reasoningEffort && {reasoningEffort}),
-        providerId:current.connection.id,providerRevision:current.connection.revision,model:current.model.value});
+      await window.cognix.temporary.start({runId:id,...route,prompt,approvalMode});
     } catch (error) {event({type:'error',message:error.message,runId:id});}
   }
   node('historyOffCompose').onclick = open;
@@ -195,5 +214,6 @@
     }
   };
   window.cognix?.temporary?.onEvent(event);
+  document.addEventListener('cognix-providers-changed',() => session?.syncConnections?.(connectionCatalog.providers));
   window.CognixTemporary = {open,end,applyHistory};
 })();

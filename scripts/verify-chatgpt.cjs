@@ -21,8 +21,11 @@ async function verify() {
     await fs.writeFile(path.join(profile,'providers.json'), JSON.stringify([{id:'test-gateway', name:'测试网关',
       baseUrl:'http://127.0.0.1:1/v1', protocol:'openai-responses', revision:'original-route',
       encryptedKey:'', models:[{id:'gateway-model',name:'网关模型'}]}]));
+    const codexHome = path.join(profile,'codex');
+    await fs.mkdir(codexHome);
     app = await _electron.launch({executablePath:exe || path.join(root, 'build/electron-45.6.0/electron.exe'),
-      args:[...(exe ? [] : [root]), '--user-data-dir=' + profile], timeout:30000});
+      args:[...(exe ? [] : [root]), '--user-data-dir=' + profile],
+      env:{...process.env,CODEX_HOME:codexHome}, timeout:30000});
     const win = await app.firstWindow();
     const errors = [];
     win.on('pageerror', error => errors.push(error.message));
@@ -41,15 +44,34 @@ async function verify() {
       await expect.poll(() => app.evaluate(() => globalThis.cognixTestExternal.length)).toBe(index + 1);
       return new URL(await app.evaluate((_, i) => globalThis.cognixTestExternal[i], index));
     };
-    await win.locator('#desktopSettings').click();
-    await win.locator('#preference-category-agents').click();
-    await win.locator('#manageChatGPT').click();
     const modal = win.locator('#modal');
+    const catalog = win.locator('.chat-model-picker[data-page="models"]');
+    const accountOptions = catalog.locator('.picker-option[data-provider^="chatgpt:"]');
+    const apiOption = catalog.locator('[data-provider="test-gateway"][data-model="gateway-model"]');
+    const accountPanel = modal.locator('.connection-editor .settings-account');
+    async function showCatalog() {
+      await win.locator('#pickModel').click();
+      await modal.locator('[data-open="models"]').click();
+      await expect(catalog).toBeVisible();
+      // Waiting for the positive API control makes absence checks meaningful.
+      await expect(apiOption).toBeVisible();
+    }
+    async function closeCatalog() {
+      await win.keyboard.press('Escape');
+      await win.keyboard.press('Escape');
+      await expect(modal).toBeHidden();
+    }
+    async function openAccountSettings() {
+      await win.locator('#desktopSettings').click();
+      await win.locator('#preference-category-providers').click();
+      await modal.locator('.connection-nav-item[data-id="chatgpt:signin"]').click();
+      await expect(accountPanel).toBeVisible();
+    }
     const accountActions = modal.locator('.settings-account-options summary');
     async function capture(name) {
       if (!process.argv.includes('--visual')) return;
       await win.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
-      const directory = path.join(root,'build','visual-v18');
+      const directory = path.resolve(process.env.COGNIX_REVIEW_OUTPUT || path.join(root,'build','chatgpt-provider-ui'));
       await fs.mkdir(directory,{recursive:true});
       const window = await app.browserWindow(win);
       try {
@@ -60,12 +82,23 @@ async function verify() {
         },path.join(directory,name+'.png'));
       } finally {await window.dispose();}
     }
-    await expect(modal).toContainText('Codex · ChatGPT 账号');
-    const start = modal.getByRole('button', {name:/Continue with ChatGPT/});
-    const cancel = modal.getByRole('button', {name:'取消登录', exact:true});
-    const status = modal.getByRole('status');
+    await showCatalog();
+    await expect(accountOptions).toHaveCount(0);
+    await closeCatalog();
+    await win.locator('#desktopSettings').click();
+    for (const page of ['agents','account','support']) {
+      await win.locator('#preference-category-'+page).click();
+      await expect(modal.getByRole('button',{name:/Continue with ChatGPT|管理 ChatGPT 账号|Codex · ChatGPT 账号|^ChatGPT 账号$/})).toHaveCount(0);
+    }
+    await win.locator('#closeModal').click();
+    await openAccountSettings();
+    await expect(modal.locator('.connection-nav-item[data-id="test-gateway"]')).toBeVisible();
+    const start = accountPanel.getByRole('button', {name:/Continue with ChatGPT/});
+    const cancel = accountPanel.getByRole('button', {name:'取消登录', exact:true});
+    const status = accountPanel.locator('.settings-feedback');
     await expect(start).toBeVisible();
     await expect(cancel).toBeHidden();
+    await capture('01-account-provider-signed-out');
     await modal.getByRole('button', {name:'查看 ChatGPT 用量与授权'}).click();
     assert.equal((await external(0)).href, 'https://chatgpt.com/settings/usage');
 
@@ -139,14 +172,18 @@ async function verify() {
         return originalSignIn.apply(this,args);
       };
     });
-    await win.locator('#desktopSettings').click();
-    await win.locator('#preference-category-agents').click();
-    await win.locator('#manageChatGPT').click();
+    await openAccountSettings();
     await start.click();
     await expect(status).toContainText('登录成功');
     await expect(modal).toContainText('fixture@example.test');
     await expect(modal).toContainText('测试工作区');
     await expect(modal).toContainText('当前账号 · 1 个模型');
+    await win.locator('#closeModal').click();
+    await showCatalog();
+    await expect(accountOptions).toHaveCount(1);
+    await expect(accountOptions.first()).toHaveAttribute('data-model','account-a');
+    await closeCatalog();
+    await openAccountSettings();
     await accountActions.press('Enter');
     await expect(button('重新授权')).toBeVisible();
     await accountActions.press('Escape');
@@ -163,11 +200,11 @@ async function verify() {
     await capture('07-usage-unknown');
     await button('在官方后台查看').click();
     assert.equal((await external(3)).href,'https://chatgpt.com/settings/usage');
-    await button('返回').click();
+    await modal.locator('.connection-editor').getByRole('button',{name:'返回',exact:true}).click();
     await accountActions.click();
     await button('刷新模型').click();
     await expect(modal).toContainText('当前账号 · 2 个模型');
-    await modal.getByRole('combobox').selectOption('account-b');
+    await accountPanel.getByRole('combobox').selectOption('account-b');
     const connected = await win.evaluate(() => window.cognix.chatgpt.list());
     const account = connected.accounts[0];
     assert.equal(account.connected, true);
@@ -182,13 +219,26 @@ async function verify() {
     assert.equal(selected.model, 'account-b');
     await expect(win.locator('#currentModel')).toContainText('账号模型 B');
 
-    await win.locator('#desktopSettings').click();
-    await win.locator('#preference-category-agents').click();
-    await win.locator('#manageChatGPT').click();
+    await showCatalog();
+    await expect(accountOptions).toHaveCount(2);
+    await expect(accountOptions.filter({hasText:'账号模型 B'})).toHaveAttribute('aria-pressed','true');
+    await capture('03-account-models-in-chat');
+    await closeCatalog();
+    const opened = app.waitForEvent('window');
+    await win.evaluate(() => window.cognix.desktop.action({type:'quick'}));
+    const quick = await opened;
+    await quick.locator('#pickModel').click();
+    await quick.locator('#modal [data-open="models"]').click();
+    const quickModels = quick.locator('.chat-model-picker[data-page="models"]');
+    const quickAccount = quickModels.locator('[data-provider^="chatgpt:"]');
+    await expect(quickAccount).toHaveCount(2);
+    await win.bringToFront();
+    await openAccountSettings();
     await accountActions.click();
     await button('重新授权').click();
     await expect(status).toContainText('已连接 ChatGPT 账号');
     await expect(modal).toContainText('当前账号 · 1 个模型');
+    await expect(quickAccount).toHaveCount(1);
     await accountActions.click();
     await button('断开连接').click();
     await button('取消').click();
@@ -202,6 +252,14 @@ async function verify() {
     assert.equal(disconnected.active, null);
     await expect(button('重新授权')).toBeVisible();
     await capture('08-account-disconnected');
+    await win.locator('#closeModal').click();
+    await showCatalog();
+    await expect(accountOptions).toHaveCount(0);
+    await expect(apiOption).toBeVisible();
+    await expect(quickModels).toBeVisible();
+    await expect(quickAccount).toHaveCount(0);
+    await expect(quickModels.locator('[data-provider="test-gateway"]')).toBeVisible();
+    assert.equal((await draft()).providerId,account.id);
     assert.deepEqual(errors, []);
     console.log('PASS: Windows Electron ChatGPT sign-in, usage link, loopback denial/cancellation; synthetic account authorization, catalog refresh, switch a provider-selected draft to account model and revision, disconnect.');
   } finally {

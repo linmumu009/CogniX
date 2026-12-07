@@ -261,15 +261,13 @@
         return control;
       }
       if (api?.providers) link('preferencesProviders',...categories.providers).dataset.settingsPage = 'providers';
-      if (api?.chatgpt) link('preferencesAccounts','Codex · ChatGPT 账号','Codex · ChatGPT account','assistant',() =>
-        CognixChatGPT.open(async () => {await refreshProviderConnections();render();},{back:() => open('preferencesAccounts')}));
       if (api?.accountUsage && selected()) link('preferencesUsage','账号、套餐与额度','Account, plan and limits','list',() => {
         const {harness,providerId,id:chatId}=selected();
         CognixAccountUsage.open({harness,providerId,chatId},{back:() => open('preferencesUsage')});
       });
       account.append(links);
       group('agents',renderAgentManager);
-      if (api?.providers) group('providers',slot => renderProviderSettings(slot,route.selectedId,route.savedMessage));
+      if (api?.providers) group('providers',slot => renderProviderSettings(slot,route.selectedId,route.savedMessage,{back:route.back,onUse:route.onUse}));
       group('data',slot => window.CognixPrivacy.mount(slot,route.privacyMessage),{translateInPlace:true});
       group('support',slot => window.CognixMaintenance.mount(slot,returnTo,route.repairConnectionId),{translateInPlace:true});
       let language;

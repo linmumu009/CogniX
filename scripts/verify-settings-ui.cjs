@@ -77,7 +77,7 @@ async function verify() {
       const active = modal().locator('.preference-group:visible');
       await expect(active.getByRole('heading',{name,exact:true})).toBeVisible();
       const pageId = await active.getAttribute('id');
-      if (pageId === 'settings-section-providers') await expect(active.locator('.connection-form')).toBeVisible();
+      if (pageId === 'settings-section-providers') await expect(active.locator('.connection-nav-item[data-id="chatgpt:signin"]')).toBeVisible();
       if (pageId === 'settings-section-agents') await expect(active.locator('.manager-row').first()).toBeVisible();
       if (pageId === 'settings-section-data') await expect(active.locator('#privacy-memoryEnabled')).toBeEnabled();
       if (pageId === 'settings-section-support') await expect(active.locator('#clientVersion')).toContainText('CogniX');
@@ -152,6 +152,7 @@ async function verify() {
     await expect(status()).toContainText('Ctrl+Alt+Space');
     await category('账号与连接');
     await page.locator('#preferencesProviders').click();
+    await button('＋ 添加供应商').click();
     const url = field('API 地址');
     const key = field('API 密钥');
     await field('供应商 ID').fill('v18-local');

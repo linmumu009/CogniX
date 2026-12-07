@@ -50,7 +50,7 @@ window.CognixMaintenance = (() => {
       const chat = section(content,t('开始第一段对话','Start your first chat'));
       const steps = element('ol','maintenance-steps');
       steps.append(
-        element('li','',t('打开「桌面设置 → 智能体管理」检查已安装的 CLI。可用已有 CLI 配置、添加模型供应商，或在 Codex 中连接 ChatGPT 账号。','Open Desktop settings → Agent manager to check installed CLIs. Use an existing CLI configuration, add a model provider, or connect a ChatGPT account for Codex.')),
+        element('li','',t('在「桌面设置 → 智能体管理」检查已安装的 CLI，在「模型设置」配置供应商。','Check installed CLIs in Desktop settings → Agent manager and configure providers in Model settings.')),
         element('li','',t('新建对话，在输入框下选择智能体、连接和模型。','Start a chat, then select an agent, connection, and model below the message box.')),
         element('li','',t('输入问题并发送。在桌面设置里可以更改发送键、外观和通知。','Type a question and send it. Desktop settings let you change the send key, appearance, and notifications.')),
       );
@@ -123,16 +123,13 @@ window.CognixMaintenance = (() => {
     const routes = element('div','maintenance-routes');
     const status = outcomes(group);
     group.append(routes,controls);
-    const openAccount = (returnTo,connectionId) => window.CognixChatGPT.open(
-      async () => {await refreshProviderConnections();render();},{back:() => open(returnTo,connectionId)});
     const agents = action(t('管理 CLI','Manage CLIs'),undefined,'repairManageClis');
     agents.dataset.settingsPage = 'agents';
     const providers = action(t('模型设置','Model settings'),undefined,'repairModelSettings');
     providers.dataset.settingsPage = 'providers';
     const retry = action(t('重试读取连接','Retry loading connections'),load);
     retry.hidden = true;
-    controls.append(agents,providers,
-      action(t('管理 ChatGPT 账号','Manage ChatGPT accounts'),() => openAccount('repairManageAccounts'),'repairManageAccounts'),retry);
+    controls.append(agents,providers,retry);
     let loadSequence = 0;
     async function load() {
       const generation = ++loadSequence;
@@ -158,8 +155,7 @@ window.CognixMaintenance = (() => {
         const source = () => rows.find(row => row.id === connection.value);
         const repair = action(t('编辑所选连接','Edit selected connection'),() => {
           const row = source();
-          if (row.kind === 'chatgpt') openAccount('repairEdit',row.id);
-          else openProviderSettings(() => open('repairEdit',row.id),row.id);
+          openProviderSettings(() => open('repairEdit',row.id),row.id);
         },'repairEdit');
         const test = action(t('发送测试请求','Send test request'),async () => {
           const request = {harness:harness.value,model:model.value,providerId:connection.value};

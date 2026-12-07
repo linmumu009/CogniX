@@ -81,6 +81,12 @@ const approved = new Set();
 const runs = new Map();
 const bridge = () => bridgePaths(root, app.isPackaged, process.resourcesPath, app.getPath('userData'));
 
+function broadcastCatalog(kind,except) {
+  for (const peer of windows.all()) {
+    if (peer !== except && peer.ready && !peer.win.isDestroyed()) peer.win.webContents.send('catalog:changed',kind);
+  }
+}
+
 function detectHarnesses(recent = false) {
   if (recent && lastDetection && Date.now() - lastDetection.at < 30000) return lastDetection.items;
   if (!probe) probe = listHarnesses(bridge()).then(items => {
@@ -400,8 +406,7 @@ function installHandlers() {
   withWindow('temporary:stop',entry => temporary.stop(entry.id));
   const catalogChange = (channel,kind,fn) => withWindow(channel,async (owner,...args) => {
     const result = await fn(...args);
-    for (const peer of windows.all()) if (peer !== owner && peer.ready)
-      peer.win.webContents.send('catalog:changed',kind);
+    broadcastCatalog(kind,owner);
     return result;
   });
   handle('extensions:list',context => extensions.list(context));
@@ -614,13 +619,13 @@ function installHandlers() {
     () => providers.discover(draft,id)));
   handle('providers:test', selection => maintenance.track('model',selection,() => testModel(selection)));
   handle('chatgpt:list', () => chatgpt.list());
-  catalogChange('chatgpt:signin','providers', id => chatgpt.signIn(id));
-  handle('chatgpt:cancel', () => chatgpt.cancel());
+  withWindow('chatgpt:signin', (entry,id) => chatgpt.signIn(id,entry.id));
+  withWindow('chatgpt:cancel', entry => chatgpt.cancel(entry.id));
   handle('chatgpt:select', id => chatgpt.select(id));
-  catalogChange('chatgpt:models','providers', id => maintenance.track('account',{providerId:id,harness:'codex'},
+  handle('chatgpt:models', id => maintenance.track('account',{providerId:id,harness:'codex'},
     () => chatgpt.refreshModels(id)));
   handle('chatgpt:usage', () => shell.openExternal('https://chatgpt.com/settings/usage'));
-  catalogChange('chatgpt:disconnect','providers', async id => {
+  handle('chatgpt:disconnect', async id => {
     const revoke = chatgpt.disconnect(id);
     const affected = [...runs.values(), modelTest].filter(turn => turn?.providerId === id);
     const [result] = await Promise.all([revoke,temporary.stopProvider(id),extensions.cancelAuthorization(id),Promise.allSettled(affected.map(turn => turn.stop()))]);
@@ -955,7 +960,7 @@ if (!app.requestSingleInstanceLock({launchArgs})) {
       if (new URL(url).origin !== 'https://auth.openai.com') throw new Error('无效的 ChatGPT 登录地址。');
       return shell.openExternal(url);
     }});
-    chatgpt = new ChatGPTAccounts(path.join(data, 'chatgpt-accounts.json'), safeStorage, oauth);
+    chatgpt = new ChatGPTAccounts(path.join(data, 'chatgpt-accounts.json'), safeStorage, oauth,() => broadcastCatalog('providers'));
     accountUsage = createAccountUsage({providers,chatgpt,bridge,workspace:async selection => {
       if (!selection?.chatId) return workspace;
       const chat = (await shared.read()).chats.find(row => row.id === selection.chatId);
@@ -995,7 +1000,9 @@ if (!app.requestSingleInstanceLock({launchArgs})) {
         windows.navigate(entry,{type:'endTemporary'});
       },
       onQuit:() => app.quit(), onClose:entry => {void media.stop(entry.id);browser.closeOwner(entry.id);privacy.forget(entry.id);
+        chatgpt.cancel(entry.id);
         collaborationPreviews.delete(entry.id);void temporary.stop(entry.id).catch(() => {});}, onCrash:async entry => {
+        chatgpt.cancel(entry.id);
         await media.stop(entry.id);
         browser.closeOwner(entry.id);
         privacy.forget(entry.id);

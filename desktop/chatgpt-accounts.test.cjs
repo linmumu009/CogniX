@@ -69,12 +69,92 @@ test('parallel turns refresh once; rotated grants survive catalog failure and re
   assert.equal(refreshes,1); assert.equal(a.apiKey,b.apiKey); assert.equal(a.apiKey,'new-access');
   const restored = new ChatGPTAccounts(filename,storage,oauth);
   const unauthorized = Object.assign(new Error('需要重新授权'),{code:'reauth'});
-  oauth.models = async () => { throw unauthorized; };
+  let catalogReads = 0;
+  oauth.models = async () => { throw ++catalogReads === 1 ? unauthorized : new Error('temporary network error'); };
   await assert.rejects(restored.refreshModels(id));
   assert.equal(refreshes,2);
+  assert.equal((await restored.list()).accounts[0].connected,true);
+  assert.deepEqual((await restored.list()).accounts[0].models,[]);
+  oauth.models = async () => {throw unauthorized;};
   oauth.refresh = async old => {assert.equal(old.refreshToken,'rotation-2');throw unauthorized;};
   await assert.rejects(restored.refreshModels(id));
   assert.equal((await store.list()).accounts[0].connected,false);
+});
+
+test('account catalogs stay isolated and authorization failures update all public state', async t => {
+  const {store,oauth} = await setup(t);
+  let changes=0;
+  store.onChanged=() => {changes++;};
+  oauth.models=async grant => [{id:grant.clientId,name:grant.clientId}];
+  const a=await store.signIn(), b=await store.signIn();
+  await assert.rejects(store.resolve(a.id,'client-2'),/模型/);
+  assert.equal((await store.resolve(b.id,'client-2')).model,'client-2');
+  let before=changes;
+  const invalid=Object.assign(new Error('requires login'),{code:'reauth'});
+  oauth.refresh=async grant=>({...grant,expiresAt:Date.now()+3600000});
+  oauth.models=async () => {throw invalid;};
+  await assert.rejects(store.refreshModels(b.id),{code:'reauth'});
+  assert.ok(changes>before);
+  const list=await store.list();
+  assert.equal(list.active,a.id);
+  assert.equal(list.accounts[1].connected,false);
+  assert.deepEqual(list.accounts[1].models,[]);
+  await assert.rejects(store.resolve(b.id,'client-2'),/重新连接/);
+  assert.equal((await store.resolve(a.id,'client-1')).model,'client-1');
+  oauth.models=async () => [];
+  await store.refreshModels(a.id);
+  await assert.rejects(store.resolve(a.id,'client-1'),/刷新账号模型/);
+  oauth.models=async () => [{id:'new-model'}];
+  await store.refreshModels(a.id);
+
+  before=changes;
+  oauth.models=async () => {throw Object.assign(new Error('permission denied'),{code:'permission'});};
+  await assert.rejects(store.refreshModels(a.id),{code:'permission'});
+  assert.ok(changes>before);
+  assert.equal((await store.list()).accounts[0].connected,true);
+  await assert.rejects(store.resolve(a.id,'new-model'),/刷新账号模型/);
+  oauth.models=async () => {throw invalid;};
+  await assert.rejects(store.signIn(a.id),{code:'reauth'});
+  assert.equal((await store.list()).active,null);
+});
+
+test('disconnected legacy records do not expose cached models and a new grant fetches its own catalog', async t => {
+  const {store,oauth,filename}=await setup(t);
+  const {id}=await store.signIn();
+  const old=JSON.parse(await fs.readFile(filename,'utf8'));
+  delete old.accounts[0].secret;
+  await fs.writeFile(filename,JSON.stringify(old));
+  const list=await store.list();
+  assert.equal(list.active,null);
+  assert.deepEqual(list.accounts[0].models,[]);
+  oauth.models=async () => {throw new Error('offline');};
+  assert.equal((await store.signIn(id)).catalogError,'offline');
+  const account=(await store.list()).accounts[0];
+  assert.equal(account.connected,true);
+  assert.deepEqual(account.models,[]);
+  await assert.rejects(store.resolve(id,'test-model'),/刷新账号模型/);
+  oauth.models=async () => [{id:'updated'}];
+  await store.refreshModels(id);
+  assert.equal((await store.resolve(id,'updated')).model,'updated');
+});
+
+test('only the initiating window can cancel sign-in; disconnecting another account preserves it', async t => {
+  const {store,oauth}=await setup(t);
+  const {id}=await store.signIn();
+  let abort,started;
+  const ready=new Promise(resolve=>{started=resolve;});
+  oauth.authorize=({signal})=>new Promise((_,reject)=>{
+    abort=signal;
+    signal.addEventListener('abort',()=>reject(new Error('cancelled')),{once:true});
+    started();
+  });
+  const pending=store.signIn(undefined,'main');
+  await ready;
+  store.cancel('quick');
+  await store.disconnect(id);
+  assert.equal(abort.aborted,false);
+  store.cancel('main');
+  await assert.rejects(pending,/cancelled/);
 });
 
 test('cancelled or mismatched identity cannot replace an existing connection', async t => {

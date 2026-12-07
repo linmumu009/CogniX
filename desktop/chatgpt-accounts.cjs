@@ -9,10 +9,11 @@ const connectionId = () => 'chatgpt:' + randomUUID();
 // The window receives display metadata. Only the selected Codex process gets
 // an access token; refresh/ID tokens and registration records stay here.
 class ChatGPTAccounts {
-  constructor(filename, encryption, oauth) {
+  constructor(filename, encryption, oauth, onChanged = () => {}) {
     this.file = new JsonFile(filename);
     this.encryption = encryption;
     this.oauth = oauth;
+    this.onChanged = onChanged;
     this.pending = Promise.resolve();
     this.attempt = null;
   }
@@ -61,20 +62,39 @@ class ChatGPTAccounts {
   }
 
   view(data) {
-    return {active:data.active, accounts:data.accounts.map((row, index) => ({
+    const accounts = data.accounts.map((row, index) => ({
       id:row.id, name:'ChatGPT · '+(row.email || '账号 '+(index + 1))+' · '+(row.workspace || '连接 '+(index + 1)),
       workspace:row.workspace, email:row.email, connected:Boolean(row.secret),
-      models:row.models, revision:row.revision, kind:'chatgpt', protocol:'openai-responses',baseUrl:apiBase,
-    }))};
+      models:row.secret && Array.isArray(row.models) ? row.models : [],
+      revision:row.revision, kind:'chatgpt', protocol:'openai-responses',baseUrl:apiBase,
+    }));
+    const active = accounts.some(row => row.id === data.active && row.connected)
+      ? data.active : accounts.find(row => row.connected)?.id || null;
+    return {active,accounts};
   }
 
   list() { return this.serial(data => this.view(data)); }
 
-  cancel() { this.attempt?.abort(); }
+  async publish(data) {
+    await this.file.write(data);
+    this.onChanged();
+  }
 
-  async signIn(id) {
+  async clearAuthorization(data,row) {
+    delete row.secret;
+    row.models = [];
+    row.revision = randomUUID();
+    if (data.active === row.id) data.active = data.accounts.find(item => item.secret)?.id || null;
+    await this.publish(data);
+  }
+
+  cancel(owner) {
+    if (this.attempt && (owner === undefined || owner === this.attempt.owner)) this.attempt.controller.abort();
+  }
+
+  async signIn(id, owner) {
     if (this.attempt) throw new Error('已有账号正在登录，请先完成或取消。');
-    const attempt = new AbortController();
+    const attempt = {id,owner,controller:new AbortController()};
     this.attempt = attempt;
     try {
       const prepared = await this.serial(async data => {
@@ -86,11 +106,11 @@ class ChatGPTAccounts {
           try { previous.idToken = this.unlock(row).idToken; } catch {}
         }
         await this.file.write(data); // Persist the stable host identifier before opening the browser.
-        return {previous, hostId:data.hostId, signal:attempt.signal};
+        return {previous, hostId:data.hostId, signal:attempt.controller.signal};
       });
       const grant = await this.oauth.authorize(prepared);
       const profile = await this.serial(async data => {
-        if (attempt.signal.aborted) throw new Error('已取消登录。');
+        if (attempt.controller.signal.aborted) throw new Error('已取消登录。');
         let row = id ? this.get(data, id) : data.accounts.find(item => item.clientId === grant.clientId);
         if (row && (row.subject !== grant.subject || row.issuer !== grant.issuer || row.clientId !== grant.clientId))
           throw new Error('账号或工作区与原连接不符。');
@@ -99,14 +119,18 @@ class ChatGPTAccounts {
           data.accounts.push(row);
         }
         this.protect(row, grant);
+        row.models = [];
         data.active = row.id;
         const welcome = !data.welcomed;
         data.welcomed = true;
-        await this.file.write(data);
+        await this.publish(data);
         return {id:row.id,welcome};
       });
       try { await this.refreshModels(profile.id); }
-      catch (error) { return {...profile, catalogError:error.message}; }
+      catch (error) {
+        if (error.code === 'reauth') throw error;
+        return {...profile, catalogError:error.message};
+      }
       return profile;
     } finally { if (this.attempt === attempt) this.attempt = null; }
   }
@@ -118,10 +142,7 @@ class ChatGPTAccounts {
         Number(grant.earliestRefreshAt) > now && Number(grant.expiresAt) > now)) return grant;
     try { grant = await this.oauth.refresh(grant); }
     catch (error) {
-      if (error.code === 'reauth') {
-        delete row.secret; row.models = []; row.revision = randomUUID();
-        await this.file.write(data);
-      }
+      if (error.code === 'reauth') await this.clearAuthorization(data,row);
       throw error;
     }
     this.protect(row, grant);
@@ -134,13 +155,21 @@ class ChatGPTAccounts {
     return this.serial(async data => {
       const row = this.get(data,id);
       let grant = await this.grant(data,row);
-      try { row.models = await this.oauth.models(grant); }
+      try {row.models = await this.oauth.models(grant);}
       catch (error) {
-        if (error.code !== 'reauth') throw error;
+        if (error.code !== 'reauth' && error.code !== 'permission') throw error;
+        // This account's previous catalog no longer establishes access.
+        row.models = [];
+        await this.publish(data);
+        if (error.code === 'permission') throw error;
         grant = await this.grant(data,row,true);
-        row.models = await this.oauth.models(grant);
+        try {row.models = await this.oauth.models(grant);}
+        catch (retryError) {
+          if (retryError.code === 'reauth') await this.clearAuthorization(data,row);
+          throw retryError;
+        }
       }
-      await this.file.write(data);
+      await this.publish(data);
       return row.models;
     });
   }
@@ -149,7 +178,7 @@ class ChatGPTAccounts {
     return this.serial(async data => {
       const row = this.get(data,id);
       if (!row.secret) throw new Error('请重新连接该 ChatGPT 账号。');
-      const modelInfo = row.models.find(item => item.id === model);
+      const modelInfo = row.models?.find(item => item.id === model);
       if (!modelInfo) throw new Error('请刷新账号模型并重新选择。');
       const grant = await this.grant(data,row);
       return {kind:'chatgpt',id,model,modelInfo,revision:row.revision,protocol:'openai-responses',baseUrl:apiBase,apiKey:grant.accessToken};
@@ -160,23 +189,19 @@ class ChatGPTAccounts {
     return this.serial(async data => {
       const row = this.get(data,id);
       if (!row.secret) throw new Error('请先连接这个账号。');
-      data.active = id; await this.file.write(data);
+      if (data.active !== id) {data.active = id; await this.publish(data);}
     });
   }
 
   async disconnect(id) {
-    this.cancel();
+    if (this.attempt?.id === id) this.cancel();
     const grant = await this.serial(async data => {
       const row = this.get(data,id);
       let grant;
       if (row.secret) {
         try { grant = this.unlock(row); } catch {}
       }
-      delete row.secret;
-      row.models = [];
-      row.revision = randomUUID();
-      if (data.active === id) data.active = data.accounts.find(item => item.secret)?.id || null;
-      await this.file.write(data);
+      await this.clearAuthorization(data,row);
       return grant;
     });
     if (grant) {

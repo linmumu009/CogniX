@@ -19,7 +19,7 @@
 }
 #modal:has(.desktop-preferences) > .modal-head {flex: none}
 #modalBody:has(.desktop-preferences) {flex: 1;min-height: 0;overflow: hidden}
-#modal[data-surface=settings]:has(.settings-account, .account-usage, .settings-setup, > #modalBody > .privacy-panel) {
+#modal[data-surface=settings]:has(> #modalBody > :is(.account-usage, .settings-setup, .privacy-panel)) {
   width: min(636px, calc(100% - 24px));
 }
 .settings-feedback {

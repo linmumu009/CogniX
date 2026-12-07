@@ -71,6 +71,8 @@
 .connection-model-list:has(.connection-model) {background:var(--work-quiet);border:1px solid var(--line);border-radius:8px}
 .connection-links {justify-content:flex-end;flex-wrap:wrap;margin-bottom:12px}
 .connection-editor {padding:16px 22px 8px;min-width:0}
+.connection-provider-title {margin:0 0 6px;font-size:var(--type-heading);font-weight:650}
+.connection-editor .settings-account > .dialog-actions {justify-content:flex-start;margin:12px 0}
 .connection-editor .modal-input {min-width:0}
 .connection-form button:disabled {opacity:.57}
 .connection-model-dialog {width:min(560px,calc(100% - 24px))}

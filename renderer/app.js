@@ -668,16 +668,11 @@ function renderAgentManager(body) {
       CognixAccountUsage.open({harness,providerId,chatId},{back:showManager});
     }));
   }
-  body.append(element('p','modal-note',uiText('CogniX 可使用随应用提供的 CLI 或系统已安装的 CLI。首次使用可打开官方 CLI，在其窗口中完成登录。')));
+  body.append(element('p','modal-note',uiText('CogniX 可使用随应用提供的 CLI 或系统已安装的 CLI。模型供应商和账号可在「模型设置」中配置。',
+    'CogniX can use bundled or locally installed CLIs. Configure model providers and accounts in Model settings.')));
   for (const p of providers) {
     const r = element('div','manager-row'),row=providerRow(p);r.dataset.harness=p.id;r.append(row);
-    if (p.id === 'codex' && window.CognixChatGPT) {
-      const account = button(uiText('ChatGPT 账号'),'login-btn',() => window.CognixChatGPT.open(async () => {
-        await refreshProviderConnections();render();
-      },{back:() => {showManager();$('manageChatGPT')?.focus();}}));
-      account.id = 'manageChatGPT'; row.append(account);
-    }
-    if (api?.openHarnessLogin && statusInfo(p).ok) {
+    if (p.id !== 'codex' && api?.openHarnessLogin && statusInfo(p).ok) {
       const launch=button(uiText('打开官方 CLI'),'login-btn',async () => {
         launch.disabled=true;
         let message='已请求打开官方 CLI，请在新窗口中完成登录。';
@@ -724,6 +719,7 @@ function editModelSettings(draft) {
     const nativeFooter=element('div');
     const restore = draft?.chatId === c.id;
     const initial = restore ? draft : c;
+    remember.checked = restore && Boolean(draft.remember);
     input.value=initial.providerId ? '' : initial.model;
     let opening = true;
     let chosen = {providerId:'',model:''};
@@ -761,13 +757,12 @@ function editModelSettings(draft) {
       links = element('div','connection-links');
       links.append(button(uiText('账号、套餐与额度','Account, plan and limits'),'library-link',() =>
         CognixAccountUsage.open({harness:c.harness,providerId:chosen.providerId || '',chatId:c.id})));
+      const snapshot = () => ({chatId:c.id,...chosen,model:chosen.providerId ? chosen.model : input.value.trim(),
+        reasoningEffort:controls.selection().reasoningEffort,remember:remember.checked});
+      picker.container.addEventListener('cognix-providers-changed',() => editModelSettings(snapshot()));
       links.append(button(uiText('模型设置','Model settings'),'library-link',() => {
-        const snapshot = {chatId:c.id,...chosen,model:chosen.providerId ? chosen.model : input.value.trim(),
-          reasoningEffort:controls.selection().reasoningEffort};
-        openProviderSettings(() => editModelSettings(snapshot),chosen.providerId || null);
-      }));
-      if (c.harness === 'codex' && window.CognixChatGPT) links.append(button(uiText('管理 ChatGPT 账号'),'library-link',() => {
-        window.CognixChatGPT.open(async () => {await refreshProviderConnections();render();});
+        const previous = snapshot();
+        openProviderSettings(() => editModelSettings(previous),chosen.providerId || null);
       }));
     } else {
       configured.hidden = true;
@@ -1541,8 +1536,13 @@ function wire() {
         if (catalogRequests.get(kind) !== generation) return;
         state.projectCatalog = catalog;
         document.dispatchEvent(new CustomEvent('cognix-projects-changed',{detail:catalog}));
-      } else if (kind === 'providers') await refreshProviderConnections();
-      else if (kind === 'extensions' || kind === 'presets') {
+      } else if (kind === 'providers') {
+        await refreshProviderConnections();
+        if (catalogRequests.get(kind) !== generation) return;
+        for (const picker of document.querySelectorAll('dialog[open] .connection-picker'))
+          picker.dispatchEvent(new Event('cognix-providers-changed'));
+        document.dispatchEvent(new Event('cognix-providers-changed'));
+      } else if (kind === 'extensions' || kind === 'presets') {
         window.CognixExtensions.changed(kind); return;
       }
       if (selected()) render();

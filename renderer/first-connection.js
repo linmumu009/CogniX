@@ -49,7 +49,8 @@ window.CognixFirstConnection = (() => {
       function report(message,state = 'info') {stateLabel.dataset.state=state;stateLabel.textContent=message;}
       const test = button(t('发送测试请求','Send test request'),'dialog-btn',() => perform(async () => {
         report(t('正在等待模型回复…','Waiting for a reply…'),'busy');
-        await api.providers.test({...draft,...controls.selection(),useCliConfig:!draft.providerId});
+        await controls.settled();
+        await api.providers.test({...draft,...controls.runSelection(),useCliConfig:!draft.providerId});
         report(t('已收到模型回复。可以开始聊天。','Model replied. You can start chatting.'),'success');
       }));
       const finish = button(temporary ? t('开始临时聊天','Start a temporary chat') : t('保存并开始聊天','Save and start chatting'),'dialog-btn primary',() => perform(async () => {

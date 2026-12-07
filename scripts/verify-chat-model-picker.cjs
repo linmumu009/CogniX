@@ -14,8 +14,7 @@ module.exports = async function verifyChatModelPicker({page, openPicker, shot, r
   const search = models.locator('.picker-search');
   const modelOption = (provider,id) => models.locator(`[data-provider="${provider}"][data-model="${id}"]`);
   const three = ['low','medium','high'];
-  const four = ['minimal',...three];
-  const five = [...four,'xhigh'];
+  const four = [...three,'xhigh'];
 
   async function showOverview() {
     if (!await modal.isVisible()) await openPicker();
@@ -27,7 +26,7 @@ module.exports = async function verifyChatModelPicker({page, openPicker, shot, r
     await modelOption(provider,id).click();
     await showOverview();
   }
-  async function checkEfforts(expected, checked = '') {
+  async function checkEfforts(expected, checked) {
     await effortRow.click();
     const options = effort.locator('[data-effort]');
     await expect(options).toHaveCount(1 + expected.length);
@@ -63,15 +62,15 @@ module.exports = async function verifyChatModelPicker({page, openPicker, shot, r
   await closePicker();
 
   await showOverview();
-  await checkEfforts(three);
+  await checkEfforts(three,'medium');
   await shot('three-levels');
   await effort.locator('[data-effort="high"]').click();
   await selectModel('reasoning-b',model);
-  await checkEfforts(four);
+  await checkEfforts(three,'medium');
   await shot('four-levels');
-  await effort.locator('[data-effort="minimal"]').click();
+  await effort.locator('[data-effort="low"]').click();
   await selectModel('reasoning-b','atlas-long');
-  await checkEfforts(five);
+  await checkEfforts(four,'medium');
   await shot('five-levels');
   await closePicker();
 
@@ -80,19 +79,20 @@ module.exports = async function verifyChatModelPicker({page, openPicker, shot, r
   await shot('undeclared');
   await closePicker();
   await selectModel('aliyun','qwen4-max');
-  await checkEfforts(['none','low','high','xhigh']);
+  await checkEfforts(['none','low','high','xhigh'],'high');
   await shot('aliyun-qwen4-max-levels');
   await effort.locator('[data-effort="xhigh"]').click();
   await openPicker();
   await require('./model-picker-fixture.cjs').enterAdvancedModelSettings(page);
   const selector=modal.locator('.model-effort');
   await expect(selector).toHaveValue('xhigh');
-  await expect(selector.locator('option')).toHaveText(['沿用智能体默认值 · 高','关闭','低','高','极高']);
+  await expect(selector.locator('option')).toHaveText(['自动 · 高','关闭','低','高','极高']);
   await shot('aliyun-qwen4-max-settings');
   await page.keyboard.press('Escape');
   for (const [id,tiers] of [['glm-5.4',['low','high']],['deepseek-v4.1-flash-1017',['high']]]) {
     await selectModel('aliyun',id);
-    await checkEfforts(tiers);
+    if (tiers.length>1) await checkEfforts(tiers,'high');
+    else {await expect(effortRow).toBeDisabled();await expect(effortRow).toContainText('固定 · 高');}
     await shot('aliyun-'+id);
     await closePicker();
   }
@@ -109,7 +109,7 @@ module.exports = async function verifyChatModelPicker({page, openPicker, shot, r
   await expect(page.locator('html')).toHaveAttribute('lang','en');
   await resize(385,610);
   await selectModel('reasoning-a',model);
-  await checkEfforts(three);
+  await checkEfforts(three,'medium');
   assert.ok(await modal.evaluate(node=>{
     const rect=node.getBoundingClientRect();
     return rect.left>=0 && rect.right<=innerWidth+1 && rect.top>=0 && rect.bottom<=innerHeight+1;
@@ -126,5 +126,6 @@ module.exports = async function verifyChatModelPicker({page, openPicker, shot, r
   const chat=state.chats.find(row=>row.id === state.selected);
   assert.equal(chat.reasoningEffort,'');
   assert.equal(chat.providerId,'reasoning-a');
-  console.log('Verified provider grouping, search, duplicate IDs, 3/4/5 levels, undeclared levels, reset, and a real CLI request.');
+  assert.deepEqual(await send('Verify automatic medium on this provider. Reply OK.'),{model,effort:'medium'});
+  console.log('Verified grouped quick levels, fixed and undeclared levels, and explicit high and automatic medium in real CLI requests.');
 };

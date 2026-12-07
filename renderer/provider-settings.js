@@ -45,7 +45,12 @@ function modelDetails(harness,id,model,native,row=chatConnection(id)) {
   const levels=resolved && (!id || info) ? CognixModelCapabilities.available(harness,info,row?.protocol,{
     model:resolved,version:installed?.version,baseUrl:row?.baseUrl,connected:Boolean(id),
   }) : [];
-  return {row,info,levels,resolved};
+  const automatic=CognixModelCapabilities.automaticEffort(levels,resolved,info?.defaultReasoningEffort);
+  return {row,info,levels,resolved,automatic};
+}
+
+function selectedEffort(preference,details) {
+  return details.levels.includes(preference) ? preference : details.automatic || '';
 }
 
 function modelControls({context,nativeInput,requiresConnection=false} = {}) {
@@ -65,7 +70,7 @@ function modelControls({context,nativeInput,requiresConnection=false} = {}) {
     xhigh:uiText('极高','Extra high'),max:uiText('最高','Maximum'),
   };
   let target='',effort='',native,pending,refresh,locked=false;
-  let current={model:'',resolved:''};
+  let current={model:'',resolved:'',levels:[],automatic:''};
   function reason(harness,id,model,row,info,installed,native,loading) {
     if (loading) return uiText('正在读取模型连接…','Loading model connections…');
     if (requiresConnection && !id) return uiText('请选择模型连接','Select a model connection');
@@ -99,13 +104,13 @@ function modelControls({context,nativeInput,requiresConnection=false} = {}) {
       });
     }
     const nativeRoute=!id && harness==='codex' ? native : undefined;
-    const {row,info,levels,resolved}=modelDetails(harness,id,model,nativeRoute,connection);
+    const {row,info,levels,resolved,automatic}=modelDetails(harness,id,model,nativeRoute,connection);
     const next=JSON.stringify([harness,id,row?.revision,model]);
     if (next!==target) effort=preferred;
     target=next;
     refresh=()=>update(harness,id,model,preferred,connection,loading);
-    const defaultEffort=nativeRoute?.effort || info?.defaultReasoningEffort;
-    const defaultLabel=uiText('沿用智能体默认值','Harness default');
+    const defaultEffort=automatic || nativeRoute?.effort || info?.defaultReasoningEffort;
+    const defaultLabel=automatic ? uiText('自动','Auto') : uiText('沿用智能体默认值','Harness default');
     const inherited=defaultEffort && captions[defaultEffort];
     const placeholder=uiText('沿用 CLI 默认模型','Use CLI default model');
     if (nativeInput) nativeInput.placeholder=nativeRoute?.model ? placeholder+' · '+nativeRoute.model : placeholder;
@@ -127,12 +132,16 @@ function modelControls({context,nativeInput,requiresConnection=false} = {}) {
     ].filter(Boolean).join(' · ');
     limits.hidden=!limits.textContent;
     if (!limits.hidden) limits.textContent+=' (tokens)';
-    current={model, resolved};
+    current={model,resolved,levels,automatic};
   }
   input.onchange=()=>{effort=input.value;};
   container.addEventListener('cognix:harness-catalog',()=>{native=pending=undefined;refresh?.();});
   return {container,update,input,
     selection:() => ({model:input.value ? current.resolved : current.model,reasoningEffort:effort || ''}),
+    runSelection() {
+      const reasoningEffort=selectedEffort(effort,current);
+      return {model:reasoningEffort ? current.resolved : current.model,reasoningEffort};
+    },
     settled:() => pending,
     sameNativeModel(first,second) {
       const resolve=value => modelDetails('codex','',value,native).resolved;

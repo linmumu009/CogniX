@@ -8,6 +8,15 @@ function pickerEffortLabel(value) {
   return captions[value] ? uiText(...captions[value]) : uiText('默认','Default');
 }
 
+function quickEffortLabel(value) {
+  if (value==='minimal') return uiText('低','Low');
+  if (value==='max') return uiText('极高','Extra high');
+  return pickerEffortLabel(value);
+}
+
+let composerNativeCatalog;
+function nativeCatalogKey(chat) {return JSON.stringify([chat.id,chat.cwd,chat.projectId,availability.get('codex')?.version]);}
+
 function renderModelButton(chat) {
   const connection = chatConnection(chat.providerId);
   const modelName = connectionModelLabel(connection,chat.model) || uiText('默认模型','Default model');
@@ -16,12 +25,25 @@ function renderModelButton(chat) {
   const missing = Boolean(chat.providerId && !connection);
   const stale = connection && chat.providerRevision && connection.revision !== chat.providerRevision;
   const disabled = connection?.models.some(model => model.id === chat.model && model.enabled === false);
-  const supportsEffort = chat.reasoningEffort && installed?.available && !missing && !stale &&
-    (chat.providerId ? modelDetails(chat.harness,chat.providerId,chat.model).levels.includes(chat.reasoningEffort) :
-      chat.harness === 'codex' && CognixModelCapabilities.verifiedVersions.codex.includes(installed.version));
+  let effort='';
+  if (installed?.available && !missing && !stale && !disabled) {
+    const native=!chat.providerId && chat.harness==='codex' && CognixModelCapabilities.verifiedVersions.codex.includes(installed.version);
+    if (native && !chat.reasoningEffort && api?.codexModelSettings && composerNativeCatalog?.key!==nativeCatalogKey(chat)) {
+      const entry={key:nativeCatalogKey(chat)};
+      composerNativeCatalog=entry;
+      api.codexModelSettings({chatId:chat.id,cwd:chat.cwd,projectId:chat.projectId}).catch(()=>undefined).then(value=>{
+        if (composerNativeCatalog!==entry) return;
+        entry.value=value;
+        if (selected()?.id===chat.id) renderModelButton(selected());
+      });
+    }
+    const catalog=native && composerNativeCatalog?.key===nativeCatalogKey(chat) ? composerNativeCatalog.value : undefined;
+    const details=modelDetails(chat.harness,chat.providerId,chat.model,catalog);
+    effort=(native && chat.model && chat.reasoningEffort) || selectedEffort(chat.reasoningEffort,details);
+  }
   $('currentProvider').textContent = providerName ? providerName + ' / ' : '';
   $('currentModelName').textContent = modelName;
-  $('currentEffort').textContent = supportsEffort ? pickerEffortLabel(chat.reasoningEffort) : '';
+  $('currentEffort').textContent = effort ? quickEffortLabel(effort) : '';
   let hint = '';
   if (missing) hint = uiText('供应商连接不可用','Provider connection unavailable');
   else if (disabled) hint = uiText('已停用，请重新选择模型','Disabled. Select a model again.');
@@ -64,6 +86,10 @@ function editModel() {
         if (reading !== request || !sessionOpen()) return;
         reading = undefined;
         native = result;
+        if (!current().providerId) {
+          composerNativeCatalog={key:nativeCatalogKey(current()),value:result};
+          renderModelButton(current());
+        }
         sync();
       });
     }
@@ -98,7 +124,7 @@ function editModel() {
       if (sameRoute) {closeModal();return;}
       const resolve = value => modelDetails(chat.harness,'',value,native).resolved;
       const sameModel = !providerId && !chat.providerId && Boolean(native && resolve(model) && resolve(model) === resolve(chat.model));
-      apply(chat,{providerId,providerRevision:revision,model,reasoningEffort:''},sameModel);
+      apply(chat,{providerId,providerRevision:revision,model,reasoningEffort:sameModel ? chat.reasoningEffort : ''},sameModel);
     }
     function iconSpan(name,className) {
       const span = element('span',className);
@@ -127,7 +153,7 @@ function editModel() {
         const title = connectionModelLabel(chatConnection(chat.providerId),chat.model) ||
           (!chat.providerId && native?.model) || uiText('默认模型','Default model');
         modelRow.querySelector('.picker-row-value').textContent = modelRow.title = title;
-        const {levels,info} = capability(chat);
+        const details=capability(chat), {levels,info}=details;
         const chatProtocol = info?.reasoningAlternativeProtocol === 'openai-chat';
         const pending = !chat.providerId && !levels.length && Boolean(reading);
         if (levels.length || pending || chatProtocol) {
@@ -136,10 +162,10 @@ function editModel() {
           if (document.activeElement === effortRow) modelRow.focus();
           effortRow.remove();
         }
-        effortRow.disabled = !levels.length;
-        const effort = levels.includes(chat.reasoningEffort) ? chat.reasoningEffort : '';
+        effortRow.disabled = levels.length < 2;
+        const effort = selectedEffort(chat.reasoningEffort,details);
         const value = chatProtocol ? uiText('档位见 Chat Completions','See Chat Completions') :
-          pending ? uiText('正在读取…','Loading…') : pickerEffortLabel(effort);
+          pending ? uiText('正在读取…','Loading…') : (levels.length===1 ? uiText('固定 · ','Fixed · ') : '')+quickEffortLabel(effort);
         effortRow.querySelector('.picker-row-value').textContent = effortRow.title = value;
       };
     }
@@ -198,12 +224,13 @@ function editModel() {
       const list = element('div','picker-options');
       panel.append(list);
       return chat => {
-        const {levels} = capability(chat);
-        if (!levels.length) {show('overview','models');return;}
-        const active = levels.includes(chat.reasoningEffort) ? chat.reasoningEffort : '';
+        const details=capability(chat), {levels,automatic}=details;
+        if (levels.length < 2) {show('overview','models');return;}
+        const active=selectedEffort(chat.reasoningEffort,details);
         const focus = list.contains(document.activeElement) ? document.activeElement.dataset.effort : undefined;
-        list.replaceChildren(...['',...levels].map(effort => {
-          const row = choice(pickerEffortLabel(effort),effort === active,() => {
+        list.replaceChildren(...['',...CognixModelCapabilities.quickEfforts(levels,active)].map(effort => {
+          const label=effort ? quickEffortLabel(effort) : automatic ? uiText('恢复自动','Reset to auto')+' · '+quickEffortLabel(automatic) : pickerEffortLabel('');
+          const row = choice(label,effort === active,() => {
             const target = current();
             if (!target) return;
             const details = capability(target);

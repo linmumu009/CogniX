@@ -738,7 +738,7 @@ function editModelSettings(draft) {
       const snapshot = chosen;
       test.disabled = true;status.textContent = uiText('正在通过 {agent} 发送测试消息…','Sending a test message via {agent}…').replace('{agent}',() => p.name);
       try {
-        await api.providers.test({harness:p.id,...snapshot,reasoningEffort:controls.input.value});
+        await api.providers.test({harness:p.id,...snapshot,...controls.runSelection()});
         if (snapshot === chosen) status.textContent = uiText('{agent} 已收到模型回复。','{agent} received a model response.').replace('{agent}',() => p.name);
       } catch (error) {
         if (snapshot === chosen) status.textContent = providerError(error);
@@ -1235,23 +1235,29 @@ async function startTurn(c,{text,attachments,previousId,retryQuestion,replay = f
     ...(queueId ? {queuedFrom:queueId} : {}),
     ...(attachments.length ? {attachments} : {}),
   };
-  // Native Codex validates the pinned model against the effective catalog in the run directory.
-  const effort = !c.providerId && c.harness==='codex' && c.model ? c.reasoningEffort :
-    modelDetails(c.harness,c.providerId,c.model).levels.includes(c.reasoningEffort) ? c.reasoningEffort : '';
   const reply = {id:scheduledRunId ? 'result-'+scheduledRunId : uid(),parentId:question.id,role:'assistant',text:'',status:'pending',timeline:[],startedAt,citationScheme:1,harness:c.harness,
     ...(startsWithoutMemory ? {privacyContextReset:true} : {}),
     ...(['search','report'].includes(research.mode) ? {research:{mode:research.mode,actions:[]}} : {}),
     taskWorkspace:c.cwd || projectFor(c)?.directory || (c.projectId ? '本机项目工作目录' : c.sideChat ? '本机旁聊工作目录' : '本机默认工作目录'),
     ...(connection ? {providerId:connection.id,providerName:connection.name,providerRevision:connection.revision,model:c.model} : {}),
-    ...(effort ? {reasoningEffort:effort} : {}),
     note:attachments.length ? '正在将 '+attachments.length+' 份材料交给 '+provider(c.harness).name+'…' : '',
     contextNote:history.length ? '已附上最近 '+history.length+' 轮对话文字节选':''};
   const id=scheduledRunId || uid();
   const expectedHead = c.headId;
   const route = () => [c.harness,c.model,c.providerId,c.providerRevision,c.reasoningEffort,c.projectId,c.cwd];
   const expectedRoute = route();
+  let runModel=c.model, effort='';
   reservations.add(c.id);syncSend();
   try {
+    const nativeRoute=!c.providerId && c.harness==='codex';
+    const native=nativeRoute && !c.reasoningEffort && CognixModelCapabilities.verifiedVersions.codex.includes(availability.get('codex')?.version) ?
+      await api.codexModelSettings({chatId:c.id,cwd:c.cwd,projectId:c.projectId}).catch(()=>undefined) : undefined;
+    const details=modelDetails(c.harness,c.providerId,c.model,native);
+    effort=(nativeRoute && c.model && c.reasoningEffort) || selectedEffort(c.reasoningEffort,details);
+    if (effort) {
+      reply.reasoningEffort=effort;
+      runModel=details.resolved || c.model;
+    }
     if (!await save(true) || !state.chats.includes(c)) return;
     if (assistant) await window.CognixExtensions.validateAssistant(assistant,c);
     const verified = await CognixStateSync.acknowledgedDraftImages(attachments,files(c));
@@ -1316,7 +1322,7 @@ async function startTurn(c,{text,attachments,previousId,retryQuestion,replay = f
   if (c.projectId) request.projectId=c.projectId;
   if (images.length) request.images = images;
   if (c.cwd) request.cwd=c.cwd;
-  if (c.model) request.model=c.model;
+  if (runModel) request.model=runModel;
   if (effort) request.reasoningEffort=effort;
   if (connection) {request.providerId=connection.id;request.providerRevision=connection.revision;}
   if (sessionId) {

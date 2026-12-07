@@ -10,6 +10,19 @@ const {startProviderFixture}=require('../scripts/provider-fixture.cjs');
 const {ProviderStore}=require('./providers.cjs');
 const {checkModelInput,canCountInput}=require('./model-input.cjs');
 
+test('automatic effort follows the actual route, including fixed and undeclared levels',() => {
+  for (const [levels,expected] of [
+    [['high','low','medium'],'medium'],[['low','high','xhigh'],'high'],[['max'],'max'],
+    [['off'],'off'],[['low','max'],''],[[],''],
+  ]) assert.equal(caps.automaticEffort(levels),expected);
+  assert.equal(caps.automaticEffort(['max'],'kimi/kimi-k3.1-pro'),'max');
+  assert.equal(caps.automaticEffort(['low','medium','high','max'],'kimi-k3.1-pro','max'),'max');
+  assert.equal(caps.automaticEffort(['low','medium','high'],'moonshot/kimi-k3.1-pro','max'),'');
+  assert.deepEqual(caps.quickEfforts(caps.levels),['none','low','medium','high','max']);
+  assert.deepEqual(caps.quickEfforts(['minimal','xhigh']),['minimal','xhigh']);
+  assert.deepEqual(caps.quickEfforts(['minimal','low','high'],'minimal'),['minimal','high']);
+});
+
 test('provider model metadata keeps input and context separate and filters unsupported levels',() => {
   const info=caps.normalize({inputTokenLimit:4000,context_window:5000,supported_reasoning_levels:[{effort:'medium'},'low','unrecognized','max']});
   assert.deepEqual(info,{maxInputTokens:4000,contextWindow:5000,reasoningLevels:['low','medium','max']});

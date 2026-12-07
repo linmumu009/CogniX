@@ -187,7 +187,7 @@
     const {mode:approvalMode,invalid:approvalInvalid} = CognixApproval.temporaryMode(current);
     if (approvalInvalid) {status.textContent = CognixApproval.invalidMessage();return;}
     CognixApproval.clearTemporary();
-    const route=selectedRoute(current);
+    const route={...selectedRoute(current),...current.effort.runSelection()};
     const id = uid(), reply = {role:'assistant',harness:current.harness.value,text:'',status:'pending'};
     current.history.push({role:'user',text},reply);
     append('user',text);

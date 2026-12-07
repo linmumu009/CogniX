@@ -90,7 +90,7 @@ html:not([data-window-kind=quick],[data-window-kind=mini]) #canvas.is-empty .hom
 #welcome h1:lang(zh) {letter-spacing: normal}
 html:not([data-window-kind=quick],[data-window-kind=mini]) #canvas .compose-area {padding-bottom: 16px}
 .compose-context {display: none}
-:root:not([data-history-enabled=false]) .compose-context:has(> button:not([hidden])) {
+:root:not([data-history-enabled=false]) .compose-context:has(> :not([hidden])) {
   display: flex;
   align-items: center;
   gap: 3px;
@@ -101,7 +101,19 @@ html:not([data-window-kind=quick],[data-window-kind=mini]) #canvas .compose-area
   border-radius: 12px 12px 0 0;
   background: var(--work-context);
 }
-#composerProject {max-width: 36%}
+.compose-context-project {display: inline-flex; align-items: center; min-width: 0; max-width: 36%}
+.compose-context-project:has(#detachComposerProject:not([hidden])) {
+  background: var(--work-selected);
+  border-radius: var(--control-radius);
+}
+#detachComposerProject {flex: none; justify-content: center; width: 28px; padding: 0}
+#detachComposerProject i {
+  width: 15px; height: 15px; border-radius: 50%;
+  background: var(--work-pressed);
+}
+#detachComposerProject svg {--icon-size: 12px}
+#detachComposerProject:not([hidden]) + #composerProject {padding-inline-start: 2px; color: var(--ink)}
+#detachComposerProject:not([hidden]) + #composerProject i {display: none}
 #pickProjectContext {max-width: 40%; margin-inline-start: auto}
 .compose-context-action {
   display: inline-flex;

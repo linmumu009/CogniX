@@ -10,7 +10,7 @@ const root = path.resolve(__dirname,'..');
 const load = createRequire(path.resolve(process.env.COGNIX_PLAYWRIGHT_ROOT || root,'package.json'));
 const {_electron} = load('playwright');
 const {expect} = load('playwright/test');
-const output = path.join(root,'build','ui-refinement-0.27','04');
+const output = process.env.COGNIX_WORKING_DIRECTORY_OUTPUT || path.join(root,'build','ui-refinement-0.27','04');
 const before = process.argv.includes('--before');
 const phase = before ? 'before' : 'after';
 const wait = {timeout:20000};
@@ -61,6 +61,9 @@ async function verify() {
   const log = path.join(profile,'calls.jsonl');
   const release = path.join(profile,'finish-reply');
   const errors = [];
+  const exe = process.env.COGNIX_REVIEW_EXE;
+  const launch = () => _electron.launch({executablePath:exe || path.join(root,'build/electron-45.6.0/electron.exe'),
+    args:[...(exe ? [] : [root]),'--user-data-dir='+profile],cwd:profile,timeout:30000});
   let app;
   try {
     await fs.mkdir(projectFolder);
@@ -70,8 +73,7 @@ async function verify() {
     await fs.writeFile(path.join(profile,'desktop-navigation.json'),JSON.stringify({
       theme:'light',language:'zh-CN',hotkey:'',tray:false,pet:false,notifications:false,
     }));
-    app = await _electron.launch({executablePath:path.join(root,'build/electron-45.6.0/electron.exe'),
-      args:[root,'--user-data-dir='+profile],cwd:profile,timeout:30000});
+    app = await launch();
     const page = await app.firstWindow();
     page.on('pageerror',error => errors.push(error.message));
     const win = await app.browserWindow(page);
@@ -138,6 +140,10 @@ async function verify() {
     await chooseScene('work');
     await chooseProject('发布验收项目');
     await expect(page.locator('#folderName')).toHaveText(path.basename(projectFolder));
+    if (process.argv.includes('--project-detach')) {
+      await verifyProjectDetach(projectId);
+      return;
+    }
     if (!before) {
       await expect(page.locator('#composerProject')).toHaveText('发布验收项目');
       await page.locator('#composerProject').press('Enter');
@@ -284,6 +290,74 @@ async function verify() {
     await fs.writeFile(path.join(output,'layout.json'),JSON.stringify(dimensions,null,2)+'\n');
     assert.deepEqual(errors,[]);
     console.log('PASS: Chat, Work and Codex blank and active conversations; working-folder defaults, select, switch and cancel; keyboard and focus; approved native picker arguments; project and side-chat isolation; branch starts a fresh CLI in the chosen directory; active run locks the control; long names at 130% fit above the docked composer.');
+
+    async function verifyProjectDetach(projectId) {
+      const detach = page.getByRole('button',{name:'将此对话移出项目',exact:true});
+      await expect(detach).toBeEnabled();
+      const draftId = await page.evaluate(() => selected().id);
+      await prompt.fill('在普通对话继续这份草稿。');
+      await shot('project-detach-before');
+      await detach.click();
+      await expect(detach).toBeHidden();
+      await expect(page.locator('#projectsDialog')).toBeHidden();
+      await expect(prompt).toHaveValue('在普通对话继续这份草稿。');
+      await expect(prompt).toBeFocused();
+      await expect(folder).toHaveAccessibleName('选择工作目录 · 本机工作目录 · '+defaultFolder);
+      await expect.poll(() => page.evaluate(() => ({id:selected().id,projectId:selected().projectId}))).toEqual({id:draftId,projectId:null});
+      await shot('project-detach-after');
+
+      await seed('codex',projectId);
+      const historyId = await page.evaluate(() => selected().id);
+      await prompt.fill('在项目中核对发布产物。');
+      await prompt.press('Enter');
+      await expect(form).toHaveAttribute('data-running','true',wait);
+      await expect(detach).toBeDisabled();
+      await expect.poll(() => fs.readFile(log,'utf8').then(raw => raw.trim(),() => ''),wait).toBeTruthy();
+      await fs.writeFile(release,'finish');
+      await expect(page.locator('#messages .assistant .message-content').last()).toHaveText('已核对工作目录。',wait);
+      await expect(detach).toBeEnabled(wait);
+      await prompt.fill('在普通目录继续核对。');
+      await page.evaluate(() => {
+        pendingFiles.set(selected().id,[{kind:'text',name:'手动备注.txt',format:'txt',text:'手动备注'}]);
+        render();
+      });
+      await page.locator('#pickProjectContext').click();
+      await page.getByRole('checkbox',{name:'项目指令',exact:true}).check();
+      await button('应用到本轮').click();
+      await expect(page.locator('#attachments .file-chip')).toHaveCount(2);
+      await detach.press('Enter');
+      await expect(page.locator('#attachments .file-chip')).toHaveCount(1);
+      await expect(page.locator('#attachments')).toContainText('手动备注.txt');
+      await expect(page.locator('#pickProjectContext')).toBeHidden();
+      await expect(page.locator('#messages .assistant .message-content').last()).toHaveText('已核对工作目录。');
+      await expect(folder).toHaveAccessibleName('选择工作目录 · 本机工作目录 · '+defaultFolder);
+      await expect(page.locator('#sessions .session-row.selected')).toBeVisible();
+      await prompt.press('Enter');
+      await expect.poll(() => fs.readFile(log,'utf8').then(raw => raw.trim().split('\n').length),wait).toBe(2);
+      const ordinaryRun = JSON.parse((await fs.readFile(log,'utf8')).trim().split('\n').at(-1));
+      assert.equal(ordinaryRun.cwd,defaultFolder);
+      assert.ok(!ordinaryRun.args.includes('resume') && !ordinaryRun.args.includes('fixture-session'));
+      await expect(page.locator('#messages .assistant .message-content').last()).toHaveText('已核对工作目录。',wait);
+      await expect(folder).toBeEnabled(wait);
+      await page.evaluate(() => save(true));
+      await win.dispose();
+      await app.close();
+      app = null;
+      app = await launch();
+      const restored = await app.firstWindow();
+      await expect(restored.locator('#startup')).toBeHidden();
+      const afterRestart = await restored.evaluate(ids => ids.map(id => {
+        const chat = state.chats.find(item => item.id === id);
+        return {id:chat.id,projectId:chat.projectId,cwd:chat.cwd,draft:chat.draft};
+      }),[draftId,historyId]);
+      assert.deepEqual(afterRestart,[
+        {id:draftId,projectId:null,cwd:'',draft:'在普通对话继续这份草稿。'},
+        {id:historyId,projectId:null,cwd:'',draft:''},
+      ]);
+      await expect(restored.locator('#detachComposerProject')).toBeHidden();
+      assert.deepEqual(errors,[]);
+      console.log('PASS: one-click project detachment, active-run lock, draft and attachment retention, new CLI session in ordinary folder, and restart persistence.');
+    }
   } finally {
     if (app) await app.close();
     const target = await fs.realpath(profile);

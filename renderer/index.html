@@ -222,7 +222,10 @@
           <button type="button" id="branchContext" class="context-link" hidden></button>
           <div class="compose-context">
             <button type="button" id="pickFolder" class="compose-context-action" aria-haspopup="dialog" disabled><i data-icon="folder" aria-hidden="true"></i><span id="folderName">选择工作目录</span></button>
-            <button type="button" id="composerProject" class="compose-context-action" aria-haspopup="dialog" hidden><i data-icon="layers" aria-hidden="true"></i><span></span></button>
+            <div class="compose-context-project" hidden>
+              <button type="button" id="detachComposerProject" class="compose-context-action" hidden><i data-icon="x" aria-hidden="true"></i></button>
+              <button type="button" id="composerProject" class="compose-context-action" aria-haspopup="dialog"><i data-icon="layers" aria-hidden="true"></i><span></span></button>
+            </div>
             <button type="button" id="pickProjectContext" class="compose-context-action" aria-haspopup="dialog" hidden><span></span></button>
           </div>
           <form id="composer">

@@ -56,11 +56,39 @@ const CognixModelCapabilities = (() => {
     ['deepseek-v4-pro-0813',['low','high','max']],
     ['deepseek-v4.1-flash',['low','high','max']],
   ]);
-  // https://help.aliyun.com/zh/model-studio/qwen4-max
-  // /models can return just the ID. Resolve the documented levels when using
-  // the official endpoint, without writing inferred metadata into user settings.
+  // https://help.aliyun.com/zh/model-studio/qwen-api-via-openai-responses
+  // https://help.aliyun.com/zh/model-studio/qwen-api-via-openai-chat-completions
+  // The Codex guide lists the 1017 snapshot separately from the rolling DeepSeek ID.
+  // https://help.aliyun.com/zh/model-studio/codex
+  const qwen38 = ['low','medium','xhigh'];
+  const lowHighMax = ['low','high','max'];
+  const highMax = ['high','max'];
+  const bailianReasoning = [
+    {ids:['qwen4-max'], default:'high', 'openai-responses':['none',...qwen4MaxLevels],
+      'openai-chat':qwen4MaxLevels, 'anthropic-messages':qwen4MaxLevels},
+    {ids:['qwen3.8-max','qwen3.8-max-0902','qwen3.8-flash','qwen3.8-2.4t-a95b','qwen3.8-27b'],
+      default:'xhigh', 'openai-responses':['none',...qwen38], 'openai-chat':qwen38},
+    {ids:['deepseek-v4.1-flash','deepseek-v4-pro-0813','deepseek-v4-flash-0731'], default:'high',
+      'openai-responses':['none',...lowHighMax], 'openai-chat':lowHighMax},
+    {ids:['deepseek-v4.1-flash-1017'], default:'high', 'openai-responses':highMax},
+    {ids:['deepseek-v4-pro','glm-5.2'], default:'high', 'openai-responses':['none',...highMax], 'openai-chat':highMax},
+    {ids:['glm-5.3'], default:'max', 'openai-responses':lowHighMax, 'openai-chat':lowHighMax},
+    {ids:['glm-5.4'], default:'max', 'openai-responses':lowHighMax},
+    {ids:['kimi-k3.1-pro'], default:'max', 'openai-responses':['low','medium','high','max'],
+      'openai-chat':['low','medium','high','max']},
+    // Direct deployments use their own IDs and protocol contracts.
+    // https://help.aliyun.com/zh/model-studio/kimi-api-by-moonshot-ai
+    // https://help.aliyun.com/zh/model-studio/stepfun
+    {ids:['kimi/kimi-k3.1-pro','kimi/kimi-k3.1-pro-highspeed','kimi/kimi-k3'], default:'max','openai-chat':['max']},
+    {ids:['stepfun/step-5','stepfun/step-5-preview','stepfun/step-3.7-flash'],'openai-chat':qwenStandard},
+    {ids:['MiniMax/MiniMax-M4','MiniMax/MiniMax-M3.1-Flash'],default:'max','openai-chat':qwenFull},
+  ];
+  const bailianModels = new Map(bailianReasoning.flatMap(profile=>profile.ids.map(id=>[id,profile])));
+  // Resolve sparse /models entries at read time so switching providers or
+  // changing protocol never carries another route's inferred capabilities.
   function withProviderReasoning(model, provider) {
-    if (model?.id !== 'qwen4-max' || Array.isArray(model.reasoningLevels) || !provider?.baseUrl) return model;
+    const profile=bailianModels.get(model?.id);
+    if (!profile || Array.isArray(model.reasoningLevels) || !provider?.baseUrl) return model;
     if (!['openai-chat','openai-responses','anthropic-messages'].includes(provider.protocol)) return model;
     let url;
     try { url = new URL(provider.baseUrl); } catch { return model; }
@@ -68,7 +96,13 @@ const CognixModelCapabilities = (() => {
       'cn-hongkong.dashscope.aliyuncs.com'].includes(url.hostname);
     const workspace = /^[a-z0-9-]+\.(?:cn-beijing|ap-southeast-1|us-east-1|eu-central-1|ap-northeast-1|cn-hongkong)\.maas\.aliyuncs\.com$/.test(url.hostname);
     if (url.protocol !== 'https:' || (!dashscope && !workspace)) return model;
-    return {...model,reasoningLevels:[...qwen4MaxLevels],defaultReasoningEffort:model.defaultReasoningEffort ?? 'high'};
+    const supported=profile[provider.protocol];
+    if (!supported) {
+      if (provider.protocol === 'openai-responses' && profile['openai-chat'])
+        return {...model,reasoningAlternativeProtocol:'openai-chat'};
+      return model;
+    }
+    return {...model,reasoningLevels:[...supported],...(profile.default && {defaultReasoningEffort:model.defaultReasoningEffort ?? profile.default})};
   }
   function qwenWireLevels(protocol,model,baseUrl) {
     const id=model?.toLowerCase().split('/').at(-1).replace(/-\d{4}-\d{2}-\d{2}$/,'');

@@ -127,9 +127,10 @@ function editModel() {
         const title = connectionModelLabel(chatConnection(chat.providerId),chat.model) ||
           (!chat.providerId && native?.model) || uiText('默认模型','Default model');
         modelRow.querySelector('.picker-row-value').textContent = modelRow.title = title;
-        const {levels} = capability(chat);
+        const {levels,info} = capability(chat);
+        const chatProtocol = info?.reasoningAlternativeProtocol === 'openai-chat';
         const pending = !chat.providerId && !levels.length && Boolean(reading);
-        if (levels.length || pending) {
+        if (levels.length || pending || chatProtocol) {
           if (!effortRow.isConnected) panel.append(effortRow);
         } else {
           if (document.activeElement === effortRow) modelRow.focus();
@@ -137,7 +138,8 @@ function editModel() {
         }
         effortRow.disabled = !levels.length;
         const effort = levels.includes(chat.reasoningEffort) ? chat.reasoningEffort : '';
-        const value = pending ? uiText('正在读取…','Loading…') : pickerEffortLabel(effort);
+        const value = chatProtocol ? uiText('档位见 Chat Completions','See Chat Completions') :
+          pending ? uiText('正在读取…','Loading…') : pickerEffortLabel(effort);
         effortRow.querySelector('.picker-row-value').textContent = effortRow.title = value;
       };
     }

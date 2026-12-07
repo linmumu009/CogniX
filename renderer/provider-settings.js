@@ -80,6 +80,7 @@ function modelControls({context,nativeInput,requiresConnection=false} = {}) {
     if (!id && !native) return uiText('正在读取 CLI 模型设置…','Reading CLI model settings…');
     if (!id && native.status==='cli') return uiText('沿用 CLI 设置 · 自定义连接','Uses CLI settings · custom connection');
     if (!info && !id && (native.status==='unavailable' || !model)) return uiText('无法检测 CLI 模型档位','Could not detect CLI model levels');
+    if (info?.reasoningAlternativeProtocol==='openai-chat') return uiText('百炼为此模型公布了 Chat Completions 档位。可在该协议的连接中使用。','Bailian documents effort levels for this model on Chat Completions. Use a connection with that protocol.');
     if (info?.reasoningLevels?.length) return uiText('当前 CLI 或协议不支持已声明的档位','The CLI or protocol does not support the declared levels');
     if (Array.isArray(info?.reasoningLevels)) return uiText('当前模型没有可调档位','This model has no adjustable levels');
     return uiText('模型未声明可用档位','The model has no declared reasoning levels');

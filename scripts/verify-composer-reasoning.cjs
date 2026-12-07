@@ -112,7 +112,7 @@ async function verify() {
     await open();
     const save=draft=>page.evaluate(draft=>window.cognix.providers.save(draft),draft);
     if (compactPicker) await save({id:'aliyun',name:'aliyun',baseUrl:'https://dashscope.aliyuncs.com/compatible-mode/v1',
-      protocol:'openai-responses',models:[{id:'qwen4-max'}]});
+      protocol:'openai-responses',models:['qwen4-max','glm-5.4','deepseek-v4.1-flash-1017','stepfun/step-5','kimi/kimi-k3.1-pro'].map(id=>({id}))});
     const primary={id:'reasoning-a',name:compactPicker ? '开发网关' : '思考强度验收',
       baseUrl:gateway.baseUrl,protocol:'openai-responses',apiKey:gateway.apiKey};
     const [firstModel]=compactPicker

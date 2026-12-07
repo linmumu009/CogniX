@@ -5,7 +5,7 @@ const fs=require('node:fs');
 const os=require('node:os');
 const path=require('node:path');
 const caps=require('../renderer/model-capabilities.js');
-const {bridgePaths,launchTurn}=require('./bridge.cjs');
+const {bridgePaths,launchTurn,listHarnesses}=require('./bridge.cjs');
 const {startProviderFixture}=require('../scripts/provider-fixture.cjs');
 const {ProviderStore}=require('./providers.cjs');
 const {checkModelInput,canCountInput}=require('./model-input.cjs');
@@ -86,8 +86,8 @@ const bailian={baseUrl:'https://dashscope.aliyuncs.com/compatible-mode/v1',proto
 test('Qwen4-Max uses documented Bailian tiers only in the absence of a model declaration',() => {
   const model={id:'qwen4-max',contextWindow:1000000};
   const effective=caps.withProviderReasoning(model,bailian);
-  assert.deepEqual(effective,{...model,reasoningLevels:['low','high','xhigh'],defaultReasoningEffort:'high'});
-  assert.deepEqual(caps.available('codex',effective,bailian.protocol,{version:'0.173.0'}),['low','high','xhigh']);
+  assert.deepEqual(effective,{...model,reasoningLevels:['none','low','high','xhigh'],defaultReasoningEffort:'high'});
+  assert.deepEqual(caps.available('codex',effective,bailian.protocol,{version:'0.173.0'}),['none','low','high','xhigh']);
   for (const reasoningLevels of [[],['low']]) {
     const declared={...model,reasoningLevels};
     assert.equal(caps.withProviderReasoning(declared,bailian),declared);
@@ -100,27 +100,54 @@ test('Qwen4-Max uses documented Bailian tiers only in the absence of a model dec
   assert.equal(model.reasoningLevels,undefined);
 });
 
-test('an ID-only saved Bailian model sends each selectable effort through bundled Codex', {skip:!installed},async t => {
+test('Bailian distinguishes deployment IDs, protocol and snapshot before applying harness limits',() => {
+  const info=(id,protocol=bailian.protocol)=>caps.withProviderReasoning({id},{...bailian,protocol});
+  assert.deepEqual(info('deepseek-v4.1-flash-1017').reasoningLevels,['high','max']);
+  assert.deepEqual(info('deepseek-v4.1-flash').reasoningLevels,['none','low','high','max']);
+  assert.deepEqual(info('glm-5.4').reasoningLevels,['low','high','max']);
+  assert.deepEqual(caps.available('codex',info('glm-5.4'),bailian.protocol,{version:'0.117.0'}),['low','high']);
+  assert.deepEqual(info('kimi-k3.1-pro').reasoningLevels,['low','medium','high','max']);
+  for (const [id,tiers] of [['kimi/kimi-k3.1-pro',['max']],['stepfun/step-5',['low','medium','high']]]) {
+    assert.deepEqual(info(id),{id,reasoningAlternativeProtocol:'openai-chat'});
+    assert.deepEqual(info(id,'openai-chat').reasoningLevels,tiers);
+    assert.deepEqual(caps.available('stepcode',info(id,'openai-chat'),'openai-chat',{version:'0.1.8'}),tiers);
+    assert.deepEqual(caps.withProviderReasoning({id,reasoningLevels:[]},bailian),{id,reasoningLevels:[]});
+  }
+});
+
+test('ID-only Bailian models send selected efforts through their configured CLI protocols', {skip:!installed},async t => {
   const dir=fs.mkdtempSync(path.join(os.tmpdir(),'cognix-qwen4-max-'));
   t.after(() => fs.promises.rm(dir,{recursive:true,force:true,maxRetries:4}));
-  const model='qwen4-max';
   const store=new ProviderStore(path.join(dir,'providers.json'));
-  await store.save({...bailian,id:'aliyun',models:[{id:model}]});
-  const resolved=await store.resolve('aliyun',model);
-  assert.deepEqual(resolved.modelInfo.reasoningLevels,['low','high','xhigh']);
-  const gateway=await startProviderFixture('openai-responses','v1',undefined,undefined,{id:model});
-  t.after(()=>gateway.close());
-  const provider={...resolved,baseUrl:gateway.baseUrl,apiKey:gateway.apiKey};
   const paths=bridgePaths(root,false,'',dir);
   if (process.env.COGNIX_QA_CODEX_DIR) paths.env.COGNIX_USER_HARNESS_DIR=process.env.COGNIX_QA_CODEX_DIR;
-  for (const reasoningEffort of resolved.modelInfo.reasoningLevels) {
-    const request={harness:'codex',runId:'verify-'+reasoningEffort,model,reasoningEffort,prompt:'Reply OK.'};
-    const events=[];
-    const turn=launchTurn({...paths,interactiveCodex:reasoningEffort !== 'high'},request,dir,e=>events.push(e),provider);
-    const timer=setTimeout(()=>turn.stop().catch(()=>{}),45000);
-    try {await turn.closed;} finally {clearTimeout(timer);}
-    assert.equal(events.at(-1)?.type,'done',events.at(-1)?.message);
-    assert.equal(gateway.requests.at(-1)?.reasoning?.effort,reasoningEffort);
+  const codex=(await listHarnesses(paths)).find(item=>item.id==='codex');
+  const max=codex.version==='0.173.0' ? ['max'] : [];
+  const cases=[
+    ['codex','qwen4-max',['none','low','high','xhigh']],
+    ['codex','glm-5.4',['low','high',...max]],
+    ['codex','deepseek-v4.1-flash-1017',['high',...max]],
+    ['stepcode','stepfun/step-5',['low','medium','high']],
+    ['stepcode','kimi/kimi-k3.1-pro',['max']],
+  ];
+  for (const [index,[harness,model,tiers]] of cases.entries()) {
+    const protocol=harness==='codex' ? 'openai-responses' : 'openai-chat';
+    const id='test-'+index;
+    await store.save({...bailian,id,protocol,models:[{id:model}]});
+    const resolved=await store.resolve(id,model);
+    const gateway=await startProviderFixture(protocol,'v1',undefined,undefined,{id:model});
+    t.after(()=>gateway.close());
+    const provider={...resolved,baseUrl:gateway.baseUrl,apiKey:gateway.apiKey};
+    for (const reasoningEffort of tiers) {
+      const request={harness,runId:'verify-'+reasoningEffort,model,reasoningEffort,prompt:'Reply OK.'};
+      const events=[];
+      const turn=launchTurn({...paths,interactiveCodex:reasoningEffort !== 'high'},request,dir,e=>events.push(e),provider);
+      const timer=setTimeout(()=>turn.stop().catch(()=>{}),45000);
+      try {await turn.closed;} finally {clearTimeout(timer);}
+      assert.equal(events.at(-1)?.type,'done',model+': '+events.at(-1)?.message);
+      const body=gateway.requests.at(-1);
+      assert.equal(protocol==='openai-chat' ? body?.reasoning_effort : body?.reasoning?.effort,reasoningEffort,model);
+    }
   }
 });
 

@@ -182,7 +182,9 @@ Step 扩展编辑器的初稿只在发起窗口展示。其他窗口可查看该
 
 点输入框里的模型名称，再点「模型」即可搜索。供应商名称是分组标题，同一模型 ID 在不同供应商下可分别选择。「推理等级」只在当前模型有可调档位时出现。选择某一档会用于当前聊天，选「默认」可恢复由智能体决定。已有消息时，切换到其他模型或供应商会提示是否另开续聊。
 
-「桌面设置 → 模型设置 → 获取可用模型」会读取供应商在模型目录中声明的能力。例如 DeepSeek 可返回每个模型的 `effort.supported_levels` 和 `effort.default_level`。阿里云百炼官方连接即使只返回 `qwen4-max` 的模型 ID，Codex 聊天也能选择低、高、极高三档，百炼默认使用高。其他网关可在模型设置中手动维护档位。旧版本已保存的档位会保留；如需跟随供应商，可在该模型的高级配置中勾选「随供应商目录更新」，再获取目录并保存。原生 Codex 根据当前工作目录生效的配置与本地模型目录提供档位，最终可选范围还取决于所用 CLI 版本和协议。[DeepSeek 模型目录](https://api-docs.deepseek.com/api/list-models/) · [百炼 Qwen4-Max 思考强度](https://help.aliyun.com/zh/model-studio/qwen4-max)
+「桌面设置 → 模型设置 → 获取可用模型」会读取供应商在目录中声明的能力。例如 DeepSeek 可返回每个模型的 `effort.supported_levels` 和 `effort.default_level`。仅有模型 ID 时，百炼官方连接按模型、部署和协议补全已公布的档位。例如，Responses 上的 `glm-5.4` 支持低、高、最高，`deepseek-v4.1-flash-1017` 支持高、最高。Codex 0.173 可以发送「最高」，随包 Codex 0.117 会隐藏这一档。带前缀的 `kimi/kimi-k3.1-pro` 和 `stepfun/step-5` 可在百炼 Chat Completions 连接配合 Step Code 使用。其他网关也可在模型设置中手动维护档位。[DeepSeek 模型目录](https://api-docs.deepseek.com/api/list-models/) · [百炼 Codex 配置](https://help.aliyun.com/zh/model-studio/codex) · [百炼 Responses 参数](https://help.aliyun.com/zh/model-studio/qwen-api-via-openai-responses)
+
+旧版本保存的档位会保留。如需跟随供应商，可在模型的高级配置中勾选「随供应商目录更新」，再获取目录并保存。原生 Codex 使用当前工作目录的配置和本地模型目录。
 
 已知的输入上限和上下文窗口会以 token 为单位列出。当已有模型上限且供应商支持文字 token 计数时，发送前可发现本轮文字本身已超限。历史、图片和工具还会占用上下文，完整请求由 CLI 和模型服务检查。
 

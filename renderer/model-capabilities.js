@@ -211,16 +211,19 @@ const CognixModelCapabilities = (() => {
   }
   function automaticEffort(supported,model='',declaredDefault) {
     if (supported.length === 1) return supported[0];
-    if (/(?:^|\/)kimi(?:$|[-/._])/i.test(model)) return supported.includes(declaredDefault) ? declaredDefault : '';
+    const kimi=/(?:^|\/)kimi(?:$|[-/._])/i.test(model) || /(?:^|\/)k3(?:-\d{4}-\d{2}-\d{2})?$/i.test(model);
+    if (kimi) return supported.includes(declaredDefault) ? declaredDefault : '';
     if (supported.includes('medium')) return 'medium';
     if (supported.includes('high')) return 'high';
     return '';
   }
   const effortGroups = [['none','off'],['low','minimal'],['medium'],['high'],['max','xhigh']];
-  function quickEfforts(supported,preferred) {
-    return effortGroups.map(group => group.includes(preferred) && supported.includes(preferred) ? preferred :
-      group.find(level => supported.includes(level))).filter(Boolean);
+  function quickEfforts(supported) {
+    return effortGroups.map(group => group.find(level => supported.includes(level))).filter(Boolean);
   }
-  return {levels,normalize,available,automaticEffort,quickEfforts,withProviderReasoning,followsCatalog,refreshCatalogModel,geminiThinkingConfig,geminiAliasBase,verifiedVersions};
+  function quickEffortFor(level,supported) {
+    return effortGroups.find(group=>group.includes(level))?.find(value=>supported.includes(value)) || '';
+  }
+  return {levels,normalize,available,automaticEffort,quickEfforts,quickEffortFor,withProviderReasoning,followsCatalog,refreshCatalogModel,geminiThinkingConfig,geminiAliasBase,verifiedVersions};
 })();
 if (typeof module !== 'undefined') module.exports = CognixModelCapabilities;

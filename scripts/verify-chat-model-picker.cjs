@@ -38,6 +38,8 @@ module.exports = async function verifyChatModelPicker({page, openPicker, shot, r
     if (await modal.isVisible()) await page.keyboard.press('Escape');
     await expect(page.locator('#pickModel')).toBeFocused();
   }
+  // Startup detects the installed CLI asynchronously. The composer itself must show its default before opening the menu.
+  await expect(page.locator('#currentEffort')).toHaveText('中',{timeout:45000});
   await showOverview();
   await expect(overview.locator('[data-open]')).toHaveCount(2);
   await expect(modelRow).toContainText('Atlas');

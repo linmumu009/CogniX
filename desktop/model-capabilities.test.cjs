@@ -18,9 +18,11 @@ test('automatic effort follows the actual route, including fixed and undeclared 
   assert.equal(caps.automaticEffort(['max'],'kimi/kimi-k3.1-pro'),'max');
   assert.equal(caps.automaticEffort(['low','medium','high','max'],'kimi-k3.1-pro','max'),'max');
   assert.equal(caps.automaticEffort(['low','medium','high'],'moonshot/kimi-k3.1-pro','max'),'');
+  assert.equal(caps.automaticEffort(['low','high','max'],'k3','max'),'max');
   assert.deepEqual(caps.quickEfforts(caps.levels),['none','low','medium','high','max']);
   assert.deepEqual(caps.quickEfforts(['minimal','xhigh']),['minimal','xhigh']);
-  assert.deepEqual(caps.quickEfforts(['minimal','low','high'],'minimal'),['minimal','high']);
+  assert.deepEqual(caps.quickEfforts(['minimal','low','high']),['low','high']);
+  assert.equal(caps.quickEffortFor('minimal',['minimal','low','high']),'low');
 });
 
 test('provider model metadata keeps input and context separate and filters unsupported levels',() => {

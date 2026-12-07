@@ -226,9 +226,9 @@ function editModel() {
       return chat => {
         const details=capability(chat), {levels,automatic}=details;
         if (levels.length < 2) {show('overview','models');return;}
-        const active=selectedEffort(chat.reasoningEffort,details);
+        const active=CognixModelCapabilities.quickEffortFor(selectedEffort(chat.reasoningEffort,details),levels);
         const focus = list.contains(document.activeElement) ? document.activeElement.dataset.effort : undefined;
-        list.replaceChildren(...['',...CognixModelCapabilities.quickEfforts(levels,active)].map(effort => {
+        list.replaceChildren(...['',...CognixModelCapabilities.quickEfforts(levels)].map(effort => {
           const label=effort ? quickEffortLabel(effort) : automatic ? uiText('恢复自动','Reset to auto')+' · '+quickEffortLabel(automatic) : pickerEffortLabel('');
           const row = choice(label,effort === active,() => {
             const target = current();

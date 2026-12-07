@@ -116,6 +116,17 @@ async function verify() {
     const edit = modelRow.getByRole('button',{name:'编辑模型 '+a.model,exact:true});
     const detail = win.getByRole('dialog',{name:'模型配置',exact:true});
     const toggle = modelRow.getByRole('switch',{name:'启用模型 '+a.model,exact:true});
+    const imageInput = detail.getByRole('checkbox',{name:'图片',exact:true});
+    const pdfInput = detail.getByRole('checkbox',{name:'PDF 原件',exact:true});
+    const resetInputs = detail.getByRole('button',{name:'重置为未知',exact:true});
+    const editManual = workspace.getByRole('button',{name:'编辑模型 manual-model',exact:true});
+    if (process.argv.includes('--capture-inputs-before')) {
+      await editManual.click();
+      await detail.getByText('输入能力与推理',{exact:true}).click();
+      await expect(detail.getByRole('combobox',{name:'图像输入',exact:true})).toHaveValue('');
+      await capture('model-inputs-before');
+      return;
+    }
     await expect(workspace.locator('[aria-current=page]')).toHaveText('模型设置');
     await expect(modelRow).toContainText('48K');
     await expect(modelRow).toContainText('图像');
@@ -124,16 +135,19 @@ async function verify() {
     await capture('after-directory');
     await edit.press('Enter');
     await expect(detail).toBeVisible();
-    await detail.getByText('输入能力与推理',{exact:true}).click();
-    await expect(detail.getByLabel('图像输入',{exact:true})).toHaveValue('yes');
+    await expect(imageInput).toBeInViewport({ratio:1});
+    await expect(imageInput).toBeChecked();
+    await expect(pdfInput).toBeChecked();
     await expect(detail.getByLabel('最大输入 token 数',{exact:true})).toHaveValue('32000');
     await capture('after-model-editor');
+    await imageInput.click();
     await detail.getByLabel('显示名称',{exact:true}).fill('应被取消的名称');
     await win.keyboard.press('Escape');
     await expect(detail).toBeHidden(); await expect(edit).toBeFocused();
     await expect(modelRow).not.toContainText('应被取消的名称');
 
     await edit.click();
+    await expect(imageInput).toBeChecked();
     await detail.getByLabel('显示名称',{exact:true}).fill('本地对话模型');
     await button('保存模型').click();
     await expect(edit).toBeFocused();
@@ -141,6 +155,47 @@ async function verify() {
     const saved = await win.evaluate(async () => (await window.cognix.providers.list()).find(p => p.id === 'fixture-a'));
     assert.equal(saved.models.find(m=>m.contextWindow===48000).name,'本地对话模型');
     await capture('after-model-saved');
+
+    const savedManual = () => win.evaluate(async () => (await window.cognix.providers.list())
+      .find(provider => provider.id === 'fixture-a').models.find(model => model.id === 'manual-model'));
+    await editManual.click();
+    await expect(imageInput).toHaveJSProperty('indeterminate',true);
+    await expect(pdfInput).toHaveJSProperty('indeterminate',true);
+    await detail.getByRole('button',{name:'保存模型'}).click();
+    await expect(editManual).toBeFocused();
+    assert.equal(Object.hasOwn(await savedManual(),'imageInput'),false);
+    await editManual.click();
+    await imageInput.click();
+    await expect(imageInput).toBeChecked();
+    await expect(imageInput).toHaveJSProperty('indeterminate',false);
+    await expect(pdfInput).toHaveJSProperty('indeterminate',true);
+    await capture('model-inputs-one-click');
+    await detail.getByRole('button',{name:'保存模型'}).click();
+    await expect(editManual).toBeFocused();
+    const once = await savedManual();
+    assert.equal(once.imageInput,true);
+    assert.equal(Object.hasOwn(once,'pdfInput'),false);
+    await editManual.click();
+    await expect(imageInput).toBeChecked();
+    await imageInput.press('Space');
+    await pdfInput.click();
+    await detail.getByRole('button',{name:'保存模型'}).click();
+    await expect(editManual).toBeFocused();
+    const changedInputs = await savedManual();
+    assert.equal(changedInputs.imageInput,false);
+    assert.equal(changedInputs.pdfInput,true);
+    await editManual.click();
+    await expect(imageInput).not.toBeChecked();
+    await expect(imageInput).toHaveJSProperty('indeterminate',false);
+    await expect(pdfInput).toBeChecked();
+    await resetInputs.click();
+    await expect(imageInput).toHaveJSProperty('indeterminate',true);
+    await expect(pdfInput).toHaveJSProperty('indeterminate',true);
+    await detail.getByRole('button',{name:'保存模型'}).click();
+    await expect(editManual).toBeFocused();
+    const reset = await savedManual();
+    assert.equal(Object.hasOwn(reset,'imageInput'),false);
+    assert.equal(Object.hasOwn(reset,'pdfInput'),false);
     const native = await app.browserWindow(win);
     try {
       await native.evaluate(window => {window.setContentSize(690,640);window.webContents.setZoomFactor(1.3);});

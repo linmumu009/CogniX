@@ -77,6 +77,15 @@
 .connection-form button:disabled {opacity:.57}
 .connection-model-dialog {width:min(560px,calc(100% - 24px))}
 .connection-model-fields {padding:16px}
+.connection-input-types {border:0;padding:0;margin:0 0 12px;min-width:0}
+.connection-input-types legend {padding:0;font-size:var(--type-caption);font-weight:600}
+.connection-input-choices {display:flex;align-items:center;flex-wrap:wrap;gap:2px 16px}
+.connection-input-choices label {display:inline-flex;align-items:center;gap:6px;min-height:32px;cursor:pointer}
+.connection-input-choices input {width:16px;height:16px;margin:0;accent-color:var(--teal)}
+.connection-input-choices small,.connection-input-reset {color:var(--muted);font-size:var(--type-caption)}
+.connection-input-reset {margin-inline-start:auto;padding:4px 6px;border-radius:5px}
+.connection-input-reset:hover:enabled {color:var(--ink);background:var(--work-hover)}
+.connection-input-reset:disabled {opacity:.55}
 .connection-model-edit > .dialog-actions {
   position:sticky;bottom:0;padding:9px 16px;margin:0;
   border-top:1px solid var(--line);background:var(--work-raised);

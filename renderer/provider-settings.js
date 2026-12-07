@@ -313,20 +313,45 @@ function openProviderModel(model, anchor, persist, onSave, discovered) {
     return [key,field];
   });
   content.append(limits);
-  const advanced = element('details','connection-model-advanced');
-  advanced.append(element('summary','',uiText('输入能力与推理','Input capabilities and reasoning')));
-  const inputs = element('div','connection-pair');
+  const inputs = element('fieldset','connection-input-types');
+  inputs.append(element('legend','',uiText('输入类型','Input types')));
+  const choices = element('div','connection-input-choices');
   const capabilities = [
-    ['imageInput',uiText('图像输入','Image input')],['pdfInput',uiText('PDF 原件','Original PDF')],
+    ['imageInput',uiText('图片','Images')],['pdfInput',uiText('PDF 原件','Original PDF')],
   ].map(([key,label]) => {
-    const field = element('select','modal-input');
-    field.append(optionFor('',uiText('未知','Unknown')),optionFor('yes',uiText('支持','Supported')),optionFor('no',uiText('不支持','Unsupported')));
-    field.value = typeof model[key] === 'boolean' ? (model[key] ? 'yes' : 'no') : '';
-    inputs.append(providerField(label,field));
+    const field = element('input'); field.type = 'checkbox';
+    field.checked = model[key] === true;
+    field.indeterminate = typeof model[key] !== 'boolean';
+    const choice = element('label');
+    choice.append(field,document.createTextNode(label));
+    choices.append(choice);
     return [key,field];
   });
+  const hint = element('small','',uiText('横线表示未知','A dash means unknown'));
+  hint.id = 'connection-input-hint';
+  inputs.setAttribute('aria-describedby',hint.id);
+  const reset = button(uiText('重置为未知','Reset to unknown'),'connection-input-reset',() => {
+    for (const [,field] of capabilities) {
+      field.checked = false;
+      field.indeterminate = true;
+    }
+    updateInputHint();
+    capabilities[0][1].focus();
+  });
+  function updateInputHint() {
+    hint.hidden = capabilities.every(([,field]) => !field.indeterminate);
+    reset.disabled = capabilities.every(([,field]) => field.indeterminate);
+  }
+  choices.addEventListener('change',updateInputHint);
+  choices.append(hint,reset);
+  inputs.append(choices);
+  updateInputHint();
+  content.append(inputs);
+
+  const advanced = element('details','connection-model-advanced');
+  advanced.append(element('summary','',uiText('推理强度','Reasoning effort')));
   const levels = element('fieldset','connection-levels');
-  levels.append(element('legend','',uiText('模型支持的推理强度','Supported reasoning levels')));
+  levels.setAttribute('aria-label',uiText('模型支持的推理强度','Supported reasoning levels'));
   const follow = element('input'); follow.type = 'checkbox';
   follow.checked = CognixModelCapabilities.followsCatalog(model);
   const directory = discovered || (follow.checked ? model : {});
@@ -346,7 +371,7 @@ function openProviderModel(model, anchor, persist, onSave, discovered) {
       for (const checkbox of checkboxes) checkbox.checked = directory.reasoningLevels?.includes(checkbox.value) || false;
     }
   };
-  advanced.append(inputs,levels);
+  advanced.append(levels);
   content.append(advanced);
   const status = element('p','settings-feedback'); status.setAttribute('role','status');
   const actions = element('div','dialog-actions');
@@ -376,7 +401,7 @@ function openProviderModel(model, anchor, persist, onSave, discovered) {
     const defaultEffort=(follow.checked ? directory : model).defaultReasoningEffort;
     if (reasoningLevels.includes(defaultEffort)) next.defaultReasoningEffort=defaultEffort;
     for (const [key,field] of numbers) if (field.value) next[key] = field.valueAsNumber;
-    for (const [key,field] of capabilities) if (field.value) next[key] = field.value === 'yes';
+    for (const [key,field] of capabilities) if (!field.indeterminate) next[key] = field.checked;
     pending = closeButton.disabled = cancel.disabled = save.disabled = true;
     try {
       returnTo = onSave(persist ? await persist(next) : next);

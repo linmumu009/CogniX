@@ -230,6 +230,8 @@ Gemini CLI 会检查工作目录是否受信任。若它提示目录尚未信任
 
 打开「桌面设置 → 模型设置」，在供应商列表选 **ChatGPT**，点击 **使用 ChatGPT 登录**。在系统浏览器里选择账号和工作区并完成授权。回到 CogniX 后，选择 Codex，点聊天输入框的「模型」，即可在该账号分组下选模型。未登录时仍可看到设置里的 ChatGPT 供应商。聊天中只列出已经连接并取得目录的账号模型。断开账号后，它的模型会从候选列表移除，其他供应商仍可使用。
 
+浏览器显示已收到授权码后，可以回到模型设置查看结果。如果 OpenAI 提示该授权码已失效，CogniX 会自动打开一次新的授权页，请在新页面完成确认。账号已经连接但模型加载失败时，可以在该账号下点击「刷新模型」。
+
 每个账号注册独立保存，可以刷新目录、重新授权和断开。服务未提供工作区名称时，界面用连接编号区分注册。账号凭据保存在本机系统加密存储，桌面端为每轮 Codex app-server 请求准备当前授权。套餐模型目录来自该账号，单次推理的实际权限取决于套餐和模型。账号页提供 ChatGPT 用量和授权管理入口。[官方账号授权流程](https://developers.openai.com/siwc/token-sharing-open-source/sign-in) · [Codex app-server 接入](https://developers.openai.com/siwc/token-sharing-open-source/codex-app-server)
 
 ### 浏览网页与研究

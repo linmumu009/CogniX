@@ -24,9 +24,9 @@ async function setup(t) {
   }};
   const authorizations = [];
   const oauth = {
-    async authorize({hostId,previous}) {
+    async authorize({hostId,previous,registrationId}) {
       authorizations.push({hostId,previous});
-      return {issuer:'https://auth.openai.com', clientId:previous?.clientId || 'client-'+authorizations.length,
+      return {issuer:'https://auth.openai.com', clientId:previous?.clientId || registrationId || 'client-'+authorizations.length,
         subject:'user', email:'test@example.invalid', workspace:'', idToken:'opaque-test-identity',
         accessToken:'opaque-test-access',refreshToken:'opaque-test-refresh',expiresAt:Date.now()+3600000};
     }, async models() { return [{id:'test-model',name:'Example'}]; },
@@ -56,6 +56,84 @@ test('same-email registrations stay distinct, survive restart, and keep credenti
   assert.equal((await restored.signIn(a.id)).id,a.id);
   assert.equal(authorizations.at(-1).previous.clientId,'client-1');
   assert.ok(!authorizations.at(-1).previous.idToken);
+});
+
+test('expired authorization code opens one fresh attempt with the issued registration', async t => {
+  const {store,oauth,filename} = await setup(t);
+  const succeed = oauth.authorize;
+  const rounds = [];
+  oauth.authorize = async input => {
+    rounds.push({registration:input.registrationId,host:input.hostId});
+    if (rounds.length === 1) {
+      await input.onRegistration('issued-on-first-round');
+      throw Object.assign(new Error('code rejected'),{code:'exchange_grant'});
+    }
+    assert.deepEqual(await store.list(),{active:null,accounts:[]});
+    return succeed(input);
+  };
+  const {id} = await store.signIn();
+  assert.equal(rounds.length,2);
+  assert.equal(rounds[0].registration,undefined);
+  assert.equal(rounds[1].registration,'issued-on-first-round');
+  assert.equal(rounds[0].host,rounds[1].host);
+  assert.equal((await store.list()).active,id);
+  assert.deepEqual((await store.list()).accounts[0].models,[{id:'test-model',name:'Example'}]);
+  assert.equal(JSON.parse(await fs.readFile(filename)).pendingRegistration,undefined);
+});
+
+test('twice-rejected codes retain only a public registration for restart, isolated from existing accounts', async t => {
+  const {store,oauth,storage,filename} = await setup(t);
+  const {id} = await store.signIn();
+  const succeed = oauth.authorize;
+  const rounds = [];
+  oauth.authorize = async input => {
+    rounds.push(input.registrationId);
+    await input.onRegistration('new-registration');
+    throw Object.assign(new Error('expired'),{code:'exchange_grant'});
+  };
+  await assert.rejects(store.signIn(),{code:'exchange_grant'});
+  assert.deepEqual(rounds,[undefined,'new-registration']);
+  const restored = new ChatGPTAccounts(filename,storage,oauth);
+  assert.equal((await restored.list()).active,id);
+  assert.doesNotMatch(JSON.stringify(await restored.list()),/new-registration/);
+  const saved = JSON.parse(await fs.readFile(filename));
+  assert.equal(saved.pendingRegistration,'new-registration');
+  assert.equal(saved.accounts.length,1);
+  assert.doesNotMatch(JSON.stringify(saved),/opaque-test/);
+  const next = [];
+  oauth.authorize = input => {next.push(input.registrationId); return succeed(input);};
+  await restored.signIn(id);
+  await restored.signIn();
+  await restored.signIn();
+  assert.deepEqual(next,['client-1','new-registration',undefined]);
+});
+
+test('unrecognized client is discarded and generic token errors do not retry', async t => {
+  const {store,oauth} = await setup(t);
+  const calls = [];
+  oauth.authorize = async input => {
+    calls.push(input.registrationId);
+    await input.onRegistration('rejected-client');
+    throw Object.assign(new Error('failed'),{code:calls.length === 1 ? 'exchange_client' : 'http'});
+  };
+  await assert.rejects(store.signIn(),{code:'exchange_client'});
+  await assert.rejects(store.signIn(),{code:'http'});
+  assert.deepEqual(calls,[undefined,undefined]);
+  assert.deepEqual(await store.list(),{active:null,accounts:[]});
+});
+
+test('cancelling during a rejected exchange prevents a new browser authorization', async t => {
+  const {store,oauth} = await setup(t);
+  let calls = 0;
+  oauth.authorize = async input => {
+    calls++;
+    await input.onRegistration('public-registration');
+    store.cancel('main');
+    throw Object.assign(new Error('expired'),{code:'exchange_grant'});
+  };
+  await assert.rejects(store.signIn(undefined,'main'),/取消/);
+  assert.equal(calls,1);
+  assert.deepEqual(await store.list(),{active:null,accounts:[]});
 });
 
 test('parallel turns refresh once; rotated grants survive catalog failure and restart', async t => {

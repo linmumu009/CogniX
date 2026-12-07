@@ -396,7 +396,11 @@ const englishInterface = Object.freeze({
   "取消登录": "Cancel sign-in",
   "查看 ChatGPT 用量与授权": "View ChatGPT usage and authorizations",
   "授权后，可在 CogniX 的 Codex 对话中使用所选 ChatGPT 工作区的套餐额度。": "Authorize your ChatGPT workspace to use its plan in CogniX Codex chats.",
-  "请在系统浏览器完成授权，再回到此窗口。": "Complete authorization in your browser, then return here.",
+  "ChatGPT 授权未完成。": "ChatGPT authorization did not complete.",
+  "你已取消本次 ChatGPT 授权。": "You cancelled this ChatGPT authorization.",
+  "OpenAI 未接受本次登录的应用注册，请重新登录。": "OpenAI rejected the app registration for this sign-in. Sign in again.",
+  "ChatGPT 登录已取消或超时。": "ChatGPT sign-in was cancelled or timed out.",
+  "ChatGPT 授权已失效，请重新登录。": "Your ChatGPT authorization has expired. Sign in again.",
   "登录成功。所选模型将使用你的 ChatGPT 套餐，可在下方查看用量与管理授权。": "Signed in. The selected model uses your ChatGPT plan. View usage and authorizations below.",
   "已连接 ChatGPT 账号。": "ChatGPT account connected.",
   "当前账号": "Active account",
@@ -765,6 +769,8 @@ const CognixI18n = (() => {
   // Only fixed application errors are translated. Preserve arbitrary upstream
   // diagnostics verbatim, including text that happens to match a button label.
   const providerErrors = new Set([
+    'ChatGPT 授权未完成。','ChatGPT 登录已取消或超时。','ChatGPT 授权已失效，请重新登录。',
+    '你已取消本次 ChatGPT 授权。','OpenAI 未接受本次登录的应用注册，请重新登录。',
     '供应商 ID 已存在。','模型 ID 无效。','请选择支持的 API 协议。','API 地址无效。',
     '远程 API 地址应使用 HTTPS，本机回环地址可以使用 HTTP。',
     '模型目录鉴权失败，请检查密钥或账号权限。','无法连接模型目录，请检查网络和 API 地址后重试。',
@@ -777,7 +783,25 @@ const CognixI18n = (() => {
     '系统凭据保护不可用，请解锁系统密钥库后重试。','无法解锁已保存密钥，请重新输入。',
     'API 地址已变化，请重新填写用于新地址的密钥，或清除已保存密钥。','所选模型已不在此供应商目录中，请重新选择。',
   ]);
-  const errorMessage = message => providerErrors.has(message) ? t(message) : message;
+  const accountHttpErrors = new Map([
+    ['OpenAI 未接受本次登录的应用注册（HTTP {status}，invalid_client）。请重新登录。',
+      'OpenAI rejected the app registration for this sign-in (HTTP {status}, invalid_client). Sign in again.'],
+    ['OpenAI 未接受本次登录的授权码（HTTP {status}，invalid_grant）。请重新登录。',
+      'OpenAI rejected the authorization code for this sign-in (HTTP {status}, invalid_grant). Sign in again.'],
+    ['ChatGPT 登录凭据兑换失败（HTTP {status}）。请重新登录。',
+      'The ChatGPT sign-in token exchange failed (HTTP {status}). Sign in again.'],
+    ['无法获取 ChatGPT 身份验证信息（HTTP {status}）。请稍后重试。',
+      'Could not obtain ChatGPT identity verification information (HTTP {status}). Try again later.'],
+  ]);
+  function errorMessage(message) {
+    if (providerErrors.has(message)) return t(message);
+    const status = typeof message === 'string' && message.match(/（HTTP (\d{3})[，）]/)?.[1];
+    if (status) {
+      const key = message.replace('（HTTP '+status,'（HTTP {status}');
+      if (accountHttpErrors.has(key)) return t(key,accountHttpErrors.get(key),{status});
+    }
+    return message;
+  }
 
   function setLanguage(value, locales) {
     preference = value || 'zh-CN';

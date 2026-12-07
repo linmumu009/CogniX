@@ -22,6 +22,12 @@ test('localizes catalog failures without translating arbitrary upstream text', (
   assert.equal(i18n.errorMessage('401 ABC 模型'),'401 ABC 模型');
   assert.equal(i18n.errorMessage('无法连接模型目录，请检查网络和 API 地址后重试。'),
     'Cannot reach the model catalog. Check the network and API URL, then retry.');
+  const registrationError = 'OpenAI 未接受本次登录的应用注册（HTTP 401，invalid_client）。请重新登录。';
+  assert.equal(i18n.errorMessage(registrationError),
+    'OpenAI rejected the app registration for this sign-in (HTTP 401, invalid_client). Sign in again.');
+  assert.equal(i18n.errorMessage('ChatGPT 登录凭据兑换失败（HTTP 400）。请重新登录。'),
+    'The ChatGPT sign-in token exchange failed (HTTP 400). Sign in again.');
   i18n.setLanguage('zh-CN');
   assert.equal(i18n.t('发送消息'),'发送消息');
+  assert.equal(i18n.errorMessage(registrationError),registrationError);
 });

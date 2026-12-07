@@ -19,7 +19,8 @@ function jwt(claims) {
   return content + '.' + sign('RSA-SHA256', Buffer.from(content), privateKey).toString('base64url');
 }
 
-function fixture({onBrowser, alterClaims, tokenResponse, refreshResponse, revokeEndpoint, tamperSignature} = {}) {
+function fixture({onBrowser, alterClaims, tokenResponse, exchangeResponse, refreshResponse, discoveryResponse,
+  modelsResponse, revokeEndpoint, tamperSignature} = {}) {
   const seen = [];
   let authorization;
   const idToken = () => {
@@ -50,7 +51,7 @@ function fixture({onBrowser, alterClaims, tokenResponse, refreshResponse, revoke
     async fetchImpl(url, {body, headers, redirect}) {
       assert.equal(redirect, 'error');
       seen.push({url, fields:body && Object.fromEntries(body), headers});
-      if (url === issuer + '/.well-known/openid-configuration') return Response.json({
+      if (url === issuer + '/.well-known/openid-configuration') return discoveryResponse || Response.json({
         issuer, jwks_uri:issuer + '/.well-known/jwks.json', revocation_endpoint:revokeEndpoint ?? issuer + '/oauth/revoke',
       });
       if (url === issuer + '/.well-known/jwks.json') return Response.json({keys:[jwk]});
@@ -58,11 +59,11 @@ function fixture({onBrowser, alterClaims, tokenResponse, refreshResponse, revoke
         if (body.get('grant_type') === 'refresh_token') {
           return refreshResponse || Response.json({access_token:'access-new', refresh_token:'refresh-new', token_type:'Bearer', expires_in:3600});
         }
-        return Response.json({access_token:'access-test', refresh_token:'refresh-test', token_type:'Bearer', expires_in:3600,
+        return exchangeResponse || Response.json({access_token:'access-test', refresh_token:'refresh-test', token_type:'Bearer', expires_in:3600,
           id_token:idToken(), scope:grant, ...tokenResponse});
       }
       if (url === issuer + '/oauth/revoke') return new Response(null, {status:200});
-      if (url === api + '/models') return Response.json({models:[{slug:'hidden', visibility:'hide'},
+      if (url === api + '/models') return modelsResponse || Response.json({models:[{slug:'hidden', visibility:'hide'},
         {slug:'model-2', display_name:'模型乙', visibility:'list'}, {slug:'model-1', display_name:'模型甲', visibility:'list'}]});
       throw new Error('Unexpected URL');
     },
@@ -90,6 +91,8 @@ test('new registration uses the real loopback callback, fresh PKCE, state, nonce
   const fields = f.seen[0].fields;
   assert.equal(fields.client_id, clientId);
   assert.equal(fields.resource, api);
+  assert.equal(f.seen[0].headers['content-type'], 'application/x-www-form-urlencoded');
+  assert.equal(f.seen[0].headers.accept, 'application/json');
   assert.equal(fields.redirect_uri, query.get('redirect_uri'));
   assert.equal(createHash('sha256').update(fields.code_verifier).digest('base64url'), query.get('code_challenge'));
   assert.equal(first.subject, 'subject-123');
@@ -103,6 +106,76 @@ test('new registration uses the real loopback callback, fresh PKCE, state, nonce
   assert.equal(f.login().searchParams.get('id_token_hint'), first.idToken);
   assert.equal(f.login().searchParams.has('agent_name_hint'), false);
   assert.notEqual(f.login().searchParams.get('state'), query.get('state'));
+});
+
+test('retains the issued registration before exchange and uses it in a fresh authorization after invalid_grant', async () => {
+  let savedRegistration;
+  const first = fixture({exchangeResponse:Response.json({error:'invalid_grant'}, {status:400})});
+  await assert.rejects(first.oauth.authorize({hostId, onRegistration:async id => {
+    assert.equal(first.seen.length, 0);
+    savedRegistration = id;
+  }}), {code:'exchange_grant'});
+  assert.equal(savedRegistration, clientId);
+  assert.equal(first.seen.length, 1);
+  const next = fixture({async onBrowser({callback}) {
+    assert.equal(callback.searchParams.has('client_id'), false);
+    callback.searchParams.set('code', 'replacement-code');
+    assert.equal((await fetch(callback)).status, 200);
+  }});
+  const connection = await next.oauth.authorize({hostId, registrationId:savedRegistration});
+  assert.equal(connection.subject, 'subject-123');
+  assert.equal(next.login().searchParams.get('client_id'), clientId);
+  assert.equal(next.login().searchParams.has('agent_name_hint'), false);
+  for (const field of ['state', 'nonce', 'code_challenge']) {
+    assert.notEqual(first.login().searchParams.get(field), next.login().searchParams.get(field));
+  }
+  assert.equal(next.seen[0].fields.code, 'replacement-code');
+  assert.equal(next.seen[0].fields.client_id, clientId);
+});
+
+test('only an explicit exchange invalid_grant asks for fresh authorization and errors omit upstream payloads', async () => {
+  for (const [status, error, expected] of [
+    [400, {code:'invalid_grant'}, 'exchange_grant'],
+    [401, 'invalid_client', 'exchange_client'],
+    [401, 'unrecognized-secret-value', 'http'],
+    [502, 'invalid_grant', 'http'],
+    [429, 'invalid_grant', 'http'],
+  ]) {
+    const body = {error, error_description:'private-upstream-detail'};
+    const {oauth} = fixture({exchangeResponse:Response.json(body, {status})});
+    await assert.rejects(oauth.authorize({hostId}), err => {
+      assert.equal(err.code, expected);
+      assert.match(err.message, new RegExp('HTTP ' + status));
+      assert.doesNotMatch(err.message, /授权已失效|unrecognized-secret-value|private-upstream-detail/);
+      return true;
+    });
+  }
+});
+
+test('pending registrations reject mismatched callbacks, and explicit authorization errors stop before exchange', async () => {
+  for (const [parameter, value, expected] of [
+    ['client_id', 'different-registration', 'identity'],
+    ['error', 'invalid_client', 'registration_client'],
+    ['error', 'access_denied', 'cancelled'],
+  ]) {
+    const f = fixture({async onBrowser({callback}) {
+      if (parameter === 'error') callback.searchParams.delete('code');
+      callback.searchParams.set(parameter, value);
+      assert.equal((await fetch(callback)).status, 200);
+    }});
+    await assert.rejects(f.oauth.authorize({hostId, registrationId:clientId, onRegistration:() => assert.fail()}), {code:expected});
+    assert.equal(f.seen.length, 0);
+  }
+});
+
+test('an unavailable public identity endpoint does not expire credentials, but an unauthorized model catalog requires renewal', async () => {
+  const f = fixture({discoveryResponse:Response.json({error:'invalid_grant'}, {status:401})});
+  await assert.rejects(f.oauth.authorize({hostId}), {code:'http', message:/身份验证信息（HTTP 401）/});
+  for (const [status, error, code] of [[401, 'invalid_token', 'reauth'], [403, 'insufficient_scope', 'permission'],
+    [401, 'invalid_client', 'http'], [503, 'invalid_grant', 'http']]) {
+    const {oauth} = fixture({modelsResponse:Response.json({error}, {status})});
+    await assert.rejects(oauth.models({accessToken:'test-only'}), {code});
+  }
 });
 
 test('browser denial and explicit cancellation release the port and leave tokens untouched', async () => {

@@ -62,10 +62,15 @@ async function listenForCallback({state, signal}) {
       const args = callback.searchParams;
       if (callback.pathname !== callbackPath || args.get('state') !== state ||
           ['state','code','client_id','error'].some(key => args.getAll(key).length > 1)) return fail();
-      if (!args.has('error') && !tokenText(args.get('code'))) return fail();
+      const error = args.get('error');
+      if (error === null ? !tokenText(args.get('code')) : !error || args.has('code')) return fail();
       settled = true;
-      response.end('已收到 ChatGPT 登录结果，可以关闭此页面并返回 CogniX。');
-      finish.resolve({code:args.get('code'), clientId:args.get('client_id'), error:args.get('error')});
+      let message = 'CogniX 已收到授权码，正在完成登录。请返回 CogniX 查看结果。';
+      if (error === 'access_denied') message = '本次 ChatGPT 授权已取消。可以关闭此页面并返回 CogniX。';
+      else if (error === 'invalid_client') message = 'OpenAI 未接受本次登录的应用注册。请返回 CogniX 查看登录详情。';
+      else if (error !== null) message = 'ChatGPT 未能完成授权。请返回 CogniX 查看结果。';
+      response.end(message);
+      finish.resolve({code:args.get('code'), clientId:args.get('client_id'), error});
     });
   await new Promise((resolve, reject) => {
     server.once('error', reject);
@@ -115,36 +120,54 @@ function jwtParts(jwt) {
   } catch { throw problem('identity', 'ChatGPT 身份令牌格式无效。'); }
 }
 
+function httpProblem(operation, status, detail) {
+  const codes = [detail?.error?.code, detail?.error, detail?.code];
+  const clientError = status >= 400 && status < 500 && status !== 429;
+  if (operation === 'identity') {
+    return problem('http', '无法获取 ChatGPT 身份验证信息（HTTP ' + status + '）。请稍后重试。');
+  }
+  if (clientError) {
+    if (operation === 'exchange' && codes.includes('invalid_client')) {
+      return problem('exchange_client', 'OpenAI 未接受本次登录的应用注册（HTTP ' + status + '，invalid_client）。请重新登录。');
+    }
+    if (operation === 'exchange' && codes.includes('invalid_grant')) {
+      return problem('exchange_grant', 'OpenAI 未接受本次登录的授权码（HTTP ' + status + '，invalid_grant）。请重新登录。');
+    }
+    if (codes.includes('invalid_client')) return problem('http', 'OpenAI 未接受此应用注册，请检查客户端配置。');
+    if ((operation === 'refresh' && codes.some(code => terminalRefreshErrors.has(code))) ||
+        (operation === 'models' && (status === 401 || codes.includes('invalid_grant')))) {
+      return problem('reauth', 'ChatGPT 授权已失效，请重新登录。');
+    }
+    if (status === 403 || codes.includes('invalid_scope')) return problem('permission', '当前 ChatGPT 账号未获此项权限。');
+  }
+  if (operation === 'exchange') {
+    return problem('http', 'ChatGPT 登录凭据兑换失败（HTTP ' + status + '）。请重新登录。');
+  }
+  return problem('http', 'OpenAI 请求失败（HTTP ' + status + '）。');
+}
+
 function createChatGPTOAuth({openBrowser, fetchImpl = fetch, listen = listenForCallback}) {
-  async function request(url, options = {}, signal, empty = false) {
+  async function request(operation, url, options = {}, signal) {
     const deadline = AbortSignal.timeout(20000);
     let response;
+    let detail;
     try {
       response = await fetchImpl(url, {...options, redirect:'error',
         signal:signal ? AbortSignal.any([signal, deadline]) : deadline});
-      if (response.ok && empty) { await response.body?.cancel(); return; }
+      if (response.ok && operation === 'revoke') { await response.body?.cancel(); return; }
       if (response.ok) return await boundedJSON(response);
-      const detail = await boundedJSON(response).catch(() => null);
-      const refresh = options.body?.get('grant_type') === 'refresh_token';
-      if (response.status >= 400 && response.status < 500 && response.status !== 429) {
-        const codes = [detail?.error?.code, detail?.error, detail?.code];
-        if (refresh ? codes.some(code => terminalRefreshErrors.has(code)) :
-            response.status === 401 || codes.includes('invalid_grant')) {
-          throw problem('reauth', 'ChatGPT 授权已失效，请重新登录。');
-        }
-        if (codes.includes('invalid_client')) throw problem('http', 'OpenAI 未接受此应用注册，请检查客户端配置。');
-        if (response.status === 403 || codes.includes('invalid_scope')) throw problem('permission', '当前 ChatGPT 账号未获此项权限。');
-      }
-      throw problem('http', 'OpenAI 请求失败（HTTP ' + response.status + '）。');
+      detail = await boundedJSON(response).catch(() => null);
     } catch (error) {
       checkAbort(signal);
-      if (error instanceof Error && ['reauth','permission','response','http'].includes(error.code)) throw error;
+      if (error?.code === 'response') throw error;
       throw problem('network', '无法连接 OpenAI，请检查网络后重试。');
     }
+    checkAbort(signal);
+    throw httpProblem(operation, response.status, detail);
   }
 
   async function metadata(signal) {
-    const discovery = await request(issuer + '/.well-known/openid-configuration', {}, signal);
+    const discovery = await request('identity', issuer + '/.well-known/openid-configuration', {}, signal);
     if (discovery?.issuer !== issuer) throw problem('identity', 'OpenAI 身份服务签发者无效。');
     return discovery;
   }
@@ -153,7 +176,7 @@ function createChatGPTOAuth({openBrowser, fetchImpl = fetch, listen = listenForC
     const {header, claims, parts} = jwtParts(jwt);
     if (header?.alg !== 'RS256' || !tokenText(header.kid) || header.crit) throw problem('identity', 'ChatGPT 身份令牌签名算法无效。');
     const config = await metadata(signal);
-    const jwks = await request(officialURL(config.jwks_uri), {}, signal);
+    const jwks = await request('identity', officialURL(config.jwks_uri), {}, signal);
     const jwk = Array.isArray(jwks?.keys) && jwks.keys.find(key => key?.kid === header.kid &&
       key.kty === 'RSA' && (!key.use || key.use === 'sig') && (!key.alg || key.alg === 'RS256'));
     let validSignature = false;
@@ -197,12 +220,13 @@ function createChatGPTOAuth({openBrowser, fetchImpl = fetch, listen = listenForC
       earliestRefreshAt:refreshTime(data.earliest_refresh_at)};
   }
 
-  async function form(url, fields, signal, empty) {
-    return request(url, {method:'POST', body:new URLSearchParams(fields)}, signal, empty);
+  async function form(operation, url, fields, signal) {
+    const headers = {'content-type':'application/x-www-form-urlencoded', accept:'application/json'};
+    return request(operation, url, {method:'POST', headers, body:new URLSearchParams(fields)}, signal);
   }
 
   return {
-    async authorize({hostId, previous, signal}) {
+    async authorize({hostId, previous, registrationId, onRegistration, signal}) {
       if (!/^urn:uuid:[\da-f]{8}-[\da-f]{4}-4[\da-f]{3}-[89ab][\da-f]{3}-[\da-f]{12}$/i.test(hostId)) {
         throw problem('host', '本机 ChatGPT 登录标识无效。');
       }
@@ -212,7 +236,8 @@ function createChatGPTOAuth({openBrowser, fetchImpl = fetch, listen = listenForC
       const state = randomBytes(32).toString('base64url');
       const nonce = randomBytes(32).toString('base64url');
       const verifier = randomBytes(48).toString('base64url');
-      const initialClient = previous ? issuedClient(previous.clientId) : dynamicClient;
+      const savedClient = previous ? previous.clientId : registrationId;
+      const initialClient = previous || registrationId != null ? issuedClient(savedClient) : dynamicClient;
       const listener = await listen({state, signal:attempt});
       try {
         const login = new URL(issuer + '/api/accounts/authorize');
@@ -222,17 +247,22 @@ function createChatGPTOAuth({openBrowser, fetchImpl = fetch, listen = listenForC
         if (previous) {
           if (previous.idToken) query.id_token_hint = previous.idToken;
           if (previous.email) query.login_hint = previous.email;
-        } else query.agent_name_hint = 'CogniX';
+        }
+        if (initialClient === dynamicClient) query.agent_name_hint = 'CogniX';
         login.search = new URLSearchParams(query).toString();
         checkAbort(attempt);
         try { await openBrowser(login.href); }
         catch { throw problem('browser', '无法打开系统浏览器完成 ChatGPT 登录。'); }
         const reply = await listener.result;
         checkAbort(attempt);
-        if (reply.error) throw problem(reply.error === 'access_denied' ? 'cancelled' : 'signin', 'ChatGPT 授权未完成。');
-        const clientId = issuedClient(reply.clientId ?? (previous ? initialClient : null));
-        if (previous && clientId !== initialClient) throw problem('identity', '授权回调与已选注册不匹配。');
-        const data = await form(tokenUrl, {grant_type:'authorization_code', client_id:clientId, code:reply.code,
+        if (reply.error === 'access_denied') throw problem('cancelled', '你已取消本次 ChatGPT 授权。');
+        if (reply.error === 'invalid_client') throw problem('registration_client', 'OpenAI 未接受本次登录的应用注册，请重新登录。');
+        if (reply.error) throw problem('signin', 'ChatGPT 授权未完成。');
+        const clientId = issuedClient(reply.clientId ?? initialClient);
+        if (initialClient !== dynamicClient && clientId !== initialClient) throw problem('identity', '授权回调与已选注册不匹配。');
+        await onRegistration?.(clientId);
+        checkAbort(attempt);
+        const data = await form('exchange', tokenUrl, {grant_type:'authorization_code', client_id:clientId, code:reply.code,
           code_verifier:verifier, redirect_uri:listener.redirectUri, resource}, attempt);
         const result = await connection(data, clientId, nonce, previous, false, attempt);
         checkAbort(attempt);
@@ -242,19 +272,19 @@ function createChatGPTOAuth({openBrowser, fetchImpl = fetch, listen = listenForC
     async refresh(previous) {
       const clientId = issuedClient(previous.clientId);
       if (!tokenText(previous.refreshToken)) throw problem('reauth', '请重新登录 ChatGPT。');
-      const data = await form(tokenUrl, {grant_type:'refresh_token', client_id:clientId,
+      const data = await form('refresh', tokenUrl, {grant_type:'refresh_token', client_id:clientId,
         refresh_token:previous.refreshToken, resource});
       return connection(data, clientId, previous.nonce, previous, true);
     },
     async revoke(previous) {
       if (!previous.refreshToken) return;
       const config = await metadata();
-      await form(officialURL(config.revocation_endpoint), {token:previous.refreshToken,
-        token_type_hint:'refresh_token', client_id:issuedClient(previous.clientId)}, undefined, true);
+      await form('revoke', officialURL(config.revocation_endpoint), {token:previous.refreshToken,
+        token_type_hint:'refresh_token', client_id:issuedClient(previous.clientId)});
     },
     async models(current) {
       if (!tokenText(current.accessToken)) throw problem('reauth', '请重新登录 ChatGPT。');
-      const result = await request(resource + '/models', {headers:{authorization:'Bearer ' + current.accessToken}});
+      const result = await request('models', resource + '/models', {headers:{authorization:'Bearer ' + current.accessToken}});
       if (!Array.isArray(result?.models)) throw problem('response', 'ChatGPT 未返回账号模型目录。');
       const models = new Map();
       for (const item of result.models) {

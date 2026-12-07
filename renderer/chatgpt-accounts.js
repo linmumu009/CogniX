@@ -74,15 +74,15 @@ window.CognixChatGPT = {
     function signIn(id) {
       return act(async () => {
         cancel.hidden = false;
-        report(uiText('请在系统浏览器完成授权，再回到此窗口。',
-          'Finish authorization in your browser, then return here.'),'busy');
+        report(uiText('请在浏览器中授权。返回后可在此查看登录结果。',
+          'Authorize in your browser, then return here to see the sign-in result.'),'busy');
         cancel.focus();
         awaitingBrowser = true;
         let result;
         try {result = await client.signIn(id);}
         finally {awaitingBrowser = false;}
         await changed(); await reload();
-        report(result.catalogError ? uiText('已登录。模型目录：','Signed in. Model catalog: ')+result.catalogError :
+        report(result.catalogError ? uiText('已登录。获取模型目录失败。','Signed in. Could not load the model list. ')+providerError(result.catalogError) :
           result.welcome ? uiText('登录成功。所选模型将使用你的 ChatGPT 套餐，可在下方查看用量与管理授权。') : uiText('已连接 ChatGPT 账号。'),
           result.catalogError ? 'info' : 'success');
       });

@@ -1,5 +1,6 @@
 'use strict';
 const {openAdvancedModelPicker} = require('./model-picker-fixture.cjs');
+const installChatGPTFixture = require('./chatgpt-signin-fixture.cjs');
 
 const assert = require('node:assert/strict');
 const fs = require('node:fs/promises');
@@ -35,15 +36,26 @@ async function verify() {
       const snapshot = await window.cognix.loadState();
       return snapshot.chats.find(chat => chat.id === snapshot.selected);
     });
-    await app.evaluate(({shell}) => {
-      // Exercise production UI, main IPC, and loopback listener without opening a personal browser session.
-      globalThis.cognixTestExternal = [];
-      shell.openExternal = async url => { globalThis.cognixTestExternal.push(url); };
-    });
-    const external = async index => {
-      await expect.poll(() => app.evaluate(() => globalThis.cognixTestExternal.length)).toBe(index + 1);
-      return new URL(await app.evaluate((_, i) => globalThis.cognixTestExternal[i], index));
+    await app.evaluate(installChatGPTFixture);
+    const external = async () => {
+      await expect.poll(() => app.evaluate(() => globalThis.cognixTestExternal.length)).toBeGreaterThan(0);
+      return new URL(await app.evaluate(() => globalThis.cognixTestExternal.shift()));
     };
+    const registration = 'fixture-issued-registration';
+    async function deliverCode(authorization, code, issuedClient) {
+      const query = authorization.searchParams;
+      const url = new URL(query.get('redirect_uri'));
+      assert.equal(url.origin, 'http://127.0.0.1:' + url.port);
+      assert.equal(url.pathname, '/auth/callback');
+      url.searchParams.set('state',query.get('state'));
+      url.searchParams.set('code',code);
+      if (issuedClient) url.searchParams.set('client_id',issuedClient);
+      const response = await fetch(url,{redirect:'error'});
+      assert.equal(response.status,200);
+      const page = await response.text();
+      assert.match(page,/已收到授权码/);
+      assert.ok(!page.includes(code) && !page.includes(query.get('state')));
+    }
     const modal = win.locator('#modal');
     const catalog = win.locator('.chat-model-picker[data-page="models"]');
     const accountOptions = catalog.locator('.picker-option[data-provider^="chatgpt:"]');
@@ -100,14 +112,14 @@ async function verify() {
     await expect(cancel).toBeHidden();
     await capture('01-account-provider-signed-out');
     await modal.getByRole('button', {name:'查看 ChatGPT 用量与授权'}).click();
-    assert.equal((await external(0)).href, 'https://chatgpt.com/settings/usage');
+    assert.equal((await external()).href, 'https://chatgpt.com/settings/usage');
 
     await start.click();
     await expect(cancel).toBeVisible();
     await expect(start).toBeDisabled();
     await expect(cancel).toBeFocused();
     await capture('05-account-awaiting-approval');
-    const first = await external(1);
+    const first = await external();
     assert.equal(first.origin + first.pathname, 'https://auth.openai.com/api/accounts/authorize');
     const query = first.searchParams;
     assert.equal(query.get('agent_name_hint'), 'CogniX');
@@ -124,14 +136,16 @@ async function verify() {
     assert.equal((await fetch(callback)).status, 400);
     await expect(start).toBeDisabled();
     callback.searchParams.set('state', query.get('state'));
-    assert.equal((await fetch(callback)).status, 200);
-    await expect(status).toContainText('授权未完成');
+    const denial = await fetch(callback);
+    assert.equal(denial.status, 200);
+    assert.match(await denial.text(),/授权已取消/);
+    await expect(status).toContainText('取消本次 ChatGPT 授权');
     await expect(start).toBeEnabled();
     await expect(start).toBeFocused();
     await expect(cancel).toBeHidden();
 
     await start.click();
-    const second = await external(2);
+    const second = await external();
     assert.equal(second.searchParams.get('ext_agent_host_id'), query.get('ext_agent_host_id'));
     assert.notEqual(second.searchParams.get('state'), query.get('state'));
     await cancel.click();
@@ -153,31 +167,31 @@ async function verify() {
     assert.equal(original.providerRevision, 'original-route');
     assert.equal(original.messages.length, 0);
 
-    // Simulate only the upstream authorization, catalog, and revocation. Keep the
-    // production account store, OS encryption, IPC, picker, and chat persistence.
-    await app.evaluate(({app}) => {
-      const appRequire = process.getBuiltinModule('node:module').createRequire(app.getAppPath() + '/package.json');
-      const {ChatGPTAccounts} = appRequire('./desktop/chatgpt-accounts.cjs');
-      const originalSignIn = ChatGPTAccounts.prototype.signIn;
-      ChatGPTAccounts.prototype.signIn = function(...args) {
-        let catalogs = 0;
-        this.oauth = {
-          authorize:async () => ({issuer:'https://auth.openai.com',clientId:'synthetic-registration',subject:'fixture-subject',
-            email:'fixture@example.test', workspace:'测试工作区', scope:'chatgpt.tokens.use.direct',
-            accessToken:'fixture-access',refreshToken:'fixture-refresh',expiresAt:Date.now()+3600000}),
-          models:async () => ++catalogs === 1 ? [{id:'account-a',name:'账号模型 A'}] :
-            [{id:'account-a',name:'账号模型 A'}, {id:'account-b',name:'账号模型 B'}],
-          revoke:async () => {},
-        };
-        return originalSignIn.apply(this,args);
-      };
-    });
     await openAccountSettings();
     await start.click();
+    await deliverCode(await external(),'fixture-client-rejected',registration);
+    await expect(status).toContainText('未接受本次登录的应用注册（HTTP 401，invalid_client）');
+    await expect(status).not.toContainText('授权已失效');
+    await expect(start).toBeEnabled();
+    const rejected = await win.evaluate(() => window.cognix.chatgpt.list());
+    assert.deepEqual(rejected.accounts,[]);
+    assert.equal(rejected.active,null);
+    await capture('09-code-exchange-refused');
+    await start.click();
+    const originalAttempt = await external();
+    assert.equal(originalAttempt.searchParams.get('client_id'),'dynamic_agent_client');
+    await deliverCode(originalAttempt,'fixture-stale-code',registration);
+    const recovered = await external();
+    assert.equal(recovered.searchParams.get('client_id'),registration);
+    for (const field of ['state','nonce','code_challenge']) {
+      assert.ok(recovered.searchParams.get(field) && recovered.searchParams.get(field) !== originalAttempt.searchParams.get(field),field + ' must be fresh');
+    }
+    assert.ok(recovered.searchParams.get('ext_agent_host_id') === originalAttempt.searchParams.get('ext_agent_host_id'));
+    await deliverCode(recovered,'fixture-fresh-code');
     await expect(status).toContainText('登录成功');
     await expect(modal).toContainText('fixture@example.test');
-    await expect(modal).toContainText('测试工作区');
     await expect(modal).toContainText('当前账号 · 1 个模型');
+    await capture('02-account-provider-connected');
     await win.locator('#closeModal').click();
     await showCatalog();
     await expect(accountOptions).toHaveCount(1);
@@ -194,12 +208,12 @@ async function verify() {
     await button('账号、套餐与额度').click();
     const usage = modal.locator('.account-usage');
     await expect(usage).toContainText('ChatGPT 应用授权');
-    await expect(usage).toContainText('工作区　测试工作区');
+    await expect(usage).toContainText('工作区　未知');
     await expect(usage).toContainText('套餐　未知');
     await expect(usage).toContainText('可用额度　未知');
     await capture('07-usage-unknown');
     await button('在官方后台查看').click();
-    assert.equal((await external(3)).href,'https://chatgpt.com/settings/usage');
+    assert.equal((await external()).href,'https://chatgpt.com/settings/usage');
     await modal.locator('.connection-editor').getByRole('button',{name:'返回',exact:true}).click();
     await accountActions.click();
     await button('刷新模型').click();
@@ -236,6 +250,9 @@ async function verify() {
     await openAccountSettings();
     await accountActions.click();
     await button('重新授权').click();
+    const reconnect = await external();
+    assert.equal(reconnect.searchParams.get('client_id'),registration);
+    await deliverCode(reconnect,'fixture-reauthorization');
     await expect(status).toContainText('已连接 ChatGPT 账号');
     await expect(modal).toContainText('当前账号 · 1 个模型');
     await expect(quickAccount).toHaveCount(1);
@@ -260,8 +277,10 @@ async function verify() {
     await expect(quickAccount).toHaveCount(0);
     await expect(quickModels.locator('[data-provider="test-gateway"]')).toBeVisible();
     assert.equal((await draft()).providerId,account.id);
+    const stats = await app.evaluate(() => globalThis.cognixTestOAuthStats);
+    assert.deepEqual(stats,{exchanges:4,identities:2,catalogs:3,revocations:1});
     assert.deepEqual(errors, []);
-    console.log('PASS: Windows Electron ChatGPT sign-in, usage link, loopback denial/cancellation; synthetic account authorization, catalog refresh, switch a provider-selected draft to account model and revision, disconnect.');
+    console.log('PASS: Windows Electron sign-in with loopback, PKCE, token exchange rejection and fresh authorization recovery, signed OIDC identity, account storage, model discovery, chat model selection, reauthorization and disconnect.');
   } finally {
     if (app) await app.close().catch(() => {});
     const target = await fs.realpath(profile);

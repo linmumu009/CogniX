@@ -106,9 +106,39 @@ class ChatGPTAccounts {
           try { previous.idToken = this.unlock(row).idToken; } catch {}
         }
         await this.file.write(data); // Persist the stable host identifier before opening the browser.
-        return {previous, hostId:data.hostId, signal:attempt.controller.signal};
+        return {previous, registrationId:row ? row.clientId : data.pendingRegistration,
+          hostId:data.hostId, signal:attempt.controller.signal};
       });
-      const grant = await this.oauth.authorize(prepared);
+      // Only the public registration survives an interrupted first connection.
+      // Each authorize call creates its own browser state, PKCE verifier and code.
+      const onRegistration = async clientId => {
+        if (id) return;
+        await this.serial(async data => {
+          if (prepared.signal.aborted || this.attempt !== attempt) throw new Error('已取消登录。');
+          data.pendingRegistration = clientId;
+          await this.file.write(data);
+          prepared.registrationId = clientId;
+        });
+      };
+      let grant;
+      for (let round = 0; ; round++) {
+        if (prepared.signal.aborted) throw new Error('已取消登录。');
+        try {
+          grant = await this.oauth.authorize({...prepared,onRegistration});
+          break;
+        } catch (error) {
+          if (round === 0 && error.code === 'exchange_grant' && prepared.registrationId) continue;
+          if (!id && prepared.registrationId && ['exchange_client','registration_client','cancelled'].includes(error.code)) {
+            await this.serial(async data => {
+              if (data.pendingRegistration === prepared.registrationId) {
+                delete data.pendingRegistration;
+                await this.file.write(data);
+              }
+            });
+          }
+          throw error;
+        }
+      }
       const profile = await this.serial(async data => {
         if (attempt.controller.signal.aborted) throw new Error('已取消登录。');
         let row = id ? this.get(data, id) : data.accounts.find(item => item.clientId === grant.clientId);
@@ -119,6 +149,7 @@ class ChatGPTAccounts {
           data.accounts.push(row);
         }
         this.protect(row, grant);
+        if (!id && data.pendingRegistration === grant.clientId) delete data.pendingRegistration;
         row.models = [];
         data.active = row.id;
         const welcome = !data.welcomed;

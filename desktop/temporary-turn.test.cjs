@@ -20,11 +20,12 @@ test('temporary turns isolate native storage, clean it before completion, and re
   const paths = bridgePaths(root,false,'',profile);
   paths.env.CODEX_HOME = path.join(profile,'untouched');
   const turns = new TemporaryTurns({directory,bridge:() => paths,
-    connectionFor:async () => ({id:'gateway',revision:'v1',protocol:'openai-responses',baseUrl:gateway.baseUrl,apiKey:gateway.apiKey}),
+    connectionFor:async () => ({id:'gateway',revision:'v1',protocol:'openai-responses',baseUrl:gateway.baseUrl,
+      apiKey:gateway.apiKey,modelInfo:{reasoningLevels:['low','high']}}),
     emit:(id,event) => received.push([id,event])});
   await turns.init();
   assert.deepEqual(await fs.readdir(directory),['keep']);
-  const request = {runId:'private-one',prompt:'Temporary question',providerId:'gateway',model:gateway.model,harness:'codex'};
+  const request = {runId:'private-one',prompt:'Temporary question',providerId:'gateway',model:gateway.model,harness:'codex',reasoningEffort:'high'};
   await assert.rejects(turns.start(12,{...request,providerId:''}),/连接|供应商/);
   if (!require('node:fs').existsSync(path.join(paths.env.COGNIX_HARNESS_DIR,'codex','distribution.json'))) {
     t.diagnostic('Bundled Codex unavailable; the live inference check runs in the portable acceptance suite.');return;
@@ -32,6 +33,7 @@ test('temporary turns isolate native storage, clean it before completion, and re
   await turns.start(12,request);
   assert.deepEqual(received.at(-1),[12,{type:'done',runId:request.runId}]);
   assert.ok(received.some(([id,e]) => id === 12 && e.type === 'delta' && e.text.includes('COGNIX-OK')));
+  assert.equal(gateway.requests[0].reasoning?.effort,'high');
   assert.deepEqual(await fs.readdir(directory),['keep']);
   await assert.rejects(fs.stat(paths.env.CODEX_HOME),{code:'ENOENT'});
   await assert.rejects(fs.stat(paths.providerDirectory),{code:'ENOENT'});

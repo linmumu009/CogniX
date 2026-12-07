@@ -11,7 +11,7 @@ const {turnPageAccess} = require('./page-access.cjs');
 const {JsonFile, ConversationFile} = require('./storage.cjs');
 const {LibraryStore} = require('./library.cjs');
 const {ProjectStore} = require('./projects.cjs');
-const {bridgePaths, installHarness, listHarnesses, openHarnessLogin, prepareImageDirectory, validateRun, launchTurn, withHarnessInUse} = require('./bridge.cjs');
+const {bridgePaths, installHarness, listHarnesses, openHarnessLogin, prepareImageDirectory, validateRun, launchTurn, withHarnessInUse, readCodexModelSettings} = require('./bridge.cjs');
 const {createAccountUsage, usagePages} = require('./account-usage.cjs');
 const {importBytes} = require('./files.cjs');
 const {folderSnapshot} = require('./references.cjs');
@@ -521,7 +521,7 @@ function installHandlers() {
     return settings;
   });
   handle('folder:current', context => projects.workingDirectory(context,workspace).directory);
-  withWindow('folder:choose', async ({win}, context) => {
+  withWindow('folder:choose', async ({win}, context, includeName) => {
     let defaultPath;
     if (context) {
       try {defaultPath = projects.workingDirectory(context,workspace).directory;} catch {}
@@ -534,7 +534,7 @@ function installHandlers() {
     const folder = await fs.realpath(filePaths[0]);
     approved.add(folder);
     await folders.write([...approved]);
-    return folder;
+    return includeName === true ? {directory:folder, name:path.parse(folder).base} : folder;
   });
   handle('files:import', (name, bytes, asPdf) => asPdf === true ? require('./files.cjs').pdfOriginal(name,bytes) : importBytes(name, bytes));
   handle('source:open', url => shell.openExternal(sourceURL(url)));
@@ -627,6 +627,11 @@ function installHandlers() {
     return result;
   });
   handle('harness:list', () => detectHarnesses());
+  handle('harness:codex-model-settings', async ({chatId,cwd,projectId} = {}) => {
+    const chat=chatId && (await shared.read()).chats.find(item => item.id===chatId);
+    const directory=await projects.runDirectory(chat?.sideChat ? chat : {cwd,projectId},workspace);
+    return withHarnessInUse('codex',() => readCodexModelSettings(bridge(),directory));
+  });
   handle('account-usage:read', selection => {
     const read = () => accountUsage.read(selection);
     return selection?.harness === 'codex' && !selection.providerId ? withHarnessInUse('codex',read) : read();

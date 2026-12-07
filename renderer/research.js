@@ -133,10 +133,6 @@ window.CognixResearch = (() => {
     control.dataset.active = String(Boolean(detail));
     if (detail) control.setAttribute('aria-description',detail);
     else control.removeAttribute('aria-description');
-    const hint = [control.getAttribute('aria-label'),detail].filter(Boolean).join(' · ');
-    control.dataset.surfaceHint = hint;
-    if (busy) control.title = hint;
-    else control.removeAttribute('title');
   }
 
   function brief(mode,prompt) {

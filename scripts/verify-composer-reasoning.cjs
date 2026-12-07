@@ -11,9 +11,9 @@ const load=createRequire(path.resolve(process.env.COGNIX_PLAYWRIGHT_ROOT || root
 const {_electron}=load('playwright');
 const {expect}=load('playwright/test');
 const baseline=process.argv.includes('--baseline');
-const output=path.resolve(process.env.COGNIX_REVIEW_OUTPUT || path.join(root,'build/input-refinement-0.28/03'));
+const output=path.resolve(process.env.COGNIX_REVIEW_OUTPUT || path.join(root,'build/desktop-fixes-0.29/04'));
 const exe=process.env.COGNIX_REVIEW_EXE ? path.resolve(process.env.COGNIX_REVIEW_EXE) :
-  baseline ? path.join(root,'dist/CogniX-0.27.0-win-x64/CogniX.exe') : '';
+  baseline ? path.join(root,'dist/CogniX-0.28.0-win-x64/CogniX.exe') : '';
 const prefix=baseline ? 'before' : 'after';
 const wait={timeout:45000};
 
@@ -23,23 +23,27 @@ async function verify() {
   const work=path.join(profile,'workspace'), codex=path.join(profile,'codex');
   const gateway=await startProviderFixture();
   const unknown=await startProviderFixture('openai-responses',undefined,undefined,undefined,{id:'unknown-6-9000'});
+  const emptyAccount='chatgpt:00000000-0000-4000-8000-000000000004';
   let app,win,page;
   const errors=[];
   const loc=id=>page.locator('#'+id);
   const modal=()=>loc('modal');
-  const effort=()=>modal().getByRole('combobox',{name:/思考强度|推理强度|Reasoning effort/});
+  const effort=(picker=modal())=>picker.getByRole('combobox',{name:/思考强度|推理强度|Reasoning effort/});
+  const effortStatus=(picker=modal())=>picker.locator('.model-effort-status');
   const apply=()=>modal().getByRole('button',{name:/^应用$|^Apply$/});
   const model=()=>modal().getByRole('combobox',{name:/连接中的模型|Connection model/});
   const source=()=>modal().getByRole('combobox').first();
   async function open() {
     app=await _electron.launch({
       executablePath:exe || process.env.COGNIX_TEST_ELECTRON_EXE || path.join(root,'build/electron-45.6.0/electron.exe'),
-      args:[...(exe ? [] : [root]),'--headless','--force-device-scale-factor=1','--user-data-dir='+profile],
+      args:[...(exe ? [] : [root]),'--force-device-scale-factor=1','--user-data-dir='+profile],
       env:{...process.env,HOME:profile,USERPROFILE:profile,CODEX_HOME:codex,NO_PROXY:'127.0.0.1,localhost,::1',
+        OPENAI_API_KEY:gateway.apiKey,OPENAI_BASE_URL:gateway.baseUrl,
         HTTP_PROXY:'http://127.0.0.1:1',HTTPS_PROXY:'http://127.0.0.1:1'},
       timeout:45000,
     });
     page=await app.firstWindow();win=await app.browserWindow(page);
+    assert.equal(await app.evaluate(({app})=>app.getPath('userData')),profile);
     page.on('pageerror',error=>errors.push(error.message));
     await expect(loc('startup')).toBeHidden(wait);
     await expect(loc('send')).toBeVisible(wait);
@@ -59,6 +63,22 @@ async function verify() {
     },path.join(output,prefix+'-'+name+'.png'));
   }
   async function picker() {await loc('pickModel').press('Enter');await expect(modal()).toBeVisible();}
+  async function firstScreen(dialog,modelField,row) {
+    await expect(row).toBeVisible(wait);
+    const visible=await dialog.evaluate(node=>{
+      const frame=node.getBoundingClientRect(), effort=node.querySelector('.model-effort-field').getBoundingClientRect();
+      return effort.top>=Math.max(frame.top,0) && effort.bottom<=Math.min(frame.bottom,innerHeight) && node.scrollTop===0;
+    });
+    assert.equal(visible,true,'Effort row is clipped on opening');
+    const [model,field]=await Promise.all([modelField.boundingBox(),row.boundingBox()]);
+    assert.ok(field.y>=model.y && field.y-model.y-model.height<35,'Effort must be adjacent to the current model');
+  }
+  async function tempOpen() {
+    if (!await loc('newTemporaryChat').isVisible()) await loc('toggleSidebar').click();
+    await loc('newTemporaryChat').click();
+    await expect(loc('temporaryModel')).not.toHaveValue('',wait);
+    return loc('temporaryDialog');
+  }
   async function send(prompt) {
     const count=gateway.requests.length;
     await loc('prompt').fill(prompt);
@@ -67,10 +87,11 @@ async function verify() {
     await expect(loc('composer')).toHaveAttribute('data-running','false',wait);
     const payload=gateway.requests.slice(count).filter(body=>JSON.stringify(body.input).includes(prompt)).at(-1);
     assert.ok(payload,prompt);
-    return payload.reasoning?.effort ?? null;
+    return {model:payload.model,effort:payload.reasoning?.effort ?? null};
   }
   try {
     await Promise.all([work,codex].map(dir=>fs.mkdir(dir)));
+    await fs.writeFile(path.join(codex,'auth.json'),JSON.stringify({auth_mode:'apikey',OPENAI_API_KEY:gateway.apiKey}));
     await fs.writeFile(path.join(codex,'models_cache.json'),JSON.stringify({models:[
       {slug:'gpt-6.2-sol',supported_reasoning_levels:[{effort:'low'},{effort:'high'}]},
     ]}));
@@ -84,10 +105,14 @@ async function verify() {
       protocol:'openai-responses',apiKey:gateway.apiKey,models:[
         {id:gateway.model,name:'对话模型 · 已声明思考强度',reasoningLevels:['low','high','max'],contextWindow:32000},
         {id:'unknown-7-9000',name:'未声明能力的模型'},
+        {id:'no-reasoning-fixture',name:'不支持思考强度',reasoningLevels:[]},
       ]});
     await save({id:'reasoning-b',name:'Independent gateway',baseUrl:unknown.baseUrl,
       protocol:'openai-responses',apiKey:unknown.apiKey,models:[{id:gateway.model,name:'Same ID · Different provider'}]});
     await close();
+    await fs.writeFile(path.join(profile,'chatgpt-accounts.json'),JSON.stringify({hostId:'fixture',accounts:[{
+      id:emptyAccount,models:[],revision:'empty-catalog',secret:'placeholder-never-used-for-inference',
+    }]}));
     await fs.writeFile(path.join(profile,'conversations.json'),JSON.stringify({version:2,selected:'review-reasoning',chats:[{
       id:'review-reasoning',title:'思考强度验收',scene:'chat',harness:'codex',model:gateway.model,
       providerId:connection.id,providerRevision:connection.revision,cwd:work,updated:Date.now(),messages:[],draft:'',
@@ -98,28 +123,47 @@ async function verify() {
     await expect(effort()).toHaveValue('',wait);
     await shot('wide-zh');
     if (!baseline) {
-      const modelBox=await modal().getByRole('combobox',{name:'连接中的模型'}).boundingBox();
-      const effortBox=await effort().boundingBox();
-      assert.ok(effortBox.y>=modelBox.y+modelBox.height && effortBox.y-modelBox.y-modelBox.height<60);
+      await firstScreen(modal(),model(),effort());
       await expect(effort().locator('option')).toHaveText(['沿用智能体默认值','低','高']);
       await effort().selectOption('high');
       await modal().getByRole('combobox',{name:'连接中的模型'}).selectOption('unknown-7-9000');
       await expect(effort()).toBeHidden();
+      await expect(effortStatus()).toHaveText('模型未声明可用档位',wait);
+      await firstScreen(modal(),model(),effortStatus());
+      await shot('undeclared-zh');
+      await model().selectOption('no-reasoning-fixture');
+      await expect(effortStatus()).toHaveText('当前模型没有可调档位');
       await shot('unsupported-zh');
       await modal().getByRole('combobox',{name:'连接中的模型'}).selectOption(gateway.model);
       await expect(effort()).toHaveValue('');
       await effort().selectOption('high');
       await source().selectOption('reasoning-b');
       await expect(effort()).toBeHidden();
+      await expect(effortStatus()).toHaveText('模型未声明可用档位');
+      await source().selectOption(emptyAccount);
+      await expect(effortStatus()).toHaveText('连接未加载模型目录');
+      await shot('catalog-missing-zh');
       await source().selectOption('reasoning-a');
       await expect(effort()).toHaveValue('');
       await source().selectOption('');
+      await expect(loc('modelInput')).toHaveAttribute('placeholder',/沿用 CLI 默认模型 · [\w.-]+/,wait);
+      await expect(effort().locator('option').first()).toHaveText(/沿用智能体默认值 · /);
+      await firstScreen(modal(),loc('modelInput'),effort());
+      await shot('native-default-zh');
       await modal().getByRole('button',{name:'gpt-6.2-sol'}).click();
       await expect(loc('modelInput')).toHaveValue('gpt-6.2-sol');
       await expect(effort().locator('option')).toHaveText(['沿用智能体默认值','低','高']);
       await loc('modelInput').fill('unknown-6-9000');
       await expect(effort()).toBeHidden();
+      await expect(effortStatus()).toHaveText('模型未声明可用档位');
       await shot('native-unknown-zh');
+    } else {
+      await model().selectOption('unknown-7-9000');
+      await expect(effort()).toBeHidden();
+      await shot('undeclared-zh');
+      await source().selectOption('');
+      await expect(effort()).toBeHidden();
+      await shot('native-default-zh');
     }
     await page.keyboard.press('Escape');
     await expect(modal()).toBeHidden();
@@ -129,12 +173,19 @@ async function verify() {
     await resize(385,610);
     await picker();
     await shot('narrow-en');
+    if (baseline) {
+      await page.keyboard.press('Escape');
+      await resize(1240,820);
+      await tempOpen();
+      await shot('temporary-en');
+    }
     if (!baseline) {
       assert.ok(await modal().evaluate(node=>{
         const rect=node.getBoundingClientRect();
         return rect.left>=0 && rect.right<=innerWidth+1 && rect.top>=0 && rect.bottom<=innerHeight+1;
       }));
       await expect(effort().locator('option')).toHaveText(['Harness default','Low','High']);
+      await firstScreen(modal(),model(),effort());
       await source().focus();
       await page.keyboard.press('Tab');
       await expect(model()).toBeFocused();
@@ -144,13 +195,19 @@ async function verify() {
       await expect(effort()).toHaveValue('high');
       await shot('narrow-focused-en');
       await page.keyboard.press('Escape');
+      await resize(385,324);
+      await picker();
+      await firstScreen(modal(),model(),effort());
+      await shot('compact-en');
+      await page.keyboard.press('Escape');
+      await resize(385,610);
       const first=await send('Effort verifier first turn. Reply OK.');
       await picker();
       await effort().selectOption('high');
       await apply().press('Enter');
       await expect(modal()).toBeHidden();
       const explicit=await send('Effort verifier continuation. Reply OK.');
-      assert.equal(explicit,'high');
+      assert.deepEqual(explicit,{model:gateway.model,effort:'high'});
       await close();
       await open();
       await picker();
@@ -168,7 +225,7 @@ async function verify() {
       await effort().selectOption('');
       await apply().press('Enter');
       const reset=await send('Effort verifier reset. Reply OK.');
-      assert.equal(reset,first);
+      assert.deepEqual(reset,first);
       const loaded=await page.evaluate(()=>window.cognix.loadState());
       const chat=loaded.chats.find(c=>c.id==='review-reasoning');
       assert.equal(chat.reasoningEffort,'');
@@ -183,13 +240,83 @@ async function verify() {
       await picker();
       await expect(effort()).toHaveValue('low');
       await page.keyboard.press('Escape');
+      const temp=await tempOpen();
+      await expect(effort(temp)).toHaveValue('low',wait);
+      await loc('temporaryModel').selectOption('unknown-7-9000');
+      await expect(effortStatus(temp)).toHaveText('The model has no declared reasoning levels');
+      await loc('temporaryModel').selectOption(gateway.model);
+      await expect(effort(temp)).toHaveValue('');
+      await effort(temp).selectOption('high');
+      await firstScreen(temp,loc('temporaryModel'),effort(temp));
+      await shot('temporary-en');
+      async function sendTemporary(prompt) {
+        const count=gateway.requests.length;
+        await loc('temporaryPrompt').fill(prompt);
+        await loc('temporarySend').click();
+        await expect(loc('temporaryStatus')).toHaveText('Reply complete.',wait);
+        const payload=gateway.requests.slice(count).find(body=>JSON.stringify(body.input).includes(prompt));
+        assert.ok(payload);
+        return {model:payload.model,effort:payload.reasoning?.effort ?? null};
+      }
+      const temporary=await sendTemporary('Temporary explicit effort. Reply OK.');
+      assert.deepEqual(temporary,{model:gateway.model,effort:'high'});
+      await effort(temp).selectOption('');
+      const temporaryReset=await sendTemporary('Temporary inherited effort. Reply OK.');
+      assert.deepEqual(temporaryReset,first);
+      await loc('endTemporary').click();
+
+      await fs.writeFile(path.join(codex,'config.toml'),
+        `model = "gpt-6.2-sol"\nmodel_reasoning_effort = "low"\n[projects.${JSON.stringify(work)}]\ntrust_level = "trusted"\n`);
+      await picker();
+      await source().selectOption('');
+      await expect(loc('modelInput')).toHaveAttribute('placeholder',/CLI default model · gpt-6.2-sol/,wait);
+      await expect(effort().locator('option')).toHaveText(['Harness default · Low','Low','High']);
+      await shot('native-configured-en');
+      await apply().click();
+      await expect(modal()).toBeHidden();
+      await fs.mkdir(path.join(work,'.codex'));
+      await fs.writeFile(path.join(work,'.codex/config.toml'),`model = "${gateway.model}"\nmodel_reasoning_effort = "medium"\n`);
+      await picker();
+      await expect(loc('modelInput')).toHaveAttribute('placeholder',new RegExp('CLI default model · '+gateway.model),wait);
+      await expect(effort().locator('option').first()).toHaveText('Harness default · Medium');
+      await firstScreen(modal(),loc('modelInput'),effort());
+      await shot('native-project-en');
+      await page.keyboard.press('Escape');
+      const nativeDefault=await send('Native project default. Reply OK.');
+      assert.deepEqual(nativeDefault,{model:gateway.model,effort:'medium'});
+      await picker();
+      await effort().selectOption('high');
+      await apply().click();
+      await expect(modal()).toBeHidden();
+      await expect(loc('currentModelName')).toHaveText(gateway.model);
+      const nativeExplicit=await send('Native project explicit effort in the existing chat. Reply OK.');
+      assert.deepEqual(nativeExplicit,{model:gateway.model,effort:'high'});
+      await picker();
+      await modal().getByRole('button',{name:'Use default model'}).click();
+      await expect(modal()).toBeHidden(wait);
+      const nativeReset=await send('Native project reset. Reply OK.');
+      assert.deepEqual(nativeReset,nativeDefault);
+      await loc('newChat').click();
       await loc('pickHarness').press('Enter');
       await modal().getByRole('button',{name:/Gemini CLI/}).press('Enter');
       await picker();
       await expect(effort()).toBeHidden();
+      await expect(effortStatus()).toHaveText(/Uses CLI settings|CLI unavailable/,wait);
+      await shot('native-cli-en');
+      await page.keyboard.press('Escape');
+
+      await page.evaluate(()=>window.CognixFirstConnection.open({harness:'codex',providerId:'',model:''}));
+      await expect(loc('setupNativeModel')).toHaveAttribute('placeholder',new RegExp('CLI default model · '+gateway.model),wait);
+      await expect(effort().locator('option').first()).toHaveText('Harness default · Medium');
+      await shot('connection-setup-en');
+      await loc('setupHarness').selectOption('stepcode');
+      await expect(loc('setupNativeModel')).toHaveAttribute('placeholder','Use CLI default model');
+      await expect(effort()).toBeHidden();
+      await expect(effortStatus()).toHaveText(/Uses CLI settings|CLI unavailable/,wait);
       await page.keyboard.press('Escape');
       assert.deepEqual(errors,[]);
-      await fs.writeFile(path.join(output,'electron-wire.json'),JSON.stringify({first,explicit,retry,reset},null,2)+'\n');
+      await fs.writeFile(path.join(output,'electron-wire.json'),JSON.stringify({first,explicit,retry,reset,
+        temporary,temporaryReset,nativeDefault,nativeExplicit,nativeReset},null,2)+'\n');
     }
   } finally {
     await close();

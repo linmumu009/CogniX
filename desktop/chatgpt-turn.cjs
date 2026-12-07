@@ -164,7 +164,8 @@ function launchChatGPTTurn(paths, request, cwd, emit, imagePaths, killTree) {
         }
         const input = [{type:'text',text:request.prompt}, ...imagePaths.map(path => ({type:'localImage',path}))];
         turnRequested = true;
-        call(3,'turn/start',{threadId,input,...(request.reasoningEffort && {effort:request.reasoningEffort})});
+        const effort=request.reasoningEffort || paths.defaultReasoningEffort;
+        call(3,'turn/start',{threadId,input,...(request.reasoningEffort && {model:request.model}),...(effort && {effort})});
       } else if (message.id === 3) {
         clearTimeout(acknowledgementTimer);
         startTurn(message.result?.turn?.id);

@@ -83,20 +83,35 @@
     return editForm(project ? uiText('项目设置') : uiText('新建项目'), project ? uiText('保存项目设置') : uiText('创建项目'), (form, editor, feedback, _actions, _commit, {submit}) => {
       const name = textField(form, uiText('项目名称'), project?.name || '', 80);
       name.required = true;
+      let automaticName = false;
       const syncSubmit = () => {submit.disabled = !name.value.trim();};
-      name.addEventListener('input',syncSubmit);
+      name.addEventListener('input',() => {
+        automaticName = false;
+        syncSubmit();
+      });
       syncSubmit();
       let directory = project?.directory || '';
       const field = element('div', 'project-field');
       const directoryText = element('span', 'project-path', directory || uiText('尚未选择'));
+      function setDirectory(next, folderName = '') {
+        directory = next;
+        directoryText.textContent = directory || uiText('尚未选择');
+        clear.hidden = !directory;
+        if (project || (!automaticName && name.value.trim())) return;
+        // Keep the input's UTF-16 limit without splitting a supplementary character.
+        const suggestion = folderName.trim().slice(0, name.maxLength).replace(/[\uD800-\uDBFF]$/, '').trimEnd();
+        name.value = /[\x00-\x1f]/.test(suggestion) ? '' : suggestion;
+        automaticName = Boolean(name.value);
+        syncSubmit();
+      }
       const choose = button(uiText('选择目录…'), 'dialog-btn', async () => {
         try {
-          const path = await api.chooseDirectory();
-          if (path) { directory = path; directoryText.textContent = path; clear.hidden = false; }
+          const selection = await api.chooseProjectDirectory();
+          if (selection) setDirectory(selection.directory, selection.name);
         } catch (error) { feedback.textContent = errorText(error); }
       });
       const clear = button(uiText('清除目录'), 'library-link', () => {
-        directory = ''; directoryText.textContent = uiText('尚未选择'); clear.hidden = true; choose.focus();
+        setDirectory(''); choose.focus();
       });
       clear.hidden = !directory;
       const directoryActions = element('div', 'project-actions');

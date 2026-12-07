@@ -153,7 +153,7 @@ class SystemNavigation {
     try {
       tray.setToolTip('CogniX');
       tray.setContextMenu(this.trayMenu(Menu));
-      tray.on('click',() => this.dispatch({type:'quick'}));
+      tray.on('click',() => this.dispatch({type:'main'}));
       tray.on('balloon-click',() => {
         if (this.balloon) this.dispatch({type:'chat',chatId:this.balloon.id});
         this.advanceBalloon();

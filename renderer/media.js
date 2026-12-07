@@ -190,9 +190,6 @@ window.CognixMedia = (() => {
     if (!media) return;
     control.hidden = false;
     control.onclick = show;
-    const updateHint = () => {control.dataset.surfaceHint = control.getAttribute('aria-label');};
-    updateHint();
-    document.addEventListener('cognix:language',updateHint);
     media.onStop(stopAudio);
     window.addEventListener('pagehide',stopAudio);
     document.addEventListener('visibilitychange',() => {if (document.hidden) stopAudio();});

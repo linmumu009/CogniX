@@ -257,13 +257,13 @@ async function saveProjectAnswer(chat,message,control) {
   } catch (error) {notice(error.message || '无法保存回答。');}
   finally {control.disabled=false;}
 }
-function updateSettings(changes) {
+function updateSettings(changes,{sameModel=false} = {}) {
   const old = selected();
   const routeChanged = old && ['harness','model','providerId','providerRevision'].some(key =>
     Object.hasOwn(changes,key) && (changes[key] || '') !== (old[key] || ''));
   if (routeChanged && changes.reasoningEffort === undefined) changes={...changes,reasoningEffort:''};
   if (!old || activeIn(old.id) || Object.entries(changes).every(([k,v]) => old[k] === v)) return;
-  if (routeChanged && old.messages.length) {
+  if (routeChanged && old.messages.length && !sameModel) {
     chooseBranch(old, old.headId, changes);
   } else {Object.assign(old,changes); render(); save();}
 }
@@ -568,7 +568,9 @@ function positionComposerDialog() {
   const needed = modal.scrollHeight + modal.offsetHeight - modal.clientHeight;
   const above = availableAbove >= needed || availableAbove >= availableBelow;
   const height = Math.max(0,above ? availableAbove : availableBelow);
-  if (height < Math.min(needed,168)) {
+  const effort=modal.querySelector('.model-effort-field');
+  const firstRows=effort ? effort.getBoundingClientRect().bottom-modal.getBoundingClientRect().top+modal.scrollTop+gap : 168;
+  if (height < Math.min(needed,firstRows)) {
     modal.dataset.side = 'sheet';
     return;
   }
@@ -616,7 +618,8 @@ async function detect() {
   try {
     const rows = await api.listHarnesses(); availability = new Map(rows.map(r => [r.id,r]));detectionError = '';
   } catch(e) {availability.clear();detectionError = String(e.message || e);}
-  $('modalBody').querySelector('.model-limits')?.dispatchEvent(new Event('cognix:harness-catalog'));
+  for (const controls of document.querySelectorAll('dialog[open] .model-limits'))
+    controls.dispatchEvent(new Event('cognix:harness-catalog'));
   if (selected()) {renderFiles();syncSend();CognixTasks.sync();}
 }
 function providerRow(p,click) {
@@ -716,20 +719,21 @@ function editModel(draft) {
     const c = selected(), p=provider(c.harness);
     const remember = element('input'); remember.type = 'checkbox';
     const defaultLabel = element('label','context-checkbox');
-    const controls=modelControls();
+    const input = element('input','modal-input');input.id='modelInput';input.maxLength=256;input.pattern=modelPattern;
+    const controls=modelControls({context:{chatId:c.id,cwd:c.cwd,projectId:c.projectId},nativeInput:input});
     defaultLabel.append(remember,document.createTextNode(uiText('用于 {agent} 的新对话','Use for new {agent} chats').replace('{agent}',() => p.name)));
-    const choose = (model,providerId = '') => {
-      const selection = {model,providerId,providerRevision:chatConnection(providerId)?.revision || '',
-        reasoningEffort:controls.update(c.harness,providerId,model)};
+    const choose = (providerId='',reset=false) => {
+      const selection = {providerId,providerRevision:chatConnection(providerId)?.revision || '',
+        ...(reset ? {model:'',reasoningEffort:''} : controls.selection())};
       if (remember.checked) {state.modelDefaults[c.harness] = selection; save();}
-      if (['model','providerId','providerRevision'].every(key => (c[key] || '') === selection[key]) || !c.messages.length) closeModal();
-      updateSettings(selection);
+      const sameModel=!providerId && !c.providerId && controls.sameNativeModel(c.model,selection.model);
+      if (sameModel || ['model','providerId','providerRevision'].every(key => (c[key] || '') === selection[key]) || !c.messages.length) closeModal();
+      updateSettings(selection,{sameModel});
     };
+    const modelForm = element('form');modelForm.id='nativeModelForm';
     const native = element('section');
     const configured = element('section');
     const nativeFooter=element('div');
-    const input = element('input','modal-input');input.id='modelInput'; input.maxLength=256; input.placeholder=uiText('模型 ID');
-    input.pattern=modelPattern;
     const restore = draft?.chatId === c.id;
     const initial = restore ? draft : c;
     input.value=initial.providerId ? '' : initial.model;
@@ -746,7 +750,7 @@ function editModel(draft) {
         if (snapshot === chosen) status.textContent = providerError(error);
       } finally {if (snapshot === chosen) test.disabled = false;}
     });
-    const apply = button(uiText('应用'),'dialog-btn primary',() => choose(chosen.model,chosen.providerId));
+    const apply = button(uiText('应用'),'dialog-btn primary',() => choose(chosen.providerId));
     const actionsForConnection = element('div','dialog-actions');
     const installed = availability.get(p.id);
     if (installed?.available && !installed.versionVerified) {
@@ -757,7 +761,7 @@ function editModel(draft) {
     let links;
     if (api?.providers) {
       const picker = connectionPicker(c.harness,initial.providerId,initial.model,selection => {
-        chosen = selection; native.hidden = Boolean(chosen.providerId); configured.hidden = !chosen.providerId;
+        chosen = selection; native.hidden = modelForm.hidden = Boolean(chosen.providerId); configured.hidden = !chosen.providerId;
         nativeFooter.hidden = native.hidden;
         const target=chosen.providerId ? chosen.model : input.value.trim();
         const effort = opening && (initial.providerId || '') === chosen.providerId &&
@@ -771,7 +775,7 @@ function editModel(draft) {
         CognixAccountUsage.open({harness:c.harness,providerId:chosen.providerId || '',chatId:c.id})));
       links.append(button(uiText('模型设置','Model settings'),'library-link',() => {
         const snapshot = {chatId:c.id,...chosen,model:chosen.providerId ? chosen.model : input.value.trim(),
-          reasoningEffort:controls.input.value};
+          reasoningEffort:controls.selection().reasoningEffort};
         openProviderSettings(() => editModel(snapshot),chosen.providerId || null);
       }));
       if (c.harness === 'codex' && window.CognixChatGPT) links.append(button(uiText('管理 ChatGPT 账号'),'library-link',() => {
@@ -809,22 +813,27 @@ function editModel(draft) {
     options(uiText('最近选择'),recent);
     options(uiText('示例模型 · 可用性取决于账号配置'),p.examples.filter(m=>!recent.includes(m)));
     const help = c.harness==='stepcode' ? uiText('在 Step Code 中输入 /model，可查看当前账号可用的模型 ID。'):uiText('输入 {agent} 已配置的模型 ID，留空使用默认模型。','Enter a model ID configured for {agent}, or leave blank to use its default.').replace('{agent}',() => p.name);
-    const label = element('label','model-heading',uiText('自定义模型')); label.htmlFor = 'modelInput';
+    const label = element('label','model-heading',uiText('CLI 模型','CLI model')); label.htmlFor = 'modelInput';
     input.oninput=updateNativeModel;
     if (!chosen.providerId) updateNativeModel();
-    const form = element('form');form.id='nativeModelForm';
     const actions=element('div','dialog-actions');
     const ok=element('button','dialog-btn primary',uiText('应用'));ok.type='submit';
-    ok.setAttribute('form',form.id);
-    actions.append(button(uiText('使用默认模型'),'dialog-btn',() => choose('')),ok);
-    form.append(label,input);
-    form.addEventListener('submit',e => {e.preventDefault();choose(input.value.trim());});
-    native.append(form);
+    ok.setAttribute('form',modelForm.id);
+    const useDefault=button(uiText('使用默认模型'),'dialog-btn',async () => {
+      useDefault.disabled=true;
+      try {
+        if (c.model && !c.providerId && c.messages.length) await controls.settled();
+        if (useDefault.isConnected && !nativeFooter.hidden && $('modal').open) choose('',true);
+      } finally {useDefault.disabled=false;}
+    });
+    actions.append(useDefault,ok);
+    modelForm.append(label,input);
+    modelForm.addEventListener('submit',e => {e.preventDefault();choose();});
     if(c.messages.length) nativeFooter.append(element('p','modal-note',uiText('可带上最近问答，或用新模型开启空白对话。')));
     nativeFooter.append(element('p','modal-note',help),actions);
-    body.append(native,controls.container,defaultLabel);
+    body.append(modelForm,controls.container,defaultLabel);
     if (links) body.append(links);
-    body.append(nativeFooter,configured);
+    body.append(nativeFooter,configured,native);
   },{anchor:$('pickModel')});
 }
 
@@ -865,7 +874,7 @@ function chooseBranch(chat, headId, changes) {
     model.value = settings.providerId ? '' : settings.model; model.placeholder = '留空使用所选智能体的默认模型';
     model.maxLength = 256; model.pattern = modelPattern;
     const connection = element('div');
-    const controls=modelControls();
+    const controls=modelControls({context:{cwd:settings.cwd,projectId:settings.projectId},nativeInput:model});
     let chosen;
     const setupPicker = () => {
       const start = harness.value === settings.harness ? settings : state.modelDefaults[harness.value] || {};
@@ -904,8 +913,7 @@ function chooseBranch(chat, headId, changes) {
     function branch(carry) {
       if (chosen.providerId && !chosen.model) {notice('请先选择可用的连接与模型。');return;}
       const next = createChat({harness:harness.value,providerId:chosen.providerId,
-        providerRevision:chatConnection(chosen.providerId)?.revision,model:chosen.providerId ? chosen.model : model.value.trim(),
-        reasoningEffort:controls.input.value,cwd:settings.cwd,projectId:chat.projectId});
+        providerRevision:chatConnection(chosen.providerId)?.revision,...controls.selection(),cwd:settings.cwd,projectId:chat.projectId});
       if (chat.scene) next.scene = chat.scene;
       if (chat.sideChat) next.sideChat = {...chat.sideChat};
       if (changes) {
@@ -1224,7 +1232,9 @@ async function startTurn(c,{text,attachments,previousId,retryQuestion,replay = f
     ...(queueId ? {queuedFrom:queueId} : {}),
     ...(attachments.length ? {attachments} : {}),
   };
-  const effort = modelDetails(c.harness,c.providerId,c.model).levels.includes(c.reasoningEffort) ? c.reasoningEffort : '';
+  // Native Codex validates the pinned model against the effective catalog in the run directory.
+  const effort = !c.providerId && c.harness==='codex' && c.model ? c.reasoningEffort :
+    modelDetails(c.harness,c.providerId,c.model).levels.includes(c.reasoningEffort) ? c.reasoningEffort : '';
   const reply = {id:scheduledRunId ? 'result-'+scheduledRunId : uid(),parentId:question.id,role:'assistant',text:'',status:'pending',timeline:[],startedAt,citationScheme:1,harness:c.harness,
     ...(startsWithoutMemory ? {privacyContextReset:true} : {}),
     ...(['search','report'].includes(research.mode) ? {research:{mode:research.mode,actions:[]}} : {}),
@@ -1306,7 +1316,10 @@ async function startTurn(c,{text,attachments,previousId,retryQuestion,replay = f
   if (c.model) request.model=c.model;
   if (effort) request.reasoningEffort=effort;
   if (connection) {request.providerId=connection.id;request.providerRevision=connection.revision;}
-  if (sessionId) request.sessionId=sessionId;
+  if (sessionId) {
+    request.sessionId=sessionId;
+    if (c.harness==='codex' && !connection && !effort && parent?.reasoningEffort) request.resetReasoningEffort=true;
+  }
   try {
     if (!await save(true)) throw new Error('未能保存此轮消息，请重试。');
     await api.startRun(request);

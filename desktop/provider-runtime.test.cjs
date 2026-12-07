@@ -5,7 +5,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
-const {bridgePaths,launchTurn,listHarnesses} = require('./bridge.cjs');
+const {bridgePaths,launchTurn,listHarnesses,readCodexModelSettings} = require('./bridge.cjs');
 const {checkAccountRoute} = require('./chatgpt-turn.cjs');
 const {startProviderFixture} = require('../scripts/provider-fixture.cjs');
 
@@ -63,6 +63,39 @@ test('CLI detection reports the selected managed version, then the native PATH f
   assert.equal(item.version,process.versions.node);
   assert.equal(item.available,true);
   assert.equal(item.versionVerified,false);
+});
+
+test('native model settings prefer effective configuration and resolve catalog aliases', async t => {
+  const {dir,paths} = setup(t);
+  paths.env.CODEX_HOME=path.join(dir,'isolated-codex');
+  const project=path.join(dir,'project'), unreadable=path.join(dir,'unreadable');
+  for (const workspace of [project,unreadable]) fs.mkdirSync(workspace);
+  mockCodex(dir,paths,`
+    const path=require('node:path');
+    require('node:readline').createInterface({input:process.stdin}).on('line',line => {
+      const {id,method,params}=JSON.parse(line);
+      if (method==='initialize') console.log(JSON.stringify({id,result:{}}));
+      if (method==='config/read') {
+        require('node:assert/strict').equal(path.resolve(params.cwd).toLowerCase(),process.cwd().toLowerCase());
+        const folder=path.basename(params.cwd);
+        console.log(JSON.stringify(folder==='unreadable' ? {id,error:{code:-32603}} : {id,result:{config:
+          folder==='project' ? {model:'local-project-model',model_reasoning_effort:'low'} : {}}}));
+      }
+      if (method==='model/list') console.log(JSON.stringify({id,result:{data:[{
+        id:'account-default',model:'resolved-account-model',isDefault:true,defaultReasoningEffort:'high',
+        supportedReasoningEfforts:[{reasoningEffort:'high'}],
+      }]}}));
+    });
+  `);
+  const serverDefault=await readCodexModelSettings(paths,dir);
+  assert.equal(serverDefault.status,'ready');
+  assert.equal(serverDefault.model,'resolved-account-model');
+  assert.equal(serverDefault.aliases['account-default'],'resolved-account-model');
+  assert.deepEqual(serverDefault.models[serverDefault.model],{reasoningLevels:['high'],defaultReasoningEffort:'high'});
+  const nativeProject=await readCodexModelSettings(paths,project);
+  assert.equal(nativeProject.model,'local-project-model');
+  assert.equal(nativeProject.effort,'low');
+  assert.equal((await readCodexModelSettings(paths,unreadable)).model,'');
 });
 
 test('account route is bound to official Codex, protocol and endpoint', () => {

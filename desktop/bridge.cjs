@@ -13,6 +13,7 @@ const {canCountInput,checkModelInput} = require('./model-input.cjs');
 const {checkAccountRoute, launchChatGPTTurn} = require('./chatgpt-turn.cjs');
 const {createTurnPrivacy} = require('./turn-privacy.cjs');
 const {verifiedVersions,modes:approvalModes,supportedModes} = require('./approval-modes.cjs');
+const {withCodexServer} = require('./codex-extensions-rpc.cjs');
 const updates = require('./harness-updates.cjs');
 const exec = promisify(execFile);
 
@@ -49,16 +50,48 @@ function codexImageModels(env) {
     .map(m => [m.slug,m.input_modalities.includes('image')]));
 }
 
-async function codexModelCapabilities(paths) {
-  const cached=codexCatalog(paths.env);
-  if (cached.length) return Object.fromEntries(cached.map(m=>[m.slug,modelCaps.normalize(m)]));
+function nativeModelId(value) {
+  return typeof value==='string' && /^[a-zA-Z0-9][a-zA-Z0-9_.\/:@+-]{0,255}$/.test(value);
+}
+
+async function readCodexModelSettings(paths,cwd) {
+  const settings={status:'unavailable',model:'',models:{},aliases:{}};
   try {
-    const {withCodexServer}=require('./codex-extensions-rpc.cjs');
-    const result=await withCodexServer(paths,os.tmpdir(),call=>call('model/list',{limit:100}),
-      {signal:AbortSignal.timeout(4000)});
-    return Object.fromEntries((result.data || []).filter(m=>!m.hidden && typeof m.model==='string')
-      .map(m=>[m.model,modelCaps.normalize(m)]));
-  } catch { return {}; }
+    await withCodexServer(paths,cwd,async call => {
+      const {config}=await call('config/read',{cwd});
+      if (nativeModelId(config.model)) settings.model=config.model;
+      if (modelCaps.levels.includes(config.model_reasoning_effort)) settings.effort=config.model_reasoning_effort;
+      const nativeProvider=!config.model_provider || config.model_provider==='openai';
+      const cached=config.model_catalog_json || !nativeProvider ? [] : codexCatalog(paths.env);
+      const models=new Map(),aliases=new Map();
+      const defaults=new Set();
+      if (nativeProvider || config.model_catalog_json) {
+        try {
+          let cursor;
+          for (let page=0;page<10;page++) {
+            const result=await call('model/list',{limit:100,includeHidden:true,...(cursor && {cursor})});
+            if (!Array.isArray(result.data)) break;
+            for (const row of result.data) {
+              if (!nativeModelId(row?.model)) continue;
+              models.set(row.model,modelCaps.normalize(row));
+              if (nativeModelId(row.id) && row.id!==row.model) aliases.set(row.id,row.model);
+              if (row.isDefault===true && !row.hidden) defaults.add(row.model);
+            }
+            cursor=result.nextCursor;
+            if (!cursor) {settings.status='ready';break;}
+          }
+        } catch { /* Keep the effective config and any available catalog data. */ }
+      } else settings.status='cli';
+      for (const row of cached) {
+        if (nativeModelId(row.slug)) models.set(row.slug,{...models.get(row.slug),...modelCaps.normalize(row)});
+      }
+      settings.models=Object.fromEntries(models);
+      settings.aliases=Object.fromEntries(aliases);
+      if (!settings.model && !config.model && settings.status==='ready' && defaults.size===1)
+        [settings.model]=defaults;
+    },{signal:AbortSignal.timeout(5000)});
+  } catch { /* A catalog default cannot replace unreadable effective config. */ }
+  return settings;
 }
 
 async function verifyExternalRuntime(paths,id) {
@@ -156,8 +189,7 @@ async function listHarnesses(paths) {
       const version = await installationVersion(item);
       const source = String(item?.source || (available ? item.detail : '') || '');
       const row = {id, available, detail: String(item?.detail || ''), source,
-        ...(id === 'codex' ? {imageModels:codexImageModels(env),
-          modelCapabilities:available && modelCaps.verifiedVersions.codex.includes(version) ? await codexModelCapabilities(paths) : {}} : {}),
+        ...(id === 'codex' ? {imageModels:codexImageModels(env)} : {}),
         version, versionVerified:available && version === verifiedVersions[id],
         ...(available && version === verifiedVersions[id] && {approvalModes:approvalModes[id]})};
       return {...row,update:await updates.describeUpdate(row,env)};
@@ -336,9 +368,21 @@ function prepareTurn(paths, request, cwd, emit,provider) {
       if (reasoningEffort && !modelCaps.verifiedVersions[harness]?.includes(version))
         throw new Error('当前 CLI 版本未验证思考强度设置。请重新检测或沿用默认值。');
       if (reasoningEffort && harness==='codex') {
-        const info=provider ? provider.modelInfo : (await codexModelCapabilities(paths))[request.model];
+        const native=provider ? undefined : await readCodexModelSettings(paths,cwd);
+        const info=provider ? provider.modelInfo : Object.hasOwn(native.models,request.model) ? native.models[request.model] : undefined;
         if (!modelCaps.available(harness,info,provider?.protocol,{version}).includes(reasoningEffort))
           throw new Error('当前智能体与模型未声明此推理强度，请重新选择或沿用默认值。');
+      }
+      if (request.resetReasoningEffort===true && request.sessionId && harness==='codex' && !provider && !reasoningEffort &&
+          paths.interactiveCodex && modelCaps.verifiedVersions.codex.includes(version)) {
+        // A resumed Codex thread can retain the previous turn's override. Restore only a known CLI default.
+        const native=await readCodexModelSettings(paths,cwd);
+        const selected=request.model || native.model;
+        const model=Object.hasOwn(native.models,selected) || !Object.hasOwn(native.aliases,selected) ? selected : native.aliases[selected];
+        const info=Object.hasOwn(native.models,model) ? native.models[model] : undefined;
+        const effort=native.effort || info?.defaultReasoningEffort;
+        if (modelCaps.available(harness,{reasoningLevels:[effort]},undefined,{version}).includes(effort))
+          paths={...paths,defaultReasoningEffort:effort};
       }
       if (approvalMode !== undefined && !verified)
         throw new Error('CLI 版本已变化或无法确认。请重新检测后选择批准方式。');
@@ -427,7 +471,8 @@ function spawnTurn(paths, request, cwd, emit, imagePaths) {
   if (paths.ephemeral && request.harness === 'codex') args.push('--ephemeral');
   if (paths.providerProtocol) args.push('--provider-protocol', paths.providerProtocol);
   if (request.harness==='codex' && paths.contextWindow) args.push('--context-window',String(paths.contextWindow));
-  if (request.reasoningEffort && ['codex','stepcode'].includes(request.harness)) args.push('--reasoning-effort',request.reasoningEffort);
+  const effort=request.reasoningEffort || paths.defaultReasoningEffort;
+  if (effort && ['codex','stepcode'].includes(request.harness)) args.push('--reasoning-effort',effort);
   if (request.model) args.push('--model', request.model);
   if (request.sessionId) args.push('--session', request.sessionId);
   for (const filename of imagePaths) args.push('--image', filename);
@@ -492,5 +537,5 @@ function spawnTurn(paths, request, cwd, emit, imagePaths) {
   };
 }
 
-module.exports = {bridgePaths, installHarness, listHarnesses, openHarnessLogin, prepareImageDirectory, launchTurn, validateRun,
+module.exports = {bridgePaths, installHarness, listHarnesses, openHarnessLogin, prepareImageDirectory, launchTurn, validateRun, readCodexModelSettings,
   withHarnessInUse:updates.withHarnessInUse};

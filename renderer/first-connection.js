@@ -15,7 +15,7 @@ window.CognixFirstConnection = (() => {
     const old = selected();
     if (window.CognixPrivacy?.settings.historyEnabled !== false) {
       state.modelDefaults[route.harness] = {model:route.model,providerId:route.providerId,
-        providerRevision:route.providerRevision,reasoningEffort:''};
+        providerRevision:route.providerRevision,reasoningEffort:route.reasoningEffort || ''};
       const empty = old && !old.messages.length && !old.archived && !old.task && !old.sideChat;
       const options = {harness:route.harness,...state.modelDefaults[route.harness]};
       const chat = empty ? Object.assign(old,options) : createChat(options);
@@ -30,7 +30,7 @@ window.CognixFirstConnection = (() => {
   function open(draft) {
     const current = selected();
     draft ||= {harness:current?.harness || 'codex',providerId:current?.providerId || '',
-      model:current?.model || '',providerRevision:current?.providerRevision || ''};
+      model:current?.model || '',providerRevision:current?.providerRevision || '',reasoningEffort:current?.reasoningEffort || ''};
     openModal(t('配置聊天连接','Set up a chat connection'),body => {
       const temporary = window.CognixPrivacy?.settings.historyEnabled === false;
       const panel = element('section','maintenance settings-setup');
@@ -40,24 +40,30 @@ window.CognixFirstConnection = (() => {
       harness.value = draft.harness;
       const cli = element('p','provider-detail'), install = element('div','connection-links');
       const choose = element('div'), links = element('div','connection-links');
+      const nativeModel = element('input','modal-input');nativeModel.id='setupNativeModel';nativeModel.maxLength=256;
+      const useCurrent=!temporary && current && !current.messages.length && !current.archived && !current.task && !current.sideChat;
+      const controls=modelControls({nativeInput:nativeModel,requiresConnection:temporary,
+        context:useCurrent ? {cwd:current.cwd,projectId:current.projectId} : {}});
+      controls.input.addEventListener('change',()=>{draft.reasoningEffort=controls.input.value;});
       const stateLabel = element('p','provider-detail settings-feedback'); stateLabel.setAttribute('role','status');
       function report(message,state = 'info') {stateLabel.dataset.state=state;stateLabel.textContent=message;}
       const test = button(t('发送测试请求','Send test request'),'dialog-btn',() => perform(async () => {
         report(t('正在等待模型回复…','Waiting for a reply…'),'busy');
-        await api.providers.test({...draft,useCliConfig:!draft.providerId});
+        await api.providers.test({...draft,...controls.selection(),useCliConfig:!draft.providerId});
         report(t('已收到模型回复。可以开始聊天。','Model replied. You can start chatting.'),'success');
       }));
       const finish = button(temporary ? t('开始临时聊天','Start a temporary chat') : t('保存并开始聊天','Save and start chatting'),'dialog-btn primary',() => perform(async () => {
-        await useRoute(draft);
+        const route={...draft,...controls.selection()};
+        await useRoute(route);
         if (panel.isConnected) {
           closeModal();
-          if (temporary) await window.CognixTemporary.open({route:draft});
+          if (temporary) await window.CognixTemporary.open({route});
           else $('prompt').focus();
         }
       }));
       test.id='setupTest'; finish.id='setupFinish';
       const actions = element('div','dialog-actions');actions.append(test,finish);
-      panel.append(providerField(t('使用哪个智能体','Choose an agent'),harness),cli,install,choose,links,
+      panel.append(providerField(t('使用哪个智能体','Choose an agent'),harness),choose,cli,install,links,
         element('p','modal-note',t('测试会通过所选 CLI 发送一条简短消息，可能使用账号额度。你也可以直接保存。',
           'Testing sends a short message through this CLI and may use account credit. You can also save directly.')),stateLabel,actions);
       body.append(panel);
@@ -104,32 +110,38 @@ window.CognixFirstConnection = (() => {
           openProviderSettings(() => {
             const added=compatibleConnections(draft.harness).filter(row => !before.has(row.id) && enabledModels(row).length);
             if (added.length === 1) Object.assign(draft,{
-              providerId:added[0].id,providerRevision:added[0].revision,model:enabledModels(added[0])[0].id});
+              providerId:added[0].id,providerRevision:added[0].revision,model:enabledModels(added[0])[0].id,reasoningEffort:''});
             open(draft);
           });
         }));
         if (draft.harness === 'codex') links.append(button(t('连接 ChatGPT 账号','Connect a ChatGPT account'),'login-btn',() =>
           CognixChatGPT.open(refreshProviderConnections,{back:() => open(draft),onUse:route => open({...route})})));
-        const nativeModel = element('input','modal-input');nativeModel.id='setupNativeModel';
-        nativeModel.maxLength=256;nativeModel.placeholder=t('留空沿用 CLI 默认模型','Leave empty for CLI default');
         nativeModel.value = draft.providerId ? '' : draft.model;
         const field = providerField(t('CLI 模型 ID','CLI model ID'),nativeModel);
+        const initial={...draft};
+        let opening=true;
         const picker = connectionPicker(draft.harness,draft.providerId,draft.model,selection => {
           Object.assign(draft,selection);
           field.hidden = Boolean(selection.providerId);
           if (!selection.providerId) draft.model=nativeModel.value.trim();
+          const same=opening && ['model','providerId','providerRevision'].every(key => (draft[key] || '')===(initial[key] || ''));
+          controls.update(draft.harness,draft.providerId,draft.model,same ? initial.reasoningEffort : '');
+          draft.reasoningEffort=controls.selection().reasoningEffort;
           valid = selection.providerId ? Boolean(selection.model && chatConnection(selection.providerId)) :
             !draft.model || /^[a-zA-Z0-9][a-zA-Z0-9_./:@+-]{0,255}$/.test(draft.model);
           report(temporary && !selection.providerId
             ? t('临时聊天需要选择供应商连接或 ChatGPT 账号。','Select a provider connection or ChatGPT account for Temporary Chat.')
             : t('当前选择尚未测试。','This selection has not been tested.'));buttons();
         },draft.providerRevision);
+        opening=false;
         nativeModel.oninput = () => {
           draft.model=nativeModel.value.trim();
+          controls.update(draft.harness,'',draft.model);
+          draft.reasoningEffort=controls.selection().reasoningEffort;
           valid = !draft.model || /^[a-zA-Z0-9][a-zA-Z0-9_./:@+-]{0,255}$/.test(draft.model);
           report(t('当前选择尚未测试。','This selection has not been tested.'));buttons();
         };
-        choose.append(picker.container,field);buttons();
+        choose.append(picker.container,field,controls.container);buttons();
       }
       async function load() {
         await Promise.all([detect(),refreshProviderConnections()]);
@@ -137,10 +149,10 @@ window.CognixFirstConnection = (() => {
       }
       harness.onchange = () => {
         const stored=state.modelDefaults[harness.value];
-        Object.assign(draft,{harness:harness.value,model:'',providerId:'',providerRevision:''},stored);
+        Object.assign(draft,{harness:harness.value,model:'',providerId:'',providerRevision:'',reasoningEffort:''},stored);
         currentRoute();
       };
-      buttons(); void perform(load);
+      currentRoute(); void perform(load);
     },{surface:'settings'});
   }
   document.addEventListener('cognix:preferences',() => {if (typeof ready !== 'undefined' && ready) sync();});

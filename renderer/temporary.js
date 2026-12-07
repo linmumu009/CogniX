@@ -33,9 +33,11 @@
     const busy = Boolean(session.active);
     send.textContent = busy ? t('停止','Stop') : t('发送','Send');
     send.disabled = busy ? session.stopping : !input.value.trim() || !session.model?.value;
-    for (const control of node('temporaryRoute').querySelectorAll('select')) {
+    for (const control of [session.harness,session.provider,session.model]) {
       control.disabled = busy || session.history.some(m => m.status === 'done');
     }
+    session.effort.lock(busy);
+    session.settings.hidden=busy || session.history.length>0 || !session.effort.input.hidden;
   }
   function append(role,text) {
     const row = element('article','temporary-message '+role);
@@ -55,35 +57,37 @@
     if (rows.some(row => row.id === preferred)) select.value = preferred;
   }
   function chooseRoute(current,connections,preferred) {
-    current.harness = addSelect('temporaryHarness',t('智能体','Agent'));
-    current.provider = addSelect('temporaryProvider',t('模型连接','Model connection'));
-    current.model = addSelect('temporaryModel',t('模型','Model'));
     const usable = connections.filter(connection => enabledModels(connection).length);
     const canRun = providers.filter(p => availability.get(p.id)?.available !== false &&
       usable.some(c => c.harnesses.includes(p.id)));
     options(current.harness,canRun,preferred?.harness);
-    const chooseModel = preferredModel => {
+    const updateEffort = (effort='') => current.effort.update(current.harness.value,current.provider.value,
+      current.model.value,effort,current.connection);
+    const chooseModel = (preferredModel,preferredEffort='') => {
       current.connection = usable.find(c => c.id === current.provider.value);
       options(current.model,enabledModels(current.connection),preferredModel);
+      updateEffort(current.model.value===preferredModel ? preferredEffort : '');
       status.textContent = '';
       refresh();
     };
-    const chooseProvider = (providerId,modelId) => {
+    const chooseProvider = (providerId,modelId,preferredEffort) => {
       options(current.provider,usable.filter(c => c.harnesses.includes(current.harness.value)),providerId);
-      chooseModel(current.provider.value === providerId ? modelId : undefined);
+      chooseModel(current.provider.value === providerId ? modelId : undefined,
+        usable.find(c => c.id===providerId)?.revision===preferred?.providerRevision ? preferredEffort : '');
     };
     current.harness.onchange = () => chooseProvider();
     current.provider.onchange = () => chooseModel();
-    current.model.onchange = () => {status.textContent = '';refresh();};
-    chooseProvider(preferred?.providerId,preferred?.model);
+    current.model.onchange = () => {updateEffort();status.textContent = '';refresh();};
+    if (current.harness.value===preferred?.harness) chooseProvider(preferred.providerId,preferred.model,preferred.reasoningEffort);
+    else chooseProvider();
     if (!canRun.length) {
       status.textContent = t('请启用模型、添加模型供应商或连接 ChatGPT 账号。','Enable a model, add a provider, or connect a ChatGPT account.');
-      node('temporaryRoute').append(button(t('打开智能体管理','Open Agent Manager'),'secondary',() => {end();showManager();}));
     } else if (connections.find(c => c.id === preferred?.providerId)?.models
       .some(model => model.id === preferred.model && model.enabled === false)) {
       const placeholder = new Option(t('请选择模型','Select a model'),'');
       placeholder.disabled = true;
       current.model.prepend(placeholder); current.model.value = '';
+      updateEffort();
       status.textContent = t('先前的模型已停用，请选择一个启用的模型。','The previous model is disabled. Select an enabled model.');
       refresh();
     }
@@ -99,7 +103,21 @@
     node('temporaryBoundary').textContent = t(
       '只在此窗口保留消息。续聊会发送最近四轮文字节选。每轮用所选连接在隔离目录运行，结束后清理；服务商仍可能保留请求。',
       'Messages stay in this window. Follow-ups include excerpts of the last four turns. Each turn runs in a disposable folder with the selected connection. Providers may retain requests.');
-    input.value = preset?.prompt || '';
+    current.harness = addSelect('temporaryHarness',t('智能体','Agent'));
+    current.provider = addSelect('temporaryProvider',t('模型连接','Model connection'));
+    current.model = addSelect('temporaryModel',t('模型','Model'));
+    current.effort=modelControls({requiresConnection:true});
+    current.effort.update('','','','',undefined,true);
+    current.settings=button(t('模型设置','Model settings'),'library-link',() => {
+      const providerId=current.provider.value;
+      const draft={harness:current.harness.value,providerId,providerRevision:current.connection?.revision,
+        model:current.model.value,prompt:input.value};
+      end();
+      openProviderSettings(() => open({preset,route:draft}),providerId || null);
+    });
+    node('temporaryRoute').append(current.effort.container,current.settings);
+    current.effort.container.addEventListener('cognix:harness-catalog',refresh);
+    input.value = route?.prompt ?? preset?.prompt ?? '';
     dialog.showModal();input.focus();refresh();
     try {
       const connections = await window.cognix.providers.list();
@@ -110,12 +128,14 @@
         chooseRoute(current,connections,preferred);
         if (preset && current.harness.value !== preset.harness) {
           current.harness.value = '';current.provider.replaceChildren();current.model.replaceChildren();
-          current.connection = null;refresh();
+          current.connection = null;current.effort.update('','','');refresh();
           status.textContent = t('此预设的智能体尚无可用模型连接。请选择其他智能体或在智能体管理中添加连接。',
             'This preset’s agent has no available model connection. Choose another agent or add a connection in Agent Manager.');
         }
       }
-    } catch (error) {if (session === current) status.textContent = error.message;}
+    } catch (error) {
+      if (session === current) {current.effort.update('','','');status.textContent = error.message;refresh();}
+    }
   }
   function event(value) {
     const current = session, active = current?.active;
@@ -146,6 +166,7 @@
     const {mode:approvalMode,invalid:approvalInvalid} = CognixApproval.temporaryMode(current);
     if (approvalInvalid) {status.textContent = CognixApproval.invalidMessage();return;}
     CognixApproval.clearTemporary();
+    const {reasoningEffort}=current.effort.selection();
     const id = uid(), reply = {role:'assistant',harness:current.harness.value,text:'',status:'pending'};
     current.history.push({role:'user',text},reply);
     append('user',text);
@@ -157,6 +178,7 @@
         event({type:'cancelled',runId:id});return;
       }
       await window.cognix.temporary.start({runId:id,harness:current.harness.value,prompt,approvalMode,
+        ...(reasoningEffort && {reasoningEffort}),
         providerId:current.connection.id,providerRevision:current.connection.revision,model:current.model.value});
     } catch (error) {event({type:'error',message:error.message,runId:id});}
   }

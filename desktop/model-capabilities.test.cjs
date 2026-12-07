@@ -18,6 +18,9 @@ test('provider model metadata keeps input and context separate and filters unsup
   assert.deepEqual(caps.normalize({inputModalities:['text','image']}),{imageInput:true});
   assert.deepEqual(caps.normalize({inputModalities:['PDF'],imageInput:true}),{imageInput:true,pdfInput:true});
   assert.deepEqual(caps.normalize({supportedReasoningEfforts:[{reasoningEffort:'low'}]}),{reasoningLevels:['low']});
+  assert.deepEqual(caps.normalize({supportedReasoningEfforts:[]}),{reasoningLevels:[]});
+  assert.deepEqual(caps.normalize({default_reasoning_level:'low',supported_reasoning_levels:['low','high']}),
+    {defaultReasoningEffort:'low',reasoningLevels:['low','high']});
 });
 
 test('reasoning tiers require a verified adapter and a model whose wire format can express them',() => {

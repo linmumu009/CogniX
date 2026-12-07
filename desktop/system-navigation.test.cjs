@@ -123,9 +123,11 @@ test('a persisted key occupied on restart can be retried unchanged after it is r
   assert.equal(slots.has(key),false);
 });
 
-test('tray and native notification activation dispatch exact quick/mini/chat destinations',async t => {
+test('tray click restores main while menu items and notifications keep their explicit destinations',async t => {
   const {nav,actions} = await fixture(t);
   nav.tray.emit('click');
+  nav.tray.menu.find(item=>item.label==='打开主窗口').click();
+  nav.tray.menu.find(item=>item.label==='快速聊天').click();
   nav.tray.menu.find(item=>item.label==='Mini 小窗').click();
   nav.tray.menu.find(item=>item.label==='新建快速对话').click();
   await nav.configure({tray:false});
@@ -134,7 +136,8 @@ test('tray and native notification activation dispatch exact quick/mini/chat des
   const note = [...nav.notifications][0];
   note.emit('click');
   await new Promise(resolve=>setImmediate(resolve));
-  assert.deepEqual(actions,[{type:'quick'},{type:'mini'},{type:'quick',fresh:true},{type:'chat',chatId:'older-chat'}]);
+  assert.deepEqual(actions,[{type:'main'},{type:'main'},{type:'quick'},{type:'mini'},{type:'quick',fresh:true},
+    {type:'chat',chatId:'older-chat'}]);
 });
 
 test('appearance and input preferences migrate, serialize edits from peers and reject invalid values',async t => {

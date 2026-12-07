@@ -155,6 +155,7 @@ contextBridge.exposeInMainWorld('cognix', {
   },
   workingDirectory: context => ipcRenderer.invoke('folder:current',context),
   chooseDirectory: context => ipcRenderer.invoke('folder:choose',context),
+  chooseProjectDirectory: () => ipcRenderer.invoke('folder:choose',null,true),
   importAttachment: (name, bytes, asPdf) => ipcRenderer.invoke('files:import', name, bytes, asPdf),
   openSource: url => ipcRenderer.invoke('source:open', url),
   artifactSiteAddress: (id, value) => ipcRenderer.invoke('artifact:site-address', id, value),
@@ -199,6 +200,7 @@ contextBridge.exposeInMainWorld('cognix', {
     usage: () => ipcRenderer.invoke('chatgpt:usage'),
   },
   listHarnesses: () => ipcRenderer.invoke('harness:list'),
+  codexModelSettings: context => ipcRenderer.invoke('harness:codex-model-settings',context),
   installHarness: (id, operation) => ipcRenderer.invoke('harness:install', id, operation),
   accountUsage: {
     read: request => ipcRenderer.invoke('account-usage:read',request),

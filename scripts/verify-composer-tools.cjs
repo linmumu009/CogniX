@@ -4,6 +4,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs/promises');
 const path = require('node:path');
 const {createRequire} = require('node:module');
+const {setTimeout:delay} = require('node:timers/promises');
 const {imageGateway} = require('./media-image-fixture.cjs');
 const {researchProvider} = require('./research-provider-fixture.cjs');
 
@@ -12,14 +13,16 @@ const load = createRequire(path.resolve(process.env.COGNIX_PLAYWRIGHT_ROOT || ro
 const {_electron} = load('playwright');
 const {expect} = load('playwright/test');
 const baseline = process.argv.includes('--baseline');
-const output = path.resolve(process.env.COGNIX_REVIEW_OUTPUT || path.join(root,'build/input-refinement-0.28/02'));
-const exe = process.env.COGNIX_REVIEW_EXE || (baseline ? path.join(root,'dist/CogniX-0.27.0-win-x64/CogniX.exe') : null);
+const output = path.resolve(process.env.COGNIX_REVIEW_OUTPUT || path.join(root,'build/desktop-fixes-0.29/02'));
+const exe = process.env.COGNIX_REVIEW_EXE || (baseline ? path.join(root,'dist/CogniX-0.28.0-win-x64/CogniX.exe') : null);
 const prefix = baseline ? 'before' : 'after';
 const wait = {timeout:30000};
 
 async function verify() {
+  assert.equal(process.platform,'win32');
   await fs.mkdir(output,{recursive:true});
-  const profile = await fs.mkdtemp(path.join(output,'composer-tools-profile-'));
+  const outputDirectory = await fs.realpath(output);
+  const profile = await fs.realpath(await fs.mkdtemp(path.join(outputDirectory,'composer-tools-profile-')));
   const work = path.join(profile,'workspace'), codex = path.join(profile,'codex');
   let app, page, win, research, images, release;
   const errors = [];
@@ -30,18 +33,26 @@ async function verify() {
   async function open() {
     app = await _electron.launch({executablePath:exe || process.env.COGNIX_TEST_ELECTRON_EXE ||
       path.join(root,'build/electron-45.6.0/electron.exe'),
-      args:[...(exe ? [] : [root]),'--headless','--force-device-scale-factor=1','--user-data-dir='+profile],
+      args:[...(exe ? [] : [root]),'--force-device-scale-factor=1','--user-data-dir='+profile],
       env:{...process.env,HOME:profile,USERPROFILE:profile,CODEX_HOME:codex,NO_PROXY:'127.0.0.1,localhost,::1',
         HTTP_PROXY:'http://127.0.0.1:1',HTTPS_PROXY:'http://127.0.0.1:1'},timeout:45000});
     page = await app.firstWindow();
     win = await app.browserWindow(page);
-    page.on('pageerror',error => errors.push(error.message));
-    await expect(loc('startup')).toBeHidden(wait);
-    await expect(loc('send')).toBeVisible(wait);
+    assert.equal(await app.evaluate(({app}) => app.getPath('userData')),profile);
+    await ready(page,'main');
+  }
+  async function ready(target,kind) {
+    target.on('pageerror',error => errors.push(error.message));
+    await expect(target.locator('html')).toHaveAttribute('data-window-kind',kind,wait);
+    await expect(target.locator('#startup')).toBeHidden(wait);
+    await expect(target.locator('#send')).toBeVisible(wait);
   }
   async function close() {await win?.dispose();win = null;await app?.close();app = null;}
-  async function resize(width,height) {
-    await win.evaluate((window,size) => {window.setMinimumSize(300,300);window.setContentSize(...size);},[width,height]);
+  async function resize(width,height,stress = false) {
+    await win.evaluate((window,{size,stress}) => {
+      if (stress) window.setMinimumSize(300,300);
+      window.setContentSize(...size);
+    },{size:[width,height],stress});
     await expect.poll(() => page.evaluate(() => innerWidth)).toBe(width);
   }
   async function shot(name) {
@@ -53,8 +64,9 @@ async function verify() {
     },path.join(output,prefix+'-'+name+'.png'));
   }
   async function bounds(width) {
-    return page.evaluate(({width,baseline}) => {
-      const tools = ['pickFiles','composerApproval','pickHarness','pickModel','researchOptions','openMedia','send'];
+    return page.evaluate(width => {
+      const tools = ['pickFiles','composerApproval','pickHarness','pickModel','researchOptions','openMedia','send']
+        .filter(id => !document.getElementById(id).hidden);
       const row = document.querySelector('.compose-tools').getBoundingClientRect();
       const items = tools.map(id => {
         const button = document.getElementById(id);
@@ -68,17 +80,40 @@ async function verify() {
           throw new Error(a.id+' overlaps '+b.id);
       }
       const icons = items.slice(-3,-1);
-      if (!baseline && icons.some(icon => icon.width !== width || icon.height !== width))
+      if (icons.some(icon => icon.width !== width || icon.height !== width))
         throw new Error('Tool targets must be '+width+' square CSS pixels: '+JSON.stringify(icons));
       return Object.fromEntries(items.map(item => [item.id,Math.round(item.width)]));
-    },{width,baseline});
+    },width);
   }
-  async function tip(trigger,label) {
-    await loc('prompt').hover();
-    await trigger.hover();
+  async function tip(trigger, label, input, running = false) {
     const tooltip = page.locator('#surfaceTooltip:popover-open');
-    await expect(tooltip).toBeVisible();
-    await expect(tooltip).toHaveText(label);
+    const target = trigger === 'web' ? web() : media();
+    await loc('prompt').hover();
+    if (input === 'mouse') {
+      await loc('prompt').click();
+      await target.hover();
+      assert.equal(await target.evaluate(button => button.matches(':hover') && !button.matches(':focus-visible')),true);
+    } else {
+      await loc('prompt').focus();
+      for (let step = 0; step < 7; step += 1) {
+        await page.keyboard.press('Tab');
+        if (await target.evaluate(button => button === document.activeElement)) break;
+      }
+      await expect(target).toBeFocused();
+      assert.equal(await target.evaluate(button => {
+        const style = getComputedStyle(button);
+        return !button.matches(':hover') && button.matches(':focus-visible') && style.outlineStyle === 'solid' && style.outlineWidth;
+      }),'2px');
+    }
+    if (baseline && !(running && trigger === 'web')) {
+      await expect(tooltip).toBeVisible();
+      await expect(tooltip).toHaveText(label);
+    } else {
+      // The renderer's shared tooltip opens after 350 ms. Give its timer time to run.
+      await delay(600);
+      await expect(tooltip).toHaveCount(0);
+    }
+    if (!baseline) await iconOnly(target);
   }
   async function opened(trigger,title) {
     await expect(modal()).toHaveAccessibleName(title);
@@ -95,14 +130,76 @@ async function verify() {
     await expect(trigger).toHaveAttribute('aria-expanded','false');
     await expect(trigger).toBeFocused();
   }
-  async function icons(zh) {
+  async function icons(zh, running = false) {
     for (const [button,name,symbol] of [[web(),zh ? '本轮网页工具' : 'Web tools for this turn','globe'],
       [media(),zh ? '图像与语音' : 'Images and voice','image-voice']]) {
       await expect(button).toBeVisible();
-      await expect(button).toBeEnabled();
+      if (running && symbol === 'globe') await expect(button).toBeDisabled();
+      else await expect(button).toBeEnabled();
       await expect(button).toHaveAccessibleName(name);
       await expect(button).toHaveText('');
       await expect(button.locator('[data-icon="'+symbol+'"] svg path').first()).toBeVisible();
+      if (!baseline) await iconOnly(button);
+    }
+  }
+  async function iconOnly(button) {
+    assert.deepEqual(await button.evaluate(node => ({
+      tooltipSource:node.closest('[title],[data-surface-hint]')?.outerHTML ?? null,
+      generatedText:[...node.querySelectorAll('*'),node].flatMap(child =>
+        ['::before','::after'].map(part => getComputedStyle(child,part).content))
+        .filter(content => !['none','normal','""',"''"].includes(content)),
+    })),{tooltipSource:null,generatedText:[]});
+  }
+  async function checkTips(zh, stage, detail = '') {
+    await icons(zh);
+    const webName = zh ? '本轮网页工具' : 'Web tools for this turn';
+    const mediaName = zh ? '图像与语音' : 'Images and voice';
+    for (const [trigger,label] of [['web',[webName,detail].filter(Boolean).join(' · ')],['media',mediaName]]) {
+      for (const input of ['mouse','keyboard']) {
+        await tip(trigger,label,input);
+        await shot(stage+'-'+trigger+'-'+input);
+      }
+    }
+    console.log(stage+': both tool icons, accessible names, hover and keyboard focus');
+    await loc('prompt').click();
+  }
+  async function mediaMenu(zh) {
+    await media().click();
+    await opened(media(),zh ? '图像与语音' : 'Images and voice');
+    for (const name of zh ? ['生成或编辑图片','听写到草稿','实时语音对话'] :
+        ['Generate or edit an image','Dictate into draft','Realtime voice conversation']) {
+      await expect(modal().getByRole('button',{name,exact:true})).toBeVisible();
+    }
+  }
+  async function secondaryWindows() {
+    const main = page, mainWin = win;
+    for (const kind of ['window','quick']) {
+      const opening = app.waitForEvent('window');
+      await main.evaluate(type => window.cognix.desktop.action({type,chatId:'review-tools'}),kind);
+      page = await opening;
+      win = await app.browserWindow(page);
+      try {
+        await ready(page,kind);
+        for (const presentation of kind === 'quick' ? ['quick','mini'] : ['window']) {
+          if (presentation === 'mini') {
+            await loc('companionMode').click();
+            await expect(page.locator('html')).toHaveAttribute('data-window-kind','mini');
+          }
+          console.log(presentation+' viewport: '+await page.evaluate(() => [innerWidth,innerHeight].join('×')));
+          await checkTips(false,presentation+'-en');
+          await web().click();
+          await opened(web(),'Web tools for this turn');
+          await expect(loc('applyResearch')).toHaveText('Apply to this turn');
+          await escape(web());
+          await mediaMenu(false);
+          await escape(media());
+        }
+      } finally {
+        await win.evaluate(window => window.close()).catch(() => {});
+        await win.dispose();
+        page = main;
+        win = mainWin;
+      }
     }
   }
   try {
@@ -124,165 +221,175 @@ async function verify() {
       providerId:connection.id,providerRevision:connection.revision,cwd:work,updated:Date.now(),messages:[],draft:'',
     }]}));
     await open();
+    const version = await app.evaluate(({app}) => app.getVersion());
+    if (baseline) assert.equal(version,'0.28.0');
+    console.log(prefix+' app version '+version+' ('+(exe || 'working tree on Windows Electron')+')');
     await resize(1240,820);
     await expect(loc('currentModelName')).toHaveText('对话模型 · 长名称布局验收');
     await expect(loc('composerApproval')).toHaveAccessibleName(/按需批准/,wait);
     const wide = await bounds(30);
-    if (baseline) {
-      await expect(web()).toHaveText('网页工具');
-      await expect(media()).toHaveText('图像与语音');
-      assert.ok(wide.researchOptions+wide.openMedia > 100);
-    } else await icons(true);
+    await checkTips(true,'chat-wide-zh');
     await shot('wide-zh');
-
-    if (!baseline) {
-      await tip(media(),'图像与语音');
-      await shot('media-tooltip-zh');
-      await media().click();
-      await opened(media(),'图像与语音');
-      for (const id of ['openMediaImages','openMediaDictation','openMediaRealtime']) await expect(loc(id)).toBeVisible();
-      await expect(loc('openMediaImages')).toBeFocused();
-      await shot('media-menu-zh');
-      await escape(media());
-      await loc('prompt').focus();
-    }
+    await mediaMenu(true);
+    await expect(loc('openMediaImages')).toBeFocused();
+    await shot('media-menu-zh');
+    await escape(media());
 
     await page.evaluate(() => window.cognix.desktop.update({language:'en',theme:'dark'}));
     await expect(page.locator('html')).toHaveAttribute('lang','en');
     await expect(page.locator('html')).toHaveAttribute('data-color-theme','dark');
-    await resize(385,610);
+    await resize(720,610);
     const narrow = await bounds(30);
-    await shot('narrow-en');
-    const metrics = {wide,narrow};
-    if (!baseline) {
-      await icons(false);
-      const cdp = await page.context().newCDPSession(page);
-      await cdp.send('Emulation.setTouchEmulationEnabled',{enabled:true,maxTouchPoints:1});
-      await expect.poll(() => page.evaluate(() => matchMedia('(any-pointer: coarse)').matches)).toBe(true);
-      metrics.touch = await bounds(44);
-      const box = await media().boundingBox();
-      const point = {x:box.x+4,y:Math.round(box.y+box.height/2)};
-      await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[point]});
-      await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
-      await opened(media(),'Images and voice');
-      await shot('touch-menu-en');
-      await loc('closeModal').click();
-      await cdp.send('Emulation.setTouchEmulationEnabled',{enabled:false});
-      await cdp.detach();
+    await checkTips(false,'chat-native-narrow-en');
+    await resize(385,610,true);
+    const stress = await bounds(30);
+    await checkTips(false,'chat-stress-narrow-en');
+    const metrics = {wide,narrow,stress};
+    const cdp = await page.context().newCDPSession(page);
+    await cdp.send('Emulation.setTouchEmulationEnabled',{enabled:true,maxTouchPoints:1});
+    await expect.poll(() => page.evaluate(() => matchMedia('(any-pointer: coarse)').matches)).toBe(true);
+    metrics.touch = await bounds(44);
+    const box = await media().boundingBox();
+    const point = {x:box.x+4,y:Math.round(box.y+box.height/2)};
+    await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[point]});
+    await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+    await opened(media(),'Images and voice');
+    await shot('touch-menu-en');
+    await loc('closeModal').click();
+    await cdp.send('Emulation.setTouchEmulationEnabled',{enabled:false});
+    await cdp.detach();
 
-      const approval = loc('composerApproval');
-      await loc('prompt').focus();
-      for (const trigger of [loc('pickFiles'),approval,loc('pickHarness'),loc('pickModel'),web()]) {
-        await page.keyboard.press('Tab');
-        await expect(trigger).toBeFocused();
-      }
-      assert.equal(await web().evaluate(button => button.matches(':focus-visible') && getComputedStyle(button).outlineWidth),'2px');
-      await page.keyboard.press('Space');
-      await opened(web(),'Web tools for this turn');
-      await expect(loc('researchMode')).toBeFocused();
-      await expect(loc('researchTab')).toBeDisabled();
-      await page.keyboard.press('End');
-      await expect(loc('researchMode')).toHaveValue('report');
-      await loc('applyResearch').press('Enter');
-      await expect(loc('prompt')).toBeFocused();
-      await expect(web()).toHaveAccessibleDescription('Multi-source report');
-      await expect(web()).toHaveAttribute('data-active','true');
-      await tip(web(),'Web tools for this turn · Multi-source report');
-      await shot('web-tooltip-en');
-      await web().press('Enter');
-      await opened(web(),'Web tools for this turn');
-      await expect(loc('researchMode')).toHaveValue('report');
-      await shot('web-menu-en');
-      await escape(web());
+    const approval = loc('composerApproval');
+    await loc('prompt').focus();
+    for (const trigger of [loc('pickFiles'),approval,loc('pickHarness'),loc('pickModel'),web()]) {
       await page.keyboard.press('Tab');
-      await expect(media()).toBeFocused();
-      await page.keyboard.press('Enter');
-      await opened(media(),'Images and voice');
-      await escape(media());
-      await approval.press('Enter');
-      await expect(modal().locator('.approval-option')).toHaveCount(3);
-      await escape(approval);
-
-      research.enqueue({text:'COMPOSER_REPORT_OK',gate:new Promise(resolve => {release = resolve;})});
-      await loc('prompt').fill('检查网页模式');
-      await loc('send').click();
-      await expect.poll(() => research.calls.length,wait).toBe(1);
-      await expect(loc('composer')).toHaveAttribute('data-running','true');
-      await expect(web()).toBeDisabled();
-      await expect(web()).toHaveAttribute('title',/^Web tools for this turn/);
-      await expect(media()).toBeEnabled();
-      await expect(loc('pickHarness')).toBeDisabled();
-      await expect(loc('pickModel')).toBeDisabled();
-      await shot('running-en');
-      assert.match(JSON.stringify(research.calls[0].input),/compare independent sources/);
-      assert.ok(research.calls[0].tools.some(tool => tool.type === 'web_search'));
-      release();
-      await expect(loc('composer')).toHaveAttribute('data-running','false',wait);
-      await expect(loc('messages')).toContainText('COMPOSER_REPORT_OK');
-      await expect(web()).toBeEnabled();
-      await web().click();
-      await loc('researchMode').selectOption('off');
-      await loc('applyResearch').click();
-      await expect(web()).toHaveAccessibleDescription('Search off');
-      research.enqueue({text:'COMPOSER_SEARCH_OFF_OK'});
-      await loc('prompt').fill('关闭网页检索');
-      await loc('send').click();
-      await expect(loc('messages')).toContainText('COMPOSER_SEARCH_OFF_OK',wait);
-      assert.ok(!research.calls[1].tools.some(tool => tool.type === 'web_search'));
-
-      await resize(1240,820);
-      // Work's non-Codex harness keeps the common browser and history actions.
-      await page.evaluate(() => window.cognix.projectsChange({type:'create',name:'Composer review project'}));
-      await page.locator('#sceneNav [data-scene=work]').click();
-      await loc('projectPicker').selectOption({label:'Composer review project'});
-      await loc('projectsDialog').getByRole('button',{name:'Open project chat'}).click();
-      await expect(page.locator('#sceneNav [data-scene=work]')).toHaveAttribute('aria-pressed','true');
-      await loc('pickHarness').click();
-      await modal().locator('.provider-row').filter({hasText:'Qwen Code'}).click();
-      await expect(loc('currentHarness')).toHaveText('Qwen Code');
-      await icons(false);
-      await web().click();
-      await expect(loc('researchMode')).toHaveCount(0);
-      await expect(modal().getByRole('button',{name:'Web browser',exact:true})).toBeVisible();
-      await modal().getByRole('button',{name:'Research history',exact:true}).click();
-      await expect(modal()).toHaveAccessibleName('Research history');
-      await loc('closeModal').click();
-      await page.locator('#sceneNav [data-scene=codex]').click();
-      await expect(page.locator('#sceneNav [data-scene=codex]')).toHaveAttribute('aria-pressed','true');
-      await icons(false);
-      await web().click();
-      await expect(loc('researchMode')).toHaveValue('native');
-      await escape(web());
-      await media().click();
-      await expect(loc('openMediaRealtime')).toBeVisible();
-      await loc('openMediaImages').click();
-      await expect(loc('imagePrompt')).toBeVisible();
-      await page.locator('[data-media-provider]').selectOption('tool-review-media');
-      await expect(page.locator('[data-media-model]')).toHaveValue('fixture-image');
-      await loc('imagePrompt').fill('输入框图标验收');
-      await loc('imageSize').selectOption('1024x1536');
-      await loc('imageSubmit').click();
-      await expect(page.locator('.media-image-result')).toHaveCount(1,wait);
-      assert.equal(images.calls.length,1);
-      const {url,key,model,prompt,size} = images.calls[0];
-      assert.deepEqual({url,key,model,prompt,size},
-        {url:'/v1/images/generations',key:'Bearer fixture-only',model:'fixture-image',prompt:'输入框图标验收',size:'1024x1536'});
-      await expect(modal()).toBeHidden();
-      await media().click();
-      await loc('openMediaImages').click();
-      await expect(page.locator('[data-media-provider]')).toHaveValue('tool-review-media');
-      await expect(page.locator('[data-media-model]')).toHaveValue('fixture-image');
-      await loc('closeModal').click();
-      await loc('newTemporaryChat').click();
-      await expect(loc('temporaryDialog')).toBeVisible();
-      await expect(loc('temporaryDialog').locator('#researchOptions,#openMedia')).toHaveCount(0);
-      await loc('endTemporary').click();
+      await expect(trigger).toBeFocused();
     }
+    assert.equal(await web().evaluate(button => button.matches(':focus-visible') && getComputedStyle(button).outlineWidth),'2px');
+    await page.keyboard.press('Space');
+    await opened(web(),'Web tools for this turn');
+    await expect(loc('researchMode')).toBeFocused();
+    await expect(loc('researchTab')).toBeDisabled();
+    await page.keyboard.press('End');
+    await expect(loc('researchMode')).toHaveValue('report');
+    await loc('applyResearch').press('Enter');
+    await expect(loc('prompt')).toBeFocused();
+    await expect(web()).toHaveAccessibleDescription('Multi-source report');
+    await expect(web()).toHaveAttribute('data-active','true');
+    await checkTips(false,'chat-report-enabled-en','Multi-source report');
+    await web().press('Enter');
+    await opened(web(),'Web tools for this turn');
+    await expect(loc('researchMode')).toHaveValue('report');
+    await expect(loc('researchMode').locator('option')).toHaveText([
+      'Use Codex search settings','Off','Web search','Multi-source report']);
+    await expect(modal().getByRole('button',{name:'Web browser',exact:true})).toBeVisible();
+    await expect(modal().getByRole('button',{name:'Research history',exact:true})).toBeVisible();
+    await shot('web-menu-en');
+    await escape(web());
+    await page.keyboard.press('Tab');
+    await expect(media()).toBeFocused();
+    await page.keyboard.press('Enter');
+    await opened(media(),'Images and voice');
+    await escape(media());
+    await approval.press('Enter');
+    await expect(modal().locator('.approval-option')).toHaveCount(3);
+    await escape(approval);
+
+    research.enqueue({text:'COMPOSER_REPORT_OK',gate:new Promise(resolve => {release = resolve;})});
+    await loc('prompt').fill('检查网页模式');
+    await loc('send').click();
+    await expect.poll(() => research.calls.length,wait).toBe(1);
+    await expect(loc('composer')).toHaveAttribute('data-running','true');
+    await icons(false,true);
+    if (baseline) {
+      const title = await web().getAttribute('title');
+      assert.match(title,/^Web tools for this turn/);
+      console.log('chat-running-en: baseline native Windows title = '+JSON.stringify(title));
+    } else console.log('chat-running-en: disabled web trigger has no title or tooltip source');
+    await expect(loc('pickHarness')).toBeDisabled();
+    await expect(loc('pickModel')).toBeDisabled();
+    await tip('web','Web tools for this turn','mouse',true);
+    await shot('chat-running-en-web-mouse');
+    for (const input of ['mouse','keyboard']) {
+      await tip('media','Images and voice',input,true);
+      await shot('chat-running-en-media-'+input);
+    }
+    console.log('chat-running-en: web disabled, media enabled, both visually checked');
+    assert.match(JSON.stringify(research.calls[0].input),/compare independent sources/);
+    assert.ok(research.calls[0].tools.some(tool => tool.type === 'web_search'));
+    release();
+    await expect(loc('composer')).toHaveAttribute('data-running','false',wait);
+    await expect(loc('messages')).toContainText('COMPOSER_REPORT_OK');
+    await expect(web()).toBeEnabled();
+    await web().click();
+    await loc('researchMode').selectOption('off');
+    await loc('applyResearch').click();
+    await expect(web()).toHaveAccessibleDescription('Search off');
+    await tip('web','Web tools for this turn · Search off','mouse');
+    await shot('chat-search-off-en-web-mouse');
+    research.enqueue({text:'COMPOSER_SEARCH_OFF_OK'});
+    await loc('prompt').fill('关闭网页检索');
+    await loc('send').click();
+    await expect(loc('messages')).toContainText('COMPOSER_SEARCH_OFF_OK',wait);
+    assert.ok(!research.calls[1].tools.some(tool => tool.type === 'web_search'));
+
+    await resize(1240,820);
+    await secondaryWindows();
+    // Work's non-Codex harness keeps the common browser and history actions.
+    await page.evaluate(() => window.cognix.projectsChange({type:'create',name:'Composer review project'}));
+    await page.locator('#sceneNav [data-scene=work]').click();
+    await loc('projectPicker').selectOption({label:'Composer review project'});
+    await loc('projectsDialog').getByRole('button',{name:'Open project chat'}).click();
+    await expect(page.locator('#sceneNav [data-scene=work]')).toHaveAttribute('aria-pressed','true');
+    await loc('pickHarness').click();
+    await modal().locator('.provider-row').filter({hasText:'Qwen Code'}).click();
+    await expect(loc('currentHarness')).toHaveText('Qwen Code');
+    await checkTips(false,'work-qwen-en');
+    await web().click();
+    await expect(loc('researchMode')).toHaveCount(0);
+    await expect(modal().getByRole('button',{name:'Web browser',exact:true})).toBeVisible();
+    await modal().getByRole('button',{name:'Research history',exact:true}).click();
+    await expect(modal()).toHaveAccessibleName('Research history');
+    await loc('closeModal').click();
+    await mediaMenu(false);
+    await escape(media());
+    await page.locator('#sceneNav [data-scene=codex]').click();
+    await expect(page.locator('#sceneNav [data-scene=codex]')).toHaveAttribute('aria-pressed','true');
+    await checkTips(false,'codex-en');
+    await web().click();
+    await expect(loc('researchMode')).toHaveValue('native');
+    await escape(web());
+    await mediaMenu(false);
+    await loc('openMediaImages').click();
+    await expect(loc('imagePrompt')).toBeVisible();
+    await page.locator('[data-media-provider]').selectOption('tool-review-media');
+    await expect(page.locator('[data-media-model]')).toHaveValue('fixture-image');
+    await loc('imagePrompt').fill('输入框图标验收');
+    await loc('imageSize').selectOption('1024x1536');
+    await loc('imageSubmit').click();
+    await expect(page.locator('.media-image-result')).toHaveCount(1,wait);
+    assert.equal(images.calls.length,1);
+    const {url,key,model,prompt,size} = images.calls[0];
+    assert.deepEqual({url,key,model,prompt,size},
+      {url:'/v1/images/generations',key:'Bearer fixture-only',model:'fixture-image',prompt:'输入框图标验收',size:'1024x1536'});
+    await expect(modal()).toBeHidden();
+    await media().click();
+    await loc('openMediaImages').click();
+    await expect(page.locator('[data-media-provider]')).toHaveValue('tool-review-media');
+    await expect(page.locator('[data-media-model]')).toHaveValue('fixture-image');
+    await loc('closeModal').click();
+    await loc('newTemporaryChat').click();
+    await expect(loc('temporaryDialog')).toBeVisible();
+    await expect(loc('temporaryDialog').locator('#researchOptions,#openMedia')).toHaveCount(0);
+    await expect(loc('temporaryDialog').getByRole('button',{name:/Web tools for this turn|Images and voice/})).toHaveCount(0);
+    await shot('temporary-en');
+    console.log('temporary-en: the active chat dialog does not offer either tool trigger');
+    await loc('endTemporary').click();
     assert.deepEqual(errors,[]);
     assert.deepEqual(research.errors,[]);
     await fs.writeFile(path.join(output,prefix+'-measurements.json'),JSON.stringify(metrics,null,2)+'\n');
     console.log(prefix+' metrics: '+JSON.stringify(metrics));
-    console.log(baseline ? 'PASS 0.27.0 baseline capture.' : 'PASS Windows Electron composer tools, both menus, keyboard and touch, Chat/Work/Codex, provider request and research turn.');
+    console.log('PASS '+prefix+' Windows Electron composer tools, menus, keyboard and touch, main/narrow/independent/Quick Chat/Mini, Temporary Chat and Chat/Work/Codex, image request and research turns.');
   } catch (error) {
     if (win && !page.isClosed()) await shot('failure').catch(() => {});
     throw error;
@@ -290,7 +397,7 @@ async function verify() {
     release?.();
     await close().catch(() => {});
     await Promise.all([research?.close(),images?.close()]);
-    if (path.dirname(profile) === output && path.basename(profile).startsWith('composer-tools-profile-'))
+    if (path.dirname(profile) === outputDirectory && path.basename(profile).startsWith('composer-tools-profile-'))
       await fs.rm(profile,{recursive:true,force:true,maxRetries:5,retryDelay:150});
   }
 }

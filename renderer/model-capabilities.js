@@ -99,6 +99,7 @@ const CognixModelCapabilities = (() => {
       value.supportedReasoningEfforts ?? value.capabilities?.reasoning?.efforts;
     const advertised = Array.isArray(raw) ? raw.map(x => typeof x === 'string' ? x.toLowerCase() : x?.effort ?? x?.reasoningEffort) : [];
     const reasoningLevels = levels.filter(level => advertised.includes(level) || value.capabilities?.effort?.[level]?.supported === true);
+    const defaultReasoningEffort = value.defaultReasoningEffort ?? value.default_reasoning_effort ?? value.default_reasoning_level;
     const maxInputTokens = positive(value.maxInputTokens ?? value.max_input_tokens ?? value.inputTokenLimit);
     const contextWindow = positive(value.contextWindow ?? value.context_window ?? value.context_length);
     const inputs = value.input_modalities ?? value.inputModalities ?? value.architecture?.input_modalities;
@@ -109,7 +110,9 @@ const CognixModelCapabilities = (() => {
     const pdfInput = typeof value.pdfInput === 'boolean' ? value.pdfInput :
       modalities.some(v => ['application/pdf','pdf'].includes(v)) ? true :
       modalities.length && modalities.every(v => v === 'text') ? false : undefined;
-    return {...(reasoningLevels.length && {reasoningLevels}),...(maxInputTokens && {maxInputTokens}),...(contextWindow && {contextWindow}),
+    return {...((reasoningLevels.length || (Array.isArray(raw) && !raw.length)) && {reasoningLevels}),
+      ...(levels.includes(defaultReasoningEffort) && {defaultReasoningEffort}),
+      ...(maxInputTokens && {maxInputTokens}),...(contextWindow && {contextWindow}),
       ...(typeof imageInput === 'boolean' && {imageInput}),...(typeof pdfInput === 'boolean' && {pdfInput})};
   }
   function available(harness, info, protocol, route = {}) {

@@ -350,6 +350,9 @@ window.CognixSchedules = (() => {
     const route=element('div','schedule-route');
     const model=input('text','');model.maxLength=256;model.pattern=modelPattern;
     const nativeModel=field(t('CLI 模型 ID（可留空）','CLI model ID (optional)'),model);
+    const effort=element('div','model-effort-field');
+    effort.append(element('span','model-effort-caption',t('思考强度','Reasoning effort')),
+      element('span','model-effort-status',t('计划任务沿用执行连接的默认值','Scheduled tasks use the execution connection’s default')));
     let picker;
     function updateConnection() {
       const initial=harness.value===origin.harness ? origin : {};
@@ -357,7 +360,7 @@ window.CognixSchedules = (() => {
       picker=connectionPicker(harness.value,initial.providerId,initial.model,choice => {
         nativeModel.hidden=Boolean(choice.providerId);
       },task && !task.needsBinding ? initial.providerRevision : undefined);
-      route.replaceChildren(picker.container,nativeModel);
+      route.replaceChildren(picker.container,nativeModel,effort);
     }
     harness.onchange=updateConnection;updateConnection();
     const choices=new Map();

@@ -27,49 +27,109 @@ function availableModelDefaults(choice) {
     ? {...choice,model:'',providerId:'',providerRevision:'',reasoningEffort:''} : choice;
 }
 
-function modelDetails(harness,id,model) {
-  const row=chatConnection(id);
+function modelDetails(harness,id,model,native,row=chatConnection(id)) {
   const installed=availability.get(harness);
-  const info=id ? enabledModels(row).find(m=>m.id===model) : installed?.modelCapabilities?.[model];
-  const levels=model && (!id || info) ? CognixModelCapabilities.available(harness,info,row?.protocol,{
-    model,version:installed?.version,baseUrl:row?.baseUrl,connected:Boolean(id),
+  const requested=model || native?.model || '';
+  const resolved=!id && !Object.hasOwn(native?.models || {},requested) && Object.hasOwn(native?.aliases || {},requested)
+    ? native.aliases[requested] : requested;
+  const info=id ? enabledModels(row).find(m=>m.id===resolved) :
+    Object.hasOwn(native?.models || {},resolved) ? native.models[resolved] : undefined;
+  const levels=resolved && (!id || info) ? CognixModelCapabilities.available(harness,info,row?.protocol,{
+    model:resolved,version:installed?.version,baseUrl:row?.baseUrl,connected:Boolean(id),
   }) : [];
-  return {row,info,levels};
+  return {row,info,levels,resolved};
 }
 
-function modelControls() {
+function modelControls({context,nativeInput,requiresConnection=false} = {}) {
   const container=element('div','model-limits');
   const input=element('select','modal-input model-effort');
-  const field=providerField(uiText('思考强度','Reasoning effort'),input);
+  input.id='model-effort-'+uid();
+  const caption=element('label','model-effort-caption',uiText('思考强度','Reasoning effort'));
+  caption.htmlFor=input.id;
+  const status=element('span','model-effort-status');status.setAttribute('role','status');
+  const field=element('div','model-effort-field');field.append(caption,input,status);
   const limits=element('p','modal-note');
-  container.append(field,limits);
+  const alias=element('p','modal-note model-effort-alias');
+  container.append(field,alias,limits);
   const captions={
     none:uiText('关闭','Off'),off:uiText('关闭','Off'),minimal:uiText('最低','Minimal'),
     low:uiText('低','Low'),medium:uiText('中','Medium'),high:uiText('高','High'),
     xhigh:uiText('极高','Extra high'),max:uiText('最高','Maximum'),
   };
-  let target='',pending='',refresh;
-  function update(harness,id,model,preferred='') {
-    const {row,info,levels}=modelDetails(harness,id,model);
+  let target='',effort='',native,pending,refresh,locked=false;
+  let current={model:'',resolved:''};
+  function reason(harness,id,model,row,info,installed,native,loading) {
+    if (loading) return uiText('正在读取模型连接…','Loading model connections…');
+    if (requiresConnection && !id) return uiText('请选择模型连接','Select a model connection');
+    if (id && !row) return uiText('连接不可用','Connection unavailable');
+    if (id && !model) return row.models.length ? uiText('请选择可用模型','Select an available model') :
+      uiText('连接未加载模型目录','No model catalog loaded for this connection');
+    if (!installed) return detectionError ? uiText('无法检测 CLI','Could not detect the CLI') : uiText('正在检测 CLI…','Detecting the CLI…');
+    if (!installed.available) return uiText('CLI 不可用','CLI unavailable');
+    if (!id && harness !== 'codex') return uiText('沿用 CLI 设置','Uses CLI settings');
+    if (!CognixModelCapabilities.verifiedVersions[harness]?.includes(installed.version))
+      return uiText('当前 CLI 版本无法在此调整','Adjusting effort is unavailable for this CLI version');
+    if (!id && !native) return uiText('正在读取 CLI 模型设置…','Reading CLI model settings…');
+    if (!id && native.status==='cli') return uiText('沿用 CLI 设置 · 自定义连接','Uses CLI settings · custom connection');
+    if (!info && !id && (native.status==='unavailable' || !model)) return uiText('无法检测 CLI 模型档位','Could not detect CLI model levels');
+    if (info?.reasoningLevels?.length) return uiText('当前 CLI 或协议不支持已声明的档位','The CLI or protocol does not support the declared levels');
+    if (Array.isArray(info?.reasoningLevels)) return uiText('当前模型没有可调档位','This model has no adjustable levels');
+    return uiText('模型未声明可用档位','The model has no declared reasoning levels');
+  }
+  function update(harness,id,model,preferred='',connection,loading=false) {
+    const installed=availability.get(harness);
+    if (!id && harness==='codex' && context && api?.codexModelSettings &&
+        CognixModelCapabilities.verifiedVersions.codex.includes(installed?.version) && native===undefined) {
+      native=null;
+      const reading=api.codexModelSettings(context).catch(() => ({status:'unavailable'}));
+      pending=reading;
+      reading.then(value => {
+        if (reading!==pending) return;
+        native=value;
+        if (container.isConnected) refresh?.();
+      });
+    }
+    const nativeRoute=!id && harness==='codex' ? native : undefined;
+    const {row,info,levels,resolved}=modelDetails(harness,id,model,nativeRoute,connection);
     const next=JSON.stringify([harness,id,row?.revision,model]);
-    const keep=next===target ? input.value || pending : preferred;
+    if (next!==target) effort=preferred;
     target=next;
-    pending=availability.has(harness) ? '' : keep;
-    refresh=()=>update(harness,id,model);
-    input.replaceChildren(optionFor('',uiText('沿用智能体默认值','Harness default')),...levels.map(x=>optionFor(x,captions[x])));
-    input.value=levels.includes(keep) ? keep : '';
-    field.hidden=input.disabled=!levels.length;
+    refresh=()=>update(harness,id,model,preferred,connection,loading);
+    const defaultEffort=nativeRoute?.effort || info?.defaultReasoningEffort;
+    const defaultLabel=uiText('沿用智能体默认值','Harness default');
+    const inherited=defaultEffort && captions[defaultEffort];
+    const placeholder=uiText('沿用 CLI 默认模型','Use CLI default model');
+    if (nativeInput) nativeInput.placeholder=nativeRoute?.model ? placeholder+' · '+nativeRoute.model : placeholder;
+    if (levels.length || (installed && (id || harness!=='codex' || nativeRoute))) {
+      if (!levels.includes(effort)) effort='';
+    }
+    input.replaceChildren(optionFor('',inherited ? defaultLabel+' · '+inherited : defaultLabel),...levels.map(x=>optionFor(x,captions[x])));
+    input.value=levels.includes(effort) ? effort : '';
+    input.hidden=!levels.length;
+    input.disabled=input.hidden || locked;
+    status.hidden=!input.hidden;
+    status.textContent=status.hidden ? '' : [!id && inherited && defaultLabel+' · '+inherited,
+      reason(harness,id,model || nativeRoute?.model,row,info,installed,nativeRoute,loading)].filter(Boolean).join(' · ');
+    alias.textContent=!id && model && resolved!==model ? uiText('CLI 模型','CLI model')+' · '+resolved : '';
+    alias.hidden=!alias.textContent;
     limits.textContent=[
       info?.maxInputTokens && uiText('输入上限','Input limit')+' '+info.maxInputTokens.toLocaleString(),
       info?.contextWindow && uiText('上下文窗口','Context window')+' '+info.contextWindow.toLocaleString(),
     ].filter(Boolean).join(' · ');
     limits.hidden=!limits.textContent;
     if (!limits.hidden) limits.textContent+=' (tokens)';
-    container.hidden=field.hidden && limits.hidden;
-    return input.value;
+    current={model, resolved};
   }
-  container.addEventListener('cognix:harness-catalog',()=>refresh?.());
-  return {container,update,input};
+  input.onchange=()=>{effort=input.value;};
+  container.addEventListener('cognix:harness-catalog',()=>{native=pending=undefined;refresh?.();});
+  return {container,update,input,
+    selection:() => ({model:input.value ? current.resolved : current.model,reasoningEffort:effort || ''}),
+    settled:() => pending,
+    sameNativeModel(first,second) {
+      const resolve=value => modelDetails('codex','',value,native).resolved;
+      return Boolean(native && resolve(first) && resolve(first)===resolve(second));
+    },
+    lock(value) {locked=value;input.disabled=input.hidden || locked;}};
 }
 
 function connectionModelLabel(row, model) {
@@ -275,8 +335,10 @@ function openProviderModel(model, anchor, persist, onSave) {
   form.onsubmit = async event => {
     event.preventDefault();
     if (pending) return;
+    const reasoningLevels=checkboxes.filter(field => field.checked).map(field => field.value);
     const next = {id:model.id,name:alias.value.trim(),
-      reasoningLevels:checkboxes.filter(field => field.checked).map(field => field.value)};
+      ...(reasoningLevels.length || model.reasoningLevels?.length===0 ? {reasoningLevels} : {}),
+      ...(reasoningLevels.includes(model.defaultReasoningEffort) && {defaultReasoningEffort:model.defaultReasoningEffort})};
     for (const [key,field] of numbers) if (field.value) next[key] = field.valueAsNumber;
     for (const [key,field] of capabilities) if (field.value) next[key] = field.value === 'yes';
     pending = closeButton.disabled = cancel.disabled = save.disabled = true;

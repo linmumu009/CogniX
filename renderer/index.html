@@ -124,14 +124,12 @@
   <div id="layout" inert aria-busy="true">
     <aside id="sidebar" aria-label="对话导航">
       <div class="brand"><span class="brand-logo" data-icon="brand"></span><span>Cogni<span class="brand-x">X</span></span></div>
-      <div id="sceneNav" role="group" aria-label="开始新的场景">
-        <button data-scene="chat" title="Chat · 开始日常对话">Chat</button>
-        <button data-scene="work" title="Work · 在项目与 Space 中工作">Work</button>
-        <button data-scene="codex" title="Codex · 在工作目录中处理代码">Codex</button>
-      </div>
       <div class="sidebar-actions">
         <div class="sidebar-set">
-          <button class="new-chat" id="newChat" aria-keyshortcuts="Control+Shift+O"><i data-icon="square-plus"></i><span>新建对话</span></button>
+          <div class="new-chat-split">
+            <button type="button" class="new-chat" id="newChat" aria-keyshortcuts="Control+Shift+O"><i data-icon="square-plus" aria-hidden="true"></i><span>新建对话</span></button>
+            <button type="button" id="newChatPresets" aria-label="新建对话选项" title="新建对话选项" aria-haspopup="menu" aria-expanded="false" aria-controls="workspaceMenu"><i data-icon="chevron-down" aria-hidden="true"></i></button>
+          </div>
           <button class="nav-action" id="searchChats"><i data-icon="search"></i><span>搜索对话</span><kbd id="keyHint">Ctrl K</kbd></button>
           <button class="nav-action" id="newTemporaryChat" aria-haspopup="dialog"><i data-icon="incognito"></i><span>临时聊天</span></button>
           <button type="button" id="toggleSidebarTools" aria-label="更多侧栏入口" title="更多侧栏入口" aria-controls="extraSidebarTools" aria-expanded="false"><i data-icon="chevron-down" aria-hidden="true"></i></button>
@@ -144,7 +142,7 @@
           </div>
         </div>
       </div>
-      <div id="historyHeading" class="history-heading">历史对话</div>
+      <div id="historyHeading" class="history-heading">对话</div>
       <nav id="sessions" aria-labelledby="historyHeading"></nav>
       <div class="sidebar-tools">
         <button class="nav-action" id="openProjects" aria-haspopup="dialog" title="管理项目与 Space"><i data-icon="folder"></i><span id="currentProjectLabel">项目与 Space</span></button>

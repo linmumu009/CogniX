@@ -29,6 +29,7 @@ body {overflow: hidden}
   --type-caption: .857rem;
   --type-control: .929rem;
   --type-heading: 1.143rem;
+  --dialog-gutter: 16px;
   --icon-size: 16px;
   --work-content-width: 780px;
   --work-gutter: 32px;
@@ -120,11 +121,12 @@ body {overflow: hidden}
   scrollbar-width: thin;
   scrollbar-color: var(--line) transparent;
 }
+#layout.sidebar-mobile #sidebarShade {background: var(--work-backdrop)}
 #sidebar .brand {
   gap: 9px;
   padding: 3px 7px 13px;
-  font-size: 16px;
-  font-weight: 670;
+  font-size: var(--type-heading);
+  font-weight: 650;
   letter-spacing: -.035em;
 }
 .brand-x {color: inherit}
@@ -136,25 +138,36 @@ body {overflow: hidden}
 }
 .brand-logo {width: 27px; height: 27px; border-radius: 8px}
 .brand-logo svg {width: 18px; height: 18px; transform: none}
-#sceneNav {
-  flex: none;
-  gap: 2px;
-  margin: 0 3px 12px;
-  padding: 3px;
-  border: 1px solid var(--work-sidebar-line);
-  background: var(--work-quiet);
-}
-#sceneNav button {padding: var(--space-1) 2px; color: var(--side-text)}
-#sceneNav button:hover {background: var(--work-hover); color: var(--side-text)}
-#sceneNav button[aria-pressed=true] {
+#sidebar :is(.new-chat,.nav-action,.session-menu,#newChatPresets):active {background: var(--work-pressed)}
+.sidebar-actions {flex: none; padding: 2px}
+.new-chat-split {
+  display: grid;
+  grid-template-columns: minmax(0,1fr) auto;
+  margin-block-end: var(--space-1);
+  border-radius: var(--control-radius);
   background: var(--work-selected);
   color: var(--side-text);
-  font-weight: 650;
-  box-shadow: inset 0 -2px var(--teal);
 }
-/* A press is momentary. A selected control keeps its marker when the pointer moves away. */
-#sceneNav button:active, #sidebar :is(.new-chat,.nav-action,.session-menu):active {background: var(--work-pressed)}
-.sidebar-actions {flex: none; padding: 2px}
+#sidebar .new-chat-split .new-chat {
+  min-width: 0;
+  margin: 0;
+  border-start-end-radius: 0;
+  border-end-end-radius: 0;
+  font-weight: 600;
+}
+.new-chat-split .new-chat span {min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap}
+#newChatPresets {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  padding: 0;
+  border-inline-start: 1px solid var(--work-sidebar-line);
+  border-start-end-radius: var(--control-radius);
+  border-end-end-radius: var(--control-radius);
+}
+#newChatPresets svg {width: var(--icon-size); height: var(--icon-size)}
+#newChatPresets:is(:hover,[aria-expanded=true]) {background: var(--work-hover)}
+:root[data-high-contrast=true] .new-chat-split {outline: 1px solid var(--side-text); outline-offset: -1px}
 #toggleSidebarTools {
   display: grid;
   place-items: center;
@@ -192,8 +205,8 @@ body {overflow: hidden}
 #sidebar .history-heading {
   margin: 15px 8px 5px;
   color: var(--side-text);
-  letter-spacing: .028em;
-  font-weight: 650;
+  letter-spacing: normal;
+  font-weight: 600;
 }
 #sessions {
   padding: 3px;
@@ -508,6 +521,7 @@ svg.cognix-icon {width: var(--icon-size); height: var(--icon-size); flex: none}
   color: var(--ink);
   border-color: var(--line);
   border-radius: var(--panel-radius);
+  max-width: calc(100% - 2 * var(--dialog-gutter));
   background: var(--work-raised);
   box-shadow: var(--work-dialog-shadow);
   scrollbar-width: thin;
@@ -515,7 +529,7 @@ svg.cognix-icon {width: var(--icon-size); height: var(--icon-size); flex: none}
 }
 dialog::backdrop {background: var(--work-backdrop)}
 .modal-head {padding: var(--space-3) 16px}
-.modal-head h2 {font-size: var(--type-heading)}
+.modal-head h2 {font-size: var(--type-heading); font-weight: 600}
 :root :is(.modal-input,.preference-select) {
   border-color: var(--work-field-line);
   border-radius: var(--control-radius);
@@ -600,12 +614,12 @@ button.provider-row[aria-pressed=true] {box-shadow: inset 3px 0 var(--teal)}
 }
 :root .nav-arrows .icon-btn:disabled {background: transparent}
 :root[data-reduced-motion=false]:not([data-high-contrast=true]) :is(.icon-btn,.tool-pill,.nav-action,.dialog-btn,.preference-nav-item,.modal-input,
-  .preference-select,.compose-context-action,button.provider-row,#sceneNav button,#send) {
+  .preference-select,.compose-context-action,button.provider-row,#newChatPresets,#send) {
   transition: background-color 120ms ease-out, border-color 120ms ease-out, color 120ms ease-out;
 }
 
 @media (max-width: 850px) {
-  :root {--work-gutter: 20px}
+  :root {--work-gutter: 20px; --dialog-gutter: 12px}
   #sidebar {width: 220px}
 }
 @media (max-width: 680px) {

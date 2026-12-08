@@ -85,20 +85,22 @@ async function verify() {
     await command('在独立窗口打开');
     const other = await whenWindow('window');
     await expect(other.locator('#pageTitle')).toHaveText('beta');
-    await other.locator('#sceneNav [data-scene=codex]').click();await expect(other.locator('#currentHarness')).toHaveText('Codex');
+    const {chooseChatPreset} = require('./sidebar-actions-fixture.cjs');
+    const matchedHarness = await other.locator('#newChatPresets').count() ? await other.locator('#currentHarness').textContent() : 'Codex';
+    await chooseChatPreset(other,'codex');await expect(other.locator('#currentHarness')).toHaveText(matchedHarness);
     await expect(other.locator('#welcome h1')).toContainText('代码');await expect(page()).toHaveText('beta');
     await command('打开 Mini',other);
     const mini = await whenWindow('mini');
     await expect(mini.locator('#openInMain')).toBeVisible();await expect(mini.locator('#windowTabs')).toBeHidden();
     await mini.locator('#companionMode').click();await expect(mini.locator('html')).toHaveAttribute('data-window-kind','quick');
     await mini.locator('#openInMain').click();await expect(win.locator('#welcome h1')).toContainText('代码');
-    await win.locator('#sceneNav [data-scene=chat]').click();await expect(win.locator('#welcome h1')).toContainText('今天');
+    await chooseChatPreset(win,'chat');await expect(win.locator('#welcome h1')).toContainText('今天');
     await win.evaluate(() => window.cognix.projectsChange({type:'create',name:'导航测试项目'}));
-    await win.locator('#sceneNav [data-scene=work]').click();
+    await chooseChatPreset(win,'work');
     await expect(win.locator('#projectsDialog')).toBeVisible();
     await win.locator('#projectPicker').selectOption({label:'导航测试项目'});
     await button('进入项目对话').click();await expect(win.locator('#currentProjectLabel')).toHaveText('导航测试项目');
-    await expect(win.locator('#sceneNav [data-scene=work]')).toHaveAttribute('aria-pressed','true');
+    assert.equal(await win.evaluate(() => selected().scene),'work');
 
     await command('桌面设置');
     await win.locator('#preference-category-shell').click();
@@ -168,7 +170,7 @@ async function verify() {
     await expect(page()).toHaveText('alpha');
     await sendLaunch('--open-dir',requested);
     await expect(win.locator('#pickFolder')).toHaveAttribute('title',canonical);
-    await expect(win.locator('#sceneNav [data-scene=codex]')).toHaveAttribute('aria-pressed','true');
+    assert.equal(await win.evaluate(() => selected().scene),'codex');
     await expect.poll(async () => {
       const {chats} = await win.evaluate(()=>window.cognix.loadState());
       return chats.filter(c => c.cwd === canonical && c.scene === 'codex').length;

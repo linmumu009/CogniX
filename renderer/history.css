@@ -189,7 +189,7 @@
   border-bottom:2px solid var(--teal);
   border-radius:2px;
 }
-#sidebar :is(.new-chat,.nav-action,.history-select,.history-settings,.history-group-filter,
+#sidebar :is(.new-chat,#newChatPresets,.nav-action,.history-select,.history-settings,.history-group-filter,
   .history-disclosure,.history-add-project,.history-more,.session-open,.session-menu):focus-visible {outline-offset:-2px}
 :root[data-high-contrast=true] #sidebar .history-group > .history-section-heading > button {color:var(--side-text)}
 :root[data-high-contrast=true] #sidebar :is(.session-row.selected,.history-disclosure[data-drop-ready])::before {

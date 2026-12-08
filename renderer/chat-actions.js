@@ -106,7 +106,6 @@ window.CognixChatActions = (() => {
   }
 
   function commands(chat,query) {
-    const scene = chat.scene || (chat.projectId ? 'work' : 'chat');
     const rows = [];
     const add = (name,label,action) => rows.push({name,label,action});
     if (historyOn()) {
@@ -115,22 +114,20 @@ window.CognixChatActions = (() => {
       add('remote',t('远程运行与按对话同步','Remote runs and chat sync'),() => window.CognixRemote.open());
       if (chat.messages.length) add('share',t('预览并分享当前分支','Preview and share current branch'),
         () => window.CognixCollaboration.share({kind:'chat',id:chat.id}));
-    }
-    add('temporary',t('临时聊天','Temporary Chat'),() => window.CognixTemporary.open());
-    if (scene === 'chat' && chat.harness === 'codex' && historyOn() && !activeIn(chat.id))
-      add('web',t('本轮网页工具','Web tools for this turn'),() => $('researchOptions').click());
-    if (scene === 'work' && historyOn()) {
       add('projects',t('项目与 Space','Projects and Space'),() => openProjects());
       if (chat.projectId) add('context',t('选择本轮项目上下文','Choose project context for this turn'),() => $('pickProjectContext').click());
       add('schedule',t('计划任务','Schedules'),() => window.CognixSchedules.open());
-    }
-    if (scene === 'codex' && historyOn())
       add('workspace',t('打开代码工作区','Open code workspace'),() => window.CognixWorkspace.open());
-    const folder = $('pickFolder');
-    if (historyOn() && !folder.disabled && folder.getClientRects().length)
-      add('folder',t('选择工作目录','Choose working folder'),() => {folder.focus();folder.click();});
-    if (historyOn() && CognixTasks.supportsGoals(chat))
-      add('goal',t('管理 Qwen 持续目标','Manage Qwen persistent goals'),() => CognixTasks.openGoal(chat));
+      const web = $('researchOptions');
+      if (chat.harness === 'codex' && !activeIn(chat.id) && !web.disabled)
+        add('web',t('本轮网页工具','Web tools for this turn'),() => web.click());
+      const folder = $('pickFolder');
+      if (!folder.disabled && folder.getClientRects().length)
+        add('folder',t('选择工作目录','Choose working folder'),() => {folder.focus();folder.click();});
+      if (CognixTasks.supportsGoals(chat))
+        add('goal',t('管理 Qwen 持续目标','Manage Qwen persistent goals'),() => CognixTasks.openGoal(chat));
+    }
+    add('temporary',t('临时聊天','Temporary Chat'),() => window.CognixTemporary.open());
     const needle = query.toLocaleLowerCase();
     return rows.filter(row => row.name.includes(needle) || row.label.toLocaleLowerCase().includes(needle))
       .map(row => ({...row,label:'/'+row.name+' · '+row.label}));

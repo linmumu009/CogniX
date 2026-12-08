@@ -148,13 +148,13 @@
     }
   }
 
-  function open(anchor,label,entries,{point,returnTo} = {}) {
+  function open(anchor,label,entries,{point,returnTo,matchWidth} = {}) {
     const same = active?.anchor === anchor && !point;
     dismiss(false);
     hideTip();
     if (same || !usable(anchor)) return;
     const panel = menuPanel('workspaceMenu',label);
-    active = {panel,anchor,point,returnTo};
+    active = {panel,anchor,point,returnTo,matchWidth};
     if (anchor.getAttribute('aria-haspopup') === 'menu') anchor.setAttribute('aria-expanded','true');
     build(panel,entries);
     document.body.append(panel);
@@ -166,13 +166,15 @@
   function positionMenus() {
     if (!active) return;
     if (!usable(active.anchor)) {dismiss();return;}
-    const anchorBox = active.anchor.getBoundingClientRect();
+    const alignment = usable(active.matchWidth) ? active.matchWidth : active.anchor;
+    const anchorBox = alignment.getBoundingClientRect();
     const list = active.anchor.closest('#sessions')?.getBoundingClientRect();
     if (!active.point && list && (anchorBox.bottom <= list.top || anchorBox.top >= list.bottom)) {
       dismiss(false);
       return;
     }
     const point = active.point;
+    if (alignment !== active.anchor) active.panel.style.width = Math.min(anchorBox.width,document.documentElement.clientWidth-2*inset)+'px';
     place(active.panel,point ? {left:point.x,right:point.x,top:point.y,bottom:point.y} : anchorBox);
     if (active.child) placeChild();
   }

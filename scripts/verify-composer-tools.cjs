@@ -335,12 +335,13 @@ async function verify() {
 
     await resize(1240,820);
     await secondaryWindows();
-    // Work's non-Codex harness keeps the common browser and history actions.
+    // A non-Codex harness keeps the common browser and history actions.
+    const {chooseChatPreset} = require('./sidebar-actions-fixture.cjs');
     await page.evaluate(() => window.cognix.projectsChange({type:'create',name:'Composer review project'}));
-    await page.locator('#sceneNav [data-scene=work]').click();
+    await chooseChatPreset(page,'work');
     await loc('projectPicker').selectOption({label:'Composer review project'});
     await loc('projectsDialog').getByRole('button',{name:'Open project chat'}).click();
-    await expect(page.locator('#sceneNav [data-scene=work]')).toHaveAttribute('aria-pressed','true');
+    assert.equal(await page.evaluate(() => selected().scene),'work');
     await loc('pickHarness').click();
     await modal().locator('.provider-row').filter({hasText:'Qwen Code'}).click();
     await expect(loc('currentHarness')).toHaveText('Qwen Code');
@@ -353,8 +354,11 @@ async function verify() {
     await loc('closeModal').click();
     await mediaMenu(false);
     await escape(media());
-    await page.locator('#sceneNav [data-scene=codex]').click();
-    await expect(page.locator('#sceneNav [data-scene=codex]')).toHaveAttribute('aria-pressed','true');
+    await chooseChatPreset(page,'codex');
+    assert.equal(await page.evaluate(() => selected().scene),'codex');
+    await expect(loc('currentHarness')).toHaveText('Qwen Code');
+    await loc('pickHarness').click();
+    await modal().locator('.provider-row').filter({hasText:'Codex'}).click();
     await checkTips(false,'codex-en');
     await web().click();
     await expect(loc('researchMode')).toHaveValue('native');

@@ -12,6 +12,11 @@
   const native = () => window.cognix.desktop;
   const t = (text,en) => window.CognixI18n?.t(text,en) ?? text;
   const errorText = error => String(error?.message || error).replace(/^Error invoking remote method '[^']+': (Error: )?/, '');
+  const presets = [
+    {scene:'chat',name:'普通对话',hint:'在无项目状态下开始',icon:'chat'},
+    {scene:'work',name:'项目对话',hint:'选择项目与 Space',icon:'folder'},
+    {scene:'codex',name:'代码任务',hint:'代码与工作目录',icon:'code'},
+  ];
 
   function persistTabs() {
     if (view?.windowKey !== 'main') return;
@@ -189,7 +194,8 @@
     const c = selected();
     fresh({projectId:c?.projectId,cwd:c?.cwd,scene:c?.scene || (c?.projectId ? 'work' : 'chat')},true);
   }
-  function startScene(scene) {
+  function startScene(scene,harness) {
+    if (window.CognixPrivacy?.settings.historyEnabled === false) return window.CognixTemporary.open();
     if (scene === 'work') {
       CognixProjects.open({activeId:selected()?.projectId, onChange:catalog => {state.projectCatalog=catalog; render();},
         onSource:openProjectSource,onSelect:id => {
@@ -197,8 +203,14 @@
           fresh({scene:project ? 'work' : 'chat',projectId:id,cwd:project?.directory});
         }});
     } else if (scene === 'codex') {
-      fresh({scene,harness:'codex',cwd:selected()?.cwd,projectId:selected()?.projectId});
+      fresh({scene,...(harness && {harness}),cwd:selected()?.cwd,projectId:selected()?.projectId});
     } else fresh({scene:'chat'});
+  }
+  function openPresets() {
+    const control = $('newChatPresets');
+    CognixSurfaces.open(control,t('新建对话选项'),presets.map(({scene,name,icon}) => ({
+      id:'newChatPreset-'+scene,label:t(name),icon,action:run(() => startScene(scene)),
+    })),{matchWidth:control.parentElement});
   }
 
   function setKind(kind) {
@@ -323,7 +335,6 @@
       published = c.id;
       native().action({type:'selected',chatId:c.id}).catch(error => notice(errorText(error)));
     }
-    for (const el of $('sceneNav').children) el.setAttribute('aria-pressed',String(el.dataset.scene === scene));
     if (compact()) {document.title = 'CogniX · '+$('companionName').textContent;return;}
     tabs = tabs.filter(item => item.key === current || chat(currentId(item)));
     let item = tab();
@@ -377,14 +388,13 @@
       }
     } else if (route.type === 'directory') fresh({scene:'codex',harness:'codex',cwd:route.cwd});
     else if (route.type === 'new') fresh();
-    else if (route.type === 'scenario') startScene(route.scenario);
+    else if (route.type === 'scenario') startScene(route.scenario,route.scenario === 'codex' ? 'codex' : undefined);
   }
 
   function commands() {
     const items = [
-      ['开始 Chat 对话','日常提问',() => startScene('chat')],
-      ['进入 Work 项目','选择项目与 Space',() => startScene('work')],
-      ['开始 Codex 编码','代码与工作目录',() => startScene('codex')],
+      ['新建对话','Ctrl+Shift+O',newChat],
+      ...presets.map(({scene,name,hint}) => [name,hint,() => startScene(scene)]),
       ['开启旁聊','独立对话与上下文预览',() => window.CognixChatActions.openSideChat(selected())],
       ['新建临时聊天','仅在此窗口保留',() => window.CognixTemporary.open()],
       ['隐私与数据','历史、记忆和备份',() => window.CognixPrivacy.open()],
@@ -409,7 +419,7 @@
       ['隐藏当前窗口','',() => desktopAction('hide',false)],
       ['退出 CogniX','关闭所有窗口',() => desktopAction('quit',false)],
     ];
-    if (!compact()) items.splice(3,0,['新建标签页','Ctrl+T',freshTab],['关闭当前标签页','Ctrl+W',() => closeTab()],
+    if (!compact()) items.splice(1+presets.length,0,['新建标签页','Ctrl+T',freshTab],['关闭当前标签页','Ctrl+W',() => closeTab()],
       view.detachedTab?.key === current ? ['停靠回原窗口',t('返回原标签组','Return to the original tab group'),() => moveTab(current,true)] :
         ['将标签移到独立窗口',t('保留当前对话','Keep the current chat'),() => moveTab(current)]);
     if (historyIndex(-1) >= 0) items.push(['后退','Alt+←',() => travel(-1)]);
@@ -512,7 +522,11 @@
     $('companionMode').onclick = run(() => desktopAction(view.kind === 'mini' ? 'quick' : 'mini'));
     $('companionRecents').onclick = compactRecents;
     $('companionDock').onclick = compactDockMenu;
-    for (const b of $('sceneNav').children) b.onclick = () => startScene(b.dataset.scene);
+    $('newChatPresets').onclick = openPresets;
+    $('newChatPresets').onkeydown = event => {
+      if (event.key !== 'ArrowDown' || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+      event.preventDefault();openPresets();
+    };
     $('tabList').onkeydown = event => {
       if (!event.target.matches('[role=tab]')) return;
       const i = tabs.findIndex(item => item.key === current);

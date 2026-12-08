@@ -95,7 +95,7 @@ async function verify() {
         await process.getBuiltinModule('node:fs/promises').writeFile(filename,image.toPNG());
       },path.join(output,phase+'-'+name+'.png'));
     };
-    const chooseScene = scene => page.locator(`#sceneNav [data-scene=${scene}]`).click();
+    const chooseScene = scene => require('./sidebar-actions-fixture.cjs').chooseChatPreset(page,scene);
     const button = name => page.getByRole('button',{name,exact:true});
     const form = page.locator('#composer');
     const modal = page.locator('#modal');

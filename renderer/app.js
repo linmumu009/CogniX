@@ -271,7 +271,7 @@ function renderSidebar() {
   const current = selected(), project = projectFor(current);
   $('currentProjectLabel').textContent = project ? project.name : uiText('项目与 Space');
   $('openProjects').title = project ? '管理或切换项目 · '+project.name : uiText('管理或切换项目');
-  $('historyHeading').textContent = project ? uiText('项目内对话') : uiText('普通对话');
+  $('historyHeading').textContent = uiText('对话','Conversations');
   if (current) window.CognixHistory.renderList(current);
 }
 // Restore the focused reply or action after a stream update or a peer save.

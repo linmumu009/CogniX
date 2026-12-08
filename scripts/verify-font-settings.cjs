@@ -71,7 +71,7 @@ async function renderedFonts(page,selectors) {
   } finally {await session.detach();}
 }
 
-const homeSelectors = {heading:'#welcome h1',sidebar:'#newChat span',search:'#searchChats span',scene:'#sceneNav [data-scene="chat"]'};
+const homeSelectors = {heading:'#welcome h1',sidebar:'#newChat span',search:'#searchChats span',history:'#historyHeading'};
 
 async function captureHome(page,mode) {
   if (mode === 'narrow-dark-en') await page.locator('#toggleSidebar').click();

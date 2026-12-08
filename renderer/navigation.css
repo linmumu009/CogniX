@@ -1,6 +1,3 @@
-#sceneNav {display:flex;gap:3px;margin:0 1px 13px;padding:3px;background:#102e28;border-radius:9px}
-#sceneNav button {flex:1;min-width:0;padding:5px 0;color:#bbd3c4;border-radius:6px;font-size:12px}
-#sceneNav button:hover,#sceneNav button[aria-pressed=true] {background:#345747;color:#fff}
 #sidebar .brand {padding-bottom:17px}
 #windowTabs {display:flex;align-items:center;gap:3px;min-height:37px;padding:3px 14px 0;background:#eaf0e7;border-bottom:1px solid #dbe3d7}
 #tabList {display:flex;align-self:stretch;align-items:stretch;overflow-x:auto;scrollbar-width:thin;min-width:0}
@@ -50,8 +47,7 @@ html[data-window-kind=mini] .modal-head {padding:6px 10px}html[data-window-kind=
 @media (max-height:680px) {
   #sidebar {padding-block:12px 8px}
   #sidebar .brand {padding-block:0 8px}
-  #sceneNav {margin-bottom:6px}
-  #sidebar .nav-action,#sidebar .new-chat {min-height:34px}
+  #sidebar :is(.nav-action,.new-chat,#newChatPresets) {min-height:34px}
   #sidebar .history-heading {margin-top:13px}
   #sidebar .sidebar-footer {margin-top:6px;padding-top:5px}
   #sessions {flex:1 0 80px}

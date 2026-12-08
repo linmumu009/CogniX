@@ -84,9 +84,7 @@ async function verify() {
       assert.equal(scroll,0,name+': the initial viewport does not need to scroll');
     }
     const selectScene = async scene => {
-      const button = page.locator('#sceneNav [data-scene='+scene+']');
-      await button.focus();
-      await page.keyboard.press('Enter');
+      await require('./sidebar-actions-fixture.cjs').chooseChatPreset(page,scene,{keyboard:true});
     };
     await expect(page.locator('#layout')).not.toHaveAttribute('inert');
     await resize(1240,820);
@@ -128,7 +126,7 @@ async function verify() {
     await expect(heading).toHaveText('接下来要推进什么？');
     const projectContext = page.locator(baseline ? '#welcomeContext' : '#composerProject');
     await expect(projectContext).toContainText('示例项目 · 交付计划');
-    await expect(page.locator('#sceneNav [data-scene=work]')).toHaveAttribute('aria-pressed','true');
+    assert.equal(await page.evaluate(() => selected().scene),'work');
     await projectContext.press('Enter');
     await expect(page.locator('#projectsDialog')).toBeVisible();
     await page.keyboard.press('Escape');
@@ -161,7 +159,7 @@ async function verify() {
     await selectScene('codex');
     await expect(heading).toHaveText('要处理哪个代码问题？');
     await expect(page.locator(baseline ? '#welcomeContext' : '#folderName')).toContainText('sample-workspace');
-    await expect(page.locator('#sceneNav [data-scene=codex]')).toHaveAttribute('aria-pressed','true');
+    assert.equal(await page.evaluate(() => selected().scene),'codex');
     await expect(page.getByRole('button',{name:'设计测试',exact:true})).toBeVisible();
     await prompt.blur();
     await measureHome('codex-home');

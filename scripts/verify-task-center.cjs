@@ -102,7 +102,7 @@ async function verify() {
 
 async function verifyV17({page,task,schedules,btn,field,viewport,shot,modelCall,errors}) {
   const taskFilter = name => task().locator('.task-filter[data-filter='+name+']');
-  const next = () => schedules().locator('.schedule-next');
+  const next = () => schedules().locator('.schedule-next').filter({hasText:'下次执行'});
   const history = () => schedules().locator('.schedule-history');
   const edit = () => btn('编辑',schedules());
   await expect(next()).toContainText('09:30');
@@ -169,7 +169,7 @@ async function verifyV17({page,task,schedules,btn,field,viewport,shot,modelCall,
   await expect(row).toBeFocused();
   await expect(taskFilter('waiting')).toHaveAttribute('aria-pressed','true');
   await row.press('Enter');
-  await btn('拒绝本次',task()).press('Enter');
+  await btn('允许本次',task()).press('Enter');
   await expect(task().locator('.task-meta')).toHaveAttribute('data-state','done',wait);
   await viewport('dark','extra-large',740,610);
   await btn('返回任务列表',task()).press('Enter');

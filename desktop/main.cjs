@@ -695,10 +695,11 @@ function installHandlers() {
     let initialReplyId;
     const starting = (async () => {
       const chat = (await shared.read()).chats.find(item => item.id === request.chatId);
+      const lease = shared.leases.get(request.chatId);
       initialReplyId = chat?.messages.find(m => m.pendingRunId === request.runId && m.status === 'pending')?.id;
       if (request.harness === 'stepcode') {
         if (!initialReplyId) throw new Error('未找到需要运行的 Step Code 回答。');
-        stepInputs = new StepInputs(shared,request,shared.leases.get(request.chatId),initialReplyId);
+        stepInputs = new StepInputs(shared,request,lease,initialReplyId);
       }
       const cwd = await projects.runDirectory(chat?.sideChat ? chat : request, workspace);
       extensions.checkStart(request,cwd);
@@ -747,6 +748,7 @@ function installHandlers() {
         }
         else if (['done','error','cancelled'].includes(event.type)) terminal ??= event;
         else {
+          if (event.type === 'capabilities' && event.desktopQueue === true && lease) lease.desktopQueue = true;
           if (event.type === 'delta') outputs.append(event.text);
           emit(event);
           if (event.type === 'request') void notify(event.kind === 'question' ? 'question' : 'approval').catch(() => {});
@@ -783,7 +785,8 @@ function installHandlers() {
           await reviews.finish(review,[],'cancelled').catch(() => {});
           emit({type:'cancelled'});return;
         }
-        child = launchTurn({...paths,loadImage:image => state.loadImage(image)}, request, cwd, receive, connection);
+        child = launchTurn({...paths,loadImage:image => state.loadImage(image),
+          onTransportReady:() => receive({type:'capabilities',desktopQueue:true})},request,cwd,receive,connection);
       }
       catch (error) {
         outputs.stopWatching();
@@ -808,16 +811,16 @@ function installHandlers() {
         if (stepInputs?.lease.nativeQueue) {
           stepInputs.check(action.replyId);
           if (['steer','follow_up'].includes(action.type)) return stepInputs.submit(action,op => turn.control(op));
-        } else if (action.type === 'respond') {
-          if (stepInputs) stepInputs.check(action.replyId);
-          else if (action.replyId !== initialReplyId || !initialReplyId)
-            throw new Error('此请求已过期或不支持所选操作。');
-        } else if (action.type === 'follow_up' || action.images?.length)
-          throw new Error('当前运行不支持此原生输入。');
+        } else {
+          if (action.replyId !== initialReplyId || !initialReplyId) throw new Error('此操作所属的回答已结束，请打开当前回答。');
+          if (action.type === 'follow_up' || action.images?.length) throw new Error('当前运行不支持此原生输入。');
+        }
         await turn.control(action);
         if (action.type === 'steer') emit({type:'steered',text:action.text});
       }, checkTarget(replyId) {
-        if (replyId && stepInputs?.lease.nativeQueue) stepInputs.check(replyId);
+        if (!replyId) return;
+        if (stepInputs?.lease.nativeQueue) stepInputs.check(replyId);
+        else if (initialReplyId && replyId !== initialReplyId) throw new Error('此操作所属的回答已结束，请打开当前回答。');
       }, async stop() {
       cancelled = true;
       const turn = await starting;

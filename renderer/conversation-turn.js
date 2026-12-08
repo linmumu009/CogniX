@@ -10,13 +10,15 @@ const CognixConversationTurn = (() => {
   const waiting = reply => pending(reply) ? entries(reply).filter(item => item.status === 'waiting') : [];
   const status = reply => waiting(reply).length ? 'waiting' : reply?.status;
   const activeReply = chat => chat?.messages.findLast(message => message.role === 'assistant' && pending(message));
+  const hasQueuedInput = reply => Boolean(reply?.queuedFollowup || reply?.queuedSteer);
+  const recoverable = reply => terminal.has(reply?.status) && hasQueuedInput(reply);
 
   function finish(reply,event,sessionId,at) {
     if (!pending(reply) || !terminal.has(event.type)) return false;
     reply.status = event.type;
     if (at !== undefined) reply.finishedAt = at;
     delete reply.pendingRunId; delete reply.runApprovalMode;
-    delete reply.canSteer; delete reply.canFollowUp; delete reply.nativeQueue; delete reply.controlImages;
+    delete reply.canSteer; delete reply.canFollowUp; delete reply.nativeQueue; delete reply.controlImages; delete reply.desktopQueue;
     if (event.type === 'done' || event.sessionResumable === true) {
       if (event.sessionId || sessionId) reply.sessionId = event.sessionId || sessionId;
     } else delete reply.sessionId;
@@ -159,7 +161,7 @@ const CognixConversationTurn = (() => {
     const reply = {id:event.replyId,parentId:question.id,role:'assistant',text:'',note:'',status:'pending',
       pendingRunId:current.id,startedAt:at,timeline:[],citationScheme:1};
     for (const key of ['harness','providerId','providerName','providerRevision','model','reasoningEffort','taskWorkspace',
-      'browserToolRegistered','canSteer','nativeQueue','canFollowUp','controlImages','runApprovalMode']) {
+      'browserToolRegistered','canSteer','nativeQueue','canFollowUp','controlImages','desktopQueue','runApprovalMode']) {
       if (Object.hasOwn(previous,key)) reply[key] = previous[key];
     }
     if (previous.research?.mode) reply.research = {mode:previous.research.mode,actions:[]};
@@ -200,11 +202,12 @@ const CognixConversationTurn = (() => {
     if (event.type === 'delta') {reply.text += event.text; reply.note = '';}
     if (event.type === 'status') reply.note = event.text;
     if (event.type === 'capabilities') {
-      reply.canSteer = event.steer === true;
+      if (typeof event.steer === 'boolean') reply.canSteer = event.steer;
+      if (typeof event.desktopQueue === 'boolean') reply.desktopQueue = event.desktopQueue;
       if (typeof event.nativeQueue === 'boolean') {
         reply.nativeQueue = event.nativeQueue; reply.canFollowUp = event.followUp === true; reply.controlImages = event.controlImages === true;
       }
-      return {reply,activity:true};
+      return {reply,activity:true,saveNow:event.desktopQueue === true};
     }
     const activity = record(reply,event,at);
     if (!activity && ['request','requestResolved'].includes(event.type)) return;
@@ -213,7 +216,7 @@ const CognixConversationTurn = (() => {
 
   function interrupt(reply,note) {return finish(reply,{type:'cancelled',message:note});}
 
-  return {apply,interrupt,entries,waiting,status,activeReply,webAddress};
+  return {apply,interrupt,entries,waiting,status,activeReply,hasQueuedInput,recoverable,webAddress};
 })();
 
 if (typeof module !== 'undefined') module.exports = CognixConversationTurn;

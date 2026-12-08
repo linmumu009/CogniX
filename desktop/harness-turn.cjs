@@ -100,6 +100,7 @@ function beginTurn({adapter,paths,request,cwd,emit,provider,currentHarnessVersio
       await prepareTurn(turn,currentHarnessVersion,prepareImageDirectory);
       turn.signal.throwIfAborted();
       transport = adapter.start(turn);
+      paths.onTransportReady?.();
       await transport.closed;
     } catch (error) {
       turn.emit(turn.signal.aborted ? {type:'cancelled'} : {type:'error',message:error.message});

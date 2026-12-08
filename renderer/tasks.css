@@ -12,6 +12,10 @@
 #turnControls {display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 #turnControls button {margin-bottom:3px}
 #turnControls button:disabled {opacity:.5;cursor:default}
+#turnProgress {display:inline-flex;align-items:center;gap:6px}
+#turnProgress::before {content:'';width:6px;height:6px;border-radius:50%;background:currentColor;flex:none}
+:root #turnProgress[data-state=waiting] {color:var(--warning-fg,#774f15)}
+:root #turnProgress[data-state=error] {color:var(--danger-fg)}
 .needs-response {color:#80541f}
 .task-toolbar {display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin:0 0 12px}
 .task-filters {display:flex;flex-wrap:wrap;gap:4px}

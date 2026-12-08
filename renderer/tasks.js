@@ -10,7 +10,7 @@ const CognixTasks = (() => {
   const editorValues = new Map();
   const submittedResponses = new WeakMap();
   const agentIcons = ['agent-beacon','agent-orbit','agent-signal','agent-lens','agent-sail','agent-link'];
-  const {entries,waiting,status:visibleState} = CognixConversationTurn;
+  const {entries,waiting,status:visibleState,hasQueuedInput,recoverable} = CognixConversationTurn;
   const responseKey = (reply,item) => 'request:'+reply.id+':'+item.requestId;
   function responseState(reply,item) {
     if (submittedResponses.get(reply)?.has(item.requestId)) return 'submitted';
@@ -36,7 +36,11 @@ const CognixTasks = (() => {
       }
     } finally {pendingActions.delete(key);syncSend();}
   }
-  const queueReady = (reply,harness) => harness !== 'stepcode' || typeof reply.nativeQueue === 'boolean';
+  function followupMode(reply,harness) {
+    if (reply.nativeQueue) return reply.canFollowUp ? 'native' : '';
+    if (harness === 'stepcode' && reply.nativeQueue !== false) return '';
+    return reply.desktopQueue ? 'desktop' : '';
+  }
   let detail, lastList, layout, goalFor, returnFocus, elapsedTimer;
   let listFilter = 'all', listReturn;
   let summaryPanel, summaryRun;
@@ -68,14 +72,21 @@ const CognixTasks = (() => {
   }
 
   function composer(chat,current) {
-    const reply = current?.reply || chat.messages.find(m => m.id === chat.headId && (m.queuedFollowup || m.queuedSteer));
-    $('turnControls').hidden = !reply;
-    if (!reply) return;
+    const reply = current?.reply || chat.messages.findLast(recoverable);
+    const controls = $('turnControls'), focused = document.activeElement;
+    controls.hidden = !reply;
+    if (!reply) {
+      if (controls.contains(focused)) $('prompt').focus({preventScroll:true});
+      return;
+    }
     const materials=files(chat);
-    const unsupported = materials.length > 0 && !canSendImages(chat,reply,materials);
+    const mode = current && followupMode(reply,reply.harness || chat.harness);
+    const canQueue = !materials.length || (mode === 'desktop' ? canQueueFiles(chat,materials) : canSendImages(chat,reply,materials));
+    const canGuide = !materials.length || canSendImages(chat,reply,materials);
+    const unsupported = (mode || reply.canSteer) && !((mode && canQueue) || (reply.canSteer && canGuide));
     const assistantDraft = window.CognixExtensions.activeAssistant(chat,chat.draft.trim());
     const blocked = !current || jobsFor(chat).length || (!chat.draft.trim() && !materials.length) ||
-      unsupported || assistantDraft || pendingActions.has('compose:'+reply.id);
+      assistantDraft || stoppingRuns.has(current?.id) || pendingActions.has('compose:'+reply.id);
     const hint=$('controlMaterialHint');
     hint.hidden=!current || (!unsupported && !assistantDraft);
     if (current && assistantDraft) hint.textContent=uiText('助手任务已保留在草稿中。本轮结束后可确认并发送。',
@@ -83,54 +94,62 @@ const CognixTasks = (() => {
     else if (!hint.hidden) hint.textContent=reply.controlImages ?
       uiText('本轮引导和追问可附上当前模型支持的图片。','Active-turn inputs accept supported images.') :
       uiText('当前运行只支持文字引导或追问。','This run accepts text-only guidance or follow-ups.');
+    const progress = $('turnProgress');
     const count = waiting(reply).length;
-    $('turnProgress').textContent = count ? uiText('待处理')+' · '+count : reply.queuedSteer || reply.queuedFollowup?.mode === 'native' ?
-      uiText('查看排队输入','View queued inputs') : reply.queuedFollowup ? uiText('查看已排队的追问') : uiText('查看运行进度');
-    $('turnProgress').onclick = () => open(chat.id,reply.id);
+    progress.dataset.state = visibleState(reply);
+    progress.textContent = (count ? pendingLabel(count) : status(reply)) + (!count && hasQueuedInput(reply) ?
+      ' · '+(current ? uiText('已排队','Queued') : uiText('取回草稿','Restore to draft')) : '');
+    progress.onclick = () => open(chat.id,reply.id,progress,false,undefined,!current);
     const follow=$('queueFollowup');
-    follow.hidden = !current || !queueReady(reply,reply.harness || chat.harness) || Boolean(reply.queuedFollowup) ||
-      (reply.nativeQueue === true && !reply.canFollowUp);
-    follow.disabled = blocked;
+    follow.hidden = !mode || Boolean(reply.queuedFollowup);
+    follow.disabled = blocked || !canQueue;
     follow.dataset.native=String(Boolean(reply.nativeQueue));
     follow.textContent=reply.nativeQueue ? uiText('原生追问','Native follow-up') : uiText('排入下一轮');
-    follow.title = reply.nativeQueue ? uiText('让 Step Code 在当前工作结束后开始下一轮','Start another Step Code turn after the current work finishes') : uiText('将输入框中的文字排在本轮回复之后');
+    follow.title = reply.nativeQueue ? uiText('让 Step Code 在当前工作结束后开始下一轮','Start another Step Code turn after the current work finishes') :
+      uiText('本轮成功后，将草稿和附件发送为一条新消息','Send the draft and attachments as a new message after this turn succeeds');
     $('steerTurn').hidden = !current || !reply.canSteer;
-    $('steerTurn').disabled = blocked || Boolean(reply.queuedSteer);
+    $('steerTurn').disabled = blocked || !canGuide || Boolean(reply.queuedSteer);
     $('steerTurn').title = uiText('将输入框中的文字发送给正在运行的智能体');
     follow.onclick=() => submitText(chat,current?.id,reply,false);
     $('steerTurn').onclick=() => submitText(chat,current?.id,reply,true);
+    if (focused && (focused===follow || focused===$('steerTurn')) && focused.hidden) progress.focus({preventScroll:true});
   }
 
-  function canSendImages(chat,reply,materials) {
-    return reply.nativeQueue && reply.controlImages && materials.every(f => f.kind === 'image' && !f.unavailable &&
-      (!f.projectContext || f.projectContext.projectId === chat.projectId)) &&
+  function canQueueFiles(chat,materials) {
+    return materials.every(f => !f.unavailable && (!f.projectContext || f.projectContext.projectId === chat.projectId)) &&
       permittedContextFiles(materials,chat).length === materials.length && deliveryFor(chat,materials).allowed;
+  }
+  function canSendImages(chat,reply,materials) {
+    return reply.nativeQueue && reply.controlImages && materials.every(f => f.kind === 'image') && canQueueFiles(chat,materials);
   }
   async function submitText(chat,runId,reply,steer) {
     const raw=chat.draft, text=raw.trim(), materials=files(chat).slice(), native=reply.nativeQueue;
-    if (selected() !== chat || !runId || !queueReady(reply,reply.harness || chat.harness) || activeIn(chat.id)?.reply.id !== reply.id || (!text && !materials.length) ||
-        jobsFor(chat).length || window.CognixExtensions.activeAssistant(chat,text) || (materials.length && !canSendImages(chat,reply,materials))) return;
+    const mode = followupMode(reply,reply.harness || chat.harness);
+    const supported = steer ? reply.canSteer : mode;
+    const allowedFiles = () => !materials.length || (!steer && mode === 'desktop' ?
+      canQueueFiles(chat,materials) : canSendImages(chat,reply,materials));
+    if (selected() !== chat || !runId || !supported || activeIn(chat.id)?.reply.id !== reply.id || (!text && !materials.length) ||
+        stoppingRuns.has(runId) || jobsFor(chat).length || window.CognixExtensions.activeAssistant(chat,text) || !allowedFiles()) return;
     const key = 'compose:'+reply.id;
     if (pendingActions.has(key)) return;
     pendingActions.add(key);syncSend();
     try {
       const sameFiles=verified => CognixStateSync.equal(CognixStateSync.asReferences(materials,verified),
         CognixStateSync.asReferences(files(chat),verified));
-      if (native) {
-        // The new answer may have just been attached to a running Step process.
-        // Its ID must be durable before the host can reserve this input.
+      if (native || !steer) {
+        // Commit the draft and reply ID before the host can reserve this input.
         if (!await save(true)) throw new Error(uiText('未能保存当前轮次。','The current turn could not be saved.'));
         const hashes=await CognixStateSync.acknowledgedDraftImages(materials,files(chat));
         if (activeIn(chat.id)?.reply.id !== reply.id || chat.draft !== raw || !sameFiles(hashes) ||
-            (materials.length && !canSendImages(chat,reply,materials))) {
+            stoppingRuns.has(runId) || !allowedFiles()) {
           throw new Error(uiText('当前轮次或草稿已更改，请检查后重试。','The turn or draft changed. Review it and try again.'));
         }
-        await api.controlRun(runId,{type:steer ? 'steer':'follow_up',replyId:reply.id,text,images:files(chat)});
+        if (native) await api.controlRun(runId,{type:steer ? 'steer':'follow_up',replyId:reply.id,text,images:files(chat)});
+        else await api.queueRun({chatId:chat.id,replyId:reply.id,action:'add',text,draft:{text:raw,files:files(chat)}});
       }
-      else if (steer) await api.controlRun(runId,{type:'steer',replyId:reply.id,text});
-      else await api.queueRun({chatId:chat.id,replyId:reply.id,action:'add',text});
+      else await api.controlRun(runId,{type:'steer',replyId:reply.id,text});
       const verified=await CognixStateSync.acknowledgedDraftImages(materials,files(chat));
-      if (chat.draft === raw && sameFiles(verified)) {
+      if ((native || steer) && chat.draft === raw && sameFiles(verified)) {
         chat.draft = '';pendingFiles.delete(chat.id);
         if (selected() === chat) {$('prompt').value='';sizePrompt();renderFiles();}
       }
@@ -143,6 +162,7 @@ const CognixTasks = (() => {
 
   const findChat = id => state.chats.find(chat => chat.id === id);
   const status = reply => uiText(states[visibleState(reply)] || reply.status);
+  const pendingLabel = count => uiText('{n} 项待处理','{n} pending',{n:count});
   const clock = time => Number.isFinite(time) ? new Date(time).toLocaleString(undefined,{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'}) : '';
   const questionFor = (chat,reply) => chat.messages.find(m => m.id === reply.parentId)?.text || chat.title;
   const kindLabel = item => uiText(labels[item.kind] || '进度');
@@ -433,7 +453,7 @@ const CognixTasks = (() => {
     return found.sort((a,b) => priority(b.reply)-priority(a.reply) || b.reply.startedAt-a.reply.startedAt);
   }
 
-  function open(chatId,replyId,trigger = document.activeElement,showAgents = false,stepId) {
+  function open(chatId,replyId,trigger = document.activeElement,showAgents = false,stepId,restoreInput=false) {
     goalFor=null;
     detail = chatId && replyId ? {chatId,replyId} : null;
     lastList = null;layout = null;
@@ -448,7 +468,8 @@ const CognixTasks = (() => {
     const first = layout?.records.get(stepId)?.row.querySelector('.task-step-head') ||
       layout?.steps.querySelector('.task-step[data-state=waiting] .task-step-head');
     const heading = showAgents && layout?.agentHeading;
-    (heading || first || (detail ? $('closeTasks') : selectedFilter())).focus();
+    (heading || first || (restoreInput && layout?.queueBox.querySelector('[data-restore-input]')) ||
+      (detail ? $('closeTasks') : selectedFilter())).focus();
   }
   const selectedFilter = () => $('taskBody').querySelector('.task-filter[aria-pressed=true]') || $('closeTasks');
   function backToList() {
@@ -534,9 +555,9 @@ const CognixTasks = (() => {
       if (question !== chat.title) text.append(element('small','',question));
       const meta = element('span','task-list-state');
       meta.dataset.state=row.dataset.state;
-      const label = requests ? uiText('{n} 项待处理','{n} pending',{n:requests}) : status(reply);
+      const label = requests ? pendingLabel(requests) : status(reply);
       meta.append(element('span','task-pill',label));
-      if (reply.queuedFollowup || reply.queuedSteer) meta.append(element('small','',uiText('已排队','Queued')));
+      if (hasQueuedInput(reply)) meta.append(element('small','',recoverable(reply) ? uiText('可取回草稿','Draft available') : uiText('已排队','Queued')));
       const context = [provider(reply.harness || chat.harness).name,clock(reply.startedAt)].filter(Boolean).join(' · ');
       text.append(element('small','task-list-context',context));
       row.append(text,meta);
@@ -673,7 +694,7 @@ const CognixTasks = (() => {
     }
     for (const [id,old] of records) if (!retained.has(id)) {old.row.remove();records.delete(id);}
     const queueSignature = JSON.stringify([reply.status,reply.queuedFollowup?.id,queueStatus(reply,reply.queuedFollowup),
-      reply.queuedSteer?.id,queueStatus(reply,reply.queuedSteer),chat.headId === reply.id,Boolean(activeIn(chat.id))]);
+      reply.queuedSteer?.id,queueStatus(reply,reply.queuedSteer),chat.headId === reply.id,Boolean(activeIn(chat.id)),stoppingRuns.has(reply.pendingRunId)]);
     if (queueSignature !== layout.queueSignature) {
       const focused = queueBox.contains(document.activeElement);
       queueBox.replaceChildren();layout.queueSignature=queueSignature;
@@ -816,14 +837,17 @@ const CognixTasks = (() => {
 
   function drawQueue(box,chat,reply) {
     const queued=reply.queuedFollowup;
-    if (reply.status === 'pending') {
+    if (reply.status === 'pending' && reply.pendingRunId) {
       const runId=reply.pendingRunId;
-      box.append(button(uiText('停止生成'),'dialog-btn',() => stopTurn(runId,reply.id)));
+      const stopping=stoppingRuns.has(runId);
+      const stop=button(stopping ? uiText('正在停止…','Stopping…') : uiText('停止生成'),'dialog-btn',() => stopTurn(runId,reply.id));
+      stop.disabled=stopping;box.append(stop);
     }
     if (reply.queuedSteer?.mode === 'native') drawNativeInput(box,chat,reply,reply.queuedSteer,'steer');
     if (!queued) return;
     if (queued.mode === 'native') {drawNativeInput(box,chat,reply,queued,'follow_up');return;}
-    box.append(element('h3','model-heading',uiText('已排队的追问')),element('p','task-queued-text',queued.text));
+    box.append(element('h3','model-heading',uiText('已排队的追问')));
+    drawQueuedContent(box,chat,queued);
     const remove = () => api.queueRun({action:'remove',chatId:chat.id,replyId:reply.id,queueId:queued.id});
     const action = fn => async () => {
       box.inert=true;
@@ -835,20 +859,37 @@ const CognixTasks = (() => {
       box.append(button(uiText('发送排队追问'),'dialog-btn',action(() => startQueuedTurn(chat,reply,message => {
         if (layout) layout.feedback.textContent=message;
       }))));
-    if (reply.status !== 'pending') box.append(button(uiText('复制到草稿'),'dialog-btn',action(async () => {
-      chat.draft = [chat.draft,queued.text].filter(Boolean).join('\n');
-      if (!await save(true)) throw new Error('草稿保存失败。');
-      await remove();$('taskDialog').close();openChat(chat.id);
-    })));
+    if (recoverable(reply)) box.append(restoreControl(() => restoreInput(chat,reply,queued,'follow_up')));
     box.append(button(uiText('移出队列'),'dialog-btn',action(remove)));
+  }
+
+  function drawQueuedContent(target,chat,input) {
+    if (input.text) target.append(element('p','task-queued-text',input.text));
+    for (const file of input.attachments || []) target.append(button(file.name,'library-link',() => showAttachment(file,chat,true)));
+  }
+  function restoreControl(callback) {
+    const control=button(uiText('取回草稿','Restore to draft'),'dialog-btn',callback);
+    control.dataset.restoreInput='';
+    return control;
+  }
+  async function restoreInput(chat,reply,input,mode) {
+    const key='restore:'+input.id;
+    if (pendingActions.has(key)) return;
+    pendingActions.add(key);
+    try {
+      if (!await save(true)) throw new Error(uiText('无法保存当前草稿。','The current draft could not be saved.'));
+      await api.queueRun({action:'restore',chatId:chat.id,replyId:reply.id,mode,queueId:input.id});
+      await queueSync(true);
+      $('taskDialog').close();openChat(chat.id);$('prompt').focus({preventScroll:true});
+    } catch (error) {if (layout) layout.feedback.textContent=error.message;}
+    finally {pendingActions.delete(key);sync();}
   }
 
   const queueStatus=(reply,input) => input && entries(reply).find(item => item.id === 'queue:'+input.id)?.status;
   function drawNativeInput(box,chat,reply,input,mode) {
     const section=element('section','task-native-input');section.dataset.mode=mode;
     section.append(element('h3','model-heading',mode === 'steer' ? uiText('本轮引导','Turn guidance') : uiText('原生追问','Native follow-up')));
-    if (input.text) section.append(element('p','task-queued-text',input.text));
-    for (const file of input.attachments || []) section.append(button(file.name,'library-link',() => showAttachment(file,chat,true)));
+    drawQueuedContent(section,chat,input);
     box.append(section);
     if (reply.status === 'pending' || activeIn(chat.id)) {
       section.append(element('p','modal-note',queueStatus(reply,input) === 'closed' || reply.status !== 'pending' ?
@@ -857,18 +898,17 @@ const CognixTasks = (() => {
       return;
     }
     section.append(element('p','modal-note',uiText('未记录投递。取回草稿后可检查并发送。','No delivery was recorded. Restore the draft to review and send it.')));
-    const action = name => async () => {
+    const remove = async () => {
       if (section.inert) return;section.inert=true;
       try {
         if (!await save(true)) throw new Error(uiText('无法保存当前草稿。','The current draft could not be saved.'));
-        await api.queueRun({action:name,chatId:chat.id,replyId:reply.id,mode,queueId:input.id});
+        await api.queueRun({action:'remove',chatId:chat.id,replyId:reply.id,mode,queueId:input.id});
         await queueSync(true);
-        if (name === 'restore') {$('taskDialog').close();openChat(chat.id);}
       } catch (error) {if (layout) layout.feedback.textContent=error.message;}
       finally {section.inert=false;sync();}
     };
-    section.append(button(uiText('取回草稿','Restore to draft'),'dialog-btn',action('restore')),
-      button(uiText('移除','Remove'),'dialog-btn',action('remove')));
+    section.append(restoreControl(() => restoreInput(chat,reply,input,mode)),
+      button(uiText('移除','Remove'),'dialog-btn',remove));
   }
 
   function wire() {
@@ -900,6 +940,6 @@ const CognixTasks = (() => {
       if (document.activeElement === document.body || $('taskDialog').contains(document.activeElement)) current?.focus({preventScroll:true});
     });
   }
-  return {wire,composer,open,openGoal,sync,syncRequest,clearRequests,waiting,respond,responseState,supportsGoals,goalOperation,renderActivity,renderChanges,subagents};
+  return {wire,composer,open,openGoal,sync,syncRequest,clearRequests,waiting,status,pendingLabel,respond,responseState,supportsGoals,goalOperation,renderActivity,renderChanges,subagents};
 })();
 window.CognixTasks = CognixTasks;

@@ -169,7 +169,11 @@
   color:var(--work-brand-ink);
 }
 #sidebar .session-indicator .session-unread {margin:0}
-#sidebar .session-indicator[data-status=waiting] {color:var(--warning-fg)}
+#sidebar .session-indicator[data-status=waiting] {color:var(--warning-fg,#774f15)}
+#sidebar .session-indicator[data-status=error] {color:var(--danger-fg)}
+#sidebar .session-indicator[data-status=cancelled] {color:var(--muted)}
+#sidebar .session-group-indicator {margin-inline-start:auto;flex:none}
+#sidebar svg.session-group-indicator[data-status=waiting] {width:14px;height:14px;color:var(--warning-fg,#774f15)}
 #sidebar .session-indicator svg {width:14px; height:14px}
 #sidebar .session-spinner {
   box-sizing:border-box;

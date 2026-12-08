@@ -107,9 +107,10 @@ const runRequest = shape({...runFields,...contextFields,chatId:id,sessionId:opti
 const temporaryRequest = shape({...runFields,providerId:nonblank(256),model:nonblank(256)});
 const reserve = shape({runId:id,chatId:id,headId:optional(nullable(id)),queueId:optional(nullable(id))});
 const queueTarget = {chatId:id,replyId:id,mode:optional(oneOf('steer','follow_up'))};
-const queue = either(shape({...queueTarget,action:oneOf('add'),text:nonblank(32000)}),
+const queue = either(shape({...queueTarget,action:oneOf('add'),text:bounded(32000),
+  draft:shape({text:bounded(32000),files:list(record,5)})}),
   shape({...queueTarget,action:oneOf('remove','restore'),queueId:id}));
-const queued = shape({id,text,route:optional(record),mode:optional(oneOf('native')),attachments:images});
+const queued = shape({id,text,route:optional(list(text,7)),mode:optional(oneOf('native')),attachments:optional(list(record,5))});
 const fieldEdit = shape({set:record,unset:list(shortText,256)});
 const edit = {id:nonblank(200),remove:optional(bool),change:optional(nullable(fieldEdit))};
 const messageEdit = shape({...edit,create:optional(shape({id:nonblank(200)}))});
@@ -147,7 +148,7 @@ const nativeInput = {...eventBase,inputId:id,mode:oneOf('steer','follow_up'),ori
 const runEvent = either(delta,terminal,
   shape({...eventBase,type:oneOf('status','steered'),text}),
   shape({...eventBase,type:oneOf('session'),sessionId:id,browserToolRegistered:optional(bool)}),
-  shape({...eventBase,type:oneOf('capabilities'),steer:optional(bool),followUp:optional(bool),controlImages:optional(bool),nativeQueue:optional(bool)}),
+  shape({...eventBase,type:oneOf('capabilities'),steer:optional(bool),followUp:optional(bool),controlImages:optional(bool),nativeQueue:optional(bool),desktopQueue:optional(bool)}),
   shape({...eventBase,type:oneOf('step'),id:nonblank(256),title:text,kind:optional(text),status:optional(text),detail:optional(text),
     reason:optional(text),goalRecorded:optional(bool),agents:optional(list(shape({id:nonblank(256),status:text}),128))}),
   shape({...eventBase,type:oneOf('research'),id:nonblank(256),action:oneOf('unknown','search','open','find'),

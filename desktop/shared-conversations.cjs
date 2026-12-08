@@ -116,12 +116,13 @@ class SharedConversations {
             consumedReceipts.push([lease,inputId]);
           }
         }
-        if (!lease.queueId) continue;
-        const question = chat?.messages.find(m => m.queuedFrom === lease.queueId && m.role === 'user' &&
+        if (!lease.queueId || !lease.desktopQueue) continue;
+        const question = chat?.messages.findLast(m => m.queuedFrom === lease.queueId && m.role === 'user' &&
           m.parentId === lease.headId);
         const parent = chat?.messages.find(m => m.id === lease.headId);
         if (question && parent?.queuedFollowup?.id === lease.queueId &&
-            chat.messages.some(m => m.parentId === question.id && m.pendingRunId === lease.runId)) {
+            chat.messages.some(m => m.parentId === question.id && m.role === 'assistant' &&
+              (m.pendingRunId === lease.runId || (m.id === chat.headId && terminalReplies.has(m.status))))) {
           chat.messages = chat.messages.map(m => {
             if (m !== parent) return m;
             const {queuedFollowup,...saved} = m;
@@ -140,7 +141,7 @@ class SharedConversations {
     });
   }
 
-  queue({chatId,replyId,action,queueId,text,mode},native) {
+  queue({chatId,replyId,action,queueId,text,mode,draft},native) {
     return this.enqueue(async () => {
       const next = structuredClone(this.current);
       const chat = next.chats.find(c => c.id === chatId);
@@ -157,16 +158,23 @@ class SharedConversations {
         if (Boolean(lease.nativeQueue) !== Boolean(native) || (mode === 'steer' && !native))
           throw new Error('当前运行的队列已经变化，请重新打开任务。');
         if (queued) throw new Error('本轮已有同类排队消息。');
-        if (typeof text !== 'string' || (!text.trim() && !native?.images?.length) || text.length > 32000)
+        if (draft && (native || chat.headId !== replyId || lease.desktopQueue !== true ||
+            (chat.draft || '') !== draft.text || draft.text.trim() !== text ||
+            !equal(chat.draftFiles || [],draft.files)))
+          throw new Error('当前轮次或草稿已更改，请检查后重试。');
+        const attachments = native?.images || (draft && chat.draftFiles);
+        if (typeof text !== 'string' || (!text.trim() && !attachments?.length) || text.length > 32000)
           throw new Error('请输入文字或添加图片，文字最多 32000 个字符。');
         reply[field] = {id:randomUUID(),text:text.trim(),route:routeOf(chat),
-          ...(native && {mode:'native'}),...(native?.images?.length && {attachments:native.images})};
+          ...(native && {mode:'native'}),...(attachments?.length && {attachments})};
+        if (draft) {chat.draft = ''; delete chat.draftFiles; delete chat.draftAssistant;}
       } else if (action === 'remove' || action === 'restore') {
         if (!queued || queued.id !== queueId || lease?.queueId === queueId ||
+            (action === 'restore' && (reply.status === 'pending' || this.handoffs.has(queueId))) ||
             (queued.mode === 'native' && lease && !native?.rollback))
           throw new Error('排队消息已变化或正在发送。');
         if (action === 'restore') {
-          const sameDraft = (chat.draft || '') === queued.text && equal(chat.draftFiles || [],queued.attachments || []);
+          const sameDraft = (chat.draft || '').trim() === queued.text && equal(chat.draftFiles || [],queued.attachments || []);
           const files = sameDraft ? chat.draftFiles || [] : [...(chat.draftFiles || []),...(queued.attachments || [])];
           if (files.length > 5) throw new Error('取回后将超过五份附件，请先整理当前草稿。');
           if (!sameDraft) chat.draft = [chat.draft,queued.text].filter(Boolean).join('\n');

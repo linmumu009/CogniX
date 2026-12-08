@@ -285,12 +285,17 @@
     open.append(copy);
     const labels = [];
     const running = CognixConversationTurn.activeReply(chat);
-    const waiting = CognixConversationTurn.status(running) === 'waiting';
-    if (running) {
-      const status = waiting ? uiText('待处理') : uiText('运行中');
-      if (waiting) copy.append(element('small','session-task',status));
-      labels.push(status);
+    const head = running || chat.messages.findLast(m => m.id === chat.headId && m.role === 'assistant');
+    const state = CognixConversationTurn.status(head);
+    const waiting = state === 'waiting';
+    const canRestore = !running && chat.messages.some(CognixConversationTurn.recoverable);
+    if (state) {
+      row.dataset.runState = state;
+      const label = waiting ? CognixTasks.pendingLabel(CognixTasks.waiting(head).length) : CognixTasks.status(head);
+      if (waiting) copy.append(element('small','session-task',label));
+      labels.push(label);
     }
+    if (canRestore) labels.push(uiText('可取回草稿','Draft available'));
     if (chat.pinned) {
       if (projectChild) open.append(CognixIcon('pin'));
       labels.push(uiText('已置顶'));
@@ -334,11 +339,13 @@
       for (const target of $('sessions').querySelectorAll('[data-drop-ready]')) target.removeAttribute('data-drop-ready');
       renderSidebar();
     };
-    if (running || chat.unread) {
+    if (running || chat.unread || canRestore || state === 'error' || state === 'cancelled') {
       const indicator = element('span','session-indicator');
       indicator.setAttribute('aria-hidden','true');
-      indicator.dataset.status = waiting ? 'waiting' : running ? 'running' : 'unread';
-      indicator.append(waiting ? CognixIcon('alert') : element('span',running ? 'session-spinner' : 'session-unread'));
+      const symbol = waiting || state === 'error' ? 'alert' : canRestore ? 'edit' : state === 'cancelled' ? 'stop' : null;
+      indicator.dataset.status = waiting ? 'waiting' : running ? 'running' : canRestore ? 'restore' :
+        state === 'error' || state === 'cancelled' ? state : 'unread';
+      indicator.append(symbol ? CognixIcon(symbol) : element('span',running ? 'session-spinner' : 'session-unread'));
       open.append(indicator);
     }
     row.append(open,menu);
@@ -381,14 +388,7 @@
     item.section.classList.add('history-project');
     if (active) item.trigger.classList.add('history-project-current');
     if (!open) {
-      const unread = chats.some(row => row.unread);
-      const description = [active && uiText('当前对话位于此项目','The current chat is in this project'),
-        unread && uiText('包含未读对话','Contains unread chats')].filter(Boolean);
-      if (description.length) item.trigger.setAttribute('aria-description',description.join(' · '));
-      if (unread) {
-        const dot = element('span','session-unread');
-        dot.setAttribute('aria-hidden','true'); item.trigger.append(dot);
-      }
+      collapsedActivity(item.trigger,chats,active && uiText('当前对话位于此项目','The current chat is in this project'));
     }
     const menu = iconButton('more',uiText('管理项目「{title}」','Manage project “{title}”',{title:project.name}),
       'session-menu project-history-menu',() => projectActions(menu));
@@ -476,7 +476,8 @@
       item.body.append(element('p','history-placeholder',uiText('项目内暂无对话。','No chats in this project.')));
       return item.section;
     }
-    const preview = rows.filter((row,index) => index < projectPreviewSize || row.id === chat.id);
+    const preview = rows.filter((row,index) => index < projectPreviewSize || row.id === chat.id ||
+      CognixTasks.waiting(CognixConversationTurn.activeReply(row)).length);
     const full = treeValue(key+':more',false);
     const visible = full ? rows : preview;
     const count = rows.length-preview.length;
@@ -495,14 +496,25 @@
     return item.section;
   }
 
-  function groupDisclosure(key, label, unread) {
+  function collapsedActivity(trigger,chats,extra) {
+    const active = chats.map(CognixConversationTurn.activeReply).filter(Boolean);
+    const requests = active.reduce((count,reply)=>count+CognixTasks.waiting(reply).length,0);
+    const unread = chats.some(row => row.unread);
+    const description = [extra,requests ? CognixTasks.pendingLabel(requests) : active.length ? uiText('运行中') : '',
+      unread && uiText('包含未读对话','Contains unread chats')].filter(Boolean);
+    if (description.length) trigger.setAttribute('aria-description',description.join(' · '));
+    if (!active.length && !unread) return;
+    const mark = requests ? CognixIcon('alert') : element('span',active.length ? 'session-spinner' : 'session-unread');
+    mark.classList.add('session-group-indicator');mark.setAttribute('aria-hidden','true');
+    if (requests) mark.dataset.status='waiting';
+    trigger.append(mark);
+  }
+
+  function groupDisclosure(key, label, chats) {
     const open = treeValue(key,true);
     const group = disclosure(key,label,open,value => setTreeValue(key,value,true));
     group.section.classList.add('history-group');
-    if (!open && unread) {
-      group.trigger.setAttribute('aria-description',uiText('包含未读对话','Contains unread chats'));
-      group.trigger.append(element('span','session-unread'));
-    }
+    if (!open) collapsedActivity(group.trigger,chats);
     return group;
   }
 
@@ -567,8 +579,8 @@
     const pinnedProjects = catalog.filter(project => project.pinned);
     const pinnedIds = new Set(pinnedProjects.map(project => project.id));
     const standalonePins = sorted([...byProject].flatMap(([id,rows]) => pinnedIds.has(id) ? [] : rows.filter(row => row.pinned)));
-    const unreadIn = project => byProject.get(project.id)?.some(row => !row.archived && row.unread);
-    const pin = groupDisclosure('pinned',uiText('置顶','Pinned'),pinnedProjects.some(unreadIn) || standalonePins.some(row => row.unread));
+    const rowsIn = project => (byProject.get(project.id) || []).filter(row => !row.archived);
+    const pin = groupDisclosure('pinned',uiText('置顶','Pinned'),[...pinnedProjects.flatMap(rowsIn),...standalonePins]);
     dropTarget(pin.trigger,other => !other.pinned,other => {
       setTreeValue('pinned',true,true); other.pinned=true;
       finishEdit(other,uiText('已置顶对话。','Chat pinned.'));
@@ -583,7 +595,7 @@
     fragment.append(pin.section);
 
     const otherProjects = catalog.filter(project => !project.pinned);
-    const projects = groupDisclosure('projects',uiText('项目','Projects'),otherProjects.some(unreadIn));
+    const projects = groupDisclosure('projects',uiText('项目','Projects'),otherProjects.flatMap(rowsIn).filter(row => !row.pinned));
     projects.section.classList.add('history-projects');
     const add = iconButton('plus',uiText('添加项目','Add project'),'history-add-project',createFromSidebar);
     add.dataset.historyKey = 'add-project';
@@ -599,7 +611,7 @@
     fragment.append(projects.section);
 
     const recentRows = sorted(ordinary).filter(row => !row.pinned);
-    const recent = groupDisclosure('recent',uiText('最近','Recent'),recentRows.some(row => row.unread));
+    const recent = groupDisclosure('recent',uiText('最近','Recent'),recentRows);
     dropTarget(recent.trigger,other => other.projectId != null || other.pinned,other => {
       setTreeValue('recent',true,true);
       if (other.projectId != null) moveChatDialog(other,null);

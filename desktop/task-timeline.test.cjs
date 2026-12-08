@@ -145,17 +145,22 @@ test('extension editor originals and answers stay out of the timeline; accepted 
 test('Step cannot queue before it identifies its protocol, while one-shot and other harnesses retain the desktop queue', () => {
   const elements=new Map();
   const $=id=>{if (!elements.has(id)) elements.set(id,{dataset:{}});return elements.get(id);};
-  const tasks=loadTasks({$,files:()=>[],jobsFor:()=>[],uiText:text=>text,
+  const tasks=loadTasks({$,document:{activeElement:null},stoppingRuns:new Set(),files:()=>[],jobsFor:()=>[],uiText:text=>text,
     window:{CognixExtensions:{activeAssistant:chat=>chat.draftAssistant}}});
   const reply={id:'reply',status:'pending',harness:'stepcode'},running={id:'run',reply};
   const chat={id:'chat',harness:'stepcode',draft:'next',messages:[reply]};
   tasks.composer(chat,running);assert.equal($('queueFollowup').hidden,true);assert.equal($('steerTurn').hidden,true);
+  record(reply,{type:'capabilities',desktopQueue:true});tasks.composer(chat,running);
+  assert.equal($('queueFollowup').hidden,true);
   record(reply,{type:'capabilities',nativeQueue:false,steer:false});tasks.composer(chat,running);
   assert.equal($('queueFollowup').hidden,false);assert.equal($('queueFollowup').dataset.native,'false');assert.equal($('steerTurn').hidden,true);
   record(reply,{type:'capabilities',nativeQueue:true,steer:true,followUp:true});tasks.composer(chat,running);
   assert.equal($('queueFollowup').dataset.native,'true');assert.equal($('steerTurn').hidden,false);
   record(reply,{type:'done'});assert.equal(reply.nativeQueue,undefined);
-  chat.harness=reply.harness='qwen';tasks.composer(chat,running);assert.equal($('queueFollowup').hidden,false);
+  chat.harness=reply.harness='qwen';reply.status='pending';tasks.composer(chat,running);
+  assert.equal($('queueFollowup').hidden,true);
+  record(reply,{type:'capabilities',desktopQueue:true});tasks.composer(chat,running);
+  assert.equal($('queueFollowup').hidden,false);
   chat.draftAssistant={name:'reader'};tasks.composer(chat,running);
   assert.ok($('queueFollowup').disabled);assert.equal($('controlMaterialHint').hidden,false);
   assert.equal(chat.draft,'next');

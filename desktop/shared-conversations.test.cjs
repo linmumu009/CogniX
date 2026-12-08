@@ -221,13 +221,49 @@ test('a queued follow-up is persisted and consumed only with its next durable tu
   await assert.rejects(shared.reserve({chatId:'a',runId:'other',headId:'reply',queueId:'stale'},12));
   await shared.reserve({chatId:'a',runId:'run2',headId:'reply',queueId:id},11);
   await assert.rejects(shared.queue({...add,action:'remove',queueId:id}),/正在发送/);
-  const next = await shared.commit(change(completed,s => {
+  const starting = await shared.commit(change(completed,s => {
     s.chats[0].messages.push({id:'q2',parentId:'reply',role:'user',queuedFrom:id,text:add.text},
       {id:'r2',parentId:'q2',role:'assistant',status:'pending',pendingRunId:'run2'});
     s.chats[0].headId = 'r2';
   }),{source:11});
+  assert.equal(starting.chats[0].messages[0].queuedFollowup.id,id);
+  shared.leases.get('a').desktopQueue = true;
+  const next = await shared.commit(change(starting,s => {s.chats[0].messages[2].desktopQueue=true;}),{source:11});
   assert.equal(next.chats[0].messages[0].queuedFollowup,undefined);
   shared.release('run2',11); shared.finishQueue(id,11);
   assert.equal(shared.hasOwner(11),false);
   assert.equal((await file.read()).chats[0].messages.filter(m => m.queuedFrom === id).length,1);
+});
+
+test('moving a desktop draft to a queue is atomic and stopped or failed drafts restore bytes once', async t => {
+  for (const outcome of ['cancelled','error']) {
+    const {file,shared}=await setup(t,[{...chat('a'),harness:'codex',draft:'next',draftFiles:[image]}]);
+    await shared.reserve({chatId:'a',runId:'run',headId:null},1);
+    const pending=await shared.commit(change(await shared.read(),s=>{
+      const c=s.chats[0];c.headId='reply';
+      c.messages.push({id:'reply',role:'assistant',status:'pending',pendingRunId:'run',desktopQueue:true});
+    }),{source:1});
+    const scope={chatId:'a',replyId:'reply'};
+    const draft={text:'next',files:pending.chats[0].draftFiles};
+    await assert.rejects(shared.queue({...scope,action:'add',text:draft.text,draft}),/当前轮次或草稿/);
+    shared.leases.get('a').desktopQueue = true;
+    await assert.rejects(shared.queue({...scope,action:'add',text:'stale',draft:{...draft,text:'stale'}}),/草稿已更改/);
+    const queued=await shared.queue({...scope,action:'add',text:draft.text,draft});
+    const stored=await shared.read();
+    assert.equal(stored.chats[0].draft,'');assert.equal(stored.chats[0].draftFiles,undefined);
+    assert.deepEqual(queued.attachments,draft.files);
+    const restore={...scope,action:'restore',queueId:queued.id};
+    await assert.rejects(shared.queue(restore),/正在发送/);
+    await shared.commit(change(stored,s=>{
+      const c=s.chats[0];c.draft='keep this';c.messages[0].status=outcome;delete c.messages[0].pendingRunId;
+    }),{source:1});
+    await shared.release('run',1);
+    const recovered=new SharedConversations(file);
+    await recovered.queue(restore);
+    await assert.rejects(recovered.queue(restore),/排队消息已变化/);
+    const saved=(await file.read()).chats[0];
+    assert.equal(saved.draft,'keep this\nnext');
+    assert.equal(saved.messages[0].queuedFollowup,undefined);
+    assert.equal((await file.loadImage(saved.draftFiles[0])).dataUrl,image.dataUrl);
+  }
 });

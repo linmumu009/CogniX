@@ -1234,15 +1234,16 @@ async function send() {
 
 async function stopTurn(runId,replyId) {
   if (stoppingRuns.has(runId)) return;
-  stoppingRuns.add(runId);syncSend();
+  stoppingRuns.add(runId);syncSend();CognixTasks.sync();
   try {await api.cancelRun(runId,replyId);}
   catch (error) {notice(error.message || '停止失败，请重试。');}
-  finally {stoppingRuns.delete(runId);syncSend();}
+  finally {stoppingRuns.delete(runId);syncSend();CognixTasks.sync();}
 }
 
 function startQueuedTurn(chat,reply,onError = notice) {
   if (!reply.queuedFollowup || reply.queuedFollowup.mode === 'native' || chat.headId !== reply.id || activeIn(chat.id)) return;
-  return startTurn(chat,{text:reply.queuedFollowup.text,attachments:[],previousId:reply.id,queueId:reply.queuedFollowup.id,onError});
+  return startTurn(chat,{text:reply.queuedFollowup.text,attachments:reply.queuedFollowup.attachments || [],
+    previousId:reply.id,queueId:reply.queuedFollowup.id,onError});
 }
 
 async function startTurn(c,{text,attachments,previousId,retryQuestion,replay = false,previousAssistant,queueId,scheduledRunId,researchChoice,directSend,fromComposer,onError = notice}) {

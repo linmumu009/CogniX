@@ -178,7 +178,7 @@
     const old = selected();
     const harness = options.harness || old?.harness || 'codex';
     const choice = old?.harness === harness ? old : state.modelDefaults[harness];
-    const created = createChat(availableModelDefaults({...choice,harness,projectId:null,cwd:'',...options}));
+    const created = createChat({...choice,harness,projectId:null,cwd:'',...options});
     if (options.draft) {
       created.draft = options.draft;
       created.title = options.title || created.title;

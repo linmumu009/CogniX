@@ -17,17 +17,29 @@ function quickEffortLabel(value) {
 let composerNativeCatalog;
 function nativeCatalogKey(chat) {return JSON.stringify([chat.id,chat.cwd,chat.projectId,availability.get('codex')?.version]);}
 
+function renderRouteIssue(chat, issue = chatRouteIssue(chat)) {
+  const area=$('composerRouteNotice'), text=$('composerRouteText'), action=$('composerRouteAction');
+  area.hidden=!issue;
+  if (!issue) {if (text.textContent) text.textContent='';return;}
+  const names={harness:['选择智能体','Choose harness'],model:['选择模型','Choose model'],settings:['模型设置','Model settings']};
+  if (text.textContent!==issue.text) text.textContent=issue.text;
+  action.textContent=uiText(...names[issue.action]);
+  action.onclick=() => {
+    if (selected()?.id!==chat.id || activeIn(chat.id)) return;
+    if (issue.action==='harness') chooseHarness();
+    else if (issue.action==='settings') openProviderSettings(() => editModel('models'),chat.providerId);
+    else editModel('models');
+  };
+}
+
 function renderModelButton(chat) {
   const connection = chatConnection(chat.providerId);
-  const modelName = connectionModelLabel(connection,chat.model) || uiText('默认模型','Default model');
   const providerName = connection?.name || chat.providerId;
-  const missing = Boolean(chat.providerId && !connection);
-  const signedOut = connection?.authState === 'signed-out';
-  const stale = connection && ((chat.providerRevision && connection.revision !== chat.providerRevision) ||
-    (chat.providerId && !connection.models.some(model => model.id === chat.model)));
-  const disabled = connection?.models.some(model => model.id === chat.model && model.enabled === false);
+  const issue = chatRouteIssue(chat,connection);
+  const modelName = connectionModelLabel(connection,chat.model) || (chat.providerId
+    ? uiText('选择模型','Choose model') : uiText('默认模型','Default model'));
   let effort='';
-  if (!missing && !signedOut && !stale && !disabled) {
+  if (!issue) {
     const native=!chat.providerId && supportsNativeModelCatalog(chat.harness);
     if (native && api?.codexModelSettings && composerNativeCatalog?.key!==nativeCatalogKey(chat)) {
       const entry={key:nativeCatalogKey(chat)};
@@ -41,22 +53,19 @@ function renderModelButton(chat) {
     const catalog=native && composerNativeCatalog?.key===nativeCatalogKey(chat) ? composerNativeCatalog.value : undefined;
     effort=chatModelDetails(chat,catalog).effort;
   }
+  $('currentProvider').hidden=!providerName;
   $('currentProvider').textContent = providerName ? providerName + ' / ' : '';
   $('currentModelName').textContent = modelName;
   $('currentEffort').textContent = effort ? quickEffortLabel(effort) : '';
-  let hint = '';
-  if (missing) hint = uiText('供应商连接不可用','Provider connection unavailable');
-  else if (signedOut) hint = uiText('ChatGPT 账号已断开，请在模型设置中登录','ChatGPT account disconnected. Sign in from Model settings.');
-  else if (disabled) hint = uiText('已停用，请重新选择模型','Disabled. Select a model again.');
-  else if (stale) hint = uiText('连接或模型已更改，请重新选择模型','Connection or model changed. Select a model again.');
   const trigger = $('pickModel');
-  trigger.dataset.missing = String(missing || signedOut);
-  trigger.title = [providerName,modelName,$('currentEffort').textContent,hint].filter(Boolean).join(' · ');
+  trigger.dataset.missing = String(Boolean(issue && issue.action!=='harness'));
+  trigger.title = [providerName,modelName,$('currentEffort').textContent,issue?.text].filter(Boolean).join(' · ');
   trigger.setAttribute('aria-label',uiText('模型','Model')+' · '+trigger.title);
+  renderRouteIssue(chat,issue);
   if ($('modal').open) $('modal').querySelector('.chat-model-picker')?.dispatchEvent(new Event('cognix:picker-sync'));
 }
 
-function editModel() {
+function editModel(startPage = 'overview') {
   const initial = selected();
   if (!initial) return;
   const {id:chatId,harness} = initial;
@@ -94,6 +103,7 @@ function editModel() {
       });
     }
     function capability(chat) {
+      if (chatRouteIssue(chat)) return {levels:[]};
       return chatModelDetails(chat,native);
     }
     function apply(chat,changes,sameModel = false) {
@@ -142,12 +152,17 @@ function editModel() {
       return row;
     }
     function renderOverview() {
+      const notice = element('p','picker-empty picker-route-issue');
+      notice.hidden = true;
       const modelRow = menuRow(uiText('模型','Model'),'','models');
       const effortRow = menuRow(uiText('推理等级','Reasoning level'),'','effort');
-      panel.append(modelRow);
+      panel.append(notice,modelRow);
       return chat => {
+        const issue=chatRouteIssue(chat);
+        notice.hidden=!issue;
+        notice.textContent=issue?.text || '';
         const title = connectionModelLabel(chatConnection(chat.providerId),chat.model) ||
-          (!chat.providerId && native?.model) || uiText('默认模型','Default model');
+          (!chat.providerId && native?.model) || (chat.providerId ? uiText('选择模型','Choose model') : uiText('默认模型','Default model'));
         modelRow.querySelector('.picker-row-value').textContent = modelRow.title = title;
         const details=capability(chat), {levels,info}=details;
         const chatProtocol = info?.reasoningAlternativeProtocol === 'openai-chat';
@@ -168,11 +183,16 @@ function editModel() {
     function renderModels() {
       const search = element('input','picker-search');
       search.type = 'search';
+      search.dataset.modalFocus = '';
       search.placeholder = uiText('搜索模型…','Search models…');
       search.setAttribute('aria-label',uiText('搜索模型','Search models'));
       const list = element('div','picker-options');
       const advanced = button(uiText('更多模型设置','More model settings'),'picker-advanced',() => editModelSettings());
-      panel.append(search,list,advanced);
+      const setup = button(uiText('模型设置','Model settings'),'picker-provider-settings',() => {
+        const chat=current();
+        if (chat) openProviderSettings(() => editModel('models'),chat.providerId || '');
+      });
+      panel.append(search,list,setup,advanced);
       search.oninput = sync;
       return chat => {
         const focused = list.contains(document.activeElement) ? document.activeElement.dataset : null;
@@ -190,11 +210,14 @@ function editModel() {
             const row = choice(model.name || model.id,active,() => chooseModel(id,revision,model.id));
             Object.assign(row.dataset,{provider:id,revision,model:model.id});
             row.title = [name,model.id].filter(Boolean).join(' · ');
+            row.setAttribute('aria-label',[model.name || model.id,name].join(' · '));
             section.append(row);
           }
           fragment.append(section);
         }
         const connections = compatibleConnections(chat.harness);
+        if (!matching && !connections.some(row => enabledModels(row).length)) fragment.append(element('p','picker-empty',uiText(
+          '当前智能体没有已配置的供应商模型。可在模型设置中添加。','No provider models are configured for this harness. Add one in Model settings.')));
         for (const row of connections) {
           const duplicateName = row.name && connections.some(other => other.id !== row.id && other.name === row.name);
           group(duplicateName ? row.name+' · '+row.id : row.name || row.id,row.id,row.revision || '',enabledModels(row));
@@ -281,6 +304,6 @@ function editModel() {
         (index+1)%rows.length : index <= 0 ? rows.length-1 : index-1;
       rows[next].focus();
     });
-    show('overview');
+    show(startPage);
   },{anchor:$('pickModel'),surface:'chat-model-picker'});
 }

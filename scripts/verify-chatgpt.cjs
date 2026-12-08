@@ -347,7 +347,9 @@ async function verify() {
     await closeCatalog();
     await win.locator('#prompt').fill('This account is disconnected.');
     await win.locator('#send').click();
-    await expect(win.locator('#notice')).toContainText('ChatGPT 账号已断开');
+    const issue=win.locator('#composerRouteNotice');
+    await expect(issue.getByRole('status')).toContainText('ChatGPT 账号已断开');
+    await expect(issue.getByRole('button',{name:'模型设置',exact:true})).toBeFocused();
     assert.equal(gateway.requests.length,1);
     const stats = await app.evaluate(() => globalThis.cognixTestOAuthStats);
     assert.deepEqual(stats,{exchanges:4,identities:2,catalogs:4,revocations:1});

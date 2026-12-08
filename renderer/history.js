@@ -511,7 +511,7 @@
     const project = projectFor({projectId});
     if (!project) return;
     const current = selected();
-    const route = availableModelDefaults({...current,...state.modelDefaults[current?.harness || 'codex']});
+    const route = {...current,...state.modelDefaults[current?.harness || 'codex']};
     const chat = createChat({...route,projectId,cwd:project.directory});
     state.chats.unshift(chat);
     openChat(chat.id);

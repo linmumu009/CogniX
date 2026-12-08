@@ -365,6 +365,18 @@ svg.cognix-icon {width: var(--icon-size); height: var(--icon-size); flex: none}
 #currentEffort:empty {display: none}
 #pickModel[data-missing=true] {color: var(--danger-fg, #8d4228)}
 #pickModel[data-missing=true]::before {content: ''; width: 5px; height: 5px; border-radius: 100%; background: currentColor; flex: none}
+.composer-route-notice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 8px;
+  margin-block: 0 5px;
+  padding-inline: 4px;
+  color: var(--danger-fg);
+  font-size: var(--type-caption);
+  overflow-wrap: anywhere;
+}
+:root .composer-route-notice .context-link {color: var(--ink); padding: 2px 4px; text-decoration: underline; text-underline-offset: .16em}
 .compose-actions {display: flex; align-items: center; justify-self: end; gap: 3px}
 .compose-actions .icon-btn {width: 30px; height: 30px}
 .compose-actions .icon-btn svg {width: 20px; height: 20px}
@@ -391,15 +403,13 @@ svg.cognix-icon {width: var(--icon-size); height: var(--icon-size); flex: none}
   #composerApproval span {display: none}
 }
 @container (max-width: 410px) {
+  .compose-tools {grid-template-columns: auto minmax(0,1fr); row-gap: 3px}
+  .compose-route {width: 100%}
   .compose-route .tool-pill {gap: 3px; padding-inline: 4px}
-  #pickHarness {justify-content: center; min-width: 30px; max-width: none}
-  #pickHarness :is(#currentHarness,i) {display: none}
-  .compose-actions {gap: 1px}
+  #pickHarness {max-width: 50%}
+  #currentEffort {display: inline}
+  .compose-actions {grid-column: 1 / -1; gap: 1px}
   #composer #send {margin-inline-start: 3px}
-}
-@container (max-width: 300px) {
-  .compose-tools {grid-template-columns: auto minmax(0,1fr); row-gap: 5px}
-  .compose-actions {grid-column: 1 / -1}
 }
 @media (any-pointer: coarse) {
   .compose-actions .icon-btn {width: 44px; height: 44px}
@@ -457,7 +467,7 @@ svg.cognix-icon {width: var(--icon-size); height: var(--icon-size); flex: none}
   line-height: 1.4;
 }
 #modal[data-side=sheet] .chat-model-picker {max-height: min(420px, calc(100dvh - 28px))}
-.chat-model-picker :is(.picker-row,.picker-option,.picker-back,.picker-advanced) {
+.chat-model-picker :is(.picker-row,.picker-option,.picker-back,.picker-advanced,.picker-provider-settings) {
   display: flex;
   align-items: center;
   gap: 8px;
@@ -508,13 +518,13 @@ svg.cognix-icon {width: var(--icon-size); height: var(--icon-size); flex: none}
 .picker-option-label {min-width: 0; overflow-wrap: anywhere}
 .picker-option[aria-pressed=true] {background: var(--work-selected)}
 .picker-empty {margin: 0; padding: 10px 9px; color: var(--muted)}
-.picker-advanced {margin-top: 4px; color: var(--muted); font-size: var(--type-caption)}
+.picker-advanced, .picker-provider-settings {margin-top: 4px; color: var(--muted); font-size: var(--type-caption)}
 .chat-model-picker button:enabled:hover {background: var(--work-hover)}
 .chat-model-picker button:enabled:active {background: var(--work-pressed)}
 .chat-model-picker button:disabled {color: var(--work-disabled-text)}
 :root .chat-model-picker :focus-visible {outline-offset: -2px}
 @media (any-pointer: coarse) {
-  .chat-model-picker :is(.picker-row,.picker-option,.picker-back,.picker-advanced) {min-height: 44px}
+  .chat-model-picker :is(.picker-row,.picker-option,.picker-back,.picker-advanced,.picker-provider-settings) {min-height: 44px}
 }
 
 :root dialog {

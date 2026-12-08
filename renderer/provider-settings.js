@@ -30,9 +30,26 @@ function enabledModels(row) {
   return row?.authState === 'signed-out' ? [] : (row?.models || []).filter(model => model.enabled !== false);
 }
 
-function availableModelDefaults(choice) {
-  return chatConnection(choice?.providerId)?.models.some(model => model.id === choice.model && model.enabled === false)
-    ? {...choice,model:'',providerId:'',providerRevision:'',reasoningEffort:''} : choice;
+function chatRouteIssue(chat, connection = chatConnection(chat.providerId)) {
+  const label = connection?.name || chat.providerId;
+  const agent = provider(chat.harness).name;
+  const issue = (action,zh,en) => ({action,text:uiText(zh,en).replaceAll('{provider}',() => label).replaceAll('{agent}',() => agent)});
+  if (availability.get(chat.harness)?.available === false)
+    return issue('harness','{agent} CLI 不可用。请选择其他智能体，或检查安装。','{agent} CLI is unavailable. Choose another harness or check its installation.');
+  if (!chat.providerId) return;
+  if (!connection) return issue('model','原供应商「{provider}」已不可用。请选择模型。','The original provider “{provider}” is unavailable. Choose a model.');
+  if (connection.authState === 'signed-out')
+    return issue('settings','ChatGPT 账号已断开。请在模型设置中重新登录，或选择其他模型。','The ChatGPT account is disconnected. Sign in again in Model settings or choose another model.');
+  if (!compatibleConnections(chat.harness).includes(connection))
+    return issue('model','「{provider}」的协议与 {agent} 不兼容。请选择兼容模型，或切换智能体。','“{provider}” is incompatible with {agent}. Choose a compatible model or switch harnesses.');
+  const model = connection.models.find(item => item.id === chat.model);
+  if (model?.enabled === false)
+    return issue('model','当前模型已停用，请重新选择模型。','The current model is disabled. Choose a model again.');
+  if (!model)
+    return issue(enabledModels(connection).length ? 'model' : 'settings',
+      '「{provider}」没有此对话可用的模型。请检查或重新选择模型。','“{provider}” has no available model for this chat. Check or choose a model.');
+  if (chat.providerRevision && chat.providerRevision !== connection.revision)
+    return issue('model','原模型连接已更改。请重新确认模型。','The original model connection changed. Confirm the model again.');
 }
 
 function supportsNativeModelCatalog(harness) {
@@ -199,7 +216,7 @@ function connectionPicker(harness, initialId, initialModel, onChange, expectedRe
     for (const m of candidates) model.append(optionFor(m.id,m.name && m.name !== m.id ? m.name+' · '+m.id : m.id));
     const current = source.value === initialId && row?.models.find(item => item.id === initialModel);
     const stale = source.value === initialId && row && (current?.enabled === false ||
-      (expectedRevision && (row.revision !== expectedRevision || !current)));
+      (expectedRevision && row.revision !== expectedRevision) || (initialModel && !current));
     if (stale) {
       const hint = current?.enabled === false
         ? uiText('当前模型已停用，请重新选择模型','The current model is disabled. Select a model again.')
@@ -273,8 +290,13 @@ function renderProviderSettings(body,selectedId = null,savedMessage = '',context
             // Opening a different connection while saving must leave that form in place.
             drawNavigation();
             if (wasEditing) {
+              const saved=apiRows().find(candidate => candidate.id === savedId);
+              const models=enabledModels(saved);
+              if (!row && context.onUse && models.length === 1 && await context.onUse({
+                providerId:saved.id,providerRevision:saved.revision,model:models[0].id,
+              }) !== false) return;
               activeId = undefined;
-              select(apiRows().find(candidate => candidate.id === savedId),notice);
+              select(saved,notice);
               if (!layout.closest('[hidden]'))
                 (editor.querySelector('.connection-test-actions button:enabled') || editor.querySelector('.connection-form h3'))?.focus();
             }

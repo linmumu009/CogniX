@@ -340,7 +340,7 @@ window.CognixCollaboration = (() => {
         try {snapshot=await request('continue');}
         catch(error) {await reload().catch(()=>{});throw error;}
         if (!view.dialog.open) return;
-        const chat=createChat(availableModelDefaults(state.modelDefaults.codex));state.chats.unshift(chat);
+        const chat=createChat(state.modelDefaults.codex);state.chats.unshift(chat);
         attachToDraft(chat,{kind:'text',name:t('共享内容','Shared content')+'.txt',format:'txt',text:snapshot.excerpt});
         returnFocus=null;view.dialog.close();openChat(chat.id);
         notice(t('已将共享文字加入草稿，发送前可检查。','Shared text is in your draft. Review it before sending.'));

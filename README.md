@@ -14,7 +14,7 @@ CogniX 是一个用 Electron 和 Rust 构建的桌面对话工作台，提供中
 
 Windows x64 便携版需要解压整个目录，然后打开 `CogniX.exe`。同一本机档案只运行一个 CogniX 实例。切换便携版时，先完成当前操作，从托盘菜单或命令面板选择「退出 CogniX」，再打开新解压目录中的 `CogniX.exe`。可在「桌面设置 → 客户端维护」核对正在使用的版本。
 
-首次使用时，在空白聊天首页点「配置第一条模型连接」，选择智能体和已有连接。需要新增连接时，进入「模型设置」，选择 ChatGPT 账号登录或添加 API 供应商，再返回首次配置。可以点「发送测试请求」等待实际模型回复，也可直接保存为默认连接。已在使用的用户可以从「桌面设置 → 智能体管理 → 配置聊天连接」重新进入。
+首次使用时，在空白聊天首页点「配置第一条模型连接」。在弹窗选智能体和已有连接，也可以直达「添加 API 供应商」或模型设置中的 ChatGPT 登录页。保存兼容的单模型供应商后，会返回连接弹窗并选中该模型。测试请求可选，保存即可回到原草稿发送。「设为新对话的默认连接」只影响之后用该智能体新建的对话；已有对话继续使用原组合。也可从「桌面设置 → 智能体管理 → 配置聊天连接」重新进入。
 
 主窗口使用同一个对话工作台。侧栏「新建对话」沿用当前工作目录或项目，右侧箭头可选择普通对话、项目对话或代码任务。普通对话从无项目状态开始，项目对话先选择项目，代码任务沿用当前目录和所选智能体。预设提供相应的开场建议，点选后会填入可编辑的草稿。置顶、项目和最近记录都从同一个侧栏打开。
 
@@ -326,7 +326,7 @@ npm start
 
 02 的 Windows 桌面验收使用独立的用户数据目录。运行 `node scripts/verify-providers.cjs` 可用随包 Codex 和两个本地网关检查添加供应商、模型获取、收发、切换和重启。运行 `node scripts/verify-chatgpt.cjs` 可检查账号界面、浏览器回调与授权状态。脚本支持 `COGNIX_PLAYWRIGHT_ROOT` 和 `COGNIX_REVIEW_EXE`。真实套餐授权需由账号持有人在 OpenAI 登录页完成。
 
-`node scripts/verify-first-connection.cjs` 验证首次配置、密钥错误后的修复、重启续用和关闭历史时的临时聊天。对内置 Codex 0.117.0 的完整便携版加 `--update-cli`，会在测试档案中从官方源下载 0.173.0，验证更新和恢复后仍可继续原对话。设置 `COGNIX_USER_HARNESS_DIR` 指向备好的 CLI 目录后，`node scripts/verify-provider-harnesses.cjs` 可核对 Qwen、Step 和 Gemini 的实际协议请求。上述模型服务均使用回环测试端点。
+`node scripts/verify-first-connection.cjs` 验证首次配置、密钥错误后的修复、重启续用和关闭历史时的临时聊天。加 `--route-switch --screenshots` 可实测重名模型切换、Codex 和 Qwen 的实际推理档位，以及窄窗中的不兼容连接修复。对内置 Codex 0.117.0 的完整便携版加 `--update-cli`，会在测试档案中从官方源下载 0.173.0，验证更新和恢复后仍可继续原对话。设置 `COGNIX_USER_HARNESS_DIR` 指向备好的 CLI 目录后，`node scripts/verify-provider-harnesses.cjs` 可核对 Qwen、Step 和 Gemini 的实际协议请求。上述模型服务均使用回环测试端点。
 
 Windows 便携版验收先运行 `npm run package:win`，再把 `COGNIX_REVIEW_EXE` 设为新包中的 `CogniX.exe`，运行 `node scripts/verify-cli-maintenance.cjs`。该检查通过桌面界面实际更新和回退 Codex，在两个版本上验证新对话、续聊及批准行为。更新来自官方目录，模型请求使用回环测试网关。下载中断与校验失败可用 `node scripts/verify-harness-download.cjs` 复现。将 `COGNIX_VERIFY_BRIDGE_EXE` 指向包内 `resources/bin/cognix-bridge.exe` 后，运行 `node --test native/bridge.test.cjs` 验证进程树回收。`node scripts/verify-harness-login-lock.cjs` 使用已准备的官方 Qwen CLI，复查独立登录窗口与安装锁。
 

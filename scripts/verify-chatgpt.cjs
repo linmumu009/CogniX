@@ -216,9 +216,15 @@ async function verify() {
     });
     await deliverCode(recovered,'fixture-fresh-code');
     await expect(status).toContainText('已收到浏览器回调');
+    await expect(accountPanel.locator('[aria-current=step]')).toHaveText('浏览器授权');
     await capture('10-callback-received');
     await app.evaluate(() => globalThis.cognixTestOAuthGates.exchangeDone());
     await expect(status).toContainText('登录凭证已保存，正在获取模型目录');
+    await expect(accountPanel.locator('[aria-current=step]')).toHaveText('获取模型目录');
+    await expect(accountPanel.locator('[data-phase=complete]')).toHaveCount(2);
+    await expect(accountPanel.locator('.chatgpt-profile')).toContainText('fixture@example.test');
+    await expect(accountPanel.locator('.settings-account-empty')).toBeHidden();
+    await expect(button('重试加载模型目录')).toBeHidden();
     await capture('11-credentials-saved');
     const during = await win.evaluate(() => window.cognix.providers.list());
     assert.ok(during.some(row=>row.kind==='api' && row.authMethod==='api-key'));
@@ -232,8 +238,9 @@ async function verify() {
     await expect(accountOptions).toHaveCount(0);
     await closeCatalog();
     await openAccountSettings();
-    await button('重试加载模型目录').click();
+    await button('重试加载模型目录').press('Enter');
     await expect(status).toContainText('模型目录已更新');
+    await expect(button('刷新模型')).toBeFocused();
     await expect(modal).toContainText('fixture@example.test');
     await expect(modal).toContainText('当前账号 · 1 个模型');
     await capture('02-account-provider-connected');
@@ -260,7 +267,6 @@ async function verify() {
     await button('在官方后台查看').click();
     assert.equal((await external()).href,'https://chatgpt.com/settings/usage');
     await modal.locator('.connection-editor').getByRole('button',{name:'返回',exact:true}).click();
-    await accountActions.click();
     await button('刷新模型').click();
     await expect(modal).toContainText('当前账号 · 2 个模型');
     await accountPanel.getByRole('combobox').selectOption('gpt-5.4');

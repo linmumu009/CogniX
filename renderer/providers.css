@@ -26,8 +26,22 @@
 .connection-nav-item:hover {background:var(--work-hover)}
 .connection-nav-item.add {border:1px dashed var(--line);font-weight:600;margin-top:10px}
 .connection-form h3,.connection-form h4 {margin:0;font-weight:650}
-.connection-form h3 {margin-bottom:16px;font-size:var(--type-heading);overflow-wrap:anywhere}
+.connection-form h3 {margin-bottom:12px;font-size:var(--type-heading);overflow-wrap:anywhere}
 .connection-form h4 {font-size:var(--type-control)}
+.connection-section {
+  min-width:0;padding:12px 14px;margin-bottom:10px;
+  border:1px solid var(--line);border-radius:var(--control-radius);
+  background:color-mix(in srgb,var(--work-raised) 74%,var(--paper));
+}
+.connection-section > h4 {margin:0 0 10px;font-size:var(--type-control);font-weight:650}
+.connection-section > .context-checkbox:last-child {margin-bottom:0}
+.connection-section .settings-feedback:not(:empty) {margin:8px 0}
+.connection-section .modal-note:empty {display:none}
+.connection-test .modal-note {margin-bottom:8px}
+.connection-test-actions {display:flex;align-items:center;flex-wrap:wrap;gap:6px 10px;scroll-margin-block-end:10px}
+.connection-test-actions .login-btn {min-height:30px}
+.connection-test-actions .settings-feedback:not(:empty) {flex:1 1 180px;margin:0}
+.connection-form[data-has-draft=false] .connection-save {position:static}
 .connection-field {display:block;margin-bottom:10px}
 .connection-field>span {display:block;margin-bottom:5px;font-size:var(--type-caption);font-weight:600}
 .connection-field .modal-input,.connection-model-add .modal-input {margin:0;min-width:0}
@@ -43,7 +57,7 @@
 .connection-preview {display:block;margin:-2px 0 12px;overflow-wrap:anywhere;font:11px/1.6 Consolas,monospace}
 .connection-preview:empty,.connection-status:empty {display:none}
 .connection-heading,.connection-model-add,.connection-confirm,.connection-links,.connection-title-group {display:flex;align-items:center;gap:8px}
-.connection-heading {justify-content:space-between;margin:15px 0 10px}
+.connection-heading {justify-content:space-between;margin:0 0 10px}
 .connection-model-count {color:var(--muted);font-size:var(--type-caption);font-variant-numeric:tabular-nums}
 .connection-model {
   display:grid;grid-template-columns:minmax(0,1fr) minmax(0,auto) auto;align-items:center;
@@ -72,7 +86,22 @@
 .connection-links {justify-content:flex-end;flex-wrap:wrap;margin-bottom:12px}
 .connection-editor {padding:16px 22px 8px;min-width:0}
 .connection-provider-title {margin:0 0 6px;font-size:var(--type-heading);font-weight:650}
-.connection-editor .settings-account > .dialog-actions {justify-content:flex-start;margin:12px 0}
+.connection-account-setup > .dialog-actions {justify-content:flex-start;margin:9px 0}
+.connection-account-setup > .modal-note {margin:0}
+.connection-account-phases {
+  display:flex;gap:6px 14px;flex-wrap:wrap;margin:11px 0 0;padding:0;list-style:none;
+  color:var(--muted);font-size:var(--type-caption);
+}
+.connection-account-phases li {
+  display:flex;align-items:center;gap:5px;border-block-end:1px solid var(--line);padding-block:4px;
+}
+.connection-account-phases li[data-phase=active] {color:var(--ink);font-weight:650;border-color:var(--teal)}
+.connection-account-phases li[data-phase=complete] {color:var(--teal);border-color:var(--teal)}
+.connection-account-catalog {margin-block:8px}
+.connection-account-catalog h4 {margin:0;font-size:var(--type-control);font-weight:650}
+.connection-account-catalog-status {margin:4px 0;color:var(--muted);font-size:var(--type-caption)}
+.connection-account-catalog-status:empty {display:none}
+.settings-account[data-loading-sign-in-catalog] :is(.settings-account-empty,[data-catalog-state=unloaded] .connection-catalog-refresh) {display:none}
 .connection-editor .modal-input {min-width:0}
 .connection-form button:disabled {opacity:.57}
 .connection-model-dialog {width:min(560px,calc(100% - 24px))}
@@ -109,6 +138,7 @@
   .connection-nav-item {flex:0 0 auto;width:auto;margin:0}
   .connection-nav-item.add {margin:0}
   .connection-editor {padding:12px 10px 7px}
+  .connection-section {padding:10px}
   .connection-model {grid-template-columns:minmax(0,1fr) auto}
   .connection-model-actions {grid-column:2;grid-row:1 / span 2}
   .connection-model-badges:empty {display:none}

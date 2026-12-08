@@ -241,17 +241,19 @@ function renderProviderSettings(body,selectedId = null,savedMessage = '',context
     try {
       await refreshProviderConnections();
       if (!layout.isConnected) return;
-      const rows = connectionCatalog.providers.filter(row => row.kind !== 'chatgpt');
+      const apiRows = () => connectionCatalog.providers.filter(row => row.kind !== 'chatgpt');
       const chatgpt = api?.chatgpt && {id:'chatgpt:signin',name:'ChatGPT'};
       const panels = new Map();
       let activeId;
+      const markActive = () => {
+        for (const item of nav.querySelectorAll('[data-id]'))
+          item.setAttribute('aria-current', String(item.dataset.id === activeId));
+      };
       const select = (row,message = '') => {
         const id = row?.id || '';
         if (activeId === id) return;
         activeId = id;
-        for (const item of nav.querySelectorAll('[data-id]')) {
-          item.setAttribute('aria-current', String(item.dataset.id === id));
-        }
+        markActive();
         if (chatgpt && row === chatgpt) {
           editor.replaceChildren();
           CognixChatGPT.mount(editor,{
@@ -265,27 +267,45 @@ function renderProviderSettings(body,selectedId = null,savedMessage = '',context
           providerEditor(panel,row,async (savedId,notice) => {
             await refreshProviderConnections();
             if (selected()) render();
-            if (layout.isConnected) renderProviderSettings(body,savedId,notice,context);
+            if (!layout.isConnected) return;
+            const wasEditing = activeId === id;
+            panels.delete(id);
+            // Opening a different connection while saving must leave that form in place.
+            drawNavigation();
+            if (wasEditing) {
+              activeId = undefined;
+              select(apiRows().find(candidate => candidate.id === savedId),notice);
+              if (!layout.closest('[hidden]'))
+                (editor.querySelector('.connection-test-actions button:enabled') || editor.querySelector('.connection-form h3'))?.focus();
+            }
           },message);
           panels.set(id,panel);
         }
         editor.replaceChildren(panels.get(id));
       };
-      for (const row of (chatgpt ? [chatgpt,...rows] : rows)) {
-        const item = button('', 'connection-nav-item', () => select(row));
-        const label = element('span','connection-nav-label');
-        label.append(element('strong','',row.name || row.id));
-        const method = row === chatgpt ? uiText('账号登录','Account sign-in') : 'API';
-        label.append(element('small','',row !== chatgpt && row.name && row.name !== row.id ? method+' · '+row.id : method));
-        item.append(CognixIcon(row === chatgpt ? 'assistant' : 'layers'),label);
-        item.dataset.id = row.id;
-        nav.append(item);
+      function drawNavigation() {
+        const focused = nav.contains(document.activeElement) ? document.activeElement.dataset.id : undefined;
+        const rows = apiRows();
+        nav.replaceChildren();
+        for (const row of (chatgpt ? [chatgpt,...rows] : rows)) {
+          const item = button('', 'connection-nav-item', () => select(row));
+          const label = element('span','connection-nav-label');
+          label.append(element('strong','',row.name || row.id));
+          const method = row === chatgpt ? uiText('账号登录','Account sign-in') : 'API';
+          label.append(element('small','',row !== chatgpt && row.name && row.name !== row.id ? method+' · '+row.id : method));
+          item.append(CognixIcon(row === chatgpt ? 'assistant' : 'layers'),label);
+          item.dataset.id = row.id;
+          nav.append(item);
+        }
+        const add = button(uiText('＋ 添加供应商'),'connection-nav-item add',() => select(null));
+        add.dataset.id = '';
+        nav.append(add);
+        markActive();
+        if (focused !== undefined) [...nav.children].find(item => item.dataset.id === focused)?.focus({preventScroll:true});
       }
-      const add = button(uiText('＋ 添加供应商'),'connection-nav-item add',() => select(null));
-      add.dataset.id = '';
-      nav.append(add);
-      const initial = selectedId === '' ? null : rows.find(row => row.id === selectedId) ||
-        (selectedId?.startsWith('chatgpt:') ? chatgpt : rows[0] || chatgpt);
+      drawNavigation();
+      const initial = selectedId === '' ? null : apiRows().find(row => row.id === selectedId) ||
+        (selectedId?.startsWith('chatgpt:') ? chatgpt : apiRows()[0] || chatgpt);
       select(initial,savedMessage);
       if (savedMessage && !layout.closest('[hidden]')) nav.querySelector('[aria-current=true]')?.focus();
     } catch (error) {
@@ -433,7 +453,12 @@ function openProviderModel(model, anchor, persist, onSave, discovered, provider)
 function providerEditor(container, row, onSave, savedMessage) {
   const form = element('form','connection-form');
   container.replaceChildren(form);
-  form.append(element('h3','',row ? row.name || row.id : uiText('添加供应商')));
+  const title = element('h3','',row ? row.name || row.id : uiText('添加供应商'));
+  title.tabIndex = -1;
+  const setup = element('section','connection-section');
+  const setupTitle = element('h4','',uiText('API 连接','API connection'));
+  setup.append(setupTitle);
+  form.append(title,setup);
   const status = element('p','connection-status settings-feedback');
   status.setAttribute('role','status');
   const report = (text,state = 'info') => {status.dataset.state = state; status.textContent = text;};
@@ -453,7 +478,7 @@ function providerEditor(container, row, onSave, savedMessage) {
     const preset = element('select','modal-input');
     preset.append(optionFor('', uiText('自定义模型 API')));
     connectionCatalog.templates.forEach(item => preset.append(optionFor(item.id,item.name)));
-    form.append(providerField(uiText('供应商预设'),preset));
+    setup.append(providerField(uiText('供应商预设'),preset));
     preset.onchange = () => {
       const item = connectionCatalog.templates.find(entry => entry.id === preset.value);
       id.value = item?.id || ''; name.value = item?.name || ''; base.value = item?.baseUrl || '';
@@ -467,11 +492,13 @@ function providerEditor(container, row, onSave, savedMessage) {
   preview.id = 'provider-endpoint-'+uid();
   base.setAttribute('aria-describedby',preview.id);
   const supported = element('p','modal-note');
-  form.append(pair, providerField(uiText('API 地址'),base), providerField(uiText('API 协议'),protocol), supported, preview, providerField(uiText('API 密钥'),key));
+  const route = element('div','connection-pair');
+  route.append(providerField(uiText('API 地址'),base),providerField(uiText('API 协议'),protocol));
+  setup.append(pair,route,supported,preview,providerField(uiText('API 密钥'),key));
   if (row?.hasKey) {
     const erase = element('label','context-checkbox');
     erase.append(clear,document.createTextNode(uiText('清除已保存的密钥')));
-    form.append(erase);
+    setup.append(erase);
   }
   const entries = new Map((row?.models || []).map(model => [model.id,{...model}]));
   const savedModels = new Map((row?.models || []).map(model => [model.id,model]));
@@ -487,7 +514,14 @@ function providerEditor(container, row, onSave, savedMessage) {
   let discovered = [], requestNumber = 0, previewNumber = 0;
   const results = element('div','connection-discovery');
   const included = element('div','connection-model-list');
-  const find = button(uiText('获取可用模型'),'login-btn', discover);
+  const find = button(uiText('获取可用模型'),'login-btn',discover);
+  const directoryStatus = element('p','connection-status settings-feedback');
+  directoryStatus.setAttribute('role','status');
+  function reportDirectory(message,state = 'info') {
+    directoryStatus.dataset.state = state;
+    directoryStatus.textContent = message;
+    find.textContent = state === 'error' ? uiText('重试获取可用模型','Retry fetching models') : uiText('获取可用模型');
+  }
   const heading = element('div','connection-heading');
   const modelTitle = element('h4','',uiText('模型目录'));
   const count = element('span','connection-model-count');
@@ -509,7 +543,79 @@ function providerEditor(container, row, onSave, savedMessage) {
   };
   const manualRow = element('div','connection-model-add');
   manualRow.append(manual,add);
-  form.append(heading,results,included,manualRow);
+  const catalog = element('section','connection-section connection-catalog');
+  catalog.append(heading,directoryStatus,results,included,manualRow);
+  form.append(catalog);
+
+  const tester = element('section','connection-section connection-test');
+  const testHint = element('p','modal-note');
+  const testStatus = element('p','settings-feedback connection-status');
+  testStatus.setAttribute('role','status');
+  const testModel = element('select','modal-input');
+  const testHarness = element('select','modal-input');
+  const testFields = element('div','connection-pair');
+  testFields.append(providerField(uiText('测试模型选择','Model to test'),testModel),
+    providerField(uiText('测试智能体','Agent for the test'),testHarness));
+  const testButton = button(uiText('测试此连接','Test this connection'),'login-btn',runTest);
+  const testActions = element('div','connection-test-actions');
+  testActions.append(testButton,testStatus);
+  let testing = false;
+  tester.append(element('h4','',uiText('连接测试','Connection test')),testHint,testFields,testActions);
+  form.append(tester);
+
+  function hasDraft() {
+    return !row || id.value.trim() !== row.id || name.value.trim() !== row.name ||
+      base.value.trim() !== row.baseUrl || protocol.value !== row.protocol || key.value !== '' || clear.checked ||
+      Boolean(manual.value.trim()) || entries.size !== savedModels.size ||
+      [...entries].some(([id,model]) => !CognixStateSync.equal(model,savedModels.get(id)));
+  }
+  function refreshTest() {
+    const model = testModel.value, harness = testHarness.value;
+    testModel.replaceChildren(...[...entries.values()].filter(model => model.enabled !== false)
+      .map(model => optionFor(model.id,model.name || model.id)));
+    if ([...testModel.options].some(option => option.value === model)) testModel.value = model;
+    const agents = row ? providers.filter(agent => compatibleConnections(agent.id).some(item => item.id === row.id)) : [];
+    testHarness.replaceChildren(...agents.map(agent => optionFor(agent.id,agent.name)));
+    const preferred = harness || selected()?.harness;
+    if (agents.some(agent => agent.id === preferred)) testHarness.value = preferred;
+    const dirty = hasDraft();
+    form.dataset.hasDraft = String(dirty);
+    testFields.hidden = !row;
+    testHarness.disabled = testModel.disabled = testing || dirty;
+    testButton.disabled = testing || dirty || !testModel.value || !testHarness.value;
+    testHint.textContent = dirty ? uiText('保存供应商后，可以在这里发送测试请求。','Save the provider to test the connection here.') :
+      !testModel.value || !testHarness.value ? uiText('测试需要已启用的模型和兼容智能体。','Enable a model and use a compatible agent to run a test.') :
+        uiText('测试会用所选智能体发送一条简短消息，可能使用账号额度。','Testing sends a short message through the selected agent and may use account credit.');
+  }
+  function clearTestStatus() {if (!testing) testStatus.textContent = '';}
+  form.addEventListener('input',event => {
+    if (!testFields.contains(event.target)) refreshTest();
+    clearTestStatus();
+  });
+  async function runTest() {
+    if (testing || hasDraft() || !testModel.value || !testHarness.value) return;
+    const harness = testHarness.value, model = testModel.value;
+    const {effort} = modelDetails(harness,row.id,model);
+    testing = true;
+    if (status.dataset.state === 'success') report('');
+    refreshTest();
+    testStatus.dataset.state = 'busy';
+    testStatus.textContent = uiText('正在通过所选智能体发送测试请求…','Sending a test request through the selected agent…');
+    try {
+      await api.providers.test({harness,model,providerId:row.id,providerRevision:row.revision,reasoningEffort:effort});
+      testStatus.dataset.state = 'success';
+      testStatus.textContent = uiText('{agent} 已收到模型回复。','{agent} received a model response.',{agent:provider(harness).name});
+    } catch (error) {
+      testStatus.dataset.state = 'error'; testStatus.textContent = providerError(error);
+    } finally {
+      testing = false;
+      refreshTest();
+      if (testButton.isConnected && !hasDraft() && [testButton,document.body].includes(document.activeElement)) {
+        testButton.focus({preventScroll:true});
+        testActions.scrollIntoView({block:'nearest'});
+      } else if (hasDraft()) clearTestStatus();
+    }
+  }
 
   function draft() {
     return {id:id.value.trim(),name:name.value.trim(),baseUrl:base.value.trim(),protocol:protocol.value,
@@ -540,7 +646,7 @@ function providerEditor(container, row, onSave, savedMessage) {
     }
   }
   function invalidateDirectory() {
-    requestNumber++; discovered = []; results.replaceChildren(); find.disabled = false; report('');
+    requestNumber++; discovered = []; results.replaceChildren(); find.disabled = false; reportDirectory('');
     void updatePreview();
   }
   for (const field of [base,protocol,key,clear]) field.addEventListener('input', invalidateDirectory);
@@ -606,6 +712,7 @@ function providerEditor(container, row, onSave, savedMessage) {
           report(providerError(error),'error');
         } finally {
           toggle.disabled = edit.disabled = remove.disabled = saveButton.disabled = false;
+          refreshTest();
           if (toggle.isConnected && document.activeElement === document.body) toggle.focus();
         }
       };
@@ -613,6 +720,7 @@ function providerEditor(container, row, onSave, savedMessage) {
       line.append(details,badges,actions); included.append(line);
     }
     if (!entries.size) included.append(element('p','modal-note',uiText('尚未选择模型。可以获取供应商目录，或手动输入模型 ID。')));
+    refreshTest();
     void updatePreview();
   }
   const search = element('input','modal-input');
@@ -643,7 +751,7 @@ function providerEditor(container, row, onSave, savedMessage) {
   async function discover() {
     if (!id.reportValidity() || !base.reportValidity()) return;
     const version = ++requestNumber;
-    find.disabled = true; report(uiText('正在获取供应商目录…'),'busy');
+    find.disabled = true; reportDirectory(uiText('正在获取供应商目录…'),'busy');
     try {
       const list = await api.providers.discover(draft(),row?.id);
       if (version !== requestNumber) return;
@@ -653,9 +761,9 @@ function providerEditor(container, row, onSave, savedMessage) {
         if (selectedModel) entries.set(item.id,CognixModelCapabilities.refreshCatalogModel(selectedModel,item));
       }
       rebuildModels();search.value = ''; updateResults();
-      report(list.length ? uiText('发现 {n} 个模型，勾选后保存。','Found {n} models. Select models to keep, then save.').replace('{n}',list.length) : uiText('供应商返回了空目录，可以手动添加模型。'));
+      reportDirectory(list.length ? uiText('发现 {n} 个模型，勾选后保存。','Found {n} models. Select models to keep, then save.',{n:list.length}) : uiText('供应商返回了空目录，可以手动添加模型。'));
     } catch (error) {
-      if (version === requestNumber) {discovered = []; updateResults();report(providerError(error),'error');}
+      if (version === requestNumber) reportDirectory(providerError(error),'error');
     } finally {if (version === requestNumber) find.disabled = false;}
   }
   const footer = element('div','connection-save');

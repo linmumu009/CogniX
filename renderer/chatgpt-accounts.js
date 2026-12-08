@@ -6,6 +6,7 @@ window.CognixChatGPT = {
     if (!client) return;
     const modal = $('modal');
     const panel = element('div','settings-account');
+    const setup = element('section','connection-section connection-account-setup');
     const heading = element('h3','connection-provider-title','ChatGPT');
     const list = element('div','chatgpt-accounts');
     const feedback = element('p','provider-detail settings-feedback');
@@ -19,7 +20,13 @@ window.CognixChatGPT = {
     actions.append(connect,cancel);
     const intro = element('p','modal-note',uiText('登录后，Codex 对话可选择该 ChatGPT 工作区提供的模型。',
       'Sign in to choose models from your ChatGPT workspace in Codex chats.'));
-    panel.append(heading,intro,actions,feedback,list,usage);body.append(panel);
+    const progress = element('ol','connection-account-phases');
+    const phases = [uiText('浏览器授权','Browser authorization'),uiText('保存凭证','Save credentials'),uiText('获取模型目录','Load model catalog')];
+    progress.setAttribute('aria-label',uiText('登录进度','Sign-in progress'));
+    progress.append(...phases.map(phase => element('li','',phase)));
+    progress.hidden = true;
+    setup.append(intro,actions,progress,feedback);
+    panel.append(heading,setup,list,usage);body.append(panel);
     report(uiText('正在读取本机账号…','Loading local accounts…'),'busy');
     let busy = false;
     let showing = true, awaitingBrowser = false, snapshot;
@@ -41,6 +48,14 @@ window.CognixChatGPT = {
     lifecycle.observe(modal,{subtree:true,childList:true,attributes:true,attributeFilter:['hidden','open']});
     function report(message,state = 'info') {feedback.dataset.state = state;feedback.textContent = message;}
     function showError(error) { report(providerError(error),'error'); }
+    function showPhase(index) {
+      progress.hidden = false;
+      for (const [position,item] of [...progress.children].entries()) {
+        item.dataset.phase = position < index ? 'complete' : position === index ? 'active' : 'waiting';
+        if (position === index) item.setAttribute('aria-current','step');
+        else item.removeAttribute('aria-current');
+      }
+    }
     async function changed() {
       await refreshProviderConnections();
       if (selected()) render();
@@ -48,6 +63,7 @@ window.CognixChatGPT = {
     async function act(run) {
       if (busy) return;
       const opener = document.activeElement;
+      const accountId = opener?.closest('.chatgpt-profile')?.dataset.accountId;
       busy = true; connect.disabled = true; list.inert = true;
       report(uiText('正在处理账号操作…','Updating account…'),'busy');
       try { await run(); }
@@ -59,8 +75,13 @@ window.CognixChatGPT = {
       finally {
         const restore = visible() && (document.activeElement === cancel ||
           document.activeElement === document.body || document.activeElement === modal);
-        busy = false; connect.disabled = false; cancel.hidden = true; list.inert = false;
-        if (restore) (opener?.isConnected && !opener.closest('[hidden]') ? opener : connect).focus();
+        busy = false; connect.disabled = false; cancel.hidden = true; progress.hidden = true; list.inert = false;
+        delete panel.dataset.loadingSignInCatalog;
+        if (restore) {
+          const account = [...list.children].find(section => section.dataset.accountId === accountId);
+          const selector = opener?.matches('.connection-catalog-refresh') ? '.connection-catalog-refresh' : 'summary';
+          (opener?.isConnected && !opener.closest('[hidden]') ? opener : account?.querySelector(selector) || connect).focus();
+        }
       }
     }
     async function reload() {
@@ -74,6 +95,7 @@ window.CognixChatGPT = {
     function signIn(id) {
       return act(async () => {
         let phase = 'browser';
+        showPhase(0);
         const unsubscribe = client.onSignInPhase(next => {
           phase = next;
           if (!visible()) return;
@@ -81,12 +103,19 @@ window.CognixChatGPT = {
             'Authorize in your browser, then return here to see the sign-in result.'),'busy');
           if (phase === 'callback') report(uiText('已收到浏览器回调，正在验证 ChatGPT 授权…',
             'Browser callback received. Verifying ChatGPT authorization…'),'busy');
-          if (phase === 'saving') report(uiText('ChatGPT 授权已验证，正在保存凭证…',
-            'ChatGPT authorization verified. Saving credentials…'),'busy');
+          if (phase === 'saving') {
+            showPhase(1);
+            report(uiText('ChatGPT 授权已验证，正在保存凭证…',
+              'ChatGPT authorization verified. Saving credentials…'),'busy');
+          }
           if (phase === 'saved') {
             awaitingBrowser = false;
             cancel.hidden = true;
+            showPhase(2);
+            panel.dataset.loadingSignInCatalog = '';
             report(uiText('登录凭证已保存，正在获取模型目录…','Credentials saved. Loading the model catalog…'),'busy');
+            // The account is already durable even while the model request is open.
+            void refreshProviderConnections().then(reload).catch(() => {});
           }
         });
         cancel.hidden = false;
@@ -112,8 +141,9 @@ window.CognixChatGPT = {
       if (!accounts.length) list.append(element('p','settings-account-empty',uiText('当前没有已保存的 ChatGPT 账号。',
         'There are no saved ChatGPT accounts.')));
       for (const account of accounts) {
-        const section = element('section','chatgpt-profile');
+        const section = element('section','chatgpt-profile connection-section');
         section.dataset.accountId = account.id;
+        section.dataset.catalogState = account.catalogState || '';
         const identity = element('div','settings-account-identity');
         const connected = account.authState === 'connected';
         const models = enabledModels(account);
@@ -123,6 +153,7 @@ window.CognixChatGPT = {
             uiText('{n} 个模型','{n} models',{n:models.length}) : uiText('已断开'));
         identity.append(element('h3','',account.name),pill);section.append(identity);
         const controls = element('div','connection-links');
+        const catalog = element('div','connection-account-catalog');
         const options = element('details','settings-account-options');
         const summary = element('summary','',uiText('账号操作','Account actions'));
         summary.setAttribute('aria-label',uiText('账号操作','Account actions')+' · '+account.name);
@@ -147,11 +178,12 @@ window.CognixChatGPT = {
           }));
         }
         if (connected) {
+          catalog.append(element('h4','',uiText('模型目录','Model catalog')));
           if (models.length) {
             const model = element('select','modal-input');
             model.setAttribute('aria-label',uiText('{account} 的模型','Models for {account}',{account:account.name}));
             for (const choice of models) model.append(optionFor(choice.id,choice.name || choice.id));
-            section.append(model);
+            catalog.append(model);
             controls.append(button(uiText('使用此账号聊天'),'dialog-btn',() => act(async () => {
               await client.select(account.id); await changed();
               if (!visible()) return;
@@ -160,18 +192,27 @@ window.CognixChatGPT = {
               else {closeModal(); updateSettings(selected);}
             })));
           } else if (!needCatalog) {
-            section.append(element('p','modal-note',uiText('当前账号没有可选模型。可在「账号操作」中刷新模型目录。',
-              'This account has no available models. Use Account actions to refresh the catalog.')));
+            catalog.append(element('p','modal-note',uiText('当前账号没有可选模型。','This account has no available models.')));
           }
+          const catalogStatus = element('p','connection-account-catalog-status');
+          catalog.append(catalogStatus);
+          const catalogIssue = account.catalogState === 'error' ? uiText('上次模型目录读取失败。','The previous catalog request failed.') :
+            account.catalogState === 'unloaded' ? uiText('模型目录尚未加载。','The model catalog has not been loaded.') : '';
+          catalogStatus.textContent = catalogIssue;
           const refresh = () => act(async () => {
-            await client.models(account.id); await changed(); await reload(); report(uiText('模型目录已更新。'),'success');
+            catalogStatus.textContent = uiText('正在加载模型目录…','Loading the model catalog…');
+            try {
+              await client.models(account.id); await changed(); await reload();
+              catalogStatus.textContent = '';
+              report(uiText('模型目录已更新。'),'success');
+            } catch (error) {
+              catalogStatus.textContent = catalogIssue || uiText('模型目录获取失败，可以重试。','The model catalog could not be loaded. You can retry.');
+              throw error;
+            }
           });
-          if (needCatalog) {
-            const label = account.catalogState === 'error' ? uiText('上次模型目录读取失败。','The previous catalog request failed.') :
-              uiText('模型目录尚未加载。','The model catalog has not been loaded.');
-            section.append(element('p','modal-note',label));
-            controls.append(button(uiText('重试加载模型目录','Retry loading models'),'dialog-btn',refresh));
-          } else menu.append(button(uiText('刷新模型'),'dialog-option',refresh));
+          controls.append(button(needCatalog ? uiText('重试加载模型目录','Retry loading models') : uiText('刷新模型'),
+            'login-btn connection-catalog-refresh',refresh));
+          section.append(catalog);
         }
         const renew = button(uiText('重新授权'),'dialog-option',() => signIn(account.id));
         (connected ? menu : controls).append(renew);

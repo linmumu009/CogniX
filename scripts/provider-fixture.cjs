@@ -10,6 +10,7 @@ async function startProviderFixture(protocol = 'openai-responses', apiVersion = 
   const model = modelInfo.id || (protocol === 'gemini' ? 'gemini-2.5-flash' : 'gpt-5.4');
   const requests = [];
   const routes = [];
+  let failCatalog = false;
   const server = http.createServer(async (req, res) => {
     const url = new URL(req.url,'http://localhost');
     const pathname = url.pathname;
@@ -22,6 +23,7 @@ async function startProviderFixture(protocol = 'openai-responses', apiVersion = 
       return;
     }
     if (req.method === 'GET' && pathname === '/v1/models') {
+      if (failCatalog) {failCatalog = false; res.writeHead(503).end(); return;}
       res.writeHead(200, {'content-type':'application/json'});
       res.end(JSON.stringify({data:[{id:model,...modelInfo}]}));
       return;
@@ -109,6 +111,7 @@ async function startProviderFixture(protocol = 'openai-responses', apiVersion = 
   server.listen(0,'127.0.0.1');
   await once(server,'listening');
   return {baseUrl:'http://127.0.0.1:'+server.address().port+'/'+apiVersion, apiKey, model, requests,routes,
+    failNextCatalog() {failCatalog = true;},
     close() { server.closeAllConnections(); return new Promise(resolve => server.close(resolve)); }};
 }
 

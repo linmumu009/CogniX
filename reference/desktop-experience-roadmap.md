@@ -1,0 +1,31 @@
+# CogniX 桌面体验改造清单
+
+以 CogniX `2d544b8` 为基线，对照本地 DeepSeek Harness `da0d9842` 和 ZCode `82a618d4` 的桌面端源码。上一轮八项架构改造已完成。这里列出下一轮用户能感知的改动和验收目标。源码能确认入口和实现策略，视觉观感、长对话性能和跨窗口行为需要在各项实施时用 Windows 实机验证。
+
+## 产品形态
+
+主窗口采用一套工作台：左边找项目和对话，中间发消息和读回复，右边按需展开文件、成果、终端或网页。允许在无项目状态直接聊天，也允许先绑定文件夹再开始。用两份参考源码判断操作路径，界面组件和图标沿用 CogniX 的设计。
+
+输入框下方始终能找到 **Harness** 与 **模型**。Harness 决定哪个官方 CLI 负责会话、工具和审批。模型从当前 Harness 兼容的连接里选，按供应商分组，推理档位由实际组合决定。**使用 ChatGPT 登录**集中在「模型设置 → ChatGPT」。登录后才加载该账号给 Codex 提供的模型。支持同名模型的 API 连接仍有自己的凭证、协议与目录。切换连接先说明对原有会话、附件和上下文的影响，再由用户应用。
+
+## 实施顺序
+
+每行可用一个独立对话实施。先做日常对话路径的 01–06，再做 07–10 的工作台功能，最后做 11–13 的低频入口。
+
+| 顺序 | 改造部分 | 现状与拟改动 | 验收条件 |
+| --- | --- | --- | --- |
+| **01** | **统一工作台和视觉基础** | CogniX 左栏的 Chat／Work／Codex 场景与输入框的实际 Harness 并列出现，尤其两个「Codex」表达了不同含义。主界面用同一套新对话、项目和最近列表，原场景入口收成使用预设或工作台操作。一起统一浅深主题的背景层级、文字权重、控件状态及弹层尺寸。[CogniX 主窗口](../renderer/index.html) · [DeepSeek 侧栏入口](deepseek-harness/packages/client/ui-sidebar/src/client/SidebarRoot.tsx) · [ZCode 视觉规范](ZCode/DESIGN.md) | 新用户可以从一个入口发起聊天，自然找到项目。切换 Harness 只影响本轮运行配置；旧项目与对话仍可打开。深浅主题复验鼠标和键盘状态。 |
+| **02** | **项目、对话树和全局搜索** | 保留现有「置顶 → 项目 → 最近」、运行环和未读点。把项目行的创建、重命名、置顶、打开目录及归档操作放在固定位置；为长项目列表和全局搜索补项目范围，并显示匹配的是标题还是正文。[CogniX 项目与搜索](../renderer/projects.js) · [CogniX 聊天搜索](../renderer/chat-search.js) · [ZCode 项目侧栏约定](ZCode/packages/ui/src/project-sidebar/CONTRACT.md) · [ZCode 搜索对话](ZCode/packages/ui/src/TaskSearchDialog.tsx) | 在项目内新建对话不丢工作目录；能按项目找到一句旧消息并定位原文。重启后置顶、折叠和未读状态一致。 |
+| **03** | **首页、工作目录和输入草稿** | 统一空白页与历史对话的上下文栏。项目、文件夹与清除入口集中在输入框上沿；附件、`@` 引用及 `/` 命令用相同的候选、预览和移除方式。保留已有分支续聊，统一断开目录、切换标签和移到另一窗时草稿如何接续。[CogniX 项目上下文](../renderer/project-context.js) · [CogniX 附件](../renderer/attachments.js) · [DeepSeek 输入提交](deepseek-harness/packages/client/ui-conversation/src/client/contract/composer-submission.ts) · [ZCode 草稿上下文](ZCode/packages/ui/src/v4/composer/composerDraftWorkspaceTransfer.ts) | 能先输入再选文件夹，一次点击退回无项目；草稿、图片和引用在标签切换后仍在。已有对话换目录时说明续聊结果。 |
+| **04** | **Harness、模型和首次发消息** | 上一轮已统一推理能力。下一步收敛首次配置、输入框选择器和连接失效提示。保留供应商分组及模型、推理两级菜单；缺模型、连接失效或当前 Harness 不兼容时，在原处显示原因和下一步。已有对话继续用其已保存的组合；对新对话明确何时应用默认值。[CogniX 模型选择](../renderer/chat-model-picker.js) · [CogniX 首次连接](../renderer/first-connection.js) · [DeepSeek 模型菜单](deepseek-harness/packages/client/ui-model-selection/src/client/ModelSelect.tsx) · [ZCode 提交前就绪检查](ZCode/packages/ui/src/v4/composer/useDraftModelReadinessGate.ts) | 从空白首页可以配置并完成首轮。切换 Harness 后模型与推理档同步刷新；重名模型显示供应商；不兼容时不静默换连接。 |
+| **05** | **模型设置与 ChatGPT 登录** | 沿用统一供应商数据。供应商列表、当前连接、模型目录和模型详情采用一致布局，新建与编辑流程共用表单。API 地址、协议、密钥、刷新目录与测试放在可连贯操作的位置；每个模型继续支持单击设置图片或 PDF。ChatGPT 卡片分别反馈授权、凭证保存和目录加载状态。[CogniX 供应商设置](../renderer/provider-settings.js) · [CogniX ChatGPT 账号界面](../renderer/chatgpt-accounts.js) · [DeepSeek 供应商编辑](deepseek-harness/packages/client/ui-settings-models/src/client/ProviderEditor.tsx) · [ZCode 账号型供应商状态](ZCode/packages/provider/src/account-provider-state.ts) | API 从添加到测试不反复跳页。ChatGPT 登录成功后可选账号模型；目录失败时可就地重试；退出账号不影响 API 连接及历史聊天的原模型记录。 |
+| **06** | **回复时间线与长对话阅读** | 上一轮已统一回复终态、执行记录和未读。当前重新进入对话时会重建消息区。先测长历史与流式刷新，再决定是否增量挂载历史，或对长列表采用虚拟滚动。执行过程默认显示摘要，重试、版本切换、引用和附件操作放在可预期的位置。[CogniX 消息渲染](../renderer/app.js) · [CogniX 阅读锚点](../renderer/thread-view.js) · [DeepSeek 执行轨迹](deepseek-harness/packages/client/ui-trajectory/src/client/TrajectoryView.tsx) · [ZCode 对话时间线](ZCode/packages/ui/src/v4/ConversationTimeline.tsx) | 用同一份长会话做改前改后测试，记录打开、搜索跳转与连续输出。验证代码块、表格、图片延迟加载时保持阅读位置，结束后可跳回最新回复。 |
+| **07** | **右栏、文件、预览与 Git** | CogniX 已有工作区弹层和成果预览。把高频的项目文件、当前变更、终端和成果串到同一可停靠右栏，通过文件或回复里的链接打开对应标签。让预览和聊天都能保持滚动与草稿，继续提供全宽查看。[CogniX 工作区弹层](../renderer/workspace.js) · [CogniX 终端](../renderer/workspace-terminal.js) · [DeepSeek 右栏标签](deepseek-harness/packages/client/ui-sidebar-right/src/client/tab-registry.ts) · [ZCode 工作台分屏](ZCode/packages/ui/src/v4/workbenchLayout.ts) | 从回复点文件即可在右栏预览、看差异并回到原消息。面板切换和拖拽调整不会清空草稿；不同项目打开同名文件时路径明确。 |
+| **08** | **运行状态、审批和中途追加** | 保留已实现的一键审批。把运行中、待答复、已完成、失败和已取消的状态统一投到当前会话、侧栏和任务中心。明确区分排队追问、中途引导和停止；每种操作随实际 CLI 能力呈现。[CogniX 审批](../renderer/approval.js) · [CogniX 任务面板](../renderer/tasks.js) · [DeepSeek 审批卡片](deepseek-harness/packages/client/ui-approval/src/client/ApprovalCard.tsx) · [ZCode 追加消息模式](ZCode/packages/ui/src/v4/composer/followupModeSettings.ts) | 切到别的会话后还能找到待批请求。批准一次即生效；停止或失败后可以取回未发送的文字和附件，申请失效后无需再处理。 |
+| **09** | **来源、附件与成果回跳** | 让回复中的文件、网页来源、交付物和会话引用共用一致的链接手势和右栏预览。预览里可查看文件位置、关联回合及打开原始文件的入口。[CogniX 回答成果](../renderer/answer-results.js) · [CogniX 富内容预览](../renderer/rich-preview.js) · [DeepSeek 成果组件](deepseek-harness/packages/client/ui-deliverables/src/client/Deliverables.tsx) · [ZCode 文件预览](ZCode/packages/ui/src/PreviewPane.tsx) | 从历史回复打开文件、网页或引用会话，再返回原阅读位置。文件移动、已删除或无权限时，提示贴在对应项上。 |
+| **10** | **设置结构、检索与快捷键** | 保留桌面设置同尺寸外壳、字体与无高亮鼠标边框。补设置搜索，可直接定位到设置项。为有全局或当前项目差异的设置显示作用范围；把快捷键、通知、隐私和维护放在可预测的位置。[CogniX 桌面设置](../renderer/preferences.js) · [ZCode 设置搜索](ZCode/packages/ui/src/settings-search/contract.ts) · [ZCode 设置作用范围](ZCode/packages/ui/src/settings-scope/CONTRACT.md) | 搜索「字体」「通知」「密钥」「回退」能定位控制项。返回设置列表可接续原位置；鼠标与 Tab 分别呈现稳定边框与清晰焦点。 |
+| **11** | **计划任务与执行记录** | 计划任务和任务运行入口留在展开区。用一套从计划到每次运行的详情：明确时间、时区、项目、连接、上次与下次运行，再从结果直达对应会话。计划修改前说明对下次及正在运行任务的影响。[CogniX 计划任务](../renderer/schedules.js) · [DeepSeek 任务详情](deepseek-harness/packages/client/ui-schedule/src/client/TaskDetail.tsx) · [DeepSeek 投递记录](deepseek-harness/packages/client/ui-schedule/src/client/DeliveryHistory.tsx) | 创建、暂停、失败重试和从执行记录打开结果都可在一个入口完成。目标 Harness 或连接离线时显示原因，历史运行记录仍可读。 |
+| **12** | **扩展、技能和连接器** | CogniX 已有扩展与助手目录。集中显示归属 Harness、是否安装、是否被 CLI 发现、是否在当前项目可用；让输入框的 `/` 候选对应当前运行环境。以现有官方 CLI 支持为准，不另做团队协作引擎。[CogniX 扩展界面](../renderer/extensions.js) · [DeepSeek 插件管理](deepseek-harness/packages/client/ui-plugin-manager/src/client/) · [ZCode 插件界面约定](ZCode/packages/ui/src/plugin-ui/CONTRACT.md) | 切换 Harness 和项目后，工具候选与设置状态一致。安装失败或配置缺失能定位到对应页面。 |
+| **13** | **桌面入口、远程与低频功能归位** | 保持系统托盘默认恢复主窗口，Quick Chat 和 Mini 用独立快捷入口。远程设备、协作、资料库和计划任务留在侧栏展开区；资料库、学习场景等已有能力继续可从相关上下文找到。远程视图标清本机和目标设备，维护页保留已完成的进度与回退。[CogniX 窗口导航](../renderer/navigation.js) · [CogniX 远程](../renderer/remote.js) · [DeepSeek 桌面关窗与退出](deepseek-harness/apps/desktop/README.zh.md#关闭窗口与退出) · [ZCode 远程连接流程](ZCode/packages/ui/src/remote-connection-flow/CONTRACT.md) | 覆盖冷启动、托盘恢复、Quick Chat、关闭窗口和重启。远程任务始终能看见运行设备；常用聊天入口在低频面板关闭后仍易找。 |
+
+首轮视觉验收使用同一组项目、历史回复和附件样例，在两种窗口宽度与深浅主题下拍改前改后。先核对「打开应用 → 找到项目或无项目开聊 → 选 Harness 和模型 → 发送并回到原会话」，再扩展其他面板。

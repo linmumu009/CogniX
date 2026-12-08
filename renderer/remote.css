@@ -100,7 +100,13 @@
 .remote-device-icon svg {width: 17px; height: 17px}
 .remote-device-copy {display: grid; gap: 2px; min-width: 0; overflow-wrap: anywhere}
 .remote-address {font-size: .86rem; color: var(--muted)}
-.remote-row > span, .remote-address, .remote-panel code {overflow-wrap: anywhere; min-width: 0}
+.remote-row > span, .remote-address, .remote-job-origin, .remote-panel code {overflow-wrap: anywhere; min-width: 0}
+.remote-job-origin {font-size: var(--type-caption); color: var(--muted)}
+.remote-reply-origin {
+  padding: 2px 6px;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+}
 .remote-badge {
   display: inline-flex;
   gap: 5px;

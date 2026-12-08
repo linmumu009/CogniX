@@ -169,6 +169,7 @@ body {overflow: hidden}
 #newChatPresets:is(:hover,[aria-expanded=true]) {background: var(--work-hover)}
 :root[data-high-contrast=true] .new-chat-split {outline: 1px solid var(--side-text); outline-offset: -1px}
 #toggleSidebarTools {
+  position: relative;
   display: grid;
   place-items: center;
   width: 26px;
@@ -184,6 +185,17 @@ body {overflow: hidden}
 #toggleSidebarTools:active {background: var(--work-pressed)}
 #toggleSidebarTools svg {width: 16px; height: 16px}
 #toggleSidebarTools[aria-expanded=true] svg {transform: rotate(180deg)}
+#toggleSidebarTools[aria-expanded=false][data-needs-response]::after {
+  content: '';
+  position: absolute;
+  inset-block-start: 2px;
+  inset-inline-end: 2px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--warning-fg,#774f15);
+  outline: 2px solid var(--work-quiet);
+}
 #sidebar :is(.new-chat,.nav-action) {
   min-height: 31px;
   gap: 9px;

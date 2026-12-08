@@ -352,6 +352,11 @@ function drawMessages(chat,path,start,end) {
       if (window.CognixMediaImages?.isResult(m)) label.append(element('span','',uiText('图像服务','Image service')));
       else label.append(mark(p),element('span','',p.name));
       if (m.providerId) label.append(element('span','history-label',(m.providerName || m.providerId)+' · '+m.model));
+      const legacyRemote = chat.id.startsWith('remote-run-') && !m.providerId && m.providerName &&
+        chat.messages.find(item => item.role === 'assistant') === m;
+      const remoteHost = m.remoteHostLabel || (legacyRemote ? m.providerName : '');
+      if (remoteHost) label.append(element('span','history-label remote-reply-origin',
+        uiText('执行主机 · {host}','Executed on · {host}',{host:remoteHost})));
       if (m.reasoningEffort) label.append(element('span','history-label',uiText('思考强度','Reasoning effort')+' · '+m.reasoningEffort));
       if (m.inherited) label.append(element('span','history-label',uiText('来自原对话')));
       label.id = row.id+'-author';
@@ -1546,6 +1551,12 @@ function wire() {
     if (restoreFocus) sidebarToolsToggle.focus();
   }
   sidebarToolsToggle.onclick = toggleSidebarTools;
+  sidebarToolsToggle.onkeydown = event => {
+    if (event.key !== 'ArrowDown' || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+    event.preventDefault();
+    if (extraSidebarTools.hidden) toggleSidebarTools();
+    $('openTasks').focus();
+  };
   $('sessions').addEventListener('keydown',window.CognixHistory.keys);
   isNarrow.addEventListener('change',updateSidebarButton);updateSidebarButton();
   $('composerProject').onclick = chooseComposerProject;

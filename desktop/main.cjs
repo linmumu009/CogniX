@@ -917,6 +917,7 @@ async function desktopAction(action, sender) {
   if (action.type === 'quit') { app.quit(); return; }
   if (sender && action.type === 'hide') {
     if (sender.key === 'main' && !system.tray) sender.win.minimize();
+    else if (sender.key === 'quick') sender.win.close();
     else windows.hide(sender);
     return;
   }

@@ -143,6 +143,8 @@ async function verify() {
     await expect(latestRun().locator('.run-recent [data-state=waiting]')).toBeVisible();
     gateway.release('ALLOW');await waiting('ALLOW','approval');
     await expect(win.locator('#taskCount')).toContainText('2 待处理',wait);
+    await expect(win.locator('#toggleSidebarTools')).toHaveAttribute('data-needs-response','');
+    await expect(win.locator('#toggleSidebarTools')).toHaveAttribute('aria-description','2 待处理');
     await expect(sidebarRow('ALLOW')).toHaveAttribute('data-run-state','waiting');
     await expect(progress()).toHaveAttribute('data-state','waiting');
     const recent=win.locator('#sessions [data-history-key="recent"]');

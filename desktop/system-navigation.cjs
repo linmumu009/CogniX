@@ -165,11 +165,11 @@ class SystemNavigation {
   trayMenu(Menu) {
     const en = this.english();
     return Menu.buildFromTemplate([
+      {label:en ? 'Open main window':'打开主窗口',click:() => this.dispatch({type:'main'})},
+      {type:'separator'},
       {label:en ? 'Quick Chat':'快速聊天',click:() => this.dispatch({type:'quick'})},
       {label:en ? 'New quick chat':'新建快速对话',click:() => this.dispatch({type:'quick',fresh:true})},
       {label:en ? 'Mini window':'Mini 小窗',click:() => this.dispatch({type:'mini'})},
-      {type:'separator'},
-      {label:en ? 'Open main window':'打开主窗口',click:() => this.dispatch({type:'main'})},
       {type:'separator'}, {label:en ? 'Quit CogniX':'退出 CogniX',click:() => this.dispatch({type:'quit'})},
     ]);
   }

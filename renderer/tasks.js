@@ -490,6 +490,10 @@ const CognixTasks = (() => {
     const count = $('taskCount');
     count.hidden = !total;count.textContent = needs ? uiText('{n} 待处理','{n} pending').replace('{n}',needs) : String(total);
     count.classList.toggle('needs-response',Boolean(needs));
+    const tools = $('toggleSidebarTools');
+    tools.toggleAttribute('data-needs-response',Boolean(needs));
+    if (needs) tools.setAttribute('aria-description',count.textContent);
+    else tools.removeAttribute('aria-description');
     if ($('taskDialog').open) draw();
     drawSummary();
     tickElapsed();

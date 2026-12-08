@@ -311,12 +311,17 @@ window.CognixRemote = (() => {
 
   function drawJobList(list) {
     list.replaceChildren();
-    for (const entry of jobRows) list.append(row(t(...states[entry.status])+' · '+provider(entry.harness).name+' · '+new Date(entry.created).toLocaleString(),
+    for (const entry of jobRows) list.append(row([t(...states[entry.status]),peer()?.label,provider(entry.harness).name,
+      new Date(entry.created).toLocaleString()].filter(Boolean).join(' · '),
       control(t('查看任务','View job'),()=>run(async()=>{job=await api().job(peerId,entry.id,'get');jobPeer=peerId;drawJob($('remoteJobDetail'));}))));
   }
 
   function drawJob(area) {
+    const focused = area.contains(document.activeElement) && document.activeElement.dataset.remoteControl;
     area.replaceChildren();if (!job || jobPeer!==peerId) return;
+    const origin=element('p','remote-job-origin',uiText('执行主机 · {host}','Execution host · {host}',{host:peer().label}));
+    origin.tabIndex=-1;
+    area.append(origin);
     area.append(element('p','',t(...states[job.status])+' · '+provider(job.harness).name+(job.model ? ' · '+job.model : '')));
     if (job.error) area.append(element('p','modal-note',job.error));
     if (job.answer) area.append(element('pre','remote-result',job.answer));
@@ -328,6 +333,7 @@ window.CognixRemote = (() => {
       const id=await api().job(peerId,job.id,'import');await openLocal(id);
     })));
     area.append(tools);
+    if (focused) ([...tools.children].find(control=>control.dataset.remoteControl===focused) || origin).focus({preventScroll:true});
   }
 
   function drawExecution(panel) {
@@ -335,7 +341,7 @@ window.CognixRemote = (() => {
     if (!route) return;
     const target=peer();
     const hostKind=target.type==='cloud' ? t('自托管云主机','Self-hosted cloud VM') : t('已配对设备','Paired device');
-    tasks.append(element('p','modal-note',[hostKind,target.label,provider(route.harness).name,route.model].filter(Boolean).join(' · ')));
+    tasks.append(element('p','modal-note',[hostKind,provider(route.harness).name,route.model].filter(Boolean).join(' · ')));
     if (source()?.messages.some(m=>m.status==='done')) tasks.append(control(t('准备交接当前对话','Prepare current chat for handoff'),()=>{
       const turns=recentExchanges(conversationPath(source()));
       const excerpt=turns.map(turn=>t('用户','User')+'\n'+turn.user+'\n\n'+t('回答','Answer')+'\n'+turn.assistant).join('\n\n');
@@ -405,7 +411,9 @@ window.CognixRemote = (() => {
     const profile=element('div','remote-device-row');
     const marker=element('span','remote-target-state');marker.id='remoteConnectionState';marker.setAttribute('role','status');
     marker.append(badge(deviceState()));
-    profile.append(identity(selected.label,selected.address),marker);targets.append(profile);
+    profile.append(identity(selected.label,selected.address),marker);
+    const direction = element('p','remote-address',t('从本机发起，由所选主机执行。','Start from this device and run on the selected host.'));
+    targets.append(profile,direction);
     const tools=element('div','remote-actions');
     if (['disconnected','unavailable','reconnecting'].includes(connection)) {
       const retry=control(t('重新连接','Reconnect'),()=>run(reconnect),true);

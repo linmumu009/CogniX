@@ -104,6 +104,7 @@ async function verify() {
     await capture(client,'#remoteDialog','06-pair-waiting-narrow-dark');
     await pair(client,firstCode,'第二个客户端');
     await expect(client.win.locator('#remotePeer')).toBeFocused();
+    await expect(modal(client.win)).toContainText('从本机发起，由所选主机执行。');
     await capture(client,'#remoteDialog','08-device-connected');
     await appearance(client,{theme:'light',fontSize:'standard'},[1190,800]);
     assert.equal((await peers(client.win))[0].access.run,true);
@@ -112,6 +113,7 @@ async function verify() {
     await button(client.win,'提交远程任务').click();
     await expect.poll(()=>provider.requests.length,wait).toBe(1);
     await expect(button(client.win,'停止主机任务')).toBeVisible(wait);
+    await expect(client.win.locator('#remoteJobDetail .remote-job-origin')).toHaveText('执行主机 · 自托管验收主机');
     await expect(connection(client.win)).toHaveAttribute('data-state','working');
     await capture(client,'#remoteDialog','09-device-busy');
     await button(client.win,'断开连接').click();await expect(modal(client.win)).toContainText('主机已接受的任务会继续');
@@ -143,6 +145,8 @@ async function verify() {
     assert.equal(workspace.length,1);
     await button(client.win,'保存并打开本机对话').click();
     await expect(client.win.locator('#messages')).toContainText('COGNIX-OK-1',wait);
+    await expect(client.win.locator('#messages .remote-reply-origin')).toHaveText('执行主机 · 自托管验收主机');
+    await capture(client,'#threadPane','13-imported-host-origin');
     const resultId=await client.win.evaluate(()=>selected().id);
     assert.equal((await snapshot(client.win)).chats.find(c=>c.id===resultId).messages[1].sessionId,undefined);
     stage='unattended host startup and durable result';

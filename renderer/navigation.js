@@ -403,6 +403,7 @@
       ['研究记录','检索过程、报告与来源',() => window.CognixResearch.history()],
       ['搜索对话','Ctrl+K',searchChats],
       ['查看任务运行','进度、待处理与运行记录',() => CognixTasks.open()],
+      ['资料库',t('收藏的文件、闪卡和测验','Saved files, flashcards, and quizzes'),() => openLibrary(selected())],
       ['计划任务','定时执行与运行记录',() => window.CognixSchedules.open()],
       ['远程设备','主机配对、云端运行和聊天同步',() => window.CognixRemote.open()],
       ['分享与协作','链接、工作区与成员权限',() => window.CognixCollaboration.open()],

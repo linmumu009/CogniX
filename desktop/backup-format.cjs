@@ -181,6 +181,7 @@ function cleanChat(c, images, legacy) {
       message.harness = harness(m.harness || c.harness);
       for (const key of ['note','contextNote','artifactNote','model']) if (m[key]) message[key] = str(m[key],65536,key);
       if (m.providerName && !accountLabel(m)) message.providerName = str(m.providerName,65536,'providerName');
+      if (m.remoteHostLabel) message.remoteHostLabel = str(m.remoteHostLabel,80,'远程主机名称');
       if (m.status === 'pending') message.note = '导出时尚在运行；已作为中断记录恢复。';
       for (const key of ['citationScheme','startedAt','finishedAt','omittedSteps']) if (m[key] != null) message[key] = num(m[key],key);
       if (m.timeline) message.timeline = array(m.timeline,'任务时间线').map((s,i)=>historicalStep(s,i,images));

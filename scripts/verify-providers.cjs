@@ -248,7 +248,7 @@ async function verify() {
     await expect(win.locator('#currentModelName')).toHaveText('本地对话模型');
     await win.locator('#prompt').fill('DISABLED-MUST-NOT-SEND');
     await win.locator('#send').click();
-    await expect(win.getByText('当前模型已停用，请点击模型选择器重新选择。',{exact:true})).toBeVisible();
+    await expect(win.getByText('当前模型已停用，请重新选择模型。',{exact:true})).toBeVisible();
     assert.equal(a.requests.length,3);
     await win.locator('#prompt').clear();
     await win.evaluate(() => window.cognix.privacy.update({historyEnabled:false}));

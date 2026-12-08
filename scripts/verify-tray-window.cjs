@@ -26,17 +26,18 @@ async function verify() {
   const temp = await fs.realpath(os.tmpdir());
   const profile = await fs.mkdtemp(path.join(temp,'cognix-tray-e2e-'));
   let app;
+  const preferences = {hotkey:'',tray:true,pet:false,notifications:false,windowsIntegration:false,language:'zh-CN'};
+  const launch = (...flags) => _electron.launch({executablePath:exe || path.join(root,'build/electron-45.6.0/electron.exe'),
+    args:[...(exe ? [] : [root]),'--force-device-scale-factor=1','--user-data-dir='+profile,...flags],timeout:30000});
   try {
     const chat = (id,title) => ({id,title,harness:'qwen',model:'fixture-model',updated:12,messages:[]});
     await Promise.all([
-      fs.writeFile(path.join(profile,'desktop-navigation.json'),JSON.stringify({hotkey:'',tray:true,pet:false,
-        notifications:false,windowsIntegration:false,language:'zh-CN'})),
+      fs.writeFile(path.join(profile,'desktop-navigation.json'),JSON.stringify(preferences)),
       fs.writeFile(path.join(profile,'desktop-views.json'),JSON.stringify({main:'main-chat',quick:'quick-chat'})),
       fs.writeFile(path.join(profile,'conversations.json'),JSON.stringify({version:2,selected:'main-chat',
         chats:[chat('main-chat',mainTitle),chat('quick-chat',quickTitle)]})),
     ]);
-    app = await _electron.launch({executablePath:exe || path.join(root,'build/electron-45.6.0/electron.exe'),
-      args:[...(exe ? [] : [root]),'--force-device-scale-factor=1','--user-data-dir='+profile],timeout:30000});
+    app = await launch();
     const main = await app.firstWindow();
     await expect(main.locator('html')).toHaveAttribute('data-window-kind','main');
     await expect(main.locator('#startup')).toBeHidden();
@@ -48,6 +49,29 @@ async function verify() {
     const hwnd = (await state(mainWindow)).hwnd;
     const count = () => app.evaluate(({BrowserWindow}) => BrowserWindow.getAllWindows().length);
     const shot = (name,page) => page.screenshot({path:path.join(output,name+'.png')});
+
+    if (!baseline) {
+      const actions = main.locator('#toggleSidebarTools');
+      await expect(actions).toHaveAttribute('aria-expanded','false');
+      for (const id of ['newChat','searchChats','newTemporaryChat']) await expect(main.locator('#'+id)).toBeVisible();
+      await expect(main.locator('#openRemote')).toBeHidden();
+      await shot('sidebar-collapsed',main);
+      await actions.press('ArrowDown');
+      await expect(main.locator('#openTasks')).toBeFocused();
+      await expect(main.locator('#extraSidebarTools > button')).toHaveCount(5);
+      await shot('sidebar-keyboard-expanded',main);
+      await main.keyboard.press('Escape');
+      await expect(actions).toHaveAttribute('aria-expanded','false');
+      await expect(actions).toBeFocused();
+      await main.keyboard.press('Control+Shift+P');
+      await main.locator('#commandQuery').fill('资料库');
+      await expect(main.locator('#commandOptions')).toContainText('资料库');
+      await main.locator('#commandQuery').press('Enter');
+      await expect(main.locator('#libraryDialog')).toBeVisible();
+      await main.keyboard.press('Escape');
+      await expect(main.locator('#libraryDialog')).toBeHidden();
+      await expect(main.locator('#modal')).toBeHidden();
+    }
 
     // Capture the application's real Tray and Menu during a settings toggle.
     // The hook is removed before testing; the installed click listener is production code.
@@ -62,6 +86,7 @@ async function verify() {
       };
     });
     assert.equal((await main.evaluate(() => window.cognix.desktop.update({tray:true}))).tray,true);
+    if (!baseline) assert.equal(await app.evaluate(() => globalThis.trayAcceptance.menu.items[0].label),'打开主窗口');
     const clickTray = () => app.evaluate(() => globalThis.trayAcceptance.tray.emit('click'));
     const menuQuick = () => app.evaluate(() => {
       const item = globalThis.trayAcceptance.menu.items.find(entry => entry.label === '快速聊天');
@@ -164,6 +189,37 @@ async function verify() {
       assert.equal(await count(),2);
       console.log('PASS: Windows delivered the explicit global shortcut to Quick Chat, reusing the Mini HWND.');
     }
+
+    await app.close();app=null;
+    await fs.writeFile(path.join(profile,'desktop-navigation.json'),JSON.stringify({...preferences,tray:false}));
+    for (const [flag,kind] of [['--quick-chat','quick'],['--mini','mini']]) {
+      app = await launch(flag);
+      const view = await app.firstWindow();
+      await expect(view.locator('html')).toHaveAttribute('data-window-kind',kind);
+      await expect(view.locator('#startup')).toBeHidden();
+      await expect(view.locator('#prompt')).toHaveValue(quickDraft);
+      assert.equal(await count(),1);
+      await shot('cold-'+kind,view);
+      try {
+        if (kind==='quick') await view.locator('#prompt').press('Control+w');
+        else {
+          const handle=await app.browserWindow(view);
+          try {await handle.evaluate(win=>win.close());} finally {await handle.dispose().catch(()=>{});}
+        }
+      } catch (error) {
+        // A clean quit may close CDP before Playwright receives the key-up acknowledgement.
+        if (!/(?:has been closed|Session closed|Target closed)/i.test(error.message)) throw error;
+      }
+      await expect.poll(()=>app.process().exitCode,{timeout:30000}).toBe(0);
+      app=null;
+    }
+    app=await launch();
+    const restarted=await app.firstWindow();
+    await expect(restarted.locator('html')).toHaveAttribute('data-window-kind','main');
+    await expect(restarted.locator('#pageTitle')).toHaveText(mainTitle);
+    await expect(restarted.locator('#prompt')).toHaveValue(mainDraft);
+    await shot('cold-main-restored',restarted);
+    console.log('PASS: Quick Chat and Mini cold-start alone, close cleanly without a tray, restore their prior draft, and leave the main draft intact.');
   } finally {
     if (app) await app.close().catch(() => {});
     if (path.dirname(profile) === temp && path.basename(profile).startsWith('cognix-tray-e2e-'))

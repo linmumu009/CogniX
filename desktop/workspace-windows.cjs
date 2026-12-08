@@ -203,7 +203,9 @@ class WorkspaceWindows {
     win.on('close', event => {
       if (this.exiting) return;
       event.preventDefault();
-      if (key === 'main' && !this.canHideMain()) { this.onQuit(); return; }
+      if (!this.canHideMain() && (key === 'main' || (compact && !this.hasOtherWindow(entry)))) {
+        this.onQuit(); return;
+      }
       this.hide(entry);
     });
     win.on('closed', () => {
@@ -258,6 +260,11 @@ class WorkspaceWindows {
     // The reusable compact window stays alive with its attachments and draft.
     if (entry.kind === 'window') void this.retireHidden(entry);
     else void this.flush(entry);
+  }
+
+  hasOtherWindow(entry) {
+    return this.all().some(other => other !== entry && !other.closing && !other.win.isDestroyed() &&
+      (other.pendingShow || other.win.isVisible() || other.win.isMinimized()));
   }
 
   async retireHidden(entry) {

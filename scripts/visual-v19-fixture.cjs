@@ -22,7 +22,7 @@ async function capture(profile,selector,name) {
   });
   assert.ok(fits,name+' must fit the viewport without horizontal scrolling');
   if (!process.argv.includes('--visual')) return;
-  const folder=path.join(root,'build','visual-v19');
+  const folder=path.resolve(process.env.COGNIX_REVIEW_OUTPUT || path.join(root,'build','visual-v19'));
   await fs.mkdir(folder,{recursive:true});
   // These values belong to the fixture, but the preview must not display live link secrets.
   await win.locator(selector).evaluate(node=>{

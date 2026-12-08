@@ -166,7 +166,8 @@ class RemoteClient {
       const user={id:randomUUID(),role:'user',parentId:null,text:job.prompt};
       const answer={id:randomUUID(),role:'assistant',parentId:user.id,text:job.answer,harness:job.harness,
         status:job.status==='done' ? 'done' : job.status==='failed' ? 'error' : 'cancelled',
-        note:job.error,model:job.model,providerName:peer.label,startedAt:job.created,finishedAt:job.finished || job.created};
+        note:job.error,model:job.model,providerName:peer.label,remoteHostLabel:peer.label,
+        startedAt:job.created,finishedAt:job.finished || job.created};
       await write(this.shared,{id,title:'远程任务 · '+job.prompt.replace(/\s+/g,' ').slice(0,40),draft:'',cwd:'',model:'',
         harness:job.harness,scene:'codex',projectId:null,updated:Date.now(),messages:[user,answer],headId:answer.id});
       return id;

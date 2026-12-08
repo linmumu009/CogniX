@@ -449,8 +449,9 @@ function addMaterials() {
 }
 
 let mentionGeneration = 0, mentionTimer, mentionActive = null;
-function hideMentions() {
+function hideMentions(keepCatalog = false) {
   mentionGeneration++;
+  if (keepCatalog !== true) window.CognixExtensions?.clearSuggestions();
   clearTimeout(mentionTimer);
   mentionActive = null;
   $('mentionPanel').hidden = $('mentions').hidden = true;
@@ -492,14 +493,18 @@ function mentionGroup(title) {
   $('mentions').append(group);
   return group;
 }
-function mentionOption(group,{label,detail,icon},action) {
+function mentionOption(group,{label,detail,icon,description},action) {
   const b = button('','mention-option',action);
   b.setAttribute('role','option');
   b.setAttribute('aria-selected','false');
   b.tabIndex = -1;
   b.id = 'mention-' + $('mentions').querySelectorAll('[role=option]').length;
   b.onmousedown = event => event.preventDefault();
-  b.title = label;
+  b.title = [label,detail,description].filter(Boolean).join(' · ');
+  if (description) {
+    b.setAttribute('aria-label',label);
+    b.setAttribute('aria-description',[detail,description].filter(Boolean).join(' · '));
+  }
   const mark = element('span','mention-mark');
   mark.append(CognixIcon(icon));
   b.append(mark,element('span','mention-label',label));
@@ -521,18 +526,20 @@ function highlightMention(option) {
 }
 function renderMentions() {
   const input = $('prompt'), list = $('mentions'), chat = selected();
-  hideMentions();
+  hideMentions(true);
   list.replaceChildren();
   if (input.selectionStart !== input.selectionEnd) return;
   const end = input.selectionStart, before = input.value.slice(0,end);
   const slash = /(?:^|\n)\/([^/\s]{0,80})$/u.exec(before);
   const command = slash && !(chat.harness === 'qwen' && CognixTasks.goalOperation(input.value.trim()));
   const match = command ? slash : /(?:^|[^A-Za-z0-9_@])@([^@\s]{0,80})$/u.exec(before);
-  if (!match) return;
+  if (!match) {window.CognixExtensions?.clearSuggestions();return;}
   const generation = mentionGeneration, query = match[1], start = end - query.length - 1;
   const original = input.value;
+  const extensionRoute = command && window.CognixExtensions?.routeKey(chat);
   const current = () => selected() === chat && input.value === original && input.selectionStart === end &&
-    input.selectionEnd === end && mentionGeneration === generation;
+    input.selectionEnd === end && mentionGeneration === generation &&
+    (!extensionRoute || extensionRoute === window.CognixExtensions.routeKey(chat));
   const replaceToken = text => {
     if (!current()) return;
     input.setRangeText(text,start,end,'end');
@@ -562,11 +569,14 @@ function renderMentions() {
     window.CognixExtensions.suggestions(chat,query).then(rows => {
       if (!current()) return;
       if (!rows.length) {empty(); selectFirst();return;}
-      showMentionStatus('');
-      const group = mentionGroup(materialText('扩展与预设','Extensions and presets'));
+      const issue = rows.find(row => row.issue)?.issue;
+      showMentionStatus(issue || '',issue ? 'error' : '');
+      const groups = new Map();
       for (const row of rows) {
+        const title = row.group || materialText('扩展与预设','Extensions and presets');
+        if (!groups.has(title)) groups.set(title,mentionGroup(title));
         const icon = row.kind === 'preset' ? 'spark' : row.kind === 'manage' ? 'settings' : 'code';
-        mentionOption(group,{label:row.label,icon},async () => {
+        mentionOption(groups.get(title),{...row,icon},async () => {
           if (!current()) return;
           try {
             const pick = await row.resolve();

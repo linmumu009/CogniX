@@ -61,6 +61,9 @@ function mcpRows(config,scope) {
     const source=origins.find(layer=>layer.type!=='user') || origins[0];
     const editable=safeName(name) && origins.length > 0 && origins.every(layer=>layer.type==='user');
     const item=row('mcp','mcp:'+name,name,source?.file || source?.dotCodexFolder || 'Codex 配置');
+    const layer=source?.type;
+    item.scope=layer==='project' ? 'workspace' : ['user','system'].includes(layer) ? layer : 'effective';
+    item.registration='configured';
     const key=hash([scope,name]), authKey=hash([scope[0],name]), digest=hash(server);
     const cache=connections.get(key);
     if (cache && (cache.digest!==digest || Date.now()-cache.time>15*60000)) connections.delete(key);
@@ -68,6 +71,7 @@ function mcpRows(config,scope) {
     const auth=authorizations.get(authKey);
     const waiting=auth?.digest===digest && !auth.controller.signal.aborted;
     const last=authMessages.get(authKey);
+    item.discovery=seen ? 'connected' : 'cli';
     item.enabled=server.enabled!==false;
     item.status=item.enabled ? (seen?.status || '已配置，尚未检查连接') : '已停用';
     item.description=location(server);
@@ -88,9 +92,10 @@ function mcpRows(config,scope) {
     }
     if (server.url) item.permissions.push('移除本地配置后，可在服务商账号中撤销已授予的权限');
     records.push({item,name,key,authKey,digest,server});
-    if (seen && item.enabled) for (const tool of seen.tools) {
+    if (seen && item.enabled && !waiting && seen.authStatus!=='notLoggedIn') for (const tool of seen.tools) {
       const full='mcp__'+name+'__'+tool.name;
       const child=row('tool','tool:'+hash(full),tool.name,name);
+      child.scope=item.scope;child.discovery='connected';
       child.description=text(tool.description);child.enabled=true;child.status='上次连接已发现';
       child.permissions=tool.readOnlyHint ? ['服务声明只读'] : ['权限由 MCP 服务及 Codex 执行策略决定'];
       if (toolIdentity(name) && toolIdentity(tool.name) && full.length <= 64) child.insertText=full;
@@ -117,6 +122,8 @@ async function hookRows(config) {
         const count=groups.reduce((n,g)=>n+list(g?.hooks).length,0);
         if (!count) continue;
         const item=row('hook','hook:'+hash([file,event]),event,file);
+        item.scope=layer.name.type==='project' ? 'workspace' : layer.name.type;
+        item.registration='configured';item.discovery='local';
         item.description='已声明 '+count+' 个处理器';
         item.enabled=enabled ? null : false;
         item.status=enabled ? '已配置，执行由 Codex 决定' : 'Codex hooks 功能未启用';
@@ -138,6 +145,9 @@ async function catalog(call,cwd,scope) {
     if (!safeName(name) || !role || typeof role!=='object' || !(role.config_file || role.description)) continue;
     const origin=config.origins?.['agents.'+name+'.description'] || config.origins?.['agents.'+name+'.config_file'];
     const item=row('agent','agent:'+name,name,role.config_file || origin?.name?.file || 'Codex 配置');
+    const layer=origin?.name?.type;
+    item.scope=layer==='project' ? 'workspace' : ['user','system'].includes(layer) ? layer : 'effective';
+    item.registration='configured';item.discovery='cli';
     item.enabled=config.config.features?.multi_agent ?? null;
     item.description=text(role.description);
     item.permissions=['子智能体使用角色配置及 Codex 当前工作区的权限'];
@@ -151,6 +161,8 @@ async function catalog(call,cwd,scope) {
       if (entry.errors?.length) notices.push('Codex 报告 '+entry.errors.length+' 项技能元数据错误。');
       for (const skill of list(entry.skills)) {
         const item=row('skill','skill:'+hash(skill.path),skill.name,skill.path);
+        item.scope=skill.scope==='repo' ? 'workspace' : skill.scope;
+        item.registration='installed';item.discovery='cli';
         item.description=text(skill.shortDescription || skill.description);
         item.enabled=skill.enabled;item.status=skill.enabled ? '已启用' : '已停用';
         item.permissions=list(skill.dependencies?.tools).map(tool=>text(tool.type+' · '+tool.value));
@@ -169,6 +181,7 @@ async function catalog(call,cwd,scope) {
       const item=row('plugin','plugin:'+hash([marketplace.path,plugin.id]),plugin.interface?.displayName || plugin.name,
         marketplace.name+' · '+(plugin.source?.path || marketplace.path));
       item.description=text(plugin.interface?.shortDescription);item.enabled=plugin.installed && plugin.enabled;
+      item.scope='effective';item.registration=plugin.installed ? 'installed' : 'not-installed';item.discovery='cli';
       item.status=plugin.installed ? (plugin.enabled?'已安装并启用':'已安装，已停用') : '可发现，未安装';
       item.permissions=list(plugin.interface?.capabilities).map(text);
       item.permissions.push(plugin.authPolicy==='ON_USE'?'使用时按插件要求授权':'安装时检查插件授权要求');

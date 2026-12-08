@@ -37,7 +37,17 @@
 }
 .extension-tab:hover {background: var(--work-hover)}
 .extension-tab[aria-pressed=true] {color: var(--teal); border-bottom-color: var(--teal)}
-.extension-scope {color: var(--muted); font-size: 12px; overflow-wrap: anywhere}
+.extension-context {
+  display: grid;
+  grid-template-columns: max-content minmax(0,1fr);
+  gap: 4px 12px;
+  padding: 8px 12px;
+  border-inline-start: 2px solid var(--line);
+  color: var(--muted);
+  font-size: var(--type-caption);
+  overflow-wrap: anywhere;
+}
+.extension-context dd {margin: 0; color: var(--ink)}
 .extension-notices {
   display: grid;
   padding: 9px 12px;
@@ -126,6 +136,7 @@
 .extension-item-copy {display: grid; gap: 2px; min-width: 0; overflow-wrap: anywhere}
 .extension-item-copy strong {font-size: 13px}
 .extension-item-copy .extension-kind, .extension-kind, .extension-summary {color: var(--muted); font-size: 11px}
+.extension-use {margin-block-start: 2px; color: var(--muted); font-size: 11px}
 .extension-summary {
   display: -webkit-box;
   overflow: hidden;

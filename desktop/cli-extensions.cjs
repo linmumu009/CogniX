@@ -83,7 +83,7 @@ function stepPackage(ref,settingsFile,base) {
   else if (source.startsWith('npm:')) basename = source.slice(4).split('/').pop();
   else {try {basename = path.posix.basename(new URL(source.replace(/^git:/,'')).pathname);} catch {}}
   const label = basename?.replace(/[^a-zA-Z0-9_.@-]/g,'').slice(-100) || 'Step 扩展包';
-  const row = makeRow('extension',label,settingsFile,{description:local ? '本地引用，来源变更在下轮重新加载':'官方包管理器记录',
+  const row = makeRow('extension',label,settingsFile,{registration:'installed',description:local ? '本地引用，来源变更在下轮重新加载':'官方包管理器记录',
     status:'已安装，资源可受包过滤规则限制',permissions:['CLI 可加载扩展代码、技能和模板'],actions:[]});
   row.id = makeRow('extension',source,settingsFile,{}).id;
   return {row,source:local ? path.resolve(base,source) : source,local};
@@ -92,43 +92,45 @@ async function stepCatalog(loc) {
   const rows = [], references = new Map(), agent = loc.user, parent = path.dirname(agent);
   for (const base of [agent,loc.workspace]) {
     const user = base === agent;
+    const scope = user ? 'user' : 'workspace';
     const configFile = path.join(user ? parent : base,'config.toml');
     let config;
     try {config = parseToml(await readText(configFile));}
     catch {throw new Error('无法解析 Step Code 的 config.toml，请修复后刷新。');}
     for (const [name,value] of Object.entries(object(config.mcp_servers))) if (safeName(name)) {
       rows.push(mcpRow(name,object(value),configFile,{h:'stepcode',user,disabled:value?.enabled===false,
-        scope:user ? '当前用户配置':'工作区配置',reason:user ? '' : '项目声明，取决于 Step 工作区信任'}));
+        scope,scopeLabel:user ? '当前用户配置':'工作区配置',reason:user ? '' : '项目声明，取决于 Step 工作区信任'}));
     }
     const settingsFile = path.join(base,'settings.json'), settings = await readConfig(settingsFile);
     for (const entry of list(config.packages ?? settings.packages)) {
       const parsed = stepPackage(entry,config.packages ? configFile : settingsFile,base);
       if (!parsed) continue;
+      parsed.row.scope = scope;
       if (base === agent) parsed.row.actions = [...(parsed.local ? [] : ['update']),'remove'];
       rows.push(parsed.row); references.set(parsed.row.id,parsed.source);
     }
-    await scanSkills('stepcode',path.join(base,'skills'),{managed:false,disabled:[]},rows);
+    await scanSkills('stepcode',path.join(base,'skills'),{managed:false,scope,disabled:[]},rows);
     for (const entry of await files(path.join(base,'extensions'))) {
       if (entry.name.startsWith('.')) continue;
       const p = path.join(base,'extensions',entry.name);
       if (entry.isDirectory() ? !await present(path.join(p,'index.ts')) && !await present(path.join(p,'index.js')) :
           !entry.isFile() || !/\.(?:ts|js)$/.test(entry.name)) continue;
-      rows.push(makeRow('extension',entry.name,p,{enabled:null,description:'原生扩展入口',permissions:['CLI 可执行此扩展的本地代码'],
+      rows.push(makeRow('extension',entry.name,p,{scope,registration:'installed',enabled:null,description:'原生扩展入口',permissions:['CLI 可执行此扩展的本地代码'],
         status:'已发现，CLI 依据启动选项和信任决定加载'}));
     }
     for (const entry of await files(path.join(base,'prompts'))) {
       if (!entry.isFile() || !entry.name.endsWith('.md')) continue;
       const name = entry.name.slice(0,-3);
-      if (safeName(name)) rows.push(makeRow('template',name,path.join(base,'prompts',entry.name),{
+      if (safeName(name)) rows.push(makeRow('template',name,path.join(base,'prompts',entry.name),{scope,
         description:'Step 原生提示模板',status:'可在 Step 交互界面使用 /'+name,permissions:['CLI 展开本地模板正文']}));
     }
   }
-  await scanSkills('stepcode',path.join(parent,'skills'),{managed:false,disabled:[]},rows);
+  await scanSkills('stepcode',path.join(parent,'skills'),{managed:false,scope:'user',disabled:[]},rows);
   for (const entry of await files(path.join(parent,'plugins'))) {
     if (!entry.isDirectory()) continue;
     const f = path.join(parent,'plugins',entry.name,'step.plugin.json');
     const manifest = await readConfig(f);
-    if (safeName(manifest.id)) rows.push(makeRow('extension',manifest.id,f,{enabled:null,description:'Step 插件清单',
+    if (safeName(manifest.id)) rows.push(makeRow('extension',manifest.id,f,{scope:'user',registration:'installed',enabled:null,description:'Step 插件清单',
       status:'已安装，依赖与服务账号由 Step 确认',permissions:extensionPermissions(manifest)}));
   }
   return {rows,references};

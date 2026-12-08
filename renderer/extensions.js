@@ -25,8 +25,32 @@ window.CognixExtensions = (() => {
     skill:'spark',tool:'terminal',command:'terminal',hook:'settings',template:'file',preset:'list'};
   const errorMessage = err => t(String(err?.message || err).replace(/^Error invoking remote method '[^']+': (Error: )?/, ''));
   const context = (chat,harness = chat.harness) => ({chatId:chat.id,harness});
+  const routeKey = chat => JSON.stringify([chat.id,chat.harness,chat.providerId,chat.providerRevision,chat.model,chat.cwd,
+    chat.projectId,projectFor(chat)?.directory]);
   const pane = () => element('section','extension-pane');
   let manager, suggestionsCache;
+
+  const scopes = {workspace:['当前工作目录','Current working folder'],user:['CLI 用户配置','CLI user profile'],
+    system:['系统配置','System configuration'],admin:['管理员配置','Admin configuration'],bundled:['CLI 内置','Built into the CLI'],
+    effective:['当前生效的 CLI 配置','Effective CLI configuration']};
+  const registrations = {installed:['本地已安装','Installed locally'],['not-installed']:['未安装','Not installed'],
+    bundled:['随 CLI 提供','Bundled with CLI'],configured:['有配置声明','Declared in configuration']};
+  const discoveries = {cli:['已由 CLI 发现','Discovered by CLI'],local:['已读到本地声明','Local declaration found'],
+    connected:['上次连接已探测','Probed on last connection']};
+  const scopeLabel = row => t(...(scopes[row.scope] || scopes.effective));
+
+  function usage(row,data,inChat) {
+    if (!inChat) return t('当前聊天使用其他智能体','This chat uses another agent');
+    if (row.ambiguous) return t('同名技能，需在官方 CLI 核对','Duplicate skill name. Check the official CLI');
+    if (canInsert(row) && data.available && data.manageable !== false) {
+      if (data.harness === 'codex' && row.kind === 'skill' || data.harness === 'gemini' && row.kind === 'agent')
+        return t('可插入原生调用','Native invocation');
+      return t('可插入提示词引用','Prompt reference');
+    }
+    if (row.kind === 'template') return t('在官方 CLI 交互界面使用','Use in the official CLI interface');
+    if (row.kind === 'mcp' && row.enabled !== false) return t('工具由 CLI 连接后加载','Tools load after the CLI connects');
+    return t('当前不可从 / 插入','Unavailable from /');
+  }
 
   function catalogLabel(value) {
     if (!value || window.CognixI18n.language !== 'en') return value;
@@ -67,11 +91,12 @@ window.CognixExtensions = (() => {
   }
   function itemState(row,connectionHint) {
     const actions = row.actions || [];
-    if (row.kind === 'plugin' && (actions.includes('install') || row.status === '可发现，未安装'))
+    if (row.registration === 'not-installed' || row.kind === 'plugin' && (actions.includes('install') || row.status === '可发现，未安装'))
       return ['idle',t('未安装','Not installed')];
     if (row.kind === 'agent' && row.acknowledged === false && row.status?.startsWith('当前连接尚未确认'))
       return ['attention',t('待确认','Needs review')];
     if (row.enabled === false) return ['disabled',t('已停用','Disabled')];
+    if (row.ambiguous) return ['attention',t('同名待核对','Duplicate name')];
     if (actions.includes('cancelAuth')) return ['working',t('等待授权','Awaiting authorization')];
     if (connectionHint || (actions.includes('authorize') && !actions.includes('logout')))
       return ['attention',t('需要连接','Connection required')];
@@ -139,7 +164,7 @@ window.CognixExtensions = (() => {
     }
   }
   function currentView(m) {
-    const key = m.picker.value+'/'+m.mode;
+    const key = JSON.stringify([routeKey(m.chat),m.picker.value,m.mode]);
     if (!m.views.has(key)) m.views.set(key,{query:'',category:'all',id:'',detail:false,scroll:0,connections:new Map()});
     return m.views.get(key);
   }
@@ -147,6 +172,7 @@ window.CognixExtensions = (() => {
   const change = (m,op) => service().change(catalogContext(m),{...op,scopeKey:m.data.scopeKey});
   async function load(m,focus = '') {
     const seq = ++m.sequence;
+    const route = routeKey(m.chat);
     clearTimeout(m.authTimer);
     m.editing = false;m.selection = currentView(m);
     if (!focus && m.view.contains(document.activeElement)) {
@@ -157,10 +183,17 @@ window.CognixExtensions = (() => {
     try {
       if (!await save(true)) throw new Error(t('请先保存当前草稿后重试。','Save the current draft and try again.'));
       const result = m.mode === 'presets' ? await service().presets() : await service().list(catalogContext(m));
-      if (live(m) && seq === m.sequence) display(m,result,focus);
+      if (live(m) && seq === m.sequence) {
+        if (route !== routeKey(m.chat)) {void load(m,focus);return;}
+        display(m,result,focus);
+      }
     } catch (error) {
       if (live(m) && seq === m.sequence) {
         feedback(m,errorMessage(error),'error');
+        const recovery = m.picker.value === m.chat.harness && m.chat.providerId ?
+          action(t('检查当前聊天模型','Check this chat’s model'),() => editModel()) :
+          action(t('打开智能体管理','Open agent management'),showManager);
+        m.view.append(actions(recovery));
         if (focus) m.root.querySelector('#refreshExtensions').focus();
       }
     }
@@ -177,15 +210,25 @@ window.CognixExtensions = (() => {
     feedback(m,'');
     m.view.replaceChildren();
     if (!presets) {
-      const origin = element('p','extension-scope',[provider(m.picker.value).name,data.version,t(data.scope)].filter(Boolean).join(' · '));
+      const origin = element('dl','extension-context');
+      const agent = provider(m.picker.value).name;
+      fact(origin,t('智能体','Agent'),[agent,data.version].filter(Boolean).join(' · '));
+      const project = projectFor(m.chat);
+      fact(origin,t('项目','Project'),project?.name || t('无项目','No project'));
+      fact(origin,t('工作目录','Working folder'),data.workspace || m.chat.cwd || project?.directory);
+      fact(origin,t('CLI 配置','CLI profile'),catalogLabel(data.scope));
+      if (m.picker.value !== m.chat.harness) fact(origin,t('当前聊天','Active chat'),
+        t('正在预览其他智能体的 CLI 默认配置 · 当前聊天使用 {agent}','Previewing another agent’s CLI defaults · Chat uses {agent}',{agent:provider(m.chat.harness).name}));
       m.view.append(origin);
       const associated = new Set([...selection.connections.values()].flat());
       const notices = (data.notices || []).filter(message => !associated.has(message));
       if (notices.length) {
         const noticesPanel = element('details','extension-notices');
-        noticesPanel.open = !data.available;
-        noticesPanel.append(element('summary','',data.available ? t('目录提示','Catalog notices') : t('当前 CLI 不可管理','CLI unavailable for management')),
+        const usable = data.available && data.manageable !== false;
+        noticesPanel.open = !usable;
+        noticesPanel.append(element('summary','',usable ? t('目录提示','Catalog notices') : t('当前 CLI 不可管理','CLI unavailable for management')),
           ...notices.map(message => note(catalogLabel(message))));
+        if (!usable) noticesPanel.append(actions(action(t('打开智能体管理','Open agent management'),showManager)));
         m.view.append(noticesPanel);
       }
     }
@@ -241,11 +284,17 @@ window.CognixExtensions = (() => {
           feedback(m,'');selection.id = row.id;selection.detail = true;draw('detail');
         });
         select.dataset.id = row.id;
-        const sub = presets ? (row.builtin ? t('内置预设','Built-in preset') : t('我的预设','My preset')) : kindName(row.kind);
+        const sub = presets ? (row.builtin ? t('内置预设','Built-in preset') : t('我的预设','My preset')) :
+          [kindName(row.kind),provider(m.picker.value).name,scopeLabel(row)].join(' · ');
         select.setAttribute('aria-current',String(row === choice));select.setAttribute('aria-controls','extensionDetail');
         const copy = element('span','extension-item-copy');
         copy.append(element('strong','',row.name),element('small','extension-kind',sub));
         if (row.description) copy.append(element('small','extension-summary',row.description));
+        if (!presets) {
+          const evidence = [registrations[row.registration],discoveries[row.discovery]].filter(Boolean).map(value => t(...value));
+          if (evidence.length) copy.append(element('small','extension-kind',evidence.join(' · ')));
+          copy.append(element('small','extension-use',usage(row,data,m.picker.value === m.chat.harness)));
+        }
         select.append(extensionIcon(presets ? 'preset' : row.kind),copy);
         if (!presets) select.append(stateBadge(itemState(row,selection.connections.has(row.id))));
         select.append(CognixIcon('chevron-right'));
@@ -300,7 +349,7 @@ window.CognixExtensions = (() => {
     if (value) dl.append(element('dt','',label),element('dd','',value));
   }
   function canInsert(row) {
-    return row.enabled !== false && row.insertText && !row.actions?.includes('acknowledge');
+    return row.enabled !== false && !row.ambiguous && row.insertText && !row.actions?.includes('acknowledge');
   }
   function itemDetail(m,detail,row) {
     const controls = actions(), operations = row.actions || [];
@@ -316,9 +365,12 @@ window.CognixExtensions = (() => {
       detail.append(hint);
     }
     const facts = element('dl','extension-facts');
+    fact(facts,t('所属智能体','Agent'),provider(m.picker.value).name);
     fact(facts,t('来源','Source'),row.source);
-    if (row.kind === 'agent' && row.scope) fact(facts,t('生效范围','Scope'),row.scope === 'workspace' ?
-      t('当前工作目录','Current working folder') : t('当前 CLI 用户配置','Current CLI user profile'));
+    fact(facts,t('生效范围','Scope'),scopeLabel(row));
+    if (registrations[row.registration]) fact(facts,t('安装与配置','Installation and configuration'),t(...registrations[row.registration]));
+    if (discoveries[row.discovery]) fact(facts,t('发现状态','Discovery'),t(...discoveries[row.discovery]));
+    fact(facts,t('输入框 /','Composer /'),usage(row,m.data,m.picker.value === m.chat.harness));
     fact(facts,t('状态','Status'),catalogLabel(row.status));
     permissionFact(facts,row.permissions);
     if (canInsert(row)) fact(facts,t('插入到草稿的内容','Draft insertion'),row.insertText);
@@ -349,12 +401,14 @@ window.CognixExtensions = (() => {
     const primary = ['acknowledge','install','enable','cancelAuth'].find(verb => operations.includes(verb)) ||
       (state[0] === 'attention' && operations.includes('authorize') ? 'authorize' :
         row.kind === 'mcp' && operations.includes('reconnect') ? 'reconnect' : '');
-    if (canInsert(row) && m.data.available && m.picker.value === m.chat.harness &&
+    if (canInsert(row) && m.data.available && m.data.manageable !== false && m.picker.value === m.chat.harness &&
         selected()?.id === m.chat.id && window.CognixPrivacy?.settings.historyEnabled !== false) {
       controls.append(action(row.kind === 'agent' ? t('将任务交给此助手','Draft a task for this assistant') : t('在当前对话中使用','Use in this chat'),async () => {
+        const route = routeKey(m.chat);
         try {
           const text = await insertion(row,catalogContext(m),m.data.scopeKey);
-          if (!live(m) || selected()?.id !== m.chat.id || window.CognixPrivacy?.settings.historyEnabled === false) return;
+          if (!live(m) || selected()?.id !== m.chat.id || route !== routeKey(m.chat) || m.picker.value !== m.chat.harness ||
+              window.CognixPrivacy?.settings.historyEnabled === false) return;
           closeModal();
           const input = $('prompt'), end = input.value.length;
           if (row.kind === 'agent') {applyAssistant(m.chat,assistantRef(row,m.chat,m.data.scopeKey,text),input.value);return;}
@@ -659,7 +713,8 @@ window.CognixExtensions = (() => {
       throw new Error(t('助手已更改、停用或移除。请重新选择助手，或删除草稿开头的助手调用后发送。',
         'The assistant changed, was disabled or was removed. Select it again or remove its invocation from the start of the draft.'));
     }
-    if (!latest.available || !active) throw new Error(t('此工具或技能已停用或不可用。','This tool or skill is disabled or unavailable.'));
+    if (!latest.available || latest.manageable === false || !active)
+      throw new Error(t('此工具或技能已停用或不可用。','This tool or skill is disabled or unavailable.'));
     return active.insertText;
   }
   function assistantRef(row,chat,scopeKey,text) {
@@ -687,30 +742,38 @@ window.CognixExtensions = (() => {
   }
   async function suggestions(chat,query) {
     const ctx = context(chat);
-    const key = JSON.stringify([ctx,chat.providerId,chat.providerRevision,chat.model,chat.cwd,chat.projectId]);
+    const key = routeKey(chat);
     if (!suggestionsCache || suggestionsCache.key !== key || Date.now() - suggestionsCache.time > 10000) {
       const promise = save(true).then(saved => {
         if (!saved) throw new Error(t('请先保存当前草稿后重试。','Save the current draft and try again.'));
         // Local presets also work when native configuration needs repair.
-        return Promise.all([service().list(ctx).catch(() => ({available:false,items:[]})),service().presets()]);
+        return Promise.all([service().list(ctx).catch(error => ({available:false,items:[],error:errorMessage(error)})),service().presets()]);
       });
       suggestionsCache = {key,time:Date.now(),promise};
       promise.catch(() => {if (suggestionsCache?.promise === promise) suggestionsCache = null;});
     }
     const [catalog,presets] = await suggestionsCache.promise, result = [];
+    const agent = provider(ctx.harness).name;
+    const project = projectFor(chat);
+    const title = [agent,project?.name || t('无项目','No project')].join(' · ');
     const matches = row => [row.name,row.kind,row.description].filter(Boolean).some(text => text.toLocaleLowerCase().includes(query.toLocaleLowerCase()));
     for (const row of catalog.items) {
-      if (!catalog.available || !canInsert(row) || !matches(row)) continue;
-      result.push({label:kindName(row.kind)+' · '+row.name,kind:row.kind,resolve:async () => {
+      if (!catalog.available || catalog.manageable === false || !canInsert(row) || !matches(row)) continue;
+      result.push({label:kindName(row.kind)+' · '+row.name,kind:row.kind,group:title,
+        detail:scopeLabel(row),description:usage(row,catalog,true),resolve:async () => {
         const text = await insertion(row,ctx,catalog.scopeKey);
         return {text,...(row.kind === 'agent' && {assistant:assistantRef(row,chat,catalog.scopeKey,text)})};
       }});
     }
     for (const preset of presets.map(localPreset)) {
       if (preset.harness === chat.harness && matches(preset)) result.push({label:t('预设 · ','Preset · ')+preset.name,kind:'preset',
+        group:t('任务预设','Task presets'),detail:agent,description:t('从预设开始对话','Start a chat from the preset'),
         resolve:async () => ({preset:await latestPreset(preset)})});
     }
-    if (!query) result.push({label:t('管理扩展与预设…','Manage extensions and presets…'),kind:'manage',resolve:async () => ({open:true})});
+    const problem = catalog.error || ((!catalog.available || catalog.manageable === false) && catalog.notices?.[0]);
+    if (!query || problem) result.push({label:t('管理扩展与预设…','Manage extensions and presets…'),kind:'manage',
+      group:t('扩展目录','Extensions'),detail:agent,description:t('查看当前配置','View the current configuration'),
+      issue:catalogLabel(problem),resolve:async () => ({open:true})});
     return result;
   }
   function changed(kind) {
@@ -725,5 +788,5 @@ window.CognixExtensions = (() => {
   document.addEventListener('cognix:language',() => {
     if (manager && live(manager) && !manager.editing && !manager.busy) open(manager);
   });
-  return {open,changed,suggestions,applyAssistant,activeAssistant,validateAssistant};
+  return {open,changed,suggestions,routeKey,clearSuggestions:() => {suggestionsCache = null;},applyAssistant,activeAssistant,validateAssistant};
 })();

@@ -50,14 +50,14 @@ function id(kind,source,name) {
 }
 function makeRow(kind,name,source,fields) {
   return {id:id(kind,source,name),kind,name,source,description:'',enabled:true,status:'已配置，运行时由 CLI 加载',
-    permissions:[],actions:[],...fields};
+    registration:'configured',discovery:'local',permissions:[],actions:[],...fields};
 }
 function transportInfo(v) {
   if (typeof v.command === 'string') return 'stdio · 本地子进程';
   if (v.httpUrl || v.type === 'http') return 'HTTP · 远程服务';
   return v.type === 'sse' ? 'SSE · 远程服务' : '网络 MCP 服务';
 }
-function mcpRow(name,info,file,{h,user,blocked,disabled,reason,scope}) {
+function mcpRow(name,info,file,{h,user,blocked,disabled,reason,scope,scopeLabel}) {
   const permissions = [transportInfo(info),info.trust === true ?
     '配置授予工具调用免确认权限' : '工具调用遵循 CLI 审批策略'];
   const includes = list(info.includeTools || info.enabled_tools).filter(safeName);
@@ -67,7 +67,7 @@ function mcpRow(name,info,file,{h,user,blocked,disabled,reason,scope}) {
   if (info.env || info.headers || info.oauth || info.bearer_token_env_var) permissions.push('附带环境变量或认证配置，登录状态由 CLI 确认');
   if (h === 'gemini' && name.includes('_')) permissions.push('Gemini 0.71.1 的策略按首个下划线拆分服务名。需要按服务授权时，建议为该连接使用短横线名称。');
   const enabled = !blocked && !disabled;
-  return makeRow('mcp',name,file,{enabled,description:scope+' · MCP 服务器',permissions,
+  return makeRow('mcp',name,file,{enabled,scope,description:scopeLabel+' · MCP 服务器',permissions,
     actions:user ? [...(h === 'stepcode' || blocked ? [] : [enabled ? 'disable':'enable']),'remove'] : [],
     status:reason || (enabled ? '已配置，连接与工具授权待运行时确认' : '配置已停用'),
     ...(enabled ? {insertText:'请使用 MCP 服务 '+name+' 提供的工具'} : {})});
@@ -95,6 +95,7 @@ function extensionPermissions(manifest) {
   return out;
 }
 async function scanExtensions(h,dir,cwd,user,rows,disabledSkills) {
+  const scope=user ? 'user' : 'workspace';
   const rules = await readConfig(path.join(dir,'extension-enablement.json'));
   for (const child of await files(dir)) {
     if (!child.isDirectory() || child.name.startsWith('.')) continue;
@@ -106,19 +107,19 @@ async function scanExtensions(h,dir,cwd,user,rows,disabledSkills) {
     const enabled = extensionEnabled(rules,manifest.name,cwd);
     const local = typeof metadata.source === 'string' && path.isAbsolute(metadata.source);
     const updatable = ['git','github-release','npm'].includes(metadata.type) || local && metadata.type !== 'link';
-    rows.push(makeRow('extension',manifest.name,manifestFile,{enabled,
+    rows.push(makeRow('extension',manifest.name,manifestFile,{enabled,scope,registration:'installed',
       description:[typeof manifest.version === 'string' ? manifest.version.slice(0,48):'',local ? '本机来源':'已安装清单'].filter(Boolean).join(' · '),
       status:enabled ? '当前工作目录配置已启用，信任由 CLI 判定' : '当前工作目录的扩展已停用',
       permissions:extensionPermissions(manifest),actions:user ? [enabled ? 'disable':'enable',...(updatable ? ['update'] : []),'remove'] : []}));
     const mcpFile = manifestFile;
     for (const [name,config] of Object.entries(object(manifest.mcpServers))) if (safeName(name)) {
-      rows.push(mcpRow(name,object(config),mcpFile,{h,blocked:!enabled,scope:'扩展 '+manifest.name,
+      rows.push(mcpRow(name,object(config),mcpFile,{h,blocked:!enabled,scope,scopeLabel:'扩展 '+manifest.name,
         reason:enabled ? '随扩展加载，工具由 CLI 在运行时发现' : '所属扩展已停用'}));
     }
-    await scanSkills(h,path.join(base,'skills'),{managed:false,disabled:disabledSkills,active:enabled},rows);
+    await scanSkills(h,path.join(base,'skills'),{managed:false,scope,disabled:disabledSkills,active:enabled},rows);
   }
 }
-async function scanSkills(h,dir,{managed,disabled,active=true,builtin=false},rows) {
+async function scanSkills(h,dir,{managed,scope,disabled,active=true,builtin=false},rows) {
   for (const entry of await files(dir)) {
     if (!(entry.isDirectory() || entry.isSymbolicLink()) || entry.name.startsWith('.')) continue;
     const file = path.join(dir,entry.name,'SKILL.md');
@@ -131,19 +132,20 @@ async function scanSkills(h,dir,{managed,disabled,active=true,builtin=false},row
     if (!safeName(name) || typeof metadata?.description !== 'string' || !metadata.description.trim()) continue;
     const summary = metadata.description.trim().replace(/\s+/g,' ').slice(0,360);
     const enabled = active && !hasName(disabled,name,h);
-    rows.push(makeRow('skill',name,file,{enabled:enabled && builtin ? null:enabled,description:summary,permissions:['技能激活后，CLI 可读取技能说明和随附的资源'],
+    rows.push(makeRow('skill',name,file,{scope,registration:builtin ? 'bundled' : 'installed',
+      enabled:enabled && builtin ? null:enabled,description:summary,permissions:['技能激活后，CLI 可读取技能说明和随附的资源'],
       actions:managed && ['gemini','qwen'].includes(h) ? [enabled ? 'disable':'enable',...(h === 'gemini' && name === entry.name ? ['remove']:[])] : [],
       status:enabled ? (builtin ? '发行包内置，CLI 按会话条件加载' : '技能清单已发现，激活受 CLI 策略约束'):'技能已停用',
       ...(enabled ? {insertText:'请使用 '+name+' 技能处理以下任务'} : {})}));
   }
 }
-function hooks(config,file,rows) {
+function hooks(config,file,scope,rows) {
   for (const [event,groups] of Object.entries(object(config.hooks))) {
     if (!safeName(event) || !Array.isArray(groups)) continue;
     const count = groups.reduce((n,item) => n+list(item?.hooks).length,0);
     if (!count) continue;
     const enabled = config.hooksConfig?.enabled !== false && config.hooks?.enabled !== false;
-    rows.push(makeRow('hook',event,file,{enabled,description:count+' 个已声明的事件处理程序',
+    rows.push(makeRow('hook',event,file,{enabled,scope,description:count+' 个已声明的事件处理程序',
       status:enabled ? '已配置，实际触发取决于 CLI 事件和审批':'全局钩子设置已停用',permissions:['事件发生时可执行配置中的处理程序']}));
   }
 }
@@ -163,24 +165,24 @@ async function jsonCatalog(h,loc,env) {
       const externalBlock = hasName(project.mcp?.excluded,name,h);
       const disabled = hasName(user.mcp?.excluded,name,h) || states[name.toLowerCase()]?.enabled === false;
       rows.push(mcpRow(name,object(raw),file,{h,user:owned,disabled,blocked:other || policy || externalBlock,
-        scope:owned ? '当前用户配置':'工作区配置',reason:other ? '工作区另有同名配置，优先级取决于 CLI 信任状态' :
+        scope:owned ? 'user':'workspace',scopeLabel:owned ? '当前用户配置':'工作区配置',reason:other ? '工作区另有同名配置，优先级取决于 CLI 信任状态' :
           policy || externalBlock ? '受工作区或工具白名单限制' : !owned && !disabled ? '工作区声明，信任或批准状态由 CLI 决定' : ''}));
     }
-    hooks(config,file,rows);
+    hooks(config,file,owned ? 'user' : 'workspace',rows);
   }
   const disabled = [...list(user.skills?.disabled),...list(project.skills?.disabled)];
   for (const dir of [env.COGNIX_USER_HARNESS_DIR,env.COGNIX_HARNESS_DIR].filter(Boolean)) {
     const distribution = path.join(dir,h);
     if (!await present(path.join(distribution,'distribution.json'))) continue;
     const builtin = h === 'gemini' ? 'builtin' : 'qwen-code/lib/bundled';
-    await scanSkills(h,path.join(distribution,builtin),{managed:false,disabled,builtin:true},rows);
+    await scanSkills(h,path.join(distribution,builtin),{managed:false,scope:'bundled',disabled,builtin:true},rows);
     break;
   }
   const aliasHome = h === 'gemini' ? path.dirname(loc.user) : loc.home;
-  await scanSkills(h,path.join(aliasHome,'.agents','skills'),{managed:false,disabled},rows);
-  await scanSkills(h,path.join(loc.user,'skills'),{managed:true,disabled},rows);
-  await scanSkills(h,path.join(loc.cwd,'.agents','skills'),{managed:false,disabled},rows);
-  await scanSkills(h,path.join(loc.workspace,'skills'),{managed:false,disabled},rows);
+  await scanSkills(h,path.join(aliasHome,'.agents','skills'),{managed:false,scope:'user',disabled},rows);
+  await scanSkills(h,path.join(loc.user,'skills'),{managed:true,scope:'user',disabled},rows);
+  await scanSkills(h,path.join(loc.cwd,'.agents','skills'),{managed:false,scope:'workspace',disabled},rows);
+  await scanSkills(h,path.join(loc.workspace,'skills'),{managed:false,scope:'workspace',disabled},rows);
   await scanExtensions(h,path.join(loc.user,'extensions'),loc.cwd,true,rows,disabled);
   if (h === 'qwen') await scanExtensions(h,path.join(loc.workspace,'extensions'),loc.cwd,false,rows,disabled);
   return rows;

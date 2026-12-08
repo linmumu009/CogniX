@@ -56,7 +56,7 @@ async function verify() {
     await openAdvancedModelPicker(win);
     await win.getByLabel('模型连接',{exact:true}).selectOption('extensions-test');
     await button(win,'应用').click();
-    await manage(win);await expect(win.locator('.extension-scope')).toContainText('extensions-test',wait);
+    await manage(win);await expect(win.locator('.extension-context')).toContainText('extensions-test',wait);
     await button(win,'添加扩展').click();await win.locator('#extensionName').fill('local_receipt');
     await win.locator('#extensionCommand').fill(path.join(profile,'missing.exe'));
     await win.locator('#extensionArgs').fill(fixture+'\n'+marker);

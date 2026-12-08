@@ -23,6 +23,8 @@ async function verify() {
     ],
   });
   try {
+    const codexHome = path.join(profile,'codex');
+    await fs.mkdir(codexHome);
     await fs.writeFile(path.join(profile,'desktop-navigation.json'),JSON.stringify({
       theme:'light',language:'zh-CN',tray:false,pet:false,hotkey:'',notifications:false,firstConnectionConfigured:true,
     }));
@@ -34,7 +36,8 @@ async function verify() {
     app = await _electron.launch({
       executablePath:exe || path.join(root,'build/electron-45.6.0/electron.exe'),
       args:[...(exe ? [] : [root]),'--user-data-dir='+profile],timeout:45000,
-      env:{...process.env,CODEX_HOME:path.join(profile,'codex'),QWEN_CODE_HOME:path.join(profile,'qwen')},
+      env:{...process.env,HOME:profile,USERPROFILE:profile,CODEX_HOME:codexHome,QWEN_HOME:path.join(profile,'qwen'),
+        COGNIX_USER_HARNESS_DIR:path.join(profile,'harnesses')},
     });
     const page = await app.firstWindow();
     native = await app.browserWindow(page);
@@ -206,7 +209,7 @@ async function verify() {
     const active = await prompt.getAttribute('aria-activedescendant');
     await shot('slash-loading');
     await page.evaluate(() => window.finishSuggestions());
-    await expect(list.getByRole('group',{name:'扩展与预设'})).toBeVisible();
+    await expect(list.getByRole('group',{name:'扩展目录'})).toBeVisible();
     await expect(prompt).toHaveAttribute('aria-activedescendant',active);
     await prompt.fill('/不匹配的命令');
     await expect(status).toHaveText('没有匹配的命令。');

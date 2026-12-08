@@ -11,8 +11,9 @@ const load = createRequire(path.resolve(process.env.COGNIX_PLAYWRIGHT_ROOT || ro
 const {_electron} = load('playwright');
 const {expect} = load('playwright/test');
 const baseline = process.argv.includes('--baseline');
-const visual = baseline || process.argv.includes('--visual');
-const output = path.join(root,'build/visual-v16');
+const scopes = process.argv.includes('--scopes');
+const visual = baseline || scopes || process.argv.includes('--visual');
+const output = path.join(root,scopes ? 'build/qa-extension-scopes' : 'build/visual-v16');
 
 async function capture(app,page,name) {
   if (!visual) return;
@@ -87,6 +88,120 @@ async function fixture(app) {
   });
 }
 
+async function seedScopes(profile,isolated) {
+  const alpha = path.join(isolated,'alpha'), beta = path.join(isolated,'beta');
+  const skill = async (home,name) => {
+    const dir = path.join(home,'skills',name);
+    await fs.mkdir(dir,{recursive:true});
+    await fs.writeFile(path.join(dir,'SKILL.md'),`---\nname: ${name}\ndescription: Checks the selected workspace for the desktop test.\n---\nReview the workspace.\n`);
+  };
+  await Promise.all([
+    skill(path.join(alpha,'.qwen'),'qa-alpha-check'),skill(path.join(beta,'.qwen'),'qa-beta-check'),
+    skill(path.join(alpha,'.qwen'),'qa-duplicate'),skill(path.join(isolated,'.qwen'),'qa-duplicate'),
+    skill(path.join(beta,'.stepcode'),'qa-step-check'),
+    fs.mkdir(path.join(beta,'.stepcode','prompts'),{recursive:true}).then(() =>
+      fs.writeFile(path.join(beta,'.stepcode','prompts','qa-step-template.md'),'Review the current workspace.')),
+  ]);
+  await fs.writeFile(path.join(profile,'approved-folders.json'),JSON.stringify([alpha,beta]));
+  return {alpha,beta};
+}
+
+async function verifyScopes(app,page,{alpha,beta}) {
+  const prompt = page.locator('#prompt'), list = page.locator('#mentions'), status = page.locator('#mentionStatus');
+  const modal = page.locator('#modal');
+  const catalog = modal.locator('.extension-manager'), context = catalog.locator('.extension-context');
+  const button = name => page.getByRole('button',{name,exact:true});
+  const card = name => catalog.locator('.extension-item').filter({has:page.getByText(name,{exact:true})});
+  const candidate = name => list.getByRole('option').filter({hasText:name});
+  async function selectProject(name) {
+    await page.locator('#composerProject').press('Enter');
+    await modal.getByRole('button',{name,exact:true}).press('Enter');
+    await expect(page.locator('#composerProject')).toHaveText(name);
+  }
+  async function chooseAgent(name) {
+    await page.locator('#pickHarness').press('Enter');
+    await modal.locator('.provider-row').filter({hasText:name}).press('Enter');
+    await expect(modal).toBeHidden();
+  }
+  async function openCatalog() {
+    if (!await page.locator('#desktopSettings').isVisible()) await page.locator('#toggleSidebar').press('Enter');
+    await page.locator('#desktopSettings').press('Enter');
+    await page.locator('#preference-category-agents').click();
+    await page.locator('#manageExtensions').press('Enter');
+  }
+  await expect(page.locator('#startup')).toBeHidden();
+  await expect.poll(() => page.evaluate(() => ['qwen','stepcode'].every(id => availability.get(id)?.available)),{timeout:45000}).toBe(true);
+  await page.evaluate(async ([alpha,beta]) => {
+    const api = window.cognix;
+    await api.projectsChange({type:'create',name:'验收项目甲',directory:alpha});
+    state.projectCatalog = await api.projectsChange({type:'create',name:'验收项目乙',directory:beta});
+    render();
+  },[alpha,beta]);
+  await viewport(app,page,'light','standard',1240,820);
+  await chooseAgent('Qwen Code');
+  await selectProject('验收项目甲');
+  await openCatalog();
+  await expect(context).toContainText('验收项目甲');
+  await expect(context).toContainText(alpha);
+  await expect(card('qa-alpha-check')).toContainText('技能 · Qwen Code · 当前工作目录');
+  await expect(card('qa-alpha-check')).toContainText('本地已安装 · 已读到本地声明');
+  await expect(card('qa-duplicate')).toHaveCount(2);
+  for (const conflict of await card('qa-duplicate').all()) await expect(conflict).toContainText('同名待核对');
+  await expect(card('qa-beta-check')).toHaveCount(0);
+  await catalog.getByRole('searchbox',{name:'搜索扩展',exact:true}).fill('qa-');
+  await capture(app,page,'project-alpha-catalog');
+  await page.locator('#closeModal').press('Enter');
+  await expect(modal).toBeHidden();
+  await selectProject('验收项目乙');
+  await prompt.fill('/qa-');
+  await expect(candidate('qa-beta-check')).toBeVisible();
+  await expect(candidate('qa-alpha-check')).toHaveCount(0);
+  await expect(list.getByRole('group',{name:'Qwen Code · 验收项目乙'})).toBeVisible();
+  await expect(candidate('qa-beta-check')).toHaveAttribute('aria-description','当前工作目录 · 可插入提示词引用');
+  await expect(candidate('qa-duplicate')).toHaveAttribute('aria-selected','true');
+  await prompt.press('ArrowDown');
+  await expect(candidate('qa-beta-check')).toHaveAttribute('aria-selected','true');
+  await capture(app,page,'project-beta-slash');
+  await prompt.press('Enter');
+  await expect(prompt).toHaveValue('请使用 qa-beta-check 技能处理以下任务 ');
+
+  await chooseAgent('Step Code');
+  await viewport(app,page,'dark','extra-large',740,650);
+  await prompt.fill('/qa-');
+  await expect(candidate('qa-step-check')).toBeVisible();
+  await expect(candidate('qa-step-template')).toHaveCount(0);
+  await expect(candidate('qa-beta-check')).toHaveCount(0);
+  await expect(list.getByRole('group',{name:'Step Code · 验收项目乙'})).toBeVisible();
+  await capture(app,page,'step-slash-dark-narrow');
+  await prompt.press('Escape');
+  await openCatalog();
+  await card('qa-step-template').press('Enter');
+  await expect(catalog.locator('#extensionDetailTitle')).toBeFocused();
+  await expect(catalog.locator('#extensionDetail')).toContainText('在官方 CLI 交互界面使用');
+  await expect(button('在当前对话中使用')).toHaveCount(0);
+  await capture(app,page,'step-cli-only-detail');
+  await catalog.locator('#extensionHarness').selectOption('qwen');
+  await expect(context).toContainText('当前聊天使用 Step Code');
+  await card('qa-beta-check').press('Enter');
+  await expect(catalog.locator('#extensionDetail')).toContainText('当前聊天使用其他智能体');
+  await expect(button('在当前对话中使用')).toHaveCount(0);
+  await page.locator('#closeModal').press('Enter');
+  await expect(modal).toBeHidden();
+
+  await viewport(app,page,'dark','standard',1100,700);
+  await chooseAgent('Qwen Code');
+  await fs.writeFile(path.join(beta,'.qwen','settings.json'),'invalid json');
+  await prompt.fill('/qa-');
+  await expect(status).toContainText('settings.json');
+  await expect(candidate('qa-beta-check')).toHaveCount(0);
+  await expect(candidate('管理扩展与预设')).toBeVisible();
+  await prompt.press('Enter');
+  await expect(catalog.locator('.extension-status')).toContainText('settings.json');
+  await expect(button('打开智能体管理')).toBeVisible();
+  await capture(app,page,'repair-configuration');
+  console.log('PASS: real Qwen and Step catalogs, project switch, inactive harness preview, conflict, native-only template, keyboard insertion and configuration recovery.');
+}
+
 async function verify() {
   const temp = await fs.realpath(os.tmpdir());
   const profile = await fs.mkdtemp(path.join(temp,'cognix-v16-'));
@@ -95,15 +210,22 @@ async function verify() {
     const exe = process.env.COGNIX_REVIEW_EXE;
     const isolated = path.join(profile,'native');
     await fs.mkdir(isolated);
+    const scopeDirs = scopes ? await seedScopes(profile,isolated) : null;
     await fs.writeFile(path.join(profile,'desktop-navigation.json'),
       JSON.stringify({tray:false,pet:false,hotkey:'',theme:'light',language:'zh-CN'}));
     app = await _electron.launch({executablePath:exe || path.join(root,'build/electron-45.6.0/electron.exe'),
       args:[...(exe ? [] : [root]),'--user-data-dir='+profile],env:{...process.env,HOME:isolated,USERPROFILE:isolated,
-        CODEX_HOME:path.join(isolated,'.codex'),GEMINI_CLI_HOME:isolated,QWEN_HOME:path.join(isolated,'.qwen')},timeout:45000});
+        CODEX_HOME:path.join(isolated,'.codex'),GEMINI_CLI_HOME:isolated,QWEN_HOME:path.join(isolated,'.qwen'),
+        STEP_CODING_AGENT_DIR:path.join(isolated,'.stepcode','agent'),COGNIX_USER_HARNESS_DIR:path.join(isolated,'harnesses')},timeout:45000});
     const page = await app.firstWindow();
     const errors = [];
     page.on('pageerror',error => errors.push(error.message));
     await expect(page.locator('html')).toHaveAttribute('data-window-kind','main');
+    if (scopes) {
+      await verifyScopes(app,page,scopeDirs);
+      assert.deepEqual(errors,[]);
+      return;
+    }
     await fixture(app);
     await viewport(app,page,'light','standard',1240,820);
     const button = name => page.getByRole('button',{name,exact:true});

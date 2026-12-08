@@ -60,7 +60,7 @@ class ExtensionCenter {
     if (selection.providerId) {
       const provider = (await this.providerList(selection.providerId)).find(row => row.id === selection.providerId);
       if (!provider || provider.connected === false || (selection.providerRevision && selection.providerRevision !== provider.revision) ||
-          !provider.models.some(m => m.id === selection.model) || !supportsConnection(harness,provider))
+          !provider.models.some(m => m.id === selection.model && m.enabled !== false) || !supportsConnection(harness,provider))
         throw new Error('本次对话的模型连接已变化，请重新选择后查看扩展。');
       ({home,directory} = providerProfile(paths,harness,selection.model,provider));
       scope = provider.name + ' · ' + selection.model;
@@ -68,9 +68,9 @@ class ExtensionCenter {
     const profile = profileKey(selection);
     const scopeKey = createHash('sha256').update(JSON.stringify([profile,cwd,directory])).digest('hex');
     const info = (await this.installed()).find(item => item.id === harness);
-    const base = {scope,scopeKey,harness,available:!!info?.available,version:info?.version || ''};
+    const base = {scope,scopeKey,harness,workspace:cwd,available:!!info?.available,
+      manageable:!!info?.available && !!info.versionVerified,version:info?.version || ''};
     const supportsAssistants = harness === 'gemini' || harness === 'qwen';
-    if (supportsAssistants) base.workspace = cwd;
     const assistantChange = supportsAssistants && op.kind === 'agent';
     if ((op.type === 'edit' || op.type === 'acknowledge' || op.kind === 'agent') && !assistantChange) throw new Error('此操作仅适用于支持的工作区助手。');
     const writing = op.type !== 'list';
@@ -100,7 +100,19 @@ class ExtensionCenter {
         catalog.notices.push(...assistants.notices);
         catalog.addKinds = [...catalog.addKinds,...assistants.addKinds];
       }
-      return {...catalog,...base};
+      const items = [...new Map(catalog.items.map(item => [item.id,item])).values()];
+      // Skill shorthand names cannot address two active declarations individually.
+      const skills = new Map();
+      for (const item of items) if (item.kind === 'skill' && item.insertText) {
+        const name = item.name.toLowerCase();
+        if (!skills.has(name)) skills.set(name,[]);
+        skills.get(name).push(item);
+      }
+      for (const group of skills.values()) if (group.length > 1) for (const item of group) {
+        item.ambiguous=true;
+        delete item.insertText;
+      }
+      return {...catalog,...base,items};
     } finally {if (writing) changes.delete(key);}
   }
 }

@@ -376,5 +376,6 @@ npm run package:win
 | `desktop/` | Electron 主进程、受限 preload 接口、窗口、文件选择与本地存储 |
 | `native/` | Rust 进程管理、CLI 发现、取消与四种上游事件的适配 |
 | `scripts/` | 运行时校验、CLI 准备和 Windows 打包 |
+| [`reference/`](reference/README.md) | DeepSeek Harness 和 ZCode 的官方源码子模块，以及对照 CogniX 的八项改造清单 |
 
 新增智能体时，应先确认上游提供的非交互输入、事件结构和会话恢复方式，再添加对应适配。现有命令及其接口依据见[桥接说明](native/README.md)。每次修改按[项目约定](AGENTS.md)提交并同步至 GitHub，并记录在[更新日志](CHANGELOG.md)。

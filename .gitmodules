@@ -1,0 +1,6 @@
+[submodule "reference/deepseek-harness"]
+	path = reference/deepseek-harness
+	url = https://github.com/deepseek-ai/deepseek-harness.git
+[submodule "reference/ZCode"]
+	path = reference/ZCode
+	url = https://github.com/zai-org/ZCode.git

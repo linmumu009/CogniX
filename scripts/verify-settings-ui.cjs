@@ -12,7 +12,9 @@ const kit = createRequire(path.resolve(process.env.COGNIX_PLAYWRIGHT_ROOT || roo
 const {_electron} = kit('playwright');
 const {expect} = kit('playwright/test');
 const before = process.argv.includes('--baseline');
-const visual = before || process.argv.includes('--visual');
+const focusBaseline = process.argv.includes('--focus-baseline');
+const focusOnly = focusBaseline || process.argv.includes('--focus-inputs');
+const visual = before || focusOnly || process.argv.includes('--visual');
 
 async function verify() {
   const temp = await fs.realpath(os.tmpdir());
@@ -63,6 +65,65 @@ async function verify() {
     await expect(item).toHaveAttribute('aria-current','page');
     await expect(modal().getByRole('heading',{name,exact:true})).toBeFocused();
   }
+  async function checkInputFocus(name, input, sample) {
+    const style = () => input.evaluate(node => {
+      const css = getComputedStyle(node);
+      const {x,y,width,height} = node.getBoundingClientRect();
+      return {border:css.borderColor,shadow:css.boxShadow,outline:css.outlineStyle,outlineWidth:css.outlineWidth,
+        background:css.backgroundColor,bounds:[x,y,width,height]};
+    });
+    await input.scrollIntoViewIfNeeded();
+    await page.mouse.move(4,4);
+    const resting = await style();
+    const original = await input.inputValue();
+    await input.click();
+    await expect(input).toBeFocused();
+    const clicked = await style();
+    await page.keyboard.press('Control+a');
+    await page.keyboard.type(sample);
+    await expect(input).toHaveValue(sample);
+    const typing = await style();
+    if (focusBaseline) {
+      assert.equal(clicked.outline,'solid',name+' baseline shows the focus outline');
+      assert.equal(typing.outline,'solid',name+' baseline keeps the outline while typing');
+    } else {
+      assert.equal(resting.outline,'none',name+' starts with no outline');
+      assert.deepEqual(clicked,resting,name+' has stable appearance on click');
+      assert.deepEqual(typing,resting,name+' has stable appearance while typing');
+    }
+    await shot(name+'-pointer');
+    await page.keyboard.press('Shift+Tab');
+    await expect(input).not.toBeFocused();
+    await page.keyboard.press('Tab');
+    await expect(input).toBeFocused();
+    const keyboard = await style();
+    assert.equal(keyboard.outline,'solid',name+' has a visible keyboard outline');
+    assert.equal(keyboard.outlineWidth,'2px');
+    assert.deepEqual(keyboard.bounds,resting.bounds);
+    await shot(name+'-keyboard');
+    await input.fill(original);
+  }
+  async function verifyInputFocus() {
+    await page.evaluate(({baseUrl,apiKey,model}) => window.cognix.providers.save({
+      id:'focus-fixture',name:'设置焦点验收',protocol:'openai-responses',baseUrl,apiKey,models:[{id:model}],
+    }),{baseUrl:fixture.baseUrl,apiKey:fixture.apiKey,model:fixture.model});
+    await page.locator('#desktopSettings').click();
+    for (const theme of ['light','dark']) {
+      await category('外观与阅读');
+      await page.locator('#pref-theme').selectOption(theme);
+      await expect(page.locator('html')).toHaveAttribute('data-color-theme',theme);
+      await category('快捷键与系统入口');
+      await checkInputFocus('focus-'+theme+'-shortcut',page.locator('#globalShortcut'),'Ctrl+Alt+Space');
+      await category('模型设置');
+      await modal().locator('.connection-nav-item[data-id=focus-fixture]').click();
+      await checkInputFocus('focus-'+theme+'-provider',field('显示名称'),'Local Gateway');
+      await button('编辑模型 '+fixture.model).click();
+      const editor = page.getByRole('dialog',{name:'模型配置'});
+      await editor.getByRole('button',{name:'关闭',exact:true}).focus();
+      await checkInputFocus('focus-'+theme+'-model',editor.getByLabel('显示名称',{exact:true}),'Fixture Model');
+      await editor.getByRole('button',{name:'关闭',exact:true}).click();
+    }
+  }
   async function matchingPages(label) {
     const home = await modal().boundingBox();
     const rail = modal().locator('.preference-nav');
@@ -100,13 +161,19 @@ async function verify() {
     const codexHome = path.join(profile,'codex');
     await fs.mkdir(codexHome);
     const exe = process.env.COGNIX_REVIEW_EXE;
-    if (before && !exe) throw new Error('Set COGNIX_REVIEW_EXE to the previous portable build for baseline capture.');
+    if ((before || focusBaseline) && !exe) throw new Error('Set COGNIX_REVIEW_EXE to the previous portable build for baseline capture.');
     app = await _electron.launch({executablePath:exe || path.join(root,'build','electron-45.6.0','electron.exe'),
       args:[...(exe ? [] : [root]),'--user-data-dir='+profile],env:{...process.env,CODEX_HOME:codexHome},timeout:30000});
     const errors=[];
     page = await app.firstWindow();
     page.on('pageerror',error=>errors.push(error.message));
     await viewport(1240,800,1);
+    if (focusOnly) {
+      await verifyInputFocus();
+      assert.deepEqual(errors,[]);
+      console.log('PASS Mouse and keyboard focus on shortcut, provider and model fields, in light and dark settings.');
+      return;
+    }
     if (before) {
       await page.locator('#desktopSettings').click();
       await expect(page.locator('#pref-theme')).toBeFocused();

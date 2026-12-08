@@ -510,7 +510,9 @@ dialog::backdrop {background: var(--work-backdrop)}
   color: var(--ink);
   font-size: var(--type-control);
 }
-:root :is(.modal-input,.preference-select):is(:hover,:focus):enabled {border-color: var(--focus-ring)}
+:root :is(.modal-input,.preference-select):is(:hover,:focus):enabled:not(:where(#modal[data-surface=settings] *)) {
+  border-color: var(--focus-ring);
+}
 :root .modal-note {font-size: var(--type-caption)}
 :root .login-btn {border-color: var(--line); background: var(--surface); color: var(--ink)}
 :root :is(.dialog-btn,.compact-action,.provider-status) {color: var(--ink); background: var(--work-quiet)}

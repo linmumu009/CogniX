@@ -43,6 +43,9 @@
   background: var(--danger-bg, #fff3ed);
 }
 #modal[data-surface=settings] .modal-input[aria-invalid=true] {border-color: var(--danger-fg, #8d4228)}
+#modal[data-surface=settings][data-pointer-focus] :is(.modal-input,.preference-select):focus-visible {
+  outline: none;
+}
 .desktop-preferences {
   display: grid;
   grid-template-columns: clamp(175px, 19%, 228px) minmax(0, 1fr);

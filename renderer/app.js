@@ -1509,14 +1509,20 @@ function wire() {
   }
   const prompt = $('prompt');
   const composer = $('composer');
+  const modal = $('modal');
   // Chromium treats editable fields as focus-visible even after a pointer click.
   document.addEventListener('pointerdown',() => {
     composer.dataset.pointerFocus = '';
+    modal.dataset.pointerFocus = '';
   },{capture:true,passive:true});
   document.addEventListener('keydown',event => {
-    if (!event.isComposing && (event.target !== prompt || event.key === 'Tab' || event.key === 'F6')) {
+    if (event.isComposing) return;
+    if (event.target !== prompt || event.key === 'Tab' || event.key === 'F6') {
       delete composer.dataset.pointerFocus;
     }
+    const keyboardOpen = (event.ctrlKey || event.metaKey) && event.key === ',';
+    const keyboardActivate = event.target instanceof HTMLButtonElement && ['Enter',' '].includes(event.key);
+    if (event.key === 'Tab' || keyboardOpen || keyboardActivate) delete modal.dataset.pointerFocus;
   },{capture:true});
   prompt.addEventListener('compositionstart',() => {
     clearTimeout(compositionReset);

@@ -30,7 +30,7 @@ function setup() {
   window.CognixMath = {render(tex, display) {formulas.push({tex,display}); return element('math','',tex);}};
   const api = {window,document,element,button,CognixIcon:() => element('svg'),materialKind:()=>({icon:'file'}),
     showAttachment:file => viewed.push(file.name), URL,queueMicrotask};
-  for (const name of ['markdown.js','answer-results.js']) {
+  for (const name of ['conversation-turn.js','markdown.js','answer-results.js']) {
     vm.runInNewContext(fs.readFileSync(path.join(__dirname,'../renderer',name),'utf8'),api);
   }
   return {window,formulas,viewed};

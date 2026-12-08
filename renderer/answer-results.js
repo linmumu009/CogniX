@@ -100,13 +100,7 @@
     feedback.textContent = '';
   }
 
-  function webAddress(raw) {
-    if (typeof raw !== 'string' || !/^https?:\/\//i.test(raw) || /[\u0000-\u0020\\\u007f]/.test(raw)) return null;
-    try {
-      const url = new URL(raw);
-      return url.hostname && !url.username && !url.password ? url : null;
-    } catch { return null; }
-  }
+  const {webAddress} = CognixConversationTurn;
 
   function showWeb(url, title, excerpt, chat, message, opener, {onReturn} = {}) {
     const finished = onReturn || closeModal;

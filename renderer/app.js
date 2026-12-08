@@ -35,8 +35,8 @@ const hasReadingFocus = () => document.visibilityState === 'visible' && document
 const files = chat => pendingFiles.get(chat.id) || [];
 function activeIn(chatId) {
   for (const current of runningTurns.values()) if (current.chatId === chatId) return current;
-  const reply = state.chats.find(c => c.id === chatId)?.messages.find(m => m.status === 'pending' && m.pendingRunId);
-  return reply && {id:reply.pendingRunId,chatId,reply};
+  const reply = CognixConversationTurn.activeReply(state.chats.find(c => c.id === chatId));
+  return reply?.pendingRunId ? {id:reply.pendingRunId,chatId,reply} : undefined;
 }
 const projectFor = chat => state.projectCatalog.projects.find(p => p.id === chat?.projectId);
 
@@ -1068,62 +1068,39 @@ function searchChats() {
 function onEvent(e) {
   const current = runningTurns.get(e.runId);
   if (!current) return;
-  const c = state.chats.find(s => s.id === current.chatId), m = current.reply;
+  const c = state.chats.find(s => s.id === current.chatId);
   if (!c) return;
-  if (e.type === 'nativeDelivery' && e.mode === 'follow_up') {
-    const next=CognixTasks.nativeFollowup(c,m,e,current.id);
-    if (!next) return;
-    current.reply=next;
-    if (e.sessionId) {current.sessionId=e.sessionId;current.seenSession=true;}
+  const change = CognixConversationTurn.apply(c,current,e);
+  if (!change) return;
+  const {reply,terminal,activity,saveNow,session,previous} = change;
+  if (previous) {
+    CognixTasks.clearRequests(previous);
     if (state.selected === c.id) render();else {renderSidebar();CognixTasks.sync();}
     save(true);return;
   }
-  if (e.replyId && e.replyId !== m.id) return;
-  if (e.type === 'session') {
-    current.sessionId=e.sessionId;current.seenSession=true;
-    if (e.browserToolRegistered === true) m.browserToolRegistered=true;
-    if (m.goalRecorded) {m.goalSessionId=e.sessionId;save(true);}
-    return;
-  }
-  const goalState = c.harness === 'qwen' && e.type === 'step' && e.id === 'qwen-goal' && typeof e.goalRecorded === 'boolean';
-  if (goalState) {
-    m.goalRecorded=e.goalRecorded;
-    if (m.goalRecorded && current.seenSession) m.goalSessionId=current.sessionId;
-    else delete m.goalSessionId;
-  }
-  const terminal = ['done','error','cancelled'].includes(e.type);
-  window.CognixResearch.record(m,e);
-  const recorded = CognixTasks.record(m,e);
-  if (e.type === 'delta') {m.text += e.text; m.note = '';}
-  if (e.type === 'status') m.note = e.text;
+  if (session) {if (saveNow) save(true);return;}
+  CognixTasks.syncRequest(reply,e);
   if (terminal) {
-    c.updated = Date.now();
-    if (Array.isArray(e.artifacts) && e.artifacts.length) m.artifacts = e.artifacts;
-    if (e.artifactNote) m.artifactNote = e.artifactNote;
-    if (e.reviewId) m.reviewId = e.reviewId;
-    m.status = e.type; delete m.pendingRunId; delete m.runApprovalMode;
+    CognixTasks.clearRequests(reply);
     runningTurns.delete(e.runId);stoppingRuns.delete(e.runId);
-    if ((e.type === 'done' || e.sessionResumable === true) && (e.sessionId || current.sessionId)) m.sessionId = e.sessionId || current.sessionId;
-    m.note = e.type === 'cancelled' ? '已停止生成。' : e.type === 'error' ? (e.message || '运行失败。') :
-      (m.text || m.artifacts?.length ? '' : '智能体结束了本轮任务，未返回文本。');
-    if (selected()?.id === c.id && hasReadingFocus()) announceReply(m);
+    if (state.selected === c.id && hasReadingFocus()) announceReply(reply);
   }
   const isCurrent = state.selected === c.id;
   const reading = isCurrent && CognixThreadView.capture();
   if (isCurrent) {
-    const row = document.getElementById('message-'+m.id);
-    if (row) updateAssistant(row,c,m);
+    const row = document.getElementById('message-'+reply.id);
+    if (row) updateAssistant(row,c,reply);
   }
-  if (terminal || recorded) {renderSidebar();syncSend();CognixTasks.sync();}
+  if (activity) {renderSidebar();syncSend();CognixTasks.sync();}
   if (isCurrent) {
     CognixThreadView.restore(c.id,reading);
     if (e.type === 'delta' || terminal) window.CognixChatSearch.sync();
   }
   if (terminal) {
     // The lease spans the final durable write, including attachment bookkeeping.
-    completedLeases.set(current.id,{chatId:current.chatId,replyId:m.id});
-    save(true);
-  } else save(goalState || ['request','requestResolved','nativeDelivery'].includes(e.type));
+    completedLeases.set(current.id,{chatId:current.chatId,replyId:reply.id});
+  }
+  save(saveNow);
 }
 
 async function send() {

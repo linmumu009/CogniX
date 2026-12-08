@@ -9,7 +9,7 @@ const path = require('node:path');
 const vm = require('node:vm');
 const {ConversationFile} = require('./storage.cjs');
 
-const scripts = ['conversation.js','attachments.js','project-context.js'].map(
+const scripts = ['conversation-turn.js','conversation.js','attachments.js','project-context.js'].map(
   name => readFileSync(path.join(__dirname,'../renderer',name),'utf8')).join('\n');
 const makeRenderer = vm.compileFunction(scripts + `
   const pendingFiles = new Map(), files = chat => pendingFiles.get(chat.id) || [];

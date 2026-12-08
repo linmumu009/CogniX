@@ -1,5 +1,7 @@
 'use strict';
 
+const conversationTurn = typeof require === 'function' ? require('./conversation-turn.js') : CognixConversationTurn;
+
 // Messages are kept in insertion order. A reply retry shares a user message,
 // and editing a question creates a sibling of that question.
 function conversationPath(chat, headId = chat.headId) {
@@ -50,12 +52,12 @@ function restoreConversation(chat, legacy, preservePending = false) {
     if (legacy) message.parentId = tail;
     if (message.parentId !== null && !seen.has(message.parentId)) return false;
     if (message.status === 'pending' && !preservePending) {
-      message.status = 'cancelled';
-      message.note = '上次运行已中断。';
+      conversationTurn.interrupt(message,'上次运行已中断。');
     }
     if (!Array.isArray(message.attachments)) delete message.attachments;
     if (!Array.isArray(message.files)) message.files = (message.attachments || []).map(file => file.name);
-    if (message.status !== 'done') delete message.sessionId;
+    if (message.role !== 'assistant' || (message.status !== 'done' &&
+        (legacy || !['error','cancelled'].includes(message.status)))) delete message.sessionId;
     seen.add(message.id);
     tail = message.id;
     return true;
@@ -178,4 +180,4 @@ function turnPrompt(userText, attachments, exchanges) {
 }
 
 if (typeof module !== 'undefined') module.exports = {imageDelivery, prepareConversationSave, restoreConversation, conversationPath,
-  sideChatContext, inheritExchanges, rememberVersion, selectVersion};
+  currentWorkspacePath, messageVersions, recentExchanges, turnPrompt, sideChatContext, inheritExchanges, rememberVersion, selectVersion};

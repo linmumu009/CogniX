@@ -2,26 +2,11 @@
 
 const {randomUUID} = require('node:crypto');
 const {apply,equal} = require('../renderer/conversation-sync.js');
+const {interrupt:interruptReply} = require('../renderer/conversation-turn.js');
 const terminalReplies = new Set(['done','error','cancelled']);
 
 function routeOf(chat) {
   return ['harness','model','providerId','providerRevision','projectId','cwd'].map(key => chat[key] || '');
-}
-
-function interruptReply(reply, note) {
-  reply.status = 'cancelled';
-  reply.note = note;
-  delete reply.pendingRunId;
-  delete reply.runApprovalMode;
-  delete reply.sessionId;
-  delete reply.canSteer;
-  delete reply.nativeQueue;
-  delete reply.canFollowUp;
-  delete reply.controlImages;
-  for (const step of reply.timeline || []) {
-    if (step.status === 'waiting') {step.status = 'closed'; step.outcome = 'expired';}
-    else if (step.status === 'running') step.status = 'closed';
-  }
 }
 
 class SharedConversations {

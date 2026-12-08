@@ -2,13 +2,8 @@
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
-const path = require('node:path');
-const vm = require('node:vm');
-
-const script = fs.readFileSync(path.join(__dirname,'../renderer/conversation.js'),'utf8');
 const { conversationPath, currentWorkspacePath, messageVersions, selectVersion, restoreConversation, recentExchanges, turnPrompt } =
-  vm.compileFunction(script + '\nreturn {conversationPath,currentWorkspacePath,messageVersions,selectVersion,restoreConversation,recentExchanges,turnPrompt};')();
+  require('../renderer/conversation.js');
 
 test('moving a chat preserves readable versions and starts an independent CLI history', () => {
   const messages = [

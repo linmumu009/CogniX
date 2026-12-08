@@ -8,12 +8,14 @@ const {taskProvider} = require('./task-provider-fixture.cjs');
 const {stepGateway} = require('./step-interaction-fixture.cjs');
 const {bridgePaths} = require('../desktop/bridge.cjs');
 const {providerEnvironment} = require('../desktop/provider-runtime.cjs');
+const Turn = require('../renderer/conversation-turn.js');
 
 const root = path.resolve(__dirname,'..');
 const load = createRequire(path.resolve(process.env.COGNIX_PLAYWRIGHT_ROOT || root,'package.json'));
 const {_electron} = load('playwright');
 const {expect} = load('playwright/test');
 const baseline = process.argv.includes('--baseline');
+const recorded = process.argv.includes('--recorded-turn');
 const upgraded = process.env.COGNIX_REVIEW_CODEX_LIBRARY;
 const out = path.resolve(process.env.COGNIX_REVIEW_OUTPUT || path.join(root,'build/input-refinement-0.28/01'));
 const exe = process.env.COGNIX_REVIEW_EXE || (baseline ? path.join(root,'dist/CogniX-0.27.0-win-x64/CogniX.exe') : undefined);
@@ -28,7 +30,7 @@ async function verify() {
   const work = path.join(profile,'workspace');
   const marker = path.join(work,'cognix-approval-test.txt');
   const stepReceipts = path.join(profile,'step-decisions.json');
-  const gateway = await taskProvider({planBeforeApproval:!upgraded});
+  const gateway = await taskProvider({planBeforeApproval:!upgraded,gateApprovedReply:recorded});
   const step = await stepGateway();
   const errors = [];
   let app, page;
@@ -142,6 +144,10 @@ export default function (pi) {
       await capture('00-upgraded-codex-menu');
       await modal.getByRole('button',{name:/沿用当前通道/}).click();
     }
+    if (recorded) await page.evaluate(() => {
+      window.recordedTurn = [];
+      window.cognix.onRunEvent(event => window.recordedTurn.push({event,at:Date.now()}));
+    });
     await send('TASKCASE_ALLOW');
     await expect.poll(() => gateway.counts.get('ALLOW'),wait).toBe(upgraded ? 1 : 2);
     gateway.release('ALLOW');
@@ -176,6 +182,67 @@ export default function (pi) {
     await expect(card.locator('.composer-approval-detail')).toContainText(work);
     await capture('04-after-details-light-zh');
     await toggle.press('Enter');
+
+    if (recorded) {
+      const row = page.locator('#sessions [data-chat-id="codex-qa"]');
+      const reply = page.locator('#message-'+initial.replyId);
+      await expect(row.locator('.session-indicator')).toHaveAttribute('data-status','waiting',wait);
+      await expect(reply.locator('.run-fold-toggle')).toHaveAttribute('data-state','waiting',wait);
+      await action(card,'allow').click();
+      await proof('ALLOW',/COGNIX_SAFE_APPROVAL/);
+      await expect(panel(page)).toBeHidden(wait);
+      await expect.poll(() => gateway.counts.get('ALLOW'),wait).toBe(upgraded ? 2 : 3);
+      await selectChat('其他对话');
+      await expect(row.locator('.session-indicator')).toHaveAttribute('data-status','running');
+      gateway.release('ALLOW');
+      await expect(row.locator('.session-indicator')).toHaveAttribute('data-status','unread',wait);
+      await capture('07-background-unread');
+
+      const frames = await page.evaluate(() => window.recordedTurn);
+      const kinds = new Set(frames.map(({event}) => event.type));
+      for (const type of ['delta','step','request','requestResolved','done']) assert.ok(kinds.has(type),type);
+      const terminal = frames.find(({event}) => event.type === 'done').event;
+      const owner = await app.browserWindow(page);
+      try {
+        await owner.evaluate((window,event) => window.webContents.send('run:event',event),terminal);
+      } finally {await owner.dispose();}
+      await expect.poll(() => page.evaluate(() => window.recordedTurn.filter(row=>row.event.type === 'done').length),wait).toBe(2);
+
+      await selectChat('审批验收');
+      await expect(row.locator('.session-indicator')).toHaveCount(0,wait);
+      await expect(reply.locator('.message-content')).toHaveText('ALLOW_FINISHED');
+      await expect(reply.locator('.run-fold-toggle')).toHaveAttribute('data-state','done');
+      const snapshot = () => page.evaluate(async () => {
+        if (!await save(true)) throw new Error('Failed to persist test conversation.');
+        return (await window.cognix.loadState()).chats.find(chat=>chat.id === 'codex-qa');
+      });
+      const saved = await snapshot();
+      assert.equal(saved.unread,false);
+      assert.equal(saved.messages.filter(message=>message.role==='assistant').length,1);
+      const actual = saved.messages.at(-1);
+      const projected = {id:actual.id,parentId:actual.parentId,role:'assistant',status:'pending',text:'',timeline:[],startedAt:actual.startedAt};
+      const replay = {id:initial.runId,reply:projected};
+      for (const {event,at} of [...frames,{event:terminal,at:Date.now()}]) Turn.apply({harness:'codex'},replay,event,at);
+      const summary = reply => [reply.text,reply.status,reply.note,reply.sessionId,
+        reply.timeline.map(({id,kind,title,detail,status,outcome,requestId})=>[id,kind,title,detail,status,outcome,requestId])];
+      assert.deepEqual(summary(projected),summary(actual));
+      await capture('08-final-reply');
+      await app.close(); app = null;
+      await open();
+      await selectChat('审批验收');
+      const reopenedReply = page.locator('#message-'+initial.replyId);
+      await expect(reopenedReply.locator('.message-content')).toHaveText('ALLOW_FINISHED',wait);
+      await expect(reopenedReply.locator('.run-fold-toggle')).toHaveAttribute('data-state','done');
+      const reopened = await snapshot();
+      assert.equal(reopened.unread,false);
+      assert.deepEqual(summary(reopened.messages.at(-1)),summary(actual));
+      await capture('09-reopened-reply');
+      await fs.writeFile(path.join(out,'recorded-turn.json'),JSON.stringify({frames,final:summary(actual)},null,2)+'\n');
+      assert.deepEqual(gateway.errors,[]);
+      assert.deepEqual(errors,[]);
+      console.log('PASS: official CLI tool and approval recording, live/durable/reopened reply agreement, background unread and duplicate terminal.');
+      return;
+    }
 
     await selectChat('其他对话');
     await expect(panel(page)).toBeHidden();

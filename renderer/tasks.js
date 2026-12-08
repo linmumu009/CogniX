@@ -9,12 +9,8 @@ const CognixTasks = (() => {
   const changeSummaries = new WeakMap();
   const editorValues = new Map();
   const submittedResponses = new WeakMap();
-  const seenRequests = new WeakMap();
-  const limit = 140;
-  const agentLimit = 256;
   const agentIcons = ['agent-beacon','agent-orbit','agent-signal','agent-lens','agent-sail','agent-link'];
-  const entries = reply => Array.isArray(reply.timeline) ? reply.timeline : [];
-  const waiting = reply => reply.status === 'pending' ? entries(reply).filter(item => item.status === 'waiting') : [];
+  const {entries,waiting,status:visibleState} = CognixConversationTurn;
   const responseKey = (reply,item) => 'request:'+reply.id+':'+item.requestId;
   function responseState(reply,item) {
     if (submittedResponses.get(reply)?.has(item.requestId)) return 'submitted';
@@ -56,144 +52,19 @@ const CognixTasks = (() => {
     return !word ? 'status' : ['set','edit','pause','resume','clear'].includes(word) ? word : 'set';
   }
 
-  function recordAgents(reply,updates) {
-    const agents = new Map((reply.subagents || []).map(agent => [agent.id,agent]));
-    for (const {id,status} of updates) {
-      const previous = agents.get(id);
-      if (!previous && agents.size >= agentLimit) {
-        reply.subagentsTruncated = true;
-        continue;
-      }
-      // Closing a completed agent releases it without changing its result.
-      if (status !== 'closed' || !previous || previous.status === 'running') agents.set(id,{id,status});
-    }
-    reply.subagents = [...agents.values()];
-  }
-
-  function record(reply,event) {
-    if (!Array.isArray(reply.timeline)) reply.timeline = [];
-    if (event.type === 'capabilities') {
-      reply.canSteer = event.steer === true;
-      if (typeof event.nativeQueue === 'boolean') {
-        reply.nativeQueue=event.nativeQueue;reply.canFollowUp=event.followUp === true;reply.controlImages=event.controlImages === true;
-      }
-      return true;
-    }
-    const list = reply.timeline;
-    if (['done','error','cancelled'].includes(event.type)) {
-      delete reply.canSteer;delete reply.canFollowUp;delete reply.nativeQueue;delete reply.controlImages;
-      editorValues.delete(reply.id);submittedResponses.delete(reply);reply.finishedAt = Date.now();
-      for (const item of list) {
-        if (item.status === 'waiting') {item.outcome = 'expired';item.status = 'closed';}
-        if (item.status === 'running') item.status = 'closed';
-      }
-      return true;
-    }
-    if (event.type === 'requestResolved') {
-      rememberRequest(reply,event.requestId);
+  function syncRequest(reply,event) {
+    if (event.type === 'request' && event.ephemeralValues && event.requiresPrefill) {
+      if (!editorValues.has(reply.id)) editorValues.set(reply.id,new Map());
+      editorValues.get(reply.id).set(event.requestId,event.ephemeralValues);
+    } else if (event.type === 'requestResolved') {
       editorValues.get(reply.id)?.delete(event.requestId);
       submittedResponses.get(reply)?.delete(event.requestId);
-      const item = list.find(item => item.requestId === event.requestId);
-      if (item?.status !== 'waiting') return false;
-      item.outcome = event.outcome;item.status = event.outcome === 'expired' ? 'closed' : 'done';
-      return true;
     }
-    let update;
-    if (event.type === 'request') {
-      if (reply.status !== 'pending' || reply.finishedAt || list.some(item => item.requestId === event.requestId) ||
-          !rememberRequest(reply,event.requestId)) return false;
-      if (event.ephemeralValues && event.requiresPrefill) {
-        if (!editorValues.has(reply.id)) editorValues.set(reply.id,new Map());
-        editorValues.get(reply.id).set(event.requestId,event.ephemeralValues);
-      }
-      const questions = event.questions?.map(q => {
-        const {id,header,question,options,isOther,isSecret,multiline,placeholder} = q;
-        return {id,header,question,options:options?.map(({label,description})=>({label,description})),isOther,isSecret,multiline,placeholder};
-      });
-      update = {id:'request:'+event.requestId,requestId:event.requestId,kind:event.kind,title:event.title,
-        detail:event.detail || '',questions,status:'waiting',decisions:event.decisions,
-        ...(event.approval ? {approval:event.approval} : {}),
-        ...(event.extensionMethod ? {extensionMethod:event.extensionMethod,requiresPrefill:event.requiresPrefill === true} : {})};
-    } else if (event.type === 'nativeQueued' || event.type === 'nativeDropped') {
-      update = {id:'queue:'+event.inputId,kind:'status',title:event.mode === 'steer' ? 'Step 本轮引导' : 'Step 原生追问',
-        detail:event.type === 'nativeQueued' ? 'Step 已接收，等待送入对话。' : '输入尚未送入对话。',
-        status:event.type === 'nativeQueued' ? 'running' : 'closed'};
-    } else if (event.type === 'nativeDelivery' && event.mode === 'steer') {
-      markDelivered(reply,event.inputId);
-      update = {id:'native:'+event.inputId,kind:'steer',title:event.text || '图片引导',detail:'',status:'done',
-        ...(event.attachments?.length ? {attachments:event.attachments} : {})};
-    } else if (event.type === 'step') {
-      // A persisted Qwen goal can remain active after its CLI process stops.
-      const persistentGoal=event.id === 'qwen-goal' && typeof event.goalRecorded === 'boolean';
-      update = {id:'step:'+event.id,kind:event.kind,title:event.title,detail:event.detail || '',
-        status:persistentGoal ? 'reported' : event.status,
-        ...(event.reason === 'unknownProtocolMessage' && {reason:event.reason})};
-      if (event.kind === 'subtask' && event.agents?.length) recordAgents(reply,event.agents);
-    } else if (event.type === 'status' || event.type === 'steered') {
-      const text = String(event.text || '').trim();
-      if (!text || (event.type === 'status' && list.at(-1)?.title === text)) return false;
-      update = {id:uid(),kind:event.type === 'steered' ? 'steer' : 'status',title:text.slice(0,32000),detail:'',status:'done'};
-    } else return false;
-    const existing = list.find(item => item.id === update.id);
-    if (existing) Object.assign(existing,update);
-    else {
-      if (list.length >= limit) {
-        const ended = item => item.status !== 'waiting' && item.status !== 'running' && item.id !== 'native:'+reply.queuedSteer?.id;
-        let i = list.findIndex(item => ended(item) && !item.requestId);
-        if (i < 0) i = list.findIndex(ended);
-        if (i >= 0) {list.splice(i,1);reply.omittedSteps = (reply.omittedSteps || 0)+1;}
-        else if (!update.requestId && !update.id.startsWith('native:')) {
-          reply.omittedSteps = (reply.omittedSteps || 0)+1;return true;
-        }
-      }
-      list.push({...update,at:Date.now()});
-    }
-    return true;
   }
 
-  function rememberRequest(reply,id) {
-    if (typeof id !== 'string' || !id) return false;
-    // Resolutions may arrive before a request or after its timeline row was trimmed.
-    if (!seenRequests.has(reply)) seenRequests.set(reply,new Set());
-    const seen = seenRequests.get(reply);
-    if (seen.has(id)) return false;
-    seen.add(id);
-    return true;
-  }
-
-  function markDelivered(reply,inputId) {
-    const receipt=entries(reply).find(item => item.id === 'queue:'+inputId);
-    if (receipt) {receipt.status='done';receipt.detail='输入已送入本次原生会话。';}
-  }
-
-  function nativeFollowup(chat,previous,event,runId) {
-    if (event.originalReplyId !== previous.id || !event.questionId || !event.replyId || !event.inputId) return;
-    const seen = chat.messages.find(m => m.queuedFrom === event.inputId);
-    if (seen) return chat.messages.find(m => m.id === event.replyId && m.parentId === seen.id);
-    if (chat.headId !== previous.id || previous.status !== 'pending') return;
-    const attachments=event.attachments || [];
-    const question={id:event.questionId,parentId:previous.id,role:'user',queuedFrom:event.inputId,
-      text:event.text || '请阅读所附图片。',files:attachments.map(f=>f.name),...(attachments.length ? {attachments} : {})};
-    const reply={id:event.replyId,parentId:question.id,role:'assistant',text:'',note:'',status:'pending',
-      pendingRunId:runId,startedAt:Date.now(),timeline:[],citationScheme:1};
-    for (const key of ['harness','providerId','providerName','providerRevision','model','reasoningEffort','taskWorkspace',
-      'browserToolRegistered','canSteer','nativeQueue','canFollowUp','controlImages','runApprovalMode']) {
-      if (Object.hasOwn(previous,key)) reply[key]=previous[key];
-    }
-    if (previous.research?.mode) reply.research={mode:previous.research.mode,actions:[]};
-    const reported=event.previousResult?.type || event.previousStatus;
-    const status=['done','error','cancelled'].includes(reported) ? reported : 'done';
-    markDelivered(previous,event.inputId);
-    record(previous,{type:status});
-    previous.status=status;previous.note=event.previousResult?.message || event.previousNote ||
-      (previous.text || event.previousResult?.artifacts?.length ? '' : '智能体结束了本轮任务，未返回文本。');
-    if (event.previousResult) for (const key of ['artifacts','artifactNote','reviewId']) {
-      if (event.previousResult[key]) previous[key]=event.previousResult[key];
-    }
-    delete previous.pendingRunId;delete previous.runApprovalMode;delete previous.sessionId;
-    if (previous.queuedFollowup?.id === event.inputId) delete previous.queuedFollowup;
-    chat.messages.push(question,reply);chat.headId=reply.id;chat.updated=Date.now();
-    return reply;
+  function clearRequests(reply) {
+    editorValues.delete(reply.id);
+    submittedResponses.delete(reply);
   }
 
   function composer(chat,current) {
@@ -271,10 +142,9 @@ const CognixTasks = (() => {
   }
 
   const findChat = id => state.chats.find(chat => chat.id === id);
-  const status = reply => waiting(reply).length ? uiText('待处理') : uiText(states[reply.status] || reply.status);
+  const status = reply => uiText(states[visibleState(reply)] || reply.status);
   const clock = time => Number.isFinite(time) ? new Date(time).toLocaleString(undefined,{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'}) : '';
   const questionFor = (chat,reply) => chat.messages.find(m => m.id === reply.parentId)?.text || chat.title;
-  const visibleState = reply => waiting(reply).length ? 'waiting' : reply.status;
   const kindLabel = item => uiText(labels[item.kind] || '进度');
   const stateLabel = item => item.outcome === 'allowSession' ? uiText(outcomes.allowSession,'Allowed for this session') :
     item.extensionMethod === 'confirm' && item.outcome === 'allow' ? uiText('已确认','Confirmed') :
@@ -1030,6 +900,6 @@ const CognixTasks = (() => {
       if (document.activeElement === document.body || $('taskDialog').contains(document.activeElement)) current?.focus({preventScroll:true});
     });
   }
-  return {wire,composer,open,openGoal,sync,record,waiting,respond,responseState,supportsGoals,goalOperation,nativeFollowup,renderActivity,renderChanges,subagents};
+  return {wire,composer,open,openGoal,sync,syncRequest,clearRequests,waiting,respond,responseState,supportsGoals,goalOperation,renderActivity,renderChanges,subagents};
 })();
 window.CognixTasks = CognixTasks;

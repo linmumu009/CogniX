@@ -7,12 +7,16 @@ const {test} = require('node:test');
 const vm = require('node:vm');
 const {randomUUID} = require('node:crypto');
 const {diff,rebase} = require('../renderer/conversation-sync.js');
+const Turn = require('../renderer/conversation-turn.js');
 const application = readFileSync(path.join(__dirname,'../renderer/tasks.js'),'utf8');
 function loadTasks(dependencies={}) {
-  const bindings={window:{},uid:randomUUID,...dependencies};
+  const bindings={window:{},uid:randomUUID,CognixConversationTurn:Turn,...dependencies};
   return vm.compileFunction(application+'\nreturn CognixTasks;',Object.keys(bindings))(...Object.values(bindings));
 }
-const {record,waiting,goalOperation,nativeFollowup,subagents} = loadTasks();
+const {goalOperation,subagents} = loadTasks();
+const {waiting} = Turn;
+const record = (reply,event) => Boolean(Turn.apply({harness:reply.harness},{id:'run',reply},{runId:'run',...event})?.activity);
+const nativeFollowup = (chat,reply,event,runId) => Turn.apply(chat,{id:runId,reply},{runId,...event})?.reply;
 
 test('subagents are deduplicated across operations and keep native outcomes when a turn ends', () => {
   const reply={status:'pending'};
@@ -119,7 +123,7 @@ test('Step receipt alone does not create a follow-up; delivery moves the lease a
   assert.equal(next.pendingRunId,'proc');assert.equal(next.parentId,question.id);assert.equal(next.canSteer,true);
   assert.equal(next.text,'');assert.equal(next.timeline.length,0);assert.equal(next.reviewId,undefined);assert.equal(next.research.actions.length,0);
   assert.equal(next.providerRevision,'r1');assert.equal(chat.headId,next.id);
-  assert.equal(nativeFollowup(chat,first,event,'proc'),next);
+  assert.equal(nativeFollowup(chat,first,event,'proc'),undefined);
   assert.equal(nativeFollowup(chat,next,{...event,inputId:'wrong'},'proc'),undefined);
   assert.equal(chat.messages.length,3);
 });
@@ -146,11 +150,11 @@ test('Step cannot queue before it identifies its protocol, while one-shot and ot
   const reply={id:'reply',status:'pending',harness:'stepcode'},running={id:'run',reply};
   const chat={id:'chat',harness:'stepcode',draft:'next',messages:[reply]};
   tasks.composer(chat,running);assert.equal($('queueFollowup').hidden,true);assert.equal($('steerTurn').hidden,true);
-  tasks.record(reply,{type:'capabilities',nativeQueue:false,steer:false});tasks.composer(chat,running);
+  record(reply,{type:'capabilities',nativeQueue:false,steer:false});tasks.composer(chat,running);
   assert.equal($('queueFollowup').hidden,false);assert.equal($('queueFollowup').dataset.native,'false');assert.equal($('steerTurn').hidden,true);
-  tasks.record(reply,{type:'capabilities',nativeQueue:true,steer:true,followUp:true});tasks.composer(chat,running);
+  record(reply,{type:'capabilities',nativeQueue:true,steer:true,followUp:true});tasks.composer(chat,running);
   assert.equal($('queueFollowup').dataset.native,'true');assert.equal($('steerTurn').hidden,false);
-  tasks.record(reply,{type:'done'});assert.equal(reply.nativeQueue,undefined);
+  record(reply,{type:'done'});assert.equal(reply.nativeQueue,undefined);
   chat.harness=reply.harness='qwen';tasks.composer(chat,running);assert.equal($('queueFollowup').hidden,false);
   chat.draftAssistant={name:'reader'};tasks.composer(chat,running);
   assert.ok($('queueFollowup').disabled);assert.equal($('controlMaterialHint').hidden,false);

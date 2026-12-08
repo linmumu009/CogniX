@@ -143,30 +143,6 @@ window.CognixResearch = (() => {
     return instruction+'\n\n'+prompt;
   }
 
-  function record(message,event) {
-    const log = message.research;
-    if (!log || event.type !== 'research' || typeof event.id !== 'string' || !event.id || event.id.length > 256) return;
-    const prior = log.actions.find(item => item.id === event.id);
-    if (!prior && log.actions.length >= 100) return;
-    const item = prior || {id:event.id,action:'unknown',queries:[],status:'running'};
-    if (['search','open','find'].includes(event.action)) item.action = event.action;
-    if (['running','done','error'].includes(event.status)) item.status = event.status;
-    if (Array.isArray(event.queries)) item.queries = [...new Set([...item.queries,...event.queries.filter(q => typeof q === 'string' && q).map(q => q.slice(0,2048))])].slice(0,16);
-    const url = typeof event.url === 'string' && event.url.length <= 8192 && webAddress(event.url);
-    if (url) item.url = url.href;
-    if (typeof event.pattern === 'string' && event.pattern) item.pattern = event.pattern.slice(0,2048);
-    if (event.via === 'mcp') {
-      item.via = 'mcp';
-      if (typeof event.server === 'string') item.server = event.server.slice(0,256);
-      if (typeof event.tool === 'string') item.tool = event.tool.slice(0,256);
-      if (Array.isArray(event.sources)) {
-        const urls = event.sources.map(raw => typeof raw === 'string' && raw.length <= 8192 ? webAddress(raw)?.href : null);
-        item.sources = [...new Set([...(item.sources || []),...urls.filter(Boolean)])].slice(0,32);
-      }
-    }
-    if (!prior) log.actions.push(item);
-  }
-
   function history() {
     openModal(t('研究记录','Research history'),body => {
       const items = state.chats.flatMap(chat => chat.messages.filter(m => m.research)
@@ -376,5 +352,5 @@ window.CognixResearch = (() => {
     });
     api?.browser?.onReference(reference);
   }
-  return {openBrowser,history,report,retryChoice,choice,clear:chat => choices.delete(chat),sync,brief,record,updateReport,wire};
+  return {openBrowser,history,report,retryChoice,choice,clear:chat => choices.delete(chat),sync,brief,updateReport,wire};
 })();

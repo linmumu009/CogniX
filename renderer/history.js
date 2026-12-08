@@ -238,8 +238,8 @@
     if (!projectChild) open.append(CognixIcon(icon));
     open.append(copy);
     const labels = [];
-    const running = chat.messages.findLast(m => m.status === 'pending');
-    const waiting = running && window.CognixTasks?.waiting(running).length;
+    const running = CognixConversationTurn.activeReply(chat);
+    const waiting = CognixConversationTurn.status(running) === 'waiting';
     if (running) {
       const status = waiting ? uiText('待处理') : uiText('运行中');
       if (waiting) copy.append(element('small','session-task',status));

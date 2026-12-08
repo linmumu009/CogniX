@@ -5,7 +5,8 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs'), path = require('node:path'), vm = require('node:vm');
 const renderer = name => fs.readFileSync(path.join(__dirname,'../renderer',name),'utf8');
 const {localIndex,locate,resultNumber,occurrences,globalHits} =
-  vm.compileFunction(renderer('conversation.js')+'\n'+renderer('chat-search.js')+'\nreturn module.exports;', ['module'])({exports:{}});
+  vm.compileFunction(['conversation-turn.js','conversation.js','chat-search.js'].map(renderer).join('\n')+
+    '\nreturn module.exports;', ['module'])({exports:{}});
 
 test('literal search keeps original UTF-16 offsets through Unicode folding, emoji and punctuation', () => {
   assert.deepEqual([...occurrences('İ…🌳 Ab[.] aB[.]','ab[.]')], [{offset:5,length:5},{offset:11,length:5}]);

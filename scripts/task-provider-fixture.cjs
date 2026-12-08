@@ -7,7 +7,7 @@ const commandCases = ['ALLOW','DENY','DENYAGAIN','EXPIRE','NEVER','GALLOW','GDEN
 
 // Supply model responses to the official Codex executable. It must run its
 // own tools and return the actual result before we issue the next instruction.
-async function taskProvider({gateChild = false,review,planBeforeApproval = true} = {}) {
+async function taskProvider({gateChild = false,review,planBeforeApproval = true,gateApprovedReply = false} = {}) {
   const model = 'gpt-5.4', apiKey = 'qa-' + randomUUID();
   const calls = [], counts = new Map(), errors = [], gates = new Map();
   let revoked = false, denied = 0;
@@ -44,7 +44,8 @@ async function taskProvider({gateChild = false,review,planBeforeApproval = true}
       const commandTurn = planBeforeApproval ? 2 : 1;
       if ((['WAIT','CANCEL','ASK','REVIEWB','BACKGROUND'].includes(scenario) && count === 1) ||
           (gateChild && scenario === 'CHILD' && count === 1) ||
-          (scenario === 'ALLOW' && count === commandTurn) || (scenario === 'FAIL' && count === 2)) {
+          (scenario === 'ALLOW' && (count === commandTurn || (gateApprovedReply && count === commandTurn+1))) ||
+          (scenario === 'FAIL' && count === 2)) {
         await new Promise(resolve => {gates.set(scenario,resolve);res.once('close',resolve);});
         gates.delete(scenario);
         if (res.destroyed) return;

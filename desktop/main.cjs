@@ -745,7 +745,7 @@ function installHandlers() {
           if (review) reviews.report(review,event);
           if (event.operation !== 'delete') outputs.add(event.moveTo || event.path);
         }
-        else if (['done','error','cancelled'].includes(event.type)) terminal = event;
+        else if (['done','error','cancelled'].includes(event.type)) terminal ??= event;
         else {
           if (event.type === 'delta') outputs.append(event.text);
           emit(event);

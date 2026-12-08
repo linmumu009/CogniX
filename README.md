@@ -374,7 +374,7 @@ npm run package:win
 
 | 位置 | 职责 |
 | --- | --- |
-| `renderer/` | 对话、搜索、模型选择、Markdown、附件、项目与 Space、逐轮上下文选择 |
+| `renderer/` | 对话与逐轮事件归并、搜索、模型选择、Markdown、附件、项目与 Space、逐轮上下文选择 |
 | `desktop/` | Electron 主进程、受限 preload 接口、窗口、文件选择与本地存储 |
 | `shared/` | TypeScript 模型能力与推理档位，以及主进程和 preload 共用的 IPC 类型与校验 |
 | `native/` | Rust 进程管理、CLI 发现、取消与四种上游事件的适配 |

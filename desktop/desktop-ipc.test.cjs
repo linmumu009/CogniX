@@ -63,6 +63,9 @@ test('run, temporary and approval events accept legacy optionals and reject unkn
   assert.equal(coreEvent('chatgpt:signin-phase',{phase:'callback'}),undefined);
   assert.equal(coreEvent('run:event',end),end);
   assert.equal(coreEvent('run:event',request),request);
+  const research = {type:'research',runId:'turn',id:'search-1',action:'search',status:'done',queries:['project help']};
+  assert.equal(coreEvent('run:event',research),research);
+  assert.equal(coreEvent('run:event',{...research,queries:[42]}),undefined);
   assert.equal(coreEvent('run:event',{...request,decisions:['approve-everything']}),undefined);
   assert.equal(coreEvent('run:event',{type:'delta',runId:'turn',text:44}),undefined);
   assert.equal(coreEvent('run:event',{type:'future',runId:'turn'}),undefined);

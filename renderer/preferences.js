@@ -19,6 +19,43 @@
     support:['客户端维护','App maintenance','refresh'],
   };
   const previousEntries = {preferencesPrivacy:'data',preferencesMaintenance:'support'};
+  const scopes = {
+    desktop:['本机 · 所有窗口','This device · All windows'],
+    system:['本机 · 系统范围','System-wide on this device'],
+    profile:['当前 CogniX 档案','Current CogniX profile'],
+    providers:['所选供应商 · 可跨项目使用','Selected provider · Available across projects'],
+    agents:['本机 · 所选智能体','This device · Selected agent'],
+    chat:['仅当前对话','Current chat only'],
+  };
+  const pageScopes = {appearance:'desktop',input:'desktop',shell:'desktop',agents:'agents',providers:'providers',data:'profile',support:'desktop'};
+  // Only index stable entry points. The active provider, credentials and CLI
+  // versions are resolved by their existing settings pages.
+  const searchSettings = [
+    ['appearance','#pref-fontPreset','界面字体方案','Interface font preset','字体设置 字型 typography typeface'],
+    ['appearance','#pref-fontSize','界面字号','Interface text size','字体 大小 zoom'],
+    ['appearance','#pref-theme','主题','Theme','外观 深色 浅色 dark light'],
+    ['appearance','#pref-contrast','对比度','Contrast','无障碍 accessibility'],
+    ['appearance','#pref-motion','动效','Motion','动画 animation'],
+    ['input','#pref-language','界面语言','Interface language','中文 翻译 locale'],
+    ['input','#pref-sendKey','发送键','Send messages with','快捷键 Enter Ctrl+Enter'],
+    ['shell','#globalShortcut','全局快捷键 · Quick Chat','Global shortcut · Quick Chat','热键 快速聊天 Ctrl+Alt+Space hotkey keyboard','system'],
+    ['shell','#pref-notifications','任务通知','Task notifications','提醒 alert notification'],
+    ['shell','#pref-notificationLevel','任务通知范围','Notification scope','提醒 待处理 失败 alert notification'],
+    ['shell','#pref-tray','系统托盘','System tray','任务栏 taskbar','system'],
+    ['shell','#pref-pet','浮动伙伴','Floating companion','宠物 quick chat'],
+    ['shell','#pref-windowsIntegration','Windows 入口','Windows integration','开始菜单 右键 start menu','system'],
+    ['account','#preferencesUsage','账号、套餐与额度','Account, plan and limits','用量 配额 subscription usage quota'],
+    ['providers','.connection-form input[type=password]','API 密钥','API key','凭证 鉴权 token credentials password'],
+    ['agents','[data-operation=rollback]','CLI 版本回退','Roll back CLI version','恢复 降级 原版本 restore rollback downgrade'],
+    ['data','#privacy-historyEnabled','保存聊天历史','Save chat history','隐私 临时聊天 privacy temporary chat'],
+    ['data','#privacy-memoryEnabled','允许选用已保存的记忆','Use saved memories','隐私 个人记忆 项目记忆 privacy memory'],
+    ['data','#privacyExportChat','导出当前对话','Export current chat','迁移 export','chat'],
+    ['data','#privacyBackup','全量备份','Back up all content','导出 backup'],
+    ['data','#privacyImport','导入或还原','Import or restore','迁移 import backup'],
+    ['support','#checkClientUpdate','检查更新','Check for updates','客户端 版本 release upgrade'],
+    ['support','#previewDiagnostics','预览或刷新诊断','Preview or refresh diagnostics','日志 故障 排查 logs troubleshoot'],
+    ['support','#repairManageClis','连接修复','Connection repair','诊断 连不上 repair'],
+  ];
 
   function resolveAppearance() {
     const root = document.documentElement;
@@ -52,11 +89,26 @@
       const panel = element('div','desktop-preferences');
       const sections = element('nav','preference-nav');
       const content = element('div','preference-content');
+      const searchBar = element('form','preference-search');
+      searchBar.setAttribute('role','search');
+      const searchField = element('div','preference-search-field');
+      const query = element('input','modal-input');
+      query.id = 'settingsSearch';
+      query.type = 'search'; query.autocomplete = 'off'; query.maxLength = 120;
+      query.setAttribute('aria-controls','settings-search-results');
+      query.setAttribute('aria-keyshortcuts','Control+F Meta+F');
+      const searchResults = element('section','preference-search-results');
+      searchResults.id = 'settings-search-results'; searchResults.hidden = true;
+      const searchTitle = element('h3',''); searchTitle.id = 'settings-search-title';
+      searchResults.setAttribute('aria-labelledby',searchTitle.id);
+      const matchesStatus = element('p','preference-search-status'); matchesStatus.setAttribute('role','status');
+      const results = element('ul','preference-search-list');
+      searchResults.append(searchTitle,matchesStatus,results);
       const updates = [];
       const status = element('p','connection-status settings-feedback');
       status.setAttribute('role','status');
       status.setAttribute('aria-live','polite');
-      panel.append(sections,content,status);
+      panel.append(sections,searchBar,content,status);
       body.append(panel);
       updates.push(() => sections.setAttribute('aria-label',t('设置分类','Settings sections')));
       let changeNumber = 0, shortcutEdited = false;
@@ -65,15 +117,40 @@
         return node;
       }
       const pages = new Map();
+      const positions = new Map();
       let activePage, returnAction = route.back;
-      const back = button('','preference-nav-item settings-back',() => returnAction?.());
+      let searchOrigin, lastResult, stopLocating;
+      const clear = translate(button('','preference-search-action',() => clearSearch(true)),'关闭搜索','Close search');
+      const backToResults = translate(button('','preference-search-action',() => {
+        query.value = lastResult.value;
+        drawSearch();
+        content.scrollTop = lastResult.scroll;
+        ([...results.querySelectorAll('button')].find(item => item.dataset.result === lastResult.key) || query)
+          .focus({preventScroll:true});
+      }),'返回搜索结果','Back to search results');
+      clear.hidden = backToResults.hidden = true;
+      searchField.append(CognixIcon('search'),query);
+      searchBar.append(searchField,clear,backToResults);
+      translate(searchTitle,'搜索结果','Search results');
+      updates.push(() => {
+        const label = t('搜索设置','Search settings');
+        query.placeholder = label;
+        query.setAttribute('aria-label',label);
+        searchBar.setAttribute('aria-label',label);
+      });
+      const back = button('','preference-nav-item settings-back',() => {
+        clearSearch(false);
+        returnAction?.();
+      });
       back.append(CognixIcon('chevron-left'),translate(element('span'),'返回','Back'));
       sections.append(back);
       function show(id,focus = true) {
         const page = pages.get(id);
         if (!page) return;
-        const entering = activePage !== id;
-        if (entering) status.replaceChildren();
+        const entering = activePage !== id, fromSearch = !searchResults.hidden;
+        if (entering && activePage && !fromSearch) positions.set(activePage,content.scrollTop);
+        if (entering || fromSearch) status.replaceChildren();
+        searchResults.hidden = true;
         activePage = id;
         for (const [key,item] of pages) {
           item.section.hidden = key !== id;
@@ -84,10 +161,123 @@
         panel.classList.toggle('model-settings-workspace',id === 'providers');
         if (page.mount && !page.slot.hasChildNodes()) page.resume = page.mount(page.slot);
         else if (entering) page.resume?.();
-        content.scrollTop = 0;
+        if (entering || fromSearch) content.scrollTop = positions.get(id) || 0;
         if ($('modal').open) revealShortcut(page.shortcut);
         if (focus) page.title.focus({preventScroll:true});
       }
+      function clearSearch(restore) {
+        stopLocating?.();
+        query.value = '';
+        clear.hidden = backToResults.hidden = true;
+        if (!searchResults.hidden) {
+          show(restore ? searchOrigin.id : activePage,false);
+          if (restore) content.scrollTop = searchOrigin.scroll;
+        }
+        searchOrigin = lastResult = undefined;
+        if (restore) query.focus({preventScroll:true});
+      }
+      const normalize = value => value.normalize('NFKC').toLocaleLowerCase().trim();
+      function drawSearch(resetScroll = false) {
+        const value = normalize(query.value);
+        if (!value) {clearSearch(true);return;}
+        if (searchResults.hidden) {
+          stopLocating?.();
+          searchOrigin ??= {id:activePage,scroll:content.scrollTop};
+          positions.set(activePage,content.scrollTop);
+          for (const page of pages.values()) page.section.hidden = true;
+          searchResults.hidden = false;
+        }
+        status.replaceChildren();
+        clear.hidden = false; backToResults.hidden = true;
+        const entries = [...searchSettings,...Object.entries(categories).map(([id,[zh,en]]) => [id,'',zh,en,''])];
+        const words = value.split(/\s+/);
+        const items = entries.flatMap(([id,target,zh,en,aliases,scope = pageScopes[id]]) => {
+          const page = pages.get(id);
+          if (!page || (target === '#preferencesUsage' && !page.section.querySelector(target))) return [];
+          const label = normalize(zh+' '+en);
+          const index = label+' '+normalize(aliases);
+          return words.every(word => index.includes(word)) ? [{id,target,zh,en,scope,key:id+target,
+            rank:[normalize(zh),normalize(en)].includes(value) ? 0 : label.includes(value) ? 1 : 2}] : [];
+        }).sort((a,b) => a.rank-b.rank);
+        matchesStatus.textContent = items.length === 0 ? t('没有匹配的设置。','No matching settings.') :
+          t('找到 {count} 项',items.length === 1 ? '{count} setting found' : '{count} settings found').replace('{count}',items.length);
+        results.replaceChildren(...items.map(item => {
+          const row = element('li');
+          const go = button('','preference-search-result',() => locate(item));
+          go.dataset.result = item.key;
+          const copy = element('span','preference-search-copy');
+          const detail = [t(...categories[item.id].slice(0,2)),item.scope && t(...scopes[item.scope])].filter(Boolean);
+          copy.append(element('strong','',t(item.zh,item.en)),element('small','',detail.join(' · ')));
+          go.append(copy,CognixIcon('chevron-right')); row.append(go);
+          return row;
+        }));
+        if (resetScroll) content.scrollTop = 0;
+      }
+      function locate(item) {
+        stopLocating?.();
+        lastResult = {value:query.value,key:item.key,scroll:content.scrollTop};
+        query.value = ''; clear.hidden = true; backToResults.hidden = false;
+        show(item.id);
+        const page = pages.get(item.id);
+        if (!item.target) return;
+        const reveal = target => {
+          const field = target.closest('.preference-row,.desktop-option,.connection-field,.preference-hotkey') || target;
+          const focus = target.matches(':disabled') ? field : target;
+          if (focus === field && focus !== target) focus.tabIndex = -1;
+          field.dataset.settingsLocated = '';
+          field.scrollIntoView({block:'center',inline:'nearest',container:'nearest'});
+          focus.focus({preventScroll:true});
+          const timer = setTimeout(() => stopLocating?.(),2200);
+          stopLocating = () => {clearTimeout(timer);delete field.dataset.settingsLocated;stopLocating = undefined;};
+        };
+        function targetForPage() {
+          const target = page.section.querySelector(item.target);
+          if (target || item.id !== 'providers') return target;
+          const directory = page.section.querySelector('.connection-nav');
+          if (!directory?.querySelector('[data-id="chatgpt:signin"][aria-current=true]')) return null;
+          const apiEntry = [...directory.querySelectorAll('[data-id]')].find(row => !row.dataset.id.startsWith('chatgpt:'));
+          apiEntry?.click();
+          return page.section.querySelector(item.target);
+        }
+        const target = targetForPage();
+        if (target) {reveal(target);return;}
+        if (item.id === 'agents') {
+          status.dataset.state = 'info';
+          status.textContent = t('有可回退的版本时，「恢复」会出现在该智能体旁边。',
+            'Restore appears beside an agent when a previous version is available.');
+          return;
+        }
+        if (item.id !== 'providers') return;
+        // The provider directory loads asynchronously. Only focus the field
+        // if the user is still waiting on the settings heading.
+        const observer = new MutationObserver(() => {
+          if (!page.section.isConnected || !$('modal').open || document.activeElement !== page.title) {stopLocating?.();return;}
+          const loaded = targetForPage();
+          if (loaded) {stopLocating?.();reveal(loaded);}
+        });
+        const timer = setTimeout(() => stopLocating?.(),10000);
+        stopLocating = () => {observer.disconnect();clearTimeout(timer);stopLocating = undefined;};
+        observer.observe(page.section,{childList:true,subtree:true});
+      }
+      query.addEventListener('input',event => {if (!event.isComposing) drawSearch(true);});
+      query.addEventListener('compositionend',() => drawSearch(true));
+      searchBar.addEventListener('submit',event => {
+        event.preventDefault();
+        if (!searchResults.hidden) results.querySelector('button')?.click();
+      });
+      panel.addEventListener('keydown',event => {
+        if (event.isComposing || event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey) return;
+        if (event.key === 'Escape' && !searchResults.hidden) {
+          event.preventDefault();clearSearch(true);return;
+        }
+        const options = [...results.querySelectorAll('button')];
+        if (searchResults.hidden || !options.length || !['ArrowDown','ArrowUp'].includes(event.key) ||
+            (event.target !== query && !results.contains(event.target))) return;
+        event.preventDefault();
+        const position = options.indexOf(event.target);
+        const next = event.key === 'ArrowDown' ? options[position+1] : options[position < 0 ? options.length-1 : position-1];
+        (next || query).focus();
+      });
       content.addEventListener('click',event => {
         const link = event.target.closest('[data-settings-page]');
         if (!link) return;
@@ -108,6 +298,7 @@
         title.tabIndex = -1;
         section.setAttribute('aria-labelledby',title.id);
         const shortcut = button('','preference-nav-item',() => {
+          clearSearch(false);
           returnAction = route.back;
           show(id);
         });
@@ -115,7 +306,9 @@
         shortcut.setAttribute('aria-controls',section.id);
         shortcut.append(CognixIcon(icon),translate(element('span'),zh,en));
         sections.append(shortcut);
-        section.append(title); content.append(section);
+        section.append(title);
+        if (pageScopes[id]) section.append(translate(element('p','preference-scope'),...scopes[pageScopes[id]]));
+        content.append(section);
         const slot = mount && element('div','settings-page-body');
         if (slot) section.append(slot);
         pages.set(id,{section,title,shortcut,slot,mount,translateInPlace});
@@ -200,6 +393,7 @@
       for (const [label,english,key] of [
         ['新建对话','New chat','Ctrl+Shift+O'],['阅读最新回复','Read latest reply','F6'],
         ['返回输入框','Return to message input','Shift+F6'],['桌面设置','Desktop settings','Ctrl+,'],
+        ['查找设置（设置窗口内）','Find settings (in the settings window)','Ctrl+F'],
       ]) keys.append(translate(element('dt'),label,english),element('dd','',key));
       shell.append(keys);
       const keyLabel = translate(element('label','model-heading'),'全局快捷键 · Quick Chat','Global shortcut · Quick Chat');
@@ -214,8 +408,11 @@
         if (event.key === 'Enter' && !event.isComposing) {event.preventDefault(); confirm.click();}
       };
       const keyHint = element('p','modal-note'); keyHint.id = 'pref-hotkey-hint';
-      shortcut.setAttribute('aria-describedby',keyHint.id);
-      keyRow.append(shortcut,confirm); shell.append(keyLabel,keyRow,keyHint);
+      const shortcutScope = translate(element('span','preference-scope'),...scopes.system);
+      shortcutScope.id = 'pref-hotkey-scope';
+      shortcut.setAttribute('aria-describedby',shortcutScope.id+' '+keyHint.id);
+      const hotkey = element('div','preference-hotkey');
+      keyRow.append(shortcut,confirm);hotkey.append(keyLabel,shortcutScope,keyRow,keyHint);shell.append(hotkey);
       updates.push(() => {
         if (!shortcutEdited) shortcut.value = current.hotkey || '';
         keyHint.textContent = current.hotkeyError ? t(current.hotkeyError) : current.hotkeyActive ?
@@ -270,6 +467,7 @@
       if (api?.providers) group('providers',slot => renderProviderSettings(slot,route.selectedId,route.savedMessage,{back:route.back,onUse:route.onUse}));
       group('data',slot => window.CognixPrivacy.mount(slot,route.privacyMessage),{translateInPlace:true});
       group('support',slot => window.CognixMaintenance.mount(slot,returnTo,route.repairConnectionId),{translateInPlace:true});
+      content.append(searchResults);
       let language;
       updateForm = () => {
         if (!panel.isConnected) {updateForm = null;return;}
@@ -282,7 +480,8 @@
             if (page.slot && !page.translateInPlace && !page.slot.querySelector('[data-edited]')) page.slot.replaceChildren();
           }
           const active = pages.get(activePage);
-          if (active?.slot && !active.slot.hasChildNodes()) show(activePage,false);
+          if (searchResults.hidden && active?.slot && !active.slot.hasChildNodes()) show(activePage,false);
+          if (!searchResults.hidden) drawSearch();
         }
         language = nextLanguage;
       };
@@ -298,5 +497,14 @@
     revealShortcut(initialShortcut);
     initialFocus.focus({preventScroll:!returningControl});
   }
+  document.addEventListener('keydown',event => {
+    if (event.defaultPrevented || event.isComposing || event.altKey || event.shiftKey ||
+        !(event.ctrlKey || event.metaKey) || event.key.toLowerCase() !== 'f') return;
+    const modal = $('modal'), search = $('settingsSearch');
+    const focusedDialog = document.activeElement?.closest('dialog[open]');
+    if (!modal.open || !search || (focusedDialog && focusedDialog !== modal)) return;
+    event.preventDefault();
+    search.focus();search.select();
+  });
   window.CognixPreferences = {open,apply,get current() {return current;}};
 })();

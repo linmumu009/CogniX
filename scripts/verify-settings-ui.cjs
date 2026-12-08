@@ -276,7 +276,8 @@ async function verify() {
     await expect(status()).toContainText('供应商已保存');
     await expect(key).toHaveValue('');
     await expect(field('供应商 ID')).toHaveJSProperty('readOnly',true);
-    await expect(modal().locator('.connection-nav-item[data-id=v18-local]')).toBeFocused();
+    await expect(modal().locator('.connection-nav-item[data-id=v18-local]')).toHaveAttribute('aria-current','true');
+    await expect(modal().locator('.connection-test-actions button:enabled').first()).toBeFocused();
     await shot('03-provider-saved');
     await button('返回').click();
     await expect(page.locator('#preferencesProviders')).toBeFocused();

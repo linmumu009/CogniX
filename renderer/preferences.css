@@ -129,3 +129,6 @@
 .desktop-preferences .modal-note {margin-bottom:8px}
 .preference-keys {display:grid;grid-template-columns:minmax(0,1fr) auto;gap:5px 9px;margin:0 0 14px;font-size:.88rem}
 .preference-keys dd {margin:0;text-align:end;color:var(--muted);font-family:Consolas,monospace}
+.preference-scope {display:block;margin:0 0 8px;color:var(--muted);font-size:var(--type-caption);line-height:1.4}
+.preference-group > h3:has(+ .preference-scope) {margin-bottom:3px}
+.preference-hotkey > .model-heading {margin-bottom:2px}

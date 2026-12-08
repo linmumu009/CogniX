@@ -50,6 +50,7 @@ async function verify() {
       fs.copyFile(path.join(repo,'native','events.cjs'),path.join(project,'native','events.cjs')),
       fs.symlink(path.join(repo,'native','target'),path.join(project,'native','target'),'junction'),
       fs.symlink(path.join(repo,'build','harnesses'),path.join(project,'build','harnesses'),'junction'),
+      fs.cp(path.join(repo,'build','shared'),path.join(project,'build','shared'),{recursive:true}),
       fs.symlink(path.join(repo,'node_modules'),path.join(project,'node_modules'),'junction'),
     ]);
     const catalogPath=path.join(project,'desktop','harness-releases.json');

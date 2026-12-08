@@ -13,6 +13,7 @@ const {expect}=load('playwright/test');
 const baseline=process.argv.includes('--baseline');
 const compactPicker=process.argv.includes('--compact-picker');
 const previousPicker=process.argv.includes('--previous-picker');
+const codexLibrary=process.env.COGNIX_REVIEW_CODEX_LIBRARY;
 const output=path.resolve(process.env.COGNIX_REVIEW_OUTPUT || path.join(root,'build/desktop-fixes-0.29/04'));
 const exe=process.env.COGNIX_REVIEW_EXE ? path.resolve(process.env.COGNIX_REVIEW_EXE) :
   baseline ? path.join(root,'dist/CogniX-0.28.0-win-x64/CogniX.exe') : '';
@@ -93,7 +94,12 @@ async function verify() {
     const count=gateway.requests.length;
     await loc('prompt').fill(prompt);
     await loc('send').click();
-    await expect.poll(()=>gateway.requests.length,wait).toBeGreaterThan(count);
+    try {await expect.poll(()=>gateway.requests.length,wait).toBeGreaterThan(count);}
+    catch (error) {
+      const state=await page.locator('#messages .assistant').last().locator('.message-state').textContent({timeout:2000}).catch(()=>null);
+      const notice=await loc('notice').textContent();
+      throw new Error(`${prompt} ${state || notice || 'No reply received'} ${JSON.stringify(gateway.routes.slice(-4))}`,{cause:error});
+    }
     await expect(loc('composer')).toHaveAttribute('data-running','false',wait);
     const payload=gateway.requests.slice(count).filter(body=>JSON.stringify(body.input).includes(prompt)).at(-1);
     assert.ok(payload,prompt);
@@ -101,6 +107,10 @@ async function verify() {
   }
   try {
     await Promise.all([work,codex].map(dir=>fs.mkdir(dir)));
+    if (codexLibrary) {
+      await fs.mkdir(path.join(profile,'harnesses'));
+      await fs.symlink(path.resolve(codexLibrary,'codex'),path.join(profile,'harnesses','codex'),'junction');
+    }
     await fs.writeFile(path.join(codex,'auth.json'),JSON.stringify({auth_mode:'apikey',OPENAI_API_KEY:gateway.apiKey}));
     await fs.writeFile(path.join(codex,'models_cache.json'),JSON.stringify({models:[
       {slug:'gpt-6.2-sol',supported_reasoning_levels:[{effort:'low'},{effort:'high'}]},
@@ -124,6 +134,7 @@ async function verify() {
         {id:'unknown-7-9000',name:'未声明能力的模型'},
         {id:'no-reasoning-fixture',name:'不支持思考强度',reasoningLevels:[]},
       ]});
+    if (compactPicker) await save({...primary,id:'reasoning-none',name:'无档位网关',models:[{id:gateway.model}]});
     await save({id:'reasoning-b',name:compactPicker ? '实验网关' : 'Independent gateway',baseUrl:unknown.baseUrl,
       protocol:'openai-responses',apiKey:unknown.apiKey,models:[{id:gateway.model,name:compactPicker ? 'Atlas' : 'Same ID · Different provider',
         ...(compactPicker && {reasoningLevels:['minimal','low','medium','high']})},
@@ -145,7 +156,9 @@ async function verify() {
       return;
     }
     if (compactPicker) {
-      await require('./verify-chat-model-picker.cjs')({app,page,openPicker,shot,resize,send,model:gateway.model,expect});
+      const cli=await page.evaluate(async () => (await window.cognix.listHarnesses()).find(item=>item.id==='codex').version);
+      const wire=await require('./verify-chat-model-picker.cjs')({page,openPicker,shot,resize,send,model:gateway.model,expect,cli});
+      await fs.writeFile(path.join(output,'compact-wire.json'),JSON.stringify({cli,...wire},null,2)+'\n');
       assert.deepEqual(errors,[]);
       return;
     }

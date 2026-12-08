@@ -6,29 +6,9 @@ const os = require('node:os');
 const path = require('node:path');
 const {parse,modify,applyEdits} = require('jsonc-parser');
 const {providerEndpoints} = require('./providers.cjs');
-const modelCaps = require('../renderer/model-capabilities.js');
+const modelCaps = require('../build/shared/model-capabilities.js');
 
-// Protocols understood by the native harness configuration generated below.
-const wireProtocols = Object.freeze(['openai-chat', 'openai-responses', 'anthropic-messages', 'gemini']);
-const supportedProtocols = Object.freeze({
-  codex: Object.freeze(['openai-responses']),
-  gemini: Object.freeze(['gemini']),
-  qwen: wireProtocols,
-  // The Windows 0.1.8 binary registers these three adapters.
-  stepcode: Object.freeze(['openai-chat','openai-responses','anthropic-messages']),
-});
-
-function supportsProtocol(harness, protocol) {
-  return Object.hasOwn(supportedProtocols, harness) && supportedProtocols[harness].includes(protocol);
-}
-
-function supportsConnection(harness, provider) {
-  if (!supportsProtocol(harness,provider.protocol)) return false;
-  if (provider.protocol === 'anthropic-messages') return provider.baseUrl.endsWith('/v1');
-  // Qwen's Gemini adapter exposes baseUrl but always appends the SDK's v1beta.
-  if (harness === 'qwen' && provider.protocol === 'gemini') return provider.baseUrl.endsWith('/v1beta');
-  return true;
-}
+const {supportedProtocols,supportsProtocol,supportsConnection} = modelCaps;
 
 function writeProfileText(file, text) {
   fs.mkdirSync(path.dirname(file), {recursive:true, mode:0o700});

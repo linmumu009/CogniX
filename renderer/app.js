@@ -1249,11 +1249,10 @@ async function startTurn(c,{text,attachments,previousId,retryQuestion,replay = f
   let runModel=c.model, effort='';
   reservations.add(c.id);syncSend();
   try {
-    const nativeRoute=!c.providerId && c.harness==='codex';
-    const native=nativeRoute && !c.reasoningEffort && CognixModelCapabilities.verifiedVersions.codex.includes(availability.get('codex')?.version) ?
+    const native=!c.providerId && api?.codexModelSettings && supportsNativeModelCatalog(c.harness) ?
       await api.codexModelSettings({chatId:c.id,cwd:c.cwd,projectId:c.projectId}).catch(()=>undefined) : undefined;
-    const details=modelDetails(c.harness,c.providerId,c.model,native);
-    effort=(nativeRoute && c.model && c.reasoningEffort) || selectedEffort(c.reasoningEffort,details);
+    const details=chatModelDetails(c,native);
+    effort=details.effort;
     if (effort) {
       reply.reasoningEffort=effort;
       runModel=details.resolved || c.model;
@@ -1621,7 +1620,7 @@ function restore(data) {
     const value = data.modelDefaults?.[id];
     if (typeof value?.model === 'string' && typeof value?.providerId === 'string') {
       state.modelDefaults[id] = {model:value.model,providerId:value.providerId,
-        reasoningEffort:CognixModelCapabilities.levels.includes(value.reasoningEffort) ? value.reasoningEffort : '',
+        reasoningEffort:CognixModelCapabilities.isEffort(value.reasoningEffort) ? value.reasoningEffort : '',
         providerRevision:typeof value.providerRevision === 'string' ? value.providerRevision : ''};
     }
   }

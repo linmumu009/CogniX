@@ -311,7 +311,7 @@ Gemini CLI 会检查工作目录是否受信任。若它提示目录尚未信任
 
 09 的 Windows 桌面验收脚本为 `scripts/verify-media-images.cjs`、`scripts/verify-media-speech.cjs` 和 `scripts/verify-media-realtime.cjs`。分别用 Node 运行，可用 `COGNIX_REVIEW_EXE` 指定便携版。测试使用隔离数据目录、本地媒体端点、Windows 合成语音和 Chromium 虚拟音频设备。线上模型质量、真实账号额度和物理音响效果需在目标环境确认。
 
-Windows x64 开发需要 Node.js 22.13 或更高版本、Rust stable 和 MSVC C++ 构建工具。`npm ci` 安装锁定的本地文档解析依赖，便携版已包含这些依赖。
+Windows x64 开发需要 Node.js 22.13 或更高版本、Rust stable 和 MSVC C++ 构建工具。`npm ci` 安装锁定的开发与运行依赖，便携版包含运行所需的文件。
 
 ```powershell
 npm ci
@@ -319,7 +319,7 @@ npm test
 npm start
 ```
 
-`npm start` 编译桥接程序，然后启动 Electron。首次启动会下载固定版本的 Windows 运行时并校验 SHA-256。在离线环境可以将 `COGNIX_ELECTRON_ZIP` 指向同版本的官方压缩包。[Electron v45.6.0 发布页](https://github.com/electron/electron/releases/tag/v45.6.0)
+`npm start` 编译共享 TypeScript 模块和 Rust 桥接程序，然后启动 Electron。测试和打包也会编译该模块。直接运行 `node scripts/verify-reasoning-wire.cjs` 等验收脚本前，可先运行 `npm run build:shared`。首次启动会下载固定版本的 Windows 运行时并校验 SHA-256。在离线环境可以将 `COGNIX_ELECTRON_ZIP` 指向同版本的官方压缩包。[Electron v45.6.0 发布页](https://github.com/electron/electron/releases/tag/v45.6.0)
 
 02 的 Windows 桌面验收使用独立的用户数据目录。运行 `node scripts/verify-providers.cjs` 可用随包 Codex 和两个本地网关检查添加供应商、模型获取、收发、切换和重启。运行 `node scripts/verify-chatgpt.cjs` 可检查账号界面、浏览器回调与授权状态。脚本支持 `COGNIX_PLAYWRIGHT_ROOT` 和 `COGNIX_REVIEW_EXE`。真实套餐授权需由账号持有人在 OpenAI 登录页完成。
 
@@ -374,6 +374,7 @@ npm run package:win
 | --- | --- |
 | `renderer/` | 对话、搜索、模型选择、Markdown、附件、项目与 Space、逐轮上下文选择 |
 | `desktop/` | Electron 主进程、受限 preload 接口、窗口、文件选择与本地存储 |
+| `shared/` | 聊天选择器、模型设置和 Electron 主进程共用的 TypeScript 模型能力与推理档位 |
 | `native/` | Rust 进程管理、CLI 发现、取消与四种上游事件的适配 |
 | `scripts/` | 运行时校验、CLI 准备和 Windows 打包 |
 | [`reference/`](reference/README.md) | DeepSeek Harness 和 ZCode 的官方源码子模块，以及对照 CogniX 的八项改造清单 |

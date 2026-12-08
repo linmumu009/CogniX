@@ -9,12 +9,14 @@
     "node": ">=22.13.0"
   },
   "scripts": {
+    "build:shared": "tsc --project shared/tsconfig.json",
     "native": "cargo build --locked --release --manifest-path native/Cargo.toml",
-    "prestart": "npm run native",
+    "prestart": "npm run build:shared && npm run native",
     "start": "node scripts/windows.mjs start",
     "bundle:harnesses": "node scripts/bundle-harnesses.mjs",
-    "prepackage:win": "npm run native",
+    "prepackage:win": "npm run build:shared && npm run native",
     "package:win": "node scripts/windows.mjs package",
+    "pretest": "npm run build:shared",
     "test": "npm run native && cargo test --locked --manifest-path native/Cargo.toml && node --test desktop/*.test.cjs native/*.test.cjs"
   },
   "dependencies": {
@@ -31,6 +33,7 @@
     "yauzl": "3.4.0"
   },
   "devDependencies": {
-    "pdfjs-assets": "npm:pdfjs-dist@6.5.438"
+    "pdfjs-assets": "npm:pdfjs-dist@6.5.438",
+    "typescript": "5.9.3"
   }
 }

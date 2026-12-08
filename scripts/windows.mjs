@@ -71,6 +71,9 @@ async function packageApp(runtime, systemOnly, allowPartial) {
   for (const folder of ['renderer', 'desktop']) {
     await cp(path.join(root, folder), path.join(app, folder), { recursive: true, filter: f => !f.endsWith('.test.cjs') });
   }
+  const shared = path.join('build','shared','model-capabilities.js');
+  await mkdir(path.join(app,path.dirname(shared)),{recursive:true});
+  await cp(path.join(root,shared),path.join(app,shared));
   // Copy the locked production dependency tree, including package license files.
   const lock = JSON.parse(await readFile(path.join(root, 'package-lock.json'), 'utf8'));
   for (const [location, entry] of Object.entries(lock.packages)) {

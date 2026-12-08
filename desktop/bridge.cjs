@@ -8,7 +8,7 @@ const os = require('node:os');
 const readline = require('node:readline');
 const {imageDelivery} = require('../renderer/conversation.js');
 const {providerEnvironment,effortDefaults,geminiEffortAlias} = require('./provider-runtime.cjs');
-const modelCaps = require('../renderer/model-capabilities.js');
+const modelCaps = require('../build/shared/model-capabilities.js');
 const {canCountInput,checkModelInput} = require('./model-input.cjs');
 const {checkAccountRoute, launchChatGPTTurn} = require('./chatgpt-turn.cjs');
 const {createTurnPrivacy} = require('./turn-privacy.cjs');
@@ -60,7 +60,7 @@ async function readCodexModelSettings(paths,cwd) {
     await withCodexServer(paths,cwd,async call => {
       const {config}=await call('config/read',{cwd});
       if (nativeModelId(config.model)) settings.model=config.model;
-      if (modelCaps.levels.includes(config.model_reasoning_effort)) settings.effort=config.model_reasoning_effort;
+      if (modelCaps.isEffort(config.model_reasoning_effort)) settings.effort=config.model_reasoning_effort;
       const nativeProvider=!config.model_provider || config.model_provider==='openai';
       const cached=config.model_catalog_json || !nativeProvider ? [] : codexCatalog(paths.env);
       const models=new Map(),aliases=new Map();
@@ -270,7 +270,7 @@ function validateRun(request) {
   }
   if (request.sessionId && !validId(request.sessionId)) throw new Error('会话标识无效。');
   if (request.reasoningEffort != null && request.reasoningEffort !== '' &&
-      !modelCaps.levels.includes(request.reasoningEffort)) throw new Error('推理强度无效。');
+      !modelCaps.isEffort(request.reasoningEffort)) throw new Error('推理强度无效。');
   if (request.researchMode !== undefined && (request.harness !== 'codex' ||
       !['live','disabled'].includes(request.researchMode))) throw new Error('当前适配器仅支持 Codex 的实时检索或关闭检索。');
   if (request.cwd != null && typeof request.cwd !== 'string') throw new Error('工作目录无效。');
@@ -316,14 +316,10 @@ function launchReservedTurn(paths, request, cwd, emit, provider) {
   const privacy = createTurnPrivacy(emit,provider?.apiKey);
   paths = {...paths,privacy};
   emit = privacy.emit;
-  if (request.reasoningEffort && (provider || request.harness !== 'codex')) {
-    if (!modelCaps.available(request.harness,provider?.modelInfo,provider?.protocol,{
-      model:request.model,baseUrl:provider?.baseUrl,connected:Boolean(provider),
-      version:modelCaps.verifiedVersions[request.harness]?.at(-1),
-    })
-      .includes(request.reasoningEffort))
-      throw new Error('当前智能体与模型未声明此推理强度，请重新选择或沿用默认值。');
-  }
+  if (request.reasoningEffort && (provider || request.harness !== 'codex') &&
+      !modelCaps.canSendWithVerifiedVersion(request.harness,{
+        model:request.model,provider,modelInfo:provider?.modelInfo,preference:request.reasoningEffort,
+      })) throw new Error('当前智能体与模型未声明此推理强度，请重新选择或沿用默认值。');
   if (request.images?.length) {
     const model = modelCaps.normalize(provider?.modelInfo);
     const imageInput = provider ? model.imageInput :
@@ -376,27 +372,27 @@ function prepareTurn(paths, request, cwd, emit,provider) {
         (harness === 'codex' && paths.interactiveCodex) || (harness === 'stepcode' && paths.interactiveStep) || reasoningEffort;
       const version = checkVersion ? await currentHarnessVersion(paths,harness) : '';
       const verified = approvalVersionVerified(harness,version);
-      if (reasoningEffort && !modelCaps.verifiedVersions[harness]?.includes(version))
-        throw new Error('当前 CLI 版本未验证思考强度设置。请重新检测或沿用默认值。');
-      if (reasoningEffort && harness==='codex') {
-        const native=provider ? undefined : await readCodexModelSettings(paths,cwd);
-        const info=provider ? provider.modelInfo : Object.hasOwn(native.models,request.model) ? native.models[request.model] : undefined;
-        if (!modelCaps.available(harness,info,provider?.protocol,{version}).includes(reasoningEffort))
+      if (reasoningEffort) {
+        if (!modelCaps.supportsVersion(harness,version))
+          throw new Error('当前 CLI 版本未验证思考强度设置。请重新检测或沿用默认值。');
+        const native=harness==='codex' && !provider ? await readCodexModelSettings(paths,cwd) : undefined;
+        const resolved=modelCaps.resolveReasoning(harness,{
+          model:request.model,version,provider,modelInfo:provider?.modelInfo,native,preference:reasoningEffort,
+        });
+        if (!resolved.explicit)
           throw new Error('当前智能体与模型未声明此推理强度，请重新选择或沿用默认值。');
+        request={...request,model:resolved.resolved,reasoningEffort:resolved.effort};
         // Codex 0.117 gates the entire Responses reasoning object on this
         // capability, even when turn/start has an explicit effort.
-        if (provider && provider.kind !== 'chatgpt' && version === '0.117.0')
+        if (harness === 'codex' && provider && provider.kind !== 'chatgpt' && version === '0.117.0')
           paths={...paths,env:{...paths.env,COGNIX_PROVIDER_EXPLICIT_EFFORT:'1'}};
       }
       if (request.resetReasoningEffort===true && request.sessionId && harness==='codex' && !provider && !reasoningEffort &&
-          paths.interactiveCodex && modelCaps.verifiedVersions.codex.includes(version)) {
+          paths.interactiveCodex && modelCaps.supportsVersion(harness,version)) {
         // A resumed Codex thread can retain the previous turn's override. Restore only a known CLI default.
         const native=await readCodexModelSettings(paths,cwd);
-        const selected=request.model || native.model;
-        const model=Object.hasOwn(native.models,selected) || !Object.hasOwn(native.aliases,selected) ? selected : native.aliases[selected];
-        const info=Object.hasOwn(native.models,model) ? native.models[model] : undefined;
-        const effort=native.effort || info?.defaultReasoningEffort;
-        if (modelCaps.available(harness,{reasoningLevels:[effort]},undefined,{version}).includes(effort))
+        const {inherited:effort}=modelCaps.resolveReasoning(harness,{model:request.model,native,version});
+        if (effort && modelCaps.available(harness,{reasoningLevels:[effort]},undefined,{version}).includes(effort))
           paths={...paths,defaultReasoningEffort:effort};
       }
       if (approvalMode !== undefined && !verified)

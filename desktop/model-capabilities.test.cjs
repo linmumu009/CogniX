@@ -4,7 +4,7 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const os=require('node:os');
 const path=require('node:path');
-const caps=require('../renderer/model-capabilities.js');
+const caps=require('../build/shared/model-capabilities.js');
 const {bridgePaths,launchTurn,listHarnesses}=require('./bridge.cjs');
 const {startProviderFixture}=require('../scripts/provider-fixture.cjs');
 const {ProviderStore}=require('./providers.cjs');
@@ -23,6 +23,29 @@ test('automatic effort follows the actual route, including fixed and undeclared 
   assert.deepEqual(caps.quickEfforts(['minimal','xhigh']),['minimal','xhigh']);
   assert.deepEqual(caps.quickEfforts(['minimal','low','high']),['low','high']);
   assert.equal(caps.quickEffortFor('minimal',['minimal','low','high']),'low');
+});
+
+test('one route resolves menu choices, defaults and the effort sent to the verified CLI',() => {
+  const model='kimi-k3.1-pro';
+  const provider={baseUrl:'https://dashscope.aliyuncs.com/compatible-mode/v1',protocol:'openai-responses',models:[{id:model}]};
+  const route={model,provider,preference:'max'};
+  const bundled=caps.resolveReasoning('codex',{...route,version:'0.117.0'});
+  assert.deepEqual([bundled.quick,bundled.automatic,bundled.explicit,bundled.effort],[['low','medium','high'],'','','']);
+  const upgraded=caps.resolveReasoning('codex',{...route,version:'0.173.0'});
+  assert.deepEqual([upgraded.quick,upgraded.automatic,upgraded.explicit,upgraded.effort],[['low','medium','high','max'],'max','max','max']);
+  assert.deepEqual(caps.resolveReasoning('codex',{...route,version:'0.173.0',provider:{...provider,protocol:'openai-chat'}}).levels,[]);
+  assert.deepEqual(caps.resolveReasoning('codex',{...route,version:'0.174.0'}).levels,[]);
+
+  const other={...provider,baseUrl:'https://example.invalid/v1',models:[{id:model,reasoningLevels:['low','medium','high']}]};
+  const switched=caps.resolveReasoning('codex',{...route,provider:other,version:'0.173.0',preference:'low'});
+  assert.deepEqual([switched.quick,switched.automatic,switched.explicit,switched.effort],[['low','medium','high'],'','low','low']);
+  assert.deepEqual(caps.resolveReasoning('codex',{...route,provider:{...other,models:[{id:model,enabled:false}]},
+    version:'0.173.0'}).levels,[]);
+
+  const native={model:'alias',aliases:{alias:'canonical'},models:{canonical:{reasoningLevels:['minimal','low','high']}}};
+  const selected=caps.resolveReasoning('codex',{native,version:'0.117.0',preference:'minimal'});
+  assert.deepEqual([selected.resolved,selected.quick,selected.activeQuick,selected.automatic,selected.effort],
+    ['canonical',['low','high'],'low','high','minimal']);
 });
 
 test('provider model metadata keeps input and context separate and filters unsupported levels',() => {

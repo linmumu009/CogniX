@@ -3,7 +3,7 @@
 const {randomUUID} = require('node:crypto');
 const {isDeepStrictEqual} = require('node:util');
 const {JsonFile} = require('./storage.cjs');
-const capabilities = require('../renderer/model-capabilities.js');
+const capabilities = require('../build/shared/model-capabilities.js');
 
 const protocols = [
   {id:'openai-chat', name:'OpenAI Chat Completions'},

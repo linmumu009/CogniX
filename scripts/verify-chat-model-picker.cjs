@@ -4,7 +4,7 @@ const assert = require('node:assert/strict');
 
 // Run through verify-composer-reasoning.cjs --compact-picker with an isolated
 // profile, two saved providers, a real Electron window, and a local Responses API.
-module.exports = async function verifyChatModelPicker({page, openPicker, shot, resize, send, model, expect}) {
+module.exports = async function verifyChatModelPicker({page, openPicker, shot, resize, send, model, expect, cli}) {
   const modal = page.locator('#modal');
   const overview = modal.locator('[data-page="overview"]');
   const models = modal.locator('[data-page="models"]');
@@ -91,7 +91,8 @@ module.exports = async function verifyChatModelPicker({page, openPicker, shot, r
   await expect(selector.locator('option')).toHaveText(['自动 · 高','关闭','低','高','极高']);
   await shot('aliyun-qwen4-max-settings');
   await page.keyboard.press('Escape');
-  for (const [id,tiers] of [['glm-5.4',['low','high']],['deepseek-v4.1-flash-1017',['high']]]) {
+  const max=cli==='0.173.0' ? ['max'] : [];
+  for (const [id,tiers] of [['glm-5.4',['low','high',...max]],['deepseek-v4.1-flash-1017',['high',...max]]]) {
     await selectModel('aliyun',id);
     if (tiers.length>1) await checkEfforts(tiers,'high');
     else {await expect(effortRow).toBeDisabled();await expect(effortRow).toContainText('固定 · 高');}
@@ -119,7 +120,8 @@ module.exports = async function verifyChatModelPicker({page, openPicker, shot, r
   await shot('narrow-dark');
   await effort.locator('[data-effort="high"]').press('Enter');
   if (await modal.isVisible()) await closePicker();
-  assert.deepEqual(await send('Verify selected provider model and reasoning. Reply OK.'),{model,effort:'high'});
+  const explicit=await send('Verify selected provider model and reasoning. Reply OK.');
+  assert.deepEqual(explicit,{model,effort:'high'});
   await showOverview();
   await checkEfforts(three,'high');
   await effort.locator('[data-effort=""]').click();
@@ -128,6 +130,25 @@ module.exports = async function verifyChatModelPicker({page, openPicker, shot, r
   const chat=state.chats.find(row=>row.id === state.selected);
   assert.equal(chat.reasoningEffort,'');
   assert.equal(chat.providerId,'reasoning-a');
-  assert.deepEqual(await send('Verify automatic medium on this provider. Reply OK.'),{model,effort:'medium'});
-  console.log('Verified grouped quick levels, fixed and undeclared levels, and explicit high and automatic medium in real CLI requests.');
+  const automatic=await send('Verify automatic medium on this provider. Reply OK.');
+  assert.deepEqual(automatic,{model,effort:'medium'});
+
+  await resize(1240,820);
+  if (!await page.locator('#newChat').isVisible()) await page.locator('#toggleSidebar').click();
+  await page.locator('#newChat').click();
+  await selectModel('reasoning-none',model);
+  await expect(effortRow).toHaveCount(0);
+  await closePicker();
+  await expect(page.locator('#currentEffort')).toBeEmpty();
+  const undeclared=await send('Verify there is no CogniX effort override. Reply OK.');
+  assert.equal(undeclared.model,model);
+  const unconfigured=await page.evaluate(async () => {
+    await save(true);
+    const snapshot=await window.cognix.loadState();
+    const chat=snapshot.chats.find(row=>row.id===snapshot.selected);
+    return {provider:chat.providerId,override:chat.messages.findLast(row=>row.role==='assistant').reasoningEffort ?? null};
+  });
+  assert.deepEqual(unconfigured,{provider:'reasoning-none',override:null});
+  console.log('Verified grouped quick levels, fixed levels, and explicit high, automatic medium and undeclared effort in real CLI requests.');
+  return {explicit,automatic,undeclared:{...unconfigured,...undeclared}};
 };

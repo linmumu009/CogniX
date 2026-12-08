@@ -1,26 +1,101 @@
-'use strict';
+// One compiled script serves the sandboxed renderer and CommonJS main process.
+declare const module: {exports: typeof CognixModelCapabilities} | undefined;
 
-// Only surface controls which are both declared by the model and understood by the harness.
-const CognixModelCapabilities = (() => {
-  const levels = ['none','off','minimal','low','medium','high','xhigh','max'];
-  const byHarness = {
+namespace CognixModelCapabilities {
+  export const levels = ['none','off','minimal','low','medium','high','xhigh','max'] as const;
+  type Effort = typeof levels[number];
+  export function isEffort(value: unknown): value is Effort {
+    return typeof value === 'string' && (levels as readonly string[]).includes(value);
+  }
+
+  interface ModelCapabilities {
+    reasoningLevels?: readonly Effort[];
+    defaultReasoningEffort?: Effort;
+    reasoningAlternativeProtocol?: 'openai-chat';
+    reasoningLevelsSource?: 'catalog' | 'manual';
+    maxInputTokens?: number;
+    contextWindow?: number;
+    imageInput?: boolean;
+    pdfInput?: boolean;
+  }
+
+  interface Model extends ModelCapabilities {
+    id: string;
+    name?: string;
+    enabled?: boolean;
+  }
+
+  type BailianProtocol = 'openai-chat' | 'openai-responses' | 'anthropic-messages';
+  interface Provider {
+    protocol?: string;
+    baseUrl?: string;
+    models?: readonly Model[];
+  }
+
+  interface NativeCatalog {
+    model?: string;
+    effort?: Effort;
+    models?: Record<string, ModelCapabilities>;
+    aliases?: Record<string, string>;
+  }
+
+  interface Route {
+    model?: string;
+    version?: string;
+    connected?: boolean;
+    baseUrl?: string;
+  }
+
+  interface ReasoningSelection {
+    model?: string;
+    version?: string;
+    preference?: string;
+    provider?: Provider;
+    modelInfo?: ModelCapabilities;
+    native?: NativeCatalog;
+  }
+
+  const byHarness: Partial<Record<string, readonly Effort[]>> = {
     codex:['none','minimal','low','medium','high','xhigh','max'],
     stepcode:['off','minimal','low','medium','high','xhigh','max'],
   };
-  const verifiedVersions = {
+  const verifiedVersions: Partial<Record<string, readonly string[]>> = {
     codex:['0.117.0','0.173.0'], stepcode:['0.1.8'], qwen:['0.28.6'], gemini:['0.71.1'],
   };
   // Model IDs from the Google thinking guide and the Gemini CLI 0.71.1
   // generation-config catalog. CLI aliases such as "flash" can resolve to
   // different models according to the account and are deliberately absent.
-  const geminiFlashLevels = ['minimal','low','medium','high'];
-  const gemini4Levels=Object.freeze({
+  export function supportsVersion(harness: string, version?: string): boolean {
+    return !!version && Object.hasOwn(verifiedVersions,harness) && (verifiedVersions[harness]?.includes(version) ?? false);
+  }
+
+  export const supportedProtocols: Readonly<Partial<Record<string, readonly string[]>>> = Object.freeze({
+    codex: Object.freeze(['openai-responses']),
+    gemini: Object.freeze(['gemini']),
+    qwen: Object.freeze(['openai-chat','openai-responses','anthropic-messages','gemini']),
+    stepcode: Object.freeze(['openai-chat','openai-responses','anthropic-messages']),
+  });
+
+  export function supportsProtocol(harness: string, protocol?: string) {
+    return !!protocol && Object.hasOwn(supportedProtocols,harness) && (supportedProtocols[harness]?.includes(protocol) ?? false);
+  }
+
+  export function supportsConnection(harness: string, {protocol,baseUrl=''}: Provider) {
+    if (!supportsProtocol(harness,protocol)) return false;
+    if (protocol === 'anthropic-messages') return baseUrl.endsWith('/v1');
+    // Qwen appends the Gemini SDK's v1beta path to its configured endpoint.
+    if (harness === 'qwen' && protocol === 'gemini') return baseUrl.endsWith('/v1beta');
+    return true;
+  }
+
+  const geminiFlashLevels: readonly Effort[] = ['minimal','low','medium','high'];
+  const gemini4Levels: Record<string, readonly Effort[]> = Object.freeze({
     'gemini-4-carbon':['low','medium','high'],
     'gemini-4-argon':['low','medium','high'],
     'gemini-4-neon':['low','medium','high','xhigh'],
     'gemini-4-hydrogen':['low','medium','high','xhigh'],
   });
-  const geminiLevels = Object.freeze({
+  const geminiLevels: Record<string, readonly Effort[]> = Object.freeze({
     'gemini-3-flash-preview':geminiFlashLevels,
     'gemini-3-pro-preview':['low','high'],
     'gemini-3.1-pro-preview':['low','medium','high'],
@@ -29,26 +104,26 @@ const CognixModelCapabilities = (() => {
     'gemini-3.8-flash':['low','medium','high'],
     ...gemini4Levels,
   });
-  const geminiBudgets = Object.freeze({
+  const geminiBudgets: Record<string, Partial<Record<Effort, number>>> = Object.freeze({
     'gemini-2.5-pro':{low:1024,medium:8192,high:16384},
     'gemini-2.5-flash':{off:0,low:1024,medium:8192,high:16384},
     'gemini-2.5-flash-lite':{off:0,low:1024,medium:8192,high:16384},
   });
-  const qwenStandard = ['low','medium','high'];
-  const qwenExtended = [...qwenStandard,'xhigh'];
-  const qwenFull = [...qwenExtended,'max'];
+  const qwenStandard: readonly Effort[] = ['low','medium','high'];
+  const qwenExtended: readonly Effort[] = [...qwenStandard,'xhigh'];
+  const qwenFull: readonly Effort[] = [...qwenExtended,'max'];
   // Exact IDs and wire tiers from Qwen Code 0.28.6's reasoning catalog. The
   // generic gateway path lacks a catalog, so it still needs a model declaration.
-  const qwenOpenAi = new Map([
-    ...['gpt-5','gpt-5-mini','gpt-5-nano','gpt-5.1','gpt-5.1-codex'].map(id=>[id,qwenStandard]),
+  const qwenOpenAi = new Map<string, readonly Effort[]>([
+    ...['gpt-5','gpt-5-mini','gpt-5-nano','gpt-5.1','gpt-5.1-codex'].map(id=>[id,qwenStandard] as const),
     ['gpt-5-pro',['high']],
     ...['gpt-5.2','gpt-5.4','gpt-5.4-mini','gpt-5.4-nano','gpt-5.1-codex-max','gpt-5.2-codex','gpt-5.3-codex','gpt-5.5']
-      .map(id=>[id,qwenExtended]),
-    ...['gpt-5.2-pro','gpt-5.4-pro','gpt-5.5-pro'].map(id=>[id,['medium','high','xhigh']]),
-    ...['gpt-5.6','gpt-5.6-sol','gpt-5.6-terra','gpt-5.6-luna','gpt-6-astra'].map(id=>[id,qwenFull]),
+      .map(id=>[id,qwenExtended] as const),
+    ...['gpt-5.2-pro','gpt-5.4-pro','gpt-5.5-pro'].map(id=>[id,['medium','high','xhigh']] as const),
+    ...['gpt-5.6','gpt-5.6-sol','gpt-5.6-terra','gpt-5.6-luna','gpt-6-astra'].map(id=>[id,qwenFull] as const),
   ]);
-  const qwen4MaxLevels = ['low','high','xhigh'];
-  const qwenCloudTiers = new Map([
+  const qwen4MaxLevels: readonly Effort[] = ['low','high','xhigh'];
+  const qwenCloudTiers = new Map<string, readonly Effort[]>([
     ['qwen3.7-plus',[]],
     ['qwen3.8-max',['low','medium','xhigh']],
     ['qwen3.8-flash',['low','medium','xhigh']],
@@ -60,10 +135,10 @@ const CognixModelCapabilities = (() => {
   // https://help.aliyun.com/zh/model-studio/qwen-api-via-openai-chat-completions
   // The Codex guide lists the 1017 snapshot separately from the rolling DeepSeek ID.
   // https://help.aliyun.com/zh/model-studio/codex
-  const qwen38 = ['low','medium','xhigh'];
-  const lowHighMax = ['low','high','max'];
-  const highMax = ['high','max'];
-  const bailianReasoning = [
+  const qwen38: readonly Effort[] = ['low','medium','xhigh'];
+  const lowHighMax: readonly Effort[] = ['low','high','max'];
+  const highMax: readonly Effort[] = ['high','max'];
+  const bailianReasoning: Array<{ids: string[]; default?: Effort} & Partial<Record<BailianProtocol, readonly Effort[]>>> = [
     {ids:['qwen4-max'], default:'high', 'openai-responses':['none',...qwen4MaxLevels],
       'openai-chat':qwen4MaxLevels, 'anthropic-messages':qwen4MaxLevels},
     {ids:['qwen3.8-max','qwen3.8-max-0902','qwen3.8-flash','qwen3.8-2.4t-a95b','qwen3.8-27b'],
@@ -83,13 +158,14 @@ const CognixModelCapabilities = (() => {
     {ids:['stepfun/step-5','stepfun/step-5-preview','stepfun/step-3.7-flash'],'openai-chat':qwenStandard},
     {ids:['MiniMax/MiniMax-M4','MiniMax/MiniMax-M3.1-Flash'],default:'max','openai-chat':qwenFull},
   ];
-  const bailianModels = new Map(bailianReasoning.flatMap(profile=>profile.ids.map(id=>[id,profile])));
+  const bailianModels = new Map(bailianReasoning.flatMap(profile=>profile.ids.map(id=>[id,profile] as const)));
   // Resolve sparse /models entries at read time so switching providers or
   // changing protocol never carries another route's inferred capabilities.
-  function withProviderReasoning(model, provider) {
-    const profile=bailianModels.get(model?.id);
+  export function withProviderReasoning(model: Model | undefined, provider?: Provider): Model | undefined {
+    if (!model) return model;
+    const profile=bailianModels.get(model.id);
     if (!profile || Array.isArray(model.reasoningLevels) || !provider?.baseUrl) return model;
-    if (!['openai-chat','openai-responses','anthropic-messages'].includes(provider.protocol)) return model;
+    if (provider.protocol !== 'openai-chat' && provider.protocol !== 'openai-responses' && provider.protocol !== 'anthropic-messages') return model;
     let url;
     try { url = new URL(provider.baseUrl); } catch { return model; }
     const dashscope = ['dashscope.aliyuncs.com','dashscope-intl.aliyuncs.com','dashscope-us.aliyuncs.com',
@@ -104,8 +180,8 @@ const CognixModelCapabilities = (() => {
     }
     return {...model,reasoningLevels:[...supported],...(profile.default && {defaultReasoningEffort:model.defaultReasoningEffort ?? profile.default})};
   }
-  function qwenWireLevels(protocol,model,baseUrl) {
-    const id=model?.toLowerCase().split('/').at(-1).replace(/-\d{4}-\d{2}-\d{2}$/,'');
+  function qwenWireLevels(protocol?: string,model = '',baseUrl = ''): readonly Effort[] {
+    const id=(model.toLowerCase().split('/').at(-1) ?? '').replace(/-\d{4}-\d{2}-\d{2}$/,'');
     if (protocol==='gemini') {
       // The Qwen adapter serializes thinkingLevel; these Google 2.5 models
       // require thinkingBudget. A saved declaration cannot fix that mismatch.
@@ -120,8 +196,8 @@ const CognixModelCapabilities = (() => {
       return qwenStandard;
     }
     if (protocol==='openai-chat') {
-      if (/^https:\/\/maas\.(?:qianwenaiapi|qwencloudapi)\.com(?:\/|$)/i.test(baseUrl) && qwenCloudTiers.has(id))
-        return qwenCloudTiers.get(id);
+      const cloud = qwenCloudTiers.get(id);
+      if (cloud && /^https:\/\/maas\.(?:qianwenaiapi|qwencloudapi)\.com(?:\/|$)/i.test(baseUrl)) return cloud;
       if (['k3','kimi-k3'].includes(id)) return ['low','high','max'];
       if (['deepseek-v4-pro','deepseek-v4-flash'].includes(id)) {
         const official=/^https:\/\/api\.deepseek\.com(?:\/|$)/i.test(baseUrl);
@@ -131,19 +207,50 @@ const CognixModelCapabilities = (() => {
     }
     return qwenOpenAi.get(id) || qwenFull;
   }
-  function geminiThinkingConfig(model,level) {
+  export function geminiThinkingConfig(model: string,level: Effort) {
     if (Object.hasOwn(geminiLevels,model) && geminiLevels[model].includes(level))
       return {thinkingLevel:level.toUpperCase()};
-    if (Object.hasOwn(geminiBudgets,model) && Object.hasOwn(geminiBudgets[model],level))
-      return {thinkingBudget:geminiBudgets[model][level]};
+    const budget = Object.hasOwn(geminiBudgets,model) ? geminiBudgets[model][level] : undefined;
+    if (budget !== undefined) return {thinkingBudget:budget};
   }
-  function geminiAliasBase(model) {
+  export function geminiAliasBase(model: string) {
     // These models postdate 0.71.1's native aliases but the SDK can send
     // their documented levels when the alias supplies the exact model ID.
     return Object.hasOwn(gemini4Levels,model) ? 'chat-base' : model;
   }
-  function positive(value) {return Number.isSafeInteger(value) && value > 0 ? value : undefined;}
-  function normalize(value = {}) {
+  interface CatalogEntry {
+    reasoningLevels?: unknown;
+    supported_reasoning_levels?: unknown;
+    supported_reasoning_efforts?: unknown;
+    supportedReasoningEfforts?: unknown;
+    defaultReasoningEffort?: unknown;
+    default_reasoning_effort?: unknown;
+    default_reasoning_level?: unknown;
+    effort?: {supported_levels?: unknown; default_level?: unknown};
+    capabilities?: {
+      reasoning?: {efforts?: unknown};
+      effort?: {supported?: unknown} & Partial<Record<Effort, {supported?: unknown}>>;
+      image_input?: {supported?: unknown};
+    };
+    maxInputTokens?: unknown;
+    max_input_tokens?: unknown;
+    inputTokenLimit?: unknown;
+    contextWindow?: unknown;
+    context_window?: unknown;
+    context_length?: unknown;
+    input_modalities?: unknown;
+    inputModalities?: unknown;
+    architecture?: {input_modalities?: unknown};
+    imageInput?: unknown;
+    pdfInput?: unknown;
+  }
+
+  function positive(value: unknown) {
+    return typeof value === 'number' && Number.isSafeInteger(value) && value > 0 ? value : undefined;
+  }
+
+  export function normalize(input?: unknown): ModelCapabilities {
+    const value = (input ?? {}) as CatalogEntry;
     const raw = value.reasoningLevels ?? value.supported_reasoning_levels ?? value.supported_reasoning_efforts ??
       value.supportedReasoningEfforts ?? value.effort?.supported_levels ?? value.capabilities?.reasoning?.efforts;
     const effortMap=value.capabilities?.effort;
@@ -166,16 +273,16 @@ const CognixModelCapabilities = (() => {
       modalities.some(v => ['application/pdf','pdf'].includes(v)) ? true :
       modalities.length && modalities.every(v => v === 'text') ? false : undefined;
     return {...(hasDeclaration && {reasoningLevels}),
-      ...(levels.includes(defaultReasoningEffort) && {defaultReasoningEffort}),
+      ...(isEffort(defaultReasoningEffort) && {defaultReasoningEffort}),
       ...(maxInputTokens && {maxInputTokens}),...(contextWindow && {contextWindow}),
       ...(typeof imageInput === 'boolean' && {imageInput}),...(typeof pdfInput === 'boolean' && {pdfInput})};
   }
-  function followsCatalog(model) {
+  export function followsCatalog(model: ModelCapabilities) {
     // Older saved models have no provenance. Keep their explicit choices until
     // the user opts in to updates from the provider.
     return model.reasoningLevelsSource==='catalog' || !Array.isArray(model.reasoningLevels);
   }
-  function refreshCatalogModel(model, item) {
+  export function refreshCatalogModel(model: Model, item: unknown): Model {
     const {reasoningLevels,defaultReasoningEffort,...metadata}=normalize(item);
     const next={...model,...metadata};
     if (followsCatalog(model)) {
@@ -183,13 +290,13 @@ const CognixModelCapabilities = (() => {
       delete next.defaultReasoningEffort;
       delete next.reasoningLevelsSource;
       if (reasoningLevels) Object.assign(next,{reasoningLevels,reasoningLevelsSource:'catalog'});
-      if (reasoningLevels?.includes(defaultReasoningEffort)) next.defaultReasoningEffort=defaultReasoningEffort;
+      if (defaultReasoningEffort && reasoningLevels?.includes(defaultReasoningEffort)) next.defaultReasoningEffort=defaultReasoningEffort;
     }
     return next;
   }
-  function available(harness, info, protocol, route = {}) {
-    const {model,version,connected,baseUrl}=route;
-    if (Object.hasOwn(route,'version') && !verifiedVersions[harness]?.includes(version)) return [];
+  export function available(harness: string, info?: ModelCapabilities, protocol?: string, route: Route = {}): Effort[] {
+    const {model='',version,connected,baseUrl=''}=route;
+    if (Object.hasOwn(route,'version') && !supportsVersion(harness,version)) return [];
     const declared=info?.reasoningLevels || [];
     if (harness === 'gemini') {
       const official=/^https:\/\/generativelanguage\.googleapis\.com(?:\/|$)/i.test(baseUrl);
@@ -209,21 +316,44 @@ const CognixModelCapabilities = (() => {
       return true;
     });
   }
-  function automaticEffort(supported,model='',declaredDefault) {
+  export function automaticEffort(supported: readonly Effort[],model = '',declaredDefault?: Effort): Effort | '' {
     if (supported.length === 1) return supported[0];
     const kimi=/(?:^|\/)kimi(?:$|[-/._])/i.test(model) || /(?:^|\/)k3(?:-\d{4}-\d{2}-\d{2})?$/i.test(model);
-    if (kimi) return supported.includes(declaredDefault) ? declaredDefault : '';
+    if (kimi) return declaredDefault && supported.includes(declaredDefault) ? declaredDefault : '';
     if (supported.includes('medium')) return 'medium';
     if (supported.includes('high')) return 'high';
     return '';
   }
-  const effortGroups = [['none','off'],['low','minimal'],['medium'],['high'],['max','xhigh']];
-  function quickEfforts(supported) {
-    return effortGroups.map(group => group.find(level => supported.includes(level))).filter(Boolean);
+  const effortGroups: ReadonlyArray<readonly Effort[]> = [['none','off'],['low','minimal'],['medium'],['high'],['max','xhigh']];
+  export function quickEfforts(supported: readonly Effort[]) {
+    return effortGroups.map(group => group.find(level => supported.includes(level))).filter(level => level !== undefined);
   }
-  function quickEffortFor(level,supported) {
-    return effortGroups.find(group=>group.includes(level))?.find(value=>supported.includes(value)) || '';
+  export function quickEffortFor(level: Effort | '',supported: readonly Effort[]) {
+    return level && (effortGroups.find(group=>group.includes(level))?.find(value=>supported.includes(value)) ?? '');
   }
-  return {levels,normalize,available,automaticEffort,quickEfforts,quickEffortFor,withProviderReasoning,followsCatalog,refreshCatalogModel,geminiThinkingConfig,geminiAliasBase,verifiedVersions};
-})();
+
+  export function resolveReasoning(harness: string, selection: ReasoningSelection) {
+    const {model = '',native,provider,modelInfo,preference,version} = selection;
+    const requested = model || (!provider && native?.model) || '';
+    const catalog = native?.models ?? {};
+    const aliases = native?.aliases ?? {};
+    const resolved = !provider && !Object.hasOwn(catalog,requested) && Object.hasOwn(aliases,requested) ? aliases[requested] : requested;
+    const listing = modelInfo ? {...modelInfo,id:resolved} : provider?.models?.find(row => row.id === resolved && row.enabled !== false);
+    const info = provider ? withProviderReasoning(listing,provider) :
+      Object.hasOwn(catalog,resolved) ? catalog[resolved] : undefined;
+    const levels = resolved && (!provider || (info && supportsConnection(harness,provider))) ? available(harness,info,provider?.protocol,
+      {model:resolved,version,baseUrl:provider?.baseUrl,connected:!!provider}) : [];
+    const automatic = automaticEffort(levels,resolved,info?.defaultReasoningEffort);
+    const explicit = isEffort(preference) && levels.includes(preference) ? preference : '';
+    const effort = explicit || automatic;
+    return {resolved,info,levels,automatic,explicit,effort,quick:quickEfforts(levels),activeQuick:quickEffortFor(effort,levels),
+      inherited:native?.effort || info?.defaultReasoningEffort};
+  }
+
+  // Some callers can reject impossible requests before asynchronously probing the installed CLI.
+  export function canSendWithVerifiedVersion(harness: string, selection: ReasoningSelection) {
+    return Object.hasOwn(verifiedVersions,harness) &&
+      (verifiedVersions[harness]?.some(version => resolveReasoning(harness,{...selection,version}).explicit !== '') ?? false);
+  }
+}
 if (typeof module !== 'undefined') module.exports = CognixModelCapabilities;

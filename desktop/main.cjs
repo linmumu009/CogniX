@@ -160,6 +160,7 @@ function setupProtocol() {
     if (url.pathname === '/math-assets/katex.min.js') file = require.resolve('katex/dist/katex.min.js');
     if (url.pathname === '/terminal-assets/xterm.js') file = require.resolve('@xterm/xterm');
     if (url.pathname === '/terminal-assets/xterm.css') file = require.resolve('@xterm/xterm/css/xterm.css');
+    if (url.pathname === '/shared-assets/model-capabilities.js') file = require.resolve('../build/shared/model-capabilities.js');
     try {
       const source = await net.fetch(pathToFileURL(file).href);
       const headers = new Headers(source.headers);

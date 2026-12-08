@@ -475,21 +475,24 @@ function renderWorkingDirectory(chat) {
   control.title = chat.cwd || (directory ? location : label);
   control.setAttribute('aria-label',choose + (directory ? ' · ' + location : label === choose ? '' : ' · ' + label));
   const clear = $('clearComposerFolder');
-  clear.hidden = !chat.cwd || Boolean(chat.projectId);
-  clear.title = uiText('取消选择工作目录','Clear selected working folder');
+  clear.hidden = !chat.cwd || chat.cwd === projectFor(chat)?.directory;
+  clear.title = chat.projectId ? uiText('恢复项目默认目录','Restore project folder') :
+    uiText('取消选择工作目录','Clear selected working folder');
   clear.setAttribute('aria-label',clear.title);
 }
 function renderComposerProject(chat) {
   const control = $('composerProject'), project = projectFor(chat);
-  control.parentElement.hidden = !chat.projectId && chat.scene !== 'work';
-  control.querySelector('span').textContent = project?.name || uiText('项目与 Space');
-  const action = uiText('管理或切换项目','Manage or switch projects');
+  control.querySelector('span').textContent = project?.name || (chat.projectId ?
+    uiText('项目不可用','Project unavailable') : uiText('选择项目','Choose project'));
+  const action = project ? uiText('切换项目','Switch project') : uiText('选择项目','Choose project');
   control.title = project ? action + ' · ' + project.name : action;
   control.setAttribute('aria-label',control.title);
   const detach = $('detachComposerProject');
   detach.hidden = !chat.projectId;
-  detach.title = uiText('将此对话移出项目','Remove this chat from the project');
+  detach.title = chat.messages.length ? uiText('在项目外继续草稿','Continue the draft outside the project') :
+    uiText('将此对话移出项目','Remove this chat from the project');
   detach.setAttribute('aria-label',detach.title);
+  control.closest('.compose-context').setAttribute('aria-label',uiText('项目与工作目录','Project and working folder'));
 }
 function syncSend() {
   const c = selected();if (!c) return;
@@ -510,11 +513,11 @@ function syncSend() {
   const label = stopping ? uiText('正在停止…','Stopping…') : running ? uiText('停止生成') : uiText('发送消息');
   sendButton.setAttribute('aria-label',label);
   sendButton.title = running ? label : label + ' (' + (window.CognixPreferences.current.sendKey === 'ctrl-enter' ? 'Ctrl+Enter' : 'Enter') + ')';
-  for (const id of ['pickFolder','pickModel','pickHarness']) {
+  for (const id of ['pickModel','pickHarness']) {
     $(id).disabled = !ready || reservations.has(c.id) || Boolean(running) || Boolean(c.messages.length && jobsFor(c).length);
   }
   const workspaceLocked = !canChangeChatWorkspace(c,running);
-  $('detachComposerProject').disabled = $('clearComposerFolder').disabled = workspaceLocked;
+  for (const id of ['pickFolder','composerProject','detachComposerProject','clearComposerFolder']) $(id).disabled = workspaceLocked;
   CognixTasks.composer(c,running);
   window.CognixResearch?.sync(c,!ready || reservations.has(c.id) || Boolean(running));
   window.CognixNavigation?.refreshTabs();
@@ -1028,6 +1031,100 @@ function canChangeChatWorkspace(chat,running = chat && activeIn(chat.id)) {
   return ready && chat && !reservations.has(chat.id) && !running && !jobsFor(chat).length;
 }
 
+function changeComposerWorkspace(chat,{projectId,cwd},anchor,{outside=false}={}) {
+  if (!canChangeChatWorkspace(chat) || chat !== selected() || (projectId === chat.projectId && cwd === chat.cwd)) return;
+  const switchingProject = projectId !== chat.projectId;
+  const source = [chat.projectId,chat.cwd,chat.headId];
+  const scene = switchingProject && chat.scene !== 'codex' ? (projectId ? 'work' : 'chat') : chat.scene;
+  const valid = () => chat === selected() && canChangeChatWorkspace(chat) &&
+    (!projectId || state.projectCatalog.projects.some(project => project.id === projectId)) &&
+    CognixStateSync.equal(source,[chat.projectId,chat.cwd,chat.headId]);
+
+  function apply(exchanges) {
+    if (!valid()) {closeModal();notice(uiText('对话或项目已变化，请重新选择。','The chat or project changed. Choose again.'));return;}
+    const attachments = switchingProject ? files(chat).filter(file => !file.projectContext) : files(chat);
+    let next = chat;
+    if (chat.messages.length) {
+      next = createChat({...chat,projectId,cwd});
+      next.scene = scene;
+      if (chat.sideChat) next.sideChat = {...chat.sideChat};
+      next.draft = chat.draft;
+      if (exchanges.length) {
+        next.title = uiText('续聊 · ','Continue · ') + chat.title.slice(0,80);
+        inheritExchanges(next,exchanges,uid);
+      }
+      state.chats.unshift(next);
+    } else {
+      Object.assign(next,{projectId,cwd,scene,updated:Date.now()});
+      if (switchingProject) next.group = '';
+      delete next.draftAssistant;
+    }
+    if (attachments.length) pendingFiles.set(next.id,attachments);
+    else pendingFiles.delete(next.id);
+    if ($('modal').open) closeModal();
+    openChat(next.id);
+    void save(true);
+    if (outside) $('announcer').textContent = next === chat ? uiText('已移出项目。','Chat removed from the project.') :
+      uiText('已在项目外打开草稿。原对话仍在项目中。','Draft opened outside the project. The original chat is still in the project.');
+  }
+
+  if (!chat.messages.length || outside) {apply([]);return;}
+
+  const exchanges = recentExchanges(currentWorkspacePath(chat)).map(pair => ({...pair,harness:pair.harness || chat.harness}));
+  openModal(uiText('在新目录续聊','Continue in a new folder'),body => {
+    const destination = cwd || (projectId ? uiText('项目默认目录','Project default folder') :
+      chat.sideChat ? uiText('旁聊默认目录','Default side chat folder') : uiText('默认工作目录','Default working folder'));
+    body.append(element('p','modal-note',uiText('新对话的工作目录','Working folder for the new chat')+' · '+destination),
+      element('p','modal-note',uiText('将在新对话中打开当前草稿。原对话保留目录、消息和原生会话。',
+        'Your draft opens in a new chat. The original chat keeps its folder, messages and native session.')));
+    if (switchingProject && files(chat).some(file => file.projectContext)) {
+      body.append(element('p','modal-note',uiText('旧项目的上下文快照留在原对话。','Context snapshots from the old project stay in the original chat.')));
+    }
+    if (exchanges.length) {
+      const preview = element('details','composer-workspace-preview');
+      preview.append(element('summary','',uiText('预览可带入的 {count} 轮文字','Preview {count} text exchanges',{count:exchanges.length})),
+        contextPreview(exchanges));
+      body.append(preview);
+    }
+    const actions = element('div','dialog-actions');
+    const cancel = button(uiText('取消','Cancel'),'dialog-btn',closeModal);
+    cancel.dataset.modalFocus = '';
+    actions.append(cancel,button(exchanges.length ? uiText('只带草稿','Continue with the draft') :
+      uiText('打开新对话','Open a new chat'),exchanges.length ? 'dialog-btn' : 'dialog-btn primary',() => apply([])));
+    if (exchanges.length) actions.append(button(uiText('带上文字继续','Continue with text'),'dialog-btn primary',() => apply(exchanges)));
+    body.append(actions);
+  },{anchor,surface:'composer-workspace'});
+}
+
+function chooseComposerProject() {
+  const chat = selected();
+  if (!canChangeChatWorkspace(chat)) return;
+  const anchor = $('composerProject');
+  openModal(uiText('选择草稿的项目','Choose a project for the draft'),body => {
+    const list = element('div','composer-project-options');
+    for (const project of state.projectCatalog.projects) {
+      const row = button('','dialog-option',() => {
+        const target = state.projectCatalog.projects.find(item => item.id === project.id);
+        if (!target || chat !== selected()) {closeModal();return;}
+        if (chat.projectId === target.id) {closeModal();return;}
+        changeComposerWorkspace(chat,{projectId:target.id,cwd:target.directory || ''},anchor);
+      });
+      row.append(CognixIcon('folder'),element('span','',project.name));
+      row.setAttribute('aria-current',String(chat.projectId === project.id));
+      list.append(row);
+    }
+    if (chat.projectId) list.append(button(uiText('无项目','No project'),'dialog-option',() =>
+      changeComposerWorkspace(chat,{projectId:null,cwd:''},anchor,{outside:true})));
+    if (!list.childElementCount) list.append(element('p','modal-note',uiText('暂无项目。','No projects yet.')));
+    body.append(list,button(uiText('管理项目与 Space','Manage Projects and Spaces'),'dialog-btn',() => {
+      const dialog = $('modal');
+      dialog.addEventListener('close',openProjectsFromComposer,{once:true});
+      closeModal();
+    }));
+  },{anchor,surface:'composer-workspace'});
+  function openProjectsFromComposer() {anchor.focus({preventScroll:true});openProjects();}
+}
+
 function applyChatProject(chat, destination) {
   chat.projectId = destination.id;
   chat.cwd = destination.directory;
@@ -1441,40 +1538,30 @@ function wire() {
   sidebarToolsToggle.onclick = toggleSidebarTools;
   $('sessions').addEventListener('keydown',window.CognixHistory.keys);
   isNarrow.addEventListener('change',updateSidebarButton);updateSidebarButton();
-  $('composerProject').onclick = () => $('openProjects').click();
+  $('composerProject').onclick = chooseComposerProject;
   $('detachComposerProject').onclick = () => {
     const chat = selected();
-    if (!canChangeChatWorkspace(chat) || !chat.projectId) return;
-    applyChatProject(chat,{id:null,directory:''});
-    openChat(chat.id);
-    void save(true).then(saved => {
-      if (saved && selected()?.id === chat.id && !chat.projectId) {
-        $('announcer').textContent = uiText('已移出项目。','Chat removed from the project.');
-      }
-    });
+    if (chat?.projectId) changeComposerWorkspace(chat,{projectId:null,cwd:''},$('detachComposerProject'),{outside:true});
   };
   $('clearComposerFolder').onclick = () => {
     const chat = selected();
-    if (folderPickerOpen || !canChangeChatWorkspace(chat) || !chat.cwd || chat.projectId) return;
-    chat.cwd = '';
-    chat.contextStart = chat.messages.length;
-    render();
-    $('prompt').focus();
-    void save(true).then(saved => {
-      if (saved && selected()?.id === chat.id && !chat.cwd) {
-        $('announcer').textContent = uiText('已恢复默认工作目录。','Default working folder restored.');
-      }
-    });
+    if (chat?.cwd && !folderPickerOpen) changeComposerWorkspace(chat,
+      {projectId:chat.projectId,cwd:projectFor(chat)?.directory || ''},$('clearComposerFolder'));
   };
   const folderButton = $('pickFolder');
   folderButton.onclick = async () => {
     if (folderPickerOpen || folderButton.disabled) return;
     if (!api) {notice(uiText('请在桌面应用中选择本机目录。','Choose a local folder in the desktop app.'));return;}
     const chat = selected();
+    const context = folderContext(chat), headId = chat.headId;
     folderPickerOpen = true;
     try {
-      const cwd = await api.chooseDirectory(folderContext(chat));
-      if (cwd && chat === selected() && !folderButton.disabled) updateSettings({cwd});
+      const cwd = await api.chooseDirectory(context);
+      if (cwd && chat === selected() && headId === chat.headId && CognixStateSync.equal(context,folderContext(chat))) {
+        const currentFolder = chat.cwd || await api.workingDirectory(context);
+        if (cwd !== currentFolder && chat === selected() && headId === chat.headId && CognixStateSync.equal(context,folderContext(chat)))
+          changeComposerWorkspace(chat,{projectId:chat.projectId,cwd},folderButton);
+      }
     } catch (error) {notice(error.message || uiText('无法读取工作目录。','Could not read the working folder.'));}
     finally {folderPickerOpen = false;}
   };

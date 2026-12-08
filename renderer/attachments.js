@@ -4,6 +4,7 @@ const materialText = typeof uiText === 'function' ? uiText : text => text;
 
 // An unfinished import belongs to the chat where the user started it.
 const fileJobs = new Map();
+const filePickerOwners = new WeakMap();
 const jobsFor = chat => fileJobs.get(chat.id) || [];
 const textBudget = 256 * 1024;
 const maxAttachments = 5;
@@ -399,24 +400,47 @@ function chooseCapture(chat) {
   });
 }
 
+function localMaterialActions(chat) {
+  const pick = id => {
+    const input = $(id);
+    filePickerOwners.set(input,chat);
+    input.click();
+  };
+  return [
+    {label:materialText('选择本机文件…','Choose a local file…'),icon:'file',run:() => pick('fileInput')},
+    {label:materialText('添加 PDF 原件…','Attach original PDF…'),icon:'file',run:() => pick('pdfInput')},
+    {label:materialText('截取屏幕或应用窗口…','Capture a screen or window…'),icon:'image',run:() => chooseCapture(chat)},
+    {label:materialText('引用文件夹清单…','Reference a folder listing…'),icon:'folder',run:() =>
+      queueImport(chat,materialText('文件夹清单','Folder listing'),() => api.chooseFolderSnapshot())},
+    {label:materialText('引用浏览器标签页…','Reference a browser tab…'),icon:'globe',run:() => addPage(chat)},
+  ];
+}
+
+function insertSuggestionTrigger(token) {
+  const input = $('prompt');
+  const before = input.value.slice(0,input.selectionStart);
+  const separator = token === '/' ? (before && !before.endsWith('\n') ? '\n' : '') :
+    (/[A-Za-z0-9_@]$/.test(before) ? ' ' : '');
+  input.focus();
+  input.setRangeText(separator+token,input.selectionStart,input.selectionEnd,'end');
+  input.dispatchEvent(new Event('input'));
+}
+
 function addMaterials() {
   if (!api) {notice(materialText('请在桌面应用中添加材料。','Use the desktop app to add attachments.')); return;}
   const chat = selected();
   openModal(materialText('添加附件或引用','Add attachments or references'),body => {
-    body.append(button(materialText('选择文件…','Choose files…'),'dialog-option',() => {closeModal(); $('fileInput').click();}),
-      button(materialText('添加 PDF 原件…','Attach original PDF…'),'dialog-option',() => {closeModal(); $('pdfInput').click();}),
-      button(materialText('截取屏幕或应用窗口…','Capture a screen or window…'),'dialog-option',() => chooseCapture(chat)),
-      button(materialText('引用文件夹清单…','Reference a folder listing…'),'dialog-option',() => {
-        closeModal(); queueImport(chat,materialText('文件夹清单','Folder listing'),() => api.chooseFolderSnapshot());
-      }),
+    for (const {label,icon,run} of localMaterialActions(chat)) {
+      const action = button('','dialog-option material-entry',() => {closeModal();run();});
+      action.append(CognixIcon(icon),element('span','',label));
+      body.append(action);
+    }
+    body.append(
       button(materialText('引用聊天…','Reference a chat…'),'dialog-option',() => {
-        closeModal(); const input = $('prompt'); input.focus();
-        const prefix = /[A-Za-z0-9_@]$/.test(input.value.slice(0,input.selectionStart)) ? ' @' : '@';
-        input.setRangeText(prefix,input.selectionStart,input.selectionEnd,'end');
-        input.dispatchEvent(new Event('input'));
+        closeModal();insertSuggestionTrigger('@');
       }),
-      button(materialText('引用浏览器标签页…','Reference a browser tab…'),'dialog-option',() => addPage(chat)),
       button(materialText('从资料库添加…','Add from library…'),'dialog-option',() => {closeModal(); openLibrary(chat);}),
+      button(materialText('查找命令…','Find a command…'),'dialog-option',() => {closeModal();insertSuggestionTrigger('/');}),
       button(materialText('生成或编辑图片…','Generate or edit an image…'),'dialog-option',() => {
         closeModal(); Promise.resolve(window.CognixMediaImages.open(chat)).catch(error => notice(error.message));
       }),
@@ -601,12 +625,9 @@ function renderMentions() {
       });
     });
     if (!query) {
-      mentionOption(group,{label:materialText('选择本机文件…','Choose a local file…'),icon:'file'},() => {replaceToken(''); $('fileInput').click();});
-      mentionOption(group,{label:materialText('引用文件夹清单…','Reference a folder listing…'),icon:'folder'},() => {
-        replaceToken('');
-        queueImport(chat,materialText('文件夹清单','Folder listing'),() => api.chooseFolderSnapshot());
-      });
-      mentionOption(group,{label:materialText('引用浏览器标签页…','Reference a browser tab…'),icon:'globe'},() => {replaceToken(''); addPage(chat);});
+      for (const {label,icon,run} of localMaterialActions(chat)) {
+        mentionOption(group,{label,icon},() => {if (current()) {replaceToken('');run();}});
+      }
     }
     selectFirst();
   },140);
@@ -630,12 +651,16 @@ function mentionKey(event) {
 function wireMaterials() {
   $('openLibrary').onclick = () => openLibrary(selected());
   $('pickFiles').onclick = addMaterials;
-  $('fileInput').onchange = e => {
-    importBrowserFiles(selected(),[...e.target.files]); e.target.value = '';
-  };
-  $('pdfInput').onchange = e => {
-    importBrowserFiles(selected(),[...e.target.files],true); e.target.value = '';
-  };
+  for (const id of ['fileInput','pdfInput']) {
+    const input = $(id);
+    input.addEventListener('cancel',() => filePickerOwners.delete(input));
+    input.onchange = () => {
+      const chat = filePickerOwners.get(input) || selected();
+      filePickerOwners.delete(input);
+      if (chat && state.chats.includes(chat)) importBrowserFiles(chat,[...input.files],id === 'pdfInput');
+      input.value = '';
+    };
+  }
   const composer = $('composer');
   const overlay = $('materialDrop');
   function clearDrop() {overlay.hidden = true;}

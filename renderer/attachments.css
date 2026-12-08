@@ -206,3 +206,5 @@ button.file-chip:hover {text-decoration:underline}
 }
 #modal:has(.attachment-text,.attachment-image) {width:min(690px,calc(100% - 30px))}
 .attachment-url-text {margin-bottom:10px;min-height:78px}
+.dialog-option.material-entry {display:flex;align-items:center;gap:8px}
+.material-entry svg {flex:none;width:16px;height:16px}

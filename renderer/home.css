@@ -102,7 +102,8 @@ html:not([data-window-kind=quick],[data-window-kind=mini]) #canvas .compose-area
   background: var(--work-context);
 }
 .compose-context-group {display: inline-flex; align-items: center; min-width: 0}
-.compose-context-project {max-width: 36%}
+.compose-context-project {flex: 0 0 auto; max-width: 39%}
+.compose-context-folder {flex: 0 1 auto}
 .compose-context-group:has(.compose-context-clear:not([hidden])) {
   background: var(--work-selected);
   border-radius: var(--control-radius);
@@ -114,7 +115,7 @@ html:not([data-window-kind=quick],[data-window-kind=mini]) #canvas .compose-area
 }
 .compose-context-clear:not([hidden]) + .compose-context-action {padding-inline-start: 2px; color: var(--ink)}
 .compose-context-clear:not([hidden]) + .compose-context-action i {display: none}
-#pickProjectContext {max-width: 40%; margin-inline-start: auto}
+#pickProjectContext {flex: 0 1 auto; max-width: 35%; margin-inline-start: auto}
 .compose-context-action {
   display: inline-flex;
   align-items: center;
@@ -134,6 +135,13 @@ html:not([data-window-kind=quick],[data-window-kind=mini]) #canvas .compose-area
 .compose-context-action svg {--icon-size: 14px}
 .compose-context-clear svg {--icon-size: 12px}
 .compose-context-action span {min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap}
+.composer-project-options {display: grid; gap: 2px; max-height: min(45vh, 290px); overflow-y: auto; margin-block-end: 8px}
+.composer-project-options .dialog-option {display: flex; align-items: center; gap: 7px; overflow-wrap: anywhere}
+.composer-project-options .dialog-option svg {flex: none}
+.composer-project-options [aria-current=true] {background: var(--work-selected)}
+.composer-workspace-preview {font-size: var(--type-control); margin-block: 8px 12px}
+.composer-workspace-preview > summary {cursor: pointer; margin-block-end: 6px}
+:root dialog[data-surface=composer-workspace] .dialog-actions {flex-wrap: wrap}
 
 #homeDetails {margin: 0 0 12px; text-align: center}
 #homeSetup {

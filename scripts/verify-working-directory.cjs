@@ -12,8 +12,9 @@ const {_electron} = load('playwright');
 const {expect} = load('playwright/test');
 const output = process.env.COGNIX_WORKING_DIRECTORY_OUTPUT || path.join(root,'build','ui-refinement-0.27','04');
 const before = process.argv.includes('--before');
+const beforeRoadmap = process.argv.includes('--before-roadmap');
 const clearFolder = process.argv.includes('--clear-folder');
-const phase = before ? 'before' : 'after';
+const phase = before || beforeRoadmap ? 'before' : 'after';
 const wait = {timeout:20000};
 
 async function installHarness(profile,log,release) {
@@ -28,8 +29,9 @@ async function installHarness(profile,log,release) {
     const fs = require('node:fs');
     const args = process.argv.slice(2);
     if (args.includes('--version')) {console.log('codex-cli 0.26.0');return;}
-    process.stdin.resume().on('end',() => {
-      fs.appendFileSync(log,JSON.stringify({cwd:process.cwd(),args})+'\n');
+    let prompt = '';
+    process.stdin.setEncoding('utf8').on('data',chunk => {prompt += chunk;}).on('end',() => {
+      fs.appendFileSync(log,JSON.stringify({cwd:process.cwd(),args,prompt})+'\n');
       const waiting = setInterval(() => {
         if (!fs.existsSync(release)) return;
         clearInterval(waiting);
@@ -105,11 +107,11 @@ async function verify() {
       await dialog.getByRole('button',{name:'进入项目对话',exact:true}).click();
       await expect(dialog).toBeHidden();
     };
-    const seed = (scene,projectId) => page.evaluate(async chat => {
+    const seed = (scene,projectId,cwd='') => page.evaluate(async chat => {
       if (!state.chats.some(existing => existing.id === chat.id)) state.chats.unshift(chat);
       openChat(chat.id);
       await save(true);
-    },transcript(scene,projectId));
+    },{...transcript(scene,projectId),cwd});
     await expect(page.locator('#startup')).toBeHidden();
     await resize(1240,810);
     await expect(folder).toBeVisible();
@@ -140,11 +142,40 @@ async function verify() {
       const api = window.cognix;
       const directory = await api.chooseDirectory();
       const result = await api.projectsChange({type:'create',name:'发布验收项目',directory,instructions:'核对提交和便携版。'});
+      state.projectCatalog = result;
+      render();
       return result.projects[0].id;
     });
+    if (!before && !beforeRoadmap && !process.argv.includes('--project-detach')) {
+      await prompt.fill('先写草稿，再选项目。');
+      const draftId = await page.evaluate(() => selected().id);
+      await page.locator('#composerProject').press('Enter');
+      await modal.getByRole('button',{name:'发布验收项目',exact:true}).press('Enter');
+      await expect(page.locator('#composerProject')).toHaveText('发布验收项目');
+      await expect(prompt).toHaveValue('先写草稿，再选项目。');
+      assert.equal(await page.evaluate(() => selected().id),draftId);
+      await page.locator('#detachComposerProject').press('Enter');
+      await expect(page.locator('#composerProject')).toHaveText('选择项目');
+      await expect(prompt).toHaveValue('先写草稿，再选项目。');
+      assert.equal(await page.evaluate(() => selected().id),draftId);
+    }
     await chooseScene('work');
     await chooseProject('发布验收项目');
     await expect(page.locator('#folderName')).toHaveText(path.basename(projectFolder));
+    if (beforeRoadmap) {
+      await seed('codex',projectId,projectFolder);
+      await prompt.fill('继续核对发布产物。');
+      await prompt.blur();
+      await shot('history-draft-before-folder');
+      await nextFolder(otherFolder);
+      await folder.press('Enter');
+      await expect(folder).toHaveAttribute('title',otherFolder);
+      await expect(modal).toBeHidden();
+      assert.equal(await page.evaluate(() => selected().id),'codex-history');
+      await shot('history-folder-replaced');
+      console.log('BASELINE: choosing a different folder overwrote the historical chat in place.');
+      return;
+    }
     if (process.argv.includes('--project-detach')) {
       await verifyProjectDetach(projectId);
       return;
@@ -152,7 +183,7 @@ async function verify() {
     if (!before) {
       await expect(page.locator('#composerProject')).toHaveText('发布验收项目');
       await page.locator('#composerProject').press('Enter');
-      await expect(page.locator('#projectsDialog')).toBeVisible();
+      await expect(page.locator('#modalTitle')).toHaveText('选择草稿的项目');
       await page.keyboard.press('Escape');
       await expect(page.locator('#composerProject')).toBeFocused();
       await page.locator('#pickProjectContext').press('Enter');
@@ -217,10 +248,11 @@ async function verify() {
     const projectFallback = path.join(profile,'project-workspaces',projectId);
     for (const scene of ['chat','work','codex']) {
       const inProject = scene !== 'chat';
-      await seed(scene,inProject ? projectId : null);
-      const expectedDefault = inProject ? projectFallback : defaultFolder;
+      await seed(scene,inProject ? projectId : null,scene === 'codex' ? projectFolder : '');
+      const expectedDefault = scene === 'codex' ? projectFolder : inProject ? projectFallback : defaultFolder;
       await expect(folder).toHaveAccessibleName('选择工作目录 · 本机工作目录 · '+expectedDefault);
       await chooseDirectory(otherFolder,'Enter',expectedDefault);
+      await expect(page.locator('#modalTitle')).toHaveText('在新目录续聊');
       await expect(modal).toContainText(otherFolder);
       await page.keyboard.press('Escape');
       await expect(modal).toBeHidden();
@@ -240,13 +272,29 @@ async function verify() {
     await page.getByRole('button',{name:/返回原对话/}).click();
     await expect(page.locator('#messages .assistant')).toHaveCount(10);
     await prompt.fill('继续核对发布产物。');
-    await chooseDirectory(otherFolder,'Enter',projectFallback);
+    await page.locator('#fileInput').setInputFiles({name:'留在草稿的材料.txt',mimeType:'text/plain',buffer:Buffer.from('只在发送时传递此草稿附件。')});
+    await expect(page.locator('#attachments .draft-material')).toHaveCount(1);
+    await prompt.blur();
+    await shot('history-draft-before-folder');
+    await page.locator('#pickProjectContext').press('Enter');
+    await expect(page.locator('#modalTitle')).toHaveText('选择本轮上下文');
+    await page.keyboard.press('Escape');
+    await chooseDirectory(otherFolder,'Enter',projectFolder);
+    await expect(page.locator('#modalTitle')).toHaveText('在新目录续聊');
+    await expect(modal).toContainText('原对话保留目录、消息和原生会话');
+    await modal.locator('summary').press('Enter');
+    await expect(modal.locator('.context-preview')).toBeVisible();
+    await shot('history-change-folder');
     await button('带上文字继续').click();
     await expect(folder).toHaveAttribute('title',otherFolder);
     await expect(prompt).toHaveValue('继续核对发布产物。');
+    await expect(page.locator('#attachments .draft-material')).toContainText('留在草稿的材料.txt');
     const branchId = await page.evaluate(() => selected().id);
     assert.notEqual(branchId,'codex-history');
-    assert.equal(await page.evaluate(() => state.chats.find(chat => chat.id === 'codex-history').cwd || ''),'');
+    assert.deepEqual(await page.evaluate(() => {
+      const original = state.chats.find(chat => chat.id === 'codex-history');
+      return {cwd:original.cwd,session:original.messages.at(-1).sessionId,project:selected().projectId};
+    }),{cwd:projectFolder,session:'historical-session',project:projectId});
     await expect(page.locator('#messages .assistant').first()).toBeVisible();
     await expect(page.locator('#currentHarness')).toHaveText('Codex');
     await expect(page.locator('#pickHarness')).toBeEnabled();
@@ -264,6 +312,7 @@ async function verify() {
     const launched = JSON.parse((await fs.readFile(log,'utf8')).trim());
     assert.equal(launched.cwd,otherFolder);
     assert.ok(!launched.args.includes('resume') && !launched.args.includes('historical-session'));
+    assert.ok(launched.prompt.includes('将更换目录前的问答保留在原会话中') && launched.prompt.includes('只在发送时传递此草稿附件。'));
     await shot('codex-running-folder-locked');
     await fs.writeFile(release,'finish');
     await expect(page.locator('#messages .assistant .message-content').last()).toHaveText('已核对工作目录。',wait);
@@ -330,9 +379,12 @@ async function verify() {
       await expect(clear).toBeEnabled(wait);
       await prompt.fill('切回默认目录后的草稿');
       await clear.press('Enter');
+      await expect(page.locator('#modalTitle')).toHaveText('在新目录续聊');
+      await button('带上文字继续').click();
       await expect(prompt).toHaveValue('切回默认目录后的草稿');
       await expect(page.locator('#messages .assistant')).toHaveCount(1);
-      assert.equal(await page.evaluate(() => selected().id),id);
+      const newId = await page.evaluate(() => selected().id);
+      assert.notEqual(newId,id);
       await prompt.press('Enter');
       await expect.poll(() => fs.readFile(log,'utf8').then(raw => raw.trim().split('\n').length),wait).toBe(2);
       const [beforeClear,afterClear] = (await fs.readFile(log,'utf8')).trim().split('\n').map(JSON.parse);
@@ -350,13 +402,14 @@ async function verify() {
       await expect(restored.locator('#startup')).toBeHidden();
       await expect(restored.locator('#folderName')).toHaveText('选择工作目录');
       await expect(restored.locator('#clearComposerFolder')).toBeHidden();
-      assert.deepEqual(await restored.evaluate(() => ({id:selected().id,cwd:selected().cwd})),{id,cwd:''});
+      assert.deepEqual(await restored.evaluate(original => ({id:selected().id,cwd:selected().cwd,
+        original:state.chats.find(chat => chat.id === original)?.cwd}),id),{id:newId,cwd:'',original:manualFolder});
       assert.deepEqual(errors,[]);
-      console.log('PASS: one-click clearing beside workspace, default folder and new CLI session, active-run lock, draft and chat history retention, and restart persistence.');
+      console.log('PASS: one-click clearing for an empty draft, history branches to the default folder and a new CLI session, active-run lock, and both folders persist after restart.');
     }
 
     async function verifyProjectDetach(projectId) {
-      const detach = page.getByRole('button',{name:'将此对话移出项目',exact:true});
+      const detach = page.locator('#detachComposerProject');
       await expect(detach).toBeEnabled();
       const draftId = await page.evaluate(() => selected().id);
       await prompt.fill('在普通对话继续这份草稿。');
@@ -393,9 +446,11 @@ async function verify() {
       await expect(page.locator('#attachments .file-chip')).toHaveCount(1);
       await expect(page.locator('#attachments')).toContainText('手动备注.txt');
       await expect(page.locator('#pickProjectContext')).toBeHidden();
-      await expect(page.locator('#messages .assistant .message-content').last()).toHaveText('已核对工作目录。');
+      await expect(page.locator('#messages .assistant')).toHaveCount(0);
       await expect(folder).toHaveAccessibleName('选择工作目录 · 本机工作目录 · '+defaultFolder);
       await expect(page.locator('#sessions .session-row.selected')).toBeVisible();
+      const newId = await page.evaluate(() => selected().id);
+      assert.notEqual(newId,historyId);
       await prompt.press('Enter');
       await expect.poll(() => fs.readFile(log,'utf8').then(raw => raw.trim().split('\n').length),wait).toBe(2);
       const ordinaryRun = JSON.parse((await fs.readFile(log,'utf8')).trim().split('\n').at(-1));
@@ -413,10 +468,11 @@ async function verify() {
       const afterRestart = await restored.evaluate(ids => ids.map(id => {
         const chat = state.chats.find(item => item.id === id);
         return {id:chat.id,projectId:chat.projectId,cwd:chat.cwd,draft:chat.draft};
-      }),[draftId,historyId]);
+      }),[draftId,historyId,newId]);
       assert.deepEqual(afterRestart,[
         {id:draftId,projectId:null,cwd:'',draft:'在普通对话继续这份草稿。'},
-        {id:historyId,projectId:null,cwd:'',draft:''},
+        {id:historyId,projectId,cwd:'',draft:'在普通目录继续核对。'},
+        {id:newId,projectId:null,cwd:'',draft:''},
       ]);
       await expect(restored.locator('#detachComposerProject')).toBeHidden();
       assert.deepEqual(errors,[]);

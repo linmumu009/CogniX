@@ -95,14 +95,36 @@ async function verify() {
     await expect(chips).toHaveCount(0);
     await expect(prompt).toBeFocused();
     await prompt.fill('@');
+    const addButton = page.locator('#pickFiles');
+    const sources = ['选择本机文件…','添加 PDF 原件…','截取屏幕或应用窗口…','引用文件夹清单…','引用浏览器标签页…'];
+    for (const name of sources) await expect(options.filter({hasText:name})).toHaveCount(1);
     await prompt.press('Escape');
     await expect(panel).toBeHidden();
     await expect(prompt).toHaveValue('@');
     await prompt.fill('@读书');
     await expect(options).toHaveCount(3);
-    await page.locator('#pageTitle').click();
+    await page.locator('#welcome h1').click();
     await expect(panel).toBeHidden();
     await expect(prompt).toHaveValue('@读书');
+
+    await prompt.fill('保留这行');
+    await addButton.press('Enter');
+    for (const name of sources) await expect(page.locator('#modal').getByRole('button',{name,exact:true})).toBeVisible();
+    await page.locator('#modal').getByRole('button',{name:'查找命令…',exact:true}).press('Enter');
+    await expect(prompt).toHaveValue('保留这行\n/');
+    await expect(list.getByRole('group',{name:'应用命令'})).toBeVisible();
+    await prompt.press('Escape');
+
+    await prompt.fill('@');
+    const chooseFile = page.waitForEvent('filechooser');
+    await options.filter({hasText:'选择本机文件…'}).click();
+    await (await chooseFile).setFiles({name:'从引用候选添加.txt',mimeType:'text/plain',buffer:Buffer.from('引用候选与附件入口共用检查。')});
+    const file = chips.filter({hasText:'从引用候选添加.txt'});
+    await file.locator('.attachment-name').press('Enter');
+    await expect(page.locator('#modal .attachment-text')).toHaveText('引用候选与附件入口共用检查。');
+    await page.keyboard.press('Escape');
+    await file.locator('.material-remove').press('Enter');
+    await expect(chips).toHaveCount(0);
 
     await prompt.fill('');
     await prompt.evaluate(async input => {

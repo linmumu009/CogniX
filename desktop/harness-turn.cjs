@@ -5,7 +5,7 @@ const path = require('node:path');
 const modelCaps = require('../build/shared/model-capabilities.js');
 const {imageDelivery} = require('../renderer/conversation.js');
 const {providerEnvironment} = require('./provider-runtime.cjs');
-const {approvalVersionVerified,supportedModes} = require('./approval-modes.cjs');
+const {approvalFor,modes,supportedModes} = require('./approval-modes.cjs');
 const {canCountInput,checkModelInput} = require('./model-input.cjs');
 const {createTurnPrivacy} = require('./turn-privacy.cjs');
 
@@ -43,7 +43,7 @@ async function prepareTurn(turn,currentHarnessVersion,prepareImageDirectory) {
   const needsVersion = approvalMode !== undefined || adapter.interactive?.(paths) || reasoningEffort;
   const version = needsVersion ? await currentHarnessVersion(paths,harness,signal) : '';
   signal.throwIfAborted();
-  const verified = approvalVersionVerified(harness,version);
+  const approval = approvalFor(harness,version);
   if (reasoningEffort) {
     if (!modelCaps.supportsVersion(harness,version))
       throw new Error('当前 CLI 版本未验证思考强度设置。请重新检测或沿用默认值。');
@@ -55,11 +55,11 @@ async function prepareTurn(turn,currentHarnessVersion,prepareImageDirectory) {
     if (!resolved.explicit) throw new Error('当前智能体与模型未声明此推理强度，请重新选择或沿用默认值。');
     Object.assign(request,{model:resolved.resolved,reasoningEffort:resolved.effort});
   }
-  if (approvalMode !== undefined && !verified)
+  if (approvalMode !== undefined && !supportedModes(approval?.modes,paths.ephemeral,request.images?.length).includes(approvalMode))
     throw new Error('CLI 版本已变化或无法确认。请重新检测后选择批准方式。');
   if (canCountInput(provider)) await checkModelInput(provider,request,signal,emit);
   signal.throwIfAborted();
-  await adapter.prepare?.(turn,version,verified);
+  await adapter.prepare?.(turn,version,approval?.interactiveRequests === true);
   await prepareAttachments(turn,prepareImageDirectory);
 }
 
@@ -67,7 +67,7 @@ async function prepareTurn(turn,currentHarnessVersion,prepareImageDirectory) {
 // Only the selected native transport knows how to start or resume its session.
 // The lease covers preflight, process shutdown and cleanup for every adapter.
 function beginTurn({adapter,paths,request,cwd,emit,provider,currentHarnessVersion,prepareImageDirectory,validId}) {
-  if (request.approvalMode !== undefined && (!supportedModes(request.harness,paths.ephemeral,request.images?.length)
+  if (request.approvalMode !== undefined && (!supportedModes(modes[request.harness],paths.ephemeral,request.images?.length)
     .includes(request.approvalMode) || adapter.supportsApproval?.(paths) === false))
     throw new Error('当前执行通道不支持所选批准方式。');
   if (!paths.executable) throw new Error('未找到 Rust 桥接程序，请重新构建或安装 CogniX。');

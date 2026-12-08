@@ -2,7 +2,7 @@
 
 const fs = require('node:fs/promises');
 const modelCaps = require('../build/shared/model-capabilities.js');
-const {approvalVersionVerified,verifiedVersions,modes} = require('./approval-modes.cjs');
+const {approvalFor,verifiedVersions} = require('./approval-modes.cjs');
 const {effortDefaults,geminiEffortAlias} = require('./provider-runtime.cjs');
 const {checkAccountRoute,launchChatGPTTurn} = require('./chatgpt-turn.cjs');
 const {codexImageModels,readCodexModelSettings} = require('./codex-models.cjs');
@@ -102,9 +102,10 @@ const adapters = {
 
 function runtimeCapabilities(id,available,version,paths) {
   const nativeImages = adapters[id].nativeImages?.(paths);
+  const approval = available && approvalFor(id,version);
   return {versionVerified:available && version === verifiedVersions[id],
     ...(nativeImages && {imageModels:nativeImages}),
-    ...(available && approvalVersionVerified(id,version) && {approvalModes:modes[id]})};
+    ...(approval && {approval})};
 }
 
 module.exports = {adapters,runtimeCapabilities};

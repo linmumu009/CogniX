@@ -5,6 +5,9 @@ const path = require('node:path');
 const MAX_SCOPE = 8000;
 const bounded = (value,max) => typeof value === 'string' && value.length > 0 && value.length <= max;
 const simpleId = value => bounded(value,180) && !['__proto__','prototype','constructor'].includes(value);
+const commandMethod = 'item/commandExecution/requestApproval';
+const commandDecisions = new Map([['accept','allow'],['acceptForSession','allowSession'],['decline','deny'],['cancel','cancel']]);
+const requestIdValid = value => Number.isSafeInteger(value) || bounded(value,256);
 
 function permissionScope(profile) {
   if (!profile || !Object.keys(profile).every(k => ['fileSystem','network'].includes(k))) return null;
@@ -29,19 +32,22 @@ function permissionScope(profile) {
 
 function requestDetails(method,p,changedFiles) {
   const reason = typeof p.reason === 'string' ? p.reason : '';
-  let title, scope, questions, approval;
-  if (method === 'item/commandExecution/requestApproval') {
+  let title, scope, questions, approval, decisions;
+  if (method === commandMethod) {
     title = '允许执行这次命令？';
     if (!bounded(p.command,MAX_SCOPE) || p.additionalPermissions || p.skillMetadata ||
         (p.cwd != null && typeof p.cwd !== 'string')) return null;
-    const decisions = p.availableDecisions;
-    if (decisions != null && (!Array.isArray(decisions) || !decisions.includes('accept'))) return null;
+    const offers = p.availableDecisions ?? ['accept','decline'];
+    if (!Array.isArray(offers)) return null;
     const network = p.networkApprovalContext;
     const fields = [{kind:'command',text:p.command}];
     if (p.cwd) fields.push({kind:'cwd',text:p.cwd});
     if (network) fields.push({kind:'network',text:JSON.stringify(network)});
+    decisions = [...new Set(offers.map(value => commandDecisions.get(value)).filter(value => value &&
+      (value !== 'allowSession' || !network || bounded(network.host,4096))))];
+    if (!decisions.length) return null;
     approval = {operation:'command',fields,
-      ...(decisions?.includes('acceptForSession') && (!network || bounded(network.host,4096)) &&
+      ...(decisions.includes('allowSession') &&
         {session:network ? 'network':'command'})};
     scope = fields.map(({kind,text}) => ({command:'命令',cwd:'目录',network:'网络'}[kind]+'　'+text)).join('\n');
   } else if (method === 'item/fileChange/requestApproval') {
@@ -75,11 +81,18 @@ function requestDetails(method,p,changedFiles) {
   if (detail.length > MAX_SCOPE || (questions && JSON.stringify(questions).length > MAX_SCOPE)) return null;
   if (approval && reason) approval.fields.push({kind:'reason',text:reason});
   return {type:'request',requestId:randomUUID(),kind:questions ? 'question':'approval',title,detail,
+    decisions:decisions || (questions ? ['answer'] : ['allow','deny']),
     ...(questions && {questions}),...(approval && {approval})};
 }
 
 function replyTo(method,accepted,params) {
-  if (['item/commandExecution/requestApproval','item/fileChange/requestApproval'].includes(method)) return {decision:accepted ? 'accept':'decline'};
+  if (method === commandMethod) {
+    const offered = params.availableDecisions ?? ['accept','decline'];
+    if (!Array.isArray(offered)) return null;
+    const decision = (accepted ? ['accept'] : ['decline','cancel']).find(value => offered.includes(value));
+    return decision ? {decision} : null;
+  }
+  if (method === 'item/fileChange/requestApproval') return {decision:accepted ? 'accept':'decline'};
   if (['execCommandApproval','applyPatchApproval'].includes(method)) return {decision:'denied'};
   if (method === 'item/permissions/requestApproval') return {permissions:accepted ? params.permissions : {},scope:'turn'};
   if (method === 'mcpServer/elicitation/request') return {action:'decline',content:null};
@@ -106,6 +119,7 @@ function createInteractions({emit,send,privacy,onUnknown}) {
   const pending = new Map();
   const seen = new Set();
   const changes = new Map();
+  let closed = false;
   function remove(key,outcome) {
     pending.delete(key);
     emit({type:'requestResolved',requestId:key,outcome});
@@ -123,7 +137,7 @@ function createInteractions({emit,send,privacy,onUnknown}) {
     request(message,enabled) {
       const {method,id} = message;
       const params = message.params || {};
-      if (seen.has(id)) return;
+      if (closed || !requestIdValid(id) || seen.has(id)) return;
       seen.add(id);
       const preview = enabled && pending.size < 24 && requestDetails(method,params,changes.get(params.itemId));
       const visible = preview && [preview.title,preview.detail,...(preview.questions || []).flatMap(q =>
@@ -142,6 +156,7 @@ function createInteractions({emit,send,privacy,onUnknown}) {
       const item = pending.get(action.requestId);
       if (!item || item.answering) throw new Error('这条请求已处理或已过期。');
       const {decision} = action;
+      if (!item.preview.decisions.includes(decision)) throw new Error('此请求不支持所选操作。');
       let result;
       if (item.preview.kind === 'question' && decision === 'answer') {
         result = questionAnswers(item.preview.questions,action.answers);
@@ -151,16 +166,22 @@ function createInteractions({emit,send,privacy,onUnknown}) {
         result = replyTo(item.method,decision === 'allow',item.params);
       } else if (decision === 'allowSession' && item.preview.approval?.session) {
         result = {decision:'acceptForSession'};
+      } else if (decision === 'cancel' && item.method === commandMethod) {
+        result = {decision:'cancel'};
       } else throw new Error('此请求不支持所选操作。');
       item.answering = true;
       try { await send({id:item.id,result},true); }
-      catch (error) { item.answering = false; throw error; }
+      // A failed acknowledgement does not establish whether the response was delivered.
+      catch (error) { if (pending.has(action.requestId)) remove(action.requestId,'expired'); throw error; }
       if (pending.has(action.requestId)) remove(action.requestId,decision);
     },
     resolved(id) {
+      if (closed || !requestIdValid(id)) return;
+      seen.add(id);
       for (const [key,item] of pending) if (item.id === id && !item.answering) remove(key,'expired');
     },
     close() {
+      closed = true;
       for (const key of [...pending.keys()]) remove(key,'expired');
       seen.clear();
       changes.clear();

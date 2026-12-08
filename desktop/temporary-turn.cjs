@@ -18,7 +18,7 @@ function isolatedPaths(paths, directory) {
     GEMINI_CLI_TRUST_WORKSPACE:'true',GEMINI_CLI_TRUSTED_FOLDERS_PATH:path.join(directory,'trust.json'),
     GEMINI_CLI_NO_RELAUNCH:'true',DO_NOT_TRACK:'1',
   });
-  return {...paths,env,ephemeral:true,interactiveCodex:false,
+  return {...paths,env,ephemeral:true,interactiveCodex:false,interactiveStep:false,
     providerDirectory:path.join(directory,'provider'),imageDirectory:path.join(directory,'images')};
 }
 

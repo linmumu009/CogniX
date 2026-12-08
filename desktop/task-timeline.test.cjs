@@ -55,6 +55,39 @@ test('activity history retains an outstanding approval when the record limit is 
   assert.ok(reply.omittedSteps>0);assert.equal(waiting(reply)[0].detail,'实际请求范围');
 });
 
+test('late and repeated approval events cannot re-open a request or overwrite its result', () => {
+  const reply = {status:'pending'};
+  const request = id => ({type:'request',requestId:id,kind:'approval',title:'Fixture',decisions:['allow','deny']});
+  const resolve = (id,outcome) => ({type:'requestResolved',requestId:id,outcome});
+  record(reply,resolve('early','expired'));
+  assert.equal(record(reply,request('early')),false);
+  record(reply,request('duplicate'));
+  assert.equal(record(reply,{...request('duplicate'),decisions:['allowSession']}),false);
+  assert.deepEqual(waiting(reply)[0].decisions,['allow','deny']);
+  record(reply,resolve('duplicate','deny'));
+  assert.equal(record(reply,resolve('duplicate','allow')),false);
+  assert.equal(record(reply,request('duplicate')),false);
+  assert.equal(reply.timeline[0].outcome,'deny');
+  record(reply,request('pending'));
+  record(reply,{type:'cancelled'});
+  assert.equal(record(reply,resolve('pending','allow')),false);
+  assert.equal(record(reply,request('after-cancel')),false);
+  assert.equal(reply.timeline.at(-1).outcome,'expired');
+  assert.equal(waiting(reply).length,0);
+});
+
+test('the composer and task pane use only the decisions sent with the request', () => {
+  const context = {window:{},uiText:text=>text};
+  vm.runInNewContext(readFileSync(path.join(__dirname,'../renderer/approval.js'),'utf8'),context);
+  const {approvalActions,decisionLabel} = context.window.CognixApproval;
+  const approval = {operation:'command',session:'command'};
+  assert.deepEqual(Array.from(approvalActions({approval,decisions:['allow','cancel']})),['cancel','allow']);
+  assert.deepEqual(Array.from(approvalActions({approval,decisions:['allowSession']})),['allowSession']);
+  assert.deepEqual(Array.from(approvalActions({approval})),[]);
+  assert.equal(decisionLabel({approval},'cancel'),'拒绝并停止本轮');
+  assert.equal(decisionLabel({extensionMethod:'confirm'},'cancel'),'取消请求');
+});
+
 test('only full Qwen goal commands select a goal operation, and stopping a process preserves its last native state', () => {
   assert.equal(goalOperation('/goal'),'status');
   assert.equal(goalOperation('/goal pause'),'pause');
@@ -93,7 +126,7 @@ test('Step receipt alone does not create a follow-up; delivery moves the lease a
 
 test('extension editor originals and answers stay out of the timeline; accepted guidance keeps one receipt per delivery', () => {
   const reply={id:'reply',status:'pending'};
-  record(reply,{type:'request',requestId:'edit',kind:'question',extensionMethod:'editor',cancellable:true,requiresPrefill:true,
+  record(reply,{type:'request',requestId:'edit',kind:'question',extensionMethod:'editor',decisions:['answer','cancel'],requiresPrefill:true,
     ephemeralValues:{value:'PRIVATE_ORIGINAL'},questions:[{id:'value',question:'Edit',multiline:true,initialValue:'PRIVATE_ORIGINAL'}]});
   assert.equal(reply.timeline[0].requiresPrefill,true);assert.equal(reply.timeline[0].questions[0].multiline,true);
   record(reply,{type:'requestResolved',requestId:'edit',outcome:'cancel',answers:{value:'PRIVATE_ANSWER'}});

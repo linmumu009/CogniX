@@ -752,6 +752,7 @@ function installHandlers() {
         const event = stepInputs ? stepInputs.event(raw) : raw;
         if (!event) return;
         if (stepInputs?.lease.nativeQueue) event.replyId ||= stepInputs.replyId;
+        else if (event.type === 'request' || event.type === 'requestResolved') event.replyId = initialReplyId;
         if (event.type === 'nativeDelivery' && event.mode === 'follow_up') {
           const previous = outputs, next = new TurnOutputs(cwd);
           // The existing Step process retains its output directory. Split the
@@ -805,7 +806,7 @@ function installHandlers() {
           if (['steer','follow_up'].includes(action.type)) return stepInputs.submit(action,op => turn.control(op));
         } else if (action.type === 'respond') {
           if (stepInputs) stepInputs.check(action.replyId);
-          else if (action.replyId !== initialReplyId || !initialReplyId || action.decision === 'cancel')
+          else if (action.replyId !== initialReplyId || !initialReplyId)
             throw new Error('此请求已过期或不支持所选操作。');
         } else if (action.type === 'follow_up' || action.images?.length)
           throw new Error('当前运行不支持此原生输入。');

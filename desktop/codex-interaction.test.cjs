@@ -13,21 +13,56 @@ function setup() {
 
 test('command decisions are explicit, single use and bound to the upstream request', async () => {
   const {api,events,sent} = setup();
-  const command = {method:'item/commandExecution/requestApproval',params:{command:'echo ok',cwd:'work',availableDecisions:['accept','cancel']}};
-  for (const [id,decision] of [[5,'deny'],['six','allow']]) {
+  const command = {method:'item/commandExecution/requestApproval',params:{command:'echo ok',cwd:'work',availableDecisions:['accept','decline','cancel']}};
+  for (const [id,decision,wire] of [[5,'deny','decline'],['six','allow','accept'],[7,'cancel','cancel']]) {
     api.request({...command,id},true);
-    const {requestId,detail} = events.at(-1);
+    const {requestId,detail,decisions} = events.at(-1);
+    assert.deepEqual(decisions,['allow','deny','cancel']);
     assert.match(detail,/echo ok/);
     assert.match(detail,/work/);
     assert.equal(sent.some(s => s.id === id),false);
     await api.respond({requestId,decision});
-    assert.deepEqual(sent.at(-1),{id,result:{decision:decision === 'allow' ? 'accept':'decline'}});
+    assert.deepEqual(sent.at(-1),{id,result:{decision:wire}});
     await assert.rejects(api.respond({requestId,decision}));
   }
   api.request({...command,id:72},true);
   const pending = events.at(-1);
   api.resolved(72); await assert.rejects(api.respond({...pending,decision:'allow'}));
   assert.equal(events.at(-1).outcome,'expired');
+});
+
+test('only upstream offers can be submitted, and ambiguous writes and late requests never reopen',async () => {
+  const method = 'item/commandExecution/requestApproval';
+  const command = {id:'limited',method,params:{command:'echo fixture',availableDecisions:['acceptForSession','cancel',
+    {acceptWithExecpolicyAmendment:{}}]}};
+  const {api,events,sent} = setup();
+  api.request(command,true);
+  const {requestId,decisions} = events[0];
+  assert.deepEqual(decisions,['allowSession','cancel']);
+  for (const decision of ['allow','deny']) await assert.rejects(api.respond({requestId,decision}),/不支持/);
+  assert.equal(sent.length,0);
+  await api.respond({requestId,decision:'cancel'});
+  assert.deepEqual(sent,[{id:'limited',result:{decision:'cancel'}}]);
+  api.resolved('already-expired');
+  api.request({...command,id:'already-expired'},true);
+  api.close();
+  api.request({...command,id:'already-closed'},true);
+  assert.equal(events.length,2);
+
+  let rejectWrite;
+  const racing = createInteractions({emit:event=>events.push(event),send:message=>{
+    sent.push(message);
+    return new Promise((_,reject)=>{rejectWrite=reject;});
+  }});
+  racing.request({...command,id:'racing'},true);
+  const request = events.at(-1);
+  const submit = racing.respond({requestId:request.requestId,decision:'allowSession'});
+  await assert.rejects(racing.respond({requestId:request.requestId,decision:'cancel'}),/过期/);
+  rejectWrite(new Error('closed stream'));
+  await assert.rejects(submit,/closed stream/);
+  await assert.rejects(racing.respond({requestId:request.requestId,decision:'allowSession'}),/过期/);
+  assert.deepEqual(events.at(-1),{type:'requestResolved',requestId:request.requestId,outcome:'expired'});
+  assert.equal(sent.length,2);
 });
 
 test('only an explicitly advertised command request accepts a session decision', async () => {

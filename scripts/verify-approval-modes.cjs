@@ -38,7 +38,7 @@ async function verifyCodex() {
   try {
     const installed = (await listHarnesses(paths)).find(item => item.id === 'codex');
     assert.equal(installed.version,codexLibrary ? '0.173.0' : '0.117.0');
-    assert.deepEqual(installed.approvalModes.text,['ask','guardian','never']);
+    assert.deepEqual(installed.approval,{modes:{text:['ask','guardian','never'],media:['ask','guardian','never']},interactiveRequests:true});
     const provider = {id:'codex-approval-wire',revision:'v1',protocol:'openai-responses',
       baseUrl:gateway.baseUrl,apiKey:gateway.apiKey};
     let sessionId;
@@ -124,7 +124,7 @@ async function verify(harness) {
   try {
     const install = (await listHarnesses(paths)).find(row => row.id === harness);
     assert.ok(install.versionVerified,JSON.stringify(install));
-    console.log(harness,install.version,install.approvalModes);
+    console.log(harness,install.version,install.approval);
     assert.throws(() => validateRun({...request,runId:'bad',approvalMode:'yolo'}),/批准/);
     async function run(approvalMode,media,write,expected,sessionId,respond) {
       const index = gateway.requests.length;

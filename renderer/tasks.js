@@ -9,6 +9,7 @@ const CognixTasks = (() => {
   const changeSummaries = new WeakMap();
   const editorValues = new Map();
   const submittedResponses = new WeakMap();
+  const seenRequests = new WeakMap();
   const limit = 140;
   const agentLimit = 256;
   const agentIcons = ['agent-beacon','agent-orbit','agent-signal','agent-lens','agent-sail','agent-link'];
@@ -26,6 +27,7 @@ const CognixTasks = (() => {
     if (!item || current.id !== runId || current.reply.id !== replyId || stoppingRuns.has(runId)) {
       throw new Error(uiText('这条请求已处理或已过期。','This request has been answered or has expired.'));
     }
+    if (!item.decisions?.includes(decision)) throw new Error(uiText('此请求不支持所选操作。','This request does not support that action.'));
     const reply = current.reply, key = responseKey(reply,item);
     if (responseState(reply,item)) return;
     pendingActions.add(key);
@@ -88,14 +90,18 @@ const CognixTasks = (() => {
       return true;
     }
     if (event.type === 'requestResolved') {
+      rememberRequest(reply,event.requestId);
       editorValues.get(reply.id)?.delete(event.requestId);
       submittedResponses.get(reply)?.delete(event.requestId);
       const item = list.find(item => item.requestId === event.requestId);
-      if (item) {item.outcome = event.outcome;item.status = event.outcome === 'expired' ? 'closed' : 'done';}
-      return Boolean(item);
+      if (item?.status !== 'waiting') return false;
+      item.outcome = event.outcome;item.status = event.outcome === 'expired' ? 'closed' : 'done';
+      return true;
     }
     let update;
     if (event.type === 'request') {
+      if (reply.status !== 'pending' || reply.finishedAt || list.some(item => item.requestId === event.requestId) ||
+          !rememberRequest(reply,event.requestId)) return false;
       if (event.ephemeralValues && event.requiresPrefill) {
         if (!editorValues.has(reply.id)) editorValues.set(reply.id,new Map());
         editorValues.get(reply.id).set(event.requestId,event.ephemeralValues);
@@ -105,9 +111,9 @@ const CognixTasks = (() => {
         return {id,header,question,options:options?.map(({label,description})=>({label,description})),isOther,isSecret,multiline,placeholder};
       });
       update = {id:'request:'+event.requestId,requestId:event.requestId,kind:event.kind,title:event.title,
-        detail:event.detail || '',questions,status:'waiting',
+        detail:event.detail || '',questions,status:'waiting',decisions:event.decisions,
         ...(event.approval ? {approval:event.approval} : {}),
-        ...(event.extensionMethod ? {extensionMethod:event.extensionMethod,cancellable:event.cancellable === true,requiresPrefill:event.requiresPrefill === true} : {})};
+        ...(event.extensionMethod ? {extensionMethod:event.extensionMethod,requiresPrefill:event.requiresPrefill === true} : {})};
     } else if (event.type === 'nativeQueued' || event.type === 'nativeDropped') {
       update = {id:'queue:'+event.inputId,kind:'status',title:event.mode === 'steer' ? 'Step 本轮引导' : 'Step 原生追问',
         detail:event.type === 'nativeQueued' ? 'Step 已接收，等待送入对话。' : '输入尚未送入对话。',
@@ -142,6 +148,16 @@ const CognixTasks = (() => {
       }
       list.push({...update,at:Date.now()});
     }
+    return true;
+  }
+
+  function rememberRequest(reply,id) {
+    if (typeof id !== 'string' || !id) return false;
+    // Resolutions may arrive before a request or after its timeline row was trimmed.
+    if (!seenRequests.has(reply)) seenRequests.set(reply,new Set());
+    const seen = seenRequests.get(reply);
+    if (seen.has(id)) return false;
+    seen.add(id);
     return true;
   }
 
@@ -865,14 +881,11 @@ const CognixTasks = (() => {
     };
     const actions = element('div','task-response-actions');
     if (item.kind === 'approval') {
-      actions.append(actionButton(item.extensionMethod ? uiText('否','No') : uiText('拒绝本次'),'deny'),
-        actionButton(item.extensionMethod ? uiText('确认','Confirm') : uiText('允许本次'),'allow','dialog-btn primary'));
+      for (const decision of CognixApproval.approvalActions(item)) actions.append(actionButton(
+        CognixApproval.decisionLabel(item,decision),decision,decision === 'allow' ? 'dialog-btn primary' : 'dialog-btn'));
       const scope = CognixApproval.sessionScope(item);
-      if (scope) {
-        controls.append(element('p','modal-note',scope));
-        actions.append(actionButton(uiText('本会话允许','Allow for session'),'allowSession'));
-      }
-    } else if (item.kind === 'question') {
+      if (scope) controls.append(element('p','modal-note',scope));
+    } else if (item.kind === 'question' && item.decisions?.includes('answer')) {
       const pages = [];
       if (item.requiresPrefill && !prefill) {
         controls.append(element('p','modal-note',uiText('请在发起本轮的窗口查看并编辑原文。','Review the original text in the window that started this run.')));
@@ -925,7 +938,8 @@ const CognixTasks = (() => {
         }
       }
     }
-    if (item.cancellable) actions.prepend(actionButton(uiText('取消请求','Cancel request'),'cancel'));
+    if (item.kind === 'question' && item.decisions?.includes('cancel'))
+      actions.prepend(actionButton(CognixApproval.decisionLabel(item,'cancel'),'cancel'));
     if (actions.childElementCount) controls.append(actions);
     body.append(controls);return row;
   }

@@ -180,11 +180,12 @@ async function verify() {
     await trigger.click();
     await screenshot('codex-pending-request');
     await modal.getByRole('button',{name:'查看本轮请求'}).click();
-    const deny = page.locator('#taskDialog').getByRole('button',{name:'拒绝本次'});
+    const deny = page.locator('#taskDialog').getByRole('button',{name:'拒绝并停止本轮'});
+    await expect(page.locator('#taskDialog').getByRole('button',{name:'拒绝本次',exact:true})).toHaveCount(0);
     await deny.click();
-    await expect.poll(() => gateway.calls.at(-1)?.outputs.at(-1)?.output,{timeout:30000}).toMatch(/rejected by user/i);
     const idle = () => expect(page.locator('#composer')).toHaveAttribute('data-running','false',{timeout:45000});
     await idle();
+    await expect(page.locator('#messages .message.assistant').last()).toHaveAttribute('data-state','cancelled');
     if (await page.locator('#taskDialog').isVisible()) await page.keyboard.press('Escape');
     const selectNever = async () => {
       await trigger.click();
@@ -272,7 +273,7 @@ async function verify() {
     const qwenBefore = qwen.requests.length;
     await page.evaluate(() => {
       window.approvalVerifiedQwen = availability.get('qwen');
-      availability.set('qwen',{...window.approvalVerifiedQwen,versionVerified:false,approvalModes:undefined});
+      availability.set('qwen',{...window.approvalVerifiedQwen,versionVerified:false,approval:undefined});
       syncSend();
     });
     await expect(currentTrigger).toHaveAccessibleName(/已失效/);

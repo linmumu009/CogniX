@@ -77,8 +77,20 @@ window.CognixApproval = (() => {
     return '';
   }
 
+  function approvalActions(item) {
+    return ['cancel','allowSession','deny','allow'].filter(decision => item.decisions?.includes(decision));
+  }
+  function decisionLabel(item,decision) {
+    if (decision === 'allow') return item.extensionMethod ? uiText('确认','Confirm') : uiText('允许本次');
+    if (decision === 'deny') return item.extensionMethod ? uiText('否','No') : uiText('拒绝本次');
+    if (decision === 'allowSession') return uiText('本会话允许','Allow for session');
+    if (item.approval?.operation === 'command') return uiText('拒绝并停止本轮','Deny and stop this turn');
+    return uiText('取消请求','Cancel request');
+  }
+
   function requestCard(chatId,replyId,runId,item) {
     const card = element('article','composer-approval-card');
+    card.dataset.requestId = item.requestId;
     const title = element('h3','composer-approval-title',requestTitle(item));
     title.tabIndex = -1;title.id = 'approval-title-'+item.requestId;
     card.setAttribute('aria-labelledby',title.id);
@@ -124,12 +136,10 @@ window.CognixApproval = (() => {
       note.id = 'approval-scope-'+item.requestId;
       card.append(note);
     }
-    actions.append(decisionButton(item.extensionMethod ? uiText('否','No') : uiText('拒绝本次'),'deny'),
-      decisionButton(item.extensionMethod ? uiText('确认','Confirm') : uiText('允许本次'),'allow',true));
-    if (item.approval?.session) {
-      const session = decisionButton(uiText('本会话允许','Allow for session'),'allowSession');
-      session.setAttribute('aria-describedby','approval-scope-'+item.requestId);
-      actions.prepend(session);
+    for (const decision of approvalActions(item)) {
+      const action = decisionButton(decisionLabel(item,decision),decision,decision === 'allow');
+      if (decision === 'allowSession' && scope) action.setAttribute('aria-describedby','approval-scope-'+item.requestId);
+      actions.append(action);
     }
     tools.append(actions);
     if (rawDetail) {
@@ -173,7 +183,7 @@ window.CognixApproval = (() => {
     const retained = new Set();
     for (const item of approvals) {
       retained.add(item.requestId);
-      const signature = JSON.stringify([document.documentElement.lang,item.title,item.detail,item.approval]);
+      const signature = JSON.stringify([document.documentElement.lang,item.title,item.detail,item.approval,item.decisions]);
       let entry = requestCards.get(item.requestId);
       if (entry?.signature !== signature) {
         const card = requestCard(chat.id,reply.id,running.id,item);
@@ -207,7 +217,7 @@ window.CognixApproval = (() => {
     if (!installed.available) return 'missing';
     if (temporary) return harness === 'codex' ? 'readonly' : 'isolated';
     if (harness === 'gemini' || harness === 'qwen') return media ? 'media' : 'cli';
-    if (!installed.approvalModes?.[media ? 'media' : 'text']?.length) return 'fallback';
+    if (!installed.approval?.modes[media ? 'media' : 'text']?.length) return 'fallback';
     if (harness === 'codex') return 'ask';
     return harness === 'stepcode' ? 'extension' : 'unknown';
   }
@@ -274,9 +284,9 @@ window.CognixApproval = (() => {
 
   function composerRoute(chat,materials) {
     const media = materials.some(file => file.kind === 'image' || file.kind === 'document');
-    const channel = chat.harness !== 'codex' && media ? 'media' : 'text';
+    const channel = media ? 'media' : 'text';
     const key = JSON.stringify([chat.id,chat.harness,chat.providerId,chat.providerRevision,chat.model,chat.projectId,chat.cwd,channel]);
-    const modes = availability.get(chat.harness)?.approvalModes?.[channel] || [];
+    const modes = availability.get(chat.harness)?.approval?.modes[channel] || [];
     return {media,key,modes};
   }
 
@@ -309,7 +319,7 @@ window.CognixApproval = (() => {
   function temporaryMode(session) {
     const harness = session.harness?.value;
     const key = JSON.stringify([harness,session.provider?.value,session.model?.value]);
-    const modes = availability.get(harness)?.approvalModes?.temporary || [];
+    const modes = availability.get(harness)?.approval?.modes.temporary || [];
     if (temporaryChoice && (temporaryChoice.session !== session || temporaryChoice.key !== key)) temporaryChoice = undefined;
     const mode = temporaryChoice?.mode;
     return {key,modes,mode,invalid:Boolean(mode && !modes.includes(mode))};
@@ -331,6 +341,6 @@ window.CognixApproval = (() => {
     if (draftChoice?.mode === mode && draftChoice?.key === composerRoute(chat,materials).key) draftChoice = undefined;
   }
   function invalidMessage() {return uiText(policies.invalid[2],policies.invalid[3]);}
-  return {composer,composerMode,consumeComposer,invalidMessage,requestTitle,requestDetail,sessionScope,
+  return {composer,composerMode,consumeComposer,invalidMessage,requestTitle,requestDetail,sessionScope,approvalActions,decisionLabel,
     temporary,temporaryMode,clearTemporary:() => {temporaryChoice = undefined;}};
 })();

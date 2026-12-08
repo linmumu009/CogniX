@@ -6,13 +6,16 @@ const limited = (value,max) => typeof value === 'string' && value.length <= max;
 
 function stepDialogs({emit,send,interactive,privacy}) {
   const open = new Map();
-  function expire(key) {
+  const seen = new Set();
+  let closed = false;
+  function settle(key,outcome='expired') {
     const entry = open.get(key);
     if (!entry) return;
     clearTimeout(entry.timer);open.delete(key);
-    emit({type:'requestResolved',requestId:key,outcome:'expired'});
+    emit({type:'requestResolved',requestId:key,outcome});
   }
   function receive(event) {
+    if (closed) return;
     const {id,method} = event;
     const status = text => emit({type:'status',text:String(text).slice(0,1500)});
     if (method === 'notify') {if (event.message) status('Step 扩展 · '+event.message);return;}
@@ -22,7 +25,8 @@ function stepDialogs({emit,send,interactive,privacy}) {
       return;
     }
     if (method === 'setTitle' || method === 'set_editor_text') return;
-    if (!limited(id,256) || !id) return;
+    if (!limited(id,256) || !id || seen.has(id)) return;
+    seen.add(id);
     const skip = () => {
       send({type:'extension_ui_response',id,cancelled:true});
       status('Step 扩展请求未能在当前任务中确认，已取消。');
@@ -36,11 +40,11 @@ function stepDialogs({emit,send,interactive,privacy}) {
           event.options.some(opt => !limited(opt,500) || !opt.trim()) || event.options.join('').length > 6000))) return skip();
     if ([title,event.message,event.placeholder,event.prefill,...(select ? event.options : [])]
         .some(value => typeof value === 'string' && privacy?.contains(value))) return skip();
-    if ([...open.values()].some(entry => entry.id === id)) return;
     if (event.timeout != null && (!Number.isFinite(event.timeout) || event.timeout <= 0 || event.timeout > 2147483647)) return skip();
     const key = randomUUID();
-    const request={type:'request',requestId:key,kind:confirm ? 'approval':'question',title,
-      detail:event.message || '',extensionMethod:method,cancellable:true};
+    const decisions = confirm ? ['allow','deny','cancel'] : ['answer','cancel'];
+    const request={type:'request',requestId:key,kind:confirm ? 'approval':'question',title,decisions,
+      detail:event.message || '',extensionMethod:method};
     if (!confirm) {
       request.questions=[{id:'value',header:'Step 扩展',question:title,multiline:editor,isOther:!select,
         ...(event.placeholder && {placeholder:event.placeholder}),options:select ? event.options.map(label=>({label,description:''})) : []}];
@@ -49,36 +53,34 @@ function stepDialogs({emit,send,interactive,privacy}) {
         request.requiresPrefill=true;request.ephemeralValues={value:event.prefill};
       }
     }
-    open.set(key,{id,method,options:select ? event.options : [],timer:event.timeout ? setTimeout(()=>expire(key),event.timeout) : null});
+    open.set(key,{id,method,decisions,options:select ? event.options : [],timer:event.timeout ? setTimeout(()=>settle(key),event.timeout) : null});
     emit(request);
   }
   async function respond(action) {
     const key=action.requestId,entry=open.get(key);
     if (!entry || entry.sending) throw new Error('这条 Step 扩展请求已处理或过期。');
     const {decision} = action;
+    if (!entry.decisions.includes(decision)) throw new Error('此 Step 扩展请求不接受该操作。');
     let answer;
     if (decision === 'cancel') answer = {cancelled:true};
-    else if (entry.method === 'confirm' && ['allow','deny'].includes(decision)) answer = {confirmed:decision === 'allow'};
-    else if (entry.method !== 'confirm' && decision === 'answer') {
+    else if (entry.method === 'confirm') answer = {confirmed:decision === 'allow'};
+    else {
       const value = action.answers?.value;
       if (!limited(value,32000) || (entry.method === 'select' && !entry.options.includes(value)))
         throw new Error('该回答不符合 Step 扩展的输入要求。');
       if (entry.method !== 'select') privacy?.remember(value);
       answer={value};
-    } else throw new Error('此 Step 扩展请求不接受该操作。');
+    }
     entry.sending=true;
     try {await send({type:'extension_ui_response',id:entry.id,...answer},true);}
-    catch(error) {entry.sending=false;throw error;}
-    if (open.delete(key)) {
-      clearTimeout(entry.timer);
-      emit({type:'requestResolved',requestId:key,outcome:decision});
-    }
+    catch(error) {settle(key);throw error;}
+    settle(key,decision);
   }
   return {receive,respond,get pending() {return open.size;},close(cancelUpstream=false) {
+    if (!cancelUpstream) {closed=true;seen.clear();}
     for (const [key,entry] of open) {
-      if (cancelUpstream && entry.sending) continue;
-      if (cancelUpstream) send({type:'extension_ui_response',id:entry.id,cancelled:true});
-      expire(key);
+      if (cancelUpstream && !entry.sending) send({type:'extension_ui_response',id:entry.id,cancelled:true});
+      settle(key);
     }
   }};
 }

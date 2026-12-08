@@ -136,7 +136,7 @@ export default function (pi) {
       const codex = await codexInfo();
       assert.equal(codex.version,'0.173.0');
       assert.equal(codex.versionVerified,false,'Approval support must leave extension verification unchanged');
-      assert.deepEqual(codex.approvalModes.text,['ask','guardian','never']);
+      assert.deepEqual(codex.approval.modes.text,['ask','guardian','never']);
       await trigger.click();
       await expect(modal.locator('.approval-option')).toHaveCount(3);
       await capture('00-upgraded-codex-menu');
@@ -207,12 +207,21 @@ export default function (pi) {
 
     await send('TASKCASE_DENYAGAIN');
     await expect(card).toBeVisible(wait);
+    const secondRequest = await receipt(page);
+    assert.notEqual(secondRequest.requestId,initial.requestId);
+    assert.equal(await sendReceipt(peer,initial,'allow'),false);
     // Same command and cwd, resumed chat, a new approval is still required.
     await assert.rejects(fs.access(marker),{code:'ENOENT'});
     if (upgraded) await capture('06-upgraded-request-to-deny');
-    await action(card,'deny').click();
-    await proof('DENYAGAIN',/rejected by user/i);
+    await expect(action(card,'deny')).toHaveCount(0);
+    assert.equal(await sendReceipt(page,secondRequest,'deny'),false);
+    await expect(action(card,'cancel')).toHaveAccessibleName('Deny and stop this turn');
+    await action(card,'cancel').evaluate(button => {button.click();button.click();});
     await idle(page);
+    await expect(page.locator('#message-'+secondRequest.replyId)).toHaveAttribute('data-state','cancelled');
+    const decision = await page.evaluate(id => selected().messages.flatMap(reply=>reply.timeline || [])
+      .filter(item=>item.requestId === id).map(item=>({outcome:item.outcome,status:item.status})),secondRequest.requestId);
+    assert.deepEqual(decision,[{outcome:'cancel',status:'done'}]);
     await assert.rejects(fs.access(marker),{code:'ENOENT'});
     await send('TASKCASE_EXPIRE');
     await expect(card).toBeVisible(wait);
@@ -222,7 +231,7 @@ export default function (pi) {
     await expect(panel(page)).toBeHidden();
     assert.equal(await sendReceipt(peer,expire,'allow'),false);
     await assert.rejects(fs.access(marker),{code:'ENOENT'});
-    console.log('PASS once-only scope, real denial, and stopping a pending request.');
+    console.log('PASS once-only scope, repeated cancellation, rejection of an action absent from the CLI choices, and stopping a pending request.');
 
     await page.locator('#newTemporaryChat').click();
     const temporary = page.locator('#temporaryDialog');

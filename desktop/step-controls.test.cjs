@@ -146,10 +146,12 @@ test('Step extension responses, expiry, select validation, and private editor va
     return events.at(-1);
   };
   for (const [decision,field,value] of [['allow','confirmed',true],['deny','confirmed',false],['cancel','cancelled',true]]) {
-    const {requestId}=open(decision,'confirm');
+    const {requestId,decisions}=open(decision,'confirm');
+    assert.deepEqual(decisions,['allow','deny','cancel']);
     await dialog.respond({requestId,decision});
     assert.deepEqual(wire.at(-1),{type:'extension_ui_response',id:decision,[field]:value});
     await assert.rejects(dialog.respond({requestId,decision}),/过期/);
+    assert.equal(open(decision,'confirm').type,'requestResolved');
   }
   const select=open('select','select',{options:['one','two']});
   await assert.rejects(dialog.respond({requestId:select.requestId,decision:'answer',answers:{value:'three'}}),/输入/);
@@ -168,6 +170,7 @@ test('Step extension responses, expiry, select validation, and private editor va
   assert.equal(wire.at(-1).value,'private input');
   const exp=open('exp','input',{timeout:10});await delay(25);
   assert.deepEqual(events.at(-1),{type:'requestResolved',requestId:exp.requestId,outcome:'expired'});
+  assert.deepEqual(open('exp','input'),events.at(-1));
   open('bad','custom');assert.equal(wire.at(-1).cancelled,true);
   open('sensitive','editor',{prefill:'fixture-api-key'});assert.equal(wire.at(-1).cancelled,true);
   const active=open('pending','input');dialog.close(true);

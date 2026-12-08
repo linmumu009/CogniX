@@ -2,9 +2,6 @@
 
 const verifiedVersions = {codex:'0.117.0',gemini:'0.71.1',qwen:'0.28.6',stepcode:'0.1.8'};
 
-function approvalVersionVerified(harness,version) {
-  return Boolean(version) && (version === verifiedVersions[harness] || (harness==='codex' && version==='0.173.0'));
-}
 const modes = {
   codex:{text:['ask','guardian','never'],media:['ask','guardian','never']},
   // Gemini silently falls back to default in headless mode when plan is
@@ -14,12 +11,14 @@ const modes = {
   stepcode:{text:['confirm','step-auto'],media:['confirm','step-auto'],temporary:['confirm']},
 };
 
-function channel(temporary,media) {
-  return temporary ? 'temporary' : media ? 'media' : 'text';
+function approvalFor(harness,version) {
+  if (!version || (version !== verifiedVersions[harness] && !(harness === 'codex' && version === '0.173.0')))
+    return undefined;
+  return {modes:modes[harness],interactiveRequests:harness === 'codex' || harness === 'stepcode'};
 }
 
-function supportedModes(harness,temporary,media) {
-  return modes[harness]?.[channel(temporary,media)] || [];
+function supportedModes(channels,temporary,media) {
+  return channels?.[temporary ? 'temporary' : media ? 'media' : 'text'] || [];
 }
 
-module.exports = {verifiedVersions,approvalVersionVerified,modes,supportedModes};
+module.exports = {verifiedVersions,approvalFor,modes,supportedModes};

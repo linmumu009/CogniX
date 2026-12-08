@@ -12,7 +12,7 @@ const modelCaps = require('../renderer/model-capabilities.js');
 const {canCountInput,checkModelInput} = require('./model-input.cjs');
 const {checkAccountRoute, launchChatGPTTurn} = require('./chatgpt-turn.cjs');
 const {createTurnPrivacy} = require('./turn-privacy.cjs');
-const {verifiedVersions,modes:approvalModes,supportedModes} = require('./approval-modes.cjs');
+const {verifiedVersions,approvalVersionVerified,modes:approvalModes,supportedModes} = require('./approval-modes.cjs');
 const {withCodexServer} = require('./codex-extensions-rpc.cjs');
 const updates = require('./harness-updates.cjs');
 const exec = promisify(execFile);
@@ -202,7 +202,7 @@ async function listHarnesses(paths) {
       const row = {id, available, detail: String(item?.detail || ''), source,
         ...(id === 'codex' ? {imageModels:codexImageModels(env)} : {}),
         version, versionVerified:available && version === verifiedVersions[id],
-        ...(available && version === verifiedVersions[id] && {approvalModes:approvalModes[id]})};
+        ...(available && approvalVersionVerified(id,version) && {approvalModes:approvalModes[id]})};
       return {...row,update:await updates.describeUpdate(row,env)};
     }));
   } catch (error) {
@@ -375,7 +375,7 @@ function prepareTurn(paths, request, cwd, emit,provider) {
       const checkVersion = approvalMode !== undefined ||
         (harness === 'codex' && paths.interactiveCodex) || (harness === 'stepcode' && paths.interactiveStep) || reasoningEffort;
       const version = checkVersion ? await currentHarnessVersion(paths,harness) : '';
-      const verified = version === verifiedVersions[harness];
+      const verified = approvalVersionVerified(harness,version);
       if (reasoningEffort && !modelCaps.verifiedVersions[harness]?.includes(version))
         throw new Error('当前 CLI 版本未验证思考强度设置。请重新检测或沿用默认值。');
       if (reasoningEffort && harness==='codex') {
@@ -410,8 +410,10 @@ function prepareTurn(paths, request, cwd, emit,provider) {
         request={...request,model:geminiEffortAlias(request.model,reasoningEffort)};
       }
       if (request.harness === 'codex' && paths.interactiveCodex) {
-        paths = {...paths, interactiveCodex:verified};
-        if (request.browserTool && !paths.interactiveCodex) {
+        const supportsBrowserTool=version===verifiedVersions.codex;
+        paths = {...paths,interactiveCodex:verified,codexVersion:version,
+          browserTool:supportsBrowserTool ? paths.browserTool : undefined};
+        if (request.browserTool && !supportsBrowserTool) {
           throw new Error('当前 Codex 版本未通过内置标签工具验证。请切换到随包 Codex 0.117.0，或取消本轮标签授权。');
         }
       }

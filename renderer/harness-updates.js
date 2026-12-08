@@ -46,8 +46,8 @@ window.CognixHarnessUpdates = (() => {
       uiText('官方维护版本','Pinned official release')+' '+update.targetVersion+' · '+uiText(...states[update.state]));
     if (harness.id === 'codex' && update.targetVersion === '0.173.0' && update.state !== 'newer') {
       note.append(document.createTextNode(' · '+uiText(
-        '0.173.0 已验证普通对话和会话恢复。内置标签读取及交互请求目前使用 0.117.0。',
-        'Chat and session resume have been verified on 0.173.0. In-app tab access and interactive requests currently use 0.117.0.')));
+        '0.173.0 支持对话、会话恢复和操作批准。内置标签读取及扩展管理仍使用 0.117.0。',
+        'Codex 0.173.0 supports chat, session resume and approvals. In-app tab access and extension management use 0.117.0.')));
     } else if (detected.available && !detected.versionVerified) {
       note.append(document.createTextNode(' · '+uiText(
         '尚未验证现用版本的供应商协议兼容性。','Provider protocol compatibility has not been verified on the installed version.')));

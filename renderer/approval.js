@@ -207,7 +207,7 @@ window.CognixApproval = (() => {
     if (!installed.available) return 'missing';
     if (temporary) return harness === 'codex' ? 'readonly' : 'isolated';
     if (harness === 'gemini' || harness === 'qwen') return media ? 'media' : 'cli';
-    if (!installed.versionVerified) return 'fallback';
+    if (!installed.approvalModes?.[media ? 'media' : 'text']?.length) return 'fallback';
     if (harness === 'codex') return 'ask';
     return harness === 'stepcode' ? 'extension' : 'unknown';
   }

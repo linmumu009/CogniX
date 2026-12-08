@@ -14,6 +14,7 @@ const load = createRequire(path.resolve(process.env.COGNIX_PLAYWRIGHT_ROOT || ro
 const {_electron} = load('playwright');
 const {expect} = load('playwright/test');
 const baseline = process.argv.includes('--baseline');
+const upgraded = process.env.COGNIX_REVIEW_CODEX_LIBRARY;
 const out = path.resolve(process.env.COGNIX_REVIEW_OUTPUT || path.join(root,'build/input-refinement-0.28/01'));
 const exe = process.env.COGNIX_REVIEW_EXE || (baseline ? path.join(root,'dist/CogniX-0.27.0-win-x64/CogniX.exe') : undefined);
 const windowExe = exe || process.env.COGNIX_TEST_ELECTRON_EXE || path.join(root,'build/electron-45.6.0/electron.exe');
@@ -27,7 +28,7 @@ async function verify() {
   const work = path.join(profile,'workspace');
   const marker = path.join(work,'cognix-approval-test.txt');
   const stepReceipts = path.join(profile,'step-decisions.json');
-  const gateway = await taskProvider();
+  const gateway = await taskProvider({planBeforeApproval:!upgraded});
   const step = await stepGateway();
   const errors = [];
   let app, page;
@@ -88,7 +89,7 @@ async function verify() {
       id,name:id,protocol,baseUrl:g.baseUrl,apiKey:g.apiKey,models:[{id:g.model,name:g.model}],
     });
     const connection = await saveProvider('local-codex',gateway,'openai-responses');
-    const stepConnection = baseline ? null : await saveProvider('local-step',step,'openai-chat');
+    const stepConnection = baseline || upgraded ? null : await saveProvider('local-step',step,'openai-chat');
     await app.close();app = null;
     if (stepConnection) {
       const resources = exe ? path.join(path.dirname(path.resolve(exe)),'resources') : '';
@@ -122,8 +123,27 @@ export default function (pi) {
     try {await win.evaluate(window=>window.setContentSize(1080,740));}
     finally {await win.dispose();}
     await expect(page.locator('#composerApproval')).toHaveAccessibleName(/按需批准/,wait);
+    if (upgraded) {
+      const trigger = page.locator('#composerApproval');
+      const modal = page.locator('#modal');
+      const codexInfo = () => page.evaluate(async () => (await window.cognix.listHarnesses()).find(item => item.id === 'codex'));
+      assert.equal((await codexInfo()).version,'0.117.0');
+      await trigger.click();
+      await modal.getByRole('button',{name:/帮我批准/}).click();
+      await fs.cp(path.join(path.resolve(upgraded),'codex'),path.join(profile,'harnesses','codex'),{recursive:true});
+      await page.evaluate(()=>detect());
+      await expect(trigger).toHaveAccessibleName(/帮我批准/);
+      const codex = await codexInfo();
+      assert.equal(codex.version,'0.173.0');
+      assert.equal(codex.versionVerified,false,'Approval support must leave extension verification unchanged');
+      assert.deepEqual(codex.approvalModes.text,['ask','guardian','never']);
+      await trigger.click();
+      await expect(modal.locator('.approval-option')).toHaveCount(3);
+      await capture('00-upgraded-codex-menu');
+      await modal.getByRole('button',{name:/沿用当前通道/}).click();
+    }
     await send('TASKCASE_ALLOW');
-    await expect.poll(() => gateway.counts.get('ALLOW'),wait).toBe(2);
+    await expect.poll(() => gateway.counts.get('ALLOW'),wait).toBe(upgraded ? 1 : 2);
     gateway.release('ALLOW');
     await expect(page.locator('#turnProgress')).toContainText('待处理',wait);
     await assert.rejects(fs.access(marker),{code:'ENOENT'});
@@ -189,6 +209,7 @@ export default function (pi) {
     await expect(card).toBeVisible(wait);
     // Same command and cwd, resumed chat, a new approval is still required.
     await assert.rejects(fs.access(marker),{code:'ENOENT'});
+    if (upgraded) await capture('06-upgraded-request-to-deny');
     await action(card,'deny').click();
     await proof('DENYAGAIN',/rejected by user/i);
     await idle(page);
@@ -216,6 +237,22 @@ export default function (pi) {
     await capture('06-temporary-dark-en');
     await page.locator('#endTemporary').click();
     console.log('PASS Temporary Chat rejects escalation without offering interactive grants.');
+
+    if (upgraded) {
+      const trigger = page.locator('#composerApproval');
+      await trigger.click();
+      await page.locator('#modal').getByRole('button',{name:/No approval requests/}).click();
+      await expect(trigger).toHaveAccessibleName(/No approval requests/);
+      await send('TASKCASE_NEVER');
+      await proof('NEVER',/approval policy|never|reject/i);
+      await expect(panel(page)).toBeHidden(wait);
+      await idle(page);
+      await assert.rejects(fs.access(marker),{code:'ENOENT'});
+      assert.equal(gateway.calls.some(call => call.tools.includes('cognix_read_page')),false);
+      assert.deepEqual(gateway.errors,[]);
+      assert.deepEqual(errors,[]);
+      return;
+    }
 
     await selectChat('扩展确认验收');
     await send('STEPCASE_MULTIPLE');

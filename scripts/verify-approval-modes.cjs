@@ -18,20 +18,27 @@ const marker = 'COGNIX_APPROVAL_WRITE';
 async function verifyCodex() {
   const dir = await fs.mkdtemp(path.join(evidence,'codex-wire-'));
   const paths = bridgePaths(root,false,'',dir);
+  const codexLibrary = process.env.COGNIX_REVIEW_CODEX_LIBRARY;
+  if (codexLibrary) paths.env.COGNIX_USER_HARNESS_DIR = path.resolve(codexLibrary);
   const file = path.join(dir,'cognix-approval-test.txt');
   const codexHome = path.join(dir,'codex-home');
   await fs.mkdir(codexHome);
   Object.assign(paths.env,{HOME:dir,USERPROFILE:dir,CODEX_HOME:codexHome,
     NO_PROXY:'127.0.0.1,localhost,::1',HTTP_PROXY:'http://127.0.0.1:1',HTTPS_PROXY:'http://127.0.0.1:1'});
   let allow = false, reviews = 0;
-  const gateway = await taskProvider({review(payload) {
+  const gateway = await taskProvider({planBeforeApproval:!codexLibrary,review(payload) {
     const schema = payload.text?.format?.schema;
     if (payload.client_metadata?.['x-openai-subagent'] !== 'guardian' && !schema?.properties?.risk_level) return;
     reviews++;
-    return JSON.stringify({risk_level:allow ? 'low' : 'high',risk_score:allow ? 1 : 95,
-      rationale:'Deterministic review of a harmless fixture command.',evidence:[]});
+    return JSON.stringify({risk_level:allow ? 'low' : 'high',
+      rationale:'Deterministic review of a harmless fixture command.',
+      ...(schema?.properties?.outcome ? {outcome:allow ? 'allow' : 'deny',user_authorization:'high'} :
+        {risk_score:allow ? 1 : 95,evidence:[]})});
   }});
   try {
+    const installed = (await listHarnesses(paths)).find(item => item.id === 'codex');
+    assert.equal(installed.version,codexLibrary ? '0.173.0' : '0.117.0');
+    assert.deepEqual(installed.approvalModes.text,['ask','guardian','never']);
     const provider = {id:'codex-approval-wire',revision:'v1',protocol:'openai-responses',
       baseUrl:gateway.baseUrl,apiKey:gateway.apiKey};
     let sessionId;
@@ -57,7 +64,7 @@ async function verifyCodex() {
       assert.equal(output.includes('COGNIX_SAFE_APPROVAL'),expected);
       sessionId = events.find(event=>event.type === 'session')?.sessionId;
       assert.ok(sessionId);
-      console.log('Codex guardian',expected ? 'allowed on resumed run with image' : 'denied on new text run');
+      console.log('Codex',installed.version,'guardian',expected ? 'allowed on resumed run with image' : 'denied on new text run');
     }
     const temporaryEvents = [];
     const temporary = new TemporaryTurns({directory:path.join(dir,'temporary'),bridge:()=>paths,

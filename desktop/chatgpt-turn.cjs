@@ -45,7 +45,8 @@ function launchChatGPTTurn(paths, request, cwd, emit, imagePaths, killTree) {
   const streamed = new Set();
   const interactive = Boolean(paths.interactiveCodex);
   const approvalPolicy = request.approvalMode === 'never' ? 'never' : 'on-request';
-  const approvalsReviewer = request.approvalMode === 'guardian' ? 'guardian_subagent' : 'user';
+  const approvalsReviewer = request.approvalMode === 'guardian' ?
+    (paths.codexVersion === '0.173.0' ? 'auto_review' : 'guardian_subagent') : 'user';
   const browserTool = interactive && !paths.ephemeral ? paths.browserTool : null;
   const controls = new Map();
   let controlId = 10, announced = false;
@@ -144,7 +145,8 @@ function launchChatGPTTurn(paths, request, cwd, emit, imagePaths, killTree) {
         if (request.sessionId) params.threadId = request.sessionId;
         call(2, request.sessionId ? 'thread/resume' : 'thread/start', params);
       } else if (message.id === 2) {
-        if (request.approvalMode && (message.result?.approvalPolicy !== approvalPolicy ||
+        if ((request.approvalMode || (interactive && paths.codexVersion === '0.173.0')) &&
+            (message.result?.approvalPolicy !== approvalPolicy ||
             message.result?.approvalsReviewer !== approvalsReviewer)) {
           return fail('Codex 未确认所选批准方式，消息尚未发出。');
         }

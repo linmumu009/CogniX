@@ -12,9 +12,11 @@ const exec = promisify(execFile);
 const root = path.resolve(__dirname,'..');
 const system = path.join(process.env.SystemRoot,'System32');
 const ps = path.join(system,'WindowsPowerShell','v1.0','powershell.exe');
+const portable = process.env.COGNIX_REVIEW_EXE;
 
 function pathsFor(profile) {
-  const paths = bridgePaths(root,false,'',profile);
+  const resources = portable ? path.join(path.dirname(path.resolve(portable)),'resources') : '';
+  const paths = bridgePaths(root,Boolean(resources),resources,profile);
   const env = {};
   for (const key of ['SystemRoot','WINDIR','OS','ComSpec','PROCESSOR_ARCHITECTURE','PATHEXT','NUMBER_OF_PROCESSORS']) {
     if (process.env[key]) env[key] = process.env[key];
@@ -24,6 +26,7 @@ function pathsFor(profile) {
     GEMINI_CLI_HOME:profile, STEP_CODING_AGENT_DIR:path.join(profile,'.stepcode'),
     COGNIX_USER_HARNESS_DIR:path.join(profile,'harnesses'), COGNIX_HARNESS_DIR:path.join(profile,'resources','harnesses'),
     HTTPS_PROXY:'http://127.0.0.1:1', HTTP_PROXY:'http://127.0.0.1:1'};
+  if (portable) paths.env.COGNIX_REVIEW_EXE=path.resolve(portable);
   return paths;
 }
 
@@ -59,7 +62,8 @@ async function verify() {
   try {
     await Promise.all([cwd,active,previous,bundled,path.join(profile,'resources','bin')].map(dir=>fs.mkdir(dir,{recursive:true})));
     await fs.copyFile(paths.executable,path.join(profile,'resources','bin','cognix-bridge.exe'));
-    await fs.copyFile(path.join(root,'scripts','harness-login.ps1'),path.join(bundled,'login.ps1'));
+    const launcher=portable ? path.join(path.dirname(paths.installer),'login.ps1') : path.join(root,'scripts','harness-login.ps1');
+    await fs.copyFile(launcher,path.join(bundled,'login.ps1'));
     await fs.copyFile(process.execPath,path.join(bundled,'node.exe'));
     await fs.writeFile(path.join(active,'distribution.json'),JSON.stringify(version));
     await fs.writeFile(path.join(previous,'distribution.json'),JSON.stringify({id:'qwen',version:'0.0.1'}));

@@ -56,7 +56,8 @@ function maintain(id, action, work) {
 }
 
 function parseInstallerProgress(line) {
-  if (line==='COGNIX_PROGRESS installing') return {phase:'installing'};
+  const phase = /^COGNIX_PROGRESS (verifying|installing|starting)$/.exec(line);
+  if (phase) return {phase:phase[1]};
   const match = /^COGNIX_PROGRESS download (\d+) (\d+)$/.exec(line);
   if (!match) return;
   const received=Number(match[1]), total=Number(match[2]);

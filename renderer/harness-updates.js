@@ -26,7 +26,9 @@ window.CognixHarnessUpdates = (() => {
     switch (operation?.phase) {
     case 'preparing': return uiText('正在准备下载…','Preparing the download…');
     case 'download': return uiText('正在下载官方 CLI…','Downloading the official CLI…');
-    case 'installing': return uiText('正在校验并安装…','Verifying and installing…');
+    case 'verifying': return uiText('正在校验下载文件…','Verifying the downloaded file…');
+    case 'installing': return uiText('正在安装 CLI…','Installing the CLI…');
+    case 'starting': return uiText('正在检查 CLI 能否启动…','Checking that the CLI starts…');
     case 'restoring': return uiText('正在验证并恢复原版本…','Checking and restoring the previous CLI…');
     case 'done': return operation.action==='rollback' ? uiText('已恢复原版本。','Previous CLI restored.') :
       uiText('已安装官方 CLI，启动检查通过。','Official CLI installed and startup check passed.');

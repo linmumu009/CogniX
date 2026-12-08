@@ -32,12 +32,17 @@ async function verify() {
   const bytes = await fs.readFile(archive);
   const firstChunk = Math.floor(bytes.length/4);
   const expectedPercent = String(Math.floor(100*firstChunk/bytes.length));
-  let attempts=0, release;
+  let attempts=0, finishTransfer;
   const server = http.createServer((_request,response) => {
-    if (++attempts===1) {response.writeHead(503).end();return;}
-    response.writeHead(200,attempts===2 ? {'Content-Length':bytes.length} : {});
+    const attempt = ++attempts;
+    response.writeHead(200,attempt<=3 ? {'Content-Length':bytes.length} : {});
     response.write(bytes.subarray(0,firstChunk));
-    release=()=>response.end(bytes.subarray(firstChunk));
+    finishTransfer = () => {
+      if (attempt===1) {response.destroy();return;}
+      const tail = Buffer.from(bytes.subarray(firstChunk));
+      if (attempt===2) tail[0] ^= 1;
+      response.end(tail);
+    };
   });
   server.listen(0,'127.0.0.1');
   await once(server,'listening');
@@ -75,6 +80,13 @@ async function verify() {
       await process.getBuiltinModule('node:fs/promises').writeFile(file,frame.toPNG());
     },path.join(output,name+'.png'));
     await expect(page.locator('#startup')).toBeHidden(wait);
+    await page.evaluate(() => {
+      window.fixturePhases = [];
+      window.cognix.onHarnessMaintenance(state => {
+        const operation = state.operations.find(row => row.id==='gemini');
+        if (operation && window.fixturePhases.at(-1)!==operation.phase) window.fixturePhases.push(operation.phase);
+      });
+    });
     await page.locator('#desktopSettings').click();
     const agents=page.locator('#preference-category-agents');
     await agents.click();
@@ -84,9 +96,17 @@ async function verify() {
     const feedback=row.locator('.harness-maintenance-feedback');
     await expect(action).toBeEnabled(wait);
     await action.click();
+    await expect(progress).toHaveAttribute('aria-valuenow',expectedPercent,wait);
+    finishTransfer();
     await expect(feedback).toHaveAttribute('data-phase','failed',wait);
     await expect(action).toBeEnabled(wait);
     await screenshot('01-failed-can-retry');
+    await action.click();
+    await expect(progress).toHaveAttribute('aria-valuenow',expectedPercent,wait);
+    finishTransfer();
+    await expect(feedback).toContainText('checksum mismatch',wait);
+    await expect(action).toBeEnabled(wait);
+    await screenshot('02-checksum-can-retry');
     await action.click();
     await expect(progress).toHaveAttribute('aria-valuenow',expectedPercent,wait);
     await expect(page.locator('button[data-harness="codex"][data-operation]').first()).toBeDisabled();
@@ -94,24 +114,29 @@ async function verify() {
     await agents.click();
     await expect(progress).toBeVisible();
     await expect(progress).toHaveText(expectedPercent+'%');
-    await screenshot('02-known-download');
-    release();
+    await screenshot('03-known-download');
+    finishTransfer();
     await expect(feedback).toHaveAttribute('data-phase','installing',wait);
-    await screenshot('03-installing');
+    await screenshot('04-installing');
+    await expect(feedback).toHaveAttribute('data-phase','starting',wait);
+    await screenshot('05-starting');
     await expect(feedback).toHaveAttribute('data-phase','done',wait);
     await expect(action).toBeEnabled(wait);
-    await screenshot('04-installed');
+    await screenshot('06-installed');
     await action.click();
     await expect(progress).toBeVisible(wait);
-    await expect.poll(()=>attempts,wait).toBe(3);
+    await expect.poll(()=>attempts,wait).toBe(4);
     await expect(progress).not.toHaveAttribute('aria-valuenow');
-    await screenshot('05-unknown-length');
-    release();
+    await screenshot('07-unknown-length');
+    finishTransfer();
     await expect(feedback).toHaveAttribute('data-phase','done',wait);
-    assert.equal(attempts,3);
-    console.log('Windows Electron verified failed retry, measured progress across settings pages, installation, and indeterminate download.');
+    const phases=await page.evaluate(()=>window.fixturePhases);
+    const successful=['preparing','download','verifying','installing','starting','done'];
+    assert.deepEqual(phases,['preparing','download','failed','preparing','download','verifying','failed',...successful,...successful]);
+    await fs.writeFile(path.join(output,'phases.json'),JSON.stringify({attempts,phases},null,2)+'\n');
+    console.log('Windows Electron verified interrupted transfer retry, checksum rejection, measured and indeterminate progress, installation and startup.');
   } finally {
-    release?.();
+    finishTransfer?.();
     server.closeAllConnections();
     await window?.dispose();
     await app?.close();

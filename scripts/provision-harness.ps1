@@ -160,12 +160,13 @@ function Test-Cli($Folder, $ExpectedVersion, [switch]$PriorVersion) {
 function Prepare-Payload {
     $download = Join-Path $stage 'release.archive'
     Save-ReleaseArchive $asset.url $download
-    [Console]::WriteLine('COGNIX_PROGRESS installing')
+    [Console]::WriteLine('COGNIX_PROGRESS verifying')
     $hash = if ($asset.algorithm -eq 'SHA512') { [Security.Cryptography.SHA512]::Create() } else { [Security.Cryptography.SHA256]::Create() }
     $stream = [IO.File]::OpenRead($download)
     try { $digest = [BitConverter]::ToString($hash.ComputeHash($stream)).Replace('-','').ToLowerInvariant() }
     finally { $stream.Dispose(); $hash.Dispose() }
     if ($digest -ne $asset.digest) { throw 'Official archive checksum mismatch. Download discarded.' }
+    [Console]::WriteLine('COGNIX_PROGRESS installing')
     if ($Harness -eq 'codex') {
         $tar = Join-Path $env:SystemRoot 'System32/tar.exe'
         $names = & $tar '-tf' $download
@@ -215,6 +216,7 @@ function Publish-Payload {
         if ($hadCurrent) { Move-Runtime $target $beforeSlot; $storedCurrent = $true }
         Move-Runtime $payload $target
         $promoted = $true
+        [Console]::WriteLine('COGNIX_PROGRESS starting')
         Test-Cli $target $asset.version
         [IO.File]::Delete((Join-Path $target '.cognix-pending'))
     } catch {
@@ -251,7 +253,11 @@ function Restore-Previous {
     $removed = Join-Path $stage 'replaced'
     Move-Runtime $target $removed
     try {
-        if ($hasPrevious) { Move-Runtime $backup $target; Test-Cli $target $meta.version -PriorVersion }
+        if ($hasPrevious) {
+            Move-Runtime $backup $target
+            [Console]::WriteLine('COGNIX_PROGRESS starting')
+            Test-Cli $target $meta.version -PriorVersion
+        }
     } catch {
         $problem = $_
         try {

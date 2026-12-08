@@ -7,11 +7,11 @@ const path = require('node:path');
 const fs = require('node:fs');
 const { spawn, spawnSync } = require('node:child_process');
 const { once } = require('node:events');
-const { createInterface } = require('node:readline');
 const { setTimeout: wait } = require('node:timers/promises');
+const { launchTurn } = require('../desktop/bridge.cjs');
 
 const exe = process.platform === 'win32' ? '.exe' : '';
-const bridge = path.join(__dirname, 'target', 'release', 'cognix-bridge' + exe);
+const bridge = process.env.COGNIX_VERIFY_BRIDGE_EXE || path.join(__dirname, 'target', 'release', 'cognix-bridge' + exe);
 
 function installFixture(t, script) {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'cognix-native-'));
@@ -43,28 +43,56 @@ test('Rust forwards Unicode stdin and explicit model/session to the bundled CLI 
   assert.deepEqual(data.args, ['exec','resume','--json','--skip-git-repo-check','--model','a/b','abc-123','-']);
 });
 
-test('terminating the Windows bridge also terminates its CLI and grandchild', { skip: process.platform !== 'win32', timeout: 16000 }, async t => {
-  const launch = installFixture(t, `
-    const {spawn} = require('node:child_process');
-    const child = spawn(process.execPath,['-e','setInterval(()=>{}, 60000)'],{stdio:'ignore',windowsHide:true});
-    child.once('spawn', () => console.log(JSON.stringify({cli:process.pid,worker:child.pid})));
-    setInterval(()=>{}, 60000);`);
-  const proc = spawn(bridge, ['run','--harness','codex'], { ...launch, stdio: ['pipe','pipe','pipe'] });
-  proc.stdin.end('task');
-  t.after(() => { if (proc.exitCode === null) proc.kill(); });
-  const lines = createInterface({ input: proc.stdout });
-  const [line] = await once(lines, 'line');
-  const pids = Object.values(JSON.parse(JSON.parse(line).line));
-  const exit = once(proc, 'exit');
-  proc.kill();
-  await exit;
-  const live = pid => {
-    try { process.kill(pid, 0); return true; }
-    catch (error) { if (error.code !== 'ESRCH') throw error; return false; }
-  };
-  for (let i = 0; i < 40 && pids.some(live); i++) await wait(100);
-  assert.deepEqual(pids.filter(live), []);
-});
+function isLive(pid) {
+  try { process.kill(pid, 0); return true; }
+  catch (error) { if (error.code !== 'ESRCH') throw error; return false; }
+}
+
+const processTree = `
+  const fs = require('node:fs');
+  const {spawn} = require('node:child_process');
+  const [role,bridge,cli] = process.argv.slice(2);
+  if (role === '--version') {console.log('codex-cli 0.117.0');return;}
+  const fork = args => spawn(process.execPath,[__filename,...args],{stdio:'ignore',windowsHide:true});
+  if (role === 'leaf') {
+    fs.writeFileSync('tree.tmp',JSON.stringify({bridge:Number(bridge),cli:Number(cli),worker:process.ppid,leaf:process.pid}));
+    fs.renameSync('tree.tmp','tree.json');
+  } else if (role === 'worker') fork(['leaf',bridge,cli]);
+  else fork(['worker',process.ppid,process.pid]);
+  setInterval(()=>{},60000);`;
+
+for (const [transport,cancel] of [['exec',true],['exec',false],['app-server',true],['app-server',false]]) {
+  test(`Windows ${transport} reclaims the full task tree after ${cancel ? 'desktop cancellation' : 'unexpected bridge exit'}`,
+    {skip:process.platform !== 'win32',timeout:25000},async t => {
+      const {cwd,env} = installFixture(t,processTree);
+      const events = [];
+      const turn = launchTurn({executable:bridge,env,interactiveCodex:transport==='app-server'},
+        {chatId:'task-tree',runId:'task-tree',harness:'codex',prompt:'Wait for cancellation'},cwd,event=>events.push(event));
+      let pids;
+      try {
+        const report = path.join(cwd,'tree.json');
+        for (let retry=0;retry<100 && !fs.existsSync(report) && !events.length;retry++) await wait(100);
+        assert.ok(fs.existsSync(report),JSON.stringify(events));
+        pids = JSON.parse(fs.readFileSync(report,'utf8'));
+        const all = Object.values(pids);
+        assert.ok(all.every(pid=>Number.isSafeInteger(pid) && pid>0));
+        assert.equal(new Set(all).size,4);
+        assert.ok(all.every(isLive),'all four fixture processes must be alive before interruption');
+        if (cancel) await Promise.all([turn.stop(),turn.stop()]);
+        else process.kill(pids.bridge);
+        await turn.closed;
+        for (let retry=0;retry<50 && all.some(isLive);retry++) await wait(100);
+        assert.deepEqual(all.filter(isLive),[],'bridge teardown left running descendants');
+        assert.deepEqual(events.filter(event=>['done','error','cancelled'].includes(event.type)).map(event=>event.type),
+          [cancel ? 'cancelled' : 'error']);
+        t.diagnostic(`bridge, CLI, worker and leaf exited; terminal event ${events.at(-1).type}`);
+      } finally {
+        await turn.stop().catch(()=>{});
+        // A failed job regression must still shut down the processes created by this fixture.
+        if (pids) for (const pid of Object.values(pids).reverse()) if (isLive(pid)) process.kill(pid);
+      }
+    });
+}
 
 test('detached Windows login confirms spawn and gives the provider a real terminal', { skip: process.platform !== 'win32', timeout: 10000 }, async t => {
   const launch = installFixture(t, `

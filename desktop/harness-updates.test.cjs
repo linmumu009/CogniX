@@ -23,7 +23,8 @@ test('maintenance distinguishes an upgrade from an already newer CLI',async () =
 test('installer progress distinguishes measured downloads, unknown lengths and malformed output', () => {
   assert.deepEqual(parseInstallerProgress('COGNIX_PROGRESS download 128 256'),{phase:'download',received:128,total:256});
   assert.deepEqual(parseInstallerProgress('COGNIX_PROGRESS download 128 0'),{phase:'download',received:128,total:0});
-  assert.deepEqual(parseInstallerProgress('COGNIX_PROGRESS installing'),{phase:'installing'});
+  for (const phase of ['verifying','installing','starting'])
+    assert.deepEqual(parseInstallerProgress('COGNIX_PROGRESS '+phase),{phase});
   assert.equal(parseInstallerProgress('COGNIX_PROGRESS download 257 256'),undefined);
   assert.equal(parseInstallerProgress('unrelated CLI output'),undefined);
 });
@@ -88,19 +89,30 @@ test('installer verifies staging and live startup, preserves the prior version, 
     `],{...options,env:{...options.env,...env}});
     const version = async dir => JSON.parse(await fs.readFile(path.join(dir,'distribution.json'),'utf8')).version;
     await catalog('bad-checksum');
-    await assert.rejects(run('update'),/checksum mismatch/);
+    await assert.rejects(run('update'),error => {
+      assert.match(error.stderr,/checksum mismatch/);
+      assert.match(error.stdout,/COGNIX_PROGRESS verifying/);
+      assert.doesNotMatch(error.stdout,/COGNIX_PROGRESS (installing|starting)/);
+      return true;
+    });
     assert.equal(await version(target),'0.68.0');
     await catalog(digest);
-    await assert.rejects(run('update',{FAIL_LIVE:'1'}),/failed the exact version check/);
+    await assert.rejects(run('update',{FAIL_LIVE:'1'}),error => {
+      assert.match(error.stderr,/failed the exact version check/);
+      assert.match(error.stdout,/COGNIX_PROGRESS starting/);
+      return true;
+    });
     assert.equal(await version(target),'0.68.0');
     const {stdout} = await run('update');
     const bytes = (await fs.stat(zip)).size;
     const reported=stdout.trim().split(/\r?\n/).map(parseInstallerProgress).filter(Boolean);
-    assert.deepEqual([...reported.slice(0,2),...reported.slice(-2)],[
+    assert.deepEqual([...reported.slice(0,2),...reported.slice(-4)],[
       {phase:'download',received:0,total:0},
       {phase:'download',received:0,total:bytes},
       {phase:'download',received:bytes,total:bytes},
+      {phase:'verifying'},
       {phase:'installing'},
+      {phase:'starting'},
     ]);
     assert.equal(maintenanceState().activeId,undefined);
     assert.equal(await version(target),'0.71.1');

@@ -39,7 +39,7 @@ async function taskProvider({gateChild = false,review,planBeforeApproval = true,
       counts.set(scenario,count);
       const tools = input.tools.map(item => item.name);
       const outputs = input.input.filter(row => row.type === 'function_call_output');
-      const call = {scenario,count,tools,outputs,userText};
+      const call = {scenario,count,tools,outputs,userText,model:input.model,effort:input.reasoning?.effort};
       calls.push(call);
       const commandTurn = planBeforeApproval ? 2 : 1;
       if ((['WAIT','CANCEL','ASK','REVIEWB','BACKGROUND'].includes(scenario) && count === 1) ||

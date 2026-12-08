@@ -327,6 +327,8 @@ npm start
 
 `node scripts/verify-first-connection.cjs` 验证首次配置、密钥错误后的修复、重启续用和关闭历史时的临时聊天。对内置 Codex 0.117.0 的完整便携版加 `--update-cli`，会在测试档案中从官方源下载 0.173.0，验证更新和恢复后仍可继续原对话。设置 `COGNIX_USER_HARNESS_DIR` 指向备好的 CLI 目录后，`node scripts/verify-provider-harnesses.cjs` 可核对 Qwen、Step 和 Gemini 的实际协议请求。上述模型服务均使用回环测试端点。
 
+Windows 便携版验收先运行 `npm run package:win`，再把 `COGNIX_REVIEW_EXE` 设为新包中的 `CogniX.exe`，运行 `node scripts/verify-cli-maintenance.cjs`。该检查通过桌面界面实际更新和回退 Codex，在两个版本上验证新对话、续聊及批准行为。更新来自官方目录，模型请求使用回环测试网关。下载中断与校验失败可用 `node scripts/verify-harness-download.cjs` 复现。将 `COGNIX_VERIFY_BRIDGE_EXE` 指向包内 `resources/bin/cognix-bridge.exe` 后，运行 `node --test native/bridge.test.cjs` 验证进程树回收。`node scripts/verify-harness-login-lock.cjs` 使用已准备的官方 Qwen CLI，复查独立登录窗口与安装锁。
+
 03 使用 `node scripts/verify-chat-versions.cjs`。脚本支持上述两个环境变量，在隔离档案中使用随包 Codex、Qwen Code 和本地网关验证主任务与旁聊并行、预览与实际请求逐项一致、反馈隔离、旧分支重启恢复和按场景选命令。
 
 第 05 部分另有可重复运行的桌面验收。在准备好 Electron 运行时后，执行 `node scripts/verify-projects.cjs`。此脚本使用 Playwright。可设置 `COGNIX_PLAYWRIGHT_ROOT` 指向已安装 `playwright` 的 Node 项目目录，或使用本仓库中已安装的副本。设置 `COGNIX_REVIEW_EXE` 可直接验证打包好的可执行文件。脚本使用独立的临时配置和模拟 CLI，检查实际收到的指令、材料、工作目录以及重启后的来源回跳。

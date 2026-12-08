@@ -102,7 +102,7 @@ function questionAnswers(questions, answers) {
 
 // The server request ID, turn and exact grant remain in this process. The
 // renderer can return only a decision against a random, single-use prompt.
-function createInteractions({emit,send,privacy}) {
+function createInteractions({emit,send,privacy,onUnknown}) {
   const pending = new Map();
   const seen = new Set();
   const changes = new Map();
@@ -121,7 +121,8 @@ function createInteractions({emit,send,privacy}) {
       else changes.delete(item.id);
     },
     request(message,enabled) {
-      const {method,id,params = {}} = message;
+      const {method,id} = message;
+      const params = message.params || {};
       if (seen.has(id)) return;
       seen.add(id);
       const preview = enabled && pending.size < 24 && requestDetails(method,params,changes.get(params.itemId));
@@ -131,6 +132,7 @@ function createInteractions({emit,send,privacy}) {
         const result = replyTo(method,false,params);
         send(result ? {id,result} : {id,error:{code:-32601,message:'Unsupported client request.'}});
         if (result) emit({type:'status',text:'Codex 请求的操作无法在当前窗口完整确认，已跳过。'});
+        else onUnknown?.(method,'request');
         return;
       }
       pending.set(preview.requestId,{id,method,params,preview:structuredClone(preview)});

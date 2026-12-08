@@ -381,4 +381,6 @@ npm run package:win
 | `scripts/` | 运行时校验、CLI 准备和 Windows 打包 |
 | [`reference/`](reference/README.md) | DeepSeek Harness 和 ZCode 的官方源码子模块，以及对照 CogniX 的八项改造清单 |
 
-新增智能体时，应先确认上游提供的非交互输入、事件结构和会话恢复方式，再添加对应适配。现有命令及其接口依据见[桥接说明](native/README.md)。每次修改按[项目约定](AGENTS.md)提交并同步至 GitHub，并记录在[更新日志](CHANGELOG.md)。
+[Harness 适配器](desktop/harness-adapters.cjs)负责查询各 CLI 的能力，并选择原生命令行、app-server、ACP 或 RPC。新对话和续聊使用同一套[准备与进程生命周期](desktop/harness-turn.cjs)，续聊会将准确的会话 ID 交给官方 CLI。取消会等待进程退出和本轮临时文件清理。运行记录会标出已跳过的未知协议消息。
+
+运行 `node scripts/verify-harness-turns.cjs`，可用随包的四种 CLI 和本机测试网关复验首轮、续聊、原生附件、取消和恢复。新增智能体时，应先确认上游提供的非交互输入、事件结构和会话恢复方式，再添加对应适配。现有命令及其接口依据见[桥接说明](native/README.md)。每次修改按[项目约定](AGENTS.md)提交并同步至 GitHub，并记录在[更新日志](CHANGELOG.md)。

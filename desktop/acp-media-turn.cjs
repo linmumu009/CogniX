@@ -1,8 +1,10 @@
 'use strict';
 
 const {spawn} = require('node:child_process');
-const {readProtocolLines} = require('./protocol-lines.cjs');
+const {readProtocolLines,unknownProtocolMessages} = require('./protocol-lines.cjs');
 const {version} = require('../package.json');
+const sessionUpdates = new Set(['user_message_chunk','agent_message_chunk','agent_thought_chunk','tool_call','tool_call_update',
+  'plan','available_commands_update','current_mode_update','config_option_update','session_info_update','usage_update']);
 
 // Start one native ACP session turn in the cancellable Rust process tree.
 // Replay notifications during session/load belong to the previous transcript.
@@ -13,6 +15,7 @@ function launchAcpMediaTurn(paths, request, cwd, emit, attachments, killTree, ad
   const child = spawn(paths.executable, args, {cwd, env:paths.env, windowsHide:true,
     detached:process.platform !== 'win32', shell:false, stdio:['pipe','pipe','pipe']});
   const label = adapter.label;
+  const unknown = unknownProtocolMessages(emit,adapter.command);
   let sessionId = request.sessionId, phase = 'init', receivedText = false, terminal, diagnostic = '';
   let handshakeTimer, shutdownTimer, forcedShutdown = false;
   function send(fields) {
@@ -25,7 +28,7 @@ function launchAcpMediaTurn(paths, request, cwd, emit, attachments, killTree, ad
     child.stdin.end();
     shutdownTimer = setTimeout(() => {forcedShutdown = true; killTree(child).catch(() => {});}, 2000);
   }
-  function fail(message) {finish({type:'error', message:String(message || label+' ACP 运行失败。').slice(0,2000)});}
+  function fail(message,reason) {finish({type:'error',message:String(message || label+' ACP 运行失败。').slice(0,2000),...(reason && {reason})});}
   function promptSession() {
     const prompt = adapter.promptBlocks(request.prompt,attachments);
     clearTimeout(handshakeTimer);
@@ -34,11 +37,15 @@ function launchAcpMediaTurn(paths, request, cwd, emit, attachments, killTree, ad
     send({id:3,method:'session/prompt',params:{sessionId,prompt}});
   }
   function handle(message) {
+    if (!message || typeof message !== 'object' || Array.isArray(message)) return unknown(undefined,'frame');
     if (message.method && message.id != null) {
       if (message.method === 'session/request_permission') {
         send({id:message.id, result:{outcome:{outcome:'cancelled'}}});
         emit({type:'status', text:label+' 请求了额外权限，本轮未授予。'});
-      } else send({id:message.id, error:{code:-32601,message:'Unsupported client method'}});
+      } else {
+        send({id:message.id, error:{code:-32601,message:'Unsupported client method'}});
+        unknown(message.method,'request');
+      }
       return;
     }
     if (message.method === 'session/update') {
@@ -52,10 +59,15 @@ function launchAcpMediaTurn(paths, request, cwd, emit, attachments, killTree, ad
         if (typeof u.toolCallId !== 'string' || !u.toolCallId || u.toolCallId.length > 200) return;
         const status = u.status === 'completed' ? 'done' : u.status === 'failed' ? 'error' : 'running';
         emit({type:'step',id:u.toolCallId,kind:'tool',title:String(u.title || u.kind || label+' 工具').slice(0,200),status});
-      }
+      } else if (!sessionUpdates.has(u?.sessionUpdate)) unknown(u?.sessionUpdate,'session update');
       return;
     }
-    if (message.id == null || message.method) return;
+    if (message.method || message.id == null) {
+      if (!adapter.notifications?.has(message.method)) unknown(message.method,'notification');
+      return;
+    }
+    const expected = {init:1,session:2,mode:4,prompt:3}[phase];
+    if (message.id !== expected) return unknown(undefined,'unexpected response');
     if (message.error) {fail(message.error.data?.details || message.error.message); return;}
     const result = message.result;
     if (message.id === 1 && phase === 'init') {
@@ -96,7 +108,7 @@ function launchAcpMediaTurn(paths, request, cwd, emit, attachments, killTree, ad
   }
   // Loading a previous turn can replay five 8 MiB attachments in base64.
   readProtocolLines(child.stdout,72*1024*1024,line => handle(JSON.parse(line)),error =>
-    fail(error instanceof SyntaxError ? '无法读取 '+label+' ACP 事件。' : error.message),() => Boolean(terminal));
+    fail(error instanceof SyntaxError ? '无法读取 '+label+' ACP 事件。' : error.message,'invalidProtocolMessage'),() => Boolean(terminal));
   child.stderr.setEncoding('utf8');
   child.stderr.on('data', data => { diagnostic = (diagnostic + data).slice(-2048); });
   child.stdin.on('error', error => {if (error.code !== 'EPIPE') fail(error.message);});

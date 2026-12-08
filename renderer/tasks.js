@@ -120,7 +120,8 @@ const CognixTasks = (() => {
       // A persisted Qwen goal can remain active after its CLI process stops.
       const persistentGoal=event.id === 'qwen-goal' && typeof event.goalRecorded === 'boolean';
       update = {id:'step:'+event.id,kind:event.kind,title:event.title,detail:event.detail || '',
-        status:persistentGoal ? 'reported' : event.status};
+        status:persistentGoal ? 'reported' : event.status,
+        ...(event.reason === 'unknownProtocolMessage' && {reason:event.reason})};
       if (event.kind === 'subtask' && event.agents?.length) recordAgents(reply,event.agents);
     } else if (event.type === 'status' || event.type === 'steered') {
       const text = String(event.text || '').trim();

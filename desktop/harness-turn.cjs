@@ -1,0 +1,126 @@
+'use strict';
+
+const fs = require('node:fs/promises');
+const path = require('node:path');
+const modelCaps = require('../build/shared/model-capabilities.js');
+const {imageDelivery} = require('../renderer/conversation.js');
+const {providerEnvironment} = require('./provider-runtime.cjs');
+const {approvalVersionVerified,supportedModes} = require('./approval-modes.cjs');
+const {canCountInput,checkModelInput} = require('./model-input.cjs');
+const {createTurnPrivacy} = require('./turn-privacy.cjs');
+
+async function prepareAttachments(turn,prepareImageDirectory) {
+  const {adapter,paths,request,signal,cleanup,blocks,imagePaths} = turn;
+  if (!request.images?.length) return;
+  let directory;
+  if (adapter.diskImages) {
+    await prepareImageDirectory(paths.imageDirectory);
+    signal.throwIfAborted();
+    directory = await fs.mkdtemp(path.join(paths.imageDirectory,'run-'));
+    cleanup.push(() => fs.rm(directory,{recursive:true,force:true,maxRetries:3}));
+  }
+  for (const candidate of request.images) {
+    signal.throwIfAborted();
+    const image = candidate?.imageHash && !candidate.dataUrl && paths.loadImage
+      ? await paths.loadImage(candidate) : require('./files.cjs').validateAttachment(candidate);
+    signal.throwIfAborted();
+    if (!['image','document'].includes(image.kind)) throw new Error('原始附件格式无效。');
+    const data = image.dataUrl.slice(image.dataUrl.indexOf(',')+1);
+    if (!directory) {
+      blocks.push({name:image.name,mime:image.mime,data});
+      continue;
+    }
+    if (image.kind !== 'image') throw new Error('Codex 原生输入只支持文字和图片。');
+    const filename = path.join(directory,String(imagePaths.length+1)+'.'+image.mime.slice(6));
+    await fs.writeFile(filename,Buffer.from(data,'base64'),{mode:0o600});
+    imagePaths.push(filename);
+  }
+}
+
+async function prepareTurn(turn,currentHarnessVersion,prepareImageDirectory) {
+  const {adapter,paths,request,cwd,provider,signal,emit} = turn;
+  const {harness,approvalMode,reasoningEffort} = request;
+  const needsVersion = approvalMode !== undefined || adapter.interactive?.(paths) || reasoningEffort;
+  const version = needsVersion ? await currentHarnessVersion(paths,harness,signal) : '';
+  signal.throwIfAborted();
+  const verified = approvalVersionVerified(harness,version);
+  if (reasoningEffort) {
+    if (!modelCaps.supportsVersion(harness,version))
+      throw new Error('当前 CLI 版本未验证思考强度设置。请重新检测或沿用默认值。');
+    const native = provider ? undefined : await adapter.readModels?.(paths,cwd,signal);
+    signal.throwIfAborted();
+    const resolved = modelCaps.resolveReasoning(harness,{
+      model:request.model,version,provider,modelInfo:provider?.modelInfo,native,preference:reasoningEffort,
+    });
+    if (!resolved.explicit) throw new Error('当前智能体与模型未声明此推理强度，请重新选择或沿用默认值。');
+    Object.assign(request,{model:resolved.resolved,reasoningEffort:resolved.effort});
+  }
+  if (approvalMode !== undefined && !verified)
+    throw new Error('CLI 版本已变化或无法确认。请重新检测后选择批准方式。');
+  if (canCountInput(provider)) await checkModelInput(provider,request,signal,emit);
+  signal.throwIfAborted();
+  await adapter.prepare?.(turn,version,verified);
+  await prepareAttachments(turn,prepareImageDirectory);
+}
+
+// A transport receives the same prepared turn for new and resumed sessions.
+// Only the selected native transport knows how to start or resume its session.
+// The lease covers preflight, process shutdown and cleanup for every adapter.
+function beginTurn({adapter,paths,request,cwd,emit,provider,currentHarnessVersion,prepareImageDirectory,validId}) {
+  if (request.approvalMode !== undefined && (!supportedModes(request.harness,paths.ephemeral,request.images?.length)
+    .includes(request.approvalMode) || adapter.supportsApproval?.(paths) === false))
+    throw new Error('当前执行通道不支持所选批准方式。');
+  if (!paths.executable) throw new Error('未找到 Rust 桥接程序，请重新构建或安装 CogniX。');
+  if (request.reasoningEffort && (provider || !adapter.readModels) &&
+      !modelCaps.canSendWithVerifiedVersion(request.harness,{
+        model:request.model,provider,modelInfo:provider?.modelInfo,preference:request.reasoningEffort,
+      })) throw new Error('当前智能体与模型未声明此推理强度，请重新选择或沿用默认值。');
+  const model = modelCaps.normalize(provider?.modelInfo);
+  if (request.images?.length) {
+    const imageInput = provider ? model.imageInput : adapter.nativeImages?.(paths)?.[request.model];
+    const capability = imageDelivery(request.harness,imageInput,request.images,provider?.protocol,model.pdfInput);
+    if (!capability.allowed) throw new Error(capability.note);
+  }
+  const privacy = createTurnPrivacy(emit,provider?.apiKey);
+  paths = {...paths,privacy};
+  if (provider) {
+    if (provider.kind === 'chatgpt') {
+      if (!adapter.checkAccountRoute) throw new Error('ChatGPT 账号连接只支持 Codex 的官方 Responses 服务。');
+      adapter.checkAccountRoute(request,provider);
+    }
+    Object.assign(paths,{env:providerEnvironment(paths,request.harness,request.model,provider,request.reasoningEffort),
+      providerProtocol:provider.protocol,chatGPTAccount:provider.kind === 'chatgpt',contextWindow:model.contextWindow});
+  }
+  const cancellation = new AbortController();
+  const turn = {adapter,paths,request:{...request},cwd,provider,validId,signal:cancellation.signal,
+    emit:privacy.emit,blocks:[],imagePaths:[],cleanup:[]};
+  let transport, stopPromise;
+  const closed = (async () => {
+    try {
+      await prepareTurn(turn,currentHarnessVersion,prepareImageDirectory);
+      turn.signal.throwIfAborted();
+      transport = adapter.start(turn);
+      await transport.closed;
+    } catch (error) {
+      turn.emit(turn.signal.aborted ? {type:'cancelled'} : {type:'error',message:error.message});
+    } finally {
+      await Promise.allSettled(turn.cleanup.map(remove => remove()));
+    }
+  })();
+  return {closed,
+    control(action) {
+      if (!transport?.control || turn.signal.aborted || stopPromise) throw new Error('此轮尚未准备好或不支持交互。');
+      return transport.control(action);
+    },
+    stop() {
+      if (!transport) {cancellation.abort();return closed;}
+      stopPromise ??= Promise.resolve().then(() => transport.stop()).then(() => closed).catch(error => {
+        stopPromise = undefined;
+        throw error;
+      });
+      return stopPromise;
+    },
+  };
+}
+
+module.exports = {beginTurn};

@@ -32,7 +32,7 @@ async function fakeAgent(t, scenario) {
     "    if (mode==='error') send({id:m.id,error:{code:-1,message:'model rejected attachment'}});",
     "    else if (mode==='empty') send({id:m.id,result:{stopReason:'end_turn'}});",
     "    else {send({id:90,method:'session/request_permission',params:{sessionId:'saved-123',options:[]}});send({id:91,method:'fs/read_text_file',params:{path:'unknown'}});}",
-    "  } else if (m.id===91) {update('new\\u2028answer\\u2029response');send({id:3,result:{stopReason:'end_turn'}});}",
+    "  } else if (m.id===91) {send({id:99,error:{code:-1,message:'unrelated response'}});send({method:'session/update',params:{sessionId:'saved-123',update:{sessionUpdate:'future_kind',untrusted:'must not appear'}}});update('new\\u2028answer\\u2029response');send({id:3,result:{stopReason:'end_turn'}});}",
     "});",
   ].join('\n');
   await fs.writeFile(path.join(cwd,'gemini-acp'),fixture);
@@ -64,6 +64,10 @@ test('ACP restore ignores replay, refuses client filesystem/permission requests 
   assert.deepEqual(blocks[2],{type:'text',text:'$Literal @notes'});
   assert.deepEqual(packets.find(p=>p.id===90).result,{outcome:{outcome:'cancelled'}});
   assert.equal(packets.find(p=>p.id===91).error.code,-32601);
+  const diagnostics = events.filter(e=>e.reason==='unknownProtocolMessage');
+  assert.equal(diagnostics.length,3);
+  assert.ok(diagnostics.some(e=>e.detail.endsWith('session update · future_kind')));
+  assert.ok(!JSON.stringify(events).includes('must not appear'));
 });
 
 test('ACP gate withholds all attachment bytes if the required capability or resumed session does not match', async t => {

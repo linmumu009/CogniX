@@ -3,7 +3,7 @@
 const {spawn} = require('node:child_process');
 const {createHash,randomUUID} = require('node:crypto');
 const {createDecoder} = require('../native/events.cjs');
-const {readProtocolLines} = require('./protocol-lines.cjs');
+const {readProtocolLines,unknownProtocolMessages} = require('./protocol-lines.cjs');
 const {stepDialogs} = require('./step-dialogs.cjs');
 
 const imageMimeTypes = new Set(['image/png','image/gif','image/jpeg','image/webp']);
@@ -29,6 +29,7 @@ function launchStepTurn(paths, request, cwd, emit, blocks, killTree) {
   const child = spawn(paths.executable,args,{cwd,env:paths.env,windowsHide:true,
     detached:process.platform !== 'win32',shell:false,stdio:['pipe','pipe','pipe']});
   let decode = createDecoder('stepcode');
+  const unknown = unknownProtocolMessages(emit,'stepcode-rpc');
   let terminal, deadline, killTimer, diagnostic = '', stopTimer, drained = false;
   let sessionId, controlImages = false, promptSent = false, accepted = false, settled = false, started = false;
   let stopping = false, aborted = false, announced = false, hasToolResult = false, toolFailure = '';
@@ -72,8 +73,8 @@ function launchStepTurn(paths, request, cwd, emit, blocks, killTree) {
     child.stdin.end();
     killTimer = setTimeout(() => killTree(child).catch(()=>{}),2000);
   }
-  function fail(reason) {
-    finish({type:'error',message:String(reason || 'Step Code RPC 运行失败。').slice(0,4096)});
+  function fail(message,reason) {
+    finish({type:'error',message:String(message || 'Step Code RPC 运行失败。').slice(0,4096),...(reason && {reason})});
   }
   function awaitResponse(command) {
     clearTimeout(deadline);
@@ -180,7 +181,7 @@ function launchStepTurn(paths, request, cwd, emit, blocks, killTree) {
       }
       return complete();
     }
-    if (event.id === 'clear') {
+    if (stopping && event.id === 'clear') {
       if (event.success && event.command === 'clear_queue') {
         for (const e of pending.values()) {
           const removed=e.mode === 'steer' ? event.data?.steering:event.data?.followUp;
@@ -190,12 +191,13 @@ function launchStepTurn(paths, request, cwd, emit, blocks, killTree) {
       } else finish({type:'cancelled'}); // Kill the tree without continuing a possibly uncleared queue.
       return;
     }
-    if (event.id === 'abort') {
+    if (stopping && event.id === 'abort') {
       if (event.success && event.command === 'abort') {aborted=true;complete();}
       else finish({type:'cancelled'});
       return;
     }
-    if (!['state','prompt','idle-check'].includes(event.id) || stopping) return;
+    if (stopping) return;
+    if (!['state','prompt','idle-check'].includes(event.id)) return unknown(undefined,'unexpected response');
     if (event.command !== (event.id === 'prompt' ? 'prompt':'get_state')) return fail('Step Code 返回了不匹配的命令回执。');
     if (!event.success) return fail(event.error);
     if (event.id === 'state' && !promptSent) {clearTimeout(deadline);submit(event.data);}
@@ -215,6 +217,7 @@ function launchStepTurn(paths, request, cwd, emit, blocks, killTree) {
   }
   function receive(line) {
     const event = JSON.parse(line);
+    if (!event || typeof event !== 'object' || Array.isArray(event)) return unknown(undefined,'frame');
     if (event?.type === 'response') return response(event);
     if (event?.type === 'extension_ui_request') return dialogs.receive(event);
     if (!promptSent) return;
@@ -232,7 +235,11 @@ function launchStepTurn(paths, request, cwd, emit, blocks, killTree) {
       if (event.type === 'message_end') {if (!userOpen) delivered(event.message);userOpen=false;}
       return;
     }
-    if (!['message_start','message_update','message_end','tool_execution_start','tool_execution_end'].includes(event.type)) return;
+    if (!['message_start','message_update','message_end','tool_execution_start','tool_execution_end'].includes(event.type)) {
+      if (!['agent_end','turn_start','turn_end','tool_execution_update','entry_appended','auto_compaction_start',
+        'auto_compaction_end','auto_retry_start','auto_retry_end','extension_error'].includes(event.type)) unknown(event.type);
+      return;
+    }
     for (const result of decode({type:'record',line})) {
       if (result.type === 'text') emit({type:'delta',text:result.text});
       else if (result.type === 'activity') emit({type:'status',text:result.text});
@@ -281,7 +288,7 @@ function launchStepTurn(paths, request, cwd, emit, blocks, killTree) {
     }
   }
   readProtocolLines(child.stdout,maxRecordBytes,receive,
-    error=>fail(error instanceof SyntaxError ? 'Step Code RPC 返回了无效的 JSON 事件。' : error.message),()=>Boolean(terminal));
+    error=>fail(error instanceof SyntaxError ? 'Step Code RPC 返回了无效的 JSON 事件。' : error.message,'invalidProtocolMessage'),()=>Boolean(terminal));
   child.stderr.setEncoding('utf8').on('data',s=>{diagnostic = (diagnostic+s).slice(-4096);});
   child.stdin.on('error',error=>{if (error.code !== 'EPIPE') fail(error.message);});
   child.once('error',error=>fail(error.message));

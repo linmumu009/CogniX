@@ -1,0 +1,110 @@
+'use strict';
+
+const fs = require('node:fs/promises');
+const modelCaps = require('../build/shared/model-capabilities.js');
+const {approvalVersionVerified,verifiedVersions,modes} = require('./approval-modes.cjs');
+const {effortDefaults,geminiEffortAlias} = require('./provider-runtime.cjs');
+const {checkAccountRoute,launchChatGPTTurn} = require('./chatgpt-turn.cjs');
+const {codexImageModels,readCodexModelSettings} = require('./codex-models.cjs');
+const {launchGeminiTurn} = require('./gemini-acp.cjs');
+const {launchQwenMediaTurn} = require('./qwen-media-turn.cjs');
+const {launchStepTurn} = require('./step-rpc.cjs');
+const {startExecTurn,killTree} = require('./harness-process.cjs');
+
+function startCodex(turn) {
+  const {paths,request,cwd,emit,imagePaths} = turn;
+  return paths.chatGPTAccount || paths.interactiveCodex
+    ? launchChatGPTTurn(paths,request,cwd,emit,imagePaths,killTree)
+    : startExecTurn(turn);
+}
+
+// A transport returns {closed, stop, control?}. Start receives the prepared
+// request with the exact native session ID when resuming. Stop waits for the
+// upstream transport to shut down its process tree before closed resolves.
+const adapters = {
+  codex:{
+    diskImages:true,
+    checkAccountRoute,
+    readModels:readCodexModelSettings,
+    nativeImages:({env}) => codexImageModels(env),
+    interactive:paths => Boolean(paths.interactiveCodex),
+    supportsApproval:paths => Boolean(paths.interactiveCodex),
+    async prepare(turn,version,verified) {
+      const {paths,request,provider,cwd,signal} = turn;
+      if (request.reasoningEffort && provider && provider.kind !== 'chatgpt' && version === '0.117.0') {
+        // In this version Codex gates the Responses reasoning object on a model catalog capability.
+        paths.env = {...paths.env,COGNIX_PROVIDER_EXPLICIT_EFFORT:'1'};
+      }
+      if (request.resetReasoningEffort === true && request.sessionId && !provider && !request.reasoningEffort &&
+          paths.interactiveCodex && modelCaps.supportsVersion('codex',version)) {
+        const native = await readCodexModelSettings(paths,cwd,signal);
+        const {inherited} = modelCaps.resolveReasoning('codex',{model:request.model,native,version});
+        if (inherited && modelCaps.available('codex',{reasoningLevels:[inherited]},undefined,{version}).includes(inherited))
+          paths.defaultReasoningEffort = inherited;
+      }
+      if (!paths.interactiveCodex) return;
+      paths.interactiveCodex = verified;
+      paths.codexVersion = version;
+      if (version !== verifiedVersions.codex) {
+        paths.browserTool = undefined;
+        if (request.browserTool)
+          throw new Error('当前 Codex 版本未通过内置标签工具验证。请切换到随包 Codex 0.117.0，或取消本轮标签授权。');
+      }
+    },
+    execArgs({paths,request}) {
+      const args = [];
+      if (request.researchMode) args.push('--web-search',request.researchMode);
+      if (paths.ephemeral) args.push('--ephemeral');
+      if (paths.contextWindow) args.push('--context-window',String(paths.contextWindow));
+      const effort = request.reasoningEffort || paths.defaultReasoningEffort;
+      if (effort) args.push('--reasoning-effort',effort);
+      return args;
+    },
+    start:startCodex,
+  },
+  gemini:{
+    prepare({request}) {
+      if (request.reasoningEffort) request.model = geminiEffortAlias(request.model,request.reasoningEffort);
+    },
+    start(turn) {
+      const {paths,request,cwd,emit,blocks} = turn;
+      return blocks.length ? launchGeminiTurn(paths,request,cwd,emit,blocks,killTree) : startExecTurn(turn);
+    },
+  },
+  qwen:{
+    prepare({request,paths,cleanup}) {
+      if (!request.reasoningEffort) return;
+      const defaults = effortDefaults(paths,request.reasoningEffort);
+      cleanup.push(() => fs.rm(defaults.file,{force:true}));
+      paths.env = defaults.env;
+    },
+    decodeOptions({prompt}) {return {goalCommand:/^\/goal(?:\s|$)/.test(prompt.trim())};},
+    start(turn) {
+      const {paths,request,cwd,emit,blocks} = turn;
+      return blocks.length ? launchQwenMediaTurn(paths,request,cwd,emit,blocks,killTree) : startExecTurn(turn);
+    },
+  },
+  stepcode:{
+    interactive:paths => Boolean(paths.interactiveStep),
+    prepare({paths,emit,provider,signal},_version,verified) {
+      if (!paths.interactiveStep) return;
+      paths.interactiveStep = verified;
+      paths.stepModelImages = modelCaps.normalize(provider?.modelInfo).imageInput !== false;
+      if (!verified && !signal.aborted) emit({type:'capabilities',nativeQueue:false,steer:false});
+    },
+    execArgs({request}) {return request.reasoningEffort ? ['--reasoning-effort',request.reasoningEffort] : [];},
+    start(turn) {
+      const {paths,request,cwd,emit,blocks} = turn;
+      return blocks.length || paths.interactiveStep ? launchStepTurn(paths,request,cwd,emit,blocks,killTree) : startExecTurn(turn);
+    },
+  },
+};
+
+function runtimeCapabilities(id,available,version,paths) {
+  const nativeImages = adapters[id].nativeImages?.(paths);
+  return {versionVerified:available && version === verifiedVersions[id],
+    ...(nativeImages && {imageModels:nativeImages}),
+    ...(available && approvalVersionVerified(id,version) && {approvalModes:modes[id]})};
+}
+
+module.exports = {adapters,runtimeCapabilities};

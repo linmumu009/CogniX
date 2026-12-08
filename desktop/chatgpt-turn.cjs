@@ -1,7 +1,7 @@
 'use strict';
 
 const {spawn} = require('node:child_process');
-const readline = require('node:readline');
+const {readProtocolLines,unknownProtocolMessages} = require('./protocol-lines.cjs');
 const {version} = require('../package.json');
 const {trackSteps} = require('./codex-steps.cjs');
 const {createInteractions} = require('./codex-interaction.cjs');
@@ -11,6 +11,11 @@ const {pageTool,readBrowserTool} = require('./research-browser-tool.cjs');
 const providerName = 'openai_chatgpt_plan';
 const apiBase = 'https://api.openai.com/v1';
 const validSession = value => typeof value === 'string' && /^[a-zA-Z0-9][a-zA-Z0-9_-]{0,199}$/.test(value);
+const turnNotifications = new Set(['turn/started','turn/completed','turn/diff/updated','turn/plan/updated','thread/status/changed',
+  'thread/name/updated','thread/tokenUsage/updated','thread/compacted','item/started','item/completed','item/agentMessage/delta',
+  'item/plan/delta','item/commandExecution/outputDelta','item/commandExecution/terminalInteraction','item/fileChange/outputDelta',
+  'item/mcpToolCall/progress','item/reasoning/summaryTextDelta','item/reasoning/summaryPartAdded','item/reasoning/textDelta',
+  'item/autoApprovalReview/started','item/autoApprovalReview/completed','serverRequest/resolved','model/rerouted','hook/started','hook/completed','error']);
 
 function checkAccountRoute(request, provider) {
   if (request.harness !== 'codex' || provider.protocol !== 'openai-responses' ||
@@ -39,7 +44,7 @@ function launchChatGPTTurn(paths, request, cwd, emit, imagePaths, killTree) {
   let textReceived = false;
   let lastMessage;
   let terminal;
-  let acknowledgementTimer;
+  let acknowledgementTimer, acknowledgementId;
   let killTimer;
   let diagnostic = '';
   const streamed = new Set();
@@ -55,9 +60,9 @@ function launchChatGPTTurn(paths, request, cwd, emit, imagePaths, killTree) {
     if (confirm) return new Promise((resolve,reject) => child.stdin.write(line,error => error ? reject(error) : resolve()));
     child.stdin.write(line);
   }
-  const interactions = createInteractions({emit,send,privacy:paths.privacy});
+  const unknown = unknownProtocolMessages(emit,'codex-app-server');
+  const interactions = createInteractions({emit,send,privacy:paths.privacy,onUnknown:unknown});
   const updateSteps = trackSteps(emit);
-  const lines = readline.createInterface({input:child.stdout, crlfDelay:Infinity});
 
   function closeControls() {
     interactions.close();
@@ -72,8 +77,8 @@ function launchChatGPTTurn(paths, request, cwd, emit, imagePaths, killTree) {
     child.stdin.end();
     killTimer = setTimeout(() => killTree(child).catch(() => {}), 1500);
   }
-  function fail(message) {
-    finish({type:'error', message:String(message || 'Codex app-server 返回错误。').slice(0,4096)});
+  function fail(message,reason) {
+    finish({type:'error',message:String(message || 'Codex app-server 返回错误。').slice(0,4096),...(reason && {reason})});
   }
   function assistantText(itemId,text) {
     const separator = textReceived && lastMessage !== itemId ? '\n\n' : '';
@@ -82,6 +87,7 @@ function launchChatGPTTurn(paths, request, cwd, emit, imagePaths, killTree) {
   }
   function call(id, method, params) {
     clearTimeout(acknowledgementTimer);
+    acknowledgementId = id;
     acknowledgementTimer = setTimeout(() => fail('等待 Codex 确认 ' + method + ' 超时。'), 60000);
     send({id,method,params});
   }
@@ -108,6 +114,7 @@ function launchChatGPTTurn(paths, request, cwd, emit, imagePaths, killTree) {
     });
   }
   function handle(message) {
+    if (!message || typeof message !== 'object' || Array.isArray(message)) return unknown(undefined,'frame');
     if (message.method && message.id != null) {
       const p = message.params;
       if (message.method === 'item/tool/call' && p?.tool === pageTool.name) {
@@ -126,9 +133,12 @@ function launchChatGPTTurn(paths, request, cwd, emit, imagePaths, killTree) {
           controls.delete(message.id);
           if (message.error || message.result?.turnId !== turnId) call.reject(new Error('Codex 未接受这次引导。'));
           else call.resolve();
-        }
+        } else unknown(undefined,'unexpected response');
         return;
       }
+      if (message.id !== acknowledgementId) return unknown(undefined,'unexpected response');
+      acknowledgementId = undefined;
+      clearTimeout(acknowledgementTimer);
       if (message.error) return fail(message.error.message);
       if (message.id === 1) {
         send({method:'initialized'});
@@ -178,6 +188,7 @@ function launchChatGPTTurn(paths, request, cwd, emit, imagePaths, killTree) {
     if (!turnRequested || params?.threadId !== threadId) return;
     const current = params.turnId || params.turn?.id;
     if (turnId && current && current !== turnId) return;
+    if (!turnNotifications.has(method)) return unknown(method,'notification');
     const item = params.item;
     if (method === 'item/started' || method === 'item/completed') {
       const event = researchEvent(item,method === 'item/completed' ? 'done' : 'running');
@@ -226,10 +237,8 @@ function launchChatGPTTurn(paths, request, cwd, emit, imagePaths, killTree) {
         {type:'error',reason:'emptyReply',message:'Codex 已结束，未返回助手文本。'});
     }
   }
-  lines.on('line', line => {
-    if (!line || terminal) return;
-    try { handle(JSON.parse(line)); } catch { fail('无法解析 Codex app-server 事件。'); }
-  });
+  readProtocolLines(child.stdout,72*1024*1024,line => handle(JSON.parse(line)),error =>
+    fail(error instanceof SyntaxError ? '无法解析 Codex app-server 事件。' : error.message,'invalidProtocolMessage'),() => Boolean(terminal));
   child.stderr.setEncoding('utf8');
   child.stderr.on('data', value => { diagnostic = (diagnostic + value).slice(-4096); });
   child.stdin.on('error', error => { if (error.code !== 'EPIPE') fail(error.message); });

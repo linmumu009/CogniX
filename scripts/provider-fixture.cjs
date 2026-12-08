@@ -48,6 +48,7 @@ async function startProviderFixture(protocol = 'openai-responses', apiVersion = 
       const tool = toolCall?.(input);
       function stream() {res.writeHead(200, {'content-type':'text/event-stream'});}
       function send(type,fields) {res.write('event: '+type+'\ndata: '+JSON.stringify({type,...fields})+'\n\n');}
+      if (protocol !== 'openai-responses' && typeof gateFirstMessage === 'function') await gateFirstMessage(undefined,count);
       if (protocol === 'gemini') {
         stream();
         const part = tool ? {functionCall:{name:tool.name,args:tool.args}} : {text};
@@ -56,7 +57,7 @@ async function startProviderFixture(protocol = 'openai-responses', apiVersion = 
         return;
       }
       if (protocol === 'openai-chat') {
-        if (count === 1 && gateFirstMessage) await gateFirstMessage;
+        if (count === 1 && gateFirstMessage && typeof gateFirstMessage !== 'function') await gateFirstMessage;
         stream();
         const chunk = (delta,finish_reason) => res.write('data: '+JSON.stringify({id:'chat1',object:'chat.completion.chunk',
           created:Math.floor(Date.now()/1000),model,choices:[{index:0,delta,finish_reason}]})+'\n\n');

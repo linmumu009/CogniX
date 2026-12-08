@@ -77,8 +77,15 @@ function researchEvent(item, status) {
   return record;
 }
 
+const eventTypes = {
+  codex:new Set(['thread.started','turn.started','turn.completed','turn.failed','item.started','item.updated','item.completed','error']),
+  gemini:new Set(['init','message','tool_use','tool_result','error','result']),
+  qwen:new Set(['system','stream_event','assistant','user','result','control_request','control_response','keep_alive']),
+  stepcode:new Set(['session','message_start','message_update','message_end','tool_execution_start','tool_execution_end']),
+};
+
 // Consume exactly one provider turn. Only normalized display events cross the renderer boundary.
-function createDecoder(harness,{goalCommand = false} = {}) {
+function createDecoder(harness,{goalCommand = false,onUnknown} = {}) {
   let receivedText = false;
   let lastSession;
   let messageHasDeltas = false;
@@ -100,12 +107,13 @@ function createDecoder(harness,{goalCommand = false} = {}) {
         return [{type:'text',text:lastGoalSummary},{type:'done'}];
       }
       if (!problem && !receivedText) return [{type:'done', emptyText:true}];
-      return problem ? [{ type: 'error', text: problem }] : [{ type: 'done' }];
+      return problem ? [{type:'error',text:problem,...(malformed && !providerError && frame.type!=='error' && {reason:'invalidProtocolMessage'})}] : [{type:'done'}];
     }
-    if (frame?.type !== 'record') return [];
+    if (frame?.type !== 'record') {onUnknown?.(frame?.type,'bridge frame');return [];}
     let event;
     try { event = JSON.parse(frame.line); } catch { malformed = true; return []; }
-    if (!event || typeof event !== 'object') { malformed = true; return []; }
+    if (!event || typeof event !== 'object' || Array.isArray(event)) {malformed = true;return [];}
+    if (!eventTypes[harness]?.has(event.type)) {onUnknown?.(event.type);return [];}
 
     const output = [];
     function session(id) {

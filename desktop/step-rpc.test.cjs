@@ -57,6 +57,8 @@ test('Step keeps tool timeline and file changes across automatic retry and waits
     if (req.type === 'get_state') return reply(req,{model:{input:['image','text']},sessionId:'rpc-session'});
     if (req.type !== 'prompt' || req.images[0].data !== 'ZmFrZQ==') throw new Error('Missing image');
     send({type:'agent_start'});
+    send({type:'future_step_event',payload:{secret:'not forwarded'}});
+    send({type:'future_step_event',payload:{secret:'not forwarded'}});
     send({type:'message_end',message:{role:'assistant',stopReason:'error',errorMessage:'transient'}});
     send({type:'agent_end',willRetry:true});
     send({type:'auto_retry_start'});
@@ -71,7 +73,11 @@ test('Step keeps tool timeline and file changes across automatic retry and waits
   `);
   assert.equal(events.at(-1).type,'done');
   assert.deepEqual(events.filter(e=>e.type==='delta').map(e=>e.text),['Line\u2028break']);
-  assert.deepEqual(events.filter(e=>e.type==='step').map(e=>e.status),['running','done']);
+  assert.deepEqual(events.filter(e=>e.type==='step' && e.kind==='tool').map(e=>e.status),['running','done']);
+  const diagnostics = events.filter(e=>e.reason==='unknownProtocolMessage');
+  assert.equal(diagnostics.length,1);
+  assert.match(diagnostics[0].detail,/stepcode-rpc · event · future_step_event/);
+  assert.ok(!JSON.stringify(events).includes('not forwarded'));
   assert.ok(events.some(e=>e.type==='fileChange' && e.path==='note.txt'));
   assert.equal(events.filter(e=>e.type==='session')[0].sessionId,'rpc-session');
 });

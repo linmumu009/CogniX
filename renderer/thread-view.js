@@ -6,14 +6,19 @@ window.CognixThreadView = (() => {
   const bottom = document.getElementById('threadBottom');
   const saved = new Map();
   const bottomGap = 28;
+  const pageSize = 48;
+  const searchSize = 16;
+  const overlap = 8;
   let visibleChat, following = true, measuredTop = 0, source, paintedSource, sourceTimer;
+  let transcript, readingAnchor;
 
   function row(id) {
     return id && document.getElementById('message-'+id);
   }
 
   function nearBottom() {
-    return thread.scrollHeight - thread.clientHeight - thread.scrollTop <= bottomGap;
+    return (!transcript || transcript.end === transcript.path.length) &&
+      thread.scrollHeight - thread.clientHeight - thread.scrollTop <= bottomGap;
   }
 
   function capture() {
@@ -28,16 +33,25 @@ window.CognixThreadView = (() => {
       if (items[middle].getBoundingClientRect().bottom <= edge) first = middle+1;
       else end = middle;
     }
-    const candidate = items[first]?.dataset.id ? items[first] : items[first]?.nextElementSibling;
-    return candidate ? {top,id:candidate.dataset.id,offset:candidate.getBoundingClientRect().top - edge} : {top};
+    while (first < items.length && !items[first].dataset.id) first++;
+    const candidate = items[first];
+    return candidate?.dataset.id ? {top,id:candidate.dataset.id,index:transcript?.indexes.get(candidate.dataset.id),
+      offset:candidate.getBoundingClientRect().top - edge} : {top};
   }
 
   function syncButton() {
     if (thread.clientHeight === 0) return;
     measuredTop = thread.scrollTop;
-    following = nearBottom();
+    readingAnchor = capture();
+    following = Boolean(readingAnchor?.tail);
     if (following && bottom === document.activeElement) thread.focus({preventScroll:true});
     bottom.hidden = following;
+  }
+
+  function align(position) {
+    const target = row(position.id) || row(transcript?.path[position.index]?.id);
+    thread.scrollTop = target ? thread.scrollTop + target.getBoundingClientRect().top -
+      thread.getBoundingClientRect().top - position.offset : position.top;
   }
 
   function restore(chatId,position,forceTail = false) {
@@ -48,13 +62,62 @@ window.CognixThreadView = (() => {
     }
     if (thread.clientHeight === 0) return;
     if (forceTail || !position || position.tail) thread.scrollTop = thread.scrollHeight;
-    else {
-      const anchor = row(position.id);
-      thread.scrollTop = anchor ? thread.scrollTop + anchor.getBoundingClientRect().top -
-        thread.getBoundingClientRect().top - position.offset : position.top;
-    }
+    else align(position);
     syncButton();
     paintSource();
+  }
+
+  function mount(start,size = pageSize) {
+    const {path,draw} = transcript;
+    const maxStart = Math.max(0,path.length-size);
+    transcript.start = Math.max(0,Math.min(maxStart,start));
+    transcript.end = Math.min(path.length,transcript.start+size);
+    const {end} = transcript;
+    const previous = transcript.start;
+    const newer = path.length-end;
+    const pageButton = (label,direction,index,nextStart) => {
+      const control = button(label,'thread-history-page',() => {
+        mount(nextStart);
+        focusRow(path[index].id,{center:true});
+      });
+      control.dataset.direction = direction;
+      control.prepend(CognixIcon(direction==='older' ? 'arrow-up' : 'arrow-down'));
+      return control;
+    };
+    // Release observers for the previous segment before starting the next one.
+    messages.replaceChildren();
+    const content = draw(previous,end);
+    if (previous) content.prepend(pageButton(
+      uiText('较早消息 · 还有 {count} 条','Earlier messages · {count} more',{count:previous}),'older',previous-1,previous-pageSize+overlap));
+    if (newer) content.append(pageButton(
+      uiText('较新消息 · 还有 {count} 条','Newer messages · {count} more',{count:newer}),'newer',end,end-overlap));
+    messages.replaceChildren(content);
+    paintSource();
+  }
+
+  function renderTranscript(chatId,path,draw,position,forceTail) {
+    const previous = transcript;
+    const target = chatId === visibleChat ? position : saved.get(chatId);
+    const indexes = new Map(path.map((message,index) => [message.id,index]));
+    const index = indexes.get(target?.id) ?? target?.index;
+    transcript = {chatId,path,draw,indexes,start:0,end:0};
+    let start = path.length-pageSize;
+    if (!forceTail && !target?.tail && index !== undefined) {
+      const inPrevious = previous?.chatId === chatId && index >= previous.start && index < previous.end;
+      start = inPrevious ? previous.start : index-overlap;
+    }
+    mount(start);
+  }
+
+  function hasMessage(id) {return transcript?.indexes.has(id) || false;}
+  function ensureRow(id,{search = false} = {}) {
+    const found = row(id);
+    if (found) return found;
+    const index = transcript?.indexes.get(id);
+    if (index === undefined) return null;
+    if (search && transcript.path.length > pageSize) mount(index-4,searchSize);
+    else mount(index-overlap);
+    return row(id);
   }
 
   function paintSource() {
@@ -66,7 +129,7 @@ window.CognixThreadView = (() => {
   }
 
   function focusRow(id,{sourceChat,center = false} = {}) {
-    const target = row(id);
+    const target = ensureRow(id);
     if (!target || thread.clientHeight === 0) return;
     target.focus({preventScroll:true});
     if (center) {
@@ -81,9 +144,11 @@ window.CognixThreadView = (() => {
       sourceTimer = setTimeout(() => {source = null;paintSource();},5000);
     }
     syncButton();
+    return target;
   }
 
   function jumpToBottom() {
+    if (transcript && transcript.end !== transcript.path.length) mount(transcript.path.length-pageSize);
     thread.scrollTop = thread.scrollHeight;
     thread.focus({preventScroll:true});
     syncButton();
@@ -97,13 +162,15 @@ window.CognixThreadView = (() => {
     event.preventDefault();
     jumpToBottom();
   });
-  // Composer resizing and late embedded content should keep an already-following view at the end.
+  // Preserve the visible message when an image or panel changes the geometry above it.
   const resize = new ResizeObserver(() => {
     if (thread.clientHeight === 0) return;
     const limit = Math.max(0,thread.scrollHeight - thread.clientHeight);
     // A wheel or keyboard scroll can have changed scrollTop before its event arrives.
-    if (following && Math.abs(thread.scrollTop - Math.min(measuredTop,limit)) < 1)
-      thread.scrollTop = limit;
+    if (Math.abs(thread.scrollTop - Math.min(measuredTop,limit)) < 1) {
+      if (following) thread.scrollTop = limit;
+      else if (readingAnchor?.id) align(readingAnchor);
+    }
     syncButton();
   });
   resize.observe(thread);
@@ -124,5 +191,5 @@ window.CognixThreadView = (() => {
     return day;
   }
 
-  return {capture,restore,focusRow,appendDate};
+  return {capture,restore,focusRow,appendDate,renderTranscript,hasMessage,ensureRow};
 })();

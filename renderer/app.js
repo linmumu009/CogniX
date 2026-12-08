@@ -306,20 +306,25 @@ function announceReply(reply) {
 }
 function readLatestReply() {
   const reply = conversationPath(selected()).findLast(m => m.role === 'assistant');
-  const row = reply && document.getElementById('message-'+reply.id);
-  if (!row) {
+  if (!reply) {
     notice(uiText('当前对话还没有回复。','There are no replies in this conversation yet.'));
     $('prompt').focus();return;
   }
   CognixThreadView.focusRow(reply.id);
 }
-function renderMessages() {
+function renderMessages(reading,followThread) {
   const bookmark = rememberMessageFocus();
-  const chat = selected(), box = $('messages'); box.replaceChildren();
+  const chat = selected();
   const path = conversationPath(chat);
+  CognixThreadView.renderTranscript(chat.id,path,(start,end) => drawMessages(chat,path,start,end),reading,followThread);
+  restoreMessageFocus(bookmark);
+}
+function drawMessages(chat,path,start,end) {
+  const box = document.createDocumentFragment();
   window.CognixAnswerResults.sync(chat,path);
   let day;
-  for (const [i,m] of path.entries()) {
+  for (let i=start;i<end;i++) {
+    const m = path[i];
     const next = path[i+1];
     const at = m.startedAt ?? (m.role === 'user' && next?.parentId === m.id ? next.startedAt : undefined);
     day = CognixThreadView.appendDate(box,at,day);
@@ -336,7 +341,7 @@ function renderMessages() {
       body.append(bubble);
       if (!m.inherited) {
         const actions = element('div','message-actions');
-        const imageReply = path.find(reply => reply.parentId === m.id && window.CognixMediaImages?.isResult(reply));
+        const imageReply = next?.parentId === m.id && window.CognixMediaImages?.isResult(next) ? next : null;
         actions.append(messageAction(uiText('编辑消息'),() => imageReply ? window.CognixMediaImages.retry(chat,imageReply) : reviseTurn(chat,m),'edit'));
         addVersionControls(actions,chat,m);
         body.append(actions);
@@ -360,7 +365,7 @@ function renderMessages() {
     }
     box.append(row);
   }
-  restoreMessageFocus(bookmark);
+  return box;
 }
 function messageAction(label,action,icon) {
   const control = button(label,'message-action',action);
@@ -390,8 +395,7 @@ function addVersionControls(actions,chat,message) {
     const id = versions[index+offset].id;
     selectVersion(chat,id);
     render();
-    const row = document.getElementById('message-'+id);
-    CognixThreadView.focusRow(id);
+    const row = CognixThreadView.focusRow(id);
     const buttons = row?.querySelectorAll('.version-controls button');
     const focus = buttons?.[offset > 0 ? 1 : 0];
     (focus?.disabled ? buttons[1-(offset > 0 ? 1 : 0)] : focus)?.focus({preventScroll:true});
@@ -558,7 +562,7 @@ function render({followThread = false} = {}) {
   $('branchContext').hidden = !pendingContext;
   if (pendingContext) $('branchContext').textContent = '查看将发给 '+p.name+' 的对话节选';
   window.CognixChatActions.renderSideChat(c);
-  renderMessages();renderFiles();syncSend();
+  renderMessages(reading,followThread);renderFiles();syncSend();
   CognixThreadView.restore(c.id,reading,followThread);
   window.CognixChatSearch.sync();
   window.CognixFirstConnection?.sync();

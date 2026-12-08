@@ -237,7 +237,7 @@
     $('main').style.removeProperty('--preview-width');
     for (const content of [$('thread'),canvas.querySelector('.compose-area')]) content.inert = false;
     if (!restoreFocus) return;
-    const row = document.getElementById('message-' + messageId);
+    const row = CognixThreadView.ensureRow(messageId);
     const replacement = [...(row?.querySelectorAll('[data-answer-anchor],[data-artifact-id]') || [])]
       .find(node => opener?.dataset.answerAnchor ? node.dataset.answerAnchor === opener.dataset.answerAnchor
         : opener?.dataset.artifactId && node.dataset.artifactId === opener.dataset.artifactId);

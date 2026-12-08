@@ -304,7 +304,7 @@
   function show(number, navigate, scroll) {
     const f = finder, chat = selected();
     let hit = locate(f.index,number,f.query);
-    if (hit && !document.getElementById('message-'+hit.message.id)) {
+    if (hit && !CognixThreadView.hasMessage(hit.message.id)) {
       if (navigate && !activeIn(chat.id)) {
         f.switching = true;
         try {selectVersion(chat,hit.message.id); render(); save(true);}
@@ -314,6 +314,7 @@
         f.feedback.textContent = activeIn(chat.id) ? uiText('生成结束后可打开其他版本。') : '';
       }
     }
+    if (hit && navigate) CognixThreadView.ensureRow(hit.message.id,{search:true});
     const sameMark = hit && f.mark?.isConnected && f.current?.message.id === hit.message.id &&
       f.current.offset === hit.offset && f.current.length === hit.length;
     if (!sameMark) clearMark();

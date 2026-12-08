@@ -15,6 +15,23 @@
 }
 .message {margin-block: 0 24px; min-width: 0; border-radius: 10px}
 .message:last-child {margin-bottom: 4px}
+.thread-history-page {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 34px;
+  margin: 0 auto 16px;
+  padding: 5px 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--control-radius);
+  color: var(--muted);
+  background: var(--surface);
+  font-size: var(--type-caption);
+}
+.thread-history-page[data-direction=newer] {margin: 8px auto 16px}
+.thread-history-page:hover {color: var(--ink); background: var(--work-hover)}
+.thread-history-page svg {width: 14px; height: 14px}
 .message.assistant + .message.user {margin-top: 34px}
 .message.assistant .message-label {
   flex-wrap: wrap;

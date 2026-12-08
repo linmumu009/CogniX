@@ -22,10 +22,12 @@ function renderModelButton(chat) {
   const modelName = connectionModelLabel(connection,chat.model) || uiText('默认模型','Default model');
   const providerName = connection?.name || chat.providerId;
   const missing = Boolean(chat.providerId && !connection);
-  const stale = connection && chat.providerRevision && connection.revision !== chat.providerRevision;
+  const signedOut = connection?.authState === 'signed-out';
+  const stale = connection && ((chat.providerRevision && connection.revision !== chat.providerRevision) ||
+    (chat.providerId && !connection.models.some(model => model.id === chat.model)));
   const disabled = connection?.models.some(model => model.id === chat.model && model.enabled === false);
   let effort='';
-  if (!missing && !stale && !disabled) {
+  if (!missing && !signedOut && !stale && !disabled) {
     const native=!chat.providerId && supportsNativeModelCatalog(chat.harness);
     if (native && api?.codexModelSettings && composerNativeCatalog?.key!==nativeCatalogKey(chat)) {
       const entry={key:nativeCatalogKey(chat)};
@@ -44,10 +46,11 @@ function renderModelButton(chat) {
   $('currentEffort').textContent = effort ? quickEffortLabel(effort) : '';
   let hint = '';
   if (missing) hint = uiText('供应商连接不可用','Provider connection unavailable');
+  else if (signedOut) hint = uiText('ChatGPT 账号已断开，请在模型设置中登录','ChatGPT account disconnected. Sign in from Model settings.');
   else if (disabled) hint = uiText('已停用，请重新选择模型','Disabled. Select a model again.');
   else if (stale) hint = uiText('连接或模型已更改，请重新选择模型','Connection or model changed. Select a model again.');
   const trigger = $('pickModel');
-  trigger.dataset.missing = String(missing);
+  trigger.dataset.missing = String(missing || signedOut);
   trigger.title = [providerName,modelName,$('currentEffort').textContent,hint].filter(Boolean).join(' · ');
   trigger.setAttribute('aria-label',uiText('模型','Model')+' · '+trigger.title);
   if ($('modal').open) $('modal').querySelector('.chat-model-picker')?.dispatchEvent(new Event('cognix:picker-sync'));

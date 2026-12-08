@@ -65,15 +65,18 @@ class ChatGPTAccounts {
     const accounts = data.accounts.map((row, index) => ({
       id:row.id, name:'ChatGPT · '+(row.email || '账号 '+(index + 1))+' · '+(row.workspace || '连接 '+(index + 1)),
       workspace:row.workspace, email:row.email, connected:Boolean(row.secret),
+      authMethod:'chatgpt', authState:row.secret ? 'connected' : 'signed-out',
+      catalogState:row.secret ? row.catalogState || 'ready' : 'unavailable',
       models:row.secret && Array.isArray(row.models) ? row.models : [],
-      revision:row.revision, kind:'chatgpt', protocol:'openai-responses',baseUrl:apiBase,
+      revision:row.revision, kind:'chatgpt', protocol:'openai-responses',baseUrl:apiBase,harnesses:['codex'],
     }));
     const active = accounts.some(row => row.id === data.active && row.connected)
       ? data.active : accounts.find(row => row.connected)?.id || null;
     return {active,accounts};
   }
 
-  list() { return this.serial(data => this.view(data)); }
+  // Read the committed snapshot without waiting for a model request in the write queue.
+  async list() { return this.view(await this.data()); }
 
   async publish(data) {
     await this.file.write(data);
@@ -82,6 +85,7 @@ class ChatGPTAccounts {
 
   async clearAuthorization(data,row) {
     delete row.secret;
+    delete row.catalogState;
     row.models = [];
     row.revision = randomUUID();
     if (data.active === row.id) data.active = data.accounts.find(item => item.secret)?.id || null;
@@ -92,7 +96,7 @@ class ChatGPTAccounts {
     if (this.attempt && (owner === undefined || owner === this.attempt.owner)) this.attempt.controller.abort();
   }
 
-  async signIn(id, owner) {
+  async signIn(id, owner, onPhase = () => {}) {
     if (this.attempt) throw new Error('已有账号正在登录，请先完成或取消。');
     const attempt = {id,owner,controller:new AbortController()};
     this.attempt = attempt;
@@ -124,7 +128,8 @@ class ChatGPTAccounts {
       for (let round = 0; ; round++) {
         if (prepared.signal.aborted) throw new Error('已取消登录。');
         try {
-          grant = await this.oauth.authorize({...prepared,onRegistration});
+          onPhase('browser');
+          grant = await this.oauth.authorize({...prepared,onRegistration,onCallback:() => onPhase('callback')});
           break;
         } catch (error) {
           if (round === 0 && error.code === 'exchange_grant' && prepared.registrationId) continue;
@@ -139,6 +144,7 @@ class ChatGPTAccounts {
           throw error;
         }
       }
+      onPhase('saving');
       const profile = await this.serial(async data => {
         if (attempt.controller.signal.aborted) throw new Error('已取消登录。');
         let row = id ? this.get(data, id) : data.accounts.find(item => item.clientId === grant.clientId);
@@ -151,12 +157,14 @@ class ChatGPTAccounts {
         this.protect(row, grant);
         if (!id && data.pendingRegistration === grant.clientId) delete data.pendingRegistration;
         row.models = [];
+        row.catalogState = 'unloaded';
         data.active = row.id;
         const welcome = !data.welcomed;
         data.welcomed = true;
         await this.publish(data);
         return {id:row.id,welcome};
       });
+      onPhase('saved');
       try { await this.refreshModels(profile.id); }
       catch (error) {
         if (error.code === 'reauth') throw error;
@@ -185,21 +193,30 @@ class ChatGPTAccounts {
   refreshModels(id) {
     return this.serial(async data => {
       const row = this.get(data,id);
-      let grant = await this.grant(data,row);
-      try {row.models = await this.oauth.models(grant);}
-      catch (error) {
-        if (error.code !== 'reauth' && error.code !== 'permission') throw error;
-        // This account's previous catalog no longer establishes access.
-        row.models = [];
-        await this.publish(data);
-        if (error.code === 'permission') throw error;
-        grant = await this.grant(data,row,true);
+      try {
+        let grant = await this.grant(data,row);
         try {row.models = await this.oauth.models(grant);}
-        catch (retryError) {
-          if (retryError.code === 'reauth') await this.clearAuthorization(data,row);
-          throw retryError;
+        catch (error) {
+          if (error.code !== 'reauth') throw error;
+          // A 401 invalidates the old catalog while a replacement token is requested.
+          row.models = [];
+          row.catalogState = 'unloaded';
+          await this.publish(data);
+          grant = await this.grant(data,row,true);
+          row.models = await this.oauth.models(grant);
         }
+      } catch (error) {
+        if (row.secret) {
+          if (error.code === 'reauth') await this.clearAuthorization(data,row);
+          else {
+            if (error.code === 'permission') row.models = [];
+            row.catalogState = 'error';
+            await this.publish(data);
+          }
+        }
+        throw error;
       }
+      row.catalogState = 'ready';
       await this.publish(data);
       return row.models;
     });

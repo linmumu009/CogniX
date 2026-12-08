@@ -1,6 +1,7 @@
 'use strict';
 const {openAdvancedModelPicker} = require('./model-picker-fixture.cjs');
 const installChatGPTFixture = require('./chatgpt-signin-fixture.cjs');
+const {startProviderFixture} = require('./provider-fixture.cjs');
 
 const assert = require('node:assert/strict');
 const fs = require('node:fs/promises');
@@ -17,6 +18,7 @@ async function verify() {
   const temp = await fs.realpath(os.tmpdir());
   const profile = await fs.mkdtemp(path.join(temp, 'cognix-chatgpt-'));
   const exe = process.env.COGNIX_REVIEW_EXE;
+  const gateway = await startProviderFixture();
   let app;
   try {
     await fs.writeFile(path.join(profile,'providers.json'), JSON.stringify([{id:'test-gateway', name:'测试网关',
@@ -24,9 +26,29 @@ async function verify() {
       encryptedKey:'', models:[{id:'gateway-model',name:'网关模型'}]}]));
     const codexHome = path.join(profile,'codex');
     await fs.mkdir(codexHome);
+    const launcher = path.join(exe ? path.dirname(exe) : root,exe ? 'resources' : 'build','harnesses','launchers','codex.cjs');
+    const shim = path.join(profile,'harnesses','codex');
+    await fs.mkdir(shim,{recursive:true});
+    await fs.writeFile(path.join(shim,'launch.cjs'), `
+      const assert = require('node:assert/strict');
+      const args = process.argv.slice(2);
+      const official = 'model_providers.openai_chatgpt_plan.base_url="https://api.openai.com/v1"';
+      const index = args.indexOf(official);
+      if (process.env.ACCESS_TOKEN === 'fixture-access') {
+        assert.ok(index > 0);
+        assert.deepEqual(args.slice(0,3),['app-server','--listen','stdio://']);
+        assert.ok(!args.some(arg => arg.includes('fixture-access')));
+        assert.equal(process.env.COGNIX_MODEL_API_KEY,undefined);
+        args[index] = 'model_providers.openai_chatgpt_plan.base_url=' + JSON.stringify(${JSON.stringify(gateway.baseUrl)});
+        process.env.ACCESS_TOKEN = ${JSON.stringify(gateway.apiKey)};
+      } else assert.equal(index,-1);
+      process.argv = [process.execPath,${JSON.stringify(launcher)},...args];
+      require(${JSON.stringify(launcher)});
+    `,'utf8');
     app = await _electron.launch({executablePath:exe || path.join(root, 'build/electron-45.6.0/electron.exe'),
       args:[...(exe ? [] : [root]), '--user-data-dir=' + profile],
-      env:{...process.env,CODEX_HOME:codexHome}, timeout:30000});
+      env:{...process.env,CODEX_HOME:codexHome,NO_PROXY:'127.0.0.1,localhost,::1',
+        HTTP_PROXY:'http://127.0.0.1:1',HTTPS_PROXY:'http://127.0.0.1:1'}, timeout:30000});
     const win = await app.firstWindow();
     const errors = [];
     win.on('pageerror', error => errors.push(error.message));
@@ -187,8 +209,31 @@ async function verify() {
       assert.ok(recovered.searchParams.get(field) && recovered.searchParams.get(field) !== originalAttempt.searchParams.get(field),field + ' must be fresh');
     }
     assert.ok(recovered.searchParams.get('ext_agent_host_id') === originalAttempt.searchParams.get('ext_agent_host_id'));
+    await app.evaluate(() => {
+      const gates = globalThis.cognixTestOAuthGates;
+      for (const name of ['exchange','catalog']) gates[name] = new Promise(resolve => {gates[name+'Done']=resolve;});
+      gates.failCatalog = true;
+    });
     await deliverCode(recovered,'fixture-fresh-code');
-    await expect(status).toContainText('登录成功');
+    await expect(status).toContainText('已收到浏览器回调');
+    await capture('10-callback-received');
+    await app.evaluate(() => globalThis.cognixTestOAuthGates.exchangeDone());
+    await expect(status).toContainText('登录凭证已保存，正在获取模型目录');
+    await capture('11-credentials-saved');
+    const during = await win.evaluate(() => window.cognix.providers.list());
+    assert.ok(during.some(row=>row.kind==='api' && row.authMethod==='api-key'));
+    assert.ok(during.some(row=>row.authState==='connected' && row.catalogState==='unloaded' && !row.models.length));
+    await app.evaluate(() => globalThis.cognixTestOAuthGates.catalogDone());
+    await expect(status).toContainText('模型目录获取失败');
+    await expect(button('重试加载模型目录')).toBeVisible();
+    await capture('12-catalog-retry');
+    await win.locator('#closeModal').click();
+    await showCatalog();
+    await expect(accountOptions).toHaveCount(0);
+    await closeCatalog();
+    await openAccountSettings();
+    await button('重试加载模型目录').click();
+    await expect(status).toContainText('模型目录已更新');
     await expect(modal).toContainText('fixture@example.test');
     await expect(modal).toContainText('当前账号 · 1 个模型');
     await capture('02-account-provider-connected');
@@ -218,7 +263,7 @@ async function verify() {
     await accountActions.click();
     await button('刷新模型').click();
     await expect(modal).toContainText('当前账号 · 2 个模型');
-    await accountPanel.getByRole('combobox').selectOption('account-b');
+    await accountPanel.getByRole('combobox').selectOption('gpt-5.4');
     const connected = await win.evaluate(() => window.cognix.chatgpt.list());
     const account = connected.accounts[0];
     assert.equal(account.connected, true);
@@ -230,7 +275,7 @@ async function verify() {
     assert.equal(selected.harness, 'codex');
     assert.equal(selected.providerId, account.id);
     assert.equal(selected.providerRevision, account.revision);
-    assert.equal(selected.model, 'account-b');
+    assert.equal(selected.model, 'gpt-5.4');
     await expect(win.locator('#currentModel')).toContainText('账号模型 B');
 
     await showCatalog();
@@ -238,6 +283,15 @@ async function verify() {
     await expect(accountOptions.filter({hasText:'账号模型 B'})).toHaveAttribute('aria-pressed','true');
     await capture('03-account-models-in-chat');
     await closeCatalog();
+    await win.locator('#prompt').fill('Verify the signed-in account route. Reply OK.');
+    await win.locator('#send').click();
+    const reply = win.locator('#messages .assistant').last();
+    await expect(reply).toHaveAttribute('data-state',/^(done|error)$/,{timeout:45000});
+    assert.equal(await reply.getAttribute('data-state'),'done',await reply.locator('.message-state').innerText());
+    await expect(reply).toContainText('COGNIX-OK-1');
+    assert.equal(gateway.requests.length,1);
+    assert.equal(gateway.requests[0].model,'gpt-5.4');
+    await capture('13-account-conversation');
     const opened = app.waitForEvent('window');
     await win.evaluate(() => window.cognix.desktop.action({type:'quick'}));
     const quick = await opened;
@@ -276,13 +330,26 @@ async function verify() {
     await expect(quickModels).toBeVisible();
     await expect(quickAccount).toHaveCount(0);
     await expect(quickModels.locator('[data-provider="test-gateway"]')).toBeVisible();
-    assert.equal((await draft()).providerId,account.id);
+    const history=await draft();
+    assert.equal(history.providerId,account.id);
+    assert.equal(history.providerRevision,account.revision);
+    assert.equal(history.model,'gpt-5.4');
+    assert.ok(history.messages.some(row=>row.role==='assistant' && row.text.includes('COGNIX-OK-1')));
+    const disconnectedProviders=await win.evaluate(() => window.cognix.providers.list());
+    assert.equal(disconnectedProviders.find(row=>row.id==='test-gateway').revision,'original-route');
+    assert.equal(disconnectedProviders.find(row=>row.id===account.id).authState,'signed-out');
+    await closeCatalog();
+    await win.locator('#prompt').fill('This account is disconnected.');
+    await win.locator('#send').click();
+    await expect(win.locator('#notice')).toContainText('ChatGPT 账号已断开');
+    assert.equal(gateway.requests.length,1);
     const stats = await app.evaluate(() => globalThis.cognixTestOAuthStats);
-    assert.deepEqual(stats,{exchanges:4,identities:2,catalogs:3,revocations:1});
+    assert.deepEqual(stats,{exchanges:4,identities:2,catalogs:4,revocations:1});
     assert.deepEqual(errors, []);
-    console.log('PASS: Windows Electron sign-in with loopback, PKCE, token exchange rejection and fresh authorization recovery, signed OIDC identity, account storage, model discovery, chat model selection, reauthorization and disconnect.');
+    console.log('PASS: loopback PKCE and identity, separate callback and credential-save status, catalog failure and retry, real Codex turn, reauthorization, disconnect and preserved API route/history.');
   } finally {
     if (app) await app.close().catch(() => {});
+    await gateway.close();
     const target = await fs.realpath(profile);
     if (path.dirname(target) === temp && path.basename(target).startsWith('cognix-chatgpt-'))
       await fs.rm(target, {recursive:true, force:true, maxRetries:5, retryDelay:200});

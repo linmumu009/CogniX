@@ -1165,6 +1165,10 @@ async function startTurn(c,{text,attachments,previousId,retryQuestion,replay = f
   if (retryQuestion && attachments.length !== supplied.length) retryQuestion = null;
   if (!api) {onError('请在 CogniX 桌面应用中运行本机智能体。');return;}
   const connection = chatConnection(c.providerId);
+  if (connection?.authState === 'signed-out') {
+    onError(uiText('ChatGPT 账号已断开，请在模型设置中登录或选择其他模型。',
+      'The ChatGPT account is disconnected. Sign in from Model settings or choose another model.'));return;
+  }
   if (c.providerId && connection?.models.some(item => item.id === c.model && item.enabled === false)) {
     onError(uiText('当前模型已停用，请点击模型选择器重新选择。','The current model is disabled. Open the model picker to select another model.'));return;
   }

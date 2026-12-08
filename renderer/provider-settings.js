@@ -18,8 +18,8 @@ function refreshProviderConnections() {
 
 function compatibleConnections(harness) {
   const protocols = connectionCatalog.compatibility[harness] || [];
-  return connectionCatalog.providers.filter(row => row.kind === 'chatgpt'
-    ? harness === 'codex' : (row.harnesses ? row.harnesses.includes(harness) : protocols.includes(row.protocol)));
+  return connectionCatalog.providers.filter(row => row.authState !== 'signed-out' &&
+    (row.harnesses ? row.harnesses.includes(harness) : protocols.includes(row.protocol)));
 }
 
 function chatConnection(id) {
@@ -27,7 +27,7 @@ function chatConnection(id) {
 }
 
 function enabledModels(row) {
-  return (row?.models || []).filter(model => model.enabled !== false);
+  return row?.authState === 'signed-out' ? [] : (row?.models || []).filter(model => model.enabled !== false);
 }
 
 function availableModelDefaults(choice) {

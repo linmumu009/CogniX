@@ -209,11 +209,47 @@ test('disconnected legacy records do not expose cached models and a new grant fe
   assert.equal((await store.signIn(id)).catalogError,'offline');
   const account=(await store.list()).accounts[0];
   assert.equal(account.connected,true);
+  assert.equal(account.authState,'connected');
+  assert.equal(account.catalogState,'error');
   assert.deepEqual(account.models,[]);
   await assert.rejects(store.resolve(id,'test-model'),/刷新账号模型/);
   oauth.models=async () => [{id:'updated'}];
   await store.refreshModels(id);
   assert.equal((await store.resolve(id,'updated')).model,'updated');
+});
+
+test('login publishes saved credentials before catalog I/O and retries a persistent catalog error',async t => {
+  const {store,oauth,storage,filename}=await setup(t);
+  const authorize=oauth.authorize;
+  oauth.authorize=input => {input.onCallback();return authorize(input);};
+  let started, finish;
+  const fetching=new Promise(resolve=>{started=resolve;});
+  const catalog=new Promise(resolve=>{finish=resolve;});
+  oauth.models=async () => {started();await catalog;throw new Error('Catalog offline');};
+  const phases=[];
+  const signIn=store.signIn(undefined,'main',phase=>phases.push(phase));
+  await fetching;
+  try {
+    assert.deepEqual(phases,['browser','callback','saving','saved']);
+    const list=await store.list();
+    assert.equal(list.accounts[0].authState,'connected');
+    assert.equal(list.accounts[0].catalogState,'unloaded');
+    assert.deepEqual(list.accounts[0].models,[]);
+    assert.doesNotMatch(JSON.stringify(list),/opaque-test/);
+  } finally {finish();}
+  const {id,catalogError}=await signIn;
+  assert.equal(catalogError,'Catalog offline');
+  const restarted=new ChatGPTAccounts(filename,storage,oauth);
+  assert.equal((await restarted.list()).accounts[0].catalogState,'error');
+  oauth.models=async () => [{id:'restored'}];
+  await restarted.refreshModels(id);
+  assert.equal((await restarted.list()).accounts[0].catalogState,'ready');
+  assert.equal((await restarted.resolve(id,'restored')).model,'restored');
+  await restarted.disconnect(id);
+  const signedOut=(await restarted.list()).accounts[0];
+  assert.equal(signedOut.authState,'signed-out');
+  assert.equal(signedOut.catalogState,'unavailable');
+  assert.deepEqual(signedOut.models,[]);
 });
 
 test('only the initiating window can cancel sign-in; disconnecting another account preserves it', async t => {

@@ -598,9 +598,10 @@ function installHandlers() {
   handle('providers:info', () => ({templates:providerTemplates, protocols, compatibility:supportedProtocols}));
   const compatibleHarnesses = row => Object.keys(supportedProtocols).filter(id => supportsConnection(id,row));
   handle('providers:list', async () => {
-    const [local, accounts] = await Promise.all([providers.list(), chatgpt.list()]);
-    return [...local.map(row => ({...row,harnesses:compatibleHarnesses(row)})),
-      ...accounts.accounts.filter(item => item.connected).map(row => ({...row,harnesses:['codex']}))];
+    const [local, {accounts,active}] = await Promise.all([providers.list(), chatgpt.list()]);
+    return [...local.map(row => ({...row,kind:'api',authMethod:'api-key',authState:row.hasKey ? 'key-saved' : 'no-key',
+      catalogState:'ready',harnesses:compatibleHarnesses(row)})),
+      ...accounts.map(row => ({...row,active:row.id === active}))];
   });
   handle('providers:preview', (url, protocol, model) => {
     const endpoints = providerEndpoints(url, protocol, model);
@@ -621,7 +622,9 @@ function installHandlers() {
     () => providers.discover(draft,id)));
   handle('providers:test', selection => maintenance.track('model',selection,() => testModel(selection)));
   handle('chatgpt:list', () => chatgpt.list());
-  withWindow('chatgpt:signin', (entry,id) => chatgpt.signIn(id,entry.id));
+  withWindow('chatgpt:signin', (entry,id) => chatgpt.signIn(id,entry.id,phase => {
+    if (!entry.win.isDestroyed()) entry.win.webContents.send('chatgpt:signin-phase',phase);
+  }));
   withWindow('chatgpt:cancel', entry => chatgpt.cancel(entry.id));
   handle('chatgpt:select', id => chatgpt.select(id));
   handle('chatgpt:models', id => maintenance.track('account',{providerId:id,harness:'codex'},

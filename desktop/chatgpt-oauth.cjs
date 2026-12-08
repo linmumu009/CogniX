@@ -226,7 +226,7 @@ function createChatGPTOAuth({openBrowser, fetchImpl = fetch, listen = listenForC
   }
 
   return {
-    async authorize({hostId, previous, registrationId, onRegistration, signal}) {
+    async authorize({hostId, previous, registrationId, onRegistration, onCallback, signal}) {
       if (!/^urn:uuid:[\da-f]{8}-[\da-f]{4}-4[\da-f]{3}-[89ab][\da-f]{3}-[\da-f]{12}$/i.test(hostId)) {
         throw problem('host', '本机 ChatGPT 登录标识无效。');
       }
@@ -258,6 +258,7 @@ function createChatGPTOAuth({openBrowser, fetchImpl = fetch, listen = listenForC
         if (reply.error === 'access_denied') throw problem('cancelled', '你已取消本次 ChatGPT 授权。');
         if (reply.error === 'invalid_client') throw problem('registration_client', 'OpenAI 未接受本次登录的应用注册，请重新登录。');
         if (reply.error) throw problem('signin', 'ChatGPT 授权未完成。');
+        onCallback?.();
         const clientId = issuedClient(reply.clientId ?? initialClient);
         if (initialClient !== dynamicClient && clientId !== initialClient) throw problem('identity', '授权回调与已选注册不匹配。');
         await onRegistration?.(clientId);

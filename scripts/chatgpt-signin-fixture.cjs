@@ -16,6 +16,7 @@ module.exports = function installChatGPTFixture({app, shell}) {
   const publicJwk = {...publicKey.export({format:'jwk'}),kid:'fixture-key',alg:'RS256',use:'sig'};
   const stats = globalThis.cognixTestOAuthStats = {exchanges:0,identities:0,catalogs:0,revocations:0};
   const external = globalThis.cognixTestExternal = [];
+  const gates = globalThis.cognixTestOAuthGates = {};
   let authorization, catalogsForGrant;
   shell.openExternal = async url => {
     const target = new URL(url);
@@ -55,6 +56,7 @@ module.exports = function installChatGPTFixture({app, shell}) {
         case 'fixture-stale-code': return Response.json({error:'invalid_grant'},{status:400});
         case 'fixture-fresh-code':
         case 'fixture-reauthorization':
+          if (gates.exchange) await gates.exchange;
           catalogsForGrant = 0;
           return Response.json({token_type:'Bearer',access_token:'fixture-access',refresh_token:'fixture-refresh',
             scope:authorization.get('scope'),expires_in:3600,id_token:identityToken()});
@@ -71,9 +73,14 @@ module.exports = function installChatGPTFixture({app, shell}) {
     if (request.url === resource + '/models' && request.method === 'GET' &&
         request.headers.get('authorization') === 'Bearer fixture-access') {
       stats.catalogs++;
+      if (gates.catalog) await gates.catalog;
+      if (gates.failCatalog) {
+        gates.failCatalog = false;
+        return new Response(null,{status:503});
+      }
       const models = [{slug:'account-a',display_name:'账号模型 A',visibility:'list'},
         {slug:'hidden-model',display_name:'未公开模型',visibility:'hide'}];
-      if (++catalogsForGrant > 1) models.push({slug:'account-b',display_name:'账号模型 B',visibility:'list'});
+      if (++catalogsForGrant > 1) models.push({slug:'gpt-5.4',display_name:'账号模型 B',visibility:'list'});
       return Response.json({models});
     }
     if (request.url === revocationEndpoint) {

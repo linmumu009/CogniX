@@ -193,6 +193,11 @@ contextBridge.exposeInMainWorld('cognix', {
   chatgpt: {
     list: () => ipcRenderer.invoke('chatgpt:list'),
     signIn: id => ipcRenderer.invoke('chatgpt:signin', id),
+    onSignInPhase(listener) {
+      const callback = (_event,phase) => listener(phase);
+      ipcRenderer.on('chatgpt:signin-phase',callback);
+      return () => ipcRenderer.off('chatgpt:signin-phase',callback);
+    },
     cancel: () => ipcRenderer.invoke('chatgpt:cancel'),
     select: id => ipcRenderer.invoke('chatgpt:select', id),
     models: id => ipcRenderer.invoke('chatgpt:models', id),

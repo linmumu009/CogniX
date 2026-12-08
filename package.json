@@ -9,7 +9,7 @@
     "node": ">=22.13.0"
   },
   "scripts": {
-    "build:shared": "tsc --project shared/tsconfig.json",
+    "build:shared": "tsc --project shared/tsconfig.json && tsc --project shared/tsconfig.preload.json",
     "native": "cargo build --locked --release --manifest-path native/Cargo.toml",
     "prestart": "npm run build:shared && npm run native",
     "start": "node scripts/windows.mjs start",

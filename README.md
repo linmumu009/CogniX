@@ -376,7 +376,7 @@ npm run package:win
 | --- | --- |
 | `renderer/` | 对话、搜索、模型选择、Markdown、附件、项目与 Space、逐轮上下文选择 |
 | `desktop/` | Electron 主进程、受限 preload 接口、窗口、文件选择与本地存储 |
-| `shared/` | 聊天选择器、模型设置和 Electron 主进程共用的 TypeScript 模型能力与推理档位 |
+| `shared/` | TypeScript 模型能力与推理档位，以及主进程和 preload 共用的 IPC 类型与校验 |
 | `native/` | Rust 进程管理、CLI 发现、取消与四种上游事件的适配 |
 | `scripts/` | 运行时校验、CLI 准备和 Windows 打包 |
 | [`reference/`](reference/README.md) | DeepSeek Harness 和 ZCode 的官方源码子模块，以及对照 CogniX 的八项改造清单 |

@@ -24,6 +24,7 @@ const {createChatGPTOAuth} = require('./chatgpt-oauth.cjs');
 const {WorkspaceWindows} = require('./workspace-windows.cjs');
 const {ClientMaintenance} = require('./maintenance.cjs');
 const {SharedConversations} = require('./shared-conversations.cjs');
+const {isCoreCommand,dispatchCore,coreEvent} = require('../build/shared/desktop-ipc.js');
 const {StepInputs} = require('./step-inputs.cjs');
 const {SystemNavigation,parseLaunchArgs,parseDeepLink} = require('./system-navigation.cjs');
 const {WorkspaceReviews} = require('./workspace-review.cjs');
@@ -266,7 +267,9 @@ function installHandlers() {
       if (privacy.needsRecovery && vault.hasPending() &&
           !['privacy:export','privacy:clear','privacy:restore','vault:lock','vault:unprotect','desktop:info','desktop:ready','privacy:info','state:load'].includes(channel))
         throw new Error('聊天保护操作尚待恢复，请重启 CogniX 后重试。');
-      const invoke = () => fn(entry,...args);
+      const invoke = () => isCoreCommand(channel)
+        ? dispatchCore(channel,args,(...checked) => fn(entry,...checked))
+        : fn(entry,...args);
       return mutations.has(channel) ? privacy.mutate(invoke) : invoke();
     });
   }
@@ -623,7 +626,9 @@ function installHandlers() {
   handle('providers:test', selection => maintenance.track('model',selection,() => testModel(selection)));
   handle('chatgpt:list', () => chatgpt.list());
   withWindow('chatgpt:signin', (entry,id) => chatgpt.signIn(id,entry.id,phase => {
-    if (!entry.win.isDestroyed()) entry.win.webContents.send('chatgpt:signin-phase',phase);
+    const event = coreEvent('chatgpt:signin-phase',phase);
+    if (event && !entry.win.isDestroyed() && entry.win.webContents.getURL() === homeURL)
+      entry.win.webContents.send('chatgpt:signin-phase',event);
   }));
   withWindow('chatgpt:cancel', entry => chatgpt.cancel(entry.id));
   handle('chatgpt:select', id => chatgpt.select(id));
@@ -676,8 +681,7 @@ function installHandlers() {
     if (!request.chatId || !shared.owned(request.runId,entry.id,request.chatId)) throw new Error('此窗口没有取得该对话的生成权限。');
     if (runs.has(request.runId)) throw new Error('相同请求正在运行。');
     const emit = event => {
-      if (!owner.isDestroyed() && owner.getURL() === homeURL)
-        owner.send('run:event', {...event, runId:request.runId});
+      forwardRunEvent(owner,'run:event',{...event,runId:request.runId});
     };
     const notify = async reason => {
       const snapshot = await shared.read();
@@ -830,13 +834,9 @@ function installHandlers() {
   handle('run:control', (runId, action) => {
     const run = runs.get(runId);
     if (!run || shared.wasCancelled(runId)) throw new Error('任务已停止或结束。');
-    if (['steer','follow_up'].includes(action?.type)) {
-      if (typeof action.text !== 'string' || (!action.text.trim() && !action.images?.length) ||
-          action.text.length > (action.type === 'steer' ? 8000 : 32000)) throw new Error('运行输入无效。');
+    if (action.type !== 'respond') {
       return run.control({type:action.type,text:action.text.trim(),replyId:action.replyId,images:action.images});
     }
-    if (action?.type !== 'respond' || typeof action.requestId !== 'string' ||
-        !['allow','deny','allowSession','answer','cancel'].includes(action.decision)) throw new Error('任务答复无效。');
     return run.control({type:'respond',requestId:action.requestId,replyId:action.replyId,decision:action.decision,answers:action.answers});
   });
   handle('run:cancel', (runId,replyId) => {
@@ -844,6 +844,13 @@ function installHandlers() {
     shared.requestCancel(runId);
     return runs.get(runId)?.stop();
   });
+}
+
+function forwardRunEvent(owner,channel,event) {
+  if (!owner || owner.isDestroyed() || owner.getURL() !== homeURL) return;
+  const checked = coreEvent(channel,event) || (['done','error','cancelled'].includes(event?.type) &&
+    coreEvent(channel,{type:'error',runId:event.runId,message:'智能体返回了无效的运行结果。'}));
+  if (checked) owner.send(channel,checked);
 }
 
 function stopRuns() { return Promise.allSettled([...runs.values(), modelTest].filter(Boolean).map(turn => turn.stop())); }
@@ -994,7 +1001,7 @@ if (!app.requestSingleInstanceLock({launchArgs})) {
     workspace = await fs.realpath(workspace);
     temporary = new TemporaryTurns({directory:path.join(data,'temporary-runs'),bridge,connectionFor,emit:(owner,event) => {
       const entry = windows?.entries.get(owner);
-      if (entry && !entry.win.isDestroyed() && entry.win.webContents.getURL() === homeURL) entry.win.webContents.send('temporary:event',event);
+      if (entry && !entry.win.isDestroyed()) forwardRunEvent(entry.win.webContents,'temporary:event',event);
     }});
     await temporary.init();
     await prepareImageDirectory(bridge().imageDirectory);

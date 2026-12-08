@@ -37,7 +37,27 @@ async function verify() {
       '[model_providers.fixture]','name = "isolated test"','base_url = "'+fixture.baseUrl+'"',
       'env_key = "COGNIX_FIXTURE_TOKEN"','wire_api = "responses"','',
     ].join('\n'));
-    await launch(); await openFlow();
+    await launch();
+    const invalid = await win.evaluate(async () => {
+      const api = window.cognix;
+      const cases = [
+        () => api.providers.preview('http://127.0.0.1:1','not-a-protocol'),
+        () => api.chatgpt.select({id:'not-a-string'}),
+        () => api.commitState({edits:[null]}),
+        () => api.startRun({harness:'codex',runId:'invalid',chatId:'missing',prompt:5}),
+        () => api.controlRun('invalid',{type:'respond',replyId:'answer',requestId:'review',decision:'invalid'}),
+      ];
+      return Promise.all(cases.map(async call => {
+        try {await call();return ''; } catch (error) {return error.message;}
+      }));
+    });
+    assert.match(invalid[0],/桌面请求参数无效.*providers:preview/);
+    assert.match(invalid[1],/桌面请求参数无效.*chatgpt:select/);
+    assert.match(invalid[2],/桌面请求参数无效.*state:commit/);
+    assert.match(invalid[3],/桌面请求参数无效.*run:start/);
+    assert.match(invalid[4],/桌面请求参数无效.*run:control/);
+    assert.equal(await win.evaluate(() => typeof window.cognix.invokeCore), 'undefined');
+    await openFlow();
     await expect(win.locator('#setupTest')).toBeEnabled({timeout:40000});
     await button('发送测试请求').click();
     await expect(win.getByRole('status').filter({hasText:'已收到模型回复'})).toBeVisible({timeout:60000});

@@ -1,7 +1,7 @@
 {
   "compilerOptions": {
     "target": "ES2022",
-    "module": "none",
+    "module": "CommonJS",
     "lib": ["ES2022", "DOM"],
     "types": [],
     "strict": true,
@@ -9,5 +9,5 @@
     "noEmitOnError": true,
     "outDir": "../build/shared"
   },
-  "files": ["model-capabilities.ts"]
+  "files": ["model-capabilities.ts", "desktop-ipc.ts"]
 }

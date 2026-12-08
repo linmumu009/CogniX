@@ -2,7 +2,25 @@
 
 const { contextBridge, ipcRenderer } = require('electron');
 
-contextBridge.exposeInMainWorld('cognix', {
+/** @type {import('../shared/desktop-ipc').InvokeCore} */
+const invokeCore = async (channel,...args) => {
+  const result = await ipcRenderer.invoke(channel,...args);
+  if (result?.ok === true) return result.value;
+  if (result?.ok === false && typeof result.error?.message === 'string')
+    throw Object.assign(new Error(result.error.message),{code:result.error.code});
+  throw new Error('桌面通信返回格式无效。');
+};
+
+/** @type {import('../shared/desktop-ipc').SubscribeCore} */
+const subscribeCore = (channel,listener) => {
+  if (typeof listener !== 'function') throw new TypeError('需要传入事件监听函数。');
+  const callback = (_event,value) => listener(value);
+  ipcRenderer.on(channel,callback);
+  return () => {ipcRenderer.off(channel,callback);};
+};
+
+/** @type {import('../shared/desktop-ipc').CorePreload & Record<string,unknown>} */
+const desktopApi = {
   vault:{
     lock:input => ipcRenderer.invoke('vault:lock',input),
     view:input => ipcRenderer.invoke('vault:view',input),
@@ -105,13 +123,9 @@ contextBridge.exposeInMainWorld('cognix', {
     },
   },
   temporary:{
-    start:request => ipcRenderer.invoke('temporary:start',request),
-    stop:() => ipcRenderer.invoke('temporary:stop'),
-    onEvent(listener) {
-      const fn = (_event,event) => listener(event);
-      ipcRenderer.on('temporary:event',fn);
-      return () => ipcRenderer.off('temporary:event',fn);
-    },
+    start:request => invokeCore('temporary:start',request),
+    stop:() => invokeCore('temporary:stop'),
+    onEvent:listener => subscribeCore('temporary:event',listener),
   },
   workbench: {
     files: (context,op) => ipcRenderer.invoke('workbench:files',context,op),
@@ -119,9 +133,9 @@ contextBridge.exposeInMainWorld('cognix', {
     terminal: (context,op) => ipcRenderer.invoke('workbench:terminal',context,op),
     review: (context,op) => ipcRenderer.invoke('workbench:review',context,op),
   },
-  loadState: () => ipcRenderer.invoke('state:load'),
+  loadState: () => invokeCore('state:load'),
   loadImage: attachment => ipcRenderer.invoke('image:load', attachment),
-  commitState: patch => ipcRenderer.invoke('state:commit', patch),
+  commitState: patch => invokeCore('state:commit',patch),
   onStateChanged(listener) {
     const callback = () => listener();
     ipcRenderer.on('state:changed',callback);
@@ -181,58 +195,50 @@ contextBridge.exposeInMainWorld('cognix', {
   saveWhiteboard: (id, update) => ipcRenderer.invoke('whiteboard:save', id, update),
   projectsChange: op => ipcRenderer.invoke('projects:change', op),
   providers: {
-    info: () => ipcRenderer.invoke('providers:info'),
-    list: () => ipcRenderer.invoke('providers:list'),
-    preview: (url, protocol, model) => ipcRenderer.invoke('providers:preview', url, protocol, model),
-    save: (draft, existingId, expected) => ipcRenderer.invoke('providers:save', draft, existingId, expected),
-    updateModel: (id, revision, expected, draft) => ipcRenderer.invoke('providers:update-model', id, revision, expected, draft),
-    remove: id => ipcRenderer.invoke('providers:remove', id),
-    discover: (draft, existingId) => ipcRenderer.invoke('providers:discover', draft, existingId),
-    test: request => ipcRenderer.invoke('providers:test', request),
+    info: () => invokeCore('providers:info'),
+    list: () => invokeCore('providers:list'),
+    preview: (url, protocol, model) => invokeCore('providers:preview',url,protocol,model),
+    save: (draft, existingId, expected) => invokeCore('providers:save',draft,existingId,expected),
+    updateModel: (id, revision, expected, draft) => invokeCore('providers:update-model',id,revision,expected,draft),
+    remove: id => invokeCore('providers:remove',id),
+    discover: (draft, existingId) => invokeCore('providers:discover',draft,existingId),
+    test: request => invokeCore('providers:test',request),
   },
   chatgpt: {
-    list: () => ipcRenderer.invoke('chatgpt:list'),
-    signIn: id => ipcRenderer.invoke('chatgpt:signin', id),
-    onSignInPhase(listener) {
-      const callback = (_event,phase) => listener(phase);
-      ipcRenderer.on('chatgpt:signin-phase',callback);
-      return () => ipcRenderer.off('chatgpt:signin-phase',callback);
-    },
-    cancel: () => ipcRenderer.invoke('chatgpt:cancel'),
-    select: id => ipcRenderer.invoke('chatgpt:select', id),
-    models: id => ipcRenderer.invoke('chatgpt:models', id),
-    disconnect: id => ipcRenderer.invoke('chatgpt:disconnect', id),
-    usage: () => ipcRenderer.invoke('chatgpt:usage'),
+    list: () => invokeCore('chatgpt:list'),
+    signIn: id => invokeCore('chatgpt:signin',id),
+    onSignInPhase: listener => subscribeCore('chatgpt:signin-phase',listener),
+    cancel: () => invokeCore('chatgpt:cancel'),
+    select: id => invokeCore('chatgpt:select',id),
+    models: id => invokeCore('chatgpt:models',id),
+    disconnect: id => invokeCore('chatgpt:disconnect',id),
+    usage: () => invokeCore('chatgpt:usage'),
   },
-  listHarnesses: () => ipcRenderer.invoke('harness:list'),
-  codexModelSettings: context => ipcRenderer.invoke('harness:codex-model-settings',context),
+  listHarnesses: () => invokeCore('harness:list'),
+  codexModelSettings: context => invokeCore('harness:codex-model-settings',context),
   installHarness: (id, operation) => ipcRenderer.invoke('harness:install', id, operation),
   harnessMaintenanceState: () => ipcRenderer.invoke('harness:maintenance-state'),
   onHarnessMaintenance(listener) {
     ipcRenderer.on('harness:maintenance-change',(_event,state) => listener(state));
   },
   accountUsage: {
-    read: request => ipcRenderer.invoke('account-usage:read',request),
-    openPage: source => ipcRenderer.invoke('account-usage:open',source),
+    read: request => invokeCore('account-usage:read',request),
+    openPage: source => invokeCore('account-usage:open',source),
   },
-  openHarnessLogin: (id, context) => ipcRenderer.invoke('harness:login', id, context),
-  startRun: request => ipcRenderer.invoke('run:start', request),
-  reserveRun: request => ipcRenderer.invoke('run:reserve',request),
-  releaseRun: (id,queueId) => ipcRenderer.invoke('run:release',id,queueId),
-  queueRun: request => ipcRenderer.invoke('run:queue',request),
-  finishQueue: id => ipcRenderer.invoke('run:finish-queue',id),
-  controlRun: (runId,action) => ipcRenderer.invoke('run:control',runId,action),
-  cancelRun: (runId,replyId) => ipcRenderer.invoke('run:cancel', runId,replyId),
+  openHarnessLogin: (id, context) => invokeCore('harness:login',id,context),
+  startRun: request => invokeCore('run:start',request),
+  reserveRun: request => invokeCore('run:reserve',request),
+  releaseRun: (id,queueId) => invokeCore('run:release',id,queueId),
+  queueRun: request => invokeCore('run:queue',request),
+  finishQueue: id => invokeCore('run:finish-queue',id),
+  controlRun: (runId,action) => invokeCore('run:control',runId,action),
+  cancelRun: (runId,replyId) => invokeCore('run:cancel',runId,replyId),
   onFlushState(listener) {
     ipcRenderer.on('state:flush', async (_event,token,purpose) => {
       let saved = false;
       try {saved = await listener(purpose) !== false;} finally {ipcRenderer.send('state:flushed',token,saved);}
     });
   },
-  onRunEvent(listener) {
-    if (typeof listener !== 'function') throw new TypeError('需要传入事件监听函数。');
-    const wrapped = (_, event) => listener(event);
-    ipcRenderer.on('run:event', wrapped);
-    return () => ipcRenderer.removeListener('run:event', wrapped);
-  },
-});
+  onRunEvent: listener => subscribeCore('run:event',listener),
+};
+contextBridge.exposeInMainWorld('cognix',desktopApi);

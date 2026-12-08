@@ -1,0 +1,71 @@
+'use strict';
+
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const {coreEvent,dispatchCore,isCoreCommand} = require('../build/shared/desktop-ipc.js');
+
+test('malformed arguments in all four IPC groups are rejected before their service runs',async () => {
+  const routes = [
+    ['providers:preview',['https://gateway.example','invalid-protocol']],
+    ['providers:save',[{id:'provider',protocol:'openai-responses',baseUrl:'https://gateway.example',models:[null]}]],
+    ['chatgpt:select',[{id:'chatgpt:old'}]],
+    ['account-usage:read',[{harness:'codex',providerId:[]}]],
+    ['run:start',[{chatId:'chat',runId:'turn',harness:'codex',prompt:'Open a report.',images:{length:1}}]],
+    ['run:queue',[{chatId:'chat',replyId:'answer',action:'restore'}]],
+    ['run:control',['turn',{type:'respond',replyId:'answer',requestId:'review',decision:'unknown'}]],
+    ['run:control',['turn',{type:'respond',replyId:'answer',requestId:'review',decision:'answer',answers:{key:true}}]],
+    ['temporary:start',[{runId:'temp',harness:'codex',prompt:'Hello',providerId:'provider',model:'atlas',approvalMode:42}]],
+    ['temporary:stop',['extra']],
+  ];
+  for (const [channel,args] of routes) {
+    const result = await dispatchCore(channel,args,assert.fail);
+    assert.equal(result.ok,false,channel);
+    assert.equal(result.error.code,'invalid-request',channel);
+    assert.match(result.error.message,new RegExp(channel));
+  }
+  assert.equal(isCoreCommand('__proto__'),false);
+});
+
+test('services are independently callable, old optional fields stay optional, and errors keep their public messages',async () => {
+  const draft = {id:'gateway',protocol:'openai-responses',baseUrl:'https://gateway.example',models:[{id:'atlas'}]};
+  const legacy = {...draft,name:'Gateway',hasKey:false};
+  const reply = await dispatchCore('providers:save',[draft,null],(value,existing) => {
+    assert.equal(value,draft);
+    assert.equal(existing,null);
+    return legacy;
+  });
+  assert.deepEqual(reply,{ok:true,value:legacy});
+  assert.deepEqual(await dispatchCore('harness:codex-model-settings',[],() => ({status:'unavailable'})),
+    {ok:true,value:{status:'unavailable'}});
+  assert.deepEqual(await dispatchCore('chatgpt:list',[],() => ({active:null,accounts:[]})),
+    {ok:true,value:{active:null,accounts:[]}});
+  const oldState = {chats:[{id:'old',title:'Previously saved',messages:[]}]};
+  assert.deepEqual(await dispatchCore('state:load',[],() => oldState),{ok:true,value:oldState});
+  assert.deepEqual(await dispatchCore('run:cancel',['old-turn'],()=>undefined),{ok:true,value:undefined});
+  const failure = await dispatchCore('providers:remove',['missing'],async () => {throw new Error('供应商连接不存在。');});
+  assert.deepEqual(failure,{ok:false,error:{code:'service-error',message:'供应商连接不存在。'}});
+});
+
+test('malformed service results and accidental secrets never cross the IPC boundary',async () => {
+  const rows = [{id:'gateway',name:'Gateway',protocol:'openai-chat',baseUrl:'https://gateway.example',
+    hasKey:true,models:[{id:'atlas'}],apiKey:'fixture-secret-should-not-leave'}];
+  const leaked = await dispatchCore('providers:list',[],() => rows);
+  assert.equal(leaked.error.code,'invalid-response');
+  assert.doesNotMatch(JSON.stringify(leaked),/fixture-secret/);
+  const malformed = await dispatchCore('chatgpt:list',[],() => ({active:null,accounts:{}}));
+  assert.equal(malformed.error.code,'invalid-response');
+});
+
+test('run, temporary and approval events accept legacy optionals and reject unknown or malformed events',() => {
+  const end = {type:'done',runId:'turn'};
+  const request = {type:'request',runId:'turn',requestId:'review',kind:'approval',title:'Check a file'};
+  assert.equal(coreEvent('chatgpt:signin-phase','callback'),'callback');
+  assert.equal(coreEvent('chatgpt:signin-phase',{phase:'callback'}),undefined);
+  assert.equal(coreEvent('run:event',end),end);
+  assert.equal(coreEvent('run:event',request),request);
+  assert.equal(coreEvent('run:event',{...request,decisions:['approve-everything']}),undefined);
+  assert.equal(coreEvent('run:event',{type:'delta',runId:'turn',text:44}),undefined);
+  assert.equal(coreEvent('run:event',{type:'future',runId:'turn'}),undefined);
+  assert.equal(coreEvent('temporary:event',request),undefined);
+  assert.equal(coreEvent('temporary:event',end),end);
+});

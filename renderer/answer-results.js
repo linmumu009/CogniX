@@ -102,6 +102,15 @@
   const {webAddress} = CognixConversationTurn;
 
   function showWeb(url, title, excerpt, chat, message, opener, {onReturn} = {}) {
+    if (chat && message && !onReturn) {
+      const {body,toolbar,feedback} = previewFrame(chat,message,{name:title,path:url.href},opener);
+      body.append(element(excerpt ? 'pre' : 'p',excerpt ? 'attachment-text' : 'answer-preview-note',
+        excerpt || t('打开原网页阅读全文。','Open the source page to read the full text.')));
+      previewAction(toolbar,feedback,t('打开网页','Open web page'),() => api.openSource(url.href));
+      if (window.CognixResearch) previewAction(toolbar,feedback,t('在内置浏览器查看','View in built-in browser'),
+        () => window.CognixResearch.openBrowser(chat,url.href));
+      return;
+    }
     const finished = onReturn || closeModal;
     openModal(t('网页来源','Web source'), body => {
       const status = element('p','form-error');
@@ -120,14 +129,6 @@
       const back = button(onReturn ? t('返回研究报告','Back to research report') : t('取消','Cancel'),'dialog-btn',finished);
       back.toggleAttribute('data-research-return',Boolean(onReturn));
       actions.append(back,open);
-      if (chat && message) actions.prepend(button(t('在右侧查看','View in side panel'),'dialog-btn',() => {
-        closeModal();
-        const {body,toolbar,feedback} = previewFrame(chat,message,{name:title,path:url.href},opener);
-        body.append(element(excerpt ? 'pre' : 'p',excerpt ? 'attachment-text' : 'answer-preview-note',
-          excerpt || t('打开原网页阅读全文。','Open the source page to read the full text.')));
-        toolbar.append(button(t('打开网页','Open web page'),'dialog-btn',() =>
-          api.openSource(url.href).catch(error => {feedback.textContent = cleanError(error);})));
-      }));
       if (window.CognixResearch && chat) {
         const live = button(t('在内置浏览器查看','View in built-in browser'),'dialog-btn',async () => {
           live.disabled = true;
@@ -144,6 +145,21 @@
 
   function cleanError(error) {
     return String(error.message || error).replace(/^Error invoking remote method '[^']+': (Error: )?/, '');
+  }
+
+  function previewAction(toolbar,feedback,label,action,success = '') {
+    const control = button(label,'dialog-btn',async () => {
+      if (control.hasAttribute('aria-disabled')) return;
+      control.setAttribute('aria-disabled','true');
+      try {
+        await action();
+        if (control.isConnected) feedback.textContent = success;
+      } catch (error) {
+        if (control.isConnected) feedback.textContent = cleanError(error);
+      } finally {control.removeAttribute('aria-disabled');}
+    });
+    toolbar.append(control);
+    return control;
   }
 
   function previewNote(note) {
@@ -222,29 +238,51 @@
     });
   }
 
-  function closePreview(restoreFocus = true) {
+  function captureOrigin(chat,message,opener) {
+    const thread = $('thread');
+    const inThread = thread.contains(opener);
+    const row = document.getElementById('message-'+message.id);
+    const viewport = thread.getBoundingClientRect();
+    const offset = node => {
+      const bounds = node?.getBoundingClientRect();
+      return bounds?.bottom > viewport.top && bounds.top < viewport.bottom ? bounds.top-viewport.top : null;
+    };
+    return {chatId:chat.id,messageId:message.id,opener,inThread,anchor:opener?.dataset.answerAnchor,
+      offset:inThread ? offset(opener) : null,rowOffset:offset(row),place:CognixThreadView.capture()};
+  }
+
+  function returnToOrigin(origin) {
+    if (!origin || selected()?.id !== origin.chatId) return;
+    const {opener,anchor,messageId,place,inThread}=origin;
+    const thread = $('thread');
+    const row = CognixThreadView.ensureRow(messageId);
+    const replacement = anchor && [...(row?.querySelectorAll('[data-answer-anchor]') || [])]
+      .find(node => node.dataset.answerAnchor === anchor);
+    const target = inThread ? (row?.contains(opener) ? opener : replacement || row) : row;
+    const offset = target === row ? origin.rowOffset : origin.offset;
+    const details = target?.closest('details');
+    if (details && details !== target && !target.matches('summary')) details.open = true;
+    if (target?.getClientRects().length && offset != null) {
+      thread.scrollTop += target.getBoundingClientRect().top - thread.getBoundingClientRect().top - offset;
+    } else if (place && !target) CognixThreadView.restore(origin.chatId,place);
+    else if (target) target.scrollIntoView({block:'nearest',inline:'nearest'});
+    (target?.getClientRects().length ? target : $('openWorkbench')).focus({preventScroll:true});
+  }
+
+  function closePreview(restoreFocus = true,{returnToMessage = false} = {}) {
     if (!currentPreview) return false;
-    const {pane,messageId,opener,place} = currentPreview;
+    const {pane,origin} = currentPreview;
     currentPreview = null;
     pane.remove();
     CognixWorkspace.showOutputs();
     if (!restoreFocus) return true;
-    if (!$('thread').contains(opener) && opener?.isConnected && opener.getClientRects().length) {
+    const {opener,inThread}=origin;
+    if (!returnToMessage && !inThread && opener?.isConnected && opener.getClientRects().length) {
       opener.focus({preventScroll:true});
       return true;
     }
     CognixWorkspace.close({focus:false});
-    const row = CognixThreadView.ensureRow(messageId);
-    const replacement = [...(row?.querySelectorAll('[data-answer-anchor],[data-artifact-id]') || [])]
-      .find(node => opener?.dataset.answerAnchor ? node.dataset.answerAnchor === opener.dataset.answerAnchor
-        : opener?.dataset.artifactId && node.dataset.artifactId === opener.dataset.artifactId);
-    const thread = $('thread');
-    const target = opener?.isConnected ? opener : replacement;
-    if (target?.closest('details')) target.closest('details').open = true;
-    if (place?.offset != null && target?.getClientRects().length) {
-      thread.scrollTop += target.getBoundingClientRect().top - thread.getBoundingClientRect().top - place.offset;
-    } else if (place) thread.scrollTop = place.top;
-    (target?.getClientRects().length ? target : row || $('openWorkbench')).focus({preventScroll:true});
+    returnToOrigin(origin);
     return true;
   }
 
@@ -264,12 +302,9 @@
     return pre;
   }
 
-  function previewFrame(chat,message,item,opener,onRefresh) {
+  function previewFrame(chat,message,item,opener,onRefresh,origin=captureOrigin(chat,message,opener)) {
     closePreview(false);
     dismissHint?.();
-    const thread = $('thread');
-    const place = {top:thread.scrollTop,offset:thread.contains(opener)
-      ? opener.getBoundingClientRect().top-thread.getBoundingClientRect().top : null};
     const pane = element('aside','answer-preview');
     pane.id = 'answerPreview';
     pane.setAttribute('aria-labelledby','answerPreviewTitle');
@@ -283,8 +318,10 @@
     refresh.hidden = !onRefresh;
     const location = element('p','answer-preview-path',item.path);
     location.title = item.path;
+    const back = button(t('返回原消息','Return to message'),'answer-preview-return',() => closePreview(true,{returnToMessage:true}));
+    back.prepend(CognixIcon('arrow-up'));
     const identity = element('div','answer-preview-identity');
-    identity.append(title,location);
+    identity.append(title,location,back);
     const controls = element('div','answer-preview-controls');
     controls.append(refresh,close);
     heading.append(identity,controls);
@@ -299,7 +336,7 @@
     const toolbar = element('div','answer-preview-actions');
     pane.append(heading,viewport,feedback,toolbar);
     CognixWorkspace.mountPreview(chat,pane);
-    currentPreview = {pane,chatId:chat.id,messageId:message.id,opener,place,refresh};
+    currentPreview = {pane,origin,refresh};
     close.focus({preventScroll:true});
     return {pane,body,feedback,toolbar,refresh,location,controls};
   }
@@ -347,6 +384,55 @@
       finally {refresh.disabled = false;}
     }
     void load();
+  }
+
+  function openAttachment(chat,message,file,opener) {
+    if (file.kind === 'image' && !file.unavailable) {openImage(chat,message,file,opener);return;}
+    if (file.format === 'url' && !file.unavailable) {
+      const [address,...excerpt]=(file.text || '').split('\n');
+      const url=webAddress(address);
+      if (url) {showWeb(url,file.name,excerpt.join('\n').trim(),chat,message,opener);return;}
+    }
+    const snapshotPath=file.kind==='document' ? t('原件随消息保存','Original saved with this message') :
+      t('快照随消息保存','Snapshot saved with this message');
+    const {body,feedback,toolbar}=previewFrame(chat,message,{name:file.name,path:snapshotPath},opener);
+    if (file.unavailable) {
+      previewState(body,feedback,'error',t('附件快照不可用','Attachment snapshot unavailable'),file.nameOnly ?
+        t('这条旧消息仅保存了文件名。','This older message saved only the file name.') :
+        t('本机缺少这份附件的快照。','The attachment snapshot is missing from this device.'));
+      return;
+    }
+    if (file.kind==='document') previewOriginalPdf(file,body);
+    else {
+      const text = element('pre','attachment-text',file.text);
+      text.tabIndex = 0;
+      body.append(text);
+    }
+    const source = file.projectContext?.source || (file.sourceChatId && {chatId:file.sourceChatId});
+    if (source) {
+      const reply = Boolean(source.messageId);
+      const label=reply ? t('查看来源回答','View source reply') : t('查看来源聊天','View source chat');
+      previewAction(toolbar,feedback,label,() => {
+        if (window.CognixVault?.has(source.chatId)) throw new Error(t('来源聊天已锁定。仍可查看已保存的快照。','The source chat is locked. The saved snapshot is still available.'));
+        const original=state.chats.find(item => item.id === source.chatId);
+        if (!original || (reply && !original.messages.some(entry => entry.id === source.messageId)))
+          throw new Error(t('原消息已移除或不在本机。仍可查看已保存的快照。','The original message is gone or is not on this device. The saved snapshot is still available.'));
+        if (reply && activeIn(original.id) && !conversationPath(original).some(entry => entry.id === source.messageId))
+          throw new Error(t('请等来源对话结束生成后再切换版本。','Wait for the source chat to finish before switching versions.'));
+        closePreview(true,{returnToMessage:true});
+        if (reply) openProjectSource(source.chatId,source.messageId);
+        else openChat(original.id);
+      });
+    }
+    previewAction(toolbar,feedback,t('保存到资料库','Save to library'),async () => {
+      const original = file.kind==='document' && !file.dataUrl ? await api.loadImage(file) : file;
+      await api.librarySave(original);
+    },t('已保存到本机资料库。','Saved to the local library.'));
+  }
+
+  function showLinkFailure(chat,message,name,detail,opener,origin) {
+    const {body,feedback}=previewFrame(chat,message,{name,path:name},opener,undefined,origin);
+    previewState(body,feedback,'error',t('无法预览文件','File preview unavailable'),detail);
   }
 
   function openArtifact(chat, message, artifact, opener) {
@@ -429,8 +515,8 @@
   function sync(chat, path) {
     dismissHint?.();
     discardPreviews();
-    if (currentPreview && (currentPreview.chatId !== chat.id ||
-        !path.some(m => m.id === currentPreview.messageId))) closePreview(false);
+    if (currentPreview && (currentPreview.origin.chatId !== chat.id ||
+        !path.some(m => m.id === currentPreview.origin.messageId))) closePreview(false);
   }
 
   function renderOutputs(panel,chat) {
@@ -519,14 +605,7 @@
     function citation(index,literal) {
       const file = materials[index-1];
       if (!file) return null;
-      const show = opener => {
-        if (file.format === 'url') {
-          const [address,...excerpt] = (file.text || '').split('\n');
-          const url = webAddress(address);
-          if (url) { showWeb(url,file.name,excerpt.join('\n').trim(),chat,message,opener); return; }
-        }
-        showAttachment(file,chat,true);
-      };
+      const show = opener => openAttachment(chat,message,file,opener);
       const description = file.unavailable ? t('快照缺失','Snapshot missing') : file.format === 'chat'
         ? t('打开已发送的线程快照','Open the saved thread snapshot') : t('打开本轮材料','Open the material from this turn');
       const control = reference(index,'['+index+'] '+file.name,literal,show,'answer-citation',description,file);
@@ -553,8 +632,14 @@
       if (!file) {
         const target=window.cognix?.workbench && window.CognixWorkspace && workspaceLink(raw);
         if (!target) return null;
-        const control=button(label,'answer-link',() => CognixWorkspace.openLink(chat,target.path,target.line,control));
-        control.dataset.answerAnchor='workspace-link:'+target.path+':'+target.line;
+        const control=button(label,'answer-link',() => {
+          if (chat.messages.indexOf(message) < (chat.contextStart || 0)) {
+            showLinkFailure(chat,message,target.path,t('这条链接属于此前的工作目录。','This link belongs to the previous working folder.'),control);
+            return;
+          }
+          void CognixWorkspace.openLink(chat,target.path,target.line,control,message);
+        });
+        control.dataset.answerAnchor='workspace-link:'+target.path+':'+target.line+':'+referenceIndex++;
         control.title=target.path;
         return control;
       }
@@ -643,7 +728,8 @@
     if (['html','htm'].includes(extension)) return {icon:'globe',label:t('网页','Web page')};
     return {icon:'file',label:extension?.toUpperCase() || t('文件','File')};
   }
-  window.CognixAnswerResults = Object.freeze({render,sync,webAddress,showWeb,openImage,deferPreview,renderSummarySources,renderOutputs,closePreview,
+  window.CognixAnswerResults = Object.freeze({render,sync,webAddress,showWeb,openImage,openAttachment,showLinkFailure,captureOrigin,returnToOrigin,
+    deferPreview,renderSummarySources,renderOutputs,closePreview,
     refreshPreview:() => currentPreview?.refresh && !currentPreview.refresh.hidden && (currentPreview.refresh.click(),true),
     hasSources:reply => Boolean(replySources.get(reply)?.size)});
 })();

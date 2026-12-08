@@ -167,7 +167,6 @@ async function verify() {
     const panel = main.locator('#answerPreview');
     await expect(panel).toBeHidden();
     await main.locator('.answer-citation').click();
-    await visible('在右侧查看').click();
     await expect(panel).toContainText('无障碍入口');
     const divider = main.locator('#previewDivider');
     await expect(divider).toBeVisible();
@@ -275,7 +274,6 @@ async function verify() {
     await expect(html).toHaveAttribute('data-color-theme','dark');
     await main.keyboard.press('Escape');
     await main.locator('.answer-citation').click();
-    await visible('在右侧查看').click();
     await expect(divider).toBeVisible();
     await shot(app,main,'dark-docked-split');
     await main.getByRole('button',{name:'关闭预览',exact:true}).click();

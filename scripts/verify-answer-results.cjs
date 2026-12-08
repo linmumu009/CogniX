@@ -12,7 +12,7 @@ const {expect} = fromTests('playwright/test');
 const baseline = process.argv.includes('--baseline');
 const visual = baseline || process.argv.includes('--visual');
 const documentWorkspace = process.argv.includes('--document-workspace');
-const screenshotDir = path.join(root,'build',documentWorkspace ? 'visual-v11' : 'visual-v08');
+const screenshotDir = process.env.COGNIX_REVIEW_OUTPUT || path.join(root,'build',documentWorkspace ? 'visual-v11' : 'visual-v08');
 
 // Runs as a child of the Rust bridge, in the workspace selected in the app.
 function codex(log, sample) {
@@ -123,8 +123,8 @@ async function verify() {
   }
   async function checkSnapshot() {
     await win.locator('.answer-citation').first().click();
-    await expect(win.locator('#modalTitle')).toHaveText('材料.txt');
-    await expect(win.locator('.attachment-text')).toHaveText('本轮核对的原始材料。');
+    await expect(win.locator('#answerPreviewTitle')).toHaveText('材料.txt');
+    await expect(win.locator('#answerPreview .attachment-text')).toHaveText('本轮核对的原始材料。');
     await button('关闭预览').click();
   }
   async function verifyVisual() {
@@ -153,7 +153,7 @@ async function verify() {
     await cite.press('Escape');
     await expect(hint).toHaveCount(0);
     await cite.press('Enter');
-    await expect(win.locator('#modalTitle')).toContainText('发布讨论');
+    await expect(win.locator('#answerPreviewTitle')).toContainText('发布讨论');
     await expect(button('查看来源聊天')).toBeVisible();
     await win.keyboard.press('Escape');
     await expect(cite).toBeFocused();
@@ -286,10 +286,13 @@ async function verify() {
     await checkSnapshot();
 
     await button('网页出处').click();
-    await expect(win.locator('#modal')).toContainText(website);
+    await expect(win.locator('#answerPreview .answer-preview-path')).toHaveText(website);
+    await shot('web-source');
     assert.deepEqual(await app.evaluate(() => globalThis.recordedAnswerActions),[]);
     await button('打开网页').click();
-    await expect(win.locator('#modal')).toHaveJSProperty('open',false);
+    await expect(win.locator('#answerPreview')).toBeVisible();
+    await button('返回原消息').press('Enter');
+    await expect(button('网页出处')).toBeFocused();
     await button('下载报告').click();
     await expect(win.locator('.answer-preview-body h2')).toHaveText('报告 1');
     await expect(win.locator('.answer-preview-body .math-inline math')).toHaveCount(1);
@@ -311,7 +314,11 @@ async function verify() {
       await win.locator('.wb-output-item').filter({hasText:'report-1.md'}).click();
       await expect(win.locator('.answer-preview-body h2')).toHaveText('报告 1');
       await button('关闭预览').click();
-      await expect(win.locator('.wb-output-item').filter({hasText:'report-1.md'})).toBeFocused();
+      const output=win.locator('.wb-output-item').filter({hasText:'report-1.md'});
+      await expect(output).toBeFocused();
+      await output.press('Enter');
+      await button('返回原消息').press('Enter');
+      await expect(win.locator('#messages .assistant').last()).toBeFocused();
       await button('下载报告').click();
       await expect(win.locator('.answer-preview-body h2')).toHaveText('报告 1');
     }

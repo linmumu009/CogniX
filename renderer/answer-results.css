@@ -205,6 +205,23 @@
 }
 .answer-preview-head {display:flex; align-items:center; gap:4px;}
 .answer-preview-head h2 {flex:1; min-width:0; margin:0; font-size:14px;}
+.answer-preview-return {
+  display: inline-flex;
+  width: max-content;
+  max-width: 100%;
+  align-items: center;
+  gap: 5px;
+  min-height: 26px;
+  padding: 2px 5px;
+  margin-inline-start: -5px;
+  border-radius: var(--control-radius);
+  color: var(--teal);
+  font-size: var(--type-caption);
+  text-align: start;
+}
+.answer-preview-return[hidden] {display: none}
+.answer-preview-return svg {width: 13px; height: 13px; flex: none}
+.answer-preview-return:hover {background: var(--work-hover)}
 .answer-preview-path {color:var(--muted); font-size:11px; margin:4px 14px 10px;}
 .answer-preview-body {
   min-height:0;

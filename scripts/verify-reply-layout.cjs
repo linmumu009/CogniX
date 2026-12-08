@@ -87,7 +87,7 @@ async function verify() {
     await expect(link).toBeVisible();
     await expect(link).toHaveAttribute('data-answer-anchor',/cognix\.example/);
     await link.click();
-    await expect(page.locator('#modal .answer-web-address')).toHaveText('https://cognix.example/review');
+    await expect(page.locator('#answerPreview .answer-preview-path')).toHaveText('https://cognix.example/review');
     await page.keyboard.press('Escape');
     await expect(link).toBeFocused();
 

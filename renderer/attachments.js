@@ -200,13 +200,14 @@ function sentMaterials(chat,message) {
   cards.setAttribute('role','group');
   cards.setAttribute('aria-label',materialText('这条消息的附件','Attachments in this message'));
   message.files.forEach((name,index) => {
-    const snapshot = message.attachments?.[index];
-    const type = snapshot ? materialKind(snapshot) : {icon:'file',label:materialText('仅保存文件名','File name only')};
-    const card = snapshot ? button('','sent-material',() => showAttachment(snapshot,chat,true)) : element('div','sent-material');
+    const snapshot = message.attachments?.[index] || {name,unavailable:true,nameOnly:true};
+    const type = snapshot.nameOnly ? {icon:'file',label:materialText('仅保存文件名','File name only')} : materialKind(snapshot);
+    const card = button('','sent-material',() => window.CognixAnswerResults.openAttachment(chat,message,snapshot,card));
+    card.dataset.answerAnchor = 'attachment:'+index;
     if (snapshot?.kind === 'image' && !snapshot.unavailable) card.classList.add('sent-material-image');
     const mark = element('span','answer-file-icon');
     mark.append(CognixIcon(type.icon));
-    const label = snapshot?.unavailable ? materialText('快照缺失','Snapshot missing') : type.label;
+    const label = snapshot.unavailable && !snapshot.nameOnly ? materialText('快照缺失','Snapshot missing') : type.label;
     const copy = element('span','sent-material-copy');
     copy.append(element('strong','',name),element('small','',label));
     if (snapshot?.format === 'chat' && !snapshot.unavailable && snapshot.text) {
@@ -215,10 +216,8 @@ function sentMaterials(chat,message) {
     }
     card.title = name + ' · ' + label;
     card.append(mark,copy);
-    if (snapshot) {
-      card.setAttribute('aria-label',card.title);
-      card.append(CognixIcon('chevron-right'));
-    }
+    card.setAttribute('aria-label',card.title);
+    card.append(CognixIcon('chevron-right'));
     cards.append(card);
     if (snapshot?.kind === 'image' && !snapshot.unavailable)
       window.CognixAnswerResults.deferPreview(mark,() => materialThumbnail(mark,snapshot));

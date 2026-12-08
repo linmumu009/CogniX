@@ -14,9 +14,12 @@ function element(tag, className, text) {
     },
     set textContent(value) { text = value; this.children = []; },
     append(...children) { this.children.push(...children); },
+    prepend(...children) { this.children.unshift(...children); },
     replaceChildren(...children) { text=undefined; this.children = children; },
     setAttribute(key,value) { this[key] = value; },
     addEventListener(key,listener) { this[key] = listener; },
+    focus() {},
+    remove() {},
   };
 }
 function all(root, property, value) {
@@ -25,11 +28,14 @@ function all(root, property, value) {
 }
 function setup() {
   const window = {}, formulas = [], viewed = [];
-  const document = {createElement:element, createDocumentFragment:() => element('fragment')};
+  const document = {createElement:element, createDocumentFragment:() => element('fragment'),getElementById:()=>null};
   const button = (label,cls,click) => Object.assign(element('button',cls,label),{click});
+  const thread = {contains:()=>false,getBoundingClientRect:()=>({top:0,bottom:0})};
   window.CognixMath = {render(tex, display) {formulas.push({tex,display}); return element('math','',tex);}};
   const api = {window,document,element,button,CognixIcon:() => element('svg'),materialKind:()=>({icon:'file'}),
-    showAttachment:file => viewed.push(file.name), URL,queueMicrotask};
+    $:() => thread,iconButton:(_icon,label,cls,click) => button(label,cls,click),CognixThreadView:{capture:()=>null},
+    CognixWorkspace:{mountPreview(_chat,pane) {viewed.push(all(pane,'id','answerPreviewTitle')[0].textContent);},showOutputs() {}},
+    URL,queueMicrotask};
   for (const name of ['conversation-turn.js','markdown.js','answer-results.js']) {
     vm.runInNewContext(fs.readFileSync(path.join(__dirname,'../renderer',name),'utf8'),api);
   }

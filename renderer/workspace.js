@@ -4,7 +4,7 @@
   const dock = document.getElementById('workspaceDialog');
   const tabs = [...dock.querySelectorAll('[data-workspace-tab]')];
   const panes = new Map();
-  let context, loading, runId, tab, explorer, widths, gitLocation, opener, hiddenPosition;
+  let context, loading, runId, tab, explorer, widths, gitLocation, opener, hiddenPosition, linkOrigin;
   let full = false, fraction = .43;
 
   function limits() {
@@ -66,9 +66,15 @@
 
   function close({restore = true,focus = true} = {}) {
     if (dock.hidden) return;
+    if (focus && CognixAnswerResults.closePreview(true,{returnToMessage:true})) return;
+    const origin = linkOrigin;
+    linkOrigin = undefined;
+    const fileReturn = panes.get('files')?.node.querySelector('.answer-preview-return');
+    if (fileReturn) fileReturn.hidden = true;
     dock.hidden=true;
     layout(restore);
     discard('terminal');discard('git');discard('review');
+    if (focus && origin) {CognixAnswerResults.returnToOrigin(origin);return;}
     if (focus) {
       const anchor=opener?.dataset.answerAnchor;
       const row=document.getElementById(opener?.closest('article')?.id || '');
@@ -417,6 +423,9 @@
       const heading=element('h3','wb-file-path',relative);
       const absolute=directory.cwd.replaceAll('\\','/').replace(/\/$/,'')+'/'+relative;
       const fullPath=element('p','wb-full-path',absolute);fullPath.title=absolute;
+      const back=button(uiText('返回原消息','Return to message'),'answer-preview-return',()=>close());
+      back.prepend(CognixIcon('arrow-up'));
+      back.hidden = !linkOrigin;
       try {
         const file = await files({type:'read',path:relative,line:requestedLine});
         if (signal.aborted || ticket !== previewTicket) return;
@@ -457,12 +466,20 @@
         if (end<file.total) paging.append(button(uiText('下一页'),'wb-link',()=>read(relative,end+1)));
         const disk=element('p','wb-disk-note',uiText('磁盘快照 · 编辑器中未保存的内容会在保存并刷新后显示。',
           'Disk snapshot · Save in your editor, then refresh to see changes.'));
-        preview.replaceChildren(openFiles,heading,fullPath,bar,code,paging,disk);
+        preview.replaceChildren(openFiles,heading,fullPath,back,bar,code,paging,disk);
         if (saved && line === undefined && saved.top !== undefined) {code.scrollTop=saved.top;code.scrollLeft=saved.left;}
         else if (active) code.scrollTop=Math.max(0,active.offsetTop-code.clientHeight/2);
         if (focusLine) code.focus({preventScroll:true});
       } catch (error) {
-        if (!signal.aborted && ticket === previewTicket) preview.replaceChildren(openFiles,heading,fullPath,external(relative,requestedLine),element('p','wb-muted',error.message));
+        if (!signal.aborted && ticket === previewTicket) {
+          const detail=fileError(error);
+          const feedback=element('p','wb-muted',detail);
+          feedback.setAttribute('role','status');
+          preview.replaceChildren(openFiles,heading,fullPath,back,feedback);
+          if (/^(?:文件超过文本预览上限|文件编码无法预览|二进制文件没有文本预览)/.test(detail))
+            preview.append(external(relative,requestedLine));
+          if (focusLine && !back.hidden) back.focus({preventScroll:true});
+        }
       }
     }
     state.read=read;state.remember=remember;state.renderTree=renderResults;
@@ -483,18 +500,36 @@
     if (panel) {CognixAnswerResults.renderOutputs(panel,selected());panel.querySelector('.wb-output-list').hidden=false;}
   }
 
-  async function openLink(chat,path,line,source) {
+  function fileError(error) {
+    const message=String(error.message || error).replace(/^Error invoking remote method '[^']+': (Error: )?/, '');
+    if (/\b(?:ENOENT|ENOTDIR)\b/.test(message)) return uiText('原位置找不到该文件，可能已移动或删除。','The file is missing from its original location. It may have been moved or deleted.');
+    if (/\b(?:EACCES|EPERM)\b/.test(message)) return uiText('无法访问该文件，请检查读取权限。','The file is inaccessible. Check its read permissions.');
+    return message;
+  }
+
+  async function openLink(chat,path,line,source,message) {
+    const origin = CognixAnswerResults.captureOrigin(chat,message,source);
     if (selected()!==chat || !await save(true) || selected()!==chat) return;
-    prepare(chat);reveal();opener=source;
+    CognixAnswerResults.closePreview(false);
+    prepare(chat);reveal();opener=source;linkOrigin=origin;
     const details=await readDirectory();
-    if (!sameContext(chat) || dock.hidden) return;
+    if (!sameContext(chat) || dock.hidden || linkOrigin!==origin) return;
+    if (details.directoryError) {
+      CognixAnswerResults.showLinkFailure(chat,message,path,fileError(details.directoryError),source,origin);
+      return;
+    }
     const root=details.cwd.replace(/\\/g,'/').replace(/\/$/,'');
+    const recorded=message.taskWorkspace?.replaceAll('\\','/').replace(/\/$/,'');
+    const compare=value => root[1]===':' ? value.toLowerCase() : value;
+    if (recorded && /^(?:[a-z]:\/|\/)/i.test(recorded) && compare(recorded)!==compare(root)) {
+      CognixAnswerResults.showLinkFailure(chat,message,path,
+        uiText('这条链接属于此前的工作目录。','This link belongs to the previous working folder.'),source,origin);
+      return;
+    }
     const absolute=/^(?:[a-z]:\/|\/)/i.test(path);
-    const comparison=root[1]===':' ? path.toLowerCase() : path;
-    const prefix=(root[1]===':' ? root.toLowerCase() : root)+'/';
-    if (absolute && !comparison.startsWith(prefix)) {
-      await show('files',true);
-      if (sameContext(chat)) report(uiText('此文件不在当前工作目录内。','This file is outside the current working folder.'));
+    if (absolute && !compare(path).startsWith(compare(root)+'/')) {
+      CognixAnswerResults.showLinkFailure(chat,message,path,
+        uiText('此文件不在当前工作目录内。','This file is outside the current working folder.'),source,origin);
       return;
     }
     return openFile(absolute ? path.slice(root.length+1) : path,line);
@@ -537,6 +572,7 @@
   };
   divider.onlostpointercapture=()=>{delete divider.dataset.resizing;};
   divider.onkeydown=event=>{
+    if (event.key==='Escape') {event.preventDefault();close();return;}
     const {min,max}=limits(), now=Number(divider.getAttribute('aria-valuenow'));
     const width={ArrowLeft:now+16,ArrowRight:now-16,Home:min,End:max}[event.key];
     if (width===undefined) return;

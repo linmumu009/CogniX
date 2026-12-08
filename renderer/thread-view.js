@@ -22,7 +22,7 @@ window.CognixThreadView = (() => {
   }
 
   function capture() {
-    if (thread.clientHeight === 0) return saved.get(visibleChat);
+    if (thread.clientHeight === 0) return readingAnchor || saved.get(visibleChat);
     const top = thread.scrollTop, edge = thread.getBoundingClientRect().top;
     if (nearBottom()) return {tail:true,top};
     // Locate the first visible element without measuring every reply.

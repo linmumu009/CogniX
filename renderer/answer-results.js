@@ -3,7 +3,6 @@
 (() => {
   const t = window.CognixI18n?.t || (text => text);
   let currentPreview = null;
-  let previewWidth = .44;
   let dismissHint, hintOwner;
   let previewObserver;
   const waitingPreviews = new Map();
@@ -224,19 +223,17 @@
   }
 
   function closePreview(restoreFocus = true) {
-    if (!currentPreview) return;
-    const {pane,messageId,opener,place,divider,observer,events} = currentPreview;
+    if (!currentPreview) return false;
+    const {pane,messageId,opener,place} = currentPreview;
     currentPreview = null;
-    events.abort();
-    observer.disconnect();
-    divider.remove();
     pane.remove();
-    const canvas = $('canvas');
-    canvas.classList.remove('answer-preview-open');
-    delete canvas.dataset.previewMode;
-    $('main').style.removeProperty('--preview-width');
-    for (const content of [$('thread'),canvas.querySelector('.compose-area')]) content.inert = false;
-    if (!restoreFocus) return;
+    CognixWorkspace.showOutputs();
+    if (!restoreFocus) return true;
+    if (!$('thread').contains(opener) && opener?.isConnected && opener.getClientRects().length) {
+      opener.focus({preventScroll:true});
+      return true;
+    }
+    CognixWorkspace.close({focus:false});
     const row = CognixThreadView.ensureRow(messageId);
     const replacement = [...(row?.querySelectorAll('[data-answer-anchor],[data-artifact-id]') || [])]
       .find(node => opener?.dataset.answerAnchor ? node.dataset.answerAnchor === opener.dataset.answerAnchor
@@ -247,7 +244,8 @@
     if (place?.offset != null && target?.getClientRects().length) {
       thread.scrollTop += target.getBoundingClientRect().top - thread.getBoundingClientRect().top - place.offset;
     } else if (place) thread.scrollTop = place.top;
-    (target || row || thread).focus({preventScroll:true});
+    (target?.getClientRects().length ? target : row || $('openWorkbench')).focus({preventScroll:true});
+    return true;
   }
 
   function previewBody(snapshot) {
@@ -283,16 +281,12 @@
     const close = iconButton('x',t('关闭预览','Close preview'),'icon-btn',() => closePreview());
     const refresh = iconButton('refresh',t('刷新','Refresh'),'icon-btn',onRefresh);
     refresh.hidden = !onRefresh;
-    let full = false;
-    const expand = iconButton('expand',t('展开为全宽','Expand to full width'),'icon-btn',() => {full = !full; layout();});
-    expand.id = 'expandAnswerPreview';
-    expand.setAttribute('aria-controls',pane.id);
     const location = element('p','answer-preview-path',item.path);
     location.title = item.path;
     const identity = element('div','answer-preview-identity');
     identity.append(title,location);
     const controls = element('div','answer-preview-controls');
-    controls.append(refresh,expand,close);
+    controls.append(refresh,close);
     heading.append(identity,controls);
     const viewport = element('div','answer-preview-body');
     const body = element('div','answer-preview-sheet');
@@ -304,72 +298,8 @@
     feedback.setAttribute('role','status');
     const toolbar = element('div','answer-preview-actions');
     pane.append(heading,viewport,feedback,toolbar);
-    const canvas = $('canvas');
-    const divider = element('div','workspace-divider');
-    divider.id = 'previewDivider';
-    divider.tabIndex = 0;
-    divider.setAttribute('role','separator');
-    divider.setAttribute('aria-orientation','vertical');
-    divider.setAttribute('aria-controls',pane.id);
-    divider.setAttribute('aria-label',t('调整预览宽度','Resize preview'));
-    canvas.append(divider,pane);
-    canvas.classList.add('answer-preview-open');
-    const observer = new ResizeObserver(layout);
-    observer.observe(canvas);
-    const events = new AbortController();
-    currentPreview = {pane,divider,observer,events,chatId:chat.id,messageId:message.id,opener,place};
-
-    function limits() {
-      const width = canvas.clientWidth;
-      return {width,min:300,max:Math.max(300,width-354)};
-    }
-    function setWidth(value,remember = false) {
-      const {width,min,max} = limits();
-      const pixels = Math.round(Math.min(max,Math.max(min,value)));
-      if (remember) previewWidth = pixels / width;
-      $('main').style.setProperty('--preview-width',pixels+'px');
-      for (const [key,val] of [['min',min],['max',max],['now',pixels]]) divider.setAttribute('aria-value'+key,String(val));
-      divider.setAttribute('aria-valuetext',Math.round(pixels/width*100)+'%');
-    }
-    function layout() {
-      if (!pane.isConnected) return;
-      const width = canvas.clientWidth;
-      const narrow = width < 690;
-      const mode = narrow ? 'compact' : full ? 'full' : 'split';
-      const moveFocus = (narrow && expand === document.activeElement) || (mode !== 'split' &&
-        (divider === document.activeElement || document.activeElement?.closest('#thread,.compose-area')));
-      canvas.dataset.previewMode = mode;
-      for (const content of [$('thread'),canvas.querySelector('.compose-area')]) content.inert = mode !== 'split';
-      divider.hidden = mode !== 'split';
-      expand.hidden = narrow;
-      expand.setAttribute('aria-pressed',String(full));
-      expand.setAttribute('aria-label',full ? t('还原分屏','Restore split view') : t('展开为全宽','Expand to full width'));
-      expand.title = expand.getAttribute('aria-label');
-      expand.replaceChildren(CognixIcon(full ? 'collapse' : 'expand'));
-      if (mode === 'split') setWidth(width*previewWidth);
-      if (moveFocus) title.focus({preventScroll:true});
-    }
-    divider.addEventListener('pointerdown',event => {
-      if (event.button !== 0) return;
-      divider.setPointerCapture(event.pointerId);
-      divider.focus({preventScroll:true});
-      divider.dataset.resizing = 'true';
-    });
-    divider.addEventListener('pointermove',event => {
-      if (divider.hasPointerCapture(event.pointerId)) setWidth(canvas.getBoundingClientRect().right-event.clientX,true);
-    });
-    divider.addEventListener('lostpointercapture',() => {delete divider.dataset.resizing;});
-    divider.addEventListener('keydown',event => {
-      const {min,max} = limits();
-      const now = Number(divider.getAttribute('aria-valuenow'));
-      const width = {ArrowLeft:now+16,ArrowRight:now-16,Home:min,End:max}[event.key];
-      if (width === undefined) return;
-      event.preventDefault();setWidth(width,true);
-    });
-    canvas.addEventListener('keydown', event => {
-      if (event.key === 'Escape' && !event.defaultPrevented) { event.preventDefault(); closePreview(); }
-    },{signal:events.signal});
-    layout();
+    CognixWorkspace.mountPreview(chat,pane);
+    currentPreview = {pane,chatId:chat.id,messageId:message.id,opener,place,refresh};
     close.focus({preventScroll:true});
     return {pane,body,feedback,toolbar,refresh,location,controls};
   }
@@ -503,6 +433,40 @@
         !path.some(m => m.id === currentPreview.messageId))) closePreview(false);
   }
 
+  function renderOutputs(panel,chat) {
+    let list=panel.querySelector('.wb-output-list');
+    if (!list) {list=element('div','wb-output-list');panel.prepend(list);}
+    const outputs=new Map();
+    for (const reply of conversationPath(chat).slice().reverse()) {
+      for (const file of reply.artifacts || []) {
+        if (!file?.id || typeof file.name!=='string' || typeof file.path!=='string' || outputs.has(file.id)) continue;
+        outputs.set(file.id,{reply,file});
+      }
+    }
+    const key=JSON.stringify([...outputs.values()].map(({reply,file})=>[reply.id,file.id,file.name,file.path]));
+    if (list.dataset.items===key) return;
+    list.dataset.items=key;
+    const rows=[...outputs.values()].map(({reply,file}) => {
+      const control=button('','wb-output-item',() => openArtifact(chat,reply,file,control));
+      control.title=file.path;
+      control.append(CognixIcon(artifactType(file).icon),element('strong','',file.name),element('small','',file.path));
+      return control;
+    });
+    list.replaceChildren(...(rows.length ? rows : [element('p','wb-muted',t('此对话暂无成果文件。','No output files from this chat yet.'))]));
+  }
+
+  function workspaceLink(raw) {
+    let path=raw;
+    try {path=decodeURIComponent(raw);} catch { /* A path can contain a literal percent. */ }
+    const location=/(?:#L|:)([1-9]\d{0,6})$/i.exec(path);
+    if (location) path=path.slice(0,location.index);
+    path=path.replaceAll('\\','/').replace(/^\.\//,'');
+    const relative=path.replace(/^(?:[a-z]:\/|\/)/i,'');
+    if (!relative || path.length>2048 || /[\x00-\x1f:*?<>|#]/.test(relative) || relative.split('/').some(part=>!part || part==='.' || part==='..')) return null;
+    if (!/(?:\.[^./\s]+|(?:^|\/)(?:README|Makefile|Dockerfile))$/i.test(relative)) return null;
+    return {path,line:location ? Number(location[1]) : 1};
+  }
+
   function inlineArtifact(chat,message,file,label,index) {
     const frame = element('figure','answer-inline-image');
     const name = label || file.name;
@@ -586,7 +550,14 @@
       const url = webAddress(raw);
       if (url) return reference(url.href,url.href,label,opener => showWeb(url,label,'',chat,message,opener),'answer-link',url.hostname);
       const file = artifactFor(raw);
-      if (!file) return null;
+      if (!file) {
+        const target=window.cognix?.workbench && window.CognixWorkspace && workspaceLink(raw);
+        if (!target) return null;
+        const control=button(label,'answer-link',() => CognixWorkspace.openLink(chat,target.path,target.line,control));
+        control.dataset.answerAnchor='workspace-link:'+target.path+':'+target.line;
+        control.title=target.path;
+        return control;
+      }
       const control = button(label,'answer-link',() => openArtifact(chat,message,file,control));
       control.dataset.answerAnchor = 'artifact-link:' + file.id + ':' + referenceIndex++;
       return control;
@@ -672,6 +643,7 @@
     if (['html','htm'].includes(extension)) return {icon:'globe',label:t('网页','Web page')};
     return {icon:'file',label:extension?.toUpperCase() || t('文件','File')};
   }
-  window.CognixAnswerResults = Object.freeze({render,sync,webAddress,showWeb,openImage,deferPreview,renderSummarySources,
+  window.CognixAnswerResults = Object.freeze({render,sync,webAddress,showWeb,openImage,deferPreview,renderSummarySources,renderOutputs,closePreview,
+    refreshPreview:() => currentPreview?.refresh && !currentPreview.refresh.hidden && (currentPreview.refresh.click(),true),
     hasSources:reply => Boolean(replySources.get(reply)?.size)});
 })();

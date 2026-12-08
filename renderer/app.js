@@ -537,6 +537,7 @@ function render({followThread = false} = {}) {
   const c = selected(); if (!c) return;
   window.CognixMedia?.syncChat(c.id);
   const reading = CognixThreadView.capture();
+  window.CognixWorkspace?.sync(c);
   renderSidebar();
   const displayTitle = !c.messages.length && c.title === '新对话' ? uiText('新对话') : c.title;
   $('pageTitle').textContent = displayTitle; document.title = displayTitle + ' · CogniX';

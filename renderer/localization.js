@@ -238,6 +238,8 @@ const englishInterface = Object.freeze({
   "刷新当前视图": "Refresh current view",
   "关闭工作区": "Close workspace",
   "工作区视图": "Workspace views",
+  "调整预览宽度": "Resize workspace pane",
+  "成果": "Outputs",
   "文件": "Files",
   "轮次审阅": "Turn review",
   "终端": "Terminal",

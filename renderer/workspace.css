@@ -5,24 +5,23 @@
   --wb-add: color-mix(in srgb, var(--teal) 18%, var(--surface));
   --wb-remove: color-mix(in srgb, #c86757 19%, var(--surface));
   --wb-code-font: 12px/1.75 Consolas, monospace;
-  width: min(1130px,calc(100vw - 30px));
-  height: min(844px,calc(100dvh - 36px));
-  max-height: calc(100dvh - 30px);
+  min-width: 0;
+  min-height: 0;
+  background: var(--surface);
   overflow: hidden;
 }
-#workspaceDialog[open] {display: flex; flex-direction: column}
+#workspaceDialog:not([hidden]) {display: flex; flex-direction: column}
 #workspaceDialog:where([data-high-contrast=true] *) {--wb-add: var(--selected); --wb-remove: var(--danger-bg)}
-.workbench-heading {gap: 10px}
-.workbench-heading > i {
-  width: 33px;
-  height: 33px;
-  flex: none;
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  background: var(--wb-rail);
-  color: var(--teal);
+.workbench-heading {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 50px;
+  padding: 7px 10px;
 }
+.workbench-heading h2 {margin: 0; font-size: var(--type-control); font-weight: 650}
 .workbench-heading > div {min-width: 0; flex: 1}
+.workbench-heading > button {flex: none}
 #workbenchPath {
   margin: 3px 0 0;
   color: var(--muted);
@@ -32,7 +31,7 @@
   text-overflow: ellipsis;
   user-select: text;
 }
-.workbench-tabs {display: flex; flex-wrap: wrap; gap: 3px; padding: 4px 10px 0; border-bottom: 1px solid var(--line)}
+.workbench-tabs {display: flex; gap: 3px; padding: 3px 8px 0; border-bottom: 1px solid var(--line); overflow-x: auto; scrollbar-width: thin}
 #workspaceDialog .workbench-tabs button {
   display: inline-flex;
   align-items: center;
@@ -46,6 +45,7 @@
   font-size: 13px;
   white-space: nowrap;
 }
+#workspaceDialog .workbench-tabs button:focus-visible {outline-offset: -2px}
 #workspaceDialog .workbench-tabs button:hover {background: var(--wb-hover)}
 #workspaceDialog .workbench-tabs button[aria-selected=true] {
   border-color: var(--teal);
@@ -54,7 +54,21 @@
   font-weight: 650;
 }
 .workbench-tabs button svg {width: 15px; height: 15px}
-#workbenchBody {container: workbench / inline-size; flex: 1; min-height: 0; overflow: auto}
+#workbenchBody {container: workbench / inline-size; flex: 1; min-height: 0; overflow: hidden}
+#openWorkbench[aria-expanded=true] {background: var(--work-selected); color: var(--ink)}
+.wb-pane[role=tabpanel] {height: 100%; overflow: auto}
+.wb-outputs {display: flex; flex-direction: column; height: 100%; min-height: 0; padding: 0}
+.wb-outputs .answer-preview {flex: 1; min-height: 0}
+.wb-output-list {display: grid; align-content: start; gap: 5px; padding: 10px; overflow: auto}
+.wb-output-item {display: grid; grid-template-columns: auto minmax(0,1fr); gap: 3px 8px; padding: 8px; border-radius: var(--control-radius); text-align: start; overflow-wrap: anywhere}
+.wb-output-item:hover {background: var(--wb-hover)}
+.wb-output-item small {grid-column: 2; color: var(--muted)}
+.wb-open-files {display: flex; flex: none; gap: 4px; overflow-x: auto; scrollbar-width: thin; padding: 2px}
+.wb-file-tab {flex: none; max-width: min(230px,85%); padding: 4px 7px; border-radius: var(--control-radius); color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--type-caption)}
+.wb-file-tab[aria-pressed=true] {background: var(--wb-active); color: var(--ink)}
+.wb-file-tab:hover {background: var(--wb-hover)}
+.wb-output-list .wb-muted {margin: 0; padding: 8px 4px}
+.wb-output-list:not([hidden]) + .answer-preview {display: none}
 #workbenchStatus {font-size: 12px; color: var(--teal); padding: 8px 14px; margin: 0; border-top: 1px solid var(--line); overflow-wrap: anywhere}
 .wb-pane {min-height: 100%; min-width: 0; padding: 12px}
 .wb-pane:is(.wb-files,.wb-git) {height: 100%; min-height: 0; padding: 0}
@@ -121,6 +135,7 @@
 .wb-file-preview {display: flex; flex-direction: column; gap: 7px; padding: 12px 14px; overflow: auto}
 .wb-file-empty {margin: auto; max-width: 40ch; padding: 18px; text-align: center}
 .wb-file-path {font: 600 14px/1.5 Consolas,monospace; margin: 0; overflow-wrap: anywhere}
+.wb-file-path + .wb-full-path {margin: -4px 0 1px; color: var(--muted); font-size: var(--type-caption); overflow-wrap: anywhere}
 .wb-preview-actions,.wb-paging,.wb-editor,.wb-line-form {display: flex; align-items: center; gap: 5px; flex-wrap: wrap}
 .wb-preview-actions {justify-content: space-between}
 .wb-line-form input {width: 62px}
@@ -179,12 +194,10 @@
   .wb-file-preview {padding: 8px}
 }
 @media(max-width: 700px) {
-  #workspaceDialog {width: calc(100vw - 14px); height: calc(100dvh - 18px); max-height: calc(100dvh - 14px)}
   .workbench-heading {padding: 8px}
   .workbench-tabs {padding-inline: 6px}
 }
 @media(max-width: 460px) {
-  .chat-header-actions #openWorkbench {display: none}
   #workspaceDialog .workbench-tabs button {padding-inline: 5px}
   .workbench-tabs button svg {width: 13px; height: 13px}
 }

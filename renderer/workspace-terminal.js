@@ -137,7 +137,7 @@ window.CognixWorkspaceTerminal = (() => {
           call({type:'resize',id,cols,rows:lineCount}).catch(()=>{});
       };
       observer=new ResizeObserver(fit);observer.observe(screen);
-      term.focus();
+      if (!container.hidden && container.getClientRects().length) term.focus();
     }
     async function pollOutput() {
       if (!selected || !live()) return;

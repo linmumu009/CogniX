@@ -15,6 +15,7 @@ const {snapshot} = require('./workspace-visual-fixture.cjs');
 async function visualChecks({app,win,git,write,mixed,selected}) {
   const panel=win.locator('#workspaceDialog');
   const btn=name=>panel.getByRole('button',{name,exact:true});
+  await btn('展开为全宽').click();
   const staged=panel.locator('.git-group').filter({has:win.getByRole('heading',{name:/^已暂存/})});
   await staged.getByRole('button',{name:mixed}).click();
   const hunk=panel.locator('.wb-diff-hunk').filter({has:win.locator('.git-line.added').filter({hasText:'+staged original'})});
@@ -52,7 +53,7 @@ async function visualChecks({app,win,git,write,mixed,selected}) {
   await staged.getByRole('checkbox',{name:'提交 '+mixed}).uncheck();
 
   await win.locator('#wbTabFiles').click();
-  await panel.getByRole('button',{name:selected,exact:true}).click();
+  await panel.locator('.wb-tree-button').filter({hasText:selected}).click();
   const draft='unsaved content in editor fixture\n';
   await expect(panel.locator('.wb-code')).toContainText('later unstaged edits');
   await expect(panel.locator('.wb-disk-note')).toContainText('未保存');
@@ -102,7 +103,7 @@ async function visualChecks({app,win,git,write,mixed,selected}) {
   await expect(fileDivider).toHaveAttribute('aria-orientation','horizontal');
   await fileDivider.press('Home');
   assert.equal(await fileDivider.getAttribute('aria-valuenow'),await fileDivider.getAttribute('aria-valuemin'));
-  await panel.getByRole('button',{name:selected,exact:true}).click();
+  await panel.locator('.wb-tree-button').filter({hasText:selected}).click();
   await expect(panel.locator('.wb-code')).toBeVisible();
   await snapshot(app,win,'narrow-dark');
   await win.locator('#wbTabFiles').press('ArrowRight');

@@ -297,6 +297,24 @@ async function verify() {
     assert.ok(thread.width > 200 && pane.width > 200 && thread.x + thread.width <= pane.x + 1);
     const filename = path.join(workspace,'report-1.md');
     await expect(win.locator('.answer-preview-path')).toHaveText(filename);
+    if (!baseline) {
+      await expect(win.locator('#wbTabOutputs')).toHaveAttribute('aria-selected','true');
+      await win.locator('#wbTabFiles').click();
+      await expect(win.locator('#answerPreview')).toBeHidden();
+      await win.locator('#wbTabOutputs').click();
+      await expect(win.locator('.answer-preview-body h2')).toHaveText('报告 1');
+      await button('关闭预览').click();
+      await expect(win.locator('#workspaceDialog')).toBeHidden();
+      await expect(button('下载报告')).toBeFocused();
+      await win.locator('#openWorkbench').click();
+      await win.locator('#wbTabOutputs').click();
+      await win.locator('.wb-output-item').filter({hasText:'report-1.md'}).click();
+      await expect(win.locator('.answer-preview-body h2')).toHaveText('报告 1');
+      await button('关闭预览').click();
+      await expect(win.locator('.wb-output-item').filter({hasText:'report-1.md'})).toBeFocused();
+      await button('下载报告').click();
+      await expect(win.locator('.answer-preview-body h2')).toHaveText('报告 1');
+    }
     await win.locator('.artifact-comments summary').click();
     await win.getByLabel('评论内容').fill('请复核公式符号。');
     await button('添加评论').click();

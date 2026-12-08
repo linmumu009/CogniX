@@ -291,6 +291,14 @@
     }
     status.textContent=uiText('正在读取 Git 工作树…');
     await handle(()=>refresh());
+    return () => handle(async () => {
+      const scrollers=[content,detail,detail.querySelector('.git-lines')];
+      const offsets=scrollers.map(el=>[el?.scrollTop || 0,el?.scrollLeft || 0]);
+      await refresh();
+      if (!active()) return;
+      scrollers[2]=detail.querySelector('.git-lines');
+      scrollers.forEach((el,i)=>el?.scrollTo(offsets[i][1],offsets[i][0]));
+    });
   }
   window.CognixWorkspaceGit={open};
 })();

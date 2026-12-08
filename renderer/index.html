@@ -168,7 +168,7 @@
         <div class="chat-header-actions">
           <span id="archivedChat" title="继续发送消息会自动恢复这段对话" hidden>已归档 <button id="restoreChat" type="button" class="library-link" title="恢复到最近对话">恢复对话</button></span>
           <button id="findInChat" type="button" class="icon-btn" aria-label="在聊天内查找" title="在聊天内查找 (Ctrl+F)"><i data-icon="search"></i></button>
-          <button id="openWorkbench" type="button" class="icon-btn" aria-label="代码工作区" aria-haspopup="dialog" title="打开代码工作区"><i data-icon="code"></i></button>
+          <button id="openWorkbench" type="button" class="icon-btn" aria-label="代码工作区" aria-controls="workspaceDialog" aria-expanded="false" title="打开代码工作区"><i data-icon="panel"></i></button>
           <button id="openSideChat" type="button" class="icon-btn" aria-label="开启旁聊" aria-haspopup="dialog" title="开启旁聊"><i data-icon="chat"></i></button>
           <button id="companionMode" class="icon-btn" hidden><i></i></button>
           <button id="openInMain" class="icon-btn" aria-label="在主窗打开" title="在主窗打开" hidden><i data-icon="window-return"></i></button>
@@ -269,6 +269,24 @@
           </form>
           <button id="historyOffCompose" type="button" class="context-link" hidden>在临时聊天中提问</button>
         </section>
+        <div id="previewDivider" class="workspace-divider" role="separator" tabindex="0" aria-orientation="vertical" aria-controls="workspaceDialog" aria-label="调整预览宽度" hidden></div>
+        <aside id="workspaceDialog" aria-labelledby="workbenchTitle" hidden>
+          <div class="workbench-heading">
+            <div><h2 id="workbenchTitle">代码工作区</h2><p id="workbenchPath"></p></div>
+            <button type="button" class="icon-btn" id="workbenchRefresh" title="刷新当前视图" aria-label="刷新当前视图"><i data-icon="refresh"></i></button>
+            <button type="button" class="icon-btn" id="expandAnswerPreview" aria-controls="workspaceDialog" aria-label="展开为全宽" aria-pressed="false"><i data-icon="expand"></i></button>
+            <button type="button" class="icon-btn" id="closeWorkbench" title="关闭工作区" aria-label="关闭工作区"><i data-icon="x"></i></button>
+          </div>
+          <div class="workbench-tabs" role="tablist" aria-label="工作区视图">
+            <button type="button" role="tab" id="wbTabFiles" data-workspace-tab="files" aria-controls="wbPanel-files"><i data-icon="folder"></i>文件</button>
+            <button type="button" role="tab" id="wbTabGit" data-workspace-tab="git" aria-controls="wbPanel-git"><i data-icon="branch"></i>Git</button>
+            <button type="button" role="tab" id="wbTabReview" data-workspace-tab="review" aria-controls="wbPanel-review"><i data-icon="list"></i>轮次审阅</button>
+            <button type="button" role="tab" id="wbTabTerminal" data-workspace-tab="terminal" aria-controls="wbPanel-terminal"><i data-icon="terminal"></i>终端</button>
+            <button type="button" role="tab" id="wbTabOutputs" data-workspace-tab="outputs" aria-controls="wbPanel-outputs"><i data-icon="file"></i>成果</button>
+          </div>
+          <div id="workbenchBody"></div>
+          <p id="workbenchStatus" role="status" hidden></p>
+        </aside>
       </div>
     </main>
   </div>
@@ -300,21 +318,6 @@
         <div class="temporary-actions"><button type="button" id="temporaryApproval" class="approval-trigger" aria-haspopup="dialog" aria-controls="modal" aria-expanded="false" hidden><i data-icon="task-approval" aria-hidden="true"></i><span></span></button><span id="temporaryStatus" role="status"></span><button id="temporarySend" type="submit" class="modal-button primary">发送</button></div>
       </form>
     </div>
-  </dialog>
-  <dialog id="workspaceDialog" aria-labelledby="workbenchTitle">
-    <div class="modal-head workbench-heading">
-      <i data-icon="code"></i><div><h2 id="workbenchTitle">代码工作区</h2><p id="workbenchPath"></p></div>
-      <button type="button" class="icon-btn" id="workbenchRefresh" title="刷新当前视图" aria-label="刷新当前视图"><i data-icon="refresh"></i></button>
-      <button type="button" class="icon-btn" id="closeWorkbench" title="关闭工作区" aria-label="关闭工作区"><i data-icon="x"></i></button>
-    </div>
-    <div class="workbench-tabs" role="tablist" aria-label="工作区视图">
-      <button type="button" role="tab" id="wbTabFiles" data-workspace-tab="files" aria-controls="workbenchBody"><i data-icon="folder"></i>文件</button>
-      <button type="button" role="tab" id="wbTabGit" data-workspace-tab="git" aria-controls="workbenchBody"><i data-icon="branch"></i>Git</button>
-      <button type="button" role="tab" id="wbTabReview" data-workspace-tab="review" aria-controls="workbenchBody"><i data-icon="list"></i>轮次审阅</button>
-      <button type="button" role="tab" id="wbTabTerminal" data-workspace-tab="terminal" aria-controls="workbenchBody"><i data-icon="terminal"></i>终端</button>
-    </div>
-    <div id="workbenchBody" role="tabpanel"></div>
-    <p id="workbenchStatus" role="status" hidden></p>
   </dialog>
   <div id="noticeSurface" hidden>
     <i id="noticeIcon" aria-hidden="true"></i>

@@ -190,6 +190,11 @@ button.file-chip:hover {text-decoration:underline}
 :root[data-high-contrast=true] #mentions .mention-option[aria-selected=true],
 :root[data-high-contrast=true] #attachments .draft-material,
 :root[data-high-contrast=true] .import-row {border-color:var(--teal)}
+@media (max-height:550px) {
+  #composer:has(#composerApprovalRequests:not([hidden])) #attachments {
+    max-block-size:calc(var(--draft-attachment-row) + 6px);
+  }
+}
 @media(max-height:400px) {
   #attachments {
     --draft-thumbnail-size:27px;

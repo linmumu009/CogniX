@@ -355,7 +355,9 @@ function openProviderModel(model, anchor, persist, onSave, discovered, provider)
     reset.disabled = capabilities.every(([,field]) => field.indeterminate);
   }
   choices.addEventListener('change',updateInputHint);
-  choices.append(hint,reset);
+  const meta = element('div','connection-input-meta');
+  meta.append(hint,reset);
+  choices.append(meta);
   inputs.append(choices);
   updateInputHint();
   content.append(inputs);

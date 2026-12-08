@@ -116,8 +116,3 @@
 .composer-approval-scope,
 .composer-approval-feedback {margin: 5px 0 0; color: var(--muted); font-size: .89rem}
 .composer-approval-feedback {color: var(--danger-fg)}
-
-@container (max-width: 480px) {
-  #composerApproval {justify-content: center; padding: 0 3px}
-  #composerApproval span {display: none}
-}

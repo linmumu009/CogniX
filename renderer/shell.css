@@ -342,8 +342,8 @@ svg.cognix-icon {width: var(--icon-size); height: var(--icon-size); flex: none}
 .compose-route .tool-pill {height: 27px; padding: 0 5px; gap: 5px}
 .compose-route .tool-pill i {flex: none}
 .compose-route .tool-pill > span:not(.provider-mark) {overflow: hidden; text-overflow: ellipsis; white-space: nowrap}
-#pickHarness {flex: 0 0 auto; max-width: min(160px, calc(100% - 32px))}
-#pickModel {border-inline-start: 1px solid var(--line); border-radius: 0 5px 5px 0; max-width: none; min-width: 28px}
+#pickHarness {flex: 0 0 auto; max-width: min(9rem, calc(100% - 48px))}
+#pickModel {flex: 1 1 auto; border-inline-start: 1px solid var(--line); border-radius: 0 5px 5px 0; max-width: none; min-width: 30px}
 #currentModel {display: flex; align-items: center; gap: 4px; min-width: 0}
 #currentModel span {min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap}
 #currentProvider {max-width: 45%; font-weight: 400; white-space: pre}
@@ -355,6 +355,7 @@ svg.cognix-icon {width: var(--icon-size); height: var(--icon-size); flex: none}
 .compose-actions {display: flex; align-items: center; justify-self: end; gap: 3px}
 .compose-actions .icon-btn {width: 30px; height: 30px}
 .compose-actions .icon-btn svg {width: 20px; height: 20px}
+.compose-tools button:focus-visible {outline-offset: 1px}
 .attach-btn {flex: none; border-color: var(--line); background: var(--work-quiet)}
 #composer button[aria-expanded=true] {background: var(--work-selected); color: var(--ink)}
 #composer button[aria-expanded=true]:enabled:hover {background: var(--work-hover)}
@@ -367,20 +368,32 @@ svg.cognix-icon {width: var(--icon-size); height: var(--icon-size); flex: none}
 #composer[data-running=true] .compose-route {background: transparent}
 #composer #send {margin-inline-start: 4px; width: 34px; height: 34px; border-radius: 10px}
 #composer #send:disabled {background: var(--work-disabled-fill); color: var(--work-disabled-text)}
+/* Hide secondary labels in order, while preserving all controls and the model name. */
+@container (max-width: 540px) {
+  #currentEffort {display: none}
+  .compose-tools {column-gap: 4px}
+}
+@container (max-width: 480px) {
+  #composerApproval {justify-content: center; padding: 0 3px}
+  #composerApproval span {display: none}
+}
+@container (max-width: 410px) {
+  .compose-route .tool-pill {gap: 3px; padding-inline: 4px}
+  #pickHarness {justify-content: center; min-width: 30px; max-width: none}
+  #pickHarness :is(#currentHarness,i) {display: none}
+  .compose-actions {gap: 1px}
+  #composer #send {margin-inline-start: 3px}
+}
+@container (max-width: 300px) {
+  .compose-tools {grid-template-columns: auto minmax(0,1fr); row-gap: 5px}
+  .compose-actions {grid-column: 1 / -1}
+}
 @media (any-pointer: coarse) {
   .compose-actions .icon-btn {width: 44px; height: 44px}
-}
-@container (max-width: 360px) {
-  .compose-tools {gap: 3px}
-  .compose-actions {gap: 1px}
-  .attach-btn {width: 27px; min-width: 27px}
-  .compose-route .tool-pill {gap: 3px; padding-inline: 4px}
-  #pickHarness {max-width: min(100px, calc(100% - 32px))}
-  #pickHarness .provider-mark {width: 16px; height: 16px; border-radius: 4px; font-size: 10px}
-}
-@container (max-width: 280px) {
-  .compose-tools {grid-template-columns: auto minmax(0,1fr); row-gap: 4px}
-  .compose-actions {grid-column: 1 / -1}
+  @container (max-width: 365px) {
+    .compose-tools {grid-template-columns: auto minmax(0,1fr); row-gap: 5px}
+    .compose-actions {grid-column: 1 / -1}
+  }
 }
 
 #modal[data-composer-popover] {

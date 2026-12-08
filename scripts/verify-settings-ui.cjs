@@ -27,10 +27,13 @@ async function verify() {
   const field = name => modal().getByLabel(name,{exact:true});
   const status = () => modal().locator('.settings-feedback:visible').first();
 
-  async function viewport(width,height,zoom) {
+  async function viewport(width,height,zoom,stress=false) {
     const window = await app.browserWindow(page);
     try {
-      await window.evaluate((win,args) => win.setContentSize(...args),[width,height]);
+      await window.evaluate((win,{size,stress}) => {
+        if (stress) win.setMinimumSize(300,300);
+        win.setContentSize(...size);
+      },{size:[width,height],stress});
       await expect.poll(() => window.evaluate(win=>win.webContents.getZoomFactor())).toBe(zoom);
       const [actualWidth,actualHeight] = await window.evaluate(win => win.getContentSize());
       // The renderer receives the new viewport after the main process applies zoom.
@@ -123,6 +126,27 @@ async function verify() {
       await checkInputFocus('focus-'+theme+'-model',editor.getByLabel('显示名称',{exact:true}),'Fixture Model');
       await editor.getByRole('button',{name:'关闭',exact:true}).click();
     }
+    if (focusBaseline) return;
+    await viewport(420,640,1,true);
+    await button('编辑模型 '+fixture.model).click();
+    const editor = page.getByRole('dialog',{name:'模型配置'});
+    const group = editor.getByRole('group',{name:'输入类型'});
+    const image = group.getByRole('checkbox',{name:'图片',exact:true});
+    const pdf = group.getByRole('checkbox',{name:'PDF 原件',exact:true});
+    await expect(image).toHaveJSProperty('indeterminate',true);
+    await group.getByText('图片',{exact:true}).click();
+    await expect(image).toBeChecked();
+    await expect(pdf).toHaveJSProperty('indeterminate',true);
+    await group.getByText('PDF 原件',{exact:true}).click();
+    await expect(pdf).toBeChecked();
+    await shot('capabilities-narrow-dark');
+    await editor.getByRole('button',{name:'保存模型',exact:true}).click();
+    await button('编辑模型 '+fixture.model).click();
+    await expect(image).toBeChecked();
+    await expect(pdf).toBeChecked();
+    await expect(editor).toBeInViewport({ratio:1});
+    assert.ok(await editor.evaluate(node => node.scrollWidth<=node.clientWidth+1));
+    await editor.getByRole('button',{name:'关闭',exact:true}).click();
   }
   async function matchingPages(label) {
     const home = await modal().boundingBox();
@@ -339,9 +363,9 @@ async function verify() {
       // A render fixture for a known upstream quota. The separate account test
       // leaves the real account IPC in place and checks the unknown SIWC quota.
       ipcMain.removeHandler('account-usage:read');
-      ipcMain.handle('account-usage:read',() => ({name:'Codex 测试额度',account:'fixture@example.test',
+      ipcMain.handle('account-usage:read',() => ({ok:true,value:{name:'Codex 测试额度',account:'fixture@example.test',
         source:'native',state:'authorized',plan:'Fixture',windows:[{bucket:'Codex',period:'primary',usedPercent:36,
-          durationMins:300,resetsAt:Date.now()+60000}],credits:[],balances:[],notes:[],checkedAt:Date.now()}));
+          durationMins:300,resetsAt:Date.now()+60000}],credits:[],balances:[],notes:[],checkedAt:Date.now()}}));
     });
     await page.locator('#preferencesUsage').click();
     await expect(modal().locator('meter')).toHaveJSProperty('value',36);

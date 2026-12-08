@@ -39,7 +39,7 @@
 .model-effort-caption {font-weight:600}
 .model-effort-field .modal-input {min-width:0;margin:0}
 .model-effort-status {color:var(--muted);overflow-wrap:anywhere}
-.connection-pair {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.connection-pair {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,12rem),1fr));column-gap:10px}
 .connection-preview {display:block;margin:-2px 0 12px;overflow-wrap:anywhere;font:11px/1.6 Consolas,monospace}
 .connection-preview:empty,.connection-status:empty {display:none}
 .connection-heading,.connection-model-add,.connection-confirm,.connection-links,.connection-title-group {display:flex;align-items:center;gap:8px}
@@ -79,9 +79,14 @@
 .connection-model-fields {padding:16px}
 .connection-input-types {border:0;padding:0;margin:0 0 12px;min-width:0}
 .connection-input-types legend {padding:0;font-size:var(--type-caption);font-weight:600}
-.connection-input-choices {display:flex;align-items:center;flex-wrap:wrap;gap:2px 16px}
-.connection-input-choices label {display:inline-flex;align-items:center;gap:6px;min-height:32px;cursor:pointer}
+.connection-input-choices {display:flex;align-items:center;flex-wrap:wrap;gap:3px 8px}
+.connection-input-choices label {
+  display:inline-flex;align-items:center;gap:6px;min-height:34px;
+  padding:0 7px;border-radius:var(--control-radius);cursor:pointer;
+}
+.connection-input-choices label:hover {background:var(--work-hover)}
 .connection-input-choices input {width:16px;height:16px;margin:0;accent-color:var(--teal)}
+.connection-input-meta {display:flex;flex:1 1 165px;align-items:center;justify-content:space-between;gap:4px;flex-wrap:wrap}
 .connection-input-choices small,.connection-input-reset {color:var(--muted);font-size:var(--type-caption)}
 .connection-input-reset {margin-inline-start:auto;padding:4px 6px;border-radius:5px}
 .connection-input-reset:hover:enabled {color:var(--ink);background:var(--work-hover)}
@@ -107,9 +112,6 @@
   .connection-model {grid-template-columns:minmax(0,1fr) auto}
   .connection-model-actions {grid-column:2;grid-row:1 / span 2}
   .connection-model-badges:empty {display:none}
-}
-@media(max-width:470px) {
-  .connection-pair {grid-template-columns:minmax(0,1fr);gap:0}
 }
 .chatgpt-profile {padding:12px 0;border-bottom:1px solid var(--border,#deded9)}
 .chatgpt-profile h3 {font-size:15px;margin:0 0 4px;overflow-wrap:anywhere}

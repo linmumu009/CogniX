@@ -16,8 +16,10 @@ const {_electron} = load('playwright');
 const {expect} = load('playwright/test');
 const baseline = process.argv.includes('--baseline');
 const recorded = process.argv.includes('--recorded-turn');
+const toolbarBefore = process.argv.includes('--toolbar-before');
+const toolbar = toolbarBefore || process.argv.includes('--toolbar-layout');
 const upgraded = process.env.COGNIX_REVIEW_CODEX_LIBRARY;
-const out = path.resolve(process.env.COGNIX_REVIEW_OUTPUT || path.join(root,'build/input-refinement-0.28/01'));
+const out = path.resolve(process.env.COGNIX_REVIEW_OUTPUT || path.join(root,toolbar ? 'build/qa-composer-layout-07' : 'build/input-refinement-0.28/01'));
 const exe = process.env.COGNIX_REVIEW_EXE || (baseline ? path.join(root,'dist/CogniX-0.27.0-win-x64/CogniX.exe') : undefined);
 const windowExe = exe || process.env.COGNIX_TEST_ELECTRON_EXE || path.join(root,'build/electron-45.6.0/electron.exe');
 const wait = {timeout:45000};
@@ -59,7 +61,11 @@ async function verify() {
   async function capture(name,target = page,size) {
     const win = await app.browserWindow(target);
     try {
-      if (size) await win.evaluate((window,size) => window.setContentSize(...size),size);
+      if (size) await win.evaluate((window,{size,toolbar}) => {
+        if (toolbar) window.setMinimumSize(300,300);
+        window.setContentSize(...size);
+      },{size,toolbar});
+      if (size && toolbar) await expect.poll(() => target.evaluate(() => innerWidth)).toBe(size[0]);
       await target.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
       await win.evaluate(async (window,destination) => {
         const frame = await window.webContents.capturePage(undefined,{stayHidden:true,stayAwake:true});
@@ -69,7 +75,7 @@ async function verify() {
     } finally {await win.dispose();}
   }
   const launch = () => _electron.launch({executablePath:windowExe,
-    args:[...(exe ? [] : [root]),'--headless','--force-device-scale-factor=1','--user-data-dir='+profile],
+    args:[...(exe ? [] : [root]),...(toolbar ? [] : ['--headless']),'--force-device-scale-factor=1','--user-data-dir='+profile],
     timeout:45000,env:{...process.env,HOME:profile,USERPROFILE:profile,CODEX_HOME:codexHome,STEP_CODING_AGENT_DIR:stepHome,
       NO_PROXY:'127.0.0.1,localhost,::1',HTTP_PROXY:'http://127.0.0.1:1',HTTPS_PROXY:'http://127.0.0.1:1'}});
   async function open() {
@@ -88,10 +94,12 @@ async function verify() {
     await fs.writeFile(path.join(profile,'approved-folders.json'),JSON.stringify([work]));
     await open();
     const saveProvider = (id,g,protocol) => page.evaluate(draft=>window.cognix.providers.save(draft),{
-      id,name:id,protocol,baseUrl:g.baseUrl,apiKey:g.apiKey,models:[{id:g.model,name:g.model}],
+      id,name:toolbar ? '本地测试供应商 · 长名称布局验收' : id,protocol,baseUrl:g.baseUrl,apiKey:g.apiKey,
+      models:[{id:g.model,name:toolbar ? '超长模型名称 / Enterprise reasoning and multimodal preview 2026-12-08' : g.model,
+        ...(toolbar ? {reasoningLevels:['low','medium','high']} : {})}],
     });
     const connection = await saveProvider('local-codex',gateway,'openai-responses');
-    const stepConnection = baseline || upgraded ? null : await saveProvider('local-step',step,'openai-chat');
+    const stepConnection = baseline || upgraded || toolbar ? null : await saveProvider('local-step',step,'openai-chat');
     await app.close();app = null;
     if (stepConnection) {
       const resources = exe ? path.join(path.dirname(path.resolve(exe)),'resources') : '';
@@ -167,6 +175,79 @@ export default function (pi) {
     const card = cards(page).first();
     const taskDialog = page.locator('#taskDialog');
     await expect(panel(page)).toBeVisible(wait);
+    if (toolbar) {
+      const prefix = toolbarBefore ? 'before' : 'after';
+      const files = Array.from({length:4},(_,index) => ({name:`桌面验收附件-${index+1}-中文长文件名.txt`,
+        mimeType:'text/plain',buffer:Buffer.from(`toolbar-attachment-${index+1}`)}));
+      await page.locator('#fileInput').setInputFiles(files);
+      await expect(page.locator('#attachments .draft-material')).toHaveCount(files.length,wait);
+      await page.locator('#prompt').click();
+      await page.locator('#prompt').press('End');
+      await page.keyboard.insertText('TASKCASE_TOOLBAR');
+      assert.equal(await page.locator('#composer').evaluate(node => getComputedStyle(node).outlineStyle),'none');
+      await page.locator('#prompt').blur();
+      for (const [theme,width,height] of [['light',1240,820],['dark',1240,820],['light',390,630],['dark',390,630],['dark',306,510]]) {
+        await page.evaluate(theme => window.cognix.desktop.update({theme}),theme);
+        await expect(page.locator('html')).toHaveAttribute('data-color-theme',theme);
+        await capture(`${prefix}-${theme}-${width}`,page,[width,height]);
+        if (toolbarBefore) continue;
+        await expect(page.locator('#pickHarness')).toHaveAccessibleName(/Codex/);
+        await expect(page.locator('#pickModel')).toHaveAccessibleName(/Enterprise reasoning/);
+        await expect(page.locator('#researchOptions')).toHaveAccessibleName('本轮网页工具');
+        await expect(page.locator('#openMedia')).toHaveAccessibleName('图像与语音');
+        await expect(page.locator('#researchOptions,#openMedia').filter({hasText:/\S/})).toHaveCount(0);
+        await expect(action(card,'allow')).toBeInViewport({ratio:.99});
+        await expect(page.locator('#send')).toBeInViewport({ratio:.99});
+        for (const label of ['#currentEffort','#currentHarness','#composerApproval span']) {
+          const visible = expect(page.locator(label));
+          if (width===1240) await visible.toBeVisible();
+          else await visible.toBeHidden();
+        }
+        const layout = await page.locator('.compose-tools').evaluate(row => ({
+          model:row.querySelector('#currentModelName').getBoundingClientRect().width,
+          actionsBelow:row.querySelector('.compose-actions').getBoundingClientRect().top >
+            row.querySelector('.compose-route').getBoundingClientRect().bottom,
+        }));
+        assert.ok(layout.model>=90,`model label loses its space at ${width}px`);
+        assert.equal(layout.actionsBelow,width===306);
+        assert.ok(await page.locator('.compose-tools').evaluate(row => {
+          const bounds = row.getBoundingClientRect();
+          const boxes = [...row.querySelectorAll('button:not([hidden])')].map(button => button.getBoundingClientRect());
+          return boxes.every((box,index) => box.width >= 27 && box.left >= bounds.left-1 && box.right <= bounds.right+1 &&
+            boxes.slice(index+1).every(other => box.right <= other.left || other.right <= box.left ||
+              box.bottom <= other.top || other.bottom <= box.top));
+        }),`toolbar buttons overlap or overflow at ${width}px`);
+      }
+      await action(card,'allow').click();
+      await proof('ALLOW',/COGNIX_SAFE_APPROVAL/);
+      await idle();
+      await expect(panel(page)).toBeHidden();
+      await expect(page.locator('#send')).toBeEnabled();
+      await page.locator('#send').click();
+      await expect.poll(() => gateway.calls.find(call => call.scenario==='TOOLBAR')?.userText,wait).toContain('toolbar-attachment-4');
+      const received = gateway.calls.find(call => call.scenario==='TOOLBAR').userText;
+      for (const [i,file] of files.entries()) {
+        assert.ok(received.includes(file.name));
+        assert.ok(received.includes(`toolbar-attachment-${i+1}`));
+      }
+      await idle();
+      await expect(page.locator('#attachments')).toBeHidden();
+      await page.keyboard.press('Shift+F6');
+      await expect(page.locator('#prompt')).toBeFocused();
+      await expect(page.locator('#composer')).toHaveCSS('outline-width','2px');
+      const harness = page.locator('#pickHarness');
+      await harness.press('Enter');
+      await expect(page.locator('#modal .harness-options')).toBeVisible();
+      await page.keyboard.press('Escape');
+      await expect(harness).toBeFocused();
+      await page.keyboard.press('Tab');
+      await expect(page.locator('#pickModel')).toBeFocused();
+      await expect(page.locator('#pickModel')).toHaveCSS('outline-width','2px');
+      assert.deepEqual(errors,[]);
+      assert.deepEqual(gateway.errors,[]);
+      console.log('PASS: long model, pending approval, 4 attachments, one-click decision and real follow-up send across Windows widths.');
+      return;
+    }
     await expect(card.locator('.composer-approval-preview')).toHaveText(/^Set-Content -LiteralPath.*cognix-approval-test.txt/s);
     await expect(taskDialog).toBeHidden();
     await expect(action(card,'allowSession')).toHaveCount(0);

@@ -11,3 +11,25 @@
 .maintenance-routes:empty {display:none}
 .maintenance-steps {padding-inline-start:1.5em;line-height:1.6}
 .maintenance-steps li {margin-bottom:5px}
+.harness-maintenance-actions {align-items:center}
+.harness-download-progress:not([hidden]) {display:inline-grid;place-items:center;margin-inline-end:4px}
+.harness-download-ring {
+  width:42px;height:42px;display:grid;place-items:center;position:relative;
+  font-size:.75rem;font-weight:600;font-variant-numeric:tabular-nums;
+}
+.harness-download-ring::before {
+  content:"";position:absolute;inset:0;border-radius:50%;
+  background:conic-gradient(var(--teal) var(--download-fill),var(--line) 0);
+  mask:radial-gradient(farthest-side,transparent calc(100% - 3px),#000 0);
+}
+.harness-download-ring[data-indeterminate=true]::before {
+  background:conic-gradient(var(--teal) 28%,var(--line) 0);
+}
+@media (prefers-reduced-motion:no-preference) {
+  :root:not([data-reduced-motion=true]) .harness-download-ring[data-indeterminate=true]::before {
+    animation:harness-download-spin 1s linear infinite;
+  }
+}
+@keyframes harness-download-spin {to {transform:rotate(1turn)}}
+.harness-maintenance-feedback:empty {display:none}
+.harness-maintenance-feedback[data-phase=failed] {color:var(--danger-fg)}

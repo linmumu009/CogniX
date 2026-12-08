@@ -202,6 +202,10 @@ contextBridge.exposeInMainWorld('cognix', {
   listHarnesses: () => ipcRenderer.invoke('harness:list'),
   codexModelSettings: context => ipcRenderer.invoke('harness:codex-model-settings',context),
   installHarness: (id, operation) => ipcRenderer.invoke('harness:install', id, operation),
+  harnessMaintenanceState: () => ipcRenderer.invoke('harness:maintenance-state'),
+  onHarnessMaintenance(listener) {
+    ipcRenderer.on('harness:maintenance-change',(_event,state) => listener(state));
+  },
   accountUsage: {
     read: request => ipcRenderer.invoke('account-usage:read',request),
     openPage: source => ipcRenderer.invoke('account-usage:open',source),

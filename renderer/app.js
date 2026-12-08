@@ -696,7 +696,7 @@ function renderAgentManager(body) {
       row.append(launch);
     }
     window.CognixHarnessUpdates?.append(r,p,availability.get(p.id),async () => {
-      await detect(); if (r.isConnected && $('modal').open) refreshAgentSettings();
+      await detect(); if ($('modal').open) refreshAgentSettings();
     });
     const info = statusInfo(p).detail;if (info) r.append(element('p','provider-detail',info));body.append(r);
   }

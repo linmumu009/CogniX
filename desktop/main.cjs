@@ -12,6 +12,7 @@ const {JsonFile, ConversationFile} = require('./storage.cjs');
 const {LibraryStore} = require('./library.cjs');
 const {ProjectStore} = require('./projects.cjs');
 const {bridgePaths, installHarness, listHarnesses, openHarnessLogin, prepareImageDirectory, validateRun, launchTurn, withHarnessInUse, readCodexModelSettings} = require('./bridge.cjs');
+const {maintenanceState,progress:harnessProgress} = require('./harness-updates.cjs');
 const {createAccountUsage, usagePages} = require('./account-usage.cjs');
 const {importBytes} = require('./files.cjs');
 const {folderSnapshot} = require('./references.cjs');
@@ -632,6 +633,12 @@ function installHandlers() {
     return result;
   });
   handle('harness:list', () => detectHarnesses());
+  handle('harness:maintenance-state', maintenanceState);
+  harnessProgress.on('change',state => {
+    for (const entry of windows.all()) {
+      if (entry.ready && !entry.win.isDestroyed()) entry.win.webContents.send('harness:maintenance-change',state);
+    }
+  });
   handle('harness:codex-model-settings', async ({chatId,cwd,projectId} = {}) => {
     const chat=chatId && (await shared.read()).chats.find(item => item.id===chatId);
     const directory=await projects.runDirectory(chat?.sideChat ? chat : {cwd,projectId},workspace);

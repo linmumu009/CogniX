@@ -16,6 +16,45 @@ function Get-FileFromPublisher($Url, $OutFile) {
     Invoke-WebRequest -UseBasicParsing -Uri $Url -OutFile $OutFile -TimeoutSec 480 -UserAgent 'CogniX-Desktop'
 }
 
+function Open-PublisherDownload($Url) {
+    $request = [Net.HttpWebRequest][Net.WebRequest]::Create($Url)
+    $request.UserAgent = 'CogniX-Desktop'
+    $request.Timeout = 480000
+    $request.ReadWriteTimeout = 120000
+    $request.GetResponse()
+}
+
+function Save-ReleaseArchive($Url, $OutFile) {
+    [Console]::WriteLine('COGNIX_PROGRESS download 0 0')
+    $response = Open-PublisherDownload $Url
+    try {
+        [long]$total = [Math]::Max([long]0, $response.ContentLength)
+        [long]$received = 0
+        $inputStream = $response.GetResponseStream()
+        try {
+            $output = [IO.File]::Create($OutFile)
+            try {
+                $buffer = New-Object byte[] (128 * 1024)
+                $timer = [Diagnostics.Stopwatch]::StartNew()
+                $reportedPercent = 0
+                [Console]::WriteLine("COGNIX_PROGRESS download 0 $total")
+                while (($count = $inputStream.Read($buffer, 0, $buffer.Length)) -gt 0) {
+                    $output.Write($buffer, 0, $count)
+                    $received += $count
+                    $percent = if ($total -gt 0) { [Math]::Floor(100 * $received / $total) } else { 0 }
+                    if ($percent -ne $reportedPercent -or $timer.ElapsedMilliseconds -ge 200) {
+                        [Console]::WriteLine("COGNIX_PROGRESS download $received $total")
+                        $reportedPercent = $percent
+                        $timer.Restart()
+                    }
+                }
+                if ($total -gt 0 -and $received -ne $total) { throw 'Official archive download was incomplete.' }
+                if ($total -eq 0 -or $reportedPercent -ne 100) { [Console]::WriteLine("COGNIX_PROGRESS download $received $total") }
+            } finally { $output.Dispose() }
+        } finally { $inputStream.Dispose() }
+    } finally { $response.Dispose() }
+}
+
 function Write-Launcher($Directory, $Entry, $Node) {
     $base = [IO.Path]::GetFullPath($Directory).TrimEnd('\') + '\'
     foreach ($item in @($Entry, $Node)) {
@@ -120,7 +159,8 @@ function Test-Cli($Folder, $ExpectedVersion, [switch]$PriorVersion) {
 
 function Prepare-Payload {
     $download = Join-Path $stage 'release.archive'
-    Get-FileFromPublisher $asset.url $download
+    Save-ReleaseArchive $asset.url $download
+    [Console]::WriteLine('COGNIX_PROGRESS installing')
     $hash = if ($asset.algorithm -eq 'SHA512') { [Security.Cryptography.SHA512]::Create() } else { [Security.Cryptography.SHA256]::Create() }
     $stream = [IO.File]::OpenRead($download)
     try { $digest = [BitConverter]::ToString($hash.ComputeHash($stream)).Replace('-','').ToLowerInvariant() }

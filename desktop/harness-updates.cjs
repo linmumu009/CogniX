@@ -2,10 +2,18 @@
 
 const fs = require('node:fs/promises');
 const path = require('node:path');
+const {EventEmitter} = require('node:events');
 const releases = require('./harness-releases.json');
 
 const runs = new Map();
 let maintenance;
+const results = new Map();
+const progress = new EventEmitter();
+let revision = 0;
+
+function maintenanceState() {
+  return {revision,activeId:maintenance?.id,operations:[...results.values()]};
+}
 
 function acquireHarness(id) {
   if (maintenance?.id === id) throw new Error('此智能体正在安装或恢复，请稍后重试。');
@@ -28,9 +36,32 @@ function maintain(id, action, work) {
     throw new Error('另一个智能体正在安装或恢复，请稍后再试。');
   }
   if (runs.has(id)) throw new Error('此智能体正在运行，请等任务结束或停止后再更新。');
-  const promise = Promise.resolve().then(work).finally(() => { maintenance = undefined; });
+  function report(update) {
+    results.set(id,{id,action,...update});
+    revision++;
+    progress.emit('change',maintenanceState());
+  }
+  const promise = Promise.resolve().then(() => work(report)).then(value => {
+    maintenance = undefined;
+    report({phase:'done'});
+    return value;
+  },error => {
+    maintenance = undefined;
+    report({phase:'failed',error:error?.message || String(error)});
+    throw error;
+  });
   maintenance = {id,action,work:promise};
+  report({phase:action==='rollback' ? 'restoring' : 'preparing'});
   return promise;
+}
+
+function parseInstallerProgress(line) {
+  if (line==='COGNIX_PROGRESS installing') return {phase:'installing'};
+  const match = /^COGNIX_PROGRESS download (\d+) (\d+)$/.exec(line);
+  if (!match) return;
+  const received=Number(match[1]), total=Number(match[2]);
+  if (Number.isSafeInteger(received) && Number.isSafeInteger(total) && (!total || received<=total))
+    return {phase:'download',received,total};
 }
 
 function compareVersion(actual, target) {
@@ -87,4 +118,4 @@ async function describeUpdate(item, env) {
   return {state,targetVersion,canRollback,previousVersion,external,unconfirmedExternal};
 }
 
-module.exports = {acquireHarness,withHarnessInUse,maintain,describeUpdate,releases,externalIdentity,sameExternal};
+module.exports = {acquireHarness,withHarnessInUse,maintain,describeUpdate,releases,externalIdentity,sameExternal,maintenanceState,progress,parseInstallerProgress};

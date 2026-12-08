@@ -115,7 +115,7 @@ async function installHarness(paths, id, action = 'install') {
   if (!Object.hasOwn(updates.releases,id) || !['install','update','rollback'].includes(action))
     throw new Error('不支持此智能体或维护操作。');
   if (process.platform !== 'win32' || process.arch !== 'x64') throw new Error('应用内安装当前支持 Windows x64。');
-  return updates.maintain(id,action,async () => {
+  return updates.maintain(id,action,async report => {
     const {installer,env} = paths;
     if (!fs.existsSync(installer)) throw new Error('未找到组件安装器，请重新安装 CogniX。');
     let externalFallback = null, unconfirmedFallback = false;
@@ -141,14 +141,21 @@ async function installHarness(paths, id, action = 'install') {
       '-Action',action];
     if (externalFallback) args.push('-ExternalFallback');
     try {
-      await exec(powershell,args,{cwd:path.dirname(installer),env:{...env,COGNIX_VERIFIED_FALLBACK:JSON.stringify(externalFallback),
+      const running=exec(powershell,args,{cwd:path.dirname(installer),env:{...env,COGNIX_VERIFIED_FALLBACK:JSON.stringify(externalFallback),
         COGNIX_UNCONFIRMED_FALLBACK:unconfirmedFallback ? '1' : ''},
         windowsHide:true,timeout:15*60*1000,maxBuffer:4*1024*1024});
+      const stdout=readline.createInterface({input:running.child.stdout,crlfDelay:Infinity});
+      stdout.on('line',line=>{
+        const update=updates.parseInstallerProgress(line);
+        if (update) report(update);
+      });
+      try { await running; } finally { stdout.close(); }
     } catch (error) {
       if (error.killed) throw new Error('维护超时，请重新检测当前版本。');
       if (String(error.stderr).includes('This CLI is in use.'))
         throw new Error('此 CLI 正在使用中。请关闭它的官方登录窗口，或等其他维护操作结束后重试。');
-      throw new Error('CLI 维护失败。'+String(error.stderr || error.stdout || error.message).trim().slice(-2048));
+      const stdout=error.stdout?.split(/\r?\n/).filter(line=>!updates.parseInstallerProgress(line)).join('\n').trim();
+      throw new Error('CLI 维护失败。'+String(error.stderr || stdout || error.message).trim().slice(-2048));
     }
   });
 }

@@ -7,7 +7,7 @@ const path = require('node:path');
 const os = require('node:os');
 const {execFile} = require('node:child_process');
 const exec = require('node:util').promisify(execFile);
-const {describeUpdate,maintain,withHarnessInUse,sameExternal} = require('./harness-updates.cjs');
+const {describeUpdate,maintain,withHarnessInUse,sameExternal,maintenanceState,parseInstallerProgress} = require('./harness-updates.cjs');
 const {bridgePaths,listHarnesses} = require('./bridge.cjs');
 const repo = path.resolve(__dirname,'..');
 
@@ -18,6 +18,14 @@ test('maintenance distinguishes an upgrade from an already newer CLI',async () =
   assert.equal((await info('0.173.1')).state,'newer');
   assert.equal((await info('0.173.0-rc.1')).state,'update');
   assert.equal((await info('')).state,'unknown');
+});
+
+test('installer progress distinguishes measured downloads, unknown lengths and malformed output', () => {
+  assert.deepEqual(parseInstallerProgress('COGNIX_PROGRESS download 128 256'),{phase:'download',received:128,total:256});
+  assert.deepEqual(parseInstallerProgress('COGNIX_PROGRESS download 128 0'),{phase:'download',received:128,total:0});
+  assert.deepEqual(parseInstallerProgress('COGNIX_PROGRESS installing'),{phase:'installing'});
+  assert.equal(parseInstallerProgress('COGNIX_PROGRESS download 257 256'),undefined);
+  assert.equal(parseInstallerProgress('unrelated CLI output'),undefined);
 });
 
 test('updates lock only the affected harness and release the reservation on errors',async () => {
@@ -44,7 +52,9 @@ test('installer verifies staging and live startup, preserves the prior version, 
     const scriptDir = path.join(temp,'scripts'), assets = path.join(temp,'fixture'), desktop = path.join(temp,'desktop');
     await Promise.all([bundled,target,scriptDir,assets,desktop].map(p => fs.mkdir(p,{recursive:true})));
     await fs.copyFile(process.execPath,path.join(bundled,'node.exe'));
-    await fs.copyFile(path.join(repo,'scripts','provision-harness.ps1'),path.join(scriptDir,'provision-harness.ps1'));
+    const installer = await fs.readFile(path.join(repo,'scripts','provision-harness.ps1'),'utf8');
+    await fs.writeFile(path.join(scriptDir,'provision-harness.ps1'),installer.replace(
+      '$response = Open-PublisherDownload $Url','$response = Open-FixtureDownload'));
     await fs.writeFile(path.join(target,'launch.cjs'),"console.log(process.argv.includes('--version') ? '0.68.0' : 'stream-json --resume')");
     await fs.writeFile(path.join(target,'distribution.json'),JSON.stringify({id:'gemini',version:'0.68.0'}));
     await fs.writeFile(path.join(temp,'account-sentinel'),'keep this');
@@ -66,9 +76,11 @@ test('installer verifies staging and live startup, preserves the prior version, 
       algorithm:'SHA256',digest:d,
     }}));
     const run = async (action,env = {}) => exec(ps,[...args,'-Command',`
-      function Invoke-WebRequest {
-        param([switch]$UseBasicParsing,[string]$Uri,[string]$OutFile,[int]$TimeoutSec,[string]$UserAgent)
-        Copy-Item -LiteralPath 'fixture.zip' -Destination $OutFile
+      function Open-FixtureDownload {
+        $response = [PSCustomObject]@{ContentLength=(Get-Item -LiteralPath 'fixture.zip').Length}
+        $response | Add-Member -MemberType ScriptMethod -Name GetResponseStream -Value { [IO.File]::OpenRead((Resolve-Path 'fixture.zip').Path) }
+        $response | Add-Member -MemberType ScriptMethod -Name Dispose -Value {}
+        $response
       }
       $external = [bool]$env:COGNIX_VERIFIED_FALLBACK
       & ./scripts/provision-harness.ps1 -Harness gemini -Destination (Resolve-Path user) -BundledRoot (Resolve-Path bundled) -Action ${action} -ExternalFallback:$external
@@ -81,7 +93,16 @@ test('installer verifies staging and live startup, preserves the prior version, 
     await catalog(digest);
     await assert.rejects(run('update',{FAIL_LIVE:'1'}),/failed the exact version check/);
     assert.equal(await version(target),'0.68.0');
-    await run('update');
+    const {stdout} = await run('update');
+    const bytes = (await fs.stat(zip)).size;
+    const reported=stdout.trim().split(/\r?\n/).map(parseInstallerProgress).filter(Boolean);
+    assert.deepEqual([...reported.slice(0,2),...reported.slice(-2)],[
+      {phase:'download',received:0,total:0},
+      {phase:'download',received:0,total:bytes},
+      {phase:'download',received:bytes,total:bytes},
+      {phase:'installing'},
+    ]);
+    assert.equal(maintenanceState().activeId,undefined);
     assert.equal(await version(target),'0.71.1');
     assert.equal(await version(previous),'0.68.0');
     // Reinstalling the pinned version must retain the previous distinct version.

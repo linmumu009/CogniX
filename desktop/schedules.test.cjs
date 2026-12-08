@@ -125,6 +125,40 @@ test('a failed journal write never dispatches; restart reconciles a completed bo
   assert.deepEqual(await restarted.tick(),[]);
 });
 
+test('retry links to a failed legacy run, uses the current task, and leaves historical target and timing intact',async t=>{
+  const {s,file,store,at}=await setup(t);
+  const old=await s.save(definition({providerId:'first',providerRevision:'first-rev',model:'model-1'}));
+  await fs.writeFile(file,JSON.stringify({version:1,tasks:[old],receipts:{},runs:[{
+    id:'legacy-failure',taskId:old.id,taskName:old.name,source:'manual',status:'failed',detail:'Old error',
+    createdAt:moment('2026-11-01T00:00:00'),finishedAt:moment('2026-11-01T00:01:00'),chatId:'original-chat',replyId:'original-reply',
+  }]}));
+  const cold=store();
+  const running=await cold.manual(old.id,old.manualKey);
+  await cold.begin(running.id);
+  const updated=await cold.save({...old,model:'model-2',providerId:'second',providerRevision:'second-rev',trigger:{...daily,timezone:'UTC'}});
+  assert.equal((await cold.list()).runs.find(r=>r.id===running.id).status,'running');
+  await cold.finish(running.id,{status:'done'});
+  await assert.rejects(cold.manual(old.id,{key:updated.manualKey,retryOf:running.id}),/只能重试/);
+  await assert.rejects(cold.manual(old.id,{key:old.manualKey,retryOf:'legacy-failure'}),/已处理/);
+  const request={key:updated.manualKey,retryOf:'legacy-failure'};
+  at('2026-11-01T00:05:00');
+  const [run,same]=await Promise.all([cold.manual(old.id,request),cold.manual(old.id,request)]);
+  assert.equal(run.id,same.id);
+  assert.equal(run.retryOf,'legacy-failure');
+  assert.equal(run.target.model,'model-2');assert.equal(run.timezone,'UTC');
+  assert.equal((await cold.begin(run.id)).task.providerId,'second');
+  await cold.finish(run.id,{status:'done'});
+  const rows=await cold.list();
+  assert.equal(rows.runs.find(r=>r.id===running.id).target.model,'model-1');
+  assert.equal(rows.runs.find(r=>r.id===running.id).timezone,'Asia/Shanghai');
+  assert.equal(rows.runs.find(r=>r.id==='legacy-failure').chatId,'original-chat');
+  assert.equal(rows.tasks[0].nextAt,updated.nextAt);
+  const backup=await cold.exportPortable();
+  assert.equal(backup.runs.find(r=>r.id===run.id).target,undefined);
+  assert.equal(preparePortable(backup).runs.find(r=>r.id===run.id).retryOf,'legacy-failure');
+  assert.equal((await cold.exportPortable(new Set(['original-chat']))).runs.find(r=>r.id===run.id).retryOf,undefined);
+});
+
 test('a Windows unlock is consumed once per lock cycle, ignores archived tasks and records overlap without launching again',async t=>{
   const {s,store,file}=await setup(t);
   await s.event(s.captureLock());

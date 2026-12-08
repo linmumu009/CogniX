@@ -19,6 +19,9 @@ window.CognixSchedules = (() => {
   let catalog = {tasks:[],runs:[]}, currentId = '', filter = 'live', query = '', editing = false, busy = false, loadId = 0;
   let listView, returnFocus;
   let issuedKey = null;
+  let targetCheck = 0, checkingConnections = false, connectionReadError = false;
+  let runLimit = 20;
+  const expandedRuns = new Set();
   const isEvent = type => type === 'unlock' || type === 'webhook';
   const localZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
   const clock = (ms,zone) => new Intl.DateTimeFormat(CognixI18n.language,{
@@ -34,7 +37,8 @@ window.CognixSchedules = (() => {
   }
   function workspaceLabel(route) {
     const project = state.projectCatalog.projects.find(item => item.id === route.projectId);
-    return [project?.name || route.projectId,route.cwd || project?.directory].filter(Boolean).join(' · ') ||
+    const directory=route.cwd || (route.projectId && t('项目托管工作目录','Managed project workspace'));
+    return [project?.name || route.projectId,directory].filter(Boolean).join(' · ') ||
       t('本机默认工作目录','Default local workspace');
   }
   function connectionLabel(task) {
@@ -43,12 +47,33 @@ window.CognixSchedules = (() => {
       t('CLI 默认配置','Default CLI configuration'),task.model || t('默认模型','Default model')].join(' · ');
   }
   const busyRun = run => run.status === 'claimed' || run.status === 'running';
+  const canRetry = run => run.status === 'failed' || run.status === 'interrupted';
+  const runStateLabel = run => t(...(runStates[run.status] || [run.status,run.status]));
   const matchesFilter = task => filter === 'live' ? task.state !== 'archived' : filter === task.state;
+  function targetIssue(task) {
+    if (window.CognixPrivacy?.settings.historyEnabled === false)
+      return t('聊天历史已关闭，计划任务无法启动。','Chat history is off. Scheduled tasks cannot start.');
+    if (task.needsBinding) return '';
+    if (task.projectId && !state.projectCatalog.projects.some(project=>project.id===task.projectId))
+      return t('原项目已不可用。请在编辑计划时重选工作区。','The original project is unavailable. Edit the task to choose another workspace.');
+    if (!availability.has(task.harness) && detectionError)
+      return t('未能检测所选智能体。','Could not detect the selected agent.');
+    if (task.providerId && checkingConnections) return t('正在检查模型连接…','Checking the model connection…');
+    if (task.providerId && connectionReadError)
+      return t('无法读取模型连接，请重新打开计划任务检查。','Could not read model connections. Reopen Scheduled tasks to check again.');
+    return chatRouteIssue(task)?.text || '';
+  }
+  function runTime(ms,zone) {
+    if (!Number.isFinite(ms) || !Number.isFinite(new Date(ms).getTime())) return t('未知时间','Unknown time');
+    const time=element('time','',clock(ms,zone)+' · '+zone);
+    time.dateTime=new Date(ms).toISOString();
+    return time;
+  }
   function nextRun(task) {
     if (task.state === 'archived') return t('计划已归档','Task is archived');
     if (task.needsBinding) return t('等待绑定本机执行目标','Waiting for a local execution target');
     if (task.state === 'paused') return t('暂停期间不执行','Paused');
-    if (Number.isFinite(task.nextAt)) return clock(task.nextAt,task.trigger.timezone)+' · '+task.trigger.timezone;
+    if (Number.isFinite(task.nextAt)) return runTime(task.nextAt,task.trigger.timezone);
     if (task.trigger.type === 'webhook') return t('等待签名 Webhook','Waiting for a signed webhook');
     if (task.trigger.type === 'unlock') return t('等待 Windows 解锁','Waiting for Windows to unlock');
     return t('没有下一次执行','No upcoming run');
@@ -100,7 +125,22 @@ window.CognixSchedules = (() => {
     const node=element('input','modal-input');node.type=type;node.value=value;return node;
   }
   function fact(list,label,value) {
-    list.append(element('dt','',label),element('dd','',value));
+    const detail=element('dd');detail.append(value);
+    list.append(element('dt','',label),detail);
+  }
+  function runTile(icon,label,value,sub) {
+    const tile=element('div','schedule-next');
+    const content=element('strong','');content.append(value);
+    tile.append(CognixIcon(icon),element('span','',label),content);
+    if (sub) tile.append(element('small','',sub));
+    return tile;
+  }
+  function submitRun(task,run) {
+    return perform(async () => {
+      await host().manual(task.id,run ? {key:task.manualKey,retryOf:run.id} : task.manualKey);
+      status(run ? t('已提交重试，将使用计划的当前设置。','Retry submitted with the current task settings.') :
+        t('已提交手动运行。','Manual run submitted.'));
+    });
   }
   async function copyValue(value,field) {
     try {await navigator.clipboard.writeText(value);status(t('已复制。','Copied.'));}
@@ -189,12 +229,13 @@ window.CognixSchedules = (() => {
     tools.append(search,show,create);
     const panel=element('div');
     body.replaceChildren(tools,panel);
-    listView={find,show,panel};
+    listView={find,show,panel,create};
     return listView;
   }
   function draw(focusKey) {
     const body = $('scheduleBody'), focused = focusKey || document.activeElement?.dataset.scheduleKey;
-    const {find,show,panel} = scheduleList();
+    const {find,show,panel,create} = scheduleList();
+    create.disabled=checkingConnections;
     const listOffset = panel.querySelector('.schedule-list')?.scrollTop || 0;
     if (find.value !== query && find !== document.activeElement) find.value=query;
     if (show.value !== filter) show.value=filter;
@@ -202,7 +243,7 @@ window.CognixSchedules = (() => {
     const records = catalog.tasks.filter(task => matchesFilter(task) &&
       (!needle || task.name.toLocaleLowerCase().includes(needle)));
     const task = records.find(task => task.id === currentId) || records[0];
-    if (task) currentId=task.id;
+    if (task && task.id!==currentId) {currentId=task.id;runLimit=20;}
     if (!task || issuedKey?.id !== currentId || issuedKey?.revision !== task.revision) issuedKey=null;
     function restoreFocus() {
       if (!focused || [find,show].includes(document.activeElement)) return;
@@ -223,7 +264,7 @@ window.CognixSchedules = (() => {
     const layout=element('div','schedule-layout'), list=element('nav','schedule-list');
     list.setAttribute('aria-label',t('任务列表','Scheduled task list'));
     for (const item of records) {
-      const entry=button('','schedule-item',() => {currentId=item.id;status('');draw();});
+      const entry=button('','schedule-item',() => {if (currentId!==item.id) runLimit=20;currentId=item.id;status('');draw();});
       entry.dataset.scheduleKey='task-'+item.id;
       entry.setAttribute('aria-current',String(item.id===task.id));
       const label=element('span','schedule-item-copy');
@@ -234,19 +275,30 @@ window.CognixSchedules = (() => {
     const detail=element('section','schedule-detail'), actions=element('div','schedule-actions');
     const heading = element('div','schedule-detail-title');
     heading.append(element('h3','',task.name),stateTag(task.state));
-    const next = element('div','schedule-next');
-    next.append(CognixIcon('calendar'),element('span','',t('下次执行','Next run')),element('strong','',nextRun(task)));
-    detail.append(heading,next,element('p','schedule-instruction',task.prompt));
+    const runs=catalog.runs.filter(run=>run.taskId===task.id).sort((a,b)=>b.createdAt-a.createdAt);
+    const recent=runs[0];
+    const issue=targetIssue(task), runDisabled=task.state!=='active' || task.needsBinding || Boolean(issue) || runs.some(busyRun);
+    const timing=element('div','schedule-run-overview');
+    timing.append(runTile('calendar',t('下次执行','Next run'),nextRun(task)),
+      runTile('history',t('最近一轮','Latest run'),recent ? runTime(recent.dueAt ?? recent.createdAt,recent.timezone || task.trigger.timezone) :
+        t('尚无运行记录','No runs yet'),recent && runStateLabel(recent)));
+    detail.append(heading,timing);
+    if (issue) detail.append(element('p','schedule-route-issue',issue));
     const facts=element('dl','schedule-facts');
     fact(facts,t('执行目标','Execution target'),connectionLabel(task));
     if (!task.needsBinding) fact(facts,t('工作区','Workspace'),workspaceLabel(task));
-    fact(facts,t('触发条件','Trigger'),cadence(task.trigger)+' · '+task.trigger.timezone);
+    fact(facts,t('触发条件','Trigger'),cadence(task.trigger));
+    fact(facts,t('计划时区','Schedule time zone'),task.trigger.timezone);
     if (!isEvent(task.trigger.type)) fact(facts,t('错过执行时','Missed runs'),task.missed === 'latest' ?
       t('只补最近一次','Run the latest occurrence') : t('跳过','Skip'));
     if (task.needsBinding) detail.append(element('p','modal-note',
       t('从备份导入的任务需要绑定本机执行目标，保存后可手动启用。','Bind a local execution target for this imported task, then enable it.')));
-    detail.append(facts);
-    const runs=catalog.runs.filter(run=>run.taskId===task.id).sort((a,b)=>b.createdAt-a.createdAt);
+    const instructions=element('details','schedule-instructions');
+    instructions.append(element('summary','',t('任务指令','Task instructions')),element('p','schedule-instruction',task.prompt));
+    instructions.open=expandedRuns.has('task-'+task.id);
+    instructions.firstElementChild.dataset.scheduleKey='instructions';
+    instructions.addEventListener('toggle',()=>rememberDisclosure(instructions,'task-'+task.id));
+    detail.append(facts,instructions);
     const set = next => perform(async () => {
       await host().updateState({id:task.id,revision:task.revision,state:next});
       if (next==='archived' || filter==='archived') filter=next==='archived' ? 'archived' : 'live';
@@ -257,16 +309,15 @@ window.CognixSchedules = (() => {
       restore.dataset.scheduleKey='toggle';actions.append(restore);
     }
     else {
-      const manual=control(t('立即运行','Run now'),() => perform(async () => {
-        await host().manual(task.id,task.manualKey);status(t('已提交手动运行。','Manual run submitted.'));
-      }),true);
-      manual.disabled=task.state !== 'active' || task.needsBinding || runs.some(busyRun);
+      const manual=control(t('立即运行','Run now'),() => submitRun(task),true);
+      manual.disabled=runDisabled;
       const enable=control(task.state === 'active' ? t('暂停','Pause') : t('启用任务','Enable task'),
         () => set(task.state === 'active' ? 'paused' : 'active'),task.state==='paused');
       manual.dataset.scheduleKey='manual';enable.dataset.scheduleKey='toggle';
       enable.disabled=task.state !== 'active' && (task.needsBinding || (task.trigger.type==='webhook' && !task.webhookBindingId));
       const edit=control(task.needsBinding ? t('绑定执行目标','Bind execution target') : t('编辑','Edit'),() => editor(task));
       edit.dataset.scheduleKey='edit';
+      edit.disabled=checkingConnections;
       const archive=control(t('归档','Archive'),() => set('archived'));archive.dataset.scheduleKey='archive';
       actions.append(manual,enable,edit,archive);
     }
@@ -281,27 +332,68 @@ window.CognixSchedules = (() => {
     activity.append(historyTitle);
     if (!runs.length) activity.append(element('p','modal-note',t('尚无运行记录。','No runs yet.')));
     const history=element('ol','schedule-runs');
-    for (const run of runs) {
+    for (const run of runs.slice(0,runLimit)) {
       const row=element('li','schedule-run'), summary=element('div','schedule-run-info');
-      const source=run.source==='manual' ? t('手动','Manual') : run.source==='webhook' ? 'Webhook' : run.source==='event' ?
+      const zone=run.timezone || task.trigger.timezone;
+      const source=run.retryOf ? t('重试','Retry') : run.source==='manual' ? t('手动','Manual') : run.source==='webhook' ? 'Webhook' : run.source==='event' ?
         t('Windows 解锁','Windows unlock') : t('定时','Scheduled');
-      const badge = element('span','schedule-tag',t(...(runStates[run.status] || [run.status,run.status])));
+      const badge = element('span','schedule-tag',runStateLabel(run));
       badge.dataset.state = run.status;
       const summaryTitle=element('div','schedule-run-title');
       summaryTitle.append(badge,element('strong','',source));
-      summary.append(summaryTitle,element('small','',clock(run.dueAt ?? run.createdAt,task.trigger.timezone)+' · '+task.trigger.timezone));
+      const due=element('small');due.append(runTime(run.dueAt ?? run.createdAt,zone));
+      summary.append(summaryTitle,due);
       if (run.detail) summary.append(element('p','schedule-run-note',run.detail));
+      const more=element('details','schedule-run-details');
+      const expand=element('summary','',t('执行详情','Execution details'));
+      expand.dataset.scheduleKey='details-'+run.id;
+      more.open=expandedRuns.has(run.id);
+      more.addEventListener('toggle',()=>rememberDisclosure(more,run.id));
+      const actual=element('dl','schedule-facts');
+      if (run.startedAt != null) fact(actual,t('开始','Started'),runTime(run.startedAt,zone));
+      if (run.finishedAt != null) fact(actual,t('结束','Finished'),runTime(run.finishedAt,zone));
+      if (run.target) {
+        fact(actual,t('执行目标','Execution target'),connectionLabel(run.target));
+        fact(actual,t('工作区','Workspace'),workspaceLabel(run.target));
+      } else fact(actual,t('执行目标','Execution target'),t('此记录未保存执行目标','No execution target saved for this run'));
+      const origin=run.retryOf && runs.find(item=>item.id===run.retryOf);
+      if (origin) fact(actual,t('重试来源','Retried run'),runTime(origin.dueAt ?? origin.createdAt,origin.timezone || task.trigger.timezone));
+      if (!run.timezone) fact(actual,t('显示时区','Display time zone'),t('按计划当前时区显示旧记录','Older record shown in the current schedule time zone'));
+      more.append(expand,actual);summary.append(more);
       row.append(summary);
+      const runActions=element('div','schedule-actions schedule-run-actions');
       if (run.chatId) {
         const jump=control(busyRun(run) ? t('查看进度','View progress') : t('打开结果','Open result'),
           () => perform(async () => {await host().openResult(run.id);dialog().close();}));
-        jump.dataset.scheduleKey='run-'+run.id;row.append(jump);
+        jump.dataset.scheduleKey='run-'+run.id;runActions.append(jump);
       }
+      if (canRetry(run) && task.state!=='archived') {
+        const retry=control(t('重试','Retry'),()=>submitRun(task,run));
+        retry.dataset.scheduleKey='retry-'+run.id;
+        retry.disabled=runDisabled;
+        retry.title=issue || (task.state==='paused' ? t('启用计划后可重试。','Enable the task to retry.') :
+          runs.some(busyRun) ? t('请等待当前运行结束。','Wait for the current run to finish.') :
+          t('保留旧记录，并按当前计划设置另开一轮。','Keep the original record and start a new run using the current task settings.'));
+        runActions.append(retry);
+      }
+      if (runActions.childElementCount) row.append(runActions);
       history.append(row);
     }
-    activity.append(history);detail.append(activity);
+    if (runs.length) activity.append(history);
+    if (runs.length>runLimit) {
+      const nextPage=control(t('显示更多运行记录','Show more runs'),()=>{
+        const first=runs[runLimit];runLimit+=20;draw('details-'+first.id);
+        body.querySelector('[data-schedule-key="details-'+first.id+'"]')?.scrollIntoView({block:'nearest'});
+      });
+      activity.append(nextPage);
+    }
+    detail.append(activity);
     layout.append(list,detail);panel.replaceChildren(layout);list.scrollTop=listOffset;
     restoreFocus();
+  }
+  function rememberDisclosure(node,key) {
+    if (!node.isConnected) return;
+    if (node.open) expandedRuns.add(key);else expandedRuns.delete(key);
   }
   function stateTag(state) {
     const badge = element('span','schedule-tag',t(...taskStates[state]));
@@ -314,8 +406,14 @@ window.CognixSchedules = (() => {
     const form=element('form','schedule-form'), name=input('text',task?.name || '');
     name.required=true;name.maxLength=120;
     const prompt=element('textarea','modal-input');prompt.value=task?.prompt || '';prompt.required=true;prompt.rows=3;
-    form.append(element('h3','',task ? t('编辑计划任务','Edit scheduled task') : t('新建计划任务','New scheduled task')),
-      field(t('任务名称','Task name'),name),field(t('任务指令','Task instructions'),prompt));
+    form.append(element('h3','',task ? t('编辑计划任务','Edit scheduled task') : t('新建计划任务','New scheduled task')));
+    if (task && !task.needsBinding) {
+      const effects=element('p','schedule-edit-effects',t(
+        '保存后，下次触发使用新设置，尚未开始的派发会取消。正在运行的一轮会继续使用原设置，已有记录保留。',
+        'After saving, future runs use the new settings and queued runs are cancelled. Any run already in progress keeps its original settings. Run history is retained.'));
+      effects.id='scheduleEditEffects';form.append(effects);
+    }
+    form.append(field(t('任务名称','Task name'),name),field(t('任务指令','Task instructions'),prompt));
     const timing=element('fieldset','schedule-target schedule-timing');
     timing.append(element('legend','',t('时间与频率','Time and frequency')));
     const grid=element('div','schedule-grid'), previous=task?.trigger || {};
@@ -384,7 +482,7 @@ window.CognixSchedules = (() => {
     });
     const submit=element('button','dialog-btn primary',task?.needsBinding ? t('绑定并保存','Bind and save') :
       task ? t('保存更改','Save changes') : t('创建并启用','Create and enable'));
-    submit.type='submit';submit.setAttribute('aria-describedby',feedback.id);
+    submit.type='submit';submit.setAttribute('aria-describedby',task && !task.needsBinding ? 'scheduleEditEffects '+feedback.id : feedback.id);
     actions.append(cancel,submit);
     const footer=element('div','schedule-editor-footer');footer.append(feedback,actions);
     form.append(target,footer);updateTrigger();
@@ -421,7 +519,14 @@ window.CognixSchedules = (() => {
     if (!dialog().open) {
       returnFocus=document.activeElement;dialog().showModal();
     }
-    try {await refreshProviderConnections();await refresh();}
+    const check=++targetCheck;
+    checkingConnections=true;connectionReadError=false;
+    void Promise.allSettled([refreshProviderConnections(),!availability.size && detect()]).then(([connections])=>{
+      if (check!==targetCheck || !dialog().open) return;
+      checkingConnections=false;connectionReadError=connections.status==='rejected';
+      if (!editing && !busy && listView?.panel.isConnected) draw();
+    });
+    try {await refresh();}
     catch (error) {
       if (!dialog().open) return;
       const retry=control(t('重新加载','Reload'),open);
@@ -435,7 +540,7 @@ window.CognixSchedules = (() => {
   document.getElementById('scheduleDialog').addEventListener('close',()=>{
     if (dialog().open) return;
     const source=returnFocus;
-    loadId++;returnFocus=null;issuedKey=null;listView=null;$('scheduleBody').replaceChildren();
+    loadId++;targetCheck++;returnFocus=null;issuedKey=null;listView=null;expandedRuns.clear();$('scheduleBody').replaceChildren();
     if (!document.querySelector('dialog[open]') && (document.activeElement===document.body || dialog().contains(document.activeElement)))
       source?.focus({preventScroll:true});
   });
@@ -444,5 +549,7 @@ window.CognixSchedules = (() => {
   }
   window.cognix?.schedules?.onChanged(refreshIfOpen);
   window.cognix?.privacy?.onChanged(refreshIfOpen);
+  document.addEventListener('cognix-providers-changed',()=>{connectionReadError=false;refreshIfOpen();});
+  document.addEventListener('cognix-projects-changed',refreshIfOpen);
   return {open};
 })();

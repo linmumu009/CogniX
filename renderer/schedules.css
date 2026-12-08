@@ -63,14 +63,24 @@
   color:var(--warning-fg,#774f15);background:var(--warning-bg,#fbefdc);
 }
 .schedule-tag[data-state=failed] {color:var(--danger-fg);background:var(--danger-bg,#f8e9e3)}
+.schedule-run-overview {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 .schedule-next {
-  display:grid;grid-template-columns:auto minmax(0,1fr);gap:3px 9px;align-items:center;
+  display:grid;grid-template-columns:auto minmax(0,1fr);gap:3px 9px;align-content:start;align-items:center;
   padding:9px 11px;border:1px solid var(--line);border-radius:var(--control-radius);background:var(--work-quiet);
 }
 .schedule-next > svg {width:var(--icon-size);height:var(--icon-size);color:var(--teal)}
 .schedule-next > span {font-size:var(--type-caption);color:var(--muted)}
-.schedule-next > strong {grid-column:2;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.schedule-next > :is(strong,small) {grid-column:2;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.schedule-next small {color:var(--muted);font-size:var(--type-caption)}
 .schedule-instruction,.schedule-run-note {white-space:pre-wrap;overflow-wrap:anywhere}
+.schedule-route-issue,.schedule-edit-effects {
+  border-inline-start:2px solid var(--teal);background:var(--work-quiet);padding:8px 10px;
+  font-size:var(--type-control);line-height:1.55;overflow-wrap:anywhere;
+}
+.schedule-route-issue {border-inline-start-color:var(--warning-fg,var(--teal))}
+.schedule-instructions {border-block:1px solid var(--line);padding-block:6px}
+.schedule-instructions[open] .schedule-instruction {padding:6px 0 3px}
+.schedule-detail summary {width:fit-content;max-width:100%;cursor:pointer;color:var(--muted);font-size:var(--type-caption);padding:3px 2px}
 .schedule-facts {
   display:grid;grid-template-columns:max-content minmax(0,1fr);gap:5px 12px;
   font-size:var(--type-caption);
@@ -82,6 +92,9 @@
 .schedule-run + .schedule-run {border-top:1px solid var(--line)}
 .schedule-run button {flex-shrink:0}
 .schedule-run-info {gap:4px}
+.schedule-run-actions {gap:5px;justify-content:flex-end}
+.schedule-run-details[open] .schedule-facts {padding-block:4px}
+.schedule-history > .dialog-btn {justify-self:start}
 .schedule-form {gap:12px;max-width:660px;margin-inline:auto}
 .schedule-form textarea {height:auto;resize:vertical}
 .schedule-field {display:grid;gap:5px;font-size:var(--type-control);min-width:0}
@@ -115,4 +128,5 @@
   .schedule-search {flex-basis:100%;max-width:none}
   .schedule-grid {grid-template-columns:1fr}
   .schedule-run {flex-wrap:wrap}
+  .schedule-run-overview {grid-template-columns:1fr}
 }

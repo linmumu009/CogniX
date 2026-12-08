@@ -143,7 +143,8 @@ function settle(run,status,detail,now) {
 }
 function newRun(task,source,dueAt,now) {
   return {id:randomUUID(),taskId:task.id,taskName:task.name,source,dueAt,status:'claimed',detail:'',
-    createdAt:now,startedAt:null,finishedAt:null,chatId:null,replyId:null};
+    timezone:task.trigger.timezone,target:{harness:task.harness,model:task.model,providerId:task.providerId,
+      projectId:task.projectId,cwd:task.cwd},createdAt:now,startedAt:null,finishedAt:null,chatId:null,replyId:null};
 }
 function cancelClaims(data,id,now,source) {
   for (const run of data.runs) if (run.taskId === id && run.status === 'claimed' && (!source || run.source===source))
@@ -248,12 +249,14 @@ class Schedules {
       return task;
     });
   }
-  manual(id,requestId) {
+  manual(id,input) {
     return this.transaction((data,edit) => {
-      const task=getTask(data,id), key=keyFor(['manual',id,requiredId(requestId)]);
+      const requestId=requiredId(typeof input === 'string' ? input : input?.key);
+      const retryOf=typeof input === 'string' ? '' : reference(input?.retryOf);
+      const task=getTask(data,id), key=keyFor(['manual',id,requestId]);
       if (Object.hasOwn(data.receipts,key)) {
         const previous=data.runs.find(r => r.id===data.receipts[key]);
-        if (previous) return previous;
+        if (previous && (previous.retryOf || '')===retryOf) return previous;
         throw new Error('这次手动请求已处理。');
       }
       if (task.state !== 'active' || task.needsBinding) throw new Error('请先恢复任务并确认执行目标。');
@@ -261,7 +264,10 @@ class Schedules {
       // retained history an old ticket stays invalid without a tombstone.
       if (requestId!==task.manualKey) throw new Error('这次手动请求已处理或已过期，请刷新后重试。');
       if (data.runs.some(r => r.taskId === id && open(r))) throw new Error('该任务已有一轮等待或正在运行。');
+      if (retryOf && !data.runs.some(run => run.id===retryOf && run.taskId===id && ['failed','interrupted'].includes(run.status)))
+        throw new Error('只能重试此计划中失败或中断的运行。');
       const staged=edit(), now=this.now(), run=newRun(task,'manual',now,now);
+      if (retryOf) run.retryOf=retryOf;
       getTask(staged,id).manualKey=randomUUID();
       staged.receipts[key]=run.id;
       staged.runs.unshift(run);
@@ -459,10 +465,12 @@ class Schedules {
 }
 
 function portableRows(data,protectedIds) {
+  const visible=data.runs.filter(row=>!protectedIds.has(row.chatId) && !protectedIds.has('schedule-'+row.id));
+  const visibleIds=new Set(visible.map(row=>row.id));
   return {tasks:data.tasks.map(({id,name,prompt,harness,trigger,missed})=>({id,name,prompt,harness,trigger,missed})),
-    runs:data.runs.filter(row=>!protectedIds.has(row.chatId) && !protectedIds.has('schedule-'+row.id))
-      .map(({id,taskId,taskName,source,dueAt,status,detail,createdAt,finishedAt,chatId,replyId})=>
-      ({id,taskId,taskName,source,dueAt,status,detail,createdAt,finishedAt,chatId,replyId}))};
+    runs:visible.map(({id,taskId,taskName,source,dueAt,status,detail,createdAt,startedAt,finishedAt,chatId,replyId,timezone,retryOf})=>
+      ({id,taskId,taskName,source,dueAt,status,detail,createdAt,startedAt,finishedAt,chatId,replyId,timezone,
+        ...(visibleIds.has(retryOf) && {retryOf})}))};
 }
 function preparePortable(data,chatIds=new Map(),protectedIds=new Set()) {
   if (!data) return {tasks:[],runs:[]};
@@ -483,10 +491,18 @@ function preparePortable(data,chatIds=new Map(),protectedIds=new Set()) {
       throw new Error('备份中的计划运行引用无效。');
     runIds.add(id);
     const chatId=reference(chatIds.get(r.chatId)) || null;
+    let timezone;
+    if (r.timezone) {try {clock(r.timezone);timezone=r.timezone;} catch { /* Old backups may omit the occurrence time zone. */ }}
     return {id,taskId,taskName:text(r.taskName,120,true),source:r.source,dueAt:stamp(r.dueAt),createdAt:stamp(r.createdAt) ?? 0,
-      status:finalStates.includes(r.status)?r.status:'interrupted',detail:safeDetail(r.detail),startedAt:null,
+      status:finalStates.includes(r.status)?r.status:'interrupted',detail:safeDetail(r.detail),startedAt:stamp(r.startedAt),
+      ...(timezone && {timezone}),...(r.source==='manual' && r.retryOf && {retryOf:reference(r.retryOf)}),
       finishedAt:stamp(r.finishedAt),chatId,replyId:chatId ? reference(r.replyId) || null : null};
   });
+  const records=new Map(runs.map(run=>[run.id,run]));
+  for (const run of runs) {
+    const prior=records.get(run.retryOf);
+    if (!prior || prior.id===run.id || prior.taskId!==run.taskId || !['failed','interrupted'].includes(prior.status)) delete run.retryOf;
+  }
   return {tasks,runs};
 }
 

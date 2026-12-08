@@ -15,6 +15,7 @@
 .cx-md h4 {font-size: 1.08em}
 .cx-md :is(h5,h6) {font-size: 1em}
 .cx-md :is(ul,ol) {padding-inline-start: 1.5em}
+.cx-md li > :is(ul,ol) {margin-block: .35em 0; padding-inline-start: 1.5em}
 .cx-md li + li {margin-top: .25em}
 .cx-md li::marker {color: var(--muted)}
 .cx-md blockquote {
@@ -107,3 +108,47 @@
   text-align: center;
 }
 .site-reading-view header {display: block; height: auto; padding: 0; border: 0}
+
+/* Transcript replies use flat reading surfaces within the shared chat column. */
+.message-content .cx-md > :is(p,ul,ol,blockquote,.cx-md-table,.cx-md-codeblock) {margin-block: .92em}
+.message-content .cx-md > :first-child {margin-block-start: 0}
+.message-content .cx-md > :last-child {margin-block-end: 0}
+.message-content .cx-md :is(h1,h2,h3,h4,h5,h6) {
+  margin-block: 1.36em .45em;
+  line-height: 1.36;
+  letter-spacing: normal;
+  font-weight: 650;
+}
+.message-content .cx-md :is(h1,h2) {font-size: 1.33em}
+.message-content .cx-md h3 {font-size: 1.17em}
+.message-content .cx-md strong {font-weight: 650}
+.message-content .cx-md :is(ul,ol) {padding-inline-start: 1.45em}
+.message-content .cx-md li > :is(ul,ol) {margin-block: .32em .2em}
+.message-content .cx-md li + li {margin-block-start: .25em}
+.message-content .cx-md blockquote {
+  padding: .22em .85em;
+  border-inline-start-color: var(--line);
+  border-radius: 0;
+  background: transparent;
+}
+.message-content .cx-md :is(code,pre) {font-family: Consolas, "SFMono-Regular", var(--ui-font), monospace}
+.message-content .cx-md-inline {
+  padding: .08em .28em;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--paper) 38%, var(--work-quiet));
+  font-size: .89em;
+  font-weight: 400;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+.message-content .cx-md-table {border: 0; border-radius: 0}
+.message-content .cx-md-table :is(th,td) {
+  padding: .48em .78em;
+  border-inline-end: 0;
+  border-block-end: 1px solid color-mix(in srgb, var(--line) 65%, transparent);
+}
+.message-content .cx-md-table :is(th,td):first-child {padding-inline-start: 0}
+.message-content .cx-md-table :is(th,td):last-child {padding-inline-end: 0}
+.message-content .cx-md-table th {background: transparent; border-block-end-color: var(--line)}
+.message-content .cx-md-table tbody tr:nth-child(even) {background: transparent}
+:root[data-high-contrast=true] .message-content .cx-md-table :is(th,td) {border-block-end-color: var(--line)}

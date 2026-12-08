@@ -14,7 +14,7 @@
   --chat-end-space: calc(var(--document-preview-space) + var(--run-summary-space));
   --chat-pane-width: calc(100cqi - var(--chat-end-space));
   --chat-gutter: clamp(12px, calc(var(--chat-pane-width) * .035), 32px);
-  --chat-reading-width: min(var(--work-content-width), calc(var(--chat-pane-width) - 2 * var(--chat-gutter)));
+  --chat-reading-width: min(var(--work-content-width), 54rem, calc(var(--chat-pane-width) - 2 * var(--chat-gutter)));
   --chat-reading-inset: calc((var(--chat-pane-width) - var(--chat-reading-width)) / 2);
 }
 html:not([data-window-kind=quick],[data-window-kind=mini]) #canvas :is(#welcome,#homeDetails,#messages,.compose-area) {

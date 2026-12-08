@@ -103,11 +103,52 @@
 
   const fence = /^ {0,3}(`{3,}|~{3,})\s*(.*)$/;
   const heading = /^ {0,3}(#{1,6})\s+(.+)$/;
-  const list = /^\s*([-+*]|\d{1,9}[.)])\s+(.+)$/;
+  const list = /^([ \t]*)([-+*]|\d{1,9}[.)])[ \t]+(.+)$/;
   const quote = /^ {0,3}>\s?/;
   const rule = /^ {0,3}(?:-{3,}|\*{3,}|_{3,})\s*$/;
   const mathStart = /^ {0,3}(\$\$|\\\[)(.*)$/;
   const imageBlock = /^!\[([^\[\]\n]{0,256})\]\((?:<([^<>\n]{1,2048})>|((?:[^()\s]|\([^()\s]*\))+))\)$/;
+
+  function listIndent(whitespace) {
+    let column = 0;
+    for (const char of whitespace) column += char === "\t" ? 4 - column % 4 : 1;
+    return column;
+  }
+
+  function listBlock(lines, index, first, references) {
+    const base = listIndent(first[1]);
+    const frames = [];
+    let root;
+    while (index < lines.length) {
+      const line = lines[index];
+      if (!line.trim()) { index++; continue; }
+      const item = list.exec(line);
+      if (!item || rule.test(line)) break;
+      const indent = listIndent(item[1]);
+      const ordered = /^\d/.test(item[2]);
+      if (indent < base) break;
+      while (frames.at(-1)?.indent > indent) frames.pop();
+      let frame = frames.at(-1);
+      if (frame?.indent === indent && frame.ordered !== ordered) {
+        if (indent === base) break;
+        frames.pop();
+        frame = frames.at(-1);
+      }
+      if (!frame || indent > frame.indent) {
+        const group = element(ordered ? "ol" : "ul");
+        if (ordered) group.start = parseInt(item[2], 10);
+        if (frame) frame.item.append(group);
+        else root = group;
+        frame = {indent, ordered, group, item:null};
+        frames.push(frame);
+      }
+      frame.item = element("li");
+      inline(frame.item, item[3], references);
+      frame.group.append(frame.item);
+      index++;
+    }
+    return {node:root, end:index};
+  }
 
   function blockImage(line, references) {
     const match = imageBlock.exec(line.trim());
@@ -204,18 +245,9 @@
       }
       const first = list.exec(start);
       if (first) {
-        const ordered = /^\d/.test(first[1]);
-        const group = element(ordered ? "ol" : "ul");
-        if (ordered) group.start = parseInt(first[1], 10);
-        while (index < lines.length) {
-          const item = list.exec(lines[index]);
-          if (!item || ordered !== /^\d/.test(item[1])) break;
-          const li = element("li");
-          inline(li, item[2], references);
-          group.append(li);
-          index++;
-        }
-        root.append(group);
+        const block = listBlock(lines,index,first,references);
+        root.append(block.node);
+        index = block.end;
         continue;
       }
       if (tableHeader(lines, index)) {

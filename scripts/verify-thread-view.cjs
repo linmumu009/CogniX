@@ -143,7 +143,9 @@ async function verify() {
     const reading = await offset(oldReply);
     await page.locator('#send').click();
     await expect(latest).toHaveAttribute('data-state','cancelled',wait);
-    assert.ok(Math.abs((await offset(oldReply))-reading) <= 2,'stopping moved the reading position');
+    await expect.poll(async () => Math.abs((await offset(oldReply))-reading), {
+      message:'stopping preserves the reading position',
+    }).toBeLessThanOrEqual(2);
     finish();
     await select('fresh');
     await expect(page.locator('#messages .message')).toHaveCount(2);
@@ -164,11 +166,13 @@ async function verify() {
     await expect(latest).toHaveAttribute('data-state','done');
     await output(app,page,'answer-versions');
     const question = page.locator('#messages .user').last();
+    const beforeEdit = await latest.getAttribute('id');
     await question.hover();
     await expect(question.locator('.message-actions')).toHaveCSS('opacity','1');
     await button('编辑消息',question).click();
     await modal.getByLabel('修改消息').fill('重新整理发布信息，并把未验收项列在最后。');
     await button('发送修改',modal).click();
+    await expect(latest).not.toHaveAttribute('id',beforeEdit,wait);
     await expect(latest).toHaveAttribute('data-state','done',wait);
     await expect(question.locator('.version-count')).toHaveText('2 / 2');
 

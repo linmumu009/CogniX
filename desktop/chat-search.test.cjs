@@ -31,6 +31,21 @@ test('global search includes archived and off-path versions, preserving separate
   assert.equal(chats[0].headId,'b');
 });
 
+test('global search combines project scope with archived status and distinguishes multiple projects and ordinary chats', () => {
+  const chats = [
+    {id:'one',title:'报告',messages:[],projectId:'P'},
+    {id:'archive',title:'旧报告',messages:[],projectId:'P',archived:true},
+    {id:'two',title:'报告',messages:[],projectId:'Q'},
+    {id:'outside',title:'报告',messages:[],projectId:null},
+  ];
+  const find = (scope,project) => [...globalHits(chats,'报告',scope,project)].map(hit => hit.chat.id);
+  assert.deepEqual(find('all','P'),['one','archive']);
+  assert.deepEqual(find('active','P'),['one']);
+  assert.deepEqual(find('archived','P'),['archive']);
+  assert.deepEqual(find('all',null),['outside']);
+  assert.deepEqual(find('archived','Q'),[]);
+});
+
 test('sparse chat hit index locates and recovers exact offsets across messages and checkpoints', () => {
   const messages = [{id:'a',text:'a. '.repeat(1300)},{id:'b',text:'A. A.'}];
   const cache = new WeakMap(), query = 'a.';

@@ -56,10 +56,10 @@
     const item = tab();
     item.cursor = n; persistTabs(); openChat(currentId(item));
   }
-  function pickTab(key) {
+  function pickTab(key,options) {
     const item = tabs.find(item => item.key === key);
     if (!item || !chat(currentId(item))) return;
-    current = key; persistTabs(); openChat(currentId(item));
+    current = key; persistTabs(); openChat(currentId(item),options);
   }
 
   function openConversation(id,{newTab = false} = {}) {
@@ -569,7 +569,7 @@
     booted = true;
     if (initial && chat(initial)) {
       const existing = currentId(tab()) === initial ? tab() : tabs.find(item => currentId(item) === initial);
-      if (existing) pickTab(existing.key); else openChat(initial);
+      if (existing) pickTab(existing.key,{restoring:true}); else openChat(initial,{restoring:true});
     } else {
       sync();
       if (window.CognixVault.has(initial)) window.CognixVault.open(initial);

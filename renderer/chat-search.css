@@ -1,9 +1,19 @@
-.global-search-tools {
+.global-search-tools.collection-tools {
   display:grid;
-  grid-template-columns:minmax(0,1fr) auto;
-  gap:8px;
+  grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);
+  gap:8px 12px;
 }
-.global-search-tools select {width:auto; max-width:8em;}
+.global-search-tools .collection-search {grid-column:1 / -1;}
+.global-search-filter {display:grid; gap:4px; min-width:0; color:var(--muted); font-size:var(--type-caption);}
+.global-search-filter select {width:100%; min-width:0; margin:0; text-overflow:ellipsis;}
+.search-match-kind {
+  flex:none;
+  padding:1px 5px;
+  border-radius:4px;
+  background:var(--work-quiet);
+  color:var(--muted);
+  font-size:var(--type-caption);
+}
 .global-search-excerpt {white-space:pre-wrap; overflow-wrap:anywhere; line-height:1.5;}
 .global-search-status,.chat-find-status {font-size:12px; color:var(--muted);}
 .global-search-status:not(:empty) {padding:8px 0;}

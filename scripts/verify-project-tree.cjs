@@ -13,6 +13,7 @@ const {expect} = testRequire('playwright/test');
 const output = process.env.COGNIX_PROJECT_TREE_OUTPUT || path.join(root,'build','ui-refinement','01-project-tree');
 const baseline = process.argv.includes('--baseline');
 const names = ['桌面工作台','交付文档','界面评审'];
+const searchTerm = '早期布局记录';
 
 async function verify() {
   const profile = await fs.realpath(await fs.mkdtemp(path.join(os.tmpdir(),'cognix-project-tree-')));
@@ -23,12 +24,12 @@ async function verify() {
   const errors = [];
   const measurements = {};
 
-  async function launch() {
+  async function launch(theme = 'dark') {
     app = await _electron.launch({executablePath:exe,args:[...(packaged ? [] : [root]),'--user-data-dir='+profile]});
     page = await app.firstWindow();
     page.on('pageerror',error => errors.push(error.message));
     await expect(page.locator('#layout')).not.toHaveAttribute('inert','');
-    await expect(page.locator('html')).toHaveAttribute('data-color-theme','dark');
+    await expect(page.locator('html')).toHaveAttribute('data-color-theme',theme);
     desktop = await app.browserWindow(page);
     const scale = await app.evaluate(({screen}) => screen.getPrimaryDisplay().scaleFactor);
     await desktop.evaluate((w,scale) => {w.unmaximize();w.setContentSize(Math.round(2560/scale),Math.round(1380/scale));},scale);
@@ -126,9 +127,13 @@ async function verify() {
       ...['窗口布局','键盘导航','按钮间距','深色样式','文件树','滚动检查','菜单内容'].map((title,i) => ({
         id:'work-'+i,title,updated:300-i,projectId:ids[0],unread:i===1,pinned:i===0,
       })),
-      {id:'docs',title:'交付清单',projectId:ids[1]},
+      {id:'docs',title:'交付清单 · '+searchTerm,projectId:ids[1]},
       {id:'review',title:'评审记录',projectId:ids[2]},
     ].map(chat => ({messages:[],draft:'验收示例',updated:100,scene:'codex',harness:'codex',...chat}));
+    const source = chats.find(chat => chat.id === 'work-1');
+    source.messages = [{id:'project-search-q',role:'user',parentId:null,text:'核对来源'},
+      {id:'project-search-a',role:'assistant',parentId:'project-search-q',text:'请从 **'+searchTerm+'** 读起。',status:'done'}];
+    source.headId = 'project-search-a';
     await fs.writeFile(path.join(profile,'conversations.json'),JSON.stringify({version:2,selected:'recent',chats}));
     await launch();
     await expect(disclosure(names[0])).toBeVisible();
@@ -214,8 +219,102 @@ async function verify() {
     await page.keyboard.press('Escape');
     await expect(page.locator('html')).toHaveAttribute('data-color-theme','light');
     await screenshot('11-folded-unread-light');
+
+    const modal = page.locator('#modal');
+    const input = modal.locator('#globalSearchInput');
+    const results = modal.locator('.session-search-result');
+    const scope = modal.getByRole('combobox',{name:'项目范围',exact:true});
+    await page.keyboard.press('Control+k');
+    await input.fill(searchTerm);
+    await expect(results).toHaveCount(2);
+    await expect(results.getByText('标题匹配',{exact:true})).toHaveCount(1);
+    await expect(results.getByText('正文匹配',{exact:true})).toHaveCount(1);
+    await scope.selectOption({label:names[0]});
+    await expect(results).toHaveCount(1);
+    await expect(results.first()).toContainText('正文匹配');
+    await screenshot('12-scoped-search');
+    await input.press('ArrowDown');
+    await expect(results.first()).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(page.locator('#message-project-search-a mark.chat-find-current')).toHaveText(searchTerm);
+    await expect(page.locator('#message-project-search-a mark.chat-find-current')).toBeInViewport();
+    await screenshot('13-jump-to-original');
+    await page.locator('#chatFindInput').press('Escape');
+
+    await page.getByRole('button',{name:'筛选与排序',exact:true}).click();
+    await scope.selectOption({label:names[1]});
+    await modal.getByRole('button',{name:'应用',exact:true}).click();
+    await expect(projects()).toHaveCount(1);
+    await expect(disclosure(names[1])).toBeVisible();
+    await page.locator('#historyProjectFilter').press('Enter');
+    await expect(disclosure(names[0])).toBeVisible();
+
+    await disclosure(names[1]).press('Shift+F10');
+    await item('搜索此项目的对话').press('Enter');
+    await expect(scope).toHaveValue('project:'+ids[1]);
+    await input.press('Escape');
+    await disclosure(names[1]).press('Shift+F10');
+    await item('归档项目对话…').press('Enter');
+    await modal.getByRole('button',{name:'归档对话',exact:true}).press('Enter');
+    await expect.poll(() => page.evaluate(async () => (await window.cognix.loadState()).chats.find(chat => chat.id === 'docs')?.archived)).toBe(true);
+    await disclosure(names[1]).press('Shift+F10');
+    await item('查看项目已归档对话').press('Enter');
+    await expect(scope).toHaveValue('project:'+ids[1]);
+    await expect(modal.getByRole('combobox',{name:'搜索范围',exact:true})).toHaveValue('archived');
+    await expect(results).toHaveCount(1);
+    await input.press('Escape');
+
+    await disclosure(names[1]).press('Shift+F10');
+    await item('编辑项目').press('Enter');
+    const rename = page.getByRole('dialog',{name:'项目设置',exact:true});
+    const newName = names[1]+'（已复核）';
+    await rename.getByRole('textbox',{name:'项目名称',exact:true}).fill(newName);
+    await rename.getByRole('button',{name:'保存项目设置',exact:true}).press('Enter');
+    await expect(disclosure(newName)).toBeVisible();
+
+    await app.evaluate(({shell}) => {shell.openPath = async folder => {globalThis.cognixProjectFolder = folder; return '';};});
+    await disclosure(names[0]).press('Shift+F10');
+    await item('在资源管理器中打开目录').press('Enter');
+    await expect.poll(() => app.evaluate(() => globalThis.cognixProjectFolder)).toBe(profile);
+
+    await disclosure(names[0]).focus();
+    await page.keyboard.press('Tab');
+    const projectNew = project(names[0]).locator('.project-history-new');
+    await expect(projectNew).toBeFocused();
+    await projectNew.press('Enter');
+    await expect(page.locator('#currentProjectLabel')).toHaveText(names[0]);
+    const draft = '重启后继续的项目草稿';
+    await page.locator('#prompt').fill(draft);
+    await expect.poll(() => page.evaluate(async () => {
+      const {chats,selected} = await window.cognix.loadState();
+      const {projectId,cwd,draft} = chats.find(chat => chat.id === selected);
+      return {projectId,cwd,draft};
+    })).toEqual({projectId:ids[0],cwd:profile,draft});
+    await disclosure(names[0]).press('ArrowLeft');
+    await expect(disclosure(names[0])).toHaveAttribute('aria-expanded','false');
+    await group('projects').press('ArrowLeft');
+    await expect(group('projects')).toHaveAttribute('aria-expanded','false');
+    await close();
+    await launch('light');
+    for (const key of ['pinned','projects','recent']) await expect(group(key)).toHaveAttribute('aria-expanded','false');
+    await expect(page.locator('#prompt')).toHaveValue(draft);
+    await expect(page.locator('#currentProjectLabel')).toHaveText(names[0]);
+    await group('projects').press('ArrowRight');
+    await expect(disclosure(names[0])).toHaveAttribute('aria-expanded','false');
+    await screenshot('14-restored-sidebar');
+
+    await desktop.evaluate(w => w.setContentSize(600,720));
+    await page.evaluate(() => window.cognix.desktop.update({theme:'dark'}));
+    await expect(page.locator('html')).toHaveAttribute('data-color-theme','dark');
+    await page.keyboard.press('Control+k');
+    const narrowSearch = page.locator('#modal');
+    await narrowSearch.locator('#globalSearchInput').fill(searchTerm);
+    await narrowSearch.getByRole('combobox',{name:'项目范围',exact:true}).selectOption({label:names[0]});
+    assert.ok(await narrowSearch.evaluate(dialog => dialog.scrollWidth <= dialog.clientWidth), 'Project search overflows the narrow dialog');
+    await expect(narrowSearch.locator('.session-search-result').first()).toContainText('正文匹配');
+    await screenshot('15-narrow-dark-search');
     assert.deepEqual(errors,[]);
-    console.log('PASS: three independent sidebar groups, empty and folded states, direct project creation and cancellation, optional directory, focus return, pin/unpin and order after restart, active chats, narrow-window tools and harness.');
+    console.log('PASS: three groups, project actions, scoped search and exact jump, archive, project folder and draft, fold and pin after restart, keyboard and narrow-window tools.');
   } finally {
     if (app) await close().catch(() => {});
     await fs.writeFile(path.join(output,baseline ? 'before.json' : 'after.json'),JSON.stringify(measurements,null,2));

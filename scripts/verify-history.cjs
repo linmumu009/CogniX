@@ -68,7 +68,8 @@ async function verify() {
     await win.locator('#workspaceMenu').getByRole('menuitem',{name:action,exact:true}).click();
   }
   async function titles(expected) {
-    await expect(win.locator('#sessions .session-title')).toHaveText(expected);
+    const project = await win.evaluate(() => selected()?.projectId || '');
+    await expect(win.locator('#sessions .session-row[data-project-id='+JSON.stringify(project)+'] .session-title')).toHaveText(expected);
   }
   async function options(label,value) {
     await button('筛选与排序').click();
@@ -164,6 +165,9 @@ async function verify() {
     await scope.selectOption('archived'); await expect(matches).toHaveCount(1);
     await expect(matches).toContainText(projectTitle);
     await scope.selectOption('all'); await expect(matches).toHaveCount(2);
+    const projectScope = win.getByRole('combobox',{name:'项目范围',exact:true});
+    await projectScope.selectOption({label:projectName}); await expect(matches).toHaveCount(1);
+    await expect(matches).toContainText('正文匹配');
     const otherVersion = matches.filter({hasText:projectTitle});
     await expect(otherVersion).toContainText(projectName);
     await expect(otherVersion).toContainText('已归档');
@@ -210,7 +214,8 @@ async function verify() {
     await filter().selectOption('recent'); await titles([projectTitle]);
     await restart();
     matches = await search(projectTitle); await expect(matches).toHaveCount(1);
-    await expect(matches).not.toContainText('已归档'); await matches.click();
+    await expect(matches).not.toContainText('已归档');
+    await expect(matches).toContainText('标题匹配'); await matches.click();
     await expect(win.locator('#message-a-old')).toBeVisible();
     const recovered = await snapshot();
     const restoredChat = recovered.chats.find(c=>c.id==='versions');
@@ -238,6 +243,11 @@ async function verify() {
     await fs.writeFile(gate,'complete');
     await filter().selectOption('unread');
     await expect(opener(projectTitle)).toBeVisible({timeout:20000});
+    await expect(row(projectTitle).locator('.session-unread')).toBeVisible();
+    await expect.poll(async () => (await snapshot()).chats.find(chat=>chat.id==='versions').unread).toBe(true);
+    await restart();
+    await filter().selectOption('unread');
+    await expect(row(projectTitle).locator('.session-unread')).toBeVisible();
     await opener(projectTitle).click();
     await expect(win.locator('.message.assistant').last()).toContainText('后台回复已经完成。');
     await filter().selectOption('unread'); await titles([]);

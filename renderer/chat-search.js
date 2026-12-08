@@ -14,8 +14,9 @@
     while ((match = pattern.exec(text))) yield {offset:match.index,length:match[0].length};
   }
 
-  function* globalHits(chats, query, scope) {
-    const ordered = chats.filter(c => scope === 'archived' ? c.archived : scope === 'active' ? !c.archived : true)
+  function* globalHits(chats, query, scope, projectId) {
+    const ordered = chats.filter(c => (projectId === undefined || (c.projectId ?? null) === projectId) &&
+      (scope === 'archived' ? c.archived : scope === 'active' ? !c.archived : true))
       .sort((a,b) => (b.updated || 0) - (a.updated || 0));
     for (const chat of ordered) {
       if (!query) {yield {chat,text:chat.title}; continue;}
@@ -94,7 +95,7 @@
     return mark;
   }
 
-  function openGlobal() {
+  function openGlobal({projectId, scope:initialScope='all'} = {}) {
     openModal(uiText('搜索对话'), body => {
       const surface = element('div','global-search-surface');
       const controls = element('div','global-search-tools collection-tools');
@@ -107,15 +108,20 @@
       for (const [value,label] of [['all',uiText('所有对话')],['active',uiText('未归档')],['archived',uiText('已归档')]]) {
         scope.append(new Option(label,value));
       }
+      scope.value = initialScope;
+      const projectScope = window.CognixHistory.projectScopeControl(projectId);
       const list = element('div','search-list');
       list.setAttribute('role','region'); list.setAttribute('aria-label',uiText('搜索结果','Search results'));
       const feedback = element('div','global-search-status'); feedback.setAttribute('role','status');
-      controls.append(field,scope); surface.append(controls,feedback,list); body.append(surface);
+      const projectLabel = element('label','global-search-filter',uiText('项目范围','Project scope'));
+      const statusLabel = element('label','global-search-filter',uiText('归档状态','Archive status'));
+      projectLabel.append(projectScope.select); statusLabel.append(scope);
+      controls.append(field,projectLabel,statusLabel); surface.append(controls,feedback,list); body.append(surface);
       function filter() {
         const query = input.value.trim();
         list.replaceChildren(); list.scrollTop = 0; feedback.textContent = '';
         const chats = state.chats.filter(c => window.CognixHistory.hasHistory(c,files(c).length || jobsFor(c).length));
-        const hits = globalHits(chats,query,scope.value);
+        const hits = globalHits(chats,query,scope.value,projectScope.value());
         const sections = new Map();
         const currentChatId = selected()?.id;
         let next = hits.next(), shown = 0;
@@ -150,6 +156,8 @@
             const title = element('b','',chat.title);
             if (!message && query) {title.replaceChildren(); snippet(title,chat.title,hit.offset,hit.length,80);}
             const summary = element('span','global-search-summary'); summary.append(title);
+            if (query) summary.append(element('span','search-match-kind',message ?
+              uiText('正文匹配','Message match') : uiText('标题匹配','Title match')));
             if (chat.pinned) summary.append(element('span','collection-state',uiText('已置顶','Pinned')));
             if (chat.archived) summary.append(element('span','collection-state archived',uiText('已归档')));
             if (!markedCurrent && currentChatId === chat.id) {
@@ -187,13 +195,14 @@
           feedback.textContent = '';
           const empty = element('div','collection-empty'); empty.setAttribute('role','status');
           empty.append(element('p','',query ? uiText('没有匹配的结果。') : uiText('暂无聊天记录。')));
-          if (query || scope.value !== 'all') empty.append(button(uiText('清除筛选','Clear filters'),'dialog-btn',() => {
-            input.value = ''; scope.value = 'all'; filter(); input.focus();
+          if (query || scope.value !== 'all' || projectScope.value() !== undefined) empty.append(button(uiText('清除筛选','Clear filters'),'dialog-btn',() => {
+            input.value = ''; scope.value = 'all'; projectScope.select.value = 'all'; filter(); input.focus();
           }));
           list.append(empty);
         }
       }
       input.addEventListener('input',filter); scope.addEventListener('change',filter);
+      projectScope.select.addEventListener('change',filter);
       body.addEventListener('keydown',event => {
         if (event.key === 'Escape' && !event.isComposing) {
           event.preventDefault(); event.stopPropagation(); closeModal();

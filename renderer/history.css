@@ -51,7 +51,7 @@
 }
 #sidebar .sidebar-tools .nav-action {min-height:29px; gap:5px; padding-inline:5px; font-size:12px}
 #sidebar :is(.new-chat,.nav-action) > i:first-child svg,
-#sidebar :is(.history-settings,.history-add-project,.history-disclosure,.session-open,.session-menu) svg {
+#sidebar :is(.history-settings,.history-add-project,.history-disclosure,.session-open,.session-menu,.project-history-new) svg {
   width:var(--icon-size);
   height:var(--icon-size);
 }
@@ -98,8 +98,17 @@
   margin-inline-start:48px;
 }
 .history-project .history-disclosure {min-width:0}
-.history-project > .history-section-heading:hover .project-history-menu,
-.history-project > .history-section-heading:focus-within .project-history-menu {opacity:1}
+#sidebar .project-history-menu {opacity:1}
+.project-history-new {
+  display:grid;
+  place-items:center;
+  flex:none;
+  width:25px;
+  height:26px;
+  border-radius:var(--control-radius);
+  color:var(--muted);
+}
+.project-history-new:is(:hover,:focus-visible) {background:var(--work-hover); color:var(--side-text)}
 .history-project .history-disclosure {font-size:var(--type-control); font-weight:400; min-height:30px}
 .history-project .history-project-current {font-weight:600}
 .history-more {
@@ -112,7 +121,7 @@
   text-align:start;
 }
 .history-more:hover {background:var(--work-hover)}
-.history-project-current[aria-expanded=false]::after {
+.history-project-current[aria-expanded=false]:not(:has(.session-unread))::after {
   content:"";
   flex:none;
   width:5px;
@@ -190,7 +199,7 @@
   border-radius:2px;
 }
 #sidebar :is(.new-chat,#newChatPresets,.nav-action,.history-select,.history-settings,.history-group-filter,
-  .history-disclosure,.history-add-project,.history-more,.session-open,.session-menu):focus-visible {outline-offset:-2px}
+  .history-disclosure,.history-add-project,.history-more,.session-open,.session-menu,.project-history-new):focus-visible {outline-offset:-2px}
 :root[data-high-contrast=true] #sidebar .history-group > .history-section-heading > button {color:var(--side-text)}
 :root[data-high-contrast=true] #sidebar :is(.session-row.selected,.history-disclosure[data-drop-ready])::before {
   border-color:var(--side-text);

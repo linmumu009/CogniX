@@ -188,14 +188,14 @@ function createChat(options = {}) {
     cwd:options.cwd || '', projectId:options.projectId || null,
     headId:null, updated:Date.now(), pinned:false, archived:false, unread:false, group:''};
 }
-function openChat(id,{reveal=true,focusSidebar=false} = {}) {
+function openChat(id,{reveal=true,focusSidebar=false,restoring=false} = {}) {
   if (window.CognixVault.has(id)) {window.CognixVault.open(id);return;}
   const chat = state.chats.find(c => c.id === id);
   if (!chat) return;
   hideMentions();
   const markRead = chat.unread && hasReadingFocus() && $('startup').hidden;
   if (markRead) chat.unread = false;
-  if (reveal) window.CognixHistory.reveal(chat);
+  if (reveal) window.CognixHistory.reveal(chat,{restoring});
   const keepSidebarFocus = focusSidebar && !isNarrow.matches && $('sidebar').contains(document.activeElement);
   if ($('layout').classList.contains('sidebar-mobile')) window.CognixHistory.rememberPosition();
   state.selected = id; $('layout').classList.remove('sidebar-mobile'); updateSidebarButton();
@@ -1634,7 +1634,7 @@ async function boot() {
   try {await refreshProviderConnections();}
   catch {loadError += '无法读取模型供应商，请重新打开桌面设置中的「模型设置」。';}
   if (!selected()) {const c=createChat(availableModelDefaults(state.modelDefaults.codex));state.chats.push(c);state.selected=c.id;}
-  window.CognixHistory.reveal(selected());
+  window.CognixHistory.reveal(selected(),{restoring:true});
   ready=true;wire();render();
   if (api && !loadError) await queueSync(true);
   await window.CognixNavigation?.boot(view);

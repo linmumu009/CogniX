@@ -32,7 +32,8 @@
 .thread-history-page[data-direction=newer] {margin: 8px auto 16px}
 .thread-history-page:hover {color: var(--ink); background: var(--work-hover)}
 .thread-history-page svg {width: 14px; height: 14px}
-.message.assistant + .message.user {margin-top: 34px}
+.message.user:has(+ .message.assistant) {margin-block-end: 8px}
+.message.assistant + .message.user {margin-block-start: 36px}
 .message.user .user-body {display: flex; flex-direction: column; align-items: flex-end; min-width: 0; max-width: min(86%, 37rem)}
 :root .message.user .bubble {
   display: grid;
@@ -99,7 +100,7 @@
 .reply-meta-fact dd {margin: 0}
 html[data-history-enabled=false] .message.user :is(.user-edit,.message-actions:has(> .user-edit:only-child)) {display: none}
 
-#messages .run-activity {margin-block-end: 12px}
+#messages .run-activity {margin-block-end: 5px}
 #messages .run-activity-head {align-items: center; gap: 2px 10px}
 #messages .run-step-info {display: flex; align-items: center; gap: 7px}
 #messages .run-fold-toggle {
@@ -129,20 +130,12 @@ html[data-history-enabled=false] .message.user :is(.user-edit,.message-actions:h
 #messages .run-fold-toggle > svg, #messages .run-activity-actions svg {width: 14px; height: 14px; flex: none}
 #messages .run-activity-actions :is(.run-record,.run-summary-trigger):not(:hover,:focus-visible,[aria-expanded=true]) {color: var(--muted)}
 .thread-date {
-  display: flex;
-  align-items: center;
-  gap: 10px;
   color: var(--muted);
-  margin: 2px 0 20px;
-  font-size: var(--type-caption);
-  line-height: 18px;
+  margin-block: 0 14px;
+  text-align: center;
+  font-size: .8rem;
+  line-height: 1.4;
   font-variant-numeric: tabular-nums;
-}
-.thread-date::before, .thread-date::after {
-  content: '';
-  height: 1px;
-  flex: 1;
-  background-color: var(--line);
 }
 .message-source-target {
   outline: 2px solid var(--focus-ring);
@@ -187,11 +180,11 @@ html[data-history-enabled=false] .message.user :is(.user-edit,.message-actions:h
 }
 @media (max-width: 850px) {
   #messages {padding-block: 20px 14px}
-  .message.assistant + .message.user {margin-top: 22px}
+  .message.assistant + .message.user {margin-block-start: 28px}
   .message.user .user-body {max-width: min(92%, 37rem)}
 }
 html:is([data-window-kind=quick],[data-window-kind=mini]) :is(#messages,.message) {margin-inline: auto}
 html:is([data-window-kind=quick],[data-window-kind=mini]) #messages {width: calc(100% - 24px)}
-html:is([data-window-kind=quick],[data-window-kind=mini]) .message.assistant + .message.user {margin-top: 19px}
+html:is([data-window-kind=quick],[data-window-kind=mini]) .message.assistant + .message.user {margin-block-start: 22px}
 html:is([data-window-kind=quick],[data-window-kind=mini]) .message-content {font-size: .97rem; line-height: 1.6}
 html[data-window-kind=mini] #threadBottom {height: 26px; inset-block-end: 4px}

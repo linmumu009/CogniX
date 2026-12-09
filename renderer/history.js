@@ -1,6 +1,7 @@
 'use strict';
 
 (() => {
+  const chatTitle = typeof module !== 'undefined' ? require('./conversation.js').displayChatTitle : displayChatTitle;
   const ranges = [['recent','最近对话'],['pinned','已置顶'],['unread','未读'],['archived','已归档']];
   const orders = [['recent','最近更新'],['oldest','最早更新'],['title','按标题']];
   const collator = new Intl.Collator('zh-CN', {numeric:true});
@@ -56,7 +57,7 @@
       .sort((a,b) => {
         if (Boolean(a.pinned) !== Boolean(b.pinned)) return a.pinned ? -1 : 1;
         if (order === 'title') {
-          const comparison = collator.compare(a.title,b.title);
+          const comparison = collator.compare(chatTitle(a),chatTitle(b));
           if (comparison) return comparison;
         }
         return order === 'oldest' ? changed(a) - changed(b) : changed(b) - changed(a);
@@ -275,13 +276,14 @@
   }
 
   function threadRow(chat, current, projectChild = false) {
+    const title = chatTitle(chat);
     const row = element('div','session-row' + (current.id === chat.id ? ' selected':''));
     row.dataset.chatId = chat.id;
     row.dataset.projectId = chat.projectId || '';
     row.dataset.historyKey = 'chat:'+chat.id;
     const open = button('','session-open',() => openChat(chat.id,{reveal:false,focusSidebar:true}));
     const copy = element('span','session-copy');
-    copy.append(element('span','session-title',chat.title));
+    copy.append(element('span','session-title',title));
     const icon = chat.archived ? 'archive' : chat.pinned ? 'pin' : 'chat';
     if (!projectChild) open.append(CognixIcon(icon));
     open.append(copy);
@@ -307,12 +309,12 @@
       copy.append(element('small','session-group',chat.group));
       labels.push(uiText('分组','Group')+' · '+chat.group);
     }
-    open.title = [chat.title,...labels].join(' · ');
-    open.setAttribute('aria-label',chat.title);
+    open.title = [title,...labels].join(' · ');
+    open.setAttribute('aria-label',title);
     if (labels.length) open.setAttribute('aria-description',labels.join('，'));
     if (chat.id === current.id) open.setAttribute('aria-current','page');
     const live = () => state.chats.find(c => c.id === chat.id);
-    const menu = iconButton('more',uiText('管理「{title}」','Manage “{title}”',{title:chat.title}),'session-menu',
+    const menu = iconButton('more',uiText('管理「{title}」','Manage “{title}”',{title}),'session-menu',
       () => showActions(live(),menu));
     menu.removeAttribute('title');
     menu.dataset.surfaceHint = uiText('对话操作','Chat actions');

@@ -2,6 +2,22 @@
 
 const conversationTurn = typeof require === 'function' ? require('./conversation-turn.js') : CognixConversationTurn;
 
+const continuationPrefix = /^(?:续聊|Continue) ·(?: +|$)/;
+const continuationPrefixes = /^(?:(?:续聊|Continue) ·(?: +|$))+/;
+
+function displayChatTitle(chat) {
+  // Old continuations have inherited turns but no generated-title marker.
+  // Keep the stored title so a display fix does not rewrite history.
+  if (chat.titleCustomized === true || !chat.messages?.[0]?.inherited) return chat.title;
+  const prefix = continuationPrefix.exec(chat.title)?.[0];
+  return prefix ? prefix + chat.title.replace(continuationPrefixes,'') : chat.title;
+}
+
+function continuationTitle(chat, prefix, fallback) {
+  const topic = chat.title.trimStart().replace(continuationPrefixes,'').trim() || fallback;
+  return prefix + topic.slice(0,80);
+}
+
 // Messages are kept in insertion order. A reply retry shares a user message,
 // and editing a question creates a sibling of that question.
 function conversationPath(chat, headId = chat.headId) {
@@ -180,4 +196,5 @@ function turnPrompt(userText, attachments, exchanges) {
 }
 
 if (typeof module !== 'undefined') module.exports = {imageDelivery, prepareConversationSave, restoreConversation, conversationPath,
-  currentWorkspacePath, messageVersions, recentExchanges, turnPrompt, sideChatContext, inheritExchanges, rememberVersion, selectVersion};
+  currentWorkspacePath, messageVersions, recentExchanges, turnPrompt, sideChatContext, inheritExchanges, rememberVersion, selectVersion,
+  displayChatTitle, continuationTitle};

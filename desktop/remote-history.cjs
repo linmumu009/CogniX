@@ -14,8 +14,9 @@ function portableAttachment(file) {
 }
 
 function portableChat(chat, id) {
-  const {title,draft,harness,scene,headId,contextStart,updated} = chat;
+  const {title,titleCustomized,draft,harness,scene,headId,contextStart,updated} = chat;
   return {id,title,draft,harness,scene,headId,contextStart,updated,
+    ...(titleCustomized === true && {titleCustomized}),
     draftFiles:(chat.draftFiles || []).map(portableAttachment),
     messages:chat.messages.map(m => {
       const {artifacts,reviewId,queuedFollowup,research,feedback,...portable} = m;

@@ -144,8 +144,6 @@ body {overflow: hidden}
   display: grid;
   grid-template-columns: minmax(0,1fr) auto;
   margin-block-end: var(--space-1);
-  border-radius: var(--control-radius);
-  background: var(--work-selected);
   color: var(--side-text);
 }
 #sidebar .new-chat-split .new-chat {
@@ -161,13 +159,11 @@ body {overflow: hidden}
   place-items: center;
   width: 34px;
   padding: 0;
-  border-inline-start: 1px solid var(--work-sidebar-line);
   border-start-end-radius: var(--control-radius);
   border-end-end-radius: var(--control-radius);
 }
 #newChatPresets svg {width: var(--icon-size); height: var(--icon-size)}
-#newChatPresets:is(:hover,[aria-expanded=true]) {background: var(--work-hover)}
-:root[data-high-contrast=true] .new-chat-split {outline: 1px solid var(--side-text); outline-offset: -1px}
+#newChatPresets:is(:hover,:focus-visible,[aria-expanded=true]):not(:active) {background: var(--work-hover)}
 #toggleSidebarTools {
   position: relative;
   display: grid;
@@ -205,8 +201,9 @@ body {overflow: hidden}
   font-size: var(--type-control);
   line-height: 1.4;
 }
-#sidebar .new-chat {margin-bottom: 1px; background: var(--work-selected); font-weight: 550}
+#sidebar .new-chat {background: transparent}
 #sidebar :is(.new-chat,.nav-action):enabled:hover:not(:active), #sidebar .session-row:hover {background: var(--work-hover)}
+#sidebar .new-chat:focus-visible:not(:active) {background: var(--work-hover)}
 #sidebar .nav-action span {overflow: hidden; text-overflow: ellipsis; white-space: nowrap}
 #sidebar .nav-action kbd {
   color: inherit;
@@ -238,7 +235,6 @@ body {overflow: hidden}
   padding-top: 7px;
   margin-top: 7px;
 }
-:root[data-high-contrast=true] #sidebar .new-chat {border: 1px solid var(--side-text)}
 :root[data-high-contrast=true] #sidebar :focus-visible {outline-color: var(--side-text)}
 @media (forced-colors: active) {
   :root, :root[data-high-contrast=true] {--compose-line: CanvasText}

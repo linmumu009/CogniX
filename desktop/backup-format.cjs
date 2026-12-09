@@ -155,6 +155,7 @@ function cleanChat(c, images, legacy) {
     model:str(c.model || '',256,'模型'),projectId:c.projectId ? id(c.projectId) : null,headId:null,
     updated:num(c.updated || 0,'更新时间'),pinned:c.pinned === true,archived:c.archived === true,
     unread:c.unread === true,group:str(c.group || '',1024,'分组'),messages:[]};
+  if (c.titleCustomized === true) result.titleCustomized = true;
   if (c.portableOriginId) result.portableOriginId = id(c.portableOriginId);
   if (['chat','work','codex'].includes(c.scene)) result.scene = c.scene;
   if (c.sideChat) {

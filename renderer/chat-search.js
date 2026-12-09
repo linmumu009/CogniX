@@ -19,14 +19,15 @@
       (scope === 'archived' ? c.archived : scope === 'active' ? !c.archived : true))
       .sort((a,b) => (b.updated || 0) - (a.updated || 0));
     for (const chat of ordered) {
-      if (!query) {yield {chat,text:chat.title}; continue;}
-      for (const hit of occurrences(chat.title,query)) yield {chat,text:chat.title,...hit};
+      const title = displayChatTitle(chat);
+      if (!query) {yield {chat,title}; continue;}
+      for (const hit of occurrences(title,query)) yield {chat,title,...hit};
       let path;
       for (const message of chat.messages) {
         let number = 0;
         for (const hit of occurrences(message.text,query)) {
           path ??= new Set(conversationPath(chat).map(m => m.id));
-          yield {chat,message,text:message.text,otherVersion:!path.has(message.id),number:++number,...hit};
+          yield {chat,title,message,text:message.text,otherVersion:!path.has(message.id),number:++number,...hit};
         }
       }
     }
@@ -154,8 +155,8 @@
             });
             row.dataset.chatId = chat.id; row.dataset.messageId = message?.id || '';
             if (hit.offset !== undefined) row.dataset.offset = hit.offset;
-            const title = element('b','',chat.title);
-            if (!message && query) {title.replaceChildren(); snippet(title,chat.title,hit.offset,hit.length,80);}
+            const title = element('b','',hit.title);
+            if (!message && query) {title.replaceChildren(); snippet(title,hit.title,hit.offset,hit.length,80);}
             const summary = element('span','global-search-summary'); summary.append(title);
             if (query) summary.append(element('span','search-match-kind',message ?
               uiText('正文匹配','Message match') : uiText('标题匹配','Title match')));

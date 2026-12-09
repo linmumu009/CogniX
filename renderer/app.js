@@ -656,7 +656,7 @@ function render({followThread = false} = {}) {
   const reading = CognixThreadView.capture();
   window.CognixWorkspace?.sync(c);
   renderSidebar();
-  const displayTitle = !c.messages.length && c.title === '新对话' ? uiText('新对话') : c.title;
+  const displayTitle = !c.messages.length && c.title === '新对话' ? uiText('新对话') : displayChatTitle(c);
   $('pageTitle').textContent = displayTitle; document.title = displayTitle + ' · CogniX';
   $('pageTitle').title = displayTitle;
   $('archivedChat').hidden = !c.archived;
@@ -941,7 +941,7 @@ function chooseBranch(chat, headId, changes, {remember=false} = {}) {
         if (directFiles.length) pendingFiles.set(next.id,directFiles);
       }
       if (carry && exchanges.length) {
-        next.title = '续聊 · ' + chat.title.slice(0,80);
+        next.title = continuationTitle(chat,uiText('续聊 · ','Continue · '),uiText('新对话','New chat'));
         inheritExchanges(next,exchanges,uid);
       }
       if (remember || makeDefault.checked) rememberModelRoute(next);
@@ -1018,7 +1018,7 @@ function renameChatDialog(c) {
   openModal(uiText('重命名对话','Rename chat'),body => {
     const form = element('form','history-form');
     const field = element('label','history-field',uiText('对话标题','Chat title'));
-    const input = element('input','modal-input'); input.value = c.title; input.maxLength = 100; input.required = true;
+    const input = element('input','modal-input'); input.value = displayChatTitle(c); input.maxLength = 100; input.required = true;
     field.append(input);
     const saveTitle = element('button','dialog-btn primary',uiText('保存标题')); saveTitle.type = 'submit';
     const actions = element('div','dialog-actions');
@@ -1030,6 +1030,7 @@ function renameChatDialog(c) {
       const chat = state.chats.find(item => item.id === c.id);
       if (!title || !chat) return;
       chat.title = title;
+      chat.titleCustomized = true;
       window.CognixHistory.finishEdit(chat,uiText('已保存标题。','Chat renamed.'),true);
     });
     body.append(form);
@@ -1076,7 +1077,7 @@ function changeComposerWorkspace(chat,{projectId,cwd},anchor,{outside=false}={})
       if (chat.sideChat) next.sideChat = {...chat.sideChat};
       next.draft = chat.draft;
       if (exchanges.length) {
-        next.title = uiText('续聊 · ','Continue · ') + chat.title.slice(0,80);
+        next.title = continuationTitle(chat,uiText('续聊 · ','Continue · '),uiText('新对话','New chat'));
         inheritExchanges(next,exchanges,uid);
       }
       state.chats.unshift(next);

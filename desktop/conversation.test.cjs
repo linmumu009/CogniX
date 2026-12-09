@@ -2,8 +2,20 @@
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { conversationPath, currentWorkspacePath, messageVersions, selectVersion, restoreConversation, recentExchanges, turnPrompt } =
-  require('../renderer/conversation.js');
+const { conversationPath, currentWorkspacePath, messageVersions, selectVersion, restoreConversation, recentExchanges, turnPrompt,
+  displayChatTitle, continuationTitle } = require('../renderer/conversation.js');
+
+test('continued chat titles collapse old prefixes without rewriting user titles', () => {
+  const chat = {title:'续聊 · Continue · 续聊 · Review notes',messages:[{inherited:true}]};
+  assert.equal(displayChatTitle(chat),'续聊 · Review notes');
+  assert.equal(continuationTitle(chat,'Continue · ','New chat'),'Continue · Review notes');
+  assert.equal(chat.title,'续聊 · Continue · 续聊 · Review notes');
+  assert.equal(displayChatTitle({...chat,titleCustomized:true}),chat.title);
+  assert.equal(displayChatTitle({...chat,messages:[{}]}),chat.title);
+  assert.equal(continuationTitle({...chat,title:'续聊 · Continue ·'},'续聊 · ','新对话'),'续聊 · 新对话');
+  const long = {...chat,title:'Continue · '+('路'.repeat(81))};
+  assert.equal(continuationTitle(long,'续聊 · ','新对话'),'续聊 · '+('路'.repeat(80)));
+});
 
 test('moving a chat preserves readable versions and starts an independent CLI history', () => {
   const messages = [

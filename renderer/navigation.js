@@ -264,7 +264,7 @@
     for (const c of recent) {
       const prefix = activeIn(c.id) ? t('运行中','Running') : c.draft || files(c).length ? t('草稿','Draft') : '';
       const question = c.draft.trim().replace(/\s+/g,' ').slice(0,96);
-      const title = c.title === '新对话' ? question || t('新对话','New chat') : c.title;
+      const title = c.title === '新对话' ? question || t('新对话','New chat') : displayChatTitle(c);
       const current = c.id === selected()?.id;
       entries.push({label:[prefix,title].filter(Boolean).join(' · '),icon:current ? 'check' : 'chat',current,
         action:run(async () => {if (await save(true)) openConversation(c.id);})});
@@ -277,7 +277,7 @@
     const info = tabs.map(item => {
       const id = currentId(item), conversation = chat(id);
       const title = !conversation || (!conversation.messages.length && conversation.title === '新对话') ?
-        t('新对话','New chat') : conversation.title;
+        t('新对话','New chat') : displayChatTitle(conversation);
       return {item,title,draft:Boolean(conversation && (conversation.draft || files(conversation).length || jobsFor(conversation).length))};
     });
     $('dockTab').hidden = view.detachedTab?.key !== current;

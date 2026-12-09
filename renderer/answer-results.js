@@ -8,6 +8,7 @@
   const waitingPreviews = new Map();
   const replySources = new WeakMap();
   const expandedSources = new Set();
+  const artifactStates = new Map();
   const deliveryFolder = /^\.cognix-output\/[\da-f-]{36}\//i;
 
   function deferPreview(node,load) {
@@ -438,24 +439,66 @@
   function openArtifact(chat, message, artifact, opener) {
     const frame = previewFrame(chat,message,artifact,opener,load);
     const {pane,body,feedback,toolbar,refresh,location} = frame;
+    const type = artifactType(artifact);
+    const meta = element('div','artifact-preview-meta');
+    const status = element('span','artifact-status');
+    const folder = artifactDirectory(artifact);
+    location.replaceWith(meta);
+    meta.append(element('span','artifact-format',type.label),status);
+    if (folder) meta.append(element('span','artifact-card-location',folder));
+    meta.append(location);
+    toolbar.classList.add('artifact-preview-toolbar');
+    const originals = element('div','artifact-original-actions');
+    const extras = element('div','artifact-extra-actions');
     const zoom = addPreviewZoom(frame);
     pane.append(renderArtifactComments(artifact.id));
     let request = 0;
 
+    function fileAction(action,label,primary = false) {
+      const control = button(label,'dialog-btn'+(primary ? ' primary' : ''),async () => {
+        const returnFocus = document.activeElement === control;
+        toolbar.inert = true;
+        refresh.disabled = true;
+        try {
+          const ok = await api.artifactAction(artifact.id,action);
+          if (ok && action === 'saveAs') {
+            delete feedback.dataset.placeholder;
+            feedback.textContent = t('已另存副本。','Copy saved.');
+          }
+        } catch (err) {
+          if (!pane.isConnected) return;
+          await load();
+          feedback.textContent = [cleanError(err),feedback.textContent].filter(Boolean).join(' ');
+        } finally {
+          toolbar.inert = false;
+          refresh.disabled = false;
+          if (pane.isConnected && returnFocus && document.activeElement === document.body)
+            (control.isConnected ? control : refresh).focus({preventScroll:true});
+        }
+      });
+      originals.append(control);
+    }
+
     async function load() {
       const sequence = ++request;
+      const returnFocus = document.activeElement === refresh;
       refresh.disabled = true;
-      toolbar.replaceChildren();
+      toolbar.replaceChildren(originals,extras);
+      originals.replaceChildren();extras.replaceChildren();
+      setArtifactStatus(status,'');
       zoom('');
       previewState(body,feedback,'loading',t('正在读取文件…','Reading file…'));
       try {
         const data = await api.artifactPreview(artifact.id);
         if (!pane.isConnected || sequence !== request) return;
         location.title = location.textContent = data.path || artifact.path;
+        const state = data.status !== 'available' ? data.status : data.changed ? 'changed' : !data.preview ? 'original' : '';
+        setArtifactStatus(status,state);
+        rememberArtifactState(artifact.id,state);
         if (/\.html?$/i.test(data.name)) {
           const publish = button(t('发布网站…','Publish website…'),'dialog-btn',() => publishSite(artifact.id,data));
           publish.setAttribute('aria-haspopup','dialog');
-          toolbar.append(publish);
+          extras.append(publish);
         }
         if (data.status !== 'available') {
           const detail = previewNote(data.note) || (data.status === 'missing'
@@ -468,45 +511,36 @@
           body.append(previewBody(data));
           zoom(data.preview.kind);
         }
-        else previewState(body,feedback,'empty',t('没有内嵌预览','No inline preview'),previewNote(data.note) ||
-          t('可使用下方操作打开原文件。','Use the actions below to open the file.'));
-        if (data.preview) toolbar.append(button(t('分享成果预览','Share artifact preview'),'dialog-btn',
+        else {
+          const originalHint = data.canOpen ? t('可使用下方操作打开原文件。','Use the actions below to open the file.') :
+            t('可在文件夹中找到原件，或另存副本。','Find the original in its folder or save a copy.');
+          previewState(body,feedback,'empty',t('没有内嵌预览','No inline preview'),[previewNote(data.note),originalHint].filter(Boolean).join(' '));
+        }
+        if (data.canOpen) fileAction('open',t('打开原件','Open original'),true);
+        fileAction('reveal',t('在文件夹中显示','Show in folder'),!data.canOpen);
+        fileAction('saveAs',t('另存为…','Save as…'));
+        if (data.preview) extras.append(button(t('分享成果预览','Share artifact preview'),'dialog-btn',
           ()=>window.CognixCollaboration.share({kind:'artifact',id:artifact.id})));
         const extracted = ['pdf','docx','pptx','xlsx'].includes(data.preview?.format);
         if (data.preview) feedback.textContent = previewNote(data.note) || (extracted ? t('已提取文档文字。','Document text extracted.') : '');
         if (data.preview?.kind === 'text') {
-          const edit = button(t('在 Space 中编辑副本','Edit a copy in Space'),'dialog-btn primary',() => {
+          const edit = button(t('在 Space 中编辑副本','Edit a copy in Space'),'dialog-btn',() => {
             const text = ['html','htm'].includes(data.preview.format) ? body.innerText : data.preview.text;
             openProjects({title:data.name,text,returnToPreview:() => edit.focus({preventScroll:true})});
           });
-          toolbar.prepend(edit);
-        }
-        for (const [action,label] of [['open',t('用默认应用打开','Open in default app')],['reveal',t('在文件夹中显示','Show in folder')],['saveAs',t('另存为…','Save as…')]]) {
-          if (action === 'open' && !data.canOpen) continue;
-          toolbar.append(button(label,'dialog-btn',async () => {
-            toolbar.inert = true;
-            refresh.disabled = true;
-            try {
-              const ok = await api.artifactAction(artifact.id,action);
-              if (ok && action === 'saveAs') {
-                delete feedback.dataset.placeholder;
-                feedback.textContent = t('已另存副本。','Copy saved.');
-              }
-            } catch (err) {
-              if (!pane.isConnected) return;
-              await load();
-              feedback.textContent = [cleanError(err),feedback.textContent].filter(Boolean).join(' ');
-            } finally {
-              toolbar.inert = false;
-              refresh.disabled = false;
-            }
-          }));
+          extras.prepend(edit);
         }
       } catch (err) {
-        if (pane.isConnected && sequence === request)
+        if (pane.isConnected && sequence === request) {
+          setArtifactStatus(status,'unavailable');
+          rememberArtifactState(artifact.id,'unavailable');
           previewState(body,feedback,'error',t('无法预览文件','File preview unavailable'),cleanError(err));
+        }
       } finally {
-        if (sequence === request) refresh.disabled = false;
+        if (sequence === request) {
+          refresh.disabled = false;
+          if (pane.isConnected && returnFocus && document.activeElement === document.body) refresh.focus({preventScroll:true});
+        }
       }
     }
     void load();
@@ -532,12 +566,7 @@
     const key=JSON.stringify([...outputs.values()].map(({reply,file})=>[reply.id,file.id,file.name,file.path]));
     if (list.dataset.items===key) return;
     list.dataset.items=key;
-    const rows=[...outputs.values()].map(({reply,file}) => {
-      const control=button('','wb-output-item',() => openArtifact(chat,reply,file,control));
-      control.title=file.path;
-      control.append(CognixIcon(artifactType(file).icon),element('strong','',file.name),element('small','',file.path));
-      return control;
-    });
+    const rows=[...outputs.values()].map(({reply,file}) => artifactCard(chat,reply,file,true));
     list.replaceChildren(...(rows.length ? rows : [element('p','wb-muted',t('此对话暂无成果文件。','No output files from this chat yet.'))]));
   }
 
@@ -659,20 +688,7 @@
       const group = element('section','answer-artifacts');
       group.setAttribute('aria-label',t('本轮成果','Files from this turn'));
       group.append(element('h3','',t('本轮成果','Files from this turn')));
-      for (const file of artifacts) {
-        const control = button('','answer-artifact',() => openArtifact(chat,message,file,control));
-        control.dataset.artifactId = file.id;
-        control.dataset.answerAnchor = 'artifact-card:' + file.id;
-        control.title = file.path;
-        const name = element('span','answer-artifact-name',file.name);
-        const relative = file.path.replace(deliveryFolder,'');
-        const type = artifactType(file);
-        name.append(element('small','',relative !== file.name ? type.label+' · '+relative : type.label));
-        const mark = element('span','answer-file-icon');
-        mark.append(CognixIcon(type.icon));
-        control.append(mark,name,CognixIcon('chevron-right'));
-        group.append(control);
-      }
+      for (const file of artifacts) group.append(artifactCard(chat,message,file));
       content.append(group);
     }
     replySources.set(message,sources);
@@ -723,10 +739,59 @@
   }
 
   function artifactType(file) {
-    const extension = /\.([a-z\d]{1,8})$/i.exec(file.name)?.[1].toLowerCase();
+    const extension = /\.(tar\.gz|[a-z\d]{1,8})$/i.exec(file.name)?.[1].toLowerCase();
     if (['png','jpg','jpeg','webp','gif'].includes(extension)) return {icon:'image',label:t('图片','Image')};
     if (['html','htm'].includes(extension)) return {icon:'globe',label:t('网页','Web page')};
-    return {icon:'file',label:extension?.toUpperCase() || t('文件','File')};
+    const format = extension?.toUpperCase();
+    if (['csv','tsv','xlsx','xls','ods'].includes(extension)) return {icon:'table',label:t('{format} 表格','{format} spreadsheet',{format})};
+    if (['zip','7z','tar','tar.gz','rar','gz','tgz'].includes(extension)) return {icon:'archive',label:t('{format} 压缩包','{format} archive',{format})};
+    return {icon:'file',label:format ? t('{format} 文件','{format} file',{format}) : t('文件','File')};
+  }
+
+  function setArtifactStatus(node,state = '') {
+    const labels = {missing:['原文件缺失','Original missing'],unavailable:['无法访问','Unavailable'],
+      changed:['内容已更新','Contents updated'],original:['仅原件','Original only']};
+    node.hidden = !Object.hasOwn(labels,state);
+    node.dataset.state = state;
+    node.textContent = node.hidden ? '' : t(...labels[state]);
+  }
+
+  function rememberArtifactState(id,state) {
+    artifactStates.delete(id);
+    if (state) artifactStates.set(id,state);
+    if (artifactStates.size > 128) artifactStates.delete(artifactStates.keys().next().value);
+    for (const card of document.querySelectorAll('.artifact-card[data-artifact-id]')) {
+      if (card.dataset.artifactId === id) setArtifactStatus(card.querySelector('.artifact-status'),state);
+    }
+  }
+
+  function artifactCard(chat,message,file,inOutputs = false) {
+    const card = button('','artifact-card '+(inOutputs ? 'wb-output-item' : 'answer-artifact'),() => openArtifact(chat,message,file,card));
+    card.dataset.artifactId = file.id;
+    card.dataset.answerAnchor = 'artifact-card:' + file.id;
+    card.title = file.path;
+    const type = artifactType(file);
+    const icon = element('span','answer-file-icon');
+    icon.append(CognixIcon(type.icon));
+    const summary = element('span','artifact-card-copy');
+    const typeLine = element('span','artifact-preview-meta');
+    const status = element('span','artifact-status');
+    setArtifactStatus(status,artifactStates.get(file.id));
+    typeLine.append(element('span','artifact-format',type.label),status);
+    summary.append(element('strong','answer-artifact-name',file.name),typeLine);
+    const folder = artifactDirectory(file);
+    if (folder) summary.append(element('small','artifact-card-location',folder));
+    const preview = element('span','artifact-card-preview',t('预览','Preview'));
+    preview.append(CognixIcon('chevron-right'));
+    card.append(icon,summary,preview);
+    return card;
+  }
+
+  function artifactDirectory(file) {
+    const path = file.path.replaceAll('\\','/');
+    const relative = path.replace(deliveryFolder,'');
+    const directory = relative.slice(0,Math.max(0,relative.lastIndexOf('/')));
+    return [relative !== path && t('交付目录','Delivery folder'),directory].filter(Boolean).join(' / ');
   }
   window.CognixAnswerResults = Object.freeze({render,sync,webAddress,showWeb,openImage,openAttachment,showLinkFailure,captureOrigin,returnToOrigin,
     deferPreview,renderSummarySources,renderOutputs,closePreview,

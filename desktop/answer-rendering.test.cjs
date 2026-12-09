@@ -24,7 +24,8 @@ function element(tag, className, text) {
 }
 function all(root, property, value) {
   if (!root || typeof root !== 'object') return [];
-  return [...(root[property] === value ? [root] : []), ...root.children.flatMap(node => all(node,property,value))];
+  const matches = property === 'className' ? root.className?.split(/\s+/).includes(value) : root[property] === value;
+  return [...(matches ? [root] : []), ...root.children.flatMap(node => all(node,property,value))];
 }
 function setup() {
   const window = {}, formulas = [], viewed = [];

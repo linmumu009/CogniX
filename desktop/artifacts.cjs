@@ -11,6 +11,7 @@ const maxArtifacts = 64;
 // Only ask the OS to open common document types. Scripts, shortcuts and
 // unknown associations still have a text preview, reveal and Save As.
 const openTypes = new Set('txt md csv tsv png jpg jpeg gif webp pdf docx xlsx pptx'.split(' '));
+const archiveExtension = /\.(?:zip|7z|tar|tar\.gz|rar|gz|tgz)$/i;
 const moved = '原位置找不到该文件，可能已移动或删除。';
 const replaced = '文件或所在目录已被替换，无法确认原成果。';
 
@@ -301,8 +302,9 @@ class ArtifactStore {
       return {status:'unavailable',note:error.code ? '无法访问该文件，请检查读取权限。' : replaced};
     }
     if (identity(stats) !== row.identity) return {status:'unavailable',note:replaced};
+    const changed = String(stats.mtimeNs) !== row.mtime;
     return {status:'available', size:Number(stats.size), canOpen:openTypes.has(path.extname(row.name).slice(1).toLowerCase()),
-      note:String(stats.mtimeNs) !== row.mtime ? '文件已有修改，显示当前磁盘内容。' : ''};
+      changed, note:changed ? '文件已有修改，显示当前磁盘内容。' : ''};
   }
 
   async openHandle(row) {
@@ -317,7 +319,7 @@ class ArtifactStore {
   async preview(id) {
     const row = this.lookup(id);
     const result = {name:row.name, path:row.filename, ...await this.check(row)};
-    if (result.status !== 'available') return result;
+    if (result.status !== 'available' || archiveExtension.test(row.name)) return result;
     if (result.size > maxFileBytes) return {...result,note:result.note + '文件超过 8 MiB，无法在应用内预览。'};
     let handle;
     try {

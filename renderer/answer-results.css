@@ -76,12 +76,12 @@
 .site-actions {display: flex; flex-wrap: wrap; gap: 6px; margin: 9px 0 16px}
 .answer-artifacts {
   display: grid;
-  grid-template-columns: repeat(auto-fit,minmax(min(100%, 205px),1fr));
-  gap: 6px;
-  margin: .8rem 0 .4rem;
+  grid-template-columns: repeat(auto-fit,minmax(min(100%, 245px),1fr));
+  gap: 7px;
+  margin: .95rem 0 .45rem;
 }
-.answer-artifacts h3 {grid-column: 1 / -1; margin: 0 0 1px; color: var(--muted); font-size: .87em; font-weight: 600}
-:root .answer-artifact, .sent-material {
+.answer-artifacts h3 {grid-column: 1 / -1; margin: 0; color: var(--muted); font-size: var(--type-caption); font-weight: 600}
+.sent-material {
   display: flex;
   align-items: center;
   gap: 8px;
@@ -94,7 +94,42 @@
   color: var(--ink);
   text-align: start;
 }
-:root .answer-artifact:hover, button.sent-material:hover {background: var(--work-quiet); border-color: var(--teal)}
+button.sent-material:hover {background: var(--work-quiet); border-color: var(--teal)}
+.artifact-card {
+  display: grid;
+  grid-template-columns: auto minmax(0,1fr) auto;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 9px;
+  min-width: 0;
+  border: 1px solid var(--line);
+  border-radius: var(--control-radius);
+  background: var(--surface);
+  text-align: start;
+}
+:root .artifact-card:is(:hover,:focus-visible) {background: var(--work-quiet); border-color: var(--focus-ring)}
+.artifact-card-copy {display: grid; gap: 2px; min-width: 0; overflow-wrap: anywhere}
+.answer-artifact-name {color: var(--ink); font-size: var(--type-control); font-weight: 600; line-height: 1.4}
+.artifact-card-location {color: var(--muted); font-size: var(--type-caption); line-height: 1.35}
+.artifact-card-preview {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  color: var(--muted);
+  font-size: var(--type-caption);
+  white-space: nowrap;
+}
+.artifact-card-preview svg {width: 12px; height: 12px}
+.artifact-card:is(:hover,:focus-visible) .artifact-card-preview {color: var(--teal)}
+.artifact-preview-meta {display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 7px; min-width: 0}
+.artifact-format,.artifact-status {color: var(--muted); font-size: var(--type-caption); line-height: 1.4}
+.artifact-status:not([hidden])::before,.answer-preview-identity .artifact-card-location::before {
+  content: '·'; padding-inline-end: 5px; color: var(--muted)
+}
+.artifact-status:is([data-state=missing],[data-state=unavailable]) {color: var(--danger-fg)}
+.artifact-preview-meta .answer-preview-path {flex: 0 0 100%; min-width: 0}
+.artifact-preview-meta .artifact-card-location {min-width: 0; overflow-wrap: anywhere}
+.answer-preview-identity > .artifact-preview-meta {margin-block: 3px}
 .answer-file-icon {
   display: grid;
   position: relative;
@@ -108,15 +143,15 @@
   overflow: hidden;
 }
 .answer-file-icon svg {width: 16px; height: 16px}
-:is(.answer-artifact,.sent-material) > svg {width: 13px; height: 13px; margin-inline-start: auto; color: var(--muted); flex: none}
-.answer-artifact-name, .sent-material-copy {
+.sent-material > svg {width: 13px; height: 13px; margin-inline-start: auto; color: var(--muted); flex: none}
+.sent-material-copy {
   min-width: 0;
   overflow-wrap: anywhere;
   font-size: .91em;
   font-weight: 600;
   line-height: 1.45;
 }
-:is(.answer-artifact-name,.sent-material-copy) small {
+.sent-material-copy small {
   display: block;
   color: var(--muted);
   font-size: .86em;
@@ -240,6 +275,11 @@
 .answer-preview-status:not(:empty) {margin-block:8px;}
 .answer-preview-actions {display:flex; flex-wrap:wrap; gap:5px; padding:10px;}
 .answer-preview-actions:empty {display:none;}
+.answer-preview-actions.artifact-preview-toolbar {flex-direction: column; gap: 4px}
+.artifact-preview-toolbar:not(:has(button)) {display: none}
+.artifact-original-actions,.artifact-extra-actions {display: flex; flex-wrap: wrap; gap: 5px}
+.artifact-original-actions:empty,.artifact-extra-actions:empty {display: none}
+.artifact-extra-actions .dialog-btn {background: transparent; color: var(--muted)}
 @media(max-width:970px) {
   .answer-preview-path {margin-block:0 4px;}
   .answer-preview-actions {padding:5px 10px;}

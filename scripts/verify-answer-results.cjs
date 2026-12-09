@@ -1,6 +1,7 @@
 'use strict';
 
 const assert = require('node:assert/strict');
+const {execFileSync} = require('node:child_process');
 const fs = require('node:fs/promises');
 const os = require('node:os');
 const path = require('node:path');
@@ -12,10 +13,13 @@ const {expect} = fromTests('playwright/test');
 const baseline = process.argv.includes('--baseline');
 const visual = baseline || process.argv.includes('--visual');
 const documentWorkspace = process.argv.includes('--document-workspace');
-const screenshotDir = process.env.COGNIX_REVIEW_OUTPUT || path.join(root,'build',documentWorkspace ? 'visual-v11' : 'visual-v08');
+const beforeCards = process.argv.includes('--file-cards-before');
+const fileCards = beforeCards || process.argv.includes('--file-cards');
+const screenshotDir = process.env.COGNIX_REVIEW_OUTPUT || path.join(root,'build',fileCards ? 'qa-artifact-cards' :
+  documentWorkspace ? 'visual-v11' : 'visual-v08');
 
 // Runs as a child of the Rust bridge, in the workspace selected in the app.
-function codex(log, sample) {
+function codex(log, sample, cardFiles) {
   const fs = require('node:fs'), path = require('node:path');
   if (process.argv.includes('--version')) { console.log('codex 1.0.0'); return; }
   let prompt = '';
@@ -32,6 +36,13 @@ function codex(log, sample) {
       fs.copyFileSync(path.join(path.dirname(log),'diagram-fixture.png'),path.join(out,'diagram.png'));
     const record = value => console.log(JSON.stringify(value));
     record({type:'thread.started', thread_id:'answer-test-' + version});
+    if (cardFiles.length) {
+      for (const name of cardFiles) {
+        fs.mkdirSync(path.dirname(name),{recursive:true});
+        fs.copyFileSync(path.join(path.dirname(log),'fixtures',name),name);
+      }
+      record({type:'item.completed',item:{type:'file_change',status:'completed',changes:cardFiles.map(path=>({path,kind:'add'}))}});
+    }
     // The retry models a shell-written report, discovered by its Markdown
     // link and the directory notification without a structured file change.
     if (version === 1) record({type:'item.completed',item:{type:'file_change',status:'completed',changes:[{path:report,kind:'add'}]}});
@@ -48,6 +59,7 @@ async function verify() {
   const copy = path.join(profile,'copy.md');
   const website = 'https://example.org/answer-test';
   const published = 'https://example.org/published-07/';
+  const cardFiles = ['north/results.csv','south/results.csv','交付说明.docx','交付资料.zip'];
   const executable = process.env.COGNIX_REVIEW_EXE;
   let app,win;
   const errors = [];
@@ -74,7 +86,7 @@ async function verify() {
     } finally {await handle.dispose();}
   }
   async function shot(name) {
-    if (!visual && !documentWorkspace) return;
+    if (!visual && !documentWorkspace && !fileCards) return;
     await fs.mkdir(screenshotDir,{recursive:true});
     await win.evaluate(() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done))));
     await nativeWindow(async (window,file) => {
@@ -99,7 +111,7 @@ async function verify() {
       args:[...(executable ? [] : [root]),'--user-data-dir='+profile],timeout:30000});
     win = await app.firstWindow();
     win.on('pageerror',error => errors.push(error.message));
-    if (visual || documentWorkspace) await nativeWindow(window => window.setContentSize(1240,820));
+    if (visual || documentWorkspace || fileCards) await nativeWindow(window => window.setContentSize(1240,820));
     else await win.setViewportSize({width:1240,height:820});
     // Capture only the OS boundary. The renderer, IPC, file store, byte copy and Rust child are real.
     await app.evaluate(({shell,dialog}, {workspace,copy}) => {
@@ -126,6 +138,108 @@ async function verify() {
     await expect(win.locator('#answerPreviewTitle')).toHaveText('材料.txt');
     await expect(win.locator('#answerPreview .attachment-text')).toHaveText('本轮核对的原始材料。');
     await button('关闭预览').click();
+  }
+
+  async function prepareCardFiles() {
+    const fixture = path.join(profile,'fixtures'), word = path.join(fixture,'word');
+    await Promise.all([word,path.join(fixture,'north'),path.join(fixture,'south')].map(dir=>fs.mkdir(dir,{recursive:true})));
+    await fs.writeFile(path.join(word,'document.xml'),'<w:document xmlns:w="urn:word"><w:p><w:r><w:t>确认本轮交付说明。</w:t></w:r></w:p></w:document>');
+    await fs.writeFile(path.join(fixture,'north','results.csv'),'地区,件数\r\n北区,12\r\n');
+    await fs.writeFile(path.join(fixture,'south','results.csv'),'地区,件数\r\n南区,8\r\n');
+    // BSD tar chooses the output archive format from its extension.
+    const doc = path.join(fixture,'document.zip');
+    execFileSync('tar.exe',['-acf',doc,'-C',fixture,'word/document.xml']);
+    await fs.rename(doc,path.join(fixture,'交付说明.docx'));
+    execFileSync('tar.exe',['-acf',path.join(fixture,'交付资料.zip'),'-C',fixture,'north/results.csv','south/results.csv']);
+    await fs.writeFile(path.join(workspace,'notes.txt'),'Title\nSelected line\n');
+  }
+
+  async function verifyCards() {
+    const pane = win.locator('#answerPreview');
+    const find = (name,folder) => card(name).filter({hasText:folder});
+    const north = find('results.csv','north'), south = find('results.csv','south');
+    const doc = card('交付说明.docx'), archive = card('交付资料.zip');
+    const prefix = beforeCards ? 'before' : 'after';
+    const returnToMessage = pane.getByRole('button',{name:'返回原消息',exact:true});
+    const beforeAfter = label => shot(prefix+'-'+label);
+    await expect(win.locator('.answer-artifacts .answer-artifact')).toHaveCount(6,{timeout:30000});
+    await nativeWindow(window => window.setContentSize(1450,940));
+    await scrollAnswer(win.locator('.answer-artifacts'));
+    await beforeAfter('01-file-cards-light');
+    await north.press('Enter');
+    await expect(pane.locator('.answer-preview-text')).toContainText('北区,12');
+    await expect(win.locator('#canvas')).toHaveAttribute('data-preview-mode','split');
+    await beforeAfter('02-csv-split');
+    await returnToMessage.press('Enter');
+    await expect(north).toBeFocused();
+    if (beforeCards) return;
+
+    await expect(north.locator('.artifact-format')).toHaveText('CSV 表格');
+    await expect(south.locator('.artifact-card-location')).toHaveText('south');
+    await expect(doc.locator('.artifact-format')).toHaveText('DOCX 文件');
+    await expect(archive.locator('.artifact-format')).toHaveText('ZIP 压缩包');
+    // The existing line link still opens the file viewer at its exact line.
+    const notesLink = button('工作说明第 2 行');
+    await notesLink.press('Enter');
+    await expect(win.locator('.wb-code-line[aria-current=location]')).toHaveAttribute('data-line','2');
+    await button('返回原消息').press('Enter');
+    await expect(notesLink).toBeFocused();
+
+    await win.locator('#openWorkbench').click();
+    await win.getByRole('tab',{name:'成果',exact:true}).click();
+    const outputSouth = win.locator('.wb-output-item').filter({hasText:'south'});
+    await expect(outputSouth.locator('.artifact-format')).toHaveText('CSV 表格');
+    await outputSouth.press('Enter');
+    await expect(pane.locator('.answer-preview-text')).toContainText('南区,8');
+    await expect(pane.locator('.artifact-preview-meta .artifact-card-location')).toHaveText('south');
+    await button('关闭预览').press('Enter');
+    await expect(outputSouth).toBeFocused();
+    await beforeAfter('03-workbench-list');
+    await win.locator('#openWorkbench').click();
+
+    await doc.press('Enter');
+    await expect(pane).toContainText('确认本轮交付说明。');
+    await expect(pane.locator('.artifact-format')).toHaveText('DOCX 文件');
+    const open = pane.getByRole('button',{name:'打开原件',exact:true});
+    await open.press('Enter');
+    await expect(open).toBeFocused();
+    await expect.poll(() => app.evaluate(() => globalThis.recordedAnswerActions.at(-1)))
+      .toEqual(['open',path.join(workspace,'交付说明.docx')]);
+    await beforeAfter('04-document-original');
+    await returnToMessage.press('Enter');
+
+    await win.evaluate(() => window.cognix.desktop.update({theme:'dark'}));
+    await expect(win.locator('html')).toHaveAttribute('data-color-theme','dark');
+    await nativeWindow(window => window.setContentSize(760,660));
+    await archive.press('Enter');
+    await expect(win.locator('#canvas')).toHaveAttribute('data-preview-mode','compact');
+    await expect(pane.locator('.artifact-status')).toHaveText('仅原件');
+    await expect(pane.locator('.answer-preview-placeholder')).toContainText('可在文件夹中找到原件，或另存副本。');
+    await expect(open).toHaveCount(0);
+    const reveal = pane.getByRole('button',{name:'在文件夹中显示',exact:true});
+    await reveal.press('Enter');
+    await expect.poll(() => app.evaluate(() => globalThis.recordedAnswerActions.at(-1)))
+      .toEqual(['reveal',path.join(workspace,'交付资料.zip')]);
+    await beforeAfter('05-archive-narrow');
+    await fs.rename(path.join(workspace,'交付资料.zip'),path.join(workspace,'已移走的资料.zip'));
+    await pane.getByRole('button',{name:'刷新',exact:true}).press('Enter');
+    await expect(pane.locator('.artifact-status')).toHaveText('原文件缺失');
+    await expect(pane.locator('.answer-preview-status')).toContainText('可能已移动或删除');
+    await expect(reveal).toHaveCount(0);
+    await beforeAfter('06-moved');
+    await returnToMessage.press('Enter');
+    await expect(archive).toBeFocused();
+    await expect(archive.locator('.artifact-status')).toHaveText('原文件缺失');
+    await beforeAfter('07-moved-card');
+    await fs.writeFile(path.join(workspace,'交付资料.zip'),'different file at the old path');
+    await archive.press('Enter');
+    await expect(pane.locator('.artifact-status')).toHaveText('无法访问');
+    await expect(pane.locator('.answer-preview-status')).toContainText('无法确认原成果');
+    await expect(reveal).toHaveCount(0);
+    await returnToMessage.press('Enter');
+    await expect(archive).toBeFocused();
+    assert.deepEqual(errors,[]);
+    console.log('PASS: standard cards, same-name CSVs, document, ZIP, file line, source focus, missing/replaced original, native open/reveal boundary.');
   }
   async function verifyVisual() {
     const heading = win.getByRole('heading',{name:'发布评审 · 工作台'});
@@ -236,6 +350,10 @@ async function verify() {
   }
   try {
     await fs.mkdir(workspace);
+    if (fileCards) {
+      await prepareCardFiles();
+      await fs.writeFile(path.join(profile,'desktop-navigation.json'),JSON.stringify({theme:'light',language:'zh-CN',tray:false,pet:false,hotkey:'',firstConnectionConfigured:true}));
+    }
     if (visual && !baseline) {
       const history = {id:'v08-notes',title:'发布讨论',harness:'codex',scene:'chat',headId:'v08-a',updated:Date.now(),messages:[
         {id:'v08-q',role:'user',text:'发布时要再核对什么？',parentId:null},
@@ -248,7 +366,8 @@ async function verify() {
     const cli = path.join(profile,'harnesses','codex');
     await fs.mkdir(cli,{recursive:true});
     await fs.copyFile(process.execPath,path.join(cli,'..','node.exe'));
-    await fs.writeFile(path.join(cli,'launch.cjs'),'('+codex.toString()+')('+JSON.stringify(log)+','+JSON.stringify(visual ? sample : '')+');');
+    const extraReply = fileCards ? '\n\n[工作说明第 2 行](notes.txt#L2)' : visual ? sample : '';
+    await fs.writeFile(path.join(cli,'launch.cjs'),'('+codex.toString()+')(...'+JSON.stringify([log,extraReply,fileCards ? cardFiles : []])+');');
     await launch();
     if (visual && !baseline) {
       await win.locator('#newChat').click();
@@ -276,6 +395,7 @@ async function verify() {
     }
     await win.locator('#prompt').fill('请基于附件生成报告和网页。');
     await button('发送消息').click();
+    if (fileCards) {await verifyCards();return;}
     await checkCards(1);
     if (baseline) {
       await scrollAnswer(win.getByRole('heading',{name:'发布评审 · 工作台'}));
@@ -340,7 +460,7 @@ async function verify() {
       await expect(zoom).toHaveValue('150');
     }
     await win.locator('.artifact-comments summary').click();
-    await button('用默认应用打开').click();
+    await button('打开原件').click();
     await button('在文件夹中显示').click();
     await button('另存为…').click();
     await expect(win.locator('.answer-preview-status')).toHaveText('已另存副本。');

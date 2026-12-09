@@ -60,9 +60,6 @@
 .wb-outputs {display: flex; flex-direction: column; height: 100%; min-height: 0; padding: 0}
 .wb-outputs .answer-preview {flex: 1; min-height: 0}
 .wb-output-list {display: grid; align-content: start; gap: 5px; padding: 10px; overflow: auto}
-.wb-output-item {display: grid; grid-template-columns: auto minmax(0,1fr); gap: 3px 8px; padding: 8px; border-radius: var(--control-radius); text-align: start; overflow-wrap: anywhere}
-.wb-output-item:hover {background: var(--wb-hover)}
-.wb-output-item small {grid-column: 2; color: var(--muted)}
 .wb-open-files {display: flex; flex: none; gap: 4px; overflow-x: auto; scrollbar-width: thin; padding: 2px}
 .wb-file-tab {flex: none; max-width: min(230px,85%); padding: 4px 7px; border-radius: var(--control-radius); color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--type-caption)}
 .wb-file-tab[aria-pressed=true] {background: var(--wb-active); color: var(--ink)}

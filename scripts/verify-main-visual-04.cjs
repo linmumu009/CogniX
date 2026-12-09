@@ -12,7 +12,8 @@ const load = createRequire(path.resolve(process.env.COGNIX_PLAYWRIGHT_ROOT || ro
 const {_electron} = load('playwright');
 const {expect} = load('playwright/test');
 const palette = process.argv.includes('--palette');
-const output = path.join(root,'build',palette ? 'qa-main-visual-07' : 'qa-main-visual-04');
+const composerReview = process.argv.includes('--composer');
+const output = path.join(root,'build',composerReview ? 'qa-main-visual-08' : palette ? 'qa-main-visual-07' : 'qa-main-visual-04');
 const before = process.argv.includes('--before');
 const wait = {timeout:45000};
 
@@ -79,16 +80,49 @@ async function verify() {
       await expect(page.locator('html')).toHaveAttribute('data-color-theme',value);
       await expect(page.locator('html')).toHaveAttribute('data-high-contrast',String(contrast==='high'));
     }
-    async function shot(name) {
-      await page.evaluate(async () => {
-        document.activeElement.blur();
+    async function shot(name,keepFocus = false) {
+      await page.evaluate(async keepFocus => {
+        if (!keepFocus) document.activeElement.blur();
         await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
-      });
+      },keepFocus);
       await window.evaluate(async (win,file) => {
         const image = await win.webContents.capturePage(undefined,{stayHidden:true,stayAwake:true});
         if (image.isEmpty()) throw new Error('Empty screenshot');
         await process.getBuiltinModule('node:fs/promises').writeFile(file,image.toPNG());
       },path.join(output,(before ? 'before-' : 'after-')+name+'.png'));
+    }
+
+    function composerGeometry() {
+      return composer.evaluate(form => {
+        const row = document.querySelector('.compose-context');
+        const controls = [...row.querySelectorAll('button')].filter(node => node.getClientRects().length);
+        const bounds = form.getBoundingClientRect(), context = row.getBoundingClientRect();
+        const send = form.querySelector('#send'), sendBounds = send.getBoundingClientRect();
+        const formStyle = getComputedStyle(form), sendStyle = getComputedStyle(send);
+        return {left:context.left-bounds.left,right:bounds.right-context.right,gap:bounds.top-context.bottom,
+          bottom:document.getElementById('canvas').getBoundingClientRect().bottom-bounds.bottom,
+          context:getComputedStyle(row).backgroundColor, contextBorder:getComputedStyle(row).borderTopWidth,
+          groupBackground:controls.filter(node=>node.matches('.compose-context-clear')).map(node=>getComputedStyle(node.parentElement).backgroundColor),
+          oneRow:new Set(controls.map(node=>node.getBoundingClientRect().top)).size===1,
+          divider:getComputedStyle(form.querySelector('#pickModel')).borderInlineStartWidth,
+          shadow:formStyle.boxShadow,border:formStyle.borderTopWidth,
+          sendWidth:sendBounds.width,sendHeight:sendBounds.height,sendRadius:sendStyle.borderRadius,
+          inViewport:bounds.left>=0 && bounds.right<=innerWidth+1 && bounds.top>=0 && bounds.bottom<=innerHeight+1};
+      });
+    }
+
+    function checkComposer(value,mode,{highContrast=false}={}) {
+      assert.ok(Math.abs(value.left)<=1 && Math.abs(value.right)<=1,'context aligns with both composer edges');
+      assert.ok(value.gap>=0 && value.gap<=6 && value.oneRow);
+      assert.equal(value.context,'rgba(0, 0, 0, 0)');
+      assert.equal(value.contextBorder,'0px');
+      assert.ok(value.groupBackground.every(color=>color==='rgba(0, 0, 0, 0)'));
+      if (!highContrast) assert.equal(value.divider,'0px');
+      assert.equal(value.border,'1px');
+      assert.equal(value.shadow==='none',mode==='dark' || highContrast);
+      assert.equal(value.sendWidth,value.sendHeight);
+      assert.equal(value.sendRadius,'50%');
+      assert.ok(value.inViewport && value.bottom>=14 && value.bottom<=18,'composer fits and stays at the bottom');
     }
     async function paints() {
       return page.evaluate(() => {
@@ -141,6 +175,11 @@ async function verify() {
     }
 
     const results = {};
+    const projectName = '发布验收 · 桌面界面与工作区';
+    if (composerReview) await page.evaluate(async name => {
+      state.projectCatalog = await window.cognix.projectsChange({type:'create',name,directory:''});
+      render();
+    },projectName);
     for (const mode of ['light','dark']) {
       await theme(mode);
       await row.click();
@@ -154,6 +193,21 @@ async function verify() {
       await expect(page.locator('#welcome')).toBeVisible();
       await expect(send).toBeDisabled();
       await shot(mode+'-empty');
+      if (composerReview) {
+        const project = page.locator('#composerProject');
+        await expect(project).toHaveText('选择项目');
+        await expect(page.locator('#pickFolder')).toBeVisible();
+        results[mode].emptyComposer = await composerGeometry();
+        await project.click();
+        await modal.getByRole('button',{name:projectName,exact:true}).click();
+        await expect(project).toHaveText(projectName);
+        await expect(page.locator('#detachComposerProject')).toBeVisible();
+        await expect(page.locator('#pickFolder')).toBeHidden();
+        results[mode].projectComposer = await composerGeometry();
+        await shot(mode+'-project');
+        await page.locator('#detachComposerProject').click();
+        await expect(project).toHaveText('选择项目');
+      }
       await prompt.click();
       await expect(composer).toHaveCSS('outline-style','none');
       await page.keyboard.press('Shift+F6');
@@ -163,6 +217,14 @@ async function verify() {
       await expect(send).toBeEnabled();
       results[mode].enabled = (await paints()).send;
       await shot(mode+'-ready');
+      if (composerReview) {
+        await page.locator('#pickModel').focus();
+        await page.keyboard.press('Tab');
+        await expect(send).toBeFocused();
+        await expect(send).toHaveCSS('outline-width','2px');
+        await expect(send).toHaveCSS('outline-style','solid');
+        await shot(mode+'-send-focus',true);
+      }
       await prompt.clear();
       if (palette && !before) {
         await verifyHarnessMenu(mode, mode==='light');
@@ -179,19 +241,27 @@ async function verify() {
     await send.click();
     await expect(send).toHaveAttribute('data-mode','stop',wait);
     await expect(send).toBeEnabled();
+    await expect(send).toHaveAccessibleName('停止生成');
     results.running = (await paints()).send;
     await shot('dark-running');
+    if (composerReview) {
+      await expect.poll(() => gateway.requests.length,wait).toBeGreaterThan(0);
+      await send.click();
+      await expect(page.locator('#messages .assistant').last()).toHaveAttribute('data-state','cancelled',wait);
+    }
     finish();
     await expect(send).toHaveAttribute('data-mode','send',wait);
     await expect(send).toBeDisabled();
 
     await theme('dark','high');
     results.highContrast = await paints();
+    if (composerReview) results.highContrast.composerLayout = await composerGeometry();
     await shot('dark-high-contrast');
     await theme('dark');
     await window.evaluate(win => {win.setMinimumSize(320,320);win.setContentSize(460,770);});
     await expect.poll(() => page.evaluate(() => innerWidth)).toBe(460);
     await shot('dark-narrow');
+    if (composerReview) results.narrowComposer = await composerGeometry();
     await fs.writeFile(path.join(output,(before ? 'before' : 'after')+'-colors.json'),JSON.stringify(results,null,2)+'\n');
 
     if (!before) {
@@ -222,6 +292,16 @@ async function verify() {
       assert.ok(neutral(results.running.bg),'Stop should not use the send accent');
       assert.notEqual(results.highContrast.composer.border,results.dark.composer.border);
       assert.notEqual(results.highContrast.composer.border,results.highContrast.composer.bg);
+      if (composerReview) {
+        for (const mode of ['light','dark']) {
+          checkComposer(results[mode].emptyComposer,mode);
+          checkComposer(results[mode].projectComposer,mode);
+        }
+        checkComposer(results.highContrast.composerLayout,'dark',{highContrast:true});
+        checkComposer(results.narrowComposer,'dark');
+        assert.notEqual(results.running.bg,results.dark.send.bg,'stop is visibly distinct from disabled');
+        assert.ok(contrast(results.running.fg,results.running.bg)>=4.5,'stop icon contrast');
+      }
       assert.deepEqual(errors,[]);
       console.log('PASS: neutral chat surfaces and selection, text contrast, ready/disabled/running controls, high contrast and narrow window.');
     }

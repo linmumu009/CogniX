@@ -8,8 +8,8 @@ body {overflow: hidden}
   --work-context: var(--side);
   --work-raised: var(--surface);
   --composer-surface: #fdfdfd;
-  --compose-line: transparent;
-  --composer-shadow: 0 1px 2px #14141412, 0 5px 18px #1414140c;
+  --compose-line: color-mix(in srgb, var(--line) 74%, var(--composer-surface));
+  --composer-shadow: 0 5px 20px #1414140c;
   --work-field: #fafafa;
   --work-field-line: #878787;
   --work-disabled-text: #646464;
@@ -70,7 +70,7 @@ body {overflow: hidden}
   --work-selected: #383838;
   --work-raised: #303030;
   --composer-surface: #2d2d2d;
-  --composer-shadow: 0 1px 2px #0005, 0 4px 14px #0003;
+  --composer-shadow: none;
   --work-field: #202020;
   --work-field-line: #808080;
   --work-disabled-text: #aaa;
@@ -345,7 +345,7 @@ svg.cognix-icon {width: var(--icon-size); height: var(--icon-size); flex: none}
 .compose-route {
   display: flex;
   align-items: center;
-  gap: 2px;
+  gap: clamp(4px, 1.2cqw, 9px);
   min-width: 0;
   padding: 1px 2px;
   border: 1px solid var(--line);
@@ -357,7 +357,7 @@ html:not([data-window-kind=quick],[data-window-kind=mini]) #composer .tool-pill 
 .compose-route .tool-pill i {flex: none}
 .compose-route .tool-pill > span:not(.provider-mark) {overflow: hidden; text-overflow: ellipsis; white-space: nowrap}
 #pickHarness {flex: 0 0 auto; max-width: min(9rem, calc(100% - 48px))}
-#pickModel {flex: 1 1 auto; border-inline-start: 1px solid var(--line); border-radius: 0 5px 5px 0; max-width: none; min-width: 30px}
+#pickModel {flex: 1 1 auto; max-width: none; min-width: 30px}
 #currentModel {display: flex; align-items: center; gap: 4px; min-width: 0}
 #currentModel span {min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap}
 #currentProvider {max-width: 45%; font-weight: 400; white-space: pre}
@@ -381,7 +381,7 @@ html:not([data-window-kind=quick],[data-window-kind=mini]) #composer .tool-pill 
 :root .composer-route-notice .context-link {color: var(--ink); padding: 2px 4px; text-decoration: underline; text-underline-offset: .16em}
 body:has(#modal[open][data-surface=chat-model-picker]) .composer-route-notice {visibility: hidden}
 .compose-utilities, .compose-actions {display: flex; align-items: center; min-width: 0; gap: 3px}
-.compose-actions {justify-self: end; max-width: min(100%, 30rem)}
+.compose-actions {justify-self: end; max-width: min(100%, 30rem); gap: clamp(5px, 1.2cqw, 9px)}
 .compose-utilities :is(#researchOptions,#openMedia) {width: 30px; height: 30px; flex: none}
 .compose-utilities :is(#researchOptions,#openMedia) svg {width: 20px; height: 20px}
 .compose-tools button:focus-visible {outline-offset: 1px}
@@ -395,7 +395,8 @@ body:has(#modal[open][data-surface=chat-model-picker]) .composer-route-notice {v
 #researchOptions[data-active=true]:enabled:hover {background: var(--work-hover)}
 #researchOptions[data-active=true]:enabled:active {background: var(--work-pressed)}
 #composer[data-running=true] .compose-route {background: transparent}
-#composer #send {flex: none; margin-inline-start: 4px; width: 34px; height: 34px; border-radius: 10px}
+:root:not([data-high-contrast=true]) #composer :is(.compose-route .tool-pill,#researchOptions,#openMedia):disabled {background: transparent}
+#composer #send {flex: none; margin: 0; width: 34px; height: 34px; border-radius: 50%}
 #composer #send:disabled {background: var(--work-disabled-fill); color: var(--work-disabled-text)}
 /* Keep the permission and effort labels readable by stacking the groups together. */
 @container (max-width: 420px) {
@@ -408,7 +409,6 @@ body:has(#modal[open][data-surface=chat-model-picker]) .composer-route-notice {v
   .compose-route .tool-pill {padding-inline: 3px}
   #currentModel {gap: 3px}
   #currentEffort:not(:empty)::before {margin-inline-end: 2px}
-  #composer #send {margin-inline-start: 1px}
 }
 @media (any-pointer: coarse) {
   .compose-utilities :is(#researchOptions,#openMedia) {width: 44px; height: 44px}
@@ -643,7 +643,7 @@ button.provider-row[aria-pressed=true] {box-shadow: inset 3px 0 var(--teal)}
 }
 :root .nav-arrows .icon-btn:disabled {background: transparent}
 :root[data-reduced-motion=false]:not([data-high-contrast=true]) :is(.icon-btn,.tool-pill,.nav-action,.dialog-btn,.preference-nav-item,.modal-input,
-  .preference-select,.compose-context-action,button.provider-row,#newChatPresets,#send) {
+  .preference-select,.compose-context-action,button.provider-row,#newChatPresets) {
   transition: background-color 120ms ease-out, border-color 120ms ease-out, color 120ms ease-out;
 }
 

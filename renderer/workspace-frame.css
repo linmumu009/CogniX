@@ -26,10 +26,9 @@
     & [data-tabs=single] .workspace-tab:not(:hover,:focus-within) .tab-close {opacity: .35}
   }
   & #messages .message.user .bubble {background-color: var(--work-message)}
-  & .compose-area {--compose-line: var(--line)}
   & #composer #send[data-mode=stop] {
-    --action-bg: var(--work-selected);
-    --action-fg: var(--ink);
+    --action-bg: var(--ink);
+    --action-fg: var(--composer-surface);
   }
   & #welcome {
     --welcome-mark-ink: color-mix(in srgb, var(--paper) 46%, var(--muted));

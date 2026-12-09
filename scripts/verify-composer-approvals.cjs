@@ -90,6 +90,7 @@ async function verify() {
     await Promise.all([codexHome,stepHome,work].map(directory => fs.mkdir(directory)));
     await fs.writeFile(path.join(profile,'desktop-navigation.json'),JSON.stringify({
       firstConnectionConfigured:true,theme:'light',language:'zh-CN',hotkey:'',tray:false,notifications:false,pet:false,
+      ...(toolbar && {motion:'reduced'}),
     }));
     await fs.writeFile(path.join(profile,'approved-folders.json'),JSON.stringify([work]));
     await open();

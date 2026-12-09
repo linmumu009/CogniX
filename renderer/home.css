@@ -110,28 +110,15 @@ html:not([data-window-kind=quick],[data-window-kind=mini]) #canvas .compose-area
 :root:not([data-history-enabled=false]) .compose-context:has(> :not([hidden])) {
   display: flex;
   align-items: center;
-  gap: 4px;
-  margin-inline: 10px;
-  padding: 0 5px 1px;
-  border: 1px solid var(--compose-line);
-  border-bottom: 0;
-  border-radius: 9px 9px 0 0;
-  background: color-mix(in srgb, var(--work-context) 72%, var(--paper));
+  gap: 8px;
+  padding-block-end: 3px;
 }
 .compose-context-group {display: inline-flex; align-items: center; min-width: 0}
 .compose-context-project {flex: 0 1 auto; max-width: 44%}
 .compose-context-project:has(#detachComposerProject:not([hidden])) {max-width: min(100%, 28rem)}
 .compose-context-project > #composerProject {flex: 1 1 auto}
 .compose-context-folder {flex: 0 1 auto}
-.compose-context-group:has(.compose-context-clear:not([hidden])) {
-  background: color-mix(in srgb, var(--work-selected) 72%, transparent);
-  border-radius: 6px;
-}
 .compose-context-group > .compose-context-clear {flex: none; justify-content: center; width: 24px; padding: 0}
-.compose-context-clear i {
-  width: 14px; height: 14px; border-radius: 50%;
-  background: var(--work-pressed);
-}
 .compose-context-folder .compose-context-clear:not([hidden]) + .compose-context-action {padding-inline-start: 2px; color: var(--ink)}
 .compose-context-folder .compose-context-clear:not([hidden]) + .compose-context-action i {display: none}
 .compose-context-project:has(#detachComposerProject:not([hidden])) > #composerProject {color: var(--ink)}

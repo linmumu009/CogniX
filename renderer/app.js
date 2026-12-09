@@ -341,16 +341,23 @@ function drawMessages(chat,path,start,end) {
       if (m.text) bubble.append(element('div','user-text',m.text));
       bubble.hidden = !bubble.childElementCount;
       body.append(bubble);
+      const actions = element('div','message-actions');
+      actions.setAttribute('role','group');
+      actions.setAttribute('aria-label',uiText('用户消息操作','User message actions'));
+      if (!m.inherited) addVersionControls(actions,chat,m);
+      if (m.text?.trim()) actions.append(messageIconAction('copy',uiText('复制消息','Copy message'),() =>
+        copyMessageText(m.text,uiText('已复制消息。','Message copied.'))));
       if (!m.inherited) {
-        const actions = element('div','message-actions');
         const imageReply = next?.parentId === m.id && window.CognixMediaImages?.isResult(next) ? next : null;
-        const edit = button(uiText('编辑消息'),'message-action message-with-icon',
-          () => imageReply ? window.CognixMediaImages.retry(chat,imageReply) : reviseTurn(chat,m));
-        edit.prepend(CognixIcon('edit'));
+        const edit = messageIconAction('edit',uiText('编辑消息'),() => {
+          if (window.CognixPrivacy?.settings.historyEnabled === false) return;
+          if (imageReply) window.CognixMediaImages.retry(chat,imageReply);
+          else reviseTurn(chat,m);
+        });
+        edit.classList.add('user-edit');
         actions.append(edit);
-        addVersionControls(actions,chat,m);
-        body.append(actions);
       }
+      if (actions.childElementCount) body.append(actions);
       row.append(body);
     } else {
       const p = provider(m.harness || chat.harness), label = element('div','message-label');
@@ -377,11 +384,16 @@ function drawMessages(chat,path,start,end) {
   }
   return box;
 }
-function replyAction(icon,label,action) {
-  const control = iconButton(icon,label,'icon-btn reply-action',action);
+function messageIconAction(icon,label,action) {
+  const control = iconButton(icon,label,'icon-btn message-icon-action',action);
   control.removeAttribute('title');
   control.dataset.surfaceHint = label;
   return control;
+}
+
+async function copyMessageText(text,success) {
+  try {await navigator.clipboard.writeText(text);notice(success,{tone:'success'});}
+  catch {notice(uiText('无法访问剪贴板，请选中文字后复制。'),{tone:'error'});}
 }
 
 function addReplyMenu(actions,chat,message) {
@@ -401,7 +413,7 @@ function addReplyMenu(actions,chat,message) {
     {label:uiText('制作测验','Make a quiz'),icon:'list',action:() => window.CognixQuiz.fromReply(chat,message)});
   if (!entries.length) return;
   const label = uiText('更多回复操作','More reply actions');
-  const trigger = replyAction('more',label,() => window.CognixSurfaces.open(trigger,label,entries,{
+  const trigger = messageIconAction('more',label,() => window.CognixSurfaces.open(trigger,label,entries,{
     returnTo:() => selected()?.id === chat.id ? document.getElementById('message-'+message.id)?.querySelector('.reply-more') : null,
   }));
   trigger.classList.add('reply-more');
@@ -474,18 +486,16 @@ function updateAssistant(row,chat,m) {
     const title = m.research.mode === 'report' ? uiText('研究报告','Research report') : uiText('研究记录','Research history');
     actions.append(button(title,'message-action research-record',() => window.CognixResearch.report(chat,m)));
   }
-  if (m.text && m.status !== 'pending') actions.append(replyAction('copy',uiText('复制回复'),async () => {
-    try {await navigator.clipboard.writeText(m.text);notice(uiText('已复制回复。'),{tone:'success'});}
-    catch {notice(uiText('无法访问剪贴板，请选中文字后复制。'),{tone:'error'});}
-  }));
+  if (m.text && m.status !== 'pending') actions.append(messageIconAction('copy',uiText('复制回复'),() =>
+    copyMessageText(m.text,uiText('已复制回复。'))));
   if (m.status === 'pending') {restoreMessageFocus(bookmark);return;}
   if (!m.inherited) {
     const question = chat.messages.find(message => message.id === m.parentId);
-    if (question?.role === 'user') actions.append(replyAction('refresh',uiText('重试回复'),() =>
+    if (question?.role === 'user') actions.append(messageIconAction('refresh',uiText('重试回复'),() =>
       window.CognixMediaImages?.isResult(m) ? window.CognixMediaImages.retry(chat,m) : reviseTurn(chat,question,true)));
     addVersionControls(actions,chat,m);
   }
-  if (m.status === 'done' && m.text) actions.append(replyAction('branch',uiText('从这里继续'),() => chooseBranch(chat,m.id)));
+  if (m.status === 'done' && m.text) actions.append(messageIconAction('branch',uiText('从这里继续'),() => chooseBranch(chat,m.id)));
   if (m.status === 'done' && !m.inherited) window.CognixChatActions.addFeedback(actions,chat,m);
   addReplyMenu(actions,chat,m);
   restoreMessageFocus(bookmark);

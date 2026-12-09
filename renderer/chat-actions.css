@@ -9,7 +9,7 @@
 #sideChatSource > span:first-child { font-weight: 600; flex: none; }
 #sideChatSource button { overflow-wrap: anywhere; text-align: start; }
 .reply-feedback {display: inline-flex; gap: 2px}
-:root .message-actions .reply-action:is([aria-pressed=true],[aria-expanded=true]) {
+:root .message-actions .message-icon-action:is([aria-pressed=true],[aria-expanded=true]) {
   color: var(--teal);
   background: var(--work-selected);
 }

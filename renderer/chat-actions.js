@@ -82,7 +82,7 @@ window.CognixChatActions = (() => {
     group.setAttribute('role','group');
     group.setAttribute('aria-label',t('此回答版本的本机反馈','Local feedback for this reply version'));
     for (const [value,icon,label] of [['helpful','thumb-up',t('有帮助','Helpful')],['unhelpful','thumb-down',t('无帮助','Not helpful')]]) {
-      const control = replyAction(icon,label,async () => {
+      const control = messageIconAction(icon,label,async () => {
         if (group.getAttribute('aria-busy') === 'true' || !historyOn() || !state.chats.includes(chat) || !chat.messages.includes(reply)) return;
         const previous = reply.feedback;
         const next = previous === value ? undefined : value;

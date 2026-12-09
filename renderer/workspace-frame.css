@@ -11,6 +11,13 @@
   --workspace-selected: color-mix(in srgb, var(--workspace-sidebar), var(--workspace-ink) 11%);
   --workspace-pressed: color-mix(in srgb, var(--workspace-sidebar), var(--workspace-ink) 16%);
 
+  & #layout {background-color: var(--workspace-sidebar)}
+  & #main {
+    background-color: var(--workspace-background);
+    border-start-start-radius: 14px;
+    border-end-start-radius: 14px;
+    overflow: clip;
+  }
   & :is(#sidebar,#workspaceHeader,.compose-area,#homeDetails) {
     --ink: var(--workspace-ink);
     --muted: var(--workspace-muted);
@@ -25,6 +32,7 @@
     --side: var(--workspace-sidebar);
     --side-text: var(--workspace-ink);
     --work-sidebar-line: var(--workspace-border);
+    border-inline-end: 0;
   }
   & #sidebar :is(.history-tool[data-filtered],.history-project-current[aria-expanded=false]:not(:has(.session-unread)))::after {
     background: var(--workspace-muted);
@@ -32,7 +40,17 @@
   & #sidebar .session-row.selected::before {border-inline-start-color: var(--workspace-muted)}
 
   & #main > :is(#workspaceHeader,#canvas) {background-color: var(--workspace-background)}
-  & #workspaceHeader {--paper: var(--workspace-background)}
+  & #workspaceHeader {
+    --paper: var(--workspace-background);
+    border-block-end: 0;
+  }
+  & #windowTabs {background: transparent; border-block-end: 0}
+  & [data-tabs=multiple] #tabList {align-items: center}
+  & [data-tabs=multiple] .workspace-tab {border: 0; border-radius: 7px}
+  & [data-tabs=multiple] .workspace-tab.chosen {background-color: var(--workspace-selected)}
+  @media (hover: hover) and (pointer: fine) {
+    & [data-tabs=single] .workspace-tab:not(:hover,:focus-within) .tab-close {opacity: .35}
+  }
   & #messages .message.user .bubble {
     background-color: color-mix(in srgb, var(--workspace-background) 60%, var(--workspace-selected));
   }
@@ -55,6 +73,14 @@
   }
   & #homeDetails .suggestions button:not(:hover,:focus-visible) {background-color: transparent}
   & #homeDetails .suggestions i {color: inherit}
+}
+@media (forced-colors: active) {
+  :root:not([data-high-contrast=true],[data-window-kind=quick],[data-window-kind=mini]) {
+    & #sidebar {border-inline-end: 1px solid CanvasText}
+    & #workspaceHeader {border-block-end: 1px solid CanvasText}
+    & [data-tabs=single] .workspace-tab .tab-close {opacity: 1}
+    & [data-tabs=multiple] .workspace-tab.chosen {outline: 1px solid Highlight; outline-offset: -1px}
+  }
 }
 :root[data-color-theme=dark]:not([data-high-contrast=true],[data-window-kind=quick],[data-window-kind=mini]) {
   --workspace-background: #191919;
@@ -188,7 +214,6 @@ html:not([data-window-kind=quick],[data-window-kind=mini]) :is(#canvas.is-empty,
 }
 [data-tabs=single] .tab-trigger {font-size: 13px}
 [data-tabs=single] .tab-close {margin-inline-end: 0}
-[data-tabs=single] .tab-close:not(:hover,:focus-visible) {opacity: .65}
 [data-tabs=single] .window-grip {flex-basis: 16px}
 @container chat-frame (max-width: 600px) {
   #workspaceHeader[data-tabs=single] .nav-arrows {display: none}

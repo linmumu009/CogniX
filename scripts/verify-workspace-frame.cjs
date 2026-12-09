@@ -10,10 +10,12 @@ const root = path.resolve(__dirname,'..');
 const load = createRequire(path.resolve(process.env.COGNIX_PLAYWRIGHT_ROOT || root,'package.json'));
 const {_electron} = load('playwright');
 const {expect} = load('playwright/test');
-const capture = process.argv.includes('--screenshots');
+const baselineShell = process.argv.includes('--shell-before');
+const shell = baselineShell || process.argv.includes('--shell');
+const capture = shell || process.argv.includes('--screenshots');
 const baselineTabs = process.argv.includes('--baseline-single-tab');
 const onlyTabs = baselineTabs || process.argv.includes('--single-tab');
-const screenshotDir = path.join(root,'build',...(onlyTabs ? ['ui-refinement','02-single-tab'] : ['visual-v02']));
+const screenshotDir = path.join(root,'build',...(shell ? ['qa-main-visual-06'] : onlyTabs ? ['ui-refinement','02-single-tab'] : ['visual-v02']));
 const longTitle = '从主窗口拖出再停靠的测试标签：一段足以触发标题省略的示例对话';
 const draft = '这段草稿随标签移动，等待确认后再发送。';
 
@@ -43,6 +45,19 @@ async function shot(app,page,name) {
   },filename);
 }
 
+async function captionShot(app,page,name) {
+  const id = await onNative(app,page,win => win.getMediaSourceId());
+  const filename = path.join(screenshotDir,name+'.png');
+  const captured = await app.evaluate(async ({desktopCapturer},{id,filename}) => {
+    const sources = await desktopCapturer.getSources({types:['window'],thumbnailSize:{width:1550,height:1025}});
+    const image = sources.find(source => source.id === id)?.thumbnail;
+    if (!image || image.isEmpty()) return false;
+    await process.getBuiltinModule('node:fs/promises').writeFile(filename,image.toPNG());
+    return true;
+  },{id,filename});
+  if (!captured) console.log('Native window capture unavailable. Captured renderer content separately.');
+}
+
 async function tabFrame(main) {
   return main.evaluate(() => {
     const header = document.querySelector('#main > header').getBoundingClientRect();
@@ -56,6 +71,117 @@ async function tabFrame(main) {
     return {top:Math.min(header.top,bar.top), bottom:Math.max(header.bottom,bar.bottom),
       titlebarHeight:overlay.height, captionHits, dpr:devicePixelRatio};
   });
+}
+
+async function verifyShell(app,main) {
+  const html = main.locator('html');
+  const header = main.locator('#workspaceHeader');
+  const close = main.locator('.tab-close').first();
+  const active = main.getByRole('tab',{selected:true});
+  const stage = baselineShell ? 'before-' : 'after-';
+  await expect(main.locator('#startup')).toBeHidden();
+  await expect(header).toHaveAttribute('data-tabs','single');
+  await expect(active).toHaveText('城市步行计划');
+  async function sample(name) {
+    await main.mouse.move(5,60);
+    await main.evaluate(async () => {
+      document.activeElement.blur();
+      await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+    });
+    await shot(app,main,stage+name);
+  }
+  async function theme(value) {
+    await main.evaluate(theme => window.cognix.desktop.update({theme}),value);
+    await expect(html).toHaveAttribute('data-color-theme',value);
+  }
+  async function surfaces() {
+    return main.evaluate(() => {
+      const style = selector => getComputedStyle(document.querySelector(selector));
+      return {base:style('#layout').backgroundColor, side:style('#sidebar').backgroundColor,
+        work:style('#main').backgroundColor, canvas:style('#canvas').backgroundColor,
+        title:style('#workspaceHeader').backgroundColor, headerBorder:style('#workspaceHeader').borderBottomWidth,
+        sidebarBorder:style('#sidebar').borderInlineEndWidth, tabBorder:style('#windowTabs').borderBottomWidth,
+        top:parseFloat(style('#main').borderStartStartRadius), bottom:parseFloat(style('#main').borderEndStartRadius)};
+    });
+  }
+  for (const value of ['light','dark']) {
+    await theme(value);
+    if (baselineShell) {
+      const s = await surfaces();
+      assert.ok([s.headerBorder,s.sidebarBorder].every(border => parseFloat(border)>0),
+        'Use the earlier workspace stylesheet to record the baseline.');
+    }
+    await sample(value+'-single');
+    if (!baselineShell) {
+      const s = await surfaces();
+      assert.equal(s.base,s.side);
+      assert.notEqual(s.base,s.work);
+      assert.equal(s.work,s.canvas);
+      assert.equal(s.work,s.title);
+      assert.ok(s.top>=12 && s.top<=16 && s.bottom===s.top,JSON.stringify(s));
+      assert.deepEqual([s.headerBorder,s.sidebarBorder,s.tabBorder],['0px','0px','0px']);
+      assert.deepEqual((await tabFrame(main)).captionHits,[]);
+      await expect(close).toHaveCSS('opacity','0.35');
+      await active.hover();
+      await expect(close).toHaveCSS('opacity','1');
+      await main.mouse.move(5,60);
+      await active.press('Tab');
+      await expect(close).toBeFocused();
+      await expect(close).toHaveCSS('opacity','1');
+    }
+  }
+  if (!baselineShell) await captionShot(app,main,'after-native-caption');
+
+  await main.locator('#newTab').click();
+  await expect(header).toHaveAttribute('data-tabs','multiple');
+  await sample('dark-multiple');
+  if (!baselineShell) {
+    const s = await surfaces();
+    assert.deepEqual([s.headerBorder,s.tabBorder],['0px','0px']);
+    assert.deepEqual((await tabFrame(main)).captionHits,[]);
+    await expect(close).toHaveCSS('opacity','1');
+  }
+  await main.keyboard.press('Control+Tab');
+  await expect(active).toHaveText('城市步行计划');
+  await main.locator('.answer-citation').click();
+  const divider = main.locator('#previewDivider');
+  await expect(divider).toBeVisible();
+  const width = Number(await divider.getAttribute('aria-valuenow'));
+  await divider.press('ArrowLeft');
+  await expect(divider).toHaveAttribute('aria-valuenow',String(width+16));
+  await sample('dark-split');
+  await divider.press('Escape');
+  await expect(main.locator('#answerPreview')).toBeHidden();
+  await resize(app,main,736,580);
+  await main.keyboard.press('Control+Tab');
+  await main.keyboard.press('Control+w');
+  await expect(header).toHaveAttribute('data-tabs','single');
+  await expect(active).toHaveText('城市步行计划');
+  await sample('dark-narrow');
+  if (!baselineShell) {
+    assert.deepEqual((await tabFrame(main)).captionHits,[]);
+    const layout = await main.locator('#layout').evaluate(el => el.scrollWidth-el.clientWidth);
+    assert.equal(layout,0);
+    await onNative(app,main,win => win.webContents.setZoomFactor(1.2));
+    await expect.poll(() => main.evaluate(() => innerWidth)).toBeLessThan(690);
+    assert.deepEqual((await tabFrame(main)).captionHits,[]);
+    await sample('dark-narrow-zoom');
+    await onNative(app,main,win => win.webContents.setZoomFactor(1));
+    await onNative(app,main,win => win.maximize());
+    await expect.poll(() => onNative(app,main,win => win.isMaximized())).toBe(true);
+    await onNative(app,main,win => win.unmaximize());
+    await expect.poll(() => onNative(app,main,win => win.isMaximized())).toBe(false);
+    await close.press('Enter');
+    await expect.poll(() => onNative(app,main,win => win.isMinimized())).toBe(true);
+    await onNative(app,main,win => win.restore());
+    await expect.poll(() => onNative(app,main,win => win.isMinimized())).toBe(false);
+    await main.evaluate(() => window.cognix.desktop.update({contrast:'high'}));
+    await expect(html).toHaveAttribute('data-high-contrast','true');
+    const s = await surfaces();
+    assert.ok([s.headerBorder,s.sidebarBorder].every(border => parseFloat(border)>0));
+    await expect(close).toHaveCSS('opacity','1');
+  }
+  console.log('PASS: workspace shell, tabs, caption clearance, themes and side panel.');
 }
 
 async function verifySingleTab(app,main) {
@@ -101,14 +227,7 @@ async function verifySingleTab(app,main) {
   await expect(main.locator('#pickHarness')).toBeVisible();
   await resize(app,main,1240,820);
   await expect(tab).toBeVisible();
-  if (capture) {
-    const id = await onNative(app,main,win => win.getMediaSourceId());
-    await app.evaluate(async ({desktopCapturer}, {id,filename}) => {
-      const sources = await desktopCapturer.getSources({types:['window'],thumbnailSize:{width:1550,height:1025}});
-      const image = sources.find(source => source.id === id)?.thumbnail;
-      if (image && !image.isEmpty()) await process.getBuiltinModule('node:fs/promises').writeFile(filename,image.toPNG());
-    },{id,filename:path.join(screenshotDir,'06-native-caption.png')});
-  }
+  if (capture) await captionShot(app,main,'06-native-caption');
   for (const item of [results.wide,results.narrow]) {
     assert.equal(item.top,0);
     assert.ok(item.bottom <= item.titlebarHeight+2,JSON.stringify(item));
@@ -148,6 +267,11 @@ async function verify() {
     await resize(app,main,1240,820);
     const html = main.locator('html');
     await expect(html).toHaveAttribute('data-native-caption','');
+    if (shell) {
+      await verifyShell(app,main);
+      assert.deepEqual(errors,[]);
+      return;
+    }
     if (onlyTabs) {
       await verifySingleTab(app,main);
       assert.deepEqual(errors,[]);

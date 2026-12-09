@@ -90,10 +90,8 @@ async function composerFocus(app,page,theme) {
     await expect(page.locator('html')).toHaveAttribute('data-high-contrast',String(forcedColors === 'active'));
     await page.locator('.message.assistant .message-content').click();
     const idle = await card();
-    if (forcedColors === 'none') {
-      assert.equal(idle.borderTopColor,'rgba(0, 0, 0, 0)');
-      await screenshot(app,page,theme+'-composer-idle');
-    }
+    assert.equal(idle.outlineStyle,'none');
+    if (forcedColors === 'none') await screenshot(app,page,theme+'-composer-idle');
     await prompt.click();
     await expect(prompt).toBeFocused();
     assert.equal(await paint(prompt,'outlineStyle'),'none');

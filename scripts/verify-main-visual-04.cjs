@@ -11,7 +11,8 @@ const root = path.resolve(__dirname,'..');
 const load = createRequire(path.resolve(process.env.COGNIX_PLAYWRIGHT_ROOT || root,'package.json'));
 const {_electron} = load('playwright');
 const {expect} = load('playwright/test');
-const output = path.join(root,'build','qa-main-visual-04');
+const palette = process.argv.includes('--palette');
+const output = path.join(root,'build',palette ? 'qa-main-visual-07' : 'qa-main-visual-04');
 const before = process.argv.includes('--before');
 const wait = {timeout:45000};
 
@@ -45,7 +46,7 @@ async function verify() {
     const active = {id:'active',title:'发布资料复核',harness:'codex',headId:'a',draft:'',updated:startedAt,messages:[
       {id:'q',parentId:null,role:'user',text:'核对 Windows 的发布资料，并整理需要跟进的事项。',startedAt},
       {id:'a',parentId:'q',role:'assistant',harness:'codex',status:'done',startedAt,finishedAt:startedAt+42000,
-        text:'### 复核结果\n\n已核对发布清单和工作区记录。\n\n- 对照浅色、深色和窄窗。\n- 保留来源链接、表格排版与发送状态。',timeline:[]},
+        text:'### 复核结果\n\n已核对发布清单和工作区记录。\n\n- 对照浅色、深色和窄窗。\n- 检查 `release-notes.md` 与发送状态。\n\n```text\nCogniX / Windows release\n```',timeline:[]},
     ]};
     const previous = {...active,id:'previous',title:'上一次发布的交接记录',updated:startedAt-3000,unread:true};
     const codexHome = path.join(profile,'codex-home');
@@ -93,13 +94,16 @@ async function verify() {
       return page.evaluate(() => {
         const selectors = {canvas:'#canvas',side:'#sidebar',header:'#workspaceHeader',selected:'.session-row.selected',
           composer:'#composer',context:'.compose-context',brand:'.brand-logo',
-          welcome:'.welcome-mark',bubble:'.message.user .bubble',send:'#send'};
+          welcome:'.welcome-mark',bubble:'.message.user .bubble',send:'#send',
+          inlineCode:'.cx-md-inline',codeBlock:'.cx-md-codeblock',harness:'#currentMark',
+          harnessMenu:'#modal[open] .harness-options',settings:'#modal[open] .desktop-preferences'};
         const result = {};
         for (const [id,selector] of Object.entries(selectors)) {
           const node = document.querySelector(selector);
           if (!node) continue;
           const style = getComputedStyle(node);
           result[id] = {bg:style.backgroundColor,fg:style.color,border:style.borderTopColor};
+          if (id==='harnessMenu' || id==='settings') result[id].panel = getComputedStyle(node.closest('dialog')).backgroundColor;
           if (id==='selected') {
             result.marker = getComputedStyle(node,'::before').borderInlineStartColor;
             result.title = getComputedStyle(node.querySelector('.session-title')).color;
@@ -109,6 +113,31 @@ async function verify() {
         result.input = getComputedStyle(document.querySelector('#prompt')).color;
         return result;
       });
+    }
+
+    const harness = page.locator('#pickHarness');
+    const modal = page.locator('#modal');
+    const picker = modal.locator('.harness-options');
+    const harnessNames = [['Codex','C'],['Gemini CLI','✦'],['Qwen Code','Q'],['Step Code','S']];
+    async function verifyHarnessMenu(mode, switchHarnesses) {
+      for (const [name,mark] of switchHarnesses ? harnessNames.slice(1).concat([harnessNames[0]]) : [harnessNames[0]]) {
+        await harness.press('Enter');
+        await expect(picker).toBeVisible();
+        await expect(picker.locator('.provider-mark')).toHaveText(harnessNames.map(row => row[1]));
+        for (const badge of await picker.locator('.provider-mark').all()) {
+          await expect(badge).toHaveCSS('background-color','rgba(0, 0, 0, 0)');
+          assert.ok(neutral(await badge.evaluate(node => getComputedStyle(node).color)));
+        }
+        if (name==='Codex') {
+          results[mode].harnessMenu = (await paints()).harnessMenu;
+          await shot(mode+'-harness-menu');
+        }
+        await picker.getByRole('button',{name:new RegExp(name)}).click();
+        await expect(modal).toBeHidden();
+        await expect(harness).toHaveAccessibleName(new RegExp(name));
+        await expect(page.locator('#currentMark')).toHaveText(mark);
+        await expect(page.locator('#currentMark')).toHaveCSS('background-color','rgba(0, 0, 0, 0)');
+      }
     }
 
     const results = {};
@@ -135,6 +164,15 @@ async function verify() {
       results[mode].enabled = (await paints()).send;
       await shot(mode+'-ready');
       await prompt.clear();
+      if (palette && !before) {
+        await verifyHarnessMenu(mode, mode==='light');
+        await page.locator('#desktopSettings').click();
+        await expect(modal.locator('.desktop-preferences')).toBeVisible();
+        results[mode].settings = (await paints()).settings;
+        await shot(mode+'-settings');
+        await page.keyboard.press('Escape');
+        await expect(modal).toBeHidden();
+      }
     }
     await row.click();
     await prompt.fill('用这条消息核对运行中状态。');
@@ -169,6 +207,17 @@ async function verify() {
           [sample.input,sample.composer.bg],[sample.bubble.fg,sample.bubble.bg]])
           assert.ok(contrast(text,bg)>=4.5,`${mode} text contrast ${text} on ${bg}`);
         assert.ok(contrast(sample.enabled.fg,sample.enabled.bg)>=4.5,`${mode} ready Send contrast`);
+        if (palette) {
+          for (const name of ['inlineCode','codeBlock']) assert.ok(neutral(sample[name].bg),`${mode} ${name} should be neutral`);
+          assert.ok(neutral(sample.harnessMenu.panel) && neutral(sample.settings.panel),`${mode} panels should be neutral`);
+          assert.ok(neutral(sample.harness.fg) && contrast(sample.harness.fg,sample.composer.bg)>=4.5,`${mode} harness mark contrast`);
+        }
+      }
+      if (palette) {
+        assert.deepEqual(color(results.light.canvas.bg),[255,255,255]);
+        assert.deepEqual(color(results.light.side.bg),[247,247,248]);
+        assert.notEqual(results.dark.settings.panel,results.dark.canvas.bg);
+        assert.notEqual(results.dark.harnessMenu.panel,results.dark.canvas.bg);
       }
       assert.ok(neutral(results.running.bg),'Stop should not use the send accent');
       assert.notEqual(results.highContrast.composer.border,results.dark.composer.border);

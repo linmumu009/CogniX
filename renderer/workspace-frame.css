@@ -1,75 +1,38 @@
-/* Dedicated neutrals for the main window. The overlay and compact-window palettes remain shared. */
+/* The main frame uses the same surface tokens as the panels inside it. */
 :root:not([data-high-contrast=true],[data-window-kind=quick],[data-window-kind=mini]) {
-  --workspace-background: #fafafa;
-  --workspace-sidebar: #f1f1f1;
-  --workspace-composer: #fff;
-  --workspace-border: #dcdcdc;
-  --workspace-ink: #292929;
-  --workspace-muted: #5c5c5c;
-  --workspace-composer-shadow: 0 1px 2px #14141412, 0 5px 18px #1414140c;
-  --workspace-hover: color-mix(in srgb, var(--workspace-sidebar), var(--workspace-ink) 7%);
-  --workspace-selected: color-mix(in srgb, var(--workspace-sidebar), var(--workspace-ink) 11%);
-  --workspace-pressed: color-mix(in srgb, var(--workspace-sidebar), var(--workspace-ink) 16%);
-
-  & #layout {background-color: var(--workspace-sidebar)}
+  & #layout {background-color: var(--side)}
   & #main {
-    background-color: var(--workspace-background);
+    background-color: var(--paper);
     border-start-start-radius: 14px;
     border-end-start-radius: 14px;
     overflow: clip;
   }
-  & :is(#sidebar,#workspaceHeader,.compose-area,#homeDetails) {
-    --ink: var(--workspace-ink);
-    --muted: var(--workspace-muted);
-    --line: var(--workspace-border);
-    --focus-ring: var(--workspace-muted);
-    --work-hover: var(--workspace-hover);
-    --work-selected: var(--workspace-selected);
-    --work-pressed: var(--workspace-pressed);
-    --work-quiet: var(--workspace-sidebar);
-  }
   & #sidebar {
-    --side: var(--workspace-sidebar);
-    --side-text: var(--workspace-ink);
-    --work-sidebar-line: var(--workspace-border);
+    --work-quiet: var(--side);
     border-inline-end: 0;
   }
   & #sidebar :is(.history-tool[data-filtered],.history-project-current[aria-expanded=false]:not(:has(.session-unread)))::after {
-    background: var(--workspace-muted);
+    background: var(--muted);
   }
-  & #sidebar .session-row.selected::before {border-inline-start-color: var(--workspace-muted)}
+  & #sidebar .session-row.selected::before {border-inline-start-color: var(--muted)}
 
-  & #main > :is(#workspaceHeader,#canvas) {background-color: var(--workspace-background)}
-  & #workspaceHeader {
-    --paper: var(--workspace-background);
-    border-block-end: 0;
-  }
+  & #main > :is(#workspaceHeader,#canvas) {background-color: var(--paper)}
+  & #workspaceHeader {border-block-end: 0}
   & #windowTabs {background: transparent; border-block-end: 0}
   & [data-tabs=multiple] #tabList {align-items: center}
   & [data-tabs=multiple] .workspace-tab {border: 0; border-radius: 7px}
-  & [data-tabs=multiple] .workspace-tab.chosen {background-color: var(--workspace-selected)}
+  & [data-tabs=multiple] .workspace-tab.chosen {background-color: var(--work-selected)}
   @media (hover: hover) and (pointer: fine) {
     & [data-tabs=single] .workspace-tab:not(:hover,:focus-within) .tab-close {opacity: .35}
   }
-  & #messages .message.user .bubble {
-    background-color: color-mix(in srgb, var(--workspace-background) 60%, var(--workspace-selected));
-  }
-  & .compose-area {
-    --paper: var(--workspace-background);
-    --work-context: var(--workspace-sidebar);
-    --composer-surface: var(--workspace-composer);
-    --compose-line: var(--workspace-border);
-    --composer-shadow: var(--workspace-composer-shadow);
-    --work-disabled-fill: var(--workspace-selected);
-    --work-disabled-text: var(--workspace-muted);
-    color: var(--workspace-ink);
-  }
+  & #messages .message.user .bubble {background-color: var(--work-message)}
+  & .compose-area {--compose-line: var(--line)}
   & #composer #send[data-mode=stop] {
-    --action-bg: var(--workspace-selected);
-    --action-fg: var(--workspace-ink);
+    --action-bg: var(--work-selected);
+    --action-fg: var(--ink);
   }
   & #welcome {
-    --welcome-mark-ink: color-mix(in srgb, var(--workspace-background) 46%, var(--workspace-muted));
+    --welcome-mark-ink: color-mix(in srgb, var(--paper) 46%, var(--muted));
   }
   & #homeDetails .suggestions button:not(:hover,:focus-visible) {background-color: transparent}
   & #homeDetails .suggestions i {color: inherit}
@@ -82,15 +45,17 @@
     & [data-tabs=multiple] .workspace-tab.chosen {outline: 1px solid Highlight; outline-offset: -1px}
   }
 }
-:root[data-color-theme=dark]:not([data-high-contrast=true],[data-window-kind=quick],[data-window-kind=mini]) {
-  --workspace-background: #191919;
-  --workspace-sidebar: #222;
-  --workspace-composer: #2d2d2d;
-  --workspace-border: #3b3b3b;
-  --workspace-ink: #f0f0f0;
-  --workspace-muted: #b8b8b8;
-  --workspace-composer-shadow: 0 1px 2px #0005, 0 4px 14px #0003;
+
+html:not([data-window-kind=quick],[data-window-kind=mini]) :is(#currentMark,.harness-options .provider-mark) {
+  background: transparent;
+  color: inherit;
 }
+html:not([data-window-kind=quick],[data-window-kind=mini]) #currentMark {
+  width: 14px;
+  height: 16px;
+  font-size: .8rem;
+}
+html:not([data-window-kind=quick],[data-window-kind=mini]) .harness-options .provider-mark {width: 20px}
 
 /* The header and both chat views use the same reading column. */
 #main {

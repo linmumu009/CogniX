@@ -116,7 +116,8 @@
       const projectLabel = element('label','global-search-filter',uiText('项目范围','Project scope'));
       const statusLabel = element('label','global-search-filter',uiText('归档状态','Archive status'));
       projectLabel.append(projectScope.select); statusLabel.append(scope);
-      controls.append(field,projectLabel,statusLabel); surface.append(controls,feedback,list); body.append(surface);
+      const scopeNote = element('p','modal-note',uiText('在本机对话的标题和消息中搜索。','Search titles and messages across local chats.'));
+      controls.append(field,projectLabel,statusLabel); surface.append(scopeNote,controls,feedback,list); body.append(surface);
       function filter() {
         const query = input.value.trim();
         list.replaceChildren(); list.scrollTop = 0; feedback.textContent = '';
@@ -356,9 +357,10 @@
     }
     closeLocal(false);
     const bar = element('div','chat-find-bar'); bar.id = 'chatFindBar';
-    bar.setAttribute('role','search'); bar.setAttribute('aria-label',uiText('聊天内查找'));
+    const scope = uiText('在当前对话查找','Find in current chat');
+    bar.setAttribute('role','search'); bar.setAttribute('aria-label',scope);
     const input = element('input','modal-input'); input.type = 'search'; input.id = 'chatFindInput';
-    input.placeholder = uiText('查找当前聊天'); input.setAttribute('aria-label',input.placeholder);
+    input.placeholder = scope; input.setAttribute('aria-label',scope);
     input.value = query || '';
     const count = element('span','chat-find-count'); count.id = 'chatFindCount'; count.setAttribute('role','status');
     const previous = iconButton('chevron-left',uiText('上一处'),'icon-btn',() => step(-1));
@@ -394,5 +396,5 @@
   }
 
   if (typeof module !== 'undefined' && module.exports) module.exports = {occurrences,globalHits,localIndex,locate,resultNumber};
-  else window.CognixChatSearch = Object.freeze({openGlobal,openLocal,sync});
+  else window.CognixChatSearch = Object.freeze({openGlobal,openLocal,sync,occurrences,snippet});
 })();

@@ -530,7 +530,12 @@ svg.cognix-icon {width: var(--icon-size); height: var(--icon-size); flex: none}
 .picker-option-label {min-width: 0; overflow-wrap: anywhere}
 .picker-option[aria-pressed=true] {background: var(--work-selected)}
 .picker-empty {margin: 0; padding: 10px 9px; color: var(--muted)}
-.picker-advanced, .picker-provider-settings {margin-top: 4px; color: var(--muted); font-size: var(--type-caption)}
+.picker-advanced, .picker-provider-settings, .picker-remember, .picker-original-efforts {margin-top: 4px; color: var(--muted); font-size: var(--type-caption)}
+.picker-provider-settings, .picker-remember, .picker-original-efforts {flex-shrink: 0}
+.picker-provider-settings svg {width: 15px;height: 15px}
+.picker-manual-form {min-height: 0;overflow: auto;padding: 5px 9px 9px}
+.picker-manual-form .modal-note {margin-block: 6px 8px}
+.picker-remember[aria-disabled=true] {cursor: default}
 .chat-model-picker button:enabled:hover {background: var(--work-hover)}
 .chat-model-picker button:enabled:active {background: var(--work-pressed)}
 .chat-model-picker button:disabled {color: var(--work-disabled-text)}

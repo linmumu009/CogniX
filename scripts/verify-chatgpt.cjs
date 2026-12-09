@@ -1,5 +1,5 @@
 'use strict';
-const {openAdvancedModelPicker} = require('./model-picker-fixture.cjs');
+const {chooseChatModel,manageChatModels} = require('./model-picker-fixture.cjs');
 const installChatGPTFixture = require('./chatgpt-signin-fixture.cjs');
 const {startProviderFixture} = require('./provider-fixture.cjs');
 
@@ -180,10 +180,7 @@ async function verify() {
     assert.equal(saved.hostId, query.get('ext_agent_host_id'));
 
     await win.locator('#closeModal').click();
-    await openAdvancedModelPicker(win);
-    await win.getByLabel('模型连接', {exact:true}).selectOption('test-gateway');
-    await win.getByLabel('连接中的模型', {exact:true}).selectOption('gateway-model');
-    await button('应用').click();
+    await chooseChatModel(win,'test-gateway','gateway-model');
     const original = await draft();
     assert.equal(original.providerId, 'test-gateway');
     assert.equal(original.providerRevision, 'original-route');
@@ -288,6 +285,12 @@ async function verify() {
     await expect(accountOptions).toHaveCount(2);
     await expect(accountOptions.filter({hasText:'账号模型 B'})).toHaveAttribute('aria-pressed','true');
     await capture('03-account-models-in-chat');
+    await manageChatModels(win);
+    await expect(modal.locator('.connection-nav-item[data-id="chatgpt:signin"]')).toHaveAttribute('aria-current','true');
+    await expect(accountPanel.locator('.chatgpt-profile[data-account-id="'+account.id+'"]')).toContainText('fixture@example.test');
+    await capture('14-manage-chatgpt-from-picker');
+    await modal.locator('.settings-back').press('Enter');
+    await expect(modal.getByRole('button',{name:'管理模型',exact:true})).toBeFocused();
     await closeCatalog();
     await win.locator('#prompt').fill('Verify the signed-in account route. Reply OK.');
     await win.locator('#send').click();

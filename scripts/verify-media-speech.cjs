@@ -1,5 +1,5 @@
 'use strict';
-const {openAdvancedModelPicker} = require('./model-picker-fixture.cjs');
+const {chooseChatModel} = require('./model-picker-fixture.cjs');
 
 const assert = require('node:assert/strict');
 const path = require('node:path');
@@ -97,9 +97,7 @@ async function verify() {
         return play.call(this);
       };
     });
-    await openAdvancedModelPicker(win);
-    await win.getByLabel('模型连接',{exact:true}).selectOption('chat-test');
-    await win.getByRole('button',{name:'应用',exact:true}).click();
+    await chooseChatModel(win,'chat-test');
     await win.locator('#prompt').fill('既有文字。');
     await openDictation();
     await win.locator('#dictationStart').click();

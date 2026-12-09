@@ -1,6 +1,7 @@
 'use strict';
 
 const assert = require('node:assert/strict');
+const {showManualModel} = require('./model-picker-fixture.cjs');
 
 // Run through verify-composer-reasoning.cjs --compact-picker with an isolated
 // profile, two saved providers, a real Electron window, and a local Responses API.
@@ -12,6 +13,7 @@ module.exports = async function verifyChatModelPicker({page, openPicker, shot, r
   const effortRow = overview.locator('[data-open="effort"]');
   const modelRow = overview.locator('[data-open="models"]');
   const search = models.locator('.picker-search');
+  const manage = models.getByRole('button',{name:/^管理模型$|^Manage models$/});
   const modelOption = (provider,id) => models.locator(`[data-provider="${provider}"][data-model="${id}"]`);
   const three = ['low','medium','high'];
   const four = [...three,'xhigh'];
@@ -62,6 +64,38 @@ module.exports = async function verifyChatModelPicker({page, openPicker, shot, r
   await expect(modelOption('reasoning-b',model)).toBeVisible();
   await shot('same-id');
   await closePicker();
+  await page.locator('#prompt').fill('切换设置时保留这条草稿');
+  await showOverview();
+  await modelRow.press('Enter');
+  await expect(models.locator('.picker-provider-settings,.picker-advanced')).toHaveCount(1);
+  await search.fill('atlas');
+  const list=models.locator('.picker-options');
+  const scroll=await list.evaluate(node => {node.scrollTop=node.scrollHeight;return node.scrollTop;});
+  assert.ok(scroll>0,'Fixture provider should make the model list scroll');
+  await shot('single-manage-models-zh');
+  await manage.press('Enter');
+  await expect(modal).toHaveAttribute('data-surface','settings');
+  await expect(modal.locator('.connection-nav-item[data-id=reasoning-a]')).toHaveAttribute('aria-current','true');
+  await shot('manage-current-provider-zh');
+  await modal.locator('.settings-back').press('Enter');
+  await expect(search).toHaveValue('atlas');
+  await expect(manage).toBeFocused();
+  await expect.poll(() => list.evaluate(node=>node.scrollTop)).toBe(scroll);
+  await closePicker();
+  await expect(page.locator('#prompt')).toHaveValue('切换设置时保留这条草稿');
+
+  await showManualModel(page);
+  const entry=modal.locator('#modelInput');
+  await expect(entry).toBeFocused();
+  await entry.fill('invalid id');
+  assert.equal(await entry.evaluate(node=>node.validity.patternMismatch),true);
+  await entry.fill('local/vendor-model');
+  await expect(modal.locator('.model-effort-status')).toHaveText('模型未声明可用档位',{timeout:45000});
+  await shot('manual-cli-zh');
+  await entry.press('Enter');
+  await expect(page.locator('#currentModelName')).toHaveText('local/vendor-model');
+  await expect(page.locator('#prompt')).toHaveValue('切换设置时保留这条草稿');
+  await selectModel('reasoning-a',model);
 
   await showOverview();
   await checkEfforts(three,'medium');
@@ -70,7 +104,8 @@ module.exports = async function verifyChatModelPicker({page, openPicker, shot, r
   await selectModel('reasoning-b',model);
   await checkEfforts(three,'medium');
   await shot('four-levels');
-  await effort.locator('[data-effort="low"]').click();
+  await effort.locator('.picker-original-efforts').click();
+  await modal.locator('[data-page=raw-effort] [data-effort=minimal]').press('Enter');
   await selectModel('reasoning-b','atlas-long');
   await checkEfforts(four,'medium');
   await shot('five-levels');
@@ -84,13 +119,9 @@ module.exports = async function verifyChatModelPicker({page, openPicker, shot, r
   await checkEfforts(['none','low','high','xhigh'],'high');
   await shot('aliyun-qwen4-max-levels');
   await effort.locator('[data-effort="xhigh"]').click();
-  await openPicker();
-  await require('./model-picker-fixture.cjs').enterAdvancedModelSettings(page);
-  const selector=modal.locator('.model-effort');
-  await expect(selector).toHaveValue('xhigh');
-  await expect(selector.locator('option')).toHaveText(['自动 · 高','关闭','低','高','极高']);
-  await shot('aliyun-qwen4-max-settings');
-  await page.keyboard.press('Escape');
+  await showOverview();
+  await checkEfforts(['none','low','high','xhigh'],'xhigh');
+  await closePicker();
   const max=cli==='0.173.0' ? ['max'] : [];
   for (const [id,tiers] of [['glm-5.4',['low','high',...max]],['deepseek-v4.1-flash-1017',['high',...max]]]) {
     await selectModel('aliyun',id);
@@ -103,15 +134,17 @@ module.exports = async function verifyChatModelPicker({page, openPicker, shot, r
     await selectModel('aliyun',id);
     await expect(effortRow).toBeDisabled();
     await expect(effortRow).toContainText('Chat Completions');
-    await require('./model-picker-fixture.cjs').enterAdvancedModelSettings(page);
-    await expect(modal.locator('.model-effort-status')).toContainText('Chat Completions');
     await shot('aliyun-'+id.split('/').at(-1));
-    await page.keyboard.press('Escape');
+    await closePicker();
   }
   await page.evaluate(()=>window.cognix.desktop.update({language:'en',theme:'dark'}));
   await expect(page.locator('html')).toHaveAttribute('lang','en');
   await resize(385,610);
   await selectModel('reasoning-a',model);
+  await modelRow.press('Enter');
+  await expect(manage).toBeVisible();
+  await shot('single-manage-models-narrow-dark');
+  await page.keyboard.press('Escape');
   await checkEfforts(three,'medium');
   assert.ok(await modal.evaluate(node=>{
     const rect=node.getBoundingClientRect();
@@ -132,10 +165,15 @@ module.exports = async function verifyChatModelPicker({page, openPicker, shot, r
   assert.equal(chat.providerId,'reasoning-a');
   const automatic=await send('Verify automatic medium on this provider. Reply OK.');
   assert.deepEqual(automatic,{model,effort:'medium'});
+  await showOverview();
+  await overview.getByRole('button',{name:'Set as default for new chats',exact:true}).press('Enter');
+  await expect(overview.getByRole('button',{name:'Default for new chats',exact:true})).toHaveAttribute('aria-disabled','true');
+  await closePicker();
 
   await resize(1240,820);
   if (!await page.locator('#newChat').isVisible()) await page.locator('#toggleSidebar').click();
   await page.locator('#newChat').click();
+  await expect(page.locator('#currentProvider')).toContainText('开发网关');
   await selectModel('reasoning-none',model);
   await expect(effortRow).toHaveCount(0);
   await closePicker();

@@ -1,5 +1,5 @@
 'use strict';
-const {openAdvancedModelPicker} = require('./model-picker-fixture.cjs');
+const {showChatModelList,chatModelOption} = require('./model-picker-fixture.cjs');
 const assert = require('node:assert/strict');
 const fs = require('node:fs/promises');
 const os = require('node:os');
@@ -377,13 +377,10 @@ async function verify() {
     await expect(modal()).not.toBeVisible();
     await expect(page.locator('#toggleSidebar')).toBeFocused();
 
-    await openAdvancedModelPicker(page);
-    await expect(field('模型连接').locator('option')).toHaveText(['沿用 CLI 配置','本地测试供应商','第二个本地供应商']);
-    await field('模型连接').selectOption('v18-second');
-    await expect(field('连接中的模型')).toHaveValue(fixture.model);
-    await field('模型连接').selectOption('v18-local');
-    await field('连接中的模型').selectOption(fixture.model);
-    await button('应用').click();
+    const models = await showChatModelList(page);
+    await expect(models.locator('.picker-group-label')).toHaveText(['本地测试供应商','第二个本地供应商','Codex · CLI']);
+    await expect(chatModelOption(models,'v18-second',fixture.model)).toBeVisible();
+    await chatModelOption(models,'v18-local',fixture.model).click();
     await expect(page.locator('#currentModel')).toContainText('同名模型');
 
     async function command(name,heading) {

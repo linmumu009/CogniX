@@ -1,5 +1,5 @@
 'use strict';
-const {openAdvancedModelPicker} = require('./model-picker-fixture.cjs');
+const {chooseChatModel} = require('./model-picker-fixture.cjs');
 const {revealSidebarActions} = require('./sidebar-actions-fixture.cjs');
 
 const assert = require('node:assert/strict');
@@ -151,9 +151,7 @@ async function verify() {
     });
     await app.close();await launch();
     await viewport(1160,780,1);
-    await openAdvancedModelPicker(win);
-    await win.getByLabel('模型连接',{exact:true}).selectOption('flashcards-local');
-    await win.getByRole('button',{name:'应用',exact:true}).click();
+    await chooseChatModel(win,'flashcards-local');
     await win.locator('#prompt').fill('给出三组练习用问答');
     await win.locator('#send').click();
     await win.getByRole('button',{name:'制作闪卡',exact:true}).click({timeout:45000});

@@ -1,5 +1,5 @@
 'use strict';
-const {openAdvancedModelPicker} = require('./model-picker-fixture.cjs');
+const {chooseChatModel} = require('./model-picker-fixture.cjs');
 const {revealSidebarActions}=require('./sidebar-actions-fixture.cjs');
 
 const assert = require('node:assert/strict');
@@ -50,9 +50,7 @@ async function verifyDesktop(dir,gateway,harnessDirectory) {
       id:'local-goals',name:'local-goals',baseUrl:gateway.baseUrl,protocol:'openai-chat',apiKey:gateway.apiKey,
       models:[{id:gateway.model,name:gateway.model}]});
     await app.close();app=null;await launch();
-    await openAdvancedModelPicker(win);
-    await win.getByLabel('模型连接',{exact:true}).selectOption('local-goals');
-    await win.getByRole('button',{name:'应用',exact:true}).click();
+    await chooseChatModel(win,'local-goals');
     await goal('set','Report the local fixture status');
     await expect.poll(async () => (await latest())?.goalRecorded,{timeout:35000}).toBe(true);
     await expect.poll(() => gateway.requests.length,{timeout:35000}).toBe(1);

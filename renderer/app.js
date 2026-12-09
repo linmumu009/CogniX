@@ -727,128 +727,6 @@ function renderAgentManager(body) {
   });
   actions.append(retry);body.append(actions);
 }
-function editModelSettings(draft) {
-  openModal(uiText('选择模型'),body => {
-    const c = selected(), p=provider(c.harness);
-    const remember = element('input'); remember.type = 'checkbox';
-    const defaultLabel = element('label','context-checkbox');
-    const input = element('input','modal-input');input.id='modelInput';input.maxLength=256;input.pattern=modelPattern;
-    const controls=modelControls({context:{chatId:c.id,cwd:c.cwd,projectId:c.projectId},nativeInput:input});
-    defaultLabel.append(remember,document.createTextNode(uiText('用于 {agent} 的新对话','Use for new {agent} chats').replace('{agent}',() => p.name)));
-    const choose = (providerId='',reset=false) => {
-      const selection = {providerId,providerRevision:chatConnection(providerId)?.revision || '',
-        ...(reset ? {model:'',reasoningEffort:''} : controls.selection())};
-      const sameModel=!providerId && !c.providerId && controls.sameNativeModel(c.model,selection.model);
-      if (sameModel || ['model','providerId','providerRevision'].every(key => (c[key] || '') === selection[key]) || !c.messages.length) closeModal();
-      updateSettings(selection,{sameModel,remember:remember.checked});
-    };
-    const modelForm = element('form');modelForm.id='nativeModelForm';
-    const native = element('section');
-    const configured = element('section');
-    const nativeFooter=element('div');
-    const restore = draft?.chatId === c.id;
-    const initial = restore ? draft : c;
-    remember.checked = restore && Boolean(draft.remember);
-    input.value=initial.providerId ? '' : initial.model;
-    let opening = true;
-    let chosen = {providerId:'',model:''};
-    const status = element('p','connection-status'); status.setAttribute('role','status');
-    const test = button(uiText('测试模型'),'dialog-btn',async () => {
-      const snapshot = chosen;
-      test.disabled = true;status.textContent = uiText('正在通过 {agent} 发送测试消息…','Sending a test message via {agent}…').replace('{agent}',() => p.name);
-      try {
-        await api.providers.test({harness:p.id,...snapshot,...controls.runSelection()});
-        if (snapshot === chosen) status.textContent = uiText('{agent} 已收到模型回复。','{agent} received a model response.').replace('{agent}',() => p.name);
-      } catch (error) {
-        if (snapshot === chosen) status.textContent = providerError(error);
-      } finally {if (snapshot === chosen) test.disabled = false;}
-    });
-    const apply = button(uiText('应用'),'dialog-btn primary',() => choose(chosen.providerId));
-    const actionsForConnection = element('div','dialog-actions');
-    const installed = availability.get(p.id);
-    if (installed?.available && !installed.versionVerified) {
-      configured.append(element('p','modal-note',p.name+' '+(installed.version || '版本未知')+
-        ' 的自定义协议兼容性尚未验证。可用「测试模型」检查当前连接。'));
-    }
-    actionsForConnection.append(test, apply);configured.append(status,actionsForConnection);
-    let links;
-    if (api?.providers) {
-      const picker = connectionPicker(c.harness,initial.providerId,initial.model,selection => {
-        chosen = selection; native.hidden = modelForm.hidden = Boolean(chosen.providerId); configured.hidden = !chosen.providerId;
-        nativeFooter.hidden = native.hidden;
-        const target=chosen.providerId ? chosen.model : input.value.trim();
-        const effort = opening && (initial.providerId || '') === chosen.providerId &&
-          (initial.providerRevision || '') === chosen.providerRevision && target === initial.model ? initial.reasoningEffort : '';
-        controls.update(c.harness,chosen.providerId,target,effort);
-        test.disabled = apply.disabled = !chosen.model;status.textContent = '';
-      },initial.providerRevision);
-      body.append(picker.container);
-      links = element('div','connection-links');
-      links.append(button(uiText('账号、套餐与额度','Account, plan and limits'),'library-link',() =>
-        CognixAccountUsage.open({harness:c.harness,providerId:chosen.providerId || '',chatId:c.id})));
-      const snapshot = () => ({chatId:c.id,...chosen,model:chosen.providerId ? chosen.model : input.value.trim(),
-        reasoningEffort:controls.selection().reasoningEffort,remember:remember.checked});
-      picker.container.addEventListener('cognix-providers-changed',() => editModelSettings(snapshot()));
-      links.append(button(uiText('模型设置','Model settings'),'library-link',() => {
-        const previous = snapshot();
-        openProviderSettings(() => editModelSettings(previous),chosen.providerId || null);
-      }));
-    } else {
-      configured.hidden = true;
-      controls.update(c.harness,'',input.value.trim(),initial.reasoningEffort);
-    }
-    opening = false;
-    function updateNativeModel() {
-      const model=input.value.trim();
-      controls.update(c.harness,'',model);
-      for (const choice of native.querySelectorAll('.model-choice')) {
-        const pressed=choice.textContent === model;
-        choice.classList.toggle('selected',pressed);
-        choice.setAttribute('aria-pressed',String(pressed));
-      }
-    }
-    function options(title,values) {
-      if (!values.length) return;
-      native.append(element('h3','model-heading',title));
-      const choices=element('div','model-choices');
-      for (const model of values) {
-        const choice=button(model,'model-choice',() => {
-          input.value=model;
-          updateNativeModel();
-        });
-        choices.append(choice);
-      }
-      native.append(choices);
-    }
-    const recent=[...new Set([...state.chats].sort((a,b)=>b.updated-a.updated)
-      .filter(chat=>chat.harness===c.harness && !chat.providerId && chat.model).map(chat=>chat.model))].slice(0,8);
-    options(uiText('最近选择'),recent);
-    options(uiText('示例模型 · 可用性取决于账号配置'),p.examples.filter(m=>!recent.includes(m)));
-    const help = c.harness==='stepcode' ? uiText('在 Step Code 中输入 /model，可查看当前账号可用的模型 ID。'):uiText('输入 {agent} 已配置的模型 ID，留空使用默认模型。','Enter a model ID configured for {agent}, or leave blank to use its default.').replace('{agent}',() => p.name);
-    const label = element('label','model-heading',uiText('CLI 模型','CLI model')); label.htmlFor = 'modelInput';
-    input.oninput=updateNativeModel;
-    if (!chosen.providerId) updateNativeModel();
-    const actions=element('div','dialog-actions');
-    const ok=element('button','dialog-btn primary',uiText('应用'));ok.type='submit';
-    ok.setAttribute('form',modelForm.id);
-    const useDefault=button(uiText('使用默认模型'),'dialog-btn',async () => {
-      useDefault.disabled=true;
-      try {
-        if (c.model && !c.providerId && c.messages.length) await controls.settled();
-        if (useDefault.isConnected && !nativeFooter.hidden && $('modal').open) choose('',true);
-      } finally {useDefault.disabled=false;}
-    });
-    actions.append(useDefault,ok);
-    modelForm.append(label,input);
-    modelForm.addEventListener('submit',e => {e.preventDefault();choose();});
-    if(c.messages.length) nativeFooter.append(element('p','modal-note',uiText('可带上最近问答，或用新模型开启空白对话。')));
-    nativeFooter.append(element('p','modal-note',help),actions);
-    body.append(modelForm,controls.container,defaultLabel);
-    if (links) body.append(links);
-    body.append(nativeFooter,configured,native);
-  },{anchor:$('pickModel')});
-}
-
 const modelPattern = '[a-zA-Z0-9][a-zA-Z0-9_.\\/:@+\\-]{0,255}';
 
 function contextPreview(exchanges) {
@@ -915,6 +793,12 @@ function chooseBranch(chat, headId, changes, {remember=false} = {}) {
     }
     if (remember) form.append(element('p','modal-note',uiText('应用后，此连接也会用于所选智能体的新对话。',
       'After applying, this becomes the default connection for new chats with the chosen harness.')));
+    const makeDefault=element('input');makeDefault.type='checkbox';
+    if (!remember && changes && Object.hasOwn(changes,'model')) {
+      const label=element('label','context-checkbox');
+      label.append(makeDefault,document.createTextNode(uiText('设为新对话默认','Set as default for new chats')));
+      form.append(label);
+    }
     if (settings.cwd) form.append(element('p','modal-note','新对话的工作目录：'+settings.cwd));
     if (exchanges.length) form.append(contextPreview(exchanges));
     const actions = element('div','dialog-actions');
@@ -944,7 +828,7 @@ function chooseBranch(chat, headId, changes, {remember=false} = {}) {
         next.title = '续聊 · ' + chat.title.slice(0,80);
         inheritExchanges(next,exchanges,uid);
       }
-      if (remember) rememberModelRoute(next);
+      if (remember || makeDefault.checked) rememberModelRoute(next);
       closeModal();
       state.chats.unshift(next);
       openChat(next.id);

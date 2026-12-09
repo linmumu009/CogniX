@@ -5,6 +5,7 @@ const fs=require('node:fs/promises');
 const path=require('node:path');
 const {createRequire}=require('node:module');
 const {startProviderFixture}=require('./provider-fixture.cjs');
+const {chooseChatModel,showManualModel,showChatEfforts}=require('./model-picker-fixture.cjs');
 
 const root=path.resolve(__dirname,'..');
 const load=createRequire(path.resolve(process.env.COGNIX_PLAYWRIGHT_ROOT || root,'package.json'));
@@ -36,7 +37,6 @@ async function verify() {
   const modal=()=>loc('modal');
   const effort=(picker=modal())=>picker.getByRole('combobox',{name:/思考强度|推理强度|Reasoning effort/});
   const effortStatus=(picker=modal())=>picker.locator('.model-effort-status');
-  const apply=()=>modal().getByRole('button',{name:/^应用$|^Apply$/});
   const model=()=>modal().getByRole('combobox',{name:/连接中的模型|Connection model/});
   const source=()=>modal().getByRole('combobox').first();
   async function open() {
@@ -70,10 +70,8 @@ async function verify() {
     },path.join(output,prefix+'-'+name+'.png'));
   }
   async function openPicker() {await loc('pickModel').press('Enter');await expect(modal()).toBeVisible();}
-  async function picker() {
-    await openPicker();
-    if (!baseline) await require('./model-picker-fixture.cjs').enterAdvancedModelSettings(page);
-  }
+  const effortChoice=async value => (await showChatEfforts(page)).locator('[data-effort='+JSON.stringify(value)+']');
+  const closePicker=() => page.keyboard.press('Escape');
   async function firstScreen(dialog,modelField,row) {
     await expect(row).toBeVisible(wait);
     const visible=await dialog.evaluate(node=>{
@@ -138,7 +136,8 @@ async function verify() {
     await save({id:'reasoning-b',name:compactPicker ? '实验网关' : 'Independent gateway',baseUrl:unknown.baseUrl,
       protocol:'openai-responses',apiKey:unknown.apiKey,models:[{id:gateway.model,name:compactPicker ? 'Atlas' : 'Same ID · Different provider',
         ...(compactPicker && {reasoningLevels:['minimal','low','medium','high']})},
-        ...(compactPicker ? [{id:'atlas-long',name:'Atlas Long',reasoningLevels:['minimal','low','medium','high','xhigh']}] : [])]});
+        ...(compactPicker ? [{id:'atlas-long',name:'Atlas Long',reasoningLevels:['minimal','low','medium','high','xhigh']},
+          ...Array.from({length:16},(_,i) => ({id:'atlas-scroll-'+i,name:'Atlas scroll '+i}))] : [])]});
     await close();
     await fs.writeFile(path.join(profile,'chatgpt-accounts.json'),JSON.stringify({hostId:'fixture',accounts:[{
       id:emptyAccount,models:[],revision:'empty-catalog',secret:'placeholder-never-used-for-inference',
@@ -162,44 +161,33 @@ async function verify() {
       assert.deepEqual(errors,[]);
       return;
     }
-    await picker();
-    await expect(effort()).toHaveValue('',wait);
+    await openPicker();
     await shot('wide-zh');
     if (!baseline) {
-      await firstScreen(modal(),model(),effort());
-      await expect(effort().locator('option')).toHaveText(['自动 · 高','低','高']);
-      await effort().selectOption('high');
-      await modal().getByRole('combobox',{name:'连接中的模型'}).selectOption('unknown-7-9000');
-      await expect(effort()).toBeHidden();
-      await expect(effortStatus()).toHaveText('模型未声明可用档位',wait);
-      await firstScreen(modal(),model(),effortStatus());
+      await expect(modal().locator('[data-open=effort]')).toContainText('高');
+      await chooseChatModel(page,'reasoning-a','unknown-7-9000');
+      await openPicker();
+      await expect(modal().locator('[data-open=effort]')).toHaveCount(0);
       await shot('undeclared-zh');
-      await model().selectOption('no-reasoning-fixture');
-      await expect(effortStatus()).toHaveText('当前模型没有可调档位');
+      await chooseChatModel(page,'reasoning-a','no-reasoning-fixture');
+      await openPicker();
+      await expect(modal().locator('[data-open=effort]')).toHaveCount(0);
       await shot('unsupported-zh');
-      await modal().getByRole('combobox',{name:'连接中的模型'}).selectOption(gateway.model);
-      await expect(effort()).toHaveValue('');
-      await effort().selectOption('high');
-      await source().selectOption('reasoning-b');
-      await expect(effort()).toBeHidden();
-      await expect(effortStatus()).toHaveText('模型未声明可用档位');
-      await source().selectOption(emptyAccount);
-      await expect(effortStatus()).toHaveText('连接未加载模型目录');
-      await shot('catalog-missing-zh');
-      await source().selectOption('reasoning-a');
-      await expect(effort()).toHaveValue('');
-      await source().selectOption('');
+      await showManualModel(page);
       await expect(loc('modelInput')).toHaveAttribute('placeholder',/沿用 CLI 默认模型 · [\w.-]+/,wait);
       await expect(effort().locator('option').first()).toHaveText(/自动 · /);
       await firstScreen(modal(),loc('modelInput'),effort());
       await shot('native-default-zh');
-      await modal().getByRole('button',{name:'gpt-6.2-sol'}).click();
+      await loc('modelInput').fill('gpt-6.2-sol');
       await expect(loc('modelInput')).toHaveValue('gpt-6.2-sol');
       await expect(effort().locator('option')).toHaveText(['自动 · 高','低','高']);
       await loc('modelInput').fill('unknown-6-9000');
       await expect(effort()).toBeHidden();
       await expect(effortStatus()).toHaveText('模型未声明可用档位');
       await shot('native-unknown-zh');
+      await closePicker();
+      await chooseChatModel(page,'reasoning-a',gateway.model);
+      await openPicker();
     } else {
       await model().selectOption('unknown-7-9000');
       await expect(effort()).toBeHidden();
@@ -214,7 +202,7 @@ async function verify() {
     await page.evaluate(()=>window.cognix.desktop.update({language:'en',theme:'dark'}));
     await expect(page.locator('html')).toHaveAttribute('lang','en');
     await resize(385,610);
-    await picker();
+    await openPicker();
     await shot('narrow-en');
     if (baseline) {
       await page.keyboard.press('Escape');
@@ -227,36 +215,28 @@ async function verify() {
         const rect=node.getBoundingClientRect();
         return rect.left>=0 && rect.right<=innerWidth+1 && rect.top>=0 && rect.bottom<=innerHeight+1;
       }));
-      await expect(effort().locator('option')).toHaveText(['Auto · High','Low','High']);
-      await firstScreen(modal(),model(),effort());
-      await source().focus();
-      await page.keyboard.press('Tab');
-      await expect(model()).toBeFocused();
-      await page.keyboard.press('Tab');
-      await expect(effort()).toBeFocused();
-      await page.keyboard.press('End');
-      await expect(effort()).toHaveValue('high');
+      await (await effortChoice('high')).press('End');
+      await expect(modal().locator('[data-effort=high]')).toBeFocused();
       await shot('narrow-focused-en');
-      await page.keyboard.press('Escape');
+      await closePicker();
+      await closePicker();
       await resize(385,324);
-      await picker();
-      await firstScreen(modal(),model(),effort());
+      await openPicker();
+      await expect(modal().locator('[data-open=effort]')).toBeVisible();
       await shot('compact-en');
       await page.keyboard.press('Escape');
       await resize(385,610);
       const first=await send('Effort verifier first turn. Reply OK.');
       assert.deepEqual(first,{model:gateway.model,effort:'high'});
-      await picker();
-      await effort().selectOption('high');
-      await apply().press('Enter');
+      await (await effortChoice('high')).press('Enter');
       await expect(modal()).toBeHidden();
       const explicit=await send('Effort verifier continuation. Reply OK.');
       assert.deepEqual(explicit,{model:gateway.model,effort:'high'});
       await close();
       await open();
-      await picker();
-      await expect(effort()).toHaveValue('high',wait);
-      await page.keyboard.press('Escape');
+      await expect(await effortChoice('high')).toHaveAttribute('aria-pressed','true',wait);
+      await closePicker();
+      await closePicker();
       const previous=gateway.requests.length;
       await page.getByRole('button',{name:'Retry reply',exact:true}).last().press('Enter');
       await expect(modal()).toBeVisible();
@@ -265,25 +245,21 @@ async function verify() {
       await expect(loc('composer')).toHaveAttribute('data-running','false',wait);
       const retry=gateway.requests.at(-1).reasoning?.effort;
       assert.equal(retry,'high');
-      await picker();
-      await effort().selectOption('');
-      await apply().press('Enter');
+      await (await effortChoice('')).press('Enter');
       const reset=await send('Effort verifier reset. Reply OK.');
       assert.deepEqual(reset,first);
       const loaded=await page.evaluate(()=>window.cognix.loadState());
       const chat=loaded.chats.find(c=>c.id==='review-reasoning');
       assert.equal(chat.reasoningEffort,'');
       assert.deepEqual(chat.messages.filter(m=>m.role==='assistant').map(m=>m.reasoningEffort),['high','high','high','high']);
-      await picker();
-      await effort().selectOption('low');
-      await modal().getByRole('checkbox',{name:'Use for new Codex chats'}).check();
-      await apply().press('Enter');
+      await (await effortChoice('low')).press('Enter');
+      await openPicker();
+      await modal().getByRole('button',{name:'Set as default for new chats',exact:true}).press('Enter');
+      await closePicker();
       await resize(1240,820);
       if (!await loc('newChat').isVisible()) await loc('toggleSidebar').click();
       await loc('newChat').click();
-      await picker();
-      await expect(effort()).toHaveValue('low');
-      await page.keyboard.press('Escape');
+      await expect(loc('currentEffort')).toHaveText('Low');
       const temp=await tempOpen();
       await expect(effort(temp)).toHaveValue('low',wait);
       await loc('temporaryModel').selectOption('unknown-7-9000');
@@ -311,43 +287,45 @@ async function verify() {
 
       await fs.writeFile(path.join(codex,'config.toml'),
         `model = "gpt-6.2-sol"\nmodel_reasoning_effort = "low"\n[projects.${JSON.stringify(work)}]\ntrust_level = "trusted"\n`);
-      await picker();
-      await source().selectOption('');
+      await showManualModel(page);
       await expect(loc('modelInput')).toHaveAttribute('placeholder',/CLI default model · gpt-6.2-sol/,wait);
       await expect(effort().locator('option')).toHaveText(['Auto · High','Low','High']);
       await shot('native-configured-en');
-      await apply().click();
+      await loc('modelInput').press('Enter');
       await expect(modal()).toBeHidden();
       await fs.mkdir(path.join(work,'.codex'));
       await fs.writeFile(path.join(work,'.codex/config.toml'),`model = "${gateway.model}"\nmodel_reasoning_effort = "medium"\n`);
-      await picker();
+      await showManualModel(page);
       await expect(loc('modelInput')).toHaveAttribute('placeholder',new RegExp('CLI default model · '+gateway.model),wait);
       await expect(effort().locator('option').first()).toHaveText('Auto · Medium');
       await firstScreen(modal(),loc('modelInput'),effort());
       await shot('native-project-en');
-      await page.keyboard.press('Escape');
+      await closePicker();
+      await closePicker();
+      await closePicker();
       const nativeDefault=await send('Native project default. Reply OK.');
       assert.deepEqual(nativeDefault,{model:gateway.model,effort:'medium'});
-      await picker();
-      await effort().selectOption('high');
-      await apply().click();
+      await (await effortChoice('high')).press('Enter');
       await expect(modal()).toBeHidden();
       await expect(loc('currentModelName')).toHaveText(gateway.model);
       const nativeExplicit=await send('Native project explicit effort in the existing chat. Reply OK.');
       assert.deepEqual(nativeExplicit,{model:gateway.model,effort:'high'});
-      await picker();
-      await modal().getByRole('button',{name:'Use default model'}).click();
+      await showManualModel(page);
+      await loc('modelInput').clear();
+      await loc('modelInput').press('Enter');
       await expect(modal()).toBeHidden(wait);
       const nativeReset=await send('Native project reset. Reply OK.');
       assert.deepEqual(nativeReset,nativeDefault);
       await loc('newChat').click();
       await loc('pickHarness').press('Enter');
       await modal().getByRole('button',{name:/Gemini CLI/}).press('Enter');
-      await picker();
+      await showManualModel(page);
       await expect(effort()).toBeHidden();
       await expect(effortStatus()).toHaveText(/Uses CLI settings|CLI unavailable/,wait);
       await shot('native-cli-en');
-      await page.keyboard.press('Escape');
+      await closePicker();
+      await closePicker();
+      await closePicker();
 
       await page.evaluate(()=>window.CognixFirstConnection.open({harness:'codex',providerId:'',model:''}));
       await expect(loc('setupNativeModel')).toHaveAttribute('placeholder',new RegExp('CLI default model · '+gateway.model),wait);

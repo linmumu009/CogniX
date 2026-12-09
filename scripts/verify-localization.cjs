@@ -1,5 +1,5 @@
 'use strict';
-const {openAdvancedModelPicker} = require('./model-picker-fixture.cjs');
+const {showChatModelList,chatModelOption,manageChatModels} = require('./model-picker-fixture.cjs');
 const {revealSidebarActions} = require('./sidebar-actions-fixture.cjs');
 
 const assert = require('node:assert/strict');
@@ -60,14 +60,10 @@ async function verify() {
       await expect(page.locator('#historyFilter')).toHaveAccessibleName('History filter');
     }
     await main.locator('#closeModal').click();
-    await openAdvancedModelPicker(main);
+    const models = await showChatModelList(main);
     await expect(main.locator('#modalTitle')).toHaveText('Choose model');
-    const connection = main.getByLabel('Model connection',{exact:true});
-    await connection.selectOption('user-label');
-    await expect(connection.locator('option:checked')).toHaveText('保存供应商');
-    const model = main.getByLabel('Connection model',{exact:true});
-    await expect(model.locator('option:checked')).toContainText('获取可用模型');
-    await main.getByRole('button',{name:'Model settings',exact:true}).click();
+    await expect(chatModelOption(models,'user-label','test-model')).toHaveAccessibleName('获取可用模型 · 保存供应商');
+    await manageChatModels(main);
     await expect(main.getByLabel('Display name',{exact:true})).toHaveValue('保存供应商');
     await expect(main.getByRole('button',{name:'Fetch available models',exact:true})).toBeVisible();
     await main.locator('#closeModal').click();

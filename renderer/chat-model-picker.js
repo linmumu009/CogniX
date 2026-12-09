@@ -27,7 +27,7 @@ function renderRouteIssue(chat, issue = chatRouteIssue(chat)) {
   action.onclick=() => {
     if (selected()?.id!==chat.id || activeIn(chat.id)) return;
     if (issue.action==='harness') chooseHarness();
-    else if (issue.action==='settings') openProviderSettings(() => editModel('models'),chat.providerId);
+    else if (issue.action==='settings') manageChatModels(chat);
     else editModel('models');
   };
 }
@@ -65,7 +65,14 @@ function renderModelButton(chat) {
   if ($('modal').open) $('modal').querySelector('.chat-model-picker')?.dispatchEvent(new Event('cognix:picker-sync'));
 }
 
-function editModel(startPage = 'overview') {
+function manageChatModels(chat,listState) {
+  openProviderSettings(() => {
+    if (selected()?.id===chat.id && selected().harness===chat.harness) editModel('models',{...listState,focus:'manage'});
+    else closeModal();
+  },chat.providerId || null);
+}
+
+function editModel(startPage = 'overview',initialListState = {}) {
   const initial = selected();
   if (!initial) return;
   const {id:chatId,harness} = initial;
@@ -73,6 +80,7 @@ function editModel(startPage = 'overview') {
     const panel = element('div','chat-model-picker');
     body.append(panel);
     let page = 'overview', native, readKey, reading;
+    let listState=initialListState;
     let refreshPage;
     const current = () => {
       const chat = selected();
@@ -113,13 +121,13 @@ function editModel(startPage = 'overview') {
       if (!chat.messages.length || sameModel || !routeChanged) closeModal();
       updateSettings(changes,{sameModel});
     }
-    async function chooseModel(providerId,revision,model) {
+    async function chooseModel(providerId,revision,model,manualEffort) {
       let chat = current();
       if (!chat) return;
       if (!providerId && !chat.providerId && chat.messages.length && reading) {
-        const key = readKey;
+        const key = readKey, openedPage=page;
         await reading.catch(() => {});
-        if (!sessionOpen() || page !== 'models' || key !== readKey) return;
+        if (!sessionOpen() || page !== openedPage || key !== readKey) return;
         chat = current();
       }
       if (providerId) {
@@ -127,10 +135,10 @@ function editModel(startPage = 'overview') {
         if (!enabledModels(connection).some(item => item.id === model)) {sync();return;}
       }
       const sameRoute = providerId === (chat.providerId || '') && (!chat.providerRevision || revision === chat.providerRevision) && model === chat.model;
-      if (sameRoute) {closeModal();return;}
+      if (sameRoute && manualEffort===undefined) {closeModal();return;}
       const resolve = value => modelDetails(chat.harness,'',value,native).resolved;
       const sameModel = !providerId && !chat.providerId && Boolean(native && resolve(model) && resolve(model) === resolve(chat.model));
-      apply(chat,{providerId,providerRevision:revision,model,reasoningEffort:sameModel ? chat.reasoningEffort : ''},sameModel);
+      apply(chat,{providerId,providerRevision:revision,model,reasoningEffort:manualEffort ?? (sameModel ? chat.reasoningEffort : '')},sameModel);
     }
     function iconSpan(name,className) {
       const span = element('span',className);
@@ -156,7 +164,12 @@ function editModel(startPage = 'overview') {
       notice.hidden = true;
       const modelRow = menuRow(uiText('模型','Model'),'','models');
       const effortRow = menuRow(uiText('推理等级','Reasoning level'),'','effort');
-      panel.append(notice,modelRow);
+      const remember=button(uiText('设为新对话默认','Set as default for new chats'),'picker-option picker-remember',() => {
+        const chat=current();
+        if (!chat || remember.getAttribute('aria-disabled')==='true' || chatRouteIssue(chat) || activeIn(chat.id)) return;
+        updateSettings({},{remember:true});
+      });
+      panel.append(notice,modelRow,remember);
       return chat => {
         const issue=chatRouteIssue(chat);
         notice.hidden=!issue;
@@ -168,7 +181,7 @@ function editModel(startPage = 'overview') {
         const chatProtocol = info?.reasoningAlternativeProtocol === 'openai-chat';
         const pending = !chat.providerId && !levels.length && Boolean(reading);
         if (levels.length || pending || chatProtocol) {
-          if (!effortRow.isConnected) panel.append(effortRow);
+          if (!effortRow.isConnected) remember.before(effortRow);
         } else {
           if (document.activeElement === effortRow) modelRow.focus();
           effortRow.remove();
@@ -178,31 +191,47 @@ function editModel(startPage = 'overview') {
         const value = chatProtocol ? uiText('档位见 Chat Completions','See Chat Completions') :
           pending ? uiText('正在读取…','Loading…') : (levels.length===1 ? uiText('固定 · ','Fixed · ') : '')+quickEffortLabel(effort);
         effortRow.querySelector('.picker-row-value').textContent = effortRow.title = value;
+        const saved=state.modelDefaults[chat.harness];
+        const remembered=Boolean(saved && ['providerId','providerRevision','model','reasoningEffort'].every(key =>
+          (saved[key] || '') === (chat[key] || '')));
+        remember.disabled=Boolean(issue || activeIn(chat.id));
+        remember.setAttribute('aria-disabled',String(remembered));
+        remember.textContent=remembered ? uiText('已设为新对话默认','Default for new chats') :
+          uiText('设为新对话默认','Set as default for new chats');
       };
     }
     function renderModels() {
       const search = element('input','picker-search');
       search.type = 'search';
       search.dataset.modalFocus = '';
+      search.value=listState.query || '';
       search.placeholder = uiText('搜索模型…','Search models…');
       search.setAttribute('aria-label',uiText('搜索模型','Search models'));
       const list = element('div','picker-options');
-      const advanced = button(uiText('更多模型设置','More model settings'),'picker-advanced',() => editModelSettings());
-      const setup = button(uiText('模型设置','Model settings'),'picker-provider-settings',() => {
+      const setup = button(uiText('管理模型','Manage models'),'picker-provider-settings',() => {
         const chat=current();
-        if (chat) openProviderSettings(() => editModel('models'),chat.providerId || '');
+        if (chat && sessionOpen()) manageChatModels(chat,{query:search.value,scroll:list.scrollTop});
       });
-      panel.append(search,list,setup,advanced);
+      if (listState.focus==='manage') {
+        delete search.dataset.modalFocus;
+        setup.dataset.modalFocus='';
+      }
+      setup.prepend(CognixIcon('settings'));
+      if (!api?.providers) setup.hidden=true;
+      panel.append(search,list,setup);
+      const initialScroll=listState.scroll || 0;
+      let initialized=false;
       search.oninput = sync;
       return chat => {
         const focused = list.contains(document.activeElement) ? document.activeElement.dataset : null;
-        const scroll = list.scrollTop;
+        const scroll = initialized ? list.scrollTop : initialScroll;
         const matching = search.value.trim().toLocaleLowerCase();
         const fragment = document.createDocumentFragment();
-        function group(name,id,revision,models) {
+        function group(name,id,revision,models,manual) {
           const rows = models.filter(model => [name,id,model.id,model.name].some(
             value => value?.toLocaleLowerCase().includes(matching)));
-          if (!rows.length) return;
+          const showManual = manual && [name,manual,'cli'].some(value => value.toLocaleLowerCase().includes(matching));
+          if (!rows.length && !showManual) return;
           const section = element('section','picker-group');
           section.append(element('h3','picker-group-label',name));
           for (const model of rows) {
@@ -212,6 +241,13 @@ function editModel(startPage = 'overview') {
             row.title = [name,model.id].filter(Boolean).join(' · ');
             row.setAttribute('aria-label',[model.name || model.id,name].join(' · '));
             section.append(row);
+          }
+          if (showManual) {
+            const edit=button(manual,'picker-option picker-manual-model',() => {
+              listState={query:search.value,scroll:list.scrollTop,focus:'manual'};
+              show('manual');
+            });
+            section.append(edit);
           }
           fragment.append(section);
         }
@@ -228,27 +264,65 @@ function editModel(startPage = 'overview') {
         group(provider(chat.harness).name+' · CLI','','',[
           {id:'',name:native?.model ? defaultLabel+' · '+native.model : defaultLabel},
           ...Array.from(cliModels,id => ({id})),
-        ]);
+        ],uiText('手动输入 CLI 模型 ID…','Enter CLI model ID…'));
         if (!fragment.childElementCount) fragment.append(element('p','picker-empty',uiText('没有匹配的模型','No matching models')));
         list.replaceChildren(fragment);
-        list.scrollTop = scroll;
+        if ($('modal').open) {list.scrollTop = scroll;initialized=true;}
         if (focused) {
-          const same = Array.from(list.querySelectorAll('.picker-option')).find(row =>
-            ['provider','revision','model'].every(key => row.dataset[key] === focused[key]));
+          const same = focused.model===undefined ? list.querySelector('.picker-manual-model') :
+            Array.from(list.querySelectorAll('.picker-option')).find(row => ['provider','revision','model'].every(key => row.dataset[key] === focused[key]));
           (same || search).focus({preventScroll:true});
         }
       };
     }
-    function renderEfforts() {
+    function renderManual() {
+      const chat=current();
+      const form=element('form','picker-manual-form');
+      const input=element('input','modal-input');
+      input.id='modelInput';input.pattern=modelPattern;input.maxLength=256;input.autocomplete='off';
+      const label=element('label','model-heading',uiText('CLI 模型 ID','CLI model ID'));
+      label.htmlFor=input.id;
+      input.value=chat.providerId ? '' : chat.model || '';
+      const controls=modelControls({context:{chatId,cwd:chat.cwd,projectId:chat.projectId},nativeInput:input});
+      const help=element('p','modal-note',uiText('输入 CLI 中已配置的模型 ID。留空使用 CLI 默认模型。',
+        'Enter a configured CLI model ID. Leave it empty to use the CLI default.'));
+      const actions=element('div','dialog-actions');
+      const submit=element('button','dialog-btn primary',uiText('应用'));submit.type='submit';
+      actions.append(submit);
+      form.append(label,input,controls.container,help,actions);panel.append(form);
+      input.addEventListener('input',() => refresh(current()));
+      form.addEventListener('submit',async event => {
+        event.preventDefault();
+        const value=input.value;
+        await controls.settled();
+        if (!sessionOpen() || !form.isConnected || input.value!==value) return;
+        const {model,reasoningEffort}=controls.selection();
+        await chooseModel('','',model,reasoningEffort);
+      });
+      function refresh(target) {
+        if (!target) return;
+        const model=input.value.trim();
+        const preferred=!target.providerId && model===(target.model || '') ? target.reasoningEffort : '';
+        controls.update(harness,'',model,preferred);
+      }
+      return refresh;
+    }
+    function renderEfforts(raw = false) {
       const list = element('div','picker-options');
       panel.append(list);
+      const detail=button(uiText('原始档位','Original levels'),'picker-option picker-original-efforts',() => show('raw-effort'));
+      if (!raw) panel.append(detail);
       return chat => {
         const {levels,automatic,activeQuick,quick}=capability(chat);
         if (levels.length < 2) {show('overview','models');return;}
         const focus = list.contains(document.activeElement) ? document.activeElement.dataset.effort : undefined;
-        list.replaceChildren(...['',...quick].map(effort => {
-          const label=effort ? quickEffortLabel(effort) : automatic ? uiText('恢复自动','Reset to auto')+' · '+quickEffortLabel(automatic) : pickerEffortLabel('');
-          const row = choice(label,effort === activeQuick,() => {
+        detail.hidden=quick.length===levels.length;
+        const active=raw ? levels.includes(chat.reasoningEffort) ? chat.reasoningEffort : automatic || '' : activeQuick;
+        list.replaceChildren(...['',...(raw ? levels : quick)].map(effort => {
+          const levelLabel=raw ? pickerEffortLabel : quickEffortLabel;
+          const label=effort ? levelLabel(effort)+(raw ? ' · '+effort : '') :
+            automatic ? uiText('恢复自动','Reset to auto')+' · '+levelLabel(automatic) : pickerEffortLabel('');
+          const row = choice(label,effort === active,() => {
             const target = current();
             if (!target) return;
             const details = capability(target);
@@ -267,7 +341,7 @@ function editModel(startPage = 'overview') {
     function sync() {
       const chat = current();
       if (!chat) {if (panel.isConnected && $('modal').open) closeModal();return;}
-      if (!chat.providerId || page === 'models') readNative(chat);
+      if (!chat.providerId || ['models','manual'].includes(page)) readNative(chat);
       refreshPage?.(chat);
     }
     function show(target,returnTo) {
@@ -275,28 +349,34 @@ function editModel(startPage = 'overview') {
       panel.replaceChildren();
       if (page !== 'overview') {
         const header = element('div','picker-page-header');
-        const back = iconButton('chevron-left',uiText('返回','Back'),'picker-back',() => show('overview',target));
-        header.append(back,element('span','',page === 'models' ? uiText('模型','Model') : uiText('推理等级','Reasoning level')));
+        const parent={manual:'models','raw-effort':'effort'}[page] || 'overview';
+        const heading={models:['模型','Model'],manual:['手动输入模型','Enter model manually'],'raw-effort':['原始档位','Original levels'],effort:['推理等级','Reasoning level']};
+        const back = iconButton('chevron-left',uiText('返回','Back'),'picker-back',() => show(parent,target));
+        header.append(back,element('span','',uiText(...heading[page])));
         panel.append(header);
       }
-      refreshPage = page === 'models' ? renderModels() : page === 'effort' ? renderEfforts() : renderOverview();
+      refreshPage = page === 'models' ? renderModels() : page === 'manual' ? renderManual() :
+        page === 'overview' ? renderOverview() : renderEfforts(page==='raw-effort');
       sync();
-      const focus = returnTo && panel.querySelector('[data-open="'+returnTo+'"]:not([hidden]):enabled');
-      (focus || panel.querySelector('.picker-search,[aria-pressed=true],.picker-row:enabled'))?.focus({preventScroll:true});
+      const focus = returnTo && panel.querySelector({manual:'.picker-manual-model','raw-effort':'.picker-original-efforts:not([hidden])'}[returnTo] ||
+        '[data-open="'+returnTo+'"]:not([hidden]):enabled');
+      const first={models:'.picker-search',manual:'#modelInput'}[page] || '[aria-pressed=true],.picker-row:enabled';
+      (focus || panel.querySelector('[data-modal-focus]') || panel.querySelector(first))?.focus({preventScroll:true});
       positionComposerDialog();
     }
     panel.addEventListener('cognix:picker-sync',sync);
     panel.addEventListener('keydown',event => {
       if (event.isComposing || event.altKey || event.ctrlKey || event.metaKey) return;
-      const key = event.key, search = event.target.matches('.picker-search');
-      if ((key === 'Escape' || (key === 'ArrowLeft' && !search)) && page !== 'overview') {
-        event.preventDefault();show('overview',page);return;
+      const key = event.key, search = event.target.matches('.picker-search'), editing=event.target.matches('input,select');
+      if ((key === 'Escape' || (key === 'ArrowLeft' && !editing)) && page !== 'overview') {
+        event.preventDefault();panel.querySelector('.picker-back').click();return;
       }
+      if (editing && !search) return;
       if (key === 'ArrowRight' && event.target.matches('.picker-row:enabled')) {
         event.preventDefault();event.target.click();return;
       }
-      const rows = Array.from(panel.querySelectorAll('.picker-row:not([hidden]):enabled,.picker-option'));
-      if (key === 'Enter' && search && rows.length) {event.preventDefault();rows[0].click();return;}
+      const rows = Array.from(panel.querySelectorAll('.picker-row:not([hidden]):enabled,.picker-option:not([hidden]):enabled,.picker-provider-settings:not([hidden]):enabled'));
+      if (key === 'Enter' && search) {event.preventDefault();panel.querySelector('.picker-options .picker-option')?.click();return;}
       if (!['ArrowDown','ArrowUp','Home','End'].includes(key) || (search && ['Home','End'].includes(key)) || !rows.length) return;
       event.preventDefault();
       const index = rows.indexOf(event.target);

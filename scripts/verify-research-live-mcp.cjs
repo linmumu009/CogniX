@@ -1,5 +1,5 @@
 'use strict';
-const {openAdvancedModelPicker} = require('./model-picker-fixture.cjs');
+const {chooseChatModel} = require('./model-picker-fixture.cjs');
 
 // The model endpoint is deterministic and local. Only the public MCP index
 // supplies search results and document text. No personal login is required.
@@ -105,9 +105,7 @@ async function verify() {
     const {report} = await prepare(profile,{...provider,revision:info.revision},gateway);
     await app.close();app=null;
     page = await start();
-    await openAdvancedModelPicker(page);
-    await page.getByLabel('模型连接',{exact:true}).selectOption(provider.id);
-    await page.getByRole('button',{name:'应用',exact:true}).click();
+    await chooseChatModel(page,provider.id);
     await page.locator('#researchOptions').click();await page.selectOption('#researchMode','report');await page.click('#applyResearch');
     await page.fill('#prompt',question);await page.click('#send');
     await expect.poll(async () => {

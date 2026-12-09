@@ -1,5 +1,5 @@
 'use strict';
-const {openAdvancedModelPicker} = require('./model-picker-fixture.cjs');
+const {chooseChatModel} = require('./model-picker-fixture.cjs');
 
 const assert = require('node:assert/strict');
 const fs = require('node:fs/promises');
@@ -57,9 +57,7 @@ async function verify() {
     await app.close();app=null;await start();
     await win.locator('#openProjects').click();
     await win.locator('#projectPicker').selectOption({label:'隐私验收'});await button(win,'进入项目对话').click();
-    await openAdvancedModelPicker(win);
-    await win.getByLabel('模型连接',{exact:true}).selectOption('private-test');
-    await button(win,'应用').click();
+    await chooseChatModel(win,'private-test');
     await attachMemory();await send('M17_FIRST',1);
     assert.match(JSON.stringify(gateway.requests[0].input),/MEMORY_PERSONAL_17/);
     assert.match(JSON.stringify(gateway.requests[0].input),/MEMORY_PROJECT_17/);

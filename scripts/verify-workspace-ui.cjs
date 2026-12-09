@@ -1,5 +1,5 @@
 'use strict';
-const {enterAdvancedModelSettings} = require('./model-picker-fixture.cjs');
+const {showManualModel,showChatModelList,chatModelOption} = require('./model-picker-fixture.cjs');
 
 const assert = require('node:assert/strict');
 const fs = require('node:fs/promises');
@@ -158,7 +158,7 @@ async function verify() {
     await page.locator('#pickModel').focus();
     await page.keyboard.press('Enter');
     await anchored(page,'#pickModel');
-    await enterAdvancedModelSettings(page,{keyboard:true});
+    await showManualModel(page);
     await page.locator('#modelInput').fill('company/model-with-a-long-name-for-the-workspace-layout-check');
     await page.locator('#modelInput').press('Enter');
     await expect(page.locator('#currentModel')).toContainText('layout-check');
@@ -196,14 +196,14 @@ async function verify() {
       apiKey:fixture.apiKey,models:[{id:fixture.model,name:modelName}]});
     await page.locator('#pickModel').focus();
     await page.keyboard.press('Enter');
-    await enterAdvancedModelSettings(page,{keyboard:true});
-    const source = page.getByLabel('模型连接',{exact:true});
+    const models = await showChatModelList(page,{keyboard:true});
+    const source = models.getByRole('searchbox');
     await expect(source).toBeFocused();
-    await source.press('End');
-    await expect(source).toHaveValue('ui-fixture');
-    await expect(page.getByLabel('连接中的模型',{exact:true})).toHaveValue(fixture.model);
+    await source.fill(fixture.model);
+    const target=chatModelOption(models,'ui-fixture',fixture.model);
+    await expect(target).toBeVisible();
     await shot(app,page,'provider-model');
-    await page.getByRole('button',{name:'应用',exact:true}).press('Enter');
+    await target.press('Enter');
     await expect(page.locator('#currentProvider')).toContainText(connectionName);
     await expect(page.locator('#currentModelName')).toHaveText(modelName);
 
@@ -262,13 +262,14 @@ async function verify() {
     await shot(app,compact,'mini-130');
     await compact.locator('#pickModel').focus();
     await compact.keyboard.press('Enter');
-    await enterAdvancedModelSettings(compact,{keyboard:true});
-    await expect(compact.locator('#modal')).toHaveAttribute('data-side','sheet');
+    const miniModels=await showChatModelList(compact,{keyboard:true});
+    await expect(compact.locator('#modal')).toHaveAttribute('data-side',/^(above|sheet)$/);
     await fits(compact,['#modal']);
-    await expect(compact.getByLabel('模型连接',{exact:true})).toBeFocused();
+    await expect(miniModels.getByRole('searchbox')).toBeFocused();
     await compact.keyboard.press('Tab');
-    await expect(compact.getByLabel('连接中的模型',{exact:true})).toBeFocused();
+    await expect(miniModels.locator('.picker-option').first()).toBeFocused();
     await shot(app,compact,'mini-model-130');
+    await compact.keyboard.press('Escape');
     await compact.keyboard.press('Escape');
     await expect(compact.locator('#pickModel')).toBeFocused();
     assert.deepEqual(errors,[]);

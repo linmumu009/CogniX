@@ -1,5 +1,5 @@
 'use strict';
-const {openAdvancedModelPicker} = require('./model-picker-fixture.cjs');
+const {showChatModelList,chatModelOption,chooseChatModel,manageChatModels,showChatEfforts} = require('./model-picker-fixture.cjs');
 
 const assert = require('node:assert/strict');
 const fs = require('node:fs/promises');
@@ -70,11 +70,6 @@ async function verify() {
     await expect(field('供应商 ID')).toHaveJSProperty('readOnly',true);
     await expect(field('API 密钥')).toHaveValue('');
     await expect(win.locator('.connection-model-list')).toContainText('manual-model');
-  }
-  async function choose(id) {
-    await openAdvancedModelPicker(win);
-    await field('模型连接').selectOption(id);
-    await field('连接中的模型').selectOption(gateways[0].model);
   }
   async function send(message,reply) {
     await win.locator('#prompt').fill(message);
@@ -212,44 +207,42 @@ async function verify() {
       await native.evaluate(window => {window.webContents.setZoomFactor(1);window.setContentSize(1220,840);});
     } finally {await native.dispose();}
     await button('返回').click(); await expect(win.locator('#preferencesProviders')).toBeFocused();
-    await win.locator('#closeModal').click();await choose('fixture-a');
-    await expect(win.locator('.model-limits')).toContainText('32,000');
-    await field('思考强度').selectOption('low');
-    await win.getByRole('checkbox',{name:'用于 Codex 的新对话'}).check();
-    await button('测试模型').click();
-    await expect(win.locator('.connection-status')).toContainText('已收到模型回复',{timeout:60000});
-    await button('应用').click();
-    const first = await send('FIRST-A','COGNIX-OK-2');
+    await win.locator('#closeModal').click();await chooseChatModel(win,'fixture-a',a.model);
+    await (await showChatEfforts(win)).locator('[data-effort=low]').click();
+    await win.locator('#pickModel').press('Enter');
+    await button('设为新对话默认').click();
+    await button('已设为新对话默认').waitFor();
+    await win.keyboard.press('Escape');
+    const first = await send('FIRST-A','COGNIX-OK-1');
     assert.equal(first.providerId,'fixture-a');
     assert.equal(first.reasoningEffort,'low');
     assert.equal(a.requests.at(-1).reasoning.effort,'low');
     assert.ok(first.sessionId);
-    const resumed = await send('RESUME-A','COGNIX-OK-3');
+    const resumed = await send('RESUME-A','COGNIX-OK-2');
     assert.equal(resumed.sessionId, first.sessionId);
     assert.equal(a.requests.at(-1).reasoning.effort,'low');
     assert.equal(b.requests.length,0);
     await capture('after-reply');
-    await openAdvancedModelPicker(win);
-    await button('模型设置').click();
+    await manageChatModels(win);
     await toggle.press('Space');
     await expect(toggle).not.toBeChecked();
     await expect(workspace.locator('.connection-form').getByRole('status')).toHaveText('模型已停用。');
     await capture('after-disabled');
     await button('返回').click();
-    await expect(field('模型连接')).toHaveValue('fixture-a');
-    await expect(field('连接中的模型')).toHaveValue('');
-    await expect(field('连接中的模型')).toContainText('当前模型已停用');
-    assert.equal(await field('连接中的模型').locator('option[value="'+a.model+'"]').count(),0);
+    const candidates=win.locator('.chat-model-picker[data-page=models]');
+    await expect(chatModelOption(candidates,'fixture-a',a.model)).toHaveCount(0);
+    await expect(chatModelOption(candidates,'fixture-a','manual-model')).toBeVisible();
     await assert.rejects(win.evaluate(({providerId,providerRevision,model}) =>
       window.cognix.schedules.save({harness:'codex',providerId,providerRevision,model}),
     {providerId:'fixture-a',providerRevision:saved.revision,model:a.model}),/计划任务的模型已停用/);
     await capture('after-picker-disabled');
-    await win.locator('#closeModal').click();
+    await win.keyboard.press('Escape');
+    await win.keyboard.press('Escape');
     await expect(win.locator('#currentModelName')).toHaveText('本地对话模型');
     await win.locator('#prompt').fill('DISABLED-MUST-NOT-SEND');
     await win.locator('#send').click();
-    await expect(win.getByText('当前模型已停用，请重新选择模型。',{exact:true})).toBeVisible();
-    assert.equal(a.requests.length,3);
+    await expect(win.locator('#composerRouteText')).toHaveText('当前模型已停用，请重新选择模型。');
+    assert.equal(a.requests.length,2);
     await win.locator('#prompt').clear();
     await win.evaluate(() => window.cognix.privacy.update({historyEnabled:false}));
     await expect(win.locator('#historyOffCompose')).toBeVisible();
@@ -271,15 +264,13 @@ async function verify() {
     await expect(workspace.locator('.connection-form').getByRole('status')).toHaveText('模型已启用。');
     await capture('after-reenabled');
     await win.locator('#closeModal').click();
-    await choose('fixture-a');
-    await expect(field('连接中的模型').locator('option[value="'+a.model+'"]')).toHaveText('本地对话模型 · '+a.model);
-    await win.locator('#closeModal').click();
-    await choose('fixture-b');await button('应用').click();await button('打开空白对话').click();
+    await expect(chatModelOption(await showChatModelList(win),'fixture-a',a.model)).toContainText('本地对话模型');
+    await chooseChatModel(win,'fixture-b',a.model);await button('打开空白对话').click();
     const second = await send('FIRST-B','COGNIX-OK-1');
     assert.equal(second.providerId,'fixture-b'); assert.ok(second.sessionId);
     assert.notEqual(second.sessionId, first.sessionId);
     assert.doesNotMatch(JSON.stringify(b.requests[0].input),/FIRST-A|RESUME-A/);
-    assert.equal(a.requests.length,3);
+    assert.equal(a.requests.length,2);
     await app.close();app=null;
     await launch(); await expect(win.locator('#currentModel')).toContainText('fixture-b');
     await openSettings();
@@ -291,10 +282,9 @@ async function verify() {
     await win.locator('#closeModal').click();
     const again = await send('AFTER-RESTART','COGNIX-OK-2');
     assert.equal(again.sessionId,second.sessionId);
-    await win.locator('#newChat').click();await openAdvancedModelPicker(win);
-    await expect(field('模型连接')).toHaveValue('fixture-a');
-    await expect(field('思考强度')).toHaveValue('low');
-    await win.locator('#closeModal').click();
+    await win.locator('#newChat').click();
+    await expect(win.locator('#currentProvider')).toContainText('fixture-a');
+    await expect(win.locator('#currentEffort')).toHaveText('低');
     const stored=await win.evaluate(()=>window.cognix.loadState());
     assert.ok(stored.chats.some(chat=>chat.messages.some(message=>message.sessionId===first.sessionId && message.reasoningEffort==='low')));
 

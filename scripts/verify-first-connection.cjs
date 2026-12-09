@@ -1,5 +1,5 @@
 'use strict';
-const {openAdvancedModelPicker} = require('./model-picker-fixture.cjs');
+const {chooseChatModel} = require('./model-picker-fixture.cjs');
 
 const assert = require('node:assert/strict');
 const fs = require('node:fs/promises');
@@ -141,7 +141,8 @@ async function verify() {
       }
       console.log('PASS: official Codex update, same-version reinstall and rollback all continued the original chat.');
     }
-    await openAdvancedModelPicker(win);await button('账号、套餐与额度').click();
+    await win.locator('#desktopSettings').click();
+    await win.locator('#preference-category-agents').click();await button('账号、套餐与额度').click();
     await expect(win.locator('#modalBody')).toContainText('未知');
     await win.locator('#closeModal').click();
     await win.locator('#desktopSettings').click();
@@ -201,11 +202,9 @@ async function verify() {
       await win.keyboard.press('Escape');
       await expect(win.locator('#currentProvider')).toContainText('首次配置网关');
 
-      await openAdvancedModelPicker(win);
-      await field('模型连接').selectOption(other.id);
-      await field('用于 Codex 的新对话').check();
-      await button('应用').press('Enter');
-      await expect(modal).toContainText('此连接也会用于所选智能体的新对话');
+      await chooseChatModel(win,other.id,fixture.model);
+      await field('设为新对话默认').check();
+      await expect(modal).toContainText('原对话的智能体与模型会保留');
       await win.keyboard.press('Escape');
       assert.equal((await win.evaluate(async () => {await save(true);return window.cognix.loadState();})).modelDefaults.codex.providerId,'setup-test');
       await showModels();

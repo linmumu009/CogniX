@@ -2,6 +2,7 @@
 
 window.CognixThreadView = (() => {
   const thread = document.getElementById('thread');
+  const pane = thread.parentElement;
   const messages = document.getElementById('messages');
   const bottom = document.getElementById('threadBottom');
   const saved = new Map();
@@ -44,8 +45,14 @@ window.CognixThreadView = (() => {
     measuredTop = thread.scrollTop;
     readingAnchor = capture();
     following = Boolean(readingAnchor?.tail);
-    if (following && bottom === document.activeElement) thread.focus({preventScroll:true});
-    bottom.hidden = following;
+    // The scroll range includes the space after the last message. Fade only
+    // while a message (or the history paging control) crosses the visible edge.
+    const contentBottom = messages.lastElementChild?.getBoundingClientRect().bottom;
+    const clipped = contentBottom > thread.getBoundingClientRect().bottom + 1;
+    pane.toggleAttribute('data-bottom-clipped',clipped);
+    const hideBottom = following && !clipped;
+    if (hideBottom && bottom === document.activeElement) thread.focus({preventScroll:true});
+    bottom.hidden = hideBottom;
   }
 
   function align(position) {
@@ -157,7 +164,7 @@ window.CognixThreadView = (() => {
 
   thread.addEventListener('scroll',syncButton,{passive:true});
   bottom.addEventListener('click',jumpToBottom);
-  thread.parentElement.addEventListener('keydown',event => {
+  pane.addEventListener('keydown',event => {
     if (event.key !== 'End' || !event.ctrlKey || event.altKey || event.shiftKey ||
         event.target.closest('input,textarea,[contenteditable]')) return;
     event.preventDefault();

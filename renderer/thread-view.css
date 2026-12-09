@@ -1,5 +1,6 @@
 /* The transcript has independent scrolling in both single-pane and split views. */
 #threadPane {
+  --thread-fade-depth: 36px;
   position: relative;
   display: flex;
   flex-direction: column;
@@ -8,7 +9,21 @@
   min-width: 0;
   width: 100%;
 }
-#thread {overflow-anchor: none; overscroll-behavior-y: contain; scroll-padding-block: 12px 44px}
+#thread {overflow-anchor: none; overscroll-behavior-y: contain; scroll-padding-block: 12px calc(var(--thread-fade-depth) + 8px)}
+#threadPane[data-bottom-clipped]::after {
+  content: '';
+  position: absolute;
+  z-index: 1;
+  inset-inline: 0 var(--run-summary-space, 0px);
+  inset-block-end: 0;
+  height: min(var(--thread-fade-depth), 100%);
+  background: linear-gradient(to bottom, transparent, var(--paper));
+  pointer-events: none;
+}
+:root[data-high-contrast=true] #threadPane[data-bottom-clipped]::after {content: none}
+@media (forced-colors: active) {
+  #threadPane[data-bottom-clipped]::after {content: none}
+}
 #messages {
   width: min(732px, calc(100% - var(--work-gutter) * 2));
   padding-block: 28px 22px;
@@ -48,7 +63,7 @@
 }
 :root:not([data-high-contrast=true]) .message.user .bubble {border-color: transparent}
 .user-text {min-width: 0; overflow-wrap: anywhere; white-space: pre-wrap}
-.message-content {font-size: 1.143rem; font-weight: 400; line-height: 1.68}
+.message-content {font-size: 1.143rem; font-weight: 400; line-height: 1.7; text-autospace: normal}
 .message-content > .cx-md {line-height: inherit}
 .message-state {padding-top: 8px; line-height: 1.5; white-space: pre-wrap}
 :root .message-state.error {color: var(--danger-fg)}
@@ -153,7 +168,7 @@ html[data-history-enabled=false] .message.user :is(.user-edit,.message-actions:h
 #threadBottom {
   position: absolute;
   inset-inline-start: 50%;
-  inset-block-end: 8px;
+  inset-block-end: 4px;
   transform: translateX(-50%);
   z-index: 2;
   display: flex;
@@ -161,10 +176,10 @@ html[data-history-enabled=false] .message.user :is(.user-edit,.message-actions:h
   justify-content: center;
   gap: 5px;
   width: max-content;
-  height: 30px;
+  height: 28px;
   padding-inline: 9px;
   border: 1px solid var(--line);
-  border-radius: 9px;
+  border-radius: 999px;
   background: var(--surface);
   box-shadow: var(--work-shadow);
   color: var(--ink);
@@ -194,4 +209,4 @@ html:is([data-window-kind=quick],[data-window-kind=mini]) :is(#messages,.message
 html:is([data-window-kind=quick],[data-window-kind=mini]) #messages {width: calc(100% - 24px)}
 html:is([data-window-kind=quick],[data-window-kind=mini]) .message.assistant + .message.user {margin-block-start: 22px}
 html:is([data-window-kind=quick],[data-window-kind=mini]) .message-content {font-size: .97rem; line-height: 1.6}
-html[data-window-kind=mini] #threadBottom {height: 26px; inset-block-end: 4px}
+html[data-window-kind=mini] #threadBottom {height: 26px}

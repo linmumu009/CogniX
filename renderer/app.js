@@ -205,13 +205,14 @@ function openChat(id,{reveal=true,focusSidebar=false,restoring=false} = {}) {
 function newChat() {
   if (window.CognixPrivacy?.settings.historyEnabled === false) return window.CognixTemporary.open();
   const old = selected();
+  const project = projectFor(old);
   const preferred = state.modelDefaults[old?.harness || 'codex'];
   if (old && !old.archived && !old.group && !old.pinned && !old.unread && old.title === '新对话' &&
-      !old.messages.length && !old.draft && !files(old).length && !jobsFor(old).length) {
+      !old.messages.length && !old.draft && !files(old).length && !jobsFor(old).length &&
+      (!project || old.cwd === (project.directory || ''))) {
     if (preferred) Object.assign(old,preferred);
     openChat(old.id);return;
   }
-  const project = projectFor(old);
   const chat = createChat({...old,...preferred,cwd:project ? project.directory : old?.cwd});
   if (old?.scene) chat.scene = old.scene;
   state.chats.unshift(chat); openChat(chat.id);
@@ -566,6 +567,7 @@ function folderContext(chat) {
   return {id:chat.id,projectId:chat.projectId,cwd:chat.cwd,sideChat:Boolean(chat.sideChat)};
 }
 function renderWorkingDirectory(chat) {
+  const project = projectFor(chat);
   const key = chat.projectId ? 'project:'+chat.projectId : chat.sideChat ? 'side:'+chat.id : 'workspace';
   if (!chat.cwd && api && defaultWorkingDirectory?.key !== key) {
     const lookup = defaultWorkingDirectory = {key};
@@ -576,15 +578,25 @@ function renderWorkingDirectory(chat) {
   }
   const directory = chat.cwd || (defaultWorkingDirectory?.key === key ? defaultWorkingDirectory.directory : '');
   const choose = uiText('选择工作目录','Choose working folder');
+  const override = Boolean(chat.cwd && chat.cwd !== project?.directory);
   const label = chat.cwd ? (chat.cwd.split(/[\\/]/).filter(Boolean).pop() || chat.cwd) :
-    chat.projectId ? uiText('项目默认目录') : chat.sideChat ? uiText('旁聊目录','Side chat folder') : choose;
+    chat.projectId ? (project?.directory ? uiText('项目本机目录','Local project folder') : uiText('项目默认目录','Project default folder')) :
+    chat.sideChat ? uiText('旁聊目录','Side chat folder') : choose;
   const control = $('pickFolder');
   $('folderName').textContent = label;
+  const status = $('folderScope');
+  status.textContent = chat.cwd && project ? (override ? uiText('临时目录','Temporary') : uiText('项目默认','Project default')) : '';
+  status.hidden = !status.textContent;
   const location = uiText('本机工作目录','Local working folder') + (directory ? ' · ' + directory : '');
   control.title = chat.cwd || (directory ? location : label);
   control.setAttribute('aria-label',choose + (directory ? ' · ' + location : label === choose ? '' : ' · ' + label));
+  control.setAttribute('aria-description',[
+    status.textContent,
+    project && uiText('可为此对话临时改目录。项目默认目录可在项目设置中更改。',
+      'Use a temporary folder for this chat, or change the default in project settings.'),
+  ].filter(Boolean).join(' '));
   const clear = $('clearComposerFolder');
-  clear.hidden = !chat.cwd || chat.cwd === projectFor(chat)?.directory;
+  clear.hidden = !override;
   clear.title = chat.projectId ? uiText('恢复项目默认目录','Restore project folder') :
     uiText('取消选择工作目录','Clear selected working folder');
   clear.setAttribute('aria-label',clear.title);
@@ -1035,6 +1047,8 @@ function canChangeChatWorkspace(chat,running = chat && activeIn(chat.id)) {
 function changeComposerWorkspace(chat,{projectId,cwd},anchor,{outside=false}={}) {
   if (!canChangeChatWorkspace(chat) || chat !== selected() || (projectId === chat.projectId && cwd === chat.cwd)) return;
   const switchingProject = projectId !== chat.projectId;
+  const targetProject = state.projectCatalog.projects.find(project => project.id === projectId);
+  const usesProjectDefault = targetProject && cwd === (targetProject.directory || '');
   const source = [chat.projectId,chat.cwd,chat.headId];
   const scene = switchingProject && chat.scene !== 'codex' ? (projectId ? 'work' : 'chat') : chat.scene;
   const valid = () => chat === selected() && canChangeChatWorkspace(chat) &&
@@ -1073,9 +1087,11 @@ function changeComposerWorkspace(chat,{projectId,cwd},anchor,{outside=false}={})
 
   const exchanges = recentExchanges(currentWorkspacePath(chat)).map(pair => ({...pair,harness:pair.harness || chat.harness}));
   openModal(uiText('在新目录续聊','Continue in a new folder'),body => {
-    const destination = cwd || (projectId ? uiText('项目默认目录','Project default folder') :
-      chat.sideChat ? uiText('旁聊默认目录','Default side chat folder') : uiText('默认工作目录','Default working folder'));
-    body.append(element('p','modal-note',uiText('新对话的工作目录','Working folder for the new chat')+' · '+destination),
+    const scope = usesProjectDefault ? uiText('项目默认目录','Project default folder') :
+      cwd ? (targetProject ? uiText('此对话的临时工作目录','Temporary working folder for this chat') :
+        uiText('新对话的工作目录','Working folder for the new chat')) :
+      chat.sideChat ? uiText('旁聊默认目录','Default side chat folder') : uiText('默认工作目录','Default working folder');
+    body.append(element('p','modal-note',[scope,cwd].filter(Boolean).join(' · ')),
       element('p','modal-note',uiText('将在新对话中打开当前草稿。原对话保留目录、消息和原生会话。',
         'Your draft opens in a new chat. The original chat keeps its folder, messages and native session.')));
     if (switchingProject && files(chat).some(file => file.projectContext)) {

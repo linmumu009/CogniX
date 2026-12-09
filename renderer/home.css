@@ -93,48 +93,54 @@ html:not([data-window-kind=quick],[data-window-kind=mini]) #canvas .compose-area
 :root:not([data-history-enabled=false]) .compose-context:has(> :not([hidden])) {
   display: flex;
   align-items: center;
-  gap: 3px;
-  margin-inline: 12px;
-  padding: 2px 5px;
+  gap: 4px;
+  margin-inline: 10px;
+  padding: 0 5px 1px;
   border: 1px solid var(--compose-line);
   border-bottom: 0;
-  border-radius: 12px 12px 0 0;
-  background: var(--work-context);
+  border-radius: 9px 9px 0 0;
+  background: color-mix(in srgb, var(--work-context) 72%, var(--paper));
 }
 .compose-context-group {display: inline-flex; align-items: center; min-width: 0}
-.compose-context-project {flex: 0 0 auto; max-width: 39%}
+.compose-context-project {flex: 0 0 auto; max-width: 37%}
 .compose-context-folder {flex: 0 1 auto}
 .compose-context-group:has(.compose-context-clear:not([hidden])) {
-  background: var(--work-selected);
-  border-radius: var(--control-radius);
+  background: color-mix(in srgb, var(--work-selected) 72%, transparent);
+  border-radius: 6px;
 }
-.compose-context-group > .compose-context-clear {flex: none; justify-content: center; width: 28px; padding: 0}
+.compose-context-group > .compose-context-clear {flex: none; justify-content: center; width: 24px; padding: 0}
 .compose-context-clear i {
-  width: 15px; height: 15px; border-radius: 50%;
+  width: 14px; height: 14px; border-radius: 50%;
   background: var(--work-pressed);
 }
 .compose-context-clear:not([hidden]) + .compose-context-action {padding-inline-start: 2px; color: var(--ink)}
 .compose-context-clear:not([hidden]) + .compose-context-action i {display: none}
-#pickProjectContext {flex: 0 1 auto; max-width: 35%; margin-inline-start: auto}
+#pickProjectContext {flex: 0 0 auto; max-width: 25%; margin-inline-start: auto}
 .compose-context-action {
   display: inline-flex;
   align-items: center;
   min-width: 0;
   max-width: 100%;
-  min-height: 28px;
-  gap: 6px;
-  padding: 3px 7px;
-  border-radius: var(--control-radius);
+  min-height: 24px;
+  gap: 5px;
+  padding: 1px 5px;
+  border-radius: 6px;
   color: var(--muted);
-  font-size: var(--type-control);
+  font-size: var(--type-caption);
+  line-height: 1.25;
 }
 .compose-context-action:enabled:hover {background: var(--work-hover); color: var(--ink)}
 .compose-context-action:enabled:active {background: var(--work-pressed)}
 .compose-context-action:disabled {color: var(--work-disabled-text); opacity: 1}
 .compose-context-action i {flex: none}
-.compose-context-action svg {--icon-size: 14px}
-.compose-context-clear svg {--icon-size: 12px}
+.compose-context-action svg {--icon-size: 13px}
+.compose-context-clear svg {--icon-size: 11px}
 .compose-context-action span {min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap}
+#folderScope {flex: none; color: var(--muted); font-size: .84em}
+#pickFolder:disabled #folderScope {color: inherit}
+@container (max-width: 440px) {
+  #folderScope {display: none}
+}
 .composer-project-options {display: grid; gap: 2px; max-height: min(45vh, 290px); overflow-y: auto; margin-block-end: 8px}
 .composer-project-options .dialog-option {display: flex; align-items: center; gap: 7px; overflow-wrap: anywhere}
 .composer-project-options .dialog-option svg {flex: none}

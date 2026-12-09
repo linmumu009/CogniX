@@ -44,7 +44,7 @@ function renderProjectContext(chat) {
   control.hidden = !api || (!chat.projectId && !(memoryPermitted(chat) && state.projectCatalog?.personalMemory) && !count);
   const target = provider(chat.harness).name;
   const selection = count ? uiText('已选 {count} 项','{count} selected').replace('{count}',count) : uiText('未选择','None selected');
-  control.firstElementChild.textContent = uiText('本轮上下文','Turn context') + ' · ' + selection;
+  control.firstElementChild.textContent = uiText('本轮上下文','Turn context') + (count ? ' · ' + count : '');
   control.title = uiText('发给 {agent} 的本轮上下文','Turn context for {agent}').replace('{agent}',target) + ' · ' + selection;
   control.setAttribute('aria-label',control.title);
 }

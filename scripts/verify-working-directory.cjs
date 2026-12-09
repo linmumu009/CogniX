@@ -14,7 +14,9 @@ const output = process.env.COGNIX_WORKING_DIRECTORY_OUTPUT || path.join(root,'bu
 const before = process.argv.includes('--before');
 const beforeRoadmap = process.argv.includes('--before-roadmap');
 const clearFolder = process.argv.includes('--clear-folder');
-const phase = before || beforeRoadmap ? 'before' : 'after';
+const beforeCompact = process.argv.includes('--before-compact-strip');
+const compactStrip = beforeCompact || process.argv.includes('--compact-strip');
+const phase = before || beforeRoadmap || beforeCompact ? 'before' : 'after';
 const wait = {timeout:20000};
 
 async function installHarness(profile,log,release) {
@@ -29,13 +31,14 @@ async function installHarness(profile,log,release) {
     const fs = require('node:fs');
     const args = process.argv.slice(2);
     if (args.includes('--version')) {console.log('codex-cli 0.26.0');return;}
+    const sessionId = args[1] === 'resume' ? args.at(-2) : 'fixture-session';
     let prompt = '';
     process.stdin.setEncoding('utf8').on('data',chunk => {prompt += chunk;}).on('end',() => {
       fs.appendFileSync(log,JSON.stringify({cwd:process.cwd(),args,prompt})+'\n');
       const waiting = setInterval(() => {
         if (!fs.existsSync(release)) return;
         clearInterval(waiting);
-        console.log(JSON.stringify({type:'thread.started',thread_id:'fixture-session'}));
+        console.log(JSON.stringify({type:'thread.started',thread_id:sessionId}));
         console.log(JSON.stringify({type:'item.completed',item:{type:'agent_message',text:'已核对工作目录。'}}));
       },30);
     });
@@ -52,7 +55,7 @@ function transcript(scene,projectId) {
       sessionId:'historical-session',text:'### 发布验收记录\n\n核对本轮工作目录、交付文件和运行结果。将更换目录前的问答保留在原会话中。'});
   }
   return {scene,projectId,id:`${scene}-history`,title:'有消息的 '+scene+' 对话',headId:parentId,messages,
-    draft:'',harness:'codex',updated:Date.now()};
+    draft:'',harness:'codex',providerId:'',providerRevision:'',model:'',updated:Date.now()};
 }
 
 async function verify() {
@@ -146,6 +149,10 @@ async function verify() {
       render();
       return result.projects[0].id;
     });
+    if (compactStrip) {
+      await verifyCompactStrip();
+      return;
+    }
     if (!before && !beforeRoadmap && !process.argv.includes('--project-detach')) {
       await prompt.fill('先写草稿，再选项目。');
       const draftId = await page.evaluate(() => selected().id);
@@ -344,6 +351,93 @@ async function verify() {
     await fs.writeFile(path.join(output,'layout.json'),JSON.stringify(dimensions,null,2)+'\n');
     assert.deepEqual(errors,[]);
     console.log('PASS: Chat, Work and Codex blank and active conversations; working-folder defaults, select, switch and cancel; keyboard and focus; approved native picker arguments; project and side-chat isolation; branch starts a fresh CLI in the chosen directory; active run locks the control; long names at 130% fit above the docked composer.');
+
+    async function verifyCompactStrip() {
+      const strip = page.locator('.compose-context');
+      const scope = page.locator('#folderScope');
+      const clear = page.locator('#clearComposerFolder');
+      await prompt.blur();
+      await shot('strip-home');
+      await page.locator('#composerProject').press('Enter');
+      await modal.getByRole('button',{name:'发布验收项目',exact:true}).press('Enter');
+      await expect(page.locator('#folderName')).toHaveText(path.basename(projectFolder));
+      await expect(clear).toBeHidden();
+      if (!beforeCompact) await expect(scope).toHaveText('项目默认');
+      await prompt.blur();
+      await shot('strip-project-default');
+
+      await seed('codex',projectId,projectFolder);
+      await prompt.fill('使用单独目录验证发布草稿。');
+      await page.locator('#fileInput').setInputFiles({name:'发布草稿.txt',mimeType:'text/plain',buffer:Buffer.from('用于校验草稿随目录保留。')});
+      await expect(page.locator('#attachments .draft-material')).toHaveCount(1);
+      await chooseDirectory(otherFolder,'Enter',projectFolder);
+      await expect(modal).toContainText('原对话保留目录、消息和原生会话');
+      await button('只带草稿').click();
+      await expect(page.locator('#folderName')).toHaveText(path.basename(otherFolder));
+      await expect(prompt).toHaveValue('使用单独目录验证发布草稿。');
+      await expect(page.locator('#attachments .draft-material')).toContainText('发布草稿.txt');
+      await expect(clear).toBeEnabled(wait);
+      if (!beforeCompact) await expect(scope).toHaveText('临时目录');
+
+      await win.evaluate(window => window.setMinimumSize(400,400));
+      await resize(650,580);
+      await page.evaluate(() => window.cognix.desktop.update({theme:'dark',fontSize:'extra-large'}));
+      await expect(page.locator('html')).toHaveAttribute('data-color-theme','dark');
+      await expect.poll(() => win.evaluate(window => window.webContents.getZoomFactor())).toBe(1.3);
+      await prompt.blur();
+      await shot('strip-temporary-narrow');
+      const measures = await strip.evaluate(row => {
+        const bounds = row.getBoundingClientRect();
+        const form = document.getElementById('composer').getBoundingClientRect();
+        const canvas = document.getElementById('canvas').getBoundingClientRect();
+        const clear = document.getElementById('clearComposerFolder').getBoundingClientRect();
+        const folder = document.getElementById('pickFolder').getBoundingClientRect();
+        return {height:bounds.height,bottom:canvas.bottom-form.bottom,attached:Math.abs(bounds.bottom-form.top),
+          oneRow:[...row.querySelectorAll('button:not([hidden])')].every(el => {
+            const button = el.getBoundingClientRect();
+            return button.top >= bounds.top && button.bottom <= bounds.bottom && button.right <= bounds.right+1;
+          }), clearBesideName:clear.right <= folder.left+1 || folder.right <= clear.left+1};
+      });
+      await fs.writeFile(path.join(output,phase+'-strip-layout.json'),JSON.stringify(measures,null,2)+'\n');
+      if (!beforeCompact) {
+        assert.ok(measures.height <= 29 && measures.attached <= 1 && measures.bottom >= 14 && measures.bottom <= 18 &&
+          measures.oneRow && measures.clearBesideName,JSON.stringify(measures));
+        await clear.press('Enter');
+        await expect(page.locator('#folderName')).toHaveText(path.basename(projectFolder));
+        await expect(scope).toHaveText('项目默认');
+        await expect(clear).toBeHidden();
+        await expect(prompt).toHaveValue('使用单独目录验证发布草稿。');
+        await expect(page.locator('#attachments .draft-material')).toContainText('发布草稿.txt');
+        const original = await page.evaluate(() => {
+          const chat = state.chats.find(row => row.id === 'codex-history');
+          return {cwd:chat.cwd,session:chat.messages.at(-1).sessionId,project:projectFor(selected()).directory};
+        });
+        assert.deepEqual(original,{cwd:projectFolder,session:'historical-session',project:projectFolder});
+
+        await page.keyboard.press('Control+Shift+O');
+        await expect(prompt).toHaveValue('');
+        const draftId = await page.evaluate(() => selected().id);
+        await chooseDirectory(otherFolder,'Enter',projectFolder);
+        await expect(scope).toHaveText('临时目录');
+        await page.keyboard.press('Control+Shift+O');
+        await expect(page.locator('#folderName')).toHaveText(path.basename(projectFolder));
+        assert.notEqual(await page.evaluate(() => selected().id),draftId);
+
+        await page.evaluate(() => openChat('codex-history'));
+        await expect(prompt).toHaveValue('使用单独目录验证发布草稿。');
+        await expect(page.locator('#attachments .draft-material')).toContainText('发布草稿.txt');
+        await expect(folder).toHaveAttribute('title',projectFolder);
+        await fs.writeFile(release,'finish');
+        await prompt.press('Enter');
+        await expect.poll(() => fs.readFile(log,'utf8').then(raw => raw.trim(),() => ''),wait).toBeTruthy();
+        const resumed = JSON.parse((await fs.readFile(log,'utf8')).trim());
+        assert.equal(resumed.cwd,projectFolder);
+        assert.ok(resumed.args.includes('resume') && resumed.args.includes('historical-session'),JSON.stringify(resumed.args));
+        await expect(page.locator('#messages .assistant .message-content').last()).toHaveText('已核对工作目录。',wait);
+      }
+      assert.deepEqual(errors,[]);
+      console.log('PASS: compact composer strip, explicit temporary folder and project default, retained draft and attachment.');
+    }
 
     async function verifyClearFolder() {
       const manualFolder = path.join(profile,'manual','workspace');

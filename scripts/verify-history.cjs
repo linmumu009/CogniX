@@ -42,7 +42,7 @@ async function verify() {
   const errors = [];
   let app, win;
   const button = name => win.getByRole('button',{name,exact:true});
-  const filter = () => win.locator('#historyFilter');
+  const filters = () => win.locator('#historySettings');
   const row = title => win.locator('#sessions .session-row').filter({has:win.getByRole('button',{name:title,exact:true})});
   const opener = title => row(title).locator('.session-open');
   const saved = async () => JSON.parse(await fs.readFile(filename,'utf8'));
@@ -72,8 +72,13 @@ async function verify() {
     await expect(win.locator('#sessions .session-row[data-project-id='+JSON.stringify(project)+'] .session-title')).toHaveText(expected);
   }
   async function options(label,value) {
-    await button('筛选与排序').click();
+    await filters().click();
     await win.getByRole('combobox',{name:label,exact:true}).selectOption({label:value});
+    await button('应用').click();
+  }
+  async function range(value) {
+    await filters().click();
+    await win.locator('#historyFilter').selectOption(value);
     await button('应用').click();
   }
   async function search(text) {
@@ -127,17 +132,17 @@ async function verify() {
     await titles([notesTitle,projectTitle,legacyTitle]);
     await manage(legacyTitle,'置顶对话');
     await titles([legacyTitle,notesTitle,projectTitle]);
-    await filter().selectOption('pinned'); await titles([legacyTitle]);
-    await filter().selectOption('recent');
+    await range('pinned'); await titles([legacyTitle]);
+    await range('recent');
     await options('历史排序','最早更新'); await titles([legacyTitle,projectTitle,notesTitle]);
     await options('历史排序','按标题'); await titles([legacyTitle,notesTitle,projectTitle]);
     await options('历史排序','最近更新');
     await manage(notesTitle,'标为未读');
-    await filter().selectOption('unread'); await titles([notesTitle]);
+    await range('unread'); await titles([notesTitle]);
     await opener(notesTitle).click();
     await expect(win.locator('#pageTitle')).toHaveText(notesTitle);
-    await filter().selectOption('unread'); await titles([]);
-    await filter().selectOption('recent');
+    await range('unread'); await titles([]);
+    await range('recent');
 
     await manage(legacyTitle,'移动到分组…');
     await win.locator('#workspaceSubmenu').getByRole('menuitem',{name:'新建分组…',exact:true}).click();
@@ -153,8 +158,8 @@ async function verify() {
     await titles([projectTitle]);
     await expect(win.locator('#message-a-new')).toContainText(newText);
     await manage(projectTitle,'归档对话');
-    await filter().selectOption('recent'); await titles([]);
-    await filter().selectOption('archived'); await titles([projectTitle]);
+    await range('recent'); await titles([]);
+    await range('archived'); await titles([projectTitle]);
     await restart();
 
     let matches = await search(shared);
@@ -177,7 +182,7 @@ async function verify() {
     await expect(win.locator('#pageTitle')).toHaveText(projectTitle);
     await expect(win.locator('#message-a-old')).toContainText('第二处');
     await expect(win.locator('#message-a-new')).toHaveCount(0);
-    await filter().selectOption('archived'); await titles([projectTitle]);
+    await range('archived'); await titles([projectTitle]);
 
     // Verify the actual visual occurrence, including two matches in the same
     // Markdown reply. Use the narrower supported desktop window for this path.
@@ -208,10 +213,10 @@ async function verify() {
     await matches.filter({hasText:'其他版本'}).last().click();
     await hit('a-old',oldText.lastIndexOf(term),'3 / 3');
     await button('关闭聊天查找').click();
-    await expect(filter()).toBeInViewport();
-    await filter().selectOption('archived');
+    await expect(filters()).toBeInViewport();
+    await range('archived');
     await manage(projectTitle,'恢复对话');
-    await filter().selectOption('recent'); await titles([projectTitle]);
+    await range('recent'); await titles([projectTitle]);
     await restart();
     matches = await search(projectTitle); await expect(matches).toHaveCount(1);
     await expect(matches).not.toContainText('已归档');
@@ -229,7 +234,7 @@ async function verify() {
     await expect(win.locator('#modal')).toHaveJSProperty('open',false);
     // Continue the older answer from an archive, with its sibling still saved.
     await manage(projectTitle,'归档对话');
-    await filter().selectOption('archived'); await opener(projectTitle).click();
+    await range('archived'); await opener(projectTitle).click();
     await expect(win.locator('#restoreChat')).toBeVisible();
     await expect(win.locator('#message-a-old')).toBeVisible();
     const followup = '请回复本次进展';
@@ -237,22 +242,22 @@ async function verify() {
     await button('发送消息').click();
     await expect(button('停止生成')).toBeVisible();
     await expect(win.locator('#restoreChat')).toBeHidden();
-    await expect(filter()).toHaveValue('recent');
+    await expect(win.locator('#historyRangeFilter')).toHaveCount(0);
     await titles([projectTitle]);
     await win.locator('#newChat').click();
     await fs.writeFile(gate,'complete');
-    await filter().selectOption('unread');
+    await range('unread');
     await expect(opener(projectTitle)).toBeVisible({timeout:20000});
     await expect(row(projectTitle).locator('.session-unread')).toBeVisible();
     await expect.poll(async () => (await snapshot()).chats.find(chat=>chat.id==='versions').unread).toBe(true);
     await restart();
-    await filter().selectOption('unread');
+    await range('unread');
     await expect(row(projectTitle).locator('.session-unread')).toBeVisible();
     await opener(projectTitle).click();
     await expect(win.locator('.message.assistant').last()).toContainText('后台回复已经完成。');
-    await filter().selectOption('unread'); await titles([]);
-    await filter().selectOption('archived'); await titles([]);
-    await filter().selectOption('recent'); await titles([projectTitle]);
+    await range('unread'); await titles([]);
+    await range('archived'); await titles([]);
+    await range('recent'); await titles([projectTitle]);
     await restart();
     await expect(win.locator('#pageTitle')).toHaveText(projectTitle);
     await expect(win.locator('#message-a-old')).toContainText('第二处');
@@ -273,7 +278,7 @@ async function verify() {
 
     matches = await search(legacyTitle); await matches.click();
     await expect(win.locator('#pageTitle')).toHaveText(legacyTitle);
-    await filter().selectOption('recent');
+    await range('recent');
 
     await manage(notesTitle,'重命名…');
     const renamed = 'M 整理完毕';

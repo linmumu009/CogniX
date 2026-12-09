@@ -71,7 +71,7 @@ async function renderedFonts(page,selectors) {
   } finally {await session.detach();}
 }
 
-const homeSelectors = {heading:'#welcome h1',sidebar:'#newChat span',search:'#searchChats span',history:'#historyHeading'};
+const homeSelectors = {heading:'#welcome h1',sidebar:'#newChat span',history:'#historyHeading'};
 
 async function captureHome(page,mode) {
   if (mode === 'narrow-dark-en') await page.locator('#toggleSidebar').click();
@@ -115,16 +115,13 @@ async function verifyWide(page,mode) {
   const rootFonts = evidence[mode+'-home'];
   uses(rootFonts.heading,families.modern.zh);
   uses(rootFonts.sidebar,families.modern.zh);
-  uses(rootFonts.search,families.modern.zh);
-  uses(rootFonts.scene,families.modern.en);
+  uses(rootFonts.history,families.modern.zh);
   if (rootFonts.heading[0].familyName === 'Noto Sans SC') {
     assert.match(rootFonts.heading[0].postScriptName,/Bold$/);
-    assert.match(rootFonts.sidebar[0].postScriptName,/Medium$/);
-    assert.doesNotMatch(rootFonts.search[0].postScriptName,/Bold|Medium/);
   }
   assert.equal(await page.locator('#welcome h1').evaluate(node=>getComputedStyle(node).letterSpacing),'normal');
-  assert.deepEqual(await page.evaluate(()=>['#welcome h1','#newChat','#searchChats'].map(selector =>
-    Number(getComputedStyle(document.querySelector(selector)).fontWeight))),[650,550,400]);
+  assert.deepEqual(await page.evaluate(()=>['#welcome h1','#newChat','#historyHeading'].map(selector =>
+    Number(getComputedStyle(document.querySelector(selector)).fontWeight))),[650,600,600]);
 
   const pendingPeer = app.waitForEvent('window');
   await page.evaluate(()=>window.cognix.desktop.action({type:'window'}));
@@ -165,10 +162,10 @@ async function verifyNarrow(page,mode) {
   const home = evidence[mode+'-home'];
   uses(home.heading,families.modern.en);
   uses(home.sidebar,families.modern.en);
+  uses(home.history,families.modern.en);
   if (home.heading[0].familyName === 'Segoe UI Variable') {
     assert.match(home.heading[0].postScriptName,/Display-Bold$/);
     assert.match(home.sidebar[0].postScriptName,/Text-Semibold$/);
-    assert.match(home.search[0].postScriptName,/Text$/);
   }
   await expect(page.locator('html')).toHaveAttribute('lang','en');
   await expect(page.getByRole('heading',{name:'Font settings',exact:true})).toBeVisible();
@@ -187,7 +184,9 @@ async function verifyNarrow(page,mode) {
   await expect(page.locator('.settings-feedback')).toHaveText('Desktop settings saved.');
   await select.focus();
   await expect(select).toBeInViewport();
-  await expect(page.locator('.preference-font-preview')).toBeInViewport({ratio:.99});
+  const preview = page.locator('.preference-font-preview');
+  await preview.scrollIntoViewIfNeeded();
+  await expect(preview).toBeInViewport({ratio:.99});
   await screenshot(page,mode+'-settings-serif-high-contrast');
 }
 

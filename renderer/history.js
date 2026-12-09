@@ -96,28 +96,32 @@
     openModal(uiText('筛选与排序'), body => {
       const form = element('form','history-form');
       const scope = projectScopeControl(projectFilter,{sidebar:true});
-      const group = selectable(uiText('历史分组'), [], 'all');
-      function updateGroups() {
+      const range = selectable('历史范围',ranges,'recent'); range.id='historyFilter';
+      const group = selectable('历史分组', [], 'all');
+      function updateScope() {
         const scopeId = scope.value() === undefined ? chat.projectId : scope.value();
         const view = viewFor(scopeId), groups = groupNames(scopedChats(state.chats,scopeId));
+        range.value = view.range;
         group.replaceChildren(new Option(uiText('全部分组'),'all'),new Option(uiText('未分组'),'none'),
           ...groups.map(name => new Option(name,'group:'+name)));
         group.value = view.group === null ? 'all' : view.group === '' ? 'none' : 'group:'+view.group;
       }
-      scope.select.addEventListener('change',updateGroups);
-      updateGroups();
-      const sort = selectable(uiText('历史排序'),orders,state.historySort || 'recent');
+      scope.select.addEventListener('change',updateScope);
+      updateScope();
+      const sort = selectable('历史排序',orders,state.historySort || 'recent');
+      const rangeLabel = element('label','history-field',uiText('历史范围')); rangeLabel.append(range);
       const scopeLabel = element('label','history-field',uiText('项目范围','Project scope')); scopeLabel.append(scope.select);
       const groupLabel = element('label','history-field',uiText('分组')); groupLabel.append(group);
       const sortLabel = element('label','history-field',uiText('排序')); sortLabel.append(sort);
       const actions = element('div','dialog-actions');
       const apply = element('button','dialog-btn primary',uiText('应用')); apply.type='submit';
       actions.append(button(uiText('取消'),'dialog-btn',closeModal),apply);
-      form.append(scopeLabel,groupLabel,sortLabel,actions); body.append(form);
+      form.append(scopeLabel,rangeLabel,groupLabel,sortLabel,actions); body.append(form);
       form.onsubmit = event => {
         event.preventDefault();
         projectFilter = scope.value();
         const view = viewFor(projectFilter === undefined ? chat.projectId : projectFilter);
+        view.range = range.value;
         view.group = group.value === 'all' ? null : group.value === 'none' ? '' : group.value.slice(6);
         const changedOrder = state.historySort !== sort.value;
         state.historySort = sort.value;
@@ -125,49 +129,47 @@
         if (changedOrder) save(true);
       };
     });
-    $('modalBody').querySelector('select')?.focus();
   }
 
   function updateToolbar(view) {
-    let toolbar = $('historyTools');
-    if (toolbar && toolbar.lang !== CognixI18n.language) {toolbar.remove();toolbar=null;}
-    if (!toolbar) {
-      toolbar = element('div','history-tools'); toolbar.id='historyTools';
-      toolbar.lang = CognixI18n.language;
-      const filter = selectable(uiText('历史范围'),ranges,'recent'); filter.id='historyFilter';
-      filter.onchange = () => {
-        viewFor(filteredProject(selected())).range = filter.value;
-        renderSidebar();
-      };
-      const settings = iconButton('sliders',uiText('筛选与排序'),'history-settings',filterDialog);
-      settings.setAttribute('aria-haspopup','dialog');
-      const clear = button('','history-group-filter',() => {
-        viewFor(filteredProject(selected())).group=null; renderSidebar(); settings.focus();
+    const filters = $('historyFilters'), settings = $('historySettings'), search = $('searchChats');
+    const searchLabel = uiText('搜索对话');
+    const shortcut = navigator.platform.toLowerCase().includes('mac') ? '⌘ K' : 'Ctrl+K';
+    search.setAttribute('aria-label',searchLabel);
+    search.title = searchLabel+' ('+shortcut+')';
+    settings.title = uiText('筛选与排序');
+    settings.setAttribute('aria-label',settings.title);
+    settings.onclick = filterDialog;
+    const active = [];
+    function chip(id,name,label,reset) {
+      const control = button('','history-filter-chip',() => {
+        reset(); renderSidebar(); settings.focus({preventScroll:true});
       });
-      clear.id='historyGroupFilter';
-      const clearProject = button('','history-group-filter',() => {
-        projectFilter = undefined; renderSidebar(); settings.focus();
-      });
-      clearProject.id = 'historyProjectFilter';
-      toolbar.append(filter,settings,clear,clearProject);
-      $('historyHeading').after(toolbar);
+      control.id = id; control.title = label;
+      control.setAttribute('aria-label',label);
+      const remove = element('span','history-filter-remove','×'); remove.setAttribute('aria-hidden','true');
+      control.append(element('span','history-filter-name',name),remove);
+      active.push(control);
     }
-    $('historyFilter').value = view.range;
-    const clear = $('historyGroupFilter');
-    clear.hidden = view.group === null;
-    if (!clear.hidden) {
+    if (view.range !== 'recent') {
+      const name = uiText(ranges.find(([id]) => id === view.range)[1]);
+      chip('historyRangeFilter',name,uiText('清除历史范围：{name}','Clear history filter: {name}',{name}),() => {view.range='recent';});
+    }
+    if (projectFilter !== undefined) {
+      const name = projectFilter === null ? uiText('普通对话') : projectFor({projectId:projectFilter}).name;
+      chip('historyProjectFilter',name,uiText('清除项目筛选：{name}','Clear project filter: {name}',{name}),() => {projectFilter=undefined;});
+    }
+    if (view.group !== null) {
       const name = view.group || uiText('未分组');
-      clear.textContent = name + ' ×'; clear.title = '清除分组筛选：'+name;
-      clear.setAttribute('aria-label',clear.title);
+      chip('historyGroupFilter',name,uiText('清除分组筛选：{name}','Clear group filter: {name}',{name}),() => {view.group=null;});
     }
-    const clearProject = $('historyProjectFilter');
-    clearProject.hidden = projectFilter === undefined;
-    if (!clearProject.hidden) {
-      const name = projectFilter === null ? uiText('普通对话') : projectFor({projectId:projectFilter})?.name;
-      clearProject.textContent = name+' ×';
-      clearProject.title = uiText('清除项目筛选：{name}','Clear project filter: {name}',{name});
-      clearProject.setAttribute('aria-label',clearProject.title);
+    if (active.length !== filters.childElementCount || active.some((chip,index) => !chip.isEqualNode(filters.children[index]))) {
+      const focus = filters.contains(document.activeElement) ? document.activeElement.id : null;
+      filters.replaceChildren(...active);
+      if (focus) ($(focus) || settings).focus({preventScroll:true});
     }
+    filters.hidden = !active.length;
+    settings.toggleAttribute('data-filtered',active.length > 0);
   }
 
   const projectPreviewSize = 5;
@@ -210,7 +212,7 @@
   function selectedControl() {
     const chat = selected();
     return findKey('chat:'+chat?.id)?.querySelector('.session-open') ||
-      findKey(projectKey(chat?.projectId)) || $('historyFilter');
+      findKey(projectKey(chat?.projectId)) || $('historySettings');
   }
 
   function rememberPosition() {
@@ -286,11 +288,11 @@
     const labels = [];
     const running = CognixConversationTurn.activeReply(chat);
     const head = running || chat.messages.findLast(m => m.id === chat.headId && m.role === 'assistant');
-    const state = CognixConversationTurn.status(head);
-    const waiting = state === 'waiting';
+    const runState = CognixConversationTurn.status(head);
+    const waiting = runState === 'waiting';
     const canRestore = !running && chat.messages.some(CognixConversationTurn.recoverable);
-    if (state) {
-      row.dataset.runState = state;
+    if (runState) {
+      row.dataset.runState = runState;
       const label = waiting ? CognixTasks.pendingLabel(CognixTasks.waiting(head).length) : CognixTasks.status(head);
       if (waiting) copy.append(element('small','session-task',label));
       labels.push(label);
@@ -315,6 +317,7 @@
     menu.removeAttribute('title');
     menu.dataset.surfaceHint = uiText('对话操作','Chat actions');
     menu.setAttribute('aria-haspopup','menu');
+    menu.setAttribute('aria-expanded','false');
     row.oncontextmenu = event => {
       event.preventDefault();
       showActions(live(),open,event.button === 2 ? {x:event.clientX,y:event.clientY} : undefined);
@@ -339,12 +342,12 @@
       for (const target of $('sessions').querySelectorAll('[data-drop-ready]')) target.removeAttribute('data-drop-ready');
       renderSidebar();
     };
-    if (running || chat.unread || canRestore || state === 'error' || state === 'cancelled') {
+    if (running || chat.unread || canRestore || runState === 'error' || runState === 'cancelled') {
       const indicator = element('span','session-indicator');
       indicator.setAttribute('aria-hidden','true');
-      const symbol = waiting || state === 'error' ? 'alert' : canRestore ? 'edit' : state === 'cancelled' ? 'stop' : null;
+      const symbol = waiting || runState === 'error' ? 'alert' : canRestore ? 'edit' : runState === 'cancelled' ? 'stop' : null;
       indicator.dataset.status = waiting ? 'waiting' : running ? 'running' : canRestore ? 'restore' :
-        state === 'error' || state === 'cancelled' ? state : 'unread';
+        runState === 'error' || runState === 'cancelled' ? runState : 'unread';
       indicator.append(symbol ? CognixIcon(symbol) : element('span',running ? 'session-spinner' : 'session-unread'));
       open.append(indicator);
     }
@@ -395,6 +398,7 @@
     menu.removeAttribute('title');
     menu.dataset.surfaceHint = uiText('项目操作','Project actions');
     menu.setAttribute('aria-haspopup','menu');
+    menu.setAttribute('aria-expanded','false');
     const start = iconButton('plus',uiText('在「{title}」新建对话','New chat in “{title}”',{title:project.name}),
       'project-history-new',() => newProjectChat(project.id));
     start.removeAttribute('title');
@@ -588,9 +592,6 @@
     if (!pin.body.hidden) {
       for (const project of pinnedProjects) pin.body.append(projectRow(project,chat,sorted(byProject.get(project.id) || [])));
       for (const row of standalonePins) pin.body.append(threadRow(row,chat));
-      if (!pinnedProjects.length && !standalonePins.length) {
-        pin.body.append(element('p','history-placeholder',uiText('暂无置顶项目或对话。','No pinned projects or chats.')));
-      }
     }
     fragment.append(pin.section);
 
@@ -605,8 +606,6 @@
       for (const project of otherProjects) {
         projects.body.append(projectRow(project,chat,sorted(byProject.get(project.id) || []).filter(row => !row.pinned)));
       }
-      if (!otherProjects.length) projects.body.append(element('p','history-placeholder',
-        catalog.length ? uiText('项目均已置顶。','All projects are pinned.') : uiText('暂无项目。','No projects yet.')));
     }
     fragment.append(projects.section);
 
@@ -655,9 +654,17 @@
         list.append(element('p','history-placeholder',uiText(view.group === null ? empty[view.range] : '这个分组中没有符合条件的对话。')));
       }
     }
+    // Popup state belongs to the live anchor. A state refresh with identical
+    // rows should keep that anchor connected until the user chooses an action.
+    const openMenu = el.querySelector('.session-menu[aria-expanded=true]');
+    const menuKey = (openMenu?.closest('.session-row') || openMenu?.parentElement.querySelector('.history-disclosure'))?.dataset.historyKey;
+    const nextAnchor = menuKey && list.querySelector('[data-history-key="'+CSS.escape(menuKey)+'"]');
+    const nextMenu = nextAnchor && (nextAnchor.matches('.session-row') ? nextAnchor : nextAnchor.parentElement).querySelector('.session-menu');
+    nextMenu?.setAttribute('aria-expanded','true');
     const unchanged = list.children.length === el.children.length &&
       [...list.children].every((node,index) => node.isEqualNode(el.children[index]));
     if (!unchanged) {
+      nextMenu?.setAttribute('aria-expanded','false');
       el.replaceChildren(list);
       restorePosition(position);
       if (focusKey) focusInRow(findKey(focusKey),action);
@@ -723,13 +730,14 @@
   function viewArchived(id) {
     const chat = state.chats.find(item => item.id === id && item.archived);
     if (chat && chat.projectId !== selected().projectId) openChat(chat.id);
-    const view = viewFor(selected().projectId);
+    if (chat && projectFilter !== undefined && projectFilter !== (chat.projectId ?? null)) projectFilter = undefined;
+    const view = viewFor(filteredProject(selected()));
     view.range = 'archived';
     view.group = null;
     renderSidebar();
     const sidebar = $('sidebar');
     if (!sidebar.getClientRects().length) $('toggleSidebar').click();
-    $('historyFilter')?.focus({preventScroll:true});
+    $('historySettings').focus({preventScroll:true});
   }
 
   function archiveChat(chat) {

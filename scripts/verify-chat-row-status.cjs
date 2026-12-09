@@ -156,7 +156,7 @@ async function verify() {
     await savedReply('recent','done');
     await savedUnread('recent',true);
     await expect(row('recent').locator('.session-unread')).toBeVisible();
-    await expect(open('recent')).toHaveAccessibleDescription('未读');
+    await expect(open('recent')).toHaveAccessibleDescription(/未读/);
     await expect(open('project')).toHaveAccessibleDescription('运行中');
     await shot('background-complete');
     if (!before) {
@@ -209,8 +209,8 @@ async function verify() {
     await peer.locator('#send').click();
     await savedReply('recent','cancelled');
     await savedUnread('recent',false);
-    await expect(indicator('recent',peer)).toHaveCount(0);
-    await expect(indicator('recent')).toHaveCount(0);
+    await expect(indicator('recent',peer)).toHaveAttribute('data-status','cancelled');
+    await expect(indicator('recent')).toHaveAttribute('data-status','cancelled');
     await visit('other',peer);
     await expect(open('project')).toHaveAttribute('aria-current','page');
     await expect(indicator('project',peer)).toHaveAttribute('data-status','running',wait);
@@ -232,11 +232,14 @@ async function verify() {
     gateway.release('BACKGROUND');
     await savedReply('recent','error');
     await savedUnread('recent',true);
-    await expect(indicator('recent',peer)).toHaveAttribute('data-status','unread',wait);
-    await expect(indicator('recent')).toHaveAttribute('data-status','unread',wait);
+    await expect(indicator('recent',peer)).toHaveAttribute('data-status','error',wait);
+    await expect(indicator('recent')).toHaveAttribute('data-status','error',wait);
+    await expect(open('recent',peer)).toHaveAccessibleDescription(/未读/);
+    await expect(open('recent')).toHaveAccessibleDescription(/未读/);
     await visit('recent',peer);
     await savedUnread('recent',false);
-    await expect(indicator('recent')).toHaveCount(0);
+    await expect(indicator('recent')).toHaveAttribute('data-status','error');
+    await expect(open('recent')).not.toHaveAccessibleDescription(/未读/);
     const closed = peer.waitForEvent('close',wait);
     await nativeWindow(peer,window => window.close());
     await closed;
@@ -245,18 +248,16 @@ async function verify() {
     await focus(main);
     await send('recent','DENY');
     await visit('other');
-    await expect(row('recent').locator('.session-task')).toHaveText('待处理',wait);
+    await expect(row('recent').locator('.session-task')).toHaveText('1 项待处理',wait);
     await expect(indicator('recent')).toHaveAttribute('data-status','waiting');
-    await expect(open('recent')).toHaveAccessibleDescription('待处理');
+    await expect(open('recent')).toHaveAccessibleDescription('1 项待处理');
     await shot('approval');
     await visit('recent');
-    await main.getByRole('button',{name:'运行记录',exact:true}).last().click();
     assert.equal(await isFocused(main),true,'The approval window is in the foreground');
-    await main.locator('#taskDialog').getByRole('button',{name:'拒绝本次',exact:true}).click();
-    await savedReply('recent','done');
+    await main.locator('#composerApprovalRequests [data-decision=cancel]').click();
+    await savedReply('recent','cancelled');
     assert.equal(await isFocused(main),true,'The approval window is still in the foreground after completion');
     await savedUnread('recent',false);
-    await main.keyboard.press('Escape');
 
     step('selected running row under reduced motion');
     await send('project','ASK');
@@ -278,14 +279,14 @@ async function verify() {
     if (await recentHeading.getAttribute('aria-expanded') === 'false') await recentHeading.click();
     for (const key of ['recent','project']) {
       await expect(open(key)).toBeVisible();
-      await expect(indicator(key)).toHaveCount(0);
+      await expect(indicator(key)).toHaveAttribute('data-status','cancelled');
       await savedUnread(key,false);
     }
     await stopApp();await launch();
     await expect(open('other')).toHaveAttribute('aria-current','page');
     for (const key of ['recent','project']) {
       await expect(open(key)).toBeVisible();
-      await expect(indicator(key)).toHaveCount(0);
+      await expect(indicator(key)).toHaveAttribute('data-status','cancelled');
       await savedUnread(key,false);
     }
     await shot('restarted');

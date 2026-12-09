@@ -215,7 +215,6 @@ body {overflow: hidden}
   font: 10px/1.5 Consolas, monospace;
 }
 #sidebar .history-heading {
-  margin: 15px 8px 5px;
   color: var(--side-text);
   letter-spacing: normal;
   font-weight: 600;
@@ -230,12 +229,10 @@ body {overflow: hidden}
   outline-offset: -1px;
 }
 .session-open {padding: 6px; gap: 7px}
-#sidebar :is(.session-open svg,.session-group,.session-pin,.session-task,.history-placeholder,
-  .history-group-filter,.history-settings) {color: var(--side-text)}
+#sidebar :is(.session-open svg,.session-group,.session-pin,.session-task,.history-placeholder) {color: var(--side-text)}
 #sidebar .session-unread {background: var(--work-brand-ink)}
 :root[data-high-contrast=true] #sidebar .session-unread {background: var(--side-text)}
-#sidebar :is(.session-menu,.history-settings,.history-group-filter):hover {background: var(--work-hover)}
-#sidebar .history-select {border-color: var(--work-sidebar-line)}
+#sidebar .session-menu:hover {background: var(--work-hover)}
 .sidebar-footer {
   border-color: var(--work-sidebar-line);
   padding-top: 7px;
@@ -683,7 +680,6 @@ button.provider-row[aria-pressed=true] {box-shadow: inset 3px 0 var(--teal)}
   .preference-nav-item {width: auto}
 }
 @media (max-height: 680px) {
-  #sidebar .history-heading {margin-top: 9px}
   #sessions {flex-basis: 65px}
 }
 @media (max-height: 470px) {

@@ -1,10 +1,44 @@
-.history-heading { margin-bottom:5px; }
-.history-tools { display:flex; align-items:center; flex-wrap:wrap; gap:4px; margin:0 6px 7px; }
 .history-select { min-width:0; padding:6px 8px; font:inherit; color:var(--ink); border:1px solid var(--line); border-radius:6px; background:var(--surface); }
-.history-tools .history-select { flex:1; background:var(--side); color:var(--side-text); border-color:#497065; font-size:12px; }
-.history-settings { display:grid; place-items:center; width:29px; height:29px; color:#cae1d2; border-radius:6px; }
-.history-settings:hover,.history-group-filter:hover { background:#305348; }
-.history-group-filter { display:block; width:100%; padding:4px 6px; text-align:left; color:#c5d9ca; font-size:12px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.history-header {display:flex; align-items:center; gap:2px; flex:none; min-width:0; margin:10px 3px 3px}
+#sidebar .history-heading {flex:1; min-width:0; margin:0; padding-inline-start:5px; font-size:var(--type-caption); line-height:18px}
+.history-tool {
+  position:relative;
+  display:grid;
+  place-items:center;
+  flex:none;
+  width:30px;
+  height:30px;
+  padding:0;
+  border-radius:var(--control-radius);
+  color:var(--muted);
+}
+.history-tool:hover,.history-filter-chip:hover {background:var(--work-hover); color:var(--side-text)}
+.history-tool[data-filtered] {background:var(--work-selected); color:var(--side-text)}
+.history-tool[data-filtered]::after {
+  position:absolute;
+  inset-block-start:4px;
+  inset-inline-end:4px;
+  width:5px;
+  height:5px;
+  border-radius:50%;
+  background:var(--teal);
+  content:'';
+}
+.history-filters {display:flex; flex:none; flex-wrap:wrap; gap:4px; margin:0 8px 4px}
+.history-filter-chip {
+  display:inline-flex;
+  align-items:center;
+  gap:5px;
+  max-width:100%;
+  padding:3px 7px;
+  border-radius:var(--control-radius);
+  background:var(--work-quiet);
+  color:var(--side-text);
+  font-size:var(--type-caption);
+  text-align:start;
+}
+.history-filter-name {min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+.history-filter-remove {flex:none; color:var(--muted)}
 .history-form { display:grid; gap:10px; }
 .history-field { display:grid; gap:5px; font-size:13px; color:var(--muted); }
 .history-field .modal-input { margin:0; }
@@ -23,22 +57,12 @@
 #sidebar {min-height:0}
 #sidebar .brand {flex:none}
 #sidebar .sidebar-footer {flex:none}
-#sidebar .history-heading {flex:none; margin-block:10px 4px; font-size:var(--type-caption); line-height:18px}
-#sidebar .history-tools {flex:none; flex-wrap:nowrap; position:relative; margin-inline:3px}
-#sidebar .history-tools:has(.history-group-filter:not([hidden])) {flex-wrap:wrap}
-#sidebar .history-tools .history-select {
-  border-color:var(--work-sidebar-line);
-  min-height:28px;
-  padding:3px 6px;
-  line-height:18px;
-}
 #sidebar #sessions {
   flex:1 1 0;
   min-height:62px;
   padding:3px;
   scrollbar-gutter:stable;
 }
-#sidebar .history-settings {flex:none}
 #sidebar .history-placeholder {margin:4px 0 6px; padding-inline:24px 8px; line-height:18px}
 #sidebar .history-group + .history-group {margin-top:10px}
 #sidebar .history-project + .history-project {margin-top:1px}
@@ -51,7 +75,7 @@
 }
 #sidebar .sidebar-tools .nav-action {min-height:29px; gap:5px; padding-inline:5px; font-size:12px}
 #sidebar :is(.new-chat,.nav-action) > i:first-child svg,
-#sidebar :is(.history-settings,.history-add-project,.history-disclosure,.session-open,.session-menu,.project-history-new) svg {
+#sidebar :is(.history-tool,.history-add-project,.history-disclosure,.session-open,.session-menu,.project-history-new) svg {
   width:var(--icon-size);
   height:var(--icon-size);
 }
@@ -202,7 +226,7 @@
   border-bottom:2px solid var(--teal);
   border-radius:2px;
 }
-#sidebar :is(.new-chat,#newChatPresets,.nav-action,.history-select,.history-settings,.history-group-filter,
+#sidebar :is(.new-chat,#newChatPresets,.nav-action,.history-tool,.history-filter-chip,
   .history-disclosure,.history-add-project,.history-more,.session-open,.session-menu,.project-history-new):focus-visible {outline-offset:-2px}
 :root[data-high-contrast=true] #sidebar .history-group > .history-section-heading > button {color:var(--side-text)}
 :root[data-high-contrast=true] #sidebar :is(.session-row.selected,.history-disclosure[data-drop-ready])::before {
@@ -210,6 +234,7 @@
 }
 :root[data-high-contrast=true] #sidebar .history-project-current[aria-expanded=false]::after {background:var(--side-text)}
 @media(max-height:680px) {
+  .history-header {margin-block-start:6px}
   #sidebar .sidebar-tools .nav-action {min-height:25px}
   #sidebar #sessions {flex-basis:120px; min-height:84px}
 }

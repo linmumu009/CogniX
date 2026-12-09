@@ -101,7 +101,7 @@ async function main() {
     await win.locator('#newChat').click();
     await win.locator('#pickHarness').click();
     await win.locator('.provider-row').filter({hasText:'Qwen Code'}).click();
-    await expect(win.locator('#pickProjectContext')).toContainText('未选择');
+    await expect(win.locator('#pickProjectContext')).toHaveAccessibleName(/未选择/);
     await chooseBoth(); await send('second 05',3);
     await win.locator('#pickProjectContext').click();
     await win.getByRole('checkbox',{name:/回答来源/}).check();
@@ -121,6 +121,7 @@ async function main() {
     await btn('查看来源回答').click();
     await expect(win.locator('#answerPreview')).toBeHidden();
     await expect(win.locator('.message.assistant .message-content')).toHaveText('QA_REPLY_1');
+    await expect(win.locator('#messages .message-source-target')).toBeFocused();
     if (replySourceOnly) {
       const calls = (await fs.readFile(log,'utf8')).trim().split('\n').map(JSON.parse);
       assert.match(calls[3].prompt,/QA_REPLY_1/);
@@ -128,9 +129,18 @@ async function main() {
       console.log('PASS: save the reply as a project source, attach it in a new turn, restart and return to the original reply.');
       return;
     }
-    await win.locator('#sessions .selected .session-menu').click();
-    await win.locator('#workspaceMenu').getByRole('menuitem',{name:'移动到项目…',exact:true}).click();
+    const selectedRow = win.locator('#sessions .session-row:has(.session-open[aria-current=page])');
+    await expect(selectedRow).toHaveAttribute('data-project-id',ids.a);
+    const sourceId = await selectedRow.getAttribute('data-chat-id');
+    await selectedRow.locator('.session-menu').click();
+    const move = win.locator('#workspaceMenu').getByRole('menuitem',{name:'移动到项目…',exact:true});
+    await expect(move).toBeVisible();
+    await win.evaluate(() => renderSidebar());
+    await expect(move).toBeVisible();
+    await move.click();
     await win.locator('#modal').getByRole('button',{name:'归档组',exact:true}).click();
+    await expect(win.locator('#sessions .session-row[data-chat-id="'+sourceId+'"][data-project-id="'+ids.b+'"] .session-open'))
+      .toHaveAttribute('aria-current','page');
     await send('first after move',6);
     await btn('重试回复').first().click();
     await expect(win.getByRole('checkbox',{name:/研究组/})).toBeVisible();
@@ -151,6 +161,9 @@ async function main() {
     assert.ok(!calls[5].args.some(s=>s==='resume' || s.includes('session-')));
     assert.deepEqual(errors,[]);
     console.log('PASS: two harnesses, six captured CLI requests, shared material/instructions, project and personal opt-in, answer version recall after restart, distinct working directories, move and retry confirmation.');
+  } catch (error) {
+    if (errors.length) console.error('Renderer errors:',errors);
+    throw error;
   } finally {
     if (app) await app.close().catch(()=>{});
     if (path.dirname(await fs.realpath(profile))===temporaryDirectory && path.basename(profile).startsWith('cognix-section05-')) {

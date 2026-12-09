@@ -64,7 +64,7 @@ function hideNotice(restore = false) {
   clearTimeout(noticeTimer);
   if (restore && panel.contains(document.activeElement)) {
     const original = noticeOwner !== document.body && noticeOwner?.getClientRects().length && !noticeOwner.disabled;
-    const fallback = $('main').inert ? $('historyFilter') : $('prompt');
+    const fallback = $('main').inert ? $('historySettings') : $('prompt');
     (original ? noticeOwner : fallback)?.focus({preventScroll:true});
   }
   panel.hidden = true;
@@ -1673,7 +1673,6 @@ function wire() {
       } else dismissSidebar();
     }
   });
-  if (navigator.platform.toLowerCase().includes('mac')) $('keyHint').textContent='⌘ K';
   api?.onRunEvent(onEvent);
   api?.onFlushState?.(purpose => purpose === 'vault' && $('temporaryDialog')?.open ? false : save(true));
   const catalogRequests = new Map();

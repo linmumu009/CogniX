@@ -57,6 +57,7 @@ async function verify() {
       version:2,selected:'alpha',chats:[
         fixtureChat('alpha','本周工作梳理',200),
         fixtureChat('beta','湖畔巡检的检查单',100,'项目巡检'),
+        ...Array.from({length:8},(_,i) => fixtureChat('filler-'+i,'历史示例 '+(i+1),90-i)),
         fixtureChat('gamma','示例归档清单',50),
       ],
     }));
@@ -139,13 +140,19 @@ async function verify() {
     await page.clock.fastForward(10000);
     await expect(notification).toBeVisible();
     await notification.hover();
-    await page.locator('#historyFilter').focus();
+    const filterButton = page.locator('#historySettings');
+    await filterButton.focus();
     await page.clock.fastForward(10000);
     await expect(notification).toBeVisible();
     await page.mouse.move(10,10);
     await page.clock.fastForward(10000);
     await expect(notification).toBeHidden();
-    await page.locator('#historyFilter').selectOption('archived');
+    async function changeHistoryRange(value) {
+      await filterButton.click();
+      await page.locator('#historyFilter').selectOption(value);
+      await modal.getByRole('button',{name:'应用',exact:true}).click();
+    }
+    await changeHistoryRange('archived');
     await expect(open('gamma')).toBeVisible();
     await open('gamma').focus();
     await page.keyboard.press('Shift+F10');
@@ -153,14 +160,15 @@ async function verify() {
     await expect(page.locator('#notice')).toContainText('已恢复');
     await page.locator('#noticeDismiss').click();
     await expect(notification).toBeHidden();
-    await page.locator('#historyFilter').selectOption('recent');
+    await changeHistoryRange('recent');
     await row('gamma').locator('.session-menu').click();
     await rootMenu.getByRole('menuitem',{name:'归档对话',exact:true}).click();
     await archived.click();
-    await expect(page.locator('#historyFilter')).toHaveValue('archived');
-    await expect(page.locator('#historyFilter')).toBeFocused();
+    await expect(page.locator('#historyRangeFilter')).toHaveText('已归档×');
+    await expect(filterButton).toBeFocused();
     await expect(open('gamma')).toBeVisible();
-    await page.locator('#historyFilter').selectOption('recent');
+    await page.locator('#historyRangeFilter').press('Enter');
+    await expect(filterButton).toBeFocused();
 
     await page.locator('#desktopSettings').click();
     await page.locator('#pref-theme').selectOption('dark');

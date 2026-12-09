@@ -72,7 +72,7 @@ async function verify() {
     if (!baseline) {
       const groups = page.locator('#sessions > .history-group > h3 > .history-disclosure');
       await expect(groups).toHaveText(['置顶','项目','最近']);
-      await expect(page.locator('#history-projects')).toContainText('暂无项目。');
+      await expect(page.locator('#history-projects .history-project')).toHaveCount(0);
       await screenshot('06-empty');
       for (const key of ['pinned','projects','recent']) await group(key).click();
       await expect(page.locator('#sessions > .history-group > .history-section-body:visible')).toHaveCount(0);

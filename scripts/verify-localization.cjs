@@ -57,7 +57,8 @@ async function verify() {
       await expect(page.locator('#prompt')).toHaveValue('取消');
       await expect(page.locator('#send')).toHaveAccessibleName('Send message');
       await expect(page.locator('#openWorkbench')).toHaveAccessibleName('Code workspace');
-      await expect(page.locator('#historyFilter')).toHaveAccessibleName('History filter');
+      await expect(page.locator('#historySettings')).toHaveAccessibleName('Filter and sort');
+      await expect(page.locator('#searchChats')).toHaveAccessibleName('Search chats');
     }
     await main.locator('#closeModal').click();
     const models = await showChatModelList(main);

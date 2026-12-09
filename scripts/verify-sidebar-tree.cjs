@@ -10,7 +10,8 @@ const testRequire = createRequire(path.resolve(process.env.COGNIX_PLAYWRIGHT_ROO
 const {_electron} = testRequire('playwright');
 const {expect} = testRequire('playwright/test');
 const capture = process.argv.includes('--screenshots');
-const output = path.join(root,'build','visual-v03');
+const toolbarBaseline = process.argv.includes('--toolbar-baseline');
+const output = path.join(root,'build',toolbarBaseline || process.argv.includes('--toolbar') ? 'qa-sidebar-toolbar' : 'visual-v03');
 const longProject = '区域工作区 · 查阅湖畔沿线的指南、交通信息与无障碍路线材料';
 
 async function native(app,page,fn,arg) {
@@ -48,7 +49,7 @@ async function verify() {
       args:[...(exe ? [] : [root]),'--user-data-dir='+profile],timeout:30000});
     page = await app.firstWindow();
     page.on('pageerror',error => errors.push(error.message));
-    await expect(page.locator('#historyFilter')).toBeVisible();
+    await expect(page.locator(toolbarBaseline ? '#historyFilter' : '#historySettings')).toBeVisible();
   }
   const row = id => page.locator('.session-row[data-chat-id="'+id+'"]');
   const opener = id => row(id).locator('.session-open');
@@ -89,6 +90,61 @@ async function verify() {
     await launch();
     await resize(1240,880);
     await expect(current()).toHaveText('日程梳理');
+    const prefix = toolbarBaseline ? 'before' : 'after';
+    if (toolbarBaseline || process.argv.includes('--toolbar')) {
+      await shot(app,page,prefix+'-light');
+      await page.evaluate(() => window.cognix.desktop.update({theme:'dark'}));
+      await expect(page.locator('html')).toHaveAttribute('data-color-theme','dark');
+      await shot(app,page,prefix+'-dark');
+      await native(app,page,win => win.setMinimumSize(420,500));
+      await resize(490,620);
+      await expect.poll(() => page.evaluate(() => innerWidth)).toBeLessThanOrEqual(680);
+      await expect(page.locator('#sidebar')).toBeHidden();
+      await page.locator('#toggleSidebar').click();
+      await expect(page.locator('#sidebar')).toBeVisible();
+      await shot(app,page,prefix+'-narrow');
+      if (!toolbarBaseline) {
+        await page.locator('#searchChats').click();
+        await expect(modal().locator('#globalSearchInput')).toBeFocused();
+        await page.keyboard.press('Escape');
+        await expect(page.locator('#searchChats')).toBeFocused();
+        await page.locator('#historySettings').click();
+        await expect(modal().locator('#historyFilter')).toBeInViewport();
+        await page.keyboard.press('Escape');
+        await expect(page.locator('#historySettings')).toBeFocused();
+      }
+      await page.locator('#sidebarShade').click({position:{x:380,y:80}});
+      await resize(1240,880);
+      await page.evaluate(() => window.cognix.desktop.update({theme:'light'}));
+      await expect(page.locator('html')).toHaveAttribute('data-color-theme','light');
+      if (toolbarBaseline) return;
+    }
+    const history = page.locator('.history-header');
+    const settings = history.locator('#historySettings');
+    const search = history.locator('#searchChats');
+    await expect(history.locator('h2')).toHaveText('对话');
+    await expect(history.locator('button')).toHaveCount(2);
+    await expect(page.locator('#historyFilters')).toBeHidden();
+    await expect(page.locator('#extraSidebarTools')).toBeHidden();
+    await expect(page.locator('#sessions > .history-group > h3 .history-disclosure-label')).toHaveText(['置顶','项目','最近']);
+    await expect(page.locator('[data-history-key="add-project"]')).toBeVisible();
+    await search.focus();
+    await page.keyboard.press('Tab');
+    await expect(settings).toBeFocused();
+    await settings.press('Enter');
+    await modal().locator('#historyFilter').selectOption('unread');
+    await modal().getByRole('button',{name:'应用',exact:true}).press('Enter');
+    await expect(page.locator('#historyRangeFilter')).toHaveAccessibleName(/未读/);
+    await expect(settings).toHaveAttribute('data-filtered','');
+    await expect(page.locator('#sessions .session-row')).toHaveCount(1);
+    await shot(app,page,'after-active-filter');
+    await page.locator('#historyRangeFilter').press('Enter');
+    await expect(settings).toBeFocused();
+    await expect(page.locator('#historyFilters')).toBeHidden();
+    await search.press('Enter');
+    await expect(modal().locator('#globalSearchInput')).toBeFocused();
+    await page.keyboard.press('Escape');
+    await expect(search).toBeFocused();
     const project = header('project:'+first);
     const target = header('project:'+second);
     await expect(project).toHaveAttribute('aria-expanded','false');

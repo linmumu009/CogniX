@@ -14,7 +14,9 @@ const baseline = process.argv.includes('--before');
 const transparent = 'rgba(0, 0, 0, 0)';
 const topic = '整理湖畔交通路线';
 const storedTitle = '续聊 · Continue · 续聊 · '+topic;
-const title = '续聊 · '+topic;
+const title = topic;
+const generatedTitle = '续聊 · '+topic;
+const continuationLabel = '由原对话续聊';
 const customTitle = '续聊 · 续聊 · 自定义路线';
 const oldReply = '先核对公交班次，再标出步行连接。';
 const wait = {timeout:30000};
@@ -90,6 +92,48 @@ async function verify() {
     await shot('dark');
     if (baseline) return;
 
+    const frame = page.locator('#workspaceHeader');
+    const activeTab = () => page.locator('#windowTabs [role=tab][aria-selected=true]');
+    const historyButton = row('legacy').locator('.session-open');
+    async function continuationAt(control) {
+      await expect(control).toHaveAccessibleName(title);
+      await expect(control).toHaveAccessibleDescription(new RegExp(continuationLabel));
+      await expect(control).toHaveAttribute('title',new RegExp(continuationLabel));
+      await expect(control.locator('svg.continuation-icon')).toBeVisible();
+    }
+    await expect(frame).toHaveAttribute('data-tabs','single');
+    await continuationAt(historyButton);
+    await expect(historyButton.locator(':scope > svg')).toHaveCount(1);
+    await continuationAt(activeTab());
+    await expect(row('pinned').locator('.continuation-icon')).toHaveCount(0);
+    await page.locator('#newTab').click();
+    await expect(frame).toHaveAttribute('data-tabs','multiple');
+    const blankTab = page.getByRole('tab',{name:'新对话',exact:true});
+    await expect(blankTab.locator('.continuation-icon')).toHaveCount(0);
+    await page.getByRole('tab',{name:title,exact:true}).click();
+    await continuationAt(activeTab());
+    await expect(page.locator('#pageTitle .continuation-icon')).toBeVisible();
+    await shot('dark-multiple');
+
+    await window.evaluate(win => {win.setMinimumSize(440,500);win.setContentSize(505,700);});
+    await expect.poll(() => page.evaluate(() => innerWidth)).toBe(505);
+    await continuationAt(activeTab());
+    await shot('dark-narrow-tabs');
+    await expect(page.locator('#sidebar')).toBeHidden();
+    await page.locator('#toggleSidebar').click();
+    await continuationAt(historyButton);
+    await shot('dark-narrow-sidebar');
+    await page.keyboard.press('Escape');
+    await expect(page.locator('#sidebar')).toBeHidden();
+
+    await window.evaluate(win => win.setContentSize(1240,860));
+    await expect(page.locator('#sidebar')).toBeVisible();
+    await blankTab.click();
+    await page.keyboard.press('Control+w');
+    await expect(frame).toHaveAttribute('data-tabs','single');
+    await continuationAt(activeTab());
+    await hoverAway();
+
     await expect(newChat).toHaveCSS('background-color',transparent);
     await expect(newChatGroup).toHaveCSS('background-color',transparent);
     await expect(presets).toHaveCSS('background-color',transparent);
@@ -119,6 +163,12 @@ async function verify() {
     await expect(result).toHaveCount(1);
     await expect(result.locator('mark')).toHaveText(topic);
     await expect(result.locator('b')).toHaveText(title);
+    await modal().locator('#globalSearchInput').fill('续聊');
+    await expect(result).toHaveCount(1);
+    await expect(result.locator('b')).toHaveText(title);
+    await expect(result.locator('mark')).toHaveCount(0);
+    await modal().locator('#globalSearchInput').fill('续聊 · 整理');
+    await expect(result.locator('mark')).toHaveText('整理');
     await result.click();
     await expect(page.locator('#pageTitle')).toHaveText(title);
     await expect.poll(() => page.evaluate(() => availability.get('codex')?.available),wait).toBe(true);
@@ -139,7 +189,7 @@ async function verify() {
     await commit();
     const saved = await page.evaluate(() => window.cognix.loadState());
     expect(saved.chats.find(c => c.id === 'legacy').title).toBe(storedTitle);
-    for (const id of ids.slice(1)) expect(saved.chats.find(c => c.id === id).title).toBe(title);
+    for (const id of ids.slice(1)) expect(saved.chats.find(c => c.id === id).title).toBe(generatedTitle);
 
     await row(ids.at(-1)).locator('.session-menu').click();
     await page.locator('#workspaceMenu').getByRole('menuitem',{name:'重命名…',exact:true}).click();
@@ -152,6 +202,7 @@ async function verify() {
     await close();
     await open();
     await expect(row(ids.at(-1)).locator('.session-title')).toHaveText(customTitle);
+    await expect(row(ids.at(-1)).locator('.continuation-icon')).toBeVisible();
     const renamed = await search('自定义路线');
     await expect(renamed.locator('b')).toHaveText(customTitle);
     await page.keyboard.press('Escape');

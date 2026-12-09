@@ -278,7 +278,8 @@
       const id = currentId(item), conversation = chat(id);
       const title = !conversation || (!conversation.messages.length && conversation.title === '新对话') ?
         t('新对话','New chat') : displayChatTitle(conversation);
-      return {item,title,draft:Boolean(conversation && (conversation.draft || files(conversation).length || jobsFor(conversation).length))};
+      return {item,title,continued:isContinuationChat(conversation),
+        draft:Boolean(conversation && (conversation.draft || files(conversation).length || jobsFor(conversation).length))};
     });
     $('dockTab').hidden = view.detachedTab?.key !== current;
     const frame = $('workspaceHeader');
@@ -297,21 +298,24 @@
     previousDrawing = signature;
     const focused = document.activeElement?.closest('[role=tab]')?.dataset.key;
     list.replaceChildren();
-    for (const {item,title,draft} of info) {
+    for (const {item,title,continued,draft} of info) {
       const holder = element('div','workspace-tab');
       holder.classList.toggle('chosen',item.key === current);
       const select = button('','tab-trigger',() => pickTab(item.key));
+      if (continued) select.append(chatContinuationIcon());
       select.append(element('span','tab-caption',title));
       select.dataset.key = item.key; select.id = 'cognix-tab-'+item.key;
       select.setAttribute('role','tab'); select.setAttribute('aria-selected',String(item.key === current));
       select.setAttribute('aria-controls','canvas'); select.tabIndex = item.key === current ? 0 : -1;
-      select.title = title;
+      const descriptions = continued ? [chatContinuationLabel()] : [];
+      select.title = [title,...descriptions].join(' · ');
       if (draft) {
-        select.setAttribute('aria-description',t('有未发送的草稿','Has an unsent draft'));
+        descriptions.push(t('有未发送的草稿','Has an unsent draft'));
         const dot = element('span','tab-draft');
         dot.setAttribute('aria-hidden','true');
         select.append(dot);
       }
+      if (descriptions.length) select.setAttribute('aria-description',descriptions.join(' · '));
       dragTab(select,item);
       const close = iconButton('x',t('关闭标签','Close tab')+' · '+title,'tab-close',() => closeTab(item.key));
       if (item.key !== current) close.tabIndex = -1;

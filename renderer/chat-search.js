@@ -21,7 +21,13 @@
     for (const chat of ordered) {
       const title = displayChatTitle(chat);
       if (!query) {yield {chat,title}; continue;}
-      for (const hit of occurrences(title,query)) yield {chat,title,...hit};
+      const indexedTitle = displayChatTitle(chat,{searchable:true});
+      const shownAt = indexedTitle.length-title.length;
+      for (const hit of occurrences(indexedTitle,query)) {
+        const offset = Math.max(0,hit.offset-shownAt);
+        const length = Math.max(0,hit.offset+hit.length-shownAt-offset);
+        yield {chat,title,offset,length};
+      }
       let path;
       for (const message of chat.messages) {
         let number = 0;
@@ -156,7 +162,7 @@
             row.dataset.chatId = chat.id; row.dataset.messageId = message?.id || '';
             if (hit.offset !== undefined) row.dataset.offset = hit.offset;
             const title = element('b','',hit.title);
-            if (!message && query) {title.replaceChildren(); snippet(title,hit.title,hit.offset,hit.length,80);}
+            if (!message && hit.length) {title.replaceChildren(); snippet(title,hit.title,hit.offset,hit.length,80);}
             const summary = element('span','global-search-summary'); summary.append(title);
             if (query) summary.append(element('span','search-match-kind',message ?
               uiText('正文匹配','Message match') : uiText('标题匹配','Title match')));
@@ -171,6 +177,7 @@
               snippet(preview,hit.text,hit.offset,hit.length); row.append(preview);
             }
             const labels = [provider(chat.harness).name];
+            if (isContinuationChat(chat)) labels.push(chatContinuationLabel());
             if (message) {
               labels.push(message.role === 'user' ? uiText('提问') : uiText('回答'));
               if (hit.otherVersion) labels.push(uiText('其他版本'));

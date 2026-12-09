@@ -59,6 +59,12 @@ function iconButton(name, label, cls, action) {
   const b = button('',cls,action); b.append(CognixIcon(name));
   b.title = label; b.setAttribute('aria-label',label); return b;
 }
+function chatContinuationLabel() {return uiText('由原对话续聊','Continued from another chat');}
+function chatContinuationIcon() {
+  const icon = CognixIcon('branch');
+  icon.classList.add('continuation-icon');
+  return icon;
+}
 function hideNotice(restore = false) {
   const panel = $('noticeSurface');
   clearTimeout(noticeTimer);
@@ -657,8 +663,13 @@ function render({followThread = false} = {}) {
   window.CognixWorkspace?.sync(c);
   renderSidebar();
   const displayTitle = !c.messages.length && c.title === '新对话' ? uiText('新对话') : displayChatTitle(c);
-  $('pageTitle').textContent = displayTitle; document.title = displayTitle + ' · CogniX';
-  $('pageTitle').title = displayTitle;
+  const title = $('pageTitle'), continued = isContinuationChat(c);
+  title.replaceChildren(element('span','page-title-text',displayTitle));
+  if (continued) title.prepend(chatContinuationIcon());
+  title.title = continued ? displayTitle+' · '+chatContinuationLabel() : displayTitle;
+  if (continued) title.setAttribute('aria-description',chatContinuationLabel());
+  else title.removeAttribute('aria-description');
+  document.title = displayTitle + ' · CogniX';
   $('archivedChat').hidden = !c.archived;
   $('findInChat').disabled = !c.messages.length;
   renderWorkingDirectory(c);

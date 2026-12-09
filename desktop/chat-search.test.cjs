@@ -46,6 +46,17 @@ test('global search combines project scope with archived status and distinguishe
   assert.deepEqual(find('archived','Q'),[]);
 });
 
+test('a continuation keeps its old search prefix while highlighting only the visible topic', () => {
+  const chat = {id:'old-branch',title:'续聊 · Continue · 整理湖畔交通路线',headId:'a',
+    messages:[{id:'a',parentId:null,inherited:true,text:'先找公交。'}]};
+  const find = query => [...globalHits([chat],query,'all')].map(hit => [hit.title,hit.offset,hit.length]);
+  assert.deepEqual(find('续聊'),[['整理湖畔交通路线',0,0]]);
+  assert.deepEqual(find('续聊 · 整理'),[['整理湖畔交通路线',0,2]]);
+  assert.deepEqual(find('湖畔'),[['整理湖畔交通路线',2,2]]);
+  const [message] = globalHits([chat],'公交','all');
+  assert.equal(message.text.slice(message.offset,message.offset+message.length),'公交');
+});
+
 test('sparse chat hit index locates and recovers exact offsets across messages and checkpoints', () => {
   const messages = [{id:'a',text:'a. '.repeat(1300)},{id:'b',text:'A. A.'}];
   const cache = new WeakMap(), query = 'a.';

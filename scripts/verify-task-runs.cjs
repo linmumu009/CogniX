@@ -45,12 +45,20 @@ async function verify() {
     await choose(key);await win.locator('#prompt').fill('TASKCASE_'+key);
     await win.locator('#send').click();
   };
+  const latestRun = (page=win) => page.locator('.run-activity:not([hidden])').last();
+  const expandRun = async (page=win) => {
+    const activity = latestRun(page);
+    if (await activity.locator('.run-fold').getAttribute('open') === null) {
+      await activity.locator('.run-fold-toggle').press('Enter');
+    }
+    return activity;
+  };
   const detail = async (page=win) => {
-    await page.getByRole('button',{name:'运行记录',exact:true}).last().click();
+    const activity = await expandRun(page);
+    await activity.getByRole('button',{name:'运行记录',exact:true}).click();
     return page.locator('#taskDialog');
   };
   const closed = async (page=win) => {await page.locator('#closeTasks').click();};
-  const latestRun = () => win.locator('.run-activity:not([hidden])').last();
   const requestCard = dialog => dialog.locator('.task-step[data-kind=approval]').last();
   async function size(width,height) {
     const handle=await app.browserWindow(win);
@@ -237,6 +245,7 @@ async function verify() {
     await size(1240,820);
     step('native Codex subagent and completed child result');
     await send('SUB');await expect.poll(()=>count('CHILD'),wait).toBe(1);
+    await expandRun();
     const summary=latestRun().locator('.run-agent-link');
     await expect(summary).toHaveAccessibleName('查看子智能体运行记录 · 1 运行中',wait);
     const identity=summary.locator('.subagent-mark').first();
@@ -270,6 +279,7 @@ async function verify() {
     await shot('05c-subagent-completed');
     step('subagent overflow, failed and stopped statuses in a persisted reply');
     await choose('AGENTS');
+    await expandRun();
     await expect(summary).toHaveAccessibleName('查看子智能体运行记录 · 3 完成 · 1 失败 · 1 停止 · 1 已结束');
     await expect(summary.locator('.subagent-mark')).toHaveCount(4);
     await expect(summary.locator('.run-agent-overflow')).toHaveText('+2');

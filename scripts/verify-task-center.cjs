@@ -189,6 +189,7 @@ async function verifyV17({page,task,schedules,btn,field,viewport,shot,modelCall,
   await btn('打开结果',schedules()).press('Enter');
   await expect(schedules()).toBeHidden();
   await expect(page.locator('#messages')).toContainText('SCHEDULE_FINISHED',wait);
+  await page.locator('#messages .run-fold-toggle').press('Enter');
   await expect(page.locator('#messages').getByRole('button',{name:'运行记录',exact:true})).toBeVisible();
   expect(errors).toEqual([]);
   console.log('PASS: empty inbox, real pending approval, filtered detail return, schedule search and status, preserved edit on save error, next run, pause, and run result.');

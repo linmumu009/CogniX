@@ -128,7 +128,8 @@ async function verify() {
     await expect(resumed.locator('[data-kind=context]')).toHaveCount(0);
     await expect(resumed.locator('[data-kind=time]')).toContainText('完成时间');
     await expect(resumed.locator('time')).toHaveAttribute('datetime',/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z$/);
-    await expect(resumed.locator('.message-label')).toContainText('本地验收 codex');
+    await expect(resumed.locator('.reply-route')).toContainText('本地验收 codex');
+    await resumed.locator('.run-fold-toggle').press('Enter');
     await expect(resumed.getByRole('button',{name:'运行记录',exact:true})).toBeVisible();
     await expect(resumed.getByRole('button',{name:'运行摘要',exact:true})).toBeVisible();
     await page.evaluate(()=>window.cognix.desktop.update({language:'en',theme:'dark'}));

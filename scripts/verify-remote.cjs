@@ -145,7 +145,8 @@ async function verify() {
     assert.equal(workspace.length,1);
     await button(client.win,'保存并打开本机对话').click();
     await expect(client.win.locator('#messages')).toContainText('COGNIX-OK-1',wait);
-    await expect(client.win.locator('#messages .remote-reply-origin')).toHaveText('执行主机 · 自托管验收主机');
+    await client.win.locator('#messages .reply-meta-toggle').press('Enter');
+    await expect(client.win.locator('#messages .reply-meta [data-kind=origin] dd')).toHaveText('执行主机 · 自托管验收主机');
     await capture(client,'#threadPane','13-imported-host-origin');
     const resultId=await client.win.evaluate(()=>selected().id);
     assert.equal((await snapshot(client.win)).chats.find(c=>c.id===resultId).messages[1].sessionId,undefined);

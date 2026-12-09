@@ -146,7 +146,6 @@
 .run-summary-trigger[aria-expanded=true] {background:var(--work-selected);color:var(--ink)}
 .run-activity:has([data-state=waiting]) .run-record {color:var(--warning-fg,#774f15)}
 .run-recent {list-style:none;margin:0;padding:2px 0}
-.run-fold > .run-recent {margin:2px 0 3px 9px;padding-inline-start:8px;border-inline-start:1px solid var(--line)}
 .run-recent-item {
   display:grid;
   grid-template-columns:auto minmax(0,1fr) auto;

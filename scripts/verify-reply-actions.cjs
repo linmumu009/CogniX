@@ -82,11 +82,12 @@ async function verify() {
       return;
     }
 
-    await expect(row('normal').locator('.message-label')).toContainText('Codex');
-    await expect(row('normal').locator('.message-label')).toContainText('本地验收连接 · fixture-model');
+    await expect(row('normal').locator('.reply-route')).toContainText('Codex · fixture-model · high · 本地验收连接');
     await expect(row('normal').locator('.task-elapsed')).not.toBeEmpty();
+    await row('normal').locator('.run-fold-toggle').press('Enter');
     await expect(button('运行记录',row('normal'))).toBeVisible();
     await expect(button('运行摘要',row('normal'))).toBeVisible();
+    await row('normal').locator('.run-fold-toggle').press('Enter');
     for (const name of ['复制回复','重试回复','从这里继续','有帮助','无帮助','更多回复操作']) {
       const control = button(name,inline('normal'));
       await expect(control.locator('svg path')).not.toHaveCount(0);

@@ -261,9 +261,10 @@ const CognixTasks = (() => {
     return uiText('{n} 个步骤','{n} steps',{n:entries(reply).length+(reply.omittedSteps || 0)});
   }
 
-  function renderRecent(list,reply) {
+  function renderRecent(list,reply,showAll = false) {
     const requests = waiting(reply);
-    const recent = [...entries(reply).filter(item=>!requests.includes(item)).slice(-3),...requests.slice(-3)].slice(-3);
+    const recent = showAll ? entries(reply) :
+      [...entries(reply).filter(item=>!requests.includes(item)).slice(-3),...requests.slice(-3)].slice(-3);
     const signature = JSON.stringify([document.documentElement.lang,recent.map(item=>[item.id,item.title,item.kind,item.status,item.outcome])]);
     if (list.dataset.activity === signature) return;
     list.dataset.activity=signature;
@@ -280,21 +281,27 @@ const CognixTasks = (() => {
 
   function renderActivity(box,chat,reply) {
     const hasTimeline = Array.isArray(reply.timeline);
-    box.hidden = !hasTimeline && !reply.subagents?.length && !reply.reviewId &&
-      !window.CognixAnswerResults.hasSources(reply);
+    const hasDuration = Number.isFinite(reply.startedAt) &&
+      (reply.status === 'pending' || Number.isFinite(reply.finishedAt));
+    const hasSummary = hasTimeline || reply.subagents?.length || reply.reviewId ||
+      window.CognixAnswerResults.hasSources(reply);
+    box.hidden = !hasDuration && !hasSummary;
     if (box.hidden) return;
     if (!box.firstChild) {
-      const header = element('div','run-activity-head');
       const fold = element('details','run-fold');
       const opener = element('summary','run-fold-toggle');
-      opener.append(CognixIcon('chevron-right'),statePill(),element('span','run-step-count'),element('span','task-elapsed'));
+      const hint = element('span','run-fold-hint');
+      const timing = element('span','run-fold-time');
+      timing.append(element('span','run-fold-time-label'),element('span','task-elapsed'));
+      opener.append(hint,timing,CognixIcon('chevron-right'));
       fold.open = expandedRuns.has(reply.id);
       const recent = element('ul','run-recent');
-      fold.append(opener,recent);
       fold.addEventListener('toggle',() => {
         if (!fold.isConnected) return;
-        if (fold.open) expandedRuns.add(reply.id);
-        else expandedRuns.delete(reply.id);
+        if (fold.open) {
+          expandedRuns.add(reply.id);
+          renderRecent(recent,chat.messages.find(message => message.id === reply.id) || reply,true);
+        } else expandedRuns.delete(reply.id);
       });
       const record = button('','run-record',event => open(chat.id,reply.id,event.currentTarget));
       record.dataset.runRecord='';
@@ -307,24 +314,36 @@ const CognixTasks = (() => {
       summary.append(CognixIcon('panel'),element('span'));
       const controls = element('div','run-activity-actions');
       controls.append(record,summary);
-      header.append(fold,controls);box.append(header,agentSummaryLink(chat,reply));
+      const meta = element('div','run-step-info');
+      meta.append(statePill(),element('span','run-step-count'));
+      const header = element('div','run-activity-head');
+      header.append(meta,controls);
+      const body = element('div','run-activity-detail');
+      body.append(header,recent,agentSummaryLink(chat,reply));
+      fold.append(opener,body);
+      box.append(fold);
     }
+    const fold = box.firstElementChild, opener = fold.querySelector('summary');
+    const hint = opener.querySelector('.run-fold-hint');
+    hint.hidden = reply.status === 'done' && hasDuration;
+    hint.textContent = reply.status === 'done' ? uiText('运行过程','Run activity') : status(reply);
+    opener.dataset.state = visibleState(reply);
+    opener.querySelector('.run-fold-time-label').textContent = uiText('用时','Worked for');
+    opener.querySelector('.run-fold-time').hidden = !hasDuration;
+    elapsed(opener.querySelector('.task-elapsed'),reply);
+
     renderAgentSummary(box.querySelector('.run-agents'),reply);
     const record = box.querySelector('.run-record'), summary = box.querySelector('.run-summary-trigger');
     record.hidden = !hasTimeline;
+    summary.hidden = !hasSummary;
     record.lastElementChild.textContent=uiText('运行记录');
     summary.lastElementChild.textContent=uiText('摘要','Summary');
     summary.setAttribute('aria-label',uiText('运行摘要','Run summary'));
     summary.setAttribute('aria-expanded',String(summaryRun?.replyId === reply.id && summaryRun.chatId === chat.id));
-    box.querySelector('.run-fold').hidden = !hasTimeline;
-    const opener = box.querySelector('summary');
-    const badge = opener.querySelector('.task-pill');
+    const badge = box.querySelector('.task-pill');
     setState(badge,reply);
-    const count = stepCount(reply);
-    opener.querySelector('.run-step-count').textContent=count;
-    opener.setAttribute('aria-label',[uiText('运行步骤','Run steps'),status(reply),count].filter(Boolean).join(' · '));
-    elapsed(opener.querySelector('.task-elapsed'),reply);
-    renderRecent(box.querySelector('.run-recent'),reply);
+    box.querySelector('.run-step-count').textContent=hasTimeline ? stepCount(reply) : '';
+    if (fold.open) renderRecent(box.querySelector('.run-recent'),reply,true);
   }
 
   function renderChanges(box,chat,reply) {

@@ -125,6 +125,7 @@ async function verify() {
     await tasks.getByRole('button',{name:'打开对话',exact:true}).click();
     await expect(loc('message-alpha-answer')).toBeFocused(wait);
     await expect(loc('message-alpha-answer').locator('.message-content')).toContainText('验收正文');
+    await loc('message-alpha-answer').locator('.run-fold-toggle').press('Enter');
     await expect(loc('message-alpha-answer').getByRole('button',{name:'运行记录',exact:true})).toBeVisible();
 
     await page.evaluate(() => window.cognix.desktop.update({theme:'dark'}));

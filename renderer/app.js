@@ -361,30 +361,16 @@ function drawMessages(chat,path,start,end) {
       if (actions.childElementCount) body.append(actions);
       row.append(body);
     } else {
-      const p = provider(m.harness || chat.harness), label = element('div','message-label');
-      const author = element('span','reply-author');
-      if (window.CognixMediaImages?.isResult(m)) author.textContent = uiText('图像服务','Image service');
-      else author.append(mark(p),element('span','',p.name));
-      label.append(author);
-      if (m.providerId) {
-        const route = element('span','history-label');
-        route.append((m.providerName || m.providerId)+' · ',element('span','reply-model-name',String(m.model)));
-        label.append(route);
-      }
-      const legacyRemote = chat.id.startsWith('remote-run-') && !m.providerId && m.providerName &&
-        chat.messages.find(item => item.role === 'assistant') === m;
-      const remoteHost = m.remoteHostLabel || (legacyRemote ? m.providerName : '');
-      if (remoteHost) label.append(element('span','history-label remote-reply-origin',
-        uiText('执行主机 · {host}','Executed on · {host}',{host:remoteHost})));
-      if (m.reasoningEffort) label.append(element('span','history-label',uiText('思考强度','Reasoning effort')+' · '+m.reasoningEffort));
-      if (m.inherited) label.append(element('span','history-label',uiText('来自原对话')));
-      label.id = row.id+'-author';
-      row.setAttribute('aria-labelledby',label.id);
       const content = element('div','message-content'), status = element('div','message-state');
+      const footer = element('div','reply-footer');
+      const metadata = element('div','reply-meta');
+      metadata.id = row.id+'-metadata';
+      footer.append(element('div','message-actions'),metadata);
+      row.setAttribute('aria-labelledby',metadata.id+'-route');
       content.id = row.id+'-reply'; status.id = row.id+'-state';
       row.setAttribute('aria-describedby',content.id+' '+status.id);
-      row.append(label,element('div','run-activity'),content,status,element('div','message-changes'),
-        element('div','message-sources'),element('div','message-actions'),element('div','reply-meta'));
+      row.append(element('div','run-activity'),content,status,element('div','message-changes'),
+        element('div','message-sources'),footer);
       updateAssistant(row,chat,m);
     }
     box.append(row);
@@ -463,20 +449,37 @@ function addVersionControls(actions,chat,message) {
   }
 }
 
-function renderReplyMetadata(box,reply) {
+function renderReplyMetadata(box,chat,reply) {
   const usage = reply.status === 'done' && CognixConversationTurn.normalizeUsage(reply.usage);
   const validTime = value => Number.isSafeInteger(value) && value > 0 && Number.isFinite(new Date(value).getTime());
   const finished = validTime(reply.finishedAt);
   const at = finished ? reply.finishedAt : reply.startedAt;
   const date = reply.status === 'done' && validTime(at) ? new Date(at) : null;
-  box.hidden = !date && !usage;
-  if (box.hidden) {box.replaceChildren();return;}
+  const harness = window.CognixMediaImages?.isResult(reply) ? uiText('图像服务','Image service') :
+    provider(reply.harness || chat.harness).name;
+  const connection = reply.providerId && (reply.providerName || reply.providerId);
+  const route = [harness,reply.model,reply.reasoningEffort].filter(Boolean).join(' · ');
+  const legacyRemote = chat.id.startsWith('remote-run-') && !reply.providerId && reply.providerName &&
+    chat.messages.find(item => item.role === 'assistant') === reply;
+  const remoteHost = reply.remoteHostLabel || (legacyRemote ? reply.providerName : '');
+  const host = remoteHost ? uiText('执行主机 · {host}','Executed on · {host}',{host:remoteHost}) : '';
+  const inherited = reply.inherited ? uiText('来自原对话') : '';
+  const locale = document.documentElement.lang;
+  const signature = JSON.stringify([locale,date?.getTime(),finished,usage,route,connection,host,inherited]);
+  if (box.dataset.metadata === signature) return;
+  box.dataset.metadata = signature;
+  const label = element('span','reply-route',[route,connection,host,inherited].filter(Boolean).join(' · '));
+  label.id = box.id+'-route';
+  label.title = label.textContent;
+  if (!date && !usage && !connection && !host && !inherited) {
+    box.replaceChildren(label);
+    return;
+  }
 
   const details = element('details','reply-meta-details');
   details.open = Boolean(box.firstElementChild?.open);
   const summary = element('summary','reply-meta-toggle');
   const facts = element('dl','reply-meta-facts');
-  const locale = document.documentElement.lang;
   const number = new Intl.NumberFormat(locale);
   const tokens = value => number.format(value)+' token';
   function fact(kind,label,value) {
@@ -493,9 +496,6 @@ function renderReplyMetadata(box,reply) {
     ].filter(([key]) => values[key] !== undefined).map(([key,name]) => name+' '+number.format(values[key]));
     if (parts.length) fact(kind,label,parts.join(' · ')+' token');
   }
-  if (usage?.turn?.total > 0) summary.append(element('span','reply-turn-total',
-    uiText('本轮 {tokens}','Turn · {tokens}',{tokens:tokens(usage.turn.total)})));
-  else if (usage) summary.append(element('span','',uiText('用量详情','Usage details')));
   if (date) {
     const time = element('time','reply-meta-time',new Intl.DateTimeFormat(locale,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}).format(date));
     time.dateTime = date.toISOString();
@@ -506,6 +506,13 @@ function renderReplyMetadata(box,reply) {
     summary.append(time);
     fact('time',label,exact);
   }
+  summary.append(label);
+  if (usage?.turn?.total > 0) summary.append(element('span','reply-turn-total',
+    uiText('本轮 {tokens}','Turn · {tokens}',{tokens:tokens(usage.turn.total)})));
+  fact('route',uiText('运行配置','Run configuration'),route);
+  if (connection) fact('provider',uiText('供应商','Provider'),connection);
+  if (host) fact('origin',uiText('来源','Origin'),host);
+  if (inherited) fact('ancestry',uiText('对话上下文','Conversation context'),inherited);
   breakdown('turn',uiText('本轮用量','Turn usage'),usage?.turn);
   breakdown('session',uiText('会话累计','Session cumulative'),usage?.session);
   if (usage?.contextUsed !== undefined) fact('context',uiText('上下文占用','Context used'),tokens(usage.contextUsed));
@@ -534,7 +541,7 @@ function updateAssistant(row,chat,m) {
   status.hidden = !status.textContent;
   CognixTasks.renderActivity(row.querySelector('.run-activity'),chat,m);
   CognixTasks.renderChanges(row.querySelector('.message-changes'),chat,m);
-  renderReplyMetadata(row.querySelector('.reply-meta'),m);
+  renderReplyMetadata(row.querySelector('.reply-meta'),chat,m);
   if (m.status === 'pending') {
     const key = JSON.stringify([m.research?.mode,document.documentElement.lang]);
     if (actions.dataset.pendingKey === key) {restoreMessageFocus(bookmark);return;}
@@ -1347,6 +1354,7 @@ async function startTurn(c,{text,attachments,previousId,retryQuestion,replay = f
       reply.reasoningEffort=effort;
       runModel=details.resolved || c.model;
     }
+    if (!connection && (runModel || details.resolved)) reply.model=runModel || details.resolved;
     if (!await save(true) || !state.chats.includes(c)) return;
     if (assistant) await window.CognixExtensions.validateAssistant(assistant,c);
     const verified = await CognixStateSync.acknowledgedDraftImages(attachments,files(c));

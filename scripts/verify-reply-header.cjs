@@ -11,7 +11,7 @@ const root = path.resolve(__dirname,'..');
 const load = createRequire(path.resolve(process.env.COGNIX_PLAYWRIGHT_ROOT || root,'package.json'));
 const {_electron} = load('playwright');
 const {expect} = load('playwright/test');
-const output = path.join(root,'build','qa-reply-header');
+const output = path.join(root,'build','qa-reply-disclosure');
 const sample = path.join(output,'completed-replies.json');
 const before = process.argv.includes('--before');
 const wait = {timeout:45000};
@@ -55,7 +55,7 @@ async function verify() {
     },path.join(output,(before ? 'before-' : 'after-')+name+'.png'));
   };
   const recordButton = reply => reply.locator('.run-activity-actions .run-record');
-  const summaryButton = reply => reply.getByRole('button',{name:'运行摘要',exact:true});
+  const summaryButton = reply => reply.locator('.run-summary-trigger');
 
   try {
     await Promise.all([workspace,codexHome,output].map(dir=>fs.mkdir(dir,{recursive:true})));
@@ -67,12 +67,12 @@ async function verify() {
       await open();
       const connection=await page.evaluate(draft=>window.cognix.providers.save(draft),{
         id:'reply-layout-fixture',name:providerName,protocol:'openai-responses',baseUrl:gateway.baseUrl,
-        apiKey:gateway.apiKey,models:[{id:model,name:model}],
+        apiKey:gateway.apiKey,models:[{id:model,name:model,reasoningLevels:['high']}],
       });
       await close();
       await fs.writeFile(file,JSON.stringify({version:2,selected:'reply-header',chats:[{
         id:'reply-header',title:'回复头部实机验收',scene:'chat',harness:'codex',cwd:workspace,model,
-        providerId:connection.id,providerRevision:connection.revision,messages:[],draft:'',updated:Date.now(),
+        providerId:connection.id,providerRevision:connection.revision,reasoningEffort:'high',messages:[],draft:'',updated:Date.now(),
       }]}));
       await open();
       await expect.poll(()=>page.evaluate(()=>availability.get('codex')?.available),wait).toBe(true);
@@ -101,12 +101,19 @@ async function verify() {
     assert.ok(saved[1].timeline.length>0);
     for (const [index,expected] of saved.entries()) {
       const reply = replies().nth(index);
-      for (const name of ['Codex',providerName,model]) await expect(reply.locator('.message-label')).toContainText(name);
+      for (const name of ['Codex',providerName,model]) await expect(reply.locator(before ? '.message-label' : '.reply-route')).toContainText(name);
       await expect(reply.locator('.run-fold .task-pill')).toHaveText('已完成');
       await expect(reply.locator('.run-fold .run-step-count')).toHaveText(`${expected.timeline.length} 个步骤`);
       await expect(reply.locator('.run-fold .task-elapsed')).toHaveText(/\d/);
       await expect(recordButton(reply)).toHaveText('运行记录');
       await expect(summaryButton(reply)).toHaveText('摘要');
+      if (!before) {
+        const route = reply.locator('.reply-route');
+        if (expected.reasoningEffort) await expect(route).toContainText(expected.reasoningEffort);
+        await expect(reply.locator('.run-fold-toggle')).toHaveText(/^用时\s*\d.*秒$/,{useInnerText:true});
+        await expect(recordButton(reply)).toBeHidden();
+        await expect(summaryButton(reply)).toBeHidden();
+      }
     }
 
     for (const [width,height] of [[1360,1000],[420,1000]]) {
@@ -116,7 +123,17 @@ async function verify() {
         await page.evaluate(theme=>window.cognix.desktop.update({theme}),theme);
         await expect(page.locator('html')).toHaveAttribute('data-color-theme',theme);
         await page.locator('#thread').evaluate(thread=>{document.activeElement.blur();thread.scrollTop=0;});
+        await page.mouse.move(width-4,12);
         await capture(`${theme}-${width}`);
+        if (!before) {
+          const first = replies().first(), footer = first.locator('.reply-footer');
+          await expect(footer).toHaveCSS('opacity','0');
+          const closedHeight = (await first.boundingBox()).height;
+          await first.locator('.message-content').hover();
+          await expect(footer).toHaveCSS('opacity','1');
+          assert.equal((await first.boundingBox()).height,closedHeight,'hover should not move other replies');
+          await capture(`${theme}-${width}-hover`);
+        }
       }
     }
 
@@ -124,12 +141,12 @@ async function verify() {
     const fold = first.locator('.run-fold-toggle');
     const record = recordButton(first);
     const summary = summaryButton(first);
-    const fits = await first.evaluate(article => [...article.querySelectorAll('.message-label,.run-activity-head,.run-fold-toggle,.run-activity-actions')]
+    const fits = await first.evaluate(article => [...article.querySelectorAll('.message-label,.run-fold-toggle,.reply-footer')]
       .every(row=>row.scrollWidth<=row.clientWidth+1));
     assert.ok(fits,'reply heading overflows its column');
     await fold.press('Enter');
     await expect(first.locator('.run-recent')).toHaveText('暂无步骤记录');
-    await fold.press('Enter');
+    if (before) await fold.press('Enter');
     await page.keyboard.press('Tab');
     await expect(record).toBeFocused();
     await record.press('Enter');
@@ -148,17 +165,23 @@ async function verify() {
     await expect(replies().last().locator('.run-recent-item').first()).toBeVisible();
 
     if (!before) {
+      const second = replies().last();
+      await capture('expanded-process');
       await win.evaluate(window=>window.setContentSize(320,1000));
       await expect.poll(()=>page.evaluate(()=>innerWidth)).toBe(320);
-      await page.locator('#thread').evaluate(thread=>thread.scrollTop=0);
-      const wrapped = await first.evaluate(article => {
-        const author = article.querySelector('.reply-author').getBoundingClientRect();
-        const route = article.querySelector('.history-label').getBoundingClientRect();
-        const activity = article.querySelector('.run-activity-head');
-        return route.top>=author.bottom && activity.scrollWidth<=activity.clientWidth+1;
+      await second.locator('.message-content').hover();
+      const aligned = await second.evaluate(article => {
+        const center = el => (el.top+el.bottom)/2;
+        const more = article.querySelector('.reply-more').getBoundingClientRect();
+        const time = article.querySelector('.reply-meta-time').getBoundingClientRect();
+        const route = article.querySelector('.reply-route').getBoundingClientRect();
+        const footer = article.querySelector('.reply-footer');
+        return time.left>=more.right && route.left>=time.right && route.width>0 &&
+          Math.abs(center(more)-center(time))<2 && Math.abs(center(time)-center(route))<2 &&
+          footer.scrollWidth<=footer.clientWidth+1;
       });
-      assert.ok(wrapped,'reply metadata should wrap within the smallest window');
-      await capture('wrap-320');
+      assert.ok(aligned,'reply actions, date and route should share one line in the smallest window');
+      await capture('footer-320');
     }
     assert.deepEqual(errors,[]);
     console.log('PASS: recorded Codex replies with zero and nonzero steps, full names and elapsed time, two themes and widths, keyboard disclosure, run record and summary.');

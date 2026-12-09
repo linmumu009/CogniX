@@ -23,8 +23,10 @@ window.CognixHome = (() => {
   function sync(chat,scene,kind) {
     const compact = kind === 'quick' || kind === 'mini';
     if (chat.messages.length) return;
-    $('welcome').querySelector('h1').textContent = uiText(compact ? (kind === 'mini' ? 'Mini' : '快速提问') :
-      scene === 'work' ? '接下来要推进什么？' : scene === 'codex' ? '要处理哪个代码问题？' : '今天想做点什么？');
+    const project = projectFor(chat);
+    $('welcome').querySelector('h1').textContent = compact ? uiText(kind === 'mini' ? 'Mini' : '快速提问') :
+      project ? uiText('想在「{project}」里做什么？','What would you like to do in {project}?',{project:project.name}) :
+        uiText('今天想做点什么？');
 
     (starters[scene] || starters.chat).forEach(([icon,zh,en,prompt,english],i) => {
       const button = starterButtons[i];

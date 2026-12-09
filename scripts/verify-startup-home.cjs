@@ -13,7 +13,7 @@ const {_electron} = load('playwright');
 const {expect} = load('playwright/test');
 const baseline = process.argv.includes('--baseline-home');
 const compare = baseline || process.argv.includes('--compare-home');
-const output = path.join(root,'build',...(compare ? ['ui-refinement','03-home-composer'] : ['visual-v04']));
+const output = process.env.COGNIX_REVIEW_OUTPUT || path.join(root,'build',...(compare ? ['ui-refinement','03-home-composer'] : ['visual-v04']));
 const metrics = {};
 
 async function verify() {
@@ -110,6 +110,14 @@ async function verify() {
     await expect(page.locator('#startup')).toBeHidden();
     if (compare) await resize(2048,1106);
     await expect(heading).toHaveText('今天想做点什么？');
+    if (!baseline) {
+      const mark = page.locator('#welcome .welcome-mark');
+      await expect(mark).toBeVisible();
+      await expect(mark).toHaveCSS('background-color','rgba(0, 0, 0, 0)');
+      await expect(heading).toHaveCSS('font-weight','500');
+      assert.deepEqual(await mark.locator('svg path').evaluateAll(nodes=>nodes.map(node=>node.getAttribute('d'))),
+        await page.locator('#sidebar .brand-logo svg').first().locator('path').evaluateAll(nodes=>nodes.map(node=>node.getAttribute('d'))));
+    }
     await expect(page.locator('#homeSetup')).toBeVisible();
     await prompt.blur();
     await shot(compare ? 'first-use-dark' : 'first-use-light');
@@ -123,17 +131,27 @@ async function verify() {
     await page.getByRole('button',{name:'选择目录…',exact:true}).click();
     await page.getByRole('button',{name:'创建项目',exact:true}).click();
     await page.getByRole('button',{name:'进入项目对话',exact:true}).click();
-    await expect(heading).toHaveText('接下来要推进什么？');
+    await expect(heading).toHaveText(baseline ? '接下来要推进什么？' : '想在「示例项目 · 交付计划」里做什么？');
     const projectContext = page.locator(baseline ? '#welcomeContext' : '#composerProject');
     await expect(projectContext).toContainText('示例项目 · 交付计划');
     assert.equal(await page.evaluate(() => selected().scene),'work');
     await projectContext.press('Enter');
-    await expect(page.locator('#projectsDialog')).toBeVisible();
+    const projectMenu = page.locator(baseline ? '#projectsDialog' : '#modal[data-surface=composer-workspace]');
+    await expect(projectMenu).toBeVisible();
     await page.keyboard.press('Escape');
-    await expect(page.locator('#projectsDialog')).toBeHidden();
+    await expect(projectMenu).toBeHidden();
     await expect(projectContext).toBeFocused();
     await prompt.blur();
     await shot('work-project');
+    if (!baseline) {
+      await page.locator('#detachComposerProject').click();
+      await expect(heading).toHaveText('今天想做点什么？');
+      await selectScene('work');
+      const projects = page.locator('#projectsDialog');
+      await projects.locator('#projectPicker').selectOption({label:'示例项目 · 交付计划'});
+      await projects.getByRole('button',{name:'进入项目对话',exact:true}).click();
+      await expect(heading).toHaveText('想在「示例项目 · 交付计划」里做什么？');
+    }
 
     await prompt.fill('保留这段项目草稿。');
     const starter = page.getByRole('button',{name:'拆解项目里程碑',exact:true});
@@ -157,7 +175,7 @@ async function verify() {
     await prompt.fill(before.draft);
 
     await selectScene('codex');
-    await expect(heading).toHaveText('要处理哪个代码问题？');
+    await expect(heading).toHaveText(baseline ? '要处理哪个代码问题？' : '想在「示例项目 · 交付计划」里做什么？');
     await expect(page.locator(baseline ? '#welcomeContext' : '#folderName')).toContainText('sample-workspace');
     assert.equal(await page.evaluate(() => selected().scene),'codex');
     await expect(page.getByRole('button',{name:'设计测试',exact:true})).toBeVisible();
@@ -170,7 +188,11 @@ async function verify() {
     await selectScene('chat');
     await expect(heading).toHaveText('今天想做点什么？');
     await expect(page.locator('#homeSetup')).toBeHidden();
-    await expect(projectContext).toBeHidden();
+    if (baseline) await expect(projectContext).toBeHidden();
+    else {
+      await expect(projectContext).toHaveText('选择项目');
+      await expect(page.locator('#detachComposerProject')).toBeHidden();
+    }
     await prompt.blur();
     await measureHome('chat-home');
     await shot('chat-home');
@@ -178,6 +200,7 @@ async function verify() {
     await expect(page.locator('html')).toHaveAttribute('data-font-size','extra-large');
     await expect(page.locator('html')).toHaveAttribute('data-color-theme','dark');
     await expect.poll(() => native.evaluate(win => win.webContents.getZoomFactor())).toBe(1.3);
+    if (!baseline) await shot('configured-dark-wide');
     await resize(760,585);
     await expect.poll(() => page.evaluate(() => innerWidth)).toBeLessThan(680);
     const fits = await page.evaluate(() => [document.querySelector('#welcome h1'),document.querySelector('#prompt'),
@@ -186,6 +209,7 @@ async function verify() {
         return b.width > 0 && b.height > 0 && b.left >= 0 && b.right <= innerWidth && b.top >= 0 && b.bottom <= innerHeight;
       }));
     assert.ok(fits,'welcome and send fit at 130% in a narrow window');
+    if (!baseline) await expect(page.locator('#welcome .welcome-mark')).toBeVisible();
     await measureHome('chat-narrow');
     await shot('configured-dark-narrow');
 
@@ -232,7 +256,26 @@ async function verify() {
     finishReply();
     await expect(page.locator('#messages .assistant .message-content')).toContainText('先确认目标，再安排下一步',{timeout:45000});
     await expect(page.locator('#pickHarness')).toBeEnabled();
+    const reply = page.locator('#messages .assistant .message-content');
+    await expect(reply).toHaveCSS('font-weight','400');
+    const sizes = await page.evaluate(() => ['.thread-date','.run-fold-time','.message-content'].map(selector =>
+      parseFloat(getComputedStyle(document.querySelector(selector)).fontSize)));
+    assert.ok(sizes[0] >= 11.9 && sizes[1] >= 11.9 && sizes[2] >= 16 && sizes[2] > sizes[0] && sizes[2] > sizes[1],
+      'date and duration stay readable but smaller than the reply: '+sizes.join(', '));
+    await expect(page.locator('#pickHarness')).toHaveCSS('font-weight','400');
+    await expect(page.locator('.workspace-tab.chosen .tab-trigger')).toHaveCSS('font-weight','500');
+    await expect(page.locator('#newChat')).toHaveCSS('font-weight','500');
     await shot('first-reply');
+    await resize(1320,850);
+    await prompt.blur();
+    await page.evaluate(() => window.cognix.desktop.update({theme:'light',fontSize:'standard'}));
+    await expect(page.locator('html')).toHaveAttribute('data-color-theme','light');
+    await shot('reply-light-wide');
+    await page.evaluate(() => window.cognix.desktop.update({theme:'dark'}));
+    await expect(page.locator('html')).toHaveAttribute('data-color-theme','dark');
+    await shot('reply-dark-wide');
+    await page.evaluate(() => window.cognix.desktop.update({fontSize:'extra-large'}));
+    await expect(page.locator('html')).toHaveAttribute('data-font-size','extra-large');
 
     await resize(1240,820);
     const replyFor = async (scene,text) => {
@@ -252,7 +295,8 @@ async function verify() {
       await prompt.press('Enter');
       await expect(page.locator('#messages .assistant .message-content')).toContainText('先确认目标，再安排下一步',{timeout:45000});
       await expect(heading).toBeHidden();
-      await expect(page.locator('.compose-context #pickFolder')).toBeVisible();
+      await expect(page.locator('#composerProject')).toContainText('示例项目 · 交付计划');
+      await expect(page.locator('#composerProject')).toBeVisible();
       await expect(page.locator('#pickHarness')).toBeVisible();
       await expect(page.locator('#pickModel')).toBeVisible();
       assert.ok(await page.locator('#composer').evaluate(el => document.querySelector('#canvas').getBoundingClientRect().bottom-el.getBoundingClientRect().bottom < 28));

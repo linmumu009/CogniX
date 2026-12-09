@@ -88,6 +88,23 @@ html:not([data-window-kind=quick],[data-window-kind=mini]) #canvas.is-empty .hom
   letter-spacing: -.025em;
 }
 #welcome h1:lang(zh) {letter-spacing: normal}
+html:not([data-window-kind=quick],[data-window-kind=mini]) #welcome {
+  padding-block: 16px 18px;
+}
+html:not([data-window-kind=quick],[data-window-kind=mini]) #welcome .welcome-mark {
+  display: grid;
+  margin-block-end: 15px;
+  border: 0;
+  background: transparent;
+  color: var(--welcome-mark-ink,var(--muted));
+}
+html:not([data-window-kind=quick],[data-window-kind=mini]) #welcome .welcome-mark svg {width: 34px; height: 34px}
+html:not([data-window-kind=quick],[data-window-kind=mini]) #welcome h1 {
+  font-size: clamp(1.5rem,2.35vw,2rem);
+  font-weight: 500;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
 html:not([data-window-kind=quick],[data-window-kind=mini]) #canvas .compose-area {padding-bottom: 16px}
 .compose-context {display: none}
 :root:not([data-history-enabled=false]) .compose-context:has(> :not([hidden])) {
@@ -179,8 +196,13 @@ html:not([data-window-kind=quick],[data-window-kind=mini]) #canvas .compose-area
 
 @media (max-height: 515px) {
   #canvas.is-empty {padding-top: 8px}
-  #welcome {padding-block: 5px 10px}
+  html:not([data-window-kind=quick],[data-window-kind=mini]) #welcome {padding-block: 5px 10px}
+  html:not([data-window-kind=quick],[data-window-kind=mini]) #welcome .welcome-mark {width: 28px; height: 28px; margin-block-end: 8px}
+  html:not([data-window-kind=quick],[data-window-kind=mini]) #welcome .welcome-mark svg {width: 25px; height: 25px}
   #homeDetails {margin-bottom: 8px}
+}
+@media (max-height: 340px) {
+  html:not([data-window-kind=quick],[data-window-kind=mini]) #welcome .welcome-mark {display: none}
 }
 html:is([data-window-kind=quick],[data-window-kind=mini]) #canvas.is-empty {
   justify-content: safe center;

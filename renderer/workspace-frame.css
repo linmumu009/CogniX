@@ -50,9 +50,8 @@
     --action-bg: var(--workspace-selected);
     --action-fg: var(--workspace-ink);
   }
-  & #welcome .welcome-mark {
-    --work-brand-bg: var(--workspace-sidebar);
-    --work-brand-ink: var(--workspace-muted);
+  & #welcome {
+    --welcome-mark-ink: color-mix(in srgb, var(--workspace-background) 46%, var(--workspace-muted));
   }
   & #homeDetails .suggestions button:not(:hover,:focus-visible) {background-color: transparent}
   & #homeDetails .suggestions i {color: inherit}
@@ -187,7 +186,7 @@ html:not([data-window-kind=quick],[data-window-kind=mini]) :is(#canvas.is-empty,
   border: 0;
   border-radius: 6px;
 }
-[data-tabs=single] .tab-trigger {font-size: 13px; font-weight: 600}
+[data-tabs=single] .tab-trigger {font-size: 13px}
 [data-tabs=single] .tab-close {margin-inline-end: 0}
 [data-tabs=single] .tab-close:not(:hover,:focus-visible) {opacity: .65}
 [data-tabs=single] .window-grip {flex-basis: 16px}

@@ -126,7 +126,7 @@ async function verify() {
     await chooseChatPreset(page,'codex');
     assert.equal((await selectedChat()).harness,'qwen');
     await expect(locator('currentHarness')).toHaveText('Qwen Code');
-    await expect(locator('welcome')).toContainText('要处理哪个代码问题？');
+    await expect(locator('welcome')).toContainText('今天想做点什么？');
     await locator('pickHarness').click();
     await page.locator('#modal button.provider-row').filter({hasText:'Codex'}).click();
     await expect(locator('currentHarness')).toHaveText('Codex');

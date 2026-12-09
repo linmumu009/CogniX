@@ -111,7 +111,13 @@ html[data-history-enabled=false] .message.user :is(.user-edit,.message-actions:h
   padding-inline: 0 7px;
   color: var(--muted);
 }
-#messages .run-fold-time {display: inline-flex; gap: 4px; align-items: baseline}
+#messages .run-fold-time {
+  display: inline-flex;
+  gap: 4px;
+  align-items: baseline;
+  font-size: var(--type-caption);
+  font-weight: 400;
+}
 #messages .run-fold-time .task-elapsed {font-size: inherit; color: inherit}
 #messages .run-fold-toggle:is([data-state=waiting],[data-state=error]) .run-fold-hint {color: var(--warning-fg)}
 #messages .run-activity-detail {
@@ -133,7 +139,8 @@ html[data-history-enabled=false] .message.user :is(.user-edit,.message-actions:h
   color: var(--muted);
   margin-block: 0 14px;
   text-align: center;
-  font-size: .8rem;
+  font-size: var(--type-caption);
+  font-weight: 400;
   line-height: 1.4;
   font-variant-numeric: tabular-nums;
 }

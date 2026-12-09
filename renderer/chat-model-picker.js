@@ -59,7 +59,7 @@ function renderModelButton(chat) {
   $('currentEffort').textContent = effort ? quickEffortLabel(effort) : '';
   const trigger = $('pickModel');
   trigger.dataset.missing = String(Boolean(issue && issue.action!=='harness'));
-  trigger.title = [providerName,modelName,$('currentEffort').textContent,issue?.text].filter(Boolean).join(' · ');
+  trigger.title = [providerName,modelName,$('currentEffort').textContent].filter(Boolean).join(' · ');
   trigger.setAttribute('aria-label',uiText('模型','Model')+' · '+trigger.title);
   renderRouteIssue(chat,issue);
   if ($('modal').open) $('modal').querySelector('.chat-model-picker')?.dispatchEvent(new Event('cognix:picker-sync'));
@@ -76,12 +76,15 @@ function editModel(startPage = 'overview',initialListState = {}) {
   const initial = selected();
   if (!initial) return;
   const {id:chatId,harness} = initial;
+  let activate;
   openModal(uiText('选择模型','Choose model'),body => {
     const panel = element('div','chat-model-picker');
     body.append(panel);
     let page = 'overview', native, readKey, reading;
     let listState=initialListState;
-    let refreshPage;
+    let refreshPage, captureList;
+    const notice=element('p','picker-route-issue');
+    notice.id='pickerRouteIssue';
     const current = () => {
       const chat = selected();
       return chat?.id === chatId && chat.harness === harness ? chat : null;
@@ -134,11 +137,14 @@ function editModel(startPage = 'overview',initialListState = {}) {
         const connection = compatibleConnections(chat.harness).find(row => row.id === providerId && row.revision === revision);
         if (!enabledModels(connection).some(item => item.id === model)) {sync();return;}
       }
-      const sameRoute = providerId === (chat.providerId || '') && (!chat.providerRevision || revision === chat.providerRevision) && model === chat.model;
+      const sameSelection=providerId === (chat.providerId || '') && model === chat.model;
+      const sameRoute = sameSelection && (!chat.providerRevision || revision === chat.providerRevision);
       if (sameRoute && manualEffort===undefined) {closeModal();return;}
       const resolve = value => modelDetails(chat.harness,'',value,native).resolved;
       const sameModel = !providerId && !chat.providerId && Boolean(native && resolve(model) && resolve(model) === resolve(chat.model));
-      apply(chat,{providerId,providerRevision:revision,model,reasoningEffort:manualEffort ?? (sameModel ? chat.reasoningEffort : '')},sameModel);
+      const levels=providerId && sameSelection ? modelDetails(harness,providerId,model).levels : [];
+      const preserve=sameModel || levels.includes(chat.reasoningEffort);
+      apply(chat,{providerId,providerRevision:revision,model,reasoningEffort:manualEffort ?? (preserve ? chat.reasoningEffort : '')},sameModel);
     }
     function iconSpan(name,className) {
       const span = element('span',className);
@@ -159,9 +165,11 @@ function editModel(startPage = 'overview',initialListState = {}) {
       if (active) row.append(iconSpan('check','picker-check'));
       return row;
     }
+    function modelTitle(chat) {
+      return connectionModelLabel(chatConnection(chat.providerId),chat.model) || (!chat.providerId && native?.model) ||
+        (chat.providerId ? uiText('选择模型','Choose model') : uiText('默认模型','Default model'));
+    }
     function renderOverview() {
-      const notice = element('p','picker-empty picker-route-issue');
-      notice.hidden = true;
       const modelRow = menuRow(uiText('模型','Model'),'','models');
       const effortRow = menuRow(uiText('推理等级','Reasoning level'),'','effort');
       const remember=button(uiText('设为新对话默认','Set as default for new chats'),'picker-option picker-remember',() => {
@@ -169,13 +177,10 @@ function editModel(startPage = 'overview',initialListState = {}) {
         if (!chat || remember.getAttribute('aria-disabled')==='true' || chatRouteIssue(chat) || activeIn(chat.id)) return;
         updateSettings({},{remember:true});
       });
-      panel.append(notice,modelRow,remember);
+      panel.append(modelRow,remember);
       return chat => {
         const issue=chatRouteIssue(chat);
-        notice.hidden=!issue;
-        notice.textContent=issue?.text || '';
-        const title = connectionModelLabel(chatConnection(chat.providerId),chat.model) ||
-          (!chat.providerId && native?.model) || (chat.providerId ? uiText('选择模型','Choose model') : uiText('默认模型','Default model'));
+        const title=[modelTitle(chat),chatConnection(chat.providerId)?.name].filter(Boolean).join(' · ');
         modelRow.querySelector('.picker-row-value').textContent = modelRow.title = title;
         const details=capability(chat), {levels,info}=details;
         const chatProtocol = info?.reasoningAlternativeProtocol === 'openai-chat';
@@ -190,6 +195,7 @@ function editModel(startPage = 'overview',initialListState = {}) {
         const {effort}=details;
         const value = chatProtocol ? uiText('档位见 Chat Completions','See Chat Completions') :
           pending ? uiText('正在读取…','Loading…') : (levels.length===1 ? uiText('固定 · ','Fixed · ') : '')+quickEffortLabel(effort);
+        effortRow.classList.toggle('picker-readonly-row',effortRow.disabled);
         effortRow.querySelector('.picker-row-value').textContent = effortRow.title = value;
         const saved=state.modelDefaults[chat.harness];
         const remembered=Boolean(saved && ['providerId','providerRevision','model','reasoningEffort'].every(key =>
@@ -203,25 +209,21 @@ function editModel(startPage = 'overview',initialListState = {}) {
     function renderModels() {
       const search = element('input','picker-search');
       search.type = 'search';
-      search.dataset.modalFocus = '';
       search.value=listState.query || '';
       search.placeholder = uiText('搜索模型…','Search models…');
       search.setAttribute('aria-label',uiText('搜索模型','Search models'));
       const list = element('div','picker-options');
       const setup = button(uiText('管理模型','Manage models'),'picker-provider-settings',() => {
         const chat=current();
-        if (chat && sessionOpen()) manageChatModels(chat,{query:search.value,scroll:list.scrollTop});
+        if (chat && sessionOpen()) manageChatModels(chat,captureList());
       });
-      if (listState.focus==='manage') {
-        delete search.dataset.modalFocus;
-        setup.dataset.modalFocus='';
-      }
       setup.prepend(CognixIcon('settings'));
       if (!api?.providers) setup.hidden=true;
       panel.append(search,list,setup);
-      const initialScroll=listState.scroll || 0;
+      const initialScroll=listState.scroll;
       let initialized=false;
-      search.oninput = sync;
+      captureList=() => ({query:search.value,scroll:list.scrollTop});
+      search.oninput = () => {list.scrollTop=0;sync();};
       return chat => {
         const focused = list.contains(document.activeElement) ? document.activeElement.dataset : null;
         const scroll = initialized ? list.scrollTop : initialScroll;
@@ -240,19 +242,21 @@ function editModel(startPage = 'overview',initialListState = {}) {
             Object.assign(row.dataset,{provider:id,revision,model:model.id});
             row.title = [name,model.id].filter(Boolean).join(' · ');
             row.setAttribute('aria-label',[model.name || model.id,name].join(' · '));
+            if (!active && id && chat.providerId===id && chat.model===model.id) {
+              row.dataset.reconfirm='';
+              row.append(element('span','picker-option-hint',uiText('重新确认','Confirm again')));
+              row.setAttribute('aria-label',[model.name || model.id,name,uiText('重新确认','Confirm again')].join(' · '));
+            }
             section.append(row);
           }
           if (showManual) {
-            const edit=button(manual,'picker-option picker-manual-model',() => {
-              listState={query:search.value,scroll:list.scrollTop,focus:'manual'};
-              show('manual');
-            });
+            const edit=button(manual,'picker-option picker-manual-model',() => show('manual'));
             section.append(edit);
           }
           fragment.append(section);
         }
         const connections = compatibleConnections(chat.harness);
-        if (!matching && !connections.some(row => enabledModels(row).length)) fragment.append(element('p','picker-empty',uiText(
+        if (!matching && !chatRouteIssue(chat) && !connections.some(row => enabledModels(row).length)) fragment.append(element('p','picker-empty',uiText(
           '当前智能体没有已配置的供应商模型。可在模型设置中添加。','No provider models are configured for this harness. Add one in Model settings.')));
         for (const row of connections) {
           const duplicateName = row.name && connections.some(other => other.id !== row.id && other.name === row.name);
@@ -267,7 +271,12 @@ function editModel(startPage = 'overview',initialListState = {}) {
         ],uiText('手动输入 CLI 模型 ID…','Enter CLI model ID…'));
         if (!fragment.childElementCount) fragment.append(element('p','picker-empty',uiText('没有匹配的模型','No matching models')));
         list.replaceChildren(fragment);
-        if ($('modal').open) {list.scrollTop = scroll;initialized=true;}
+        if ($('modal').open) {
+          const anchor=scroll===undefined && !matching && list.querySelector('[data-reconfirm],[aria-pressed=true]');
+          const alignment=anchor ? anchor.getBoundingClientRect().top - list.getBoundingClientRect().top - 26 : 0;
+          list.scrollTop=anchor ? list.scrollTop+alignment : scroll || 0;
+          initialized=true;
+        }
         if (focused) {
           const same = focused.model===undefined ? list.querySelector('.picker-manual-model') :
             Array.from(list.querySelectorAll('.picker-option')).find(row => ['provider','revision','model'].every(key => row.dataset[key] === focused[key]));
@@ -308,13 +317,15 @@ function editModel(startPage = 'overview',initialListState = {}) {
       return refresh;
     }
     function renderEfforts(raw = false) {
+      const route=element('p','picker-effort-context');
       const list = element('div','picker-options');
-      panel.append(list);
+      panel.append(route,list);
       const detail=button(uiText('原始档位','Original levels'),'picker-option picker-original-efforts',() => show('raw-effort'));
       if (!raw) panel.append(detail);
       return chat => {
         const {levels,automatic,activeQuick,quick}=capability(chat);
-        if (levels.length < 2) {show('overview','models');return;}
+        if (levels.length < 2) {show(chatRouteIssue(chat) ? 'models' : 'overview','models');return;}
+        route.textContent=[modelTitle(chat),chatConnection(chat.providerId)?.name || provider(chat.harness).name].filter(Boolean).join(' · ');
         const focus = list.contains(document.activeElement) ? document.activeElement.dataset.effort : undefined;
         detail.hidden=quick.length===levels.length;
         const active=raw ? levels.includes(chat.reasoningEffort) ? chat.reasoningEffort : automatic || '' : activeQuick;
@@ -335,33 +346,52 @@ function editModel(startPage = 'overview',initialListState = {}) {
           return row;
         }));
         if (focus !== undefined) (Array.from(list.children).find(row => row.dataset.effort === focus) ||
-          list.querySelector('[aria-pressed=true]')).focus({preventScroll:true});
+          list.querySelector('[aria-pressed=true]'))?.focus({preventScroll:true});
       };
     }
     function sync() {
       const chat = current();
       if (!chat) {if (panel.isConnected && $('modal').open) closeModal();return;}
+      const issue=chatRouteIssue(chat);
+      const message=issue?.text || '';
+      if (notice.textContent!==message) notice.textContent=message;
+      notice.hidden=!issue;
+      const repairControl=panel.querySelector(page==='models' ? '.picker-search' : '[data-open=models]');
+      if (issue) repairControl?.setAttribute('aria-describedby',notice.id);
+      else repairControl?.removeAttribute('aria-describedby');
       if (!chat.providerId || ['models','manual'].includes(page)) readNative(chat);
       refreshPage?.(chat);
     }
     function show(target,returnTo) {
+      if (page==='models' && captureList) listState=captureList();
+      captureList=undefined;
       page = panel.dataset.page = target;
       panel.replaceChildren();
       if (page !== 'overview') {
         const header = element('div','picker-page-header');
         const parent={manual:'models','raw-effort':'effort'}[page] || 'overview';
         const heading={models:['模型','Model'],manual:['手动输入模型','Enter model manually'],'raw-effort':['原始档位','Original levels'],effort:['推理等级','Reasoning level']};
-        const back = iconButton('chevron-left',uiText('返回','Back'),'picker-back',() => show(parent,target));
+        const backText={models:['返回模型选择','Back to model selection'],effort:['返回推理等级','Back to reasoning levels'],overview:['返回模型与推理','Back to model and reasoning']};
+        const back = iconButton('chevron-left',uiText(...backText[parent]),'picker-back',() => show(parent,target));
         header.append(back,element('span','',uiText(...heading[page])));
         panel.append(header);
       }
+      panel.append(notice);
       refreshPage = page === 'models' ? renderModels() : page === 'manual' ? renderManual() :
         page === 'overview' ? renderOverview() : renderEfforts(page==='raw-effort');
       sync();
-      const focus = returnTo && panel.querySelector({manual:'.picker-manual-model','raw-effort':'.picker-original-efforts:not([hidden])'}[returnTo] ||
-        '[data-open="'+returnTo+'"]:not([hidden]):enabled');
-      const first={models:'.picker-search',manual:'#modelInput'}[page] || '[aria-pressed=true],.picker-row:enabled';
-      (focus || panel.querySelector('[data-modal-focus]') || panel.querySelector(first))?.focus({preventScroll:true});
+      if (target!==page) return;
+      activate=() => {
+        const restored=returnTo && panel.querySelector({manual:'.picker-manual-model','raw-effort':'.picker-original-efforts:not([hidden])'}[returnTo] ||
+          '[data-open="'+returnTo+'"]:not([hidden]):enabled');
+        const first={models:listState.focus==='manage' ? '.picker-provider-settings' : '.picker-search',manual:'#modelInput'}[page] ||
+          '[aria-pressed=true],.picker-row:enabled';
+        const control=restored || panel.querySelector(first) || panel.querySelector('.picker-back');
+        if (!control) return;
+        control.dataset.modalFocus='';
+        if ($('modal').open) control.focus({preventScroll:true});
+      };
+      activate();
       positionComposerDialog();
     }
     panel.addEventListener('cognix:picker-sync',sync);
@@ -386,4 +416,7 @@ function editModel(startPage = 'overview',initialListState = {}) {
     });
     show(startPage);
   },{anchor:$('pickModel'),surface:'chat-model-picker'});
+  // The first list was built before showModal(), when it had no layout.
+  $('modal').querySelector('.chat-model-picker')?.dispatchEvent(new Event('cognix:picker-sync'));
+  activate?.();
 }

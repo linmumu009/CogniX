@@ -1405,7 +1405,15 @@ function wire() {
     window.CognixHistory.reveal(chat);
     render(); save(true); $('prompt').focus(); notice('已恢复到最近对话。');
   };
-  $('pickHarness').onclick=chooseHarness;$('pickModel').onclick=() => editModel();$('closeModal').onclick=closeModal;
+  $('pickHarness').onclick=chooseHarness;
+  $('pickModel').onclick=() => {
+    const chat=selected();
+    if (!chat) return;
+    const issue=chatRouteIssue(chat);
+    if (issue?.action==='harness') chooseHarness();
+    else editModel(issue ? 'models' : 'overview');
+  };
+  $('closeModal').onclick=closeModal;
   $('branchContext').onclick=() => {
     const chat = selected();
     const exchanges = recentExchanges(conversationPath(chat));
@@ -1426,7 +1434,10 @@ function wire() {
         const focused = document.activeElement;
         if (focused === document.body || focused === opener || $('modal').contains(focused))
           $('toggleSidebar').focus({preventScroll:true});
-      } else if (document.activeElement === document.body) opener.focus();
+      } else if (document.activeElement === document.body) {
+        if (opener === $('composerRouteAction') && !opener.getClientRects().length) $('pickModel').focus({preventScroll:true});
+        else opener.focus();
+      }
     }
     modalFocus=null;
   });

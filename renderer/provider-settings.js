@@ -35,19 +35,19 @@ function chatRouteIssue(chat, connection = chatConnection(chat.providerId)) {
   const agent = provider(chat.harness).name;
   const issue = (action,zh,en) => ({action,text:uiText(zh,en).replaceAll('{provider}',() => label).replaceAll('{agent}',() => agent)});
   if (availability.get(chat.harness)?.available === false)
-    return issue('harness','{agent} CLI 不可用。请选择其他智能体，或检查安装。','{agent} CLI is unavailable. Choose another harness or check its installation.');
+    return issue('harness','{agent} CLI 不可用。','{agent} CLI is unavailable.');
   if (!chat.providerId) return;
-  if (!connection) return issue('model','原供应商「{provider}」已不可用。请选择模型。','The original provider “{provider}” is unavailable. Choose a model.');
+  if (!connection) return issue('model','原供应商「{provider}」已不可用。','The original provider “{provider}” is unavailable.');
   if (connection.authState === 'signed-out')
-    return issue('settings','ChatGPT 账号已断开。请在模型设置中重新登录，或选择其他模型。','The ChatGPT account is disconnected. Sign in again in Model settings or choose another model.');
+    return issue('settings','ChatGPT 账号已断开。','The ChatGPT account is disconnected.');
   if (!compatibleConnections(chat.harness).includes(connection))
-    return issue('model','「{provider}」的协议与 {agent} 不兼容。请选择兼容模型，或切换智能体。','“{provider}” is incompatible with {agent}. Choose a compatible model or switch harnesses.');
+    return issue('model','「{provider}」的协议与 {agent} 不兼容。','“{provider}” is incompatible with {agent}.');
   const model = connection.models.find(item => item.id === chat.model);
   if (model?.enabled === false)
-    return issue('model','当前模型已停用，请重新选择模型。','The current model is disabled. Choose a model again.');
+    return issue('model','当前模型已停用。','The current model is disabled.');
   if (!model)
     return issue(enabledModels(connection).length ? 'model' : 'settings',
-      '「{provider}」没有此对话可用的模型。请检查或重新选择模型。','“{provider}” has no available model for this chat. Check or choose a model.');
+      '「{provider}」没有此对话可用的模型。','“{provider}” has no available model for this chat.');
   if (chat.providerRevision && chat.providerRevision !== connection.revision)
     return issue('model','原模型连接已更改。请重新确认模型。','The original model connection changed. Confirm the model again.');
 }

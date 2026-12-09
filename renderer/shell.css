@@ -389,6 +389,7 @@ svg.cognix-icon {width: var(--icon-size); height: var(--icon-size); flex: none}
   overflow-wrap: anywhere;
 }
 :root .composer-route-notice .context-link {color: var(--ink); padding: 2px 4px; text-decoration: underline; text-underline-offset: .16em}
+body:has(#modal[open][data-surface=chat-model-picker]) .composer-route-notice {visibility: hidden}
 .compose-actions {display: flex; align-items: center; justify-self: end; gap: 3px}
 .compose-actions .icon-btn {width: 30px; height: 30px}
 .compose-actions .icon-btn svg {width: 20px; height: 20px}
@@ -500,7 +501,22 @@ svg.cognix-icon {width: var(--icon-size); height: var(--icon-size); flex: none}
 .picker-chevron {color: var(--muted)}
 .picker-check {margin-inline-start: auto; color: var(--teal)}
 .chat-model-picker :is(.picker-chevron,.picker-check,.picker-back) svg {width: 15px; height: 15px}
-.picker-page-header {display: flex; align-items: center; gap: 6px; font-weight: 600}
+.picker-page-header {display: flex; align-items: center; gap: 4px; font-weight: 600}
+.picker-page-header .picker-back {flex: none; min-width: 34px; justify-content: center}
+.picker-readonly-row .picker-chevron {visibility: hidden}
+.picker-route-issue, .picker-effort-context {
+  margin: 2px 4px 5px;
+  padding: 6px 8px;
+  overflow-wrap: anywhere;
+  font-size: var(--type-caption);
+}
+.picker-route-issue {
+  border-inline-start: 2px solid var(--danger-fg);
+  border-radius: 4px;
+  background: var(--work-field);
+  color: var(--danger-fg);
+}
+.picker-effort-context {color: var(--muted); border-block-end: 1px solid var(--line)}
 .picker-search {
   width: calc(100% - 8px);
   min-height: 32px;
@@ -528,6 +544,7 @@ svg.cognix-icon {width: var(--icon-size); height: var(--icon-size); flex: none}
 }
 .picker-option {width: 100%}
 .picker-option-label {min-width: 0; overflow-wrap: anywhere}
+.picker-option-hint {flex: none; margin-inline-start: auto; color: var(--teal); font-size: var(--type-caption)}
 .picker-option[aria-pressed=true] {background: var(--work-selected)}
 .picker-empty {margin: 0; padding: 10px 9px; color: var(--muted)}
 .picker-advanced, .picker-provider-settings, .picker-remember, .picker-original-efforts {margin-top: 4px; color: var(--muted); font-size: var(--type-caption)}

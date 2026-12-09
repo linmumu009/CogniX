@@ -235,11 +235,14 @@ async function verify() {
       assert.equal(saved.modelDefaults.codex.providerId,'setup-test');
       const legacy={...saved.chats.find(row=>row.id===saved.selected),id:'legacy-incompatible',title:'旧连接协议验收',harness:'codex',
         messages:[],headId:null,model:fixture.model,draft:'PRESERVE THIS DRAFT'};
-      saved.chats.unshift(legacy);saved.selected=legacy.id;
+      const stale={...legacy,id:'stale-provider',title:'模型连接重新确认',providerId:other.id,
+        providerRevision:'stale-revision',reasoningEffort:'high',draft:'PRESERVE STALE DRAFT'};
+      saved.chats.unshift(legacy,stale);saved.selected=legacy.id;
       await app.close();app=null;
       await fs.writeFile(path.join(profile,'conversations.json'),JSON.stringify(saved));
       await launch();
       // Restored window tabs can select a different chat than the last saved data snapshot.
+      const restoredTrigger=win.locator('#pickModel');
       await win.locator('#sessions [data-chat-id="'+legacy.id+'"] .session-open').click();
       const issue=win.locator('#composerRouteNotice');
       await expect(issue.getByRole('status')).toContainText('不兼容',wait);
@@ -255,6 +258,11 @@ async function verify() {
       await issue.getByRole('button').press('Enter');
       const repair=win.locator('#modal [data-page=models]');
       await expect(repair.getByRole('searchbox')).toBeFocused();
+      await expect(issue).toBeHidden();
+      await expect(repair.locator('.picker-route-issue')).toContainText('不兼容');
+      await expect(repair.getByRole('searchbox')).toHaveAccessibleDescription(/不兼容/);
+      assert.doesNotMatch(await restoredTrigger.getAttribute('title') || '',/不兼容/);
+      await shot('03-incompatible-picker-narrow',420,760);
       await expect(repair.locator('[data-provider=qwen-chat]')).toHaveCount(0);
       await repair.locator('[data-provider="'+other.id+'"]').press('Enter');
       await expect(issue).toBeHidden();
@@ -262,6 +270,22 @@ async function verify() {
       await send('RECOVER-COMPATIBLE-ROUTE','SECOND-PROVIDER');
       assert.equal(duplicate.requests.find(body=>JSON.stringify(body.input).includes('RECOVER-COMPATIBLE-ROUTE'))?.reasoning?.effort,'medium');
       await shot('04-recovered-narrow',420,760);
+      await win.evaluate(() => window.cognix.desktop.update({theme:'light'}));
+      await win.locator('#toggleSidebar').click();
+      await win.locator('#sessions [data-chat-id="'+stale.id+'"] .session-open').click();
+      await expect(issue.getByRole('status')).toContainText('已更改');
+      await restoredTrigger.press('Enter');
+      await expect(repair.getByRole('searchbox')).toBeFocused();
+      const reconfirm=repair.locator('[data-reconfirm]');
+      await expect(reconfirm).toHaveAttribute('aria-pressed','false');
+      await shot('05-reconfirm-model-light');
+      await reconfirm.press('Enter');
+      await expect(restoredTrigger).toBeFocused();
+      await expect(issue).toBeHidden();
+      await expect(win.locator('#prompt')).toHaveValue('PRESERVE STALE DRAFT');
+      await expect(win.locator('#currentEffort')).toHaveText('高');
+      await send('RECONFIRMED-PROVIDER-ROUTE','SECOND-PROVIDER');
+      assert.equal(duplicate.requests.find(body=>JSON.stringify(body.input).includes('RECONFIRMED-PROVIDER-ROUTE'))?.reasoning?.effort,'high');
       console.log('PASS: duplicate model IDs, confirmed provider switch, real Codex and Qwen wire efforts, narrow-window route recovery, saved defaults and original history.');
     }
     assert.deepEqual(issues,[]);

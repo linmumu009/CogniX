@@ -133,16 +133,20 @@ window.CognixMaintenance = (() => {
     let loadSequence = 0;
     async function load() {
       const generation = ++loadSequence;
-      const previous = routes.querySelector('#repairConnection')?.value || repairConnectionId;
       const current = selected();
       retry.hidden = true;
-      routes.replaceChildren();
       status.textContent = t('正在读取连接。','Loading connections.');
       try {
         const rows = await window.cognix.providers.list();
         if (!root.isConnected || generation !== loadSequence) return;
+        const previous = routes.querySelector('#repairConnection')?.value || repairConnectionId;
+        const previousHarness = routes.querySelector('#repairHarness')?.value;
+        const previousModel = routes.querySelector('#repairModel')?.value;
+        const focusId = routes.contains(document.activeElement) ? document.activeElement.id : '';
         status.textContent = '';
         if (!rows.length) {
+          routes.replaceChildren();
+          if (focusId) providers.focus({preventScroll:true});
           status.textContent = t('尚未保存供应商或账号连接。可配置新连接，或在智能体管理中检查 CLI。','No provider or account connections saved. Configure a connection or check the CLI in Agent manager.');
           return;
         }
@@ -154,9 +158,9 @@ window.CognixMaintenance = (() => {
         }
         const source = () => rows.find(row => row.id === connection.value);
         const repair = action(t('编辑所选连接','Edit selected connection'),() => {
-          const row = source();
-          openProviderSettings(() => open('repairEdit',row.id),row.id);
+          repair.dataset.settingsProviderId = connection.value;
         },'repairEdit');
+        repair.dataset.settingsPage = 'providers';
         const test = action(t('发送测试请求','Send test request'),async () => {
           const request = {harness:harness.value,model:model.value,providerId:connection.value};
           connection.disabled = harness.disabled = model.disabled = test.disabled = true;
@@ -183,10 +187,15 @@ window.CognixMaintenance = (() => {
           test.disabled=!harness.value || !model.value;
         };
         connection.onchange=choose;choose();
-        routes.append(providerField(t('要修复的连接','Connection to repair'),connection),
+        if (connection.value === previous) {
+          if ([...harness.options].some(option => option.value === previousHarness)) harness.value = previousHarness;
+          if ([...model.options].some(option => option.value === previousModel)) model.value = previousModel;
+        }
+        routes.replaceChildren(providerField(t('要修复的连接','Connection to repair'),connection),
           providerField(t('测试用 CLI','Test CLI'),harness),providerField(t('测试模型','Test model'),model),
           desc(t('发送测试请求将通过官方 CLI 请求所选模型，可能消耗账号额度。','The test sends one request through the official CLI and may use account credit.')),repair,test);
-        if (generation === 1 && returnTo === repair.id && document.activeElement === $('settings-section-support-title')) repair.focus();
+        if (focusId) ($(focusId)?.matches(':enabled') ? $(focusId) : repair).focus({preventScroll:true});
+        else if (generation === 1 && returnTo === repair.id && document.activeElement === $('settings-section-support-title')) repair.focus();
       } catch {
         if (!root.isConnected || generation !== loadSequence) return;
         status.textContent=t('读取连接失败。请检查本机配置后重试。','Could not read connections. Check local configuration and retry.');

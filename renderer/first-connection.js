@@ -25,10 +25,10 @@ window.CognixFirstConnection = (() => {
     window.CognixPreferences.apply(prefs);
   }
 
-  function open(draft,{remember=true} = {}) {
+  function open(draft,{remember=true,focus,back,modelText} = {}) {
     const current = selected();
-    draft ||= {harness:current?.harness || 'codex',providerId:current?.providerId || '',
-      model:current?.model || '',providerRevision:current?.providerRevision || '',reasoningEffort:current?.reasoningEffort || ''};
+    draft = {...(draft || {harness:current?.harness || 'codex',providerId:current?.providerId || '',
+      model:current?.model || '',providerRevision:current?.providerRevision || '',reasoningEffort:current?.reasoningEffort || ''})};
     openModal(t('配置聊天连接','Set up a chat connection'),body => {
       const temporary = window.CognixPrivacy?.settings.historyEnabled === false;
       const panel = element('section','maintenance settings-setup');
@@ -92,6 +92,8 @@ window.CognixFirstConnection = (() => {
         }
       }
       function currentRoute() {
+        const previousFocus = links.contains(document.activeElement) ? document.activeElement.id : '';
+        const rawModel = modelText ?? (nativeModel.isConnected && !draft.providerId ? nativeModel.value : draft.model);
         const info = availability.get(draft.harness);
         detected = Boolean(info?.available);
         cli.textContent = [provider(draft.harness).name, info?.version, info?.detail || t('尚未检测到 CLI','CLI not detected')].filter(Boolean).join(' · ');
@@ -110,22 +112,36 @@ window.CognixFirstConnection = (() => {
           await api.openHarnessLogin(draft.harness);
           report(t('请在官方 CLI 中完成登录，再回到这里测试。','Finish sign-in in the official CLI, then return here to test.'));
         })));
-        const settings = selectedId => {
+        const settings = (selectedId,opener) => {
           const before = new Set(connectionCatalog.providers.map(row => row.id));
-          openProviderSettings(() => {
+          const snapshot = {...draft};
+          const options = {remember:defaultCheck.checked,focus:opener.id,back,modelText:nativeModel.value};
+          const resume = (route = snapshot) => {
+            if (selected()?.id !== current?.id) {closeModal();return false;}
+            open(route,options);
+            return true;
+          };
+          const returnToSetup = () => {
             const added=compatibleConnections(draft.harness).filter(row => !before.has(row.id) && enabledModels(row).length);
-            if (added.length === 1) Object.assign(draft,{
+            if (selectedId === '' && added.length === 1) Object.assign(snapshot,{
               providerId:added[0].id,providerRevision:added[0].revision,model:enabledModels(added[0])[0].id,reasoningEffort:''});
-            open(draft,{remember:defaultCheck.checked});
-          },selectedId,'',route => {
-            if (!compatibleConnections(draft.harness).includes(chatConnection(route.providerId))) return false;
-            open({...draft,...route,reasoningEffort:''},{remember:defaultCheck.checked});
-          });
+            resume();
+          };
+          openProviderSettings({back:returnToSetup,selectedId,onUse:route => {
+            if (!compatibleConnections(snapshot.harness).includes(chatConnection(route.providerId))) return false;
+            return resume({...snapshot,...route,reasoningEffort:''});
+          }});
         };
-        links.append(button(t('添加 API 供应商','Add API provider'),'login-btn',() => settings('')));
-        if (draft.harness==='codex') links.append(button(t('ChatGPT 登录','ChatGPT sign-in'),'login-btn',() => settings('chatgpt:signin')));
-        links.append(button(t('模型设置','Model settings'),'login-btn',() => settings(draft.providerId || null)));
-        nativeModel.value = draft.providerId ? '' : draft.model;
+        const settingsLink = (id,title,providerId) => {
+          const control = button(title,'login-btn',() => settings(providerId ?? (draft.providerId || null),control));
+          control.id=id;links.append(control);
+        };
+        settingsLink('setupAddProvider',t('添加 API 供应商','Add API provider'),'');
+        if (draft.harness==='codex') settingsLink('setupChatGPT',t('ChatGPT 登录','ChatGPT sign-in'),'chatgpt:signin');
+        settingsLink('setupModelSettings',t('模型设置','Model settings'));
+        if (previousFocus) ($(previousFocus) || harness).focus({preventScroll:true});
+        nativeModel.value = draft.providerId ? '' : rawModel;
+        modelText=undefined;
         const field = providerField(t('CLI 模型 ID','CLI model ID'),nativeModel);
         const initial={...draft};
         let opening=true;
@@ -161,10 +177,15 @@ window.CognixFirstConnection = (() => {
       harness.onchange = () => {
         const stored=state.modelDefaults[harness.value];
         Object.assign(draft,{harness:harness.value,model:'',providerId:'',providerRevision:'',reasoningEffort:''},stored);
+        modelText=draft.model;
         currentRoute();
       };
-      currentRoute(); void perform(load);
-    },{surface:'settings'});
+      currentRoute();
+      void perform(load).then(() => {
+        if (panel.isConnected && [$('closeModal'),$('modal'),document.body].includes(document.activeElement))
+          ($(focus) || harness).focus({preventScroll:true});
+      });
+    },{surface:'settings',dismiss:back});
   }
   document.addEventListener('cognix:preferences',() => {if (typeof ready !== 'undefined' && ready) sync();});
   return {open,sync};

@@ -131,7 +131,8 @@
         return open({preset,route:{...draft,...choice}});
       };
       end();
-      openProviderSettings(() => resume(),draft.providerId || null,'',choice => resume({...choice,reasoningEffort:''}));
+      openProviderSettings({back:() => resume(),selectedId:draft.providerId || null,
+        onUse:choice => resume({...choice,reasoningEffort:''})});
     });
     node('temporaryRoute').append(current.effort.container,current.settings);
     current.effort.container.addEventListener('cognix:harness-catalog',refresh);

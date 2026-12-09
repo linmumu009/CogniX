@@ -83,7 +83,7 @@
   // Reuse controls across saves. Remote changes must preserve keyboard focus,
   // the open select and an unsubmitted accelerator in this window.
   function open(returnTo,route = {}) {
-    let initialFocus, initialShortcut, returningControl;
+    let initialFocus, initialShortcut, returningControl, dismiss;
     const revealShortcut = shortcut => shortcut.scrollIntoView({block:'nearest',inline:'nearest',container:'nearest'});
     openModal(t('桌面设置','Desktop settings'),body => {
       const panel = element('div','desktop-preferences');
@@ -118,7 +118,8 @@
       }
       const pages = new Map();
       const positions = new Map();
-      let activePage, returnAction = route.back;
+      let activePage;
+      const trail = [];
       let searchOrigin, lastResult, stopLocating;
       const clear = translate(button('','preference-search-action',() => clearSearch(true)),'关闭搜索','Close search');
       const backToResults = translate(button('','preference-search-action',() => {
@@ -138,13 +139,30 @@
         query.setAttribute('aria-label',label);
         searchBar.setAttribute('aria-label',label);
       });
-      const back = button('','preference-nav-item settings-back',() => {
+      function goBack() {
         clearSearch(false);
-        returnAction?.();
-      });
+        const previous = trail.pop();
+        if (!previous) {route.back?.();return;}
+        if (previous.searchResult) {
+          lastResult = previous.searchResult;
+          searchOrigin = previous.searchOrigin;
+          backToResults.hidden = false;
+        }
+        show(previous.page,false);
+        const opener = previous.opener.isConnected ? previous.opener : document.getElementById(previous.opener.id);
+        const focus = opener?.getClientRects().length ? opener : pages.get(previous.page).title;
+        revealShortcut(focus);
+        focus.focus({preventScroll:true});
+      }
+      dismiss = () => {
+        if (!searchResults.hidden) clearSearch(true);
+        else if (trail.length || route.back) goBack();
+        else closeModal();
+      };
+      const back = button('','preference-nav-item settings-back',goBack);
       back.append(CognixIcon('chevron-left'),translate(element('span'),'返回','Back'));
-      sections.append(back);
-      function show(id,focus = true) {
+      searchBar.prepend(back);
+      function show(id,focus = true,providerId) {
         const page = pages.get(id);
         if (!page) return;
         const entering = activePage !== id, fromSearch = !searchResults.hidden;
@@ -157,10 +175,10 @@
           if (key === id) item.shortcut.setAttribute('aria-current','page');
           else item.shortcut.removeAttribute('aria-current');
         }
-        back.hidden = !returnAction;
+        back.hidden = !trail.length && !route.back;
         panel.classList.toggle('model-settings-workspace',id === 'providers');
-        if (page.mount && !page.slot.hasChildNodes()) page.resume = page.mount(page.slot);
-        else if (entering) page.resume?.();
+        if (page.mount && !page.slot.hasChildNodes()) page.resume = page.mount(page.slot,providerId);
+        else if (entering || providerId !== undefined) page.resume?.(providerId);
         if (entering || fromSearch) content.scrollTop = positions.get(id) || 0;
         if ($('modal').open) revealShortcut(page.shortcut);
         if (focus) page.title.focus({preventScroll:true});
@@ -281,13 +299,9 @@
       content.addEventListener('click',event => {
         const link = event.target.closest('[data-settings-page]');
         if (!link) return;
-        const origin = activePage;
-        returnAction = () => {
-          returnAction = route.back;
-          show(origin,false);
-          (document.getElementById(link.id) || pages.get(origin).title).focus();
-        };
-        show(link.dataset.settingsPage);
+        if (link.dataset.settingsPage === activePage) return;
+        trail.push({page:activePage,opener:link,searchResult:lastResult,searchOrigin});
+        show(link.dataset.settingsPage,true,link.dataset.settingsProviderId);
       });
       function group(id,mount,{translateInPlace = false} = {}) {
         const [zh,en,icon] = categories[id];
@@ -299,7 +313,7 @@
         section.setAttribute('aria-labelledby',title.id);
         const shortcut = button('','preference-nav-item',() => {
           clearSearch(false);
-          returnAction = route.back;
+          if (activePage !== id) trail.length = 0;
           show(id);
         });
         shortcut.id = 'preference-category-'+id;
@@ -464,7 +478,9 @@
       });
       account.append(links);
       group('agents',renderAgentManager);
-      if (api?.providers) group('providers',slot => renderProviderSettings(slot,route.selectedId,route.savedMessage,{back:route.back,onUse:route.onUse}));
+      if (api?.providers) group('providers',(slot,providerId) => renderProviderSettings(slot,{
+        selectedId:providerId ?? route.selectedId ?? (selected()?.providerId || null),onUse:route.onUse,
+      }));
       group('data',slot => window.CognixPrivacy.mount(slot,route.privacyMessage),{translateInPlace:true});
       group('support',slot => window.CognixMaintenance.mount(slot,returnTo,route.repairConnectionId),{translateInPlace:true});
       content.append(searchResults);
@@ -493,7 +509,7 @@
       initialShortcut = pages.get(first).shortcut;
       returningControl = document.getElementById(returnTo);
       initialFocus = returningControl || (first === 'appearance' ? $('pref-theme') : pages.get(first).title);
-    },{surface:'settings'});
+    },{surface:'settings',dismiss:() => dismiss()});
     revealShortcut(initialShortcut);
     initialFocus.focus({preventScroll:!returningControl});
   }

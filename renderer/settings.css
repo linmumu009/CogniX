@@ -136,7 +136,7 @@
 .preference-group[hidden], .preference-nav-item[hidden] {display: none}
 .preference-group:not(#settings-section-providers) {max-width: 780px}
 .preference-group > h3 {width: fit-content;max-width: 100%;margin: 0 0 12px}
-.preference-nav .settings-back {color: var(--muted)}
+.preference-search .settings-back {flex: none; width: auto; color: var(--muted)}
 .settings-page-body > .dialog-btn {margin: 0 6px 6px 0}
 .preference-group {scroll-margin-top: 12px}
 .preference-group + .preference-group {margin-top: 0}

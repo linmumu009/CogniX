@@ -238,11 +238,11 @@ function connectionPicker(harness, initialId, initialModel, onChange, expectedRe
   return {container,selection};
 }
 
-function openProviderSettings(back = showManager,selectedId = null,savedMessage = '',onUse) {
-  CognixPreferences.open(null,{page:'providers',back,selectedId,savedMessage,onUse});
+function openProviderSettings({back,selectedId,onUse} = {}) {
+  CognixPreferences.open(null,{page:'providers',back,selectedId,onUse});
 }
 
-function renderProviderSettings(body,selectedId = null,savedMessage = '',context = {}) {
+function renderProviderSettings(body,{selectedId,onUse} = {}) {
   const layout = element('div', 'connection-settings');
   layout.addEventListener('input',() => {layout.dataset.edited = '';},{once:true});
   const directory = element('div','connection-directory');
@@ -250,33 +250,37 @@ function renderProviderSettings(body,selectedId = null,savedMessage = '',context
   nav.setAttribute('aria-label', uiText('模型供应商','Model providers'));
   const editor = element('section', 'connection-editor');
   editor.setAttribute('aria-label',uiText('供应商配置','Provider configuration'));
+  editor.tabIndex = -1;
   directory.append(element('h3','connection-directory-title',uiText('供应商','Providers')),nav);
   layout.append(directory,editor);
   body.replaceChildren(layout);
-  editor.append(element('p','modal-note',uiText('正在读取供应商…','Loading providers…')));
-  const init = async () => {
+  let chooseProvider;
+  const visible = () => layout.isConnected && $('modal').open && !layout.closest('[hidden]');
+  const init = async (restoreFocus = false) => {
+    editor.replaceChildren(element('p','modal-note',uiText('正在读取供应商…','Loading providers…')));
     try {
       await refreshProviderConnections();
       if (!layout.isConnected) return;
       const apiRows = () => connectionCatalog.providers.filter(row => row.kind !== 'chatgpt');
       const chatgpt = api?.chatgpt && {id:'chatgpt:signin',name:'ChatGPT'};
       const panels = new Map();
-      let activeId;
+      let activeId, activeAccount;
       const markActive = () => {
         for (const item of nav.querySelectorAll('[data-id]'))
           item.setAttribute('aria-current', String(item.dataset.id === activeId));
+        if (nav.scrollWidth > nav.clientWidth) nav.querySelector('[aria-current=true]')?.scrollIntoView({
+          block:'nearest',inline:'nearest',container:'nearest',
+        });
       };
-      const select = (row,message = '') => {
+      const select = (row,message = '',accountId) => {
         const id = row?.id || '';
-        if (activeId === id) return;
+        if (activeId === id && activeAccount === accountId) return;
         activeId = id;
+        activeAccount = accountId;
         markActive();
         if (chatgpt && row === chatgpt) {
           editor.replaceChildren();
-          CognixChatGPT.mount(editor,{
-            onUse:context.onUse,
-            accountId:selectedId,
-          });
+          CognixChatGPT.mount(editor,{onUse,accountId});
           return;
         }
         if (!panels.has(id)) {
@@ -292,12 +296,12 @@ function renderProviderSettings(body,selectedId = null,savedMessage = '',context
             if (wasEditing) {
               const saved=apiRows().find(candidate => candidate.id === savedId);
               const models=enabledModels(saved);
-              if (!row && context.onUse && models.length === 1 && await context.onUse({
+              if (!row && onUse && visible() && models.length === 1 && await onUse({
                 providerId:saved.id,providerRevision:saved.revision,model:models[0].id,
               }) !== false) return;
               activeId = undefined;
               select(saved,notice);
-              if (!layout.closest('[hidden]'))
+              if (visible())
                 (editor.querySelector('.connection-test-actions button:enabled') || editor.querySelector('.connection-form h3'))?.focus();
             }
           },message);
@@ -326,16 +330,31 @@ function renderProviderSettings(body,selectedId = null,savedMessage = '',context
         if (focused !== undefined) [...nav.children].find(item => item.dataset.id === focused)?.focus({preventScroll:true});
       }
       drawNavigation();
-      const initial = selectedId === '' ? null : apiRows().find(row => row.id === selectedId) ||
-        (selectedId?.startsWith('chatgpt:') ? chatgpt : apiRows()[0] || chatgpt);
-      select(initial,savedMessage);
-      if (savedMessage && !layout.closest('[hidden]')) nav.querySelector('[aria-current=true]')?.focus();
+      chooseProvider = () => {
+        const accountId = selectedId?.startsWith('chatgpt:') && selectedId !== chatgpt?.id ? selectedId : undefined;
+        const initial = selectedId === '' ? null : apiRows().find(row => row.id === selectedId) ||
+          (selectedId?.startsWith('chatgpt:') ? chatgpt : apiRows()[0] || chatgpt);
+        select(initial,'',accountId);
+      };
+      chooseProvider();
+      if (restoreFocus && visible() && document.activeElement === editor)
+        nav.querySelector('[aria-current=true]')?.focus({preventScroll:true});
     } catch (error) {
-      if (layout.isConnected) editor.replaceChildren(element('p','form-error',providerError(error)),
-        button(uiText('重试'),'dialog-btn',() => renderProviderSettings(body,selectedId,savedMessage,context)));
+      if (!layout.isConnected) return;
+      const retry = button(uiText('重试'),'dialog-btn',() => {
+        const focused = document.activeElement === retry;
+        if (focused) editor.focus({preventScroll:true});
+        void init(focused);
+      });
+      editor.replaceChildren(element('p','form-error',providerError(error)),retry);
+      if (restoreFocus && visible() && document.activeElement === editor) retry.focus({preventScroll:true});
     }
   };
   void init();
+  return id => {
+    if (id === undefined) return;
+    selectedId=id;chooseProvider?.();
+  };
 }
 
 function openProviderModel(model, anchor, persist, onSave, discovered, provider) {

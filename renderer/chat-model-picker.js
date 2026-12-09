@@ -66,10 +66,12 @@ function renderModelButton(chat) {
 }
 
 function manageChatModels(chat,listState) {
-  openProviderSettings(() => {
-    if (selected()?.id===chat.id && selected().harness===chat.harness) editModel('models',{...listState,focus:'manage'});
+  const back = () => {
+    if (listState && selected()?.id===chat.id && selected().harness===chat.harness)
+      editModel('models',{...listState,focus:'manage'});
     else closeModal();
-  },chat.providerId || null);
+  };
+  openProviderSettings({back,selectedId:chat.providerId || null});
 }
 
 function editModel(startPage = 'overview',initialListState = {}) {

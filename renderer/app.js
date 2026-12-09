@@ -24,7 +24,7 @@ const stoppingRuns = new Set();
 let saveTimer, saveChain = Promise.resolve(), noticeTimer, noticeOwner, ready = false;
 let baseline = {version:2,chats:[],selected:null}, refreshQueued = false;
 const completedLeases = new Map();
-let modalFocus = null;
+let modalFocus = null, modalDismiss;
 let composerAnchor = null;
 let composingChatId = null, compositionReset;
 let committingPrompt = false;
@@ -715,10 +715,11 @@ function setComposerAnchor(anchor) {
     composerDialogResize.observe($('composer'));
   }
 }
-function openModal(title,build,{anchor,surface} = {}) {
+function openModal(title,build,{anchor,surface,dismiss} = {}) {
   window.CognixSurfaces.dismiss();
   window.CognixSurfaces.hideTip();
   if (!$('modal').open) modalFocus = document.activeElement;
+  modalDismiss = dismiss;
   setComposerAnchor(anchor);
   $('modal').dataset.surface = surface || 'dialog';
   $('modalTitle').textContent = title;$('modalBody').replaceChildren();build($('modalBody'));
@@ -788,7 +789,10 @@ function refreshAgentSettings() {
   if (focused) (document.getElementById(focused.id) || $('settings-section-agents-title')).focus();
 }
 function renderAgentManager(body) {
-  body.append(button(uiText('配置聊天连接','Set up a chat connection'),'dialog-btn',() => CognixFirstConnection.open()));
+  const setup = button(uiText('配置聊天连接','Set up a chat connection'),'dialog-btn',() => {
+    CognixFirstConnection.open(undefined,{back:() => CognixPreferences.open(setup.id,{page:'agents'})});
+  });
+  setup.id = 'manageConnectionSetup';body.append(setup);
   if (api?.extensions) {
     const manager = button(uiText('扩展与助手'),'dialog-btn',() => window.CognixExtensions.open());
     manager.id = 'manageExtensions'; body.append(manager);
@@ -1500,6 +1504,16 @@ function wire() {
     else editModel(issue ? 'models' : 'overview');
   };
   $('closeModal').onclick=closeModal;
+  $('modal').addEventListener('keydown',event => {
+    if (event.key !== 'Escape' || event.defaultPrevented || event.isComposing || !modalDismiss ||
+        event.target.closest('dialog[open]') !== $('modal')) return;
+    event.preventDefault();
+    if (!event.repeat) modalDismiss();
+  });
+  $('modal').addEventListener('cancel',event => {
+    if (event.target !== $('modal') || !modalDismiss) return;
+    event.preventDefault();modalDismiss();
+  });
   $('branchContext').onclick=() => {
     const chat = selected();
     const exchanges = recentExchanges(conversationPath(chat));
@@ -1525,7 +1539,7 @@ function wire() {
         else opener.focus();
       }
     }
-    modalFocus=null;
+    modalFocus=null;modalDismiss=undefined;
   });
   window.addEventListener('resize',positionComposerDialog);
   document.addEventListener('scroll',positionComposerDialog,true);

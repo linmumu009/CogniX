@@ -3,10 +3,35 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { createDecoder } = require('./events.cjs');
 
-function replay(harness, records, terminal = { type: 'done' }) {
-  const decode = createDecoder(harness);
+function replay(harness, records, terminal = { type: 'done' }, options) {
+  const decode = createDecoder(harness,options);
   return [...records.flatMap(event => decode({ type: 'record', line: JSON.stringify(event) })), ...decode(terminal)];
 }
+
+test('reply usage preserves the reported scope, skips empty counters and deduplicates assistant responses', () => {
+  const completed = {type:'done'};
+  const codex = [{type:'item.completed',item:{type:'agent_message',text:'ok'}},
+    {type:'turn.completed',usage:{input_tokens:12,output_tokens:4,cached_input_tokens:0}},
+    {type:'turn.completed',usage:{input_tokens:-1,output_tokens:'4'}}];
+  const counts={input:12,output:4,total:16,cacheRead:0};
+  assert.deepEqual(replay('codex',codex,completed).at(-1).usage,{turn:counts,session:counts});
+  assert.deepEqual(replay('codex',codex,completed,{resumed:true}).at(-1).usage,{session:counts});
+  assert.deepEqual(replay('codex',codex,completed,{resumed:true,previousUsage:counts}).at(-1).usage,{session:counts});
+  const half={input:6,output:2,total:8,cacheRead:0};
+  assert.deepEqual(replay('codex',codex,completed,{resumed:true,previousUsage:half}).at(-1).usage,{turn:half,session:counts});
+  assert.deepEqual(replay('gemini',[{type:'message',role:'assistant',content:'ok'},
+    {type:'result',status:'success',stats:{input_tokens:12,output_tokens:4,total_tokens:16,cached:0}}],completed,{resumed:true}).at(-1).usage,{turn:counts});
+  const portion={input_tokens:12,output_tokens:4,total_tokens:16,cache_read_input_tokens:0};
+  const first={type:'assistant',message:{id:'first',usage:portion,content:[{type:'text',text:'ok'}]}};
+  assert.deepEqual(replay('qwen',[first,first,{type:'result',subtype:'success',usage:{...portion,input_tokens:36,output_tokens:12,total_tokens:48}}],completed,{resumed:true}).at(-1).usage,
+    {turn:counts,session:{...counts,input:36,output:12,total:48}});
+  const step = {type:'message_end',message:{role:'assistant',responseId:'response',timestamp:101,stopReason:'stop',
+    content:[{type:'text',text:'ok'}],usage:{input:8,output:4,totalTokens:16,cacheRead:3,cacheWrite:1}}};
+  const next = {...step,message:{...step.message,timestamp:102}};
+  assert.deepEqual(replay('stepcode',[step,step,next],completed).at(-1).usage,
+    {turn:{total:32,input:24,output:8,cacheRead:6,cacheWrite:2}});
+  assert.equal(replay('stepcode',[step],{type:'error',text:'error'}).at(-1).usage,undefined);
+});
 
 test('Codex separates native session, activity and completed assistant messages', () => {
   const output = replay('codex', [

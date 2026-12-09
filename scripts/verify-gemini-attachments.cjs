@@ -48,7 +48,14 @@ async function verify() {
       const timer = setTimeout(() => process.stop(),65000);
       try {await process.closed;} finally {clearTimeout(timer);}
       const debug = events.filter(e => ['error','cancelled'].includes(e.type));
-      assert.ok(events.some(e => e.type === 'done'),JSON.stringify(debug));
+      const completed = events.find(e => e.type === 'done');
+      assert.ok(completed,JSON.stringify(debug));
+      assert.equal(completed.usage?.turn?.total,16,JSON.stringify(completed.usage));
+      if (attachments) {
+        assert.equal(completed.usage.contextUsed,16);
+        assert.ok(completed.usage.modelContextWindow>16);
+        assert.equal(completed.usage.session,undefined);
+      }
       assert.match(events.filter(e => e.type==='delta').map(e=>e.text).join(''),/^COGNIX-OK-\d+$/);
       const activeId = events.find(e => e.type === 'session')?.sessionId;
       if (sessionId) assert.equal(activeId,sessionId); else assert.ok(activeId);

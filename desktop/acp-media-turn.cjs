@@ -3,6 +3,7 @@
 const {spawn} = require('node:child_process');
 const {readProtocolLines,unknownProtocolMessages} = require('./protocol-lines.cjs');
 const {version} = require('../package.json');
+const {acpUsage,contextUpdate} = require('../native/turn-usage.cjs');
 const sessionUpdates = new Set(['user_message_chunk','agent_message_chunk','agent_thought_chunk','tool_call','tool_call_update',
   'plan','available_commands_update','current_mode_update','config_option_update','session_info_update','usage_update']);
 
@@ -17,7 +18,7 @@ function launchAcpMediaTurn(paths, request, cwd, emit, attachments, killTree, ad
   const label = adapter.label;
   const unknown = unknownProtocolMessages(emit,adapter.command);
   let sessionId = request.sessionId, phase = 'init', receivedText = false, terminal, diagnostic = '';
-  let handshakeTimer, shutdownTimer, forcedShutdown = false;
+  let handshakeTimer, shutdownTimer, forcedShutdown = false, context;
   function send(fields) {
     if (!child.stdin.destroyed && child.stdin.writable) child.stdin.write(JSON.stringify({jsonrpc:'2.0', ...fields}) + '\n');
   }
@@ -59,7 +60,8 @@ function launchAcpMediaTurn(paths, request, cwd, emit, attachments, killTree, ad
         if (typeof u.toolCallId !== 'string' || !u.toolCallId || u.toolCallId.length > 200) return;
         const status = u.status === 'completed' ? 'done' : u.status === 'failed' ? 'error' : 'running';
         emit({type:'step',id:u.toolCallId,kind:'tool',title:String(u.title || u.kind || label+' 工具').slice(0,200),status});
-      } else if (!sessionUpdates.has(u?.sessionUpdate)) unknown(u?.sessionUpdate,'session update');
+      } else if (u?.sessionUpdate === 'usage_update') context = contextUpdate(u) || context;
+      else if (!sessionUpdates.has(u?.sessionUpdate)) unknown(u?.sessionUpdate,'session update');
       return;
     }
     if (message.method || message.id == null) {
@@ -102,8 +104,11 @@ function launchAcpMediaTurn(paths, request, cwd, emit, attachments, killTree, ad
     } else if (message.id === 3 && phase === 'prompt') {
       if (result?.stopReason === 'cancelled') finish({type:'cancelled'});
       else if (result?.stopReason !== 'end_turn') fail(label+' 已停止：'+(result?.stopReason || '未知原因'));
-      else if (!receivedText) finish({type:'error',reason:'emptyReply',message:label+' 已结束，未返回助手文本。'});
-      else finish({type:'done'});
+      else {
+        const usage = acpUsage(result,context);
+        const outcome = receivedText ? {type:'done'} : {type:'error',reason:'emptyReply',message:label+' 已结束，未返回助手文本。'};
+        finish({...outcome,...(usage && {usage})});
+      }
     }
   }
   // Loading a previous turn can replay five 8 MiB attachments in base64.

@@ -79,6 +79,11 @@ async function exercise(protocol) {
         return;
       }
       assert.equal(last?.type,'done',JSON.stringify(last));
+      if (protocol === 'openai-responses' && images?.length) {
+        assert.equal(last.usage?.contextUsed,12);
+        assert.ok(last.usage?.modelContextWindow>12);
+        assert.equal(last.usage?.turn,undefined);
+      }
       assert.match(events.filter(e=>e.type==='delta').map(e=>e.text).join(''),/^COGNIX-OK-\d+$/);
       const next = events.find(e => e.type === 'session')?.sessionId;
       if (sessionId) assert.equal(next,sessionId); else assert.ok(next);

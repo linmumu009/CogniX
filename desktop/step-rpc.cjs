@@ -109,7 +109,7 @@ function launchStepTurn(paths, request, cwd, emit, blocks, killTree) {
   function resultForReply(nextInput=false) {
     const [decoded] = decode({type:'done'});
     if (decoded.type === 'error') return {type:'error',message:decoded.text};
-    if (!decoded.emptyText || hasToolResult) return {type:'done'};
+    if (!decoded.emptyText || hasToolResult) return {type:'done',...(decoded.usage && {usage:decoded.usage})};
     if (toolFailure) return {type:'error',message:toolFailure};
     return nextInput ? {type:'cancelled',message:'Step 已接收下一条输入，前一条未返回助手文本。'} :
       {type:'error',reason:'emptyReply',message:'Step Code 已结束，但未返回助手文本。'};

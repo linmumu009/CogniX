@@ -100,10 +100,15 @@ const signInPhase = oneOf('browser','callback','saving','saved');
 const attachment = shape({kind:oneOf('image','document'),name:nonblank(512),mime:text,
   format:optional(text),dataUrl:optional(text),imageHash:optional(shortText),id:optional(shortText)});
 const images = optional(list(attachment,5));
+const tokens = (value: unknown): value is number => number(value) && Number.isSafeInteger(value) && value >= 0;
+const tokenCounts = shape({total:optional(tokens),input:optional(tokens),output:optional(tokens),
+  cacheRead:optional(tokens),cacheWrite:optional(tokens),reasoning:optional(tokens)});
+const replyUsage = shape({turn:optional(tokenCounts),session:optional(tokenCounts),
+  contextUsed:optional(tokens),modelContextWindow:optional(tokens)});
 const runFields = {...routeFields,runId:id,prompt:nonblank(4*1024*1024),approvalMode:optional(approvalMode)};
 const runRequest = shape({...runFields,...contextFields,chatId:id,sessionId:optional(nullable(either(id,oneOf('')))),images,
   browserTool:optional(shape({tabId:id,grantId:id,origin:nonblank(2048)})),browserToolRegistered:optional(bool),
-  researchMode:optional(oneOf('live','disabled')),resetReasoningEffort:optional(bool)});
+  researchMode:optional(oneOf('live','disabled')),resetReasoningEffort:optional(bool),previousUsage:optional(tokenCounts)});
 const temporaryRequest = shape({...runFields,providerId:nonblank(256),model:nonblank(256)});
 const reserve = shape({runId:id,chatId:id,headId:optional(nullable(id)),queueId:optional(nullable(id))});
 const queueTarget = {chatId:id,replyId:id,mode:optional(oneOf('steer','follow_up'))};
@@ -141,7 +146,7 @@ const requestEvent = shape({...eventBase,type:oneOf('request'),requestId:id,kind
   extensionMethod:optional(oneOf('confirm','select','input','editor')),requiresPrefill:optional(bool),ephemeralValues:optional(answers)});
 const terminalFields = {type:oneOf('done','error','cancelled'),message:optional(text),sessionId:optional(id),
   sessionResumable:optional(bool),artifactNote:optional(text),reviewId:optional(id),
-  artifacts:optional(list(shape({id,path:text,name:text}),2048))};
+  artifacts:optional(list(shape({id,path:text,name:text}),2048)),usage:optional(replyUsage)};
 const terminal = shape({...eventBase,...terminalFields});
 const delta = shape({...eventBase,type:oneOf('delta'),text});
 const nativeInput = {...eventBase,inputId:id,mode:oneOf('steer','follow_up'),originalReplyId:optional(id)};

@@ -125,10 +125,14 @@ test('real Codex exec sends the selected provider model and resumes with the sam
     t.after(() => fixture.close());
     const provider = {id:'test',protocol:'openai-responses',...fixture};
     const first = await run(t,paths,dir,provider,'Return first test reply.');
-    assert.deepEqual(first.at(-1),{type:'done'},JSON.stringify(first));
+    assert.equal(first.at(-1).type,'done',JSON.stringify(first));
+    assert.equal(first.at(-1).usage?.turn?.total,16);
+    assert.equal(first.at(-1).usage?.session?.total,16);
     const session = first.find(event => event.type === 'session').sessionId;
     const second = await run(t,paths,dir,provider,'Return second test reply.',session);
-    assert.deepEqual(second.at(-1),{type:'done'},JSON.stringify(second));
+    assert.equal(second.at(-1).type,'done',JSON.stringify(second));
+    assert.equal(second.at(-1).usage?.turn,undefined);
+    assert.equal(second.at(-1).usage?.session?.total,32);
     assert.equal(second.filter(event => event.type === 'delta').map(e => e.text).join(''),'COGNIX-OK-2');
     assert.equal(fixture.requests.length,2);
   });
@@ -167,18 +171,21 @@ test('real app-server initializes, sends a turn and resumes after token replacem
     const picture = {kind:'image',name:'pixel.png',mime:'image/png',format:'png',
       dataUrl:'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAICAIAAABLbSncAAAAEUlEQVR4nGMwdArGihiGlgQAT2UxgXpwLboAAAAASUVORK5CYII='};
     const first = await run(t,paths,dir,provider,'Real app-server first message.',undefined,[picture]);
-    assert.deepEqual(first.at(-1),{type:'done'},JSON.stringify(first));
+    assert.equal(first.at(-1).type,'done',JSON.stringify(first));
+    assert.equal(first.at(-1).usage?.turn?.total,16);
     assert.equal(first.filter(event => event.type === 'delta').map(e => e.text).join(''),'COGNIX-OK-1');
     assert.ok(fixture.requests[0].input.some(item => Array.isArray(item.content) &&
       item.content.some(part => part.type === 'input_image' && part.image_url.startsWith('data:image/'))));
     const session = first.find(event => event.type === 'session').sessionId;
     const second = await run(t,paths,dir,{...provider,apiKey:'replacement-fixture-token'},'Resume this session.',session);
-    assert.deepEqual(second.at(-1),{type:'done'},JSON.stringify(second));
+    assert.equal(second.at(-1).type,'done',JSON.stringify(second));
+    assert.equal(second.at(-1).usage?.turn,undefined);
+    assert.equal(second.at(-1).usage?.session?.total,32);
     assert.equal(second.find(event => event.type === 'session').sessionId,session);
     assert.equal(second.filter(event => event.type === 'delta').map(e => e.text).join(''),'COGNIX-OK-2');
     assert.equal(fixture.requests.length,2);
     const ephemeral = await run(t,{...paths,ephemeral:true},dir,{...provider,apiKey:'replacement-fixture-token'},'An ephemeral account turn.');
-    assert.deepEqual(ephemeral.at(-1),{type:'done'},JSON.stringify(ephemeral));
+    assert.equal(ephemeral.at(-1).type,'done',JSON.stringify(ephemeral));
     assert.equal(ephemeral.filter(event => event.type === 'delta').map(e => e.text).join(''),'COGNIX-OK-3');
     assert.notEqual(ephemeral.find(event => event.type === 'session').sessionId,session);
   });
@@ -192,7 +199,9 @@ test('verified Codex app-server resumes a legacy exec session and keeps the cust
     const previous = await run(t,paths,dir,provider,'First message in exec.');
     const session = previous.find(e => e.type === 'session').sessionId;
     const current = await run(t,{...paths,interactiveCodex:true},dir,provider,'Continue in app server.',session);
-    assert.deepEqual(current.at(-1),{type:'done'},JSON.stringify(current));
+    assert.equal(current.at(-1).type,'done',JSON.stringify(current));
+    assert.equal(current.at(-1).usage?.turn,undefined);
+    assert.equal(current.at(-1).usage?.session?.total,32);
     assert.equal(current.find(e => e.type === 'session').sessionId,session);
     assert.ok(current.some(e => e.type === 'capabilities' && e.steer));
     assert.equal(current.filter(e => e.type === 'delta').map(e => e.text).join(''),'COGNIX-OK-2');

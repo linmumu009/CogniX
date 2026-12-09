@@ -1,5 +1,8 @@
 'use strict';
 
+const {normalizeUsage:normalize} = require('../renderer/conversation-turn.js');
+const {execUsage,cumulativeUsage,stepUsageCollector,usageCollector,qwenResponseUsage} = require('./turn-usage.cjs');
+
 const textBlocks = blocks => Array.isArray(blocks)
   ? blocks.filter(block => block?.type === 'text' && typeof block.text === 'string').map(block => block.text).join('')
   : '';
@@ -85,7 +88,7 @@ const eventTypes = {
 };
 
 // Consume exactly one provider turn. Only normalized display events cross the renderer boundary.
-function createDecoder(harness,{goalCommand = false,onUnknown} = {}) {
+function createDecoder(harness,{goalCommand = false,onUnknown,resumed = false,previousUsage} = {}) {
   let receivedText = false;
   let lastSession;
   let messageHasDeltas = false;
@@ -93,6 +96,9 @@ function createDecoder(harness,{goalCommand = false,onUnknown} = {}) {
   let malformed = false;
   let ended = false;
   let lastGoalSummary;
+  let reportedUsage;
+  const stepUsage = harness === 'stepcode' ? stepUsageCollector() : undefined;
+  const qwenUsage = harness === 'qwen' ? usageCollector() : undefined;
   const pendingWrites = new Map();
   const toolNames = new Map();
 
@@ -103,17 +109,24 @@ function createDecoder(harness,{goalCommand = false,onUnknown} = {}) {
       let problem = providerError;
       if (frame.type === 'error' && !problem) problem = frame.text || 'CLI 已异常退出。';
       if (!problem && malformed) problem = 'CLI 输出包含无效的 JSON 事件，请检查 CLI 版本。';
-      if (!problem && !receivedText && goalCommand && lastGoalSummary) {
-        return [{type:'text',text:lastGoalSummary},{type:'done'}];
+      if (problem) return [{type:'error',text:problem,...(malformed && !providerError && frame.type!=='error' && {reason:'invalidProtocolMessage'})}];
+      const usage = harness === 'codex' ? cumulativeUsage(reportedUsage,resumed,previousUsage) :
+        qwenUsage ? normalize({turn:qwenUsage.total(),session:reportedUsage}) : stepUsage?.finish() || normalize({turn:reportedUsage});
+      const done = {type:'done',...(usage && {usage})};
+      if (!receivedText && goalCommand && lastGoalSummary) {
+        return [{type:'text',text:lastGoalSummary},done];
       }
-      if (!problem && !receivedText) return [{type:'done', emptyText:true}];
-      return problem ? [{type:'error',text:problem,...(malformed && !providerError && frame.type!=='error' && {reason:'invalidProtocolMessage'})}] : [{type:'done'}];
+      return [{...done,...(!receivedText && {emptyText:true})}];
     }
     if (frame?.type !== 'record') {onUnknown?.(frame?.type,'bridge frame');return [];}
     let event;
     try { event = JSON.parse(frame.line); } catch { malformed = true; return []; }
     if (!event || typeof event !== 'object' || Array.isArray(event)) {malformed = true;return [];}
     if (!eventTypes[harness]?.has(event.type)) {onUnknown?.(event.type);return [];}
+    const sample = execUsage(harness,event);
+    if (sample && (sample.total ?? 0) >= (reportedUsage?.total ?? 0)) reportedUsage = sample;
+    stepUsage?.record(event);
+    if (qwenUsage) qwenResponseUsage(event,qwenUsage);
 
     const output = [];
     function session(id) {

@@ -13,10 +13,34 @@ const CognixConversationTurn = (() => {
   const hasQueuedInput = reply => Boolean(reply?.queuedFollowup || reply?.queuedSteer);
   const recoverable = reply => terminal.has(reply?.status) && hasQueuedInput(reply);
 
+  const countFields = ['total','input','output','cacheRead','cacheWrite','reasoning'];
+  const isCount = value => Number.isSafeInteger(value) && value >= 0;
+
+  function tokenCounts(value) {
+    const counts = {};
+    for (const key of countFields) if (isCount(value?.[key])) counts[key] = value[key];
+    if (!Object.values(counts).some(count => count > 0)) return;
+    // Additional categories can increase a total, but the total cannot be smaller than input plus output.
+    if (counts.total !== undefined && counts.total < (counts.input ?? 0) + (counts.output ?? 0)) delete counts.total;
+    return counts;
+  }
+
+  function normalizeUsage(value) {
+    if (!value || typeof value !== 'object') return;
+    const turn = tokenCounts(value.turn), session = tokenCounts(value.session);
+    const contextUsed = isCount(value.contextUsed) ? value.contextUsed : undefined;
+    const modelContextWindow = isCount(value.modelContextWindow) && value.modelContextWindow > 0 ? value.modelContextWindow : undefined;
+    if (!(turn || session || contextUsed !== undefined || modelContextWindow)) return;
+    return {...(turn && {turn}),...(session && {session}),...(contextUsed !== undefined && {contextUsed}),
+      ...(modelContextWindow && {modelContextWindow})};
+  }
+
   function finish(reply,event,sessionId,at) {
     if (!pending(reply) || !terminal.has(event.type)) return false;
     reply.status = event.type;
     if (at !== undefined) reply.finishedAt = at;
+    const usage = event.type === 'done' && normalizeUsage(event.usage);
+    if (usage) reply.usage = usage;
     delete reply.pendingRunId; delete reply.runApprovalMode;
     delete reply.canSteer; delete reply.canFollowUp; delete reply.nativeQueue; delete reply.controlImages; delete reply.desktopQueue;
     if (event.type === 'done' || event.sessionResumable === true) {
@@ -216,7 +240,7 @@ const CognixConversationTurn = (() => {
 
   function interrupt(reply,note) {return finish(reply,{type:'cancelled',message:note});}
 
-  return {apply,interrupt,entries,waiting,status,activeReply,hasQueuedInput,recoverable,webAddress};
+  return {apply,interrupt,entries,waiting,status,activeReply,hasQueuedInput,recoverable,webAddress,tokenCounts,normalizeUsage};
 })();
 
 if (typeof module !== 'undefined') module.exports = CognixConversationTurn;

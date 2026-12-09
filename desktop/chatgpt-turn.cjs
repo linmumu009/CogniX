@@ -6,6 +6,7 @@ const {version} = require('../package.json');
 const {trackSteps} = require('./codex-steps.cjs');
 const {createInteractions} = require('./codex-interaction.cjs');
 const {researchEvent} = require('../native/events.cjs');
+const {cumulativeUsage,codexSnapshot} = require('../native/turn-usage.cjs');
 const {pageTool,readBrowserTool} = require('./research-browser-tool.cjs');
 
 const providerName = 'openai_chatgpt_plan';
@@ -48,6 +49,7 @@ function launchChatGPTTurn(paths, request, cwd, emit, imagePaths, killTree) {
   let killTimer;
   let diagnostic = '';
   const streamed = new Set();
+  let sessionUsage,modelContextWindow;
   const interactive = Boolean(paths.interactiveCodex);
   const approvalPolicy = request.approvalMode === 'never' ? 'never' : 'on-request';
   const approvalsReviewer = request.approvalMode === 'guardian' ?
@@ -209,7 +211,12 @@ function launchChatGPTTurn(paths, request, cwd, emit, imagePaths, killTree) {
         status:review === 'inProgress' ? 'running' : review === 'approved' ? 'done' : 'closed',
       });
     }
-    if (method === 'turn/started') {
+    if (method === 'thread/tokenUsage/updated' && turnId && current === turnId) {
+      const snapshot = codexSnapshot(params.tokenUsage?.total);
+      if (snapshot?.total > 0 && snapshot.total >= (sessionUsage?.total ?? 0)) sessionUsage = snapshot;
+      const limit = params.tokenUsage?.modelContextWindow;
+      if (Number.isSafeInteger(limit) && limit > 0) modelContextWindow = limit;
+    } else if (method === 'turn/started') {
       startTurn(params.turn?.id);
     } else if (method === 'item/agentMessage/delta' && typeof params.delta === 'string' && params.delta) {
       streamed.add(params.itemId);
@@ -233,8 +240,11 @@ function launchChatGPTTurn(paths, request, cwd, emit, imagePaths, killTree) {
     } else if (method === 'turn/completed') {
       if (params.turn?.status === 'interrupted') finish({type:'cancelled'});
       else if (params.turn?.status !== 'completed') fail(params.turn?.error?.message);
-      else finish(textReceived ? {type:'done'} :
-        {type:'error',reason:'emptyReply',message:'Codex 已结束，未返回助手文本。'});
+      else {
+        const usage = cumulativeUsage(sessionUsage,Boolean(request.sessionId),request.previousUsage,modelContextWindow);
+        const result = textReceived ? {type:'done'} : {type:'error',reason:'emptyReply',message:'Codex 已结束，未返回助手文本。'};
+        finish({...result,...(usage && {usage})});
+      }
     }
   }
   readProtocolLines(child.stdout,72*1024*1024,line => handle(JSON.parse(line)),error =>

@@ -99,7 +99,8 @@ async function packageApp(runtime, systemOnly, allowPartial) {
     await cp(path.join(root, 'node_modules', 'pdfjs-assets', asset), path.join(app, 'pdf-assets', asset), {recursive:true});
   }
   await mkdir(path.join(app, 'native'));
-  await cp(path.join(root, 'native', 'events.cjs'), path.join(app, 'native', 'events.cjs'));
+  for (const file of ['events.cjs','turn-usage.cjs'])
+    await cp(path.join(root, 'native', file), path.join(app, 'native', file));
   await writeFile(path.join(app, 'package.json'), JSON.stringify({
     name: appInfo.name, productName: appInfo.productName, version: appInfo.version, main: appInfo.main,
     dependencies: appInfo.dependencies

@@ -41,7 +41,7 @@ const pathKey = relative => process.platform === 'win32' ? relative.toLowerCase(
 
 function turnResult(terminal, files) {
   if (terminal?.reason === 'emptyReply' && terminal.type === 'error' && files.artifacts?.length)
-    return {type:'done', ...files};
+    return {type:'done', ...(terminal.usage && {usage:terminal.usage}), ...files};
   return {...terminal, ...files};
 }
 

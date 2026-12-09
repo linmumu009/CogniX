@@ -82,6 +82,34 @@
 .message-actions .version-controls {flex-wrap: nowrap; flex: none; gap: 1px}
 .version-count {font-variant-numeric: tabular-nums}
 .message-actions .message-icon-action svg {width: 16px; height: 16px}
+.reply-meta {margin-block-start: 5px; color: var(--muted); font-size: var(--type-caption); font-variant-numeric: tabular-nums}
+.reply-meta-toggle {
+  display: flex;
+  width: fit-content;
+  max-width: 100%;
+  min-height: 27px;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: 8px;
+  padding-inline: 4px;
+  border-radius: 5px;
+  list-style: none;
+  cursor: pointer;
+}
+.reply-meta-toggle::-webkit-details-marker {display: none}
+.reply-meta-toggle:hover {background: var(--work-quiet)}
+.reply-meta-toggle svg {width: 12px; height: 12px}
+.reply-meta-details[open] .reply-meta-toggle svg {transform: rotate(90deg)}
+.reply-meta-facts {
+  width: fit-content;
+  max-width: 100%;
+  margin: 3px 0 0;
+  padding: 5px 10px;
+  border-inline-start: 1px solid var(--line);
+}
+.reply-meta-fact {display: flex; flex-wrap: wrap; column-gap: 8px; padding-block: 2px; overflow-wrap: anywhere}
+.reply-meta-fact dt {font-weight: 550}
+.reply-meta-fact dd {margin: 0}
 html[data-history-enabled=false] .message.user :is(.user-edit,.message-actions:has(> .user-edit:only-child)) {display: none}
 
 #messages .run-activity {margin-block-end: 12px}

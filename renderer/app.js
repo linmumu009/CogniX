@@ -383,7 +383,7 @@ function drawMessages(chat,path,start,end) {
       content.id = row.id+'-reply'; status.id = row.id+'-state';
       row.setAttribute('aria-describedby',content.id+' '+status.id);
       row.append(label,element('div','run-activity'),content,status,element('div','message-changes'),
-        element('div','message-sources'),element('div','message-actions'));
+        element('div','message-sources'),element('div','message-actions'),element('div','reply-meta'));
       updateAssistant(row,chat,m);
     }
     box.append(row);
@@ -462,6 +462,57 @@ function addVersionControls(actions,chat,message) {
   }
 }
 
+function renderReplyMetadata(box,reply) {
+  const usage = reply.status === 'done' && CognixConversationTurn.normalizeUsage(reply.usage);
+  const validTime = value => Number.isSafeInteger(value) && value > 0 && Number.isFinite(new Date(value).getTime());
+  const finished = validTime(reply.finishedAt);
+  const at = finished ? reply.finishedAt : reply.startedAt;
+  const date = reply.status === 'done' && validTime(at) ? new Date(at) : null;
+  box.hidden = !date && !usage;
+  if (box.hidden) {box.replaceChildren();return;}
+
+  const details = element('details','reply-meta-details');
+  details.open = Boolean(box.firstElementChild?.open);
+  const summary = element('summary','reply-meta-toggle');
+  const facts = element('dl','reply-meta-facts');
+  const locale = document.documentElement.lang;
+  const number = new Intl.NumberFormat(locale);
+  const tokens = value => number.format(value)+' token';
+  function fact(kind,label,value) {
+    const row = element('div','reply-meta-fact'); row.dataset.kind = kind;
+    row.append(element('dt','',label),element('dd','',value));
+    facts.append(row);
+  }
+  function breakdown(kind,label,values) {
+    if (!values) return;
+    const parts = [
+      ['total',uiText('合计','total')], ['input',uiText('输入','input')], ['output',uiText('输出','output')],
+      ['cacheRead',uiText('缓存读取','cache read')], ['cacheWrite',uiText('缓存写入','cache write')],
+      ['reasoning',uiText('推理','reasoning')],
+    ].filter(([key]) => values[key] !== undefined).map(([key,name]) => name+' '+number.format(values[key]));
+    if (parts.length) fact(kind,label,parts.join(' · ')+' token');
+  }
+  if (usage?.turn?.total > 0) summary.append(element('span','reply-turn-total',
+    uiText('本轮 {tokens}','Turn · {tokens}',{tokens:tokens(usage.turn.total)})));
+  else if (usage) summary.append(element('span','',uiText('用量详情','Usage details')));
+  if (date) {
+    const time = element('time','reply-meta-time',new Intl.DateTimeFormat(locale,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}).format(date));
+    time.dateTime = date.toISOString();
+    const exact = new Intl.DateTimeFormat(locale,{dateStyle:'medium',timeStyle:'long'}).format(date);
+    const label = finished ? uiText('完成时间','Completed at') : uiText('开始时间','Started at');
+    time.title = label+' · '+exact;
+    time.setAttribute('aria-label',time.title);
+    summary.append(time);
+    fact('time',label,exact);
+  }
+  breakdown('turn',uiText('本轮用量','Turn usage'),usage?.turn);
+  breakdown('session',uiText('会话累计','Session cumulative'),usage?.session);
+  if (usage?.contextUsed !== undefined) fact('context',uiText('上下文占用','Context used'),tokens(usage.contextUsed));
+  if (usage?.modelContextWindow) fact('limit',uiText('模型上下文上限','Model context limit'),tokens(usage.modelContextWindow));
+  summary.append(CognixIcon('chevron-right'));
+  details.append(summary,facts);box.replaceChildren(details);
+}
+
 function updateAssistant(row,chat,m) {
   const bookmark = row.contains(document.activeElement) ? rememberMessageFocus() : null;
   const content = row.querySelector('.message-content'), status = row.querySelector('.message-state');
@@ -482,6 +533,7 @@ function updateAssistant(row,chat,m) {
   status.hidden = !status.textContent;
   CognixTasks.renderActivity(row.querySelector('.run-activity'),chat,m);
   CognixTasks.renderChanges(row.querySelector('.message-changes'),chat,m);
+  renderReplyMetadata(row.querySelector('.reply-meta'),m);
   if (m.status === 'pending') {
     const key = JSON.stringify([m.research?.mode,document.documentElement.lang]);
     if (actions.dataset.pendingKey === key) {restoreMessageFocus(bookmark);return;}
@@ -1344,6 +1396,8 @@ async function startTurn(c,{text,attachments,previousId,retryQuestion,replay = f
   if (connection) {request.providerId=connection.id;request.providerRevision=connection.revision;}
   if (sessionId) {
     request.sessionId=sessionId;
+    const previousUsage = c.harness === 'codex' && parent?.status === 'done' && CognixConversationTurn.tokenCounts(parent.usage?.session);
+    if (previousUsage) request.previousUsage = previousUsage;
     if (c.harness==='codex' && !connection && !effort && parent?.reasoningEffort) request.resetReasoningEffort=true;
   }
   try {

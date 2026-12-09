@@ -37,7 +37,8 @@ test('a receipt keeps text, source evidence, and approval history in one reopena
   apply({type:'step',id:'tool',kind:'tool',title:'Read file',status:'done'},1300);
   apply({type:'delta',text:'the notes.'},1301);
   apply({type:'request',requestId:'left-open',kind:'question',title:'One last question'},1302);
-  assert.equal(apply({type:'done'},1400).terminal,true);
+  assert.equal(apply({type:'done',usage:{turn:{total:16,input:12,output:4,cacheRead:-1},
+    session:{total:32,input:24,output:8},contextUsed:11,modelContextWindow:100}},1400).terminal,true);
   assert.equal(apply({type:'error',message:'Duplicate terminal'},1500),undefined);
   assert.equal(apply({type:'delta',text:'late fragment'},1600),undefined);
   assert.equal(Turn.activeReply(chat),undefined);
@@ -56,17 +57,21 @@ test('a receipt keeps text, source evidence, and approval history in one reopena
   assert.deepEqual(reopened.messages[0].attachments,[attachment]);
   assert.equal(JSON.stringify(reopened.messages[1].timeline),JSON.stringify(reply.timeline));
   assert.equal(reopened.messages[1].status,reply.status);
+  assert.deepEqual(reopened.messages[1].usage,{turn:{total:16,input:12,output:4},
+    session:{total:32,input:24,output:8},contextUsed:11,modelContextWindow:100});
 });
 
 test('Step follow-up closes its previous reply and ignores duplicate or stale deliveries',() => {
   const {chat,current,reply,attachment} = fixture();
   const apply = event => Turn.apply(chat,current,{runId:'run',...event},1234);
   const delivery = {type:'nativeDelivery',mode:'follow_up',originalReplyId:'a',inputId:'input',questionId:'q2',replyId:'a2',
-    attachments:[attachment],sessionId:'step-native',text:'Next prompt',previousResult:{type:'done'}};
+    attachments:[attachment],sessionId:'step-native',text:'Next prompt',previousResult:{type:'done',usage:{turn:{total:16}}}};
   apply({type:'nativeQueued',inputId:'input',mode:'follow_up'});
   apply({type:'delta',replyId:'a',text:'Segment one'});
   assert.equal(apply(delivery).previous,reply);
   assert.equal(reply.status,'done');
+  assert.deepEqual(reply.usage,{turn:{total:16}});
+  assert.equal(current.reply.usage,undefined);
   assert.equal(reply.timeline[0].status,'done');
   assert.equal(apply(delivery),undefined);
   assert.equal(apply({type:'done',replyId:'a'}),undefined);

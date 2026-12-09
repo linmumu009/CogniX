@@ -28,7 +28,8 @@ function startExecTurn(turn) {
   if (request.sessionId) args.push('--session',request.sessionId);
   for (const filename of imagePaths) args.push('--image',filename);
   const unknown = unknownProtocolMessages(emit,request.harness+'-exec');
-  const decode = createDecoder(request.harness,{...adapter.decodeOptions?.(request),onUnknown:unknown});
+  const decode = createDecoder(request.harness,{...adapter.decodeOptions?.(request),onUnknown:unknown,
+    resumed:Boolean(request.sessionId),previousUsage:request.previousUsage});
   const child = spawn(paths.executable,args,{cwd,env:paths.env,windowsHide:true,
     detached:process.platform !== 'win32',shell:false,stdio:['pipe','pipe','pipe']});
   let diagnostic = '', failure, completed, stopping = false, stopPromise;
@@ -61,8 +62,9 @@ function startExecTurn(turn) {
   const closed = new Promise(resolve => child.once('close',code => {
     if (stopping) emit({type:'cancelled'});
     else if (failure || code !== 0 || !completed) emit(failure || {type:'error',message:diagnostic.trim() || 'Rust 桥接进程异常结束。'});
-    else if (completed.emptyText) emit({type:'error',reason:'emptyReply',message:'CLI 已退出，但未返回助手文本。请检查 CLI 版本和登录状态。'});
-    else emit({type:'done'});
+    else if (completed.emptyText) emit({type:'error',reason:'emptyReply',message:'CLI 已退出，但未返回助手文本。请检查 CLI 版本和登录状态。',
+      ...(completed.usage && {usage:completed.usage})});
+    else emit(completed);
     resolve();
   }));
   child.stdin.end(request.prompt,'utf8');

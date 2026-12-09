@@ -62,7 +62,10 @@ class TemporaryTurns {
         if (!run.cancelled) {
           const paths = isolatedPaths(this.bridge(),directory);
           run.child = launchTurn(paths,request,cwd,event => {
-            if (['done','cancelled','error'].includes(event.type)) terminal = event;
+            if (['done','cancelled','error'].includes(event.type)) {
+              terminal = {...event};
+              delete terminal.usage;
+            }
             else if (!run.cancelled && event.type === 'delta') publish(event);
           },provider);
           await run.child.closed;

@@ -285,8 +285,7 @@
     const open = button('','session-open',() => openChat(chat.id,{reveal:false,focusSidebar:true}));
     const copy = element('span','session-copy');
     copy.append(element('span','session-title',title));
-    const icon = chat.archived ? 'archive' : chat.pinned ? 'pin' : 'chat';
-    if (!projectChild && (!continued || chat.archived || chat.pinned)) open.append(CognixIcon(icon));
+    if (!projectChild && (chat.archived || chat.pinned)) open.append(CognixIcon(chat.archived ? 'archive' : 'pin'));
     if (continued) open.append(chatContinuationIcon());
     open.append(copy);
     const labels = continued ? [chatContinuationLabel()] : [];

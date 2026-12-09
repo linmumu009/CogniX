@@ -14,8 +14,6 @@
   & #sidebar :is(.history-tool[data-filtered],.history-project-current[aria-expanded=false]:not(:has(.session-unread)))::after {
     background: var(--muted);
   }
-  & #sidebar .session-row.selected::before {border-inline-start-color: var(--muted)}
-
   & #main > :is(#workspaceHeader,#canvas) {background-color: var(--paper)}
   & #workspaceHeader {border-block-end: 0}
   & #windowTabs {background: transparent; border-block-end: 0}

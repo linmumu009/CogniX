@@ -19,7 +19,7 @@ const englishInterface = Object.freeze({
   "新建对话": "New chat",
   "新对话": "New chat",
   "搜索对话": "Search chats",
-  "更多侧栏入口": "More sidebar actions",
+  "更多": "More",
   "资料库": "Library",
   "网页浏览器": "Web browser",
   "本轮网页工具": "Web tools for this turn",

@@ -70,8 +70,7 @@
   flex:0 0 auto;
   display:grid;
   grid-template-columns:repeat(2,minmax(0,1fr));
-  border-top:1px solid var(--work-sidebar-line);
-  padding-top:5px;
+  margin-block-start:5px;
 }
 #sidebar .sidebar-tools .nav-action {min-height:29px; gap:5px; padding-inline:5px; font-size:12px}
 #sidebar :is(.new-chat,.nav-action) > i:first-child svg,
@@ -79,7 +78,7 @@
   width:var(--icon-size);
   height:var(--icon-size);
 }
-.history-section-heading {display:flex; align-items:center; margin:0; font-size:var(--type-caption); line-height:18px; font-weight:500}
+.history-section-heading {display:flex; align-items:center; margin:0; font-size:var(--type-caption); line-height:18px; font-weight:400}
 .history-disclosure {
   position:relative;
   width:100%;
@@ -164,15 +163,6 @@
 }
 #sidebar .session-open svg {margin-block-start:1px}
 #sidebar .session-open[aria-current=page] {font-weight:500}
-#sidebar .session-row.selected::before {
-  content:"";
-  position:absolute;
-  inset-block:7px;
-  inset-inline-start:0;
-  border-inline-start:2px solid var(--teal);
-  border-radius:2px;
-  pointer-events:none;
-}
 #sidebar .session-menu {
   flex:none;
   margin-inline-end:3px;
@@ -229,10 +219,33 @@
 #sidebar :is(.new-chat,#newChatPresets,.nav-action,.history-tool,.history-filter-chip,
   .history-disclosure,.history-add-project,.history-more,.session-open,.session-menu,.project-history-new):focus-visible {outline-offset:-2px}
 :root[data-high-contrast=true] #sidebar .history-group > .history-section-heading > button {color:var(--side-text)}
-:root[data-high-contrast=true] #sidebar :is(.session-row.selected,.history-disclosure[data-drop-ready])::before {
+:root[data-high-contrast=true] #sidebar .history-disclosure[data-drop-ready]::before {
   border-color:var(--side-text);
 }
 :root[data-high-contrast=true] #sidebar .history-project-current[aria-expanded=false]::after {background:var(--side-text)}
+/* Trailing padding keeps the mask off labels that fit. Status and menu slots stay outside the mask. */
+@media (forced-colors:none) {
+  :root:not([data-high-contrast=true]) #sidebar :is(.session-title,.history-project .history-disclosure-label) {
+    --history-fade-direction: to right;
+    width:max-content;
+    max-width:100%;
+    padding-inline-end:12px;
+    text-overflow:clip;
+    mask-image:linear-gradient(var(--history-fade-direction), #000 calc(100% - 12px), transparent);
+  }
+  :root:not([data-high-contrast=true]) #sidebar :is(.session-title,.history-project .history-disclosure-label):dir(rtl) {
+    --history-fade-direction: to left;
+  }
+}
+@media (hover:hover) and (pointer:fine) {
+  :root:not([data-high-contrast=true]) #sidebar .history-section-heading:not(:hover,:focus-within)
+    :is(.history-chevron,.history-add-project) {opacity:0}
+}
+@media (hover:none), (any-pointer:coarse), (forced-colors:active) {
+  #sidebar .session-menu,
+  :root:not([data-high-contrast=true]) #sidebar .history-section-heading:not(:hover,:focus-within)
+    :is(.history-chevron,.history-add-project) {opacity:1}
+}
 @media(max-height:680px) {
   .history-header {margin-block-start:6px}
   #sidebar .sidebar-tools .nav-action {min-height:25px}

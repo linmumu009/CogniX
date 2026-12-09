@@ -163,32 +163,21 @@ body {overflow: hidden}
 #newChatPresets:is(:hover,:focus-visible,[aria-expanded=true]):not(:active) {background: var(--work-hover)}
 #toggleSidebarTools {
   position: relative;
-  display: grid;
-  place-items: center;
-  width: 26px;
-  height: 26px;
-  margin: 2px auto;
-  padding: 0;
-  border: 1px solid var(--work-sidebar-line);
-  border-radius: 50%;
-  background: var(--work-quiet);
-  color: var(--side-text);
 }
-#toggleSidebarTools:hover {background: var(--work-hover)}
-#toggleSidebarTools:active {background: var(--work-pressed)}
-#toggleSidebarTools svg {width: 16px; height: 16px}
-#toggleSidebarTools[aria-expanded=true] svg {transform: rotate(180deg)}
+#toggleSidebarTools .sidebar-tools-chevron {color: var(--muted)}
+#toggleSidebarTools[aria-expanded=true] .sidebar-tools-chevron {transform: rotate(180deg)}
 #toggleSidebarTools[aria-expanded=false][data-needs-response]::after {
   content: '';
   position: absolute;
-  inset-block-start: 2px;
-  inset-inline-end: 2px;
+  inset-block-start: calc(50% - 3px);
+  inset-inline-end: 31px;
   width: 6px;
   height: 6px;
   border-radius: 50%;
   background: var(--warning-fg,#774f15);
-  outline: 2px solid var(--work-quiet);
 }
+#toggleSidebarTools[aria-expanded=false][data-needs-response] span {margin-inline-end: 10px}
+#extraSidebarTools {max-height: min(210px, 32dvh); overflow: auto; scrollbar-width: thin; padding-inline-start: 12px}
 #sidebar :is(.new-chat,.nav-action) {
   min-height: 31px;
   gap: 9px;
@@ -209,9 +198,9 @@ body {overflow: hidden}
   font: 10px/1.5 Consolas, monospace;
 }
 #sidebar .history-heading {
-  color: var(--side-text);
+  color: var(--muted);
   letter-spacing: normal;
-  font-weight: 500;
+  font-weight: 400;
 }
 #sessions {
   padding: 3px;
@@ -228,9 +217,7 @@ body {overflow: hidden}
 :root[data-high-contrast=true] #sidebar .session-unread {background: var(--side-text)}
 #sidebar .session-menu:hover {background: var(--work-hover)}
 .sidebar-footer {
-  border-color: var(--work-sidebar-line);
-  padding-top: 7px;
-  margin-top: 7px;
+  margin-block-start: 5px;
 }
 :root[data-high-contrast=true] #sidebar :focus-visible {outline-color: var(--side-text)}
 @media (forced-colors: active) {

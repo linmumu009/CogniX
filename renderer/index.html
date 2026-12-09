@@ -131,14 +131,6 @@
             <button type="button" id="newChatPresets" aria-label="新建对话选项" title="新建对话选项" aria-haspopup="menu" aria-expanded="false" aria-controls="workspaceMenu"><i data-icon="chevron-down" aria-hidden="true"></i></button>
           </div>
           <button class="nav-action" id="newTemporaryChat" aria-haspopup="dialog"><i data-icon="incognito"></i><span>临时聊天</span></button>
-          <button type="button" id="toggleSidebarTools" aria-label="更多侧栏入口" title="更多侧栏入口" aria-controls="extraSidebarTools" aria-expanded="false"><i data-icon="chevron-down" aria-hidden="true"></i></button>
-          <div id="extraSidebarTools" role="group" aria-label="更多侧栏入口" hidden>
-            <button class="nav-action" id="openTasks" aria-haspopup="dialog"><i data-icon="list"></i><span>任务运行</span><small id="taskCount" hidden></small></button>
-            <button class="nav-action" id="openLibrary" aria-haspopup="dialog"><i data-icon="library"></i><span>资料库</span></button>
-            <button class="nav-action" id="openSchedules" aria-haspopup="dialog"><i data-icon="calendar"></i><span>计划任务</span></button>
-            <button class="nav-action" id="openRemote" aria-haspopup="dialog"><i data-icon="devices"></i><span>远程设备</span></button>
-            <button class="nav-action" id="openCollaboration" aria-haspopup="dialog"><i data-icon="link"></i><span>分享与协作</span></button>
-          </div>
         </div>
       </div>
       <div class="history-header">
@@ -153,6 +145,14 @@
         <button class="nav-action" id="openBrowser"><i data-icon="globe"></i><span>网页浏览器</span></button>
       </div>
       <div class="sidebar-footer">
+        <button type="button" class="nav-action" id="toggleSidebarTools" aria-controls="extraSidebarTools" aria-expanded="false"><i data-icon="more" aria-hidden="true"></i><span id="sidebarToolsLabel">更多</span><i class="sidebar-tools-chevron" data-icon="chevron-down" aria-hidden="true"></i></button>
+        <div id="extraSidebarTools" role="group" aria-labelledby="sidebarToolsLabel" hidden>
+          <button class="nav-action" id="openTasks" aria-haspopup="dialog"><i data-icon="list"></i><span>任务运行</span><small id="taskCount" hidden></small></button>
+          <button class="nav-action" id="openLibrary" aria-haspopup="dialog"><i data-icon="library"></i><span>资料库</span></button>
+          <button class="nav-action" id="openSchedules" aria-haspopup="dialog"><i data-icon="calendar"></i><span>计划任务</span></button>
+          <button class="nav-action" id="openRemote" aria-haspopup="dialog"><i data-icon="devices"></i><span>远程设备</span></button>
+          <button class="nav-action" id="openCollaboration" aria-haspopup="dialog"><i data-icon="link"></i><span>分享与协作</span></button>
+        </div>
         <button id="desktopSettings" class="nav-action" aria-haspopup="dialog" aria-keyshortcuts="Control+,"><i data-icon="settings"></i><span>桌面设置</span><i data-icon="chevron-right"></i></button>
       </div>
     </aside>

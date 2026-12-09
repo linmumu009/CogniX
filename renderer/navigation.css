@@ -48,6 +48,5 @@ html[data-window-kind=mini] .modal-head {padding:6px 10px}html[data-window-kind=
   #sidebar {padding-block:12px 8px}
   #sidebar .brand {padding-block:0 8px}
   #sidebar :is(.nav-action,.new-chat,#newChatPresets) {min-height:34px}
-  #sidebar .sidebar-footer {margin-top:6px;padding-top:5px}
   #sessions {flex:1 0 80px}
 }

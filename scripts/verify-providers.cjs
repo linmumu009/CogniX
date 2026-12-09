@@ -11,6 +11,8 @@ const root = path.resolve(__dirname,'..');
 const fromTests = createRequire(path.resolve(process.env.COGNIX_PLAYWRIGHT_ROOT || root,'package.json'));
 const {_electron} = fromTests('playwright');
 const {expect} = fromTests('playwright/test');
+const connectionBaseline = process.argv.includes('--capture-connection-before');
+const oldFields = connectionBaseline || process.argv.some(flag => ['--capture-before','--capture-inputs-before'].includes(flag));
 
 // Exercise isolated desktop storage and the actual bundled Codex. Both local
 // gateways advertise the same model, but each accepts only its own fixture key.
@@ -22,10 +24,15 @@ async function verify() {
   let app, win;
   const button = name => win.getByRole('button',{name,exact:true});
   const field = name => win.getByLabel(name,{exact:true});
+  const advanced = () => win.locator('.connection-editor .connection-advanced');
+  const disclosure = () => advanced().locator('summary');
+  const preview = () => win.locator('.connection-editor .connection-preview');
+  const activeProvider = () => win.locator('.connection-nav-item[aria-current=true]');
   const shots = process.env.COGNIX_PROVIDER_SCREENSHOTS;
   async function capture(name) {
     if (!shots) return;
     await fs.mkdir(shots,{recursive:true});
+    await win.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
     const native = await app.browserWindow(win);
     try {
       await native.evaluate(async (window,file) => {
@@ -61,13 +68,15 @@ async function verify() {
     await field('API 地址').fill(gateway.baseUrl);
     await field('API 协议').selectOption('openai-responses');
     await field('API 密钥').fill(gateway.apiKey);
-    await expect(win.locator('.connection-preview')).toContainText(gateway.baseUrl+'/responses');
+    await expect(preview()).toContainText(gateway.baseUrl+'/responses');
+    if (!oldFields) await expect(preview()).toBeHidden();
     await button('获取可用模型').click();
     await win.getByRole('checkbox',{name:gateway.model,exact:true}).check();
     await field('手动添加模型 ID').fill('manual-model');
     await button('添加模型').click();
     await button('保存供应商').click();
-    await expect(field('供应商 ID')).toHaveJSProperty('readOnly',true);
+    if (oldFields) await expect(field('供应商 ID')).toHaveJSProperty('readOnly',true);
+    else await expect(advanced().locator('input[readonly]')).toHaveValue(id);
     await expect(field('API 密钥')).toHaveValue('');
     await expect(win.locator('.connection-model-list')).toContainText('manual-model');
   }
@@ -85,7 +94,7 @@ async function verify() {
   }
   try {
     await fs.writeFile(path.join(profile,'desktop-navigation.json'),JSON.stringify({
-      theme:'dark',language:'zh-CN',tray:false,pet:false,notifications:false,hotkey:'',
+      theme:'dark',language:'zh-CN',tray:false,pet:false,notifications:false,hotkey:'',motion:'reduced',
     }));
     const metadata={context_window:48000,max_input_tokens:32000,input_modalities:['text','image','pdf'],
       supported_reasoning_levels:[{effort:'low'},{effort:'high'}]};
@@ -93,6 +102,13 @@ async function verify() {
     const [a,b] = gateways;
     await launch(); await openSettings();
     await addGateway('fixture-a',a); await addGateway('fixture-b',b);
+    if (connectionBaseline) {
+      await win.locator('.connection-nav-item[data-id="fixture-a"]').click();
+      await win.locator('.connection-form h3').scrollIntoViewIfNeeded();
+      await expect(preview()).toBeVisible();
+      await capture('connection-before');
+      return;
+    }
     await win.locator('#closeModal').click();
     await win.locator('#desktopSettings').click();
     if (!process.argv.includes('--capture-before')) await win.locator('#preference-category-account').click();
@@ -123,6 +139,40 @@ async function verify() {
       return;
     }
     await expect(workspace.locator('[aria-current=page]')).toHaveText('模型设置');
+    if (!oldFields) {
+      await expect(workspace.locator('.connection-nav-item[data-id="chatgpt:signin"]')).toBeVisible();
+      await expect(disclosure()).toBeVisible();
+      await expect(advanced()).not.toHaveAttribute('open','');
+      await expect(button('获取可用模型')).toBeVisible();
+      await expect(button('测试此连接')).toBeVisible();
+      await win.locator('.connection-form h3').scrollIntoViewIfNeeded();
+      await capture('connection-dark');
+      await disclosure().press('Enter');
+      await expect(disclosure()).toBeFocused();
+      await expect(preview()).toHaveText(a.baseUrl+'/responses');
+      await expect(preview()).toBeVisible();
+      await expect(field('供应商 ID')).toHaveJSProperty('readOnly',true);
+      await expect(field('清除已保存的密钥')).not.toBeChecked();
+      await win.evaluate(() => window.cognix.desktop.update({theme:'light'}));
+      await expect(win.locator('html')).toHaveAttribute('data-color-theme','light');
+      const native = await app.browserWindow(win);
+      try {
+        await native.evaluate(window => {window.setMinimumSize(300,300);window.setContentSize(550,690);});
+        await expect.poll(() => win.evaluate(() => innerWidth)).toBeLessThanOrEqual(550);
+        await preview().scrollIntoViewIfNeeded();
+        const fits = await advanced().evaluate(node => node.scrollWidth<=node.clientWidth+1);
+        assert.ok(fits,'Advanced connection must fit the narrow settings pane');
+        await capture('connection-advanced-narrow');
+        await native.evaluate(window => window.setContentSize(1220,840));
+        await expect.poll(() => win.evaluate(() => innerWidth)).toBeGreaterThan(1000);
+        await win.locator('.connection-form h3').scrollIntoViewIfNeeded();
+        await capture('connection-advanced-light');
+      } finally {await native.dispose();}
+      await win.evaluate(() => window.cognix.desktop.update({theme:'dark'}));
+      await expect(win.locator('html')).toHaveAttribute('data-color-theme','dark');
+      await disclosure().press('Space');
+      await expect(preview()).toBeHidden();
+    }
     await expect(modelRow).toContainText('48K');
     await expect(modelRow).toContainText('图像');
     await expect(modelRow).toContainText('PDF');
@@ -241,7 +291,7 @@ async function verify() {
     await expect(win.locator('#currentModelName')).toHaveText('本地对话模型');
     await win.locator('#prompt').fill('DISABLED-MUST-NOT-SEND');
     await win.locator('#send').click();
-    await expect(win.locator('#composerRouteText')).toHaveText('当前模型已停用，请重新选择模型。');
+    await expect(win.locator('#composerRouteText')).toHaveText('当前模型已停用。');
     assert.equal(a.requests.length,2);
     await win.locator('#prompt').clear();
     await win.evaluate(() => window.cognix.privacy.update({historyEnabled:false}));
@@ -335,8 +385,56 @@ async function verify() {
     await win.locator('.connection-nav-item[data-id="inline-test"]').click();
     await expect(field('显示名称')).toHaveValue('尚未保存');
     await expect(runTest).toBeDisabled();
+
+    const inlineProvider = async () => (await win.evaluate(() => window.cognix.providers.list())).find(row => row.id==='inline-test');
+    const original = await inlineProvider();
+    const keyInput = field('API 密钥');
+    const clear = field('清除已保存的密钥');
+    const saveProvider = button('保存供应商');
+    await field('显示名称').fill(original.name);
+    await field('API 地址').fill(b.baseUrl);
+    await saveProvider.click();
+    await expect(win.locator('.connection-save [data-state=error]')).toContainText('API 地址已变化');
+    assert.deepEqual(await inlineProvider(),original);
+    await field('API 地址').fill(original.baseUrl);
+    await disclosure().press('Enter');
+    await clear.check();
+    await disclosure().press('Enter');
+    await expect(disclosure()).toContainText('保存后清除密钥');
+    assert.equal((await inlineProvider()).hasKey,true);
+    await win.locator('#closeModal').click();
+
+    const draft = '保留这个草稿，然后从模型设置返回。';
+    await win.locator('#prompt').fill(draft);
+    const list = await showChatModelList(win);
+    await list.locator('.picker-search').fill('fixture-a');
+    await manageChatModels(win);
+    await expect(activeProvider()).toHaveAttribute('data-id','fixture-a');
+    await win.locator('.connection-nav-item[data-id="inline-test"]').click();
+    await expect(advanced()).not.toHaveAttribute('open','');
+    await disclosure().press('Enter');
+    await expect(clear).not.toBeChecked();
+    await clear.check();
+    await disclosure().press('Enter');
+    await saveProvider.click();
+    await expect(win.locator('.connection-save [data-state=success]')).toContainText('供应商已保存');
+    assert.equal((await inlineProvider()).hasKey,false);
+    await disclosure().press('Enter');
+    await expect(clear).toHaveCount(0);
+    await keyInput.fill(a.apiKey);
+    await saveProvider.click();
+    await expect(keyInput).toHaveValue('');
+    assert.equal((await inlineProvider()).hasKey,true);
+    await button('返回').click();
+    await expect(list.locator('.picker-search')).toHaveValue('fixture-a');
+    await expect(list.locator('.picker-provider-settings')).toBeFocused();
+    await expect(chatModelOption(list,'fixture-a',a.model)).toHaveAttribute('aria-pressed','true');
+    await win.keyboard.press('Escape');
+    await win.keyboard.press('Escape');
+    await expect(win.locator('#prompt')).toHaveValue(draft);
+    await expect(win.locator('#currentEffort')).toHaveText('低');
     assert.deepEqual(errors,[]);
-    console.log('Provider workspace, model editor and switches, in-place catalog retry, inline Codex test, session isolation and restart passed.');
+    console.log('Provider workspace, model editor, catalog retry, Codex test, credentials, return to chat and restart passed.');
   } finally {
     if (app) await app.close();
     for (const gateway of gateways) await gateway.close();

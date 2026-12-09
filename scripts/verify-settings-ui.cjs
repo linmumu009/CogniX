@@ -250,11 +250,16 @@ async function verify() {
     await field('显示名称').fill('本地测试供应商');
     await url.fill('http://not-local.example/v1');
     await expect(url).toHaveAttribute('aria-invalid','true');
-    await expect(modal().locator('.connection-preview')).toHaveAttribute('data-state','error');
+    const advanced = modal().locator('.connection-advanced');
+    await expect(advanced).not.toHaveAttribute('open','');
+    await expect(modal().locator('.connection-address-error')).toContainText('HTTPS');
     await url.fill(fixture.baseUrl);
     await field('API 协议').selectOption('openai-responses');
+    await advanced.locator('summary').press('Enter');
     await expect(modal().locator('.connection-preview')).toContainText('/v1/responses');
+    await expect(modal().locator('.connection-preview')).toBeVisible();
     await expect(url).not.toHaveAttribute('aria-invalid','true');
+    await advanced.locator('summary').press('Enter');
     await key.fill('fixture-invalid');
     await button('获取可用模型').click();
     await expect(status()).toHaveAttribute('data-state','error');
@@ -275,7 +280,8 @@ async function verify() {
     await expect(status()).toHaveAttribute('data-state','success');
     await expect(status()).toContainText('供应商已保存');
     await expect(key).toHaveValue('');
-    await expect(field('供应商 ID')).toHaveJSProperty('readOnly',true);
+    await expect(advanced).not.toHaveAttribute('open','');
+    await expect(advanced.locator('input[readonly]')).toHaveValue('v18-local');
     await expect(modal().locator('.connection-nav-item[data-id=v18-local]')).toHaveAttribute('aria-current','true');
     await expect(modal().locator('.connection-test-actions button:enabled').first()).toBeFocused();
     await shot('03-provider-saved');

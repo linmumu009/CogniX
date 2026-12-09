@@ -34,7 +34,6 @@
   background:color-mix(in srgb,var(--work-raised) 74%,var(--paper));
 }
 .connection-section > h4 {margin:0 0 10px;font-size:var(--type-control);font-weight:650}
-.connection-section > .context-checkbox:last-child {margin-bottom:0}
 .connection-section .settings-feedback:not(:empty) {margin:8px 0}
 .connection-section .modal-note:empty {display:none}
 .connection-test .modal-note {margin-bottom:8px}
@@ -54,8 +53,23 @@
 .model-effort-field .modal-input {min-width:0;margin:0}
 .model-effort-status {color:var(--muted);overflow-wrap:anywhere}
 .connection-pair {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,12rem),1fr));column-gap:10px}
-.connection-preview {display:block;margin:-2px 0 12px;overflow-wrap:anywhere;font:11px/1.6 Consolas,monospace}
-.connection-preview:empty,.connection-status:empty {display:none}
+.connection-address-error {margin:0 0 10px;color:var(--danger-fg);font-size:var(--type-caption);overflow-wrap:anywhere}
+.connection-address-error:empty,.connection-status:empty {display:none}
+.connection-advanced {border-top:1px solid var(--line);padding-top:3px}
+.connection-advanced > summary {
+  min-height:32px;padding:8px 6px;border-radius:var(--control-radius);cursor:pointer;
+  color:var(--muted);font-size:var(--type-caption);font-weight:600;overflow-wrap:anywhere;
+}
+.connection-advanced > summary:hover {color:var(--ink);background:var(--work-hover)}
+.connection-advanced-state {margin-inline-start:8px;color:var(--warning-fg,var(--muted));font-weight:400}
+.connection-advanced-fields {min-width:0;padding:8px 6px 0}
+.connection-advanced-label {margin:0 0 5px;font-size:var(--type-caption);font-weight:600}
+.connection-endpoint {margin:0 0 10px}
+.connection-preview {
+  display:block;padding:7px 9px;overflow-wrap:anywhere;font:11px/1.6 Consolas,monospace;
+  background:var(--work-quiet);border:1px solid var(--line);border-radius:6px;
+}
+.connection-advanced-fields > .context-checkbox:last-child {margin:12px 0 6px}
 .connection-heading,.connection-model-add,.connection-confirm,.connection-links,.connection-title-group {display:flex;align-items:center;gap:8px}
 .connection-heading {justify-content:space-between;margin:0 0 10px}
 .connection-model-count {color:var(--muted);font-size:var(--type-caption);font-variant-numeric:tabular-nums}

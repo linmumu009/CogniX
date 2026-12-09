@@ -36,8 +36,7 @@
 .settings-feedback:empty {display: none}
 .settings-feedback[data-state=busy] {border-inline-start: 3px solid var(--teal)}
 .settings-feedback[data-state=success] {background: var(--work-selected); border-color: var(--teal)}
-.settings-feedback:is([data-state=error],[data-error=true]),
-.connection-preview[data-state=error] {
+.settings-feedback:is([data-state=error],[data-error=true]) {
   color: var(--danger-fg, #8d4228);
   border-color: currentColor;
   background: var(--danger-bg, #fff3ed);
@@ -203,13 +202,6 @@
 }
 .connection-nav {min-width: 0}
 .connection-nav-item {border-radius: 8px}
-.connection-preview {
-  padding: 7px 9px;
-  background: var(--work-quiet);
-  border: 1px solid var(--line);
-  border-radius: 6px;
-  margin-bottom: 9px;
-}
 .connection-save {
   position: sticky;
   bottom: 0;

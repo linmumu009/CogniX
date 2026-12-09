@@ -60,7 +60,8 @@ async function verify() {
     await win.locator('#checkClientUpdate').click();
     await expect(win.locator('.maintenance-status').filter({hasText:'GitHub 稳定发布'})).toContainText('main 源码',{timeout:35000});
     console.log(await win.locator('.maintenance-status').filter({hasText:'GitHub 稳定发布'}).innerText());
-    await win.locator('#repairEdit').click();await expect(win.getByLabel('供应商 ID',{exact:true})).toHaveValue(id);
+    await win.locator('#repairEdit').click();
+    await expect(modal.locator('.connection-nav-item[aria-current=true]')).toHaveAttribute('data-id',id);
     await win.getByLabel('API 密钥',{exact:true}).fill(gateway.apiKey);
     await button('获取可用模型').click();
     await expect(modal.getByRole('checkbox',{name:gateway.model,exact:true})).toBeVisible();

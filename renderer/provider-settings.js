@@ -509,19 +509,40 @@ function providerEditor(container, row, onSave, savedMessage) {
     };
   }
   const pair = element('div','connection-pair');
-  pair.append(providerField(uiText('供应商 ID'), id), providerField(uiText('显示名称'), name));
-  const preview = element('p','connection-preview');
-  preview.id = 'provider-endpoint-'+uid();
-  base.setAttribute('aria-describedby',preview.id);
+  const identifier = providerField(uiText('供应商 ID'),id);
+  if (!row) pair.append(identifier);
+  pair.append(providerField(uiText('显示名称'),name));
+  const addressError = element('p','connection-address-error');
+  addressError.id = 'provider-address-error-'+uid();
+  addressError.setAttribute('role','status');
+  base.setAttribute('aria-describedby',addressError.id);
   const supported = element('p','modal-note');
   const route = element('div','connection-pair');
-  route.append(providerField(uiText('API 地址'),base),providerField(uiText('API 协议'),protocol));
-  setup.append(pair,route,supported,preview,providerField(uiText('API 密钥'),key));
+  const protocolField = providerField(uiText('API 协议'),protocol);
+  (row ? pair : route).append(protocolField);
+  route.append(providerField(uiText('API 地址'),base));
+  setup.append(pair,route,addressError,providerField(uiText('API 密钥'),key),supported);
+
+  const advanced = element('details','connection-advanced');
+  const advancedTitle = element('summary','',uiText('高级连接','Advanced connection'));
+  const advancedFields = element('div','connection-advanced-fields');
+  const endpoint = element('div','connection-endpoint');
+  const preview = element('code','connection-preview');
+  endpoint.append(element('p','connection-advanced-label',uiText('请求地址','Request URL')),preview);
+  endpoint.hidden = true;
+  if (row) advancedFields.append(identifier);
+  advancedFields.append(endpoint);
   if (row?.hasKey) {
     const erase = element('label','context-checkbox');
     erase.append(clear,document.createTextNode(uiText('清除已保存的密钥')));
-    setup.append(erase);
+    const pendingClear = element('span','connection-advanced-state',uiText('保存后清除密钥','Clear key on save'));
+    pendingClear.hidden = true;
+    clear.addEventListener('input',() => {pendingClear.hidden = !clear.checked;});
+    advancedTitle.append(pendingClear);
+    advancedFields.append(erase);
   }
+  advanced.append(advancedTitle,advancedFields);
+  setup.append(advanced);
   const entries = new Map((row?.models || []).map(model => [model.id,{...model}]));
   const savedModels = new Map((row?.models || []).map(model => [model.id,model]));
   async function persistModel(next) {
@@ -647,14 +668,16 @@ function providerEditor(container, row, onSave, savedMessage) {
     const version = ++previewNumber;
     const harnesses = providers.filter(p => connectionCatalog.compatibility[p.id]?.includes(protocol.value));
     supported.textContent = uiText('兼容的智能体：')+harnesses.map(p => p.name).join('、');
+    endpoint.hidden = true;
     preview.textContent = '';
     base.removeAttribute('aria-invalid');
-    preview.removeAttribute('data-state');
+    addressError.textContent = '';
     if (!base.value.trim()) return;
     try {
       const target = await api.providers.preview(base.value.trim(), protocol.value, entries.keys().next().value);
       if (version === previewNumber) {
-        preview.textContent = uiText('请求地址　')+target.requestUrl;
+        preview.textContent = target.requestUrl;
+        endpoint.hidden = false;
         if (target.harnesses) supported.textContent = target.harnesses.length
           ? uiText('兼容的智能体：')+target.harnesses.map(id => provider(id).name).join('、')
           : uiText('当前支持的智能体无法使用此协议与版本路径。');
@@ -662,8 +685,7 @@ function providerEditor(container, row, onSave, savedMessage) {
     } catch (error) {
       if (version === previewNumber) {
         base.setAttribute('aria-invalid','true');
-        preview.dataset.state = 'error';
-        preview.textContent = providerError(error);
+        addressError.textContent = providerError(error);
       }
     }
   }

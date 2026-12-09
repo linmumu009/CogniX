@@ -154,7 +154,15 @@ async function verify() {
     await chooseChatModel(win,'flashcards-local');
     await win.locator('#prompt').fill('给出三组练习用问答');
     await win.locator('#send').click();
-    await win.getByRole('button',{name:'制作闪卡',exact:true}).click({timeout:45000});
+    const moreReplyActions = () => win.getByRole('button',{name:'更多回复操作',exact:true}).last();
+    async function openStudyAction(name) {
+      if (baseline) await win.getByRole('button',{name,exact:true}).click({timeout:45000});
+      else {
+        await moreReplyActions().press('Enter',{timeout:45000});
+        await win.getByRole('menuitem',{name,exact:true}).press('Enter');
+      }
+    }
+    await openStudyAction('制作闪卡');
     assert.equal(gateway.requests.length,1);
     await expect(dialog().getByLabel('问题',{exact:true}).first()).toHaveValue('甲如何判断？');
     await expect(dialog().getByLabel('答案',{exact:true}).nth(1)).toHaveValue('乙的答案。');
@@ -238,8 +246,7 @@ async function verify() {
     await press('关闭');
     await win.locator('#libraryDialog').getByRole('button',{name:'关闭资料库'}).click();
 
-    const openQuiz = win.getByRole('button',{name:'制作测验',exact:true});
-    await openQuiz.click();
+    await openStudyAction('制作测验');
     const quiz = () => win.locator('#quizDialog');
     const quizButton = name => quiz().getByRole('button',{name,exact:true});
     if (!baseline) {
@@ -247,8 +254,8 @@ async function verify() {
       await expect(quiz().getByRole('status')).toContainText('再次关闭');
       await expect(quiz().getByRole('status')).toBeFocused();
       await win.keyboard.press('Escape');
-      await expect(openQuiz).toBeFocused();
-      await openQuiz.press('Enter');
+      await expect(moreReplyActions()).toBeFocused();
+      await openStudyAction('制作测验');
     }
     const select = value => quiz().getByRole('radio',{name:value}).check();
     const submit = () => quizButton('提交答案').press('Enter');

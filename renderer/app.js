@@ -248,14 +248,16 @@ function openProjects(copyDraft) {
   window.CognixProjects.open({activeId:selected()?.projectId || null,copyDraft,onSelect:enterProject,
     onChange:catalog => {state.projectCatalog=catalog; render();},onSource:openProjectSource});
 }
-async function saveProjectAnswer(chat,message,control) {
-  control.disabled = true;
+const savingProjectAnswers = new WeakSet();
+async function saveProjectAnswer(chat,message) {
+  if (savingProjectAnswers.has(message)) return;
+  savingProjectAnswers.add(message);
   try {
     if (!await save(true)) return;
     state.projectCatalog = await api.projectsChange({type:'saveAnswer',projectId:chat.projectId,chatId:chat.id,messageId:message.id});
     notice('已将回答保存到「'+projectFor(chat).name+'」的 Space。');
   } catch (error) {notice(error.message || '无法保存回答。');}
-  finally {control.disabled=false;}
+  finally {savingProjectAnswers.delete(message);}
 }
 function rememberModelRoute({harness,model,providerId,providerRevision,reasoningEffort}) {
   state.modelDefaults[harness]={model,providerId,providerRevision,reasoningEffort};
@@ -342,7 +344,10 @@ function drawMessages(chat,path,start,end) {
       if (!m.inherited) {
         const actions = element('div','message-actions');
         const imageReply = next?.parentId === m.id && window.CognixMediaImages?.isResult(next) ? next : null;
-        actions.append(messageAction(uiText('编辑消息'),() => imageReply ? window.CognixMediaImages.retry(chat,imageReply) : reviseTurn(chat,m),'edit'));
+        const edit = button(uiText('编辑消息'),'message-action message-with-icon',
+          () => imageReply ? window.CognixMediaImages.retry(chat,imageReply) : reviseTurn(chat,m));
+        edit.prepend(CognixIcon('edit'));
+        actions.append(edit);
         addVersionControls(actions,chat,m);
         body.append(actions);
       }
@@ -372,13 +377,43 @@ function drawMessages(chat,path,start,end) {
   }
   return box;
 }
-function messageAction(label,action,icon) {
-  const control = button(label,'message-action',action);
-  if (icon) {
-    control.classList.add('message-with-icon');
-    control.prepend(CognixIcon(icon));
-  }
+function replyAction(icon,label,action) {
+  const control = iconButton(icon,label,'icon-btn reply-action',action);
+  control.removeAttribute('title');
+  control.dataset.surfaceHint = label;
   return control;
+}
+
+function addReplyMenu(actions,chat,message) {
+  if (message.status !== 'done') return;
+  const entries = [];
+  if (message.text) {
+    entries.push({label:uiText('朗读回答','Read aloud'),icon:'speaker',action:() => window.CognixSpeech.read(chat,message)});
+    if (!message.inherited) entries.push({label:uiText('从此回答开旁聊','Side chat from this reply'),icon:'chat',
+      action:() => window.CognixChatActions.openSideChat(chat,message.id)});
+  }
+  if (message.text || message.artifacts?.length) entries.push({label:uiText('分享此回答','Share this answer'),icon:'link',
+    action:() => window.CognixCollaboration.share({kind:'answer',id:chat.id,message:message.id})});
+  if (message.text && projectFor(chat) && !message.inherited) entries.push({label:uiText('保存为项目来源'),icon:'bookmark',
+    get disabled() {return savingProjectAnswers.has(message);},action:() => saveProjectAnswer(chat,message)});
+  if (message.text?.trim() && !window.CognixMediaImages?.isResult(message)) entries.push(
+    {label:uiText('制作闪卡','Make flashcards'),icon:'layers',action:() => window.CognixFlashcards.fromReply(chat,message)},
+    {label:uiText('制作测验','Make a quiz'),icon:'list',action:() => window.CognixQuiz.fromReply(chat,message)});
+  if (!entries.length) return;
+  const label = uiText('更多回复操作','More reply actions');
+  const trigger = replyAction('more',label,() => window.CognixSurfaces.open(trigger,label,entries,{
+    returnTo:() => selected()?.id === chat.id ? document.getElementById('message-'+message.id)?.querySelector('.reply-more') : null,
+  }));
+  trigger.classList.add('reply-more');
+  trigger.setAttribute('aria-haspopup','menu');
+  trigger.setAttribute('aria-controls','workspaceMenu');
+  trigger.setAttribute('aria-expanded','false');
+  trigger.addEventListener('keydown',event => {
+    if (event.key !== 'ArrowDown' || event.isComposing || event.altKey || event.ctrlKey || event.metaKey) return;
+    event.preventDefault();
+    trigger.click();
+  });
+  actions.append(trigger);
 }
 
 function addVersionControls(actions,chat,message) {
@@ -439,30 +474,20 @@ function updateAssistant(row,chat,m) {
     const title = m.research.mode === 'report' ? uiText('研究报告','Research report') : uiText('研究记录','Research history');
     actions.append(button(title,'message-action research-record',() => window.CognixResearch.report(chat,m)));
   }
-  if (m.text && m.status !== 'pending') actions.append(iconButton('copy',uiText('复制回复'),'icon-btn',async () => {
+  if (m.text && m.status !== 'pending') actions.append(replyAction('copy',uiText('复制回复'),async () => {
     try {await navigator.clipboard.writeText(m.text);notice(uiText('已复制回复。'),{tone:'success'});}
     catch {notice(uiText('无法访问剪贴板，请选中文字后复制。'),{tone:'error'});}
   }));
   if (m.status === 'pending') {restoreMessageFocus(bookmark);return;}
   if (!m.inherited) {
     const question = chat.messages.find(message => message.id === m.parentId);
-    if (question?.role === 'user') actions.append(messageAction(uiText('重试回复'),() =>
-      window.CognixMediaImages?.isResult(m) ? window.CognixMediaImages.retry(chat,m) : reviseTurn(chat,question,true),'refresh'));
+    if (question?.role === 'user') actions.append(replyAction('refresh',uiText('重试回复'),() =>
+      window.CognixMediaImages?.isResult(m) ? window.CognixMediaImages.retry(chat,m) : reviseTurn(chat,question,true)));
     addVersionControls(actions,chat,m);
   }
-  if (m.status === 'done' && m.text) {
-    actions.append(messageAction(uiText('朗读回答','Read aloud'),() => window.CognixSpeech.read(chat,m)));
-    if (m.text.trim() && !window.CognixMediaImages?.isResult(m)) actions.append(
-      messageAction(uiText('制作闪卡','Make flashcards'),() => window.CognixFlashcards.fromReply(chat,m)),
-      messageAction(uiText('制作测验','Make a quiz'),() => window.CognixQuiz.fromReply(chat,m)));
-    actions.append(messageAction(uiText('从这里继续'),() => chooseBranch(chat,m.id),'branch'));
-    if (!m.inherited) actions.append(messageAction(uiText('从此回答开旁聊','Side chat from this reply'),
-      () => window.CognixChatActions.openSideChat(chat,m.id)));
-    if (projectFor(chat) && !m.inherited) actions.append(messageAction(uiText('保存为项目来源'),e => saveProjectAnswer(chat,m,e.currentTarget)));
-  }
-  if (m.status === 'done' && (m.text || m.artifacts?.length)) actions.append(messageAction(uiText('分享此回答','Share this answer'),
-    () => window.CognixCollaboration.share({kind:'answer',id:chat.id,message:m.id})));
+  if (m.status === 'done' && m.text) actions.append(replyAction('branch',uiText('从这里继续'),() => chooseBranch(chat,m.id)));
   if (m.status === 'done' && !m.inherited) window.CognixChatActions.addFeedback(actions,chat,m);
+  addReplyMenu(actions,chat,m);
   restoreMessageFocus(bookmark);
 }
 function renderFiles() {

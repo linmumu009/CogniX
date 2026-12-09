@@ -168,8 +168,8 @@
     if (!usable(active.anchor)) {dismiss();return;}
     const alignment = usable(active.matchWidth) ? active.matchWidth : active.anchor;
     const anchorBox = alignment.getBoundingClientRect();
-    const list = active.anchor.closest('#sessions')?.getBoundingClientRect();
-    if (!active.point && list && (anchorBox.bottom <= list.top || anchorBox.top >= list.bottom)) {
+    const scrollArea = active.anchor.closest('#sessions,#thread')?.getBoundingClientRect();
+    if (!active.point && scrollArea && (anchorBox.bottom <= scrollArea.top || anchorBox.top >= scrollArea.bottom)) {
       dismiss(false);
       return;
     }
@@ -206,6 +206,17 @@
     tipAnchor = null;
     const tip = $('surfaceTooltip');
     if (tip.matches(':popover-open')) tip.hidePopover();
+  }
+
+  function refreshTip() {
+    const anchor = tipAnchor;
+    const thread = anchor?.closest('#thread');
+    if (!thread || !anchor.matches(':focus-visible') || anchor !== document.activeElement) {hideTip();return;}
+    const box = anchor.getBoundingClientRect();
+    const area = thread.getBoundingClientRect();
+    if (box.bottom <= area.top || box.top >= area.bottom) {hideTip();return;}
+    const tip = $('surfaceTooltip');
+    if (tip.matches(':popover-open')) place(tip,box);
   }
 
   function scheduleTip(anchor) {
@@ -260,7 +271,7 @@
     });
     window.addEventListener('resize',() => {hideTip();positionMenus();});
     document.addEventListener('scroll',event => {
-      if (!event.target.closest?.('.surface-menu')) {hideTip();positionMenus();}
+      if (!event.target.closest?.('.surface-menu')) {refreshTip();positionMenus();}
       else if (active?.panel === event.target && active.child) shutChild(true);
     },true);
     document.addEventListener('cognix:language',() => {hideTip();dismiss();});

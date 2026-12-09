@@ -92,6 +92,7 @@ window.CognixThreadView = (() => {
     if (newer) content.append(pageButton(
       uiText('较新消息 · 还有 {count} 条','Newer messages · {count} more',{count:newer}),'newer',end,end-overlap));
     messages.replaceChildren(content);
+    window.CognixSurfaces.reconcile();
     paintSource();
   }
 

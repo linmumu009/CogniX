@@ -180,7 +180,8 @@ async function verify() {
     await expect(modal.locator('.context-preview')).toContainText('第 3 轮工作记录');
     await page.keyboard.press('Escape');
     await expect(button('从这里继续',oldReply)).toBeFocused();
-    await button('从此回答开旁聊',oldReply).click();
+    await button('更多回复操作',oldReply).click();
+    await page.getByRole('menuitem',{name:'从此回答开旁聊',exact:true}).click();
     await button('打开空白旁聊',modal).click();
     await expect(page.locator('#sideChatSource button')).toBeVisible();
     await page.locator('#sideChatSource button').click();

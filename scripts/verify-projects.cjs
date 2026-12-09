@@ -8,6 +8,8 @@ const root = path.resolve(__dirname,'..');
 const fromTestProject = createRequire(path.resolve(process.env.COGNIX_PLAYWRIGHT_ROOT || root,'package.json'));
 const {_electron} = fromTestProject('playwright');
 const {expect} = fromTestProject('playwright/test');
+const before = process.argv.includes('--before');
+const replySourceOnly = process.argv.includes('--reply-source-only');
 async function main() {
   const temporaryDirectory = await fs.realpath(os.tmpdir());
   const profile = await fs.mkdtemp(path.join(temporaryDirectory,'cognix-section05-'));
@@ -32,7 +34,9 @@ async function main() {
         console.log(JSON.stringify({type:'thread.started',thread_id:'session-'+n}));
         console.log(JSON.stringify({type:'item.completed',item:{type:'agent_message',text}}));
       } else {
-        console.log(JSON.stringify({type:'assistant',session_id:'session-'+n,message:{content:[{type:'text',text}]}}));
+        const resume = args.indexOf('--resume');
+        const session = resume === -1 ? 'session-'+n : args[resume+1];
+        console.log(JSON.stringify({type:'assistant',session_id:session,message:{content:[{type:'text',text}]}}));
         console.log(JSON.stringify({type:'result',subtype:'success',result:text}));
       }
     });
@@ -85,7 +89,11 @@ async function main() {
     });
     await enter('研究组');
     await chooseBoth(); await send('first 05',1);
-    await btn('保存为项目来源').click();
+    if (before) await btn('保存为项目来源').click();
+    else {
+      await btn('更多回复操作').click();
+      await win.getByRole('menuitem',{name:'保存为项目来源',exact:true}).click();
+    }
     await expect(win.locator('#notice')).toContainText('保存到');
     await btn('重试回复').click(); await btn('重试').click();
     await expect(win.locator('.message.assistant .message-content').last()).toHaveText('QA_REPLY_2');
@@ -111,8 +119,15 @@ async function main() {
     const snap = win.locator('.message.user').last().getByRole('button',{name:/回答来源/});
     await snap.click(); await expect(win.locator('.attachment-text')).toHaveText('QA_REPLY_1');
     await btn('查看来源回答').click();
-    await expect(win.locator('#modal')).toHaveJSProperty('open',false);
+    await expect(win.locator('#answerPreview')).toBeHidden();
     await expect(win.locator('.message.assistant .message-content')).toHaveText('QA_REPLY_1');
+    if (replySourceOnly) {
+      const calls = (await fs.readFile(log,'utf8')).trim().split('\n').map(JSON.parse);
+      assert.match(calls[3].prompt,/QA_REPLY_1/);
+      assert.deepEqual(errors,[]);
+      console.log('PASS: save the reply as a project source, attach it in a new turn, restart and return to the original reply.');
+      return;
+    }
     await win.locator('#sessions .selected .session-menu').click();
     await win.locator('#workspaceMenu').getByRole('menuitem',{name:'移动到项目…',exact:true}).click();
     await win.locator('#modal').getByRole('button',{name:'归档组',exact:true}).click();

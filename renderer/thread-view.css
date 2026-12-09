@@ -67,7 +67,8 @@
 .message-actions .icon-btn {width: 28px; height: 27px}
 .message-actions .version-controls {flex-wrap: nowrap; flex: none; gap: 1px}
 .version-count {font-variant-numeric: tabular-nums}
-.message-action.message-with-icon {display: inline-flex; align-items: center; gap: 5px}
+.message-actions .reply-action svg {width: 16px; height: 16px}
+.message.user .message-action.message-with-icon {display: inline-flex; align-items: center; gap: 5px}
 
 #messages .run-activity {margin-block-end: 13px}
 #messages .run-activity-head:has(.run-fold:not([hidden])) {

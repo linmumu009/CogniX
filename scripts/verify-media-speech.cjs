@@ -155,7 +155,8 @@ async function verify() {
     assert.match(JSON.stringify(chat.requests[0].input),new RegExp(revised));
     assert.ok(!JSON.stringify(chat.requests[0].input).includes(phrase));
 
-    await win.getByRole('button',{name:'朗读回答',exact:true}).click();
+    await win.getByRole('button',{name:'更多回复操作',exact:true}).click();
+    await win.getByRole('menuitem',{name:'朗读回答',exact:true}).click();
     await win.locator('#readAloudVoice').selectOption(chosen.name);
     await win.locator('#readAloudStart').click();
     await expect.poll(() => win.evaluate(() => (window.lastSpeechPlayer?.currentTime || 0)>0)).toBe(true);

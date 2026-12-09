@@ -87,7 +87,8 @@ async function verify() {
     await btn(A,'保存协作设置').click();await expect(box(A)).toContainText('主机在线',wait);
     await close(A);
     await A.win.locator('[data-id=answer-new]').getByRole('button',{name:'上一版本'}).click();
-    await A.win.locator('[data-id=answer-old]').getByRole('button',{name:'分享此回答'}).click();
+    await A.win.locator('[data-id=answer-old]').getByRole('button',{name:'更多回复操作',exact:true}).click();
+    await A.win.getByRole('menuitem',{name:'分享此回答',exact:true}).click();
     await expect(box(A)).toContainText('OLD-ANSWER-ONLY',wait);
     await expect(box(A)).not.toContainText('NEW-ANSWER-EXCLUDED');
     await nameLabels(A,'共享标题').fill('旧回答分享');

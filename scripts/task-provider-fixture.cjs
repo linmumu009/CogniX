@@ -66,7 +66,7 @@ async function taskProvider({gateChild = false,review,planBeforeApproval = true,
         if (!tool) throw new Error('apply_patch not offered: '+tools.join(', '));
         item = tool.type === 'custom' ? {type:'custom_tool_call',name:tool.name,call_id:'call_'+id,id:'ct_'+id,
           status:'completed',input:patch} : fn(tool.name,{input:patch});
-      } else if (((planBeforeApproval && commandCases.includes(scenario)) || scenario === 'FAIL') && count === 1) {
+      } else if (((planBeforeApproval && commandCases.includes(scenario)) || ['FAIL','HEADERPLAN'].includes(scenario)) && count === 1) {
         item = fn('update_plan',{explanation:'核对运行步骤',plan:[{step:'核对测试输出',status:'in_progress'}]});
       } else if (commandCases.includes(scenario) && count === commandTurn) {
         const command = "Set-Content -LiteralPath './cognix-approval-test.txt' -Value COGNIX_SAFE_APPROVAL; Get-Content -LiteralPath './cognix-approval-test.txt'";

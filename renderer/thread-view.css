@@ -34,15 +34,28 @@
 .thread-history-page svg {width: 14px; height: 14px}
 .message.assistant + .message.user {margin-top: 34px}
 .message.assistant .message-label {
-  flex-wrap: wrap;
-  gap: 3px 7px;
-  margin-bottom: 10px;
-  color: var(--muted);
-  font-size: var(--type-caption);
-  font-weight: 600;
+  align-items: baseline;
+  gap: 3px 10px;
+  margin-block-end: 5px;
+  color: var(--ink);
+  font-size: var(--type-control);
+  line-height: 1.5;
 }
-.message.assistant .message-label .provider-mark {width: 18px; height: 18px; font-size: 10px}
-.message.assistant .message-label .history-label {min-width: 0; font-size: .92em; overflow-wrap: anywhere}
+.reply-author {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex: none;
+  font-weight: 650;
+}
+.reply-author .provider-mark {width: 18px; height: 18px; font-size: 10px}
+.message.assistant .message-label .history-label {
+  min-width: 0;
+  font-size: var(--type-caption);
+  line-height: inherit;
+  overflow-wrap: anywhere;
+}
+.reply-model-name {font-weight: 550}
 .message.user .user-body {display: flex; flex-direction: column; align-items: flex-end; min-width: 0; max-width: min(86%, 37rem)}
 :root .message.user .bubble {
   display: grid;
@@ -71,17 +84,34 @@
 .message-actions .message-icon-action svg {width: 16px; height: 16px}
 html[data-history-enabled=false] .message.user :is(.user-edit,.message-actions:has(> .user-edit:only-child)) {display: none}
 
-#messages .run-activity {margin-block-end: 13px}
+#messages .run-activity {margin-block-end: 12px}
+#messages .run-activity-head {gap: 2px 10px}
 #messages .run-activity-head:has(.run-fold:not([hidden])) {
   border-block-end: 1px solid color-mix(in srgb, var(--line) 65%, transparent);
   padding-block-end: 5px;
 }
-#messages .run-fold-toggle {color: var(--muted); padding-inline: 0 5px}
-#messages .run-fold-toggle > svg, #messages .run-summary-trigger > svg {width: 13px; height: 13px}
-#messages [data-state=done] > .task-pill {color: var(--muted)}
-#messages .run-activity-actions :is(.run-record,.run-summary-trigger):not(:hover,:focus-visible,[aria-expanded=true]) {
+#messages .run-fold {flex: 1 1 12rem}
+#messages .run-fold-toggle {
+  width: fit-content;
+  max-width: 100%;
+  min-height: 28px;
+  gap: 3px 8px;
+  padding-inline: 0 7px;
   color: var(--muted);
 }
+#messages .run-fold-toggle .task-pill {padding-inline: 0}
+#messages .run-fold-toggle[data-state=done] .task-pill {color: var(--ink); font-weight: 550}
+#messages .run-fold-toggle .task-pill::before {width: 5px; height: 5px}
+#messages .run-activity-actions {row-gap: 2px}
+#messages .run-activity-actions :is(.run-record,.run-summary-trigger) {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 28px;
+  padding-inline: 6px;
+}
+#messages .run-fold-toggle > svg, #messages .run-activity-actions svg {width: 14px; height: 14px; flex: none}
+#messages .run-activity-actions :is(.run-record,.run-summary-trigger):not(:hover,:focus-visible,[aria-expanded=true]) {color: var(--muted)}
 .thread-date {
   display: flex;
   align-items: center;

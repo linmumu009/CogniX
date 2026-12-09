@@ -296,8 +296,9 @@ const CognixTasks = (() => {
         if (fold.open) expandedRuns.add(reply.id);
         else expandedRuns.delete(reply.id);
       });
-      const record = button(uiText('运行记录'),'run-record',event => open(chat.id,reply.id,event.currentTarget));
+      const record = button('','run-record',event => open(chat.id,reply.id,event.currentTarget));
       record.dataset.runRecord='';
+      record.append(CognixIcon('history'),element('span'));
       const summary = button('','run-summary-trigger',event => {
         if (summaryRun?.replyId === reply.id && summaryRun.chatId === chat.id) closeSummary();
         else openSummary(chat,reply,event.currentTarget);
@@ -311,7 +312,7 @@ const CognixTasks = (() => {
     renderAgentSummary(box.querySelector('.run-agents'),reply);
     const record = box.querySelector('.run-record'), summary = box.querySelector('.run-summary-trigger');
     record.hidden = !hasTimeline;
-    record.textContent=uiText('运行记录');
+    record.lastElementChild.textContent=uiText('运行记录');
     summary.lastElementChild.textContent=uiText('摘要','Summary');
     summary.setAttribute('aria-label',uiText('运行摘要','Run summary'));
     summary.setAttribute('aria-expanded',String(summaryRun?.replyId === reply.id && summaryRun.chatId === chat.id));

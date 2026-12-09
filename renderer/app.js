@@ -361,9 +361,15 @@ function drawMessages(chat,path,start,end) {
       row.append(body);
     } else {
       const p = provider(m.harness || chat.harness), label = element('div','message-label');
-      if (window.CognixMediaImages?.isResult(m)) label.append(element('span','',uiText('图像服务','Image service')));
-      else label.append(mark(p),element('span','',p.name));
-      if (m.providerId) label.append(element('span','history-label',(m.providerName || m.providerId)+' · '+m.model));
+      const author = element('span','reply-author');
+      if (window.CognixMediaImages?.isResult(m)) author.textContent = uiText('图像服务','Image service');
+      else author.append(mark(p),element('span','',p.name));
+      label.append(author);
+      if (m.providerId) {
+        const route = element('span','history-label');
+        route.append((m.providerName || m.providerId)+' · ',element('span','reply-model-name',String(m.model)));
+        label.append(route);
+      }
       const legacyRemote = chat.id.startsWith('remote-run-') && !m.providerId && m.providerName &&
         chat.messages.find(item => item.role === 'assistant') === m;
       const remoteHost = m.remoteHostLabel || (legacyRemote ? m.providerName : '');

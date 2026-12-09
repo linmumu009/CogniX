@@ -130,6 +130,7 @@ window.CognixResearch = (() => {
       current.mode === 'off' ? t('检索已关','Search off') : current.mode !== 'native' && label(current.mode),
       current.browserTool && t('标签工具','Tab tools'),
     ].filter(Boolean).join(' · ');
+    control.dataset.surfaceHint = [t('本轮网页工具','Web tools for this turn'),detail].filter(Boolean).join(' · ');
     control.dataset.active = String(Boolean(detail));
     if (detail) control.setAttribute('aria-description',detail);
     else control.removeAttribute('aria-description');

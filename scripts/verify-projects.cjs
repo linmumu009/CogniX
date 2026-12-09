@@ -60,8 +60,20 @@ async function main() {
     await expect(win.locator('#currentProjectLabel')).toHaveText(name);
     await expect(win.locator('#projectsDialog')).toHaveCount(0);
   }
-  async function chooseBoth() {
-    await win.locator('#pickProjectContext').click();
+  async function openContext(checkEmpty = false) {
+    const oldControl = win.locator('#pickProjectContext');
+    if (await oldControl.isVisible()) {
+      if (checkEmpty) await expect(oldControl).toHaveAccessibleName(/未选择/);
+      await oldControl.click();
+    } else {
+      await win.locator('#composerProject').click();
+      const entry = btn('选择本轮上下文');
+      if (checkEmpty) await expect(entry).toHaveAttribute('title',/未选择/);
+      await entry.click();
+    }
+  }
+  async function chooseBoth(checkEmpty) {
+    await openContext(checkEmpty);
     await btn('预览共享资料 · brief.txt').click();
     await expect(win.locator('.project-context-preview')).toContainText('SHARED_FILE_05');
     for (const name of ['项目指令','共享资料 · brief.txt']) await win.getByRole('checkbox',{name,exact:true}).check();
@@ -101,14 +113,13 @@ async function main() {
     await win.locator('#newChat').click();
     await win.locator('#pickHarness').click();
     await win.locator('.provider-row').filter({hasText:'Qwen Code'}).click();
-    await expect(win.locator('#pickProjectContext')).toHaveAccessibleName(/未选择/);
-    await chooseBoth(); await send('second 05',3);
-    await win.locator('#pickProjectContext').click();
+    await chooseBoth(true); await send('second 05',3);
+    await openContext();
     await win.getByRole('checkbox',{name:/回答来源/}).check();
     await btn('应用到本轮').click();
     await send('use saved answer',4);
     await enter('归档组');
-    await win.locator('#pickProjectContext').click();
+    await openContext();
     await expect(win.getByRole('checkbox')).toHaveCount(2);
     await expect(win.getByRole('checkbox',{checked:true})).toHaveCount(0);
     await btn('取消').click();

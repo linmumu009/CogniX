@@ -122,6 +122,9 @@ module.exports = async function verifyChatModelPicker({page, openPicker, shot, r
   await effort.locator('.picker-original-efforts').press('Enter');
   await modal.locator('[data-page=raw-effort] [data-effort=minimal]').press('Enter');
   await selectModel('reasoning-b','atlas-long');
+  await expect(page.locator('#currentProvider')).toBeHidden();
+  await expect(page.locator('#pickModel')).toHaveAttribute('title',/实验网关.*Atlas Long/);
+  await shot('unique-model-trigger');
   await checkEfforts(four,'medium');
   await shot('five-levels');
   await closePicker();
@@ -189,6 +192,8 @@ module.exports = async function verifyChatModelPicker({page, openPicker, shot, r
   if (!await page.locator('#newChat').isVisible()) await page.locator('#toggleSidebar').click();
   await page.locator('#newChat').click();
   await expect(page.locator('#currentProvider')).toContainText('开发网关');
+  await expect(page.locator('#currentProvider')).toBeVisible();
+  await shot('duplicate-model-trigger');
   await selectModel('reasoning-none',model);
   await expect(effortRow).toHaveCount(0);
   await closePicker();

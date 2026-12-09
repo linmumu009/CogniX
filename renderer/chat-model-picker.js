@@ -38,6 +38,12 @@ function renderModelButton(chat) {
   const issue = chatRouteIssue(chat,connection);
   const modelName = connectionModelLabel(connection,chat.model) || (chat.providerId
     ? uiText('选择模型','Choose model') : uiText('默认模型','Default model'));
+  const connections = providerName && chat.model ? compatibleConnections(chat.harness) : [];
+  const modelLabel = modelName.trim().toLocaleLowerCase();
+  const duplicateModel = connections.some(row => row.id !== chat.providerId && enabledModels(row).some(model =>
+    (model.name || model.id).trim().toLocaleLowerCase() === modelLabel));
+  const providerLabel = connection?.name && connections.some(row => row.id !== chat.providerId && row.name === connection.name)
+    ? chat.providerId : providerName;
   let effort='';
   if (!issue) {
     const native=!chat.providerId && supportsNativeModelCatalog(chat.harness);
@@ -53,13 +59,14 @@ function renderModelButton(chat) {
     const catalog=native && composerNativeCatalog?.key===nativeCatalogKey(chat) ? composerNativeCatalog.value : undefined;
     effort=chatModelDetails(chat,catalog).effort;
   }
-  $('currentProvider').hidden=!providerName;
-  $('currentProvider').textContent = providerName ? providerName + ' / ' : '';
+  $('currentProvider').hidden = !duplicateModel;
+  $('currentProvider').textContent = providerLabel ? providerLabel + ' / ' : '';
   $('currentModelName').textContent = modelName;
   $('currentEffort').textContent = effort ? quickEffortLabel(effort) : '';
   const trigger = $('pickModel');
   trigger.dataset.missing = String(Boolean(issue && issue.action!=='harness'));
-  trigger.title = [providerName,modelName,$('currentEffort').textContent].filter(Boolean).join(' · ');
+  const routeLabel = providerLabel === providerName ? providerName : providerName + ' (' + providerLabel + ')';
+  trigger.title = [routeLabel,modelName,$('currentEffort').textContent].filter(Boolean).join(' · ');
   trigger.setAttribute('aria-label',uiText('模型','Model')+' · '+trigger.title);
   renderRouteIssue(chat,issue);
   if ($('modal').open) $('modal').querySelector('.chat-model-picker')?.dispatchEvent(new Event('cognix:picker-sync'));

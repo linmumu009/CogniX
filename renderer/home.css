@@ -102,7 +102,9 @@ html:not([data-window-kind=quick],[data-window-kind=mini]) #canvas .compose-area
   background: color-mix(in srgb, var(--work-context) 72%, var(--paper));
 }
 .compose-context-group {display: inline-flex; align-items: center; min-width: 0}
-.compose-context-project {flex: 0 0 auto; max-width: 37%}
+.compose-context-project {flex: 0 1 auto; max-width: 44%}
+.compose-context-project:has(#detachComposerProject:not([hidden])) {max-width: min(100%, 28rem)}
+.compose-context-project > #composerProject {flex: 1 1 auto}
 .compose-context-folder {flex: 0 1 auto}
 .compose-context-group:has(.compose-context-clear:not([hidden])) {
   background: color-mix(in srgb, var(--work-selected) 72%, transparent);
@@ -113,8 +115,9 @@ html:not([data-window-kind=quick],[data-window-kind=mini]) #canvas .compose-area
   width: 14px; height: 14px; border-radius: 50%;
   background: var(--work-pressed);
 }
-.compose-context-clear:not([hidden]) + .compose-context-action {padding-inline-start: 2px; color: var(--ink)}
-.compose-context-clear:not([hidden]) + .compose-context-action i {display: none}
+.compose-context-folder .compose-context-clear:not([hidden]) + .compose-context-action {padding-inline-start: 2px; color: var(--ink)}
+.compose-context-folder .compose-context-clear:not([hidden]) + .compose-context-action i {display: none}
+.compose-context-project:has(#detachComposerProject:not([hidden])) > #composerProject {color: var(--ink)}
 #pickProjectContext {flex: 0 0 auto; max-width: 25%; margin-inline-start: auto}
 .compose-context-action {
   display: inline-flex;
@@ -145,6 +148,9 @@ html:not([data-window-kind=quick],[data-window-kind=mini]) #canvas .compose-area
 .composer-project-options .dialog-option {display: flex; align-items: center; gap: 7px; overflow-wrap: anywhere}
 .composer-project-options .dialog-option svg {flex: none}
 .composer-project-options [aria-current=true] {background: var(--work-selected)}
+.composer-project-actions {display: grid; gap: 2px; padding-block-end: 6px; margin-block-end: 6px; border-block-end: 1px solid var(--line)}
+.composer-project-actions .dialog-option {display: flex; align-items: baseline; justify-content: space-between; gap: 6px}
+.composer-project-actions small {min-width: 0; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap}
 .composer-workspace-preview {font-size: var(--type-control); margin-block: 8px 12px}
 .composer-workspace-preview > summary {cursor: pointer; margin-block-end: 6px}
 :root dialog[data-surface=composer-workspace] .dialog-actions {flex-wrap: wrap}

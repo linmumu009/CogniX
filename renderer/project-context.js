@@ -41,7 +41,7 @@ async function projectSnapshot(choice, project, libraryGet) {
 function renderProjectContext(chat) {
   const control = $('pickProjectContext');
   const count = permittedContextFiles(files(chat),chat).filter(file => file.projectContext).length;
-  control.hidden = !api || (!chat.projectId && !(memoryPermitted(chat) && state.projectCatalog?.personalMemory) && !count);
+  control.hidden = !api || Boolean(chat.projectId) || (!(memoryPermitted(chat) && state.projectCatalog?.personalMemory) && !count);
   const target = provider(chat.harness).name;
   const selection = count ? uiText('已选 {count} 项','{count} selected').replace('{count}',count) : uiText('未选择','None selected');
   control.firstElementChild.textContent = uiText('本轮上下文','Turn context') + (count ? ' · ' + count : '');
@@ -53,13 +53,15 @@ function wireProjectContext() {
   document.addEventListener('cognix:privacy',() => {
     if (selected()) renderFiles();
   });
-  $('pickProjectContext').onclick = () => {
-    const chat = selected(), catalog = state.projectCatalog;
-    if (!catalog) {notice(uiText('未能读取项目上下文，请重新打开项目。','Could not load project context. Reopen the project.')); return;}
-    const project = catalog.projects.find(item => item.id === chat.projectId);
-    if (chat.projectId && !project) {notice(uiText('当前项目不可用，请重新选择项目。','This project is unavailable. Choose a project again.')); return;}
-    openProjectContext(chat,project,catalog.personalMemory);
-  };
+  $('pickProjectContext').onclick = showTurnContext;
+}
+
+function showTurnContext() {
+  const chat = selected(), catalog = state.projectCatalog;
+  if (!chat || !catalog) {notice(uiText('未能读取项目上下文，请重新打开项目。','Could not load project context. Reopen the project.')); return;}
+  const project = catalog.projects.find(item => item.id === chat.projectId);
+  if (chat.projectId && !project) {notice(uiText('当前项目不可用，请重新选择项目。','This project is unavailable. Choose a project again.')); return;}
+  openProjectContext(chat,project,catalog.personalMemory);
 }
 
 function openProjectContext(chat, project, personalMemory) {

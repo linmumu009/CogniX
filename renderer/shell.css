@@ -340,7 +340,7 @@ svg.cognix-icon {width: var(--icon-size); height: var(--icon-size); flex: none}
 :root #prompt:focus-visible {outline: none}
 .compose-tools {
   display: grid;
-  grid-template-columns: auto minmax(0,1fr) auto;
+  grid-template-columns: auto minmax(0,1fr);
   align-items: center;
   gap: 6px;
   min-width: 0;
@@ -350,8 +350,6 @@ svg.cognix-icon {width: var(--icon-size); height: var(--icon-size); flex: none}
   align-items: center;
   gap: 2px;
   min-width: 0;
-  width: max-content;
-  max-width: 100%;
   padding: 1px 2px;
   border: 1px solid var(--line);
   border-radius: var(--control-radius);
@@ -368,6 +366,7 @@ svg.cognix-icon {width: var(--icon-size); height: var(--icon-size); flex: none}
 #currentModelName {flex: 0 1 auto}
 #currentEffort {flex: none; max-width: 40%; color: var(--muted); font-weight: 400}
 #currentEffort:empty {display: none}
+#currentEffort:not(:empty)::before {content: '·'; margin-inline-end: 4px}
 #pickModel[data-missing=true] {color: var(--danger-fg, #8d4228)}
 #pickModel[data-missing=true]::before {content: ''; width: 5px; height: 5px; border-radius: 100%; background: currentColor; flex: none}
 .composer-route-notice {
@@ -383,9 +382,10 @@ svg.cognix-icon {width: var(--icon-size); height: var(--icon-size); flex: none}
 }
 :root .composer-route-notice .context-link {color: var(--ink); padding: 2px 4px; text-decoration: underline; text-underline-offset: .16em}
 body:has(#modal[open][data-surface=chat-model-picker]) .composer-route-notice {visibility: hidden}
-.compose-actions {display: flex; align-items: center; justify-self: end; gap: 3px}
-.compose-actions .icon-btn {width: 30px; height: 30px}
-.compose-actions .icon-btn svg {width: 20px; height: 20px}
+.compose-utilities, .compose-actions {display: flex; align-items: center; min-width: 0; gap: 3px}
+.compose-actions {justify-self: end; max-width: min(100%, 30rem)}
+.compose-utilities :is(#researchOptions,#openMedia) {width: 30px; height: 30px; flex: none}
+.compose-utilities :is(#researchOptions,#openMedia) svg {width: 20px; height: 20px}
 .compose-tools button:focus-visible {outline-offset: 1px}
 .attach-btn {flex: none; border-color: var(--line); background: var(--work-quiet)}
 #composer button[aria-expanded=true] {background: var(--work-selected); color: var(--ink)}
@@ -397,31 +397,25 @@ body:has(#modal[open][data-surface=chat-model-picker]) .composer-route-notice {v
 #researchOptions[data-active=true]:enabled:hover {background: var(--work-hover)}
 #researchOptions[data-active=true]:enabled:active {background: var(--work-pressed)}
 #composer[data-running=true] .compose-route {background: transparent}
-#composer #send {margin-inline-start: 4px; width: 34px; height: 34px; border-radius: 10px}
+#composer #send {flex: none; margin-inline-start: 4px; width: 34px; height: 34px; border-radius: 10px}
 #composer #send:disabled {background: var(--work-disabled-fill); color: var(--work-disabled-text)}
-/* Hide secondary labels in order, while preserving all controls and the model name. */
-@container (max-width: 540px) {
-  #currentEffort {display: none}
-  .compose-tools {column-gap: 4px}
-}
-@container (max-width: 480px) {
-  #composerApproval {justify-content: center; padding: 0 3px}
-  #composerApproval span {display: none}
-}
-@container (max-width: 410px) {
-  .compose-tools {grid-template-columns: auto minmax(0,1fr); row-gap: 3px}
-  .compose-route {width: 100%}
+/* Keep the permission and effort labels readable by stacking the groups together. */
+@container (max-width: 420px) {
+  .compose-tools {grid-template-columns: minmax(0,1fr); row-gap: 4px}
   .compose-route .tool-pill {gap: 3px; padding-inline: 4px}
   #pickHarness {max-width: 50%}
-  #currentEffort {display: inline}
-  .compose-actions {grid-column: 1 / -1; gap: 1px}
-  #composer #send {margin-inline-start: 3px}
+}
+@container (max-width: 310px) {
+  .compose-route {padding-inline: 0}
+  .compose-route .tool-pill {padding-inline: 3px}
+  #currentModel {gap: 3px}
+  #currentEffort:not(:empty)::before {margin-inline-end: 2px}
+  #composer #send {margin-inline-start: 1px}
 }
 @media (any-pointer: coarse) {
-  .compose-actions .icon-btn {width: 44px; height: 44px}
-  @container (max-width: 365px) {
-    .compose-tools {grid-template-columns: auto minmax(0,1fr); row-gap: 5px}
-    .compose-actions {grid-column: 1 / -1}
+  .compose-utilities :is(#researchOptions,#openMedia) {width: 44px; height: 44px}
+  @container (max-width: 464px) {
+    .compose-tools {grid-template-columns: minmax(0,1fr); row-gap: 5px}
   }
 }
 

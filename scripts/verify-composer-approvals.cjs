@@ -198,18 +198,18 @@ export default function (pi) {
         await expect(page.locator('#researchOptions,#openMedia').filter({hasText:/\S/})).toHaveCount(0);
         await expect(action(card,'allow')).toBeInViewport({ratio:.99});
         await expect(page.locator('#send')).toBeInViewport({ratio:.99});
-        for (const label of ['#currentEffort','#currentHarness','#composerApproval span']) {
-          const visible = expect(page.locator(label));
-          if (width===1240) await visible.toBeVisible();
-          else await visible.toBeHidden();
-        }
+        for (const label of ['#currentEffort','#currentHarness','#composerApproval span'])
+          await expect(page.locator(label)).toBeVisible();
+        await expect(page.locator('#currentProvider')).toBeHidden();
         const layout = await page.locator('.compose-tools').evaluate(row => ({
           model:row.querySelector('#currentModelName').getBoundingClientRect().width,
           actionsBelow:row.querySelector('.compose-actions').getBoundingClientRect().top >
-            row.querySelector('.compose-route').getBoundingClientRect().bottom,
+            row.querySelector('.compose-utilities').getBoundingClientRect().bottom,
+          tools: [...row.querySelectorAll('button:not([hidden])')].map(button => button.id),
         }));
         assert.ok(layout.model>=90,`model label loses its space at ${width}px`);
-        assert.equal(layout.actionsBelow,width===306);
+        assert.equal(layout.actionsBelow,width!==1240);
+        assert.deepEqual(layout.tools,['pickFiles','composerApproval','researchOptions','openMedia','pickHarness','pickModel','send']);
         assert.ok(await page.locator('.compose-tools').evaluate(row => {
           const bounds = row.getBoundingClientRect();
           const boxes = [...row.querySelectorAll('button:not([hidden])')].map(button => button.getBoundingClientRect());

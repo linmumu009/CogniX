@@ -225,8 +225,8 @@
           <button type="button" id="branchContext" class="context-link" hidden></button>
           <div class="compose-context" role="group" aria-label="项目与工作目录">
             <div class="compose-context-group compose-context-project">
+              <button type="button" id="composerProject" class="compose-context-action" aria-haspopup="dialog"><i data-icon="folder" aria-hidden="true"></i><span>选择项目</span></button>
               <button type="button" id="detachComposerProject" class="compose-context-action compose-context-clear" hidden><i data-icon="x" aria-hidden="true"></i></button>
-              <button type="button" id="composerProject" class="compose-context-action" aria-haspopup="dialog"><i data-icon="layers" aria-hidden="true"></i><span>选择项目</span></button>
             </div>
             <div class="compose-context-group compose-context-folder">
               <button type="button" id="clearComposerFolder" class="compose-context-action compose-context-clear" hidden><i data-icon="x" aria-hidden="true"></i></button>
@@ -254,19 +254,19 @@
               <span id="composerRouteText" role="status"></span><button type="button" id="composerRouteAction" class="context-link"></button>
             </div>
             <div class="compose-tools">
-              <div class="compose-permissions">
+              <div class="compose-utilities">
                 <button type="button" id="pickFiles" class="icon-btn attach-btn" title="添加附件或引用" aria-label="添加附件或引用" aria-haspopup="dialog" aria-controls="modal" aria-expanded="false"><i data-icon="plus"></i></button>
                 <button type="button" id="composerApproval" class="approval-trigger" aria-haspopup="dialog" aria-controls="modal" aria-expanded="false" hidden><i data-icon="task-approval" aria-hidden="true"></i><span></span></button>
+                <button type="button" id="researchOptions" class="icon-btn" aria-haspopup="dialog" aria-controls="modal" aria-expanded="false" aria-label="本轮网页工具" hidden><i data-icon="globe" aria-hidden="true"></i></button>
+                <button type="button" id="openMedia" class="icon-btn" aria-haspopup="dialog" aria-controls="modal" aria-expanded="false" aria-label="图像与语音" hidden><i data-icon="image-voice" aria-hidden="true"></i></button>
               </div>
               <input type="file" id="fileInput" multiple hidden>
               <input type="file" id="pdfInput" accept=".pdf,application/pdf" multiple hidden>
-              <div class="compose-route" role="group" aria-label="智能体与模型">
-                <button type="button" id="pickHarness" class="tool-pill" aria-haspopup="dialog" aria-controls="modal" aria-expanded="false"><span class="provider-mark" id="currentMark" aria-hidden="true">C</span><span id="currentHarness">Codex</span><i data-icon="chevron-down"></i></button>
-                <button type="button" id="pickModel" class="tool-pill model-pill" aria-haspopup="dialog" aria-controls="modal" aria-expanded="false"><span id="currentModel"><span id="currentProvider" hidden></span><span id="currentModelName">默认模型</span><span id="currentEffort"></span></span><i data-icon="chevron-down"></i></button>
-              </div>
               <div class="compose-actions">
-                <button type="button" id="researchOptions" class="icon-btn" aria-haspopup="dialog" aria-controls="modal" aria-expanded="false" aria-label="本轮网页工具" hidden><i data-icon="globe" aria-hidden="true"></i></button>
-                <button type="button" id="openMedia" class="icon-btn" aria-haspopup="dialog" aria-controls="modal" aria-expanded="false" aria-label="图像与语音" hidden><i data-icon="image-voice" aria-hidden="true"></i></button>
+                <div class="compose-route" role="group" aria-label="智能体与模型">
+                  <button type="button" id="pickHarness" class="tool-pill" aria-haspopup="dialog" aria-controls="modal" aria-expanded="false"><span class="provider-mark" id="currentMark" aria-hidden="true">C</span><span id="currentHarness">Codex</span><i data-icon="chevron-down"></i></button>
+                  <button type="button" id="pickModel" class="tool-pill model-pill" aria-haspopup="dialog" aria-controls="modal" aria-expanded="false"><span id="currentModel"><span id="currentProvider" hidden></span><span id="currentModelName">默认模型</span><span id="currentEffort"></span></span><i data-icon="chevron-down"></i></button>
+                </div>
                 <button id="send" type="submit" aria-label="发送消息" title="发送消息" disabled><i data-icon="arrow-up"></i></button>
               </div>
             </div>

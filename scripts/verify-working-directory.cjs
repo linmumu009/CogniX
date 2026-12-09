@@ -85,6 +85,7 @@ async function verify() {
     const win = await app.browserWindow(page);
     const prompt = page.locator('#prompt');
     const folder = page.locator('#pickFolder');
+    const projectControl = page.locator('#composerProject');
     const resize = async (width,height) => {
       await win.evaluate((window,size) => window.setContentSize(...size),[width,height]);
       await expect.poll(async () => Math.abs(await page.evaluate(() => innerWidth) - width)).toBeLessThanOrEqual(1);
@@ -104,6 +105,14 @@ async function verify() {
     const button = name => page.getByRole('button',{name,exact:true});
     const form = page.locator('#composer');
     const modal = page.locator('#modal');
+    const openTurnContext = async () => {
+      const turnContext = page.locator('#pickProjectContext');
+      if (await turnContext.isVisible()) await turnContext.press('Enter');
+      else {
+        await projectControl.press('Enter');
+        await modal.getByRole('button',{name:'选择本轮上下文',exact:true}).press('Enter');
+      }
+    };
     const chooseProject = async name => {
       const dialog = page.locator('#projectsDialog');
       await dialog.locator('#projectPicker').selectOption({label:name});
@@ -193,10 +202,10 @@ async function verify() {
       await expect(page.locator('#modalTitle')).toHaveText('选择草稿的项目');
       await page.keyboard.press('Escape');
       await expect(page.locator('#composerProject')).toBeFocused();
-      await page.locator('#pickProjectContext').press('Enter');
+      await openTurnContext();
       await expect(modal).toBeVisible();
       await page.keyboard.press('Escape');
-      await expect(page.locator('#pickProjectContext')).toBeFocused();
+      await expect(projectControl).toBeFocused();
     }
     await prompt.blur();
     await shot('work-selected-folder');
@@ -222,8 +231,13 @@ async function verify() {
     async function chooseDirectory(directory,key,expectedDefault) {
       const count = (await requests()).length;
       await nextFolder(directory);
-      if (key) await folder.press(key);
-      else await folder.click();
+      let trigger = folder;
+      if (!await folder.isVisible()) {
+        await projectControl.press('Enter');
+        trigger = modal.getByRole('button',{name:/^选择工作目录/});
+      }
+      if (key) await trigger.press(key);
+      else await trigger.click();
       await expect.poll(async () => (await requests()).length).toBe(count + 1);
       assert.deepEqual((await requests()).at(-1),{
         owner:await win.evaluate(window => window.id),title:'选择工作目录',
@@ -257,15 +271,15 @@ async function verify() {
       const inProject = scene !== 'chat';
       await seed(scene,inProject ? projectId : null,scene === 'codex' ? projectFolder : '');
       const expectedDefault = scene === 'codex' ? projectFolder : inProject ? projectFallback : defaultFolder;
-      await expect(folder).toHaveAccessibleName('选择工作目录 · 本机工作目录 · '+expectedDefault);
+      await expect(folder).toHaveAttribute('aria-label','选择工作目录 · 本机工作目录 · '+expectedDefault);
       await chooseDirectory(otherFolder,'Enter',expectedDefault);
       await expect(page.locator('#modalTitle')).toHaveText('在新目录续聊');
       await expect(modal).toContainText(otherFolder);
       await page.keyboard.press('Escape');
       await expect(modal).toBeHidden();
-      await expect(folder).toBeFocused();
+      await expect(inProject ? projectControl : folder).toBeFocused();
       assert.equal(await page.evaluate(() => selected().id),scene+'-history');
-      await expect(folder).toHaveAccessibleName('选择工作目录 · 本机工作目录 · '+expectedDefault);
+      await expect(folder).toHaveAttribute('aria-label','选择工作目录 · 本机工作目录 · '+expectedDefault);
       if (scene === 'codex') await shot('codex-with-messages');
     }
     await assert.rejects(fs.stat(projectFallback),{code:'ENOENT'});
@@ -283,7 +297,7 @@ async function verify() {
     await expect(page.locator('#attachments .draft-material')).toHaveCount(1);
     await prompt.blur();
     await shot('history-draft-before-folder');
-    await page.locator('#pickProjectContext').press('Enter');
+    await openTurnContext();
     await expect(page.locator('#modalTitle')).toHaveText('选择本轮上下文');
     await page.keyboard.press('Escape');
     await chooseDirectory(otherFolder,'Enter',projectFolder);
@@ -333,19 +347,20 @@ async function verify() {
     await page.evaluate(id => openChat(id),branchId);
     await page.evaluate(() => window.cognix.desktop.update({fontSize:'extra-large'}));
     await expect.poll(() => win.evaluate(window => window.webContents.getZoomFactor())).toBe(1.3);
-    await expect(folder).toHaveAccessibleName('Choose working folder · Local working folder · '+otherFolder);
+    await expect(folder).toHaveAttribute('aria-label','Choose working folder · Local working folder · '+otherFolder);
     const dimensions = await page.evaluate(() => {
       const rect = id => document.getElementById(id).getBoundingClientRect();
       const row = document.querySelector('.compose-context');
       const bounds = row.getBoundingClientRect();
-      const controls = [...row.querySelectorAll('button:not([hidden])')].map(control => control.getBoundingClientRect());
-      const name = document.getElementById('folderName');
+      const visible = [...row.querySelectorAll('button')].filter(control => control.getClientRects().length);
+      const controls = visible.map(control => control.getBoundingClientRect());
       return {bottom:rect('canvas').bottom - rect('composer').bottom,viewport:innerWidth,
         rowHeight:bounds.height,atComposer:Math.abs(bounds.bottom - rect('composer').top),
         oneRow:controls.every(control => control.top === controls[0].top && control.right <= bounds.right),
-        truncated:name.scrollWidth > name.clientWidth,toolsFit:['pickHarness','pickModel','send'].every(id => rect(id).right <= innerWidth)};
+        projectOnly:visible.map(control => control.id).join(',') === 'composerProject,detachComposerProject',
+        toolsFit:['pickHarness','pickModel','send'].every(id => rect(id).right <= innerWidth)};
     });
-    assert.ok(dimensions.viewport < 680 && dimensions.oneRow && dimensions.truncated && dimensions.toolsFit,JSON.stringify(dimensions));
+    assert.ok(dimensions.viewport < 680 && dimensions.oneRow && dimensions.projectOnly && dimensions.toolsFit,JSON.stringify(dimensions));
     assert.ok(dimensions.bottom >= 14 && dimensions.bottom <= 18 && dimensions.atComposer <= 1,JSON.stringify(dimensions));
     await shot('narrow-long-folder-130-percent');
     await fs.writeFile(path.join(output,'layout.json'),JSON.stringify(dimensions,null,2)+'\n');
@@ -376,7 +391,8 @@ async function verify() {
       await expect(page.locator('#folderName')).toHaveText(path.basename(otherFolder));
       await expect(prompt).toHaveValue('使用单独目录验证发布草稿。');
       await expect(page.locator('#attachments .draft-material')).toContainText('发布草稿.txt');
-      await expect(clear).toBeEnabled(wait);
+      await expect(projectControl).toBeEnabled(wait);
+      if (!beforeCompact) await expect(folder).toBeHidden();
       if (!beforeCompact) await expect(scope).toHaveText('临时目录');
 
       await win.evaluate(window => window.setMinimumSize(400,400));
@@ -390,19 +406,20 @@ async function verify() {
         const bounds = row.getBoundingClientRect();
         const form = document.getElementById('composer').getBoundingClientRect();
         const canvas = document.getElementById('canvas').getBoundingClientRect();
-        const clear = document.getElementById('clearComposerFolder').getBoundingClientRect();
-        const folder = document.getElementById('pickFolder').getBoundingClientRect();
+        const clear = document.getElementById('detachComposerProject').getBoundingClientRect();
+        const project = document.getElementById('composerProject').getBoundingClientRect();
         return {height:bounds.height,bottom:canvas.bottom-form.bottom,attached:Math.abs(bounds.bottom-form.top),
-          oneRow:[...row.querySelectorAll('button:not([hidden])')].every(el => {
+          oneRow:[...row.querySelectorAll('button')].filter(el=>el.getClientRects().length).every(el => {
             const button = el.getBoundingClientRect();
             return button.top >= bounds.top && button.bottom <= bounds.bottom && button.right <= bounds.right+1;
-          }), clearBesideName:clear.right <= folder.left+1 || folder.right <= clear.left+1};
+          }), clearBesideName:clear.width > 0 && project.right <= clear.left+1};
       });
       await fs.writeFile(path.join(output,phase+'-strip-layout.json'),JSON.stringify(measures,null,2)+'\n');
       if (!beforeCompact) {
         assert.ok(measures.height <= 29 && measures.attached <= 1 && measures.bottom >= 14 && measures.bottom <= 18 &&
           measures.oneRow && measures.clearBesideName,JSON.stringify(measures));
-        await clear.press('Enter');
+        await projectControl.press('Enter');
+        await modal.getByRole('button',{name:'恢复项目默认目录',exact:true}).press('Enter');
         await expect(page.locator('#folderName')).toHaveText(path.basename(projectFolder));
         await expect(scope).toHaveText('项目默认');
         await expect(clear).toBeHidden();
@@ -505,6 +522,9 @@ async function verify() {
     async function verifyProjectDetach(projectId) {
       const detach = page.locator('#detachComposerProject');
       await expect(detach).toBeEnabled();
+      await expect(projectControl.locator('[data-icon="folder"]')).toBeVisible();
+      await expect(folder).toBeHidden();
+      await expect(page.locator('#pickProjectContext')).toBeHidden();
       const draftId = await page.evaluate(() => selected().id);
       await prompt.fill('在普通对话继续这份草稿。');
       await shot('project-detach-before');
@@ -532,7 +552,7 @@ async function verify() {
         pendingFiles.set(selected().id,[{kind:'text',name:'手动备注.txt',format:'txt',text:'手动备注'}]);
         render();
       });
-      await page.locator('#pickProjectContext').click();
+      await openTurnContext();
       await page.getByRole('checkbox',{name:'项目指令',exact:true}).check();
       await button('应用到本轮').click();
       await expect(page.locator('#attachments .file-chip')).toHaveCount(2);

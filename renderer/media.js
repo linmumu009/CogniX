@@ -189,6 +189,9 @@ window.CognixMedia = (() => {
     const control = $('openMedia'), media = window.cognix?.media;
     if (!media) return;
     control.hidden = false;
+    const hint = () => {control.dataset.surfaceHint = t('图像与语音','Images and voice');};
+    hint();
+    document.addEventListener('cognix:language',hint);
     control.onclick = show;
     media.onStop(stopAudio);
     window.addEventListener('pagehide',stopAudio);

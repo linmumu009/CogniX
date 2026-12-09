@@ -79,7 +79,7 @@ async function verify() {
         if (a.left < b.right-.5 && b.left < a.right-.5 && a.top < b.bottom-.5 && b.top < a.bottom-.5)
           throw new Error(a.id+' overlaps '+b.id);
       }
-      const icons = items.slice(-3,-1);
+      const icons = items.filter(item => ['researchOptions','openMedia'].includes(item.id));
       if (icons.some(icon => icon.width !== width || icon.height !== width))
         throw new Error('Tool targets must be '+width+' square CSS pixels: '+JSON.stringify(icons));
       return Object.fromEntries(items.map(item => [item.id,Math.round(item.width)]));
@@ -105,7 +105,7 @@ async function verify() {
         return !button.matches(':hover') && button.matches(':focus-visible') && style.outlineStyle === 'solid' && style.outlineWidth;
       }),'2px');
     }
-    if (baseline && !(running && trigger === 'web')) {
+    if (!(running && trigger === 'web')) {
       await expect(tooltip).toBeVisible();
       await expect(tooltip).toHaveText(label);
     } else {
@@ -144,11 +144,11 @@ async function verify() {
   }
   async function iconOnly(button) {
     assert.deepEqual(await button.evaluate(node => ({
-      tooltipSource:node.closest('[title],[data-surface-hint]')?.outerHTML ?? null,
+      nativeTitle:node.hasAttribute('title'),
       generatedText:[...node.querySelectorAll('*'),node].flatMap(child =>
         ['::before','::after'].map(part => getComputedStyle(child,part).content))
         .filter(content => !['none','normal','""',"''"].includes(content)),
-    })),{tooltipSource:null,generatedText:[]});
+    })),{nativeTitle:false,generatedText:[]});
   }
   async function checkTips(zh, stage, detail = '') {
     await icons(zh);
@@ -261,7 +261,7 @@ async function verify() {
 
     const approval = loc('composerApproval');
     await loc('prompt').focus();
-    for (const trigger of [loc('pickFiles'),approval,loc('pickHarness'),loc('pickModel'),web()]) {
+    for (const trigger of [loc('pickFiles'),approval,web()]) {
       await page.keyboard.press('Tab');
       await expect(trigger).toBeFocused();
     }
@@ -305,7 +305,7 @@ async function verify() {
       const title = await web().getAttribute('title');
       assert.match(title,/^Web tools for this turn/);
       console.log('chat-running-en: baseline native Windows title = '+JSON.stringify(title));
-    } else console.log('chat-running-en: disabled web trigger has no title or tooltip source');
+    }
     await expect(loc('pickHarness')).toBeDisabled();
     await expect(loc('pickModel')).toBeDisabled();
     await tip('web','Web tools for this turn','mouse',true);

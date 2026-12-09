@@ -596,6 +596,7 @@ function renderWorkingDirectory(chat) {
     chat.projectId ? (project?.directory ? uiText('项目本机目录','Local project folder') : uiText('项目默认目录','Project default folder')) :
     chat.sideChat ? uiText('旁聊目录','Side chat folder') : choose;
   const control = $('pickFolder');
+  control.parentElement.hidden = Boolean(chat.projectId);
   $('folderName').textContent = label;
   const status = $('folderScope');
   status.textContent = chat.cwd && project ? (override ? uiText('临时目录','Temporary') : uiText('项目默认','Project default')) : '';
@@ -1142,6 +1143,27 @@ function chooseComposerProject() {
   const anchor = $('composerProject');
   openModal(uiText('选择草稿的项目','Choose a project for the draft'),body => {
     const list = element('div','composer-project-options');
+    if (chat.projectId) {
+      const context = element('div','composer-project-actions');
+      if (api) {
+        const turnContext = button(uiText('选择本轮上下文','Choose context for this turn'),'dialog-option',showTurnContext);
+        turnContext.title = $('pickProjectContext').title;
+        context.append(turnContext);
+        const folder = button(uiText('选择工作目录','Choose working folder'),'dialog-option',() => {
+          closeModal();
+          void chooseComposerFolder(anchor);
+        });
+        folder.title = $('pickFolder').title;
+        const label = $('folderName').textContent;
+        if (label) folder.append(element('small','',label));
+        context.append(folder);
+      }
+      const project = projectFor(chat);
+      if (chat.cwd && chat.cwd !== project?.directory) context.append(button(
+        uiText('恢复项目默认目录','Restore project folder'),'dialog-option',() =>
+          changeComposerWorkspace(chat,{projectId:chat.projectId,cwd:project?.directory || ''},anchor)));
+      if (context.childElementCount) body.append(context);
+    }
     for (const project of state.projectCatalog.projects) {
       const row = button('','dialog-option',() => {
         const target = state.projectCatalog.projects.find(item => item.id === project.id);
@@ -1153,8 +1175,6 @@ function chooseComposerProject() {
       row.setAttribute('aria-current',String(chat.projectId === project.id));
       list.append(row);
     }
-    if (chat.projectId) list.append(button(uiText('无项目','No project'),'dialog-option',() =>
-      changeComposerWorkspace(chat,{projectId:null,cwd:''},anchor,{outside:true})));
     if (!list.childElementCount) list.append(element('p','modal-note',uiText('暂无项目。','No projects yet.')));
     body.append(list,button(uiText('管理项目与 Space','Manage Projects and Spaces'),'dialog-btn',() => {
       const dialog = $('modal');
@@ -1163,6 +1183,22 @@ function chooseComposerProject() {
     }));
   },{anchor,surface:'composer-workspace'});
   function openProjectsFromComposer() {anchor.focus({preventScroll:true});openProjects();}
+}
+
+async function chooseComposerFolder(anchor) {
+  const chat = selected();
+  if (folderPickerOpen || !canChangeChatWorkspace(chat)) return;
+  if (!api) {notice(uiText('请在桌面应用中选择本机目录。','Choose a local folder in the desktop app.'));return;}
+  const context = folderContext(chat), headId = chat.headId;
+  const stillCurrent = () => chat === selected() && headId === chat.headId && CognixStateSync.equal(context,folderContext(chat));
+  folderPickerOpen = true;
+  try {
+    const cwd = await api.chooseDirectory(context);
+    if (!cwd || !stillCurrent()) return;
+    const currentFolder = chat.cwd || await api.workingDirectory(context);
+    if (cwd !== currentFolder && stillCurrent()) changeComposerWorkspace(chat,{projectId:chat.projectId,cwd},anchor);
+  } catch (error) {notice(error.message || uiText('无法读取工作目录。','Could not read the working folder.'));}
+  finally {folderPickerOpen = false;}
 }
 
 function applyChatProject(chat, destination) {
@@ -1610,22 +1646,7 @@ function wire() {
       {projectId:chat.projectId,cwd:projectFor(chat)?.directory || ''},$('clearComposerFolder'));
   };
   const folderButton = $('pickFolder');
-  folderButton.onclick = async () => {
-    if (folderPickerOpen || folderButton.disabled) return;
-    if (!api) {notice(uiText('请在桌面应用中选择本机目录。','Choose a local folder in the desktop app.'));return;}
-    const chat = selected();
-    const context = folderContext(chat), headId = chat.headId;
-    folderPickerOpen = true;
-    try {
-      const cwd = await api.chooseDirectory(context);
-      if (cwd && chat === selected() && headId === chat.headId && CognixStateSync.equal(context,folderContext(chat))) {
-        const currentFolder = chat.cwd || await api.workingDirectory(context);
-        if (cwd !== currentFolder && chat === selected() && headId === chat.headId && CognixStateSync.equal(context,folderContext(chat)))
-          changeComposerWorkspace(chat,{projectId:chat.projectId,cwd},folderButton);
-      }
-    } catch (error) {notice(error.message || uiText('无法读取工作目录。','Could not read the working folder.'));}
-    finally {folderPickerOpen = false;}
-  };
+  folderButton.onclick = () => chooseComposerFolder(folderButton);
   wireMaterials();
   wireProjectContext();
   function updateDraft() {

@@ -114,15 +114,15 @@ window.CognixChatActions = (() => {
       if (chat.messages.length) add('share',t('预览并分享当前分支','Preview and share current branch'),
         () => window.CognixCollaboration.share({kind:'chat',id:chat.id}));
       add('projects',t('项目与 Space','Projects and Space'),() => openProjects());
-      if (chat.projectId) add('context',t('选择本轮项目上下文','Choose project context for this turn'),() => $('pickProjectContext').click());
+      if (chat.projectId) add('context',t('选择本轮项目上下文','Choose project context for this turn'),showTurnContext);
       add('schedule',t('计划任务','Schedules'),() => window.CognixSchedules.open());
       add('workspace',t('打开代码工作区','Open code workspace'),() => window.CognixWorkspace.open());
       const web = $('researchOptions');
       if (chat.harness === 'codex' && !activeIn(chat.id) && !web.disabled)
         add('web',t('本轮网页工具','Web tools for this turn'),() => web.click());
-      const folder = $('pickFolder');
+      const folder = $(chat.projectId ? 'composerProject' : 'pickFolder');
       if (!folder.disabled && folder.getClientRects().length)
-        add('folder',t('选择工作目录','Choose working folder'),() => {folder.focus();folder.click();});
+        add('folder',t('选择工作目录','Choose working folder'),() => {folder.focus();void chooseComposerFolder(folder);});
       if (CognixTasks.supportsGoals(chat))
         add('goal',t('管理 Qwen 持续目标','Manage Qwen persistent goals'),() => CognixTasks.openGoal(chat));
     }

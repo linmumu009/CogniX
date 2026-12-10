@@ -1,6 +1,7 @@
 'use strict';
 
 const {spawn} = require('node:child_process');
+const {randomUUID} = require('node:crypto');
 const {readProtocolLines,unknownProtocolMessages} = require('./protocol-lines.cjs');
 const {version} = require('../package.json');
 const {acpUsage,contextUpdate} = require('../native/turn-usage.cjs');
@@ -11,7 +12,7 @@ const sessionUpdates = new Set(['user_message_chunk','agent_message_chunk','agen
 // Replay notifications during session/load belong to the previous transcript.
 function launchAcpMediaTurn(paths, request, cwd, emit, attachments, killTree, adapter) {
   const args = [adapter.command];
-  if (request.model) args.push('--model', request.model);
+  if (request.model && !adapter.configureModel) args.push('--model', request.model);
   if (adapter.useProviderProtocol && paths.providerProtocol) args.push('--provider-protocol', paths.providerProtocol);
   const child = spawn(paths.executable, args, {cwd, env:paths.env, windowsHide:true,
     detached:process.platform !== 'win32', shell:false, stdio:['pipe','pipe','pipe']});
@@ -19,6 +20,8 @@ function launchAcpMediaTurn(paths, request, cwd, emit, attachments, killTree, ad
   const unknown = unknownProtocolMessages(emit,adapter.command);
   let sessionId = request.sessionId, phase = 'init', receivedText = false, terminal, diagnostic = '';
   let handshakeTimer, shutdownTimer, forcedShutdown = false, context;
+  const approvals = new Map();
+  let configure;
   function send(fields) {
     if (!child.stdin.destroyed && child.stdin.writable) child.stdin.write(JSON.stringify({jsonrpc:'2.0', ...fields}) + '\n');
   }
@@ -26,6 +29,8 @@ function launchAcpMediaTurn(paths, request, cwd, emit, attachments, killTree, ad
     if (terminal) return;
     terminal = event;
     clearTimeout(handshakeTimer);
+    for (const id of approvals.keys()) emit({type:'requestResolved',requestId:id,outcome:'expired'});
+    approvals.clear();
     child.stdin.end();
     shutdownTimer = setTimeout(() => {forcedShutdown = true; killTree(child).catch(() => {});}, 2000);
   }
@@ -41,8 +46,25 @@ function launchAcpMediaTurn(paths, request, cwd, emit, attachments, killTree, ad
     if (!message || typeof message !== 'object' || Array.isArray(message)) return unknown(undefined,'frame');
     if (message.method && message.id != null) {
       if (message.method === 'session/request_permission') {
-        send({id:message.id, result:{outcome:{outcome:'cancelled'}}});
-        emit({type:'status', text:label+' 请求了额外权限，本轮未授予。'});
+        const params = message.params;
+        const supported = {allow:'allow_once',deny:'reject_once'};
+        const choices = new Map();
+        if (adapter.desktopApprovals && phase === 'prompt' && params?.sessionId === sessionId && Array.isArray(params.options)) {
+          for (const [decision, kind] of Object.entries(supported)) {
+            const option = params.options.find(item => item?.kind === kind && typeof item.optionId === 'string');
+            if (option) choices.set(decision,option.optionId);
+          }
+        }
+        if (choices.size) {
+          const id = randomUUID(), call = params.toolCall;
+          approvals.set(id,{messageId:message.id,choices});
+          const title = String(call?.title || label+' 请求操作批准').slice(0,500);
+          const detail = typeof call?.rawInput?.command === 'string' ? call.rawInput.command.slice(0,4000) : undefined;
+          emit({type:'request',requestId:id,kind:'approval',title,detail,decisions:[...choices.keys(),'cancel']});
+        } else {
+          send({id:message.id, result:{outcome:{outcome:'cancelled'}}});
+          emit({type:'status', text:label+' 请求了额外权限，本轮未授予。'});
+        }
       } else {
         send({id:message.id, error:{code:-32601,message:'Unsupported client method'}});
         unknown(message.method,'request');
@@ -68,7 +90,7 @@ function launchAcpMediaTurn(paths, request, cwd, emit, attachments, killTree, ad
       if (!adapter.notifications?.has(message.method)) unknown(message.method,'notification');
       return;
     }
-    const expected = {init:1,session:2,mode:4,prompt:3}[phase];
+    const expected = {init:1,session:2,mode:4,model:5,prompt:3}[phase];
     if (message.id !== expected) return unknown(undefined,'unexpected response');
     if (message.error) {fail(message.error.data?.details || message.error.message); return;}
     const result = message.result;
@@ -77,12 +99,12 @@ function launchAcpMediaTurn(paths, request, cwd, emit, attachments, killTree, ad
       if (result?.protocolVersion !== 1 || result?.agentInfo?.name !== adapter.agentName ||
           (attachments.some(f => f.mime.startsWith('image/')) && caps?.promptCapabilities?.image !== true) ||
           (attachments.some(f => f.mime === 'application/pdf') && caps?.promptCapabilities?.embeddedContext !== true) ||
-          (sessionId && caps?.loadSession !== true)) {
+          (sessionId && caps?.loadSession !== true && !adapter.resumeMethod?.(caps))) {
         fail('当前 '+label+' 未声明本轮所需的原生输入或会话恢复能力。'); return;
       }
       adapter.validateCapabilities?.(caps, attachments);
       phase = 'session';
-      send({id:2,method:sessionId ? 'session/load' : 'session/new',params:{cwd,mcpServers:[],...(sessionId && {sessionId})}});
+      send({id:2,method:sessionId ? adapter.resumeMethod?.(caps) || 'session/load' : 'session/new',params:{cwd,mcpServers:[],...(sessionId && {sessionId})}});
     } else if (message.id === 2 && phase === 'session') {
       if (result?.sessionId && sessionId && sessionId !== result.sessionId) {
         fail(label+' 恢复了其他会话，未发送附件。'); return;
@@ -92,13 +114,28 @@ function launchAcpMediaTurn(paths, request, cwd, emit, attachments, killTree, ad
         fail(label+' 返回了无效的会话标识。'); return;
       }
       adapter.validateSession?.(result,request,attachments,paths);
-      if (!request.approvalMode) return promptSession();
-      const modeId = adapter.approvalMode?.(request.approvalMode) || request.approvalMode;
-      if (!result?.modes?.availableModes?.some(mode => mode.id === modeId)) {
-        fail(label+' 未声明所选批准方式，消息和附件尚未发出。');return;
-      }
-      phase = 'mode';
-      send({id:4,method:'session/set_mode',params:{sessionId,modeId}});
+      configure = () => {
+        if (!request.approvalMode) return promptSession();
+        const modeId = adapter.approvalMode?.(request.approvalMode) || request.approvalMode;
+        const modeOption = adapter.desktopApprovals && result?.configOptions?.find(item => item.category === 'mode' && item.type === 'select');
+        if (modeOption?.options?.some(option => option.value === modeId)) {
+          phase = 'mode';
+          send({id:4,method:'session/set_config_option',params:{sessionId,configId:modeOption.id,value:modeId}});
+          return;
+        }
+        if (!result?.modes?.availableModes?.some(mode => mode.id === modeId)) {
+          fail(label+' 未声明所选批准方式，消息和附件尚未发出。');return;
+        }
+        phase = 'mode';
+        send({id:4,method:'session/set_mode',params:{sessionId,modeId}});
+      };
+      const model = request.model && adapter.configureModel?.(result,request.model,sessionId);
+      if (model) {
+        phase = 'model';
+        send({id:5,...model});
+      } else configure();
+    } else if (message.id === 5 && phase === 'model') {
+      configure();
     } else if (message.id === 4 && phase === 'mode') {
       promptSession();
     } else if (message.id === 3 && phase === 'prompt') {
@@ -132,7 +169,17 @@ function launchAcpMediaTurn(paths, request, cwd, emit, attachments, killTree, ad
     handshakeTimer = setTimeout(() => fail(label+' 建立会话超时，请检查登录及工作目录。'), 90000);
     send({id:1,method:'initialize',params:{protocolVersion:1,clientCapabilities:{},clientInfo:{name:'CogniX',version}}});
   });
-  return {closed, async stop() {
+  return {closed, control(action) {
+    const approval = approvals.get(action.requestId);
+    if (terminal || action.type !== 'respond' || !approval ||
+        action.decision !== 'cancel' && !approval.choices.has(action.decision))
+      throw new Error('此审批已结束或不支持所选操作。');
+    approvals.delete(action.requestId);
+    const outcome = action.decision === 'cancel' ? {outcome:'cancelled'} :
+      {outcome:'selected',optionId:approval.choices.get(action.decision)};
+    send({id:approval.messageId,result:{outcome}});
+    emit({type:'requestResolved',requestId:action.requestId,outcome:action.decision});
+  }, async stop() {
     if (!terminal) {
       if (phase === 'prompt') send({method:'session/cancel',params:{sessionId}});
       finish({type:'cancelled'});

@@ -9,7 +9,7 @@ fn parse_harness(mut args: impl Iterator<Item = String>) -> Result<String, Strin
     let id = args.next();
     match (flag.as_deref(), id, args.next()) {
         (Some("--harness"), Some(id), None) if discovery::IDS.contains(&id.as_str()) => Ok(id),
-        _ => Err("Usage: cognix-bridge login --harness <codex|gemini|qwen|stepcode>".into()),
+        _ => Err("Usage: cognix-bridge login --harness <codex|gemini|qwen|stepcode|antigravity|zcode>".into()),
     }
 }
 
@@ -99,7 +99,7 @@ pub fn open(args: impl Iterator<Item = String>) -> Result<(), String> {
     let lease = runtime_lease(&id)?;
     let program = discovery::resolve(&id)?;
     let mut cmd = program.interactive_command();
-    if id == "codex" || id == "stepcode" {
+    if matches!(id.as_str(), "codex" | "stepcode" | "antigravity" | "zcode") {
         cmd.arg("login");
     }
     let mut ready = ready_channel().map_err(|e| e.to_string())?;

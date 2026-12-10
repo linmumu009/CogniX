@@ -2,6 +2,11 @@
 declare const module: {exports: typeof CognixModelCapabilities} | undefined;
 
 namespace CognixModelCapabilities {
+  export const harnessIds = ['codex','gemini','qwen','stepcode','antigravity','zcode'] as const;
+  export function modelIdPattern(harness?: string): string {
+    const id = '[a-zA-Z0-9][a-zA-Z0-9_.\\/:@+\\-]{0,255}';
+    return harness === 'zcode' ? id+'(?:\\$[a-zA-Z0-9][a-zA-Z0-9_\\-]*)?' : id;
+  }
   export const levels = ['none','off','minimal','low','medium','high','xhigh','max'] as const;
   type Effort = typeof levels[number];
   export function isEffort(value: unknown): value is Effort {

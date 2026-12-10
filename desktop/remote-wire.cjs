@@ -9,7 +9,7 @@ const digest = value => createHash('sha256').update(value).digest('hex');
 const isKey = value => typeof value === 'string' && /^[A-Za-z0-9_-]{43}$/.test(value);
 const isId = value => typeof value === 'string' && /^[A-Za-z0-9][A-Za-z0-9_.:-]{0,199}$/.test(value);
 const isRevision = value => typeof value === 'string' && /^[a-f0-9]{64}$/.test(value);
-const harnesses = ['codex','gemini','qwen','stepcode'];
+const {harnessIds:harnesses} = require('../build/shared/model-capabilities.js');
 
 function permissions(value) {
   if (typeof value?.run!=='boolean' || typeof value?.history!=='boolean' || (!value.run && !value.history))

@@ -265,7 +265,7 @@ function editModel(startPage = 'overview',initialListState = {}) {
           fragment.append(section);
         }
         const connections = compatibleConnections(chat.harness);
-        if (!matching && !chatRouteIssue(chat) && !connections.some(row => enabledModels(row).length)) fragment.append(element('p','picker-empty',uiText(
+        if (!provider(chat.harness).external && !matching && !chatRouteIssue(chat) && !connections.some(row => enabledModels(row).length)) fragment.append(element('p','picker-empty',uiText(
           '当前智能体没有已配置的供应商模型。可在模型设置中添加。','No provider models are configured for this harness. Add one in Model settings.')));
         for (const row of connections) {
           const duplicateName = row.name && connections.some(other => other.id !== row.id && other.name === row.name);
@@ -297,13 +297,16 @@ function editModel(startPage = 'overview',initialListState = {}) {
       const chat=current();
       const form=element('form','picker-manual-form');
       const input=element('input','modal-input');
-      input.id='modelInput';input.pattern=modelPattern;input.maxLength=256;input.autocomplete='off';
+      input.id='modelInput';input.pattern=CognixModelCapabilities.modelIdPattern(chat.harness);input.maxLength=256;input.autocomplete='off';
       const label=element('label','model-heading',uiText('CLI 模型 ID','CLI model ID'));
       label.htmlFor=input.id;
       input.value=chat.providerId ? '' : chat.model || '';
       const controls=modelControls({context:{chatId,cwd:chat.cwd,projectId:chat.projectId},nativeInput:input});
-      const help=element('p','modal-note',uiText('输入 CLI 中已配置的模型 ID。留空使用 CLI 默认模型。',
-        'Enter a configured CLI model ID. Leave it empty to use the CLI default.'));
+      const help=element('p','modal-note',chat.harness === 'zcode' ?
+        uiText('输入供应商 ID/模型 ID。需要指定思考等级时，在末尾加 $等级，例如 $medium。留空使用 CLI 默认模型。',
+          'Enter provider ID/model ID. Append a reasoning level such as $medium if required. Leave it empty to use the CLI default.') :
+        uiText('输入 CLI 中已配置的模型 ID。留空使用 CLI 默认模型。',
+          'Enter a configured CLI model ID. Leave it empty to use the CLI default.'));
       const actions=element('div','dialog-actions');
       const submit=element('button','dialog-btn primary',uiText('应用'));submit.type='submit';
       actions.append(submit);

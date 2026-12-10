@@ -11,6 +11,8 @@ Electron 为每轮请求启动一个 Rust 进程。Rust 选择官方 CLI，设�
 | Gemini CLI | `gemini --output-format stream-json`，通过管道输入 | `--resume <id>` | 助手消息分块 |
 | Qwen Code | `qwen --output-format stream-json`，通过管道输入 | `--resume <id>` | 助手消息文本块与原生 `/goal` 的目标状态 |
 | Step Code | 桌面聊天在 0.1.8 使用 `--mode rpc --include-live-events`；普通一次性文字运行使用 `--mode json` | `--session <id>` | 助手消息、工具事件、原生输入投递和扩展请求 |
+| Antigravity | `agy acp` 的 stdio JSON-RPC | 优先 `session/resume`，其次 `session/load` | 助手消息、工具步骤和单次审批 |
+| ZCode 0.18.4 | `zcode app-server --stdio`，建立并订阅原生会话，再发送本轮 | `session/resume` | 助手消息、工具步骤和单次审批 |
 
 Codex 的实时检索与显式关闭分别使用 `web_search=live`、`web_search=disabled`。对 app-server，主进程在本轮的 `thread/start` 或 `thread/resume` 上传入配置。对 exec，Rust 桥接接受 `--web-search live` 或 `--web-search disabled`；省略时沿用 CLI 设置。0.117.0 的新线程还会登记 `cognix_read_page` 客户端工具。每次读取或页内定位都要通过主进程对本轮所选标签与当前授权的检查。MCP 的启停沿用对应连接的原生配置。
 
@@ -63,7 +65,7 @@ node --test native/events.test.cjs native/bridge.test.cjs
 
 ## 从桌面打开登录终端
 
-用户点击登录后，Electron 运行 `login --harness <id>`。Windows 桥接进程打开可交互的控制台并将其输入输出直接连接到官方 CLI。Codex 使用 `codex login`，其他三个 CLI 打开自身的交互界面，用户可在其中执行 `/login`。桌面端通过 `ready` 握手确认 CLI 进程已经启动，账号验证结果由官方 CLI 显示。
+用户点击登录后，Electron 运行 `login --harness <id>`。Windows 桥接进程打开可交互的控制台并将其输入输出直接连接到官方 CLI。Codex、Step Code、Antigravity 和 ZCode 使用各自的 `login` 子命令。Gemini CLI 与 Qwen Code 打开各自的交互界面。桌面端通过 `ready` 握手确认 CLI 进程已经启动，账号验证结果由官方 CLI 显示。
 
 ## 工作区终端
 

@@ -27,8 +27,12 @@ function normalizeFontSize(value) {
 const fontZoom = size => (normalizeFontSize(size) ?? defaultFontSize) / defaultFontSize;
 const validApprovalDefault = (harness,mode) => Object.hasOwn(approvalModes,harness) &&
   (mode === '' || approvalModes[harness].text.includes(mode));
+const externalHarnesses = ['antigravity','zcode'];
+const cliPath = (id,file) => externalHarnesses.includes(id) && typeof file === 'string' &&
+  (file === '' || path.isAbsolute(file) && file.length <= 32767 &&
+    (id === 'zcode' && /\.cjs$/i.test(file) || process.platform !== 'win32' || /\.exe$/i.test(file)));
 const defaults = {hotkey:'Ctrl+Alt+Space', tray:true, pet:false, notifications:true, windowsIntegration:false, firstConnectionConfigured:false,
-  fontSize:defaultFontSize,fontFamily:'',approvalDefaults:{},
+  fontSize:defaultFontSize,fontFamily:'',approvalDefaults:{},externalCliPaths:{},
   ...Object.fromEntries(Object.entries(choices).map(([key,values]) => [key,values[0]]))};
 const chatId = id => typeof id === 'string' && /^[A-Za-z0-9][A-Za-z0-9_.:-]{0,199}$/.test(id);
 
@@ -143,6 +147,7 @@ class SystemNavigation {
       }
       this.prefs.fontSize = normalizeFontSize(stored.fontSize) ?? defaults.fontSize;
       this.prefs.fontFamily = fontName(stored.fontFamily);
+      this.prefs.externalCliPaths = Object.fromEntries(Object.entries(stored.externalCliPaths || {}).filter(([id,file]) => cliPath(id,file)));
       this.prefs.approvalDefaults = Object.fromEntries(Object.entries(stored.approvalDefaults || {})
         .filter(([harness,mode]) => mode && validApprovalDefault(harness,mode)));
       for (const key of ['tray','pet','notifications','windowsIntegration','firstConnectionConfigured']) {
@@ -280,6 +285,11 @@ class SystemNavigation {
       else if (key === 'fontFamily' && fontName(value) &&
           (this.installedFonts ?? await this.fontFamilies()).includes(value)) next.fontFamily = value;
       else if (key === 'fontSize' && normalizeFontSize(value) !== undefined) next.fontSize = normalizeFontSize(value);
+      else if (key === 'externalCliPaths' && value && !Array.isArray(value) && typeof value === 'object') {
+        const entries = Object.entries(value);
+        if (!entries.every(([id,file]) => cliPath(id,file))) throw new Error('CLI 路径无效。');
+        next.externalCliPaths = {...this.prefs.externalCliPaths,...value};
+      }
       else if (key === 'approvalDefaults' && value && !Array.isArray(value) && typeof value === 'object') {
         next.approvalDefaults = {...this.prefs.approvalDefaults};
         for (const [harness,mode] of Object.entries(value)) {

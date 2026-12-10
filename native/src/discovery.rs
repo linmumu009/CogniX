@@ -11,7 +11,7 @@ use std::{
 #[cfg(windows)]
 use std::os::windows::process::CommandExt;
 
-pub const IDS: [&str; 4] = ["codex", "gemini", "stepcode", "qwen"];
+pub const IDS: [&str; 6] = ["codex", "gemini", "stepcode", "qwen", "antigravity", "zcode"];
 
 pub struct Program {
     bin: PathBuf,
@@ -28,6 +28,17 @@ impl Program {
     pub fn interactive_command(&self) -> Command {
         let mut cmd = Command::new(&self.bin);
         cmd.args(&self.prefix);
+        if let [entry] = self.prefix.as_slice() {
+            let script = Path::new(entry);
+            if script.file_name().is_some_and(|name| name.eq_ignore_ascii_case("zcode.cjs")) &&
+                env::var_os("ZCODE_BUILTIN_PROVIDER_CONFIG_FILE").is_none() {
+                let config = script.parent().and_then(Path::parent)
+                    .map(|dir| dir.join("config/provider/zcode-builtin.json"));
+                if let Some(config) = config.filter(|file| file.is_file()) {
+                    cmd.env("ZCODE_BUILTIN_PROVIDER_CONFIG_FILE", config);
+                }
+            }
+        }
         cmd
     }
 
@@ -165,17 +176,50 @@ fn npm_shim(name: &str, dir: &PathBuf, paths: &[PathBuf]) -> Option<Program> {
     })
 }
 
+fn external_program(id: &str, paths: &[PathBuf]) -> Result<Option<Program>, String> {
+    let variable = match id {
+        "antigravity" => "COGNIX_AGY_PATH",
+        "zcode" => "COGNIX_ZCODE_PATH",
+        _ => return Ok(None),
+    };
+    let Some(file) = env::var_os(variable).filter(|value| !value.is_empty()).map(PathBuf::from) else {
+        return Ok(None);
+    };
+    if !file.is_absolute() || !file.is_file() {
+        return Err(format!("所选 {id} 文件不可用，请在智能体管理中重新选择。"));
+    }
+    if id == "zcode" && file.extension().is_some_and(|ext| ext.eq_ignore_ascii_case("cjs")) {
+        let bundled = library_root("COGNIX_HARNESS_DIR").map(|root| root.join(filename("node")));
+        let node = paths.iter().map(|dir| dir.join(filename("node"))).chain(bundled)
+            .find(|candidate| is_executable(candidate))
+            .ok_or("未找到运行 ZCode 所需的 Node.js。")?;
+        return Ok(Some(Program {
+            bin:node, prefix:vec![file.to_string_lossy().into_owned()],
+            source:"手动指定", manifest:None,
+        }));
+    }
+    if cfg!(windows) && !file.extension().is_some_and(|ext| ext.eq_ignore_ascii_case("exe")) ||
+        !is_executable(&file) {
+        return Err(format!("所选 {id} 文件不可执行。"));
+    }
+    Ok(Some(Program::native(file, "手动指定")))
+}
+
 pub fn resolve(id: &str) -> Result<Program, String> {
     let name = match id {
         "stepcode" => "step",
-        "codex" | "qwen" | "gemini" => id,
+        "antigravity" => "agy",
+        "codex" | "qwen" | "gemini" | "zcode" => id,
         _ => return Err("未知的 CLI".into()),
     };
+    let paths: Vec<_> = env::split_paths(&env::var_os("PATH").unwrap_or_default())
+        .filter(|path| path.is_absolute()).collect();
+    if let Some(program) = external_program(id, &paths)? {
+        return Ok(program);
+    }
     if let Some(program) = managed_program(id) {
         return Ok(program);
     }
-    let paths: Vec<_> = env::split_paths(&env::var_os("PATH").unwrap_or_default())
-        .filter(|path| path.is_absolute()).collect();
     for dir in &paths {
         let bin = dir.join(filename(name));
         if is_executable(&bin) {
@@ -189,11 +233,14 @@ pub fn resolve(id: &str) -> Result<Program, String> {
     Err(format!("未找到 {name}，请安装 CLI 并重启 CogniX，或使用包含该 CLI 的发行包。"))
 }
 
-fn check_output(program: &Program, option: &str, timeout: Duration) -> Result<String, String> {
-    let mut child = program.command().arg(option)
-        .stdin(Stdio::null()).stderr(Stdio::null()).stdout(Stdio::piped())
-        .spawn().map_err(|e| e.to_string())?;
-    let output = child.stdout.take().unwrap();
+fn check_output(program: &Program, option: &str, timeout: Duration, stderr: bool) -> Result<String, String> {
+    let mut command = program.command();
+    command.arg(option).stdin(Stdio::null());
+    if stderr { command.stderr(Stdio::piped()).stdout(Stdio::null()); }
+    else { command.stdout(Stdio::piped()).stderr(Stdio::null()); }
+    let mut child = command.spawn().map_err(|e| e.to_string())?;
+    let output: Box<dyn Read + Send> = if stderr { Box::new(child.stderr.take().unwrap()) }
+        else { Box::new(child.stdout.take().unwrap()) };
     let (send, receive) = std::sync::mpsc::channel();
     thread::spawn(move || {
         let mut bytes = Vec::new();
@@ -219,7 +266,7 @@ fn check_output(program: &Program, option: &str, timeout: Duration) -> Result<St
 }
 
 pub fn version_output(program: &Program) -> Option<String> {
-    let output = check_output(program, "--version", Duration::from_secs(4)).ok()?;
+    let output = check_output(program, "--version", Duration::from_secs(4), false).ok()?;
     let version = output.lines().map(str::trim).find(|line| {
         let Some(word) = line.split_whitespace().last() else { return false };
         let value = word.strip_prefix('v').unwrap_or(word);
@@ -250,10 +297,13 @@ pub fn verify_cli(id: &str) -> Result<(), String> {
 }
 
 pub fn readiness(id: &str, program: &Program) -> Result<(), String> {
-    if id != "gemini" { return Ok(()); }
-    let help = check_output(program, "--help", Duration::from_secs(16))?;
-    if !help.contains("stream-json") || !help.contains("--resume") {
-        return Err("已安装的 Gemini CLI 不支持流式输出或恢复会话，请升级后刷新。".into());
-    }
-    Ok(())
+    let (commands, message): (&[&str], _) = match id {
+        "gemini" => (&["stream-json", "--resume"], "已安装的 Gemini CLI 不支持流式输出或恢复会话，请升级后刷新。"),
+        "antigravity" => (&["acp"], "请指定支持 ACP 的官方 Antigravity CLI（agy）。"),
+        "zcode" => (&["app-server"], "请指定支持 app-server 的官方 ZCode Agent CLI。"),
+        _ => return Ok(()),
+    };
+    let help = check_output(program, "--help", Duration::from_secs(16), id == "antigravity")?;
+    if commands.iter().all(|command| help.contains(command)) { Ok(()) }
+    else { Err(message.into()) }
 }

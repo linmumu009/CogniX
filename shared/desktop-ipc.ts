@@ -44,9 +44,10 @@ function dictionary<T>(item: Guard<T>, limit: number): Guard<Record<string,T>> {
     Object.entries(value).every(([key,entry]) => key !== '__proto__' && item(entry));
 }
 
-const harness = oneOf('codex','gemini','qwen','stepcode');
+const {harnessIds,levels} = require('./model-capabilities.js');
+const harness = oneOf(...harnessIds);
 const protocol = oneOf('openai-chat','openai-responses','anthropic-messages','gemini');
-const effort = oneOf(...require('./model-capabilities.js').levels);
+const effort = oneOf(...levels);
 const approvalMode = oneOf('ask','guardian','never','default','auto_edit','auto-edit','auto','plan','confirm','step-auto');
 const shortText = bounded(256);
 const contextFields = {chatId:optional(nullable(id)),cwd:optional(nullable(text)),projectId:optional(nullable(id))};
@@ -68,10 +69,10 @@ const model = publicShape({id:nonblank(256),name:optional(nullable(bounded(200))
 const models = list(model,8192);
 const providerFields = {id:shortText,name:text,protocol,baseUrl:text,revision:optional(shortText),models};
 const provider = publicShape({...providerFields,hasKey:bool,kind:optional(oneOf('api')),authMethod:optional(oneOf('api-key')),
-  authState:optional(oneOf('key-saved','no-key')),catalogState:optional(oneOf('ready')),harnesses:optional(list(harness,4))});
+  authState:optional(oneOf('key-saved','no-key')),catalogState:optional(oneOf('ready')),harnesses:optional(list(harness,harnessIds.length))});
 const account = publicShape({...providerFields,kind:oneOf('chatgpt'),connected:bool,active:optional(bool),
   authMethod:optional(oneOf('chatgpt')),authState:optional(oneOf('connected','signed-out')),
-  catalogState:optional(oneOf('ready','unavailable','unloaded','error')),harnesses:optional(list(harness,4)),
+  catalogState:optional(oneOf('ready','unavailable','unloaded','error')),harnesses:optional(list(harness,harnessIds.length)),
   email:optional(nullable(text)),workspace:optional(nullable(text))});
 const providerKey = {apiKey:optional(nullable(bounded(8192))),clearKey:optional(bool)};
 const providerDraft = shape({...providerFields,name:optional(nullable(bounded(200))),baseUrl:bounded(2048),...providerKey});
@@ -178,13 +179,14 @@ const commands = {
   'providers:info':command([],shape({templates:list(shape({id,name:text,baseUrl:text,protocol}),64),
     protocols:list(shape({id:protocol,name:text}),16),compatibility:dictionary(list(protocol,16),16)})),
   'providers:list':command([],list(either(provider,account),8192)),
-  'providers:preview':command([bounded(2048),protocol,optional(nullable(shortText))],shape({...endpoints,harnesses:list(harness,4)})),
+  'providers:preview':command([bounded(2048),protocol,optional(nullable(shortText))],shape({...endpoints,harnesses:list(harness,harnessIds.length)})),
   'providers:save':command([providerDraft,optional(nullable(id)),optional(nullable(expectedProvider))],provider),
   'providers:update-model':command([id,shortText,model,model],model),
   'providers:remove':command([id],omitted),
   'providers:discover':command([discover,optional(nullable(id))],models),
   'providers:test':command([shape({...routeFields,useCliConfig:optional(bool)})],omitted),
-  'harness:list':command([],list(cli,4)),
+  'harness:choose-executable':command([oneOf('antigravity','zcode'),bool],bool),
+  'harness:list':command([],list(cli,harnessIds.length)),
   'harness:codex-model-settings':command([optional(context)],nativeModels),
   'harness:login':command([harness,optional(nullable(context))],omitted),
   'chatgpt:list':command([],shape({active:nullable(accountId),accounts:list(account,8192)})),
@@ -234,7 +236,7 @@ export type CorePreload = PreloadApi<{
   chatgpt:{list:'chatgpt:list';signIn:'chatgpt:signin';onSignInPhase:'chatgpt:signin-phase';cancel:'chatgpt:cancel';
     select:'chatgpt:select';models:'chatgpt:models';disconnect:'chatgpt:disconnect';usage:'chatgpt:usage'};
   accountUsage:{read:'account-usage:read';openPage:'account-usage:open'};
-  listHarnesses:'harness:list';codexModelSettings:'harness:codex-model-settings';openHarnessLogin:'harness:login';
+  chooseHarnessExecutable:'harness:choose-executable';listHarnesses:'harness:list';codexModelSettings:'harness:codex-model-settings';openHarnessLogin:'harness:login';
   loadState:'state:load';commitState:'state:commit';
   startRun:'run:start';reserveRun:'run:reserve';releaseRun:'run:release';queueRun:'run:queue';
   finishQueue:'run:finish-queue';controlRun:'run:control';cancelRun:'run:cancel';onRunEvent:'run:event';

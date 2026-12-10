@@ -1,0 +1,177 @@
+'use strict';
+
+const {spawn} = require('node:child_process');
+const {randomUUID} = require('node:crypto');
+const {readProtocolLines} = require('./protocol-lines.cjs');
+
+// ZCode 0.18 uses its session protocol over stdio. Each bridge owns just one
+// CogniX turn. Subscribe before sending and never replay the native transcript.
+function launchZCodeTurn({paths,request,cwd,emit,validId},killTree) {
+  let model;
+  if (request.model) {
+    const [id,reasoningLevel] = request.model.split('$');
+    const separator = id.indexOf('/');
+    if (separator < 1 || separator === id.length - 1)
+      throw new Error('ZCode 模型填写为供应商 ID/模型 ID，留空可沿用 CLI 设置。');
+    model = {providerId:id.slice(0,separator),modelId:id.slice(separator+1),
+      ...(reasoningLevel && {options:{reasoningLevel}})};
+  }
+  const mode = {ask:'build',plan:'plan','auto-edit':'edit'}[request.approvalMode];
+  const child = spawn(paths.executable,['zcode-app-server'],{
+    cwd,env:paths.env,windowsHide:true,shell:false,detached:process.platform !== 'win32',stdio:['pipe','pipe','pipe'],
+  });
+  const inputId = randomUUID();
+  let sessionId = request.sessionId, turnId, receiving = false, text = '', nextId = 0;
+  let diagnostic = '', outcome, startupTimer, closeTimer, expectedExit = false;
+  const calls = new Map();
+  const approvals = new Map();
+  const tools = new Map();
+  const send = message => {
+    if (child.stdin.writable && !child.stdin.destroyed) child.stdin.write(JSON.stringify(message)+'\n');
+  };
+  function call(method,params,accept) {
+    const id = ++nextId;
+    calls.set(id,accept);
+    send({id,method,params});
+  }
+  function finish(event) {
+    if (outcome) return;
+    outcome = event;
+    clearTimeout(startupTimer);
+    for (const requestId of approvals.keys()) emit({type:'requestResolved',requestId,outcome:'expired'});
+    approvals.clear();
+    child.stdin.end();
+    closeTimer = setTimeout(() => {expectedExit = true; void killTree(child).catch(() => {});},2500);
+  }
+  const fail = message => finish({type:'error',message:String(message || 'ZCode 运行失败。').slice(0,2000)});
+  function subscribe() {
+    call('session/subscribe',{sessionId,deliveryKind:'desktop-continuous'},result => {
+      if (result?.sessionId !== sessionId) return fail('ZCode 订阅了其他会话，消息尚未发送。');
+      emit({type:'session',sessionId});
+      receiving = true;
+      call('session/send',{sessionId,inputId,content:request.prompt},result => {
+        clearTimeout(startupTimer);
+        if (result?.accepted !== true || result.sessionId !== sessionId) fail('ZCode 未接受本次消息。');
+      });
+    });
+  }
+  function selectModel() {
+    if (model) call('session/setModel',{sessionId,model,persistAsWorkspaceLastUsed:false},subscribe);
+    else subscribe();
+  }
+  function opened(result) {
+    const id = result?.session?.sessionId || result?.session?.id || result?.sessionId;
+    if (!validId(id) || sessionId && id !== sessionId) return fail('ZCode 返回的会话标识与请求不符。');
+    sessionId = id;
+    if (request.sessionId && mode) call('session/setMode',{sessionId,mode},selectModel);
+    else selectModel();
+  }
+  function serverRequest(message) {
+    const p = message.params;
+    if (message.method === 'session/requestRuntimePreferences') {
+      send({id:message.id,result:{nativeSearchEnhancementsEnabled:false,agentAlwaysBackgroundEnabled:false,
+        askUserQuestionAutoResolutionEnabled:false}});
+      return;
+    }
+    if (message.method === 'interaction/requestPermission' && receiving && p?.sessionId === sessionId &&
+        (!p.turnId || p.turnId === turnId)) {
+      const requestId = randomUUID();
+      const once = Array.isArray(p.options) && p.options.find(item => item?.kind === 'allow_once' &&
+        item.response?.decision === 'allow' && !item.response.permissionUpdates);
+      const deny = Array.isArray(p.options) && p.options.find(item => item?.kind === 'deny' && item.response?.decision === 'deny');
+      const allowed = Boolean(once);
+      approvals.set(requestId,{id:message.id,allowed,denyReason:typeof deny?.response.reason === 'string' ? deny.response.reason : undefined});
+      const detail = typeof p.input?.command === 'string' ? p.input.command.slice(0,4000) :
+        typeof p.reason === 'string' ? p.reason.slice(0,4000) : undefined;
+      emit({type:'request',requestId,kind:'approval',title:('ZCode · '+(p.toolName || '操作批准')).slice(0,500),
+        detail,decisions:allowed ? ['allow','deny','cancel'] : ['deny','cancel']});
+      return;
+    }
+    send({id:message.id,error:{code:-32601,message:'Unsupported client method'}});
+  }
+  function notification(message) {
+    if (!receiving || message.method !== 'session/event') return;
+    const event = message.params?.event || message.params;
+    if (event?.sessionId !== sessionId) return;
+    const data = event.payload || {};
+    if (event.type === 'turn.started' && data.inputId === inputId && validId(event.turnId)) {
+      turnId ??= event.turnId;
+    }
+    if (data.inputId ? data.inputId !== inputId : !turnId || event.turnId !== turnId) return;
+    if (event.type === 'part.delta' && data.field === 'text' && typeof data.delta === 'string') {
+      text += data.delta;
+      emit({type:'delta',text:data.delta});
+    } else if (event.type === 'tool.updated' && validId(data.toolCallId)) {
+      const title = typeof data.toolName === 'string' ? data.toolName.slice(0,200) : tools.get(data.toolCallId) || 'ZCode 工具';
+      tools.set(data.toolCallId,title);
+      const status = !data.result ? 'running' : data.result.isError ? 'error' : 'done';
+      emit({type:'step',id:data.toolCallId,kind:'tool',title,status});
+    } else if (event.type === 'turn.failed') {
+      fail(data.error?.code === 'CONFIGURATION_ERROR' && !request.model ?
+        'ZCode 尚未配置模型。请在智能体管理打开官方 CLI 完成登录，并在 CLI 中选择模型。' : data.error?.message);
+    } else if (event.type === 'turn.completed') {
+      if (data.resultType === 'cancelled') return finish({type:'cancelled'});
+      if (data.resultType !== 'success') return fail('ZCode 已停止：'+(data.resultType || '未知原因'));
+      if (typeof data.response === 'string' && data.response.startsWith(text)) {
+        const remaining = data.response.slice(text.length);
+        if (remaining) emit({type:'delta',text:remaining});
+        text = data.response;
+      }
+      if (text.trim()) finish({type:'done'});
+      else fail('ZCode 已结束，未返回助手文本。');
+    }
+  }
+  readProtocolLines(child.stdout,72*1024*1024,line => {
+    const message = JSON.parse(line);
+    if (typeof message?.method === 'string') {
+      if (message.id != null) serverRequest(message);
+      else notification(message);
+    } else if (calls.has(message?.id)) {
+      const accept = calls.get(message.id);
+      calls.delete(message.id);
+      if (message.error) {
+        const messageText = message.error.message;
+        fail(typeof messageText === 'string' && messageText.startsWith('Reasoning level is required for ') ?
+          'ZCode 要求为该模型指定思考等级。请在模型 ID 后加 $等级（如 $medium），以 CLI 支持的选项为准。' : messageText);
+      }
+      else accept?.(message.result);
+    }
+  },error => fail(error instanceof SyntaxError ? '无法读取 ZCode 协议事件。' : error.message),() => Boolean(outcome));
+  child.stderr.setEncoding('utf8');
+  child.stderr.on('data', chunk => {diagnostic = (diagnostic+chunk).slice(-2048);});
+  child.stdin.on('error', error => {if (error.code !== 'EPIPE') fail(error.message);});
+  child.once('error',error => fail(error.message));
+  child.once('spawn',() => {
+    if (outcome) return;
+    startupTimer = setTimeout(() => fail('ZCode 建立会话超时，请检查 CLI 登录和工作目录。'),90000);
+    const workspace = {workspacePath:cwd,workspaceKey:cwd};
+    if (sessionId) call('session/resume',{sessionId,workspace},opened);
+    else call('session/create',{workspace,mode,titleGenerationEnabled:false},opened);
+  });
+  const closed = new Promise(resolve => child.once('close',code => {
+    clearTimeout(startupTimer);
+    clearTimeout(closeTimer);
+    if (!outcome || (outcome.type === 'done' && code !== 0 && !expectedExit))
+      outcome = {type:'error',message:diagnostic.trim() || 'ZCode 协议进程异常退出。'};
+    emit(outcome);
+    resolve();
+  }));
+  return {closed,control(action) {
+    const approval = approvals.get(action.requestId);
+    if (outcome || action.type !== 'respond' || !approval ||
+        !(action.decision === 'allow' && approval.allowed || ['deny','cancel'].includes(action.decision)))
+      throw new Error('此审批已结束或不支持所选操作。');
+    approvals.delete(action.requestId);
+    const result = action.decision === 'allow' ? {decision:'allow'} : {decision:'deny',reason:approval.denyReason};
+    send({id:approval.id,result});
+    emit({type:'requestResolved',requestId:action.requestId,outcome:action.decision});
+  },async stop() {
+    if (!outcome) {
+      if (receiving) call('session/stop',{sessionId});
+      finish({type:'cancelled'});
+    }
+    await closed;
+  }};
+}
+
+module.exports = {launchZCodeTurn};

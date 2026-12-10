@@ -25,6 +25,17 @@ CogniX 的「桌面设置 → 模型设置」可添加 API 供应商，也可选
 
 Codex 和 Step Code 启动各自的 `login` 流程。Gemini CLI 打开交互界面完成认证。Qwen Code 打开后输入 `/auth`。使用系统安装的 CLI 时，在终端运行 `codex login`、`gemini`、`qwen` 或 `step login`。
 
+## 本机 Antigravity 与 ZCode
+
+这两个 CLI 由用户安装和更新。CogniX 从系统 PATH 查找 `agy.exe` 和 `zcode.exe`。也可以在「桌面设置 → 智能体管理」点「选择本机 CLI」。
+
+| CLI | Windows 验证版本 | 可选择的本机文件 |
+| --- | --- | --- |
+| Antigravity | 1.5.28 | 官方 `agy.exe` 或下载包中的 `antigravity.exe`。通过 [Antigravity 支持的 ACP](https://antigravity.google/docs/ide/extensions/acp/) 接入。 |
+| ZCode | 0.18.4 | 官方 CLI 可执行文件，或 ZCode 桌面安装目录中的 `resources/glm/zcode.cjs`。使用 `.cjs` 时需要 Node.js，便携版可使用随包 Node。CogniX 保留该入口对相邻官方资源的引用。详见 [ZCode Agent Server 协议](https://github.com/zai-org/ZCode/blob/main/apps/zcode-cli/docs/design/v2/zcode-protocol-agent-server.md)。 |
+
+文件被识别后，使用该行的登录按钮完成官方认证。普通聊天支持原生会话恢复和单次工具审批。Antigravity 可通过 ACP 发送原图。两者的模型与供应商配置由官方 CLI 管理，CogniX 发行包内置的四种 CLI 见下一节。
+
 ## 构建 Windows 发行包
 
 在 Windows x64 构建机上安装 Node.js 22+、npm、Rust 工具链和 MSVC。构建机需要能访问 npm、GitHub 以及 StepFun 的官方下载地址。

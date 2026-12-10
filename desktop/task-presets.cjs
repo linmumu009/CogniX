@@ -3,7 +3,7 @@
 const {randomUUID} = require('node:crypto');
 const {JsonFile} = require('./storage.cjs');
 
-const harnesses = ['codex','gemini','qwen','stepcode'];
+const {harnessIds:harnesses} = require('../build/shared/model-capabilities.js');
 const builtins = [
   {id:'builtin-project-guide',harness:'codex',name:'项目导读',description:'从工作目录了解项目入口和运行方式。',
     prompt:'请阅读当前工作目录中的项目说明和入口文件，介绍项目用途、主要目录以及运行和测试方法。请引用依据的文件路径。'},

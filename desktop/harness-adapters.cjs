@@ -7,7 +7,9 @@ const {effortDefaults,geminiEffortAlias} = require('./provider-runtime.cjs');
 const {checkAccountRoute,launchChatGPTTurn} = require('./chatgpt-turn.cjs');
 const {codexImageModels,readCodexModelSettings} = require('./codex-models.cjs');
 const {launchGeminiTurn} = require('./gemini-acp.cjs');
+const {launchAcpMediaTurn} = require('./acp-media-turn.cjs');
 const {launchQwenMediaTurn} = require('./qwen-media-turn.cjs');
+const {launchZCodeTurn} = require('./zcode-turn.cjs');
 const {launchStepTurn} = require('./step-rpc.cjs');
 const {startExecTurn,killTree} = require('./harness-process.cjs');
 
@@ -61,6 +63,32 @@ const adapters = {
       return args;
     },
     start:startCodex,
+  },
+  zcode:{start:turn => launchZCodeTurn(turn,killTree)},
+  antigravity:{
+    start({paths,request,cwd,emit,blocks}) {
+      return launchAcpMediaTurn(paths,request,cwd,emit,blocks,killTree,{
+        command:'antigravity-acp',label:'Antigravity',agentName:'Antigravity ACP Server',desktopApprovals:true,
+        resumeMethod:caps => caps?.sessionCapabilities?.resume ? 'session/resume' : undefined,
+        approvalMode:mode => ({ask:'default','auto-edit':'accept-edits'}[mode] || mode),
+        promptBlocks:(prompt,attachments) => [
+          {type:'text',text:prompt},
+          ...attachments.map(file => ({type:'image',mimeType:file.mime,data:file.data})),
+        ],
+        configureModel(result,model,sessionId) {
+          const option = result?.configOptions?.find(item => item.category === 'model' && item.type === 'select');
+          if (option?.currentValue === model || result?.models?.currentModelId === model) return;
+          const choices = option?.options?.flatMap(item => item.options || [item]);
+          if (choices?.some(item => item.value === model)) {
+            return {method:'session/set_config_option',params:{sessionId,configId:option.id,value:model}};
+          }
+          if (result?.models?.availableModels?.some(item => item.modelId === model)) {
+            return {method:'session/set_model',params:{sessionId,modelId:model}};
+          }
+          throw new Error('Antigravity 未声明该模型。请使用官方 CLI 中的模型标识，或沿用默认模型。');
+        },
+      });
+    },
   },
   gemini:{
     prepare({request}) {

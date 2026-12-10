@@ -7,7 +7,7 @@ const {JsonFile} = require('./storage.cjs');
 const minute = 60000, day = 1440 * minute;
 const maxTasks = 256, maxRuns = 4096;
 const maxWebhookEvents = 4096, maxProfileEvents = 65536;
-const harnesses = ['codex','qwen','gemini','stepcode'];
+const {harnessIds:harnesses,modelIdPattern} = require('../build/shared/model-capabilities.js');
 const finalStates = ['done','failed','cancelled','interrupted','skipped'];
 const open = run => run.status === 'claimed' || run.status === 'running';
 const blank = () => ({version:1,tasks:[],runs:[],receipts:{},webhookBindings:{}});
@@ -109,7 +109,7 @@ function definition(input) {
   if (!harnesses.includes(input?.harness)) throw new Error('请选择已支持的官方智能体。');
   const name = text(input.name,120,true), prompt = text(input.prompt,32000,true);
   const model = text(input.model ?? '',256);
-  if (model && !/^[A-Za-z0-9][A-Za-z0-9_./:@+-]*$/.test(model)) throw new Error('模型标识无效。');
+  if (model && !new RegExp('^'+modelIdPattern(input.harness)+'$').test(model)) throw new Error('模型标识无效。');
   const providerId = reference(input.providerId), providerRevision = reference(input.providerRevision);
   if (providerId && (!providerRevision || !model) || !providerId && providerRevision)
     throw new Error('请重新选择模型和对应的供应商连接。');

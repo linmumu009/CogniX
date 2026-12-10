@@ -154,7 +154,7 @@ window.CognixFirstConnection = (() => {
           draft.reasoningEffort=controls.selection().reasoningEffort;
           const issue=selection.providerId ? chatRouteIssue(draft) : null;
           valid = selection.providerId ? !issue :
-            !draft.model || /^[a-zA-Z0-9][a-zA-Z0-9_./:@+-]{0,255}$/.test(draft.model);
+            !draft.model || new RegExp('^'+CognixModelCapabilities.modelIdPattern(draft.harness)+'$').test(draft.model);
           report(temporary && !selection.providerId
             ? t('临时聊天需要选择已配置的模型供应商。','Select a configured model provider for Temporary Chat.')
             : issue?.text || '');buttons();
@@ -165,7 +165,7 @@ window.CognixFirstConnection = (() => {
           draft.model=nativeModel.value.trim();
           controls.update(draft.harness,'',draft.model);
           draft.reasoningEffort=controls.selection().reasoningEffort;
-          valid = !draft.model || /^[a-zA-Z0-9][a-zA-Z0-9_./:@+-]{0,255}$/.test(draft.model);
+          valid = !draft.model || new RegExp('^'+CognixModelCapabilities.modelIdPattern(draft.harness)+'$').test(draft.model);
           report(valid ? '' : t('请输入有效的 CLI 模型 ID。','Enter a valid CLI model ID.'));buttons();
         };
         choose.append(picker.container,field,controls.container);buttons();

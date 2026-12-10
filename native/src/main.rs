@@ -53,7 +53,7 @@ fn probe_entry(id: &str) -> String {
 
 fn probe() {
     // The separate CLI processes have independent startup times. Keep the
-    // desktop deadline bounded by the slowest CLI, not all four combined.
+    // desktop deadline bounded by the slowest CLI.
     let workers = discovery::IDS.map(|id| thread::spawn(move || probe_entry(id)));
     let items: Vec<_> = workers.into_iter().map(|worker| worker.join().expect("CLI probe worker")).collect();
     println!(r#"{{"harnesses":[{}]}}"#, items.join(","));
@@ -109,7 +109,7 @@ impl Options {
                 _ => return Err(format!("不支持的选项或参数 {flag}")),
             }
         }
-        if !discovery::IDS.contains(&options.harness.as_str()) {
+        if !matches!(options.harness.as_str(), "codex" | "gemini" | "qwen" | "stepcode") {
             return Err("请选择支持的 CLI".into());
         }
         if options.web_search.is_some() && options.harness != "codex" {
@@ -311,6 +311,15 @@ fn agent_protocol(harness: &str, args: impl Iterator<Item = String>) -> Result<(
     if status.success() { Ok(()) } else { Err(format!("{harness} 已退出 ({status})")) }
 }
 
+fn external_protocol(harness: &str, cli_args: &[&str]) -> Result<(), String> {
+    #[cfg(windows)]
+    windows_job::bind_turn().map_err(|e| format!("无法创建可取消的 CLI 进程组：{e}"))?;
+    let status = discovery::resolve(harness)?.command().args(cli_args)
+        .stdin(Stdio::inherit()).stdout(Stdio::inherit()).stderr(Stdio::inherit())
+        .status().map_err(|e| format!("无法启动 {harness}：{e}"))?;
+    if status.success() { Ok(()) } else { Err(format!("{harness} 已退出 ({status})")) }
+}
+
 fn main() -> ExitCode {
     let mut args = env::args().skip(1);
     let result = match args.next().as_deref() {
@@ -319,6 +328,17 @@ fn main() -> ExitCode {
         Some(mode @ ("stepcode-rpc" | "gemini-acp" | "qwen-acp")) => return match agent_protocol(mode.split('-').next().unwrap(), args) {
             Ok(()) => ExitCode::SUCCESS,
             Err(error) => { eprintln!("{error}"); ExitCode::FAILURE }
+        },
+        Some(mode @ ("antigravity-acp" | "zcode-app-server")) if args.next().is_none() => {
+            let result = if mode == "antigravity-acp" {
+                external_protocol("antigravity", &["acp"])
+            } else {
+                external_protocol("zcode", &["app-server", "--stdio"])
+            };
+            return match result {
+                Ok(()) => ExitCode::SUCCESS,
+                Err(error) => { eprintln!("{error}"); ExitCode::FAILURE }
+            };
         },
         Some("extension-cli") => return match extension_cli(args) {
             Ok(code) => ExitCode::from(code),
@@ -332,6 +352,8 @@ fn main() -> ExitCode {
         Some("gemini-info") if args.next().is_none() => { println!("{}", probe_entry("gemini")); Ok(()) }
         Some("qwen-info") if args.next().is_none() => { println!("{}", probe_entry("qwen")); Ok(()) }
         Some("stepcode-info") if args.next().is_none() => { println!("{}", probe_entry("stepcode")); Ok(()) }
+        Some("antigravity-info") if args.next().is_none() => { println!("{}", probe_entry("antigravity")); Ok(()) }
+        Some("zcode-info") if args.next().is_none() => { println!("{}", probe_entry("zcode")); Ok(()) }
         Some("verify-cli") => match (args.next(),args.next()) {
             (Some(id),None) => discovery::verify_cli(&id),
             _ => Err("Usage: verify-cli <harness>".into()),

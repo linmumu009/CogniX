@@ -155,7 +155,7 @@ function sideChatContext(chat,headId = chat.headId) {
 }
 
 function imageDelivery(harness, imageInput, materials = [], protocol, pdfInput) {
-  const name = {codex:'Codex',stepcode:'Step Code',gemini:'Gemini CLI',qwen:'Qwen Code'}[harness];
+  const name = {codex:'Codex',stepcode:'Step Code',gemini:'Gemini CLI',qwen:'Qwen Code',antigravity:'Antigravity'}[harness];
   if (!name) return {allowed:false,note:'当前智能体没有原图输入接口。',english:'This harness has no image input.'};
   const images = materials.filter(f => f?.kind === 'image').length;
   const pdf = materials.some(f => f?.kind === 'document');

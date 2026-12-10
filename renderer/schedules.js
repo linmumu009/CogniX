@@ -455,6 +455,7 @@ window.CognixSchedules = (() => {
     function updateConnection() {
       const initial=harness.value===origin.harness ? origin : {};
       model.value=initial.providerId ? '' : initial.model || '';
+      model.pattern=CognixModelCapabilities.modelIdPattern(harness.value);
       picker=connectionPicker(harness.value,initial.providerId,initial.model,choice => {
         nativeModel.hidden=Boolean(choice.providerId);
       },task && !task.needsBinding ? initial.providerRevision : undefined);

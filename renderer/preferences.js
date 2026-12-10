@@ -588,8 +588,8 @@
           const modes = installed?.approval?.modes.text || [];
           const saved = current.approvalDefaults?.[agent.id] || '';
           const unavailable = saved && !modes.includes(saved);
-          const choices = [['',t('沿用通道默认','Use channel default')],...modes.map(mode => [mode,CognixApproval.modeLabel(mode)])];
-          if (unavailable) choices.push([saved,CognixApproval.modeLabel(saved)+' · '+t('当前不可用','Unavailable')]);
+          const choices = [['',t('沿用通道默认','Use channel default')],...modes.map(mode => [mode,CognixApproval.modeLabel(mode,agent.id)])];
+          if (unavailable) choices.push([saved,CognixApproval.modeLabel(saved,agent.id)+' · '+t('当前不可用','Unavailable')]);
           const signature = JSON.stringify(choices);
           if (signature !== previousChoices) {
             select.replaceChildren(...choices.map(([value,name]) => new Option(name,value)));
@@ -600,7 +600,7 @@
           select.disabled = !modes.length && !saved;
           hint.textContent = unavailable ? t('当前通道无法使用此模式，可恢复默认或重新检测 CLI。',
             'This mode is unavailable. Restore the default or detect the CLI again.') :
-            saved ? CognixApproval.modeDetail(saved) : modes.length ? '' :
+            saved ? CognixApproval.modeDetail(saved,agent.id) : modes.length ? '' :
             installed || detectionError ? t('当前 CLI 未提供可选批准方式。','No approval modes are available for this CLI.') :
             t('正在检测 CLI…','Detecting CLI…');
           hint.hidden = !hint.textContent;

@@ -39,17 +39,20 @@ test('text attachment validation uses combined UTF-8 byte length and strips loca
   await assert.rejects(readTextFiles([b]), /UTF-8/);
 });
 
-test('unavailable native binary reports four unavailable harnesses', async () => {
+test('unavailable native binary reports the bundled and local harnesses', async () => {
   const list = await listHarnesses({});
-  assert.deepEqual(list.map(e => e.id), ['codex','gemini','qwen','stepcode']);
+  assert.deepEqual(list.map(e => e.id), ['codex','gemini','qwen','stepcode','antigravity','zcode']);
   assert.ok(list.every(e => !e.available && e.detail));
+  assert.ok(list.slice(4).every(e => !e.update));
 });
 
 test('renderer input cannot supply arbitrary CLI programs or switches', () => {
   const request = {runId:'run-1', harness:'gemini', prompt:'Review these files.'};
   validateRun({...request, model:'provider/model:2026-01'});
+  validateRun({...request,harness:'zcode',model:'provider/model$medium'});
   assert.throws(() => validateRun({...request,harness:'powershell'}));
   assert.throws(() => validateRun({...request,model:'--help'}));
+  assert.throws(() => validateRun({...request,model:'provider/model$medium'}));
 });
 
 test('interactive login only accepts a known provider and installed bridge', async () => {

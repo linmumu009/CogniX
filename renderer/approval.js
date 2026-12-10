@@ -22,13 +22,14 @@ window.CognixApproval = (() => {
     default: ['需批准时拒绝','Deny if approval is needed','需要交互确认时拒绝或取消。','Deny or cancel actions that need confirmation.'],
     edit: ['自动批准编辑','Auto-approve edits','只自动批准 CLI 规则允许的编辑。','Auto-approve edits allowed by CLI rules.'],
     auto: ['分类审核','Classifier review','由 Qwen 规则批准或拦截。','Apply Qwen’s classifier and access rules.'],
+    'antigravity-auto': ['自动批准常规操作','Auto-approve routine actions','沿用 Antigravity 的自动模式。','Uses Antigravity’s Auto mode.'],
     plan: ['计划模式','Plan mode','先做计划，限制编辑和执行。','Plan with restrictions on edits and execution.'],
     confirm: ['工具确认','Confirm tools','通过桌面处理 Step Code 确认。','Review Step Code prompts in the desktop app.'],
     'temporary-confirm': ['工具确认','Confirm tools','自动拒绝需要人工确认的操作。','Deny actions that need manual confirmation.'],
     'step-auto': ['自动批准常规操作','Auto-approve routine actions','按 Step Code 规则自动批准。','Auto-approve under Step Code rules.'],
   };
   const policyIcons = {ask:'task-approval',guardian:'spark',never:'lock',default:'lock',
-    edit:'edit',auto:'spark',plan:'file',confirm:'task-approval','temporary-confirm':'task-approval','step-auto':'spark'};
+    edit:'edit',auto:'spark','antigravity-auto':'spark',plan:'file',confirm:'task-approval','temporary-confirm':'task-approval','step-auto':'spark'};
 
   const requestTitles = {
     command:['执行命令','Run command'],file:['修改文件','Modify files'],permissions:['授予本轮权限','Grant permissions for this turn'],
@@ -220,12 +221,13 @@ window.CognixApproval = (() => {
     if (temporary) return harness === 'codex' ? 'readonly' : 'isolated';
     if (harness === 'gemini' || harness === 'qwen') return media ? 'media' : 'cli';
     if (!installed.approval?.modes[media ? 'media' : 'text']?.length) return 'fallback';
-    if (harness === 'codex') return 'ask';
+    if (harness === 'codex' || harness === 'antigravity' || harness === 'zcode') return 'ask';
     return harness === 'stepcode' ? 'extension' : 'unknown';
   }
 
-  function policyKey(mode,temporary) {
+  function policyKey(mode,temporary,harness) {
     if (temporary && mode === 'confirm') return 'temporary-confirm';
+    if (harness === 'antigravity' && mode === 'auto') return 'antigravity-auto';
     return ['auto_edit','auto-edit'].includes(mode) ? 'edit' : mode;
   }
 
@@ -236,7 +238,7 @@ window.CognixApproval = (() => {
       displayed.delete(trigger);
       return;
     }
-    const [zh,en,detailZh,detailEn] = policies[invalid ? 'invalid' : mode ? policyKey(mode,owner) : policy];
+    const [zh,en,detailZh,detailEn] = policies[invalid ? 'invalid' : mode ? policyKey(mode,owner,harness) : policy];
     const label = uiText(zh,en), detail = uiText(detailZh,detailEn);
     const title = uiText('操作批准','Operation approval')+' · '+provider(harness).name;
     const accessible = title+' · '+label;
@@ -259,7 +261,7 @@ window.CognixApproval = (() => {
       else if (invalid || policy === 'media') note = invalid ? detail : uiText(...policies.media.slice(2));
       if (selectable) {
         for (const value of ['',...(defaultMode ? ['channel'] : []),...choices]) {
-          const policyId = value === 'channel' ? policy : value ? policyKey(value,owner) : defaultMode ? policyKey(defaultMode) : policy;
+          const policyId = value === 'channel' ? policy : value ? policyKey(value,owner,harness) : defaultMode ? policyKey(defaultMode,false,harness) : policy;
           const desktopDefault = value === '' && defaultMode;
           const labeledPolicy = value !== 'channel' && (value || desktopDefault || policy === 'ask');
           const [nameZh,nameEn,descriptionZh,descriptionEn] = labeledPolicy ? policies[policyId] :
@@ -317,7 +319,7 @@ window.CognixApproval = (() => {
       run,scope:key,mode:running ? (recorded && runningMode !== 'channel' ? runningMode : undefined) : pending.mode,
       invalid:!reserved && pending.invalid,busy:Boolean(running || reserved),
       defaultMode:selectable ? pending.defaultMode : undefined,override:pending.override,
-      choices:selectable ? modes.filter(mode => mode !== 'ask') : [],
+      choices:selectable ? modes.filter(mode => mode !== 'ask' || harness !== 'codex') : [],
       apply(mode) {draftChoice = mode ? {key,mode} : undefined;syncSend();},
     });
   }
@@ -347,8 +349,8 @@ window.CognixApproval = (() => {
     if (draftChoice?.key === composerRoute(chat,materials).key) draftChoice = undefined;
   }
   function invalidMessage() {return uiText(policies.invalid[2],policies.invalid[3]);}
-  function modeLabel(mode) {return uiText(...policies[policyKey(mode)].slice(0,2));}
-  function modeDetail(mode) {return uiText(...policies[policyKey(mode)].slice(2));}
+  function modeLabel(mode,harness) {return uiText(...policies[policyKey(mode,false,harness)].slice(0,2));}
+  function modeDetail(mode,harness) {return uiText(...policies[policyKey(mode,false,harness)].slice(2));}
   return {composer,composerMode,consumeComposer,invalidMessage,requestTitle,requestDetail,sessionScope,approvalActions,decisionLabel,
     modeLabel,modeDetail,temporary,temporaryMode,clearTemporary:() => {temporaryChoice = undefined;}};
 })();

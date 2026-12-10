@@ -14,9 +14,9 @@ const {beginTurn} = require('./harness-turn.cjs');
 const updates = require('./harness-updates.cjs');
 const exec = promisify(execFile);
 
-const harnesses = Object.keys(adapters);
+const harnesses = modelCaps.harnessIds;
 
-function bridgePaths(root, packaged, resources, userData) {
+function bridgePaths(root, packaged, resources, userData, external = {}) {
   const name = process.platform === 'win32' ? 'cognix-bridge.exe' : 'cognix-bridge';
   const candidates = packaged
     ? [path.join(resources, 'bin', name)]
@@ -28,7 +28,9 @@ function bridgePaths(root, packaged, resources, userData) {
     providerDirectory: path.join(userData, 'provider-sessions'),
     installer: path.join(packaged ? bundled : path.join(root, 'scripts'), 'provision-harness.ps1'),
     env: { ...process.env, COGNIX_HARNESS_DIR: bundled,
-      COGNIX_USER_HARNESS_DIR: path.join(userData, 'harnesses') },
+      COGNIX_USER_HARNESS_DIR: path.join(userData, 'harnesses'),
+      ...(Object.hasOwn(external,'antigravity') && {COGNIX_AGY_PATH:external.antigravity}),
+      ...(Object.hasOwn(external,'zcode') && {COGNIX_ZCODE_PATH:external.zcode}) },
   };
 }
 
@@ -135,11 +137,11 @@ async function listHarnesses(paths) {
       const source = String(item?.source || (available ? item.detail : '') || '');
       const row = {id, available, detail: String(item?.detail || ''), source,
         version,...runtimeCapabilities(id,available,version,paths)};
-      return {...row,update:await updates.describeUpdate(row,env)};
+      return updates.releases[id] ? {...row,update:await updates.describeUpdate(row,env)} : row;
     }));
   } catch (error) {
     return harnesses.map(id => ({id, available: false, detail:error.message, source:'', version:'', versionVerified:false,
-      update:{state:'missing',targetVersion:updates.releases[id].version,canRollback:false,previousVersion:''}}));
+      ...(updates.releases[id] && {update:{state:'missing',targetVersion:updates.releases[id].version,canRollback:false,previousVersion:''}})}));
   }
 }
 
@@ -197,7 +199,7 @@ function validateRun(request) {
   if (typeof request.prompt !== 'string' || !request.prompt.trim() ||
       Buffer.byteLength(request.prompt) > 4 * 1024 * 1024) throw new Error('消息为空或超过 4 MB。');
   if (request.model != null && (typeof request.model !== 'string' ||
-      (request.model && !/^[a-zA-Z0-9][a-zA-Z0-9_./:@+-]{0,255}$/.test(request.model)))) {
+      request.model.length > 256 || (request.model && !new RegExp('^'+modelCaps.modelIdPattern(request.harness)+'$').test(request.model)))) {
     throw new Error('模型标识无效。');
   }
   if (request.sessionId && !validId(request.sessionId)) throw new Error('会话标识无效。');
@@ -209,7 +211,7 @@ function validateRun(request) {
   if (request.images !== undefined) {
     if (!Array.isArray(request.images) || request.images.length > 5) throw new Error('每轮最多添加 5 份附件。');
   }
-  if (request.approvalMode !== undefined && !Object.values(approvalModes[request.harness])
+  if (request.approvalMode !== undefined && !Object.values(approvalModes[request.harness] || {})
     .some(values => values.includes(request.approvalMode))) throw new Error('此智能体不支持所选批准方式。');
 }
 

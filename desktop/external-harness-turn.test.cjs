@@ -1,0 +1,95 @@
+'use strict';
+
+const assert = require('node:assert/strict');
+const fs = require('node:fs/promises');
+const os = require('node:os');
+const path = require('node:path');
+const {test} = require('node:test');
+const {adapters} = require('./harness-adapters.cjs');
+
+async function runFixture(t,harness,request,source) {
+  const cwd = await fs.mkdtemp(path.join(os.tmpdir(),'cognix-external-harness-'));
+  t.after(() => fs.rm(cwd,{recursive:true,force:true,maxRetries:3}));
+  const fixture = `const assert = require('node:assert/strict');
+    const send = frame => console.log(JSON.stringify(frame));
+    require('node:readline').createInterface({input:process.stdin}).on('line',line => {
+      const call = JSON.parse(line);
+      ${source}
+    });`;
+  await fs.writeFile(path.join(cwd,harness === 'antigravity' ? 'antigravity-acp' : 'zcode-app-server'),fixture);
+  const events = [];
+  const turn = adapters[harness].start({paths:{executable:process.execPath,env:process.env},cwd,request,
+    blocks:[],validId:value => typeof value === 'string',emit(event) {
+      events.push(event);
+      if (event.type === 'request') queueMicrotask(() => turn.control({type:'respond',requestId:event.requestId,decision:'allow'}));
+    }});
+  const timeout = setTimeout(() => {void turn.stop();},5000);
+  try {await turn.closed;}
+  finally {clearTimeout(timeout);}
+  return events;
+}
+
+test('Antigravity selects its advertised model and mode before sending, then approves once',async t => {
+  const events = await runFixture(t,'antigravity',{sessionId:'agy-session',model:'gemini-fixture',approvalMode:'auto-edit',prompt:'example'},`
+    if (call.method === 'initialize') send({id:1,result:{protocolVersion:1,agentInfo:{name:'Antigravity ACP Server'},
+      agentCapabilities:{sessionCapabilities:{resume:{}}}}});
+    else if (call.method === 'session/resume') send({id:2,result:{sessionId:'agy-session',configOptions:[
+      {id:'model',type:'select',category:'model',currentValue:'other',options:[{value:'gemini-fixture'}]},
+      {id:'mode',type:'select',category:'mode',options:[{value:'accept-edits'}]},
+    ]}});
+    else if (call.method === 'session/set_config_option') {
+      assert.deepEqual(call.params,call.id === 5 ? {sessionId:'agy-session',configId:'model',value:'gemini-fixture'} :
+        {sessionId:'agy-session',configId:'mode',value:'accept-edits'});
+      send({id:call.id,result:{}});
+    } else if (call.method === 'session/prompt') {
+      assert.deepEqual(call.params.prompt,[{type:'text',text:'example'}]);
+      send({id:100,method:'session/request_permission',params:{sessionId:'agy-session',options:[
+        {kind:'allow_once',optionId:'single'},{kind:'allow_always',optionId:'persistent'}, {kind:'reject_once',optionId:'reject'},
+      ]}});
+    } else if (call.id === 100) {
+      assert.deepEqual(call.result,{outcome:{outcome:'selected',optionId:'single'}});
+      send({method:'session/update',params:{sessionId:'agy-session',update:{sessionUpdate:'agent_message_chunk',content:{type:'text',text:'reply'}}}});
+      send({id:3,result:{stopReason:'end_turn'}});
+    } else assert.fail('Unexpected ACP request');
+  `);
+  assert.deepEqual(events.find(e=>e.type==='request')?.decisions,['allow','deny','cancel']);
+  assert.deepEqual(events.filter(e=>e.type==='delta'),[{type:'delta',text:'reply'}]);
+  assert.equal(events.at(-1).type,'done',events.at(-1).message);
+});
+
+test('ZCode resumes the same native session, selects a model and accepts events for the current input',async t => {
+  const events = await runFixture(t,'zcode',{sessionId:'zcode-session',model:'vendor/model$high',approvalMode:'plan',prompt:'example'},`
+    const ok = result => send({id:call.id,result});
+    const sessionId = 'zcode-session';
+    const event = (type,payload,turnId='turn-1') => send({method:'session/event',params:{type,sessionId,turnId,payload}});
+    if (call.method === 'session/resume') ok({session:{sessionId}});
+    else if (call.method === 'session/setMode') {
+      assert.deepEqual(call.params,{sessionId,mode:'plan'});ok({});
+    } else if (call.method === 'session/setModel') {
+      assert.deepEqual(call.params.model,{providerId:'vendor',modelId:'model',options:{reasoningLevel:'high'}});
+      assert.equal(call.params.persistAsWorkspaceLastUsed,false);ok({});
+    } else if (call.method === 'session/subscribe') ok({sessionId,events:[]});
+    else if (call.method === 'session/send') {
+      assert.equal(call.params.content,'example');ok({sessionId,accepted:true});
+      event('turn.started',{inputId:call.params.inputId});
+      event('part.delta',{field:'text',delta:'prior'},'turn-0');
+      send({id:99,method:'interaction/requestPermission',params:{sessionId,turnId:'turn-0'}});
+      send({id:100,method:'interaction/requestPermission',params:{sessionId,turnId:'turn-1',toolName:'TestTool',options:[
+        {kind:'allow_once',response:{decision:'allow'}},{kind:'deny',response:{decision:'deny'}},
+      ]}});
+    } else if (call.id === 99) {
+      assert.equal(call.error.code,-32601);
+    } else if (call.id === 100) {
+      assert.deepEqual(call.result,{decision:'allow'});
+      event('part.delta',{field:'text',delta:'answer'});
+      event('turn.completed',{resultType:'success',response:'answer'});
+    } else assert.fail('Unexpected ZCode request');
+  `);
+  const requests = events.filter(e=>e.type === 'request');
+  assert.equal(requests.length,1);
+  assert.deepEqual(requests[0].decisions,['allow','deny','cancel']);
+  assert.deepEqual(events.filter(e=>e.type === 'requestResolved'),[{type:'requestResolved',requestId:requests[0].requestId,outcome:'allow'}]);
+  assert.deepEqual(events.filter(e=>e.type !== 'request' && e.type !== 'requestResolved'),[
+    {type:'session',sessionId:'zcode-session'},{type:'delta',text:'answer'},{type:'done'},
+  ]);
+});

@@ -82,7 +82,7 @@ let vaultRevision = 0;
 let probe;
 const approved = new Set();
 const runs = new Map();
-const bridge = () => bridgePaths(root, app.isPackaged, process.resourcesPath, app.getPath('userData'));
+const bridge = () => bridgePaths(root, app.isPackaged, process.resourcesPath, app.getPath('userData'),system?.prefs.externalCliPaths);
 
 function broadcastCatalog(kind,except) {
   for (const peer of windows.all()) {
@@ -652,6 +652,24 @@ function installHandlers() {
     const affected = [...runs.values(), modelTest].filter(turn => turn?.providerId === id);
     const [result] = await Promise.all([revoke,temporary.stopProvider(id),extensions.cancelAuthorization(id),Promise.allSettled(affected.map(turn => turn.stop()))]);
     return result;
+  });
+  withWindow('harness:choose-executable', async (entry,id,reset) => {
+    if (!['antigravity','zcode'].includes(id)) throw new Error('此智能体不支持指定本机文件。');
+    let file = '';
+    if (!reset) {
+      const result = await dialog.showOpenDialog(entry.win,{
+        title:shellText('选择官方 CLI 文件','Select the official CLI file'),
+        defaultPath:system.prefs.externalCliPaths[id] || undefined,
+        properties:['openFile'],filters:[{name:'CLI',extensions:id === 'zcode' ? ['exe','cjs'] : ['exe']}],
+      });
+      if (result.canceled || !result.filePaths[0]) return false;
+      file = result.filePaths[0];
+    }
+    await system.configure({externalCliPaths:{[id]:file}});
+    if (probe) await probe;
+    lastDetection = undefined;
+    broadcastCatalog('harness',entry);
+    return true;
   });
   handle('harness:list', () => detectHarnesses());
   handle('harness:maintenance-state', maintenanceState);

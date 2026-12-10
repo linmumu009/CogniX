@@ -12,7 +12,9 @@ const providers = [
   // https://qwenlm.github.io/qwen-code-docs/en/users/configuration/auth/
   {id:'qwen', name:'Qwen Code', mark:'Q', examples:['qwen3-coder-plus']},
   // https://github.com/stepfun-ai/Step-Code: /model discovers the signed-in account's models.
-  {id:'stepcode', name:'Step Code', mark:'S', examples:[]}
+  {id:'stepcode', name:'Step Code', mark:'S', examples:[]},
+  {id:'antigravity', name:'Antigravity', mark:'A', examples:[], external:true},
+  {id:'zcode', name:'ZCode', mark:'Z', examples:[], external:true}
 ];
 const provider = id => providers.find(p => p.id === id) || providers[0];
 const state = { chats:[], selected:null, historySort:'recent', modelDefaults:{}, projectCatalog:{projects:[],personalMemory:''} };
@@ -849,6 +851,29 @@ function renderAgentManager(body) {
       });
       row.append(launch);
     }
+    if (p.external && api?.chooseHarnessExecutable) {
+      const configure = button(uiText('选择本机 CLI','Select local CLI'),'login-btn');
+      const choose = async reset => {
+        configure.disabled = true;
+        try {
+          if (await api.chooseHarnessExecutable(p.id,reset)) {
+            await detect();
+            refreshAgentSettings();
+          }
+        } catch (error) {
+          const feedback = element('p','provider-detail',providerError(error));
+          feedback.setAttribute('role','alert');
+          r.append(feedback);
+        } finally {configure.disabled = false;}
+      };
+      configure.onclick = () => choose(false);
+      row.append(configure);
+      if (availability.get(p.id)?.source === '手动指定')
+        row.append(button(uiText('使用系统 PATH','Use system PATH'),'login-btn',() => choose(true)));
+      r.append(element('p','provider-detail',p.id === 'antigravity' ?
+        uiText('使用官方 agy CLI。','Uses the official agy CLI.') :
+        uiText('可选择官方 zcode.exe 或安装目录 resources/glm/zcode.cjs。','Select the official zcode.exe or resources/glm/zcode.cjs from the installation.')));
+    }
     window.CognixHarnessUpdates?.append(r,p,availability.get(p.id),async () => {
       await detect(); if ($('modal').open) refreshAgentSettings();
     });
@@ -861,7 +886,7 @@ function renderAgentManager(body) {
   });
   actions.append(retry);body.append(actions);
 }
-const modelPattern = '[a-zA-Z0-9][a-zA-Z0-9_.\\/:@+\\-]{0,255}';
+const modelPattern = CognixModelCapabilities.modelIdPattern();
 
 function contextPreview(exchanges) {
   const details = element('div','context-preview');
@@ -905,6 +930,7 @@ function chooseBranch(chat, headId, changes, {remember=false} = {}) {
       const draft = chosen ? {...chosen,...controls.selection(),harness:previousHarness} : settings;
       const start = modelRouteForHarness(draft,harness.value);
       previousHarness = harness.value;
+      model.pattern = CognixModelCapabilities.modelIdPattern(harness.value);
       model.value = start.providerId ? '' : start.model || '';
       const picker = connectionPicker(harness.value,start.providerId,start.model,selection => {
         chosen = selection;
@@ -1756,6 +1782,10 @@ function wire() {
         for (const picker of document.querySelectorAll('dialog[open] .connection-picker'))
           picker.dispatchEvent(new Event('cognix-providers-changed'));
         document.dispatchEvent(new Event('cognix-providers-changed'));
+      } else if (kind === 'harness') {
+        await detect();
+        if (catalogRequests.get(kind) !== generation) return;
+        if ($('modal').open) refreshAgentSettings();
       } else if (kind === 'extensions' || kind === 'presets') {
         window.CognixExtensions.changed(kind); return;
       }

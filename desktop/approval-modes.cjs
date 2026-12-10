@@ -1,6 +1,6 @@
 'use strict';
 
-const verifiedVersions = {codex:'0.117.0',gemini:'0.71.1',qwen:'0.28.6',stepcode:'0.1.8'};
+const verifiedVersions = {codex:'0.117.0',gemini:'0.71.1',qwen:'0.28.6',stepcode:'0.1.8',zcode:'0.18.4',antigravity:'1.5.28'};
 
 const modes = {
   codex:{text:['ask','guardian','never'],media:['ask','guardian','never']},
@@ -8,13 +8,15 @@ const modes = {
   // disabled by the CLI's effective settings. Its ACP list is session-specific.
   gemini:{text:['default','auto_edit'],media:['default','auto_edit']},
   qwen:{text:['default','auto-edit','auto','plan'],media:['default','auto-edit','auto','plan'],temporary:['plan']},
+  zcode:{text:['ask','auto-edit','plan']},
+  antigravity:{text:['ask','auto-edit','auto','plan'],media:['ask','auto-edit','auto','plan']},
   stepcode:{text:['confirm','step-auto'],media:['confirm','step-auto'],temporary:['confirm']},
 };
 
 function approvalFor(harness,version) {
   if (!version || (version !== verifiedVersions[harness] && !(harness === 'codex' && version === '0.173.0')))
     return undefined;
-  return {modes:modes[harness],interactiveRequests:harness === 'codex' || harness === 'stepcode'};
+  return {modes:modes[harness],interactiveRequests:['codex','stepcode','zcode','antigravity'].includes(harness)};
 }
 
 function supportedModes(channels,temporary,media) {

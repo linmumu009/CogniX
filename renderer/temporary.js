@@ -32,7 +32,7 @@
     CognixApproval.temporary(session,refresh);
     const busy = Boolean(session.active);
     send.textContent = busy ? t('停止','Stop') : t('发送','Send');
-    send.disabled = busy ? session.stopping : !input.value.trim() || !session.model?.value;
+    send.disabled = busy ? session.stopping : !input.value.trim() || !session.connection || !session.model?.value;
     for (const control of [session.harness,session.provider,session.model]) {
       control.disabled = busy || session.history.some(m => m.status === 'done');
     }
@@ -80,7 +80,11 @@
       chooseModel(current.provider.value === providerId ? modelId : undefined,
         usable.find(c => c.id===providerId)?.revision===preferred?.providerRevision ? preferredEffort : '');
     };
-    current.harness.onchange = () => chooseProvider();
+    current.harness.onchange = () => {
+      const harness = current.harness.value;
+      const modelRoute = current.unavailableRoute || selectedRoute(current);
+      chooseRoute(current,connections,{...modelRouteForHarness(modelRoute,harness),harness});
+    };
     current.provider.onchange = () => chooseModel();
     current.model.onchange = () => {current.unavailableRoute = null;updateEffort();status.textContent = '';refresh();};
     if (current.harness.value===preferred?.harness) chooseProvider(preferred.providerId,preferred.model,preferred.reasoningEffort);
@@ -88,9 +92,14 @@
     const previousConnection=usable.find(row => row.id===preferred?.providerId && row.harnesses.includes(preferred.harness));
     if (preferred?.providerId && (!previousConnection || !canRun.some(row => row.id===preferred.harness))) {
       current.unavailableRoute = preferred;
-      current.provider.value = '';current.model.replaceChildren();current.connection = null;
+      const connection = connections.find(row => row.id === preferred.providerId);
+      const unavailable = new Option(connection?.name || preferred.providerId,preferred.providerId);
+      unavailable.disabled = true;current.provider.prepend(unavailable);current.provider.value = preferred.providerId;
+      current.model.replaceChildren(new Option(connectionModelLabel(connection,preferred.model),preferred.model));
+      current.connection = null;
       updateEffort();
-      status.textContent = t('先前的模型连接不可用。请在「模型设置」中检查供应商。','The previous connection is unavailable. Check the provider in Model settings.');
+      status.textContent = chatRouteIssue(preferred)?.text ||
+        t('先前的模型连接不可用。请在「模型设置」中检查供应商。','The previous connection is unavailable. Check the provider in Model settings.');
       refresh();
     } else if (!canRun.length) {
       status.textContent = t('请在「模型设置」中配置供应商并启用模型。','Configure a provider and enable a model in Model settings.');

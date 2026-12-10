@@ -269,6 +269,9 @@ async function saveProjectAnswer(chat,message) {
 function rememberModelRoute({harness,model,providerId,providerRevision,reasoningEffort}) {
   state.modelDefaults[harness]={model,providerId,providerRevision,reasoningEffort};
 }
+function modelRouteForHarness(chat,harness) {
+  return chat && (chat.harness === harness || chat.providerId || chat.model) ? chat : state.modelDefaults[harness] || {};
+}
 function updateSettings(changes,{sameModel=false,remember=false} = {}) {
   const old = selected();
   const routeChanged = old && ['harness','model','providerId','providerRevision'].some(key =>
@@ -761,7 +764,7 @@ async function detect() {
   try {
     const rows = await api.listHarnesses(); availability = new Map(rows.map(r => [r.id,r]));detectionError = '';
   } catch(e) {availability.clear();detectionError = String(e.message || e);}
-  for (const controls of document.querySelectorAll('dialog[open] .model-limits'))
+  for (const controls of document.querySelectorAll('dialog[open] :is(.model-limits,.preference-approval-defaults)'))
     controls.dispatchEvent(new Event('cognix:harness-catalog'));
   if (selected()) {renderModelButton(selected());renderFiles();syncSend();CognixTasks.sync();}
 }
@@ -778,7 +781,10 @@ function chooseHarness() {
       const row = providerRow(p,() => {
         const c = selected();
         if (c.harness === p.id || !c.messages.length) closeModal();
-        if (c.harness !== p.id) updateSettings({harness:p.id,model:'',reasoningEffort:'',providerId:'',providerRevision:'',...state.modelDefaults[p.id]});
+        if (c.harness !== p.id) {
+          const {model='',providerId='',providerRevision='',reasoningEffort=''} = modelRouteForHarness(c,p.id);
+          updateSettings({harness:p.id,model,providerId,providerRevision,reasoningEffort});
+        }
       });
       const current = p.id === selected().harness;
       row.setAttribute('aria-pressed',String(current));
@@ -894,9 +900,11 @@ function chooseBranch(chat, headId, changes, {remember=false} = {}) {
     const connection = element('div');
     const feedback = element('p','form-error');feedback.setAttribute('role','status');
     const controls=modelControls({context:{cwd:settings.cwd,projectId:settings.projectId},nativeInput:model});
-    let chosen;
+    let chosen, previousHarness = settings.harness;
     const setupPicker = () => {
-      const start = harness.value === settings.harness ? settings : state.modelDefaults[harness.value] || {};
+      const draft = chosen ? {...chosen,...controls.selection(),harness:previousHarness} : settings;
+      const start = modelRouteForHarness(draft,harness.value);
+      previousHarness = harness.value;
       model.value = start.providerId ? '' : start.model || '';
       const picker = connectionPicker(harness.value,start.providerId,start.model,selection => {
         chosen = selection;
@@ -905,7 +913,9 @@ function chooseBranch(chat, headId, changes, {remember=false} = {}) {
         const target=chosen.providerId ? chosen.model : model.value.trim();
         const sameRoute=(start.providerId || '')===chosen.providerId && (start.providerRevision || '')===chosen.providerRevision && start.model===target;
         controls.update(harness.value,chosen.providerId,target,sameRoute ? start.reasoningEffort : '');
-      });
+        if (chosen.providerId && !compatibleConnections(harness.value).some(row => row.id === chosen.providerId))
+          feedback.textContent = chatRouteIssue({harness:harness.value,...chosen})?.text || '';
+      },start.providerRevision);
       if (api?.providers) connection.replaceChildren(picker.container);
     };
     model.oninput=() => {feedback.textContent='';controls.update(harness.value,'',model.value.trim());};
@@ -1422,7 +1432,7 @@ async function startTurn(c,{text,attachments,previousId,retryQuestion,replay = f
   reply.pendingRunId = id;
   reply.runApprovalMode = approvalMode || 'channel';
   if (c === selected()) $('announcer').textContent = '';
-  if (approvalMode) CognixApproval.consumeComposer(c,attachments,approvalMode);
+  if (directSend) CognixApproval.consumeComposer(c,attachments);
   runningTurns.set(id,{id,chatId:c.id,reply,sessionId});
   if (c.archived) {
     window.CognixHistory.setArchived(c,false);
@@ -1540,7 +1550,7 @@ function wire() {
       uiText('Enter 发送，Shift+Enter 换行。','Enter sends. Shift+Enter starts a new line.');
   }
   sendKeyHint();
-  document.addEventListener('cognix:preferences',sendKeyHint);
+  document.addEventListener('cognix:preferences',() => {sendKeyHint();syncSend();});
   CognixTasks.wire();
   $('newChat').onclick=newChat;$('searchChats').onclick=searchChats;
   $('openProjects').onclick=() => openProjects();

@@ -196,6 +196,28 @@ async function verify() {
     await modal.locator('.provider-row').filter({hasText:'Codex'}).click();
     await page.evaluate(() => refreshProviderConnections());
     await chooseChatModel(page,'approval-test',gateway.model);
+    const switchCli = async name => {
+      await page.locator('#pickHarness').click();
+      await page.locator('#modal .harness-options .provider-row').filter({hasText:name}).click();
+    };
+    await page.locator('#prompt').fill('Keep this draft');
+    const selectedModel = () => page.evaluate(() => {
+      const {model,providerId,providerRevision,reasoningEffort} = selected();
+      return {model,providerId,providerRevision,reasoningEffort};
+    });
+    const originalModel = await selectedModel();
+    await switchCli('Qwen Code');
+    await expect(page.locator('#currentHarness')).toHaveText('Qwen Code');
+    assert.deepEqual(await selectedModel(),originalModel);
+    await expect(page.locator('#send')).toBeEnabled();
+    await switchCli('Gemini CLI');
+    await expect(page.locator('#currentModelName')).toHaveText(gateway.model);
+    await expect(page.locator('#composerRouteText')).toContainText('不兼容');
+    await page.locator('#send').click();
+    await expect(page.locator('#composerRouteAction')).toBeFocused();
+    await switchCli('Codex');
+    await expect(page.locator('#prompt')).toHaveValue('Keep this draft');
+    assert.deepEqual(await selectedModel(),originalModel);
     await page.locator('#prompt').fill('TASKCASE_DENY');
     await page.locator('#send').click();
     await expect(page.locator('#turnProgress')).toContainText('待处理',{timeout:45000});
@@ -264,6 +286,12 @@ async function verify() {
     await page.locator('#send').click();
     await idle();
     await expect(trigger).toHaveAccessibleName(/按需批准/);
+    await switchCli('Qwen Code');
+    await expect(page.locator('#branchHarness')).toHaveValue('qwen');
+    await expect(page.locator('#modal .connection-picker select').first()).toHaveValue('approval-test');
+    await expect(page.locator('#modal .connection-picker select').last()).toHaveValue(gateway.model);
+    await page.keyboard.press('Escape');
+    await expect(page.locator('#currentHarness')).toHaveText('Codex');
     await selectNever();
     await win.dispose();
     win = null;
@@ -309,11 +337,38 @@ async function verify() {
     await page.keyboard.press('Escape');
     await page.evaluate(() => {availability.set('qwen',window.approvalVerifiedQwen);syncSend();});
     await expect(currentTrigger).toHaveAccessibleName(/计划模式/);
+    await page.keyboard.press('Control+,');
+    await page.locator('#preference-category-agents').click();
+    for (const [harness,mode] of [['codex','never'],['gemini','auto_edit'],['qwen','plan'],['stepcode','confirm']]) {
+      const select = page.locator('#pref-approval-'+harness);
+      await expect(select).toBeEnabled();
+      await select.selectOption(mode);
+      await expect(page.locator('.settings-feedback')).toHaveText('桌面设置已保存。');
+    }
+    await screenshot('cli-approval-defaults');
+    await page.locator('#closeModal').click();
+    await currentTrigger.click();
+    await page.locator('#workspaceMenu').getByRole('menuitemradio',{name:'沿用当前通道'}).click();
+    await expect(currentTrigger).toHaveAccessibleName(/CLI 配置/);
+    await currentTrigger.click();
+    await page.locator('#workspaceMenu').getByRole('menuitemradio',{name:/桌面默认.*计划模式/}).click();
+    await expect(currentTrigger).toHaveAccessibleName(/计划模式/);
     await page.locator('#send').click();
     await expect.poll(() => qwen.requests.at(-1)?.messages.findLast(row=>row.role==='tool')?.content,
       {timeout:45000}).toEqual(expect.arrayContaining([expect.objectContaining({text:expect.stringMatching(/declined|deny|plan mode/i)})]));
     assert.equal(qwenAttempted,true);
     await assert.rejects(fs.access(qwenFilename),{code:'ENOENT'});
+    await expect(page.locator('#composer')).toHaveAttribute('data-running','false',{timeout:45000});
+    await expect(currentTrigger).toHaveAccessibleName(/计划模式/);
+    await win.dispose();
+    win = null;
+    await app.close();
+    app = await launch();
+    page = await app.firstWindow();
+    page.on('pageerror',error => errors.push(error.message));
+    await expect(page.locator('#composerApproval')).toHaveAccessibleName(/计划模式/,{timeout:30000});
+    assert.deepEqual(await page.evaluate(async () => (await window.cognix.desktop.info()).settings.approvalDefaults),
+      {codex:'never',gemini:'auto_edit',qwen:'plan',stepcode:'confirm'});
     assert.deepEqual(errors,[]);
     assert.deepEqual(gateway.errors,[]);
     console.log('PASS: four bundled harnesses, attachments, temporary reopen, keyboard, narrow window, real Codex allow/deny, shared active mode, cancellation, restart, Qwen chat switch and invalidation.');

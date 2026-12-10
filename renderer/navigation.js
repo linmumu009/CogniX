@@ -177,7 +177,7 @@
     if (window.CognixPrivacy?.settings.historyEnabled === false) return window.CognixTemporary.open();
     const old = selected();
     const harness = options.harness || old?.harness || 'codex';
-    const choice = old?.harness === harness ? old : state.modelDefaults[harness];
+    const choice = modelRouteForHarness(old,harness);
     const created = createChat({...choice,harness,projectId:null,cwd:'',...options});
     if (options.draft) {
       created.draft = options.draft;

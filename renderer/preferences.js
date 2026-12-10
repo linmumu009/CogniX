@@ -46,6 +46,7 @@
     ['shell','#pref-windowsIntegration','Windows 入口','Windows integration','开始菜单 右键 start menu','system'],
     ['account','#preferencesUsage','账号、套餐与额度','Account, plan and limits','用量 配额 subscription usage quota'],
     ['providers','.connection-form input[type=password]','API 密钥','API key','凭证 鉴权 token credentials password'],
+    ['agents','#preference-approval-heading','CLI 默认批准方式','CLI approval defaults','按需批准 自动批准 审批 permission approval Codex Gemini Qwen Step'],
     ['agents','[data-operation=rollback]','CLI 版本回退','Roll back CLI version','恢复 降级 原版本 restore rollback downgrade'],
     ['data','#privacy-historyEnabled','保存聊天历史','Save chat history','隐私 临时聊天 privacy temporary chat'],
     ['data','#privacy-memoryEnabled','允许选用已保存的记忆','Use saved memories','隐私 个人记忆 项目记忆 privacy memory'],
@@ -546,7 +547,56 @@
         CognixAccountUsage.open({harness,providerId,chatId},{back:() => open('preferencesUsage')});
       });
       account.append(links);
-      group('agents',renderAgentManager);
+      const agents = group('agents',renderAgentManager);
+      const approvalDefaults = element('section','preference-approval-defaults');
+      const approvalHeading = translate(element('h4'),'CLI 默认批准方式','CLI approval defaults');
+      approvalHeading.id = 'preference-approval-heading';
+      approvalHeading.tabIndex = -1;
+      approvalDefaults.setAttribute('aria-labelledby',approvalHeading.id);
+      const approvalHint = translate(element('p','preference-scope'),
+        '用于普通聊天从输入框发送，可在每次发送前覆盖。',
+        'Applies to sends from the chat composer. Override it for an individual turn from the composer.');
+      approvalDefaults.append(approvalHeading,approvalHint);
+      agents.querySelector('.settings-page-body').before(approvalDefaults);
+      const approvalUpdates = [];
+      for (const agent of providers) {
+        const row = element('div','preference-row');
+        const label = element('label','',agent.name);
+        const select = element('select','preference-select');
+        select.id = 'pref-approval-'+agent.id;
+        label.htmlFor = select.id;
+        const hint = element('p','preference-scope');
+        hint.id = select.id+'-detail';
+        select.setAttribute('aria-describedby',hint.id);
+        select.onchange = () => saveSetting({approvalDefaults:{[agent.id]:select.value}});
+        row.append(label,select,hint);approvalDefaults.append(row);
+        let previousChoices;
+        approvalUpdates.push(() => {
+          const installed = availability.get(agent.id);
+          const modes = installed?.approval?.modes.text || [];
+          const saved = current.approvalDefaults?.[agent.id] || '';
+          const unavailable = saved && !modes.includes(saved);
+          const choices = [['',t('沿用通道默认','Use channel default')],...modes.map(mode => [mode,CognixApproval.modeLabel(mode)])];
+          if (unavailable) choices.push([saved,CognixApproval.modeLabel(saved)+' · '+t('当前不可用','Unavailable')]);
+          const signature = JSON.stringify(choices);
+          if (signature !== previousChoices) {
+            select.replaceChildren(...choices.map(([value,name]) => new Option(name,value)));
+            if (unavailable) select.lastElementChild.disabled = true;
+            previousChoices = signature;
+          }
+          select.value = saved;
+          select.disabled = !modes.length && !saved;
+          hint.textContent = unavailable ? t('当前通道无法使用此模式，可恢复默认或重新检测 CLI。',
+            'This mode is unavailable. Restore the default or detect the CLI again.') :
+            saved ? CognixApproval.modeDetail(saved) : modes.length ? '' :
+            installed || detectionError ? t('当前 CLI 未提供可选批准方式。','No approval modes are available for this CLI.') :
+            t('正在检测 CLI…','Detecting CLI…');
+          hint.hidden = !hint.textContent;
+        });
+      }
+      const updateApprovals = () => {for (const update of approvalUpdates) update();};
+      approvalDefaults.addEventListener('cognix:harness-catalog',updateApprovals);
+      updates.push(updateApprovals);
       if (api?.providers) group('providers',(slot,providerId) => renderProviderSettings(slot,{
         selectedId:providerId ?? route.selectedId ?? (selected()?.providerId || null),onUse:route.onUse,
       }));

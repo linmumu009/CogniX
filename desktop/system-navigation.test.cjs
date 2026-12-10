@@ -184,6 +184,19 @@ test('installed font families and numeric point sizes persist together',async t 
   assert.equal(restored.fontSize,14.5);
 });
 
+test('CLI approval defaults merge across windows and only accept supported modes',async t => {
+  const {nav,dir,electron} = await fixture(t);
+  assert.deepEqual(nav.settings().approvalDefaults,{});
+  await Promise.all([nav.configure({approvalDefaults:{codex:'ask'}}),nav.configure({approvalDefaults:{qwen:'auto-edit'}})]);
+  await assert.rejects(nav.configure({approvalDefaults:{codex:'',gemini:'guardian'}}));
+  assert.deepEqual(nav.settings().approvalDefaults,{codex:'ask',qwen:'auto-edit'});
+  await nav.configure({approvalDefaults:{codex:'',stepcode:'step-auto'}});
+  nav.dispose();
+  const restarted = new SystemNavigation({electron,dataDirectory:dir,onAction(){}});
+  t.after(() => restarted.dispose());
+  assert.deepEqual((await restarted.start()).approvalDefaults,{qwen:'auto-edit',stepcode:'step-auto'});
+});
+
 test('Windows Action Center toast carries a cold-start link to the same local chat',
   {skip:process.platform !== 'win32'},async t => {
     const {nav} = await fixture(t);

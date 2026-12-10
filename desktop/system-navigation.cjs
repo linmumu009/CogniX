@@ -5,6 +5,7 @@ const {pathToFileURL} = require('node:url');
 const {JsonFile} = require('./storage.cjs');
 const {WindowsEntries} = require('./windows-entries.cjs');
 const {fontName,installedFontFamilies} = require('./local-fonts.cjs');
+const {modes:approvalModes} = require('./approval-modes.cjs');
 
 const choices = {
   theme:['system','light','dark'],fontPreset:['modern','classic','serif','custom'],
@@ -22,8 +23,10 @@ function normalizeFontSize(value) {
   return typeof value === 'number' && value >= 8 && value <= 18 && Number.isInteger(value*2) ? value : undefined;
 }
 const fontZoom = size => (normalizeFontSize(size) ?? defaultFontSize) / defaultFontSize;
+const validApprovalDefault = (harness,mode) => Object.hasOwn(approvalModes,harness) &&
+  (mode === '' || approvalModes[harness].text.includes(mode));
 const defaults = {hotkey:'Ctrl+Alt+Space', tray:true, pet:false, notifications:true, windowsIntegration:false, firstConnectionConfigured:false,
-  fontSize:defaultFontSize,fontFamily:'',
+  fontSize:defaultFontSize,fontFamily:'',approvalDefaults:{},
   ...Object.fromEntries(Object.entries(choices).map(([key,values]) => [key,values[0]]))};
 const icon = path.join(__dirname,'assets','cognix-tray.png');
 const chatId = id => typeof id === 'string' && /^[A-Za-z0-9][A-Za-z0-9_.:-]{0,199}$/.test(id);
@@ -139,6 +142,8 @@ class SystemNavigation {
       }
       this.prefs.fontSize = normalizeFontSize(stored.fontSize) ?? defaults.fontSize;
       this.prefs.fontFamily = fontName(stored.fontFamily);
+      this.prefs.approvalDefaults = Object.fromEntries(Object.entries(stored.approvalDefaults || {})
+        .filter(([harness,mode]) => mode && validApprovalDefault(harness,mode)));
       for (const key of ['tray','pet','notifications','windowsIntegration','firstConnectionConfigured']) {
         if (typeof stored[key] === 'boolean') this.prefs[key] = stored[key];
       }
@@ -263,6 +268,14 @@ class SystemNavigation {
       else if (key === 'fontFamily' && fontName(value) &&
           (this.installedFonts ?? await this.fontFamilies()).includes(value)) next.fontFamily = value;
       else if (key === 'fontSize' && normalizeFontSize(value) !== undefined) next.fontSize = normalizeFontSize(value);
+      else if (key === 'approvalDefaults' && value && !Array.isArray(value) && typeof value === 'object') {
+        next.approvalDefaults = {...this.prefs.approvalDefaults};
+        for (const [harness,mode] of Object.entries(value)) {
+          if (!validApprovalDefault(harness,mode)) throw new Error('此智能体不支持所选批准方式。');
+          if (mode) next.approvalDefaults[harness] = mode;
+          else delete next.approvalDefaults[harness];
+        }
+      }
       else if (Object.hasOwn(choices,key) && choices[key].includes(value)) next[key] = value;
       else if (Object.hasOwn(defaults,key) && typeof defaults[key] === 'boolean' && typeof value === 'boolean') next[key] = value;
       else throw new Error('桌面设置无效。');

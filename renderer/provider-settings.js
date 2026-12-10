@@ -199,21 +199,27 @@ function connectionPicker(harness, initialId, initialModel, onChange, expectedRe
   source.append(optionFor('',uiText('沿用 CLI 配置')));
   const available = compatibleConnections(harness);
   for (const item of available) source.append(optionFor(item.id,item.name || item.id));
-  if (initialId && !available.some(item => item.id === initialId)) {
-    const missing = optionFor(initialId,uiText('连接不可用 · ')+initialId);
+  const initialMissing = initialId && !available.some(item => item.id === initialId);
+  if (initialMissing) {
+    const missing = optionFor(initialId,uiText('连接不可用 · ')+(chatConnection(initialId)?.name || initialId));
     missing.disabled = true; source.append(missing);
   }
   source.value = initialId || '';
   const model = element('select','modal-input');
   const modelField = providerField(uiText('连接中的模型'), model);
   const selection = () => ({providerId:source.value,model:source.value ? model.value : '',
-    providerRevision:available.find(row => row.id === source.value)?.revision || ''});
+    providerRevision:available.find(row => row.id === source.value)?.revision ||
+      (initialMissing && source.value === initialId ? expectedRevision : '') || ''});
   function update() {
     const row = available.find(item => item.id === source.value);
     const candidates = enabledModels(row);
     model.replaceChildren();
     modelField.hidden = !source.value;
+    model.disabled = !row;
     for (const m of candidates) model.append(optionFor(m.id,m.name && m.name !== m.id ? m.name+' · '+m.id : m.id));
+    if (!row && source.value === initialId && initialModel) {
+      model.append(optionFor(initialModel,connectionModelLabel(chatConnection(initialId),initialModel)));
+    }
     const current = source.value === initialId && row?.models.find(item => item.id === initialModel);
     const stale = source.value === initialId && row && (current?.enabled === false ||
       (expectedRevision && row.revision !== expectedRevision) || (initialModel && !current));

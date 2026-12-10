@@ -229,7 +229,7 @@ window.CognixApproval = (() => {
     return ['auto_edit','auto-edit'].includes(mode) ? 'edit' : mode;
   }
 
-  function sync(trigger,harness,policy,{run,mode,choices = [],apply,busy,scope,owner,invalid} = {}) {
+  function sync(trigger,harness,policy,{run,mode,choices = [],apply,busy,scope,owner,invalid,defaultMode,override} = {}) {
     trigger.hidden = !harness;
     if (!harness) {
       if (trigger.getAttribute('aria-expanded') === 'true') CognixSurfaces.dismiss();
@@ -245,26 +245,29 @@ window.CognixApproval = (() => {
       trigger.title = accessible;
       trigger.querySelector('span').textContent = label;
     }
-    const key = JSON.stringify([accessible,detail,mode,choices,busy,scope,invalid,run?.chatId,run?.replyId]);
+    const key = JSON.stringify([accessible,detail,mode,choices,busy,scope,invalid,defaultMode,override,run?.chatId,run?.replyId]);
     const previous = displayed.get(trigger);
     displayed.set(trigger,{key,apply,owner});
     if (previous?.key === key && previous?.owner === owner) return;
     if (trigger.getAttribute('aria-expanded') === 'true') CognixSurfaces.dismiss();
     trigger.onclick = () => {
       const entries = [];
-      const selectable = choices.length > 0 || invalid;
+      const selectable = choices.length > 0 || invalid || defaultMode;
       const heading = selectable ? uiText('仅下次发送','Next send only') : label;
       let note = selectable ? '' : detail;
       if (busy) note = uiText('本轮批准方式已锁定。','Approval mode is locked for this run.');
       else if (invalid || policy === 'media') note = invalid ? detail : uiText(...policies.media.slice(2));
       if (selectable) {
-        for (const value of ['',...choices]) {
-          const policyId = value ? policyKey(value,owner) : policy;
-          const [nameZh,nameEn,descriptionZh,descriptionEn] = value || policy === 'ask' ? policies[policyId] :
+        for (const value of ['',...(defaultMode ? ['channel'] : []),...choices]) {
+          const policyId = value === 'channel' ? policy : value ? policyKey(value,owner) : defaultMode ? policyKey(defaultMode) : policy;
+          const desktopDefault = value === '' && defaultMode;
+          const labeledPolicy = value !== 'channel' && (value || desktopDefault || policy === 'ask');
+          const [nameZh,nameEn,descriptionZh,descriptionEn] = labeledPolicy ? policies[policyId] :
             ['沿用当前通道','Use channel default'];
           entries.push({
-            label:uiText(nameZh,nameEn),description:descriptionZh && uiText(descriptionZh,descriptionEn),
-            icon:value || policy === 'ask' ? policyIcons[policyId] : 'settings',checked:!invalid && value === (mode || ''),
+            label:desktopDefault ? uiText('桌面默认：{mode}','Desktop default: {mode}',{mode:uiText(nameZh,nameEn)}) : uiText(nameZh,nameEn),
+            description:descriptionZh && uiText(descriptionZh,descriptionEn),
+            icon:labeledPolicy ? policyIcons[policyId] : 'settings',checked:!invalid && value === (override ?? mode ?? ''),
             action:() => {
               const current = displayed.get(trigger);
               if (current?.key === key && current.owner === owner) current.apply?.(value);
@@ -291,7 +294,10 @@ window.CognixApproval = (() => {
   function composerMode(chat,materials) {
     const {key,modes} = composerRoute(chat,materials);
     if (draftChoice && draftChoice.key !== key) draftChoice = undefined;
-    return {mode:draftChoice?.mode,invalid:Boolean(draftChoice && !modes.includes(draftChoice.mode))};
+    const defaultMode = window.CognixPreferences.current.approvalDefaults?.[chat.harness];
+    const override = draftChoice?.mode || '';
+    const mode = override === 'channel' ? undefined : override || defaultMode;
+    return {mode,defaultMode,override,invalid:Boolean(mode && !modes.includes(mode))};
   }
 
   function composer(chat,materials,running,reserved) {
@@ -306,10 +312,12 @@ window.CognixApproval = (() => {
     const recorded = runningMode === 'channel' || (runningMode && Object.hasOwn(policies,policyKey(runningMode)));
     const policy = reply && !recorded ? 'unrecorded' : policyFor(harness,installed,false,media);
     const pending = running ? {} : composerMode(chat,materials);
+    const selectable = !running && !reserved;
     sync($('composerApproval'),harness,policy,{
       run,scope:key,mode:running ? (recorded && runningMode !== 'channel' ? runningMode : undefined) : pending.mode,
       invalid:!reserved && pending.invalid,busy:Boolean(running || reserved),
-      choices:running || reserved ? [] : modes.filter(mode => mode !== 'ask'),
+      defaultMode:selectable ? pending.defaultMode : undefined,override:pending.override,
+      choices:selectable ? modes.filter(mode => mode !== 'ask') : [],
       apply(mode) {draftChoice = mode ? {key,mode} : undefined;syncSend();},
     });
   }
@@ -335,10 +343,12 @@ window.CognixApproval = (() => {
       apply(mode) {temporaryChoice = mode ? {session,key,mode} : undefined;refresh();},
     });
   }
-  function consumeComposer(chat,materials,mode) {
-    if (draftChoice?.mode === mode && draftChoice?.key === composerRoute(chat,materials).key) draftChoice = undefined;
+  function consumeComposer(chat,materials) {
+    if (draftChoice?.key === composerRoute(chat,materials).key) draftChoice = undefined;
   }
   function invalidMessage() {return uiText(policies.invalid[2],policies.invalid[3]);}
+  function modeLabel(mode) {return uiText(...policies[policyKey(mode)].slice(0,2));}
+  function modeDetail(mode) {return uiText(...policies[policyKey(mode)].slice(2));}
   return {composer,composerMode,consumeComposer,invalidMessage,requestTitle,requestDetail,sessionScope,approvalActions,decisionLabel,
-    temporary,temporaryMode,clearTemporary:() => {temporaryChoice = undefined;}};
+    modeLabel,modeDetail,temporary,temporaryMode,clearTemporary:() => {temporaryChoice = undefined;}};
 })();

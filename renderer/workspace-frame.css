@@ -29,7 +29,6 @@
     --action-fg: var(--composer-surface);
   }
   & #welcome {
-    --welcome-mark-ink: color-mix(in srgb, var(--paper) 46%, var(--muted));
   }
   & #homeDetails .suggestions button:not(:hover,:focus-visible) {background-color: transparent}
   & #homeDetails .suggestions i {color: inherit}

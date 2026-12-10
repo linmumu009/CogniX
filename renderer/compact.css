@@ -80,5 +80,4 @@ html[data-window-kind=mini] #threadBottom span {display: none}
 }
 @media (max-height: 285px) {
   html[data-window-kind=quick] #canvas.is-empty {justify-content: flex-start}
-  html[data-window-kind=quick] .welcome-mark {display: none}
 }

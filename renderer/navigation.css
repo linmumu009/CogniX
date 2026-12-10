@@ -32,8 +32,6 @@ html:is([data-window-kind=quick],[data-window-kind=mini]) .compose-area {padding
 html:is([data-window-kind=quick],[data-window-kind=mini]) #messages {padding:14px 0}
 html:is([data-window-kind=quick],[data-window-kind=mini]) .message {margin-bottom:13px}
 html:is([data-window-kind=quick],[data-window-kind=mini]) .welcome {margin:0 0 12px}
-html[data-window-kind=quick] .welcome-mark {width:34px;height:34px;border-radius:10px;margin-bottom:10px}
-html[data-window-kind=quick] .welcome-mark svg {width:24px;height:24px}
 html[data-window-kind=quick] h1 {font-size:23px}
 html[data-window-kind=mini] :is(.welcome,.message-actions) {display:none}
 html[data-window-kind=mini] #composer {border-radius:12px;padding:6px 8px}

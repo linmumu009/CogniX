@@ -120,17 +120,9 @@ body {overflow: hidden}
 }
 #layout.sidebar-mobile #sidebarShade {background: var(--work-backdrop)}
 #sidebar .brand {
-  gap: 9px;
-  padding: 3px 7px 13px;
-  font-size: var(--type-heading);
-  font-weight: 600;
-  letter-spacing: -.035em;
+  padding: 5px 7px 10px;
 }
-.welcome-mark {
-  border: 0;
-  background: transparent;
-  box-shadow: none;
-}
+#sidebar .brand-art-mark {width: 18px; height: 18px}
 #sidebar :is(.new-chat,.nav-action,.session-menu,#newChatPresets):active {background: var(--work-pressed)}
 .sidebar-actions {flex: none; padding: 2px}
 .new-chat-split {
@@ -249,14 +241,6 @@ svg.cognix-icon {width: var(--icon-size); height: var(--icon-size); flex: none}
   padding: 22px 0 9vh;
 }
 .welcome {margin: 0 0 19px}
-.welcome-mark {
-  width: 41px;
-  height: 41px;
-  margin: 0 auto 15px;
-  border-radius: 13px;
-  transform: none;
-}
-.welcome-mark svg {width: 26px; height: 26px; color: inherit; transform: none}
 .welcome h1 {font-size: clamp(24px, 2.8vw, 34px); line-height: 1.25; font-weight: 630}
 .welcome p {margin: 8px 0 0}
 .suggestions {margin-top: 12px; gap: 6px}

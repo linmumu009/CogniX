@@ -127,8 +127,8 @@ async function verify() {
     async function paints() {
       return page.evaluate(() => {
         const selectors = {canvas:'#canvas',side:'#sidebar',header:'#workspaceHeader',selected:'.session-row.selected',
-          composer:'#composer',context:'.compose-context',brand:'.brand-logo',
-          welcome:'.welcome-mark',bubble:'.message.user .bubble',send:'#send',
+          composer:'#composer',context:'.compose-context',brand:'#sidebar .brand-art-mark',
+          bubble:'.message.user .bubble',send:'#send',
           inlineCode:'.cx-md-inline',codeBlock:'.cx-md-codeblock',harness:'#currentMark',
           harnessMenu:'#modal[open] .harness-options',settings:'#modal[open] .desktop-preferences'};
         const result = {};
@@ -136,7 +136,7 @@ async function verify() {
           const node = document.querySelector(selector);
           if (!node) continue;
           const style = getComputedStyle(node);
-          result[id] = {bg:style.backgroundColor,fg:style.color,border:style.borderTopColor};
+          result[id] = {bg:style.backgroundColor,fg:style.color,border:style.borderTopColor,image:style.backgroundImage};
           if (id==='harnessMenu' || id==='settings') result[id].panel = getComputedStyle(node.closest('dialog')).backgroundColor;
           if (id==='selected') {
             result.marker = getComputedStyle(node,'::before').borderInlineStartColor;
@@ -269,7 +269,7 @@ async function verify() {
         const sample = results[mode];
         for (const name of ['canvas','side','header','selected','context','composer','welcome','bubble','send'])
           assert.ok(neutral(sample[name].bg),`${mode} ${name} should be neutral, got ${sample[name].bg}`);
-        assert.ok(!neutral(sample.enabled.bg) && !neutral(sample.brand.bg),`${mode} brand and ready Send retain their accents`);
+        assert.ok(!neutral(sample.enabled.bg) && sample.brand.image.includes('/brand/'),`${mode} brand and ready Send retain their accents`);
         assert.ok(neutral(sample.marker),`${mode} session marker should be neutral`);
         assert.notEqual(sample.side.bg,sample.selected.bg);
         assert.notEqual(sample.canvas.bg,sample.composer.bg);

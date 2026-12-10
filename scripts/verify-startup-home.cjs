@@ -111,12 +111,9 @@ async function verify() {
     if (compare) await resize(2048,1106);
     await expect(heading).toHaveText('今天想做点什么？');
     if (!baseline) {
-      const mark = page.locator('#welcome .welcome-mark');
-      await expect(mark).toBeVisible();
-      await expect(mark).toHaveCSS('background-color','rgba(0, 0, 0, 0)');
+      await expect(page.locator('#welcome .welcome-mark')).toHaveCount(0);
+      await expect(page.locator('#sidebar .brand-art-mark')).toHaveCSS('width','18px');
       await expect(heading).toHaveCSS('font-weight','500');
-      assert.deepEqual(await mark.locator('svg path').evaluateAll(nodes=>nodes.map(node=>node.getAttribute('d'))),
-        await page.locator('#sidebar .brand-logo svg').first().locator('path').evaluateAll(nodes=>nodes.map(node=>node.getAttribute('d'))));
     }
     await expect(page.locator('#homeSetup')).toBeVisible();
     await prompt.blur();
@@ -209,7 +206,7 @@ async function verify() {
         return b.width > 0 && b.height > 0 && b.left >= 0 && b.right <= innerWidth && b.top >= 0 && b.bottom <= innerHeight;
       }));
     assert.ok(fits,'welcome and send fit at 130% in a narrow window');
-    if (!baseline) await expect(page.locator('#welcome .welcome-mark')).toBeVisible();
+    if (!baseline) await expect(page.locator('#welcome .welcome-mark')).toHaveCount(0);
     await measureHome('chat-narrow');
     await shot('configured-dark-narrow');
 

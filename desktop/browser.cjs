@@ -4,7 +4,7 @@ const path = require('node:path');
 const {randomUUID} = require('node:crypto');
 const {pathToFileURL} = require('node:url');
 const {BrowserData,emptyData,pageReference,webURL} = require('./browser-data.cjs');
-const {brandIcon,defaultBrand} = require('./brand.cjs');
+const {brandIcon,defaultBrand,setWindowBrand} = require('./brand.cjs');
 
 const shellFile = path.join(__dirname,'browser-shell.html');
 const shellURL = pathToFileURL(shellFile).href;
@@ -49,10 +49,12 @@ class ResearchBrowser {
       }
       room.win.show(); room.win.focus(); this.publish(room); return;
     }
+    const icon = brandIcon(this.appearance.brandPreset,this.appearance.brandDark);
     const win = new this.e.BrowserWindow({title:'CogniX · '+(this.english()?'Browser':'网页浏览器'),
       width:1060,height:760,minWidth:660,minHeight:420,show:false,autoHideMenuBar:true,
-      icon:brandIcon(this.appearance.brandPreset,this.appearance.brandDark),
+      icon,
       webPreferences:{...locked,partition:'cognix-browser-chrome',preload:path.join(__dirname,'browser-preload.cjs')}});
+    setWindowBrand(win,icon,this.e.app);
     const shell = win.webContents, id = shell.id;
     const data = temporary ? new BrowserData() : this.data;
     const partition = temporary ? 'cognix-private-'+randomUUID() : normalPartition;
@@ -170,7 +172,7 @@ class ResearchBrowser {
     const iconChanged = icon !== brandIcon(previous.brandPreset,previous.brandDark);
     for (const room of this.rooms.values()) {
       if (room.win.isDestroyed()) continue;
-      if (iconChanged) room.win.setIcon(icon);
+      if (iconChanged) setWindowBrand(room.win,icon,this.e.app);
       if (previous.zoom!==next.zoom) room.win.webContents.setZoomFactor(next.zoom);
       this.publish(room);
     }

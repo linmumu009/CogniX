@@ -15,6 +15,7 @@ const root = fileURLToPath(new URL('../', import.meta.url));
 const build = path.join(root, 'build');
 const dist = path.join(root, 'dist');
 const {brandIcon} = createRequire(import.meta.url)('../desktop/brand.cjs');
+const developmentPrefix = 'CogniX-dev-';
 
 function run(file, args, options = {}) {
   const result = spawnSync(file, args, { stdio: 'inherit', cwd: root, ...options });
@@ -22,16 +23,36 @@ function run(file, args, options = {}) {
   if (result.status !== 0) throw new Error(`${path.basename(file)} exited with ${result.status ?? result.signal}`);
 }
 
-async function setExecutableIcon(filename) {
+async function writeCogniXExecutable(source,destination,iconData) {
   const {Data, NtExecutable, NtExecutableResource, Resource} = await import('resedit');
-  const exe = NtExecutable.from(await readFile(filename));
+  const exe = NtExecutable.from(await readFile(source));
   const resources = NtExecutableResource.from(exe);
   const [group,...otherGroups] = Resource.IconGroupEntry.fromEntries(resources.entries);
   if (!group || otherGroups.length) throw new Error('Unexpected icon groups in the Electron runtime.');
-  const icon = Data.IconFile.from(await readFile(brandIcon()));
+  const icon = Data.IconFile.from(iconData);
   Resource.IconGroupEntry.replaceIconsForResource(resources.entries,group.id,group.lang,icon.icons.map(item => item.data));
+  for (const version of Resource.VersionInfo.fromEntries(resources.entries)) {
+    for (const language of version.getAllLanguagesForStringValues()) version.setStringValues(language,{
+      FileDescription:'CogniX',ProductName:'CogniX',InternalName:'CogniX',OriginalFilename:'CogniX.exe',
+    });
+    version.outputToResourceEntries(resources.entries);
+  }
   resources.outputResource(exe);
-  await writeFile(filename,Buffer.from(exe.generate()));
+  await writeFile(destination,Buffer.from(exe.generate()));
+}
+
+async function developmentExecutable(runtime) {
+  const icon = await readFile(brandIcon());
+  const key = createHash('sha256').update(icon).digest('hex').slice(0,12);
+  const exe = path.join(runtime,developmentPrefix+key+'.exe');
+  if (existsSync(exe)) return exe;
+  const temp = exe+'.'+process.pid+'.tmp';
+  try {
+    await writeCogniXExecutable(path.join(runtime,'electron.exe'),temp,icon);
+    try {await rename(temp,exe);}
+    catch (error) {if (!existsSync(exe)) throw error;}
+  } finally {await rm(temp,{force:true});}
+  return exe;
 }
 
 async function acquireRuntime() {
@@ -80,7 +101,7 @@ async function packageApp(runtime, systemOnly, allowPartial) {
   const staging = await mkdtemp(path.join(dist, '.staging-'));
   const resources = path.join(staging, 'resources');
   const app = path.join(resources, 'app');
-  await cp(runtime, staging, { recursive: true });
+  await cp(runtime, staging, {recursive:true,filter:source => !path.basename(source).startsWith(developmentPrefix)});
   await mkdir(app, { recursive: true });
   for (const folder of ['renderer', 'desktop']) {
     await cp(path.join(root, folder), path.join(app, folder), { recursive: true, filter: f => !f.endsWith('.test.cjs') });
@@ -133,7 +154,8 @@ async function packageApp(runtime, systemOnly, allowPartial) {
   }, null, 2) + '\n');
   await rm(path.join(resources, 'default_app.asar'), { force: true });
   await rename(path.join(staging, 'electron.exe'), path.join(staging, 'CogniX.exe'));
-  await setExecutableIcon(path.join(staging, 'CogniX.exe'));
+  const exe = path.join(staging,'CogniX.exe');
+  await writeCogniXExecutable(exe,exe,await readFile(brandIcon()));
   if (existsSync(path.join(staging, 'electron_wer.dll'))) await rename(path.join(staging, 'electron_wer.dll'), path.join(staging, 'CogniX_wer.dll'));
   const release = `CogniX-${appInfo.version}-win-x64${systemOnly ? '-local' : bundled.length < expectedIds.length ? '-partial' : ''}`;
   let destination = path.join(dist, release);
@@ -149,7 +171,7 @@ try {
   const command = process.argv[2];
   if (!['start', 'package'].includes(command)) throw new Error('Usage: node scripts/windows.mjs start | package [--system-only]');
   const runtime = await acquireRuntime();
-  if (command === 'start') run(path.join(runtime, 'electron.exe'), [root]);
+  if (command === 'start') run(await developmentExecutable(runtime),[root,...process.argv.slice(3)]);
   else await packageApp(runtime, process.argv.includes('--system-only'), process.argv.includes('--available'));
 } catch (error) {
   console.error(error.message);

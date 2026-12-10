@@ -10,6 +10,7 @@ const load = createRequire(path.resolve(process.env.COGNIX_PLAYWRIGHT_ROOT || ro
 const {_electron} = load('playwright');
 const {expect} = load('playwright/test');
 const executable = process.env.COGNIX_REVIEW_EXE;
+const development = process.env.COGNIX_TEST_ELECTRON_EXE;
 const output = path.join(root,'build','qa-brand',executable ? 'portable' : 'source');
 
 async function imageLoads(locator,pathname) {
@@ -40,7 +41,7 @@ async function verify() {
   const errors = [];
   const watch = page => page.on('pageerror',error => errors.push(error.message));
   const launch = async () => {
-    app = await _electron.launch({executablePath:executable || path.join(root,'build','electron-45.6.0','electron.exe'),
+    app = await _electron.launch({executablePath:executable || development || path.join(root,'build','electron-45.6.0','electron.exe'),
       args:[...(executable ? [] : [root]),'--user-data-dir='+profile],timeout:45000});
     const page = await app.firstWindow();
     watch(page);
@@ -52,11 +53,12 @@ async function verify() {
       firstConnectionConfigured:true,theme:'light',language:'zh-CN',hotkey:'',tray:true,pet:false,notifications:false,motion:'reduced',
     }));
     const page = await launch();
-    const sidebar = target => target.locator('#sidebar .brand-art-lockup');
-    const welcome = page.locator('#welcome .brand-art-mark');
+    const sidebar = target => target.locator('#sidebar .brand-art-mark');
     await expect(page.locator('html')).toHaveAttribute('data-brand-preset','01');
-    await imageLoads(sidebar(page),'01/lockup-light.svg');
-    await imageLoads(welcome,'01/mark-light.svg');
+    await imageLoads(sidebar(page),'01/mark-light.svg');
+    await expect(sidebar(page)).toHaveCSS('width','18px');
+    await expect(page.locator('#layout .brand-art-lockup,#welcome .brand-art-mark')).toHaveCount(0);
+    await capture(app,page,'quiet-home.png');
     const peerOpening = app.waitForEvent('window');
     await page.evaluate(() => window.cognix.desktop.action({type:'window'}));
     const peer = await peerOpening;
@@ -69,7 +71,7 @@ async function verify() {
     await expect(browser.locator('#newPage h1')).toHaveText('新标签页');
     await app.evaluate(({BrowserWindow,Tray}) => {
       globalThis.brandChanges = [];
-      for (const [prototype,method] of [[BrowserWindow.prototype,'setIcon'],[Tray.prototype,'setImage']]) {
+      for (const [prototype,method] of [[BrowserWindow.prototype,'setIcon'],[BrowserWindow.prototype,'setAppDetails'],[Tray.prototype,'setImage']]) {
         const update = prototype[method];
         prototype[method] = function (icon) {
           const result = update.call(this,icon);
@@ -93,7 +95,7 @@ async function verify() {
         const icon = id === '00' ? 'app-icon.svg' : `app-icon-${theme}.svg`;
         await imageLoads(preview.locator('.brand-art-lockup'),`${id}/lockup-${theme}.svg`);
         await imageLoads(preview.locator('.brand-art-icon'),`${id}/${icon}`);
-        await imageLoads(sidebar(peer),`${id}/lockup-${theme}.svg`);
+        await imageLoads(sidebar(peer),`${id}/${mark}`);
         await imageLoads(browser.locator('#brand .brand-art-mark'),`${id}/${mark}`);
         if (id === '02' && theme === 'dark') await capture(app,page,'02-mono-dark.png');
       }
@@ -103,10 +105,13 @@ async function verify() {
       assert.ok(changes.some(item => item.method === method && /brand[\\/]03[\\/]app-icon-dark\.ico$/.test(item.icon)),method);
       assert.ok(changes.some(item => item.method === method && /brand[\\/]00[\\/]app-icon\.ico$/.test(item.icon)),method);
     }
+    const details = changes.find(item => item.method === 'setAppDetails' && /brand[\\/]03[\\/]app-icon-dark\.ico$/.test(item.icon.appIconPath))?.icon;
+    assert.equal(details?.appId,'CogniX.Desktop');
+    assert.equal(details?.relaunchDisplayName,'CogniX');
+    assert.ok(details.relaunchCommand.includes('--user-data-dir='+profile));
     await app.close();app = null;
     const restarted = await launch();
-    await imageLoads(sidebar(restarted),'03/lockup-light.svg');
-    await imageLoads(restarted.locator('#welcome .brand-art-mark'),'03/mark-light.svg');
+    await imageLoads(sidebar(restarted),'03/mark-light.svg');
     await restarted.keyboard.press('Control+,');
     await expect(restarted.getByLabel('品牌标识',{exact:true})).toHaveValue('03');
     assert.deepEqual(errors,[]);

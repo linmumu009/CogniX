@@ -27,7 +27,7 @@ const {SharedConversations} = require('./shared-conversations.cjs');
 const {isCoreCommand,dispatchCore,coreEvent} = require('../build/shared/desktop-ipc.js');
 const {StepInputs} = require('./step-inputs.cjs');
 const {SystemNavigation,parseLaunchArgs,parseDeepLink,fontZoom} = require('./system-navigation.cjs');
-const {brandIcon,isDarkTheme} = require('./brand.cjs');
+const {brandIcon,isDarkTheme,appId,setWindowBrand} = require('./brand.cjs');
 const {WorkspaceReviews} = require('./workspace-review.cjs');
 const {WorkspaceTerminals} = require('./workspace-terminal.cjs');
 const {runFileAction} = require('./workspace-files.cjs');
@@ -189,7 +189,7 @@ function updateCaption(entry,settings) {
   const dark = isDarkTheme(settings,electron.nativeTheme);
   const icon = brandIcon(settings.brandPreset,dark);
   if (entry.brandIcon !== icon) {
-    entry.win.setIcon(icon);
+    setWindowBrand(entry.win,icon,app);
     entry.brandIcon = icon;
   }
   const contrast = settings.contrast === 'high' ||
@@ -973,7 +973,7 @@ const launchArgs = process.argv.slice(1);
 if (!app.requestSingleInstanceLock({launchArgs})) {
   app.quit();
 } else {
-  if (process.platform === 'win32') app.setAppUserModelId('CogniX.Desktop');
+  if (process.platform === 'win32') app.setAppUserModelId(appId);
   app.on('second-instance', (_event, argv, _directory, data) => {
     const args=Array.isArray(data?.launchArgs) ? data.launchArgs : argv;
     const action=parseLaunchArgs(args);

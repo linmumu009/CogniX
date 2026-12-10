@@ -4,6 +4,7 @@ const path = require('node:path');
 
 const defaultBrand = '01';
 const brandPresets = [defaultBrand,'00','02','03'];
+const appId = 'CogniX.Desktop';
 
 function brandIcon(preset = defaultBrand,dark = true) {
   const id = brandPresets.includes(preset) ? preset : defaultBrand;
@@ -15,4 +16,17 @@ function isDarkTheme(settings,nativeTheme) {
   return settings.theme === 'system' ? Boolean(nativeTheme?.shouldUseDarkColors) : settings.theme === 'dark';
 }
 
-module.exports = {defaultBrand,brandPresets,brandIcon,isDarkTheme};
+function setWindowBrand(win,icon,app) {
+  win.setIcon(icon);
+  if (process.platform !== 'win32') return;
+  const profile = app.commandLine.getSwitchValue('user-data-dir');
+  const args = [process.execPath];
+  if (process.defaultApp) args.push(app.getAppPath());
+  if (profile) args.push('--user-data-dir='+path.resolve(profile));
+  args.push('--cognix-start');
+  // Quote each argument independently for Windows, including trailing backslashes.
+  const relaunchCommand = args.map(arg => '"'+arg.replace(/(\\*)"/g,'$1$1\\"').replace(/\\+$/g,'$&$&')+'"').join(' ');
+  win.setAppDetails({appId,appIconPath:icon,appIconIndex:0,relaunchCommand,relaunchDisplayName:'CogniX'});
+}
+
+module.exports = {defaultBrand,brandPresets,brandIcon,isDarkTheme,appId,setWindowBrand};

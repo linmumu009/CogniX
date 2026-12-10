@@ -285,9 +285,10 @@
     const open = button('','session-open',() => openChat(chat.id,{reveal:false,focusSidebar:true}));
     const copy = element('span','session-copy');
     copy.append(element('span','session-title',title));
-    if (!projectChild && (chat.archived || chat.pinned)) open.append(CognixIcon(chat.archived ? 'archive' : 'pin'));
-    if (continued) open.append(chatContinuationIcon());
     open.append(copy);
+    if (!projectChild && chat.archived) open.append(CognixIcon('archive'));
+    else if (chat.pinned) open.append(CognixIcon('pin'));
+    if (continued) open.append(chatContinuationIcon());
     const labels = continued ? [chatContinuationLabel()] : [];
     const running = CognixConversationTurn.activeReply(chat);
     const head = running || chat.messages.findLast(m => m.id === chat.headId && m.role === 'assistant');
@@ -301,10 +302,7 @@
       labels.push(label);
     }
     if (canRestore) labels.push(uiText('可取回草稿','Draft available'));
-    if (chat.pinned) {
-      if (projectChild) open.append(CognixIcon('pin'));
-      labels.push(uiText('已置顶'));
-    }
+    if (chat.pinned) labels.push(uiText('已置顶'));
     if (!running && chat.unread) {row.classList.add('unread'); labels.push(uiText('未读'));}
     if (chat.group) {
       copy.append(element('small','session-group',chat.group));

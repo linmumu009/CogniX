@@ -58,12 +58,15 @@
 #sidebar .brand {flex:none}
 #sidebar .sidebar-footer {flex:none}
 #sidebar #sessions {
+  --history-row-inset:8px;
+  --history-icon-gap:8px;
+  --history-project-indent:calc(var(--icon-size) + var(--history-icon-gap));
   flex:1 1 0;
   min-height:62px;
   padding:3px;
   scrollbar-gutter:stable;
 }
-#sidebar .history-placeholder {margin:4px 0 6px; padding-inline:24px 8px; line-height:18px}
+#sidebar .history-placeholder {margin:4px 0 6px; padding-inline:var(--history-row-inset); line-height:18px}
 #sidebar .history-group + .history-group {margin-top:10px}
 #sidebar .history-project + .history-project {margin-top:1px}
 #sidebar .sidebar-tools {
@@ -100,7 +103,7 @@
   flex:1;
   min-width:0;
   min-height:30px;
-  padding-inline:8px;
+  padding-inline:var(--history-row-inset);
   color:var(--muted);
 }
 .history-group > .history-section-heading .history-disclosure-label {order:-1; flex:0 1 auto}
@@ -117,10 +120,6 @@
 }
 .history-add-project:hover {background:var(--work-hover); color:var(--side-text)}
 .history-add-project:active {background:var(--work-pressed)}
-.history-project > .history-section-body {
-  margin-inline-start:48px;
-}
-.history-project .history-disclosure {min-width:0}
 #sidebar .project-history-menu {opacity:1}
 .project-history-new {
   display:grid;
@@ -132,11 +131,20 @@
   color:var(--muted);
 }
 .project-history-new:is(:hover,:focus-visible) {background:var(--work-hover); color:var(--side-text)}
-.history-project .history-disclosure {font-size:var(--type-control); font-weight:400; min-height:30px}
+.history-project .history-disclosure {
+  min-width:0;
+  min-height:30px;
+  padding-inline-start:var(--history-row-inset);
+  gap:var(--history-icon-gap);
+  font-size:var(--type-control);
+  font-weight:400;
+}
+.history-project .history-disclosure > svg {flex:none}
+.history-project .history-disclosure > .history-chevron {order:1}
 .history-project .history-project-current {font-weight:500}
 .history-more {
   min-height:28px;
-  padding-inline:8px;
+  padding-inline:var(--history-row-inset);
   border-radius:var(--control-radius);
   color:var(--side-text);
   font-size:12px;
@@ -155,11 +163,17 @@
 #sidebar .session-row {position:relative; min-height:30px; margin-block:1px}
 #sidebar .session-open {
   align-items:flex-start;
-  padding:6px 6px 6px 8px;
+  padding-block:6px;
+  padding-inline:var(--history-row-inset) 6px;
   min-height:30px;
   gap:8px;
   font-size:var(--type-control);
   line-height:18px;
+}
+/* Keep the full row width while aligning nested labels with the folder name. */
+#sidebar .history-project > .history-section-body > :is(.history-more,.history-placeholder),
+#sidebar .history-project > .history-section-body > .session-row > .session-open {
+  padding-inline-start:calc(var(--history-row-inset) + var(--history-project-indent));
 }
 #sidebar .session-open svg {margin-block-start:1px}
 #sidebar .session-open[aria-current=page] {font-weight:500}

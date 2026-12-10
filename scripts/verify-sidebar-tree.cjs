@@ -10,9 +10,11 @@ const testRequire = createRequire(path.resolve(process.env.COGNIX_PLAYWRIGHT_ROO
 const {_electron} = testRequire('playwright');
 const {expect} = testRequire('playwright/test');
 const visual09 = process.argv.includes('--visual-09');
-const capture = visual09 || process.argv.includes('--screenshots');
+const alignmentBefore = process.argv.includes('--alignment-before');
+const alignment = alignmentBefore || process.argv.includes('--alignment');
+const capture = visual09 || alignment || process.argv.includes('--screenshots');
 const toolbarBaseline = process.argv.includes('--toolbar-baseline');
-const output = path.join(root,'build',visual09 ? 'qa-main-visual-09' :
+const output = path.join(root,'build',alignment ? 'qa-sidebar-alignment' : visual09 ? 'qa-main-visual-09' :
   toolbarBaseline || process.argv.includes('--toolbar') ? 'qa-sidebar-toolbar' : 'visual-v03');
 const longProject = '区域工作区 · 查阅湖畔沿线的指南、交通信息与无障碍路线材料';
 const longChat = '未读的会议笔记 · 复核湖畔沿线无障碍交通指引以及第三季度发布的后续补充材料';
@@ -49,7 +51,7 @@ async function verify() {
   async function launch() {
     const exe = process.env.COGNIX_REVIEW_EXE;
     app = await _electron.launch({executablePath:exe || path.join(root,'build/electron-45.6.0/electron.exe'),
-      args:[...(exe ? [] : [root]),'--user-data-dir='+profile,...(visual09 ? ['--force-device-scale-factor=1'] : [])],timeout:30000});
+      args:[...(exe ? [] : [root]),'--user-data-dir='+profile,...(visual09 || alignment ? ['--force-device-scale-factor=1'] : [])],timeout:30000});
     page = await app.firstWindow();
     page.on('pageerror',error => errors.push(error.message));
     await expect(page.locator(toolbarBaseline ? '#historyFilter' : '#historySettings')).toBeVisible();
@@ -187,6 +189,55 @@ async function verify() {
     console.log('PASS: cleaner sidebar, fading full titles, unread and running states, More, and mouse, keyboard and touch in Windows Electron.');
   }
 
+  async function verifyAlignment(projectId) {
+    const project = header('project:'+projectId);
+    await project.press('ArrowRight');
+    await opener('project-1').click();
+    const title = id => opener(id).locator('.session-title');
+    const label = disclosure => disclosure.locator('.history-disclosure-label');
+    const continuation = opener('continued').locator('.continuation-icon');
+    async function position(locator,edge = 'left') {
+      return locator.evaluate((node,edge) => node.getBoundingClientRect()[edge],edge);
+    }
+    async function checkColumns() {
+      if (alignmentBefore) return;
+      const left = await position(label(header('recent')));
+      assert.equal(await position(project.locator('svg:not(.history-chevron)').first()),left);
+      for (const id of ['focused','continued','unread','drag','pinned']) {
+        assert.equal(await position(title(id)),left,id+' shares the top-level text column');
+      }
+      const nested = await position(label(project));
+      assert.ok(nested > left);
+      assert.equal(await position(title('project-1')),nested);
+      assert.equal(await position(title('project-2')),nested);
+      const more = page.locator('.history-more[data-history-key="project:'+projectId+':more"]');
+      assert.equal(await more.evaluate(node => node.getBoundingClientRect().left+parseFloat(getComputedStyle(node).paddingInlineStart)),nested);
+      assert.equal(await position(row('project-1')),await position(project));
+      assert.ok(await position(title('continued'),'right') <= await position(continuation));
+      assert.ok(await position(title('unread'),'right') <= await position(row('unread').locator('.session-indicator')));
+      await expect(opener('continued')).toHaveAccessibleDescription(/由原对话续聊/);
+    }
+    const prefix = alignmentBefore ? 'before' : 'after';
+    await page.locator('.history-heading').hover();
+    await checkColumns();
+    await shot(app,page,prefix+'-light');
+    await page.evaluate(() => window.cognix.desktop.update({theme:'dark'}));
+    await expect(page.locator('html')).toHaveAttribute('data-color-theme','dark');
+    await project.hover();
+    await checkColumns();
+    await shot(app,page,prefix+'-dark');
+    await native(app,page,win => win.setMinimumSize(420,500));
+    await resize(490,720);
+    await expect(page.locator('#sidebar')).toBeHidden();
+    await page.locator('#toggleSidebar').click();
+    await expect(page.locator('#sidebar')).toBeVisible();
+    await checkColumns();
+    await shot(app,page,prefix+'-narrow');
+    assert.deepEqual(errors,[]);
+    console.log(alignmentBefore ? 'Captured the original sidebar in light, dark and narrow windows.' :
+      'PASS: sidebar columns and trailing chat badges in light, dark and narrow windows.');
+  }
+
   try {
     await fs.writeFile(path.join(profile,'desktop-navigation.json'),
       JSON.stringify({hotkey:'',language:'zh-CN',theme:'light',motion:'reduced',tray:false,pet:false,notifications:false}));
@@ -195,17 +246,23 @@ async function verify() {
       let catalog;
       for (const name of names) catalog = await window.cognix.projectsChange({type:'create',name});
       return names.map(name => catalog.projects.find(project => project.name === name).id);
-    },[longProject,'备选项目']);
+    },[alignment ? '桌面体验' : longProject,'备选项目']);
     await app.close(); app=null;
     const samples = [chat('focused','日程梳理',60),chat('unread',visual09 ? longChat : '未读的会议笔记',50,{unread:true}),
       chat('drag','待整理的资料',40,{draft:'仅保留原草稿'}),chat('pinned','置顶的旅程清单',15,{pinned:true}),
       chat('other-project','项目中的已存对话',10,{projectId:second})];
     for (let i=1;i<=24;i++) samples.push(chat('project-'+i,'湖畔材料 '+String(i).padStart(2,'0'),40-i,{projectId:first}));
+    if (alignment) {
+      const continued = chat('continued','续聊 · 日程梳理',55);
+      continued.messages[0].inherited = true;
+      samples.push(continued);
+    }
     await fs.writeFile(path.join(profile,'conversations.json'),
       JSON.stringify({version:2,selected:'focused',chats:samples}));
     await launch();
     await resize(1240,880);
     await expect(current()).toHaveText('日程梳理');
+    if (alignment) {await verifyAlignment(first);return;}
     if (visual09) {await verifyVisual09();return;}
     const prefix = toolbarBaseline ? 'before' : 'after';
     if (toolbarBaseline || process.argv.includes('--toolbar')) {
@@ -320,7 +377,8 @@ async function verify() {
     await expect(project).toHaveAttribute('aria-expanded','true');
     await expect(project).toBeFocused();
     await expect(row('project-1')).toBeVisible();
-    assert.ok((await row('project-1').boundingBox()).x > (await project.boundingBox()).x);
+    assert.equal((await opener('project-1').locator('.session-title').boundingBox()).x,
+      (await project.locator('.history-disclosure-label').boundingBox()).x);
     await opener('project-1').click();
     await expect(current()).toHaveText('湖畔材料 01');
     await project.focus();

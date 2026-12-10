@@ -4,10 +4,11 @@ const fs = require('node:fs/promises');
 const path = require('node:path');
 const {createHash} = require('node:crypto');
 const {execFile} = require('node:child_process');
+const {brandIcon} = require('./brand.cjs');
 const exec = require('node:util').promisify(execFile);
 const appId = 'CogniX.Desktop';
 const toastClsid = '{34345735-3F9C-4D27-A003-35C24F72385B}';
-const iconFile = path.join(__dirname,'assets','cognix.ico');
+const iconFile = brandIcon();
 
 class WindowsEntries {
   constructor({shell, executable, dataDirectory, programs, profileDirectory='', registryRoot='Software\\Classes'}) {

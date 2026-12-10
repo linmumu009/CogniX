@@ -3,18 +3,19 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'">
   <meta name="color-scheme" content="light dark">
   <title>CogniX · 网页浏览器</title>
   <link rel="stylesheet" href="../renderer/typography.css">
   <link rel="stylesheet" href="browser-shell.css">
+  <link rel="stylesheet" href="../renderer/brand.css">
   <script defer src="../renderer/icons.js"></script>
   <script defer src="browser-shell.js"></script>
 </head>
 <body>
   <header id="chrome">
     <div class="strip">
-      <span id="brand"><i data-icon="brand"></i><span lang="en">CogniX</span></span>
+      <span id="brand"><i class="brand-art-mark" aria-hidden="true"></i><span lang="en">CogniX</span></span>
       <nav id="tabs" aria-label="浏览器标签" data-label="Browser tabs"></nav>
       <button type="button" id="newTab" class="icon-control" title="新标签" data-title="New tab"><i data-icon="plus"></i></button>
       <span id="private" hidden><i data-icon="incognito"></i><span data-en="Temporary">临时</span></span>

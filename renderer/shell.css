@@ -126,15 +126,11 @@ body {overflow: hidden}
   font-weight: 600;
   letter-spacing: -.035em;
 }
-.brand-x {color: inherit}
-.brand-logo, .welcome-mark {
-  border: 1px solid color-mix(in srgb, var(--work-brand-ink) 22%, var(--work-brand-bg));
-  background: var(--work-brand-bg);
-  color: var(--work-brand-ink);
+.welcome-mark {
+  border: 0;
+  background: transparent;
   box-shadow: none;
 }
-.brand-logo {width: 27px; height: 27px; border-radius: 8px}
-.brand-logo svg {width: 18px; height: 18px; transform: none}
 #sidebar :is(.new-chat,.nav-action,.session-menu,#newChatPresets):active {background: var(--work-pressed)}
 .sidebar-actions {flex: none; padding: 2px}
 .new-chat-split {

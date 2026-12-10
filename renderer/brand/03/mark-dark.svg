@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="1024" height="1024" fill="none" role="img" aria-label="CogniX">
+  <defs>
+    <linearGradient id="original_md_m" gradientUnits="userSpaceOnUse" x1="83" y1="155" x2="550" y2="466">
+      <stop offset="0%" stop-color="#38BDF8"/>
+      <stop offset="52%" stop-color="#6366F1"/>
+      <stop offset="100%" stop-color="#8B5CF6"/>
+    </linearGradient>
+    <linearGradient id="original_md_w" gradientUnits="userSpaceOnUse" x1="395" y1="335" x2="545" y2="162">
+      <stop offset="0%" stop-color="#818CF8"/>
+      <stop offset="100%" stop-color="#7C3AED"/>
+    </linearGradient>
+    <linearGradient id="original_md_shade" gradientUnits="userSpaceOnUse" x1="365" y1="310" x2="328" y2="368">
+      <stop offset="0%" stop-color="#1E1B4B" stop-opacity="0.32"/>
+      <stop offset="100%" stop-color="#1E1B4B" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+  <g transform="translate(-60.5 -54.5)">
+    <path d="M470 162 H550 L440 311 L400 363 L359 311 Z" fill="url(#original_md_w)"/>
+    <path d="M399 263 C353 197 307 155 246 155 C156 155 83 224 83 309 C83 396 151 466 239 466 C310 466 360 419 400 363 L359 311 C326 354 293 402 241 402 C190 402 151 363 151 310 C151 260 190 222 240 222 C270 222 296 235 320 263 Z" fill="url(#original_md_m)"/>
+    <path d="M359 311 L400 363 C383 387 362 408 340 424 L310 385 C329 366 345 337 359 311 Z" fill="url(#original_md_shade)"/>
+    <path d="M320 263 H399 L550 461 H471 Z" fill="url(#original_md_m)"/>
+  </g>
+</svg>

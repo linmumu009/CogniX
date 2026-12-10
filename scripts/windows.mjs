@@ -5,6 +5,7 @@ import { cp, mkdir, mkdtemp, readFile, rename, rm, writeFile } from 'node:fs/pro
 import path from 'node:path';
 import { pipeline } from 'node:stream/promises';
 import { fileURLToPath } from 'node:url';
+import { createRequire } from 'node:module';
 
 // Digest shown alongside the official v45.6.0 release asset on GitHub.
 const electronVersion = '45.6.0';
@@ -13,11 +14,24 @@ const archiveName = `electron-v${electronVersion}-win32-x64.zip`;
 const root = fileURLToPath(new URL('../', import.meta.url));
 const build = path.join(root, 'build');
 const dist = path.join(root, 'dist');
+const {brandIcon} = createRequire(import.meta.url)('../desktop/brand.cjs');
 
 function run(file, args, options = {}) {
   const result = spawnSync(file, args, { stdio: 'inherit', cwd: root, ...options });
   if (result.error) throw result.error;
   if (result.status !== 0) throw new Error(`${path.basename(file)} exited with ${result.status ?? result.signal}`);
+}
+
+async function setExecutableIcon(filename) {
+  const {Data, NtExecutable, NtExecutableResource, Resource} = await import('resedit');
+  const exe = NtExecutable.from(await readFile(filename));
+  const resources = NtExecutableResource.from(exe);
+  const [group,...otherGroups] = Resource.IconGroupEntry.fromEntries(resources.entries);
+  if (!group || otherGroups.length) throw new Error('Unexpected icon groups in the Electron runtime.');
+  const icon = Data.IconFile.from(await readFile(brandIcon()));
+  Resource.IconGroupEntry.replaceIconsForResource(resources.entries,group.id,group.lang,icon.icons.map(item => item.data));
+  resources.outputResource(exe);
+  await writeFile(filename,Buffer.from(exe.generate()));
 }
 
 async function acquireRuntime() {
@@ -119,6 +133,7 @@ async function packageApp(runtime, systemOnly, allowPartial) {
   }, null, 2) + '\n');
   await rm(path.join(resources, 'default_app.asar'), { force: true });
   await rename(path.join(staging, 'electron.exe'), path.join(staging, 'CogniX.exe'));
+  await setExecutableIcon(path.join(staging, 'CogniX.exe'));
   if (existsSync(path.join(staging, 'electron_wer.dll'))) await rename(path.join(staging, 'electron_wer.dll'), path.join(staging, 'CogniX_wer.dll'));
   const release = `CogniX-${appInfo.version}-win-x64${systemOnly ? '-local' : bundled.length < expectedIds.length ? '-partial' : ''}`;
   let destination = path.join(dist, release);

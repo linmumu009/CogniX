@@ -6,9 +6,11 @@ const {JsonFile} = require('./storage.cjs');
 const {WindowsEntries} = require('./windows-entries.cjs');
 const {fontName,installedFontFamilies} = require('./local-fonts.cjs');
 const {modes:approvalModes} = require('./approval-modes.cjs');
+const {brandPresets,brandIcon,isDarkTheme} = require('./brand.cjs');
 
 const choices = {
   theme:['system','light','dark'],fontPreset:['modern','classic','serif','custom'],
+  brandPreset:brandPresets,
   contrast:['system','standard','high'],motion:['system','full','reduced'],
   language:['zh-CN','en','system'],sendKey:['enter','ctrl-enter'],notificationLevel:['all','attention'],
 };
@@ -28,7 +30,6 @@ const validApprovalDefault = (harness,mode) => Object.hasOwn(approvalModes,harne
 const defaults = {hotkey:'Ctrl+Alt+Space', tray:true, pet:false, notifications:true, windowsIntegration:false, firstConnectionConfigured:false,
   fontSize:defaultFontSize,fontFamily:'',approvalDefaults:{},
   ...Object.fromEntries(Object.entries(choices).map(([key,values]) => [key,values[0]]))};
-const icon = path.join(__dirname,'assets','cognix-tray.png');
 const chatId = id => typeof id === 'string' && /^[A-Za-z0-9][A-Za-z0-9_.:-]{0,199}$/.test(id);
 
 function parseDeepLink(raw) {
@@ -169,6 +170,7 @@ class SystemNavigation {
   enableTray() {
     if (this.tray) return;
     const {Tray,Menu} = this.e;
+    const icon = this.currentBrandIcon();
     const tray = new Tray(icon);
     try {
       tray.setToolTip('CogniX');
@@ -179,8 +181,18 @@ class SystemNavigation {
         this.advanceBalloon();
       });
       tray.on('balloon-closed',() => this.advanceBalloon());
-      this.tray = tray; this.trayError = '';
+      this.tray = tray; this.trayIcon = icon; this.trayError = '';
     } catch (error) {tray.destroy(); throw error;}
+  }
+  currentBrandIcon() {
+    return brandIcon(this.prefs.brandPreset,isDarkTheme(this.prefs,this.e.nativeTheme));
+  }
+  syncTrayIcon() {
+    if (!this.tray) return;
+    const icon = this.currentBrandIcon();
+    if (icon === this.trayIcon) return;
+    this.tray.setImage(icon);
+    this.trayIcon = icon;
   }
   trayMenu(Menu) {
     const en = this.english();
@@ -336,7 +348,7 @@ class SystemNavigation {
     if (process.platform === 'win32' && !this.prefs.windowsIntegration && this.tray) return balloon();
     const {Notification} = this.e;
     if (!Notification.isSupported()) return balloon();
-    const options = {title:'CogniX · '+heading,body:label,icon,silent:true};
+    const options = {title:'CogniX · '+heading,body:label,icon:this.currentBrandIcon(),silent:true};
     if (process.platform === 'win32' && this.prefs.windowsIntegration) {
       const url = 'cognix://chat/'+encodeURIComponent(id);
       options.toastXml = '<toast activationType="protocol" launch="'+url+'">'+

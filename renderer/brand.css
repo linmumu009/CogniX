@@ -1,0 +1,60 @@
+:root {
+  --brand-lockup-light: url('./brand/01/lockup-light.svg');
+  --brand-lockup-dark: url('./brand/01/lockup-dark.svg');
+  --brand-mark-light: url('./brand/01/mark-light.svg');
+  --brand-mark-dark: url('./brand/01/mark-dark.svg');
+  --brand-app-icon-light: url('./brand/01/app-icon-light.svg');
+  --brand-app-icon-dark: url('./brand/01/app-icon-dark.svg');
+}
+:root[data-brand-preset='00'] {
+  --brand-lockup-light: url('./brand/00/lockup-light.svg');
+  --brand-lockup-dark: url('./brand/00/lockup-dark.svg');
+  --brand-mark-light: url('./brand/00/mark.svg');
+  --brand-mark-dark: url('./brand/00/mark.svg');
+  --brand-app-icon-light: url('./brand/00/app-icon.svg');
+  --brand-app-icon-dark: url('./brand/00/app-icon.svg');
+}
+:root[data-brand-preset='02'] {
+  --brand-lockup-light: url('./brand/02/lockup-light.svg');
+  --brand-lockup-dark: url('./brand/02/lockup-dark.svg');
+  --brand-mark-light: url('./brand/02/mark-light.svg');
+  --brand-mark-dark: url('./brand/02/mark-dark.svg');
+  --brand-app-icon-light: url('./brand/02/app-icon-light.svg');
+  --brand-app-icon-dark: url('./brand/02/app-icon-dark.svg');
+}
+:root[data-brand-preset='03'] {
+  --brand-lockup-light: url('./brand/03/lockup-light.svg');
+  --brand-lockup-dark: url('./brand/03/lockup-dark.svg');
+  --brand-mark-light: url('./brand/03/mark-light.svg');
+  --brand-mark-dark: url('./brand/03/mark-dark.svg');
+  --brand-app-icon-light: url('./brand/03/app-icon-light.svg');
+  --brand-app-icon-dark: url('./brand/03/app-icon-dark.svg');
+}
+:root {
+  --brand-lockup: var(--brand-lockup-light);
+  --brand-mark: var(--brand-mark-light);
+  --brand-app-icon: var(--brand-app-icon-light);
+}
+:root[data-color-theme='dark'] {
+  --brand-lockup: var(--brand-lockup-dark);
+  --brand-mark: var(--brand-mark-dark);
+  --brand-app-icon: var(--brand-app-icon-dark);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-color-theme]) {
+    --brand-lockup: var(--brand-lockup-dark);
+    --brand-mark: var(--brand-mark-dark);
+    --brand-app-icon: var(--brand-app-icon-dark);
+  }
+}
+:is(.brand-art-lockup,.brand-art-mark,.brand-art-icon) {
+  display: block;
+  flex: none;
+  background-position: center;
+  background-repeat: no-repeat;
+  background-size: contain;
+  forced-color-adjust: none;
+}
+.brand-art-lockup {background-image:var(--brand-lockup);width:118px;height:27px}
+.brand-art-mark {background-image:var(--brand-mark);width:28px;height:28px}
+.brand-art-icon {background-image:var(--brand-app-icon);width:30px;height:30px}

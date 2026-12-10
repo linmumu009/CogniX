@@ -108,6 +108,10 @@
 .preference-row {display:grid;grid-template-columns:minmax(72px,1fr) minmax(0,1.2fr);align-items:center;gap:12px;padding:8px 0;border-bottom:1px solid var(--line)}
 .preference-row label {font-weight:550}
 .preference-select {font:inherit;min-width:0;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:6px 8px}
+.preference-brand-preview {
+  display:flex;align-items:center;gap:14px;margin:10px 0 4px;padding:10px 12px;
+  border:1px solid var(--line);border-radius:var(--control-radius);background:var(--work-quiet);
+}
 .preference-typography {margin-block:14px 6px}
 .preference-typography h4 {margin:0;font-size:1rem;font-weight:650}
 .preference-approval-defaults {margin:12px 0 20px}

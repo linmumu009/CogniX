@@ -197,6 +197,19 @@ test('CLI approval defaults merge across windows and only accept supported modes
   assert.deepEqual((await restarted.start()).approvalDefaults,{qwen:'auto-edit',stepcode:'step-auto'});
 });
 
+test('brand selection defaults to 01, rejects unknown packs and survives restart',async t => {
+  const {nav,dir,electron} = await fixture(t);
+  assert.equal(nav.settings().brandPreset,'01');
+  for (const brandPreset of ['00','02','03']) {
+    assert.equal((await nav.configure({brandPreset})).brandPreset,brandPreset);
+  }
+  await assert.rejects(nav.configure({brandPreset:'../other'}));
+  nav.dispose();
+  const restarted = new SystemNavigation({electron,dataDirectory:dir,onAction(){}});
+  t.after(() => restarted.dispose());
+  assert.equal((await restarted.start()).brandPreset,'03');
+});
+
 test('Windows Action Center toast carries a cold-start link to the same local chat',
   {skip:process.platform !== 'win32'},async t => {
     const {nav} = await fixture(t);

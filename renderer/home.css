@@ -79,7 +79,7 @@ html:not([data-window-kind=quick],[data-window-kind=mini]) #canvas.is-empty .hom
   padding-block: clamp(12px, 8dvh, 88px) 18px;
 }
 #welcome .welcome-mark {width: 37px; height: 37px; margin-bottom: 12px}
-#welcome .welcome-mark svg {width: 23px; height: 23px}
+#welcome .welcome-mark .brand-art-mark {width: 29px; height: 29px}
 #welcome h1 {
   font-family: var(--ui-heading-font);
   font-size: clamp(1.57rem, 2.5vw, 2.21rem);
@@ -98,7 +98,7 @@ html:not([data-window-kind=quick],[data-window-kind=mini]) #welcome .welcome-mar
   background: transparent;
   color: var(--welcome-mark-ink,var(--muted));
 }
-html:not([data-window-kind=quick],[data-window-kind=mini]) #welcome .welcome-mark svg {width: 34px; height: 34px}
+html:not([data-window-kind=quick],[data-window-kind=mini]) #welcome .welcome-mark .brand-art-mark {width: 36px; height: 36px}
 html:not([data-window-kind=quick],[data-window-kind=mini]) #welcome h1 {
   font-size: clamp(1.5rem,2.35vw,2rem);
   font-weight: 500;
@@ -185,7 +185,7 @@ html:not([data-window-kind=quick],[data-window-kind=mini]) #canvas .compose-area
   #canvas.is-empty {padding-top: 8px}
   html:not([data-window-kind=quick],[data-window-kind=mini]) #welcome {padding-block: 5px 10px}
   html:not([data-window-kind=quick],[data-window-kind=mini]) #welcome .welcome-mark {width: 28px; height: 28px; margin-block-end: 8px}
-  html:not([data-window-kind=quick],[data-window-kind=mini]) #welcome .welcome-mark svg {width: 25px; height: 25px}
+  html:not([data-window-kind=quick],[data-window-kind=mini]) #welcome .welcome-mark .brand-art-mark {width: 26px; height: 26px}
   #homeDetails {margin-bottom: 8px}
 }
 @media (max-height: 340px) {

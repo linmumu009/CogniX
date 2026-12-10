@@ -27,6 +27,7 @@ const {SharedConversations} = require('./shared-conversations.cjs');
 const {isCoreCommand,dispatchCore,coreEvent} = require('../build/shared/desktop-ipc.js');
 const {StepInputs} = require('./step-inputs.cjs');
 const {SystemNavigation,parseLaunchArgs,parseDeepLink,fontZoom} = require('./system-navigation.cjs');
+const {brandIcon,isDarkTheme} = require('./brand.cjs');
 const {WorkspaceReviews} = require('./workspace-review.cjs');
 const {WorkspaceTerminals} = require('./workspace-terminal.cjs');
 const {runFileAction} = require('./workspace-files.cjs');
@@ -184,7 +185,13 @@ function setupProtocol() {
 
 const shellText = (zh,en) => system?.english() ? en : zh;
 function updateCaption(entry,settings) {
-  const dark = settings.theme === 'system' ? electron.nativeTheme.shouldUseDarkColors : settings.theme === 'dark';
+  if (entry.win.isDestroyed()) return;
+  const dark = isDarkTheme(settings,electron.nativeTheme);
+  const icon = brandIcon(settings.brandPreset,dark);
+  if (entry.brandIcon !== icon) {
+    entry.win.setIcon(icon);
+    entry.brandIcon = icon;
+  }
   const contrast = settings.contrast === 'high' ||
     (settings.contrast === 'system' && electron.nativeTheme.shouldUseHighContrastColors);
   windows.caption(entry,dark,contrast);
@@ -197,9 +204,14 @@ function applyWindowPreferences(entry,settings) {
 }
 function applyDesktopPreferences(settings) {
   electron.nativeTheme.themeSource = settings.theme;
-  browser?.setAppearance({theme:settings.theme,contrast:settings.contrast,motion:settings.motion,
-    fontPreset:settings.fontPreset,fontFamily:settings.fontFamily,zoom:fontZoom(settings.fontSize)});
+  applyNativeBrand(settings);
   for (const entry of windows.all()) if (entry.ready) applyWindowPreferences(entry,settings);
+}
+function applyNativeBrand(settings) {
+  system?.syncTrayIcon();
+  browser?.setAppearance({theme:settings.theme,contrast:settings.contrast,motion:settings.motion,
+    brandPreset:settings.brandPreset,brandDark:isDarkTheme(settings,electron.nativeTheme),
+    fontPreset:settings.fontPreset,fontFamily:settings.fontFamily,zoom:fontZoom(settings.fontSize)});
 }
 function scheduleAllowed() {
   return started && !windows.exiting && privacy.prefs.historyEnabled && !privacy.busy && !privacy.needsRecovery;
@@ -1044,6 +1056,7 @@ if (!app.requestSingleInstanceLock({launchArgs})) {
     electron.nativeTheme.on('updated',() => {
       const prefs = system?.settings();
       if (!prefs) return;
+      applyNativeBrand(prefs);
       for (const entry of windows.all()) updateCaption(entry,prefs);
     });
     media = new MediaHost({resolve:(id,model) => providers.resolve(id,model),services:{

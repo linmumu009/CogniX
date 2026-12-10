@@ -14,12 +14,13 @@
   const contrast=matchMedia('(prefers-contrast: more)');
   const motion=matchMedia('(prefers-reduced-motion: reduce)');
   function appearance() {
-    const {theme:mode='system',contrast:contrastMode='system',motion:motionMode='system',fontPreset='modern',fontFamily}=state?.appearance || {};
+    const {theme:mode='system',contrast:contrastMode='system',motion:motionMode='system',fontPreset='modern',fontFamily,brandPreset='01'}=state?.appearance || {};
     const {dataset:root,style}=document.documentElement;
     root.colorTheme=mode==='system' ? (theme.matches?'dark':'light') : mode;
     root.highContrast=String(contrastMode==='high' || (contrastMode==='system' && contrast.matches));
     root.reducedMotion=String(motionMode==='reduced' || (motionMode==='system' && motion.matches));
     root.fontPreset=fontPreset;
+    root.brandPreset=brandPreset;
     if (fontFamily) style.setProperty('--installed-font',JSON.stringify(fontFamily));
     else style.removeProperty('--installed-font');
   }

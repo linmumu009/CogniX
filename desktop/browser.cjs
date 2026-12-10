@@ -4,6 +4,7 @@ const path = require('node:path');
 const {randomUUID} = require('node:crypto');
 const {pathToFileURL} = require('node:url');
 const {BrowserData,emptyData,pageReference,webURL} = require('./browser-data.cjs');
+const {brandIcon,defaultBrand} = require('./brand.cjs');
 
 const shellFile = path.join(__dirname,'browser-shell.html');
 const shellURL = pathToFileURL(shellFile).href;
@@ -27,7 +28,7 @@ class ResearchBrowser {
     this.sessions = new Map();
     this.activeDownloads = new Map();
     this.dataEpoch = 0;
-    this.appearance = {theme:'system',contrast:'system',motion:'system',fontPreset:'modern',zoom:1};
+    this.appearance = {theme:'system',contrast:'system',motion:'system',fontPreset:'modern',brandPreset:defaultBrand,brandDark:false,zoom:1};
     electron.ipcMain.handle('browser:action',(event,op) => {
       const room = this.rooms.get(event.sender.id);
       if (!room || !event.senderFrame || event.senderFrame !== event.sender.mainFrame || event.senderFrame.url !== shellURL)
@@ -50,7 +51,7 @@ class ResearchBrowser {
     }
     const win = new this.e.BrowserWindow({title:'CogniX · '+(this.english()?'Browser':'网页浏览器'),
       width:1060,height:760,minWidth:660,minHeight:420,show:false,autoHideMenuBar:true,
-      icon:require('./windows-entries.cjs').iconFile,
+      icon:brandIcon(this.appearance.brandPreset,this.appearance.brandDark),
       webPreferences:{...locked,partition:'cognix-browser-chrome',preload:path.join(__dirname,'browser-preload.cjs')}});
     const shell = win.webContents, id = shell.id;
     const data = temporary ? new BrowserData() : this.data;
@@ -165,8 +166,11 @@ class ResearchBrowser {
     const previous = this.appearance;
     if (Object.keys(next).every(key=>next[key]===previous[key])) return;
     this.appearance = next;
+    const icon = brandIcon(next.brandPreset,next.brandDark);
+    const iconChanged = icon !== brandIcon(previous.brandPreset,previous.brandDark);
     for (const room of this.rooms.values()) {
       if (room.win.isDestroyed()) continue;
+      if (iconChanged) room.win.setIcon(icon);
       if (previous.zoom!==next.zoom) room.win.webContents.setZoomFactor(next.zoom);
       this.publish(room);
     }

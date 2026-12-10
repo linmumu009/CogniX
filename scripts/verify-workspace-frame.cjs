@@ -60,13 +60,15 @@ async function captionShot(app,page,name) {
 
 async function tabFrame(main) {
   return main.evaluate(() => {
-    const header = document.querySelector('#main > header').getBoundingClientRect();
+    const header = document.querySelector('#workspaceHeader').getBoundingClientRect();
     const bar = document.querySelector('#windowTabs').getBoundingClientRect();
     const overlay = navigator.windowControlsOverlay.getTitlebarAreaRect();
-    const actions = [...document.querySelectorAll('#main > header button,.tab-close')];
-    const captionHits = [...new Set(actions)].filter(button => {
+    const actions = [...document.querySelectorAll('#workspaceHeader button')];
+    const strip = document.querySelector('#tabList').getBoundingClientRect();
+    const captionHits = actions.filter(button => {
       const b = button.getBoundingClientRect();
-      return b.width > 0 && b.top < overlay.bottom && b.right > overlay.right+1;
+      const end = button.closest('#tabList') ? Math.min(b.right,strip.right) : b.right;
+      return b.width > 0 && b.top < overlay.bottom && end > overlay.right+1;
     }).map(button => button.id || button.className);
     return {top:Math.min(header.top,bar.top), bottom:Math.max(header.bottom,bar.bottom),
       titlebarHeight:overlay.height, captionHits, dpr:devicePixelRatio};
@@ -117,7 +119,7 @@ async function verifyShell(app,main) {
       assert.equal(s.base,s.side);
       assert.notEqual(s.base,s.work);
       assert.equal(s.work,s.canvas);
-      assert.equal(s.work,s.title);
+      assert.equal(s.base,s.title);
       assert.ok(s.top>=12 && s.top<=16 && s.bottom===s.top,JSON.stringify(s));
       assert.deepEqual([s.headerBorder,s.sidebarBorder,s.tabBorder],['0px','0px','0px']);
       assert.deepEqual((await tabFrame(main)).captionHits,[]);
@@ -130,7 +132,29 @@ async function verifyShell(app,main) {
       await expect(close).toHaveCSS('opacity','1');
     }
   }
-  if (!baselineShell) await captionShot(app,main,'after-native-caption');
+  if (!baselineShell) {
+    await theme('light');
+    await resize(app,main,1800,850);
+    await main.evaluate(async () => {
+      state.projectCatalog = await window.cognix.projectsChange({type:'create',name:'城市规划'});
+      selected().projectId = state.projectCatalog.projects.find(project => project.name === '城市规划').id;
+      render();
+    });
+    await expect(main.locator('#tabProject')).toHaveText('城市规划/');
+    const edges = await main.evaluate(() => {
+      const rect = selector => document.querySelector(selector).getBoundingClientRect();
+      return {search:rect('#findInChat').right,sidebar:rect('#sidebar').right,tabs:rect('#windowTabs').left,
+        commands:rect('#openCommands').right,caption:navigator.windowControlsOverlay.getTitlebarAreaRect().right};
+    });
+    assert.ok(edges.search < edges.sidebar && edges.tabs >= edges.sidebar && edges.tabs - edges.sidebar < 30,JSON.stringify(edges));
+    assert.ok(edges.commands <= edges.caption && edges.caption - edges.commands < 20,JSON.stringify(edges));
+    await sample('light-wide-titlebar');
+    await captionShot(app,main,'after-native-caption');
+    await main.evaluate(() => {selected().projectId = null;render();});
+    await expect(main.locator('#tabProject')).toBeHidden();
+    await resize(app,main,1240,820);
+    await theme('dark');
+  }
 
   await main.locator('#newTab').click();
   await expect(header).toHaveAttribute('data-tabs','multiple');
@@ -185,7 +209,7 @@ async function verifyShell(app,main) {
 }
 
 async function verifySingleTab(app,main) {
-  const frame = main.locator('#main > header');
+  const frame = main.locator('#workspaceHeader');
   const tab = main.locator('#tabList [role=tab][aria-selected=true]');
   const command = main.locator('#openCommands');
   const control = main.locator('#toggleSidebar');
@@ -233,7 +257,7 @@ async function verifySingleTab(app,main) {
     assert.ok(item.bottom <= item.titlebarHeight+2,JSON.stringify(item));
     assert.deepEqual(item.captionHits,[]);
   }
-  assert.ok(results.multiple.bottom > results.narrow.bottom+35);
+  assert.equal(results.multiple.bottom,results.narrow.bottom);
   assert.deepEqual(results.multiple.captionHits,[]);
   console.log(JSON.stringify(results));
 }

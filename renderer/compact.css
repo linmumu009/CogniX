@@ -1,5 +1,5 @@
 /* Quick Chat and Mini share one native window and conversation renderer. */
-html:is([data-window-kind=quick],[data-window-kind=mini]) #main > header {
+html:is([data-window-kind=quick],[data-window-kind=mini]) #workspaceHeader {
   min-height: 39px;
   height: 39px;
   padding-inline: 10px;
@@ -17,7 +17,7 @@ html:is([data-window-kind=quick],[data-window-kind=mini]) .page-title #pageTitle
   color: var(--muted);
   font-size: 12px;
 }
-html:is([data-window-kind=quick],[data-window-kind=mini]) #main > header .icon-btn {
+html:is([data-window-kind=quick],[data-window-kind=mini]) #workspaceHeader .icon-btn {
   width: 28px;
   height: 28px;
 }
@@ -76,7 +76,7 @@ html[data-window-kind=mini] .content-width {width: calc(100% - 16px)}
 html[data-window-kind=mini] #prompt {max-height: min(56px, 25dvh)}
 html[data-window-kind=mini] #threadBottom span {display: none}
 @media (max-width: 465px) {
-  html:is([data-window-kind=quick],[data-window-kind=mini]) #main > header :is(#openSideChat,#openWorkbench) {display: none!important}
+  html:is([data-window-kind=quick],[data-window-kind=mini]) #workspaceHeader :is(#openSideChat,#openWorkbench) {display: none!important}
 }
 @media (max-height: 285px) {
   html[data-window-kind=quick] #canvas.is-empty {justify-content: flex-start}

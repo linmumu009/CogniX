@@ -53,10 +53,10 @@ async function verify() {
       firstConnectionConfigured:true,theme:'light',language:'zh-CN',hotkey:'',tray:true,pet:false,notifications:false,motion:'reduced',
     }));
     const page = await launch();
-    const sidebar = target => target.locator('#sidebar .brand-art-mark');
+    const headerMark = target => target.locator('#workspaceHeader .brand-art-mark');
     await expect(page.locator('html')).toHaveAttribute('data-brand-preset','01');
-    await imageLoads(sidebar(page),'01/mark-light.svg');
-    await expect(sidebar(page)).toHaveCSS('width','18px');
+    await imageLoads(headerMark(page),'01/mark-light.svg');
+    await expect(headerMark(page)).toHaveCSS('width','18px');
     await expect(page.locator('#layout .brand-art-lockup,#welcome .brand-art-mark')).toHaveCount(0);
     await capture(app,page,'quiet-home.png');
     const peerOpening = app.waitForEvent('window');
@@ -95,7 +95,7 @@ async function verify() {
         const icon = id === '00' ? 'app-icon.svg' : `app-icon-${theme}.svg`;
         await imageLoads(preview.locator('.brand-art-lockup'),`${id}/lockup-${theme}.svg`);
         await imageLoads(preview.locator('.brand-art-icon'),`${id}/${icon}`);
-        await imageLoads(sidebar(peer),`${id}/${mark}`);
+        await imageLoads(headerMark(peer),`${id}/${mark}`);
         await imageLoads(browser.locator('#brand .brand-art-mark'),`${id}/${mark}`);
         if (id === '02' && theme === 'dark') await capture(app,page,'02-mono-dark.png');
       }
@@ -111,7 +111,7 @@ async function verify() {
     assert.ok(details.relaunchCommand.includes('--user-data-dir='+profile));
     await app.close();app = null;
     const restarted = await launch();
-    await imageLoads(sidebar(restarted),'03/mark-light.svg');
+    await imageLoads(headerMark(restarted),'03/mark-light.svg');
     await restarted.keyboard.press('Control+,');
     await expect(restarted.getByLabel('品牌标识',{exact:true})).toHaveValue('03');
     assert.deepEqual(errors,[]);

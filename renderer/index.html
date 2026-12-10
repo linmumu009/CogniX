@@ -123,8 +123,34 @@
   </section>
   <a class="skip-link" href="#prompt" hidden>跳到消息输入框</a>
   <div id="layout" inert aria-busy="true">
+    <header id="workspaceHeader">
+      <div class="page-title">
+        <span class="brand-art-mark" role="img" aria-label="CogniX"></span>
+        <button class="icon-btn" id="toggleSidebar" aria-label="收起侧栏" aria-controls="sidebar" title="切换侧栏"><i data-icon="panel"></i></button>
+        <div class="nav-arrows">
+          <button type="button" id="navBack" class="icon-btn" aria-label="后退" title="后退 (Alt+←)"><i data-icon="chevron-left"></i></button>
+          <button type="button" id="navForward" class="icon-btn" aria-label="前进" title="前进 (Alt+→)"><i data-icon="chevron-right"></i></button>
+        </div>
+        <button id="findInChat" type="button" class="icon-btn" aria-label="在当前对话查找" aria-keyshortcuts="Control+F Meta+F" title="在当前对话查找 (Ctrl+F)"><i data-icon="search"></i></button>
+        <span id="companionName" hidden></span><span class="header-divider"></span><span id="pageTitle">新对话</span>
+      </div>
+      <div id="windowTabs" hidden>
+        <div id="tabProject" hidden><span id="tabProjectName"></span><span aria-hidden="true">/</span></div>
+        <div id="tabList" role="tablist" aria-label="对话标签"></div>
+        <button type="button" id="newTab" class="icon-btn" aria-label="新建标签页" title="新建标签页 (Ctrl+T)"><i data-icon="plus"></i></button>
+        <button type="button" id="dockTab" class="icon-btn" aria-label="停靠回原窗口" title="停靠回原窗口" hidden><i data-icon="dock"></i></button>
+        <div class="window-grip" aria-hidden="true"></div>
+      </div>
+      <div class="chat-header-actions">
+        <span id="archivedChat" title="继续发送消息会自动恢复这段对话" hidden>已归档 <button id="restoreChat" type="button" class="library-link" title="恢复到最近对话">恢复对话</button></span>
+        <button id="openWorkbench" type="button" class="icon-btn" aria-label="代码工作区" aria-controls="workspaceDialog" aria-expanded="false" title="打开代码工作区"><i data-icon="panel"></i></button>
+        <button id="openSideChat" type="button" class="icon-btn" aria-label="开启旁聊" aria-haspopup="dialog" title="开启旁聊"><i data-icon="chat"></i></button>
+        <button id="companionMode" class="icon-btn" hidden><i></i></button>
+        <button id="openInMain" class="icon-btn" aria-label="在主窗打开" title="在主窗打开" hidden><i data-icon="window-return"></i></button>
+        <button id="openCommands" class="icon-btn" aria-label="命令面板" aria-haspopup="dialog" aria-keyshortcuts="Control+Shift+P"><i data-icon="more"></i></button>
+      </div>
+    </header>
     <aside id="sidebar" aria-label="对话导航">
-      <div class="brand"><span class="brand-art-mark" role="img" aria-label="CogniX"></span></div>
       <div class="sidebar-actions">
         <div class="sidebar-set">
           <div class="new-chat-split">
@@ -160,26 +186,6 @@
     <button id="sidebarShade" aria-label="收起侧栏" hidden></button>
     <main id="main">
       <div id="tabDragHint" role="status" hidden></div>
-      <header id="workspaceHeader"><div class="page-title"><button class="icon-btn" id="toggleSidebar" aria-label="收起侧栏" aria-controls="sidebar" title="切换侧栏"><i data-icon="panel"></i></button>
-        <div class="nav-arrows"><button type="button" id="navBack" class="icon-btn" aria-label="后退" title="后退 (Alt+←)"><i data-icon="chevron-left"></i></button>
-        <button type="button" id="navForward" class="icon-btn" aria-label="前进" title="前进 (Alt+→)"><i data-icon="chevron-right"></i></button></div>
-        <span id="companionName" hidden></span><span class="header-divider"></span><span id="pageTitle">新对话</span></div>
-        <div id="windowTabs" hidden>
-          <div id="tabList" role="tablist" aria-label="对话标签"></div>
-          <button type="button" id="newTab" class="icon-btn" aria-label="新建标签页" title="新建标签页 (Ctrl+T)"><i data-icon="plus"></i></button>
-          <button type="button" id="dockTab" class="icon-btn" aria-label="停靠回原窗口" title="停靠回原窗口" hidden><i data-icon="dock"></i></button>
-          <div class="window-grip" aria-hidden="true"></div>
-        </div>
-        <div class="chat-header-actions">
-          <span id="archivedChat" title="继续发送消息会自动恢复这段对话" hidden>已归档 <button id="restoreChat" type="button" class="library-link" title="恢复到最近对话">恢复对话</button></span>
-          <button id="findInChat" type="button" class="icon-btn" aria-label="在当前对话查找" aria-keyshortcuts="Control+F Meta+F" title="在当前对话查找 (Ctrl+F)"><i data-icon="search"></i></button>
-          <button id="openWorkbench" type="button" class="icon-btn" aria-label="代码工作区" aria-controls="workspaceDialog" aria-expanded="false" title="打开代码工作区"><i data-icon="panel"></i></button>
-          <button id="openSideChat" type="button" class="icon-btn" aria-label="开启旁聊" aria-haspopup="dialog" title="开启旁聊"><i data-icon="chat"></i></button>
-          <button id="companionMode" class="icon-btn" hidden><i></i></button>
-          <button id="openInMain" class="icon-btn" aria-label="在主窗打开" title="在主窗打开" hidden><i data-icon="window-return"></i></button>
-          <button id="openCommands" class="icon-btn" aria-label="命令面板" aria-haspopup="dialog" aria-keyshortcuts="Control+Shift+P"><i data-icon="more"></i></button>
-        </div>
-      </header>
       <div id="companionStrip" hidden>
         <button id="companionRecents" type="button" class="compact-surface-button" aria-haspopup="menu" aria-expanded="false">
           <i data-icon="history"></i><span>最近对话</span><i data-icon="chevron-down"></i>

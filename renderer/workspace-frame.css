@@ -14,7 +14,7 @@
   & #sidebar :is(.history-tool[data-filtered],.history-project-current[aria-expanded=false]:not(:has(.session-unread)))::after {
     background: var(--muted);
   }
-  & #main > :is(#workspaceHeader,#canvas) {background-color: var(--paper)}
+  & #main > #canvas {background-color: var(--paper)}
   & #workspaceHeader {border-block-end: 0}
   & #windowTabs {background: transparent; border-block-end: 0}
   & [data-tabs=multiple] #tabList {align-items: center}
@@ -27,8 +27,6 @@
   & #composer #send[data-mode=stop] {
     --action-bg: var(--ink);
     --action-fg: var(--composer-surface);
-  }
-  & #welcome {
   }
   & #homeDetails .suggestions button:not(:hover,:focus-visible) {background-color: transparent}
   & #homeDetails .suggestions i {color: inherit}
@@ -53,7 +51,7 @@ html:not([data-window-kind=quick],[data-window-kind=mini]) #currentMark {
 }
 html:not([data-window-kind=quick],[data-window-kind=mini]) .harness-options .provider-mark {width: 20px}
 
-/* The header and both chat views use the same reading column. */
+/* Conversation content stays aligned when a second panel opens. */
 #main {
   container: chat-frame / inline-size;
   --preview-divider-width: 6px;
@@ -64,13 +62,12 @@ html:not([data-window-kind=quick],[data-window-kind=mini]) .harness-options .pro
 #main:has(> #canvas[data-preview-mode=split]) {
   --document-preview-space: calc(var(--preview-width, 420px) + var(--preview-divider-width));
 }
-#main > :is(#workspaceHeader,#canvas) {
+#main > #canvas {
   --run-summary-space: 0px;
   --chat-end-space: calc(var(--document-preview-space) + var(--run-summary-space));
   --chat-pane-width: calc(100cqi - var(--chat-end-space));
   --chat-gutter: clamp(12px, calc(var(--chat-pane-width) * .035), 32px);
   --chat-reading-width: min(var(--work-content-width), 54rem, calc(var(--chat-pane-width) - 2 * var(--chat-gutter)));
-  --chat-reading-inset: calc((var(--chat-pane-width) - var(--chat-reading-width)) / 2);
 }
 html:not([data-window-kind=quick],[data-window-kind=mini]) #canvas :is(#welcome,#homeDetails,#messages,.compose-area) {
   width: var(--chat-reading-width);
@@ -83,7 +80,7 @@ html:not([data-window-kind=quick],[data-window-kind=mini]) :is(#canvas.is-empty,
    document already occupies the second column. */
 @container chat-frame (min-width: 820px) {
   html:not([data-window-kind=quick],[data-window-kind=mini]) #main:has(> #canvas:not(.answer-preview-open) #runSummary:not([hidden])) {
-    > :is(#workspaceHeader,#canvas) {--run-summary-space: calc(var(--run-summary-width) + var(--run-summary-gap))}
+    > #canvas {--run-summary-space: calc(var(--run-summary-width) + var(--run-summary-gap))}
     #threadPane {flex-direction: row}
     #thread {min-width: 0}
     #threadBottom {inset-inline-start: calc(var(--chat-pane-width) / 2)}
@@ -101,69 +98,63 @@ html:not([data-window-kind=quick],[data-window-kind=mini]) :is(#canvas.is-empty,
   }
 }
 
-#workspaceHeader {
-  --caption-height: max(38px, env(titlebar-area-height, 38px));
-  --caption-inset: calc(100vw - env(titlebar-area-width, 100vw) - env(titlebar-area-x, 0px));
-}
-#workspaceHeader[data-tabs] {
+/* Keep window navigation independent of the conversation's reading width. */
+#layout {
+  --sidebar-width: 250px;
+  --titlebar-height: max(38px, env(titlebar-area-height, 38px));
+  --navigation-width: var(--sidebar-width);
   display: grid;
+  grid-template-columns: var(--sidebar-width) minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr);
+}
+#sidebar {grid-area: 2 / 1; width: var(--sidebar-width); min-height: 0}
+#main {grid-area: 2 / 2; min-height: 0}
+#layout.sidebar-closed,
+html:is([data-window-kind=quick],[data-window-kind=mini]) #layout {
+  --navigation-width: max-content;
+  grid-template-columns: 0 minmax(0, 1fr);
+}
+#workspaceHeader {grid-area: 1 / 1 / 2 / -1; -webkit-app-region: drag}
+#workspaceHeader[data-tabs] {
+  --caption-inset: calc(100vw - env(titlebar-area-width, 100vw) - env(titlebar-area-x, 0px));
+  display: grid;
+  grid-template-columns: minmax(max-content, var(--navigation-width)) minmax(0, 1fr) max-content;
+  grid-template-rows: var(--titlebar-height);
   height: auto;
-  grid-template-columns: minmax(0, 1fr) minmax(0, max-content);
-  grid-template-rows: var(--caption-height) 51px;
-  gap: 0 10px;
-  padding: 0;
+  gap: 0 8px;
+  padding: 0 max(8px, calc(var(--caption-inset) + 7px)) 0 9px;
 }
-#workspaceHeader[data-tabs] .page-title {padding-inline-start: 14px}
-#workspaceHeader[data-tabs] .chat-header-actions {max-width: none; padding-inline-end: 14px}
-#workspaceHeader[data-tabs=multiple] #windowTabs {grid-column: 1 / -1; height: 100%}
-#workspaceHeader[data-tabs=single] {
-  --caption-padding: 6px;
-  --header-end-space: max(0px, calc(var(--chat-end-space) + var(--chat-reading-inset) - var(--caption-padding) - 4px));
-  grid-template-columns: minmax(max-content, max(0px, calc(var(--chat-reading-inset) - 16px)))
-    minmax(min(110px, 16cqi), 1fr) max-content minmax(0px, var(--header-end-space));
-  grid-template-rows: var(--caption-height);
-  gap: 0 4px;
-  padding-inline-end: var(--caption-padding);
-}
-[data-native-caption] #workspaceHeader[data-tabs=single] {
-  --caption-padding: max(6px, calc(var(--caption-inset) + 4px));
-}
-#workspaceHeader[data-tabs=single]::after {
-  content: '';
-  grid-area: 1 / 4;
-  align-self: stretch;
-  -webkit-app-region: drag;
-}
-#workspaceHeader[data-tabs=single] .page-title {
-  align-self: stretch;
-  padding-inline-start: 9px;
-  -webkit-app-region: drag;
-}
-#workspaceHeader[data-tabs=single] .chat-header-actions {padding-inline-end: 0; gap: 3px}
-#workspaceHeader[data-tabs=single] .header-divider {display: none}
-#workspaceHeader[data-tabs=single] #pageTitle {
+#workspaceHeader .brand-art-mark {width: 18px; height: 18px; margin-inline: 4px}
+#workspaceHeader[data-tabs] .page-title {gap: 3px}
+#workspaceHeader[data-tabs] .chat-header-actions {max-width: none; gap: 3px}
+#workspaceHeader[data-tabs] .header-divider {display: none}
+#workspaceHeader[data-tabs] #pageTitle {
   position: absolute;
   width: 1px;
   height: 1px;
   clip-path: inset(50%);
 }
 #windowTabs {
-  position: relative;
-  flex: none;
-  min-height: 37px;
-  max-width: 100%;
-  padding-block: 3px 0;
-}
-[data-native-caption] [data-tabs=multiple] #windowTabs {
-  padding-inline-end: max(12px, var(--caption-inset));
-}
-#workspaceHeader[data-tabs=single] #windowTabs {
   align-self: stretch;
   min-height: 0;
+  min-width: 0;
   padding: 0;
   background: transparent;
   border: 0;
 }
+#tabProject {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 0 1 auto;
+  max-width: min(170px, 14vw);
+  min-width: 0;
+  margin-inline: 4px 1px;
+  color: var(--muted);
+  white-space: nowrap;
+  font-size: 13px;
+}
+#tabProjectName {overflow: hidden; text-overflow: ellipsis}
 [data-tabs=single] #tabList {align-items: center; overflow: hidden}
 [data-tabs=single] .workspace-tab {
   flex: 0 1 auto;
@@ -175,19 +166,27 @@ html:not([data-window-kind=quick],[data-window-kind=mini]) :is(#canvas.is-empty,
 }
 [data-tabs=single] .tab-trigger {font-size: 13px}
 [data-tabs=single] .tab-close {margin-inline-end: 0}
-[data-tabs=single] .window-grip {flex-basis: 16px}
-@container chat-frame (max-width: 600px) {
-  #workspaceHeader[data-tabs=single] .nav-arrows {display: none}
+@media (max-width: 850px) {
+  #layout {--sidebar-width: 220px}
+  #workspaceHeader[data-tabs] .chat-header-actions {gap: 1px}
+  #workspaceHeader[data-tabs] .chat-header-actions .icon-btn {width: 27px}
 }
-@container chat-frame (max-width: 760px) {
-  #workspaceHeader[data-tabs=single] {--header-end-space: 0px}
+@media (max-width: 680px) {
+  #layout {
+    --sidebar-width: 235px;
+    --navigation-width: max-content;
+    grid-template-columns: 0 minmax(0, 1fr);
+  }
+  #sidebar, #layout.sidebar-mobile #sidebarShade {inset-block-start: var(--titlebar-height)}
+  #workspaceHeader[data-tabs] {gap: 0 3px; padding-inline-start: 5px}
+  #workspaceHeader[data-tabs] .page-title {gap: 1px}
+  #workspaceHeader[data-tabs] .tab-close {width: 18px}
 }
-@container chat-frame (max-width: 850px) {
-  #workspaceHeader[data-tabs=single] .page-title {padding-inline-start: 5px; gap: 3px}
-  #workspaceHeader[data-tabs=single] .chat-header-actions {gap: 1px}
-  #workspaceHeader[data-tabs=single] .chat-header-actions .icon-btn {width: 27px}
-  #workspaceHeader[data-tabs=single] .tab-close {width: 18px}
+@media (max-width: 550px) {
+  #workspaceHeader[data-tabs] :is(.nav-arrows,#tabProject) {display: none}
+  #workspaceHeader[data-tabs] .window-grip {flex-basis: 10px}
 }
+html:is([data-window-kind=quick],[data-window-kind=mini]) #workspaceHeader .brand-art-mark {display: none}
 #newTab, #dockTab, #tabList, #workspaceHeader button {-webkit-app-region: no-drag}
 #tabList {overflow-x: auto; padding-inline: 2px; scrollbar-width: none}
 #tabList:has(:focus-visible) {scrollbar-width: thin}
@@ -242,9 +241,6 @@ html:not([data-window-kind=quick],[data-window-kind=mini]) :is(#canvas.is-empty,
   width: 13px;
   height: 13px;
   color: var(--muted);
-}
-@media (max-width: 620px) {
-  #main > header:not([data-tabs=single]) .nav-arrows {display: none}
 }
 
 /* The preview occupies a second grid track until there is no room for two

@@ -282,16 +282,13 @@
         draft:Boolean(conversation && (conversation.draft || files(conversation).length || jobsFor(conversation).length))};
     });
     $('dockTab').hidden = view.detachedTab?.key !== current;
-    const frame = $('workspaceHeader');
     const mode = info.length > 1 ? 'multiple' : 'single';
-    if (frame.dataset.tabs !== mode) {
-      frame.dataset.tabs = mode;
-      // Keep keyboard order aligned with the visible rows.
-      const bar = $('windowTabs');
-      const focus = bar.contains(document.activeElement) ? document.activeElement : null;
-      if (mode === 'multiple') frame.prepend(bar);
-      else frame.querySelector('.page-title').after(bar);
-      focus?.focus({preventScroll:true});
+    $('workspaceHeader').dataset.tabs = mode;
+    const project = mode === 'single' ? projectFor(selected())?.name : '';
+    $('tabProject').hidden = !project;
+    if ($('tabProjectName').textContent !== (project || '')) {
+      $('tabProjectName').textContent = project || '';
+      $('tabProject').title = project || '';
     }
     const signature = JSON.stringify([current,document.documentElement.lang,info]);
     if (signature === previousDrawing) return;

@@ -255,7 +255,7 @@ async function verify() {
     await shot('sent-thread');
 
     await scrollAnswer(heading);
-    assert.ok((await win.locator('#main > header').boundingBox()).y >= 0);
+    assert.ok((await win.locator('#workspaceHeader').boundingBox()).y >= 0);
     await cite.hover();
     const hint = win.getByRole('tooltip');
     await expect(hint).toContainText('发布讨论');

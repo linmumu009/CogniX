@@ -127,7 +127,7 @@ async function verify() {
     async function paints() {
       return page.evaluate(() => {
         const selectors = {canvas:'#canvas',side:'#sidebar',header:'#workspaceHeader',selected:'.session-row.selected',
-          composer:'#composer',context:'.compose-context',brand:'#sidebar .brand-art-mark',
+          composer:'#composer',context:'.compose-context',brand:'#workspaceHeader .brand-art-mark',
           bubble:'.message.user .bubble',send:'#send',
           inlineCode:'.cx-md-inline',codeBlock:'.cx-md-codeblock',harness:'#currentMark',
           harnessMenu:'#modal[open] .harness-options',settings:'#modal[open] .desktop-preferences'};

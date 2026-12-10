@@ -55,7 +55,6 @@
 
 /* Keep the history scroll area independent of the primary actions and settings. */
 #sidebar {min-height:0}
-#sidebar .brand {flex:none}
 #sidebar .sidebar-footer {flex:none}
 #sidebar #sessions {
   --history-row-inset:8px;

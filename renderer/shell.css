@@ -119,10 +119,6 @@ body {overflow: hidden}
   scrollbar-color: var(--line) transparent;
 }
 #layout.sidebar-mobile #sidebarShade {background: var(--work-backdrop)}
-#sidebar .brand {
-  padding: 5px 7px 10px;
-}
-#sidebar .brand-art-mark {width: 18px; height: 18px}
 #sidebar :is(.new-chat,.nav-action,.session-menu,#newChatPresets):active {background: var(--work-pressed)}
 .sidebar-actions {flex: none; padding: 2px}
 .new-chat-split {
@@ -215,14 +211,14 @@ body {overflow: hidden}
   :root[data-high-contrast=true] #sidebar :focus-visible {outline-color: Highlight}
 }
 
-#main > header {
+#workspaceHeader {
   height: 52px;
   gap: 12px;
   padding-inline: 16px;
-  background: var(--paper);
+  background: var(--side);
   border-color: var(--line);
 }
-#main .page-title {gap: 7px; flex: 1; font-weight: 500}
+#workspaceHeader .page-title {gap: 7px; flex: 1; font-weight: 500}
 #pageTitle {min-width: 0}
 .header-divider {background: var(--line)}
 .chat-header-actions {flex: none; gap: 4px; max-width: 65%}
@@ -616,19 +612,17 @@ button.provider-row[aria-pressed=true] {box-shadow: inset 3px 0 var(--teal)}
 
 @media (max-width: 850px) {
   :root {--work-gutter: 20px; --dialog-gutter: 12px}
-  #sidebar {width: 220px}
 }
 @media (max-width: 680px) {
   :root {--work-gutter: 13px}
-  #sidebar {width: 235px}
-  #main > header {padding-inline: 9px; gap: 4px}
-  #main .page-title {gap: 3px}
+  #workspaceHeader {padding-inline: 9px; gap: 4px}
+  #workspaceHeader .page-title {gap: 3px}
   .chat-header-actions {gap: 2px}
   #archivedChat > button {text-overflow: ellipsis}
   .compose-area {padding-bottom: 11px}
 }
 @media (max-width: 480px) {
-  #main > header .icon-btn {width: 27px}
+  #workspaceHeader .icon-btn {width: 27px}
   .page-title .header-divider {display: none}
   .desktop-preferences {display: block}
   .preference-nav {position: static; border-inline-end: 0; border-bottom: 1px solid var(--line); display: flex; flex-wrap: wrap; gap: 2px}
@@ -641,7 +635,7 @@ button.provider-row[aria-pressed=true] {box-shadow: inset 3px 0 var(--teal)}
   #canvas.is-empty {justify-content: flex-start; padding: 12px 0}
   .welcome {margin-bottom: 8px}
 }
-html:is([data-window-kind=quick],[data-window-kind=mini]) #main > header {height: 43px}
+html:is([data-window-kind=quick],[data-window-kind=mini]) #workspaceHeader {height: 43px}
 html:is([data-window-kind=quick],[data-window-kind=mini]) .chat-header-actions {max-width: none}
 html[data-window-kind=quick] .welcome h1 {font-size: 22px}
 html[data-window-kind=mini] #composer {padding: 5px 7px}

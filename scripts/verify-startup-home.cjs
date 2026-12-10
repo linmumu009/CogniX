@@ -112,7 +112,7 @@ async function verify() {
     await expect(heading).toHaveText('今天想做点什么？');
     if (!baseline) {
       await expect(page.locator('#welcome .welcome-mark')).toHaveCount(0);
-      await expect(page.locator('#sidebar .brand-art-mark')).toHaveCSS('width','18px');
+      await expect(page.locator('#workspaceHeader .brand-art-mark')).toHaveCSS('width','18px');
       await expect(heading).toHaveCSS('font-weight','500');
     }
     await expect(page.locator('#homeSetup')).toBeVisible();

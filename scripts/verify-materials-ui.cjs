@@ -222,6 +222,7 @@ async function verify() {
 
     await page.locator('#desktopSettings').click();
     await page.locator('#pref-theme').selectOption('dark');
+    await page.locator('#preference-category-input').click();
     await page.locator('#pref-fontSize').selectOption('extra-large');
     await expect(page.locator('html')).toHaveAttribute('data-color-theme','dark');
     await expect(page.locator('html')).toHaveAttribute('data-font-size','extra-large');

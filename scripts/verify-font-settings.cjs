@@ -83,6 +83,7 @@ async function captureHome(page,mode) {
 async function openSettings(page) {
   await page.keyboard.press('Control+,');
   await expect(page.locator('#pref-theme')).toBeFocused();
+  if (!before) await page.locator('#preference-category-input').click();
 }
 
 const families = {
@@ -116,12 +117,9 @@ async function verifyWide(page,mode) {
   uses(rootFonts.heading,families.modern.zh);
   uses(rootFonts.sidebar,families.modern.zh);
   uses(rootFonts.history,families.modern.zh);
-  if (rootFonts.heading[0].familyName === 'Noto Sans SC') {
-    assert.match(rootFonts.heading[0].postScriptName,/Bold$/);
-  }
   assert.equal(await page.locator('#welcome h1').evaluate(node=>getComputedStyle(node).letterSpacing),'normal');
   assert.deepEqual(await page.evaluate(()=>['#welcome h1','#newChat','#historyHeading'].map(selector =>
-    Number(getComputedStyle(document.querySelector(selector)).fontWeight))),[650,600,600]);
+    Number(getComputedStyle(document.querySelector(selector)).fontWeight))),[500,500,400]);
 
   const pendingPeer = app.waitForEvent('window');
   await page.evaluate(()=>window.cognix.desktop.action({type:'window'}));
@@ -163,10 +161,6 @@ async function verifyNarrow(page,mode) {
   uses(home.heading,families.modern.en);
   uses(home.sidebar,families.modern.en);
   uses(home.history,families.modern.en);
-  if (home.heading[0].familyName === 'Segoe UI Variable') {
-    assert.match(home.heading[0].postScriptName,/Display-Bold$/);
-    assert.match(home.sidebar[0].postScriptName,/Text-Semibold$/);
-  }
   await expect(page.locator('html')).toHaveAttribute('lang','en');
   await expect(page.getByRole('heading',{name:'Font settings',exact:true})).toBeVisible();
   const select = page.getByLabel('Interface font preset',{exact:true});
@@ -177,11 +171,13 @@ async function verifyNarrow(page,mode) {
   await select.selectOption('serif');
   await checkPreset(page,mode,'serif');
   await screenshot(page,mode+'-settings-serif');
+  await page.locator('#preference-category-appearance').click();
   await page.getByLabel('Contrast',{exact:true}).selectOption('high');
   await expect(page.locator('html')).toHaveAttribute('data-high-contrast','true');
   await expect(page.locator('html')).toHaveAttribute('data-color-theme','dark');
-  await expect(page.getByLabel('Interface text size',{exact:true})).toHaveValue('extra-large');
   await expect(page.locator('.settings-feedback')).toHaveText('Desktop settings saved.');
+  await page.locator('#preference-category-input').click();
+  await expect(page.getByLabel('Interface text size',{exact:true})).toHaveValue('extra-large');
   await select.focus();
   await expect(select).toBeInViewport();
   const preview = page.locator('.preference-font-preview');

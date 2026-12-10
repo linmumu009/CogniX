@@ -224,11 +224,11 @@ async function verify() {
     await expect(page.locator('#preference-category-providers')).toHaveAttribute('aria-current','page');
     await button('返回').click();
     await expect(page.locator('#manageProviders')).toBeFocused();
-    await category('语言与输入');
+    await category('字体和语言');
     await page.locator('#pref-language').selectOption('en');
     await expect(page.locator('#modalTitle')).toHaveText('Desktop settings');
     await matchingPages('wide-en');
-    await category('Language and input');
+    await category('Fonts and language');
     await page.locator('#pref-language').selectOption('zh-CN');
     await expect(page.locator('#modalTitle')).toHaveText('桌面设置');
     await category('快捷键与系统入口');
@@ -304,6 +304,7 @@ async function verify() {
     assert.ok(contrast >= 7,'high contrast settings selection');
     await page.locator('#pref-contrast').selectOption('standard');
     await expect(page.locator('html')).toHaveAttribute('data-high-contrast','false');
+    await category('字体和语言');
     await page.locator('#pref-fontSize').selectOption('extra-large');
     await viewport(750,590,1.3);
     await matchingPages('narrow-dark');
@@ -414,7 +415,7 @@ async function verify() {
       await page.keyboard.press('Escape');
     }
     await page.keyboard.press('Control+,');
-    await category('语言与输入');
+    await category('字体和语言');
     await page.locator('#pref-language').selectOption('en');
     await expect(page.locator('#modalTitle')).toHaveText('Desktop settings');
     await matchingPages('narrow-dark-en');

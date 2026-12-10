@@ -19,6 +19,20 @@ async function verify() {
   const exe = process.env.COGNIX_REVIEW_EXE;
   const errors = [];
   let app, main;
+  async function capture(name) {
+    if (!process.argv.includes('--visual')) return;
+    const target = path.join(root,'build','qa-fonts-and-language');
+    await fs.mkdir(target,{recursive:true});
+    await main.evaluate(() => document.fonts.ready.then(() => new Promise(resolve => requestAnimationFrame(resolve))));
+    const win = await app.browserWindow(main);
+    try {
+      await win.evaluate(async (window,file) => {
+        const frame = await window.webContents.capturePage(undefined,{stayHidden:true,stayAwake:true});
+        if (frame.isEmpty()) throw new Error('Empty preferences capture');
+        await process.getBuiltinModule('node:fs/promises').writeFile(file,frame.toPNG());
+      },path.join(target,name+'.png'));
+    } finally {await win.dispose();}
+  }
   async function launch() {
     app = await _electron.launch({executablePath:exe || path.join(root,'build/electron-45.6.0/electron.exe'),
       args:[...(exe ? [] : [root]),'--user-data-dir='+profile],timeout:30000});
@@ -47,9 +61,25 @@ async function verify() {
     await expect(peer.locator('html')).toHaveAttribute('data-window-kind','window');
     await main.locator('#desktopSettings').click();
     await main.locator('#preference-category-input').click();
-    await main.locator('#pref-language').selectOption('en');
+    const preferences = main.locator('#settings-section-input');
+    const language = preferences.locator('#pref-language');
+    const heading = preferences.locator('h3');
+    await expect(heading).toHaveText('字体和语言');
+    await expect(preferences.locator('.preference-font-preview')).toBeVisible();
+    await capture('zh');
+    await preferences.locator('#pref-fontPreset').selectOption('serif');
+    await preferences.locator('#pref-fontSize').selectOption('large');
+    await language.selectOption('system');
+    await expect.poll(() => main.evaluate(async () => (await window.cognix.desktop.info()).settings.language)).toBe('system');
+    await language.focus();
+    await language.selectOption('en');
+    await expect(heading).toHaveText('Fonts and language');
+    await expect(language).toBeFocused();
+    await capture('en-serif');
     for (const page of [main,peer]) {
       await expect(page.locator('html')).toHaveAttribute('lang','en');
+      await expect(page.locator('html')).toHaveAttribute('data-font-preset','serif');
+      await expect(page.locator('html')).toHaveAttribute('data-font-size','large');
       await expect(page.locator('#newChat')).toContainText('New chat');
       await expect(page.locator('#pageTitle')).toHaveText(chat.title);
       await expect(page.locator('.message.user .bubble')).toHaveText('代码工作区');
@@ -85,13 +115,19 @@ async function verify() {
     await app.close(); app = null;
     await launch();
     await expect(main.locator('html')).toHaveAttribute('lang','en');
+    await expect(main.locator('html')).toHaveAttribute('data-font-preset','serif');
+    await expect(main.locator('html')).toHaveAttribute('data-font-size','large');
     await expect(main.locator('#pageTitle')).toHaveText('新建对话');
     await main.locator('#desktopSettings').click();
     await main.locator('#preference-category-input').click();
+    await expect(main.locator('#pref-fontPreset')).toHaveValue('serif');
+    await expect(main.locator('#pref-fontSize')).toHaveValue('large');
     await main.locator('#pref-language').selectOption('zh-CN');
     await expect(main.locator('#send')).toHaveAccessibleName('发送消息');
+    await main.locator('#preference-category-shell').click();
+    await expect(main.locator('#settings-section-shell #pref-sendKey')).toBeVisible();
     assert.deepEqual(errors,[]);
-    console.log('PASS: English/Chinese chrome, forms, accessible labels, peer window and restart. User chat, draft, provider and model names preserved.');
+    console.log('PASS: dedicated fonts and language settings, live English/Chinese, font and size changes in both windows, persisted preferences, and preserved user content.');
   } finally {
     if (app) await app.close().catch(() => {});
     if (path.dirname(profile) === temp && path.basename(profile).startsWith('cognix-language-')) {

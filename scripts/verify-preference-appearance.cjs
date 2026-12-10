@@ -255,13 +255,14 @@ async function check() {
     await legible(main,'#newChat'); await legible(main,'.message-content');
     await main.keyboard.press('Control+,');
     await set('theme','dark');await set('contrast','high');await set('motion','reduced');
+    await main.locator('#preference-category-input').click();
     await set('fontSize','extra-large');
     await expect.poll(() => zoomLevel(main)).toBeGreaterThan(1);
     await expect(main.locator('#pref-fontSize')).toBeFocused();
     await expect(main.locator('html')).toHaveAttribute('data-color-theme','dark');
     await expect(main.locator('html')).toHaveAttribute('data-high-contrast','true');
     await expect(main.locator('html')).toHaveAttribute('data-reduced-motion','true');
-    await legible(main,'#pref-theme');
+    await legible(main,'#pref-fontSize');
     await main.locator('#closeModal').click();
     await legible(main,'#prompt'); await legible(main,'#pickModel'); await legible(main,'#newChat');
     await legible(main,'.message-content');

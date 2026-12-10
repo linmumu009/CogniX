@@ -92,6 +92,7 @@ async function visualChecks({app,win,git,write,mixed,selected}) {
   await win.locator('#desktopSettings').click();
   await win.locator('#pref-theme').selectOption('dark');
   await expect(win.locator('html')).toHaveAttribute('data-color-theme','dark');
+  await win.locator('#preference-category-input').click();
   await win.locator('#pref-fontSize').selectOption('extra-large');
   await expect(win.locator('html')).toHaveAttribute('data-font-size','extra-large');
   await win.keyboard.press('Escape');

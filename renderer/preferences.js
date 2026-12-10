@@ -10,7 +10,7 @@
   let current = {}, updateForm;
   const categories = {
     appearance:['外观与阅读','Appearance and reading','settings'],
-    input:['语言与输入','Language and input','chat'],
+    input:['字体和语言','Fonts and language','globe'],
     shell:['快捷键与系统入口','Shortcuts and desktop','terminal'],
     account:['账号与连接','Accounts and connections','sliders'],
     agents:['智能体管理','Agent manager','assistant'],
@@ -31,13 +31,13 @@
   // Only index stable entry points. The active provider, credentials and CLI
   // versions are resolved by their existing settings pages.
   const searchSettings = [
-    ['appearance','#pref-fontPreset','界面字体方案','Interface font preset','字体设置 字型 typography typeface'],
-    ['appearance','#pref-fontSize','界面字号','Interface text size','字体 大小 zoom'],
+    ['input','#pref-fontPreset','界面字体方案','Interface font preset','字体设置 字型 typography typeface'],
+    ['input','#pref-fontSize','界面字号','Interface text size','字体 大小 zoom'],
     ['appearance','#pref-theme','主题','Theme','外观 深色 浅色 dark light'],
     ['appearance','#pref-contrast','对比度','Contrast','无障碍 accessibility'],
     ['appearance','#pref-motion','动效','Motion','动画 animation'],
-    ['input','#pref-language','界面语言','Interface language','中文 翻译 locale'],
-    ['input','#pref-sendKey','发送键','Send messages with','快捷键 Enter Ctrl+Enter'],
+    ['input','#pref-language','界面语言','Interface language','中文 英文 跟随系统 翻译 locale'],
+    ['shell','#pref-sendKey','发送键','Send messages with','语言与输入 快捷键 Enter Ctrl+Enter'],
     ['shell','#globalShortcut','全局快捷键 · Quick Chat','Global shortcut · Quick Chat','热键 快速聊天 Ctrl+Alt+Space hotkey keyboard','system'],
     ['shell','#pref-notifications','任务通知','Task notifications','提醒 alert notification'],
     ['shell','#pref-notificationLevel','任务通知范围','Notification scope','提醒 待处理 失败 alert notification'],
@@ -366,6 +366,10 @@
       const system = ['system','跟随系统','Use system setting'];
       const appearance = group('appearance');
       choice(appearance,'theme','主题','Theme',[system,['light','浅色','Light'],['dark','深色','Dark']],'system');
+      choice(appearance,'contrast','对比度','Contrast',[system,['standard','标准','Standard'],['high','高对比度','High contrast']],'system');
+      choice(appearance,'motion','动效','Motion',[system,['full','开启动效','Full motion'],['reduced','减少动效','Reduced motion']],'system');
+      const input = group('input');
+      choice(input,'language','界面语言','Interface language',[system,['zh-CN','简体中文','简体中文'],['en','English','English']],'zh-CN');
       const typography = element('section','preference-typography');
       const fontHeading = translate(element('h4'),'字体设置','Font settings');
       fontHeading.id = 'preference-font-heading';
@@ -394,14 +398,7 @@
         preview.append(line);
       }
       typography.append(preview);
-      appearance.append(typography);
-      choice(appearance,'contrast','对比度','Contrast',[system,['standard','标准','Standard'],['high','高对比度','High contrast']],'system');
-      choice(appearance,'motion','动效','Motion',[system,['full','开启动效','Full motion'],['reduced','减少动效','Reduced motion']],'system');
-      const input = group('input');
-      choice(input,'language','界面语言','Interface language',[system,['zh-CN','简体中文','简体中文'],['en','English','English']],'zh-CN');
-      choice(input,'sendKey','发送键','Send messages with',[
-        ['enter','Enter 发送','Enter to send'],['ctrl-enter','Ctrl+Enter 发送','Ctrl+Enter to send'],
-      ],'enter');
+      input.append(typography);
       const shell = group('shell');
       const keys = element('dl','preference-keys');
       for (const [label,english,key] of [
@@ -427,6 +424,9 @@
       shortcut.setAttribute('aria-describedby',shortcutScope.id+' '+keyHint.id);
       const hotkey = element('div','preference-hotkey');
       keyRow.append(shortcut,confirm);hotkey.append(keyLabel,shortcutScope,keyRow,keyHint);shell.append(hotkey);
+      choice(shell,'sendKey','发送键','Send messages with',[
+        ['enter','Enter 发送','Enter to send'],['ctrl-enter','Ctrl+Enter 发送','Ctrl+Enter to send'],
+      ],'enter');
       updates.push(() => {
         if (!shortcutEdited) shortcut.value = current.hotkey || '';
         keyHint.textContent = current.hotkeyError ? t(current.hotkeyError) : current.hotkeyActive ?

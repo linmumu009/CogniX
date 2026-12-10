@@ -98,10 +98,13 @@ async function verify() {
     await search.press('ArrowDown');
     await expect(matching(/^界面字体方案/)).toBeFocused();
     await page.keyboard.press('ArrowDown');
+    await expect(matching(/^字体和语言/)).toBeFocused();
+    await page.keyboard.press('ArrowDown');
     await expect(matching(/^界面字号/)).toBeFocused();
     await page.keyboard.press('Enter');
     await expect(modal.locator('#pref-fontSize')).toBeFocused();
     await expect(modal.locator('#pref-fontSize')).toHaveValue('standard');
+    await expect(modal.locator('#preference-category-input')).toHaveAttribute('aria-current','page');
     await expect(scope()).toHaveText('本机 · 所有窗口');
     assert.deepEqual(await modal.boundingBox(),originalSize);
     await resultBack().press('Enter');

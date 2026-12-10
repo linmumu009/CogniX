@@ -403,6 +403,7 @@ async function verify() {
     await main.getByRole('button',{name:'关闭预览',exact:true}).click();
     await resize(app,main,760,580);
     await main.locator('#desktopSettings').click();
+    await main.locator('#preference-category-input').click();
     await main.locator('#pref-fontSize').selectOption('extra-large');
     await expect.poll(() => onNative(app,main,win => win.webContents.getZoomFactor())).toBe(1.3);
     await main.keyboard.press('Escape');

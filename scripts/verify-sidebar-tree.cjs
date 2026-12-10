@@ -472,6 +472,7 @@ async function verify() {
     await shot(app,page,'dark-project');
     await page.locator('#desktopSettings').click();
     await modal().locator('#pref-contrast').selectOption('high');
+    await modal().locator('#preference-category-input').click();
     await modal().locator('#pref-fontSize').selectOption('extra-large');
     await expect.poll(() => native(app,page,win => win.webContents.getZoomFactor())).toBe(1.3);
     await page.keyboard.press('Escape');

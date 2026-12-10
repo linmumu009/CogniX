@@ -233,8 +233,8 @@ async function verify() {
     await page.locator('#desktopSettings').click();
     await page.locator('#pref-theme').selectOption('dark');
     await expect(page.locator('html')).toHaveAttribute('data-color-theme','dark');
-    await page.locator('.preference-nav-item').filter({hasText:'语言与输入'}).click();
-    await expect(page.getByRole('heading',{name:'语言与输入'})).toBeFocused();
+    await page.locator('.preference-nav-item').filter({hasText:'字体和语言'}).click();
+    await expect(page.getByRole('heading',{name:'字体和语言'})).toBeFocused();
     await shot(app,page,'dark-settings');
     await page.keyboard.press('Escape');
     await expect(page.locator('#desktopSettings')).toBeFocused();

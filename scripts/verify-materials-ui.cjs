@@ -223,12 +223,12 @@ async function verify() {
     await page.locator('#desktopSettings').click();
     await page.locator('#pref-theme').selectOption('dark');
     await page.locator('#preference-category-input').click();
-    await page.locator('#pref-fontSize').selectOption('extra-large');
+    await page.locator('#pref-fontSize').selectOption('13.5');
     await expect(page.locator('html')).toHaveAttribute('data-color-theme','dark');
-    await expect(page.locator('html')).toHaveAttribute('data-font-size','extra-large');
+    await expect(page.locator('html')).toHaveAttribute('data-font-size','13.5');
     await page.keyboard.press('Escape');
     await native.evaluate(win => win.setContentSize(760,585));
-    await expect.poll(() => native.evaluate(win => win.webContents.getZoomFactor())).toBe(1.3);
+    await expect.poll(() => native.evaluate(win => win.webContents.getZoomFactor())).toBeCloseTo(13.5/10.5,5);
     await prompt.fill('@读书');
     await expect(options).toHaveCount(3);
     await prompt.press('ArrowUp');

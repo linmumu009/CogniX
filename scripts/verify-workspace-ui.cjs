@@ -256,7 +256,7 @@ async function verify() {
     await fits(compact,['#prompt','#pickHarness','#pickModel','#send'],'#composer');
     await shot(app,compact,'mini');
     await compact.evaluate(() => window.cognix.desktop.update({fontSize:'extra-large'}));
-    await expect(compact.locator('html')).toHaveAttribute('data-font-size','extra-large');
+    await expect(compact.locator('html')).toHaveAttribute('data-font-size','13.5');
     await expect.poll(() => compact.evaluate(() => innerWidth)).toBeLessThan(280);
     await fits(compact,['#prompt','#pickFiles','#pickHarness','#pickModel','#openMedia','#send'],'#composer');
     await shot(app,compact,'mini-130');

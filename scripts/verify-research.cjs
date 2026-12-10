@@ -142,7 +142,7 @@ async function verify() {
     try {
       await window.evaluate(window=>window.setContentSize(740,610));
       await win.evaluate(()=>cognix.desktop.update({theme:'dark',fontSize:'extra-large'}));
-      await expect.poll(()=>window.evaluate(window=>window.webContents.getZoomFactor())).toBe(1.3);
+      await expect.poll(()=>window.evaluate(window=>window.webContents.getZoomFactor())).toBeCloseTo(13.5/10.5,5);
       await oldQuote(true);
       await report();
       await expect.poll(()=>win.locator('.research-columns').evaluate(el=>getComputedStyle(el).gridTemplateColumns.split(' ').length)).toBe(1);

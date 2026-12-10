@@ -161,7 +161,7 @@ async function verify() {
     await btn(A,'回答版本 · 旧回答分享').click();
     await appearance(A,{theme:'dark',fontSize:'extra-large'},[720,640]);
     await expect(A.win.locator('html')).toHaveAttribute('data-color-theme','dark',wait);
-    await expect(A.win.locator('html')).toHaveAttribute('data-font-size','extra-large',wait);
+    await expect(A.win.locator('html')).toHaveAttribute('data-font-size','13.5',wait);
     const role=nameLabels(A,'调整 验收成员 的角色');
     await role.selectOption('view');
     await btn(A,'保存成员权限 · 验收成员').press('Enter');

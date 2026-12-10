@@ -305,7 +305,7 @@ async function verify() {
     await page.locator('#pref-contrast').selectOption('standard');
     await expect(page.locator('html')).toHaveAttribute('data-high-contrast','false');
     await category('字体和语言');
-    await page.locator('#pref-fontSize').selectOption('extra-large');
+    await page.locator('#pref-fontSize').selectOption('13.5');
     await viewport(750,590,1.3);
     await matchingPages('narrow-dark');
     await category('数据控制');

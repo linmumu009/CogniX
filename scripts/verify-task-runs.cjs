@@ -217,7 +217,7 @@ async function verify() {
     await size(740,610);
     await win.evaluate(() => window.cognix.desktop.update({theme:'dark',fontSize:'extra-large'}));
     await expect(win.locator('html')).toHaveAttribute('data-color-theme','dark');
-    await expect(win.locator('html')).toHaveAttribute('data-font-size','extra-large');
+    await expect(win.locator('html')).toHaveAttribute('data-font-size','13.5');
     const question=await detail();
     await expect(question.locator('.task-question-count')).toHaveText('问题 1 / 2');
     await expect(question.getByLabel('请选择报告视图')).toBeHidden();

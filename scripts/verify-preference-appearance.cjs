@@ -222,7 +222,7 @@ async function check() {
     await expect(main.locator('html')).toHaveAttribute('data-reduced-motion','false');
     const set = async (key,value) => {
       await main.locator('#pref-'+key).focus();
-      await main.locator('#pref-'+key).selectOption(value);
+      await main.locator('#pref-'+key).selectOption(String(value));
       await expect.poll(() => main.evaluate(async key => (await window.cognix.desktop.info()).settings[key],key)).toBe(value);
     };
     for (const theme of ['light','dark']) {
@@ -256,7 +256,7 @@ async function check() {
     await main.keyboard.press('Control+,');
     await set('theme','dark');await set('contrast','high');await set('motion','reduced');
     await main.locator('#preference-category-input').click();
-    await set('fontSize','extra-large');
+    await set('fontSize',13.5);
     await expect.poll(() => zoomLevel(main)).toBeGreaterThan(1);
     await expect(main.locator('#pref-fontSize')).toBeFocused();
     await expect(main.locator('html')).toHaveAttribute('data-color-theme','dark');
@@ -298,7 +298,7 @@ async function check() {
     await main.evaluate(() => window.cognix.desktop.action({type:'mini'}));
     const mini = await opened;
     await expect(mini.locator('html')).toHaveAttribute('data-window-kind','mini');
-    await expect(mini.locator('html')).toHaveAttribute('data-font-size','extra-large');
+    await expect(mini.locator('html')).toHaveAttribute('data-font-size','13.5');
     assert.equal(await zoomLevel(mini),await zoomLevel(main));
     await legible(mini,'#prompt');
     // At the largest size the input and send button remain on screen in Mini.

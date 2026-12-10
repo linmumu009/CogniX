@@ -31,7 +31,7 @@ test('canonical shortcut accepts manual aliases without reserving plain typing',
   }
 });
 
-async function fixture(t) {
+async function fixture(t,options = {}) {
   const dir = await fs.mkdtemp(path.join(os.tmpdir(),'cognix-system-'));
   t.after(() => fs.rm(dir,{recursive:true,force:true}));
   const slots = new Map();
@@ -49,7 +49,7 @@ async function fixture(t) {
   const electron = {app:{isPackaged:false},Tray,Notification,Menu:{buildFromTemplate:items=>items},
     globalShortcut:{register(key,cb){if(slots.has(key))return false;slots.set(key,cb);return true;},
       unregister(key){slots.delete(key);}}};
-  const nav = new SystemNavigation({electron,dataDirectory:dir,onAction:action=>actions.push(action)});
+  const nav = new SystemNavigation({electron,dataDirectory:dir,onAction:action=>actions.push(action),...options});
   await nav.start(); t.after(()=>nav.dispose());
   return {nav,dir,slots,actions,electron};
 }
@@ -151,6 +151,7 @@ test('appearance and input preferences migrate, serialize edits from peers and r
     nav.configure({sendKey:'ctrl-enter',fontSize:'extra-large',fontPreset:'serif',language:'en',notificationLevel:'attention'})]);
   assert.deepEqual(changes.map(s => s.revision),[1,2]);
   assert.equal(changes[1].theme,'dark');
+  assert.equal(changes[1].fontSize,13.5);
   assert.equal(nav.notify('test','notification','done'),false);
   assert.equal(nav.notify('test','notification','question'),true);
   assert.ok(nav.tray.menu.some(item => item.label === 'Open main window'));
@@ -165,6 +166,22 @@ test('appearance and input preferences migrate, serialize edits from peers and r
   for (const key of ['theme','contrast','motion','sendKey','fontSize','fontPreset','language','notificationLevel']) {
     assert.equal(restored[key],changes[1][key]);
   }
+});
+
+test('installed font families and numeric point sizes persist together',async t => {
+  const available = ['Arial','Microsoft YaHei'];
+  const {nav,dir,electron} = await fixture(t,{readFonts:async () => available});
+  assert.deepEqual(await nav.fontFamilies(),available);
+  await nav.configure({fontPreset:'custom',fontFamily:'Arial',fontSize:'14.5'});
+  for (const fontSize of [0,19,14.25,'14px']) await assert.rejects(nav.configure({fontSize}));
+  await assert.rejects(nav.configure({fontFamily:'Not installed'}));
+  nav.dispose();
+  const restarted = new SystemNavigation({electron,dataDirectory:dir,onAction(){}});
+  t.after(() => restarted.dispose());
+  const restored = await restarted.start();
+  assert.equal(restored.fontPreset,'custom');
+  assert.equal(restored.fontFamily,'Arial');
+  assert.equal(restored.fontSize,14.5);
 });
 
 test('Windows Action Center toast carries a cold-start link to the same local chat',

@@ -346,7 +346,7 @@ async function verify() {
     await shot('narrow-with-messages');
     await page.evaluate(id => openChat(id),branchId);
     await page.evaluate(() => window.cognix.desktop.update({fontSize:'extra-large'}));
-    await expect.poll(() => win.evaluate(window => window.webContents.getZoomFactor())).toBe(1.3);
+    await expect.poll(() => win.evaluate(window => window.webContents.getZoomFactor())).toBeCloseTo(13.5/10.5,5);
     await expect(folder).toHaveAttribute('aria-label','Choose working folder · Local working folder · '+otherFolder);
     const dimensions = await page.evaluate(() => {
       const rect = id => document.getElementById(id).getBoundingClientRect();
@@ -399,7 +399,7 @@ async function verify() {
       await resize(650,580);
       await page.evaluate(() => window.cognix.desktop.update({theme:'dark',fontSize:'extra-large'}));
       await expect(page.locator('html')).toHaveAttribute('data-color-theme','dark');
-      await expect.poll(() => win.evaluate(window => window.webContents.getZoomFactor())).toBe(1.3);
+      await expect.poll(() => win.evaluate(window => window.webContents.getZoomFactor())).toBeCloseTo(13.5/10.5,5);
       await prompt.blur();
       await shot('strip-temporary-narrow');
       const measures = await strip.evaluate(row => {

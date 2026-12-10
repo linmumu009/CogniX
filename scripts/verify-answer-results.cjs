@@ -314,9 +314,9 @@ async function verify() {
     assert.ok(Math.abs((await offset())-before)<=3,'closing a split preview preserves the image anchor');
 
     await win.evaluate(() => window.cognix.desktop.update({theme:'dark',fontSize:'extra-large',motion:'reduced'}));
-    await expect(win.locator('html')).toHaveAttribute('data-font-size','extra-large');
+    await expect(win.locator('html')).toHaveAttribute('data-font-size','13.5');
     await expect(win.locator('html')).toHaveAttribute('data-color-theme','dark');
-    await expect.poll(() => nativeWindow(window => window.webContents.getZoomFactor())).toBe(1.3);
+    await expect.poll(() => nativeWindow(window => window.webContents.getZoomFactor())).toBeCloseTo(13.5/10.5,5);
     await nativeWindow(window => window.setContentSize(760,600));
     const table = win.locator('.cx-md-table');
     await table.evaluate(el => {el.scrollLeft = 0;});

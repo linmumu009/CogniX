@@ -93,8 +93,8 @@ async function visualChecks({app,win,git,write,mixed,selected}) {
   await win.locator('#pref-theme').selectOption('dark');
   await expect(win.locator('html')).toHaveAttribute('data-color-theme','dark');
   await win.locator('#preference-category-input').click();
-  await win.locator('#pref-fontSize').selectOption('extra-large');
-  await expect(win.locator('html')).toHaveAttribute('data-font-size','extra-large');
+  await win.locator('#pref-fontSize').selectOption('13.5');
+  await expect(win.locator('html')).toHaveAttribute('data-font-size','13.5');
   await win.keyboard.press('Escape');
   const native=await app.browserWindow(win);
   try {await native.evaluate(window=>window.setContentSize(740,590));}

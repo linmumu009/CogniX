@@ -29,7 +29,7 @@ async function layout(app,page,{width,height,theme,fontSize='standard'}) {
   try {await window.evaluate((win,size) => win.setContentSize(...size),[width,height]);}
   finally {await window.dispose();}
   await page.waitForFunction(({theme,fontSize}) => document.documentElement.dataset.colorTheme === theme &&
-    document.documentElement.dataset.fontSize === fontSize,{theme,fontSize});
+    document.documentElement.dataset.fontSize === (fontSize === 'extra-large' ? '13.5' : '10.5'),{theme,fontSize});
 }
 
 async function fits(page,selector) {

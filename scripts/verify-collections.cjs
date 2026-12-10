@@ -178,7 +178,7 @@ async function verify() {
       await page.evaluate(() => window.cognix.desktop.update({theme:'dark',fontSize:'extra-large'}));
       await resize(740,610);
       await expect(page.locator('html')).toHaveAttribute('data-color-theme','dark');
-      await expect.poll(() => native(win => win.webContents.getZoomFactor())).toBe(1.3);
+      await expect.poll(() => native(win => win.webContents.getZoomFactor())).toBeCloseTo(13.5/10.5,5);
       const inside = await library.evaluate(el => {
         const {left,right,top,bottom} = el.getBoundingClientRect();
         return left >= 0 && top >= 0 && right <= innerWidth && bottom <= innerHeight && el.scrollWidth <= el.clientWidth + 1;

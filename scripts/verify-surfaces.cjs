@@ -173,9 +173,9 @@ async function verify() {
     await page.locator('#desktopSettings').click();
     await page.locator('#pref-theme').selectOption('dark');
     await page.locator('#preference-category-input').click();
-    await page.locator('#pref-fontSize').selectOption('extra-large');
+    await page.locator('#pref-fontSize').selectOption('13.5');
     await expect(page.locator('html')).toHaveAttribute('data-color-theme','dark');
-    await expect.poll(() => native(app,page,win => win.webContents.getZoomFactor())).toBeCloseTo(1.3);
+    await expect.poll(() => native(app,page,win => win.webContents.getZoomFactor())).toBeCloseTo(13.5/10.5,5);
     await page.keyboard.press('Escape');
     await resize(740,610);
     await expect(page.locator('#sidebar')).toBeHidden();

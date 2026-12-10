@@ -68,7 +68,7 @@ async function verify() {
     await expect(preferences.locator('.preference-font-preview')).toBeVisible();
     await capture('zh');
     await preferences.locator('#pref-fontPreset').selectOption('serif');
-    await preferences.locator('#pref-fontSize').selectOption('large');
+    await preferences.locator('#pref-fontSize').selectOption('12');
     await language.selectOption('system');
     await expect.poll(() => main.evaluate(async () => (await window.cognix.desktop.info()).settings.language)).toBe('system');
     await language.focus();
@@ -79,7 +79,7 @@ async function verify() {
     for (const page of [main,peer]) {
       await expect(page.locator('html')).toHaveAttribute('lang','en');
       await expect(page.locator('html')).toHaveAttribute('data-font-preset','serif');
-      await expect(page.locator('html')).toHaveAttribute('data-font-size','large');
+      await expect(page.locator('html')).toHaveAttribute('data-font-size','12');
       await expect(page.locator('#newChat')).toContainText('New chat');
       await expect(page.locator('#pageTitle')).toHaveText(chat.title);
       await expect(page.locator('.message.user .bubble')).toHaveText('代码工作区');
@@ -116,12 +116,12 @@ async function verify() {
     await launch();
     await expect(main.locator('html')).toHaveAttribute('lang','en');
     await expect(main.locator('html')).toHaveAttribute('data-font-preset','serif');
-    await expect(main.locator('html')).toHaveAttribute('data-font-size','large');
+    await expect(main.locator('html')).toHaveAttribute('data-font-size','12');
     await expect(main.locator('#pageTitle')).toHaveText('新建对话');
     await main.locator('#desktopSettings').click();
     await main.locator('#preference-category-input').click();
     await expect(main.locator('#pref-fontPreset')).toHaveValue('serif');
-    await expect(main.locator('#pref-fontSize')).toHaveValue('large');
+    await expect(main.locator('#pref-fontSize')).toHaveValue('12');
     await main.locator('#pref-language').selectOption('zh-CN');
     await expect(main.locator('#send')).toHaveAccessibleName('发送消息');
     await main.locator('#preference-category-shell').click();

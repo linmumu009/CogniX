@@ -99,7 +99,7 @@ async function verify() {
     const firstCode=await code(host.win);
     await appearance(client,{theme:'dark',fontSize:'extra-large'},[720,640]);
     await open(client.win);
-    await expect(client.win.locator('html')).toHaveAttribute('data-font-size','extra-large',wait);
+    await expect(client.win.locator('html')).toHaveAttribute('data-font-size','13.5',wait);
     await expect(modal(client.win).locator('.remote-wizard-state .remote-badge')).toHaveAttribute('data-state','waiting');
     await capture(client,'#remoteDialog','06-pair-waiting-narrow-dark');
     await pair(client,firstCode,'第二个客户端');

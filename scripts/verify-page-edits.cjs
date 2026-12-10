@@ -110,7 +110,7 @@ async function main() {
     await button('并排').press('Enter');
     await expect(editor()).toBeVisible();
     await win.evaluate(() => window.cognix.desktop.update({theme:'dark',fontSize:'extra-large',motion:'reduced'}));
-    await expect.poll(() => nativeWindow(window => window.webContents.getZoomFactor())).toBe(1.3);
+    await expect.poll(() => nativeWindow(window => window.webContents.getZoomFactor())).toBeCloseTo(13.5/10.5,5);
     await nativeWindow(window => window.setContentSize(740,610));
     await expect(button('并排')).toBeDisabled();
     await expect(editor()).toHaveValue(adjusted);

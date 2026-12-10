@@ -103,7 +103,7 @@ async function verify() {
     await expect(matching(/^界面字号/)).toBeFocused();
     await page.keyboard.press('Enter');
     await expect(modal.locator('#pref-fontSize')).toBeFocused();
-    await expect(modal.locator('#pref-fontSize')).toHaveValue('standard');
+    await expect(modal.locator('#pref-fontSize')).toHaveValue('10.5');
     await expect(modal.locator('#preference-category-input')).toHaveAttribute('aria-current','page');
     await expect(scope()).toHaveText('本机 · 所有窗口');
     assert.deepEqual(await modal.boundingBox(),originalSize);

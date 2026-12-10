@@ -26,7 +26,7 @@ const {ClientMaintenance} = require('./maintenance.cjs');
 const {SharedConversations} = require('./shared-conversations.cjs');
 const {isCoreCommand,dispatchCore,coreEvent} = require('../build/shared/desktop-ipc.js');
 const {StepInputs} = require('./step-inputs.cjs');
-const {SystemNavigation,parseLaunchArgs,parseDeepLink} = require('./system-navigation.cjs');
+const {SystemNavigation,parseLaunchArgs,parseDeepLink,fontZoom} = require('./system-navigation.cjs');
 const {WorkspaceReviews} = require('./workspace-review.cjs');
 const {WorkspaceTerminals} = require('./workspace-terminal.cjs');
 const {runFileAction} = require('./workspace-files.cjs');
@@ -182,7 +182,6 @@ function setupProtocol() {
   session.defaultSession.on('will-download', event => event.preventDefault());
 }
 
-const fontZoom = {small:0.9,standard:1,large:1.15,'extra-large':1.3};
 const shellText = (zh,en) => system?.english() ? en : zh;
 function updateCaption(entry,settings) {
   const dark = settings.theme === 'system' ? electron.nativeTheme.shouldUseDarkColors : settings.theme === 'dark';
@@ -193,13 +192,13 @@ function updateCaption(entry,settings) {
 function applyWindowPreferences(entry,settings) {
   if (entry.win.isDestroyed() || entry.win.webContents.isCrashed()) return;
   updateCaption(entry,settings);
-  entry.win.webContents.setZoomFactor(fontZoom[settings.fontSize] || 1);
+  entry.win.webContents.setZoomFactor(fontZoom(settings.fontSize));
   entry.win.webContents.send('desktop:settings',settings);
 }
 function applyDesktopPreferences(settings) {
   electron.nativeTheme.themeSource = settings.theme;
   browser?.setAppearance({theme:settings.theme,contrast:settings.contrast,motion:settings.motion,
-    fontPreset:settings.fontPreset,zoom:fontZoom[settings.fontSize] || 1});
+    fontPreset:settings.fontPreset,fontFamily:settings.fontFamily,zoom:fontZoom(settings.fontSize)});
   for (const entry of windows.all()) if (entry.ready) applyWindowPreferences(entry,settings);
 }
 function scheduleAllowed() {
@@ -515,6 +514,7 @@ function installHandlers() {
       windows.flushed(event.sender,token,ok);
   });
   withWindow('desktop:info', entry => ({...windows.info(entry),settings:system.settings()}));
+  handle('desktop:fonts', () => system.fontFamilies());
   withWindow('desktop:ready', entry => {
     applyWindowPreferences(entry,system.settings());
     windows.ready(entry);

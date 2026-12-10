@@ -4,14 +4,26 @@ const path = require('node:path');
 const {pathToFileURL} = require('node:url');
 const {JsonFile} = require('./storage.cjs');
 const {WindowsEntries} = require('./windows-entries.cjs');
+const {fontName,installedFontFamilies} = require('./local-fonts.cjs');
 
 const choices = {
-  theme:['system','light','dark'],fontSize:['standard','small','large','extra-large'],
-  fontPreset:['modern','classic','serif'],
+  theme:['system','light','dark'],fontPreset:['modern','classic','serif','custom'],
   contrast:['system','standard','high'],motion:['system','full','reduced'],
   language:['zh-CN','en','system'],sendKey:['enter','ctrl-enter'],notificationLevel:['all','attention'],
 };
+const defaultFontSize = 10.5;
+const legacyFontSizes = {small:9.5,standard:defaultFontSize,large:12,'extra-large':13.5};
+function normalizeFontSize(value) {
+  if (typeof value === 'string') {
+    if (Object.hasOwn(legacyFontSizes,value)) return legacyFontSizes[value];
+    if (!/^\d{1,2}(?:\.5)?$/.test(value)) return undefined;
+    value = Number(value);
+  }
+  return typeof value === 'number' && value >= 8 && value <= 18 && Number.isInteger(value*2) ? value : undefined;
+}
+const fontZoom = size => (normalizeFontSize(size) ?? defaultFontSize) / defaultFontSize;
 const defaults = {hotkey:'Ctrl+Alt+Space', tray:true, pet:false, notifications:true, windowsIntegration:false, firstConnectionConfigured:false,
+  fontSize:defaultFontSize,fontFamily:'',
   ...Object.fromEntries(Object.entries(choices).map(([key,values]) => [key,values[0]]))};
 const icon = path.join(__dirname,'assets','cognix-tray.png');
 const chatId = id => typeof id === 'string' && /^[A-Za-z0-9][A-Za-z0-9_.:-]{0,199}$/.test(id);
@@ -69,10 +81,11 @@ function escaped(value) {
 }
 
 class SystemNavigation {
-  constructor({electron,dataDirectory,onAction,onSettings = () => {}}) {
+  constructor({electron,dataDirectory,onAction,onSettings = () => {},readFonts = installedFontFamilies}) {
     this.e = electron;
     this.onAction = onAction;
     this.onSettings = onSettings;
+    this.readFonts = readFonts;
     this.revision = 0;
     this.file = new JsonFile(path.join(dataDirectory,'desktop-navigation.json'));
     this.prefs = {...defaults};
@@ -124,6 +137,8 @@ class SystemNavigation {
       for (const [key,values] of Object.entries(choices)) {
         if (values.includes(stored[key])) this.prefs[key] = stored[key];
       }
+      this.prefs.fontSize = normalizeFontSize(stored.fontSize) ?? defaults.fontSize;
+      this.prefs.fontFamily = fontName(stored.fontFamily);
       for (const key of ['tray','pet','notifications','windowsIntegration','firstConnectionConfigured']) {
         if (typeof stored[key] === 'boolean') this.prefs[key] = stored[key];
       }
@@ -234,11 +249,20 @@ class SystemNavigation {
     this.pending = apply.catch(() => {});
     return apply;
   }
+  async fontFamilies() {
+    this.fontRequest ??= this.readFonts().then(names => (this.installedFonts = names))
+      .finally(() => {this.fontRequest = undefined;});
+    return this.fontRequest;
+  }
   async apply(patch) {
     if (this.disposed || !patch || Array.isArray(patch) || typeof patch !== 'object') throw new Error('桌面设置无效。');
     const next = {...this.prefs};
     for (const [key,value] of Object.entries(patch)) {
       if (key === 'hotkey') next.hotkey = accelerator(value);
+      else if (key === 'fontFamily' && value === '') next.fontFamily = '';
+      else if (key === 'fontFamily' && fontName(value) &&
+          (this.installedFonts ?? await this.fontFamilies()).includes(value)) next.fontFamily = value;
+      else if (key === 'fontSize' && normalizeFontSize(value) !== undefined) next.fontSize = normalizeFontSize(value);
       else if (Object.hasOwn(choices,key) && choices[key].includes(value)) next[key] = value;
       else if (Object.hasOwn(defaults,key) && typeof defaults[key] === 'boolean' && typeof value === 'boolean') next[key] = value;
       else throw new Error('桌面设置无效。');
@@ -329,4 +353,4 @@ class SystemNavigation {
   }
 }
 
-module.exports = {SystemNavigation,parseLaunchArgs,parseDeepLink,accelerator};
+module.exports = {SystemNavigation,parseLaunchArgs,parseDeepLink,accelerator,fontZoom};

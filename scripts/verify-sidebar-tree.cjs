@@ -473,8 +473,8 @@ async function verify() {
     await page.locator('#desktopSettings').click();
     await modal().locator('#pref-contrast').selectOption('high');
     await modal().locator('#preference-category-input').click();
-    await modal().locator('#pref-fontSize').selectOption('extra-large');
-    await expect.poll(() => native(app,page,win => win.webContents.getZoomFactor())).toBe(1.3);
+    await modal().locator('#pref-fontSize').selectOption('13.5');
+    await expect.poll(() => native(app,page,win => win.webContents.getZoomFactor())).toBeCloseTo(13.5/10.5,5);
     await page.keyboard.press('Escape');
     await resize(760,595);
     await expect(page.locator('#toggleSidebar')).toHaveAttribute('aria-expanded','false');

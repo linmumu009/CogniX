@@ -197,9 +197,9 @@ async function verify() {
     await measureHome('chat-home');
     await shot('chat-home');
     await page.evaluate(() => window.cognix.desktop.update({theme:'dark',fontSize:'extra-large',motion:'reduced'}));
-    await expect(page.locator('html')).toHaveAttribute('data-font-size','extra-large');
+    await expect(page.locator('html')).toHaveAttribute('data-font-size','13.5');
     await expect(page.locator('html')).toHaveAttribute('data-color-theme','dark');
-    await expect.poll(() => native.evaluate(win => win.webContents.getZoomFactor())).toBe(1.3);
+    await expect.poll(() => native.evaluate(win => win.webContents.getZoomFactor())).toBeCloseTo(13.5/10.5,5);
     if (!baseline) await shot('configured-dark-wide');
     await resize(760,585);
     await expect.poll(() => page.evaluate(() => innerWidth)).toBeLessThan(680);
@@ -275,7 +275,7 @@ async function verify() {
     await expect(page.locator('html')).toHaveAttribute('data-color-theme','dark');
     await shot('reply-dark-wide');
     await page.evaluate(() => window.cognix.desktop.update({fontSize:'extra-large'}));
-    await expect(page.locator('html')).toHaveAttribute('data-font-size','extra-large');
+    await expect(page.locator('html')).toHaveAttribute('data-font-size','13.5');
 
     await resize(1240,820);
     const replyFor = async (scene,text) => {

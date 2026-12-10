@@ -174,7 +174,7 @@ async function verify() {
     const browserWindow=await app.browserWindow(shell);
     try {
       await browserWindow.evaluate(win=>win.setContentSize(690,490));
-      await expect.poll(()=>browserWindow.evaluate(win=>win.webContents.getZoomFactor())).toBe(1.3);
+      await expect.poll(()=>browserWindow.evaluate(win=>win.webContents.getZoomFactor())).toBeCloseTo(13.5/10.5,5);
       await expect(shell.locator('html')).toHaveAttribute('data-color-theme','dark');
       await expect.poll(async()=>{
         const chrome=await shell.evaluate(()=>({zoomWidth:innerWidth, chromeHeight:document.getElementById('chrome').getBoundingClientRect().height,

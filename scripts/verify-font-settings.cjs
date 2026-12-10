@@ -8,7 +8,8 @@ const root = path.resolve(__dirname,'..');
 const load = createRequire(path.resolve(process.env.COGNIX_PLAYWRIGHT_ROOT || root,'package.json'));
 const {_electron} = load('playwright');
 const {expect} = load('playwright/test');
-const output = path.join(root,'build','ui-refinement-0.27','03');
+const executable = process.env.COGNIX_REVIEW_EXE;
+const output = path.join(root,'build','qa-installed-fonts',executable ? 'portable' : 'source');
 const before = process.argv.includes('--before');
 const phase = before ? 'before' : 'after';
 const profiles = [];
@@ -31,8 +32,8 @@ async function native(page,callback,arg) {
 }
 
 async function launch(profile,width,height) {
-  app = await _electron.launch({executablePath:path.join(root,'build','electron-45.6.0','electron.exe'),
-    args:[root,'--user-data-dir='+profile],cwd:profile,timeout:30000});
+  app = await _electron.launch({executablePath:executable || path.join(root,'build','electron-45.6.0','electron.exe'),
+    args:[...(executable ? [] : [root]),'--user-data-dir='+profile],cwd:profile,timeout:30000});
   const page = await app.firstWindow();
   track(page);
   await native(page,(win,size) => win.setContentSize(...size),[width,height]);
@@ -90,10 +91,22 @@ const families = {
   modern:{zh:/^(Noto Sans SC|Microsoft YaHei( UI)?)$/,en:/^Segoe UI( Variable| Semibold)?$/},
   classic:{zh:/^Microsoft YaHei( UI)?$/,en:/^Segoe UI( Semibold)?$/},
   serif:{zh:/^(Noto Serif SC|SimSun( ExtB)?)$/,en:/^Georgia$/},
+  custom:{zh:/^(Noto Sans SC|Microsoft YaHei( UI)?)$/,en:/^Arial$/},
 };
 const uses = (fonts,pattern) => assert.ok(fonts.some(font=>pattern.test(font.familyName) && !font.isCustomFont),
   'Expected '+pattern+' in '+JSON.stringify(fonts));
 const fontSelector = '#pref-fontPreset';
+
+async function selectLocalFont(page) {
+  const family = page.locator('#pref-fontFamily');
+  await expect(family).toBeHidden();
+  await page.locator(fontSelector).selectOption('custom');
+  await expect(family).toBeEnabled();
+  assert.ok(await family.locator('option').count() > 5);
+  await family.selectOption('Arial');
+  await expect(page.locator('html')).toHaveCSS('--installed-font','"Arial"');
+  await expect(family).toHaveValue('Arial');
+}
 
 async function checkPreset(page,mode,preset) {
   await expect(page.locator('html')).toHaveAttribute('data-font-preset',preset);
@@ -154,6 +167,17 @@ async function verifyWide(page,mode) {
     evidence['browser-'+preset] = browserFonts;
     if (preset !== 'modern') await screenshot(page,mode+'-settings-'+preset);
   }
+  await selectLocalFont(page);
+  await checkPreset(page,mode,'custom');
+  await expect(peer.locator('#pref-fontFamily')).toHaveValue('Arial');
+  await expect(browser.locator('html')).toHaveAttribute('data-font-preset','custom');
+  await expect(browser.locator('html')).toHaveCSS('--installed-font','"Arial"');
+  const browserFonts = await renderedFonts(browser,{zh:'#newPage h1',en:'#brand span'});
+  uses(browserFonts.zh,families.custom.zh);
+  uses(browserFonts.en,families.custom.en);
+  evidence['browser-custom'] = browserFonts;
+  await expect(page.locator('#pref-fontSize').locator('option:checked')).toHaveText('10.5 磅');
+  await screenshot(page,mode+'-settings-custom');
 }
 
 async function verifyNarrow(page,mode) {
@@ -165,7 +189,7 @@ async function verifyNarrow(page,mode) {
   await expect(page.getByRole('heading',{name:'Font settings',exact:true})).toBeVisible();
   const select = page.getByLabel('Interface font preset',{exact:true});
   await checkPreset(page,mode,'modern');
-  assert.equal(await native(page,win=>win.webContents.getZoomFactor()),1.3);
+  await expect.poll(() => native(page,win=>win.webContents.getZoomFactor())).toBeCloseTo(13.5/10.5,5);
   await expect(select).toBeInViewport();
   await screenshot(page,mode+'-settings');
   await select.selectOption('serif');
@@ -177,13 +201,24 @@ async function verifyNarrow(page,mode) {
   await expect(page.locator('html')).toHaveAttribute('data-color-theme','dark');
   await expect(page.locator('.settings-feedback')).toHaveText('Desktop settings saved.');
   await page.locator('#preference-category-input').click();
-  await expect(page.getByLabel('Interface text size',{exact:true})).toHaveValue('extra-large');
+  await expect(page.getByLabel('Interface text size',{exact:true})).toHaveValue('13.5');
   await select.focus();
   await expect(select).toBeInViewport();
   const preview = page.locator('.preference-font-preview');
   await preview.scrollIntoViewIfNeeded();
   await expect(preview).toBeInViewport({ratio:.99});
   await screenshot(page,mode+'-settings-serif-high-contrast');
+  await selectLocalFont(page);
+  const size = page.getByLabel('Interface text size',{exact:true});
+  await expect(size.locator('option').first()).toHaveText('8 pt');
+  await expect(size.locator('option').last()).toHaveText('18 pt');
+  await size.selectOption('14.5');
+  await expect(page.locator('html')).toHaveAttribute('data-font-size','14.5');
+  await expect(size.locator('option:checked')).toHaveText('14.5 pt');
+  await expect.poll(() => native(page,win=>win.webContents.getZoomFactor())).toBeCloseTo(14.5/10.5,5);
+  await checkPreset(page,mode,'custom');
+  await preview.scrollIntoViewIfNeeded();
+  await screenshot(page,mode+'-settings-custom');
 }
 
 async function verifyRestart(profile) {
@@ -198,17 +233,19 @@ async function verifyRestart(profile) {
   await fs.writeFile(path.join(profile,'conversations.json'),JSON.stringify({version:2,selected:chat.id,chats:[chat]}));
   const page = await launch(profile,1240,800);
   const html = page.locator('html');
-  await expect(html).toHaveAttribute('data-font-preset','serif');
+  await expect(html).toHaveAttribute('data-font-preset','custom');
+  await expect(html).toHaveAttribute('data-font-size','14.5');
   await expect(html).toHaveAttribute('data-color-theme','dark');
   await expect(html).toHaveAttribute('data-high-contrast','true');
   await expect(html).toHaveAttribute('lang','en');
-  assert.equal(await native(page,win=>win.webContents.getZoomFactor()),1.3);
+  await expect.poll(() => native(page,win=>win.webContents.getZoomFactor())).toBeCloseTo(14.5/10.5,5);
   await openSettings(page);
-  await checkPreset(page,'restarted','serif');
+  await expect(page.locator('#pref-fontFamily')).toHaveValue('Arial');
+  await checkPreset(page,'restarted','custom');
   await page.locator('#closeModal').click();
   const fonts = await renderedFonts(page,{text:'.message.assistant .cx-md p',code:'.message.assistant .cx-md pre code'});
-  uses(fonts.text,families.serif.zh);
-  uses(fonts.text,families.serif.en);
+  uses(fonts.text,families.custom.zh);
+  uses(fonts.text,families.custom.en);
   uses(fonts.code,/^Consolas$/);
   evidence['restarted-chat'] = fonts;
   await screenshot(page,'restarted-english-chat-with-code');
@@ -261,7 +298,7 @@ async function run() {
     assert.deepEqual([...network],[]);
     await fs.writeFile(path.join(output,phase+'-platform-fonts.json'),JSON.stringify(evidence,null,2)+'\n');
     console.log(before ? 'PASS before Windows Electron captures and CDP platform fonts.' :
-      'PASS all three font presets, bilingual CDP glyphs, offline captures, peer and browser updates, legacy and invalid profiles, narrow 130% zoom, light/dark and high contrast, persistence, Markdown code and Windows terminal.');
+      'PASS installed font selection, bilingual platform glyphs and fallback, numeric point sizes and migration, live preview and window synchronization, persistence, Markdown code and Windows terminal.');
   } finally {
     await app?.close();
     const base = await fs.realpath(output);

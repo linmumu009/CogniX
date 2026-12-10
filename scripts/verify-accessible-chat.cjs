@@ -45,7 +45,7 @@ async function verify() {
     await expect(main.locator('#pref-theme')).toBeFocused();
     const mainSetting = name => main.locator('#pref-'+name);
     await mainSetting('theme').selectOption('dark');
-    await mainSetting('fontSize').selectOption('large');
+    await mainSetting('fontSize').selectOption('12');
     await mainSetting('contrast').selectOption('high');
     await mainSetting('motion').selectOption('reduced');
     await main.locator('#preference-category-input').click();
@@ -61,7 +61,7 @@ async function verify() {
     await expect(main.locator('#currentModel')).toContainText('资料库');
     await app.close();await launch();
     await expect(main.locator('html')).toHaveAttribute('lang','en');
-    await expect(main.locator('html')).toHaveAttribute('data-font-size','large');
+    await expect(main.locator('html')).toHaveAttribute('data-font-size','12');
     await expect(main.locator('html')).toHaveAttribute('data-color-theme','dark');
     await expect(main.locator('#sendKeyHint')).toContainText('Ctrl+Enter');
 

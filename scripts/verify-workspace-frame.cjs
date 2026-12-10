@@ -404,8 +404,8 @@ async function verify() {
     await resize(app,main,760,580);
     await main.locator('#desktopSettings').click();
     await main.locator('#preference-category-input').click();
-    await main.locator('#pref-fontSize').selectOption('extra-large');
-    await expect.poll(() => onNative(app,main,win => win.webContents.getZoomFactor())).toBe(1.3);
+    await main.locator('#pref-fontSize').selectOption('13.5');
+    await expect.poll(() => onNative(app,main,win => win.webContents.getZoomFactor())).toBeCloseTo(13.5/10.5,5);
     await main.keyboard.press('Escape');
     await expect(main.locator('#workspaceHeader #pickFolder')).toHaveCount(0);
     await expect(main.locator('.compose-context #folderName')).toBeVisible();

@@ -31,7 +31,7 @@
   // Only index stable entry points. The active provider, credentials and CLI
   // versions are resolved by their existing settings pages.
   const searchSettings = [
-    ['input','#pref-fontPreset','界面字体方案','Interface font preset','字体设置 字型 typography typeface'],
+    ['input','#pref-fontPreset','界面字体方案','Interface font preset','字体设置 字型 自定义 本机字体 typography typeface local fonts'],
     ['input','#pref-fontSize','界面字号','Interface text size','字体 大小 zoom'],
     ['appearance','#pref-theme','主题','Theme','外观 深色 浅色 dark light'],
     ['appearance','#pref-contrast','对比度','Contrast','无障碍 accessibility'],
@@ -62,8 +62,10 @@
     const theme = current.theme || 'system';
     root.dataset.theme = theme;
     root.dataset.colorTheme = theme === 'system' ? (dark.matches ? 'dark' : 'light') : theme;
-    root.dataset.fontSize = current.fontSize || 'standard';
+    root.dataset.fontSize = current.fontSize ?? 10.5;
     root.dataset.fontPreset = current.fontPreset || 'modern';
+    if (current.fontFamily) root.style.setProperty('--installed-font',JSON.stringify(current.fontFamily));
+    else root.style.removeProperty('--installed-font');
     root.dataset.highContrast = String(current.contrast === 'high' ||
       ((current.contrast || 'system') === 'system' && (moreContrast.matches || forcedColors.matches)));
     root.dataset.reducedMotion = String(current.motion === 'reduced' ||
@@ -179,6 +181,7 @@
         panel.classList.toggle('model-settings-workspace',id === 'providers');
         if (page.mount && !page.slot.hasChildNodes()) page.resume = page.mount(page.slot,providerId);
         else if (entering || providerId !== undefined) page.resume?.(providerId);
+        if (id === 'input') loadLocalFonts();
         if (entering || fromSearch) content.scrollTop = positions.get(id) || 0;
         if ($('modal').open) revealShortcut(page.shortcut);
         if (focus) page.title.focus({preventScroll:true});
@@ -379,10 +382,76 @@
         ['modern','现代无衬线（默认）','Modern sans (default)'],
         ['classic','经典无衬线','Classic sans'],
         ['serif','衬线阅读','Reading serif'],
+        ['custom','自定义','Custom'],
       ],'modern');
-      choice(typography,'fontSize','界面字号','Interface text size',[
-        ['small','较小','Small'],['standard','标准','Standard'],['large','大','Large'],['extra-large','特大','Extra large'],
-      ],'standard');
+      const fontRow = element('div','preference-row');
+      const fontLabel = translate(element('label'),'本机字体','Installed font');
+      const family = element('select','preference-select');
+      family.id = 'pref-fontFamily'; fontLabel.htmlFor = family.id;
+      const emptyFamily = translate(element('option'),'选择本机字体','Choose an installed font');
+      emptyFamily.value = '';
+      emptyFamily.disabled = true;
+      family.append(emptyFamily);
+      family.onchange = () => saveSetting({fontFamily:family.value});
+      fontRow.append(fontLabel,family);
+      const fontFeedback = element('div','preference-font-feedback');
+      const fontStatus = element('span','');
+      fontStatus.id = 'pref-fontFamily-status';
+      fontStatus.setAttribute('role','status');
+      family.setAttribute('aria-describedby',fontStatus.id);
+      const retryFonts = translate(button('','context-link',() => loadLocalFonts(true)),'重试','Retry');
+      fontFeedback.append(fontStatus,retryFonts);
+      typography.append(fontRow,fontFeedback);
+      let fonts, fontLoadError = false, loadingFonts = false, unavailableOption;
+      function displayLocalFonts() {
+        fontRow.hidden = current.fontPreset !== 'custom';
+        family.disabled = !fonts?.length;
+        const saved = current.fontFamily || '';
+        const unavailable = fonts && saved && !fonts.includes(saved);
+        if (unavailable) {
+          if (!unavailableOption) {
+            unavailableOption = element('option','');
+            unavailableOption.disabled = true;
+            family.append(unavailableOption);
+          }
+          unavailableOption.value = saved;
+          unavailableOption.textContent = saved+' · '+t('已卸载','Uninstalled');
+        } else if (unavailableOption) {
+          unavailableOption.remove();
+          unavailableOption = undefined;
+        }
+        family.value = fonts ? saved : '';
+        retryFonts.hidden = !fontLoadError;
+        fontStatus.textContent = loadingFonts ? t('正在读取本机字体…','Loading installed fonts…') :
+          fontLoadError ? t('无法读取本机字体。','Could not read installed fonts.') :
+          unavailable ? t('已选字体不在本机，当前使用系统字体。','The selected font is missing. System fonts are used.') :
+          fonts?.length === 0 ? t('未找到可用的本机字体。','No installed fonts were found.') : '';
+        fontFeedback.hidden = fontRow.hidden || !fontStatus.textContent;
+      }
+      async function loadLocalFonts(retry = false) {
+        if (activePage !== 'input' || current.fontPreset !== 'custom' || fonts || loadingFonts || fontLoadError && !retry) return;
+        loadingFonts = true;
+        fontLoadError = false;
+        displayLocalFonts();
+        try {
+          fonts = await desktop().fonts();
+          family.append(...fonts.map(name => element('option','',name)));
+        } catch {
+          fontLoadError = true;
+        } finally {
+          loadingFonts = false;
+          if (panel.isConnected) displayLocalFonts();
+        }
+      }
+      updates.push(() => {
+        displayLocalFonts();
+        loadLocalFonts();
+      });
+      const sizes = Array.from({length:21},(_,i) => {
+        const size = 8+i/2;
+        return [size,size+' 磅',size+' pt'];
+      });
+      choice(typography,'fontSize','界面字号','Interface text size',sizes,10.5);
       const preview = element('div','preference-font-preview');
       const samples = [
         ['strong','preference-font-sample-title','阅读预览','Reading preview'],

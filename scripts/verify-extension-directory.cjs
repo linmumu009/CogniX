@@ -32,11 +32,11 @@ async function capture(app,page,name) {
 async function viewport(app,page,theme,fontSize,width,height) {
   await page.evaluate(settings => window.cognix.desktop.update(settings),{theme,fontSize,motion:'reduced',language:'zh-CN'});
   await expect(page.locator('html')).toHaveAttribute('data-color-theme',theme);
-  await expect(page.locator('html')).toHaveAttribute('data-font-size',fontSize);
+  await expect(page.locator('html')).toHaveAttribute('data-font-size',fontSize === 'extra-large' ? '13.5' : '10.5');
   const win = await app.browserWindow(page);
   try {
     await win.evaluate((window,{width,height}) => window.setContentSize(width,height),{width,height});
-    await expect.poll(() => win.evaluate(window => window.webContents.getZoomFactor())).toBe(fontSize === 'extra-large' ? 1.3 : 1);
+    await expect.poll(() => win.evaluate(window => window.webContents.getZoomFactor())).toBeCloseTo(fontSize === 'extra-large' ? 13.5/10.5 : 1,5);
   } finally {await win.dispose();}
 }
 

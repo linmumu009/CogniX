@@ -1,5 +1,6 @@
 :root {
-  --ui-font: "Segoe UI Variable Text", "Segoe UI", "Noto Sans SC", "Microsoft YaHei UI", "Microsoft YaHei", "PingFang SC", system-ui, sans-serif;
+  --ui-system-fonts: "Segoe UI Variable Text", "Segoe UI", "Noto Sans SC", "Microsoft YaHei UI", "Microsoft YaHei", "PingFang SC", system-ui, sans-serif;
+  --ui-font: var(--ui-system-fonts);
   --ui-heading-font: "Segoe UI Variable Display", var(--ui-font);
 }
 :root[data-font-preset=classic] {
@@ -8,6 +9,9 @@
 :root[data-font-preset=serif] {
   --ui-font: Georgia, "Noto Serif SC", SimSun, "Songti SC", "Times New Roman", serif;
 }
-:root:is([data-font-preset=classic],[data-font-preset=serif]) {
+:root[data-font-preset=custom] {
+  --ui-font: var(--installed-font, "Segoe UI Variable Text"), var(--ui-system-fonts);
+}
+:root:is([data-font-preset=classic],[data-font-preset=serif],[data-font-preset=custom]) {
   --ui-heading-font: var(--ui-font);
 }

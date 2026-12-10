@@ -30,7 +30,7 @@ async function verify() {
     const window = await app.browserWindow(page);
     try {
       await window.evaluate((win,args) => win.setContentSize(...args),[width,height]);
-      await expect.poll(() => window.evaluate(win => win.webContents.getZoomFactor())).toBe(fontSize==='extra-large' ? 1.3 : 1);
+      await expect.poll(() => window.evaluate(win => win.webContents.getZoomFactor())).toBeCloseTo(fontSize==='extra-large' ? 13.5/10.5 : 1,5);
     } finally {await window.dispose();}
   }
   async function shot(name) {

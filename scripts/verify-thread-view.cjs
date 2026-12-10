@@ -196,7 +196,7 @@ async function verify() {
     finally {await window.dispose();}
     await page.evaluate(() => window.cognix.desktop.update({theme:'dark',fontSize:'extra-large',motion:'reduced'}));
     await expect(page.locator('html')).toHaveAttribute('data-color-theme','dark');
-    await expect(page.locator('html')).toHaveAttribute('data-font-size','extra-large');
+    await expect(page.locator('html')).toHaveAttribute('data-font-size','13.5');
     await expect.poll(() => page.evaluate(() => innerWidth)).toBeLessThan(680);
     await expect(bottom).toBeVisible();
     const fits = await bottom.evaluate(el => {

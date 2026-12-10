@@ -10,11 +10,12 @@ const testRequire = createRequire(path.resolve(process.env.COGNIX_PLAYWRIGHT_ROO
 const {_electron} = testRequire('playwright');
 const {expect} = testRequire('playwright/test');
 const visual09 = process.argv.includes('--visual-09');
+const rowActions = process.argv.includes('--row-actions');
 const alignmentBefore = process.argv.includes('--alignment-before');
 const alignment = alignmentBefore || process.argv.includes('--alignment');
-const capture = visual09 || alignment || process.argv.includes('--screenshots');
+const capture = visual09 || alignment || rowActions || process.argv.includes('--screenshots');
 const toolbarBaseline = process.argv.includes('--toolbar-baseline');
-const output = path.join(root,'build',alignment ? 'qa-sidebar-alignment' : visual09 ? 'qa-main-visual-09' :
+const output = path.join(root,'build',rowActions ? 'qa-sidebar-row-actions' : alignment ? 'qa-sidebar-alignment' : visual09 ? 'qa-main-visual-09' :
   toolbarBaseline || process.argv.includes('--toolbar') ? 'qa-sidebar-toolbar' : 'visual-v03');
 const longProject = '区域工作区 · 查阅湖畔沿线的指南、交通信息与无障碍路线材料';
 const longChat = '未读的会议笔记 · 复核湖畔沿线无障碍交通指引以及第三季度发布的后续补充材料';
@@ -51,7 +52,7 @@ async function verify() {
   async function launch() {
     const exe = process.env.COGNIX_REVIEW_EXE;
     app = await _electron.launch({executablePath:exe || path.join(root,'build/electron-45.6.0/electron.exe'),
-      args:[...(exe ? [] : [root]),'--user-data-dir='+profile,...(visual09 || alignment ? ['--force-device-scale-factor=1'] : [])],timeout:30000});
+      args:[...(exe ? [] : [root]),'--user-data-dir='+profile,...(visual09 || alignment || rowActions ? ['--force-device-scale-factor=1'] : [])],timeout:30000});
     page = await app.firstWindow();
     page.on('pageerror',error => errors.push(error.message));
     await expect(page.locator(toolbarBaseline ? '#historyFilter' : '#historySettings')).toBeVisible();
@@ -176,6 +177,8 @@ async function verify() {
     await expect(arrow).toHaveCSS('opacity','1');
     await expect(add).toHaveCSS('opacity','1');
     await expect(menu('unread')).toHaveCSS('opacity','1');
+    await expect(page.locator('.project-history-new').first()).toHaveCSS('opacity','1');
+    await expect(page.locator('.project-history-menu').first()).toHaveCSS('opacity','1');
     const box = await more.boundingBox();
     await input.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:box.x+box.width/2,y:box.y+box.height/2}]});
     await input.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
@@ -238,6 +241,46 @@ async function verify() {
       'PASS: sidebar columns and trailing chat badges in light, dark and narrow windows.');
   }
 
+  async function verifyRowActions(projectId) {
+    const project = header('project:'+projectId);
+    const projectRow = page.locator('.history-project > h3').filter({has:project});
+    const newChat = projectRow.locator('.project-history-new');
+    const projectMenu = projectRow.locator('.project-history-menu');
+    const selectedMenu = menu('project-1');
+    const elsewhere = page.locator('.history-heading');
+    await project.press('ArrowRight');
+    await opener('project-1').click();
+    await elsewhere.hover();
+    await expect(current()).toHaveText('湖畔材料 01');
+    for (const button of [newChat,projectMenu,selectedMenu]) await expect(button).toHaveCSS('opacity','0');
+    await expect(row('unread').locator('.session-indicator')).toHaveCSS('opacity','1');
+    await shot(app,page,'idle-light');
+
+    await project.hover();
+    await expect(newChat).toHaveCSS('opacity','1');
+    await expect(projectMenu).toHaveCSS('opacity','1');
+    await expect(selectedMenu).toHaveCSS('opacity','0');
+    await shot(app,page,'hover-project');
+    await opener('project-1').hover();
+    await expect(newChat).toHaveCSS('opacity','0');
+    await expect(projectMenu).toHaveCSS('opacity','0');
+    await expect(selectedMenu).toHaveCSS('opacity','1');
+    await shot(app,page,'hover-chat');
+    await selectedMenu.click();
+    await expect(selectedMenu).toHaveAttribute('aria-expanded','true');
+    await elsewhere.hover();
+    await expect(selectedMenu).toHaveCSS('opacity','0');
+    await page.keyboard.press('Escape');
+    await opener('project-1').press('Tab');
+    await expect(selectedMenu).toBeFocused();
+    await expect(selectedMenu).toHaveCSS('opacity','1');
+    await project.press('Tab');
+    await expect(newChat).toBeFocused();
+    await expect(newChat).toHaveCSS('opacity','1');
+    assert.deepEqual(errors,[]);
+    console.log('PASS: sidebar controls follow row hover, mouse focus and keyboard focus.');
+  }
+
   try {
     await fs.writeFile(path.join(profile,'desktop-navigation.json'),
       JSON.stringify({hotkey:'',language:'zh-CN',theme:'light',motion:'reduced',tray:false,pet:false,notifications:false}));
@@ -246,7 +289,7 @@ async function verify() {
       let catalog;
       for (const name of names) catalog = await window.cognix.projectsChange({type:'create',name});
       return names.map(name => catalog.projects.find(project => project.name === name).id);
-    },[alignment ? '桌面体验' : longProject,'备选项目']);
+    },[alignment || rowActions ? '桌面体验' : longProject,'备选项目']);
     await app.close(); app=null;
     const samples = [chat('focused','日程梳理',60),chat('unread',visual09 ? longChat : '未读的会议笔记',50,{unread:true}),
       chat('drag','待整理的资料',40,{draft:'仅保留原草稿'}),chat('pinned','置顶的旅程清单',15,{pinned:true}),
@@ -262,6 +305,7 @@ async function verify() {
     await launch();
     await resize(1240,880);
     await expect(current()).toHaveText('日程梳理');
+    if (rowActions) {await verifyRowActions(first);return;}
     if (alignment) {await verifyAlignment(first);return;}
     if (visual09) {await verifyVisual09();return;}
     const prefix = toolbarBaseline ? 'before' : 'after';

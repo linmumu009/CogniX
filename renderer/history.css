@@ -120,7 +120,6 @@
 }
 .history-add-project:hover {background:var(--work-hover); color:var(--side-text)}
 .history-add-project:active {background:var(--work-pressed)}
-#sidebar .project-history-menu {opacity:1}
 .project-history-new {
   display:grid;
   place-items:center;
@@ -254,9 +253,11 @@
 @media (hover:hover) and (pointer:fine) {
   :root:not([data-high-contrast=true]) #sidebar .history-section-heading:not(:hover,:focus-within)
     :is(.history-chevron,.history-add-project) {opacity:0}
+  /* Preserve the title width and let Tab reveal actions without a mouse. */
+  #sidebar :is(.history-project > .history-section-heading,.session-row):not(:hover,:has(:focus-visible))
+    :is(.project-history-new,.session-menu) {opacity:0}
 }
 @media (hover:none), (any-pointer:coarse), (forced-colors:active) {
-  #sidebar .session-menu,
   :root:not([data-high-contrast=true]) #sidebar .history-section-heading:not(:hover,:focus-within)
     :is(.history-chevron,.history-add-project) {opacity:1}
 }

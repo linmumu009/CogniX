@@ -292,7 +292,8 @@ async function verify() {
     await opened(media(),'Images and voice');
     await escape(media());
     await approval.press('Enter');
-    await expect(modal().locator('.approval-option')).toHaveCount(3);
+    await expect(baseline ? modal().locator('.approval-option') :
+      page.locator('#workspaceMenu').getByRole('menuitemradio')).toHaveCount(3);
     await escape(approval);
 
     research.enqueue({text:'COMPOSER_REPORT_OK',gate:new Promise(resolve => {release = resolve;})});

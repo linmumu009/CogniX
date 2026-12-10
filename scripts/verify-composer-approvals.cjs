@@ -136,11 +136,11 @@ export default function (pi) {
     await expect(page.locator('#composerApproval')).toHaveAccessibleName(/按需批准/,wait);
     if (upgraded) {
       const trigger = page.locator('#composerApproval');
-      const modal = page.locator('#modal');
+      const menu = page.locator('#workspaceMenu');
       const codexInfo = () => page.evaluate(async () => (await window.cognix.listHarnesses()).find(item => item.id === 'codex'));
       assert.equal((await codexInfo()).version,'0.117.0');
       await trigger.click();
-      await modal.getByRole('button',{name:/帮我批准/}).click();
+      await menu.getByRole('menuitemradio',{name:'帮我批准'}).click();
       await fs.cp(path.join(path.resolve(upgraded),'codex'),path.join(profile,'harnesses','codex'),{recursive:true});
       await page.evaluate(()=>detect());
       await expect(trigger).toHaveAccessibleName(/帮我批准/);
@@ -149,9 +149,9 @@ export default function (pi) {
       assert.equal(codex.versionVerified,false,'Approval support must leave extension verification unchanged');
       assert.deepEqual(codex.approval.modes.text,['ask','guardian','never']);
       await trigger.click();
-      await expect(modal.locator('.approval-option')).toHaveCount(3);
+      await expect(menu.getByRole('menuitemradio')).toHaveCount(3);
       await capture('00-upgraded-codex-menu');
-      await modal.getByRole('button',{name:/沿用当前通道/}).click();
+      await menu.getByRole('menuitemradio',{name:'按需批准'}).click();
     }
     if (recorded) await page.evaluate(() => {
       window.recordedTurn = [];
@@ -399,7 +399,7 @@ export default function (pi) {
     if (upgraded) {
       const trigger = page.locator('#composerApproval');
       await trigger.click();
-      await page.locator('#modal').getByRole('button',{name:/No approval requests/}).click();
+      await page.locator('#workspaceMenu').getByRole('menuitemradio',{name:'No approval requests'}).click();
       await expect(trigger).toHaveAccessibleName(/No approval requests/);
       await send('TASKCASE_NEVER');
       await proof('NEVER',/approval policy|never|reject/i);

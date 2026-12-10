@@ -18,6 +18,21 @@
   scrollbar-width: thin;
 }
 .surface-submenu {width: min(206px, calc(100vw - 16px))}
+.surface-menu-with-note {width: min(258px, calc(100vw - 16px)); box-shadow: var(--work-shadow)}
+.surface-menu-heading, .surface-menu-note {margin: 3px 8px 5px; line-height: 1.4; overflow-wrap: anywhere}
+.surface-menu-heading {font-size: var(--type-caption); color: var(--muted)}
+.surface-menu-note {font-size: var(--type-control)}
+.surface-menu-item[role=menuitemradio] {min-height: 38px}
+.surface-menu-item[role=menuitemradio] .surface-menu-label {flex: 1}
+.surface-menu-item .surface-menu-check {width: 14px; height: 14px; color: var(--ink)}
+.surface-menu-description {
+  display: block;
+  margin-top: 1px;
+  font-size: var(--type-caption);
+  font-weight: normal;
+  line-height: 1.35;
+  color: var(--muted);
+}
 .surface-menu-item {
   width: 100%;
   min-height: 33px;

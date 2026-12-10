@@ -128,8 +128,24 @@
       });
       if (entry.id) row.id = entry.id;
       if (entry.icon) row.append(CognixIcon(entry.icon));
-      row.append(element('span','surface-menu-label',entry.label));
-      row.setAttribute('role','menuitem');
+      const label = element('span','surface-menu-label',entry.label);
+      if (entry.description) {
+        const detail = element('small','surface-menu-description',entry.description);
+        detail.id = panel.id+'-description-'+panel.childElementCount;
+        row.setAttribute('aria-label',entry.label);
+        row.setAttribute('aria-describedby',detail.id);
+        label.append(detail);
+      }
+      row.append(label);
+      row.setAttribute('role',entry.checked === undefined ? 'menuitem' : 'menuitemradio');
+      if (entry.checked !== undefined) {
+        row.setAttribute('aria-checked',String(entry.checked));
+        if (entry.checked) {
+          const check = CognixIcon('check');
+          check.classList.add('surface-menu-check');
+          row.append(check);
+        }
+      }
       row.tabIndex = -1;
       row.disabled = Boolean(entry.disabled);
       if (entry.current) row.setAttribute('aria-current','true');
@@ -148,7 +164,7 @@
     }
   }
 
-  function open(anchor,label,entries,{point,returnTo,matchWidth} = {}) {
+  function open(anchor,label,entries,{point,returnTo,matchWidth,heading,note} = {}) {
     const same = active?.anchor === anchor && !point;
     dismiss(false);
     hideTip();
@@ -156,11 +172,22 @@
     const panel = menuPanel('workspaceMenu',label);
     active = {panel,anchor,point,returnTo,matchWidth};
     if (anchor.getAttribute('aria-haspopup') === 'menu') anchor.setAttribute('aria-expanded','true');
+    if (heading || note) panel.classList.add('surface-menu-with-note');
+    if (heading) panel.append(element('p','surface-menu-heading',heading));
+    if (note) {
+      const message = element('p','surface-menu-note',note);
+      message.id = panel.id+'-note';
+      panel.setAttribute('aria-describedby',message.id);
+      panel.append(message);
+    }
     build(panel,entries);
-    document.body.append(panel);
+    (anchor.closest('dialog') || document.body).append(panel);
     panel.showPopover();
     positionMenus();
-    if (active) focusRow(enabled(panel)[0] || panel);
+    if (active) {
+      const rows = enabled(panel);
+      focusRow(rows.find(row => row.getAttribute('aria-checked') === 'true') || rows[0] || panel);
+    }
   }
 
   function positionMenus() {

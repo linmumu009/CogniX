@@ -4,7 +4,7 @@ const fs = require('node:fs/promises');
 const path = require('node:path');
 const {createHash} = require('node:crypto');
 const {execFile} = require('node:child_process');
-const {brandIcon,appId} = require('./brand.cjs');
+const {brandIcon,appId,legacyAppId} = require('./brand.cjs');
 const exec = require('node:util').promisify(execFile);
 const toastClsid = '{34345735-3F9C-4D27-A003-35C24F72385B}';
 const iconFile = brandIcon();
@@ -54,12 +54,13 @@ class WindowsEntries {
     catch { return {}; }
   }
   owned(link) {
-    return link?.appUserModelId === appId && link.args === this.options.args &&
+    return [appId,legacyAppId].includes(link?.appUserModelId) && link.args === this.options.args &&
       link.description === this.options.description;
   }
   async installed() {
     const prev = await this.previous();
-    return this.owned(prev) && path.resolve(prev.target).toLowerCase() === this.executable.toLowerCase() &&
+    return this.owned(prev) && prev.appUserModelId === appId &&
+      path.resolve(prev.target).toLowerCase() === this.executable.toLowerCase() &&
       await this.registry('Inspect') === 'ready';
   }
   async set(enabled) {

@@ -4,7 +4,9 @@ const path = require('node:path');
 
 const defaultBrand = '01';
 const brandPresets = [defaultBrand,'00','02','03'];
-const appId = 'CogniX.Desktop';
+// Explorer can retain the Electron icon for the original taskbar group.
+const legacyAppId = 'CogniX.Desktop';
+const appId = 'CogniX.Workspace';
 
 function brandIcon(preset = defaultBrand,dark = true) {
   const id = brandPresets.includes(preset) ? preset : defaultBrand;
@@ -29,4 +31,4 @@ function setWindowBrand(win,icon,app) {
   win.setAppDetails({appId,appIconPath:icon,appIconIndex:0,relaunchCommand,relaunchDisplayName:'CogniX'});
 }
 
-module.exports = {defaultBrand,brandPresets,brandIcon,isDarkTheme,appId,setWindowBrand};
+module.exports = {defaultBrand,brandPresets,brandIcon,isDarkTheme,appId,legacyAppId,setWindowBrand};

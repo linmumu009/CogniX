@@ -106,7 +106,7 @@ async function verify() {
       assert.ok(changes.some(item => item.method === method && /brand[\\/]00[\\/]app-icon\.ico$/.test(item.icon)),method);
     }
     const details = changes.find(item => item.method === 'setAppDetails' && /brand[\\/]03[\\/]app-icon-dark\.ico$/.test(item.icon.appIconPath))?.icon;
-    assert.equal(details?.appId,'CogniX.Desktop');
+    assert.equal(details?.appId,'CogniX.Workspace');
     assert.equal(details?.relaunchDisplayName,'CogniX');
     assert.ok(details.relaunchCommand.includes('--user-data-dir='+profile));
     await app.close();app = null;

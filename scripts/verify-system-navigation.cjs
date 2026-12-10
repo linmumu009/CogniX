@@ -66,10 +66,15 @@ async function verify() {
     const shortcut = await app.evaluate(async ({shell})=>{
       const entries = globalThis.shellTestEntries;
       await entries.set(true);
-      return {link:shell.readShortcutLink(entries.shortcut),ready:await entries.installed()};
+      if (!shell.writeShortcutLink(entries.shortcut,'replace',{...entries.options,appUserModelId:'CogniX.Desktop'}))
+        throw new Error('Could not prepare the earlier CogniX shortcut.');
+      const legacyReady = await entries.installed();
+      await entries.set(true);
+      return {legacyReady,link:shell.readShortcutLink(entries.shortcut),ready:await entries.installed()};
     });
+    assert.equal(shortcut.legacyReady,false);
     assert.equal(shortcut.ready,true);
-    assert.equal(shortcut.link.appUserModelId,'CogniX.Desktop');
+    assert.equal(shortcut.link.appUserModelId,'CogniX.Workspace');
     assert.equal(shortcut.link.args,'"--user-data-dir='+profile+'" --cognix-start');
     if (exe) {
       const argv = await app.evaluate(async ({app,shell}) => {

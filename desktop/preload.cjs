@@ -215,7 +215,6 @@ const desktopApi = {
     disconnect: id => invokeCore('chatgpt:disconnect',id),
     usage: () => invokeCore('chatgpt:usage'),
   },
-  chooseHarnessExecutable: (id,reset) => invokeCore('harness:choose-executable',id,reset),
   listHarnesses: () => invokeCore('harness:list'),
   codexModelSettings: context => invokeCore('harness:codex-model-settings',context),
   installHarness: (id, operation) => ipcRenderer.invoke('harness:install', id, operation),

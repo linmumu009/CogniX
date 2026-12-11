@@ -25,16 +25,16 @@ CogniX 的「桌面设置 → 模型设置」可添加 API 供应商，也可选
 
 Codex 和 Step Code 启动各自的 `login` 流程。Gemini CLI 打开交互界面完成认证。Qwen Code 打开后输入 `/auth`。使用系统安装的 CLI 时，在终端运行 `codex login`、`gemini`、`qwen` 或 `step login`。
 
-## 本机 Antigravity 与 ZCode
+## 独立安装 Antigravity 与 ZCode
 
-这两个 CLI 由用户安装和更新。CogniX 从系统 PATH 查找 `agy.exe` 和 `zcode.exe`。也可以在「桌面设置 → 智能体管理」点「选择本机 CLI」。
+在 Windows x64 的「桌面设置 → 智能体管理」点击「安装」。CogniX 从发布者下载固定版本，校验 SHA-256，确认 CLI 能启动后再启用。程序、配置、登录和原生会话均存放在 CogniX 用户数据目录，重装程序保留独立配置。
 
-| CLI | Windows 验证版本 | 可选择的本机文件 |
+| CLI | Windows 验证版本 | 官方发行来源 |
 | --- | --- | --- |
-| Antigravity | 1.5.28 | 官方 `agy.exe` 或下载包中的 `antigravity.exe`。通过 [Antigravity 支持的 ACP](https://antigravity.google/docs/ide/extensions/acp/) 接入。 |
-| ZCode | 0.18.4 | 官方 CLI 可执行文件，或 ZCode 桌面安装目录中的 `resources/glm/zcode.cjs`。使用 `.cjs` 时需要 Node.js，便携版可使用随包 Node。CogniX 保留该入口对相邻官方资源的引用。详见 [ZCode Agent Server 协议](https://github.com/zai-org/ZCode/blob/main/apps/zcode-cli/docs/design/v2/zcode-protocol-agent-server.md)。 |
+| Antigravity | 1.5.28 | [Google 官方 Windows CLI ZIP](https://github.com/google-antigravity/antigravity-cli/releases/tag/1.5.28)。通过 [官方 ACP](https://antigravity.google/docs/ide/extensions/acp/) 接入。 |
+| ZCode Agent CLI | 0.18.0 | 从 [ZCode 4.0.0 官方 Windows x64 发行文件](https://github.com/zai-org/ZCode/releases/tag/v4.0.0)提取 Agent CLI、相应配置和声明，复用 CogniX 随包 Node。ZCode 全量安装程序不执行。 |
 
-文件被识别后，使用该行的登录按钮完成官方认证。普通聊天支持原生会话恢复和单次工具审批。Antigravity 可通过 ACP 发送原图。两者的模型与供应商配置由官方 CLI 管理，CogniX 发行包内置的四种 CLI 见下一节。
+首次安装后，在该行点击「打开独立 CLI 登录」。Antigravity 的官方运行时把本次登录保存在专用文件中。两者的用户数据保存在 `harnesses/.profiles` 下各自的目录，不复用旧版手动指定的 CLI 和它们的原生会话。CogniX 保留已有的聊天内容。普通聊天支持原生续聊和单次工具审批，Antigravity 也可通过 ACP 发送原图。
 
 ## 构建 Windows 发行包
 

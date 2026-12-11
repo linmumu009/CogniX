@@ -12,7 +12,7 @@ Electron 为每轮请求启动一个 Rust 进程。Rust 选择官方 CLI，设�
 | Qwen Code | `qwen --output-format stream-json`，通过管道输入 | `--resume <id>` | 助手消息文本块与原生 `/goal` 的目标状态 |
 | Step Code | 桌面聊天在 0.1.8 使用 `--mode rpc --include-live-events`；普通一次性文字运行使用 `--mode json` | `--session <id>` | 助手消息、工具事件、原生输入投递和扩展请求 |
 | Antigravity | `agy acp` 的 stdio JSON-RPC | 优先 `session/resume`，其次 `session/load` | 助手消息、工具步骤和单次审批 |
-| ZCode 0.18.4 | `zcode app-server --stdio`，建立并订阅原生会话，再发送本轮 | `session/resume` | 助手消息、工具步骤和单次审批 |
+| ZCode 0.18.0 | `zcode app-server --stdio`，建立并订阅原生会话，再发送本轮 | `session/resume` | 助手消息、工具步骤和单次审批 |
 
 Codex 的实时检索与显式关闭分别使用 `web_search=live`、`web_search=disabled`。对 app-server，主进程在本轮的 `thread/start` 或 `thread/resume` 上传入配置。对 exec，Rust 桥接接受 `--web-search live` 或 `--web-search disabled`；省略时沿用 CLI 设置。0.117.0 的新线程还会登记 `cognix_read_page` 客户端工具。每次读取或页内定位都要通过主进程对本轮所选标签与当前授权的检查。MCP 的启停沿用对应连接的原生配置。
 
@@ -53,6 +53,8 @@ node --test native/events.test.cjs native/bridge.test.cjs
 ```
 
 `probe` 返回 `{harnesses:[{id,available,detail}]}`。先查找连接管理器安装到用户目录的 CLI，然后查找发行包和系统 PATH。用户安装版本优先，因此可以单独升级已随包提供的工具。按 CLI 独立发布的 `<id>/launch.cjs` 入口可以复用发行包中的 Node。Windows 上识别原生程序与官方 npm 包，直接通过 Node 加载包声明的入口。Gemini CLI 还会检查帮助信息中是否存在流式输出与恢复会话选项。检测成功表明本机可定位该工具，服务端账号和网络状态在发送时检查。
+
+Antigravity 与 ZCode 只从 CogniX 受管或随包目录启动。启动官方登录、读取版本和运行会话都使用该 CLI 自己的 CogniX 数据目录。Antigravity 的文件登录及关闭自动更新选项由桥接进程设置。ZCode 通过 `ZCODE_DATA_BASE_DIR` 使用独立数据，并读取当前受管版本附带的模型配置。
 
 `run --harness <id> [--model <model>] [--session <id>]` 通过 stdout 发送逐行 JSON，原始供应商事件包装成 `{type:"record",line}`。退出时发送 `{type:"done"}` 或 `{type:"error",text}`。解码器验证最终退出状态及助手文本，错误不会产生成功标记。单条上游事件的大小限制为 8 MiB。Windows 每个回合在创建 CLI 前绑定专用 Job Object，结束桥接程序后 Windows 自动终止其 CLI 与后代进程。Unix 由 Electron 结束对应进程组。
 

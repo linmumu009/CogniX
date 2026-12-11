@@ -113,7 +113,7 @@ async function describeUpdate(item, env) {
       if (externalIdentity(active.externalFallback)) {
         canRollback = true;
         external = active.externalFallback;
-      } else unconfirmedExternal = true;
+      } else unconfirmedExternal = active.externalFallback === true;
     }
   }
   return {state,targetVersion,canRollback,previousVersion,external,unconfirmedExternal};

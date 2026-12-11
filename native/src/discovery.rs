@@ -12,31 +12,45 @@ use std::{
 use std::os::windows::process::CommandExt;
 
 pub const IDS: [&str; 6] = ["codex", "gemini", "stepcode", "qwen", "antigravity", "zcode"];
+fn private_runtime(id: &str) -> bool { matches!(id, "antigravity" | "zcode") }
+
+struct PrivateProfile {
+    id: String,
+    home: PathBuf,
+    provider: Option<PathBuf>,
+}
 
 pub struct Program {
     bin: PathBuf,
     prefix: Vec<String>,
     pub source: &'static str,
     pub manifest: Option<PathBuf>,
+    profile: Option<PrivateProfile>,
 }
 
 impl Program {
     fn native(bin: PathBuf, source: &'static str) -> Self {
-        Self { bin, prefix: Vec::new(), source, manifest: None }
+        Self { bin, prefix: Vec::new(), source, manifest: None, profile: None }
     }
 
     pub fn interactive_command(&self) -> Command {
         let mut cmd = Command::new(&self.bin);
         cmd.args(&self.prefix);
-        if let [entry] = self.prefix.as_slice() {
-            let script = Path::new(entry);
-            if script.file_name().is_some_and(|name| name.eq_ignore_ascii_case("zcode.cjs")) &&
-                env::var_os("ZCODE_BUILTIN_PROVIDER_CONFIG_FILE").is_none() {
-                let config = script.parent().and_then(Path::parent)
-                    .map(|dir| dir.join("config/provider/zcode-builtin.json"));
-                if let Some(config) = config.filter(|file| file.is_file()) {
-                    cmd.env("ZCODE_BUILTIN_PROVIDER_CONFIG_FILE", config);
+        if let Some(profile) = &self.profile {
+            for (name, _) in env::vars_os() {
+                let upper = name.to_string_lossy().to_ascii_uppercase();
+                if ["ZCODE_", "AGY_", "ANTIGRAVITY_", "GEMINI_", "GOOGLE_"].iter().any(|prefix| upper.starts_with(prefix)) ||
+                    matches!(upper.as_str(), "HOMEDRIVE" | "HOMEPATH" | "GEMINI_HOME" | "NODE_OPTIONS" | "NODE_PATH") {
+                    cmd.env_remove(name);
                 }
+            }
+            for key in ["HOME", "USERPROFILE", "APPDATA", "LOCALAPPDATA", "XDG_CONFIG_HOME", "XDG_DATA_HOME", "XDG_CACHE_HOME", "XDG_STATE_HOME"] {
+                cmd.env(key, &profile.home);
+            }
+            if profile.id == "antigravity" {
+                cmd.env("AGY_CLI_FORCE_FILE_TOKEN_STORAGE", "1").env("AGY_CLI_DISABLE_AUTO_UPDATE", "true");
+            } else if let Some(provider) = &profile.provider {
+                cmd.env("ZCODE_DATA_BASE_DIR", &profile.home).env("ZCODE_BUILTIN_PROVIDER_CONFIG_FILE", provider);
             }
         }
         cmd
@@ -92,10 +106,20 @@ fn library_entry(
     }
     let metadata = entry.join("distribution.json");
     let manifest = metadata.is_file().then_some(metadata);
-    if is_executable(&native) {
-        return Some(Program {bin:native, prefix:Vec::new(), source, manifest});
+    if id == "zcode" {
+        let script = entry.join("resources/glm/zcode.cjs");
+        let provider = entry.join("resources/config/provider/zcode-builtin.json");
+        let node = root.join(filename("node"));
+        let bin = std::iter::once(node.as_path()).chain(packaged_node).find(|file| is_executable(file))?;
+        return (script.is_file() && provider.is_file() && manifest.is_some()).then(|| Program {
+            bin:bin.to_owned(), prefix:vec![script.to_string_lossy().into_owned()], source, manifest, profile:None,
+        });
     }
-    if id == "stepcode" {
+    if id == "antigravity" && manifest.is_none() { return None; }
+    if is_executable(&native) {
+        return Some(Program {bin:native, prefix:Vec::new(), source, manifest, profile:None});
+    }
+    if matches!(id, "stepcode" | "antigravity") {
         return None;
     }
     // Per-ID installs publish the whole directory atomically. Distribution
@@ -110,7 +134,7 @@ fn library_entry(
         bin: node.to_owned(),
         prefix: vec![launcher.to_string_lossy().into_owned()],
         source,
-        manifest,
+        manifest, profile:None,
     })
 }
 
@@ -173,36 +197,20 @@ fn npm_shim(name: &str, dir: &PathBuf, paths: &[PathBuf]) -> Option<Program> {
         ],
         source: "本机 npm",
         manifest: Some(package_dir.join("package.json")),
+        profile: None,
     })
 }
 
-fn external_program(id: &str, paths: &[PathBuf]) -> Result<Option<Program>, String> {
-    let variable = match id {
-        "antigravity" => "COGNIX_AGY_PATH",
-        "zcode" => "COGNIX_ZCODE_PATH",
-        _ => return Ok(None),
-    };
-    let Some(file) = env::var_os(variable).filter(|value| !value.is_empty()).map(PathBuf::from) else {
-        return Ok(None);
-    };
-    if !file.is_absolute() || !file.is_file() {
-        return Err(format!("所选 {id} 文件不可用，请在智能体管理中重新选择。"));
-    }
-    if id == "zcode" && file.extension().is_some_and(|ext| ext.eq_ignore_ascii_case("cjs")) {
-        let bundled = library_root("COGNIX_HARNESS_DIR").map(|root| root.join(filename("node")));
-        let node = paths.iter().map(|dir| dir.join(filename("node"))).chain(bundled)
-            .find(|candidate| is_executable(candidate))
-            .ok_or("未找到运行 ZCode 所需的 Node.js。")?;
-        return Ok(Some(Program {
-            bin:node, prefix:vec![file.to_string_lossy().into_owned()],
-            source:"手动指定", manifest:None,
-        }));
-    }
-    if cfg!(windows) && !file.extension().is_some_and(|ext| ext.eq_ignore_ascii_case("exe")) ||
-        !is_executable(&file) {
-        return Err(format!("所选 {id} 文件不可执行。"));
-    }
-    Ok(Some(Program::native(file, "手动指定")))
+fn isolate_program(id: &str, mut program: Program) -> Result<Program, String> {
+    let root = library_root("COGNIX_USER_HARNESS_DIR").ok_or("未配置 CogniX 的独立 CLI 数据目录。")?;
+    let home = root.join(".profiles").join(id);
+    fs::create_dir_all(&home).map_err(|e| format!("无法创建 CogniX CLI 数据目录：{e}"))?;
+    let provider = if id == "zcode" {
+        program.manifest.as_deref().and_then(Path::parent)
+            .map(|directory| directory.join("resources/config/provider/zcode-builtin.json"))
+    } else { None };
+    program.profile = Some(PrivateProfile {id:id.into(), home, provider});
+    Ok(program)
 }
 
 pub fn resolve(id: &str) -> Result<Program, String> {
@@ -212,14 +220,12 @@ pub fn resolve(id: &str) -> Result<Program, String> {
         "codex" | "qwen" | "gemini" | "zcode" => id,
         _ => return Err("未知的 CLI".into()),
     };
+    if let Some(program) = managed_program(id) {
+        return if private_runtime(id) { isolate_program(id, program) } else { Ok(program) };
+    }
+    if private_runtime(id) { return Err("尚未安装 CogniX 专用 CLI。请在智能体管理中下载安装。".into()); }
     let paths: Vec<_> = env::split_paths(&env::var_os("PATH").unwrap_or_default())
         .filter(|path| path.is_absolute()).collect();
-    if let Some(program) = external_program(id, &paths)? {
-        return Ok(program);
-    }
-    if let Some(program) = managed_program(id) {
-        return Ok(program);
-    }
     for dir in &paths {
         let bin = dir.join(filename(name));
         if is_executable(&bin) {

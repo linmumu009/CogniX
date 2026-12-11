@@ -13,8 +13,8 @@ const providers = [
   {id:'qwen', name:'Qwen Code', mark:'Q', examples:['qwen3-coder-plus']},
   // https://github.com/stepfun-ai/Step-Code: /model discovers the signed-in account's models.
   {id:'stepcode', name:'Step Code', mark:'S', examples:[]},
-  {id:'antigravity', name:'Antigravity', mark:'A', examples:[], external:true},
-  {id:'zcode', name:'ZCode', mark:'Z', examples:[], external:true}
+  {id:'antigravity', name:'Antigravity', mark:'A', examples:[], managedOnly:true},
+  {id:'zcode', name:'ZCode', mark:'Z', examples:[], managedOnly:true}
 ];
 const provider = id => providers.find(p => p.id === id) || providers[0];
 const state = { chats:[], selected:null, historySort:'recent', modelDefaults:{}, projectCatalog:{projects:[],personalMemory:''} };
@@ -839,7 +839,7 @@ function renderAgentManager(body) {
   for (const p of providers) {
     const r = element('div','manager-row'),row=providerRow(p);r.dataset.harness=p.id;r.append(row);
     if (p.id !== 'codex' && api?.openHarnessLogin && statusInfo(p).ok) {
-      const launch=button(uiText('打开官方 CLI'),'login-btn',async () => {
+      const launch=button(p.managedOnly ? uiText('打开独立 CLI 登录','Sign in to managed CLI') : uiText('打开官方 CLI'),'login-btn',async () => {
         launch.disabled=true;
         let message='已请求打开官方 CLI，请在新窗口中完成登录。';
         const chat = selected();
@@ -851,29 +851,8 @@ function renderAgentManager(body) {
       });
       row.append(launch);
     }
-    if (p.external && api?.chooseHarnessExecutable) {
-      const configure = button(uiText('选择本机 CLI','Select local CLI'),'login-btn');
-      const choose = async reset => {
-        configure.disabled = true;
-        try {
-          if (await api.chooseHarnessExecutable(p.id,reset)) {
-            await detect();
-            refreshAgentSettings();
-          }
-        } catch (error) {
-          const feedback = element('p','provider-detail',providerError(error));
-          feedback.setAttribute('role','alert');
-          r.append(feedback);
-        } finally {configure.disabled = false;}
-      };
-      configure.onclick = () => choose(false);
-      row.append(configure);
-      if (availability.get(p.id)?.source === '手动指定')
-        row.append(button(uiText('使用系统 PATH','Use system PATH'),'login-btn',() => choose(true)));
-      r.append(element('p','provider-detail',p.id === 'antigravity' ?
-        uiText('使用官方 agy CLI。','Uses the official agy CLI.') :
-        uiText('可选择官方 zcode.exe 或安装目录 resources/glm/zcode.cjs。','Select the official zcode.exe or resources/glm/zcode.cjs from the installation.')));
-    }
+    if (p.managedOnly) r.append(element('p','provider-detail',uiText('官方 CLI 由 CogniX 独立安装，登录和会话存放在独立目录。',
+      'CogniX manages its own official CLI, sign-in, and session data.')));
     window.CognixHarnessUpdates?.append(r,p,availability.get(p.id),async () => {
       await detect(); if ($('modal').open) refreshAgentSettings();
     });
@@ -1782,10 +1761,6 @@ function wire() {
         for (const picker of document.querySelectorAll('dialog[open] .connection-picker'))
           picker.dispatchEvent(new Event('cognix-providers-changed'));
         document.dispatchEvent(new Event('cognix-providers-changed'));
-      } else if (kind === 'harness') {
-        await detect();
-        if (catalogRequests.get(kind) !== generation) return;
-        if ($('modal').open) refreshAgentSettings();
       } else if (kind === 'extensions' || kind === 'presets') {
         window.CognixExtensions.changed(kind); return;
       }

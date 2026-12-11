@@ -22,5 +22,22 @@
     "url": "https://static-openapi.stepfun.com/stepcode/0.1.8/step-0.1.8-windows-x64.zip",
     "algorithm": "SHA256",
     "digest": "f739aad2bf69d183348c8a3696872437e3b4003ffdcbdc5bec34bb09798b512b"
+  },
+  "antigravity": {
+    "version": "1.5.28",
+    "url": "https://github.com/google-antigravity/antigravity-cli/releases/download/1.5.28/agy_cli_windows_x64.zip",
+    "algorithm": "SHA256",
+    "digest": "bba6ae9aca8b98f09f683b0357d9819a16136c62b1a4953000ff18a27a71d5f4"
+  },
+  "zcode": {
+    "version": "0.18.0",
+    "url": "https://github.com/zai-org/ZCode/releases/download/v4.0.0/ZCode-4.0.0-win-x64.exe",
+    "algorithm": "SHA256",
+    "digest": "ec616a2b691b571396e4f143f9b35e7e48d95bf58d12d9ded59db9ea6624625b",
+    "extractor": {
+      "url": "https://github.com/ip7z/7zip/releases/download/26.06/7z2606-x64.exe",
+      "algorithm": "SHA256",
+      "digest": "9b697f65ecc2d9b0152f5ee96d72dde522a7827690349d9307935dacf40f42ec"
+    }
   }
 }

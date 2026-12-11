@@ -108,7 +108,7 @@ function launchZCodeTurn({paths,request,cwd,emit,validId},killTree) {
       emit({type:'step',id:data.toolCallId,kind:'tool',title,status});
     } else if (event.type === 'turn.failed') {
       fail(data.error?.code === 'CONFIGURATION_ERROR' && !request.model ?
-        'ZCode 尚未配置模型。请在智能体管理打开官方 CLI 完成登录，并在 CLI 中选择模型。' : data.error?.message);
+        'ZCode 尚未配置模型。请在智能体管理打开独立 CLI 登录，并在 CLI 中选择模型。' : data.error?.message);
     } else if (event.type === 'turn.completed') {
       if (data.resultType === 'cancelled') return finish({type:'cancelled'});
       if (data.resultType !== 'success') return fail('ZCode 已停止：'+(data.resultType || '未知原因'));

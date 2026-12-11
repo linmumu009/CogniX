@@ -1,6 +1,6 @@
 # CogniX
 
-CogniX 是一个用 Electron 和 Rust 构建的桌面对话工作台，提供中文和英文界面。可以为每段对话选择 Codex、Gemini CLI、Qwen Code、Step Code、本机 Antigravity 或本机 ZCode。桌面端管理连接，选中的官方 CLI 执行推理和工具调用。
+CogniX 是一个用 Electron 和 Rust 构建的桌面对话工作台，提供中文和英文界面。可以为每段对话选择 Codex、Gemini CLI、Qwen Code、Step Code、Antigravity 或 ZCode。桌面端管理连接，选中的官方 CLI 执行推理和工具调用。
 
 ![CogniX 新对话界面](docs/preview.png)
 
@@ -26,7 +26,7 @@ Windows x64 便携版需要解压整个目录，然后打开 `CogniX.exe`。同�
 
 在「桌面设置 → 智能体管理 → CLI 默认批准方式」可为每个 CLI 选择受支持的批准模式。默认用于普通聊天从输入框发送，每次发送前可在输入框的批准菜单里覆盖。勾号表示本轮选项，运行中可查看审批请求。
 
-Antigravity 和 ZCode 使用本机官方 CLI 的账号和模型配置。在「桌面设置 → 智能体管理」可指定 CLI 文件，再从该行启动官方登录。聊天中可沿用 CLI 默认模型，也可输入 CLI 模型 ID。ZCode 使用 `供应商ID/模型ID`，需要思考等级时可追加 `$medium` 等 CLI 支持的值。Windows 路径和版本见[本机 CLI 接入说明](docs/harness-bundles.md#本机-antigravity-与-zcode)。
+Antigravity 和 ZCode 在「桌面设置 → 智能体管理」下载并安装独立的官方 CLI，再点击「打开独立 CLI 登录」。两者使用 CogniX 专用的账号、配置和会话目录。聊天中可沿用 CLI 默认模型，也可输入 CLI 模型 ID。ZCode 使用 `供应商ID/模型ID`，需要思考等级时可追加 `$medium` 等 CLI 支持的值。Windows 路径和版本见[独立安装说明](docs/harness-bundles.md#独立安装-antigravity-与-zcode)。
 
 「桌面设置 → 模型设置」统一管理模型供应商。从模型菜单、连接配置或连接修复跳入时，页面会定位相应供应商。点「返回」或按 Esc 回到原入口，保留聊天草稿和模型搜索。如果正在搜索设置，第一次 Esc 会先退出搜索。API 供应商在同一页配置地址、协议和密钥，获取模型后保存，再用「测试此连接」发送一条测试消息。打开模型详情可单击切换图片和 PDF 输入能力。选择「ChatGPT」可查看浏览器授权、凭证保存和模型目录的进度。目录失败时可在账号卡片重试，断开账号后仍可查看原聊天。「账号与连接」可查看当前连接的套餐与额度。
 

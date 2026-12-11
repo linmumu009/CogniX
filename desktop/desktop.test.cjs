@@ -43,7 +43,7 @@ test('unavailable native binary reports the bundled and local harnesses', async 
   const list = await listHarnesses({});
   assert.deepEqual(list.map(e => e.id), ['codex','gemini','qwen','stepcode','antigravity','zcode']);
   assert.ok(list.every(e => !e.available && e.detail));
-  assert.ok(list.slice(4).every(e => !e.update));
+  assert.ok(list.every(e => e.update.state === 'missing'));
 });
 
 test('renderer input cannot supply arbitrary CLI programs or switches', () => {

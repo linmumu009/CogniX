@@ -185,7 +185,6 @@ const commands = {
   'providers:remove':command([id],omitted),
   'providers:discover':command([discover,optional(nullable(id))],models),
   'providers:test':command([shape({...routeFields,useCliConfig:optional(bool)})],omitted),
-  'harness:choose-executable':command([oneOf('antigravity','zcode'),bool],bool),
   'harness:list':command([],list(cli,harnessIds.length)),
   'harness:codex-model-settings':command([optional(context)],nativeModels),
   'harness:login':command([harness,optional(nullable(context))],omitted),
@@ -236,7 +235,7 @@ export type CorePreload = PreloadApi<{
   chatgpt:{list:'chatgpt:list';signIn:'chatgpt:signin';onSignInPhase:'chatgpt:signin-phase';cancel:'chatgpt:cancel';
     select:'chatgpt:select';models:'chatgpt:models';disconnect:'chatgpt:disconnect';usage:'chatgpt:usage'};
   accountUsage:{read:'account-usage:read';openPage:'account-usage:open'};
-  chooseHarnessExecutable:'harness:choose-executable';listHarnesses:'harness:list';codexModelSettings:'harness:codex-model-settings';openHarnessLogin:'harness:login';
+  listHarnesses:'harness:list';codexModelSettings:'harness:codex-model-settings';openHarnessLogin:'harness:login';
   loadState:'state:load';commitState:'state:commit';
   startRun:'run:start';reserveRun:'run:reserve';releaseRun:'run:release';queueRun:'run:queue';
   finishQueue:'run:finish-queue';controlRun:'run:control';cancelRun:'run:cancel';onRunEvent:'run:event';

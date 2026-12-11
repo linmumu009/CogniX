@@ -1,5 +1,5 @@
 param(
-    [Parameter(Mandatory)][ValidateSet('codex','gemini','qwen','stepcode')][string] $Harness,
+    [Parameter(Mandatory)][ValidateSet('codex','gemini','qwen','stepcode','antigravity','zcode')][string] $Harness,
     [Parameter(Mandatory)][string] $Destination,
     [Parameter(Mandatory)][string] $BundledRoot,
     [ValidateSet('install','update','rollback')][string] $Action = 'install',
@@ -129,7 +129,13 @@ function Move-Runtime($From, $To) {
 function Test-Cli($Folder, $ExpectedVersion, [switch]$PriorVersion) {
     $baseArgs = @()
     $program = Join-Path $Folder ($Harness + '.exe')
-    if (!(Test-Path -LiteralPath $program -PathType Leaf)) {
+    if ($Harness -eq 'zcode') {
+        $program = $node
+        $baseArgs = @(Join-Path $Folder 'resources/glm/zcode.cjs')
+        $env:ZCODE_BUILTIN_PROVIDER_CONFIG_FILE = Join-Path $Folder 'resources/config/provider/zcode-builtin.json'
+        if (!(Test-Path -LiteralPath $baseArgs[0] -PathType Leaf) -or
+            !(Test-Path -LiteralPath $env:ZCODE_BUILTIN_PROVIDER_CONFIG_FILE -PathType Leaf)) { throw 'Missing ZCode Agent CLI or its provider configuration.' }
+    } elseif (!(Test-Path -LiteralPath $program -PathType Leaf)) {
         $vendorCodex = Join-Path $Folder 'package/vendor/x86_64-pc-windows-msvc/bin/codex.exe'
         if ($Harness -eq 'codex' -and (Test-Path -LiteralPath $vendorCodex -PathType Leaf)) { $program = $vendorCodex }
         else { $program = $node; $baseArgs = @(Join-Path $Folder 'launch.cjs') }
@@ -142,13 +148,20 @@ function Test-Cli($Folder, $ExpectedVersion, [switch]$PriorVersion) {
     # An older CLI might pre-date custom providers but still serve ordinary chats.
     if ($PriorVersion -and $Harness -ne 'gemini') { return }
     [string[]]$helpArgs = if ($Harness -eq 'codex') { 'exec','--help' } else { '--help' }
-    $help = (& $program @baseArgs @helpArgs | Out-String)
+    # Antigravity writes the top-level help to stderr on Windows.
+    $savedPreference = $ErrorActionPreference
+    try {
+        $ErrorActionPreference = 'Continue'
+        $help = (& $program @baseArgs @helpArgs 2>&1 | Out-String)
+    } finally { $ErrorActionPreference = $savedPreference }
     if ($LASTEXITCODE -ne 0) { throw "$Harness help failed." }
     $flags = switch ($Harness) {
         'codex' { @('--json','--skip-git-repo-check','resume') }
         'gemini' { @('stream-json','--resume') }
         'qwen' { @('--output-format','--resume','--auth-type') }
         'stepcode' { @('--mode','--session','--provider') }
+        'antigravity' { @('acp','login') }
+        'zcode' { @('app-server','login') }
     }
     foreach ($flag in $flags) { if (!$help.Contains($flag)) { throw "$Harness does not support $flag." } }
     if ($Harness -eq 'codex') {
@@ -157,15 +170,41 @@ function Test-Cli($Folder, $ExpectedVersion, [switch]$PriorVersion) {
     }
 }
 
-function Prepare-Payload {
-    $download = Join-Path $stage 'release.archive'
-    Save-ReleaseArchive $asset.url $download
+function Save-VerifiedRelease($Release, $Download) {
+    Save-ReleaseArchive $Release.url $Download
     [Console]::WriteLine('COGNIX_PROGRESS verifying')
-    $hash = if ($asset.algorithm -eq 'SHA512') { [Security.Cryptography.SHA512]::Create() } else { [Security.Cryptography.SHA256]::Create() }
-    $stream = [IO.File]::OpenRead($download)
+    $hash = if ($Release.algorithm -eq 'SHA512') { [Security.Cryptography.SHA512]::Create() } else { [Security.Cryptography.SHA256]::Create() }
+    $stream = [IO.File]::OpenRead($Download)
     try { $digest = [BitConverter]::ToString($hash.ComputeHash($stream)).Replace('-','').ToLowerInvariant() }
     finally { $stream.Dispose(); $hash.Dispose() }
-    if ($digest -ne $asset.digest) { throw 'Official archive checksum mismatch. Download discarded.' }
+    if ($digest -ne $Release.digest) { throw 'Official archive checksum mismatch. Download discarded.' }
+    $digest
+}
+
+function Expand-ZCodeAgent($Download, $Extractor) {
+    $tar = Join-Path $env:SystemRoot 'System32/tar.exe'
+    $helper = Join-Path $stage '7zip'
+    $helperOutput = Join-Path $stage 'zcode-archive'
+    $null = [IO.Directory]::CreateDirectory($helper)
+    $null = [IO.Directory]::CreateDirectory($helperOutput)
+    # Read the pinned setup files as archives. Neither setup program is run.
+    & $tar '-xf' $Extractor '-C' $helper '7z.exe' '7z.dll'
+    if ($LASTEXITCODE -ne 0) { throw 'Cannot unpack the official archive reader.' }
+    & (Join-Path $helper '7z.exe') 'e' '-y' '-bd' "-o$helperOutput" $Download 'app-64.7z' '-r' | Out-Null
+    if ($LASTEXITCODE -ne 0) { throw 'Cannot extract the official ZCode payload.' }
+    $archive = Join-Path $helperOutput 'app-64.7z'
+    & $tar '-xf' $archive '-C' $payload 'resources/glm/zcode.cjs' 'resources/config/provider/zcode-builtin.json' 'resources/THIRD-PARTY-NOTICES.md'
+    if ($LASTEXITCODE -ne 0) { throw 'Cannot extract the ZCode Agent files.' }
+}
+
+function Prepare-Payload {
+    $download = Join-Path $stage $(if ($Harness -eq 'zcode') { 'zcode-setup.exe' } else { 'release.archive' })
+    $digest = Save-VerifiedRelease $asset $download
+    if ($Harness -eq 'zcode') {
+        if (!(Test-Path -LiteralPath $node -PathType Leaf)) { throw 'ZCode requires the Node runtime supplied with CogniX.' }
+        $extractor = Join-Path $stage 'archive-reader.exe'
+        $null = Save-VerifiedRelease $asset.extractor $extractor
+    }
     [Console]::WriteLine('COGNIX_PROGRESS installing')
     if ($Harness -eq 'codex') {
         $tar = Join-Path $env:SystemRoot 'System32/tar.exe'
@@ -176,6 +215,8 @@ function Prepare-Payload {
         & $tar '-xf' $download '-C' $payload
         if ($LASTEXITCODE -ne 0) { throw 'Cannot expand Codex package.' }
         foreach ($file in @('LICENSE','NOTICE')) { Ensure-Notice $payload $file "https://raw.githubusercontent.com/openai/codex/rust-v$($asset.version)/$file" }
+    } elseif ($Harness -eq 'zcode') {
+        Expand-ZCodeAgent $download $extractor
     } else {
         Expand-PublisherArchive $download $payload
         if ($Harness -eq 'gemini') {
@@ -189,6 +230,11 @@ function Prepare-Payload {
             $nodes = @(Get-ChildItem $payload -Filter 'node.exe' -Recurse -File | Where-Object { $_.FullName -notmatch '\\node_modules\\' })
             if ($entries.Count -ne 1 -or $nodes.Count -ne 1) { throw 'Unexpected Qwen standalone release layout.' }
             Write-Launcher $payload $entries[0].FullName $nodes[0].FullName
+        } elseif ($Harness -eq 'antigravity') {
+            $entries = @(Get-ChildItem $payload -Filter 'antigravity.exe' -Recurse -File)
+            if ($entries.Count -ne 1) { throw 'Unexpected Antigravity release layout.' }
+            $entry = Join-Path $payload 'antigravity.exe'
+            if ($entries[0].FullName -ne $entry) { Move-Item -LiteralPath $entries[0].FullName -Destination $entry }
         } else {
             $entries = @(Get-ChildItem $payload -Filter 'step.exe' -Recurse -File)
             if ($entries.Count -ne 1) { throw 'Unexpected Step Code release layout.' }
@@ -199,7 +245,8 @@ function Prepare-Payload {
         }
     }
     Test-Cli $payload $asset.version
-    $meta = @{id=$Harness;version=$asset.version;source=$asset.url;externalFallback=$originalFallback}
+    $meta = @{id=$Harness;version=$asset.version;source=$asset.url}
+    if ($Harness -notin @('antigravity','zcode') -and $originalFallback) { $meta.externalFallback = $originalFallback }
     $meta[$asset.algorithm.ToLowerInvariant()] = $digest
     [IO.File]::WriteAllText((Join-Path $payload 'distribution.json'), ($meta | ConvertTo-Json), $utf8)
 }
@@ -300,6 +347,14 @@ try {
         $null = [IO.Directory]::CreateDirectory($probe)
         $env:CODEX_HOME=$probe; $env:GEMINI_CLI_HOME=$probe; $env:QWEN_HOME=$probe
         $env:STEP_CODING_AGENT_DIR=Join-Path $probe 'agent'
+        if ($Harness -in @('antigravity','zcode')) {
+            foreach ($variable in @(Get-ChildItem Env: | Where-Object Name -match '^(ZCODE_|AGY_|ANTIGRAVITY_|GEMINI_|GOOGLE_|NODE_OPTIONS$|NODE_PATH$|HOMEDRIVE$|HOMEPATH$)')) {
+                [Environment]::SetEnvironmentVariable($variable.Name,$null,'Process')
+            }
+            $env:HOME=$probe; $env:USERPROFILE=$probe; $env:APPDATA=$probe; $env:LOCALAPPDATA=$probe
+            $env:ZCODE_DATA_BASE_DIR=$probe
+            $env:AGY_CLI_FORCE_FILE_TOKEN_STORAGE='1'; $env:AGY_CLI_DISABLE_AUTO_UPDATE='true'
+        }
         $verifiedFallback = $null
         if ($ExternalFallback) {
             $verifiedFallback = $env:COGNIX_VERIFIED_FALLBACK | ConvertFrom-Json

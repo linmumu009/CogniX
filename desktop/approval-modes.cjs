@@ -1,6 +1,6 @@
 'use strict';
 
-const verifiedVersions = {codex:'0.117.0',gemini:'0.71.1',qwen:'0.28.6',stepcode:'0.1.8',zcode:'0.18.4',antigravity:'1.5.28'};
+const verifiedVersions = {codex:'0.117.0',gemini:'0.71.1',qwen:'0.28.6',stepcode:'0.1.8',zcode:'0.18.0',antigravity:'1.5.28'};
 
 const modes = {
   codex:{text:['ask','guardian','never'],media:['ask','guardian','never']},

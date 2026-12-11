@@ -137,3 +137,53 @@ test('a per-ID user install overrides the packaged CLI and reuses the packaged N
   fs.unlinkSync(path.join(entry, 'launch.cjs'));
   assert.equal(run(), 'package');
 });
+
+test('Antigravity and ZCode use only the managed executable and their own credentials directories', {
+  skip:process.platform !== 'win32',
+}, t => {
+  const launch = installFixture(t,'');
+  const user = path.join(launch.cwd,'managed');
+  const otherHome = path.join(launch.cwd,'outside');
+  fs.mkdirSync(otherHome);
+  for (const name of ['agy.exe','zcode.exe']) fs.copyFileSync(process.execPath,path.join(otherHome,name));
+  Object.assign(launch.env,{COGNIX_USER_HARNESS_DIR:user,PATH:otherHome,USERPROFILE:otherHome,HOME:otherHome,
+    COGNIX_AGY_PATH:path.join(otherHome,'agy.exe'),COGNIX_ZCODE_PATH:path.join(otherHome,'zcode.exe'),
+    GEMINI_HOME:otherHome,AGY_CLI_FORCE_FILE_TOKEN_STORAGE:'0',ZCODE_DATA_BASE_DIR:otherHome,
+    ZCODE_PERSONAL_PROVIDER_CONFIG_FILE:path.join(otherHome,'existing-config.json')});
+  for (const id of ['antigravity','zcode']) {
+    const absent = spawnSync(bridge,[id+'-info'],{...launch,encoding:'utf8',timeout:10000});
+    assert.equal(absent.status,0,absent.stderr);
+    const item = JSON.parse(absent.stdout);
+    assert.equal(item.available,false);
+    assert.match(item.detail,/CogniX 专用 CLI/);
+    assert.equal(item.source,undefined);
+    const candidate = path.join(user,id);
+    fs.mkdirSync(candidate,{recursive:true});
+    fs.writeFileSync(path.join(candidate,'distribution.json'),JSON.stringify({id,version:'0.0.1'}));
+    const code = `const {HOME,USERPROFILE,APPDATA,GEMINI_HOME,AGY_CLI_FORCE_FILE_TOKEN_STORAGE,AGY_CLI_DISABLE_AUTO_UPDATE,
+      ZCODE_DATA_BASE_DIR,ZCODE_BUILTIN_PROVIDER_CONFIG_FILE,ZCODE_PERSONAL_PROVIDER_CONFIG_FILE}=process.env;
+      console.log(JSON.stringify({HOME,USERPROFILE,APPDATA,GEMINI_HOME,AGY_CLI_FORCE_FILE_TOKEN_STORAGE,AGY_CLI_DISABLE_AUTO_UPDATE,
+      ZCODE_DATA_BASE_DIR,ZCODE_BUILTIN_PROVIDER_CONFIG_FILE,ZCODE_PERSONAL_PROVIDER_CONFIG_FILE}));`;
+    const provider = path.join(candidate,'resources','config','provider','zcode-builtin.json');
+    if (id === 'zcode') {
+      fs.mkdirSync(path.dirname(provider),{recursive:true});
+      fs.writeFileSync(provider,'{}');
+      const script = path.join(candidate,'resources','glm','zcode.cjs');
+      fs.mkdirSync(path.dirname(script),{recursive:true});
+      fs.writeFileSync(script,code);
+    } else {
+      fs.copyFileSync(process.execPath,path.join(candidate,'antigravity.exe'));
+      fs.writeFileSync(path.join(launch.cwd,'acp'),code);
+    }
+    const protocol = id === 'zcode' ? 'zcode-app-server' : 'antigravity-acp';
+    const turn = spawnSync(bridge,[protocol],{...launch,encoding:'utf8',timeout:10000});
+    assert.equal(turn.status,0,turn.stderr);
+    const home = path.join(user,'.profiles',id);
+    const runtime = id === 'zcode' ? {ZCODE_DATA_BASE_DIR:home,ZCODE_BUILTIN_PROVIDER_CONFIG_FILE:provider} :
+      {AGY_CLI_FORCE_FILE_TOKEN_STORAGE:'1',AGY_CLI_DISABLE_AUTO_UPDATE:'true'};
+    const actual = JSON.parse(turn.stdout);
+    if (actual.ZCODE_BUILTIN_PROVIDER_CONFIG_FILE)
+      actual.ZCODE_BUILTIN_PROVIDER_CONFIG_FILE = path.normalize(actual.ZCODE_BUILTIN_PROVIDER_CONFIG_FILE);
+    assert.deepEqual(actual,{HOME:home,USERPROFILE:home,APPDATA:home,...runtime});
+  }
+});

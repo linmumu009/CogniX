@@ -265,7 +265,7 @@ function editModel(startPage = 'overview',initialListState = {}) {
           fragment.append(section);
         }
         const connections = compatibleConnections(chat.harness);
-        if (!provider(chat.harness).external && !matching && !chatRouteIssue(chat) && !connections.some(row => enabledModels(row).length)) fragment.append(element('p','picker-empty',uiText(
+        if (!provider(chat.harness).managedOnly && !matching && !chatRouteIssue(chat) && !connections.some(row => enabledModels(row).length)) fragment.append(element('p','picker-empty',uiText(
           '当前智能体没有已配置的供应商模型。可在模型设置中添加。','No provider models are configured for this harness. Add one in Model settings.')));
         for (const row of connections) {
           const duplicateName = row.name && connections.some(other => other.id !== row.id && other.name === row.name);

@@ -92,7 +92,11 @@ function launchAcpMediaTurn(paths, request, cwd, emit, attachments, killTree, ad
     }
     const expected = {init:1,session:2,mode:4,model:5,prompt:3}[phase];
     if (message.id !== expected) return unknown(undefined,'unexpected response');
-    if (message.error) {fail(message.error.data?.details || message.error.message); return;}
+    if (message.error) {
+      const detail = message.error.data?.details || message.error.message;
+      fail(adapter.errorMessage?.(detail) || detail);
+      return;
+    }
     const result = message.result;
     if (message.id === 1 && phase === 'init') {
       const caps = result?.agentCapabilities;

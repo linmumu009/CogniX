@@ -16,7 +16,7 @@ const exec = promisify(execFile);
 
 const harnesses = modelCaps.harnessIds;
 
-function bridgePaths(root, packaged, resources, userData, external = {}) {
+function bridgePaths(root, packaged, resources, userData) {
   const name = process.platform === 'win32' ? 'cognix-bridge.exe' : 'cognix-bridge';
   const candidates = packaged
     ? [path.join(resources, 'bin', name)]
@@ -28,9 +28,7 @@ function bridgePaths(root, packaged, resources, userData, external = {}) {
     providerDirectory: path.join(userData, 'provider-sessions'),
     installer: path.join(packaged ? bundled : path.join(root, 'scripts'), 'provision-harness.ps1'),
     env: { ...process.env, COGNIX_HARNESS_DIR: bundled,
-      COGNIX_USER_HARNESS_DIR: path.join(userData, 'harnesses'),
-      ...(Object.hasOwn(external,'antigravity') && {COGNIX_AGY_PATH:external.antigravity}),
-      ...(Object.hasOwn(external,'zcode') && {COGNIX_ZCODE_PATH:external.zcode}) },
+      COGNIX_USER_HARNESS_DIR: path.join(userData, 'harnesses') },
   };
 }
 
@@ -137,11 +135,11 @@ async function listHarnesses(paths) {
       const source = String(item?.source || (available ? item.detail : '') || '');
       const row = {id, available, detail: String(item?.detail || ''), source,
         version,...runtimeCapabilities(id,available,version,paths)};
-      return updates.releases[id] ? {...row,update:await updates.describeUpdate(row,env)} : row;
+      return {...row,update:await updates.describeUpdate(row,env)};
     }));
   } catch (error) {
     return harnesses.map(id => ({id, available: false, detail:error.message, source:'', version:'', versionVerified:false,
-      ...(updates.releases[id] && {update:{state:'missing',targetVersion:updates.releases[id].version,canRollback:false,previousVersion:''}})}));
+      update:{state:'missing',targetVersion:updates.releases[id].version,canRollback:false,previousVersion:''}}));
   }
 }
 

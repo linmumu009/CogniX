@@ -71,6 +71,8 @@ const adapters = {
         command:'antigravity-acp',label:'Antigravity',agentName:'Antigravity ACP Server',desktopApprovals:true,
         resumeMethod:caps => caps?.sessionCapabilities?.resume ? 'session/resume' : undefined,
         approvalMode:mode => ({ask:'default','auto-edit':'accept-edits'}[mode] || mode),
+        errorMessage:detail => /^authentication required\.?$/i.test(detail) ?
+          'Antigravity 需要单独登录。请在「桌面设置 → 智能体管理」选择「打开独立 CLI 登录」。' : undefined,
         promptBlocks:(prompt,attachments) => [
           {type:'text',text:prompt},
           ...attachments.map(file => ({type:'image',mimeType:file.mime,data:file.data})),

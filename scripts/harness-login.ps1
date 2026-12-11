@@ -1,6 +1,6 @@
 param(
     [Parameter(Mandatory = $true, Position = 0)]
-    [ValidateSet('codex', 'gemini', 'qwen', 'stepcode')]
+    [ValidateSet('codex', 'gemini', 'qwen', 'stepcode', 'antigravity', 'zcode')]
     [string] $Harness
 )
 
@@ -27,6 +27,7 @@ if (Test-Path -LiteralPath $bridge -PathType Leaf) {
 
 # A separately exported harness-only bundle has no CogniX bridge or managed
 # installation. Its shortcut launches only the immutable CLI next to it.
+if ($Harness -in @('antigravity', 'zcode')) { throw 'Use CogniX to sign in to this managed CLI.' }
 $nativeCli = Join-Path (Join-Path $PSScriptRoot $Harness) ($Harness + '.exe')
 $nodeCli = Join-Path (Join-Path $PSScriptRoot 'launchers') ($Harness + '.cjs')
 $authArgs = @()

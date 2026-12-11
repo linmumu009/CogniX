@@ -41,7 +41,7 @@ async function verify(file) {
   const volume = path.join(base,'volume'), profile = path.join(base,'profile');
   const appFolder = path.join(base,'applications','CogniX.app');
   const resources = path.join(appFolder,'Contents','Resources');
-  const executablePath = path.join(appFolder,'Contents','MacOS','Electron');
+  const executablePath = path.join(appFolder,'Contents','MacOS','CogniX');
   const nativeHome = path.join(base,'cli-home'), workspace = path.join(base,'workspace');
   await Promise.all([fs.mkdir(volume),fs.mkdir(profile),fs.mkdir(nativeHome),fs.mkdir(workspace)]);
   const env = {...process.env,HOME:nativeHome,CODEX_HOME:path.join(nativeHome,'.codex'),NO_PROXY:'127.0.0.1,localhost'};

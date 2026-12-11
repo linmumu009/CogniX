@@ -53,21 +53,30 @@ function plist(filename,values) {
   for (const [key,value] of Object.entries(values)) {
     const tool = '/usr/libexec/PlistBuddy';
     const exists = spawnSync(tool,['-c','Print :'+key,filename],{stdio:'ignore'}).status === 0;
-    run(tool,['-c',exists ? 'Set :'+key+' '+value : 'Add :'+key+' string '+value,filename]);
+    run('/usr/bin/plutil',[exists ? '-replace' : '-insert',key,'-string',value,filename]);
   }
 }
 
 async function rebrand(app,version) {
   const contents = path.join(app,'Contents');
   const helpers = path.join(contents,'Frameworks');
+  await rename(path.join(contents,'MacOS','Electron'),path.join(contents,'MacOS','CogniX'));
   plist(path.join(contents,'Info.plist'),{CFBundleIdentifier:'com.cognix.workspace',
-    CFBundleDisplayName:'CogniX',CFBundleName:'CogniX',CFBundleVersion:version,CFBundleShortVersionString:version});
+    CFBundleExecutable:'CogniX',CFBundleDisplayName:'CogniX',CFBundleName:'CogniX',
+    CFBundleVersion:version,CFBundleShortVersionString:version});
   for (const helper of await readdir(helpers)) {
     if (!/^Electron Helper(?: \(.+\))?\.app$/.test(helper)) continue;
     const name = helper.match(/\(([^)]+)\)/)?.[1];
-    plist(path.join(helpers,helper,'Contents','Info.plist'),{
+    const original = path.basename(helper,'.app');
+    const executable = original.replace(/^Electron/,'CogniX');
+    const bundle = path.join(helpers,helper);
+    const programs = path.join(bundle,'Contents','MacOS');
+    await rename(path.join(programs,original),path.join(programs,executable));
+    plist(path.join(bundle,'Contents','Info.plist'),{
+      CFBundleExecutable:executable,CFBundleName:executable,CFBundleDisplayName:executable,
       CFBundleIdentifier:'com.cognix.workspace.helper'+(name ? '.'+name.toLowerCase() : ''),
     });
+    await rename(bundle,path.join(helpers,executable+'.app'));
   }
   const icon = path.join(root,'renderer','brand','01','app-icon.icns');
   await cp(icon,path.join(contents,'Resources','electron.icns'));

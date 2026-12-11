@@ -12,6 +12,7 @@ const englishInterface = Object.freeze({
   "CogniX · 对话工作台": "CogniX · Chat workspace",
   "跳到消息输入框": "Skip to message input",
   "对话导航": "Chat navigation",
+  "对话轮次": "Conversation turns",
   "新建对话选项": "New chat options",
   "在无项目状态下开始": "Start without a project",
   "项目对话": "Project chat",

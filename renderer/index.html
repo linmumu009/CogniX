@@ -198,6 +198,13 @@
       </div>
       <div id="canvas" class="is-empty">
         <div id="threadPane" hidden>
+          <nav id="threadTurnNav" aria-label="对话轮次" hidden>
+            <div id="threadTurnList"></div>
+            <div id="threadTurnPreview" role="tooltip" hidden>
+              <div class="thread-turn-heading"><span></span><strong></strong></div>
+              <p></p>
+            </div>
+          </nav>
           <div id="thread" role="region" tabindex="-1" aria-keyshortcuts="F6" aria-label="对话内容"><div id="messages" class="content-width"></div></div>
           <button type="button" id="threadBottom" class="icon-btn" aria-controls="thread" aria-keyshortcuts="Control+End" hidden><i data-icon="arrow-down"></i><span>回到底部</span></button>
         </div>

@@ -10,6 +10,74 @@
   width: 100%;
 }
 #thread {overflow-anchor: none; overscroll-behavior-y: contain; scroll-padding-block: 12px calc(var(--thread-fade-depth) + 8px)}
+#threadTurnNav {
+  position: absolute;
+  z-index: 3;
+  inset-inline-start: 6px;
+  inset-block-start: 50%;
+  translate: 0 -50%;
+  inline-size: 25px;
+  max-block-size: min(76%, 48rem);
+  display: flex;
+  flex-direction: column;
+}
+#threadTurnList {
+  min-block-size: 0;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: transparent transparent;
+  padding-block: 2px;
+}
+#threadTurnNav:is(:hover,:focus-within) #threadTurnList {scrollbar-color: var(--line) transparent}
+.thread-turn-marker {
+  display: grid;
+  place-items: center;
+  inline-size: 100%;
+  block-size: 15px;
+  padding: 0;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+}
+.thread-turn-marker::before {
+  content: '';
+  inline-size: 7px;
+  block-size: 3px;
+  border-radius: 3px;
+  background: currentColor;
+  opacity: .52;
+}
+.thread-turn-marker:is(:hover,:focus-visible)::before {inline-size: 11px; opacity: 1}
+.thread-turn-marker[aria-current=true] {color: var(--teal)}
+.thread-turn-marker[aria-current=true]::before {inline-size: 15px; block-size: 4px; opacity: 1}
+#threadTurnNav .thread-turn-marker:focus-visible {outline-offset: -2px}
+#threadTurnPreview {
+  position: absolute;
+  inset-inline-start: calc(100% + 8px);
+  inline-size: min(18rem, 300px);
+  padding: 9px 12px 10px;
+  border: 1px solid var(--line);
+  border-inline-start: 3px solid var(--teal);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: var(--work-shadow);
+  font-size: var(--type-control);
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+#threadTurnPreview::before {content: ''; position: absolute; inset-block: 0; inset-inline-end: 100%; inline-size: 11px}
+.thread-turn-heading {display: flex; flex-direction: column; gap: 2px}
+.thread-turn-heading span {color: var(--muted); font-size: var(--type-caption)}
+.thread-turn-heading strong {overflow: hidden; text-overflow: ellipsis; white-space: nowrap}
+#threadTurnPreview p {display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; margin: 5px 0 0; color: var(--muted)}
+@media (forced-colors: active) {
+  .thread-turn-marker::before {forced-color-adjust: none; background: ButtonText}
+  .thread-turn-marker[aria-current=true]::before {background: Highlight}
+}
 #threadPane[data-bottom-clipped]::after {
   content: '';
   position: absolute;

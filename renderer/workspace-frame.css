@@ -69,6 +69,7 @@ html:not([data-window-kind=quick],[data-window-kind=mini]) .harness-options .pro
   --chat-gutter: clamp(12px, calc(var(--chat-pane-width) * .035), 32px);
   --chat-reading-width: min(var(--work-content-width), 54rem, calc(var(--chat-pane-width) - 2 * var(--chat-gutter)));
 }
+#main > #canvas:has(#threadTurnNav:not([hidden])) {--chat-gutter: clamp(35px, calc(var(--chat-pane-width) * .035), 44px)}
 html:not([data-window-kind=quick],[data-window-kind=mini]) #canvas :is(#welcome,#homeDetails,#messages,.compose-area) {
   width: var(--chat-reading-width);
 }

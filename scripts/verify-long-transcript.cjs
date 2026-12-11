@@ -99,6 +99,41 @@ async function verify() {
       }));
       await thread.focus();await page.keyboard.press('Control+End');
       if (!i) await shot('recent');
+      if (!i && !baseline) {
+        const rail = page.getByRole('navigation',{name:'对话轮次'});
+        const markers = rail.getByRole('button');
+        const preview = rail.getByRole('tooltip');
+        const current = rail.locator('[aria-current=true]');
+        await expect(markers).toHaveCount(rounds);
+        await expect(current).toHaveAccessibleName(/跳到第 360 轮/);
+        await expect(preview).toBeHidden();
+        await shot('turn-nav');
+        await current.hover();
+        await expect(preview).toContainText('检查工作记录 360');
+        await expect(preview).toContainText('复核记录 360');
+        await shot('turn-nav-preview');
+        await page.mouse.move(680,90);
+        await expect(preview).toBeHidden();
+        assert.equal(await page.locator('#message-q-1').count(),0,'hovering mounted a transcript segment');
+
+        await current.focus();
+        await current.press('Home');
+        await expect(markers.first()).toBeFocused();
+        await expect(preview).toContainText('检查工作记录 1');
+        await markers.first().press('ArrowDown');
+        await expect(markers.nth(1)).toBeFocused();
+        await expect(preview).toContainText('检查工作记录 2');
+        await page.keyboard.press('Escape');
+        await expect(preview).toBeHidden();
+        await markers.nth(1).press('Enter');
+        await expect(page.locator('#message-q-2')).toBeFocused();
+        await expect(current).toHaveAccessibleName(/跳到第 2 轮/);
+        assert.ok(await thread.locator('.message').count()<=48,'jumping mounted more than one segment');
+        await markers.nth(3).click();
+        await expect(page.locator('#message-q-4')).toBeFocused();
+        await expect(current).toHaveAccessibleName(/跳到第 4 轮/);
+        await thread.focus();await page.keyboard.press('Control+End');
+      }
       await page.keyboard.press('Control+f');
       stats.searchMs.push(await time(async () => {
         await finder.fill('READ-ANCHOR-007');
@@ -156,8 +191,15 @@ async function verify() {
       await newer.press('Enter');
       await expect(thread.locator('.message:focus')).toHaveCount(1);
       await find('READ-ANCHOR-ALT',page.locator('#message-a-7-other'));
+      const turnNav = page.getByRole('navigation',{name:'对话轮次'});
+      const seventh = turnNav.getByRole('button',{name:/跳到第 7 轮/});
+      await seventh.hover();
+      await expect(turnNav.getByRole('tooltip')).toContainText('保留的旧分支');
       await page.locator('#message-a-7-other').getByRole('button',{name:'上一版本'}).press('Enter');
       await expect(historical.getByRole('button',{name:'下一版本'})).toBeFocused();
+      await seventh.hover();
+      await expect(turnNav.getByRole('tooltip')).toContainText('复核记录 7');
+      await page.mouse.move(680,90);
       await page.keyboard.press('F6');
       await expect(thread.locator('.assistant').last()).toBeFocused();
       await expect(thread.locator('.assistant').last()).toContainText('LIVE-COMPLETE');

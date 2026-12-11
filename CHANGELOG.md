@@ -2,6 +2,7 @@
 
 ## 未发布
 
+- 长对话左侧新增轮次刻度。悬浮或键盘聚焦可预览提问和回复，点击或按 Enter 可跳到该轮，包括尚未加载的旧消息。
 - 新增 Apple 芯片和 Intel 芯片的 macOS DMG 预览版，随包提供 Codex、Gemini CLI、Qwen Code 和 Step Code。macOS 工作区支持 Zsh 和 Bash，品牌设置同步更新 Dock 和菜单栏图标。中英文 README 均提供两个 DMG 和 Windows 安装包、便携 ZIP 的下载直链。
 - 新增英文 README。中英文首页顶部可互相切换，并使用同一个 Windows 安装包直链。
 - 精简 GitHub 首页，突出 Windows 安装版和快速开始。完整使用指南、构建步骤与验收记录迁入独立文档。

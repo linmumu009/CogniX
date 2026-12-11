@@ -22,7 +22,7 @@ The macOS preview is ad-hoc signed and has yet to be notarized by Apple. You may
 
 ## What you can do
 
-- **Organize conversations and materials.** Group chats, documents, and working folders by project. Search your history, branch from a reply, or open a side chat in a separate tab.
+- **Organize conversations and materials.** Group chats, documents, and working folders by project. Search history, preview and jump to turns in long chats, or branch into a new chat or a side chat from a reply.
 - **Work in your project.** Choose an agent and model per conversation, preview files, use the terminal and Git, and review code changes. When extra permissions are requested, inspect the operation and its scope.
 - **Bring sources into a conversation.** Reference library items, selected text from a webpage, or another chat. Then revisit sources, open output files, or save a reply.
 - **Manage local data.** Use an isolated temporary chat, or export, back up, and restore saved data.

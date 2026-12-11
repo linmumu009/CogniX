@@ -8,6 +8,7 @@ import { fileURLToPath } from 'node:url';
 import { createRequire } from 'node:module';
 import {bundledHarnessIds, preparedHarnesses, copyPreparedHarnesses} from './harness-bundle.mjs';
 import {copyElectronRuntime,copyHarnessNode} from './windows-runtime.mjs';
+import {copyAppPayload} from './app-payload.mjs';
 
 // Digest shown alongside the official v45.6.0 release asset on GitHub.
 const electronVersion = '45.6.0';
@@ -127,44 +128,7 @@ async function packageApp(runtime, systemOnly, allowPartial, compiler) {
   const resources = path.join(staging, 'resources');
   const app = path.join(resources, 'app');
   await copyElectronRuntime(runtime,staging);
-  await mkdir(app, { recursive: true });
-  for (const folder of ['renderer', 'desktop']) {
-    await cp(path.join(root, folder), path.join(app, folder), { recursive: true, filter: f => !f.endsWith('.test.cjs') });
-  }
-  const shared = path.join('build','shared');
-  await mkdir(path.join(app,shared),{recursive:true});
-  for (const file of ['model-capabilities.js','desktop-ipc.js'])
-    await cp(path.join(root,shared,file),path.join(app,shared,file));
-  // Copy the locked production dependency tree, including package license files.
-  const lock = JSON.parse(await readFile(path.join(root, 'package-lock.json'), 'utf8'));
-  for (const [location, entry] of Object.entries(lock.packages)) {
-    // Text extraction does not use optional native canvas packages.
-    if (!location || entry.dev || entry.optional) continue;
-    const source = path.join(root, location);
-    const installed = JSON.parse(await readFile(path.join(source, 'package.json'), 'utf8'));
-    if (installed.version !== entry.version) throw new Error('Run npm ci before packaging: ' + location);
-    await cp(source, path.join(app, location), {
-      recursive:true, filter:file => {
-        if (file === source) return true;
-        if (path.basename(file) === 'node_modules') return false;
-        if (location !== 'node_modules/node-pty') return true;
-        const rel = path.relative(source,file).split(path.sep);
-        return !file.endsWith('.pdb') && (rel[0] !== 'prebuilds' || !rel[1] || rel[1] === 'win32-x64');
-      },
-    });
-  }
-  // Embedded and standard CJK fonts can reference Adobe CMaps by name.
-  // Keep these lookups offline in the portable app, including the asset licenses.
-  for (const asset of ['cmaps', 'standard_fonts', 'LICENSE']) {
-    await cp(path.join(root, 'node_modules', 'pdfjs-assets', asset), path.join(app, 'pdf-assets', asset), {recursive:true});
-  }
-  await mkdir(path.join(app, 'native'));
-  for (const file of ['events.cjs','turn-usage.cjs'])
-    await cp(path.join(root, 'native', file), path.join(app, 'native', file));
-  await writeFile(path.join(app, 'package.json'), JSON.stringify({
-    name: appInfo.name, productName: appInfo.productName, version: appInfo.version, main: appInfo.main,
-    dependencies: appInfo.dependencies
-  }, null, 2));
+  await copyAppPayload(root,app,appInfo);
   await mkdir(path.join(resources, 'bin'));
   await cp(path.join(root, 'native', 'target', 'release', 'cognix-bridge.exe'), path.join(resources, 'bin', 'cognix-bridge.exe'));
   const packagedHarnesses = path.join(resources, 'harnesses');

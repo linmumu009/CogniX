@@ -1,0 +1,54 @@
+name: macOS desktop
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/macos.yml'
+      - 'desktop/**'
+      - 'native/**'
+      - 'renderer/**'
+      - 'scripts/**'
+      - 'shared/**'
+      - 'package*.json'
+
+permissions:
+  contents: read
+
+jobs:
+  dmg:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: macos-15
+            arch: arm64
+          - runner: macos-15-intel
+            arch: x64
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+          cache: npm
+      - name: Install dependencies
+        run: |
+          rustup toolchain install stable --profile minimal
+          rustup default stable
+          npm ci
+          npm install --prefix build/mac-qa --no-package-lock --no-audit --no-fund playwright@1.65.2
+      - name: Prepare official CLIs
+        run: npm run bundle:harnesses
+      - name: Build and verify DMG
+        run: |
+          npm run package:mac
+          node scripts/verify-macos.cjs dist/*-macos-${{ matrix.arch }}.dmg
+      - uses: actions/upload-artifact@v4
+        with:
+          name: CogniX-macOS-${{ matrix.arch }}
+          path: dist/*-macos-${{ matrix.arch }}.dmg
+          if-no-files-found: error
+          compression-level: 0

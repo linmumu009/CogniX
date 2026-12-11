@@ -77,6 +77,20 @@ npm run package:win:installer
 
 输出位于 `dist/`，包括可执行目录、Windows 安装包和 ZIP 便携包。只需可执行目录和 ZIP 时，运行 `npm run package:win`。Codex、Gemini CLI、Qwen Code 和 Step Code 优先使用用户在 CogniX 中安装的版本，再查找随包版本与系统命令。常规打包要求这四项准备齐全。传入 `--available` 可只收录其中已准备的 CLI，`--system-only` 可制作不内置 CLI 的开发包。Antigravity 和 ZCode 在安装后由 CogniX 从用户专用目录启动。发行目录中的 `distribution.json` 记录实际内置的版本。官方来源及离线打包方法见[分发说明](harness-bundles.md)。
 
+## 打包 macOS 版
+
+在 Apple 芯片或 Intel Mac 上安装 Node.js 24、Rust stable 和 Xcode 命令行工具，再在仓库根目录运行：
+
+```sh
+npm ci
+npm run bundle:harnesses
+npm run package:mac
+```
+
+输出位于 `dist/`，文件名包含 `macos-arm64` 或 `macos-x64`。打开 DMG 后将 CogniX 拖到 Applications。GitHub Actions 在两种架构上构建，挂载 DMG 后验证随包 CLI、Codex 对话与续聊、桌面启动和 Zsh 终端。
+
+macOS 构建使用临时代码签名验证文件完整性。公开分发时如需通过 macOS 的默认首次打开检查，发行包须再使用 Apple Developer ID 签名并完成公证。macOS 版随包提供 Codex、Gemini CLI、Qwen Code 和 Step Code。Windows 专用的应用内 CLI 安装与回退、系统入口和本机朗读在 macOS 版未接入。
+
 ## 项目结构
 
 | 位置 | 职责 |

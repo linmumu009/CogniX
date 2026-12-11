@@ -48,5 +48,8 @@ input.on('line',line => {
     else if (message.type === 'resize') {pendingSize=message;resize();}
   } catch (error) {finish({error:error.message});}
 });
-input.on('close',() => process.exit(0));
+input.on('close',() => {
+  if (process.platform !== 'win32' && terminal && !ending) terminal.kill();
+  process.exit(0);
+});
 process.stdout.on('error',() => process.exit(0));

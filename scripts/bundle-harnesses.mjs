@@ -6,27 +6,34 @@ import { cp, mkdir, mkdtemp, readFile, readdir, rename, rm, stat, writeFile } fr
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
-import {bundledHarnessIds} from './harness-bundle.mjs';
+import {bundledHarnessIds,preparedHarnessFolder} from './harness-bundle.mjs';
 
 const { values } = parseArgs({ options: { only: { type: 'string' }, input: { type: 'string' }, help: { type: 'boolean' } } });
 if (values.help) {
   console.log('node scripts/bundle-harnesses.mjs [--only ' + bundledHarnessIds.join(',') + '] [--input local-build.json]');
   process.exit(0);
 }
+const mac = process.platform === 'darwin';
 const packages = {
-  codex: { name: '@openai/codex', version: '0.173.0', repo: 'openai/codex', tag: v => 'rust-v' + v },
+  codex: { name: '@openai/codex', version: mac ? '0.117.0' : '0.173.0', repo: 'openai/codex', tag: v => 'rust-v' + v },
   gemini: { name: '@google/gemini-cli', version: '0.71.1', repo: 'google-gemini/gemini-cli', tag: v => 'v' + v },
   qwen: { name: '@qwen-code/qwen-code', version: '0.28.6', repo: 'QwenLM/qwen-code', tag: v => 'v' + v },
 };
 const stepVersion = '0.1.8';
-const stepUrl = 'https://static-openapi.stepfun.com/stepcode/0.1.8/step-0.1.8-windows-x64.zip';
-const stepHash = 'f739aad2bf69d183348c8a3696872437e3b4003ffdcbdc5bec34bb09798b512b';
+const stepAsset = mac ? 'darwin-'+process.arch+'.tar.gz' : 'windows-x64.zip';
+const stepUrl = 'https://static-openapi.stepfun.com/stepcode/0.1.8/step-0.1.8-'+stepAsset;
+const stepHash = {
+  'darwin-arm64.tar.gz':'695e0edd9d955e0aa4ee96ec8de4378dfac419f5b650caa8394ca9b587a2aaf0',
+  'darwin-x64.tar.gz':'7e2e3dbad9bf2dd5673d0f2258b0c427a084ec22cbbabc39b2dec4e2cc438270',
+  'windows-x64.zip':'f739aad2bf69d183348c8a3696872437e3b4003ffdcbdc5bec34bb09798b512b',
+}[stepAsset];
 const ids = values.only === undefined ? bundledHarnessIds : values.only.split(',');
-if (process.platform !== 'win32' || process.arch !== 'x64') throw new Error('Build the harness pack on Windows x64.');
+if (!stepHash || (!mac && (process.platform !== 'win32' || process.arch !== 'x64')))
+  throw new Error('Build the CLI pack on Windows x64 or macOS arm64/x64.');
 if (ids.some(id => !bundledHarnessIds.includes(id))) throw new Error('CLI is not eligible for bundling.');
 const local = values.input ? JSON.parse(await readFile(values.input, 'utf8')) : {};
 const build = fileURLToPath(new URL('../build/', import.meta.url));
-const output = path.join(build, 'harnesses');
+const output = path.join(build,preparedHarnessFolder(process.platform));
 await mkdir(output, { recursive: true });
 
 async function download(url) {
@@ -40,14 +47,14 @@ function run(file, args, options = {}) {
 }
 
 async function nodeRuntime() {
-  const target = path.join(output, 'node.exe');
+  const target = path.join(output,mac ? 'node' : 'node.exe');
   const source = local.node ?? process.execPath;
   const version = run(source, ['--version']).trim();
   if (Number(version.match(/^v(\d+)/)?.[1] ?? 0) < 22) throw new Error('Use Node.js 22 or later.');
   if (existsSync(target) && run(target, ['--version']).trim() !== version) {
     throw new Error('Start with a fresh build/harnesses directory when changing the bundled Node version.');
   }
-  const license = local.nodeLicense ?? path.join(path.dirname(source), 'LICENSE');
+  const license = local.nodeLicense ?? path.join(path.dirname(source),mac ? '../LICENSE' : 'LICENSE');
   if (!existsSync(path.join(output, 'NODE-LICENSE.txt'))) {
     const data = existsSync(license) ? await readFile(license) : await download('https://raw.githubusercontent.com/nodejs/node/' + version + '/LICENSE');
     await writeFile(path.join(output, 'NODE-LICENSE.txt'), data);
@@ -78,7 +85,7 @@ async function stageNpm(id, directory, source) {
     await cp(source.package, packageDir, { recursive: true, dereference: true });
   } else {
     await writeFile(path.join(directory, 'package.json'), JSON.stringify({ name: 'cognix-bundle-' + id, private: true, dependencies: { [spec.name]: spec.version } }));
-    const npm = process.env.npm_execpath || path.join(path.dirname(process.execPath), 'node_modules', 'npm', 'bin', 'npm-cli.js');
+    const npm = process.env.npm_execpath || path.join(path.dirname(process.execPath),mac ? '../lib' : '', 'node_modules', 'npm', 'bin', 'npm-cli.js');
     run(process.execPath, [npm, 'install', '--omit=dev', '--include=optional', '--no-audit', '--no-fund'], { cwd: directory, stdio: 'inherit' });
   }
   const info = JSON.parse(await readFile(path.join(packageDir, 'package.json'), 'utf8'));
@@ -111,14 +118,18 @@ async function findFile(directory, filename) {
 async function stageStep(directory, source) {
   const zip = source.zip ? await readFile(source.zip) : await download(stepUrl);
   if (createHash('sha256').update(zip).digest('hex') !== stepHash) throw new Error('Step Code archive SHA-256 mismatch.');
-  const archive = path.join(directory, 'step.zip');
+  const archive = path.join(directory, 'step-'+stepAsset);
   await writeFile(archive, zip);
-  run(path.join(process.env.SystemRoot, 'System32', 'tar.exe'), ['-xf', archive, '-C', directory]);
+  run(mac ? '/usr/bin/tar' : path.join(process.env.SystemRoot, 'System32', 'tar.exe'), ['-xf', archive, '-C', directory]);
   await rm(archive);
-  const official = await findFile(directory, 'step.exe');
-  if (!official) throw new Error('Step archive has no step.exe');
-  const entry = path.join(directory, 'stepcode.exe');
-  await cp(official, entry);
+  const official = await findFile(directory,mac ? 'step' : 'step.exe');
+  if (!official) throw new Error('Missing official Step Code executable.');
+  const entry = path.join(directory,mac ? 'stepcode' : 'stepcode.exe');
+  if (mac) {
+    const relative = path.relative(directory,official);
+    if (!/^[\w./-]+$/.test(relative)) throw new Error('Unexpected Step Code archive layout.');
+    await writeFile(entry,'#!/bin/sh\nexec "$(dirname "$0")/'+relative+'" "$@"\n',{mode:0o755});
+  } else await cp(official,entry);
   for (const name of ['LICENSE', 'NOTICE', 'THIRD_PARTY_NOTICES.md']) {
     if (await findFile(directory, name.toLowerCase())) continue;
     if (source.notices?.some(p => path.basename(p).toLowerCase() === name.toLowerCase())) continue;
@@ -131,8 +142,8 @@ async function stageStandalone(id, directory, source) {
   // Imported assets are an explicit upstream CLI program or bundled JS file.
   // A chat history, global npm prefix, or user profile is never copied here.
   if (!source.version || !source.url || !source.license) throw new Error('Supply version, upstream url and license for a standalone asset.');
-  const native = path.extname(source.file).toLowerCase() === '.exe';
-  const entry = path.join(directory, native ? id + '.exe' : 'cli.' + (path.extname(source.file).slice(1) || 'js'));
+  const native = mac ? !/\.[cm]?js$/i.test(source.file) : path.extname(source.file).toLowerCase() === '.exe';
+  const entry = path.join(directory, native ? id + (mac ? '' : '.exe') : 'cli.' + (path.extname(source.file).slice(1) || 'js'));
   await cp(source.file, entry);
   for (const companion of source.companions ?? []) await cp(companion, path.join(directory, path.basename(companion)), { recursive: true });
   return { entry, version: source.version, source: source.url, native };
@@ -149,7 +160,8 @@ async function buildOne(id) {
     const node = bundle.native ? undefined : await nodeRuntime();
     const exe = node ?? bundle.entry;
     const args = node ? [bundle.entry] : [];
-    const isolatedEnv = { ...process.env, PATH: [output, path.join(process.env.SystemRoot, 'System32')].join(';') };
+    const isolatedEnv = {...process.env,PATH:[output,...(mac ? ['/usr/bin','/bin'] :
+      [path.join(process.env.SystemRoot,'System32')])].join(path.delimiter)};
     const version = run(exe, [...args, '--version'], { env: isolatedEnv, cwd: tmp, timeout: 45000 }).trim();
     if (!version.includes(bundle.version)) throw new Error('Unexpected version: ' + version);
     if (id === 'gemini') {
@@ -184,5 +196,7 @@ async function buildOne(id) {
 }
 
 for (const id of ids) await buildOne(id);
-await cp(fileURLToPath(new URL('./harness-login.ps1', import.meta.url)), path.join(output, 'login.ps1'));
-await cp(fileURLToPath(new URL('./provision-harness.ps1', import.meta.url)), path.join(output, 'provision-harness.ps1'));
+if (!mac) {
+  await cp(fileURLToPath(new URL('./harness-login.ps1', import.meta.url)), path.join(output, 'login.ps1'));
+  await cp(fileURLToPath(new URL('./provision-harness.ps1', import.meta.url)), path.join(output, 'provision-harness.ps1'));
+}

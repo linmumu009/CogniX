@@ -2,6 +2,7 @@
 
 ## 未发布
 
+- 加入 macOS 的 Apple 芯片和 Intel 构建与 DMG 打包，随包提供 Codex、Gemini CLI、Qwen Code 和 Step Code。macOS 工作区可使用 Zsh 和 Bash。Windows 安装包与便携 ZIP 的构建命令继续可用。
 - 新增英文 README。中英文首页顶部可互相切换，并使用同一个 Windows 安装包直链。
 - 精简 GitHub 首页，突出 Windows 安装版和快速开始。完整使用指南、构建步骤与验收记录迁入独立文档。
 - 新增 Windows x64 安装包，保留现有便携 ZIP。两种发行版沿用同一 Windows 用户的设置、对话、资料库和已下载 CLI，卸载安装版保留用户档案。

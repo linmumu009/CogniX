@@ -103,13 +103,18 @@ window.CognixFirstConnection = (() => {
         cli.textContent = [provider(draft.harness).name, info?.version, info?.detail || t('尚未检测到 CLI','CLI not detected')].filter(Boolean).join(' · ');
         defaultHelp.textContent=t('设为 {agent} 新对话的默认连接','Set as the default connection for new {agent} chats').replace('{agent}',() => provider(draft.harness).name);
         install.replaceChildren(); links.replaceChildren(); choose.replaceChildren();
-        if (!detected) {
+        if (!detected && /^win/i.test(navigator.platform)) {
           const get = button(t('获取官方 CLI','Get official CLI'),'login-btn',() => perform(async () => {
             report(t('正在安装官方 CLI…','Installing the official CLI…'),'busy');
             await api.installHarness(draft.harness,'install'); await detect();
             if (panel.isConnected) {report('');currentRoute();}
           }));
           install.append(get);
+        }
+        if (!detected && /^mac/i.test(navigator.platform)) {
+          install.append(element('p','provider-detail',provider(draft.harness).managedOnly ?
+            t('此 CLI 的独立安装目前适用于 Windows。','Managed installation for this CLI is currently available on Windows.') :
+            t('请检查应用内置的 CLI，或安装官方命令行工具后重新检测。','Check the bundled CLI or install the official command-line tool and check again.')));
         }
         install.append(button(t('重新检测','Check again'),'login-btn',() => perform(load)));
         if (detected && draft.harness !== 'codex') links.append(button(t('打开官方 CLI 登录','Sign in through the official CLI'),'login-btn',() => perform(async () => {

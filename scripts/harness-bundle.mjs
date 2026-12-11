@@ -5,6 +5,7 @@ import path from 'node:path';
 
 const releases = createRequire(import.meta.url)('../desktop/harness-releases.json');
 export const bundledHarnessIds = Object.keys(releases).filter(id => releases[id].openSource && releases[id].bundleByDefault);
+export const preparedHarnessFolder = platform => platform === 'darwin' ? 'harnesses-darwin-'+process.arch : 'harnesses';
 
 export async function preparedHarnesses(root, allowPartial) {
   const items = [];

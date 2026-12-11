@@ -46,7 +46,7 @@ function field(value,max) {
 async function prepareSettings(imported, {dataDirectory,presets,schedules}, {projectIds = new Map(),chats = new Map(),protectedIds=new Set()} = {}) {
   const providers = items(imported?.providers,2048).map(row => ({...portableProvider(row),revision:randomUUID()}));
   function terminal(row) {
-    if (!row || !['cmd','powershell','wsl'].includes(row.shell) || typeof row.id !== 'string' || row.id.length > 200)
+    if (!row || !['cmd','powershell','wsl','zsh','bash'].includes(row.shell) || typeof row.id !== 'string' || row.id.length > 200)
       throw new Error('无效的终端记录。');
     const projectId = projectIds.get(row.projectId);
     if (projectId && !uuid.test(projectId)) throw new Error('无效的恢复项目编号。');

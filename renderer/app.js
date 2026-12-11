@@ -817,6 +817,7 @@ function refreshAgentSettings() {
 }
 function renderAgentManager(body) {
   const groups = new Map();
+  const mac = /^mac/i.test(navigator.platform);
   const accountHints = {
     gemini:['Google 账号登录适用于持有有效 Gemini Code Assist 许可的组织账号。个人免费、Pro 和 Ultra 账号请使用 Antigravity。',
       'Google sign-in is available to organization accounts with an active Gemini Code Assist license. Personal free, Pro and Ultra accounts use Antigravity.'],
@@ -861,8 +862,10 @@ function renderAgentManager(body) {
       });
       row.append(launch);
     }
-    if (p.managedOnly) r.append(element('p','provider-detail',uiText('官方 CLI 由 CogniX 独立安装，登录和会话存放在独立目录。',
-      'CogniX manages its own official CLI, sign-in, and session data.')));
+    if (p.managedOnly) r.append(element('p','provider-detail',mac && !detected.available ?
+      uiText('此 CLI 的独立安装目前适用于 Windows。','Managed installation for this CLI is currently available on Windows.') :
+      uiText('官方 CLI 由 CogniX 独立安装，登录和会话存放在独立目录。',
+        'CogniX manages its own official CLI, sign-in, and session data.')));
     if (accountHints[p.id]) r.append(element('p','provider-detail',uiText(...accountHints[p.id])));
     window.CognixHarnessUpdates?.append(r,p,detected,async () => {
       await detect(); if ($('modal').open) refreshAgentSettings();

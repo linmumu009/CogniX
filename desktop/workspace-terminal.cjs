@@ -10,10 +10,14 @@ const {JsonFile} = require('./storage.cjs');
 
 const exec = promisify(execFile);
 const system32 = path.join(process.env.SystemRoot || 'C:\\Windows','System32');
-const shells = {
+const windows = process.platform === 'win32';
+const shells = windows ? {
   powershell:{name:'Windows PowerShell',file:path.join(system32,'WindowsPowerShell','v1.0','powershell.exe'),ext:['.ps1']},
   cmd:{name:'命令提示符',file:path.join(system32,'cmd.exe'),ext:['.cmd','.bat']},
   wsl:{name:'WSL · Bash',file:path.join(system32,'wsl.exe'),ext:['.sh']},
+} : {
+  zsh:{name:'Zsh',file:'/bin/zsh',ext:['.zsh','.sh']},
+  bash:{name:'Bash',file:'/bin/bash',ext:['.bash','.sh']},
 };
 const outputLimit = 256 * 1024;
 const clamp = (n,min,max,initial) => Number.isInteger(n) ? Math.max(min,Math.min(max,n)) : initial;
@@ -41,6 +45,11 @@ async function initScript(cwd,typed,shell) {
 }
 
 function shellArguments(cwd,shell,command,setup) {
+  if (!windows) {
+    if (!setup && !command) return ['-l','-i'];
+    const init = setup ? '. "$COGNIX_TERM_INIT" || exit $?\n' : '';
+    return ['-l','-c',init+(command || 'exec '+shells[shell].file+' -i')];
+  }
   if (shell === 'powershell') {
     const args = ['-NoLogo','-NoProfile'];
     if (!setup && !command) return args;
@@ -72,7 +81,8 @@ async function npmCommands(cwd) {
     if (!stat.isFile() || stat.size > 1024*1024) return [];
     const {scripts} = JSON.parse(await fs.readFile(filename,'utf8'));
     return Object.keys(scripts || {}).filter(s => /^[a-z\d_][a-z\d_:./-]{0,127}$/i.test(s)).slice(0,100)
-      .map(name => ({id:'npm:'+name,title:'npm run '+name,shell:'powershell',command:'npm.cmd run '+name,setup:''}));
+      .map(name => ({id:'npm:'+name,title:'npm run '+name,shell:windows?'powershell':'zsh',
+        command:(windows?'npm.cmd':'npm')+' run '+name,setup:''}));
   } catch {return [];}
 }
 
@@ -110,6 +120,9 @@ class WorkspaceTerminals {
     return saved;
   }
   async shellList() {
+    if (!windows) return Promise.all(Object.entries(shells).map(async ([id,{name,file}])=>({
+      id,name,available:await fs.access(file).then(()=>true,()=>false),
+    })));
     // WSL may be installed without a Linux distribution. Re-check when the user
     // reopens the terminal panel after setting a distribution up.
     if (!this.wslProbe || Date.now()-this.wslProbe.at > 10000) {
@@ -156,7 +169,7 @@ class WorkspaceTerminals {
       return;
     }
     if (!s.proc || s.info.status !== 'running') throw new Error('此终端已经结束。');
-    if (op.type === 'stop') {s.stopping=true;s.proc.kill();await s.closed;return;}
+    if (op.type === 'stop') {this.stop(s);await s.closed;return;}
     if (op.type === 'input') {
       if (typeof op.data !== 'string' || !op.data.length || op.data.length>65536) throw new Error('终端输入无效或过长。');
       return this.send(s,{type:'input',data:op.data});
@@ -166,6 +179,11 @@ class WorkspaceTerminals {
   }
   send(s,message) {
     return new Promise((resolve,reject) => s.proc.stdin.write(JSON.stringify(message)+'\n',err => err ? reject(err) : resolve()));
+  }
+  stop(s) {
+    s.stopping = true;
+    if (windows) s.proc.kill();
+    else s.proc.stdin.end();
   }
   async start(cwd,op) {
     const def = commandFields(op);
@@ -226,7 +244,7 @@ class WorkspaceTerminals {
     this.closing=true;
     await this.ready;
     const pending=[];
-    for (const s of this.sessions.values()) if (s.proc) {s.stopping=true;s.proc.kill();pending.push(s.closed);}
+    for (const s of this.sessions.values()) if (s.proc) {this.stop(s);pending.push(s.closed);}
     await Promise.all(pending);
     await Promise.all([this.file.pending,this.savingCommands]);
   }

@@ -22,14 +22,19 @@ function bridgePaths(root, packaged, resources, userData) {
   const candidates = packaged
     ? [path.join(resources, 'bin', name)]
     : ['release', 'debug'].map(profile => path.join(root, 'native', 'target', profile, name));
-  const bundled = packaged ? path.join(resources, 'harnesses') : path.join(root, 'build', 'harnesses');
+  const mac = process.platform === 'darwin';
+  const bundled = packaged ? path.join(resources,'harnesses') :
+    path.join(root,'build',mac ? 'harnesses-darwin-'+process.arch : 'harnesses');
+  const search = mac ? {PATH:[bundled,...(process.env.PATH || '').split(path.delimiter).filter(path.isAbsolute),
+    '/opt/homebrew/bin','/usr/local/bin','/opt/local/bin','/usr/bin','/bin'].join(path.delimiter)} : {};
   return {
     executable: candidates.find(file => fs.existsSync(file)),
     imageDirectory: path.join(userData, 'turn-images'),
     providerDirectory: path.join(userData, 'provider-sessions'),
     codexPermissionFile: path.join(userData, 'codex-permissions', 'config.toml'),
+    loginDirectory: path.join(userData,'cli-login'),
     installer: path.join(packaged ? bundled : path.join(root, 'scripts'), 'provision-harness.ps1'),
-    env: { ...process.env, COGNIX_HARNESS_DIR: bundled,
+    env: { ...process.env, ...search, COGNIX_HARNESS_DIR: bundled,
       COGNIX_USER_HARNESS_DIR: path.join(userData, 'harnesses') },
   };
 }
@@ -167,10 +172,31 @@ async function listHarnesses(paths,strict = false) {
   }
 }
 
-async function openHarnessLogin({executable, env}, id, cwd) {
+async function openHarnessLogin({executable,env,loginDirectory}, id, cwd) {
   if (!harnesses.includes(id)) throw new Error('未知的智能体。');
-  if (process.platform !== 'win32') throw new Error('请在系统终端打开官方 CLI 并登录。');
   if (!executable) throw new Error('未找到 Rust 桥接程序，请重新构建或安装 CogniX。');
+  if (process.platform === 'darwin') {
+    const quote = value => "'" + String(value).replaceAll("'", "'\\''") + "'";
+    await fs.promises.mkdir(loginDirectory,{recursive:true,mode:0o700});
+    const directory = await fs.promises.mkdtemp(path.join(loginDirectory,'launch-'));
+    const file = path.join(directory,'CogniX-'+id+'.command');
+    const keys = ['PATH','COGNIX_HARNESS_DIR','COGNIX_USER_HARNESS_DIR'];
+    const script = ['#!/bin/sh',...keys.map(k=>'export '+k+'='+quote(env[k])),
+      'cd '+quote(cwd)+' || exit 1',
+      '/bin/rm -f '+quote(file),
+      '/bin/rmdir '+quote(directory),
+      'exec '+quote(executable)+' login --harness '+quote(id),''].join('\n');
+    try {
+      await fs.promises.writeFile(file,script,{mode:0o700,flag:'wx'});
+      await exec('/usr/bin/open',['-a','Terminal',file],{timeout:15000});
+    } catch (error) {
+      await fs.promises.unlink(file).catch(()=>{});
+      await fs.promises.rmdir(directory).catch(()=>{});
+      throw error;
+    }
+    return;
+  }
+  if (process.platform !== 'win32') throw new Error('请在系统终端打开官方 CLI 并登录。');
   // Rust connects the official CLI directly to its console. These pipes carry
   // only the bridge launch acknowledgement and startup diagnostics.
   const release = updates.acquireHarness(id);

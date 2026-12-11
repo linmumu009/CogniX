@@ -42,10 +42,11 @@ jobs:
           npm install --prefix build/mac-qa --no-package-lock --no-audit --no-fund playwright@1.65.2
       - name: Prepare official CLIs
         run: npm run bundle:harnesses
-      - name: Build and verify DMG
-        run: |
-          npm run package:mac
-          node scripts/verify-macos.cjs dist/*-macos-${{ matrix.arch }}.dmg
+      - name: Build and sign the disk image
+        run: npm run package:mac
+      - name: Verify the installed application
+        timeout-minutes: 6
+        run: node scripts/verify-macos.cjs dist/*-macos-${{ matrix.arch }}.dmg
       - uses: actions/upload-artifact@v4
         with:
           name: CogniX-macOS-${{ matrix.arch }}

@@ -49,11 +49,22 @@ async function verify(file) {
     let sessionId;
     for (const prompt of ['Start the macOS fixture.','Continue the macOS fixture.']) {
       const events = [];
-      const turn = launchTurn({...paths,interactiveCodex:true},
+      const turn = launchTurn({...paths,interactiveCodex:true,onTransportReady:()=>console.log('Codex transport opened.')},
         {runId:sessionId?'resume':'first',harness:'codex',prompt,model:gateway.model,approvalMode:'ask',sessionId},
-        profile,event=>events.push(event),provider);
-      const timer = setTimeout(()=>void turn.stop(),45000);
-      try {await turn.closed;} finally {clearTimeout(timer);}
+        profile,event=>{events.push(event);console.log('Codex event:',event.type);},provider);
+      let timer;
+      try {
+        await Promise.race([turn.closed,new Promise((_,reject)=>{
+          timer=setTimeout(()=>reject(new Error('Codex did not close. Events: '+JSON.stringify(events)+
+            ' Model requests: '+JSON.stringify(gateway.routes))),45000);
+        })]);
+      } catch (error) {
+        console.error(error.message);
+        const {stdout} = await exec('/bin/ps',['-a','-x','-o','pid,ppid,pgid,stat,comm'],{timeout:5000});
+        console.error(stdout.split('\n').filter(line=>/cognix|codex/i.test(line)).join('\n'));
+        void turn.stop().catch(()=>{});
+        throw error;
+      } finally { clearTimeout(timer); }
       assert.equal(events.at(-1)?.type,'done',JSON.stringify(events));
       const next = events.find(event=>event.type==='session')?.sessionId;
       assert.ok(next);
@@ -72,7 +83,7 @@ async function verify(file) {
       fs.writeFile(path.join(profile,'approved-folders.json'),JSON.stringify([workspace])),
     ]);
     app = await _electron.launch({executablePath,args:['--user-data-dir='+profile],env,timeout:45000});
-    const page = await app.firstWindow();
+    const page = await app.firstWindow(wait);
     const errors = [];
     page.on('pageerror',error=>errors.push(error.message));
     await expect(page.locator('#startup')).toBeHidden(wait);

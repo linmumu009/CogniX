@@ -88,13 +88,19 @@ async function verify(file) {
       sessionId = next;
     }
     console.log('Real Codex app-server started and resumed a chat with the requested approval policy.');
+    const messages = [];
+    for (let index=1;index<=3;index++) {
+      const question = 'question-'+index, reply = 'reply-'+index;
+      messages.push({id:question,parentId:messages.at(-1)?.id ?? null,role:'user',text:'Fixture question '+index},
+        {id:reply,parentId:question,role:'assistant',harness:'codex',status:'done',text:'Fixture reply '+index});
+    }
     await Promise.all([
       fs.writeFile(path.join(profile,'desktop-navigation.json'),JSON.stringify({
         hotkey:'',tray:false,pet:false,language:'en',firstConnectionConfigured:true,
       })),
       fs.writeFile(path.join(profile,'conversations.json'),JSON.stringify({
         version:2,selected:'macos-qa',chats:[{id:'macos-qa',title:'macOS smoke',cwd:workspace,
-          harness:'codex',draft:'',messages:[],headId:null,updated:Date.now()}],
+          harness:'codex',draft:'',messages,headId:messages.at(-1).id,updated:Date.now()}],
       })),
       fs.writeFile(path.join(profile,'approved-folders.json'),JSON.stringify([workspace])),
     ]);
@@ -114,6 +120,13 @@ async function verify(file) {
     await expect(page.locator('#startup')).toBeHidden(wait);
     await expect(page.locator('#pageTitle')).toHaveText('macOS smoke',wait);
     await expect(page.locator('#composerApproval')).toHaveAccessibleName(/Ask for approval/,wait);
+    const turnNav = page.getByRole('navigation',{name:'Conversation turns'});
+    await expect(turnNav.getByRole('button')).toHaveCount(3,wait);
+    const firstTurn = turnNav.getByRole('button',{name:/Jump to turn 1/});
+    await firstTurn.hover(wait);
+    await expect(turnNav.getByRole('tooltip')).toContainText('Fixture reply 1',wait);
+    await firstTurn.click(wait);
+    await expect(page.locator('#message-question-1')).toBeFocused(wait);
     const terminal = await page.evaluate(async () => {
       const bridge = window.cognix.workbench;
       const chat = selected();
@@ -126,7 +139,7 @@ async function verify(file) {
     await expect.poll(() => page.evaluate(({context,id})=>window.cognix.workbench.terminal(context,{type:'read',id}),terminal),wait)
       .toMatchObject({info:{status:'done'},text:expect.stringContaining('COGNIX_MAC_TERMINAL')});
     assert.deepEqual(errors,[]);
-    console.log('PASS: DMG mounted and copied, signatures verified, chat and resume, desktop startup and Zsh terminal.');
+    console.log('PASS: DMG mounted and copied, signatures verified, chat and resume, desktop startup, turn navigation and Zsh terminal.');
   } catch (error) {
     if (desktopLog) console.error(desktopLog);
     throw error;

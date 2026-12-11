@@ -1,7 +1,7 @@
 import {createHash} from 'node:crypto';
 import {spawnSync} from 'node:child_process';
 import {createReadStream,createWriteStream,existsSync} from 'node:fs';
-import {cp,mkdir,mkdtemp,readFile,readdir,realpath,rename,rm,symlink,writeFile,open} from 'node:fs/promises';
+import {chmod,cp,mkdir,mkdtemp,readFile,readdir,realpath,rename,rm,symlink,writeFile,open} from 'node:fs/promises';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {pipeline} from 'node:stream/promises';
@@ -95,8 +95,11 @@ async function signResources(resources) {
     if (count !== 4) continue;
     const magic = bytes.readUInt32BE();
     // Mach-O and fat Mach-O headers. CAFEBABE also marks Java class files.
-    if ([0xfeedface,0xcefaedfe,0xfeedfacf,0xcffaedfe,0xcafebabe,0xbebafeca,0xcafebabf,0xbfbafeca].includes(magic) &&
-        !filename.endsWith('.class')) run('/usr/bin/codesign',['--force','--sign','-',filename]);
+    if (![0xfeedface,0xcefaedfe,0xfeedfacf,0xcffaedfe,0xcafebabe,0xbebafeca,0xcafebabf,0xbfbafeca].includes(magic) ||
+        filename.endsWith('.class')) continue;
+    // node-pty 1.1.0 publishes its macOS spawn-helper without execute permission.
+    if (item.name === 'spawn-helper') await chmod(filename,0o755);
+    run('/usr/bin/codesign',['--force','--sign','-',filename]);
   }
 }
 
@@ -148,8 +151,11 @@ try {
   const command = process.argv[2];
   if (!['start','package'].includes(command)) throw new Error('Usage: node scripts/macos.mjs start | package');
   const app = await electronApp();
-  if (command === 'start') run(path.join(app,'Contents','MacOS','Electron'),[root,...process.argv.slice(3)]);
-  else await packageMac(app);
+  if (command === 'start') {
+    const helper = path.join(root,'node_modules','node-pty','prebuilds','darwin-'+arch,'spawn-helper');
+    if (existsSync(helper)) await chmod(helper,0o755);
+    run(path.join(app,'Contents','MacOS','Electron'),[root,...process.argv.slice(3)]);
+  } else await packageMac(app);
 } catch (error) {
   console.error(error.message);
   process.exitCode = 1;

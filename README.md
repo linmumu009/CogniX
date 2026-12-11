@@ -2,19 +2,23 @@
 
 简体中文 | [English](README.en.md)
 
-CogniX 是一个 Windows 桌面对话工作台。每个对话都能选择自己的 CLI 智能体、模型和工作目录，在同一个应用里处理代码、文档和研究任务。
+CogniX 是一个支持 Windows 和 macOS 的桌面对话工作台。每个对话都能选择自己的 CLI 智能体、模型和工作目录，在同一个应用里处理代码、文档和研究任务。
 
-**[下载 Windows x64 安装版](https://github.com/linmumu009/CogniX/releases/download/v0.34.0/CogniX-0.34.0-win-x64-setup.exe)** · [发行说明与便携版](https://github.com/linmumu009/CogniX/releases/tag/v0.34.0) · [使用指南](docs/user-guide.md)
+**[下载 Windows x64 安装版](https://github.com/linmumu009/CogniX/releases/download/v0.34.0/CogniX-0.34.0-win-x64-setup.exe)** · [Windows 便携 ZIP](https://github.com/linmumu009/CogniX/releases/download/v0.34.0/CogniX-0.34.0-win-x64.zip) · [Windows 发行说明](https://github.com/linmumu009/CogniX/releases/tag/v0.34.0)
+
+**macOS 预览版** · [Apple 芯片 DMG](https://github.com/linmumu009/CogniX/releases/download/v0.34.0-macos.1/CogniX-0.34.0-macos-arm64.dmg) · [Intel 芯片 DMG](https://github.com/linmumu009/CogniX/releases/download/v0.34.0-macos.1/CogniX-0.34.0-macos-x64.dmg) · [macOS 发行说明](https://github.com/linmumu009/CogniX/releases/tag/v0.34.0-macos.1)
 
 ![CogniX 桌面版项目对话界面](docs/preview.png)
 
 ## 快速开始
 
-1. 运行 Windows 安装包，从开始菜单打开 CogniX。使用便携版时，先解压整个 ZIP，再打开其中的 `CogniX.exe`。
+1. 在 Windows 上运行安装包，从开始菜单打开 CogniX。使用便携版时，解压整个 ZIP，再打开其中的 `CogniX.exe`。在 macOS 上打开对应芯片的 DMG，将 CogniX 拖入「应用程序」后打开。
 2. 点击「配置第一条模型连接」，选择智能体和已有连接，或添加自己的 API 供应商。Codex 支持连接 ChatGPT 账号，Qwen Code 支持连接 Qwen Plus／Pro 订阅。
 3. 新建对话。处理项目文件时，先选择项目或工作目录，再从输入框选择 CLI、模型和批准方式。
 
 从便携版换到安装版时，先退出正在运行的 CogniX。两种发行版在同一 Windows 账号下默认共用 `%APPDATA%\CogniX`，设置、聊天和资料库会直接接上。使用自定义档案目录时，继续用原来的 `--user-data-dir` 参数启动。卸载安装版会保留用户档案。
+
+macOS 预览版使用临时签名，尚未完成 Apple 公证。首次打开时可能需要在「系统设置 → 隐私与安全性」中确认。[Apple 打开应用说明](https://support.apple.com/zh-cn/102445)
 
 ## 能做什么
 
@@ -25,7 +29,7 @@ CogniX 是一个 Windows 桌面对话工作台。每个对话都能选择自己�
 
 ## 支持的 CLI
 
-| 随 Windows 发行包提供 | 在智能体管理中按需下载 |
+| 随 Windows 和 macOS 发行包提供 | 在 Windows 智能体管理中按需下载 |
 | --- | --- |
 | Codex、Gemini CLI、Qwen Code、Step Code | Antigravity、ZCode |
 

@@ -2,19 +2,23 @@
 
 [简体中文](README.md) | English
 
-CogniX is a Windows desktop workspace for coding, writing, and research. Choose a CLI agent, model, and working folder for each conversation.
+CogniX is a desktop workspace for coding, writing, and research on Windows and macOS. Choose a CLI agent, model, and working folder for each conversation.
 
-**[Download the Windows x64 installer](https://github.com/linmumu009/CogniX/releases/download/v0.34.0/CogniX-0.34.0-win-x64-setup.exe)** · [Release notes and portable edition](https://github.com/linmumu009/CogniX/releases/tag/v0.34.0) · [User guide (Chinese)](docs/user-guide.md)
+**[Download the Windows x64 installer](https://github.com/linmumu009/CogniX/releases/download/v0.34.0/CogniX-0.34.0-win-x64-setup.exe)** · [Windows portable ZIP](https://github.com/linmumu009/CogniX/releases/download/v0.34.0/CogniX-0.34.0-win-x64.zip) · [Windows release notes](https://github.com/linmumu009/CogniX/releases/tag/v0.34.0)
+
+**macOS preview** · [Apple silicon DMG](https://github.com/linmumu009/CogniX/releases/download/v0.34.0-macos.1/CogniX-0.34.0-macos-arm64.dmg) · [Intel DMG](https://github.com/linmumu009/CogniX/releases/download/v0.34.0-macos.1/CogniX-0.34.0-macos-x64.dmg) · [macOS release notes](https://github.com/linmumu009/CogniX/releases/tag/v0.34.0-macos.1)
 
 ![A project conversation in the CogniX desktop app](docs/preview.png)
 
 ## Quick start
 
-1. Run the Windows installer, then open CogniX from the Start menu. For the portable edition, extract the entire ZIP and open `CogniX.exe` from the extracted folder.
+1. On Windows, run the installer and open CogniX from the Start menu. For the portable edition, extract the entire ZIP and open `CogniX.exe`. On macOS, open the DMG for your Mac's processor, drag CogniX into Applications, and open it there.
 2. Select **Set up your first model connection**, choose an agent and an existing connection, or add your own API provider. Codex supports signing in with a ChatGPT account. Qwen Code supports connecting a Qwen Plus or Pro subscription.
 3. Start a new conversation. To work with project files, choose a project or working folder, then select the CLI, model, and approval mode in the composer.
 
 Quit CogniX before switching from the portable edition to the installed edition. Both editions use `%APPDATA%\CogniX` by default under the same Windows account, so your settings, chat history, and library carry over. If you use a custom profile folder, launch CogniX with the same `--user-data-dir` argument. Uninstalling the app preserves your profile.
+
+The macOS preview is ad-hoc signed and has yet to be notarized by Apple. You may need to approve it in **System Settings → Privacy & Security** the first time you open it. [Apple's instructions for opening apps](https://support.apple.com/en-us/102445)
 
 ## What you can do
 
@@ -25,7 +29,7 @@ Quit CogniX before switching from the portable edition to the installed edition.
 
 ## Supported CLIs
 
-| Included in the Windows release | Available on demand in Agent manager |
+| Included in the Windows and macOS releases | Available on demand in Agent manager on Windows |
 | --- | --- |
 | Codex, Gemini CLI, Qwen Code, Step Code | Antigravity, ZCode |
 

@@ -7,6 +7,7 @@ const os = require('node:os');
 
 test('a reused build directory only contributes eligible runtimes, their launchers and the shared Node runtime', async t => {
   const {preparedHarnesses,copyPreparedHarnesses,bundledHarnessIds} = await import('../scripts/harness-bundle.mjs');
+  const {copyHarnessNode} = await import('../scripts/windows-runtime.mjs');
   assert.deepEqual(bundledHarnessIds,['codex','gemini','qwen','stepcode']);
   const temp = await fs.mkdtemp(path.join(os.tmpdir(),'cognix-bundle-'));
   t.after(() => fs.rm(temp,{recursive:true,force:true,maxRetries:3}));
@@ -22,6 +23,7 @@ test('a reused build directory only contributes eligible runtimes, their launche
   const items = await preparedHarnesses(source,true);
   assert.deepEqual(items,[{id:'codex',version:'1.0.0'}]);
   await copyPreparedHarnesses(source,dest,items);
+  await copyHarnessNode(source,dest);
   assert.deepEqual((await fs.readdir(dest)).sort(), ['NODE-LICENSE.txt','codex','launchers','node.exe']);
   assert.deepEqual(await fs.readdir(path.join(dest,'launchers')), ['codex.cjs']);
   assert.deepEqual(await fs.readdir(path.join(dest,'codex')), ['distribution.json']);

@@ -19,7 +19,7 @@ Windows x64 版优先使用用户通过「智能体管理」安装的 CLI。Code
 
 CogniX 的「桌面设置 → 模型设置」可添加 API 供应商，也可选择内置的 ChatGPT 供应商，为 Codex 登录账号。下文的终端命令适用于希望沿用官方 CLI 个人配置的用户。桌面连接独立保存，操作流程见 [README](../README.md#添加模型供应商)。
 
-在「智能体管理」中可为六个 CLI 单独安装或更新。管理面板显示正在使用的版本和本版 CogniX 验证的官方维护版本。下载地址、版本及固定摘要记录在[维护清单](../desktop/harness-releases.json)。Codex 校验 Windows x64 npm 包的 SHA-512，其余五项校验 SHA-256。安装器在暂存目录中检查版本、启动和所需命令参数，通过后才切换。用户可以重试失败的安装，或恢复上一受管版本。首次覆盖随包或系统 CLI 后可恢复原来源。用户配置、模型凭据及对话存储在独立目录。使用中的 CLI 要等本轮结束后再更新。
+「智能体管理」分别提供官方更新、随此客户端验证的维护版本和恢复操作。更新只改变 CogniX 下次启动的 CLI。使用中的 CLI 要等本轮结束后再更新。
 
 在 `CogniX.exe` 所在目录打开 PowerShell，按使用的 CLI 选一条运行。登录由上游 CLI 完成，随后可返回 CogniX 进行对话。
 
@@ -37,6 +37,19 @@ CogniX 的「桌面设置 → 模型设置」可添加 API 供应商，也可选
 ```
 
 Codex 和 Step Code 启动各自的 `login` 流程。Gemini CLI 打开交互界面完成认证。Qwen Code 打开后输入 `/auth`。使用系统安装的 CLI 时，在终端运行 `codex login`、`gemini`、`qwen` 或 `step login`。
+
+## 官方更新与回退
+
+1. 在相应 CLI 行点击「检查官方更新」。CogniX 查询发布者的稳定通道，并核对项目线上[适配清单](https://github.com/linmumu009/CogniX/blob/main/desktop/harness-releases.json)。检查本身不会安装。ZCode 同时列出产品发行号与其中的 Agent CLI 版本。
+2. 点击「安装已验证版本」后，会重新核对所选版本、官方 Windows x64 文件及其摘要。Codex 使用 npm 的 SHA-512，其余使用发布者的 SHA-256。下载、解包和启动检查均通过后才启用受管副本。安装时无需更新 CogniX，也不会运行全局 npm 安装。批准方式、思考强度和内置工具仍取决于本机适配层对该版本的支持。
+3. 新版尚未验证、版本未知、查询失败或更新失败时，管理页会说明状态。如果有可恢复的版本，可以使用同一行的「恢复」。受管副本保存在用户档案内。回退到原随包或系统 CLI 时，必须仍能在记录的位置启动相同版本。换过便携包目录后，旧记录可能无法确认原随包版本，此时会保留当前受管版本。
+
+**维护适配清单。** 对同一安装格式的新版本，在 Windows x64 上核对官方文件和摘要，并用现有适配层验证启动、基本对话及原生续聊。验证通过后可单独更新 `main` 的 `desktop/harness-releases.json`，保留匹配的 `adapterContract`，更新版本、官方 URL 和摘要。ZCode 还须记录外层 `releaseVersion`。已支持该契约的客户端下次主动检查即可取得新目标。如果发布者更换打包格式、协议或命令参数，请先调整并验证适配层。线上清单无法添加任意下载主机或启用尚未验证的交互能力。
+
+**Windows 复验。** 将 `COGNIX_PLAYWRIGHT_ROOT` 指向装有 Playwright 的目录，`COGNIX_REVIEW_EXE` 指向新解压的 `CogniX.exe`。
+
+- 运行 `node scripts/verify-portable-upgrade.cjs "<前一便携版的 CogniX.exe>" "<已安装的 harnesses 目录>"`。前一包须含 Step Code 并支持独立安装。脚本只复制 Antigravity 与 ZCode 的程序，使用新建的测试档案和本地模型服务。可额外用 `COGNIX_LEGACY_EXE` 指向 0.33.0，验证旧版保存的字号、资料和项目。
+- 对内置 Codex 0.117.0 的完整便携包运行 `node scripts/verify-cli-maintenance.cjs --official-update`。脚本从智能体管理实际查询、下载并恢复 Codex，检查同一会话的续聊与审批。它需要能够访问官方发行源，且维护清单仍提供测试目标 0.173.0。
 
 ## 独立安装 Antigravity 与 ZCode
 

@@ -96,6 +96,10 @@ const cli = shape({id:harness,available:bool,openSource:bool,cognixInstalled:boo
   imageModels:optional(dictionary(bool,8192)),update:optional(record)});
 const nativeModels = shape({status:oneOf('unavailable','ready','cli'),model:optional(shortText),effort:optional(effort),
   models:optional(dictionary(shape(modelFields),9216)),aliases:optional(dictionary(shortText,9216)),visibleModels:optional(list(shortText,9216))});
+const stableVersion: Guard<string> = (value): value is string => text(value) && /^(0|[1-9]\d{0,8})(\.(0|[1-9]\d{0,8})){2}$/.test(value);
+const versionIfKnown = either(oneOf(''),stableVersion);
+const officialCheck = publicShape({id:harness,state:oneOf('available','current','newer','unverified','unknown'),
+  latestVersion:versionIfKnown,releaseVersion:versionIfKnown,targetVersion:versionIfKnown,source:bounded(2048)});
 const signInPhase = oneOf('browser','callback','saving','saved');
 
 // Execution and approval payloads keep the service's authorization, lease and attachment checks.
@@ -187,6 +191,8 @@ const commands = {
   'providers:discover':command([discover,optional(nullable(id))],models),
   'providers:test':command([shape({...routeFields,useCliConfig:optional(bool)})],omitted),
   'harness:list':command([],list(cli,harnessIds.length)),
+  'harness:check-update':command([harness],officialCheck),
+  'harness:official-update':command([harness,stableVersion],omitted),
   'harness:codex-model-settings':command([optional(context)],nativeModels),
   'harness:login':command([harness,optional(nullable(context))],omitted),
   'chatgpt:list':command([],shape({active:nullable(accountId),accounts:list(account,8192)})),
@@ -236,7 +242,7 @@ export type CorePreload = PreloadApi<{
   chatgpt:{list:'chatgpt:list';signIn:'chatgpt:signin';onSignInPhase:'chatgpt:signin-phase';cancel:'chatgpt:cancel';
     select:'chatgpt:select';models:'chatgpt:models';disconnect:'chatgpt:disconnect';usage:'chatgpt:usage'};
   accountUsage:{read:'account-usage:read';openPage:'account-usage:open'};
-  listHarnesses:'harness:list';codexModelSettings:'harness:codex-model-settings';openHarnessLogin:'harness:login';
+  listHarnesses:'harness:list';checkHarnessUpdate:'harness:check-update';codexModelSettings:'harness:codex-model-settings';openHarnessLogin:'harness:login';
   loadState:'state:load';commitState:'state:commit';
   startRun:'run:start';reserveRun:'run:reserve';releaseRun:'run:release';queueRun:'run:queue';
   finishQueue:'run:finish-queue';controlRun:'run:control';cancelRun:'run:cancel';onRunEvent:'run:event';

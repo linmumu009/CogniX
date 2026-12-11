@@ -210,6 +210,24 @@ test('brand selection defaults to 01, rejects unknown packs and survives restart
   assert.equal((await restarted.start()).brandPreset,'03');
 });
 
+test('unavailable or externally changed Windows registrations preserve the saved preference across edits',async t=>{
+  const {dir,electron} = await fixture(t);
+  const file = path.join(dir,'desktop-navigation.json');
+  await fs.writeFile(file,JSON.stringify({hotkey:'',tray:false,windowsIntegration:true}));
+  const restarted = new SystemNavigation({electron,dataDirectory:dir,onAction(){}});
+  let checks=0;
+  restarted.entries={reconnect:async()=>{checks++;return false;},set:()=>assert.fail('unexpected registration change')};
+  t.after(()=>restarted.dispose());
+  const prefs = await restarted.start();
+  assert.equal(prefs.windowsIntegration,true);assert.ok(prefs.windowsError);assert.equal(checks,1);
+  await restarted.configure({notifications:false});
+  assert.equal(JSON.parse(await fs.readFile(file)).windowsIntegration,true);
+  await fs.writeFile(file,JSON.stringify({hotkey:'',tray:false,windowsIntegration:false}));
+  const disabled = new SystemNavigation({electron,dataDirectory:dir,onAction(){}});
+  disabled.entries=restarted.entries;t.after(()=>disabled.dispose());
+  assert.equal((await disabled.start()).windowsIntegration,false);assert.equal(checks,1);
+});
+
 test('Windows Action Center toast carries a cold-start link to the same local chat',
   {skip:process.platform !== 'win32'},async t => {
     const {nav} = await fixture(t);

@@ -817,6 +817,9 @@ function refreshAgentSettings() {
 }
 function renderAgentManager(body) {
   const groups = new Map();
+  if (api?.checkHarnessUpdate && /^win/i.test(navigator.platform)) body.append(element('p','preference-scope',uiText(
+    '可单独检查每个 CLI 的官方更新。选择安装后，仅更新 CogniX 管理的副本，系统 CLI 和账号保持原样。',
+    'Check official releases for each CLI independently. Installing a release updates the copy managed by CogniX and leaves your system CLI and accounts unchanged.')));
   for (const [openSource, key, zh, en, hint, english] of [
     [true,'open','开源智能体管理','Open-source agent management','按 CLI 运行时的源码和许可分类。模型与账号可在「模型设置」中配置。',
       'Grouped by the CLI runtime’s source and license. Configure models and accounts in Model settings.'],

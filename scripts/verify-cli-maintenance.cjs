@@ -9,7 +9,8 @@ const root = path.resolve(__dirname,'..');
 const load = createRequire(path.resolve(process.env.COGNIX_PLAYWRIGHT_ROOT || root,'package.json'));
 const {_electron} = load('playwright');
 const {expect} = load('playwright/test');
-const output = path.resolve(process.env.COGNIX_REVIEW_OUTPUT || path.join(root,'build','qa-cli-maintenance-08','portable'));
+const official = process.argv.includes('--official-update');
+const output = path.resolve(process.env.COGNIX_REVIEW_OUTPUT || path.join(root,'build',official ? 'qa-official-cli-update' : 'qa-cli-maintenance-08','portable'));
 const wait = {timeout:65000};
 
 async function verify() {
@@ -43,6 +44,22 @@ async function verify() {
     await page.locator('#desktopSettings').click();
     await page.locator('#preference-category-agents').click();
     const row = page.locator('[data-harness-maintenance=codex]');
+    if (action==='official-update') {
+      const lookup = row.locator('[data-operation=check-official]'), offer = row.locator('[data-operation=official-update]');
+      await expect(offer).toBeHidden();
+      await lookup.click();
+      await expect(lookup).toBeEnabled(wait);
+      const description = await row.locator('.harness-release-status').innerText();
+      assert.equal(await offer.isVisible(),true,description);
+      await expect(offer).toContainText(version);
+      const source = await row.locator('[data-operation=release-source]').getAttribute('title');
+      assert.match(source,/^https:\/\/(github\.com\/openai\/codex\/releases|www\.npmjs\.com\/package\/@openai\/codex)/);
+      assert.equal((await installed()).source,'随应用安装');
+      await assert.rejects(fs.access(path.join(profile,'harnesses','codex')),{code:'ENOENT'});
+      observations.push({action:'check',description,source,installedUnchanged:true});
+      console.log('Official release check:',description);
+      await screenshot('official-release-offer');
+    }
     await row.locator(`[data-operation=${action}]`).click();
     const status = row.locator('.harness-maintenance-feedback');
     await expect(status).toHaveAttribute('data-phase',/^(done|failed)$/,{timeout:360000});
@@ -53,7 +70,7 @@ async function verify() {
     assert.equal(cli.approval.interactiveRequests,true);
     await expect(row).toContainText(version);
     const phases = await page.evaluate(() => window.fixturePhases);
-    assert.deepEqual(phases,action==='update' ? ['preparing','download','verifying','installing','starting','done'] : ['restoring','done']);
+    assert.deepEqual(phases,action==='rollback' ? ['restoring','done'] : ['preparing','download','verifying','installing','starting','done']);
     observations.push({action,version,phases,source:cli.source});
     console.log(`${action} ${version}: ${phases.join(' → ')}`);
     await screenshot(`${action}-installed`);
@@ -121,7 +138,7 @@ async function verify() {
         id:'baseline',title:'新对话',harness:'codex',cwd:checkout,messages:[],draft:'',updated:Date.now(),
       }]})),
     ]);
-    app = await _electron.launch({executablePath,timeout:45000,args:['--user-data-dir='+profile,'--force-device-scale-factor=1'],
+    app = await _electron.launch({executablePath,timeout:45000,args:[...(official ? ['--headless'] : []),'--user-data-dir='+profile,'--force-device-scale-factor=1'],
       env:{...process.env,HOME:profile,USERPROFILE:profile,CODEX_HOME:codexHome,NO_PROXY:'127.0.0.1,localhost,::1'}});
     assert.equal(await app.evaluate(({app})=>app.getPath('userData')),profile);
     const resources = path.join(path.dirname(executablePath),'resources');
@@ -157,7 +174,7 @@ async function verify() {
     const baseline = await result('BEFOREUPDATE');
     assert.ok(baseline.session);
 
-    await maintenance('update','0.173.0');
+    await maintenance(official ? 'official-update' : 'update','0.173.0');
     await send('RESUMEUPGRADED');
     assert.deepEqual(await result('RESUMEUPGRADED'),baseline);
     await conversation('update','ALLOW','DENY');

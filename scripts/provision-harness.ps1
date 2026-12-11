@@ -3,6 +3,9 @@ param(
     [Parameter(Mandatory)][string] $Destination,
     [Parameter(Mandatory)][string] $BundledRoot,
     [ValidateSet('install','update','rollback')][string] $Action = 'install',
+    [string] $OfficialVersion,
+    [string] $OfficialProductVersion,
+    [string] $OfficialDigest,
     [switch] $ExternalFallback
 )
 
@@ -253,13 +256,20 @@ function Prepare-Payload {
 
 function Publish-Payload {
     $saved = Join-Path $stage 'older'
-    $beforeSlot = if ($sameVersion) { $repair } else { $backup }
     $hadCurrent = [IO.Directory]::Exists($target)
+    $preserveBackup = $sameVersion
+    if ($hadCurrent -and !$preserveBackup -and [IO.Directory]::Exists($backup)) {
+        # A broken or unrecognisable active copy must never displace the
+        # existing rollback slot when the user repairs it with a new release.
+        try { Test-Cli $target $activeMeta.version -PriorVersion }
+        catch { $preserveBackup = $true }
+    }
+    $beforeSlot = if ($preserveBackup) { $repair } else { $backup }
     $promoted = $false
     $storedCurrent = $false
     try {
         [IO.File]::WriteAllText((Join-Path $payload '.cognix-pending'),'awaiting live verification',$utf8)
-        if (!$sameVersion -and [IO.Directory]::Exists($backup)) { Move-Runtime $backup $saved }
+        if (!$preserveBackup -and [IO.Directory]::Exists($backup)) { Move-Runtime $backup $saved }
         if ($hadCurrent) { Move-Runtime $target $beforeSlot; $storedCurrent = $true }
         Move-Runtime $payload $target
         $promoted = $true
@@ -275,7 +285,7 @@ function Publish-Payload {
         } catch { $script:keepStage = $true; throw "Recovery did not finish. Previous runtime retained in $rootPath. $_" }
         throw $problem
     }
-    if ($sameVersion -and [IO.Directory]::Exists($repair)) {
+    if ($preserveBackup -and [IO.Directory]::Exists($repair)) {
         try { Move-Runtime $repair (Join-Path $stage 'completed-repair') }
         catch { Write-Warning "The verified runtime is active. A repair copy will be cleaned up during the next installation." }
     }
@@ -323,6 +333,21 @@ try {
     if (!$Catalog) { throw 'Missing trusted CogniX release catalog.' }
     $asset = (Get-Content -LiteralPath $Catalog -Raw | ConvertFrom-Json).$Harness
     if (!$asset -or $asset.url -notmatch '^https://' -or $asset.algorithm -notin @('SHA256','SHA512')) { throw 'Unknown pinned release.' }
+    if ($OfficialVersion -or $OfficialProductVersion -or $OfficialDigest) {
+        # Only substitute version numbers in this installer's own URL. The
+        # desktop separately matches the adapter catalog to publisher metadata.
+        $stable = '^(0|[1-9]\d{0,8})(\.(0|[1-9]\d{0,8})){2}$'
+        $digestFormat = if ($asset.algorithm -eq 'SHA512') { '^[a-f0-9]{128}$' } else { '^[a-f0-9]{64}$' }
+        if ($Action -ne 'update' -or $OfficialVersion -notmatch $stable -or $OfficialProductVersion -notmatch $stable -or
+            $OfficialDigest -cnotmatch $digestFormat -or ($Harness -ne 'zcode' -and $OfficialVersion -cne $OfficialProductVersion)) {
+            throw 'Invalid verified official release.'
+        }
+        $previousProduct = if ($Harness -eq 'zcode') { $asset.releaseVersion } else { $asset.version }
+        if (!$previousProduct -or !$asset.url.Contains($previousProduct)) { throw 'Unsupported release URL format.' }
+        $asset.url = $asset.url.Replace($previousProduct,$OfficialProductVersion)
+        $asset.version = $OfficialVersion
+        $asset.digest = $OfficialDigest
+    }
     $rootPath = [IO.Path]::GetFullPath($Destination).TrimEnd('\')
     $null = [IO.Directory]::CreateDirectory($rootPath)
     $stage = Join-Path $rootPath ('.download-' + $Harness + '-' + [Guid]::NewGuid().ToString('N'))
@@ -347,6 +372,9 @@ try {
         $null = [IO.Directory]::CreateDirectory($probe)
         $env:CODEX_HOME=$probe; $env:GEMINI_CLI_HOME=$probe; $env:QWEN_HOME=$probe
         $env:STEP_CODING_AGENT_DIR=Join-Path $probe 'agent'
+        foreach ($variable in @('HOME','USERPROFILE','APPDATA','LOCALAPPDATA','XDG_CONFIG_HOME','XDG_DATA_HOME','XDG_STATE_HOME','XDG_CACHE_HOME')) {
+            [Environment]::SetEnvironmentVariable($variable,$probe,'Process')
+        }
         if ($Harness -in @('antigravity','zcode')) {
             foreach ($variable in @(Get-ChildItem Env: | Where-Object Name -match '^(ZCODE_|AGY_|ANTIGRAVITY_|GEMINI_|GOOGLE_|NODE_OPTIONS$|NODE_PATH$|HOMEDRIVE$|HOMEPATH$)')) {
                 [Environment]::SetEnvironmentVariable($variable.Name,$null,'Process')
@@ -389,6 +417,9 @@ try {
             if ($activeMeta.id -cne $Harness) { $activeMeta = $null }
         }
         $sameVersion = $activeMeta -and $activeMeta.version -ceq $asset.version
+        if ($OfficialVersion -and $activeMeta.version -match $stable -and [version]$activeMeta.version -ge [version]$OfficialVersion) {
+            throw 'The managed CLI version changed before installation. Check for updates again.'
+        }
         $originalFallback = if ($activeMeta.externalFallback) { $activeMeta.externalFallback }
             elseif ($verifiedFallback) { $verifiedFallback }
             elseif ($env:COGNIX_UNCONFIRMED_FALLBACK -eq '1') { $true }

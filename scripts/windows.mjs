@@ -7,6 +7,7 @@ import { pipeline } from 'node:stream/promises';
 import { fileURLToPath } from 'node:url';
 import { createRequire } from 'node:module';
 import {bundledHarnessIds, preparedHarnesses, copyPreparedHarnesses} from './harness-bundle.mjs';
+import {copyElectronRuntime,copyHarnessNode} from './windows-runtime.mjs';
 
 // Digest shown alongside the official v45.6.0 release asset on GitHub.
 const electronVersion = '45.6.0';
@@ -88,7 +89,7 @@ async function packageApp(runtime, systemOnly, allowPartial) {
   const staging = await mkdtemp(path.join(dist, '.staging-'));
   const resources = path.join(staging, 'resources');
   const app = path.join(resources, 'app');
-  await cp(runtime, staging, {recursive:true,filter:source => !path.basename(source).startsWith(developmentPrefix)});
+  await copyElectronRuntime(runtime,staging);
   await mkdir(app, { recursive: true });
   for (const folder of ['renderer', 'desktop']) {
     await cp(path.join(root, folder), path.join(app, folder), { recursive: true, filter: f => !f.endsWith('.test.cjs') });
@@ -131,7 +132,7 @@ async function packageApp(runtime, systemOnly, allowPartial) {
   await cp(path.join(root, 'native', 'target', 'release', 'cognix-bridge.exe'), path.join(resources, 'bin', 'cognix-bridge.exe'));
   const packagedHarnesses = path.join(resources, 'harnesses');
   if (!systemOnly) await copyPreparedHarnesses(sourceHarnesses,packagedHarnesses,bundled);
-  await mkdir(packagedHarnesses, { recursive: true });
+  await copyHarnessNode(sourceHarnesses,packagedHarnesses);
   await cp(path.join(root, 'scripts', 'harness-login.ps1'), path.join(packagedHarnesses, 'login.ps1'));
   await cp(path.join(root, 'scripts', 'provision-harness.ps1'), path.join(packagedHarnesses, 'provision-harness.ps1'));
   await mkdir(path.join(staging, 'tools'));
@@ -139,7 +140,6 @@ async function packageApp(runtime, systemOnly, allowPartial) {
   await writeFile(path.join(staging, 'distribution.json'), JSON.stringify({
     product: appInfo.productName, version: appInfo.version, electron: electronVersion, platform: 'win32-x64', harnesses: bundled
   }, null, 2) + '\n');
-  await rm(path.join(resources, 'default_app.asar'), { force: true });
   await rename(path.join(staging, 'electron.exe'), path.join(staging, 'CogniX.exe'));
   const exe = path.join(staging,'CogniX.exe');
   await writeCogniXExecutable(exe,exe,await readFile(brandIcon()));

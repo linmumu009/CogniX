@@ -63,9 +63,19 @@ async function verify() {
     assert.deepEqual(action,{type:'chat',chatId:'desktop-smoke-chat'});
 
     registryCreated = true;
-    const shortcut = await app.evaluate(async ({shell})=>{
+    const shortcut = await app.evaluate(async ({shell,app})=>{
       const entries = globalThis.shellTestEntries;
-      await entries.set(true);
+      const load = process.getBuiltinModule('node:module').createRequire(app.getAppPath()+'/package.json');
+      const {WindowsEntries} = load('./desktop/windows-entries.cjs');
+      const fs = process.getBuiltinModule('node:fs/promises'), path = process.getBuiltinModule('node:path');
+      const oldPath = path.join(path.dirname(entries.shortcut),'Previous release','CogniX.exe');
+      await fs.mkdir(path.dirname(oldPath),{recursive:true});
+      await fs.writeFile(oldPath,'test shortcut target');
+      const old = new WindowsEntries({shell,executable:oldPath,dataDirectory:entries.profileDirectory,
+        profileDirectory:entries.profileDirectory,programs:path.dirname(entries.shortcut),registryRoot:entries.registryRoot});
+      await old.set(true);
+      if (!await entries.reconnect()) throw new Error('Could not relocate the previous owned portable shortcut: '+
+        JSON.stringify(shell.readShortcutLink(entries.shortcut)));
       if (!shell.writeShortcutLink(entries.shortcut,'replace',{...entries.options,appUserModelId:'CogniX.Desktop'}))
         throw new Error('Could not prepare the earlier CogniX shortcut.');
       const legacyReady = await entries.installed();
@@ -76,7 +86,9 @@ async function verify() {
     assert.equal(shortcut.ready,true);
     assert.equal(shortcut.link.appUserModelId,'CogniX.Workspace');
     assert.equal(shortcut.link.args,'"--user-data-dir='+profile+'" --cognix-start');
+    const coldLink = path.join(base,'Portable cold start.lnk');
     if (exe) {
+      await fs.copyFile(path.join(privateDir,'Programs','CogniX.lnk'),coldLink);
       const argv = await app.evaluate(async ({app,shell}) => {
         let resolveStart;
         const launched = new Promise(resolve=>{resolveStart=resolve;});
@@ -97,6 +109,7 @@ async function verify() {
     const uri = await reg(['QUERY',key+'\\cognix\\shell\\open\\command','/ve']);
     assert.ok(uri.stdout.includes('"--user-data-dir='+profile+'" -- "%1"'));
     await reg(['ADD',key+'\\cognix','/v','CogniXOwner','/t','REG_SZ','/d','foreign','/f']);
+    assert.equal(await app.evaluate(()=>globalThis.shellTestEntries.reconnect()),false);
     assert.equal(await app.evaluate(async()=>{
       try {await globalThis.shellTestEntries.set(true);return false;} catch {return true;}
     }),true);
@@ -104,8 +117,32 @@ async function verify() {
     await reg(['QUERY',key+'\\cognix','/v','CogniXOwner']);
     await assert.rejects(reg(['QUERY',key+'\\Directory\\shell\\CogniX.Open']));
     await assert.rejects(fs.access(path.join(privateDir,'Programs','CogniX.lnk')));
+    if (exe) {
+      // End the test instance. Open an exact copy of the repaired shortcut
+      // through Windows and verify the process and profile of its first window.
+      const page = (await app.windows()).find(win=>win.url().startsWith('app://cognix/index.html'));
+      await page.evaluate(()=>window.cognix.desktop.update({tray:false,pet:false,hotkey:''}));
+      await app.evaluate(()=>globalThis.shellUnderTest.dispose());
+      await app.close();app=null;
+      const ps = path.join(process.env.SystemRoot,'System32','WindowsPowerShell','v1.0','powershell.exe');
+      const command = `
+        $ErrorActionPreference='Stop'
+        $p=Start-Process -FilePath $env:COGNIX_QA_LINK -PassThru
+        if (!$p -or $p.MainModule.FileName -ne $env:COGNIX_QA_EXE) {throw 'Unexpected cold-start target'}
+        try {
+          $cmd=(Get-CimInstance Win32_Process -Filter ("ProcessId="+$p.Id)).CommandLine
+          if (!$cmd.Contains(('--user-data-dir='+$env:COGNIX_QA_PROFILE)) -or !$cmd.Contains('--cognix-start')) {throw 'Unexpected cold-start profile'}
+          $timer=[Diagnostics.Stopwatch]::StartNew()
+          do {Start-Sleep -Milliseconds 250; $p.Refresh()} while (!$p.HasExited -and $p.MainWindowHandle -eq 0 -and $timer.Elapsed.TotalSeconds -lt 45)
+          if ($p.HasExited -or $p.MainWindowHandle -eq 0) {throw 'Portable client did not create its own window'}
+          if (!$p.CloseMainWindow() -or !$p.WaitForExit(20000)) {throw 'Portable client did not shut down'}
+        } finally {if (!$p.HasExited) {$p.Kill(); $p.WaitForExit()}}
+      `;
+      await exec(ps,['-NoProfile','-NonInteractive','-Command',command],{windowsHide:true,timeout:80000,
+        env:{...process.env,COGNIX_QA_LINK:coldLink,COGNIX_QA_EXE:path.resolve(exe),COGNIX_QA_PROFILE:profile}});
+    }
     console.log('PASS: floating companion click; simulated native balloon activation; isolated Windows shortcut/AUMID, directory verbs and protocol registrations including conflict rollback and owned-only removal.'+
-      (exe ? ' Windows launched the actual portable shortcut and selected its existing custom profile.' : ''));
+      (exe ? ' Windows launched the repaired portable shortcut into the running profile and cold-started the same profile after exit.' : ''));
   } finally {
     if (app) {
       await app.evaluate(()=>globalThis.shellUnderTest?.dispose()).catch(()=>{});

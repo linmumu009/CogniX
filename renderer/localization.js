@@ -742,7 +742,7 @@ const englishInterface = Object.freeze({
   "请输入有效的全局快捷键。": "Enter a valid global shortcut.",
   "全局快捷键已被占用或系统拒绝注册，可以在桌面设置中更换。": "This shortcut is unavailable. Choose another in Desktop settings.",
   "系统托盘不可用。": "The system tray is unavailable.",
-  "系统入口未指向当前程序，可重新启用以更新便携版路径。": "Windows shortcuts no longer point to this copy. Enable integration again to update the path.",
+  "Windows 入口未连接到当前程序。已保留偏好。请检查已有入口，需要时关闭再开启以修复。": "Windows integration is disconnected from this copy. Your preference has been kept. Check the existing entries. Turn integration off and on if you want to repair them.",
 });
 
 const CognixI18n = (() => {

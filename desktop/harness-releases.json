@@ -1,5 +1,6 @@
 {
   "codex": {
+    "adapterContract": "windows-x64-v1",
     "openSource": true,
     "bundleByDefault": true,
     "version": "0.173.0",
@@ -8,6 +9,7 @@
     "digest": "d7b91e0c6c9ed7f72c871019ad17c56a224e6e6e966848f35f0f752a7a7f9781b644c408b0549c877e6c1b64b3e585c50248850d5dfb28daec539aea910ff0ee"
   },
   "gemini": {
+    "adapterContract": "windows-x64-v1",
     "openSource": true,
     "bundleByDefault": true,
     "version": "0.71.1",
@@ -16,6 +18,7 @@
     "digest": "2761ebcdf6a0e5610e80a6541596ba9c71cdcf13ce837f3a7cba8c3763ff7f62"
   },
   "qwen": {
+    "adapterContract": "windows-x64-v1",
     "openSource": true,
     "bundleByDefault": true,
     "version": "0.28.6",
@@ -24,6 +27,7 @@
     "digest": "dad1ab3ebadc33c0c8e4dec364adbf18fa7728c20bedf5c1b2af99f9d26eaf1e"
   },
   "stepcode": {
+    "adapterContract": "windows-x64-v1",
     "openSource": true,
     "bundleByDefault": true,
     "version": "0.1.8",
@@ -32,6 +36,7 @@
     "digest": "f739aad2bf69d183348c8a3696872437e3b4003ffdcbdc5bec34bb09798b512b"
   },
   "antigravity": {
+    "adapterContract": "windows-x64-v1",
     "openSource": false,
     "bundleByDefault": false,
     "version": "1.5.28",
@@ -40,6 +45,8 @@
     "digest": "bba6ae9aca8b98f09f683b0357d9819a16136c62b1a4953000ff18a27a71d5f4"
   },
   "zcode": {
+    "adapterContract": "windows-x64-v1",
+    "releaseVersion": "4.0.0",
     "openSource": true,
     "bundleByDefault": false,
     "version": "0.18.0",

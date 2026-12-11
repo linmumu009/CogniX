@@ -69,6 +69,20 @@ test('the harness catalog carries runtime licensing and working CogniX installat
   }
 });
 
+test('official CLI checks and updates accept only known CLI IDs and exact target versions',async () => {
+  for (const [route,args] of [
+    ['harness:check-update',['https://example.com/cli']],
+    ['harness:official-update',['codex']],
+    ['harness:official-update',['gemini',{url:'https://example.com/cli'}]],
+    ['harness:official-update',['qwen','latest']],
+    ['harness:official-update',['stepcode','1.0.0','extra']],
+  ]) assert.equal((await dispatchCore(route,args,assert.fail)).error.code,'invalid-request');
+  const row = {id:'zcode',state:'unverified',latestVersion:'',releaseVersion:'4.1.0',targetVersion:'',source:'GitHub'};
+  assert.deepEqual(await dispatchCore('harness:check-update',['zcode'],()=>row),{ok:true,value:row});
+  assert.equal((await dispatchCore('harness:check-update',['zcode'],()=>({...row,state:'invented'}))).error.code,'invalid-response');
+  assert.equal((await dispatchCore('harness:official-update',['codex','0.173.0'],()=>undefined)).ok,true);
+});
+
 test('run, temporary and approval events accept legacy optionals and reject unknown or malformed events',() => {
   const end = {type:'done',runId:'turn'};
   const request = {type:'request',runId:'turn',requestId:'review',kind:'approval',title:'Check a file'};

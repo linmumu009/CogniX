@@ -22,12 +22,13 @@ class WindowsEntries {
     this.options = {target:executable, cwd:path.dirname(executable), args:profileArg+'--cognix-start',
       description:'CogniX 桌面对话工作台', icon:iconFile, iconIndex:0, appUserModelId:appId, toastActivatorClsid:toastClsid};
   }
-  async registry(mode) {
+  async registry(mode,previous) {
     const ps = path.join(process.env.SystemRoot,'System32','WindowsPowerShell','v1.0','powershell.exe');
     try {
       const result = await exec(ps,['-NoProfile','-NoLogo','-NonInteractive','-ExecutionPolicy','Bypass','-File',
         path.join(__dirname,'windows-entries.ps1'),'-Mode',mode,'-RegistryRoot',this.registryRoot,
         '-Executable',this.executable,'-Owner',this.owner,'-IconPath',iconFile,
+        ...(previous ? ['-PreviousExecutable',previous.target,'-PreviousIcon',previous.icon] : []),
         ...(this.profileDirectory ? ['-ProfileDirectory',this.profileDirectory] : [])],{
         windowsHide:true,timeout:12000,env:{...process.env,COGNIX_DIR_LABEL:'使用 CogniX 打开'},
       });
@@ -62,6 +63,22 @@ class WindowsEntries {
     return this.owned(prev) && prev.appUserModelId === appId &&
       path.resolve(prev.target).toLowerCase() === this.executable.toLowerCase() &&
       await this.registry('Inspect') === 'ready';
+  }
+  async reconnect() {
+    const prev = await this.previous();
+    if (!this.owned(prev) || !path.isAbsolute(prev.target)) return false;
+    if (prev.target.toLowerCase() === this.executable.toLowerCase())
+      return prev.appUserModelId === appId && await this.registry('Inspect') === 'ready';
+    // Only relocate a complete shortcut and all three registrations that
+    // still agree on the same previous executable, icon and profile.
+    if (!prev.icon || path.dirname(prev.target).toLowerCase() !== prev.cwd?.toLowerCase() ||
+        prev.iconIndex !== 0 || prev.toastActivatorClsid?.toLowerCase() !== toastClsid.toLowerCase() ||
+        await this.registry('Inspect',prev) !== 'previous') return false;
+    const original = await fs.readFile(this.shortcut);
+    if (!this.shell.writeShortcutLink(this.shortcut,'replace',this.options)) return false;
+    try {await this.registry('Relocate',prev);}
+    catch (error) {await fs.writeFile(this.shortcut,original); throw error;}
+    return true;
   }
   async set(enabled) {
     const prev = await this.previous();

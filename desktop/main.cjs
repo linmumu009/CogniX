@@ -11,7 +11,7 @@ const {turnPageAccess} = require('./page-access.cjs');
 const {JsonFile, ConversationFile} = require('./storage.cjs');
 const {LibraryStore} = require('./library.cjs');
 const {ProjectStore} = require('./projects.cjs');
-const {bridgePaths, installHarness, listHarnesses, openHarnessLogin, prepareImageDirectory, validateRun, launchTurn, withHarnessInUse, readCodexModelSettings} = require('./bridge.cjs');
+const {bridgePaths, checkHarnessUpdate, installHarness, listHarnesses, openHarnessLogin, prepareImageDirectory, validateRun, launchTurn, withHarnessInUse, readCodexModelSettings} = require('./bridge.cjs');
 const {maintenanceState,progress:harnessProgress} = require('./harness-updates.cjs');
 const {createAccountUsage, usagePages} = require('./account-usage.cjs');
 const {importBytes} = require('./files.cjs');
@@ -654,6 +654,7 @@ function installHandlers() {
     return result;
   });
   handle('harness:list', () => detectHarnesses());
+  handle('harness:check-update', id => checkHarnessUpdate(bridge(),id));
   handle('harness:maintenance-state', maintenanceState);
   harnessProgress.on('change',state => {
     for (const entry of windows.all()) {
@@ -678,13 +679,15 @@ function installHandlers() {
       ? await projects.runDirectory({cwd:context.cwd, projectId:context.projectId}, workspace) : workspace;
     return openHarnessLogin(bridge(), id, directory);
   });
-  handle('harness:install', async (id,operation) => {
-    try { return await installHarness(bridge(), id, operation); }
+  async function changeHarness(id,operation,version) {
+    try { return await installHarness(bridge(),id,operation,version); }
     finally {
       // A detection begun before the change may still describe the previous CLI.
       await probe; lastDetection = null;
     }
-  });
+  }
+  handle('harness:install', (id,operation) => changeHarness(id,operation));
+  handle('harness:official-update', (id,version) => changeHarness(id,'official-update',version));
   withWindow('run:start', async (entry,request) => {
     validateRun(request);
     scheduleHost.validateRequest(entry.id,request);

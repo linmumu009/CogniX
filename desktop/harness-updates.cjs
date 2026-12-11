@@ -30,9 +30,9 @@ async function withHarnessInUse(id, work) {
   try { return await work(); } finally { release(); }
 }
 
-function maintain(id, action, work) {
+function maintain(id, action, work, version) {
   if (maintenance) {
-    if (maintenance.id === id && maintenance.action === action) return maintenance.work;
+    if (maintenance.id === id && maintenance.action === action && maintenance.version === version) return maintenance.work;
     throw new Error('另一个智能体正在安装或恢复，请稍后再试。');
   }
   if (runs.has(id)) throw new Error('此智能体正在运行，请等任务结束或停止后再更新。');
@@ -50,7 +50,7 @@ function maintain(id, action, work) {
     report({phase:'failed',error:error?.message || String(error)});
     throw error;
   });
-  maintenance = {id,action,work:promise};
+  maintenance = {id,action,version,work:promise};
   report({phase:action==='rollback' ? 'restoring' : 'preparing'});
   return promise;
 }
@@ -119,4 +119,4 @@ async function describeUpdate(item, env) {
   return {state,targetVersion,canRollback,previousVersion,external,unconfirmedExternal};
 }
 
-module.exports = {acquireHarness,withHarnessInUse,maintain,describeUpdate,releases,externalIdentity,sameExternal,maintenanceState,progress,parseInstallerProgress};
+module.exports = {acquireHarness,withHarnessInUse,maintain,describeUpdate,releases,externalIdentity,sameExternal,maintenanceState,progress,parseInstallerProgress,compareVersion};

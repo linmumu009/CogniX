@@ -35,7 +35,4 @@ export async function copyPreparedHarnesses(source, destination, items) {
       await cp(path.join(source,launcher), path.join(destination,launcher));
     }
   }
-  if (existsSync(path.join(source,'node.exe'))) {
-    for (const file of ['node.exe','NODE-LICENSE.txt']) await cp(path.join(source,file),path.join(destination,file));
-  }
 }

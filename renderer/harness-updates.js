@@ -4,6 +4,7 @@ window.CognixHarnessUpdates = (() => {
   let pending, initialized = false;
   let maintenance = {revision:-1,operations:[]};
   const requestErrors = new Map();
+  const officialChecks = new Map();
   const states = {
     missing:['尚未检测到可用 CLI','No working CLI detected'],
     incompatible:['已找到 CLI，启动或兼容检查未通过','CLI found, startup or compatibility check failed'],
@@ -19,7 +20,10 @@ window.CognixHarnessUpdates = (() => {
   function accept(state) {
     if (state.revision<=maintenance.revision) return;
     maintenance=state;
-    if (state.activeId) requestErrors.delete(state.activeId);
+    if (state.activeId) {
+      requestErrors.delete(state.activeId);
+      officialChecks.delete(state.activeId);
+    }
     refreshRows();
   }
   function phaseText(operation) {
@@ -36,6 +40,24 @@ window.CognixHarnessUpdates = (() => {
     default: return '';
     }
   }
+  function officialMessage(result) {
+    const {id,state,latestVersion,releaseVersion,targetVersion} = result;
+    const parts = [];
+    if (id === 'zcode' && releaseVersion) parts.push(uiText('ZCode 产品发行版','ZCode product release')+' '+releaseVersion);
+    if (latestVersion) parts.push(uiText('官方 CLI','Official CLI')+' '+latestVersion);
+    const messages = {
+      available:['可安装此版本。','This release is available to install.'],
+      current:['现用 CLI 已是该官方版本。','The installed CLI matches the official release.'],
+      newer:['现用 CLI 高于查到的官方版本，保留现用版本。','The installed CLI is newer than the reported release and will be kept.'],
+      unverified:['该发行版尚未通过当前适配层验证，无法安装该版本。','This release has not been verified with the current adapter and cannot be installed here.'],
+      unknown:['未能确认可用的官方 CLI 更新。','Could not confirm an official CLI update.'],
+    };
+    parts.push(uiText(...(messages[state] || messages.unknown)));
+    if (targetVersion && targetVersion !== latestVersion) parts.push(uiText('已验证可选版本','Verified version available')+' '+targetVersion);
+    if (targetVersion) parts.push(uiText('维护清单已验证普通对话与续聊。批准、扩展等功能依版本而异。',
+      'The maintenance catalog verifies chat and session resume. Support for approvals and extensions depends on the version.'));
+    return parts.join(' · ');
+  }
   function append(container, harness, detected, refresh) {
     const update = detected?.update;
     if (!update || !api?.installHarness || !/^win/i.test(navigator.platform)) return;
@@ -45,7 +67,7 @@ window.CognixHarnessUpdates = (() => {
       api.harnessMaintenanceState().then(accept).catch(()=>{});
     }
     const note = element('p','provider-detail',
-      uiText('官方维护版本','Pinned official release')+' '+update.targetVersion+' · '+uiText(...states[update.state]));
+      uiText('客户端维护清单中的版本','Version in the client’s maintenance catalog')+' '+update.targetVersion+' · '+uiText(...states[update.state]));
     if (harness.id === 'codex' && update.targetVersion === '0.173.0' && update.state !== 'newer') {
       note.append(document.createTextNode(' · '+uiText(
         '0.173.0 支持对话、会话恢复和操作批准。内置标签读取及扩展管理仍使用 0.117.0。',
@@ -72,26 +94,82 @@ window.CognixHarnessUpdates = (() => {
     progress.setAttribute('aria-valuemax','100');
     ring.append(value);
     progress.append(ring);
+    const operate = async (action,version) => {
+      if (pending || maintenance.activeId) return;
+      pending={id:harness.id,phase:action==='rollback' ? 'restoring' : 'preparing',revision:maintenance.revision};
+      requestErrors.delete(harness.id);
+      officialChecks.delete(harness.id);
+      refreshRows();
+      try {
+        if (action==='official-update') await api.installHarness(harness.id,action,version);
+        else await api.installHarness(harness.id,action);
+      } catch (error) {
+        requestErrors.set(harness.id,{id:harness.id,phase:'failed',error});
+      } finally {
+        try { await refresh(); } finally { pending=undefined; refreshRows(); }
+      }
+    };
     const add = (title,action) => {
-      const control = button(title,'login-btn',async () => {
-        if (pending || maintenance.activeId) return;
-        pending={id:harness.id,phase:action==='rollback' ? 'restoring' : 'preparing',revision:maintenance.revision};
-        requestErrors.delete(harness.id);
-        refreshRows();
-        try {
-          await api.installHarness(harness.id,action);
-        } catch (error) {
-          requestErrors.set(harness.id,{id:harness.id,phase:'failed',error});
-        } finally {
-          try { await refresh(); } finally { pending=undefined; refreshRows(); }
-        }
-      });
+      const control = button(title,'login-btn',() => operate(action));
       control.dataset.operation = action;
       control.dataset.harness = harness.id;
+      control.id = 'harness-'+action+'-'+harness.id;
       actions.append(control);
+      return control;
     };
-    if (update.state === 'update') add(uiText('更新官方 CLI','Update official CLI'),'update');
-    if (['missing','incompatible','unknown'].includes(update.state)) add(uiText('安装官方维护版本','Install pinned official release'),'install');
+    const signature = JSON.stringify([detected.available,detected.version,detected.source]);
+    const query = () => {
+      const entry = officialChecks.get(harness.id);
+      return entry?.signature === signature ? entry : undefined;
+    };
+    let catalogInstall, renderOfficial = () => {};
+    container.append(note);
+    if (api.checkHarnessUpdate) {
+      const status = element('p','provider-detail harness-release-status');
+      status.id = 'harness-release-status-'+harness.id;
+      status.setAttribute('role','status');
+      const check = button(uiText('检查官方更新','Check official releases'),'login-btn',async () => {
+        if (pending || maintenance.activeId || query()?.checking) return;
+        const entry = {signature,checking:true};
+        officialChecks.set(harness.id,entry);
+        refreshRows();
+        try { entry.result = await api.checkHarnessUpdate(harness.id); }
+        catch (error) { entry.error = providerError(error); }
+        finally { entry.checking=false; refreshRows(); }
+      });
+      check.id = 'harness-check-'+harness.id;
+      check.dataset.operation = 'check-official';
+      check.setAttribute('aria-describedby',status.id);
+      const install = button('','login-btn',() => {
+        const version = query()?.result?.targetVersion;
+        if (version) return operate('official-update',version);
+      });
+      install.id = 'harness-official-update-'+harness.id;
+      install.dataset.operation = 'official-update';
+      const source = button(uiText('查看官方发行来源','View official release source'),'login-btn',async () => {
+        const url = query()?.result?.source;
+        if (!url) return;
+        try { await api.openSource(url); } catch (error) { notice(providerError(error)); }
+      });
+      source.dataset.operation = 'release-source';
+      renderOfficial = busy => {
+        const {checking,result,error} = query() || {};
+        const message = checking ? uiText('正在查询官方发行信息…','Checking official releases…') : error ?
+          uiText('未能完成检查。','Check failed. ')+error : result ? officialMessage(result) : '';
+        if (status.textContent !== message) status.textContent = message;
+        status.hidden = !message;
+        check.disabled = Boolean(busy || checking);
+        install.hidden = !result?.targetVersion;
+        if (!install.hidden) install.textContent = uiText('安装已验证版本 ','Install verified version ')+result.targetVersion;
+        if (catalogInstall) catalogInstall.hidden = result?.targetVersion === update.targetVersion;
+        source.hidden = !(result?.source && api.openSource);
+        if (!source.hidden) source.title = result.source;
+      };
+      actions.append(check,install,source);
+      container.append(status);
+    }
+    if (update.state === 'update') catalogInstall = add(uiText('更新至维护版本 ','Update to catalog version ')+update.targetVersion,'update');
+    if (['missing','incompatible','unknown'].includes(update.state)) catalogInstall = add(uiText('安装官方维护版本','Install pinned official release'),'install');
     if (update.state === 'current') add(uiText('重新安装此版本','Reinstall this version'),'install');
     if (update.canRollback) {
       const source = {bundle:['随包 CLI','bundled CLI'],npm:['系统 npm CLI','system npm CLI'],path:['系统 PATH CLI','system PATH CLI']};
@@ -112,11 +190,13 @@ window.CognixHarnessUpdates = (() => {
       const message=phaseText(operation);
       if (feedback.textContent!==message) feedback.textContent=message;
       feedback.dataset.phase=operation?.phase || '';
-      for (const control of actions.querySelectorAll('button')) control.disabled=Boolean(pending || maintenance.activeId);
+      const busy=Boolean(pending || maintenance.activeId);
+      for (const control of actions.querySelectorAll('button')) control.disabled=busy;
+      renderOfficial(busy);
     }
     container.addEventListener('harness-maintenance-change',renderProgress);
     actions.prepend(progress);
-    container.append(note,actions,feedback);
+    container.append(actions,feedback);
     renderProgress();
   }
   return {append};

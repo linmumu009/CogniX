@@ -161,9 +161,8 @@ class SystemNavigation {
       catch { this.prefs.tray = false; this.trayError = '系统托盘不可用。'; }
     }
     if (this.prefs.pet) await this.enablePet();
-    if (this.prefs.windowsIntegration && !await this.entries?.installed().catch(() => false)) {
-      this.prefs.windowsIntegration = false;
-      this.windowsError = '系统入口未指向当前程序，可重新启用以更新便携版路径。';
+    if (this.prefs.windowsIntegration && !await this.entries?.reconnect().catch(() => false)) {
+      this.windowsError = 'Windows 入口未连接到当前程序。已保留偏好。请检查已有入口，需要时关闭再开启以修复。';
     }
     return this.settings();
   }
@@ -345,11 +344,12 @@ class SystemNavigation {
       if (!this.wantsNotification(reason) || !this.tray || process.platform !== 'win32') return false;
       this.balloons.push({id,title:label+'\n'+returnLabel,heading,reason}); this.showBalloon(); return true;
     };
-    if (process.platform === 'win32' && !this.prefs.windowsIntegration && this.tray) return balloon();
+    const integrated = this.prefs.windowsIntegration && !this.windowsError;
+    if (process.platform === 'win32' && !integrated && this.tray) return balloon();
     const {Notification} = this.e;
     if (!Notification.isSupported()) return balloon();
     const options = {title:'CogniX · '+heading,body:label,icon:this.currentBrandIcon(),silent:true};
-    if (process.platform === 'win32' && this.prefs.windowsIntegration) {
+    if (process.platform === 'win32' && integrated) {
       const url = 'cognix://chat/'+encodeURIComponent(id);
       options.toastXml = '<toast activationType="protocol" launch="'+url+'">'+
         '<visual><binding template="ToastGeneric"><text>'+escaped(options.title)+'</text><text>'+escaped(label)+'</text>'+

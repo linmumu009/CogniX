@@ -1,10 +1,12 @@
 param(
-  [Parameter(Mandatory)][ValidateSet('Inspect','Install','Remove')][string]$Mode,
+  [Parameter(Mandatory)][ValidateSet('Inspect','Install','Relocate','Remove')][string]$Mode,
   [Parameter(Mandatory)][string]$RegistryRoot,
   [Parameter(Mandatory)][string]$Executable,
   [Parameter(Mandatory)][ValidatePattern('^[a-f0-9]{32}$')][string]$Owner,
   [Parameter(Mandatory)][string]$IconPath,
-  [string]$ProfileDirectory = ''
+  [string]$ProfileDirectory = '',
+  [string]$PreviousExecutable = '',
+  [string]$PreviousIcon = ''
 )
 $ErrorActionPreference = 'Stop'
 if ($RegistryRoot -ne 'Software\Classes' -and $RegistryRoot -notmatch '^Software\\CogniX\.EntryTest\.[0-9a-f-]{36}\\Classes$') {
@@ -76,10 +78,17 @@ function WriteEntry([int]$i,[string]$exe,[string]$icon,[string]$profileDir) {
   } finally { $key.Dispose() }
 }
 $previous = @(foreach ($i in 0..2) { Inspect $i })
+$matchesOld = $PreviousExecutable -and $PreviousIcon -and @($previous | Where-Object {
+  $_.status -eq 'owned' -and $_.exe -eq $PreviousExecutable -and $_.icon -eq $PreviousIcon -and $_.profileDir -eq $ProfileDirectory
+}).Count -eq 3
 if ($Mode -eq 'Inspect') {
   $matches = @($previous | Where-Object { $_.status -eq 'owned' -and $_.exe -eq $Executable -and $_.icon -eq $IconPath -and $_.profileDir -eq $ProfileDirectory })
-  if ($matches.Count -eq 3) { 'ready' } else { 'absent' }
+  if ($matches.Count -eq 3) { 'ready' } elseif ($matchesOld) { 'previous' } else { 'absent' }
   exit 0
+}
+if ($Mode -eq 'Relocate') {
+  if (!$matchesOld) { throw 'Existing registrations no longer match the old portable client.' }
+  $Mode = 'Install'
 }
 if ($Mode -eq 'Install' -and @($previous | Where-Object { $_.status -eq 'other' }).Count) {
   throw 'Existing registration belongs to another application.'

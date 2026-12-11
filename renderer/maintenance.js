@@ -213,6 +213,7 @@ window.CognixMaintenance = (() => {
     const root = element('div','maintenance settings-maintenance');body.append(root);
     const about = section(root,t('客户端与更新','Client and updates'),'h4');
     const identity = desc('');identity.id='clientVersion';about.append(identity);
+    about.append(desc(t('升级便携版时，先退出 CogniX，把发布页的 Windows ZIP 解压到新目录，再启动其中的 CogniX.exe。同一 Windows 用户会沿用原有设置、聊天、资料库和单独安装的 CLI。若曾指定用户数据目录，启动新版时请沿用该目录。','To upgrade, quit CogniX, extract the Windows ZIP from the releases page into a new folder, then start its CogniX.exe. The same Windows user keeps their preferences, chats, library and separately installed CLIs. If you chose a custom user data folder, use it when starting the new version.')));
     let desktop,checked,previewed;
     const drawIdentity = info => {
       identity.textContent=['CogniX '+info.version,'Electron '+info.electron,info.platform+' '+info.arch,

@@ -216,8 +216,10 @@ const desktopApi = {
     usage: () => invokeCore('chatgpt:usage'),
   },
   listHarnesses: () => invokeCore('harness:list'),
+  checkHarnessUpdate: id => invokeCore('harness:check-update',id),
   codexModelSettings: context => invokeCore('harness:codex-model-settings',context),
-  installHarness: (id, operation) => ipcRenderer.invoke('harness:install', id, operation),
+  installHarness: (id, operation, version) => operation === 'official-update'
+    ? invokeCore('harness:official-update',id,version) : ipcRenderer.invoke('harness:install',id,operation),
   harnessMaintenanceState: () => ipcRenderer.invoke('harness:maintenance-state'),
   onHarnessMaintenance(listener) {
     ipcRenderer.on('harness:maintenance-change',(_event,state) => listener(state));

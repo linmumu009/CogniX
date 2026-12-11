@@ -1,0 +1,140 @@
+'use strict';
+
+const {test} = require('node:test');
+const assert = require('node:assert/strict');
+const {readFileSync} = require('node:fs');
+const path = require('node:path');
+const vm = require('node:vm');
+const {modes} = require('./approval-modes.cjs');
+
+const source = readFileSync(path.join(__dirname,'../renderer/approval.js'),'utf8');
+const channel = '沿用当前通道', auto = '自动批准常规操作', confirm = '工具确认';
+
+function fixture(approvalDefaults = {}) {
+  const nodes = new Map();
+  function $(id) {
+    if (!nodes.has(id)) nodes.set(id,{
+      id,contains:() => false,replaceChildren() {},getAttribute(key) {return this[key];},
+      setAttribute(key,value) {this[key] = value;},querySelector:() => ({}),
+    });
+    return nodes.get(id);
+  }
+  const availability = new Map(Object.entries(modes).map(([id,modes]) => [id,{available:true,approval:{modes}}]));
+  const window = {CognixPreferences:{current:{approvalDefaults}}};
+  let rows;
+  const context = {$,availability,window,document:{},uiText:zh => zh,provider:id => ({name:id}),syncSend() {},showManager() {},
+    CognixSurfaces:{open(_trigger,_title,entries) {rows = Array.from(entries).filter(row => row.checked !== undefined);}}};
+  vm.runInNewContext(source,context);
+  const approval = window.CognixApproval;
+  const chat = {harness:'stepcode',id:'a',messages:[]};
+  function open(materials = []) {
+    approval.composer(chat,materials);
+    $('composerApproval').onclick();
+    return rows;
+  }
+  function openTemporary(session) {
+    approval.temporary(session,() => {});
+    $('temporaryApproval').onclick();
+    return rows;
+  }
+  return {approval,approvalDefaults,availability,chat,open,openTemporary};
+}
+
+function selected(rows) {return rows.filter(row => row.checked).map(row => row.label);}
+function choose(rows,label) {
+  const matches = rows.filter(row => row.label === label);
+  assert.equal(matches.length,1,'one menu option for '+label);
+  matches[0].action();
+}
+
+test('the composer checks each CLI’s configured default on its sole native mode row', () => {
+  const ui = fixture();
+  for (const [harness,{text}] of Object.entries(modes)) {
+    ui.chat.harness = harness;
+    for (const mode of text) {
+      ui.approvalDefaults[harness] = mode;
+      const label = ui.approval.modeLabel(mode,harness), rows = ui.open();
+      const labels = rows.map(row => row.label);
+      assert.deepEqual(selected(rows),[label],harness+' '+mode);
+      assert.equal(labels.filter(value => value.includes(label)).length,1,harness+' '+label);
+      assert.ok(labels.every(value => !value.includes('桌面默认')));
+      assert.equal(ui.approval.composerMode(ui.chat,[]).mode,mode);
+    }
+  }
+});
+
+test('Step overrides and channel fallback apply to the next send, and reselecting the default resumes inheritance', () => {
+  const ui = fixture({stepcode:'step-auto'});
+  const mode = () => ui.approval.composerMode(ui.chat,[]).mode;
+  assert.deepEqual(selected(ui.open()),[auto]);
+  for (const [label,expectedMode] of [[confirm,'confirm'],[channel,undefined]]) {
+    choose(ui.open(),label);
+    assert.deepEqual(selected(ui.open()),[label]);
+    assert.equal(mode(),expectedMode);
+    ui.approval.consumeComposer(ui.chat,[]);
+    assert.deepEqual(selected(ui.open()),[auto]);
+    assert.equal(mode(),'step-auto');
+  }
+  choose(ui.open(),confirm);
+  choose(ui.open(),auto);
+  ui.approvalDefaults.stepcode = 'confirm';
+  assert.deepEqual(selected(ui.open()),[confirm]);
+  assert.equal(mode(),'confirm');
+});
+
+test('implicit channel policy and explicit ask remain distinguishable where the CLI offers both', () => {
+  const ui = fixture();
+  ui.chat.harness = 'codex';
+  const ask = ui.approval.modeLabel('ask','codex');
+  assert.equal(ui.open().length,3);
+  assert.deepEqual(selected(ui.open()),[ask]);
+  assert.equal(ui.approval.composerMode(ui.chat,[]).mode,undefined);
+  ui.approvalDefaults.codex = 'ask';
+  for (const harness of ['codex','antigravity','zcode']) {
+    ui.chat.harness = harness;
+    const rows = ui.open();
+    assert.equal(rows.filter(row => row.label === ask).length,1);
+    assert.deepEqual(selected(rows),[harness === 'codex' ? ask : channel]);
+    choose(rows,ask);
+    assert.equal(ui.approval.composerMode(ui.chat,[]).mode,'ask');
+    choose(ui.open(),channel);
+    assert.deepEqual(selected(ui.open()),[channel]);
+    assert.equal(ui.approval.composerMode(ui.chat,[]).mode,undefined);
+  }
+});
+
+test('a default no longer supported on this channel stays invalid until the user chooses a valid mode or falls back', () => {
+  const ui = fixture({stepcode:'step-auto'});
+  ui.availability.get('stepcode').approval.modes = {...modes.stepcode,media:['confirm']};
+  const files = [{kind:'image'}];
+  function invalidMenu() {
+    const rows = ui.open(files);
+    assert.equal(ui.approval.composerMode(ui.chat,files).invalid,true);
+    assert.deepEqual(selected(rows),[]);
+    assert.ok(!rows.some(row => row.label.includes(auto)));
+    return rows;
+  }
+  for (const [label,expectedMode] of [[confirm,'confirm'],[channel,undefined]]) {
+    choose(invalidMenu(),label);
+    assert.deepEqual(selected(ui.open(files)),[label]);
+    const {invalid,mode} = ui.approval.composerMode(ui.chat,files);
+    assert.equal(invalid,false);
+    assert.equal(mode,expectedMode);
+    ui.approval.consumeComposer(ui.chat,files);
+  }
+  assert.deepEqual(selected(ui.open()),[auto]);
+});
+
+test('a temporary Step chat ignores desktop defaults and clears its own selection after use', () => {
+  const ui = fixture({stepcode:'step-auto'}), session = {harness:{value:'stepcode'}};
+  const rows = ui.openTemporary(session);
+  assert.deepEqual(selected(rows),[channel]);
+  assert.ok(!rows.some(row => row.label.includes(auto)));
+  choose(rows,confirm);
+  assert.deepEqual(selected(ui.openTemporary(session)),[confirm]);
+  assert.equal(ui.approval.temporaryMode(session).mode,'confirm');
+  assert.deepEqual(selected(ui.open()),[auto]);
+  ui.approval.clearTemporary();
+  assert.equal(ui.approval.temporaryMode(session).mode,undefined);
+  assert.deepEqual(selected(ui.openTemporary(session)),[channel]);
+});

@@ -104,6 +104,22 @@ async function verify() {
         await expect(page.locator('html')).toHaveAttribute('data-color-theme','dark');
       }
     }
+    // The last selected CLI is Step Code. Change the real desktop preference and reopen its menu.
+    await page.keyboard.press('Control+,');
+    await page.locator('#preference-category-agents').click();
+    await page.locator('#pref-approval-stepcode').selectOption('step-auto');
+    await expect(page.locator('.settings-feedback')).toHaveText('桌面设置已保存。');
+    await page.locator('#closeModal').click();
+    await expect(trigger).toHaveAccessibleName('操作批准 · Step Code · 自动批准常规操作');
+    await trigger.press('Enter');
+    const stepAuto = menu.getByRole('menuitemradio',{name:'自动批准常规操作',exact:true});
+    await expect(menu.getByRole('menuitemradio',{name:/自动批准常规操作/})).toHaveCount(1);
+    await expect(modes).toHaveCount(3);
+    await expect(menu.getByRole('menuitemradio',{checked:true})).toHaveCount(1);
+    await expect(stepAuto).toHaveAttribute('aria-checked','true');
+    await expect(stepAuto).toBeFocused();
+    await screenshot('step-auto-desktop-default');
+    await page.keyboard.press('Escape');
     await page.locator('#pickHarness').click();
     await modal.locator('.provider-row').filter({hasText:'Gemini CLI'}).click();
     // Only original media, not text excerpts, takes the ACP permission path.
@@ -351,7 +367,8 @@ async function verify() {
     await page.locator('#workspaceMenu').getByRole('menuitemradio',{name:'沿用当前通道'}).click();
     await expect(currentTrigger).toHaveAccessibleName(/CLI 配置/);
     await currentTrigger.click();
-    await page.locator('#workspaceMenu').getByRole('menuitemradio',{name:/桌面默认.*计划模式/}).click();
+    await expect(page.locator('#workspaceMenu').getByRole('menuitemradio',{name:'沿用当前通道'})).toHaveAttribute('aria-checked','true');
+    await page.locator('#workspaceMenu').getByRole('menuitemradio',{name:'计划模式',exact:true}).click();
     await expect(currentTrigger).toHaveAccessibleName(/计划模式/);
     await page.locator('#send').click();
     await expect.poll(() => qwen.requests.at(-1)?.messages.findLast(row=>row.role==='tool')?.content,

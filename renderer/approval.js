@@ -231,7 +231,7 @@ window.CognixApproval = (() => {
     return ['auto_edit','auto-edit'].includes(mode) ? 'edit' : mode;
   }
 
-  function sync(trigger,harness,policy,{run,mode,choices = [],apply,busy,scope,owner,invalid,defaultMode,override} = {}) {
+  function sync(trigger,harness,policy,{run,mode,choices = [],apply,busy,scope,owner,invalid,defaultMode} = {}) {
     trigger.hidden = !harness;
     if (!harness) {
       if (trigger.getAttribute('aria-expanded') === 'true') CognixSurfaces.dismiss();
@@ -247,7 +247,7 @@ window.CognixApproval = (() => {
       trigger.title = accessible;
       trigger.querySelector('span').textContent = label;
     }
-    const key = JSON.stringify([accessible,detail,mode,choices,busy,scope,invalid,defaultMode,override,run?.chatId,run?.replyId]);
+    const key = JSON.stringify([accessible,detail,mode,choices,busy,scope,invalid,defaultMode,run?.chatId,run?.replyId]);
     const previous = displayed.get(trigger);
     displayed.set(trigger,{key,apply,owner});
     if (previous?.key === key && previous?.owner === owner) return;
@@ -260,21 +260,26 @@ window.CognixApproval = (() => {
       if (busy) note = uiText('本轮批准方式已锁定。','Approval mode is locked for this run.');
       else if (invalid || policy === 'media') note = invalid ? detail : uiText(...policies.media.slice(2));
       if (selectable) {
-        for (const value of ['',...(defaultMode ? ['channel'] : []),...choices]) {
-          const policyId = value === 'channel' ? policy : value ? policyKey(value,owner,harness) : defaultMode ? policyKey(defaultMode,false,harness) : policy;
-          const desktopDefault = value === '' && defaultMode;
-          const labeledPolicy = value !== 'channel' && (value || desktopDefault || policy === 'ask');
-          const [nameZh,nameEn,descriptionZh,descriptionEn] = labeledPolicy ? policies[policyId] :
+        const addChoice = (value,policyId,checked) => {
+          const [nameZh,nameEn,descriptionZh,descriptionEn] = policyId ? policies[policyId] :
             ['沿用当前通道','Use channel default'];
           entries.push({
-            label:desktopDefault ? uiText('桌面默认：{mode}','Desktop default: {mode}',{mode:uiText(nameZh,nameEn)}) : uiText(nameZh,nameEn),
+            label:uiText(nameZh,nameEn),
             description:descriptionZh && uiText(descriptionZh,descriptionEn),
-            icon:labeledPolicy ? policyIcons[policyId] : 'settings',checked:!invalid && value === (override ?? mode ?? ''),
+            icon:policyId ? policyIcons[policyId] : 'settings',checked:!invalid && checked,
             action:() => {
               const current = displayed.get(trigger);
               if (current?.key === key && current.owner === owner) current.apply?.(value);
             },
           });
+        };
+        // With no desktop preference, Codex already asks on request on this channel.
+        const implicitAsk = harness === 'codex' && policy === 'ask' && !defaultMode;
+        addChoice(defaultMode ? 'channel' : '',implicitAsk ? 'ask' : undefined,!mode || (implicitAsk && mode === 'ask'));
+        for (const choice of choices) {
+          if (implicitAsk && choice === 'ask') continue;
+          // Selecting the saved mode resumes following the desktop preference.
+          addChoice(choice === defaultMode ? '' : choice,policyKey(choice,owner,harness),choice === mode);
         }
       }
       if (run) entries.push({label:uiText('查看本轮请求','View requests for this run'),icon:'task-approval',
@@ -318,8 +323,8 @@ window.CognixApproval = (() => {
     sync($('composerApproval'),harness,policy,{
       run,scope:key,mode:running ? (recorded && runningMode !== 'channel' ? runningMode : undefined) : pending.mode,
       invalid:!reserved && pending.invalid,busy:Boolean(running || reserved),
-      defaultMode:selectable ? pending.defaultMode : undefined,override:pending.override,
-      choices:selectable ? modes.filter(mode => mode !== 'ask' || harness !== 'codex') : [],
+      defaultMode:selectable ? pending.defaultMode : undefined,
+      choices:selectable ? modes : [],
       apply(mode) {draftChoice = mode ? {key,mode} : undefined;syncSend();},
     });
   }

@@ -16,6 +16,7 @@
     "bundle:harnesses": "node scripts/bundle-harnesses.mjs",
     "prepackage:win": "npm run build:shared && npm run native",
     "package:win": "node scripts/windows.mjs package",
+    "package:win:installer": "npm run package:win -- --installer",
     "pretest": "npm run build:shared",
     "test": "npm run native && cargo test --locked --manifest-path native/Cargo.toml && node --test desktop/*.test.cjs native/*.test.cjs"
   },

@@ -30,6 +30,12 @@ test('distinguishes source on main from a versioned, packaged, same-repository W
   assert.equal((await svc.check()).release.state,'source-only');
   current=release('0.10.0');current.assets[0].browser_download_url='https://example.org/arbitrary.zip';
   assert.equal((await svc.check()).release.state,'source-only');
+  current=release('0.10.0');
+  current.assets[0].name='CogniX-0.10.0-win-x64-2-setup.exe';
+  current.assets[0].browser_download_url=repo+'/releases/download/v0.10.0/'+current.assets[0].name;
+  assert.deepEqual((await svc.check()).release,{state:'newer',version:'0.10.0'});
+  current.assets[0].browser_download_url='https://example.org/'+current.assets[0].name;
+  assert.equal((await svc.check()).release.state,'source-only');
   current=release('0.8.0');
   assert.equal((await svc.check()).release.state,'older');
   current=release('0.9.0');

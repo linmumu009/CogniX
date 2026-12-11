@@ -80,7 +80,44 @@ async function acquireRuntime() {
   return runtime;
 }
 
-async function packageApp(runtime, systemOnly, allowPartial) {
+function installerCompiler() {
+  const configured = process.env.COGNIX_ISCC;
+  if (configured) {
+    const compiler = path.resolve(configured);
+    if (!existsSync(compiler)) throw new Error('COGNIX_ISCC must point to Inno Setup’s ISCC.exe.');
+    return compiler;
+  }
+  const programs = [...new Set([process.env['ProgramFiles(x86)'],process.env.ProgramFiles].filter(Boolean))];
+  const directories = [...(process.env.PATH || '').split(path.delimiter).map(dir => dir.replace(/^"|"$/g,'')),
+    ...programs.flatMap(dir => ['Inno Setup 6','Inno Setup 7'].map(name => path.join(dir,name)))];
+  const compiler = directories.filter(Boolean).map(dir => path.join(dir,'ISCC.exe')).find(existsSync);
+  if (!compiler) throw new Error('Install Inno Setup 6 or later, or set COGNIX_ISCC to ISCC.exe. npm run package:win builds only the ZIP.');
+  return compiler;
+}
+
+async function installerTranslation() {
+  const directory = path.join(build,'tools','inno-6.7.4');
+  const filename = path.join(directory,'ChineseSimplified.isl');
+  if (!existsSync(filename)) {
+    const url = 'https://raw.githubusercontent.com/jrsoftware/issrc/is-6_7_4/Files/Languages/Unofficial/ChineseSimplified.isl';
+    const response = await fetch(url);
+    if (!response.ok) throw new Error('Inno Setup translation download failed: HTTP ' + response.status);
+    const bytes = Buffer.from(await response.arrayBuffer());
+    verify(bytes);
+    await mkdir(directory,{recursive:true});
+    await writeFile(filename,bytes);
+  }
+  verify(await readFile(filename));
+  return filename;
+
+  function verify(bytes) {
+    const digest = createHash('sha256').update(bytes).digest('hex');
+    if (digest !== '7d544b9bb1d142cfa11f2e5d3cc8abe2e55f8e066c5124e3772675aa236e1278')
+      throw new Error('Inno Setup translation SHA-256 does not match the pinned file.');
+  }
+}
+
+async function packageApp(runtime, systemOnly, allowPartial, compiler) {
   const appInfo = JSON.parse(await readFile(path.join(root, 'package.json'), 'utf8'));
   const sourceHarnesses = path.join(build, 'harnesses');
   if (!systemOnly && !existsSync(sourceHarnesses)) throw new Error('Prepare the CLI distributions with npm run bundle:harnesses first.');
@@ -151,15 +188,22 @@ async function packageApp(runtime, systemOnly, allowPartial) {
   const archive = destination + '.zip';
   run('tar.exe', ['-a', '-cf', archive, '-C', dist, path.basename(destination)]);
   console.log(path.join(destination, 'CogniX.exe'), '\n' + archive);
+  if (compiler) {
+    const name = path.basename(destination) + '-setup';
+    run(compiler,['/Qp','/O'+dist,'/F'+name,'/DAppVersion='+appInfo.version,'/DPayloadDir='+destination,
+      '/DSetupIcon='+brandIcon(),'/DChineseMessages='+await installerTranslation(),path.join(root,'scripts','windows-installer.iss')]);
+    console.log(path.join(dist,name+'.exe'));
+  }
 }
 
 try {
   if (process.platform !== 'win32' || process.arch !== 'x64') throw new Error('This distribution targets Windows x64.');
   const command = process.argv[2];
-  if (!['start', 'package'].includes(command)) throw new Error('Usage: node scripts/windows.mjs start | package [--system-only]');
+  if (!['start', 'package'].includes(command)) throw new Error('Usage: node scripts/windows.mjs start | package [--system-only] [--installer]');
+  const compiler = command === 'package' && process.argv.includes('--installer') ? installerCompiler() : undefined;
   const runtime = await acquireRuntime();
   if (command === 'start') run(await developmentExecutable(runtime),[root,...process.argv.slice(3)]);
-  else await packageApp(runtime, process.argv.includes('--system-only'), process.argv.includes('--available'));
+  else await packageApp(runtime, process.argv.includes('--system-only'), process.argv.includes('--available'),compiler);
 } catch (error) {
   console.error(error.message);
   process.exitCode = 1;

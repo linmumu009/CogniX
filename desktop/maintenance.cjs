@@ -73,13 +73,13 @@ async function releaseStatus(fetchImpl, current) {
     if (!latest || data.draft !== false || data.prerelease !== false || !Array.isArray(data.assets)) return {state:'invalid'};
     // Only recognize assets named by the project's Windows packager. Source
     // archives, macOS assets and third-party URLs cannot become update links.
-    const windowsArchive = data.assets.some(asset => {
+    const windowsPackage = data.assets.some(asset => {
       const name = asset?.name;
-      const match = /^CogniX-(\d+\.\d+\.\d+)-win-x64(?:-partial|-local)?(?:-\d+)?\.zip$/.exec(name);
+      const match = /^CogniX-(\d+\.\d+\.\d+)-win-x64(?:-partial|-local)?(?:-\d+)?(?:\.zip|-setup\.exe)$/.exec(name);
       return match && match[1] === latest && asset.state === 'uploaded' && asset.size > 0 &&
         asset.browser_download_url === repository+'/releases/download/'+data.tag_name+'/'+name;
     });
-    return {state:windowsArchive ? compare(latest,current) : 'source-only',version:latest};
+    return {state:windowsPackage ? compare(latest,current) : 'source-only',version:latest};
   } catch {return {state:'invalid'};}
 }
 

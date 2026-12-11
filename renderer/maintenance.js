@@ -68,11 +68,11 @@ window.CognixMaintenance = (() => {
   function updateLabel(status,channel) {
     const source = channel === 'source';
     const labels = {
-      empty:t('尚未发布稳定便携包。','No stable portable release has been published.'),
-      newer:source ? t('main 有较新的源码版本。','The main branch has a newer source version.') : t('有新的 Windows 便携包，可前往发布页下载。','A newer Windows portable package is available on the releases page.'),
-      current:source ? t('与当前客户端版本相同。','The version matches this client.') : t('已是最新的稳定便携版。','This is the latest stable portable release.'),
-      older:source ? t('当前客户端版本高于 main 标注的版本。','This client is ahead of the version on main.') : t('当前客户端版本高于已发布的便携版。','This client is ahead of the published portable release.'),
-      'source-only':t('最新发布未提供匹配的 Windows x64 ZIP。','The latest release has no matching Windows x64 ZIP.'),
+      empty:t('尚未发布稳定的 Windows 版本。','No stable Windows release has been published.'),
+      newer:source ? t('main 有较新的源码版本。','The main branch has a newer source version.') : t('有新的 Windows 版本，可前往发布页下载。','A newer Windows build is available on the releases page.'),
+      current:source ? t('与当前客户端版本相同。','The version matches this client.') : t('已是最新的稳定版本。','This is the latest stable release.'),
+      older:source ? t('当前客户端版本高于 main 标注的版本。','This client is ahead of the version on main.') : t('当前客户端版本高于已发布的稳定版本。','This client is ahead of the stable release.'),
+      'source-only':t('最新发布未提供匹配的 Windows x64 安装包或 ZIP。','The latest release has no matching Windows x64 installer or ZIP.'),
       'not-found':t('公开渠道未返回此记录。','No public record was returned.'),
       limited:t('GitHub 请求已限流，请稍后重试。','GitHub rate-limited this request. Try again later.'),
       offline:t('无法连接 GitHub，请检查网络后重试。','Could not reach GitHub. Check the network and retry.'),
@@ -99,7 +99,7 @@ window.CognixMaintenance = (() => {
     const kind = {provider:t('自定义连接','Custom connection'),chatgpt:'ChatGPT','qwen-subscription':t('Qwen 订阅','Qwen subscription'),
       'cli-default':t('CLI 配置','CLI configuration')};
     const lines = [
-      'CogniX '+info.version+' · '+(info.packaged ? t('便携版','Portable') : t('开发版','Development')),
+      'CogniX '+info.version+' · '+(info.packaged ? t('Windows 发行版','Windows release') : t('开发版','Development')),
       'Electron '+info.electron+' · '+info.platform+' '+info.arch,
       t('Rust 桥接程序','Rust bridge')+' · '+(info.bridge ? t('已找到','Present') : reason.bridge),'',
       t('本机 CLI','Local CLIs'),
@@ -214,11 +214,11 @@ window.CognixMaintenance = (() => {
     const root = element('div','maintenance settings-maintenance');body.append(root);
     const about = section(root,t('客户端与更新','Client and updates'),'h4');
     const identity = desc('');identity.id='clientVersion';about.append(identity);
-    about.append(desc(t('升级便携版时，先退出 CogniX，把发布页的 Windows ZIP 解压到新目录，再启动其中的 CogniX.exe。同一 Windows 用户会沿用原有设置、聊天、资料库和单独安装的 CLI。若曾指定用户数据目录，启动新版时请沿用该目录。','To upgrade, quit CogniX, extract the Windows ZIP from the releases page into a new folder, then start its CogniX.exe. The same Windows user keeps their preferences, chats, library and separately installed CLIs. If you chose a custom user data folder, use it when starting the new version.')));
+    about.append(desc(t('升级前先退出 CogniX，再运行发布页的 Windows 安装包。便携版可将新版 ZIP 解压到新目录后启动。同一 Windows 用户会沿用原有设置、聊天、资料库和单独安装的 CLI。若曾指定用户数据目录，启动新版时请沿用该目录。','Quit CogniX before running the new Windows installer. For the portable build, extract the new ZIP into a new folder and launch CogniX.exe. The same Windows user keeps their preferences, chats, library and separately installed CLIs. If you chose a custom user data folder, use it when starting the new version.')));
     let desktop,checked,previewed;
     const drawIdentity = info => {
       identity.textContent=['CogniX '+info.version,'Electron '+info.electron,info.platform+' '+info.arch,
-        info.packaged ? t('便携版','Portable') : t('开发版','Development')].join(' · ');
+        info.packaged ? t('Windows 发行版','Windows release') : t('开发版','Development')].join(' · ');
     };
     client().info().then(info => {
       desktop=info;drawIdentity(info);

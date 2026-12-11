@@ -539,7 +539,7 @@
           toggle.disabled = key === 'windowsIntegration' && !current.canIntegrate;
           const error = key === 'tray' ? current.trayError : key === 'windowsIntegration' ? current.windowsError : '';
           hint.textContent = error ? t(error) : toggle.disabled ?
-            t('使用 Windows 便携版后可注册系统入口。','System integration is available in the Windows portable build.') : t(detail,english);
+            t('Windows 发行版可注册系统入口。','System integration is available in the packaged Windows builds.') : t(detail,english);
         });
         copy.append(caption,hint);row.append(copy,toggle);shell.append(row);
       }

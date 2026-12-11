@@ -5,6 +5,7 @@ const modelCaps = require('../build/shared/model-capabilities.js');
 const {approvalFor,verifiedVersions} = require('./approval-modes.cjs');
 const {effortDefaults,geminiEffortAlias} = require('./provider-runtime.cjs');
 const {checkAccountRoute,launchChatGPTTurn} = require('./chatgpt-turn.cjs');
+const {customSettings} = require('./codex-permissions.cjs');
 const {codexImageModels,readCodexModelSettings} = require('./codex-models.cjs');
 const {launchGeminiTurn} = require('./gemini-acp.cjs');
 const {launchAcpMediaTurn} = require('./acp-media-turn.cjs');
@@ -47,6 +48,7 @@ const adapters = {
       if (!paths.interactiveCodex) return;
       paths.interactiveCodex = verified;
       paths.codexVersion = version;
+      if (request.approvalMode === 'codex-custom') paths.customCodexPermissions = await customSettings(paths.codexPermissionFile);
       if (version !== verifiedVersions.codex) {
         paths.browserTool = undefined;
         if (request.browserTool)

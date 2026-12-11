@@ -3,7 +3,7 @@
 const http = require('node:http');
 const {once} = require('node:events');
 const {randomUUID} = require('node:crypto');
-const commandCases = ['ALLOW','DENY','DENYAGAIN','EXPIRE','NEVER','GALLOW','GDENY','SCHEDULE','TEMPORARYAPPROVAL'];
+const commandCases = ['ALLOW','DENY','DENYAGAIN','EXPIRE','NEVER','GALLOW','GDENY','SCHEDULE','TEMPORARYAPPROVAL','FULL'];
 
 // Supply model responses to the official Codex executable. It must run its
 // own tools and return the actual result before we issue the next instruction.
@@ -69,10 +69,11 @@ async function taskProvider({gateChild = false,review,planBeforeApproval = true,
       } else if (((planBeforeApproval && commandCases.includes(scenario)) || ['FAIL','HEADERPLAN'].includes(scenario)) && count === 1) {
         item = fn('update_plan',{explanation:'核对运行步骤',plan:[{step:'核对测试输出',status:'in_progress'}]});
       } else if (commandCases.includes(scenario) && count === commandTurn) {
-        const command = "Set-Content -LiteralPath './cognix-approval-test.txt' -Value COGNIX_SAFE_APPROVAL; Get-Content -LiteralPath './cognix-approval-test.txt'";
+        const file = scenario === 'FULL' ? '../cognix-full-access-test.txt' : './cognix-approval-test.txt';
+        const command = "Set-Content -LiteralPath '"+file+"' -Value COGNIX_SAFE_APPROVAL; Get-Content -LiteralPath '"+file+"'";
         const tool = tools.includes('shell_command') ? 'shell_command' : 'exec_command';
         item = fn(tool,{[tool === 'shell_command' ? 'command' : 'cmd']:command,
-          sandbox_permissions:'require_escalated',justification:'在本轮临时工作目录写入并读回固定测试标记。'});
+          ...(scenario !== 'FULL' && {sandbox_permissions:'require_escalated',justification:'在本轮临时工作目录写入并读回固定测试标记。'})});
       } else if (['ASK','EXIT','ABORT'].includes(scenario) && count === 1) {
         const questions = [{id:'color',header:'颜色',question:'请选择验收颜色',
           options:[{label:'蓝色',description:'记录为蓝色。'},{label:'绿色',description:'记录为绿色。'}]}];

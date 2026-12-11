@@ -7,7 +7,7 @@ const path = require('node:path');
 const os = require('node:os');
 const readline = require('node:readline');
 const modelCaps = require('../build/shared/model-capabilities.js');
-const {modes:approvalModes} = require('./approval-modes.cjs');
+const {modes:approvalModes,supportsMode} = require('./approval-modes.cjs');
 const {adapters,runtimeCapabilities} = require('./harness-adapters.cjs');
 const {readCodexModelSettings} = require('./codex-models.cjs');
 const {beginTurn} = require('./harness-turn.cjs');
@@ -27,6 +27,7 @@ function bridgePaths(root, packaged, resources, userData) {
     executable: candidates.find(file => fs.existsSync(file)),
     imageDirectory: path.join(userData, 'turn-images'),
     providerDirectory: path.join(userData, 'provider-sessions'),
+    codexPermissionFile: path.join(userData, 'codex-permissions', 'config.toml'),
     installer: path.join(packaged ? bundled : path.join(root, 'scripts'), 'provision-harness.ps1'),
     env: { ...process.env, COGNIX_HARNESS_DIR: bundled,
       COGNIX_USER_HARNESS_DIR: path.join(userData, 'harnesses') },
@@ -232,8 +233,9 @@ function validateRun(request) {
   if (request.images !== undefined) {
     if (!Array.isArray(request.images) || request.images.length > 5) throw new Error('每轮最多添加 5 份附件。');
   }
-  if (request.approvalMode !== undefined && !Object.values(approvalModes[request.harness] || {})
-    .some(values => values.includes(request.approvalMode))) throw new Error('此智能体不支持所选批准方式。');
+  if (request.approvalMode !== undefined && ![false,true].some(media =>
+    supportsMode(request.harness,approvalModes[request.harness],false,media,request.approvalMode)))
+    throw new Error('此智能体不支持所选批准方式。');
 }
 
 const preparedImageDirectories = new Map();

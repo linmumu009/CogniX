@@ -147,9 +147,9 @@ export default function (pi) {
       const codex = await codexInfo();
       assert.equal(codex.version,'0.173.0');
       assert.equal(codex.versionVerified,false,'Approval support must leave extension verification unchanged');
-      assert.deepEqual(codex.approval.modes.text,['ask','guardian','never']);
+      assert.deepEqual(codex.approval.modes.text,['ask','guardian','codex-full-access','codex-custom']);
       await trigger.click();
-      await expect(menu.getByRole('menuitemradio')).toHaveCount(3);
+      await expect(menu.getByRole('menuitemradio')).toHaveCount(4);
       await capture('00-upgraded-codex-menu');
       await menu.getByRole('menuitemradio',{name:'请求批准'}).click();
     }

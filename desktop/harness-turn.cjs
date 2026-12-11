@@ -6,7 +6,7 @@ const modelCaps = require('../build/shared/model-capabilities.js');
 const {imageDelivery} = require('../renderer/conversation.js');
 const {providerEnvironment} = require('./provider-runtime.cjs');
 const {qwenSubscriptionPaths,checkSubscriptionTurn,subscriptionId,subscriptionKind} = require('./qwen-subscription-profile.cjs');
-const {approvalFor,modes,supportedModes} = require('./approval-modes.cjs');
+const {approvalFor,modes,supportsMode} = require('./approval-modes.cjs');
 const {canCountInput,checkModelInput} = require('./model-input.cjs');
 const {createTurnPrivacy} = require('./turn-privacy.cjs');
 
@@ -56,7 +56,7 @@ async function prepareTurn(turn,currentHarnessVersion,prepareImageDirectory) {
     if (!resolved.explicit) throw new Error('当前智能体与模型未声明此推理强度，请重新选择或沿用默认值。');
     Object.assign(request,{model:resolved.resolved,reasoningEffort:resolved.effort});
   }
-  if (approvalMode !== undefined && !supportedModes(approval?.modes,paths.ephemeral,request.images?.length).includes(approvalMode))
+  if (approvalMode !== undefined && !supportsMode(harness,approval?.modes,paths.ephemeral,request.images?.length,approvalMode))
     throw new Error('CLI 版本已变化或无法确认。请重新检测后选择批准方式。');
   if (canCountInput(provider)) await checkModelInput(provider,request,signal,emit);
   signal.throwIfAborted();
@@ -70,8 +70,8 @@ async function prepareTurn(turn,currentHarnessVersion,prepareImageDirectory) {
 function beginTurn({adapter,paths,request,cwd,emit,provider,currentHarnessVersion,prepareImageDirectory,validId}) {
   const subscription = request.providerId === subscriptionId || provider?.id === subscriptionId || provider?.kind === subscriptionKind;
   if (subscription) checkSubscriptionTurn(paths,request,provider);
-  if (request.approvalMode !== undefined && (!supportedModes(modes[request.harness],paths.ephemeral,request.images?.length)
-    .includes(request.approvalMode) || adapter.supportsApproval?.(paths) === false))
+  if (request.approvalMode !== undefined && (!supportsMode(request.harness,modes[request.harness],paths.ephemeral,
+    request.images?.length,request.approvalMode) || adapter.supportsApproval?.(paths) === false))
     throw new Error('当前执行通道不支持所选批准方式。');
   if (!paths.executable) throw new Error('未找到 Rust 桥接程序，请重新构建或安装 CogniX。');
   if (request.reasoningEffort && (provider || !adapter.readModels) &&

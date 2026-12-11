@@ -2,8 +2,9 @@
 
 const verifiedVersions = {codex:'0.117.0',gemini:'0.71.1',qwen:'0.28.6',stepcode:'0.1.8',zcode:'0.18.0',antigravity:'1.5.28'};
 
+const codexModes = ['ask','guardian','codex-full-access','codex-custom'];
 const modes = {
-  codex:{text:['ask','guardian','never'],media:['ask','guardian','never']},
+  codex:{text:codexModes,media:codexModes},
   // Gemini silently falls back to default in headless mode when plan is
   // disabled by the CLI's effective settings. Its ACP list is session-specific.
   gemini:{text:['default','auto_edit'],media:['default','auto_edit']},
@@ -23,4 +24,10 @@ function supportedModes(channels,temporary,media) {
   return channels?.[temporary ? 'temporary' : media ? 'media' : 'text'] || [];
 }
 
-module.exports = {verifiedVersions,approvalFor,modes,supportedModes};
+function supportsMode(harness,channels,temporary,media,mode) {
+  const available = supportedModes(channels,temporary,media);
+  // Old desktop preferences still run with the original constrained policy.
+  return available.includes(mode) || (harness === 'codex' && mode === 'never' && available.includes('ask'));
+}
+
+module.exports = {verifiedVersions,approvalFor,modes,supportedModes,supportsMode};

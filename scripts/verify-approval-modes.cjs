@@ -38,7 +38,8 @@ async function verifyCodex() {
   try {
     const installed = (await listHarnesses(paths)).find(item => item.id === 'codex');
     assert.equal(installed.version,codexLibrary ? '0.173.0' : '0.117.0');
-    assert.deepEqual(installed.approval,{modes:{text:['ask','guardian','never'],media:['ask','guardian','never']},interactiveRequests:true});
+    const modes = ['ask','guardian','codex-full-access','codex-custom'];
+    assert.deepEqual(installed.approval,{modes:{text:modes,media:modes},interactiveRequests:true});
     const provider = {id:'codex-approval-wire',revision:'v1',protocol:'openai-responses',
       baseUrl:gateway.baseUrl,apiKey:gateway.apiKey};
     let sessionId;
@@ -66,6 +67,36 @@ async function verifyCodex() {
       assert.ok(sessionId);
       console.log('Codex',installed.version,'guardian',expected ? 'allowed on resumed run with image' : 'denied on new text run');
     }
+    const workspace = path.join(dir,'workspace');
+    const userConfig = path.join(codexHome,'config.toml');
+    const original = '# unmanaged Codex installation\nsandbox_mode = "danger-full-access"\n';
+    await fs.writeFile(userConfig,original);
+    await fs.mkdir(workspace);
+    const permissionRun = async (scenario,approvalMode,sessionId) => {
+      const events = [];
+      const turn = launchTurn({...paths,interactiveCodex:true},
+        {runId:scenario,harness:'codex',model:gateway.model,prompt:'TASKCASE_'+scenario,approvalMode,sessionId},
+        workspace,event=>events.push(event),provider);
+      const timeout = setTimeout(()=>void turn.stop(),45000);
+      try {await turn.closed;} finally {clearTimeout(timeout);}
+      assert.equal(events.some(event=>event.type === 'request'),false,JSON.stringify(events));
+      return events;
+    };
+    await fs.mkdir(path.dirname(paths.codexPermissionFile));
+    await fs.writeFile(paths.codexPermissionFile,'sandbox_mode = "read-only"\napproval_policy = "never"\n');
+    const restricted = await permissionRun('NEVER','codex-custom');
+    assert.equal(restricted.at(-1)?.type,'done',JSON.stringify(restricted));
+    await assert.rejects(fs.access(path.join(workspace,'cognix-approval-test.txt')),{code:'ENOENT'});
+    assert.match(gateway.calls.filter(row=>row.scenario==='NEVER').at(-1)?.outputs.at(-1)?.output,/approval policy|never|reject/i);
+    const full = await permissionRun('FULL','codex-full-access',restricted.find(event=>event.type === 'session')?.sessionId);
+    assert.equal(full.at(-1)?.type,'done',JSON.stringify(full));
+    assert.match(await fs.readFile(path.join(dir,'cognix-full-access-test.txt'),'utf8'),/COGNIX_SAFE_APPROVAL/);
+    await fs.writeFile(paths.codexPermissionFile,'sandbox_mode = nope');
+    const invalid = await permissionRun('BADCONFIG','codex-custom');
+    assert.match(invalid.at(-1)?.message,/TOML/);
+    assert.equal(gateway.counts.has('BADCONFIG'),false);
+    assert.equal(await fs.readFile(userConfig,'utf8'),original);
+    console.log('Codex',installed.version,'custom read-only denial, full access on resume, invalid TOML and native config isolation passed');
     const temporaryEvents = [];
     const temporary = new TemporaryTurns({directory:path.join(dir,'temporary'),bridge:()=>paths,
       connectionFor:()=>provider,emit:(_,event)=>temporaryEvents.push(event)});

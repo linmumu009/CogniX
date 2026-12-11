@@ -48,6 +48,7 @@
     ['account','#preferencesUsage','账号、套餐与额度','Account, plan and limits','用量 配额 subscription usage quota'],
     ['providers','.connection-form input[type=password]','API 密钥','API key','凭证 鉴权 token credentials password'],
     ['agents','#preference-approval-heading','CLI 默认批准方式','CLI approval defaults','请求批准 按需批准 自动批准 审批 permission approval Codex Gemini Qwen Step Antigravity ZCode'],
+    ['agents','#pref-codex-permissions','Codex 权限配置','Codex permission configuration','自定义 config.toml sandbox permissions'],
     ['agents','#preference-open-agents-heading','开源智能体管理','Open-source agent management','安装 下载 检查官方更新 CLI install download check official releases update'],
     ['agents','#preference-closed-agents-heading','闭源智能体管理','Closed-source agent management','安装 下载 检查官方更新 CLI install download check official releases update'],
     ['agents','[data-operation=rollback]','CLI 版本回退','Roll back CLI version','恢复 降级 原版本 restore rollback downgrade'],
@@ -586,14 +587,31 @@
         select.setAttribute('aria-describedby',hint.id);
         select.onchange = () => saveSetting({approvalDefaults:{[agent.id]:select.value}});
         row.append(label,select,hint);
+        const codex = agent.id === 'codex';
+        if (codex && desktop().showCodexPermissions) {
+          const config = translate(element('button','dialog-btn'),'定位权限配置（config.toml）','Show permission config (config.toml)');
+          config.id = 'pref-codex-permissions';
+          config.type = 'button';
+          config.onclick = async () => {
+            try { await desktop().showCodexPermissions(); }
+            catch (error) {
+              status.dataset.state = 'error';
+              status.textContent = String(error.message || error).replace(/^Error invoking remote method '[^']+': (Error: )?/, '');
+            }
+          };
+          row.append(config);
+        }
         let previousChoices;
         approvalUpdates.push(() => {
           const installed = availability.get(agent.id);
           if (!installed?.cognixInstalled) return;
           const modes = installed.approval?.modes.text || [];
           const saved = current.approvalDefaults?.[agent.id] || '';
-          const unavailable = saved && !modes.includes(saved);
-          const choices = [['',t('使用 CLI 默认','Use CLI default')],...modes.map(mode => [mode,CognixApproval.modeLabel(mode,agent.id)])];
+          const legacyCodex = codex && saved === 'never' && modes.includes('ask');
+          const unavailable = saved && !legacyCodex && !modes.includes(saved);
+          const choices = modes.map(mode => [mode,CognixApproval.modeLabel(mode,agent.id)]);
+          if (!codex || !choices.length) choices.unshift(['',t('使用 CLI 默认','Use CLI default')]);
+          if (legacyCodex) choices.push([saved,CognixApproval.modeLabel(saved,agent.id)+' · '+t('旧设置','Previous setting')]);
           if (unavailable) choices.push([saved,CognixApproval.modeLabel(saved,agent.id)+' · '+t('当前不可用','Unavailable')]);
           const signature = JSON.stringify(choices);
           if (signature !== previousChoices) {
@@ -601,7 +619,7 @@
             if (unavailable) select.lastElementChild.disabled = true;
             previousChoices = signature;
           }
-          select.value = saved;
+          select.value = saved || (codex && modes.includes('ask') ? 'ask' : '');
           select.disabled = !modes.length && !saved;
           hint.textContent = unavailable ? t('当前通道无法使用此模式，可恢复默认或重新检测 CLI。',
             'This mode is unavailable. Restore the default or detect the CLI again.') :

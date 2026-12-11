@@ -5,7 +5,7 @@ const {pathToFileURL} = require('node:url');
 const {JsonFile} = require('./storage.cjs');
 const {WindowsEntries} = require('./windows-entries.cjs');
 const {fontName,installedFontFamilies} = require('./local-fonts.cjs');
-const {modes:approvalModes} = require('./approval-modes.cjs');
+const {modes:approvalModes,supportsMode} = require('./approval-modes.cjs');
 const {brandPresets,brandIcon,isDarkTheme} = require('./brand.cjs');
 
 const choices = {
@@ -26,7 +26,7 @@ function normalizeFontSize(value) {
 }
 const fontZoom = size => (normalizeFontSize(size) ?? defaultFontSize) / defaultFontSize;
 const validApprovalDefault = (harness,mode) => Object.hasOwn(approvalModes,harness) &&
-  (mode === '' || approvalModes[harness].text.includes(mode));
+  (mode === '' || supportsMode(harness,approvalModes[harness],false,false,mode));
 const defaults = {hotkey:'Ctrl+Alt+Space', tray:true, pet:false, notifications:true, windowsIntegration:false, firstConnectionConfigured:false,
   fontSize:defaultFontSize,fontFamily:'',approvalDefaults:{},
   ...Object.fromEntries(Object.entries(choices).map(([key,values]) => [key,values[0]]))};

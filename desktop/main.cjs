@@ -12,6 +12,7 @@ const {JsonFile, ConversationFile} = require('./storage.cjs');
 const {LibraryStore} = require('./library.cjs');
 const {ProjectStore} = require('./projects.cjs');
 const {bridgePaths, checkHarnessUpdate, installHarness, listHarnesses, openHarnessLogin, prepareImageDirectory, validateRun, launchTurn, withHarnessInUse, readCodexModelSettings} = require('./bridge.cjs');
+const {codexConfigFile} = require('./codex-permissions.cjs');
 const {maintenanceState,progress:harnessProgress} = require('./harness-updates.cjs');
 const {createAccountUsage, usagePages} = require('./account-usage.cjs');
 const {importBytes} = require('./files.cjs');
@@ -532,6 +533,9 @@ function installHandlers() {
   });
   withWindow('desktop:info', entry => ({...windows.info(entry),settings:system.settings()}));
   handle('desktop:fonts', () => system.fontFamilies());
+  handle('desktop:show-codex-permissions', async () => {
+    shell.showItemInFolder(await codexConfigFile(bridge().codexPermissionFile));
+  });
   withWindow('desktop:ready', entry => {
     applyWindowPreferences(entry,system.settings());
     windows.ready(entry);

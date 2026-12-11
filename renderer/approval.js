@@ -18,6 +18,8 @@ window.CognixApproval = (() => {
     unrecorded: ['方式未记录','Mode not recorded','共享的运行记录没有提供本轮批准方式。','The shared run record did not include an approval mode.'],
     invalid: ['批准方式不可用','Approval mode unavailable','发送前选择可用的批准方式，或使用 CLI 默认。','Choose an available approval mode or use the CLI default before sending.'],
     guardian: ['帮我批准','Approve for me','把批准请求交给 Codex 审核。','Let Codex review approval requests.'],
+    'codex-full-access': ['完全访问权限','Full access','可直接访问本机文件和互联网。','Allows unrestricted access to local files and the internet.'],
+    'codex-custom': ['自定义（config.toml）','Custom (config.toml)','使用 CogniX 的 config.toml 中设置的权限。','Use the permissions in CogniX’s config.toml.'],
     never: ['拒绝额外权限','Deny extra permissions','需要额外权限的操作会被拦下。','Block actions that need extra permissions.'],
     default: ['拒绝权限请求','Deny permission requests','需要确认的操作会被拦下。','Block actions that need confirmation.'],
     edit: ['自动批准编辑','Auto-approve edits','规则允许的文件编辑会自动通过。','Automatically allow file edits permitted by the rules.'],
@@ -28,7 +30,7 @@ window.CognixApproval = (() => {
     'temporary-confirm': ['拒绝权限请求','Deny permission requests','需要你确认的操作会被自动拒绝。','Automatically deny actions that need your confirmation.'],
     'step-auto': ['自动批准','Auto-approve','按 Step Code 的规则批准常规操作。','Let Step Code approve routine actions under its rules.'],
   };
-  const policyIcons = {ask:'task-approval',guardian:'spark',never:'lock',default:'lock',
+  const policyIcons = {ask:'task-approval',guardian:'spark',never:'lock',default:'lock','codex-full-access':'lock','codex-custom':'settings',
     edit:'edit',auto:'spark','antigravity-auto':'spark',plan:'file',confirm:'task-approval','temporary-confirm':'task-approval','step-auto':'spark'};
 
   const requestTitles = {
@@ -259,6 +261,9 @@ window.CognixApproval = (() => {
       let note = selectable ? uiText('更改仅对下次发送生效。','Changes apply to the next send only.') : detail;
       if (busy) note = uiText('本轮结束后可更改。','You can make changes after this run.');
       else if (invalid || policy === 'media') note = invalid ? detail : uiText(...policies.media.slice(2));
+      else if (harness === 'codex' && mode === 'never' && selectable) note = uiText(
+        '当前沿用旧设置「拒绝额外权限」。更改仅对下次发送生效。',
+        'The previous Deny extra permissions setting is active. Changes apply to the next send only.');
       if (selectable) {
         const addChoice = (value,policyId,checked) => {
           const [nameZh,nameEn,descriptionZh,descriptionEn] = policyId ? policies[policyId] :
@@ -267,19 +272,18 @@ window.CognixApproval = (() => {
             label:uiText(nameZh,nameEn),
             description:descriptionZh && uiText(descriptionZh,descriptionEn),
             icon:policyId ? policyIcons[policyId] : 'settings',checked:!invalid && checked,
+            danger:policyId === 'codex-full-access',
             action:() => {
               const current = displayed.get(trigger);
               if (current?.key === key && current.owner === owner) current.apply?.(value);
             },
           });
         };
-        // With no desktop preference, Codex already asks on request on this channel.
-        const implicitAsk = harness === 'codex' && policy === 'ask' && !defaultMode;
-        addChoice(defaultMode ? 'channel' : '',implicitAsk ? 'ask' : undefined,!mode || (implicitAsk && mode === 'ask'));
+        if (harness !== 'codex') addChoice(defaultMode ? 'channel' : '',undefined,!mode);
         for (const choice of choices) {
-          if (implicitAsk && choice === 'ask') continue;
           // Selecting the saved mode resumes following the desktop preference.
-          addChoice(choice === defaultMode ? '' : choice,policyKey(choice,owner,harness),choice === mode);
+          const active = mode || (harness === 'codex' ? 'ask' : undefined);
+          addChoice(choice === defaultMode ? '' : choice,policyKey(choice,owner,harness),choice === active);
         }
       }
       if (run) entries.push({label:uiText('查看本轮请求','View requests for this run'),icon:'task-approval',
@@ -304,7 +308,8 @@ window.CognixApproval = (() => {
     const defaultMode = window.CognixPreferences.current.approvalDefaults?.[chat.harness];
     const override = draftChoice?.mode || '';
     const mode = override === 'channel' ? undefined : override || defaultMode;
-    return {mode,defaultMode,override,invalid:Boolean(mode && !modes.includes(mode))};
+    const legacyCodex = chat.harness === 'codex' && mode === 'never' && modes.includes('ask');
+    return {mode,defaultMode,override,invalid:Boolean(mode && !legacyCodex && !modes.includes(mode))};
   }
 
   function composer(chat,materials,running,reserved) {

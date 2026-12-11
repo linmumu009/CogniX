@@ -83,19 +83,33 @@ test('Step overrides and channel fallback apply to the next send, and reselectin
   assert.equal(mode(),'confirm');
 });
 
-test('implicit channel policy and explicit ask remain distinguishable where the CLI offers both', () => {
+test('Codex shows the four client permission presets and keeps an old restrictive default until changed', () => {
   const ui = fixture();
   ui.chat.harness = 'codex';
-  const ask = ui.approval.modeLabel('ask','codex');
-  assert.equal(ui.open().length,3);
-  assert.deepEqual(selected(ui.open()),[ask]);
+  const labels = ['请求批准','帮我批准','完全访问权限','自定义（config.toml）'];
+  assert.deepEqual(ui.open().map(row => row.label),labels);
+  assert.equal(ui.open()[2].danger,true);
+  assert.deepEqual(selected(ui.open()),[labels[0]]);
   assert.equal(ui.approval.composerMode(ui.chat,[]).mode,undefined);
-  ui.approvalDefaults.codex = 'ask';
-  for (const harness of ['codex','antigravity','zcode']) {
+  ui.approvalDefaults.codex = 'never';
+  assert.deepEqual(ui.open().map(row => row.label),labels);
+  assert.deepEqual(selected(ui.open()),[]);
+  assert.equal(ui.approval.composerMode(ui.chat,[]).mode,'never');
+  assert.equal(ui.approval.composerMode(ui.chat,[]).invalid,false);
+  choose(ui.open(),labels[0]);
+  assert.equal(ui.approval.composerMode(ui.chat,[]).mode,'ask');
+  ui.approval.consumeComposer(ui.chat,[]);
+  assert.equal(ui.approval.composerMode(ui.chat,[]).mode,'never');
+});
+
+test('where offered, explicit ask and channel defaults remain distinct', () => {
+  const ui = fixture();
+  const ask = '请求批准';
+  for (const harness of ['antigravity','zcode']) {
     ui.chat.harness = harness;
     const rows = ui.open();
     assert.equal(rows.filter(row => row.label === ask).length,1);
-    assert.deepEqual(selected(rows),[harness === 'codex' ? ask : channel]);
+    assert.deepEqual(selected(rows),[channel]);
     choose(rows,ask);
     assert.equal(ui.approval.composerMode(ui.chat,[]).mode,'ask');
     choose(ui.open(),channel);

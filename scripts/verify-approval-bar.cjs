@@ -25,6 +25,9 @@ async function verify() {
     const workspace = path.join(profile,'approval-workspace');
     await fs.mkdir(codexHome);
     await fs.mkdir(workspace);
+    await fs.mkdir(path.join(profile,'codex-permissions'));
+    await fs.writeFile(path.join(profile,'codex-permissions','config.toml'),
+      'sandbox_mode = "read-only"\napproval_policy = "never"\n');
     const qwenFilename = path.join(workspace,'no-plan-write.txt');
     let qwenAttempted = false;
     qwen = await startProviderFixture('openai-chat',undefined,undefined,'QWEN_PLAN_FINISHED',{},payload => {
@@ -85,7 +88,9 @@ async function verify() {
       await expect(menu).toHaveAttribute('data-placement','above');
       await expect(menu.locator('.surface-menu-heading')).toHaveText('如何批准操作？');
       await expect(menu.locator('.surface-menu-note')).toHaveText('更改仅对下次发送生效。');
-      await expect(modes).toHaveCount({'Codex':3,'Gemini CLI':3,'Qwen Code':5,'Step Code':3}[agent]);
+      await expect(modes).toHaveCount({'Codex':4,'Gemini CLI':3,'Qwen Code':5,'Step Code':3}[agent]);
+      if (agent === 'Codex') assert.deepEqual(await modes.evaluateAll(rows => rows.map(row => row.getAttribute('aria-label'))),
+        ['请求批准','帮我批准','完全访问权限','自定义（config.toml）']);
       await expect(modes.first()).toHaveAttribute('aria-checked','true');
       await expect(modes.first()).toBeFocused();
       const [panel,anchor] = await Promise.all([menu.boundingBox(),trigger.boundingBox()]);
@@ -249,16 +254,16 @@ async function verify() {
     await idle();
     await expect(page.locator('#messages .message.assistant').last()).toHaveAttribute('data-state','cancelled');
     if (await page.locator('#taskDialog').isVisible()) await page.keyboard.press('Escape');
-    const selectNever = async () => {
+    const selectCustom = async () => {
       await trigger.click();
-      await menu.getByRole('menuitemradio',{name:'拒绝额外权限'}).click();
-      await expect(trigger).toHaveAccessibleName(/拒绝额外权限/);
+      await menu.getByRole('menuitemradio',{name:'自定义（config.toml）'}).click();
+      await expect(trigger).toHaveAccessibleName(/自定义/);
     };
     // Opening and dismissing the menu does not apply a choice.
     await trigger.click();
     await page.keyboard.press('Escape');
     await expect(trigger).toHaveAccessibleName(/请求批准/);
-    await selectNever();
+    await selectCustom();
     await page.locator('#prompt').fill('TASKCASE_NEVER');
     await page.locator('#send').click();
     await expect.poll(() => gateway.calls.filter(row=>row.scenario==='NEVER').at(-1)?.outputs.at(-1)?.output,
@@ -281,19 +286,19 @@ async function verify() {
     assert.match(await fs.readFile(path.join(workspace,'cognix-approval-test.txt'),'utf8'),/COGNIX_SAFE_APPROVAL/);
     await idle();
     if (await page.locator('#taskDialog').isVisible()) await page.keyboard.press('Escape');
-    await selectNever();
+    await selectCustom();
     await page.locator('#prompt').fill('TASKCASE_CANCEL');
     await page.locator('#send').click();
     await expect.poll(() => gateway.counts.get('CANCEL'),{timeout:30000}).toBe(1);
     await trigger.click();
     await expect(modes).toHaveCount(0);
-    await expect(menu).toContainText('拒绝额外权限');
+    await expect(menu).toContainText('自定义（config.toml）');
     await screenshot('codex-running-locked');
     await page.keyboard.press('Escape');
     const peerOpening = app.waitForEvent('window');
     await page.evaluate(() => window.cognix.desktop.action({type:'window',chatId:selected().id}));
     const peer = await peerOpening;
-    await expect(peer.locator('#composerApproval')).toHaveAccessibleName(/拒绝额外权限/,{timeout:30000});
+    await expect(peer.locator('#composerApproval')).toHaveAccessibleName(/自定义/,{timeout:30000});
     await peer.locator('#composerApproval').click();
     await expect(peer.locator('#workspaceMenu').getByRole('menuitemradio')).toHaveCount(0);
     await expect(peer.locator('#workspaceMenu')).toContainText('本轮结束后可更改');
@@ -310,7 +315,7 @@ async function verify() {
     await expect(page.locator('#modal .connection-picker select').last()).toHaveValue(gateway.model);
     await page.keyboard.press('Escape');
     await expect(page.locator('#currentHarness')).toHaveText('Codex');
-    await selectNever();
+    await selectCustom();
     await win.dispose();
     win = null;
     await app.close();
@@ -357,7 +362,7 @@ async function verify() {
     await expect(currentTrigger).toHaveAccessibleName(/计划模式/);
     await page.keyboard.press('Control+,');
     await page.locator('#preference-category-agents').click();
-    for (const [harness,mode] of [['codex','never'],['gemini','auto_edit'],['qwen','plan'],['stepcode','confirm']]) {
+    for (const [harness,mode] of [['codex','codex-custom'],['gemini','auto_edit'],['qwen','plan'],['stepcode','confirm']]) {
       const select = page.locator('#pref-approval-'+harness);
       await expect(select).toBeEnabled();
       await select.selectOption(mode);
@@ -387,7 +392,7 @@ async function verify() {
     page.on('pageerror',error => errors.push(error.message));
     await expect(page.locator('#composerApproval')).toHaveAccessibleName(/计划模式/,{timeout:30000});
     assert.deepEqual(await page.evaluate(async () => (await window.cognix.desktop.info()).settings.approvalDefaults),
-      {codex:'never',gemini:'auto_edit',qwen:'plan',stepcode:'confirm'});
+      {codex:'codex-custom',gemini:'auto_edit',qwen:'plan',stepcode:'confirm'});
     assert.deepEqual(errors,[]);
     assert.deepEqual(gateway.errors,[]);
     console.log('PASS: four bundled harnesses, attachments, temporary reopen, keyboard, narrow window, real Codex allow/deny, shared active mode, cancellation, restart, Qwen chat switch and invalidation.');

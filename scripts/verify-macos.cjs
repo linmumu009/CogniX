@@ -6,6 +6,7 @@ const path = require('node:path');
 const os = require('node:os');
 const {promisify} = require('node:util');
 const {execFile,spawn} = require('node:child_process');
+const {once} = require('node:events');
 const {createRequire} = require('node:module');
 const {startProviderFixture} = require('./provider-fixture.cjs');
 const root = path.resolve(__dirname,'..');
@@ -126,7 +127,13 @@ async function verify(file) {
     assert.deepEqual(errors,[]);
     console.log('PASS: DMG mounted and copied, signatures verified, chat and resume, desktop startup and Zsh terminal.');
   } finally {
-    child?.kill();
+    if (child?.pid && child.exitCode === null && child.signalCode === null) {
+      const exited = once(child,'exit');
+      child.kill();
+      const timer = setTimeout(()=>child.kill('SIGKILL'),3000);
+      try {await exited;} finally {clearTimeout(timer);}
+    }
+    child?.stderr.destroy();
     await browser?.close();
     await gateway.close();
     if (mounted) await exec('/usr/bin/hdiutil',['detach',volume],{timeout:30000});
@@ -134,4 +141,7 @@ async function verify(file) {
   }
 }
 
-verify(process.argv[2]).catch(error=>{console.error(error);process.exitCode=1;});
+verify(process.argv[2]).catch(error=>{console.error(error);process.exitCode=1;}).finally(()=>{
+  // A disconnected DevTools session can leave a transport timer active.
+  setTimeout(()=>process.exit(process.exitCode || 0),1500).unref();
+});

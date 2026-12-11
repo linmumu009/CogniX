@@ -1,7 +1,7 @@
 import {createHash} from 'node:crypto';
 import {spawnSync} from 'node:child_process';
 import {createReadStream,createWriteStream,existsSync} from 'node:fs';
-import {cp,mkdir,mkdtemp,readFile,readdir,rename,rm,symlink,writeFile,open} from 'node:fs/promises';
+import {cp,mkdir,mkdtemp,readFile,readdir,realpath,rename,rm,symlink,writeFile,open} from 'node:fs/promises';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {pipeline} from 'node:stream/promises';
@@ -91,6 +91,16 @@ async function signResources(resources) {
   }
 }
 
+async function verifyBundleLinks(app) {
+  const bundle = await realpath(app);
+  for (const item of await readdir(bundle,{recursive:true,withFileTypes:true})) {
+    if (!item.isSymbolicLink()) continue;
+    const link = path.join(item.parentPath,item.name);
+    const target = await realpath(link);
+    if (!target.startsWith(bundle+path.sep)) throw new Error('App bundle links to an external file: '+link);
+  }
+}
+
 async function packageMac(runtime) {
   const appInfo = JSON.parse(await readFile(path.join(root,'package.json'),'utf8'));
   const harnesses = path.join(build,preparedHarnessFolder('darwin'));
@@ -111,9 +121,10 @@ async function packageMac(runtime) {
     await writeFile(path.join(resources,'distribution.json'),JSON.stringify({
       product:'CogniX',version:appInfo.version,electron,platform:'darwin-'+arch,harnesses:bundled,
     },null,2)+'\n');
+    await verifyBundleLinks(app);
     await signResources(resources);
-    run('/usr/bin/codesign',['--force','--deep','--sign','-',app]);
-    run('/usr/bin/codesign',['--verify','--deep','--strict',app]);
+    run('/usr/bin/codesign',['--force','--deep','--verbose=3','--sign','-',app]);
+    run('/usr/bin/codesign',['--verify','--deep','--strict','--verbose=4',app]);
     await symlink('/Applications',path.join(stage,'Applications'));
     const name = 'CogniX-'+appInfo.version+'-macos-'+arch+'.dmg';
     const output = path.join(dist,name);

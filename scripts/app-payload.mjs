@@ -17,7 +17,7 @@ export async function copyAppPayload(root,app,appInfo,{platform=process.platform
     const source = path.join(root,location);
     const installed = JSON.parse(await readFile(path.join(source,'package.json'),'utf8'));
     if (installed.version !== entry.version) throw new Error('Run npm ci before packaging: '+location);
-    await cp(source,path.join(app,location),{recursive:true,filter:file=>{
+    await cp(source,path.join(app,location),{recursive:true,verbatimSymlinks:platform === 'darwin',filter:file=>{
       if (file === source) return true;
       if (path.basename(file) === 'node_modules') return false;
       if (location !== 'node_modules/node-pty') return true;

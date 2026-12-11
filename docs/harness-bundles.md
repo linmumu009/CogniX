@@ -1,12 +1,25 @@
 # 随应用分发 CLI
 
-Windows x64 版优先使用用户通过「智能体管理」安装的 CLI，其次查找安装目录 `resources/harnesses` 中的随包 CLI，最后检查系统里的对应命令。每个受 CogniX 管理的 CLI 的 `distribution.json` 记录实际版本、来源及校验值。在「智能体管理」中可重新检测。
+Windows x64 版优先使用用户通过「智能体管理」安装的 CLI。Codex、Gemini CLI、Qwen Code 和 Step Code 还可以使用安装目录 `resources/harnesses` 中的随包版本，或回退到系统命令。Antigravity 和 ZCode 只使用各自在 CogniX 中独立安装的版本。每个受管 CLI 的 `distribution.json` 记录实际版本、来源及校验值。可在「智能体管理」中重新检测。
+
+## CLI 分类与分发
+
+分类依据是 CogniX 在本机实际启动的 CLI。模型 API、模型权重、登录的账号和通信协议有各自的使用条件。下表列出本版维护的 Windows x64 运行时。已有便携包的实际版本见其 `distribution.json`。
+
+| 本机 CLI | 分类 | 官方源码和许可依据 | CogniX 默认分发 |
+| --- | --- | --- | --- |
+| Codex 0.173.0（`codex.exe`） | 开源 | [Rust CLI](https://github.com/openai/codex/tree/rust-v0.173.0/codex-rs) · [Apache-2.0](https://github.com/openai/codex/blob/rust-v0.173.0/LICENSE) | 随包 |
+| Gemini CLI 0.71.1（`gemini`） | 开源 | [CLI 源码](https://github.com/google-gemini/gemini-cli/tree/v0.71.1/packages/cli) · [Apache-2.0](https://github.com/google-gemini/gemini-cli/blob/v0.71.1/LICENSE) | 随包 |
+| Qwen Code 0.28.6（`qwen`） | 开源 | [CLI 源码](https://github.com/QwenLM/qwen-code/tree/v0.28.6/packages/cli) · [Apache-2.0](https://github.com/QwenLM/qwen-code/blob/v0.28.6/LICENSE) | 随包 |
+| Step Code 0.1.8（`step.exe`） | 开源 | [Step Code 源码](https://github.com/stepfun-ai/Step-Code/tree/main/packages/coding-agent) · [许可说明](https://github.com/stepfun-ai/Step-Code/blob/main/LICENSE-STATUS.md)。第一方代码采用 MIT，保留 Pi 与第三方声明。 | 随包 |
+| ZCode Agent CLI 0.18.0（`zcode.cjs app-server`） | 开源 | [ZCode 4.0.0 的 Agent CLI 源码](https://github.com/zai-org/ZCode/tree/v4.0.0/apps/zcode-cli) · [Apache-2.0](https://github.com/zai-org/ZCode/blob/v4.0.0/LICENSE) · [第三方声明](https://github.com/zai-org/ZCode/blob/v4.0.0/NOTICE.md) | 仅用户主动安装 |
+| Antigravity 1.5.28（`agy.exe acp`） | 闭源 | [官方发行仓库](https://github.com/google-antigravity/antigravity-cli/tree/1.5.28)发布二进制、文档与示例，未提供该运行时的开源许可。[Google 使用条款](https://antigravity.google/terms/) | 仅用户主动安装 |
 
 ## 使用者登录
 
 CogniX 的「桌面设置 → 模型设置」可添加 API 供应商，也可选择内置的 ChatGPT 供应商，为 Codex 登录账号。下文的终端命令适用于希望沿用官方 CLI 个人配置的用户。桌面连接独立保存，操作流程见 [README](../README.md#添加模型供应商)。
 
-在「智能体管理」中可为四个 CLI 单独安装或更新。管理面板显示正在使用的版本和本版 CogniX 验证的官方维护版本。下载地址、版本及固定摘要记录在[维护清单](../desktop/harness-releases.json)。Codex 校验 Windows x64 npm 包的 SHA-512，另外三家校验 SHA-256。安装器在暂存目录中检查版本、启动和所需命令参数，通过后才切换。用户可以重试失败的安装，或恢复上一受管版本；首次覆盖随包或系统 CLI 后可恢复原来源。用户配置、模型凭据及对话存储在独立目录。使用中的 CLI 要等本轮结束后再更新。
+在「智能体管理」中可为六个 CLI 单独安装或更新。管理面板显示正在使用的版本和本版 CogniX 验证的官方维护版本。下载地址、版本及固定摘要记录在[维护清单](../desktop/harness-releases.json)。Codex 校验 Windows x64 npm 包的 SHA-512，其余五项校验 SHA-256。安装器在暂存目录中检查版本、启动和所需命令参数，通过后才切换。用户可以重试失败的安装，或恢复上一受管版本。首次覆盖随包或系统 CLI 后可恢复原来源。用户配置、模型凭据及对话存储在独立目录。使用中的 CLI 要等本轮结束后再更新。
 
 在 `CogniX.exe` 所在目录打开 PowerShell，按使用的 CLI 选一条运行。登录由上游 CLI 完成，随后可返回 CogniX 进行对话。
 
@@ -36,6 +49,8 @@ Codex 和 Step Code 启动各自的 `login` 流程。Gemini CLI 打开交互界�
 
 首次安装后，在该行点击「打开独立 CLI 登录」。Antigravity 的官方运行时把本次登录保存在专用文件中。两者的用户数据保存在 `harnesses/.profiles` 下各自的目录，不复用旧版手动指定的 CLI 和它们的原生会话。CogniX 保留已有的聊天内容。普通聊天支持原生续聊和单次工具审批，Antigravity 也可通过 ACP 发送原图。
 
+要复验智能体设置，可在 Windows x64 运行 `node scripts/verify-agent-settings.cjs "<已有安装的 harnesses 目录>"`。脚本使用临时档案，仅从指定目录复制两个 CLI 的程序文件，不读取独立账号和会话。它先检查全新用户，再验证已有安装、CLI 暂时不可用和重启后恢复偏好。用 `COGNIX_PLAYWRIGHT_ROOT` 指定已安装 Playwright 的项目，用 `COGNIX_REVIEW_EXE` 可对便携版执行同样的检查。
+
 ## 构建 Windows 发行包
 
 在 Windows x64 构建机上安装 Node.js 22+、npm、Rust 工具链和 MSVC。构建机需要能访问 npm、GitHub 以及 StepFun 的官方下载地址。
@@ -45,7 +60,7 @@ npm run bundle:harnesses
 npm run package:win
 ```
 
-要只分发部分 CLI，可以指定 ID。例如 `npm run bundle:harnesses -- --only codex,qwen`。工具按 CLI 更新 `build/harnesses`。已有的其他 CLI 会被保留。打包程序将准备好的目录连同 Node、厂商依赖及许可文件一起复制到安装目录。
+要只准备部分 CLI，可以指定 ID。例如 `npm run bundle:harnesses -- --only codex,qwen`。工具按 CLI 更新 `build/harnesses`。Windows 打包只收录允许随包的四项中已准备的 CLI 及其依赖、启动器、Node 与许可文件。即使缓存中留有 Antigravity、ZCode 或独立账号目录，也不会纳入便携包。
 
 | ID | 默认获取的发行版 | 上游项目与许可证 |
 | --- | --- | --- |

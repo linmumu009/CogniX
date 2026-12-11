@@ -138,6 +138,7 @@ test('installer verifies staging and live startup, preserves the prior version, 
     const rows = await listHarnesses({...paths,env:{...paths.env,PATH:'',COGNIX_HARNESS_DIR:bundled,COGNIX_USER_HARNESS_DIR:user}});
     const recovery = rows.find(row => row.id === 'gemini');
     assert.equal(recovery.source,'上一个受管版本');
+    assert.equal(recovery.cognixInstalled,true);
     assert.equal(recovery.version,'0.68.0');
     await run('update');
     assert.equal(await version(target),'0.71.1');
@@ -158,6 +159,7 @@ test('installer verifies staging and live startup, preserves the prior version, 
     const interruptedRepair = (await listHarnesses({...paths,env:{...paths.env,PATH:'',COGNIX_HARNESS_DIR:bundled,COGNIX_USER_HARNESS_DIR:user}}))
       .find(item => item.id === 'gemini');
     assert.equal(interruptedRepair.source,'重装前的受管版本');
+    assert.equal(interruptedRepair.cognixInstalled,true);
     assert.equal(interruptedRepair.version,'0.71.1');
     assert.equal(interruptedRepair.update.previousVersion,'0.68.0');
     await run('rollback');

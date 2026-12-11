@@ -30,21 +30,30 @@ fn quote(value: &str) -> String {
     out
 }
 
-fn probe_entry(id: &str) -> String {
+fn probe_entry(id: &str, catalog: bool) -> String {
     let program = match discovery::resolve(id) {
         Ok(program) => program,
         Err(reason) => return format!(r#"{{"id":"{id}","available":false,"detail":{}}}"#, quote(&reason)),
     };
-    let status = discovery::readiness(id, &program);
+    // The other three adapters already run a real capability check. When
+    // refreshing the catalog, a stale manifest alone cannot prove these start.
+    let check_version = catalog && matches!(id, "codex" | "stepcode" | "qwen")
+        && !matches!(program.source, "系统 PATH" | "本机 npm");
+    let live_version = if check_version { discovery::version_output(&program, 16) } else { None };
+    let status = if check_version && live_version.is_none() {
+        Err("当前 CLI 无法启动或返回版本，请重新安装后检测。".to_owned())
+    } else { discovery::readiness(id, &program) };
     let available = status.is_ok();
     let detail = status.err().unwrap_or_else(|| program.source.to_owned());
     let mut item = format!(r#"{{"id":"{id}","available":{available},"detail":{}"#, quote(&detail));
     if !available {
         let _ = write!(item, r#","source":{}"#, quote(program.source));
     }
-    if let Some(manifest) = &program.manifest {
+    if let Some(version) = live_version {
+        let _ = write!(item, r#","version":{}"#, quote(&version));
+    } else if let Some(manifest) = &program.manifest {
         let _ = write!(item, r#","versionManifest":{}"#, quote(&manifest.to_string_lossy()));
-    } else if let Some(version) = discovery::version_output(&program) {
+    } else if let Some(version) = (!check_version).then(|| discovery::version_output(&program, 4)).flatten() {
         let _ = write!(item, r#","version":{}"#, quote(&version));
     }
     item.push('}');
@@ -54,7 +63,7 @@ fn probe_entry(id: &str) -> String {
 fn probe() {
     // The separate CLI processes have independent startup times. Keep the
     // desktop deadline bounded by the slowest CLI.
-    let workers = discovery::IDS.map(|id| thread::spawn(move || probe_entry(id)));
+    let workers = discovery::IDS.map(|id| thread::spawn(move || probe_entry(id, true)));
     let items: Vec<_> = workers.into_iter().map(|worker| worker.join().expect("CLI probe worker")).collect();
     println!(r#"{{"harnesses":[{}]}}"#, items.join(","));
 }
@@ -348,12 +357,9 @@ fn main() -> ExitCode {
             Ok(()) => ExitCode::SUCCESS,
             Err(error) => { eprintln!("{error}"); ExitCode::FAILURE }
         },
-        Some("codex-info") if args.next().is_none() => { println!("{}", probe_entry("codex")); Ok(()) }
-        Some("gemini-info") if args.next().is_none() => { println!("{}", probe_entry("gemini")); Ok(()) }
-        Some("qwen-info") if args.next().is_none() => { println!("{}", probe_entry("qwen")); Ok(()) }
-        Some("stepcode-info") if args.next().is_none() => { println!("{}", probe_entry("stepcode")); Ok(()) }
-        Some("antigravity-info") if args.next().is_none() => { println!("{}", probe_entry("antigravity")); Ok(()) }
-        Some("zcode-info") if args.next().is_none() => { println!("{}", probe_entry("zcode")); Ok(()) }
+        Some(command) if command.strip_suffix("-info").is_some_and(|id| discovery::IDS.contains(&id)) && args.next().is_none() => {
+            println!("{}", probe_entry(command.trim_end_matches("-info"), false)); Ok(())
+        }
         Some("verify-cli") => match (args.next(),args.next()) {
             (Some(id),None) => discovery::verify_cli(&id),
             _ => Err("Usage: verify-cli <harness>".into()),

@@ -55,13 +55,19 @@ test('CLI detection reports the selected managed version, then the native PATH f
   const probe = async () => (await listHarnesses(paths)).find(item => item.id === 'codex');
   let item = await probe();
   assert.equal(item.source,'随应用安装');
+  assert.equal(item.cognixInstalled,true);
   assert.equal(item.version,'0.117.0');
   assert.equal(item.versionVerified,true);
+  fs.writeFileSync(path.join(paths.env.COGNIX_HARNESS_DIR,'launchers','codex.cjs'),'process.exit(1)');
+  item = await probe();
+  assert.equal(item.available,false,'stale manifest cannot mark a broken launcher usable');
+  assert.equal(item.cognixInstalled,false);
   paths.env.COGNIX_HARNESS_DIR = '';
   item = await probe();
   assert.equal(item.source,'系统 PATH');
   assert.equal(item.version,process.versions.node);
   assert.equal(item.available,true);
+  assert.equal(item.cognixInstalled,false);
   assert.equal(item.versionVerified,false);
 });
 

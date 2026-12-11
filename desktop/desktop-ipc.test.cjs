@@ -56,6 +56,19 @@ test('malformed service results and accidental secrets never cross the IPC bound
   assert.equal(malformed.error.code,'invalid-response');
 });
 
+test('the harness catalog carries runtime licensing and working CogniX installations independently',async () => {
+  const rows = [
+    {id:'zcode',available:false,openSource:true,cognixInstalled:false},
+    {id:'codex',available:true,openSource:true,cognixInstalled:false,source:'系统 PATH'},
+    {id:'antigravity',available:true,openSource:false,cognixInstalled:true,source:'已安装到 CogniX'},
+  ];
+  assert.deepEqual(await dispatchCore('harness:list',[],()=>rows),{ok:true,value:rows});
+  for (const key of ['openSource','cognixInstalled']) {
+    const response = await dispatchCore('harness:list',[],()=>[{...rows[0],[key]:'true'}]);
+    assert.equal(response.error.code,'invalid-response');
+  }
+});
+
 test('run, temporary and approval events accept legacy optionals and reject unknown or malformed events',() => {
   const end = {type:'done',runId:'turn'};
   const request = {type:'request',runId:'turn',requestId:'review',kind:'approval',title:'Check a file'};

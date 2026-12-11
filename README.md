@@ -24,9 +24,11 @@ Windows x64 便携版需要解压整个目录，然后打开 `CogniX.exe`。同�
 
 切换智能体时会保留已选模型和供应商。如果连接与新 CLI 不兼容，输入框或续聊弹窗会提示重新选模型。切回兼容的 CLI 可继续使用原选择。
 
-在「桌面设置 → 智能体管理 → CLI 默认批准方式」可为每个 CLI 选择受支持的批准模式。默认用于普通聊天从输入框发送，每次发送前可在输入框的批准菜单里覆盖。勾号表示本轮选项，运行中可查看审批请求。
+「桌面设置 → 智能体管理」从上到下分为「CLI 默认批准方式」「开源智能体管理」和「闭源智能体管理」。批准区只列随包或已下载到 CogniX 且可启动的 CLI。仅在系统 PATH 或 npm 中找到的 CLI 不出现在这里。CLI 暂时不可用时，已保存的选择会保留，恢复后继续生效。默认值用于普通聊天，每次发送前可在输入框的批准菜单中覆盖。
 
-Antigravity 和 ZCode 在「桌面设置 → 智能体管理」下载并安装独立的官方 CLI，再点击「打开独立 CLI 登录」。两者使用 CogniX 专用的账号、配置和会话目录。聊天中可沿用 CLI 默认模型，也可输入 CLI 模型 ID。ZCode 使用 `供应商ID/模型ID`，需要思考等级时可追加 `$medium` 等 CLI 支持的值。Windows 路径和版本见[独立安装说明](docs/harness-bundles.md#独立安装-antigravity-与-zcode)。
+按实际运行的 CLI 源码和许可，Codex、Gemini CLI、Qwen Code、Step Code 和 ZCode Agent CLI 归入开源组，Google Antigravity CLI 归入闭源组。模型服务和账号类型不影响分组。[六个运行时的官方源码、许可与分发方式](docs/harness-bundles.md#cli-分类与分发)
+
+Antigravity 和 ZCode 均按需独立安装。CogniX 不随包分发，也不会在启动或检测时下载它们。在对应管理区点击安装，完成后可点「打开独立 CLI 登录」。已安装用户可直接继续使用原有的 CogniX 专用账号、配置和会话目录。聊天中可沿用 CLI 默认模型，也可输入 CLI 模型 ID。ZCode 使用 `供应商ID/模型ID`，需要思考等级时可追加 `$medium` 等 CLI 支持的值。Windows 路径和版本见[独立安装说明](docs/harness-bundles.md#独立安装-antigravity-与-zcode)。
 
 「桌面设置 → 模型设置」统一管理模型供应商。从模型菜单、连接配置或连接修复跳入时，页面会定位相应供应商。点「返回」或按 Esc 回到原入口，保留聊天草稿和模型搜索。如果正在搜索设置，第一次 Esc 会先退出搜索。API 供应商在同一页配置地址、协议和密钥，获取模型后保存，再用「测试此连接」发送一条测试消息。打开模型详情可单击切换图片和 PDF 输入能力。选择「ChatGPT」可查看浏览器授权、凭证保存和模型目录的进度。目录失败时可在账号卡片重试，断开账号后仍可查看原聊天。「账号与连接」可查看当前连接的套餐与额度。
 
@@ -393,7 +395,7 @@ npm run bundle:harnesses
 npm run package:win
 ```
 
-输出位于 `dist/`，包括可执行目录和 ZIP 便携包。应用按用户在 CogniX 中安装的版本、随包版本、系统 PATH 的顺序查找 CLI。默认打包会检查四个官方 CLI 均已准备。传入 `--available` 可制作只包含已准备 CLI 的便携包，`--system-only` 可制作调用本机 CLI 的开发包。发行目录中的 `distribution.json` 记录实际内置的版本。官方来源及离线打包方法见[分发说明](docs/harness-bundles.md)。
+输出位于 `dist/`，包括可执行目录和 ZIP 便携包。Codex、Gemini CLI、Qwen Code 和 Step Code 优先使用用户在 CogniX 中安装的版本，再查找随包版本与系统命令。常规打包要求这四项准备齐全。传入 `--available` 可只收录其中已准备的 CLI，`--system-only` 可制作不内置 CLI 的开发包。Antigravity 和 ZCode 在安装后由 CogniX 从用户专用目录启动。发行目录中的 `distribution.json` 记录实际内置的版本。官方来源及离线打包方法见[分发说明](docs/harness-bundles.md)。
 
 ## 项目结构
 

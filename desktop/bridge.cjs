@@ -133,12 +133,14 @@ async function listHarnesses(paths) {
       const available = item?.available === true;
       const version = await installationVersion(item);
       const source = String(item?.source || (available ? item.detail : '') || '');
-      const row = {id, available, detail: String(item?.detail || ''), source,
+      const cognixInstalled = available && ['随应用安装','已安装到 CogniX','上一个受管版本','重装前的受管版本'].includes(source);
+      const row = {id, available, openSource:updates.releases[id].openSource, cognixInstalled, detail: String(item?.detail || ''), source,
         version,...runtimeCapabilities(id,available,version,paths)};
       return {...row,update:await updates.describeUpdate(row,env)};
     }));
   } catch (error) {
-    return harnesses.map(id => ({id, available: false, detail:error.message, source:'', version:'', versionVerified:false,
+    return harnesses.map(id => ({id, available:false, openSource:updates.releases[id].openSource, cognixInstalled:false,
+      detail:error.message, source:'', version:'', versionVerified:false,
       update:{state:'missing',targetVersion:updates.releases[id].version,canRollback:false,previousVersion:''}}));
   }
 }

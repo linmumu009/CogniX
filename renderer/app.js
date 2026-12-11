@@ -816,6 +816,45 @@ function refreshAgentSettings() {
   if (focused) (document.getElementById(focused.id) || $('settings-section-agents-title')).focus();
 }
 function renderAgentManager(body) {
+  const groups = new Map();
+  for (const [openSource, key, zh, en, hint, english] of [
+    [true,'open','开源智能体管理','Open-source agent management','按 CLI 运行时的源码和许可分类。模型与账号可在「模型设置」中配置。',
+      'Grouped by the CLI runtime’s source and license. Configure models and accounts in Model settings.'],
+    [false,'closed','闭源智能体管理','Closed-source agent management','闭源 CLI 不随应用提供。选择安装后，可在 CogniX 中使用独立账号和会话目录。',
+      'Closed-source CLIs are optional downloads. Install one to use it with a separate account and session directory in CogniX.'],
+  ]) {
+    const section = element('section','agent-management-group');
+    const title = element('h4','',uiText(zh,en));
+    title.id = 'preference-'+key+'-agents-heading';title.tabIndex = -1;
+    section.setAttribute('aria-labelledby',title.id);
+    section.append(title,element('p','preference-scope',uiText(hint,english)));
+    body.append(section);groups.set(openSource,section);
+  }
+  for (const p of providers) {
+    const detected = availability.get(p.id);
+    const section = groups.get(detected?.openSource);
+    if (!section) continue;
+    const r = element('div','manager-row'),row=providerRow(p);r.dataset.harness=p.id;r.append(row);
+    if (p.id !== 'codex' && api?.openHarnessLogin && detected.available) {
+      const launch=button(p.managedOnly ? uiText('打开独立 CLI 登录','Sign in to managed CLI') : uiText('打开官方 CLI'),'login-btn',async () => {
+        launch.disabled=true;
+        let message='已请求打开官方 CLI，请在新窗口中完成登录。';
+        const chat = selected();
+        try {await api.openHarnessLogin(p.id, p.id === 'gemini' && chat ? {cwd:chat.cwd,projectId:chat.projectId} : undefined);}
+        catch(e) {message=e.message || '无法打开官方 CLI。';}
+        let feedback=r.querySelector('.login-feedback');
+        if (!feedback) {feedback=element('p','provider-detail login-feedback');feedback.setAttribute('role','status');r.append(feedback);}
+        feedback.textContent=message;launch.disabled=false;
+      });
+      row.append(launch);
+    }
+    if (p.managedOnly) r.append(element('p','provider-detail',uiText('官方 CLI 由 CogniX 独立安装，登录和会话存放在独立目录。',
+      'CogniX manages its own official CLI, sign-in, and session data.')));
+    window.CognixHarnessUpdates?.append(r,p,detected,async () => {
+      await detect(); if ($('modal').open) refreshAgentSettings();
+    });
+    const info = statusInfo(p).detail;if (info) r.append(element('p','provider-detail',info));section.append(r);
+  }
   const setup = button(uiText('配置聊天连接','Set up a chat connection'),'dialog-btn',() => {
     CognixFirstConnection.open(undefined,{back:() => CognixPreferences.open(setup.id,{page:'agents'})});
   });
@@ -833,30 +872,6 @@ function renderAgentManager(body) {
       const {harness,providerId,id:chatId}=selected();
       CognixAccountUsage.open({harness,providerId,chatId},{back:showManager});
     }));
-  }
-  body.append(element('p','modal-note',uiText('CogniX 可使用随应用提供的 CLI 或系统已安装的 CLI。模型供应商和账号可在「模型设置」中配置。',
-    'CogniX can use bundled or locally installed CLIs. Configure model providers and accounts in Model settings.')));
-  for (const p of providers) {
-    const r = element('div','manager-row'),row=providerRow(p);r.dataset.harness=p.id;r.append(row);
-    if (p.id !== 'codex' && api?.openHarnessLogin && statusInfo(p).ok) {
-      const launch=button(p.managedOnly ? uiText('打开独立 CLI 登录','Sign in to managed CLI') : uiText('打开官方 CLI'),'login-btn',async () => {
-        launch.disabled=true;
-        let message='已请求打开官方 CLI，请在新窗口中完成登录。';
-        const chat = selected();
-        try {await api.openHarnessLogin(p.id, p.id === 'gemini' && chat ? {cwd:chat.cwd,projectId:chat.projectId} : undefined);}
-        catch(e) {message=e.message || '无法打开官方 CLI。';}
-        let feedback=r.querySelector('.login-feedback');
-        if (!feedback) {feedback=element('p','provider-detail login-feedback');feedback.setAttribute('role','status');r.append(feedback);}
-        feedback.textContent=message;launch.disabled=false;
-      });
-      row.append(launch);
-    }
-    if (p.managedOnly) r.append(element('p','provider-detail',uiText('官方 CLI 由 CogniX 独立安装，登录和会话存放在独立目录。',
-      'CogniX manages its own official CLI, sign-in, and session data.')));
-    window.CognixHarnessUpdates?.append(r,p,availability.get(p.id),async () => {
-      await detect(); if ($('modal').open) refreshAgentSettings();
-    });
-    const info = statusInfo(p).detail;if (info) r.append(element('p','provider-detail',info));body.append(r);
   }
   const actions = element('div','dialog-actions');
   const retry = button(uiText('重新检测'),'dialog-btn',async () => {

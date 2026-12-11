@@ -6,10 +6,11 @@ import { cp, mkdir, mkdtemp, readFile, readdir, rename, rm, stat, writeFile } fr
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
+import {bundledHarnessIds} from './harness-bundle.mjs';
 
 const { values } = parseArgs({ options: { only: { type: 'string' }, input: { type: 'string' }, help: { type: 'boolean' } } });
 if (values.help) {
-  console.log('node scripts/bundle-harnesses.mjs [--only codex,gemini,qwen,stepcode] [--input local-build.json]');
+  console.log('node scripts/bundle-harnesses.mjs [--only ' + bundledHarnessIds.join(',') + '] [--input local-build.json]');
   process.exit(0);
 }
 const packages = {
@@ -20,9 +21,9 @@ const packages = {
 const stepVersion = '0.1.8';
 const stepUrl = 'https://static-openapi.stepfun.com/stepcode/0.1.8/step-0.1.8-windows-x64.zip';
 const stepHash = 'f739aad2bf69d183348c8a3696872437e3b4003ffdcbdc5bec34bb09798b512b';
-const ids = (values.only ?? 'codex,gemini,qwen,stepcode').split(',');
+const ids = values.only === undefined ? bundledHarnessIds : values.only.split(',');
 if (process.platform !== 'win32' || process.arch !== 'x64') throw new Error('Build the harness pack on Windows x64.');
-if (ids.some(id => !Object.hasOwn(packages, id) && id !== 'stepcode')) throw new Error('Unknown harness ID.');
+if (ids.some(id => !bundledHarnessIds.includes(id))) throw new Error('CLI is not eligible for bundling.');
 const local = values.input ? JSON.parse(await readFile(values.input, 'utf8')) : {};
 const build = fileURLToPath(new URL('../build/', import.meta.url));
 const output = path.join(build, 'harnesses');

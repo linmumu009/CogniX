@@ -47,7 +47,9 @@
     ['shell','#pref-windowsIntegration','Windows 入口','Windows integration','开始菜单 右键 start menu','system'],
     ['account','#preferencesUsage','账号、套餐与额度','Account, plan and limits','用量 配额 subscription usage quota'],
     ['providers','.connection-form input[type=password]','API 密钥','API key','凭证 鉴权 token credentials password'],
-    ['agents','#preference-approval-heading','CLI 默认批准方式','CLI approval defaults','按需批准 自动批准 审批 permission approval Codex Gemini Qwen Step'],
+    ['agents','#preference-approval-heading','CLI 默认批准方式','CLI approval defaults','按需批准 自动批准 审批 permission approval Codex Gemini Qwen Step Antigravity ZCode'],
+    ['agents','#preference-open-agents-heading','开源智能体管理','Open-source agent management','安装 下载 CLI install download'],
+    ['agents','#preference-closed-agents-heading','闭源智能体管理','Closed-source agent management','安装 下载 CLI install download'],
     ['agents','[data-operation=rollback]','CLI 版本回退','Roll back CLI version','恢复 降级 原版本 restore rollback downgrade'],
     ['data','#privacy-historyEnabled','保存聊天历史','Save chat history','隐私 临时聊天 privacy temporary chat'],
     ['data','#privacy-memoryEnabled','允许选用已保存的记忆','Use saved memories','隐私 个人记忆 项目记忆 privacy memory'],
@@ -566,9 +568,11 @@
       approvalHeading.tabIndex = -1;
       approvalDefaults.setAttribute('aria-labelledby',approvalHeading.id);
       const approvalHint = translate(element('p','preference-scope'),
-        '用于普通聊天从输入框发送，可在每次发送前覆盖。',
-        'Applies to sends from the chat composer. Override it for an individual turn from the composer.');
-      approvalDefaults.append(approvalHeading,approvalHint);
+        '仅显示随包或已下载到 CogniX 且可用的 CLI。普通聊天发送前可单独更改批准方式。',
+        'Only working CLIs bundled with or downloaded to CogniX appear here. You can override the default before sending a message.');
+      const approvalList = element('div');
+      const emptyApprovals = element('p','preference-scope');
+      approvalDefaults.append(approvalHeading,approvalHint,approvalList,emptyApprovals);
       agents.querySelector('.settings-page-body').before(approvalDefaults);
       const approvalUpdates = [];
       for (const agent of providers) {
@@ -581,11 +585,12 @@
         hint.id = select.id+'-detail';
         select.setAttribute('aria-describedby',hint.id);
         select.onchange = () => saveSetting({approvalDefaults:{[agent.id]:select.value}});
-        row.append(label,select,hint);approvalDefaults.append(row);
+        row.append(label,select,hint);
         let previousChoices;
         approvalUpdates.push(() => {
           const installed = availability.get(agent.id);
-          const modes = installed?.approval?.modes.text || [];
+          if (!installed?.cognixInstalled) return;
+          const modes = installed.approval?.modes.text || [];
           const saved = current.approvalDefaults?.[agent.id] || '';
           const unavailable = saved && !modes.includes(saved);
           const choices = [['',t('沿用通道默认','Use channel default')],...modes.map(mode => [mode,CognixApproval.modeLabel(mode,agent.id)])];
@@ -601,12 +606,22 @@
           hint.textContent = unavailable ? t('当前通道无法使用此模式，可恢复默认或重新检测 CLI。',
             'This mode is unavailable. Restore the default or detect the CLI again.') :
             saved ? CognixApproval.modeDetail(saved,agent.id) : modes.length ? '' :
-            installed || detectionError ? t('当前 CLI 未提供可选批准方式。','No approval modes are available for this CLI.') :
-            t('正在检测 CLI…','Detecting CLI…');
+            t('当前 CLI 未提供可选批准方式。','No approval modes are available for this CLI.');
           hint.hidden = !hint.textContent;
+          return row;
         });
       }
-      const updateApprovals = () => {for (const update of approvalUpdates) update();};
+      const updateApprovals = () => {
+        const rows = approvalUpdates.map(update => update()).filter(Boolean);
+        for (const old of [...approvalList.children]) if (!rows.includes(old)) old.remove();
+        rows.forEach((row,i) => {
+          if (approvalList.children[i] !== row) approvalList.insertBefore(row,approvalList.children[i] || null);
+        });
+        emptyApprovals.hidden = rows.length > 0;
+        emptyApprovals.textContent = detectionError || (availability.size ?
+          t('暂无可用的随包或已下载 CLI。安装后即可在此设置。','No bundled or downloaded CLI is available. Install one to set its default here.') :
+          t('正在检测 CLI…','Detecting CLI…'));
+      };
       approvalDefaults.addEventListener('cognix:harness-catalog',updateApprovals);
       updates.push(updateApprovals);
       if (api?.providers) group('providers',(slot,providerId) => renderProviderSettings(slot,{

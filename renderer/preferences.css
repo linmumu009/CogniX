@@ -114,8 +114,8 @@
 }
 .preference-typography {margin-block:14px 6px}
 .preference-typography h4 {margin:0;font-size:1rem;font-weight:650}
-.preference-approval-defaults {margin:12px 0 20px}
-.preference-approval-defaults h4 {margin:0 0 4px;font-size:1rem;font-weight:650}
+.preference-approval-defaults, .agent-management-group {margin:12px 0 20px}
+.preference-approval-defaults h4, .agent-management-group h4 {margin:0 0 4px;font-size:1rem;font-weight:650}
 .preference-approval-defaults .preference-row .preference-scope {grid-column:2;margin:-6px 0 0}
 .preference-font-feedback {display:flex;align-items:center;gap:8px;margin-block:4px;color:var(--muted);font-size:var(--type-caption)}
 .preference-font-feedback > span {min-width:0;overflow-wrap:anywhere}

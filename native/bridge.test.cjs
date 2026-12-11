@@ -119,7 +119,7 @@ test('a per-ID user install overrides the packaged CLI and reuses the packaged N
   const user = path.join(launch.cwd, 'user-library');
   const entry = path.join(user, 'codex');
   fs.mkdirSync(entry, {recursive:true});
-  fs.writeFileSync(path.join(entry, 'launch.cjs'), 'console.log(JSON.stringify({from:"user"}))');
+  fs.writeFileSync(path.join(entry, 'launch.cjs'), 'console.log(process.argv.includes("--version") ? "codex-cli 0.117.0" : JSON.stringify({from:"user"}))');
   launch.env.COGNIX_USER_HARNESS_DIR = user;
   launch.env.PATH = ''; // Only the managed runtimes are available.
   function run() {
@@ -132,7 +132,7 @@ test('a per-ID user install overrides the packaged CLI and reuses the packaged N
   const probe = spawnSync(bridge, ['probe'], {...launch, encoding:'utf8', timeout:10000});
   assert.equal(probe.status, 0, probe.stdout);
   const installed = JSON.parse(probe.stdout).harnesses.find(item => item.id === 'codex');
-  assert.deepEqual(installed, {id:'codex', available:true, detail:'已安装到 CogniX'});
+  assert.deepEqual(installed, {id:'codex', available:true, detail:'已安装到 CogniX',version:'0.117.0'});
   assert.equal(run(), 'user');
   fs.unlinkSync(path.join(entry, 'launch.cjs'));
   assert.equal(run(), 'package');
@@ -151,12 +151,25 @@ test('Antigravity and ZCode use only the managed executable and their own creden
     GEMINI_HOME:otherHome,AGY_CLI_FORCE_FILE_TOKEN_STORAGE:'0',ZCODE_DATA_BASE_DIR:otherHome,
     ZCODE_PERSONAL_PROVIDER_CONFIG_FILE:path.join(otherHome,'existing-config.json')});
   for (const id of ['antigravity','zcode']) {
+    // Simulate someone copying an opt-in distribution next to an older app.
+    const stale = path.join(launch.env.COGNIX_HARNESS_DIR,id);
+    fs.mkdirSync(stale);
+    fs.writeFileSync(path.join(stale,'distribution.json'),JSON.stringify({id,version:'0.0.1'}));
+    if (id === 'antigravity') fs.copyFileSync(process.execPath,path.join(stale,'antigravity.exe'));
+    else {
+      for (const file of ['resources/glm/zcode.cjs','resources/config/provider/zcode-builtin.json']) {
+        fs.mkdirSync(path.dirname(path.join(stale,file)),{recursive:true});
+        fs.writeFileSync(path.join(stale,file),'{}');
+      }
+    }
+    const home = path.join(user,'.profiles',id);
     const absent = spawnSync(bridge,[id+'-info'],{...launch,encoding:'utf8',timeout:10000});
     assert.equal(absent.status,0,absent.stderr);
     const item = JSON.parse(absent.stdout);
     assert.equal(item.available,false);
     assert.match(item.detail,/CogniX 专用 CLI/);
     assert.equal(item.source,undefined);
+    assert.equal(fs.existsSync(home),false,'probe must not create an opt-in profile for a fresh user');
     const candidate = path.join(user,id);
     fs.mkdirSync(candidate,{recursive:true});
     fs.writeFileSync(path.join(candidate,'distribution.json'),JSON.stringify({id,version:'0.0.1'}));
@@ -176,9 +189,11 @@ test('Antigravity and ZCode use only the managed executable and their own creden
       fs.writeFileSync(path.join(launch.cwd,'acp'),code);
     }
     const protocol = id === 'zcode' ? 'zcode-app-server' : 'antigravity-acp';
+    fs.mkdirSync(home,{recursive:true});
+    fs.writeFileSync(path.join(home,'account-and-session-sentinel'),'prior profile');
     const turn = spawnSync(bridge,[protocol],{...launch,encoding:'utf8',timeout:10000});
     assert.equal(turn.status,0,turn.stderr);
-    const home = path.join(user,'.profiles',id);
+    assert.equal(fs.readFileSync(path.join(home,'account-and-session-sentinel'),'utf8'),'prior profile');
     const runtime = id === 'zcode' ? {ZCODE_DATA_BASE_DIR:home,ZCODE_BUILTIN_PROVIDER_CONFIG_FILE:provider} :
       {AGY_CLI_FORCE_FILE_TOKEN_STORAGE:'1',AGY_CLI_DISABLE_AUTO_UPDATE:'true'};
     const actual = JSON.parse(turn.stdout);

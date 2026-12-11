@@ -6,6 +6,7 @@ import path from 'node:path';
 import { pipeline } from 'node:stream/promises';
 import { fileURLToPath } from 'node:url';
 import { createRequire } from 'node:module';
+import {bundledHarnessIds, preparedHarnesses, copyPreparedHarnesses} from './harness-bundle.mjs';
 
 // Digest shown alongside the official v45.6.0 release asset on GitHub.
 const electronVersion = '45.6.0';
@@ -82,21 +83,7 @@ async function packageApp(runtime, systemOnly, allowPartial) {
   const appInfo = JSON.parse(await readFile(path.join(root, 'package.json'), 'utf8'));
   const sourceHarnesses = path.join(build, 'harnesses');
   if (!systemOnly && !existsSync(sourceHarnesses)) throw new Error('Prepare the CLI distributions with npm run bundle:harnesses first.');
-  const expectedIds = ['codex', 'gemini', 'qwen', 'stepcode'];
-  const bundled = [];
-  if (!systemOnly) {
-    for (const id of expectedIds) {
-      const metadata = path.join(sourceHarnesses, id, 'distribution.json');
-      if (existsSync(metadata)) {
-        const item = JSON.parse(await readFile(metadata, 'utf8'));
-        if (item.id !== id || !item.version) throw new Error('Invalid distribution metadata for ' + id);
-        bundled.push(item);
-      } else if (!allowPartial) {
-        throw new Error('Missing bundled CLI: ' + id + '. Run npm run bundle:harnesses or select --available explicitly.');
-      }
-    }
-    if (!bundled.length) throw new Error('No prepared CLI distributions found.');
-  }
+  const bundled = systemOnly ? [] : await preparedHarnesses(sourceHarnesses,allowPartial);
   await mkdir(dist, { recursive: true });
   const staging = await mkdtemp(path.join(dist, '.staging-'));
   const resources = path.join(staging, 'resources');
@@ -143,7 +130,7 @@ async function packageApp(runtime, systemOnly, allowPartial) {
   await mkdir(path.join(resources, 'bin'));
   await cp(path.join(root, 'native', 'target', 'release', 'cognix-bridge.exe'), path.join(resources, 'bin', 'cognix-bridge.exe'));
   const packagedHarnesses = path.join(resources, 'harnesses');
-  if (!systemOnly) await cp(sourceHarnesses, packagedHarnesses, { recursive: true });
+  if (!systemOnly) await copyPreparedHarnesses(sourceHarnesses,packagedHarnesses,bundled);
   await mkdir(packagedHarnesses, { recursive: true });
   await cp(path.join(root, 'scripts', 'harness-login.ps1'), path.join(packagedHarnesses, 'login.ps1'));
   await cp(path.join(root, 'scripts', 'provision-harness.ps1'), path.join(packagedHarnesses, 'provision-harness.ps1'));
@@ -157,7 +144,7 @@ async function packageApp(runtime, systemOnly, allowPartial) {
   const exe = path.join(staging,'CogniX.exe');
   await writeCogniXExecutable(exe,exe,await readFile(brandIcon()));
   if (existsSync(path.join(staging, 'electron_wer.dll'))) await rename(path.join(staging, 'electron_wer.dll'), path.join(staging, 'CogniX_wer.dll'));
-  const release = `CogniX-${appInfo.version}-win-x64${systemOnly ? '-local' : bundled.length < expectedIds.length ? '-partial' : ''}`;
+  const release = `CogniX-${appInfo.version}-win-x64${systemOnly ? '-local' : bundled.length < bundledHarnessIds.length ? '-partial' : ''}`;
   let destination = path.join(dist, release);
   for (let n = 2; existsSync(destination); n++) destination = path.join(dist, release + '-' + n);
   await rename(staging, destination);

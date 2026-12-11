@@ -154,6 +154,9 @@ fn managed_program(id: &str) -> Option<Program> {
             return Some(program);
         }
     }
+    // These profiles are opt-in. Ignore stale binaries next to the application
+    // as well as system installs, while still allowing a managed recovery slot.
+    if private_runtime(id) { return None; }
     library_entry(packaged.as_deref()?, id, id, None, "随应用安装")
 }
 
@@ -271,8 +274,8 @@ fn check_output(program: &Program, option: &str, timeout: Duration, stderr: bool
     Ok(String::from_utf8_lossy(&bytes).into_owned())
 }
 
-pub fn version_output(program: &Program) -> Option<String> {
-    let output = check_output(program, "--version", Duration::from_secs(4), false).ok()?;
+pub fn version_output(program: &Program, seconds: u64) -> Option<String> {
+    let output = check_output(program, "--version", Duration::from_secs(seconds), false).ok()?;
     let version = output.lines().map(str::trim).find(|line| {
         let Some(word) = line.split_whitespace().last() else { return false };
         let value = word.strip_prefix('v').unwrap_or(word);
@@ -288,7 +291,7 @@ pub fn verify_cli(id: &str) -> Result<(), String> {
     crate::windows_job::bind_turn().map_err(|e| e.to_string())?;
     let program = resolve(id)?;
     readiness(id,&program)?;
-    let version = version_output(&program).ok_or("无法从实际 CLI 获取版本")?;
+    let version = version_output(&program, 4).ok_or("无法从实际 CLI 获取版本")?;
     let location = program.manifest.as_ref().unwrap_or(&program.bin);
     let origin = match program.source {
         "随应用安装" => "bundle",

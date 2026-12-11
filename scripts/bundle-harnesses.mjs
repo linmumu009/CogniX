@@ -160,7 +160,7 @@ async function buildOne(id) {
     const node = bundle.native ? undefined : await nodeRuntime();
     const exe = node ?? bundle.entry;
     const args = node ? [bundle.entry] : [];
-    const isolatedEnv = {...process.env,PATH:[output,...(mac ? ['/usr/bin','/bin'] :
+    const isolatedEnv = {...process.env,PATH:[output,...(mac ? ['/usr/bin','/bin','/usr/sbin','/sbin'] :
       [path.join(process.env.SystemRoot,'System32')])].join(path.delimiter)};
     const version = run(exe, [...args, '--version'], { env: isolatedEnv, cwd: tmp, timeout: 45000 }).trim();
     if (!version.includes(bundle.version)) throw new Error('Unexpected version: ' + version);

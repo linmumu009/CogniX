@@ -26,7 +26,7 @@ function bridgePaths(root, packaged, resources, userData) {
   const bundled = packaged ? path.join(resources,'harnesses') :
     path.join(root,'build',mac ? 'harnesses-darwin-'+process.arch : 'harnesses');
   const search = mac ? {PATH:[bundled,...(process.env.PATH || '').split(path.delimiter).filter(path.isAbsolute),
-    '/opt/homebrew/bin','/usr/local/bin','/opt/local/bin','/usr/bin','/bin'].join(path.delimiter)} : {};
+    '/opt/homebrew/bin','/usr/local/bin','/opt/local/bin','/usr/bin','/bin','/usr/sbin','/sbin'].join(path.delimiter)} : {};
   return {
     executable: candidates.find(file => fs.existsSync(file)),
     imageDirectory: path.join(userData, 'turn-images'),

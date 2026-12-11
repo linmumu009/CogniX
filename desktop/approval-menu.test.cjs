@@ -8,7 +8,8 @@ const vm = require('node:vm');
 const {modes} = require('./approval-modes.cjs');
 
 const source = readFileSync(path.join(__dirname,'../renderer/approval.js'),'utf8');
-const channel = '沿用当前通道', auto = '自动批准常规操作', confirm = '工具确认';
+const channel = '使用 CLI 默认', auto = '自动批准', confirm = '请求批准';
+const temporaryConfirm = '拒绝权限请求';
 
 function fixture(approvalDefaults = {}) {
   const nodes = new Map();
@@ -56,7 +57,7 @@ test('the composer checks each CLI’s configured default on its sole native mod
       const label = ui.approval.modeLabel(mode,harness), rows = ui.open();
       const labels = rows.map(row => row.label);
       assert.deepEqual(selected(rows),[label],harness+' '+mode);
-      assert.equal(labels.filter(value => value.includes(label)).length,1,harness+' '+label);
+      assert.equal(labels.filter(value => value === label).length,1,harness+' '+label);
       assert.ok(labels.every(value => !value.includes('桌面默认')));
       assert.equal(ui.approval.composerMode(ui.chat,[]).mode,mode);
     }
@@ -130,8 +131,8 @@ test('a temporary Step chat ignores desktop defaults and clears its own selectio
   const rows = ui.openTemporary(session);
   assert.deepEqual(selected(rows),[channel]);
   assert.ok(!rows.some(row => row.label.includes(auto)));
-  choose(rows,confirm);
-  assert.deepEqual(selected(ui.openTemporary(session)),[confirm]);
+  choose(rows,temporaryConfirm);
+  assert.deepEqual(selected(ui.openTemporary(session)),[temporaryConfirm]);
   assert.equal(ui.approval.temporaryMode(session).mode,'confirm');
   assert.deepEqual(selected(ui.open()),[auto]);
   ui.approval.clearTemporary();

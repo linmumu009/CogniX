@@ -76,7 +76,7 @@ async function verify() {
     await screenshot(`${action}-installed`);
     await page.locator('#closeModal').click();
     await expect(modal()).toBeHidden();
-    await expect(approval()).toHaveAccessibleName(/按需批准/,wait);
+    await expect(approval()).toHaveAccessibleName(/请求批准/,wait);
   }
   async function send(scenario) {
     const prompt = 'TASKCASE_'+scenario;

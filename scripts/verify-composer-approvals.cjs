@@ -133,7 +133,7 @@ export default function (pi) {
     const win = await app.browserWindow(page);
     try {await win.evaluate(window=>window.setContentSize(1080,740));}
     finally {await win.dispose();}
-    await expect(page.locator('#composerApproval')).toHaveAccessibleName(/按需批准/,wait);
+    await expect(page.locator('#composerApproval')).toHaveAccessibleName(/请求批准/,wait);
     if (upgraded) {
       const trigger = page.locator('#composerApproval');
       const menu = page.locator('#workspaceMenu');
@@ -151,7 +151,7 @@ export default function (pi) {
       await trigger.click();
       await expect(menu.getByRole('menuitemradio')).toHaveCount(3);
       await capture('00-upgraded-codex-menu');
-      await menu.getByRole('menuitemradio',{name:'按需批准'}).click();
+      await menu.getByRole('menuitemradio',{name:'请求批准'}).click();
     }
     if (recorded) await page.evaluate(() => {
       window.recordedTurn = [];
@@ -399,8 +399,8 @@ export default function (pi) {
     if (upgraded) {
       const trigger = page.locator('#composerApproval');
       await trigger.click();
-      await page.locator('#workspaceMenu').getByRole('menuitemradio',{name:'No approval requests'}).click();
-      await expect(trigger).toHaveAccessibleName(/No approval requests/);
+      await page.locator('#workspaceMenu').getByRole('menuitemradio',{name:'Deny extra permissions'}).click();
+      await expect(trigger).toHaveAccessibleName(/Deny extra permissions/);
       await send('TASKCASE_NEVER');
       await proof('NEVER',/approval policy|never|reject/i);
       await expect(panel(page)).toBeHidden(wait);

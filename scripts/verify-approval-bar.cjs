@@ -73,8 +73,8 @@ async function verify() {
     const menu = page.locator('#workspaceMenu');
     const modes = menu.getByRole('menuitemradio');
     for (const [agent,policy] of [
-      ['Codex','按需批准'],['Gemini CLI','CLI 配置'],
-      ['Qwen Code','CLI 配置'],['Step Code','扩展确认'],
+      ['Codex','请求批准'],['Gemini CLI','CLI 默认'],
+      ['Qwen Code','CLI 默认'],['Step Code','扩展确认'],
     ]) {
       await page.locator('#pickHarness').click();
       await modal.locator('.provider-row').filter({hasText:agent}).click();
@@ -83,6 +83,8 @@ async function verify() {
       await expect(menu).toBeVisible();
       await expect(modal).toBeHidden();
       await expect(menu).toHaveAttribute('data-placement','above');
+      await expect(menu.locator('.surface-menu-heading')).toHaveText('如何批准操作？');
+      await expect(menu.locator('.surface-menu-note')).toHaveText('更改仅对下次发送生效。');
       await expect(modes).toHaveCount({'Codex':3,'Gemini CLI':3,'Qwen Code':5,'Step Code':3}[agent]);
       await expect(modes.first()).toHaveAttribute('aria-checked','true');
       await expect(modes.first()).toBeFocused();
@@ -110,10 +112,10 @@ async function verify() {
     await page.locator('#pref-approval-stepcode').selectOption('step-auto');
     await expect(page.locator('.settings-feedback')).toHaveText('桌面设置已保存。');
     await page.locator('#closeModal').click();
-    await expect(trigger).toHaveAccessibleName('操作批准 · Step Code · 自动批准常规操作');
+    await expect(trigger).toHaveAccessibleName('操作批准 · Step Code · 自动批准');
     await trigger.press('Enter');
-    const stepAuto = menu.getByRole('menuitemradio',{name:'自动批准常规操作',exact:true});
-    await expect(menu.getByRole('menuitemradio',{name:/自动批准常规操作/})).toHaveCount(1);
+    const stepAuto = menu.getByRole('menuitemradio',{name:'自动批准',exact:true});
+    await expect(menu.getByRole('menuitemradio',{name:/自动批准/})).toHaveCount(1);
     await expect(modes).toHaveCount(3);
     await expect(menu.getByRole('menuitemradio',{checked:true})).toHaveCount(1);
     await expect(stepAuto).toHaveAttribute('aria-checked','true');
@@ -125,9 +127,9 @@ async function verify() {
     // Only original media, not text excerpts, takes the ACP permission path.
     await page.locator('#pdfInput').setInputFiles({name:'original.pdf',mimeType:'application/pdf',
       buffer:Buffer.from(require('./attachment-fixtures.cjs').blankPdf(),'base64')});
-    await expect(trigger).toHaveAccessibleName(/不追加授权/);
+    await expect(trigger).toHaveAccessibleName(/拒绝额外授权/);
     await trigger.click();
-    await expect(menu.locator('.surface-menu-note')).toContainText('取消额外的授权请求');
+    await expect(menu.locator('.surface-menu-note')).toContainText('额外的授权请求会被取消');
     await expect(modes.filter({hasText:'自动批准编辑'})).toBeVisible();
     await screenshot('gemini-attachment-options');
     await menu.getByRole('menuitemradio',{name:'自动批准编辑'}).click();
@@ -137,7 +139,7 @@ async function verify() {
     await expect(menu.getByRole('menuitemradio',{name:'自动批准编辑'})).toHaveAttribute('aria-checked','true');
     await page.keyboard.press('Escape');
     await page.getByRole('button',{name:'移除 original.pdf'}).click();
-    await expect(trigger).toHaveAccessibleName(/CLI 配置/);
+    await expect(trigger).toHaveAccessibleName(/CLI 默认/);
     await page.locator('#pdfInput').setInputFiles({name:'original.pdf',mimeType:'application/pdf',
       buffer:Buffer.from(require('./attachment-fixtures.cjs').blankPdf(),'base64')});
     await page.keyboard.press('Escape');
@@ -145,7 +147,7 @@ async function verify() {
     await win.evaluate(w => w.setMinimumSize(300,300));
     await resize(385,560);
     await expect(trigger).toBeVisible();
-    await expect(trigger).toHaveAccessibleName(/不追加授权/);
+    await expect(trigger).toHaveAccessibleName(/拒绝额外授权/);
     await expect(page.locator('#pickHarness')).toBeVisible();
     await expect(page.locator('#pickModel')).toBeVisible();
     await page.locator('#prompt').focus();
@@ -190,24 +192,24 @@ async function verify() {
     await expect(temporary).toHaveAccessibleName(/临时会话/);
     await temporary.press('Enter');
     await expect(page.locator('#temporaryDialog #workspaceMenu')).toBeVisible();
-    await expect(menu.getByRole('menuitemradio',{name:'工具确认'})).toBeVisible();
+    await expect(menu.getByRole('menuitemradio',{name:'拒绝权限请求'})).toBeVisible();
     await screenshot('temporary-step');
-    await menu.getByRole('menuitemradio',{name:'工具确认'}).click();
-    await expect(temporary).toHaveAccessibleName(/工具确认/);
+    await menu.getByRole('menuitemradio',{name:'拒绝权限请求'}).click();
+    await expect(temporary).toHaveAccessibleName(/拒绝权限请求/);
     await page.locator('#endTemporary').click();
     await page.locator('#newTemporaryChat').click();
     await page.locator('#temporaryHarness').selectOption('stepcode');
     await page.locator('#temporaryProvider').selectOption('approval-qwen');
     await expect(temporary).toHaveAccessibleName(/临时会话/);
     await temporary.click();
-    await menu.getByRole('menuitemradio',{name:'工具确认'}).click();
-    await expect(temporary).toHaveAccessibleName(/工具确认/);
+    await menu.getByRole('menuitemradio',{name:'拒绝权限请求'}).click();
+    await expect(temporary).toHaveAccessibleName(/拒绝权限请求/);
     await page.locator('#temporaryPrompt').fill('Verify the reopened temporary session.');
     await page.locator('#temporarySend').click();
     await expect(page.locator('#temporaryStatus')).toContainText('回复已完成',{timeout:45000});
     await page.locator('#endTemporary').click();
     await page.getByRole('button',{name:'移除 original.pdf'}).click();
-    await expect(trigger).toHaveAccessibleName(/CLI 配置/);
+    await expect(trigger).toHaveAccessibleName(/CLI 默认/);
     await page.locator('#pickHarness').click();
     await modal.locator('.provider-row').filter({hasText:'Codex'}).click();
     await page.evaluate(() => refreshProviderConnections());
@@ -249,13 +251,13 @@ async function verify() {
     if (await page.locator('#taskDialog').isVisible()) await page.keyboard.press('Escape');
     const selectNever = async () => {
       await trigger.click();
-      await menu.getByRole('menuitemradio',{name:'禁止追加批准'}).click();
-      await expect(trigger).toHaveAccessibleName(/禁止追加批准/);
+      await menu.getByRole('menuitemradio',{name:'拒绝额外权限'}).click();
+      await expect(trigger).toHaveAccessibleName(/拒绝额外权限/);
     };
     // Opening and dismissing the menu does not apply a choice.
     await trigger.click();
     await page.keyboard.press('Escape');
-    await expect(trigger).toHaveAccessibleName(/按需批准/);
+    await expect(trigger).toHaveAccessibleName(/请求批准/);
     await selectNever();
     await page.locator('#prompt').fill('TASKCASE_NEVER');
     await page.locator('#send').click();
@@ -263,7 +265,7 @@ async function verify() {
       {timeout:30000}).toMatch(/approval policy|never|reject/i);
     await assert.rejects(fs.access(path.join(workspace,'cognix-approval-test.txt')),{code:'ENOENT'});
     await idle();
-    await expect(trigger).toHaveAccessibleName(/按需批准/);
+    await expect(trigger).toHaveAccessibleName(/请求批准/);
     await page.locator('#prompt').fill('TASKCASE_ALLOW');
     await page.locator('#send').click();
     await expect.poll(() => gateway.counts.get('ALLOW'),{timeout:30000}).toBe(2);
@@ -271,7 +273,7 @@ async function verify() {
     await expect(page.locator('#turnProgress')).toContainText('待处理',{timeout:45000});
     await trigger.click();
     await expect(modes).toHaveCount(0);
-    await expect(menu).toContainText('已锁定');
+    await expect(menu).toContainText('本轮结束后可更改');
     await menu.getByRole('menuitem',{name:'查看本轮请求'}).click();
     await page.locator('#taskDialog').getByRole('button',{name:'允许本次'}).click();
     await expect.poll(() => gateway.calls.filter(row=>row.scenario==='ALLOW').at(-1)?.outputs.at(-1)?.output,
@@ -285,23 +287,23 @@ async function verify() {
     await expect.poll(() => gateway.counts.get('CANCEL'),{timeout:30000}).toBe(1);
     await trigger.click();
     await expect(modes).toHaveCount(0);
-    await expect(menu).toContainText('禁止追加批准');
+    await expect(menu).toContainText('拒绝额外权限');
     await screenshot('codex-running-locked');
     await page.keyboard.press('Escape');
     const peerOpening = app.waitForEvent('window');
     await page.evaluate(() => window.cognix.desktop.action({type:'window',chatId:selected().id}));
     const peer = await peerOpening;
-    await expect(peer.locator('#composerApproval')).toHaveAccessibleName(/禁止追加批准/,{timeout:30000});
+    await expect(peer.locator('#composerApproval')).toHaveAccessibleName(/拒绝额外权限/,{timeout:30000});
     await peer.locator('#composerApproval').click();
     await expect(peer.locator('#workspaceMenu').getByRole('menuitemradio')).toHaveCount(0);
-    await expect(peer.locator('#workspaceMenu')).toContainText('已锁定');
+    await expect(peer.locator('#workspaceMenu')).toContainText('本轮结束后可更改');
     await screenshot('codex-peer-locked',peer);
     await peer.evaluate(() => {delete activeIn(selected().id).reply.runApprovalMode;syncSend();});
     await expect(peer.locator('#composerApproval')).toHaveAccessibleName(/方式未记录/);
     await peer.keyboard.press('Escape');
     await page.locator('#send').click();
     await idle();
-    await expect(trigger).toHaveAccessibleName(/按需批准/);
+    await expect(trigger).toHaveAccessibleName(/请求批准/);
     await switchCli('Qwen Code');
     await expect(page.locator('#branchHarness')).toHaveValue('qwen');
     await expect(page.locator('#modal .connection-picker select').first()).toHaveValue('approval-test');
@@ -317,7 +319,7 @@ async function verify() {
     win = await app.browserWindow(page);
     await resize(1240,820);
     page.on('pageerror',error => errors.push(error.message));
-    await expect(page.locator('#composerApproval')).toHaveAccessibleName(/按需批准/,{timeout:30000});
+    await expect(page.locator('#composerApproval')).toHaveAccessibleName(/请求批准/,{timeout:30000});
     const currentTrigger = page.locator('#composerApproval');
     const choosePlan = async () => {
       await currentTrigger.click();
@@ -334,7 +336,7 @@ async function verify() {
     },{workspace,model:qwen.model});
     await choosePlan();
     await page.evaluate(() => openChat(state.chats.find(chat=>chat.title==='QA Qwen B').id));
-    await expect(currentTrigger).toHaveAccessibleName(/CLI 配置/);
+    await expect(currentTrigger).toHaveAccessibleName(/CLI 默认/);
     await choosePlan();
     const qwenBefore = qwen.requests.length;
     await page.evaluate(() => {
@@ -342,13 +344,13 @@ async function verify() {
       availability.set('qwen',{...window.approvalVerifiedQwen,versionVerified:false,approval:undefined});
       syncSend();
     });
-    await expect(currentTrigger).toHaveAccessibleName(/已失效/);
+    await expect(currentTrigger).toHaveAccessibleName(/不可用/);
     await page.locator('#prompt').fill('VERIFY_QWEN_PLAN');
     await page.locator('#send').click();
-    await expect(currentTrigger).toHaveAccessibleName(/已失效/);
+    await expect(currentTrigger).toHaveAccessibleName(/不可用/);
     assert.equal(qwen.requests.length,qwenBefore);
     await currentTrigger.click();
-    await expect(page.locator('#workspaceMenu').getByRole('menuitemradio',{name:'沿用当前通道'})).toHaveAttribute('aria-checked','false');
+    await expect(page.locator('#workspaceMenu').getByRole('menuitemradio',{name:'使用 CLI 默认'})).toHaveAttribute('aria-checked','false');
     await screenshot('qwen-mode-unavailable');
     await page.keyboard.press('Escape');
     await page.evaluate(() => {availability.set('qwen',window.approvalVerifiedQwen);syncSend();});
@@ -364,10 +366,10 @@ async function verify() {
     await screenshot('cli-approval-defaults');
     await page.locator('#closeModal').click();
     await currentTrigger.click();
-    await page.locator('#workspaceMenu').getByRole('menuitemradio',{name:'沿用当前通道'}).click();
-    await expect(currentTrigger).toHaveAccessibleName(/CLI 配置/);
+    await page.locator('#workspaceMenu').getByRole('menuitemradio',{name:'使用 CLI 默认'}).click();
+    await expect(currentTrigger).toHaveAccessibleName(/CLI 默认/);
     await currentTrigger.click();
-    await expect(page.locator('#workspaceMenu').getByRole('menuitemradio',{name:'沿用当前通道'})).toHaveAttribute('aria-checked','true');
+    await expect(page.locator('#workspaceMenu').getByRole('menuitemradio',{name:'使用 CLI 默认'})).toHaveAttribute('aria-checked','true');
     await page.locator('#workspaceMenu').getByRole('menuitemradio',{name:'计划模式',exact:true}).click();
     await expect(currentTrigger).toHaveAccessibleName(/计划模式/);
     await page.locator('#send').click();

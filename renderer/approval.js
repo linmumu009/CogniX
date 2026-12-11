@@ -8,25 +8,25 @@ window.CognixApproval = (() => {
   const policies = {
     unknown: ['待检测','Checking CLI','检测到本机智能体后，这里会显示它的批准方式。','The approval policy will appear after CLI detection.'],
     missing: ['不可用','Unavailable','尚未检测到此智能体。可在桌面设置的智能体管理中检查安装状态。','This CLI was not detected. Check its installation in Desktop Settings under Agent Manager.'],
-    ask: ['按需批准','Ask on request','由你处理权限请求。','You review permission requests.'],
-    extension: ['扩展确认','Extension prompts','由 Step Code 扩展发起确认。','Step Code extensions can ask for confirmation.'],
-    cli: ['CLI 配置','CLI policy','沿用 CLI 配置，桌面无法处理交互请求。','Uses CLI settings. Desktop approval prompts are unavailable.'],
-    fallback: ['CLI 配置','CLI policy','此版本仅支持 CLI 配置。','This version uses CLI settings only.'],
-    media: ['不追加授权','No extra grants','附件通道会取消额外的授权请求。','The attachment channel cancels extra permission requests.'],
+    ask: ['请求批准','Ask for approval','需要额外权限时先问你。','Ask you before granting extra permissions.'],
+    extension: ['扩展确认','Extension prompts','扩展需要确认时会问你。','Extensions ask you when they need confirmation.'],
+    cli: ['CLI 默认','CLI default','按 CLI 设置处理，桌面无需确认。','Follow CLI settings without desktop approval prompts.'],
+    fallback: ['CLI 默认','CLI default','当前版本按 CLI 设置处理批准。','This version handles approvals according to its CLI settings.'],
+    media: ['拒绝额外授权','Deny extra permissions','随消息发送附件时，额外的授权请求会被取消。','Extra permission requests are cancelled when sending attachments.'],
     readonly: ['只读','Read-only','使用只读沙箱，拒绝交互授权。','Uses a read-only sandbox and denies approval requests.'],
     isolated: ['临时会话','Temporary session','使用独立配置，拒绝交互授权。','Uses isolated settings and denies approval requests.'],
     unrecorded: ['方式未记录','Mode not recorded','共享的运行记录没有提供本轮批准方式。','The shared run record did not include an approval mode.'],
-    invalid: ['批准方式已失效','Approval mode unavailable','请重新选择批准方式，或恢复当前通道的默认行为后再发送。','Choose an available approval mode or restore the channel default before sending.'],
-    guardian: ['帮我批准','Approve for me','交由 Codex 审核，沙箱范围不变。','Codex reviews eligible requests within the existing sandbox policy.'],
-    never: ['禁止追加批准','No approval requests','拒绝需要额外批准的操作。','Deny actions that need additional approval.'],
-    default: ['需批准时拒绝','Deny if approval is needed','需要交互确认时拒绝或取消。','Deny or cancel actions that need confirmation.'],
-    edit: ['自动批准编辑','Auto-approve edits','只自动批准 CLI 规则允许的编辑。','Auto-approve edits allowed by CLI rules.'],
-    auto: ['分类审核','Classifier review','由 Qwen 规则批准或拦截。','Apply Qwen’s classifier and access rules.'],
-    'antigravity-auto': ['自动批准常规操作','Auto-approve routine actions','沿用 Antigravity 的自动模式。','Uses Antigravity’s Auto mode.'],
-    plan: ['计划模式','Plan mode','先做计划，限制编辑和执行。','Plan with restrictions on edits and execution.'],
-    confirm: ['工具确认','Confirm tools','通过桌面处理 Step Code 确认。','Review Step Code prompts in the desktop app.'],
-    'temporary-confirm': ['工具确认','Confirm tools','自动拒绝需要人工确认的操作。','Deny actions that need manual confirmation.'],
-    'step-auto': ['自动批准常规操作','Auto-approve routine actions','按 Step Code 规则自动批准。','Auto-approve under Step Code rules.'],
+    invalid: ['批准方式不可用','Approval mode unavailable','发送前选择可用的批准方式，或使用 CLI 默认。','Choose an available approval mode or use the CLI default before sending.'],
+    guardian: ['帮我批准','Approve for me','把批准请求交给 Codex 审核。','Let Codex review approval requests.'],
+    never: ['拒绝额外权限','Deny extra permissions','需要额外权限的操作会被拦下。','Block actions that need extra permissions.'],
+    default: ['拒绝权限请求','Deny permission requests','需要确认的操作会被拦下。','Block actions that need confirmation.'],
+    edit: ['自动批准编辑','Auto-approve edits','规则允许的文件编辑会自动通过。','Automatically allow file edits permitted by the rules.'],
+    auto: ['自动审核','Review automatically','由 Qwen 判断哪些操作可以执行。','Let Qwen decide which actions can proceed.'],
+    'antigravity-auto': ['自动批准','Auto-approve','按 Antigravity 的规则批准常规操作。','Let Antigravity approve routine actions under its rules.'],
+    plan: ['计划模式','Plan mode','先做计划，限制文件修改和命令执行。','Plan first and restrict edits and commands.'],
+    confirm: ['请求批准','Ask for approval','工具需要批准时先问你。','Ask you when a tool needs approval.'],
+    'temporary-confirm': ['拒绝权限请求','Deny permission requests','需要你确认的操作会被自动拒绝。','Automatically deny actions that need your confirmation.'],
+    'step-auto': ['自动批准','Auto-approve','按 Step Code 的规则批准常规操作。','Let Step Code approve routine actions under its rules.'],
   };
   const policyIcons = {ask:'task-approval',guardian:'spark',never:'lock',default:'lock',
     edit:'edit',auto:'spark','antigravity-auto':'spark',plan:'file',confirm:'task-approval','temporary-confirm':'task-approval','step-auto':'spark'};
@@ -255,14 +255,14 @@ window.CognixApproval = (() => {
     trigger.onclick = () => {
       const entries = [];
       const selectable = choices.length > 0 || invalid || defaultMode;
-      const heading = selectable ? uiText('仅下次发送','Next send only') : label;
-      let note = selectable ? '' : detail;
-      if (busy) note = uiText('本轮批准方式已锁定。','Approval mode is locked for this run.');
+      const heading = selectable ? uiText('如何批准操作？','How should actions be approved?') : label;
+      let note = selectable ? uiText('更改仅对下次发送生效。','Changes apply to the next send only.') : detail;
+      if (busy) note = uiText('本轮结束后可更改。','You can make changes after this run.');
       else if (invalid || policy === 'media') note = invalid ? detail : uiText(...policies.media.slice(2));
       if (selectable) {
         const addChoice = (value,policyId,checked) => {
           const [nameZh,nameEn,descriptionZh,descriptionEn] = policyId ? policies[policyId] :
-            ['沿用当前通道','Use channel default'];
+            ['使用 CLI 默认','Use CLI default','按智能体的默认规则处理批准。','Follow the CLI’s default approval rules.'];
           entries.push({
             label:uiText(nameZh,nameEn),
             description:descriptionZh && uiText(descriptionZh,descriptionEn),

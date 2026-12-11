@@ -226,7 +226,7 @@ async function verify() {
     console.log(prefix+' app version '+version+' ('+(exe || 'working tree on Windows Electron')+')');
     await resize(1240,820);
     await expect(loc('currentModelName')).toHaveText('对话模型 · 长名称布局验收');
-    await expect(loc('composerApproval')).toHaveAccessibleName(/按需批准/,wait);
+    await expect(loc('composerApproval')).toHaveAccessibleName(/请求批准/,wait);
     const wide = await bounds(30);
     await checkTips(true,'chat-wide-zh');
     await shot('wide-zh');

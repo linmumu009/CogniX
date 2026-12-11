@@ -47,7 +47,7 @@
     ['shell','#pref-windowsIntegration','Windows 入口','Windows integration','开始菜单 右键 start menu','system'],
     ['account','#preferencesUsage','账号、套餐与额度','Account, plan and limits','用量 配额 subscription usage quota'],
     ['providers','.connection-form input[type=password]','API 密钥','API key','凭证 鉴权 token credentials password'],
-    ['agents','#preference-approval-heading','CLI 默认批准方式','CLI approval defaults','按需批准 自动批准 审批 permission approval Codex Gemini Qwen Step Antigravity ZCode'],
+    ['agents','#preference-approval-heading','CLI 默认批准方式','CLI approval defaults','请求批准 按需批准 自动批准 审批 permission approval Codex Gemini Qwen Step Antigravity ZCode'],
     ['agents','#preference-open-agents-heading','开源智能体管理','Open-source agent management','安装 下载 检查官方更新 CLI install download check official releases update'],
     ['agents','#preference-closed-agents-heading','闭源智能体管理','Closed-source agent management','安装 下载 检查官方更新 CLI install download check official releases update'],
     ['agents','[data-operation=rollback]','CLI 版本回退','Roll back CLI version','恢复 降级 原版本 restore rollback downgrade'],
@@ -593,7 +593,7 @@
           const modes = installed.approval?.modes.text || [];
           const saved = current.approvalDefaults?.[agent.id] || '';
           const unavailable = saved && !modes.includes(saved);
-          const choices = [['',t('沿用通道默认','Use channel default')],...modes.map(mode => [mode,CognixApproval.modeLabel(mode,agent.id)])];
+          const choices = [['',t('使用 CLI 默认','Use CLI default')],...modes.map(mode => [mode,CognixApproval.modeLabel(mode,agent.id)])];
           if (unavailable) choices.push([saved,CognixApproval.modeLabel(saved,agent.id)+' · '+t('当前不可用','Unavailable')]);
           const signature = JSON.stringify(choices);
           if (signature !== previousChoices) {

@@ -56,7 +56,7 @@ function emptyReleaseFeed(xml) {
   return feed && matchingLink && entries === 0;
 }
 
-async function releaseStatus(fetchImpl, current) {
+async function releaseStatus(fetchImpl, current, platform, arch) {
   let response;
   try { response = await retrieve(fetchImpl,releaseAPI); }
   catch {return {state:'offline'};}
@@ -71,15 +71,16 @@ async function releaseStatus(fetchImpl, current) {
     const data = JSON.parse(response.text);
     const latest = version(data.tag_name);
     if (!latest || data.draft !== false || data.prerelease !== false || !Array.isArray(data.assets)) return {state:'invalid'};
-    // Only recognize assets named by the project's Windows packager. Source
-    // archives, macOS assets and third-party URLs cannot become update links.
-    const windowsPackage = data.assets.some(asset => {
+    // Accept only release assets for the current platform, hosted with this tag.
+    const available = data.assets.some(asset => {
       const name = asset?.name;
-      const match = /^CogniX-(\d+\.\d+\.\d+)-win-x64(?:-partial|-local)?(?:-\d+)?(?:\.zip|-setup\.exe)$/.exec(name);
-      return match && match[1] === latest && asset.state === 'uploaded' && asset.size > 0 &&
+      const match = platform === 'darwin' ? /^CogniX-(\d+\.\d+\.\d+)-macos-(arm64|x64)\.dmg$/.exec(name) :
+        /^CogniX-(\d+\.\d+\.\d+)-win-x64(?:-partial|-local)?(?:-\d+)?(?:\.zip|-setup\.exe)$/.exec(name);
+      return match && match[1] === latest && (platform !== 'darwin' || match[2] === arch) &&
+        asset.state === 'uploaded' && asset.size > 0 &&
         asset.browser_download_url === repository+'/releases/download/'+data.tag_name+'/'+name;
     });
-    return {state:windowsPackage ? compare(latest,current) : 'source-only',version:latest};
+    return {state:available ? compare(latest,current) : 'source-only',version:latest};
   } catch {return {state:'invalid'};}
 }
 
@@ -114,20 +115,21 @@ function reason(error) {
 }
 
 class ClientMaintenance {
-  constructor({version:current,packaged,bridgePresent,harnesses,providers,accounts,fetchImpl = globalThis.fetch}) {
+  constructor({version:current,packaged,bridgePresent,harnesses,providers,accounts,fetchImpl = globalThis.fetch,
+    platform=process.platform,arch=process.arch}) {
     this.current = version(current);
     this.packaged = Boolean(packaged);
-    Object.assign(this,{bridgePresent,harnesses,providers,accounts,fetchImpl});
+    Object.assign(this,{bridgePresent,harnesses,providers,accounts,fetchImpl,platform,arch});
     this.events = [];
     this.checking = null;
   }
   info() {
-    return {version:this.current,electron:version(process.versions.electron),platform:process.platform,arch:process.arch,
+    return {version:this.current,electron:version(process.versions.electron),platform:this.platform,arch:this.arch,
       packaged:this.packaged,bridge:Boolean(this.bridgePresent())};
   }
   check() {
     if (!this.checking) this.checking = Promise.all([
-      releaseStatus(this.fetchImpl,this.current),sourceStatus(this.fetchImpl,this.current),
+      releaseStatus(this.fetchImpl,this.current,this.platform,this.arch),sourceStatus(this.fetchImpl,this.current),
     ]).then(([release,source]) => ({release,source})).finally(() => {this.checking = null;});
     return this.checking;
   }

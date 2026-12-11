@@ -29,7 +29,7 @@ export async function copyPreparedHarnesses(source, destination, items) {
   await mkdir(destination, {recursive:true});
   for (const {id} of items) {
     if (!bundledHarnessIds.includes(id)) throw new Error('CLI is not eligible for bundling: ' + id);
-    await cp(path.join(source,id), path.join(destination,id), {recursive:true});
+    await cp(path.join(source,id),path.join(destination,id),{recursive:true,verbatimSymlinks:process.platform==='darwin'});
     const launcher = path.join('launchers',id+'.cjs');
     if (existsSync(path.join(source,launcher))) {
       await mkdir(path.join(destination,'launchers'), {recursive:true});

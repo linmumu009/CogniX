@@ -12,7 +12,7 @@ function release(version,asset = true) {
     state:'uploaded',size:123,name,browser_download_url:repo+'/releases/download/v'+version+'/'+name,
   }] : []};
 }
-const service = options => new ClientMaintenance({version:'0.9.0',packaged:true,bridgePresent:()=>true,
+const service = options => new ClientMaintenance({version:'0.9.0',packaged:true,platform:'win32',arch:'x64',bridgePresent:()=>true,
   harnesses:async()=>[],providers:async()=>[],accounts:async()=>({accounts:[]}),...options});
 
 test('distinguishes source on main from a versioned, packaged, same-repository Windows release',async () => {
@@ -42,6 +42,21 @@ test('distinguishes source on main from a versioned, packaged, same-repository W
   assert.equal((await svc.check()).release.state,'current');
   current.prerelease=true;
   assert.equal((await svc.check()).release.state,'invalid');
+});
+
+test('macOS ignores the Windows and other Mac architecture assets',async () => {
+  let current = release('0.10.0');
+  const svc = service({platform:'darwin',arch:'arm64',
+    fetchImpl:async url=>url.startsWith('https://api.github.com/') ? Response.json(current) : source('0.10.0')});
+  assert.equal((await svc.check()).release.state,'source-only');
+  current = release('0.10.0');
+  const asset = current.assets[0];
+  asset.name = 'CogniX-0.10.0-macos-x64.dmg';
+  asset.browser_download_url=repo+'/releases/download/v0.10.0/'+asset.name;
+  assert.equal((await svc.check()).release.state,'source-only');
+  asset.name = 'CogniX-0.10.0-macos-arm64.dmg';
+  asset.browser_download_url=repo+'/releases/download/v0.10.0/'+asset.name;
+  assert.equal((await svc.check()).release.state,'newer');
 });
 
 test('separates offline, rate-limited, unpublished, incompatible and recovered update checks',async () => {

@@ -74,13 +74,15 @@ async function verify(file) {
     await expect(page.locator('#composerApproval')).toHaveAccessibleName(/Ask for approval/,wait);
     const terminal = await page.evaluate(async () => {
       const bridge = window.cognix.workbench;
-      const context = {};
+      const chat = selected();
+      const context = {chatId:chat.id,cwd:chat.cwd,projectId:chat.projectId};
+      await save(true);
       const result = await bridge.terminal(context,{type:'commands'});
       const session = await bridge.terminal(context,{type:'start',shell:'zsh',title:'macOS smoke',command:'printf COGNIX_MAC_TERMINAL'});
-      return {shells:result.shells,id:session.id};
+      return {shells:result.shells,id:session.id,context};
     });
     assert.deepEqual(terminal.shells.map(shell=>shell.id),['zsh','bash']);
-    await expect.poll(() => page.evaluate(id=>window.cognix.workbench.terminal({},{type:'read',id}),terminal.id),wait)
+    await expect.poll(() => page.evaluate(({context,id})=>window.cognix.workbench.terminal(context,{type:'read',id}),terminal),wait)
       .toMatchObject({info:{status:'done'},text:expect.stringContaining('COGNIX_MAC_TERMINAL')});
     assert.deepEqual(errors,[]);
     console.log('PASS: DMG mounted and copied, signatures verified, chat and resume, desktop startup and Zsh terminal.');

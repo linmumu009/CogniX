@@ -4,9 +4,9 @@
 
 CogniX 是一个支持 Windows 和 macOS 的桌面对话工作台。每个对话都能选择自己的 CLI 智能体、模型和工作目录，在同一个应用里处理代码、文档和研究任务。
 
-**[下载 Windows x64 安装版](https://github.com/linmumu009/CogniX/releases/download/v0.34.0/CogniX-0.34.0-win-x64-setup.exe)** · [Windows 便携 ZIP](https://github.com/linmumu009/CogniX/releases/download/v0.34.0/CogniX-0.34.0-win-x64.zip) · [Windows 发行说明](https://github.com/linmumu009/CogniX/releases/tag/v0.34.0)
+**[下载 Windows x64 安装版](https://github.com/linmumu009/CogniX/releases/download/v0.35.0/CogniX-0.35.0-win-x64-setup.exe)** · [Windows 便携 ZIP](https://github.com/linmumu009/CogniX/releases/download/v0.35.0/CogniX-0.35.0-win-x64.zip) · [0.35.0 发行说明](https://github.com/linmumu009/CogniX/releases/tag/v0.35.0)
 
-**macOS 预览版** · [Apple 芯片 DMG](https://github.com/linmumu009/CogniX/releases/download/v0.34.0-macos.1/CogniX-0.34.0-macos-arm64.dmg) · [Intel 芯片 DMG](https://github.com/linmumu009/CogniX/releases/download/v0.34.0-macos.1/CogniX-0.34.0-macos-x64.dmg) · [macOS 发行说明](https://github.com/linmumu009/CogniX/releases/tag/v0.34.0-macos.1)
+**macOS 预览版** · [Apple 芯片 DMG](https://github.com/linmumu009/CogniX/releases/download/v0.35.0/CogniX-0.35.0-macos-arm64.dmg) · [Intel 芯片 DMG](https://github.com/linmumu009/CogniX/releases/download/v0.35.0/CogniX-0.35.0-macos-x64.dmg)
 
 ![CogniX 桌面版项目对话界面](docs/preview.png)
 

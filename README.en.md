@@ -4,9 +4,9 @@
 
 CogniX is a desktop workspace for coding, writing, and research on Windows and macOS. Choose a CLI agent, model, and working folder for each conversation.
 
-**[Download the Windows x64 installer](https://github.com/linmumu009/CogniX/releases/download/v0.34.0/CogniX-0.34.0-win-x64-setup.exe)** · [Windows portable ZIP](https://github.com/linmumu009/CogniX/releases/download/v0.34.0/CogniX-0.34.0-win-x64.zip) · [Windows release notes](https://github.com/linmumu009/CogniX/releases/tag/v0.34.0)
+**[Download the Windows x64 installer](https://github.com/linmumu009/CogniX/releases/download/v0.35.0/CogniX-0.35.0-win-x64-setup.exe)** · [Windows portable ZIP](https://github.com/linmumu009/CogniX/releases/download/v0.35.0/CogniX-0.35.0-win-x64.zip) · [0.35.0 release notes](https://github.com/linmumu009/CogniX/releases/tag/v0.35.0)
 
-**macOS preview** · [Apple silicon DMG](https://github.com/linmumu009/CogniX/releases/download/v0.34.0-macos.1/CogniX-0.34.0-macos-arm64.dmg) · [Intel DMG](https://github.com/linmumu009/CogniX/releases/download/v0.34.0-macos.1/CogniX-0.34.0-macos-x64.dmg) · [macOS release notes](https://github.com/linmumu009/CogniX/releases/tag/v0.34.0-macos.1)
+**macOS preview** · [Apple silicon DMG](https://github.com/linmumu009/CogniX/releases/download/v0.35.0/CogniX-0.35.0-macos-arm64.dmg) · [Intel DMG](https://github.com/linmumu009/CogniX/releases/download/v0.35.0/CogniX-0.35.0-macos-x64.dmg)
 
 ![A project conversation in the CogniX desktop app](docs/preview.png)
 

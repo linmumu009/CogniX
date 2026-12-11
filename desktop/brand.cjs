@@ -10,7 +10,8 @@ const appId = 'CogniX.Workspace';
 
 function brandIcon(preset = defaultBrand,dark = true) {
   const id = brandPresets.includes(preset) ? preset : defaultBrand;
-  const filename = id === '00' ? 'app-icon.ico' : `app-icon-${dark ? 'dark' : 'light'}.ico`;
+  const extension = process.platform === 'darwin' ? '.png' : '.ico';
+  const filename = (id === '00' ? 'app-icon' : `app-icon-${dark ? 'dark' : 'light'}`) + extension;
   return path.join(__dirname,'..','renderer','brand',id,filename);
 }
 
@@ -19,6 +20,7 @@ function isDarkTheme(settings,nativeTheme) {
 }
 
 function setWindowBrand(win,icon,app) {
+  if (process.platform === 'darwin') return;
   win.setIcon(icon);
   if (process.platform !== 'win32') return;
   const profile = app.commandLine.getSwitchValue('user-data-dir');

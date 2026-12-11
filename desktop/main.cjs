@@ -213,6 +213,7 @@ function applyDesktopPreferences(settings) {
   for (const entry of windows.all()) if (entry.ready) applyWindowPreferences(entry,settings);
 }
 function applyNativeBrand(settings) {
+  if (process.platform === 'darwin') app.dock.setIcon(brandIcon(settings.brandPreset,isDarkTheme(settings,electron.nativeTheme)));
   system?.syncTrayIcon();
   browser?.setAppearance({theme:settings.theme,contrast:settings.contrast,motion:settings.motion,
     brandPreset:settings.brandPreset,brandDark:isDarkTheme(settings,electron.nativeTheme),

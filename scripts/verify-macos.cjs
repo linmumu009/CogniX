@@ -46,7 +46,7 @@ async function verify(file) {
   await Promise.all([fs.mkdir(volume),fs.mkdir(profile),fs.mkdir(nativeHome),fs.mkdir(workspace)]);
   const env = {...process.env,HOME:nativeHome,CODEX_HOME:path.join(nativeHome,'.codex'),NO_PROXY:'127.0.0.1,localhost'};
   const gateway = await startProviderFixture();
-  let mounted = false, child, browser;
+  let mounted = false, child, browser, desktopLog = '';
   try {
     await exec('/usr/bin/hdiutil',['attach','-readonly','-nobrowse','-mountpoint',volume,path.resolve(file)],{timeout:90000});
     mounted = true;
@@ -98,9 +98,10 @@ async function verify(file) {
       })),
       fs.writeFile(path.join(profile,'approved-folders.json'),JSON.stringify([workspace])),
     ]);
-    child = spawn(executablePath,['--user-data-dir='+profile,'--remote-debugging-port=0'],{
+    child = spawn(executablePath,['--user-data-dir='+profile,'--remote-debugging-port=0','--enable-logging=stderr'],{
       env,stdio:['ignore','ignore','pipe'],
     });
+    child.stderr.on('data',data=>{desktopLog = (desktopLog+data).slice(-8000);});
     const endpoint = await devToolsEndpoint(child);
     browser = await chromium.connectOverCDP(endpoint,wait);
     console.log('Connected to the installed Electron application.');
@@ -126,6 +127,9 @@ async function verify(file) {
       .toMatchObject({info:{status:'done'},text:expect.stringContaining('COGNIX_MAC_TERMINAL')});
     assert.deepEqual(errors,[]);
     console.log('PASS: DMG mounted and copied, signatures verified, chat and resume, desktop startup and Zsh terminal.');
+  } catch (error) {
+    if (desktopLog) console.error(desktopLog);
+    throw error;
   } finally {
     if (child?.pid && child.exitCode === null && child.signalCode === null) {
       const exited = once(child,'exit');

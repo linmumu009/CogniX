@@ -170,7 +170,7 @@ class SystemNavigation {
     if (this.tray) return;
     const {Tray,Menu} = this.e;
     const icon = this.currentBrandIcon();
-    const tray = new Tray(icon);
+    const tray = new Tray(this.trayImage(icon));
     try {
       tray.setToolTip('CogniX');
       tray.setContextMenu(this.trayMenu(Menu));
@@ -186,11 +186,14 @@ class SystemNavigation {
   currentBrandIcon() {
     return brandIcon(this.prefs.brandPreset,isDarkTheme(this.prefs,this.e.nativeTheme));
   }
+  trayImage(icon) {
+    return process.platform === 'darwin' ? this.e.nativeImage.createFromPath(icon).resize({width:18,height:18}) : icon;
+  }
   syncTrayIcon() {
     if (!this.tray) return;
     const icon = this.currentBrandIcon();
     if (icon === this.trayIcon) return;
-    this.tray.setImage(icon);
+    this.tray.setImage(this.trayImage(icon));
     this.trayIcon = icon;
   }
   trayMenu(Menu) {

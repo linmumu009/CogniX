@@ -103,9 +103,10 @@ async function verify(file) {
     const endpoint = await devToolsEndpoint(child);
     browser = await chromium.connectOverCDP(endpoint,wait);
     console.log('Connected to the installed Electron application.');
-    const pages = () => browser.contexts().flatMap(context=>context.pages());
-    await expect.poll(()=>pages().some(page=>page.url().endsWith('/renderer/index.html')),wait).toBe(true);
-    const page = pages().find(page=>page.url().endsWith('/renderer/index.html'));
+    const mainPage = () => browser.contexts().flatMap(context=>context.pages())
+      .find(page=>page.url() === 'app://cognix/index.html');
+    await expect.poll(()=>Boolean(mainPage()),wait).toBe(true);
+    const page = mainPage();
     const errors = [];
     page.on('pageerror',error=>errors.push(error.message));
     await expect(page.locator('#startup')).toBeHidden(wait);

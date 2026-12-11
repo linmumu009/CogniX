@@ -236,7 +236,7 @@ html:is([data-window-kind=quick],[data-window-kind=mini]) #workspaceHeader .bran
   pointer-events: none;
 }
 #pageTitle {display: flex; align-items: center; gap: 5px}
-.continuation-icon, .tab-trigger .continuation-icon, #sidebar .session-open .continuation-icon {
+.continuation-icon, .tab-trigger .continuation-icon {
   flex: none;
   width: 13px;
   height: 13px;

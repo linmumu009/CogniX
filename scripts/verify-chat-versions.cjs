@@ -61,6 +61,14 @@ async function verify() {
   try {
     await fs.writeFile(path.join(profile,'desktop-navigation.json'),JSON.stringify({hotkey:'',notifications:false}));
     await launch();
+    const cwd = path.join(profile,'branch-workspace');
+    await fs.mkdir(cwd);
+    await app.evaluate(({dialog},folder) => {dialog.showOpenDialog = async () => ({canceled:false,filePaths:[folder]});},cwd);
+    const projectId = await win.evaluate(async () => {
+      const directory = await window.cognix.chooseDirectory();
+      const catalog = await window.cognix.projectsChange({type:'create',name:'原任务工作区',directory});
+      return catalog.projects.find(project => project.name === '原任务工作区').id;
+    });
     for (const [id,gateway,protocol] of [['chat-main',mainGateway,'openai-responses'],['other-route',handoffGateway,'openai-chat']]) {
       await win.evaluate(draft => window.cognix.providers.save(draft),{id,name:id,baseUrl:gateway.baseUrl,
         apiKey:gateway.apiKey,protocol,models:[{id:gateway.model,name:gateway.model}]});
@@ -74,7 +82,7 @@ async function verify() {
     message('a2','q2','assistant','SECOND_VISIBLE_ANSWER',{status:'done',harness:'codex'}),
     message('hidden','q2','assistant','NOT_OTHER_ANSWER_VERSION',{status:'done',harness:'codex'})];
     await fs.writeFile(path.join(profile,'conversations.json'),JSON.stringify({version:2,selected:'main-chat',chats:[{
-      id:'main-chat',title:'原任务',harness:'codex',providerId:'chat-main',model:mainGateway.model,scene:'chat',
+      id:'main-chat',title:'原任务',harness:'codex',providerId:'chat-main',model:mainGateway.model,scene:'chat',cwd,projectId,
       headId:'a2',draft:'',messages,updated:Date.now(),
     }]}));
     await launch();
@@ -145,8 +153,39 @@ async function verify() {
     await expect(button('有帮助',row('a2'))).toHaveAttribute('aria-pressed','true');
     await expect(button('无帮助',row('a2'))).toHaveAttribute('aria-pressed','false');
 
-    step('exact old-turn handoff crosses to the official Qwen CLI');
+    step('a branch opens directly from an older reply and sends the same excerpts in the inherited configuration');
+    const source = await chat('main-chat');
     await button('从这里继续',row('a2')).click();
+    await expect(modal()).toBeHidden();
+    await expect(win.getByRole('tab',{name:'新分支 · 原任务',exact:true})).toHaveAttribute('aria-selected','true');
+    await expect(win.locator('#sidebar .continuation-icon')).toHaveCount(0);
+    await expect.poll(async () => (await uniqueChat(c => c.title === '新分支 · 原任务')).length).toBe(1);
+    const [branch] = await uniqueChat(c => c.title === '新分支 · 原任务');
+    for (const key of ['harness','providerId','providerRevision','model','scene','cwd','projectId','reasoningEffort']) {
+      assert.equal(branch[key],source[key],key);
+    }
+    assert.equal(branch.draft,'');
+    assert.equal(branch.messages.length,4);
+    assert.ok(branch.messages.every(m => m.inherited && !m.attachments && !m.sessionId));
+    await win.locator('#branchContext').click();
+    const branchPreview = await previewPairs();
+    assert.deepEqual(branchPreview,[
+      {user:'FIRST_VISIBLE_QUESTION',assistant:'FIRST_VISIBLE_ANSWER'},
+      {user:'SECOND_VISIBLE_QUESTION',assistant:'SECOND_VISIBLE_ANSWER'},
+    ]);
+    await win.keyboard.press('Escape');
+    await submit('DIRECT_BRANCH_QUESTION');
+    await sentReply(branch.id,branch.headId);
+    const wire = mainGateway.requests.at(-1).input;
+    assert.deepEqual(contextIn(wire),branchPreview);
+    for (const marker of ['NOT_COPIED_ATTACHMENT','MAIN_RUNNING_QUESTION','SECOND_EDITED_QUESTION']) {
+      assert.ok(!JSON.stringify(wire).includes(marker),marker);
+    }
+    assert.equal((await chat(source.id)).headId,source.headId);
+
+    step('changing the CLI explicitly still supports a Qwen handoff');
+    await win.locator('#pickHarness').click();
+    await modal().locator('.provider-row').filter({hasText:'Qwen Code'}).click();
     await modal().locator('#branchHarness').selectOption('qwen');
     await modal().getByLabel('模型连接',{exact:true}).selectOption('other-route');
     const handoff = await modal().locator('.context-preview').innerText();
@@ -155,8 +194,8 @@ async function verify() {
     assert.ok(!handoff.includes('MAIN_RUNNING_QUESTION') && !handoff.includes('SECOND_EDITED_QUESTION'));
     await button('带上文字继续',modal()).click();
     await expect.poll(async () => (await uniqueChat(c => c.title.startsWith('续聊 ·'))).length).toBe(1);
-    const [branch] = await uniqueChat(c => c.title.startsWith('续聊 ·'));
-    await submit('QWEN_HANDOFF_QUESTION');await sentReply(branch.id,branch.headId);
+    const [handoffChat] = await uniqueChat(c => c.title.startsWith('续聊 ·'));
+    await submit('QWEN_HANDOFF_QUESTION');await sentReply(handoffChat.id,handoffChat.headId);
     const otherWire=JSON.stringify(handoffGateway.requests[0].messages);
     assert.deepEqual(contextIn(handoffGateway.requests[0].messages),handoffPreview);
     for (const marker of ['QWEN_HANDOFF_QUESTION','FIRST_VISIBLE_ANSWER','SECOND_VISIBLE_ANSWER']) assert.ok(otherWire.includes(marker),marker);
@@ -195,7 +234,7 @@ async function verify() {
     await expect(win.locator('#openSideChat')).toBeHidden();
     await expect(win.locator('#historyOffCompose')).toBeVisible();
     assert.deepEqual(errors,[]);
-    console.log('PASS: official Codex side chat runs while original is pending; exact context, private drafts, isolated workspace, restart and per-version feedback, real Qwen handoff, scene and temporary commands.');
+    console.log('PASS: direct branch with inherited configuration and exact context, independent side chat, restart and per-version feedback, real Qwen handoff, scene and temporary commands.');
   } catch (error) {
     throw new Error('Chat version check failed during '+stage,{cause:error});
   } finally {

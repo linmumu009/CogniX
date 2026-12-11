@@ -14,8 +14,8 @@ const baseline = process.argv.includes('--before');
 const transparent = 'rgba(0, 0, 0, 0)';
 const topic = '整理湖畔交通路线';
 const storedTitle = '续聊 · Continue · 续聊 · '+topic;
-const title = topic;
-const generatedTitle = '续聊 · '+topic;
+const title = '新分支 · '+topic;
+const generatedTitle = title;
 const continuationLabel = '由原对话续聊';
 const customTitle = '续聊 · 续聊 · 自定义路线';
 const oldReply = '先核对公交班次，再标出步行连接。';
@@ -102,8 +102,8 @@ async function verify() {
       await expect(control.locator('svg.continuation-icon')).toBeVisible();
     }
     await expect(frame).toHaveAttribute('data-tabs','single');
-    await continuationAt(historyButton);
-    await expect(historyButton.locator(':scope > svg')).toHaveCount(1);
+    await expect(historyButton).toHaveAccessibleName(title);
+    await expect(historyButton.locator(':scope > svg')).toHaveCount(0);
     await continuationAt(activeTab());
     await expect(row('pinned').locator('.continuation-icon')).toHaveCount(0);
     await page.locator('#newTab').click();
@@ -121,7 +121,8 @@ async function verify() {
     await shot('dark-narrow-tabs');
     await expect(page.locator('#sidebar')).toBeHidden();
     await page.locator('#toggleSidebar').click();
-    await continuationAt(historyButton);
+    await expect(historyButton).toHaveAccessibleName(title);
+    await expect(historyButton.locator('.continuation-icon')).toHaveCount(0);
     await shot('dark-narrow-sidebar');
     await page.keyboard.press('Escape');
     await expect(page.locator('#sidebar')).toBeHidden();
@@ -176,16 +177,19 @@ async function verify() {
     const ids = ['legacy'];
     for (let n=0;n<2;n++) {
       const action = button(page,'从这里继续');
+      const previousTabs = await page.getByRole('tab').count();
       await action.press('Enter');
-      await button(modal(),'带上文字继续').click();
       await expect(modal()).toBeHidden();
+      await expect(page.getByRole('tab')).toHaveCount(previousTabs+1);
       ids.push(await currentId());
       await expect(active()).toHaveText(title);
+      await expect(active().locator('.continuation-icon')).toHaveCount(0);
       await expect(page.locator('#pageTitle')).toHaveText(title);
       await expect(page.locator('#message-'+await page.evaluate(() => selected().headId))).toContainText(oldReply);
       await expect(page.getByRole('article',{name:/来自原对话/})).toBeVisible();
     }
     if (new Set(ids).size !== ids.length) throw new Error('A continuation did not get its own chat');
+    await shot('direct-branch');
     await commit();
     const saved = await page.evaluate(() => window.cognix.loadState());
     expect(saved.chats.find(c => c.id === 'legacy').title).toBe(storedTitle);
@@ -202,7 +206,7 @@ async function verify() {
     await close();
     await open();
     await expect(row(ids.at(-1)).locator('.session-title')).toHaveText(customTitle);
-    await expect(row(ids.at(-1)).locator('.continuation-icon')).toBeVisible();
+    await expect(row(ids.at(-1)).locator('.continuation-icon')).toHaveCount(0);
     const renamed = await search('自定义路线');
     await expect(renamed.locator('b')).toHaveText(customTitle);
     await page.keyboard.press('Escape');

@@ -216,9 +216,9 @@ async function verify() {
       const more = page.locator('.history-more[data-history-key="project:'+projectId+':more"]');
       assert.equal(await more.evaluate(node => node.getBoundingClientRect().left+parseFloat(getComputedStyle(node).paddingInlineStart)),nested);
       assert.equal(await position(row('project-1')),await position(project));
-      assert.ok(await position(title('continued'),'right') <= await position(continuation));
       assert.ok(await position(title('unread'),'right') <= await position(row('unread').locator('.session-indicator')));
-      await expect(opener('continued')).toHaveAccessibleDescription(/由原对话续聊/);
+      await expect(opener('continued')).toHaveAccessibleName('新分支 · 日程梳理');
+      await expect(continuation).toHaveCount(0);
     }
     const prefix = alignmentBefore ? 'before' : 'after';
     await page.locator('.history-heading').hover();

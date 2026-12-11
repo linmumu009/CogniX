@@ -22,11 +22,16 @@
       const title = displayChatTitle(chat);
       if (!query) {yield {chat,title}; continue;}
       const indexedTitle = displayChatTitle(chat,{searchable:true});
-      const shownAt = indexedTitle.length-title.length;
-      for (const hit of occurrences(indexedTitle,query)) {
-        const offset = Math.max(0,hit.offset-shownAt);
-        const length = Math.max(0,hit.offset+hit.length-shownAt-offset);
-        yield {chat,title,offset,length};
+      const titleHits = [...occurrences(title,query)];
+      for (const hit of titleHits) yield {chat,title,...hit};
+      if (!titleHits.length && indexedTitle !== title) {
+        const shownTopic = title.indexOf(' · ') + 3;
+        const indexedTopic = indexedTitle.indexOf(' · ') + 3;
+        for (const hit of occurrences(indexedTitle,query)) {
+          const start = Math.max(0,hit.offset-indexedTopic);
+          const length = Math.max(0,hit.offset+hit.length-indexedTopic-start);
+          yield {chat,title,offset:shownTopic+start,length};
+        }
       }
       let path;
       for (const message of chat.messages) {

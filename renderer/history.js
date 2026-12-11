@@ -277,7 +277,6 @@
 
   function threadRow(chat, current, projectChild = false) {
     const title = chatTitle(chat);
-    const continued = isContinuationChat(chat);
     const row = element('div','session-row' + (current.id === chat.id ? ' selected':''));
     row.dataset.chatId = chat.id;
     row.dataset.projectId = chat.projectId || '';
@@ -288,8 +287,7 @@
     open.append(copy);
     if (!projectChild && chat.archived) open.append(CognixIcon('archive'));
     else if (chat.pinned) open.append(CognixIcon('pin'));
-    if (continued) open.append(chatContinuationIcon());
-    const labels = continued ? [chatContinuationLabel()] : [];
+    const labels = [];
     const running = CognixConversationTurn.activeReply(chat);
     const head = running || chat.messages.findLast(m => m.id === chat.headId && m.role === 'assistant');
     const runState = CognixConversationTurn.status(head);

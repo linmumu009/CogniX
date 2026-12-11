@@ -2,8 +2,8 @@
 
 const conversationTurn = typeof require === 'function' ? require('./conversation-turn.js') : CognixConversationTurn;
 
-const continuationPrefix = /^(?:续聊|Continue) ·(?: +|$)/;
-const continuationPrefixes = /^(?:(?:续聊|Continue) ·(?: +|$))+/;
+const continuationPrefix = /^(?:新分支|New branch|续聊|Continue) ·(?: +|$)/;
+const continuationPrefixes = /^(?:(?:新分支|New branch|续聊|Continue) ·(?: +|$))+/;
 
 function isContinuationChat(chat) {
   return chat?.messages?.[0]?.inherited === true &&
@@ -13,15 +13,16 @@ function isContinuationChat(chat) {
 function displayChatTitle(chat, {searchable = false} = {}) {
   if (chat.titleCustomized === true || !isContinuationChat(chat)) return chat.title;
   const prefix = continuationPrefix.exec(chat.title)[0];
+  const english = /^[A-Z]/.test(prefix);
   const topic = chat.title.replace(continuationPrefixes,'').trim() ||
-    (prefix.startsWith('Continue') ? 'New chat' : '新对话');
-  // Keep the former searchable prefix without adding it to the visible title.
-  return searchable ? prefix.trimEnd() + ' ' + topic : topic;
+    (english ? 'New chat' : '新对话');
+  return (searchable ? prefix.trimEnd() + ' ' : english ? 'New branch · ' : '新分支 · ') + topic;
 }
 
 function continuationTitle(chat, prefix, fallback) {
-  const topic = chat.title.trimStart().replace(continuationPrefixes,'').trim() || fallback;
-  return prefix + topic.slice(0,80);
+  const title = chat.title.trim();
+  const topic = (chat.titleCustomized ? title : title.replace(continuationPrefixes,'')) || fallback;
+  return prefix + topic.slice(0,100);
 }
 
 // Messages are kept in insertion order. A reply retry shares a user message,

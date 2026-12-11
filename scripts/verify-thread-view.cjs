@@ -177,9 +177,10 @@ async function verify() {
     await expect(question.locator('.version-count')).toHaveText('2 / 2');
 
     await button('从这里继续',oldReply).click();
-    await expect(modal.locator('.context-preview')).toContainText('第 3 轮工作记录');
-    await page.keyboard.press('Escape');
-    await expect(button('从这里继续',oldReply)).toBeFocused();
+    await expect(modal).toBeHidden();
+    await expect(page.locator('#pageTitle')).toHaveText('新分支 · '+old.title);
+    await expect(page.locator('#messages')).toContainText('第 3 轮工作记录');
+    await page.getByRole('tab',{name:old.title,exact:true}).click();
     await button('更多回复操作',oldReply).click();
     await page.getByRole('menuitem',{name:'从此回答开旁聊',exact:true}).click();
     await button('打开空白旁聊',modal).click();

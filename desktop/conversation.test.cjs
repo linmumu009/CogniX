@@ -7,17 +7,22 @@ const { conversationPath, currentWorkspacePath, messageVersions, selectVersion, 
 
 test('continued chat titles collapse old prefixes without rewriting user titles', () => {
   const chat = {title:'续聊 · Continue · 续聊 · Review notes',messages:[{inherited:true}]};
-  assert.equal(displayChatTitle(chat),'Review notes');
+  assert.equal(displayChatTitle(chat),'新分支 · Review notes');
   assert.equal(displayChatTitle(chat,{searchable:true}),'续聊 · Review notes');
   assert.equal(continuationTitle(chat,'Continue · ','New chat'),'Continue · Review notes');
+  const branch = {...chat,title:'New branch · Review notes'};
+  assert.equal(isContinuationChat(branch),true);
+  assert.equal(displayChatTitle(branch),'New branch · Review notes');
+  assert.equal(continuationTitle(branch,'新分支 · ','新对话'),'新分支 · Review notes');
+  assert.equal(continuationTitle({...branch,titleCustomized:true},'新分支 · ','新对话'),'新分支 · New branch · Review notes');
   assert.equal(chat.title,'续聊 · Continue · 续聊 · Review notes');
   assert.equal(displayChatTitle({...chat,titleCustomized:true}),chat.title);
   assert.equal(displayChatTitle({...chat,messages:[{}]}),chat.title);
   assert.equal(isContinuationChat({...chat,title:'核对记录',titleCustomized:true}),true);
   assert.equal(isContinuationChat({...chat,title:'旁聊 · 核对记录',sideChat:{chatId:'original'}}),false);
   assert.equal(continuationTitle({...chat,title:'续聊 · Continue ·'},'续聊 · ','新对话'),'续聊 · 新对话');
-  const long = {...chat,title:'Continue · '+('路'.repeat(81))};
-  assert.equal(continuationTitle(long,'续聊 · ','新对话'),'续聊 · '+('路'.repeat(80)));
+  const long = {...chat,title:'Continue · '+('路'.repeat(100))};
+  assert.equal(continuationTitle(long,'续聊 · ','新对话'),'续聊 · '+('路'.repeat(100)));
 });
 
 test('moving a chat preserves readable versions and starts an independent CLI history', () => {

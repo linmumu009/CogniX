@@ -572,7 +572,7 @@ function updateAssistant(row,chat,m) {
       window.CognixMediaImages?.isResult(m) ? window.CognixMediaImages.retry(chat,m) : reviseTurn(chat,question,true)));
     addVersionControls(actions,chat,m);
   }
-  if (m.status === 'done' && m.text) actions.append(messageIconAction('branch',uiText('从这里继续'),() => chooseBranch(chat,m.id)));
+  if (m.status === 'done' && m.text) actions.append(messageIconAction('branch',uiText('从这里继续'),() => branchFromReply(chat,m.id)));
   if (m.status === 'done' && !m.inherited) window.CognixChatActions.addFeedback(actions,chat,m);
   addReplyMenu(actions,chat,m);
   restoreMessageFocus(bookmark);
@@ -907,11 +907,26 @@ function contextPreview(exchanges) {
   return details;
 }
 
+function branchExchanges(chat, headId) {
+  return recentExchanges(conversationPath(chat,headId)).map(pair =>
+    ({...pair,harness:pair.harness || chat.harness}));
+}
+
+function branchFromReply(chat, headId) {
+  const next = createChat(chat);
+  next.title = continuationTitle(chat,uiText('新分支 · ','New branch · '),uiText('新对话','New chat'));
+  if (chat.scene) next.scene = chat.scene;
+  if (chat.sideChat) next.sideChat = {...chat.sideChat};
+  inheritExchanges(next,branchExchanges(chat,headId),uid);
+  state.chats.unshift(next);
+  window.CognixNavigation.openConversation(next.id,{newTab:true});
+  void save(true);
+}
+
 function chooseBranch(chat, headId, changes, {remember=false} = {}) {
   if (activeIn(chat.id)) {notice('请先停止生成或等待回复结束。');return;}
   if (changes && jobsFor(chat).length) {notice('请先完成导入或移除失败的材料。');return;}
-  const exchanges = recentExchanges(conversationPath(chat,headId)).map(pair =>
-    ({...pair,harness:pair.harness || chat.harness}));
+  const exchanges = branchExchanges(chat,headId);
   const settings = {...chat,...changes};
   openModal('从这里继续',body => {
     const form = element('form','branch-form');

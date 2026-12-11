@@ -5,15 +5,33 @@ const fs = require('node:fs/promises');
 const path = require('node:path');
 const os = require('node:os');
 const {promisify} = require('node:util');
-const {execFile} = require('node:child_process');
+const {execFile,spawn} = require('node:child_process');
 const {createRequire} = require('node:module');
 const {startProviderFixture} = require('./provider-fixture.cjs');
 const root = path.resolve(__dirname,'..');
 const load = createRequire(path.join(process.env.COGNIX_PLAYWRIGHT_ROOT || path.join(root,'build','mac-qa'),'package.json'));
-const {_electron} = load('playwright');
+const {chromium} = load('playwright');
 const {expect} = load('playwright/test');
 const exec = promisify(execFile);
 const wait = {timeout:45000};
+
+function devToolsEndpoint(child) {
+  return new Promise((resolve,reject)=>{
+    let output = '';
+    const timer = setTimeout(()=>reject(new Error('CogniX did not open DevTools.\n'+output)),wait.timeout);
+    child.stderr.setEncoding('utf8');
+    child.stderr.on('data',data=>{
+      output = (output+data).slice(-8000);
+      const endpoint = output.match(/DevTools listening on (ws:\/\/127\.0\.0\.1:\d+\/[^\s]+)/)?.[1];
+      if (endpoint) {clearTimeout(timer);resolve(endpoint);}
+    });
+    child.once('error',error=>{clearTimeout(timer);reject(error);});
+    child.once('exit',(code,signal)=>{
+      clearTimeout(timer);
+      reject(new Error('CogniX exited ('+(code ?? signal)+').\n'+output));
+    });
+  });
+}
 
 async function verify(file) {
   assert.equal(process.platform,'darwin');
@@ -27,7 +45,7 @@ async function verify(file) {
   await Promise.all([fs.mkdir(volume),fs.mkdir(profile),fs.mkdir(nativeHome),fs.mkdir(workspace)]);
   const env = {...process.env,HOME:nativeHome,CODEX_HOME:path.join(nativeHome,'.codex'),NO_PROXY:'127.0.0.1,localhost'};
   const gateway = await startProviderFixture();
-  let mounted = false, app;
+  let mounted = false, child, browser;
   try {
     await exec('/usr/bin/hdiutil',['attach','-readonly','-nobrowse','-mountpoint',volume,path.resolve(file)],{timeout:90000});
     mounted = true;
@@ -49,9 +67,9 @@ async function verify(file) {
     let sessionId;
     for (const prompt of ['Start the macOS fixture.','Continue the macOS fixture.']) {
       const events = [];
-      const turn = launchTurn({...paths,interactiveCodex:true,onTransportReady:()=>console.log('Codex transport opened.')},
+      const turn = launchTurn({...paths,interactiveCodex:true},
         {runId:sessionId?'resume':'first',harness:'codex',prompt,model:gateway.model,approvalMode:'ask',sessionId},
-        profile,event=>{events.push(event);console.log('Codex event:',event.type);},provider);
+        profile,event=>events.push(event),provider);
       let timer;
       try {
         await Promise.race([turn.closed,new Promise((_,reject)=>{
@@ -59,9 +77,6 @@ async function verify(file) {
             ' Model requests: '+JSON.stringify(gateway.routes))),45000);
         })]);
       } catch (error) {
-        console.error(error.message);
-        const {stdout} = await exec('/bin/ps',['-a','-x','-o','pid,ppid,pgid,stat,comm'],{timeout:5000});
-        console.error(stdout.split('\n').filter(line=>/cognix|codex/i.test(line)).join('\n'));
         void turn.stop().catch(()=>{});
         throw error;
       } finally { clearTimeout(timer); }
@@ -82,12 +97,19 @@ async function verify(file) {
       })),
       fs.writeFile(path.join(profile,'approved-folders.json'),JSON.stringify([workspace])),
     ]);
-    app = await _electron.launch({executablePath,args:['--user-data-dir='+profile],env,timeout:45000});
-    const page = await app.firstWindow(wait);
+    child = spawn(executablePath,['--user-data-dir='+profile,'--remote-debugging-port=0'],{
+      env,stdio:['ignore','ignore','pipe'],
+    });
+    const endpoint = await devToolsEndpoint(child);
+    browser = await chromium.connectOverCDP(endpoint,wait);
+    console.log('Connected to the installed Electron application.');
+    const pages = () => browser.contexts().flatMap(context=>context.pages());
+    await expect.poll(()=>pages().some(page=>page.url().endsWith('/renderer/index.html')),wait).toBe(true);
+    const page = pages().find(page=>page.url().endsWith('/renderer/index.html'));
     const errors = [];
     page.on('pageerror',error=>errors.push(error.message));
     await expect(page.locator('#startup')).toBeHidden(wait);
-    assert.equal(await app.evaluate(({app})=>app.isPackaged),true);
+    await expect(page.locator('#pageTitle')).toHaveText('macOS smoke',wait);
     await expect(page.locator('#composerApproval')).toHaveAccessibleName(/Ask for approval/,wait);
     const terminal = await page.evaluate(async () => {
       const bridge = window.cognix.workbench;
@@ -103,7 +125,8 @@ async function verify(file) {
     assert.deepEqual(errors,[]);
     console.log('PASS: DMG mounted and copied, signatures verified, chat and resume, desktop startup and Zsh terminal.');
   } finally {
-    await app?.close();
+    child?.kill();
+    await browser?.close();
     await gateway.close();
     if (mounted) await exec('/usr/bin/hdiutil',['detach',volume],{timeout:30000});
     await fs.rm(base,{recursive:true,force:true,maxRetries:4});

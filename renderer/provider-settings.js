@@ -37,6 +37,8 @@ function chatRouteIssue(chat, connection = chatConnection(chat.providerId)) {
   if (availability.get(chat.harness)?.available === false)
     return issue('harness','{agent} CLI 不可用。','{agent} CLI is unavailable.');
   if (!chat.providerId) return;
+  if (!connection && chat.providerId === 'qwen:subscription')
+    return issue('settings','Qwen 订阅连接已断开。请在模型设置中重新登录。','The Qwen subscription is disconnected. Sign in again in Model settings.');
   if (!connection) return issue('model','原供应商「{provider}」已不可用。','The original provider “{provider}” is unavailable.');
   if (connection.authState === 'signed-out')
     return issue('settings','ChatGPT 账号已断开。','The ChatGPT account is disconnected.');
@@ -193,11 +195,11 @@ function providerField(text, control) {
   return label;
 }
 
-function connectionPicker(harness, initialId, initialModel, onChange, expectedRevision) {
+function connectionPicker(harness, initialId, initialModel, onChange, expectedRevision, {temporary=false} = {}) {
   const container = element('div','connection-picker');
   const source = element('select','modal-input');
   source.append(optionFor('',uiText('沿用 CLI 配置')));
-  const available = compatibleConnections(harness);
+  const available = compatibleConnections(harness).filter(row => !temporary || row.kind !== 'qwen-subscription');
   for (const item of available) source.append(optionFor(item.id,item.name || item.id));
   const initialMissing = initialId && !available.some(item => item.id === initialId);
   if (initialMissing) {
@@ -244,11 +246,11 @@ function connectionPicker(harness, initialId, initialModel, onChange, expectedRe
   return {container,selection};
 }
 
-function openProviderSettings({back,selectedId,onUse} = {}) {
-  CognixPreferences.open(null,{page:'providers',back,selectedId,onUse});
+function openProviderSettings({back,selectedId,onUse,temporary} = {}) {
+  CognixPreferences.open(null,{page:'providers',back,selectedId,onUse,temporary});
 }
 
-function renderProviderSettings(body,{selectedId,onUse} = {}) {
+function renderProviderSettings(body,{selectedId,onUse,temporary=false} = {}) {
   const layout = element('div', 'connection-settings');
   layout.addEventListener('input',() => {layout.dataset.edited = '';},{once:true});
   const directory = element('div','connection-directory');
@@ -267,8 +269,10 @@ function renderProviderSettings(body,{selectedId,onUse} = {}) {
     try {
       await refreshProviderConnections();
       if (!layout.isConnected) return;
-      const apiRows = () => connectionCatalog.providers.filter(row => row.kind !== 'chatgpt');
+      const apiRows = () => connectionCatalog.providers.filter(row => !row.kind || row.kind === 'api');
       const chatgpt = api?.chatgpt && {id:'chatgpt:signin',name:'ChatGPT'};
+      const qwen = !temporary && api?.qwenSubscription && {id:'qwen:subscription',name:'Qwen Plus / Pro'};
+      const accountEntries = [chatgpt,qwen].filter(Boolean);
       const panels = new Map();
       let activeId, activeAccount;
       const markActive = () => {
@@ -287,6 +291,11 @@ function renderProviderSettings(body,{selectedId,onUse} = {}) {
         if (chatgpt && row === chatgpt) {
           editor.replaceChildren();
           CognixChatGPT.mount(editor,{onUse,accountId});
+          return;
+        }
+        if (qwen && row === qwen) {
+          editor.replaceChildren();
+          mountQwenSubscription(editor,onUse);
           return;
         }
         if (!panels.has(id)) {
@@ -319,18 +328,21 @@ function renderProviderSettings(body,{selectedId,onUse} = {}) {
         const focused = nav.contains(document.activeElement) ? document.activeElement.dataset.id : undefined;
         const rows = apiRows();
         nav.replaceChildren();
-        for (const row of (chatgpt ? [chatgpt,...rows] : rows)) {
+        for (const row of [...accountEntries,...rows]) {
           const item = button('', 'connection-nav-item', () => select(row));
           const label = element('span','connection-nav-label');
           label.append(element('strong','',row.name || row.id));
-          const method = row === chatgpt ? uiText('账号登录','Account sign-in') : 'API';
-          label.append(element('small','',row !== chatgpt && row.name && row.name !== row.id ? method+' · '+row.id : method));
-          item.append(CognixIcon(row === chatgpt ? 'assistant' : 'layers'),label);
+          const account = accountEntries.includes(row);
+          const method = account ? uiText('账号登录','Account sign-in') : 'API';
+          label.append(element('small','',!account && row.name && row.name !== row.id ? method+' · '+row.id : method));
+          item.append(CognixIcon(account ? 'assistant' : 'layers'),label);
+          item.dataset.method = account ? 'account' : 'api';
           item.dataset.id = row.id;
           nav.append(item);
         }
         const add = button(uiText('＋ 添加供应商'),'connection-nav-item add',() => select(null));
         add.dataset.id = '';
+        add.dataset.method = 'api';
         nav.append(add);
         markActive();
         if (focused !== undefined) [...nav.children].find(item => item.dataset.id === focused)?.focus({preventScroll:true});
@@ -338,8 +350,8 @@ function renderProviderSettings(body,{selectedId,onUse} = {}) {
       drawNavigation();
       chooseProvider = () => {
         const accountId = selectedId?.startsWith('chatgpt:') && selectedId !== chatgpt?.id ? selectedId : undefined;
-        const initial = selectedId === '' ? null : apiRows().find(row => row.id === selectedId) ||
-          (selectedId?.startsWith('chatgpt:') ? chatgpt : apiRows()[0] || chatgpt);
+        const initial = selectedId === '' ? null : [...accountEntries,...apiRows()].find(row => row.id === selectedId) ||
+          (selectedId?.startsWith('chatgpt:') ? chatgpt : apiRows()[0] || accountEntries[0]);
         select(initial,'',accountId);
       };
       chooseProvider();

@@ -21,6 +21,9 @@ const {ProviderStore, providerTemplates, protocols, providerEndpoints} = require
 const {supportedProtocols, supportsConnection} = require('./provider-runtime.cjs');
 const {ChatGPTAccounts} = require('./chatgpt-accounts.cjs');
 const {createChatGPTOAuth} = require('./chatgpt-oauth.cjs');
+const {QwenSubscriptionAccount,qwenAccountId} = require('./qwen-account.cjs');
+const {authorizeQwenSubscription} = require('./qwen-subscription.cjs');
+const {qwenSubscriptionPaths,qwenSubscriptionDirectory} = require('./qwen-subscription-profile.cjs');
 const {WorkspaceWindows} = require('./workspace-windows.cjs');
 const {ClientMaintenance} = require('./maintenance.cjs');
 const {SharedConversations} = require('./shared-conversations.cjs');
@@ -65,7 +68,7 @@ let projects;
 let artifacts;
 let providers;
 let accountUsage;
-let chatgpt;
+let chatgpt, qwenAccount;
 let modelTest;
 let workspace;
 let reviews, terminals;
@@ -101,6 +104,7 @@ function detectHarnesses(recent = false) {
 async function connectionFor(request) {
   if (request.providerId == null || request.providerId === '') return;
   if (typeof request.providerId !== 'string') throw new Error('模型连接标识无效。');
+  if (request.providerId === qwenAccountId) return qwenAccount.resolve(request);
   const account = request.providerId.startsWith('chatgpt:');
   if (account && request.harness !== 'codex') throw new Error('ChatGPT 账号连接适用于 Codex。');
   const connection = await (account ? chatgpt : providers).resolve(request.providerId, request.model);
@@ -440,7 +444,8 @@ function installHandlers() {
   handle('schedules:save',async input => {
     if (!scheduleAllowed()) throw new Error('请先开启聊天历史，再配置计划任务。');
     await projects.runDirectory({projectId:input.projectId || null,cwd:input.cwd || ''},workspace);
-    if (input.providerId) {
+    if (input.providerId === qwenAccountId) qwenAccount.resolve(input);
+    else if (input.providerId) {
       // Inspect only public configuration here. Account tokens are resolved by
       // the existing part-02 runner at the time of each actual execution.
       const account = input.providerId.startsWith('chatgpt:');
@@ -616,7 +621,7 @@ function installHandlers() {
     const [local, {accounts,active}] = await Promise.all([providers.list(), chatgpt.list()]);
     return [...local.map(row => ({...row,kind:'api',authMethod:'api-key',authState:row.hasKey ? 'key-saved' : 'no-key',
       catalogState:'ready',harnesses:compatibleHarnesses(row)})),
-      ...accounts.map(row => ({...row,active:row.id === active}))];
+      ...accounts.map(row => ({...row,active:row.id === active})),...qwenAccount.list()];
   });
   handle('providers:preview', (url, protocol, model) => {
     const endpoints = providerEndpoints(url, protocol, model);
@@ -637,6 +642,9 @@ function installHandlers() {
     () => providers.discover(draft,id)));
   handle('providers:test', selection => maintenance.track('model',selection,() => testModel(selection)));
   handle('chatgpt:list', () => chatgpt.list());
+  withWindow('qwen-subscription:signin', entry => qwenAccount.signIn(entry.id));
+  withWindow('qwen-subscription:cancel', entry => qwenAccount.cancel(entry.id));
+  handle('qwen-subscription:disconnect', revision => qwenAccount.disconnect(revision));
   withWindow('chatgpt:signin', (entry,id) => chatgpt.signIn(id,entry.id,phase => {
     const event = coreEvent('chatgpt:signin-phase',phase);
     if (event && !entry.win.isDestroyed() && entry.win.webContents.getURL() === homeURL)
@@ -999,7 +1007,20 @@ if (!app.requestSingleInstanceLock({launchArgs})) {
       return shell.openExternal(url);
     }});
     chatgpt = new ChatGPTAccounts(path.join(data, 'chatgpt-accounts.json'), safeStorage, oauth,() => broadcastCatalog('providers'));
-    accountUsage = createAccountUsage({providers,chatgpt,bridge,workspace:async selection => {
+    qwenAccount = new QwenSubscriptionAccount({filename:path.join(data,'qwen-subscription.json'),
+      root:path.join(bridge().providerDirectory,'qwen-subscription'),
+      authorize:(revision,signal) => withHarnessInUse('qwen',async () => {
+        const paths = bridge();
+        const cwd = path.join(qwenSubscriptionDirectory(paths,revision),'login-workspace');
+        const isolated = qwenSubscriptionPaths(paths,revision);
+        await fs.mkdir(cwd,{mode:0o700});
+        return authorizeQwenSubscription({paths:isolated,cwd,signal,openBrowser:url => shell.openExternal(url)});
+      }),onChange:() => broadcastCatalog('providers'),
+      stopRuns:() => Promise.all([...runs.values(),modelTest].filter(turn => turn?.providerId === qwenAccountId).map(turn => turn.stop())),
+    });
+    // A damaged optional subscription profile must not prevent opening other chats.
+    await qwenAccount.init().catch(() => {qwenAccount.current = null;qwenAccount.unavailable = true;});
+    accountUsage = createAccountUsage({providers,chatgpt,qwenAccount,bridge,workspace:async selection => {
       if (!selection?.chatId) return workspace;
       const chat = (await shared.read()).chats.find(row => row.id === selection.chatId);
       if (!chat || chat.sealed) throw new Error('该聊天已关闭或锁定，请重新选择连接。');
@@ -1038,9 +1059,9 @@ if (!app.requestSingleInstanceLock({launchArgs})) {
         windows.navigate(entry,{type:'endTemporary'});
       },
       onQuit:() => app.quit(), onClose:entry => {void media.stop(entry.id);browser.closeOwner(entry.id);privacy.forget(entry.id);
-        chatgpt.cancel(entry.id);
+        chatgpt.cancel(entry.id); void qwenAccount.cancel(entry.id);
         collaborationPreviews.delete(entry.id);void temporary.stop(entry.id).catch(() => {});}, onCrash:async entry => {
-        chatgpt.cancel(entry.id);
+        chatgpt.cancel(entry.id); void qwenAccount.cancel(entry.id);
         await media.stop(entry.id);
         browser.closeOwner(entry.id);
         privacy.forget(entry.id);
@@ -1175,7 +1196,10 @@ if (!app.requestSingleInstanceLock({launchArgs})) {
       },
     });
     await backup.recover();
-    remoteHost=new RemoteHost({directory:path.join(data,'remote-host'),bridge,connectionFor,allowed:remoteAllowed,
+    remoteHost=new RemoteHost({directory:path.join(data,'remote-host'),bridge,connectionFor:request => {
+      if (request.providerId === qwenAccountId) throw new Error('Qwen 个人订阅连接仅供本机 Qwen Code 使用。');
+      return connectionFor(request);
+    },allowed:remoteAllowed,
       isSealed:id=>shared.current?.chats.some(c=>c.id===id && c.sealed)});
     remoteClient=new RemoteClient(path.join(data,'remote-devices.json'),safeStorage,shared,remoteAllowed);
     await remoteClient.init();
@@ -1230,6 +1254,7 @@ if (!app.requestSingleInstanceLock({launchArgs})) {
     ending = true; windows.exiting = true;
     (async () => {
       chatgpt.cancel();
+      await qwenAccount.cancel();
       await Promise.all([stopRuns(),temporary.stopAll(),...windows.all().map(entry => media.stop(entry.id))]);
       if (privacy.operation) await privacy.operation.catch(() => {});
       await Promise.all([extensions.pending,presets.pending]);

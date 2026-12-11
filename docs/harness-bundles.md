@@ -17,7 +17,7 @@ Windows x64 版优先使用用户通过「智能体管理」安装的 CLI。Code
 
 ## 使用者登录
 
-CogniX 的「桌面设置 → 模型设置」可添加 API 供应商，也可选择内置的 ChatGPT 供应商，为 Codex 登录账号。下文的终端命令适用于希望沿用官方 CLI 个人配置的用户。桌面连接独立保存，操作流程见 [README](../README.md#添加模型供应商)。
+CogniX 的「桌面设置 → 模型设置」可添加 API 供应商、为 Codex 授权 ChatGPT 账号，或通过本机官方 Qwen 服务连接 Plus／Pro 订阅。下文的终端命令用于沿用官方 CLI 原有配置。桌面订阅连接有自己的档案，详见[操作说明](../README.md#使用-qwen-订阅运行-qwen-code)和[逐项授权依据](account-integrations.md)。
 
 「智能体管理」分别提供官方更新、随此客户端验证的维护版本和恢复操作。更新只改变 CogniX 下次启动的 CLI。使用中的 CLI 要等本轮结束后再更新。
 

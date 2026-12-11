@@ -96,7 +96,8 @@ window.CognixMaintenance = (() => {
     };
     const stages = {catalog:t('模型目录','Model catalog'),model:t('单次推理测试','Model test'),
       turn:t('实际对话','Chat turn'),account:t('账号模型目录','Account catalog')};
-    const kind = {provider:t('自定义连接','Custom connection'),chatgpt:'ChatGPT','cli-default':t('CLI 配置','CLI configuration')};
+    const kind = {provider:t('自定义连接','Custom connection'),chatgpt:'ChatGPT','qwen-subscription':t('Qwen 订阅','Qwen subscription'),
+      'cli-default':t('CLI 配置','CLI configuration')};
     const lines = [
       'CogniX '+info.version+' · '+(info.packaged ? t('便携版','Portable') : t('开发版','Development')),
       'Electron '+info.electron+' · '+info.platform+' '+info.arch,

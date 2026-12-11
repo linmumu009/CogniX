@@ -80,6 +80,7 @@ struct Options {
     session: Option<String>,
     images: Vec<String>,
     ephemeral: bool,
+    qwen_subscription: bool,
     protocol_stdio: bool,
 }
 
@@ -104,6 +105,7 @@ impl Options {
             }
             match flag.as_str() {
                 "--harness" => options.harness = value,
+                "--account" if value == "qwen-subscription" => options.qwen_subscription = true,
                 "--provider-protocol" => options.provider_protocol = Some(value),
                 "--web-search" if matches!(value.as_str(), "live" | "disabled") => options.web_search = Some(value),
                 "--approval-mode" => options.approval_mode = Some(value),
@@ -155,6 +157,10 @@ impl Options {
                 return Err("智能体不支持此供应商协议，或尚未选择模型".into());
             }
         }
+        if options.qwen_subscription && (options.harness != "qwen" || options.model.is_none() ||
+            options.provider_protocol.is_some() || options.ephemeral) {
+            return Err("千问订阅需要 Qwen Code、已授权的模型及独立档案。".into());
+        }
         if !options.images.is_empty() && options.harness != "codex" {
             return Err("当前智能体适配器仅接收文本".into());
         }
@@ -172,6 +178,9 @@ impl Options {
             _ => unreachable!(),
         };
         let mut args: Vec<_> = flags.into_iter().map(str::to_owned).collect();
+        if self.qwen_subscription {
+            args.extend(["--bare".into(), "--auth-type".into(), "qwen-subscription".into()]);
+        }
         if let Some(mode) = &self.approval_mode {
             let cli_mode = if mode == "step-auto" { "auto" } else { mode };
             args.extend(["--approval-mode".into(), cli_mode.into()]);
@@ -279,7 +288,11 @@ fn run(options: Options) -> Result<(), String> {
     #[cfg(windows)]
     windows_job::bind_turn().map_err(|e| format!("无法创建可取消的 CLI 进程组：{e}"))?;
 
-    let program = discovery::resolve(&options.harness)?;
+    let program = if options.qwen_subscription {
+        discovery::qwen_subscription_program()?
+    } else {
+        discovery::resolve(&options.harness)?
+    };
     let mut child = program.command().args(options.cli_args())
         .stdin(Stdio::inherit()).stdout(Stdio::piped()).stderr(Stdio::piped())
         .spawn().map_err(|e| format!("无法启动 {}：{e}", options.harness))?;
@@ -320,11 +333,12 @@ fn agent_protocol(harness: &str, args: impl Iterator<Item = String>) -> Result<(
     if status.success() { Ok(()) } else { Err(format!("{harness} 已退出 ({status})")) }
 }
 
-fn external_protocol(harness: &str, cli_args: &[&str]) -> Result<(), String> {
+fn external_protocol(harness: &str, cli_args: &[&str], stdin: Stdio) -> Result<(), String> {
     #[cfg(windows)]
     windows_job::bind_turn().map_err(|e| format!("无法创建可取消的 CLI 进程组：{e}"))?;
-    let status = discovery::resolve(harness)?.command().args(cli_args)
-        .stdin(Stdio::inherit()).stdout(Stdio::inherit()).stderr(Stdio::inherit())
+    let program = if harness == "qwen" { discovery::qwen_subscription_program()? } else { discovery::resolve(harness)? };
+    let status = program.command().args(cli_args)
+        .stdin(stdin).stdout(Stdio::inherit()).stderr(Stdio::inherit())
         .status().map_err(|e| format!("无法启动 {harness}：{e}"))?;
     if status.success() { Ok(()) } else { Err(format!("{harness} 已退出 ({status})")) }
 }
@@ -338,11 +352,15 @@ fn main() -> ExitCode {
             Ok(()) => ExitCode::SUCCESS,
             Err(error) => { eprintln!("{error}"); ExitCode::FAILURE }
         },
+        Some("qwen-subscription-serve") if args.next().is_none() => return match qwen_subscription_serve() {
+            Ok(()) => ExitCode::SUCCESS,
+            Err(error) => { eprintln!("{error}"); ExitCode::FAILURE }
+        },
         Some(mode @ ("antigravity-acp" | "zcode-app-server")) if args.next().is_none() => {
             let result = if mode == "antigravity-acp" {
-                external_protocol("antigravity", &["acp"])
+                external_protocol("antigravity", &["acp"], Stdio::inherit())
             } else {
-                external_protocol("zcode", &["app-server", "--stdio"])
+                external_protocol("zcode", &["app-server", "--stdio"], Stdio::inherit())
             };
             return match result {
                 Ok(()) => ExitCode::SUCCESS,
@@ -381,6 +399,30 @@ fn main() -> ExitCode {
             ExitCode::FAILURE
         }
     }
+}
+
+fn qwen_subscription_serve() -> Result<(), String> {
+    #[cfg(unix)]
+    extern "C" {
+        fn getpgrp() -> i32;
+        fn kill(pid: i32, signal: i32) -> i32;
+    }
+    // Node spawns this command detached on POSIX. Never signal the invoking
+    // shell's process group if somebody calls the bridge by hand.
+    #[cfg(unix)]
+    if unsafe { getpgrp() } != std::process::id() as i32 {
+        return Err("Qwen 订阅服务需要独立的进程组。".into());
+    }
+    // Only the bridge receives the desktop's lifetime pipe. After EOF, the
+    // Windows kill-on-close job or our private POSIX group reclaims the CLI.
+    thread::spawn(|| {
+        let _ = io::copy(&mut io::stdin().lock(), &mut io::sink());
+        #[cfg(unix)]
+        unsafe { kill(0, 9); } // SIGKILL the verified private group, including this bridge.
+        std::process::exit(0);
+    });
+    external_protocol("qwen", &["serve", "--hostname", "127.0.0.1", "--port", "0",
+        "--require-auth", "--no-web", "--no-token-qr"], Stdio::null())
 }
 
 // Use the same installed executable as a chat, without npm's shell shim.
@@ -476,6 +518,23 @@ mod tests {
         let args = ["--harness", "codex", "--session", "abc-123", "--model", "model-id"];
         let options = Options::parse(args.into_iter().map(str::to_owned)).unwrap();
         assert_eq!(options.cli_args(), ["exec", "resume", "--json", "--skip-git-repo-check", "--model", "model-id", "abc-123", "-"]);
+    }
+
+    #[test]
+    fn qwen_subscription_pins_auth_and_model_on_new_and_resumed_sessions() {
+        let mut args = vec!["--harness", "qwen", "--account", "qwen-subscription", "--model", "qwen4"];
+        let expected = ["--output-format", "stream-json", "--bare", "--auth-type", "qwen-subscription", "--model", "qwen4"];
+        assert_eq!(Options::parse(args.iter().copied().map(str::to_owned)).unwrap().cli_args(), expected);
+        args.extend(["--session", "saved-123"]);
+        assert_eq!(Options::parse(args.into_iter().map(str::to_owned)).unwrap().cli_args(), [expected.as_slice(), &["--resume", "saved-123"]].concat());
+        for args in [
+            vec!["--harness", "qwen"],
+            vec!["--harness", "codex", "--model", "qwen4"],
+            vec!["--harness", "qwen", "--model", "qwen4", "--provider-protocol", "openai-chat"],
+            vec!["--harness", "qwen", "--model", "qwen4", "--ephemeral"],
+        ] {
+            assert!(Options::parse(args.into_iter().chain(["--account", "qwen-subscription"]).map(str::to_owned)).is_err());
+        }
     }
 
     #[test]

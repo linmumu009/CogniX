@@ -202,7 +202,7 @@ window.CognixRemote = (() => {
       connection=field(box,t('主机模型连接','Host model connection'),'remoteHostConnection','select');
       model=field(box,t('主机模型 ID','Host model ID'),'remoteHostModel','text',host.model);
       const fill=preferred=>options(connection,[['',t('CLI 默认配置','Default CLI configuration')],
-        ...compatibleConnections(harness.value).map(p=>[p.id,p.name])],preferred);
+        ...compatibleConnections(harness.value).filter(p=>p.kind !== 'qwen-subscription').map(p=>[p.id,p.name])],preferred);
       fill(host.providerId);
       harness.onchange=()=>{fill('');model.value='';};
       connection.onchange=()=>{model.value=enabledModels(chatConnection(connection.value))[0]?.id || '';};

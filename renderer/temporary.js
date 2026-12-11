@@ -61,7 +61,7 @@
       model:current.model.value,reasoningEffort:current.effort.selection().reasoningEffort};
   }
   function chooseRoute(current,connections,preferred) {
-    const usable = connections.filter(connection => enabledModels(connection).length);
+    const usable = connections.filter(connection => connection.kind !== 'qwen-subscription' && enabledModels(connection).length);
     const canRun = providers.filter(p => availability.get(p.id)?.available !== false &&
       usable.some(c => c.harnesses.includes(p.id)));
     options(current.harness,canRun,preferred?.harness);
@@ -89,6 +89,15 @@
     current.model.onchange = () => {current.unavailableRoute = null;updateEffort();status.textContent = '';refresh();};
     if (current.harness.value===preferred?.harness) chooseProvider(preferred.providerId,preferred.model,preferred.reasoningEffort);
     else chooseProvider();
+    if (preferred?.providerId === 'qwen:subscription') {
+      const prompt = new Option(t('请选择临时聊天连接','Select a temporary chat connection'),'');
+      prompt.disabled = true;current.provider.prepend(prompt);current.provider.value = '';
+      current.model.replaceChildren();current.connection = null;current.unavailableRoute = null;
+      updateEffort();refresh();
+      status.textContent = t('Qwen 订阅使用持久化 CLI 档案。临时聊天请选择其他连接。',
+        'The Qwen subscription uses a persistent CLI profile. Select another connection for Temporary Chat.');
+      return;
+    }
     const previousConnection=usable.find(row => row.id===preferred?.providerId && row.harnesses.includes(preferred.harness));
     if (preferred?.providerId && (!previousConnection || !canRun.some(row => row.id===preferred.harness))) {
       current.unavailableRoute = preferred;
@@ -140,7 +149,7 @@
         return open({preset,route:{...draft,...choice}});
       };
       end();
-      openProviderSettings({back:() => resume(),selectedId:draft.providerId || null,
+      openProviderSettings({back:() => resume(),selectedId:draft.providerId || null,temporary:true,
         onUse:choice => resume({...choice,reasoningEffort:''})});
     });
     node('temporaryRoute').append(current.effort.container,current.settings);

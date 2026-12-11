@@ -136,7 +136,8 @@ class ClientMaintenance {
     const harness = harnessIds.includes(scope?.harness) ? scope.harness : '';
     const protocol = protocols.includes(scope?.protocol) ? scope.protocol : '';
     const connection = String(scope?.providerId || '');
-    const connectionType = connection.startsWith('chatgpt:') ? 'chatgpt' : connection ? 'provider' : 'cli-default';
+    const connectionType = connection === 'qwen:subscription' ? 'qwen-subscription' :
+      connection.startsWith('chatgpt:') ? 'chatgpt' : connection ? 'provider' : 'cli-default';
     this.events.unshift({stage,harness,protocol,connectionType,result:error ? reason(error) : 'ok'});
     this.events.length = Math.min(this.events.length,12);
   }

@@ -104,7 +104,7 @@ async function readDeepseek(result, provider, providers, fetchImpl) {
   } catch {result.notes.push('balance-unavailable');}
 }
 
-function createAccountUsage({providers,chatgpt,bridge,workspace,rpc=withCodexServer,fetchImpl=fetch}) {
+function createAccountUsage({providers,chatgpt,qwenAccount,bridge,workspace,rpc=withCodexServer,fetchImpl=fetch}) {
   return {
     async read(selection) {
       const {harness,providerId=''} = selection || {};
@@ -116,6 +116,13 @@ function createAccountUsage({providers,chatgpt,bridge,workspace,rpc=withCodexSer
         }
         const result = snapshot('native',names[harness]);
         result.notes.push('native-'+harness);
+        return result;
+      }
+      if (providerId === 'qwen:subscription') {
+        if (harness !== 'qwen') throw new Error('Qwen 订阅连接仅适用于 Qwen Code。');
+        const result = snapshot('qwen-subscription','Qwen Code');
+        result.state = qwenAccount.list().length ? 'authorized' : 'signed-out';
+        result.notes.push('qwen-subscription');
         return result;
       }
       if (providerId.startsWith('chatgpt:')) {

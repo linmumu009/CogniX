@@ -14,6 +14,7 @@ window.CognixAccountUsage = (() => {
     'native-qwen':['Qwen Code 的 /stats 可查看本地活动；供应商账单由对应账号管理。','Use /stats in Qwen Code for local activity. Billing belongs to the provider account.'],
     'native-stepcode':['请在 Step Code 的供应商设置中确认账号，再到对应供应商查看账单。','Check the configured account in Step Code, then view billing with its provider.'],
     'siwc-settings':['这个应用授权关联到登录时选择的工作区。请在 ChatGPT 用量设置中核对账号、套餐和额度。','This app registration belongs to the workspace chosen during sign-in. Check the account, plan and limits in ChatGPT usage settings.'],
+    'qwen-subscription':['此连接使用 Qwen Code 的订阅授权。请在 Qwen 账号中查看套餐和剩余额度。','This connection uses your Qwen Code subscription. Check your plan and remaining allowance in your Qwen account.'],
     'openai-org':['组织用量由有相应权限的 OpenAI 平台账号查看。打开后请核对组织和项目。','OpenAI organization usage requires suitable account permissions. Check the organization and project in the dashboard.'],
     'missing-key':['尚未配置可用于查询余额的密钥。','A key is needed to read the balance.'],
     'balance-denied':['供应商拒绝了余额查询，请检查密钥及权限。','The provider denied the balance request. Check the key and its permissions.'],
@@ -57,7 +58,7 @@ window.CognixAccountUsage = (() => {
         details.replaceChildren(element('h3','',result.name));
         report('');
         const origin = {native:['CLI 原生配置','Native CLI configuration'],siwc:['ChatGPT 应用授权','ChatGPT app authorization'],
-          provider:['供应商 API 连接','Provider API connection']};
+          'qwen-subscription':['Qwen Code 订阅授权','Qwen Code subscription authorization'],provider:['供应商 API 连接','Provider API connection']};
         field(details,uiText('来源','Source'),uiText(...origin[result.source]));
         field(details,uiText('状态','Status'),uiText(...(statuses[result.state] || statuses.unknown)));
         field(details,uiText('账号','Account'),result.account);

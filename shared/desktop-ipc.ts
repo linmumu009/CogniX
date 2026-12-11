@@ -74,6 +74,9 @@ const account = publicShape({...providerFields,kind:oneOf('chatgpt'),connected:b
   authMethod:optional(oneOf('chatgpt')),authState:optional(oneOf('connected','signed-out')),
   catalogState:optional(oneOf('ready','unavailable','unloaded','error')),harnesses:optional(list(harness,harnessIds.length)),
   email:optional(nullable(text)),workspace:optional(nullable(text))});
+const subscription = publicShape({id:oneOf('qwen:subscription'),kind:oneOf('qwen-subscription'),
+  authMethod:oneOf('qwen-subscription'),authState:oneOf('connected'),revision:nonblank(36),
+  name:text,harnesses:list(oneOf('qwen'),1),models:list(model,1)});
 const providerKey = {apiKey:optional(nullable(bounded(8192))),clearKey:optional(bool)};
 const providerDraft = shape({...providerFields,name:optional(nullable(bounded(200))),baseUrl:bounded(2048),...providerKey});
 const discover = shape({id:optional(shortText),baseUrl:bounded(2048),protocol,...providerKey});
@@ -81,7 +84,7 @@ const expectedProvider = shape({revision:shortText,name:optional(nullable(bounde
 const endpoints = {baseUrl:text,modelsUrl:text,requestUrl:text};
 const usagePage = oneOf('chatgpt','openai','deepseek');
 const usage = publicShape({
-  source:oneOf('native','siwc','provider'),name:text,state:optional(text),checkedAt:optional(number),
+  source:oneOf('native','siwc','provider','qwen-subscription'),name:text,state:optional(text),checkedAt:optional(number),
   account:optional(nullable(text)),workspace:optional(nullable(text)),plan:optional(nullable(text)),usagePage:optional(nullable(usagePage)),
   notes:optional(list(text,128)),
   windows:optional(list(shape({bucket:text,period:oneOf('primary','secondary'),usedPercent:number,
@@ -183,7 +186,7 @@ const accountId = nonblank(200);
 const commands = {
   'providers:info':command([],shape({templates:list(shape({id,name:text,baseUrl:text,protocol}),64),
     protocols:list(shape({id:protocol,name:text}),16),compatibility:dictionary(list(protocol,16),16)})),
-  'providers:list':command([],list(either(provider,account),8192)),
+  'providers:list':command([],list(either(provider,account,subscription),8192)),
   'providers:preview':command([bounded(2048),protocol,optional(nullable(shortText))],shape({...endpoints,harnesses:list(harness,harnessIds.length)})),
   'providers:save':command([providerDraft,optional(nullable(id)),optional(nullable(expectedProvider))],provider),
   'providers:update-model':command([id,shortText,model,model],model),
@@ -202,6 +205,9 @@ const commands = {
   'chatgpt:models':command([accountId],models),
   'chatgpt:disconnect':command([accountId],shape({revoked:bool})),
   'chatgpt:usage':command([],omitted),
+  'qwen-subscription:signin':command([],omitted),
+  'qwen-subscription:cancel':command([],omitted),
+  'qwen-subscription:disconnect':command([nonblank(36)],omitted),
   'account-usage:read':command([shape({...contextFields,harness,providerId:optional(shortText)})],usage),
   'account-usage:open':command([usagePage],omitted),
   'state:load':command([],snapshot),
@@ -241,6 +247,7 @@ export type CorePreload = PreloadApi<{
     updateModel:'providers:update-model';remove:'providers:remove';discover:'providers:discover';test:'providers:test'};
   chatgpt:{list:'chatgpt:list';signIn:'chatgpt:signin';onSignInPhase:'chatgpt:signin-phase';cancel:'chatgpt:cancel';
     select:'chatgpt:select';models:'chatgpt:models';disconnect:'chatgpt:disconnect';usage:'chatgpt:usage'};
+  qwenSubscription:{signIn:'qwen-subscription:signin';cancel:'qwen-subscription:cancel';disconnect:'qwen-subscription:disconnect'};
   accountUsage:{read:'account-usage:read';openPage:'account-usage:open'};
   listHarnesses:'harness:list';checkHarnessUpdate:'harness:check-update';codexModelSettings:'harness:codex-model-settings';openHarnessLogin:'harness:login';
   loadState:'state:load';commitState:'state:commit';

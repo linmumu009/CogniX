@@ -817,6 +817,16 @@ function refreshAgentSettings() {
 }
 function renderAgentManager(body) {
   const groups = new Map();
+  const accountHints = {
+    gemini:['Google 账号登录适用于持有有效 Gemini Code Assist 许可的组织账号。个人免费、Pro 和 Ultra 账号请使用 Antigravity。',
+      'Google sign-in is available to organization accounts with an active Gemini Code Assist license. Personal free, Pro and Ultra accounts use Antigravity.'],
+    stepcode:['Step Plan 订阅可在官方 CLI 登录时选择对应的国内或海外站点。开放平台 API Key 单独计费。',
+      'Sign in through the official CLI on the China or international site where you have Step Plan. Platform API keys are billed separately.'],
+    antigravity:['在官方 CLI 中登录符合条件的 Google 个人账号，或选择已获授权的 Google Cloud 项目。',
+      'Sign in to the official CLI with an eligible personal Google account or choose an authorized Google Cloud project.'],
+    zcode:['官方 CLI 可连接 Z.AI 或 BigModel 的 GLM Coding Plan。Start Plan 体验额度仅限官方客户端。',
+      'The official CLI supports Z.AI and BigModel GLM Coding Plans. Start Plan credits are limited to the official client.'],
+  };
   if (api?.checkHarnessUpdate && /^win/i.test(navigator.platform)) body.append(element('p','preference-scope',uiText(
     '可单独检查每个 CLI 的官方更新。选择安装后，仅更新 CogniX 管理的副本，系统 CLI 和账号保持原样。',
     'Check official releases for each CLI independently. Installing a release updates the copy managed by CogniX and leaves your system CLI and accounts unchanged.')));
@@ -853,6 +863,7 @@ function renderAgentManager(body) {
     }
     if (p.managedOnly) r.append(element('p','provider-detail',uiText('官方 CLI 由 CogniX 独立安装，登录和会话存放在独立目录。',
       'CogniX manages its own official CLI, sign-in, and session data.')));
+    if (accountHints[p.id]) r.append(element('p','provider-detail',uiText(...accountHints[p.id])));
     window.CognixHarnessUpdates?.append(r,p,detected,async () => {
       await detect(); if ($('modal').open) refreshAgentSettings();
     });

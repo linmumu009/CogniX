@@ -16,6 +16,16 @@ const codex = {harness:'codex'};
 const rpc = lookup => async (_paths, _cwd, work) => work(lookup);
 const signedIn = {requiresOpenaiAuth:true, account:{type:'chatgpt',email:'test@example.test',planType:'plus'}};
 
+test('Qwen subscription status reads the local registration without requesting credentials or guessing quota',async () => {
+  const api = service({qwenAccount:{list:() => [{id:'qwen:subscription'}]}});
+  const result = await api.read({harness:'qwen',providerId:'qwen:subscription'});
+  assert.equal(result.source,'qwen-subscription');
+  assert.equal(result.state,'authorized');
+  assert.equal(result.plan,null);
+  assert.deepEqual(result.windows,[]);
+  await assert.rejects(api.read({harness:'codex',providerId:'qwen:subscription'}),/Qwen/);
+});
+
 test('reports native Codex plan, quota windows and exact credit balances without duplicating legacy data', async () => {
   const read = service({rpc:rpc(async (method,params) => {
     if (method === 'account/read') {assert.deepEqual(params,{refreshToken:false});return signedIn;}

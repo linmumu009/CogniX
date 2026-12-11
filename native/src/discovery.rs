@@ -286,6 +286,17 @@ pub fn version_output(program: &Program, seconds: u64) -> Option<String> {
     Some(version.to_owned())
 }
 
+// The account route depends on the verified --bare and subscription daemon
+// contracts. Honor the installed choice and never fall back to the system CLI.
+pub fn qwen_subscription_program() -> Result<Program, String> {
+    let program = managed_program("qwen")
+        .ok_or("千问订阅需要随包或通过 CogniX 安装的官方 Qwen Code 0.28.6。")?;
+    if version_output(&program, 16).as_deref() != Some("0.28.6") {
+        return Err("当前受管 Qwen Code 未通过 0.28.6 版本验证，无法使用千问订阅连接。".into());
+    }
+    Ok(program)
+}
+
 pub fn verify_cli(id: &str) -> Result<(), String> {
     #[cfg(windows)]
     crate::windows_job::bind_turn().map_err(|e| e.to_string())?;

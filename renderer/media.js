@@ -18,7 +18,7 @@ window.CognixMedia = (() => {
 
   async function connectionControls(container,{kind,providerId,model}) {
     const records = (await window.cognix.providers.list()).filter(record =>
-      ['openai-chat','openai-responses'].includes(record.protocol) && enabledModels(record).length);
+      record.kind !== 'qwen-subscription' && ['openai-chat','openai-responses'].includes(record.protocol) && enabledModels(record).length);
     const saved = routes.get(kind);
     const fields = element('div','media-connection-fields');
     const service = field(fields,t('媒体供应商','Media provider'),'data-media-provider');

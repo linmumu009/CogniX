@@ -260,8 +260,8 @@
           const target = page.section.querySelector(item.target);
           if (target || item.id !== 'providers') return target;
           const directory = page.section.querySelector('.connection-nav');
-          if (!directory?.querySelector('[data-id="chatgpt:signin"][aria-current=true]')) return null;
-          const apiEntry = [...directory.querySelectorAll('[data-id]')].find(row => !row.dataset.id.startsWith('chatgpt:'));
+          if (!directory?.querySelector('[data-method=account][aria-current=true]')) return null;
+          const apiEntry = directory.querySelector('[data-method=api]');
           apiEntry?.click();
           return page.section.querySelector(item.target);
         }
@@ -625,7 +625,7 @@
       approvalDefaults.addEventListener('cognix:harness-catalog',updateApprovals);
       updates.push(updateApprovals);
       if (api?.providers) group('providers',(slot,providerId) => renderProviderSettings(slot,{
-        selectedId:providerId ?? route.selectedId ?? (selected()?.providerId || null),onUse:route.onUse,
+        selectedId:providerId ?? route.selectedId ?? (selected()?.providerId || null),onUse:route.onUse,temporary:route.temporary,
       }));
       group('data',slot => window.CognixPrivacy.mount(slot,route.privacyMessage),{translateInPlace:true});
       group('support',slot => window.CognixMaintenance.mount(slot,returnTo,route.repairConnectionId),{translateInPlace:true});

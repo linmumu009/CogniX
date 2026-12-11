@@ -205,6 +205,11 @@ const desktopApi = {
     discover: (draft, existingId) => invokeCore('providers:discover',draft,existingId),
     test: request => invokeCore('providers:test',request),
   },
+  qwenSubscription: {
+    signIn: () => invokeCore('qwen-subscription:signin'),
+    cancel: () => invokeCore('qwen-subscription:cancel'),
+    disconnect: revision => invokeCore('qwen-subscription:disconnect',revision),
+  },
   chatgpt: {
     list: () => invokeCore('chatgpt:list'),
     signIn: id => invokeCore('chatgpt:signin',id),

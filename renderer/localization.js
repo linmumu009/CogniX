@@ -792,7 +792,34 @@ const CognixI18n = (() => {
     ['无法获取 ChatGPT 身份验证信息（HTTP {status}）。请稍后重试。',
       'Could not obtain ChatGPT identity verification information (HTTP {status}). Try again later.'],
   ]);
+  const qwenErrors = {
+    '当前 Qwen Code 未提供订阅授权接口。请在智能体管理中检查官方更新。':'This Qwen Code version does not provide subscription sign-in. Check for an official update in Agent manager.',
+    'Qwen Code 返回了无效的订阅授权响应。':'Qwen Code returned an invalid subscription authorization response.',
+    'Qwen 浏览器授权被拒绝。':'Qwen browser authorization was denied.',
+    'Qwen 授权已过期，请重新登录。':'Qwen authorization expired. Sign in again.',
+    '此 Qwen 账号需要有效的 Plus 或 Pro 订阅。':'This Qwen account needs an active Plus or Pro subscription.',
+    'Qwen Code 的管理策略不允许使用个人订阅。':'Qwen Code management policy does not allow personal subscriptions.',
+    'Qwen 暂时无法获取此账号的订阅模型。':'Qwen could not load this account’s subscription models. Try again later.',
+    '此账号当前没有可运行的 Qwen 订阅模型。':'This account has no available Qwen subscription models.',
+    'Qwen 授权地址无效。':'The Qwen authorization URL is invalid.',
+    'Qwen 账号授权失败，请重新登录。':'Qwen account authorization failed. Sign in again.',
+    '缺少 Qwen Code 订阅登录所需的独立运行目录。':'The separate CLI directory for Qwen subscription sign-in is missing.',
+    '无法启动 Qwen Code 订阅登录服务。':'Could not start the Qwen Code subscription sign-in service.',
+    'Qwen Code 订阅登录服务已退出，请检查官方 CLI 版本。':'The Qwen Code sign-in service exited. Check the official CLI version.',
+    'Qwen 浏览器授权超时，请重新登录。':'Qwen browser authorization timed out. Sign in again.',
+    'Qwen 订阅连接已变化，请重新选择账号与模型。':'The Qwen subscription connection changed. Select the account and model again.',
+    'Qwen 订阅连接已变化，请重新确认断开。':'The Qwen subscription connection changed. Confirm which connection to disconnect.',
+    '无法安全打开本地 Qwen 订阅档案。':'The local Qwen subscription profile could not be opened safely.',
+    '无法安全打开本地 Qwen 订阅档案，请检查用户目录并重启 CogniX。':'The local Qwen subscription profile could not be opened safely. Check the user data directory and restart CogniX.',
+    '请先断开已有 Qwen 订阅连接。':'Disconnect the existing Qwen subscription first.',
+    '已有 Qwen 登录正在进行。':'A Qwen sign-in is already in progress.',
+    'Qwen 未返回有效的订阅模型。':'Qwen did not return a valid subscription model.',
+    'Qwen 登录已取消。':'Qwen sign-in was cancelled.',
+    'Qwen 账号操作正在进行。':'A Qwen account operation is in progress.',
+  };
+  accountHttpErrors.set('Qwen Code 订阅授权失败（HTTP {status}）。','Qwen Code subscription authorization failed (HTTP {status}).');
   function errorMessage(message) {
+    if (Object.hasOwn(qwenErrors,message)) return t(message,qwenErrors[message]);
     if (providerErrors.has(message)) return t(message);
     const status = typeof message === 'string' && message.match(/（HTTP (\d{3})[，）]/)?.[1];
     if (status) {

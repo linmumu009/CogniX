@@ -92,6 +92,10 @@ window.CognixFirstConnection = (() => {
         }
       }
       function currentRoute() {
+        if (temporary && draft.providerId === 'qwen:subscription') {
+          Object.assign(draft,{providerId:'',providerRevision:'',model:'',reasoningEffort:''});
+          modelText='';
+        }
         const previousFocus = links.contains(document.activeElement) ? document.activeElement.id : '';
         const rawModel = modelText ?? (nativeModel.isConnected && !draft.providerId ? nativeModel.value : draft.model);
         const info = availability.get(draft.harness);
@@ -127,7 +131,7 @@ window.CognixFirstConnection = (() => {
               providerId:added[0].id,providerRevision:added[0].revision,model:enabledModels(added[0])[0].id,reasoningEffort:''});
             resume();
           };
-          openProviderSettings({back:returnToSetup,selectedId,onUse:route => {
+          openProviderSettings({back:returnToSetup,selectedId,temporary,onUse:route => {
             if (!compatibleConnections(snapshot.harness).includes(chatConnection(route.providerId))) return false;
             return resume({...snapshot,...route,reasoningEffort:''});
           }});
@@ -138,6 +142,8 @@ window.CognixFirstConnection = (() => {
         };
         settingsLink('setupAddProvider',t('添加 API 供应商','Add API provider'),'');
         if (draft.harness==='codex') settingsLink('setupChatGPT',t('ChatGPT 登录','ChatGPT sign-in'),'chatgpt:signin');
+        if (draft.harness==='qwen' && !temporary && api?.qwenSubscription)
+          settingsLink('setupQwenSubscription',t('Qwen Plus / Pro 登录','Qwen Plus / Pro sign-in'),'qwen:subscription');
         settingsLink('setupModelSettings',t('模型设置','Model settings'));
         if (previousFocus) ($(previousFocus) || harness).focus({preventScroll:true});
         nativeModel.value = draft.providerId ? '' : rawModel;
@@ -158,7 +164,7 @@ window.CognixFirstConnection = (() => {
           report(temporary && !selection.providerId
             ? t('临时聊天需要选择已配置的模型供应商。','Select a configured model provider for Temporary Chat.')
             : issue?.text || '');buttons();
-        },draft.providerRevision);
+        },draft.providerRevision,{temporary});
         picker.container.addEventListener('cognix-providers-changed',currentRoute);
         opening=false;
         nativeModel.oninput = () => {

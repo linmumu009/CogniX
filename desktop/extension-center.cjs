@@ -6,6 +6,7 @@ const {createHash} = require('node:crypto');
 const {providerProfile,supportsConnection,supportedProtocols} = require('./provider-runtime.cjs');
 const {nativeAssistants,changeNativeAssistant} = require('./native-assistants.cjs');
 const {locations} = require('./cli-extensions-catalog.cjs');
+const {subscriptionId} = require('./qwen-subscription-profile.cjs');
 
 const actions = new Set(['add','edit','acknowledge','install','update','enable','disable','remove','reconnect','authorize','cancelAuth','logout']);
 function workspaceKey(harness,cwd) {
@@ -55,6 +56,8 @@ class ExtensionCenter {
     if (!chat || chat.sealed) throw new Error('请打开未锁定的对话后查看扩展。');
     const cwd = await this.runDirectory(chat);
     const selection = chat.harness === harness ? chat : {harness};
+    if (selection.providerId === subscriptionId)
+      throw new Error('千问订阅通过独立的 Qwen Code 档案运行，此连接不加载扩展或自定义助手。');
     let scope = 'CLI 默认配置', home, directory;
     const paths = this.bridge();
     if (selection.providerId) {

@@ -5,6 +5,7 @@ const path = require('node:path');
 const modelCaps = require('../build/shared/model-capabilities.js');
 const {imageDelivery} = require('../renderer/conversation.js');
 const {providerEnvironment} = require('./provider-runtime.cjs');
+const {qwenSubscriptionPaths,checkSubscriptionTurn,subscriptionId,subscriptionKind} = require('./qwen-subscription-profile.cjs');
 const {approvalFor,modes,supportedModes} = require('./approval-modes.cjs');
 const {canCountInput,checkModelInput} = require('./model-input.cjs');
 const {createTurnPrivacy} = require('./turn-privacy.cjs');
@@ -67,6 +68,8 @@ async function prepareTurn(turn,currentHarnessVersion,prepareImageDirectory) {
 // Only the selected native transport knows how to start or resume its session.
 // The lease covers preflight, process shutdown and cleanup for every adapter.
 function beginTurn({adapter,paths,request,cwd,emit,provider,currentHarnessVersion,prepareImageDirectory,validId}) {
+  const subscription = request.providerId === subscriptionId || provider?.id === subscriptionId || provider?.kind === subscriptionKind;
+  if (subscription) checkSubscriptionTurn(paths,request,provider);
   if (request.approvalMode !== undefined && (!supportedModes(modes[request.harness],paths.ephemeral,request.images?.length)
     .includes(request.approvalMode) || adapter.supportsApproval?.(paths) === false))
     throw new Error('当前执行通道不支持所选批准方式。');
@@ -83,7 +86,9 @@ function beginTurn({adapter,paths,request,cwd,emit,provider,currentHarnessVersio
   }
   const privacy = createTurnPrivacy(emit,provider?.apiKey);
   paths = {...paths,privacy};
-  if (provider) {
+  if (subscription) {
+    paths = {...qwenSubscriptionPaths(paths,provider.revision),qwenSubscription:true};
+  } else if (provider) {
     if (provider.kind === 'chatgpt') {
       if (!adapter.checkAccountRoute) throw new Error('ChatGPT 账号连接只支持 Codex 的官方 Responses 服务。');
       adapter.checkAccountRoute(request,provider);

@@ -3,6 +3,7 @@
 const fs = require('node:fs/promises');
 const path = require('node:path');
 const {launchTurn,validateRun} = require('./bridge.cjs');
+const {subscriptionId} = require('./qwen-subscription-profile.cjs');
 
 // Only process/OS prerequisites and network transport settings pass through.
 // Native account homes, shell hooks, tracing and telemetry destinations stay out.
@@ -46,6 +47,7 @@ class TemporaryTurns {
     const {runId,harness,providerId,providerRevision,model,prompt,approvalMode,reasoningEffort} = input || {};
     const request = {runId,harness,providerId,providerRevision,model,prompt,approvalMode,reasoningEffort};
     validateRun(request);
+    if (providerId === subscriptionId) throw new Error('临时聊天不能使用千问订阅的持久授权档案。');
     if (!providerId || !model) throw new Error('临时聊天需要选择已配置的模型供应商或 ChatGPT 账号。');
     if (this.runs.has(owner)) throw new Error('请等待当前临时回复结束。');
     const run = {providerId,cancelled:false,child:null};

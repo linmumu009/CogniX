@@ -128,9 +128,11 @@ async function stageStep(directory, source) {
   if (mac) {
     const relative = path.relative(directory,official);
     if (!/^[\w./-]+$/.test(relative)) throw new Error('Unexpected Step Code archive layout.');
-    // The example's installed dependencies link to the upstream build machine.
+    // These examples' installed dependencies link to the upstream build machine.
     // Keep the example source and the CLI's own dependency tree.
-    await rm(path.join(path.dirname(official),'examples','extensions','with-deps','node_modules'),{recursive:true,force:true});
+    for (const example of ['with-deps','sandbox','gondolin']) {
+      await rm(path.join(path.dirname(official),'examples','extensions',example,'node_modules'),{recursive:true,force:true});
+    }
     await writeFile(entry,'#!/bin/sh\nexec "$(dirname "$0")/'+relative+'" "$@"\n',{mode:0o755});
   } else await cp(official,entry);
   for (const name of ['LICENSE', 'NOTICE', 'THIRD_PARTY_NOTICES.md']) {

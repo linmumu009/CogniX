@@ -1,5 +1,7 @@
 # CogniX
 
+简体中文 | [English](README.en.md)
+
 CogniX 是一个 Windows 桌面对话工作台。每个对话都能选择自己的 CLI 智能体、模型和工作目录，在同一个应用里处理代码、文档和研究任务。
 
 **[下载 Windows x64 安装版](https://github.com/linmumu009/CogniX/releases/download/v0.34.0/CogniX-0.34.0-win-x64-setup.exe)** · [发行说明与便携版](https://github.com/linmumu009/CogniX/releases/tag/v0.34.0) · [使用指南](docs/user-guide.md)

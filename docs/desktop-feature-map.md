@@ -104,7 +104,7 @@ Chat、Work 和 Codex 是参考应用的三种使用方式。在 CogniX，同一
 
 - **功能范围**　选择、拖放、粘贴、截图和应用快照；引用文件、文件夹、聊天与标签页；PDF、Office、表格、图片等格式的预览或解析；发送进度、限制与失败重试。资料库另有文件夹、收藏、搜索、回收站与复用。
 - **CogniX 0.2.0 · 本地验收流程已实现**　拖入或选择文件、粘贴图片、截取屏幕或窗口，预览、移除、发送或重试。PDF 与现代 Office 文件预览提取文字；图片按所选 CLI 与模型能力处理。支持聊天快照、文件夹一级清单、浏览器网址与手动选文，以及独立资料库的归类、收藏、搜索、回收站和跨聊天引用。图像原生投递已接入 Codex。扫描件可作为图片添加。浏览器标签页的自动发现与页面读取依赖 [08](#part-08) 的浏览器集成。
-- **原生投递 · 0.21.2**　受控模型端点检查了实际请求体。Step Code 0.1.8 的 RPC、Gemini CLI 0.71.1 的 ACP 和 Qwen Code 0.28.6 的 ACP 均送达图片字节。Step 验证了三种供应商协议，Qwen 验证了四种。Codex 0.117.0 的 exec 与 app-server 都送达了图像内容，两种入口均将 3000×1500 的 PNG 缩为 1536×768。Gemini 和 Qwen 在已验证的连接上可发送 PDF 原件。协议、模型声明和张数限制见[附件使用说明](../README.md#附件引用与资料库)。
+- **原生投递 · 0.21.2**　受控模型端点检查了实际请求体。Step Code 0.1.8 的 RPC、Gemini CLI 0.71.1 的 ACP 和 Qwen Code 0.28.6 的 ACP 均送达图片字节。Step 验证了三种供应商协议，Qwen 验证了四种。Codex 0.117.0 的 exec 与 app-server 都送达了图像内容，两种入口均将 3000×1500 的 PNG 缩为 1536×768。Gemini 和 Qwen 在已验证的连接上可发送 PDF 原件。协议、模型声明和张数限制见[附件使用说明](user-guide.md#附件引用与资料库)。
 - **Windows 便携版验收**　09 生成图和 06 导入图在重启后于另一窗口合并发送，Step 端点收到顺序一致的两张原图。已验证图文交替续聊、推理中取消、模型拒图和上游返回 HTTP 422 后保留原件重试。通过桌面选择 PDF 原件和图片后，Qwen 的 OpenAI Chat 请求也逐字节匹配。付费账号、线上模型自身的识图质量和其他 CLI 版本需另测。[桌面流程](../scripts/verify-native-attachment-ui.cjs) · [Step](../scripts/verify-step-attachments.cjs) · [Gemini](../scripts/verify-gemini-attachments.cjs) · [Qwen](../scripts/verify-qwen-attachments.cjs) · [Codex](../scripts/verify-codex-attachments.cjs)
 - **实现归属**　桌面负责导入和预览。文件是否可原样传递、是否提取文本，由目标 harness 和模型能力决定。
 

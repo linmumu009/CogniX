@@ -1,5 +1,30 @@
 'use strict';
 
+// Shared macOS runners often exhaust GitHub's anonymous quota. Remove the
+// read-only job token before importing libraries or constructing any child env.
+const releaseToken = process.env.COGNIX_QA_RELEASE_TOKEN;
+delete process.env.COGNIX_QA_RELEASE_TOKEN;
+
+async function verifyQwen(resources) {
+  const original = globalThis.fetch;
+  const repo = 'https://api.github.com/repos/QwenLM/qwen-code/';
+  if (releaseToken) {
+    globalThis.fetch = (url,options) => {
+      const route = typeof url === 'string' && url.startsWith(repo) ? url.slice(repo.length) : '';
+      if (route !== 'git/matching-refs/tags/v1.' && !/^releases\/tags\/v[0-9][a-zA-Z0-9.-]*$/.test(route))
+        return original(url,options);
+      const headers = new Headers(options?.headers);
+      headers.set('Authorization','Bearer '+releaseToken);
+      return original(url,{...options,headers,redirect:'error'});
+    };
+  }
+  try {
+    await require('./verify-qwen-preview.cjs').verify(resources,true);
+  } finally {
+    globalThis.fetch = original;
+  }
+}
+
 const assert = require('node:assert/strict');
 const fs = require('node:fs/promises');
 const path = require('node:path');
@@ -61,7 +86,7 @@ async function verify(file) {
     const listing=await fs.readdir(path.join(resources,'harnesses'));
     assert.deepEqual(listing.sort(),['.on-demand','NODE-LICENSE.txt','node']);
     assert.ok((await listHarnesses(paths,true)).every(item=>!item.available));
-    await require('./verify-qwen-preview.cjs').verify(resources,true);
+    await verifyQwen(resources);
     const managed=async()=> (await listHarnesses(paths,true)).filter(item=>item.available);
     await installHarness(paths,'codex');
     assert.deepEqual((await managed()).map(item=>[item.id,item.version]),[['codex','0.117.0']]);

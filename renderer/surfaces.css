@@ -17,6 +17,10 @@
   overscroll-behavior: contain;
   scrollbar-width: thin;
 }
+.surface-menu-top-end {width: min(180px,calc(100vw - 16px)); border-radius: 14px; box-shadow: var(--work-shadow)}
+.surface-menu-top-end .surface-menu-item {border-radius: 9px}
+.surface-menu-top-end .surface-menu-item:is(:hover,:focus-visible) {background: var(--work-selected)}
+.surface-menu-top-end .surface-menu-item svg {margin-inline-start: auto; color: var(--muted)}
 .surface-submenu {width: min(206px, calc(100vw - 16px))}
 .surface-menu-with-note {width: min(258px, calc(100vw - 16px)); box-shadow: var(--work-shadow)}
 .surface-menu-heading, .surface-menu-note {margin: 3px 8px 5px; line-height: 1.4; overflow-wrap: anywhere}

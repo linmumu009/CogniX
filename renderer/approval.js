@@ -36,7 +36,7 @@ window.CognixApproval = (() => {
     edit:'edit',auto:'spark','antigravity-auto':'spark',plan:'file',confirm:'task-approval','temporary-confirm':'task-approval','step-auto':'spark'};
 
   const requestTitles = {
-    command:['执行命令','Run command'],file:['修改文件','Modify files'],permissions:['授予本轮权限','Grant permissions for this turn'],
+    terminal:['终端','Terminal'],command:['执行命令','Run command'],file:['修改文件','Modify files'],permissions:['授予本轮权限','Grant permissions for this turn'],
   };
   const fieldLabels = {
     command:['命令','Command'],cwd:['工作目录','Working folder'],network:['网络访问','Network access'],
@@ -44,7 +44,8 @@ window.CognixApproval = (() => {
     reason:['原因','Reason'],
   };
   const decisionOutcomes = {
-    expired:['批准请求已失效。','The approval request expired.'],
+    expired:['请求已失效。','The request expired.'],
+    answer:['已发送答复。','Answer sent.'],
     deny:['已拒绝本次请求。','The request was denied.'],
     allow:['已确认本次请求。','The request was confirmed.'],
     allowSession:['已在本会话允许。','Allowed for this session.'],
@@ -76,10 +77,10 @@ window.CognixApproval = (() => {
   function sessionScope(item) {
     const scope = item.approval?.session;
     if (scope === 'network') return uiText(
-      '本会话允许此主机的网络访问，范围限于当前 Codex 运行。',
+      '允许访问此主机，仅在当前 Codex 运行期间有效。',
       'Allow network access to this host for the current Codex run.');
     if (scope === 'command') return uiText(
-      '本会话允许此命令以及 Codex 判定匹配的命令，范围限于当前运行。',
+      '允许此命令和 Codex 判定的类似命令，仅在当前运行期间有效。',
       'Allow this command and matching commands for the current Codex run.');
     return '';
   }
@@ -95,105 +96,169 @@ window.CognixApproval = (() => {
     return uiText('取消请求','Cancel request');
   }
 
-  function requestCard(chatId,replyId,runId,item) {
-    const card = element('article','composer-approval-card');
+  function requestCard(chatId,replyId,runId,item,prefill) {
+    const question = item.kind === 'question';
+    const card = element('article',question ? 'composer-question-card' : 'composer-approval-card');
     card.dataset.requestId = item.requestId;
-    const title = element('h3','composer-approval-title',requestTitle(item));
+    const header = element('div','request-header');
+    const title = element('h3','composer-approval-title');
     title.tabIndex = -1;title.id = 'approval-title-'+item.requestId;
     card.setAttribute('aria-labelledby',title.id);
-    const rawDetail = requestDetail(item);
-    const fields = Array.isArray(item.approval?.fields) ? item.approval.fields.filter(field => field.kind !== 'reason') : [];
-    const network = item.approval?.operation === 'command' && fields.find(field => field.kind === 'network');
-    const targets = network ? [network,fields[0]] : fields;
-    const preview = targets.length ? targets.slice(0,2).map(field =>
-      field.kind === 'command' ? commandPreview(field.text) : fieldText(field)).join('\n') : rawDetail;
-    card.append(title);
-    if (preview) card.append(element(item.approval ? 'pre':'p','composer-approval-preview',preview));
-
-    const tools = element('div','composer-approval-tools');
+    const body = element('div','request-body');
     const actions = element('div','composer-approval-actions');
     const feedback = element('p','composer-approval-feedback');
     feedback.setAttribute('role','status');
     feedback.hidden = true;
-    const decisionButton = (text,decision,isPrimary = false) => {
-      const control = button(text,'dialog-btn'+(isPrimary ? ' primary':''),async () => {
-        const active = activeIn(chatId), chat = selected();
-        if (!card.isConnected || chat?.id !== chatId || chat.headId !== replyId ||
-            active?.id !== runId || active.reply.id !== replyId || control.getAttribute('aria-disabled') === 'true') return;
-        feedback.hidden = true;
-        try {await CognixTasks.respond(chatId,replyId,runId,item.requestId,decision);}
-        catch {
-          if (card.isConnected) {
-            feedback.hidden = false;
-            feedback.textContent = uiText('未能提交决定，请检查请求是否仍有效。','Could not submit the decision. Check whether the request is still pending.');
-          }
+    header.append(title);
+    card.append(header,body,actions,feedback);
+
+    async function submit(decision,answers) {
+      const active = activeIn(chatId), chat = selected();
+      if (!card.isConnected || chat?.id !== chatId || chat.headId !== replyId ||
+          active?.id !== runId || active.reply.id !== replyId || stoppingRuns.has(runId) ||
+          CognixTasks.responseState(active.reply,item)) return;
+      feedback.hidden = true;
+      try {await CognixTasks.respond(chatId,replyId,runId,item.requestId,decision,answers);}
+      catch {
+        if (card.isConnected) {
+          feedback.hidden = false;
+          feedback.textContent = uiText('提交失败，请检查请求是否仍有效。','Could not submit. Check whether the request is still pending.');
         }
-      });
-      control.dataset.decision = decision;
-      return control;
-    };
-    const remaining = targets.length-2;
-    const scope = [
-      sessionScope(item) || (item.approval?.operation === 'permissions' ? uiText('仅本轮有效。','Applies to this turn only.') : ''),
-      !network && remaining > 0 ?
-        uiText('详情还有 {n} 项。',remaining === 1 ? '1 more item in Details.' : '{n} more items in Details.',{n:remaining}) : '',
-    ].filter(Boolean).join(' ');
-    if (scope) {
-      const note = element('p','composer-approval-scope',scope);
-      note.id = 'approval-scope-'+item.requestId;
-      card.append(note);
+      }
     }
-    for (const decision of approvalActions(item)) {
-      const action = decisionButton(decisionLabel(item,decision),decision,decision === 'allow');
-      if (decision === 'allowSession' && scope) action.setAttribute('aria-describedby','approval-scope-'+item.requestId);
-      actions.append(action);
+    if (question) {
+      CognixRequestQuestions.render({item,prefill,card,header,title,body,actions,submit});
+      return card;
     }
-    tools.append(actions);
-    if (rawDetail) {
+
+    const rawDetail = requestDetail(item);
+    const fields = item.approval?.fields || [];
+    const reason = fields.find(field => field.kind === 'reason')?.text;
+    const command = fields.find(field => field.kind === 'command')?.text;
+    const network = fields.find(field => field.kind === 'network');
+    const operation = item.approval?.operation;
+    const terminal = operation === 'command' || operation === 'terminal' ||
+      (rawDetail && !item.extensionMethod && /^(?:ZCode · )?(?:PowerShell|Bash|Shell|run_shell_command)$/i.test(item.title));
+    const kind = terminal ? 'terminal' : operation === 'file' ? 'file' : 'task-approval';
+    const tool = terminal && /^(?:ZCode · )?(?:PowerShell|Bash|Shell)$/i.test(item.title) ? ' · '+item.title : '';
+    title.append(CognixIcon(kind),element('span','',terminal ? uiText('终端','Terminal')+tool :
+      operation ? requestTitle(item) : uiText('操作确认','Confirmation')));
+    let prompt = item.title;
+    if (terminal) prompt = uiText('是否允许运行以下命令？','Allow this command to run?');
+    else if (operation === 'file') prompt = uiText('是否允许修改以下文件？','Allow these file changes?');
+    else if (operation === 'permissions') prompt = uiText('是否允许在本轮使用以下权限？','Grant these permissions for this turn?');
+    body.append(element('p','request-prompt',reason || prompt));
+    const preview = command ? [network && fieldText(network),commandPreview(command)].filter(Boolean).join('\n') :
+      fields.length ? fields.filter(field => field.kind !== 'reason').map(fieldText).join('\n') : rawDetail;
+    if (preview) body.append(element(item.extensionMethod ? 'p' : 'pre','composer-approval-preview',preview));
+    if (operation === 'permissions')
+      body.append(element('p','composer-approval-scope',uiText('仅本轮有效。','Applies to this turn only.')));
+    if (rawDetail && rawDetail !== preview && !(operation === 'terminal' && command === preview)) {
       const details = element('pre','composer-approval-detail',rawDetail);
       details.id = 'approval-details-'+item.requestId;
       details.tabIndex = 0;details.hidden = true;
-      const toggle = button(uiText('详情','Details'),'context-link',() => {
-        const expanded = details.hidden;
-        details.hidden = !expanded;
-        toggle.setAttribute('aria-expanded',String(expanded));
+      const toggle = button(uiText('详情','Details'),'request-details-toggle',() => {
+        details.hidden = !details.hidden;
+        body.scrollTop = 0;
+        toggle.setAttribute('aria-expanded',String(!details.hidden));
       });
+      toggle.append(CognixIcon('chevron-down'));
       details.setAttribute('aria-label',uiText('请求详情','Request details'));
       toggle.setAttribute('aria-controls',details.id);
       toggle.setAttribute('aria-expanded','false');
-      tools.prepend(toggle);card.append(tools,details);
-    } else card.append(tools);
-    card.append(feedback);
+      header.append(toggle);body.append(details);
+    }
+
+    const offered = approvalActions(item);
+    function action(decision,label,key) {
+      const control = button(label,'request-action',() => submit(decision));
+      control.dataset.decision = decision;
+      if (key) {
+        const badge = element('kbd','',key);
+        badge.setAttribute('aria-hidden','true');
+        control.append(badge);
+        control.setAttribute('aria-keyshortcuts',key === 'Esc' ? 'Escape' : 'Enter');
+      }
+      return control;
+    }
+    const deny = offered.includes('deny'), cancel = offered.includes('cancel');
+    if (deny && cancel) {
+      const close = operation === 'command' ? action('cancel',decisionLabel(item,'cancel')) :
+        iconButton('x',decisionLabel(item,'cancel'),'request-close',() => submit('cancel'));
+      close.dataset.decision = 'cancel';
+      header.append(close);
+    }
+    if (deny || cancel) {
+      const negative = deny ? 'deny' : 'cancel';
+      const label = deny && !item.extensionMethod ? uiText('拒绝','Deny') : decisionLabel(item,negative);
+      const reject = action(negative,label,'Esc');
+      actions.append(reject);
+      card.addEventListener('keydown',event => {
+        if (event.key !== 'Escape' || event.isComposing || event.defaultPrevented || event.repeat) return;
+        event.preventDefault();event.stopPropagation();reject.click();
+      });
+    }
+    const once = offered.includes('allow'), session = offered.includes('allowSession');
+    const singleLabel = item.extensionMethod ? decisionLabel(item,'allow') : uiText('允许一次','Allow once');
+    const broadLabel = item.approval?.session === 'command' ? uiText('允许类似命令','Allow similar commands') :
+      uiText('本轮允许此主机','Allow host for this run');
+    if (once && session) {
+      const split = element('div','request-split');
+      const moreLabel = uiText('更多允许选项','More approval options');
+      const more = iconButton('chevron-down',moreLabel,'request-more',() => {
+        if (more.getAttribute('aria-disabled') === 'true') return;
+        CognixSurfaces.open(more,moreLabel,[
+          {label:singleLabel,action:() => submit('allow')},
+          {label:broadLabel,hint:sessionScope(item),action:() => submit('allowSession')},
+        ],{topEnd:true});
+      });
+      more.setAttribute('aria-haspopup','menu');
+      more.setAttribute('aria-expanded','false');
+      split.append(action('allow',singleLabel,'Enter'),more);
+      actions.append(split);
+    } else if (once) actions.append(action('allow',singleLabel,'Enter'));
+    else if (session) {
+      body.append(element('p','composer-approval-scope',sessionScope(item)));
+      actions.append(action('allowSession',broadLabel));
+    }
     return card;
   }
 
   function requests(chat,running) {
     const surface = $('composerApprovalRequests'), cards = $('composerApprovalCards');
-    const activeElement = document.activeElement, hadFocus = surface.contains(activeElement);
+    const menu = requestCards.size && surface.querySelector('.request-more[aria-expanded=true]');
+    const activeElement = document.activeElement, hadFocus = surface.contains(activeElement) || Boolean(menu);
     const reply = running?.reply;
     const pending = reply && chat.headId === reply.id ? CognixTasks.waiting(reply) : [];
     const approvals = pending.filter(item => item.kind === 'approval' && item.requestId);
-    const turn = chat.id+':'+chat.headId;
+    const questions = pending.filter(item => item.kind === 'question' && item.requestId &&
+      item.decisions?.includes('answer') && item.questions?.length);
+    const visible = [...approvals,...questions];
+    const turn = chat.id+':'+chat.headId+':'+(running?.id || '');
     const turnChanged = turn !== requestTurn;
     if (turnChanged) {
       cards.replaceChildren();requestCards.clear();requestTurn = turn;
     }
-    surface.hidden = approvals.length === 0;
+    surface.hidden = visible.length === 0;
     const heading = $('composerApprovalsHeading').querySelector('span');
-    heading.textContent = approvals.length > 1 ?
-      uiText('{n} 项待批准','{n} approvals needed',{n:approvals.length}) : uiText('等待批准','Approval needed');
-    const other = $('composerOtherRequests'), otherCount = pending.length-approvals.length;
+    heading.textContent = visible.length > 1 ?
+      uiText('{n} 项待处理','{n} pending requests',{n:visible.length}) :
+      questions.length ? uiText('等待答复','Answer needed') : uiText('等待批准','Approval needed');
+    const other = $('composerOtherRequests');
+    const others = pending.filter(item => !(approvals.length ? approvals : questions).includes(item));
+    const otherCount = others.length;
+    $('composerRequestsHeader').hidden = visible.length < 2 && !otherCount;
     other.hidden = otherCount === 0;
     other.textContent = uiText('查看其他 {n} 项请求',otherCount === 1 ? 'View 1 other request' : 'View {n} other requests',{n:otherCount});
-    const firstOther = pending.find(item => !approvals.includes(item));
-    other.onclick = otherCount ? () => CognixTasks.open(chat.id,reply.id,other,false,firstOther?.id) : null;
+    other.onclick = otherCount ? () => CognixTasks.open(chat.id,reply.id,other,false,others[0].id) : null;
     const retained = new Set();
-    for (const item of approvals) {
+    for (const item of visible) {
       retained.add(item.requestId);
-      const signature = JSON.stringify([document.documentElement.lang,item.title,item.detail,item.approval,item.decisions]);
+      const prefill = CognixTasks.requestPrefill(reply,item);
+      const signature = JSON.stringify([document.documentElement.lang,item.title,item.detail,item.approval,item.decisions,item.questions,Boolean(prefill)]);
       let entry = requestCards.get(item.requestId);
       if (entry?.signature !== signature) {
-        const card = requestCard(chat.id,reply.id,running.id,item);
+        const card = requestCard(chat.id,reply.id,running.id,item,prefill);
         if (entry) entry.card.replaceWith(card);
         else cards.append(card);
         entry = {card,signature};requestCards.set(item.requestId,entry);
@@ -202,7 +267,7 @@ window.CognixApproval = (() => {
       const disabled = Boolean(response || stoppingRuns.has(running.id));
       if (response === 'sending') entry.card.setAttribute('aria-busy','true');
       else entry.card.removeAttribute('aria-busy');
-      for (const action of entry.card.querySelectorAll('[data-decision]')) action.setAttribute('aria-disabled',String(disabled));
+      for (const action of entry.card.querySelectorAll('[data-decision],.request-more')) action.setAttribute('aria-disabled',String(disabled));
     }
     let lastOutcome;
     const timeline = reply?.timeline || (requestCards.size && chat.messages.find(message => message.id === chat.headId)?.timeline);
@@ -210,11 +275,12 @@ window.CognixApproval = (() => {
       card.remove();requestCards.delete(id);
       lastOutcome = timeline?.find(item => item.requestId === id)?.outcome;
     }
+    if (menu && (!menu.isConnected || menu.getAttribute('aria-disabled') === 'true')) CognixSurfaces.dismiss(false);
     if (hadFocus && (!activeElement.isConnected || surface.hidden || activeElement.hidden)) {
       (cards.querySelector('.composer-approval-title') || $('prompt')).focus({preventScroll:true});
     }
     const announcement = $('composerApprovalAnnouncement');
-    const message = approvals.length ? heading.textContent :
+    const message = visible.length ? heading.textContent :
       decisionOutcomes[lastOutcome] ? uiText(...decisionOutcomes[lastOutcome]) : turnChanged ? '' : announcement.textContent;
     if (announcement.textContent !== message) announcement.textContent = message;
   }

@@ -81,7 +81,7 @@ function requestDetails(method,p,changedFiles) {
   if (detail.length > MAX_SCOPE || (questions && JSON.stringify(questions).length > MAX_SCOPE)) return null;
   if (approval && reason) approval.fields.push({kind:'reason',text:reason});
   return {type:'request',requestId:randomUUID(),kind:questions ? 'question':'approval',title,detail,
-    decisions:decisions || (questions ? ['answer'] : ['allow','deny']),
+    decisions:decisions || (questions ? ['answer','cancel'] : ['allow','deny']),
     ...(questions && {questions}),...(approval && {approval})};
 }
 
@@ -162,6 +162,7 @@ function createInteractions({emit,send,privacy,onUnknown}) {
         result = questionAnswers(item.preview.questions,action.answers);
         for (const question of item.preview.questions) if (question.isSecret) privacy?.remember(action.answers[question.id]);
       }
+      else if (decision === 'cancel' && item.preview.kind === 'question') result = replyTo(item.method,false,item.params);
       else if (decision === 'deny' || (decision === 'allow' && item.preview.kind === 'approval')) {
         result = replyTo(item.method,decision === 'allow',item.params);
       } else if (decision === 'allowSession' && item.preview.approval?.session) {

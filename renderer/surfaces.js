@@ -10,15 +10,16 @@
 
   function clamp(value, min, max) {return Math.max(min,Math.min(value,max));}
 
-  function place(panel,box) {
+  function place(panel,box,topEnd = false) {
     const {clientWidth:width,clientHeight:height} = document.documentElement;
     const w = panel.offsetWidth;
-    const left = box.left + w <= width - inset ? box.left : box.right - w;
+    const left = !topEnd && box.left + w <= width - inset ? box.left : box.right - w;
     const below = box.bottom + gap, above = box.top - gap;
     const roomBelow = height - inset - below, roomAbove = above - inset;
     // Read the content height even when a previous placement capped the menu.
     const needed = panel.scrollHeight + panel.offsetHeight - panel.clientHeight;
-    const opensBelow = needed <= roomBelow || needed > roomAbove && roomBelow >= roomAbove;
+    const opensBelow = topEnd ? needed > roomAbove && roomBelow > roomAbove :
+      needed <= roomBelow || needed > roomAbove && roomBelow >= roomAbove;
     const room = opensBelow ? roomBelow : roomAbove;
     const fitsByAnchor = room >= Math.min(needed, 48);
     if (panel.classList.contains('surface-menu') && fitsByAnchor) panel.style.maxHeight = room+'px';
@@ -66,6 +67,7 @@
   function dismiss(restore = true) {
     if (!active) return;
     shutChild(false);
+    if (tipAnchor) hideTip();
     const {anchor,panel,returnTo} = active;
     active = null;
     panel.hidePopover();
@@ -137,6 +139,11 @@
         label.append(detail);
       }
       row.append(label);
+      if (entry.hint) {
+        row.dataset.surfaceHint = entry.hint;
+        row.setAttribute('aria-description',entry.hint);
+        row.append(CognixIcon('task-approval'));
+      }
       row.setAttribute('role',entry.checked === undefined ? 'menuitem' : 'menuitemradio');
       if (entry.checked !== undefined) {
         row.setAttribute('aria-checked',String(entry.checked));
@@ -164,13 +171,14 @@
     }
   }
 
-  function open(anchor,label,entries,{point,returnTo,matchWidth,heading,note} = {}) {
+  function open(anchor,label,entries,{point,returnTo,matchWidth,heading,note,topEnd} = {}) {
     const same = active?.anchor === anchor && !point;
     dismiss(false);
     hideTip();
     if (same || !usable(anchor)) return;
     const panel = menuPanel('workspaceMenu',label);
-    active = {panel,anchor,point,returnTo,matchWidth};
+    active = {panel,anchor,point,returnTo,matchWidth,topEnd};
+    if (topEnd) panel.classList.add('surface-menu-top-end');
     if (anchor.getAttribute('aria-haspopup') === 'menu') anchor.setAttribute('aria-expanded','true');
     if (heading || note) panel.classList.add('surface-menu-with-note');
     if (heading) panel.append(element('p','surface-menu-heading',heading));
@@ -195,14 +203,14 @@
     if (!usable(active.anchor)) {dismiss();return;}
     const alignment = usable(active.matchWidth) ? active.matchWidth : active.anchor;
     const anchorBox = alignment.getBoundingClientRect();
-    const scrollArea = active.anchor.closest('#sessions,#thread')?.getBoundingClientRect();
+    const scrollArea = active.anchor.closest('#sessions,#thread,#composerApprovalCards')?.getBoundingClientRect();
     if (!active.point && scrollArea && (anchorBox.bottom <= scrollArea.top || anchorBox.top >= scrollArea.bottom)) {
       dismiss(false);
       return;
     }
     const point = active.point;
     if (alignment !== active.anchor) active.panel.style.width = Math.min(anchorBox.width,document.documentElement.clientWidth-2*inset)+'px';
-    place(active.panel,point ? {left:point.x,right:point.x,top:point.y,bottom:point.y} : anchorBox);
+    place(active.panel,point ? {left:point.x,right:point.x,top:point.y,bottom:point.y} : anchorBox,active.topEnd);
     if (active.child) placeChild();
   }
 
@@ -249,14 +257,22 @@
   function scheduleTip(anchor) {
     if (anchor === tipAnchor) return;
     hideTip();
-    if (!anchor?.dataset.surfaceHint || active || document.querySelector('dialog[open]')) return;
+    if (!anchor?.dataset.surfaceHint || (active && !active.panel.contains(anchor)) || document.querySelector('dialog[open]')) return;
     tipAnchor = anchor;
     tipTimer = setTimeout(() => {
       if (!usable(anchor)) return;
       const tip = $('surfaceTooltip');
       tip.textContent = anchor.dataset.surfaceHint;
       tip.showPopover();
-      place(tip,anchor.getBoundingClientRect());
+      const box = anchor.getBoundingClientRect();
+      const menu = anchor.closest('.surface-menu');
+      if (!menu) return place(tip,box);
+      const rect = menu.getBoundingClientRect();
+      const {clientWidth:w,clientHeight:h} = document.documentElement;
+      if (rect.right+gap+tip.offsetWidth > w-inset && rect.left-gap-tip.offsetWidth < inset)
+        return place(tip,rect,true);
+      tip.style.left = (rect.right+gap+tip.offsetWidth <= w-inset ? rect.right+gap : rect.left-gap-tip.offsetWidth)+'px';
+      tip.style.top = clamp(box.top+(box.height-tip.offsetHeight)/2,inset,h-tip.offsetHeight-inset)+'px';
     },350);
   }
 

@@ -5,6 +5,7 @@ const fs = require('node:fs/promises');
 const os = require('node:os');
 const path = require('node:path');
 const {test} = require('node:test');
+const {coreEvent} = require('../build/shared/desktop-ipc.js');
 const {adapters} = require('./harness-adapters.cjs');
 
 async function runFixture(t,harness,request,source) {
@@ -43,7 +44,7 @@ test('Antigravity selects its advertised model and mode before sending, then app
       send({id:call.id,result:{}});
     } else if (call.method === 'session/prompt') {
       assert.deepEqual(call.params.prompt,[{type:'text',text:'example'}]);
-      send({id:100,method:'session/request_permission',params:{sessionId:'agy-session',options:[
+      send({id:100,method:'session/request_permission',params:{sessionId:'agy-session',toolCall:{title:'Shell',rawInput:{command:'pwd',description:'Show folder'}},options:[
         {kind:'allow_once',optionId:'single'},{kind:'allow_always',optionId:'persistent'}, {kind:'reject_once',optionId:'reject'},
       ]}});
     } else if (call.id === 100) {
@@ -52,7 +53,11 @@ test('Antigravity selects its advertised model and mode before sending, then app
       send({id:3,result:{stopReason:'end_turn'}});
     } else assert.fail('Unexpected ACP request');
   `);
-  assert.deepEqual(events.find(e=>e.type==='request')?.decisions,['allow','deny','cancel']);
+  const permission = events.find(e=>e.type==='request');
+  const event = {...permission,runId:'run-1'};
+  assert.equal(coreEvent('run:event',event),event);
+  assert.deepEqual(permission?.decisions,['allow','deny','cancel']);
+  assert.deepEqual(permission.approval,{operation:'terminal',fields:[{kind:'command',text:'pwd'},{kind:'reason',text:'Show folder'}]});
   assert.deepEqual(events.filter(e=>e.type==='delta'),[{type:'delta',text:'reply'}]);
   assert.equal(events.at(-1).type,'done',events.at(-1).message);
 });

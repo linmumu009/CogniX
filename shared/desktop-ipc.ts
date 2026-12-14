@@ -150,7 +150,7 @@ function control(value: unknown): value is Value<typeof respond> | Value<typeof 
 }
 
 const eventBase = {runId:id,replyId:optional(id)};
-const approval = shape({operation:oneOf('command','file','permissions'),
+const approval = shape({operation:oneOf('command','terminal','file','permissions'),
   fields:list(shape({kind:text,text:optional(text),detail:optional(text)}),128),session:optional(oneOf('command','network'))});
 const question = shape({id,question:text,header:optional(text),isSecret:optional(bool),isOther:optional(bool),
   multiline:optional(bool),placeholder:optional(text),options:optional(list(shape({label:text,description:optional(text)}),40))});

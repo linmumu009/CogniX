@@ -124,6 +124,19 @@ test('user input validates every upstream question and secret answers are absent
   api.close();
 });
 
+test('skipping a question returns no answers and cannot submit a second decision',async () => {
+  const {api,events,sent} = setup();
+  api.request({id:'skip',method:'item/tool/requestUserInput',params:{questions:[
+    {id:'choice',header:'格式',question:'格式？',options:[{label:'文本',description:''}]},
+  ]}},true);
+  const {requestId,decisions} = events.at(-1);
+  assert.deepEqual(decisions,['answer','cancel']);
+  await api.respond({requestId,decision:'cancel'});
+  assert.deepEqual(sent,[{id:'skip',result:{answers:{}}}]);
+  await assert.rejects(api.respond({requestId,decision:'answer',answers:{choice:'文本'}}),/过期/);
+  api.close();
+});
+
 test('Codex plan and tool steps hold visible outputs, exit codes, and subtask state',() => {
   const params = {plan:[{step:'读取文件',status:'completed'}]};
   assert.match(planStep(params).detail,/已完成.*读取文件/);

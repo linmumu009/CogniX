@@ -430,11 +430,11 @@ export default function (pi) {
     await expect(first).toHaveCount(0,wait);
     await expect(second).toBeVisible();
     await action(second,'deny').click();
+    const question = panel(page).locator('.composer-question-card');
+    await expect(question).toBeVisible(wait);
+    await question.getByRole('textbox',{name:'验收附言'}).fill('hello');
+    await question.getByRole('button',{name:'Send',exact:true}).click();
     await expect(panel(page)).toBeHidden(wait);
-    await page.locator('#turnProgress').click();
-    await expect(taskDialog).toBeVisible();
-    await taskDialog.getByRole('textbox',{name:'验收附言'}).fill('hello');
-    await taskDialog.getByRole('button',{name:'Submit answer',exact:true}).click();
     await expect.poll(() => fs.readFile(stepReceipts,'utf8').catch(() => ''),wait).toBe('[true,false,"hello"]');
     await idle(page);
     assert.deepEqual(step.errors,[]);

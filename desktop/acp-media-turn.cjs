@@ -67,7 +67,11 @@ function launchAcpMediaTurn(paths, request, cwd, emit, attachments, killTree, ad
             input && typeof input === 'object' ? JSON.stringify(input,null,2) : call?.title;
           const detail = typeof preview === 'string' && preview !== title ?
             (preview.length > 4000 ? preview.slice(0,3980)+'…（内容已截断）' : preview) : undefined;
-          emit({type:'request',requestId:id,kind:'approval',title,detail,decisions:[...choices.keys(),'cancel']});
+          const reason = typeof input?.description === 'string' ? input.description.trim().slice(0,1000) : '';
+          const fields = [{kind:'command',text:detail}];
+          if (reason) fields.push({kind:'reason',text:reason});
+          emit({type:'request',requestId:id,kind:'approval',title,detail,decisions:[...choices.keys(),'cancel'],
+            ...(detail && typeof input?.command === 'string' && {approval:{operation:'terminal',fields}})});
         } else {
           send({id:message.id, result:{outcome:{outcome:'cancelled'}}});
           emit({type:'status', text:label+' 请求了额外权限，本轮未授予。'});

@@ -15,90 +15,201 @@
 .approval-trigger:hover, .approval-trigger[aria-expanded=true] {background: var(--work-hover); color: var(--ink)}
 .approval-trigger[hidden] {display: none}
 #temporaryStatus {flex: 1; min-width: 0; overflow-wrap: anywhere}
+:root .compose-area:has(.composer-approvals:not([hidden])) {
+  & #turnProgress[data-state=waiting] {color: var(--muted)}
+  & #turnControls button:disabled {display: none}
+  & .compose-context:not(:has(#detachComposerProject:not([hidden]),#clearComposerFolder:not([hidden]),#pickProjectContext:not([hidden]))) {display: none}
+}
 .composer-approvals {
-  margin: 0 0 9px;
-  padding: 8px 10px;
-  border: 1px solid color-mix(in srgb, var(--line), var(--warning-fg,#774f15) 28%);
-  border-radius: 12px;
-  background: color-mix(in srgb, var(--composer-surface), var(--warning-bg,#fbefdc) 45%);
+  margin-bottom: 8px;
+  color: var(--ink);
+  background: var(--composer-surface);
+  border: 1px solid var(--compose-line);
+  border-radius: calc(var(--panel-radius) + 3px);
+  box-shadow: var(--composer-shadow);
+  overflow: clip;
+}
+.composer-approvals-header, .request-header, .composer-approval-title,
+.composer-approval-actions, .request-action, .request-split, .request-details-toggle, .request-answer {
+  display: flex;
+  align-items: center;
+  gap: 8px;
 }
 .composer-approvals-header {
-  display: flex;
-  align-items: center;
   justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 4px 12px;
+  padding: 5px 16px;
+  border-bottom: 1px solid var(--line);
 }
-.composer-approvals-header h2 {
-  display: flex;
-  align-items: center;
-  gap: 6px;
+.composer-approvals-header h2, .composer-approval-title {
+  color: var(--muted);
   margin: 0;
-  color: var(--warning-fg,#774f15);
-  font-size: .93rem;
-  font-weight: 650;
+  font-size: var(--type-control);
+  line-height: 1.5;
+  font-weight: 500;
 }
-.composer-approvals-header i {display: inline-flex}
-.composer-approvals-header svg {width: 16px; height: 16px}
-#composerApprovalCards:has(.composer-approval-card:nth-child(2)) {
-  max-height: min(18rem, 39dvh);
+.composer-approvals-header .context-link {font-size: var(--type-caption)}
+#composerApprovalCards {
+  max-height: min(32rem, 46dvh);
   overflow-y: auto;
   overscroll-behavior: contain;
+  scrollbar-width: thin;
   scrollbar-color: var(--line) transparent;
-  padding: 3px;
-  margin: 0 -3px -3px;
 }
-.composer-approval-card {padding-top: 4px; min-width: 0}
-.composer-approval-card + .composer-approval-card {
-  margin-top: 7px;
-  padding-top: 7px;
-  border-top: 1px solid var(--line);
-}
-.composer-approval-title {
-  margin: 0 0 3px;
-  font-size: 1rem;
-  font-weight: 660;
+#composerApprovalCards > article {
+  padding: 14px 16px 15px;
+  min-width: 0;
   overflow-wrap: anywhere;
 }
-.composer-approval-preview,
-.composer-approval-detail {
+#composerApprovalCards > article + article {border-top: 1px solid var(--line)}
+.composer-approval-title {margin-inline-end: auto}
+.request-header {min-height: 24px; gap: 4px}
+.request-header svg {width: 16px; height: 16px}
+.request-header button {color: var(--muted); border-radius: 6px}
+.request-close, .request-more {display: grid; place-items: center; width: 26px; height: 26px}
+.request-details-toggle {font-size: var(--type-caption); padding: 4px 6px; gap: 4px}
+.request-details-toggle svg {width: 12px; height: 12px}
+.request-details-toggle[aria-expanded=true] svg {transform: rotate(180deg)}
+.request-header button:hover, .request-choice:hover {color: var(--ink); background: var(--work-selected)}
+.request-body {
+  max-height: min(19rem, 26dvh);
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--line) transparent;
+  margin: 6px -4px 0;
+  padding-inline: 4px;
+  user-select: text;
+}
+.request-prompt {
   margin: 0;
-  min-width: 0;
+  font-size: 1rem;
+  line-height: 1.55;
+  font-weight: 550;
+  white-space: pre-wrap;
+}
+.composer-approval-preview, .composer-approval-detail {
+  margin: 10px -4px 0;
+  padding: 8px 10px;
+  color: color-mix(in srgb, var(--ink) 68%, var(--muted));
+  background: color-mix(in srgb, var(--work-field) 65%, var(--composer-surface));
+  border-radius: var(--control-radius);
   white-space: pre-wrap;
   overflow-wrap: anywhere;
-  font-size: .89rem;
-  line-height: 1.4;
+  font: .88rem/1.55 ui-monospace, Consolas, Menlo, monospace;
 }
-.composer-approval-preview {
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  overflow: hidden;
+p.composer-approval-preview {font-family: inherit; font-size: var(--type-control)}
+:root[data-color-theme=light]:not([data-high-contrast=true]) .composer-approvals :is(.composer-approval-preview,.composer-approval-detail) {
+  background: var(--work-quiet);
+}
+.composer-approval-detail {margin-inline: 0; user-select: text}
+.request-body:has(.composer-approval-detail:not([hidden])) .composer-approval-preview {display: none}
+.composer-approval-scope, .composer-approval-feedback {margin: 6px 0 0; color: var(--muted); font-size: var(--type-control)}
+.composer-approval-feedback {color: var(--danger-fg)}
+.composer-approval-actions {flex-wrap: wrap; justify-content: flex-end; margin-top: 10px}
+.request-action, .request-split {
+  border-radius: 99px;
+  font-size: var(--type-control);
+  font-weight: 550;
+  background: var(--work-selected);
   color: var(--ink);
-}
-.composer-approval-detail {
-  max-height: min(10rem, 22dvh);
-  margin-top: 6px;
-  overflow: auto;
-  padding: 7px 9px;
-  border: 1px solid var(--line);
-  border-radius: var(--control-radius);
-  background: var(--work-field);
-  scrollbar-color: var(--line) transparent;
-}
-.composer-approval-tools,
-.composer-approval-actions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
   gap: 5px;
 }
-.composer-approval-tools {justify-content: space-between; margin-top: 5px}
-.composer-approval-actions {justify-content: end; margin-inline-start: auto}
-.composer-approval-actions .dialog-btn {min-height: 30px; padding: 4px 10px}
-.composer-approval-actions [aria-disabled=true] {opacity: .58; cursor: wait}
-.composer-approvals .context-link {min-height: 28px; padding: 2px 5px}
-.composer-approval-tools [aria-expanded=true] {text-decoration: underline}
-.composer-approval-scope,
-.composer-approval-feedback {margin: 5px 0 0; color: var(--muted); font-size: .89rem}
-.composer-approval-feedback {color: var(--danger-fg)}
+.request-action {min-height: 30px; padding: 5px 11px}
+.request-action:has(kbd) {padding-inline-end: 8px}
+.request-action kbd, .request-choice kbd {
+  padding: 1px 5px;
+  font: 500 .78rem/1.35 var(--ui-font);
+  background: color-mix(in srgb, currentColor 9%, transparent);
+  color: inherit;
+  border-radius: 5px;
+}
+.request-split, .request-action:is([data-decision=allow],[data-decision=answer]) {
+  color: var(--paper);
+  background: var(--ink);
+}
+.request-split {gap: 0}
+.request-split .request-action {border-radius: 99px 0 0 99px}
+.request-more {
+  width: 29px;
+  height: 30px;
+  padding-inline-end: 3px;
+  border-radius: 0 99px 99px 0;
+  border-inline-start: 1px solid color-mix(in srgb,currentColor 15%,transparent);
+  color: inherit;
+}
+.request-more svg {width: 14px; height: 14px}
+.request-action:hover:enabled {background: var(--work-pressed)}
+.request-action:is([data-decision=allow],[data-decision=answer]):enabled:hover,
+.request-more:is(:hover,[aria-expanded=true]) {background: color-mix(in srgb,var(--ink) 90%,var(--paper))}
+.composer-approvals [aria-disabled=true] {opacity: .55; cursor: wait}
+.request-action:disabled {opacity: .42}
+.request-header .request-action {min-height: 24px; padding: 3px 7px; font-size: var(--type-caption); background: transparent}
+.request-header .request-action:hover:enabled {color: var(--danger-fg); background: var(--work-selected)}
+.request-question .request-prompt {margin-block: 7px 9px}
+.composer-question-card .request-body {margin-top: 10px}
+.composer-approval-card .request-prompt {max-height: min(8rem, 11dvh); overflow-y: auto; scrollbar-width: thin}
+.composer-approval-card .composer-approval-actions {margin-top: 8px}
+.request-choice {
+  display: grid;
+  width: 100%;
+  grid-template-columns: auto 1fr auto;
+  gap: 9px;
+  align-items: center;
+  text-align: start;
+  min-height: 36px;
+  padding: 5px 0;
+  border-radius: var(--control-radius);
+  font-size: var(--type-control);
+  font-weight: 500;
+}
+.request-choice:hover, .request-choice[aria-pressed=true] {box-shadow: 4px 0 var(--work-selected), -4px 0 var(--work-selected)}
+.request-choice kbd {min-width: 21px; text-align: center; padding-block: 3px; color: var(--muted)}
+.request-choice small {display: block; color: var(--muted); font-size: var(--type-caption); font-weight: 400; line-height: 1.45}
+.request-choice[aria-pressed=true] {color: var(--ink); background: var(--work-selected)}
+.request-choice[aria-pressed=false] svg {visibility: hidden}
+.request-choice[aria-pressed=true] kbd {color: var(--paper); background: var(--ink)}
+:root .request-choice:focus-visible {outline-offset: -2px}
+.request-answer {flex: 1 1 130px; min-width: 0; color: var(--muted)}
+.request-answer svg {flex: none; width: 16px; height: 16px}
+.request-answer:has(textarea) {flex-basis: 100%}
+.request-answer :is(input,textarea) {
+  background: transparent;
+  color: var(--ink);
+  border: none;
+  min-width: 0;
+  width: 100%;
+  padding: 5px 3px;
+  border-radius: 4px;
+  font: inherit;
+  max-height: 11dvh;
+}
+.request-answer :is(input,textarea)::placeholder {color: var(--muted)}
+:root[data-high-contrast=true] .composer-approvals :is(.request-action,.request-more,.composer-approval-preview,.composer-approval-detail,.request-choice[aria-pressed=true]) {
+  border: 1px solid currentColor;
+}
+@container (min-width: 640px) {
+  .composer-approvals:not([hidden]) ~ #composer:has(#prompt:placeholder-shown):not(:has(#attachments:not([hidden]),#importJobs:not([hidden]),#deliveryNote:not([hidden]),#composerRouteNotice:not([hidden]))) {
+    display: grid;
+    grid-template-columns: auto minmax(0,1fr) minmax(0,40%);
+    align-items: center;
+    gap: 6px;
+    padding-block: 6px;
+    border-radius: 22px;
+    & .compose-tools {display: contents}
+    & .compose-utilities {grid-area: 1 / 1}
+    & .compose-actions {grid-area: 1 / 3}
+    & #prompt {grid-area: 1 / 2; height: 32px; min-height: 0; padding-block: 5px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis}
+  }
+}
+@container (max-width: 480px) {
+  #composerApprovalCards > article {padding: 9px 11px}
+  .composer-approval-actions {gap: 5px}
+  .request-action {padding-inline: 9px}
+  .request-action kbd {display: none}
+}
+@media (max-height: 560px) {
+  #composerApprovalCards {max-height: 37dvh}
+  .request-body {max-height: 14dvh}
+  #composerApprovalCards > article {padding-block: 8px}
+  .composer-approval-actions {margin-top: 6px}
+}

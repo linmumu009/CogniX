@@ -66,6 +66,10 @@ const CognixTasks = (() => {
     }
   }
 
+  function requestPrefill(reply,item) {
+    return editorValues.get(reply.id)?.get(item.requestId);
+  }
+
   function clearRequests(reply) {
     editorValues.delete(reply.id);
     submittedResponses.delete(reply);
@@ -848,7 +852,7 @@ const CognixTasks = (() => {
       return row;
     }
     const runId=reply.pendingRunId, controls=element('div','task-response'), inputs=new Map();
-    const prefill=editorValues.get(reply.id)?.get(item.requestId);
+    const prefill=requestPrefill(reply,item);
     const submitted=() => element('span','modal-note',uiText('已提交，等待智能体确认。'));
     if (submittedResponses.get(reply)?.has(item.requestId)) {body.append(submitted());return row;}
     const submit = async decision => {
@@ -1047,6 +1051,6 @@ const CognixTasks = (() => {
       if (document.activeElement === document.body || $('taskDialog').contains(document.activeElement)) current?.focus({preventScroll:true});
     });
   }
-  return {wire,composer,open,openGoal,sync,syncRequest,clearRequests,waiting,status,pendingLabel,respond,responseState,supportsGoals,goalOperation,renderActivity,renderChanges,subagents};
+  return {wire,composer,open,openGoal,sync,syncRequest,requestPrefill,clearRequests,waiting,status,pendingLabel,respond,responseState,supportsGoals,goalOperation,renderActivity,renderChanges,subagents};
 })();
 window.CognixTasks = CognixTasks;

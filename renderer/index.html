@@ -92,6 +92,7 @@
   <script defer src="./vault.js"></script>
   <script defer src="./extensions.js"></script>
   <script defer src="./navigation.js"></script>
+  <script defer src="./request-questions.js"></script>
   <script defer src="./approval.js"></script>
   <script defer src="./temporary.js"></script>
   <script defer src="./tasks.js"></script>
@@ -248,19 +249,19 @@
             </div>
             <button type="button" id="pickProjectContext" class="compose-context-action" aria-haspopup="dialog" hidden><span></span></button>
           </div>
+          <section id="composerApprovalRequests" class="composer-approvals" aria-labelledby="composerApprovalsHeading" hidden>
+            <div class="composer-approvals-header" id="composerRequestsHeader">
+              <h2 id="composerApprovalsHeading"><span></span></h2>
+              <button type="button" id="composerOtherRequests" class="context-link" hidden></button>
+            </div>
+            <div id="composerApprovalCards"></div>
+          </section>
+          <p id="composerApprovalAnnouncement" class="sr-only" role="status"></p>
           <form id="composer">
             <div id="materialDrop" aria-hidden="true" hidden><i data-icon="upload"></i><strong id="materialDropLabel"></strong></div>
             <div id="attachments" aria-label="待发送的附件" hidden></div>
             <div id="importJobs" aria-live="polite" hidden></div>
             <p id="deliveryNote" role="status" hidden></p>
-            <section id="composerApprovalRequests" class="composer-approvals" aria-labelledby="composerApprovalsHeading" hidden>
-              <div class="composer-approvals-header">
-                <h2 id="composerApprovalsHeading"><i data-icon="task-approval" aria-hidden="true"></i><span></span></h2>
-                <button type="button" id="composerOtherRequests" class="context-link" hidden></button>
-              </div>
-              <div id="composerApprovalCards"></div>
-            </section>
-            <p id="composerApprovalAnnouncement" class="sr-only" role="status"></p>
             <label class="sr-only" for="prompt">输入消息</label>
             <span id="sendKeyHint" class="sr-only"></span>
             <textarea id="prompt" rows="2" placeholder="输入消息，@ 引用资料，/ 查找命令…" spellcheck="false" aria-controls="mentions" aria-autocomplete="list" aria-describedby="sendKeyHint" aria-keyshortcuts="Shift+F6"></textarea>

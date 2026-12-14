@@ -191,7 +191,7 @@ button.file-chip:hover {text-decoration:underline}
 :root[data-high-contrast=true] #attachments .draft-material,
 :root[data-high-contrast=true] .import-row {border-color:var(--teal)}
 @media (max-height:550px) {
-  #composer:has(#composerApprovalRequests:not([hidden])) #attachments {
+  #composerApprovalRequests:not([hidden]) ~ #composer #attachments {
     max-block-size:calc(var(--draft-attachment-row) + 6px);
   }
 }

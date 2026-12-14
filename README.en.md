@@ -31,11 +31,11 @@ The macOS preview is ad-hoc signed and has yet to be notarized by Apple. You may
 
 Starting with 0.36.0, the standard Windows and macOS builds ship without CLIs. Choose Codex, Gemini CLI, Qwen Code, Step Code, Antigravity, or ZCode and select **Download and install**. The 0.35.0 downloads above still include the first four.
 
-In **Desktop settings → Agent management**, check each CLI for updates, install a verified release, or restore a previous version. Downloaded CLIs persist across desktop upgrades. If you used a CLI that came only with the old app, download it once when you first need it.
+Starting with 0.37.0, open **Desktop settings → Agent management**, choose **Stable** or **Preview** for each CLI, then select **Check official releases**. You can install an untested release after reading the compatibility warning and restore the previous version when available. Downloaded CLIs persist across desktop upgrades. If you used a CLI that came only with the old app, download it once when you first need it.
 
 CogniX handles the desktop interface, model connections, and run history. The selected CLI executes requests. Available models, accounts, and tools depend on the CLI and connection. [CLI distribution, updates, and rollback (Chinese)](docs/harness-bundles.md)
 
-On Windows x64, build the portable ZIP with Qwen Code 1.0 Preview using `npm run package:win -- --qwen-preview`. Use a Qwen Code text conversation with an OpenAI Chat connection to try the preview. Existing sessions, Qwen subscriptions, and new conversations with native attachments use 0.28.6.
+On Windows and macOS, choose **Preview** for Qwen Code to install 1.0 Preview. Start a new text conversation using an OpenAI Chat connection. Switch back to a compatible 0.x release for existing 0.x sessions, Qwen subscriptions or native attachments.
 
 ## Documentation and development
 

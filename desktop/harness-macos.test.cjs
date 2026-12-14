@@ -42,8 +42,15 @@ for (const arch of ['arm64','x64']) {
         return github;
       };
       assert.equal((await officialRelease(id,fresh,get,target)).info.targetVersion,version);
-      const wrong={...pins[id],macos:{...pins[id].macos,[arch]:'00'.repeat(digest.length/2)}};
-      await assert.rejects(officialRelease(id,fresh,a=>a===catalogUrl?{[id]:wrong}:get(a),target),/发行记录/);
+      const wrong=async address=>{
+        const doc=await get(address);
+        if (address===catalogUrl) return doc;
+        if (doc.dist) doc.dist.integrity='sha512-'+Buffer.alloc(64).toString('base64');
+        if (doc.assets) doc.assets[0].digest='sha256:'+'00'.repeat(32);
+        if (doc.checksums) doc.checksums[target]='00'.repeat(32);
+        return doc;
+      };
+      await assert.rejects(officialRelease(id,fresh,wrong,target),/发行记录/);
     }
   });
 }
@@ -96,4 +103,20 @@ test('Mac upgrades verify both slots, preserve rollback during repairs, and reco
   await apply('','rollback');
   assert.equal(await contents(active),'1.0.0');
   assert.deepEqual(await fs.readdir(root),['codex']);
+});
+
+test('Mac switches from preview to a lower stable version only when the active slot still matches',async t=>{
+  const root=await temp(t);
+  const change=(version,channel,expectedActive)=>transact(root,'qwen','official-update',
+    {version,releaseVersion:version,algorithm:'SHA256',channel,expectedActive},null,()=>{},
+    dir=>fs.writeFile(path.join(dir,'test-version'),version),async(dir,expected)=>{
+      assert.equal(await fs.readFile(path.join(dir,'test-version'),'utf8'),expected);
+    });
+  const v='1.0.0-preview.2';
+  await change(v,'preview','');
+  await assert.rejects(change('0.30.0','stable','0.28.6'),/版本已变化/);
+  await change('0.30.0','stable',v);
+  const metadata=async name=>JSON.parse(await fs.readFile(path.join(root,name,'distribution.json'),'utf8'));
+  assert.equal((await metadata('qwen')).channel,'stable');
+  assert.equal((await metadata('.previous-qwen')).version,v);
 });

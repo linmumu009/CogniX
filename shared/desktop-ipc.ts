@@ -100,9 +100,12 @@ const cli = shape({id:harness,available:bool,openSource:bool,cognixInstalled:boo
   imageModels:optional(dictionary(bool,8192)),update:optional(record)});
 const nativeModels = shape({status:oneOf('unavailable','ready','cli'),model:optional(shortText),effort:optional(effort),
   models:optional(dictionary(shape(modelFields),9216)),aliases:optional(dictionary(shortText,9216)),visibleModels:optional(list(shortText,9216))});
-const stableVersion: Guard<string> = (value): value is string => text(value) && /^(0|[1-9]\d{0,8})(\.(0|[1-9]\d{0,8})){2}$/.test(value);
-const versionIfKnown = either(oneOf(''),stableVersion);
-const officialCheck = publicShape({id:harness,state:oneOf('available','current','newer','unverified','unknown'),
+const releaseChannel=oneOf('stable','preview');
+const releaseVersion: Guard<string> = (value): value is string => text(value) && value.length<=96 &&
+  /^(0|[1-9]\d{0,8})(\.(0|[1-9]\d{0,8})){2}(-(alpha|beta|preview|rc|canary)([.-][a-zA-Z0-9]+)*)?$/.test(value);
+const releaseToken: Guard<string> = (value): value is string => text(value) && /^[a-f0-9]{64}$/.test(value);
+const versionIfKnown = either(oneOf(''),releaseVersion);
+const officialCheck = publicShape({id:harness,channel:releaseChannel,token:optional(releaseToken),state:oneOf('available','current','unverified','unavailable'),
   latestVersion:versionIfKnown,releaseVersion:versionIfKnown,targetVersion:versionIfKnown,source:bounded(2048)});
 const signInPhase = oneOf('browser','callback','saving','saved');
 
@@ -195,8 +198,8 @@ const commands = {
   'providers:discover':command([discover,optional(nullable(id))],models),
   'providers:test':command([shape({...routeFields,useCliConfig:optional(bool)})],omitted),
   'harness:list':command([],list(cli,harnessIds.length)),
-  'harness:check-update':command([harness],officialCheck),
-  'harness:official-update':command([harness,stableVersion],omitted),
+  'harness:check-update':command([harness,releaseChannel],officialCheck),
+  'harness:official-update':command([harness,shape({channel:releaseChannel,version:releaseVersion,token:releaseToken})],omitted),
   'harness:codex-model-settings':command([optional(context)],nativeModels),
   'harness:login':command([harness,optional(nullable(context))],omitted),
   'chatgpt:list':command([],shape({active:nullable(accountId),accounts:list(account,8192)})),

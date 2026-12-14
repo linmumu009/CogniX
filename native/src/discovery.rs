@@ -49,6 +49,8 @@ impl Program {
             }
             if profile.id == "antigravity" {
                 cmd.env("AGY_CLI_FORCE_FILE_TOKEN_STORAGE", "1").env("AGY_CLI_DISABLE_AUTO_UPDATE", "true");
+            } else if profile.id == "qwen-native" {
+                cmd.env("QWEN_HOME", &profile.home).env_remove("QWEN_CONFIG_DIR");
             } else if let Some(provider) = &profile.provider {
                 cmd.env("ZCODE_DATA_BASE_DIR", &profile.home).env("ZCODE_BUILTIN_PROVIDER_CONFIG_FILE", provider);
             }
@@ -223,6 +225,16 @@ fn isolate_program(id: &str, mut program: Program) -> Result<Program, String> {
     Ok(program)
 }
 
+fn native_qwen_entry(program: &Program) -> bool {
+    program.bin.parent().is_some_and(|dir| dir.join(".cognix-native-qwen").is_file())
+}
+
+pub fn native_qwen(custom_config: bool) -> Result<Program, String> {
+    let program = managed_program("qwen").ok_or("未安装 CogniX 管理的 Qwen Code。")?;
+    if !native_qwen_entry(&program) { return Err("请重新检测 Qwen Code 版本。".into()); }
+    if custom_config { Ok(program) } else { isolate_program("qwen-native", program) }
+}
+
 pub fn resolve(id: &str) -> Result<Program, String> {
     let name = match id {
         "stepcode" => "step",
@@ -231,6 +243,9 @@ pub fn resolve(id: &str) -> Result<Program, String> {
         _ => return Err("未知的 CLI".into()),
     };
     if let Some(program) = managed_program(id) {
+        if id == "qwen" && native_qwen_entry(&program) {
+            return isolate_program("qwen-native", program);
+        }
         return if private_runtime(id) { isolate_program(id, program) } else { Ok(program) };
     }
     if private_runtime(id) || on_demand() { return Err("尚未安装 CogniX 专用 CLI。请在智能体管理中下载安装。".into()); }

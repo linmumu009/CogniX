@@ -31,11 +31,11 @@ macOS 预览版使用临时签名，尚未完成 Apple 公证。首次打开时�
 
 从 0.36.0 开始，Windows 和 macOS 的默认包都不预装 CLI。选择 Codex、Gemini CLI、Qwen Code、Step Code、Antigravity 或 ZCode，点击「下载并安装」即可。上方的 0.35.0 下载仍含前四项。
 
-在「桌面设置 → 智能体管理」中可以逐个检查官方更新、安装已验证版本或恢复上一版。换包后可继续使用已下载的 CLI，原来只随旧包提供的 CLI 首次使用时需要下载一次。
+从 0.37.0 起，可在「桌面设置 → 智能体管理」为每个 CLI 选择「稳定版」或「预览版」，点击「检查官方更新」后按版本号安装。未经 CogniX 兼容性验证的版本会提示风险，仍可自行安装。有上一版本时可以恢复。换包后可继续使用已下载的 CLI，原来只随旧包提供的 CLI 首次使用时需要下载一次。
 
 CogniX 管理桌面交互、模型连接和运行记录，实际执行由对应的 CLI 完成。可用模型、账号和工具取决于所选 CLI 与连接。[CLI 分发、更新与回退](docs/harness-bundles.md)
 
-Windows x64 可用 `npm run package:win -- --qwen-preview` 构建带有 Qwen Code 1.0 Preview 的便携 ZIP。用 Qwen Code 和 OpenAI Chat 连接开启文本新对话即可试用。原有会话、千问订阅和需要原始附件的新对话沿用 0.28.6。
+Windows 和 macOS 均可在 Qwen Code 一行选择「预览版」安装 1.0 Preview。使用 OpenAI Chat 连接新建文本对话。续聊已有 0.x 会话、使用千问订阅或发送原始附件时，请切回兼容的 0.x 版本。
 
 ## 文档与开发
 

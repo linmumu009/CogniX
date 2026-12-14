@@ -15,6 +15,7 @@ const modes = {
 };
 
 function approvalFor(harness,version) {
+  if (harness==='qwen' && version==='1.0.0-preview.2') return {modes:{text:modes.qwen.text},interactiveRequests:false};
   if (!version || (version !== verifiedVersions[harness] && !(harness === 'codex' && version === '0.173.0')))
     return undefined;
   return {modes:modes[harness],interactiveRequests:['codex','stepcode','zcode','antigravity'].includes(harness)};

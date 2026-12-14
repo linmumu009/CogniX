@@ -72,14 +72,21 @@ function parseInstallerProgress(line) {
 }
 
 function compareVersion(actual, target) {
-  const match = /^(\d+)\.(\d+)\.(\d+)(?:-([^+]+))?(?:\+.*)?$/.exec(actual);
-  if (!match) return null;
-  const parts = target.split('.').map(Number);
-  for (let i = 0; i < parts.length; i++) {
-    const difference = Number(match[i+1]) - parts[i];
-    if (difference) return Math.sign(difference);
+  const parse = v => /^(\d+)\.(\d+)\.(\d+)(?:-([a-zA-Z0-9.-]+))?(?:\+.*)?$/.exec(v);
+  const a=parse(actual), b=parse(target);
+  if (!a || !b) return null;
+  for (let i=1;i<=3;i++) if (+a[i]!==+b[i]) return Math.sign(+a[i]-b[i]);
+  if (!a[4] || !b[4]) return Number(!a[4])-Number(!b[4]);
+  const left=a[4].split('.'), right=b[4].split('.');
+  for (let i=0;i<Math.min(left.length,right.length);i++) {
+    const x=left[i], y=right[i];
+    if (x===y) continue;
+    const numeric=/^\d+$/;
+    if (numeric.test(x) && numeric.test(y)) return BigInt(x)<BigInt(y) ? -1 : 1;
+    if (numeric.test(x)!==numeric.test(y)) return numeric.test(x) ? -1 : 1;
+    return x<y ? -1 : 1;
   }
-  return match[4] ? -1 : 0;
+  return Math.sign(left.length-right.length);
 }
 
 async function metadata(file) {
@@ -106,6 +113,8 @@ async function describeUpdate(item, env) {
   const cmp = compareVersion(item.version,targetVersion);
   const state = !item.available ? (item.source ? 'incompatible' : 'missing') : cmp === null ? 'unknown' :
     cmp < 0 ? 'update' : cmp > 0 ? 'newer' : 'current';
+  let releaseVersion;
+  let channel = item.version?.includes('-') ? 'preview' : 'stable';
   let canRollback = false, previousVersion = '', external = null, unconfirmedExternal = false;
   if (item.source === '上一个受管版本') { canRollback = true; previousVersion = item.version; }
   if (env?.COGNIX_USER_HARNESS_DIR && ['已安装到 CogniX','重装前的受管版本'].includes(item.source)) {
@@ -114,6 +123,10 @@ async function describeUpdate(item, env) {
       metadata(path.join(directory,'.previous-'+item.id,'distribution.json')),
       metadata(path.join(directory,(item.source === '重装前的受管版本' ? '.repair-' : '')+item.id,'distribution.json')),
     ]);
+    if (active?.id === item.id && active.version === item.version && active.channel) {
+      channel = active.channel === 'preview' ? 'preview' : 'stable';
+      releaseVersion=active.releaseVersion;
+    }
     if (old?.id === item.id && typeof old.version === 'string') {
       canRollback = true; previousVersion = old.version;
     } else if (active?.id === item.id && active.externalFallback) {
@@ -123,7 +136,7 @@ async function describeUpdate(item, env) {
       } else unconfirmedExternal = active.externalFallback === true;
     }
   }
-  return {state,targetVersion,canRollback,previousVersion,external,unconfirmedExternal};
+  return {state,channel,releaseVersion,targetVersion,canRollback,previousVersion,external,unconfirmedExternal};
 }
 
 module.exports = {acquireHarness,withHarnessInUse,maintain,describeUpdate,releases,externalIdentity,sameExternal,maintenanceState,progress,parseInstallerProgress,compareVersion,target,catalogVersion};

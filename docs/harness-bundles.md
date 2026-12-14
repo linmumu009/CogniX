@@ -42,16 +42,21 @@ Codex 和 Step Code 启动各自的 `login` 流程。Gemini CLI 打开交互界�
 
 ## 官方更新与回退
 
-1. 在相应 CLI 行点击「检查官方更新」。CogniX 查询发布者的稳定通道，并核对项目线上[适配清单](https://github.com/linmumu009/CogniX/blob/main/desktop/harness-releases.json)。检查本身不会安装。ZCode 同时列出产品发行号与其中的 Agent CLI 版本。
-2. 点击「安装已验证版本」后，会重新核对所选版本、适用于当前平台和架构的官方文件及其摘要。Codex 使用 npm 的 SHA-512，其余使用发布者的 SHA-256。下载、解包和启动检查均通过后才启用受管副本。安装时无需更新 CogniX，也不会运行全局 npm 安装。批准方式、思考强度和内置工具仍取决于本机适配层对该版本的支持。
-3. 新版尚未验证、版本未知、查询失败或更新失败时，管理页会说明状态。如果有可恢复的版本，可以使用同一行的「恢复」。受管副本保存在用户档案内。回退到原随包或系统 CLI 时，必须仍能在记录的位置启动相同版本。换过便携包目录后，旧记录可能无法确认原随包版本，此时会保留当前受管版本。
+1. 从 0.37.0 起，在「桌面设置 → 智能体管理」为每个 CLI 单独选择「稳定版」或「预览版」。切换时自动检查，可点击「检查官方更新」再次查询。CogniX 会记住已安装的渠道。没有当前平台的预览包时可切回稳定版。ZCode 同时列出产品发行号和其中的 Agent CLI 版本。
+2. 未经 CogniX 兼容性验证的版本可自行安装。点击带有版本号的安装按钮后，会重新核对所选版本、适用于当前平台和架构的官方文件及其摘要。Codex 使用 npm 的 SHA-512，其余使用发布者的 SHA-256。下载、解包和启动检查均通过后才启用受管副本。安装时无需更新 CogniX，也不会运行全局 npm 安装。批准方式、思考强度和内置工具仍取决于本机适配层对该版本的支持。
+3. 预览版可随时切换到官方稳定版，即使稳定版的版本号较低。如果有可恢复的版本，可以使用同一行的「恢复」。受管副本保存在用户档案内。回退到原随包或系统 CLI 时，必须仍能在记录的位置启动相同版本。换过便携包目录后，旧记录可能无法确认原随包版本，此时会保留当前受管版本。
 
-**维护适配清单。** 对同一安装格式的新版本，在目标平台上核对官方文件和摘要，并用现有适配层验证启动、基本对话及原生续聊。验证通过后可单独更新 `main` 的 `desktop/harness-releases.json`，保留匹配的 `adapterContract`，更新版本、官方 URL 和摘要。Windows 使用顶层字段，Mac 使用每项的 `macos` 字段和 `arm64`、`x64` 两个校验值。ZCode 还须记录外层 `releaseVersion`。已支持该契约的客户端下次主动检查即可取得新目标。如果发布者更换打包格式、协议或命令参数，请先调整并验证适配层。线上清单无法添加任意下载主机或启用尚未验证的交互能力。
+Codex 预览版查询 npm 的 alpha 标签，Gemini CLI 查询 preview 标签。Qwen Code 另查官方 GitHub 的 1.x 预览发布。Step Code、Antigravity、ZCode 根据官方预发布记录和平台文件判断预览版是否可用。
+
+**Qwen Code 1.0 Preview** 采用独立的原生程序和会话格式。使用 OpenAI Chat 连接新建文本对话。旧的 0.x 会话、千问订阅和原始附件请切回兼容的 0.x 版本。切换不会转换或清除已有会话。开发者仍可使用 `npm run package:win -- --qwen-preview` 制作专用离线便携包。
+
+**维护适配清单。** 对同一安装格式的新版本，在目标平台上核对官方文件和摘要，并用现有适配层验证启动、基本对话及原生续聊。验证通过后可单独更新 `main` 的 `desktop/harness-releases.json`，保留匹配的 `adapterContract`，更新版本、官方 URL 和摘要。Windows 使用顶层字段，Mac 使用每项的 `macos` 字段和 `arm64`、`x64` 两个校验值。ZCode 还须记录外层 `releaseVersion`。清单为对应版本提供兼容性标记。未收录的发行版依然从官方渠道获取下载地址和摘要。如果发布者更换打包格式、协议或命令参数，请先调整并验证适配层。线上清单无法添加任意下载主机或启用尚未验证的交互能力。
 
 **Windows 复验。** 将 `COGNIX_PLAYWRIGHT_ROOT` 指向装有 Playwright 的目录，`COGNIX_REVIEW_EXE` 指向新解压的 `CogniX.exe`。
 
 - 运行 `node scripts/verify-portable-upgrade.cjs "<前一便携版的 CogniX.exe>" "<已安装的 harnesses 目录>"`。前一包须含 Step Code 并支持独立安装。脚本只复制 Antigravity 与 ZCode 的程序，使用新建的测试档案和本地模型服务。可额外用 `COGNIX_LEGACY_EXE` 指向 0.33.0，验证旧版保存的字号、资料和项目。
-- 对内置 Codex 0.117.0 的完整便携包运行 `node scripts/verify-cli-maintenance.cjs --official-update`。脚本从智能体管理实际查询、下载并恢复 Codex，检查同一会话的续聊与审批。它需要能够访问官方发行源，且维护清单仍提供测试目标 0.173.0。
+- 运行 `node scripts/verify-cli-maintenance.cjs --official-update`。脚本查询、下载并恢复 Codex，再用维护版本 0.173.0 检查续聊与审批。
+- 运行 `node scripts/verify-qwen-preview.cjs "<CogniX.exe 的路径>" --managed`。脚本用独立临时档案下载 Qwen 预览版与稳定版，检查新对话、取消、续聊、渠道切换及回退。
 
 ## 独立安装 Antigravity 与 ZCode
 

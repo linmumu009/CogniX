@@ -667,7 +667,7 @@ function installHandlers() {
     return result;
   });
   handle('harness:list', () => detectHarnesses());
-  handle('harness:check-update', id => checkHarnessUpdate(bridge(),id));
+  handle('harness:check-update', (id,channel) => checkHarnessUpdate(bridge(),id,channel));
   handle('harness:maintenance-state', maintenanceState);
   harnessProgress.on('change',state => {
     for (const entry of windows.all()) {

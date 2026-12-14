@@ -316,6 +316,14 @@ fn run_stream(command: &mut std::process::Command, label: &str) -> Result<(), St
     Ok(())
 }
 
+fn run_managed_qwen(args: impl Iterator<Item = String>) -> Result<(), String> {
+    #[cfg(windows)]
+    windows_job::bind_turn().map_err(|e| format!("无法创建可取消的 CLI 进程组：{e}"))?;
+    let args: Vec<_> = args.collect();
+    let program = discovery::native_qwen(args.iter().any(|a| a == "--config-dir"))?;
+    run_stream(program.command().args(args), "Qwen Code")
+}
+
 #[cfg(windows)]
 fn run_qwen_preview(args: impl Iterator<Item = String>) -> Result<(), String> {
     use std::os::windows::process::CommandExt;
@@ -364,6 +372,7 @@ fn main() -> ExitCode {
         Some("probe") => { probe(); Ok(()) }
         #[cfg(unix)]
         Some("maintenance-lock") => login::maintenance(args),
+        Some("run-managed-qwen") => run_managed_qwen(args),
         Some("run") => Options::parse(args).and_then(run),
         #[cfg(windows)]
         Some("run-qwen-preview") => run_qwen_preview(args),

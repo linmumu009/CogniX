@@ -102,21 +102,24 @@ test('a publisher-verified catalog change upgrades beyond the client pin, probes
     Object.assign(paths,{installer,env:{...paths.env,PATH:'',HOME:temp,USERPROFILE:temp,COGNIX_USER_HARNESS_DIR:user,
       COGNIX_HARNESS_DIR:bundled,FIXTURE_ARCHIVE:archive,FIXTURE_ASSET_URL:url}});
     const versions = dir => fs.readFile(path.join(dir,'distribution.json'),'utf8').then(JSON.parse);
-    assert.equal((await checkHarnessUpdate(paths,'gemini')).targetVersion,next);
+    const offer=await checkHarnessUpdate(paths,'gemini');
+    assert.equal(offer.targetVersion,next);
+    const choice={version:next,channel:'stable',token:offer.token};
     // Change the catalog between confirmation and installation. The old
     // confirmation cannot authorize a different or withdrawn release.
     pin.adapterContract='windows-x64-v2';
-    await assert.rejects(installHarness(paths,'gemini','official-update',next),/已变化/);
+    await assert.rejects(installHarness(paths,'gemini','official-update',choice),/已变化/);
     assert.equal((await versions(active)).version,'0.71.1');
     pin.adapterContract=contract;
-    await installHarness(paths,'gemini','official-update',next);
-    assert.deepEqual(await versions(active),{id:'gemini',version:next,source:url,sha256:digest});
+    await installHarness(paths,'gemini','official-update',choice);
+    assert.deepEqual(await versions(active),{id:'gemini',version:next,source:url,sha256:digest,channel:'stable',releaseVersion:next});
     assert.equal((await versions(backup)).version,'0.71.1');
     await installHarness(paths,'gemini','rollback');
     assert.equal((await versions(active)).version,'0.71.1');
     await seed(backup,'0.68.0');
     await fs.writeFile(path.join(active,'launch.cjs'),'process.exit(2)');
-    await installHarness(paths,'gemini','official-update',next);
+    choice.token=(await checkHarnessUpdate(paths,'gemini')).token;
+    await installHarness(paths,'gemini','official-update',choice);
     assert.equal((await versions(backup)).version,'0.68.0');
     await installHarness(paths,'gemini','rollback');
     assert.equal((await versions(active)).version,'0.68.0');

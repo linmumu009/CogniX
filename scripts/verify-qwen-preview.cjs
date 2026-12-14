@@ -8,10 +8,9 @@ const {setTimeout:delay} = require('node:timers/promises');
 const {startProviderFixture} = require('./provider-fixture.cjs');
 const {version} = require('../desktop/qwen-preview-release.json');
 
-async function verify(executable) {
-  const resources = path.join(path.dirname(path.resolve(executable)),'resources');
+async function verify(resources, managed=false) {
   const app = path.join(resources,'app');
-  const {bridgePaths,launchTurn,listHarnesses} = require(path.join(app,'desktop','bridge.cjs'));
+  const {bridgePaths,launchTurn,listHarnesses,installHarness,checkHarnessUpdate} = require(path.join(app,'desktop','bridge.cjs'));
   const root = await fs.realpath(os.tmpdir());
   const profile = await fs.mkdtemp(path.join(root,'cognix-qwen-portable-'));
   const release = Promise.withResolvers();
@@ -22,17 +21,32 @@ async function verify(executable) {
     const cwd = path.join(profile,'workspace');
     await fs.mkdir(cwd);
     const paths = bridgePaths(app,true,resources,profile);
-    Object.assign(paths.env,{HOME:profile,USERPROFILE:profile,APPDATA:profile,LOCALAPPDATA:profile,
-      HTTP_PROXY:'http://127.0.0.1:1',HTTPS_PROXY:'http://127.0.0.1:1',NO_PROXY:'127.0.0.1,localhost,::1'});
-    assert.equal(paths.qwenPreview,true);
-    const installed = (await listHarnesses(paths,true)).find(row=>row.id==='qwen');
-    assert.equal(installed.previewVersion,version);
-    assert.equal(installed.version,'0.28.6');
+    Object.assign(paths.env,{HOME:profile,USERPROFILE:profile,APPDATA:profile,LOCALAPPDATA:profile,NO_PROXY:'127.0.0.1,localhost,::1'});
+    const current=async()=> (await listHarnesses(paths,true)).find(row=>row.id==='qwen');
+    const select=async channel=>{
+      const info=await checkHarnessUpdate(paths,'qwen',channel);
+      assert.ok(info.targetVersion,JSON.stringify(info));
+      console.log('Qwen Code',channel,info.targetVersion,info.state);
+      await installHarness(paths,'qwen','official-update',{channel,token:info.token,version:info.targetVersion});
+      const installed=await current();
+      assert.equal(installed.available,true,JSON.stringify(installed));
+      assert.equal(installed.version,info.targetVersion);
+      assert.equal(installed.update.channel,channel);
+      return info.targetVersion;
+    };
+    if (managed) {
+      assert.equal((await current()).available,false);
+      await installHarness(paths,'qwen');
+    } else {
+      assert.equal(paths.qwenPreview,true);
+      assert.equal((await current()).previewVersion,version);
+    }
+    assert.equal((await current()).version,'0.28.6');
     const provider = {id:'fixture',revision:'v1',protocol:'openai-chat',baseUrl:gateway.baseUrl,apiKey:gateway.apiKey,
       modelInfo:{reasoningLevels:['low','medium','high'],contextWindow:1048576}};
     async function run(prompt,sessionId,{stable=false,stop=false,effort,approvalMode}={}) {
       const events = [];
-      const turn = launchTurn({...paths,qwenPreview:!stable},{runId:prompt,harness:'qwen',model:gateway.model,
+      const turn = launchTurn({...paths,qwenPreview:!managed && !stable},{runId:prompt,harness:'qwen',model:gateway.model,
         prompt,sessionId,reasoningEffort:effort,approvalMode},cwd,event=>events.push(event),provider);
       const timer = setTimeout(() => void turn.stop(),35000);
       try {
@@ -59,6 +73,7 @@ async function verify(executable) {
     const oldId = await run('stable-first',undefined,{stable:true});
     assert.ok(!oldId.startsWith('qwen-preview-'));
     await run('stable-resume',oldId);
+    const preview=managed ? await select('preview') : version;
     const id = await run('preview-first',undefined,{effort:'high',approvalMode:'default'});
     assert.match(id,/^qwen-preview-/);
     await run('preview-resume',id,{effort:'high'});
@@ -68,6 +83,19 @@ async function verify(executable) {
     await run('preview-cancel',id,{stop:true});
     release.resolve();
     await run('preview-after-cancel',id);
+    if (managed) {
+      await installHarness(paths,'qwen','rollback');
+      assert.equal((await current()).version,'0.28.6');
+      await run('stable-after-rollback',oldId);
+      await select('preview');
+      await run('preview-after-reinstall',id);
+      await select('stable');
+      assert.equal((await current()).update.previousVersion,preview);
+      await run('new-stable',undefined);
+      await installHarness(paths,'qwen','rollback');
+      assert.equal((await current()).version,preview);
+      await run('preview-after-rollback',id);
+    }
     console.log('PASS: packaged Qwen Code preview, authenticated provider, preserved 0.x resume, preview resume, approval flags and cancellation.');
   } finally {
     release.resolve();
@@ -77,5 +105,9 @@ async function verify(executable) {
   }
 }
 
-if (!process.argv[2]) throw new Error('Pass the packaged CogniX.exe.');
-verify(process.argv[2]).catch(error=>{console.error(error);process.exitCode=1;});
+module.exports={verify};
+if (require.main===module) {
+  if (!process.argv[2]) throw new Error('Pass the packaged CogniX.exe.');
+  verify(path.join(path.dirname(path.resolve(process.argv[2])),'resources'),process.argv.includes('--managed'))
+    .catch(error=>{console.error(error);process.exitCode=1;});
+}

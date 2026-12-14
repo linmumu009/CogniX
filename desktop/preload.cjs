@@ -222,7 +222,7 @@ const desktopApi = {
     usage: () => invokeCore('chatgpt:usage'),
   },
   listHarnesses: () => invokeCore('harness:list'),
-  checkHarnessUpdate: id => invokeCore('harness:check-update',id),
+  checkHarnessUpdate: (id,channel='stable') => invokeCore('harness:check-update',id,channel),
   codexModelSettings: context => invokeCore('harness:codex-model-settings',context),
   installHarness: (id, operation, version) => operation === 'official-update'
     ? invokeCore('harness:official-update',id,version) : ipcRenderer.invoke('harness:install',id,operation),

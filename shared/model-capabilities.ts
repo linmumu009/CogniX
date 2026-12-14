@@ -65,7 +65,7 @@ namespace CognixModelCapabilities {
     stepcode:['off','minimal','low','medium','high','xhigh','max'],
   };
   const verifiedVersions: Partial<Record<string, readonly string[]>> = {
-    codex:['0.117.0','0.173.0'], stepcode:['0.1.8'], qwen:['0.28.6'], gemini:['0.71.1'],
+    codex:['0.117.0','0.173.0'], stepcode:['0.1.8'], qwen:['0.28.6','1.0.0-preview.2'], gemini:['0.71.1'],
   };
   // Model IDs from the Google thinking guide and the Gemini CLI 0.71.1
   // generation-config catalog. CLI aliases such as "flash" can resolve to

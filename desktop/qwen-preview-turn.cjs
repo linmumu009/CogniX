@@ -16,12 +16,16 @@ const prefix = 'qwen-preview-';
 const uuid = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
 const active = new Set();
 
-function usePreview({paths,request,provider}) {
+function usePreview({paths,request,provider},managed) {
   const resuming = request.sessionId?.startsWith(prefix);
-  const supported = paths.qwenPreview && !paths.ephemeral && provider?.protocol === 'openai-chat' &&
-    provider.kind !== 'qwen-subscription' && !request.images?.length;
+  const supported = (managed || paths.qwenPreview) && !paths.ephemeral && !request.images?.length &&
+    ((!provider && managed) || (provider?.protocol==='openai-chat' && provider.kind!=='qwen-subscription'));
+  if (managed && request.sessionId && !resuming)
+    throw new Error('该会话使用 Qwen Code 0.x。请在智能体管理中恢复原版本后续聊，或使用 1.0 新建对话。');
+  if (managed && !supported)
+    throw new Error('Qwen Code 1.0 请使用 OpenAI Chat 连接或 CLI 登录开启普通文本对话。千问订阅、临时聊天和原始附件请切回兼容的 0.x 版本。');
   if (resuming && !supported) {
-    throw new Error('此对话使用 Qwen Code 1.0 Preview，请在 Windows 便携预览版使用 OpenAI Chat 连接继续。图片和原始 PDF 可在新对话中使用。');
+    throw new Error('此对话使用 Qwen Code 1.0，请在智能体管理中切回该版本并使用原连接继续。');
   }
   return Boolean(supported && (resuming || !request.sessionId));
 }
@@ -54,11 +58,39 @@ function providerRelay(url,key,token,signal) {
   });
 }
 
-async function prepareQwenPreview(turn) {
-  if (!usePreview(turn)) return false;
-  const {paths,request,provider,signal,cleanup} = turn;
+async function prepareQwenPreview(turn,installedVersion) {
+  const managed=installedVersion?.startsWith('1.');
+  if (!usePreview(turn,managed)) return false;
+  const {paths,request,provider} = turn;
   const nativeId = request.sessionId ? request.sessionId.slice(prefix.length) : randomUUID();
   if (!uuid.test(nativeId)) throw new Error('Qwen Code 预览版会话标识无效。');
+  let directory;
+  if (provider) {
+    directory=await prepareProvider(turn,nativeId);
+  }
+  const env = Object.fromEntries(Object.entries(paths.env).filter(([key]) =>
+    /^(?:PATH|PATHEXT|SystemRoot|WINDIR|ComSpec|SystemDrive|PROCESSOR_ARCHITECTURE|LANG|LC_\w+|TZ|TEMP|TMP|TMPDIR|COGNIX_HARNESS_DIR|COGNIX_USER_HARNESS_DIR)$/i.test(key)));
+  if (directory) Object.assign(env,{HOME:directory,USERPROFILE:directory,APPDATA:directory,LOCALAPPDATA:directory,
+    NO_PROXY:'localhost,127.0.0.1,::1',DO_NOT_TRACK:'1'});
+  const permission = request.approvalMode === 'auto-edit' ? 'accept_edits' : request.approvalMode || 'default';
+  const args = [managed?'run-managed-qwen':'run-qwen-preview','--setting-sources','user','--print','--output-format','stream-json',
+    '--permission-mode',permission,request.sessionId ? '--resume' : '--session-id',nativeId];
+  if (directory) args.push('--config-dir',directory,'--model','cognix/'+request.model);
+  else if (request.model) args.push('--model',request.model);
+  const effort=request.reasoningEffort;
+  if (effort === 'off' || effort === 'none') args.push('--thinking','disabled');
+  else if (effort) args.push('--reasoning-effort',effort);
+  turn.startPreview = () => {
+    const {emit} = turn;
+    emit({type:'status',text:'Qwen Code '+(managed?installedVersion:version)});
+    return startExecTurn({...turn,paths:{...paths,env},request:{...request,sessionId:nativeId},emit(event) {
+      emit(event.type === 'session' ? {...event,sessionId:prefix+event.sessionId} : event);
+    }},args);
+  };
+  return true;
+}
+
+async function prepareProvider({paths,request,provider,signal,cleanup},nativeId) {
   const {directory:profile} = providerProfile(paths,'qwen',request.model,provider);
   const directory = path.join(profile,'preview',nativeId);
   if (request.sessionId && !(await fs.stat(directory).catch(() => null))?.isDirectory())
@@ -92,23 +124,7 @@ async function prepareQwenPreview(turn) {
     models:[{model:request.model,capabilities:capability,
       ...(provider.modelInfo?.contextWindow && {contextWindow:provider.modelInfo.contextWindow})}],
   }}}),{mode:0o600});
-  const env = Object.fromEntries(Object.entries(paths.env).filter(([key]) =>
-    /^(?:PATH|PATHEXT|SystemRoot|WINDIR|ComSpec|SystemDrive|PROCESSOR_ARCHITECTURE|LANG|LC_\w+|TZ|TEMP|TMP|TMPDIR|COGNIX_HARNESS_DIR)$/i.test(key)));
-  Object.assign(env,{HOME:directory,USERPROFILE:directory,APPDATA:directory,LOCALAPPDATA:directory,
-    NO_PROXY:'localhost,127.0.0.1,::1',DO_NOT_TRACK:'1'});
-  const permission = request.approvalMode === 'auto-edit' ? 'accept_edits' : request.approvalMode || 'default';
-  const args = ['run-qwen-preview','--config-dir',directory,'--setting-sources','user','--print','--output-format','stream-json',
-    '--model','cognix/'+request.model,'--permission-mode',permission,request.sessionId ? '--resume' : '--session-id',nativeId];
-  if (effort === 'off' || effort === 'none') args.push('--thinking','disabled');
-  else if (effort) args.push('--reasoning-effort',effort);
-  turn.startPreview = () => {
-    const {emit} = turn;
-    emit({type:'status',text:'Qwen Code '+version});
-    return startExecTurn({...turn,paths:{...paths,env},request:{...request,sessionId:nativeId},emit(event) {
-      emit(event.type === 'session' ? {...event,sessionId:prefix+event.sessionId} : event);
-    }},args);
-  };
-  return true;
+  return directory;
 }
 
 module.exports = {prepareQwenPreview,version};

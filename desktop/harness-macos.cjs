@@ -74,8 +74,8 @@ async function unpack(id,archive,dir,arch=process.arch,tar='/usr/bin/tar') {
     return;
   }
   const vendor='package/vendor/'+(arch==='arm64'?'aarch64':'x86_64')+'-apple-darwin/';
-  const entry={codex:[vendor+'bin/codex',vendor+'codex/codex'],qwen:['qwen-code/bin/qwen'],
-    stepcode:['step/step'],antigravity:['antigravity']}[id].find(name=>names.includes(name));
+  const entry={codex:[vendor+'bin/codex',vendor+'codex/codex'],qwen:['qwen','qwen-code/bin/qwen'],
+    stepcode:['step/step'],antigravity:['antigravity']}[id].find(name=>names.includes(name) || names.includes('./'+name));
   if (!entry) throw new Error('未找到 '+id+' 的 macOS 入口。');
   await fs.chmod(path.join(dir,entry),0o755);
   if (entry!==id) {
@@ -84,7 +84,7 @@ async function unpack(id,archive,dir,arch=process.arch,tar='/usr/bin/tar') {
   }
 }
 
-async function probe(id,dir,version,home,bundled) {
+async function probe(id,dir,version,home,bundled,official) {
   const node=path.join(bundled,'node');
   const script={gemini:'launch.cjs',zcode:'resources/glm/zcode.cjs'}[id];
   const env={PATH:[bundled,'/usr/bin','/bin','/usr/sbin','/sbin'].join(':'),HOME:home,USERPROFILE:home,TMPDIR:home,
@@ -99,6 +99,8 @@ async function probe(id,dir,version,home,bundled) {
   };
   if (!version || !(await run(['--version'])).split(/\s+/).some(word=>word===version || word==='v'+version))
     throw new Error(id+' 未通过版本检查。');
+  // Channel installs require a real launch and matching version. Protocol support is advisory.
+  if (official) return;
   const flags={codex:['--json','--skip-git-repo-check','resume'],gemini:['stream-json','--resume'],
     qwen:['--output-format','--resume','--auth-type'],stepcode:['--mode','--session','--provider'],
     antigravity:['acp','login'],zcode:['app-server','login']};
@@ -165,16 +167,18 @@ async function transact(root,id,action,asset,fallback,report,prepare,check) {
     } else {
       version=asset.version;
       const cmp=compareVersion(current?.version,version);
-      if (cmp>0 || (action==='official-update' && cmp===0)) throw new Error('当前版本已变化，请重新检查。');
+      if (asset.channel ? (current?.version || '')!==asset.expectedActive : cmp>0 || (action==='official-update' && cmp===0)) throw new Error('当前版本已变化，请重新检查。');
       await fs.mkdir(next);
       await prepare(next,stage);
       await check(next,version,home);
       const externalFallback=current?.externalFallback || fallback || undefined;
       await fs.writeFile(path.join(next,'distribution.json'),JSON.stringify({id,version,source:asset.url,
+        ...(asset.channel && {channel:asset.channel,releaseVersion:asset.releaseVersion}),
         [asset.algorithm.toLowerCase()]:asset.digest,externalFallback}),{flag:'wx'});
       await fs.writeFile(path.join(next,pending),'pending',{flag:'wx'});
     }
-    let preserve=rollingBack || current?.version===version;
+    let preserve=rollingBack || (current?.version===version && (!asset.channel ||
+      (current.channel===asset.channel && current.releaseVersion===asset.releaseVersion)));
     if (!preserve && hadActive && await directory(previous)) {
       try {await check(active,current?.version,home);} catch {preserve=true;}
     }
@@ -221,9 +225,11 @@ async function provisionMac(paths,id,action,asset,fallback,report) {
       await download(asset,file,report);
       report({phase:'installing'});
       await unpack(id,file,dir);
+      if (id==='qwen' && asset.version.startsWith('1.')) await fs.writeFile(path.join(dir,'.cognix-native-qwen'),'',{flag:'wx'});
     },async (dir,version,home)=>{
       if (child.exitCode!==null || child.signalCode) throw new Error('CLI 维护锁已释放，请重试。');
-      await probe(id,dir,version,home,paths.env.COGNIX_HARNESS_DIR);
+      const official=(await metadata(dir,id))?.channel || (action==='official-update' && version===asset.version);
+      await probe(id,dir,version,home,paths.env.COGNIX_HARNESS_DIR,official);
     });
   } finally {
     child.stdin.end();

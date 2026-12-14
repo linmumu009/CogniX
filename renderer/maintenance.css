@@ -12,6 +12,8 @@
 .maintenance-steps {padding-inline-start:1.5em;line-height:1.6}
 .maintenance-steps li {margin-bottom:5px}
 .harness-maintenance-actions {align-items:center;flex-wrap:wrap}
+.harness-maintenance-actions .harness-channel {width:auto;min-width:6em;cursor:pointer;color:inherit;background-color:var(--surface);font:inherit}
+.harness-maintenance-actions .harness-channel:disabled {cursor:default}
 .harness-download-progress:not([hidden]) {display:inline-grid;place-items:center;margin-inline-end:4px}
 .harness-download-ring {
   width:42px;height:42px;display:grid;place-items:center;position:relative;

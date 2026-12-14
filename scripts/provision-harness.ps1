@@ -6,6 +6,7 @@ param(
     [string] $OfficialVersion,
     [string] $OfficialProductVersion,
     [string] $OfficialDigest,
+    [ValidateSet('stable','preview')][string] $Channel,
     [switch] $ExternalFallback
 )
 
@@ -151,6 +152,11 @@ function Test-Cli($Folder, $ExpectedVersion, [switch]$PriorVersion) {
     if ($LASTEXITCODE -ne 0 -or !$ExpectedVersion -or $result -notmatch ('(?m)(^|\s)v?' + [regex]::Escape($ExpectedVersion) + '(\s|$)')) {
         throw "$Harness failed the exact version check ($ExpectedVersion)."
     }
+    # Channel releases only need to launch and report the exact published version.
+    if ($Channel) { return }
+    if ($PriorVersion -and (Test-Path -LiteralPath (Join-Path $Folder 'distribution.json'))) {
+        if ((Get-Content -LiteralPath (Join-Path $Folder 'distribution.json') -Raw | ConvertFrom-Json).channel) { return }
+    }
     # An older CLI might pre-date custom providers but still serve ordinary chats.
     if ($PriorVersion -and $Harness -ne 'gemini') { return }
     [string[]]$helpArgs = if ($Harness -eq 'codex') { 'exec','--help' } else { '--help' }
@@ -230,6 +236,9 @@ function Prepare-Payload {
             if (!(Test-Path -LiteralPath $entry -PathType Leaf)) { throw 'Missing gemini.js.' }
             Write-Launcher $payload $entry $null
             Ensure-Notice $payload 'LICENSE' "https://raw.githubusercontent.com/google-gemini/gemini-cli/v$($asset.version)/LICENSE"
+        } elseif ($Harness -eq 'qwen' -and $asset.version.StartsWith('1.')) {
+            if (!(Test-Path -LiteralPath (Join-Path $payload 'qwen.exe') -PathType Leaf)) { throw 'Missing native Qwen executable.' }
+            [IO.File]::WriteAllText((Join-Path $payload '.cognix-native-qwen'),'',$utf8)
         } elseif ($Harness -eq 'qwen') {
             $entries = @(Get-ChildItem $payload -Filter 'cli-entry.js' -Recurse -File | Where-Object { $_.FullName -notmatch '\\node_modules\\' })
             if (!$entries.Count) { $entries = @(Get-ChildItem $payload -Filter 'cli-entry.js' -Recurse -File | Where-Object { $_.FullName -match '\\@qwen-code\\qwen-code\\' }) }
@@ -253,6 +262,7 @@ function Prepare-Payload {
     Test-Cli $payload $asset.version
     $meta = @{id=$Harness;version=$asset.version;source=$asset.url}
     if ($Harness -notin @('antigravity','zcode') -and $originalFallback) { $meta.externalFallback = $originalFallback }
+    if ($Channel) { $meta.channel = $Channel; $meta.releaseVersion = $OfficialProductVersion }
     $meta[$asset.algorithm.ToLowerInvariant()] = $digest
     [IO.File]::WriteAllText((Join-Path $payload 'distribution.json'), ($meta | ConvertTo-Json), $utf8)
 }
@@ -337,17 +347,23 @@ try {
     $asset = (Get-Content -LiteralPath $Catalog -Raw | ConvertFrom-Json).$Harness
     if (!$asset -or $asset.url -notmatch '^https://' -or $asset.algorithm -notin @('SHA256','SHA512')) { throw 'Unknown pinned release.' }
     if ($OfficialVersion -or $OfficialProductVersion -or $OfficialDigest) {
-        # Only substitute version numbers in this installer's own URL. The
-        # desktop separately matches the adapter catalog to publisher metadata.
+        # Construct the URL locally even when the version is outside the compatibility catalog.
         $stable = '^(0|[1-9]\d{0,8})(\.(0|[1-9]\d{0,8})){2}$'
+        $format = if ($Channel -eq 'preview') {
+            '^(0|[1-9]\d{0,8})(\.(0|[1-9]\d{0,8})){2}(-(alpha|beta|preview|rc|canary)([.-][a-zA-Z0-9]+)*)?$'
+        } else { $stable }
         $digestFormat = if ($asset.algorithm -eq 'SHA512') { '^[a-f0-9]{128}$' } else { '^[a-f0-9]{64}$' }
-        if ($Action -ne 'update' -or $OfficialVersion -notmatch $stable -or $OfficialProductVersion -notmatch $stable -or
+        if ($Action -ne 'update' -or $OfficialVersion.Length -gt 96 -or $OfficialProductVersion.Length -gt 96 -or
+            $OfficialVersion -cnotmatch $format -or $OfficialProductVersion -cnotmatch $format -or
             $OfficialDigest -cnotmatch $digestFormat -or ($Harness -ne 'zcode' -and $OfficialVersion -cne $OfficialProductVersion)) {
             throw 'Invalid verified official release.'
         }
         $previousProduct = if ($Harness -eq 'zcode') { $asset.releaseVersion } else { $asset.version }
         if (!$previousProduct -or !$asset.url.Contains($previousProduct)) { throw 'Unsupported release URL format.' }
         $asset.url = $asset.url.Replace($previousProduct,$OfficialProductVersion)
+        if ($Harness -eq 'qwen' -and $OfficialVersion.StartsWith('1.')) {
+            $asset.url = "https://github.com/QwenLM/qwen-code/releases/download/v$OfficialVersion/qwen-windows-x64.zip"
+        }
         $asset.version = $OfficialVersion
         $asset.digest = $OfficialDigest
     }
@@ -420,7 +436,11 @@ try {
             if ($activeMeta.id -cne $Harness) { $activeMeta = $null }
         }
         $sameVersion = $activeMeta -and $activeMeta.version -ceq $asset.version
-        if ($OfficialVersion -and $activeMeta.version -match $stable -and [version]$activeMeta.version -ge [version]$OfficialVersion) {
+        if ($Channel) {
+            $found = if ($activeMeta.version) { $activeMeta.version } else { 'missing' }
+            if ($found -cne $env:COGNIX_EXPECTED_ACTIVE) { throw 'CLI changed. Check the channel again.' }
+            $sameVersion = $sameVersion -and $activeMeta.channel -ceq $Channel -and $activeMeta.releaseVersion -ceq $OfficialProductVersion
+        } elseif ($OfficialVersion -and $activeMeta.version -match $stable -and [version]$activeMeta.version -ge [version]$OfficialVersion) {
             throw 'The managed CLI version changed before installation. Check for updates again.'
         }
         $originalFallback = if ($activeMeta.externalFallback) { $activeMeta.externalFallback }

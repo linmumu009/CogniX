@@ -51,7 +51,8 @@ async function verify() {
       await expect(lookup).toBeEnabled(wait);
       const description = await row.locator('.harness-release-status').innerText();
       assert.equal(await offer.isVisible(),true,description);
-      await expect(offer).toContainText(version);
+      version=(await offer.textContent()).match(/\d+\.\d+\.\d+$/)?.[0];
+      assert.ok(version,description);
       const source = await row.locator('[data-operation=release-source]').getAttribute('title');
       assert.match(source,/^https:\/\/(github\.com\/openai\/codex\/releases|www\.npmjs\.com\/package\/@openai\/codex)/);
       assert.equal((await installed()).version,'0.117.0');
@@ -66,7 +67,7 @@ async function verify() {
     const cli = await installed();
     assert.equal(cli.version,version);
     assert.equal(cli.available,true);
-    assert.equal(cli.approval.interactiveRequests,true);
+    if (action!=='official-update') assert.equal(cli.approval.interactiveRequests,true);
     await expect(row).toContainText(version);
     const phases = await page.evaluate(() => window.fixturePhases);
     assert.deepEqual(phases,action==='rollback' ? (cli.source==='随应用安装' ? ['restoring','done'] : ['restoring','starting','done']) :
@@ -76,7 +77,7 @@ async function verify() {
     await screenshot(`${action}-installed`);
     await page.locator('#closeModal').click();
     await expect(modal()).toBeHidden();
-    await expect(approval()).toHaveAccessibleName(/请求批准/,wait);
+    if (action!=='official-update') await expect(approval()).toHaveAccessibleName(/请求批准/,wait);
   }
   async function send(scenario) {
     const prompt = 'TASKCASE_'+scenario;
@@ -180,7 +181,11 @@ async function verify() {
     const baseline = await result('BEFOREUPDATE');
     assert.ok(baseline.session);
 
-    await maintenance(official ? 'official-update' : 'update','0.173.0');
+    if (official) {
+      await maintenance('official-update');
+      await maintenance('rollback','0.117.0');
+    }
+    await maintenance('update','0.173.0');
     await send('RESUMEUPGRADED');
     assert.deepEqual(await result('RESUMEUPGRADED'),baseline);
     await conversation('update','ALLOW','DENY');

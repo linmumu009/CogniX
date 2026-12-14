@@ -33,7 +33,8 @@ function bridgePaths(root, packaged, resources, userData) {
     imageDirectory: path.join(userData, 'turn-images'),
     providerDirectory: path.join(userData, 'provider-sessions'),
     codexPermissionFile: path.join(userData, 'codex-permissions', 'config.toml'),
-    qwenPreview: packaged && process.platform === 'win32' && fs.existsSync(path.join(bundled,'qwen-preview','qwen.exe')),
+    qwenPreview: packaged && process.platform === 'win32' && !fs.existsSync(path.join(bundled,'.on-demand')) &&
+      !fs.existsSync(path.join(userData,'harnesses','qwen','distribution.json')) && fs.existsSync(path.join(bundled,'qwen-preview','qwen.exe')),
     loginDirectory: path.join(userData,'cli-login'),
     installer: path.join(packaged ? bundled : path.join(root, 'scripts'), 'provision-harness.ps1'),
     env: { ...process.env, ...search, COGNIX_HARNESS_DIR: bundled,
@@ -55,15 +56,15 @@ async function verifyExternalRuntime(paths,id) {
   return null;
 }
 
-async function checkHarnessUpdate(paths,id) {
+async function checkHarnessUpdate(paths,id,channel='stable') {
   if (!Object.hasOwn(updates.releases,id)) throw new Error('未知的智能体。');
   if (!paths.executable) throw new Error('未找到 Rust 桥接程序，无法核对此机的 CLI。');
   const current = (await listHarnesses(paths,true)).find(item => item.id === id);
-  return (await officialRelease(id,current)).info;
+  return (await officialRelease(id,current,undefined,updates.target,channel)).info;
 }
 
-async function installHarness(paths, id, action = 'install', expectedVersion) {
-  if (!Object.hasOwn(updates.releases,id) || !['install','update','rollback','official-update'].includes(action))
+async function installHarness(paths, id, action = 'install', selection) {
+  if (!Object.hasOwn(updates.releases,id) || !['install','update','rollback','official-update','recommended'].includes(action))
     throw new Error('不支持此智能体或维护操作。');
   const mac = process.platform === 'darwin' && ['arm64','x64'].includes(process.arch);
   if (!mac && !(process.platform === 'win32' && process.arch === 'x64'))
@@ -72,14 +73,18 @@ async function installHarness(paths, id, action = 'install', expectedVersion) {
     const {installer,env} = paths;
     if (!mac && !fs.existsSync(installer)) throw new Error('未找到组件安装器，请重新安装 CogniX。');
     let externalFallback = null, unconfirmedFallback = false, onlineAsset;
-    if ((mac || action === 'official-update') && !paths.executable) throw new Error('缺少本机 CLI 版本检测程序。');
+    if ((mac || action === 'official-update' || action === 'recommended') && !paths.executable) throw new Error('缺少本机 CLI 版本检测程序。');
     if (paths.executable) {
       const current = (await listHarnesses(paths,true)).find(item => item.id === id);
       if (action === 'official-update') {
-        const {info,asset} = await officialRelease(id,current);
-        if (!expectedVersion || expectedVersion !== info.targetVersion)
+        const {info,asset} = await officialRelease(id,current,undefined,updates.target,selection?.channel);
+        if (!info.targetVersion || selection?.channel!==info.channel || selection.version!==info.targetVersion || selection.token!==info.token)
           throw new Error('可安装的官方版本或本机版本已变化，请重新检查。现用 CLI 已保留。');
-        onlineAsset = asset;
+        onlineAsset = {...asset,expectedActive:['已安装到 CogniX','上一个受管版本','重装前的受管版本'].includes(current.source) ? current.version : ''};
+      } else if (action==='recommended') {
+        if (current.update.state!=='newer' || !current.cognixInstalled || current.source==='随应用安装')
+          throw new Error('本机 CLI 已变化，请重新检查。');
+        onlineAsset={...pinnedAsset(id),channel:'stable',expectedActive:current.version};
       } else if (action==='install' && current.update.state==='missing' && updates.releases[id].initial) {
         onlineAsset = pinnedAsset(id,true);
       } else if (current.update.state === 'newer' && action !== 'rollback')
@@ -107,9 +112,11 @@ async function installHarness(paths, id, action = 'install', expectedVersion) {
       '-Action',onlineAsset ? 'update' : action];
     if (onlineAsset) args.push('-OfficialVersion',onlineAsset.version,'-OfficialProductVersion',onlineAsset.releaseVersion,
       '-OfficialDigest',onlineAsset.digest);
+    if (onlineAsset?.channel) args.push('-Channel',onlineAsset.channel);
     if (externalFallback) args.push('-ExternalFallback');
     try {
       const running=exec(powershell,args,{cwd:path.dirname(installer),env:{...env,COGNIX_VERIFIED_FALLBACK:JSON.stringify(externalFallback),
+        COGNIX_EXPECTED_ACTIVE:onlineAsset?.channel ? (onlineAsset.expectedActive || 'missing') : '',
         COGNIX_UNCONFIRMED_FALLBACK:unconfirmedFallback ? '1' : ''},
         windowsHide:true,timeout:15*60*1000,maxBuffer:4*1024*1024});
       const stdout=readline.createInterface({input:running.child.stdout,crlfDelay:Infinity});
@@ -125,7 +132,7 @@ async function installHarness(paths, id, action = 'install', expectedVersion) {
       const stdout=error.stdout?.split(/\r?\n/).filter(line=>!updates.parseInstallerProgress(line)).join('\n').trim();
       throw new Error('CLI 维护失败。'+String(error.stderr || stdout || error.message).trim().slice(-2048));
     }
-  },expectedVersion);
+  },selection?.token);
 }
 
 async function installationVersion(item) {

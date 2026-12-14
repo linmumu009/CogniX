@@ -5,6 +5,7 @@ window.CognixHarnessUpdates = (() => {
   let maintenance = {revision:-1,operations:[]};
   const requestErrors = new Map();
   const officialChecks = new Map();
+  const channels = new Map();
   const states = {
     missing:['尚未检测到可用 CLI','No working CLI detected'],
     incompatible:['已找到 CLI，启动或兼容检查未通过','CLI found, startup or compatibility check failed'],
@@ -41,22 +42,18 @@ window.CognixHarnessUpdates = (() => {
     }
   }
   function officialMessage(result) {
-    const {id,state,latestVersion,releaseVersion,targetVersion} = result;
+    const {id,state,latestVersion,releaseVersion,channel} = result;
+    if (state==='unavailable') return uiText('暂未找到适用于当前平台的官方预览版。','No official preview is available for this platform yet.');
     const parts = [];
-    if (id === 'zcode' && releaseVersion) parts.push(uiText('ZCode 产品发行版','ZCode product release')+' '+releaseVersion);
-    if (latestVersion) parts.push(uiText('官方 CLI','Official CLI')+' '+latestVersion);
-    const messages = {
-      available:['可安装此版本。','This release is available to install.'],
-      current:['现用 CLI 已是该官方版本。','The installed CLI matches the official release.'],
-      newer:['现用 CLI 高于查到的官方版本，保留现用版本。','The installed CLI is newer than the reported release and will be kept.'],
-      unverified:['该发行版尚未通过当前适配层验证，无法安装该版本。','This release has not been verified with the current adapter and cannot be installed here.'],
-      unknown:['未能确认可用的官方 CLI 更新。','Could not confirm an official CLI update.'],
-    };
-    parts.push(uiText(...(messages[state] || messages.unknown)));
-    if (targetVersion && targetVersion !== latestVersion) parts.push(uiText('已验证可选版本','Verified version available')+' '+targetVersion);
-    if (targetVersion) parts.push(uiText('维护清单已验证普通对话与续聊。批准、扩展等功能依版本而异。',
-      'The maintenance catalog verifies chat and session resume. Support for approvals and extensions depends on the version.'));
-    return parts.join(' · ');
+    if (id==='zcode' && releaseVersion) parts.push(uiText('ZCode 产品发行版','ZCode product release')+' '+releaseVersion);
+    if (latestVersion) parts.push((channel==='preview' ? uiText('官方预览版','Official preview') : uiText('官方稳定版','Official stable release'))+' '+latestVersion);
+    if (state==='current') parts.push(uiText('已安装此版本。','Already installed.'));
+    if (state==='unverified') parts.push(uiText('CogniX 尚未验证此版本。对话、续聊或部分工具可能无法使用。','Untested with CogniX. Chat, resume or some tools may not work.'));
+    if (state==='available') parts.push(uiText('已验证普通对话和续聊。','Chat and resume have been tested.'));
+    if (id==='qwen' && latestVersion?.startsWith('1.')) parts.push(uiText(
+      '请通过 OpenAI Chat 连接新建文本对话。原有 0.x 会话、千问订阅和原始附件请切回兼容的 0.x 版本。',
+      'Start a new text chat with an OpenAI Chat connection. Switch back to a compatible 0.x release for 0.x sessions, subscriptions or native attachments.'));
+    return parts.join(' ').replace(/。 /g,'。');
   }
   function append(container, harness, detected, refresh) {
     const update = detected?.update;
@@ -66,9 +63,12 @@ window.CognixHarnessUpdates = (() => {
       api.onHarnessMaintenance(accept);
       api.harnessMaintenanceState().then(accept).catch(()=>{});
     }
-    const note = element('p','provider-detail',
-      uiText('推荐版本','Recommended version')+' '+update.targetVersion+' · '+uiText(...states[update.state]));
-    if (harness.id === 'codex' && update.targetVersion === '0.173.0' && update.state !== 'newer') {
+    const note = element('p','provider-detail',detected.available && detected.version
+      ? uiText('已安装','Installed')+' '+detected.version+' · '+(update.channel==='preview' ? uiText('预览版','Preview') : uiText('稳定版','Stable'))
+      : uiText('推荐版本','Recommended version')+' '+update.targetVersion+' · '+uiText(...states[update.state]));
+    if (harness.id==='qwen' && detected.version?.startsWith('1.')) {
+      note.append(document.createTextNode(' · '+uiText('请使用 OpenAI Chat 连接新建文本对话。','Start a new text chat with an OpenAI Chat connection.')));
+    } else if (harness.id === 'codex' && update.targetVersion === '0.173.0' && update.state !== 'newer') {
       note.append(document.createTextNode(' · '+uiText(
         '0.173.0 支持对话、会话恢复和操作批准。内置标签读取及扩展管理仍使用 0.117.0。',
         'Codex 0.173.0 supports chat, session resume and approvals. In-app tab access and extension management use 0.117.0.')));
@@ -111,6 +111,7 @@ window.CognixHarnessUpdates = (() => {
       } catch (error) {
         requestErrors.set(harness.id,{id:harness.id,phase:'failed',error});
       } finally {
+        channels.delete(harness.id);
         try { await refresh(); } finally { pending=undefined; refreshRows(); }
       }
     };
@@ -122,10 +123,11 @@ window.CognixHarnessUpdates = (() => {
       actions.append(control);
       return control;
     };
-    const signature = JSON.stringify([detected.available,detected.version,detected.source]);
+    const signature = JSON.stringify([detected.available,detected.version,detected.source,update.channel,update.releaseVersion]);
+    const selected = () => channels.get(harness.id) || update.channel || 'stable';
     const query = () => {
       const entry = officialChecks.get(harness.id);
-      return entry?.signature === signature ? entry : undefined;
+      return entry?.signature === signature && entry.channel===selected() ? entry : undefined;
     };
     let catalogInstall, renderOfficial = () => {};
     container.append(note);
@@ -133,21 +135,35 @@ window.CognixHarnessUpdates = (() => {
       const status = element('p','provider-detail harness-release-status');
       status.id = 'harness-release-status-'+harness.id;
       status.setAttribute('role','status');
-      const check = button(uiText('检查官方更新','Check official releases'),'login-btn',async () => {
+      const selector = element('select','login-btn harness-channel');
+      selector.dataset.operation='channel';
+      selector.setAttribute('aria-label',(harness.name || harness.id)+' '+uiText('发行渠道','release channel'));
+      for (const [key,label] of [['stable',uiText('稳定版','Stable')],['preview',uiText('预览版','Preview')]]) {
+        const option=element('option','',label);
+        option.value=key;
+        selector.append(option);
+      }
+      const lookup = async () => {
         if (pending || maintenance.activeId || query()?.checking) return;
-        const entry = {signature,checking:true};
+        const entry = {signature,channel:selected(),checking:true};
         officialChecks.set(harness.id,entry);
         refreshRows();
-        try { entry.result = await api.checkHarnessUpdate(harness.id); }
+        try { entry.result = await api.checkHarnessUpdate(harness.id,entry.channel); }
         catch (error) { entry.error = providerError(error); }
         finally { entry.checking=false; refreshRows(); }
+      };
+      selector.addEventListener('change',() => {
+        channels.set(harness.id,selector.value);
+        officialChecks.delete(harness.id);
+        void lookup();
       });
+      const check = button(uiText('检查官方更新','Check official releases'),'login-btn',lookup);
       check.id = 'harness-check-'+harness.id;
       check.dataset.operation = 'check-official';
       check.setAttribute('aria-describedby',status.id);
       const install = button('','login-btn',() => {
-        const version = query()?.result?.targetVersion;
-        if (version) return operate('official-update',version);
+        const result=query()?.result;
+        if (result?.targetVersion) return operate('official-update',{version:result.targetVersion,channel:result.channel,token:result.token});
       });
       install.id = 'harness-official-update-'+harness.id;
       install.dataset.operation = 'official-update';
@@ -163,19 +179,26 @@ window.CognixHarnessUpdates = (() => {
           uiText('未能完成检查。','Check failed. ')+error : result ? officialMessage(result) : '';
         if (status.textContent !== message) status.textContent = message;
         status.hidden = !message;
+        selector.value=selected();
+        selector.disabled=Boolean(busy);
         check.disabled = Boolean(busy || checking);
         install.hidden = !result?.targetVersion;
-        if (!install.hidden) install.textContent = uiText('安装已验证版本 ','Install verified version ')+result.targetVersion;
-        if (catalogInstall) catalogInstall.hidden = result?.targetVersion === update.targetVersion;
+        if (!install.hidden) {
+          install.textContent=(result.channel==='preview'?uiText('安装预览版 ','Install preview '):uiText('安装稳定版 ','Install stable '))+result.targetVersion;
+          install.setAttribute('aria-describedby',status.id);
+        }
+        if (catalogInstall) catalogInstall.hidden = selected()==='preview' || result?.targetVersion===update.targetVersion;
         source.hidden = !(result?.source && api.openSource);
         if (!source.hidden) source.title = result.source;
       };
-      actions.append(check,install,source);
+      actions.append(selector,check,install,source);
       container.append(status);
     }
     if (update.state === 'update') catalogInstall = add(uiText('更新至维护版本 ','Update to catalog version ')+update.targetVersion,'update');
     if (['missing','incompatible','unknown'].includes(update.state)) catalogInstall = add(uiText('下载并安装 ','Download and install ')+update.targetVersion,'install');
-    if (update.state === 'current') add(uiText('重新安装此版本','Reinstall this version'),'install');
+    if (update.state === 'current') catalogInstall = add(uiText('重新安装此版本','Reinstall this version'),'install');
+    if (update.state==='newer' && detected.cognixInstalled && detected.source!=='随应用安装' && update.previousVersion!==update.targetVersion)
+      catalogInstall = add(uiText('安装推荐版 ','Install recommended ')+update.targetVersion,'recommended');
     if (update.canRollback) {
       const source = {bundle:['随包 CLI','bundled CLI'],npm:['系统 npm CLI','system npm CLI'],path:['系统 PATH CLI','system PATH CLI']};
       const target = update.previousVersion || (update.external && uiText(...source[update.external.kind])+' '+update.external.version);

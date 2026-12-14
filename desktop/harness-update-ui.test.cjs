@@ -28,12 +28,12 @@ function fixture(id='codex',platform='Win32') {
   window.CognixHarnessUpdates.append(row,{id},{available:true,version:'1.0.0',source:'系统 PATH',versionVerified:true,
     update:{state:'current',targetVersion:'1.0.0',canRollback:true,previousVersion:'0.9.0'}},async () => {});
   const actions=row.children.find(node => node.cls.includes('harness-maintenance-actions'));
-  return {calls,checked:() => checked,result:value => result({id,...value}),reject:() => reject(new Error('offline')),
+  return {calls,checked:() => checked,result:value => result({id,channel:'stable',token:'b'.repeat(64),...value}),reject:() => reject(new Error('offline')),
     button:op => actions.children.find(node => node.dataset.operation===op),
     status:row.children.find(node => node.cls.includes('harness-release-status'))};
 }
 
-for (const platform of ['Win32','MacIntel']) test(platform+' release discovery requires a click and installs only the selected verified target', async () => {
+for (const platform of ['Win32','MacIntel']) test(platform+' release discovery requires a click and warns and allows the selected untested release', async () => {
   const ui=fixture('codex',platform);
   const check=ui.button('check-official'), install=ui.button('official-update');
   assert.equal(ui.checked(),0);
@@ -44,15 +44,15 @@ for (const platform of ['Win32','MacIntel']) test(platform+' release discovery r
   assert.equal(ui.checked(),1);
   assert.match(ui.status.textContent,/正在查询/);
   const source='https://example.org/fixture';
-  ui.result({state:'unverified',latestVersion:'2.0.0',targetVersion:'1.1.0',source});
+  ui.result({state:'unverified',latestVersion:'2.0.0',targetVersion:'2.0.0',source});
   await checking;
   assert.equal(check.disabled,false);
-  assert.match(ui.status.textContent,/官方 CLI 2\.0\.0.*尚未通过.*已验证可选版本 1\.1\.0/);
-  assert.equal(install.textContent,'安装已验证版本 1.1.0');
+  assert.match(ui.status.textContent,/官方稳定版 2\.0\.0.*尚未验证/);
+  assert.equal(install.textContent,'安装稳定版 2.0.0');
   assert.deepEqual(ui.calls,[]);
   await ui.button('release-source').click();
   await install.click();
-  assert.deepEqual(ui.calls,[[source],['codex','official-update','1.1.0']]);
+  assert.deepEqual(JSON.parse(JSON.stringify(ui.calls)),[[source],['codex','official-update',{version:'2.0.0',channel:'stable',token:'b'.repeat(64)}]]);
   assert.equal(install.hidden,true);
   assert.ok(ui.button('rollback'));
 });
@@ -76,4 +76,26 @@ test('a product tag is distinct from the CLI version and a failed recheck remove
   assert.match(ui.status.textContent,/未能完成检查.*offline/);
   assert.equal(install.hidden,true);
   assert.deepEqual(ui.calls,[]);
+});
+
+test('switching channels never installs the other offer or hides a missing preview',async()=>{
+  const ui=fixture('qwen');
+  const selector=ui.button('channel'), install=ui.button('official-update');
+  assert.equal(selector.value,'stable');
+  selector.value='preview';
+  selector.dispatchEvent(new Event('change'));
+  assert.equal(ui.checked(),1);
+  assert.ok(install.hidden);
+  ui.result({state:'unavailable',channel:'preview',targetVersion:''});
+  await new Promise(resolve=>setImmediate(resolve));
+  assert.match(ui.status.textContent,/暂未找到/);
+  assert.equal(install.hidden,true);
+  const done=ui.button('check-official').click();
+  ui.result({state:'unverified',channel:'preview',latestVersion:'1.0.0-preview.2',targetVersion:'1.0.0-preview.2'});
+  await done;
+  assert.match(install.textContent,/安装预览版 1.0.0-preview.2/);
+  assert.match(ui.status.textContent,/OpenAI Chat/);
+  assert.equal(ui.calls.length,0);
+  await install.click();
+  assert.equal(ui.calls[0][2].channel,'preview');
 });

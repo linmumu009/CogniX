@@ -106,8 +106,8 @@ const adapters = {
   },
   qwen:{
     execArgs:({paths}) => paths.qwenSubscription ? ['--account','qwen-subscription'] : [],
-    async prepare(turn) {
-      if (await prepareQwenPreview(turn)) return;
+    async prepare(turn,version) {
+      if (await prepareQwenPreview(turn,version)) return;
       const {request,paths,cleanup} = turn;
       if (!request.reasoningEffort) return;
       const defaults = effortDefaults(paths,request.reasoningEffort);

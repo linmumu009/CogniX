@@ -77,10 +77,13 @@ test('official CLI checks and updates accept only known CLI IDs and exact target
     ['harness:official-update',['qwen','latest']],
     ['harness:official-update',['stepcode','1.0.0','extra']],
   ]) assert.equal((await dispatchCore(route,args,assert.fail)).error.code,'invalid-request');
-  const row = {id:'zcode',state:'unverified',latestVersion:'',releaseVersion:'4.1.0',targetVersion:'',source:'GitHub'};
-  assert.deepEqual(await dispatchCore('harness:check-update',['zcode'],()=>row),{ok:true,value:row});
-  assert.equal((await dispatchCore('harness:check-update',['zcode'],()=>({...row,state:'invented'}))).error.code,'invalid-response');
-  assert.equal((await dispatchCore('harness:official-update',['codex','0.173.0'],()=>undefined)).ok,true);
+  const row = {id:'zcode',channel:'stable',state:'unverified',latestVersion:'',releaseVersion:'4.1.0',targetVersion:'',source:'GitHub'};
+  assert.deepEqual(await dispatchCore('harness:check-update',['zcode','stable'],()=>row),{ok:true,value:row});
+  assert.equal((await dispatchCore('harness:check-update',['zcode','stable'],()=>({...row,state:'invented'}))).error.code,'invalid-response');
+  assert.equal((await dispatchCore('harness:official-update',['qwen',{version:'1.0.0-preview.2',channel:'preview',token:'a'.repeat(64)}],()=>undefined)).ok,true);
+  for (const version of ['1.0.0-../../test','1.0.0-nightly.1','1.0.0;cmd','1.0.0-preview.']) {
+    assert.equal((await dispatchCore('harness:official-update',['qwen',{version,channel:'preview',token:'a'.repeat(64)}],assert.fail)).error.code,'invalid-request');
+  }
 });
 
 test('run, temporary and approval events accept legacy optionals and reject unknown or malformed events',() => {

@@ -61,6 +61,7 @@ async function verify(file) {
     const listing=await fs.readdir(path.join(resources,'harnesses'));
     assert.deepEqual(listing.sort(),['.on-demand','NODE-LICENSE.txt','node']);
     assert.ok((await listHarnesses(paths,true)).every(item=>!item.available));
+    await require('./verify-qwen-preview.cjs').verify(resources,true);
     const managed=async()=> (await listHarnesses(paths,true)).filter(item=>item.available);
     await installHarness(paths,'codex');
     assert.deepEqual((await managed()).map(item=>[item.id,item.version]),[['codex','0.117.0']]);

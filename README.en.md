@@ -4,9 +4,9 @@
 
 CogniX is a desktop workspace for coding, writing, and research on Windows and macOS. Choose a CLI agent, model, and working folder for each conversation.
 
-**[Download the Windows x64 installer](https://github.com/linmumu009/CogniX/releases/download/v0.35.0/CogniX-0.35.0-win-x64-setup.exe)** · [Windows portable ZIP](https://github.com/linmumu009/CogniX/releases/download/v0.35.0/CogniX-0.35.0-win-x64.zip) · [0.35.0 release notes](https://github.com/linmumu009/CogniX/releases/tag/v0.35.0)
+**[Download the Windows x64 installer](https://github.com/linmumu009/CogniX/releases/download/v0.39.0/CogniX-0.39.0-win-x64-setup.exe)** · [Windows portable ZIP](https://github.com/linmumu009/CogniX/releases/download/v0.39.0/CogniX-0.39.0-win-x64.zip) · [0.39.0 release notes](https://github.com/linmumu009/CogniX/releases/tag/v0.39.0)
 
-**macOS preview** · [Apple silicon DMG](https://github.com/linmumu009/CogniX/releases/download/v0.35.0/CogniX-0.35.0-macos-arm64.dmg) · [Intel DMG](https://github.com/linmumu009/CogniX/releases/download/v0.35.0/CogniX-0.35.0-macos-x64.dmg)
+**macOS preview** · [Apple silicon DMG](https://github.com/linmumu009/CogniX/releases/download/v0.39.0/CogniX-0.39.0-macos-arm64.dmg) · [Intel DMG](https://github.com/linmumu009/CogniX/releases/download/v0.39.0/CogniX-0.39.0-macos-x64.dmg)
 
 ![A project conversation in the CogniX desktop app](docs/preview.png)
 
@@ -29,7 +29,7 @@ The macOS preview is ad-hoc signed and has yet to be notarized by Apple. You may
 
 ## Supported CLIs
 
-Starting with 0.36.0, the standard Windows and macOS builds ship without CLIs. Choose Codex, Gemini CLI, Qwen Code, Step Code, Antigravity, or ZCode and select **Download and install**. The 0.35.0 downloads above still include the first four.
+On Windows and macOS, download only the CLIs you need. Choose Codex, Gemini CLI, Qwen Code, Step Code, Antigravity, or ZCode and select **Download and install**.
 
 Starting with 0.37.0, open **Desktop settings → Agent management**, choose **Stable** or **Preview** for each CLI, then select **Check official releases**. You can install an untested release after reading the compatibility warning and restore the previous version when available. Downloaded CLIs persist across desktop upgrades. If you used a CLI that came only with the old app, download it once when you first need it.
 

@@ -2,6 +2,7 @@
 
 ## 0.39.0 · 2026-12-14
 
+- 在 [GitHub Releases](https://github.com/linmumu009/CogniX/releases/tag/v0.39.0) 发布 Windows x64 安装版、便携 ZIP 和 macOS Apple 芯片、Intel 两款预览版 DMG。中英文 README 已同步更新四个下载链接和发行说明链接。
 - 按 CLI 和安装版本分别保存批准偏好。切回旧版时恢复该版本的选择。切换版本后清除仅对下一次发送生效的授权，发送前再次核对版本。
 - 智能体管理显示当前版本的功能和更新影响。新增 Qwen Code 0.30.0、Gemini CLI 0.73.0 和 0.74.0-preview.0、Step Code 0.2.0、Codex 0.177.4 和 0.178.0-alpha.5 的权限与推理设置，接入 Antigravity 1.5.30 的原生模式协商。未知版本仍可安装，支持协商的通道可在发送前尝试「请求批准」。
 - Qwen 0.x 与 Gemini 的自动编辑模式可转交额外的命令批准请求。Codex 按版本校验自动审核参数。ZCode 支持在对话中回答或跳过选择题。Qwen 1.0 在选择连接、原始附件、临时聊天和续聊前提示限制。

@@ -19,6 +19,8 @@ window.CognixApproval = (() => {
     invalid: ['批准方式不可用','Approval mode unavailable','发送前选择可用的批准方式，或使用 CLI 默认。','Choose an available approval mode or use the CLI default before sending.'],
     guardian: ['帮我批准','Approve for me','把批准请求交给 Codex 审核。','Let Codex review approval requests.'],
     'codex-full-access': ['完全访问权限','Full access','可直接访问本机文件和互联网。','Allows unrestricted access to local files and the internet.'],
+    'qwen-full-access': ['完全访问权限','Full access','跳过 Qwen 的常规批准，可运行命令和修改文件。','Skip routine Qwen approvals for commands and file changes.'],
+    'qwen-edit': ['自动批准编辑','Auto-approve edits','自动允许常规编辑，其他需要批准的操作会问你。','Allow routine edits and ask when other actions require approval.'],
     'codex-custom': ['自定义（config.toml）','Custom (config.toml)','使用 CogniX 的 config.toml 中设置的权限。','Use the permissions in CogniX’s config.toml.'],
     never: ['拒绝额外权限','Deny extra permissions','需要额外权限的操作会被拦下。','Block actions that need extra permissions.'],
     default: ['拒绝权限请求','Deny permission requests','需要确认的操作会被拦下。','Block actions that need confirmation.'],
@@ -30,7 +32,7 @@ window.CognixApproval = (() => {
     'temporary-confirm': ['拒绝权限请求','Deny permission requests','需要你确认的操作会被自动拒绝。','Automatically deny actions that need your confirmation.'],
     'step-auto': ['自动批准','Auto-approve','按 Step Code 的规则批准常规操作。','Let Step Code approve routine actions under its rules.'],
   };
-  const policyIcons = {ask:'task-approval',guardian:'spark',never:'lock',default:'lock','codex-full-access':'lock','codex-custom':'settings',
+  const policyIcons = {ask:'task-approval',guardian:'spark',never:'lock',default:'lock','codex-full-access':'lock','qwen-full-access':'lock','qwen-edit':'edit','codex-custom':'settings',
     edit:'edit',auto:'spark','antigravity-auto':'spark',plan:'file',confirm:'task-approval','temporary-confirm':'task-approval','step-auto':'spark'};
 
   const requestTitles = {
@@ -221,13 +223,23 @@ window.CognixApproval = (() => {
     if (!installed) return 'unknown';
     if (!installed.available) return 'missing';
     if (temporary) return harness === 'codex' ? 'readonly' : 'isolated';
+    if (harness === 'qwen' && !media && installed.approval?.modes.text?.includes('qwen-full-access')) return 'ask';
     if (harness === 'gemini' || harness === 'qwen') return media ? 'media' : 'cli';
     if (!installed.approval?.modes[media ? 'media' : 'text']?.length) return 'fallback';
     if (harness === 'codex' || harness === 'antigravity' || harness === 'zcode') return 'ask';
     return harness === 'stepcode' ? 'extension' : 'unknown';
   }
 
+  function confirmMode(mode,persistent = false) {
+    if (mode !== 'qwen-full-access') return true;
+    return window.confirm((persistent ? uiText('将完全访问权限设为 Qwen Code 的默认方式？','Make full access the default for Qwen Code?') :
+      uiText('允许 Qwen Code 在下一次发送时完全访问？','Give Qwen Code full access for the next send?'))+'\n\n'+
+      uiText('Qwen 可直接运行命令、修改或删除文件，也可能访问项目外的数据和网络。仅在信任任务和工作目录时继续。',
+        'Qwen can run commands, change or delete files, and may access data outside the project and the network. Continue only for trusted tasks and folders.'));
+  }
+
   function policyKey(mode,temporary,harness) {
+    if (harness === 'qwen' && mode === 'auto-edit' && availability.get(harness)?.approval?.modes.text?.includes('qwen-full-access')) return 'qwen-edit';
     if (temporary && mode === 'confirm') return 'temporary-confirm';
     if (harness === 'antigravity' && mode === 'auto') return 'antigravity-auto';
     return ['auto_edit','auto-edit'].includes(mode) ? 'edit' : mode;
@@ -260,8 +272,12 @@ window.CognixApproval = (() => {
       const heading = selectable ? uiText('如何批准操作？','How should actions be approved?') : label;
       let note = selectable ? uiText('更改仅对下次发送生效。','Changes apply to the next send only.') : detail;
       if (busy) note = uiText('本轮结束后可更改。','You can make changes after this run.');
-      else if (invalid || policy === 'media') note = invalid ? detail : uiText(...policies.media.slice(2));
-      else if (harness === 'codex' && mode === 'never' && selectable) note = uiText(
+      else if (invalid) note = detail;
+      else if (policy === 'media') note = choices.includes('ask') ? uiText(
+        '需要确认时请选择「请求批准」。更改仅对下次发送生效。',
+        'Select Ask for approval to receive prompts on the next send.') : uiText(...policies.media.slice(2));
+      else if (selectable && ((harness === 'codex' && mode === 'never') ||
+        (harness === 'qwen' && mode === 'default' && choices.includes('qwen-full-access')))) note = uiText(
         '当前沿用旧设置「拒绝额外权限」。更改仅对下次发送生效。',
         'The previous Deny extra permissions setting is active. Changes apply to the next send only.');
       if (selectable) {
@@ -272,17 +288,18 @@ window.CognixApproval = (() => {
             label:uiText(nameZh,nameEn),
             description:descriptionZh && uiText(descriptionZh,descriptionEn),
             icon:policyId ? policyIcons[policyId] : 'settings',checked:!invalid && checked,
-            danger:policyId === 'codex-full-access',
+            danger:policyId === 'codex-full-access' || policyId === 'qwen-full-access',
             action:() => {
               const current = displayed.get(trigger);
-              if (current?.key === key && current.owner === owner) current.apply?.(value);
+              if (current?.key === key && current.owner === owner && confirmMode(value)) current.apply?.(value);
             },
           });
         };
-        if (harness !== 'codex') addChoice(defaultMode ? 'channel' : '',undefined,!mode);
+        const askByDefault = harness === 'codex' || choices.includes('qwen-full-access');
+        if (!askByDefault) addChoice(defaultMode ? 'channel' : '',undefined,!mode);
         for (const choice of choices) {
           // Selecting the saved mode resumes following the desktop preference.
-          const active = mode || (harness === 'codex' ? 'ask' : undefined);
+          const active = mode || (askByDefault ? 'ask' : undefined);
           addChoice(choice === defaultMode ? '' : choice,policyKey(choice,owner,harness),choice === active);
         }
       }
@@ -299,7 +316,7 @@ window.CognixApproval = (() => {
     const channel = media ? 'media' : 'text';
     const key = JSON.stringify([chat.id,chat.harness,chat.providerId,chat.providerRevision,chat.model,chat.projectId,chat.cwd,channel]);
     const modes = availability.get(chat.harness)?.approval?.modes[channel] || [];
-    return {media,key,modes};
+    return {media,key,modes:chat.providerId === 'qwen:subscription' ? modes.filter(value => value !== 'ask') : modes};
   }
 
   function composerMode(chat,materials) {
@@ -309,7 +326,8 @@ window.CognixApproval = (() => {
     const override = draftChoice?.mode || '';
     const mode = override === 'channel' ? undefined : override || defaultMode;
     const legacyCodex = chat.harness === 'codex' && mode === 'never' && modes.includes('ask');
-    return {mode,defaultMode,override,invalid:Boolean(mode && !legacyCodex && !modes.includes(mode))};
+    const legacyQwen = chat.harness === 'qwen' && mode === 'default' && modes.includes('qwen-full-access');
+    return {mode,defaultMode,override,invalid:Boolean(mode && !legacyCodex && !legacyQwen && !modes.includes(mode))};
   }
 
   function composer(chat,materials,running,reserved) {
@@ -362,5 +380,5 @@ window.CognixApproval = (() => {
   function modeLabel(mode,harness) {return uiText(...policies[policyKey(mode,false,harness)].slice(0,2));}
   function modeDetail(mode,harness) {return uiText(...policies[policyKey(mode,false,harness)].slice(2));}
   return {composer,composerMode,consumeComposer,invalidMessage,requestTitle,requestDetail,sessionScope,approvalActions,decisionLabel,
-    modeLabel,modeDetail,temporary,temporaryMode,clearTemporary:() => {temporaryChoice = undefined;}};
+    modeLabel,modeDetail,confirmMode,temporary,temporaryMode,clearTemporary:() => {temporaryChoice = undefined;}};
 })();

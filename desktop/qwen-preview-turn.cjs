@@ -7,7 +7,8 @@ const http = require('node:http');
 const path = require('node:path');
 const {Readable} = require('node:stream');
 const {pipeline} = require('node:stream/promises');
-const {startExecTurn} = require('./harness-process.cjs');
+const {startExecTurn,killTree} = require('./harness-process.cjs');
+const {launchAcpMediaTurn} = require('./acp-media-turn.cjs');
 const {providerProfile} = require('./provider-runtime.cjs');
 const {providerEndpoints} = require('./providers.cjs');
 
@@ -69,30 +70,59 @@ async function prepareQwenPreview(turn,installedVersion) {
   const managed=installedVersion?.startsWith('1.');
   if (!usePreview(turn,managed)) return false;
   const {paths,request,provider} = turn;
-  const nativeId = request.sessionId ? request.sessionId.slice(prefix.length) : randomUUID();
-  if (!uuid.test(nativeId)) throw new Error('Qwen Code 预览版会话标识无效。');
+  // ACP allocates its own session ID after startup. Keep the private settings
+  // directory stable and accept existing single-UUID headless conversations.
+  const ids = request.sessionId ? request.sessionId.slice(prefix.length).split('_') : [randomUUID()];
+  if (ids.length > 2 || !ids.every(id=>uuid.test(id))) throw new Error('Qwen Code 预览版会话标识无效。');
+  const [profileId,nativeId=profileId] = ids;
+  const interactive = installedVersion === version && paths.interactiveApprovals === true;
+  if (!interactive && request.approvalMode === 'qwen-full-access')
+    throw new Error('请在本机普通聊天中选择此批准方式。');
   let directory;
   if (provider) {
-    directory=await prepareProvider(turn,nativeId);
+    directory=await prepareProvider(turn,profileId);
   }
   const env = Object.fromEntries(Object.entries(paths.env).filter(([key]) =>
     /^(?:PATH|PATHEXT|SystemRoot|WINDIR|ComSpec|SystemDrive|PROCESSOR_ARCHITECTURE|LANG|LC_\w+|TZ|TEMP|TMP|TMPDIR|COGNIX_HARNESS_DIR|COGNIX_USER_HARNESS_DIR)$/i.test(key)));
   if (directory) Object.assign(env,{HOME:directory,USERPROFILE:directory,APPDATA:directory,LOCALAPPDATA:directory,
     NO_PROXY:'localhost,127.0.0.1,::1',DO_NOT_TRACK:'1'});
-  const permission = request.approvalMode === 'auto-edit' ? 'accept_edits' : request.approvalMode || 'default';
-  const args = [managed?'run-managed-qwen':'run-qwen-preview','--setting-sources','user','--print','--output-format','stream-json',
-    '--permission-mode',permission,request.sessionId ? '--resume' : '--session-id',nativeId];
+  const mode = request.approvalMode || 'ask';
+  const permission = {ask:'default',default:'dont_ask','auto-edit':'accept_edits',auto:'auto',
+    'qwen-full-access':'bypass_permissions',plan:'plan'}[mode];
+  const args = [managed?'run-managed-qwen':'run-qwen-preview','--setting-sources','user','--permission-mode',permission];
+  if (interactive) args.push('--acp');
+  else args.push('--print','--output-format','stream-json',request.sessionId ? '--resume' : '--session-id',nativeId);
   if (directory) args.push('--config-dir',directory,'--model','cognix/'+request.model);
   else if (request.model) args.push('--model',request.model);
   const effort=request.reasoningEffort;
   if (effort === 'off' || effort === 'none') args.push('--thinking','disabled');
   else if (effort) args.push('--reasoning-effort',effort);
+  else if (interactive && directory && request.sessionId) args.push('--reasoning-effort','auto');
   turn.startPreview = () => {
     const {emit} = turn;
     emit({type:'status',text:'Qwen Code '+(managed?installedVersion:version)});
-    return startExecTurn({...turn,paths:{...paths,env},request:{...request,sessionId:nativeId},emit(event) {
-      emit(event.type === 'session' ? {...event,sessionId:prefix+event.sessionId} : event);
-    }},args);
+    const relay = event => {
+      if (event.type !== 'session') return emit(event);
+      const id = directory && profileId !== event.sessionId ? profileId+'_'+event.sessionId : event.sessionId;
+      emit({...event,sessionId:prefix+id});
+    };
+    if (!interactive) return startExecTurn({...turn,paths:{...paths,env},request:{...request,sessionId:nativeId},emit:relay},args);
+    return launchAcpMediaTurn({...paths,env},{...request,sessionId:request.sessionId ? nativeId : undefined,
+      approvalMode:undefined},turn.cwd,relay,[],killTree,{
+      command:args[0],args,bridgeRecords:true,label:'Qwen Code',agentName:'qwen-code',desktopApprovals:mode !== 'default',
+      resumeMethod:caps => caps?.sessionCapabilities?.resume ? 'session/resume' : undefined,
+      promptBlocks:text => [{type:'text',text}],
+      validateSession(result) {
+        if (!request.sessionId && !uuid.test(result?.sessionId)) throw new Error('Qwen Code 返回了无效的会话标识。');
+        // Plan is a separate state layered on top of default in Preview.2.
+        const expected = {ask:'default',default:'dontAsk','auto-edit':'acceptEdits',auto:'auto',
+          'qwen-full-access':'yolo',plan:'default'}[mode];
+        if (result?.modes?.currentModeId !== expected)
+          throw new Error('Qwen Code 未确认所选权限，消息尚未发送。请重新检测 CLI。');
+        if (directory && result?.models?.currentModelId !== 'cognix/'+request.model)
+          throw new Error('Qwen Code 未确认所选模型，消息尚未发送。');
+      },
+    });
   };
   return true;
 }
@@ -108,6 +138,7 @@ async function prepareProvider({paths,request,provider,signal,cleanup},nativeId)
   active.add(directory);
   const file = path.join(directory,'settings.json');
   const token = randomUUID();
+  paths.privacy?.remember(token);
   const server = providerRelay(route,requestUrl,provider.apiKey,token,signal);
   cleanup.push(async () => {
     await new Promise(resolve => {
@@ -124,10 +155,13 @@ async function prepareProvider({paths,request,provider,signal,cleanup},nativeId)
   await listening;
   const capability = {tools:true};
   const effort = request.reasoningEffort;
-  if (effort && effort !== 'off' && effort !== 'none') {
-    capability.thinking = {modes:['adaptive'],supportsEffort:true,supportedEffortLevels:[effort]};
-  }
-  await fs.writeFile(file,JSON.stringify({providers:{cognix:{
+  // Resume validates the previous effort even when the next turn uses the default.
+  const levels = [...new Set([...(provider.modelInfo?.reasoningLevels || []),effort])]
+    .filter(level=>['low','medium','high','xhigh','max'].includes(level));
+  if (levels.length) capability.thinking = {modes:['adaptive'],supportsEffort:true,supportedEffortLevels:levels};
+  const name = 'cognix/'+request.model;
+  const model = {name,...(effort && {preferences:{[name]:{reasoning:{effort}}}})};
+  await fs.writeFile(file,JSON.stringify({model,providers:{cognix:{
     protocol:native,baseUrl:'http://127.0.0.1:'+server.address().port+'/v1',apiKey:token,model:request.model,
     models:[{model:request.model,capabilities:capability,
       ...(provider.modelInfo?.contextWindow && {contextWindow:provider.modelInfo.contextWindow})}],

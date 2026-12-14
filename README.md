@@ -37,6 +37,8 @@ CogniX 管理桌面交互、模型连接和运行记录，实际执行由对应�
 
 Windows 和 macOS 均可在 Qwen Code 一行选择「预览版」安装 1.0 Preview。从 0.37.1 起，OpenAI Chat 和 OpenAI Responses 连接均可直接新建文本对话。续聊已有 0.x 会话、使用千问订阅或发送原始附件时，请切回兼容的 0.x 版本。
 
+从 CogniX 0.38.0 起，Qwen Code 1.0.0-preview.2 的本机文本对话默认在需要批准时显示操作卡片。可在输入框左下角切换[五种批准方式](docs/user-guide.md#qwen-code-操作批准)。选择「完全访问权限」前会提示风险。已有权限设置继续生效。
+
 ## 文档与开发
 
 - [使用指南](docs/user-guide.md) · [桌面功能索引](docs/desktop-feature-map.md) · [账号接入说明](docs/account-integrations.md)

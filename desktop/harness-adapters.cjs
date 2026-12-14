@@ -101,7 +101,7 @@ const adapters = {
     },
     start(turn) {
       const {paths,request,cwd,emit,blocks} = turn;
-      return blocks.length ? launchGeminiTurn(paths,request,cwd,emit,blocks,killTree) : startExecTurn(turn);
+      return blocks.length || request.approvalMode === 'ask' ? launchGeminiTurn(paths,request,cwd,emit,blocks,killTree) : startExecTurn(turn);
     },
   },
   qwen:{
@@ -109,6 +109,8 @@ const adapters = {
     async prepare(turn,version) {
       if (await prepareQwenPreview(turn,version)) return;
       const {request,paths,cleanup} = turn;
+      if (request.approvalMode === 'ask' && paths.qwenSubscription)
+        throw new Error('千问订阅暂不支持交互批准。请选择其他批准方式。');
       if (!request.reasoningEffort) return;
       const defaults = effortDefaults(paths,request.reasoningEffort);
       cleanup.push(() => fs.rm(defaults.file,{force:true}));
@@ -118,7 +120,7 @@ const adapters = {
     start(turn) {
       if (turn.startPreview) return turn.startPreview();
       const {paths,request,cwd,emit,blocks} = turn;
-      return blocks.length ? launchQwenMediaTurn(paths,request,cwd,emit,blocks,killTree) : startExecTurn(turn);
+      return blocks.length || request.approvalMode === 'ask' ? launchQwenMediaTurn(paths,request,cwd,emit,blocks,killTree) : startExecTurn(turn);
     },
   },
   stepcode:{

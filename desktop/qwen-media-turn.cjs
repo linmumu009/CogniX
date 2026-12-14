@@ -46,7 +46,7 @@ function validateSession(result,request,attachments,paths) {
 function promptBlocks(prompt, attachments) {
   // Qwen processes slash commands separately, before it delivers the media.
   if (/^\/[\w:-]+(?:\s|$)/.test(prompt.trimStart())) {
-    throw new Error('请单独发送 Qwen 斜杠命令，或把提问写在附件前。');
+    throw new Error('请切换到 CLI 默认后单独发送 Qwen 斜杠命令，或改用普通文字提问。');
   }
   // The CLI scans each text block for @absolute-image-path and extension
   // mentions. Splitting immediately after @ keeps literal text while allowing
@@ -71,6 +71,8 @@ function promptBlocks(prompt, attachments) {
 function launchQwenMediaTurn(paths,request,cwd,emit,attachments,killTree) {
   return launchAcpMediaTurn(paths,request,cwd,emit,attachments,killTree,{
     label:'Qwen Code',agentName:'qwen-code',command:'qwen-acp',useProviderProtocol:true,
+    desktopApprovals:request.approvalMode === 'ask',
+    approvalMode:mode => mode === 'ask' ? 'default' : mode,
     validateCapabilities,validateSession,promptBlocks,notifications,
   });
 }

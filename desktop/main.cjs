@@ -750,6 +750,7 @@ function installHandlers() {
       }
       paths.env.COGNIX_OUTPUT_DIR = outputs.outputDirectory;
       paths.interactiveCodex = true;
+      paths.interactiveApprovals = Boolean(initialReplyId);
       paths.interactiveStep = Boolean(stepInputs);
       let terminal;
       async function finishSegment(last,changes,outcome) {

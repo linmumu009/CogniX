@@ -37,7 +37,10 @@ test('Qwen preview preserves a Responses provider prefix and only exposes its se
   const root=path.join(providerProfile(paths,'qwen',request.model,provider).directory,'preview');
   const [session]=await fs.readdir(root);
   const settings=path.join(root,session,'settings.json');
-  const config=JSON.parse(await fs.readFile(settings,'utf8')).providers.cognix;
+  const payload=JSON.parse(await fs.readFile(settings,'utf8'));
+  assert.equal(payload.model.name,'cognix/qwen4-max');
+  assert.equal(payload.model.preferences[payload.model.name].reasoning.effort,'high');
+  const config=payload.providers.cognix;
   assert.equal(config.protocol,'openai-responses');
   assert.notEqual(config.apiKey,provider.apiKey);
   const body={model:request.model,input:'hello',reasoning:{effort:'high'}};
@@ -60,4 +63,11 @@ test('Qwen preview explains the specific unsupported request without changing th
   await assert.rejects(prepareQwenPreview({...turn,provider:{kind:'qwen-subscription'}},version),/千问订阅/);
   await assert.rejects(prepareQwenPreview({...turn,request:{sessionId:'old'}},version),/该会话使用 Qwen Code 0\.x/);
   assert.equal(await prepareQwenPreview(turn,'0.28.6'),false);
+});
+
+test('unattended Qwen launches reject desktop permissions and malformed profile references',async ()=>{
+  const turn={paths:{},request:{approvalMode:'qwen-full-access'}};
+  await assert.rejects(prepareQwenPreview(turn,version),/普通聊天/);
+  for (const sessionId of ['qwen-preview-x_y','qwen-preview-../wrong','qwen-preview-'])
+    await assert.rejects(prepareQwenPreview({...turn,request:{sessionId}},version),/会话标识/);
 });

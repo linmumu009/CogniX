@@ -58,6 +58,8 @@ async function prepareTurn(turn,currentHarnessVersion,prepareImageDirectory) {
   }
   if (approvalMode !== undefined && !supportsMode(harness,approval?.modes,paths.ephemeral,request.images?.length,approvalMode))
     throw new Error('CLI 版本已变化或无法确认。请重新检测后选择批准方式。');
+  if (['qwen','gemini'].includes(harness) && approvalMode === 'ask' && !paths.interactiveApprovals)
+    throw new Error('请在本机普通聊天中使用交互批准。');
   if (canCountInput(provider)) await checkModelInput(provider,request,signal,emit);
   signal.throwIfAborted();
   await adapter.prepare?.(turn,version,approval?.interactiveRequests === true);

@@ -14,13 +14,15 @@ async function verify(resources, managed=false) {
   const root = await fs.realpath(os.tmpdir());
   const profile = await fs.mkdtemp(path.join(root,'cognix-qwen-portable-'));
   const release = Promise.withResolvers();
+  let write;
   const gateway = await startProviderFixture('openai-chat',undefined,(_progress,count) => {
     if (JSON.stringify(gateway.requests[count-1]).includes('preview-cancel')) return release.promise;
-  },undefined,{id:'qwen4-max'});
+  },undefined,{id:'qwen4-max'},()=>{const call=write;write=undefined;return call;});
   try {
     const cwd = path.join(profile,'workspace');
     await fs.mkdir(cwd);
     const paths = bridgePaths(app,true,resources,profile);
+    paths.interactiveApprovals=managed;
     Object.assign(paths.env,{HOME:profile,USERPROFILE:profile,APPDATA:profile,LOCALAPPDATA:profile,NO_PROXY:'127.0.0.1,localhost,::1'});
     const current=async()=> (await listHarnesses(paths,true)).find(row=>row.id==='qwen');
     const select=async channel=>{
@@ -44,10 +46,13 @@ async function verify(resources, managed=false) {
     assert.equal((await current()).version,'0.28.6');
     const provider = {id:'fixture',revision:'v1',protocol:'openai-chat',baseUrl:gateway.baseUrl,apiKey:gateway.apiKey,
       modelInfo:{reasoningLevels:['low','medium','high'],contextWindow:1048576}};
-    async function run(prompt,sessionId,{stable=false,stop=false,effort,approvalMode,connection=provider}={}) {
+    async function run(prompt,sessionId,{stable=false,stop=false,effort,approvalMode,decision,connection=provider}={}) {
       const events = [];
       const turn = launchTurn({...paths,qwenPreview:!managed && !stable},{runId:prompt,harness:'qwen',model:gateway.model,
-        prompt,sessionId,reasoningEffort:effort,approvalMode},cwd,event=>events.push(event),connection);
+        prompt,sessionId,reasoningEffort:effort,approvalMode},cwd,event=>{
+          events.push(event);
+          if (event.type==='request') turn.control({type:'respond',requestId:event.requestId,decision:decision || 'deny'});
+        },connection);
       const timer = setTimeout(() => void turn.stop(),35000);
       try {
         if (stop) {
@@ -61,6 +66,14 @@ async function verify(resources, managed=false) {
         }
         await turn.closed;
       } finally { clearTimeout(timer); }
+      const approvals = events.filter(e=>e.type==='request');
+      assert.equal(approvals.length,decision ? 1 : 0,JSON.stringify(events));
+      if (decision) {
+        assert.ok(approvals[0].detail.includes(prompt));
+        assert.deepEqual(approvals[0].decisions,['allow','deny','cancel']);
+        assert.ok(events.some(e=>e.type==='requestResolved' && e.outcome===decision));
+        assert.throws(()=>turn.control({type:'respond',requestId:approvals[0].requestId,decision:'allow'}));
+      }
       const results = events.filter(e=>['done','error','cancelled'].includes(e.type));
       assert.deepEqual(results.map(e=>e.type),[stop?'cancelled':'done'],JSON.stringify(events));
       assert.ok(!events.some(e=>e.reason==='unknownProtocolMessage'),JSON.stringify(events));
@@ -91,6 +104,18 @@ async function verify(resources, managed=false) {
       console.log('PASS: Qwen Code preview via OpenAI Responses, qwen4-max high, auto-edit, resume.');
     } finally {
       await responses.close();
+    }
+    if (preview === version && managed) {
+      let existing;
+      for (const [approvalMode,decision] of [['qwen-full-access',undefined],['ask','deny'],['ask','allow'],['ask','cancel']]) {
+        const name='approval-'+(decision || 'full')+'.txt',file=path.join(cwd,name);
+        write={name:'Write',args:{file_path:file,content:'approval marker'}};
+        existing=await run(name,existing,{approvalMode,decision});
+        assert.equal(write,undefined);
+        if (!decision || decision==='allow') assert.equal(await fs.readFile(file,'utf8'),'approval marker');
+        else await assert.rejects(fs.access(file),{code:'ENOENT'});
+      }
+      console.log('PASS: Qwen full access, return to ask on resume, deny, allow once and cancel.');
     }
     const id = await run('preview-first',undefined,{effort:'high',approvalMode:'default'});
     assert.match(id,/^qwen-preview-/);

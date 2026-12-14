@@ -37,6 +37,8 @@ CogniX handles the desktop interface, model connections, and run history. The se
 
 On Windows and macOS, choose **Preview** for Qwen Code to install 1.0 Preview. As of 0.37.1, you can start a new text conversation with either an OpenAI Chat or an OpenAI Responses connection. Switch back to a compatible 0.x release for existing 0.x sessions, Qwen subscriptions or native attachments.
 
+Starting with CogniX 0.38.0, local text chats with Qwen Code 1.0.0-preview.2 show approval requests above the composer by default. Use the shield menu to select Ask for approval, Auto-approve edits, Review automatically, Full access, or Plan mode. Full access requires confirmation. Existing approval settings are preserved.
+
 ## Documentation and development
 
 - [User guide (Chinese)](docs/user-guide.md) · [Desktop feature index (Chinese)](docs/desktop-feature-map.md) · [Account integrations (Chinese)](docs/account-integrations.md)

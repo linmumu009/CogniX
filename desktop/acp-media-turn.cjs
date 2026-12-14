@@ -11,8 +11,8 @@ const sessionUpdates = new Set(['user_message_chunk','agent_message_chunk','agen
 // Start one native ACP session turn in the cancellable Rust process tree.
 // Replay notifications during session/load belong to the previous transcript.
 function launchAcpMediaTurn(paths, request, cwd, emit, attachments, killTree, adapter) {
-  const args = [adapter.command];
-  if (request.model && !adapter.configureModel) args.push('--model', request.model);
+  const args = adapter.args || [adapter.command];
+  if (!adapter.args && request.model && !adapter.configureModel) args.push('--model', request.model);
   if (adapter.useProviderProtocol && paths.providerProtocol) args.push('--provider-protocol', paths.providerProtocol);
   const child = spawn(paths.executable, args, {cwd, env:paths.env, windowsHide:true,
     detached:process.platform !== 'win32', shell:false, stdio:['pipe','pipe','pipe']});
@@ -21,16 +21,19 @@ function launchAcpMediaTurn(paths, request, cwd, emit, attachments, killTree, ad
   let sessionId = request.sessionId, phase = 'init', receivedText = false, terminal, diagnostic = '';
   let handshakeTimer, shutdownTimer, forcedShutdown = false, context;
   const approvals = new Map();
-  let configure;
+  let configure, lastDecision;
   function send(fields) {
     if (!child.stdin.destroyed && child.stdin.writable) child.stdin.write(JSON.stringify({jsonrpc:'2.0', ...fields}) + '\n');
+  }
+  function expireApprovals() {
+    for (const id of approvals.keys()) emit({type:'requestResolved',requestId:id,outcome:'expired'});
+    approvals.clear();
   }
   function finish(event) {
     if (terminal) return;
     terminal = event;
     clearTimeout(handshakeTimer);
-    for (const id of approvals.keys()) emit({type:'requestResolved',requestId:id,outcome:'expired'});
-    approvals.clear();
+    expireApprovals();
     child.stdin.end();
     shutdownTimer = setTimeout(() => {forcedShutdown = true; killTree(child).catch(() => {});}, 2000);
   }
@@ -58,8 +61,12 @@ function launchAcpMediaTurn(paths, request, cwd, emit, attachments, killTree, ad
         if (choices.size) {
           const id = randomUUID(), call = params.toolCall;
           approvals.set(id,{messageId:message.id,choices});
-          const title = String(call?.title || label+' 请求操作批准').slice(0,500);
-          const detail = typeof call?.rawInput?.command === 'string' ? call.rawInput.command.slice(0,4000) : undefined;
+          const title = String(call?._meta?.qwen?.toolName || call?.title || label+' 请求操作批准').slice(0,500);
+          const input = call?.rawInput;
+          const preview = typeof input?.command === 'string' ? input.command :
+            input && typeof input === 'object' ? JSON.stringify(input,null,2) : call?.title;
+          const detail = typeof preview === 'string' && preview !== title ?
+            (preview.length > 4000 ? preview.slice(0,3980)+'…（内容已截断）' : preview) : undefined;
           emit({type:'request',requestId:id,kind:'approval',title,detail,decisions:[...choices.keys(),'cancel']});
         } else {
           send({id:message.id, result:{outcome:{outcome:'cancelled'}}});
@@ -147,13 +154,21 @@ function launchAcpMediaTurn(paths, request, cwd, emit, attachments, killTree, ad
       else if (result?.stopReason !== 'end_turn') fail(label+' 已停止：'+(result?.stopReason || '未知原因'));
       else {
         const usage = acpUsage(result,context);
-        const outcome = receivedText ? {type:'done'} : {type:'error',reason:'emptyReply',message:label+' 已结束，未返回助手文本。'};
+        const outcome = receivedText ? {type:'done'} : {type:'error',reason:'emptyReply',message:
+          lastDecision === 'deny' ? '已拒绝本次操作，'+label+' 未继续回复。' :
+          lastDecision === 'cancel' ? '已取消本次请求，'+label+' 未继续回复。' : label+' 已结束，未返回助手文本。'};
         finish({...outcome,...(usage && {usage})});
       }
     }
   }
   // Loading a previous turn can replay five 8 MiB attachments in base64.
-  readProtocolLines(child.stdout,72*1024*1024,line => handle(JSON.parse(line)),error =>
+  readProtocolLines(child.stdout,72*1024*1024,line => {
+    const frame = JSON.parse(line);
+    // The managed Qwen launcher wraps each stdout line in a Rust bridge record.
+    if (!adapter.bridgeRecords) return handle(frame);
+    if (frame?.type === 'record') return handle(JSON.parse(frame.line));
+    if (frame?.type === 'error') fail(frame.message || frame.text);
+  },error =>
     fail(error instanceof SyntaxError ? '无法读取 '+label+' ACP 事件。' : error.message,'invalidProtocolMessage'),() => Boolean(terminal));
   child.stderr.setEncoding('utf8');
   child.stderr.on('data', data => { diagnostic = (diagnostic + data).slice(-2048); });
@@ -162,6 +177,7 @@ function launchAcpMediaTurn(paths, request, cwd, emit, attachments, killTree, ad
   const closed = new Promise(resolve => child.once('close', code => {
     clearTimeout(handshakeTimer);
     clearTimeout(shutdownTimer);
+    expireApprovals();
     if (!terminal || (terminal.type === 'done' && code !== 0 && !forcedShutdown)) {
       terminal = {type:'error', message:diagnostic.trim() || label+' ACP 异常退出。'};
     }
@@ -175,10 +191,11 @@ function launchAcpMediaTurn(paths, request, cwd, emit, attachments, killTree, ad
   });
   return {closed, control(action) {
     const approval = approvals.get(action.requestId);
-    if (terminal || action.type !== 'respond' || !approval ||
+    if (terminal || !child.stdin.writable || action.type !== 'respond' || !approval ||
         action.decision !== 'cancel' && !approval.choices.has(action.decision))
       throw new Error('此审批已结束或不支持所选操作。');
     approvals.delete(action.requestId);
+    lastDecision = action.decision;
     const outcome = action.decision === 'cancel' ? {outcome:'cancelled'} :
       {outcome:'selected',optionId:approval.choices.get(action.decision)};
     send({id:approval.messageId,result:{outcome}});

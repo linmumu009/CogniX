@@ -88,7 +88,7 @@ async function verify() {
       await expect(menu).toHaveAttribute('data-placement','above');
       await expect(menu.locator('.surface-menu-heading')).toHaveText('如何批准操作？');
       await expect(menu.locator('.surface-menu-note')).toHaveText('更改仅对下次发送生效。');
-      await expect(modes).toHaveCount({'Codex':4,'Gemini CLI':3,'Qwen Code':5,'Step Code':3}[agent]);
+      await expect(modes).toHaveCount({'Codex':4,'Gemini CLI':4,'Qwen Code':6,'Step Code':3}[agent]);
       if (agent === 'Codex') assert.deepEqual(await modes.evaluateAll(rows => rows.map(row => row.getAttribute('aria-label'))),
         ['请求批准','帮我批准','完全访问权限','自定义（config.toml）']);
       await expect(modes.first()).toHaveAttribute('aria-checked','true');
@@ -129,12 +129,12 @@ async function verify() {
     await page.keyboard.press('Escape');
     await page.locator('#pickHarness').click();
     await modal.locator('.provider-row').filter({hasText:'Gemini CLI'}).click();
-    // Only original media, not text excerpts, takes the ACP permission path.
+    // Attachment defaults decline prompts. Ask opts in to the interactive ACP channel.
     await page.locator('#pdfInput').setInputFiles({name:'original.pdf',mimeType:'application/pdf',
       buffer:Buffer.from(require('./attachment-fixtures.cjs').blankPdf(),'base64')});
     await expect(trigger).toHaveAccessibleName(/拒绝额外授权/);
     await trigger.click();
-    await expect(menu.locator('.surface-menu-note')).toContainText('额外的授权请求会被取消');
+    await expect(menu.locator('.surface-menu-note')).toContainText('请求批准');
     await expect(modes.filter({hasText:'自动批准编辑'})).toBeVisible();
     await screenshot('gemini-attachment-options');
     await menu.getByRole('menuitemradio',{name:'自动批准编辑'}).click();

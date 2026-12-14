@@ -5,7 +5,7 @@ const assert = require('node:assert/strict');
 const {readFileSync} = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
-const {modes} = require('./approval-modes.cjs');
+const {modes,approvalFor,supportsMode} = require('./approval-modes.cjs');
 
 const source = readFileSync(path.join(__dirname,'../renderer/approval.js'),'utf8');
 const channel = '使用 CLI 默认', auto = '自动批准', confirm = '请求批准';
@@ -38,7 +38,7 @@ function fixture(approvalDefaults = {}) {
     $('temporaryApproval').onclick();
     return rows;
   }
-  return {approval,approvalDefaults,availability,chat,open,openTemporary};
+  return {approval,approvalDefaults,availability,chat,open,openTemporary,window};
 }
 
 function selected(rows) {return rows.filter(row => row.checked).map(row => row.label);}
@@ -152,4 +152,49 @@ test('a temporary Step chat ignores desktop defaults and clears its own selectio
   ui.approval.clearTemporary();
   assert.equal(ui.approval.temporaryMode(session).mode,undefined);
   assert.deepEqual(selected(ui.openTemporary(session)),[channel]);
+});
+
+test('Qwen preview limits full access to verified text, with a warning and one-shot overrides', () => {
+  const ui = fixture();
+  ui.chat.harness='qwen';
+  const preview = approvalFor('qwen','1.0.0-preview.2');
+  ui.availability.get('qwen').approval=preview;
+  assert.equal(preview.interactiveRequests,true);
+  const labels = ['请求批准','自动批准编辑','自动审核','完全访问权限','计划模式'];
+  assert.deepEqual(ui.open().map(row=>row.label),labels);
+  assert.deepEqual(selected(ui.open()),['请求批准']);
+  assert.equal(ui.open()[3].danger,true);
+  ui.approvalDefaults.qwen='auto-edit';
+  ui.window.confirm=message=>{assert.match(message,/修改或删除文件/);return false;};
+  choose(ui.open(),'完全访问权限');
+  assert.deepEqual(selected(ui.open()),['自动批准编辑']);
+  assert.equal(ui.approval.confirmMode('qwen-full-access',true),false);
+  ui.window.confirm=()=>true;
+  choose(ui.open(),'完全访问权限');
+  assert.equal(ui.approval.composerMode(ui.chat,[]).mode,'qwen-full-access');
+  ui.approval.consumeComposer(ui.chat,[]);
+  assert.deepEqual(selected(ui.open()),['自动批准编辑']);
+  ui.approvalDefaults.qwen='default';
+  assert.equal(ui.approval.composerMode(ui.chat,[]).invalid,false);
+  assert.deepEqual(selected(ui.open()),[]);
+  choose(ui.open(),'请求批准');
+  assert.equal(ui.approval.composerMode(ui.chat,[]).mode,'ask');
+  for (const [version,temporary,media] of [['0.28.6',false,false],['1.0.0-preview.2',true,false],
+    ['1.0.0-preview.2',false,true],['1.0.0-unknown',false,false]])
+    assert.equal(supportsMode('qwen',approvalFor('qwen',version)?.modes,temporary,media,'qwen-full-access'),false);
+});
+
+test('legacy ACP approvals are explicit and not offered to Qwen subscription sessions', () => {
+  const ui=fixture();
+  for (const [id,version] of [['gemini','0.71.1'],['qwen','0.28.6']]) {
+    ui.chat.harness=id;
+    ui.availability.get(id).approval=approvalFor(id,version);
+    for (const files of [[],[{kind:'image'}]]) {
+      assert.deepEqual(selected(ui.open(files)),[channel]);
+      choose(ui.open(files),'请求批准');
+      assert.equal(ui.approval.composerMode(ui.chat,files).mode,'ask');
+    }
+  }
+  ui.chat.providerId='qwen:subscription';
+  assert.ok(!ui.open().some(row=>row.label==='请求批准'));
 });

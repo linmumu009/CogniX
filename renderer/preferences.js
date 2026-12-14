@@ -585,7 +585,10 @@
         const hint = element('p','preference-scope');
         hint.id = select.id+'-detail';
         select.setAttribute('aria-describedby',hint.id);
-        select.onchange = () => saveSetting({approvalDefaults:{[agent.id]:select.value}});
+        select.onchange = () => {
+          if (!CognixApproval.confirmMode(select.value,true)) return updateApprovals();
+          saveSetting({approvalDefaults:{[agent.id]:select.value}});
+        };
         row.append(label,select,hint);
         const codex = agent.id === 'codex';
         if (codex && desktop().showCodexPermissions) {
@@ -607,11 +610,12 @@
           if (!installed?.cognixInstalled) return;
           const modes = installed.approval?.modes.text || [];
           const saved = current.approvalDefaults?.[agent.id] || '';
-          const legacyCodex = codex && saved === 'never' && modes.includes('ask');
-          const unavailable = saved && !legacyCodex && !modes.includes(saved);
+          const preview = agent.id === 'qwen' && modes.includes('qwen-full-access');
+          const legacyMode = (codex && saved === 'never' && modes.includes('ask')) || (preview && saved === 'default');
+          const unavailable = saved && !legacyMode && !modes.includes(saved);
           const choices = modes.map(mode => [mode,CognixApproval.modeLabel(mode,agent.id)]);
-          if (!codex || !choices.length) choices.unshift(['',t('使用 CLI 默认','Use CLI default')]);
-          if (legacyCodex) choices.push([saved,CognixApproval.modeLabel(saved,agent.id)+' · '+t('旧设置','Previous setting')]);
+          if ((!codex && !preview) || !choices.length) choices.unshift(['',t('使用 CLI 默认','Use CLI default')]);
+          if (legacyMode) choices.push([saved,CognixApproval.modeLabel(saved,agent.id)+' · '+t('旧设置','Previous setting')]);
           if (unavailable) choices.push([saved,CognixApproval.modeLabel(saved,agent.id)+' · '+t('当前不可用','Unavailable')]);
           const signature = JSON.stringify(choices);
           if (signature !== previousChoices) {
@@ -619,7 +623,7 @@
             if (unavailable) select.lastElementChild.disabled = true;
             previousChoices = signature;
           }
-          select.value = saved || (codex && modes.includes('ask') ? 'ask' : '');
+          select.value = saved || ((codex || preview) && modes.includes('ask') ? 'ask' : '');
           select.disabled = !modes.length && !saved;
           hint.textContent = unavailable ? t('当前通道无法使用此模式，可恢复默认或重新检测 CLI。',
             'This mode is unavailable. Restore the default or detect the CLI again.') :

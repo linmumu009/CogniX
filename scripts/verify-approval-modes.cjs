@@ -164,7 +164,7 @@ async function verify(harness) {
       await fs.rm(file,{force:true});
       const events = [];
       let response = Promise.resolve();
-      const turn = launchTurn({...paths,interactiveStep:step},{...request,runId:'wire-'+index,approvalMode,sessionId,
+      const turn = launchTurn({...paths,interactiveStep:step,interactiveApprovals:true},{...request,runId:'wire-'+index,approvalMode,sessionId,
         ...(media && {images:[image]})},workspace,event => {
         events.push(event);
         if (event.type === 'request' && respond) {
@@ -193,6 +193,10 @@ async function verify(harness) {
       console.log(harness,media ? 'ACP/RPC' : 'text',approvalMode || 'existing CLI',expected ? 'allowed write' :
         write ? 'blocked write' : 'reply',diagnostics);
       return events.find(event => event.type === 'session')?.sessionId;
+    }
+    if (!step) {
+      const approvalSession = await run('ask',false,true,false,undefined,'deny');
+      await run('ask',true,true,true,approvalSession,'allow');
     }
     if (gemini) {
       await run('default',false,true,false);

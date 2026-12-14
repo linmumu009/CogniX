@@ -6,6 +6,8 @@ const {launchAcpMediaTurn} = require('./acp-media-turn.cjs');
 // containing embedded resources. Use embedded bytes for every attachment in
 // a mixed turn. These URIs label content; the CLI never opens a local path.
 function promptBlocks(prompt, attachments) {
+  if (!attachments.length && /^(?:[!$]|\/[\w:-]+(?:\s|$))/.test(prompt.trimStart()))
+    throw new Error('交互批准通道不执行 Gemini 快捷命令。请改用普通文字提问。');
   const useResources = attachments.some(file => file.mime === 'application/pdf');
   const blocks = attachments.map((file, index) => {
     if (!useResources) return {type:'image', mimeType:file.mime, data:file.data};
@@ -22,7 +24,8 @@ function promptBlocks(prompt, attachments) {
 function launchGeminiTurn(paths, request, cwd, emit, attachments, killTree) {
   return launchAcpMediaTurn(paths, request, cwd, emit, attachments, killTree, {
     command:'gemini-acp', label:'Gemini CLI', agentName:'gemini-cli', promptBlocks,
-    approvalMode:mode => mode === 'auto_edit' ? 'autoEdit' : mode,
+    desktopApprovals:request.approvalMode === 'ask',
+    approvalMode:mode => ({auto_edit:'autoEdit',ask:'default'}[mode] || mode),
     validateSession(result,request) {
       const current = result?.models?.currentModelId;
       if (request.model && current && current !== request.model)

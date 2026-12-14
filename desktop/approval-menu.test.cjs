@@ -176,7 +176,7 @@ test('Qwen preview limits full access to verified text, with a warning and one-s
   assert.deepEqual(selected(ui.open()),['自动批准编辑']);
   ui.approvalDefaults.qwen='default';
   assert.equal(ui.approval.composerMode(ui.chat,[]).invalid,false);
-  assert.deepEqual(selected(ui.open()),[]);
+  assert.deepEqual(selected(ui.open()),['拒绝权限请求']);
   choose(ui.open(),'请求批准');
   assert.equal(ui.approval.composerMode(ui.chat,[]).mode,'ask');
   for (const [version,temporary,media] of [['0.28.6',false,false],['1.0.0-preview.2',true,false],
@@ -197,4 +197,32 @@ test('legacy ACP approvals are explicit and not offered to Qwen subscription ses
   }
   ui.chat.providerId='qwen:subscription';
   assert.ok(!ui.open().some(row=>row.label==='请求批准'));
+});
+
+test('a version switch invalidates a one-shot grant even when both menus have the same labels', () => {
+  const ui = fixture({qwen:'ask'});
+  ui.chat.harness = 'qwen';
+  const install = version => ui.availability.set('qwen',{available:true,version,approval:approvalFor('qwen',version)});
+  install('0.30.0');
+  choose(ui.open(),'自动批准编辑');
+  assert.equal(ui.approval.composerMode(ui.chat,[]).override,'auto-edit');
+  install('1.0.0-preview.2');
+  assert.deepEqual(selected(ui.open()),['请求批准']);
+  assert.equal(ui.approval.composerMode(ui.chat,[]).override,'');
+  assert.equal(ui.approval.composerMode(ui.chat,[{kind:'image'}]).unsupported,true);
+  ui.chat.providerId='qwen:subscription';
+  assert.equal(ui.approval.composerMode(ui.chat,[]).unsupported,true);
+  ui.chat.providerId='';
+  install('1.0.0-preview.99');
+  assert.deepEqual(ui.open().map(row=>row.label),['请求批准']);
+  install('0.30.0');
+  assert.deepEqual(selected(ui.open()),['请求批准']);
+});
+
+test('an unrecognized Codex without a negotiated mode can leave a stale override', () => {
+  const ui = fixture({codex:'guardian'});
+  ui.chat.harness = 'codex';
+  ui.availability.set('codex',{available:true,version:'2.0.0'});
+  choose(ui.open(),channel);
+  assert.equal(ui.approval.composerMode(ui.chat,[]).invalid,false);
 });

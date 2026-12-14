@@ -569,8 +569,8 @@
       approvalHeading.tabIndex = -1;
       approvalDefaults.setAttribute('aria-labelledby',approvalHeading.id);
       const approvalHint = translate(element('p','preference-scope'),
-        '仅显示随包或已下载到 CogniX 且可用的 CLI。普通聊天发送前可单独更改批准方式。',
-        'Only working CLIs bundled with or downloaded to CogniX appear here. You can override the default before sending a message.');
+        '每个已安装版本的批准方式分别保存。切回旧版时恢复原设置，对话中的临时更改只用于下一次发送。',
+        'Each installed version keeps its own approval setting. Switching back restores it. Chat overrides apply to the next send only.');
       const approvalList = element('div');
       const emptyApprovals = element('p','preference-scope');
       approvalDefaults.append(approvalHeading,approvalHint,approvalList,emptyApprovals);
@@ -608,9 +608,12 @@
         approvalUpdates.push(() => {
           const installed = availability.get(agent.id);
           if (!installed?.cognixInstalled) return;
+          label.textContent = [agent.name,installed.version].filter(Boolean).join(' · ');
+          const config = row.querySelector('#pref-codex-permissions');
+          if (config) config.hidden = !installed.approval?.modes.text?.includes('codex-custom');
           const modes = installed.approval?.modes.text || [];
           const saved = current.approvalDefaults?.[agent.id] || '';
-          const preview = agent.id === 'qwen' && modes.includes('qwen-full-access');
+          const preview = agent.id === 'qwen' && installed.version?.startsWith('1.');
           const legacyMode = (codex && saved === 'never' && modes.includes('ask')) || (preview && saved === 'default');
           const unavailable = saved && !legacyMode && !modes.includes(saved);
           const choices = modes.map(mode => [mode,CognixApproval.modeLabel(mode,agent.id)]);

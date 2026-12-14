@@ -118,7 +118,7 @@ const tokenCounts = shape({total:optional(tokens),input:optional(tokens),output:
   cacheRead:optional(tokens),cacheWrite:optional(tokens),reasoning:optional(tokens)});
 const replyUsage = shape({turn:optional(tokenCounts),session:optional(tokenCounts),
   contextUsed:optional(tokens),modelContextWindow:optional(tokens)});
-const runFields = {...routeFields,runId:id,prompt:nonblank(4*1024*1024),approvalMode:optional(approvalMode)};
+const runFields = {...routeFields,runId:id,prompt:nonblank(4*1024*1024),approvalMode:optional(approvalMode),approvalVersion:optional(nonblank(100))};
 const runRequest = shape({...runFields,...contextFields,chatId:id,sessionId:optional(nullable(either(id,oneOf('')))),images,
   browserTool:optional(shape({tabId:id,grantId:id,origin:nonblank(2048)})),browserToolRegistered:optional(bool),
   researchMode:optional(oneOf('live','disabled')),resetReasoningEffort:optional(bool),previousUsage:optional(tokenCounts)});
@@ -141,7 +141,7 @@ const snapshot = shape({chats:(value): value is unknown[] => Array.isArray(value
 const answers = dictionary(bounded(32000),12);
 const decision = oneOf('allow','deny','allowSession','answer','cancel');
 const respondTarget = {type:oneOf('respond'),requestId:id,replyId:id};
-const respond = either(shape({...respondTarget,decision:oneOf('answer'),answers}),
+const respond = either(shape({...respondTarget,decision:oneOf('answer'),answers:dictionary(either(bounded(32000),list(nonblank(4000),31)),12)}),
   shape({...respondTarget,decision:oneOf('allow','deny','allowSession','cancel'),answers:omitted}));
 const runInput = either(shape({type:oneOf('steer'),text:bounded(8000),replyId:id,images}),
   shape({type:oneOf('follow_up'),text:bounded(32000),replyId:id,images}));
@@ -153,7 +153,7 @@ const eventBase = {runId:id,replyId:optional(id)};
 const approval = shape({operation:oneOf('command','terminal','file','permissions'),
   fields:list(shape({kind:text,text:optional(text),detail:optional(text)}),128),session:optional(oneOf('command','network'))});
 const question = shape({id,question:text,header:optional(text),isSecret:optional(bool),isOther:optional(bool),
-  multiline:optional(bool),placeholder:optional(text),options:optional(list(shape({label:text,description:optional(text)}),40))});
+  multiline:optional(bool),multiSelect:optional(bool),placeholder:optional(text),options:optional(list(shape({label:text,description:optional(text)}),40))});
 const requestEvent = shape({...eventBase,type:oneOf('request'),requestId:id,kind:oneOf('approval','question'),
   title:nonblank(6000),detail:optional(text),decisions:optional(list(decision,5)),questions:optional(list(question,12)),approval:optional(approval),
   extensionMethod:optional(oneOf('confirm','select','input','editor')),requiresPrefill:optional(bool),ephemeralValues:optional(answers)});

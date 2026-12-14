@@ -4,6 +4,45 @@ const {spawn} = require('node:child_process');
 const {randomUUID} = require('node:crypto');
 const {readProtocolLines} = require('./protocol-lines.cjs');
 
+// Keep native option values in the main process. A question never grants
+// permission, even when the labels look like approval buttons.
+function zcodeQuestions(params,privacy) {
+  const questions = params.questions;
+  const nonempty = (value,limit) => typeof value === 'string' && value.trim() && value.length <= limit;
+  if (params.toolName !== 'AskUserQuestion' || !Array.isArray(questions) || !questions.length ||
+      questions.length > 12 || new Set(questions.map(q => q?.question)).size !== questions.length) return;
+  const preview = [];
+  for (const q of questions) {
+    if (!nonempty(q?.question,2000) || !nonempty(q.header,256) ||
+        !Array.isArray(q.options) || !q.options.length || q.options.length > 30 ||
+        q.options.some(o => !nonempty(o?.label,400) || !nonempty(o.value,1000) ||
+          o.description != null && (typeof o.description !== 'string' || o.description.length > 800)) ||
+        new Set(q.options.map(o => o.label)).size !== q.options.length) return;
+    preview.push({id:'answer_'+preview.length,question:q.question,header:q.header,multiSelect:q.multiSelect === true,
+      isOther:true,options:q.options.map(({label,description}) => ({label,description:description || ''}))});
+  }
+  const serialized = JSON.stringify(preview);
+  if (serialized.length > 24000 || privacy?.contains(serialized)) return;
+  return {preview,respond({decision,answers}) {
+    if (decision === 'cancel') return {action:'cancel'};
+    if (decision !== 'answer' || !answers || Object.keys(answers).length !== preview.length)
+      throw new Error('请填写本轮所有问题。');
+    const content = {answers:Object.create(null)};
+    for (const [index,q] of preview.entries()) {
+      const answer = answers[q.id];
+      const values = q.multiSelect ? answer : [answer];
+      if (!Array.isArray(values) || !values.length || values.length > q.options.length+1 ||
+          values.some(value => !nonempty(value,4000)) || new Set(values).size !== values.length)
+        throw new Error('请填写有效的回答。');
+      const native = values.map(value => questions[index].options.find(o => o.label === value)?.value ?? value);
+      content[q.id] = q.multiSelect ? native : native[0];
+      content.answers[q.question] = native.join(', ');
+    }
+    if (preview.length === 1) content.answer = content.answer_0;
+    return {action:'accept',content};
+  }};
+}
+
 // ZCode 0.18 uses its session protocol over stdio. Each bridge owns just one
 // CogniX turn. Subscribe before sending and never replay the native transcript.
 function launchZCodeTurn({paths,request,cwd,emit,validId},killTree) {
@@ -73,8 +112,22 @@ function launchZCodeTurn({paths,request,cwd,emit,validId},killTree) {
         askUserQuestionAutoResolutionEnabled:false}});
       return;
     }
-    if (message.method === 'interaction/requestPermission' && receiving && p?.sessionId === sessionId &&
-        (!p.turnId || p.turnId === turnId)) {
+    const active = receiving && p?.sessionId === sessionId && (!p.turnId || p.turnId === turnId);
+    if (message.method === 'interaction/requestUserInput') {
+      const question = active && paths.interactiveApprovals && !paths.ephemeral && approvals.size < 24 &&
+        zcodeQuestions(p,paths.privacy);
+      if (!question) {
+        send({id:message.id,result:{action:'cancel'}});
+        emit({type:'status',text:'当前会话无法显示这组 ZCode 问题，已跳过。'});
+        return;
+      }
+      const requestId = randomUUID();
+      approvals.set(requestId,{id:message.id,question});
+      emit({type:'request',requestId,kind:'question',title:'ZCode 需要你补充信息',
+        questions:question.preview,decisions:['answer','cancel']});
+      return;
+    }
+    if (message.method === 'interaction/requestPermission' && active) {
       const requestId = randomUUID();
       const once = Array.isArray(p.options) && p.options.find(item => item?.kind === 'allow_once' &&
         item.response?.decision === 'allow' && !item.response.permissionUpdates);
@@ -158,11 +211,12 @@ function launchZCodeTurn({paths,request,cwd,emit,validId},killTree) {
   }));
   return {closed,control(action) {
     const approval = approvals.get(action.requestId);
-    if (outcome || action.type !== 'respond' || !approval ||
-        !(action.decision === 'allow' && approval.allowed || ['deny','cancel'].includes(action.decision)))
+    if (outcome || action.type !== 'respond' || !approval || !child.stdin.writable ||
+        !approval.question && !(action.decision === 'allow' && approval.allowed || ['deny','cancel'].includes(action.decision)))
       throw new Error('此审批已结束或不支持所选操作。');
+    const result = approval.question ? approval.question.respond(action) :
+      action.decision === 'allow' ? {decision:'allow'} : {decision:'deny',reason:approval.denyReason};
     approvals.delete(action.requestId);
-    const result = action.decision === 'allow' ? {decision:'allow'} : {decision:'deny',reason:approval.denyReason};
     send({id:approval.id,result});
     emit({type:'requestResolved',requestId:action.requestId,outcome:action.decision});
   },async stop() {
@@ -174,4 +228,4 @@ function launchZCodeTurn({paths,request,cwd,emit,validId},killTree) {
   }};
 }
 
-module.exports = {launchZCodeTurn};
+module.exports = {launchZCodeTurn,zcodeQuestions};

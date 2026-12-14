@@ -1,6 +1,7 @@
 'use strict';
 
 const {launchAcpMediaTurn} = require('./acp-media-turn.cjs');
+const {canPromptAcp} = require('./approval-modes.cjs');
 
 // The Gemini 0.71.1 resolver discards standalone image blocks in a prompt
 // containing embedded resources. Use embedded bytes for every attachment in
@@ -24,7 +25,7 @@ function promptBlocks(prompt, attachments) {
 function launchGeminiTurn(paths, request, cwd, emit, attachments, killTree) {
   return launchAcpMediaTurn(paths, request, cwd, emit, attachments, killTree, {
     command:'gemini-acp', label:'Gemini CLI', agentName:'gemini-cli', promptBlocks,
-    desktopApprovals:request.approvalMode === 'ask',
+    desktopApprovals:canPromptAcp(paths,request.approvalMode),
     approvalMode:mode => ({auto_edit:'autoEdit',ask:'default'}[mode] || mode),
     validateSession(result,request) {
       const current = result?.models?.currentModelId;

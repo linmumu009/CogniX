@@ -1390,7 +1390,7 @@ async function startTurn(c,{text,attachments,previousId,retryQuestion,replay = f
   }
   if (attachments.some(f => f.unavailable)) {onError('本机缺少这轮附件快照，请重新添加原文件后发送。');return;}
   const images = attachments.filter(f => f.kind === 'image' || f.kind === 'document');
-  const {mode:approvalMode,invalid:approvalInvalid} = directSend ? CognixApproval.composerMode(c,attachments) : {};
+  const {mode:approvalMode,invalid:approvalInvalid,version:approvalVersion} = directSend ? CognixApproval.composerMode(c,attachments) : {};
   if (approvalInvalid) {onError(CognixApproval.invalidMessage());return;}
   const delivery = images.length && deliveryFor(c,images);
   if (delivery && !delivery.allowed) {onError(delivery.note);return;}
@@ -1406,6 +1406,13 @@ async function startTurn(c,{text,attachments,previousId,retryQuestion,replay = f
   const goal = c.harness === 'qwen' && CognixTasks.goalOperation(userText);
   const resumeId = () => parent?.sessionId || (goal ? parent?.goalSessionId : null);
   const sessionId = !replay && sameConnection && !startsWithoutMemory ? resumeId() : null;
+  const installed = availability.get(c.harness);
+  if (c.harness === 'qwen' && sessionId && installed?.version && !installed.previewVersion &&
+      sessionId.startsWith('qwen-preview-') !== installed.version.startsWith('1.')) {
+    onError(uiText('当前 Qwen 版本无法接续该对话。请在智能体管理中切回原版本，或新建对话。',
+      'This Qwen version cannot resume this conversation. Restore its original version in Agent Manager or start a new chat.'));
+    return;
+  }
   if (c.harness === 'qwen' && sessionId?.startsWith('qwen-preview-') && images.length) {
     onError(uiText('此 Qwen Code 预览会话可继续发送文字。请在新对话中发送图片或原始 PDF。',
       'This Qwen Code preview session supports text. Send images or original PDFs in a new chat.'));
@@ -1522,6 +1529,7 @@ async function startTurn(c,{text,attachments,previousId,retryQuestion,replay = f
   } else {renderSidebar();CognixTasks.sync();}
   const request = {runId:id,chatId:c.id,harness:c.harness,prompt};
   if (approvalMode) request.approvalMode = approvalMode;
+  if (approvalMode && approvalVersion) request.approvalVersion = approvalVersion;
   if (c.harness === 'codex') {
     if (research.mode !== 'native') request.researchMode = research.mode === 'off' ? 'disabled' : 'live';
     if (research.browserTool) request.browserTool = research.browserTool;

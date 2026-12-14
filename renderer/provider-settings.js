@@ -18,7 +18,9 @@ function refreshProviderConnections() {
 
 function compatibleConnections(harness) {
   const protocols = connectionCatalog.compatibility[harness] || [];
+  const preview = CognixModelCapabilities.cliCapabilities(harness,availability.get(harness)?.version).qwenV1;
   return connectionCatalog.providers.filter(row => row.authState !== 'signed-out' &&
+    (!preview || row.kind !== 'qwen-subscription' && ['openai-chat','openai-responses'].includes(row.protocol)) &&
     (row.harnesses ? row.harnesses.includes(harness) : protocols.includes(row.protocol)));
 }
 
@@ -39,6 +41,10 @@ function chatRouteIssue(chat, connection = chatConnection(chat.providerId)) {
   if (availability.get(chat.harness)?.available === false)
     return issue('harness','{agent} CLI 不可用。','{agent} CLI is unavailable.');
   if (!chat.providerId) return;
+  if (CognixModelCapabilities.cliCapabilities(chat.harness,availability.get(chat.harness)?.version).qwenV1 &&
+      (chat.providerId === 'qwen:subscription' || connection && !['openai-chat','openai-responses'].includes(connection.protocol)))
+    return issue('model','Qwen Code 1.0 需要 OpenAI Chat 或 Responses 连接。使用千问订阅请切回 0.x。',
+      'Qwen Code 1.0 requires OpenAI Chat or Responses. Switch back to 0.x for Qwen subscriptions.');
   if (!connection && chat.providerId === 'qwen:subscription')
     return issue('settings','Qwen 订阅连接已断开。请在模型设置中重新登录。','The Qwen subscription is disconnected. Sign in again in Model settings.');
   if (!connection) return issue('model','原供应商「{provider}」已不可用。','The original provider “{provider}” is unavailable.');

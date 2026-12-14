@@ -45,7 +45,7 @@ class TemporaryTurns {
   }
   async start(owner,input) {
     const {runId,harness,providerId,providerRevision,model,prompt,approvalMode,reasoningEffort} = input || {};
-    const request = {runId,harness,providerId,providerRevision,model,prompt,approvalMode,reasoningEffort};
+    const request = {runId,harness,providerId,providerRevision,model,prompt,approvalMode,reasoningEffort,approvalVersion:input?.approvalVersion};
     validateRun(request);
     if (providerId === subscriptionId) throw new Error('临时聊天不能使用千问订阅的持久授权档案。');
     if (!providerId || !model) throw new Error('临时聊天需要选择已配置的模型供应商或 ChatGPT 账号。');

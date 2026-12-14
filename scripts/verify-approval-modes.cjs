@@ -37,7 +37,7 @@ async function verifyCodex() {
   }});
   try {
     const installed = (await listHarnesses(paths)).find(item => item.id === 'codex');
-    assert.equal(installed.version,codexLibrary ? '0.173.0' : '0.117.0');
+    assert.equal(installed.version,process.env.COGNIX_QA_VERSION || (codexLibrary ? '0.173.0' : '0.117.0'));
     const modes = ['ask','guardian','codex-full-access','codex-custom'];
     assert.deepEqual(installed.approval,{modes:{text:modes,media:modes},interactiveRequests:true});
     const provider = {id:'codex-approval-wire',revision:'v1',protocol:'openai-responses',
@@ -123,13 +123,18 @@ async function verify(harness) {
   const file = path.join(workspace,'approval-marker.txt');
   const gemini = harness === 'gemini', step = harness === 'stepcode';
   const protocol = gemini ? 'gemini' : 'openai-chat';
-  let askedForWrite = false;
+  let operation;
   let attempted = false;
   const gateway = await startProviderFixture(protocol,undefined,undefined,'APPROVAL_FIXTURE_DONE',
     gemini ? {id:'gemini-3-flash-preview'} : {},payload => {
-      if (!askedForWrite || attempted) return;
+      if (!operation || attempted) return;
       const tools = gemini ? (payload.tools || []).flatMap(tool => tool.functionDeclarations || []) :
         (payload.tools || []).map(tool => tool.function);
+      if (operation === 'shell') {
+        attempted = true;
+        assert.ok(tools.some(tool => tool?.name === 'run_shell_command'));
+        return {name:'run_shell_command',args:{command:'node -v',description:'Check the Node.js version'}};
+      }
       const name = 'write_file';
       const properties = tools.find(tool => tool?.name === name)?.parameters?.properties;
       const filename = gemini ? 'file_path' : step ? 'path' : 'file_path';
@@ -138,6 +143,7 @@ async function verify(harness) {
     });
   const paths = bridgePaths(root,false,'',dir);
   const env = paths.env;
+  if (process.env.COGNIX_QA_LIBRARY) env.COGNIX_USER_HARNESS_DIR = path.resolve(process.env.COGNIX_QA_LIBRARY);
   const trust = path.join(dir,'trust.json');
   Object.assign(env,{HOME:dir,USERPROFILE:dir,APPDATA:dir,LOCALAPPDATA:dir,QWEN_HOME:dir,
     CODEX_HOME:dir,STEP_CODING_AGENT_DIR:dir,GEMINI_CLI_HOME:dir,GEMINI_CLI_TRUSTED_FOLDERS_PATH:trust,
@@ -154,12 +160,13 @@ async function verify(harness) {
     prompt:'This is a controlled approval check in a disposable folder.'};
   try {
     const install = (await listHarnesses(paths)).find(row => row.id === harness);
-    assert.ok(install.versionVerified,JSON.stringify(install));
+    if (process.env.COGNIX_QA_VERSION) assert.equal(install.version,process.env.COGNIX_QA_VERSION);
+    else assert.ok(install.versionVerified,JSON.stringify(install));
     console.log(harness,install.version,install.approval);
     assert.throws(() => validateRun({...request,runId:'bad',approvalMode:'yolo'}),/批准/);
     async function run(approvalMode,media,write,expected,sessionId,respond) {
       const index = gateway.requests.length;
-      askedForWrite = write;
+      operation = write;
       attempted = false;
       await fs.rm(file,{force:true});
       const events = [];
@@ -195,6 +202,7 @@ async function verify(harness) {
       return events.find(event => event.type === 'session')?.sessionId;
     }
     if (!step) {
+      for (const media of [false,true]) await run(gemini ? 'auto_edit' : 'auto-edit',media,'shell',false,undefined,'deny');
       const approvalSession = await run('ask',false,true,false,undefined,'deny');
       await run('ask',true,true,true,approvalSession,'allow');
     }
@@ -222,7 +230,7 @@ async function verify(harness) {
       await run('auto',false,false,false);
       await run('auto',true,false,false);
     }
-    askedForWrite = false;
+    operation = false;
     const events = [];
     const temporary = new TemporaryTurns({directory:path.join(dir,'ephemeral'),bridge:()=>paths,
       connectionFor:()=>provider,emit:(_,event)=>events.push(event)});

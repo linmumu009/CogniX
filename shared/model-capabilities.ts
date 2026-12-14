@@ -64,14 +64,39 @@ namespace CognixModelCapabilities {
     codex:['none','minimal','low','medium','high','xhigh','max'],
     stepcode:['off','minimal','low','medium','high','xhigh','max'],
   };
-  const verifiedVersions: Partial<Record<string, readonly string[]>> = {
-    codex:['0.117.0','0.173.0'], stepcode:['0.1.8'], qwen:['0.28.6','1.0.0-preview.2'], gemini:['0.71.1'],
+  // Protocol compatibility is independent of the installer channel and of
+  // the release catalog (which certifies chat/resume, not every feature).
+  const integrations = {
+    codex:['0.117.0','0.173.0','0.177.4','0.178.0-alpha.5'],
+    gemini:['0.71.1','0.73.0','0.74.0-preview.0'],
+    qwen:['0.28.6','0.30.0','1.0.0-preview.2'],
+    stepcode:['0.1.8','0.2.0'], antigravity:['1.5.28','1.5.30'], zcode:['0.18.0'],
   };
+  type Harness = keyof typeof integrations;
+  export function cliCapabilities(harness: string, version = '') {
+    const known = Object.hasOwn(integrations,harness) && integrations[harness as Harness].includes(version);
+    const qwenV1 = harness === 'qwen' && version.startsWith('1.');
+    // Newer ACP and Codex releases can negotiate basic interactive approval.
+    // Do not extrapolate automatic approval, full access or reasoning flags.
+    const match = /^(\d+)\.(\d+)\.\d+(?:[-+][\w.+-]+)?$/.exec(version);
+    const negotiable = !!match && (
+      match[1] === '0' && (harness === 'codex' && +match[2] >= 173 ||
+        harness === 'gemini' && +match[2] >= 71 || harness === 'qwen' && +match[2] >= 28) ||
+      match[1] === '1' && (harness === 'antigravity' || qwenV1));
+    return {
+      known, qwenV1, approval:known ? 'configured' : negotiable ? 'ask' : 'cli',
+      reasoning:known && ['codex','gemini','stepcode','qwen'].includes(harness),
+      questions:known && ['codex','stepcode','zcode'].includes(harness),
+      media:harness !== 'zcode' && !qwenV1,
+      temporary:!qwenV1 && !['antigravity','zcode'].includes(harness),
+      goals:harness === 'qwen' && version === '0.28.6',
+    } as const;
+  }
   // Model IDs from the Google thinking guide and the Gemini CLI 0.71.1
   // generation-config catalog. CLI aliases such as "flash" can resolve to
   // different models according to the account and are deliberately absent.
   export function supportsVersion(harness: string, version?: string): boolean {
-    return !!version && Object.hasOwn(verifiedVersions,harness) && (verifiedVersions[harness]?.includes(version) ?? false);
+    return cliCapabilities(harness,version).reasoning;
   }
 
   export const supportedProtocols: Readonly<Partial<Record<string, readonly string[]>>> = Object.freeze({
@@ -315,7 +340,7 @@ namespace CognixModelCapabilities {
     }
     return declared.filter(level => {
       if (!byHarness[harness]?.includes(level)) return false;
-      if (harness === 'codex' && level === 'max' && version !== '0.173.0') return false;
+      if (harness === 'codex' && level === 'max' && (!version || version === '0.117.0')) return false;
       if (harness === 'stepcode' && protocol === 'openai-chat' && level === 'off') return false;
       if (harness === 'stepcode' && protocol === 'anthropic-messages' && ['xhigh','max'].includes(level)) return false;
       return true;
@@ -357,8 +382,8 @@ namespace CognixModelCapabilities {
 
   // Some callers can reject impossible requests before asynchronously probing the installed CLI.
   export function canSendWithVerifiedVersion(harness: string, selection: ReasoningSelection) {
-    return Object.hasOwn(verifiedVersions,harness) &&
-      (verifiedVersions[harness]?.some(version => resolveReasoning(harness,{...selection,version}).explicit !== '') ?? false);
+    return Object.hasOwn(integrations,harness) &&
+      integrations[harness as Harness].some(version => resolveReasoning(harness,{...selection,version}).explicit !== '');
   }
 }
 if (typeof module !== 'undefined') module.exports = CognixModelCapabilities;

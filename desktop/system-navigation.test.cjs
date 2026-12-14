@@ -197,6 +197,33 @@ test('CLI approval defaults merge across windows and only accept supported modes
   assert.deepEqual((await restarted.start()).approvalDefaults,{qwen:'auto-edit',stepcode:'step-auto'});
 });
 
+test('approval profiles migrate once and survive upgrade, explicit reset, restart and rollback',async t => {
+  const {nav,dir,electron} = await fixture(t);
+  const detect = (target,version) => target.observeApprovals([{id:'qwen',version,available:true}]);
+  const stable='0.30.0', preview='1.0.0-preview.2';
+  await nav.configure({approvalDefaults:{qwen:'auto-edit'},theme:'dark'});
+  await detect(nav,stable);
+  assert.equal(nav.settings().approvalDefaults.qwen,'auto-edit');
+  await detect(nav,preview);
+  assert.equal(nav.settings().approvalDefaults.qwen,'ask');
+  await nav.configure({approvalDefaults:{qwen:'qwen-full-access'}});
+  await detect(nav,stable);
+  assert.equal(nav.settings().approvalDefaults.qwen,'auto-edit');
+  await assert.rejects(nav.configure({approvalDefaults:{qwen:'qwen-full-access'}}),/不支持/);
+  await nav.configure({approvalDefaults:{qwen:''}});
+  nav.dispose();
+  const restarted = new SystemNavigation({electron,dataDirectory:dir,onAction(){}});
+  t.after(() => restarted.dispose());
+  await restarted.start();
+  await detect(restarted,preview);
+  assert.equal(restarted.settings().approvalDefaults.qwen,'qwen-full-access');
+  await detect(restarted,'1.0.0-preview.99');
+  assert.equal(restarted.settings().approvalDefaults.qwen,'ask');
+  await detect(restarted,stable);
+  assert.equal(restarted.settings().approvalDefaults.qwen,undefined);
+  assert.equal(restarted.settings().theme,'dark');
+});
+
 test('brand selection defaults to 01, rejects unknown packs and survives restart',async t => {
   const {nav,dir,electron} = await fixture(t);
   assert.equal(nav.settings().brandPreset,'01');

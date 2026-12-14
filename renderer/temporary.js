@@ -63,6 +63,7 @@
   function chooseRoute(current,connections,preferred) {
     const usable = connections.filter(connection => connection.kind !== 'qwen-subscription' && enabledModels(connection).length);
     const canRun = providers.filter(p => availability.get(p.id)?.available !== false &&
+      CognixModelCapabilities.cliCapabilities(p.id,availability.get(p.id)?.version).temporary &&
       usable.some(c => c.harnesses.includes(p.id)));
     options(current.harness,canRun,preferred?.harness);
     const updateEffort = (effort='') => current.effort.update(current.harness.value,current.provider.value,
@@ -203,7 +204,7 @@
     const text = input.value.trim();
     if (!text || !current.connection || !current.model.value) return;
     const prompt = turnPrompt(text,[],recentExchanges(current.history));
-    const {mode:approvalMode,invalid:approvalInvalid} = CognixApproval.temporaryMode(current);
+    const {mode:approvalMode,invalid:approvalInvalid,version:approvalVersion} = CognixApproval.temporaryMode(current);
     if (approvalInvalid) {status.textContent = CognixApproval.invalidMessage();return;}
     CognixApproval.clearTemporary();
     const route={...selectedRoute(current),...current.effort.runSelection()};
@@ -217,7 +218,7 @@
       if (session !== current || current.stopping || !current.active) {
         event({type:'cancelled',runId:id});return;
       }
-      await window.cognix.temporary.start({runId:id,...route,prompt,approvalMode});
+      await window.cognix.temporary.start({runId:id,...route,prompt,approvalMode,approvalVersion:approvalMode && approvalVersion});
     } catch (error) {event({type:'error',message:error.message,runId:id});}
   }
   node('historyOffCompose').onclick = open;

@@ -12,7 +12,7 @@ window.CognixApproval = (() => {
     extension: ['扩展确认','Extension prompts','扩展需要确认时会问你。','Extensions ask you when they need confirmation.'],
     cli: ['CLI 默认','CLI default','按 CLI 设置处理，桌面无需确认。','Follow CLI settings without desktop approval prompts.'],
     fallback: ['CLI 默认','CLI default','当前版本按 CLI 设置处理批准。','This version handles approvals according to its CLI settings.'],
-    media: ['拒绝额外授权','Deny extra permissions','随消息发送附件时，额外的授权请求会被取消。','Extra permission requests are cancelled when sending attachments.'],
+    media: ['CLI 默认','CLI default','发送附件时按 CLI 设置处理，额外权限请求会交给你确认。','Follow CLI settings and review permission requests for attachments.'],
     readonly: ['只读','Read-only','使用只读沙箱，拒绝交互授权。','Uses a read-only sandbox and denies approval requests.'],
     isolated: ['临时会话','Temporary session','使用独立配置，拒绝交互授权。','Uses isolated settings and denies approval requests.'],
     unrecorded: ['方式未记录','Mode not recorded','共享的运行记录没有提供本轮批准方式。','The shared run record did not include an approval mode.'],
@@ -24,7 +24,7 @@ window.CognixApproval = (() => {
     'codex-custom': ['自定义（config.toml）','Custom (config.toml)','使用 CogniX 的 config.toml 中设置的权限。','Use the permissions in CogniX’s config.toml.'],
     never: ['拒绝额外权限','Deny extra permissions','需要额外权限的操作会被拦下。','Block actions that need extra permissions.'],
     default: ['拒绝权限请求','Deny permission requests','需要确认的操作会被拦下。','Block actions that need confirmation.'],
-    edit: ['自动批准编辑','Auto-approve edits','规则允许的文件编辑会自动通过。','Automatically allow file edits permitted by the rules.'],
+    edit: ['自动批准编辑','Auto-approve edits','自动允许常规编辑，其他操作可能仍需确认。','Allow routine edits. Other actions may still need confirmation.'],
     auto: ['自动审核','Review automatically','由 Qwen 判断哪些操作可以执行。','Let Qwen decide which actions can proceed.'],
     'antigravity-auto': ['自动批准','Auto-approve','按 Antigravity 的规则批准常规操作。','Let Antigravity approve routine actions under its rules.'],
     plan: ['计划模式','Plan mode','先做计划，限制文件修改和命令执行。','Plan first and restrict edits and commands.'],
@@ -339,9 +339,7 @@ window.CognixApproval = (() => {
       let note = selectable ? uiText('更改仅对下次发送生效。','Changes apply to the next send only.') : detail;
       if (busy) note = uiText('本轮结束后可更改。','You can make changes after this run.');
       else if (invalid) note = detail;
-      else if (policy === 'media') note = choices.includes('ask') ? uiText(
-        '需要确认时请选择「请求批准」。更改仅对下次发送生效。',
-        'Select Ask for approval to receive prompts on the next send.') : uiText(...policies.media.slice(2));
+      else if (policy === 'media' && !mode) note = uiText(...policies.media.slice(2));
       else if (selectable && ((harness === 'codex' && mode === 'never') ||
         (harness === 'qwen' && mode === 'default' && choices.includes('qwen-full-access')))) note = uiText(
         '当前沿用旧设置「拒绝额外权限」。更改仅对下次发送生效。',
@@ -361,8 +359,10 @@ window.CognixApproval = (() => {
             },
           });
         };
-        const askByDefault = harness === 'codex' || choices.includes('qwen-full-access');
+        const askByDefault = choices.includes('ask') && (harness === 'codex' || choices.includes('qwen-full-access') ||
+          harness === 'qwen' && availability.get(harness)?.version?.startsWith('1.'));
         if (!askByDefault) addChoice(defaultMode ? 'channel' : '',undefined,!mode);
+        if (mode === 'default' && choices.includes('qwen-full-access') && !choices.includes(mode)) addChoice('',mode,true);
         for (const choice of choices) {
           // Selecting the saved mode resumes following the desktop preference.
           const active = mode || (askByDefault ? 'ask' : undefined);
@@ -380,20 +380,28 @@ window.CognixApproval = (() => {
   function composerRoute(chat,materials) {
     const media = materials.some(file => file.kind === 'image' || file.kind === 'document');
     const channel = media ? 'media' : 'text';
-    const key = JSON.stringify([chat.id,chat.harness,chat.providerId,chat.providerRevision,chat.model,chat.projectId,chat.cwd,channel]);
-    const modes = availability.get(chat.harness)?.approval?.modes[channel] || [];
-    return {media,key,modes:chat.providerId === 'qwen:subscription' ? modes.filter(value => value !== 'ask') : modes};
+    const installed = availability.get(chat.harness);
+    const version = installed?.version;
+    const key = JSON.stringify([chat.id,chat.harness,version,installed?.update?.channel,chat.providerId,chat.providerRevision,chat.model,chat.projectId,chat.cwd,channel]);
+    const modes = installed?.approval?.modes[channel] || [];
+    const subscription = chat.providerId === 'qwen:subscription';
+    const preview = chat.harness === 'qwen' && version?.startsWith('1.');
+    const connection = chat.providerId && typeof chatConnection === 'function' && chatConnection(chat.providerId);
+    const unsupported = preview && (media || subscription || connection && !['openai-chat','openai-responses'].includes(connection.protocol));
+    return {media,key,version,unsupported,modes:unsupported ? [] : subscription ? modes.filter(value => value !== 'ask') : modes};
   }
 
   function composerMode(chat,materials) {
-    const {key,modes} = composerRoute(chat,materials);
+    const {key,modes,version,unsupported} = composerRoute(chat,materials);
     if (draftChoice && draftChoice.key !== key) draftChoice = undefined;
-    const defaultMode = window.CognixPreferences.current.approvalDefaults?.[chat.harness];
+    if (unsupported) return {invalid:false,unsupported:true};
+    const saved = window.CognixPreferences.current.approvalDefaults?.[chat.harness];
+    const defaultMode = chat.providerId === 'qwen:subscription' && saved === 'ask' && modes.includes('default') ? 'default' : saved;
     const override = draftChoice?.mode || '';
     const mode = override === 'channel' ? undefined : override || defaultMode;
     const legacyCodex = chat.harness === 'codex' && mode === 'never' && modes.includes('ask');
     const legacyQwen = chat.harness === 'qwen' && mode === 'default' && modes.includes('qwen-full-access');
-    return {mode,defaultMode,override,invalid:Boolean(mode && !legacyCodex && !legacyQwen && !modes.includes(mode))};
+    return {mode,defaultMode,override,version,invalid:Boolean(mode && !legacyCodex && !legacyQwen && !modes.includes(mode))};
   }
 
   function composer(chat,materials,running,reserved) {
@@ -409,7 +417,7 @@ window.CognixApproval = (() => {
     const policy = reply && !recorded ? 'unrecorded' : policyFor(harness,installed,false,media);
     const pending = running ? {} : composerMode(chat,materials);
     const selectable = !running && !reserved;
-    sync($('composerApproval'),harness,policy,{
+    sync($('composerApproval'),pending.unsupported ? undefined : harness,policy,{
       run,scope:key,mode:running ? (recorded && runningMode !== 'channel' ? runningMode : undefined) : pending.mode,
       invalid:!reserved && pending.invalid,busy:Boolean(running || reserved),
       defaultMode:selectable ? pending.defaultMode : undefined,
@@ -420,11 +428,12 @@ window.CognixApproval = (() => {
 
   function temporaryMode(session) {
     const harness = session.harness?.value;
-    const key = JSON.stringify([harness,session.provider?.value,session.model?.value]);
+    const version = availability.get(harness)?.version;
+    const key = JSON.stringify([harness,version,session.provider?.value,session.model?.value]);
     const modes = availability.get(harness)?.approval?.modes.temporary || [];
     if (temporaryChoice && (temporaryChoice.session !== session || temporaryChoice.key !== key)) temporaryChoice = undefined;
     const mode = temporaryChoice?.mode;
-    return {key,modes,mode,invalid:Boolean(mode && !modes.includes(mode))};
+    return {key,modes,mode,version,invalid:Boolean(mode && !modes.includes(mode))};
   }
 
   function temporary(session,refresh) {

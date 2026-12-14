@@ -74,7 +74,9 @@ function launchAcpMediaTurn(paths, request, cwd, emit, attachments, killTree, ad
             ...(detail && typeof input?.command === 'string' && {approval:{operation:'terminal',fields}})});
         } else {
           send({id:message.id, result:{outcome:{outcome:'cancelled'}}});
-          emit({type:'status', text:label+' 请求了额外权限，本轮未授予。'});
+          emit({type:'status', text:label+(adapter.desktopApprovals ?
+            ' 的请求与当前会话或可选权限不匹配，CogniX 已取消该请求。' :
+            ' 请求了额外权限，当前通道不允许交互，CogniX 已取消该请求。')});
         }
       } else {
         send({id:message.id, error:{code:-32601,message:'Unsupported client method'}});

@@ -2,7 +2,7 @@
 
 const fs = require('node:fs/promises');
 const modelCaps = require('../build/shared/model-capabilities.js');
-const {approvalFor,verifiedVersions} = require('./approval-modes.cjs');
+const {approvalFor,verifiedVersions,canPromptAcp} = require('./approval-modes.cjs');
 const {effortDefaults,geminiEffortAlias} = require('./provider-runtime.cjs');
 const {checkAccountRoute,launchChatGPTTurn} = require('./chatgpt-turn.cjs');
 const {customSettings} = require('./codex-permissions.cjs');
@@ -20,6 +20,14 @@ function startCodex(turn) {
   return paths.chatGPTAccount || paths.interactiveCodex
     ? launchChatGPTTurn(paths,request,cwd,emit,imagePaths,killTree)
     : startExecTurn(turn);
+}
+
+// Headless text cannot forward an unexpected permission request. Keep
+// subscription, unattended runs and explicit denials on their original path.
+function interactiveAcp({paths,request}) {
+  if (!canPromptAcp(paths,request.approvalMode)) return false;
+  if (request.harness === 'qwen' && /^\/goal(?:\s|$)/.test(request.prompt.trimStart()) && request.approvalMode !== 'ask') return false;
+  return Boolean(request.approvalMode);
 }
 
 // A transport returns {closed, stop, control?}. Start receives the prepared
@@ -101,7 +109,7 @@ const adapters = {
     },
     start(turn) {
       const {paths,request,cwd,emit,blocks} = turn;
-      return blocks.length || request.approvalMode === 'ask' ? launchGeminiTurn(paths,request,cwd,emit,blocks,killTree) : startExecTurn(turn);
+      return blocks.length || interactiveAcp(turn) ? launchGeminiTurn(paths,request,cwd,emit,blocks,killTree) : startExecTurn(turn);
     },
   },
   qwen:{
@@ -120,7 +128,7 @@ const adapters = {
     start(turn) {
       if (turn.startPreview) return turn.startPreview();
       const {paths,request,cwd,emit,blocks} = turn;
-      return blocks.length || request.approvalMode === 'ask' ? launchQwenMediaTurn(paths,request,cwd,emit,blocks,killTree) : startExecTurn(turn);
+      return blocks.length || interactiveAcp(turn) ? launchQwenMediaTurn(paths,request,cwd,emit,blocks,killTree) : startExecTurn(turn);
     },
   },
   stepcode:{

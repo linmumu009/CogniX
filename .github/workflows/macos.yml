@@ -40,6 +40,11 @@ jobs:
           rustup default stable
           npm ci
           npm install --prefix build/mac-qa --no-package-lock --no-audit --no-fund playwright@1.65.2
+      - name: Check CLI upgrades, approval menus and rollback
+        run: |
+          npm run build:shared
+          node --test desktop/cli-capabilities.test.cjs desktop/approval-menu.test.cjs desktop/model-capabilities.test.cjs desktop/harness-update-ui.test.cjs
+          node --test --test-name-pattern="approval" desktop/system-navigation.test.cjs
       - name: Build and sign the disk image
         run: npm run package:mac
       - name: Verify the installed application

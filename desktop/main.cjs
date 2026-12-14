@@ -96,7 +96,8 @@ function broadcastCatalog(kind,except) {
 
 function detectHarnesses(recent = false) {
   if (recent && lastDetection && Date.now() - lastDetection.at < 30000) return lastDetection.items;
-  if (!probe) probe = listHarnesses(bridge()).then(items => {
+  if (!probe) probe = listHarnesses(bridge()).then(async items => {
+    await system.observeApprovals(items);
     lastDetection = {at:Date.now(),items};return items;
   }).finally(() => {probe = null;});
   return probe;

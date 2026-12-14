@@ -5,7 +5,7 @@ const {pathToFileURL} = require('node:url');
 const {JsonFile} = require('./storage.cjs');
 const {WindowsEntries} = require('./windows-entries.cjs');
 const {fontName,installedFontFamilies} = require('./local-fonts.cjs');
-const {modes:approvalModes,supportsMode} = require('./approval-modes.cjs');
+const {modes:approvalModes,supportsMode,approvalFor} = require('./approval-modes.cjs');
 const {brandPresets,brandIcon,isDarkTheme} = require('./brand.cjs');
 
 const choices = {
@@ -27,8 +27,9 @@ function normalizeFontSize(value) {
 const fontZoom = size => (normalizeFontSize(size) ?? defaultFontSize) / defaultFontSize;
 const validApprovalDefault = (harness,mode) => Object.hasOwn(approvalModes,harness) &&
   (mode === '' || supportsMode(harness,approvalModes[harness],false,false,mode));
+const versionKey = version => typeof version === 'string' && version.length <= 100 && /^\d+\.\d+\.\d+(?:[-+][\w.+-]+)?$/.test(version);
 const defaults = {hotkey:'Ctrl+Alt+Space', tray:true, pet:false, notifications:true, windowsIntegration:false, firstConnectionConfigured:false,
-  fontSize:defaultFontSize,fontFamily:'',approvalDefaults:{},
+  fontSize:defaultFontSize,fontFamily:'',approvalDefaults:{},approvalProfiles:{},
   ...Object.fromEntries(Object.entries(choices).map(([key,values]) => [key,values[0]]))};
 const chatId = id => typeof id === 'string' && /^[A-Za-z0-9][A-Za-z0-9_.:-]{0,199}$/.test(id);
 
@@ -110,7 +111,24 @@ class SystemNavigation {
     }
   }
   settings() {
-    return {...this.prefs,revision:this.revision,systemLocale:this.locale(),screenReaderActive:Boolean(this.e.app.isAccessibilitySupportEnabled?.()),
+    const approvalDefaults = {...this.prefs.approvalDefaults};
+    for (const [id,version] of this.approvalVersions || []) {
+      const profiles = this.prefs.approvalProfiles[id];
+      const modes = approvalFor(id,version)?.modes;
+      const saved = profiles ? profiles[version] : approvalDefaults[id];
+      if (saved && supportsMode(id,modes,false,false,saved)) approvalDefaults[id] = saved;
+      else if (saved === '' || (!profiles && !saved)) delete approvalDefaults[id];
+      else {
+        // A new release must not inherit elevated permissions. Keep a
+        // restrictive policy if supported, otherwise start with confirmation.
+        const previous = approvalDefaults[id];
+        const safe = ['never','default','plan'].includes(previous) && supportsMode(id,modes,false,false,previous)
+          ? previous : modes?.text.find(mode => ['ask','confirm'].includes(mode));
+        if (safe) approvalDefaults[id] = safe;
+        else delete approvalDefaults[id];
+      }
+    }
+    return {...this.prefs,approvalDefaults,revision:this.revision,systemLocale:this.locale(),screenReaderActive:Boolean(this.e.app.isAccessibilitySupportEnabled?.()),
       hotkeyActive:Boolean(this.bound),hotkeyError:this.hotkeyError,trayError:this.trayError,
       windowsError:this.windowsError,canIntegrate:Boolean(this.entries)};
   }
@@ -145,6 +163,12 @@ class SystemNavigation {
       this.prefs.fontFamily = fontName(stored.fontFamily);
       this.prefs.approvalDefaults = Object.fromEntries(Object.entries(stored.approvalDefaults || {})
         .filter(([harness,mode]) => mode && validApprovalDefault(harness,mode)));
+      this.prefs.approvalProfiles = {};
+      for (const [id,versions] of Object.entries(stored.approvalProfiles || {})) {
+        if (!Object.hasOwn(approvalModes,id) || !versions || typeof versions !== 'object') continue;
+        const valid = Object.entries(versions).filter(([version,mode]) => versionKey(version) && validApprovalDefault(id,mode));
+        if (valid.length) this.prefs.approvalProfiles[id] = Object.fromEntries(valid);
+      }
       for (const key of ['tray','pet','notifications','windowsIntegration','firstConnectionConfigured']) {
         if (typeof stored[key] === 'boolean') this.prefs[key] = stored[key];
       }
@@ -263,6 +287,35 @@ class SystemNavigation {
     this.pet?.webContents.send('pet:preferences',{english:this.english(),motion:this.prefs.motion,
       theme:this.prefs.theme,contrast:this.prefs.contrast});
   }
+  observeApprovals(items) {
+    // Serialize detection and preference writes. Bind legacy defaults only
+    // once, to the installation present before the first upgrade.
+    const apply = this.pending.then(async () => {
+      if (this.disposed) return;
+      const versions = new Map(items.filter(item => item.available && versionKey(item.version) &&
+        Object.hasOwn(approvalModes,item.id)).map(item => [item.id,item.version]));
+      const profiles = {...this.prefs.approvalProfiles};
+      let changed = false;
+      for (const [id,version] of versions) {
+        const mode = this.prefs.approvalDefaults[id];
+        if (!profiles[id] && (!mode || supportsMode(id,approvalFor(id,version)?.modes,false,false,mode))) {
+          profiles[id] = {[version]:mode || ''};
+          changed = true;
+        }
+      }
+      if (changed) {
+        const next = {...this.prefs,approvalProfiles:profiles};
+        await this.file.write(next);
+        this.prefs = next;
+      }
+      const previous = this.approvalVersions;
+      this.approvalVersions = versions;
+      if (changed || previous?.size !== versions.size || [...versions].some(([id,v]) => v !== previous?.get(id)))
+        this.broadcastSettings();
+    });
+    this.pending = apply.catch(() => {});
+    return apply;
+  }
   configure(patch) {
     const apply = this.pending.then(() => this.apply(patch));
     this.pending = apply.catch(() => {});
@@ -284,8 +337,15 @@ class SystemNavigation {
       else if (key === 'fontSize' && normalizeFontSize(value) !== undefined) next.fontSize = normalizeFontSize(value);
       else if (key === 'approvalDefaults' && value && !Array.isArray(value) && typeof value === 'object') {
         next.approvalDefaults = {...this.prefs.approvalDefaults};
+        next.approvalProfiles = {...this.prefs.approvalProfiles};
         for (const [harness,mode] of Object.entries(value)) {
           if (!validApprovalDefault(harness,mode)) throw new Error('此智能体不支持所选批准方式。');
+          const version = this.approvalVersions?.get(harness);
+          if (version) {
+            if (mode && !supportsMode(harness,approvalFor(harness,version)?.modes,false,false,mode))
+              throw new Error('当前版本不支持所选批准方式。');
+            next.approvalProfiles[harness] = {...next.approvalProfiles[harness],[version]:mode};
+          }
           if (mode) next.approvalDefaults[harness] = mode;
           else delete next.approvalDefaults[harness];
         }

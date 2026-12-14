@@ -124,7 +124,8 @@ const CognixConversationTurn = (() => {
       if (list.some(item => item.requestId === event.requestId) || !rememberRequest(reply,event.requestId)) return false;
       const questions = event.questions?.map(q => {
         const {id,header,question,options,isOther,isSecret,multiline,placeholder} = q;
-        return {id,header,question,options:options?.map(({label,description})=>({label,description})),isOther,isSecret,multiline,placeholder};
+        return {id,header,question,options:options?.map(({label,description})=>({label,description})),isOther,isSecret,multiline,placeholder,
+          ...(q.multiSelect && {multiSelect:true})};
       });
       update = {id:'request:'+event.requestId,requestId:event.requestId,kind:event.kind,title:event.title,
         detail:event.detail || '',questions,status:'waiting',decisions:event.decisions,

@@ -1,6 +1,6 @@
 'use strict';
 
-const {version:qwenPreviewVersion} = require('./qwen-preview-release.json');
+const {cliCapabilities} = require('../build/shared/model-capabilities.js');
 const verifiedVersions = {codex:'0.117.0',gemini:'0.71.1',qwen:'0.28.6',stepcode:'0.1.8',zcode:'0.18.0',antigravity:'1.5.28'};
 
 const codexModes = ['ask','guardian','codex-full-access','codex-custom'];
@@ -19,9 +19,10 @@ const modes = {
 };
 
 function approvalFor(harness,version) {
-  if (harness==='qwen' && version===qwenPreviewVersion) return {modes:qwenPreview,interactiveRequests:true};
-  if (!version || (version !== verifiedVersions[harness] && !(harness === 'codex' && version === '0.173.0')))
-    return undefined;
+  const capability = cliCapabilities(harness,version);
+  if (capability.approval === 'cli') return undefined;
+  if (capability.approval === 'ask') return {modes:{text:['ask'],...(capability.media && {media:['ask']})},interactiveRequests:true};
+  if (capability.qwenV1) return {modes:qwenPreview,interactiveRequests:true};
   return {modes:harness === 'qwen' ? qwenLegacy : modes[harness],interactiveRequests:true};
 }
 
@@ -36,4 +37,9 @@ function supportsMode(harness,channels,temporary,media,mode) {
     (harness === 'codex' && mode === 'never' && available.includes('ask'));
 }
 
-module.exports = {verifiedVersions,approvalFor,modes,supportedModes,supportsMode};
+function canPromptAcp(paths,mode) {
+  return Boolean(paths.interactiveApprovals && !paths.ephemeral && !paths.qwenSubscription &&
+    mode !== 'default' && mode !== 'plan');
+}
+
+module.exports = {verifiedVersions,approvalFor,modes,supportedModes,supportsMode,canPromptAcp};

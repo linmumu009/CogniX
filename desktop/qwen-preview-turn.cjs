@@ -75,7 +75,7 @@ async function prepareQwenPreview(turn,installedVersion) {
   const ids = request.sessionId ? request.sessionId.slice(prefix.length).split('_') : [randomUUID()];
   if (ids.length > 2 || !ids.every(id=>uuid.test(id))) throw new Error('Qwen Code 预览版会话标识无效。');
   const [profileId,nativeId=profileId] = ids;
-  const interactive = installedVersion === version && paths.interactiveApprovals === true;
+  const interactive = managed && paths.interactiveApprovals === true;
   if (!interactive && request.approvalMode === 'qwen-full-access')
     throw new Error('请在本机普通聊天中选择此批准方式。');
   let directory;

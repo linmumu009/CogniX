@@ -60,7 +60,7 @@ function permissionPreset(mode) {
 function codexPermissions(paths,mode) {
   const {sandbox,approvalPolicy,reviewer,workspace} = paths.customCodexPermissions || permissionPreset(mode);
   const approvalsReviewer = reviewer === 'user' ? 'user' :
-    paths.codexVersion === '0.173.0' ? 'auto_review' : 'guardian_subagent';
+    paths.codexVersion && paths.codexVersion !== '0.117.0' ? 'auto_review' : 'guardian_subagent';
   const config = {'features.default_mode_request_user_input':true};
   if (sandbox === 'workspace-write') {
     Object.assign(config,{sandbox_workspace_write:workspace});

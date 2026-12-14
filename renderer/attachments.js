@@ -78,6 +78,9 @@ function importBrowserFiles(chat, incoming, asPdf = false) {
 }
 
 function deliveryFor(chat, materials = []) {
+  if (chat.harness === 'qwen' && (chat.providerId === 'qwen:subscription' ||
+      !CognixModelCapabilities.cliCapabilities('qwen',availability.get('qwen')?.version).media))
+    return {allowed:false,note:materialText('当前 Qwen 连接仅支持文字，请先提取附件文字。','This Qwen route accepts text only. Extract the attachment text first.')};
   const connection = chat.providerId && chatConnection(chat.providerId);
   const model = connection?.models?.find(m => m.id === chat.model);
   const imageInput = chat.providerId ? model?.imageInput : availability.get(chat.harness)?.imageModels?.[chat.model];

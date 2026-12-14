@@ -49,7 +49,7 @@ const CognixTasks = (() => {
   ];
   const groupFor = reply => waiting(reply).length ? 'waiting' : reply.status === 'pending' ? 'running' : 'finished';
   const supportsGoals = chat => chat?.harness === 'qwen' && availability.get('qwen')?.available &&
-    availability.get('qwen').version === '0.28.6';
+    CognixModelCapabilities.cliCapabilities('qwen',availability.get('qwen').version).goals;
   function goalOperation(text) {
     if (!/^\/goal(?:\s|$)/.test(text)) return null;
     const word = text.slice(5).trim().split(/\s+/,1)[0];
@@ -860,7 +860,7 @@ const CognixTasks = (() => {
       const answers=Object.create(null);
       if (decision === 'answer') for (const [id,field] of inputs) {
         if (!field.reportValidity()) return;
-        answers[id]=field.value;
+        answers[id]=field.multiple ? Array.from(field.selectedOptions,option => option.value) : field.value;
       }
       const focused = controls.contains(document.activeElement);
       controls.inert=true;
@@ -890,8 +890,10 @@ const CognixTasks = (() => {
         const label = element('label','task-input',q.question || q.header);
         const options = Array.isArray(q.options) ? q.options : [];
         let field;
-        if (options.length && !q.isOther && !q.isSecret) {
-          field=element('select','modal-input');field.append(new Option(uiText('请选择'),''));
+        if (options.length && (!q.isOther || q.multiSelect) && !q.isSecret) {
+          field=element('select','modal-input');
+          if (q.multiSelect) field.multiple = true;
+          else field.append(new Option(uiText('请选择'),''));
           for (const option of options) field.append(new Option(option.label+(option.description ? ' · '+option.description : ''),option.label));
         } else {
           field=element(q.multiline && !q.isSecret ? 'textarea' : 'input','modal-input');

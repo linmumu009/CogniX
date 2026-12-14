@@ -41,14 +41,19 @@ const CognixRequestQuestions = (() => {
       const page = element('div','request-question');
       const prompt = [q.header && q.header !== q.question && !item.extensionMethod && q.header,q.question || q.header]
         .filter(Boolean).join(' · ');
-      page.append(element('p','request-prompt',prompt));
+      page.append(element('p','request-prompt',prompt+(q.multiSelect ? uiText('（可多选）',' (Select all that apply)') : '')));
       body.append(page);
-      let input, selected;
+      let input;
+      const selected = new Set();
       const choices = [];
       function choose(choice) {
-        selected = choice;
-        for (const row of choices) row.button.setAttribute('aria-pressed',String(row === choice));
-        if (choice && input) input.value = '';
+        if (!q.multiSelect) selected.clear();
+        if (choice) {
+          if (selected.has(choice)) selected.delete(choice);
+          else selected.add(choice);
+        }
+        for (const row of choices) row.button.setAttribute('aria-pressed',String(selected.has(row)));
+        if (choice && input && !q.multiSelect) input.value = '';
         update();
       }
       if (!q.isSecret) for (const [i,option] of (q.options || []).entries()) {
@@ -80,11 +85,17 @@ const CognixRequestQuestions = (() => {
         };
         field.append(input);actions.prepend(field);
       }
-      return {id:q.id,page,choices,input,value:() => selected?.value ?? input?.value ?? ''};
+      return {id:q.id,page,choices,input,value() {
+        const values = [...selected].map(choice => choice.value);
+        if (!q.multiSelect) return values[0] ?? input?.value ?? '';
+        if (input?.value.trim() && !values.includes(input.value)) values.push(input.value);
+        return values;
+      }};
     });
     function update() {
       const current = pages[index];
-      send.disabled = !current.value().trim() && !(item.extensionMethod && current.input);
+      const value = current.value();
+      send.disabled = !(Array.isArray(value) ? value.length : value.trim()) && !(item.extensionMethod && current.input);
     }
     function show(i,focus) {
       index = i;

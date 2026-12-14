@@ -45,6 +45,8 @@ async function prepareTurn(turn,currentHarnessVersion,prepareImageDirectory) {
   const version = needsVersion ? await currentHarnessVersion(paths,harness,signal) : '';
   signal.throwIfAborted();
   const approval = approvalFor(harness,version);
+  if (approvalMode && request.approvalVersion && request.approvalVersion !== version)
+    throw new Error('CLI 版本已变化，本次批准未生效。请重新检测并确认批准方式。');
   if (reasoningEffort) {
     if (!modelCaps.supportsVersion(harness,version))
       throw new Error('当前 CLI 版本未验证思考强度设置。请重新检测或沿用默认值。');

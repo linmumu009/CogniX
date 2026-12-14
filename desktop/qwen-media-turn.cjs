@@ -1,6 +1,7 @@
 'use strict';
 
 const {launchAcpMediaTurn} = require('./acp-media-turn.cjs');
+const {canPromptAcp} = require('./approval-modes.cjs');
 const notifications = new Set(['qwen/notify/session/goal-changed','qwen/notify/session/last-user-prompt']);
 
 function validateCapabilities(caps, attachments) {
@@ -71,7 +72,7 @@ function promptBlocks(prompt, attachments) {
 function launchQwenMediaTurn(paths,request,cwd,emit,attachments,killTree) {
   return launchAcpMediaTurn(paths,request,cwd,emit,attachments,killTree,{
     label:'Qwen Code',agentName:'qwen-code',command:'qwen-acp',useProviderProtocol:true,
-    desktopApprovals:request.approvalMode === 'ask',
+    desktopApprovals:canPromptAcp(paths,request.approvalMode),
     approvalMode:mode => mode === 'ask' ? 'default' : mode,
     validateCapabilities,validateSession,promptBlocks,notifications,
   });

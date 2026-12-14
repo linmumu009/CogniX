@@ -50,7 +50,17 @@ window.CognixHarnessUpdates = (() => {
     if (state==='current') parts.push(uiText('已安装此版本。','Already installed.'));
     if (state==='unverified') parts.push(uiText('CogniX 尚未验证此版本。对话、续聊或部分工具可能无法使用。','Untested with CogniX. Chat, resume or some tools may not work.'));
     if (state==='available') parts.push(uiText('已验证普通对话和续聊。','Chat and resume have been tested.'));
-    if (id==='qwen' && latestVersion?.startsWith('1.')) parts.push(uiText(
+    const capabilities = CognixModelCapabilities.cliCapabilities(id,latestVersion);
+    if (result.targetVersion) {
+      if (capabilities.approval === 'ask') parts.push(uiText(
+        '仅提供「请求批准」，发送前由 CLI 确认是否支持。','Only Ask for approval is offered. The CLI must confirm it before sending.'));
+      else if (capabilities.approval === 'cli') parts.push(uiText(
+        '此版本仅使用 CLI 默认权限。','This version uses CLI default permissions only.'));
+      else parts.push(uiText('批准方式按版本保存，切回原版本可恢复。','Approval preferences are saved separately for each version.'));
+      if (!capabilities.reasoning && ['codex','stepcode','gemini','qwen'].includes(id))
+        parts.push(uiText('思考强度将沿用 CLI 默认值。','Reasoning will use the CLI default.'));
+    }
+    if (capabilities.qwenV1) parts.push(uiText(
       '请通过 OpenAI Chat 或 OpenAI Responses 连接新建文本对话。原有 0.x 会话、千问订阅和原始附件请切回兼容的 0.x 版本。',
       'Start a new text chat with an OpenAI Chat or OpenAI Responses connection. Switch back to a compatible 0.x release for 0.x sessions, subscriptions or native attachments.'));
     return parts.join(' ').replace(/。 /g,'。');
@@ -80,6 +90,19 @@ window.CognixHarnessUpdates = (() => {
       note.append(element('span','provider-detail',' · '+uiText(
         '文本新对话（OpenAI Chat 或 OpenAI Responses）使用 Qwen Code ',
         'New OpenAI Chat or OpenAI Responses text conversations use Qwen Code ')+detected.previewVersion));
+    }
+    if (detected.available && detected.version) {
+      const capabilities = CognixModelCapabilities.cliCapabilities(harness.id,detected.version);
+      const features = [
+        capabilities.approval === 'configured' ? uiText('操作批准','Approvals') :
+          capabilities.approval === 'ask' ? uiText('请求批准（发送前确认支持）','Ask for approval (checked at send)') : uiText('CLI 默认权限','CLI permissions'),
+        capabilities.questions && uiText('交互问答','Questions'),
+        capabilities.reasoning && uiText('思考强度','Reasoning'),
+        capabilities.media && uiText('原始附件','Attachments'),
+        capabilities.temporary && uiText('临时聊天','Temporary chats'),
+        capabilities.goals && uiText('持续目标','Goals'),
+      ].filter(Boolean);
+      note.append(element('span','provider-detail',' · '+uiText('可用功能依模型和连接而定','Subject to model and connection')+' · '+features.join(' / ')));
     }
     if (update.unconfirmedExternal) {
       note.append(document.createTextNode(' · '+uiText(

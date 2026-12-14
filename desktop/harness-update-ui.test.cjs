@@ -21,7 +21,7 @@ function fixture(id='codex',platform='Win32') {
     checkHarnessUpdate() { checked++; return new Promise((ok,fail) => {result=ok;reject=fail;}); },
     installHarness:async (...args) => calls.push(args), openSource:async url => calls.push([url]),
   };
-  const context = {window,api,Event,navigator:{platform},uiText:value=>value,providerError:error=>error.message,
+  const context = {window,api,Event,CognixModelCapabilities:require('../build/shared/model-capabilities.js'),navigator:{platform},uiText:value=>value,providerError:error=>error.message,
     element,button:(label,cls,click) => Object.assign(element('button',cls,label),{click}),
     document:{createTextNode:text => ({textContent:text}),querySelectorAll:() => [row]}};
   vm.runInNewContext(readFileSync(path.join(__dirname,'../renderer/harness-updates.js'),'utf8'),context);

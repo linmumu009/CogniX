@@ -54,16 +54,29 @@ async function verify(file) {
     await exec('/usr/bin/ditto',[path.join(volume,'CogniX.app'),appFolder],{timeout:90000});
     await exec('/usr/bin/codesign',['--verify','--deep','--strict',appFolder],{timeout:90000});
     const loadApp = createRequire(path.join(resources,'app','package.json'));
-    const {bridgePaths,listHarnesses,launchTurn} = loadApp('./desktop/bridge.cjs');
+    const {bridgePaths,listHarnesses,installHarness,launchTurn} = loadApp('./desktop/bridge.cjs');
     const paths = bridgePaths(path.join(resources,'app'),true,resources,profile);
     paths.env = {...env,...paths.env,HOME:nativeHome,CODEX_HOME:env.CODEX_HOME,NO_PROXY:env.NO_PROXY};
-    const catalog = await listHarnesses(paths,true);
-    for (const id of ['codex','gemini','qwen','stepcode']) {
-      const harness = catalog.find(item=>item.id===id);
+    assert.deepEqual(JSON.parse(await fs.readFile(path.join(resources,'distribution.json'),'utf8')).harnesses,[]);
+    const listing=await fs.readdir(path.join(resources,'harnesses'));
+    assert.deepEqual(listing.sort(),['.on-demand','NODE-LICENSE.txt','node']);
+    assert.ok((await listHarnesses(paths,true)).every(item=>!item.available));
+    const managed=async()=> (await listHarnesses(paths,true)).filter(item=>item.available);
+    await installHarness(paths,'codex');
+    assert.deepEqual((await managed()).map(item=>[item.id,item.version]),[['codex','0.117.0']]);
+    console.log('Clean installation downloaded only Codex.');
+    await installHarness(paths,'codex','update');
+    assert.equal((await managed())[0].version,'0.173.0');
+    await installHarness(paths,'codex','rollback');
+    assert.equal((await managed())[0].version,'0.117.0');
+    console.log('Codex upgrade and rollback passed.');
+    for (const id of ['gemini','qwen','stepcode','antigravity','zcode']) {
+      await installHarness(paths,id);
+      const harness = (await listHarnesses(paths,true)).find(item=>item.id===id);
       assert.equal(harness.available,true,JSON.stringify(harness));
-      assert.equal(harness.source,'随应用安装');
+      assert.equal(harness.source,'已安装到 CogniX');
+      console.log('Verified',id,harness.version);
     }
-    console.log('All four bundled CLI programs are available.');
     const provider = {id:'macos-fixture',revision:'v1',protocol:'openai-responses',baseUrl:gateway.baseUrl,apiKey:gateway.apiKey};
     let sessionId;
     for (const prompt of ['Start the macOS fixture.','Continue the macOS fixture.']) {

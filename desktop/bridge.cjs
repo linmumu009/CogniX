@@ -12,7 +12,7 @@ const {adapters,runtimeCapabilities} = require('./harness-adapters.cjs');
 const {readCodexModelSettings} = require('./codex-models.cjs');
 const {beginTurn} = require('./harness-turn.cjs');
 const updates = require('./harness-updates.cjs');
-const {officialRelease} = require('./harness-publishers.cjs');
+const {officialRelease,pinnedAsset} = require('./harness-publishers.cjs');
 const {version:qwenPreviewVersion} = require('./qwen-preview-release.json');
 const exec = promisify(execFile);
 
@@ -65,19 +65,23 @@ async function checkHarnessUpdate(paths,id) {
 async function installHarness(paths, id, action = 'install', expectedVersion) {
   if (!Object.hasOwn(updates.releases,id) || !['install','update','rollback','official-update'].includes(action))
     throw new Error('不支持此智能体或维护操作。');
-  if (process.platform !== 'win32' || process.arch !== 'x64') throw new Error('应用内安装当前支持 Windows x64。');
+  const mac = process.platform === 'darwin' && ['arm64','x64'].includes(process.arch);
+  if (!mac && !(process.platform === 'win32' && process.arch === 'x64'))
+    throw new Error('应用内安装支持 Windows x64 和 macOS Apple 芯片或 Intel 版。');
   return updates.maintain(id,action,async report => {
     const {installer,env} = paths;
-    if (!fs.existsSync(installer)) throw new Error('未找到组件安装器，请重新安装 CogniX。');
+    if (!mac && !fs.existsSync(installer)) throw new Error('未找到组件安装器，请重新安装 CogniX。');
     let externalFallback = null, unconfirmedFallback = false, onlineAsset;
-    if (action === 'official-update' && !paths.executable) throw new Error('缺少本机 CLI 版本检测程序。');
+    if ((mac || action === 'official-update') && !paths.executable) throw new Error('缺少本机 CLI 版本检测程序。');
     if (paths.executable) {
-      const current = (await listHarnesses(paths,action === 'official-update')).find(item => item.id === id);
+      const current = (await listHarnesses(paths,true)).find(item => item.id === id);
       if (action === 'official-update') {
         const {info,asset} = await officialRelease(id,current);
         if (!expectedVersion || expectedVersion !== info.targetVersion)
           throw new Error('可安装的官方版本或本机版本已变化，请重新检查。现用 CLI 已保留。');
         onlineAsset = asset;
+      } else if (action==='install' && current.update.state==='missing' && updates.releases[id].initial) {
+        onlineAsset = pinnedAsset(id,true);
       } else if (current.update.state === 'newer' && action !== 'rollback')
         throw new Error('当前版本高于维护目录中的目标版本，已保留现用 CLI。');
       if (action !== 'rollback' && current.available && ['系统 PATH','本机 npm','随应用安装'].includes(current.source)) {
@@ -92,6 +96,10 @@ async function installHarness(paths, id, action = 'install', expectedVersion) {
         if (!updates.sameExternal(current.update.external,externalFallback))
           throw new Error('原 CLI 的来源、安装位置或版本已变化，或未能启动。已保留现用版本。');
       }
+    }
+    if (mac) {
+      const {provisionMac} = require('./harness-macos.cjs');
+      return provisionMac(paths,id,action,onlineAsset || pinnedAsset(id),externalFallback || unconfirmedFallback,report);
     }
     const powershell = path.join(process.env.SystemRoot || 'C:\\Windows','System32','WindowsPowerShell','v1.0','powershell.exe');
     const args = ['-NoLogo','-NoProfile','-NonInteractive','-ExecutionPolicy','Bypass','-File',installer,
@@ -171,7 +179,7 @@ async function listHarnesses(paths,strict = false) {
     if (strict) throw error;
     return harnesses.map(id => ({id, available:false, openSource:updates.releases[id].openSource, cognixInstalled:false,
       detail:error.message, source:'', version:'', versionVerified:false,
-      update:{state:'missing',targetVersion:updates.releases[id].version,canRollback:false,previousVersion:''}}));
+      update:{state:'missing',targetVersion:updates.catalogVersion(id,true),canRollback:false,previousVersion:''}}));
   }
 }
 

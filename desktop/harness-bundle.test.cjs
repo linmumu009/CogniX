@@ -5,6 +5,18 @@ const fs = require('node:fs/promises');
 const path = require('node:path');
 const os = require('node:os');
 
+test('default Windows and Mac packages need no CLI cache, even when an offline package was built first', async t => {
+  const {distributionHarnesses}=await import('../scripts/harness-bundle.mjs');
+  const root=await fs.mkdtemp(path.join(os.tmpdir(),'cognix-clean-'));
+  t.after(()=>fs.rm(root,{recursive:true,force:true}));
+  assert.deepEqual(await distributionHarnesses(root,[]),[]);
+  await fs.mkdir(path.join(root,'qwen'));
+  await fs.writeFile(path.join(root,'qwen','distribution.json'),JSON.stringify({id:'qwen',version:'0.28.6'}));
+  assert.deepEqual(await distributionHarnesses(root,['--installer']),[]);
+  assert.deepEqual((await distributionHarnesses(root,['--qwen-preview'])).map(row=>row.id),['qwen']);
+  await assert.rejects(distributionHarnesses(root,['--offline']),/Missing bundled CLI/);
+});
+
 test('a reused build directory only contributes eligible runtimes, their launchers and the shared Node runtime', async t => {
   const {preparedHarnesses,copyPreparedHarnesses,bundledHarnessIds} = await import('../scripts/harness-bundle.mjs');
   const {copyHarnessNode} = await import('../scripts/windows-runtime.mjs');

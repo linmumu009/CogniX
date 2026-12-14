@@ -140,6 +140,9 @@ function Test-Cli($Folder, $ExpectedVersion, [switch]$PriorVersion) {
             !(Test-Path -LiteralPath $env:ZCODE_BUILTIN_PROVIDER_CONFIG_FILE -PathType Leaf)) { throw 'Missing ZCode Agent CLI or its provider configuration.' }
     } elseif (!(Test-Path -LiteralPath $program -PathType Leaf)) {
         $vendorCodex = Join-Path $Folder 'package/vendor/x86_64-pc-windows-msvc/bin/codex.exe'
+        if (!(Test-Path -LiteralPath $vendorCodex -PathType Leaf)) {
+            $vendorCodex = Join-Path $Folder 'package/vendor/x86_64-pc-windows-msvc/codex/codex.exe'
+        }
         if ($Harness -eq 'codex' -and (Test-Path -LiteralPath $vendorCodex -PathType Leaf)) { $program = $vendorCodex }
         else { $program = $node; $baseArgs = @(Join-Path $Folder 'launch.cjs') }
     }
@@ -241,7 +244,7 @@ function Prepare-Payload {
         } else {
             $entries = @(Get-ChildItem $payload -Filter 'step.exe' -Recurse -File)
             if ($entries.Count -ne 1) { throw 'Unexpected Step Code release layout.' }
-            Copy-Item -LiteralPath $entries[0].FullName -Destination (Join-Path $payload 'stepcode.exe')
+            Move-Item -LiteralPath $entries[0].FullName -Destination (Join-Path $payload 'stepcode.exe')
             foreach ($file in @('LICENSE','NOTICE','THIRD_PARTY_NOTICES.md')) {
                 Ensure-Notice $payload $file "https://raw.githubusercontent.com/stepfun-ai/Step-Code/main/$file"
             }

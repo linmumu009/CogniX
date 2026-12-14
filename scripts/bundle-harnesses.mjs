@@ -134,7 +134,7 @@ async function stageStep(directory, source) {
       await rm(path.join(path.dirname(official),'examples','extensions',example,'node_modules'),{recursive:true,force:true});
     }
     await writeFile(entry,'#!/bin/sh\nexec "$(dirname "$0")/'+relative+'" "$@"\n',{mode:0o755});
-  } else await cp(official,entry);
+  } else await rename(official,entry);
   for (const name of ['LICENSE', 'NOTICE', 'THIRD_PARTY_NOTICES.md']) {
     if (await findFile(directory, name.toLowerCase())) continue;
     if (source.notices?.some(p => path.basename(p).toLowerCase() === name.toLowerCase())) continue;

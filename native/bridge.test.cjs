@@ -43,6 +43,20 @@ test('Rust forwards Unicode stdin and explicit model/session to the bundled CLI 
   assert.deepEqual(data.args, ['exec','resume','--json','--skip-git-repo-check','--model','a/b','abc-123','-']);
 });
 
+test('on-demand packages ignore leftover bundles and PATH but use an existing managed installation',t=>{
+  const launch=installFixture(t,"console.log('codex-cli 0.117.0')");
+  const dir=launch.cwd, user=path.join(dir,'managed');
+  fs.writeFileSync(path.join(dir,'.on-demand'),'');
+  fs.copyFileSync(process.execPath,path.join(dir,'codex'+exe));
+  launch.env.COGNIX_USER_HARNESS_DIR=user;
+  launch.env.PATH=dir;
+  const probe=()=>JSON.parse(spawnSync(bridge,['codex-info'],{...launch,encoding:'utf8'}).stdout);
+  assert.equal(probe().available,false);
+  fs.mkdirSync(path.join(user,'codex'),{recursive:true});
+  fs.copyFileSync(path.join(dir,'launchers','codex.cjs'),path.join(user,'codex','launch.cjs'));
+  assert.equal(probe().detail,'已安装到 CogniX');
+});
+
 function isLive(pid) {
   try { process.kill(pid, 0); return true; }
   catch (error) { if (error.code !== 'ESRCH') throw error; return false; }

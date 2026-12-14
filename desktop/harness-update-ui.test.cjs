@@ -6,7 +6,7 @@ const {readFileSync} = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
 
-function fixture(id='codex') {
+function fixture(id='codex',platform='Win32') {
   const calls = [];
   function element(tag,cls='',text='') {
     return Object.assign(new EventTarget(),{tag,cls,textContent:text,children:[],dataset:{},style:{setProperty() {}},
@@ -21,7 +21,7 @@ function fixture(id='codex') {
     checkHarnessUpdate() { checked++; return new Promise((ok,fail) => {result=ok;reject=fail;}); },
     installHarness:async (...args) => calls.push(args), openSource:async url => calls.push([url]),
   };
-  const context = {window,api,Event,navigator:{platform:'Win32'},uiText:value=>value,providerError:error=>error.message,
+  const context = {window,api,Event,navigator:{platform},uiText:value=>value,providerError:error=>error.message,
     element,button:(label,cls,click) => Object.assign(element('button',cls,label),{click}),
     document:{createTextNode:text => ({textContent:text}),querySelectorAll:() => [row]}};
   vm.runInNewContext(readFileSync(path.join(__dirname,'../renderer/harness-updates.js'),'utf8'),context);
@@ -33,8 +33,8 @@ function fixture(id='codex') {
     status:row.children.find(node => node.cls.includes('harness-release-status'))};
 }
 
-test('official release discovery requires a click and only the separately selected verified target is installed', async () => {
-  const ui=fixture();
+for (const platform of ['Win32','MacIntel']) test(platform+' release discovery requires a click and installs only the selected verified target', async () => {
+  const ui=fixture('codex',platform);
   const check=ui.button('check-official'), install=ui.button('official-update');
   assert.equal(ui.checked(),0);
   assert.equal(install.hidden,true);

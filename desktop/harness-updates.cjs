@@ -4,6 +4,12 @@ const fs = require('node:fs/promises');
 const path = require('node:path');
 const {EventEmitter} = require('node:events');
 const releases = require('./harness-releases.json');
+const target = process.platform === 'darwin' ? 'darwin-'+process.arch : 'windows-x64';
+function catalogVersion(id,missing=false) {
+  const row = releases[id];
+  if (missing && row.initial) return row.initial.version;
+  return (process.platform === 'darwin' ? row.macos : row).version;
+}
 
 const runs = new Map();
 let maintenance;
@@ -91,11 +97,12 @@ function externalIdentity(value) {
 
 function sameExternal(expected, actual) {
   return externalIdentity(expected) && externalIdentity(actual) && expected.kind === actual.kind &&
-    expected.version === actual.version && expected.location.toLowerCase() === actual.location.toLowerCase();
+    expected.version === actual.version && (process.platform === 'win32'
+      ? expected.location.toLowerCase() === actual.location.toLowerCase() : expected.location === actual.location);
 }
 
 async function describeUpdate(item, env) {
-  const targetVersion = releases[item.id].version;
+  const targetVersion = catalogVersion(item.id,!item.available && !item.source && !item.version);
   const cmp = compareVersion(item.version,targetVersion);
   const state = !item.available ? (item.source ? 'incompatible' : 'missing') : cmp === null ? 'unknown' :
     cmp < 0 ? 'update' : cmp > 0 ? 'newer' : 'current';
@@ -119,4 +126,4 @@ async function describeUpdate(item, env) {
   return {state,targetVersion,canRollback,previousVersion,external,unconfirmedExternal};
 }
 
-module.exports = {acquireHarness,withHarnessInUse,maintain,describeUpdate,releases,externalIdentity,sameExternal,maintenanceState,progress,parseInstallerProgress,compareVersion};
+module.exports = {acquireHarness,withHarnessInUse,maintain,describeUpdate,releases,externalIdentity,sameExternal,maintenanceState,progress,parseInstallerProgress,compareVersion,target,catalogVersion};

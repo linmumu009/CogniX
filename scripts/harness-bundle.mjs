@@ -4,12 +4,18 @@ import {createRequire} from 'node:module';
 import path from 'node:path';
 
 const releases = createRequire(import.meta.url)('../desktop/harness-releases.json');
-export const bundledHarnessIds = Object.keys(releases).filter(id => releases[id].openSource && releases[id].bundleByDefault);
+export const bundledHarnessIds = Object.keys(releases).filter(id => releases[id].openSource && releases[id].offlineBundle);
 export const preparedHarnessFolder = platform => platform === 'darwin' ? 'harnesses-darwin-'+process.arch : 'harnesses';
 
-export async function preparedHarnesses(root, allowPartial) {
+export async function distributionHarnesses(root, flags) {
+  if (flags.includes('--qwen-preview')) return preparedHarnesses(root,false,['qwen']);
+  if (flags.includes('--offline') || flags.includes('--available')) return preparedHarnesses(root,flags.includes('--available'));
+  return [];
+}
+
+export async function preparedHarnesses(root, allowPartial, ids = bundledHarnessIds) {
   const items = [];
-  for (const id of bundledHarnessIds) {
+  for (const id of ids) {
     const metadata = path.join(root, id, 'distribution.json');
     if (existsSync(metadata)) {
       const item = JSON.parse(await readFile(metadata, 'utf8'));

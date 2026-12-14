@@ -60,14 +60,14 @@ window.CognixHarnessUpdates = (() => {
   }
   function append(container, harness, detected, refresh) {
     const update = detected?.update;
-    if (!update || !api?.installHarness || !/^win/i.test(navigator.platform)) return;
+    if (!update || !api?.installHarness) return;
     if (!initialized) {
       initialized=true;
       api.onHarnessMaintenance(accept);
       api.harnessMaintenanceState().then(accept).catch(()=>{});
     }
     const note = element('p','provider-detail',
-      uiText('客户端维护清单中的版本','Version in the client’s maintenance catalog')+' '+update.targetVersion+' · '+uiText(...states[update.state]));
+      uiText('推荐版本','Recommended version')+' '+update.targetVersion+' · '+uiText(...states[update.state]));
     if (harness.id === 'codex' && update.targetVersion === '0.173.0' && update.state !== 'newer') {
       note.append(document.createTextNode(' · '+uiText(
         '0.173.0 支持对话、会话恢复和操作批准。内置标签读取及扩展管理仍使用 0.117.0。',
@@ -174,7 +174,7 @@ window.CognixHarnessUpdates = (() => {
       container.append(status);
     }
     if (update.state === 'update') catalogInstall = add(uiText('更新至维护版本 ','Update to catalog version ')+update.targetVersion,'update');
-    if (['missing','incompatible','unknown'].includes(update.state)) catalogInstall = add(uiText('安装官方维护版本','Install pinned official release'),'install');
+    if (['missing','incompatible','unknown'].includes(update.state)) catalogInstall = add(uiText('下载并安装 ','Download and install ')+update.targetVersion,'install');
     if (update.state === 'current') add(uiText('重新安装此版本','Reinstall this version'),'install');
     if (update.canRollback) {
       const source = {bundle:['随包 CLI','bundled CLI'],npm:['系统 npm CLI','system npm CLI'],path:['系统 PATH CLI','system PATH CLI']};

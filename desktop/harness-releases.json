@@ -2,53 +2,89 @@
   "codex": {
     "adapterContract": "windows-x64-v1",
     "openSource": true,
-    "bundleByDefault": true,
+    "offlineBundle": true,
     "version": "0.173.0",
     "url": "https://registry.npmjs.org/@openai/codex/-/codex-0.173.0-win32-x64.tgz",
     "algorithm": "SHA512",
-    "digest": "d7b91e0c6c9ed7f72c871019ad17c56a224e6e6e966848f35f0f752a7a7f9781b644c408b0549c877e6c1b64b3e585c50248850d5dfb28daec539aea910ff0ee"
+    "digest": "d7b91e0c6c9ed7f72c871019ad17c56a224e6e6e966848f35f0f752a7a7f9781b644c408b0549c877e6c1b64b3e585c50248850d5dfb28daec539aea910ff0ee",
+    "macos": {
+      "adapterContract": "darwin-v1",
+      "version": "0.173.0",
+      "arm64": "f578aaae6d5b5433814147c9b9d293550643559782b620d4b92848d1da27c8719f7e2e9a18c659b1ffc59d292f2f283ab0be52a150815e943874aade9844873f",
+      "x64": "3f515354d20840aae5e6c70ac539e9b9422b654a029c857d2dda0bd88daf07cdd251e79b1404eeff933e06b660f1b9ef4792285eebb9292bf891a0ca5248155e"
+    },
+    "initial": {
+      "version": "0.117.0",
+      "windows-x64": "07279d3704a51c9e1a136fbe7c169471aa9b42c9b1d9d652ea686b9efd92a9b4d8d2c691144d814f547ae1f0a5b7c4f05f032c4109f5baf9318f353868485172",
+      "darwin-arm64": "6ad225a7bbf5e5c86c7cca72a56f3fe0f069ea439c6bcc016680b485d0161a5fcf299efafdc4c2f8b2a2d978517cca8a636e675319d79e6d439cb1ea5862915c",
+      "darwin-x64": "fd35b03adce8e387e5390a6d413caefb3a33112369b26fe32e52beeaf1233958a45c5fa4c5e03bb2024745043bf1d16f9c74d6f84a645187b0e6a35ac1112d83"
+    }
   },
   "gemini": {
     "adapterContract": "windows-x64-v1",
     "openSource": true,
-    "bundleByDefault": true,
+    "offlineBundle": true,
     "version": "0.71.1",
     "url": "https://github.com/google-gemini/gemini-cli/releases/download/v0.71.1/gemini-cli-bundle.zip",
     "algorithm": "SHA256",
-    "digest": "2761ebcdf6a0e5610e80a6541596ba9c71cdcf13ce837f3a7cba8c3763ff7f62"
+    "digest": "2761ebcdf6a0e5610e80a6541596ba9c71cdcf13ce837f3a7cba8c3763ff7f62",
+    "macos": {
+      "adapterContract": "darwin-v1",
+      "version": "0.71.1",
+      "arm64": "2761ebcdf6a0e5610e80a6541596ba9c71cdcf13ce837f3a7cba8c3763ff7f62",
+      "x64": "2761ebcdf6a0e5610e80a6541596ba9c71cdcf13ce837f3a7cba8c3763ff7f62"
+    }
   },
   "qwen": {
     "adapterContract": "windows-x64-v1",
     "openSource": true,
-    "bundleByDefault": true,
+    "offlineBundle": true,
     "version": "0.28.6",
     "url": "https://github.com/QwenLM/qwen-code/releases/download/v0.28.6/qwen-code-win-x64.zip",
     "algorithm": "SHA256",
-    "digest": "dad1ab3ebadc33c0c8e4dec364adbf18fa7728c20bedf5c1b2af99f9d26eaf1e"
+    "digest": "dad1ab3ebadc33c0c8e4dec364adbf18fa7728c20bedf5c1b2af99f9d26eaf1e",
+    "macos": {
+      "adapterContract": "darwin-v1",
+      "version": "0.28.6",
+      "arm64": "7dbaf7a964b5297d8c014de3560863af3cbe81f4b8ad373db42112e44063508c",
+      "x64": "d0ee154d2530f732f8a99534d35f75a98b0228bb48cfd6c7bdf6522262159639"
+    }
   },
   "stepcode": {
     "adapterContract": "windows-x64-v1",
     "openSource": true,
-    "bundleByDefault": true,
+    "offlineBundle": true,
     "version": "0.1.8",
     "url": "https://static-openapi.stepfun.com/stepcode/0.1.8/step-0.1.8-windows-x64.zip",
     "algorithm": "SHA256",
-    "digest": "f739aad2bf69d183348c8a3696872437e3b4003ffdcbdc5bec34bb09798b512b"
+    "digest": "f739aad2bf69d183348c8a3696872437e3b4003ffdcbdc5bec34bb09798b512b",
+    "macos": {
+      "adapterContract": "darwin-v1",
+      "version": "0.1.8",
+      "arm64": "695e0edd9d955e0aa4ee96ec8de4378dfac419f5b650caa8394ca9b587a2aaf0",
+      "x64": "7e2e3dbad9bf2dd5673d0f2258b0c427a084ec22cbbabc39b2dec4e2cc438270"
+    }
   },
   "antigravity": {
     "adapterContract": "windows-x64-v1",
     "openSource": false,
-    "bundleByDefault": false,
+    "offlineBundle": false,
     "version": "1.5.28",
     "url": "https://github.com/google-antigravity/antigravity-cli/releases/download/1.5.28/agy_cli_windows_x64.zip",
     "algorithm": "SHA256",
-    "digest": "bba6ae9aca8b98f09f683b0357d9819a16136c62b1a4953000ff18a27a71d5f4"
+    "digest": "bba6ae9aca8b98f09f683b0357d9819a16136c62b1a4953000ff18a27a71d5f4",
+    "macos": {
+      "adapterContract": "darwin-v1",
+      "version": "1.5.28",
+      "arm64": "ea9343acb68580aa320251fc4d9573fcea11d88871b7f0fb55e42037650941ca",
+      "x64": "ef2d68f91b503eef46546019098a23e657caf8156b714ae30d49d30b055a9271"
+    }
   },
   "zcode": {
     "adapterContract": "windows-x64-v1",
     "releaseVersion": "4.0.0",
     "openSource": true,
-    "bundleByDefault": false,
+    "offlineBundle": false,
     "version": "0.18.0",
     "url": "https://github.com/zai-org/ZCode/releases/download/v4.0.0/ZCode-4.0.0-win-x64.exe",
     "algorithm": "SHA256",
@@ -57,6 +93,13 @@
       "url": "https://github.com/ip7z/7zip/releases/download/26.06/7z2606-x64.exe",
       "algorithm": "SHA256",
       "digest": "9b697f65ecc2d9b0152f5ee96d72dde522a7827690349d9307935dacf40f42ec"
+    },
+    "macos": {
+      "adapterContract": "darwin-v1",
+      "version": "0.18.0",
+      "releaseVersion": "4.0.0",
+      "arm64": "64fbb25bd002d2329ddd542b40b532c8f730d5490a45e9e698d1e007649164da",
+      "x64": "3d792cbb758fa8089eacd1ce351f6891b08dfa9acc146f923005ebba6fb2b25a"
     }
   }
 }

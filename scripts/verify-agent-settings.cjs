@@ -20,7 +20,9 @@ async function verify() {
   const profile = await fs.mkdtemp(path.join(output,'profile-'));
   const library = path.join(profile,'harnesses');
   const managed = ['antigravity','zcode'];
-  const bundled = ['codex','gemini','qwen','stepcode'];
+  const eligible = ['codex','gemini','qwen','stepcode'];
+  const bundled = process.env.COGNIX_REVIEW_EXE ?
+    JSON.parse(await fs.readFile(path.join(path.dirname(process.env.COGNIX_REVIEW_EXE),'distribution.json'),'utf8')).harnesses.map(row=>row.id) : eligible;
   let app,page;
   const errors = [];
   const manager = () => page.locator('#settings-section-agents');
@@ -48,15 +50,15 @@ async function verify() {
     await launch();
     const ids = section => manager().getByRole('region',{name:section})
       .locator('.manager-row').evaluateAll(nodes => nodes.map(n => n.dataset.harness));
-    assert.deepEqual(await ids('开源智能体管理'),[...bundled,'zcode']);
+    assert.deepEqual(await ids('开源智能体管理'),[...eligible,'zcode']);
     assert.deepEqual(await ids('闭源智能体管理'),['antigravity']);
     await checkDefaults(bundled);
-    for (const id of managed) {
-      await expect(row(id).getByRole('button',{name:'安装官方维护版本'})).toBeVisible();
+    for (const id of [...eligible,...managed].filter(id=>!bundled.includes(id))) {
+      await expect(row(id).getByRole('button',{name:/下载并安装/})).toBeVisible();
       await expect(row(id).getByRole('button',{name:'打开独立 CLI 登录'})).toHaveCount(0);
       await assert.rejects(fs.access(path.join(library,id)),{code:'ENOENT'});
     }
-    console.log('Fresh profile: four approval controls, six management rows, both opt-in downloads untouched.');
+    console.log('Fresh profile: six management rows, only installed agents have approval controls.');
     await fs.mkdir(library,{recursive:true});
     for (const id of managed) await fs.cp(path.join(installed,id),path.join(library,id),{recursive:true});
     await retry();

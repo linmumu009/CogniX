@@ -6,7 +6,7 @@ import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {pipeline} from 'node:stream/promises';
 import {copyAppPayload} from './app-payload.mjs';
-import {preparedHarnesses,copyPreparedHarnesses,preparedHarnessFolder} from './harness-bundle.mjs';
+import {distributionHarnesses,copyPreparedHarnesses,preparedHarnessFolder} from './harness-bundle.mjs';
 
 const root = fileURLToPath(new URL('../',import.meta.url));
 const build = path.join(root,'build');
@@ -116,7 +116,7 @@ async function verifyBundleLinks(app) {
 async function packageMac(runtime) {
   const appInfo = JSON.parse(await readFile(path.join(root,'package.json'),'utf8'));
   const harnesses = path.join(build,preparedHarnessFolder('darwin'));
-  const bundled = await preparedHarnesses(harnesses,false);
+  const bundled = await distributionHarnesses(harnesses,process.argv.includes('--offline') ? ['--offline'] : []);
   await mkdir(dist,{recursive:true});
   const stage = await mkdtemp(path.join(dist,'.mac-staging-'));
   try {
@@ -129,7 +129,20 @@ async function packageMac(runtime) {
     await cp(path.join(root,'native','target','release','cognix-bridge'),path.join(resources,'bin','cognix-bridge'));
     const destination = path.join(resources,'harnesses');
     await copyPreparedHarnesses(harnesses,destination,bundled);
-    for (const file of ['node','NODE-LICENSE.txt']) await cp(path.join(harnesses,file),path.join(destination,file));
+    if (bundled.length) {
+      for (const file of ['node','NODE-LICENSE.txt']) await cp(path.join(harnesses,file),path.join(destination,file));
+    } else {
+      await writeFile(path.join(destination,'.on-demand'),'');
+      await cp(await realpath(process.execPath),path.join(destination,'node'));
+      const license = path.resolve(path.dirname(process.execPath),'../LICENSE');
+      if (existsSync(license)) await cp(license,path.join(destination,'NODE-LICENSE.txt'));
+      else {
+        const response = await fetch('https://raw.githubusercontent.com/nodejs/node/'+process.version+'/LICENSE',
+          {redirect:'error',signal:AbortSignal.timeout(30000)});
+        if (!response.ok) throw new Error('Missing Node license for '+process.version);
+        await writeFile(path.join(destination,'NODE-LICENSE.txt'),await response.text());
+      }
+    }
     await writeFile(path.join(resources,'distribution.json'),JSON.stringify({
       product:'CogniX',version:appInfo.version,electron,platform:'darwin-'+arch,harnesses:bundled,
     },null,2)+'\n');
@@ -138,7 +151,7 @@ async function packageMac(runtime) {
     run('/usr/bin/codesign',['--force','--deep','--verbose=3','--sign','-',app]);
     run('/usr/bin/codesign',['--verify','--deep','--strict','--verbose=4',app]);
     await symlink('/Applications',path.join(stage,'Applications'));
-    const name = 'CogniX-'+appInfo.version+'-macos-'+arch+'.dmg';
+    const name = 'CogniX-'+appInfo.version+'-macos-'+arch+(bundled.length ? '-offline' : '')+'.dmg';
     const output = path.join(dist,name);
     run('/usr/bin/hdiutil',['create','-ov','-volname','CogniX','-srcfolder',stage,'-format','UDZO',output]);
     console.log(output);

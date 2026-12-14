@@ -758,7 +758,8 @@ function openModal(title,build,{anchor,surface,dismiss} = {}) {
 function closeModal(){ $('modal').close(); }
 function statusInfo(p) {
   const data = availability.get(p.id);
-  return {ok:data?.available === true, text:data ? (data.available ? uiText('已检测到'):uiText('不可用')) : uiText('未检测'),
+  const missing=data?.update?.state==='missing' && api?.installHarness;
+  return {ok:data?.available === true, text:data ? (data.available ? uiText('已检测到'):missing ? uiText('未下载','Not downloaded'):uiText('不可用')) : uiText('未检测'),
     detail:[data?.detail || detectionError, data?.version].filter(Boolean).join(' · ')};
 }
 async function detect() {
@@ -817,7 +818,6 @@ function refreshAgentSettings() {
 }
 function renderAgentManager(body) {
   const groups = new Map();
-  const mac = /^mac/i.test(navigator.platform);
   const accountHints = {
     gemini:['Google 账号登录适用于持有有效 Gemini Code Assist 许可的组织账号。个人免费、Pro 和 Ultra 账号请使用 Antigravity。',
       'Google sign-in is available to organization accounts with an active Gemini Code Assist license. Personal free, Pro and Ultra accounts use Antigravity.'],
@@ -828,9 +828,9 @@ function renderAgentManager(body) {
     zcode:['官方 CLI 可连接 Z.AI 或 BigModel 的 GLM Coding Plan。Start Plan 体验额度仅限官方客户端。',
       'The official CLI supports Z.AI and BigModel GLM Coding Plans. Start Plan credits are limited to the official client.'],
   };
-  if (api?.checkHarnessUpdate && /^win/i.test(navigator.platform)) body.append(element('p','preference-scope',uiText(
-    '可单独检查每个 CLI 的官方更新。选择安装后，仅更新 CogniX 管理的副本，系统 CLI 和账号保持原样。',
-    'Check official releases for each CLI independently. Installing a release updates the copy managed by CogniX and leaves your system CLI and accounts unchanged.')));
+  if (api?.checkHarnessUpdate) body.append(element('p','preference-scope',uiText(
+    '只下载你要用的 CLI。每个 CLI 都可以单独检查更新，安装和更新只改动 CogniX 管理的副本。',
+    'Download only the CLIs you need. Check each one for updates independently. Installs and updates affect only the copy managed by CogniX.')));
   for (const [openSource, key, zh, en, hint, english] of [
     [true,'open','开源智能体管理','Open-source agent management','按 CLI 运行时的源码和许可分类。模型与账号可在「模型设置」中配置。',
       'Grouped by the CLI runtime’s source and license. Configure models and accounts in Model settings.'],
@@ -862,8 +862,7 @@ function renderAgentManager(body) {
       });
       row.append(launch);
     }
-    if (p.managedOnly) r.append(element('p','provider-detail',mac && !detected.available ?
-      uiText('此 CLI 的独立安装目前适用于 Windows。','Managed installation for this CLI is currently available on Windows.') :
+    if (p.managedOnly) r.append(element('p','provider-detail',
       uiText('官方 CLI 由 CogniX 独立安装，登录和会话存放在独立目录。',
         'CogniX manages its own official CLI, sign-in, and session data.')));
     if (accountHints[p.id]) r.append(element('p','provider-detail',uiText(...accountHints[p.id])));

@@ -29,9 +29,9 @@ The macOS preview is ad-hoc signed and has yet to be notarized by Apple. You may
 
 ## Supported CLIs
 
-| Included in the Windows and macOS releases | Available on demand in Agent manager on Windows |
-| --- | --- |
-| Codex, Gemini CLI, Qwen Code, Step Code | Antigravity, ZCode |
+Starting with 0.36.0, the standard Windows and macOS builds ship without CLIs. Choose Codex, Gemini CLI, Qwen Code, Step Code, Antigravity, or ZCode and select **Download and install**. The 0.35.0 downloads above still include the first four.
+
+In **Desktop settings → Agent management**, check each CLI for updates, install a verified release, or restore a previous version. Downloaded CLIs persist across desktop upgrades. If you used a CLI that came only with the old app, download it once when you first need it.
 
 CogniX handles the desktop interface, model connections, and run history. The selected CLI executes requests. Available models, accounts, and tools depend on the CLI and connection. [CLI distribution, updates, and rollback (Chinese)](docs/harness-bundles.md)
 

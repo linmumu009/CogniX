@@ -21,12 +21,20 @@ function renderRouteIssue(chat, issue = chatRouteIssue(chat)) {
   const area=$('composerRouteNotice'), text=$('composerRouteText'), action=$('composerRouteAction');
   area.hidden=!issue;
   if (!issue) {if (text.textContent) text.textContent='';return;}
-  const names={harness:['选择智能体','Choose harness'],model:['选择模型','Choose model'],settings:['模型设置','Model settings']};
+  const names={harness:['选择智能体','Choose harness'],model:['选择模型','Choose model'],settings:['模型设置','Model settings'],
+    install:['下载并安装','Download and install']};
   if (text.textContent!==issue.text) text.textContent=issue.text;
   action.textContent=uiText(...names[issue.action]);
   action.onclick=() => {
     if (selected()?.id!==chat.id || activeIn(chat.id)) return;
-    if (issue.action==='harness') chooseHarness();
+    if (issue.action==='install') {
+      action.disabled=true;
+      action.textContent=uiText('正在安装…','Installing…');
+      api.installHarness(chat.harness,'install').catch(error=>notice(providerError(error))).finally(async ()=>{
+        action.disabled=false;
+        await detect();
+      });
+    } else if (issue.action==='harness') chooseHarness();
     else if (issue.action==='settings') manageChatModels(chat);
     else editModel('models');
   };

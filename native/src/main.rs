@@ -362,6 +362,8 @@ fn main() -> ExitCode {
     let mut args = env::args().skip(1);
     let result = match args.next().as_deref() {
         Some("probe") => { probe(); Ok(()) }
+        #[cfg(unix)]
+        Some("maintenance-lock") => login::maintenance(args),
         Some("run") => Options::parse(args).and_then(run),
         #[cfg(windows)]
         Some("run-qwen-preview") => run_qwen_preview(args),

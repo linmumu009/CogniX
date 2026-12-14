@@ -54,8 +54,7 @@ async function verify() {
       await expect(offer).toContainText(version);
       const source = await row.locator('[data-operation=release-source]').getAttribute('title');
       assert.match(source,/^https:\/\/(github\.com\/openai\/codex\/releases|www\.npmjs\.com\/package\/@openai\/codex)/);
-      assert.equal((await installed()).source,'随应用安装');
-      await assert.rejects(fs.access(path.join(profile,'harnesses','codex')),{code:'ENOENT'});
+      assert.equal((await installed()).version,'0.117.0');
       observations.push({action:'check',description,source,installedUnchanged:true});
       console.log('Official release check:',description);
       await screenshot('official-release-offer');
@@ -70,7 +69,8 @@ async function verify() {
     assert.equal(cli.approval.interactiveRequests,true);
     await expect(row).toContainText(version);
     const phases = await page.evaluate(() => window.fixturePhases);
-    assert.deepEqual(phases,action==='rollback' ? ['restoring','done'] : ['preparing','download','verifying','installing','starting','done']);
+    assert.deepEqual(phases,action==='rollback' ? (cli.source==='随应用安装' ? ['restoring','done'] : ['restoring','starting','done']) :
+      ['preparing','download','verifying','installing','starting','done']);
     observations.push({action,version,phases,source:cli.source});
     console.log(`${action} ${version}: ${phases.join(' → ')}`);
     await screenshot(`${action}-installed`);
@@ -147,9 +147,7 @@ async function verify() {
     page = await app.firstWindow();
     page.on('pageerror',error=>errors.push(error.message));
     await expect(page.locator('#startup')).toBeHidden(wait);
-    const bundled = await installed();
-    assert.equal(bundled.version,'0.117.0');
-    assert.equal(bundled.approval.interactiveRequests,true);
+    const clean = !(await installed()).available;
     assert.match(await page.evaluate(async () => {
       try {await window.cognix.providers.preview('http://127.0.0.1:1','invalid');return '';} catch (error) {return error.message;}
     }),/桌面请求参数无效.*providers:preview/);
@@ -164,6 +162,14 @@ async function verify() {
       });
     },{id:'maintenance-fixture',name:'本机验收供应商',protocol:'openai-responses',apiKey:gateway.apiKey,baseUrl:gateway.baseUrl,
       models:[{id:gateway.model,name:'维护验收模型',reasoningLevels:['low','medium','high']}]});
+    if (clean) {
+      assert.equal(await page.evaluate(async ()=>(await window.cognix.listHarnesses()).some(row=>row.available)),false);
+      await expect(page.locator('#composerRouteAction')).toHaveText('下载并安装',wait);
+      await maintenance('install','0.117.0');
+      assert.deepEqual(await page.evaluate(async ()=>(await window.cognix.listHarnesses()).filter(row=>row.available).map(row=>row.id)),['codex']);
+    }
+    assert.equal((await installed()).version,'0.117.0');
+    assert.equal((await installed()).approval.interactiveRequests,true);
     await page.locator('#pickModel').click();
     await modal().locator('[data-open=models]').click();
     await modal().locator('[data-provider=maintenance-fixture]').click();

@@ -34,6 +34,8 @@ function chatRouteIssue(chat, connection = chatConnection(chat.providerId)) {
   const label = connection?.name || chat.providerId;
   const agent = provider(chat.harness).name;
   const issue = (action,zh,en) => ({action,text:uiText(zh,en).replaceAll('{provider}',() => label).replaceAll('{agent}',() => agent)});
+  if (availability.get(chat.harness)?.update?.state === 'missing' && api?.installHarness)
+    return issue('install','使用 {agent} 前，请先下载对应的 CLI。','Download the CLI to use {agent}.');
   if (availability.get(chat.harness)?.available === false)
     return issue('harness','{agent} CLI 不可用。','{agent} CLI is unavailable.');
   if (!chat.providerId) return;

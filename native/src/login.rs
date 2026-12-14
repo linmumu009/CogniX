@@ -72,6 +72,31 @@ fn runtime_lease(id: &str) -> Result<Option<std::fs::File>, String> {
         })
 }
 
+#[cfg(unix)]
+fn runtime_lease(id: &str, exclusive: bool) -> Result<std::fs::File, String> {
+    use std::{env, fs, path::PathBuf};
+    let root = env::var_os("COGNIX_USER_HARNESS_DIR").map(PathBuf::from)
+        .filter(|root| root.is_absolute()).ok_or("CLI 安装目录必须使用绝对路径。")?;
+    fs::create_dir_all(&root).map_err(|e| e.to_string())?;
+    let file = fs::OpenOptions::new().read(true).write(true).create(true).truncate(false)
+        .open(root.join(format!(".install-{id}.lock"))).map_err(|e| e.to_string())?;
+    if exclusive { file.try_lock() } else { file.try_lock_shared() }
+        .map_err(|_| "此 CLI 正在登录或维护，请稍后再试。".to_owned())?;
+    Ok(file)
+}
+
+// A login in Terminal can outlive Electron. Keep the exclusive lock only
+// while the main process owns the pipe, including during a directory swap.
+#[cfg(unix)]
+pub fn maintenance(args: impl Iterator<Item = String>) -> Result<(), String> {
+    let id = parse_harness(args)?;
+    let _lease = runtime_lease(&id, true)?;
+    println!("ready");
+    io::stdout().flush().map_err(|e| e.to_string())?;
+    io::copy(&mut io::stdin().lock(), &mut io::sink()).map_err(|e| e.to_string())?;
+    Ok(())
+}
+
 #[cfg(windows)]
 fn protect_child(lease: &std::fs::File, child: &std::process::Child) -> io::Result<()> {
     use std::{ffi::c_void, os::windows::io::AsRawHandle, ptr};
@@ -97,6 +122,8 @@ pub fn open(args: impl Iterator<Item = String>) -> Result<(), String> {
     let id = parse_harness(args)?;
     #[cfg(windows)]
     let lease = runtime_lease(&id)?;
+    #[cfg(unix)]
+    let _lease = runtime_lease(&id, false)?;
     let program = discovery::resolve(&id)?;
     let mut cmd = program.interactive_command();
     if matches!(id.as_str(), "codex" | "stepcode" | "antigravity" | "zcode") {

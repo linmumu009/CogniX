@@ -130,7 +130,7 @@ async function verify() {
     const dist = JSON.parse(await fs.readFile(path.join(path.dirname(newExe),'distribution.json')));
     if (!dist.harnesses.some(item=>(item.id || item)==='stepcode')) {
       const step = await page.evaluate(async ()=>(await window.cognix.listHarnesses()).find(row=>row.id==='stepcode'));
-      assert.equal(step.source,'系统 PATH');assert.equal(step.version,systemBefore[2].split(/\s+/).at(-1));
+      assert.equal(step.available,false);assert.equal(step.source,'');
     }
     assert.deepEqual(errors,[]);
     console.log('PASS cross-directory portable upgrade: preferences, legacy font size, favorite material, project memory, both managed CLI versions, resumed ZCode session and independent system CLI.');

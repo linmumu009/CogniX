@@ -103,6 +103,9 @@ fn library_entry(
     let mut native = entry.join(filename(id));
     if id == "codex" && !is_executable(&native) {
         native = entry.join("package/vendor/x86_64-pc-windows-msvc/bin/codex.exe");
+        if !is_executable(&native) {
+            native = entry.join("package/vendor/x86_64-pc-windows-msvc/codex/codex.exe");
+        }
     }
     let metadata = entry.join("distribution.json");
     let manifest = metadata.is_file().then_some(metadata);
@@ -156,8 +159,12 @@ fn managed_program(id: &str) -> Option<Program> {
     }
     // These profiles are opt-in. Ignore stale binaries next to the application
     // as well as system installs, while still allowing a managed recovery slot.
-    if private_runtime(id) { return None; }
+    if private_runtime(id) || on_demand() { return None; }
     library_entry(packaged.as_deref()?, id, id, None, "随应用安装")
+}
+
+fn on_demand() -> bool {
+    library_root("COGNIX_HARNESS_DIR").is_some_and(|dir| dir.join(".on-demand").is_file())
 }
 
 // npm's .cmd shims use cmd.exe for argument expansion. Instead, start Node
@@ -226,7 +233,7 @@ pub fn resolve(id: &str) -> Result<Program, String> {
     if let Some(program) = managed_program(id) {
         return if private_runtime(id) { isolate_program(id, program) } else { Ok(program) };
     }
-    if private_runtime(id) { return Err("尚未安装 CogniX 专用 CLI。请在智能体管理中下载安装。".into()); }
+    if private_runtime(id) || on_demand() { return Err("尚未安装 CogniX 专用 CLI。请在智能体管理中下载安装。".into()); }
     let paths: Vec<_> = env::split_paths(&env::var_os("PATH").unwrap_or_default())
         .filter(|path| path.is_absolute()).collect();
     for dir in &paths {

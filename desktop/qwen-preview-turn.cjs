@@ -15,15 +15,22 @@ const {version} = require('./qwen-preview-release.json');
 const prefix = 'qwen-preview-';
 const uuid = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
 const active = new Set();
+const protocols = new Map([
+  ['openai-chat',{native:'openai',route:'/v1/chat/completions'}],
+  ['openai-responses',{native:'openai-responses',route:'/v1/responses'}],
+]);
 
 function usePreview({paths,request,provider},managed) {
   const resuming = request.sessionId?.startsWith(prefix);
-  const supported = (managed || paths.qwenPreview) && !paths.ephemeral && !request.images?.length &&
-    ((!provider && managed) || (provider?.protocol==='openai-chat' && provider.kind!=='qwen-subscription'));
+  const issue = paths.ephemeral ? '临时聊天请切回兼容的 Qwen Code 0.x 版本。'
+    : request.images?.length ? 'Qwen Code 1.0 暂不支持发送原始附件。请改用提取的文字，或切回兼容的 0.x 版本。'
+    : provider?.kind==='qwen-subscription' ? '使用千问订阅请切回兼容的 Qwen Code 0.x 版本。'
+    : provider && !protocols.has(provider.protocol) ? 'Qwen Code 1.0 暂不支持当前连接协议。请选择 OpenAI Chat 或 OpenAI Responses 连接。'
+    : '';
+  const supported = !issue && (managed || (paths.qwenPreview && provider));
   if (managed && request.sessionId && !resuming)
     throw new Error('该会话使用 Qwen Code 0.x。请在智能体管理中恢复原版本后续聊，或使用 1.0 新建对话。');
-  if (managed && !supported)
-    throw new Error('Qwen Code 1.0 请使用 OpenAI Chat 连接或 CLI 登录开启普通文本对话。千问订阅、临时聊天和原始附件请切回兼容的 0.x 版本。');
+  if (managed && issue) throw new Error(issue);
   if (resuming && !supported) {
     throw new Error('此对话使用 Qwen Code 1.0，请在智能体管理中切回该版本并使用原连接继续。');
   }
@@ -32,9 +39,9 @@ function usePreview({paths,request,provider},managed) {
 
 // Preview.2 reads provider settings before expanding environment references.
 // The private loopback route keeps the saved API key in the desktop process.
-function providerRelay(url,key,token,signal) {
+function providerRelay(route,url,key,token,signal) {
   return http.createServer(async (request,response) => {
-    if (request.method !== 'POST' || request.url !== '/v1/chat/completions' ||
+    if (request.method !== 'POST' || request.url !== route ||
         request.headers.authorization !== 'Bearer '+token) {
       response.writeHead(404).end();
       return;
@@ -95,12 +102,13 @@ async function prepareProvider({paths,request,provider,signal,cleanup},nativeId)
   const directory = path.join(profile,'preview',nativeId);
   if (request.sessionId && !(await fs.stat(directory).catch(() => null))?.isDirectory())
     throw new Error('找不到这个 Qwen Code 预览版的本机原生会话。');
-  const {requestUrl} = providerEndpoints(provider.baseUrl,'openai-chat',request.model);
+  const {native,route} = protocols.get(provider.protocol);
+  const {requestUrl} = providerEndpoints(provider.baseUrl,provider.protocol,request.model);
   if (active.has(directory)) throw new Error('此 Qwen Code 预览版会话仍在运行。');
   active.add(directory);
   const file = path.join(directory,'settings.json');
   const token = randomUUID();
-  const server = providerRelay(requestUrl,provider.apiKey,token,signal);
+  const server = providerRelay(route,requestUrl,provider.apiKey,token,signal);
   cleanup.push(async () => {
     await new Promise(resolve => {
       server.close(resolve);
@@ -120,7 +128,7 @@ async function prepareProvider({paths,request,provider,signal,cleanup},nativeId)
     capability.thinking = {modes:['adaptive'],supportsEffort:true,supportedEffortLevels:[effort]};
   }
   await fs.writeFile(file,JSON.stringify({providers:{cognix:{
-    protocol:'openai',baseUrl:'http://127.0.0.1:'+server.address().port+'/v1',apiKey:token,model:request.model,
+    protocol:native,baseUrl:'http://127.0.0.1:'+server.address().port+'/v1',apiKey:token,model:request.model,
     models:[{model:request.model,capabilities:capability,
       ...(provider.modelInfo?.contextWindow && {contextWindow:provider.modelInfo.contextWindow})}],
   }}}),{mode:0o600});

@@ -35,7 +35,7 @@ macOS 预览版使用临时签名，尚未完成 Apple 公证。首次打开时�
 
 CogniX 管理桌面交互、模型连接和运行记录，实际执行由对应的 CLI 完成。可用模型、账号和工具取决于所选 CLI 与连接。[CLI 分发、更新与回退](docs/harness-bundles.md)
 
-Windows 和 macOS 均可在 Qwen Code 一行选择「预览版」安装 1.0 Preview。使用 OpenAI Chat 连接新建文本对话。续聊已有 0.x 会话、使用千问订阅或发送原始附件时，请切回兼容的 0.x 版本。
+Windows 和 macOS 均可在 Qwen Code 一行选择「预览版」安装 1.0 Preview。从 0.37.1 起，OpenAI Chat 和 OpenAI Responses 连接均可直接新建文本对话。续聊已有 0.x 会话、使用千问订阅或发送原始附件时，请切回兼容的 0.x 版本。
 
 ## 文档与开发
 

@@ -35,7 +35,7 @@ Starting with 0.37.0, open **Desktop settings → Agent management**, choose **S
 
 CogniX handles the desktop interface, model connections, and run history. The selected CLI executes requests. Available models, accounts, and tools depend on the CLI and connection. [CLI distribution, updates, and rollback (Chinese)](docs/harness-bundles.md)
 
-On Windows and macOS, choose **Preview** for Qwen Code to install 1.0 Preview. Start a new text conversation using an OpenAI Chat connection. Switch back to a compatible 0.x release for existing 0.x sessions, Qwen subscriptions or native attachments.
+On Windows and macOS, choose **Preview** for Qwen Code to install 1.0 Preview. As of 0.37.1, you can start a new text conversation with either an OpenAI Chat or an OpenAI Responses connection. Switch back to a compatible 0.x release for existing 0.x sessions, Qwen subscriptions or native attachments.
 
 ## Documentation and development
 

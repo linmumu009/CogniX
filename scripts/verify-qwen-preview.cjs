@@ -44,10 +44,10 @@ async function verify(resources, managed=false) {
     assert.equal((await current()).version,'0.28.6');
     const provider = {id:'fixture',revision:'v1',protocol:'openai-chat',baseUrl:gateway.baseUrl,apiKey:gateway.apiKey,
       modelInfo:{reasoningLevels:['low','medium','high'],contextWindow:1048576}};
-    async function run(prompt,sessionId,{stable=false,stop=false,effort,approvalMode}={}) {
+    async function run(prompt,sessionId,{stable=false,stop=false,effort,approvalMode,connection=provider}={}) {
       const events = [];
       const turn = launchTurn({...paths,qwenPreview:!managed && !stable},{runId:prompt,harness:'qwen',model:gateway.model,
-        prompt,sessionId,reasoningEffort:effort,approvalMode},cwd,event=>events.push(event),provider);
+        prompt,sessionId,reasoningEffort:effort,approvalMode},cwd,event=>events.push(event),connection);
       const timer = setTimeout(() => void turn.stop(),35000);
       try {
         if (stop) {
@@ -74,6 +74,24 @@ async function verify(resources, managed=false) {
     assert.ok(!oldId.startsWith('qwen-preview-'));
     await run('stable-resume',oldId);
     const preview=managed ? await select('preview') : version;
+    const responses = await startProviderFixture('openai-responses',undefined,undefined,undefined,{id:'qwen4-max'});
+    try {
+      const connection={...provider,protocol:'openai-responses',model:responses.model,
+        baseUrl:responses.baseUrl,apiKey:responses.apiKey};
+      const options={connection,effort:'high',approvalMode:'auto-edit'};
+      const session=await run('responses-first',undefined,options);
+      assert.ok(session.startsWith('qwen-preview-'));
+      await run('responses-second',session,options);
+      assert.ok(responses.routes.every(r=>r.authorized));
+      assert.ok(responses.routes.filter(r=>r.pathname==='/v1/responses').length>=2);
+      const second=responses.requests.find(row=>JSON.stringify(row.input).includes('responses-second'));
+      assert.ok(JSON.stringify(second?.input ?? []).includes('responses-first'));
+      assert.equal(second.model,'qwen4-max');
+      assert.equal(second.reasoning?.effort,'high');
+      console.log('PASS: Qwen Code preview via OpenAI Responses, qwen4-max high, auto-edit, resume.');
+    } finally {
+      await responses.close();
+    }
     const id = await run('preview-first',undefined,{effort:'high',approvalMode:'default'});
     assert.match(id,/^qwen-preview-/);
     await run('preview-resume',id,{effort:'high'});

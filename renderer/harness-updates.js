@@ -51,8 +51,8 @@ window.CognixHarnessUpdates = (() => {
     if (state==='unverified') parts.push(uiText('CogniX 尚未验证此版本。对话、续聊或部分工具可能无法使用。','Untested with CogniX. Chat, resume or some tools may not work.'));
     if (state==='available') parts.push(uiText('已验证普通对话和续聊。','Chat and resume have been tested.'));
     if (id==='qwen' && latestVersion?.startsWith('1.')) parts.push(uiText(
-      '请通过 OpenAI Chat 连接新建文本对话。原有 0.x 会话、千问订阅和原始附件请切回兼容的 0.x 版本。',
-      'Start a new text chat with an OpenAI Chat connection. Switch back to a compatible 0.x release for 0.x sessions, subscriptions or native attachments.'));
+      '请通过 OpenAI Chat 或 OpenAI Responses 连接新建文本对话。原有 0.x 会话、千问订阅和原始附件请切回兼容的 0.x 版本。',
+      'Start a new text chat with an OpenAI Chat or OpenAI Responses connection. Switch back to a compatible 0.x release for 0.x sessions, subscriptions or native attachments.'));
     return parts.join(' ').replace(/。 /g,'。');
   }
   function append(container, harness, detected, refresh) {
@@ -67,7 +67,7 @@ window.CognixHarnessUpdates = (() => {
       ? uiText('已安装','Installed')+' '+detected.version+' · '+(update.channel==='preview' ? uiText('预览版','Preview') : uiText('稳定版','Stable'))
       : uiText('推荐版本','Recommended version')+' '+update.targetVersion+' · '+uiText(...states[update.state]));
     if (harness.id==='qwen' && detected.version?.startsWith('1.')) {
-      note.append(document.createTextNode(' · '+uiText('请使用 OpenAI Chat 连接新建文本对话。','Start a new text chat with an OpenAI Chat connection.')));
+      note.append(document.createTextNode(' · '+uiText('请使用 OpenAI Chat 或 OpenAI Responses 连接新建文本对话。','Start a new text chat with an OpenAI Chat or OpenAI Responses connection.')));
     } else if (harness.id === 'codex' && update.targetVersion === '0.173.0' && update.state !== 'newer') {
       note.append(document.createTextNode(' · '+uiText(
         '0.173.0 支持对话、会话恢复和操作批准。内置标签读取及扩展管理仍使用 0.117.0。',
@@ -78,8 +78,8 @@ window.CognixHarnessUpdates = (() => {
     }
     if (detected.previewVersion) {
       note.append(element('span','provider-detail',' · '+uiText(
-        '文本新对话（OpenAI Chat）使用 Qwen Code ',
-        'New OpenAI Chat text conversations use Qwen Code ')+detected.previewVersion));
+        '文本新对话（OpenAI Chat 或 OpenAI Responses）使用 Qwen Code ',
+        'New OpenAI Chat or OpenAI Responses text conversations use Qwen Code ')+detected.previewVersion));
     }
     if (update.unconfirmedExternal) {
       note.append(document.createTextNode(' · '+uiText(

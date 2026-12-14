@@ -94,7 +94,7 @@ test('switching channels never installs the other offer or hides a missing previ
   ui.result({state:'unverified',channel:'preview',latestVersion:'1.0.0-preview.2',targetVersion:'1.0.0-preview.2'});
   await done;
   assert.match(install.textContent,/安装预览版 1.0.0-preview.2/);
-  assert.match(ui.status.textContent,/OpenAI Chat/);
+  assert.match(ui.status.textContent,/OpenAI Chat.*OpenAI Responses/);
   assert.equal(ui.calls.length,0);
   await install.click();
   assert.equal(ui.calls[0][2].channel,'preview');

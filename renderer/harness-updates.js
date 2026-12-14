@@ -76,6 +76,11 @@ window.CognixHarnessUpdates = (() => {
       note.append(document.createTextNode(' · '+uiText(
         '尚未验证现用版本的供应商协议兼容性。','Provider protocol compatibility has not been verified on the installed version.')));
     }
+    if (detected.previewVersion) {
+      note.append(element('span','provider-detail',' · '+uiText(
+        '文本新对话（OpenAI Chat）使用 Qwen Code ',
+        'New OpenAI Chat text conversations use Qwen Code ')+detected.previewVersion));
+    }
     if (update.unconfirmedExternal) {
       note.append(document.createTextNode(' · '+uiText(
         '安装记录未能确认原 CLI 的来源和版本，无法自动回退。',

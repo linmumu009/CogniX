@@ -18,8 +18,8 @@ async function killTree(child) {
   }
 }
 
-function startExecTurn(turn) {
-  const {adapter,paths,request,cwd,emit,imagePaths,validId} = turn;
+function execArgs(turn) {
+  const {adapter,paths,request,imagePaths} = turn;
   const args = ['run','--harness',request.harness];
   if (request.approvalMode) args.push('--approval-mode',request.approvalMode);
   if (paths.providerProtocol) args.push('--provider-protocol',paths.providerProtocol);
@@ -27,6 +27,11 @@ function startExecTurn(turn) {
   if (request.model) args.push('--model',request.model);
   if (request.sessionId) args.push('--session',request.sessionId);
   for (const filename of imagePaths) args.push('--image',filename);
+  return args;
+}
+
+function startExecTurn(turn,args = execArgs(turn)) {
+  const {adapter,paths,request,cwd,emit,validId} = turn;
   const unknown = unknownProtocolMessages(emit,request.harness+'-exec');
   const decode = createDecoder(request.harness,{...adapter.decodeOptions?.(request),onUnknown:unknown,
     resumed:Boolean(request.sessionId),previousUsage:request.previousUsage});

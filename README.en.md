@@ -35,6 +35,8 @@ The macOS preview is ad-hoc signed and has yet to be notarized by Apple. You may
 
 CogniX handles the desktop interface, model connections, and run history. The selected CLI executes requests. Available models, accounts, and tools depend on the CLI and connection. [CLI distribution, updates, and rollback (Chinese)](docs/harness-bundles.md)
 
+On Windows x64, build the portable ZIP with Qwen Code 1.0 Preview using `npm run package:win -- --qwen-preview`. Use a Qwen Code text conversation with an OpenAI Chat connection to try the preview. Existing sessions, Qwen subscriptions, and new conversations with native attachments use 0.28.6.
+
 ## Documentation and development
 
 - [User guide (Chinese)](docs/user-guide.md) · [Desktop feature index (Chinese)](docs/desktop-feature-map.md) · [Account integrations (Chinese)](docs/account-integrations.md)

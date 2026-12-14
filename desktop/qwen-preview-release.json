@@ -1,0 +1,9 @@
+{
+  "version": "1.0.0-preview.2",
+  "archive": "qwen-windows-x64.zip",
+  "sha256": "408a8157b97497db955f9414008555a1a6cb4ec6e55676aa33ac83b0463df3ed",
+  "notices": {
+    "LICENSE": "58d1e17ffe5109a7ae296caafcadfdbe6a7d176f0bc4ab01e12a689b0499d8bd",
+    "NOTICE": "5a9b9eb020e888e8a88eec8b287bedba709cd4f438ac0ae400f8bddacb95c524"
+  }
+}

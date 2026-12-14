@@ -1,0 +1,81 @@
+'use strict';
+
+const assert = require('node:assert/strict');
+const fs = require('node:fs/promises');
+const os = require('node:os');
+const path = require('node:path');
+const {setTimeout:delay} = require('node:timers/promises');
+const {startProviderFixture} = require('./provider-fixture.cjs');
+const {version} = require('../desktop/qwen-preview-release.json');
+
+async function verify(executable) {
+  const resources = path.join(path.dirname(path.resolve(executable)),'resources');
+  const app = path.join(resources,'app');
+  const {bridgePaths,launchTurn,listHarnesses} = require(path.join(app,'desktop','bridge.cjs'));
+  const root = await fs.realpath(os.tmpdir());
+  const profile = await fs.mkdtemp(path.join(root,'cognix-qwen-portable-'));
+  const release = Promise.withResolvers();
+  const gateway = await startProviderFixture('openai-chat',undefined,(_progress,count) => {
+    if (JSON.stringify(gateway.requests[count-1]).includes('preview-cancel')) return release.promise;
+  },undefined,{id:'qwen4-max'});
+  try {
+    const cwd = path.join(profile,'workspace');
+    await fs.mkdir(cwd);
+    const paths = bridgePaths(app,true,resources,profile);
+    Object.assign(paths.env,{HOME:profile,USERPROFILE:profile,APPDATA:profile,LOCALAPPDATA:profile,
+      HTTP_PROXY:'http://127.0.0.1:1',HTTPS_PROXY:'http://127.0.0.1:1',NO_PROXY:'127.0.0.1,localhost,::1'});
+    assert.equal(paths.qwenPreview,true);
+    const installed = (await listHarnesses(paths,true)).find(row=>row.id==='qwen');
+    assert.equal(installed.previewVersion,version);
+    assert.equal(installed.version,'0.28.6');
+    const provider = {id:'fixture',revision:'v1',protocol:'openai-chat',baseUrl:gateway.baseUrl,apiKey:gateway.apiKey,
+      modelInfo:{reasoningLevels:['low','medium','high'],contextWindow:1048576}};
+    async function run(prompt,sessionId,{stable=false,stop=false,effort,approvalMode}={}) {
+      const events = [];
+      const turn = launchTurn({...paths,qwenPreview:!stable},{runId:prompt,harness:'qwen',model:gateway.model,
+        prompt,sessionId,reasoningEffort:effort,approvalMode},cwd,event=>events.push(event),provider);
+      const timer = setTimeout(() => void turn.stop(),35000);
+      try {
+        if (stop) {
+          const deadline = Date.now()+20000;
+          while (!gateway.requests.some(row=>JSON.stringify(row).includes(prompt)) && Date.now()<deadline) {
+            assert.ok(!events.some(e=>['error','done','cancelled'].includes(e.type)),JSON.stringify(events));
+            await delay(100);
+          }
+          assert.ok(gateway.requests.some(row=>JSON.stringify(row).includes(prompt)));
+          await Promise.all([turn.stop(),turn.stop()]);
+        }
+        await turn.closed;
+      } finally { clearTimeout(timer); }
+      const results = events.filter(e=>['done','error','cancelled'].includes(e.type));
+      assert.deepEqual(results.map(e=>e.type),[stop?'cancelled':'done'],JSON.stringify(events));
+      assert.ok(!events.some(e=>e.reason==='unknownProtocolMessage'),JSON.stringify(events));
+      if (!stop) assert.match(events.filter(e=>e.type==='delta').map(e=>e.text).join(''),/COGNIX-OK/);
+      const active = events.find(e=>e.type==='session')?.sessionId;
+      assert.ok(active,JSON.stringify(events));
+      assert.ok(sessionId===undefined || active===sessionId);
+      return active;
+    }
+    const oldId = await run('stable-first',undefined,{stable:true});
+    assert.ok(!oldId.startsWith('qwen-preview-'));
+    await run('stable-resume',oldId);
+    const id = await run('preview-first',undefined,{effort:'high',approvalMode:'default'});
+    assert.match(id,/^qwen-preview-/);
+    await run('preview-resume',id,{effort:'high'});
+    const resumed = gateway.requests.find(row=>JSON.stringify(row).includes('preview-resume'));
+    assert.ok(JSON.stringify(resumed).includes('preview-first'));
+    assert.ok(gateway.routes.every(row=>row.authorized));
+    await run('preview-cancel',id,{stop:true});
+    release.resolve();
+    await run('preview-after-cancel',id);
+    console.log('PASS: packaged Qwen Code preview, authenticated provider, preserved 0.x resume, preview resume, approval flags and cancellation.');
+  } finally {
+    release.resolve();
+    await gateway.close();
+    if (path.dirname(profile) === root && path.basename(profile).startsWith('cognix-qwen-portable-'))
+      await fs.rm(profile,{recursive:true,force:true,maxRetries:4});
+  }
+}
+
+if (!process.argv[2]) throw new Error('Pass the packaged CogniX.exe.');
+verify(process.argv[2]).catch(error=>{console.error(error);process.exitCode=1;});

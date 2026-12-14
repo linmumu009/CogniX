@@ -1407,6 +1407,11 @@ async function startTurn(c,{text,attachments,previousId,retryQuestion,replay = f
   const goal = c.harness === 'qwen' && CognixTasks.goalOperation(userText);
   const resumeId = () => parent?.sessionId || (goal ? parent?.goalSessionId : null);
   const sessionId = !replay && sameConnection && !startsWithoutMemory ? resumeId() : null;
+  if (c.harness === 'qwen' && sessionId?.startsWith('qwen-preview-') && images.length) {
+    onError(uiText('此 Qwen Code 预览会话可继续发送文字。请在新对话中发送图片或原始 PDF。',
+      'This Qwen Code preview session supports text. Send images or original PDFs in a new chat.'));
+    return;
+  }
   const research = researchChoice || (replay || queueId ? {mode:'off'} : window.CognixResearch.choice(c));
   if (research.browserTool && sessionId && !parent.browserToolRegistered) {
     onError(uiText('此原生会话尚未登记网页工具。请关闭标签读取，或在新聊天中使用该工具。','This native session predates the browser tool. Turn off tab reading or use it in a new chat.'));return;

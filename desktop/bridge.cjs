@@ -13,6 +13,7 @@ const {readCodexModelSettings} = require('./codex-models.cjs');
 const {beginTurn} = require('./harness-turn.cjs');
 const updates = require('./harness-updates.cjs');
 const {officialRelease} = require('./harness-publishers.cjs');
+const {version:qwenPreviewVersion} = require('./qwen-preview-release.json');
 const exec = promisify(execFile);
 
 const harnesses = modelCaps.harnessIds;
@@ -32,6 +33,7 @@ function bridgePaths(root, packaged, resources, userData) {
     imageDirectory: path.join(userData, 'turn-images'),
     providerDirectory: path.join(userData, 'provider-sessions'),
     codexPermissionFile: path.join(userData, 'codex-permissions', 'config.toml'),
+    qwenPreview: packaged && process.platform === 'win32' && fs.existsSync(path.join(bundled,'qwen-preview','qwen.exe')),
     loginDirectory: path.join(userData,'cli-login'),
     installer: path.join(packaged ? bundled : path.join(root, 'scripts'), 'provision-harness.ps1'),
     env: { ...process.env, ...search, COGNIX_HARNESS_DIR: bundled,
@@ -161,7 +163,8 @@ async function listHarnesses(paths,strict = false) {
       const source = String(item?.source || (available ? item.detail : '') || '');
       const cognixInstalled = available && ['随应用安装','已安装到 CogniX','上一个受管版本','重装前的受管版本'].includes(source);
       const row = {id, available, openSource:updates.releases[id].openSource, cognixInstalled, detail: String(item?.detail || ''), source,
-        version,...runtimeCapabilities(id,available,version,paths)};
+        version,...runtimeCapabilities(id,available,version,paths),
+        ...(id === 'qwen' && paths.qwenPreview && {previewVersion:qwenPreviewVersion})};
       return {...row,update:await updates.describeUpdate(row,env)};
     }));
   } catch (error) {

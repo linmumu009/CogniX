@@ -95,6 +95,7 @@ const usage = publicShape({
 const approvalModes = shape({text:optional(list(approvalMode,10)),media:optional(list(approvalMode,10)),temporary:optional(list(approvalMode,10))});
 const cli = shape({id:harness,available:bool,openSource:bool,cognixInstalled:bool,
   detail:optional(text),source:optional(text),version:optional(text),versionVerified:optional(bool),
+  previewVersion:optional(text),
   approval:optional(shape({modes:approvalModes,interactiveRequests:bool})),approvalModes:optional(approvalModes),
   imageModels:optional(dictionary(bool,8192)),update:optional(record)});
 const nativeModels = shape({status:oneOf('unavailable','ready','cli'),model:optional(shortText),effort:optional(effort),

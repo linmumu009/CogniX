@@ -35,6 +35,8 @@ macOS 预览版使用临时签名，尚未完成 Apple 公证。首次打开时�
 
 CogniX 管理桌面交互、模型连接和运行记录，实际执行由对应的 CLI 完成。可用模型、账号和工具取决于所选 CLI 与连接。[CLI 分发、更新与回退](docs/harness-bundles.md)
 
+Windows x64 可用 `npm run package:win -- --qwen-preview` 构建带有 Qwen Code 1.0 Preview 的便携 ZIP。用 Qwen Code 和 OpenAI Chat 连接开启文本新对话即可试用。原有会话、千问订阅和需要原始附件的新对话沿用 0.28.6。
+
 ## 文档与开发
 
 - [使用指南](docs/user-guide.md) · [桌面功能索引](docs/desktop-feature-map.md) · [账号接入说明](docs/account-integrations.md)

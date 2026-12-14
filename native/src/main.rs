@@ -293,9 +293,13 @@ fn run(options: Options) -> Result<(), String> {
     } else {
         discovery::resolve(&options.harness)?
     };
-    let mut child = program.command().args(options.cli_args())
+    run_stream(program.command().args(options.cli_args()), &options.harness)
+}
+
+fn run_stream(command: &mut std::process::Command, label: &str) -> Result<(), String> {
+    let mut child = command
         .stdin(Stdio::inherit()).stdout(Stdio::piped()).stderr(Stdio::piped())
-        .spawn().map_err(|e| format!("无法启动 {}：{e}", options.harness))?;
+        .spawn().map_err(|e| format!("无法启动 {label}：{e}"))?;
     let stderr = child.stderr.take().unwrap();
     let diagnostics = thread::spawn(move || diagnostic(stderr));
     let result = forward(child.stdout.take().unwrap());
@@ -306,10 +310,21 @@ fn run(options: Options) -> Result<(), String> {
     result?;
     let detail = diagnostics.join().unwrap_or_default();
     if !status.success() {
-        return Err(if detail.is_empty() { format!("{} 已退出 ({status})", options.harness) } else { detail });
+        return Err(if detail.is_empty() { format!("{label} 已退出 ({status})") } else { detail });
     }
     println!(r#"{{"type":"done"}}"#);
     Ok(())
+}
+
+#[cfg(windows)]
+fn run_qwen_preview(args: impl Iterator<Item = String>) -> Result<(), String> {
+    use std::os::windows::process::CommandExt;
+    windows_job::bind_turn().map_err(|e| format!("无法创建可取消的 CLI 进程组：{e}"))?;
+    let root = env::var_os("COGNIX_HARNESS_DIR").map(std::path::PathBuf::from)
+        .filter(|root| root.is_absolute()).ok_or("未找到随包 CLI 目录。")?;
+    let mut command = std::process::Command::new(root.join("qwen-preview").join("qwen.exe"));
+    command.args(args).creation_flags(0x08000000); // CREATE_NO_WINDOW
+    run_stream(&mut command, "Qwen Code 1.0 Preview")
 }
 
 // Preserve the official protocol's stdout framing and bidirectional stdin.
@@ -348,6 +363,8 @@ fn main() -> ExitCode {
     let result = match args.next().as_deref() {
         Some("probe") => { probe(); Ok(()) }
         Some("run") => Options::parse(args).and_then(run),
+        #[cfg(windows)]
+        Some("run-qwen-preview") => run_qwen_preview(args),
         Some(mode @ ("stepcode-rpc" | "gemini-acp" | "qwen-acp")) => return match agent_protocol(mode.split('-').next().unwrap(), args) {
             Ok(()) => ExitCode::SUCCESS,
             Err(error) => { eprintln!("{error}"); ExitCode::FAILURE }

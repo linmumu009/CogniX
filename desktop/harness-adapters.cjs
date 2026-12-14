@@ -10,6 +10,7 @@ const {codexImageModels,readCodexModelSettings} = require('./codex-models.cjs');
 const {launchGeminiTurn} = require('./gemini-acp.cjs');
 const {launchAcpMediaTurn} = require('./acp-media-turn.cjs');
 const {launchQwenMediaTurn} = require('./qwen-media-turn.cjs');
+const {prepareQwenPreview} = require('./qwen-preview-turn.cjs');
 const {launchZCodeTurn} = require('./zcode-turn.cjs');
 const {launchStepTurn} = require('./step-rpc.cjs');
 const {startExecTurn,killTree} = require('./harness-process.cjs');
@@ -105,7 +106,9 @@ const adapters = {
   },
   qwen:{
     execArgs:({paths}) => paths.qwenSubscription ? ['--account','qwen-subscription'] : [],
-    prepare({request,paths,cleanup}) {
+    async prepare(turn) {
+      if (await prepareQwenPreview(turn)) return;
+      const {request,paths,cleanup} = turn;
       if (!request.reasoningEffort) return;
       const defaults = effortDefaults(paths,request.reasoningEffort);
       cleanup.push(() => fs.rm(defaults.file,{force:true}));
@@ -113,6 +116,7 @@ const adapters = {
     },
     decodeOptions({prompt}) {return {goalCommand:/^\/goal(?:\s|$)/.test(prompt.trim())};},
     start(turn) {
+      if (turn.startPreview) return turn.startPreview();
       const {paths,request,cwd,emit,blocks} = turn;
       return blocks.length ? launchQwenMediaTurn(paths,request,cwd,emit,blocks,killTree) : startExecTurn(turn);
     },

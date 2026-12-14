@@ -9,6 +9,7 @@ import { createRequire } from 'node:module';
 import {bundledHarnessIds, preparedHarnesses, copyPreparedHarnesses} from './harness-bundle.mjs';
 import {copyElectronRuntime,copyHarnessNode} from './windows-runtime.mjs';
 import {copyAppPayload} from './app-payload.mjs';
+import {bundleQwenPreview} from './qwen-preview-bundle.mjs';
 
 // Digest shown alongside the official v45.6.0 release asset on GitHub.
 const electronVersion = '45.6.0';
@@ -118,7 +119,7 @@ async function installerTranslation() {
   }
 }
 
-async function packageApp(runtime, systemOnly, allowPartial, compiler) {
+async function packageApp(runtime, systemOnly, allowPartial, compiler, qwenPreview) {
   const appInfo = JSON.parse(await readFile(path.join(root, 'package.json'), 'utf8'));
   const sourceHarnesses = path.join(build, 'harnesses');
   if (!systemOnly && !existsSync(sourceHarnesses)) throw new Error('Prepare the CLI distributions with npm run bundle:harnesses first.');
@@ -133,19 +134,22 @@ async function packageApp(runtime, systemOnly, allowPartial, compiler) {
   await cp(path.join(root, 'native', 'target', 'release', 'cognix-bridge.exe'), path.join(resources, 'bin', 'cognix-bridge.exe'));
   const packagedHarnesses = path.join(resources, 'harnesses');
   if (!systemOnly) await copyPreparedHarnesses(sourceHarnesses,packagedHarnesses,bundled);
+  const preview = qwenPreview && await bundleQwenPreview(build,path.join(packagedHarnesses,'qwen-preview'));
   await copyHarnessNode(sourceHarnesses,packagedHarnesses);
   await cp(path.join(root, 'scripts', 'harness-login.ps1'), path.join(packagedHarnesses, 'login.ps1'));
   await cp(path.join(root, 'scripts', 'provision-harness.ps1'), path.join(packagedHarnesses, 'provision-harness.ps1'));
   await mkdir(path.join(staging, 'tools'));
   await cp(path.join(root, 'scripts', 'send-schedule-webhook.cjs'), path.join(staging, 'tools', 'send-schedule-webhook.cjs'));
   await writeFile(path.join(staging, 'distribution.json'), JSON.stringify({
-    product: appInfo.productName, version: appInfo.version, electron: electronVersion, platform: 'win32-x64', harnesses: bundled
+    product: appInfo.productName, version: appInfo.version, electron: electronVersion, platform: 'win32-x64',
+    harnesses: bundled,...(preview && {qwenPreview:preview})
   }, null, 2) + '\n');
   await rename(path.join(staging, 'electron.exe'), path.join(staging, 'CogniX.exe'));
   const exe = path.join(staging,'CogniX.exe');
   await writeCogniXExecutable(exe,exe,await readFile(brandIcon()));
   if (existsSync(path.join(staging, 'electron_wer.dll'))) await rename(path.join(staging, 'electron_wer.dll'), path.join(staging, 'CogniX_wer.dll'));
-  const release = `CogniX-${appInfo.version}-win-x64${systemOnly ? '-local' : bundled.length < bundledHarnessIds.length ? '-partial' : ''}`;
+  const release = `CogniX-${appInfo.version}-win-x64${systemOnly ? '-local' : bundled.length < bundledHarnessIds.length ? '-partial' : ''}`+
+    (preview ? '-qwen-'+preview.version : '');
   let destination = path.join(dist, release);
   for (let n = 2; existsSync(destination); n++) destination = path.join(dist, release + '-' + n);
   await rename(staging, destination);
@@ -163,11 +167,14 @@ async function packageApp(runtime, systemOnly, allowPartial, compiler) {
 try {
   if (process.platform !== 'win32' || process.arch !== 'x64') throw new Error('This distribution targets Windows x64.');
   const command = process.argv[2];
-  if (!['start', 'package'].includes(command)) throw new Error('Usage: node scripts/windows.mjs start | package [--system-only] [--installer]');
+  if (!['start', 'package'].includes(command)) throw new Error('Usage: node scripts/windows.mjs start | package [--system-only] [--installer] [--qwen-preview]');
+  const preview = process.argv.includes('--qwen-preview');
+  if (preview && (command !== 'package' || ['--installer','--system-only','--available'].some(flag => process.argv.includes(flag))))
+    throw new Error('--qwen-preview requires the complete Windows portable package.');
   const compiler = command === 'package' && process.argv.includes('--installer') ? installerCompiler() : undefined;
   const runtime = await acquireRuntime();
   if (command === 'start') run(await developmentExecutable(runtime),[root,...process.argv.slice(3)]);
-  else await packageApp(runtime, process.argv.includes('--system-only'), process.argv.includes('--available'),compiler);
+  else await packageApp(runtime, process.argv.includes('--system-only'), process.argv.includes('--available'),compiler,preview);
 } catch (error) {
   console.error(error.message);
   process.exitCode = 1;

@@ -42,6 +42,11 @@ async function verifyManagedAgents(paths, launchTurn, root) {
         const next=events.find(event=>event.type==='session')?.sessionId;
         assert.ok(next);
         if (!sessionId) {
+          if (!claude) {
+            const result=fixture.requests[1]?.messages?.at(-1)?.content;
+            assert.ok(result?.some(part=>part.type==='tool_result' && part.is_error===true),
+              'The initial write must be blocked before requesting extra permissions.');
+          }
           const request=events.find(event=>event.type==='request');
           assert.ok(request?.detail?.includes(name),JSON.stringify(events));
           assert.ok(events.some(event=>event.type==='requestResolved' && event.outcome==='deny'));

@@ -103,7 +103,12 @@ async function verify(file) {
       assert.equal(harness.source,'已安装到 CogniX');
       console.log('Verified',id,harness.version);
     }
-    await require('./verify-managed-agents.cjs').verifyManagedAgents(paths,launchTurn,base);
+    // dsh can write to both /tmp and os.tmpdir() without approval. Its
+    // denied-write probe must live outside these roots and the chat folder.
+    const checks=await fs.mkdtemp(path.join(root,'build','managed-cli-'));
+    try {
+      await require('./verify-managed-agents.cjs').verifyManagedAgents(paths,launchTurn,checks);
+    } finally {await fs.rm(checks,{recursive:true,force:true,maxRetries:4});}
     const provider = {id:'macos-fixture',revision:'v1',protocol:'openai-responses',baseUrl:gateway.baseUrl,apiKey:gateway.apiKey};
     let sessionId;
     for (const prompt of ['Start the macOS fixture.','Continue the macOS fixture.']) {

@@ -4,9 +4,9 @@
 
 CogniX is a desktop workspace for coding, writing, and research on Windows and macOS. Choose a CLI agent, model, and working folder for each conversation.
 
-**[Download the Windows x64 installer](https://github.com/linmumu009/CogniX/releases/download/v0.39.0/CogniX-0.39.0-win-x64-setup.exe)** · [Windows portable ZIP](https://github.com/linmumu009/CogniX/releases/download/v0.39.0/CogniX-0.39.0-win-x64.zip) · [0.39.0 release notes](https://github.com/linmumu009/CogniX/releases/tag/v0.39.0)
+**[Download the Windows x64 installer](https://github.com/linmumu009/CogniX/releases/download/v0.40.0/CogniX-0.40.0-win-x64-setup.exe)** · [Windows portable ZIP](https://github.com/linmumu009/CogniX/releases/download/v0.40.0/CogniX-0.40.0-win-x64.zip) · [0.40.0 release notes](https://github.com/linmumu009/CogniX/releases/tag/v0.40.0)
 
-**macOS preview** · [Apple silicon DMG](https://github.com/linmumu009/CogniX/releases/download/v0.39.0/CogniX-0.39.0-macos-arm64.dmg) · [Intel DMG](https://github.com/linmumu009/CogniX/releases/download/v0.39.0/CogniX-0.39.0-macos-x64.dmg)
+**macOS preview** · [Apple silicon DMG](https://github.com/linmumu009/CogniX/releases/download/v0.40.0/CogniX-0.40.0-macos-arm64.dmg) · [Intel DMG](https://github.com/linmumu009/CogniX/releases/download/v0.40.0/CogniX-0.40.0-macos-x64.dmg)
 
 ![A project conversation in the CogniX desktop app](docs/preview.png)
 
@@ -29,22 +29,22 @@ The macOS preview is ad-hoc signed and has yet to be notarized by Apple. You may
 
 ## Supported CLIs
 
-On Windows and macOS, download only the CLIs you need. In 0.39.0, open **Desktop settings → Agent management**, choose Codex, Gemini CLI, Qwen Code, Step Code, Antigravity, or ZCode and select **Download and install**.
+CogniX supports eight agents on Windows and macOS. Open **Desktop settings → Agent management**, choose a CLI and select **Download and install**.
 
-**The 0.40.0 source adds two agents.** The downloads above still point to 0.39.0.
+**New in 0.40.0** · DeepSeek Harness and Claude Code join Codex, Gemini CLI, Qwen Code, Step Code, Antigravity, and ZCode. All eight are available on demand.
 
 - **Open source** · [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) uses the standalone preview runtime. Add a DeepSeek (Messages) connection in Model settings and select a model. Macs require macOS 14 or later.
 - **Proprietary** · [Claude Code](https://code.claude.com/docs/en/setup) offers Stable and Latest. Sign in through the managed CLI or add an Anthropic Messages connection.
 
 CogniX keeps both installations and their sessions separate from your existing CLIs. Both support project chats, session resume, and tool approval prompts.
 
-Starting with 0.37.0, open **Desktop settings → Agent management**, choose **Stable** or **Preview** for each CLI, then select **Check official releases**. You can install an untested release after reading the compatibility warning and restore the previous version when available. Downloaded CLIs persist across desktop upgrades. If you used a CLI that came only with the old app, download it once when you first need it.
+Each CLI updates independently. In **Agent management**, choose one of the release channels offered for that CLI and select **Check official releases**. You can install an untested release after reading the compatibility warning and restore the previous version when available. Downloaded CLIs persist across desktop upgrades. If you used a CLI that came only with the old app, download it once when you first need it.
 
 CogniX handles the desktop interface, model connections, and run history. The selected CLI executes requests. Available models, accounts, and tools depend on the CLI and connection. [CLI distribution, updates, and rollback (Chinese)](docs/harness-bundles.md)
 
 On Windows and macOS, choose **Preview** for Qwen Code to install 1.0 Preview. As of 0.37.1, you can start a new text conversation with either an OpenAI Chat or an OpenAI Responses connection. Switch back to a compatible 0.x release for existing 0.x sessions, Qwen subscriptions or native attachments.
 
-CogniX 0.39.0 saves approval preferences separately for each CLI version. Switching back restores that version’s settings. Agent Manager lists available features, which also depend on your connection and model.
+CogniX saves approval preferences separately for each CLI version. Switching back restores that version’s settings. Agent Manager lists available features, which also depend on your connection and model.
 
 You can review commands and answer questions above the composer. **Allow once** applies only to the current request. If the agent offers **Allow similar commands**, open the arrow menu to check the scope.
 

@@ -2,6 +2,7 @@
 
 ## 0.40.0 · 2026-12-15
 
+- 在 [GitHub Releases](https://github.com/linmumu009/CogniX/releases/tag/v0.40.0) 发布 Windows x64 安装版、便携 ZIP 和 macOS Apple 芯片、Intel 两款预览版 DMG，附四个文件的 SHA-256 校验值。中英文 README 同步更新下载和发行说明链接。
 - 智能体管理新增开源的 DeepSeek Harness 和闭源的 Claude Code。Windows x64、macOS Apple 芯片与 Intel 按需下载官方运行包，分别检查更新、校验、安装和恢复，应用包不内置这两个 CLI。
 - DeepSeek Harness 通过 ACP 使用新增的 DeepSeek (Messages) 连接。Claude Code 支持独立 CLI 登录、Anthropic Messages 连接和原图输入。新智能体独立保存会话与配置，支持项目对话、续聊和单次工具审批。
 - 按实际发行来源显示可用通道。DeepSeek 独立运行包目前默认预览版，Claude Code 提供稳定版和最新版。按 CLI 版本显示已适配的批准方式。

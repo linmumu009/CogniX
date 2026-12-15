@@ -4,9 +4,9 @@
 
 CogniX 是一个支持 Windows 和 macOS 的桌面对话工作台。每个对话都能选择自己的 CLI 智能体、模型和工作目录，在同一个应用里处理代码、文档和研究任务。
 
-**[下载 Windows x64 安装版](https://github.com/linmumu009/CogniX/releases/download/v0.39.0/CogniX-0.39.0-win-x64-setup.exe)** · [Windows 便携 ZIP](https://github.com/linmumu009/CogniX/releases/download/v0.39.0/CogniX-0.39.0-win-x64.zip) · [0.39.0 发行说明](https://github.com/linmumu009/CogniX/releases/tag/v0.39.0)
+**[下载 Windows x64 安装版](https://github.com/linmumu009/CogniX/releases/download/v0.40.0/CogniX-0.40.0-win-x64-setup.exe)** · [Windows 便携 ZIP](https://github.com/linmumu009/CogniX/releases/download/v0.40.0/CogniX-0.40.0-win-x64.zip) · [0.40.0 发行说明](https://github.com/linmumu009/CogniX/releases/tag/v0.40.0)
 
-**macOS 预览版** · [Apple 芯片 DMG](https://github.com/linmumu009/CogniX/releases/download/v0.39.0/CogniX-0.39.0-macos-arm64.dmg) · [Intel 芯片 DMG](https://github.com/linmumu009/CogniX/releases/download/v0.39.0/CogniX-0.39.0-macos-x64.dmg)
+**macOS 预览版** · [Apple 芯片 DMG](https://github.com/linmumu009/CogniX/releases/download/v0.40.0/CogniX-0.40.0-macos-arm64.dmg) · [Intel 芯片 DMG](https://github.com/linmumu009/CogniX/releases/download/v0.40.0/CogniX-0.40.0-macos-x64.dmg)
 
 ![CogniX 桌面版项目对话界面](docs/preview.png)
 
@@ -29,22 +29,22 @@ macOS 预览版使用临时签名，尚未完成 Apple 公证。首次打开时�
 
 ## 支持的 CLI
 
-Windows 和 macOS 版均按需下载 CLI。0.39.0 提供 Codex、Gemini CLI、Qwen Code、Step Code、Antigravity 和 ZCode。可在「桌面设置 → 智能体管理」点击「下载并安装」。
+Windows 和 macOS 均支持 8 个智能体。打开「桌面设置 → 智能体管理」，选择需要的 CLI，点击「下载并安装」。
 
-**0.40.0 源码新增两个智能体**，上方发布包仍为 0.39.0。
+**0.40.0 新增 DeepSeek Harness 和 Claude Code**，与 Codex、Gemini CLI、Qwen Code、Step Code、Antigravity 和 ZCode 一起按需提供。
 
 - 开源组的 [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) 使用独立的预览版运行包。安装后在「模型设置」添加 DeepSeek (Messages) 连接并选择模型。Mac 需要 macOS 14 或更新版本。
 - 闭源组的 [Claude Code](https://code.claude.com/docs/en/setup) 可选择稳定版或最新版。安装后可在独立 CLI 中登录，也可以添加 Anthropic Messages 连接。
 
 两者的程序和会话由 CogniX 单独管理，支持项目对话、续聊和工具审批。
 
-从 0.37.0 起，可在「桌面设置 → 智能体管理」为每个 CLI 选择「稳定版」或「预览版」，点击「检查官方更新」后按版本号安装。未经 CogniX 兼容性验证的版本会提示风险，仍可自行安装。有上一版本时可以恢复。换包后可继续使用已下载的 CLI，原来只随旧包提供的 CLI 首次使用时需要下载一次。
+每个 CLI 都可以独立更新。在「智能体管理」中选择该 CLI 提供的发行渠道，点击「检查官方更新」后按版本号安装。未经 CogniX 兼容性验证的版本会提示风险，仍可自行安装。有上一版本时可以恢复。换包后可继续使用已下载的 CLI，原来只随旧包提供的 CLI 首次使用时需要下载一次。
 
 CogniX 管理桌面交互、模型连接和运行记录，实际执行由对应的 CLI 完成。可用模型、账号和工具取决于所选 CLI 与连接。[CLI 分发、更新与回退](docs/harness-bundles.md)
 
 Windows 和 macOS 均可在 Qwen Code 一行选择「预览版」安装 1.0 Preview。从 0.37.1 起，OpenAI Chat 和 OpenAI Responses 连接均可直接新建文本对话。续聊已有 0.x 会话、使用千问订阅或发送原始附件时，请切回兼容的 0.x 版本。
 
-CogniX 0.39.0 会按 CLI 和版本分别保存批准方式。切回旧版本时会恢复原设置。智能体管理会列出当前版本支持的功能，具体选项还取决于连接和模型。
+CogniX 会按 CLI 和版本分别保存批准方式。切回旧版本时会恢复原设置。智能体管理会列出当前版本支持的功能，具体选项还取决于连接和模型。
 
 可在输入框上方[核对命令和回答问题](docs/user-guide.md#同时运行任务与处理审批)。选择「允许一次」仅批准当前请求。若智能体提供「允许类似命令」，可展开箭头查看范围。
 

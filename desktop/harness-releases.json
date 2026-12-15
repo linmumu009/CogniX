@@ -101,5 +101,39 @@
       "arm64": "64fbb25bd002d2329ddd542b40b532c8f730d5490a45e9e698d1e007649164da",
       "x64": "3d792cbb758fa8089eacd1ce351f6891b08dfa9acc146f923005ebba6fb2b25a"
     }
+  },
+  "deepseek": {
+    "adapterContract": "windows-x64-v1",
+    "openSource": true,
+    "offlineBundle": false,
+    "version": "0.2.3-alpha.3",
+    "url": "https://files.pythonhosted.org/packages/43/ea/e05ed607d6a5691f316667dc8b146d483beb609b8190bc6b9bfc1182fc5a/deepseek_harness_runtime_bin-0.2.3a3-py3-none-win_amd64.whl",
+    "algorithm": "SHA256",
+    "digest": "34808da45bcb777d6b2110ece225d074f0a0d8312a89e5740306ae4a2cfa9991",
+    "macos": {
+      "adapterContract": "darwin-v1",
+      "version": "0.2.3-alpha.3",
+      "arm64": "1f4832a6552b438e8204c0e4165b8f49531a9b9e4637c75271f6901ed6d41315",
+      "x64": "88a99ed3919e26b8c4109a68d6f57b2e811d5ddd005220ad846a70478e163335",
+      "urls": {
+        "arm64": "https://files.pythonhosted.org/packages/c2/68/bfe3c9333fa66e21ebba827e1abd18607258efc77b589fc6b79b10333982/deepseek_harness_runtime_bin-0.2.3a3-py3-none-macosx_14_0_arm64.whl",
+        "x64": "https://files.pythonhosted.org/packages/43/a7/f585337ab50886c503030dd31f610cf6e57b3605b54e71db53d6f1c05acf/deepseek_harness_runtime_bin-0.2.3a3-py3-none-macosx_14_0_x86_64.whl"
+      }
+    }
+  },
+  "claude": {
+    "adapterContract": "windows-x64-v1",
+    "openSource": false,
+    "offlineBundle": false,
+    "version": "2.1.345",
+    "url": "https://downloads.claude.ai/claude-code-releases/2.1.345/win32-x64/claude.exe",
+    "algorithm": "SHA256",
+    "digest": "80e6fb7edc7adc550fb0845e47e0b260ab1b94bd7a32c12e501966723a0da6e2",
+    "macos": {
+      "adapterContract": "darwin-v1",
+      "version": "2.1.345",
+      "arm64": "5aa4a299fe6fc9d03003c1e98684b2f27ccb9ebf0f29fd0467e98eacd5ab737c",
+      "x64": "5e2e7f0ef52ea7de1d9e5442f23e9a2e5591ce534f29dc4aba4539629c4668f9"
+    }
   }
 }

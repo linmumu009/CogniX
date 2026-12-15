@@ -48,7 +48,7 @@ jobs:
       - name: Build and sign the disk image
         run: npm run package:mac
       - name: Verify the installed application
-        timeout-minutes: 15
+        timeout-minutes: 20
         env:
           COGNIX_QA_RELEASE_TOKEN: ${{ github.token }}
         run: node scripts/verify-macos.cjs dist/*-macos-${{ matrix.arch }}.dmg

@@ -9,7 +9,7 @@ fn parse_harness(mut args: impl Iterator<Item = String>) -> Result<String, Strin
     let id = args.next();
     match (flag.as_deref(), id, args.next()) {
         (Some("--harness"), Some(id), None) if discovery::IDS.contains(&id.as_str()) => Ok(id),
-        _ => Err("Usage: cognix-bridge login --harness <codex|gemini|qwen|stepcode|antigravity|zcode>".into()),
+        _ => Err("Usage: cognix-bridge login --harness <codex|gemini|qwen|stepcode|antigravity|zcode|claude>".into()),
     }
 }
 
@@ -55,7 +55,7 @@ fn ready_channel() -> io::Result<impl Write> {
 }
 
 #[cfg(windows)]
-fn runtime_lease(id: &str) -> Result<Option<std::fs::File>, String> {
+fn runtime_lease(id: &str, exclusive: bool) -> Result<Option<std::fs::File>, String> {
     use std::{env, fs, os::windows::fs::OpenOptionsExt, path::PathBuf};
     let Some(root) = env::var_os("COGNIX_USER_HARNESS_DIR").map(PathBuf::from) else { return Ok(None) };
     if root.as_os_str().is_empty() { return Ok(None); }
@@ -64,7 +64,7 @@ fn runtime_lease(id: &str) -> Result<Option<std::fs::File>, String> {
     // Multiple login windows share this handle; the provisioner opens the
     // very same file with FileShare.None before it touches a runtime.
     fs::OpenOptions::new().read(true).write(true).create(true).truncate(false)
-        .share_mode(0x1 | 0x2) // FILE_SHARE_READ | FILE_SHARE_WRITE
+        .share_mode(if exclusive { 0 } else { 0x1 | 0x2 }) // FILE_SHARE_READ | FILE_SHARE_WRITE
         .open(root.join(format!(".install-{id}.lock")))
         .map(Some).map_err(|e| match e.raw_os_error() {
             Some(32 | 33) => "该 CLI 正在维护，请稍后再打开官方登录。".into(),
@@ -87,10 +87,11 @@ fn runtime_lease(id: &str, exclusive: bool) -> Result<std::fs::File, String> {
 
 // A login in Terminal can outlive Electron. Keep the exclusive lock only
 // while the main process owns the pipe, including during a directory swap.
-#[cfg(unix)]
 pub fn maintenance(args: impl Iterator<Item = String>) -> Result<(), String> {
     let id = parse_harness(args)?;
     let _lease = runtime_lease(&id, true)?;
+    #[cfg(windows)]
+    if _lease.is_none() { return Err("缺少 CLI 安装目录。".into()); }
     println!("ready");
     io::stdout().flush().map_err(|e| e.to_string())?;
     io::copy(&mut io::stdin().lock(), &mut io::sink()).map_err(|e| e.to_string())?;
@@ -121,11 +122,13 @@ fn protect_child(lease: &std::fs::File, child: &std::process::Child) -> io::Resu
 pub fn open(args: impl Iterator<Item = String>) -> Result<(), String> {
     let id = parse_harness(args)?;
     #[cfg(windows)]
-    let lease = runtime_lease(&id)?;
+    let lease = runtime_lease(&id, false)?;
     #[cfg(unix)]
     let _lease = runtime_lease(&id, false)?;
     let program = discovery::resolve(&id)?;
+    if id == "deepseek" { return Err("请在模型设置中添加 DeepSeek API 连接。".into()); }
     let mut cmd = program.interactive_command();
+    if id == "claude" { cmd.args(["auth","login"]); }
     if matches!(id.as_str(), "codex" | "stepcode" | "antigravity" | "zcode") {
         cmd.arg("login");
     }

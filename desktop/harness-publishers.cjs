@@ -12,6 +12,8 @@ const stable = value => typeof value === 'string' && /^(?:0|[1-9]\d{0,8})(?:\.(?
 const packages = {codex:'@openai/codex',gemini:'@google/gemini-cli',qwen:'@qwen-code/qwen-code'};
 const repos = {stepcode:'stepfun-ai/Step-Code',codex:'openai/codex',gemini:'google-gemini/gemini-cli',qwen:'QwenLM/qwen-code',
   antigravity:'google-antigravity/antigravity-cli',zcode:'zai-org/ZCode'};
+const anthropic = 'https://downloads.claude.ai/claude-code-releases/';
+const runtimeIndex = 'https://pypi.org/pypi/deepseek-harness-runtime-bin/json';
 const step = 'https://static-openapi.stepfun.com/stepcode/';
 const npm = (id,version) => 'https://registry.npmjs.org/'+packages[id]+'/'+version;
 const github = (id,route) => 'https://api.github.com/repos/'+repos[id]+'/releases/'+route;
@@ -38,7 +40,9 @@ async function readJson(url) {
       if (size > 4*1024*1024) {await reader.cancel(); throw new Error('发行记录过大。');}
       chunks.push(value);
     }
-    return JSON.parse(Buffer.concat(chunks).toString('utf8'));
+    const text=Buffer.concat(chunks).toString('utf8');
+    if (url===anthropic+'stable' || url===anthropic+'latest') return text.trim();
+    return JSON.parse(text);
   } finally {reader.releaseLock();}
 }
 
@@ -49,8 +53,45 @@ const tagFor = (id,v) => (id==='antigravity'?'':'v')+v;
 const isNativeQwen = v => v.startsWith('1.');
 const releasesPage = id => 'https://github.com/'+repos[id]+'/releases';
 
+// The standalone dsh runtime includes its own Node and native helpers.
+// PyPI names prereleases differently from the version printed by dsh.
+function wheelName(version,target) {
+  const platform={'windows-x64':'win_amd64','darwin-arm64':'macosx_14_0_arm64','darwin-x64':'macosx_14_0_x86_64'}[target];
+  if (!platform || !valid(version)) throw invalid();
+  const pep=version.replace(/-(alpha|beta|rc)\.(\d+)$/,(_,type,num)=>({alpha:'a',beta:'b',rc:'rc'}[type])+num);
+  return 'deepseek_harness_runtime_bin-'+pep+'-py3-none-'+platform+'.whl';
+}
+
+function wheelUrl(version,target,url) {
+  if (typeof url!=='string' || !/^https:\/\/files\.pythonhosted\.org\/packages\/[a-f0-9]{2}\/[a-f0-9]{2}\/[a-f0-9]{60}\//.test(url) ||
+      url.split('/').slice(7).join('/')!==wheelName(version,target)) throw invalid();
+  return url;
+}
+
+async function deepseekAsset(read,target,channel) {
+  const doc=await read(runtimeIndex);
+  if (doc?.info?.name!=='deepseek-harness-runtime-bin' || !doc.releases) throw invalid();
+  const matches=[];
+  for (const [key,files] of Object.entries(doc.releases)) {
+    const version=key.replace(/(a|b|rc)(\d+)$/,(_,type,n)=>'-'+({a:'alpha',b:'beta',rc:'rc'}[type])+'.'+n);
+    if (!(channel==='stable'?stable:preview)(version) || !Array.isArray(files)) continue;
+    const candidates=files.filter(file=>file.filename===wheelName(version,target) && file.yanked===false);
+    if (!candidates.length) continue;
+    if (candidates.length!==1) throw invalid();
+    const [file]=candidates;
+    if (!/^[0-9a-f]{64}$/.test(file.digests?.sha256) || file.packagetype!=='bdist_wheel') throw invalid();
+    matches.push({version,releaseVersion:version,url:wheelUrl(version,target,file.url),algorithm:'SHA256',digest:file.digests.sha256,channel});
+  }
+  return matches.sort((a,b)=>compareVersion(a.version,b.version)).at(-1);
+}
+
 async function inspectLatest(id,get,target,channel) {
   const testing=channel==='preview';
+  if (id==='claude') {
+    const version=await get(anthropic+(testing?'latest':'stable'));
+    if (!stable(version)) throw invalid();
+    return version;
+  }
   if (testing && id==='qwen') {
     // The native 1.x builds are tagged separately and can be buried under
     // hundreds of desktop, SDK and nightly releases. npm preview is still 0.x.
@@ -90,6 +131,8 @@ async function inspectLatest(id,get,target,channel) {
 function assetUrl(id,v,target=host) {
   if (!['windows-x64','darwin-arm64','darwin-x64'].includes(target)) throw invalid();
   const mac=target.startsWith('darwin-'), arch=target.split('-')[1];
+  if (id==='claude') return anthropic+v+'/'+(mac?target+'/claude':'win32-x64/claude.exe');
+  if (id==='deepseek') return wheelUrl(v,target,mac?pins.deepseek.macos.urls[arch]:pins.deepseek.url);
   if (id === 'codex') return 'https://registry.npmjs.org/@openai/codex/-/codex-'+v+'-'+(mac ? target : 'win32-x64')+'.tgz';
   if (id === 'stepcode') return step+v+'/step-'+v+'-'+target+(mac ? '.tar.gz' : '.zip');
   const name = {gemini:'gemini-cli-bundle.zip',qwen:isNativeQwen(v) ? 'qwen-'+target+(mac?'.tar.gz':'.zip') : mac ? 'qwen-code-'+target+'.tar.gz' : 'qwen-code-win-x64.zip',
@@ -101,10 +144,10 @@ function assetUrl(id,v,target=host) {
 // Neither the renderer nor the remote catalog supplies executable paths,
 // commands, extractors or trusted hosts. Compare both parties' exact digest.
 function candidate(id,row,target) {
-  if (!row || !stable(row.version)) throw invalid();
+  if (!row || !(id==='deepseek'?valid:stable)(row.version)) throw invalid();
   const version = row.version, releaseVersion = id === 'zcode' ? row.releaseVersion : version;
-  if (!stable(releaseVersion)) throw invalid();
-  const url = assetUrl(id,releaseVersion,target), algorithm = id === 'codex' ? 'SHA512' : 'SHA256';
+  if (!(id==='deepseek'?valid:stable)(releaseVersion)) throw invalid();
+  const url = id==='deepseek'?wheelUrl(version,target,row.url):assetUrl(id,releaseVersion,target), algorithm = id === 'codex' ? 'SHA512' : 'SHA256';
   if (row.url !== url || row.algorithm !== algorithm || typeof row.digest !== 'string' ||
     !(algorithm === 'SHA512' ? /^[0-9a-f]{128}$/ : /^[0-9a-f]{64}$/).test(row.digest)) throw invalid();
   return {version,releaseVersion,url,algorithm,digest:row.digest};
@@ -114,7 +157,7 @@ function platformRow(id,row,target) {
   if (target === 'windows-x64') return row;
   const mac = row?.macos;
   if (mac?.adapterContract !== 'darwin-v1') return;
-  return {...mac,url:assetUrl(id,mac.releaseVersion || mac.version,target),
+  return {...mac,url:id==='deepseek'?mac.urls?.[target.split('-')[1]]:assetUrl(id,mac.releaseVersion || mac.version,target),
     algorithm:id==='codex'?'SHA512':'SHA256',digest:mac[target.split('-')[1]]};
 }
 
@@ -131,7 +174,12 @@ function pinnedAsset(id,initial=false,target=host) {
 async function publisherAsset(id,releaseVersion,get,target,channel) {
   const url=assetUrl(id,releaseVersion,target);
   let version=releaseVersion, algorithm='SHA256', digest;
-  if (id==='codex') {
+  if (id==='claude') {
+    const manifest=await get(anthropic+version+'/manifest.json');
+    const row=manifest?.platforms?.[target==='windows-x64'?'win32-x64':target];
+    if (manifest?.version!==version || row?.binary!==url.split('/').at(-1)) throw invalid();
+    digest=row.checksum;
+  } else if (id==='codex') {
     const spec=version+'-'+(target==='windows-x64'?'win32-x64':target);
     const doc=await get(npm(id,spec));
     if (doc?.name!==packages.codex || doc.version!==spec || doc.dist?.tarball!==url ||
@@ -173,10 +221,13 @@ async function officialRelease(id,current,get=readJson,target=host,channel='stab
     if (!seen.has(url)) seen.set(url,Promise.resolve().then(()=>get(url)));
     return seen.get(url);
   };
-  const source=channel==='preview' && id!=='codex'?releasesPage(id):sourcePage(id);
-  const releaseVersion=await inspectLatest(id,read,target,channel);
+  const source=id==='claude'?'https://code.claude.com/docs/en/setup':
+    id==='deepseek'?'https://pypi.org/project/deepseek-harness-runtime-bin/':
+    channel==='preview' && id!=='codex'?releasesPage(id):sourcePage(id);
+  const wheel=id==='deepseek'?await deepseekAsset(read,target,channel):undefined;
+  const releaseVersion=id==='deepseek'?wheel?.version:await inspectLatest(id,read,target,channel);
   if (!releaseVersion) return {info:{id,channel,state:'unavailable',latestVersion:'',releaseVersion:'',targetVersion:'',source}};
-  const asset=await publisherAsset(id,releaseVersion,read,target,channel);
+  const asset=wheel || await publisherAsset(id,releaseVersion,read,target,channel);
   const latestVersion=asset.version;
   let verified=false;
   const matches=pin=>pin.version===latestVersion && pin.releaseVersion===releaseVersion;

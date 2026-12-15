@@ -11,8 +11,8 @@ use std::{
 #[cfg(windows)]
 use std::os::windows::process::CommandExt;
 
-pub const IDS: [&str; 6] = ["codex", "gemini", "stepcode", "qwen", "antigravity", "zcode"];
-fn private_runtime(id: &str) -> bool { matches!(id, "antigravity" | "zcode") }
+pub const IDS: [&str; 8] = ["codex", "gemini", "stepcode", "qwen", "antigravity", "zcode", "deepseek", "claude"];
+fn private_runtime(id: &str) -> bool { matches!(id, "antigravity" | "zcode" | "deepseek" | "claude") }
 
 struct PrivateProfile {
     id: String,
@@ -39,6 +39,12 @@ impl Program {
         if let Some(profile) = &self.profile {
             for (name, _) in env::vars_os() {
                 let upper = name.to_string_lossy().to_ascii_uppercase();
+                if matches!(profile.id.as_str(), "deepseek" | "claude") &&
+                    (["DSH_", "DEEPSEEK_", "CLAUDE_", "ANTHROPIC_", "COGNIX_PROVIDER_", "COGNIX_MODEL_",
+                      "OPENAI_", "AWS_", "AZURE_", "BUN_"].iter().any(|p| upper.starts_with(p)) ||
+                     matches!(upper.as_str(), "CLAUDECODE" | "DISABLE_AUTOUPDATER")) {
+                    cmd.env_remove(&name);
+                }
                 if ["ZCODE_", "AGY_", "ANTIGRAVITY_", "GEMINI_", "GOOGLE_"].iter().any(|prefix| upper.starts_with(prefix)) ||
                     matches!(upper.as_str(), "HOMEDRIVE" | "HOMEPATH" | "GEMINI_HOME" | "NODE_OPTIONS" | "NODE_PATH") {
                     cmd.env_remove(name);
@@ -47,7 +53,12 @@ impl Program {
             for key in ["HOME", "USERPROFILE", "APPDATA", "LOCALAPPDATA", "XDG_CONFIG_HOME", "XDG_DATA_HOME", "XDG_CACHE_HOME", "XDG_STATE_HOME"] {
                 cmd.env(key, &profile.home);
             }
-            if profile.id == "antigravity" {
+            if profile.id == "claude" {
+                cmd.env("CLAUDE_CONFIG_DIR", &profile.home).env("DISABLE_AUTOUPDATER","1")
+                    .env("CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC","1");
+            } else if profile.id == "deepseek" {
+                cmd.env("DSH_HOME", &profile.home).env("DSH_TELEMETRY_MODE","DISABLED");
+            } else if profile.id == "antigravity" {
                 cmd.env("AGY_CLI_FORCE_FILE_TOKEN_STORAGE", "1").env("AGY_CLI_DISABLE_AUTO_UPDATE", "true");
             } else if profile.id == "qwen-native" {
                 cmd.env("QWEN_HOME", &profile.home).env_remove("QWEN_CONFIG_DIR");
@@ -120,11 +131,16 @@ fn library_entry(
             bin:bin.to_owned(), prefix:vec![script.to_string_lossy().into_owned()], source, manifest, profile:None,
         });
     }
-    if id == "antigravity" && manifest.is_none() { return None; }
+    if private_runtime(id) && manifest.is_none() { return None; }
+    if id == "deepseek" {
+        let platform = if cfg!(windows) { "win-x64" } else if cfg!(target_arch="aarch64") { "macos-arm64" } else { "macos-x64" };
+        native = entry.join("deepseek_harness_runtime/runtime")
+            .join(filename(&format!("deepseek-harness-sdk-runtime-{platform}")));
+    }
     if is_executable(&native) {
         return Some(Program {bin:native, prefix:Vec::new(), source, manifest, profile:None});
     }
-    if matches!(id, "stepcode" | "antigravity") {
+    if id == "stepcode" || private_runtime(id) {
         return None;
     }
     // Per-ID installs publish the whole directory atomically. Distribution
@@ -229,6 +245,16 @@ fn native_qwen_entry(program: &Program) -> bool {
     program.bin.parent().is_some_and(|dir| dir.join(".cognix-native-qwen").is_file())
 }
 
+// Provider homes are selected by the desktop, never read from CLI discovery or login.
+pub fn turn_program(id: &str, directory: Option<PathBuf>) -> Result<Program, String> {
+    let mut program = resolve(id)?;
+    if let Some(directory) = directory {
+        if !directory.is_absolute() || !directory.is_dir() { return Err("无效的模型连接目录。".into()); }
+        program.profile.as_mut().ok_or("需要独立的 CLI 档案。")?.home = directory;
+    }
+    Ok(program)
+}
+
 pub fn native_qwen(custom_config: bool) -> Result<Program, String> {
     let program = managed_program("qwen").ok_or("未安装 CogniX 管理的 Qwen Code。")?;
     if !native_qwen_entry(&program) { return Err("请重新检测 Qwen Code 版本。".into()); }
@@ -239,7 +265,7 @@ pub fn resolve(id: &str) -> Result<Program, String> {
     let name = match id {
         "stepcode" => "step",
         "antigravity" => "agy",
-        "codex" | "qwen" | "gemini" | "zcode" => id,
+        "codex" | "qwen" | "gemini" | "zcode" | "claude" | "deepseek" => id,
         _ => return Err("未知的 CLI".into()),
     };
     if let Some(program) = managed_program(id) {
@@ -342,6 +368,8 @@ pub fn readiness(id: &str, program: &Program) -> Result<(), String> {
     let (commands, message): (&[&str], _) = match id {
         "gemini" => (&["stream-json", "--resume"], "已安装的 Gemini CLI 不支持流式输出或恢复会话，请升级后刷新。"),
         "antigravity" => (&["acp"], "请指定支持 ACP 的官方 Antigravity CLI（agy）。"),
+        "claude" => (&["stream-json", "--resume", "--permission-prompts"], "当前 Claude Code 不支持交互批准或续聊。"),
+        "deepseek" => (&["--profile", "--patch"], "当前 DeepSeek Harness 不支持独立配置。"),
         "zcode" => (&["app-server"], "请指定支持 app-server 的官方 ZCode Agent CLI。"),
         _ => return Ok(()),
     };

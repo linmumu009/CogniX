@@ -1,7 +1,7 @@
 'use strict';
 
 const {cliCapabilities} = require('../build/shared/model-capabilities.js');
-const verifiedVersions = {codex:'0.117.0',gemini:'0.71.1',qwen:'0.28.6',stepcode:'0.1.8',zcode:'0.18.0',antigravity:'1.5.28'};
+const verifiedVersions = {deepseek:'0.2.3-alpha.3',claude:'2.1.345',codex:'0.117.0',gemini:'0.71.1',qwen:'0.28.6',stepcode:'0.1.8',zcode:'0.18.0',antigravity:'1.5.28'};
 
 const codexModes = ['ask','guardian','codex-full-access','codex-custom'];
 const qwenLegacy = {text:['ask','default','auto-edit','auto','plan'],media:['ask','default','auto-edit','auto','plan'],temporary:['plan']};
@@ -13,6 +13,8 @@ const modes = {
   gemini:{text:['ask','default','auto_edit'],media:['ask','default','auto_edit']},
   // Static validation accepts the union. The version check below restricts each launch.
   qwen:{...qwenLegacy,text:[...qwenPreview.text,'default']},
+  deepseek:{text:['ask']},
+  claude:{text:['ask','auto-edit','plan'],media:['ask','auto-edit','plan']},
   zcode:{text:['ask','auto-edit','plan']},
   antigravity:{text:['ask','auto-edit','auto','plan'],media:['ask','auto-edit','auto','plan']},
   stepcode:{text:['confirm','step-auto'],media:['confirm','step-auto'],temporary:['confirm']},

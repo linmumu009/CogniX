@@ -273,7 +273,7 @@ function editModel(startPage = 'overview',initialListState = {}) {
           fragment.append(section);
         }
         const connections = compatibleConnections(chat.harness);
-        if (!provider(chat.harness).managedOnly && !matching && !chatRouteIssue(chat) && !connections.some(row => enabledModels(row).length)) fragment.append(element('p','picker-empty',uiText(
+        if ((!provider(chat.harness).managedOnly || ['claude','deepseek'].includes(chat.harness)) && !matching && !chatRouteIssue(chat) && !connections.some(row => enabledModels(row).length)) fragment.append(element('p','picker-empty',uiText(
           '当前智能体没有已配置的供应商模型。可在模型设置中添加。','No provider models are configured for this harness. Add one in Model settings.')));
         for (const row of connections) {
           const duplicateName = row.name && connections.some(other => other.id !== row.id && other.name === row.name);
@@ -282,7 +282,7 @@ function editModel(startPage = 'overview',initialListState = {}) {
         const cliModels = new Set(native?.visibleModels || []);
         if (!chat.providerId && chat.model && !Object.hasOwn(native?.models || {},chat.model)) cliModels.add(chat.model);
         const defaultLabel = uiText('沿用 CLI 默认模型','Use CLI default model');
-        group(provider(chat.harness).name+' · CLI','','',[
+        if (chat.harness!=='deepseek') group(provider(chat.harness).name+' · CLI','','',[
           {id:'',name:native?.model ? defaultLabel+' · '+native.model : defaultLabel},
           ...Array.from(cliModels,id => ({id})),
         ],uiText('手动输入 CLI 模型 ID…','Enter CLI model ID…'));

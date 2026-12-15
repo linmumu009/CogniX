@@ -29,7 +29,14 @@ The macOS preview is ad-hoc signed and has yet to be notarized by Apple. You may
 
 ## Supported CLIs
 
-On Windows and macOS, download only the CLIs you need. Choose Codex, Gemini CLI, Qwen Code, Step Code, Antigravity, or ZCode and select **Download and install**.
+On Windows and macOS, download only the CLIs you need. In 0.39.0, open **Desktop settings → Agent management**, choose Codex, Gemini CLI, Qwen Code, Step Code, Antigravity, or ZCode and select **Download and install**.
+
+**The 0.40.0 source adds two agents.** The downloads above still point to 0.39.0.
+
+- **Open source** · [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) uses the standalone preview runtime. Add a DeepSeek (Messages) connection in Model settings and select a model. Macs require macOS 14 or later.
+- **Proprietary** · [Claude Code](https://code.claude.com/docs/en/setup) offers Stable and Latest. Sign in through the managed CLI or add an Anthropic Messages connection.
+
+CogniX keeps both installations and their sessions separate from your existing CLIs. Both support project chats, session resume, and tool approval prompts.
 
 Starting with 0.37.0, open **Desktop settings → Agent management**, choose **Stable** or **Preview** for each CLI, then select **Check official releases**. You can install an untested release after reading the compatibility warning and restore the previous version when available. Downloaded CLIs persist across desktop upgrades. If you used a CLI that came only with the old app, download it once when you first need it.
 

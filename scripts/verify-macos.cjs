@@ -96,13 +96,14 @@ async function verify(file) {
     await installHarness(paths,'codex','rollback');
     assert.equal((await managed())[0].version,'0.117.0');
     console.log('Codex upgrade and rollback passed.');
-    for (const id of ['gemini','qwen','stepcode','antigravity','zcode']) {
+    for (const id of ['gemini','qwen','stepcode','antigravity','zcode','deepseek','claude']) {
       await installHarness(paths,id);
       const harness = (await listHarnesses(paths,true)).find(item=>item.id===id);
       assert.equal(harness.available,true,JSON.stringify(harness));
       assert.equal(harness.source,'已安装到 CogniX');
       console.log('Verified',id,harness.version);
     }
+    await require('./verify-managed-agents.cjs').verifyManagedAgents(paths,launchTurn,base);
     const provider = {id:'macos-fixture',revision:'v1',protocol:'openai-responses',baseUrl:gateway.baseUrl,apiKey:gateway.apiKey};
     let sessionId;
     for (const prompt of ['Start the macOS fixture.','Continue the macOS fixture.']) {

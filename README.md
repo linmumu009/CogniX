@@ -29,7 +29,14 @@ macOS 预览版使用临时签名，尚未完成 Apple 公证。首次打开时�
 
 ## 支持的 CLI
 
-Windows 和 macOS 版均按需下载 CLI。选择 Codex、Gemini CLI、Qwen Code、Step Code、Antigravity 或 ZCode，点击「下载并安装」即可。
+Windows 和 macOS 版均按需下载 CLI。0.39.0 提供 Codex、Gemini CLI、Qwen Code、Step Code、Antigravity 和 ZCode。可在「桌面设置 → 智能体管理」点击「下载并安装」。
+
+**0.40.0 源码新增两个智能体**，上方发布包仍为 0.39.0。
+
+- 开源组的 [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) 使用独立的预览版运行包。安装后在「模型设置」添加 DeepSeek (Messages) 连接并选择模型。Mac 需要 macOS 14 或更新版本。
+- 闭源组的 [Claude Code](https://code.claude.com/docs/en/setup) 可选择稳定版或最新版。安装后可在独立 CLI 中登录，也可以添加 Anthropic Messages 连接。
+
+两者的程序和会话由 CogniX 单独管理，支持项目对话、续聊和工具审批。
 
 从 0.37.0 起，可在「桌面设置 → 智能体管理」为每个 CLI 选择「稳定版」或「预览版」，点击「检查官方更新」后按版本号安装。未经 CogniX 兼容性验证的版本会提示风险，仍可自行安装。有上一版本时可以恢复。换包后可继续使用已下载的 CLI，原来只随旧包提供的 CLI 首次使用时需要下载一次。
 

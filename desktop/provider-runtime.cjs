@@ -65,7 +65,8 @@ function providerProfile(paths,harness,model,provider) {
   const {baseUrl} = providerEndpoints(provider.baseUrl,provider.protocol,model);
   const fingerprint = crypto.createHash('sha256').update(JSON.stringify(
     [harness,provider.id,provider.revision,provider.protocol,baseUrl,model])).digest('hex');
-  const directory = path.join(paths.providerDirectory,fingerprint);
+  // The Windows dsh binary unpacks Koffi under a long pkg cache suffix.
+  const directory = path.join(paths.providerDirectory,harness==='deepseek'?'ds-'+fingerprint.slice(0,32):fingerprint);
   const homes = {codex:{CODEX_HOME:directory},qwen:{QWEN_HOME:directory},gemini:{GEMINI_CLI_HOME:directory},
     stepcode:{STEP_CODING_AGENT_DIR:path.join(directory,'agent'),STEP_CODING_AGENT_SESSION_DIR:path.join(directory,'sessions')}};
   return {directory,baseUrl,home:homes[harness]};
@@ -92,7 +93,27 @@ function providerEnvironment(paths, harness, model, provider, effort) {
   delete env.GEMINI_CLI_CUSTOM_HEADERS;
   const secret = provider.apiKey || 'local-no-key';
   env.COGNIX_MODEL_API_KEY = secret;
-  if (harness === 'codex') {
+  if (harness === 'claude' || harness === 'deepseek') {
+    env.COGNIX_PROVIDER_PROFILE = directory;
+    env.COGNIX_PROVIDER_BASE_URL = baseUrl.replace(/\/v1$/, '');
+    if (harness === 'deepseek') {
+      // dsh reads credentials and the workspace from this turn's environment.
+      // Only inert model IDs enter the per-connection YAML overlay.
+      writeProfileText(path.join(directory,'cognix.yml'),[
+        '- id: sandbox-policy',
+        '  config:',
+        '    mode: workspace-write',
+        '    workspaceRoot: !!js process.env.DSH_COGNIX_WORKSPACE',
+        '- id: llm-deepseek',
+        '  config: '+JSON.stringify({models:[{id:model}]}),
+        '- id: acp',
+        '  config: '+JSON.stringify({provider:'deepseek-official',model}),
+        '- id: session-title-llm',
+        '  disabled: true',
+        '',
+      ].join('\n'));
+    }
+  } else if (harness === 'codex') {
     env.COGNIX_PROVIDER_BASE_URL = baseUrl;
   } else if (harness === 'stepcode') {
     // Step 0.1.8 opens the provider catalog in the parent of its agent dir.

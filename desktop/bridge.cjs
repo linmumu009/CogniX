@@ -71,9 +71,10 @@ async function installHarness(paths, id, action = 'install', selection) {
     throw new Error('应用内安装支持 Windows x64 和 macOS Apple 芯片或 Intel 版。');
   return updates.maintain(id,action,async report => {
     const {installer,env} = paths;
-    if (!mac && !fs.existsSync(installer)) throw new Error('未找到组件安装器，请重新安装 CogniX。');
+    const nativeDownload=mac || id==='deepseek' || id==='claude';
+    if (!nativeDownload && !fs.existsSync(installer)) throw new Error('未找到组件安装器，请重新安装 CogniX。');
     let externalFallback = null, unconfirmedFallback = false, onlineAsset;
-    if ((mac || action === 'official-update' || action === 'recommended') && !paths.executable) throw new Error('缺少本机 CLI 版本检测程序。');
+    if ((nativeDownload || action === 'official-update' || action === 'recommended') && !paths.executable) throw new Error('缺少本机 CLI 版本检测程序。');
     if (paths.executable) {
       const current = (await listHarnesses(paths,true)).find(item => item.id === id);
       if (action === 'official-update') {
@@ -84,7 +85,7 @@ async function installHarness(paths, id, action = 'install', selection) {
       } else if (action==='recommended') {
         if (current.update.state!=='newer' || !current.cognixInstalled || current.source==='随应用安装')
           throw new Error('本机 CLI 已变化，请重新检查。');
-        onlineAsset={...pinnedAsset(id),channel:'stable',expectedActive:current.version};
+        onlineAsset={...pinnedAsset(id),channel:updates.catalogVersion(id).includes('-')?'preview':'stable',expectedActive:current.version};
       } else if (action==='install' && current.update.state==='missing' && updates.releases[id].initial) {
         onlineAsset = pinnedAsset(id,true);
       } else if (current.update.state === 'newer' && action !== 'rollback')
@@ -102,9 +103,9 @@ async function installHarness(paths, id, action = 'install', selection) {
           throw new Error('原 CLI 的来源、安装位置或版本已变化，或未能启动。已保留现用版本。');
       }
     }
-    if (mac) {
-      const {provisionMac} = require('./harness-macos.cjs');
-      return provisionMac(paths,id,action,onlineAsset || pinnedAsset(id),externalFallback || unconfirmedFallback,report);
+    if (nativeDownload) {
+      const {provisionRuntime} = require('./harness-macos.cjs');
+      return provisionRuntime(paths,id,action,onlineAsset || pinnedAsset(id),externalFallback || unconfirmedFallback,report);
     }
     const powershell = path.join(process.env.SystemRoot || 'C:\\Windows','System32','WindowsPowerShell','v1.0','powershell.exe');
     const args = ['-NoLogo','-NoProfile','-NonInteractive','-ExecutionPolicy','Bypass','-File',installer,

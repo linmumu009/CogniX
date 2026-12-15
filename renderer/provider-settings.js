@@ -40,6 +40,8 @@ function chatRouteIssue(chat, connection = chatConnection(chat.providerId)) {
     return issue('install','使用 {agent} 前，请先下载对应的 CLI。','Download the CLI to use {agent}.');
   if (availability.get(chat.harness)?.available === false)
     return issue('harness','{agent} CLI 不可用。','{agent} CLI is unavailable.');
+  if (!chat.providerId && chat.harness==='deepseek')
+    return issue('model','请为 DeepSeek Harness 选择 DeepSeek (Messages) 连接和模型。','Choose a DeepSeek (Messages) connection and model for DeepSeek Harness.');
   if (!chat.providerId) return;
   if (CognixModelCapabilities.cliCapabilities(chat.harness,availability.get(chat.harness)?.version).qwenV1 &&
       (chat.providerId === 'qwen:subscription' || connection && !['openai-chat','openai-responses'].includes(connection.protocol)))
@@ -206,7 +208,9 @@ function providerField(text, control) {
 function connectionPicker(harness, initialId, initialModel, onChange, expectedRevision, {temporary=false} = {}) {
   const container = element('div','connection-picker');
   const source = element('select','modal-input');
-  source.append(optionFor('',uiText('沿用 CLI 配置')));
+  const placeholder=optionFor('',harness==='deepseek' ? uiText('选择 Messages 连接','Choose a Messages connection') : uiText('沿用 CLI 配置'));
+  placeholder.disabled=harness==='deepseek';
+  source.append(placeholder);
   const available = compatibleConnections(harness).filter(row => !temporary || row.kind !== 'qwen-subscription');
   for (const item of available) source.append(optionFor(item.id,item.name || item.id));
   const initialMissing = initialId && !available.some(item => item.id === initialId);

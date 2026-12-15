@@ -13,6 +13,7 @@ const protocols = [
 ];
 const providerTemplates = [
   {id:'openai', name:'OpenAI', baseUrl:'https://api.openai.com/v1', protocol:'openai-responses'},
+  {id:'deepseek-messages', name:'DeepSeek (Messages)', baseUrl:'https://api.deepseek.com/anthropic/v1', protocol:'anthropic-messages'},
   {id:'deepseek', name:'DeepSeek', baseUrl:'https://api.deepseek.com/v1', protocol:'openai-chat'},
   {id:'dashscope', name:'阿里云百炼（中国内地）', baseUrl:'https://dashscope.aliyuncs.com/compatible-mode/v1', protocol:'openai-chat'},
   {id:'anthropic', name:'Anthropic', baseUrl:'https://api.anthropic.com/v1', protocol:'anthropic-messages'},

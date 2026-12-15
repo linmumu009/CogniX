@@ -114,7 +114,7 @@ async function describeUpdate(item, env) {
   const state = !item.available ? (item.source ? 'incompatible' : 'missing') : cmp === null ? 'unknown' :
     cmp < 0 ? 'update' : cmp > 0 ? 'newer' : 'current';
   let releaseVersion;
-  let channel = item.version?.includes('-') ? 'preview' : 'stable';
+  let channel = (item.version || targetVersion)?.includes('-') ? 'preview' : 'stable';
   let canRollback = false, previousVersion = '', external = null, unconfirmedExternal = false;
   if (item.source === '上一个受管版本') { canRollback = true; previousVersion = item.version; }
   if (env?.COGNIX_USER_HARNESS_DIR && ['已安装到 CogniX','重装前的受管版本'].includes(item.source)) {

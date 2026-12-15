@@ -292,7 +292,7 @@ window.CognixApproval = (() => {
     if (harness === 'qwen' && !media && installed.approval?.modes.text?.includes('qwen-full-access')) return 'ask';
     if (harness === 'gemini' || harness === 'qwen') return media ? 'media' : 'cli';
     if (!installed.approval?.modes[media ? 'media' : 'text']?.length) return 'fallback';
-    if (harness === 'codex' || harness === 'antigravity' || harness === 'zcode') return 'ask';
+    if (['codex','antigravity','zcode','claude','deepseek'].includes(harness)) return 'ask';
     return harness === 'stepcode' ? 'extension' : 'unknown';
   }
 
@@ -359,7 +359,7 @@ window.CognixApproval = (() => {
             },
           });
         };
-        const askByDefault = choices.includes('ask') && (harness === 'codex' || choices.includes('qwen-full-access') ||
+        const askByDefault = choices.includes('ask') && (['codex','deepseek','claude'].includes(harness) || choices.includes('qwen-full-access') ||
           harness === 'qwen' && availability.get(harness)?.version?.startsWith('1.'));
         if (!askByDefault) addChoice(defaultMode ? 'channel' : '',undefined,!mode);
         if (mode === 'default' && choices.includes('qwen-full-access') && !choices.includes(mode)) addChoice('',mode,true);

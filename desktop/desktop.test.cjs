@@ -41,7 +41,7 @@ test('text attachment validation uses combined UTF-8 byte length and strips loca
 
 test('unavailable native binary reports the bundled and local harnesses', async () => {
   const list = await listHarnesses({});
-  assert.deepEqual(list.map(e => e.id), ['codex','gemini','qwen','stepcode','antigravity','zcode']);
+  assert.deepEqual(list.map(e => e.id), ['codex','gemini','qwen','stepcode','antigravity','zcode','deepseek','claude']);
   assert.ok(list.every(e => !e.available && e.detail));
   assert.ok(list.every(e => e.cognixInstalled === false && typeof e.openSource === 'boolean'));
   assert.ok(list.every(e => e.update.state === 'missing'));

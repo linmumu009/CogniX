@@ -2,7 +2,7 @@
 declare const module: {exports: typeof CognixModelCapabilities} | undefined;
 
 namespace CognixModelCapabilities {
-  export const harnessIds = ['codex','gemini','qwen','stepcode','antigravity','zcode'] as const;
+  export const harnessIds = ['codex','gemini','qwen','stepcode','antigravity','zcode','deepseek','claude'] as const;
   export function modelIdPattern(harness?: string): string {
     const id = '[a-zA-Z0-9][a-zA-Z0-9_.\\/:@+\\-]{0,255}';
     return harness === 'zcode' ? id+'(?:\\$[a-zA-Z0-9][a-zA-Z0-9_\\-]*)?' : id;
@@ -67,6 +67,7 @@ namespace CognixModelCapabilities {
   // Protocol compatibility is independent of the installer channel and of
   // the release catalog (which certifies chat/resume, not every feature).
   const integrations = {
+    deepseek:['0.2.3-alpha.3'], claude:['2.1.345'],
     codex:['0.117.0','0.173.0','0.177.4','0.178.0-alpha.5'],
     gemini:['0.71.1','0.73.0','0.74.0-preview.0'],
     qwen:['0.28.6','0.30.0','1.0.0-preview.2'],
@@ -80,6 +81,7 @@ namespace CognixModelCapabilities {
     // Do not extrapolate automatic approval, full access or reasoning flags.
     const match = /^(\d+)\.(\d+)\.\d+(?:[-+][\w.+-]+)?$/.exec(version);
     const negotiable = !!match && (
+      harness === 'deepseek' || harness === 'claude' ||
       match[1] === '0' && (harness === 'codex' && +match[2] >= 173 ||
         harness === 'gemini' && +match[2] >= 71 || harness === 'qwen' && +match[2] >= 28) ||
       match[1] === '1' && (harness === 'antigravity' || qwenV1));
@@ -87,8 +89,8 @@ namespace CognixModelCapabilities {
       known, qwenV1, approval:known ? 'configured' : negotiable ? 'ask' : 'cli',
       reasoning:known && ['codex','gemini','stepcode','qwen'].includes(harness),
       questions:known && ['codex','stepcode','zcode'].includes(harness),
-      media:harness !== 'zcode' && !qwenV1,
-      temporary:!qwenV1 && !['antigravity','zcode'].includes(harness),
+      media:!['zcode','deepseek'].includes(harness) && !qwenV1,
+      temporary:!qwenV1 && !['antigravity','zcode','deepseek','claude'].includes(harness),
       goals:harness === 'qwen' && version === '0.28.6',
     } as const;
   }
@@ -104,6 +106,8 @@ namespace CognixModelCapabilities {
     gemini: Object.freeze(['gemini']),
     qwen: Object.freeze(['openai-chat','openai-responses','anthropic-messages','gemini']),
     stepcode: Object.freeze(['openai-chat','openai-responses','anthropic-messages']),
+    deepseek: Object.freeze(['anthropic-messages']),
+    claude: Object.freeze(['anthropic-messages']),
   });
 
   export function supportsProtocol(harness: string, protocol?: string) {

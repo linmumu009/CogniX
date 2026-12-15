@@ -21,6 +21,9 @@ function launchAcpMediaTurn(paths, request, cwd, emit, attachments, killTree, ad
   let sessionId = request.sessionId, phase = 'init', receivedText = false, terminal, diagnostic = '';
   let handshakeTimer, shutdownTimer, forcedShutdown = false, context;
   const approvals = new Map();
+  // Some ACP agents send only a toolCallId with the permission request.
+  // Only retain arguments from live calls on this session and turn.
+  const calls = new Map();
   let configure, lastDecision;
   function send(fields) {
     if (!child.stdin.destroyed && child.stdin.writable) child.stdin.write(JSON.stringify({jsonrpc:'2.0', ...fields}) + '\n');
@@ -58,8 +61,10 @@ function launchAcpMediaTurn(paths, request, cwd, emit, attachments, killTree, ad
             if (option) choices.set(decision,option.optionId);
           }
         }
+        const call = {...calls.get(params?.toolCall?.toolCallId),...params?.toolCall};
+        if (adapter.requireApprovalInput && (!call.rawInput || JSON.stringify(call.rawInput).length>4000)) choices.clear();
         if (choices.size) {
-          const id = randomUUID(), call = params.toolCall;
+          const id = randomUUID();
           approvals.set(id,{messageId:message.id,choices});
           const title = String(call?._meta?.qwen?.toolName || call?.title || label+' 请求操作批准').slice(0,500);
           const input = call?.rawInput;
@@ -67,7 +72,8 @@ function launchAcpMediaTurn(paths, request, cwd, emit, attachments, killTree, ad
             input && typeof input === 'object' ? JSON.stringify(input,null,2) : call?.title;
           const detail = typeof preview === 'string' && preview !== title ?
             (preview.length > 4000 ? preview.slice(0,3980)+'…（内容已截断）' : preview) : undefined;
-          const reason = typeof input?.description === 'string' ? input.description.trim().slice(0,1000) : '';
+          const reason = [input?.sandbox_permissions,input?.justification || input?.description]
+            .filter(value=>typeof value==='string').join(' · ').trim().slice(0,1000);
           const fields = [{kind:'command',text:detail}];
           if (reason) fields.push({kind:'reason',text:reason});
           emit({type:'request',requestId:id,kind:'approval',title,detail,decisions:[...choices.keys(),'cancel'],
@@ -94,7 +100,14 @@ function launchAcpMediaTurn(paths, request, cwd, emit, attachments, killTree, ad
       } else if (u?.sessionUpdate === 'tool_call' || u?.sessionUpdate === 'tool_call_update') {
         if (typeof u.toolCallId !== 'string' || !u.toolCallId || u.toolCallId.length > 200) return;
         const status = u.status === 'completed' ? 'done' : u.status === 'failed' ? 'error' : 'running';
-        emit({type:'step',id:u.toolCallId,kind:'tool',title:String(u.title || u.kind || label+' 工具').slice(0,200),status});
+        const prior = calls.get(u.toolCallId);
+        if (status!=='running') calls.delete(u.toolCallId);
+        else if (adapter.requireApprovalInput && (prior || calls.size<40)) {
+          const rawInput = u.rawInput ?? prior?.rawInput;
+          calls.set(u.toolCallId,{title:u.title || prior?.title,
+            rawInput:rawInput && JSON.stringify(rawInput).length<=4000 ? rawInput : undefined});
+        }
+        emit({type:'step',id:u.toolCallId,kind:'tool',title:String(u.title || prior?.title || u.kind || label+' 工具').slice(0,200),status});
       } else if (u?.sessionUpdate === 'usage_update') context = contextUpdate(u) || context;
       else if (!sessionUpdates.has(u?.sessionUpdate)) unknown(u?.sessionUpdate,'session update');
       return;

@@ -112,7 +112,7 @@ window.CognixFirstConnection = (() => {
           install.append(get);
         }
         install.append(button(t('重新检测','Check again'),'login-btn',() => perform(load)));
-        if (detected && draft.harness !== 'codex') links.append(button(t('打开官方 CLI 登录','Sign in through the official CLI'),'login-btn',() => perform(async () => {
+        if (detected && !['codex','deepseek'].includes(draft.harness)) links.append(button(t('打开官方 CLI 登录','Sign in through the official CLI'),'login-btn',() => perform(async () => {
           await api.openHarnessLogin(draft.harness);
           report(t('请在官方 CLI 中完成登录，再回到这里测试。','Finish sign-in in the official CLI, then return here to test.'));
         })));
@@ -153,13 +153,13 @@ window.CognixFirstConnection = (() => {
         let opening=true;
         const picker = connectionPicker(draft.harness,draft.providerId,draft.model,selection => {
           Object.assign(draft,selection);
-          field.hidden = Boolean(selection.providerId);
+          field.hidden = Boolean(selection.providerId) || draft.harness==='deepseek';
           if (!selection.providerId) draft.model=nativeModel.value.trim();
           const same=opening && ['model','providerId','providerRevision'].every(key => (draft[key] || '')===(initial[key] || ''));
           controls.update(draft.harness,draft.providerId,draft.model,same ? initial.reasoningEffort : '');
           draft.reasoningEffort=controls.selection().reasoningEffort;
-          const issue=selection.providerId ? chatRouteIssue(draft) : null;
-          valid = selection.providerId ? !issue :
+          const issue=selection.providerId || draft.harness==='deepseek' ? chatRouteIssue(draft) : null;
+          valid = selection.providerId || draft.harness==='deepseek' ? !issue :
             !draft.model || new RegExp('^'+CognixModelCapabilities.modelIdPattern(draft.harness)+'$').test(draft.model);
           report(temporary && !selection.providerId
             ? t('临时聊天需要选择已配置的模型供应商。','Select a configured model provider for Temporary Chat.')
@@ -171,6 +171,7 @@ window.CognixFirstConnection = (() => {
           draft.model=nativeModel.value.trim();
           controls.update(draft.harness,'',draft.model);
           draft.reasoningEffort=controls.selection().reasoningEffort;
+          if (draft.harness==='deepseek') return;
           valid = !draft.model || new RegExp('^'+CognixModelCapabilities.modelIdPattern(draft.harness)+'$').test(draft.model);
           report(valid ? '' : t('请输入有效的 CLI 模型 ID。','Enter a valid CLI model ID.'));buttons();
         };

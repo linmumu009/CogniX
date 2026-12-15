@@ -616,8 +616,9 @@
           const preview = agent.id === 'qwen' && installed.version?.startsWith('1.');
           const legacyMode = (codex && saved === 'never' && modes.includes('ask')) || (preview && saved === 'default');
           const unavailable = saved && !legacyMode && !modes.includes(saved);
+          const askByDefault=codex || preview || ['deepseek','claude'].includes(agent.id);
           const choices = modes.map(mode => [mode,CognixApproval.modeLabel(mode,agent.id)]);
-          if ((!codex && !preview) || !choices.length) choices.unshift(['',t('使用 CLI 默认','Use CLI default')]);
+          if (!askByDefault || !choices.length) choices.unshift(['',t('使用 CLI 默认','Use CLI default')]);
           if (legacyMode) choices.push([saved,CognixApproval.modeLabel(saved,agent.id)+' · '+t('旧设置','Previous setting')]);
           if (unavailable) choices.push([saved,CognixApproval.modeLabel(saved,agent.id)+' · '+t('当前不可用','Unavailable')]);
           const signature = JSON.stringify(choices);
@@ -626,7 +627,7 @@
             if (unavailable) select.lastElementChild.disabled = true;
             previousChoices = signature;
           }
-          select.value = saved || ((codex || preview) && modes.includes('ask') ? 'ask' : '');
+          select.value = saved || (askByDefault && modes.includes('ask') ? 'ask' : '');
           select.disabled = !modes.length && !saved;
           hint.textContent = unavailable ? t('当前通道无法使用此模式，可恢复默认或重新检测 CLI。',
             'This mode is unavailable. Restore the default or detect the CLI again.') :

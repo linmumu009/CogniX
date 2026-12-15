@@ -39,17 +39,34 @@ async function download(asset,file,report) {
     throw new Error('官方 CLI 校验失败，已丢弃本次下载。');
 }
 
-async function unpack(id,archive,dir,arch=process.arch,tar='/usr/bin/tar') {
+function runtimeEntry(id,arch=process.arch) {
+  const suffix=process.platform==='win32'?'.exe':'';
+  if (id!=='deepseek') return id+suffix;
+  const target=suffix?'win-x64':'macos-'+arch;
+  return 'deepseek_harness_runtime/runtime/deepseek-harness-sdk-runtime-'+target+suffix;
+}
+
+// Also used on Windows for digest-verified native releases. Never run a
+// system package manager or an upstream self-updater.
+async function unpack(id,archive,dir,arch=process.arch,tar=process.platform==='win32'?
+  path.join(process.env.SystemRoot,'System32','tar.exe'):'/usr/bin/tar') {
+  if (id==='claude') {
+    const file=path.join(dir,runtimeEntry(id));
+    await fs.rename(archive,file);
+    if (process.platform!=='win32') await fs.chmod(file,0o755);
+    return;
+  }
   const zfiles=['glm/zcode.cjs','config/provider/zcode-builtin.json','THIRD-PARTY-NOTICES.md'];
   const prefix='ZCode.app/Contents/Resources/';
   const files=id==='zcode' ? zfiles.map(name=>prefix+name) : [];
   // Skip example symlinks pointing at the publisher's build machine.
   const filters=id==='stepcode' ? ['--exclude','step/examples/extensions/*/node_modules'] : [];
   const options={cwd:dir,env:{PATH:'/usr/bin:/bin',LC_ALL:'C',COPYFILE_DISABLE:'1'},timeout:120000,maxBuffer:16*1024*1024,windowsHide:true};
+  if (process.platform==='win32') options.env={SystemRoot:process.env.SystemRoot,LC_ALL:'C'};
   const run=(mode,...args)=>exec(tar,[mode,archive,...filters,...args,...files],options);
   const {stdout}=await run('-tf');
   const names=stdout.trimEnd().split(/\r?\n/);
-  if (names.some(name=>!name || name.startsWith('/') || name.includes('\\') || name.split('/').includes('..')))
+  if (names.some(name=>!name || name.includes(':') || name.startsWith('/') || name.includes('\\') || name.split('/').includes('..')))
     throw new Error('官方 CLI 压缩包包含无效的路径。');
   const listing=(await run('-tvf')).stdout.trimEnd().split(/\r?\n/);
   let size=0;
@@ -58,6 +75,16 @@ async function unpack(id,archive,dir,arch=process.arch,tar='/usr/bin/tar') {
     if (!match || (size+=Number(match[1]))>3*1024**3) throw new Error('不支持此 CLI 压缩包的文件类型或大小。');
   }
   await run('-xf','-C',dir);
+  if (id==='deepseek') {
+    const main=runtimeEntry(id,arch), win=process.platform==='win32';
+    const files=[main,win?main.replace('.exe','-rg.exe'):main+'-rg'];
+    if (!win) files.push(main+'-spawn-helper');
+    for (const name of files) {
+      if (!names.includes(name)) throw new Error('DeepSeek Harness 缺少当前平台的运行组件。');
+      if (!win) await fs.chmod(path.join(dir,name),0o755);
+    }
+    return;
+  }
   if (id==='zcode') {
     await fs.rename(path.join(dir,prefix),path.join(dir,'resources'));
     await fs.rmdir(path.join(dir,'ZCode.app','Contents'));
@@ -92,16 +119,20 @@ async function probe(id,dir,version,home,bundled,official) {
     CODEX_HOME:home,GEMINI_CLI_HOME:home,QWEN_HOME:home,STEP_CODING_AGENT_DIR:path.join(home,'agent'),
     AGY_CLI_FORCE_FILE_TOKEN_STORAGE:'1',AGY_CLI_DISABLE_AUTO_UPDATE:'true',ZCODE_DATA_BASE_DIR:home,
     ZCODE_BUILTIN_PROVIDER_CONFIG_FILE:path.join(dir,'resources/config/provider/zcode-builtin.json')};
+  if (process.platform==='win32') Object.assign(env,{SystemRoot:process.env.SystemRoot,PATH:process.env.PATH,
+    APPDATA:home,LOCALAPPDATA:home,TEMP:home,TMP:home});
+  Object.assign(env,{DSH_HOME:home,DSH_TELEMETRY_MODE:'DISABLED',CLAUDE_CONFIG_DIR:home,DISABLE_AUTOUPDATER:'1',
+    CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC:'1'});
   const run=async args=>{
-    const {stdout,stderr}=await exec(script ? node : path.join(dir,id),script ? [path.join(dir,script),...args] : args,
-      {env,cwd:home,timeout:30000,maxBuffer:2*1024*1024});
+    const {stdout,stderr}=await exec(script ? node : path.join(dir,runtimeEntry(id)),script ? [path.join(dir,script),...args] : args,
+      {env,cwd:home,windowsHide:true,timeout:30000,maxBuffer:2*1024*1024});
     return stdout+'\n'+stderr;
   };
   if (!version || !(await run(['--version'])).split(/\s+/).some(word=>word===version || word==='v'+version))
     throw new Error(id+' 未通过版本检查。');
   // Channel installs require a real launch and matching version. Protocol support is advisory.
   if (official) return;
-  const flags={codex:['--json','--skip-git-repo-check','resume'],gemini:['stream-json','--resume'],
+  const flags={claude:['stream-json','--resume','--permission-prompts'],deepseek:['--profile','--patch'],codex:['--json','--skip-git-repo-check','resume'],gemini:['stream-json','--resume'],
     qwen:['--output-format','--resume','--auth-type'],stepcode:['--mode','--session','--provider'],
     antigravity:['acp','login'],zcode:['app-server','login']};
   const help=await run(id==='codex'?['exec','--help']:['--help']);
@@ -124,6 +155,17 @@ async function metadata(dir,id) {
   } catch { /* A damaged active slot can still be repaired. */ }
 }
 
+// Windows may keep a just-probed .exe mapped briefly after process exit.
+async function swap(from,to) {
+  for (let attempt=0;;attempt++) {
+    try { return await fs.rename(from,to); }
+    catch (error) {
+      if (process.platform!=='win32' || !['EBUSY','EPERM','EACCES'].includes(error.code) || attempt>=12) throw error;
+      await new Promise(resolve=>setTimeout(resolve,100+attempt*60));
+    }
+  }
+}
+
 // The same on-disk slots are recognized by Rust discovery on both systems.
 // A pending installation is invisible to every new launch until it passes
 // the probe again in its final location.
@@ -141,13 +183,13 @@ async function transact(root,id,action,asset,fallback,report,prepare,check) {
       if (e.code!=='ENOENT') throw e;
       return false;
     });
-    if (interrupted) await fs.rename(active,path.join(stage,'unverified'));
+    if (interrupted) await swap(active,path.join(stage,'unverified'));
     if (await directory(repair)) {
-      if (await directory(active)) await fs.rename(repair,path.join(stage,'stale'));
-      else await fs.rename(repair,active);
+      if (await directory(active)) await swap(repair,path.join(stage,'stale'));
+      else await swap(repair,active);
     }
     if (!await directory(active) && await directory(previous)) {
-      await fs.rename(previous,active);
+      await swap(previous,active);
       if (action==='rollback') return;
     }
     const current=await metadata(active,id);
@@ -156,7 +198,7 @@ async function transact(root,id,action,asset,fallback,report,prepare,check) {
     if (rollingBack && !await directory(previous)) {
       if (!current || !sameExternal(current.externalFallback,fallback))
         throw new Error('未找到可验证的原 CLI，已保留现用版本。');
-      await fs.rename(active,path.join(stage,'removed'));
+      await swap(active,path.join(stage,'removed'));
       return;
     }
     let version;
@@ -186,35 +228,35 @@ async function transact(root,id,action,asset,fallback,report,prepare,check) {
     const from=rollingBack ? previous : next;
     let savedOld=false, moved=false, promoted=false;
     try {
-      if (!preserve && await directory(previous)) {await fs.rename(previous,saved);savedOld=true;}
-      if (hadActive) {await fs.rename(active,before);moved=true;}
-      await fs.rename(from,active);
+      if (!preserve && await directory(previous)) {await swap(previous,saved);savedOld=true;}
+      if (hadActive) {await swap(active,before);moved=true;}
+      await swap(from,active);
       promoted=true;
       report({phase:'starting'});
       await check(active,version,home);
       if (!rollingBack) await fs.unlink(path.join(active,pending));
     } catch (error) {
       try {
-        if (promoted) await fs.rename(active,from);
-        if (moved) await fs.rename(before,active);
-        if (savedOld) await fs.rename(saved,previous);
+        if (promoted) await swap(active,from);
+        if (moved) await swap(before,active);
+        if (savedOld) await swap(saved,previous);
       } catch {
         keep=true;
         throw new Error('未能完成恢复，原 CLI 已保留在 '+root+'。');
       }
       throw error;
     }
-    if (preserve && moved) await fs.rename(repair,path.join(stage,'replaced')).catch(()=>{});
+    if (preserve && moved) await swap(repair,path.join(stage,'replaced')).catch(()=>{});
   } finally {
     if (!keep) await fs.rm(stage,{recursive:true,force:true,maxRetries:3}).catch(()=>{});
   }
 }
 
-async function provisionMac(paths,id,action,asset,fallback,report) {
+async function provisionRuntime(paths,id,action,asset,fallback,report) {
   const root=paths.env.COGNIX_USER_HARNESS_DIR;
   await fs.mkdir(root,{recursive:true,mode:0o700});
   if (!await directory(root)) throw new Error('未找到 CLI 目录。');
-  const child=spawn(paths.executable,['maintenance-lock','--harness',id],{env:paths.env,stdio:['pipe','pipe','ignore']});
+  const child=spawn(paths.executable,['maintenance-lock','--harness',id],{env:paths.env,windowsHide:true,stdio:['pipe','pipe','ignore']});
   const closed=once(child,'close');
   child.stdin.on('error',()=>{});
   try {
@@ -237,4 +279,4 @@ async function provisionMac(paths,id,action,asset,fallback,report) {
   }
 }
 
-module.exports={provisionMac,transact,download,unpack};
+module.exports={provisionRuntime,transact,download,unpack};

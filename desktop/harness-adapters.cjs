@@ -75,6 +75,26 @@ const adapters = {
     },
     start:startCodex,
   },
+  claude:{
+    start:turn=>require('./claude-turn.cjs').launchClaudeTurn(turn,killTree),
+  },
+  deepseek:{
+    start({paths,request,cwd,emit,provider}) {
+      if (!provider) throw new Error('请在模型设置中添加 DeepSeek (Messages) 连接并选择模型。');
+      // The ACP profile forwards tool approvals. It has no session/set_mode.
+      return launchAcpMediaTurn(paths,{...request,approvalMode:undefined},cwd,emit,[],killTree,{
+        command:'deepseek-acp',args:['deepseek-acp'],label:'DeepSeek Harness',agentName:'deepseek-harness-acp',requireApprovalInput:true,
+        desktopApprovals:Boolean(paths.interactiveApprovals),
+        resumeMethod:caps=>caps?.sessionCapabilities?.resume ? 'session/resume' : undefined,
+        validateSession(result) {
+          const route=result?.configOptions?.find(item=>item.category==='model')?.currentValue;
+          if (route!==JSON.stringify(['deepseek-official',request.model]))
+            throw new Error('DeepSeek Harness 未确认所选模型，消息尚未发出。');
+        },
+        promptBlocks:text=>[{type:'text',text}],
+      });
+    },
+  },
   zcode:{start:turn => launchZCodeTurn(turn,killTree)},
   antigravity:{
     start({paths,request,cwd,emit,blocks}) {

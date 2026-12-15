@@ -43,10 +43,11 @@ window.CognixHarnessUpdates = (() => {
   }
   function officialMessage(result) {
     const {id,state,latestVersion,releaseVersion,channel} = result;
+    if (state==='unavailable' && channel==='stable') return uiText('当前平台暂未发布稳定版。请选择预览版。','No stable release for this platform yet. Select Preview.');
     if (state==='unavailable') return uiText('暂未找到适用于当前平台的官方预览版。','No official preview is available for this platform yet.');
     const parts = [];
     if (id==='zcode' && releaseVersion) parts.push(uiText('ZCode 产品发行版','ZCode product release')+' '+releaseVersion);
-    if (latestVersion) parts.push((channel==='preview' ? uiText('官方预览版','Official preview') : uiText('官方稳定版','Official stable release'))+' '+latestVersion);
+    if (latestVersion) parts.push((channel==='preview' ? (id==='claude'?uiText('官方最新版','Official latest'):uiText('官方预览版','Official preview')) : uiText('官方稳定版','Official stable release'))+' '+latestVersion);
     if (state==='current') parts.push(uiText('已安装此版本。','Already installed.'));
     if (state==='unverified') parts.push(uiText('CogniX 尚未验证此版本。对话、续聊或部分工具可能无法使用。','Untested with CogniX. Chat, resume or some tools may not work.'));
     if (state==='available') parts.push(uiText('已验证普通对话和续聊。','Chat and resume have been tested.'));
@@ -73,8 +74,9 @@ window.CognixHarnessUpdates = (() => {
       api.onHarnessMaintenance(accept);
       api.harnessMaintenanceState().then(accept).catch(()=>{});
     }
+    const previewLabel=harness.id==='claude'?uiText('最新版','Latest'):uiText('预览版','Preview');
     const note = element('p','provider-detail',detected.available && detected.version
-      ? uiText('已安装','Installed')+' '+detected.version+' · '+(update.channel==='preview' ? uiText('预览版','Preview') : uiText('稳定版','Stable'))
+      ? uiText('已安装','Installed')+' '+detected.version+' · '+(update.channel==='preview' ? previewLabel : uiText('稳定版','Stable'))
       : uiText('推荐版本','Recommended version')+' '+update.targetVersion+' · '+uiText(...states[update.state]));
     if (harness.id==='qwen' && detected.version?.startsWith('1.')) {
       note.append(document.createTextNode(' · '+uiText('请使用 OpenAI Chat 或 OpenAI Responses 连接新建文本对话。','Start a new text chat with an OpenAI Chat or OpenAI Responses connection.')));
@@ -147,7 +149,7 @@ window.CognixHarnessUpdates = (() => {
       return control;
     };
     const signature = JSON.stringify([detected.available,detected.version,detected.source,update.channel,update.releaseVersion]);
-    const selected = () => channels.get(harness.id) || update.channel || 'stable';
+    const selected = () => channels.get(harness.id) || update.channel || (update.targetVersion?.includes('-')?'preview':'stable');
     const query = () => {
       const entry = officialChecks.get(harness.id);
       return entry?.signature === signature && entry.channel===selected() ? entry : undefined;
@@ -161,7 +163,7 @@ window.CognixHarnessUpdates = (() => {
       const selector = element('select','login-btn harness-channel');
       selector.dataset.operation='channel';
       selector.setAttribute('aria-label',(harness.name || harness.id)+' '+uiText('发行渠道','release channel'));
-      for (const [key,label] of [['stable',uiText('稳定版','Stable')],['preview',uiText('预览版','Preview')]]) {
+      for (const [key,label] of [['stable',uiText('稳定版','Stable')],['preview',previewLabel]]) {
         const option=element('option','',label);
         option.value=key;
         selector.append(option);
@@ -207,10 +209,10 @@ window.CognixHarnessUpdates = (() => {
         check.disabled = Boolean(busy || checking);
         install.hidden = !result?.targetVersion;
         if (!install.hidden) {
-          install.textContent=(result.channel==='preview'?uiText('安装预览版 ','Install preview '):uiText('安装稳定版 ','Install stable '))+result.targetVersion;
+          install.textContent=(result.channel==='preview'?(harness.id==='claude'?uiText('安装最新版 ','Install latest '):uiText('安装预览版 ','Install preview ')):uiText('安装稳定版 ','Install stable '))+result.targetVersion;
           install.setAttribute('aria-describedby',status.id);
         }
-        if (catalogInstall) catalogInstall.hidden = selected()==='preview' || result?.targetVersion===update.targetVersion;
+        if (catalogInstall) catalogInstall.hidden = selected()!==(update.targetVersion.includes('-')?'preview':'stable') || result?.targetVersion===update.targetVersion;
         source.hidden = !(result?.source && api.openSource);
         if (!source.hidden) source.title = result.source;
       };

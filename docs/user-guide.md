@@ -40,7 +40,7 @@ Qwen Code 1.0 Preview 的具体选项见[操作批准](#qwen-code-操作批准)�
 
 ZCode 的选择题会出现在输入框上方。可以选择一个或多个选项、填写自己的回答，也可以跳过。回答问题不会批准文件写入或命令执行。
 
-按实际运行的 CLI 源码和许可，Codex、Gemini CLI、Qwen Code、Step Code 和 ZCode Agent CLI 归入开源组，Google Antigravity CLI 归入闭源组。模型服务和账号类型不影响分组。[六个运行时的官方源码、许可与分发方式](harness-bundles.md#cli-分类与分发)
+按实际运行的 CLI 源码和许可，Codex、Gemini CLI、Qwen Code、Step Code、ZCode Agent CLI 和 DeepSeek Harness 归入开源组，Google Antigravity CLI 和 Claude Code 归入闭源组。模型服务和账号类型不影响分组。[八个运行时的官方源码、许可与分发方式](harness-bundles.md#cli-分类与分发)
 
 Antigravity 和 ZCode 均按需独立安装。CogniX 不随包分发，也不会在启动或检测时下载它们。在对应管理区点击安装，完成后可点「打开独立 CLI 登录」。已安装用户可直接继续使用原有的 CogniX 专用账号、配置和会话目录。聊天中可沿用 CLI 默认模型，也可输入 CLI 模型 ID。ZCode 使用 `供应商ID/模型ID`，需要思考等级时可追加 `$medium` 等 CLI 支持的值。Windows 路径和版本见[独立安装说明](harness-bundles.md#独立安装-antigravity-与-zcode)。
 

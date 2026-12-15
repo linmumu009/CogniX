@@ -1,0 +1,141 @@
+'use strict';
+
+const {spawn}=require('node:child_process');
+const {randomUUID}=require('node:crypto');
+const {readProtocolLines}=require('./protocol-lines.cjs');
+
+// Keep stdin open until the final result: Claude routes tool decisions back to
+// the host on this same stream. No CLI or project setting is written here.
+function launchClaudeTurn({paths,request,cwd,emit,blocks,provider},killTree) {
+  const env={...paths.env};
+  for (const key of Object.keys(env)) {
+    if (/^COGNIX_MODEL_(MODE|SESSION|NAME)$/i.test(key) ||
+        !provider && /^COGNIX_(PROVIDER_|MODEL_)/i.test(key)) delete env[key];
+  }
+  env.COGNIX_MODEL_MODE=request.approvalMode || 'ask';
+  if (request.model) env.COGNIX_MODEL_NAME=request.model;
+  if (request.sessionId) env.COGNIX_MODEL_SESSION=request.sessionId;
+  const child=spawn(paths.executable,['claude-stream'],{cwd,env,windowsHide:true,
+    detached:process.platform!=='win32',stdio:['pipe','pipe','pipe']});
+  const pending=new Map();
+  let sessionId,terminal,gotText=false,diagnostic='',shutdownTimer;
+  const timer=setTimeout(()=>finish({type:'error',message:'Claude Code 建立会话超时，请检查登录与连接。'}),90000);
+  function send(frame) {
+    if (child.stdin.writable) child.stdin.write(JSON.stringify(frame)+'\n');
+  }
+  function expire() {
+    for (const requestId of pending.keys()) emit({type:'requestResolved',requestId,outcome:'expired'});
+    pending.clear();
+  }
+  function finish(event) {
+    if (terminal) return;
+    terminal=event;
+    expire();
+    clearTimeout(timer);
+    child.stdin.end();
+    shutdownTimer=setTimeout(()=>killTree(child).catch(()=>{}),2000);
+  }
+  function fail(message) {
+    finish({type:'error',message:String(message || 'Claude Code 未返回有效结果。').slice(0,2000)});
+  }
+  function respond(id,response) {
+    send({type:'control_response',response:{subtype:'success',request_id:id,response}});
+  }
+  function onControl(frame) {
+    const id=frame.request_id, op=frame.request;
+    if (typeof id!=='string' || !id || id.length>512 || !op) return fail('Claude Code 请求格式无效。');
+    if (op.subtype!=='can_use_tool') {
+      send({type:'control_response',response:{subtype:'error',request_id:id,error:'Unsupported request'}});
+      return;
+    }
+    if (!sessionId || !paths.interactiveApprovals || !op.input || typeof op.input!=='object' ||
+        op.tool_name==='AskUserQuestion') {
+      respond(id,{behavior:'deny',message:'Interactive approval unavailable for this request.'});
+      emit({type:'status',text:'当前操作无法通过此通道交互，已拒绝 Claude Code 请求。'});
+      return;
+    }
+    const requestId=randomUUID();
+    const command=typeof op.input.command==='string' ? op.input.command : '';
+    const detail=command || JSON.stringify(op.input,null,2);
+    // Never authorize a partial command or hide the tail of a file change.
+    if (detail.length>4000 || pending.size>=24 || [...pending.values()].some(item=>item.id===id)) {
+      respond(id,{behavior:'deny',message:'Cannot present this request in full.'});
+      emit({type:'status',text:'无法完整显示或核对 Claude Code 的操作，已拒绝该请求。'});
+      return;
+    }
+    pending.set(requestId,{id,input:op.input});
+    emit({type:'request',requestId,kind:'approval',title:'Claude Code · '+String(op.tool_name || 'Tool').slice(0,120),
+      detail,decisions:['allow','deny','cancel'],...(command && {approval:{operation:'terminal',
+        fields:[{kind:'command',text:command},...(typeof op.input.description==='string'?
+          [{kind:'reason',text:op.input.description.slice(0,800)}]:[])]}})});
+  }
+  function handle(frame) {
+    if (frame.type==='system' && frame.subtype==='init') {
+      if (sessionId || typeof frame.session_id!=='string' || !/^[a-zA-Z0-9_-]{1,200}$/.test(frame.session_id) ||
+          request.sessionId && request.sessionId!==frame.session_id) return fail('Claude Code 未能恢复所选会话。');
+      const expected={'auto-edit':'acceptEdits',plan:'plan',ask:'default'}[request.approvalMode] || 'default';
+      if (frame.permissionMode!==expected && !(expected==='default' && frame.permissionMode==='manual'))
+        return fail('Claude Code 未确认所选的批准方式。');
+      clearTimeout(timer);
+      sessionId=frame.session_id;
+      emit({type:'session',sessionId});
+    } else if (frame.type==='control_request') {
+      onControl(frame);
+    } else if (frame.type==='control_cancel_request') {
+      for (const [requestId,item] of pending) if (item.id===frame.request_id) {
+        pending.delete(requestId);
+        emit({type:'requestResolved',requestId,outcome:'expired'});
+      }
+    } else if (frame.type==='assistant' && !frame.parent_tool_use_id && !frame.error) {
+      for (const part of frame.message?.content || []) {
+        if (part.type==='text' && part.text) {gotText=true;emit({type:'delta',text:part.text});}
+        if (part.type==='tool_use') emit({type:'status',text:String(part.name || 'Claude Code').slice(0,200)});
+      }
+    } else if (frame.type==='result') {
+      if (frame.is_error || frame.subtype!=='success') return fail(frame.result || frame.errors?.[0] || frame.subtype);
+      if (!sessionId || frame.session_id!==sessionId) return fail('Claude Code 的会话标识不一致。');
+      if (!gotText && typeof frame.result==='string' && frame.result) {gotText=true; emit({type:'delta',text:frame.result});}
+      if (!gotText) return fail('Claude Code 已结束，未返回助手文本。');
+      const {input_tokens:input,output_tokens:output}=frame.usage || {};
+      const usage=Number.isSafeInteger(input) && Number.isSafeInteger(output) && input>=0 && output>=0 ?
+        {turn:{input,output,total:input+output}}:undefined;
+      finish({type:'done',...(usage && {usage})});
+    }
+  }
+  readProtocolLines(child.stdout,32*1024*1024,line=>handle(JSON.parse(line)),
+    ()=>fail('无法解析 Claude Code 的响应。'),()=>Boolean(terminal));
+  child.stderr.setEncoding('utf8');
+  child.stderr.on('data',chunk=>{diagnostic=(diagnostic+chunk).slice(-1500);});
+  child.stdin.on('error',err=>{if (err.code!=='EPIPE') fail(err.message);});
+  child.once('error',err=>fail(err.message));
+  const closed=new Promise(resolve=>child.once('close',()=>{
+    clearTimeout(timer);
+    clearTimeout(shutdownTimer);
+    expire();
+    emit(terminal || {type:'error',message:diagnostic.trim() || 'Claude Code 未返回结果，请检查连接或独立登录状态。'});
+    resolve();
+  }));
+  child.once('spawn',()=>{
+    if (terminal) return;
+    const content=[...blocks.map(file=>({type:'image',source:{type:'base64',media_type:file.mime,data:file.data}})),
+      {type:'text',text:request.prompt}];
+    send({type:'user',message:{role:'user',content}});
+  });
+  return {closed,control(action) {
+    const item=pending.get(action.requestId);
+    if (terminal || action.type!=='respond' || !item || !['allow','deny','cancel'].includes(action.decision))
+      throw new Error('此审批已结束或不支持所选操作。');
+    pending.delete(action.requestId);
+    respond(item.id,action.decision==='allow'?{behavior:'allow',updatedInput:item.input}:
+      {behavior:'deny',message:'User denied this action.',interrupt:action.decision==='cancel'});
+    emit({type:'requestResolved',requestId:action.requestId,outcome:action.decision});
+    if (action.decision==='cancel') finish({type:'cancelled'});
+  },async stop() {
+    if (!terminal) {
+      finish({type:'cancelled'});
+      await killTree(child);
+    }
+    await closed;
+  }};
+}
+module.exports={launchClaudeTurn};

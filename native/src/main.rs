@@ -366,11 +366,52 @@ fn external_protocol(harness: &str, cli_args: &[&str], stdin: Stdio) -> Result<(
     if status.success() { Ok(()) } else { Err(format!("{harness} 已退出 ({status})")) }
 }
 
+fn managed_turn(id: &str) -> Result<(), String> {
+    #[cfg(windows)]
+    windows_job::bind_turn().map_err(|e| format!("无法创建可取消的 CLI 进程组：{e}"))?;
+    let directory = env::var_os("COGNIX_PROVIDER_PROFILE").map(std::path::PathBuf::from);
+    let mut cmd = discovery::turn_program(id, directory.clone())?.command();
+    if let Some(home) = directory {
+        let key = env::var_os("COGNIX_MODEL_API_KEY").ok_or("缺少 API Key。")?;
+        let url = env::var_os("COGNIX_PROVIDER_BASE_URL").ok_or("缺少 API 地址。")?;
+        if id == "claude" {
+            cmd.env("ANTHROPIC_API_KEY",key).env("ANTHROPIC_BASE_URL",url).arg("--bare");
+        } else {
+            cmd.env("DEEPSEEK_API_KEY",key).env("DEEPSEEK_BASE_URL",url)
+               .env("DSH_COGNIX_WORKSPACE",env::current_dir().map_err(|e| e.to_string())?)
+               .args(["--profile","acp","--patch"]).arg(home.join("cognix.yml"));
+        }
+    } else if id == "deepseek" { return Err("请先配置 DeepSeek API 连接。".into()); }
+    if id == "claude" {
+        cmd.args(["--print","--verbose","--input-format","stream-json","--output-format","stream-json",
+                  "--permission-prompts","host","--permission-prompt-tool","stdio","--setting-sources","user"]);
+        let mode = match env::var("COGNIX_MODEL_MODE").as_deref() {
+            Ok("auto-edit") => "acceptEdits", Ok("plan") => "plan", _ => "manual",
+        };
+        cmd.args(["--permission-mode",mode]);
+        for (name,flag) in [("COGNIX_MODEL_NAME","--model"), ("COGNIX_MODEL_SESSION","--resume")] {
+            if let Ok(value) = env::var(name) {
+                if value.starts_with('-') || value.is_empty() {return Err("无效的 Claude 参数。".into());}
+                cmd.arg(flag).arg(value);
+            }
+        }
+    } else {
+        // dsh's Windows snapshot resolves native modules against the startup
+        // drive. ACP session/new and session/resume carry the actual workspace.
+        #[cfg(windows)]
+        cmd.current_dir(env::var_os("SystemRoot").ok_or("缺少 Windows 系统目录。")?);
+    }
+    let status=cmd.stdin(Stdio::inherit()).stdout(Stdio::inherit()).stderr(Stdio::inherit())
+        .status().map_err(|e| format!("无法启动 {id}：{e}"))?;
+    if status.success() { Ok(()) } else { Err(format!("{id} 已退出 ({status})")) }
+}
+
 fn main() -> ExitCode {
     let mut args = env::args().skip(1);
     let result = match args.next().as_deref() {
+        Some("deepseek-acp") if args.next().is_none() => managed_turn("deepseek"),
+        Some("claude-stream") if args.next().is_none() => managed_turn("claude"),
         Some("probe") => { probe(); Ok(()) }
-        #[cfg(unix)]
         Some("maintenance-lock") => login::maintenance(args),
         Some("run-managed-qwen") => run_managed_qwen(args),
         Some("run") => Options::parse(args).and_then(run),

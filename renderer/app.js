@@ -14,7 +14,9 @@ const providers = [
   // https://github.com/stepfun-ai/Step-Code: /model discovers the signed-in account's models.
   {id:'stepcode', name:'Step Code', mark:'S', examples:[]},
   {id:'antigravity', name:'Antigravity', mark:'A', examples:[], managedOnly:true},
-  {id:'zcode', name:'ZCode', mark:'Z', examples:[], managedOnly:true}
+  {id:'zcode', name:'ZCode', mark:'Z', examples:[], managedOnly:true},
+  {id:'deepseek', name:'DeepSeek Harness', mark:'D', examples:['deepseek-v4-pro','deepseek-v4-flash'], managedOnly:true},
+  {id:'claude', name:'Claude Code', mark:'C', examples:[], managedOnly:true}
 ];
 const provider = id => providers.find(p => p.id === id) || providers[0];
 const state = { chats:[], selected:null, historySort:'recent', modelDefaults:{}, projectCatalog:{projects:[],personalMemory:''} };
@@ -825,6 +827,10 @@ function renderAgentManager(body) {
       'Sign in through the official CLI on the China or international site where you have Step Plan. Platform API keys are billed separately.'],
     antigravity:['在官方 CLI 中登录符合条件的 Google 个人账号，或选择已获授权的 Google Cloud 项目。',
       'Sign in to the official CLI with an eligible personal Google account or choose an authorized Google Cloud project.'],
+    deepseek:['官方 dsh 独立运行包目前提供预览版。请在「模型设置」中添加 DeepSeek (Messages) 连接。Mac 需要 macOS 14 或更新版本。',
+      'The standalone dsh runtime is in preview. Add DeepSeek (Messages) in Model settings. Requires macOS 14 or later on Mac.'],
+    claude:['可在独立的官方 CLI 中登录，或添加 Anthropic Messages 连接。最新通道比稳定版更早获得更新。',
+      'Sign in through the managed CLI or add an Anthropic Messages connection. Latest receives updates ahead of Stable.'],
     zcode:['官方 CLI 可连接 Z.AI 或 BigModel 的 GLM Coding Plan。Start Plan 体验额度仅限官方客户端。',
       'The official CLI supports Z.AI and BigModel GLM Coding Plans. Start Plan credits are limited to the official client.'],
   };
@@ -849,7 +855,7 @@ function renderAgentManager(body) {
     const section = groups.get(detected?.openSource);
     if (!section) continue;
     const r = element('div','manager-row'),row=providerRow(p);r.dataset.harness=p.id;r.append(row);
-    if (p.id !== 'codex' && api?.openHarnessLogin && detected.available) {
+    if (!['codex','deepseek'].includes(p.id) && api?.openHarnessLogin && detected.available) {
       const launch=button(p.managedOnly ? uiText('打开独立 CLI 登录','Sign in to managed CLI') : uiText('打开官方 CLI'),'login-btn',async () => {
         launch.disabled=true;
         let message='已请求打开官方 CLI，请在新窗口中完成登录。';
@@ -960,7 +966,7 @@ function chooseBranch(chat, headId, changes, {remember=false} = {}) {
       const picker = connectionPicker(harness.value,start.providerId,start.model,selection => {
         chosen = selection;
         feedback.textContent='';
-        modelLabel.hidden = model.hidden = model.disabled = Boolean(chosen.providerId);
+        modelLabel.hidden = model.hidden = model.disabled = Boolean(chosen.providerId) || harness.value==='deepseek';
         const target=chosen.providerId ? chosen.model : model.value.trim();
         const sameRoute=(start.providerId || '')===chosen.providerId && (start.providerRevision || '')===chosen.providerRevision && start.model===target;
         controls.update(harness.value,chosen.providerId,target,sameRoute ? start.reasoningEffort : '');

@@ -18,10 +18,10 @@ async function temp(t) {
 
 for (const arch of ['arm64','x64']) {
   const target='darwin-'+arch;
-  test(target+' resolves all six publisher assets and checks the architecture on each update',async ()=>{
+  test(target+' resolves npm, GitHub and StepFun assets and checks the architecture on each update',async ()=>{
     const fresh={available:false};
     assert.equal(pinnedAsset('codex',true,target).version,'0.117.0');
-    for (const id of Object.keys(pins)) {
+    for (const id of ['codex','gemini','qwen','stepcode','antigravity','zcode']) {
       const asset=pinnedAsset(id,false,target);
       if (id!=='gemini') {
         assert.ok(asset.url.includes(arch));

@@ -226,6 +226,7 @@ const desktopApi = {
   codexModelSettings: context => invokeCore('harness:codex-model-settings',context),
   installHarness: (id, operation, version) => operation === 'official-update'
     ? invokeCore('harness:official-update',id,version) : ipcRenderer.invoke('harness:install',id,operation),
+  harnessStorage: action => ipcRenderer.invoke('harness:storage',action),
   harnessMaintenanceState: () => ipcRenderer.invoke('harness:maintenance-state'),
   onHarnessMaintenance(listener) {
     ipcRenderer.on('harness:maintenance-change',(_event,state) => listener(state));

@@ -18,7 +18,9 @@ const exec = promisify(execFile);
 
 const harnesses = modelCaps.harnessIds;
 
-function bridgePaths(root, packaged, resources, userData) {
+function bridgePaths(root, packaged, resources, userData, storage) {
+  const directory = storage?.directory || path.join(userData,'harnesses');
+  const storageError = storage?.error();
   const name = process.platform === 'win32' ? 'cognix-bridge.exe' : 'cognix-bridge';
   const candidates = packaged
     ? [path.join(resources, 'bin', name)]
@@ -29,16 +31,19 @@ function bridgePaths(root, packaged, resources, userData) {
   const search = mac ? {PATH:[bundled,...(process.env.PATH || '').split(path.delimiter).filter(path.isAbsolute),
     '/opt/homebrew/bin','/usr/local/bin','/opt/local/bin','/usr/bin','/bin','/usr/sbin','/sbin'].join(path.delimiter)} : {};
   return {
+    ...(storageError && {storageError}),
     executable: candidates.find(file => fs.existsSync(file)),
     imageDirectory: path.join(userData, 'turn-images'),
     providerDirectory: path.join(userData, 'provider-sessions'),
     codexPermissionFile: path.join(userData, 'codex-permissions', 'config.toml'),
     qwenPreview: packaged && process.platform === 'win32' && !fs.existsSync(path.join(bundled,'.on-demand')) &&
-      !fs.existsSync(path.join(userData,'harnesses','qwen','distribution.json')) && fs.existsSync(path.join(bundled,'qwen-preview','qwen.exe')),
+      !fs.existsSync(path.join(directory,'qwen','distribution.json')) && fs.existsSync(path.join(bundled,'qwen-preview','qwen.exe')),
     loginDirectory: path.join(userData,'cli-login'),
     installer: path.join(packaged ? bundled : path.join(root, 'scripts'), 'provision-harness.ps1'),
     env: { ...process.env, ...search, COGNIX_HARNESS_DIR: bundled,
-      COGNIX_USER_HARNESS_DIR: path.join(userData, 'harnesses') },
+      COGNIX_USER_HARNESS_DIR: storageError ? '' : directory,
+      COGNIX_MANAGED_ONLY: storage?.custom ? '1' : '0',
+      COGNIX_HARNESS_PROFILE_DIR: path.join(userData,'harnesses','.profiles') },
   };
 }
 
@@ -64,6 +69,7 @@ async function checkHarnessUpdate(paths,id,channel='stable') {
 }
 
 async function installHarness(paths, id, action = 'install', selection) {
+  if (paths.storageError) throw new Error(paths.storageError);
   if (!Object.hasOwn(updates.releases,id) || !['install','update','rollback','official-update','recommended'].includes(action))
     throw new Error('不支持此智能体或维护操作。');
   const mac = process.platform === 'darwin' && ['arm64','x64'].includes(process.arch);
@@ -164,6 +170,7 @@ async function currentHarnessVersion(paths,harness,signal) {
 async function listHarnesses(paths,strict = false) {
   const {executable,env}=paths;
   try {
+    if (paths.storageError) throw new Error(paths.storageError);
     if (!executable) throw new Error('未找到 Rust 桥接程序，请重新构建或安装 CogniX。');
     const { stdout } = await exec(executable, ['probe'], {
       env, windowsHide: true, timeout: 25000, maxBuffer: 512 * 1024,
@@ -191,7 +198,8 @@ async function listHarnesses(paths,strict = false) {
   }
 }
 
-async function openHarnessLogin({executable,env,loginDirectory}, id, cwd) {
+async function openHarnessLogin({executable,env,loginDirectory,storageError}, id, cwd) {
+  if (storageError) throw new Error(storageError);
   if (!harnesses.includes(id)) throw new Error('未知的智能体。');
   if (!executable) throw new Error('未找到 Rust 桥接程序，请重新构建或安装 CogniX。');
   if (process.platform === 'darwin') {
@@ -199,7 +207,7 @@ async function openHarnessLogin({executable,env,loginDirectory}, id, cwd) {
     await fs.promises.mkdir(loginDirectory,{recursive:true,mode:0o700});
     const directory = await fs.promises.mkdtemp(path.join(loginDirectory,'launch-'));
     const file = path.join(directory,'CogniX-'+id+'.command');
-    const keys = ['PATH','COGNIX_HARNESS_DIR','COGNIX_USER_HARNESS_DIR'];
+    const keys = ['PATH','COGNIX_HARNESS_DIR','COGNIX_USER_HARNESS_DIR','COGNIX_HARNESS_PROFILE_DIR','COGNIX_MANAGED_ONLY'].filter(k=>env[k]);
     const script = ['#!/bin/sh',...keys.map(k=>'export '+k+'='+quote(env[k])),
       'cd '+quote(cwd)+' || exit 1',
       '/bin/rm -f '+quote(file),
@@ -306,6 +314,7 @@ function prepareImageDirectory(directory) {
 
 function launchTurn(paths,request,cwd,emit,provider) {
   validateRun(request);
+  if (paths.storageError) throw new Error(paths.storageError);
   const release = updates.acquireHarness(request.harness);
   try {
     const turn = beginTurn({

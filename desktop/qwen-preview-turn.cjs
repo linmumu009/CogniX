@@ -83,7 +83,7 @@ async function prepareQwenPreview(turn,installedVersion) {
     directory=await prepareProvider(turn,profileId);
   }
   const env = Object.fromEntries(Object.entries(paths.env).filter(([key]) =>
-    /^(?:PATH|PATHEXT|SystemRoot|WINDIR|ComSpec|SystemDrive|PROCESSOR_ARCHITECTURE|LANG|LC_\w+|TZ|TEMP|TMP|TMPDIR|COGNIX_HARNESS_DIR|COGNIX_USER_HARNESS_DIR)$/i.test(key)));
+    /^(?:PATH|PATHEXT|SystemRoot|WINDIR|ComSpec|SystemDrive|PROCESSOR_ARCHITECTURE|LANG|LC_\w+|TZ|TEMP|TMP|TMPDIR|COGNIX_HARNESS_DIR|COGNIX_USER_HARNESS_DIR|COGNIX_HARNESS_PROFILE_DIR|COGNIX_MANAGED_ONLY)$/i.test(key)));
   if (directory) Object.assign(env,{HOME:directory,USERPROFILE:directory,APPDATA:directory,LOCALAPPDATA:directory,
     NO_PROXY:'localhost,127.0.0.1,::1',DO_NOT_TRACK:'1'});
   const mode = request.approvalMode || 'ask';

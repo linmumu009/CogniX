@@ -13,7 +13,8 @@ const {LibraryStore} = require('./library.cjs');
 const {ProjectStore} = require('./projects.cjs');
 const {bridgePaths, checkHarnessUpdate, installHarness, listHarnesses, openHarnessLogin, prepareImageDirectory, validateRun, launchTurn, withHarnessInUse, readCodexModelSettings} = require('./bridge.cjs');
 const {codexConfigFile} = require('./codex-permissions.cjs');
-const {maintenanceState,progress:harnessProgress} = require('./harness-updates.cjs');
+const {HarnessStorage} = require('./harness-storage.cjs');
+const {maintenanceState,inspectHarness,waitForRelocation,progress:harnessProgress} = require('./harness-updates.cjs');
 const {createAccountUsage, usagePages} = require('./account-usage.cjs');
 const {importBytes} = require('./files.cjs');
 const {folderSnapshot} = require('./references.cjs');
@@ -61,7 +62,7 @@ const homeURL = 'app://cognix/index.html';
 const csp = "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; media-src 'self' blob:; font-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
 protocol.registerSchemesAsPrivileged([{scheme:'app', privileges:{standard:true, secure:true, supportFetchAPI:true}}]);
 
-let windows, system, shared, maintenance;
+let windows, system, shared, maintenance, harnessStorage;
 let state;
 let folders;
 let library;
@@ -86,7 +87,7 @@ let vaultRevision = 0;
 let probe;
 const approved = new Set();
 const runs = new Map();
-const bridge = () => bridgePaths(root, app.isPackaged, process.resourcesPath, app.getPath('userData'));
+const bridge = () => bridgePaths(root, app.isPackaged, process.resourcesPath, app.getPath('userData'),harnessStorage);
 
 function broadcastCatalog(kind,except) {
   for (const peer of windows.all()) {
@@ -95,6 +96,7 @@ function broadcastCatalog(kind,except) {
 }
 
 function detectHarnesses(recent = false) {
+  if (maintenanceState().activeId==='storage') return waitForRelocation().then(()=>detectHarnesses());
   if (recent && lastDetection && Date.now() - lastDetection.at < 30000) return lastDetection.items;
   if (!probe) probe = listHarnesses(bridge()).then(async items => {
     await system.observeApprovals(items);
@@ -668,6 +670,38 @@ function installHandlers() {
     return result;
   });
   handle('harness:list', () => detectHarnesses());
+  withWindow('harness:storage',async (entry,action) => {
+    if (action==='info') return harnessStorage.info();
+    if (action==='open') return harnessStorage.open(shell);
+    if (!['choose','restore'].includes(action) || windows.exiting) throw new Error('无法更改智能体安装位置。');
+    let folder=null;
+    if (action==='choose') {
+      const choice=await dialog.showOpenDialog(entry.win,{properties:['openDirectory','createDirectory'],
+        title:shellText('选择空文件夹作为智能体安装位置','Choose an empty folder for agents')});
+      if (choice.canceled || !choice.filePaths[0]) return {cancelled:true};
+      folder=choice.filePaths[0];
+    }
+    const result=await harnessStorage.change(bridge(),folder,async ({count,bytes,target,offline})=>{
+      const size=(bytes/1024**2).toFixed(1)+' MB';
+      const answer=await dialog.showMessageBox(entry.win,{type:offline?'warning':'question',
+        message:offline ? shellText('安装目录不可用，仍要恢复默认位置吗？','Reset while the agent folder is unavailable?') :
+          count ? shellText('将 '+count+' 个智能体迁移到新位置？','Move '+count+' installed agent(s) to this folder?') :
+          shellText('使用这个文件夹安装智能体？','Install agents in this folder?'),
+        detail:target+'\n\n'+(offline ? shellText('原目录的文件将保留。需要重新下载智能体，账号和聊天记录不受影响。',
+          'Files in the old folder will remain. You will need to download the agents again. Accounts and chats are unaffected.') :
+          (count ? shellText('包含回滚版本，共 '+size+'。文件校验通过后将移除旧副本。','Includes rollback versions ('+size+'). Old copies are removed after verification. '):'')+
+          shellText('登录信息、设置和聊天记录保留在原处。','Sign-ins, settings and chats stay where they are.')),
+        buttons:[shellText('取消','Cancel'),offline?shellText('恢复默认','Reset'):count?shellText('迁移','Move'):shellText('确定','Confirm')],
+        defaultId:0,cancelId:0,noLink:true});
+      if (answer.response!==1 || windows.exiting || entry.win.isDestroyed()) return false;
+      await probe;
+      if (runs.size || modelTest || extensions.changing.size)
+        throw new Error('智能体正在使用或更新，请等任务结束并关闭 CLI 登录窗口后重试。');
+      return !windows.exiting;
+    });
+    if (!result.cancelled) { await probe; lastDetection=null; }
+    return result;
+  });
   handle('harness:check-update', (id,channel) => checkHarnessUpdate(bridge(),id,channel));
   handle('harness:maintenance-state', maintenanceState);
   harnessProgress.on('change',state => {
@@ -678,11 +712,11 @@ function installHandlers() {
   handle('harness:codex-model-settings', async ({chatId,cwd,projectId} = {}) => {
     const chat=chatId && (await shared.read()).chats.find(item => item.id===chatId);
     const directory=await projects.runDirectory(chat?.sideChat ? chat : {cwd,projectId},workspace);
-    return withHarnessInUse('codex',() => readCodexModelSettings(bridge(),directory));
+    return inspectHarness('codex',() => readCodexModelSettings(bridge(),directory));
   });
   handle('account-usage:read', selection => {
     const read = () => accountUsage.read(selection);
-    return selection?.harness === 'codex' && !selection.providerId ? withHarnessInUse('codex',read) : read();
+    return selection?.harness === 'codex' && !selection.providerId ? inspectHarness('codex',read) : read();
   });
   handle('account-usage:open', source => {
     if (typeof source !== 'string' || !Object.hasOwn(usagePages,source)) throw new Error('未知的账号管理入口。');
@@ -691,7 +725,7 @@ function installHandlers() {
   handle('harness:login', async (id, context) => {
     const directory = id === 'gemini' && context
       ? await projects.runDirectory({cwd:context.cwd, projectId:context.projectId}, workspace) : workspace;
-    return openHarnessLogin(bridge(), id, directory);
+    return withHarnessInUse(id,()=>openHarnessLogin(bridge(), id, directory));
   });
   async function changeHarness(id,operation,version) {
     try { return await installHarness(bridge(),id,operation,version); }
@@ -1000,6 +1034,8 @@ if (!app.requestSingleInstanceLock({launchArgs})) {
   app.on('open-url', (event,url) => {event.preventDefault(); const action = parseDeepLink(url); if (action) dispatchLaunch(action);});
   app.whenReady().then(async () => {
     const data = app.getPath('userData');
+    const installRoot=process.platform==='darwin' ? path.resolve(process.resourcesPath,'../..') : path.dirname(process.execPath);
+    harnessStorage = await new HarnessStorage(data,app.isPackaged ? installRoot : null).load();
     state = new ConversationFile(path.join(data, 'conversations.json'));
     shared = new SharedConversations(state,(source,snapshot) => {
       try { artifacts.retainConversationFiles(snapshot); }
@@ -1260,6 +1296,7 @@ if (!app.requestSingleInstanceLock({launchArgs})) {
     if (ending) return;
     ending = true; windows.exiting = true;
     (async () => {
+      await waitForRelocation();
       chatgpt.cancel();
       await qwenAccount.cancel();
       await Promise.all([stopRuns(),temporary.stopAll(),...windows.all().map(entry => media.stop(entry.id))]);

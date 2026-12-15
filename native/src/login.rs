@@ -88,10 +88,17 @@ fn runtime_lease(id: &str, exclusive: bool) -> Result<std::fs::File, String> {
 // A login in Terminal can outlive Electron. Keep the exclusive lock only
 // while the main process owns the pipe, including during a directory swap.
 pub fn maintenance(args: impl Iterator<Item = String>) -> Result<(), String> {
-    let id = parse_harness(args)?;
-    let _lease = runtime_lease(&id, true)?;
-    #[cfg(windows)]
-    if _lease.is_none() { return Err("缺少 CLI 安装目录。".into()); }
+    let argv: Vec<_> = args.collect();
+    let ids = if argv == ["--all"] {
+        discovery::IDS.iter().map(|id| id.to_string()).collect()
+    } else { vec![parse_harness(argv.into_iter())?] };
+    let mut leases = Vec::new();
+    for id in ids {
+        let lease = runtime_lease(&id, true)?;
+        #[cfg(windows)]
+        if lease.is_none() { return Err("缺少 CLI 安装目录。".into()); }
+        leases.push(lease);
+    }
     println!("ready");
     io::stdout().flush().map_err(|e| e.to_string())?;
     io::copy(&mut io::stdin().lock(), &mut io::sink()).map_err(|e| e.to_string())?;

@@ -20,7 +20,12 @@ window.CognixHarnessUpdates = (() => {
   }
   function accept(state) {
     if (state.revision<=maintenance.revision) return;
+    const previous=maintenance.activeId;
     maintenance=state;
+    if (api?.harnessStorage && previous!==state.activeId) {
+      if (state.activeId==='storage') officialChecks.clear();
+      document.getElementById('pref-harness-storage')?.dispatchEvent(new Event('harness-maintenance-change'));
+    }
     if (state.activeId) {
       requestErrors.delete(state.activeId);
       officialChecks.delete(state.activeId);
@@ -252,5 +257,80 @@ window.CognixHarnessUpdates = (() => {
     container.append(actions,feedback);
     renderProgress();
   }
-  return {append};
+  function storagePanel() {
+    const panel=element('section','agent-storage');
+    panel.id='pref-harness-storage';
+    panel.tabIndex=-1;
+    const title=element('strong','',uiText('智能体安装位置','Agent installation folder'));
+    title.id='agent-storage-title';
+    panel.setAttribute('aria-labelledby',title.id);
+    const folder=element('div','agent-storage-path');
+    const usage=element('span','preference-scope',uiText('正在计算占用空间…','Calculating storage…'));
+    const status=element('div','agent-storage-status');
+    status.setAttribute('role','status');
+    const description=element('div','agent-storage-description');
+    description.append(title,folder,usage);
+    const actions=element('div','agent-storage-actions');
+    const open=button(uiText('打开文件夹','Open folder'),'login-btn',()=>run('open'));
+    const choose=button(uiText('更改位置','Change folder'),'login-btn',()=>run('choose'));
+    const reset=button(uiText('恢复默认','Restore default'),'login-btn',()=>run('restore'));
+    reset.hidden=true;
+    actions.append(open,choose,reset);
+    panel.append(description,actions,status);
+
+    let info,working=false,sequence=0;
+    function sync() {
+      const busy=working || !!maintenance.activeId;
+      open.disabled=busy || !info || info.offline;
+      choose.disabled=busy || !info || info.offline;
+      reset.disabled=busy || !info;
+      reset.hidden=!info?.custom;
+      panel.setAttribute('aria-busy',String(working || maintenance.activeId==='storage'));
+    }
+    async function refresh() {
+      const request=++sequence;
+      try {
+        const next=await api.harnessStorage('info');
+        if (request!==sequence) return;
+        info=next;
+        folder.textContent=info.directory;
+        const {count,bytes}=info;
+        const size=bytes>=1024**3 ? (bytes/1024**3).toFixed(2)+' GB' :
+          bytes>=1024**2 ? (bytes/1024**2).toFixed(1)+' MB' : bytes ? Math.ceil(bytes/1024)+' KB' : '0 B';
+        usage.textContent=info.error ? providerError(info.error) :
+          uiText('已安装 '+count+' 个智能体 · 占用 '+size+'（含回滚版本）',
+            count+' installed · '+size+' used including rollback versions');
+      } catch (error) { usage.textContent=providerError(error); }
+      sync();
+    }
+    async function run(action) {
+      if (working) return;
+      working=true; sync();
+      status.textContent='';
+      try {
+        const result=await api.harnessStorage(action);
+        if (action==='open' || result.cancelled) return;
+        await refresh();
+        await detect();
+        if (panel.isConnected) refreshAgentSettings();
+        status.textContent=result.cleanupFailed ? uiText('已切换位置。旧目录中的部分副本未能清理。',
+          'Folder changed. Some old copies could not be removed.') : result.reset ?
+          uiText('已恢复默认位置，原目录的文件已保留。','Default restored. The old files were kept.') :
+          uiText('已更新安装位置。','Installation folder updated.');
+      } catch (error) {status.textContent=providerError(error);}
+      finally {working=false;sync();}
+    }
+    panel.addEventListener('harness-maintenance-change',()=>{
+      sync();
+      if (maintenance.activeId==='storage') status.textContent=uiText('正在迁移并校验智能体…','Moving and verifying agents…');
+      else if (!maintenance.activeId) {
+        status.textContent='';
+        void refresh();
+      }
+    });
+    sync();
+    void refresh();
+    return panel;
+  }
+  return {append,storagePanel};
 })();

@@ -70,7 +70,7 @@ function qwenSubscriptionPaths(paths,revision) {
   // account daemon and subsequent CLI processes must see this same revision.
   const env = {};
   for (const [key,value] of Object.entries(paths.env || {})) {
-    if (/^(?:PATH|PATHEXT|SystemRoot|WINDIR|ComSpec|SystemDrive|PROCESSOR_ARCHITECTURE|NUMBER_OF_PROCESSORS|LANG|LC_\w+|TZ|HTTPS?_PROXY|NO_PROXY|COGNIX_(?:USER_)?HARNESS_DIR)$/i.test(key))
+    if (/^(?:PATH|PATHEXT|SystemRoot|WINDIR|ComSpec|SystemDrive|PROCESSOR_ARCHITECTURE|NUMBER_OF_PROCESSORS|LANG|LC_\w+|TZ|HTTPS?_PROXY|NO_PROXY|COGNIX_(?:(?:USER_)?HARNESS_DIR|HARNESS_PROFILE_DIR|MANAGED_ONLY))$/i.test(key))
       env[key] = value;
   }
   Object.assign(env,policy,{HOME:directory,USERPROFILE:directory,APPDATA:directory,LOCALAPPDATA:directory,

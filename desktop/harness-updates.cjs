@@ -12,16 +12,46 @@ function catalogVersion(id,missing=false) {
 }
 
 const runs = new Map();
-let maintenance;
+const inspections = new Set();
+let maintenance, relocation;
 const results = new Map();
 const progress = new EventEmitter();
 let revision = 0;
 
 function maintenanceState() {
-  return {revision,activeId:maintenance?.id,operations:[...results.values()]};
+  return {revision,activeId:relocation ? 'storage' : maintenance?.id,operations:[...results.values()]};
+}
+
+function requireIdleStorage() {
+  if (relocation) throw new Error('正在迁移智能体，请稍后重试。');
+}
+
+function relocateHarnesses(work) {
+  requireIdleStorage();
+  const busy='智能体正在使用或更新，请等任务结束并关闭 CLI 登录窗口后重试。';
+  if (maintenance || (runs.size && !inspections.size)) throw new Error(busy);
+  // A model list or quota read can still be finishing just after startup.
+  // Drain these short probes, without waiting on a live chat or sign-in.
+  relocation = Promise.allSettled(inspections).then(() => {
+    if (runs.size) throw new Error(busy);
+    return work();
+  }).finally(() => {
+    relocation = undefined;
+    revision++; progress.emit('change',maintenanceState());
+  });
+  revision++; progress.emit('change',maintenanceState());
+  return relocation;
+}
+
+async function inspectHarness(id,work) {
+  if (relocation) await relocation.catch(()=>{});
+  const reading=withHarnessInUse(id,work);
+  inspections.add(reading);
+  try { return await reading; } finally { inspections.delete(reading); }
 }
 
 function acquireHarness(id) {
+  requireIdleStorage();
   if (maintenance?.id === id) throw new Error('此智能体正在安装或恢复，请稍后重试。');
   runs.set(id,(runs.get(id) || 0) + 1);
   return () => {
@@ -37,6 +67,7 @@ async function withHarnessInUse(id, work) {
 }
 
 function maintain(id, action, work, version) {
+  requireIdleStorage();
   if (maintenance) {
     if (maintenance.id === id && maintenance.action === action && maintenance.version === version) return maintenance.work;
     throw new Error('另一个智能体正在安装或恢复，请稍后再试。');
@@ -139,4 +170,4 @@ async function describeUpdate(item, env) {
   return {state,channel,releaseVersion,targetVersion,canRollback,previousVersion,external,unconfirmedExternal};
 }
 
-module.exports = {acquireHarness,withHarnessInUse,maintain,describeUpdate,releases,externalIdentity,sameExternal,maintenanceState,progress,parseInstallerProgress,compareVersion,target,catalogVersion};
+module.exports = {inspectHarness,relocateHarnesses,waitForRelocation:() => relocation?.catch(()=>{}),acquireHarness,withHarnessInUse,maintain,describeUpdate,releases,externalIdentity,sameExternal,maintenanceState,progress,parseInstallerProgress,compareVersion,target,catalogVersion};

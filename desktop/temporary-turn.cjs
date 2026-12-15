@@ -10,7 +10,7 @@ const {subscriptionId} = require('./qwen-subscription-profile.cjs');
 function isolatedPaths(paths, directory) {
   const env = {};
   for (const [key,value] of Object.entries(paths.env)) {
-    if (/^(?:PATH|PATHEXT|SystemRoot|WINDIR|ComSpec|SystemDrive|PROCESSOR_ARCHITECTURE|NUMBER_OF_PROCESSORS|LANG|LC_ALL|TZ|HTTPS?_PROXY|NO_PROXY|NODE_EXTRA_CA_CERTS|COGNIX_(?:USER_)?HARNESS_DIR)$/i.test(key)) env[key] = value;
+    if (/^(?:PATH|PATHEXT|SystemRoot|WINDIR|ComSpec|SystemDrive|PROCESSOR_ARCHITECTURE|NUMBER_OF_PROCESSORS|LANG|LC_ALL|TZ|HTTPS?_PROXY|NO_PROXY|NODE_EXTRA_CA_CERTS|COGNIX_(?:(?:USER_)?HARNESS_DIR|HARNESS_PROFILE_DIR|MANAGED_ONLY))$/i.test(key)) env[key] = value;
   }
   Object.assign(env,{
     HOME:directory,USERPROFILE:directory,APPDATA:directory,LOCALAPPDATA:directory,

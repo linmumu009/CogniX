@@ -176,7 +176,9 @@ test('Antigravity and ZCode use only the managed executable and their own creden
         fs.writeFileSync(path.join(stale,file),'{}');
       }
     }
-    const home = path.join(user,'.profiles',id);
+    // Exercise both legacy discovery and a desktop with a relocated runtime.
+    if (id==='zcode') launch.env.COGNIX_HARNESS_PROFILE_DIR=path.join(launch.cwd,'profile','harnesses','.profiles');
+    const home = path.join(launch.env.COGNIX_HARNESS_PROFILE_DIR || path.join(user,'.profiles'),id);
     const absent = spawnSync(bridge,[id+'-info'],{...launch,encoding:'utf8',timeout:10000});
     assert.equal(absent.status,0,absent.stderr);
     const item = JSON.parse(absent.stdout);
@@ -214,5 +216,6 @@ test('Antigravity and ZCode use only the managed executable and their own creden
     if (actual.ZCODE_BUILTIN_PROVIDER_CONFIG_FILE)
       actual.ZCODE_BUILTIN_PROVIDER_CONFIG_FILE = path.normalize(actual.ZCODE_BUILTIN_PROVIDER_CONFIG_FILE);
     assert.deepEqual(actual,{HOME:home,USERPROFILE:home,APPDATA:home,...runtime});
+    if (id==='zcode') assert.equal(fs.existsSync(path.join(user,'.profiles',id)),false);
   }
 });

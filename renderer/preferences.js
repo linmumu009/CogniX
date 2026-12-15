@@ -47,6 +47,7 @@
     ['shell','#pref-windowsIntegration','Windows 入口','Windows integration','开始菜单 右键 start menu','system'],
     ['account','#preferencesUsage','账号、套餐与额度','Account, plan and limits','用量 配额 subscription usage quota'],
     ['providers','.connection-form input[type=password]','API 密钥','API key','凭证 鉴权 token credentials password'],
+    ['agents','#pref-harness-storage','智能体安装位置','Agent installation folder','下载 存储 迁移 目录 路径 空间 移动 CLI download location storage disk path move'],
     ['agents','#preference-approval-heading','CLI 默认批准方式','CLI approval defaults','请求批准 按需批准 自动批准 审批 permission approval Codex Gemini Qwen Step Antigravity ZCode'],
     ['agents','#pref-codex-permissions','Codex 权限配置','Codex permission configuration','自定义 config.toml sandbox permissions'],
     ['agents','#preference-open-agents-heading','开源智能体管理','Open-source agent management','安装 下载 检查官方更新 CLI install download check official releases update'],
@@ -562,7 +563,15 @@
         CognixAccountUsage.open({harness,providerId,chatId},{back:() => open('preferencesUsage')});
       });
       account.append(links);
-      const agents = group('agents',renderAgentManager);
+      const agents = group('agents',slot=>{
+        renderAgentManager(slot);
+        if (api?.harnessStorage) {
+          agents.querySelector('#pref-harness-storage')?.remove();
+          const storage=window.CognixHarnessUpdates.storagePanel();
+          approvalDefaults.before(storage);
+          return ()=>storage.dispatchEvent(new Event('harness-maintenance-change'));
+        }
+      });
       const approvalDefaults = element('section','preference-approval-defaults');
       const approvalHeading = translate(element('h4'),'CLI 默认批准方式','CLI approval defaults');
       approvalHeading.id = 'preference-approval-heading';

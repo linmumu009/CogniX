@@ -182,7 +182,8 @@ fn managed_program(id: &str) -> Option<Program> {
 }
 
 fn on_demand() -> bool {
-    library_root("COGNIX_HARNESS_DIR").is_some_and(|dir| dir.join(".on-demand").is_file())
+    env::var_os("COGNIX_MANAGED_ONLY").is_some_and(|flag| flag == "1") ||
+        library_root("COGNIX_HARNESS_DIR").is_some_and(|dir| dir.join(".on-demand").is_file())
 }
 
 // npm's .cmd shims use cmd.exe for argument expansion. Instead, start Node
@@ -231,7 +232,8 @@ fn npm_shim(name: &str, dir: &PathBuf, paths: &[PathBuf]) -> Option<Program> {
 
 fn isolate_program(id: &str, mut program: Program) -> Result<Program, String> {
     let root = library_root("COGNIX_USER_HARNESS_DIR").ok_or("未配置 CogniX 的独立 CLI 数据目录。")?;
-    let home = root.join(".profiles").join(id);
+    let home = library_root("COGNIX_HARNESS_PROFILE_DIR")
+        .unwrap_or_else(|| root.join(".profiles")).join(id);
     fs::create_dir_all(&home).map_err(|e| format!("无法创建 CogniX CLI 数据目录：{e}"))?;
     let provider = if id == "zcode" {
         program.manifest.as_deref().and_then(Path::parent)

@@ -9,10 +9,26 @@ $bridge = Join-Path (Split-Path -Parent $PSScriptRoot) 'bin\cognix-bridge.exe'
 if (Test-Path -LiteralPath $bridge -PathType Leaf) {
     $oldBundled = $env:COGNIX_HARNESS_DIR
     $oldUser = $env:COGNIX_USER_HARNESS_DIR
+    $oldProfiles = $env:COGNIX_HARNESS_PROFILE_DIR
+    $oldManaged = $env:COGNIX_MANAGED_ONLY
     try {
         $env:COGNIX_HARNESS_DIR = $PSScriptRoot
         if (!$oldUser) {
-            $env:COGNIX_USER_HARNESS_DIR = Join-Path ([Environment]::GetFolderPath('ApplicationData')) 'CogniX\harnesses'
+            $data = Join-Path ([Environment]::GetFolderPath('ApplicationData')) 'CogniX'
+            $env:COGNIX_USER_HARNESS_DIR = Join-Path $data 'harnesses'
+            $env:COGNIX_HARNESS_PROFILE_DIR = Join-Path $data 'harnesses\.profiles'
+            $location = Join-Path $data 'harness-location.json'
+            if (Test-Path -LiteralPath $location -PathType Leaf) {
+                $selection = Get-Content -LiteralPath $location -Encoding UTF8 -Raw | ConvertFrom-Json
+                if ($null -ne $selection) {
+                    $marker = Join-Path $selection.directory '.cognix-harness-location'
+                    if ($selection.id -cnotmatch '^[a-f0-9-]{36}$' -or [IO.File]::ReadAllText($marker) -cne $selection.id) {
+                        throw 'The CogniX agent folder is unavailable.'
+                    }
+                    $env:COGNIX_USER_HARNESS_DIR = $selection.directory
+                    $env:COGNIX_MANAGED_ONLY = '1'
+                }
+            }
         }
         if ($Harness -eq 'qwen') { Write-Host 'Enter /auth in Qwen Code.' }
         # Keep the invoking working directory for CLI trust and project settings.
@@ -21,6 +37,8 @@ if (Test-Path -LiteralPath $bridge -PathType Leaf) {
     } finally {
         $env:COGNIX_HARNESS_DIR = $oldBundled
         $env:COGNIX_USER_HARNESS_DIR = $oldUser
+        $env:COGNIX_HARNESS_PROFILE_DIR = $oldProfiles
+        $env:COGNIX_MANAGED_ONLY = $oldManaged
     }
     exit $result
 }

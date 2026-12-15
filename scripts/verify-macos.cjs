@@ -80,8 +80,14 @@ async function verify(file) {
     await exec('/usr/bin/codesign',['--verify','--deep','--strict',appFolder],{timeout:90000});
     const loadApp = createRequire(path.join(resources,'app','package.json'));
     const {bridgePaths,listHarnesses,installHarness,launchTurn} = loadApp('./desktop/bridge.cjs');
-    const paths = bridgePaths(path.join(resources,'app'),true,resources,profile);
-    paths.env = {...env,...paths.env,HOME:nativeHome,CODEX_HOME:env.CODEX_HOME,NO_PROXY:env.NO_PROXY};
+    const {HarnessStorage}=loadApp('./desktop/harness-storage.cjs');
+    const storage=await new HarnessStorage(profile,appFolder).load();
+    const resolvePaths=location=>{
+      const paths=bridgePaths(path.join(resources,'app'),true,resources,profile,location);
+      paths.env={...env,...paths.env,HOME:nativeHome,CODEX_HOME:env.CODEX_HOME,NO_PROXY:env.NO_PROXY};
+      return paths;
+    };
+    let paths=resolvePaths(storage);
     assert.deepEqual(JSON.parse(await fs.readFile(path.join(resources,'distribution.json'),'utf8')).harnesses,[]);
     const listing=await fs.readdir(path.join(resources,'harnesses'));
     assert.deepEqual(listing.sort(),['.on-demand','NODE-LICENSE.txt','node']);
@@ -91,6 +97,13 @@ async function verify(file) {
     await installHarness(paths,'codex');
     assert.deepEqual((await managed()).map(item=>[item.id,item.version]),[['codex','0.117.0']]);
     console.log('Clean installation downloaded only Codex.');
+    const destination=path.join(base,'智能体 CLI');
+    await fs.mkdir(destination);
+    assert.deepEqual(await storage.change(paths,destination,async ()=>true),{cleanupFailed:false});
+    const reload=await new HarnessStorage(profile,appFolder).load();
+    paths=resolvePaths(reload);
+    assert.equal(paths.env.COGNIX_USER_HARNESS_DIR,destination);
+    assert.equal((await managed())[0].version,'0.117.0');
     await installHarness(paths,'codex','update');
     assert.equal((await managed())[0].version,'0.173.0');
     await installHarness(paths,'codex','rollback');
@@ -103,6 +116,11 @@ async function verify(file) {
       assert.equal(harness.source,'已安装到 CogniX');
       console.log('Verified',id,harness.version);
     }
+    assert.equal((await storage.info()).count,8);
+    assert.deepEqual(await storage.change(paths,null,async ()=>true),{cleanupFailed:false});
+    paths=resolvePaths(storage);
+    assert.equal((await managed()).length,8);
+    console.log('All eight agents work after moving the installation back to the default folder.');
     // dsh can write to both /tmp and os.tmpdir() without approval. Its
     // denied-write probe must live outside these roots and the chat folder.
     const checks=await fs.mkdtemp(path.join(root,'build','managed-cli-'));

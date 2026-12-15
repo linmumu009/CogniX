@@ -256,12 +256,7 @@ async function provisionRuntime(paths,id,action,asset,fallback,report) {
   const root=paths.env.COGNIX_USER_HARNESS_DIR;
   await fs.mkdir(root,{recursive:true,mode:0o700});
   if (!await directory(root)) throw new Error('未找到 CLI 目录。');
-  const child=spawn(paths.executable,['maintenance-lock','--harness',id],{env:paths.env,windowsHide:true,stdio:['pipe','pipe','ignore']});
-  const closed=once(child,'close');
-  child.stdin.on('error',()=>{});
-  try {
-    const ready=await Promise.race([once(child.stdout,'data').then(([data])=>data.toString().trim()),closed.then(()=>'')]);
-    if (ready!=='ready') throw new Error('此 CLI 正在使用中。请关闭它的官方登录窗口，或等其他维护操作结束后重试。');
+  return withRuntimeLock(paths,id,async child=>{
     await transact(root,id,action,asset,fallback,report,async (dir,stage)=>{
       const file=path.join(stage,'archive');
       await download(asset,file,report);
@@ -273,10 +268,22 @@ async function provisionRuntime(paths,id,action,asset,fallback,report) {
       const official=(await metadata(dir,id))?.channel || (action==='official-update' && version===asset.version);
       await probe(id,dir,version,home,paths.env.COGNIX_HARNESS_DIR,official);
     });
+  });
+}
+
+async function withRuntimeLock(paths,id,work) {
+  const flags=id ? ['--harness',id] : ['--all'];
+  const child=spawn(paths.executable,['maintenance-lock',...flags],{env:paths.env,windowsHide:true,stdio:['pipe','pipe','ignore']});
+  const closed=once(child,'close');
+  child.stdin.on('error',()=>{});
+  try {
+    const ready=await Promise.race([once(child.stdout,'data').then(([data])=>data.toString().trim()),closed.then(()=>'')]);
+    if (ready!=='ready') throw new Error('此 CLI 正在使用中。请关闭它的官方登录窗口，或等其他维护操作结束后重试。');
+    return await work(child);
   } finally {
     child.stdin.end();
     await closed;
   }
 }
 
-module.exports={provisionRuntime,transact,download,unpack};
+module.exports={withRuntimeLock,provisionRuntime,transact,download,unpack};

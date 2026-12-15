@@ -114,6 +114,13 @@
 }
 .preference-typography {margin-block:14px 6px}
 .preference-typography h4 {margin:0;font-size:1rem;font-weight:650}
+.agent-storage {display:flex;align-items:center;flex-wrap:wrap;gap:8px 16px;padding:10px 0 15px;border-bottom:1px solid var(--line);margin-bottom:16px}
+.agent-storage-description {flex:1 1 340px;min-width:0}
+.agent-storage-path {font-size:var(--type-caption);line-height:1.5;overflow-wrap:anywhere;user-select:text;margin:4px 0 2px}
+.agent-storage .preference-scope {margin:0;overflow-wrap:anywhere}
+.agent-storage-actions {display:flex;flex-wrap:wrap;gap:8px}
+.agent-storage-status {flex-basis:100%;font-size:var(--type-caption);color:var(--muted);overflow-wrap:anywhere}
+.agent-storage-status:empty {display:none}
 .preference-approval-defaults, .agent-management-group {margin:12px 0 20px}
 .preference-approval-defaults h4, .agent-management-group h4 {margin:0 0 4px;font-size:1rem;font-weight:650}
 .preference-approval-defaults .preference-row .preference-scope {grid-column:2;margin:-6px 0 0}

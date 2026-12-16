@@ -33,6 +33,7 @@ namespace CognixModelCapabilities {
   type BailianProtocol = 'openai-chat' | 'openai-responses' | 'anthropic-messages';
   interface Provider {
     protocol?: string;
+    model?: string;
     baseUrl?: string;
     models?: readonly Model[];
   }
@@ -124,19 +125,35 @@ namespace CognixModelCapabilities {
     gemini: Object.freeze(['gemini']),
     qwen: Object.freeze(['openai-chat','openai-responses','anthropic-messages','gemini']),
     stepcode: Object.freeze(['openai-chat','openai-responses','anthropic-messages']),
-    deepseek: Object.freeze(['anthropic-messages']),
+    deepseek: Object.freeze(['anthropic-messages','openai-chat','openai-responses','gemini']),
     claude: Object.freeze(['anthropic-messages']),
   });
 
-  export function supportsProtocol(harness: string, protocol?: string) {
-    return !!protocol && Object.hasOwn(supportedProtocols,harness) && (supportedProtocols[harness]?.includes(protocol) ?? false);
+  export function protocolsForHarness(harness: string, version = ''): readonly string[] {
+    if (cliCapabilities(harness,version).qwenV1) return ['openai-chat','openai-responses'];
+    return Object.hasOwn(supportedProtocols,harness) ? supportedProtocols[harness] ?? [] : [];
   }
 
-  export function supportsConnection(harness: string, {protocol,baseUrl=''}: Provider) {
-    if (!supportsProtocol(harness,protocol)) return false;
+  export function supportsProtocol(harness: string, protocol?: string, version = '') {
+    return !!protocol && protocolsForHarness(harness,version).includes(protocol);
+  }
+
+  // Limit only documented deployments. An identical model ID on a private
+  // gateway can have different wire formats. Never infer these from effort levels.
+  // https://help.aliyun.com/zh/model-studio/deepseek-v4-1-flash
+  export function modelAllowsProtocol({protocol,baseUrl}: Provider, model?: string) {
+    if (!model || !baseUrl || !protocol || !['deepseek-v4.1-flash','deepseek-v4.1-flash-1214'].includes(model)) return true;
+    let url;
+    try { url = new URL(baseUrl); } catch { return true; }
+    return !isBailian(url) || !!url.port || ['openai-chat','openai-responses','anthropic-messages'].includes(protocol);
+  }
+
+  export function supportsConnection(harness: string, connection: Provider) {
+    const {protocol,baseUrl=''} = connection;
+    if (!supportsProtocol(harness,protocol) || !modelAllowsProtocol(connection,connection.model)) return false;
     if (protocol === 'anthropic-messages') return baseUrl.endsWith('/v1');
-    // Qwen appends the Gemini SDK's v1beta path to its configured endpoint.
-    if (harness === 'qwen' && protocol === 'gemini') return baseUrl.endsWith('/v1beta');
+    // The Qwen and dsh Gemini adapters use the v1beta SDK endpoint.
+    if ((harness === 'qwen' || harness === 'deepseek') && protocol === 'gemini') return baseUrl.endsWith('/v1beta');
     return true;
   }
 

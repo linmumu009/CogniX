@@ -662,7 +662,7 @@
       approvalDefaults.addEventListener('cognix:harness-catalog',updateApprovals);
       updates.push(updateApprovals);
       if (api?.providers) group('providers',(slot,providerId) => renderProviderSettings(slot,{
-        selectedId:providerId ?? route.selectedId ?? (selected()?.providerId || null),onUse:route.onUse,temporary:route.temporary,
+        selectedId:providerId ?? route.selectedId ?? (selected()?.providerId || null),onUse:route.onUse,temporary:route.temporary,harness:route.providerHarness,
       }));
       group('data',slot => window.CognixPrivacy.mount(slot,route.privacyMessage),{translateInPlace:true});
       group('support',slot => window.CognixMaintenance.mount(slot,returnTo,route.repairConnectionId),{translateInPlace:true});

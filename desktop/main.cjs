@@ -459,7 +459,7 @@ function installHandlers() {
       const model = row?.models?.find(model => model.id === input.model);
       if (model?.enabled === false) throw new Error('计划任务的模型已停用，请重新选择模型。');
       if (!row || row.revision !== input.providerRevision ||
-          !(account ? input.harness === 'codex' : supportsConnection(input.harness,row)) ||
+          !(account ? input.harness === 'codex' : supportsConnection(input.harness,{...row,model:input.model})) ||
           !model) throw new Error('模型连接已变化，请重新选择连接和模型。');
     }
     const task = await schedules.save(input);

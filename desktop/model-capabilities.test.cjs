@@ -8,6 +8,34 @@ const caps=require('../build/shared/model-capabilities.js');
 const {bridgePaths,launchTurn,listHarnesses}=require('./bridge.cjs');
 const {startProviderFixture}=require('../scripts/provider-fixture.cjs');
 const {ProviderStore}=require('./providers.cjs');
+
+test('model wire restrictions apply only to documented deployments, never guessed from ID alone',()=>{
+  const model='deepseek-v4.1-flash-1214';
+  const baseUrl='https://dashscope.aliyuncs.com/v1beta';
+  for (const protocol of ['openai-chat','openai-responses','anthropic-messages']) {
+    assert.equal(caps.modelAllowsProtocol({protocol,baseUrl},model),true);
+  }
+  assert.equal(caps.supportsConnection('deepseek',{protocol:'gemini',baseUrl,model}),false);
+  assert.equal(caps.supportsConnection('deepseek',{protocol:'gemini',baseUrl:'https://example.com/v1beta',model}),true);
+  assert.equal(caps.modelAllowsProtocol({protocol:'openai-chat',baseUrl},'deepseek-r1'),true);
+  assert.equal(caps.modelAllowsProtocol({protocol:'gemini',baseUrl},'custom-alias'),true);
+});
+
+test('API protocols depend on the adapter and installed CLI generation',()=>{
+  const matrix={
+    codex:['openai-responses'],claude:['anthropic-messages'],gemini:['gemini'],
+    qwen:['openai-chat','openai-responses','anthropic-messages','gemini'],
+    stepcode:['openai-chat','openai-responses','anthropic-messages'],
+    deepseek:['anthropic-messages','openai-chat','openai-responses','gemini'],
+    antigravity:[],zcode:[],
+  };
+  for (const id of caps.harnessIds) assert.deepEqual(caps.protocolsForHarness(id),matrix[id]);
+  assert.deepEqual(caps.protocolsForHarness('qwen','1.0.0-preview.1'),['openai-chat','openai-responses']);
+  assert.equal(caps.supportsProtocol('qwen','anthropic-messages','1.0.0-preview.1'),false);
+  assert.equal(caps.supportsProtocol('qwen','anthropic-messages','0.28.6'),true);
+  assert.equal(caps.supportsConnection('deepseek',{protocol:'gemini',baseUrl:'https://example.com/v1'}),false);
+  assert.equal(caps.supportsConnection('deepseek',{protocol:'gemini',baseUrl:'https://example.com/v1beta'}),true);
+});
 const {checkModelInput,canCountInput}=require('./model-input.cjs');
 
 test('automatic effort follows the actual route, including fixed and undeclared levels',() => {

@@ -31,6 +31,8 @@ macOS 预览版使用临时签名，尚未完成 Apple 公证。首次打开时�
 
 Windows 和 macOS 均支持 8 个智能体。打开「桌面设置 → 智能体管理」，选择需要的 CLI，点击「下载并安装」。
 
+**开发版（尚未打包）**  从聊天添加供应商、测试模型连接时，CogniX 会按智能体和版本筛选协议，只有一种可用时自动选中。DeepSeek Harness 新增 Chat Completions、Responses 和 Gemini API，继续支持 Messages。[查看协议对照表](docs/user-guide.md#智能体与协议)
+
 **0.42.0 新增多协议支持**。在「桌面设置 → 模型设置」打开已有供应商，点「＋ 添加协议」。Qwen Code 对话可以用 OpenAI Responses，Claude Code 对话可以用 Anthropic Messages。两者共用模型目录，切换对话时各自保留协议。详见[多协议配置、Claude Code 模型分配与 1M 上下文、网络检测和模型测试](docs/user-guide.md#同一供应商使用多个协议)。
 
 支持同时下载多个智能体。连接 Claude Code 主站失败时，CogniX 会尝试从 npm 下载 Anthropic 官方包。Codex 0.178.0 提供四种批准方式。DeepSeek Harness 0.3.0-rc.2 可选「请求批准」「只读」「仅工作区」和「完全访问权限」。切换读写范围时，当前聊天会用最近的文字接续。
@@ -39,7 +41,7 @@ Windows 和 macOS 均支持 8 个智能体。打开「桌面设置 → 智能体
 
 **0.40.0 新增 DeepSeek Harness 和 Claude Code**，与 Codex、Gemini CLI、Qwen Code、Step Code、Antigravity 和 ZCode 一起按需提供。
 
-- 开源组的 [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) 使用独立的预览版运行包。安装后在「模型设置」添加 DeepSeek (Messages) 连接并选择模型。Mac 需要 macOS 14 或更新版本。
+- 开源组的 [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) 使用独立的预览版运行包。使用 0.42.0 安装包时，在「模型设置」添加 DeepSeek (Messages) 连接并选择模型。Mac 需要 macOS 14 或更新版本。
 - 闭源组的 [Claude Code](https://code.claude.com/docs/en/setup) 可选择稳定版或最新版。安装后可在独立 CLI 中登录，也可以添加 Anthropic Messages 连接。使用阿里云百炼按量付费时，请填对应地域的 [Messages 地址](https://help.aliyun.com/zh/model-studio/base-url)（路径为 `/apps/anthropic`），并[手动添加模型 ID](https://help.aliyun.com/zh/model-studio/anthropic-api-messages)。
 
 两者的程序和会话由 CogniX 单独管理，支持项目对话、续聊和工具审批。

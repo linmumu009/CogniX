@@ -161,6 +161,23 @@ test('managed profiles, approval modes and inputs are scoped to the chosen CLI',
   assert.equal(ds.COGNIX_PROVIDER_BASE_URL,'https://api.deepseek.com/anthropic');
   const yaml=await fs.readFile(path.join(ds.COGNIX_PROVIDER_PROFILE,'cognix.yml'),'utf8');
   assert.ok(!yaml.includes(input.apiKey) && yaml.includes('deepseek-v4-flash') && yaml.includes('workspace-write'));
+  assert.ok(yaml.includes('deepseek-official'));
+  assert.equal(ds.COGNIX_PROVIDER_DSH_CUSTOM,undefined);
+  const dirs=new Set([ds.COGNIX_PROVIDER_PROFILE]);
+  for (const [protocol,api] of Object.entries({'openai-chat':'openai-completions','openai-responses':'openai-responses',gemini:'google-generative-ai'})) {
+    const baseUrl='https://gateway.example/'+(protocol==='gemini'?'v1beta':'v1');
+    const env=providerEnvironment(paths,'deepseek','deepseek-v4-flash',{...input,protocol,baseUrl});
+    assert.equal(env.COGNIX_PROVIDER_DSH_CUSTOM,'1');
+    assert.equal(env.COGNIX_PROVIDER_BASE_URL,baseUrl);
+    dirs.add(env.COGNIX_PROVIDER_PROFILE);
+    const overlay=await fs.readFile(path.join(env.COGNIX_PROVIDER_PROFILE,'cognix.yml'),'utf8');
+    assert.ok(!overlay.includes(input.apiKey));
+    assert.match(overlay,/llm-deepseek\n  disabled: true\n- id: llm-pi-ai/);
+    const settings=JSON.parse(overlay.match(/llm-pi-ai\n  config: (.*)/)[1]).providers.cognix;
+    assert.deepEqual([settings.api,settings.apiKeyEnv,settings.baseURL],[api,'DSH_COGNIX_API_KEY',baseUrl]);
+    assert.ok(overlay.includes('"provider":"cognix"'));
+  }
+  assert.equal(dirs.size,4);
   for (const id of ['deepseek','claude']) {
     assert.equal(releases[id].offlineBundle,false);
     assert.equal(releases[id].openSource,id==='deepseek');
@@ -168,6 +185,6 @@ test('managed profiles, approval modes and inputs are scoped to the chosen CLI',
     assert.deepEqual(approvalFor(id,'9.0.0').modes.text,['ask']);
     assert.deepEqual(approvalFor(id,releases[id].version).modes.text,id==='claude'?['ask','auto-edit','plan']:['ask','deepseek-read-only','never','deepseek-full-access']);
     assert.equal(imageDelivery(id,true,[{kind:'image'}]).allowed,id==='claude');
-    assert.throws(()=>providerEnvironment(paths,id,'model',{...input,protocol:'openai-chat'}),/协议/);
+    assert.throws(()=>providerEnvironment(paths,id,'model',{...input,protocol:id==='claude'?'openai-chat':'unknown'}),/协议/);
   }
 });

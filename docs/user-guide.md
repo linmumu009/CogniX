@@ -30,7 +30,7 @@ Windows x64 提供安装版和便携版，可从 [GitHub 发行页](https://gith
 
 0.36.0 起，Windows 和 Mac 默认包按需下载 CLI。选好智能体后，点击「下载并安装」。旧包自带的 CLI 需下载一次，用户档案内已下载的 CLI 会继续使用。
 
-切换智能体时会保留已选模型和供应商。如果连接与新 CLI 不兼容，输入框或续聊弹窗会提示重新选模型。切回兼容的 CLI 可继续使用原选择。
+切换智能体时，CogniX 优先在同一供应商下查找兼容协议。如果没有可用的连接，请按输入框或续聊弹窗的提示选择模型或补充协议。
 
 「桌面设置 → 智能体管理」从上到下分为「CLI 默认批准方式」「开源智能体管理」和「闭源智能体管理」。批准区只列随包或已下载到 CogniX 且可启动的 CLI。仅在系统 PATH 或 npm 中找到的 CLI 不出现在这里。CLI 暂时不可用时，已保存的选择会保留，恢复后继续生效。默认值用于普通聊天，输入框的批准菜单会直接勾选生效的模式。选择其他模式或「使用 CLI 默认」仅影响下次发送，发送前也可点回已设置的模式来取消覆盖。临时聊天使用独立的批准方式。
 
@@ -214,8 +214,26 @@ Step 扩展编辑器的初稿只在发起窗口展示。其他窗口可查看该
 
 1. 在「桌面设置 → 模型设置」点击「添加供应商」，选择预设或自定义模型 API。填写 ID、显示名称、API 地址和密钥，选择与网关一致的协议。同一网关支持多个协议时，可点「＋ 添加协议」填写其他地址。在「高级连接」可检查最终请求地址和已保存连接的 ID。
 2. 点击「获取可用模型」，搜索并勾选需要的模型。服务没有目录时可手动添加模型 ID。保存后，重新获取目录会保留手工添加的条目。密钥由系统加密保存。更换 API 地址时要输入新地址的密钥，也可以在「高级连接」勾选清除原密钥，再保存供应商。
-3. 回到聊天，点输入框下的模型名称，再点「模型」。在供应商分组下点选模型，或在 CLI 分组选择默认模型或手填 CLI 模型 ID。列表底部的「管理模型」直达当前供应商在桌面设置中的配置页，返回后保留搜索和草稿。要测试 API 连接，可在该配置页选择测试协议、模型和智能体。
+3. 回到聊天，点输入框下的模型名称，再点「模型」。在供应商分组下点选模型，或在 CLI 分组选择默认模型或手填 CLI 模型 ID。列表底部的「管理模型」直达当前供应商在桌面设置中的配置页，返回后保留搜索和草稿。要测试 API 连接，可在该配置页选择测试智能体、模型和协议。
 4. 同一连接可以继续原生会话。切换已发过消息的对话时，可预览带入新会话的文字；原生会话按连接和模型隔离。历史消息保留发送时使用的连接信息。
+
+### 智能体与协议
+
+下表是开发版中 CogniX 可传给各 CLI 的自定义 API 连接。0.42.0 安装包中的 DeepSeek Harness 仍只接入了 Messages。
+
+| 智能体 | 可用的 API 协议 |
+| --- | --- |
+| Codex | OpenAI Responses |
+| Claude Code | Anthropic Messages |
+| Gemini CLI | Gemini API |
+| Qwen Code 0.x、DeepSeek Harness | OpenAI Chat Completions、OpenAI Responses、Anthropic Messages、Gemini API |
+| Qwen Code 1.0 Preview | OpenAI Chat Completions、OpenAI Responses |
+| Step Code | OpenAI Chat Completions、OpenAI Responses、Anthropic Messages |
+| Antigravity、ZCode | 在各自的独立 CLI 中登录和配置 |
+
+从「配置聊天连接」或聊天里的「管理模型」添加供应商时，只显示当前 CLI 版本能使用的协议和预设。全局「桌面设置 → 模型设置」保留所有协议，方便维护供多个智能体共用的供应商。已保存的连接在「连接测试」中会按测试智能体和模型筛选，只有一种兼容协议时自动选中。
+
+[DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness/blob/master/docs/user/guide/providers.md) 可以连接多种 API。具体模型还要看部署方。例如百炼的 [`deepseek-v4.1-flash-1214`](https://help.aliyun.com/zh/model-studio/deepseek-v4-1-flash) 支持 Chat Completions、Responses 和 Messages。已有百炼 Responses 连接且已启用该模型时，切换到 DeepSeek Harness 可以直接沿用。自定义网关请按服务方的说明选择协议，模型名称相同也可能使用不同接口。
 
 ### 同一供应商使用多个协议
 

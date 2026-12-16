@@ -153,7 +153,7 @@ window.CognixMaintenance = (() => {
         }
         const connection = element('select','modal-input'), harness = element('select','modal-input'), model = element('select','modal-input');
         connection.id = 'repairConnection';harness.id = 'repairHarness';model.id = 'repairModel';
-        for (const row of rows) connection.append(optionFor(row.id,row.name));
+        for (const row of rows) connection.append(optionFor(row.id,connectionLabel(row)));
         for (const id of [previous,current?.providerId]) {
           if (rows.some(row => row.id === id)) {connection.value = id;break;}
         }
@@ -181,9 +181,10 @@ window.CognixMaintenance = (() => {
         },'repairTest');
         const choose = () => {
           const row = source();
-          harness.replaceChildren(...(row.harnesses || []).map(id => optionFor(id,provider(id).name)));
+          const agents = (row.harnesses || []).filter(id => canUseConnection(id,row));
+          harness.replaceChildren(...agents.map(id => optionFor(id,provider(id).name)));
           model.replaceChildren(...enabledModels(row).map(m=>optionFor(m.id,m.name || m.id)));
-          if (row.harnesses?.includes(current?.harness)) harness.value=current.harness;
+          if (agents.includes(current?.harness)) harness.value=current.harness;
           if (row.id === current?.providerId && enabledModels(row).some(m => m.id === current.model)) model.value=current.model;
           test.disabled=!harness.value || !model.value;
         };

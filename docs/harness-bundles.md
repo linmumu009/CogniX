@@ -31,7 +31,7 @@
 
 ## 0.40.0 新增智能体
 
-- DeepSeek Harness 以官方 PyPI 独立运行包为版本来源，按系统和架构核对文件名与 SHA-256，直接解包运行，无需安装 Python。目前该来源只有预览版，Mac 需要 macOS 14 或更新版本。模型设置中添加 DeepSeek (Messages)，地址为 `https://api.deepseek.com/anthropic/v1`。原有 DeepSeek 的 OpenAI Chat 连接仍可用于其他兼容智能体。需要时可手动添加模型 ID。
+- DeepSeek Harness 以官方 PyPI 独立运行包为版本来源，按系统和架构核对文件名与 SHA-256，直接解包运行，无需安装 Python。目前该来源只有预览版，Mac 需要 macOS 14 或更新版本。0.42.0 安装包使用 DeepSeek (Messages)，例如 `https://api.deepseek.com/anthropic/v1`。开发版也可通过[官方自定义供应商接口](https://github.com/deepseek-ai/deepseek-harness/blob/master/docs/user/guide/providers.md)使用 Chat Completions、Responses 和 Gemini API。详见[智能体与协议](user-guide.md#智能体与协议)。
 - Claude Code 使用 Anthropic 的 Stable 和 Latest 发行通道，按官方清单核对 SHA-256。从 0.41.1 起，主站连接失败时改用 Anthropic 发布的对应平台 npm 包，核对包的 SHA-512 和已知的程序 SHA-256。校验失败会停止安装。点击「打开独立 CLI 登录」完成授权，或选择 Anthropic Messages 连接。API 连接与 CLI 登录使用不同的配置目录。Claude Code 的使用、账号和计费受 [Anthropic 条款](https://code.claude.com/docs/en/legal-and-compliance)约束。
 - 两者均在 CogniX 内保持独立安装、会话和配置。普通项目对话可续聊，执行工具时以原生 CLI 实际发出的审批请求为准。DeepSeek Harness 0.2.3-alpha.3 和 0.3.0-rc.2 按启动配置设置文件读写范围。「请求批准」和「仅工作区」共用工作区沙箱，后者自动拒绝额外授权。「只读」和「完全访问权限」各使用独立的原生会话目录。切换范围时用最近的对话文字接续，避免恢复已固定的原生权限。Claude Code 支持请求批准、自动批准编辑和计划模式，以及图片输入。两者暂不支持临时聊天。
 

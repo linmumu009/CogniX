@@ -16,12 +16,20 @@ function refreshProviderConnections() {
   return read;
 }
 
+function apiProtocols(harness) {
+  return CognixModelCapabilities.protocolsForHarness(harness,availability.get(harness)?.version);
+}
+
 function compatibleConnections(harness) {
-  const protocols = connectionCatalog.compatibility[harness] || [];
-  const preview = CognixModelCapabilities.cliCapabilities(harness,availability.get(harness)?.version).qwenV1;
-  return connectionCatalog.providers.filter(row => row.authState !== 'signed-out' &&
-    (!preview || row.kind !== 'qwen-subscription' && ['openai-chat','openai-responses'].includes(row.protocol)) &&
-    (row.harnesses ? row.harnesses.includes(harness) : protocols.includes(row.protocol)));
+  return connectionCatalog.providers.filter(row => canUseConnection(harness,row));
+}
+
+function canUseConnection(harness,row) {
+  if (row.authState === 'signed-out' || (row.harnesses && !row.harnesses.includes(harness))) return false;
+  if (row.kind === 'qwen-subscription') return harness === 'qwen' &&
+    !CognixModelCapabilities.cliCapabilities(harness,availability.get(harness)?.version).qwenV1;
+  if (row.kind && row.kind !== 'api') return !!row.harnesses?.includes(harness);
+  return apiProtocols(harness).includes(row.protocol);
 }
 
 function chatConnection(id) {
@@ -35,7 +43,8 @@ function connectionLabel(row) {
 }
 
 function enabledModels(row) {
-  return row?.authState === 'signed-out' ? [] : (row?.models || []).filter(model => model.enabled !== false);
+  return row?.authState === 'signed-out' ? [] : (row?.models || []).filter(model =>
+    model.enabled !== false && CognixModelCapabilities.modelAllowsProtocol(row,model.id));
 }
 
 function chatRouteIssue(chat, connection = chatConnection(chat.providerId)) {
@@ -47,10 +56,11 @@ function chatRouteIssue(chat, connection = chatConnection(chat.providerId)) {
   if (availability.get(chat.harness)?.available === false)
     return issue('harness','{agent} CLI 不可用。','{agent} CLI is unavailable.');
   if (!chat.providerId && chat.harness==='deepseek')
-    return issue('model','请为 DeepSeek Harness 选择 DeepSeek (Messages) 连接和模型。','Choose a DeepSeek (Messages) connection and model for DeepSeek Harness.');
+    return issue(compatibleConnections(chat.harness).some(row => enabledModels(row).length) ? 'model' : 'settings',
+      '请为 DeepSeek Harness 选择 API 连接和模型。','Choose an API connection and model for DeepSeek Harness.');
   if (!chat.providerId) return;
   if (CognixModelCapabilities.cliCapabilities(chat.harness,availability.get(chat.harness)?.version).qwenV1 &&
-      (chat.providerId === 'qwen:subscription' || connection && !['openai-chat','openai-responses'].includes(connection.protocol)))
+      (chat.providerId === 'qwen:subscription' || connection && !apiProtocols(chat.harness).includes(connection.protocol)))
     return issue('model','Qwen Code 1.0 需要 OpenAI Chat 或 Responses 连接。使用千问订阅请切回 0.x。',
       'Qwen Code 1.0 requires OpenAI Chat or Responses. Switch back to 0.x for Qwen subscriptions.');
   if (!connection && chat.providerId === 'qwen:subscription')
@@ -58,8 +68,16 @@ function chatRouteIssue(chat, connection = chatConnection(chat.providerId)) {
   if (!connection) return issue('model','原供应商「{provider}」已不可用。','The original provider “{provider}” is unavailable.');
   if (connection.authState === 'signed-out')
     return issue('settings','ChatGPT 账号已断开。','The ChatGPT account is disconnected.');
-  if (!compatibleConnections(chat.harness).includes(connection))
-    return issue('model','「{provider}」的协议与 {agent} 不兼容。','“{provider}” is incompatible with {agent}.');
+  const compatible = compatibleConnections(chat.harness);
+  if (!CognixModelCapabilities.modelAllowsProtocol(connection,chat.model))
+    return issue('model','当前模型在此供应商上不支持该协议，请重新选择。','This provider does not offer the selected model over this protocol. Choose another route.');
+  if (!compatible.includes(connection)) {
+    const protocols = apiProtocols(chat.harness);
+    const required = protocols.length === 1 && connectionCatalog.protocols.find(item => item.id === protocols[0])?.name;
+    const action = compatible.some(row => enabledModels(row).length) ? 'model' : 'settings';
+    if (required) return issue(action,'当前连接不兼容。{agent} 需要 '+required+' 连接。','Incompatible connection. {agent} requires '+required+'.');
+    return issue(protocols.length ? action : 'model','请为 {agent} 重新选择模型连接。','Choose a compatible connection for {agent}.');
+  }
   const model = connection.models.find(item => item.id === chat.model);
   if (model?.enabled === false)
     return issue('model','当前模型已停用。','The current model is disabled.');
@@ -214,14 +232,15 @@ function providerField(text, control) {
 function connectionPicker(harness, initialId, initialModel, onChange, expectedRevision, {temporary=false} = {}) {
   const container = element('div','connection-picker');
   const source = element('select','modal-input');
-  const placeholder=optionFor('',harness==='deepseek' ? uiText('选择 Messages 连接','Choose a Messages connection') : uiText('沿用 CLI 配置'));
+  const placeholder=optionFor('',harness==='deepseek' ? uiText('选择 API 连接','Choose an API connection') : uiText('沿用 CLI 配置'));
   placeholder.disabled=harness==='deepseek';
   source.append(placeholder);
   const available = compatibleConnections(harness).filter(row => !temporary || row.kind !== 'qwen-subscription');
   for (const item of available) source.append(optionFor(item.id,connectionLabel(item)));
   const initialMissing = initialId && !available.some(item => item.id === initialId);
   if (initialMissing) {
-    const missing = optionFor(initialId,uiText('连接不可用 · ')+(chatConnection(initialId)?.name || initialId));
+    const missing = optionFor(initialId,chatConnection(initialId) ? uiText('请选择兼容的连接','Choose a compatible connection') :
+      uiText('连接不可用 · ')+initialId);
     missing.disabled = true; source.append(missing);
   }
   source.value = initialId || '';
@@ -234,7 +253,7 @@ function connectionPicker(harness, initialId, initialModel, onChange, expectedRe
     const row = available.find(item => item.id === source.value);
     const candidates = enabledModels(row);
     model.replaceChildren();
-    modelField.hidden = !source.value;
+    modelField.hidden = !source.value || !row;
     model.disabled = !row;
     for (const m of candidates) model.append(optionFor(m.id,m.name && m.name !== m.id ? m.name+' · '+m.id : m.id));
     if (!row && source.value === initialId && initialModel) {
@@ -265,11 +284,11 @@ function connectionPicker(harness, initialId, initialModel, onChange, expectedRe
   return {container,selection};
 }
 
-function openProviderSettings({back,selectedId,onUse,temporary} = {}) {
-  CognixPreferences.open(null,{page:'providers',back,selectedId,onUse,temporary});
+function openProviderSettings({back,selectedId,onUse,temporary,harness} = {}) {
+  CognixPreferences.open(null,{page:'providers',back,selectedId,onUse,temporary,providerHarness:harness});
 }
 
-function renderProviderSettings(body,{selectedId,onUse,temporary=false} = {}) {
+function renderProviderSettings(body,{selectedId,onUse,temporary=false,harness} = {}) {
   const layout = element('div', 'connection-settings');
   layout.addEventListener('input',() => {layout.dataset.edited = '';},{once:true});
   const directory = element('div','connection-directory');
@@ -289,8 +308,10 @@ function renderProviderSettings(body,{selectedId,onUse,temporary=false} = {}) {
       await refreshProviderConnections();
       if (!layout.isConnected) return;
       const apiRows = () => connectionCatalog.providers.filter(row => !row.ownerId && (!row.kind || row.kind === 'api'));
-      const chatgpt = api?.chatgpt && {id:'chatgpt:signin',name:'ChatGPT'};
-      const qwen = !temporary && api?.qwenSubscription && {id:'qwen:subscription',name:'Qwen Plus / Pro'};
+      const chatgpt = (!harness || harness==='codex') && api?.chatgpt && {id:'chatgpt:signin',name:'ChatGPT'};
+      const qwen = !temporary && api?.qwenSubscription && (!harness || harness==='qwen' &&
+        !CognixModelCapabilities.cliCapabilities('qwen',availability.get('qwen')?.version).qwenV1) &&
+        {id:'qwen:subscription',name:'Qwen Plus / Pro'};
       const accountEntries = [chatgpt,qwen].filter(Boolean);
       const panels = new Map();
       let activeId, activeAccount;
@@ -338,7 +359,7 @@ function renderProviderSettings(body,{selectedId,onUse,temporary=false} = {}) {
               if (visible())
                 (editor.querySelector('.connection-test-actions button:enabled') || editor.querySelector('.connection-form h3'))?.focus();
             }
-          },message);
+          },message,harness);
           panels.set(id,panel);
         }
         editor.replaceChildren(panels.get(id));
@@ -529,7 +550,12 @@ function openProviderModel(model, anchor, persist, onSave, discovered, provider)
   sheet.showModal(); alias.focus();
 }
 
-function providerEditor(container, row, onSave, savedMessage) {
+function providerEditor(container, row, onSave, savedMessage, contextHarness) {
+  // Existing providers can serve several agents. Keep all of their saved routes editable.
+  const allowed = contextHarness && apiProtocols(contextHarness);
+  const options = !row && allowed?.length
+    ? connectionCatalog.protocols.filter(item => allowed.includes(item.id)) : connectionCatalog.protocols;
+  const defaultProtocol = options[0].id;
   const form = element('form','connection-form');
   container.replaceChildren(form);
   const title = element('h3','',row ? row.name || row.id : uiText('添加供应商'));
@@ -548,20 +574,21 @@ function providerEditor(container, row, onSave, savedMessage) {
   const base = element('input','modal-input'); base.required = true; base.type = 'url';
   base.value = row?.baseUrl || ''; base.placeholder = 'https://gateway.example/v1';
   const protocol = element('select','modal-input');
-  connectionCatalog.protocols.forEach(item => protocol.append(optionFor(item.id,item.name)));
-  protocol.value = row?.protocol || 'openai-chat';
+  options.forEach(item => protocol.append(optionFor(item.id,item.name)));
+  protocol.value = row?.protocol || defaultProtocol;
   const key = element('input','modal-input'); key.type = 'password'; key.autocomplete = 'new-password';
   key.placeholder = row?.hasKey ? uiText('已保存，留空保留') : uiText('API 密钥');
   const clear = element('input'); clear.type = 'checkbox';
   if (!row) {
     const preset = element('select','modal-input');
     preset.append(optionFor('', uiText('自定义模型 API')));
-    connectionCatalog.templates.forEach(item => preset.append(optionFor(item.id,item.name)));
+    connectionCatalog.templates.filter(item => options.some(type => type.id === item.protocol))
+      .forEach(item => preset.append(optionFor(item.id,item.name)));
     setup.append(providerField(uiText('供应商预设'),preset));
     preset.onchange = () => {
       const item = connectionCatalog.templates.find(entry => entry.id === preset.value);
       id.value = item?.id || ''; name.value = item?.name || ''; base.value = item?.baseUrl || '';
-      protocol.value = item?.protocol || 'openai-chat';
+      protocol.value = item?.protocol || defaultProtocol;
       key.value = ''; entries.clear(); discovered = []; extraRows.replaceChildren();
       longContext.checked = false;
       rebuildModels(); invalidateDirectory();
@@ -585,7 +612,8 @@ function providerEditor(container, row, onSave, savedMessage) {
   const extraRows = element('div','connection-routes');
   const addRoute = button(uiText('＋ 添加协议','＋ Add protocol'),'login-btn',() => {
     const used = new Set(routeDrafts().map(route => route.protocol));
-    const next = ['anthropic-messages','openai-responses','openai-chat','gemini'].find(id => !used.has(id));
+    const next = [...(allowed || []),'anthropic-messages','openai-responses','openai-chat','gemini']
+      .find(id => !used.has(id) && options.some(type => type.id === id));
     if (!next) return;
     const field = appendRoute(next,CognixModelCapabilities.siblingEndpoint(base.value,protocol.value,next));
     field.dispatchEvent(new Event('input',{bubbles:true}));
@@ -595,7 +623,7 @@ function providerEditor(container, row, onSave, savedMessage) {
   function appendRoute(initial,address) {
     const line = element('div','connection-extra');
     const type = element('select','modal-input');
-    connectionCatalog.protocols.forEach(item => type.append(optionFor(item.id,item.name)));
+    options.forEach(item => type.append(optionFor(item.id,item.name)));
     type.value = initial;
     const field = element('input','modal-input');
     field.type = 'url'; field.required = true; field.value = address;
@@ -756,7 +784,7 @@ function providerEditor(container, row, onSave, savedMessage) {
   const testActions = element('div','connection-test-actions');
   testActions.append(testButton,networkButton,testStatus);
   let testing = false;
-  tester.append(element('h4','',uiText('连接测试','Connection test')),testRouteField,testFields,testHint,testActions);
+  tester.append(element('h4','',uiText('连接测试','Connection test')),testFields,testRouteField,testHint,testActions);
   form.append(tester);
 
   function hasDraft() {
@@ -774,40 +802,53 @@ function providerEditor(container, row, onSave, savedMessage) {
     const drafts = routeDrafts();
     const types = new Set(drafts.map(route => route.protocol));
     claudePanel.hidden = !types.has('anthropic-messages');
-    addRoute.hidden = drafts.length >= connectionCatalog.protocols.length;
+    addRoute.hidden = drafts.length >= options.length;
     for (const select of extraRows.querySelectorAll('select')) for (const option of select.options)
       option.disabled = option.value !== select.value && types.has(option.value);
     for (const option of protocol.options) option.disabled = option.value !== protocol.value && types.has(option.value);
     routeHelp.textContent = drafts.length < 2 ? '' : uiText(
       '各协议共用模型目录和密钥。添加或更改地址后，请重新填写密钥。对话可分别选择协议。',
       'Protocols share the catalog and key. Re-enter the key after adding or changing an endpoint. Each chat can use its own protocol.');
+    const dirty = hasDraft();
+    const routesByAgent = new Map();
+    for (const agent of providers) {
+      const routes = savedConnections.filter(item => canUseConnection(agent.id,item));
+      if (routes.length || agent.id === contextHarness && allowed.length) routesByAgent.set(agent.id,routes);
+    }
+    const preferred = harness || contextHarness || selected()?.harness;
+    testHarness.replaceChildren(...[...routesByAgent.keys()].map(id => optionFor(id,provider(id).name)));
+    if ([...testHarness.options].some(option => option.value === preferred)) testHarness.value = preferred;
+    // Network probes also work before saving, without a model or credentials.
+    if (!model && testHarness.value === 'claude' && row?.claude?.main) testModel.value = row.claude.main;
+    const agentRoutes = routesByAgent.get(testHarness.value) || [];
+    const choices = dirty ? drafts : agentRoutes
+      .filter(route => CognixModelCapabilities.modelAllowsProtocol(route,testModel.value));
     const preferredProtocol = testProtocol.value || savedConnections.find(item => item.id === selected()?.providerId)?.protocol;
-    testProtocol.replaceChildren(...drafts.map(route => optionFor(route.protocol,
+    testProtocol.replaceChildren(...choices.map(route => optionFor(route.protocol,
       connectionCatalog.protocols.find(option => option.id === route.protocol).name)));
-    if (types.has(preferredProtocol)) testProtocol.value = preferredProtocol;
-    testRouteField.hidden = drafts.length < 2;
+    if (choices.some(item => item.protocol === preferredProtocol)) testProtocol.value = preferredProtocol;
+    testRouteField.hidden = !choices.length || drafts.length < 2;
     const activeRoute = savedConnections.find(route => route.protocol === testProtocol.value);
     const savedMessages = activeRoute && CognixModelCapabilities.bailianMessagesRoute(activeRoute);
-    const agents = activeRoute ? providers.filter(agent => compatibleConnections(agent.id).some(item => item.id === activeRoute.id)) : [];
-    testHarness.replaceChildren(...agents.map(agent => optionFor(agent.id,agent.name)));
-    const preferred = harness || selected()?.harness;
-    if (agents.some(agent => agent.id === preferred)) testHarness.value = preferred;
-    if (!model && testHarness.value === 'claude' && row?.claude?.main) testModel.value = row.claude.main;
-    const dirty = hasDraft();
     form.dataset.hasDraft = String(dirty);
-    testProtocol.disabled = testing;
+    testProtocol.disabled = testing || choices.length < 2;
     networkButton.disabled = testing || !drafts.find(route => route.protocol === testProtocol.value)?.baseUrl;
     testFields.hidden = !row;
     testHarness.disabled = testModel.disabled = testing || dirty;
-    testButton.disabled = testing || dirty || !testModel.value || !testHarness.value || Boolean(savedMessages?.needsCorrection);
+    testButton.disabled = testing || dirty || !activeRoute || !testModel.value || !testHarness.value || Boolean(savedMessages?.needsCorrection);
+    const missing = apiProtocols(testHarness.value).map(id => options.find(option => option.id === id)?.name).filter(Boolean);
     testHint.textContent = dirty ? uiText('检测网络无需密钥。保存后可测试模型。','Network checks need no key. Save to test a model.') :
       savedMessages?.needsCorrection ? uiText('请先在上方改用百炼 Messages 地址并保存。','Use the Model Studio Messages URL above and save before testing.') :
-      !testModel.value || !testHarness.value ? uiText('测试需要已启用的模型和兼容智能体。','Enable a model and use a compatible agent to run a test.') :
+      !agentRoutes.length && missing.length ? uiText('请先添加兼容协议。','Add a compatible protocol first.')+' '+missing.join(' / ') :
+      !activeRoute && testModel.value ? uiText('该模型没有可用于此智能体的协议。','This agent has no compatible protocol for the model.') :
+      !activeRoute || !testModel.value || !testHarness.value ? uiText('测试需要已启用的模型和兼容智能体。','Enable a model and use a compatible agent to run a test.') :
         uiText('检测网络只检查地址是否可达。测试模型会发送一条简短消息，可能使用账号额度。','Network checks only verify reachability. Testing a model sends a short message and may use account credit.');
   }
   testProtocol.onchange = () => {refreshTest(); clearTestStatus();};
+  testModel.onchange = () => {refreshTest(); clearTestStatus();};
   testHarness.onchange = () => {
     if (testHarness.value === 'claude' && row?.claude?.main) testModel.value = row.claude.main;
+    refreshTest(); clearTestStatus();
   };
   function clearTestStatus() {if (!testing) testStatus.textContent = '';}
   form.addEventListener('input',event => {
@@ -837,7 +878,7 @@ function providerEditor(container, row, onSave, savedMessage) {
     if (testing || hasDraft() || !testModel.value || !testHarness.value) return;
     const harness = testHarness.value, model = testModel.value;
     const connection = savedConnections.find(item => item.protocol === testProtocol.value);
-    if (!connection) return;
+    if (!connection || !compatibleConnections(harness).includes(connection)) return;
     const savedMessages = CognixModelCapabilities.bailianMessagesRoute(connection);
     const {effort} = modelDetails(harness,connection.id,model);
     testing = true;
@@ -874,7 +915,7 @@ function providerEditor(container, row, onSave, savedMessage) {
     const version = ++previewNumber;
     const routes = routeDrafts();
     const inputs = [base,...extraRows.querySelectorAll('input')];
-    const harnesses = providers.filter(p => routes.some(route => connectionCatalog.compatibility[p.id]?.includes(route.protocol)));
+    const harnesses = providers.filter(p => routes.some(route => apiProtocols(p.id).includes(route.protocol)));
     supported.textContent = uiText('兼容的智能体：')+harnesses.map(p => p.name).join('、');
     endpoint.hidden = true;
     preview.textContent = '';
@@ -911,7 +952,7 @@ function providerEditor(container, row, onSave, savedMessage) {
           }));
       } else if (target.requestUrl) {
         urls.push((routes.length > 1 ? label+' · ' : '')+target.requestUrl);
-        for (const id of target.harnesses || []) agents.add(id);
+        for (const id of target.harnesses || []) if (apiProtocols(id).includes(type)) agents.add(id);
       }
     }
     const previous = catalogProtocol.value;

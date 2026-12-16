@@ -78,9 +78,9 @@ function providerProfile(paths,harness,model,provider,approvalMode) {
   return {directory,baseUrl,home:homes[harness]};
 }
 
-const stepProtocols = {
+const piProtocols = {
   'openai-chat':'openai-completions', 'openai-responses':'openai-responses',
-  'anthropic-messages':'anthropic-messages',
+  'anthropic-messages':'anthropic-messages', gemini:'google-generative-ai',
 };
 
 // Only the main process resolves the provider credential. Settings files name
@@ -89,7 +89,7 @@ function providerEnvironment(paths, harness, model, provider, effort, approvalMo
   if (!supportsProtocol(harness, provider.protocol)) throw new Error('所选智能体不支持此供应商协议。');
   if (!model) throw new Error('请选择该供应商中的模型。');
   const {baseUrl,directory,home} = providerProfile(paths,harness,model,provider,approvalMode);
-  if (!supportsConnection(harness,{...provider,baseUrl})) throw new Error('此版本的智能体不支持该 API 地址的版本路径。');
+  if (!supportsConnection(harness,{...provider,baseUrl,model})) throw new Error('当前智能体或模型不支持该协议或 API 地址的版本路径。');
   fs.mkdirSync(directory, {recursive:true, mode:0o700});
   const env = {...paths.env,...home};
   for (const key of Object.keys(env)) {
@@ -109,7 +109,13 @@ function providerEnvironment(paths, harness, model, provider, effort, approvalMo
     if (harness === 'deepseek') {
       // All sessions in this scope share this file. Credentials, workspace
       // and both permission controls come from the individual bridge process.
-      // Only inert model IDs enter the per-connection YAML overlay.
+      // Preserve the original Messages provider ID for existing ACP sessions.
+      // Other wire formats use dsh's custom provider with its own key slot.
+      const custom = provider.protocol !== 'anthropic-messages';
+      if (custom) {
+        env.COGNIX_PROVIDER_DSH_CUSTOM = '1';
+        env.COGNIX_PROVIDER_BASE_URL = baseUrl;
+      }
       writeProfileText(path.join(directory,'cognix.yml'),[
         '- id: sandbox-policy',
         '  config:',
@@ -119,9 +125,16 @@ function providerEnvironment(paths, harness, model, provider, effort, approvalMo
         '  config:',
         "    policy: !!js process.env.DSH_COGNIX_APPROVAL ?? 'ask'",
         '- id: llm-deepseek',
-        '  config: '+JSON.stringify({models:[{id:model}]}),
+        ...(custom ? [
+          '  disabled: true',
+          '- id: llm-pi-ai',
+          '  config: '+JSON.stringify({providers:{cognix:{
+            apiKeyEnv:'DSH_COGNIX_API_KEY',api:piProtocols[provider.protocol],baseURL:baseUrl,
+            models:[{id:model}],retryPolicy:{mode:'normal',maxRetries:0},
+          }}}),
+        ] : ['  config: '+JSON.stringify({models:[{id:model}]})]),
         '- id: acp',
-        '  config: '+JSON.stringify({provider:'deepseek-official',model}),
+        '  config: '+JSON.stringify({provider:custom?'cognix':'deepseek-official',model}),
         '- id: session-title-llm',
         '  disabled: true',
         '',
@@ -139,7 +152,7 @@ function providerEnvironment(paths, harness, model, provider, effort, approvalMo
     const tiers=modelCaps.available('stepcode',provider.modelInfo,provider.protocol);
     const extended=Object.fromEntries(tiers.filter(tier=>tier==='xhigh' || tier==='max').map(tier=>[tier,tier]));
     writeProfileText(path.join(directory, 'models.json'), JSON.stringify({
-      providers:{cognix:{baseUrl:endpoint, api:stepProtocols[provider.protocol],
+      providers:{cognix:{baseUrl:endpoint, api:piProtocols[provider.protocol],
         apiKey:'$COGNIX_MODEL_API_KEY', models:[{id:model,input:provider.modelInfo?.imageInput === false ? ['text'] : ['text','image'],
           ...(provider.modelInfo?.reasoningLevels?.length && {reasoning:true}),
           ...(Object.keys(extended).length && {thinkingLevelMap:extended}),

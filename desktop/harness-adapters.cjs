@@ -80,7 +80,7 @@ const adapters = {
   },
   deepseek:{
     start({paths,request,cwd,emit,provider}) {
-      if (!provider) throw new Error('请在模型设置中添加 DeepSeek (Messages) 连接并选择模型。');
+      if (!provider) throw new Error('请为 DeepSeek Harness 配置 API 连接并选择模型。');
       // dsh can pin the prior sandbox on resume. Bind IDs to the isolated
       // profile and refuse a stale grant before sending session/prompt.
       const mode=request.approvalMode || 'ask';
@@ -99,7 +99,8 @@ const adapters = {
         resumeMethod:caps=>caps?.sessionCapabilities?.resume ? 'session/resume' : undefined,
         validateSession(result) {
           const route=result?.configOptions?.find(item=>item.category==='model')?.currentValue;
-          if (route!==JSON.stringify(['deepseek-official',request.model]))
+          const expected=provider.protocol==='anthropic-messages'?'deepseek-official':'cognix';
+          if (route!==JSON.stringify([expected,request.model]))
             throw new Error('DeepSeek Harness 未确认所选模型，消息尚未发出。');
         },
         promptBlocks:text=>[{type:'text',text}],

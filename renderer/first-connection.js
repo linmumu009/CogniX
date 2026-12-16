@@ -131,7 +131,7 @@ window.CognixFirstConnection = (() => {
               providerId:added[0].id,providerRevision:added[0].revision,model:enabledModels(added[0])[0].id,reasoningEffort:''});
             resume();
           };
-          openProviderSettings({back:returnToSetup,selectedId,temporary,onUse:route => {
+          openProviderSettings({back:returnToSetup,selectedId,temporary,harness:snapshot.harness,onUse:route => {
             if (!compatibleConnections(snapshot.harness).includes(chatConnection(route.providerId))) return false;
             return resume({...snapshot,...route,reasoningEffort:''});
           }});
@@ -140,11 +140,11 @@ window.CognixFirstConnection = (() => {
           const control = button(title,'login-btn',() => settings(providerId ?? (draft.providerId || null),control));
           control.id=id;links.append(control);
         };
-        settingsLink('setupAddProvider',t('添加 API 供应商','Add API provider'),'');
+        if (apiProtocols(draft.harness).length) settingsLink('setupAddProvider',t('添加 API 供应商','Add API provider'),'');
         if (draft.harness==='codex') settingsLink('setupChatGPT',t('ChatGPT 登录','ChatGPT sign-in'),'chatgpt:signin');
-        if (draft.harness==='qwen' && !temporary && api?.qwenSubscription)
+        if (draft.harness==='qwen' && !temporary && api?.qwenSubscription && !CognixModelCapabilities.cliCapabilities('qwen',availability.get('qwen')?.version).qwenV1)
           settingsLink('setupQwenSubscription',t('Qwen Plus / Pro 登录','Qwen Plus / Pro sign-in'),'qwen:subscription');
-        settingsLink('setupModelSettings',t('模型设置','Model settings'));
+        if (apiProtocols(draft.harness).length) settingsLink('setupModelSettings',t('模型设置','Model settings'));
         if (previousFocus) ($(previousFocus) || harness).focus({preventScroll:true});
         nativeModel.value = draft.providerId ? '' : rawModel;
         modelText=undefined;
@@ -182,8 +182,11 @@ window.CognixFirstConnection = (() => {
         if (panel.isConnected) currentRoute();
       }
       harness.onchange = () => {
-        const stored=state.modelDefaults[harness.value];
-        Object.assign(draft,{harness:harness.value,model:'',providerId:'',providerRevision:'',reasoningEffort:''},stored);
+        const route=modelRouteForHarness(draft,harness.value);
+        const compatible=route.providerId && compatibleConnections(harness.value).some(row => row.id === route.providerId);
+        const {model='',providerId='',providerRevision='',reasoningEffort=''} =
+          (compatible ? route : state.modelDefaults[harness.value]) || {};
+        Object.assign(draft,{harness:harness.value,model,providerId,providerRevision,reasoningEffort});
         modelText=draft.model;
         currentRoute();
       };

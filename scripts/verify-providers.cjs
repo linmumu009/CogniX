@@ -452,6 +452,14 @@ async function verify() {
     await field('主模型使用 1M 上下文').check();
     await saveProvider.click();
     await expect(activeProvider()).toHaveAttribute('data-id','dual');
+    const testProtocols = () => field('测试协议').locator('option').evaluateAll(items => items.map(item => item.value));
+    await field('测试智能体').selectOption('codex');
+    assert.deepEqual(await testProtocols(),['openai-responses']);
+    await expect(field('测试协议')).toHaveValue('openai-responses');
+    await field('测试智能体').selectOption('claude');
+    assert.deepEqual(await testProtocols(),['anthropic-messages']);
+    await expect(field('测试协议')).toHaveValue('anthropic-messages');
+    await field('测试智能体').selectOption('deepseek');
     await expect(field('测试协议').locator('option')).toHaveCount(2);
     await field('测试协议').selectOption('openai-responses');
     await button('检测网络').click();
@@ -461,9 +469,51 @@ async function verify() {
       const cc = {providerId:source.id,providerRevision:source.revision,harness:'claude',model};
       const qwen = modelRouteForHarness(cc,'qwen');
       const back = modelRouteForHarness({...qwen,harness:'qwen'},'claude');
-      return [chatConnection(qwen.providerId).protocol,back.providerId,back.model,source.claude];
+      const dsh = modelRouteForHarness({...qwen,harness:'qwen'},'deepseek');
+      const repaired = modelRouteForHarness({...qwen,harness:'claude'},'claude');
+      const stale = modelRouteForHarness({...qwen,providerRevision:'changed',harness:'claude'},'claude');
+      return [chatConnection(qwen.providerId).protocol,back.providerId,back.model,source.claude,
+        chatConnection(dsh.providerId).protocol,repaired.providerId,stale.providerRevision];
     },a.model);
-    assert.deepEqual(routes,['openai-responses','dual',a.model,{haiku:'fast-model',longContext:true}]);
+    assert.deepEqual(routes,['openai-responses','dual',a.model,{haiku:'fast-model',longContext:true},
+      'openai-responses','dual','changed']);
+    // An agent can speak more protocols than a particular deployed model.
+    const snapshot=await win.evaluate(() => {
+      const model='deepseek-v4.1-flash-1214', baseUrl='https://dashscope.aliyuncs.com';
+      const owner={id:'fixture-bailian',revision:'r',models:[{id:model},{id:'custom'}],name:'Bailian',kind:'api',
+        protocol:'openai-responses',baseUrl:baseUrl+'/compatible-mode/v1',
+        routes:[{protocol:'gemini',baseUrl:baseUrl+'/v1beta'}]};
+      const extra={...owner,...owner.routes[0],id:'extra-gemini',ownerId:owner.id};
+      connectionCatalog.providers.push(owner,extra);
+      try {
+        const root=document.createElement('div');
+        providerEditor(root,owner,()=>{},'','deepseek');
+        const [models,agent,protocol]=root.querySelectorAll('.connection-test select');
+        const selected=()=>[agent.value,models.value,...[...protocol.options].map(item=>item.value)];
+        const first=selected();
+        models.value='custom';
+        models.dispatchEvent(new Event('change',{bubbles:true}));
+        const switched=modelRouteForHarness({harness:'codex',providerId:owner.id,providerRevision:'r',model},'deepseek');
+        return [first,selected(),switched.providerId,enabledModels(extra).map(item=>item.id)];
+      } finally {connectionCatalog.providers.splice(-2);}
+    });
+    assert.deepEqual(snapshot,[['deepseek','deepseek-v4.1-flash-1214','openai-responses'],
+      ['deepseek','custom','openai-responses','gemini'],'fixture-bailian',['custom']]);
+    const forms=await win.evaluate(() => {
+      const inspect = id => {
+        const root=document.createElement('div');
+        providerEditor(root,null,()=>{},'',id);
+        const protocols=root.querySelector('.connection-section:first-of-type .connection-pair select');
+        return [...protocols.options].map(option=>option.value);
+      };
+      const initial=availability.get('qwen');
+      try {
+        availability.set('qwen',{...initial,version:'1.0.0-preview.1'});
+        return ['codex','claude','gemini','qwen','stepcode','deepseek'].map(inspect);
+      } finally {if (initial) availability.set('qwen',initial); else availability.delete('qwen');}
+    });
+    assert.deepEqual(forms,[['openai-responses'],['anthropic-messages'],['gemini'],['openai-chat','openai-responses'],
+      ['openai-chat','openai-responses','anthropic-messages'],['openai-chat','openai-responses','anthropic-messages','gemini']]);
     assert.deepEqual(errors,[]);
     console.log('Provider workspace, model editor, catalog retry, Codex test, credentials, return to chat and restart passed.');
   } finally {

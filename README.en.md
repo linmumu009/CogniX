@@ -31,6 +31,8 @@ The macOS preview is ad-hoc signed and has yet to be notarized by Apple. You may
 
 CogniX supports eight agents on Windows and macOS. Open **Desktop settings → Agent management**, choose a CLI and select **Download and install**.
 
+**Development build (unreleased)** · When adding a provider from a chat or testing a connection, CogniX filters protocols by agent and version. A single compatible protocol is selected automatically. DeepSeek Harness now supports Chat Completions, Responses and the Gemini API alongside Messages. [Protocol matrix (Chinese)](docs/user-guide.md#智能体与协议)
+
 **New in 0.42.0** · Open a provider under **Desktop settings → Model settings** and select **＋ Add protocol**. One Qwen Code chat can use OpenAI Responses while a Claude Code chat uses Anthropic Messages. Both share a model catalog and keep their own protocols. You can also assign Claude Code models, request a 1M context window for the main model, and check network access separately from model testing.
 
 You can download multiple agents at once. Claude Code falls back to Anthropic’s official npm package if the primary host is unavailable. Codex 0.178.0 offers four approval modes. DeepSeek Harness 0.3.0-rc.2 offers **Ask for approval**, **Read only**, **Workspace only** and **Full access**. Changing file access continues the chat with recent conversation text.
@@ -39,7 +41,7 @@ Starting with 0.41.0, open **Desktop settings → Agent manager → Agent instal
 
 **New in 0.40.0** · DeepSeek Harness and Claude Code join Codex, Gemini CLI, Qwen Code, Step Code, Antigravity, and ZCode. All eight are available on demand.
 
-- **Open source** · [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) uses the standalone preview runtime. Add a DeepSeek (Messages) connection in Model settings and select a model. Macs require macOS 14 or later.
+- **Open source** · [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) uses the standalone preview runtime. In the 0.42.0 packages, add a DeepSeek (Messages) connection in Model settings and select a model. Macs require macOS 14 or later.
 - **Proprietary** · [Claude Code](https://code.claude.com/docs/en/setup) offers Stable and Latest. Sign in through the managed CLI or add an Anthropic Messages connection. For Alibaba Cloud Model Studio pay-as-you-go, use your region’s [Messages endpoint](https://help.aliyun.com/zh/model-studio/base-url) with the path `/apps/anthropic` and [add the model ID manually](https://help.aliyun.com/zh/model-studio/anthropic-api-messages).
 
 CogniX keeps both installations and their sessions separate from your existing CLIs. Both support project chats, session resume, and tool approval prompts.

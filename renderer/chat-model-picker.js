@@ -42,9 +42,11 @@ function renderRouteIssue(chat, issue = chatRouteIssue(chat)) {
 
 function renderModelButton(chat) {
   const connection = chatConnection(chat.providerId);
-  const providerName = connectionLabel(connection) || chat.providerId;
+  const incompatible = connection && (!canUseConnection(chat.harness,connection) ||
+    !CognixModelCapabilities.modelAllowsProtocol(connection,chat.model));
+  const providerName = incompatible ? '' : connectionLabel(connection) || chat.providerId;
   const issue = chatRouteIssue(chat,connection);
-  const modelName = connectionModelLabel(connection,chat.model) || (chat.providerId
+  const modelName = !incompatible && connectionModelLabel(connection,chat.model) || (chat.providerId || chat.harness==='deepseek'
     ? uiText('选择模型','Choose model') : uiText('默认模型','Default model'));
   const connections = providerName && chat.model ? compatibleConnections(chat.harness) : [];
   const modelLabel = modelName.trim().toLocaleLowerCase();
@@ -86,7 +88,7 @@ function manageChatModels(chat,listState) {
       editModel('models',{...listState,focus:'manage'});
     else closeModal();
   };
-  openProviderSettings({back,selectedId:chat.providerId || null});
+  openProviderSettings({back,harness:chat.harness,selectedId:chat.providerId || ''});
 }
 
 function editModel(startPage = 'overview',initialListState = {}) {
@@ -235,7 +237,7 @@ function editModel(startPage = 'overview',initialListState = {}) {
         if (chat && sessionOpen()) manageChatModels(chat,captureList());
       });
       setup.prepend(CognixIcon('settings'));
-      if (!api?.providers) setup.hidden=true;
+      if (!api?.providers || !apiProtocols(current().harness).length) setup.hidden=true;
       panel.append(search,list,setup);
       const initialScroll=listState.scroll;
       let initialized=false;

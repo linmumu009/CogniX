@@ -399,8 +399,12 @@ fn managed_turn(id: &str) -> Result<(), String> {
         } else {
             let mode = env::var("COGNIX_MODEL_MODE").unwrap_or_else(|_| "ask".into());
             let (sandbox, approval) = deepseek_permissions(&mode)?;
-            cmd.env("DEEPSEEK_API_KEY",key).env("DEEPSEEK_BASE_URL",url)
-               .env("DSH_PERMISSION_MODE",sandbox).env("DSH_COGNIX_APPROVAL",approval)
+            if env::var("COGNIX_PROVIDER_DSH_CUSTOM").as_deref() == Ok("1") {
+                cmd.env("DSH_COGNIX_API_KEY",key);
+            } else {
+                cmd.env("DEEPSEEK_API_KEY",key).env("DEEPSEEK_BASE_URL",url);
+            }
+            cmd.env("DSH_PERMISSION_MODE",sandbox).env("DSH_COGNIX_APPROVAL",approval)
                .env("DSH_COGNIX_WORKSPACE",env::current_dir().map_err(|e| e.to_string())?)
                .args(["--profile","acp","--patch"]).arg(home.join("cognix.yml"));
         }

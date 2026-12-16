@@ -8,7 +8,43 @@ const path = require('node:path');
 const {randomUUID} = require('node:crypto');
 const {startProviderFixture} = require('./provider-fixture.cjs');
 
+// Exercise the full bridge, including provider selection and native ACP resume.
+async function verifyDeepseekProtocols(paths, launchTurn, root) {
+  const harness='deepseek', model='deepseek-v4.1-flash-1214';
+  const cwd=await fs.mkdtemp(path.join(root,'protocol-'));
+  for (const [protocol,endpoint] of Object.entries({
+    'openai-chat':'/v1/chat/completions','openai-responses':'/v1/responses',
+    'anthropic-messages':'/v1/messages',gemini:'/v1beta/models/'+model+':streamGenerateContent',
+  })) {
+    const fixture=await startProviderFixture(protocol,undefined,undefined,'COGNIX-OK',{id:model});
+    const provider={id:'local',protocol,apiKey:fixture.apiKey,baseUrl:fixture.baseUrl,revision:'1',modelInfo:{id:model},model};
+    try {
+      let sessionId;
+      const first=randomUUID();
+      for (const prompt of [first,'continue']) {
+        const events=[];
+        const turn=launchTurn({...paths,interactiveApprovals:true},
+          {harness,model,prompt,approvalMode:'ask',runId:randomUUID(),sessionId},cwd,event=>events.push(event),provider);
+        const timer=setTimeout(()=>void turn.stop(),75000);
+        try {await turn.closed;} finally {clearTimeout(timer);}
+        assert.equal(events.at(-1)?.type,'done',JSON.stringify(events));
+        assert.ok(events.some(event=>event.text?.includes('COGNIX-OK')));
+        const next=events.find(event=>event.type==='session')?.sessionId;
+        assert.ok(next);
+        if (sessionId) assert.equal(next,sessionId);
+        sessionId=next;
+      }
+      assert.equal(fixture.requests.length,2);
+      assert.ok(JSON.stringify(fixture.requests[1]).includes(first));
+      assert.ok(fixture.routes.every(route=>route.authorized));
+      assert.deepEqual(fixture.routes.filter(route=>route.method==='POST').map(route=>route.pathname),[endpoint,endpoint]);
+      console.log(harness,protocol,'passed chat and native resume.');
+    } finally {await fixture.close();}
+  }
+}
+
 async function verifyManagedAgents(paths, launchTurn, root) {
+  await verifyDeepseekProtocols(paths,launchTurn,root);
   for (const [harness,approvalMode] of [['deepseek','ask'],['deepseek','never'],['deepseek','deepseek-full-access'],
     ['deepseek','deepseek-read-only'],['claude','ask']]) {
     const claude = harness==='claude';
@@ -87,4 +123,4 @@ async function verifyManagedAgents(paths, launchTurn, root) {
     } finally {await fixture.close();}
   }
 }
-module.exports={verifyManagedAgents};
+module.exports={verifyManagedAgents,verifyDeepseekProtocols};

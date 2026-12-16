@@ -89,7 +89,9 @@ async function verify() {
     await shot('01-first-connection');
     await button('添加 API 供应商').press('Enter');
     await field('供应商 ID').fill('setup-test');await field('显示名称').fill('首次配置网关');
-    await field('API 地址').fill(fixture.baseUrl);await field('API 协议').selectOption('openai-responses');
+    await field('API 地址').fill(fixture.baseUrl);
+    await expect(field('API 协议').locator('option')).toHaveCount(1);
+    await expect(field('API 协议')).toHaveValue('openai-responses');
     await field('API 密钥').fill('invalid-fixture-key');
     await field('手动添加模型 ID').fill(fixture.model); await button('添加模型').click();
     await button('保存供应商').click();
@@ -271,8 +273,9 @@ async function verify() {
       assert.equal(duplicate.requests.find(body=>JSON.stringify(body.input).includes('RECOVER-COMPATIBLE-ROUTE'))?.reasoning?.effort,'medium');
       await shot('04-recovered-narrow',420,760);
       await win.evaluate(() => window.cognix.desktop.update({theme:'light'}));
-      await win.locator('#toggleSidebar').click();
-      await win.locator('#sessions [data-chat-id="'+stale.id+'"] .session-open').click();
+      const staleChat=win.locator('#sessions [data-chat-id="'+stale.id+'"] .session-open');
+      if (!await staleChat.isVisible()) await win.locator('#toggleSidebar').click();
+      await staleChat.click();
       await expect(issue.getByRole('status')).toContainText('已更改');
       await restoredTrigger.press('Enter');
       await expect(repair.getByRole('searchbox')).toBeFocused();

@@ -16,6 +16,7 @@ const providerTemplates = [
   {id:'deepseek-messages', name:'DeepSeek (Messages)', baseUrl:'https://api.deepseek.com/anthropic/v1', protocol:'anthropic-messages'},
   {id:'deepseek', name:'DeepSeek', baseUrl:'https://api.deepseek.com/v1', protocol:'openai-chat'},
   {id:'dashscope', name:'阿里云百炼（中国内地）', baseUrl:'https://dashscope.aliyuncs.com/compatible-mode/v1', protocol:'openai-chat'},
+  {id:'dashscope-responses', name:'阿里云百炼（中国内地 · Responses）', baseUrl:'https://dashscope.aliyuncs.com/compatible-mode/v1', protocol:'openai-responses'},
   {id:'dashscope-messages', name:'阿里云百炼（中国内地 · Messages）', baseUrl:'https://dashscope.aliyuncs.com/apps/anthropic', protocol:'anthropic-messages'},
   {id:'anthropic', name:'Anthropic', baseUrl:'https://api.anthropic.com/v1', protocol:'anthropic-messages'},
   {id:'google', name:'Google Gemini', baseUrl:'https://generativelanguage.googleapis.com/v1beta', protocol:'gemini'},

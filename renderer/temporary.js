@@ -77,7 +77,8 @@
       refresh();
     };
     const chooseProvider = (providerId,modelId,preferredEffort) => {
-      options(current.provider,usable.filter(c => c.harnesses.includes(current.harness.value)),providerId);
+      options(current.provider,usable.filter(c => canUseConnection(current.harness.value,c))
+        .map(row => ({id:row.id,name:connectionLabel(row)})),providerId);
       chooseModel(current.provider.value === providerId ? modelId : undefined,
         usable.find(c => c.id===providerId)?.revision===preferred?.providerRevision ? preferredEffort : '');
     };
@@ -103,9 +104,9 @@
     if (preferred?.providerId && (!previousConnection || !canRun.some(row => row.id===preferred.harness))) {
       current.unavailableRoute = preferred;
       const connection = connections.find(row => row.id === preferred.providerId);
-      const unavailable = new Option(connection?.name || preferred.providerId,preferred.providerId);
+      const unavailable = new Option(connection ? t('请选择兼容的连接','Choose a compatible connection') : preferred.providerId,preferred.providerId);
       unavailable.disabled = true;current.provider.prepend(unavailable);current.provider.value = preferred.providerId;
-      current.model.replaceChildren(new Option(connectionModelLabel(connection,preferred.model),preferred.model));
+      current.model.replaceChildren();
       current.connection = null;
       updateEffort();
       status.textContent = chatRouteIssue(preferred)?.text ||
@@ -150,7 +151,7 @@
         return open({preset,route:{...draft,...choice}});
       };
       end();
-      openProviderSettings({back:() => resume(),selectedId:draft.providerId || null,temporary:true,
+      openProviderSettings({back:() => resume(),harness:draft.harness,selectedId:draft.providerId || null,temporary:true,
         onUse:choice => resume({...choice,reasoningEffort:''})});
     });
     node('temporaryRoute').append(current.effort.container,current.settings);

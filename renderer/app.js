@@ -275,18 +275,23 @@ function rememberModelRoute({harness,model,providerId,providerRevision,reasoning
 }
 function modelRouteForHarness(chat,harness) {
   const saved = state.modelDefaults[harness] || {};
+  if (chat?.harness !== harness && !apiProtocols(harness).length) return saved.providerId ? {} : saved;
   if (!chat || (chat.harness !== harness && !chat.providerId && !chat.model)) return saved;
-  if (chat.harness === harness || !chat.providerId) return chat;
+  if (!chat.providerId) return chat;
   const source = chatConnection(chat.providerId);
-  if (!source || (chat.providerRevision && source.revision !== chat.providerRevision)) return chat;
+  if (!source || source.authState === 'signed-out' ||
+      (chat.providerRevision && source.revision !== chat.providerRevision) ||
+      !source.models?.some(item => item.id === chat.model && item.enabled !== false)) return chat;
   const owner = source.ownerId || source.id;
-  const candidates = compatibleConnections(harness).filter(item => (item.ownerId || item.id) === owner);
+  const candidates = compatibleConnections(harness).filter(item =>
+    (item.ownerId || item.id) === owner && CognixModelCapabilities.modelAllowsProtocol(item,chat.model));
+  if (chat.harness === harness && candidates.includes(source)) return chat;
   const prior = candidates.find(item => item.id === saved.providerId && item.revision === saved.providerRevision);
   // Qwen 0.x can use both protocols. Don't select Messages solely because
   // it was configured first when switching back from Claude Code.
   const responses = harness === 'qwen' && source.protocol === 'anthropic-messages' &&
     candidates.find(item => item.protocol === 'openai-responses');
-  const target = prior || responses || candidates[0];
+  const target = prior || responses || candidates.find(item => item.id === source.id) || candidates[0];
   if (!target) return chat;
   const priorModel = prior && target.id !== source.id && enabledModels(prior).some(model => model.id === saved.model) && saved.model;
   const model = harness === 'claude' && target.claude?.main || priorModel || chat.model;
@@ -683,6 +688,15 @@ function syncSend() {
 }
 function render({followThread = false} = {}) {
   const c = selected(); if (!c) return;
+  // A compatible sibling may have just been added, or the CLI version changed.
+  // Rebind only an unsent draft on the same provider. Never migrate history.
+  if (!c.messages.length && c.providerId && !activeIn(c.id)) {
+    const next = modelRouteForHarness(c,c.harness);
+    if (next.providerId && next.providerId !== c.providerId) {
+      Object.assign(c,next);
+      save();
+    }
+  }
   window.CognixMedia?.syncChat(c.id);
   const reading = CognixThreadView.capture();
   window.CognixWorkspace?.sync(c);
@@ -844,8 +858,8 @@ function renderAgentManager(body) {
       'Sign in through the official CLI on the China or international site where you have Step Plan. Platform API keys are billed separately.'],
     antigravity:['在官方 CLI 中登录符合条件的 Google 个人账号，或选择已获授权的 Google Cloud 项目。',
       'Sign in to the official CLI with an eligible personal Google account or choose an authorized Google Cloud project.'],
-    deepseek:['官方 dsh 独立运行包目前提供预览版。请在「模型设置」中添加 DeepSeek (Messages) 连接。Mac 需要 macOS 14 或更新版本。',
-      'The standalone dsh runtime is in preview. Add DeepSeek (Messages) in Model settings. Requires macOS 14 or later on Mac.'],
+    deepseek:['官方 dsh 独立运行包目前提供预览版。请在「模型设置」中添加 API 连接并选择模型。Mac 需要 macOS 14 或更新版本。',
+      'The standalone dsh runtime is in preview. Add an API connection and select a model in Model settings. Requires macOS 14 or later on Mac.'],
     claude:['可在独立的官方 CLI 中登录，或添加 Anthropic Messages 连接。最新通道比稳定版更早获得更新。',
       'Sign in through the managed CLI or add an Anthropic Messages connection. Latest receives updates ahead of Stable.'],
     zcode:['官方 CLI 可连接 Z.AI 或 BigModel 的 GLM Coding Plan。Start Plan 体验额度仅限官方客户端。',

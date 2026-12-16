@@ -405,7 +405,7 @@ window.CognixApproval = (() => {
     const subscription = chat.providerId === 'qwen:subscription';
     const preview = chat.harness === 'qwen' && version?.startsWith('1.');
     const connection = chat.providerId && typeof chatConnection === 'function' && chatConnection(chat.providerId);
-    const unsupported = preview && (media || subscription || connection && !['openai-chat','openai-responses'].includes(connection.protocol));
+    const unsupported = preview && (media || subscription || connection && !CognixModelCapabilities.supportsProtocol(chat.harness,connection.protocol,version));
     return {media,key,version,unsupported,modes:unsupported ? [] : subscription ? modes.filter(value => value !== 'ask') : modes};
   }
 

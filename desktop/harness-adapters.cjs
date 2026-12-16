@@ -81,12 +81,21 @@ const adapters = {
   deepseek:{
     start({paths,request,cwd,emit,provider}) {
       if (!provider) throw new Error('请在模型设置中添加 DeepSeek (Messages) 连接并选择模型。');
-      // Keep dsh's workspace policy. The desktop can ask or decline ACP requests
-      // locally, without sending an unsupported session/set_mode.
-      return launchAcpMediaTurn(paths,{...request,approvalMode:undefined},cwd,emit,[],killTree,{
+      // dsh can pin the prior sandbox on resume. Bind IDs to the isolated
+      // profile and refuse a stale grant before sending session/prompt.
+      const mode=request.approvalMode || 'ask';
+      if (mode==='deepseek-full-access' && !paths.interactiveApprovals)
+        throw new Error('DeepSeek 完全访问权限仅可在本机普通聊天中使用。');
+      const prefix=modelCaps.deepseekSessionPrefix(mode);
+      const sessionId=request.sessionId?.slice(prefix.length);
+      if (request.sessionId && (!sessionId || !modelCaps.canResumeDeepseek(request.sessionId,mode)))
+        throw new Error('DeepSeek 访问范围已变化，无法沿用原生会话。请从对话中重新发送。');
+      const forward=event=>emit(event.type==='session' ? {...event,sessionId:prefix+event.sessionId} : event);
+      paths.env={...paths.env,COGNIX_MODEL_MODE:mode};
+      return launchAcpMediaTurn(paths,{...request,sessionId,approvalMode:undefined},cwd,forward,[],killTree,{
         command:'deepseek-acp',args:['deepseek-acp'],label:'DeepSeek Harness',agentName:'deepseek-harness-acp',requireApprovalInput:true,
-        desktopApprovals:Boolean(paths.interactiveApprovals && request.approvalMode!=='never'),
-        denyExtraPermissions:request.approvalMode==='never',
+        desktopApprovals:Boolean(paths.interactiveApprovals && mode==='ask'),
+        denyExtraPermissions:mode==='never' || mode==='deepseek-read-only',
         resumeMethod:caps=>caps?.sessionCapabilities?.resume ? 'session/resume' : undefined,
         validateSession(result) {
           const route=result?.configOptions?.find(item=>item.category==='model')?.currentValue;

@@ -197,6 +197,20 @@ test('CLI approval defaults merge across windows and only accept supported modes
   assert.deepEqual((await restarted.start()).approvalDefaults,{qwen:'auto-edit',stepcode:'step-auto'});
 });
 
+test('DeepSeek carries read-only but never full access to a different CLI version',async t=>{
+  const {nav}=await fixture(t);
+  const detect=version=>nav.observeApprovals([{id:'deepseek',version,available:true}]);
+  await detect('0.2.3-alpha.3');
+  await nav.configure({approvalDefaults:{deepseek:'deepseek-read-only'}});
+  await detect('0.3.0-rc.2');
+  assert.equal(nav.settings().approvalDefaults.deepseek,'deepseek-read-only');
+  await nav.configure({approvalDefaults:{deepseek:'deepseek-full-access'}});
+  await detect('0.3.0-rc.3');
+  assert.equal(nav.settings().approvalDefaults.deepseek,'ask');
+  await detect('0.2.3-alpha.3');
+  assert.equal(nav.settings().approvalDefaults.deepseek,'deepseek-read-only');
+});
+
 test('approval profiles migrate once and survive upgrade, explicit reset, restart and rollback',async t => {
   const {nav,dir,electron} = await fixture(t);
   const detect = (target,version) => target.observeApprovals([{id:'qwen',version,available:true}]);

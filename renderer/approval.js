@@ -20,6 +20,9 @@ window.CognixApproval = (() => {
     guardian: ['帮我批准','Approve for me','把批准请求交给 Codex 审核。','Let Codex review approval requests.'],
     'codex-full-access': ['完全访问权限','Full access','可直接访问本机文件和互联网。','Allows unrestricted access to local files and the internet.'],
     'qwen-full-access': ['完全访问权限','Full access','跳过 Qwen 的常规批准，可运行命令和修改文件。','Skip routine Qwen approvals for commands and file changes.'],
+    'deepseek-read-only': ['只读','Read only','禁止写入文件，自动拒绝额外权限请求。','Block file writes and decline extra permission requests.'],
+    'deepseek-workspace': ['仅工作区','Workspace only','可写入工作区和允许的临时目录。额外权限请求会被拒绝。','Allow writes in the workspace and permitted temporary folders. Decline extra permissions.'],
+    'deepseek-full-access': ['完全访问权限','Full access','可运行命令并修改工作区外的文件，无需逐次批准。','Run commands and change files outside the workspace without asking.'],
     'qwen-edit': ['自动批准编辑','Auto-approve edits','自动允许常规编辑，其他需要批准的操作会问你。','Allow routine edits and ask when other actions require approval.'],
     'codex-custom': ['自定义（config.toml）','Custom (config.toml)','使用 CogniX 的 config.toml 中设置的权限。','Use the permissions in CogniX’s config.toml.'],
     never: ['拒绝额外权限','Deny extra permissions','需要额外权限的操作会被拦下。','Block actions that need extra permissions.'],
@@ -33,6 +36,7 @@ window.CognixApproval = (() => {
     'step-auto': ['自动批准','Auto-approve','按 Step Code 的规则批准常规操作。','Let Step Code approve routine actions under its rules.'],
   };
   const policyIcons = {ask:'task-approval',guardian:'spark',never:'lock',default:'lock','codex-full-access':'lock','qwen-full-access':'lock','qwen-edit':'edit','codex-custom':'settings',
+    'deepseek-read-only':'file','deepseek-workspace':'lock','deepseek-full-access':'lock',
     edit:'edit',auto:'spark','antigravity-auto':'spark',plan:'file',confirm:'task-approval','temporary-confirm':'task-approval','step-auto':'spark'};
 
   const requestTitles = {
@@ -297,6 +301,14 @@ window.CognixApproval = (() => {
   }
 
   function confirmMode(mode,persistent = false) {
+    if (mode === 'deepseek-full-access') {
+      const question = persistent ?
+        uiText('将完全访问权限设为 DeepSeek Harness 的默认方式？','Make full access the default for DeepSeek Harness?') :
+        uiText('允许 DeepSeek Harness 在下一次发送时完全访问？','Give DeepSeek Harness full access for the next send?');
+      return window.confirm(question+'\n\n'+uiText(
+        'DeepSeek 可直接运行命令，修改或删除工作区以外的文件。请仅在信任任务和工作目录时继续。',
+        'DeepSeek can run commands and change or delete files outside the workspace. Continue only for trusted tasks and folders.'));
+    }
     if (mode !== 'qwen-full-access') return true;
     return window.confirm((persistent ? uiText('将完全访问权限设为 Qwen Code 的默认方式？','Make full access the default for Qwen Code?') :
       uiText('允许 Qwen Code 在下一次发送时完全访问？','Give Qwen Code full access for the next send?'))+'\n\n'+
@@ -306,6 +318,7 @@ window.CognixApproval = (() => {
 
   function policyKey(mode,temporary,harness) {
     if (harness === 'qwen' && mode === 'auto-edit' && availability.get(harness)?.approval?.modes.text?.includes('qwen-full-access')) return 'qwen-edit';
+    if (harness === 'deepseek' && mode === 'never') return 'deepseek-workspace';
     if (temporary && mode === 'confirm') return 'temporary-confirm';
     if (harness === 'antigravity' && mode === 'auto') return 'antigravity-auto';
     return ['auto_edit','auto-edit'].includes(mode) ? 'edit' : mode;
@@ -340,8 +353,8 @@ window.CognixApproval = (() => {
       if (busy) note = uiText('本轮结束后可更改。','You can make changes after this run.');
       else if (invalid) note = detail;
       else if (selectable && harness==='deepseek' && choices.includes('never')) note = uiText(
-        '保留工作区权限，仅处理额外权限请求。更改只对下次发送生效。',
-        'Workspace permissions stay in effect. Changes apply to extra requests on the next send only.');
+        '仅下次发送生效。切换读写范围时，会用最近的对话文字接续。',
+        'Next send only. Changing file access continues with recent conversation text.');
       else if (selectable && choices.length===1 && choices[0]==='ask') note = uiText(
         '此版本的其他批准方式尚未验证。','Other approval modes have not been verified for this version.');
       else if (policy === 'media' && !mode) note = uiText(...policies.media.slice(2));
@@ -357,7 +370,7 @@ window.CognixApproval = (() => {
             label:uiText(nameZh,nameEn),
             description:descriptionZh && uiText(descriptionZh,descriptionEn),
             icon:policyId ? policyIcons[policyId] : 'settings',checked:!invalid && checked,
-            danger:policyId === 'codex-full-access' || policyId === 'qwen-full-access',
+            danger:!!policyId?.endsWith('-full-access'),
             action:() => {
               const current = displayed.get(trigger);
               if (current?.key === key && current.owner === owner && confirmMode(value)) current.apply?.(value);

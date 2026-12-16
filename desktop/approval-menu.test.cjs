@@ -154,6 +154,33 @@ test('a temporary Step chat ignores desktop defaults and clears its own selectio
   assert.deepEqual(selected(ui.openTemporary(session)),[channel]);
 });
 
+test('DeepSeek distinguishes write scope from approval, preserves old denials and resets one-shot full access', () => {
+  const ui = fixture();
+  ui.chat.harness='deepseek';
+  ui.availability.get('deepseek').approval=approvalFor('deepseek','0.3.0-rc.2');
+  assert.deepEqual(ui.open().map(row=>row.label),['请求批准','只读','仅工作区','完全访问权限']);
+  assert.deepEqual(selected(ui.open()),['请求批准']);
+  assert.equal(ui.open()[3].danger,true);
+  ui.approvalDefaults.deepseek='never';
+  assert.deepEqual(selected(ui.open()),['仅工作区']);
+  ui.window.confirm=message=>{assert.match(message,/DeepSeek Harness/);return false;};
+  choose(ui.open(),'完全访问权限');
+  assert.equal(ui.approval.confirmMode('deepseek-full-access',true),false);
+  assert.deepEqual(selected(ui.open()),['仅工作区']);
+  ui.window.confirm=()=>true;
+  choose(ui.open(),'完全访问权限');
+  assert.equal(ui.approval.composerMode(ui.chat,[]).mode,'deepseek-full-access');
+  ui.approval.consumeComposer(ui.chat,[]);
+  assert.deepEqual(selected(ui.open()),['仅工作区']);
+  choose(ui.open(),'只读');
+  assert.equal(ui.approval.composerMode(ui.chat,[]).mode,'deepseek-read-only');
+  for (const mode of ['deepseek-read-only','deepseek-full-access']) {
+    assert.equal(supportsMode('deepseek',approvalFor('deepseek','0.9.9').modes,false,false,mode),false);
+    assert.equal(supportsMode('deepseek',modes.deepseek,true,false,mode),false);
+    assert.equal(supportsMode('deepseek',modes.deepseek,false,true,mode),false);
+  }
+});
+
 test('Qwen preview limits full access to verified text, with a warning and one-shot overrides', () => {
   const ui = fixture();
   ui.chat.harness='qwen';

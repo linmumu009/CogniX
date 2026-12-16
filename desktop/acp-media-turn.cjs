@@ -24,7 +24,7 @@ function launchAcpMediaTurn(paths, request, cwd, emit, attachments, killTree, ad
   // Some ACP agents send only a toolCallId with the permission request.
   // Only retain arguments from live calls on this session and turn.
   const calls = new Map();
-  let configure, lastDecision;
+  let configure, lastDecision, requestedOption;
   function send(fields) {
     if (!child.stdin.destroyed && child.stdin.writable) child.stdin.write(JSON.stringify({jsonrpc:'2.0', ...fields}) + '\n');
   }
@@ -82,7 +82,7 @@ function launchAcpMediaTurn(paths, request, cwd, emit, attachments, killTree, ad
           send({id:message.id, result:{outcome:{outcome:'cancelled'}}});
           emit({type:'status', text:label+(adapter.desktopApprovals ?
             ' 的请求与当前会话或可选权限不匹配，CogniX 已取消该请求。' :
-            adapter.denyExtraPermissions ? ' 请求了额外权限，已按「拒绝额外权限」设置取消。' :
+            adapter.denyExtraPermissions ? ' 请求了额外权限，已按本轮访问范围拒绝。' :
             ' 请求了额外权限，当前通道不允许交互，CogniX 已取消该请求。')});
         }
       } else {
@@ -150,6 +150,7 @@ function launchAcpMediaTurn(paths, request, cwd, emit, attachments, killTree, ad
         const modeId = adapter.approvalMode?.(request.approvalMode) || request.approvalMode;
         const modeOption = adapter.desktopApprovals && result?.configOptions?.find(item => item.category === 'mode' && item.type === 'select');
         if (modeOption?.options?.some(option => option.value === modeId)) {
+          requestedOption = {id:modeOption.id,value:modeId};
           phase = 'mode';
           send({id:4,method:'session/set_config_option',params:{sessionId,configId:modeOption.id,value:modeId}});
           return;
@@ -168,6 +169,14 @@ function launchAcpMediaTurn(paths, request, cwd, emit, attachments, killTree, ad
     } else if (message.id === 5 && phase === 'model') {
       configure();
     } else if (message.id === 4 && phase === 'mode') {
+      // Older ACP agents acknowledge with {}. If the agent reports the
+      // resulting mode, never continue when it contradicts the selection.
+      if (requestedOption && Array.isArray(result?.configOptions)) {
+        const active = result.configOptions.find(option=>option.id===requestedOption.id);
+        if (active?.currentValue !== requestedOption.value) {
+          fail(label+' 未确认所选批准方式，消息和附件尚未发出。');return;
+        }
+      }
       promptSession();
     } else if (message.id === 3 && phase === 'prompt') {
       if (result?.stopReason === 'cancelled') finish({type:'cancelled'});

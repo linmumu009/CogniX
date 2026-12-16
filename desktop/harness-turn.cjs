@@ -97,7 +97,7 @@ function beginTurn({adapter,paths,request,cwd,emit,provider,currentHarnessVersio
       if (!adapter.checkAccountRoute) throw new Error('ChatGPT 账号连接只支持 Codex 的官方 Responses 服务。');
       adapter.checkAccountRoute(request,provider);
     }
-    Object.assign(paths,{env:providerEnvironment(paths,request.harness,request.model,provider,request.reasoningEffort),
+    Object.assign(paths,{env:providerEnvironment(paths,request.harness,request.model,provider,request.reasoningEffort,request.approvalMode),
       providerProtocol:provider.protocol,chatGPTAccount:provider.kind === 'chatgpt',contextWindow:model.contextWindow});
   }
   const cancellation = new AbortController();

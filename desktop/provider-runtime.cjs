@@ -61,10 +61,16 @@ function effortDefaults(paths,effort) {
   return {file,env:{...paths.env,[variable]:file}};
 }
 
-function providerProfile(paths,harness,model,provider) {
+function providerProfile(paths,harness,model,provider,approvalMode) {
   const {baseUrl} = providerEndpoints(provider.baseUrl,provider.protocol,model);
-  const fingerprint = crypto.createHash('sha256').update(JSON.stringify(
-    [harness,provider.id,provider.revision,provider.protocol,baseUrl,model])).digest('hex');
+  const identity = [harness,provider.id,provider.revision,provider.protocol,baseUrl,model];
+  // Preserve existing workspace sessions. Never let an ID from a different
+  // scope restore a pinned policy (including through non-composer clients).
+  if (harness === 'deepseek') {
+    const scope = modelCaps.deepseekSessionPrefix(approvalMode);
+    if (scope) identity.push(scope);
+  }
+  const fingerprint = crypto.createHash('sha256').update(JSON.stringify(identity)).digest('hex');
   // The Windows dsh binary unpacks Koffi under a long pkg cache suffix.
   const directory = path.join(paths.providerDirectory,harness==='deepseek'?'ds-'+fingerprint.slice(0,32):fingerprint);
   const homes = {codex:{CODEX_HOME:directory},qwen:{QWEN_HOME:directory},gemini:{GEMINI_CLI_HOME:directory},
@@ -79,10 +85,10 @@ const stepProtocols = {
 
 // Only the main process resolves the provider credential. Settings files name
 // the subprocess environment slot; the credential is never a CLI argument.
-function providerEnvironment(paths, harness, model, provider, effort) {
+function providerEnvironment(paths, harness, model, provider, effort, approvalMode) {
   if (!supportsProtocol(harness, provider.protocol)) throw new Error('所选智能体不支持此供应商协议。');
   if (!model) throw new Error('请选择该供应商中的模型。');
-  const {baseUrl,directory,home} = providerProfile(paths,harness,model,provider);
+  const {baseUrl,directory,home} = providerProfile(paths,harness,model,provider,approvalMode);
   if (!supportsConnection(harness,{...provider,baseUrl})) throw new Error('此版本的智能体不支持该 API 地址的版本路径。');
   fs.mkdirSync(directory, {recursive:true, mode:0o700});
   const env = {...paths.env,...home};
@@ -97,13 +103,17 @@ function providerEnvironment(paths, harness, model, provider, effort) {
     env.COGNIX_PROVIDER_PROFILE = directory;
     env.COGNIX_PROVIDER_BASE_URL = baseUrl.replace(/\/v1$/, '');
     if (harness === 'deepseek') {
-      // dsh reads credentials and the workspace from this turn's environment.
+      // All sessions in this scope share this file. Credentials, workspace
+      // and both permission controls come from the individual bridge process.
       // Only inert model IDs enter the per-connection YAML overlay.
       writeProfileText(path.join(directory,'cognix.yml'),[
         '- id: sandbox-policy',
         '  config:',
-        '    mode: workspace-write',
+        "    mode: !!js process.env.DSH_PERMISSION_MODE ?? 'workspace-write'",
         '    workspaceRoot: !!js process.env.DSH_COGNIX_WORKSPACE',
+        '- id: approval',
+        '  config:',
+        "    policy: !!js process.env.DSH_COGNIX_APPROVAL ?? 'ask'",
         '- id: llm-deepseek',
         '  config: '+JSON.stringify({models:[{id:model}]}),
         '- id: acp',

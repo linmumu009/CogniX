@@ -74,8 +74,26 @@ namespace CognixModelCapabilities {
     stepcode:['0.1.8','0.2.0'], antigravity:['1.5.28','1.5.30'], zcode:['0.18.0'],
   };
   type Harness = keyof typeof integrations;
+  // Approval transport checks alone do not certify reasoning, questions or goals.
+  const approvalVersions: Partial<Record<Harness, string[]>> = {
+    qwen:['0.30.3'], gemini:['0.74.0','0.75.0-preview.0'],
+    claude:['2.1.348'], antigravity:['1.5.31'],
+  };
+  // dsh pins its file policy when restoring a session. Ask and workspace
+  // only differ in how the desktop answers extra permission requests.
+  export function deepseekSessionPrefix(mode?: string) {
+    if (mode === 'deepseek-read-only') return 'dsh-read-';
+    if (mode === 'deepseek-full-access') return 'dsh-full-';
+    return ''; // including untagged sessions created before 0.41.2
+  }
+
+  export function canResumeDeepseek(id: string, mode?: string) {
+    return (/^dsh-(?:read|full)-/.exec(id)?.[0] ?? '') === deepseekSessionPrefix(mode);
+  }
+
   export function cliCapabilities(harness: string, version = '') {
     const known = Object.hasOwn(integrations,harness) && integrations[harness as Harness].includes(version);
+    const approvals = known || (Object.hasOwn(approvalVersions,harness) && approvalVersions[harness as Harness]?.includes(version));
     const qwenV1 = harness === 'qwen' && version.startsWith('1.');
     // Newer ACP and Codex releases can negotiate basic interactive approval.
     // Do not extrapolate automatic approval, full access or reasoning flags.
@@ -86,7 +104,7 @@ namespace CognixModelCapabilities {
         harness === 'gemini' && +match[2] >= 71 || harness === 'qwen' && +match[2] >= 28) ||
       match[1] === '1' && (harness === 'antigravity' || qwenV1));
     return {
-      known, qwenV1, approval:known ? 'configured' : negotiable ? 'ask' : 'cli',
+      known, qwenV1, approval:approvals ? 'configured' : negotiable ? 'ask' : 'cli',
       reasoning:known && ['codex','gemini','stepcode','qwen'].includes(harness),
       questions:known && ['codex','stepcode','zcode'].includes(harness),
       media:!['zcode','deepseek'].includes(harness) && !qwenV1,

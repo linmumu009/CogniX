@@ -92,11 +92,43 @@ for (const target of ['windows-x64','darwin-arm64','darwin-x64']) {
   });
 }
 
-test('0.178.0 has all Codex policies and dsh rc.2 only exposes desktop-mediated policies',()=>{
+test('Codex 0.178.0 and dsh rc.2 offer their own verified approval and access choices',()=>{
   const codex=approvalFor('codex','0.178.0').modes;
   assert.deepEqual(codex.text,['ask','guardian','codex-full-access','codex-custom']);
   assert.deepEqual(codex.media,codex.text);
-  assert.deepEqual(approvalFor('deepseek','0.3.0-rc.2').modes,{text:['ask','never']});
+  assert.deepEqual(approvalFor('deepseek','0.3.0-rc.2').modes,{text:['ask','deepseek-read-only','never','deepseek-full-access']});
+});
+
+test('dsh resume rejects a stale elevated ID before launching the CLI',()=>{
+  const {canResumeDeepseek}=require('../build/shared/model-capabilities.js');
+  const {adapters}=require('./harness-adapters.cjs');
+  for (const [sessionId,allowed] of [['abc',['ask','never']],['dsh-read-abc',['deepseek-read-only']],
+    ['dsh-full-abc',['deepseek-full-access']]]) {
+    for (const approvalMode of approvalFor('deepseek','0.3.0-rc.2').modes.text) {
+      assert.equal(canResumeDeepseek(sessionId,approvalMode),allowed.includes(approvalMode));
+      if (!allowed.includes(approvalMode)) assert.throws(()=>adapters.deepseek.start({
+        request:{sessionId,approvalMode},paths:{interactiveApprovals:true},provider:{},
+      }),/访问范围/);
+    }
+  }
+  assert.throws(()=>adapters.deepseek.start({request:{approvalMode:'deepseek-full-access'},paths:{},provider:{}}),/本机普通聊天/);
+});
+
+test('approval compatibility does not grant untested CLI capabilities',()=>{
+  const {cliCapabilities}=require('../build/shared/model-capabilities.js');
+  for (const [id,version,expected] of [
+    ['qwen','0.30.3',['ask','default','auto-edit','auto','plan']],
+    ['gemini','0.74.0',['ask','default','auto_edit']],
+    ['gemini','0.75.0-preview.0',['ask','default','auto_edit']],
+    ['claude','2.1.348',['ask','auto-edit','plan']],
+    ['antigravity','1.5.31',['ask','auto-edit','auto','plan']],
+  ]) {
+    const modes=approvalFor(id,version).modes;
+    assert.deepEqual(modes.text,expected);
+    assert.deepEqual(modes.media,expected);
+    assert.equal(cliCapabilities(id,version).reasoning,false);
+    assert.deepEqual(approvalFor(id,version+'-unknown').modes.text,['ask']);
+  }
 });
 
 test('Claude integrity failures cannot trigger another download and network errors identify the service',async t=>{
@@ -120,6 +152,10 @@ test('managed profiles, approval modes and inputs are scoped to the chosen CLI',
   const route=(id,model)=>providerEnvironment(paths,id,model,input);
   const ds=route('deepseek','deepseek-v4-flash');
   const claude=route('claude','deepseek-v4-flash');
+  const scope=mode=>providerEnvironment(paths,'deepseek','deepseek-v4-flash',input,undefined,mode).COGNIX_PROVIDER_PROFILE;
+  assert.equal(scope('ask'),ds.COGNIX_PROVIDER_PROFILE);
+  assert.equal(scope('never'),scope('ask'));
+  assert.equal(new Set(['ask','deepseek-read-only','deepseek-full-access'].map(scope)).size,3);
   assert.notEqual(ds.COGNIX_PROVIDER_PROFILE,claude.COGNIX_PROVIDER_PROFILE);
   assert.notEqual(ds.COGNIX_PROVIDER_PROFILE,route('deepseek','deepseek-v4-pro').COGNIX_PROVIDER_PROFILE);
   assert.equal(ds.COGNIX_PROVIDER_BASE_URL,'https://api.deepseek.com/anthropic');
@@ -130,7 +166,7 @@ test('managed profiles, approval modes and inputs are scoped to the chosen CLI',
     assert.equal(releases[id].openSource,id==='deepseek');
     assert.equal((await describeUpdate({id,available:false})).channel,id==='claude'?'stable':'preview');
     assert.deepEqual(approvalFor(id,'9.0.0').modes.text,['ask']);
-    assert.deepEqual(approvalFor(id,releases[id].version).modes.text,id==='claude'?['ask','auto-edit','plan']:['ask','never']);
+    assert.deepEqual(approvalFor(id,releases[id].version).modes.text,id==='claude'?['ask','auto-edit','plan']:['ask','deepseek-read-only','never','deepseek-full-access']);
     assert.equal(imageDelivery(id,true,[{kind:'image'}]).allowed,id==='claude');
     assert.throws(()=>providerEnvironment(paths,id,'model',{...input,protocol:'openai-chat'}),/协议/);
   }

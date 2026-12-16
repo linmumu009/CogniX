@@ -158,7 +158,7 @@ async function verify(file) {
       const updated=(await managed()).find(agent=>agent.id===id);
       assert.equal(updated.version,version);
       assert.deepEqual(updated.approval.modes.text,id==='codex' ?
-        ['ask','guardian','codex-full-access','codex-custom'] : ['ask','never']);
+        ['ask','guardian','codex-full-access','codex-custom'] : ['ask','deepseek-read-only','never','deepseek-full-access']);
       console.log('Verified',id,version,updated.approval.modes.text);
     }
     // dsh can write to both /tmp and os.tmpdir() without approval. Its

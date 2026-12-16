@@ -122,7 +122,7 @@ class SystemNavigation {
         // A new release must not inherit elevated permissions. Keep a
         // restrictive policy if supported, otherwise start with confirmation.
         const previous = approvalDefaults[id];
-        const safe = ['never','default','plan'].includes(previous) && supportsMode(id,modes,false,false,previous)
+        const safe = ['never','default','plan','deepseek-read-only'].includes(previous) && supportsMode(id,modes,false,false,previous)
           ? previous : modes?.text.find(mode => ['ask','confirm'].includes(mode));
         if (safe) approvalDefaults[id] = safe;
         else delete approvalDefaults[id];

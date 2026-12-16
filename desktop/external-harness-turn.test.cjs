@@ -30,6 +30,21 @@ async function runFixture(t,harness,request,source) {
   return events;
 }
 
+test('ACP does not send the prompt when the CLI reports another approval mode',async t => {
+  const events = await runFixture(t,'antigravity',{approvalMode:'plan',prompt:'do not send'},`
+    if (call.method === 'initialize') send({id:1,result:{protocolVersion:1,agentInfo:{name:'Antigravity ACP Server'}}});
+    else if (call.method === 'session/new') send({id:2,result:{sessionId:'test',configOptions:[
+      {id:'mode',type:'select',category:'mode',options:[{value:'plan'}]},
+    ]}});
+    else if (call.method === 'session/set_config_option')
+      send({id:4,result:{configOptions:[{id:'mode',currentValue:'auto'}]}});
+    else assert.fail(call.method);
+  `);
+  assert.equal(events.at(-1)?.type,'error');
+  assert.match(events.at(-1).message,/未确认所选批准方式/);
+  assert.equal(events.some(event=>event.type==='session'),false);
+});
+
 test('Antigravity selects its advertised model and mode before sending, then approves once',async t => {
   const events = await runFixture(t,'antigravity',{sessionId:'agy-session',model:'gemini-fixture',approvalMode:'auto-edit',prompt:'example'},`
     if (call.method === 'initialize') send({id:1,result:{protocolVersion:1,agentInfo:{name:'Antigravity ACP Server'},

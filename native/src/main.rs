@@ -366,6 +366,16 @@ fn external_protocol(harness: &str, cli_args: &[&str], stdin: Stdio) -> Result<(
     if status.success() { Ok(()) } else { Err(format!("{harness} 已退出 ({status})")) }
 }
 
+fn deepseek_permissions(mode: &str) -> Result<(&'static str, &'static str), String> {
+    match mode {
+        "ask" => Ok(("workspace-write", "ask")),
+        "deepseek-read-only" => Ok(("read-only", "ask")),
+        "never" => Ok(("workspace-write", "ask")),
+        "deepseek-full-access" => Ok(("danger-full-access", "never")),
+        _ => Err("不支持的 DeepSeek 权限设置。".into()),
+    }
+}
+
 fn managed_turn(id: &str) -> Result<(), String> {
     #[cfg(windows)]
     windows_job::bind_turn().map_err(|e| format!("无法创建可取消的 CLI 进程组：{e}"))?;
@@ -377,7 +387,10 @@ fn managed_turn(id: &str) -> Result<(), String> {
         if id == "claude" {
             cmd.env("ANTHROPIC_API_KEY",key).env("ANTHROPIC_BASE_URL",url).arg("--bare");
         } else {
+            let mode = env::var("COGNIX_MODEL_MODE").unwrap_or_else(|_| "ask".into());
+            let (sandbox, approval) = deepseek_permissions(&mode)?;
             cmd.env("DEEPSEEK_API_KEY",key).env("DEEPSEEK_BASE_URL",url)
+               .env("DSH_PERMISSION_MODE",sandbox).env("DSH_COGNIX_APPROVAL",approval)
                .env("DSH_COGNIX_WORKSPACE",env::current_dir().map_err(|e| e.to_string())?)
                .args(["--profile","acp","--patch"]).arg(home.join("cognix.yml"));
         }
@@ -581,6 +594,19 @@ fn codex_app_server(mode: &str) -> Result<(), String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn deepseek_keeps_sandbox_and_approval_separate() {
+        for (mode, sandbox, approval) in [
+            ("ask", "workspace-write", "ask"),
+            ("deepseek-read-only", "read-only", "ask"),
+            ("never", "workspace-write", "ask"),
+            ("deepseek-full-access", "danger-full-access", "never"),
+        ] {
+            assert_eq!(deepseek_permissions(mode).unwrap(), (sandbox, approval));
+        }
+        assert!(deepseek_permissions("codex-full-access").is_err());
+    }
 
     #[test]
     fn codex_resume_uses_exact_session_and_stdin() {

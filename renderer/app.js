@@ -1411,7 +1411,11 @@ async function startTurn(c,{text,attachments,previousId,retryQuestion,replay = f
     (!c.providerId || parent?.providerRevision === connection.revision && parent.model === c.model);
   const goal = c.harness === 'qwen' && CognixTasks.goalOperation(userText);
   const resumeId = () => parent?.sessionId || (goal ? parent?.goalSessionId : null);
-  const sessionId = !replay && sameConnection && !startsWithoutMemory ? resumeId() : null;
+  // Like a connection change, a dsh scope change needs a fresh native session
+  // with the permitted text history below. Resuming would restore old grants.
+  const sameScope = c.harness !== 'deepseek' || !resumeId() ||
+    CognixModelCapabilities.canResumeDeepseek(resumeId(),approvalMode);
+  const sessionId = !replay && sameConnection && sameScope && !startsWithoutMemory ? resumeId() : null;
   const installed = availability.get(c.harness);
   if (c.harness === 'qwen' && sessionId && installed?.version && !installed.previewVersion &&
       sessionId.startsWith('qwen-preview-') !== installed.version.startsWith('1.')) {

@@ -13,7 +13,8 @@ const modes = {
   gemini:{text:['ask','default','auto_edit'],media:['ask','default','auto_edit']},
   // Static validation accepts the union. The version check below restricts each launch.
   qwen:{...qwenLegacy,text:[...qwenPreview.text,'default']},
-  deepseek:{text:['ask','never']},
+  // 'never' is the saved workspace-only choice from 0.41.1.
+  deepseek:{text:['ask','deepseek-read-only','never','deepseek-full-access']},
   claude:{text:['ask','auto-edit','plan'],media:['ask','auto-edit','plan']},
   zcode:{text:['ask','auto-edit','plan']},
   antigravity:{text:['ask','auto-edit','auto','plan'],media:['ask','auto-edit','auto','plan']},

@@ -89,6 +89,12 @@ npm run package:mac
 
 macOS 构建使用临时代码签名验证文件完整性。公开分发时如需通过 macOS 的默认首次打开检查，发行包须再使用 Apple Developer ID 签名并完成公证。Mac 默认包同样支持按需下载和独立更新。若需要离线包，先运行 `npm run bundle:harnesses`，再运行 `npm run package:mac -- --offline`。
 
+## 发布前核对下载链接
+
+将 `package.json` 版本号、中英文 README 的四个下载链接及发行说明链接放进同一次版本提交。打标签前，在准备发布的提交上运行 `node --test desktop/release-links.test.cjs`。这项测试也包含在 `npm test` 中。先打标签再更新主分支会让标签页和源码压缩包里的 README 继续指向上一版。
+
+发布后核对 GitHub 发行页、标签页和主分支的中英文 README，确认四个直链下载的文件与发行清单中的 SHA-256 一致。
+
 ## 项目结构
 
 | 位置 | 职责 |

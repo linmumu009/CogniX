@@ -1,12 +1,12 @@
 # CogniX
 
-[简体中文](README.md) | English
+[简体中文](README.md) | English | [Download the latest release](https://github.com/linmumu009/CogniX/releases/latest)
 
 CogniX is a desktop workspace for coding, writing, and research on Windows and macOS. Choose a CLI agent, model, and working folder for each conversation.
 
-**[Download the Windows x64 installer](https://github.com/linmumu009/CogniX/releases/download/v0.43.0/CogniX-0.43.0-win-x64-setup.exe)** · [Windows portable ZIP](https://github.com/linmumu009/CogniX/releases/download/v0.43.0/CogniX-0.43.0-win-x64.zip) · [0.43.0 release notes](https://github.com/linmumu009/CogniX/releases/tag/v0.43.0)
+**[Download the Windows x64 installer 0.43.0](https://github.com/linmumu009/CogniX/releases/download/v0.43.0/CogniX-0.43.0-win-x64-setup.exe)** · [Windows portable ZIP 0.43.0](https://github.com/linmumu009/CogniX/releases/download/v0.43.0/CogniX-0.43.0-win-x64.zip) · [0.43.0 release notes](https://github.com/linmumu009/CogniX/releases/tag/v0.43.0)
 
-**macOS preview** · [Apple silicon DMG](https://github.com/linmumu009/CogniX/releases/download/v0.43.0/CogniX-0.43.0-macos-arm64.dmg) · [Intel DMG](https://github.com/linmumu009/CogniX/releases/download/v0.43.0/CogniX-0.43.0-macos-x64.dmg)
+**macOS preview** · [Apple silicon DMG 0.43.0](https://github.com/linmumu009/CogniX/releases/download/v0.43.0/CogniX-0.43.0-macos-arm64.dmg) · [Intel DMG 0.43.0](https://github.com/linmumu009/CogniX/releases/download/v0.43.0/CogniX-0.43.0-macos-x64.dmg)
 
 ![A project conversation in the CogniX desktop app](docs/preview.png)
 
@@ -33,7 +33,7 @@ CogniX supports eight agents on Windows and macOS. Open **Desktop settings → A
 
 **New in 0.43.0** · When adding a provider from a chat or testing a connection, CogniX filters protocols by agent and version. A single compatible protocol is selected automatically. DeepSeek Harness now supports Chat Completions, Responses and the Gemini API alongside Messages. [Protocol matrix (Chinese)](docs/user-guide.md#智能体与协议)
 
-**New in 0.42.0** · Open a provider under **Desktop settings → Model settings** and select **＋ Add protocol**. One Qwen Code chat can use OpenAI Responses while a Claude Code chat uses Anthropic Messages. Both share a model catalog and keep their own protocols. You can also assign Claude Code models, request a 1M context window for the main model, and check network access separately from model testing.
+**Multiple protocols per provider** · Open a provider under **Desktop settings → Model settings** and select **＋ Add protocol**. One Qwen Code chat can use OpenAI Responses while a Claude Code chat uses Anthropic Messages. Both share a model catalog and keep their own protocols. You can also assign Claude Code models, request a 1M context window for the main model, and check network access separately from model testing.
 
 You can download multiple agents at once. Claude Code falls back to Anthropic’s official npm package if the primary host is unavailable. Codex 0.178.0 offers four approval modes. DeepSeek Harness 0.3.0-rc.2 offers **Ask for approval**, **Read only**, **Workspace only** and **Full access**. Changing file access continues the chat with recent conversation text.
 

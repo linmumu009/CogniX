@@ -2,6 +2,7 @@
 
 ## 0.43.0 · 2026-12-16
 
+- 中英文 README 在四个下载链接上标明版本，并增加最新版入口。`v0.43.0` 标签中的 README 仍指向上一版，请从 [0.43.0 发行页](https://github.com/linmumu009/CogniX/releases/tag/v0.43.0) 下载安装包。新增测试核对下载链接、平台和版本。
 - 在 [GitHub Releases](https://github.com/linmumu009/CogniX/releases/tag/v0.43.0) 正式发布 Windows x64 安装版、便携 ZIP 和 macOS Apple 芯片及 Intel 预览版 DMG。中英文 README 提供四个直链，发行说明附 SHA-256 校验值。
 
 - 从聊天或首次配置添加供应商时按智能体和 CLI 版本筛选预设及协议。连接测试先选智能体和模型，只有一个兼容协议时自动选中。全局模型设置仍可维护同一供应商的多个协议。

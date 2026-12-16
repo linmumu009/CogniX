@@ -1,7 +1,9 @@
 'use strict';
 
 window.CognixHarnessUpdates = (() => {
-  let pending, initialized = false;
+  const pending = new Map();
+  let initialized = false;
+  const busyRow = id => pending.has(id) || maintenance.activeId==='storage' || maintenance.activeIds?.includes(id);
   let maintenance = {revision:-1,operations:[]};
   const requestErrors = new Map();
   const officialChecks = new Map();
@@ -20,15 +22,17 @@ window.CognixHarnessUpdates = (() => {
   }
   function accept(state) {
     if (state.revision<=maintenance.revision) return;
-    const previous=maintenance.activeId;
-    maintenance=state;
-    if (api?.harnessStorage && previous!==state.activeId) {
+    const previous=maintenance.activeIds || [];
+    const activeIds=state.activeIds || (state.activeId ? [state.activeId] : []);
+    maintenance={...state,activeIds};
+    if (api?.harnessStorage && (previous.length!==activeIds.length || previous.some(id=>!activeIds.includes(id)))) {
       if (state.activeId==='storage') officialChecks.clear();
       document.getElementById('pref-harness-storage')?.dispatchEvent(new Event('harness-maintenance-change'));
     }
-    if (state.activeId) {
-      requestErrors.delete(state.activeId);
-      officialChecks.delete(state.activeId);
+    for (const id of activeIds) {
+      requestErrors.delete(id);
+      officialChecks.delete(id);
+      if (pending.has(id)) pending.set(id,null);
     }
     refreshRows();
   }
@@ -130,8 +134,8 @@ window.CognixHarnessUpdates = (() => {
     ring.append(value);
     progress.append(ring);
     const operate = async (action,version) => {
-      if (pending || maintenance.activeId) return;
-      pending={id:harness.id,phase:action==='rollback' ? 'restoring' : 'preparing',revision:maintenance.revision};
+      if (busyRow(harness.id)) return;
+      pending.set(harness.id,{id:harness.id,phase:action==='rollback' ? 'restoring' : 'preparing'});
       requestErrors.delete(harness.id);
       officialChecks.delete(harness.id);
       refreshRows();
@@ -142,7 +146,7 @@ window.CognixHarnessUpdates = (() => {
         requestErrors.set(harness.id,{id:harness.id,phase:'failed',error});
       } finally {
         channels.delete(harness.id);
-        try { await refresh(); } finally { pending=undefined; refreshRows(); }
+        try { await refresh(); } finally { pending.delete(harness.id); refreshRows(); }
       }
     };
     const add = (title,action) => {
@@ -174,7 +178,7 @@ window.CognixHarnessUpdates = (() => {
         selector.append(option);
       }
       const lookup = async () => {
-        if (pending || maintenance.activeId || query()?.checking) return;
+        if (busyRow(harness.id) || query()?.checking) return;
         const entry = {signature,channel:selected(),checking:true};
         officialChecks.set(harness.id,entry);
         refreshRows();
@@ -236,8 +240,7 @@ window.CognixHarnessUpdates = (() => {
     }
     function renderProgress() {
       const reported=maintenance.operations.find(record=>record.id===harness.id);
-      const starting=pending?.id===harness.id && pending.revision===maintenance.revision;
-      const operation=requestErrors.get(harness.id) || (starting ? pending : reported);
+      const operation=requestErrors.get(harness.id) || pending.get(harness.id) || reported;
       progress.hidden=operation?.phase!=='download';
       const percent=!progress.hidden && operation.total ? Math.floor(100*operation.received/operation.total) : null;
       if (percent===null) progress.removeAttribute('aria-valuenow');
@@ -248,7 +251,7 @@ window.CognixHarnessUpdates = (() => {
       const message=phaseText(operation);
       if (feedback.textContent!==message) feedback.textContent=message;
       feedback.dataset.phase=operation?.phase || '';
-      const busy=Boolean(pending || maintenance.activeId);
+      const busy=Boolean(busyRow(harness.id));
       for (const control of actions.querySelectorAll('button')) control.disabled=busy;
       renderOfficial(busy);
     }

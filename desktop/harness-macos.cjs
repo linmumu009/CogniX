@@ -3,7 +3,9 @@
 const fs = require('node:fs/promises');
 const path = require('node:path');
 const {createHash} = require('node:crypto');
-const {createWriteStream} = require('node:fs');
+const {claudeNpmAsset} = require('./harness-publishers.cjs');
+const {ReleaseUnavailable,fetchRelease,transportFailure} = require('./harness-network.cjs');
+const {createReadStream,createWriteStream} = require('node:fs');
 const {pipeline} = require('node:stream/promises');
 const {execFile,spawn} = require('node:child_process');
 const {promisify} = require('node:util');
@@ -14,11 +16,12 @@ const exec = promisify(execFile);
 async function download(asset,file,report) {
   const limit = 512*1024*1024;
   report({phase:'download',received:0,total:0});
-  const response = await fetch(asset.url,{signal:AbortSignal.timeout(480000),headers:{'User-Agent':'CogniX-Desktop'}});
+  const response = await fetchRelease(asset.url,{signal:AbortSignal.timeout(480000),headers:{'User-Agent':'CogniX-Desktop'}});
   const total = Number(response.headers.get('content-length') || 0);
   if (!response.ok || !Number.isSafeInteger(total) || total<0 || total>limit) {
     await response.body?.cancel();
-    throw new Error('无法下载官方 CLI（HTTP '+response.status+'）。');
+    if (!response.ok) throw new ReleaseUnavailable('无法下载 '+new URL(asset.url).hostname+' 的官方 CLI（HTTP '+response.status+'）。');
+    throw new Error('官方 CLI 文件大小超出范围。');
   }
   const hash = createHash(asset.algorithm.toLowerCase());
   let received=0, last=0;
@@ -33,10 +36,27 @@ async function download(asset,file,report) {
       hash.update(chunk);
       yield chunk;
     }
-  },createWriteStream(file,{flags:'wx'}));
+  },createWriteStream(file,{flags:'wx'})).catch(error=>{
+    if (error instanceof TypeError || ['TimeoutError','AbortError'].includes(error.name)) throw transportFailure(asset.url,error);
+    throw error;
+  });
   report({phase:'verifying'});
   if (!received || (total && received!==total) || hash.digest('hex')!==asset.digest)
     throw new Error('官方 CLI 校验失败，已丢弃本次下载。');
+}
+
+async function fetchRuntime(id,asset,file,report) {
+  try {
+    await download(asset,file,report);
+    return {file,asset};
+  } catch (error) {
+    if (id!=='claude' || asset.claudeArchive || !(error instanceof ReleaseUnavailable)) throw error;
+    const alternate=await claudeNpmAsset(asset.version);
+    alternate.binarySha256=asset.digest;
+    const archive=file+'.tgz';
+    await download(alternate,archive,report);
+    return {file:archive,asset:alternate};
+  }
 }
 
 function runtimeEntry(id,arch=process.arch) {
@@ -49,8 +69,8 @@ function runtimeEntry(id,arch=process.arch) {
 // Also used on Windows for digest-verified native releases. Never run a
 // system package manager or an upstream self-updater.
 async function unpack(id,archive,dir,arch=process.arch,tar=process.platform==='win32'?
-  path.join(process.env.SystemRoot,'System32','tar.exe'):'/usr/bin/tar') {
-  if (id==='claude') {
+  path.join(process.env.SystemRoot,'System32','tar.exe'):'/usr/bin/tar',asset={}) {
+  if (id==='claude' && !asset.claudeArchive) {
     const file=path.join(dir,runtimeEntry(id));
     await fs.rename(archive,file);
     if (process.platform!=='win32') await fs.chmod(file,0o755);
@@ -58,7 +78,7 @@ async function unpack(id,archive,dir,arch=process.arch,tar=process.platform==='w
   }
   const zfiles=['glm/zcode.cjs','config/provider/zcode-builtin.json','THIRD-PARTY-NOTICES.md'];
   const prefix='ZCode.app/Contents/Resources/';
-  const files=id==='zcode' ? zfiles.map(name=>prefix+name) : [];
+  const files=id==='zcode' ? zfiles.map(name=>prefix+name) : id==='claude' ? ['package/'+runtimeEntry(id)] : [];
   // Skip example symlinks pointing at the publisher's build machine.
   const filters=id==='stepcode' ? ['--exclude','step/examples/extensions/*/node_modules'] : [];
   const options={cwd:dir,env:{PATH:'/usr/bin:/bin',LC_ALL:'C',COPYFILE_DISABLE:'1'},timeout:120000,maxBuffer:16*1024*1024,windowsHide:true};
@@ -74,7 +94,21 @@ async function unpack(id,archive,dir,arch=process.arch,tar=process.platform==='w
     const match=/^[-d]\S+\s+\d+\s+\S+\s+\S+\s+(\d+)\s/.exec(row);
     if (!match || (size+=Number(match[1]))>3*1024**3) throw new Error('不支持此 CLI 压缩包的文件类型或大小。');
   }
+  if (id==='claude' && (names.length!==1 || names[0]!==files[0] || listing.length!==1 || !listing[0].startsWith('-')))
+    throw new Error('Claude Code 安装包缺少当前平台的程序。');
   await run('-xf','-C',dir);
+  if (id==='claude') {
+    const binary=path.join(dir,files[0]);
+    if (asset.binarySha256) {
+      const hash=createHash('sha256');
+      for await (const data of createReadStream(binary)) hash.update(data);
+      if (hash.digest('hex')!==asset.binarySha256) throw new Error('Claude Code 程序校验失败，已丢弃本次下载。');
+    }
+    if (process.platform!=='win32') await fs.chmod(binary,0o755);
+    await fs.rename(binary,path.join(dir,runtimeEntry(id)));
+    await fs.rmdir(path.join(dir,'package'));
+    return;
+  }
   if (id==='deepseek') {
     const main=runtimeEntry(id,arch), win=process.platform==='win32';
     const files=[main,win?main.replace('.exe','-rg.exe'):main+'-rg'];
@@ -259,9 +293,9 @@ async function provisionRuntime(paths,id,action,asset,fallback,report) {
   return withRuntimeLock(paths,id,async child=>{
     await transact(root,id,action,asset,fallback,report,async (dir,stage)=>{
       const file=path.join(stage,'archive');
-      await download(asset,file,report);
+      const actual=await fetchRuntime(id,asset,file,report);
       report({phase:'installing'});
-      await unpack(id,file,dir);
+      await unpack(id,actual.file,dir,process.arch,undefined,actual.asset);
       if (id==='qwen' && asset.version.startsWith('1.')) await fs.writeFile(path.join(dir,'.cognix-native-qwen'),'',{flag:'wx'});
     },async (dir,version,home)=>{
       if (child.exitCode!==null || child.signalCode) throw new Error('CLI 维护锁已释放，请重试。');
@@ -286,4 +320,4 @@ async function withRuntimeLock(paths,id,work) {
   }
 }
 
-module.exports={withRuntimeLock,provisionRuntime,transact,download,unpack};
+module.exports={withRuntimeLock,provisionRuntime,transact,download,unpack,fetchRuntime};

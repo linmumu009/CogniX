@@ -31,6 +31,8 @@ The macOS preview is ad-hoc signed and has yet to be notarized by Apple. You may
 
 CogniX supports eight agents on Windows and macOS. Open **Desktop settings → Agent management**, choose a CLI and select **Download and install**.
 
+The 0.41.1 source build supports parallel downloads for different agents. Claude Code falls back to Anthropic’s official npm package if the primary host is unavailable. Codex 0.178.0 offers four approval modes. DeepSeek Harness 0.3.0-rc.2 offers **Ask for approval** and **Deny extra permissions**.
+
 Starting with 0.41.0, open **Desktop settings → Agent manager → Agent installation folder**, select **Change folder**, and choose an empty local folder. Confirm to move installed CLIs and their rollback versions. Future downloads and updates use this folder. Sign-ins, preferences, and chats stay in place. Use **Restore default** to move the agents back.
 
 **New in 0.40.0** · DeepSeek Harness and Claude Code join Codex, Gemini CLI, Qwen Code, Step Code, Antigravity, and ZCode. All eight are available on demand.

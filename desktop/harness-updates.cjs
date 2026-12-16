@@ -13,13 +13,15 @@ function catalogVersion(id,missing=false) {
 
 const runs = new Map();
 const inspections = new Set();
-let maintenance, relocation;
+const maintenance = new Map();
+let relocation;
 const results = new Map();
 const progress = new EventEmitter();
 let revision = 0;
 
 function maintenanceState() {
-  return {revision,activeId:relocation ? 'storage' : maintenance?.id,operations:[...results.values()]};
+  const activeIds = relocation ? ['storage'] : [...maintenance.keys()];
+  return {revision,activeId:activeIds[0],activeIds,operations:[...results.values()]};
 }
 
 function requireIdleStorage() {
@@ -29,7 +31,7 @@ function requireIdleStorage() {
 function relocateHarnesses(work) {
   requireIdleStorage();
   const busy='智能体正在使用或更新，请等任务结束并关闭 CLI 登录窗口后重试。';
-  if (maintenance || (runs.size && !inspections.size)) throw new Error(busy);
+  if (maintenance.size || (runs.size && !inspections.size)) throw new Error(busy);
   // A model list or quota read can still be finishing just after startup.
   // Drain these short probes, without waiting on a live chat or sign-in.
   relocation = Promise.allSettled(inspections).then(() => {
@@ -52,7 +54,7 @@ async function inspectHarness(id,work) {
 
 function acquireHarness(id) {
   requireIdleStorage();
-  if (maintenance?.id === id) throw new Error('此智能体正在安装或恢复，请稍后重试。');
+  if (maintenance.has(id)) throw new Error('此智能体正在安装或恢复，请稍后重试。');
   runs.set(id,(runs.get(id) || 0) + 1);
   return () => {
     const count = runs.get(id) - 1;
@@ -68,9 +70,10 @@ async function withHarnessInUse(id, work) {
 
 function maintain(id, action, work, version) {
   requireIdleStorage();
-  if (maintenance) {
-    if (maintenance.id === id && maintenance.action === action && maintenance.version === version) return maintenance.work;
-    throw new Error('另一个智能体正在安装或恢复，请稍后再试。');
+  const current = maintenance.get(id);
+  if (current) {
+    if (current.action === action && current.version === version) return current.work;
+    throw new Error('此智能体正在安装或恢复，请稍后再试。');
   }
   if (runs.has(id)) throw new Error('此智能体正在运行，请等任务结束或停止后再更新。');
   function report(update) {
@@ -79,15 +82,15 @@ function maintain(id, action, work, version) {
     progress.emit('change',maintenanceState());
   }
   const promise = Promise.resolve().then(() => work(report)).then(value => {
-    maintenance = undefined;
+    maintenance.delete(id);
     report({phase:'done'});
     return value;
   },error => {
-    maintenance = undefined;
+    maintenance.delete(id);
     report({phase:'failed',error:error?.message || String(error)});
     throw error;
   });
-  maintenance = {id,action,version,work:promise};
+  maintenance.set(id,{action,version,work:promise});
   report({phase:action==='rollback' ? 'restoring' : 'preparing'});
   return promise;
 }

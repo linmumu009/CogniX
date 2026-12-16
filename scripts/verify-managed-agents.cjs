@@ -9,7 +9,7 @@ const {randomUUID} = require('node:crypto');
 const {startProviderFixture} = require('./provider-fixture.cjs');
 
 async function verifyManagedAgents(paths, launchTurn, root) {
-  for (const harness of ['deepseek','claude']) {
+  for (const [harness,approvalMode] of [['deepseek','ask'],['deepseek','never'],['claude','ask']]) {
     const claude = harness==='claude';
     const model = claude ? 'claude-sonnet-4-6' : 'deepseek-v4-flash';
     const cwd = await fs.mkdtemp(path.join(root,'工作区-'));
@@ -31,7 +31,7 @@ async function verifyManagedAgents(paths, launchTurn, root) {
       for (const prompt of [first,'continue']) {
         const events=[];
         const turn=launchTurn({...paths,interactiveApprovals:true},
-          {harness,model,prompt,approvalMode:'ask',runId:randomUUID(),sessionId},cwd,event=>{
+          {harness,model,prompt,approvalMode,runId:randomUUID(),sessionId},cwd,event=>{
             events.push(event);
             if (event.type==='request') turn.control({type:'respond',requestId:event.requestId,decision:'deny'});
           },provider);
@@ -48,8 +48,13 @@ async function verifyManagedAgents(paths, launchTurn, root) {
               'The initial write must be blocked before requesting extra permissions.');
           }
           const request=events.find(event=>event.type==='request');
-          assert.ok(request?.detail?.includes(name),JSON.stringify(events));
-          assert.ok(events.some(event=>event.type==='requestResolved' && event.outcome==='deny'));
+          if (approvalMode==='never') {
+            assert.equal(request,undefined);
+            assert.ok(events.some(event=>event.type==='status' && event.text.includes('拒绝额外权限')),JSON.stringify(events));
+          } else {
+            assert.ok(request?.detail?.includes(name),JSON.stringify(events));
+            assert.ok(events.some(event=>event.type==='requestResolved' && event.outcome==='deny'));
+          }
           await assert.rejects(fs.access(file),{code:'ENOENT'});
         } else {
           assert.equal(next,sessionId);
@@ -60,7 +65,7 @@ async function verifyManagedAgents(paths, launchTurn, root) {
       }
       assert.ok(fixture.requests.length>=3 && fixture.requests.every(request=>request.model===model));
       assert.ok(fixture.routes.every(route=>route.authorized));
-      console.log(harness,'passed managed chat, denial and native resume.');
+      console.log(harness,approvalMode,'passed managed chat, denial and native resume.');
     } finally {await fixture.close();}
   }
 }

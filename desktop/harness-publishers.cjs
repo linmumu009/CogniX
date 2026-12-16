@@ -2,6 +2,7 @@
 
 const {createHash} = require('node:crypto');
 const pins = require('./harness-releases.json');
+const {ReleaseUnavailable,fetchRelease,transportFailure} = require('./harness-network.cjs');
 const {compareVersion,target:host} = require('./harness-updates.cjs');
 
 // A maintainer can certify another release for this exact adapter contract by
@@ -22,19 +23,19 @@ const sourcePage = id => id === 'stepcode' ? step+'latest.json' : Object.hasOwn(
 const invalid = () => new Error('官方发行记录缺少可核对的版本、当前平台文件或校验值。');
 
 async function readJson(url) {
-  const response = await fetch(url,{redirect:'error',signal:AbortSignal.timeout(15000),
+  const response = await fetchRelease(url,{redirect:'error',signal:AbortSignal.timeout(15000),
     headers:{Accept:'application/json','User-Agent':'CogniX-CLI-updater'}});
   if (!response.ok) {
     await response.body?.cancel();
     if (response.status === 429 || response.headers.get('x-ratelimit-remaining') === '0')
-      throw new Error('官方发行查询已达到频率限制，请稍后重试。');
-    throw new Error('发行服务返回 HTTP '+response.status+'（'+new URL(url).hostname+'）。');
+      throw new ReleaseUnavailable('官方发行查询已达到频率限制，请稍后重试。');
+    throw new ReleaseUnavailable('发行服务返回 HTTP '+response.status+'（'+new URL(url).hostname+'）。');
   }
   const reader = response.body.getReader(), chunks = [];
   let size = 0;
   try {
     for (;;) {
-      const {done,value} = await reader.read();
+      const {done,value} = await reader.read().catch(error=>{throw transportFailure(url,error);});
       if (done) break;
       size += value.length;
       if (size > 4*1024*1024) {await reader.cancel(); throw new Error('发行记录过大。');}
@@ -171,6 +172,42 @@ function pinnedAsset(id,initial=false,target=host) {
   return candidate(id,platformRow(id,pin,target),target);
 }
 
+// The official npm distribution contains a native binary. Do not run npm or
+// package scripts. Resolve only an exact Anthropic package for this target.
+async function claudeNpmAsset(version,target=host,get=readJson,channel) {
+  if (!['windows-x64','darwin-arm64','darwin-x64'].includes(target)) throw invalid();
+  const platform=target==='windows-x64'?'win32-x64':target;
+  const registry='https://registry.npmjs.org/';
+  const name='@anthropic-ai/claude-code-'+platform;
+  if (!version) {
+    const main=await get(registry+'@anthropic-ai/claude-code/'+(channel==='preview'?'latest':'stable'));
+    if (main?.name!=='@anthropic-ai/claude-code' || !stable(main.version) ||
+        main.optionalDependencies?.[name]!==main.version) throw invalid();
+    version=main.version;
+  }
+  if (!stable(version)) throw invalid();
+  const doc=await get(registry+name+'/'+version);
+  const url=registry+name+'/-/claude-code-'+platform+'-'+version+'.tgz';
+  const [os,cpu]=platform.split('-');
+  if (doc?.name!==name || doc.version!==version || doc.os?.[0]!==os || doc.cpu?.[0]!==cpu ||
+      doc.dist?.tarball!==url || !/^sha512-[A-Za-z0-9+/]{86}==$/.test(doc.dist.integrity)) throw invalid();
+  const bytes=Buffer.from(doc.dist.integrity.slice(7),'base64');
+  if ('sha512-'+bytes.toString('base64')!==doc.dist.integrity) throw invalid();
+  return {version,releaseVersion:version,url,algorithm:'SHA512',digest:bytes.toString('hex'),channel,claudeArchive:true};
+}
+
+async function resolveAsset(id,read,target,channel) {
+  if (id==='deepseek') return deepseekAsset(read,target,channel);
+  let version;
+  try {
+    version=await inspectLatest(id,read,target,channel);
+    if (version) return await publisherAsset(id,version,read,target,channel);
+  } catch (error) {
+    if (id!=='claude' || !(error instanceof ReleaseUnavailable)) throw error;
+    return claudeNpmAsset(version,target,read,channel);
+  }
+}
+
 async function publisherAsset(id,releaseVersion,get,target,channel) {
   const url=assetUrl(id,releaseVersion,target);
   let version=releaseVersion, algorithm='SHA256', digest;
@@ -224,23 +261,26 @@ async function officialRelease(id,current,get=readJson,target=host,channel='stab
   const source=id==='claude'?'https://code.claude.com/docs/en/setup':
     id==='deepseek'?'https://pypi.org/project/deepseek-harness-runtime-bin/':
     channel==='preview' && id!=='codex'?releasesPage(id):sourcePage(id);
-  const wheel=id==='deepseek'?await deepseekAsset(read,target,channel):undefined;
-  const releaseVersion=id==='deepseek'?wheel?.version:await inspectLatest(id,read,target,channel);
-  if (!releaseVersion) return {info:{id,channel,state:'unavailable',latestVersion:'',releaseVersion:'',targetVersion:'',source}};
-  const asset=wheel || await publisherAsset(id,releaseVersion,read,target,channel);
+  const asset=await resolveAsset(id,read,target,channel);
+  if (!asset) return {info:{id,channel,state:'unavailable',latestVersion:'',releaseVersion:'',targetVersion:'',source}};
+  const {releaseVersion}=asset;
+  function verifyDigest(expected) {
+    if (asset.claudeArchive) asset.binarySha256=expected;
+    else if (expected!==asset.digest) throw invalid();
+  }
   const latestVersion=asset.version;
   let verified=false;
   const matches=pin=>pin.version===latestVersion && pin.releaseVersion===releaseVersion;
   const local=pinnedAsset(id,false,target);
   if (matches(local)) {
-    if (local.digest!==asset.digest) throw invalid();
+    verifyDigest(local.digest);
     verified=true;
   } else if (channel==='stable') {
     const catalog=await read(catalogUrl).catch(()=>null);
     const row=platformRow(id,catalog?.[id],target);
     if (row?.adapterContract===(target==='windows-x64'?contract:'darwin-v1') && row.version===latestVersion &&
         (row.releaseVersion || row.version)===releaseVersion) {
-      if (candidate(id,row,target).digest!==asset.digest) throw invalid();
+      verifyDigest(candidate(id,row,target).digest);
       verified=true;
     }
   }
@@ -255,4 +295,4 @@ async function officialRelease(id,current,get=readJson,target=host,channel='stab
   return {asset,info:{id,channel,state,latestVersion,releaseVersion,targetVersion:same?'':latestVersion,source,token}};
 }
 
-module.exports = {officialRelease,catalogUrl,contract,assetUrl,pinnedAsset};
+module.exports = {officialRelease,claudeNpmAsset,catalogUrl,contract,assetUrl,pinnedAsset};

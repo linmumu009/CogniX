@@ -67,8 +67,8 @@ namespace CognixModelCapabilities {
   // Protocol compatibility is independent of the installer channel and of
   // the release catalog (which certifies chat/resume, not every feature).
   const integrations = {
-    deepseek:['0.2.3-alpha.3'], claude:['2.1.345'],
-    codex:['0.117.0','0.173.0','0.177.4','0.178.0-alpha.5'],
+    deepseek:['0.2.3-alpha.3','0.3.0-rc.2'], claude:['2.1.345'],
+    codex:['0.117.0','0.173.0','0.177.4','0.178.0-alpha.5','0.178.0'],
     gemini:['0.71.1','0.73.0','0.74.0-preview.0'],
     qwen:['0.28.6','0.30.0','1.0.0-preview.2'],
     stepcode:['0.1.8','0.2.0'], antigravity:['1.5.28','1.5.30'], zcode:['0.18.0'],

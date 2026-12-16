@@ -6,6 +6,7 @@ const fs=require('node:fs/promises');
 const os=require('node:os');
 const path=require('node:path');
 const {pinnedAsset,officialRelease}=require('./harness-publishers.cjs');
+const {ReleaseUnavailable}=require('./harness-network.cjs');
 const {approvalFor}=require('./approval-modes.cjs');
 const {describeUpdate,releases}=require('./harness-updates.cjs');
 const {providerEnvironment}=require('./provider-runtime.cjs');
@@ -37,6 +38,33 @@ for (const target of ['windows-x64','darwin-arm64','darwin-x64']) {
     await assert.rejects(check('preview'),/官方发行/);
   });
 
+  test(target+' Claude metadata falls back to the matching official npm package only on transport failures',async()=>{
+    const pin=pinnedAsset('claude',false,target);
+    const platform=target==='windows-x64'?'win32-x64':target;
+    const name='@anthropic-ai/claude-code-'+platform;
+    const [os,cpu]=platform.split('-');
+    const url='https://registry.npmjs.org/'+name+'/-/claude-code-'+platform+'-'+pin.version+'.tgz';
+    const dist={tarball:url,integrity:'sha512-'+Buffer.alloc(64,7).toString('base64')};
+    for (const channel of ['stable','preview']) {
+      const check=()=>officialRelease('claude',{},async route=>{
+        if (route.startsWith('https://downloads.claude.ai/')) throw new ReleaseUnavailable('offline');
+        if (route==='https://registry.npmjs.org/@anthropic-ai/claude-code/'+(channel==='stable'?'stable':'latest'))
+          return {name:'@anthropic-ai/claude-code',version:pin.version,optionalDependencies:{[name]:pin.version}};
+        assert.equal(route,'https://registry.npmjs.org/'+name+'/'+pin.version);
+        return {name,version:pin.version,os:[os],cpu:[cpu],dist};
+      },target,channel);
+      const {asset,info}=await check();
+      assert.equal(info.channel,channel);
+      assert.equal(asset.binarySha256,pin.digest);
+      assert.equal(asset.url,url);
+      assert.equal(asset.digest,'07'.repeat(64));
+      assert.equal(asset.claudeArchive,true);
+      dist.tarball=url.replace('registry.npmjs.org','example.org');
+      await assert.rejects(check(),/官方发行/);
+      dist.tarball=url;
+    }
+  });
+
   test(target+' resolves Claude stable and latest from the versioned Anthropic manifest',async()=>{
     const pin=pinnedAsset('claude',false,target);
     const platform=target==='windows-x64'?'win32-x64':target;
@@ -64,6 +92,26 @@ for (const target of ['windows-x64','darwin-arm64','darwin-x64']) {
   });
 }
 
+test('0.178.0 has all Codex policies and dsh rc.2 only exposes desktop-mediated policies',()=>{
+  const codex=approvalFor('codex','0.178.0').modes;
+  assert.deepEqual(codex.text,['ask','guardian','codex-full-access','codex-custom']);
+  assert.deepEqual(codex.media,codex.text);
+  assert.deepEqual(approvalFor('deepseek','0.3.0-rc.2').modes,{text:['ask','never']});
+});
+
+test('Claude integrity failures cannot trigger another download and network errors identify the service',async t=>{
+  const {fetchRuntime}=require('./harness-macos.cjs');
+  const folder=await fs.mkdtemp(path.join(os.tmpdir(),'cognix-claude-'));
+  t.after(()=>fs.rm(folder,{recursive:true,force:true,maxRetries:3}));
+  const source=pinnedAsset('claude');
+  const request=t.mock.method(globalThis,'fetch',async()=>new Response('wrong'));
+  await assert.rejects(fetchRuntime('claude',source,path.join(folder,'test'),()=>{}),/校验失败/);
+  assert.equal(request.mock.callCount(),1);
+  request.mock.mockImplementation(async()=>{throw new TypeError('fetch failed',{cause:{code:'ENOTFOUND'}});});
+  await assert.rejects(officialRelease('claude',{}),/registry.npmjs.org.*ENOTFOUND.*代理/);
+  assert.equal(request.mock.callCount(),3);
+});
+
 test('managed profiles, approval modes and inputs are scoped to the chosen CLI',async t=>{
   const providerDirectory=await fs.mkdtemp(path.join(os.tmpdir(),'cognix-routing-'));
   t.after(()=>fs.rm(providerDirectory,{recursive:true,force:true,maxRetries:3}));
@@ -82,7 +130,7 @@ test('managed profiles, approval modes and inputs are scoped to the chosen CLI',
     assert.equal(releases[id].openSource,id==='deepseek');
     assert.equal((await describeUpdate({id,available:false})).channel,id==='claude'?'stable':'preview');
     assert.deepEqual(approvalFor(id,'9.0.0').modes.text,['ask']);
-    assert.deepEqual(approvalFor(id,releases[id].version).modes.text,id==='claude'?['ask','auto-edit','plan']:['ask']);
+    assert.deepEqual(approvalFor(id,releases[id].version).modes.text,id==='claude'?['ask','auto-edit','plan']:['ask','never']);
     assert.equal(imageDelivery(id,true,[{kind:'image'}]).allowed,id==='claude');
     assert.throws(()=>providerEnvironment(paths,id,'model',{...input,protocol:'openai-chat'}),/协议/);
   }

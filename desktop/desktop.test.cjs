@@ -61,7 +61,7 @@ test('interactive login only accepts a known provider and installed bridge', asy
   await assert.rejects(openHarnessLogin({}, 'codex', process.cwd()), /Rust|终端/);
 });
 
-test('local installer uses host-selected paths and a single concurrent provisioning process', {
+test('local installer uses host-selected paths and one concurrent provisioning process per agent', {
   skip:process.platform !== 'win32',
 }, async t => {
   const dir = await tempDir(t);
@@ -73,15 +73,15 @@ test('local installer uses host-selected paths and a single concurrent provision
   await fs.mkdir(destination, {recursive:true});
   await fs.writeFile(config.installer, [
     'param([string]$Harness, [string]$Destination, [string]$BundledRoot)',
-    '[IO.File]::AppendAllText((Join-Path $Destination "attempts.txt"), "$Harness|$BundledRoot")',
+    '[IO.File]::AppendAllText((Join-Path $Destination "$Harness-attempts.txt"), "$Harness|$BundledRoot")',
   ].join('\r\n'));
   await assert.rejects(installHarness(config, 'user-supplied-cli'), /不支持/);
   const installing = installHarness(config, 'qwen');
   const repeat = installHarness(config, 'qwen');
-  await assert.rejects(installHarness(config, 'stepcode'), /正在安装/);
-  await Promise.all([installing, repeat]);
-  assert.equal(await fs.readFile(path.join(destination, 'attempts.txt'), 'utf8'),
-    'qwen|' + config.env.COGNIX_HARNESS_DIR);
+  await Promise.all([installing, repeat, installHarness(config, 'stepcode')]);
+  for (const id of ['qwen','stepcode'])
+    assert.equal(await fs.readFile(path.join(destination, id+'-attempts.txt'), 'utf8'),
+      id+'|' + config.env.COGNIX_HARNESS_DIR);
 });
 
 test('a bridge child receives the prompt via stdin and sends one terminal outcome', async t => {

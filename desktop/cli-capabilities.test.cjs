@@ -14,7 +14,7 @@ test('each stable and preview adapter has independently scoped capabilities', ()
     ['qwen','0.30.0','auto-edit'],['qwen','1.0.0-preview.2','qwen-full-access'],
     ['gemini','0.73.0','auto_edit'],['gemini','0.74.0-preview.0','auto_edit'],
     ['stepcode','0.2.0','confirm'],['antigravity','1.5.30','ask'],['zcode','0.18.0','plan'],
-    ['codex','0.177.4','guardian'],['codex','0.178.0-alpha.5','guardian'],
+    ['codex','0.177.4','guardian'],['codex','0.178.0-alpha.5','guardian'],['codex','0.178.0','guardian'],
   ]) {
     const features = cliCapabilities(harness,version);
     const {modes} = approvalFor(harness,version);

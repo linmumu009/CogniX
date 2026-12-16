@@ -339,6 +339,11 @@ window.CognixApproval = (() => {
       let note = selectable ? uiText('更改仅对下次发送生效。','Changes apply to the next send only.') : detail;
       if (busy) note = uiText('本轮结束后可更改。','You can make changes after this run.');
       else if (invalid) note = detail;
+      else if (selectable && harness==='deepseek' && choices.includes('never')) note = uiText(
+        '保留工作区权限，仅处理额外权限请求。更改只对下次发送生效。',
+        'Workspace permissions stay in effect. Changes apply to extra requests on the next send only.');
+      else if (selectable && choices.length===1 && choices[0]==='ask') note = uiText(
+        '此版本的其他批准方式尚未验证。','Other approval modes have not been verified for this version.');
       else if (policy === 'media' && !mode) note = uiText(...policies.media.slice(2));
       else if (selectable && ((harness === 'codex' && mode === 'never') ||
         (harness === 'qwen' && mode === 'default' && choices.includes('qwen-full-access')))) note = uiText(

@@ -7,7 +7,7 @@ const path = require('node:path');
 const os = require('node:os');
 const {execFile} = require('node:child_process');
 const exec = require('node:util').promisify(execFile);
-const {describeUpdate,maintain,withHarnessInUse,sameExternal,maintenanceState,parseInstallerProgress} = require('./harness-updates.cjs');
+const {describeUpdate,maintain,relocateHarnesses,withHarnessInUse,sameExternal,maintenanceState,parseInstallerProgress} = require('./harness-updates.cjs');
 const {bridgePaths,listHarnesses,checkHarnessUpdate,installHarness} = require('./bridge.cjs');
 const {catalogUrl,contract,assetUrl} = require('./harness-publishers.cjs');
 const repo = path.resolve(__dirname,'..');
@@ -40,6 +40,26 @@ test('updates lock only the affected harness and release the reservation on erro
   await assert.rejects(withHarnessInUse('codex',async () => {}),/正在安装或恢复/);
   await assert.rejects(failure,/unavailable/);
   await withHarnessInUse('codex',async () => {});
+});
+
+test('maintenance reserves per agent, including independent failures, but moving storage is exclusive', async () => {
+  const first=Promise.withResolvers(), second=Promise.withResolvers();
+  const a=maintain('codex','install',report=>{report({phase:'download',received:2,total:5});return first.promise;});
+  const b=maintain('claude','install',report=>{report({phase:'download',received:3,total:7});return second.promise;});
+  await Promise.resolve();
+  assert.deepEqual(maintenanceState().activeIds,['codex','claude']);
+  assert.equal(maintain('codex','install',()=>assert.fail()),a);
+  assert.throws(()=>maintain('claude','rollback',()=>assert.fail()),/正在安装/);
+  assert.throws(()=>relocateHarnesses(()=>assert.fail()),/正在使用或更新/);
+  first.reject(Error('offline'));
+  await assert.rejects(a,/offline/);
+  assert.deepEqual(maintenanceState().activeIds,['claude']);
+  assert.equal(maintenanceState().operations.find(row=>row.id==='claude').received,3);
+  await withHarnessInUse('codex',async()=>{});
+  assert.throws(()=>relocateHarnesses(()=>assert.fail()),/正在使用或更新/);
+  second.resolve();
+  await b;
+  assert.deepEqual(maintenanceState().activeIds,[]);
 });
 
 test('official update checks fail closed when no local probe can run', async () => {

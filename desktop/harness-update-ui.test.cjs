@@ -15,9 +15,10 @@ function fixture(id='codex',platform='Win32') {
       querySelectorAll(tag) { return this.children.filter(node => node.tag===tag); }});
   }
   const row = element('div'), window = {};
+  let notify;
   let result, reject, checked=0;
   const api = {
-    onHarnessMaintenance() {}, harnessMaintenanceState:async () => ({revision:0,operations:[]}),
+    onHarnessMaintenance(callback) {notify=callback;}, harnessMaintenanceState:async () => ({revision:0,operations:[]}),
     checkHarnessUpdate() { checked++; return new Promise((ok,fail) => {result=ok;reject=fail;}); },
     installHarness:async (...args) => calls.push(args), openSource:async url => calls.push([url]),
   };
@@ -28,10 +29,29 @@ function fixture(id='codex',platform='Win32') {
   window.CognixHarnessUpdates.append(row,{id},{available:true,version:'1.0.0',source:'系统 PATH',versionVerified:true,
     update:{state:'current',targetVersion:'1.0.0',canRollback:true,previousVersion:'0.9.0'}},async () => {});
   const actions=row.children.find(node => node.cls.includes('harness-maintenance-actions'));
-  return {calls,checked:() => checked,result:value => result({id,channel:'stable',token:'b'.repeat(64),...value}),reject:() => reject(new Error('offline')),
+  return {calls,notify,checked:() => checked,result:value => result({id,channel:'stable',token:'b'.repeat(64),...value}),reject:() => reject(new Error('offline')),
     button:op => actions.children.find(node => node.dataset.operation===op),
     status:row.children.find(node => node.cls.includes('harness-release-status'))};
 }
+
+test('other agents remain actionable during concurrent installs, but moving storage blocks every row',()=>{
+  const ui=fixture('claude','MacIntel');
+  const check=ui.button('check-official');
+  let revision=0;
+  function active(...activeIds) {
+    ui.notify({activeIds,activeId:activeIds[0],revision:++revision,operations:[]});
+  }
+  active('codex','deepseek');
+  assert.equal(check.disabled,false);
+  active('codex','claude');
+  assert.equal(check.disabled,true);
+  active('codex');
+  assert.equal(check.disabled,false);
+  active('storage');
+  assert.equal(check.disabled,true);
+  active();
+  assert.equal(check.disabled,false);
+});
 
 for (const platform of ['Win32','MacIntel']) test(platform+' release discovery requires a click and warns and allows the selected untested release', async () => {
   const ui=fixture('codex',platform);

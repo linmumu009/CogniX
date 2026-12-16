@@ -640,6 +640,9 @@
           select.disabled = !modes.length && !saved;
           hint.textContent = unavailable ? t('当前通道无法使用此模式，可恢复默认或重新检测 CLI。',
             'This mode is unavailable. Restore the default or detect the CLI again.') :
+            agent.id==='deepseek' && modes.includes('never') ? t('保留工作区权限。需要额外权限时，可选择先询问你或直接拒绝。',
+              'Workspace permissions stay in effect. Ask or deny when extra access is requested.') :
+            modes.length===1 && modes[0]==='ask' ? t('此版本的其他批准方式尚未验证。','Other approval modes have not been verified for this version.') :
             saved ? CognixApproval.modeDetail(saved,agent.id) : modes.length ? '' :
             t('当前 CLI 未提供可选批准方式。','No approval modes are available for this CLI.');
           hint.hidden = !hint.textContent;

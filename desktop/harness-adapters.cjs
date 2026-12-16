@@ -81,10 +81,12 @@ const adapters = {
   deepseek:{
     start({paths,request,cwd,emit,provider}) {
       if (!provider) throw new Error('请在模型设置中添加 DeepSeek (Messages) 连接并选择模型。');
-      // The ACP profile forwards tool approvals. It has no session/set_mode.
+      // Keep dsh's workspace policy. The desktop can ask or decline ACP requests
+      // locally, without sending an unsupported session/set_mode.
       return launchAcpMediaTurn(paths,{...request,approvalMode:undefined},cwd,emit,[],killTree,{
         command:'deepseek-acp',args:['deepseek-acp'],label:'DeepSeek Harness',agentName:'deepseek-harness-acp',requireApprovalInput:true,
-        desktopApprovals:Boolean(paths.interactiveApprovals),
+        desktopApprovals:Boolean(paths.interactiveApprovals && request.approvalMode!=='never'),
+        denyExtraPermissions:request.approvalMode==='never',
         resumeMethod:caps=>caps?.sessionCapabilities?.resume ? 'session/resume' : undefined,
         validateSession(result) {
           const route=result?.configOptions?.find(item=>item.category==='model')?.currentValue;

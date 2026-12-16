@@ -109,18 +109,58 @@ async function verify(file) {
     await installHarness(paths,'codex','rollback');
     assert.equal((await managed())[0].version,'0.117.0');
     console.log('Codex upgrade and rollback passed.');
-    for (const id of ['gemini','qwen','stepcode','antigravity','zcode','deepseek','claude']) {
+    for (const id of ['gemini','qwen','stepcode','antigravity','zcode']) {
       await installHarness(paths,id);
       const harness = (await listHarnesses(paths,true)).find(item=>item.id===id);
       assert.equal(harness.available,true,JSON.stringify(harness));
       assert.equal(harness.source,'已安装到 CogniX');
       console.log('Verified',id,harness.version);
     }
+    // Simulate a Mac that can reach npm but not the primary Claude host.
+    // Keep actual downloads, checksums, extraction, startup and storage locks.
+    const originalFetch=globalThis.fetch;
+    let fallback=false;
+    try {
+      globalThis.fetch=(url,options)=>{
+        if (url.startsWith('https://downloads.claude.ai/')) throw new TypeError('fetch failed');
+        if (url.startsWith('https://registry.npmjs.org/@anthropic-ai/') && url.endsWith('.tgz')) fallback=true;
+        return originalFetch(url,options);
+      };
+      const work=['deepseek','claude'].map(id=>installHarness(paths,id));
+      assert.deepEqual(loadApp('./desktop/harness-updates.cjs').maintenanceState().activeIds,['deepseek','claude']);
+      await Promise.all(work);
+      assert.ok(fallback);
+    } finally {globalThis.fetch=originalFetch;}
+    assert.equal((await managed()).length,8);
+    console.log('Concurrent DeepSeek and Claude installs passed with the Claude primary host offline.');
     assert.equal((await storage.info()).count,8);
     assert.deepEqual(await storage.change(paths,null,async ()=>true),{cleanupFailed:false});
     paths=resolvePaths(storage);
     assert.equal((await managed()).length,8);
     console.log('All eight agents work after moving the installation back to the default folder.');
+    // Exercise the reported releases without depending on today's latest tags.
+    const {officialRelease}=loadApp('./desktop/harness-publishers.cjs');
+    const {provisionRuntime}=loadApp('./desktop/harness-macos.cjs');
+    const before=await managed();
+    for (const [id,version,channel] of [['codex','0.178.0','stable'],['deepseek','0.3.0-rc.2','preview']]) {
+      const current=before.find(agent=>agent.id===id);
+      const {asset}=await officialRelease(id,current,async url=>{
+        if (url.endsWith('/@openai/codex/latest')) return {name:'@openai/codex',version};
+        if (url.includes('raw.githubusercontent.com/')) return null;
+        const response=await fetch(url,{redirect:'error',signal:AbortSignal.timeout(30000)});
+        assert.ok(response.ok,url);
+        const doc=await response.json();
+        if (id==='deepseek') doc.releases={'0.3.0rc2':doc.releases['0.3.0rc2']};
+        return doc;
+      },undefined,channel);
+      assert.equal(asset.version,version);
+      await provisionRuntime(paths,id,'official-update',{...asset,expectedActive:current.version},null,()=>{});
+      const updated=(await managed()).find(agent=>agent.id===id);
+      assert.equal(updated.version,version);
+      assert.deepEqual(updated.approval.modes.text,id==='codex' ?
+        ['ask','guardian','codex-full-access','codex-custom'] : ['ask','never']);
+      console.log('Verified',id,version,updated.approval.modes.text);
+    }
     // dsh can write to both /tmp and os.tmpdir() without approval. Its
     // denied-write probe must live outside these roots and the chat folder.
     const checks=await fs.mkdtemp(path.join(root,'build','managed-cli-'));

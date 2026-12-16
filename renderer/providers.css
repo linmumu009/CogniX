@@ -36,6 +36,20 @@
 .connection-section > h4 {margin:0 0 10px;font-size:var(--type-control);font-weight:650}
 .connection-section .settings-feedback:not(:empty) {margin:8px 0}
 .connection-section .modal-note:empty {display:none}
+.connection-extra {display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr) auto;align-items:end;column-gap:10px}
+.connection-extra .icon-btn {align-self:end;margin-bottom:13px}
+.connection-add-route {margin-bottom:10px}
+.connection-claude > summary {font-size:var(--type-control);font-weight:650;cursor:pointer}
+.connection-claude .modal-note {margin:8px 0}
+.connection-claude .connection-pair {grid-template-columns:repeat(2,minmax(0,1fr))}
+.connection-claude .connection-field:first-child {grid-column:1/-1}
+.connection-claude .context-checkbox {margin-top:5px}
+@container (max-width:450px) {
+  .connection-extra {grid-template-columns:minmax(0,1fr) auto}
+  .connection-extra .connection-field {grid-column:1}
+  .connection-extra .icon-btn {grid-column:2;grid-row:1 / span 2}
+  .connection-claude .connection-pair {grid-template-columns:minmax(0,1fr)}
+}
 .connection-test .modal-note {margin-bottom:8px}
 .connection-test-actions {display:flex;align-items:center;flex-wrap:wrap;gap:6px 10px;scroll-margin-block-end:10px}
 .connection-test-actions .login-btn {min-height:30px}
@@ -66,7 +80,7 @@
 .connection-advanced-label {margin:0 0 5px;font-size:var(--type-caption);font-weight:600}
 .connection-endpoint {margin:0 0 10px}
 .connection-preview {
-  display:block;padding:7px 9px;overflow-wrap:anywhere;font:11px/1.6 Consolas,monospace;
+  white-space:pre-wrap;display:block;padding:7px 9px;overflow-wrap:anywhere;font:11px/1.6 Consolas,monospace;
   background:var(--work-quiet);border:1px solid var(--line);border-radius:6px;
 }
 .connection-advanced-fields > .context-checkbox:last-child {margin:12px 0 6px}

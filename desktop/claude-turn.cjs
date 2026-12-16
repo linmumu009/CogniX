@@ -13,7 +13,9 @@ function launchClaudeTurn({paths,request,cwd,emit,blocks,provider},killTree) {
         !provider && /^COGNIX_(PROVIDER_|MODEL_)/i.test(key)) delete env[key];
   }
   env.COGNIX_MODEL_MODE=request.approvalMode || 'ask';
-  if (request.model) env.COGNIX_MODEL_NAME=request.model;
+  // Keep [1m] on the Claude CLI argument only. Catalog IDs and other agents
+  // must continue to use the provider's literal model name.
+  if (request.model) env.COGNIX_MODEL_NAME=request.model+(provider?.claude?.longContext ? '[1m]' : '');
   if (request.sessionId) env.COGNIX_MODEL_SESSION=request.sessionId;
   const child=spawn(paths.executable,['claude-stream'],{cwd,env,windowsHide:true,
     detached:process.platform!=='win32',stdio:['pipe','pipe','pipe']});

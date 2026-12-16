@@ -29,7 +29,7 @@ async function exportSettings({projects,providers,terminals,dataDirectory,preset
   const sessions = [...terminals.sessions.values()].map(({info}) => ({...entry(info),started:info.started,
     ended:info.ended,exitCode:info.exitCode,status:info.status === 'running' ? 'interrupted' : info.status}));
   const taskPresets = presets ? (await presets.list()).filter(row => !row.builtin).map(row => ({id:row.id,...presetContent(row)})) : [];
-  return {providers:(await providers.list()).map(portableProvider),commands,sessions,taskPresets,
+  return {providers:(await providers.list({grouped:true})).map(portableProvider),commands,sessions,taskPresets,
     ...(schedules ? {schedules:await schedules.exportPortable(protectedIds)} : {})};
 }
 

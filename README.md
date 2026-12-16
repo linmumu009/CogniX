@@ -35,6 +35,8 @@ CogniX 0.41.2 支持同时下载多个智能体。连接 Claude Code 主站失�
 
 从 0.41.0 起，在「桌面设置 → 智能体管理 → 智能体安装位置」点击「更改位置」，选择一个本机空文件夹。确认后，CogniX 会将已安装的 CLI 和回滚版本一起迁移。后续下载和更新也使用新目录，账号、设置和聊天记录保留在原处。可随时选择「恢复默认」迁回。[迁移和磁盘断开说明](docs/harness-bundles.md#更改安装位置)
 
+**开发版（尚未打包）** 在「桌面设置 → 模型设置」打开供应商，点「＋ 添加协议」。同一域名和端口下的接口可共用模型目录和密钥，Qwen Code 和 Claude Code 两个对话可分别使用 OpenAI Responses 和 Anthropic Messages。还可[分配 Claude Code 模型、开启 1M 上下文，或分别检测网络和测试模型](docs/user-guide.md#同一供应商使用多个协议)。
+
 **0.40.0 新增 DeepSeek Harness 和 Claude Code**，与 Codex、Gemini CLI、Qwen Code、Step Code、Antigravity 和 ZCode 一起按需提供。
 
 - 开源组的 [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) 使用独立的预览版运行包。安装后在「模型设置」添加 DeepSeek (Messages) 连接并选择模型。Mac 需要 macOS 14 或更新版本。

@@ -100,16 +100,62 @@ function modelSelection(input, protocol) {
   return [...models.values()];
 }
 
+const claudeRoles = ['main','haiku','sonnet','opus','subagent'];
+
+function claudeSettings(input,models) {
+  if (!input) return;
+  const settings = {};
+  for (const role of claudeRoles) {
+    if (!input[role]) continue;
+    if (!models.some(model => model.id === input[role] && model.enabled !== false))
+      throw new Error('Claude Code 使用的模型已移除或停用，请先调整模型分配。');
+    settings[role] = input[role];
+  }
+  if (input.longContext === true) settings.longContext = true;
+  if (Object.keys(settings).length) return settings;
+}
+
+// The original ID always identifies the original protocol. Additional IDs use a
+// reserved namespace so a saved conversation can never resolve to another provider.
+function routeId(id,protocol) { return 'api:' + id + ':' + protocol; }
+
 function portableProvider(draft) {
   const id = providerId(draft?.id);
   const protocol = draft.protocol;
-  return {id, name:label(draft.name,id), protocol, baseUrl:providerEndpoints(draft.baseUrl,protocol).baseUrl,
-    models:modelSelection(draft.models,protocol)};
+  const {baseUrl} = providerEndpoints(draft.baseUrl,protocol);
+  const models = modelSelection(draft.models,protocol);
+  const seen = new Set([protocol]);
+  const routes = [];
+  if (draft.routes != null && (!Array.isArray(draft.routes) || draft.routes.length > protocols.length - 1))
+    throw new Error('供应商协议列表无效。');
+  for (const item of draft.routes || []) {
+    const {protocol:extra,baseUrl:address} = item || {};
+    if (seen.has(extra)) throw new Error('同一供应商的每种协议只能添加一次。');
+    const target = providerEndpoints(address,extra);
+    if (new URL(target.baseUrl).origin !== new URL(baseUrl).origin)
+      throw new Error('共用密钥的协议必须使用相同的域名和端口。其他地址请单独添加供应商。');
+    routes.push({protocol:extra,baseUrl:target.baseUrl});
+    seen.add(extra);
+  }
+  const claude = seen.has('anthropic-messages') && claudeSettings(draft.claude,models);
+  return {id,name:label(draft.name,id),protocol,baseUrl,models,
+    ...(routes.length && {routes}),...(claude && {claude})};
 }
 
 function publicProvider(record) {
-  const {id, name, protocol, baseUrl, models, revision} = record;
-  return {id, name, protocol, baseUrl, models, revision, hasKey:Boolean(record.encryptedKey)};
+  const {id,name,protocol,baseUrl,models,revision,claude} = record;
+  const routes = record.routes?.map(item => ({protocol:item.protocol,baseUrl:item.baseUrl,revision:item.revision || revision}));
+  return {id,name,protocol,baseUrl,models,revision,hasKey:Boolean(record.encryptedKey),
+    ...(routes?.length && {routes}),...(claude && {claude:claudeSettings(claude,models)})};
+}
+
+function connections(record) {
+  const primary = publicProvider(record);
+  return [primary,...(primary.routes || []).map(route => ({
+    ...route,ownerId:primary.id,id:routeId(primary.id,route.protocol),
+    name:primary.name+' · '+protocols.find(item => item.id === route.protocol).name,
+    models:primary.models,hasKey:primary.hasKey,...(route.protocol==='anthropic-messages' && primary.claude && {claude:primary.claude}),
+  }))];
 }
 
 function typedKey(draft, old, baseUrl) {
@@ -236,9 +282,10 @@ class ProviderStore {
     return data;
   }
 
-  async list() {
+  async list({grouped=false} = {}) {
     await this.pending;
-    return (await this.records()).map(publicProvider);
+    const records = await this.records();
+    return grouped ? records.map(publicProvider) : records.flatMap(connections);
   }
 
   find(records, id) {
@@ -269,20 +316,32 @@ class ProviderStore {
       if (old && old.id !== id) throw new Error('已保存供应商的 ID 不能修改。');
       if (!old && records.some(entry => entry.id === id)) throw new Error('供应商 ID 已存在。');
       if (old && expected && (old.revision !== expected.revision || old.name !== expected.name ||
+          !isDeepStrictEqual(publicProvider(old).routes || [],expected.routes || []) ||
           !isDeepStrictEqual(old.models,modelSelection(expected.models,old.protocol)))) {
         throw new Error('此供应商已在其他窗口更改。请重新打开模型设置，确认最新设置后再保存。');
       }
-      const {protocol} = draft;
-      const {baseUrl} = providerEndpoints(draft.baseUrl, protocol);
-      checkMessagesRoute(protocol,baseUrl);
-      const name = label(draft.name, id);
-      const models = modelSelection(draft.models, protocol);
-      const key = typedKey(draft, old, baseUrl);
-      const encryptedKey = key === null ? old?.encryptedKey || '' :
+      const data = portableProvider(draft);
+      const {protocol,baseUrl,claude} = data;
+      const previous = old && publicProvider(old);
+      const extra = data.routes || [];
+      for (const route of [data,...extra]) checkMessagesRoute(route.protocol,route.baseUrl);
+      const key = typedKey(draft,old,baseUrl);
+      if (key === null && old?.encryptedKey && extra.some(route =>
+        !previous.routes?.some(prior => prior.baseUrl === route.baseUrl && prior.protocol === route.protocol)))
+        throw new Error('API 地址已变化，请重新填写用于新地址的密钥，或清除已保存密钥。');
+      let sameKey = key === null || (!key && !old?.encryptedKey);
+      if (old?.encryptedKey && key) {
+        try { sameKey = this.readKey(old) === key; }
+        catch { /* Replacement must also work when the old key cannot be unlocked. */ }
+      }
+      const encryptedKey = sameKey ? old?.encryptedKey || '' :
         key ? this.credentialStore().encryptString(key).toString('base64') : '';
-      const keepRoute = old?.protocol === protocol && old.baseUrl === baseUrl &&
-        (key === null || (!key && !old.encryptedKey));
-      const record = {id, name, protocol, baseUrl, models, encryptedKey, revision:keepRoute ? old.revision : randomUUID()};
+      const revisionFor = (route,prior) => sameKey && prior?.protocol === route.protocol &&
+        prior.baseUrl === route.baseUrl && (route.protocol !== 'anthropic-messages' ||
+          isDeepStrictEqual(claude,previous.claude)) ? prior.revision : randomUUID();
+      const record = {...data,encryptedKey,revision:revisionFor(data,previous)};
+      for (const route of extra)
+        route.revision = revisionFor(route,previous?.routes?.find(item => item.protocol === route.protocol));
       if (old) records[records.indexOf(old)] = record;
       else records.push(record);
       return publicProvider(record);
@@ -305,8 +364,28 @@ class ProviderStore {
         throw new Error('供应商或模型已更改。请重新打开模型设置后再试。');
       }
       record.models[index] = replacement;
+      claudeSettings(record.claude,record.models);
       return replacement;
     });
+  }
+
+  // Transport only. A 401 or 404 still proves reachability. Never attach
+  // credentials, follow redirects, request a completion or read the body.
+  async probe(input,protocol) {
+    const {baseUrl} = providerEndpoints(input,protocol);
+    const start = performance.now();
+    try {
+      const response = await this.fetch(baseUrl,{method:'GET',redirect:'manual',credentials:'omit',signal:AbortSignal.timeout(8000)});
+      const elapsedMs = Math.round(performance.now()-start);
+      await response.body?.cancel().catch(() => {});
+      return {status:response.status,elapsedMs};
+    } catch (error) {
+      const code = error.cause?.code || '';
+      if (error.name === 'TimeoutError' || code.includes('TIMEOUT')) throw new Error('连接超时，请检查网络和代理。');
+      if (['ENOTFOUND','EAI_AGAIN'].includes(code)) throw new Error('域名解析失败，请检查 API 地址和 DNS。');
+      if (/TLS|SSL|CERT/.test(code)) throw new Error('无法建立安全连接，请检查证书和代理。');
+      throw new Error('无法连接服务器，请检查地址、端口和网络。');
+    }
   }
 
   async discover(draft, existingId) {
@@ -315,22 +394,29 @@ class ProviderStore {
       throw new Error('百炼 Messages 不提供模型列表，请手动添加模型 ID。');
     await this.pending;
     const old = existingId == null ? null : this.find(await this.records(), existingId);
-    const key = typedKey(draft, old, endpoints.baseUrl) ?? this.readKey(old);
+    const saved = old?.routes?.find(route => route.protocol === draft.protocol && route.baseUrl === endpoints.baseUrl);
+    const sameOrigin = saved && new URL(saved.baseUrl).origin === new URL(old.baseUrl).origin;
+    const key = typedKey(draft,old,sameOrigin ? old.baseUrl : endpoints.baseUrl) ?? this.readKey(old);
     return fetchModels(this.fetch, endpoints, draft.protocol, key);
   }
 
   async resolve(id, selectedModel, {allowDisabled = false} = {}) {
     await this.pending;
-    const record = this.find(await this.records(), id);
+    const owner = this.find(await this.records(),/^api:([a-z0-9_-]+):[a-z-]+$/.exec(id)?.[1] || id);
+    const record = connections(owner).find(route => route.id === id);
+    if (!record) throw new Error('供应商连接已不存在，请重新选择。');
     checkMessagesRoute(record.protocol,record.baseUrl);
+    if (new URL(record.baseUrl).origin !== new URL(owner.baseUrl).origin)
+      throw new Error('共用密钥的协议必须使用相同的域名和端口。其他地址请单独添加供应商。');
     const model = modelId(selectedModel, record.protocol);
     const modelInfo = record.models.find(item => item.id === model);
     if (!modelInfo) throw new Error('所选模型已不在此供应商目录中，请重新选择。');
     if (modelInfo.enabled === false && !allowDisabled) throw new Error('当前模型已停用，请重新选择模型。');
     return {id:record.id, name:record.name, revision:record.revision, protocol:record.protocol,
-      baseUrl:record.baseUrl, apiKey:this.readKey(record), model,
+      baseUrl:record.baseUrl, apiKey:this.readKey(owner), model,
+      ...(record.protocol === 'anthropic-messages' && record.claude && {claude:record.claude}),
       modelInfo:capabilities.normalize(capabilities.withProviderReasoning(modelInfo,record))};
   }
 }
 
-module.exports = {ProviderStore, providerTemplates, protocols, providerEndpoints, portableProvider};
+module.exports = {ProviderStore, providerTemplates, protocols, providerEndpoints, portableProvider, routeId};

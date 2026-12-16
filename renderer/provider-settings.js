@@ -28,6 +28,12 @@ function chatConnection(id) {
   return connectionCatalog.providers.find(row => row.id === id);
 }
 
+function connectionLabel(row) {
+  if (!row?.routes?.length) return row?.name || row?.id;
+  const protocol = connectionCatalog.protocols.find(option => option.id === row.protocol);
+  return (row.name || row.id)+' · '+(protocol?.name || row.protocol);
+}
+
 function enabledModels(row) {
   return row?.authState === 'signed-out' ? [] : (row?.models || []).filter(model => model.enabled !== false);
 }
@@ -212,7 +218,7 @@ function connectionPicker(harness, initialId, initialModel, onChange, expectedRe
   placeholder.disabled=harness==='deepseek';
   source.append(placeholder);
   const available = compatibleConnections(harness).filter(row => !temporary || row.kind !== 'qwen-subscription');
-  for (const item of available) source.append(optionFor(item.id,item.name || item.id));
+  for (const item of available) source.append(optionFor(item.id,connectionLabel(item)));
   const initialMissing = initialId && !available.some(item => item.id === initialId);
   if (initialMissing) {
     const missing = optionFor(initialId,uiText('连接不可用 · ')+(chatConnection(initialId)?.name || initialId));
@@ -244,6 +250,7 @@ function connectionPicker(harness, initialId, initialModel, onChange, expectedRe
       const confirm = optionFor('',hint);
       confirm.disabled = true;model.prepend(confirm);model.value = '';
     } else if (current) model.value = initialModel;
+    else if (harness === 'claude' && row?.claude?.main) model.value = row.claude.main;
     if (source.value && !model.length) {
       model.append(optionFor('',row?.models.length
         ? uiText('该供应商没有启用的模型','This provider has no enabled models')
@@ -281,7 +288,7 @@ function renderProviderSettings(body,{selectedId,onUse,temporary=false} = {}) {
     try {
       await refreshProviderConnections();
       if (!layout.isConnected) return;
-      const apiRows = () => connectionCatalog.providers.filter(row => !row.kind || row.kind === 'api');
+      const apiRows = () => connectionCatalog.providers.filter(row => !row.ownerId && (!row.kind || row.kind === 'api'));
       const chatgpt = api?.chatgpt && {id:'chatgpt:signin',name:'ChatGPT'};
       const qwen = !temporary && api?.qwenSubscription && {id:'qwen:subscription',name:'Qwen Plus / Pro'};
       const accountEntries = [chatgpt,qwen].filter(Boolean);
@@ -362,7 +369,8 @@ function renderProviderSettings(body,{selectedId,onUse,temporary=false} = {}) {
       drawNavigation();
       chooseProvider = () => {
         const accountId = selectedId?.startsWith('chatgpt:') && selectedId !== chatgpt?.id ? selectedId : undefined;
-        const initial = selectedId === '' ? null : [...accountEntries,...apiRows()].find(row => row.id === selectedId) ||
+        const owner = chatConnection(selectedId)?.ownerId || selectedId;
+        const initial = selectedId === '' ? null : [...accountEntries,...apiRows()].find(row => row.id === owner) ||
           (selectedId?.startsWith('chatgpt:') ? chatgpt : apiRows()[0] || accountEntries[0]);
         select(initial,'',accountId);
       };
@@ -554,7 +562,9 @@ function providerEditor(container, row, onSave, savedMessage) {
       const item = connectionCatalog.templates.find(entry => entry.id === preset.value);
       id.value = item?.id || ''; name.value = item?.name || ''; base.value = item?.baseUrl || '';
       protocol.value = item?.protocol || 'openai-chat';
-      key.value = ''; entries.clear(); discovered = []; rebuildModels(); invalidateDirectory();
+      key.value = ''; entries.clear(); discovered = []; extraRows.replaceChildren();
+      longContext.checked = false;
+      rebuildModels(); invalidateDirectory();
     };
   }
   const pair = element('div','connection-pair');
@@ -571,6 +581,51 @@ function providerEditor(container, row, onSave, savedMessage) {
   (row ? pair : route).append(protocolField);
   route.append(providerField(uiText('API 地址'),base));
   setup.append(pair,route,addressError,providerField(uiText('API 密钥'),key),supported);
+
+  const extraRows = element('div','connection-routes');
+  const addRoute = button(uiText('＋ 添加协议','＋ Add protocol'),'login-btn',() => {
+    const used = new Set(routeDrafts().map(route => route.protocol));
+    const next = ['anthropic-messages','openai-responses','openai-chat','gemini'].find(id => !used.has(id));
+    if (!next) return;
+    const field = appendRoute(next,CognixModelCapabilities.siblingEndpoint(base.value,protocol.value,next));
+    field.dispatchEvent(new Event('input',{bubbles:true}));
+    field.focus();
+  });
+  const routeHelp = element('p','modal-note');
+  function appendRoute(initial,address) {
+    const line = element('div','connection-extra');
+    const type = element('select','modal-input');
+    connectionCatalog.protocols.forEach(item => type.append(optionFor(item.id,item.name)));
+    type.value = initial;
+    const field = element('input','modal-input');
+    field.type = 'url'; field.required = true; field.value = address;
+    field.placeholder = uiText('同一域名的协议地址','Endpoint on the same host');
+    let last = initial;
+    type.addEventListener('input',() => {
+      const suggestion = to => CognixModelCapabilities.siblingEndpoint(base.value,protocol.value,to);
+      if (!field.value || field.value === suggestion(last)) field.value = suggestion(type.value);
+      last = type.value;
+    });
+    const remove = iconButton('trash',uiText('移除协议','Remove protocol'),'icon-btn',() => {
+      line.remove();
+      extraRows.dispatchEvent(new Event('input',{bubbles:true}));
+      addRoute.focus();
+    });
+    line.append(providerField(uiText('附加协议','Additional protocol'),type),
+      providerField(uiText('API 地址'),field),remove);
+    extraRows.append(line);
+    return field;
+  }
+  for (const route of row?.routes || []) appendRoute(route.protocol,route.baseUrl);
+  function routeDrafts() {
+    return [{protocol:protocol.value,baseUrl:base.value.trim()},...[...extraRows.children].map(line => ({
+      protocol:line.querySelector('select').value,baseUrl:line.querySelector('input').value.trim(),
+    }))];
+  }
+  const savedRoutes = routeDrafts();
+  setup.insertBefore(extraRows,addressError.nextSibling);
+  extraRows.after(addRoute,routeHelp);
+  addRoute.classList.add('connection-add-route');
 
   const advanced = element('details','connection-advanced');
   const advancedTitle = element('summary','',uiText('高级连接','Advanced connection'));
@@ -597,9 +652,9 @@ function providerEditor(container, row, onSave, savedMessage) {
   async function persistModel(next) {
     const saved = await api.providers.updateModel(row.id,row.revision,savedModels.get(next.id),next);
     savedModels.set(saved.id,saved);
-    const latest = chatConnection(row.id);
-    if (latest?.revision === row.revision) {
-      latest.models = latest.models.map(model => model.id === saved.id ? saved : model);
+    if (chatConnection(row.id)?.revision === row.revision) {
+      for (const latest of connectionCatalog.providers) if ((latest.ownerId || latest.id) === row.id)
+        latest.models = latest.models.map(model => model.id === saved.id ? saved : model);
     }
     return saved;
   }
@@ -636,12 +691,55 @@ function providerEditor(container, row, onSave, savedMessage) {
   const manualRow = element('div','connection-model-add');
   manualRow.append(manual,add);
   const catalog = element('section','connection-section connection-catalog');
-  catalog.append(heading,directoryStatus,results,included,manualRow);
+  const catalogProtocol = element('select','modal-input');
+  const catalogRouteField = providerField(uiText('获取模型使用的协议','Protocol for fetching models'),catalogProtocol);
+  catalog.append(heading,catalogRouteField,directoryStatus,results,included,manualRow);
   form.append(catalog);
+
+  const claudePanel = element('details','connection-section connection-claude');
+  claudePanel.append(element('summary','',uiText('Claude Code 模型分配','Claude Code models')),
+    element('p','modal-note',uiText('切换到 Claude Code 时优先使用默认主模型。对话中可另选模型。','The default main model is used when switching to Claude Code. You can choose another model in a chat.')));
+  const roleGrid = element('div','connection-pair');
+  const roles = new Map();
+  for (const [role,label] of [['main',uiText('默认主模型','Default main model')],['haiku','Haiku'],['sonnet','Sonnet'],
+    ['opus','Opus'],['subagent',uiText('子智能体','Subagent')]]) {
+    const select = element('select','modal-input');
+    select.dataset.role = role;
+    roles.set(role,select);
+    roleGrid.append(providerField(label,select));
+  }
+  const longContext = element('input');
+  longContext.type = 'checkbox'; longContext.checked = Boolean(row?.claude?.longContext);
+  const contextLabel = element('label','context-checkbox');
+  contextLabel.append(longContext,uiText('主模型使用 1M 上下文','Use a 1M context window for the main model'));
+  claudePanel.append(roleGrid,contextLabel,element('p','modal-note',uiText(
+    '仅适用于支持 1M 的模型和服务商。更长的输入可能增加费用。',
+    'Requires support from the model and provider. Longer inputs may cost more.')));
+  form.append(claudePanel);
+  claudePanel.addEventListener('toggle',() => {if (claudePanel.open) updateRoles();});
+  function updateRoles() {
+    // A large catalog should not create five hidden copies of every option.
+    const available = claudePanel.open ? [...entries.values()].filter(item => item.enabled !== false) : null;
+    for (const [role,select] of roles) {
+      const previous = select.length ? select.value : row?.claude?.[role];
+      const selectedModel = entries.get(previous);
+      const choices = available || (selectedModel && selectedModel.enabled !== false ? [selectedModel] : []);
+      select.replaceChildren(optionFor('',role === 'main' ? uiText('沿用当前模型','Keep current model') : uiText('跟随主模型','Use main model')),
+        ...choices.map(item => optionFor(item.id,item.name && item.name !== item.id ? item.name+' · '+item.id : item.id)));
+      if (selectedModel && selectedModel.enabled !== false) select.value = previous;
+    }
+  }
+  function claudeDraft() {
+    if (claudePanel.hidden) return {};
+    const config = {};
+    for (const [role,select] of roles) if (select.value) config[role] = select.value;
+    if (longContext.checked) config.longContext = true;
+    return config;
+  }
 
   const emptyCatalog = element('p','modal-note');
   const defaultCatalogHelp = uiText('尚未选择模型。可以获取供应商目录，或手动输入模型 ID。');
-  const savedMessages = row && CognixModelCapabilities.bailianMessagesRoute(row);
+  const savedConnections = row ? connectionCatalog.providers.filter(item => item.id === row.id || item.ownerId === row.id) : [];
   const tester = element('section','connection-section connection-test');
   const testHint = element('p','modal-note');
   const testStatus = element('p','settings-feedback connection-status');
@@ -651,16 +749,20 @@ function providerEditor(container, row, onSave, savedMessage) {
   const testFields = element('div','connection-pair');
   testFields.append(providerField(uiText('测试模型选择','Model to test'),testModel),
     providerField(uiText('测试智能体','Agent for the test'),testHarness));
-  const testButton = button(uiText('测试此连接','Test this connection'),'login-btn',runTest);
+  const testProtocol = element('select','modal-input');
+  const testRouteField = providerField(uiText('测试协议','Protocol to test'),testProtocol);
+  const networkButton = button(uiText('检测网络','Check network'),'login-btn',runProbe);
+  const testButton = button(uiText('测试模型','Test model'),'login-btn',runTest);
   const testActions = element('div','connection-test-actions');
-  testActions.append(testButton,testStatus);
+  testActions.append(testButton,networkButton,testStatus);
   let testing = false;
-  tester.append(element('h4','',uiText('连接测试','Connection test')),testHint,testFields,testActions);
+  tester.append(element('h4','',uiText('连接测试','Connection test')),testRouteField,testFields,testHint,testActions);
   form.append(tester);
 
   function hasDraft() {
     return !row || id.value.trim() !== row.id || name.value.trim() !== row.name ||
       base.value.trim() !== row.baseUrl || protocol.value !== row.protocol || key.value !== '' || clear.checked ||
+      !CognixStateSync.equal(routeDrafts(),savedRoutes) || !CognixStateSync.equal(claudeDraft(),row.claude || {}) ||
       Boolean(manual.value.trim()) || entries.size !== savedModels.size ||
       [...entries].some(([id,model]) => !CognixStateSync.equal(model,savedModels.get(id)));
   }
@@ -669,36 +771,82 @@ function providerEditor(container, row, onSave, savedMessage) {
     testModel.replaceChildren(...[...entries.values()].filter(model => model.enabled !== false)
       .map(model => optionFor(model.id,model.name || model.id)));
     if ([...testModel.options].some(option => option.value === model)) testModel.value = model;
-    const agents = row ? providers.filter(agent => compatibleConnections(agent.id).some(item => item.id === row.id)) : [];
+    const drafts = routeDrafts();
+    const types = new Set(drafts.map(route => route.protocol));
+    claudePanel.hidden = !types.has('anthropic-messages');
+    addRoute.hidden = drafts.length >= connectionCatalog.protocols.length;
+    for (const select of extraRows.querySelectorAll('select')) for (const option of select.options)
+      option.disabled = option.value !== select.value && types.has(option.value);
+    for (const option of protocol.options) option.disabled = option.value !== protocol.value && types.has(option.value);
+    routeHelp.textContent = drafts.length < 2 ? '' : uiText(
+      '各协议共用模型目录和密钥。添加或更改地址后，请重新填写密钥。对话可分别选择协议。',
+      'Protocols share the catalog and key. Re-enter the key after adding or changing an endpoint. Each chat can use its own protocol.');
+    const preferredProtocol = testProtocol.value || savedConnections.find(item => item.id === selected()?.providerId)?.protocol;
+    testProtocol.replaceChildren(...drafts.map(route => optionFor(route.protocol,
+      connectionCatalog.protocols.find(option => option.id === route.protocol).name)));
+    if (types.has(preferredProtocol)) testProtocol.value = preferredProtocol;
+    testRouteField.hidden = drafts.length < 2;
+    const activeRoute = savedConnections.find(route => route.protocol === testProtocol.value);
+    const savedMessages = activeRoute && CognixModelCapabilities.bailianMessagesRoute(activeRoute);
+    const agents = activeRoute ? providers.filter(agent => compatibleConnections(agent.id).some(item => item.id === activeRoute.id)) : [];
     testHarness.replaceChildren(...agents.map(agent => optionFor(agent.id,agent.name)));
     const preferred = harness || selected()?.harness;
     if (agents.some(agent => agent.id === preferred)) testHarness.value = preferred;
+    if (!model && testHarness.value === 'claude' && row?.claude?.main) testModel.value = row.claude.main;
     const dirty = hasDraft();
     form.dataset.hasDraft = String(dirty);
+    testProtocol.disabled = testing;
+    networkButton.disabled = testing || !drafts.find(route => route.protocol === testProtocol.value)?.baseUrl;
     testFields.hidden = !row;
     testHarness.disabled = testModel.disabled = testing || dirty;
     testButton.disabled = testing || dirty || !testModel.value || !testHarness.value || Boolean(savedMessages?.needsCorrection);
-    testHint.textContent = dirty ? uiText('保存供应商后，可以在这里发送测试请求。','Save the provider to test the connection here.') :
+    testHint.textContent = dirty ? uiText('检测网络无需密钥。保存后可测试模型。','Network checks need no key. Save to test a model.') :
       savedMessages?.needsCorrection ? uiText('请先在上方改用百炼 Messages 地址并保存。','Use the Model Studio Messages URL above and save before testing.') :
       !testModel.value || !testHarness.value ? uiText('测试需要已启用的模型和兼容智能体。','Enable a model and use a compatible agent to run a test.') :
-        uiText('测试会用所选智能体发送一条简短消息，可能使用账号额度。','Testing sends a short message through the selected agent and may use account credit.');
+        uiText('检测网络只检查地址是否可达。测试模型会发送一条简短消息，可能使用账号额度。','Network checks only verify reachability. Testing a model sends a short message and may use account credit.');
   }
+  testProtocol.onchange = () => {refreshTest(); clearTestStatus();};
+  testHarness.onchange = () => {
+    if (testHarness.value === 'claude' && row?.claude?.main) testModel.value = row.claude.main;
+  };
   function clearTestStatus() {if (!testing) testStatus.textContent = '';}
   form.addEventListener('input',event => {
-    if (!testFields.contains(event.target)) refreshTest();
+    if (!testFields.contains(event.target) && event.target !== testProtocol) refreshTest();
     clearTestStatus();
   });
+  async function runProbe() {
+    if (testing) return;
+    const route = routeDrafts().find(item => item.protocol === testProtocol.value);
+    if (!route?.baseUrl) return;
+    testing = true; refreshTest();
+    testStatus.dataset.state = 'busy';
+    testStatus.textContent = uiText('正在检测网络…','Checking network…');
+    try {
+      const result = await api.providers.probe(route.baseUrl,route.protocol);
+      testStatus.dataset.state = 'success';
+      testStatus.textContent = uiText('网络可达 · HTTP {status} · {elapsedMs} ms。尚未验证密钥和模型。',
+        'Reachable · HTTP {status} · {elapsedMs} ms. Key and model not verified.',result);
+    } catch (error) {
+      testStatus.dataset.state = 'error'; testStatus.textContent = providerError(error);
+    } finally {
+      testing = false; refreshTest();
+      if (!routeDrafts().some(item => CognixStateSync.equal(item,route))) clearTestStatus();
+    }
+  }
   async function runTest() {
     if (testing || hasDraft() || !testModel.value || !testHarness.value) return;
     const harness = testHarness.value, model = testModel.value;
-    const {effort} = modelDetails(harness,row.id,model);
+    const connection = savedConnections.find(item => item.protocol === testProtocol.value);
+    if (!connection) return;
+    const savedMessages = CognixModelCapabilities.bailianMessagesRoute(connection);
+    const {effort} = modelDetails(harness,connection.id,model);
     testing = true;
     if (status.dataset.state === 'success') report('');
     refreshTest();
     testStatus.dataset.state = 'busy';
     testStatus.textContent = uiText('正在通过所选智能体发送测试请求…','Sending a test request through the selected agent…');
     try {
-      await api.providers.test({harness,model,providerId:row.id,providerRevision:row.revision,reasoningEffort:effort});
+      await api.providers.test({harness,model,providerId:connection.id,providerRevision:connection.revision,reasoningEffort:effort});
       testStatus.dataset.state = 'success';
       testStatus.textContent = uiText('{agent} 已收到模型回复。','{agent} received a model response.',{agent:provider(harness).name});
     } catch (error) {
@@ -720,60 +868,71 @@ function providerEditor(container, row, onSave, savedMessage) {
 
   function draft() {
     return {id:id.value.trim(),name:name.value.trim(),baseUrl:base.value.trim(),protocol:protocol.value,
-      apiKey:key.value,clearKey:clear.checked,models:[...entries.values()].map(model => ({...model,name:model.name.trim()}))};
+      routes:routeDrafts().slice(1),claude:claudeDraft(),apiKey:key.value,clearKey:clear.checked,models:[...entries.values()].map(model => ({...model,name:model.name.trim()}))};
   }
   async function updatePreview() {
     const version = ++previewNumber;
-    const harnesses = providers.filter(p => connectionCatalog.compatibility[p.id]?.includes(protocol.value));
+    const routes = routeDrafts();
+    const inputs = [base,...extraRows.querySelectorAll('input')];
+    const harnesses = providers.filter(p => routes.some(route => connectionCatalog.compatibility[p.id]?.includes(route.protocol)));
     supported.textContent = uiText('兼容的智能体：')+harnesses.map(p => p.name).join('、');
     endpoint.hidden = true;
     preview.textContent = '';
-    base.removeAttribute('aria-invalid');
+    for (const input of inputs) input.removeAttribute('aria-invalid');
     addressError.textContent = '';
     find.hidden = false;
     emptyCatalog.textContent = defaultCatalogHelp;
-    if (!base.value.trim()) return;
-    try {
-      const target = await api.providers.preview(base.value.trim(), protocol.value, entries.keys().next().value);
-      if (version === previewNumber) {
-        const messages = CognixModelCapabilities.bailianMessagesRoute({protocol:protocol.value,baseUrl:target.baseUrl});
-        if (messages) {
-          find.hidden = true;
-          emptyCatalog.textContent = uiText('百炼 Messages 不提供模型列表，请手动添加模型 ID。');
-          if (messages.needsCorrection) {
-            base.setAttribute('aria-invalid','true');
-            addressError.append(uiText('百炼的 Anthropic Messages 地址应以 /apps/anthropic 结尾，请保留原域名并修改路径。'),
-              button(uiText('改用百炼 Messages 地址','Use Model Studio Messages URL'),'login-btn',() => {
-                base.value = messages.baseUrl;
-                base.dispatchEvent(new Event('input',{bubbles:true}));
-                if (row?.hasKey && !key.value) {
-                  report(uiText('地址已修改。请重新输入此地址的 API 密钥并保存。','URL updated. Re-enter the API key for this URL and save.'));
-                  key.focus();
-                } else base.focus();
-              }));
-            supported.textContent = '';
-            return;
-          }
-        }
-        preview.textContent = target.requestUrl;
-        endpoint.hidden = false;
-        if (target.harnesses) supported.textContent = target.harnesses.length
-          ? uiText('兼容的智能体：')+target.harnesses.map(id => provider(id).name).join('、')
-          : uiText('当前支持的智能体无法使用此协议与版本路径。');
-      }
-    } catch (error) {
-      if (version === previewNumber) {
-        base.setAttribute('aria-invalid','true');
-        addressError.textContent = providerError(error);
+    catalogRouteField.hidden = true;
+    const targets = await Promise.all(routes.map(async route => {
+      if (!route.baseUrl) return {};
+      try { return await api.providers.preview(route.baseUrl,route.protocol,entries.keys().next().value); }
+      catch (error) { return {error:providerError(error)}; }
+    }));
+    if (version !== previewNumber) return;
+    const urls = [], catalogs = [], agents = new Set();
+    for (const [i,target] of targets.entries()) {
+      const input = inputs[i], type = routes[i].protocol;
+      const label = connectionCatalog.protocols.find(option => option.id === type).name;
+      const messages = CognixModelCapabilities.bailianMessagesRoute({protocol:type,baseUrl:target.baseUrl});
+      if (!messages) catalogs.push(optionFor(type,label));
+      if (target.error) {
+        input.setAttribute('aria-invalid','true');
+        addressError.append(target.error);
+      } else if (messages?.needsCorrection) {
+        input.setAttribute('aria-invalid','true');
+        addressError.append(uiText('百炼的 Anthropic Messages 地址应以 /apps/anthropic 结尾，请保留原域名并修改路径。'),
+          button(uiText('改用百炼 Messages 地址','Use Model Studio Messages URL'),'login-btn',() => {
+            input.value = messages.baseUrl;
+            input.dispatchEvent(new Event('input',{bubbles:true}));
+            if (row?.hasKey && !key.value) {
+              report(uiText('地址已修改。请重新输入此地址的 API 密钥并保存。','URL updated. Re-enter the API key for this URL and save.'));
+              key.focus();
+            } else input.focus();
+          }));
+      } else if (target.requestUrl) {
+        urls.push((routes.length > 1 ? label+' · ' : '')+target.requestUrl);
+        for (const id of target.harnesses || []) agents.add(id);
       }
     }
+    const previous = catalogProtocol.value;
+    catalogProtocol.replaceChildren(...catalogs);
+    if (catalogs.some(option => option.value === previous)) catalogProtocol.value = previous;
+    catalogRouteField.hidden = catalogs.length < 2;
+    find.hidden = !catalogs.length;
+    if (!catalogs.length) emptyCatalog.textContent = uiText('百炼 Messages 不提供模型列表，请手动添加模型 ID。');
+    preview.textContent = urls.join('\n');
+    endpoint.hidden = !urls.length;
+    if (urls.length) supported.textContent = agents.size
+      ? uiText('兼容的智能体：')+[...agents].map(id => provider(id).name).join('、')
+      : uiText('当前支持的智能体无法使用此协议与版本路径。');
   }
   function invalidateDirectory() {
     requestNumber++; discovered = []; results.replaceChildren(); find.disabled = false; reportDirectory('');
     void updatePreview();
   }
-  for (const field of [base,protocol,key,clear]) field.addEventListener('input', invalidateDirectory);
+  for (const field of [base,protocol,extraRows,catalogProtocol,key,clear]) field.addEventListener('input', invalidateDirectory);
   function rebuildModels() {
+    updateRoles();
     included.replaceChildren();
     count.textContent = String(entries.size);
     for (const model of entries.values()) {
@@ -827,6 +986,7 @@ function providerEditor(container, row, onSave, savedMessage) {
           const current = entries.get(model.id);
           if (current) current.enabled = enabled;
           line.classList.toggle('model-disabled',!enabled);
+          updateRoles();
           if (previous && selected()) render();
           report(previous ? (enabled ? uiText('模型已启用。','Model enabled.') : uiText('模型已停用。','Model disabled.')) :
             uiText('保存供应商后应用模型状态。','Save the provider to apply this model status.'),previous ? 'success' : 'info');
@@ -876,7 +1036,11 @@ function providerEditor(container, row, onSave, savedMessage) {
     const version = ++requestNumber;
     find.disabled = true; reportDirectory(uiText('正在获取供应商目录…'),'busy');
     try {
-      const list = await api.providers.discover(draft(),row?.id);
+      const source = routeDrafts().find(item => item.protocol === catalogProtocol.value);
+      if (!source) return;
+      if (new URL(source.baseUrl).origin !== new URL(base.value).origin)
+        throw new Error(uiText('共用密钥的协议必须使用相同的域名和端口。其他地址请单独添加供应商。'));
+      const list = await api.providers.discover({...draft(),...source},row?.id);
       if (version !== requestNumber) return;
       discovered = list;
       for (const item of list) {
@@ -923,7 +1087,7 @@ function providerEditor(container, row, onSave, savedMessage) {
     form.inert = true;
     report(uiText('正在保存供应商…','Saving provider…'),'busy');
     try {
-      const expected = row && {revision:row.revision,name:row.name,models:[...savedModels.values()]};
+      const expected = row && {revision:row.revision,name:row.name,routes:row.routes,models:[...savedModels.values()]};
       await api.providers.save(draft(),row?.id,expected);
       await onSave(id.value.trim(),uiText('供应商已保存。','Provider saved.'));
     }

@@ -42,7 +42,7 @@ function renderRouteIssue(chat, issue = chatRouteIssue(chat)) {
 
 function renderModelButton(chat) {
   const connection = chatConnection(chat.providerId);
-  const providerName = connection?.name || chat.providerId;
+  const providerName = connectionLabel(connection) || chat.providerId;
   const issue = chatRouteIssue(chat,connection);
   const modelName = connectionModelLabel(connection,chat.model) || (chat.providerId
     ? uiText('选择模型','Choose model') : uiText('默认模型','Default model'));
@@ -277,7 +277,7 @@ function editModel(startPage = 'overview',initialListState = {}) {
           '当前智能体没有已配置的供应商模型。可在模型设置中添加。','No provider models are configured for this harness. Add one in Model settings.')));
         for (const row of connections) {
           const duplicateName = row.name && connections.some(other => other.id !== row.id && other.name === row.name);
-          group(duplicateName ? row.name+' · '+row.id : row.name || row.id,row.id,row.revision || '',enabledModels(row));
+          group(duplicateName ? connectionLabel(row)+' · '+row.id : connectionLabel(row),row.id,row.revision || '',enabledModels(row));
         }
         const cliModels = new Set(native?.visibleModels || []);
         if (!chat.providerId && chat.model && !Object.hasOwn(native?.models || {},chat.model)) cliModels.add(chat.model);

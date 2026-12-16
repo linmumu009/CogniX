@@ -218,6 +218,19 @@ namespace CognixModelCapabilities {
     return url.protocol === 'https:' && (dashscope || workspace);
   }
 
+  // Suggested paths are displayed in the form before saving. Do not guess
+  // a path for a custom gateway or copy credentials embedded in a URL.
+  export function siblingEndpoint(input: string, from: string, to: string) {
+    let url;
+    try { url = new URL(input); } catch { return ''; }
+    if (url.username || url.password || url.search || url.hash) return '';
+    if (isBailian(url) && !url.port && to !== 'gemini')
+      return url.origin + (to === 'anthropic-messages' ? '/apps/anthropic' : '/compatible-mode/v1');
+    if (url.origin === 'https://api.deepseek.com' && to !== 'gemini')
+      return url.origin + (to === 'anthropic-messages' ? '/anthropic' : '/v1');
+    return from.startsWith('openai-') && to.startsWith('openai-') ? input : '';
+  }
+
   // Use the normalized provider base, including its single API version marker.
   // Only suggest corrections for known paths, never rewrite saved credentials or custom gateways.
   export function bailianMessagesRoute({protocol,baseUrl}: Provider) {

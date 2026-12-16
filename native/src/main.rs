@@ -386,6 +386,16 @@ fn managed_turn(id: &str) -> Result<(), String> {
         let url = env::var_os("COGNIX_PROVIDER_BASE_URL").ok_or("缺少 API 地址。")?;
         if id == "claude" {
             cmd.env("ANTHROPIC_API_KEY",key).env("ANTHROPIC_BASE_URL",url).arg("--bare");
+            // Install role mappings after discovery has cleared inherited CLI settings.
+            for (source, target) in [
+                ("COGNIX_MODEL_NAME", "ANTHROPIC_MODEL"),
+                ("COGNIX_PROVIDER_CLAUDE_HAIKU", "ANTHROPIC_DEFAULT_HAIKU_MODEL"),
+                ("COGNIX_PROVIDER_CLAUDE_SONNET", "ANTHROPIC_DEFAULT_SONNET_MODEL"),
+                ("COGNIX_PROVIDER_CLAUDE_OPUS", "ANTHROPIC_DEFAULT_OPUS_MODEL"),
+                ("COGNIX_PROVIDER_CLAUDE_SUBAGENT", "CLAUDE_CODE_SUBAGENT_MODEL"),
+            ] {
+                if let Some(value) = env::var_os(source) { cmd.env(target, value); }
+            }
         } else {
             let mode = env::var("COGNIX_MODEL_MODE").unwrap_or_else(|_| "ask".into());
             let (sandbox, approval) = deepseek_permissions(&mode)?;

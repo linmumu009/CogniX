@@ -67,8 +67,12 @@ const modelFields = {reasoningLevels:optional(list(effort,8)),defaultReasoningEf
   maxInputTokens:optional(number),contextWindow:optional(number),imageInput:optional(bool),pdfInput:optional(bool)};
 const model = publicShape({id:nonblank(256),name:optional(nullable(bounded(200))),enabled:optional(bool),...modelFields});
 const models = list(model,8192);
-const providerFields = {id:shortText,name:text,protocol,baseUrl:text,revision:optional(shortText),models};
-const provider = publicShape({...providerFields,hasKey:bool,kind:optional(oneOf('api')),authMethod:optional(oneOf('api-key')),
+const apiRoutes = optional(list(publicShape({protocol,baseUrl:bounded(2048),revision:optional(shortText)}),3));
+const roleModel = optional(nonblank(256));
+const claudeModels = optional(publicShape({main:roleModel,haiku:roleModel,sonnet:roleModel,opus:roleModel,
+  subagent:roleModel,longContext:optional(bool)}));
+const providerFields = {id:shortText,name:text,protocol,baseUrl:text,revision:optional(shortText),models,routes:apiRoutes,claude:claudeModels};
+const provider = publicShape({...providerFields,ownerId:optional(id),hasKey:bool,kind:optional(oneOf('api')),authMethod:optional(oneOf('api-key')),
   authState:optional(oneOf('key-saved','no-key')),catalogState:optional(oneOf('ready')),harnesses:optional(list(harness,harnessIds.length))});
 const account = publicShape({...providerFields,kind:oneOf('chatgpt'),connected:bool,active:optional(bool),
   authMethod:optional(oneOf('chatgpt')),authState:optional(oneOf('connected','signed-out')),
@@ -80,7 +84,7 @@ const subscription = publicShape({id:oneOf('qwen:subscription'),kind:oneOf('qwen
 const providerKey = {apiKey:optional(nullable(bounded(8192))),clearKey:optional(bool)};
 const providerDraft = shape({...providerFields,name:optional(nullable(bounded(200))),baseUrl:bounded(2048),...providerKey});
 const discover = shape({id:optional(shortText),baseUrl:bounded(2048),protocol,...providerKey});
-const expectedProvider = shape({revision:shortText,name:optional(nullable(bounded(200))),models});
+const expectedProvider = shape({routes:apiRoutes,revision:shortText,name:optional(nullable(bounded(200))),models});
 const endpoints = {baseUrl:text,modelsUrl:text,requestUrl:text};
 const usagePage = oneOf('chatgpt','openai','deepseek');
 const usage = publicShape({
@@ -191,6 +195,7 @@ const commands = {
   'providers:info':command([],shape({templates:list(shape({id,name:text,baseUrl:text,protocol}),64),
     protocols:list(shape({id:protocol,name:text}),16),compatibility:dictionary(list(protocol,16),16)})),
   'providers:list':command([],list(either(provider,account,subscription),8192)),
+  'providers:probe':command([bounded(2048),protocol],shape({status:number,elapsedMs:number})),
   'providers:preview':command([bounded(2048),protocol,optional(nullable(shortText))],shape({...endpoints,harnesses:list(harness,harnessIds.length)})),
   'providers:save':command([providerDraft,optional(nullable(id)),optional(nullable(expectedProvider))],provider),
   'providers:update-model':command([id,shortText,model,model],model),
@@ -247,7 +252,7 @@ export type On<C extends EventChannel> = (listener: (event: EventValue<C>) => vo
 type PreloadApi<T> = {[K in keyof T]: T[K] extends Command ? Method<T[K]> :
   T[K] extends EventChannel ? On<T[K]> : PreloadApi<T[K]>};
 export type CorePreload = PreloadApi<{
-  providers:{info:'providers:info';list:'providers:list';preview:'providers:preview';save:'providers:save';
+  providers:{info:'providers:info';list:'providers:list';probe:'providers:probe';preview:'providers:preview';save:'providers:save';
     updateModel:'providers:update-model';remove:'providers:remove';discover:'providers:discover';test:'providers:test'};
   chatgpt:{list:'chatgpt:list';signIn:'chatgpt:signin';onSignInPhase:'chatgpt:signin-phase';cancel:'chatgpt:cancel';
     select:'chatgpt:select';models:'chatgpt:models';disconnect:'chatgpt:disconnect';usage:'chatgpt:usage'};

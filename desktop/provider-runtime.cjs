@@ -102,6 +102,10 @@ function providerEnvironment(paths, harness, model, provider, effort, approvalMo
   if (harness === 'claude' || harness === 'deepseek') {
     env.COGNIX_PROVIDER_PROFILE = directory;
     env.COGNIX_PROVIDER_BASE_URL = baseUrl.replace(/\/v1$/, '');
+    if (harness === 'claude') {
+      for (const role of ['haiku','sonnet','opus','subagent'])
+        env['COGNIX_PROVIDER_CLAUDE_'+role.toUpperCase()] = provider.claude?.[role] || model;
+    }
     if (harness === 'deepseek') {
       // All sessions in this scope share this file. Credentials, workspace
       // and both permission controls come from the individual bridge process.

@@ -199,6 +199,7 @@ const desktopApi = {
   providers: {
     info: () => invokeCore('providers:info'),
     list: () => invokeCore('providers:list'),
+    probe: (url, protocol) => invokeCore('providers:probe',url,protocol),
     preview: (url, protocol, model) => invokeCore('providers:preview',url,protocol,model),
     save: (draft, existingId, expected) => invokeCore('providers:save',draft,existingId,expected),
     updateModel: (id, revision, expected, draft) => invokeCore('providers:update-model',id,revision,expected,draft),

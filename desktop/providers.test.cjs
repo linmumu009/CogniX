@@ -111,6 +111,97 @@ test('old Bailian Messages routes remain editable and require explicit same-host
   }
 });
 
+test('one catalog supports independent Qwen Responses and Claude Messages routes across restarts',async t => {
+  const {file,store} = await setup(t);
+  const original = await store.save({...sample,apiKey:testKey});
+  const messages = {protocol:'anthropic-messages',baseUrl:'https://example.test/anthropic'};
+  const draft = {...original,models:[...original.models,{id:'fast'}],routes:[messages],
+    claude:{main:'local-v1',haiku:'fast',subagent:'fast',longContext:true}};
+  await assert.rejects(store.save(draft,original.id),/重新填写/);
+  await assert.rejects(store.save({...draft,apiKey:testKey,routes:[{...messages,baseUrl:'https://elsewhere.test'}]},original.id),/相同的域名/);
+  await assert.rejects(store.save({...draft,routes:[messages,messages]},original.id),/只能添加一次/);
+  const saved = await store.save({...draft,apiKey:testKey},original.id,original);
+  assert.equal(saved.revision,original.revision);
+  const reopened = new ProviderStore(file,keychain);
+  const [qwen,cc] = await reopened.list();
+  assert.equal(cc.ownerId,qwen.id);
+  assert.equal((await reopened.list({grouped:true})).length,1);
+  assert.deepEqual(qwen.models,cc.models);
+  assert.equal(JSON.stringify([qwen,cc]).includes(testKey),false);
+  assert.equal((await fs.readFile(file,'utf8')).match(/encryptedKey/g).length,1);
+  const [a,b] = await Promise.all([qwen,cc].map(row => reopened.resolve(row.id,'local-v1')));
+  assert.equal(a.protocol,'openai-responses');
+  assert.equal(a.claude,undefined);
+  assert.equal(b.protocol,'anthropic-messages');
+  assert.equal(b.baseUrl,'https://example.test/anthropic/v1');
+  assert.equal(a.apiKey,testKey);
+  assert.equal(b.apiKey,testKey);
+  const paths = {providerDirectory:path.dirname(file),env:{ANTHROPIC_DEFAULT_HAIKU_MODEL:'external'}};
+  const env = providerEnvironment(paths,'claude',b.model,b);
+  assert.equal(env.COGNIX_PROVIDER_CLAUDE_HAIKU,'fast');
+  assert.equal(env.COGNIX_PROVIDER_CLAUDE_OPUS,'local-v1');
+  assert.equal(env.COGNIX_PROVIDER_CLAUDE_SONNET,'local-v1');
+  assert.equal(env.COGNIX_PROVIDER_CLAUDE_SUBAGENT,'fast');
+  assert.equal(env.ANTHROPIC_DEFAULT_HAIKU_MODEL,undefined);
+  assert.equal(b.claude.longContext,true);
+  const backup = portableProvider(saved);
+  assert.equal(backup.routes[0].revision,undefined);
+  assert.equal(backup.routes[0].baseUrl,b.baseUrl);
+  assert.deepEqual(backup.claude,draft.claude);
+  assert.equal(backup.hasKey,undefined);
+  const {exportSettings,prepareSettings,applySettings} = require('./backup-settings.cjs');
+  const terminals = {load:async()=>{},commands:[],sessions:new Map()};
+  const settings = await exportSettings({projects:{list:()=>({projects:[]})},providers:reopened,terminals});
+  assert.deepEqual(settings.providers,[backup]);
+  const plan = await prepareSettings(settings,{dataDirectory:path.dirname(file)});
+  const restored = (await setup(t)).store;
+  await applySettings(plan,{providers:restored,terminals});
+  const recovered = await restored.resolve(cc.id,b.model);
+  assert.equal(recovered.apiKey,'');
+  assert.deepEqual(recovered.claude,b.claude);
+  assert.equal(recovered.baseUrl,b.baseUrl);
+  await assert.rejects(reopened.updateModel(qwen.id,qwen.revision,saved.models[1],{id:'fast',enabled:false}),/模型分配/);
+  const edited = await reopened.save({...saved,claude:{sonnet:'fast'}},saved.id,saved);
+  assert.equal(edited.revision,a.revision);
+  assert.notEqual(edited.routes[0].revision,b.revision);
+  await assert.rejects(reopened.save(saved,saved.id,saved),/其他窗口/);
+  await reopened.save({...edited,routes:[]},edited.id,edited);
+  await assert.rejects(reopened.resolve(cc.id,'local-v1'),/不存在/);
+  assert.equal((await reopened.resolve(qwen.id,'local-v1')).revision,original.revision);
+});
+
+test('a secondary catalog uses its saved address only and can populate a Messages-first provider', async t => {
+  const {store} = await setup(t);
+  const second = {protocol:'openai-responses',baseUrl:'https://example.test/compatible-mode/v1'};
+  const saved = await store.save({...sample,protocol:'anthropic-messages',apiKey:testKey,routes:[second]});
+  const requests = [];
+  store.fetch = async (url,options) => {
+    requests.push([String(url),options.headers.authorization]);
+    return Response.json({data:[{id:'found'}]});
+  };
+  assert.equal((await store.discover(second,saved.id))[0].id,'found');
+  await assert.rejects(store.discover({...second,baseUrl:'https://example.test/other'},saved.id),/重新填写/);
+  assert.deepEqual(requests,[[second.baseUrl+'/models','Bearer '+testKey]]);
+});
+
+test('network checks report HTTP reachability without credentials, redirects or generation', async t => {
+  const {store} = await setup(t);
+  const requests = [];
+  const base = await gateway(t,(req,res) => {
+    requests.push([req.method,req.url,req.headers.authorization,req.headers['x-api-key']]);
+    if (req.url === '/first/v1') res.writeHead(307,{location:'/secret'}).end();
+    else res.writeHead(401).end();
+  });
+  assert.equal((await store.probe(base+'/first','anthropic-messages')).status,307);
+  const result = await store.probe(base,'openai-responses');
+  assert.equal(result.status,401);
+  assert.ok(result.elapsedMs >= 0);
+  assert.deepEqual(requests,[['GET','/first/v1',undefined,undefined],['GET','/v1',undefined,undefined]]);
+  await assert.rejects(store.probe('https://user:secret@example.org','openai-chat'),/凭据/);
+  store.fetch = async () => { throw new Error('private-detail',{cause:{code:'ENOTFOUND'}}); };
+  await assert.rejects(store.probe(base,'openai-chat'),/域名解析失败/);
+});
+
 test('credentials stay encrypted on disk and absent from every public operation', async t => {
   const {file, store} = await setup(t);
   const created = await store.save({...sample, apiKey:testKey});

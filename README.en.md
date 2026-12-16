@@ -35,6 +35,8 @@ CogniX 0.41.2 supports parallel downloads for different agents. Claude Code fall
 
 Starting with 0.41.0, open **Desktop settings → Agent manager → Agent installation folder**, select **Change folder**, and choose an empty local folder. Confirm to move installed CLIs and their rollback versions. Future downloads and updates use this folder. Sign-ins, preferences, and chats stay in place. Use **Restore default** to move the agents back.
 
+**Development branch (unreleased)** Open a provider under **Desktop settings → Model settings** and select **＋ Add protocol**. Endpoints on the same origin share a catalog and an API key. One Qwen Code chat can use OpenAI Responses while another chat uses Claude Code with Anthropic Messages. You can also assign Claude Code models, request a 1M context window for the main model, and check network access separately from model testing.
+
 **New in 0.40.0** · DeepSeek Harness and Claude Code join Codex, Gemini CLI, Qwen Code, Step Code, Antigravity, and ZCode. All eight are available on demand.
 
 - **Open source** · [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) uses the standalone preview runtime. Add a DeepSeek (Messages) connection in Model settings and select a model. Macs require macOS 14 or later.

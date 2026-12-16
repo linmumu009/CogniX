@@ -19,7 +19,7 @@ const {createAccountUsage, usagePages} = require('./account-usage.cjs');
 const {importBytes} = require('./files.cjs');
 const {folderSnapshot} = require('./references.cjs');
 const {ArtifactStore, TurnOutputs, sourceURL, turnResult} = require('./artifacts.cjs');
-const {ProviderStore, providerTemplates, protocols, providerEndpoints} = require('./providers.cjs');
+const {ProviderStore, providerTemplates, protocols, providerEndpoints, routeId} = require('./providers.cjs');
 const {supportedProtocols, supportsConnection} = require('./provider-runtime.cjs');
 const {ChatGPTAccounts} = require('./chatgpt-accounts.cjs');
 const {createChatGPTOAuth} = require('./chatgpt-oauth.cjs');
@@ -631,20 +631,25 @@ function installHandlers() {
       catalogState:'ready',harnesses:compatibleHarnesses(row)})),
       ...accounts.map(row => ({...row,active:row.id === active})),...qwenAccount.list()];
   });
+  handle('providers:probe', (url,protocol) => providers.probe(url,protocol));
   handle('providers:preview', (url, protocol, model) => {
     const endpoints = providerEndpoints(url, protocol, model);
     return {...endpoints, harnesses:compatibleHarnesses({protocol,baseUrl:endpoints.baseUrl})};
   });
+  function stopProviderServices(id) {
+    const ids = [id,...protocols.map(protocol => routeId(id,protocol.id))];
+    return Promise.all(ids.flatMap(key => [extensions.cancelAuthorization(key),media.stopProvider(key)]));
+  }
   catalogChange('providers:save','providers', async (draft, id, expected) => {
     const result = await providers.save(draft,id,expected);
-    if (id) await Promise.all([extensions.cancelAuthorization(id),media.stopProvider(id)]);
+    if (id) await stopProviderServices(id);
     return result;
   });
   catalogChange('providers:update-model','providers',(id,revision,expected,draft) =>
     providers.updateModel(id,revision,expected,draft));
   catalogChange('providers:remove','providers', async id => {
     const result = await providers.remove(id);
-    await Promise.all([extensions.cancelAuthorization(id),media.stopProvider(id)]);return result;
+    await stopProviderServices(id);return result;
   });
   handle('providers:discover', (draft,id) => maintenance.track('catalog',{providerId:id || draft?.id,protocol:draft?.protocol},
     () => providers.discover(draft,id)));

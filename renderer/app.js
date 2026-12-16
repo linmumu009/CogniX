@@ -274,7 +274,24 @@ function rememberModelRoute({harness,model,providerId,providerRevision,reasoning
   state.modelDefaults[harness]={model,providerId,providerRevision,reasoningEffort};
 }
 function modelRouteForHarness(chat,harness) {
-  return chat && (chat.harness === harness || chat.providerId || chat.model) ? chat : state.modelDefaults[harness] || {};
+  const saved = state.modelDefaults[harness] || {};
+  if (!chat || (chat.harness !== harness && !chat.providerId && !chat.model)) return saved;
+  if (chat.harness === harness || !chat.providerId) return chat;
+  const source = chatConnection(chat.providerId);
+  if (!source || (chat.providerRevision && source.revision !== chat.providerRevision)) return chat;
+  const owner = source.ownerId || source.id;
+  const candidates = compatibleConnections(harness).filter(item => (item.ownerId || item.id) === owner);
+  const prior = candidates.find(item => item.id === saved.providerId && item.revision === saved.providerRevision);
+  // Qwen 0.x can use both protocols. Don't select Messages solely because
+  // it was configured first when switching back from Claude Code.
+  const responses = harness === 'qwen' && source.protocol === 'anthropic-messages' &&
+    candidates.find(item => item.protocol === 'openai-responses');
+  const target = prior || responses || candidates[0];
+  if (!target) return chat;
+  const priorModel = prior && target.id !== source.id && enabledModels(prior).some(model => model.id === saved.model) && saved.model;
+  const model = harness === 'claude' && target.claude?.main || priorModel || chat.model;
+  if (target.id === source.id && model === chat.model) return chat;
+  return {providerId:target.id,providerRevision:target.revision,model,reasoningEffort:''};
 }
 function updateSettings(changes,{sameModel=false,remember=false} = {}) {
   const old = selected();

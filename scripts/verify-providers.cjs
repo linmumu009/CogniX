@@ -144,7 +144,7 @@ async function verify() {
       await expect(disclosure()).toBeVisible();
       await expect(advanced()).not.toHaveAttribute('open','');
       await expect(button('获取可用模型')).toBeVisible();
-      await expect(button('测试此连接')).toBeVisible();
+      await expect(button('测试模型')).toBeVisible();
       await win.locator('.connection-form h3').scrollIntoViewIfNeeded();
       await capture('connection-dark');
       await disclosure().press('Enter');
@@ -356,7 +356,7 @@ async function verify() {
     await capture('api-catalog-retry');
     await button('重试获取可用模型').press('Enter');
     await win.getByRole('checkbox',{name:a.model,exact:true}).check();
-    const runTest = button('测试此连接');
+    const runTest = button('测试模型');
     await expect(runTest).toBeDisabled();
     await button('保存供应商').press('Enter');
     await expect(win.locator('.connection-nav-item[data-id="inline-test"]')).toHaveAttribute('aria-current','true');
@@ -433,6 +433,37 @@ async function verify() {
     await win.keyboard.press('Escape');
     await expect(win.locator('#prompt')).toHaveValue(draft);
     await expect(win.locator('#currentEffort')).toHaveText('低');
+    // Configure Messages first. The order in the provider form must not
+    // determine which endpoint is used when returning to Qwen Code.
+    await openSettings();
+    await button('＋ 添加供应商').click();
+    await field('供应商 ID').fill('dual');
+    await field('API 协议').selectOption('anthropic-messages');
+    await field('API 地址').fill(a.baseUrl+'/anthropic');
+    await button('＋ 添加协议').click();
+    await win.locator('.connection-extra input').fill(a.baseUrl);
+    await field('API 密钥').fill(a.apiKey);
+    for (const model of [a.model,'fast-model']) {
+      await field('手动添加模型 ID').fill(model);
+      await field('手动添加模型 ID').press('Enter');
+    }
+    await win.locator('.connection-claude summary').click();
+    await field('Haiku').selectOption('fast-model');
+    await field('主模型使用 1M 上下文').check();
+    await saveProvider.click();
+    await expect(activeProvider()).toHaveAttribute('data-id','dual');
+    await expect(field('测试协议').locator('option')).toHaveCount(2);
+    await field('测试协议').selectOption('openai-responses');
+    await button('检测网络').click();
+    await expect(testResult).toContainText('网络可达');
+    const routes = await win.evaluate(model => {
+      const source = chatConnection('dual');
+      const cc = {providerId:source.id,providerRevision:source.revision,harness:'claude',model};
+      const qwen = modelRouteForHarness(cc,'qwen');
+      const back = modelRouteForHarness({...qwen,harness:'qwen'},'claude');
+      return [chatConnection(qwen.providerId).protocol,back.providerId,back.model,source.claude];
+    },a.model);
+    assert.deepEqual(routes,['openai-responses','dual',a.model,{haiku:'fast-model',longContext:true}]);
     assert.deepEqual(errors,[]);
     console.log('Provider workspace, model editor, catalog retry, Codex test, credentials, return to chat and restart passed.');
   } finally {

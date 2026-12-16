@@ -211,6 +211,25 @@ namespace CognixModelCapabilities {
     {ids:['MiniMax/MiniMax-M4','MiniMax/MiniMax-M3.1-Flash'],default:'max','openai-chat':qwenFull},
   ];
   const bailianModels = new Map(bailianReasoning.flatMap(profile=>profile.ids.map(id=>[id,profile] as const)));
+  function isBailian(url: URL) {
+    const dashscope = ['dashscope.aliyuncs.com','dashscope-intl.aliyuncs.com','dashscope-us.aliyuncs.com',
+      'cn-hongkong.dashscope.aliyuncs.com'].includes(url.hostname);
+    const workspace = /^[a-z0-9-]+\.(?:cn-beijing|ap-southeast-1|us-east-1|eu-central-1|ap-northeast-1|cn-hongkong)\.maas\.aliyuncs\.com$/.test(url.hostname);
+    return url.protocol === 'https:' && (dashscope || workspace);
+  }
+
+  // Use the normalized provider base, including its single API version marker.
+  // Only suggest corrections for known paths, never rewrite saved credentials or custom gateways.
+  export function bailianMessagesRoute({protocol,baseUrl}: Provider) {
+    if (protocol !== 'anthropic-messages' || !baseUrl) return;
+    let url;
+    try { url = new URL(baseUrl); } catch { return; }
+    if (!isBailian(url) || url.port || url.username || url.password || url.search || url.hash) return;
+    const path = '/apps/anthropic/v1';
+    if (![path,'/compatible-mode/v1','/v1','/anthropic/v1',path + '/v1'].includes(url.pathname)) return;
+    return {baseUrl:url.origin + '/apps/anthropic', needsCorrection:url.pathname !== path};
+  }
+
   // Resolve sparse /models entries at read time so switching providers or
   // changing protocol never carries another route's inferred capabilities.
   export function withProviderReasoning(model: Model | undefined, provider?: Provider): Model | undefined {
@@ -220,10 +239,7 @@ namespace CognixModelCapabilities {
     if (provider.protocol !== 'openai-chat' && provider.protocol !== 'openai-responses' && provider.protocol !== 'anthropic-messages') return model;
     let url;
     try { url = new URL(provider.baseUrl); } catch { return model; }
-    const dashscope = ['dashscope.aliyuncs.com','dashscope-intl.aliyuncs.com','dashscope-us.aliyuncs.com',
-      'cn-hongkong.dashscope.aliyuncs.com'].includes(url.hostname);
-    const workspace = /^[a-z0-9-]+\.(?:cn-beijing|ap-southeast-1|us-east-1|eu-central-1|ap-northeast-1|cn-hongkong)\.maas\.aliyuncs\.com$/.test(url.hostname);
-    if (url.protocol !== 'https:' || (!dashscope && !workspace)) return model;
+    if (!isBailian(url)) return model;
     const supported=profile[provider.protocol];
     if (!supported) {
       if (provider.protocol === 'openai-responses' && profile['openai-chat'])

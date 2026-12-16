@@ -38,7 +38,7 @@ CogniX 0.41.2 支持同时下载多个智能体。连接 Claude Code 主站失�
 **0.40.0 新增 DeepSeek Harness 和 Claude Code**，与 Codex、Gemini CLI、Qwen Code、Step Code、Antigravity 和 ZCode 一起按需提供。
 
 - 开源组的 [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) 使用独立的预览版运行包。安装后在「模型设置」添加 DeepSeek (Messages) 连接并选择模型。Mac 需要 macOS 14 或更新版本。
-- 闭源组的 [Claude Code](https://code.claude.com/docs/en/setup) 可选择稳定版或最新版。安装后可在独立 CLI 中登录，也可以添加 Anthropic Messages 连接。
+- 闭源组的 [Claude Code](https://code.claude.com/docs/en/setup) 可选择稳定版或最新版。安装后可在独立 CLI 中登录，也可以添加 Anthropic Messages 连接。使用阿里云百炼按量付费时，请填对应地域的 [Messages 地址](https://help.aliyun.com/zh/model-studio/base-url)（路径为 `/apps/anthropic`），并[手动添加模型 ID](https://help.aliyun.com/zh/model-studio/anthropic-api-messages)。
 
 两者的程序和会话由 CogniX 单独管理，支持项目对话、续聊和工具审批。
 

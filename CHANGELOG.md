@@ -1,5 +1,10 @@
 # 更新记录
 
+## 未发布
+
+- 模型设置新增阿里云百炼（中国内地 · Messages）预设。百炼 Messages 连接直接提示手动添加模型 ID，避免请求官方未提供的模型列表。
+- 对误用 OpenAI 路径或重复填写版本号的百炼 Messages 连接，在发送前提示修正。用户可保留原域名修改路径，原有连接不会被自动改写。Claude Code 测试返回模型不可用时，提示核对模型 ID、地域和业务空间权限。
+
 ## 0.41.2 · 2026-12-16
 
 - 在 [GitHub Releases](https://github.com/linmumu009/CogniX/releases/tag/v0.41.2) 正式发布 Windows x64 安装版、便携 ZIP 和 macOS Apple 芯片、Intel 两款预览版 DMG。发行说明附四个文件的 SHA-256 校验值，中英文 README 已同步更新下载链接。

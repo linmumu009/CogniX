@@ -16,6 +16,7 @@ const providerTemplates = [
   {id:'deepseek-messages', name:'DeepSeek (Messages)', baseUrl:'https://api.deepseek.com/anthropic/v1', protocol:'anthropic-messages'},
   {id:'deepseek', name:'DeepSeek', baseUrl:'https://api.deepseek.com/v1', protocol:'openai-chat'},
   {id:'dashscope', name:'阿里云百炼（中国内地）', baseUrl:'https://dashscope.aliyuncs.com/compatible-mode/v1', protocol:'openai-chat'},
+  {id:'dashscope-messages', name:'阿里云百炼（中国内地 · Messages）', baseUrl:'https://dashscope.aliyuncs.com/apps/anthropic', protocol:'anthropic-messages'},
   {id:'anthropic', name:'Anthropic', baseUrl:'https://api.anthropic.com/v1', protocol:'anthropic-messages'},
   {id:'google', name:'Google Gemini', baseUrl:'https://generativelanguage.googleapis.com/v1beta', protocol:'gemini'},
 ];
@@ -74,6 +75,14 @@ function providerEndpoints(input, protocol, selectedModel) {
     resource = 'models/' + id.split('/').map(encodeURIComponent).join('/') + ':streamGenerateContent';
   }
   return {baseUrl, modelsUrl:baseUrl + '/models', requestUrl:baseUrl + '/' + resource};
+}
+
+// Keep old records readable for backup and editing, but reject mismatched
+// paths before saving, resolving a key or sending a discovery request.
+function checkMessagesRoute(protocol, baseUrl) {
+  const route = capabilities.bailianMessagesRoute({protocol,baseUrl});
+  if (route?.needsCorrection) throw new Error('百炼的 Anthropic Messages 地址应以 /apps/anthropic 结尾，请保留原域名并修改路径。');
+  return route;
 }
 
 function modelSelection(input, protocol) {
@@ -265,6 +274,7 @@ class ProviderStore {
       }
       const {protocol} = draft;
       const {baseUrl} = providerEndpoints(draft.baseUrl, protocol);
+      checkMessagesRoute(protocol,baseUrl);
       const name = label(draft.name, id);
       const models = modelSelection(draft.models, protocol);
       const key = typedKey(draft, old, baseUrl);
@@ -301,6 +311,8 @@ class ProviderStore {
 
   async discover(draft, existingId) {
     const endpoints = providerEndpoints(draft?.baseUrl, draft?.protocol);
+    if (checkMessagesRoute(draft.protocol,endpoints.baseUrl))
+      throw new Error('百炼 Messages 不提供模型列表，请手动添加模型 ID。');
     await this.pending;
     const old = existingId == null ? null : this.find(await this.records(), existingId);
     const key = typedKey(draft, old, endpoints.baseUrl) ?? this.readKey(old);
@@ -310,6 +322,7 @@ class ProviderStore {
   async resolve(id, selectedModel, {allowDisabled = false} = {}) {
     await this.pending;
     const record = this.find(await this.records(), id);
+    checkMessagesRoute(record.protocol,record.baseUrl);
     const model = modelId(selectedModel, record.protocol);
     const modelInfo = record.models.find(item => item.id === model);
     if (!modelInfo) throw new Error('所选模型已不在此供应商目录中，请重新选择。');

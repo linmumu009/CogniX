@@ -38,7 +38,7 @@ Starting with 0.41.0, open **Desktop settings → Agent manager → Agent instal
 **New in 0.40.0** · DeepSeek Harness and Claude Code join Codex, Gemini CLI, Qwen Code, Step Code, Antigravity, and ZCode. All eight are available on demand.
 
 - **Open source** · [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) uses the standalone preview runtime. Add a DeepSeek (Messages) connection in Model settings and select a model. Macs require macOS 14 or later.
-- **Proprietary** · [Claude Code](https://code.claude.com/docs/en/setup) offers Stable and Latest. Sign in through the managed CLI or add an Anthropic Messages connection.
+- **Proprietary** · [Claude Code](https://code.claude.com/docs/en/setup) offers Stable and Latest. Sign in through the managed CLI or add an Anthropic Messages connection. For Alibaba Cloud Model Studio pay-as-you-go, use your region’s [Messages endpoint](https://help.aliyun.com/zh/model-studio/base-url) with the path `/apps/anthropic` and [add the model ID manually](https://help.aliyun.com/zh/model-studio/anthropic-api-messages).
 
 CogniX keeps both installations and their sessions separate from your existing CLIs. Both support project chats, session resume, and tool approval prompts.
 

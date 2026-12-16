@@ -639,6 +639,9 @@ function providerEditor(container, row, onSave, savedMessage) {
   catalog.append(heading,directoryStatus,results,included,manualRow);
   form.append(catalog);
 
+  const emptyCatalog = element('p','modal-note');
+  const defaultCatalogHelp = uiText('尚未选择模型。可以获取供应商目录，或手动输入模型 ID。');
+  const savedMessages = row && CognixModelCapabilities.bailianMessagesRoute(row);
   const tester = element('section','connection-section connection-test');
   const testHint = element('p','modal-note');
   const testStatus = element('p','settings-feedback connection-status');
@@ -674,8 +677,9 @@ function providerEditor(container, row, onSave, savedMessage) {
     form.dataset.hasDraft = String(dirty);
     testFields.hidden = !row;
     testHarness.disabled = testModel.disabled = testing || dirty;
-    testButton.disabled = testing || dirty || !testModel.value || !testHarness.value;
+    testButton.disabled = testing || dirty || !testModel.value || !testHarness.value || Boolean(savedMessages?.needsCorrection);
     testHint.textContent = dirty ? uiText('保存供应商后，可以在这里发送测试请求。','Save the provider to test the connection here.') :
+      savedMessages?.needsCorrection ? uiText('请先在上方改用百炼 Messages 地址并保存。','Use the Model Studio Messages URL above and save before testing.') :
       !testModel.value || !testHarness.value ? uiText('测试需要已启用的模型和兼容智能体。','Enable a model and use a compatible agent to run a test.') :
         uiText('测试会用所选智能体发送一条简短消息，可能使用账号额度。','Testing sends a short message through the selected agent and may use account credit.');
   }
@@ -698,7 +702,12 @@ function providerEditor(container, row, onSave, savedMessage) {
       testStatus.dataset.state = 'success';
       testStatus.textContent = uiText('{agent} 已收到模型回复。','{agent} received a model response.',{agent:provider(harness).name});
     } catch (error) {
-      testStatus.dataset.state = 'error'; testStatus.textContent = providerError(error);
+      testStatus.dataset.state = 'error';
+      const message = providerError(error);
+      testStatus.textContent = harness === 'claude' && savedMessages && message.includes("There's an issue with the selected model")
+        ? uiText('Claude Code 无法使用「{model}」。请在百炼控制台核对模型 ID、API 密钥所属地域和业务空间的模型权限。',
+          'Claude Code could not use “{model}”. Check the model ID, API key region and workspace model access in the Model Studio console.',{model})
+        : message;
     } finally {
       testing = false;
       refreshTest();
@@ -721,10 +730,31 @@ function providerEditor(container, row, onSave, savedMessage) {
     preview.textContent = '';
     base.removeAttribute('aria-invalid');
     addressError.textContent = '';
+    find.hidden = false;
+    emptyCatalog.textContent = defaultCatalogHelp;
     if (!base.value.trim()) return;
     try {
       const target = await api.providers.preview(base.value.trim(), protocol.value, entries.keys().next().value);
       if (version === previewNumber) {
+        const messages = CognixModelCapabilities.bailianMessagesRoute({protocol:protocol.value,baseUrl:target.baseUrl});
+        if (messages) {
+          find.hidden = true;
+          emptyCatalog.textContent = uiText('百炼 Messages 不提供模型列表，请手动添加模型 ID。');
+          if (messages.needsCorrection) {
+            base.setAttribute('aria-invalid','true');
+            addressError.append(uiText('百炼的 Anthropic Messages 地址应以 /apps/anthropic 结尾，请保留原域名并修改路径。'),
+              button(uiText('改用百炼 Messages 地址','Use Model Studio Messages URL'),'login-btn',() => {
+                base.value = messages.baseUrl;
+                base.dispatchEvent(new Event('input',{bubbles:true}));
+                if (row?.hasKey && !key.value) {
+                  report(uiText('地址已修改。请重新输入此地址的 API 密钥并保存。','URL updated. Re-enter the API key for this URL and save.'));
+                  key.focus();
+                } else base.focus();
+              }));
+            supported.textContent = '';
+            return;
+          }
+        }
         preview.textContent = target.requestUrl;
         endpoint.hidden = false;
         if (target.harnesses) supported.textContent = target.harnesses.length
@@ -812,7 +842,7 @@ function providerEditor(container, row, onSave, savedMessage) {
       actions.append(edit,remove,toggle);
       line.append(details,badges,actions); included.append(line);
     }
-    if (!entries.size) included.append(element('p','modal-note',uiText('尚未选择模型。可以获取供应商目录，或手动输入模型 ID。')));
+    if (!entries.size) included.append(emptyCatalog);
     refreshTest();
     void updatePreview();
   }

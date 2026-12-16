@@ -7,7 +7,9 @@ const {randomBytes, createCipheriv, createDecipheriv} = require('node:crypto');
 const fs = require('node:fs/promises');
 const os = require('node:os');
 const path = require('node:path');
-const {ProviderStore, providerEndpoints} = require('./providers.cjs');
+const {ProviderStore, providerEndpoints, providerTemplates, portableProvider} = require('./providers.cjs');
+const {providerEnvironment} = require('./provider-runtime.cjs');
+const {bailianMessagesRoute} = require('../build/shared/model-capabilities.js');
 
 const testKey = 'unit-test-credential';
 const masterKey = randomBytes(32);
@@ -63,6 +65,49 @@ test('normalizes scoped endpoints, protocol versions and full URLs', () => {
   assert.equal(providerEndpoints('https://example.test/v1', 'gemini').modelsUrl, 'https://example.test/v1/models');
   for (const url of ['file:///test', 'https://k@host/', 'https://host/?key=s', 'https://host/#test']) {
     assert.throws(() => providerEndpoints(url, 'openai-chat'), /地址/);
+  }
+});
+
+test('Bailian Messages keeps the selected snapshot and gives Claude a base without duplicate v1', async t => {
+  const {file,store} = await setup(t);
+  const model = 'deepseek-v4.1-flash-1214';
+  const template = providerTemplates.find(item => item.id === 'dashscope-messages');
+  const draft = {...template, apiKey:testKey, models:[{id:model}]};
+  const chat = await store.save({...draft,...providerTemplates.find(item => item.id === 'dashscope')});
+  const saved = await store.save(draft);
+  const base = 'https://dashscope.aliyuncs.com/apps/anthropic';
+  const connection = await store.resolve(saved.id,model);
+  assert.equal(connection.model,model);
+  assert.equal(connection.protocol,'anthropic-messages');
+  assert.equal(connection.baseUrl,base+'/v1');
+  assert.equal(providerEndpoints(base+'/v1/messages',connection.protocol).requestUrl,base+'/v1/messages');
+  const env = providerEnvironment({providerDirectory:path.dirname(file),env:{}},'claude',model,connection);
+  assert.equal(env.COGNIX_PROVIDER_BASE_URL,base);
+  assert.equal(env.COGNIX_MODEL_API_KEY,testKey);
+  assert.equal((await store.resolve(chat.id,model)).baseUrl,'https://dashscope.aliyuncs.com/compatible-mode/v1');
+  let requests = 0;
+  store.fetch = () => {requests++; throw new Error('unexpected request');};
+  await assert.rejects(store.discover(draft),/手动添加模型 ID/);
+  assert.equal(requests,0);
+});
+
+test('old Bailian Messages routes remain editable and require explicit same-host corrections', async t => {
+  const {file,store} = await setup(t);
+  const host = 'https://ws-test.cn-beijing.maas.aliyuncs.com';
+  const legacy = {...sample, protocol:'anthropic-messages',baseUrl:host+'/compatible-mode/v1'};
+  const fixed = {...legacy,baseUrl:host+'/apps/anthropic'};
+  assert.deepEqual(bailianMessagesRoute(legacy),{baseUrl:fixed.baseUrl,needsCorrection:true});
+  await assert.rejects(store.save(legacy),/apps\/anthropic/);
+  await assert.rejects(store.save({...legacy,baseUrl:fixed.baseUrl+'/v1/v1/messages'}),/apps\/anthropic/);
+  await fs.writeFile(file,JSON.stringify([{...legacy,revision:'old',encryptedKey:'unreadable'}]));
+  assert.equal(portableProvider((await store.list())[0]).baseUrl,legacy.baseUrl);
+  await assert.rejects(store.resolve(legacy.id,'local-v1'),/apps\/anthropic/);
+  await assert.rejects(store.discover(legacy,legacy.id),/apps\/anthropic/);
+  await assert.rejects(store.save(fixed,legacy.id),/重新填写/);
+  assert.equal((await store.save({...fixed,apiKey:testKey},legacy.id)).baseUrl,fixed.baseUrl+'/v1');
+  for (const url of ['https://dashscope.aliyuncs.com.example.org/compatible-mode/v1',
+    'https://dashscope.aliyuncs.com/custom/v1','https://api.deepseek.com/anthropic/v1']) {
+    assert.equal(bailianMessagesRoute({...legacy,baseUrl:url}),undefined);
   }
 });
 

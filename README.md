@@ -4,9 +4,9 @@
 
 CogniX 是一个支持 Windows 和 macOS 的桌面对话工作台。每个对话都能选择自己的 CLI 智能体、模型和工作目录，在同一个应用里处理代码、文档和研究任务。
 
-**[下载 Windows x64 安装版](https://github.com/linmumu009/CogniX/releases/download/v0.41.2/CogniX-0.41.2-win-x64-setup.exe)** · [Windows 便携 ZIP](https://github.com/linmumu009/CogniX/releases/download/v0.41.2/CogniX-0.41.2-win-x64.zip) · [0.41.2 发行说明](https://github.com/linmumu009/CogniX/releases/tag/v0.41.2)
+**[下载 Windows x64 安装版](https://github.com/linmumu009/CogniX/releases/download/v0.42.0/CogniX-0.42.0-win-x64-setup.exe)** · [Windows 便携 ZIP](https://github.com/linmumu009/CogniX/releases/download/v0.42.0/CogniX-0.42.0-win-x64.zip) · [0.42.0 发行说明](https://github.com/linmumu009/CogniX/releases/tag/v0.42.0)
 
-**macOS 预览版** · [Apple 芯片 DMG](https://github.com/linmumu009/CogniX/releases/download/v0.41.2/CogniX-0.41.2-macos-arm64.dmg) · [Intel 芯片 DMG](https://github.com/linmumu009/CogniX/releases/download/v0.41.2/CogniX-0.41.2-macos-x64.dmg)
+**macOS 预览版** · [Apple 芯片 DMG](https://github.com/linmumu009/CogniX/releases/download/v0.42.0/CogniX-0.42.0-macos-arm64.dmg) · [Intel 芯片 DMG](https://github.com/linmumu009/CogniX/releases/download/v0.42.0/CogniX-0.42.0-macos-x64.dmg)
 
 ![CogniX 桌面版项目对话界面](docs/preview.png)
 
@@ -31,11 +31,11 @@ macOS 预览版使用临时签名，尚未完成 Apple 公证。首次打开时�
 
 Windows 和 macOS 均支持 8 个智能体。打开「桌面设置 → 智能体管理」，选择需要的 CLI，点击「下载并安装」。
 
-CogniX 0.41.2 支持同时下载多个智能体。连接 Claude Code 主站失败时，CogniX 会尝试从 npm 下载 Anthropic 官方包。Codex 0.178.0 提供四种批准方式。DeepSeek Harness 0.3.0-rc.2 可选「请求批准」「只读」「仅工作区」和「完全访问权限」。切换读写范围时，当前聊天会用最近的文字接续。
+**0.42.0 新增多协议支持**。在「桌面设置 → 模型设置」打开已有供应商，点「＋ 添加协议」。Qwen Code 对话可以用 OpenAI Responses，Claude Code 对话可以用 Anthropic Messages。两者共用模型目录，切换对话时各自保留协议。详见[多协议配置、Claude Code 模型分配与 1M 上下文、网络检测和模型测试](docs/user-guide.md#同一供应商使用多个协议)。
+
+支持同时下载多个智能体。连接 Claude Code 主站失败时，CogniX 会尝试从 npm 下载 Anthropic 官方包。Codex 0.178.0 提供四种批准方式。DeepSeek Harness 0.3.0-rc.2 可选「请求批准」「只读」「仅工作区」和「完全访问权限」。切换读写范围时，当前聊天会用最近的文字接续。
 
 从 0.41.0 起，在「桌面设置 → 智能体管理 → 智能体安装位置」点击「更改位置」，选择一个本机空文件夹。确认后，CogniX 会将已安装的 CLI 和回滚版本一起迁移。后续下载和更新也使用新目录，账号、设置和聊天记录保留在原处。可随时选择「恢复默认」迁回。[迁移和磁盘断开说明](docs/harness-bundles.md#更改安装位置)
-
-**开发版（尚未打包）** 在「桌面设置 → 模型设置」打开供应商，点「＋ 添加协议」。同一域名和端口下的接口可共用模型目录和密钥，Qwen Code 和 Claude Code 两个对话可分别使用 OpenAI Responses 和 Anthropic Messages。还可[分配 Claude Code 模型、开启 1M 上下文，或分别检测网络和测试模型](docs/user-guide.md#同一供应商使用多个协议)。
 
 **0.40.0 新增 DeepSeek Harness 和 Claude Code**，与 Codex、Gemini CLI、Qwen Code、Step Code、Antigravity 和 ZCode 一起按需提供。
 

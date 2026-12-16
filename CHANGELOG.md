@@ -2,6 +2,8 @@
 
 ## 0.42.0 · 2026-12-16
 
+- 在 [GitHub Releases](https://github.com/linmumu009/CogniX/releases/tag/v0.42.0) 正式发布 Windows x64 安装版、便携 ZIP 和 macOS Apple 芯片、Intel 两款预览版 DMG。发行说明附四个文件的 SHA-256 校验值，中英文 README 已同步更新下载链接。
+
 - 同一供应商可添加多个同源 API 协议，共用一份模型目录和密钥。不同对话可分别使用 Responses、Messages 等接口。原有连接保留，切换智能体时优先使用该供应商下兼容的连接。
 - Claude Code 可单独指定默认主模型、Haiku、Sonnet、Opus 和子智能体模型，主模型可选 1M 上下文。分配只用于 CogniX 启动的 Claude Code，设置备份包含协议地址和模型分配，不包含密钥。
 - 连接测试分为「检测网络」和「测试模型」。前者不携带密钥，只显示 HTTP 状态和耗时。后者通过所选智能体发送测试消息。

@@ -4,9 +4,9 @@
 
 CogniX is a desktop workspace for coding, writing, and research on Windows and macOS. Choose a CLI agent, model, and working folder for each conversation.
 
-**[Download the Windows x64 installer](https://github.com/linmumu009/CogniX/releases/download/v0.42.0/CogniX-0.42.0-win-x64-setup.exe)** · [Windows portable ZIP](https://github.com/linmumu009/CogniX/releases/download/v0.42.0/CogniX-0.42.0-win-x64.zip) · [0.42.0 release notes](https://github.com/linmumu009/CogniX/releases/tag/v0.42.0)
+**[Download the Windows x64 installer](https://github.com/linmumu009/CogniX/releases/download/v0.43.0/CogniX-0.43.0-win-x64-setup.exe)** · [Windows portable ZIP](https://github.com/linmumu009/CogniX/releases/download/v0.43.0/CogniX-0.43.0-win-x64.zip) · [0.43.0 release notes](https://github.com/linmumu009/CogniX/releases/tag/v0.43.0)
 
-**macOS preview** · [Apple silicon DMG](https://github.com/linmumu009/CogniX/releases/download/v0.42.0/CogniX-0.42.0-macos-arm64.dmg) · [Intel DMG](https://github.com/linmumu009/CogniX/releases/download/v0.42.0/CogniX-0.42.0-macos-x64.dmg)
+**macOS preview** · [Apple silicon DMG](https://github.com/linmumu009/CogniX/releases/download/v0.43.0/CogniX-0.43.0-macos-arm64.dmg) · [Intel DMG](https://github.com/linmumu009/CogniX/releases/download/v0.43.0/CogniX-0.43.0-macos-x64.dmg)
 
 ![A project conversation in the CogniX desktop app](docs/preview.png)
 
@@ -31,7 +31,7 @@ The macOS preview is ad-hoc signed and has yet to be notarized by Apple. You may
 
 CogniX supports eight agents on Windows and macOS. Open **Desktop settings → Agent management**, choose a CLI and select **Download and install**.
 
-**Development build (unreleased)** · When adding a provider from a chat or testing a connection, CogniX filters protocols by agent and version. A single compatible protocol is selected automatically. DeepSeek Harness now supports Chat Completions, Responses and the Gemini API alongside Messages. [Protocol matrix (Chinese)](docs/user-guide.md#智能体与协议)
+**New in 0.43.0** · When adding a provider from a chat or testing a connection, CogniX filters protocols by agent and version. A single compatible protocol is selected automatically. DeepSeek Harness now supports Chat Completions, Responses and the Gemini API alongside Messages. [Protocol matrix (Chinese)](docs/user-guide.md#智能体与协议)
 
 **New in 0.42.0** · Open a provider under **Desktop settings → Model settings** and select **＋ Add protocol**. One Qwen Code chat can use OpenAI Responses while a Claude Code chat uses Anthropic Messages. Both share a model catalog and keep their own protocols. You can also assign Claude Code models, request a 1M context window for the main model, and check network access separately from model testing.
 
@@ -41,7 +41,7 @@ Starting with 0.41.0, open **Desktop settings → Agent manager → Agent instal
 
 **New in 0.40.0** · DeepSeek Harness and Claude Code join Codex, Gemini CLI, Qwen Code, Step Code, Antigravity, and ZCode. All eight are available on demand.
 
-- **Open source** · [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) uses the standalone preview runtime. In the 0.42.0 packages, add a DeepSeek (Messages) connection in Model settings and select a model. Macs require macOS 14 or later.
+- **Open source** · [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) uses the standalone preview runtime. Add or reuse a compatible API connection in Model settings and select a model. Macs require macOS 14 or later.
 - **Proprietary** · [Claude Code](https://code.claude.com/docs/en/setup) offers Stable and Latest. Sign in through the managed CLI or add an Anthropic Messages connection. For Alibaba Cloud Model Studio pay-as-you-go, use your region’s [Messages endpoint](https://help.aliyun.com/zh/model-studio/base-url) with the path `/apps/anthropic` and [add the model ID manually](https://help.aliyun.com/zh/model-studio/anthropic-api-messages).
 
 CogniX keeps both installations and their sessions separate from your existing CLIs. Both support project chats, session resume, and tool approval prompts.

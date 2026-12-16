@@ -1,6 +1,6 @@
 # 更新记录
 
-## 未发布
+## 0.43.0 · 2026-12-16
 
 - 从聊天或首次配置添加供应商时按智能体和 CLI 版本筛选预设及协议。连接测试先选智能体和模型，只有一个兼容协议时自动选中。全局模型设置仍可维护同一供应商的多个协议。
 - DeepSeek Harness 增加 OpenAI Chat Completions、OpenAI Responses 和 Gemini API，原有 Anthropic Messages 连接沿用原生会话。新增百炼中国内地 Responses 预设，按百炼文档筛选 DeepSeek V4.1 Flash 的可用协议。

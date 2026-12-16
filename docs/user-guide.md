@@ -219,7 +219,7 @@ Step 扩展编辑器的初稿只在发起窗口展示。其他窗口可查看该
 
 ### 智能体与协议
 
-下表是开发版中 CogniX 可传给各 CLI 的自定义 API 连接。0.42.0 安装包中的 DeepSeek Harness 仍只接入了 Messages。
+下表列出 CogniX 0.43.0 支持的自定义 API 连接。使用 DeepSeek Harness 的其他协议时，请先将 CogniX 从 0.42.0 或更早版本升级到 0.43.0 或更高版本。
 
 | 智能体 | 可用的 API 协议 |
 | --- | --- |

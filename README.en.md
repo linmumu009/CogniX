@@ -4,9 +4,9 @@
 
 CogniX is a desktop workspace for coding, writing, and research on Windows and macOS. Choose a CLI agent, model, and working folder for each conversation.
 
-**[Download the Windows x64 installer](https://github.com/linmumu009/CogniX/releases/download/v0.41.0/CogniX-0.41.0-win-x64-setup.exe)** · [Windows portable ZIP](https://github.com/linmumu009/CogniX/releases/download/v0.41.0/CogniX-0.41.0-win-x64.zip) · [0.41.0 release notes](https://github.com/linmumu009/CogniX/releases/tag/v0.41.0)
+**[Download the Windows x64 installer](https://github.com/linmumu009/CogniX/releases/download/v0.41.2/CogniX-0.41.2-win-x64-setup.exe)** · [Windows portable ZIP](https://github.com/linmumu009/CogniX/releases/download/v0.41.2/CogniX-0.41.2-win-x64.zip) · [0.41.2 release notes](https://github.com/linmumu009/CogniX/releases/tag/v0.41.2)
 
-**macOS preview** · [Apple silicon DMG](https://github.com/linmumu009/CogniX/releases/download/v0.41.0/CogniX-0.41.0-macos-arm64.dmg) · [Intel DMG](https://github.com/linmumu009/CogniX/releases/download/v0.41.0/CogniX-0.41.0-macos-x64.dmg)
+**macOS preview** · [Apple silicon DMG](https://github.com/linmumu009/CogniX/releases/download/v0.41.2/CogniX-0.41.2-macos-arm64.dmg) · [Intel DMG](https://github.com/linmumu009/CogniX/releases/download/v0.41.2/CogniX-0.41.2-macos-x64.dmg)
 
 ![A project conversation in the CogniX desktop app](docs/preview.png)
 
@@ -31,7 +31,7 @@ The macOS preview is ad-hoc signed and has yet to be notarized by Apple. You may
 
 CogniX supports eight agents on Windows and macOS. Open **Desktop settings → Agent management**, choose a CLI and select **Download and install**.
 
-The 0.41.2 source build supports parallel downloads for different agents. Claude Code falls back to Anthropic’s official npm package if the primary host is unavailable. Codex 0.178.0 offers four approval modes. DeepSeek Harness 0.3.0-rc.2 offers **Ask for approval**, **Read only**, **Workspace only** and **Full access**. Changing file access continues the chat with recent conversation text.
+CogniX 0.41.2 supports parallel downloads for different agents. Claude Code falls back to Anthropic’s official npm package if the primary host is unavailable. Codex 0.178.0 offers four approval modes. DeepSeek Harness 0.3.0-rc.2 offers **Ask for approval**, **Read only**, **Workspace only** and **Full access**. Changing file access continues the chat with recent conversation text.
 
 Starting with 0.41.0, open **Desktop settings → Agent manager → Agent installation folder**, select **Change folder**, and choose an empty local folder. Confirm to move installed CLIs and their rollback versions. Future downloads and updates use this folder. Sign-ins, preferences, and chats stay in place. Use **Restore default** to move the agents back.
 

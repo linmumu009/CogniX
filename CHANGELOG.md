@@ -2,6 +2,7 @@
 
 ## 0.41.2 · 2026-12-16
 
+- 在 [GitHub Releases](https://github.com/linmumu009/CogniX/releases/tag/v0.41.2) 正式发布 Windows x64 安装版、便携 ZIP 和 macOS Apple 芯片、Intel 两款预览版 DMG。发行说明附四个文件的 SHA-256 校验值，中英文 README 已同步更新下载链接。
 - DeepSeek Harness 0.3.0-rc.2 和 0.2.3-alpha.3 增加「只读」和「完全访问权限」。原「拒绝额外权限」改名为「仅工作区」，保留已存偏好。默认仍为「请求批准」。
 - 按访问范围隔离 DeepSeek 原生会话。切换读写范围时在原聊天内用最近的文字接续，防止续聊沿用上轮的完全访问权限。
 - 恢复 Qwen Code 0.30.3、Gemini CLI 0.74.0 和 0.75.0-preview.0、Claude Code 2.1.348、Antigravity 1.5.31 的批准选项。若 CLI 返回的批准方式与选择不符，发送前停止并提示。

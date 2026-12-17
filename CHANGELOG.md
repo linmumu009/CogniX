@@ -1,10 +1,10 @@
 # 更新记录
 
-## 探索分支 · 2026-12-17 · 未发布
+## 0.44.0 · 2026-12-17
 
 - Claude Code、ZCode 和 Qwen Code 0.x 接入原生下一步建议。四个智能体的开关各自独立，默认关闭。Qwen Code 沿用现有批准方式，只在兼容的交互通道接收建议。1.0.0-preview.2 暂不启用。
 - Codex 普通文字对话新增可选的输入框下一步建议，按 Tab 填入草稿，按 Esc 忽略。默认关闭，沿用当前模型，可能额外计费。补充八个智能体不同发行渠道的预测能力核查。
-- [八个智能体原生能力对照](docs/native-capabilities.md)记录已验证版本、操作入口和限制。未修改正式发行号和下载链接。
+- [八个智能体原生能力对照](docs/native-capabilities.md)记录已验证版本、操作入口和限制。[0.44.0 发行页](https://github.com/linmumu009/CogniX/releases/tag/v0.44.0) 提供 Windows x64 安装版、便携 ZIP、macOS Apple 芯片及 Intel 预览版 DMG 和 SHA-256 校验值。
 - Codex 修正 Windows 同一工作目录短路径引发的沙箱失败。支持的版本可选原生分支，使用 `/compact` 压缩当前上下文，并显示压缩进度。
 - DeepSeek Harness 四种协议传入模型窗口和输出预算。Claude Code 连接新增可选内置工具增强，默认保持精简模式。
 - 为 Qwen Code 两代问答、Claude Code 问答及 ACP 表单区分答题与批准，保留 ZCode 原生值。Step Code 标明终端专用问题不可执行。Gemini CLI 增加按会话确认的计划模式，ACP 计划可更新运行记录。

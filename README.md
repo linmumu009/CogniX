@@ -4,11 +4,11 @@
 
 CogniX 是一个支持 Windows 和 macOS 的桌面对话工作台。每个对话都能选择自己的 CLI 智能体、模型和工作目录，在同一个应用里处理代码、文档和研究任务。
 
-**[下载 Windows x64 安装版 0.43.0](https://github.com/linmumu009/CogniX/releases/download/v0.43.0/CogniX-0.43.0-win-x64-setup.exe)** · [Windows 便携 ZIP 0.43.0](https://github.com/linmumu009/CogniX/releases/download/v0.43.0/CogniX-0.43.0-win-x64.zip) · [0.43.0 发行说明](https://github.com/linmumu009/CogniX/releases/tag/v0.43.0)
+**[下载 Windows x64 安装版 0.44.0](https://github.com/linmumu009/CogniX/releases/download/v0.44.0/CogniX-0.44.0-win-x64-setup.exe)** · [Windows 便携 ZIP 0.44.0](https://github.com/linmumu009/CogniX/releases/download/v0.44.0/CogniX-0.44.0-win-x64.zip) · [0.44.0 发行说明](https://github.com/linmumu009/CogniX/releases/tag/v0.44.0)
 
-**macOS 预览版** · [Apple 芯片 DMG 0.43.0](https://github.com/linmumu009/CogniX/releases/download/v0.43.0/CogniX-0.43.0-macos-arm64.dmg) · [Intel 芯片 DMG 0.43.0](https://github.com/linmumu009/CogniX/releases/download/v0.43.0/CogniX-0.43.0-macos-x64.dmg)
+**macOS 预览版** · [Apple 芯片 DMG 0.44.0](https://github.com/linmumu009/CogniX/releases/download/v0.44.0/CogniX-0.44.0-macos-arm64.dmg) · [Intel 芯片 DMG 0.44.0](https://github.com/linmumu009/CogniX/releases/download/v0.44.0/CogniX-0.44.0-macos-x64.dmg)
 
-> **探索分支，尚未发布**　上面的安装包仍是 0.43.0。当前源码新增 Codex 原生分支与压缩、Claude Code 可选内置工具、Qwen 预览版图片等功能。[查看八个智能体的版本对照和使用方法](docs/native-capabilities.md)
+**0.44.0 新功能**　四个智能体可在输入框建议下一句话。Codex 新增原生分支和上下文压缩，Claude Code 可选启用更多内置工具，Qwen Code 1.0 Preview 支持视觉模型图片输入。[查看八个智能体的版本对照和使用方法](docs/native-capabilities.md)
 
 在「桌面设置 → 快捷键与系统入口」可分别打开 Codex、Claude Code、ZCode 和 Qwen Code 的「下一步建议」。普通文字对话结束后，按 Tab 将灰色建议填入草稿，按 Esc 忽略。四个开关默认关闭，开启后即使未采纳也可能额外计费。Qwen Code 需要兼容的 0.x 版本和交互批准模式，1.0 Preview 暂不支持。[支持的版本与限制](docs/native-capabilities.md#下一步建议)
 
@@ -35,7 +35,7 @@ macOS 预览版使用临时签名，尚未完成 Apple 公证。首次打开时�
 
 Windows 和 macOS 均支持 8 个智能体。打开「桌面设置 → 智能体管理」，选择需要的 CLI，点击「下载并安装」。
 
-**0.43.0 新增协议自动选择**。从聊天添加供应商或测试模型连接时，CogniX 会按智能体和 CLI 版本筛选协议，只有一种可用时自动选中。DeepSeek Harness 新增 Chat Completions、Responses 和 Gemini API，继续支持 Messages。[查看协议对照表](docs/user-guide.md#智能体与协议)
+**协议自动选择**　从聊天添加供应商或测试模型连接时，CogniX 会按智能体和 CLI 版本筛选协议，只有一种可用时自动选中。DeepSeek Harness 新增 Chat Completions、Responses 和 Gemini API，继续支持 Messages。[查看协议对照表](docs/user-guide.md#智能体与协议)
 
 **同一供应商使用多个协议**。在「桌面设置 → 模型设置」打开已有供应商，点「＋ 添加协议」。Qwen Code 对话可以用 OpenAI Responses，Claude Code 对话可以用 Anthropic Messages。两者共用模型目录，切换对话时各自保留协议。详见[多协议配置、Claude Code 模型分配与 1M 上下文、网络检测和模型测试](docs/user-guide.md#同一供应商使用多个协议)。
 
@@ -54,7 +54,7 @@ Windows 和 macOS 均支持 8 个智能体。打开「桌面设置 → 智能体
 
 CogniX 管理桌面交互、模型连接和运行记录，实际执行由对应的 CLI 完成。可用模型、账号和工具取决于所选 CLI 与连接。[CLI 分发、更新与回退](docs/harness-bundles.md)
 
-Windows 和 macOS 均可在 Qwen Code 一行选择「预览版」安装 1.0 Preview。从 0.37.1 起，OpenAI Chat 和 OpenAI Responses 连接均可直接新建文本对话。0.43.0 使用原始附件时请切回兼容的 0.x 版本。探索分支已支持在独立安装的 1.0.0-preview.2 中使用视觉模型发图。续聊 0.x 会话、使用千问订阅或发送 PDF 原件仍需兼容的 0.x 版本。
+Windows 和 macOS 均可在 Qwen Code 一行选择「预览版」安装 1.0 Preview。从 0.37.1 起，OpenAI Chat 和 OpenAI Responses 连接均可直接新建文本对话。独立安装的 1.0.0-preview.2 支持使用视觉模型发图。续聊 0.x 会话、使用千问订阅或发送 PDF 原件仍需兼容的 0.x 版本。
 
 CogniX 会按 CLI 和版本分别保存批准方式。切回旧版本时会恢复原设置。智能体管理会列出当前版本支持的功能，具体选项还取决于连接和模型。
 

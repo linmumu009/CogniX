@@ -4,11 +4,11 @@
 
 CogniX is a desktop workspace for coding, writing, and research on Windows and macOS. Choose a CLI agent, model, and working folder for each conversation.
 
-**[Download the Windows x64 installer 0.43.0](https://github.com/linmumu009/CogniX/releases/download/v0.43.0/CogniX-0.43.0-win-x64-setup.exe)** · [Windows portable ZIP 0.43.0](https://github.com/linmumu009/CogniX/releases/download/v0.43.0/CogniX-0.43.0-win-x64.zip) · [0.43.0 release notes](https://github.com/linmumu009/CogniX/releases/tag/v0.43.0)
+**[Download the Windows x64 installer 0.44.0](https://github.com/linmumu009/CogniX/releases/download/v0.44.0/CogniX-0.44.0-win-x64-setup.exe)** · [Windows portable ZIP 0.44.0](https://github.com/linmumu009/CogniX/releases/download/v0.44.0/CogniX-0.44.0-win-x64.zip) · [0.44.0 release notes](https://github.com/linmumu009/CogniX/releases/tag/v0.44.0)
 
-**macOS preview** · [Apple silicon DMG 0.43.0](https://github.com/linmumu009/CogniX/releases/download/v0.43.0/CogniX-0.43.0-macos-arm64.dmg) · [Intel DMG 0.43.0](https://github.com/linmumu009/CogniX/releases/download/v0.43.0/CogniX-0.43.0-macos-x64.dmg)
+**macOS preview** · [Apple silicon DMG 0.44.0](https://github.com/linmumu009/CogniX/releases/download/v0.44.0/CogniX-0.44.0-macos-arm64.dmg) · [Intel DMG 0.44.0](https://github.com/linmumu009/CogniX/releases/download/v0.44.0/CogniX-0.44.0-macos-x64.dmg)
 
-> **Unreleased exploration branch** The downloads above are for 0.43.0. This source branch adds native Codex forks and compaction, optional Claude Code tools and Qwen Preview image input. [Compatibility and instructions for all eight agents (Chinese)](docs/native-capabilities.md)
+**New in 0.44.0** · Four agents can suggest your next message. Codex adds native session forks and context compaction, Claude Code offers more built-in tools, and Qwen Code 1.0 Preview accepts images with vision models. [Compatibility and instructions for all eight agents (Chinese)](docs/native-capabilities.md)
 
 Enable **next message suggestions** separately for Codex, Claude Code, ZCode and Qwen Code in **Desktop settings → Shortcuts and desktop**. After a text reply, press Tab to fill the draft or Esc to dismiss the suggestion. All four switches default to off. Even ignored suggestions may cost extra. Qwen Code requires a compatible 0.x release and interactive approvals. Its 1.0 Preview is currently unsupported for suggestions. [Supported versions and limits (Chinese)](docs/native-capabilities.md#下一步建议)
 
@@ -35,7 +35,7 @@ The macOS preview is ad-hoc signed and has yet to be notarized by Apple. You may
 
 CogniX supports eight agents on Windows and macOS. Open **Desktop settings → Agent management**, choose a CLI and select **Download and install**.
 
-**New in 0.43.0** · When adding a provider from a chat or testing a connection, CogniX filters protocols by agent and version. A single compatible protocol is selected automatically. DeepSeek Harness now supports Chat Completions, Responses and the Gemini API alongside Messages. [Protocol matrix (Chinese)](docs/user-guide.md#智能体与协议)
+**Automatic protocol selection** · When adding a provider from a chat or testing a connection, CogniX filters protocols by agent and version. A single compatible protocol is selected automatically. DeepSeek Harness supports Chat Completions, Responses and the Gemini API alongside Messages. [Protocol matrix (Chinese)](docs/user-guide.md#智能体与协议)
 
 **Multiple protocols per provider** · Open a provider under **Desktop settings → Model settings** and select **＋ Add protocol**. One Qwen Code chat can use OpenAI Responses while a Claude Code chat uses Anthropic Messages. Both share a model catalog and keep their own protocols. You can also assign Claude Code models, request a 1M context window for the main model, and check network access separately from model testing.
 
@@ -54,7 +54,7 @@ Each CLI updates independently. In **Agent management**, choose one of the relea
 
 CogniX handles the desktop interface, model connections, and run history. The selected CLI executes requests. Available models, accounts, and tools depend on the CLI and connection. [CLI distribution, updates, and rollback (Chinese)](docs/harness-bundles.md)
 
-On Windows and macOS, choose **Preview** for Qwen Code to install 1.0 Preview. As of 0.37.1, you can start a new text conversation with either an OpenAI Chat or an OpenAI Responses connection. In 0.43.0, use a compatible 0.x version for native attachments. This development branch adds image input for vision models on separately installed 1.0.0-preview.2. Existing 0.x sessions, Qwen subscriptions and original PDFs still require a compatible 0.x version.
+On Windows and macOS, choose **Preview** for Qwen Code to install 1.0 Preview. As of 0.37.1, you can start a new text conversation with either an OpenAI Chat or an OpenAI Responses connection. A separate installation of 1.0.0-preview.2 also supports images with vision models. Existing 0.x sessions, Qwen subscriptions and original PDFs still require a compatible 0.x version.
 
 CogniX saves approval preferences separately for each CLI version. Switching back restores that version’s settings. Agent Manager lists available features, which also depend on your connection and model.
 

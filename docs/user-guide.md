@@ -1,6 +1,6 @@
 # CogniX 使用指南
 
-[返回项目首页](../README.md) · [探索分支的八个智能体能力对照和操作入口](native-capabilities.md)
+[返回项目首页](../README.md) · [八个智能体能力对照和操作入口](native-capabilities.md)
 
 ## 使用
 
@@ -44,7 +44,7 @@ ZCode 的选择题会出现在输入框上方。可以选择一个或多个选�
 
 Antigravity 和 ZCode 均按需独立安装。CogniX 不随包分发，也不会在启动或检测时下载它们。在对应管理区点击安装，完成后可点「打开独立 CLI 登录」。已安装用户可直接继续使用原有的 CogniX 专用账号、配置和会话目录。聊天中可沿用 CLI 默认模型，也可输入 CLI 模型 ID。ZCode 使用 `供应商ID/模型ID`，需要思考等级时可追加 `$medium` 等 CLI 支持的值。Windows 路径和版本见[独立安装说明](harness-bundles.md#独立安装-antigravity-与-zcode)。
 
-每个 CLI 都可单独选择「稳定版」或「预览版」。切换渠道时会检查官方版本，点击带版本号的安装按钮才会下载。未经 CogniX 兼容性验证的版本可以安装，部分功能可能不可用。Qwen Code 1.0 Preview 支持用 OpenAI Chat 或 OpenAI Responses 连接新建文本对话，探索分支中独立安装的 1.0.0-preview.2 还支持视觉模型的图片输入。0.x 会话、千问订阅和 PDF 原件请切回兼容的 0.x 版本。详见[官方更新与回退](harness-bundles.md#官方更新与回退)。
+每个 CLI 都可单独选择「稳定版」或「预览版」。切换渠道时会检查官方版本，点击带版本号的安装按钮才会下载。未经 CogniX 兼容性验证的版本可以安装，部分功能可能不可用。Qwen Code 1.0 Preview 支持用 OpenAI Chat 或 OpenAI Responses 连接新建文本对话，独立安装的 1.0.0-preview.2 还支持视觉模型的图片输入。0.x 会话、千问订阅和 PDF 原件请切回兼容的 0.x 版本。详见[官方更新与回退](harness-bundles.md#官方更新与回退)。
 
 「桌面设置 → 模型设置」统一管理模型供应商。从模型菜单、连接配置或连接修复跳入时，页面会定位相应供应商。点「返回」或按 Esc 回到原入口，保留聊天草稿和模型搜索。如果正在搜索设置，第一次 Esc 会先退出搜索。API 供应商在同一页配置地址、协议和密钥，获取模型后保存，再用「测试模型」发送一条测试消息。打开模型详情可单击切换图片和 PDF 输入能力。选择「ChatGPT」可查看浏览器授权、凭证保存和模型目录的进度。目录失败时可在账号卡片重试，断开账号后仍可查看原聊天。「账号与连接」可查看当前连接的套餐与额度。
 
@@ -219,7 +219,7 @@ Step 扩展编辑器的初稿只在发起窗口展示。其他窗口可查看该
 
 ### 智能体与协议
 
-下表列出 CogniX 0.43.0 支持的自定义 API 连接。使用 DeepSeek Harness 的其他协议时，请先将 CogniX 从 0.42.0 或更早版本升级到 0.43.0 或更高版本。
+下表列出 CogniX 0.44.0 支持的自定义 API 连接。使用 DeepSeek Harness 的其他协议时，请先将 CogniX 从 0.42.0 或更早版本升级到 0.43.0 或更高版本。
 
 | 智能体 | 可用的 API 协议 |
 | --- | --- |
@@ -274,7 +274,7 @@ Step 扩展编辑器的初稿只在发起窗口展示。其他窗口可查看该
 | Claude Code 2.1.345 | Anthropic Messages |
 | Codex 0.117.0 | OpenAI Responses |
 | Gemini CLI 0.71.1 | Gemini API |
-| Qwen Code 1.0 Preview（探索分支的 preview.2 另支持视觉模型图片输入） | OpenAI Chat Completions、OpenAI Responses |
+| Qwen Code 1.0 Preview（preview.2 另支持视觉模型图片输入） | OpenAI Chat Completions、OpenAI Responses |
 | Qwen Code 0.28.6 | OpenAI Chat Completions、OpenAI Responses、Anthropic Messages、Gemini API |
 | Step Code 0.1.8 | OpenAI Chat Completions、OpenAI Responses、Anthropic Messages |
 

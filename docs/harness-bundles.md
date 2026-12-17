@@ -67,7 +67,7 @@ Codex 和 Step Code 启动各自的 `login` 流程。Gemini CLI 打开交互界�
 
 Codex 预览版查询 npm 的 alpha 标签，Gemini CLI 查询 preview 标签。Qwen Code 另查官方 GitHub 的 1.x 预览发布。Step Code、Antigravity、ZCode 根据官方预发布记录和平台文件判断预览版是否可用。
 
-**Qwen Code 1.0 Preview** 采用独立的原生程序和会话格式。使用 OpenAI Chat 或 OpenAI Responses 连接新建文本对话。CogniX 0.37.1 起可直接沿用百炼的 Responses 连接。旧的 0.x 会话、千问订阅和原始附件请切回兼容的 0.x 版本。切换不会转换或清除已有会话。开发者仍可使用 `npm run package:win -- --qwen-preview` 制作专用离线便携包。
+**Qwen Code 1.0 Preview** 采用独立的原生程序和会话格式。使用 OpenAI Chat 或 OpenAI Responses 连接新建文本对话。CogniX 0.37.1 起可直接沿用百炼的 Responses 连接。本探索分支中独立安装的 1.0.0-preview.2 可在普通聊天中向支持视觉的 Chat 或 Responses 模型发送图片。旧的 0.x 会话、千问订阅和 PDF 原件请切回兼容的 0.x 版本。切换不会转换或清除已有会话。开发者仍可使用 `npm run package:win -- --qwen-preview` 制作专用离线便携包。
 
 **维护适配清单。** 对同一安装格式的新版本，在目标平台上核对官方文件和摘要，并用现有适配层验证启动、基本对话及原生续聊。验证通过后可单独更新 `main` 的 `desktop/harness-releases.json`，保留匹配的 `adapterContract`，更新版本、官方 URL 和摘要。Windows 使用顶层字段，Mac 使用每项的 `macos` 字段和 `arm64`、`x64` 两个校验值。ZCode 还须记录外层 `releaseVersion`。清单为对应版本提供兼容性标记。未收录的发行版依然从官方渠道获取下载地址和摘要。如果发布者更换打包格式、协议或命令参数，请先调整并验证适配层。线上清单无法添加任意下载主机或启用尚未验证的交互能力。
 

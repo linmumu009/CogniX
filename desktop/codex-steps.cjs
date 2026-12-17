@@ -33,6 +33,7 @@ function codexItem(item,completed) {
   let status = completed ? 'done':'running';
   if (['failed','declined','errored'].includes(item.status) || item.exitCode != null && item.exitCode !== 0 || item.success === false) status = 'error';
   switch (item.type) {
+    case 'contextCompaction': title = '压缩上下文'; break;
     case 'plan': kind = 'plan'; title = '计划'; detail = text(item.text); break;
     case 'commandExecution':
       title = '执行命令';

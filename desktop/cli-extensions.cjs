@@ -8,7 +8,7 @@ const {promisify} = require('node:util');
 const {modify,applyEdits} = require('jsonc-parser');
 const {parse:parseToml} = require('smol-toml');
 const {locations,safeName,list,object,present,readText,parseConfig,readConfig,files,makeRow,
-  extensionPermissions,mcpRow,scanSkills,jsonCatalog} = require('./cli-extensions-catalog.cjs');
+  extensionPermissions,mcpRow,scanSkills,hooks,jsonCatalog} = require('./cli-extensions-catalog.cjs');
 
 const execute = promisify(execFile);
 const operations = new Map();
@@ -135,6 +135,51 @@ async function stepCatalog(loc) {
   }
   return {rows,references};
 }
+// Listing through app-server can load external programs. On a CLI without
+// verified extension management, inspect declarations only, never the runtime.
+async function codexDeclarations(loc) {
+  const rows = [];
+  for (const [scope,base] of [['user',loc.user],['workspace',loc.workspace]]) {
+    const file = path.join(base,'config.toml');
+    let config;
+    try {config = parseToml(await readText(file));}
+    catch {throw new Error('无法解析 Codex 的 config.toml，请修复后刷新。');}
+    for (const [name,server] of Object.entries(object(config.mcp_servers))) {
+      if (safeName(name)) rows.push(mcpRow(name,object(server),file,{h:'codex',scope,
+        scopeLabel:scope === 'user' ? '当前用户配置' : '工作区配置'}));
+    }
+    for (const [name,plugin] of Object.entries(object(config.plugins))) {
+      if (name.split('@').length === 2 && name.split('@').every(safeName) && typeof plugin?.enabled === 'boolean')
+        rows.push(makeRow('plugin',name,file,{scope}));
+    }
+    for (const [name,role] of Object.entries(object(config.agents))) {
+      if (safeName(name) && (role?.description || role?.config_file))
+        rows.push(makeRow('agent',name,file,{scope,description:typeof role.description === 'string' ? role.description.slice(0,360) : ''}));
+    }
+    for (const entry of await files(path.join(base,'agents'))) {
+      if (!entry.isFile() || !entry.name.endsWith('.toml')) continue;
+      const source = path.join(base,'agents',entry.name);
+      let role;
+      try {role = parseToml(await readText(source));} catch {continue;}
+      if (safeName(role.name) && typeof role.description === 'string')
+        rows.push(makeRow('agent',role.name,source,{scope,description:role.description.slice(0,360)}));
+    }
+    const hooksFile = path.join(base,'hooks.json');
+    hooks(await readConfig(hooksFile),hooksFile,scope,rows);
+    await scanSkills('codex',path.join(base,'skills'),{scope,disabled:[]},rows);
+    const home = scope === 'user' ? loc.home : loc.cwd;
+    await scanSkills('codex',path.join(home,'.agents','skills'),{scope,disabled:[]},rows);
+  }
+  return rows;
+}
+
+async function localDeclarations(h,env,cwd) {
+  const loc = locations(h,env,cwd);
+  if (h === 'codex') return codexDeclarations(loc);
+  if (h === 'stepcode') return (await stepCatalog(loc)).rows;
+  if (h === 'qwen' || h === 'gemini') return jsonCatalog(h,loc,env);
+  throw new Error('此 CLI 没有可用的扩展适配器。');
+}
 async function snapshot(h,paths,loc) {
   const {rows,references} = h === 'stepcode' ? await stepCatalog(loc) : {rows:await jsonCatalog(h,loc,paths.env)};
   const notices = ['权限与启停读取自当前连接的 CLI 配置。新一轮调用重新加载，工作区信任、账号授权及运行时工具发现由 CLI 决定。'];
@@ -230,4 +275,4 @@ function cliExtensions(h,paths,cwd,op={type:'list'}) {
   next.finally(() => {if (operations.get(key) === next) operations.delete(key);}).catch(() => {});
   return next;
 }
-module.exports = {cliExtensions};
+module.exports = {cliExtensions,localDeclarations};

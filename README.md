@@ -8,6 +8,8 @@ CogniX 是一个支持 Windows 和 macOS 的桌面对话工作台。每个对话
 
 **macOS 预览版** · [Apple 芯片 DMG 0.43.0](https://github.com/linmumu009/CogniX/releases/download/v0.43.0/CogniX-0.43.0-macos-arm64.dmg) · [Intel 芯片 DMG 0.43.0](https://github.com/linmumu009/CogniX/releases/download/v0.43.0/CogniX-0.43.0-macos-x64.dmg)
 
+> **探索分支，尚未发布**　上面的安装包仍是 0.43.0。当前源码新增 Codex 原生分支与压缩、Claude Code 可选内置工具、Qwen 预览版图片等功能。[查看八个智能体的版本对照和使用方法](docs/native-capabilities.md)
+
 ![CogniX 桌面版项目对话界面](docs/preview.png)
 
 ## 快速开始
@@ -50,7 +52,7 @@ Windows 和 macOS 均支持 8 个智能体。打开「桌面设置 → 智能体
 
 CogniX 管理桌面交互、模型连接和运行记录，实际执行由对应的 CLI 完成。可用模型、账号和工具取决于所选 CLI 与连接。[CLI 分发、更新与回退](docs/harness-bundles.md)
 
-Windows 和 macOS 均可在 Qwen Code 一行选择「预览版」安装 1.0 Preview。从 0.37.1 起，OpenAI Chat 和 OpenAI Responses 连接均可直接新建文本对话。续聊已有 0.x 会话、使用千问订阅或发送原始附件时，请切回兼容的 0.x 版本。
+Windows 和 macOS 均可在 Qwen Code 一行选择「预览版」安装 1.0 Preview。从 0.37.1 起，OpenAI Chat 和 OpenAI Responses 连接均可直接新建文本对话。0.43.0 使用原始附件时请切回兼容的 0.x 版本。探索分支已支持在独立安装的 1.0.0-preview.2 中使用视觉模型发图。续聊 0.x 会话、使用千问订阅或发送 PDF 原件仍需兼容的 0.x 版本。
 
 CogniX 会按 CLI 和版本分别保存批准方式。切回旧版本时会恢复原设置。智能体管理会列出当前版本支持的功能，具体选项还取决于连接和模型。
 

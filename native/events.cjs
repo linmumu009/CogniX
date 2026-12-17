@@ -7,6 +7,16 @@ const textBlocks = blocks => Array.isArray(blocks)
   ? blocks.filter(block => block?.type === 'text' && typeof block.text === 'string').map(block => block.text).join('')
   : '';
 
+function stepQuestion(args) {
+  const questions = Array.isArray(args?.questions) ? args.questions : [args];
+  return questions.slice(0,12).map(q=>{
+    if (typeof q?.question !== 'string') return '';
+    const labels = Array.isArray(q.options) ? q.options.slice(0,30).map(o=>o?.label)
+      .filter(label=>typeof label === 'string').map(label=>label.slice(0,400)) : [];
+    return [q.question.slice(0,2000),labels.join(' / ')].filter(Boolean).join(' · ');
+  }).filter(Boolean).join('\n').slice(0,2000);
+}
+
 function errorMessage(value, fallback) {
   if (typeof value === 'string' && value.trim()) return value;
   if (typeof value?.message === 'string') return value.message;
@@ -264,8 +274,15 @@ function createDecoder(harness,{goalCommand = false,onUnknown,resumed = false,pr
           } else { providerError = undefined; }
           messageHasDeltas = false;
         }
-        if (event.type === 'tool_execution_start') startTool(event.toolCallId, event.toolName, event.args);
-        if (event.type === 'tool_execution_end') finishTool(event.toolCallId, event.isError === false,event.result);
+        if (event.type === 'tool_execution_start') startTool(event.toolCallId,event.toolName,
+          event.toolName === 'clarify_user' ? {description:stepQuestion(event.args)} : event.args);
+        if (event.type === 'tool_execution_end') {
+          // Step RPC 0.2.0 reports this UI failure with isError:false.
+          const unsupported = event.toolName === 'clarify_user' && event.result?.details?.cancelled === true &&
+            textBlocks(event.result.content).includes('clarify_user requires an interactive UI');
+          if (unsupported) activity('Step Code 当前通道无法显示内置选择题。请查看工具详情，在聊天中回答。');
+          finishTool(event.toolCallId, event.isError === false && !unsupported,event.result);
+        }
         break;
       }
     }

@@ -1,6 +1,7 @@
 'use strict';
 
 const electron = require('electron');
+const {codexForkSource,canCompactCodex} = require('../renderer/conversation.js');
 const {app, BrowserWindow, desktopCapturer, dialog, ipcMain, net, protocol, safeStorage, session, shell} = electron;
 const path = require('node:path');
 const fs = require('node:fs/promises');
@@ -762,7 +763,8 @@ function installHandlers() {
     let stepInputs;
     let initialReplyId;
     const starting = (async () => {
-      const chat = (await shared.read()).chats.find(item => item.id === request.chatId);
+      const snapshot = await shared.read();
+      const chat = snapshot.chats.find(item => item.id === request.chatId);
       const lease = shared.leases.get(request.chatId);
       initialReplyId = chat?.messages.find(m => m.pendingRunId === request.runId && m.status === 'pending')?.id;
       if (request.harness === 'stepcode') {
@@ -777,6 +779,19 @@ function installHandlers() {
       if (owner.isDestroyed() || !windows.record(owner)) throw new Error('桌面窗口已关闭。');
       const paths = bridge();
       if (request.harness === 'codex') {
+        if (request.forkFrom) {
+          const ref = request.forkFrom;
+          const source = snapshot.chats.find(c=>c.id===ref.chatId);
+          const pending = chat?.messages.at(-1);
+          const inherited = chat?.messages.slice(0,-2);
+          paths.nativeFork = codexForkSource(source,chat,ref,request);
+          if (!paths.nativeFork || shared.leases.has(ref.chatId) || !initialReplyId || pending?.id !== initialReplyId ||
+              !inherited?.length || !inherited.every(m=>m.inherited) || chat.messages.at(-2)?.role !== 'user' ||
+              chat.messages.at(-2).attachments?.length || (source.projectId && source.messages.find(m=>m.id===ref.replyId).taskWorkspace !== cwd))
+            throw new Error('原对话、连接或工作目录已变化，未复制原生历史。请从原对话重新创建分支。');
+        }
+        if (request.compact && (!initialReplyId || !canCompactCodex(chat,lease,request,cwd)))
+          throw new Error('请在当前普通对话中压缩上下文。');
         paths.browserTool = turnPageAccess(browser,{ownerId:entry.id,chatId:request.chatId},request.browserTool,
           () => !cancelled && !windows.exiting && shared.owned(request.runId,entry.id,request.chatId));
       } else if (request.browserTool) throw new Error('此智能体未接入内置网页工具。');

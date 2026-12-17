@@ -277,6 +277,10 @@ function validateRun(request) {
       request.model.length > 256 || (request.model && !new RegExp('^'+modelCaps.modelIdPattern(request.harness)+'$').test(request.model)))) {
     throw new Error('模型标识无效。');
   }
+  if ((request.compact || request.forkFrom) && (request.harness !== 'codex' || request.browserTool ||
+      request.images?.length || (request.compact ? !request.sessionId || request.forkFrom || request.prompt !== '/compact' :
+        request.sessionId || !validId(request.forkFrom.chatId) || !validId(request.forkFrom.replyId))))
+    throw new Error('Codex 历史操作与当前会话或输入不匹配。');
   if (request.sessionId && !validId(request.sessionId)) throw new Error('会话标识无效。');
   if (request.reasoningEffort != null && request.reasoningEffort !== '' &&
       !modelCaps.isEffort(request.reasoningEffort)) throw new Error('推理强度无效。');

@@ -1,4 +1,4 @@
-html[data-history-enabled=false] :is(#composer,#suggestions,#pickProjectContext,#branchContext,#queueFollowup,#steerTurn) {display:none}
+html[data-history-enabled=false] :is(#composer,#suggestions,#pickProjectContext,#branchContext,#nativeBranchToggle,#queueFollowup,#steerTurn) {display:none}
 #historyOffCompose {align-self:center}
 #temporaryDialog {width:min(660px,96vw);max-height:90vh;background:var(--paper);color:var(--ink);border:1px solid var(--line);border-radius:14px;padding:0}
 #temporaryDialog::backdrop {background:#10231f80}

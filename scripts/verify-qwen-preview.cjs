@@ -8,6 +8,44 @@ const {setTimeout:delay} = require('node:timers/promises');
 const {startProviderFixture} = require('./provider-fixture.cjs');
 const {version} = require('../desktop/qwen-preview-release.json');
 
+// A 32x32 PNG avoids the CLI's automatic resizing of very small inputs.
+// Verify the actual gateway body, not the ACP handshake or the assistant text.
+async function verifyImages(launchTurn,paths,cwd) {
+  const dataUrl='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAIAAAD8GO2jAAAAJ0lEQVR4nO3NMQ0AAAwDoPr3UK9VsWMJGCA9FoFAIBAIBAKBQPAlGGmAXGpfuparAAAAAElFTkSuQmCC';
+  const image={kind:'image',name:'sample.png',mime:'image/png',format:'png',dataUrl};
+  for (const protocol of ['openai-chat','openai-responses']) {
+    const gateway=await startProviderFixture(protocol,undefined,undefined,undefined,{id:'qwen4-max'});
+    try {
+      const model=gateway.model;
+      const connection={id:'vision-'+protocol,revision:'v1',model,protocol,baseUrl:gateway.baseUrl,apiKey:gateway.apiKey,
+        modelInfo:{id:model,imageInput:true,contextWindow:1048576}};
+      let sessionId;
+      for (const prompt of ['preview-image','preview-follow-up','preview-another-image']) {
+        const events=[];
+        const turn=launchTurn(paths,{runId:prompt,harness:'qwen',model,prompt,sessionId,approvalMode:'ask',
+          images:prompt==='preview-follow-up' ? [] : [image]},cwd,event=>events.push(event),connection);
+        const timer=setTimeout(()=>void turn.stop(),35000);
+        try {await turn.closed;} finally {clearTimeout(timer);}
+        assert.equal(events.at(-1)?.type,'done',JSON.stringify(events));
+        const active=events.find(e=>e.type==='session')?.sessionId;
+        assert.ok(active?.startsWith('qwen-preview-') && (!sessionId || sessionId===active));
+        sessionId=active;
+        const rows=gateway.requests.at(-1);
+        assert.equal(rows?.model,model);
+        const user=(rows.messages || rows.input).filter(row=>row.role==='user');
+        assert.ok(JSON.stringify(user).includes(prompt));
+        const images=user.flatMap(row=>row.content).flatMap(block=>
+          protocol==='openai-chat' ? (block.type==='image_url' ? [block.image_url.url] : []) :
+            (block.type==='input_image' ? [block.image_url] : []));
+        assert.deepEqual(images,prompt==='preview-another-image' ? [dataUrl,dataUrl] : [dataUrl],
+          protocol+' did not preserve the PNG on '+prompt);
+      }
+      assert.ok(gateway.routes.every(route=>route.authorized));
+      console.log('PASS: Qwen Code',version,protocol,'delivered PNG and kept it on resume.');
+    } finally {await gateway.close();}
+  }
+}
+
 async function verify(resources, managed=false) {
   const app = path.join(resources,'app');
   const {bridgePaths,launchTurn,listHarnesses,installHarness,checkHarnessUpdate} = require(path.join(app,'desktop','bridge.cjs'));
@@ -106,6 +144,7 @@ async function verify(resources, managed=false) {
       await responses.close();
     }
     if (preview === version && managed) {
+      await verifyImages(launchTurn,paths,cwd);
       let existing;
       for (const [approvalMode,decision] of [['qwen-full-access',undefined],['ask','deny'],['ask','allow'],['ask','cancel']]) {
         const name='approval-'+(decision || 'full')+'.txt',file=path.join(cwd,name);
@@ -148,7 +187,7 @@ async function verify(resources, managed=false) {
   }
 }
 
-module.exports={verify};
+module.exports={verify,verifyImages};
 if (require.main===module) {
   if (!process.argv[2]) throw new Error('Pass the packaged CogniX.exe.');
   verify(path.join(path.dirname(path.resolve(process.argv[2])),'resources'),process.argv.includes('--managed'))

@@ -64,13 +64,13 @@ function publicShape<S extends Fields>(schema: S): Guard<Shape<S>> {
 }
 const modelFields = {reasoningLevels:optional(list(effort,8)),defaultReasoningEffort:optional(effort),
   reasoningLevelsSource:optional(oneOf('catalog','manual')),reasoningAlternativeProtocol:optional(oneOf('openai-chat')),
-  maxInputTokens:optional(number),contextWindow:optional(number),imageInput:optional(bool),pdfInput:optional(bool)};
+  maxInputTokens:optional(number),maxOutputTokens:optional(number),contextWindow:optional(number),imageInput:optional(bool),pdfInput:optional(bool)};
 const model = publicShape({id:nonblank(256),name:optional(nullable(bounded(200))),enabled:optional(bool),...modelFields});
 const models = list(model,8192);
 const apiRoutes = optional(list(publicShape({protocol,baseUrl:bounded(2048),revision:optional(shortText)}),3));
 const roleModel = optional(nonblank(256));
 const claudeModels = optional(publicShape({main:roleModel,haiku:roleModel,sonnet:roleModel,opus:roleModel,
-  subagent:roleModel,longContext:optional(bool)}));
+  subagent:roleModel,longContext:optional(bool),nativeTools:optional(bool)}));
 const providerFields = {id:shortText,name:text,protocol,baseUrl:text,revision:optional(shortText),models,routes:apiRoutes,claude:claudeModels};
 const provider = publicShape({...providerFields,ownerId:optional(id),hasKey:bool,kind:optional(oneOf('api')),authMethod:optional(oneOf('api-key')),
   authState:optional(oneOf('key-saved','no-key')),catalogState:optional(oneOf('ready')),harnesses:optional(list(harness,harnessIds.length))});
@@ -124,6 +124,7 @@ const replyUsage = shape({turn:optional(tokenCounts),session:optional(tokenCount
   contextUsed:optional(tokens),modelContextWindow:optional(tokens)});
 const runFields = {...routeFields,runId:id,prompt:nonblank(4*1024*1024),approvalMode:optional(approvalMode),approvalVersion:optional(nonblank(100))};
 const runRequest = shape({...runFields,...contextFields,chatId:id,sessionId:optional(nullable(either(id,oneOf('')))),images,
+  forkFrom:optional(shape({chatId:id,replyId:id})),compact:optional(bool),
   browserTool:optional(shape({tabId:id,grantId:id,origin:nonblank(2048)})),browserToolRegistered:optional(bool),
   researchMode:optional(oneOf('live','disabled')),resetReasoningEffort:optional(bool),previousUsage:optional(tokenCounts)});
 const temporaryRequest = shape({...runFields,providerId:nonblank(256),model:nonblank(256)});
@@ -156,13 +157,13 @@ function control(value: unknown): value is Value<typeof respond> | Value<typeof 
 const eventBase = {runId:id,replyId:optional(id)};
 const approval = shape({operation:oneOf('command','terminal','file','permissions'),
   fields:list(shape({kind:text,text:optional(text),detail:optional(text)}),128),session:optional(oneOf('command','network'))});
-const question = shape({id,question:text,header:optional(text),isSecret:optional(bool),isOther:optional(bool),
+const question = shape({id,question:text,header:optional(text),isSecret:optional(bool),isOther:optional(bool),optional:optional(bool),
   multiline:optional(bool),multiSelect:optional(bool),placeholder:optional(text),options:optional(list(shape({label:text,description:optional(text)}),40))});
 const requestEvent = shape({...eventBase,type:oneOf('request'),requestId:id,kind:oneOf('approval','question'),
   title:nonblank(6000),detail:optional(text),decisions:optional(list(decision,5)),questions:optional(list(question,12)),approval:optional(approval),
   extensionMethod:optional(oneOf('confirm','select','input','editor')),requiresPrefill:optional(bool),ephemeralValues:optional(answers)});
 const terminalFields = {type:oneOf('done','error','cancelled'),message:optional(text),sessionId:optional(id),
-  sessionResumable:optional(bool),artifactNote:optional(text),reviewId:optional(id),
+  nativeTurnId:optional(id),sessionResumable:optional(bool),artifactNote:optional(text),reviewId:optional(id),
   artifacts:optional(list(shape({id,path:text,name:text}),2048)),usage:optional(replyUsage)};
 const terminal = shape({...eventBase,...terminalFields});
 const delta = shape({...eventBase,type:oneOf('delta'),text});

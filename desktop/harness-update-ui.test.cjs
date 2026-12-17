@@ -34,6 +34,18 @@ function fixture(id='codex',platform='Win32') {
     status:row.children.find(node => node.cls.includes('harness-release-status'))};
 }
 
+test('version previews disclose precisely the capabilities tested for each agent',async()=>{
+  for (const [id,version,label] of [['gemini','0.74.0','计划模式'],['claude','2.1.348','内置工具'],
+    ['codex','0.180.0-alpha.2','原生分支']]) {
+    const ui=fixture(id);
+    const check=ui.button('check-official').click();
+    ui.result({state:'unverified',latestVersion:version,targetVersion:version});
+    await check;
+    assert.ok(ui.status.textContent.includes(label));
+    assert.equal(ui.calls.length,0);
+  }
+});
+
 test('other agents remain actionable during concurrent installs, but moving storage blocks every row',()=>{
   const ui=fixture('claude','MacIntel');
   const check=ui.button('check-official');
@@ -115,6 +127,8 @@ test('switching channels never installs the other offer or hides a missing previ
   await done;
   assert.match(install.textContent,/安装预览版 1.0.0-preview.2/);
   assert.match(ui.status.textContent,/OpenAI Chat.*OpenAI Responses/);
+  assert.match(ui.status.textContent,/普通聊天中发送图片/);
+  assert.match(ui.status.textContent,/PDF 原件/);
   assert.equal(ui.calls.length,0);
   await install.click();
   assert.equal(ui.calls[0][2].channel,'preview');

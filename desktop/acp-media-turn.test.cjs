@@ -27,7 +27,11 @@ async function fakeAgent(t, scenario) {
     "  const m = JSON.parse(line); fs.appendFileSync('packets.jsonl',line+'\\n');",
     "  if (m.method === 'initialize') send({id:m.id,result:{protocolVersion:1,agentInfo:{name:'gemini-cli'},agentCapabilities:{loadSession:mode!=='no-load',promptCapabilities:{image:mode!=='no-images',embeddedContext:mode!=='no-documents'}}}});",
     "  else if (m.method === 'session/load') {update('archived response');send({id:m.id,result:mode==='swapped'?{sessionId:'another-session'}:mode==='model-mismatch'?{models:{currentModelId:'unselected'}}:{}});}",
-    "  else if (m.method === 'session/new') send({id:m.id,result:{sessionId:'saved-123'}});",
+    "  else if (m.method === 'session/new') send({id:m.id,result:{sessionId:'saved-123',modes:{availableModes:[{id:'plan'}]}}});",
+    "  else if (m.method === 'session/set_mode') {",
+    "    if(mode==='downgrade') send({method:'session/update',params:{sessionId:'saved-123',update:{sessionUpdate:'current_mode_update',currentModeId:'default'}}});",
+    "    send({id:m.id,result:mode==='mismatch'?{currentModeId:'default'}:{}});",
+    "  }",
     "  else if (m.method === 'session/prompt') {",
     "    if (mode==='error') send({id:m.id,error:{code:-1,message:'model rejected attachment'}});",
     "    else if (mode==='empty') send({id:m.id,result:{stopReason:'end_turn'}});",
@@ -38,14 +42,24 @@ async function fakeAgent(t, scenario) {
   await fs.writeFile(path.join(cwd,'gemini-acp'),fixture);
   const packets = async () => (await fs.readFile(path.join(cwd,'packets.jsonl'),'utf8')).trim().split('\n').map(line=>JSON.parse(line));
   const paths = {executable:process.execPath,env:{...process.env,COGNIX_TEST_ACP:scenario}};
-  async function run(files,sessionId) {
+  async function run(files,sessionId,approvalMode) {
     const events = [];
-    const turn = launchGeminiTurn(paths,{prompt:'$Literal @notes',model:'example',sessionId},cwd,e=>events.push(e),files,async child=>child.kill());
+    const turn = launchGeminiTurn(paths,{prompt:'$Literal @notes',model:'example',sessionId,approvalMode},cwd,e=>events.push(e),files,async child=>child.kill());
     await turn.closed;
     return events;
   }
   return {run,packets};
 }
+
+test('Gemini plan never sends the prompt on a missing mode or contradictory acknowledgement',async t => {
+  for (const scenario of ['missing','downgrade','mismatch']) {
+    const agent=await fakeAgent(t,scenario);
+    const events=await agent.run([picture],scenario==='missing' ? 'saved-123' : undefined,'plan');
+    assert.equal(events.at(-1).type,'error');
+    assert.match(events.at(-1).message,/批准方式/);
+    assert.ok(!(await agent.packets()).some(m=>m.method==='session/prompt'));
+  }
+});
 
 test('ACP restore ignores replay, refuses client filesystem/permission requests and preserves all mixed input', async t => {
   const agent = await fakeAgent(t,'reply');

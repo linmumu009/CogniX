@@ -86,6 +86,34 @@ test('image guidance distinguishes text-only models, native inputs and unknown c
   assert.throws(() => validateRun({...request,harness:'codex',images:Array(6).fill(picture)}), /5/);
 });
 
+test('Qwen attachment guidance waits for detection and follows the model, protocol and installed release', async () => {
+  const availability = new Map();
+  const chat = {harness:'qwen',providerId:'fixture',model:'test'};
+  const model = {id:'test',pdfInput:true};
+  const connection = {protocol:'openai-chat',models:[model]};
+  const renderer = {availability,imageDelivery,chatConnection:()=>connection,
+    CognixModelCapabilities:require('../build/shared/model-capabilities.js')};
+  const source = await fs.readFile(path.join(__dirname,'../renderer/attachments.js'),'utf8');
+  require('node:vm').runInNewContext(source,renderer);
+  const send = (file=picture) => renderer.deliveryFor(chat,[file]);
+  assert.equal(send().allowed,false);
+  assert.match(send().note,/检测/);
+  availability.set('qwen',{version:'1.0.0-preview.2'});
+  assert.equal(send().allowed,false);
+  model.imageInput = true;
+  assert.equal(send().allowed,true);
+  assert.equal(send({kind:'document'}).allowed,false);
+  connection.protocol = 'anthropic-messages';
+  assert.equal(send().allowed,false);
+  connection.protocol = 'openai-responses';
+  assert.equal(send().allowed,true);
+  availability.set('qwen',{version:'1.0.0-preview.99'});
+  assert.equal(send().allowed,false);
+  availability.set('qwen',{version:'0.28.6'});
+  connection.protocol = 'openai-chat';
+  assert.equal(send({kind:'document'}).allowed,true);
+});
+
 test('Rust delivers isolated image snapshots on original and resumed Codex turns, then removes staging files', async t => {
   const cwd = await tempDir(t);
   const extension = process.platform === 'win32' ? '.exe' : '';

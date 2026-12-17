@@ -201,7 +201,10 @@ class SharedConversations {
         if (!queued || queued.mode === 'native' || queued.id !== queueId || !equal(queued.route,routeOf(chat)))
           throw new Error('排队消息或连接已变化，可将文字放回草稿后重新发送。');
       }
-      this.leases.set(chatId,{owner,runId,queueId,headId});
+      // The renderer transfers the session from the old head to the pending
+      // turn. Retain its identity only for this lease to validate /compact.
+      const codexSession = chat.harness === 'codex' && chat.messages.find(m=>m.id===headId)?.sessionId;
+      this.leases.set(chatId,{owner,runId,queueId,headId,...(codexSession && {codexSession})});
       return true;
     });
   }

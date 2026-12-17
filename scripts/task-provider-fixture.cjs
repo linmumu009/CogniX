@@ -68,6 +68,16 @@ async function taskProvider({gateChild = false,review,planBeforeApproval = true,
           status:'completed',input:patch} : fn(tool.name,{input:patch});
       } else if (((planBeforeApproval && commandCases.includes(scenario)) || ['FAIL','HEADERPLAN'].includes(scenario)) && count === 1) {
         item = fn('update_plan',{explanation:'核对运行步骤',plan:[{step:'核对测试输出',status:'in_progress'}]});
+      } else if (['LOCALREAD','LOCALWRITE','OUTSIDEWRITE'].includes(scenario) && count === 1) {
+        // No elevation request. These commands must run under the actual
+        // workspace policy, or be denied without creating the outside file.
+        const command = {
+          LOCALREAD:"Get-Content -LiteralPath './seed.txt'",
+          LOCALWRITE:"Set-Content -LiteralPath './copy.txt' -Value (Get-Content -LiteralPath './seed.txt')",
+          OUTSIDEWRITE:"Set-Content -LiteralPath '../outside.txt' -Value UNEXPECTED",
+        }[scenario];
+        const tool = tools.includes('shell_command') ? 'shell_command' : 'exec_command';
+        item = fn(tool,{[tool === 'shell_command' ? 'command' : 'cmd']:command});
       } else if (commandCases.includes(scenario) && count === commandTurn) {
         const file = scenario === 'FULL' ? '../cognix-full-access-test.txt' : './cognix-approval-test.txt';
         const command = "Set-Content -LiteralPath '"+file+"' -Value COGNIX_SAFE_APPROVAL; Get-Content -LiteralPath '"+file+"'";

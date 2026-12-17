@@ -17,7 +17,8 @@ async function verifyDeepseekProtocols(paths, launchTurn, root) {
     'anthropic-messages':'/v1/messages',gemini:'/v1beta/models/'+model+':streamGenerateContent',
   })) {
     const fixture=await startProviderFixture(protocol,undefined,undefined,'COGNIX-OK',{id:model});
-    const provider={id:'local',protocol,apiKey:fixture.apiKey,baseUrl:fixture.baseUrl,revision:'1',modelInfo:{id:model},model};
+    const modelInfo={id:model,contextWindow:protocol==='openai-responses' ? 131072 : 32768,maxOutputTokens:4096};
+    const provider={id:'local',protocol,apiKey:fixture.apiKey,baseUrl:fixture.baseUrl,revision:'1',modelInfo,model};
     try {
       let sessionId;
       const first=randomUUID();
@@ -33,12 +34,19 @@ async function verifyDeepseekProtocols(paths, launchTurn, root) {
         assert.ok(next);
         if (sessionId) assert.equal(next,sessionId);
         sessionId=next;
+        assert.equal(events.at(-1).usage?.modelContextWindow,modelInfo.contextWindow,protocol);
+        const wire=fixture.requests.at(-1);
+        const limit=wire.max_output_tokens ?? wire.max_tokens ?? wire.max_completion_tokens ?? wire.generationConfig?.maxOutputTokens;
+        assert.equal(limit,modelInfo.maxOutputTokens,protocol);
       }
       assert.equal(fixture.requests.length,2);
       assert.ok(JSON.stringify(fixture.requests[1]).includes(first));
       assert.ok(fixture.routes.every(route=>route.authorized));
-      assert.deepEqual(fixture.routes.filter(route=>route.method==='POST').map(route=>route.pathname),[endpoint,endpoint]);
-      console.log(harness,protocol,'passed chat and native resume.');
+      const countEndpoint={'openai-responses':'/v1/responses/input_tokens','anthropic-messages':'/v1/messages/count_tokens',
+        gemini:'/v1beta/models/'+model+':countTokens'}[protocol];
+      const calls=fixture.routes.filter(route=>route.method==='POST').map(route=>route.pathname);
+      assert.deepEqual(calls,countEndpoint ? [countEndpoint,endpoint,countEndpoint,endpoint] : [endpoint,endpoint]);
+      console.log(harness,protocol,'passed chat, context and output limits, and native resume.');
     } finally {await fixture.close();}
   }
 }

@@ -24,6 +24,7 @@ function fixture(approvalDefaults = {}) {
   const window = {CognixPreferences:{current:{approvalDefaults}}};
   let rows;
   const context = {$,availability,window,document:{},uiText:zh => zh,provider:id => ({name:id}),syncSend() {},showManager() {},
+    CognixModelCapabilities:require('../build/shared/model-capabilities.js'),chatConnection:id=>id==='vision' && {protocol:'openai-responses'},
     CognixSurfaces:{open(_trigger,_title,entries) {rows = Array.from(entries).filter(row => row.checked !== undefined);}}};
   vm.runInNewContext(source,context);
   const approval = window.CognixApproval;
@@ -181,7 +182,7 @@ test('DeepSeek distinguishes write scope from approval, preserves old denials an
   }
 });
 
-test('Qwen preview limits full access to verified text, with a warning and one-shot overrides', () => {
+test('Qwen preview limits full access to verified routes, with a warning and one-shot overrides', () => {
   const ui = fixture();
   ui.chat.harness='qwen';
   const preview = approvalFor('qwen','1.0.0-preview.2');
@@ -207,7 +208,7 @@ test('Qwen preview limits full access to verified text, with a warning and one-s
   choose(ui.open(),'请求批准');
   assert.equal(ui.approval.composerMode(ui.chat,[]).mode,'ask');
   for (const [version,temporary,media] of [['0.28.6',false,false],['1.0.0-preview.2',true,false],
-    ['1.0.0-preview.2',false,true],['1.0.0-unknown',false,false]])
+    ['1.0.0-preview.99',false,true],['1.0.0-unknown',false,false]])
     assert.equal(supportsMode('qwen',approvalFor('qwen',version)?.modes,temporary,media,'qwen-full-access'),false);
 });
 
@@ -237,6 +238,10 @@ test('a version switch invalidates a one-shot grant even when both menus have th
   assert.deepEqual(selected(ui.open()),['请求批准']);
   assert.equal(ui.approval.composerMode(ui.chat,[]).override,'');
   assert.equal(ui.approval.composerMode(ui.chat,[{kind:'image'}]).unsupported,true);
+  ui.chat.providerId='vision';
+  assert.equal(ui.approval.composerMode(ui.chat,[{kind:'document'}]).unsupported,true);
+  assert.deepEqual(ui.open([{kind:'image'}]).map(row=>row.label),ui.open().map(row=>row.label));
+  assert.ok(supportsMode('qwen',approvalFor('qwen','1.0.0-preview.2').modes,false,true,'qwen-full-access'));
   ui.chat.providerId='qwen:subscription';
   assert.equal(ui.approval.composerMode(ui.chat,[]).unsupported,true);
   ui.chat.providerId='';

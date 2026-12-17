@@ -116,7 +116,7 @@ test('one catalog supports independent Qwen Responses and Claude Messages routes
   const original = await store.save({...sample,apiKey:testKey});
   const messages = {protocol:'anthropic-messages',baseUrl:'https://example.test/anthropic'};
   const draft = {...original,models:[...original.models,{id:'fast'}],routes:[messages],
-    claude:{main:'local-v1',haiku:'fast',subagent:'fast',longContext:true}};
+    claude:{main:'local-v1',haiku:'fast',subagent:'fast',longContext:true,nativeTools:true}};
   await assert.rejects(store.save(draft,original.id),/重新填写/);
   await assert.rejects(store.save({...draft,apiKey:testKey,routes:[{...messages,baseUrl:'https://elsewhere.test'}]},original.id),/相同的域名/);
   await assert.rejects(store.save({...draft,routes:[messages,messages]},original.id),/只能添加一次/);
@@ -144,6 +144,7 @@ test('one catalog supports independent Qwen Responses and Claude Messages routes
   assert.equal(env.COGNIX_PROVIDER_CLAUDE_SUBAGENT,'fast');
   assert.equal(env.ANTHROPIC_DEFAULT_HAIKU_MODEL,undefined);
   assert.equal(b.claude.longContext,true);
+  assert.equal(b.claude.nativeTools,true);
   const backup = portableProvider(saved);
   assert.equal(backup.routes[0].revision,undefined);
   assert.equal(backup.routes[0].baseUrl,b.baseUrl);
@@ -265,7 +266,7 @@ test('updates a single model with conflict detection and preserves disabled entr
   const initial = await store.save({...sample,apiKey:testKey,models:[...sample.models,{id:'other',name:'其他模型'}]});
   assert.notEqual(initial.models[0].enabled,false);
   const [before,other] = initial.models;
-  const changed = await store.updateModel(initial.id,initial.revision,before,{...before,enabled:false,contextWindow:48000});
+  const changed = await store.updateModel(initial.id,initial.revision,before,{...before,enabled:false,contextWindow:48000,maxOutputTokens:4096});
   await assert.rejects(store.updateModel(initial.id,initial.revision,before,{...before,contextWindow:64000}),/已更改/);
   await assert.rejects(store.save({...initial,name:'来自另一个窗口'},initial.id,initial),/其他窗口更改/);
   const restarted = new ProviderStore(file,keychain);
@@ -275,7 +276,9 @@ test('updates a single model with conflict detection and preserves disabled entr
   assert.deepEqual(saved.models,[changed,other]);
   assert.equal(saved.revision,initial.revision);
   await restarted.updateModel(initial.id,initial.revision,changed,{...changed,enabled:true});
-  assert.equal((await restarted.resolve(initial.id,before.id)).modelInfo.contextWindow,48000);
+  const {modelInfo}=await restarted.resolve(initial.id,before.id);
+  assert.equal(modelInfo.contextWindow,48000);
+  assert.equal(modelInfo.maxOutputTokens,4096);
 });
 
 test('supports paged Anthropic and Gemini catalogs with protocol-specific credentials', async t => {

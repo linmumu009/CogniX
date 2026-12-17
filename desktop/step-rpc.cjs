@@ -34,6 +34,7 @@ function launchStepTurn(paths, request, cwd, emit, blocks, killTree) {
   let sessionId, controlImages = false, promptSent = false, accepted = false, settled = false, started = false;
   let stopping = false, aborted = false, announced = false, hasToolResult = false, toolFailure = '';
   const pending = new Map(), commands = new Map(), usedIds = new Set();
+  const unsupportedPrompts = new Set();
   const dialogs = stepDialogs({emit:dialogEvent,send,interactive:paths.interactiveStep,privacy:paths.privacy});
 
   function dialogEvent(event) {
@@ -162,6 +163,7 @@ function launchStepTurn(paths, request, cwd, emit, blocks, killTree) {
       return;
     }
     dialogs.close(true);
+    unsupportedPrompts.clear();
     const previousResult = resultForReply(true);
     emit({type:'nativeDelivery',inputId:entry.inputId,mode:entry.mode,sessionId,previousResult,
       previousStatus:previousResult.type,...(previousResult.message && {previousNote:previousResult.message})});
@@ -219,8 +221,19 @@ function launchStepTurn(paths, request, cwd, emit, blocks, killTree) {
     const event = JSON.parse(line);
     if (!event || typeof event !== 'object' || Array.isArray(event)) return unknown(undefined,'frame');
     if (event?.type === 'response') return response(event);
-    if (event?.type === 'extension_ui_request') return dialogs.receive(event);
+    if (event.type === 'extension_ui_request') {
+      const unsupported = event.method === 'confirm' && unsupportedPrompts.has(event.title);
+      return dialogs.receive(event,unsupported && 'Step Code 当前通道无法显示内置选择题，未授权工具执行。请查看工具详情，在聊天中回答。');
+    }
     if (!promptSent) return;
+    // Step 0.1.8 asks for permission before discovering that clarify_user
+    // requires a TUI. Only cancel an exact match for the live built-in tool.
+    if (paths.stepVersion === '0.1.8' && validSession(event.toolCallId)) {
+      const title = 'Approve clarify_user ['+event.toolCallId+']';
+      if (event.type === 'tool_execution_start' && event.toolName === 'clarify_user' && unsupportedPrompts.size < 24)
+        unsupportedPrompts.add(title);
+      if (event.type === 'tool_execution_end') unsupportedPrompts.delete(title);
+    }
     if (event.type === 'agent_start') {started=true;settled=false;announce();return;}
     if (event.type === 'queue_update') return observeQueue(event);
     if (event.type === 'auto_retry_start') emit({type:'status',text:'Step Code 正在重试请求。'});

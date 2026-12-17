@@ -8,6 +8,8 @@ CogniX is a desktop workspace for coding, writing, and research on Windows and m
 
 **macOS preview** · [Apple silicon DMG 0.43.0](https://github.com/linmumu009/CogniX/releases/download/v0.43.0/CogniX-0.43.0-macos-arm64.dmg) · [Intel DMG 0.43.0](https://github.com/linmumu009/CogniX/releases/download/v0.43.0/CogniX-0.43.0-macos-x64.dmg)
 
+> **Unreleased exploration branch** The downloads above are for 0.43.0. This source branch adds native Codex forks and compaction, optional Claude Code tools and Qwen Preview image input. [Compatibility and instructions for all eight agents (Chinese)](docs/native-capabilities.md)
+
 ![A project conversation in the CogniX desktop app](docs/preview.png)
 
 ## Quick start
@@ -50,7 +52,7 @@ Each CLI updates independently. In **Agent management**, choose one of the relea
 
 CogniX handles the desktop interface, model connections, and run history. The selected CLI executes requests. Available models, accounts, and tools depend on the CLI and connection. [CLI distribution, updates, and rollback (Chinese)](docs/harness-bundles.md)
 
-On Windows and macOS, choose **Preview** for Qwen Code to install 1.0 Preview. As of 0.37.1, you can start a new text conversation with either an OpenAI Chat or an OpenAI Responses connection. Switch back to a compatible 0.x release for existing 0.x sessions, Qwen subscriptions or native attachments.
+On Windows and macOS, choose **Preview** for Qwen Code to install 1.0 Preview. As of 0.37.1, you can start a new text conversation with either an OpenAI Chat or an OpenAI Responses connection. In 0.43.0, use a compatible 0.x version for native attachments. This development branch adds image input for vision models on separately installed 1.0.0-preview.2. Existing 0.x sessions, Qwen subscriptions and original PDFs still require a compatible 0.x version.
 
 CogniX saves approval preferences separately for each CLI version. Switching back restores that version’s settings. Agent Manager lists available features, which also depend on your connection and model.
 

@@ -117,6 +117,16 @@ window.CognixChatActions = (() => {
       if (chat.projectId) add('context',t('选择本轮项目上下文','Choose project context for this turn'),showTurnContext);
       add('schedule',t('计划任务','Schedules'),() => window.CognixSchedules.open());
       add('workspace',t('打开代码工作区','Open code workspace'),() => window.CognixWorkspace.open());
+      if (chat.harness === 'codex' && !chat.sideChat && !activeIn(chat.id) &&
+          currentWorkspacePath(chat).at(-1)?.sessionId && CognixModelCapabilities.cliCapabilities('codex',availability.get('codex')?.version).history &&
+          /^\/[^\s]*$/.test($('prompt').value)) {
+        add('compact',t('压缩当前 Codex 上下文','Compact Codex context'),() => {
+          const input = $('prompt');
+          input.value = '/compact';
+          input.dispatchEvent(new Event('input'));
+          input.focus();
+        });
+      }
       const web = $('researchOptions');
       if (chat.harness === 'codex' && !activeIn(chat.id) && !web.disabled)
         add('web',t('本轮网页工具','Web tools for this turn'),() => web.click());

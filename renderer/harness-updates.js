@@ -70,9 +70,19 @@ window.CognixHarnessUpdates = (() => {
       if (!capabilities.reasoning && ['codex','stepcode','gemini','qwen'].includes(id))
         parts.push(uiText('思考强度将沿用 CLI 默认值。','Reasoning will use the CLI default.'));
     }
-    if (capabilities.qwenV1) parts.push(uiText(
-      '请通过 OpenAI Chat 或 OpenAI Responses 连接新建文本对话。原有 0.x 会话、千问订阅和原始附件请切回兼容的 0.x 版本。',
-      'Start a new text chat with an OpenAI Chat or OpenAI Responses connection. Switch back to a compatible 0.x release for 0.x sessions, subscriptions or native attachments.'));
+    if (capabilities.history) parts.push(uiText('支持原生分支与上下文压缩。','Native fork and compact are available.'));
+    if (capabilities.geminiPlan) parts.push(uiText('计划模式需由当前会话确认。','Plan mode requires confirmation by the session.'));
+    if (capabilities.questions && id==='claude') parts.push(uiText('模型连接可开启更多内置工具与交互问答。','Enable extra built-in tools and questions in the connection.'));
+    if (capabilities.qwenV1) {
+      parts.push(uiText(
+        '原有 0.x 会话、千问订阅和 PDF 原件请切回兼容的 0.x 版本。',
+        'Switch back to a compatible 0.x release for 0.x sessions, subscriptions or original PDFs.'));
+      if (capabilities.media) parts.push(uiText(
+        '通过 OpenAI Chat 或 OpenAI Responses 连接支持图片的模型，可在普通聊天中发送图片。',
+        'Send images in regular chats using a vision model over OpenAI Chat or OpenAI Responses.'));
+      else parts.push(uiText('请通过 OpenAI Chat 或 OpenAI Responses 连接新建文本对话。',
+        'Start a new text chat with OpenAI Chat or OpenAI Responses.'));
+    }
     return parts.join(' ').replace(/。 /g,'。');
   }
   function append(container, harness, detected, refresh) {
@@ -88,11 +98,11 @@ window.CognixHarnessUpdates = (() => {
       ? uiText('已安装','Installed')+' '+detected.version+' · '+(update.channel==='preview' ? previewLabel : uiText('稳定版','Stable'))
       : uiText('推荐版本','Recommended version')+' '+update.targetVersion+' · '+uiText(...states[update.state]));
     if (harness.id==='qwen' && detected.version?.startsWith('1.')) {
-      note.append(document.createTextNode(' · '+uiText('请使用 OpenAI Chat 或 OpenAI Responses 连接新建文本对话。','Start a new text chat with an OpenAI Chat or OpenAI Responses connection.')));
+      note.append(document.createTextNode(' · '+uiText('请选择 OpenAI Chat 或 OpenAI Responses 连接。','Choose an OpenAI Chat or OpenAI Responses connection.')));
     } else if (harness.id === 'codex' && update.targetVersion === '0.173.0' && update.state !== 'newer') {
       note.append(document.createTextNode(' · '+uiText(
-        '0.173.0 支持对话、会话恢复和操作批准。内置标签读取及扩展管理仍使用 0.117.0。',
-        'Codex 0.173.0 supports chat, session resume and approvals. In-app tab access and extension management use 0.117.0.')));
+        '0.173.0 支持对话、会话恢复和操作批准。扩展仅供查看，内置标签读取仍使用 0.117.0。',
+        'Codex 0.173.0 supports chat, resume and approvals. Extensions are read-only. In-app tab access requires 0.117.0.')));
     } else if (detected.available && !detected.versionVerified) {
       note.append(document.createTextNode(' · '+uiText(
         '尚未验证现用版本的供应商协议兼容性。','Provider protocol compatibility has not been verified on the installed version.')));
@@ -107,9 +117,15 @@ window.CognixHarnessUpdates = (() => {
       const features = [
         capabilities.approval === 'configured' ? uiText('操作批准','Approvals') :
           capabilities.approval === 'ask' ? uiText('请求批准（发送前确认支持）','Ask for approval (checked at send)') : uiText('CLI 默认权限','CLI permissions'),
-        capabilities.questions && uiText('交互问答','Questions'),
+        capabilities.questions && (harness.id==='claude'
+          ? uiText('交互问答（内置工具增强）','Questions with enhanced tools')
+          : uiText('交互问答','Questions')),
+        capabilities.extensionQuestions && uiText('扩展问答','Extension questions'),
+        capabilities.history && uiText('原生分支与压缩','Native fork and compact'),
+        capabilities.geminiPlan && uiText('计划模式（会话确认）','Plan mode after session confirmation'),
+        harness.id==='deepseek' && capabilities.known && uiText('模型窗口与输出上限','Context and output limits'),
         capabilities.reasoning && uiText('思考强度','Reasoning'),
-        capabilities.media && uiText('原始附件','Attachments'),
+        capabilities.media && (capabilities.qwenV1 ? uiText('图片','Images') : uiText('原始附件','Attachments')),
         capabilities.temporary && uiText('临时聊天','Temporary chats'),
         capabilities.goals && uiText('持续目标','Goals'),
       ].filter(Boolean);

@@ -10,6 +10,8 @@ const {pipeline} = require('node:stream/promises');
 const {startExecTurn,killTree} = require('./harness-process.cjs');
 const {launchAcpMediaTurn} = require('./acp-media-turn.cjs');
 const {providerProfile} = require('./provider-runtime.cjs');
+const {cliCapabilities,normalize} = require('../build/shared/model-capabilities.js');
+const {imageDelivery} = require('../renderer/conversation.js');
 const {providerEndpoints} = require('./providers.cjs');
 
 const {version} = require('./qwen-preview-release.json');
@@ -24,7 +26,7 @@ const protocols = new Map([
 function usePreview({paths,request,provider},managed) {
   const resuming = request.sessionId?.startsWith(prefix);
   const issue = paths.ephemeral ? '临时聊天请切回兼容的 Qwen Code 0.x 版本。'
-    : request.images?.length ? 'Qwen Code 1.0 暂不支持发送原始附件。请改用提取的文字，或切回兼容的 0.x 版本。'
+    : request.images?.length && (!managed || paths.interactiveApprovals !== true) ? 'Qwen Code 1.0 仅在本机普通聊天中支持发送原始附件。'
     : provider?.kind==='qwen-subscription' ? '使用千问订阅请切回兼容的 Qwen Code 0.x 版本。'
     : provider && !protocols.has(provider.protocol) ? 'Qwen Code 1.0 暂不支持当前连接协议。请选择 OpenAI Chat 或 OpenAI Responses 连接。'
     : '';
@@ -78,9 +80,17 @@ async function prepareQwenPreview(turn,installedVersion) {
   const interactive = managed && paths.interactiveApprovals === true;
   if (!interactive && request.approvalMode === 'qwen-full-access')
     throw new Error('请在本机普通聊天中选择此批准方式。');
+  const capabilities = cliCapabilities('qwen',installedVersion);
+  const {imageInput,pdfInput} = normalize(provider?.modelInfo);
+  if (request.images?.length) {
+    const delivery = imageDelivery('qwen',imageInput,request.images,provider?.protocol,pdfInput,capabilities);
+    if (!delivery.allowed) throw new Error(delivery.note);
+  }
   let directory;
   if (provider) {
-    directory=await prepareProvider(turn,profileId);
+    // Preserve vision when resuming an image conversation with a text follow-up.
+    const vision = managed && interactive && capabilities.media && imageInput === true;
+    directory=await prepareProvider(turn,profileId,vision);
   }
   const env = Object.fromEntries(Object.entries(paths.env).filter(([key]) =>
     /^(?:PATH|PATHEXT|SystemRoot|WINDIR|ComSpec|SystemDrive|PROCESSOR_ARCHITECTURE|LANG|LC_\w+|TZ|TEMP|TMP|TMPDIR|COGNIX_HARNESS_DIR|COGNIX_USER_HARNESS_DIR|COGNIX_HARNESS_PROFILE_DIR|COGNIX_MANAGED_ONLY)$/i.test(key)));
@@ -108,10 +118,15 @@ async function prepareQwenPreview(turn,installedVersion) {
     };
     if (!interactive) return startExecTurn({...turn,paths:{...paths,env},request:{...request,sessionId:nativeId},emit:relay},args);
     return launchAcpMediaTurn({...paths,env},{...request,sessionId:request.sessionId ? nativeId : undefined,
-      approvalMode:undefined},turn.cwd,relay,[],killTree,{
+      approvalMode:undefined},turn.cwd,relay,turn.blocks,killTree,{
       command:args[0],args,bridgeRecords:true,label:'Qwen Code',agentName:'qwen-code',desktopApprovals:mode !== 'default',
       resumeMethod:caps => caps?.sessionCapabilities?.resume ? 'session/resume' : undefined,
-      promptBlocks:text => [{type:'text',text}],
+      promptBlocks(text,attachments) {
+        return [{type:'text',text},...attachments.map(({mime,data}) => {
+          if (!mime.startsWith('image/')) throw new Error('Qwen Code 1.0 暂不支持 PDF 原件。');
+          return {type:'image',mimeType:mime,data};
+        })];
+      },
       validateSession(result) {
         if (!request.sessionId && !uuid.test(result?.sessionId)) throw new Error('Qwen Code 返回了无效的会话标识。');
         // Plan is a separate state layered on top of default in Preview.2.
@@ -127,7 +142,7 @@ async function prepareQwenPreview(turn,installedVersion) {
   return true;
 }
 
-async function prepareProvider({paths,request,provider,signal,cleanup},nativeId) {
+async function prepareProvider({paths,request,provider,signal,cleanup},nativeId,vision) {
   const {directory:profile} = providerProfile(paths,'qwen',request.model,provider);
   const directory = path.join(profile,'preview',nativeId);
   if (request.sessionId && !(await fs.stat(directory).catch(() => null))?.isDirectory())
@@ -153,7 +168,8 @@ async function prepareProvider({paths,request,provider,signal,cleanup},nativeId)
   const listening = once(server,'listening',{signal});
   server.listen(0,'127.0.0.1');
   await listening;
-  const capability = {tools:true};
+  // Preview.2 replaces ACP images with a text placeholder unless vision is explicit.
+  const capability = {tools:true,...(vision && {vision:true})};
   const effort = request.reasoningEffort;
   // Resume validates the previous effort even when the next turn uses the default.
   const levels = [...new Set([...(provider.modelInfo?.reasoningLevels || []),effort])]

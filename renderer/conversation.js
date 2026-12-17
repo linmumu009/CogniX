@@ -149,17 +149,60 @@ function inheritExchanges(chat,exchanges,newId) {
   }
 }
 
+// The branch contains only text. Resolve native identifiers from the current
+// source snapshot again in the main process immediately before the first turn.
+function codexForkSource(source,branch,ref,route) {
+  if (!source || !branch || !ref || !route || source.id === branch.id || source.id !== ref.chatId ||
+      source.headId !== ref.replyId || !route.providerId || !route.providerRevision || !route.model ||
+      [source,branch].some(c => c.harness !== 'codex' || c.sealed || !Array.isArray(c.messages) || c.sideChat || c.archived || c.contextStart ||
+        ['providerId','providerRevision','model','cwd','projectId'].some(k => (c[k] || '') !== (route[k] || '')))) return;
+  const head = source.messages.find(m=>m.id===ref.replyId);
+  if (head?.role !== 'assistant' || head.status !== 'done' || head.harness !== 'codex' ||
+      ![head.sessionId,head.nativeTurnId].every(id=>typeof id === 'string' && /^[\w-]{1,200}$/.test(id)) ||
+      head.providerRevision !== route.providerRevision ||
+      head.providerId !== route.providerId || head.model !== route.model ||
+      source.messages.some(m=>m.attachments?.length || m.files?.length || m.browserToolRegistered ||
+        m.privacyContextReset || m.status === 'pending' ||
+        m.timeline?.some(step=>step.questions?.some(q=>q.isSecret)))) return;
+  return {threadId:head.sessionId,lastTurnId:head.nativeTurnId};
+}
+
+function canCompactCodex(chat,lease,request,cwd) {
+  if (!chat || !lease || lease.queueId || !lease.codexSession || lease.codexSession !== request.sessionId ||
+      chat.harness !== 'codex' || chat.sealed || chat.sideChat ||
+      ['providerId','cwd','projectId'].some(key=>(chat[key] || '') !== (request[key] || ''))) return false;
+  const parent = chat.messages.find(m=>m.id===lease.headId);
+  const user = chat.messages.at(-2), reply = chat.messages.at(-1);
+  return parent?.role === 'assistant' && parent.harness === 'codex' &&
+    (parent.providerId || '') === (request.providerId || '') &&
+    (!request.providerId || parent.model === request.model && parent.providerRevision === request.providerRevision) &&
+    (!chat.projectId || parent.taskWorkspace === cwd) &&
+    user?.role === 'user' && user.parentId === parent.id && user.text === '/compact' && !user.attachments?.length &&
+    reply?.parentId === user.id && reply.pendingRunId === request.runId && reply.id === chat.headId;
+}
+
 function sideChatContext(chat,headId = chat.headId) {
   const path = currentWorkspacePath(chat,headId);
   const reset = path.findLastIndex(message => message.privacyContextReset);
   return recentExchanges(reset < 0 ? path : path.slice(Math.max(0,reset-1)));
 }
 
-function imageDelivery(harness, imageInput, materials = [], protocol, pdfInput) {
+function imageDelivery(harness, imageInput, materials = [], protocol, pdfInput, capabilities) {
   const name = {codex:'Codex',stepcode:'Step Code',gemini:'Gemini CLI',qwen:'Qwen Code',antigravity:'Antigravity',claude:'Claude Code'}[harness];
   if (!name) return {allowed:false,note:'当前智能体没有原图输入接口。',english:'This harness has no image input.'};
   const images = materials.filter(f => f?.kind === 'image').length;
   const pdf = materials.some(f => f?.kind === 'document');
+  if (harness === 'qwen' && capabilities?.qwenV1) {
+    if (!capabilities.media) return {allowed:false,note:'此版本的 Qwen Code 尚未验证图片发送。请提取文字或切换版本。',
+      english:'Image delivery is unverified for this Qwen Code version. Extract text or switch versions.'};
+    if (pdf) return {allowed:false,note:'Qwen Code 1.0 暂不支持 PDF 原件。请用「选择文件」添加提取的文字。',
+      english:'Qwen Code 1.0 cannot send original PDFs. Use Choose files to attach the extracted text.'};
+    if (!['openai-chat','openai-responses'].includes(protocol)) return {allowed:false,
+      note:'发送图片请选择 OpenAI Chat 或 OpenAI Responses 连接。',english:'Choose an OpenAI Chat or OpenAI Responses connection to send images.'};
+    if (imageInput !== true && imageInput !== false) return {allowed:false,
+      note:'尚未确认所选模型支持图片。请在模型设置中确认图片能力，或切换到支持图片的模型。',
+      english:'Image support is unconfirmed. Confirm it in Model settings or choose a vision model.'};
+  }
   if (harness === 'qwen' && images > 4) return {allowed:false,note:'Qwen Code 每轮最多接收 4 张图片。请分开发送。',
     english:'Qwen Code accepts up to four images per turn. Split them across messages.'};
   if (pdf && (pdfInput === false || !['gemini','qwen'].includes(harness) ||
@@ -203,5 +246,5 @@ function turnPrompt(userText, attachments, exchanges) {
 }
 
 if (typeof module !== 'undefined') module.exports = {imageDelivery, prepareConversationSave, restoreConversation, conversationPath,
-  currentWorkspacePath, messageVersions, recentExchanges, turnPrompt, sideChatContext, inheritExchanges, rememberVersion, selectVersion,
+  codexForkSource, canCompactCodex, currentWorkspacePath, messageVersions, recentExchanges, turnPrompt, sideChatContext, inheritExchanges, rememberVersion, selectVersion,
   displayChatTitle, continuationTitle, isContinuationChat};

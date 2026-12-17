@@ -97,3 +97,41 @@ test('Step treats settled failures and unexpected EOF after partial assistant te
     assert.equal(events.some(e=>e.type==='done'),false);
   }
 });
+
+test('Step 0.1.8 never presents clarify_user permission as a way to submit an answer',async t=>{
+  const events = await runFixture(t,`
+    if (req.type==='get_state') return reply(req,{model:{input:['image']},sessionId:'live'});
+    if (req.type==='prompt') {
+      reply(req);
+      send({type:'agent_start'});
+      send({type:'tool_execution_start',toolCallId:'call_1',toolName:'clarify_user',
+        args:{question:'Which format?',options:[{label:'PDF'},{label:'TXT'}]}});
+      send({type:'extension_ui_request',id:'confirm',method:'confirm',title:'Approve clarify_user [call_1]'});
+      return;
+    }
+    if (req.type!=='extension_ui_response' || req.id!=='confirm' || !req.cancelled || req.confirmed)
+      throw new Error('Invalid cancellation');
+    send({type:'tool_execution_end',toolCallId:'call_1',toolName:'clarify_user',isError:true});
+    send({type:'agent_settled'});
+  `,{},{interactiveStep:true,stepVersion:'0.1.8'});
+  assert.ok(!events.some(e=>e.type==='request'));
+  assert.ok(events.some(e=>e.type==='status' && e.text.includes('未授权')));
+  assert.ok(events.some(e=>e.type==='step' && e.status==='error' && e.detail.includes('PDF / TXT')));
+  assert.equal(events.at(-1).type,'error');
+});
+
+test('Step RPC reports the native TUI-only question as a failed tool even when isError is false',async t=>{
+  const events = await runFixture(t,`
+    if (req.type==='get_state') return reply(req,{model:{input:['image']},sessionId:'live'});
+    reply(req);
+    send({type:'agent_start'});
+    const tool={toolCallId:'ask',toolName:'clarify_user'};
+    send({...tool,type:'tool_execution_start',args:{questions:[{question:'Which format?'}]}});
+    send({...tool,type:'tool_execution_end',isError:false,result:{details:{cancelled:true,answers:[]},
+      content:[{type:'text',text:'Error: clarify_user requires an interactive UI'}]}});
+    send({type:'agent_settled'});
+  `,{},{interactiveStep:true,stepVersion:'0.2.0'});
+  assert.ok(events.some(e=>e.type==='status' && e.text.includes('内置选择题')));
+  assert.ok(events.some(e=>e.type==='step' && e.status==='error' && e.detail.includes('Which format?')));
+  assert.equal(events.at(-1).type,'error');
+});

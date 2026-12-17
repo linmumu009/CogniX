@@ -20,7 +20,8 @@ test('each stable and preview adapter has independently scoped capabilities', ()
     const {modes} = approvalFor(harness,version);
     assert.ok(modes.text.includes(mode));
     assert.equal(features.media,Boolean(modes.media));
-    assert.equal(features.questions,['codex','stepcode','zcode'].includes(harness));
+    assert.equal(features.questions,['codex','zcode'].includes(harness) || version === '1.0.0-preview.2');
+    assert.equal(features.extensionQuestions,harness==='stepcode');
     if (features.qwenV1) assert.equal(features.temporary,false);
     if (harness === 'codex') {
       const {params,confirmed}=codexPermissions({codexVersion:version},'guardian');
@@ -58,6 +59,32 @@ test('a changed binary cannot consume an approval intended for the previous vers
     adapter:{start(){throw new Error('should not start');}},emit:event=>events.push(event),
     currentHarnessVersion:async ()=>'0.177.4'}).closed;
   assert.match(events.at(-1).message,/版本已变化/);
+});
+
+test('question support, plan and permission verification do not imply one another',()=>{
+  for (const version of ['0.28.6','0.30.3','0.30.5','1.0.0-preview.2'])
+    assert.equal(cliCapabilities('qwen',version).questions,true);
+  for (const version of ['2.1.345','2.1.348'])
+    assert.equal(cliCapabilities('claude',version).questions,true);
+  assert.equal(cliCapabilities('claude','2.1.349').questions,false);
+  assert.equal(cliCapabilities('gemini','0.75.0-preview.0').questions,false);
+  assert.equal(approvalFor('gemini','0.71.1').modes.text.includes('plan'),false);
+  assert.deepEqual(approvalFor('gemini','0.75.0-preview.1').modes.text,['ask']);
+  assert.deepEqual(approvalFor('codex','0.180.0-alpha.2').modes.text,['ask']);
+});
+
+test('Claude questions return answer labels and never authorize tools',()=>{
+  const {choiceQuestions}=require('./choice-questions.cjs');
+  const q={question:'Colors?',header:'Colors',multiSelect:true,options:[{label:'Green',value:'G'},{label:'Blue'}]};
+  const form=choiceQuestions([q]);
+  assert.equal(form.respond({decision:'answer',answers:{answer_0:['Blue','Green']}}).content.answers['Colors?'],'Blue, Green');
+  assert.deepEqual(form.respond({decision:'cancel'}),{action:'cancel'});
+  for (const action of [{decision:'allow'},{decision:'answer',answers:{}},{decision:'answer',answers:{answer_0:['Blue','Blue']}}])
+    assert.throws(()=>form.respond(action));
+  const redacted=choiceQuestions([q],{contains:value=>value.includes('private-token')});
+  assert.throws(()=>redacted.respond({decision:'answer',answers:{answer_0:['private-token']}}),/密钥/);
+  assert.equal(choiceQuestions([q,q]),undefined);
+  assert.equal(choiceQuestions([q],{contains:()=>true}),undefined);
 });
 
 test('ZCode questions preserve native values, multi-select and custom answers without granting permissions', () => {

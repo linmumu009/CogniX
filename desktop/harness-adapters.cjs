@@ -5,7 +5,7 @@ const modelCaps = require('../build/shared/model-capabilities.js');
 const {approvalFor,verifiedVersions,canPromptAcp} = require('./approval-modes.cjs');
 const {effortDefaults,geminiEffortAlias} = require('./provider-runtime.cjs');
 const {checkAccountRoute,launchChatGPTTurn} = require('./chatgpt-turn.cjs');
-const {customSettings} = require('./codex-permissions.cjs');
+const {customSettings,windowsCodexDirectory} = require('./codex-permissions.cjs');
 const {codexImageModels,readCodexModelSettings} = require('./codex-models.cjs');
 const {launchGeminiTurn} = require('./gemini-acp.cjs');
 const {launchAcpMediaTurn} = require('./acp-media-turn.cjs');
@@ -42,6 +42,10 @@ const adapters = {
     interactive:paths => Boolean(paths.interactiveCodex),
     supportsApproval:paths => Boolean(paths.interactiveCodex),
     async prepare(turn,version,verified) {
+      if (process.platform === 'win32') {
+        turn.cwd = await windowsCodexDirectory(turn.cwd);
+        turn.paths.codexSandboxCwd = turn.cwd;
+      }
       const {paths,request,provider,cwd,signal} = turn;
       if (request.reasoningEffort && provider && provider.kind !== 'chatgpt' && version === '0.117.0') {
         // In this version Codex gates the Responses reasoning object on a model catalog capability.
@@ -54,6 +58,9 @@ const adapters = {
         if (inherited && modelCaps.available('codex',{reasoningLevels:[inherited]},undefined,{version}).includes(inherited))
           paths.defaultReasoningEffort = inherited;
       }
+      paths.codexHistory = modelCaps.cliCapabilities('codex',version).history && verified && !!paths.interactiveCodex && !paths.ephemeral;
+      if ((request.compact || request.forkFrom) && (!paths.codexHistory || (request.forkFrom && !paths.nativeFork)))
+        throw new Error('当前 Codex 版本或会话无法执行原生历史操作，请重新检测。');
       if (!paths.interactiveCodex) return;
       paths.interactiveCodex = verified;
       paths.codexVersion = version;
@@ -141,7 +148,9 @@ const adapters = {
     },
     start(turn) {
       const {paths,request,cwd,emit,blocks} = turn;
-      return blocks.length || interactiveAcp(turn) ? launchGeminiTurn(paths,request,cwd,emit,blocks,killTree) : startExecTurn(turn);
+      // The headless CLI can silently downgrade plan to default. Require
+      // the ACP session to advertise and accept it even on a text turn.
+      return blocks.length || request.approvalMode === 'plan' || interactiveAcp(turn) ? launchGeminiTurn(paths,request,cwd,emit,blocks,killTree) : startExecTurn(turn);
     },
   },
   qwen:{
@@ -165,7 +174,8 @@ const adapters = {
   },
   stepcode:{
     interactive:paths => Boolean(paths.interactiveStep),
-    prepare({paths,emit,provider,signal},_version,verified) {
+    prepare({paths,emit,provider,signal},version,verified) {
+      paths.stepVersion = version;
       if (!paths.interactiveStep) return;
       paths.interactiveStep = verified;
       paths.stepModelImages = modelCaps.normalize(provider?.modelInfo).imageInput !== false;

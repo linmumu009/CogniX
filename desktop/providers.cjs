@@ -113,6 +113,7 @@ function claudeSettings(input,models) {
     settings[role] = input[role];
   }
   if (input.longContext === true) settings.longContext = true;
+  if (input.nativeTools === true) settings.nativeTools = true;
   if (Object.keys(settings).length) return settings;
 }
 

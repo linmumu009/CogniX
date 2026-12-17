@@ -54,7 +54,7 @@ class ScheduleHost {
     if (!delivery || delivery.owner !== owner || request.chatId !== chatIdFor(request.runId) ||
         delivery.started || !this.allowed() ||
         routeFields.some(key => (request[key] || '') !== (delivery.task[key] || '')) ||
-        request.prompt !== delivery.task.prompt || request.sessionId || request.browserTool || request.images?.length ||
+        request.prompt !== delivery.task.prompt || request.sessionId || request.compact || request.forkFrom || request.browserTool || request.images?.length ||
         request.approvalMode !== undefined ||
         (request.researchMode && request.researchMode !== 'disabled'))
       throw new Error('计划任务的派发或执行目标已失效。');

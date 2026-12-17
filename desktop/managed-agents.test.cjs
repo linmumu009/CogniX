@@ -118,8 +118,9 @@ test('approval compatibility does not grant untested CLI capabilities',()=>{
   const {cliCapabilities}=require('../build/shared/model-capabilities.js');
   for (const [id,version,expected] of [
     ['qwen','0.30.3',['ask','default','auto-edit','auto','plan']],
-    ['gemini','0.74.0',['ask','default','auto_edit']],
-    ['gemini','0.75.0-preview.0',['ask','default','auto_edit']],
+    ['qwen','0.30.5',['ask','default','auto-edit','auto','plan']],
+    ['gemini','0.74.0',['ask','default','auto_edit','plan']],
+    ['gemini','0.75.0-preview.0',['ask','default','auto_edit','plan']],
     ['claude','2.1.348',['ask','auto-edit','plan']],
     ['antigravity','1.5.31',['ask','auto-edit','auto','plan']],
   ]) {
@@ -142,6 +143,35 @@ test('Claude integrity failures cannot trigger another download and network erro
   request.mock.mockImplementation(async()=>{throw new TypeError('fetch failed',{cause:{code:'ENOTFOUND'}});});
   await assert.rejects(officialRelease('claude',{}),/registry.npmjs.org.*ENOTFOUND.*代理/);
   assert.equal(request.mock.callCount(),3);
+});
+
+test('DeepSeek uses the selected model budgets without changing the provider or session scope',async t=>{
+  const providerDirectory=await fs.mkdtemp(path.join(os.tmpdir(),'cognix-dsh-'));
+  t.after(()=>fs.rm(providerDirectory,{recursive:true,force:true,maxRetries:3}));
+  const paths={providerDirectory,env:{}};
+  for (const protocol of ['openai-chat','openai-responses','anthropic-messages','gemini']) {
+    const custom=protocol!=='anthropic-messages';
+    const baseUrl='https://gateway.example/'+(protocol==='gemini'?'v1beta':'v1');
+    let directory;
+    async function entry(modelInfo) {
+      const env=providerEnvironment(paths,'deepseek','sample',{id:'ds',protocol,baseUrl,modelInfo});
+      directory ||= env.COGNIX_PROVIDER_PROFILE;
+      assert.equal(env.COGNIX_PROVIDER_PROFILE,directory);
+      const overlay=await fs.readFile(path.join(directory,'cognix.yml'),'utf8');
+      const settings=JSON.parse(overlay.match(/(?:llm-pi-ai|llm-deepseek)\n  config: (.*)/)[1]);
+      return (custom ? settings.providers.cognix : settings).models[0];
+    }
+    assert.deepEqual(await entry({contextWindow:32768,maxOutputTokens:4096,maxInputTokens:16384}),
+      {id:'sample',contextWindow:32768,maxTokens:4096});
+    assert.deepEqual(await entry({contextWindow:32768,maxOutputTokens:99999}),
+      {id:'sample',contextWindow:32768,maxTokens:32768});
+    assert.deepEqual(await entry({contextWindow:131072}),
+      {id:'sample',contextWindow:131072,...(!custom && {maxTokens:65536})});
+    assert.deepEqual(await entry({contextWindow:1048576}),{id:'sample',contextWindow:1048576});
+    assert.deepEqual(await entry({maxOutputTokens:2048}),{id:'sample',maxTokens:2048});
+    assert.deepEqual(await entry({maxInputTokens:32768,contextWindow:-1,maxOutputTokens:NaN}),{id:'sample'});
+    assert.deepEqual(await entry(),{id:'sample'});
+  }
 });
 
 test('managed profiles, approval modes and inputs are scoped to the chosen CLI',async t=>{

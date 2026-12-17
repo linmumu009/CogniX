@@ -910,7 +910,7 @@ const CognixTasks = (() => {
           }
         }
         field.setAttribute('aria-label',q.question || q.header);
-        field.required=!item.extensionMethod || item.extensionMethod === 'select';
+        field.required=!q.optional && (!item.extensionMethod || item.extensionMethod === 'select');
         inputs.set(q.id,field);label.append(field);pages.push(label);controls.append(label);
       }
       if (pages.length) {
@@ -937,6 +937,8 @@ const CognixTasks = (() => {
         }
       }
     }
+    if (item.kind === 'question' && item.decisions?.includes('deny'))
+      actions.prepend(actionButton(uiText('拒绝','Decline'),'deny'));
     if (item.kind === 'question' && item.decisions?.includes('cancel'))
       actions.prepend(actionButton(CognixApproval.decisionLabel(item,'cancel'),'cancel'));
     if (actions.childElementCount) controls.append(actions);

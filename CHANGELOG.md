@@ -1,5 +1,13 @@
 # 更新记录
 
+## 探索分支 · 2026-12-17 · 未发布
+
+- [八个智能体原生能力对照](docs/native-capabilities.md)记录已验证版本、操作入口和限制。未修改正式发行号和下载链接。
+- Codex 修正 Windows 同一工作目录短路径引发的沙箱失败。支持的版本可选原生分支，使用 `/compact` 压缩当前上下文，并显示压缩进度。
+- DeepSeek Harness 四种协议传入模型窗口和输出预算。Claude Code 连接新增可选内置工具增强，默认保持精简模式。
+- 为 Qwen Code 两代问答、Claude Code 问答及 ACP 表单区分答题与批准，保留 ZCode 原生值。Step Code 标明终端专用问题不可执行。Gemini CLI 增加按会话确认的计划模式，ACP 计划可更新运行记录。
+- Qwen Code 1.0.0-preview.2 支持在兼容的普通聊天中发送图片。智能体管理按版本说明能力，四类 CLI 的新版 0.x 可只读查看本地扩展声明。
+
 ## 0.43.0 · 2026-12-16
 
 - 中英文 README 在四个下载链接上标明版本，并增加最新版入口。`v0.43.0` 标签中的 README 仍指向上一版，请从 [0.43.0 发行页](https://github.com/linmumu009/CogniX/releases/tag/v0.43.0) 下载安装包。新增测试核对下载链接、平台和版本。

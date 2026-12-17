@@ -293,7 +293,7 @@ window.CognixApproval = (() => {
     if (!installed) return 'unknown';
     if (!installed.available) return 'missing';
     if (temporary) return harness === 'codex' ? 'readonly' : 'isolated';
-    if (harness === 'qwen' && !media && installed.approval?.modes.text?.includes('qwen-full-access')) return 'ask';
+    if (harness === 'qwen' && installed.approval?.modes[media ? 'media' : 'text']?.includes('qwen-full-access')) return 'ask';
     if (harness === 'gemini' || harness === 'qwen') return media ? 'media' : 'cli';
     if (!installed.approval?.modes[media ? 'media' : 'text']?.length) return 'fallback';
     if (['codex','antigravity','zcode','claude','deepseek'].includes(harness)) return 'ask';
@@ -405,7 +405,8 @@ window.CognixApproval = (() => {
     const subscription = chat.providerId === 'qwen:subscription';
     const preview = chat.harness === 'qwen' && version?.startsWith('1.');
     const connection = chat.providerId && typeof chatConnection === 'function' && chatConnection(chat.providerId);
-    const unsupported = preview && (media || subscription || connection && !CognixModelCapabilities.supportsProtocol(chat.harness,connection.protocol,version));
+    const unsupported = preview && (subscription || (media && (!modes.length || !connection ||
+      materials.some(file => file.kind === 'document'))) || connection && !CognixModelCapabilities.supportsProtocol(chat.harness,connection.protocol,version));
     return {media,key,version,unsupported,modes:unsupported ? [] : subscription ? modes.filter(value => value !== 'ask') : modes};
   }
 

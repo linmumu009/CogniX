@@ -83,6 +83,21 @@ const piProtocols = {
   'anthropic-messages':'anthropic-messages', gemini:'google-generative-ai',
 };
 
+// dsh consumes these as model-catalog attributes on both ACP provider paths.
+// Never use maxInputTokens as a total window, or change the session's provider ID.
+function deepseekModel(model,info,custom) {
+  const {contextWindow,maxOutputTokens} = modelCaps.normalize(info);
+  let maxTokens = maxOutputTokens;
+  if (contextWindow) {
+    if (maxTokens) maxTokens = Math.min(maxTokens,contextWindow);
+    // llm-pi-ai already budgets for the prompt. llm-deepseek 0.3.0-rc.2
+    // requests 256k even with a 32k window. When its default would occupy
+    // most of the window, leave half for inputs unless a limit is declared.
+    else if (!custom && contextWindow < 2 * 256_000) maxTokens = Math.max(1,Math.floor(contextWindow / 2));
+  }
+  return {id:model,...(contextWindow && {contextWindow}),...(maxTokens && {maxTokens})};
+}
+
 // Only the main process resolves the provider credential. Settings files name
 // the subprocess environment slot; the credential is never a CLI argument.
 function providerEnvironment(paths, harness, model, provider, effort, approvalMode) {
@@ -112,6 +127,7 @@ function providerEnvironment(paths, harness, model, provider, effort, approvalMo
       // Preserve the original Messages provider ID for existing ACP sessions.
       // Other wire formats use dsh's custom provider with its own key slot.
       const custom = provider.protocol !== 'anthropic-messages';
+      const models = [deepseekModel(model,provider.modelInfo,custom)];
       if (custom) {
         env.COGNIX_PROVIDER_DSH_CUSTOM = '1';
         env.COGNIX_PROVIDER_BASE_URL = baseUrl;
@@ -130,9 +146,9 @@ function providerEnvironment(paths, harness, model, provider, effort, approvalMo
           '- id: llm-pi-ai',
           '  config: '+JSON.stringify({providers:{cognix:{
             apiKeyEnv:'DSH_COGNIX_API_KEY',api:piProtocols[provider.protocol],baseURL:baseUrl,
-            models:[{id:model}],retryPolicy:{mode:'normal',maxRetries:0},
+            models,retryPolicy:{mode:'normal',maxRetries:0},
           }}}),
-        ] : ['  config: '+JSON.stringify({models:[{id:model}]})]),
+        ] : ['  config: '+JSON.stringify({models})]),
         '- id: acp',
         '  config: '+JSON.stringify({provider:custom?'cognix':'deepseek-official',model}),
         '- id: session-title-llm',

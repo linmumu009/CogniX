@@ -40,6 +40,7 @@ window.CognixExtensions = (() => {
   const scopeLabel = row => t(...(scopes[row.scope] || scopes.effective));
 
   function usage(row,data,inChat) {
+    if (data.readOnly) return t('只读，无法插入对话','Read-only, unavailable for chat');
     if (!inChat) return t('当前聊天使用其他智能体','This chat uses another agent');
     if (row.ambiguous) return t('同名技能，需在官方 CLI 核对','Duplicate skill name. Check the official CLI');
     if (canInsert(row) && data.available && data.manageable !== false) {
@@ -54,6 +55,9 @@ window.CognixExtensions = (() => {
 
   function catalogLabel(value) {
     if (!value || window.CognixI18n.language !== 'en') return value;
+    if (value === '仅显示本地声明，未启动扩展或检查连接。此版本尚不支持在 CogniX 中更改或调用扩展。')
+      return 'Showing local declarations only. Extensions have not been started or probed. CogniX cannot edit or invoke extensions with this version yet.';
+    if (value === '已发现本地声明，实际状态由 CLI 确认') return 'Local declaration found. Runtime status is determined by the CLI.';
     return value.split(' · ').map(part => t(part)
       .replace(/^此插件还需要连接账号$/,'This plugin still requires an account connection')
       .replace(/^上次连接发现 (\d+) 个工具$/,'Tools discovered on last connection: $1')
@@ -204,7 +208,7 @@ window.CognixExtensions = (() => {
     const selection = m.selection;
     const rows = presets ? data.filter(row => row.harness === m.picker.value).map(localPreset) : data.items;
     for (const id of selection.connections.keys()) {
-      if (!rows.some(row => row.id === id && !row.actions?.includes('install') && row.status !== '可发现，未安装'))
+      if (data.readOnly || !rows.some(row => row.id === id && !row.actions?.includes('install') && row.status !== '可发现，未安装'))
         selection.connections.delete(id);
     }
     feedback(m,'');
@@ -226,9 +230,10 @@ window.CognixExtensions = (() => {
         const noticesPanel = element('details','extension-notices');
         const usable = data.available && data.manageable !== false;
         noticesPanel.open = !usable;
-        noticesPanel.append(element('summary','',usable ? t('目录提示','Catalog notices') : t('当前 CLI 不可管理','CLI unavailable for management')),
+        noticesPanel.append(element('summary','',data.readOnly ? t('本地扩展 · 只读','Local extensions · Read-only') :
+          usable ? t('目录提示','Catalog notices') : t('当前 CLI 不可管理','CLI unavailable for management')),
           ...notices.map(message => note(catalogLabel(message))));
-        if (!usable) noticesPanel.append(actions(action(t('打开智能体管理','Open agent management'),showManager)));
+        if (!usable && !data.readOnly) noticesPanel.append(actions(action(t('打开智能体管理','Open agent management'),showManager)));
         m.view.append(noticesPanel);
       }
     }
@@ -240,7 +245,7 @@ window.CognixExtensions = (() => {
     query.placeholder = query.ariaLabel = presets ? t('搜索预设','Search presets') : t('搜索扩展','Search extensions');
     const search = element('div','extension-search');search.append(CognixIcon('search'),query);tools.append(search);
     if (presets) tools.append(action(t('新建预设','New preset'),() => presetForm(m)));
-    else if (data.available) {
+    else if (data.available && data.manageable !== false) {
       if (data.addKinds.includes('agent')) tools.append(action(t('新建工作区助手','New workspace assistant'),() => assistantForm(m)));
       if (data.addKinds.some(kind => kind !== 'agent')) tools.append(action(t('添加扩展','Add extension'),() => addForm(m)));
     }
@@ -352,7 +357,7 @@ window.CognixExtensions = (() => {
     return row.enabled !== false && !row.ambiguous && row.insertText && !row.actions?.includes('acknowledge');
   }
   function itemDetail(m,detail,row) {
-    const controls = actions(), operations = row.actions || [];
+    const controls = actions(), operations = m.data.manageable === false ? [] : row.actions || [];
     const operationBox = element('div','extension-operation');
     operationBox.append(controls,m.status);
     detail.append(operationBox);

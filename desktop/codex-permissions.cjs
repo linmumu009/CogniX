@@ -31,6 +31,29 @@ async function codexConfigFile(filename) {
   return filename;
 }
 
+// Codex compares its legacy and native Windows sandbox roots by spelling.
+// An 8.3 alias such as PROGRA~1 can therefore fail before any approval event.
+// Bind only the per-turn paths to their real directories. Never add aliases as
+// extra grants or persist a replacement path in the user's workspace/config.
+async function windowsCodexDirectory(input, label = '工作目录') {
+  try {
+    const original = await fs.stat(input,{bigint:true});
+    if (!original.isDirectory()) throw new Error();
+    const real = await fs.realpath(input);
+    if (real !== input) {
+      const target = await fs.stat(real,{bigint:true});
+      if (original.dev !== target.dev || original.ino !== target.ino) throw new Error();
+      // Only expand aliases and casing, never follow a redirected workspace.
+      for (let current = path.resolve(input); path.dirname(current) !== current; current = path.dirname(current)) {
+        if ((await fs.lstat(current)).isSymbolicLink()) throw new Error();
+      }
+    }
+    return real;
+  } catch {
+    throw new Error('无法确认 Codex '+label+'的真实路径。请检查目录是否存在或被重定向。消息尚未发出。');
+  }
+}
+
 async function customSettings(filename) {
   const filespec = await codexConfigFile(filename);
   let settings;
@@ -47,7 +70,13 @@ async function customSettings(filename) {
           typeof workspace[key] !== 'boolean'))) {
     throw new Error('CogniX 的 Codex 权限配置包含不支持的设置。请检查沙箱、批准策略和工作区权限。');
   }
-  return {sandbox,approvalPolicy,reviewer,workspace:{...workspaceDefaults,...workspace}};
+  const resolved = {...workspaceDefaults,...workspace};
+  if (process.platform === 'win32' && sandbox === 'workspace-write') {
+    const roots = new Set();
+    for (const root of resolved.writable_roots) roots.add(await windowsCodexDirectory(root,'自定义可写目录'));
+    resolved.writable_roots = [...roots];
+  }
+  return {sandbox,approvalPolicy,reviewer,workspace:resolved};
 }
 
 function permissionPreset(mode) {
@@ -69,8 +98,21 @@ function codexPermissions(paths,mode) {
   return {params:{approvalPolicy,approvalsReviewer,config,...(sandbox && {sandbox})},confirmed(result) {
     if (result?.approvalPolicy !== approvalPolicy || result?.approvalsReviewer !== approvalsReviewer ||
         (sandbox && result?.sandbox?.type !== sandboxTypes[sandbox])) return false;
-    return sandbox !== 'workspace-write' || result.sandbox.networkAccess === workspace.network_access;
+    if (sandbox !== 'workspace-write') return true;
+    if (result.sandbox.networkAccess !== workspace.network_access) return false;
+    // Older versions do not report runtimeWorkspaceRoots. Where present,
+    // check the actual grants before allowing turn/start on a resumed thread.
+    if (paths.codexSandboxCwd) {
+      if (result.cwd !== paths.codexSandboxCwd) return false;
+      if (result.runtimeWorkspaceRoots !== undefined) {
+        const expected = new Set([paths.codexSandboxCwd,...workspace.writable_roots]);
+        const roots = result.runtimeWorkspaceRoots;
+        if (!Array.isArray(roots) || roots.some(root=>!expected.has(root)) || new Set(roots).size !== expected.size)
+          return false;
+      }
+    }
+    return true;
   }};
 }
 
-module.exports = {codexConfigFile,customSettings,codexPermissions};
+module.exports = {codexConfigFile,customSettings,codexPermissions,windowsCodexDirectory};

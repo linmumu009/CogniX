@@ -23,6 +23,8 @@ const state = { chats:[], selected:null, historySort:'recent', modelDefaults:{},
 const pendingFiles = new Map();
 let availability = new Map(), detectionError = '';
 const runningTurns = new Map();
+// Explicit and local to this window. Reloading always restores text-only transfer.
+const pendingForks = new Map();
 const reservations = new Set();
 const stoppingRuns = new Set();
 let saveTimer, saveChain = Promise.resolve(), noticeTimer, noticeOwner, ready = false;
@@ -727,7 +729,16 @@ function render({followThread = false} = {}) {
   $('welcome').hidden = $('homeDetails').hidden = !empty;
   $('threadPane').hidden = empty;
   const pendingContext = !c.contextStart && c.messages.length > 0 && c.messages.every(m => m.inherited);
-  $('branchContext').hidden = !pendingContext;
+  const fork = pendingContext && availableFork(c);
+  if (!fork) pendingForks.delete(c.id);
+  $('nativeBranchToggle').hidden = !fork;
+  if (fork) {
+    $('nativeBranchToggle').setAttribute('aria-pressed',String(fork.enabled));
+    $('nativeBranchToggle').textContent = fork.enabled ?
+      uiText('将复制 Codex 原生历史（含工具记录） · 改用文字节选','Copying Codex history including tools · Use text excerpts') :
+      uiText('改用 Codex 原生历史（含工具记录）','Use native Codex history including tools');
+  }
+  $('branchContext').hidden = !pendingContext || Boolean(fork?.enabled);
   if (pendingContext) $('branchContext').textContent = '查看将发给 '+p.name+' 的对话节选';
   window.CognixChatActions.renderSideChat(c);
   renderMessages(reading,followThread);renderFiles();syncSend();
@@ -951,12 +962,25 @@ function branchExchanges(chat, headId) {
     ({...pair,harness:pair.harness || chat.harness}));
 }
 
+function availableFork(chat) {
+  const entry = pendingForks.get(chat.id);
+  if (!entry || activeIn(entry.ref.chatId) || !chat.messages.every(m=>m.inherited) ||
+      !CognixModelCapabilities.cliCapabilities('codex',availability.get('codex')?.version).history) return;
+  const source = state.chats.find(c=>c.id===entry.ref.chatId);
+  const route = {...chat,providerRevision:chatConnection(chat.providerId)?.revision};
+  if (codexForkSource(source,chat,entry.ref,route)) return entry;
+}
+
 function branchFromReply(chat, headId) {
   const next = createChat(chat);
   next.title = continuationTitle(chat,uiText('新分支 · ','New branch · '),uiText('新对话','New chat'));
   if (chat.scene) next.scene = chat.scene;
   if (chat.sideChat) next.sideChat = {...chat.sideChat};
   inheritExchanges(next,branchExchanges(chat,headId),uid);
+  if (chat.harness === 'codex' && chat.headId === headId && chat.providerId) {
+    pendingForks.set(next.id,{ref:{chatId:chat.id,replyId:headId},enabled:false});
+    if (!availableFork(next)) pendingForks.delete(next.id);
+  }
   state.chats.unshift(next);
   window.CognixNavigation.openConversation(next.id,{newTab:true});
   void save(true);
@@ -1454,7 +1478,7 @@ async function startTurn(c,{text,attachments,previousId,retryQuestion,replay = f
       'This Qwen version cannot resume this conversation. Restore its original version in Agent Manager or start a new chat.'));
     return;
   }
-  if (c.harness === 'qwen' && sessionId?.startsWith('qwen-preview-') && images.length) {
+  if (c.harness === 'qwen' && installed?.previewVersion && sessionId?.startsWith('qwen-preview-') && images.length) {
     onError(uiText('此 Qwen Code 预览会话可继续发送文字。请在新对话中发送图片或原始 PDF。',
       'This Qwen Code preview session supports text. Send images or original PDFs in a new chat.'));
     return;
@@ -1472,7 +1496,18 @@ async function startTurn(c,{text,attachments,previousId,retryQuestion,replay = f
       onError('此版本没有可续接的原生会话。请回到可续接版本，或在新对话设置目标。');return;
     }
   }
-  const history = sessionId || startsWithoutMemory ? [] : recentExchanges(before);
+  const compact = c.harness === 'codex' && userText === '/compact';
+  if (compact && (!directSend || c.sideChat || !sessionId || attachments.length || research.browserTool ||
+      !CognixModelCapabilities.cliCapabilities('codex',installed?.version).history)) {
+    onError(uiText('请在支持压缩的 Codex 对话中单独发送 /compact，保持原连接并移除附件及网页授权。',
+      'Send /compact alone in a supported Codex session, with the original connection and no attachments or tab access.'));return;
+  }
+  const forkFrom = pendingForks.get(c.id)?.enabled && pendingForks.get(c.id).ref;
+  if (forkFrom && (!directSend || !availableFork(c) || attachments.length || research.browserTool || sessionId)) {
+    onError(uiText('原生分支条件已变化，请重新选择历史方式，或先移除附件与网页授权。',
+      'Recheck the fork source or remove attachments and tab access before forking.'));return;
+  }
+  const history = sessionId || startsWithoutMemory || forkFrom ? [] : recentExchanges(before);
   const assistant = queueId || scheduledRunId ? null :
     window.CognixExtensions.activeAssistant(c,text,replay ? previousAssistant || null : c.draftAssistant);
   const instruction = assistant ? userText.slice(assistant.text.length).trimStart() : userText;
@@ -1482,7 +1517,7 @@ async function startTurn(c,{text,attachments,previousId,retryQuestion,replay = f
   // Gemini's native @assistant selector must precede history, project context
   // and any research instructions. Keep the reviewed user text in chat history.
   const body = window.CognixResearch.brief(research.mode,turnPrompt(instruction,attachments,history));
-  const prompt = assistant ? assistant.text+' '+body : body;
+  const prompt = compact ? '/compact' : assistant ? assistant.text+' '+body : body;
   if (new TextEncoder().encode(prompt).byteLength > 4*1024*1024) {
     onError('消息和附件合计超过了 4 MB。');
     return;
@@ -1500,7 +1535,7 @@ async function startTurn(c,{text,attachments,previousId,retryQuestion,replay = f
     taskWorkspace:c.cwd || projectFor(c)?.directory || (c.projectId ? '本机项目工作目录' : c.sideChat ? '本机旁聊工作目录' : '本机默认工作目录'),
     ...(connection ? {providerId:connection.id,providerName:connection.name,providerRevision:connection.revision,model:c.model} : {}),
     note:attachments.length ? '正在将 '+attachments.length+' 份材料交给 '+provider(c.harness).name+'…' : '',
-    contextNote:history.length ? '已附上最近 '+history.length+' 轮对话文字节选':''};
+    contextNote:forkFrom ? uiText('请求复制 Codex 原生历史','Requested native Codex history') : history.length ? '已附上最近 '+history.length+' 轮对话文字节选':''};
   const id=scheduledRunId || uid();
   const expectedHead = c.headId;
   const route = () => [c.harness,c.model,c.providerId,c.providerRevision,c.reasoningEffort,c.projectId,c.cwd];
@@ -1537,7 +1572,8 @@ async function startTurn(c,{text,attachments,previousId,retryQuestion,replay = f
   reply.runApprovalMode = approvalMode || 'channel';
   if (c === selected()) $('announcer').textContent = '';
   if (directSend) CognixApproval.consumeComposer(c,attachments);
-  runningTurns.set(id,{id,chatId:c.id,reply,sessionId});
+  pendingForks.delete(c.id);
+  runningTurns.set(id,{id,chatId:c.id,reply,sessionId,compact});
   if (c.archived) {
     window.CognixHistory.setArchived(c,false);
     window.CognixHistory.reveal(c);
@@ -1569,6 +1605,8 @@ async function startTurn(c,{text,attachments,previousId,retryQuestion,replay = f
     if (restoreInput) $('prompt').focus({preventScroll:true});
   } else {renderSidebar();CognixTasks.sync();}
   const request = {runId:id,chatId:c.id,harness:c.harness,prompt};
+  if (compact) request.compact = true;
+  if (forkFrom) request.forkFrom = forkFrom;
   if (approvalMode) request.approvalMode = approvalMode;
   if (approvalMode && approvalVersion) request.approvalVersion = approvalVersion;
   if (c.harness === 'codex') {
@@ -1685,6 +1723,11 @@ function wire() {
     if (event.target !== $('modal') || !modalDismiss) return;
     event.preventDefault();modalDismiss();
   });
+  $('nativeBranchToggle').onclick=() => {
+    const chat = selected(), entry = availableFork(chat);
+    if (entry && !reservations.has(chat.id)) entry.enabled = !entry.enabled;
+    render();
+  };
   $('branchContext').onclick=() => {
     const chat = selected();
     const exchanges = recentExchanges(conversationPath(chat));

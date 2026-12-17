@@ -9,6 +9,34 @@ const {locations} = require('./cli-extensions-catalog.cjs');
 const {subscriptionId} = require('./qwen-subscription-profile.cjs');
 
 const actions = new Set(['add','edit','acknowledge','install','update','enable','disable','remove','reconnect','authorize','cancelAuth','logout']);
+const extensionAdapters = new Set(['codex','gemini','qwen','stepcode']);
+
+// These 0.x families share recognizable local declaration formats. Inspect
+// the files, without using chat/approval compatibility to grant write access.
+// In particular, native Qwen 1.x uses a different profile from Qwen 0.x.
+function supportsDeclarations(harness,version) {
+  return extensionAdapters.has(harness) && /^0\.\d+\.\d+(?:[-+][\w.+-]+)?$/.test(version);
+}
+
+async function readOnlyCatalog(base,env) {
+  const {harness,workspace} = base;
+  const rows = await require('./cli-extensions.cjs').localDeclarations(harness,env,workspace);
+  const notices = ['仅显示本地声明，未启动扩展或检查连接。此版本尚不支持在 CogniX 中更改或调用扩展。'];
+  if (harness === 'gemini' || harness === 'qwen') {
+    const assistants = await nativeAssistants(harness,env,workspace);
+    rows.push(...assistants.items);
+    notices.push(...assistants.notices);
+  }
+  // Whitelist metadata, dropping write actions, invocation text, full
+  // assistant prompts and revisions even for formats we normally manage.
+  const items = [...new Map(rows.map(item=>[item.id,item])).values()].map(
+    ({id,kind,name,source,scope,description,registration,permissions})=>({
+      id,kind,name,source,scope,description,registration,permissions,discovery:'local',
+      enabled:null,status:'已发现本地声明，实际状态由 CLI 确认',actions:[],
+    }));
+  return {...base,readOnly:true,items,addKinds:[],notices};
+}
+
 function workspaceKey(harness,cwd) {
   const directory = path.resolve(cwd);
   return JSON.stringify([harness,process.platform === 'win32' ? directory.toLowerCase() : directory]);
@@ -72,13 +100,15 @@ class ExtensionCenter {
     const scopeKey = createHash('sha256').update(JSON.stringify([profile,cwd,directory])).digest('hex');
     const info = (await this.installed()).find(item => item.id === harness);
     const base = {scope,scopeKey,harness,workspace:cwd,available:!!info?.available,
-      manageable:!!info?.available && !!info.versionVerified,version:info?.version || ''};
+      manageable:!!info?.available && !!info.versionVerified && extensionAdapters.has(harness),version:info?.version || ''};
     const supportsAssistants = harness === 'gemini' || harness === 'qwen';
     const assistantChange = supportsAssistants && op.kind === 'agent';
     if ((op.type === 'edit' || op.type === 'acknowledge' || op.kind === 'agent') && !assistantChange) throw new Error('此操作仅适用于支持的工作区助手。');
     const writing = op.type !== 'list';
-    if (!info?.available || !info.versionVerified) {
+    if (!base.manageable) {
       if (writing) throw new Error('此 CLI 版本尚无可用的扩展适配。');
+      if (base.available && supportsDeclarations(harness,base.version))
+        return readOnlyCatalog(base,managementPaths(paths,home).env);
       return {...base,items:[],addKinds:[],notices:[info?.available ? '当前 CLI 版本尚未验证扩展管理。' : '请在智能体管理中安装此 CLI，然后刷新。']};
     }
     if (writing && op.scopeKey !== scopeKey) throw new Error('扩展配置范围已变化，请刷新后重试。');

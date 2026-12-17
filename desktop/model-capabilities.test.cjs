@@ -80,7 +80,11 @@ test('provider model metadata keeps input and context separate and filters unsup
   const info=caps.normalize({inputTokenLimit:4000,context_window:5000,supported_reasoning_levels:[{effort:'medium'},'low','unrecognized','max']});
   assert.deepEqual(info,{maxInputTokens:4000,contextWindow:5000,reasoningLevels:['low','medium','max']});
   assert.deepEqual(caps.available('codex',info),['low','medium']);
-  assert.deepEqual(caps.normalize({context_length:Infinity,inputTokenLimit:-1}),{});
+  assert.deepEqual(caps.normalize({context_length:Infinity,inputTokenLimit:-1,maxOutputTokens:0}),{});
+  for (const item of [{maxOutputTokens:700},{outputTokenLimit:700},{max_output_tokens:700},
+    {max_completion_tokens:700},{top_provider:{max_completion_tokens:700}}])
+    assert.deepEqual(caps.normalize(item),{maxOutputTokens:700});
+  assert.deepEqual(caps.normalize({max_output_tokens:3.5,inputTokenLimit:4000}),{maxInputTokens:4000});
   assert.deepEqual(caps.normalize({architecture:{input_modalities:['text']}}),{imageInput:false,pdfInput:false});
   assert.deepEqual(caps.normalize({inputModalities:['text','image']}),{imageInput:true});
   assert.deepEqual(caps.normalize({inputModalities:['PDF'],imageInput:true}),{imageInput:true,pdfInput:true});

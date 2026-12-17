@@ -2,6 +2,7 @@
 
 const {spawn}=require('node:child_process');
 const {randomUUID}=require('node:crypto');
+const {choiceQuestions}=require('./choice-questions.cjs');
 const {readProtocolLines}=require('./protocol-lines.cjs');
 
 // Keep stdin open until the final result: Claude routes tool decisions back to
@@ -12,6 +13,9 @@ function launchClaudeTurn({paths,request,cwd,emit,blocks,provider},killTree) {
     if (/^COGNIX_MODEL_(MODE|SESSION|NAME)$/i.test(key) ||
         !provider && /^COGNIX_(PROVIDER_|MODEL_)/i.test(key)) delete env[key];
   }
+  // Derive the opt-in only from this saved connection, never the parent environment.
+  for (const key of Object.keys(env)) if (key.toUpperCase()==='COGNIX_PROVIDER_CLAUDE_NATIVE_TOOLS') delete env[key];
+  if (provider?.claude?.nativeTools === true) env.COGNIX_PROVIDER_CLAUDE_NATIVE_TOOLS='1';
   env.COGNIX_MODEL_MODE=request.approvalMode || 'ask';
   // Keep [1m] on the Claude CLI argument only. Catalog IDs and other agents
   // must continue to use the provider's literal model name.
@@ -51,16 +55,28 @@ function launchClaudeTurn({paths,request,cwd,emit,blocks,provider},killTree) {
       return;
     }
     if (!sessionId || !paths.interactiveApprovals || !op.input || typeof op.input!=='object' ||
-        op.tool_name==='AskUserQuestion') {
+        pending.size>=24 || [...pending.values()].some(item=>item.id===id)) {
       respond(id,{behavior:'deny',message:'Interactive approval unavailable for this request.'});
       emit({type:'status',text:'当前操作无法通过此通道交互，已拒绝 Claude Code 请求。'});
       return;
     }
     const requestId=randomUUID();
+    if (op.tool_name==='AskUserQuestion') {
+      const question=!paths.ephemeral && choiceQuestions(op.input.questions,paths.privacy);
+      if (!question) {
+        respond(id,{behavior:'deny',message:'Question unavailable. Ask in plain text instead.'});
+        emit({type:'status',text:'无法完整显示 Claude Code 的问题，请改用文字提问。'});
+        return;
+      }
+      pending.set(requestId,{id,input:op.input,question});
+      emit({type:'request',requestId,kind:'question',title:'Claude Code 需要你补充信息',
+        questions:question.preview,decisions:['answer','cancel']});
+      return;
+    }
     const command=typeof op.input.command==='string' ? op.input.command : '';
     const detail=command || JSON.stringify(op.input,null,2);
     // Never authorize a partial command or hide the tail of a file change.
-    if (detail.length>4000 || pending.size>=24 || [...pending.values()].some(item=>item.id===id)) {
+    if (detail.length>4000) {
       respond(id,{behavior:'deny',message:'Cannot present this request in full.'});
       emit({type:'status',text:'无法完整显示或核对 Claude Code 的操作，已拒绝该请求。'});
       return;
@@ -125,10 +141,13 @@ function launchClaudeTurn({paths,request,cwd,emit,blocks,provider},killTree) {
   });
   return {closed,control(action) {
     const item=pending.get(action.requestId);
-    if (terminal || action.type!=='respond' || !item || !['allow','deny','cancel'].includes(action.decision))
+    if (terminal || action.type!=='respond' || !item ||
+        !(item.question ? ['answer','cancel'] : ['allow','deny','cancel']).includes(action.decision))
       throw new Error('此审批已结束或不支持所选操作。');
+    const result=item.question?.respond(action);
     pending.delete(action.requestId);
-    respond(item.id,action.decision==='allow'?{behavior:'allow',updatedInput:item.input}:
+    const updatedInput=result?.action==='accept' ? {questions:item.input.questions,answers:result.content.answers} : item.input;
+    respond(item.id,action.decision==='allow'||action.decision==='answer'?{behavior:'allow',updatedInput}:
       {behavior:'deny',message:'User denied this action.',interrupt:action.decision==='cancel'});
     emit({type:'requestResolved',requestId:action.requestId,outcome:action.decision});
     if (action.decision==='cancel') finish({type:'cancelled'});

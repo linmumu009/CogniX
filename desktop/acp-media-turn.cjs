@@ -4,6 +4,7 @@ const {spawn} = require('node:child_process');
 const {randomUUID} = require('node:crypto');
 const {readProtocolLines,unknownProtocolMessages} = require('./protocol-lines.cjs');
 const {version} = require('../package.json');
+const {acpForm,qwenQuestions} = require('./acp-questions.cjs');
 const {acpUsage,contextUpdate} = require('../native/turn-usage.cjs');
 const sessionUpdates = new Set(['user_message_chunk','agent_message_chunk','agent_thought_chunk','tool_call','tool_call_update',
   'plan','available_commands_update','current_mode_update','config_option_update','session_info_update','usage_update']);
@@ -21,10 +22,13 @@ function launchAcpMediaTurn(paths, request, cwd, emit, attachments, killTree, ad
   let sessionId = request.sessionId, phase = 'init', receivedText = false, terminal, diagnostic = '';
   let handshakeTimer, shutdownTimer, forcedShutdown = false, context;
   const approvals = new Map();
+  const interactive = Boolean(adapter.desktopApprovals && paths.interactiveApprovals && !paths.ephemeral && !paths.qwenSubscription);
+  const clientCapabilities = interactive ? {elicitation:{form:{}}} : {};
   // Some ACP agents send only a toolCallId with the permission request.
   // Only retain arguments from live calls on this session and turn.
   const calls = new Map();
-  let configure, lastDecision, requestedOption;
+  const planId = randomUUID();
+  let configure, lastDecision, requestedOption, requestedMode, reportedMode;
   function send(fields) {
     if (!child.stdin.destroyed && child.stdin.writable) child.stdin.write(JSON.stringify({jsonrpc:'2.0', ...fields}) + '\n');
   }
@@ -48,20 +52,47 @@ function launchAcpMediaTurn(paths, request, cwd, emit, attachments, killTree, ad
     phase = 'prompt';
     send({id:3,method:'session/prompt',params:{sessionId,prompt}});
   }
+  function ask(messageId,question) {
+    const id = randomUUID();
+    approvals.set(id,{messageId,question});
+    emit({type:'request',requestId:id,kind:'question',title:label+' · 问题',
+      decisions:question.decisions,questions:question.preview});
+  }
   function handle(message) {
     if (!message || typeof message !== 'object' || Array.isArray(message)) return unknown(undefined,'frame');
     if (message.method && message.id != null) {
-      if (message.method === 'session/request_permission') {
+      if ([...approvals.values()].some(request=>request.messageId === message.id))
+        return fail(label+' 重复使用了未完成的请求标识。','invalidProtocolMessage');
+      const current = phase === 'prompt' && message.params?.sessionId === sessionId && approvals.size < 24;
+      if (message.method === 'elicitation/create') {
+        const form = interactive && current && acpForm(message.params,paths.privacy);
+        if (form) return ask(message.id,form);
+        send({id:message.id,error:{code:-32602,message:'Unsupported or out-of-session elicitation'}});
+        emit({type:'status',text:label+' 的表单与当前会话或支持的字段不匹配，未提交任何答复。'});
+      } else if (message.method === 'session/request_permission') {
         const params = message.params;
         const supported = {allow:'allow_once',deny:'reject_once'};
         const choices = new Map();
-        if (adapter.desktopApprovals && phase === 'prompt' && params?.sessionId === sessionId && Array.isArray(params.options)) {
+        if (adapter.desktopApprovals && current && Array.isArray(params.options) && params.options.length <= 40 &&
+            params.options.every(o=>typeof o?.optionId === 'string' && o.optionId.trim() && o.optionId.length <= 500) &&
+            new Set(params.options.map(o=>o.optionId)).size === params.options.length) {
           for (const [decision, kind] of Object.entries(supported)) {
-            const option = params.options.find(item => item?.kind === kind && typeof item.optionId === 'string');
-            if (option) choices.set(decision,option.optionId);
+            // A single Allow button cannot choose between different scopes.
+            const matches = params.options.filter(item => item.kind === kind);
+            if (matches.length > 1) {choices.clear();break;}
+            if (matches.length) choices.set(decision,matches[0].optionId);
           }
         }
         const call = {...calls.get(params?.toolCall?.toolCallId),...params?.toolCall};
+        if (adapter.agentName === 'qwen-code' &&
+            (call._meta?.toolName === 'ask_user_question' || call._meta?.qwenInteractionKind === 'user_question' ||
+             call._meta?.qwen?.toolName === 'AskUserQuestion')) {
+          const form = interactive && current && qwenQuestions(call,params.options,paths.privacy);
+          if (form) return ask(message.id,form);
+          send({id:message.id,result:{outcome:{outcome:'cancelled'}}});
+          emit({type:'status',text:'Qwen Code 的问题无法在当前会话中提交，已取消。请让智能体直接在聊天中提问。'});
+          return;
+        }
         if (adapter.requireApprovalInput && (!call.rawInput || JSON.stringify(call.rawInput).length>4000)) choices.clear();
         if (choices.size) {
           const id = randomUUID();
@@ -92,12 +123,26 @@ function launchAcpMediaTurn(paths, request, cwd, emit, attachments, killTree, ad
       return;
     }
     if (message.method === 'session/update') {
-      if (phase !== 'prompt' || message.params?.sessionId !== sessionId) return;
+      if (message.params?.sessionId !== sessionId) return;
       const u = message.params.update;
+      if (phase === 'mode' && u?.sessionUpdate === 'current_mode_update') reportedMode = u.currentModeId;
+      if (phase !== 'prompt') return;
       if (u?.sessionUpdate === 'agent_message_chunk' && u.content?.type === 'text' &&
           typeof u.content.text === 'string' && u.content.text) {
         receivedText ||= /\S/.test(u.content.text);
         emit({type:'delta', text:u.content.text});
+      } else if (u?.sessionUpdate === 'plan') {
+        // ACP v1 replaces the entire checklist on every plan notification.
+        const states = new Map([['pending','待办'],['in_progress','进行中'],['completed','已完成']]);
+        const items = u.entries;
+        if (!Array.isArray(items) || items.length > 1000 || items.some(item=>
+            typeof item?.content !== 'string' || !item.content.trim() || !states.has(item.status)))
+          return unknown('plan','invalid checklist');
+        const done = items.filter(item=>item.status === 'completed').length;
+        const lines = items.slice(0,40).map(item=>states.get(item.status)+' · '+item.content.slice(0,500));
+        if (items.length > lines.length) lines.push('… 另有 '+(items.length-lines.length)+' 项');
+        emit({type:'step',id:planId,kind:'plan',title:items.length ? '计划 · '+done+' / '+items.length : '计划已清空',
+          detail:lines.join('\n').slice(0,4000),status:done===items.length ? 'done' : 'running'});
       } else if (u?.sessionUpdate === 'tool_call' || u?.sessionUpdate === 'tool_call_update') {
         if (typeof u.toolCallId !== 'string' || !u.toolCallId || u.toolCallId.length > 200) return;
         const status = u.status === 'completed' ? 'done' : u.status === 'failed' ? 'error' : 'running';
@@ -108,7 +153,10 @@ function launchAcpMediaTurn(paths, request, cwd, emit, attachments, killTree, ad
           calls.set(u.toolCallId,{title:u.title || prior?.title,
             rawInput:rawInput && JSON.stringify(rawInput).length<=4000 ? rawInput : undefined});
         }
-        emit({type:'step',id:u.toolCallId,kind:'tool',title:String(u.title || prior?.title || u.kind || label+' 工具').slice(0,200),status});
+        // Gemini may expose the write_todos tool and count only, without a
+        // checklist. Completion of this tool does not complete the checklist.
+        const kind = adapter.agentName === 'gemini-cli' && u.toolCallId.startsWith('write_todos__') ? 'plan' : 'tool';
+        emit({type:'step',id:u.toolCallId,kind,title:String(u.title || prior?.title || u.kind || label+' 工具').slice(0,200),status});
       } else if (u?.sessionUpdate === 'usage_update') context = contextUpdate(u) || context;
       else if (!sessionUpdates.has(u?.sessionUpdate)) unknown(u?.sessionUpdate,'session update');
       return;
@@ -148,6 +196,7 @@ function launchAcpMediaTurn(paths, request, cwd, emit, attachments, killTree, ad
       configure = () => {
         if (!request.approvalMode) return promptSession();
         const modeId = adapter.approvalMode?.(request.approvalMode) || request.approvalMode;
+        requestedMode = modeId;
         const modeOption = adapter.desktopApprovals && result?.configOptions?.find(item => item.category === 'mode' && item.type === 'select');
         if (modeOption?.options?.some(option => option.value === modeId)) {
           requestedOption = {id:modeOption.id,value:modeId};
@@ -171,6 +220,10 @@ function launchAcpMediaTurn(paths, request, cwd, emit, attachments, killTree, ad
     } else if (message.id === 4 && phase === 'mode') {
       // Older ACP agents acknowledge with {}. If the agent reports the
       // resulting mode, never continue when it contradicts the selection.
+      const reported = [reportedMode,result?.currentModeId,result?.modes?.currentModeId];
+      if (reported.some(mode=>mode != null && mode !== requestedMode)) {
+        fail(label+' 返回的批准方式与选择不一致，消息和附件尚未发出。');return;
+      }
       if (requestedOption && Array.isArray(result?.configOptions)) {
         const active = result.configOptions.find(option=>option.id===requestedOption.id);
         if (active?.currentValue !== requestedOption.value) {
@@ -216,18 +269,19 @@ function launchAcpMediaTurn(paths, request, cwd, emit, attachments, killTree, ad
   child.once('spawn', () => {
     if (terminal) return;
     handshakeTimer = setTimeout(() => fail(label+' 建立会话超时，请检查登录及工作目录。'), 90000);
-    send({id:1,method:'initialize',params:{protocolVersion:1,clientCapabilities:{},clientInfo:{name:'CogniX',version}}});
+    send({id:1,method:'initialize',params:{protocolVersion:1,clientCapabilities,clientInfo:{name:'CogniX',version}}});
   });
   return {closed, control(action) {
-    const approval = approvals.get(action.requestId);
-    if (terminal || !child.stdin.writable || action.type !== 'respond' || !approval ||
-        action.decision !== 'cancel' && !approval.choices.has(action.decision))
+    const approval = approvals.get(action?.requestId);
+    if (terminal || !child.stdin.writable || action?.type !== 'respond' || !approval ||
+        !(approval.question ? approval.question.decisions.includes(action.decision) :
+          action.decision === 'cancel' || approval.choices.has(action.decision)))
       throw new Error('此审批已结束或不支持所选操作。');
+    const result = approval.question ? approval.question.respond(action) : {outcome:action.decision === 'cancel' ?
+      {outcome:'cancelled'} : {outcome:'selected',optionId:approval.choices.get(action.decision)}};
     approvals.delete(action.requestId);
-    lastDecision = action.decision;
-    const outcome = action.decision === 'cancel' ? {outcome:'cancelled'} :
-      {outcome:'selected',optionId:approval.choices.get(action.decision)};
-    send({id:approval.messageId,result:{outcome}});
+    lastDecision = approval.question && action.decision === 'deny' ? 'cancel' : action.decision;
+    send({id:approval.messageId,result});
     emit({type:'requestResolved',requestId:action.requestId,outcome:action.decision});
   }, async stop() {
     if (!terminal) {

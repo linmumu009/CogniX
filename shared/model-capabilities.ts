@@ -19,6 +19,7 @@ namespace CognixModelCapabilities {
     reasoningAlternativeProtocol?: 'openai-chat';
     reasoningLevelsSource?: 'catalog' | 'manual';
     maxInputTokens?: number;
+    maxOutputTokens?: number;
     contextWindow?: number;
     imageInput?: boolean;
     pdfInput?: boolean;
@@ -77,7 +78,7 @@ namespace CognixModelCapabilities {
   type Harness = keyof typeof integrations;
   // Approval transport checks alone do not certify reasoning, questions or goals.
   const approvalVersions: Partial<Record<Harness, string[]>> = {
-    qwen:['0.30.3'], gemini:['0.74.0','0.75.0-preview.0'],
+    qwen:['0.30.3','0.30.5'], gemini:['0.74.0','0.75.0-preview.0'],
     claude:['2.1.348'], antigravity:['1.5.31'],
   };
   // dsh pins its file policy when restoring a session. Ask and workspace
@@ -105,10 +106,15 @@ namespace CognixModelCapabilities {
         harness === 'gemini' && +match[2] >= 71 || harness === 'qwen' && +match[2] >= 28) ||
       match[1] === '1' && (harness === 'antigravity' || qwenV1));
     return {
+      history:harness === 'codex' && ['0.178.0','0.180.0-alpha.2'].includes(version),
       known, qwenV1, approval:approvals ? 'configured' : negotiable ? 'ask' : 'cli',
       reasoning:known && ['codex','gemini','stepcode','qwen'].includes(harness),
-      questions:known && ['codex','stepcode','zcode'].includes(harness),
-      media:!['zcode','deepseek'].includes(harness) && !qwenV1,
+      questions:known && ['codex','zcode'].includes(harness) ||
+        harness === 'qwen' && ['0.28.6','0.30.3','0.30.5','1.0.0-preview.2'].includes(version) ||
+        harness === 'claude' && ['2.1.345','2.1.348'].includes(version),
+      extensionQuestions:known && harness === 'stepcode',
+      geminiPlan:harness === 'gemini' && ['0.74.0','0.75.0-preview.0'].includes(version),
+      media:!['zcode','deepseek'].includes(harness) && (!qwenV1 || version === '1.0.0-preview.2'),
       temporary:!qwenV1 && !['antigravity','zcode','deepseek','claude'].includes(harness),
       goals:harness === 'qwen' && version === '0.28.6',
     } as const;
@@ -333,6 +339,11 @@ namespace CognixModelCapabilities {
     maxInputTokens?: unknown;
     max_input_tokens?: unknown;
     inputTokenLimit?: unknown;
+    maxOutputTokens?: unknown;
+    max_output_tokens?: unknown;
+    outputTokenLimit?: unknown;
+    max_completion_tokens?: unknown;
+    top_provider?: {max_completion_tokens?: unknown};
     contextWindow?: unknown;
     context_window?: unknown;
     context_length?: unknown;
@@ -361,6 +372,8 @@ namespace CognixModelCapabilities {
       levels.some(level=>typeof effortMap?.[level]?.supported==='boolean');
     const defaultReasoningEffort = value.defaultReasoningEffort ?? value.default_reasoning_effort ?? value.default_reasoning_level ?? value.effort?.default_level;
     const maxInputTokens = positive(value.maxInputTokens ?? value.max_input_tokens ?? value.inputTokenLimit);
+    const maxOutputTokens = positive(value.maxOutputTokens ?? value.max_output_tokens ?? value.outputTokenLimit ??
+      value.max_completion_tokens ?? value.top_provider?.max_completion_tokens);
     const contextWindow = positive(value.contextWindow ?? value.context_window ?? value.context_length);
     const inputs = value.input_modalities ?? value.inputModalities ?? value.architecture?.input_modalities;
     const modalities = Array.isArray(inputs) && inputs.length && inputs.every(v => typeof v === 'string')
@@ -372,7 +385,7 @@ namespace CognixModelCapabilities {
       modalities.length && modalities.every(v => v === 'text') ? false : undefined;
     return {...(hasDeclaration && {reasoningLevels}),
       ...(isEffort(defaultReasoningEffort) && {defaultReasoningEffort}),
-      ...(maxInputTokens && {maxInputTokens}),...(contextWindow && {contextWindow}),
+      ...(maxInputTokens && {maxInputTokens}),...(maxOutputTokens && {maxOutputTokens}),...(contextWindow && {contextWindow}),
       ...(typeof imageInput === 'boolean' && {imageInput}),...(typeof pdfInput === 'boolean' && {pdfInput})};
   }
   export function followsCatalog(model: ModelCapabilities) {

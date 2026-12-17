@@ -41,7 +41,8 @@ async function files(dir) {
 }
 function locations(h,env,cwd) {
   const home = env.USERPROFILE || env.HOME || os.homedir();
-  const user = h === 'stepcode' ? env.STEP_CODING_AGENT_DIR || path.join(home,'.stepcode','agent') :
+  const user = h === 'codex' ? env.CODEX_HOME || path.join(home,'.codex') :
+    h === 'stepcode' ? env.STEP_CODING_AGENT_DIR || path.join(home,'.stepcode','agent') :
     h === 'gemini' ? path.join(env.GEMINI_CLI_HOME || home,'.gemini') : env.QWEN_HOME || path.join(home,'.qwen');
   return {home,user,workspace:path.join(cwd,'.'+h),cwd};
 }
@@ -188,4 +189,4 @@ async function jsonCatalog(h,loc,env) {
   return rows;
 }
 module.exports = {locations,safeName,object,list,present,readText,parseConfig,readConfig,files,makeRow,
-  extensionPermissions,mcpRow,scanSkills,jsonCatalog};
+  extensionPermissions,mcpRow,scanSkills,hooks,jsonCatalog};

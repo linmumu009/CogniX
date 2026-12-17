@@ -42,6 +42,8 @@ function launchChatGPTTurn(paths, request, cwd, emit, imagePaths, killTree) {
   });
   let threadId;
   let turnId;
+  const fork = request.forkFrom && paths.nativeFork;
+  let compacted = false;
   let turnRequested = false;
   let textReceived = false;
   let lastMessage;
@@ -95,12 +97,12 @@ function launchChatGPTTurn(paths, request, cwd, emit, imagePaths, killTree) {
   function startTurn(id) {
     if (!validSession(id) || (turnId && turnId !== id)) return fail('Codex 返回了无效的轮次标识。');
     turnId = id;
-    if (interactive && !announced) { announced = true; emit({type:'capabilities',steer:true}); }
+    if (interactive && !request.compact && !announced) { announced = true; emit({type:'capabilities',steer:true}); }
   }
   async function control(action) {
     if (!interactive || !turnId || terminal || child.exitCode !== null || !child.stdin.writable) throw new Error('此轮不再接受交互。');
     if (action?.type === 'respond') return interactions.respond(action);
-    if (action?.type !== 'steer' || typeof action.text !== 'string' || !action.text.trim() ||
+    if (request.compact || action?.type !== 'steer' || typeof action.text !== 'string' || !action.text.trim() ||
         action.text.length > 8000) throw new Error('请输入最多 8,000 个字符的引导。');
     if (controls.size) throw new Error('请等待上一次引导确认。');
     const id = controlId++;
@@ -153,7 +155,8 @@ function launchChatGPTTurn(paths, request, cwd, emit, imagePaths, killTree) {
         if (paths.contextWindow) params.config = {...params.config,model_context_window:paths.contextWindow};
         if (browserTool && !request.sessionId) params.dynamicTools = [pageTool];
         if (request.sessionId) params.threadId = request.sessionId;
-        call(2, request.sessionId ? 'thread/resume' : 'thread/start', params);
+        if (fork) Object.assign(params,fork);
+        call(2, fork ? 'thread/fork' : request.sessionId ? 'thread/resume' : 'thread/start', params);
       } else if (message.id === 2) {
         if (permissions && !permissions.confirmed(message.result)) {
           return fail('Codex 未确认所选批准方式，消息尚未发出。');
@@ -165,6 +168,10 @@ function launchChatGPTTurn(paths, request, cwd, emit, imagePaths, killTree) {
         if (!validSession(threadId) || (request.sessionId && threadId !== request.sessionId)) {
           return fail('Codex 返回了无效的对话标识。');
         }
+        if (fork && (threadId === fork.threadId || message.result.thread.forkedFromId !== fork.threadId ||
+            message.result.thread.turns?.at(-1)?.id !== fork.lastTurnId)) {
+          return fail('Codex 未确认分支来源和最后一轮，消息尚未发出。');
+        }
         const registered = browserTool && (!request.sessionId || request.browserToolRegistered === true);
         emit({type:'session',sessionId:threadId,...(registered && {browserToolRegistered:true})});
         if (browserTool && request.sessionId && !registered) {
@@ -174,11 +181,13 @@ function launchChatGPTTurn(paths, request, cwd, emit, imagePaths, killTree) {
         }
         const input = [{type:'text',text:request.prompt}, ...imagePaths.map(path => ({type:'localImage',path}))];
         turnRequested = true;
+        if (request.compact) return call(3,'thread/compact/start',{threadId});
         const effort=request.reasoningEffort || paths.defaultReasoningEffort;
         call(3,'turn/start',{threadId,input,...(request.reasoningEffort && {model:request.model}),...(effort && {effort})});
       } else if (message.id === 3) {
         clearTimeout(acknowledgementTimer);
-        startTurn(message.result?.turn?.id);
+        if (!request.compact) startTurn(message.result?.turn?.id);
+        else if (!turnId) acknowledgementTimer=setTimeout(()=>fail('Codex 未报告压缩轮次开始。'),60000);
       }
       return;
     }
@@ -188,6 +197,7 @@ function launchChatGPTTurn(paths, request, cwd, emit, imagePaths, killTree) {
     if (turnId && current && current !== turnId) return;
     if (!turnNotifications.has(method)) return unknown(method,'notification');
     const item = params.item;
+    if (method === 'thread/compacted' || (method === 'item/completed' && item?.type === 'contextCompaction')) compacted = true;
     if (method === 'item/started' || method === 'item/completed') {
       const event = researchEvent(item,method === 'item/completed' ? 'done' : 'running');
       if (event) emit(event);
@@ -213,6 +223,7 @@ function launchChatGPTTurn(paths, request, cwd, emit, imagePaths, killTree) {
       const limit = params.tokenUsage?.modelContextWindow;
       if (Number.isSafeInteger(limit) && limit > 0) modelContextWindow = limit;
     } else if (method === 'turn/started') {
+      if (request.compact && !acknowledgementId) clearTimeout(acknowledgementTimer);
       startTurn(params.turn?.id);
     } else if (method === 'item/agentMessage/delta' && typeof params.delta === 'string' && params.delta) {
       streamed.add(params.itemId);
@@ -239,7 +250,12 @@ function launchChatGPTTurn(paths, request, cwd, emit, imagePaths, killTree) {
       else {
         const usage = cumulativeUsage(sessionUsage,Boolean(request.sessionId),request.previousUsage,modelContextWindow);
         const result = textReceived ? {type:'done'} : {type:'error',reason:'emptyReply',message:'Codex 已结束，未返回助手文本。'};
-        finish({...result,...(usage && {usage})});
+        if (request.compact) {
+          if (!compacted) return fail('Codex 未确认上下文压缩完成。');
+          assistantText('compact','Codex 已压缩当前会话的上下文。');
+          return finish({type:'done',...(usage && {usage})});
+        }
+        finish({...result,...(paths.codexHistory && turnId && textReceived && {nativeTurnId:turnId}),...(usage && {usage})});
       }
     }
   }

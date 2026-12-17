@@ -72,3 +72,96 @@ test('Step MCP and package inventory reads native TOML with no execution or secr
   assert.ok(items.find(i=>i.name==='local-package'));
   assert.doesNotMatch(JSON.stringify(items),/private.exe|host.invalid|sensitive-value/);
 });
+
+const {ExtensionCenter} = require('./extension-center.cjs');
+const {providerProfile} = require('./provider-runtime.cjs');
+
+async function inventory(t,harness,version) {
+  const {user,cwd} = await fixture(t,harness);
+  const home = path.dirname(user);
+  const paths = {providerDirectory:path.join(home,'profiles'),executable:path.join(home,'never-run'),env:{
+    HOME:home,USERPROFILE:home,QWEN_HOME:user,GEMINI_CLI_HOME:home,CODEX_HOME:user,
+    STEP_CODING_AGENT_DIR:path.join(user,'agent'),
+  }};
+  const info = {id:harness,available:true,version,versionVerified:false};
+  const context = {chatId:'test',harness};
+  const chat = {id:'test',harness};
+  const provider = {id:'provider',name:'Fixture',revision:'1',baseUrl:'https://example.com/v1',
+    protocol:'openai-responses',models:[{id:'test'}]};
+  const center = new ExtensionCenter({bridge:()=>paths,read:()=>({chats:[chat]}),runDirectory:()=>cwd,
+    installed:()=>[info],providerList:()=>[provider],isRunning:()=>false});
+  const save = async (file,contents)=>{
+    await fs.mkdir(path.dirname(file),{recursive:true});await fs.writeFile(file,contents);
+  };
+  return {user,cwd,paths,chat,provider,info,save,list:()=>center.list(context),change:op=>center.change(context,op)};
+}
+
+for (const [h,versions] of Object.entries({
+  codex:['0.178.0','0.180.0-alpha.2'],gemini:['0.74.0','0.75.0-preview.0'],
+  qwen:['0.30.0','0.30.3'],stepcode:['0.2.0'],
+})) test(h+' extension declarations stay read-only on newer releases and previews',async t=>{
+  const {info,user,cwd,list,change,save}=await inventory(t,h,versions[0]);
+  const workspace=path.join(cwd,'.'+h);
+  const native=h==='codex' || h==='stepcode';
+  const config=path.join(user,native?'config.toml':'settings.json');
+  const source=native ? '[mcp_servers.example]\ncommand="private-exe"\nargs=["secret-token"]\n' :
+    '{"mcpServers":{"example":{"command":"private-exe","args":["secret-token"]}}}';
+  await save(config,source);
+  await save(path.join(workspace,'skills','review','SKILL.md'),'---\nname: review\ndescription: Local skill\n---\nprivate instruction');
+  const expected=['mcp','skill'];
+  if (h==='codex') {
+    await save(path.join(workspace,'config.toml'),'[plugins."sample@local"]\nenabled=true\n[agents.helper]\nconfig_file="no-read.toml"');
+    await save(path.join(workspace,'hooks.json'),'{"hooks":{"PreToolUse":[{"hooks":[{"command":"private-exe"}]}]}}');
+    await save(path.join(user,'agents','fixture.toml'),'name="fixture"\ndescription="Local agent"\ndeveloper_instructions="private instruction"');
+    expected.push('agent','agent','plugin','hook');
+  } else if (h==='stepcode') {
+    await save(path.join(workspace,'extensions','noop.js'),'throw Error("private-exe")');
+    expected.push('extension');
+  } else {
+    await save(path.join(workspace,'agents','reviewer.md'),'---\nname: reviewer\ndescription: Reviewer\n---\nprivate instruction');
+    await save(path.join(user,'extensions','test',h+'-extension.json'),'{"name":"test","version":"1.0"}');
+    expected.push('agent','extension');
+  }
+  for (const version of versions) {
+    info.version=version;
+    const catalog=await list();
+    assert.equal(catalog.version,version);
+    assert.equal(catalog.manageable,false);
+    assert.equal(catalog.readOnly,true);
+    assert.deepEqual(catalog.addKinds,[]);
+    assert.deepEqual(catalog.items.map(item=>item.kind).sort(),expected.sort());
+    assert.ok(catalog.items.every(item=>item.discovery==='local' && !item.actions.length && item.enabled===null));
+    assert.doesNotMatch(JSON.stringify(catalog),/private-exe|secret-token|private instruction|insertText|definition|promptPreview|qwenSettings/);
+    for (const type of ['add','edit','remove','install','reconnect','enable','authorize','acknowledge']) {
+      await assert.rejects(change({type,kind:['edit','acknowledge'].includes(type)?'agent':'mcp',name:'new',
+        id:catalog.items[0].id,scopeKey:catalog.scopeKey}),/扩展适配|工作区助手/);
+    }
+    assert.equal(await fs.readFile(config,'utf8'),source);
+  }
+});
+
+test('new Codex discovery follows the selected model profile without creating or combining profiles',async t=>{
+  const {paths,provider,chat,user,list,save}=await inventory(t,'codex','0.178.0');
+  await save(path.join(user,'config.toml'),'[mcp_servers.personal]\ncommand="private"');
+  Object.assign(chat,{providerId:provider.id,model:'test'});
+  const {directory}=providerProfile(paths,'codex',chat.model,provider);
+  assert.deepEqual((await list()).items,[]);
+  await assert.rejects(fs.stat(directory),{code:'ENOENT'});
+  await save(path.join(directory,'config.toml'),'[mcp_servers.routed]\ncommand="private"');
+  assert.deepEqual((await list()).items.map(item=>item.name),['routed']);
+});
+
+test('native Qwen 1.x, invalid versions and absent installations never read the Qwen 0.x profile',async t=>{
+  const {info,user,list,save}=await inventory(t,'qwen','1.0.0-preview.2');
+  await save(path.join(user,'settings.json'),'{"mcpServers":{"old":{"command":"private"}}}');
+  for (const version of ['1.0.0-preview.2','','0.30.0 invalid']) {
+    info.version=version;
+    assert.deepEqual((await list()).items,[]);
+  }
+  info.version='0.30.3';info.available=false;
+  assert.deepEqual((await list()).items,[]);
+  info.available=true;info.version='0.28.6';info.versionVerified=true;
+  const catalog=await list();
+  assert.ok(catalog.manageable && catalog.addKinds.includes('mcp'));
+  assert.ok(catalog.items[0].actions.includes('remove'));
+});

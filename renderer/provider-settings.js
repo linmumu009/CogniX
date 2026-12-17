@@ -184,6 +184,7 @@ function modelControls({context,nativeInput,requiresConnection=false} = {}) {
     alias.hidden=!alias.textContent;
     limits.textContent=[
       info?.maxInputTokens && uiText('输入上限','Input limit')+' '+info.maxInputTokens.toLocaleString(),
+      info?.maxOutputTokens && uiText('输出上限','Output limit')+' '+info.maxOutputTokens.toLocaleString(),
       info?.contextWindow && uiText('上下文窗口','Context window')+' '+info.contextWindow.toLocaleString(),
     ].filter(Boolean).join(' · ');
     limits.hidden=!limits.textContent;
@@ -437,6 +438,7 @@ function openProviderModel(model, anchor, persist, onSave, discovered, provider)
   const numbers = [
     ['contextWindow',uiText('上下文窗口（token）','Context window (tokens)')],
     ['maxInputTokens',uiText('最大输入 token 数','Maximum input tokens')],
+    ['maxOutputTokens',uiText('最大输出 token 数','Maximum output tokens')],
   ].map(([key,label]) => {
     const field = element('input','modal-input');
     field.type = 'number'; field.min = '1'; field.step = '1'; field.max = String(Number.MAX_SAFE_INTEGER);
@@ -444,7 +446,9 @@ function openProviderModel(model, anchor, persist, onSave, discovered, provider)
     limits.append(providerField(label,field));
     return [key,field];
   });
-  content.append(limits);
+  content.append(limits,element('p','modal-note',uiText(
+    '最大输出 token 数用于 DeepSeek Harness 自定义模型。其他智能体沿用各自的输出设置。',
+    'Maximum output tokens applies to custom models in DeepSeek Harness. Other agents use their own output settings.')));
   const inputs = element('fieldset','connection-input-types');
   inputs.append(element('legend','',uiText('输入类型','Input types')));
   const choices = element('div','connection-input-choices');
@@ -537,6 +541,12 @@ function openProviderModel(model, anchor, persist, onSave, discovered, provider)
     const defaultEffort=(follow.checked ? directory : model).defaultReasoningEffort;
     if (reasoningLevels.includes(defaultEffort)) next.defaultReasoningEffort=defaultEffort;
     for (const [key,field] of numbers) if (field.value) next[key] = field.valueAsNumber;
+    if (next.contextWindow && next.maxOutputTokens > next.contextWindow) {
+      status.dataset.state = 'error';
+      status.textContent = uiText('最大输出 token 数不能超过上下文窗口。','The output limit cannot exceed the context window.');
+      numbers.find(([key]) => key === 'maxOutputTokens')[1].focus();
+      return;
+    }
     for (const [key,field] of capabilities) if (!field.indeterminate) next[key] = field.checked;
     pending = closeButton.disabled = cancel.disabled = save.disabled = true;
     try {
@@ -590,7 +600,7 @@ function providerEditor(container, row, onSave, savedMessage, contextHarness) {
       id.value = item?.id || ''; name.value = item?.name || ''; base.value = item?.baseUrl || '';
       protocol.value = item?.protocol || defaultProtocol;
       key.value = ''; entries.clear(); discovered = []; extraRows.replaceChildren();
-      longContext.checked = false;
+      longContext.checked = false; nativeTools.checked = false;
       rebuildModels(); invalidateDirectory();
     };
   }
@@ -743,6 +753,13 @@ function providerEditor(container, row, onSave, savedMessage, contextHarness) {
   claudePanel.append(roleGrid,contextLabel,element('p','modal-note',uiText(
     '仅适用于支持 1M 的模型和服务商。更长的输入可能增加费用。',
     'Requires support from the model and provider. Longer inputs may cost more.')));
+  const nativeTools = element('input');
+  nativeTools.type = 'checkbox'; nativeTools.checked = row?.claude?.nativeTools === true;
+  const nativeLabel = element('label','context-checkbox');
+  nativeLabel.append(nativeTools,uiText('启用更多 Claude Code 内置工具','Enable more built-in Claude Code tools'));
+  claudePanel.append(nativeLabel,element('p','modal-note',uiText(
+    '仅用于这条 API 连接。可使用搜索、子智能体等内置工具，继续隔离个人配置和项目扩展。关闭时使用精简模式。切换后将启用新的会话配置。',
+    'Only for this API connection. Use built-in tools such as search and subagents with personal settings and project extensions isolated. Turn off for minimal mode. Switching starts a new session profile.')));
   form.append(claudePanel);
   claudePanel.addEventListener('toggle',() => {if (claudePanel.open) updateRoles();});
   function updateRoles() {
@@ -762,6 +779,7 @@ function providerEditor(container, row, onSave, savedMessage, contextHarness) {
     const config = {};
     for (const [role,select] of roles) if (select.value) config[role] = select.value;
     if (longContext.checked) config.longContext = true;
+    if (nativeTools.checked) config.nativeTools = true;
     return config;
   }
 

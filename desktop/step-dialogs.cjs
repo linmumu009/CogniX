@@ -14,7 +14,7 @@ function stepDialogs({emit,send,interactive,privacy}) {
     clearTimeout(entry.timer);open.delete(key);
     emit({type:'requestResolved',requestId:key,outcome});
   }
-  function receive(event) {
+  function receive(event,unsupported) {
     if (closed) return;
     const {id,method} = event;
     const status = text => emit({type:'status',text:String(text).slice(0,1500)});
@@ -29,8 +29,9 @@ function stepDialogs({emit,send,interactive,privacy}) {
     seen.add(id);
     const skip = () => {
       send({type:'extension_ui_response',id,cancelled:true});
-      status('Step 扩展请求未能在当前任务中确认，已取消。');
+      status(unsupported || 'Step 扩展请求未能在当前任务中确认，已取消。');
     };
+    if (unsupported) return skip();
     const title = event.title, confirm = method === 'confirm', editor = method === 'editor', select = method === 'select';
     if (!interactive || !dialogMethods.has(method) || open.size >= 24 ||
         !limited(title,1000) || !title.trim() || (event.message != null && !limited(event.message,6000)) ||

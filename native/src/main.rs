@@ -385,7 +385,13 @@ fn managed_turn(id: &str) -> Result<(), String> {
         let key = env::var_os("COGNIX_MODEL_API_KEY").ok_or("缺少 API Key。")?;
         let url = env::var_os("COGNIX_PROVIDER_BASE_URL").ok_or("缺少 API 地址。")?;
         if id == "claude" {
-            cmd.env("ANTHROPIC_API_KEY",key).env("ANTHROPIC_BASE_URL",url).arg("--bare");
+            cmd.env("ANTHROPIC_API_KEY",key).env("ANTHROPIC_BASE_URL",url);
+            // Native built-ins only. Do not implicitly activate workspace hooks or MCP servers.
+            if env::var("COGNIX_PROVIDER_CLAUDE_NATIVE_TOOLS").as_deref() == Ok("1") {
+                cmd.args(["--safe-mode","--strict-mcp-config"]);
+            } else {
+                cmd.arg("--bare");
+            }
             // Install role mappings after discovery has cleared inherited CLI settings.
             for (source, target) in [
                 ("COGNIX_MODEL_NAME", "ANTHROPIC_MODEL"),

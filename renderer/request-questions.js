@@ -15,6 +15,11 @@ const CognixRequestQuestions = (() => {
       fold.replaceChildren(CognixIcon(hidden ? 'chevron-down' : 'x'));
     }
     header.append(fold);collapse(false);
+    if (item.decisions.includes('deny')) {
+      const decline = button(uiText('拒绝','Decline'),'request-action',() => submit('deny'));
+      decline.dataset.decision = 'deny';
+      actions.append(decline);
+    }
     const canSkip = item.decisions.includes('cancel');
     if (canSkip) {
       const skip = button(uiText('跳过','Skip'),'request-action',() => submit('cancel'));
@@ -47,7 +52,10 @@ const CognixRequestQuestions = (() => {
       const selected = new Set();
       const choices = [];
       function choose(choice) {
-        if (!q.multiSelect) selected.clear();
+        if (!q.multiSelect) {
+          if (q.optional && selected.has(choice)) choice = undefined;
+          selected.clear();
+        }
         if (choice) {
           if (selected.has(choice)) selected.delete(choice);
           else selected.add(choice);
@@ -95,7 +103,7 @@ const CognixRequestQuestions = (() => {
     function update() {
       const current = pages[index];
       const value = current.value();
-      send.disabled = !(Array.isArray(value) ? value.length : value.trim()) && !(item.extensionMethod && current.input);
+      send.disabled = !questions[index].optional && !(Array.isArray(value) ? value.length : value.trim()) && !(item.extensionMethod && current.input);
     }
     function show(i,focus) {
       index = i;

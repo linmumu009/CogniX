@@ -39,6 +39,7 @@ const CognixConversationTurn = (() => {
     if (!pending(reply) || !terminal.has(event.type)) return false;
     reply.status = event.type;
     if (at !== undefined) reply.finishedAt = at;
+    if (event.type === 'done' && event.nativeTurnId) reply.nativeTurnId = event.nativeTurnId;
     const usage = event.type === 'done' && normalizeUsage(event.usage);
     if (usage) reply.usage = usage;
     delete reply.pendingRunId; delete reply.runApprovalMode;
@@ -125,7 +126,7 @@ const CognixConversationTurn = (() => {
       const questions = event.questions?.map(q => {
         const {id,header,question,options,isOther,isSecret,multiline,placeholder} = q;
         return {id,header,question,options:options?.map(({label,description})=>({label,description})),isOther,isSecret,multiline,placeholder,
-          ...(q.multiSelect && {multiSelect:true})};
+          ...(q.optional && {optional:true}),...(q.multiSelect && {multiSelect:true})};
       });
       update = {id:'request:'+event.requestId,requestId:event.requestId,kind:event.kind,title:event.title,
         detail:event.detail || '',questions,status:'waiting',decisions:event.decisions,
@@ -207,6 +208,10 @@ const CognixConversationTurn = (() => {
     if (!pending(reply) || event.runId !== current.id) return;
     if (event.type === 'nativeDelivery' && event.mode === 'follow_up') return followup(chat,current,event,at);
     if (event.replyId && event.replyId !== reply.id) return;
+    // Compaction never creates a new session or appends the slash command.
+    // A rejected or interrupted request can still resume the original thread.
+    if (current.compact && current.sessionId && terminal.has(event.type))
+      event = {...event,sessionResumable:true,sessionId:current.sessionId};
     if (finish(reply,event,current.sessionId,at)) {
       chat.updated = at;
       return {reply,terminal:true,activity:true,saveNow:true};

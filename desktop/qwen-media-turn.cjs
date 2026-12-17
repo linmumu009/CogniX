@@ -1,8 +1,95 @@
 'use strict';
 
+const {randomUUID} = require('node:crypto');
+const fs = require('node:fs/promises');
+const path = require('node:path');
+const {parse} = require('jsonc-parser');
+const {cliCapabilities} = require('../build/shared/model-capabilities.js');
 const {launchAcpMediaTurn} = require('./acp-media-turn.cjs');
 const {canPromptAcp} = require('./approval-modes.cjs');
-const notifications = new Set(['qwen/notify/session/goal-changed','qwen/notify/session/last-user-prompt']);
+const suggestionMethod = 'qwen/notify/session/prompt-suggestion';
+const notifications = new Set(['qwen/notify/session/goal-changed','qwen/notify/session/last-user-prompt',
+  'qwen/notify/session/recency',suggestionMethod]);
+
+function canSuggest(paths,request) {
+  return paths.qwenPrediction === true && typeof paths.onPredictionReady === 'function' &&
+    canPromptAcp(paths,request.approvalMode) && ['ask','auto-edit','auto'].includes(request.approvalMode) &&
+    !request.images?.length && !request.prompt.trimStart().startsWith('/') && !paths.privacy?.contains(request.prompt);
+}
+
+// Qwen 0.x starts follow-up generation itself on ACP end_turn, even when
+// the client ignores the notification. Give just this process its own UI
+// override. Keep operator settings and their original defaults location.
+// The headless CLI has different permission rules: never switch transports.
+async function prepareQwenSuggestions(turn,version) {
+  const {paths,request} = turn;
+  const acp = request.images?.length || (canPromptAcp(paths,request.approvalMode) &&
+    request.approvalMode && !/^\/goal(?:\s|$)/.test(request.prompt.trimStart()));
+  if (!acp || paths.qwenSubscription || !cliCapabilities('qwen',version).prediction) {
+    paths.qwenPrediction = false;
+    return;
+  }
+  paths.qwenPrediction = canSuggest(paths,request);
+  try {
+    await applySuggestionSettings(turn);
+  } catch {
+    // Never replace a policy we cannot parse, or block the main chat when
+    // a temporary override is unavailable. Leave the original CLI in charge.
+    paths.qwenPrediction = false;
+  }
+}
+
+async function applySuggestionSettings({paths,cwd,cleanup}) {
+  const systemDir = process.platform === 'win32' ? 'C:\\ProgramData\\qwen-code' :
+    process.platform === 'darwin' ? '/Library/Application Support/QwenCode' : '/etc/qwen-code';
+  const env = {...paths.env};
+  if (process.platform === 'win32') {
+    for (const key of Object.keys(env)) {
+      if (/^QWEN_CODE_SYSTEM_(SETTINGS|DEFAULTS)_PATH$/i.test(key) && key !== key.toUpperCase()) {
+        env[key.toUpperCase()] ??= env[key];
+        delete env[key];
+      }
+    }
+  }
+  const file = path.resolve(cwd,env.QWEN_CODE_SYSTEM_SETTINGS_PATH || path.join(systemDir,'settings.json'));
+  let settings = {};
+  try {
+    const errors = [];
+    settings = parse((await fs.readFile(file,'utf8')).replace(/^\uFEFF/,''),errors,{allowTrailingComma:true});
+    if (errors.length || !settings || typeof settings !== 'object' || Array.isArray(settings) ||
+        (settings.ui != null && (typeof settings.ui !== 'object' || Array.isArray(settings.ui)))) {
+      throw new Error('Qwen Code 系统设置无效。');
+    }
+  } catch (error) { if (error.code !== 'ENOENT') throw error; }
+  if (settings.ui?.enableFollowupSuggestions === false) {
+    paths.qwenPrediction = false;
+    return;
+  }
+  // Share no tools with the side query. An explicit CLI or project opt-out
+  // still wins when suggestions are enabled in the desktop.
+  settings.ui = {...settings.ui, enableSpeculation:false, enableCacheSharing:false,
+    ...(!paths.qwenPrediction && {enableFollowupSuggestions:false})};
+  const directory = path.join(paths.providerDirectory,'run-settings');
+  await fs.mkdir(directory,{recursive:true,mode:0o700});
+  const overlay = path.join(directory,randomUUID()+'.json');
+  const handle = await fs.open(overlay,'wx',0o600);
+  cleanup.push(()=>fs.rm(overlay,{force:true}));
+  try { await handle.writeFile(JSON.stringify(settings)); }
+  finally { await handle.close(); }
+  env.QWEN_CODE_SYSTEM_DEFAULTS_PATH ||= path.join(path.dirname(file),'system-defaults.json');
+  env.QWEN_CODE_SYSTEM_SETTINGS_PATH = overlay;
+  paths.env = env;
+}
+
+// 0.28 emits one string. 0.30 can instead return a list for Web Shell.
+// Never use this extension as a command, reply delta, or conversation event.
+function readSuggestion(message,sessionId) {
+  const p = message?.params;
+  if (message?.method !== suggestionMethod || message.id != null || p?.v !== 1 ||
+      p.sessionId !== sessionId || typeof p.promptId !== 'string' || !p.promptId.startsWith(sessionId+'########')) return;
+  if (typeof p.suggestion === 'string' && p.suggestion) return p.suggestion;
+  if (Array.isArray(p.suggestions) && typeof p.suggestions[0] === 'string') return p.suggestions[0];
+}
 
 function validateCapabilities(caps, attachments) {
   const images = attachments.filter(file => file.mime.startsWith('image/'));
@@ -75,7 +162,8 @@ function launchQwenMediaTurn(paths,request,cwd,emit,attachments,killTree) {
     desktopApprovals:canPromptAcp(paths,request.approvalMode),
     approvalMode:mode => mode === 'ask' ? 'default' : mode,
     validateCapabilities,validateSession,promptBlocks,notifications,
+    readSuggestion:!attachments.length && canSuggest(paths,request) ? readSuggestion : undefined,
   });
 }
 
-module.exports = {launchQwenMediaTurn};
+module.exports = {launchQwenMediaTurn,prepareQwenSuggestions};

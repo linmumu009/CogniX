@@ -1581,8 +1581,11 @@ async function startTurn(c,{text,attachments,previousId,retryQuestion,replay = f
   if (c === selected()) $('announcer').textContent = '';
   if (directSend) CognixApproval.consumeComposer(c,attachments);
   pendingForks.delete(c.id);
+  const wantsPrediction = directSend && !scheduledRunId && !queueId && !replay && !compact && !attachments.length &&
+    c === selected() && !c.sideChat && !c.sealed && document.visibilityState === 'visible' &&
+    CognixModelCapabilities.predictionEnabled(window.CognixPreferences.current,c.harness);
   runningTurns.set(id,{id,chatId:c.id,reply,sessionId,compact,
-    predictionRoute:directSend && !scheduledRunId && !queueId && !replay ? expectedRoute : null});
+    predictionRoute:wantsPrediction ? expectedRoute : null});
   if (c.archived) {
     window.CognixHistory.setArchived(c,false);
     window.CognixHistory.reveal(c);
@@ -1614,6 +1617,7 @@ async function startTurn(c,{text,attachments,previousId,retryQuestion,replay = f
     if (restoreInput) $('prompt').focus({preventScroll:true});
   } else {renderSidebar();CognixTasks.sync();}
   const request = {runId:id,chatId:c.id,harness:c.harness,prompt};
+  if (wantsPrediction) request.predictionRequested = true;
   if (compact) request.compact = true;
   if (forkFrom) request.forkFrom = forkFrom;
   if (approvalMode) request.approvalMode = approvalMode;
@@ -1833,11 +1837,11 @@ function wire() {
     label:()=>uiText('按 Tab 采纳建议，按 Esc 忽略','Tab to accept the suggestion, Esc to dismiss'),
     eligible:source=>{
       const c = selected();
-      return ready && c && c.id === source.chatId && c.headId === source.replyId && c.harness === 'codex' &&
+      return ready && c && c.id === source.chatId && c.headId === source.replyId &&
         source.route && CognixStateSync.equal(source.route,turnRoute(c)) && !c.sideChat && !c.archived && !c.sealed && !c.draft &&
         !composingChatId && !activeIn(c.id) && !reservations.has(c.id) && !jobsFor(c).length && !files(c).length &&
         !modal.open && $('mentions').hidden && $('composerRouteNotice').hidden && document.visibilityState === 'visible' &&
-        window.CognixPrivacy?.settings.historyEnabled !== false && window.CognixPreferences.current.codexPredictions;
+        window.CognixPrivacy?.settings.historyEnabled !== false && CognixModelCapabilities.predictionEnabled(window.CognixPreferences.current,c.harness);
     },
   });
   document.addEventListener('visibilitychange',composerPrediction.sync);

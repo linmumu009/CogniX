@@ -1,7 +1,7 @@
 'use strict';
 
 const electron = require('electron');
-const {eligibleChat:canPredictCodex} = require('./codex-prediction.cjs');
+const {eligibleChat,predictionEnabled} = require('./composer-prediction.cjs');
 const {codexForkSource,canCompactCodex} = require('../renderer/conversation.js');
 const {app, BrowserWindow, desktopCapturer, dialog, ipcMain, net, protocol, safeStorage, session, shell} = electron;
 const path = require('node:path');
@@ -555,7 +555,7 @@ function installHandlers() {
   handle('desktop:update', async patch => {
     await system.configure(patch);
     const settings = system.settings();
-    if (!settings.codexPredictions) for (const run of runs.values()) run.prediction?.cancel();
+    for (const run of runs.values()) if (!predictionEnabled(settings,run.harness)) run.prediction?.cancel();
     if (!settings.tray && !windows.all().some(entry => entry.win.isVisible())) windows.show('main');
     return settings;
   });
@@ -749,7 +749,7 @@ function installHandlers() {
     const run = runs.get(runId);
     if (!run?.prediction || run.owner !== entry.id || run.predictionReply !== replyId) return null;
     const allowed = () => !windows.exiting && !entry.closing && !entry.win.isDestroyed() && entry.win.isVisible() &&
-      privacy.prefs.historyEnabled && !privacy.busy && !privacy.needsRecovery && system.prefs.codexPredictions &&
+      privacy.prefs.historyEnabled && !privacy.busy && !privacy.needsRecovery && predictionEnabled(system.prefs,run.harness) &&
       !shared.wasCancelled(runId);
     if (!accept || !allowed()) {
       run.prediction.cancel();
@@ -890,10 +890,12 @@ function installHandlers() {
           }
         })();
       }
-      if (system.prefs.codexPredictions && privacy.prefs.historyEnabled && canPredictCodex(chat,initialReplyId,request)) {
+      if (request.predictionRequested === true && predictionEnabled(system.prefs,request.harness) &&
+          privacy.prefs.historyEnabled && !entry.win.isDestroyed() && entry.win.isVisible() &&
+          eligibleChat(chat,initialReplyId,request)) {
         paths.onPredictionReady = prediction => {
           const run = runs.get(request.runId);
-          if (!run || cancelled || windows.exiting || !system.prefs.codexPredictions ||
+          if (!run || cancelled || windows.exiting || !predictionEnabled(system.prefs,run.harness) ||
               owner.isDestroyed() || !entry.win.isVisible() || terminal?.type !== 'done') return prediction.cancel();
           run.prediction = prediction;
           run.predictionReply = initialReplyId;
@@ -918,10 +920,11 @@ function installHandlers() {
         await reviews.finish(review,[],'error').catch(() => {});
         throw error;
       }
-      const closed = child.closed.catch(() => { terminal ??= {type:'error',message:'智能体进程意外结束。'}; }).then(report);
+      const closed = child.closed.catch(() => { terminal ??= {type:'error',message:'智能体进程意外结束。'}; })
+        .then(report).then(() => runs.get(request.runId)?.prediction?.settled);
       return {closed,control:child.control?.bind(child), async stop() { await child.stop(); await closed; }};
     })();
-    runs.set(request.runId, {providerId:request.providerId,profile:profileKey(request),owner:entry.id,chatId:request.chatId,
+    runs.set(request.runId, {harness:request.harness,providerId:request.providerId,profile:profileKey(request),owner:entry.id,chatId:request.chatId,
       async control(action) {
         const turn = await starting;
         if (cancelled || windows.exiting || !turn?.control) throw new Error('当前任务无法接收此操作。');
@@ -940,6 +943,7 @@ function installHandlers() {
         else if (initialReplyId && replyId !== initialReplyId) throw new Error('此操作所属的回答已结束，请打开当前回答。');
       }, async stop() {
       cancelled = true;
+      runs.get(request.runId)?.prediction?.cancel();
       const turn = await starting;
       await turn?.stop();
     }});

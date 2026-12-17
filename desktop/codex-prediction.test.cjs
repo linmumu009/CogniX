@@ -4,7 +4,8 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const {createTurnPrivacy} = require('./turn-privacy.cjs');
 const {adapters} = require('./harness-adapters.cjs');
-const {eligibleChat,offerPrediction} = require('./codex-prediction.cjs');
+const {offerPrediction} = require('./codex-prediction.cjs');
+const {eligibleChat} = require('./composer-prediction.cjs');
 const {createComposerPrediction} = require('../renderer/composer-prediction.js');
 const {dispatchCore,coreEvent} = require('../build/shared/desktop-ipc.js');
 

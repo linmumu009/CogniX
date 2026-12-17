@@ -9,7 +9,7 @@ const {customSettings,windowsCodexDirectory} = require('./codex-permissions.cjs'
 const {codexImageModels,readCodexModelSettings} = require('./codex-models.cjs');
 const {launchGeminiTurn} = require('./gemini-acp.cjs');
 const {launchAcpMediaTurn} = require('./acp-media-turn.cjs');
-const {launchQwenMediaTurn} = require('./qwen-media-turn.cjs');
+const {launchQwenMediaTurn,prepareQwenSuggestions} = require('./qwen-media-turn.cjs');
 const {prepareQwenPreview} = require('./qwen-preview-turn.cjs');
 const {launchZCodeTurn} = require('./zcode-turn.cjs');
 const {launchStepTurn} = require('./step-rpc.cjs');
@@ -20,6 +20,11 @@ function startCodex(turn) {
   return paths.chatGPTAccount || paths.interactiveCodex
     ? launchChatGPTTurn(paths,request,cwd,emit,imagePaths,killTree)
     : startExecTurn(turn);
+}
+
+function canPredict({paths,request},version) {
+  return Boolean(paths.onPredictionReady && paths.interactiveApprovals && !paths.ephemeral &&
+    !request.images?.length && !paths.qwenSubscription && modelCaps.cliCapabilities(request.harness,version).prediction);
 }
 
 // Headless text cannot forward an unexpected permission request. Keep
@@ -86,6 +91,7 @@ const adapters = {
     start:startCodex,
   },
   claude:{
+    prepare(turn,version) {turn.paths.claudePrediction = canPredict(turn,version);},
     start:turn=>require('./claude-turn.cjs').launchClaudeTurn(turn,killTree),
   },
   deepseek:{
@@ -117,7 +123,10 @@ const adapters = {
       });
     },
   },
-  zcode:{start:turn => launchZCodeTurn(turn,killTree)},
+  zcode:{
+    prepare(turn,version) {turn.paths.zcodePrediction = canPredict(turn,version);},
+    start:turn => launchZCodeTurn(turn,killTree),
+  },
   antigravity:{
     start({paths,request,cwd,emit,blocks}) {
       return launchAcpMediaTurn(paths,request,cwd,emit,blocks,killTree,{
@@ -159,7 +168,9 @@ const adapters = {
   qwen:{
     execArgs:({paths}) => paths.qwenSubscription ? ['--account','qwen-subscription'] : [],
     async prepare(turn,version) {
+      turn.paths.qwenPrediction = canPredict(turn,version);
       if (await prepareQwenPreview(turn,version)) return;
+      await prepareQwenSuggestions(turn,version);
       const {request,paths,cleanup} = turn;
       if (request.approvalMode === 'ask' && paths.qwenSubscription)
         throw new Error('千问订阅暂不支持交互批准。请选择其他批准方式。');

@@ -41,7 +41,7 @@ async function prepareAttachments(turn,prepareImageDirectory) {
 async function prepareTurn(turn,currentHarnessVersion,prepareImageDirectory) {
   const {adapter,paths,request,cwd,provider,signal,emit} = turn;
   const {harness,approvalMode,reasoningEffort} = request;
-  const needsVersion = harness === 'qwen' || approvalMode !== undefined || adapter.interactive?.(paths) || reasoningEffort;
+  const needsVersion = harness === 'qwen' || approvalMode !== undefined || adapter.interactive?.(paths) || reasoningEffort || paths.onPredictionReady;
   const version = needsVersion ? await currentHarnessVersion(paths,harness,signal) : '';
   signal.throwIfAborted();
   const approval = approvalFor(harness,version);

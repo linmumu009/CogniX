@@ -4,6 +4,7 @@ const {spawn}=require('node:child_process');
 const {randomUUID}=require('node:crypto');
 const {choiceQuestions}=require('./choice-questions.cjs');
 const {readProtocolLines}=require('./protocol-lines.cjs');
+const {createPredictionOffer}=require('./composer-prediction.cjs');
 
 // Keep stdin open until the final result: Claude routes tool decisions back to
 // the host on this same stream. No CLI or project setting is written here.
@@ -13,8 +14,12 @@ function launchClaudeTurn({paths,request,cwd,emit,blocks,provider},killTree) {
     if (/^COGNIX_MODEL_(MODE|SESSION|NAME)$/i.test(key) ||
         !provider && /^COGNIX_(PROVIDER_|MODEL_)/i.test(key)) delete env[key];
   }
-  // Derive the opt-in only from this saved connection, never the parent environment.
-  for (const key of Object.keys(env)) if (key.toUpperCase()==='COGNIX_PROVIDER_CLAUDE_NATIVE_TOOLS') delete env[key];
+  // Both opt-ins must come from this turn, never the parent environment.
+  for (const key of Object.keys(env)) if (/^COGNIX_PROVIDER_CLAUDE_(NATIVE_TOOLS|PREDICTIONS)$/i.test(key)) delete env[key];
+  const predict=paths.claudePrediction===true && typeof paths.onPredictionReady==='function' &&
+    !paths.ephemeral && !blocks.length && !request.images?.length && !request.browserTool &&
+    !request.browserToolRegistered && !paths.privacy?.contains(request.prompt);
+  if (predict) env.COGNIX_PROVIDER_CLAUDE_PREDICTIONS='1';
   if (provider?.claude?.nativeTools === true) env.COGNIX_PROVIDER_CLAUDE_NATIVE_TOOLS='1';
   env.COGNIX_MODEL_MODE=request.approvalMode || 'ask';
   // Keep [1m] on the Claude CLI argument only. Catalog IDs and other agents
@@ -24,6 +29,7 @@ function launchClaudeTurn({paths,request,cwd,emit,blocks,provider},killTree) {
   const child=spawn(paths.executable,['claude-stream'],{cwd,env,windowsHide:true,
     detached:process.platform!=='win32',stdio:['pipe','pipe','pipe']});
   const pending=new Map();
+  let prediction,sensitive=false,childClosed=false;
   let sessionId,terminal,gotText=false,diagnostic='',shutdownTimer;
   const timer=setTimeout(()=>finish({type:'error',message:'Claude Code 建立会话超时，请检查登录与连接。'}),90000);
   function send(frame) {
@@ -38,10 +44,11 @@ function launchClaudeTurn({paths,request,cwd,emit,blocks,provider},killTree) {
     terminal=event;
     expire();
     clearTimeout(timer);
-    child.stdin.end();
+    if (!child.stdin.writableEnded) child.stdin.end();
     shutdownTimer=setTimeout(()=>killTree(child).catch(()=>{}),2000);
   }
   function fail(message) {
+    if (prediction) return prediction.cancel();
     finish({type:'error',message:String(message || 'Claude Code 未返回有效结果。').slice(0,2000)});
   }
   function respond(id,response) {
@@ -62,6 +69,7 @@ function launchClaudeTurn({paths,request,cwd,emit,blocks,provider},killTree) {
     }
     const requestId=randomUUID();
     if (op.tool_name==='AskUserQuestion') {
+      if (Array.isArray(op.input.questions) && op.input.questions.some(q=>q?.isSecret)) sensitive=true;
       const question=!paths.ephemeral && choiceQuestions(op.input.questions,paths.privacy);
       if (!question) {
         respond(id,{behavior:'deny',message:'Question unavailable. Ask in plain text instead.'});
@@ -88,6 +96,11 @@ function launchClaudeTurn({paths,request,cwd,emit,blocks,provider},killTree) {
           [{kind:'reason',text:op.input.description.slice(0,800)}]:[])]}})});
   }
   function handle(frame) {
+    if (prediction) {
+      if (frame.type==='prompt_suggestion' && !frame.parent_tool_use_id && frame.session_id===sessionId)
+        prediction.resolve(frame.suggestion);
+      return;
+    }
     if (frame.type==='system' && frame.subtype==='init') {
       if (sessionId || typeof frame.session_id!=='string' || !/^[a-zA-Z0-9_-]{1,200}$/.test(frame.session_id) ||
           request.sessionId && request.sessionId!==frame.session_id) return fail('Claude Code 未能恢复所选会话。');
@@ -117,7 +130,15 @@ function launchClaudeTurn({paths,request,cwd,emit,blocks,provider},killTree) {
       const {input_tokens:input,output_tokens:output}=frame.usage || {};
       const usage=Number.isSafeInteger(input) && Number.isSafeInteger(output) && input>=0 && output>=0 ?
         {turn:{input,output,total:input+output}}:undefined;
-      finish({type:'done',...(usage && {usage})});
+      const done={type:'done',...(usage && {usage})};
+      if (!predict || sensitive) return finish(done);
+      // Closing the input lets Claude drain its optional post-result event and
+      // exit immediately when it skipped a suggestion (e.g. a cold cache).
+      expire();
+      prediction=createPredictionOffer({privacy:paths.privacy,close:()=>finish(done)});
+      child.stdin.end();
+      emit(done);
+      paths.onPredictionReady(prediction);
     }
   }
   readProtocolLines(child.stdout,32*1024*1024,line=>handle(JSON.parse(line)),
@@ -127,9 +148,16 @@ function launchClaudeTurn({paths,request,cwd,emit,blocks,provider},killTree) {
   child.stdin.on('error',err=>{if (err.code!=='EPIPE') fail(err.message);});
   child.once('error',err=>fail(err.message));
   const closed=new Promise(resolve=>child.once('close',()=>{
+    childClosed=true;
     clearTimeout(timer);
     clearTimeout(shutdownTimer);
     expire();
+    // Keep a buffered suggestion available until the renderer claims it or
+    // the offer expires, even if the process already exited.
+    if (prediction) {
+      prediction.disconnected();
+      return resolve(prediction.settled);
+    }
     emit(terminal || {type:'error',message:diagnostic.trim() || 'Claude Code 未返回结果，请检查连接或独立登录状态。'});
     resolve();
   }));
@@ -153,8 +181,9 @@ function launchClaudeTurn({paths,request,cwd,emit,blocks,provider},killTree) {
     if (action.decision==='cancel') finish({type:'cancelled'});
   },async stop() {
     if (!terminal) {
-      finish({type:'cancelled'});
-      await killTree(child);
+      if (prediction) prediction.cancel();
+      else finish({type:'cancelled'});
+      if (!childClosed) await killTree(child);
     }
     await closed;
   }};

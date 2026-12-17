@@ -4,6 +4,7 @@ const {spawn} = require('node:child_process');
 const {randomUUID} = require('node:crypto');
 const {readProtocolLines,unknownProtocolMessages} = require('./protocol-lines.cjs');
 const {version} = require('../package.json');
+const {createPredictionOffer} = require('./composer-prediction.cjs');
 const {acpForm,qwenQuestions} = require('./acp-questions.cjs');
 const {acpUsage,contextUpdate} = require('../native/turn-usage.cjs');
 const sessionUpdates = new Set(['user_message_chunk','agent_message_chunk','agent_thought_chunk','tool_call','tool_call_update',
@@ -21,6 +22,7 @@ function launchAcpMediaTurn(paths, request, cwd, emit, attachments, killTree, ad
   const unknown = unknownProtocolMessages(emit,adapter.command);
   let sessionId = request.sessionId, phase = 'init', receivedText = false, terminal, diagnostic = '';
   let handshakeTimer, shutdownTimer, forcedShutdown = false, context;
+  let prediction, earlySuggestion, readSuggestion = adapter.readSuggestion;
   const approvals = new Map();
   const interactive = Boolean(adapter.desktopApprovals && paths.interactiveApprovals && !paths.ephemeral && !paths.qwenSubscription);
   const clientCapabilities = interactive ? {elicitation:{form:{}}} : {};
@@ -44,7 +46,20 @@ function launchAcpMediaTurn(paths, request, cwd, emit, attachments, killTree, ad
     child.stdin.end();
     shutdownTimer = setTimeout(() => {forcedShutdown = true; killTree(child).catch(() => {});}, 2000);
   }
-  function fail(message,reason) {finish({type:'error',message:String(message || label+' ACP 运行失败。').slice(0,2000),...(reason && {reason})});}
+  function fail(message,reason) {
+    if (prediction) return prediction.cancel();
+    finish({type:'error',message:String(message || label+' ACP 运行失败。').slice(0,2000),...(reason && {reason})});
+  }
+  function complete(event) {
+    if (!readSuggestion || event.type !== 'done' || approvals.size) return finish(event);
+    // The agent generates this notification unprompted. Keep only its stdout
+    // listener alive after the reply. Never send another session/prompt.
+    phase = 'prediction';
+    prediction = createPredictionOffer({privacy:paths.privacy,close:()=>finish(event)});
+    if (earlySuggestion !== undefined) prediction.resolve(earlySuggestion);
+    emit(event);
+    try { paths.onPredictionReady(prediction); } catch { prediction.cancel(); }
+  }
   function promptSession() {
     const prompt = adapter.promptBlocks(request.prompt,attachments);
     clearTimeout(handshakeTimer);
@@ -53,12 +68,25 @@ function launchAcpMediaTurn(paths, request, cwd, emit, attachments, killTree, ad
     send({id:3,method:'session/prompt',params:{sessionId,prompt}});
   }
   function ask(messageId,question) {
+    if (question.preview.some(q=>q.isSecret)) readSuggestion = undefined;
     const id = randomUUID();
     approvals.set(id,{messageId,question});
     emit({type:'request',requestId:id,kind:'question',title:label+' · 问题',
       decisions:question.decisions,questions:question.preview});
   }
   function handle(message) {
+    if (readSuggestion && (phase === 'prompt' || phase === 'prediction')) {
+      const text = readSuggestion(message,sessionId);
+      if (text !== undefined) {
+        if (prediction) prediction.resolve(text);
+        else earlySuggestion ??= text;
+        return;
+      }
+      if (prediction) {
+        if (message?.method && message.id != null) prediction.cancel();
+        return;
+      }
+    }
     if (!message || typeof message !== 'object' || Array.isArray(message)) return unknown(undefined,'frame');
     if (message.method && message.id != null) {
       if ([...approvals.values()].some(request=>request.messageId === message.id))
@@ -239,7 +267,7 @@ function launchAcpMediaTurn(paths, request, cwd, emit, attachments, killTree, ad
         const outcome = receivedText ? {type:'done'} : {type:'error',reason:'emptyReply',message:
           lastDecision === 'deny' ? '已拒绝本次操作，'+label+' 未继续回复。' :
           lastDecision === 'cancel' ? '已取消本次请求，'+label+' 未继续回复。' : label+' 已结束，未返回助手文本。'};
-        finish({...outcome,...(usage && {usage})});
+        complete({...outcome,...(usage && {usage})});
       }
     }
   }
@@ -260,6 +288,10 @@ function launchAcpMediaTurn(paths, request, cwd, emit, attachments, killTree, ad
     clearTimeout(handshakeTimer);
     clearTimeout(shutdownTimer);
     expireApprovals();
+    if (prediction) {
+      prediction.disconnected();
+      return resolve();
+    }
     if (!terminal || (terminal.type === 'done' && code !== 0 && !forcedShutdown)) {
       terminal = {type:'error', message:diagnostic.trim() || label+' ACP 异常退出。'};
     }
@@ -284,7 +316,8 @@ function launchAcpMediaTurn(paths, request, cwd, emit, attachments, killTree, ad
     send({id:approval.messageId,result});
     emit({type:'requestResolved',requestId:action.requestId,outcome:action.decision});
   }, async stop() {
-    if (!terminal) {
+    if (prediction) prediction.cancel();
+    else if (!terminal) {
       if (phase === 'prompt') send({method:'session/cancel',params:{sessionId}});
       finish({type:'cancelled'});
     }

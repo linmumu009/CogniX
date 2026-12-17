@@ -81,6 +81,18 @@ namespace CognixModelCapabilities {
     qwen:['0.30.3','0.30.5'], gemini:['0.74.0','0.75.0-preview.0'],
     claude:['2.1.348'], antigravity:['1.5.31'],
   };
+  // Prediction is a separate transport capability. It does not imply support
+  // for any approval mode, tool, model setting or session format.
+  const predictionVersions: Partial<Record<Harness, string[]>> = {
+    codex:['0.173.0','0.178.0','0.180.0-alpha.2'], claude:['2.1.345','2.1.348','2.1.351'],
+    zcode:['0.18.0'], qwen:['0.28.6','0.30.0','0.30.2-preview.0','0.30.3','0.30.5'],
+  };
+  export function predictionHarness(harness: string) {
+    return Object.hasOwn(predictionVersions,harness);
+  }
+  export function predictionEnabled(prefs:Record<string,unknown>, harness:string) {
+    return predictionHarness(harness) && prefs[harness+'Predictions'] === true;
+  }
   // dsh pins its file policy when restoring a session. Ask and workspace
   // only differ in how the desktop answers extra permission requests.
   export function deepseekSessionPrefix(mode?: string) {
@@ -106,7 +118,7 @@ namespace CognixModelCapabilities {
         harness === 'gemini' && +match[2] >= 71 || harness === 'qwen' && +match[2] >= 28) ||
       match[1] === '1' && (harness === 'antigravity' || qwenV1));
     return {
-      prediction:harness === 'codex' && ['0.173.0','0.178.0','0.180.0-alpha.2'].includes(version),
+      prediction:predictionHarness(harness) && !!predictionVersions[harness as Harness]?.includes(version),
       history:harness === 'codex' && ['0.178.0','0.180.0-alpha.2'].includes(version),
       known, qwenV1, approval:approvals ? 'configured' : negotiable ? 'ask' : 'cli',
       reasoning:known && ['codex','gemini','stepcode','qwen'].includes(harness),

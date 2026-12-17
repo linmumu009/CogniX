@@ -3,10 +3,21 @@
 const {spawn} = require('node:child_process');
 const {randomUUID} = require('node:crypto');
 const {readProtocolLines} = require('./protocol-lines.cjs');
+const {createPredictionOffer} = require('./composer-prediction.cjs');
 
 const {choiceQuestions} = require('./choice-questions.cjs');
 function zcodeQuestions(params,privacy) {
   if (params.toolName==='AskUserQuestion') return choiceQuestions(params.questions,privacy,true);
+}
+
+function predictionText(result,requestId) {
+  if (result?.requestId !== requestId || result.decision !== 'show' ||
+      !Array.isArray(result.candidates) || result.candidates.length > 3) return null;
+  const top = result.candidates[0];
+  if (!Number.isFinite(top?.confidence) || top.confidence < 0.8 || top.confidence > 1 ||
+      result.topConfidence !== top.confidence || typeof top.text !== 'string' ||
+      top.text.length > 40 || /[\r\n\u2028\u2029]/.test(top.text)) return null;
+  return top.text;
 }
 
 // ZCode 0.18 uses its session protocol over stdio. Each bridge owns just one
@@ -28,6 +39,7 @@ function launchZCodeTurn({paths,request,cwd,emit,validId},killTree) {
   const inputId = randomUUID();
   let sessionId = request.sessionId, turnId, receiving = false, text = '', nextId = 0;
   let diagnostic = '', outcome, startupTimer, closeTimer, expectedExit = false;
+  let prediction, revision, sampling = false, privateQuestion = false;
   const calls = new Map();
   const approvals = new Map();
   const tools = new Map();
@@ -39,16 +51,43 @@ function launchZCodeTurn({paths,request,cwd,emit,validId},killTree) {
     calls.set(id,accept);
     send({id,method,params});
   }
+  function close() {
+    child.stdin.end();
+    closeTimer = setTimeout(() => {expectedExit = true; void killTree(child).catch(() => {});},2500);
+  }
   function finish(event) {
     if (outcome) return;
     outcome = event;
     clearTimeout(startupTimer);
     for (const requestId of approvals.keys()) emit({type:'requestResolved',requestId,outcome:'expired'});
+    // Empty-input prediction requires two real user turns and a loaded session.
+    // Never reopen the session for a suggestion or send a draft to the CLI.
+    const eligible = event.type === 'done' && paths.zcodePrediction === true &&
+      typeof paths.onPredictionReady === 'function' && request.sessionId && revision != null &&
+      !paths.ephemeral && !request.images?.length && !privateQuestion && !approvals.size;
     approvals.clear();
-    child.stdin.end();
-    closeTimer = setTimeout(() => {expectedExit = true; void killTree(child).catch(() => {});},2500);
+    if (!eligible) return close();
+    calls.clear();
+    prediction = createPredictionOffer({privacy:paths.privacy,close,start:({resolve}) => {
+      sampling = true;
+      const requestId = randomUUID();
+      call('v4/conversation/inputPrediction',{sessionId,revision,requestId},
+        result => resolve(predictionText(result,requestId)));
+    }});
+    emit(event);
+    paths.onPredictionReady(prediction);
   }
-  const fail = message => finish({type:'error',message:String(message || 'ZCode 运行失败。').slice(0,2000)});
+  function fail(message) {
+    if (prediction) return prediction.cancel();
+    finish({type:'error',message:String(message || 'ZCode 运行失败。').slice(0,2000)});
+  }
+  function observeRevision(value) {
+    if (!Number.isSafeInteger(value) || value <= (revision ?? -1)) return;
+    // ZCode may emit the final revision just after turn.completed, while the
+    // desktop is still saving the reply. Only an in-flight request is stale.
+    if (sampling) prediction.cancel();
+    else revision = value;
+  }
   function subscribe() {
     call('session/subscribe',{sessionId,deliveryKind:'desktop-continuous'},result => {
       if (result?.sessionId !== sessionId) return fail('ZCode 订阅了其他会话，消息尚未发送。');
@@ -56,7 +95,8 @@ function launchZCodeTurn({paths,request,cwd,emit,validId},killTree) {
       receiving = true;
       call('session/send',{sessionId,inputId,content:request.prompt},result => {
         clearTimeout(startupTimer);
-        if (result?.accepted !== true || result.sessionId !== sessionId) fail('ZCode 未接受本次消息。');
+        if (result?.accepted !== true || result.sessionId !== sessionId) return fail('ZCode 未接受本次消息。');
+        observeRevision(result.stateRevision);
       });
     });
   }
@@ -80,6 +120,7 @@ function launchZCodeTurn({paths,request,cwd,emit,validId},killTree) {
     }
     const active = receiving && p?.sessionId === sessionId && (!p.turnId || p.turnId === turnId);
     if (message.method === 'interaction/requestUserInput') {
+      if (p?.isSecret || Array.isArray(p?.questions) && p.questions.some(q=>q?.isSecret)) privateQuestion = true;
       const question = active && paths.interactiveApprovals && !paths.ephemeral && approvals.size < 24 &&
         zcodeQuestions(p,paths.privacy);
       if (!question) {
@@ -143,6 +184,12 @@ function launchZCodeTurn({paths,request,cwd,emit,validId},killTree) {
   readProtocolLines(child.stdout,72*1024*1024,line => {
     const message = JSON.parse(line);
     if (typeof message?.method === 'string') {
+      if (receiving && message.method === 'state.updated' && message.params?.scope === 'session' &&
+          message.params.sessionId === sessionId) return observeRevision(message.params.revision);
+      if (prediction) {
+        if (message.id != null) prediction.cancel();
+        return;
+      }
       if (message.id != null) serverRequest(message);
       else notification(message);
     } else if (calls.has(message?.id)) {
@@ -155,10 +202,10 @@ function launchZCodeTurn({paths,request,cwd,emit,validId},killTree) {
       }
       else accept?.(message.result);
     }
-  },error => fail(error instanceof SyntaxError ? '无法读取 ZCode 协议事件。' : error.message),() => Boolean(outcome));
+  },error => fail(error instanceof SyntaxError ? '无法读取 ZCode 协议事件。' : error.message),() => Boolean(closeTimer));
   child.stderr.setEncoding('utf8');
   child.stderr.on('data', chunk => {diagnostic = (diagnostic+chunk).slice(-2048);});
-  child.stdin.on('error', error => {if (error.code !== 'EPIPE') fail(error.message);});
+  child.stdin.on('error', error => {if (prediction || error.code !== 'EPIPE') fail(error.message);});
   child.once('error',error => fail(error.message));
   child.once('spawn',() => {
     if (outcome) return;
@@ -170,6 +217,10 @@ function launchZCodeTurn({paths,request,cwd,emit,validId},killTree) {
   const closed = new Promise(resolve => child.once('close',code => {
     clearTimeout(startupTimer);
     clearTimeout(closeTimer);
+    if (prediction) {
+      prediction.disconnected();
+      return resolve();
+    }
     if (!outcome || (outcome.type === 'done' && code !== 0 && !expectedExit))
       outcome = {type:'error',message:diagnostic.trim() || 'ZCode 协议进程异常退出。'};
     emit(outcome);
@@ -186,6 +237,7 @@ function launchZCodeTurn({paths,request,cwd,emit,validId},killTree) {
     send({id:approval.id,result});
     emit({type:'requestResolved',requestId:action.requestId,outcome:action.decision});
   },async stop() {
+    prediction?.cancel();
     if (!outcome) {
       if (receiving) call('session/stop',{sessionId});
       finish({type:'cancelled'});

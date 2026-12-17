@@ -124,7 +124,7 @@ const replyUsage = shape({turn:optional(tokenCounts),session:optional(tokenCount
   contextUsed:optional(tokens),modelContextWindow:optional(tokens)});
 const runFields = {...routeFields,runId:id,prompt:nonblank(4*1024*1024),approvalMode:optional(approvalMode),approvalVersion:optional(nonblank(100))};
 const runRequest = shape({...runFields,...contextFields,chatId:id,sessionId:optional(nullable(either(id,oneOf('')))),images,
-  forkFrom:optional(shape({chatId:id,replyId:id})),compact:optional(bool),
+  forkFrom:optional(shape({chatId:id,replyId:id})),compact:optional(bool),predictionRequested:optional(bool),
   browserTool:optional(shape({tabId:id,grantId:id,origin:nonblank(2048)})),browserToolRegistered:optional(bool),
   researchMode:optional(oneOf('live','disabled')),resetReasoningEffort:optional(bool),previousUsage:optional(tokenCounts)});
 const temporaryRequest = shape({...runFields,providerId:nonblank(256),model:nonblank(256)});

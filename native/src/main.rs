@@ -418,6 +418,9 @@ fn managed_turn(id: &str) -> Result<(), String> {
     if id == "claude" {
         cmd.args(["--print","--verbose","--input-format","stream-json","--output-format","stream-json",
                   "--permission-prompts","host","--permission-prompt-tool","stdio","--setting-sources","user"]);
+        if env::var("COGNIX_PROVIDER_CLAUDE_PREDICTIONS").as_deref() == Ok("1") {
+            cmd.arg("--prompt-suggestions");
+        }
         let mode = match env::var("COGNIX_MODEL_MODE").as_deref() {
             Ok("auto-edit") => "acceptEdits", Ok("plan") => "plan", _ => "manual",
         };

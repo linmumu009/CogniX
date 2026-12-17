@@ -70,6 +70,8 @@ window.CognixHarnessUpdates = (() => {
       if (!capabilities.reasoning && ['codex','stepcode','gemini','qwen'].includes(id))
         parts.push(uiText('思考强度将沿用 CLI 默认值。','Reasoning will use the CLI default.'));
     }
+    if (capabilities.prediction) parts.push(uiText('可在快捷键与系统入口开启下一步建议。','Enable next message suggestions in Shortcuts and desktop.'));
+    if (capabilities.qwenV1 && !capabilities.prediction) parts.push(uiText('此版本暂不提供下一步建议。','Next message suggestions are unavailable in this version.'));
     if (capabilities.history) parts.push(uiText('支持原生分支与上下文压缩。','Native fork and compact are available.'));
     if (capabilities.geminiPlan) parts.push(uiText('计划模式需由当前会话确认。','Plan mode requires confirmation by the session.'));
     if (capabilities.questions && id==='claude') parts.push(uiText('模型连接可开启更多内置工具与交互问答。','Enable extra built-in tools and questions in the connection.'));
@@ -121,6 +123,7 @@ window.CognixHarnessUpdates = (() => {
           ? uiText('交互问答（内置工具增强）','Questions with enhanced tools')
           : uiText('交互问答','Questions')),
         capabilities.extensionQuestions && uiText('扩展问答','Extension questions'),
+        capabilities.prediction && uiText('下一步建议（可选）','Next message suggestions (optional)'),
         capabilities.history && uiText('原生分支与压缩','Native fork and compact'),
         capabilities.geminiPlan && uiText('计划模式（会话确认）','Plan mode after session confirmation'),
         harness.id==='deepseek' && capabilities.known && uiText('模型窗口与输出上限','Context and output limits'),

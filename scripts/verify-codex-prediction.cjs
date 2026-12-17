@@ -47,13 +47,23 @@ async function verify(library) {
       protocol:'openai-responses',baseUrl:gateway.baseUrl,apiKey:gateway.apiKey,models:[{id:gateway.model,name:gateway.model}]});
     await win.locator('#desktopSettings').click();
     await win.locator('#preference-category-shell').click();
-    const pref=win.locator('#pref-codexPredictions');
-    await expect(pref).not.toBeChecked();
-    await pref.check();
+    const agents=['claude','zcode','qwen','codex'];
+    for (const id of agents) await expect(win.locator('#pref-'+id+'Predictions')).not.toBeChecked();
+    for (const id of agents) {
+      const toggle=win.locator('#pref-'+id+'Predictions');
+      await toggle.check();
+      await win.waitForFunction(key=>window.CognixPreferences.current[key]===true,id+'Predictions');
+      if (id!=='codex') {
+        await expect(win.locator('#pref-codexPredictions')).not.toBeChecked();
+        await toggle.uncheck();
+        await win.waitForFunction(key=>window.CognixPreferences.current[key]===false,id+'Predictions');
+      }
+    }
     await win.waitForFunction(()=>window.CognixPreferences.current.codexPredictions===true);
     await app.close();
     await start();
     await win.waitForFunction(()=>window.CognixPreferences.current.codexPredictions===true);
+    assert.deepEqual(await win.evaluate(ids=>ids.map(id=>window.CognixPreferences.current[id+'Predictions']),agents),[false,false,false,true]);
     await chooseChatModel(win,'local-test');
     const prompt = win.locator('#prompt');
     const offer = win.locator('#acceptPrediction');

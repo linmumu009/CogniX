@@ -18,6 +18,7 @@
     data:['数据控制','Data controls','lock'],
     support:['客户端维护','App maintenance','refresh'],
   };
+  const predictionNames = {codex:'Codex',claude:'Claude Code',zcode:'ZCode',qwen:'Qwen Code'};
   const previousEntries = {preferencesPrivacy:'data',preferencesMaintenance:'support'};
   const scopes = {
     desktop:['本机 · 所有窗口','This device · All windows'],
@@ -38,7 +39,9 @@
     ['appearance','#pref-contrast','对比度','Contrast','无障碍 accessibility'],
     ['appearance','#pref-motion','动效','Motion','动画 animation'],
     ['input','#pref-language','界面语言','Interface language','中文 英文 跟随系统 翻译 locale'],
-    ['shell','#pref-codexPredictions','Codex 下一步建议','Codex next message suggestions','输入框预测 补全 Tab prediction composer'],
+    ...Object.entries(predictionNames).map(([id,name]) => [
+      'shell','#pref-'+id+'Predictions',name+' 下一步建议',name+' next message suggestions','输入框预测 补全 Tab prediction composer',
+    ]),
     ['shell','#pref-sendKey','发送键','Send messages with','语言与输入 快捷键 Enter Ctrl+Enter'],
     ['shell','#globalShortcut','全局快捷键 · Quick Chat','Global shortcut · Quick Chat','热键 快速聊天 Ctrl+Alt+Space hotkey keyboard','system'],
     ['shell','#pref-notifications','任务通知','Task notifications','提醒 alert notification'],
@@ -520,10 +523,20 @@
           t('已注册。清空并保存可关闭全局快捷键。','Registered. Clear and save to disable the shortcut.') :
           t('可输入 Ctrl+Alt+Space 等组合，留空关闭。','Enter a combination such as Ctrl+Alt+Space. Leave blank to disable.');
       });
+      const predictionHint = translate(element('p','preference-scope'),
+        '普通文字对话结束后，智能体可根据上下文建议下一句话。按 Tab 填入草稿，按 Esc 忽略。即使未采纳，也可能产生额外费用。',
+        'After a text reply, the agent may suggest your next message. Tab fills the draft. Esc dismisses it. Suggestions may cost extra even if ignored.');
+      predictionHint.id = 'pref-prediction-hint';
+      shell.append(predictionHint);
       for (const [key,zh,en,detail,english] of [
         ['codexPredictions','Codex 下一步建议','Codex next message suggestions',
-          '普通文字对话结束后，用当前模型和上下文预测下一句话。按 Tab 填入草稿，Esc 忽略。每次预测可能额外计费。',
-          'After a text reply, use the current model and context to suggest your next message. Tab fills the draft, Esc dismisses it. Each prediction may incur charges.'],
+          '在原会话中单独采样，草稿为空时才请求。','Sample in the current session only while the draft is empty.'],
+        ['claudePredictions','Claude Code 下一步建议','Claude Code next message suggestions',
+          '由 Claude Code 在回复后生成，部分轮次会跳过。','Claude Code generates suggestions after eligible replies.'],
+        ['zcodePredictions','ZCode 下一步建议','ZCode next message suggestions',
+          '对话积累足够上下文后再请求建议。','Request suggestions once the conversation has enough context.'],
+        ['qwenPredictions','Qwen Code 下一步建议','Qwen Code next message suggestions',
+          '在支持的 0.x 版本中，选择「请求批准」等交互模式后可用。CLI 默认和 1.0 Preview 暂不支持。','Use a supported 0.x release with an interactive mode such as Ask for approval. Unavailable with CLI defaults or 1.0 Preview.'],
         ['tray','系统托盘','System tray','从托盘打开主窗或快速提问。','Open the main window or Quick Chat from the tray.'],
         ['pet','浮动伙伴','Floating companion','从桌面浮动入口唤起 Quick Chat。','Open Quick Chat from the desktop companion.'],
         ['notifications','任务通知','Task notifications','审批、答复、失败及完成通知可返回对应对话。','Return to a chat from an approval, question, failure or completion notification.'],
@@ -536,7 +549,7 @@
         const toggle = element('input','settings-switch');toggle.type = 'checkbox'; toggle.dataset.setting = key;
         toggle.setAttribute('role','switch');
         toggle.id = 'pref-'+key; row.htmlFor = toggle.id;
-        toggle.setAttribute('aria-describedby',hint.id);
+        toggle.setAttribute('aria-describedby',key.endsWith('Predictions') ? hint.id+' '+predictionHint.id : hint.id);
         toggle.onchange = () => saveSetting({[key]:toggle.checked});
         updates.push(() => {
           toggle.setAttribute('aria-label',t(zh,en));

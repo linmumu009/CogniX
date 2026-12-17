@@ -40,6 +40,30 @@ CogniX 调用对应 CLI 执行模型请求、工具调用和原生续聊。CLI �
 - **扩展** 对已有管理适配以外、能辨认配置格式的 Codex、Qwen、Gemini 和 Step 0.x 版本，只列出本地声明。查看列表不会启动服务器、授权、执行助手或写入配置。只有原本支持管理的版本保留变更操作。Qwen 1.x 不读 0.x 的扩展档案。
 - **交互** 问答和执行批准分别处理。选择某个答案不会自动授予命令权限。通用 ACP 表单按字段校验，选填项可跳过，无法安全显示的表单不自动作答。收到原生计划时按最新列表更新，缺失的计划明细不会由桌面补写。
 
+## Codex 下一步建议
+
+在「桌面设置 → 快捷键与系统入口」打开「Codex 下一步建议」。默认关闭。开启后，在普通 Codex 文字对话里手动发送消息，等回答完成。输入框空闲时可能出现一条灰色建议。按 Tab 或点击输入框内的 Tab 按钮填入可编辑草稿。按 Esc 忽略，也可以直接输入自己的内容。采纳建议不会发送消息。
+
+- 每次预测最多发起一次额外的 Codex 采样，沿用本轮的模型和连接，可能消耗额度或产生费用。回答下的用量只统计正式轮次。
+- 仅在支持的版本上使用 [`thread/sample`](https://github.com/openai/codex/blob/88157066aad9ea246dda3a4c3e2efa13bf3cbc64/codex-rs/app-server/src/thread_sample.rs#L142-L231)。CogniX 提供预测指令，Codex 用已有会话的原生上下文生成一次独立结果。预测指令和未采纳的文字不写入正式对话。模型尝试调用工具、未返回有效文字、源轮次不匹配或超时都不显示建议。失败时不转为普通续聊。
+- 临时聊天、侧聊、定时任务、压缩、排队发送和重试均跳过。带附件、已登记内置网页工具、含私密问答记录的会话也会跳过。已有草稿时不覆盖。切换对话、开始输入或关闭开关会丢弃迟到的结果，已发出的请求仍可能计费。
+- Windows 上用真实 CLI 0.173.0、0.178.0、0.180.0-alpha.2 和本机模拟 Responses 服务验证了桌面交互、草稿与续聊隔离。未测真实账号的预测质量、费用和 macOS。其他 Codex 版本暂不启用。
+
+### 八个智能体的下一句预测核查
+
+2026-12-17 按能否在空白输入框中建议完整下一句话核对。官方没有独立预览渠道或未找到预览样本的项目，表内保留对应的渠道含义。本轮只在 CogniX 接入 Codex。其他七项依据公开源码、文档或发行包作静态核对，Qwen 1.x 另做本机协议测试。
+
+| 智能体 | 稳定版或其他公开样本 | 预览版或其他渠道 | 原生能力与接入判断 |
+| --- | --- | --- | --- |
+| Codex | 0.173.0、0.178.0 | 0.180.0-alpha.2 | 这三版的 [采样接口](https://github.com/openai/codex/blob/88157066aad9ea246dda3a4c3e2efa13bf3cbc64/codex-rs/app-server-protocol/src/protocol/v2/thread_sample.rs#L12-L59) 已验证。`thread/prediction/request` 在所查[稳定版](https://github.com/openai/codex/blob/rust-v0.178.0/codex-rs/app-server/src/message_processor.rs#L1650-L1652)和[预览版](https://github.com/openai/codex/blob/rust-v0.180.0-alpha.2/codex-rs/app-server/src/message_processor.rs#L1650-L1652)仍返回未实现。 |
+| Claude Code | stable 2.1.345 | latest 2.1.351，另查 2.1.348，未见独立预览渠道 | [原生建议](https://code.claude.com/docs/en/interactive-mode#prompt-suggestions)可通过 `--prompt-suggestions` 和流式 JSON 启用。需要在收到 `result` 后保留短暂窗口，接收可选的 `prompt_suggestion`。短会话可能跳过。 |
+| Qwen Code | 0.28.6、0.30.3、0.30.5 | npm preview 0.30.2-preview.0，另查 1.0.0-preview.2 | [0.x ACP](https://github.com/QwenLM/qwen-code/blob/v0.30.5/packages/cli/src/acp-integration/session/Session.ts#L6865-L7005) 有 `qwen/notify/session/prompt-suggestion`，需核对[费用和预执行开关](https://github.com/QwenLM/qwen-code/blob/v0.30.5/docs/users/features/followup-suggestions.md)。[1.x 内部会话](https://github.com/QwenLM/qwen-code/blob/v1.0.0-preview.2/packages/cli/src/thread-manager/thread-session/query/sessionQueryRunner.ts#L1031-L1070)有 `prompt_suggestion`，当前 [ACP](https://github.com/QwenLM/qwen-code/blob/v1.0.0-preview.2/packages/cli/src/acp/acpSessionHost.ts#L250-L296) 和 [打印模式](https://github.com/QwenLM/qwen-code/blob/v1.0.0-preview.2/packages/cli/src/headless/headlessSession.ts#L742-L763)在本地模拟服务中均未收到建议。 |
+| ZCode | 4.0.0 内置 CLI 0.18.0 | 未找到独立预览样本 | [v4/conversation/inputPrediction](https://github.com/zai-org/ZCode/blob/v4.0.0/apps/zcode-cli/packages/bootstrap/src/zcode-protocol/input-prediction-handler.ts#L185-L206) 支持空框预测与草稿续写。需要保留会话和版本标记。空框至少两轮输入，会另发[预测请求](https://github.com/zai-org/ZCode/blob/v4.0.0/apps/zcode-cli/packages/core/src/runtime/methods/input-prediction-sidecar.ts#L12-L28)。 |
+| Gemini CLI | 0.71.1、0.74.0 | 0.75.0-preview.0 | [稳定版](https://github.com/google-gemini/gemini-cli/blob/v0.74.0/packages/cli/src/ui/hooks/usePromptCompletion.ts#L47)和[预览版](https://github.com/google-gemini/gemini-cli/blob/v0.75.0-preview.0/packages/cli/src/ui/hooks/usePromptCompletion.ts#L47-L114)有停用的草稿补全逻辑，需要已有输入。[ACP](https://github.com/google-gemini/gemini-cli/blob/v0.75.0-preview.0/packages/cli/src/acp/acpRpcDispatcher.ts#L180-L250)未见空框预测或独立采样。 |
+| DeepSeek Harness | [所查发行渠道](https://pypi.org/project/deepseek-harness-runtime-bin/)未见正式版 | 0.2.3-alpha.3、0.3.0-rc.2、GitHub 0.3.0-rc.3 | [ACP](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.3.0-rc.2/packages/acp/acp/src/index.ts#L377-L395) 和 [headless](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.3.0-rc.2/packages/bundle/headless/README.md#L77-L79) 可发起正常任务，未找到同类预测接口。 |
+| Step Code | 0.1.8、[0.2.0](https://static-openapi.stepfun.com/stepcode/latest.json) | 未找到独立预览样本 | [RPC 的 follow_up](https://github.com/stepfun-ai/Step-Code/blob/e1f1f19b2c7196061e989a02bac79f3bef026e60/packages/coding-agent/docs/rpc.md#L102-L122) 将已给出的文本排入任务队列。两个 Windows 发行包静态检查均未发现常见预测方法。 |
+| Antigravity CLI | 1.5.31、[1.5.32](https://github.com/google-antigravity/antigravity-cli/releases/tag/1.5.32) | 未找到独立预览样本 | [ACP 分支](https://antigravity.google/docs/ide/extensions/acp/#sessions)仍可执行任务。[无界面运行](https://antigravity.google/docs/cli/headless/#permissions-in-headless-mode)也可能运行命令。未确认独立采样能力，未登录实测。 |
+
 ## 验证与边界
 
 本轮使用 Windows 真实 CLI、独立临时档案、本地模拟模型和 Electron。验证重点是模型最终收到的请求、工具结果、权限边界和会话标识。没有调用真实付费模型，未在 Mac 上执行本轮测试。没有比较模型答题质量，也没有修改底层智能体的压缩算法。
@@ -49,6 +73,7 @@ CogniX 调用对应 CLI 执行模型请求、工具调用和原生续聊。CLI �
 | 脚本 | 重点 |
 | --- | --- |
 | [verify-codex-workspace.cjs](../scripts/verify-codex-workspace.cjs) | Windows 路径别名、同一会话续聊、工作区内写入与越界阻断 |
+| [verify-codex-prediction.cjs](../scripts/verify-codex-prediction.cjs) | 隔离的 Electron 档案和本机模型服务，检查建议的展示、采纳、取消及续聊。可通过 `COGNIX_ELECTRON` 指定 Electron 程序，`COGNIX_PLAYWRIGHT_ROOT` 指向安装 Playwright 的项目目录 |
 | [verify-codex-history.cjs](../scripts/verify-codex-history.cjs) | 原生分支携带前文，原线程不混入子线程消息，压缩后仍可续聊 |
 | [verify-claude-tools.cjs](../scripts/verify-claude-tools.cjs) | 同一 CLI 的精简与增强模式、答案回到模型 |
 | [verify-acp-questions.cjs](../scripts/verify-acp-questions.cjs) | 两代 Qwen 的单选与多选回传 |

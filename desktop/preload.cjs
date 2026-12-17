@@ -238,6 +238,7 @@ const desktopApi = {
   },
   openHarnessLogin: (id, context) => invokeCore('harness:login',id,context),
   startRun: request => invokeCore('run:start',request),
+  predictRun: (runId,replyId,accept) => invokeCore('run:prediction',runId,replyId,accept),
   reserveRun: request => invokeCore('run:reserve',request),
   releaseRun: (id,queueId) => invokeCore('run:release',id,queueId),
   queueRun: request => invokeCore('run:queue',request),

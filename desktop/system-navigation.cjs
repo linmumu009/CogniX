@@ -28,7 +28,7 @@ const fontZoom = size => (normalizeFontSize(size) ?? defaultFontSize) / defaultF
 const validApprovalDefault = (harness,mode) => Object.hasOwn(approvalModes,harness) &&
   (mode === '' || supportsMode(harness,approvalModes[harness],false,false,mode));
 const versionKey = version => typeof version === 'string' && version.length <= 100 && /^\d+\.\d+\.\d+(?:[-+][\w.+-]+)?$/.test(version);
-const defaults = {hotkey:'Ctrl+Alt+Space', tray:true, pet:false, notifications:true, windowsIntegration:false, firstConnectionConfigured:false,
+const defaults = {hotkey:'Ctrl+Alt+Space', tray:true, pet:false, codexPredictions:false, notifications:true, windowsIntegration:false, firstConnectionConfigured:false,
   fontSize:defaultFontSize,fontFamily:'',approvalDefaults:{},approvalProfiles:{},
   ...Object.fromEntries(Object.entries(choices).map(([key,values]) => [key,values[0]]))};
 const chatId = id => typeof id === 'string' && /^[A-Za-z0-9][A-Za-z0-9_.:-]{0,199}$/.test(id);
@@ -169,7 +169,7 @@ class SystemNavigation {
         const valid = Object.entries(versions).filter(([version,mode]) => versionKey(version) && validApprovalDefault(id,mode));
         if (valid.length) this.prefs.approvalProfiles[id] = Object.fromEntries(valid);
       }
-      for (const key of ['tray','pet','notifications','windowsIntegration','firstConnectionConfigured']) {
+      for (const key of ['tray','pet','codexPredictions','notifications','windowsIntegration','firstConnectionConfigured']) {
         if (typeof stored[key] === 'boolean') this.prefs[key] = stored[key];
       }
       if (typeof stored.hotkey === 'string') {

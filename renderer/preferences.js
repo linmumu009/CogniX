@@ -38,6 +38,7 @@
     ['appearance','#pref-contrast','对比度','Contrast','无障碍 accessibility'],
     ['appearance','#pref-motion','动效','Motion','动画 animation'],
     ['input','#pref-language','界面语言','Interface language','中文 英文 跟随系统 翻译 locale'],
+    ['shell','#pref-codexPredictions','Codex 下一步建议','Codex next message suggestions','输入框预测 补全 Tab prediction composer'],
     ['shell','#pref-sendKey','发送键','Send messages with','语言与输入 快捷键 Enter Ctrl+Enter'],
     ['shell','#globalShortcut','全局快捷键 · Quick Chat','Global shortcut · Quick Chat','热键 快速聊天 Ctrl+Alt+Space hotkey keyboard','system'],
     ['shell','#pref-notifications','任务通知','Task notifications','提醒 alert notification'],
@@ -520,6 +521,9 @@
           t('可输入 Ctrl+Alt+Space 等组合，留空关闭。','Enter a combination such as Ctrl+Alt+Space. Leave blank to disable.');
       });
       for (const [key,zh,en,detail,english] of [
+        ['codexPredictions','Codex 下一步建议','Codex next message suggestions',
+          '普通文字对话结束后，用当前模型和上下文预测下一句话。按 Tab 填入草稿，Esc 忽略。每次预测可能额外计费。',
+          'After a text reply, use the current model and context to suggest your next message. Tab fills the draft, Esc dismisses it. Each prediction may incur charges.'],
         ['tray','系统托盘','System tray','从托盘打开主窗或快速提问。','Open the main window or Quick Chat from the tray.'],
         ['pet','浮动伙伴','Floating companion','从桌面浮动入口唤起 Quick Chat。','Open Quick Chat from the desktop companion.'],
         ['notifications','任务通知','Task notifications','审批、答复、失败及完成通知可返回对应对话。','Return to a chat from an approval, question, failure or completion notification.'],

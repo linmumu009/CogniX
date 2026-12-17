@@ -297,6 +297,18 @@ svg.cognix-icon {width: var(--icon-size); height: var(--icon-size); flex: none}
   scrollbar-color: var(--line) transparent;
 }
 #prompt::placeholder {color: var(--muted)}
+#prompt[data-prediction]::placeholder {opacity: .85}
+#acceptPrediction {
+  flex: none;
+  padding: 2px 7px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  color: var(--muted);
+  font-size: .8rem;
+  white-space: nowrap;
+}
+#acceptPrediction:hover {color: var(--ink); background: var(--work-hover)}
+@container (max-width: 310px) {#acceptPrediction {display: none}}
 :root #prompt:focus-visible {outline: none}
 .compose-tools {
   display: grid;

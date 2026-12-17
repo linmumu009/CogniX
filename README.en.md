@@ -10,6 +10,8 @@ CogniX is a desktop workspace for coding, writing, and research on Windows and m
 
 > **Unreleased exploration branch** The downloads above are for 0.43.0. This source branch adds native Codex forks and compaction, optional Claude Code tools and Qwen Preview image input. [Compatibility and instructions for all eight agents (Chinese)](docs/native-capabilities.md)
 
+Enable **Codex next message suggestions** in **Desktop settings → Shortcuts and desktop**. After a text reply, press Tab to accept the suggestion as an editable draft or Esc to dismiss it. Suggestions are off by default. They use the current model and may incur extra charges. [Supported versions and limits (Chinese)](docs/native-capabilities.md#codex-下一步建议)
+
 ![A project conversation in the CogniX desktop app](docs/preview.png)
 
 ## Quick start

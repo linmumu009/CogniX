@@ -9,6 +9,7 @@ const {researchEvent} = require('../native/events.cjs');
 const {cumulativeUsage,codexSnapshot} = require('../native/turn-usage.cjs');
 const {pageTool,readBrowserTool} = require('./research-browser-tool.cjs');
 const {codexPermissions} = require('./codex-permissions.cjs');
+const {offerPrediction} = require('./codex-prediction.cjs');
 
 const providerName = 'openai_chatgpt_plan';
 const apiBase = 'https://api.openai.com/v1';
@@ -47,7 +48,7 @@ function launchChatGPTTurn(paths, request, cwd, emit, imagePaths, killTree) {
   let turnRequested = false;
   let textReceived = false;
   let lastMessage;
-  let terminal;
+  let terminal, prediction, sensitive = false;
   let acknowledgementTimer, acknowledgementId;
   let killTimer;
   let diagnostic = '';
@@ -75,6 +76,7 @@ function launchChatGPTTurn(paths, request, cwd, emit, imagePaths, killTree) {
   function finish(event) {
     if (terminal) return;
     terminal = event;
+    prediction?.disconnected();
     closeControls();
     clearTimeout(acknowledgementTimer);
     child.stdin.end();
@@ -100,7 +102,7 @@ function launchChatGPTTurn(paths, request, cwd, emit, imagePaths, killTree) {
     if (interactive && !request.compact && !announced) { announced = true; emit({type:'capabilities',steer:true}); }
   }
   async function control(action) {
-    if (!interactive || !turnId || terminal || child.exitCode !== null || !child.stdin.writable) throw new Error('此轮不再接受交互。');
+    if (!interactive || !turnId || prediction || terminal || child.exitCode !== null || !child.stdin.writable) throw new Error('此轮不再接受交互。');
     if (action?.type === 'respond') return interactions.respond(action);
     if (request.compact || action?.type !== 'steer' || typeof action.text !== 'string' || !action.text.trim() ||
         action.text.length > 8000) throw new Error('请输入最多 8,000 个字符的引导。');
@@ -117,6 +119,7 @@ function launchChatGPTTurn(paths, request, cwd, emit, imagePaths, killTree) {
     });
   }
   function handle(message) {
+    if (prediction) return prediction.handle(message);
     if (!message || typeof message !== 'object' || Array.isArray(message)) return unknown(undefined,'frame');
     if (message.method && message.id != null) {
       const p = message.params;
@@ -127,6 +130,7 @@ function launchChatGPTTurn(paths, request, cwd, emit, imagePaths, killTree) {
         });
         return;
       }
+      if (Array.isArray(p?.questions) && p.questions.some(q=>q?.isSecret)) sensitive = true;
       return interactions.request(message,interactive && turnId && p?.turnId === turnId && p.threadId === threadId);
     }
     if (message.id != null) {
@@ -255,7 +259,17 @@ function launchChatGPTTurn(paths, request, cwd, emit, imagePaths, killTree) {
           assistantText('compact','Codex 已压缩当前会话的上下文。');
           return finish({type:'done',...(usage && {usage})});
         }
-        finish({...result,...(paths.codexHistory && turnId && textReceived && {nativeTurnId:turnId}),...(usage && {usage})});
+        const event = {...result,...(paths.codexHistory && turnId && textReceived && {nativeTurnId:turnId}),...(usage && {usage})};
+        if (paths.codexPrediction && paths.onPredictionReady && turnId && textReceived && !sensitive &&
+            !paths.ephemeral && !request.images?.length && !request.browserTool && !request.browserToolRegistered) {
+          closeControls();
+          clearTimeout(acknowledgementTimer);
+          prediction = offerPrediction({threadId,turnId,send,privacy:paths.privacy,close:()=>finish(event)});
+          // Report completion immediately. The extra RPC never owns the chat
+          // lease and cannot change the already delivered answer or artifacts.
+          emit(event);
+          paths.onPredictionReady(prediction);
+        } else finish(event);
       }
     }
   }
@@ -269,7 +283,8 @@ function launchChatGPTTurn(paths, request, cwd, emit, imagePaths, killTree) {
     closeControls();
     clearTimeout(acknowledgementTimer);
     clearTimeout(killTimer);
-    emit(terminal || {type:'error',message:diagnostic.trim() || 'Codex app-server 提前退出。'});
+    if (prediction) prediction.disconnected();
+    else emit(terminal || {type:'error',message:diagnostic.trim() || 'Codex app-server 提前退出。'});
     resolve();
   }));
   child.once('spawn', () => {
@@ -280,7 +295,8 @@ function launchChatGPTTurn(paths, request, cwd, emit, imagePaths, killTree) {
     closed,
     control,
     async stop() {
-      if (!terminal) {
+      if (prediction) prediction.cancel();
+      else if (!terminal) {
         if (threadId && turnId) send({id:4,method:'turn/interrupt',params:{threadId,turnId}});
         finish({type:'cancelled'});
       }

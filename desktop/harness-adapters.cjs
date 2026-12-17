@@ -58,7 +58,10 @@ const adapters = {
         if (inherited && modelCaps.available('codex',{reasoningLevels:[inherited]},undefined,{version}).includes(inherited))
           paths.defaultReasoningEffort = inherited;
       }
-      paths.codexHistory = modelCaps.cliCapabilities('codex',version).history && verified && !!paths.interactiveCodex && !paths.ephemeral;
+      const capabilities = modelCaps.cliCapabilities('codex',version);
+      const persistent = verified && !!paths.interactiveCodex && !paths.ephemeral;
+      paths.codexHistory = capabilities.history && persistent;
+      paths.codexPrediction = capabilities.prediction && persistent;
       if ((request.compact || request.forkFrom) && (!paths.codexHistory || (request.forkFrom && !paths.nativeFork)))
         throw new Error('当前 Codex 版本或会话无法执行原生历史操作，请重新检测。');
       if (!paths.interactiveCodex) return;

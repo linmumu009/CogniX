@@ -106,6 +106,7 @@ namespace CognixModelCapabilities {
         harness === 'gemini' && +match[2] >= 71 || harness === 'qwen' && +match[2] >= 28) ||
       match[1] === '1' && (harness === 'antigravity' || qwenV1));
     return {
+      prediction:harness === 'codex' && ['0.173.0','0.178.0','0.180.0-alpha.2'].includes(version),
       history:harness === 'codex' && ['0.178.0','0.180.0-alpha.2'].includes(version),
       known, qwenV1, approval:approvals ? 'configured' : negotiable ? 'ask' : 'cli',
       reasoning:known && ['codex','gemini','stepcode','qwen'].includes(harness),

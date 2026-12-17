@@ -26,6 +26,7 @@ const runningTurns = new Map();
 // Explicit and local to this window. Reloading always restores text-only transfer.
 const pendingForks = new Map();
 const reservations = new Set();
+let composerPrediction;
 const stoppingRuns = new Set();
 let saveTimer, saveChain = Promise.resolve(), noticeTimer, noticeOwner, ready = false;
 let baseline = {version:2,chats:[],selected:null}, refreshQueued = false;
@@ -661,6 +662,7 @@ function renderComposerProject(chat) {
   control.closest('.compose-context').setAttribute('aria-label',uiText('项目与工作目录','Project and working folder'));
 }
 function syncSend() {
+  composerPrediction?.sync();
   const c = selected();if (!c) return;
   const running = activeIn(c.id);
   $('composer').dataset.running = String(Boolean(running));
@@ -1396,6 +1398,13 @@ function onEvent(e) {
     completedLeases.set(current.id,{chatId:current.chatId,replyId:reply.id});
   }
   save(saveNow);
+  if (terminal && e.predictionAvailable) {
+    void composerPrediction.offer({runId:e.runId,replyId:reply.id,chatId:c.id,route:reply.queuedFollowup ? null : current.predictionRoute});
+  }
+}
+
+function turnRoute(c) {
+  return [c.harness,c.model,c.providerId,c.providerRevision,c.reasoningEffort,c.projectId,c.cwd];
 }
 
 async function send() {
@@ -1538,8 +1547,7 @@ async function startTurn(c,{text,attachments,previousId,retryQuestion,replay = f
     contextNote:forkFrom ? uiText('请求复制 Codex 原生历史','Requested native Codex history') : history.length ? '已附上最近 '+history.length+' 轮对话文字节选':''};
   const id=scheduledRunId || uid();
   const expectedHead = c.headId;
-  const route = () => [c.harness,c.model,c.providerId,c.providerRevision,c.reasoningEffort,c.projectId,c.cwd];
-  const expectedRoute = route();
+  const expectedRoute = turnRoute(c);
   let runModel=c.model, effort='';
   reservations.add(c.id);syncSend();
   try {
@@ -1558,7 +1566,7 @@ async function startTurn(c,{text,attachments,previousId,retryQuestion,replay = f
     await api.reserveRun({chatId:c.id,runId:id,headId:expectedHead,...(queueId ? {queueId} : {})});
     const sameMaterials = replay || queueId || CognixStateSync.equal(
       CognixStateSync.asReferences(attachments,verified),CognixStateSync.asReferences(permitted(files(c)),verified));
-    if (!state.chats.includes(c) || c.headId !== expectedHead || !CognixStateSync.equal(route(),expectedRoute) ||
+    if (!state.chats.includes(c) || c.headId !== expectedHead || !CognixStateSync.equal(turnRoute(c),expectedRoute) ||
         (assistant && !replay && !CognixStateSync.equal(assistant,window.CognixExtensions.activeAssistant(c,c.draft.trim()))) ||
         !sameMaterials || window.CognixPrivacy?.settings.historyEnabled === false || memoryPermitted(c) !== memoryEnabled ||
         (!replay && !queueId && c.draft.trim() !== text) || (sessionId && resumeId() !== sessionId)) {
@@ -1573,7 +1581,8 @@ async function startTurn(c,{text,attachments,previousId,retryQuestion,replay = f
   if (c === selected()) $('announcer').textContent = '';
   if (directSend) CognixApproval.consumeComposer(c,attachments);
   pendingForks.delete(c.id);
-  runningTurns.set(id,{id,chatId:c.id,reply,sessionId,compact});
+  runningTurns.set(id,{id,chatId:c.id,reply,sessionId,compact,
+    predictionRoute:directSend && !scheduledRunId && !queueId && !replay ? expectedRoute : null});
   if (c.archived) {
     window.CognixHistory.setArchived(c,false);
     window.CognixHistory.reveal(c);
@@ -1817,6 +1826,24 @@ function wire() {
   const prompt = $('prompt');
   const composer = $('composer');
   const modal = $('modal');
+  composerPrediction = createComposerPrediction({
+    prompt,accept:$('acceptPrediction'),
+    predict:(...args)=>api.predictRun(...args),
+    placeholder:()=>uiText('输入消息，@ 引用资料，/ 查找命令…'),
+    label:()=>uiText('按 Tab 采纳建议，按 Esc 忽略','Tab to accept the suggestion, Esc to dismiss'),
+    eligible:source=>{
+      const c = selected();
+      return ready && c && c.id === source.chatId && c.headId === source.replyId && c.harness === 'codex' &&
+        source.route && CognixStateSync.equal(source.route,turnRoute(c)) && !c.sideChat && !c.archived && !c.sealed && !c.draft &&
+        !composingChatId && !activeIn(c.id) && !reservations.has(c.id) && !jobsFor(c).length && !files(c).length &&
+        !modal.open && $('mentions').hidden && $('composerRouteNotice').hidden && document.visibilityState === 'visible' &&
+        window.CognixPrivacy?.settings.historyEnabled !== false && window.CognixPreferences.current.codexPredictions;
+    },
+  });
+  document.addEventListener('visibilitychange',composerPrediction.sync);
+  document.addEventListener('cognix:privacy',composerPrediction.clear);
+  document.addEventListener('cognix:language',composerPrediction.clear);
+  window.addEventListener('pagehide',composerPrediction.clear);
   // Chromium treats editable fields as focus-visible even after a pointer click.
   document.addEventListener('pointerdown',() => {
     composer.dataset.pointerFocus = '';
@@ -1858,6 +1885,8 @@ function wire() {
     if (composingChatId || e.isComposing || e.keyCode===229) return;
     if (committingPrompt && e.key === 'Enter') {e.preventDefault();return;}
     if (mentionKey(e)) return;
+    composerPrediction.key(e);
+    if (e.defaultPrevented) return;
     const isSendKey = window.CognixPreferences.current.sendKey !== 'ctrl-enter' || e.ctrlKey || e.metaKey;
     if (isSendKey && e.key==='Enter' && !e.shiftKey && !e.altKey) {
       e.preventDefault();if (!activeIn(selected()?.id) && !$('send').disabled) void send();

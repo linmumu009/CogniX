@@ -163,7 +163,7 @@ const requestEvent = shape({...eventBase,type:oneOf('request'),requestId:id,kind
   title:nonblank(6000),detail:optional(text),decisions:optional(list(decision,5)),questions:optional(list(question,12)),approval:optional(approval),
   extensionMethod:optional(oneOf('confirm','select','input','editor')),requiresPrefill:optional(bool),ephemeralValues:optional(answers)});
 const terminalFields = {type:oneOf('done','error','cancelled'),message:optional(text),sessionId:optional(id),
-  nativeTurnId:optional(id),sessionResumable:optional(bool),artifactNote:optional(text),reviewId:optional(id),
+  predictionAvailable:optional(bool),nativeTurnId:optional(id),sessionResumable:optional(bool),artifactNote:optional(text),reviewId:optional(id),
   artifacts:optional(list(shape({id,path:text,name:text}),2048)),usage:optional(replyUsage)};
 const terminal = shape({...eventBase,...terminalFields});
 const delta = shape({...eventBase,type:oneOf('delta'),text});
@@ -223,6 +223,7 @@ const commands = {
   'state:load':command([],snapshot),
   'state:commit':command([optional(nullable(patch))],snapshot),
   'run:start':command([runRequest],omitted),
+  'run:prediction':command([id,id,bool],nullable(nonblank(400))),
   'run:reserve':command([reserve],oneOf(true)),
   'run:release':command([id,repeatedId],omitted),
   'run:queue':command([queue],nullable(queued)),
@@ -261,7 +262,7 @@ export type CorePreload = PreloadApi<{
   accountUsage:{read:'account-usage:read';openPage:'account-usage:open'};
   listHarnesses:'harness:list';checkHarnessUpdate:'harness:check-update';codexModelSettings:'harness:codex-model-settings';openHarnessLogin:'harness:login';
   loadState:'state:load';commitState:'state:commit';
-  startRun:'run:start';reserveRun:'run:reserve';releaseRun:'run:release';queueRun:'run:queue';
+  startRun:'run:start';predictRun:'run:prediction';reserveRun:'run:reserve';releaseRun:'run:release';queueRun:'run:queue';
   finishQueue:'run:finish-queue';controlRun:'run:control';cancelRun:'run:cancel';onRunEvent:'run:event';
   temporary:{start:'temporary:start';stop:'temporary:stop';onEvent:'temporary:event'};
 }>;

@@ -10,6 +10,8 @@ CogniX 是一个支持 Windows 和 macOS 的桌面对话工作台。每个对话
 
 > **探索分支，尚未发布**　上面的安装包仍是 0.43.0。当前源码新增 Codex 原生分支与压缩、Claude Code 可选内置工具、Qwen 预览版图片等功能。[查看八个智能体的版本对照和使用方法](docs/native-capabilities.md)
 
+在「桌面设置 → 快捷键与系统入口」可打开「Codex 下一步建议」。普通文字对话结束后，按 Tab 把灰色建议填入草稿，按 Esc 忽略。默认关闭，开启后使用当前模型预测，可能额外计费。[支持的版本与限制](docs/native-capabilities.md#codex-下一步建议)
+
 ![CogniX 桌面版项目对话界面](docs/preview.png)
 
 ## 快速开始

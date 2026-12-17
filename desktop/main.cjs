@@ -1,6 +1,7 @@
 'use strict';
 
 const electron = require('electron');
+const {eligibleChat:canPredictCodex} = require('./codex-prediction.cjs');
 const {codexForkSource,canCompactCodex} = require('../renderer/conversation.js');
 const {app, BrowserWindow, desktopCapturer, dialog, ipcMain, net, protocol, safeStorage, session, shell} = electron;
 const path = require('node:path');
@@ -517,6 +518,7 @@ function installHandlers() {
   withWindow('run:reserve', (entry, request) => {
     if (windows.exiting) throw new Error('CogniX 正在退出。');
     if (!privacy.prefs.historyEnabled) throw new Error('已关闭聊天历史，请使用临时聊天。');
+    for (const run of runs.values()) if (run.chatId === request.chatId) run.prediction?.cancel();
     return shared.reserve(request,entry.id);
   });
   handle('run:queue', request => {
@@ -553,6 +555,7 @@ function installHandlers() {
   handle('desktop:update', async patch => {
     await system.configure(patch);
     const settings = system.settings();
+    if (!settings.codexPredictions) for (const run of runs.values()) run.prediction?.cancel();
     if (!settings.tray && !windows.all().some(entry => entry.win.isVisible())) windows.show('main');
     return settings;
   });
@@ -742,6 +745,19 @@ function installHandlers() {
   }
   handle('harness:install', (id,operation) => changeHarness(id,operation));
   handle('harness:official-update', (id,version) => changeHarness(id,'official-update',version));
+  withWindow('run:prediction', async (entry,runId,replyId,accept) => {
+    const run = runs.get(runId);
+    if (!run?.prediction || run.owner !== entry.id || run.predictionReply !== replyId) return null;
+    const allowed = () => !windows.exiting && !entry.closing && !entry.win.isDestroyed() && entry.win.isVisible() &&
+      privacy.prefs.historyEnabled && !privacy.busy && !privacy.needsRecovery && system.prefs.codexPredictions &&
+      !shared.wasCancelled(runId);
+    if (!accept || !allowed()) {
+      run.prediction.cancel();
+      return null;
+    }
+    const text = await run.prediction.sample();
+    return allowed() ? text : null;
+  });
   withWindow('run:start', async (entry,request) => {
     validateRun(request);
     scheduleHost.validateRequest(entry.id,request);
@@ -860,6 +876,31 @@ function installHandlers() {
         } else if (boundary) boundary = boundary.then(() => processEvent(event));
         else processEvent(event);
       };
+      // A prediction may briefly keep the CLI alive after the last reply.
+      // Finish the normal turn (including review and durable UI delivery) once.
+      let reporting;
+      function report() {
+        return reporting ??= (async () => {
+          await boundary;
+          const result = await finishSegment(outputs,review,terminal || {type:'error',message:'智能体进程已结束，未返回完成状态。'});
+          emit(result);
+          if (result.type === 'done' || result.type === 'error') {
+            maintenance.note('turn',request,result.type === 'error' ? result.message : null);
+            await notify(result.type).catch(() => {});
+          }
+        })();
+      }
+      if (system.prefs.codexPredictions && privacy.prefs.historyEnabled && canPredictCodex(chat,initialReplyId,request)) {
+        paths.onPredictionReady = prediction => {
+          const run = runs.get(request.runId);
+          if (!run || cancelled || windows.exiting || !system.prefs.codexPredictions ||
+              owner.isDestroyed() || !entry.win.isVisible() || terminal?.type !== 'done') return prediction.cancel();
+          run.prediction = prediction;
+          run.predictionReply = initialReplyId;
+          terminal.predictionAvailable = true;
+          void report().catch(() => prediction.cancel());
+        };
+      }
       let child;
       outputs.watch();
       try {
@@ -877,15 +918,7 @@ function installHandlers() {
         await reviews.finish(review,[],'error').catch(() => {});
         throw error;
       }
-      const closed = child.closed.catch(() => { terminal = {type:'error',message:'智能体进程意外结束。'}; }).then(async () => {
-        await boundary;
-        const result = await finishSegment(outputs,review,terminal || {type:'error',message:'智能体进程已结束，未返回完成状态。'});
-        emit(result);
-        if (result.type === 'done' || result.type === 'error') {
-          maintenance.note('turn',request,result.type === 'error' ? result.message : null);
-          await notify(result.type).catch(() => {});
-        }
-      });
+      const closed = child.closed.catch(() => { terminal ??= {type:'error',message:'智能体进程意外结束。'}; }).then(report);
       return {closed,control:child.control?.bind(child), async stop() { await child.stop(); await closed; }};
     })();
     runs.set(request.runId, {providerId:request.providerId,profile:profileKey(request),owner:entry.id,chatId:request.chatId,

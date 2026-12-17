@@ -21,6 +21,17 @@ test('model wire restrictions apply only to documented deployments, never guesse
   assert.equal(caps.modelAllowsProtocol({protocol:'gemini',baseUrl},'custom-alias'),true);
 });
 
+test('explicit model protocols restrict catalog entries and model IDs without overriding known incompatibilities',()=>{
+  const model = {id:'deployment',protocols:['anthropic-messages']};
+  const connection = {protocol:'openai-responses',baseUrl:'https://example.test/v1',model:model.id,models:[model]};
+  assert.equal(caps.supportsConnection('codex',connection),false);
+  assert.equal(caps.modelAllowsProtocol(connection,model),false);
+  assert.equal(caps.supportsConnection('claude',{...connection,protocol:'anthropic-messages'}),true);
+  assert.deepEqual(caps.refreshCatalogModel(model,{id:model.id,protocols:['openai-chat']}).protocols,model.protocols);
+  assert.equal(caps.modelAllowsProtocol({protocol:'gemini',baseUrl:'https://dashscope.aliyuncs.com/v1beta'},
+    {id:'deepseek-v4.1-flash-1214',protocols:['gemini']}),false);
+});
+
 test('API protocols depend on the adapter and installed CLI generation',()=>{
   const matrix={
     codex:['openai-responses'],claude:['anthropic-messages'],gemini:['gemini'],

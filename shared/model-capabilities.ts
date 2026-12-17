@@ -29,6 +29,7 @@ namespace CognixModelCapabilities {
     id: string;
     name?: string;
     enabled?: boolean;
+    protocols?: readonly string[];
   }
 
   type BailianProtocol = 'openai-chat' | 'openai-responses' | 'anthropic-messages';
@@ -160,7 +161,12 @@ namespace CognixModelCapabilities {
   // Limit only documented deployments. An identical model ID on a private
   // gateway can have different wire formats. Never infer these from effort levels.
   // https://help.aliyun.com/zh/model-studio/deepseek-v4-1-flash
-  export function modelAllowsProtocol({protocol,baseUrl}: Provider, model?: string) {
+  // An omitted list follows the provider, including protocols added later.
+  // Accept a catalog entry directly to keep filtering large lists linear.
+  export function modelAllowsProtocol({protocol,baseUrl,models}: Provider, selection?: string | Model) {
+    const entry = typeof selection === 'string' ? models?.find(item => item.id === selection) : selection;
+    const model = typeof selection === 'string' ? selection : entry?.id;
+    if (entry?.protocols && (!protocol || !entry.protocols.includes(protocol))) return false;
     if (!model || !baseUrl || !protocol || !['deepseek-v4.1-flash','deepseek-v4.1-flash-1214'].includes(model)) return true;
     let url;
     try { url = new URL(baseUrl); } catch { return true; }

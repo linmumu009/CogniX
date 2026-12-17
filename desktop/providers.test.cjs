@@ -71,9 +71,10 @@ test('normalizes scoped endpoints, protocol versions and full URLs', () => {
 test('Bailian Messages keeps the selected snapshot and gives Claude a base without duplicate v1', async t => {
   const {file,store} = await setup(t);
   const model = 'deepseek-v4.1-flash-1214';
-  const template = providerTemplates.find(item => item.id === 'dashscope-messages');
-  const draft = {...template, apiKey:testKey, models:[{id:model}]};
-  const chat = await store.save({...draft,...providerTemplates.find(item => item.id === 'dashscope')});
+  const {id,name,endpoints} = providerTemplates.find(item => item.id === 'dashscope');
+  const draft = {id:id+'-messages',name,protocol:'anthropic-messages',baseUrl:endpoints['anthropic-messages'],
+    apiKey:testKey, models:[{id:model}]};
+  const chat = await store.save({...draft,id,protocol:'openai-chat',baseUrl:endpoints['openai-chat']});
   const saved = await store.save(draft);
   const base = 'https://dashscope.aliyuncs.com/apps/anthropic';
   const connection = await store.resolve(saved.id,model);
@@ -227,11 +228,48 @@ test('credentials stay encrypted on disk and absent from every public operation'
   assert.notEqual((await restarted.save(sample)).revision, created.revision);
 });
 
+test('a provider can be saved before choosing models, then populated without changing its routes', async t => {
+  const {store} = await setup(t);
+  const empty = await store.save({...sample,models:[],apiKey:testKey});
+  assert.deepEqual(portableProvider(empty).models,[]);
+  await assert.rejects(store.resolve(empty.id,'local-v1'),/目录/);
+  const saved = await store.save({...empty,models:sample.models},empty.id,empty);
+  assert.equal(saved.revision,empty.revision);
+  assert.equal((await store.resolve(saved.id,'local-v1')).apiKey,testKey);
+});
+
+test('model protocol choices survive editing, backup and restart and are checked before unlocking the key', async t => {
+  const {file,store} = await setup(t);
+  const messages = 'anthropic-messages';
+  const routes = [{protocol:messages,baseUrl:'https://example.test/anthropic'}];
+  const settings = {...sample,apiKey:testKey,routes,models:[...sample.models,{id:'second',protocols:[messages]}]};
+  const saved = await store.save(settings);
+  const extra = (await store.list())[1];
+  assert.equal((await store.resolve(extra.id,'local-v1')).model,'local-v1');
+  assert.equal((await store.resolve(extra.id,'second')).model,'second');
+  await assert.rejects(new ProviderStore(file,null).resolve(saved.id,'second'),/协议/);
+  const [old] = saved.models;
+  const changed = await store.updateModel(saved.id,saved.revision,old,{...old,protocols:['openai-responses']});
+  const restarted = new ProviderStore(file,keychain);
+  await assert.rejects(restarted.resolve(extra.id,old.id),/协议/);
+  assert.equal((await restarted.resolve(saved.id,old.id)).revision,saved.revision);
+  const [owner] = await restarted.list({grouped:true});
+  assert.deepEqual(portableProvider(owner).models,[changed,saved.models[1]]);
+  await assert.rejects(store.save(settings,saved.id,saved),/其他窗口/);
+  for (const protocols of [[],null,'gemini',['bad'],[messages,messages]]) {
+    await assert.rejects(store.updateModel(saved.id,saved.revision,changed,{...old,protocols}),/协议/);
+  }
+  await assert.rejects(store.save({...owner,claude:{main:old.id}},owner.id),/分配/);
+  const restored = await store.updateModel(saved.id,saved.revision,changed,old);
+  assert.equal(restored.protocols,undefined);
+  assert.equal((await store.resolve(extra.id,old.id)).revision,extra.revision);
+});
+
 test('simultaneous changes preserve independent entries and reject duplicate creates', async t => {
   const {store} = await setup(t);
   await Promise.all([store.save(sample), store.save({...sample, id:'second'})]);
   await assert.rejects(store.save(sample), /已存在/);
-  await assert.rejects(store.save({...sample, models:[]}, 'gateway'), /至少/);
+  await assert.rejects(store.save({...sample, models:null}, 'gateway'), /模型目录/);
   assert.deepEqual((await store.list()).map(p => p.id), ['gateway', 'second']);
 });
 

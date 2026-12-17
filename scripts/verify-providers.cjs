@@ -62,6 +62,7 @@ async function verify() {
     await win.locator('#manageProviders').click();
   }
   async function addGateway(id, gateway) {
+    await expect(button('＋ 添加供应商')).toBeVisible();
     await button('＋ 添加供应商').click();
     await field('供应商 ID').fill(id);
     await field('显示名称').fill(id);
@@ -79,6 +80,109 @@ async function verify() {
     else await expect(advanced().locator('input[readonly]')).toHaveValue(id);
     await expect(field('API 密钥')).toHaveValue('');
     await expect(win.locator('.connection-model-list')).toContainText('manual-model');
+  }
+  async function checkProviderSettings(gateway) {
+    const list = () => win.evaluate(() => window.cognix.providers.list());
+    const source = (await list()).find(row => row.id === 'fixture-a');
+    const select = id => win.locator('.connection-nav-item[data-id="'+id+'"]').click();
+    const save = button('保存供应商');
+    const urls = win.locator('.connection-protocols input[type=url]');
+    await button('＋ 添加供应商').click();
+    await field('供应商 ID').fill('unused-draft');
+    await select(source.id);
+    await button('复制供应商').click();
+    await expect(field('供应商 ID')).toHaveValue('fixture-a-copy');
+    await expect(field('API 密钥')).toHaveValue('');
+    await expect(win.locator('.connection-model-list')).toContainText('manual-model');
+    await expect(urls).toHaveValue(gateway.baseUrl);
+    await capture('provider-copy');
+    await button('＋ 添加协议').click();
+    await urls.last().fill(gateway.baseUrl+'/anthropic');
+    await button('编辑模型 manual-model').click();
+    const dialog = win.locator('.connection-model-dialog');
+    const automatic = dialog.getByLabel('自动使用供应商的兼容协议');
+    await automatic.uncheck();
+    await dialog.getByLabel('OpenAI Responses').uncheck();
+    await dialog.getByLabel('Anthropic Messages').uncheck();
+    await button('保存模型').click();
+    await expect(dialog).toContainText('至少选择一种协议');
+    await dialog.getByLabel('Anthropic Messages').check();
+    await expect(dialog.locator('.settings-feedback')).toBeEmpty();
+    await capture('model-protocols');
+    await button('保存模型').click();
+    await expect(dialog).toHaveCount(0);
+    await expect(win.locator('.connection-model').filter({hasText:'manual-model'})).toContainText('Messages');
+    await win.locator('.connection-claude summary').click();
+    await win.locator('.connection-claude select[data-role=main]').selectOption('manual-model');
+    assert.ok(!(await list()).some(row => row.id === 'fixture-a-copy'));
+    await save.click();
+    await expect(activeProvider()).toHaveAttribute('data-id','fixture-a-copy');
+    const saved = await list();
+    const copy = saved.find(row => row.id === 'fixture-a-copy');
+    assert.deepEqual(saved.find(row => row.id === source.id),source);
+    assert.notEqual(copy.revision,source.revision);
+    assert.equal(copy.hasKey,false);
+    assert.deepEqual(copy.models.find(item=>item.id===gateway.model),source.models.find(item=>item.id===gateway.model));
+    assert.deepEqual(copy.models.find(item=>item.id==='manual-model').protocols,['anthropic-messages']);
+    await field('测试智能体').selectOption('codex');
+    await expect(field('测试模型选择').locator('option[value=manual-model]')).toHaveCount(0);
+    await field('测试智能体').selectOption('claude');
+    await field('测试模型选择').selectOption('manual-model');
+    await expect(field('测试协议')).toHaveValue('anthropic-messages');
+    await field('测试智能体').selectOption('deepseek');
+    await expect(field('测试协议').locator('option')).toHaveCount(1);
+    assert.deepEqual(await win.evaluate(() => connectionCatalog.providers.filter(item =>
+      (item.ownerId || item.id) === 'fixture-a-copy' && enabledModels(item).some(model => model.id === 'manual-model'))
+      .map(item => item.protocol)),['anthropic-messages']);
+    const switched = await win.evaluate(({id,revision,model}) => {
+      const defaults = state.modelDefaults.codex;
+      const origin = {harness:'codex',model,providerId:id,providerRevision:revision};
+      try {
+        state.modelDefaults.codex = origin;
+        const claude = modelRouteForHarness(origin,'claude');
+        const back = modelRouteForHarness({...claude,harness:'claude'},'codex');
+        return [claude.model,chatConnection(claude.providerId).protocol,back.model,back.providerId];
+      } finally {
+        if (defaults) state.modelDefaults.codex = defaults;
+        else delete state.modelDefaults.codex;
+      }
+    },{id:copy.id,revision:copy.revision,model:gateway.model});
+    assert.deepEqual(switched,['manual-model','anthropic-messages',gateway.model,copy.id]);
+    await button('编辑模型 manual-model').click();
+    await automatic.check();
+    await button('保存模型').click();
+    await expect(dialog).toHaveCount(0);
+    await field('测试智能体').selectOption('codex');
+    await field('测试模型选择').selectOption('manual-model');
+    await button('复制供应商').click();
+    await expect(urls).toHaveCount(2);
+    await button('移除协议').first().click();
+    await expect(field('API 协议')).toHaveValue('anthropic-messages');
+    await expect(urls).toHaveValue(gateway.baseUrl+'/anthropic/v1');
+    await button('放弃副本').click();
+    await expect(activeProvider()).toHaveAttribute('data-id',copy.id);
+    await select(source.id);
+    await button('复制供应商').click();
+    await expect(field('供应商 ID')).toHaveValue('fixture-a-copy-2');
+    await button('放弃副本').click();
+    await expect(activeProvider()).toHaveAttribute('data-id',source.id);
+    await button('＋ 添加供应商').click();
+    await expect(field('供应商 ID')).toHaveValue('unused-draft');
+    await field('供应商预设').selectOption('dashscope');
+    await expect(field('供应商预设').locator('option[value^=dashscope]')).toHaveCount(1);
+    await field('API 协议').selectOption('anthropic-messages');
+    await expect(urls).toHaveValue('https://dashscope.aliyuncs.com/apps/anthropic');
+    await field('API 协议').selectOption('openai-responses');
+    await expect(urls).toHaveValue('https://dashscope.aliyuncs.com/compatible-mode/v1');
+    await save.click();
+    await expect(activeProvider()).toHaveAttribute('data-id','unused-draft');
+    await expect(button('测试模型')).toBeDisabled();
+    assert.deepEqual((await list()).find(row => row.id === 'unused-draft').models,[]);
+    await field('手动添加模型 ID').fill('local-model');
+    await button('添加模型').click();
+    await save.click();
+    await expect(button('测试模型')).toBeEnabled();
+    await capture('provider-overview');
   }
   async function send(message,reply) {
     await win.locator('#prompt').fill(message);
@@ -102,6 +206,12 @@ async function verify() {
     const [a,b] = gateways;
     await launch(); await openSettings();
     await addGateway('fixture-a',a); await addGateway('fixture-b',b);
+    if (process.argv.includes('--configuration-only')) {
+      await checkProviderSettings(a);
+      assert.deepEqual(errors,[]);
+      console.log('Provider presets, independent drafts, duplication and per-model protocols passed.');
+      return;
+    }
     if (connectionBaseline) {
       await win.locator('.connection-nav-item[data-id="fixture-a"]').click();
       await win.locator('.connection-form h3').scrollIntoViewIfNeeded();
@@ -441,7 +551,7 @@ async function verify() {
     await field('API 协议').selectOption('anthropic-messages');
     await field('API 地址').fill(a.baseUrl+'/anthropic');
     await button('＋ 添加协议').click();
-    await win.locator('.connection-extra input').fill(a.baseUrl);
+    await win.locator('.connection-routes input').fill(a.baseUrl);
     await field('API 密钥').fill(a.apiKey);
     for (const model of [a.model,'fast-model']) {
       await field('手动添加模型 ID').fill(model);
@@ -503,7 +613,7 @@ async function verify() {
       const inspect = id => {
         const root=document.createElement('div');
         providerEditor(root,null,()=>{},'',id);
-        const protocols=root.querySelector('.connection-section:first-of-type .connection-pair select');
+        const protocols=root.querySelector('.connection-protocols .connection-pair select');
         return [...protocols.options].map(option=>option.value);
       };
       const initial=availability.get('qwen');
@@ -514,8 +624,13 @@ async function verify() {
     });
     assert.deepEqual(forms,[['openai-responses'],['anthropic-messages'],['gemini'],['openai-chat','openai-responses'],
       ['openai-chat','openai-responses','anthropic-messages'],['openai-chat','openai-responses','anthropic-messages','gemini']]);
+    await checkProviderSettings(a);
     assert.deepEqual(errors,[]);
     console.log('Provider workspace, model editor, catalog retry, Codex test, credentials, return to chat and restart passed.');
+  } catch (error) {
+    if (errors.length) console.error(errors);
+    if (win && !win.isClosed()) await capture('failure');
+    throw error;
   } finally {
     if (app) await app.close();
     for (const gateway of gateways) await gateway.close();

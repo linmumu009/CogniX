@@ -65,7 +65,7 @@ function publicShape<S extends Fields>(schema: S): Guard<Shape<S>> {
 const modelFields = {reasoningLevels:optional(list(effort,8)),defaultReasoningEffort:optional(effort),
   reasoningLevelsSource:optional(oneOf('catalog','manual')),reasoningAlternativeProtocol:optional(oneOf('openai-chat')),
   maxInputTokens:optional(number),maxOutputTokens:optional(number),contextWindow:optional(number),imageInput:optional(bool),pdfInput:optional(bool)};
-const model = publicShape({id:nonblank(256),name:optional(nullable(bounded(200))),enabled:optional(bool),...modelFields});
+const model = publicShape({id:nonblank(256),name:optional(nullable(bounded(200))),enabled:optional(bool),protocols:optional(list(protocol,4)),...modelFields});
 const models = list(model,8192);
 const apiRoutes = optional(list(publicShape({protocol,baseUrl:bounded(2048),revision:optional(shortText)}),3));
 const roleModel = optional(nonblank(256));
@@ -193,7 +193,7 @@ function command<const A extends readonly Guard<unknown>[], R>(args: A, result: 
 const repeatedId = optional(nullable(id));
 const accountId = nonblank(200);
 const commands = {
-  'providers:info':command([],shape({templates:list(shape({id,name:text,baseUrl:text,protocol}),64),
+  'providers:info':command([],shape({templates:list(publicShape({id,name:text,endpoints:dictionary(nonblank(2048),4)}),64),
     protocols:list(shape({id:protocol,name:text}),16),compatibility:dictionary(list(protocol,16),16)})),
   'providers:list':command([],list(either(provider,account,subscription),8192)),
   'providers:probe':command([bounded(2048),protocol],shape({status:number,elapsedMs:number})),

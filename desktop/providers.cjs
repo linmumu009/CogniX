@@ -12,14 +12,16 @@ const protocols = [
   {id:'gemini', name:'Gemini API'},
 ];
 const providerTemplates = [
-  {id:'openai', name:'OpenAI', baseUrl:'https://api.openai.com/v1', protocol:'openai-responses'},
-  {id:'deepseek-messages', name:'DeepSeek (Messages)', baseUrl:'https://api.deepseek.com/anthropic/v1', protocol:'anthropic-messages'},
-  {id:'deepseek', name:'DeepSeek', baseUrl:'https://api.deepseek.com/v1', protocol:'openai-chat'},
-  {id:'dashscope', name:'阿里云百炼（中国内地）', baseUrl:'https://dashscope.aliyuncs.com/compatible-mode/v1', protocol:'openai-chat'},
-  {id:'dashscope-responses', name:'阿里云百炼（中国内地 · Responses）', baseUrl:'https://dashscope.aliyuncs.com/compatible-mode/v1', protocol:'openai-responses'},
-  {id:'dashscope-messages', name:'阿里云百炼（中国内地 · Messages）', baseUrl:'https://dashscope.aliyuncs.com/apps/anthropic', protocol:'anthropic-messages'},
-  {id:'anthropic', name:'Anthropic', baseUrl:'https://api.anthropic.com/v1', protocol:'anthropic-messages'},
-  {id:'google', name:'Google Gemini', baseUrl:'https://generativelanguage.googleapis.com/v1beta', protocol:'gemini'},
+  {id:'openai', name:'OpenAI', endpoints:{
+    'openai-responses':'https://api.openai.com/v1','openai-chat':'https://api.openai.com/v1'}},
+  {id:'deepseek', name:'DeepSeek', endpoints:{
+    'openai-chat':'https://api.deepseek.com/v1','anthropic-messages':'https://api.deepseek.com/anthropic/v1'}},
+  {id:'dashscope', name:'阿里云百炼（中国内地）', endpoints:{
+    'openai-chat':'https://dashscope.aliyuncs.com/compatible-mode/v1',
+    'openai-responses':'https://dashscope.aliyuncs.com/compatible-mode/v1',
+    'anthropic-messages':'https://dashscope.aliyuncs.com/apps/anthropic'}},
+  {id:'anthropic', name:'Anthropic', endpoints:{'anthropic-messages':'https://api.anthropic.com/v1'}},
+  {id:'google', name:'Google Gemini', endpoints:{gemini:'https://generativelanguage.googleapis.com/v1beta'}},
 ];
 
 const maxModels = 8192;
@@ -87,14 +89,19 @@ function checkMessagesRoute(protocol, baseUrl) {
 }
 
 function modelSelection(input, protocol) {
-  if (!Array.isArray(input) || !input.length || input.length > maxModels) {
-    throw new Error('至少选择或手动添加一个模型，最多 ' + maxModels + ' 个。');
+  if (!Array.isArray(input) || input.length > maxModels) {
+    throw new Error('模型目录无效或超过 ' + maxModels + ' 个模型。');
   }
   const models = new Map();
   for (const item of input) {
     const id = modelId(item?.id, protocol);
     if (models.has(id)) throw new Error('模型 ID 重复，请检查模型目录。');
+    const list = item.protocols;
+    if (list !== undefined && (!Array.isArray(list) || !list.length || list.length > protocols.length ||
+        new Set(list).size !== list.length || list.some(type => !protocols.some(option => option.id === type))))
+      throw new Error('模型的可用协议无效，请重新选择。');
     models.set(id, {id, name:label(item.name, id), ...capabilities.normalize(item),
+      ...(list && {protocols:[...list]}),
       ...(item.reasoningLevelsSource==='catalog' && Array.isArray(item.reasoningLevels) && {reasoningLevelsSource:'catalog'}),
       ...(item.enabled === false && {enabled:false})});
   }
@@ -108,8 +115,11 @@ function claudeSettings(input,models) {
   const settings = {};
   for (const role of claudeRoles) {
     if (!input[role]) continue;
-    if (!models.some(model => model.id === input[role] && model.enabled !== false))
+    const model = models.find(item => item.id === input[role]);
+    if (!model || model.enabled === false)
       throw new Error('Claude Code 使用的模型已移除或停用，请先调整模型分配。');
+    if (!capabilities.modelAllowsProtocol({protocol:'anthropic-messages'},model))
+      throw new Error('Claude Code 已分配此模型，请先调整分配再取消 Messages 协议。');
     settings[role] = input[role];
   }
   if (input.longContext === true) settings.longContext = true;
@@ -414,6 +424,8 @@ class ProviderStore {
     const modelInfo = record.models.find(item => item.id === model);
     if (!modelInfo) throw new Error('所选模型已不在此供应商目录中，请重新选择。');
     if (modelInfo.enabled === false && !allowDisabled) throw new Error('当前模型已停用，请重新选择模型。');
+    if (!capabilities.modelAllowsProtocol(record,modelInfo))
+      throw new Error('当前模型在此供应商上不支持该协议，请重新选择。');
     return {id:record.id, name:record.name, revision:record.revision, protocol:record.protocol,
       baseUrl:record.baseUrl, apiKey:this.readKey(owner), model,
       ...(record.protocol === 'anthropic-messages' && record.claude && {claude:record.claude}),

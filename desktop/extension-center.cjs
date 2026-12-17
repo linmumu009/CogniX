@@ -91,7 +91,8 @@ class ExtensionCenter {
     if (selection.providerId) {
       const provider = (await this.providerList(selection.providerId)).find(row => row.id === selection.providerId);
       if (!provider || provider.connected === false || (selection.providerRevision && selection.providerRevision !== provider.revision) ||
-          !provider.models.some(m => m.id === selection.model && m.enabled !== false) || !supportsConnection(harness,provider))
+          !provider.models.some(m => m.id === selection.model && m.enabled !== false) ||
+          !supportsConnection(harness,{...provider,model:selection.model}))
         throw new Error('本次对话的模型连接已变化，请重新选择后查看扩展。');
       ({home,directory} = providerProfile(paths,harness,selection.model,provider));
       scope = provider.name + ' · ' + selection.model;

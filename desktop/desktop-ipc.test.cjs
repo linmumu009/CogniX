@@ -8,6 +8,7 @@ test('malformed arguments in all four IPC groups are rejected before their servi
   const routes = [
     ['providers:preview',['https://gateway.example','invalid-protocol']],
     ['providers:save',[{id:'provider',protocol:'openai-responses',baseUrl:'https://gateway.example',models:[null]}]],
+    ['providers:update-model',['gateway','v1',{id:'abc'},{id:'abc',protocols:['unknown']}]],
     ['chatgpt:select',[{id:'chatgpt:old'}]],
     ['account-usage:read',[{harness:'codex',providerId:[]}]],
     ['run:start',[{chatId:'chat',runId:'turn',harness:'codex',prompt:'Open a report.',images:{length:1}}]],
@@ -24,6 +25,18 @@ test('malformed arguments in all four IPC groups are rejected before their servi
     assert.match(result.error.message,new RegExp(channel));
   }
   assert.equal(isCoreCommand('__proto__'),false);
+});
+
+test('provider presets cross the desktop bridge with a single endpoint map per provider',async () => {
+  const {providerTemplates:templates,protocols} = require('./providers.cjs');
+  const {supportedProtocols:compatibility} = require('../build/shared/model-capabilities.js');
+  const info = {templates,protocols,compatibility};
+  assert.deepEqual(await dispatchCore('providers:info',[],() => info),{ok:true,value:info});
+  assert.equal(new Set(templates.map(template => template.id)).size,templates.length);
+  for (const template of templates) {
+    assert.ok(Object.keys(template.endpoints).length);
+    for (const type of Object.keys(template.endpoints)) assert.ok(protocols.some(option => option.id === type));
+  }
 });
 
 test('services are independently callable, old optional fields stay optional, and errors keep their public messages',async () => {

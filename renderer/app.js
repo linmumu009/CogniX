@@ -286,18 +286,23 @@ function modelRouteForHarness(chat,harness) {
       (chat.providerRevision && source.revision !== chat.providerRevision) ||
       !source.models?.some(item => item.id === chat.model && item.enabled !== false)) return chat;
   const owner = source.ownerId || source.id;
-  const candidates = compatibleConnections(harness).filter(item =>
-    (item.ownerId || item.id) === owner && CognixModelCapabilities.modelAllowsProtocol(item,chat.model));
+  const siblings = compatibleConnections(harness).filter(item => (item.ownerId || item.id) === owner);
+  const candidates = siblings.filter(item => CognixModelCapabilities.modelAllowsProtocol(item,chat.model));
   if (chat.harness === harness && candidates.includes(source)) return chat;
-  const prior = candidates.find(item => item.id === saved.providerId && item.revision === saved.providerRevision);
+  // A provider can offer different models over different protocols. Only use
+  // another model when it was expressly assigned to the destination agent.
+  const prior = siblings.find(item => item.id === saved.providerId && item.revision === saved.providerRevision);
+  const priorModel = prior && prior.id !== source.id && enabledModels(prior).some(item => item.id === saved.model) && saved.model;
+  const assigned = harness === 'claude' && siblings.find(item => item.claude?.main &&
+    enabledModels(item).some(model => model.id === item.claude.main));
   // Qwen 0.x can use both protocols. Don't select Messages solely because
   // it was configured first when switching back from Claude Code.
   const responses = harness === 'qwen' && source.protocol === 'anthropic-messages' &&
     candidates.find(item => item.protocol === 'openai-responses');
-  const target = prior || responses || candidates.find(item => item.id === source.id) || candidates[0];
+  const target = assigned || (priorModel || candidates.includes(prior) ? prior : null) ||
+    responses || candidates.find(item => item.id === source.id) || candidates[0];
   if (!target) return chat;
-  const priorModel = prior && target.id !== source.id && enabledModels(prior).some(model => model.id === saved.model) && saved.model;
-  const model = harness === 'claude' && target.claude?.main || priorModel || chat.model;
+  const model = assigned ? assigned.claude.main : priorModel || chat.model;
   if (target.id === source.id && model === chat.model) return chat;
   return {providerId:target.id,providerRevision:target.revision,model,reasoningEffort:''};
 }

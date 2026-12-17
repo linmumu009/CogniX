@@ -44,7 +44,7 @@ function connectionLabel(row) {
 
 function enabledModels(row) {
   return row?.authState === 'signed-out' ? [] : (row?.models || []).filter(model =>
-    model.enabled !== false && CognixModelCapabilities.modelAllowsProtocol(row,model.id));
+    model.enabled !== false && CognixModelCapabilities.modelAllowsProtocol(row,model));
 }
 
 function chatRouteIssue(chat, connection = chatConnection(chat.providerId)) {
@@ -236,7 +236,8 @@ function connectionPicker(harness, initialId, initialModel, onChange, expectedRe
   const placeholder=optionFor('',harness==='deepseek' ? uiText('选择 API 连接','Choose an API connection') : uiText('沿用 CLI 配置'));
   placeholder.disabled=harness==='deepseek';
   source.append(placeholder);
-  const available = compatibleConnections(harness).filter(row => !temporary || row.kind !== 'qwen-subscription');
+  const available = compatibleConnections(harness).filter(row =>
+    (!temporary || row.kind !== 'qwen-subscription') && (row.id === initialId || enabledModels(row).length));
   for (const item of available) source.append(optionFor(item.id,connectionLabel(item)));
   const initialMissing = initialId && !available.some(item => item.id === initialId);
   if (initialMissing) {
@@ -262,7 +263,7 @@ function connectionPicker(harness, initialId, initialModel, onChange, expectedRe
     }
     const current = source.value === initialId && row?.models.find(item => item.id === initialModel);
     const stale = source.value === initialId && row && (current?.enabled === false ||
-      (expectedRevision && row.revision !== expectedRevision) || (initialModel && !current));
+      (expectedRevision && row.revision !== expectedRevision) || (initialModel && !candidates.includes(current)));
     if (stale) {
       const hint = current?.enabled === false
         ? uiText('当前模型已停用，请重新选择模型','The current model is disabled. Select a model again.')
@@ -287,6 +288,28 @@ function connectionPicker(harness, initialId, initialModel, onChange, expectedRe
 
 function openProviderSettings({back,selectedId,onUse,temporary,harness} = {}) {
   CognixPreferences.open(null,{page:'providers',back,selectedId,onUse,temporary,providerHarness:harness});
+}
+
+// Copy only public, reusable settings. The new form never gets an existing ID
+// for save/discovery, so even a changed host cannot reuse the original key.
+function providerCopy(source, taken, harness) {
+  let id, name, index = 0;
+  do {
+    const suffix = '-copy'+(++index === 1 ? '' : '-'+index);
+    id = source.id.slice(0,64-suffix.length)+suffix;
+    const label = uiText(' 副本',' copy')+(index === 1 ? '' : ' '+index);
+    name = (source.name || source.id).slice(0,200-label.length)+label;
+  } while (taken.some(item => item.id === id || item.name === name));
+  const allowed = harness && apiProtocols(harness);
+  const routes = [source,...(source.routes || [])]
+    .filter(route => !allowed?.length || allowed.includes(route.protocol))
+    .map(({protocol,baseUrl}) => ({protocol,baseUrl}));
+  if (!routes.length) {
+    const protocol = allowed[0];
+    routes.push({protocol,baseUrl:CognixModelCapabilities.siblingEndpoint(source.baseUrl,source.protocol,protocol)});
+  }
+  return {id,name,sourceId:source.id,...routes[0],routes:routes.slice(1),models:structuredClone(source.models),
+    claude:routes.some(route => route.protocol === 'anthropic-messages') ? structuredClone(source.claude) : undefined};
 }
 
 function renderProviderSettings(body,{selectedId,onUse,temporary=false,harness} = {}) {
@@ -315,6 +338,7 @@ function renderProviderSettings(body,{selectedId,onUse,temporary=false,harness} 
         {id:'qwen:subscription',name:'Qwen Plus / Pro'};
       const accountEntries = [chatgpt,qwen].filter(Boolean);
       const panels = new Map();
+      const copies = new Map();
       let activeId, activeAccount;
       const markActive = () => {
         for (const item of nav.querySelectorAll('[data-id]'))
@@ -323,8 +347,8 @@ function renderProviderSettings(body,{selectedId,onUse,temporary=false,harness} 
           block:'nearest',inline:'nearest',container:'nearest',
         });
       };
-      const select = (row,message = '',accountId) => {
-        const id = row?.id || '';
+      const select = (row,message = '',accountId,copy) => {
+        const id = copy ? 'draft:'+copy.id : row?.id || '';
         if (activeId === id && activeAccount === accountId) return;
         activeId = id;
         activeAccount = accountId;
@@ -341,18 +365,36 @@ function renderProviderSettings(body,{selectedId,onUse,temporary=false,harness} 
         }
         if (!panels.has(id)) {
           const panel = element('div','connection-panel');
+          const duplicate = () => {
+            const source = apiRows().find(item => item.id === id);
+            if (!source) return;
+            const next = providerCopy(source,[...apiRows(),...copies.values()],harness);
+            copies.set('draft:'+next.id,next);
+            layout.dataset.edited = '';
+            drawNavigation();
+            select(null,'',undefined,next);
+            editor.querySelector('.connection-name')?.select();
+          };
+          const discard = () => {
+            panels.delete(id);
+            copies.delete(id);
+            drawNavigation();
+            select(apiRows().find(item => item.id === copy.sourceId) || null);
+            nav.querySelector('[aria-current=true]')?.focus();
+          };
           providerEditor(panel,row,async (savedId,notice) => {
             await refreshProviderConnections();
             if (selected()) render();
             if (!layout.isConnected) return;
             const wasEditing = activeId === id;
             panels.delete(id);
+            copies.delete(id);
             // Opening a different connection while saving must leave that form in place.
             drawNavigation();
             if (wasEditing) {
               const saved=apiRows().find(candidate => candidate.id === savedId);
               const models=enabledModels(saved);
-              if (!row && onUse && visible() && models.length === 1 && await onUse({
+              if (!row && !copy && onUse && visible() && models.length === 1 && await onUse({
                 providerId:saved.id,providerRevision:saved.revision,model:models[0].id,
               }) !== false) return;
               activeId = undefined;
@@ -360,7 +402,7 @@ function renderProviderSettings(body,{selectedId,onUse,temporary=false,harness} 
               if (visible())
                 (editor.querySelector('.connection-test-actions button:enabled') || editor.querySelector('.connection-form h3'))?.focus();
             }
-          },message,harness);
+          },message,harness,{copy,duplicate,discard});
           panels.set(id,panel);
         }
         editor.replaceChildren(panels.get(id));
@@ -379,6 +421,12 @@ function renderProviderSettings(body,{selectedId,onUse,temporary=false,harness} 
           item.append(CognixIcon(account ? 'assistant' : 'layers'),label);
           item.dataset.method = account ? 'account' : 'api';
           item.dataset.id = row.id;
+          nav.append(item);
+        }
+        for (const [id,copy] of copies) {
+          const item = button(copy.name,'connection-nav-item',() => select(null,'',undefined,copy));
+          item.dataset.id = id;
+          item.append(element('small','',uiText('草稿','Draft')));
           nav.append(item);
         }
         const add = button(uiText('＋ 添加供应商'),'connection-nav-item add',() => select(null));
@@ -417,7 +465,7 @@ function renderProviderSettings(body,{selectedId,onUse,temporary=false,harness} 
   };
 }
 
-function openProviderModel(model, anchor, persist, onSave, discovered, provider) {
+function openProviderModel(model, anchor, persist, onSave, discovered, routes) {
   const sheet = element('dialog','connection-model-dialog');
   const form = element('form','connection-model-edit');
   const head = element('div','modal-head');
@@ -486,6 +534,36 @@ function openProviderModel(model, anchor, persist, onSave, discovered, provider)
   updateInputHint();
   content.append(inputs);
 
+  const protocols = element('fieldset','connection-input-types connection-model-protocols');
+  protocols.append(element('legend','',uiText('可用协议','Allowed protocols')));
+  const automatic = element('input');
+  automatic.type = 'checkbox';
+  automatic.checked = !model.protocols;
+  const mode = element('label');
+  mode.append(automatic,uiText('自动使用供应商的兼容协议','Use compatible provider protocols automatically'));
+  const protocolChoices = element('div','connection-input-choices');
+  const protocolFields = connectionCatalog.protocols.flatMap(({id,name}) => {
+    const route = routes.find(item => item.protocol === id);
+    // Retain explicit choices even when an endpoint has been removed or the
+    // provider was copied for another agent. Never silently broaden access.
+    if (!route && !model.protocols?.includes(id)) return [];
+    const field = element('input');
+    field.type = 'checkbox'; field.value = id;
+    field.checked = model.protocols ? model.protocols.includes(id) :
+      CognixModelCapabilities.modelAllowsProtocol(route,model);
+    const label = element('label');
+    label.append(field,name);
+    if (!route) label.append(element('small','',uiText('未配置','Not configured')));
+    protocolChoices.append(label);
+    return [field];
+  });
+  automatic.onchange = () => {protocolChoices.hidden = automatic.checked;};
+  automatic.onchange();
+  const modeRow = element('div','connection-input-choices');
+  modeRow.append(mode);
+  protocols.append(modeRow,protocolChoices);
+  content.append(protocols);
+
   const advanced = element('details','connection-model-advanced');
   advanced.append(element('summary','',uiText('推理强度','Reasoning effort')));
   const levels = element('fieldset','connection-levels');
@@ -493,6 +571,7 @@ function openProviderModel(model, anchor, persist, onSave, discovered, provider)
   const follow = element('input'); follow.type = 'checkbox';
   follow.checked = CognixModelCapabilities.followsCatalog(model);
   const directory = discovered || (follow.checked ? model : {});
+  const provider = routes.find(route => CognixModelCapabilities.modelAllowsProtocol(route,model));
   const effectiveModel = CognixModelCapabilities.withProviderReasoning(model,provider);
   const effectiveDirectory = CognixModelCapabilities.withProviderReasoning({id:model.id,...directory},provider);
   const source = element('label');
@@ -514,11 +593,12 @@ function openProviderModel(model, anchor, persist, onSave, discovered, provider)
   advanced.append(levels);
   content.append(advanced);
   const status = element('p','settings-feedback'); status.setAttribute('role','status');
+  form.addEventListener('input',() => {status.textContent = '';});
   const actions = element('div','dialog-actions');
   const cancel = button(uiText('取消'),'dialog-btn',close);
   const save = element('button','dialog-btn primary',uiText('保存模型','Save model')); save.type = 'submit';
   actions.append(cancel,save);
-  if (!persist) content.append(element('p','modal-note',uiText('新模型随供应商一起保存。','New models take effect when the provider is saved.')));
+  if (!persist) content.append(element('p','modal-note',uiText('保存供应商后，模型配置生效。','Save the provider to apply these model settings.')));
   content.append(status);
   form.append(head,content,actions); sheet.append(form); $('modal').append(sheet);
 
@@ -534,6 +614,15 @@ function openProviderModel(model, anchor, persist, onSave, discovered, provider)
     if (pending) return;
     const reasoningLevels=checkboxes.filter(field => field.checked).map(field => field.value);
     const next = {id:model.id,name:alias.value.trim()};
+    if (!automatic.checked) {
+      next.protocols = protocolFields.filter(field => field.checked).map(field => field.value);
+      if (!next.protocols.length) {
+        status.dataset.state = 'error';
+        status.textContent = uiText('至少选择一种协议，或改为自动。','Choose at least one protocol or switch to automatic.');
+        protocolFields[0]?.focus();
+        return;
+      }
+    }
     if (!follow.checked || Array.isArray(directory.reasoningLevels)) {
       next.reasoningLevels=reasoningLevels;
       if (follow.checked) next.reasoningLevelsSource='catalog';
@@ -560,7 +649,8 @@ function openProviderModel(model, anchor, persist, onSave, discovered, provider)
   sheet.showModal(); alias.focus();
 }
 
-function providerEditor(container, row, onSave, savedMessage, contextHarness) {
+function providerEditor(container, row, onSave, savedMessage, contextHarness, {copy,duplicate,discard} = {}) {
+  const initial = row || copy;
   // Existing providers can serve several agents. Keep all of their saved routes editable.
   const allowed = contextHarness && apiProtocols(contextHarness);
   const options = !row && allowed?.length
@@ -568,40 +658,62 @@ function providerEditor(container, row, onSave, savedMessage, contextHarness) {
   const defaultProtocol = options[0].id;
   const form = element('form','connection-form');
   container.replaceChildren(form);
-  const title = element('h3','',row ? row.name || row.id : uiText('添加供应商'));
+  const header = element('div','connection-heading connection-header');
+  const title = element('h3','',row ? row.name || row.id : copy ? uiText('复制供应商','Duplicate provider') : uiText('添加供应商'));
   title.tabIndex = -1;
   const setup = element('section','connection-section');
-  const setupTitle = element('h4','',uiText('API 连接','API connection'));
-  setup.append(setupTitle);
-  form.append(title,setup);
+  header.append(title);
+  if (row && duplicate) {
+    const action = button(uiText('复制供应商','Duplicate provider'),'login-btn',duplicate);
+    action.prepend(CognixIcon('copy'));
+    action.title = uiText('复制已保存的配置，不含密钥','Duplicate saved settings without the key');
+    header.append(action);
+  }
+  setup.append(element('h4','',uiText('供应商信息','Provider details')));
+  if (copy) setup.append(element('p','modal-note',uiText(
+    '已复制协议地址和模型配置。密钥需重新填写，保存后副本独立生效。',
+    'Endpoints and model settings copied. Enter a new key if needed. Saving creates a separate provider.')));
+  const endpoints = element('section','connection-section connection-protocols');
+  form.append(header,setup,endpoints);
   const status = element('p','connection-status settings-feedback');
   status.setAttribute('role','status');
   const report = (text,state = 'info') => {status.dataset.state = state; status.textContent = text;};
   const id = element('input','modal-input');
-  id.value = row?.id || ''; id.required = true; id.readOnly = Boolean(row); id.placeholder = uiText('例如 aliyun-chat');
-  const name = element('input','modal-input');
-  name.value = row?.name || ''; name.placeholder = uiText('例如 阿里云 · Chat');
+  id.value = initial?.id || ''; id.required = true; id.readOnly = Boolean(row); id.placeholder = uiText('例如 aliyun','e.g. aliyun');
+  const name = element('input','modal-input connection-name');
+  name.value = initial?.name || ''; name.placeholder = uiText('例如 阿里云百炼','e.g. Model Studio');
   const base = element('input','modal-input'); base.required = true; base.type = 'url';
-  base.value = row?.baseUrl || ''; base.placeholder = 'https://gateway.example/v1';
+  base.value = initial?.baseUrl || ''; base.placeholder = 'https://gateway.example/v1';
   const protocol = element('select','modal-input');
   options.forEach(item => protocol.append(optionFor(item.id,item.name)));
-  protocol.value = row?.protocol || defaultProtocol;
+  protocol.value = initial?.protocol || defaultProtocol;
   const key = element('input','modal-input'); key.type = 'password'; key.autocomplete = 'new-password';
   key.placeholder = row?.hasKey ? uiText('已保存，留空保留') : uiText('API 密钥');
   const clear = element('input'); clear.type = 'checkbox';
-  if (!row) {
+  const permits = type => options.some(option => option.id === type);
+  const routeOptions = () => currentPreset ? options.filter(item => currentPreset.endpoints[item.id]) : options;
+  let currentPreset;
+  if (!initial) {
     const preset = element('select','modal-input');
     preset.append(optionFor('', uiText('自定义模型 API')));
-    connectionCatalog.templates.filter(item => options.some(type => type.id === item.protocol))
+    connectionCatalog.templates.filter(item => Object.keys(item.endpoints).some(permits))
       .forEach(item => preset.append(optionFor(item.id,item.name)));
     setup.append(providerField(uiText('供应商预设'),preset));
     preset.onchange = () => {
       const item = connectionCatalog.templates.find(entry => entry.id === preset.value);
-      id.value = item?.id || ''; name.value = item?.name || ''; base.value = item?.baseUrl || '';
-      protocol.value = item?.protocol || defaultProtocol;
-      key.value = ''; entries.clear(); discovered = []; extraRows.replaceChildren();
-      longContext.checked = false; nativeTools.checked = false;
-      rebuildModels(); invalidateDirectory();
+      if (!id.value || id.value === currentPreset?.id) id.value = item?.id || '';
+      if (!name.value || name.value === currentPreset?.name) name.value = item?.name || '';
+      currentPreset = item;
+      const types = Object.keys(item?.endpoints || {}).filter(permits);
+      const chosen = types.includes(protocol.value) && protocolEdited ? protocol.value : types[0] || defaultProtocol;
+      protocol.replaceChildren(...routeOptions().map(item => optionFor(item.id,item.name)));
+      protocol.value = chosen;
+      base.value = item?.endpoints[chosen] || '';
+      key.value = '';
+      extraRows.replaceChildren();
+      rememberBase();
+      invalidateDirectory();
+      refreshTest();
     };
   }
   const pair = element('div','connection-pair');
@@ -615,25 +727,60 @@ function providerEditor(container, row, onSave, savedMessage, contextHarness) {
   const supported = element('p','modal-note');
   const route = element('div','connection-pair');
   const protocolField = providerField(uiText('API 协议'),protocol);
-  (row ? pair : route).append(protocolField);
+  route.append(protocolField);
   route.append(providerField(uiText('API 地址'),base));
-  setup.append(pair,route,addressError,providerField(uiText('API 密钥'),key),supported);
+  const keyField = providerField(uiText('API 密钥'),key);
+  if (row) pair.append(keyField);
+  setup.append(pair);
+  if (!row) setup.append(keyField);
+
+  // Remember hand-entered paths per protocol within this draft. An unfamiliar
+  // gateway never gets a guessed Messages or Gemini endpoint.
+  const addresses = new Map();
+  let priorType, protocolEdited = false;
+  function rememberBase() {
+    addresses.clear();
+    priorType = protocol.value;
+  }
+  rememberBase();
+  // A manually edited URL may point at a different host. Do not later
+  // restore an old host alongside a key typed for the new one.
+  base.addEventListener('input',rememberBase);
+  protocol.addEventListener('input',() => {
+    protocolEdited = true;
+    addresses.set(priorType,base.value);
+    const next = protocol.value;
+    const sibling = CognixModelCapabilities.siblingEndpoint(base.value,priorType,next);
+    base.value = addresses.get(next) ?? (sibling || base.value);
+    priorType = next;
+  });
 
   const extraRows = element('div','connection-routes');
   const addRoute = button(uiText('＋ 添加协议','＋ Add protocol'),'login-btn',() => {
     const used = new Set(routeDrafts().map(route => route.protocol));
     const next = [...(allowed || []),'anthropic-messages','openai-responses','openai-chat','gemini']
-      .find(id => !used.has(id) && options.some(type => type.id === id));
+      .find(id => !used.has(id) && routeOptions().some(option => option.id === id));
     if (!next) return;
     const field = appendRoute(next,CognixModelCapabilities.siblingEndpoint(base.value,protocol.value,next));
     field.dispatchEvent(new Event('input',{bubbles:true}));
     field.focus();
   });
   const routeHelp = element('p','modal-note');
+  // Existing route IDs belong to saved chats. Only a new provider or copy
+  // can promote another endpoint without changing a conversation's identity.
+  const removeFirst = iconButton('trash',uiText('移除协议','Remove protocol'),'icon-btn',() => {
+    const first = extraRows.firstElementChild;
+    protocol.value = first.querySelector('select').value;
+    base.value = first.querySelector('input').value;
+    first.remove();
+    base.dispatchEvent(new Event('input',{bubbles:true}));
+    protocol.focus();
+  });
+  if (!row) route.append(removeFirst);
   function appendRoute(initial,address) {
     const line = element('div','connection-extra');
     const type = element('select','modal-input');
-    options.forEach(item => type.append(optionFor(item.id,item.name)));
+    routeOptions().forEach(item => type.append(optionFor(item.id,item.name)));
     type.value = initial;
     const field = element('input','modal-input');
     field.type = 'url'; field.required = true; field.value = address;
@@ -654,16 +801,16 @@ function providerEditor(container, row, onSave, savedMessage, contextHarness) {
     extraRows.append(line);
     return field;
   }
-  for (const route of row?.routes || []) appendRoute(route.protocol,route.baseUrl);
+  for (const route of initial?.routes || []) appendRoute(route.protocol,route.baseUrl);
   function routeDrafts() {
     return [{protocol:protocol.value,baseUrl:base.value.trim()},...[...extraRows.children].map(line => ({
       protocol:line.querySelector('select').value,baseUrl:line.querySelector('input').value.trim(),
     }))];
   }
   const savedRoutes = routeDrafts();
-  setup.insertBefore(extraRows,addressError.nextSibling);
-  extraRows.after(addRoute,routeHelp);
-  addRoute.classList.add('connection-add-route');
+  const endpointHeading = element('div','connection-heading');
+  endpointHeading.append(element('h4','',uiText('协议与地址','Protocols and endpoints')),addRoute);
+  endpoints.append(endpointHeading,route,extraRows,addressError,supported,routeHelp);
 
   const advanced = element('details','connection-advanced');
   const advancedTitle = element('summary','',uiText('高级连接','Advanced connection'));
@@ -684,8 +831,8 @@ function providerEditor(container, row, onSave, savedMessage, contextHarness) {
     advancedFields.append(erase);
   }
   advanced.append(advancedTitle,advancedFields);
-  setup.append(advanced);
-  const entries = new Map((row?.models || []).map(model => [model.id,{...model}]));
+  endpoints.append(advanced);
+  const entries = new Map((initial?.models || []).map(model => [model.id,{...model}]));
   const savedModels = new Map((row?.models || []).map(model => [model.id,model]));
   async function persistModel(next) {
     const saved = await api.providers.updateModel(row.id,row.revision,savedModels.get(next.id),next);
@@ -747,14 +894,14 @@ function providerEditor(container, row, onSave, savedMessage, contextHarness) {
     roleGrid.append(providerField(label,select));
   }
   const longContext = element('input');
-  longContext.type = 'checkbox'; longContext.checked = Boolean(row?.claude?.longContext);
+  longContext.type = 'checkbox'; longContext.checked = Boolean(initial?.claude?.longContext);
   const contextLabel = element('label','context-checkbox');
   contextLabel.append(longContext,uiText('主模型使用 1M 上下文','Use a 1M context window for the main model'));
   claudePanel.append(roleGrid,contextLabel,element('p','modal-note',uiText(
     '仅适用于支持 1M 的模型和服务商。更长的输入可能增加费用。',
     'Requires support from the model and provider. Longer inputs may cost more.')));
   const nativeTools = element('input');
-  nativeTools.type = 'checkbox'; nativeTools.checked = row?.claude?.nativeTools === true;
+  nativeTools.type = 'checkbox'; nativeTools.checked = initial?.claude?.nativeTools === true;
   const nativeLabel = element('label','context-checkbox');
   nativeLabel.append(nativeTools,uiText('启用更多 Claude Code 内置工具','Enable more built-in Claude Code tools'));
   claudePanel.append(nativeLabel,element('p','modal-note',uiText(
@@ -764,14 +911,16 @@ function providerEditor(container, row, onSave, savedMessage, contextHarness) {
   claudePanel.addEventListener('toggle',() => {if (claudePanel.open) updateRoles();});
   function updateRoles() {
     // A large catalog should not create five hidden copies of every option.
-    const available = claudePanel.open ? [...entries.values()].filter(item => item.enabled !== false) : null;
+    const usable = item => item && item.enabled !== false &&
+      CognixModelCapabilities.modelAllowsProtocol({protocol:'anthropic-messages'},item);
+    const available = claudePanel.open ? [...entries.values()].filter(usable) : null;
     for (const [role,select] of roles) {
-      const previous = select.length ? select.value : row?.claude?.[role];
+      const previous = select.length ? select.value : initial?.claude?.[role];
       const selectedModel = entries.get(previous);
-      const choices = available || (selectedModel && selectedModel.enabled !== false ? [selectedModel] : []);
+      const choices = available || (usable(selectedModel) ? [selectedModel] : []);
       select.replaceChildren(optionFor('',role === 'main' ? uiText('沿用当前模型','Keep current model') : uiText('跟随主模型','Use main model')),
         ...choices.map(item => optionFor(item.id,item.name && item.name !== item.id ? item.name+' · '+item.id : item.id)));
-      if (selectedModel && selectedModel.enabled !== false) select.value = previous;
+      if (usable(selectedModel)) select.value = previous;
     }
   }
   function claudeDraft() {
@@ -784,7 +933,7 @@ function providerEditor(container, row, onSave, savedMessage, contextHarness) {
   }
 
   const emptyCatalog = element('p','modal-note');
-  const defaultCatalogHelp = uiText('尚未选择模型。可以获取供应商目录，或手动输入模型 ID。');
+  const defaultCatalogHelp = uiText('可先保存供应商，添加模型后即可用于对话。','You can save this provider now and add models later to use it in chats.');
   const savedConnections = row ? connectionCatalog.providers.filter(item => item.id === row.id || item.ownerId === row.id) : [];
   const tester = element('section','connection-section connection-test');
   const testHint = element('p','modal-note');
@@ -814,19 +963,18 @@ function providerEditor(container, row, onSave, savedMessage, contextHarness) {
   }
   function refreshTest() {
     const model = testModel.value, harness = testHarness.value;
-    testModel.replaceChildren(...[...entries.values()].filter(model => model.enabled !== false)
-      .map(model => optionFor(model.id,model.name || model.id)));
-    if ([...testModel.options].some(option => option.value === model)) testModel.value = model;
     const drafts = routeDrafts();
     const types = new Set(drafts.map(route => route.protocol));
     claudePanel.hidden = !types.has('anthropic-messages');
-    addRoute.hidden = drafts.length >= options.length;
+    addRoute.hidden = drafts.length >= routeOptions().length;
+    removeFirst.hidden = drafts.length < 2;
+    route.className = !row && drafts.length > 1 ? 'connection-extra' : 'connection-pair';
     for (const select of extraRows.querySelectorAll('select')) for (const option of select.options)
       option.disabled = option.value !== select.value && types.has(option.value);
     for (const option of protocol.options) option.disabled = option.value !== protocol.value && types.has(option.value);
     routeHelp.textContent = drafts.length < 2 ? '' : uiText(
-      '各协议共用模型目录和密钥。添加或更改地址后，请重新填写密钥。对话可分别选择协议。',
-      'Protocols share the catalog and key. Re-enter the key after adding or changing an endpoint. Each chat can use its own protocol.');
+      '各协议共用密钥，新增或更改地址后请重新填写。点模型旁的铅笔可限定可用协议。',
+      'Re-enter the shared key after adding or changing an endpoint. Edit a model to limit its protocols.');
     const dirty = hasDraft();
     const routesByAgent = new Map();
     for (const agent of providers) {
@@ -837,16 +985,20 @@ function providerEditor(container, row, onSave, savedMessage, contextHarness) {
     testHarness.replaceChildren(...[...routesByAgent.keys()].map(id => optionFor(id,provider(id).name)));
     if ([...testHarness.options].some(option => option.value === preferred)) testHarness.value = preferred;
     // Network probes also work before saving, without a model or credentials.
-    if (!model && testHarness.value === 'claude' && row?.claude?.main) testModel.value = row.claude.main;
     const agentRoutes = routesByAgent.get(testHarness.value) || [];
+    const available = [...entries.values()].filter(item => item.enabled !== false &&
+      (dirty || agentRoutes.some(route => CognixModelCapabilities.modelAllowsProtocol(route,item))));
+    testModel.replaceChildren(...available.map(item => optionFor(item.id,item.name || item.id)));
+    const preferredModel = model || (testHarness.value === 'claude' && row?.claude?.main);
+    if (available.some(item => item.id === preferredModel)) testModel.value = preferredModel;
     const choices = dirty ? drafts : agentRoutes
-      .filter(route => CognixModelCapabilities.modelAllowsProtocol(route,testModel.value));
+      .filter(route => CognixModelCapabilities.modelAllowsProtocol(route,entries.get(testModel.value)));
     const preferredProtocol = testProtocol.value || savedConnections.find(item => item.id === selected()?.providerId)?.protocol;
     testProtocol.replaceChildren(...choices.map(route => optionFor(route.protocol,
       connectionCatalog.protocols.find(option => option.id === route.protocol).name)));
     if (choices.some(item => item.protocol === preferredProtocol)) testProtocol.value = preferredProtocol;
     testRouteField.hidden = !choices.length || drafts.length < 2;
-    const activeRoute = savedConnections.find(route => route.protocol === testProtocol.value);
+    const activeRoute = agentRoutes.find(route => route.protocol === testProtocol.value);
     const savedMessages = activeRoute && CognixModelCapabilities.bailianMessagesRoute(activeRoute);
     form.dataset.hasDraft = String(dirty);
     testProtocol.disabled = testing || choices.length < 2;
@@ -896,7 +1048,8 @@ function providerEditor(container, row, onSave, savedMessage, contextHarness) {
     if (testing || hasDraft() || !testModel.value || !testHarness.value) return;
     const harness = testHarness.value, model = testModel.value;
     const connection = savedConnections.find(item => item.protocol === testProtocol.value);
-    if (!connection || !compatibleConnections(harness).includes(connection)) return;
+    if (!connection || !compatibleConnections(harness).includes(connection) ||
+        !CognixModelCapabilities.modelAllowsProtocol(connection,model)) return;
     const savedMessages = CognixModelCapabilities.bailianMessagesRoute(connection);
     const {effort} = modelDetails(harness,connection.id,model);
     testing = true;
@@ -932,6 +1085,7 @@ function providerEditor(container, row, onSave, savedMessage, contextHarness) {
   async function updatePreview() {
     const version = ++previewNumber;
     const routes = routeDrafts();
+    updateProtocolLabels();
     const inputs = [base,...extraRows.querySelectorAll('input')];
     const harnesses = providers.filter(p => routes.some(route => apiProtocols(p.id).includes(route.protocol)));
     supported.textContent = uiText('兼容的智能体：')+harnesses.map(p => p.name).join('、');
@@ -985,6 +1139,18 @@ function providerEditor(container, row, onSave, savedMessage, contextHarness) {
       ? uiText('兼容的智能体：')+[...agents].map(id => provider(id).name).join('、')
       : uiText('当前支持的智能体无法使用此协议与版本路径。');
   }
+  function updateProtocolLabels() {
+    const routes = routeDrafts();
+    const labels = {'openai-chat':'Chat','openai-responses':'Responses','anthropic-messages':'Messages',gemini:'Gemini'};
+    for (const label of included.querySelectorAll('.connection-model-routes')) {
+      const model = entries.get(label.dataset.modelId);
+      const types = routes.filter(route => CognixModelCapabilities.modelAllowsProtocol(route,model)).map(route => route.protocol);
+      label.textContent = types.length ? types.map(type => labels[type]).join(' · ') :
+        uiText('没有匹配的协议，请编辑模型','No matching protocol. Edit model settings.');
+      label.classList.toggle('unmatched',!types.length);
+      label.hidden = types.length === 1 && routes.length === 1 && !model.protocols;
+    }
+  }
   function invalidateDirectory() {
     requestNumber++; discovered = []; results.replaceChildren(); find.disabled = false; reportDirectory('');
     void updatePreview();
@@ -999,7 +1165,9 @@ function providerEditor(container, row, onSave, savedMessage, contextHarness) {
       line.classList.toggle('model-disabled',model.enabled === false);
       const details = element('div','connection-model-identity');
       if (model.name && model.name !== model.id) details.append(element('strong','',model.name));
-      details.append(element('code','',model.id));
+      const routeLabel = element('small','connection-model-routes');
+      routeLabel.dataset.modelId = model.id;
+      details.append(element('code','',model.id),routeLabel);
       const badges = element('div','connection-model-badges');
       if (model.contextWindow) {
         const compact = new Intl.NumberFormat('en',{notation:'compact',maximumFractionDigits:1}).format(model.contextWindow);
@@ -1012,7 +1180,8 @@ function providerEditor(container, row, onSave, savedMessage, contextHarness) {
       const actions = element('div','connection-model-actions');
       const edit = iconButton('edit',uiText('编辑模型 {model}','Edit model {model}',{model:model.id}),'icon-btn connection-edit-model',() => {
         const latest = entries.get(model.id);
-        const persist = savedModels.has(model.id) ? next => persistModel({...next,enabled:latest.enabled}) : null;
+        const persist = savedModels.has(model.id) && CognixStateSync.equal(routeDrafts(),savedRoutes) &&
+          CognixStateSync.equal(claudeDraft(),row.claude || {}) ? next => persistModel({...next,enabled:latest.enabled}) : null;
         const apply = updated => {
           entries.set(updated.id,updated); rebuildModels();
           report(persist ? uiText('模型已保存。','Model saved.') : uiText('模型已更新，保存供应商后生效。','Model updated. Save the provider to apply it.'),
@@ -1020,8 +1189,8 @@ function providerEditor(container, row, onSave, savedMessage, contextHarness) {
           return [...included.querySelectorAll('.connection-edit-model')]
             .find(candidate => candidate.dataset.modelId === model.id) || manual;
         };
-        openProviderModel(latest,edit,persist,updated => apply({...updated,enabled:latest.enabled}),
-          discovered.find(item=>item.id===model.id),{baseUrl:base.value.trim(),protocol:protocol.value});
+        openProviderModel(latest,edit,persist,updated => apply(latest.enabled === false ? {...updated,enabled:false} : updated),
+          discovered.find(item=>item.id===model.id),routeDrafts());
       });
       edit.dataset.modelId = model.id;
       const remove = iconButton('trash',uiText('移除 {model}','Remove {model}',{model:model.id}),'icon-btn',() => {
@@ -1038,12 +1207,15 @@ function providerEditor(container, row, onSave, savedMessage, contextHarness) {
       toggle.checked = model.enabled !== false;
       toggle.onchange = async () => {
         const enabled = toggle.checked;
-        const previous = savedModels.get(model.id);
+        const previous = CognixStateSync.equal(entries.get(model.id),savedModels.get(model.id)) && savedModels.get(model.id);
         toggle.disabled = edit.disabled = remove.disabled = saveButton.disabled = true;
         try {
           if (previous) await persistModel({...previous,enabled});
           const current = entries.get(model.id);
-          if (current) current.enabled = enabled;
+          if (current) {
+            if (enabled) delete current.enabled;
+            else current.enabled = false;
+          }
           line.classList.toggle('model-disabled',!enabled);
           updateRoles();
           if (previous && selected()) render();
@@ -1091,7 +1263,7 @@ function providerEditor(container, row, onSave, savedMessage, contextHarness) {
   }
   search.oninput = updateResults;
   async function discover() {
-    if (!id.reportValidity() || !base.reportValidity()) return;
+    if (!base.reportValidity()) return;
     const version = ++requestNumber;
     find.disabled = true; reportDirectory(uiText('正在获取供应商目录…'),'busy');
     try {
@@ -1099,7 +1271,7 @@ function providerEditor(container, row, onSave, savedMessage, contextHarness) {
       if (!source) return;
       if (new URL(source.baseUrl).origin !== new URL(base.value).origin)
         throw new Error(uiText('共用密钥的协议必须使用相同的域名和端口。其他地址请单独添加供应商。'));
-      const list = await api.providers.discover({...draft(),...source},row?.id);
+      const list = await api.providers.discover({...source,id:id.value.trim(),apiKey:key.value,clearKey:clear.checked},row?.id);
       if (version !== requestNumber) return;
       discovered = list;
       for (const item of list) {
@@ -1132,6 +1304,7 @@ function providerEditor(container, row, onSave, savedMessage, contextHarness) {
     });
     actions.append(remove);
   }
+  if (copy) actions.append(button(uiText('放弃副本','Discard copy'),'dialog-btn',discard));
   const saveButton = element('button','dialog-btn primary',uiText('保存供应商'));
   saveButton.type = 'submit'; actions.append(saveButton);
   footer.append(status,actions); form.append(footer);
@@ -1142,7 +1315,6 @@ function providerEditor(container, row, onSave, savedMessage, contextHarness) {
   form.onsubmit = async event => {
     event.preventDefault();
     if (manual.value.trim()) {report(uiText('请先点击「添加模型」，或清空未添加的模型 ID。'),'error');manual.focus();return;}
-    if (!entries.size) {report(uiText('请至少选择或添加一个模型。'),'error');manual.focus();return;}
     form.inert = true;
     report(uiText('正在保存供应商…','Saving provider…'),'busy');
     try {

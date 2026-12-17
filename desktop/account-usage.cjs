@@ -1,5 +1,6 @@
 'use strict';
 
+const {modelAllowsProtocol} = require('../build/shared/model-capabilities.js');
 const {withCodexServer} = require('./codex-extensions-rpc.cjs');
 
 // These links open the provider's own signed-in browser session. They carry no local credentials.
@@ -73,7 +74,9 @@ async function nativeCodex(paths,cwd,rpc) {
 }
 
 async function readDeepseek(result, provider, providers, fetchImpl) {
-  const credential = await providers.resolve(provider.id,provider.models[0].id,{allowDisabled:true});
+  const model = provider.models?.find(item => modelAllowsProtocol(provider,item));
+  if (!model) {result.notes.push('balance-unavailable');return;}
+  const credential = await providers.resolve(provider.id,model.id,{allowDisabled:true});
   if (credential.baseUrl !== deepseekBase || credential.revision !== provider.revision) {
     throw new Error('供应商连接已更改，请重新查看。');
   }
@@ -142,7 +145,7 @@ function createAccountUsage({providers,chatgpt,qwenAccount,bridge,workspace,rpc=
       result.state = row.hasKey ? 'saved-key' : 'keyless';
       if (row.baseUrl === deepseekBase) {
         result.usagePage = 'deepseek';
-        if (row.hasKey && row.models?.length) await readDeepseek(result,row,providers,fetchImpl);
+        if (row.hasKey) await readDeepseek(result,row,providers,fetchImpl);
         else result.notes.push('missing-key');
       } else if (row.baseUrl === 'https://api.openai.com/v1') {
         result.usagePage = 'openai'; result.notes.push('openai-org');

@@ -7,6 +7,7 @@ const {parse} = require('jsonc-parser');
 const {cliCapabilities} = require('../build/shared/model-capabilities.js');
 const {launchAcpMediaTurn} = require('./acp-media-turn.cjs');
 const {canPromptAcp} = require('./approval-modes.cjs');
+const uuid = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
 const suggestionMethod = 'qwen/notify/session/prompt-suggestion';
 const notifications = new Set(['qwen/notify/session/goal-changed','qwen/notify/session/last-user-prompt',
   'qwen/notify/session/recency',suggestionMethod]);
@@ -17,15 +18,30 @@ function canSuggest(paths,request) {
     !request.images?.length && !request.prompt.trimStart().startsWith('/') && !paths.privacy?.contains(request.prompt);
 }
 
+// Headless mode would silently start an unrelated chat or forward /compact.
+function validateHistory(paths,request,capabilities) {
+  const source = paths.nativeFork;
+  if (!request.forkFrom && !source && !request.compact) return;
+  const valid = request.compact
+    ? capabilities.compact && !source && !request.forkFrom && uuid.test(request.sessionId) && request.prompt === '/compact'
+    : capabilities.fork === 'turn' && request.forkFrom && !request.sessionId && uuid.test(source?.threadId) &&
+      uuid.test(source?.lastTurnId) && !request.prompt.trimStart().startsWith('/');
+  if (!valid || request.images?.length || !canPromptAcp(paths,request.approvalMode) ||
+      !['ask','auto-edit','auto'].includes(request.approvalMode))
+    throw new Error('当前 Qwen Code 会话、输入或批准方式无法执行原生历史操作。');
+}
+
 // Qwen 0.x starts follow-up generation itself on ACP end_turn, even when
 // the client ignores the notification. Give just this process its own UI
 // override. Keep operator settings and their original defaults location.
 // The headless CLI has different permission rules: never switch transports.
 async function prepareQwenSuggestions(turn,version) {
   const {paths,request} = turn;
+  const capabilities = cliCapabilities('qwen',version);
+  validateHistory(paths,request,capabilities);
   const acp = request.images?.length || (canPromptAcp(paths,request.approvalMode) &&
     request.approvalMode && !/^\/goal(?:\s|$)/.test(request.prompt.trimStart()));
-  if (!acp || paths.qwenSubscription || !cliCapabilities('qwen',version).prediction) {
+  if (!acp || paths.qwenSubscription || !capabilities.prediction) {
     paths.qwenPrediction = false;
     return;
   }
@@ -159,6 +175,15 @@ function promptBlocks(prompt, attachments) {
 function launchQwenMediaTurn(paths,request,cwd,emit,attachments,killTree) {
   return launchAcpMediaTurn(paths,request,cwd,emit,attachments,killTree,{
     label:'Qwen Code',agentName:'qwen-code',command:'qwen-acp',useProviderProtocol:true,
+    branchMethod:'qwen/control/session/branch',
+    branchArgs:ref => ({sessionId:ref.threadId,atRecordId:ref.lastTurnId}),
+    compactCommand:'compress',
+    compactConfirmed:update => update?._meta?.source === 'slash_command' && update._meta.contextCompression?.phase === 'done',
+    readNativeTurnId(message) {
+      // The extension accepts the checkpoint, not the assistant record UUID.
+      const id = message.result?._meta?.['qwen.branchPoint']?.checkpointUuid;
+      if (message.result?.stopReason === 'end_turn' && typeof id === 'string' && uuid.test(id)) return id;
+    },
     desktopApprovals:canPromptAcp(paths,request.approvalMode),
     approvalMode:mode => mode === 'ask' ? 'default' : mode,
     validateCapabilities,validateSession,promptBlocks,notifications,

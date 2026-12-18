@@ -41,10 +41,18 @@ async function prepareAttachments(turn,prepareImageDirectory) {
 async function prepareTurn(turn,currentHarnessVersion,prepareImageDirectory) {
   const {adapter,paths,request,cwd,provider,signal,emit} = turn;
   const {harness,approvalMode,reasoningEffort} = request;
-  const needsVersion = harness === 'qwen' || approvalMode !== undefined || adapter.interactive?.(paths) || reasoningEffort || paths.onPredictionReady;
+  const needsVersion = request.forkFrom || request.compact || harness === 'qwen' || approvalMode !== undefined || adapter.interactive?.(paths) || reasoningEffort || paths.onPredictionReady;
   const version = needsVersion ? await currentHarnessVersion(paths,harness,signal) : '';
   signal.throwIfAborted();
   const approval = approvalFor(harness,version);
+  if (request.forkFrom || request.compact) {
+    const caps=modelCaps.cliCapabilities(harness,version);
+    const source=paths.nativeFork;
+    if (paths.ephemeral || !paths.interactiveApprovals || paths.qwenSubscription ||
+        (request.compact && !caps.compact) || (request.forkFrom && (!caps.fork || !source?.threadId ||
+          (caps.fork==='turn')!==Boolean(source.lastTurnId))))
+      throw new Error('当前 CLI 版本或会话无法执行原生历史操作，请重新检测。');
+  }
   if (approvalMode && request.approvalVersion && request.approvalVersion !== version)
     throw new Error('CLI 版本已变化，本次批准未生效。请重新检测并确认批准方式。');
   if (reasoningEffort) {

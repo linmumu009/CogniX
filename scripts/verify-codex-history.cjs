@@ -1,5 +1,5 @@
 'use strict';
-// Exercise the managed Codex against a loopback Responses fixture, including the
+// Exercise managed Codex and Claude Code against loopback fixtures, including the
 // request contents after a fork. Never reuse the user's profile or credentials.
 const assert = require('node:assert/strict');
 const {randomUUID} = require('node:crypto');
@@ -9,10 +9,13 @@ const path = require('node:path');
 const {bridgePaths,launchTurn} = require('../desktop/bridge.cjs');
 const {startProviderFixture} = require('./provider-fixture.cjs');
 
-async function verify(library) {
-  const {version} = JSON.parse(await fs.readFile(path.join(library,'codex','distribution.json'),'utf8'));
+async function verify(library,harness) {
+  const {version} = JSON.parse(await fs.readFile(path.join(library,harness,'distribution.json'),'utf8'));
   const dir = await fs.mkdtemp(path.join(os.tmpdir(),'cx-history-'));
-  const gateway = await startProviderFixture();
+  const claude=harness==='claude';
+  const protocol=claude?'anthropic-messages':'openai-responses';
+  const gateway = await startProviderFixture(protocol,'v1',undefined,undefined,claude?{id:'claude-sonnet-4-6'}:{});
+  const payload=()=>JSON.stringify(claude ? gateway.requests.at(-1).messages : gateway.requests.at(-1).input);
   try {
     const cwd = path.join(dir,'workspace');
     await fs.mkdir(cwd);
@@ -25,13 +28,13 @@ async function verify(library) {
     Object.assign(env,{COGNIX_MANAGED_ONLY:'1',COGNIX_USER_HARNESS_DIR:library,
       COGNIX_HARNESS_DIR:paths.env.COGNIX_HARNESS_DIR,COGNIX_HARNESS_PROFILE_DIR:path.join(dir,'profiles'),
       NO_PROXY:'127.0.0.1,localhost,::1',HTTP_PROXY:'http://127.0.0.1:1',HTTPS_PROXY:'http://127.0.0.1:1'});
-    const provider = {id:'local',revision:'v1',protocol:'openai-responses',baseUrl:gateway.baseUrl,apiKey:gateway.apiKey};
+    const provider = {id:'local',revision:'v1',protocol,baseUrl:gateway.baseUrl,apiKey:gateway.apiKey};
     async function send(prompt,extra={},nativeFork) {
       const events=[];
       const turn = launchTurn({...paths,env:{...env},nativeFork,interactiveCodex:true,interactiveApprovals:true},
-        {harness:'codex',model:gateway.model,approvalMode:'ask',runId:randomUUID(),prompt,...extra},
+        {harness,model:gateway.model,approvalMode:'ask',runId:randomUUID(),prompt,...extra},
         cwd,event=>events.push(event),provider);
-      const timer=setTimeout(()=>void turn.stop(),30000);
+      const timer=setTimeout(()=>void turn.stop(),60000);
       try {await turn.closed;} finally {clearTimeout(timer);}
       const last=events.at(-1);
       assert.equal(last?.type,'done',version+' '+prompt+' '+last?.message);
@@ -41,15 +44,18 @@ async function verify(library) {
       else assert.ok(last.nativeTurnId);
       return {threadId:id,lastTurnId:last.nativeTurnId};
     }
-    const first=randomUUID(), branch=randomUUID(), original=randomUUID();
+    const first=randomUUID(), branch=randomUUID(), original=randomUUID(), later=randomUUID();
     const source=await send(first);
+    const next=await send(later,{sessionId:source.threadId});
+    assert.equal(next.threadId,source.threadId);
+    assert.ok(payload().includes(first));
     const fork=await send(branch,{forkFrom:{chatId:'chat',replyId:'reply'}},source);
     assert.notEqual(fork.threadId,source.threadId);
-    assert.ok(JSON.stringify(gateway.requests.at(-1).input).includes(first));
+    assert.ok(payload().includes(first) && !payload().includes(later),'fork must end at the chosen reply');
     const continued=await send(original,{sessionId:source.threadId});
     assert.equal(continued.threadId,source.threadId);
-    const input=JSON.stringify(gateway.requests.at(-1).input);
-    assert.ok(input.includes(first) && !input.includes(branch));
+    const input=payload();
+    assert.ok(input.includes(first) && input.includes(later) && !input.includes(branch));
     console.log(version,'fork + independent resume OK');
     const compacted=await send('/compact',{sessionId:fork.threadId,compact:true});
     assert.equal(compacted.threadId,fork.threadId);
@@ -61,6 +67,8 @@ async function verify(library) {
   }
 }
 (async()=>{
-  assert.ok(process.argv[2],'Supply a managed library containing codex/distribution.json');
-  for (const directory of process.argv.slice(2)) await verify(path.resolve(directory));
+  const claude=process.argv[2]==='--claude';
+  const dirs=process.argv.slice(claude?3:2);
+  assert.ok(dirs.length,'Supply a managed library containing the selected CLI');
+  for (const directory of dirs) await verify(path.resolve(directory),claude?'claude':'codex');
 })().catch(error=>{console.error(error);process.exitCode=1;});

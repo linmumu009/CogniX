@@ -117,10 +117,10 @@ window.CognixChatActions = (() => {
       if (chat.projectId) add('context',t('选择本轮项目上下文','Choose project context for this turn'),showTurnContext);
       add('schedule',t('计划任务','Schedules'),() => window.CognixSchedules.open());
       add('workspace',t('打开代码工作区','Open code workspace'),() => window.CognixWorkspace.open());
-      if (chat.harness === 'codex' && !chat.sideChat && !activeIn(chat.id) &&
-          currentWorkspacePath(chat).at(-1)?.sessionId && CognixModelCapabilities.cliCapabilities('codex',availability.get('codex')?.version).history &&
+      if (!chat.sideChat && !activeIn(chat.id) &&
+          currentWorkspacePath(chat).at(-1)?.sessionId && supportsSessionCompact(chat) &&
           /^\/[^\s]*$/.test($('prompt').value)) {
-        add('compact',t('压缩当前 Codex 上下文','Compact Codex context'),() => {
+        add('compact',t('压缩当前会话上下文','Compact current session'),() => {
           const input = $('prompt');
           input.value = '/compact';
           input.dispatchEvent(new Event('input'));

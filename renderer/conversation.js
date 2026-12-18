@@ -149,34 +149,49 @@ function inheritExchanges(chat,exchanges,newId) {
   }
 }
 
+// A project without an explicit cwd uses a directory derived from its ID.
+// The renderer records its display name, never the private absolute path.
+function matchesNativeWorkspace(route,reply,cwd) {
+  if (!route.projectId && !route.cwd) return true;
+  if (route.projectId && !route.cwd) return reply.taskWorkspace === '本机项目工作目录';
+  return reply.taskWorkspace === route.cwd && (!cwd || cwd === route.cwd);
+}
+
 // The branch contains only text. Resolve native identifiers from the current
 // source snapshot again in the main process immediately before the first turn.
-function codexForkSource(source,branch,ref,route) {
+function nativeForkSource(source,branch,ref,route,cwd) {
   if (!source || !branch || !ref || !route || source.id === branch.id || source.id !== ref.chatId ||
-      source.headId !== ref.replyId || !route.providerId || !route.providerRevision || !route.model ||
-      [source,branch].some(c => c.harness !== 'codex' || c.sealed || !Array.isArray(c.messages) || c.sideChat || c.archived || c.contextStart ||
+      !route.harness || (route.providerId && (!route.providerRevision || !route.model)) ||
+      [source,branch].some(c => c.harness !== route.harness || c.sealed || !Array.isArray(c.messages) || c.sideChat || c.archived || c.contextStart ||
         ['providerId','providerRevision','model','cwd','projectId'].some(k => (c[k] || '') !== (route[k] || '')))) return;
-  const head = source.messages.find(m=>m.id===ref.replyId);
-  if (head?.role !== 'assistant' || head.status !== 'done' || head.harness !== 'codex' ||
-      ![head.sessionId,head.nativeTurnId].every(id=>typeof id === 'string' && /^[\w-]{1,200}$/.test(id)) ||
-      head.providerRevision !== route.providerRevision ||
-      head.providerId !== route.providerId || head.model !== route.model ||
+  const head = conversationPath(source).find(m=>m.id===ref.replyId);
+  if (head?.role !== 'assistant' || head.status !== 'done' || head.inherited || head.harness !== route.harness ||
+      !matchesNativeWorkspace(route,head,cwd) ||
+      (head.providerId || '') !== (route.providerId || '') ||
+      (route.providerId && (head.providerRevision !== route.providerRevision || head.model !== route.model)) ||
       source.messages.some(m=>m.attachments?.length || m.files?.length || m.browserToolRegistered ||
         m.privacyContextReset || m.status === 'pending' ||
         m.timeline?.some(step=>step.questions?.some(q=>q.isSecret)))) return;
-  return {threadId:head.sessionId,lastTurnId:head.nativeTurnId};
+  const validId = id=>typeof id === 'string' && /^[a-zA-Z0-9][a-zA-Z0-9_.:-]{0,199}$/.test(id);
+  // A consumed session can only be used with a precise historical boundary.
+  const current = source.headId === ref.replyId && head.sessionId;
+  const threadId = current || head.forkSessionId;
+  if (!validId(threadId)) return;
+  if (route.harness === 'antigravity' || (route.harness === 'qwen' && threadId.startsWith('qwen-preview-')))
+    return current ? {threadId} : undefined;
+  if (validId(head.nativeTurnId)) return {threadId,lastTurnId:head.nativeTurnId};
 }
 
-function canCompactCodex(chat,lease,request,cwd) {
-  if (!chat || !lease || lease.queueId || !lease.codexSession || lease.codexSession !== request.sessionId ||
-      chat.harness !== 'codex' || chat.sealed || chat.sideChat ||
+function canCompactSession(chat,lease,request,cwd) {
+  if (!chat || !lease || lease.queueId || !lease.nativeSession || lease.nativeSession !== request.sessionId ||
+      chat.harness !== request.harness || chat.sealed || chat.archived || chat.sideChat ||
       ['providerId','cwd','projectId'].some(key=>(chat[key] || '') !== (request[key] || ''))) return false;
   const parent = chat.messages.find(m=>m.id===lease.headId);
   const user = chat.messages.at(-2), reply = chat.messages.at(-1);
-  return parent?.role === 'assistant' && parent.harness === 'codex' &&
+  return parent?.role === 'assistant' && parent.status === 'done' && parent.harness === request.harness &&
     (parent.providerId || '') === (request.providerId || '') &&
     (!request.providerId || parent.model === request.model && parent.providerRevision === request.providerRevision) &&
-    (!chat.projectId || parent.taskWorkspace === cwd) &&
+    matchesNativeWorkspace(request,parent,cwd) &&
     user?.role === 'user' && user.parentId === parent.id && user.text === '/compact' && !user.attachments?.length &&
     reply?.parentId === user.id && reply.pendingRunId === request.runId && reply.id === chat.headId;
 }
@@ -246,5 +261,5 @@ function turnPrompt(userText, attachments, exchanges) {
 }
 
 if (typeof module !== 'undefined') module.exports = {imageDelivery, prepareConversationSave, restoreConversation, conversationPath,
-  codexForkSource, canCompactCodex, currentWorkspacePath, messageVersions, recentExchanges, turnPrompt, sideChatContext, inheritExchanges, rememberVersion, selectVersion,
+  nativeForkSource, canCompactSession, currentWorkspacePath, messageVersions, recentExchanges, turnPrompt, sideChatContext, inheritExchanges, rememberVersion, selectVersion,
   displayChatTitle, continuationTitle, isContinuationChat};

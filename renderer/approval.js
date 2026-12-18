@@ -410,13 +410,13 @@ window.CognixApproval = (() => {
     return {media,key,version,unsupported,modes:unsupported ? [] : subscription ? modes.filter(value => value !== 'ask') : modes};
   }
 
-  function composerMode(chat,materials) {
+  function composerMode(chat,materials,{peek=false}={}) {
     const {key,modes,version,unsupported} = composerRoute(chat,materials);
-    if (draftChoice && draftChoice.key !== key) draftChoice = undefined;
+    if (!peek && draftChoice && draftChoice.key !== key) draftChoice = undefined;
     if (unsupported) return {invalid:false,unsupported:true};
     const saved = window.CognixPreferences.current.approvalDefaults?.[chat.harness];
     const defaultMode = chat.providerId === 'qwen:subscription' && saved === 'ask' && modes.includes('default') ? 'default' : saved;
-    const override = draftChoice?.mode || '';
+    const override = draftChoice?.key === key ? draftChoice.mode : '';
     const mode = override === 'channel' ? undefined : override || defaultMode;
     const legacyCodex = chat.harness === 'codex' && mode === 'never' && modes.includes('ask');
     const legacyQwen = chat.harness === 'qwen' && mode === 'default' && modes.includes('qwen-full-access');
@@ -441,7 +441,11 @@ window.CognixApproval = (() => {
       invalid:!reserved && pending.invalid,busy:Boolean(running || reserved),
       defaultMode:selectable ? pending.defaultMode : undefined,
       choices:selectable ? modes : [],
-      apply(mode) {draftChoice = mode ? {key,mode} : undefined;syncSend();},
+      apply(mode) {
+        draftChoice = mode ? {key,mode} : undefined;
+        if (chat.harness === 'qwen' && chat.messages?.every(m=>m.inherited) && chat.messages.length) render();
+        else syncSend();
+      },
     });
   }
 

@@ -23,6 +23,12 @@ function predictionText(result,requestId) {
 // ZCode 0.18 uses its session protocol over stdio. Each bridge owns just one
 // CogniX turn. Subscribe before sending and never replay the native transcript.
 function launchZCodeTurn({paths,request,cwd,emit,validId},killTree) {
+  const fork = paths.nativeFork;
+  if (Boolean(request.forkFrom) !== Boolean(fork) ||
+      fork && (request.sessionId || !validId(fork.threadId) || !validId(fork.lastTurnId)))
+    throw new Error('缺少有效的 ZCode 原生分支位置，未发送消息。');
+  if (request.compact && (!validId(request.sessionId) || request.prompt !== '/compact'))
+    throw new Error('只能在已有 ZCode 会话中压缩上下文。');
   let model;
   if (request.model) {
     const [id,reasoningLevel] = request.model.split('$');
@@ -40,6 +46,7 @@ function launchZCodeTurn({paths,request,cwd,emit,validId},killTree) {
   let sessionId = request.sessionId, turnId, receiving = false, text = '', nextId = 0;
   let diagnostic = '', outcome, startupTimer, closeTimer, expectedExit = false;
   let prediction, revision, sampling = false, privateQuestion = false;
+  let assistantMessageId, compactAccepted = false, compactBoundary = false, compactComplete = false;
   const calls = new Map();
   const approvals = new Map();
   const tools = new Map();
@@ -62,7 +69,7 @@ function launchZCodeTurn({paths,request,cwd,emit,validId},killTree) {
     for (const requestId of approvals.keys()) emit({type:'requestResolved',requestId,outcome:'expired'});
     // Empty-input prediction requires two real user turns and a loaded session.
     // Never reopen the session for a suggestion or send a draft to the CLI.
-    const eligible = event.type === 'done' && paths.zcodePrediction === true &&
+    const eligible = event.type === 'done' && !request.compact && paths.zcodePrediction === true &&
       typeof paths.onPredictionReady === 'function' && request.sessionId && revision != null &&
       !paths.ephemeral && !request.images?.length && !privateQuestion && !approvals.size;
     approvals.clear();
@@ -88,11 +95,28 @@ function launchZCodeTurn({paths,request,cwd,emit,validId},killTree) {
     if (sampling) prediction.cancel();
     else revision = value;
   }
+  // In ZCode 0.18 the compact acknowledgment can follow turn.completed.
+  // Only a persisted boundary for this command confirms that it took effect.
+  function finishCompact() {
+    if (!compactAccepted || !compactComplete) return;
+    if (!compactBoundary) return fail('ZCode 未确认本次压缩已完成。');
+    emit({type:'step',kind:'tool',id:inputId,title:'压缩上下文',status:'done'});
+    emit({type:'delta',text:'ZCode 已压缩当前会话的上下文。'});
+    finish({type:'done'});
+  }
   function subscribe() {
     call('session/subscribe',{sessionId,deliveryKind:'desktop-continuous'},result => {
       if (result?.sessionId !== sessionId) return fail('ZCode 订阅了其他会话，消息尚未发送。');
       emit({type:'session',sessionId});
       receiving = true;
+      if (request.compact) {
+        return call('session/compact',{sessionId,inputId},result => {
+          if (result?.compact?.state !== 'accepted' || result.compact.inputId !== inputId ||
+              result.snapshot?.session?.sessionId !== sessionId) return fail('ZCode 未接受本次会话压缩。');
+          compactAccepted = true;
+          finishCompact();
+        });
+      }
       call('session/send',{sessionId,inputId,content:request.prompt},result => {
         clearTimeout(startupTimer);
         if (result?.accepted !== true || result.sessionId !== sessionId) return fail('ZCode 未接受本次消息。');
@@ -101,15 +125,41 @@ function launchZCodeTurn({paths,request,cwd,emit,validId},killTree) {
     });
   }
   function selectModel() {
-    if (model) call('session/setModel',{sessionId,model,persistAsWorkspaceLastUsed:false},subscribe);
-    else subscribe();
+    if (!model) return subscribe();
+    call('session/setModel',{sessionId,model,persistAsWorkspaceLastUsed:false},result => {
+      const session = result?.session;
+      const active = session?.model;
+      if (session && session.sessionId !== sessionId ||
+          active && (active.providerId !== model.providerId || active.modelId !== model.modelId))
+        return fail('ZCode 返回的会话或模型与选择不一致，未发送消息。');
+      subscribe();
+    });
   }
   function opened(result) {
     const id = result?.session?.sessionId || result?.session?.id || result?.sessionId;
     if (!validId(id) || sessionId && id !== sessionId) return fail('ZCode 返回的会话标识与请求不符。');
     sessionId = id;
-    if (request.sessionId && mode) call('session/setMode',{sessionId,mode},selectModel);
+    if ((request.sessionId || fork) && mode) call('session/setMode',{sessionId,mode},result => {
+      const session = result?.session;
+      if (session && (session.sessionId !== sessionId || session.mode != null && session.mode !== mode))
+        return fail('ZCode 返回的会话或批准方式与选择不一致，未发送消息。');
+      selectModel();
+    });
     else selectModel();
+  }
+  function forkSession(workspace) {
+    // Load the source without subscribing or changing its model or mode.
+    call('session/resume',{sessionId:fork.threadId,workspace},source => {
+      if (source?.session?.sessionId !== fork.threadId) return fail('ZCode 未正确恢复原会话。');
+      const target = {kind:'message',messageId:fork.lastTurnId};
+      call('session/fork',{sessionId:fork.threadId,target},result => {
+        const id = result?.forkedSessionId;
+        if (!validId(id) || id === fork.threadId || result.parentSessionId !== fork.threadId ||
+            result.targetMessageId !== target.messageId || result.snapshot?.session?.sessionId !== id)
+          return fail('ZCode 返回的分支会话或分支位置不符，未发送消息。');
+        opened(result.snapshot);
+      });
+    });
   }
   function serverRequest(message) {
     const p = message.params;
@@ -158,10 +208,19 @@ function launchZCodeTurn({paths,request,cwd,emit,validId},killTree) {
       turnId ??= event.turnId;
     }
     if (data.inputId ? data.inputId !== inputId : !turnId || event.turnId !== turnId) return;
-    if (event.type === 'part.delta' && data.field === 'text' && typeof data.delta === 'string') {
+    if (turnId && event.turnId && event.turnId !== turnId) return;
+    if (request.compact && event.type === 'session.updated' && data.status === 'completed' &&
+        data.trigger === 'manual' && data.sourceCommandId === inputId && validId(data.boundaryId)) {
+      compactBoundary = true;
+    } else if (event.type === 'model.streaming' && data.kind === 'text_delta' && turnId && event.turnId === turnId) {
+      // session/fork accepts the assistant message ID, not the protocol turn ID.
+      assistantMessageId = validId(data.assistantMessageId) ? data.assistantMessageId : undefined;
+    } else if (!request.compact && event.type === 'part.delta' && data.field === 'text' && typeof data.delta === 'string') {
       text += data.delta;
       emit({type:'delta',text:data.delta});
     } else if (event.type === 'tool.updated' && validId(data.toolCallId)) {
+      // An earlier text chunk may just announce the tool call.
+      assistantMessageId = undefined;
       const title = typeof data.toolName === 'string' ? data.toolName.slice(0,200) : tools.get(data.toolCallId) || 'ZCode 工具';
       tools.set(data.toolCallId,title);
       const status = !data.result ? 'running' : data.result.isError ? 'error' : 'done';
@@ -172,12 +231,16 @@ function launchZCodeTurn({paths,request,cwd,emit,validId},killTree) {
     } else if (event.type === 'turn.completed') {
       if (data.resultType === 'cancelled') return finish({type:'cancelled'});
       if (data.resultType !== 'success') return fail('ZCode 已停止：'+(data.resultType || '未知原因'));
+      if (request.compact) {
+        compactComplete = true;
+        return finishCompact();
+      }
       if (typeof data.response === 'string' && data.response.startsWith(text)) {
         const remaining = data.response.slice(text.length);
         if (remaining) emit({type:'delta',text:remaining});
         text = data.response;
       }
-      if (text.trim()) finish({type:'done'});
+      if (text.trim()) finish({type:'done',...(assistantMessageId && {nativeTurnId:assistantMessageId})});
       else fail('ZCode 已结束，未返回助手文本。');
     }
   }
@@ -209,9 +272,11 @@ function launchZCodeTurn({paths,request,cwd,emit,validId},killTree) {
   child.once('error',error => fail(error.message));
   child.once('spawn',() => {
     if (outcome) return;
-    startupTimer = setTimeout(() => fail('ZCode 建立会话超时，请检查 CLI 登录和工作目录。'),90000);
+    startupTimer = setTimeout(() => fail(request.compact ? '未能及时确认 ZCode 会话压缩结果。' :
+      'ZCode 建立会话超时，请检查 CLI 登录和工作目录。'),request.compact ? 300000 : 90000);
     const workspace = {workspacePath:cwd,workspaceKey:cwd};
-    if (sessionId) call('session/resume',{sessionId,workspace},opened);
+    if (fork) forkSession(workspace);
+    else if (sessionId) call('session/resume',{sessionId,workspace},opened);
     else call('session/create',{workspace,mode,titleGenerationEnabled:false},opened);
   });
   const closed = new Promise(resolve => child.once('close',code => {

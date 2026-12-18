@@ -11,7 +11,7 @@ const {createPredictionOffer}=require('./composer-prediction.cjs');
 function launchClaudeTurn({paths,request,cwd,emit,blocks,provider},killTree) {
   const env={...paths.env};
   for (const key of Object.keys(env)) {
-    if (/^COGNIX_MODEL_(MODE|SESSION|NAME)$/i.test(key) ||
+    if (/^COGNIX_MODEL_(MODE|SESSION|NAME|FORK_AT)$/i.test(key) ||
         !provider && /^COGNIX_(PROVIDER_|MODEL_)/i.test(key)) delete env[key];
   }
   // Both opt-ins must come from this turn, never the parent environment.
@@ -26,13 +26,21 @@ function launchClaudeTurn({paths,request,cwd,emit,blocks,provider},killTree) {
   // must continue to use the provider's literal model name.
   if (request.model) env.COGNIX_MODEL_NAME=request.model+(provider?.claude?.longContext ? '[1m]' : '');
   if (request.sessionId) env.COGNIX_MODEL_SESSION=request.sessionId;
+  const fork=request.forkFrom && paths.nativeFork;
+  const uuid=/^[\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12}$/i;
+  if (request.forkFrom) {
+    if (request.sessionId || !uuid.test(fork?.threadId) || !uuid.test(fork?.lastTurnId))
+      throw new Error('Claude Code 原生分支缺少会话或消息标识。');
+    env.COGNIX_MODEL_SESSION=fork.threadId;
+    env.COGNIX_MODEL_FORK_AT=fork.lastTurnId;
+  }
   const child=spawn(paths.executable,['claude-stream'],{cwd,env,windowsHide:true,
     detached:process.platform!=='win32',stdio:['pipe','pipe','pipe']});
   const pending=new Map();
   // Claude echoes each completed block in an assistant frame. Keep its
   // streamed prefix until that echo, which can arrive before block_stop.
   const prefixes=new Map();
-  let messageId;
+  let messageId,nativeTurnId,compacted=false;
   function emitText(text) {
     if (typeof text!=='string' || !text) return;
     gotText=true;
@@ -143,13 +151,18 @@ function launchClaudeTurn({paths,request,cwd,emit,blocks,provider},killTree) {
     }
     if (frame.type==='system' && frame.subtype==='init') {
       if (sessionId || typeof frame.session_id!=='string' || !/^[a-zA-Z0-9_-]{1,200}$/.test(frame.session_id) ||
-          request.sessionId && request.sessionId!==frame.session_id) return fail('Claude Code 未能恢复所选会话。');
+          request.sessionId && request.sessionId!==frame.session_id ||
+          fork && (fork.threadId===frame.session_id || !uuid.test(frame.session_id))) return fail('Claude Code 未能恢复所选会话。');
       const expected={'auto-edit':'acceptEdits',plan:'plan',ask:'default'}[request.approvalMode] || 'default';
       if (frame.permissionMode!==expected && !(expected==='default' && frame.permissionMode==='manual'))
         return fail('Claude Code 未确认所选的批准方式。');
       clearTimeout(timer);
       sessionId=frame.session_id;
       emit({type:'session',sessionId});
+    } else if (frame.type==='system' && frame.subtype==='compact_boundary' && sessionId &&
+               frame.session_id===sessionId && !frame.parent_tool_use_id) {
+      compacted=true;
+      emit({type:'step',id:'claude-compact',title:'压缩上下文',status:'done'});
     } else if (frame.type==='control_request') {
       onControl(frame);
     } else if (frame.type==='control_cancel_request') {
@@ -160,16 +173,20 @@ function launchClaudeTurn({paths,request,cwd,emit,blocks,provider},killTree) {
     } else if (frame.type==='stream_event' || frame.type==='assistant') {
       if (!sessionId || frame.parent_tool_use_id || frame.error || frame.session_id && frame.session_id!==sessionId) return;
       if (frame.type==='stream_event') onStream(frame.event);
-      else onAssistant(frame.message);
+      else {
+        nativeTurnId=uuid.test(frame.uuid) ? frame.uuid : undefined;
+        onAssistant(frame.message);
+      }
     } else if (frame.type==='result') {
       if (frame.is_error || frame.subtype!=='success') return fail(frame.result || frame.errors?.[0] || frame.subtype);
       if (!sessionId || frame.session_id!==sessionId) return fail('Claude Code 的会话标识不一致。');
-      if (!gotText) emitText(frame.result);
+      if (request.compact && !compacted) return fail('Claude Code 未确认压缩完成。');
+      if (!gotText) emitText(request.compact ? '已压缩 Claude Code 上下文。' : frame.result);
       if (!gotText) return fail('Claude Code 已结束，未返回助手文本。');
       const {input_tokens:input,output_tokens:output}=frame.usage || {};
       const usage=Number.isSafeInteger(input) && Number.isSafeInteger(output) && input>=0 && output>=0 ?
         {turn:{input,output,total:input+output}}:undefined;
-      const done={type:'done',...(usage && {usage})};
+      const done={type:'done',...(nativeTurnId && !request.compact && {nativeTurnId}),...(usage && {usage})};
       if (!predict || sensitive) return finish(done);
       // Closing the input lets Claude drain its optional post-result event and
       // exit immediately when it skipped a suggestion (e.g. a cold cache).

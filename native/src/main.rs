@@ -425,6 +425,13 @@ fn managed_turn(id: &str) -> Result<(), String> {
             Ok("auto-edit") => "acceptEdits", Ok("plan") => "plan", _ => "manual",
         };
         cmd.args(["--permission-mode",mode]);
+        if let Ok(turn) = env::var("COGNIX_MODEL_FORK_AT") {
+            if env::var_os("COGNIX_MODEL_SESSION").is_none() || turn.len() != 36 ||
+                !turn.bytes().enumerate().all(|(i,c)| if matches!(i,8|13|18|23) {c == b'-'} else {c.is_ascii_hexdigit()}) {
+                return Err("无效的 Claude 分支位置。".into());
+            }
+            cmd.args(["--fork-session","--resume-session-at",&turn]);
+        }
         for (name,flag) in [("COGNIX_MODEL_NAME","--model"), ("COGNIX_MODEL_SESSION","--resume")] {
             if let Ok(value) = env::var(name) {
                 if value.starts_with('-') || value.is_empty() {return Err("无效的 Claude 参数。".into());}

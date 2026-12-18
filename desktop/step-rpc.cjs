@@ -2,6 +2,7 @@
 
 const {spawn} = require('node:child_process');
 const {createHash,randomUUID} = require('node:crypto');
+const {cliCapabilities} = require('../build/shared/model-capabilities.js');
 const {createDecoder} = require('../native/events.cjs');
 const {readProtocolLines,unknownProtocolMessages} = require('./protocol-lines.cjs');
 const {stepDialogs} = require('./step-dialogs.cjs');
@@ -16,22 +17,38 @@ const imageBlocks = blocks => blocks.map(({mime,data})=>({type:'image',mimeType:
 const fingerprints = blocks => blocks.filter(b=>b?.type === 'image' && typeof b.data === 'string')
   .map(b=>b.mimeType+':'+createHash('sha256').update(b.data).digest('hex')).join(',');
 
+function forkIds(data) {
+  if (!Array.isArray(data?.messages)) return;
+  const ids = data.messages.map(m=>m?.entryId);
+  if (ids.every(validSession) && new Set(ids).size === ids.length) return ids;
+}
+
 function launchStepTurn(paths, request, cwd, emit, blocks, killTree) {
   if (blocks.length > 5 || blocks.some(b => !imageMimeTypes.has(b?.mime) || typeof b.data !== 'string')) {
     throw new Error('Step Code RPC 每条消息最多支持五张 PNG、JPEG、GIF 或 WebP 图片。');
   }
+  const capabilities = cliCapabilities('stepcode',paths.stepVersion);
+  const history = paths.interactiveStep && !paths.ephemeral && capabilities.fork === 'turn';
+  const source = request.forkFrom && paths.nativeFork;
+  if ((request.compact || request.forkFrom) && (!history || blocks.length ||
+      (request.compact ? !capabilities.compact || request.forkFrom || !validSession(request.sessionId) || request.prompt !== '/compact' :
+        request.sessionId || !validSession(source?.threadId) || !validSession(source?.lastTurnId)))) {
+    throw new Error('Step Code 无法验证原生会话操作。');
+  }
+  const requestedSession = source?.threadId || request.sessionId;
   const args = ['stepcode-rpc'];
   if (paths.providerProtocol) args.push('--provider-protocol',paths.providerProtocol);
   if (request.model) args.push('--model',request.model);
   if (request.approvalMode) args.push('--approval-mode',request.approvalMode);
   if (request.reasoningEffort) args.push('--reasoning-effort',request.reasoningEffort);
-  if (request.sessionId) args.push('--session',request.sessionId);
+  if (requestedSession) args.push('--session',requestedSession);
   const child = spawn(paths.executable,args,{cwd,env:paths.env,windowsHide:true,
     detached:process.platform !== 'win32',shell:false,stdio:['pipe','pipe','pipe']});
   let decode = createDecoder('stepcode');
   const unknown = unknownProtocolMessages(emit,'stepcode-rpc');
   let terminal, deadline, killTimer, diagnostic = '', stopTimer, drained = false;
   let sessionId, controlImages = false, promptSent = false, accepted = false, settled = false, started = false;
+  let historyRequest, completedReply;
   let stopping = false, aborted = false, announced = false, hasToolResult = false, toolFailure = '';
   const pending = new Map(), commands = new Map(), usedIds = new Set();
   const unsupportedPrompts = new Set();
@@ -87,8 +104,30 @@ function launchStepTurn(paths, request, cwd, emit, blocks, killTree) {
       emit({type:'capabilities',steer:true,followUp:true,controlImages,nativeQueue:true});
     }
   }
-  function submit(state) {
-    if (!validSession(state?.sessionId) || request.sessionId && request.sessionId !== state.sessionId) {
+  function historyCall(type,args,then) {
+    const id = randomUUID();
+    historyRequest = {id,type,then};
+    // Metadata is optional. Never turn a successful model reply into a failure
+    // solely because an updated RPC server no longer returns fork anchors.
+    if (completedReply) deadline = setTimeout(()=>finish(completedReply),2000);
+    else awaitResponse(type);
+    send({id,type,...args});
+  }
+  function branch(data) {
+    const ids = forkIds(data);
+    const index = ids?.indexOf(source.lastTurnId) ?? -1;
+    if (index < 0) return fail('Step Code 未找到选定的原生分支点。');
+    // RPC fork excludes the selected *user* entry. To keep the requested
+    // assistant answer, cut immediately before the next user or clone the tip.
+    const next = ids[index+1], prefix = ids.slice(0,index+1);
+    historyCall(next ? 'fork':'clone',next ? {entryId:next}:{},result=>{
+      if (result?.cancelled !== false) return fail('Step Code 未确认创建新分支。');
+      historyCall('get_state',{},state=>submit(state,prefix));
+    });
+  }
+  function submit(state,prefix) {
+    if (!validSession(state?.sessionId) || (prefix ? requestedSession === state.sessionId :
+        requestedSession && requestedSession !== state.sessionId)) {
       return fail('Step Code 未能打开所选原生会话。');
     }
     sessionId = state.sessionId;
@@ -102,6 +141,25 @@ function launchStepTurn(paths, request, cwd, emit, blocks, killTree) {
         return fail('Step Code 当前模型与指定的模型或供应商连接不一致，请使用完整模型标识重新选择。');
       }
     }
+    if (source || request.compact) {
+      if (state.isStreaming || state.isCompacting || state.pendingMessageCount) return fail('Step Code 原生会话仍在运行。');
+      if (source && !prefix) return historyCall('get_fork_messages',{},branch);
+      if (prefix) return historyCall('get_fork_messages',{},data=>{
+        const ids = forkIds(data);
+        if (ids?.length !== prefix.length || !prefix.every((id,i)=>ids[i] === id))
+          return fail('Step Code 新会话与所选分支点不一致，未发送消息。');
+        sendPrompt();
+      });
+      emit({type:'session',sessionId});
+      return historyCall('compact',{},data=>{
+        if (typeof data?.summary !== 'string' || !data.summary.trim()) return fail('Step Code 未确认完成上下文压缩。');
+        emit({type:'delta',text:'Step Code 已压缩会话上下文。'});
+        finish({type:'done'});
+      });
+    }
+    sendPrompt();
+  }
+  function sendPrompt() {
     emit({type:'session',sessionId});
     promptSent = true;
     awaitResponse('prompt');
@@ -121,8 +179,14 @@ function launchStepTurn(paths, request, cwd, emit, blocks, killTree) {
       if (aborted) finish({type:'cancelled'});
       return;
     }
-    if (!accepted || commands.size) return;
-    finish(resultForReply());
+    if (!accepted || commands.size || completedReply) return;
+    const result = resultForReply();
+    if (!history || result.type !== 'done') return finish(result);
+    completedReply = result;
+    historyCall('get_fork_messages',{},data=>{
+      const nativeTurnId = forkIds(data)?.at(-1);
+      finish(nativeTurnId ? {...result,nativeTurnId}:result);
+    });
   }
   // Queue updates supply the expanded command text for skill/template inputs.
   // The queue becoming empty is not proof that a message reached the model.
@@ -199,6 +263,19 @@ function launchStepTurn(paths, request, cwd, emit, blocks, killTree) {
       return;
     }
     if (stopping) return;
+    if (historyRequest) {
+      const {id,type,then} = historyRequest;
+      if (event.id !== id) return unknown(undefined,'unexpected response');
+      clearTimeout(deadline);
+      historyRequest = undefined;
+      if (event.command !== type || event.success !== true) {
+        if (completedReply) return finish(completedReply);
+        if (type === 'compact' && /nothing to compact/i.test(event.error))
+          return fail('当前会话太短，Step Code 无需压缩。');
+        return fail('Step Code 未确认原生会话操作 '+type+'。');
+      }
+      return then(event.data);
+    }
     if (!['state','prompt','idle-check'].includes(event.id)) return unknown(undefined,'unexpected response');
     if (event.command !== (event.id === 'prompt' ? 'prompt':'get_state')) return fail('Step Code 返回了不匹配的命令回执。');
     if (!event.success) return fail(event.error);

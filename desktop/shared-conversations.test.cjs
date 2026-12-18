@@ -267,3 +267,13 @@ test('moving a desktop draft to a queue is atomic and stopped or failed drafts r
     assert.equal((await file.loadImage(saved.draftFiles[0])).dataUrl,image.dataUrl);
   }
 });
+
+test('a pending tip fork stops a second window from extending the source until its clone is ready',async t=>{
+  const {shared}=await setup(t,[chat('source'),chat('target')]);
+  await shared.reserve({runId:'fork',chatId:'target'},1);
+  shared.leases.get('target').forkSource='source';
+  const next={runId:'next',chatId:'source'};
+  await assert.rejects(shared.reserve(next,2),/另一个窗口/);
+  await shared.release('fork',1);
+  assert.ok(await shared.reserve(next,2));
+});

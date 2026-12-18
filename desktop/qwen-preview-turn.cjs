@@ -24,7 +24,7 @@ const protocols = new Map([
 ]);
 
 function usePreview({paths,request,provider},managed) {
-  const resuming = request.sessionId?.startsWith(prefix);
+  const resuming = (request.sessionId || paths.nativeFork?.threadId)?.startsWith(prefix);
   const issue = paths.ephemeral ? '临时聊天请切回兼容的 Qwen Code 0.x 版本。'
     : request.images?.length && (!managed || paths.interactiveApprovals !== true) ? 'Qwen Code 1.0 仅在本机普通聊天中支持发送原始附件。'
     : provider?.kind==='qwen-subscription' ? '使用千问订阅请切回兼容的 Qwen Code 0.x 版本。'
@@ -72,15 +72,22 @@ async function prepareQwenPreview(turn,installedVersion) {
   const managed=installedVersion?.startsWith('1.');
   if (!usePreview(turn,managed)) return false;
   const {paths,request,provider} = turn;
+  const capabilities = cliCapabilities('qwen',installedVersion);
+  const source = paths.nativeFork;
+  if (request.forkFrom || source) {
+    if (!request.forkFrom || request.sessionId || request.images?.length || !source?.threadId?.startsWith(prefix) || source.lastTurnId ||
+        capabilities.fork !== 'tip' || paths.interactiveApprovals !== true || request.prompt.trimStart().startsWith('/'))
+      throw new Error('当前 Qwen Code 预览版无法从指定回复创建原生分支。');
+  }
   // ACP allocates its own session ID after startup. Keep the private settings
   // directory stable and accept existing single-UUID headless conversations.
-  const ids = request.sessionId ? request.sessionId.slice(prefix.length).split('_') : [randomUUID()];
+  const previous = request.sessionId || source?.threadId;
+  const ids = previous ? previous.slice(prefix.length).split('_') : [randomUUID()];
   if (ids.length > 2 || !ids.every(id=>uuid.test(id))) throw new Error('Qwen Code 预览版会话标识无效。');
   const [profileId,nativeId=profileId] = ids;
   const interactive = managed && paths.interactiveApprovals === true;
   if (!interactive && request.approvalMode === 'qwen-full-access')
     throw new Error('请在本机普通聊天中选择此批准方式。');
-  const capabilities = cliCapabilities('qwen',installedVersion);
   const {imageInput,pdfInput} = normalize(provider?.modelInfo);
   if (request.images?.length) {
     const delivery = imageDelivery('qwen',imageInput,request.images,provider?.protocol,pdfInput,capabilities);
@@ -107,7 +114,7 @@ async function prepareQwenPreview(turn,installedVersion) {
   const effort=request.reasoningEffort;
   if (effort === 'off' || effort === 'none') args.push('--thinking','disabled');
   else if (effort) args.push('--reasoning-effort',effort);
-  else if (interactive && directory && request.sessionId) args.push('--reasoning-effort','auto');
+  else if (interactive && directory && previous) args.push('--reasoning-effort','auto');
   turn.startPreview = () => {
     const {emit} = turn;
     emit({type:'status',text:'Qwen Code '+(managed?installedVersion:version)});
@@ -117,9 +124,13 @@ async function prepareQwenPreview(turn,installedVersion) {
       emit({...event,sessionId:prefix+id});
     };
     if (!interactive) return startExecTurn({...turn,paths:{...paths,env},request:{...request,sessionId:nativeId},emit:relay},args);
-    return launchAcpMediaTurn({...paths,env},{...request,sessionId:request.sessionId ? nativeId : undefined,
+    // The native process sees only its own ID. Children still live in the
+    // source profile, so relay wraps each new ID with the original profile ID.
+    const acpPaths = {...paths,env,...(source && {nativeFork:{threadId:nativeId}})};
+    return launchAcpMediaTurn(acpPaths,{...request,sessionId:request.sessionId ? nativeId : undefined,
       approvalMode:undefined},turn.cwd,relay,turn.blocks,killTree,{
       command:args[0],args,bridgeRecords:true,label:'Qwen Code',agentName:'qwen-code',desktopApprovals:mode !== 'default',
+      standardFork:true,
       resumeMethod:caps => caps?.sessionCapabilities?.resume ? 'session/resume' : undefined,
       promptBlocks(text,attachments) {
         return [{type:'text',text},...attachments.map(({mime,data}) => {
@@ -145,7 +156,7 @@ async function prepareQwenPreview(turn,installedVersion) {
 async function prepareProvider({paths,request,provider,signal,cleanup},nativeId,vision) {
   const {directory:profile} = providerProfile(paths,'qwen',request.model,provider);
   const directory = path.join(profile,'preview',nativeId);
-  if (request.sessionId && !(await fs.stat(directory).catch(() => null))?.isDirectory())
+  if ((request.sessionId || request.forkFrom) && !(await fs.stat(directory).catch(() => null))?.isDirectory())
     throw new Error('找不到这个 Qwen Code 预览版的本机原生会话。');
   const {native,route} = protocols.get(provider.protocol);
   const {requestUrl} = providerEndpoints(provider.baseUrl,provider.protocol,request.model);

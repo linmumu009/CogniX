@@ -130,7 +130,7 @@ const adapters = {
   antigravity:{
     start({paths,request,cwd,emit,blocks}) {
       return launchAcpMediaTurn(paths,request,cwd,emit,blocks,killTree,{
-        command:'antigravity-acp',label:'Antigravity',agentName:'Antigravity ACP Server',desktopApprovals:true,
+        command:'antigravity-acp',label:'Antigravity',agentName:'Antigravity ACP Server',desktopApprovals:true,standardFork:true,
         resumeMethod:caps => caps?.sessionCapabilities?.resume ? 'session/resume' : undefined,
         approvalMode:mode => ({ask:'default','auto-edit':'accept-edits'}[mode] || mode),
         errorMessage:detail => /^authentication required\.?$/i.test(detail) ?
@@ -183,12 +183,16 @@ const adapters = {
     start(turn) {
       if (turn.startPreview) return turn.startPreview();
       const {paths,request,cwd,emit,blocks} = turn;
+      if ((request.forkFrom || request.compact) && !interactiveAcp(turn))
+        throw new Error('Qwen Code 原生历史操作需要可用的交互会话。');
       return blocks.length || interactiveAcp(turn) ? launchQwenMediaTurn(paths,request,cwd,emit,blocks,killTree) : startExecTurn(turn);
     },
   },
   stepcode:{
     interactive:paths => Boolean(paths.interactiveStep),
-    prepare({paths,emit,provider,signal},version,verified) {
+    prepare({paths,emit,provider,signal,request},version,verified) {
+      if ((request?.forkFrom || request?.compact) && (!paths.interactiveStep || !verified))
+        throw new Error('Step Code 原生历史操作需要可用的交互会话。');
       paths.stepVersion = version;
       if (!paths.interactiveStep) return;
       paths.interactiveStep = verified;

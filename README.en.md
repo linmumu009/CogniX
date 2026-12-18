@@ -10,6 +10,8 @@ CogniX is a desktop workspace for coding, writing, and research on Windows and m
 
 **New in 0.44.0** · Four agents can suggest your next message. Codex adds native session forks and context compaction, Claude Code offers more built-in tools, and Qwen Code 1.0 Preview accepts images with vision models. [Compatibility and instructions for all eight agents (Chinese)](docs/native-capabilities.md)
 
+**Source changes (unreleased)** · Eligible branches use native session history by default. You can switch to text excerpts before sending. Five agents support branching at a selected reply and manual compaction. [Version coverage and limitations for all eight agents (Chinese)](docs/session-lifecycle.md)
+
 Enable **next message suggestions** separately for Codex, Claude Code, ZCode and Qwen Code in **Desktop settings → Shortcuts and desktop**. After a text reply, press Tab to fill the draft or Esc to dismiss the suggestion. All four switches default to off. Even ignored suggestions may cost extra. Qwen Code requires a compatible 0.x release and interactive approvals. Its 1.0 Preview is currently unsupported for suggestions. [Supported versions and limits (Chinese)](docs/native-capabilities.md#下一步建议)
 
 ![A project conversation in the CogniX desktop app](docs/preview.png)

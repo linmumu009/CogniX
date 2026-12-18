@@ -191,7 +191,7 @@ class SharedConversations {
   reserve({runId,chatId,headId,queueId},owner) {
     return this.enqueue(() => {
       if (![runId,chatId].every(id => typeof id === 'string' && /^[\w:-]{1,200}$/.test(id))) throw new Error('对话标识无效。');
-      if (this.leases.has(chatId) || [...this.leases.values()].some(lease => lease.runId === runId))
+      if (this.leases.has(chatId) || [...this.leases.values()].some(lease => lease.runId === runId || lease.forkSource === chatId))
         throw new Error('这段对话已在另一个窗口生成回复。');
       const chat = this.current.chats.find(c => c.id === chatId);
       if (chat?.sealed) throw new Error('此聊天已锁定。');
@@ -203,8 +203,8 @@ class SharedConversations {
       }
       // The renderer transfers the session from the old head to the pending
       // turn. Retain its identity only for this lease to validate /compact.
-      const codexSession = chat.harness === 'codex' && chat.messages.find(m=>m.id===headId)?.sessionId;
-      this.leases.set(chatId,{owner,runId,queueId,headId,...(codexSession && {codexSession})});
+      const nativeSession = chat.messages.find(m=>m.id===headId)?.sessionId;
+      this.leases.set(chatId,{owner,runId,queueId,headId,...(nativeSession && {nativeSession})});
       return true;
     });
   }

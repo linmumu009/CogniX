@@ -10,7 +10,7 @@ const success={type:'result',session_id:'thread',subtype:'success',result:'Finis
   usage:{input_tokens:11,output_tokens:8}};
 const suggestion={type:'prompt_suggestion',session_id:'thread',suggestion:'Check the tests.'};
 
-function fixture(t,extra={},input={}) {
+function fixture(t,extra={},input={},session='thread') {
   const child=Object.assign(new EventEmitter(),{stdin:new PassThrough(),stdout:new PassThrough(),stderr:new PassThrough()});
   const spawn=t.mock.method(require('node:child_process'),'spawn',()=>child);
   const {launchClaudeTurn}=require('./claude-turn.cjs');
@@ -24,7 +24,7 @@ function fixture(t,extra={},input={}) {
     emit:event=>events.push(event),blocks:[],provider:{}},async()=>child.emit('close'));
   const send=(...frames)=>child.stdout.write(frames.map(frame=>JSON.stringify(frame)+'\n').join(''));
   child.emit('spawn');
-  send({type:'system',subtype:'init',session_id:'thread',permissionMode:'manual'});
+  send({type:'system',subtype:'init',session_id:session,permissionMode:'manual'});
   return {turn,events,offers,send,child,env:spawn.mock.calls[0].arguments[2].env};
 }
 
@@ -136,5 +136,47 @@ test('failed and secret-question Claude turns do not offer predictions',async t=
     await turn.closed;
     assert.equal(offers.length,0);
     assert.equal(events.at(-1).type,failed?'error':'done');
+  }
+});
+
+test('Claude fork uses only the selected native session and captures the final parent assistant UUID',async t=>{
+  const threadId='09f08ff6-c86b-401d-806b-1027210b9c3d', lastTurnId='1b838851-34ae-4141-8ade-33d82bfc87a5';
+  const session='3c576102-ad54-4401-8329-6e324ba11f6e', id='6183c187-7449-4b66-8f7d-cd2089d73d87';
+  const {turn,child,events,send,env}=fixture(t,{claudePrediction:false,nativeFork:{threadId,lastTurnId}},
+    {forkFrom:{chatId:'old',replyId:'selected'}},session);
+  assert.equal(env.COGNIX_MODEL_SESSION,threadId);
+  assert.equal(env.COGNIX_MODEL_FORK_AT,lastTurnId);
+  const frame={type:'assistant',session_id:session,message:{content:[{type:'text',text:'done'}]}};
+  send({...frame,uuid:lastTurnId},{...frame,uuid:id},{...frame,uuid:lastTurnId,parent_tool_use_id:'sub'},
+    {...frame,session_id:'other',uuid:lastTurnId},{...success,session_id:session});
+  child.emit('close');
+  await turn.closed;
+  assert.equal(events.at(-1).nativeTurnId,id);
+  assert.equal(events.find(e=>e.type==='session').sessionId,session);
+});
+
+test('Claude rejects invalid fork anchors and a fork that reuses the original session',async t=>{
+  const threadId='09f08ff6-c86b-401d-806b-1027210b9c3d', lastTurnId='1b838851-34ae-4141-8ade-33d82bfc87a5';
+  const request={forkFrom:{chatId:'old',replyId:'selected'}};
+  assert.throws(()=>fixture(t,{nativeFork:{threadId,lastTurnId:'invalid'}},request),/标识/);
+  const {turn,child,events}=fixture(t,{nativeFork:{threadId,lastTurnId}},request,threadId);
+  child.emit('close');
+  await turn.closed;
+  assert.deepEqual(events.map(e=>e.type),['error']);
+});
+
+test('Claude compact requires a matching top-level boundary, never an ordinary successful reply',async t=>{
+  for (const confirm of [true,false]) {
+    const {turn,child,send,events,env}=fixture(t,{claudePrediction:false,env:{COGNIX_MODEL_FORK_AT:'stale'}},
+      {sessionId:'thread',compact:true,prompt:'/compact'});
+    assert.equal(env.COGNIX_MODEL_FORK_AT,undefined);
+    const boundary={type:'system',subtype:'compact_boundary',session_id:'thread'};
+    send({...boundary,session_id:'other'},{...boundary,parent_tool_use_id:'child'});
+    if (confirm) send(boundary);
+    send(success);
+    child.emit('close');
+    await turn.closed;
+    assert.equal(events.at(-1).type,confirm?'done':'error');
+    assert.equal(events.filter(e=>e.type==='step' && e.status==='done').length,Number(confirm));
   }
 });

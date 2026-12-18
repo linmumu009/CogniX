@@ -79,6 +79,7 @@ namespace CognixModelCapabilities {
   type Harness = keyof typeof integrations;
   // Approval transport checks alone do not certify reasoning, questions or goals.
   const approvalVersions: Partial<Record<Harness, string[]>> = {
+    stepcode:['0.2.1'],
     qwen:['0.30.3','0.30.5'], gemini:['0.74.0','0.75.0-preview.0'],
     claude:['2.1.348'], antigravity:['1.5.31'],
   };
@@ -106,6 +107,18 @@ namespace CognixModelCapabilities {
     return (/^dsh-(?:read|full)-/.exec(id)?.[0] ?? '') === deepseekSessionPrefix(mode);
   }
 
+  // A turn-addressed fork can safely stop before later replies. Session-only
+  // forks require a still resumable tip. Neither follows the approval matrix.
+  const turnForkVersions: Partial<Record<Harness,string[]>> = {
+    codex:['0.173.0','0.178.0','0.179.0','0.180.0-alpha.2','0.180.0-alpha.5'],
+    claude:['2.1.345','2.1.348','2.1.352'],
+    qwen:['0.28.6','0.30.3','0.30.5','0.30.6','0.30.2-preview.0'],
+    stepcode:['0.1.8','0.2.0','0.2.1'],
+    zcode:['0.18.0'],
+  };
+  const tipForkVersions: Partial<Record<Harness,string[]>> = {
+    qwen:['1.0.0-preview.2'], antigravity:['1.5.28','1.5.31','1.6.0'],
+  };
   export function cliCapabilities(harness: string, version = '') {
     const known = Object.hasOwn(integrations,harness) && integrations[harness as Harness].includes(version);
     const approvals = known || (Object.hasOwn(approvalVersions,harness) && approvalVersions[harness as Harness]?.includes(version));
@@ -118,9 +131,12 @@ namespace CognixModelCapabilities {
       match[1] === '0' && (harness === 'codex' && +match[2] >= 173 ||
         harness === 'gemini' && +match[2] >= 71 || harness === 'qwen' && +match[2] >= 28) ||
       match[1] === '1' && (harness === 'antigravity' || qwenV1));
+    const fork=turnForkVersions[harness as Harness]?.includes?.(version) ? 'turn' :
+      tipForkVersions[harness as Harness]?.includes?.(version) ? 'tip' : undefined;
+    const compact=fork === 'turn' && ['codex','claude','qwen','stepcode','zcode'].includes(harness);
     return {
       prediction:predictionHarness(harness) && !!predictionVersions[harness as Harness]?.includes(version),
-      history:harness === 'codex' && ['0.178.0','0.180.0-alpha.2'].includes(version),
+      history:harness==='codex' && !!fork, fork, compact,
       known, qwenV1, approval:approvals ? 'configured' : negotiable ? 'ask' : 'cli',
       reasoning:known && ['codex','gemini','stepcode','qwen'].includes(harness),
       questions:known && ['codex','zcode'].includes(harness) ||

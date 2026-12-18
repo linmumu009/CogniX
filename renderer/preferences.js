@@ -61,6 +61,8 @@
     ['data','#privacy-memoryEnabled','允许选用已保存的记忆','Use saved memories','隐私 个人记忆 项目记忆 privacy memory'],
     ['data','#privacyExportChat','导出当前对话','Export current chat','迁移 export','chat'],
     ['data','#privacyBackup','全量备份','Back up all content','导出 backup'],
+    ['data','#nativeHistoryImport','导入原生会话','Import native sessions','原生历史 CLI 智能体 history'],
+    ['data','#nativeHistoryCleanup','清理与恢复','Clean up or restore','原生会话 回收 清理 CLI recovery'],
     ['data','#privacyImport','导入或还原','Import or restore','迁移 import backup'],
     ['support','#checkClientUpdate','检查更新','Check for updates','客户端 版本 release upgrade'],
     ['support','#previewDiagnostics','预览或刷新诊断','Preview or refresh diagnostics','日志 故障 排查 logs troubleshoot'],

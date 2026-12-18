@@ -281,7 +281,8 @@ function validateRun(request) {
       !(request.compact ? ['codex','claude','qwen','zcode','stepcode'] :
         ['codex','claude','qwen','stepcode','zcode','antigravity']).includes(request.harness) ||
       request.images?.length || (request.compact ? !request.sessionId || request.forkFrom || request.prompt !== '/compact' :
-        request.sessionId || !validId(request.forkFrom.chatId) || !validId(request.forkFrom.replyId))))
+        request.sessionId || !validId(request.forkFrom.chatId) || !validId(request.forkFrom.replyId) ||
+        (request.forkFrom.replayQuestionId !== undefined && (!validId(request.forkFrom.replayQuestionId) || request.forkFrom.chatId !== request.chatId)))))
     throw new Error('原生历史操作与当前会话或输入不匹配。');
   if (request.sessionId && !validId(request.sessionId)) throw new Error('会话标识无效。');
   if (request.reasoningEffort != null && request.reasoningEffort !== '' &&

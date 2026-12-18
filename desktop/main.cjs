@@ -2,7 +2,9 @@
 
 const electron = require('electron');
 const {eligibleChat,predictionEnabled} = require('./composer-prediction.cjs');
-const {nativeForkSource,canCompactSession} = require('../renderer/conversation.js');
+const {createNativeHistory} = require('./native-history.cjs');
+const {NativeCleanup} = require('./native-cleanup.cjs');
+const {nativeForkSource,verifiedReplay,nativeProfileFor,canCompactSession} = require('../renderer/conversation.js');
 const {app, BrowserWindow, desktopCapturer, dialog, ipcMain, net, protocol, safeStorage, session, shell} = electron;
 const path = require('node:path');
 const fs = require('node:fs/promises');
@@ -16,7 +18,7 @@ const {ProjectStore} = require('./projects.cjs');
 const {bridgePaths, checkHarnessUpdate, installHarness, listHarnesses, openHarnessLogin, prepareImageDirectory, validateRun, launchTurn, withHarnessInUse, readCodexModelSettings} = require('./bridge.cjs');
 const {codexConfigFile} = require('./codex-permissions.cjs');
 const {HarnessStorage} = require('./harness-storage.cjs');
-const {maintenanceState,inspectHarness,waitForRelocation,progress:harnessProgress} = require('./harness-updates.cjs');
+const {maintenanceState,withIdleHarnesses,inspectHarness,waitForRelocation,progress:harnessProgress} = require('./harness-updates.cjs');
 const {createAccountUsage, usagePages} = require('./account-usage.cjs');
 const {importBytes} = require('./files.cjs');
 const {folderSnapshot} = require('./references.cjs');
@@ -275,7 +277,7 @@ function installHandlers() {
     'providers:save','providers:update-model','providers:remove','workbench:terminal','workbench:git','workbench:review',
     'extensions:change','presets:save','presets:remove','schedules:save','schedules:state','schedules:manual','schedules:webhook-change',
     'remote:host','remote:pair','remote:peer','remote:sync','remote:job','collaboration:host','collaboration:preview','collaboration:publish','collaboration:join','collaboration:forget',
-    'vault:view','browser:open']);
+    'vault:view','browser:open','history:nativeList','history:nativeRead','native-cleanup:list','native-cleanup:apply']);
   function withWindow(channel, fn) {
     ipcMain.handle(channel, (event, ...args) => {
       const frame = event.senderFrame;
@@ -382,6 +384,41 @@ function installHandlers() {
     if (pending?.owner === entry.id) pending.finish(error);
   });
   handle('privacy:info',() => privacy.info());
+  // Opaque preview handles belong to one local window and one vault generation.
+  const historyReaders = new WeakMap();
+  const nativeCleanup = new NativeCleanup({paths:bridge,shared,busy:()=>Boolean(privacy.busy || privacy.active() || maintenanceState().activeId)});
+  async function nativeAccess(entry) {
+    if (!privacy.prefs.historyEnabled || privacy.busy || privacy.needsRecovery || windows.exiting || entry.win.isDestroyed())
+      throw new Error('请在保存聊天历史开启且本机数据可用时管理原生会话。');
+    // Sealed placeholders deliberately contain no session identifiers. Do not
+    // expose transcripts or classify them as orphaned without that knowledge.
+    if ((await shared.read()).chats.some(chat=>chat.sealed))
+      throw new Error('存在受保护的聊天，无法排除它们的原生记录。请先在「受保护的对话」中解除保护。');
+  }
+  withWindow('history:nativeList',async entry=>{
+    await nativeAccess(entry);
+    const reader = createNativeHistory(bridge);
+    historyReaders.set(entry,{reader,revision:vaultRevision});
+    const result = await reader.list();
+    await nativeAccess(entry);
+    return result;
+  });
+  withWindow('history:nativeRead',async (entry,id)=>{
+    await nativeAccess(entry);
+    const preview = historyReaders.get(entry);
+    if (!preview || preview.revision !== vaultRevision) throw new Error('原生会话列表已失效，请重新打开。');
+    const result = await preview.reader.read(id);
+    await nativeAccess(entry);
+    return result;
+  });
+  withWindow('native-cleanup:list',async entry=>{
+    await nativeAccess(entry);
+    return nativeCleanup.list();
+  });
+  withWindow('native-cleanup:apply',async (entry,input)=>{
+    await nativeAccess(entry);
+    return withIdleHarnesses(()=>nativeCleanup.apply(input));
+  });
   handle('vault:view',({chatId,password}) => vault.view(chatId,password));
   for (const [channel,method] of [['vault:lock','lock'],['vault:unprotect','unlock']]) {
     withWindow(channel,(entry,{chatId,password}) => privacy.exclusive(async () => {
@@ -793,7 +830,7 @@ function installHandlers() {
       }
       // Lock the source before async workspace/connection checks. A tip-only
       // CLI cannot exclude an intervening message from another window.
-      if (request.forkFrom) {
+      if (request.forkFrom && !request.forkFrom.replayQuestionId) {
         if (!lease || shared.leases.has(request.forkFrom.chatId)) throw new Error('原对话正在运行，请稍后再创建分支。');
         lease.forkSource = request.forkFrom.chatId;
       }
@@ -804,17 +841,39 @@ function installHandlers() {
       if (cancelled) {emit({type:'cancelled'}); return;}
       if (owner.isDestroyed() || !windows.record(owner)) throw new Error('桌面窗口已关闭。');
       const paths = bridge();
+      let profileSource;
       if (request.forkFrom) {
         const ref = request.forkFrom;
-        const source = snapshot.chats.find(c=>c.id===ref.chatId);
         const pending = chat?.messages.at(-1);
-        const inherited = chat?.messages.slice(0,-2);
-        paths.nativeFork = nativeForkSource(source,chat,ref,request,cwd);
-        if (!paths.nativeFork || shared.leases.has(ref.chatId) || !initialReplyId || pending?.id !== initialReplyId ||
-            !inherited?.length || !inherited.every(m=>m.inherited) || chat.messages.at(-2)?.role !== 'user' ||
-            chat.messages.at(-2).attachments?.length)
-          throw new Error('原对话、连接或工作目录已变化，未复制原生历史。请从原对话重新创建分支。');
+        const source = ref.replayQuestionId ? lease.replaySource : snapshot.chats.find(c=>c.id===ref.chatId);
+        if (ref.replayQuestionId) {
+          paths.nativeFork = verifiedReplay(chat,lease,request,cwd);
+        } else {
+          const inherited = chat?.messages.slice(0,-2);
+          if (inherited?.length && inherited.every(m=>m.inherited) && chat.messages.at(-2)?.role === 'user' &&
+              !chat.messages.at(-2).attachments?.length && !shared.leases.has(ref.chatId))
+            paths.nativeFork = nativeForkSource(source,chat,ref,request,cwd,true);
+        }
+        if (!paths.nativeFork || !initialReplyId || pending?.id !== initialReplyId)
+          throw new Error('原对话、连接或工作目录已变化，未复制原生历史。请重新选择分支点。');
         if (paths.nativeFork.lastTurnId) delete lease.forkSource;
+        profileSource = source.messages.find(m=>m.id===ref.replyId);
+      } else if (request.sessionId && lease?.nativeParent?.nativeProfileModel) {
+        profileSource = lease.nativeParent;
+        if (lease.nativeSession !== request.sessionId || profileSource.model !== request.model ||
+            profileSource.harness !== request.harness || profileSource.providerId !== request.providerId ||
+            profileSource.providerRevision !== request.providerRevision)
+          throw new Error('会话档案与当前连接不一致，请重新选择模型。');
+      }
+      const profile = nativeProfileFor(profileSource,request.model);
+      if (profile || paths.nativeFork?.sourceModel) {
+        if (!connection || (connection.kind && connection.kind !== 'api') || !request.providerRevision)
+          throw new Error('跨模型续聊需要同一个已保存的 API 连接。');
+        // Revalidate both the source model and the profile owner on A → B → C.
+        for (const model of new Set([profile,paths.nativeFork?.sourceModel])) {
+          if (model) await connectionFor({...request,model});
+        }
+        if (profile) paths.nativeProfileModel = profile;
       }
       if (request.compact && (!initialReplyId || !canCompactSession(chat,lease,request,cwd)))
         throw new Error('请在当前普通对话中压缩上下文。');

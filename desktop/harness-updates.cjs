@@ -14,7 +14,7 @@ function catalogVersion(id,missing=false) {
 const runs = new Map();
 const inspections = new Set();
 const maintenance = new Map();
-let relocation;
+let relocation, cleaningHistory = false;
 const results = new Map();
 const progress = new EventEmitter();
 let revision = 0;
@@ -24,7 +24,22 @@ function maintenanceState() {
   return {revision,activeId:activeIds[0],activeIds,operations:[...results.values()]};
 }
 
+// Keep new CLI processes, updates and relocation out of the short file move.
+async function withIdleHarnesses(work) {
+  requireIdleStorage();
+  // A startup model/quota probe can outlive the initial settings render.
+  // Drain only those short reads. New work must win over a waiting cleanup.
+  if (inspections.size) {
+    await Promise.allSettled(inspections);
+    requireIdleStorage();
+  }
+  if (maintenance.size || runs.size) throw new Error('请等智能体结束运行或更新，并关闭 CLI 登录窗口后再清理会话。');
+  cleaningHistory = true;
+  try { return await work(); } finally { cleaningHistory = false; }
+}
+
 function requireIdleStorage() {
+  if (cleaningHistory) throw new Error('正在整理原生会话，请稍后重试。');
   if (relocation) throw new Error('正在迁移智能体，请稍后重试。');
 }
 
@@ -173,4 +188,4 @@ async function describeUpdate(item, env) {
   return {state,channel,releaseVersion,targetVersion,canRollback,previousVersion,external,unconfirmedExternal};
 }
 
-module.exports = {inspectHarness,relocateHarnesses,waitForRelocation:() => relocation?.catch(()=>{}),acquireHarness,withHarnessInUse,maintain,describeUpdate,releases,externalIdentity,sameExternal,maintenanceState,progress,parseInstallerProgress,compareVersion,target,catalogVersion};
+module.exports = {withIdleHarnesses,inspectHarness,relocateHarnesses,waitForRelocation:() => relocation?.catch(()=>{}),acquireHarness,withHarnessInUse,maintain,describeUpdate,releases,externalIdentity,sameExternal,maintenanceState,progress,parseInstallerProgress,compareVersion,target,catalogVersion};

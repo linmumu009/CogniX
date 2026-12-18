@@ -116,6 +116,12 @@ namespace CognixModelCapabilities {
     stepcode:['0.1.8','0.2.0','0.2.1'],
     zcode:['0.18.0'],
   };
+  // A model change additionally requires validating the target on the wire.
+  const modelForkVersions: Partial<Record<Harness,string[]>> = {
+    codex:['0.173.0','0.179.0','0.180.0-alpha.5'],
+    claude:['2.1.345','2.1.348','2.1.352'],
+    stepcode:['0.1.8','0.2.0','0.2.1'],
+  };
   const tipForkVersions: Partial<Record<Harness,string[]>> = {
     qwen:['1.0.0-preview.2'], antigravity:['1.5.28','1.5.31','1.6.0'],
   };
@@ -137,6 +143,7 @@ namespace CognixModelCapabilities {
     return {
       prediction:predictionHarness(harness) && !!predictionVersions[harness as Harness]?.includes(version),
       history:harness==='codex' && !!fork, fork, compact,
+      modelFork:fork==='turn' && !!modelForkVersions[harness as Harness]?.includes(version),
       known, qwenV1, approval:approvals ? 'configured' : negotiable ? 'ask' : 'cli',
       reasoning:known && ['codex','gemini','stepcode','qwen'].includes(harness),
       questions:known && ['codex','zcode'].includes(harness) ||

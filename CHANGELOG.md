@@ -2,6 +2,9 @@
 
 ## 未发布
 
+- 编辑提问或重新生成时，支持按轮次分支的智能体可从上一条回复继续，保留旧版本，不回退项目文件。无法精确定位时使用提问之前的文字节选。
+- Codex、Claude Code、Step Code 的[已验证版本](docs/model-resume.md)支持在同一 API 连接内换模型，首次发送从原生历史创建独立会话。
+- 在「桌面设置 → 数据控制」新增[原生会话导入](docs/native-history-import.md)和[清理与恢复](docs/native-cleanup.md)。可预览和导入五种智能体的受管问答文字，单独隔离并恢复无聊天引用的记录。
 - [核对八个智能体的原生会话](docs/session-lifecycle.md)。符合条件的分支默认使用原生历史，可手动改用文字节选。Codex、Claude Code、Qwen Code 0.x、Step Code、ZCode 可从指定回复分支。Qwen Code 1.0 Preview 仅从最新回复分支，Antigravity 仅在声明支持时尝试最新分支，登录后效果待验证。
 - 上述五种支持历史定位的智能体可在已核验的版本和模式下使用 `/compact`。保留本地消息、独立续聊和连接隔离，旧记录缺少分支位置时不擅自复制较新的内容。
 

@@ -7,7 +7,8 @@ const {randomUUID} = require('node:crypto');
 // A deterministic gateway for exercising the real CLI without a paid account.
 async function startProviderFixture(protocol = 'openai-responses', apiVersion = protocol === 'gemini' ? 'v1beta' : 'v1', gateFirstMessage, replyText, modelInfo = {}, toolCall, afterFirstDelta) {
   const apiKey = 'fixture-' + randomUUID();
-  const model = modelInfo.id || (protocol === 'gemini' ? 'gemini-2.5-flash' : 'gpt-5.4');
+  const defaultModel = modelInfo.id || (protocol === 'gemini' ? 'gemini-2.5-flash' : 'gpt-5.4');
+  const models = new Set([defaultModel]);
   const requests = [];
   const routes = [];
   let failCatalog = false;
@@ -25,7 +26,7 @@ async function startProviderFixture(protocol = 'openai-responses', apiVersion = 
     if (req.method === 'GET' && pathname === '/v1/models') {
       if (failCatalog) {failCatalog = false; res.writeHead(503).end(); return;}
       res.writeHead(200, {'content-type':'application/json'});
-      res.end(JSON.stringify({data:[{id:model,...modelInfo}]}));
+      res.end(JSON.stringify({data:[...models].map(id=>({...modelInfo,id}))}));
       return;
     }
     if (pathname === '/v1/responses/input_tokens' && req.method==='POST') {
@@ -36,7 +37,7 @@ async function startProviderFixture(protocol = 'openai-responses', apiVersion = 
       res.end(JSON.stringify({input_tokens:String(input.input).includes('OVER-LIMIT') ? 3000 : 12}));return;
     }
     const target = {'openai-chat':'/v1/chat/completions','openai-responses':'/v1/responses',
-      'anthropic-messages':'/v1/messages',gemini:'/'+apiVersion+'/models/'+model+':streamGenerateContent'}[protocol];
+      'anthropic-messages':'/v1/messages',gemini:'/'+apiVersion+'/models/'+defaultModel+':streamGenerateContent'}[protocol];
     if (req.method !== 'POST' || pathname !== target) {
       res.writeHead(404).end(); return;
     }
@@ -44,7 +45,8 @@ async function startProviderFixture(protocol = 'openai-responses', apiVersion = 
       const chunks = [];
       for await (const data of req) chunks.push(data);
       const input = JSON.parse(Buffer.concat(chunks));
-      if (protocol !== 'gemini' && input.model !== model) { res.writeHead(400).end(); return; }
+      const model = protocol === 'gemini' ? defaultModel : input.model;
+      if (!models.has(model)) { res.writeHead(400).end(); return; }
       const count = requests.push(input);
       const text = replyText || 'COGNIX-OK-' + count;
       const tool = toolCall?.(input);
@@ -120,7 +122,8 @@ async function startProviderFixture(protocol = 'openai-responses', apiVersion = 
   });
   server.listen(0,'127.0.0.1');
   await once(server,'listening');
-  return {baseUrl:'http://127.0.0.1:'+server.address().port+'/'+apiVersion, apiKey, model, requests,routes,
+  return {baseUrl:'http://127.0.0.1:'+server.address().port+'/'+apiVersion, apiKey, model:defaultModel, requests,routes,
+    allowModel(id) { models.add(id); },
     failNextCatalog() {failCatalog = true;},
     close() { server.closeAllConnections(); return new Promise(resolve => server.close(resolve)); }};
 }

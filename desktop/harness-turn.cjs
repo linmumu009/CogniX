@@ -5,6 +5,7 @@ const path = require('node:path');
 const modelCaps = require('../build/shared/model-capabilities.js');
 const {imageDelivery} = require('../renderer/conversation.js');
 const {providerEnvironment} = require('./provider-runtime.cjs');
+const {prepareModelResume,verifyModelResume} = require('./model-resume.cjs');
 const {qwenSubscriptionPaths,checkSubscriptionTurn,subscriptionId,subscriptionKind} = require('./qwen-subscription-profile.cjs');
 const {approvalFor,modes,supportsMode} = require('./approval-modes.cjs');
 const {canCountInput,checkModelInput} = require('./model-input.cjs');
@@ -41,9 +42,10 @@ async function prepareAttachments(turn,prepareImageDirectory) {
 async function prepareTurn(turn,currentHarnessVersion,prepareImageDirectory) {
   const {adapter,paths,request,cwd,provider,signal,emit} = turn;
   const {harness,approvalMode,reasoningEffort} = request;
-  const needsVersion = request.forkFrom || request.compact || harness === 'qwen' || approvalMode !== undefined || adapter.interactive?.(paths) || reasoningEffort || paths.onPredictionReady;
+  const needsVersion = paths.modelResume || request.forkFrom || request.compact || harness === 'qwen' || approvalMode !== undefined || adapter.interactive?.(paths) || reasoningEffort || paths.onPredictionReady;
   const version = needsVersion ? await currentHarnessVersion(paths,harness,signal) : '';
   signal.throwIfAborted();
+  verifyModelResume(paths,request,version);
   const approval = approvalFor(harness,version);
   if (request.forkFrom || request.compact) {
     const caps=modelCaps.cliCapabilities(harness,version);
@@ -98,6 +100,7 @@ function beginTurn({adapter,paths,request,cwd,emit,provider,currentHarnessVersio
   }
   const privacy = createTurnPrivacy(emit,provider?.apiKey);
   paths = {...paths,privacy};
+  prepareModelResume(paths,request,provider);
   if (subscription) {
     paths = {...qwenSubscriptionPaths(paths,provider.revision),qwenSubscription:true};
   } else if (provider) {

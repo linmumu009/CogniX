@@ -21,6 +21,12 @@ const subscribeCore = (channel,listener) => {
 
 /** @type {import('../shared/desktop-ipc').CorePreload & Record<string,unknown>} */
 const desktopApi = {
+  nativeHistoryList:()=>invokeCore('history:nativeList'),
+  nativeHistoryRead:id=>invokeCore('history:nativeRead',id),
+  nativeCleanup:{
+    list:()=>invokeCore('native-cleanup:list'),
+    apply:input=>invokeCore('native-cleanup:apply',input),
+  },
   vault:{
     lock:input => ipcRenderer.invoke('vault:lock',input),
     view:input => ipcRenderer.invoke('vault:view',input),

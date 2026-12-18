@@ -976,18 +976,31 @@ function supportsSessionCompact(chat) {
     ['ask','auto-edit','auto'].includes(CognixApproval.composerMode(chat,[],{peek:true}).mode)));
 }
 
+function nativeForkMode(source,branch,ref) {
+  if (!source || activeIn(source.id)) return;
+  const caps = CognixModelCapabilities.cliCapabilities(branch.harness,availability.get(branch.harness)?.version);
+  const connection = chatConnection(branch.providerId);
+  if (!caps.fork || connection?.kind === 'qwen-subscription') return;
+  if (branch.harness === 'qwen' && caps.fork === 'turn' &&
+      !['ask','auto-edit','auto'].includes(CognixApproval.composerMode(branch,[],{peek:true}).mode)) return;
+  const route = {...branch,providerRevision:connection?.revision};
+  const target = ref.replayQuestionId ? nativeReplaySource(source,ref,route) :
+    nativeForkSource(source,branch,ref,route,undefined,caps.modelFork);
+  if (!target || (caps.fork === 'turn') !== Boolean(target.lastTurnId)) return;
+  const original = source.messages.find(m=>m.id===ref.replyId);
+  if (target.sourceModel || original.nativeProfileModel) {
+    if (!caps.modelFork || !connection || connection.kind && connection.kind !== 'api') return;
+    const ids = new Set(enabledModels(connection).map(m=>m.id));
+    if (![branch.model,source.model,original.nativeProfileModel].every(id=>!id || ids.has(id))) return;
+  }
+  return target;
+}
+
 function availableFork(chat) {
   const entry = pendingForks.get(chat.id);
-  if (!entry || activeIn(entry.ref.chatId) || !chat.messages.every(m=>m.inherited)) return;
-  const {fork} = CognixModelCapabilities.cliCapabilities(chat.harness,availability.get(chat.harness)?.version);
-  const connection = chatConnection(chat.providerId);
-  if (!fork || connection?.kind === 'qwen-subscription') return;
-  if (chat.harness === 'qwen' && fork === 'turn' &&
-      !['ask','auto-edit','auto'].includes(CognixApproval.composerMode(chat,[],{peek:true}).mode)) return;
+  if (!entry || !chat.messages.every(m=>m.inherited)) return;
   const source = state.chats.find(c=>c.id===entry.ref.chatId);
-  const route = {...chat,providerRevision:connection?.revision};
-  const target = nativeForkSource(source,chat,entry.ref,route);
-  if (target && (fork === 'turn') === Boolean(target.lastTurnId)) return entry;
+  if (nativeForkMode(source,chat,entry.ref)) return entry;
 }
 
 function branchFromReply(chat, headId) {
@@ -1029,7 +1042,7 @@ function chooseBranch(chat, headId, changes, {remember=false} = {}) {
     const connection = element('div');
     const feedback = element('p','form-error');feedback.setAttribute('role','status');
     const controls=modelControls({context:{cwd:settings.cwd,projectId:settings.projectId},nativeInput:model});
-    let chosen, previousHarness = settings.harness;
+    let chosen, previousHarness = settings.harness, refreshHistory = () => {};
     const setupPicker = () => {
       const draft = chosen ? {...chosen,...controls.selection(),harness:previousHarness} : settings;
       const start = modelRouteForHarness(draft,harness.value);
@@ -1043,17 +1056,24 @@ function chooseBranch(chat, headId, changes, {remember=false} = {}) {
         const target=chosen.providerId ? chosen.model : model.value.trim();
         const sameRoute=(start.providerId || '')===chosen.providerId && (start.providerRevision || '')===chosen.providerRevision && start.model===target;
         controls.update(harness.value,chosen.providerId,target,sameRoute ? start.reasoningEffort : '');
+        refreshHistory();
         if (chosen.providerId && !compatibleConnections(harness.value).some(row => row.id === chosen.providerId))
           feedback.textContent = chatRouteIssue({harness:harness.value,...chosen})?.text || '';
       },start.providerRevision);
       if (api?.providers) connection.replaceChildren(picker.container);
     };
-    model.oninput=() => {feedback.textContent='';controls.update(harness.value,'',model.value.trim());};
+    model.oninput=() => {feedback.textContent='';controls.update(harness.value,'',model.value.trim());refreshHistory();};
     harness.onchange = setupPicker; setupPicker();
-    const note = exchanges.length
-      ? '首次发送时，所选智能体会收到下方 '+exchanges.length+' 轮文字节选。原附件和原生会话 ID 留在原对话。'
-      : '这段对话还没有可带入的完整问答。';
-    form.append(harnessLabel,harness,connection,modelLabel,model,controls.container,element('p','modal-note',note));
+    function selectedRoute() {
+      return {harness:harness.value,providerId:chosen.providerId,providerRevision:chosen.providerRevision,...controls.selection()};
+    }
+    const ref = {chatId:chat.id,replyId:headId};
+    const useNative = element('input');
+    useNative.type = 'checkbox';useNative.checked = true;useNative.id = 'continueNativeModel';
+    const nativeChoice = element('label','context-checkbox');
+    nativeChoice.append(useNative,document.createTextNode(uiText('沿用原生历史（可能含工具记录）','Use native history (may include tool results)')));
+    const note = element('p','modal-note');
+    form.append(harnessLabel,harness,connection,modelLabel,model,controls.container,nativeChoice,note);
     if (changes) {
       form.append(element('p','modal-note',uiText('原对话的智能体与模型会保留。当前草稿与直接添加的附件会复制到新对话。',
         'The original chat keeps its harness and model. The draft and directly added attachments are copied into the new chat.')));
@@ -1068,9 +1088,28 @@ function chooseBranch(chat, headId, changes, {remember=false} = {}) {
       form.append(label);
     }
     if (settings.cwd) form.append(element('p','modal-note','新对话的工作目录：'+settings.cwd));
-    if (exchanges.length) form.append(contextPreview(exchanges));
+    const preview = exchanges.length && contextPreview(exchanges);
+    if (preview) form.append(preview);
     const actions = element('div','dialog-actions');
-    const open = element('button','dialog-btn primary',exchanges.length ? '带上文字继续' : '打开新对话');
+    const open = element('button','dialog-btn primary');
+    function canCarryNative() {
+      if (!exchanges.length || !chosen || chat.sideChat || files(chat).some(f=>!f.projectContext)) return false;
+      const destination = {...selectedRoute(),id:'',messages:[],cwd:settings.cwd,projectId:chat.projectId};
+      return Boolean(nativeForkMode(chat,destination,ref));
+    }
+    refreshHistory = () => {
+      nativeChoice.hidden = !canCarryNative();
+      const native = !nativeChoice.hidden && useNative.checked;
+      if (preview) preview.hidden = native;
+      note.textContent = native ? uiText('首次发送时，所选模型将在独立会话中接续至这条回复。原会话保留。','Your first message continues through this reply in a separate native session. The original stays available.') :
+        exchanges.length ? uiText('首次发送时，所选智能体会收到下方 '+exchanges.length+' 轮文字节选。原附件和原生会话 ID 留在原对话。',
+          'The first message includes the '+exchanges.length+' exchanges below as text. Original files and session IDs stay in the source chat.') :
+        uiText('这段对话还没有可带入的完整问答。','No completed exchanges to carry over.');
+      open.textContent = native ? uiText('沿用原生历史继续','Continue with native history') :
+        exchanges.length ? uiText('带上文字继续','Continue with text') : uiText('打开新对话','Open new chat');
+    };
+    useNative.onchange = refreshHistory;
+    refreshHistory();
     open.type = 'submit';
     if (exchanges.length) actions.append(button('打开空白对话','dialog-btn',() => {
       if (form.reportValidity()) branch(false);
@@ -1081,7 +1120,9 @@ function chooseBranch(chat, headId, changes, {remember=false} = {}) {
     body.append(form);
 
     function branch(carry) {
-      const route={harness:harness.value,providerId:chosen.providerId,providerRevision:chosen.providerRevision,...controls.selection()};
+      const route=selectedRoute();
+      const native = carry && !nativeChoice.hidden && useNative.checked;
+      if (native && !canCarryNative()) {feedback.textContent=uiText('原生会话状态已变化，请重新选择。','The session changed. Review the selection.');refreshHistory();return;}
       const issue=chatRouteIssue(route);
       if (issue) {feedback.textContent=issue.text;return;}
       const next = createChat({...route,cwd:settings.cwd,projectId:chat.projectId});
@@ -1095,6 +1136,7 @@ function chooseBranch(chat, headId, changes, {remember=false} = {}) {
       if (carry && exchanges.length) {
         next.title = continuationTitle(chat,uiText('续聊 · ','Continue · '),uiText('新对话','New chat'));
         inheritExchanges(next,exchanges,uid);
+        if (native) pendingForks.set(next.id,{ref,enabled:true});
       }
       if (remember || makeDefault.checked) rememberModelRoute(next);
       closeModal();
@@ -1142,8 +1184,31 @@ function reviseTurn(chat, question, retry = false) {
       form.append(label);
     }
     const researchChoice = window.CognixResearch.retryChoice(form,chat);
-    form.append(element('p','modal-note',
-      '本次会开始新的 CLI 会话，带上此前最多四轮已完成问答的文字。原来的版本保留，所选智能体会再次执行请求。'));
+    const replayRef = {chatId:chat.id,replyId:question.parentId,replayQuestionId:question.id};
+    const native = element('input');
+    native.type = 'checkbox';native.id = 'nativeReplay';
+    const detail = element('p','modal-note');
+    const updateDetail = () => {
+      if (!question.parentId) {
+        detail.textContent = uiText('这是第一条提问，将从空历史开始。旧版本保留，文件改动不会撤销。',
+          'This is the first question. Start without prior messages and keep previous versions and file changes.');
+        return;
+      }
+      detail.textContent = native.checked ?
+        uiText('从这条提问之前的原生历史生成新版本，可能包含工具记录。原版本保留，文件改动不会撤销。',
+          'Start a new version from the native history before this question. This can include tool results. Existing versions and files are unchanged by the rewind.') :
+        uiText('另开 CLI 会话，带上此前最多四轮问答的文字。保留旧版本，不撤销文件改动。',
+          'Start a separate CLI session with up to four earlier exchanges as text. Keep older versions and file changes.');
+    };
+    if (question.parentId && nativeForkMode(chat,chat,replayRef)) {
+      native.checked = true;
+      const choice = element('label','context-checkbox');
+      choice.append(native,document.createTextNode(uiText('从上一轮原生会话继续','Use native history through the preceding reply')));
+      form.append(choice);
+      native.onchange = updateDetail;
+    }
+    updateDetail();
+    form.append(detail);
     const error = element('p','form-error');
     error.setAttribute('role','alert');
     const actions = element('div','dialog-actions');
@@ -1158,7 +1223,7 @@ function reviseTurn(chat, question, retry = false) {
       void startTurn(chat,{
         text, attachments:includePrevious.checked ? attachments : regularFiles, previousId:question.parentId,
         retryQuestion:retry && !earlierWorkspace && attachments.length === original.length ? question : null,
-        replay:true,previousAssistant:question.nativeAssistant,researchChoice:researchChoice(),
+        replay:true,replayRef:native.checked ? replayRef : undefined,previousAssistant:question.nativeAssistant,researchChoice:researchChoice(),
         onError:message => {error.textContent = message;},
       });
     });
@@ -1450,7 +1515,7 @@ function startQueuedTurn(chat,reply,onError = notice) {
     previousId:reply.id,queueId:reply.queuedFollowup.id,onError});
 }
 
-async function startTurn(c,{text,attachments,previousId,retryQuestion,replay = false,previousAssistant,queueId,scheduledRunId,researchChoice,directSend,fromComposer,onError = notice}) {
+async function startTurn(c,{text,attachments,previousId,retryQuestion,replay = false,replayRef,previousAssistant,queueId,scheduledRunId,researchChoice,directSend,fromComposer,onError = notice}) {
   if (reservations.has(c.id) || activeIn(c.id) || (!queueId && !scheduledRunId && c !== selected())) return;
   if (window.CognixPrivacy?.settings.historyEnabled === false) {
     onError(uiText('历史记录已关闭。可在临时聊天中提问。','History is off. Use Temporary Chat to send a message.'));return;
@@ -1476,7 +1541,7 @@ async function startTurn(c,{text,attachments,previousId,retryQuestion,replay = f
   }
   if (attachments.some(f => f.unavailable)) {onError('本机缺少这轮附件快照，请重新添加原文件后发送。');return;}
   const images = attachments.filter(f => f.kind === 'image' || f.kind === 'document');
-  const {mode:approvalMode,invalid:approvalInvalid,version:approvalVersion} = directSend ? CognixApproval.composerMode(c,attachments) : {};
+  const {mode:approvalMode,invalid:approvalInvalid,version:approvalVersion} = directSend || (replayRef && c.harness === 'qwen') ? CognixApproval.composerMode(c,attachments) : {};
   if (approvalInvalid) {onError(CognixApproval.invalidMessage());return;}
   const delivery = images.length && deliveryFor(c,images);
   if (delivery && !delivery.allowed) {onError(delivery.note);return;}
@@ -1529,11 +1594,16 @@ async function startTurn(c,{text,attachments,previousId,retryQuestion,replay = f
       'Send /compact alone in a supported native session, with the original connection and no attachments or tab access.'));return;
   }
   const selection = pendingForks.get(c.id);
-  const forkFrom = selection?.enabled && selection.offered && selection.ref;
-  if (forkFrom && (!directSend || !availableFork(c) || (c.harness === 'qwen' && userText.startsWith('/')) || attachments.length || research.browserTool || sessionId)) {
+  const forkFrom = replay ? replayRef : selection?.enabled && selection.offered && selection.ref;
+  if (forkFrom && ((replay ? previousId !== forkFrom.replyId || !nativeForkMode(c,c,forkFrom) :
+      !directSend || !availableFork(c)) || (c.harness === 'qwen' && userText.startsWith('/')) ||
+      attachments.length || research.browserTool || sessionId || startsWithoutMemory)) {
     onError(uiText('原生分支条件已变化，请改用文字节选，或移除附件、斜杠命令与网页授权。',
       'Use text excerpts or remove attachments, slash commands and tab access before forking.'));return;
   }
+  const profileSource = forkFrom ? state.chats.find(chat=>chat.id===forkFrom.chatId)?.messages.find(m=>m.id===forkFrom.replyId) :
+    sessionId ? parent : undefined;
+  const nativeProfileModel = nativeProfileFor(profileSource,c.model);
   const history = sessionId || startsWithoutMemory || forkFrom ? [] : recentExchanges(before);
   const assistant = queueId || scheduledRunId ? null :
     window.CognixExtensions.activeAssistant(c,text,replay ? previousAssistant || null : c.draftAssistant);
@@ -1558,6 +1628,7 @@ async function startTurn(c,{text,attachments,previousId,retryQuestion,replay = f
   };
   const reply = {id:scheduledRunId ? 'result-'+scheduledRunId : uid(),parentId:question.id,role:'assistant',text:'',status:'pending',timeline:[],startedAt,citationScheme:1,harness:c.harness,
     ...(startsWithoutMemory ? {privacyContextReset:true} : {}),
+    ...(nativeProfileModel ? {nativeProfileModel} : {}),
     ...(['search','report'].includes(research.mode) ? {research:{mode:research.mode,actions:[]}} : {}),
     taskWorkspace:c.cwd || (c.projectId ? '本机项目工作目录' : c.sideChat ? '本机旁聊工作目录' : '本机默认工作目录'),
     ...(connection ? {providerId:connection.id,providerName:connection.name,providerRevision:connection.revision,model:c.model} : {}),
@@ -1581,7 +1652,7 @@ async function startTurn(c,{text,attachments,previousId,retryQuestion,replay = f
     if (!await save(true) || !state.chats.includes(c)) return;
     if (assistant) await window.CognixExtensions.validateAssistant(assistant,c);
     const verified = await CognixStateSync.acknowledgedDraftImages(attachments,files(c));
-    await api.reserveRun({chatId:c.id,runId:id,headId:expectedHead,...(queueId ? {queueId} : {})});
+    await api.reserveRun({chatId:c.id,runId:id,headId:expectedHead,...(replayRef ? {replay:true} : {}),...(queueId ? {queueId} : {})});
     const sameMaterials = replay || queueId || CognixStateSync.equal(
       CognixStateSync.asReferences(attachments,verified),CognixStateSync.asReferences(permitted(files(c)),verified));
     if (!state.chats.includes(c) || c.headId !== expectedHead || !CognixStateSync.equal(turnRoute(c),expectedRoute) ||

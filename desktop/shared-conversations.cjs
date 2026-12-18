@@ -188,7 +188,7 @@ class SharedConversations {
       return this.current.chats.find(c => c.id === chatId).messages.find(m => m.id === replyId)[field] || null;
     });
   }
-  reserve({runId,chatId,headId,queueId},owner) {
+  reserve({runId,chatId,headId,queueId,replay},owner) {
     return this.enqueue(() => {
       if (![runId,chatId].every(id => typeof id === 'string' && /^[\w:-]{1,200}$/.test(id))) throw new Error('对话标识无效。');
       if (this.leases.has(chatId) || [...this.leases.values()].some(lease => lease.runId === runId || lease.forkSource === chatId))
@@ -203,8 +203,11 @@ class SharedConversations {
       }
       // The renderer transfers the session from the old head to the pending
       // turn. Retain its identity only for this lease to validate /compact.
-      const nativeSession = chat.messages.find(m=>m.id===headId)?.sessionId;
-      this.leases.set(chatId,{owner,runId,queueId,headId,...(nativeSession && {nativeSession})});
+      const parent = chat.messages.find(m=>m.id===headId);
+      // Conversation edits use copy-on-write. Retain the pre-edit path only while replaying.
+      this.leases.set(chatId,{owner,runId,queueId,headId,
+        ...(parent?.sessionId && {nativeSession:parent.sessionId,nativeParent:parent}),
+        ...(replay && !queueId && {replaySource:chat})});
       return true;
     });
   }

@@ -295,6 +295,11 @@ window.CognixPrivacy = (() => {
         action('导入或还原…','Import or restore…',busy(async () => {const preview=await client.previewImport();if (preview && root.isConnected && $('modal').open) previewImport(preview); }),'privacyImport')),
       note('也可导入 ChatGPT 导出的 conversations.json，或按 role、content 排列的文本消息。文件含图片、工具消息或缺失节点时，会在预览前提示原因。',
         'You can also import a ChatGPT conversations.json export or text messages with role and content fields. Files with images, tool messages or missing nodes will show an error before preview.'));
+    const native = group('智能体原生会话','Native agent sessions');
+    native.append(note('从 CogniX 管理的 CLI 目录预览并导入问答，或将不再使用的会话移入回收区。不会删除 CogniX 聊天。',
+      'Preview and import messages from managed CLI profiles, or move unused sessions to recovery. Your CogniX chats stay intact.'),
+      actions(action('导入原生会话…','Import native sessions…',() => window.CognixNativeHistory.open(),'nativeHistoryImport'),
+        action('清理与恢复…','Clean up or restore…',() => window.CognixNativeCleanup.open(),'nativeHistoryCleanup')));
     const storage=group('本机存储','Local storage');
     storage.append(path,totals,actions(action('打开数据目录','Open data folder',busy(() => client.openStorage()),'privacyOpenStorage')));
     const cleanup=group('清理','Clear data');

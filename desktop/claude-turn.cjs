@@ -156,6 +156,8 @@ function launchClaudeTurn({paths,request,cwd,emit,blocks,provider},killTree) {
       const expected={'auto-edit':'acceptEdits',plan:'plan',ask:'default'}[request.approvalMode] || 'default';
       if (frame.permissionMode!==expected && !(expected==='default' && frame.permissionMode==='manual'))
         return fail('Claude Code 未确认所选的批准方式。');
+      if (paths.modelResume && frame.model!==env.COGNIX_MODEL_NAME && frame.model!==request.model)
+        return fail('Claude Code 未确认本次切换的模型。');
       clearTimeout(timer);
       sessionId=frame.session_id;
       emit({type:'session',sessionId});

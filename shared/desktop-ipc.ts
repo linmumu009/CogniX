@@ -124,11 +124,11 @@ const replyUsage = shape({turn:optional(tokenCounts),session:optional(tokenCount
   contextUsed:optional(tokens),modelContextWindow:optional(tokens)});
 const runFields = {...routeFields,runId:id,prompt:nonblank(4*1024*1024),approvalMode:optional(approvalMode),approvalVersion:optional(nonblank(100))};
 const runRequest = shape({...runFields,...contextFields,chatId:id,sessionId:optional(nullable(either(id,oneOf('')))),images,
-  forkFrom:optional(shape({chatId:id,replyId:id})),compact:optional(bool),predictionRequested:optional(bool),
+  forkFrom:optional(shape({chatId:id,replyId:id,replayQuestionId:optional(id)})),compact:optional(bool),predictionRequested:optional(bool),
   browserTool:optional(shape({tabId:id,grantId:id,origin:nonblank(2048)})),browserToolRegistered:optional(bool),
   researchMode:optional(oneOf('live','disabled')),resetReasoningEffort:optional(bool),previousUsage:optional(tokenCounts)});
 const temporaryRequest = shape({...runFields,providerId:nonblank(256),model:nonblank(256)});
-const reserve = shape({runId:id,chatId:id,headId:optional(nullable(id)),queueId:optional(nullable(id))});
+const reserve = shape({runId:id,chatId:id,replay:optional(bool),headId:optional(nullable(id)),queueId:optional(nullable(id))});
 const queueTarget = {chatId:id,replyId:id,mode:optional(oneOf('steer','follow_up'))};
 const queue = either(shape({...queueTarget,action:oneOf('add'),text:bounded(32000),
   draft:shape({text:bounded(32000),files:list(record,5)})}),
@@ -192,7 +192,21 @@ function command<const A extends readonly Guard<unknown>[], R>(args: A, result: 
 }
 const repeatedId = optional(nullable(id));
 const accountId = nonblank(200);
+// Transcripts are deliberately narrow projections. Reject accidental IPC
+// exposure of paths, session state, raw CLI metadata or tool payloads.
+function historyShape<S extends Fields>(schema: S): Guard<Shape<S>> {
+  const valid = shape(schema);
+  return (value): value is Shape<S> => valid(value) && Object.keys(value).every(key=>Object.hasOwn(schema,key));
+}
+const historyToken: Guard<string> = (value): value is string => text(value) && /^[0-9a-f]{64}$/.test(value);
+const nativeEntry = {id,harness,title:bounded(100)};
 const commands = {
+  'history:nativeList':command([],historyShape({items:list(historyShape({...nativeEntry,updated:number,size:number}),200),truncated:bool})),
+  'history:nativeRead':command([id],historyShape({...nativeEntry,
+    messages:list(historyShape({role:oneOf('user','assistant'),text:bounded(65536)}),400),truncated:bool})),
+  'native-cleanup:list':command([],historyShape({files:list(historyShape({token:historyToken,harness,title:bounded(100),sessionId:nonblank(200),
+    updated:number,size:number,trashed:bool}),500),truncated:bool,protectedCount:number})),
+  'native-cleanup:apply':command([historyShape({token:historyToken,restore:bool})],oneOf(true)),
   'providers:info':command([],shape({templates:list(publicShape({id,name:text,endpoints:dictionary(nonblank(2048),4)}),64),
     protocols:list(shape({id:protocol,name:text}),16),compatibility:dictionary(list(protocol,16),16)})),
   'providers:list':command([],list(either(provider,account,subscription),8192)),
@@ -254,6 +268,8 @@ export type On<C extends EventChannel> = (listener: (event: EventValue<C>) => vo
 type PreloadApi<T> = {[K in keyof T]: T[K] extends Command ? Method<T[K]> :
   T[K] extends EventChannel ? On<T[K]> : PreloadApi<T[K]>};
 export type CorePreload = PreloadApi<{
+  nativeHistoryList:'history:nativeList';nativeHistoryRead:'history:nativeRead';
+  nativeCleanup:{list:'native-cleanup:list';apply:'native-cleanup:apply'};
   providers:{info:'providers:info';list:'providers:list';probe:'providers:probe';preview:'providers:preview';save:'providers:save';
     updateModel:'providers:update-model';remove:'providers:remove';discover:'providers:discover';test:'providers:test'};
   chatgpt:{list:'chatgpt:list';signIn:'chatgpt:signin';onSignInPhase:'chatgpt:signin-phase';cancel:'chatgpt:cancel';

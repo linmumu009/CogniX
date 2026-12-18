@@ -107,6 +107,11 @@ function providerEnvironment(paths, harness, model, provider, effort, approvalMo
   if (!supportsConnection(harness,{...provider,baseUrl,model})) throw new Error('当前智能体或模型不支持该协议或 API 地址的版本路径。');
   fs.mkdirSync(directory, {recursive:true, mode:0o700});
   const env = {...paths.env,...home};
+  // Codex and Claude select the model independently for every invocation.
+  // Step reads its catalog from the model profile. Only share its session dir.
+  const origin = paths.modelResume;
+  if (origin && harness === 'codex') env.CODEX_HOME = origin.home.CODEX_HOME;
+  if (origin && harness === 'stepcode') env.STEP_CODING_AGENT_SESSION_DIR = origin.home.STEP_CODING_AGENT_SESSION_DIR;
   for (const key of Object.keys(env)) {
     if (/^(?:OPENAI_|AZURE_OPENAI_|CODEX_API_KEY$|QWEN_(?:OAUTH|MODEL|API)|DASHSCOPE_API_KEY$|ANTHROPIC_|GEMINI_API_|GOOGLE_(?:GENAI_|GEMINI_|VERTEX_|API_KEY$|APPLICATION_CREDENTIALS$)|COGNIX_(?:MODEL_|PROVIDER_))/i.test(key)) delete env[key];
   }
@@ -115,7 +120,7 @@ function providerEnvironment(paths, harness, model, provider, effort, approvalMo
   const secret = provider.apiKey || 'local-no-key';
   env.COGNIX_MODEL_API_KEY = secret;
   if (harness === 'claude' || harness === 'deepseek') {
-    env.COGNIX_PROVIDER_PROFILE = directory;
+    env.COGNIX_PROVIDER_PROFILE = origin?.directory || directory;
     env.COGNIX_PROVIDER_BASE_URL = baseUrl.replace(/\/v1$/, '');
     if (harness === 'claude') {
       for (const role of ['haiku','sonnet','opus','subagent'])

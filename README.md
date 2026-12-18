@@ -10,7 +10,7 @@ CogniX 是一个支持 Windows 和 macOS 的桌面对话工作台。每个对话
 
 **0.44.0 新功能**　四个智能体可在输入框建议下一句话。Codex 新增原生分支和上下文压缩，Claude Code 可选启用更多内置工具，Qwen Code 1.0 Preview 支持视觉模型图片输入。[查看八个智能体的版本对照和使用方法](docs/native-capabilities.md)
 
-**源码进展（未打包）**　符合条件的分支默认使用智能体原生历史，可切换为文字节选。五种智能体支持从指定回复分支和手动压缩。[查看八个智能体的版本和限制](docs/session-lifecycle.md)
+**源码进展（未打包）**　五种智能体支持从指定回复分支、编辑回退和手动压缩。Codex、Claude Code 和 Step Code 的已验证版本还可在同一 API 连接内换模型续聊。「桌面设置 → 数据控制」可预览导入受管会话文字，清理和恢复未引用的记录。[查看八个智能体的版本和限制](docs/session-lifecycle.md)
 
 在「桌面设置 → 快捷键与系统入口」可分别打开 Codex、Claude Code、ZCode 和 Qwen Code 的「下一步建议」。普通文字对话结束后，按 Tab 将灰色建议填入草稿，按 Esc 忽略。四个开关默认关闭，开启后即使未采纳也可能额外计费。Qwen Code 需要兼容的 0.x 版本和交互批准模式，1.0 Preview 暂不支持。[支持的版本与限制](docs/native-capabilities.md#下一步建议)
 

@@ -159,12 +159,14 @@ function launchChatGPTTurn(paths, request, cwd, emit, imagePaths, killTree) {
         if (paths.contextWindow) params.config = {...params.config,model_context_window:paths.contextWindow};
         if (browserTool && !request.sessionId) params.dynamicTools = [pageTool];
         if (request.sessionId) params.threadId = request.sessionId;
-        if (fork) Object.assign(params,fork);
+        if (fork) Object.assign(params,{threadId:fork.threadId,lastTurnId:fork.lastTurnId});
         call(2, fork ? 'thread/fork' : request.sessionId ? 'thread/resume' : 'thread/start', params);
       } else if (message.id === 2) {
         if (permissions && !permissions.confirmed(message.result)) {
           return fail('Codex 未确认所选批准方式，消息尚未发出。');
         }
+        if (paths.modelResume && (message.result?.model !== request.model || message.result?.modelProvider !== 'cognix'))
+          return fail('Codex 未确认本次切换的模型或供应商，消息尚未发出。');
         if (paths.ephemeral && message.result?.thread?.ephemeral !== true) {
           return fail('此 Codex 版本没有确认临时线程，消息尚未发出。');
         }

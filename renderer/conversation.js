@@ -157,14 +157,28 @@ function matchesNativeWorkspace(route,reply,cwd) {
   return reply.taskWorkspace === route.cwd && (!cwd || cwd === route.cwd);
 }
 
-// The branch contains only text. Resolve native identifiers from the current
-// source snapshot again in the main process immediately before the first turn.
-function nativeForkSource(source,branch,ref,route,cwd) {
+// Derive identifiers only from the stored source. A different model is opt-in
+// and must still be reachable through the same saved API route.
+function nativeForkSource(source,branch,ref,route,cwd,modelFork=false) {
   if (!source || !branch || !ref || !route || source.id === branch.id || source.id !== ref.chatId ||
-      !route.harness || (route.providerId && (!route.providerRevision || !route.model)) ||
-      [source,branch].some(c => c.harness !== route.harness || c.sealed || !Array.isArray(c.messages) || c.sideChat || c.archived || c.contextStart ||
-        ['providerId','providerRevision','model','cwd','projectId'].some(k => (c[k] || '') !== (route[k] || '')))) return;
-  const head = conversationPath(source).find(m=>m.id===ref.replyId);
+      ref.replayQuestionId || !nativeRouteMatches(branch,route)) return;
+  const switching = (source.model || '') !== (route.model || '');
+  if (switching && (!modelFork || !source.model || !route.providerId || !route.model ||
+      route.providerId.startsWith('chatgpt:') || route.providerId === 'qwen:subscription')) return;
+  const target = nativeHistoryPoint(source,ref.replyId,{...route,model:source.model},cwd);
+  if (!switching) return target;
+  if (target?.lastTurnId) return {...target,sourceModel:source.model};
+}
+
+function nativeRouteMatches(chat,route) {
+  return route.harness && chat.harness === route.harness && !chat.sealed && !chat.sideChat && !chat.archived &&
+    !chat.contextStart && Array.isArray(chat.messages) && (!route.providerId || (route.providerRevision && route.model)) &&
+    ['providerId','providerRevision','model','cwd','projectId'].every(k => (chat[k] || '') === (route[k] || ''));
+}
+
+function nativeHistoryPoint(source,replyId,route,cwd) {
+  if (!nativeRouteMatches(source,route)) return;
+  const head = conversationPath(source).find(m=>m.id===replyId);
   if (head?.role !== 'assistant' || head.status !== 'done' || head.inherited || head.harness !== route.harness ||
       !matchesNativeWorkspace(route,head,cwd) ||
       (head.providerId || '') !== (route.providerId || '') ||
@@ -173,13 +187,43 @@ function nativeForkSource(source,branch,ref,route,cwd) {
         m.privacyContextReset || m.status === 'pending' ||
         m.timeline?.some(step=>step.questions?.some(q=>q.isSecret)))) return;
   const validId = id=>typeof id === 'string' && /^[a-zA-Z0-9][a-zA-Z0-9_.:-]{0,199}$/.test(id);
-  // A consumed session can only be used with a precise historical boundary.
-  const current = source.headId === ref.replyId && head.sessionId;
+  const current = source.headId === replyId && head.sessionId;
   const threadId = current || head.forkSessionId;
   if (!validId(threadId)) return;
   if (route.harness === 'antigravity' || (route.harness === 'qwen' && threadId.startsWith('qwen-preview-')))
     return current ? {threadId} : undefined;
   if (validId(head.nativeTurnId)) return {threadId,lastTurnId:head.nativeTurnId};
+}
+
+// Replaying a prompt must stop *before* that prompt on the original path.
+// A tip-only clone could reintroduce the obsolete answer and all later turns.
+function nativeReplaySource(source,ref,route,cwd) {
+  if (!source || !ref?.replayQuestionId || ref.chatId !== source.id || !Array.isArray(source.messages)) return;
+  const question = conversationPath(source).find(m=>m.id===ref.replayQuestionId);
+  if (question?.role !== 'user' || question.inherited || !question.parentId || question.parentId !== ref.replyId) return;
+  const target = nativeHistoryPoint(source,ref.replyId,route,cwd);
+  if (target?.lastTurnId) return target;
+}
+
+function verifiedReplay(chat,lease,request,cwd) {
+  const ref = request.forkFrom;
+  const source = lease?.replaySource;
+  if (!source || lease.queueId || !chat || !ref || chat.id !== source.id || lease.runId !== request.runId ||
+      !nativeRouteMatches(chat,request) || lease.headId !== source.headId) return;
+  const pending = chat.messages.at(-1);
+  if (pending?.status !== 'pending' || pending.role !== 'assistant' || pending.pendingRunId !== request.runId ||
+      pending.id !== chat.headId) return;
+  const prompt = chat.messages.find(m=>m.id===pending.parentId);
+  if (prompt?.role !== 'user' || prompt.parentId !== ref.replyId || prompt.attachments?.length || prompt.files?.length ||
+      (prompt.id !== ref.replayQuestionId && (prompt !== chat.messages.at(-2) || source.messages.some(m=>m.id===prompt.id)))) return;
+  return nativeReplaySource(source,ref,request,cwd);
+}
+
+// New sessions may be forked across models without moving the original files.
+// Remember only the catalog model used to locate this session's managed profile.
+function nativeProfileFor(reply,model) {
+  const profile = reply?.nativeProfileModel || reply?.model;
+  return reply?.providerId && profile && model && profile !== model ? profile : undefined;
 }
 
 function canCompactSession(chat,lease,request,cwd) {
@@ -261,5 +305,5 @@ function turnPrompt(userText, attachments, exchanges) {
 }
 
 if (typeof module !== 'undefined') module.exports = {imageDelivery, prepareConversationSave, restoreConversation, conversationPath,
-  nativeForkSource, canCompactSession, currentWorkspacePath, messageVersions, recentExchanges, turnPrompt, sideChatContext, inheritExchanges, rememberVersion, selectVersion,
+  nativeForkSource, nativeReplaySource, verifiedReplay, nativeProfileFor, canCompactSession, currentWorkspacePath, messageVersions, recentExchanges, turnPrompt, sideChatContext, inheritExchanges, rememberVersion, selectVersion,
   displayChatTitle, continuationTitle, isContinuationChat};

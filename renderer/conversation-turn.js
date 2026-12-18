@@ -186,7 +186,7 @@ const CognixConversationTurn = (() => {
       text:event.text || '请阅读所附图片。',files:attachments.map(f=>f.name),...(attachments.length ? {attachments} : {})};
     const reply = {id:event.replyId,parentId:question.id,role:'assistant',text:'',note:'',status:'pending',
       pendingRunId:current.id,startedAt:at,timeline:[],citationScheme:1};
-    for (const key of ['harness','providerId','providerName','providerRevision','model','reasoningEffort','taskWorkspace',
+    for (const key of ['harness','providerId','providerName','providerRevision','model','nativeProfileModel','reasoningEffort','taskWorkspace',
       'browserToolRegistered','canSteer','nativeQueue','canFollowUp','controlImages','desktopQueue','runApprovalMode']) {
       if (Object.hasOwn(previous,key)) reply[key] = previous[key];
     }

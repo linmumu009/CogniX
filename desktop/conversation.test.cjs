@@ -3,7 +3,26 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { conversationPath, currentWorkspacePath, messageVersions, selectVersion, restoreConversation, recentExchanges, turnPrompt,
-  displayChatTitle, continuationTitle, isContinuationChat } = require('../renderer/conversation.js');
+  displayChatTitle, continuationTitle, isContinuationChat, inheritExchanges, branchSourceTitle } = require('../renderer/conversation.js');
+
+test('branch dividers keep the immediate parent name without copying it into the model prompt',()=>{
+  const source = {title:'新分支 · 项目研讨',messages:[{inherited:true}]};
+  const branch = {title:'新分支 · 项目研讨',messages:[],headId:null};
+  let n=0;
+  inheritExchanges(branch,[{user:'first',assistant:'answer'}],()=>String(++n),source);
+  source.title='changed';
+  branch.title='custom name';branch.titleCustomized=true;
+  const restored=JSON.parse(JSON.stringify(branch));
+  restoreConversation(restored,false);
+  assert.equal(branchSourceTitle(restored),'新分支 · 项目研讨');
+  assert.doesNotMatch(turnPrompt('next',[],recentExchanges(restored.messages)),/项目研讨/);
+  assert.equal(branchSourceTitle({messages:[],title:'新分支 · 普通对话'}),'');
+  const legacy={messages:[{inherited:true}],title:'新分支 · 新分支 · 原任务'};
+  assert.equal(branchSourceTitle(legacy),'原任务');
+  assert.equal(branchSourceTitle({...legacy,title:'New branch · Topic'}),'Topic');
+  assert.equal(branchSourceTitle({...legacy,titleCustomized:true}),'');
+  assert.equal(branchSourceTitle({...legacy,title:'旁聊 · 任务'}),'');
+});
 
 test('continued chat titles collapse old prefixes without rewriting user titles', () => {
   const chat = {title:'续聊 · Continue · 续聊 · Review notes',messages:[{inherited:true}]};

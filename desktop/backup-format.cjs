@@ -157,6 +157,7 @@ function cleanChat(c, images, legacy) {
     updated:num(c.updated || 0,'更新时间'),pinned:c.pinned === true,archived:c.archived === true,
     unread:c.unread === true,group:str(c.group || '',1024,'分组'),messages:[]};
   if (c.titleCustomized === true) result.titleCustomized = true;
+  if (c.branchSourceTitle) result.branchSourceTitle = str(c.branchSourceTitle,256,'分支来源');
   if (c.portableOriginId) result.portableOriginId = id(c.portableOriginId);
   if (['chat','work','codex'].includes(c.scene)) result.scene = c.scene;
   if (c.sideChat) {

@@ -167,16 +167,20 @@ async function verify() {
     assert.equal(branch.draft,'');
     assert.equal(branch.messages.length,4);
     assert.ok(branch.messages.every(m => m.inherited && !m.attachments && !m.sessionId));
-    await win.locator('#branchContext').click();
-    const branchPreview = await previewPairs();
-    assert.deepEqual(branchPreview,[
+    const divider = win.locator('#messages .branch-divider');
+    await expect(win.locator('#branchContext,#nativeBranchToggle')).toHaveCount(0);
+    await expect(divider).toHaveText('继承自 · 原任务');
+    await expect(row(branch.headId).locator('+ .branch-divider')).toBeVisible();
+    const branchPreview = [
       {user:'FIRST_VISIBLE_QUESTION',assistant:'FIRST_VISIBLE_ANSWER'},
       {user:'SECOND_VISIBLE_QUESTION',assistant:'SECOND_VISIBLE_ANSWER'},
-    ]);
-    await win.keyboard.press('Escape');
+    ];
     await submit('DIRECT_BRANCH_QUESTION');
     await sentReply(branch.id,branch.headId);
+    await expect(divider).toHaveText('继承自 · 原任务');
+    assert.equal(await divider.evaluate(el=>el.previousElementSibling.dataset.id),branch.headId);
     const wire = mainGateway.requests.at(-1).input;
+    assert.ok(!JSON.stringify(wire).includes('继承自 · 原任务'));
     assert.deepEqual(contextIn(wire),branchPreview);
     for (const marker of ['NOT_COPIED_ATTACHMENT','MAIN_RUNNING_QUESTION','SECOND_EDITED_QUESTION']) {
       assert.ok(!JSON.stringify(wire).includes(marker),marker);

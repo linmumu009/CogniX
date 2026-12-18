@@ -19,6 +19,15 @@ function displayChatTitle(chat, {searchable = false} = {}) {
   return (searchable ? prefix.trimEnd() + ' ' : english ? 'New branch · ' : '新分支 · ') + topic;
 }
 
+// Preserve the parent title as it appeared when branching. Older auto-titled
+// branches only have the topic in their title. Don't infer one from a rename.
+function branchSourceTitle(chat) {
+  if (!chat.messages[0]?.inherited) return '';
+  if (typeof chat.branchSourceTitle === 'string') return chat.branchSourceTitle.trim();
+  if (chat.titleCustomized || !continuationPrefix.test(chat.title)) return '';
+  return chat.title.replace(continuationPrefixes,'').trim();
+}
+
 function continuationTitle(chat, prefix, fallback) {
   const title = chat.title.trim();
   const topic = (chat.titleCustomized ? title : title.replace(continuationPrefixes,'')) || fallback;
@@ -140,7 +149,8 @@ function recentExchanges(messages) {
   return pairs;
 }
 
-function inheritExchanges(chat,exchanges,newId) {
+function inheritExchanges(chat,exchanges,newId,source) {
+  if (source && exchanges.length) chat.branchSourceTitle = displayChatTitle(source).trim().slice(0,256);
   for (const {user,assistant,harness} of exchanges) {
     const question = {id:newId(),parentId:chat.headId,role:'user',text:user,inherited:true};
     const reply = {id:newId(),parentId:question.id,role:'assistant',text:assistant,harness,status:'done',inherited:true};
@@ -306,4 +316,4 @@ function turnPrompt(userText, attachments, exchanges) {
 
 if (typeof module !== 'undefined') module.exports = {imageDelivery, prepareConversationSave, restoreConversation, conversationPath,
   nativeForkSource, nativeReplaySource, verifiedReplay, nativeProfileFor, canCompactSession, currentWorkspacePath, messageVersions, recentExchanges, turnPrompt, sideChatContext, inheritExchanges, rememberVersion, selectVersion,
-  displayChatTitle, continuationTitle, isContinuationChat};
+  displayChatTitle, continuationTitle, isContinuationChat, branchSourceTitle};

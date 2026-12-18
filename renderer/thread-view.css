@@ -218,6 +218,28 @@ html[data-history-enabled=false] .message.user :is(.user-edit,.message-actions:h
 }
 #messages .run-fold-toggle > svg, #messages .run-activity-actions svg {width: 14px; height: 14px; flex: none}
 #messages .run-activity-actions :is(.run-record,.run-summary-trigger):not(:hover,:focus-visible,[aria-expanded=true]) {color: var(--muted)}
+.branch-divider {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  margin-block: 0 24px;
+  color: var(--muted);
+  font-size: var(--type-caption);
+  line-height: 1.5;
+  user-select: none;
+}
+.branch-divider::before, .branch-divider::after {
+  content: "";
+  flex: 1;
+  border-top: 1px solid var(--line);
+}
+.branch-divider span {
+  max-width: 74%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 .thread-date {
   color: var(--muted);
   margin-block: 0 14px;

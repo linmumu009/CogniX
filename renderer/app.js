@@ -417,6 +417,17 @@ function drawMessages(chat,path,start,end) {
       updateAssistant(row,chat,m);
     }
     box.append(row);
+    if (m.inherited && !next?.inherited) {
+      const source = branchSourceTitle(chat);
+      if (source) {
+        const divider = element('div','branch-divider');
+        const label = uiText('继承自 · {source}','Branched from · {source}',{source});
+        divider.setAttribute('role','separator');
+        divider.setAttribute('aria-label',label);
+        divider.append(element('span','',label));
+        box.append(divider);
+      }
+    }
   }
   return box;
 }
@@ -506,7 +517,7 @@ function renderReplyMetadata(box,chat,reply) {
     chat.messages.find(item => item.role === 'assistant') === reply;
   const remoteHost = reply.remoteHostLabel || (legacyRemote ? reply.providerName : '');
   const host = remoteHost ? uiText('执行主机 · {host}','Executed on · {host}',{host:remoteHost}) : '';
-  const inherited = reply.inherited ? uiText('来自原对话') : '';
+  const inherited = reply.inherited && !branchSourceTitle(chat) ? uiText('来自原对话') : '';
   const locale = document.documentElement.lang;
   const signature = JSON.stringify([locale,date?.getTime(),finished,usage,route,connection,host,inherited]);
   if (box.dataset.metadata === signature) return;
@@ -735,19 +746,6 @@ function render({followThread = false} = {}) {
   canvas.classList.toggle('is-empty',empty);
   $('welcome').hidden = $('homeDetails').hidden = !empty;
   $('threadPane').hidden = empty;
-  const pendingContext = !c.contextStart && c.messages.length > 0 && c.messages.every(m => m.inherited);
-  const fork = pendingContext && availableFork(c);
-  if (!pendingContext) pendingForks.delete(c.id);
-  if (pendingContext && pendingForks.has(c.id)) pendingForks.get(c.id).offered = Boolean(fork);
-  $('nativeBranchToggle').hidden = !fork;
-  if (fork) {
-    $('nativeBranchToggle').setAttribute('aria-pressed',String(fork.enabled));
-    $('nativeBranchToggle').textContent = fork.enabled ?
-      uiText('将使用 '+p.name+' 原生历史（可能含工具记录） · 改用文字节选','Using native '+p.name+' history (may include tools) · Use excerpts') :
-      uiText('改用 '+p.name+' 原生历史（可能含工具记录）','Use native '+p.name+' history (may include tools)');
-  }
-  $('branchContext').hidden = !pendingContext || Boolean(fork?.enabled);
-  if (pendingContext) $('branchContext').textContent = '查看将发给 '+p.name+' 的对话节选';
   window.CognixChatActions.renderSideChat(c);
   renderMessages(reading,followThread);renderFiles();syncSend();
   CognixThreadView.restore(c.id,reading,followThread);
@@ -997,10 +995,10 @@ function nativeForkMode(source,branch,ref) {
 }
 
 function availableFork(chat) {
-  const entry = pendingForks.get(chat.id);
-  if (!entry || !chat.messages.every(m=>m.inherited)) return;
-  const source = state.chats.find(c=>c.id===entry.ref.chatId);
-  if (nativeForkMode(source,chat,entry.ref)) return entry;
+  const ref = pendingForks.get(chat.id);
+  if (!ref || chat.contextStart || !chat.messages.length || !chat.messages.every(m=>m.inherited)) return;
+  const source = state.chats.find(c=>c.id===ref.chatId);
+  if (nativeForkMode(source,chat,ref)) return ref;
 }
 
 function branchFromReply(chat, headId) {
@@ -1008,10 +1006,8 @@ function branchFromReply(chat, headId) {
   next.title = continuationTitle(chat,uiText('新分支 · ','New branch · '),uiText('新对话','New chat'));
   if (chat.scene) next.scene = chat.scene;
   if (chat.sideChat) next.sideChat = {...chat.sideChat};
-  inheritExchanges(next,branchExchanges(chat,headId),uid);
-  // Re-evaluate after the user changes the approval mode in the new tab.
-  if (CognixModelCapabilities.cliCapabilities(chat.harness,availability.get(chat.harness)?.version).fork)
-    pendingForks.set(next.id,{ref:{chatId:chat.id,replyId:headId},enabled:true});
+  inheritExchanges(next,branchExchanges(chat,headId),uid,chat);
+  pendingForks.set(next.id,{chatId:chat.id,replyId:headId});
   state.chats.unshift(next);
   window.CognixNavigation.openConversation(next.id,{newTab:true});
   void save(true);
@@ -1135,8 +1131,8 @@ function chooseBranch(chat, headId, changes, {remember=false} = {}) {
       }
       if (carry && exchanges.length) {
         next.title = continuationTitle(chat,uiText('续聊 · ','Continue · '),uiText('新对话','New chat'));
-        inheritExchanges(next,exchanges,uid);
-        if (native) pendingForks.set(next.id,{ref,enabled:true});
+        inheritExchanges(next,exchanges,uid,chat);
+        if (native) pendingForks.set(next.id,ref);
       }
       if (remember || makeDefault.checked) rememberModelRoute(next);
       closeModal();
@@ -1260,7 +1256,7 @@ function deleteChatDialog(c) {
     const cancel = button(uiText('取消'),'dialog-btn',closeModal); cancel.dataset.modalFocus = '';
     actions.append(cancel,button(uiText('删除'),'dialog-btn danger',() => {
       if (activeIn(c.id)) {closeModal();notice(uiText('请先停止生成或等待回复结束。'));return;}
-      state.chats = state.chats.filter(chat => chat.id !== c.id); pendingFiles.delete(c.id); fileJobs.delete(c.id);
+      state.chats = state.chats.filter(chat => chat.id !== c.id); pendingFiles.delete(c.id); fileJobs.delete(c.id); pendingForks.delete(c.id);
       closeModal();
       if (c.id === state.selected) openRecentChat(c.projectId);
       else render();
@@ -1295,7 +1291,7 @@ function changeComposerWorkspace(chat,{projectId,cwd},anchor,{outside=false}={})
       next.draft = chat.draft;
       if (exchanges.length) {
         next.title = continuationTitle(chat,uiText('续聊 · ','Continue · '),uiText('新对话','New chat'));
-        inheritExchanges(next,exchanges,uid);
+        inheritExchanges(next,exchanges,uid,chat);
       }
       state.chats.unshift(next);
     } else {
@@ -1593,13 +1589,14 @@ async function startTurn(c,{text,attachments,previousId,retryQuestion,replay = f
       uiText('请在支持压缩的原生对话中单独发送 /compact，保持原连接并移除附件及网页授权。',
       'Send /compact alone in a supported native session, with the original connection and no attachments or tab access.'));return;
   }
-  const selection = pendingForks.get(c.id);
-  const forkFrom = replay ? replayRef : selection?.enabled && selection.offered && selection.ref;
-  if (forkFrom && ((replay ? previousId !== forkFrom.replyId || !nativeForkMode(c,c,forkFrom) :
-      !directSend || !availableFork(c)) || (c.harness === 'qwen' && userText.startsWith('/')) ||
-      attachments.length || research.browserTool || sessionId || startsWithoutMemory)) {
-    onError(uiText('原生分支条件已变化，请改用文字节选，或移除附件、斜杠命令与网页授权。',
-      'Use text excerpts or remove attachments, slash commands and tab access before forking.'));return;
+  // Resolve at send time, including when CLI detection finished after the
+  // branch was created. A text-only handoff has no pending native reference.
+  const plainFork = !attachments.length && !research.browserTool && !sessionId && !startsWithoutMemory &&
+    !(c.harness === 'qwen' && userText.startsWith('/'));
+  const forkFrom = replay ? replayRef : directSend && plainFork ? availableFork(c) : undefined;
+  if (replayRef && (!plainFork || previousId !== replayRef.replyId || !nativeForkMode(c,c,replayRef))) {
+    onError(uiText('无法使用上一轮原生历史，请取消勾选或移除附件、斜杠命令与网页授权。',
+      'Uncheck native history or remove attachments, slash commands and tab access.'));return;
   }
   const profileSource = forkFrom ? state.chats.find(chat=>chat.id===forkFrom.chatId)?.messages.find(m=>m.id===forkFrom.replyId) :
     sessionId ? parent : undefined;
@@ -1829,18 +1826,6 @@ function wire() {
     if (event.target !== $('modal') || !modalDismiss) return;
     event.preventDefault();modalDismiss();
   });
-  $('nativeBranchToggle').onclick=() => {
-    const chat = selected(), entry = availableFork(chat);
-    if (entry && !reservations.has(chat.id)) entry.enabled = !entry.enabled;
-    render();
-  };
-  $('branchContext').onclick=() => {
-    const chat = selected();
-    const exchanges = recentExchanges(conversationPath(chat));
-    openModal('将发给 '+provider(chat.harness).name+' 的文字',body => {
-      body.append(element('p','modal-note','这 '+exchanges.length+' 轮文字节选会随下一条消息发送。'),contextPreview(exchanges));
-    });
-  };
   $('modal').addEventListener('close',() => {
     if ($('modal').open) return;
     if (noticePanel.parentElement === $('modal')) {

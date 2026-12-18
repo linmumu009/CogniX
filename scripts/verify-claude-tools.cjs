@@ -27,11 +27,17 @@ async function verify(directory,executable) {
       COGNIX_PROVIDER_CLAUDE_NATIVE_TOOLS:'1',HTTP_PROXY:'http://127.0.0.1:1',HTTPS_PROXY:'http://127.0.0.1:1',NO_PROXY:'localhost,127.0.0.1,::1'};
     const question={question:'Select a value?',header:'Test',multiSelect:false,
       options:['First','Second'].map(label=>({label,description:'Option '+label}))};
-    let asked=false;
+    let asked=false,firstDelta;
     const f=await startProviderFixture('anthropic-messages','v1',undefined,'COGNIX-OK',{id:model},input=>{
       if (!nativeTools || asked || !input.tools?.some(tool=>tool.name==='AskUserQuestion')) return;
       asked=true;
       return {name:'AskUserQuestion',args:{questions:[question]}};
+    },async ()=>{
+      // Withhold the rest of the reply until the first half reaches the host.
+      let timer;
+      try {
+        firstDelta.received=await Promise.race([firstDelta.promise,new Promise(resolve=>{timer=setTimeout(resolve,5000);})]);
+      } finally {clearTimeout(timer);}
     });
     const provider={id:'local-test',revision:'1',protocol:'anthropic-messages',apiKey:f.apiKey,baseUrl:f.baseUrl,
       modelInfo:{id:model},model,claude:{nativeTools}};
@@ -40,9 +46,11 @@ async function verify(directory,executable) {
       const first=randomUUID(), second=randomUUID();
       for (const prompt of [first,second]) {
         const events=[];
+        firstDelta=Promise.withResolvers();
         const turn=launchTurn({...paths,env:{...paths.env}},
           {runId:randomUUID(),harness:'claude',prompt,model,sessionId,approvalMode:'ask'},cwd,e=>{
             events.push(e);
+            if (e.type==='delta') firstDelta.resolve(true);
             if (e.type==='request') {
               const answer=e.kind==='question' && e.questions?.[0]?.question===question.question;
               if (answer) answered=true;
@@ -53,6 +61,8 @@ async function verify(directory,executable) {
         const timer=setTimeout(()=>void turn.stop(),30000);
         try { await turn.closed; } finally { clearTimeout(timer); }
         assert.equal(events.at(-1)?.type,'done',events.at(-1)?.message);
+        assert.equal(firstDelta.received,true,'Claude must relay the first delta before the next one is sent');
+        assert.deepEqual(events.filter(e=>e.type==='delta').map(e=>e.text),['COGNI','X-OK']);
         const id=events.find(e=>e.type==='session')?.sessionId;
         assert.ok(id&&(!sessionId||sessionId===id));
         sessionId=id;

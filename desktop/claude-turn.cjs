@@ -29,6 +29,46 @@ function launchClaudeTurn({paths,request,cwd,emit,blocks,provider},killTree) {
   const child=spawn(paths.executable,['claude-stream'],{cwd,env,windowsHide:true,
     detached:process.platform!=='win32',stdio:['pipe','pipe','pipe']});
   const pending=new Map();
+  // Claude echoes each completed block in an assistant frame. Keep its
+  // streamed prefix until that echo, which can arrive before block_stop.
+  const prefixes=new Map();
+  let messageId;
+  function emitText(text) {
+    if (typeof text!=='string' || !text) return;
+    gotText=true;
+    emit({type:'delta',text});
+  }
+  function onStream(event) {
+    if (event?.type==='message_start') {
+      messageId=event.message?.id;
+      prefixes.clear();
+      return;
+    }
+    const index=event?.index;
+    if (!Number.isSafeInteger(index) || index<0) return;
+    const text=event.type==='content_block_delta' && event.delta?.type==='text_delta' ? event.delta.text :
+      event.type==='content_block_start' && event.content_block?.type==='text' ? event.content_block.text : '';
+    if (typeof text!=='string' || !text) return;
+    prefixes.set(index,(prefixes.get(index) || '')+text);
+    emitText(text);
+  }
+  function onAssistant(message) {
+    for (const part of message?.content || []) {
+      if (part.type==='tool_use') emit({type:'status',text:String(part.name || 'Claude Code').slice(0,200)});
+      if (part.type!=='text' || typeof part.text!=='string') continue;
+      // Full frames have no block index. Match in stream order, consuming
+      // each prefix once so identical consecutive blocks remain distinct.
+      let text=part.text;
+      if (!messageId || !message.id || message.id===messageId) {
+        const first=prefixes.entries().next().value;
+        if (first && text.startsWith(first[1])) {
+          prefixes.delete(first[0]);
+          text=text.slice(first[1].length);
+        }
+      }
+      emitText(text);
+    }
+  }
   let prediction,sensitive=false,childClosed=false;
   let sessionId,terminal,gotText=false,diagnostic='',shutdownTimer;
   const timer=setTimeout(()=>finish({type:'error',message:'Claude Code 建立会话超时，请检查登录与连接。'}),90000);
@@ -117,15 +157,14 @@ function launchClaudeTurn({paths,request,cwd,emit,blocks,provider},killTree) {
         pending.delete(requestId);
         emit({type:'requestResolved',requestId,outcome:'expired'});
       }
-    } else if (frame.type==='assistant' && !frame.parent_tool_use_id && !frame.error) {
-      for (const part of frame.message?.content || []) {
-        if (part.type==='text' && part.text) {gotText=true;emit({type:'delta',text:part.text});}
-        if (part.type==='tool_use') emit({type:'status',text:String(part.name || 'Claude Code').slice(0,200)});
-      }
+    } else if (frame.type==='stream_event' || frame.type==='assistant') {
+      if (!sessionId || frame.parent_tool_use_id || frame.error || frame.session_id && frame.session_id!==sessionId) return;
+      if (frame.type==='stream_event') onStream(frame.event);
+      else onAssistant(frame.message);
     } else if (frame.type==='result') {
       if (frame.is_error || frame.subtype!=='success') return fail(frame.result || frame.errors?.[0] || frame.subtype);
       if (!sessionId || frame.session_id!==sessionId) return fail('Claude Code 的会话标识不一致。');
-      if (!gotText && typeof frame.result==='string' && frame.result) {gotText=true; emit({type:'delta',text:frame.result});}
+      if (!gotText) emitText(frame.result);
       if (!gotText) return fail('Claude Code 已结束，未返回助手文本。');
       const {input_tokens:input,output_tokens:output}=frame.usage || {};
       const usage=Number.isSafeInteger(input) && Number.isSafeInteger(output) && input>=0 && output>=0 ?

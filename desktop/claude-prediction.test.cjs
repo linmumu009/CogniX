@@ -28,6 +28,41 @@ function fixture(t,extra={},input={}) {
   return {turn,events,offers,send,child,env:spawn.mock.calls[0].arguments[2].env};
 }
 
+test('Claude streams visible text before the block finishes and suppresses only its own echoes',async t=>{
+  const {turn,child,send,offers,events}=fixture(t);
+  const stream=event=>({type:'stream_event',session_id:'thread',event});
+  const start=id=>stream({type:'message_start',message:{id}});
+  const delta=(index,text)=>stream({type:'content_block_delta',index,delta:{type:'text_delta',text}});
+  const full=(id,text)=>({type:'assistant',message:{id,content:[{type:'text',text}]}});
+  const parts=()=>events.filter(event=>event.type==='delta').map(event=>event.text);
+  send(start('a'),{...delta(0,'other'),session_id:'wrong'},{...delta(0,'child'),parent_tool_use_id:'tool'},
+    stream({type:'content_block_delta',index:0,delta:{type:'thinking_delta',thinking:'private'}}),
+    stream({type:'content_block_delta',index:0,delta:{type:'input_json_delta',partial_json:'{}'}}),
+    delta(1,'你'));
+  assert.deepEqual(parts(),['你']);
+  send(delta(1,'好'),full('a','你好'),stream({type:'content_block_stop',index:1}),
+    delta(2,'你好'),stream({type:'content_block_stop',index:2}),full('a','你好'),
+    {type:'assistant',message:{id:'a',content:[{type:'tool_use',name:'Read'}]}});
+  assert.deepEqual(parts(),['你','好','你好']);
+  assert.equal(events.at(-1).text,'Read');
+  send(start('b'),stream({type:'content_block_start',index:0,content_block:{type:'text',text:'Fin'}}),
+    delta(0,'ish'),full('b','Finished.'),success,suggestion);
+  assert.deepEqual(parts(),['你','好','你好','Fin','ish','ed.']);
+  assert.equal(await offers[0].offer.sample(),'Check the tests.');
+  child.emit('close');
+  await turn.closed;
+  assert.equal(events.at(-1).type,'done');
+});
+
+test('Claude still accepts complete messages without stream events',async t=>{
+  const {turn,child,send,events}=fixture(t,{claudePrediction:false});
+  send({type:'assistant',message:{content:[{type:'text',text:'Whole'}]}},success);
+  child.emit('close');
+  await turn.closed;
+  assert.deepEqual(events.map(e=>e.type),['session','delta','done']);
+  assert.equal(events[1].text,'Whole');
+});
+
 test('Claude suggestions require explicit opt-in, a consumer and a regular text turn',async t=>{
   for (const [paths,request] of [[{claudePrediction:undefined}],[{claudePrediction:false}],
     [{onPredictionReady:undefined}],[{ephemeral:true}],[{},{images:[{}]}],[{},{browserTool:true}],

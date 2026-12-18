@@ -416,7 +416,7 @@ fn managed_turn(id: &str) -> Result<(), String> {
         }
     } else if id == "deepseek" { return Err("请先配置 DeepSeek API 连接。".into()); }
     if id == "claude" {
-        cmd.args(["--print","--verbose","--input-format","stream-json","--output-format","stream-json",
+        cmd.args(["--print","--verbose","--input-format","stream-json","--output-format","stream-json","--include-partial-messages",
                   "--permission-prompts","host","--permission-prompt-tool","stdio","--setting-sources","user"]);
         if env::var("COGNIX_PROVIDER_CLAUDE_PREDICTIONS").as_deref() == Ok("1") {
             cmd.arg("--prompt-suggestions");

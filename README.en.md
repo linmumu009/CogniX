@@ -41,6 +41,8 @@ CogniX supports eight agents on Windows and macOS. Open **Desktop settings → A
 
 **Model settings (unreleased, main branch)** · Save an API provider before adding models. Edit a model to choose its allowed protocols. To use a different host or key, select **Duplicate provider** to reuse endpoints and model settings, then enter the key and save the copy.
 
+The chat model picker groups enabled models by provider, with separate groups for the original and each copy. Models the current agent cannot use stay visible in gray, with a reason. Search includes them too.
+
 You can download multiple agents at once. Claude Code falls back to Anthropic’s official npm package if the primary host is unavailable. Codex 0.178.0 offers four approval modes. DeepSeek Harness 0.3.0-rc.2 offers **Ask for approval**, **Read only**, **Workspace only** and **Full access**. Changing file access continues the chat with recent conversation text.
 
 Starting with 0.41.0, open **Desktop settings → Agent manager → Agent installation folder**, select **Change folder**, and choose an empty local folder. Confirm to move installed CLIs and their rollback versions. Future downloads and updates use this folder. Sign-ins, preferences, and chats stay in place. Use **Restore default** to move the agents back.

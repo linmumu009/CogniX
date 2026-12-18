@@ -40,6 +40,13 @@ function renderRouteIssue(chat, issue = chatRouteIssue(chat)) {
   };
 }
 
+// Keep the saved provider catalog visible independently of which routes
+// the current CLI can use. Account sessions still belong to their own CLI.
+function pickerProviders(harness) {
+  return connectionCatalog.providers.filter(row => !row.ownerId &&
+    (!row.kind || row.kind==='api' || canUseConnection(harness,row)));
+}
+
 function renderModelButton(chat) {
   const connection = chatConnection(chat.providerId);
   const incompatible = connection && (!canUseConnection(chat.harness,connection) ||
@@ -48,10 +55,10 @@ function renderModelButton(chat) {
   const issue = chatRouteIssue(chat,connection);
   const modelName = !incompatible && connectionModelLabel(connection,chat.model) || (chat.providerId || chat.harness==='deepseek'
     ? uiText('选择模型','Choose model') : uiText('默认模型','Default model'));
-  const connections = providerName && chat.model ? compatibleConnections(chat.harness) : [];
+  const connections = providerName && chat.model ? pickerProviders(chat.harness) : [];
   const modelLabel = modelName.trim().toLocaleLowerCase();
-  const duplicateModel = connections.some(row => row.id !== chat.providerId && enabledModels(row).some(model =>
-    (model.name || model.id).trim().toLocaleLowerCase() === modelLabel));
+  const duplicateModel = connections.some(row => row.id !== (connection?.ownerId || chat.providerId) && row.models?.some(model =>
+    model.enabled!==false && (model.name || model.id).trim().toLocaleLowerCase() === modelLabel));
   const providerLabel = connection?.name && connections.some(row => row.id !== chat.providerId && row.name === connection.name)
     ? chat.providerId : providerName;
   let effort='';
@@ -248,24 +255,55 @@ function editModel(startPage = 'overview',initialListState = {}) {
         const scroll = initialized ? list.scrollTop : initialScroll;
         const matching = search.value.trim().toLocaleLowerCase();
         const fragment = document.createDocumentFragment();
-        function group(name,id,revision,models,manual) {
-          const rows = models.filter(model => [name,id,model.id,model.name].some(
+        const protocols=apiProtocols(chat.harness);
+        const required=protocols.length===1 && shortProtocolNames[protocols[0]];
+        const reason=!protocols.length ? uiText('仅支持 CLI 模型','CLI models only') :
+          required ? uiText('需要 ','Requires ')+required : uiText('协议不兼容','Incompatible protocol');
+        function group(owner,routes,manual) {
+          const duplicateName=owner.id && owner.name && owners.some(other => other.id!==owner.id && other.name===owner.name);
+          const name=duplicateName ? owner.name+' · '+owner.id : owner.name || owner.id;
+          const rows = (owner.models || []).filter(model => model.enabled!==false && [name,owner.id,model.id,model.name].some(
             value => value?.toLocaleLowerCase().includes(matching)));
           const showManual = manual && [name,manual,'cli'].some(value => value.toLocaleLowerCase().includes(matching));
-          if (!rows.length && !showManual) return;
+          if (!rows.length && !showManual && (manual || matching)) return;
           const section = element('section','picker-group');
-          section.append(element('h3','picker-group-label',name));
-          for (const model of rows) {
+          const heading=element('h3','picker-group-label',name);
+          section.append(heading);
+          if (!rows.length && !showManual) heading.append(element('span','picker-unavailable',uiText('暂无启用的模型','No enabled models')));
+          else if (!routes.length) heading.append(element('span','picker-unavailable',reason));
+          function available(model,route) {
+            const {id,revision=''}=route;
             const active = (chat.providerId || '') === id && (!chat.providerRevision || chat.providerRevision === revision) && chat.model === model.id;
             const row = choice(model.name || model.id,active,() => chooseModel(id,revision,model.id));
             Object.assign(row.dataset,{provider:id,revision,model:model.id});
-            row.title = [name,model.id].filter(Boolean).join(' · ');
-            row.setAttribute('aria-label',[model.name || model.id,name].join(' · '));
+            const labels=[model.name || model.id,name];
+            row.title = [connectionLabel(route) || name,model.id].filter(Boolean).join(' · ');
+            if (owner.routes?.length) {
+              labels.push(shortProtocolNames[route.protocol]);
+              row.insertBefore(element('span','picker-protocol',labels.at(-1)),row.querySelector('.picker-check'));
+            }
             if (!active && id && chat.providerId===id && chat.model===model.id) {
               row.dataset.reconfirm='';
-              row.append(element('span','picker-option-hint',uiText('重新确认','Confirm again')));
-              row.setAttribute('aria-label',[model.name || model.id,name,uiText('重新确认','Confirm again')].join(' · '));
+              labels.push(uiText('重新确认','Confirm again'));
+              row.append(element('span','picker-option-hint',labels.at(-1)));
             }
+            row.setAttribute('aria-label',labels.join(' · '));
+            section.append(row);
+          }
+          for (const model of rows) {
+            const usable=routes.filter(route => manual || CognixModelCapabilities.modelAllowsProtocol(route,model));
+            if (usable.length) {
+              for (const route of usable) available(model,route);
+              continue;
+            }
+            const why=routes.length ? uiText('模型协议不兼容','Model protocol mismatch') : reason;
+            const row=element('button','picker-option');
+            row.disabled=true;
+            Object.assign(row.dataset,{provider:owner.id,model:model.id});
+            row.title=[name,model.id,why].join(' · ');
+            row.setAttribute('aria-label',[model.name || model.id,name,why].join(' · '));
+            row.append(element('span','picker-option-label',model.name || model.id));
+            if (routes.length) row.append(element('span','picker-unavailable',why));
             section.append(row);
           }
           if (showManual) {
@@ -275,31 +313,33 @@ function editModel(startPage = 'overview',initialListState = {}) {
           fragment.append(section);
         }
         const connections = compatibleConnections(chat.harness);
-        if ((!provider(chat.harness).managedOnly || ['claude','deepseek'].includes(chat.harness)) && !matching && !chatRouteIssue(chat) && !connections.some(row => enabledModels(row).length)) fragment.append(element('p','picker-empty',uiText(
+        const owners=pickerProviders(chat.harness);
+        if ((!provider(chat.harness).managedOnly || ['claude','deepseek'].includes(chat.harness)) && !matching && !chatRouteIssue(chat) && !owners.length) fragment.append(element('p','picker-empty',uiText(
           '当前智能体没有已配置的供应商模型。可在模型设置中添加。','No provider models are configured for this harness. Add one in Model settings.')));
-        for (const row of connections) {
-          const duplicateName = row.name && connections.some(other => other.id !== row.id && other.name === row.name);
-          group(duplicateName ? connectionLabel(row)+' · '+row.id : connectionLabel(row),row.id,row.revision || '',enabledModels(row));
+        for (const owner of owners) {
+          const routes=connections.filter(row => (row.ownerId || row.id)===owner.id);
+          group(owner,routes);
         }
         const cliModels = new Set(native?.visibleModels || []);
         if (!chat.providerId && chat.model && !Object.hasOwn(native?.models || {},chat.model)) cliModels.add(chat.model);
         const defaultLabel = uiText('沿用 CLI 默认模型','Use CLI default model');
-        if (chat.harness!=='deepseek') group(provider(chat.harness).name+' · CLI','','',[
-          {id:'',name:native?.model ? defaultLabel+' · '+native.model : defaultLabel},
-          ...Array.from(cliModels,id => ({id})),
-        ],uiText('手动输入 CLI 模型 ID…','Enter CLI model ID…'));
+        if (chat.harness!=='deepseek') {
+          const cli={id:'',name:provider(chat.harness).name+' · CLI',models:[
+            {id:'',name:native?.model ? defaultLabel+' · '+native.model : defaultLabel},
+            ...Array.from(cliModels,id => ({id})),
+          ]};
+          group(cli,[cli],uiText('手动输入 CLI 模型 ID…','Enter CLI model ID…'));
+        }
         if (!fragment.childElementCount) fragment.append(element('p','picker-empty',uiText('没有匹配的模型','No matching models')));
         list.replaceChildren(fragment);
         if ($('modal').open) {
-          const anchor=scroll===undefined && !matching && list.querySelector('[data-reconfirm],[aria-pressed=true]');
-          const alignment=anchor ? anchor.getBoundingClientRect().top - list.getBoundingClientRect().top - 26 : 0;
-          list.scrollTop=anchor ? list.scrollTop+alignment : scroll || 0;
+          list.scrollTop=scroll || 0;
           initialized=true;
         }
         if (focused) {
           const same = focused.model===undefined ? list.querySelector('.picker-manual-model') :
             Array.from(list.querySelectorAll('.picker-option')).find(row => ['provider','revision','model'].every(key => row.dataset[key] === focused[key]));
-          (same || search).focus({preventScroll:true});
+          (same && !same.disabled ? same : search).focus({preventScroll:true});
         }
       };
     }
@@ -428,7 +468,7 @@ function editModel(startPage = 'overview',initialListState = {}) {
         event.preventDefault();event.target.click();return;
       }
       const rows = Array.from(panel.querySelectorAll('.picker-row:not([hidden]):enabled,.picker-option:not([hidden]):enabled,.picker-provider-settings:not([hidden]):enabled'));
-      if (key === 'Enter' && search) {event.preventDefault();panel.querySelector('.picker-options .picker-option')?.click();return;}
+      if (key === 'Enter' && search) {event.preventDefault();panel.querySelector('.picker-options .picker-option:enabled')?.click();return;}
       if (!['ArrowDown','ArrowUp','Home','End'].includes(key) || (search && ['Home','End'].includes(key)) || !rows.length) return;
       event.preventDefault();
       const index = rows.indexOf(event.target);

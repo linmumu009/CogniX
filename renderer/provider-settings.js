@@ -42,6 +42,8 @@ function connectionLabel(row) {
   return (row.name || row.id)+' · '+(protocol?.name || row.protocol);
 }
 
+const shortProtocolNames = {'openai-chat':'Chat','openai-responses':'Responses','anthropic-messages':'Messages',gemini:'Gemini'};
+
 function enabledModels(row) {
   return row?.authState === 'signed-out' ? [] : (row?.models || []).filter(model =>
     model.enabled !== false && CognixModelCapabilities.modelAllowsProtocol(row,model));
@@ -1141,11 +1143,10 @@ function providerEditor(container, row, onSave, savedMessage, contextHarness, {c
   }
   function updateProtocolLabels() {
     const routes = routeDrafts();
-    const labels = {'openai-chat':'Chat','openai-responses':'Responses','anthropic-messages':'Messages',gemini:'Gemini'};
     for (const label of included.querySelectorAll('.connection-model-routes')) {
       const model = entries.get(label.dataset.modelId);
       const types = routes.filter(route => CognixModelCapabilities.modelAllowsProtocol(route,model)).map(route => route.protocol);
-      label.textContent = types.length ? types.map(type => labels[type]).join(' · ') :
+      label.textContent = types.length ? types.map(type => shortProtocolNames[type]).join(' · ') :
         uiText('没有匹配的协议，请编辑模型','No matching protocol. Edit model settings.');
       label.classList.toggle('unmatched',!types.length);
       label.hidden = types.length === 1 && routes.length === 1 && !model.protocols;

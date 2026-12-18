@@ -197,7 +197,7 @@ async function verify() {
       await expect(modelPage.getByRole('button',{name:fixture.model+' · 首次配置网关',exact:true})).toBeVisible();
       const sameId=modelPage.getByRole('button',{name:fixture.model+' · 第二供应商',exact:true});
       await expect(sameId).toBeVisible();
-      await expect(modelPage.locator('[data-provider=qwen-chat]')).toHaveCount(0);
+      await expect(modelPage.locator('[data-provider=qwen-chat]')).toBeDisabled();
       await shot('02-same-model-other-provider');
       await sameId.press('Enter');
       await expect(modal).toContainText('原对话的智能体与模型会保留');
@@ -265,7 +265,7 @@ async function verify() {
       await expect(repair.getByRole('searchbox')).toHaveAccessibleDescription(/不兼容/);
       assert.doesNotMatch(await restoredTrigger.getAttribute('title') || '',/不兼容/);
       await shot('03-incompatible-picker-narrow',420,760);
-      await expect(repair.locator('[data-provider=qwen-chat]')).toHaveCount(0);
+      await expect(repair.locator('[data-provider=qwen-chat]')).toBeDisabled();
       await repair.locator('[data-provider="'+other.id+'"]').press('Enter');
       await expect(issue).toBeHidden();
       await expect(win.locator('#prompt')).toHaveValue('PRESERVE THIS DRAFT');

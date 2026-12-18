@@ -183,6 +183,53 @@ async function verify() {
     await save.click();
     await expect(button('测试模型')).toBeEnabled();
     await capture('provider-overview');
+    // Restore the Messages-only model after testing automatic selection.
+    await select(copy.id);
+    await button('编辑模型 manual-model').click();
+    await automatic.uncheck();
+    await dialog.getByLabel('OpenAI Responses').uncheck();
+    await dialog.getByLabel('Anthropic Messages').check();
+    await button('保存模型').click();
+    await expect(dialog).toHaveCount(0);
+    await win.locator('#closeModal').click();
+    const messages=(await list()).find(row=>row.ownerId===copy.id && row.protocol==='anthropic-messages');
+    async function picker(harness,route) {
+      await win.evaluate(async ({harness,route,model})=>{
+        closeModal();
+        await refreshProviderConnections();
+        newChat();
+        Object.assign(selected(),{harness,providerId:route.id,providerRevision:chatConnection(route.id).revision,model});
+        render();
+        editModel('models');
+      },{harness,route,model:gateway.model});
+      return win.locator('#modal[open] .chat-model-picker[data-page=models]');
+    }
+    const claude=await picker('claude',messages);
+    const original=chatModelOption(claude,source.id,gateway.model);
+    await expect(original).toBeDisabled();
+    await expect(original).toHaveAccessibleName(/需要 Messages/);
+    await expect(chatModelOption(claude,messages.id,gateway.model)).toHaveAttribute('aria-pressed','true');
+    await expect(chatModelOption(claude,'fixture-b',gateway.model)).toBeDisabled();
+    await expect(chatModelOption(claude,copy.id,gateway.model)).toHaveCount(0);
+    await capture('claude-copy-picker');
+    const search=claude.getByRole('searchbox');
+    await search.fill(source.id);
+    await expect(original).toBeDisabled();
+    await search.press('ArrowDown');
+    await expect(chatModelOption(claude,messages.id,gateway.model)).toBeFocused();
+    await search.press('Enter');
+    await expect(claude).toHaveCount(0);
+    assert.equal(await win.evaluate(()=>selected().providerId),messages.id);
+    const codex=await picker('codex',source);
+    await expect(chatModelOption(codex,source.id,gateway.model)).toBeEnabled();
+    await expect(chatModelOption(codex,copy.id,gateway.model)).toBeEnabled();
+    await expect(chatModelOption(codex,copy.id,'manual-model')).toBeDisabled();
+    const deepseek=await picker('deepseek',source);
+    await expect(chatModelOption(deepseek,copy.id,'manual-model')).toHaveCount(0);
+    await expect(chatModelOption(deepseek,messages.id,'manual-model')).toBeEnabled();
+    await expect(chatModelOption(deepseek,copy.id,gateway.model)).toBeEnabled();
+    await expect(chatModelOption(deepseek,messages.id,gateway.model)).toBeEnabled();
+    await capture('multiple-routes-picker');
   }
   async function send(message,reply) {
     await win.locator('#prompt').fill(message);

@@ -4,13 +4,13 @@
 
 CogniX 是一个支持 Windows 和 macOS 的桌面对话工作台。每个对话都能选择自己的 CLI 智能体、模型和工作目录，在同一个应用里处理代码、文档和研究任务。
 
-**[下载 Windows x64 安装版 0.44.0](https://github.com/linmumu009/CogniX/releases/download/v0.44.0/CogniX-0.44.0-win-x64-setup.exe)** · [Windows 便携 ZIP 0.44.0](https://github.com/linmumu009/CogniX/releases/download/v0.44.0/CogniX-0.44.0-win-x64.zip) · [0.44.0 发行说明](https://github.com/linmumu009/CogniX/releases/tag/v0.44.0)
+**[下载 Windows x64 安装版 0.45.0](https://github.com/linmumu009/CogniX/releases/download/v0.45.0/CogniX-0.45.0-win-x64-setup.exe)** · [Windows 便携 ZIP 0.45.0](https://github.com/linmumu009/CogniX/releases/download/v0.45.0/CogniX-0.45.0-win-x64.zip) · [0.45.0 发行说明](https://github.com/linmumu009/CogniX/releases/tag/v0.45.0)
 
-**macOS 预览版** · [Apple 芯片 DMG 0.44.0](https://github.com/linmumu009/CogniX/releases/download/v0.44.0/CogniX-0.44.0-macos-arm64.dmg) · [Intel 芯片 DMG 0.44.0](https://github.com/linmumu009/CogniX/releases/download/v0.44.0/CogniX-0.44.0-macos-x64.dmg)
+**macOS 预览版** · [Apple 芯片 DMG 0.45.0](https://github.com/linmumu009/CogniX/releases/download/v0.45.0/CogniX-0.45.0-macos-arm64.dmg) · [Intel 芯片 DMG 0.45.0](https://github.com/linmumu009/CogniX/releases/download/v0.45.0/CogniX-0.45.0-macos-x64.dmg)
 
-**0.44.0 新功能**　四个智能体可在输入框建议下一句话。Codex 新增原生分支和上下文压缩，Claude Code 可选启用更多内置工具，Qwen Code 1.0 Preview 支持视觉模型图片输入。[查看八个智能体的版本对照和使用方法](docs/native-capabilities.md)
+**0.45.0 新功能**　可复制供应商，为每个模型指定可用协议。模型菜单按供应商分组，不兼容的模型置灰并说明原因。Claude Code 收到流式回复时逐段显示正文。
 
-**源码进展（未打包）**　新分支在原回复下方用一条分隔线标明「继承自 · 来源对话名称」。五种智能体支持从指定回复分支、编辑回退和手动压缩。Codex、Claude Code 和 Step Code 的已验证版本还可在同一 API 连接内换模型续聊。「桌面设置 → 数据控制」可预览导入受管会话文字，清理和恢复未引用的记录。[查看八个智能体的版本和限制](docs/session-lifecycle.md)
+**会话与分支**　新分支在原回复下方用一条分隔线标明「继承自 · 来源对话名称」。五种智能体支持从指定回复分支、编辑回退和手动压缩。Codex、Claude Code 和 Step Code 的已验证版本还可在同一 API 连接内换模型续聊。「桌面设置 → 数据控制」可预览导入受管会话文字，清理和恢复未引用的记录。[查看八个智能体的版本和限制](docs/session-lifecycle.md)
 
 在「桌面设置 → 快捷键与系统入口」可分别打开 Codex、Claude Code、ZCode 和 Qwen Code 的「下一步建议」。普通文字对话结束后，按 Tab 将灰色建议填入草稿，按 Esc 忽略。四个开关默认关闭，开启后即使未采纳也可能额外计费。Qwen Code 需要兼容的 0.x 版本和交互批准模式，1.0 Preview 暂不支持。[支持的版本与限制](docs/native-capabilities.md#下一步建议)
 
@@ -41,7 +41,7 @@ Windows 和 macOS 均支持 8 个智能体。打开「桌面设置 → 智能体
 
 **同一供应商使用多个协议**。在「桌面设置 → 模型设置」打开已有供应商，点「＋ 添加协议」。Qwen Code 对话可以用 OpenAI Responses，Claude Code 对话可以用 Anthropic Messages。两者共用模型目录，切换对话时各自保留协议。详见[多协议配置、Claude Code 模型分配与 1M 上下文、网络检测和模型测试](docs/user-guide.md#同一供应商使用多个协议)。
 
-**模型设置（主分支，尚未发布）**　可先保存 API 供应商，再添加模型。点击模型旁的铅笔可限定可用协议。需要用不同域名或密钥时，点击「复制供应商」沿用地址和模型配置，重新填写密钥后保存副本。
+**模型设置**　可先保存 API 供应商，再添加模型。点击模型旁的铅笔可限定可用协议。需要用不同域名或密钥时，点击「复制供应商」沿用地址和模型配置，重新填写密钥后保存副本。
 
 聊天输入框的模型菜单按供应商分组显示已启用的模型。原供应商和副本各占一组。当前智能体无法使用的模型会置灰并提示原因，仍可搜索。
 

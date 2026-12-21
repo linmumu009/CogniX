@@ -143,6 +143,10 @@ class ClientUpdates {
   async command(action,selected) {
     await this.initial;
     if (this.closed || this.state.phase==='unsupported' || action==='status') return this.snapshot();
+    // A silent refresh leaves the current offer visible. Do not drop a
+    // click during the fetch or apply it to a different release afterwards.
+    if (this.checking && action!=='check' && action!=='cancel') await this.checking;
+    if (this.closed) return this.snapshot();
     if (action==='enable-auto' || action==='disable-auto') {
       this.autoDownload = action==='enable-auto';
       if (this.autoDownload) this.paused='';

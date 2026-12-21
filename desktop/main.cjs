@@ -32,6 +32,8 @@ const {authorizeQwenSubscription} = require('./qwen-subscription.cjs');
 const {qwenSubscriptionPaths,qwenSubscriptionDirectory} = require('./qwen-subscription-profile.cjs');
 const {WorkspaceWindows} = require('./workspace-windows.cjs');
 const {ClientMaintenance} = require('./maintenance.cjs');
+const {ClientUpdates} = require('./client-updates.cjs');
+const {failure} = require('./client-release.cjs');
 const {SharedConversations} = require('./shared-conversations.cjs');
 const {isCoreCommand,dispatchCore,coreEvent} = require('../build/shared/desktop-ipc.js');
 const {StepInputs} = require('./step-inputs.cjs');
@@ -67,6 +69,7 @@ const csp = "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inl
 protocol.registerSchemesAsPrivileged([{scheme:'app', privileges:{standard:true, secure:true, supportFetchAPI:true}}]);
 
 let windows, system, shared, maintenance, harnessStorage;
+let clientUpdates, pendingUpgrade;
 let state;
 let folders;
 let library;
@@ -226,6 +229,43 @@ function applyNativeBrand(settings) {
     brandPreset:settings.brandPreset,brandDark:isDarkTheme(settings,electron.nativeTheme),
     fontPreset:settings.fontPreset,fontFamily:settings.fontFamily,zoom:fontZoom(settings.fontSize)});
 }
+function updateBlocked() {
+  return windows.exiting || privacy.busy || privacy.needsRecovery || maintenanceState().activeId;
+}
+
+function updateWouldInterrupt() {
+  // Include windows with unconsumed follow-ups as well as live CLI processes,
+  // terminal sessions, remote work, scheduled runs, temporary chats and media.
+  return Boolean(privacy.active() || modelTest ||
+    shared.current?.chats?.some(chat=>chat.messages?.some(m=>m.queuedFollowup || m.queuedSteer)));
+}
+
+async function restartForUpdate(prepared,v) {
+  if (updateBlocked()) throw failure('busy');
+  const interrupting=updateWouldInterrupt();
+  if (interrupting) {
+    const answer=await dialog.showMessageBox({type:'warning',
+      title:shellText('重启以更新 CogniX','Restart to update CogniX'),
+      message:shellText('仍有任务正在运行或消息正在排队。','There are running tasks or queued messages.'),
+      detail:shellText('现在重启会中断任务和终端，排队消息可能无法执行。也可以稍后再安装 '+v+'。',
+        'Restarting interrupts tasks and terminals. Queued messages might not run. You can install '+v+' later.'),
+      buttons:[shellText('稍后','Later'),shellText('中断并重启','Interrupt and restart')],defaultId:0,cancelId:0});
+    if (answer.response!==1) return false;
+  }
+  if (updateBlocked()) throw failure('busy');
+  return new Promise((resolve,reject)=>{
+    pendingUpgrade={prepared,interrupting,resolve,reject};
+    app.quit();
+  });
+}
+
+function settleUpgrade(error) {
+  const request=pendingUpgrade;
+  pendingUpgrade=null;
+  if (error) request?.reject(error);
+  else request?.resolve(true);
+}
+
 function scheduleAllowed() {
   return started && !windows.exiting && privacy.prefs.historyEnabled && !privacy.busy && !privacy.needsRecovery;
 }
@@ -287,6 +327,9 @@ function installHandlers() {
           frame.routingId !== event.sender.mainFrame.routingId || frame.url !== homeURL) {
         throw new Error('无效的桌面请求来源。');
       }
+      if (pendingUpgrade && (mutations.has(channel) && channel!=='state:commit' ||
+          /^(harness:(install|official-update|login)|run:start|media:run|providers:test|privacy:(restore|clear|update)|vault:protect)$/.test(channel)))
+        throw new Error('CogniX 正在准备重启。');
       if (entry.replacingDocument) throw new Error('窗口正在更新，请稍后重试。');
       if (privacy.needsRecovery && vault.hasPending() &&
           !['privacy:export','privacy:clear','privacy:restore','vault:lock','vault:unprotect','desktop:info','desktop:ready','privacy:info','state:load'].includes(channel))
@@ -583,10 +626,12 @@ function installHandlers() {
   withWindow('desktop:ready', entry => {
     applyWindowPreferences(entry,system.settings());
     windows.ready(entry);
+    void clientUpdates.windowReady().catch(()=>{});
     pollSchedules();
   });
   handle('maintenance:info',() => maintenance.info());
   handle('maintenance:check',() => maintenance.check());
+  handle('maintenance:update',(action,version)=>clientUpdates.command(action,version));
   handle('maintenance:report',() => maintenance.report());
   withWindow('desktop:action', (entry,action) => desktopAction(action,entry));
   handle('desktop:update', async patch => {
@@ -1199,6 +1244,12 @@ if (!app.requestSingleInstanceLock({launchArgs})) {
     maintenance = new ClientMaintenance({version:app.getVersion(),packaged:app.isPackaged,
       bridgePresent:() => Boolean(bridge().executable),harnesses:() => listHarnesses(bridge()),
       providers:() => providers.list(),accounts:() => chatgpt.list()});
+    clientUpdates = new ClientUpdates({currentVersion:app.getVersion(),packaged:app.isPackaged,userData:data,
+      english:()=>system?.english(),restart:restartForUpdate,notify:snapshot=>{
+        for (const entry of windows?.all() || []) {
+          if (entry.ready && !entry.win.isDestroyed()) entry.win.webContents.send('maintenance:update-state',snapshot);
+        }
+      }});
     library = new LibraryStore(path.join(data, 'library'));
     reviews = new WorkspaceReviews(library);
     terminals = new WorkspaceTerminals(data,bridge().executable);
@@ -1393,7 +1444,8 @@ if (!app.requestSingleInstanceLock({launchArgs})) {
     started = true;
     scheduleTimer = setInterval(pollSchedules,5000);
     scheduleTimer.unref();
-    electron.powerMonitor.on('resume',() => pollSchedules());
+    electron.powerMonitor.on('resume',() => {pollSchedules();clientUpdates.wake();});
+    app.on('browser-window-focus',()=>clientUpdates.wake());
     let lockCycle;
     const closePrivateViewers = () => {
       for (const entry of windows.all()) if (entry.ready && !entry.win.isDestroyed())
@@ -1423,6 +1475,12 @@ if (!app.requestSingleInstanceLock({launchArgs})) {
     if (ending) return;
     ending = true; windows.exiting = true;
     (async () => {
+      if (pendingUpgrade) {
+        const flushed=await Promise.all(windows.all().map(entry=>windows.flush(entry,'update')));
+        await Promise.allSettled([polling,shared.pending,...privacy.mutations]);
+        if (flushed.includes(false) || privacy.busy || privacy.needsRecovery || maintenanceState().activeId ||
+            !pendingUpgrade.interrupting && updateWouldInterrupt()) throw failure('busy');
+      }
       await waitForRelocation();
       chatgpt.cancel();
       await qwenAccount.cancel();
@@ -1433,6 +1491,7 @@ if (!app.requestSingleInstanceLock({launchArgs})) {
       await privacy.updating;
       const saved = await Promise.all(windows.all().map(entry => windows.flush(entry)));
       if (saved.includes(false)) {
+        if (pendingUpgrade) throw failure('busy');
         const choice = await dialog.showMessageBox({type:'warning',title:shellText('草稿尚未保存','Unsaved drafts'),
           message:shellText('部分窗口尚未确认保存。返回应用重试，或退出并放弃未保存的修改。',
             'Some windows have unsaved edits. Return to CogniX to retry, or quit and discard those edits.'),
@@ -1440,17 +1499,21 @@ if (!app.requestSingleInstanceLock({launchArgs})) {
         if (!choice.response) { windows.exiting = ending = false; windows.show('main'); return; }
       }
       await Promise.allSettled([polling,schedules.pending,shared.pending,state.pending,folders.pending,windows.file.pending,providers.pending,chatgpt.pending,system.pending]);
+      if (pendingUpgrade) await pendingUpgrade.prepared.launch();
       clearInterval(scheduleTimer);
       await terminals.close();
       await browser.dispose();
       await remoteClient.pending;
       collaborationClient.interrupt();
       await Promise.all([remoteHost.close(),collaborationHost.close(),collaborationClient.pending,webhookHost.close()]);
+      await clientUpdates.close();
       system.dispose();
       library.close();
+      settleUpgrade();
       allowQuit = true; app.quit();
     })().catch(error => {
       ending = windows.exiting = false;
+      if (pendingUpgrade) {settleUpgrade(error);windows.show('main');return;}
       windows.show('main'); dialog.showErrorBox(shellText('退出时无法保存','Could not save before quitting'),error.message);
     });
   });

@@ -215,18 +215,11 @@ window.CognixMaintenance = (() => {
     const root = element('div','maintenance settings-maintenance');body.append(root);
     const about = section(root,t('客户端与更新','Client and updates'),'h4');
     const identity = desc('');identity.id='clientVersion';about.append(identity);
-    about.append(desc(/^mac/i.test(navigator.platform) ?
-      t('升级前先退出 CogniX，再从发布页下载与芯片匹配的 DMG。将新版拖入 Applications 后，会继续使用当前 macOS 用户的原档案。',
-        'Quit CogniX before downloading the DMG for this Mac. Drag the new app into Applications to keep using the same profile.') :
-      t('升级前先退出 CogniX，再运行发布页的 Windows 安装包。便携版可将新版 ZIP 解压到新目录后启动。同一 Windows 用户会沿用原有设置、聊天、资料库和单独安装的 CLI。若曾指定用户数据目录，启动新版时请沿用该目录。','Quit CogniX before running the new Windows installer. For the portable build, extract the new ZIP into a new folder and launch CogniX.exe. The same Windows user keeps their preferences, chats, library and separately installed CLIs. If you chose a custom user data folder, use it when starting the new version.')));
     let desktop,checked,previewed;
     const drawIdentity = info => {
       identity.textContent=['CogniX '+info.version,'Electron '+info.electron,info.platform+' '+info.arch,
         info.packaged ? t('桌面发行版','Desktop release') : t('开发版','Development')].join(' · ');
     };
-    client().info().then(info => {
-      desktop=info;drawIdentity(info);
-    }).catch(()=>{identity.textContent=t('无法读取当前版本。','Could not read the client version.');});
     const update = outcomes(about);
     update.classList.add('settings-feedback');
     const drawCheck = result => {
@@ -236,14 +229,23 @@ window.CognixMaintenance = (() => {
         element('span','',t('main 源码','Source on main')+' · '+updateLabel(result.source,'source')));
     };
     const check = action(t('检查更新','Check for updates'),async () => {
+      if (desktop.packaged) return window.CognixClientUpdate.check(check);
+      // Only source builds use the two-channel diagnostic.
       check.disabled=true;checked=null;update.dataset.state='busy';update.textContent=t('正在检查 GitHub。','Checking GitHub.');
       try {
         checked=await client().check();drawCheck(checked);
       } catch {update.dataset.state='error';update.textContent=t('检查更新失败，请重试。','Update check failed. Try again.');}
       finally {check.disabled=false;}
     },'checkClientUpdate');
+    check.disabled=true;
     about.append(check,action(t('查看发布页','View releases'),()=>external(project+'/releases')),
       action(t('打开使用文档','Open user guide'),()=>external(project+'/blob/main/README.md')));
+    client().info().then(info => {
+      if (!root.isConnected) return;
+      desktop=info;drawIdentity(info);
+      if (info.packaged) window.CognixClientUpdate.mount(about,check,update);
+      else check.disabled=false;
+    }).catch(()=>{identity.textContent=t('无法读取当前版本。','Could not read the client version.');});
     const help = section(root,t('帮助与反馈','Help and feedback'),'h4');
     help.append(action(t('入门指南','Getting started'),() => welcome(() => open('maintenanceGuide')),'maintenanceGuide'),
       action(t('在 GitHub 填写反馈','Write feedback on GitHub'),()=>external(project+'/issues/new')),

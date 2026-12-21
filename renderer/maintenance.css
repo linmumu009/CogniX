@@ -35,3 +35,31 @@
 @keyframes harness-download-spin {to {transform:rotate(1turn)}}
 .harness-maintenance-feedback:empty {display:none}
 .harness-maintenance-feedback[data-phase=failed] {color:var(--danger-fg)}
+
+/* Client updates stay separate from per-agent downloads. */
+#sidebar #clientUpdateButton[hidden] {display:none}
+#sidebar #clientUpdateButton {font-variant-numeric:tabular-nums;color:var(--work-brand-ink)}
+#sidebar #clientUpdateButton[data-phase=error],#clientUpdateDialog[data-phase=error] #clientUpdateHint {color:var(--danger-fg)}
+#toggleSidebar[data-client-update][aria-expanded=false] {position:relative}
+#toggleSidebar[data-client-update][aria-expanded=false]::after {
+  content:'';position:absolute;inset-block-start:2px;inset-inline-end:2px;
+  width:6px;height:6px;border-radius:50%;background:var(--work-brand-ink);
+}
+#clientUpdateDialog {width:min(28rem,calc(100% - 24px));overflow-wrap:anywhere}
+#clientUpdateDialog > .modal-head {gap:10px;padding:14px 16px 0;border:0}
+#clientUpdateDialog .icon-btn {flex:none}
+.client-update-body {padding:0 16px 16px;display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
+.client-update-body p {margin:0;font-size:var(--type-caption);color:var(--muted);line-height:1.5}
+#clientUpdateHint:empty {display:none}
+#clientUpdateNotes {
+  white-space:pre-wrap;line-height:1.65;font-size:var(--type-control);user-select:text;
+  max-height:min(15rem,35dvh);overflow:auto;scrollbar-width:thin;overscroll-behavior:contain;
+  padding:10px 12px;border-radius:var(--control-radius);background:var(--work-quiet);
+}
+#clientUpdateTransfer:not([hidden]) {display:flex;align-items:center;flex-wrap:wrap;gap:10px}
+#clientUpdateProgress {flex:1 1 130px;min-width:0;height:10px;accent-color:var(--teal)}
+#clientUpdateBytes {font-size:var(--type-caption);font-variant-numeric:tabular-nums;color:var(--muted)}
+#clientUpdateActions {margin:0;flex-wrap:wrap;align-items:center}
+#clientUpdateActions .dialog-btn {font-size:var(--type-control)}
+#clientUpdateActions [data-action=skip] {margin-inline-end:auto;background:transparent;color:var(--muted)}
+#clientUpdateActions [data-action=skip]:enabled:hover {background:var(--work-hover);color:var(--ink)}

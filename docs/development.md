@@ -68,6 +68,12 @@ Codex 上报子智能体身份和状态时，对话中的「子智能体」摘�
 
 08 的 Windows 验收使用 `node scripts/verify-browser.cjs` 检查浏览器，使用 `node scripts/verify-research.cjs` 检查随包 Codex、两个本地网页、撤权和单聊迁移。`node scripts/verify-research-live-mcp.cjs` 让 Codex 向公网 OpenAI Docs MCP 发起查询、读取文档，再从报告打开原文。该脚本用本地模型测试端点选择工具和生成回答模板。以上均支持 `COGNIX_REVIEW_EXE`。`node scripts/verify-research-live.cjs --page-only` 会打开 RFC Editor 公共页面，`--live` 需要本机已登录、可用且支持联网检索的 Codex 模型连接。
 
+### 验证客户端更新
+
+- 开发版保留源码与发行版的对照。用本机 Electron 打开 `scripts/verify-client-updates.cjs --demo` 可以预览发行版更新界面。演示使用临时档案和模拟下载，退出后清空，请勿用于实际工作。
+- 运行 `node scripts/verify-client-updates.cjs` 可自动检查更新弹窗、下载、跳过与重试、任务中断确认和交接失败。需要 Playwright，必要时用 `COGNIX_PLAYWRIGHT_ROOT` 指定其安装根目录，`COGNIX_TEST_ELECTRON` 指定开发用 Electron 可执行文件。
+- GitHub Actions 的 [Client update checks](https://github.com/linmumu009/CogniX/actions/workflows/update-checks.yml) 仅手动运行。四台独立测试机使用已发布的 0.44.0 和 0.45.0 测试安装与回退，不生成安装包。两版均未实现启动确认，因此用测试回调模拟成功和提前退出。发布前还要用两个包含更新功能的发行版核对真实退出、重启与启动确认。
+
 ## 打包 Windows 版
 
 ```powershell

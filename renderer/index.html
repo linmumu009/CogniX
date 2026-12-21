@@ -86,6 +86,7 @@
   <script defer src="./qwen-subscription.js"></script>
   <script defer src="./conversation-sync.js"></script>
   <script defer src="./maintenance.js"></script>
+  <script defer src="./client-update.js"></script>
   <script defer src="./first-connection.js"></script>
   <script defer src="./account-usage.js"></script>
   <script defer src="./harness-updates.js"></script>
@@ -177,6 +178,7 @@
         <button class="nav-action" id="openBrowser"><i data-icon="globe"></i><span>网页浏览器</span></button>
       </div>
       <div class="sidebar-footer">
+        <button type="button" class="nav-action" id="clientUpdateButton" aria-haspopup="dialog" aria-controls="clientUpdateDialog" hidden><i id="clientUpdateIcon" aria-hidden="true"></i><span id="clientUpdateLabel"></span></button>
         <button type="button" class="nav-action" id="toggleSidebarTools" aria-controls="extraSidebarTools" aria-expanded="false"><i data-icon="more" aria-hidden="true"></i><span id="sidebarToolsLabel">更多</span><i class="sidebar-tools-chevron" data-icon="chevron-down" aria-hidden="true"></i></button>
         <div id="extraSidebarTools" role="group" aria-labelledby="sidebarToolsLabel" hidden>
           <button class="nav-action" id="openTasks" aria-haspopup="dialog"><i data-icon="list"></i><span>任务运行</span><small id="taskCount" hidden></small></button>
@@ -318,6 +320,22 @@
     <div id="mentions" role="listbox" aria-labelledby="mentionHeading" hidden></div>
   </div>
   <dialog id="modal" aria-labelledby="modalTitle"><div class="modal-head"><h2 id="modalTitle"></h2><button class="icon-btn" id="closeModal" aria-label="关闭"><i data-icon="x"></i></button></div><div id="modalBody"></div></dialog>
+  <dialog id="clientUpdateDialog" aria-labelledby="clientUpdateTitle" aria-describedby="clientUpdateMeta" closedby="any">
+    <div class="modal-head">
+      <h2 id="clientUpdateTitle" aria-live="polite"></h2>
+      <button type="button" class="icon-btn" id="clientUpdateClose" aria-label="关闭"><i data-icon="x"></i></button>
+    </div>
+    <div class="client-update-body">
+      <p id="clientUpdateMeta"></p>
+      <div id="clientUpdateNotes" tabindex="0" hidden></div>
+      <div id="clientUpdateTransfer" hidden>
+        <progress id="clientUpdateProgress" aria-labelledby="clientUpdateTitle"></progress>
+        <span id="clientUpdateBytes"></span>
+      </div>
+      <p id="clientUpdateHint"></p>
+      <div id="clientUpdateActions" class="dialog-actions"></div>
+    </div>
+  </dialog>
   <dialog id="vaultDialog" aria-labelledby="vaultTitle">
     <div class="modal-head"><h2 id="vaultTitle"></h2><button type="button" class="icon-btn" id="vaultClose" aria-label="关闭"><i data-icon="x"></i></button></div>
     <div id="vaultBody"></div>

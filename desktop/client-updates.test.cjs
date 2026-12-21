@@ -255,3 +255,22 @@ test('a failed upgrade stays paused even across a second launch with auto-downlo
   assert.equal((await f.client.check(false)).phase,'available');
   assert.equal(f.downloads,0);
 });
+
+test('an action during a background poll waits for the result and cannot target a replacement',async t=>{
+  const f=await fixture(t);
+  await f.command('check');
+  for (const next of [v,'0.47.0']) {
+    const slow=Promise.withResolvers();
+    f.check=()=>slow.promise;
+    const checking=f.client.check(false);
+    const command=f.command(next===v?'download':'install');
+    await new Promise(resolve=>setImmediate(resolve));
+    slow.resolve(Response.json(manifest(next)));
+    await checking;
+    await command;
+    await f.client.pendingDownload;
+    assert.equal(f.downloads,1);
+    assert.equal(f.installs,0);
+  }
+  assert.equal((await f.command('status')).version,'0.47.0');
+});

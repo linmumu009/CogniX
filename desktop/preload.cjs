@@ -173,6 +173,12 @@ const desktopApi = {
   maintenance: {
     info: () => ipcRenderer.invoke('maintenance:info'),
     check: () => ipcRenderer.invoke('maintenance:check'),
+    update: (action,version) => ipcRenderer.invoke('maintenance:update',action,version),
+    onUpdate(listener) {
+      const callback = (_event,snapshot) => listener(snapshot);
+      ipcRenderer.on('maintenance:update-state',callback);
+      return () => ipcRenderer.off('maintenance:update-state',callback);
+    },
     report: () => ipcRenderer.invoke('maintenance:report'),
   },
   workingDirectory: context => ipcRenderer.invoke('folder:current',context),

@@ -1866,6 +1866,7 @@ function wire() {
     if (shown && isNarrow.matches) $('newChat').focus();
   };
   $('sidebarShade').onclick=dismissSidebar;
+  window.CognixClientUpdate.start();
   const sidebarToolsToggle = $('toggleSidebarTools');
   const extraSidebarTools = $('extraSidebarTools');
   function toggleSidebarTools() {

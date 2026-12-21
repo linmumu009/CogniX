@@ -306,7 +306,7 @@ async function verify() {
     await expect(page.locator('html')).toHaveAttribute('data-high-contrast','false');
     await category('字体和语言');
     await page.locator('#pref-fontSize').selectOption('13.5');
-    await viewport(750,590,1.3);
+    await viewport(750,590,13.5/10.5);
     await matchingPages('narrow-dark');
     await category('数据控制');
     await dialogFits();
@@ -320,10 +320,18 @@ async function verify() {
     await dialogFits();
     await shot('04-privacy-dark-130');
     await category('客户端维护');
-    await app.evaluate(({app})=>{
+    const inAppUpdate=await app.evaluate(({app})=>{
       const load = process.getBuiltinModule('node:module').createRequire(app.getAppPath()+'/package.json');
       const {ClientMaintenance}=load('./desktop/maintenance.cjs');
       let calls=0;
+      if (app.isPackaged && load('node:fs').existsSync(app.getAppPath()+'/desktop/client-updates.cjs')) {
+        const {ClientUpdates}=load('./desktop/client-updates.cjs');
+        ClientUpdates.prototype.latest=async()=>{
+          if (!calls++) throw Object.assign(new Error('Offline fixture'),{code:'offline'});
+          return null;
+        };
+        return true;
+      }
       ClientMaintenance.prototype.check=async () => {
         if (!calls++) return {release:{state:'offline'},source:{state:'offline'}};
         return {release:{state:'empty'},source:{state:'current',version:'0.22.0'}};
@@ -332,7 +340,7 @@ async function verify() {
     await page.locator('#checkClientUpdate').click();
     await expect(modal().locator('.maintenance-status').first()).toHaveAttribute('data-state','error');
     await page.locator('#checkClientUpdate').click();
-    await expect(modal().locator('.maintenance-status').first()).toContainText('main 源码');
+    await expect(modal().locator('.maintenance-status').first()).toContainText(inAppUpdate?'已是最新版本':'main 源码');
     await page.locator('#previewDiagnostics').click();
     await expect(page.locator('#diagnosticPreview')).toBeVisible({timeout:35000});
     const report=await page.locator('#diagnosticPreview').inputValue();
@@ -420,7 +428,7 @@ async function verify() {
     await expect(page.locator('#modalTitle')).toHaveText('Desktop settings');
     await matchingPages('narrow-dark-en');
     assert.deepEqual(errors,[]);
-    console.log('PASS Settings: identical bounds and navigation across all 8 categories in Chinese and English, wide/light and narrow/dark at 130%, provider validation and save, inline privacy persistence, maintenance diagnostics/update retry and return focus, command and legacy deep links, quota, high contrast and same-name model picker.');
+    console.log('PASS Settings: identical bounds and navigation across all 8 categories in Chinese and English, wide/light and narrow/dark at 13.5 pt, provider validation and save, inline privacy persistence, maintenance diagnostics/update retry and return focus, command and legacy deep links, quota, high contrast and same-name model picker.');
   } finally {
     try {await app?.close();} finally {await fixture.close();}
     const directory = await fs.realpath(profile);

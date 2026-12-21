@@ -58,8 +58,16 @@ async function verify() {
     await button('在 GitHub 填写反馈').click();
     assert.deepEqual(await app.evaluate(()=>globalThis.maintenanceExternal),['https://github.com/linmumu009/CogniX/issues/new']);
     await win.locator('#checkClientUpdate').click();
-    await expect(win.locator('.maintenance-status').filter({hasText:'GitHub 稳定发布'})).toContainText('main 源码',{timeout:35000});
-    console.log(await win.locator('.maintenance-status').filter({hasText:'GitHub 稳定发布'}).innerText());
+    if (await win.locator('#clientUpdateAuto').count()) {
+      const status=win.locator('.maintenance-status').first();
+      await expect(status).toHaveText(/已是最新版本|发现新版本|重启以更新|无法连接|限流|发布信息|更新服务|暂无适用/,{timeout:35000});
+      console.log(await status.innerText());
+      if (await win.locator('#clientUpdateDialog').isVisible()) await win.locator('#clientUpdateClose').click();
+    } else {
+      const status=win.locator('.maintenance-status').filter({hasText:'GitHub 稳定发布'});
+      await expect(status).toContainText('main 源码',{timeout:35000});
+      console.log(await status.innerText());
+    }
     await win.locator('#repairEdit').click();
     await expect(modal.locator('.connection-nav-item[aria-current=true]')).toHaveAttribute('data-id',id);
     await win.getByLabel('API 密钥',{exact:true}).fill(gateway.apiKey);

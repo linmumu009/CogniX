@@ -1,5 +1,6 @@
 'use strict';
 
+const {claudeRule}=require('./approval-rules.cjs');
 const {spawn}=require('node:child_process');
 const {randomUUID}=require('node:crypto');
 const {choiceQuestions}=require('./choice-questions.cjs');
@@ -37,6 +38,35 @@ function launchClaudeTurn({paths,request,cwd,emit,blocks,provider},killTree) {
   const child=spawn(paths.executable,['claude-stream'],{cwd,env,windowsHide:true,
     detached:process.platform!=='win32',stdio:['pipe','pipe','pipe']});
   const pending=new Map();
+  const liveModes=['ask','auto-edit'];
+  const switchable=paths.interactiveApprovals && !paths.ephemeral && !request.compact &&
+    liveModes.includes(request.approvalMode || 'ask') &&
+    liveModes.every(mode=>paths.availableApprovalModes?.includes(mode));
+  let change;
+  function settleChange(error) {
+    if (!change) return;
+    const state=change;
+    change=undefined;
+    clearTimeout(state.timer);
+    if (error) state.reject(new Error(error));
+    else {
+      emit({type:'capabilities',activeMode:state.mode});
+      state.resolve();
+    }
+  }
+  function changeMode(mode) {
+    if (!switchable || !liveModes.includes(mode) || change || !sessionId || terminal ||
+        prediction || childClosed || !child.stdin.writable) throw new Error('Claude Code 当前无法更改批准方式。');
+    return new Promise((resolve,reject)=>{
+      const id=randomUUID();
+      change={id,mode,resolve,reject,timer:setTimeout(()=>{
+        settleChange('Claude Code 未确认批准方式，已停止本轮以免权限状态不明。');
+        fail('Claude Code 切换批准方式超时，已停止本轮。');
+      },8000)};
+      send({type:'control_request',request_id:id,request:{subtype:'set_permission_mode',
+        mode:mode==='ask'?'manual':'acceptEdits'}});
+    });
+  }
   // Claude echoes each completed block in an assistant frame. Keep its
   // streamed prefix until that echo, which can arrive before block_stop.
   const prefixes=new Map();
@@ -84,6 +114,7 @@ function launchClaudeTurn({paths,request,cwd,emit,blocks,provider},killTree) {
     if (child.stdin.writable) child.stdin.write(JSON.stringify(frame)+'\n');
   }
   function expire() {
+    settleChange('本轮已结束。');
     for (const requestId of pending.keys()) emit({type:'requestResolved',requestId,outcome:'expired'});
     pending.clear();
   }
@@ -137,9 +168,10 @@ function launchClaudeTurn({paths,request,cwd,emit,blocks,provider},killTree) {
       emit({type:'status',text:'无法完整显示或核对 Claude Code 的操作，已拒绝该请求。'});
       return;
     }
-    pending.set(requestId,{id,input:op.input});
+    const rule=claudeRule(op,paths);
+    pending.set(requestId,{id,input:op.input,rule});
     emit({type:'request',requestId,kind:'approval',title:'Claude Code · '+String(op.tool_name || 'Tool').slice(0,120),
-      detail,decisions:['allow','deny','cancel'],...(command && {approval:{operation:'terminal',
+      detail,...(rule && {rule:rule.preview}),decisions:rule?['allow','allowRule','deny','cancel']:['allow','deny','cancel'],...(command && {approval:{operation:'terminal',
         fields:[{kind:'command',text:command},...(typeof op.input.description==='string'?
           [{kind:'reason',text:op.input.description.slice(0,800)}]:[])]}})});
   }
@@ -149,11 +181,20 @@ function launchClaudeTurn({paths,request,cwd,emit,blocks,provider},killTree) {
         prediction.resolve(frame.suggestion);
       return;
     }
+    if (frame.type==='control_response' && change && frame.response?.request_id===change.id) {
+      const reply=frame.response, mode=reply.response?.mode;
+      if (reply.subtype==='error') return settleChange('Claude Code 拒绝切换批准方式。');
+      if (reply.subtype!=='success' || !(change.mode==='ask'?['manual','default'].includes(mode):mode==='acceptEdits')) {
+        settleChange('Claude Code 返回的批准方式与选择不符。');
+        return fail('Claude Code 返回的批准方式与选择不符，已停止本轮。');
+      }
+      return settleChange();
+    }
     if (frame.type==='system' && frame.subtype==='init') {
       if (sessionId || typeof frame.session_id!=='string' || !/^[a-zA-Z0-9_-]{1,200}$/.test(frame.session_id) ||
           request.sessionId && request.sessionId!==frame.session_id ||
           fork && (fork.threadId===frame.session_id || !uuid.test(frame.session_id))) return fail('Claude Code 未能恢复所选会话。');
-      const expected={'auto-edit':'acceptEdits',plan:'plan',ask:'default'}[request.approvalMode] || 'default';
+      const expected={'auto-edit':'acceptEdits',plan:'plan',ask:'default','claude-full-access':'bypassPermissions'}[request.approvalMode] || 'default';
       if (frame.permissionMode!==expected && !(expected==='default' && frame.permissionMode==='manual'))
         return fail('Claude Code 未确认所选的批准方式。');
       if (paths.modelResume && frame.model!==env.COGNIX_MODEL_NAME && frame.model!==request.model)
@@ -161,6 +202,7 @@ function launchClaudeTurn({paths,request,cwd,emit,blocks,provider},killTree) {
       clearTimeout(timer);
       sessionId=frame.session_id;
       emit({type:'session',sessionId});
+      if (switchable) emit({type:'capabilities',liveModes,activeMode:request.approvalMode || 'ask'});
     } else if (frame.type==='system' && frame.subtype==='compact_boundary' && sessionId &&
                frame.session_id===sessionId && !frame.parent_tool_use_id) {
       compacted=true;
@@ -226,14 +268,16 @@ function launchClaudeTurn({paths,request,cwd,emit,blocks,provider},killTree) {
     send({type:'user',message:{role:'user',content}});
   });
   return {closed,control(action) {
+    if (action.type==='setApprovalMode') return changeMode(action.mode);
     const item=pending.get(action.requestId);
     if (terminal || action.type!=='respond' || !item ||
-        !(item.question ? ['answer','cancel'] : ['allow','deny','cancel']).includes(action.decision))
+        !(item.question ? ['answer','cancel'] : item.rule ? ['allow','allowRule','deny','cancel'] : ['allow','deny','cancel']).includes(action.decision))
       throw new Error('此审批已结束或不支持所选操作。');
     const result=item.question?.respond(action);
     pending.delete(action.requestId);
     const updatedInput=result?.action==='accept' ? {questions:item.input.questions,answers:result.content.answers} : item.input;
-    respond(item.id,action.decision==='allow'||action.decision==='answer'?{behavior:'allow',updatedInput}:
+    respond(item.id,action.decision==='allowRule'?{behavior:'allow',updatedInput,updatedPermissions:[item.rule.update]}:
+      action.decision==='allow'||action.decision==='answer'?{behavior:'allow',updatedInput}:
       {behavior:'deny',message:'User denied this action.',interrupt:action.decision==='cancel'});
     emit({type:'requestResolved',requestId:action.requestId,outcome:action.decision});
     if (action.decision==='cancel') finish({type:'cancelled'});

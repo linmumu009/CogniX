@@ -3,7 +3,7 @@
 const CognixTasks = (() => {
   const labels = {tool:'工具',plan:'计划',subtask:'子任务',goal:'持续目标',status:'进度',steer:'中途引导',approval:'审批',question:'追问'};
   const states = {pending:'运行中',waiting:'待处理',running:'进行中',reported:'原生状态',done:'已完成',error:'失败',closed:'已结束',cancelled:'已停止'};
-  const outcomes = {allow:'已允许本次',deny:'已拒绝本次',allowSession:'已在本会话允许',answer:'已答复',cancel:'已取消',expired:'已失效'};
+  const outcomes = {allow:'已允许本次',deny:'已拒绝本次',allowSession:'已在本会话允许',allowRule:'已提交匹配规则',answer:'已答复',cancel:'已取消',expired:'已失效'};
   const pendingActions = new Set();
   const expandedRuns = new Set();
   const changeSummaries = new WeakMap();
@@ -26,6 +26,8 @@ const CognixTasks = (() => {
     if (!item.decisions?.includes(decision)) throw new Error(uiText('此请求不支持所选操作。','This request does not support that action.'));
     const reply = current.reply, key = responseKey(reply,item);
     if (responseState(reply,item)) return;
+    if (decision === 'allowRule' && (!item.rule?.text || !window.confirm(
+      CognixApproval.decisionLabel(item,decision)+'？\n\n'+CognixApproval.sessionScope(item)))) return false;
     pendingActions.add(key);
     try {
       syncSend();
@@ -170,7 +172,8 @@ const CognixTasks = (() => {
   const clock = time => Number.isFinite(time) ? new Date(time).toLocaleString(undefined,{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'}) : '';
   const questionFor = (chat,reply) => chat.messages.find(m => m.id === reply.parentId)?.text || chat.title;
   const kindLabel = item => uiText(labels[item.kind] || '进度');
-  const stateLabel = item => item.outcome === 'allowSession' ? uiText(outcomes.allowSession,'Allowed for this session') :
+  const stateLabel = item => item.outcome === 'allowRule' ? uiText(outcomes.allowRule,'Matching rule submitted') :
+    item.outcome === 'allowSession' ? uiText(outcomes.allowSession,'Allowed for this session') :
     item.extensionMethod === 'confirm' && item.outcome === 'allow' ? uiText('已确认','Confirmed') :
     item.extensionMethod === 'confirm' && item.outcome === 'deny' ? uiText('已选否','Answered no') :
       uiText(outcomes[item.outcome] || states[item.status] || '');
@@ -350,6 +353,19 @@ const CognixTasks = (() => {
     if (fold.open) renderRecent(box.querySelector('.run-recent'),reply,true);
   }
 
+  function changeSummary(chat,reply) {
+    const context = {chatId:chat.id,cwd:chat.cwd || '',projectId:chat.projectId || null};
+    const key = JSON.stringify([context,reply.reviewId]);
+    let preview = changeSummaries.get(reply);
+    if (preview?.key !== key) {
+      const request = api.workbench.review(context,{type:'summary',runId:reply.reviewId});
+      preview = {key,request};
+      changeSummaries.set(reply,preview);
+      request.catch(()=>{if (changeSummaries.get(reply) === preview) changeSummaries.delete(reply);});
+    }
+    return preview.request;
+  }
+
   function renderChanges(box,chat,reply) {
     if (!reply.reviewId) {box.replaceChildren();delete box.dataset.review;return;}
     const key = JSON.stringify([reply.reviewId,document.documentElement.lang,chat.cwd,chat.projectId]);
@@ -357,7 +373,7 @@ const CognixTasks = (() => {
     box.dataset.review = key;
     const group = element('section','message-review');
     const heading = element('div','message-review-head');
-    const title = element('h3','',uiText('代码变更','Code changes'));
+    const title = element('h3','',uiText('文件变更','File changes'));
     const review = button(uiText('审阅本轮改动','Review turn changes'),'message-review-open',
       () => window.CognixWorkspace.open('review',reply.reviewId));
     heading.append(title,review);
@@ -367,33 +383,28 @@ const CognixTasks = (() => {
     group.append(heading,files,note);
     box.replaceChildren(group);
     window.CognixAnswerResults.deferPreview(group,async () => {
-      let preview = changeSummaries.get(reply);
-      if (preview?.key !== key) {
-        const context = {chatId:chat.id,cwd:chat.cwd || '',projectId:chat.projectId || null};
-        preview = {key,request:api.workbench.review(context,{type:'summary',runId:reply.reviewId})};
-        changeSummaries.set(reply,preview);
-      }
       try {
-        const result = await preview.request;
+        const result = await changeSummary(chat,reply);
         if (!group.isConnected) return;
         const count = result.files.length;
-        title.textContent = count ? uiText('代码变更 · {n} 个文件','Code changes · {n} files',{n:count}) :
+        title.textContent = count ? uiText('文件变更 · {n} 个文件','File changes · {n} files',{n:count}) :
           uiText('轮次审阅','Turn review');
         files.hidden = !count;
-        for (const data of result.files.slice(0,3)) {
-          const name = element('span','message-review-path',data.path);
-          name.title = data.path;
+        for (const [index,data] of result.files.slice(0,3).entries()) {
+          const name = data.linked ? CognixAnswerResults.changeLink(chat,reply,data,index) :
+            element('span','message-review-path',data.path);
+          if (!data.linked) name.title = data.path;
           const file = element('li');
-          file.append(CognixIcon('file'),name);
-          if (!data.reported) file.append(element('small','',uiText('来源未确认','Unconfirmed')));
+          if (data.linked) name.prepend(CognixIcon('file'));
+          else file.append(CognixIcon('file'));
+          file.append(name);
+          if (!data.reported) file.append(element('small','',uiText('本轮检测到','Detected this turn')));
           files.append(file);
         }
         const more = count > 3 ? uiText('另有 {n} 个文件','{n} more files',{n:count-3}) : '';
         note.textContent = [more,result.limited && uiText('记录有限','Partial record')].filter(Boolean).join(' · ');
         note.hidden = !note.textContent;
-      } catch {
-        if (changeSummaries.get(reply) === preview) changeSummaries.delete(reply);
-      }
+      } catch { /* The review link stays available for a retry. */ }
     });
   }
 
@@ -866,7 +877,7 @@ const CognixTasks = (() => {
       controls.inert=true;
       if (focused) line.focus({preventScroll:true});
       try {
-        await respond(chat.id,reply.id,runId,item.requestId,decision,answers);
+        if (await respond(chat.id,reply.id,runId,item.requestId,decision,answers) === false) return;
         inputs.forEach(field => {field.value='';});
         if (controls.isConnected) controls.replaceChildren(submitted());
       } catch (error) {
@@ -1055,6 +1066,6 @@ const CognixTasks = (() => {
       if (document.activeElement === document.body || $('taskDialog').contains(document.activeElement)) current?.focus({preventScroll:true});
     });
   }
-  return {wire,composer,open,openGoal,sync,syncRequest,requestPrefill,clearRequests,waiting,status,pendingLabel,respond,responseState,supportsGoals,goalOperation,renderActivity,renderChanges,subagents};
+  return {wire,composer,open,openGoal,sync,syncRequest,requestPrefill,clearRequests,waiting,status,pendingLabel,respond,responseState,supportsGoals,goalOperation,renderActivity,renderChanges,changeSummary,subagents};
 })();
 window.CognixTasks = CognixTasks;

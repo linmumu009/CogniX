@@ -14,7 +14,7 @@ const notifications = new Set(['qwen/notify/session/goal-changed','qwen/notify/s
 
 function canSuggest(paths,request) {
   return paths.qwenPrediction === true && typeof paths.onPredictionReady === 'function' &&
-    canPromptAcp(paths,request.approvalMode) && ['ask','auto-edit','auto'].includes(request.approvalMode) &&
+    canPromptAcp(paths,request.approvalMode) && ['ask','auto-edit','auto','qwen-yolo'].includes(request.approvalMode) &&
     !request.images?.length && !request.prompt.trimStart().startsWith('/') && !paths.privacy?.contains(request.prompt);
 }
 
@@ -27,7 +27,7 @@ function validateHistory(paths,request,capabilities) {
     : capabilities.fork === 'turn' && request.forkFrom && !request.sessionId && uuid.test(source?.threadId) &&
       uuid.test(source?.lastTurnId) && !request.prompt.trimStart().startsWith('/');
   if (!valid || request.images?.length || !canPromptAcp(paths,request.approvalMode) ||
-      !['ask','auto-edit','auto'].includes(request.approvalMode))
+      !['ask','auto-edit','auto','qwen-yolo'].includes(request.approvalMode))
     throw new Error('当前 Qwen Code 会话、输入或批准方式无法执行原生历史操作。');
 }
 
@@ -185,7 +185,7 @@ function launchQwenMediaTurn(paths,request,cwd,emit,attachments,killTree) {
       if (message.result?.stopReason === 'end_turn' && typeof id === 'string' && uuid.test(id)) return id;
     },
     desktopApprovals:canPromptAcp(paths,request.approvalMode),
-    approvalMode:mode => mode === 'ask' ? 'default' : mode,
+    approvalMode:mode => ({ask:'default','qwen-yolo':'yolo'}[mode] || mode),
     validateCapabilities,validateSession,promptBlocks,notifications,
     readSuggestion:!attachments.length && canSuggest(paths,request) ? readSuggestion : undefined,
   });

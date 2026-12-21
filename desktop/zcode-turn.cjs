@@ -1,5 +1,7 @@
 'use strict';
 
+const {zcodeRule} = require('./approval-rules.cjs');
+
 const {spawn} = require('node:child_process');
 const {randomUUID} = require('node:crypto');
 const {readProtocolLines} = require('./protocol-lines.cjs');
@@ -38,7 +40,11 @@ function launchZCodeTurn({paths,request,cwd,emit,validId},killTree) {
     model = {providerId:id.slice(0,separator),modelId:id.slice(separator+1),
       ...(reasoningLevel && {options:{reasoningLevel}})};
   }
-  const mode = {ask:'build',plan:'plan','auto-edit':'edit'}[request.approvalMode];
+  // ZCode stores setMode in its private project preferences. Never let an
+  // earlier one-turn grant leak into a later create, resume or fork.
+  const mode = {ask:'build',plan:'plan','auto-edit':'edit','zcode-guarded':'guarded',
+    'zcode-full-access':'yolo'}[request.approvalMode || 'ask'];
+  if (!mode) throw new Error('ZCode 未声明所选批准方式。');
   const child = spawn(paths.executable,['zcode-app-server'],{
     cwd,env:paths.env,windowsHide:true,shell:false,detached:process.platform !== 'win32',stdio:['pipe','pipe','pipe'],
   });
@@ -129,7 +135,7 @@ function launchZCodeTurn({paths,request,cwd,emit,validId},killTree) {
     call('session/setModel',{sessionId,model,persistAsWorkspaceLastUsed:false},result => {
       const session = result?.session;
       const active = session?.model;
-      if (session && session.sessionId !== sessionId ||
+      if (session && (session.sessionId !== sessionId || session.mode != null && session.mode !== mode) ||
           active && (active.providerId !== model.providerId || active.modelId !== model.modelId))
         return fail('ZCode 返回的会话或模型与选择不一致，未发送消息。');
       subscribe();
@@ -139,9 +145,11 @@ function launchZCodeTurn({paths,request,cwd,emit,validId},killTree) {
     const id = result?.session?.sessionId || result?.session?.id || result?.sessionId;
     if (!validId(id) || sessionId && id !== sessionId) return fail('ZCode 返回的会话标识与请求不符。');
     sessionId = id;
-    if ((request.sessionId || fork) && mode) call('session/setMode',{sessionId,mode},result => {
+    // The 0.18 app server can initially report build even when created
+    // with yolo. Start at build and require an explicit mode receipt.
+    if (request.sessionId || fork || result?.session?.mode !== mode) call('session/setMode',{sessionId,mode},result => {
       const session = result?.session;
-      if (session && (session.sessionId !== sessionId || session.mode != null && session.mode !== mode))
+      if (session?.sessionId !== sessionId || session.mode !== mode)
         return fail('ZCode 返回的会话或批准方式与选择不一致，未发送消息。');
       selectModel();
     });
@@ -189,12 +197,13 @@ function launchZCodeTurn({paths,request,cwd,emit,validId},killTree) {
       const once = Array.isArray(p.options) && p.options.find(item => item?.kind === 'allow_once' &&
         item.response?.decision === 'allow' && !item.response.permissionUpdates);
       const deny = Array.isArray(p.options) && p.options.find(item => item?.kind === 'deny' && item.response?.decision === 'deny');
-      const allowed = Boolean(once);
-      approvals.set(requestId,{id:message.id,allowed,denyReason:typeof deny?.response.reason === 'string' ? deny.response.reason : undefined});
+      const allowed = Boolean(once && paths.interactiveApprovals !== false && !paths.ephemeral);
+      const rule = allowed && zcodeRule(p,paths);
+      approvals.set(requestId,{id:message.id,allowed,rule,denyReason:typeof deny?.response.reason === 'string' ? deny.response.reason : undefined});
       const detail = typeof p.input?.command === 'string' ? p.input.command.slice(0,4000) :
         typeof p.reason === 'string' ? p.reason.slice(0,4000) : undefined;
       emit({type:'request',requestId,kind:'approval',title:('ZCode · '+(p.toolName || '操作批准')).slice(0,500),
-        detail,decisions:allowed ? ['allow','deny','cancel'] : ['deny','cancel']});
+        detail,...(rule && {rule:rule.preview}),decisions:rule ? ['allow','allowRule','deny','cancel'] : allowed ? ['allow','deny','cancel'] : ['deny','cancel']});
       return;
     }
     send({id:message.id,error:{code:-32601,message:'Unsupported client method'}});
@@ -277,7 +286,7 @@ function launchZCodeTurn({paths,request,cwd,emit,validId},killTree) {
     const workspace = {workspacePath:cwd,workspaceKey:cwd};
     if (fork) forkSession(workspace);
     else if (sessionId) call('session/resume',{sessionId,workspace},opened);
-    else call('session/create',{workspace,mode,titleGenerationEnabled:false},opened);
+    else call('session/create',{workspace,mode:'build',titleGenerationEnabled:false},opened);
   });
   const closed = new Promise(resolve => child.once('close',code => {
     clearTimeout(startupTimer);
@@ -294,9 +303,11 @@ function launchZCodeTurn({paths,request,cwd,emit,validId},killTree) {
   return {closed,control(action) {
     const approval = approvals.get(action.requestId);
     if (outcome || action.type !== 'respond' || !approval || !child.stdin.writable ||
-        !approval.question && !(action.decision === 'allow' && approval.allowed || ['deny','cancel'].includes(action.decision)))
+        !approval.question && !(action.decision === 'allow' && approval.allowed ||
+          action.decision === 'allowRule' && approval.rule || ['deny','cancel'].includes(action.decision)))
       throw new Error('此审批已结束或不支持所选操作。');
     const result = approval.question ? approval.question.respond(action) :
+      action.decision === 'allowRule' ? {decision:'allow',permissionUpdates:[approval.rule.update]} :
       action.decision === 'allow' ? {decision:'allow'} : {decision:'deny',reason:approval.denyReason};
     approvals.delete(action.requestId);
     send({id:approval.id,result});

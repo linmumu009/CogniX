@@ -69,7 +69,8 @@ test('question support, plan and permission verification do not imply one anothe
   assert.equal(cliCapabilities('claude','2.1.349').questions,false);
   assert.equal(cliCapabilities('gemini','0.75.0-preview.0').questions,false);
   assert.equal(approvalFor('gemini','0.71.1').modes.text.includes('plan'),false);
-  assert.deepEqual(approvalFor('gemini','0.75.0-preview.1').modes.text,['ask']);
+  assert.ok(approvalFor('gemini','0.75.0-preview.1').modes.text.includes('gemini-full-access'));
+  assert.deepEqual(approvalFor('gemini','0.75.0-preview.99').modes.text,['ask']);
   assert.deepEqual(approvalFor('codex','0.180.0-alpha.2').modes.text,['ask']);
 });
 
@@ -106,4 +107,20 @@ test('ZCode questions preserve native values, multi-select and custom answers wi
   assert.deepEqual(respond({decision:'cancel'}),{action:'cancel'});
   assert.equal(zcodeQuestions({...p,toolName:'ExitPlanMode'}),undefined);
   assert.equal(zcodeQuestions(p,{contains:()=>true}),undefined);
+});
+
+test('live capability flags override stale version data without enabling unrelated powers',async ()=>{
+  for (const [id,version,other] of [['claude','2.1.352','2.1.499'],['antigravity','1.5.31','1.6.98'],['gemini','0.74.1','0.75.0-preview.99']]) {
+    const mode = id+'-full-access';
+    assert.equal(approvalFor(id,version,false).modes.text.includes(mode),false);
+    assert.deepEqual(approvalFor(id,other).modes.text,['ask']);
+    assert.deepEqual(approvalFor(id,other,true).modes.text,['ask',mode]);
+    const events=[];
+    await beginTurn({paths:{executable:'unused',interactiveApprovals:true},request:{harness:id,approvalMode:mode,approvalVersion:version},
+      adapter:{start(){throw new Error('should not start');}},emit:event=>events.push(event),
+      currentHarnessVersion:async paths=>{paths.nativeApproval=false;return version;}}).closed;
+    assert.match(events.at(-1).message,/重新检测/);
+  }
+  assert.deepEqual(approvalFor('deepseek','0.9.0',true).modes.text,['ask']);
+  assert.deepEqual(approvalFor('qwen','1.0.0-preview.999',true).modes.text,['ask']);
 });

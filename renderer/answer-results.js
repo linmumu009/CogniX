@@ -436,7 +436,100 @@
     previewState(body,feedback,'error',t('无法预览文件','File preview unavailable'),detail);
   }
 
+  function fileRequest(chat,message,file) {
+    return {chatId:chat.id,replyId:message.id,cwd:chat.cwd || '',projectId:chat.projectId || null,
+      ...(file.review ? {runId:message.reviewId,index:file.index} : {artifactId:file.id})};
+  }
+
+  function fileMenu(control,chat,message,file) {
+    const request = fileRequest(chat,message,file);
+    control.addEventListener('contextmenu',async event => {
+      event.preventDefault();
+      event.stopPropagation();
+      try {await api.artifactAction(request,'menu');}
+      catch (error) {
+        if (control.isConnected) showLinkFailure(chat,message,file.name,cleanError(error),control);
+      }
+    });
+    return control;
+  }
+
+  function reviewFile(message,data,index) {
+    return {id:'review:'+message.reviewId+':'+index,path:data.path,name:data.path.split('/').pop(),review:true,index};
+  }
+
+  function fileLink(chat,message,file,label,cls,anchor) {
+    const control = button(label,cls,()=>openArtifact(chat,message,file,control));
+    control.title = file.path;
+    control.dataset.answerAnchor = anchor;
+    return fileMenu(control,chat,message,file);
+  }
+
+  function changeLink(chat,message,data,index) {
+    const file = reviewFile(message,data,index);
+    return fileLink(chat,message,file,data.path,'message-review-path','change:'+file.id);
+  }
+
+  // Only bind complete literals to existing turn records. Never guess paths
+  // from a command, a code block, a partial basename or a different folder.
+  function linkMentions(content,chat,message,artifacts,changes) {
+    const files = new Map(), aliases = new Map();
+    for (const [index,data] of changes.entries()) {
+      files.set(data.path,data.linked ? reviewFile(message,data,index) : null);
+    }
+    for (const artifact of artifacts) files.set(artifact.path,artifact);
+    for (const [path,file] of files) {
+      const relative = path.replace(deliveryFolder,'');
+      for (const alias of new Set([path,relative,relative.split('/').pop()])) {
+        aliases.set(alias,aliases.has(alias) ? null : file);
+      }
+    }
+    let serial = 0;
+    const root = chat.cwd?.replaceAll('\\','/').replace(/\/?$/,'/');
+    const find = value => {
+      const path = value.replaceAll('\\','/');
+      if (root && path.startsWith(root)) return files.get(path.slice(root.length));
+      if (path.startsWith('./')) return files.get(path.slice(2));
+      return aliases.get(path);
+    };
+    const make = (file,label) => {
+      const link = fileLink(chat,message,file,label,'answer-link turn-file-link','mention:'+file.id+':'+serial++);
+      link.prepend(CognixIcon('file'));
+      return link;
+    };
+    for (const node of content.querySelectorAll('code.cx-md-inline,[data-turn-path]')) {
+      const target = node.dataset.turnPath || node.textContent;
+      const file = find(target);
+      if (file) node.replaceWith(make(file,node.textContent));
+    }
+    const walker = document.createTreeWalker(content,NodeFilter.SHOW_TEXT);
+    const parts = [];
+    while (walker.nextNode()) {
+      const node = walker.currentNode;
+      if (node.data.includes('.') && !node.parentElement.closest('pre,code,button,a,math,.katex,.cx-md-url,.answer-artifacts'))
+        parts.push(node);
+    }
+    for (const node of parts) {
+      const chunks = [];
+      let position = 0;
+      // Quoted paths may contain spaces. Unquoted prose must match a whole
+      // token, including its relative directory, rather than a substring.
+      for (const match of node.data.matchAll(/“([^”\n]*)”|"([^"\n]*)"|'([^'\n]*)'|[^\s，。？！：；、（）【】《》“”‘’"'(),!?;]+/gu)) {
+        const quoted = match[1] ?? match[2] ?? match[3];
+        const label = quoted ?? match[0].replace(/\.$/,'');
+        const start = match.index + Number(quoted !== undefined);
+        const file = find(label);
+        if (!file || !label.includes('.')) continue;
+        chunks.push(node.data.slice(position,start),make(file,label));
+        position = start+label.length;
+      }
+      if (chunks.length) node.replaceWith(...chunks,node.data.slice(position));
+    }
+  }
+
   function openArtifact(chat, message, artifact, opener) {
+    const scoped = artifact.review || Boolean(message.reviewId);
+    const requestId = scoped ? fileRequest(chat,message,artifact) : artifact.id;
     const frame = previewFrame(chat,message,artifact,opener,load);
     const {pane,body,feedback,toolbar,refresh,location} = frame;
     const type = artifactType(artifact);
@@ -451,7 +544,7 @@
     const originals = element('div','artifact-original-actions');
     const extras = element('div','artifact-extra-actions');
     const zoom = addPreviewZoom(frame);
-    pane.append(renderArtifactComments(artifact.id));
+    if (!artifact.review) pane.append(renderArtifactComments(artifact.id));
     let request = 0;
 
     function fileAction(action,label,primary = false) {
@@ -460,7 +553,7 @@
         toolbar.inert = true;
         refresh.disabled = true;
         try {
-          const ok = await api.artifactAction(artifact.id,action);
+          const ok = await api.artifactAction(requestId,action);
           if (ok && action === 'saveAs') {
             delete feedback.dataset.placeholder;
             feedback.textContent = t('已另存副本。','Copy saved.');
@@ -489,13 +582,13 @@
       zoom('');
       previewState(body,feedback,'loading',t('正在读取文件…','Reading file…'));
       try {
-        const data = await api.artifactPreview(artifact.id);
+        const data = scoped ? await api.artifactAction(requestId,'preview') : await api.artifactPreview(artifact.id);
         if (!pane.isConnected || sequence !== request) return;
         location.title = location.textContent = data.path || artifact.path;
         const state = data.status !== 'available' ? data.status : data.changed ? 'changed' : !data.preview ? 'original' : '';
         setArtifactStatus(status,state);
         rememberArtifactState(artifact.id,state);
-        if (/\.html?$/i.test(data.name)) {
+        if (!artifact.review && /\.html?$/i.test(data.name)) {
           const publish = button(t('发布网站…','Publish website…'),'dialog-btn',() => publishSite(artifact.id,data));
           publish.setAttribute('aria-haspopup','dialog');
           extras.append(publish);
@@ -519,7 +612,7 @@
         if (data.canOpen) fileAction('open',t('打开原件','Open original'),true);
         fileAction('reveal',t('在文件夹中显示','Show in folder'),!data.canOpen);
         fileAction('saveAs',t('另存为…','Save as…'));
-        if (data.preview) extras.append(button(t('分享成果预览','Share artifact preview'),'dialog-btn',
+        if (!artifact.review && data.preview) extras.append(button(t('分享成果预览','Share artifact preview'),'dialog-btn',
           ()=>window.CognixCollaboration.share({kind:'artifact',id:artifact.id})));
         const extracted = ['pdf','docx','pptx','xlsx'].includes(data.preview?.format);
         if (data.preview) feedback.textContent = previewNote(data.note) || (extracted ? t('已提取文档文字。','Document text extracted.') : '');
@@ -586,6 +679,7 @@
     const frame = element('figure','answer-inline-image');
     const name = label || file.name;
     const open = button('','answer-inline-open',() => openArtifact(chat,message,file,open));
+    fileMenu(open,chat,message,file);
     open.dataset.answerAnchor = 'inline:' + file.id + ':' + index;
     open.setAttribute('aria-label',t('预览图片','Preview image')+' · '+name);
     const placeholder = element('span','answer-image-placeholder');
@@ -670,11 +764,10 @@
         });
         control.dataset.answerAnchor='workspace-link:'+target.path+':'+target.line+':'+referenceIndex++;
         control.title=target.path;
+        if (!/(?:#L|:)[1-9]\d{0,6}$/i.test(raw)) control.dataset.turnPath=target.path;
         return control;
       }
-      const control = button(label,'answer-link',() => openArtifact(chat,message,file,control));
-      control.dataset.answerAnchor = 'artifact-link:' + file.id + ':' + referenceIndex++;
-      return control;
+      return fileLink(chat,message,file,label,'answer-link','artifact-link:' + file.id + ':' + referenceIndex++);
     }
 
     function image(label, raw) {
@@ -684,6 +777,13 @@
       return inlineArtifact(chat,message,file,label,imageCount++);
     }
     content.replaceChildren(window.CognixMarkdown.render(message.text,{citation,link,image}));
+    if (artifacts.length || message.reviewId) {
+      const first = content.firstChild;
+      deferPreview(content,async () => {
+        const summary = message.reviewId && await window.CognixTasks.changeSummary(chat,message).catch(()=>null);
+        if (content.isConnected && content.firstChild === first) linkMentions(content,chat,message,artifacts,summary?.files || []);
+      });
+    }
     if (artifacts.length) {
       const group = element('section','answer-artifacts');
       group.setAttribute('aria-label',t('本轮成果','Files from this turn'));
@@ -784,7 +884,7 @@
     const preview = element('span','artifact-card-preview',t('预览','Preview'));
     preview.append(CognixIcon('chevron-right'));
     card.append(icon,summary,preview);
-    return card;
+    return fileMenu(card,chat,message,file);
   }
 
   function artifactDirectory(file) {
@@ -794,7 +894,7 @@
     return [relative !== path && t('交付目录','Delivery folder'),directory].filter(Boolean).join(' / ');
   }
   window.CognixAnswerResults = Object.freeze({render,sync,webAddress,showWeb,openImage,openAttachment,showLinkFailure,captureOrigin,returnToOrigin,
-    deferPreview,renderSummarySources,renderOutputs,closePreview,
+    deferPreview,renderSummarySources,renderOutputs,closePreview,changeLink,
     refreshPreview:() => currentPreview?.refresh && !currentPreview.refresh.hidden && (currentPreview.refresh.click(),true),
     hasSources:reply => Boolean(replySources.get(reply)?.size)});
 })();

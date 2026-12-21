@@ -4,6 +4,7 @@ window.CognixApproval = (() => {
   const displayed = new WeakMap();
   const requestCards = new Map();
   let requestTurn;
+  const pendingChanges = new Set();
   let draftChoice, temporaryChoice;
   const policies = {
     unknown: ['待检测','Checking CLI','检测到本机智能体后，这里会显示它的批准方式。','The approval policy will appear after CLI detection.'],
@@ -23,6 +24,13 @@ window.CognixApproval = (() => {
     'deepseek-read-only': ['只读','Read only','禁止写入文件，自动拒绝额外权限请求。','Block file writes and decline extra permission requests.'],
     'deepseek-workspace': ['仅工作区','Workspace only','可写入工作区和允许的临时目录。额外权限请求会被拒绝。','Allow writes in the workspace and permitted temporary folders. Decline extra permissions.'],
     'deepseek-full-access': ['完全访问权限','Full access','可运行命令并修改工作区外的文件，无需逐次批准。','Run commands and change files outside the workspace without asking.'],
+    'claude-full-access':['跳过权限确认','Bypass permissions','使用 Claude 的 bypassPermissions，可直接执行命令、修改文件。','Use Claude bypassPermissions to run commands and edit files without routine prompts.'],
+    'qwen-yolo':['跳过批准（YOLO）','Skip prompts (YOLO)','由 Qwen 直接执行工具，现有沙箱限制仍适用。','Run Qwen tools without prompts. Existing sandbox restrictions still apply.'],
+    'gemini-full-access':['跳过批准（YOLO）','Skip prompts (YOLO)','自动批准 Gemini 工具请求，仍受原生策略限制。','Automatically approve Gemini tools within native policy limits.'],
+    'zcode-full-access':['跳过批准（YOLO）','Skip prompts (YOLO)','允许 ZCode 跳过常规工具确认。','Allow ZCode to skip routine tool confirmations.'],
+    'zcode-guarded':['受保护的自动批准','Guarded approval','自动批准大部分操作，危险命令仍可能询问。','Approve most operations. Risky commands may still prompt.'],
+    'step-full-access':['完全访问权限','Full access','允许 Step Code 使用完全访问权限，需要额外确认。','Give Step Code full access. Additional confirmation is required.'],
+    'antigravity-full-access':['跳过批准','Skip approvals','跳过逐项批准。终端沙箱仍由 Antigravity 管理。','Skip tool approval prompts. Antigravity still controls its terminal sandbox.'],
     'qwen-edit': ['自动批准编辑','Auto-approve edits','自动允许常规编辑，其他需要批准的操作会问你。','Allow routine edits and ask when other actions require approval.'],
     'codex-custom': ['自定义（config.toml）','Custom (config.toml)','使用 CogniX 的 config.toml 中设置的权限。','Use the permissions in CogniX’s config.toml.'],
     never: ['拒绝额外权限','Deny extra permissions','需要额外权限的操作会被拦下。','Block actions that need extra permissions.'],
@@ -36,6 +44,8 @@ window.CognixApproval = (() => {
     'step-auto': ['自动批准','Auto-approve','按 Step Code 的规则批准常规操作。','Let Step Code approve routine actions under its rules.'],
   };
   const policyIcons = {ask:'task-approval',guardian:'spark',never:'lock',default:'lock','codex-full-access':'lock','qwen-full-access':'lock','qwen-edit':'edit','codex-custom':'settings',
+    'claude-full-access':'lock','qwen-yolo':'lock','gemini-full-access':'lock','zcode-full-access':'lock',
+    'zcode-guarded':'task-approval','antigravity-full-access':'lock','step-full-access':'lock',
     'deepseek-read-only':'file','deepseek-workspace':'lock','deepseek-full-access':'lock',
     edit:'edit',auto:'spark','antigravity-auto':'spark',plan:'file',confirm:'task-approval','temporary-confirm':'task-approval','step-auto':'spark'};
 
@@ -52,6 +62,7 @@ window.CognixApproval = (() => {
     answer:['已发送答复。','Answer sent.'],
     deny:['已拒绝本次请求。','The request was denied.'],
     allow:['已确认本次请求。','The request was confirmed.'],
+    allowRule:['已提交匹配规则。','Matching rule submitted.'],
     allowSession:['已在本会话允许。','Allowed for this session.'],
     cancel:['已取消请求。','The request was cancelled.'],
   };
@@ -79,6 +90,12 @@ window.CognixApproval = (() => {
     return wrapper.exec(command)?.[1] || command;
   }
   function sessionScope(item) {
+    if (item.rule && item.decisions?.includes('allowRule')) {
+      const scope = item.rule.scope === 'project' ?
+        uiText('ZCode 会保存当前项目的规则，后续匹配操作也可执行。','ZCode will save a rule for matching actions in this project, including future runs.') :
+        uiText('Claude Code 仅在本轮使用此规则，部分操作仍可能询问。','Claude Code will apply this rule for this run only. Some actions can still prompt.');
+      return scope+'\n'+item.rule.text;
+    }
     const scope = item.approval?.session;
     if (scope === 'network') return uiText(
       '允许访问此主机，仅在当前 Codex 运行期间有效。',
@@ -90,11 +107,14 @@ window.CognixApproval = (() => {
   }
 
   function approvalActions(item) {
-    return ['cancel','allowSession','deny','allow'].filter(decision => item.decisions?.includes(decision));
+    return ['cancel','allowSession','allowRule','deny','allow'].filter(decision =>
+      item.decisions?.includes(decision) && (decision !== 'allowRule' || item.rule?.text));
   }
   function decisionLabel(item,decision) {
     if (decision === 'allow') return item.extensionMethod ? uiText('确认','Confirm') : uiText('允许本次');
     if (decision === 'deny') return item.extensionMethod ? uiText('否','No') : uiText('拒绝本次');
+    if (decision === 'allowRule') return item.rule?.scope === 'project' ?
+      uiText('在此项目始终允许匹配操作','Always allow matches in project') : uiText('本轮允许匹配操作','Allow matches this run');
     if (decision === 'allowSession') return uiText('本会话允许','Allow for session');
     if (item.approval?.operation === 'command') return uiText('拒绝并停止本轮','Deny and stop this turn');
     return uiText('取消请求','Cancel request');
@@ -202,9 +222,10 @@ window.CognixApproval = (() => {
         event.preventDefault();event.stopPropagation();reject.click();
       });
     }
-    const once = offered.includes('allow'), session = offered.includes('allowSession');
+    const once = offered.includes('allow'), broad = offered.includes('allowRule') ? 'allowRule' : 'allowSession';
+    const session = offered.includes(broad);
     const singleLabel = item.extensionMethod ? decisionLabel(item,'allow') : uiText('允许一次','Allow once');
-    const broadLabel = item.approval?.session === 'command' ? uiText('允许类似命令','Allow similar commands') :
+    const broadLabel = broad === 'allowRule' ? decisionLabel(item,broad) : item.approval?.session === 'command' ? uiText('允许类似命令','Allow similar commands') :
       uiText('本轮允许此主机','Allow host for this run');
     if (once && session) {
       const split = element('div','request-split');
@@ -213,7 +234,7 @@ window.CognixApproval = (() => {
         if (more.getAttribute('aria-disabled') === 'true') return;
         CognixSurfaces.open(more,moreLabel,[
           {label:singleLabel,action:() => submit('allow')},
-          {label:broadLabel,hint:sessionScope(item),action:() => submit('allowSession')},
+          {label:broadLabel,hint:sessionScope(item),action:() => submit(broad)},
         ],{topEnd:true});
       });
       more.setAttribute('aria-haspopup','menu');
@@ -223,7 +244,7 @@ window.CognixApproval = (() => {
     } else if (once) actions.append(action('allow',singleLabel,'Enter'));
     else if (session) {
       body.append(element('p','composer-approval-scope',sessionScope(item)));
-      actions.append(action('allowSession',broadLabel));
+      actions.append(action(broad,broadLabel));
     }
     return card;
   }
@@ -259,7 +280,7 @@ window.CognixApproval = (() => {
     for (const item of visible) {
       retained.add(item.requestId);
       const prefill = CognixTasks.requestPrefill(reply,item);
-      const signature = JSON.stringify([document.documentElement.lang,item.title,item.detail,item.approval,item.decisions,item.questions,Boolean(prefill)]);
+      const signature = JSON.stringify([document.documentElement.lang,item.title,item.detail,item.approval,item.rule,item.decisions,item.questions,Boolean(prefill)]);
       let entry = requestCards.get(item.requestId);
       if (entry?.signature !== signature) {
         const card = requestCard(chat.id,reply.id,running.id,item,prefill);
@@ -300,6 +321,7 @@ window.CognixApproval = (() => {
     return harness === 'stepcode' ? 'extension' : 'unknown';
   }
 
+  const elevated = mode => mode?.endsWith('-full-access') || mode === 'qwen-yolo' || mode === 'zcode-guarded';
   function confirmMode(mode,persistent = false) {
     if (mode === 'deepseek-full-access') {
       const question = persistent ?
@@ -309,7 +331,20 @@ window.CognixApproval = (() => {
         'DeepSeek 可直接运行命令，修改或删除工作区以外的文件。请仅在信任任务和工作目录时继续。',
         'DeepSeek can run commands and change or delete files outside the workspace. Continue only for trusted tasks and folders.'));
     }
-    if (mode !== 'qwen-full-access') return true;
+    if (mode !== 'qwen-full-access') {
+      if (!elevated(mode)) return true;
+      const name = {codex:'Codex',claude:'Claude Code',qwen:'Qwen Code',gemini:'Gemini CLI',
+        zcode:'ZCode',step:'Step Code',antigravity:'Antigravity'}[mode.split('-')[0]];
+      const label = uiText(...policies[mode].slice(0,2));
+      const prompt = persistent ? uiText('将 {name} 的默认方式设为「{label}」？','Use “{label}” by default for {name}?',{name,label}) :
+        uiText('下次发送时为 {name} 启用「{label}」？','Use “{label}” for the next send to {name}?',{name,label});
+      const projectNote = name === 'ZCode' ? uiText(
+        'ZCode 可能把模式写入其项目偏好。CogniX 下次发送时会重新指定权限。\n',
+        'ZCode may save this mode as a project preference. CogniX sets permissions again on the next send.\n') : '';
+      return window.confirm(prompt+'\n\n'+uiText(...policies[mode].slice(2))+'\n'+projectNote+uiText(
+        '智能体可能不经询问就执行命令、修改或删除文件。仅在信任当前任务和目录时继续。',
+        'The agent may execute commands, change or delete files without asking. Continue only for trusted tasks and folders.'));
+    }
     return window.confirm((persistent ? uiText('将完全访问权限设为 Qwen Code 的默认方式？','Make full access the default for Qwen Code?') :
       uiText('允许 Qwen Code 在下一次发送时完全访问？','Give Qwen Code full access for the next send?'))+'\n\n'+
       uiText('Qwen 可直接运行命令、修改或删除文件，也可能访问项目外的数据和网络。仅在信任任务和工作目录时继续。',
@@ -324,14 +359,14 @@ window.CognixApproval = (() => {
     return ['auto_edit','auto-edit'].includes(mode) ? 'edit' : mode;
   }
 
-  function sync(trigger,harness,policy,{run,mode,choices = [],apply,busy,scope,owner,invalid,defaultMode} = {}) {
+  function sync(trigger,harness,policy,{run,live,mode,nextMode = mode,choices = [],apply,busy,scope,owner,invalid,defaultMode} = {}) {
     trigger.hidden = !harness;
     if (!harness) {
       if (trigger.getAttribute('aria-expanded') === 'true') CognixSurfaces.dismiss();
       displayed.delete(trigger);
       return;
     }
-    const [zh,en,detailZh,detailEn] = policies[invalid ? 'invalid' : mode ? policyKey(mode,owner,harness) : policy];
+    const [zh,en,detailZh,detailEn] = policies[invalid && !busy ? 'invalid' : mode ? policyKey(mode,owner,harness) : policy];
     const label = uiText(zh,en), detail = uiText(detailZh,detailEn);
     const title = uiText('操作批准','Operation approval')+' · '+provider(harness).name;
     const accessible = title+' · '+label;
@@ -340,7 +375,7 @@ window.CognixApproval = (() => {
       trigger.title = accessible;
       trigger.querySelector('span').textContent = label;
     }
-    const key = JSON.stringify([accessible,detail,mode,choices,busy,scope,invalid,defaultMode,run?.chatId,run?.replyId]);
+    const key = JSON.stringify([accessible,detail,mode,nextMode,choices,busy,scope,invalid,defaultMode,run?.chatId,run?.replyId,live]);
     const previous = displayed.get(trigger);
     displayed.set(trigger,{key,apply,owner});
     if (previous?.key === key && previous?.owner === owner) return;
@@ -350,7 +385,35 @@ window.CognixApproval = (() => {
       const selectable = choices.length > 0 || invalid || defaultMode;
       const heading = selectable ? uiText('如何批准操作？','How should actions be approved?') : label;
       let note = selectable ? uiText('更改仅对下次发送生效。','Changes apply to the next send only.') : detail;
-      if (busy) note = uiText('本轮结束后可更改。','You can make changes after this run.');
+      if (busy && live) {
+        note = live.changing ? uiText('正在等待智能体确认…','Waiting for the agent to confirm…') :
+          uiText('仅影响本轮后续请求，待批准的操作仍需单独处理。','Changes apply to new requests in this run. Pending requests still need a decision.');
+        for (const value of live.modes) {
+          const policyId = policyKey(value,false,harness);
+          entries.push({
+            label:uiText('本轮 · ','This run · ')+modeLabel(value,harness),
+            description:modeDetail(value,harness),icon:policyIcons[policyId],
+            checked:mode === value,disabled:live.changing || mode === value,
+            action:async () => {
+              const current = activeIn(live.chatId);
+              if (displayed.get(trigger)?.key !== key || current?.id !== live.id || current.reply.id !== live.replyId ||
+                  stoppingRuns.has(live.id) || pendingChanges.has(live.id)) return;
+              pendingChanges.add(live.id);
+              try {
+                syncSend();
+                // The adapter emits the actual mode only after its acknowledgement.
+                await api.controlRun(live.id,{type:'setApprovalMode',replyId:live.replyId,mode:value});
+              } catch {
+                if (activeIn(live.chatId)?.id === live.id)
+                  notice(uiText('未能确认批准方式。请查看本轮状态。','Could not confirm the approval mode. Check this run.'));
+              } finally {pendingChanges.delete(live.id);syncSend();}
+            }
+          });
+        }
+        if (selectable) entries.push({separator:true});
+      } else if (busy) note = selectable ?
+        uiText('本轮保持当前权限。预选仅用于下次手动发送。','This run keeps its permissions. Select a mode for your next manual send.') :
+        uiText('本轮结束后可更改。','You can make changes after this run.');
       else if (invalid) note = detail;
       else if (selectable && harness==='deepseek' && choices.includes('never')) note = uiText(
         '仅下次发送生效。切换读写范围时，会用最近的对话文字接续。',
@@ -367,23 +430,23 @@ window.CognixApproval = (() => {
           const [nameZh,nameEn,descriptionZh,descriptionEn] = policyId ? policies[policyId] :
             ['使用 CLI 默认','Use CLI default','按智能体的默认规则处理批准。','Follow the CLI’s default approval rules.'];
           entries.push({
-            label:uiText(nameZh,nameEn),
+            label:(busy ? uiText('下次发送 · ','Next send · ') : '')+uiText(nameZh,nameEn),
             description:descriptionZh && uiText(descriptionZh,descriptionEn),
             icon:policyId ? policyIcons[policyId] : 'settings',checked:!invalid && checked,
-            danger:!!policyId?.endsWith('-full-access'),
+            danger:!!elevated(policyId),
             action:() => {
               const current = displayed.get(trigger);
-              if (current?.key === key && current.owner === owner && confirmMode(value)) current.apply?.(value);
+              if (current?.key === key && current.owner === owner && confirmMode(value || defaultMode)) current.apply?.(value);
             },
           });
         };
-        const askByDefault = choices.includes('ask') && (['codex','deepseek','claude'].includes(harness) || choices.includes('qwen-full-access') ||
+        const askByDefault = choices.includes('ask') && (['codex','deepseek','claude','zcode'].includes(harness) || choices.includes('qwen-full-access') ||
           harness === 'qwen' && availability.get(harness)?.version?.startsWith('1.'));
-        if (!askByDefault) addChoice(defaultMode ? 'channel' : '',undefined,!mode);
-        if (mode === 'default' && choices.includes('qwen-full-access') && !choices.includes(mode)) addChoice('',mode,true);
+        if (!askByDefault) addChoice(defaultMode ? 'channel' : '',undefined,!nextMode);
+        if (nextMode === 'default' && choices.includes('qwen-full-access') && !choices.includes(nextMode)) addChoice('',nextMode,true);
         for (const choice of choices) {
           // Selecting the saved mode resumes following the desktop preference.
-          const active = mode || (askByDefault ? 'ask' : undefined);
+          const active = nextMode || (askByDefault ? 'ask' : undefined);
           addChoice(choice === defaultMode ? '' : choice,policyKey(choice,owner,harness),choice === active);
         }
       }
@@ -407,7 +470,7 @@ window.CognixApproval = (() => {
     const connection = chat.providerId && typeof chatConnection === 'function' && chatConnection(chat.providerId);
     const unsupported = preview && (subscription || (media && (!modes.length || !connection ||
       materials.some(file => file.kind === 'document'))) || connection && !CognixModelCapabilities.supportsProtocol(chat.harness,connection.protocol,version));
-    return {media,key,version,unsupported,modes:unsupported ? [] : subscription ? modes.filter(value => value !== 'ask') : modes};
+    return {media,key,version,unsupported,modes:unsupported ? [] : subscription ? modes.filter(value => value !== 'ask' && value !== 'qwen-yolo') : modes};
   }
 
   function composerMode(chat,materials,{peek=false}={}) {
@@ -427,22 +490,27 @@ window.CognixApproval = (() => {
     requests(chat,running);
     const reply = running?.reply;
     const harness = reply?.harness || chat.harness;
-    if (reply) materials = chat.messages.find(message => message.id === reply.parentId)?.attachments || [];
-    const {media,key,modes} = composerRoute(chat,materials);
+    const {key,modes} = composerRoute(chat,materials);
+    const {media} = composerRoute(chat,reply ? chat.messages.find(message => message.id === reply.parentId)?.attachments || [] : materials);
     const installed = availability.get(harness);
     const run = reply && CognixTasks.waiting(reply).length ? {chatId:chat.id,replyId:reply.id} : null;
     const runningMode = reply?.runApprovalMode;
     const recorded = runningMode === 'channel' || (runningMode && Object.hasOwn(policies,policyKey(runningMode)));
     const policy = reply && !recorded ? 'unrecorded' : policyFor(harness,installed,false,media);
-    const pending = running ? {} : composerMode(chat,materials);
-    const selectable = !running && !reserved;
-    sync($('composerApproval'),pending.unsupported ? undefined : harness,policy,{
+    const pending = composerMode(chat,materials);
+    const selectable = !reserved && !pending.unsupported && harness === chat.harness;
+    const live = reply?.liveModes?.includes(runningMode) && runningTurns.get(running.id)?.reply === reply &&
+      !stoppingRuns.has(running.id) ? {id:running.id,chatId:chat.id,replyId:reply.id,modes:reply.liveModes,
+        changing:pendingChanges.has(running.id)} : undefined;
+    sync($('composerApproval'),pending.unsupported && !running ? undefined : harness,policy,{
+      live,nextMode:pending.mode || '',
       run,scope:key,mode:running ? (recorded && runningMode !== 'channel' ? runningMode : undefined) : pending.mode,
       invalid:!reserved && pending.invalid,busy:Boolean(running || reserved),
       defaultMode:selectable ? pending.defaultMode : undefined,
       choices:selectable ? modes : [],
       apply(mode) {
         draftChoice = mode ? {key,mode} : undefined;
+        if (running) notice(uiText('已更新下次手动发送的批准方式，本轮保持不变。','Approval updated for your next manual send. This run is unchanged.'));
         if (chat.harness === 'qwen' && chat.messages?.every(m=>m.inherited) && chat.messages.length) render();
         else syncSend();
       },

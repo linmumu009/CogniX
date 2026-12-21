@@ -1,0 +1,221 @@
+'use strict';
+
+// Source Electron, isolated conversations and real provider storage. The CLI
+// availability feed is stubbed so this never sends a prompt or needs accounts.
+const assert = require('node:assert/strict');
+const fs = require('node:fs/promises');
+const path = require('node:path');
+const os = require('node:os');
+const {createRequire} = require('node:module');
+const root = path.resolve(__dirname,'..');
+const dependencies = createRequire(path.resolve(process.env.COGNIX_PLAYWRIGHT_ROOT || root,'package.json'));
+const {_electron} = dependencies('playwright');
+const {expect} = dependencies('playwright/test');
+
+async function verify() {
+  const temp = await fs.realpath(os.tmpdir());
+  const profile = await fs.mkdtemp(path.join(temp,'cognix-agent-switch-'));
+  const electron = process.platform === 'darwin' ? 'Electron.app/Contents/MacOS/Electron' : 'electron.exe';
+  const executablePath = process.env.COGNIX_ELECTRON || path.join(root,'build',process.platform === 'darwin' ? 'electron-45.6.0-darwin-'+process.arch : 'electron-45.6.0',electron);
+  const errors = [];
+  let app;
+  try {
+    await fs.writeFile(path.join(profile,'desktop-navigation.json'),JSON.stringify({
+      language:'zh-CN',tray:false,theme:'light',hotkey:'',notifications:false,
+    }));
+    await fs.writeFile(path.join(profile,'conversations.json'),JSON.stringify({
+      version:2,selected:'source',chats:[{id:'source',title:'模型切换',draft:'保留草稿',harness:'claude',headId:'a',updated:100,
+        messages:[{id:'q',parentId:null,role:'user',text:'旧问题'},{id:'a',parentId:'q',role:'assistant',status:'done',text:'保留回复'}]}],
+    }));
+    app = await _electron.launch({executablePath,args:[root,'--user-data-dir='+profile],timeout:38000});
+    const win = await app.firstWindow();
+    win.on('pageerror',error => errors.push(error.message));
+    const modal=win.locator('#modal'), agent=win.locator('#branchHarness');
+    const source=modal.locator('.branch-form .connection-picker select').first();
+    const model=modal.locator('.branch-form .connection-picker select').last();
+    const choose = async name => {
+      await win.locator('#pickHarness').click();
+      await modal.locator('.provider-row').filter({hasText:name}).first().click();
+    };
+    const button = name => modal.getByRole('button',{name,exact:true});
+    const field = name => modal.getByLabel(name,{exact:true});
+    const snapshot = () => win.evaluate(() => {
+      const c=selected();
+      return [c.id,c.harness,c.providerId,c.model,c.draft,c.messages.length,files(c).map(f => f.name),state.chats.length];
+    });
+    await expect(win.locator('#startup')).toBeHidden({timeout:35000});
+    await expect(win.locator('#messages')).toContainText('保留回复');
+    await win.evaluate(async () => {
+      await detect();
+      for (const [id,protocol] of [['original','openai-responses'],['copy','anthropic-messages'],['preferred','openai-responses']]) {
+        await api.providers.save({id,name:'同名供应商',protocol,apiKey:'isolated-test-value',baseUrl:'http://127.0.0.1:32123/v1',
+          models:[{id:'same-model'},{id:'alt-model'}]});
+      }
+      await refreshProviderConnections();
+      for (const [id,version] of [['claude','2.1.345'],['codex','0.178.0'],['qwen','1.0.0-preview.2'],['gemini','0.71.1']])
+        availability.set(id,{id,available:true,version});
+      Object.assign(selected(),{harness:'claude',providerId:'copy',providerRevision:chatConnection('copy').revision,model:'same-model'});
+      state.modelDefaults.codex={providerId:'preferred',providerRevision:chatConnection('preferred').revision,model:'alt-model',reasoningEffort:''};
+      render();
+      await save(true);
+    });
+    const before=await snapshot();
+    assert.deepEqual(before,['source','claude','copy','same-model','保留草稿',2,[],1]);
+    await choose('Codex');
+    await expect(agent).toHaveValue('codex');
+    await expect(source).toHaveValue('preferred');
+    await expect(model).toHaveValue('alt-model');
+    await expect(source.locator('[value="copy"]')).toHaveJSProperty('disabled',true);
+    await expect(source.locator('[value="copy"]')).toContainText('需要 Responses');
+    await expect(source.locator('[value="original"]')).toContainText('original');
+    await source.selectOption('original');
+    await agent.selectOption('claude');
+    await expect(source).toHaveValue('copy');
+    await agent.selectOption('codex');
+    await expect(source).toHaveValue('original');
+    await win.keyboard.press('Escape');
+    assert.deepEqual(await snapshot(),before);
+
+    await choose('Codex');
+    await expect(source).toHaveValue('preferred');
+    await source.selectOption('original');
+    await button('带上文字继续').click();
+    await expect(modal).not.toBeVisible();
+    const continued=await snapshot();
+    assert.notEqual(continued[0],'source');
+    assert.deepEqual(continued.slice(1),['codex','original','same-model','保留草稿',2,[],2]);
+    assert.deepEqual(await win.evaluate(() => {
+      const original=state.chats.find(c => c.id==='source');
+      return [original.harness,original.providerId,original.draft,state.modelDefaults.codex.providerId];
+    }),['claude','copy','保留草稿','preferred']);
+
+    await choose('Claude Code');
+    await expect(source).toHaveValue('copy');
+    await button('打开空白对话').click();
+    await expect(modal).not.toBeVisible();
+    await win.evaluate(() => pendingFiles.set(selected().id,[{name:'保留附件.md',type:'text/plain',size:1}]));
+    const blank=await snapshot();
+    assert.deepEqual(blank.slice(1),['claude','copy','same-model','保留草稿',0,['保留附件.md'],3]);
+    await choose('Codex');
+    await expect(source).toHaveValue('original');
+    await button('取消').click();
+    assert.deepEqual(await snapshot(),blank);
+    await choose('Codex');
+    await button('确认切换').click();
+    await expect(modal).not.toBeVisible();
+    assert.deepEqual(await snapshot(),[blank[0],'codex','original','same-model','保留草稿',0,['保留附件.md'],3]);
+
+    await choose('Gemini CLI');
+    await expect(modal).toContainText('没有可用的模型连接');
+    await win.locator('#branchAddProvider').click();
+    await expect(field('API 协议')).toHaveValue('gemini');
+    await modal.locator('.settings-back').click();
+    await expect(agent).toHaveValue('gemini');
+    await win.locator('#branchAddProvider').click();
+    await field('供应商 ID').fill('added');
+    await field('显示名称').fill('新供应商');
+    await field('API 地址').fill('http://127.0.0.1:32124/v1beta');
+    await field('API 密钥').fill('isolated-test-value');
+    await field('手动添加模型 ID').fill('added-model');
+    await button('添加模型').click();
+    await button('保存供应商').click();
+    await expect(agent).toHaveValue('gemini');
+    await expect(source).toHaveValue('added');
+    await expect(model).toHaveValue('added-model');
+    assert.equal((await snapshot())[2],'original');
+    await button('确认切换').click();
+    await expect(modal).not.toBeVisible();
+    assert.deepEqual(await snapshot(),[blank[0],'gemini','added','added-model','保留草稿',0,['保留附件.md'],3]);
+    // Protocol capability tests, not launches of the native binaries. Use a
+    // synthetic prerelease where a separate channel is unavailable.
+    const checks=await win.evaluate(() => {
+      const messages='anthropic-messages', chat='openai-chat', responses='openai-responses', gemini='gemini';
+      const matrix=[
+        ['codex','0.178.0','0.180.0-alpha.2',[responses]],
+        ['claude','2.1.345','2.1.352',[messages]],
+        ['qwen','0.30.5','1.0.0-preview.2',[chat,responses,messages,gemini],[chat,responses]],
+        ['deepseek','0.2.3-alpha.3','0.3.0-rc.4',[messages,chat,responses,gemini]],
+        ['gemini','0.74.0','0.75.0-preview.0',[gemini]],
+        ['stepcode','0.2.1','0.2.1-preview.test',[chat,responses,messages]],
+        ['zcode','0.18.0','0.18.0-preview.test',[]],
+        ['antigravity','1.5.31','1.5.31-preview.test',[]],
+      ];
+      const fixtures=[messages,chat,responses,gemini].map(protocol => ({
+        id:protocol,name:'Fixture',kind:'api',protocol,revision:'1',
+        models:[{id:'not-enabled',enabled:false},{id:'same'},{id:'other-protocol',protocols:['another-protocol']}],
+      }));
+      const previous=connectionCatalog.providers;
+      const installed=availability;
+      const results=[];
+      try {
+        connectionCatalog.providers=fixtures;
+        availability=new Map(availability);
+        const incoming={harness:'claude',providerId:messages,providerRevision:'1',model:'same'};
+        for (const [id,stable,preview,normal,experimental=normal] of matrix) {
+          for (const [version,supported] of [[stable,normal],[preview,experimental]]) {
+            availability.set(id,{id,version,available:true});
+            const route=suggestedAgentRoute(incoming,id);
+            const {container}=connectionPicker(id,route.providerId,route.model,undefined,route.providerRevision,{switching:true});
+            const [provider,model]=container.querySelectorAll('select');
+            const enabled=[...provider.options].filter(opt => opt.value && !opt.disabled).map(opt => opt.value);
+            results.push({id,version,actual:enabled.sort(),expected:[...supported].sort(),
+              selected:supported.length ? supported.includes(provider.value) && model.value==='same' &&
+                [...model.options].some(opt => opt.value==='other-protocol' && opt.disabled) : !provider.value && model.disabled});
+          }
+        }
+      } finally {
+        availability=installed;
+        connectionCatalog.providers=previous;
+      }
+      return results;
+    });
+    assert.equal(checks.length,16);
+    for (const row of checks) {
+      assert.deepEqual(row.actual,row.expected,row.id+' '+row.version);
+      assert.ok(row.selected,row.id+' '+row.version);
+    }
+
+    // A changed revision or a removed connection cannot silently apply.
+    await choose('Codex');
+    await expect(source).toHaveValue('original');
+    await win.evaluate(() => {
+      chatConnection('original').revision='changed';
+      document.querySelector('.branch-form .connection-picker').dispatchEvent(new Event('cognix-providers-changed'));
+    });
+    await expect(model).toHaveValue('');
+    await button('确认切换').click();
+    await expect(modal).toBeVisible();
+    assert.equal((await snapshot())[2],'added');
+    await button('取消').click();
+    await choose('Codex');
+    await expect(source).toHaveValue('preferred');
+    await button('取消').click();
+    await win.evaluate(() => {
+      CognixI18n.setLanguage('en');
+      availability.set('zcode',{id:'zcode',available:true,version:'0.18.0'});
+      availability.set('deepseek',{id:'deepseek',available:true,version:'0.3.0-rc.4'});
+    });
+    await choose('ZCode');
+    await expect(modal).toHaveAccessibleName('Switch agent');
+    await expect(model).not.toBeVisible();
+    await expect(modal.locator('#branchAddProvider')).not.toBeVisible();
+    await expect(source.locator('[value="copy"]')).toContainText('CLI models only');
+    await button('Cancel').click();
+    await win.evaluate(() => {connectionCatalog.providers=[];});
+    await choose('DeepSeek Harness');
+    await expect(modal).toContainText('No compatible connection');
+    await expect(button('Add API provider')).toBeVisible();
+    await button('Confirm switch').click();
+    await expect(modal).toContainText('Choose an API connection and model');
+    await button('Cancel').click();
+    assert.equal((await snapshot())[2],'added');
+    assert.deepEqual(errors,[]);
+    console.log('Agent switch verified in Electron');
+  } finally {
+    await app?.close();
+    if (path.dirname(profile) === temp && path.basename(profile).startsWith('cognix-agent-switch-'))
+      await fs.rm(profile,{recursive:true,force:true,maxRetries:5,retryDelay:250});
+  }
+}
+
+verify().catch(error => {console.error(error.stack);process.exitCode=1;});

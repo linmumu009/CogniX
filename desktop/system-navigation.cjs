@@ -115,7 +115,7 @@ class SystemNavigation {
     const approvalDefaults = {...this.prefs.approvalDefaults};
     for (const [id,version] of this.approvalVersions || []) {
       const profiles = this.prefs.approvalProfiles[id];
-      const modes = approvalFor(id,version)?.modes;
+      const modes = this.approvalChannels?.get(id) || approvalFor(id,version)?.modes;
       const saved = profiles ? profiles[version] : approvalDefaults[id];
       if (saved && supportsMode(id,modes,false,false,saved)) approvalDefaults[id] = saved;
       else if (saved === '' || (!profiles && !saved)) delete approvalDefaults[id];
@@ -295,11 +295,13 @@ class SystemNavigation {
       if (this.disposed) return;
       const versions = new Map(items.filter(item => item.available && versionKey(item.version) &&
         Object.hasOwn(approvalModes,item.id)).map(item => [item.id,item.version]));
+      const channels = new Map(items.filter(item => versions.has(item.id)).map(item =>
+        [item.id,item.approval?.modes || approvalFor(item.id,item.version)?.modes]));
       const profiles = {...this.prefs.approvalProfiles};
       let changed = false;
       for (const [id,version] of versions) {
         const mode = this.prefs.approvalDefaults[id];
-        if (!profiles[id] && (!mode || supportsMode(id,approvalFor(id,version)?.modes,false,false,mode))) {
+        if (!profiles[id] && (!mode || supportsMode(id,channels.get(id),false,false,mode))) {
           profiles[id] = {[version]:mode || ''};
           changed = true;
         }
@@ -311,6 +313,9 @@ class SystemNavigation {
       }
       const previous = this.approvalVersions;
       this.approvalVersions = versions;
+      const previousChannels = this.approvalChannels;
+      this.approvalChannels = channels;
+      if ([...channels].some(([id,value]) => JSON.stringify(value) !== JSON.stringify(previousChannels?.get(id)))) changed = true;
       if (changed || previous?.size !== versions.size || [...versions].some(([id,v]) => v !== previous?.get(id)))
         this.broadcastSettings();
     });
@@ -343,7 +348,7 @@ class SystemNavigation {
           if (!validApprovalDefault(harness,mode)) throw new Error('此智能体不支持所选批准方式。');
           const version = this.approvalVersions?.get(harness);
           if (version) {
-            if (mode && !supportsMode(harness,approvalFor(harness,version)?.modes,false,false,mode))
+            if (mode && !supportsMode(harness,this.approvalChannels?.get(harness) || approvalFor(harness,version)?.modes,false,false,mode))
               throw new Error('当前版本不支持所选批准方式。');
             next.approvalProfiles[harness] = {...next.approvalProfiles[harness],[version]:mode};
           }

@@ -26,7 +26,9 @@ function launchGeminiTurn(paths, request, cwd, emit, attachments, killTree) {
   return launchAcpMediaTurn(paths, request, cwd, emit, attachments, killTree, {
     command:'gemini-acp', label:'Gemini CLI', agentName:'gemini-cli', promptBlocks,
     desktopApprovals:canPromptAcp(paths,request.approvalMode),
-    approvalMode:mode => ({auto_edit:'autoEdit',ask:'default'}[mode] || mode),
+    approvalMode:mode => ({auto_edit:'autoEdit',ask:'default','gemini-full-access':'yolo'}[mode] || mode),
+    errorMessage:detail => /untrusted folder/i.test(detail) ?
+      'Gemini CLI 不信任此目录，拒绝了所选权限。请使用请求批准或在官方 CLI 中检查目录信任设置。' : undefined,
     validateSession(result,request) {
       const current = result?.models?.currentModelId;
       if (request.model && current && current !== request.model)

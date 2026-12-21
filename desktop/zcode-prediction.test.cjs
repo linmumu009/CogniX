@@ -37,6 +37,8 @@ function fixture() {
       send({id,result:{requestId:scenario === 'wrong-id' ? 'other' : params.requestId,
         decision:scenario === 'suppressed' ? 'suppress_no_context':'show',
         candidates:[{text,confidence}],topConfidence:confidence}});
+    } else if (method === 'session/setMode' || method === 'session/create') {
+      send({id,result:{session:{sessionId,mode:params.mode}}});
     } else send({id,result:{sessionId}});
   });
 }

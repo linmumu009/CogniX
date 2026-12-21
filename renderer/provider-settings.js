@@ -232,17 +232,41 @@ function providerField(text, control) {
   return label;
 }
 
-function connectionPicker(harness, initialId, initialModel, onChange, expectedRevision, {temporary=false} = {}) {
+function switchConnectionLabel(item) {
+  const owner = item.ownerId || item.id;
+  const duplicate = item.name && connectionCatalog.providers.some(row =>
+    row.name === item.name && (row.ownerId || row.id) !== owner);
+  const protocol = connectionCatalog.protocols.find(option => option.id === item.protocol);
+  return [item.name || owner,duplicate && owner,protocol?.name || item.protocol].filter(Boolean).join(' · ');
+}
+
+function connectionPicker(harness, initialId, initialModel, onChange, expectedRevision, {temporary=false,switching=false} = {}) {
   const container = element('div','connection-picker');
   const source = element('select','modal-input');
   const placeholder=optionFor('',harness==='deepseek' ? uiText('选择 API 连接','Choose an API connection') : uiText('沿用 CLI 配置'));
   placeholder.disabled=harness==='deepseek';
   source.append(placeholder);
   const available = compatibleConnections(harness).filter(row =>
-    (!temporary || row.kind !== 'qwen-subscription') && (row.id === initialId || enabledModels(row).length));
-  for (const item of available) source.append(optionFor(item.id,connectionLabel(item)));
+    (!temporary || row.kind !== 'qwen-subscription') && ((!switching && row.id === initialId) || enabledModels(row).length));
+  const label = switching ? switchConnectionLabel : connectionLabel;
+  for (const item of available) source.append(optionFor(item.id,label(item)));
+  if (switching) {
+    const required = apiProtocols(harness).map(id => shortProtocolNames[id] || id).join(' / ');
+    for (const item of connectionCatalog.providers) {
+      if (available.includes(item)) continue;
+      const reason = item.authState === 'signed-out' ? uiText('未登录','Signed out') :
+        canUseConnection(harness,item) ? uiText('暂无可用模型','No available models') :
+        !required ? uiText('仅支持 CLI 模型','CLI models only') :
+        item.kind && item.kind !== 'api' ? uiText('不支持此账号','Unsupported account') :
+        apiProtocols(harness).includes(item.protocol) ? uiText('该智能体不支持此连接','Unsupported by this agent') :
+          uiText('需要 ','Requires ')+required;
+      const disabled = optionFor(item.id,label(item)+' · '+reason);
+      disabled.disabled = true;
+      source.append(disabled);
+    }
+  }
   const initialMissing = initialId && !available.some(item => item.id === initialId);
-  if (initialMissing) {
+  if (initialMissing && (!switching || !chatConnection(initialId))) {
     const missing = optionFor(initialId,chatConnection(initialId) ? uiText('请选择兼容的连接','Choose a compatible connection') :
       uiText('连接不可用 · ')+initialId);
     missing.disabled = true; source.append(missing);
@@ -260,6 +284,15 @@ function connectionPicker(harness, initialId, initialModel, onChange, expectedRe
     modelField.hidden = !source.value || !row;
     model.disabled = !row;
     for (const m of candidates) model.append(optionFor(m.id,m.name && m.name !== m.id ? m.name+' · '+m.id : m.id));
+    if (switching && row) {
+      const allowed = new Set(candidates);
+      for (const m of row.models) {
+        if (m.enabled === false || allowed.has(m)) continue;
+        const disabled = optionFor(m.id,m.id+' · '+uiText('模型协议不兼容','Model protocol mismatch'));
+        disabled.disabled = true;
+        model.append(disabled);
+      }
+    }
     if (!row && source.value === initialId && initialModel) {
       model.append(optionFor(initialModel,connectionModelLabel(chatConnection(initialId),initialModel)));
     }
@@ -273,7 +306,7 @@ function connectionPicker(harness, initialId, initialModel, onChange, expectedRe
       const confirm = optionFor('',hint);
       confirm.disabled = true;model.prepend(confirm);model.value = '';
     } else if (current) model.value = initialModel;
-    else if (harness === 'claude' && row?.claude?.main) model.value = row.claude.main;
+    else if (harness === 'claude' && candidates.some(m => m.id === row?.claude?.main)) model.value = row.claude.main;
     if (source.value && !model.length) {
       model.append(optionFor('',row?.models.length
         ? uiText('该供应商没有启用的模型','This provider has no enabled models')

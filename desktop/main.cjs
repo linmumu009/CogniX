@@ -662,15 +662,21 @@ function installHandlers() {
   handle('artifact:site-address', (id, value) => artifacts.siteAddress(id, value));
   handle('artifact:preview', id => artifacts.preview(id));
   handle('artifact:comments', (id, op) => require('./artifact-comments.cjs').artifactComments(artifacts, id, op));
-  withWindow('artifact:action', (entry, id, action) => artifacts.act(id, action, {
-    commit:fileWriteGuard(entry),
-    open:filename => shell.openPath(filename),
-    reveal:filename => shell.showItemInFolder(filename),
-    async chooseDestination(name) {
-      const choice = await dialog.showSaveDialog(entry.win, {title:shellText('成果另存为','Save a copy of this file'), defaultPath:name});
-      return choice.canceled ? null : choice.filePath;
-    },
-  }));
+  withWindow('artifact:action', (entry, id, action) => {
+    const host = {
+      commit:fileWriteGuard(entry),
+      open:filename => shell.openPath(filename),
+      reveal:filename => shell.showItemInFolder(filename),
+      async chooseDestination(name) {
+        const choice = await dialog.showSaveDialog(entry.win, {title:shellText('成果另存为','Save a copy of this file'), defaultPath:name});
+        return choice.canceled ? null : choice.filePath;
+      },
+    };
+    if (id && typeof id === 'object') return require('./turn-file-actions.cjs').turnFileAction(id,action,
+      {entry,electron,shared,projects,workspace,reviews,artifacts,t:shellText},host);
+    if (!['open','reveal','saveAs'].includes(action)) throw new Error(shellText('未知的成果操作。','Unknown file action.'));
+    return artifacts.act(id,action,host);
+  });
   withWindow('files:folder', async ({win}) => {
     const {canceled, filePaths} = await dialog.showOpenDialog(win, {
       title:shellText('引用文件夹的一级目录清单','Reference a folder listing'), properties:['openDirectory'],
@@ -1070,9 +1076,13 @@ function installHandlers() {
     try { await starting; }
     catch (error) { maintenance.note('turn',request,error); await notify('error').catch(() => {}); throw error; }
   });
-  handle('run:control', (runId, action) => {
+  withWindow('run:control', (entry,runId, action) => {
     const run = runs.get(runId);
     if (!run || shared.wasCancelled(runId)) throw new Error('任务已停止或结束。');
+    if (action.type === 'setApprovalMode' || action.decision === 'allowRule') {
+      if (run.owner !== entry.id) throw new Error('请在启动此任务的窗口调整批准方式。');
+      if (action.type === 'setApprovalMode') return run.control(action);
+    }
     if (action.type !== 'respond') {
       return run.control({type:action.type,text:action.text.trim(),replyId:action.replyId,images:action.images});
     }

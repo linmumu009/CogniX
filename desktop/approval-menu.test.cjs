@@ -103,20 +103,19 @@ test('Codex shows the four client permission presets and keeps an old restrictiv
   assert.equal(ui.approval.composerMode(ui.chat,[]).mode,'never');
 });
 
-test('where offered, explicit ask and channel defaults remain distinct', () => {
+test('Antigravity distinguishes CLI defaults while ZCode always starts at ask', () => {
   const ui = fixture();
   const ask = '请求批准';
-  for (const harness of ['antigravity','zcode']) {
-    ui.chat.harness = harness;
-    const rows = ui.open();
-    assert.equal(rows.filter(row => row.label === ask).length,1);
-    assert.deepEqual(selected(rows),[channel]);
-    choose(rows,ask);
-    assert.equal(ui.approval.composerMode(ui.chat,[]).mode,'ask');
-    choose(ui.open(),channel);
-    assert.deepEqual(selected(ui.open()),[channel]);
-    assert.equal(ui.approval.composerMode(ui.chat,[]).mode,undefined);
-  }
+  ui.chat.harness = 'antigravity';
+  assert.deepEqual(selected(ui.open()),[channel]);
+  choose(ui.open(),ask);
+  assert.equal(ui.approval.composerMode(ui.chat,[]).mode,'ask');
+  choose(ui.open(),channel);
+  assert.deepEqual(selected(ui.open()),[channel]);
+  assert.equal(ui.approval.composerMode(ui.chat,[]).mode,undefined);
+  ui.chat.harness = 'zcode';
+  assert.deepEqual(selected(ui.open()),[ask]);
+  assert.ok(!ui.open().some(row=>row.label===channel));
 });
 
 test('a default no longer supported on this channel stays invalid until the user chooses a valid mode or falls back', () => {
@@ -224,7 +223,7 @@ test('legacy ACP approvals are explicit and not offered to Qwen subscription ses
     }
   }
   ui.chat.providerId='qwen:subscription';
-  assert.ok(!ui.open().some(row=>row.label==='请求批准'));
+  assert.ok(!ui.open().some(row=>row.label==='请求批准' || row.label===ui.approval.modeLabel('qwen-yolo','qwen')));
 });
 
 test('a version switch invalidates a one-shot grant even when both menus have the same labels', () => {
@@ -257,4 +256,31 @@ test('an unrecognized Codex without a negotiated mode can leave a stale override
   ui.availability.set('codex',{available:true,version:'2.0.0'});
   choose(ui.open(),channel);
   assert.equal(ui.approval.composerMode(ui.chat,[]).invalid,false);
+});
+
+test('new elevated modes require confirmation for a one-shot grant and for a default',()=>{
+  for (const [id,version,mode] of [
+    ['claude','2.1.352','claude-full-access'],['qwen','0.30.2-preview.0','qwen-yolo'],
+    ['gemini','0.75.0-preview.1','gemini-full-access'],['stepcode','0.2.1','step-full-access'],
+    ['zcode','0.18.0','zcode-guarded'],['zcode','0.18.0','zcode-full-access'],
+    ['antigravity','1.5.31','antigravity-full-access'],
+  ]) {
+    const ui = fixture();
+    ui.chat.harness=id;
+    ui.availability.set(id,{available:true,version,approval:approvalFor(id,version)});
+    const label = ui.approval.modeLabel(mode,id);
+    const before = ui.approval.composerMode(ui.chat,[]).mode;
+    let confirms=0;
+    ui.window.confirm = ()=>{confirms++;return false;};
+    assert.equal(ui.open().find(row=>row.label===label)?.danger,true,mode);
+    choose(ui.open(),label);
+    assert.equal(ui.approval.composerMode(ui.chat,[]).mode,before);
+    assert.equal(ui.approval.confirmMode(mode,true),false);
+    assert.equal(confirms,2,mode);
+    ui.window.confirm = ()=>true;
+    choose(ui.open(),label);
+    assert.equal(ui.approval.composerMode(ui.chat,[]).mode,mode);
+    ui.approval.consumeComposer(ui.chat,[]);
+    assert.equal(ui.approval.composerMode(ui.chat,[]).mode,before);
+  }
 });

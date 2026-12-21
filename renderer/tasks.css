@@ -245,6 +245,9 @@
 .message-review-files svg {width:var(--icon-size);height:var(--icon-size);flex:none;color:var(--muted)}
 .message-review-files small {margin-inline-start:auto;color:var(--muted);flex:none}
 .message-review-path {min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+button.message-review-path {color:var(--teal);text-align:start;font:inherit;padding:3px 0;flex:1}
+button.message-review-path svg {vertical-align:-.14em;margin-inline-end:6px;color:inherit}
+button.message-review-path:is(:hover,:focus-visible) {text-decoration:underline;text-underline-offset:3px}
 .message-review-note {margin:0;padding:4px 10px;color:var(--muted);font-size:var(--type-caption)}
 .subagent-mark {
   --agent-hue:166;

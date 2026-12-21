@@ -162,13 +162,14 @@ try {
   if (process.platform !== 'darwin' || !Object.hasOwn(electronDigest,arch))
     throw new Error('Build macOS packages on a native macOS arm64 or x64 host.');
   const command = process.argv[2];
-  if (!['start','package'].includes(command)) throw new Error('Usage: node scripts/macos.mjs start | package');
+  if (!['start','runtime','package'].includes(command)) throw new Error('Usage: node scripts/macos.mjs start | runtime | package');
   const app = await electronApp();
   if (command === 'start') {
     const helper = path.join(root,'node_modules','node-pty','prebuilds','darwin-'+arch,'spawn-helper');
     if (existsSync(helper)) await chmod(helper,0o755);
     run(path.join(app,'Contents','MacOS','Electron'),[root,...process.argv.slice(3)]);
-  } else await packageMac(app);
+  } else if (command === 'package') await packageMac(app);
+  else console.log(app);
 } catch (error) {
   console.error(error.message);
   process.exitCode = 1;

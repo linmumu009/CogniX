@@ -15,6 +15,8 @@
 .answer-citation[aria-describedby], :root .answer-citation:hover {background: var(--work-selected); color: var(--ink)}
 .answer-link {padding: 0 1px; border-radius: 2px; text-decoration: underline; text-underline-offset: .18em}
 .answer-link:hover {background: var(--work-hover)}
+.turn-file-link {font:inherit;max-width:100%;vertical-align:baseline}
+.turn-file-link svg {width:.95em;height:.95em;margin-inline-end:.22em;vertical-align:-.12em}
 .answer-source-hint {
   position: fixed;
   z-index: 16;

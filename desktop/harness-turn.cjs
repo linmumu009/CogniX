@@ -7,7 +7,7 @@ const {imageDelivery} = require('../renderer/conversation.js');
 const {providerEnvironment} = require('./provider-runtime.cjs');
 const {prepareModelResume,verifyModelResume} = require('./model-resume.cjs');
 const {qwenSubscriptionPaths,checkSubscriptionTurn,subscriptionId,subscriptionKind} = require('./qwen-subscription-profile.cjs');
-const {approvalFor,modes,supportsMode} = require('./approval-modes.cjs');
+const {approvalFor,modes,supportsMode,supportedModes,isElevatedMode} = require('./approval-modes.cjs');
 const {canCountInput,checkModelInput} = require('./model-input.cjs');
 const {createTurnPrivacy} = require('./turn-privacy.cjs');
 
@@ -42,11 +42,12 @@ async function prepareAttachments(turn,prepareImageDirectory) {
 async function prepareTurn(turn,currentHarnessVersion,prepareImageDirectory) {
   const {adapter,paths,request,cwd,provider,signal,emit} = turn;
   const {harness,approvalMode,reasoningEffort} = request;
-  const needsVersion = paths.modelResume || request.forkFrom || request.compact || harness === 'qwen' || approvalMode !== undefined || adapter.interactive?.(paths) || reasoningEffort || paths.onPredictionReady;
+  const needsVersion = (paths.interactiveApprovals && ['claude','deepseek'].includes(harness)) ||
+    paths.modelResume || request.forkFrom || request.compact || harness === 'qwen' || approvalMode !== undefined || adapter.interactive?.(paths) || reasoningEffort || paths.onPredictionReady;
   const version = needsVersion ? await currentHarnessVersion(paths,harness,signal) : '';
   signal.throwIfAborted();
   verifyModelResume(paths,request,version);
-  const approval = approvalFor(harness,version);
+  const approval = approvalFor(harness,version,paths.nativeApproval);
   if (request.forkFrom || request.compact) {
     const caps=modelCaps.cliCapabilities(harness,version);
     const source=paths.nativeFork;
@@ -70,6 +71,10 @@ async function prepareTurn(turn,currentHarnessVersion,prepareImageDirectory) {
   }
   if (approvalMode !== undefined && !supportsMode(harness,approval?.modes,paths.ephemeral,request.images?.length,approvalMode))
     throw new Error('CLI 版本已变化或无法确认。请重新检测后选择批准方式。');
+  paths.availableApprovalModes = supportedModes(approval?.modes,paths.ephemeral,request.images?.length);
+  const interactive = harness === 'codex' ? paths.interactiveCodex : harness === 'stepcode' ? paths.interactiveStep : paths.interactiveApprovals;
+  if (isElevatedMode(approvalMode) && (!interactive || paths.ephemeral || paths.qwenSubscription))
+    throw new Error('高权限模式仅可用于支持交互批准的本机普通聊天。');
   if (['qwen','gemini'].includes(harness) && approvalMode === 'ask' && !paths.interactiveApprovals)
     throw new Error('请在本机普通聊天中使用交互批准。');
   if (canCountInput(provider)) await checkModelInput(provider,request,signal,emit);

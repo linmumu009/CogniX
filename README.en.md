@@ -10,6 +10,8 @@ CogniX is a desktop workspace for coding, writing, and research on Windows and m
 
 **New in 0.46.0 · In-app updates** · Look for an update in the sidebar, or go to **Desktop settings → App maintenance** to check for updates, read release notes or enable automatic downloads. CogniX selects the package for your installation and architecture and waits for you to restart. **If you use 0.45.0 or earlier, install this release manually once.**
 
+**Development branch (unreleased)** · Choose the target connection and model while switching agents. Review the permission modes available for each CLI, change supported modes during a run or choose a mode for the next manual send. Click verified files to preview them, or right-click to open, reveal, save a copy or copy the path. [Behavior and limitations (Chinese)](docs/user-guide.md#运行中的批准与文件操作)
+
 **New in 0.45.0** · Duplicate providers and choose which protocols each model can use. The model picker groups models by provider and explains why some are unavailable. Claude Code displays streaming text as it arrives.
 
 **Sessions and branches** · A divider below the last inherited reply shows which chat the branch came from. Five agents can branch at a specific reply, rewind for edits and retries, and compact history. Verified versions of Codex, Claude Code and Step Code can switch models on the same saved API connection. In **Data controls**, preview and import managed transcripts as text or move unused records to recovery and restore them. [Version coverage and limitations for all eight agents (Chinese)](docs/session-lifecycle.md)

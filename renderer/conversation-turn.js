@@ -42,7 +42,7 @@ const CognixConversationTurn = (() => {
     if (event.type === 'done' && event.nativeTurnId) reply.nativeTurnId = event.nativeTurnId;
     const usage = event.type === 'done' && normalizeUsage(event.usage);
     if (usage) reply.usage = usage;
-    delete reply.pendingRunId; delete reply.runApprovalMode;
+    delete reply.pendingRunId; delete reply.runApprovalMode; delete reply.liveModes;
     delete reply.canSteer; delete reply.canFollowUp; delete reply.nativeQueue; delete reply.controlImages; delete reply.desktopQueue;
     if (event.type === 'done' || event.sessionResumable === true) {
       if (event.sessionId || sessionId) reply.sessionId = event.sessionId || sessionId;
@@ -130,6 +130,7 @@ const CognixConversationTurn = (() => {
       });
       update = {id:'request:'+event.requestId,requestId:event.requestId,kind:event.kind,title:event.title,
         detail:event.detail || '',questions,status:'waiting',decisions:event.decisions,
+        ...(event.rule ? {rule:event.rule} : {}),
         ...(event.approval ? {approval:event.approval} : {}),
         ...(event.extensionMethod ? {extensionMethod:event.extensionMethod,requiresPrefill:event.requiresPrefill === true} : {})};
     } else if (event.type === 'requestResolved') {
@@ -187,7 +188,7 @@ const CognixConversationTurn = (() => {
     const reply = {id:event.replyId,parentId:question.id,role:'assistant',text:'',note:'',status:'pending',
       pendingRunId:current.id,startedAt:at,timeline:[],citationScheme:1};
     for (const key of ['harness','providerId','providerName','providerRevision','model','nativeProfileModel','reasoningEffort','taskWorkspace',
-      'browserToolRegistered','canSteer','nativeQueue','canFollowUp','controlImages','desktopQueue','runApprovalMode']) {
+      'browserToolRegistered','canSteer','nativeQueue','canFollowUp','controlImages','desktopQueue','liveModes','runApprovalMode']) {
       if (Object.hasOwn(previous,key)) reply[key] = previous[key];
     }
     if (previous.research?.mode) reply.research = {mode:previous.research.mode,actions:[]};
@@ -232,12 +233,14 @@ const CognixConversationTurn = (() => {
     if (event.type === 'delta') {reply.text += event.text; reply.note = '';}
     if (event.type === 'status') reply.note = event.text;
     if (event.type === 'capabilities') {
+      if (event.liveModes) reply.liveModes = event.liveModes;
+      if (event.activeMode) reply.runApprovalMode = event.activeMode;
       if (typeof event.steer === 'boolean') reply.canSteer = event.steer;
       if (typeof event.desktopQueue === 'boolean') reply.desktopQueue = event.desktopQueue;
       if (typeof event.nativeQueue === 'boolean') {
         reply.nativeQueue = event.nativeQueue; reply.canFollowUp = event.followUp === true; reply.controlImages = event.controlImages === true;
       }
-      return {reply,activity:true,saveNow:event.desktopQueue === true};
+      return {reply,activity:true,saveNow:event.desktopQueue === true || Boolean(event.activeMode)};
     }
     const activity = record(reply,event,at);
     if (!activity && ['request','requestResolved'].includes(event.type)) return;

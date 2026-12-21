@@ -1,0 +1,46 @@
+name: Agent controls on macOS
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [codex/agent-controls]
+    paths: ['desktop/**', 'native/**', 'renderer/**', 'shared/**', 'scripts/**', '.github/workflows/agent-controls.yml']
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    timeout-minutes: 16
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [macos-15, macos-15-intel]
+    runs-on: ${{ matrix.runner }}
+    env:
+      COGNIX_PLAYWRIGHT_ROOT: ${{ github.workspace }}/build/mac-qa
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+          cache: npm
+      - name: Prepare source runtime
+        run: |
+          npm ci --ignore-scripts
+          npm install --prefix build/mac-qa --no-package-lock --no-audit --no-fund playwright@1.65.2
+          node scripts/macos.mjs runtime
+          npm run build:shared
+          npm run native
+      - name: Approval policies and file handling
+        run: |
+          cargo test --locked --manifest-path native/Cargo.toml
+          node --test desktop/{approval-menu,cli-capabilities,model-capabilities,live-approvals,desktop-ipc,external-harness-turn,turn-file-actions,workspace-review,managed-agents,system-navigation}.test.cjs
+      - name: Switch agents across providers
+        if: ${{ !cancelled() }}
+        run: node scripts/verify-agent-route-switch.cjs
+      - name: Check document links and actions
+        if: ${{ !cancelled() }}
+        run: node scripts/verify-turn-files.cjs

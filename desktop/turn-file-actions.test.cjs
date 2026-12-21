@@ -1,0 +1,93 @@
+'use strict';
+
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs/promises');
+const os = require('node:os');
+const path = require('node:path');
+const {WorkspaceReviews} = require('./workspace-review.cjs');
+const {LibraryStore} = require('./library.cjs');
+const {ArtifactStore,TurnOutputs} = require('./artifacts.cjs');
+const {editorChoices,officeChoices,editorCommand} = require('./workspace-files.cjs');
+const {resolveTurnFile,turnFileAction,menuItems} = require('./turn-file-actions.cjs');
+
+const t = (zh,en)=>en;
+test('known editor arguments and menu entries respect platform, installed editors and content type',()=>{
+  const mac = editorChoices('darwin',{},'/Users/test');
+  assert.ok(mac.some(([id])=>id==='cursor') && mac.some(([id])=>id==='textedit'));
+  assert.ok(officeChoices('darwin',{},'/Users/test','docx').some(([id])=>id==='Pages'));
+  assert.ok(officeChoices('win32',{ProgramFiles:path.resolve('Apps')},'','docx')[0][2][0].endsWith('WINWORD.EXE'));
+  const name = '/Users/test/检查 表.txt';
+  assert.deepEqual(editorCommand({filename:'/Applications/Cursor.app'},name),
+    ['/usr/bin/open',['-a','/Applications/Cursor.app',name]]);
+  const cursor = {id:'cursor',name:'Cursor',filename:'C:\\Apps\\Cursor.exe'};
+  const file = 'C:\\测试 & 项目\\说明.txt';
+  assert.deepEqual(editorCommand(cursor,file),[cursor.filename,[file]]);
+  const win = editorChoices('win32',{ProgramFiles:path.resolve('Programs')},'');
+  assert.ok(win.find(([id])=>id==='cursor')[2][0].endsWith('Cursor.exe'));
+  const actions = [];
+  const choose = (op,editor)=>actions.push([op,editor?.id]);
+  const menu = menuItems({canOpen:true,text:true,editors:[cursor],platform:'win32',t,choose});
+  assert.ok(menu.some(item=>item.label==='Copy file contents'));
+  assert.equal(menu.at(-1).label,'Show in File Explorer');
+  menu.find(item=>item.label==='Open with').submenu[0].click();
+  assert.deepEqual(actions,[['editor','cursor']]);
+  const binary = menuItems({canOpen:false,text:false,editors:[],platform:'darwin',t,choose});
+  assert.deepEqual(binary.map(item=>item.label),['Save as…','Copy path','Show in Finder']);
+});
+
+test('turn links bind to persisted chat, message, approved working directory and file identity',async test=>{
+  const root = await fs.realpath(await fs.mkdtemp(path.join(os.tmpdir(),'cognix-turn-actions-')));
+  const cwd = path.join(root,'工作 区');
+  await fs.mkdir(cwd);
+  const library = new LibraryStore(path.join(root,'data'));
+  test.after(async()=>{library.close();await fs.rm(root,{recursive:true,force:true,maxRetries:4});});
+  const reviews = new WorkspaceReviews(library), artifacts = new ArtifactStore(library);
+  const request = {chatId:'A',replyId:'r',runId:'turn',cwd,projectId:null,index:0};
+  const reply = {id:'r',role:'assistant',reviewId:'turn'};
+  const chat = {id:'A',messages:[reply],cwd};
+  const context = {t,artifacts,reviews,shared:{read:async()=>({chats:[chat]})},projects:{runDirectory:async()=>cwd}};
+  const turn = await reviews.begin(cwd,{chatId:'A',runId:'turn',harness:'claude'});
+  const name = '检查 记录.txt', filename = path.join(cwd,name);
+  await fs.writeFile(filename,'文档\r\n');
+  await fs.writeFile(path.join(cwd,'doc.docx'),Buffer.from('binary'));
+  await fs.writeFile(path.join(cwd,'.env'),'private');
+  await fs.writeFile(path.join(cwd,'run.cmd'),'@echo off');
+  await reviews.finish(turn,[name,'doc.docx','.env','run.cmd'],'done');
+  const files = reviews.action(cwd,'A',{type:'summary',runId:'turn'}).files;
+  const ref = path=>({...request,index:files.findIndex(f=>f.path===path)});
+  assert.ok(files[ref(name).index].linked);
+  assert.equal(files[ref(name).index].reported,false);
+  assert.ok(!files[ref('.env').index].linked);
+  assert.ok(!reviews.action(root,'A',{type:'summary',runId:'turn'}).files.some(f=>f.linked));
+  const resolve = input=>resolveTurnFile(input,context);
+  const valid = ref(name);
+  assert.equal((await turnFileAction(valid,'preview',context,{})).preview.text,'文档\r\n');
+  for (const invalid of [{chatId:'B'},{replyId:'bad'},{runId:'other'},{projectId:'other'},{cwd:root},{index:-1},
+      {index:'0'},ref('.env')]) await assert.rejects(resolve({...valid,...invalid}));
+  chat.sealed = true; await assert.rejects(resolve(valid)); delete chat.sealed;
+  const outputs = new TurnOutputs(cwd);outputs.add(name);
+  reply.artifacts = (await artifacts.finish(outputs)).artifacts;
+  const id = reply.artifacts[0].id;
+  assert.equal((await resolve({...valid,artifactId:id})).filename,filename);
+  await assert.rejects(resolve({...valid,artifactId:'invented'}));
+  const copies = [], host = {resolve,copy:data=>copies.push(data)};
+  await artifacts.act(valid,'copyText',host);
+  await artifacts.act(valid,'copyPath',host);
+  assert.deepEqual(copies,['文档\r\n',filename]);
+  await assert.rejects(artifacts.act(ref('doc.docx'),'copyText',host));
+  await assert.rejects(artifacts.act(ref('run.cmd'),'open',host),/此格式/);
+  const hard = path.join(cwd,'hardlink');
+  await fs.link(filename,hard);
+  await assert.rejects(resolve(valid));
+  await fs.unlink(hard);
+  const destination = path.join(root,'copy.txt');
+  await assert.rejects(artifacts.act(valid,'saveAs',{...host,chooseDestination:async()=>{
+    await fs.rename(filename,path.join(root,'old.txt'));
+    await fs.writeFile(filename,'substitute');
+    return destination;
+  }}));
+  await assert.rejects(fs.stat(destination),{code:'ENOENT'});
+  await assert.rejects(artifacts.act(valid,'copyPath',host));
+  assert.equal(copies.length,2);
+});

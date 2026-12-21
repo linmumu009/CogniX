@@ -84,7 +84,7 @@ test('ZCode resumes the same native session, selects a model and accepts events 
     const event = (type,payload,turnId='turn-1') => send({method:'session/event',params:{type,sessionId,turnId,payload}});
     if (call.method === 'session/resume') ok({session:{sessionId}});
     else if (call.method === 'session/setMode') {
-      assert.deepEqual(call.params,{sessionId,mode:'plan'});ok({});
+      assert.deepEqual(call.params,{sessionId,mode:'plan'});ok({session:{sessionId,mode:'plan'}});
     } else if (call.method === 'session/setModel') {
       assert.deepEqual(call.params.model,{providerId:'vendor',modelId:'model',options:{reasoningLevel:'high'}});
       assert.equal(call.params.persistAsWorkspaceLastUsed,false);ok({});

@@ -79,9 +79,9 @@ namespace CognixModelCapabilities {
   type Harness = keyof typeof integrations;
   // Approval transport checks alone do not certify reasoning, questions or goals.
   const approvalVersions: Partial<Record<Harness, string[]>> = {
-    stepcode:['0.2.1'],
-    qwen:['0.30.3','0.30.5'], gemini:['0.74.0','0.75.0-preview.0'],
-    claude:['2.1.348'], antigravity:['1.5.31'],
+    stepcode:['0.2.1'], deepseek:['0.3.0-rc.4'], codex:['0.179.0','0.180.0-alpha.5'],
+    qwen:['0.30.2-preview.0','0.30.3','0.30.5','0.30.6'], gemini:['0.74.0','0.74.1','0.75.0-preview.0','0.75.0-preview.1'],
+    claude:['2.1.348','2.1.352'], antigravity:['1.5.31','1.6.0'],
   };
   // Prediction is a separate transport capability. It does not imply support
   // for any approval mode, tool, model setting or session format.
@@ -150,7 +150,7 @@ namespace CognixModelCapabilities {
         harness === 'qwen' && ['0.28.6','0.30.3','0.30.5','1.0.0-preview.2'].includes(version) ||
         harness === 'claude' && ['2.1.345','2.1.348'].includes(version),
       extensionQuestions:known && harness === 'stepcode',
-      geminiPlan:harness === 'gemini' && ['0.74.0','0.75.0-preview.0'].includes(version),
+      geminiPlan:harness === 'gemini' && ['0.74.0','0.74.1','0.75.0-preview.0','0.75.0-preview.1'].includes(version),
       media:!['zcode','deepseek'].includes(harness) && (!qwenV1 || version === '1.0.0-preview.2'),
       temporary:!qwenV1 && !['antigravity','zcode','deepseek','claude'].includes(harness),
       goals:harness === 'qwen' && version === '0.28.6',

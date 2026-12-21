@@ -163,6 +163,7 @@ async function currentHarnessVersion(paths,harness,signal) {
     delete env.ACCESS_TOKEN;
     const {stdout} = await exec(paths.executable,[harness+'-info'],{env,signal,windowsHide:true,timeout:6500,maxBuffer:16384});
     const item = JSON.parse(stdout);
+    paths.nativeApproval = item.nativeApproval;
     return item.available ? await installationVersion(item) : '';
   } catch { return ''; }
 }
@@ -186,7 +187,7 @@ async function listHarnesses(paths,strict = false) {
       const source = String(item?.source || (available ? item.detail : '') || '');
       const cognixInstalled = available && ['随应用安装','已安装到 CogniX','上一个受管版本','重装前的受管版本'].includes(source);
       const row = {id, available, openSource:updates.releases[id].openSource, cognixInstalled, detail: String(item?.detail || ''), source,
-        version,...runtimeCapabilities(id,available,version,paths),
+        version,...runtimeCapabilities(id,available,version,paths,item?.nativeApproval),
         ...(id === 'qwen' && paths.qwenPreview && {previewVersion:qwenPreviewVersion})};
       return {...row,update:await updates.describeUpdate(row,env)};
     }));

@@ -644,7 +644,7 @@
           const preview = agent.id === 'qwen' && installed.version?.startsWith('1.');
           const legacyMode = (codex && saved === 'never' && modes.includes('ask')) || (preview && saved === 'default');
           const unavailable = saved && !legacyMode && !modes.includes(saved);
-          const askByDefault=codex || preview || ['deepseek','claude'].includes(agent.id);
+          const askByDefault=codex || preview || ['deepseek','claude','zcode'].includes(agent.id);
           const choices = modes.map(mode => [mode,CognixApproval.modeLabel(mode,agent.id)]);
           if (!askByDefault || !choices.length) choices.unshift(['',t('使用 CLI 默认','Use CLI default')]);
           if (legacyMode) choices.push([saved,CognixApproval.modeLabel(saved,agent.id)+' · '+t('旧设置','Previous setting')]);

@@ -36,15 +36,19 @@ function launchStepTurn(paths, request, cwd, emit, blocks, killTree) {
     throw new Error('Step Code 无法验证原生会话操作。');
   }
   const requestedSession = source?.threadId || request.sessionId;
+  const fullAccess = request.approvalMode === 'step-full-access';
+  // Step's low-level auto flag means Approve for Me and overrides the full-access preset.
   const args = ['stepcode-rpc'];
+  if (fullAccess) args.push('--permission-preset','full-access');
+  else if (request.approvalMode) args.push('--approval-mode',request.approvalMode);
   if (paths.providerProtocol) args.push('--provider-protocol',paths.providerProtocol);
   if (request.model) args.push('--model',request.model);
-  if (request.approvalMode) args.push('--approval-mode',request.approvalMode);
   if (request.reasoningEffort) args.push('--reasoning-effort',request.reasoningEffort);
   if (requestedSession) args.push('--session',requestedSession);
   const child = spawn(paths.executable,args,{cwd,env:paths.env,windowsHide:true,
     detached:process.platform !== 'win32',shell:false,stdio:['pipe','pipe','pipe']});
   let decode = createDecoder('stepcode');
+  let presetConfirmed = false, waitingForPreset;
   const unknown = unknownProtocolMessages(emit,'stepcode-rpc');
   let terminal, deadline, killTimer, diagnostic = '', stopTimer, drained = false;
   let sessionId, controlImages = false, promptSent = false, accepted = false, settled = false, started = false;
@@ -57,7 +61,10 @@ function launchStepTurn(paths, request, cwd, emit, blocks, killTree) {
   function dialogEvent(event) {
     if (!terminal && !stopping && !accepted) {
       if (event.type === 'request') clearTimeout(deadline);
-      if (event.type === 'requestResolved' && !dialogs.pending) awaitResponse(promptSent ? 'prompt':'get_state');
+      if (event.type === 'requestResolved' && !dialogs.pending) {
+        if (waitingForPreset) releaseState();
+        else awaitResponse(promptSent ? 'prompt':'get_state');
+      }
     }
     emit(event);
   }
@@ -125,7 +132,24 @@ function launchStepTurn(paths, request, cwd, emit, blocks, killTree) {
       historyCall('get_state',{},state=>submit(state,prefix));
     });
   }
+  // The CLI can publish its initial state while the native confirmation
+  // dialog is still open. Its Full Access status arrives after the answer.
+  // A cancel leaves the fallback status unchanged. Never prompt on fallback.
+  function releaseState() {
+    clearTimeout(deadline);
+    if (dialogs.pending) return;
+    if (!presetConfirmed) {
+      deadline = setTimeout(()=>fail('Step Code 未确认完全访问权限，消息尚未发出。'),2500);
+      return;
+    }
+    const state = waitingForPreset;
+    waitingForPreset = undefined;
+    submit(state);
+  }
   function submit(state,prefix) {
+    // The native risk dialog may be declined. Step then silently falls back
+    // to Approve for Me. Require its status before a prompt, fork or compact.
+    if (fullAccess && !presetConfirmed) return fail('Step Code 未确认完全访问权限，消息尚未发出。');
     if (!validSession(state?.sessionId) || (prefix ? requestedSession === state.sessionId :
         requestedSession && requestedSession !== state.sessionId)) {
       return fail('Step Code 未能打开所选原生会话。');
@@ -279,7 +303,13 @@ function launchStepTurn(paths, request, cwd, emit, blocks, killTree) {
     if (!['state','prompt','idle-check'].includes(event.id)) return unknown(undefined,'unexpected response');
     if (event.command !== (event.id === 'prompt' ? 'prompt':'get_state')) return fail('Step Code 返回了不匹配的命令回执。');
     if (!event.success) return fail(event.error);
-    if (event.id === 'state' && !promptSent) {clearTimeout(deadline);submit(event.data);}
+    if (event.id === 'state' && !promptSent) {
+      clearTimeout(deadline);
+      if (fullAccess) {
+        waitingForPreset = event.data || {};
+        releaseState();
+      } else submit(event.data);
+    }
     else if (event.id === 'prompt') {
       clearTimeout(deadline);accepted=true;
       if (!started && !settled && request.prompt.trimStart().startsWith('/')) {
@@ -299,6 +329,10 @@ function launchStepTurn(paths, request, cwd, emit, blocks, killTree) {
     if (!event || typeof event !== 'object' || Array.isArray(event)) return unknown(undefined,'frame');
     if (event?.type === 'response') return response(event);
     if (event.type === 'extension_ui_request') {
+      if (event.method === 'setStatus' && event.statusKey === 'step-permission') {
+        presetConfirmed = /^Mode: Full Access(?: \(auto-resume\))?$/.test(event.statusText);
+        if (waitingForPreset && presetConfirmed) releaseState();
+      }
       const unsupported = event.method === 'confirm' && unsupportedPrompts.has(event.title);
       return dialogs.receive(event,unsupported && 'Step Code 当前通道无法显示内置选择题，未授权工具执行。请查看工具详情，在聊天中回答。');
     }

@@ -7,7 +7,7 @@ const {PassThrough} = require('node:stream');
 
 const forkFrom = {chatId:'original',replyId:'reply-a'};
 const fork = {threadId:'source',lastTurnId:'assistant-a'};
-const snapshot = sessionId => ({session:{sessionId}});
+const snapshot = sessionId => ({session:{sessionId,mode:'build'}});
 const validId = id => typeof id === 'string' && /^[a-zA-Z0-9][a-zA-Z0-9_.:-]{0,199}$/.test(id);
 
 function fixture(t,{acp,input,nativeFork}) {
@@ -99,6 +99,7 @@ test('ZCode accepts a compact acknowledgment before or after the matching persis
     const io = fixture(t,{input:{sessionId:'source',compact:true,prompt:'/compact'}});
     const sessionId = 'source';
     io.reply(snapshot(sessionId));
+    io.reply(snapshot(sessionId));
     io.reply({sessionId});
     const {inputId} = io.calls.at(-1).params;
     const event = (type,payload)=>io.send({method:'session/event',params:{sessionId,turnId:'turn',type,payload}});
@@ -112,7 +113,7 @@ test('ZCode accepts a compact acknowledgment before or after the matching persis
     if (order !== 'before') io.reply(ack);
     const ok = order === 'before' || order === 'after';
     await io.finish(ok?'done':'error');
-    assert.deepEqual(io.calls.map(c=>c.method),['session/resume','session/subscribe','session/compact']);
+    assert.deepEqual(io.calls.map(c=>c.method),['session/resume','session/setMode','session/subscribe','session/compact']);
     assert.deepEqual(io.events.map(e=>e.type),ok?['session','step','delta','done']:['session','error']);
     assert.equal(io.events.at(-1).nativeTurnId,undefined);
     assert.ok(!JSON.stringify(io.events).includes('private summary'));
@@ -215,4 +216,26 @@ test('ACP compression requires a session command announcement and a separate com
     await io.finish(scenario === 'unconfirmed'?'error':'done');
     assert.ok(!io.events.some(e=>e.text==='not a reply'));
   }
+});
+
+test('ZCode always creates at build and verifies each elevated grant before sending',async t=>{
+  for (const [approvalMode,mode] of [['zcode-guarded','guarded'],['zcode-full-access','yolo']]) {
+    const io = fixture(t,{input:{approvalMode}});
+    assert.equal(io.calls[0].params.mode,'build');
+    io.reply(snapshot('fresh'));
+    assert.equal(io.calls[1].method,'session/setMode');
+    assert.equal(io.calls[1].params.mode,mode);
+    io.reply(snapshot('fresh'));
+    await io.finish('error');
+    assert.equal(io.calls.length,2);
+  }
+});
+
+test('ZCode requires a matching build receipt on resume even without a saved default',async t=>{
+  const io=fixture(t,{input:{sessionId:'previous'}});
+  io.reply({session:{sessionId:'previous',mode:'yolo'}});
+  assert.deepEqual(io.calls[1].params,{sessionId:'previous',mode:'build'});
+  io.reply({});
+  await io.finish('error');
+  assert.equal(io.calls.length,2);
 });

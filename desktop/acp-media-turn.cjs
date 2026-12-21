@@ -35,7 +35,11 @@ function launchAcpMediaTurn(paths, request, cwd, emit, attachments, killTree, ad
   let prediction, earlySuggestion, readSuggestion = !request.compact && adapter.readSuggestion;
   let compactAvailable, compactConfirmed = false;
   const approvals = new Map();
-  const interactive = Boolean(adapter.desktopApprovals && paths.interactiveApprovals && !paths.ephemeral && !paths.qwenSubscription);
+  // Only DeepSeek's workspace presets share a native sandbox and approval policy.
+  const workspaceSwitch = request.harness === 'deepseek' && adapter.workspaceMode && paths.interactiveApprovals &&
+    !paths.ephemeral && ['ask','never'].every(mode => paths.availableApprovalModes?.includes(mode));
+  let desktopApprovals = adapter.desktopApprovals;
+  const interactive = Boolean((desktopApprovals || workspaceSwitch) && paths.interactiveApprovals && !paths.ephemeral && !paths.qwenSubscription);
   const clientCapabilities = interactive ? {elicitation:{form:{}}} : {};
   // Some ACP agents send only a toolCallId with the permission request.
   // Only retain arguments from live calls on this session and turn.
@@ -83,6 +87,7 @@ function launchAcpMediaTurn(paths, request, cwd, emit, attachments, killTree, ad
       adapter.promptBlocks(request.prompt,attachments);
     clearTimeout(handshakeTimer);
     emit({type:'session',sessionId});
+    if (workspaceSwitch) emit({type:'capabilities',liveModes:['ask','never'],activeMode:adapter.workspaceMode});
     phase = 'prompt';
     send({id:3,method:'session/prompt',params:{sessionId,prompt}});
   }
@@ -124,7 +129,7 @@ function launchAcpMediaTurn(paths, request, cwd, emit, attachments, killTree, ad
         const params = message.params;
         const supported = {allow:'allow_once',deny:'reject_once'};
         const choices = new Map();
-        if (adapter.desktopApprovals && current && Array.isArray(params.options) && params.options.length <= 40 &&
+        if (desktopApprovals && current && Array.isArray(params.options) && params.options.length <= 40 &&
             params.options.every(o=>typeof o?.optionId === 'string' && o.optionId.trim() && o.optionId.length <= 500) &&
             new Set(params.options.map(o=>o.optionId)).size === params.options.length) {
           for (const [decision, kind] of Object.entries(supported)) {
@@ -162,9 +167,9 @@ function launchAcpMediaTurn(paths, request, cwd, emit, attachments, killTree, ad
             ...(detail && typeof input?.command === 'string' && {approval:{operation:'terminal',fields}})});
         } else {
           send({id:message.id, result:{outcome:{outcome:'cancelled'}}});
-          emit({type:'status', text:label+(adapter.desktopApprovals ?
+          emit({type:'status', text:label+(desktopApprovals ?
             ' 的请求与当前会话或可选权限不匹配，CogniX 已取消该请求。' :
-            adapter.denyExtraPermissions ? ' 请求了额外权限，已按本轮访问范围拒绝。' :
+            workspaceSwitch || adapter.denyExtraPermissions ? ' 请求了额外权限，已按本轮访问范围拒绝。' :
             ' 请求了额外权限，当前通道不允许交互，CogniX 已取消该请求。')});
         }
       } else {
@@ -379,6 +384,13 @@ function launchAcpMediaTurn(paths, request, cwd, emit, attachments, killTree, ad
     send({id:1,method:'initialize',params:{protocolVersion:1,clientCapabilities,clientInfo:{name:'CogniX',version}}});
   });
   return {closed, control(action) {
+    if (action?.type === 'setApprovalMode') {
+      if (!workspaceSwitch || terminal || phase !== 'prompt' || !child.stdin.writable || !['ask','never'].includes(action.mode))
+        throw new Error('当前运行无法更改批准方式。');
+      desktopApprovals = action.mode === 'ask';
+      emit({type:'capabilities',activeMode:action.mode});
+      return;
+    }
     const approval = approvals.get(action?.requestId);
     if (terminal || !child.stdin.writable || action?.type !== 'respond' || !approval ||
         !(approval.question ? approval.question.decisions.includes(action.decision) :

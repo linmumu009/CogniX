@@ -306,6 +306,46 @@ function modelRouteForHarness(chat,harness) {
   if (target.id === source.id && model === chat.model) return chat;
   return {providerId:target.id,providerRevision:target.revision,model,reasoningEffort:''};
 }
+// Keep explicit switch choices local to this window. Only “Set as default”
+// persists a route for new chats. Never copy a chat, its prompt or its files.
+const recentAgentRoutes = new Map();
+function routeSettings({harness,providerId='',providerRevision='',model='',reasoningEffort=''}) {
+  return {harness,providerId,providerRevision,model,reasoningEffort};
+}
+function rememberAgentSwitch(from,to) {
+  recentAgentRoutes.set(from.harness,routeSettings(from));
+  recentAgentRoutes.set(to.harness,routeSettings(to));
+}
+function routeOwner(id) {
+  return chatConnection(id)?.ownerId || id || '';
+}
+
+// Suggestions are only used for an explicit agent switch. Background refresh,
+// new chats and temporary chats must not migrate to another provider.
+function suggestedAgentRoute(chat,harness) {
+  const rows = compatibleConnections(harness).filter(row => enabledModels(row).length);
+  const route = value => routeSettings({...value,harness});
+  const usable = value => value && (value.providerId ? rows.some(row =>
+    row.id === value.providerId && row.revision === value.providerRevision &&
+    enabledModels(row).some(m => m.id === value.model)) : harness !== 'deepseek');
+  const recent = recentAgentRoutes.get(harness), saved = state.modelDefaults[harness];
+  if (usable(recent)) return route(recent);
+  if (usable(saved)) return route(saved);
+  if (chat.providerId) {
+    const sibling = modelRouteForHarness(chat,harness);
+    if (sibling.providerId && usable(sibling)) return route(sibling);
+  }
+  if (!chat.providerId && harness !== 'deepseek' && !saved?.providerId && !recent?.providerId) return route({});
+  const owner = routeOwner(chat.providerId);
+  const row = rows.find(item => routeOwner(item.id) === owner) ||
+    rows.find(item => enabledModels(item).some(m => m.id === chat.model)) || rows[0];
+  if (!row) return route({});
+  const models = enabledModels(row);
+  const preferred = harness === 'claude' && models.find(m => m.id === row.claude?.main);
+  const model = preferred || models.find(m => m.id === chat.model) || models[0];
+  return route({providerId:row.id,providerRevision:row.revision,model:model.id});
+}
+
 function updateSettings(changes,{sameModel=false,remember=false} = {}) {
   const old = selected();
   const routeChanged = old && ['harness','model','providerId','providerRevision'].some(key =>
@@ -315,6 +355,7 @@ function updateSettings(changes,{sameModel=false,remember=false} = {}) {
   if (routeChanged && old.messages.length && !sameModel) {
     chooseBranch(old, old.headId, changes,{remember});
   } else {
+    if (routeChanged) rememberAgentSwitch(old,{...old,...changes});
     Object.assign(old,changes);
     if (remember) rememberModelRoute(old);
     render(); save();
@@ -833,10 +874,15 @@ function chooseHarness() {
     for (const p of providers) {
       const row = providerRow(p,() => {
         const c = selected();
-        if (c.harness === p.id || !c.messages.length) closeModal();
-        if (c.harness !== p.id) {
-          const {model='',providerId='',providerRevision='',reasoningEffort=''} = modelRouteForHarness(c,p.id);
-          updateSettings({harness:p.id,model,providerId,providerRevision,reasoningEffort});
+        if (c.harness === p.id) {closeModal();return;}
+        const route = suggestedAgentRoute(c,p.id);
+        const stale = c.providerId && c.providerRevision !== chatConnection(c.providerId)?.revision;
+        if (c.messages.length || stale || routeOwner(c.providerId) !== routeOwner(route.providerId) ||
+            (p.id === 'deepseek' && !route.providerId)) {
+          chooseBranch(c,c.headId,route);
+        } else {
+          closeModal();
+          updateSettings(route);
         }
       });
       const current = p.id === selected().harness;
@@ -955,11 +1001,11 @@ const modelPattern = CognixModelCapabilities.modelIdPattern();
 function contextPreview(exchanges) {
   const details = element('div','context-preview');
   for (const {user,assistant} of exchanges) {
-    details.append(element('strong','','你'),element('div','context-text',user),
-      element('strong','','回复'),element('div','context-text',assistant));
+    details.append(element('strong','',uiText('你','You')),element('div','context-text',user),
+      element('strong','',uiText('回复','Reply')),element('div','context-text',assistant));
   }
   details.tabIndex = 0;
-  details.setAttribute('aria-label','将带入的对话文字');
+  details.setAttribute('aria-label',uiText('将带入的对话文字','Conversation excerpts to include'));
   return details;
 }
 
@@ -1013,14 +1059,21 @@ function branchFromReply(chat, headId) {
   void save(true);
 }
 
-function chooseBranch(chat, headId, changes, {remember=false} = {}) {
-  if (activeIn(chat.id)) {notice('请先停止生成或等待回复结束。');return;}
-  if (changes && jobsFor(chat).length) {notice('请先完成导入或移除失败的材料。');return;}
+function chooseBranch(chat, headId, changes, {remember=false,asDefault=false,nativeHistory=true} = {}) {
+  if (activeIn(chat.id)) {notice(uiText('请先停止生成或等待回复结束。','Stop generating or wait for the current reply to finish.'));return;}
+  const inPlace = !chat.messages.length;
+  if (!inPlace && changes && jobsFor(chat).length) {notice(uiText('请先完成导入或移除失败的材料。','Finish importing or remove failed attachments first.'));return;}
   const exchanges = branchExchanges(chat,headId);
   const settings = {...chat,...changes};
-  openModal('从这里继续',body => {
+  const source = routeSettings(chat);
+  const sourceChanged = () => {
+    const current = selected();
+    return current?.id !== chat.id || current.headId !== headId || activeIn(chat.id) ||
+      Object.entries(source).some(([key,value]) => (current[key] || '') !== value);
+  };
+  openModal(inPlace ? uiText('切换智能体','Switch agent') : uiText('从这里继续','Continue from here'),body => {
     const form = element('form','branch-form');
-    const harnessLabel = element('label','model-heading','智能体');
+    const harnessLabel = element('label','model-heading',uiText('智能体','Agent'));
     const harness = element('select','modal-input');
     harness.id = 'branchHarness'; harnessLabel.htmlFor = harness.id;
     for (const p of providers) {
@@ -1030,21 +1083,29 @@ function chooseBranch(chat, headId, changes, {remember=false} = {}) {
       harness.append(option);
     }
     harness.value = settings.harness;
-    const modelLabel = element('label','model-heading','模型 ID');
+    const modelLabel = element('label','model-heading',uiText('模型 ID','Model ID'));
     const model = element('input','modal-input');
     model.id = 'branchModel'; modelLabel.htmlFor = model.id;
-    model.value = settings.providerId ? '' : settings.model; model.placeholder = '留空使用所选智能体的默认模型';
+    model.value = settings.providerId ? '' : settings.model; model.placeholder = uiText('留空使用所选智能体的默认模型','Leave blank for the agent default');
     model.maxLength = 256; model.pattern = modelPattern;
     const connection = element('div');
+    const add = button(uiText('添加 API 供应商','Add API provider'),'login-btn',addConnection);
+    add.id = 'branchAddProvider';
+    const tools = element('div','branch-connection-tools');
+    const hint = element('p','modal-note');hint.setAttribute('role','status');
     const feedback = element('p','form-error');feedback.setAttribute('role','status');
     const controls=modelControls({context:{cwd:settings.cwd,projectId:settings.projectId},nativeInput:model});
+    const choices = new Map([[source.harness,source]]);
     let chosen, previousHarness = settings.harness, refreshHistory = () => {};
     const setupPicker = () => {
       const draft = chosen ? {...chosen,...controls.selection(),harness:previousHarness} : settings;
-      const start = modelRouteForHarness(draft,harness.value);
+      choices.set(draft.harness,draft);
+      const start = choices.get(harness.value) || suggestedAgentRoute(draft,harness.value);
       previousHarness = harness.value;
       model.pattern = CognixModelCapabilities.modelIdPattern(harness.value);
       model.value = start.providerId ? '' : start.model || '';
+      const protocols = apiProtocols(harness.value);
+      add.hidden = !api?.providers || !protocols.length;
       const picker = connectionPicker(harness.value,start.providerId,start.model,selection => {
         chosen = selection;
         feedback.textContent='';
@@ -1052,38 +1113,72 @@ function chooseBranch(chat, headId, changes, {remember=false} = {}) {
         const target=chosen.providerId ? chosen.model : model.value.trim();
         const sameRoute=(start.providerId || '')===chosen.providerId && (start.providerRevision || '')===chosen.providerRevision && start.model===target;
         controls.update(harness.value,chosen.providerId,target,sameRoute ? start.reasoningEffort : '');
+        const row = chatConnection(chosen.providerId);
+        const needsConnection = !chosen.providerId && protocols.length &&
+          !compatibleConnections(harness.value).some(item => enabledModels(item).length);
+        const options = protocols.map(id => connectionCatalog.protocols.find(p => p.id===id)?.name || id).join(' / ');
+        hint.textContent = needsConnection ? uiText('没有可用的模型连接。可添加以下协议的供应商','No compatible connection. Add a provider for')+' · '+options :
+          row && routeOwner(row.id) !== routeOwner(source.providerId)
+            ? uiText('切换后，下一条消息将发送至 ','After switching, your next message will go to ')+switchConnectionLabel(row) :
+          !row && source.providerId && !chosen.providerId
+            ? uiText('将使用目标智能体自己的 CLI 配置。','The destination agent will use its own CLI configuration.') : '';
+        hint.hidden = !hint.textContent;
+        tools.hidden = hint.hidden && add.hidden;
         refreshHistory();
-        if (chosen.providerId && !compatibleConnections(harness.value).some(row => row.id === chosen.providerId))
+        if (chosen.providerId && !compatibleConnections(harness.value).includes(row))
           feedback.textContent = chatRouteIssue({harness:harness.value,...chosen})?.text || '';
-      },start.providerRevision);
+      },start.providerRevision,{switching:true});
       if (api?.providers) connection.replaceChildren(picker.container);
+      picker.container.addEventListener('cognix-providers-changed',setupPicker);
     };
     model.oninput=() => {feedback.textContent='';controls.update(harness.value,'',model.value.trim());refreshHistory();};
+    controls.container.addEventListener('cognix:harness-catalog',setupPicker);
     harness.onchange = setupPicker; setupPicker();
     function selectedRoute() {
       return {harness:harness.value,providerId:chosen.providerId,providerRevision:chosen.providerRevision,...controls.selection()};
     }
+    function addConnection() {
+      const draft = selectedRoute(), existing = new Set(connectionCatalog.providers.map(row => row.id));
+      const resume = route => {
+        if (sourceChanged()) {closeModal();return false;}
+        chooseBranch(selected(),headId,route,{remember,asDefault:makeDefault.checked,nativeHistory:useNative.checked});
+        return true;
+      };
+      const use = route => {
+        const row = chatConnection(route.providerId);
+        if (!row || !canUseConnection(draft.harness,row) || !enabledModels(row).some(m => m.id === route.model)) return false;
+        return resume({...draft,...route,reasoningEffort:''});
+      };
+      openProviderSettings({selectedId:'',harness:draft.harness,onUse:use,back:() => {
+        const added = compatibleConnections(draft.harness).filter(row => !existing.has(row.id) && enabledModels(row).length);
+        if (added.length !== 1) return resume(draft);
+        const row = added[0], models = enabledModels(row);
+        const main = draft.harness === 'claude' && models.find(m => m.id === row.claude?.main);
+        return use({providerId:row.id,providerRevision:row.revision,model:(main || models[0]).id});
+      }});
+    }
     const ref = {chatId:chat.id,replyId:headId};
     const useNative = element('input');
-    useNative.type = 'checkbox';useNative.checked = true;useNative.id = 'continueNativeModel';
+    useNative.type = 'checkbox';useNative.checked = nativeHistory;useNative.id = 'continueNativeModel';
     const nativeChoice = element('label','context-checkbox');
     nativeChoice.append(useNative,document.createTextNode(uiText('沿用原生历史（可能含工具记录）','Use native history (may include tool results)')));
     const note = element('p','modal-note');
-    form.append(harnessLabel,harness,connection,modelLabel,model,controls.container,nativeChoice,note);
-    if (changes) {
+    tools.append(hint,add);
+    form.append(harnessLabel,harness,connection,modelLabel,model,controls.container,tools,nativeChoice,note);
+    if (!inPlace && changes) {
       form.append(element('p','modal-note',uiText('原对话的智能体与模型会保留。当前草稿与直接添加的附件会复制到新对话。',
         'The original chat keeps its harness and model. The draft and directly added attachments are copied into the new chat.')));
-      if (files(chat).some(f => f.projectContext)) form.append(element('p','modal-note','新对话中的项目上下文需要重新选择。'));
+      if (files(chat).some(f => f.projectContext)) form.append(element('p','modal-note',uiText('新对话中的项目上下文需要重新选择。','Select project context again in the new chat.')));
     }
     if (remember) form.append(element('p','modal-note',uiText('应用后，此连接也会用于所选智能体的新对话。',
       'After applying, this becomes the default connection for new chats with the chosen harness.')));
-    const makeDefault=element('input');makeDefault.type='checkbox';
+    const makeDefault=element('input');makeDefault.type='checkbox';makeDefault.checked=asDefault;
     if (!remember && changes && Object.hasOwn(changes,'model')) {
       const label=element('label','context-checkbox');
       label.append(makeDefault,document.createTextNode(uiText('设为新对话默认','Set as default for new chats')));
       form.append(label);
     }
-    if (settings.cwd) form.append(element('p','modal-note','新对话的工作目录：'+settings.cwd));
+    if (!inPlace && settings.cwd) form.append(element('p','modal-note',uiText('新对话的工作目录','Working directory')+' · '+settings.cwd));
     const preview = exchanges.length && contextPreview(exchanges);
     if (preview) form.append(preview);
     const actions = element('div','dialog-actions');
@@ -1095,6 +1190,7 @@ function chooseBranch(chat, headId, changes, {remember=false} = {}) {
     }
     refreshHistory = () => {
       nativeChoice.hidden = !canCarryNative();
+      if (inPlace) {note.hidden=true;open.textContent=uiText('确认切换','Confirm switch');return;}
       const native = !nativeChoice.hidden && useNative.checked;
       if (preview) preview.hidden = native;
       note.textContent = native ? uiText('首次发送时，所选模型将在独立会话中接续至这条回复。原会话保留。','Your first message continues through this reply in a separate native session. The original stays available.') :
@@ -1107,7 +1203,8 @@ function chooseBranch(chat, headId, changes, {remember=false} = {}) {
     useNative.onchange = refreshHistory;
     refreshHistory();
     open.type = 'submit';
-    if (exchanges.length) actions.append(button('打开空白对话','dialog-btn',() => {
+    if (inPlace) actions.append(button(uiText('取消','Cancel'),'dialog-btn',closeModal));
+    if (exchanges.length) actions.append(button(uiText('打开空白对话','Open blank chat'),'dialog-btn',() => {
       if (form.reportValidity()) branch(false);
     }));
     actions.append(open);
@@ -1121,12 +1218,22 @@ function chooseBranch(chat, headId, changes, {remember=false} = {}) {
       if (native && !canCarryNative()) {feedback.textContent=uiText('原生会话状态已变化，请重新选择。','The session changed. Review the selection.');refreshHistory();return;}
       const issue=chatRouteIssue(route);
       if (issue) {feedback.textContent=issue.text;return;}
+      if (sourceChanged()) {
+        feedback.textContent=uiText('原对话已变化，请关闭后重新选择。','This chat changed. Close this window and select again.');
+        return;
+      }
+      const current=selected();
+      if (inPlace) {
+        closeModal();
+        updateSettings(route,{remember:remember || makeDefault.checked});
+        return;
+      }
       const next = createChat({...route,cwd:settings.cwd,projectId:chat.projectId});
       if (chat.scene) next.scene = chat.scene;
       if (chat.sideChat) next.sideChat = {...chat.sideChat};
       if (changes) {
-        next.draft = chat.draft;
-        const directFiles = files(chat).filter(f => !f.projectContext);
+        next.draft = current.draft;
+        const directFiles = files(current).filter(f => !f.projectContext);
         if (directFiles.length) pendingFiles.set(next.id,directFiles);
       }
       if (carry && exchanges.length) {
@@ -1134,6 +1241,7 @@ function chooseBranch(chat, headId, changes, {remember=false} = {}) {
         inheritExchanges(next,exchanges,uid,chat);
         if (native) pendingForks.set(next.id,ref);
       }
+      rememberAgentSwitch(current,next);
       if (remember || makeDefault.checked) rememberModelRoute(next);
       closeModal();
       state.chats.unshift(next);

@@ -111,6 +111,7 @@ const adapters = {
       return launchAcpMediaTurn(paths,{...request,sessionId,approvalMode:undefined},cwd,forward,[],killTree,{
         command:'deepseek-acp',args:['deepseek-acp'],label:'DeepSeek Harness',agentName:'deepseek-harness-acp',requireApprovalInput:true,
         desktopApprovals:Boolean(paths.interactiveApprovals && mode==='ask'),
+        workspaceMode:['ask','never'].includes(mode) ? mode : undefined,
         denyExtraPermissions:mode==='never' || mode==='deepseek-read-only',
         resumeMethod:caps=>caps?.sessionCapabilities?.resume ? 'session/resume' : undefined,
         validateSession(result) {
@@ -129,7 +130,11 @@ const adapters = {
   },
   antigravity:{
     start({paths,request,cwd,emit,blocks}) {
-      return launchAcpMediaTurn(paths,request,cwd,emit,blocks,killTree,{
+      // Antigravity exposes a process switch, not an ACP mode. Do not
+      // disable the terminal sandbox or apply a second permission change.
+      const skip = request.approvalMode === 'antigravity-full-access';
+      return launchAcpMediaTurn(paths,skip ? {...request,approvalMode:undefined} : request,cwd,emit,blocks,killTree,{
+        ...(skip && {args:['antigravity-acp','--skip-tool-approvals']}),
         command:'antigravity-acp',label:'Antigravity',agentName:'Antigravity ACP Server',desktopApprovals:true,standardFork:true,
         resumeMethod:caps => caps?.sessionCapabilities?.resume ? 'session/resume' : undefined,
         approvalMode:mode => ({ask:'default','auto-edit':'accept-edits'}[mode] || mode),
@@ -172,6 +177,8 @@ const adapters = {
       if (await prepareQwenPreview(turn,version)) return;
       await prepareQwenSuggestions(turn,version);
       const {request,paths,cleanup} = turn;
+      if (request.approvalMode === 'qwen-yolo' && !interactiveAcp(turn))
+        throw new Error('Qwen Code 跳过批准需要普通交互会话，不支持千问订阅或 /goal。');
       if (request.approvalMode === 'ask' && paths.qwenSubscription)
         throw new Error('千问订阅暂不支持交互批准。请选择其他批准方式。');
       if (!request.reasoningEffort) return;
@@ -207,9 +214,9 @@ const adapters = {
   },
 };
 
-function runtimeCapabilities(id,available,version,paths) {
+function runtimeCapabilities(id,available,version,paths,nativeApproval) {
   const nativeImages = adapters[id].nativeImages?.(paths);
-  const approval = available && approvalFor(id,version);
+  const approval = available && approvalFor(id,version,nativeApproval);
   return {versionVerified:available && version === verifiedVersions[id],
     ...(nativeImages && {imageModels:nativeImages}),
     ...(approval && {approval})};

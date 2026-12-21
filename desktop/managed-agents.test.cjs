@@ -117,12 +117,12 @@ test('dsh resume rejects a stale elevated ID before launching the CLI',()=>{
 test('approval compatibility does not grant untested CLI capabilities',()=>{
   const {cliCapabilities}=require('../build/shared/model-capabilities.js');
   for (const [id,version,expected] of [
-    ['qwen','0.30.3',['ask','default','auto-edit','auto','plan']],
-    ['qwen','0.30.5',['ask','default','auto-edit','auto','plan']],
-    ['gemini','0.74.0',['ask','default','auto_edit','plan']],
-    ['gemini','0.75.0-preview.0',['ask','default','auto_edit','plan']],
-    ['claude','2.1.348',['ask','auto-edit','plan']],
-    ['antigravity','1.5.31',['ask','auto-edit','auto','plan']],
+    ['qwen','0.30.3',['ask','default','auto-edit','auto','qwen-yolo','plan']],
+    ['qwen','0.30.5',['ask','default','auto-edit','auto','qwen-yolo','plan']],
+    ['gemini','0.74.0',['ask','default','auto_edit','gemini-full-access','plan']],
+    ['gemini','0.75.0-preview.0',['ask','default','auto_edit','gemini-full-access','plan']],
+    ['claude','2.1.348',['ask','auto-edit','claude-full-access','plan']],
+    ['antigravity','1.5.31',['ask','auto-edit','auto','antigravity-full-access','plan']],
   ]) {
     const modes=approvalFor(id,version).modes;
     assert.deepEqual(modes.text,expected);
@@ -213,7 +213,7 @@ test('managed profiles, approval modes and inputs are scoped to the chosen CLI',
     assert.equal(releases[id].openSource,id==='deepseek');
     assert.equal((await describeUpdate({id,available:false})).channel,id==='claude'?'stable':'preview');
     assert.deepEqual(approvalFor(id,'9.0.0').modes.text,['ask']);
-    assert.deepEqual(approvalFor(id,releases[id].version).modes.text,id==='claude'?['ask','auto-edit','plan']:['ask','deepseek-read-only','never','deepseek-full-access']);
+    assert.deepEqual(approvalFor(id,releases[id].version).modes.text,id==='claude'?['ask','auto-edit','claude-full-access','plan']:['ask','deepseek-read-only','never','deepseek-full-access']);
     assert.equal(imageDelivery(id,true,[{kind:'image'}]).allowed,id==='claude');
     assert.throws(()=>providerEnvironment(paths,id,'model',{...input,protocol:id==='claude'?'openai-chat':'unknown'}),/协议/);
   }

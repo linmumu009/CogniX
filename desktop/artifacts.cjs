@@ -316,8 +316,9 @@ class ArtifactStore {
     } catch (error) { await handle.close(); throw error; }
   }
 
-  async preview(id) {
-    const row = this.lookup(id);
+  async preview(id) { return this.previewFile(this.lookup(id)); }
+
+  async previewFile(row) {
     const result = {name:row.name, path:row.filename, ...await this.check(row)};
     if (result.status !== 'available' || archiveExtension.test(row.name)) return result;
     if (result.size > maxFileBytes) return {...result,note:result.note + '文件超过 8 MiB，无法在应用内预览。'};
@@ -332,11 +333,28 @@ class ArtifactStore {
     return result;
   }
 
+  // Copy original UTF-8 bytes, never the extracted text of a binary document.
+  async text(row,status) {
+    if (status.status !== 'available' || status.size > maxFileBytes ||
+        /\.(?:pdf|docx|pptx|xlsx|png|jpe?g|gif|webp)$/i.test(row.name) || archiveExtension.test(row.name))
+      throw new Error('仅可复制不超过 8 MiB 的 UTF-8 文本。');
+    const handle = await this.openHandle(row);
+    try {
+      const bytes = await readHandle(handle,maxFileBytes);
+      if (bytes.includes(0)) throw new Error('无法复制二进制文件内容。');
+      return new TextDecoder('utf-8',{fatal:true}).decode(bytes);
+    } finally { await handle.close(); }
+  }
+
   async act(id, action, host) {
-    const row = this.lookup(id);
+    const resolve = () => host.resolve ? host.resolve(id) : this.lookup(id);
+    const row = await resolve();
     const status = await this.check(row);
     if (status.status !== 'available') throw new Error(status.note);
     if (action === 'reveal') host.reveal(row.filename);
+    else if (action === 'copyPath') host.copy(row.filename);
+    else if (action === 'copyText') host.copy(await this.text(row,status));
+    else if (action === 'editor') await host.editor(row.filename);
     else if (action === 'open') {
       if (!status.canOpen) throw new Error('此格式请在资源管理器中选择打开方式。');
       const error = await host.open(row.filename);
@@ -346,7 +364,7 @@ class ArtifactStore {
       if (!destination) return false;
       const commit = host.commit || (operation=>operation());
       return commit(async () => {
-        const current = this.lookup(id), latest = await this.check(current);
+        const current = await resolve(), latest = await this.check(current);
         if (latest.status !== 'available') throw new Error(latest.note);
         if (path.relative(current.filename,destination) === '') return true;
         const handle = await this.openHandle(current);
@@ -365,4 +383,4 @@ class ArtifactStore {
   }
 }
 
-module.exports = {ArtifactStore, TurnOutputs, sourceURL, turnResult, relativeFile};
+module.exports = {ArtifactStore, TurnOutputs, sourceURL, turnResult, relativeFile, identity};

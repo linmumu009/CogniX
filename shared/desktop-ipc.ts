@@ -48,7 +48,8 @@ const {harnessIds,levels} = require('./model-capabilities.js');
 const harness = oneOf(...harnessIds);
 const protocol = oneOf('openai-chat','openai-responses','anthropic-messages','gemini');
 const effort = oneOf(...levels);
-const approvalMode = oneOf('ask','guardian','never','codex-full-access','qwen-full-access','deepseek-read-only','deepseek-full-access','codex-custom','default','auto_edit','auto-edit','auto','plan','confirm','step-auto');
+const approvalMode = oneOf('ask','guardian','never','codex-full-access','qwen-full-access','deepseek-read-only','deepseek-full-access','codex-custom','default','auto_edit','auto-edit','auto','plan','confirm','step-auto',
+  'claude-full-access','gemini-full-access','qwen-yolo','zcode-full-access','zcode-guarded','step-full-access','antigravity-full-access');
 const shortText = bounded(256);
 const contextFields = {chatId:optional(nullable(id)),cwd:optional(nullable(text)),projectId:optional(nullable(id))};
 const context = shape(contextFields);
@@ -144,14 +145,17 @@ const patch = shape({edits:list(chatEdit,500000),settings:optional(nullable(fiel
 const snapshot = shape({chats:(value): value is unknown[] => Array.isArray(value),
   version:optional(number),selected:optional(nullable(text)),modelDefaults:optional(nullable(record))});
 const answers = dictionary(bounded(32000),12);
-const decision = oneOf('allow','deny','allowSession','answer','cancel');
+const decision = oneOf('allow','deny','allowSession','allowRule','answer','cancel');
 const respondTarget = {type:oneOf('respond'),requestId:id,replyId:id};
 const respond = either(shape({...respondTarget,decision:oneOf('answer'),answers:dictionary(either(bounded(32000),list(nonblank(4000),31)),12)}),
-  shape({...respondTarget,decision:oneOf('allow','deny','allowSession','cancel'),answers:omitted}));
+  shape({...respondTarget,decision:oneOf('allow','deny','allowSession','allowRule','cancel'),answers:omitted}));
 const runInput = either(shape({type:oneOf('steer'),text:bounded(8000),replyId:id,images}),
   shape({type:oneOf('follow_up'),text:bounded(32000),replyId:id,images}));
-function control(value: unknown): value is Value<typeof respond> | Value<typeof runInput> {
-  return respond(value) || (runInput(value) && Boolean(value.text.trim() || value.images?.length));
+const changeApproval = shape({type:oneOf('setApprovalMode'),replyId:id,mode:oneOf('ask','never','auto-edit')});
+function control(value: unknown): value is Value<typeof respond> | Value<typeof runInput> | Value<typeof changeApproval> {
+  if (changeApproval(value)) return Object.keys(value).every(key => ['type','replyId','mode'].includes(key));
+  if (respond(value)) return Object.keys(value).every(key => ['type','replyId','requestId','decision','answers'].includes(key));
+  return runInput(value) && Boolean(value.text.trim() || value.images?.length);
 }
 
 const eventBase = {runId:id,replyId:optional(id)};
@@ -160,6 +164,7 @@ const approval = shape({operation:oneOf('command','terminal','file','permissions
 const question = shape({id,question:text,header:optional(text),isSecret:optional(bool),isOther:optional(bool),optional:optional(bool),
   multiline:optional(bool),multiSelect:optional(bool),placeholder:optional(text),options:optional(list(shape({label:text,description:optional(text)}),40))});
 const requestEvent = shape({...eventBase,type:oneOf('request'),requestId:id,kind:oneOf('approval','question'),
+  rule:optional(shape({scope:oneOf('run','project'),text:nonblank(512)})),
   title:nonblank(6000),detail:optional(text),decisions:optional(list(decision,5)),questions:optional(list(question,12)),approval:optional(approval),
   extensionMethod:optional(oneOf('confirm','select','input','editor')),requiresPrefill:optional(bool),ephemeralValues:optional(answers)});
 const terminalFields = {type:oneOf('done','error','cancelled'),message:optional(text),sessionId:optional(id),
@@ -171,7 +176,8 @@ const nativeInput = {...eventBase,inputId:id,mode:oneOf('steer','follow_up'),ori
 const runEvent = either(delta,terminal,
   shape({...eventBase,type:oneOf('status','steered'),text}),
   shape({...eventBase,type:oneOf('session'),sessionId:id,browserToolRegistered:optional(bool)}),
-  shape({...eventBase,type:oneOf('capabilities'),steer:optional(bool),followUp:optional(bool),controlImages:optional(bool),nativeQueue:optional(bool),desktopQueue:optional(bool)}),
+  shape({...eventBase,type:oneOf('capabilities'),steer:optional(bool),followUp:optional(bool),controlImages:optional(bool),nativeQueue:optional(bool),desktopQueue:optional(bool),
+    liveModes:optional(list(approvalMode,4)),activeMode:optional(approvalMode)}),
   shape({...eventBase,type:oneOf('step'),id:nonblank(256),title:text,kind:optional(text),status:optional(text),detail:optional(text),
     reason:optional(text),goalRecorded:optional(bool),agents:optional(list(shape({id:nonblank(256),status:text}),128))}),
   shape({...eventBase,type:oneOf('research'),id:nonblank(256),action:oneOf('unknown','search','open','find'),

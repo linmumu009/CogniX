@@ -134,29 +134,82 @@ async function preview(cwd,op) {
     .map(text => text.length > maxLineWidth ? text.slice(0,maxLineWidth)+'…' : text)};
 }
 
-async function availableEditors() {
-  const roots = [process.env.LOCALAPPDATA && path.join(process.env.LOCALAPPDATA,'Programs'),
-    process.env.ProgramFiles,process.env['ProgramFiles(x86)']].filter(Boolean);
+function officeChoices(platform,env,home,extension) {
+  const format = {
+    docx:['Word','WINWORD','Pages'],xlsx:['Excel','EXCEL','Numbers'],pptx:['PowerPoint','POWERPNT','Keynote'],
+  }[extension];
+  if (!format) return [];
+  const [product,exe,alternative] = format;
+  if (platform === 'darwin') {
+    const apps = ['Microsoft '+product,alternative,'LibreOffice'];
+    if (extension === 'docx') apps.push('TextEdit');
+    return apps.map(app=>[app,app,['/Applications',path.join(home,'Applications'),'/System/Applications']
+      .map(dir=>path.join(dir,app+'.app'))]);
+  }
+  if (platform !== 'win32') return [];
+  const roots = [env.ProgramFiles,env['ProgramFiles(x86)']].filter(root=>root && path.isAbsolute(root));
+  return [
+    ['office','Microsoft '+product,roots.flatMap(root=>['root',''].map(dir=>path.join(root,'Microsoft Office',dir,'Office16',exe+'.EXE')))],
+    ['libreoffice','LibreOffice',roots.map(root=>path.join(root,'LibreOffice','program','soffice.exe'))],
+  ];
+}
+
+function editorChoices(platform,env,home) {
+  if (platform === 'darwin') {
+    const roots = ['/Applications',path.join(home,'Applications')];
+    return [
+      ['cursor','Cursor',roots.map(dir => path.join(dir,'Cursor.app'))],
+      ['vscode','Visual Studio Code',roots.map(dir => path.join(dir,'Visual Studio Code.app'))],
+      ['textedit','TextEdit',['/System/Applications/TextEdit.app','/Applications/TextEdit.app']],
+    ];
+  }
+  if (platform !== 'win32') return [];
+  const roots = [env.LOCALAPPDATA && path.join(env.LOCALAPPDATA,'Programs'),
+    env.ProgramFiles,env['ProgramFiles(x86)']].filter(root=>root && path.isAbsolute(root));
   const editorDirs = roots.map(root => path.join(root,'Microsoft VS Code'));
   // VS Code's installer also adds its bin directory to PATH on custom drives.
-  for (const entry of (process.env.PATH || '').split(path.delimiter)) {
+  for (const entry of (env.PATH || '').split(path.delimiter)) {
     const dir = entry.replace(/^"|"$/g,'');
     if (path.isAbsolute(dir) && path.basename(dir).toLowerCase() === 'bin' &&
         path.basename(path.dirname(dir)).toLowerCase() === 'microsoft vs code') editorDirs.push(path.dirname(dir));
   }
-  const choices = [
+  return [
+    ['cursor','Cursor',roots.map(root => path.join(root,'cursor','Cursor.exe'))],
     ['vscode','Visual Studio Code',editorDirs.map(dir => path.join(dir,'Code.exe'))],
     ['notepadpp','Notepad++',roots.map(root => path.join(root,'Notepad++','notepad++.exe'))],
-    ['notepad','记事本',process.env.SystemRoot ? [path.join(process.env.SystemRoot,'System32','notepad.exe')] : []],
+    ['notepad','记事本',env.SystemRoot ? [path.join(env.SystemRoot,'System32','notepad.exe')] : []],
   ];
+}
+
+async function availableEditors(extension) {
+  const home = require('node:os').homedir();
+  const choices = extension ? officeChoices(process.platform,process.env,home,extension) :
+    editorChoices(process.platform,process.env,home);
   const installed = [];
   for (const [id,name,filenames] of choices) {
     for (const filename of new Set(filenames)) {
-      if (!(await fs.stat(filename).catch(() => null))?.isFile()) continue;
+      const stat = await fs.lstat(filename).catch(()=>null);
+      if (process.platform === 'darwin' ? !stat?.isDirectory() : !stat?.isFile()) continue;
       installed.push({id,name,filename}); break;
     }
   }
   return installed;
+}
+
+function editorCommand(editor,filename,line) {
+  if (editor.filename.endsWith('.app')) return ['/usr/bin/open',['-a',editor.filename,filename]];
+  const args = line && ['vscode','cursor'].includes(editor.id) ? ['--reuse-window','--goto',filename+':'+line+':1'] :
+    line && editor.id === 'notepadpp' ? ['-n'+line,filename] : [filename];
+  return [editor.filename,args];
+}
+
+async function openEditor(editor,filename,line) {
+  const [executable,args] = editorCommand(editor,filename,line);
+  await new Promise((resolve,reject) => {
+    const child = spawn(executable,args,{cwd:path.dirname(executable),shell:false,detached:true,stdio:'ignore'});
+    child.once('error',reject);
+    child.once('spawn',() => {child.unref(); resolve();});
+  });
 }
 
 async function runFileAction(cwd,op) {
@@ -172,18 +225,11 @@ async function runFileAction(cwd,op) {
       const {filename} = await workspacePath(cwd,op.path);
       const editor = (await availableEditors()).find(entry => entry.id === op.editor);
       if (!editor) throw new Error('此编辑器未安装，或其安装位置已变更。');
-      const line = lineNumber(op.line);
-      const args = editor.id === 'vscode' ? ['--reuse-window','--goto',filename+':'+line+':1'] :
-        editor.id === 'notepadpp' ? ['-n'+line,filename] : [filename];
-      await new Promise((resolve,reject) => {
-        const child = spawn(editor.filename,args,{cwd:path.dirname(editor.filename),shell:false,detached:true,stdio:'ignore'});
-        child.once('error',reject);
-        child.once('spawn',() => {child.unref(); resolve();});
-      });
+      await openEditor(editor,filename,lineNumber(op.line));
       return {opened:true};
     }
     default: throw new Error('未知的文件操作。');
   }
 }
 
-module.exports = {runFileAction,workspacePath};
+module.exports = {runFileAction,workspacePath,availableEditors,openEditor,editorChoices,officeChoices,editorCommand};

@@ -44,8 +44,12 @@ fn probe_entry(id: &str, catalog: bool) -> String {
         Err("当前 CLI 无法启动或返回版本，请重新安装后检测。".to_owned())
     } else { discovery::readiness(id, &program) };
     let available = status.is_ok();
+    let native_approval = status.as_ref().ok().copied().flatten();
     let detail = status.err().unwrap_or_else(|| program.source.to_owned());
     let mut item = format!(r#"{{"id":"{id}","available":{available},"detail":{}"#, quote(&detail));
+    if let Some(supported) = native_approval {
+        let _ = write!(item, r#","nativeApproval":{supported}"#);
+    }
     if !available {
         let _ = write!(item, r#","source":{}"#, quote(program.source));
     }
@@ -338,11 +342,16 @@ fn run_qwen_preview(args: impl Iterator<Item = String>) -> Result<(), String> {
 // Preserve the official protocol's stdout framing and bidirectional stdin.
 // The Rust process still owns the CLI and its descendants for cancellation.
 fn agent_protocol(harness: &str, args: impl Iterator<Item = String>) -> Result<(), String> {
-    let args: Vec<_> = args.collect();
+    let mut args: Vec<_> = args.collect();
+    // This native preset requires an interactive risk dialog. Never pass it
+    // through run/headless or translate it to the lower-level auto flag.
+    let full_access = harness == "stepcode" && args.get(..2).is_some_and(|pair| pair == ["--permission-preset", "full-access"]);
+    if full_access { args.drain(..2); }
     for pair in args.chunks(2) {
         if pair.len() != 2 || !match pair[0].as_str() {
             "--model" | "--provider-protocol" => true,
-            "--session" | "--reasoning-effort" | "--approval-mode" => harness == "stepcode",
+            "--session" | "--reasoning-effort" => harness == "stepcode",
+            "--approval-mode" => harness == "stepcode" && !full_access,
             _ => false,
         } { return Err("无效的智能体协议参数".into()); }
     }
@@ -350,7 +359,12 @@ fn agent_protocol(harness: &str, args: impl Iterator<Item = String>) -> Result<(
     options.protocol_stdio = true;
     #[cfg(windows)]
     windows_job::bind_turn().map_err(|e| format!("无法创建可取消的 CLI 进程组：{e}"))?;
-    let status = discovery::resolve(harness)?.command().args(options.cli_args())
+    let mut cmd = discovery::resolve(harness)?.command();
+    if full_access {
+        cmd.env_remove("STEP_APPROVAL_MODE").env_remove("STEP_PERMISSION_MODE")
+           .env("STEP_PERMISSION_PRESET", "full-access");
+    }
+    let status = cmd.args(options.cli_args())
         .stdin(Stdio::inherit()).stdout(Stdio::inherit()).stderr(Stdio::inherit())
         .status().map_err(|e| format!("无法启动 {harness}：{e}"))?;
     if status.success() { Ok(()) } else { Err(format!("{harness} 已退出 ({status})")) }
@@ -422,7 +436,8 @@ fn managed_turn(id: &str) -> Result<(), String> {
             cmd.arg("--prompt-suggestions");
         }
         let mode = match env::var("COGNIX_MODEL_MODE").as_deref() {
-            Ok("auto-edit") => "acceptEdits", Ok("plan") => "plan", _ => "manual",
+            Ok("auto-edit") => "acceptEdits", Ok("plan") => "plan",
+            Ok("claude-full-access") => "bypassPermissions", _ => "manual",
         };
         cmd.args(["--permission-mode",mode]);
         if let Ok(turn) = env::var("COGNIX_MODEL_FORK_AT") {
@@ -468,12 +483,17 @@ fn main() -> ExitCode {
             Ok(()) => ExitCode::SUCCESS,
             Err(error) => { eprintln!("{error}"); ExitCode::FAILURE }
         },
-        Some(mode @ ("antigravity-acp" | "zcode-app-server")) if args.next().is_none() => {
+        Some(mode @ ("antigravity-acp" | "zcode-app-server")) => {
             let result = if mode == "antigravity-acp" {
-                external_protocol("antigravity", &["acp"], Stdio::inherit())
-            } else {
+                let options = args.collect::<Vec<_>>();
+                if options.is_empty() {
+                    external_protocol("antigravity", &["acp"], Stdio::inherit())
+                } else if options == ["--skip-tool-approvals"] {
+                    external_protocol("antigravity", &["--dangerously-skip-permissions", "acp"], Stdio::inherit())
+                } else { Err("无效的 Antigravity 参数".into()) }
+            } else if args.next().is_none() {
                 external_protocol("zcode", &["app-server", "--stdio"], Stdio::inherit())
-            };
+            } else { Err("无效的 ZCode 参数".into()) };
             return match result {
                 Ok(()) => ExitCode::SUCCESS,
                 Err(error) => { eprintln!("{error}"); ExitCode::FAILURE }

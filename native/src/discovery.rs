@@ -366,16 +366,39 @@ pub fn verify_cli(id: &str) -> Result<(), String> {
     Ok(())
 }
 
-pub fn readiness(id: &str, program: &Program) -> Result<(), String> {
+// Reuse the installed CLI help already needed for readiness. A missing flag
+// takes precedence over the release catalog, even for a familiar version.
+fn native_approval(id: &str, help: &str) -> Option<bool> {
+    let flag = |name: &str| help.split_whitespace().any(|word| word == name);
+    match id {
+        "claude" => Some(flag("--permission-mode") && help.contains("\"bypassPermissions\"")),
+        "antigravity" => Some(flag("--dangerously-skip-permissions")),
+        "gemini" => Some(flag("--acp") && flag("--approval-mode") && help.contains("\"yolo\"")),
+        _ => None,
+    }
+}
+
+pub fn readiness(id: &str, program: &Program) -> Result<Option<bool>, String> {
     let (commands, message): (&[&str], _) = match id {
         "gemini" => (&["stream-json", "--resume"], "已安装的 Gemini CLI 不支持流式输出或恢复会话，请升级后刷新。"),
         "antigravity" => (&["acp"], "请指定支持 ACP 的官方 Antigravity CLI（agy）。"),
         "claude" => (&["stream-json", "--resume", "--permission-prompts"], "当前 Claude Code 不支持交互批准或续聊。"),
         "deepseek" => (&["--profile", "--patch"], "当前 DeepSeek Harness 不支持独立配置。"),
         "zcode" => (&["app-server"], "请指定支持 app-server 的官方 ZCode Agent CLI。"),
-        _ => return Ok(()),
+        _ => return Ok(None),
     };
     let help = check_output(program, "--help", Duration::from_secs(16), id == "antigravity")?;
-    if commands.iter().all(|command| help.contains(command)) { Ok(()) }
+    if commands.iter().all(|command| help.contains(command)) { Ok(native_approval(id, &help)) }
     else { Err(message.into()) }
+}
+
+#[test]
+fn high_approval_flags_are_specific_to_the_active_cli() {
+    assert_eq!(native_approval("claude", "--permission-mode \"bypassPermissions\""), Some(true));
+    assert_eq!(native_approval("claude", "--permission-mode \"acceptEdits\""), Some(false));
+    assert_eq!(native_approval("antigravity", "--dangerously-skip-permissions"), Some(true));
+    assert_eq!(native_approval("antigravity", "--allow-dangerously-skip-permissions"), Some(false));
+    assert_eq!(native_approval("gemini", "--acp --approval-mode \"yolo\""), Some(true));
+    assert_eq!(native_approval("gemini", "--approval-mode \"yolo\""), Some(false));
+    assert_eq!(native_approval("zcode", "--approval-mode \"yolo\""), None);
 }

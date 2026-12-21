@@ -5,7 +5,7 @@ const path = require('node:path');
 const {execFile} = require('node:child_process');
 const {promisify} = require('node:util');
 const {structuredPatch} = require('diff');
-const {relativeFile} = require('./artifacts.cjs');
+const {relativeFile,identity} = require('./artifacts.cjs');
 const {installedProgram} = require('./workspace-git.cjs');
 const {workspacePath} = require('./workspace-files.cjs');
 
@@ -185,6 +185,12 @@ class WorkspaceReviews {
           if (section.patch.length > budget) {section.patch='';body.limited=true;}
           budget -= section.patch.length;
         }
+        // A watcher is evidence of a changed path, not authorship. Bind it
+        // to this exact file without promoting it to an agent deliverable.
+        if (!privatePath.test(name)) {
+          const target = await workspacePath(cwd,name).catch(()=>null);
+          if (target) row.file = {identity:identity(target.stats),mtime:String(target.stats.mtimeNs)};
+        }
         body.files.push(row);
       }
       if (after.note) body.note = [body.note,after.note].filter(Boolean).join(' ');
@@ -196,6 +202,15 @@ class WorkspaceReviews {
     }
   }
   dropChat(id) {this.db.prepare('DELETE FROM workspace_reviews WHERE chat=?').run(id);}
+  async resolveFile(cwd,chatId,runId,index) {
+    const run = this.action(cwd,chatId,{type:'get',runId});
+    const row = Number.isSafeInteger(index) && run.files[index];
+    if (!run.sameDirectory || !row?.file || privatePath.test(row.path) || excluded.test(row.path))
+      throw new Error('无法核验此轮文件或工作目录。');
+    const {filename,stats} = await workspacePath(cwd,row.path);
+    if (identity(stats) !== row.file.identity) throw new Error('文件或所在目录已被替换，无法确认原成果。');
+    return {cwd,filename,name:path.basename(filename),identity:row.file.identity,mtime:row.file.mtime};
+  }
   action(cwd,chatId,op) {
     if (op?.type === 'list') return this.db.prepare(
       'SELECT id,started,harness,outcome FROM workspace_reviews WHERE chat=? ORDER BY started DESC,rowid DESC').all(chatId);
@@ -203,7 +218,8 @@ class WorkspaceReviews {
     if (!run) throw new Error('找不到本轮工作区记录。');
     const body = JSON.parse(run.body);
     if (op.type === 'summary') return {
-      files:body.files.map(({path,reported}) => ({path,reported})),
+      files:body.files.map(({path:name,reported,file}) => ({path:name,reported,
+        ...(file && cwd && run.cwd && !path.relative(cwd,run.cwd) && {linked:true})})),
       limited:body.limited
     };
     if (op.type === 'note') {

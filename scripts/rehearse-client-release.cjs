@@ -74,12 +74,8 @@ async function drive(expected,kind,recovered) {
   }
   await click(action('download'));
   await click(action('install'));
-  for(let i=0;i<1800;i++) {
-    await new Promise(resolve=>setTimeout(resolve,100));
-    const state=await api.update('status');
-    if(state.phase==='error') throw Error(JSON.stringify(state));
-  }
-  throw Error('Application never quit');
+  // Return before the window is closed. The outer process must observe
+  // will-quit, a new PID and the version-specific boot marker itself.
 }
 
 function testBoot(old,kind,api,repo,driveUI) {
@@ -96,7 +92,8 @@ function testBoot(old,kind,api,repo,driveUI) {
   };
   log({event:'start',recovered,version:app.getVersion()});
   app.on('will-quit',()=>log({event:'quit',recovered}));
-  let started=false;
+  let started=false,exiting=false;
+  app.on('before-quit',()=>{exiting=true;});
   app.on('browser-window-created',(_,win)=>{
     const wc=win.webContents;
     wc.on('did-finish-load',()=>{
@@ -104,7 +101,16 @@ function testBoot(old,kind,api,repo,driveUI) {
       started=true;
       log({event:'window',recovered});
       wc.executeJavaScript('('+driveUI+')(...'+JSON.stringify([old,kind,recovered])+')')
-        .catch(err=>{if(!wc.isDestroyed()) log({event:'error',message:err.message});});
+        .catch(err=>{if(!exiting) log({event:'error',message:err.message});});
+      const poll=setInterval(async()=>{
+        if (exiting || wc.isDestroyed()) {clearInterval(poll);return;}
+        const state=await wc.executeJavaScript('window.cognix.maintenance.update("status")').catch(()=>null);
+        if (state?.phase==='error' && !(recovered && state.retry==='check' && state.reason==='install')) {
+          clearInterval(poll);
+          log({event:'error',message:JSON.stringify(state)});
+        }
+      },1500);
+      poll.unref();
     });
   });
 }
@@ -225,7 +231,7 @@ async function main() {
   child.unref();
   try {
     const limit=Date.now()+360000;
-    let count=0,finished=false;
+    let count=0,finished=false,heartbeat=Date.now();
     const marker=path.join(cache,'boot-'+version+'.ok');
     while(Date.now()<limit) {
       await delay(1000);
@@ -235,6 +241,10 @@ async function main() {
         if (row.event==='error') throw Error(row.message);
       }
       count=entries.length;
+      if (Date.now()-heartbeat>30000) {
+        heartbeat=Date.now();
+        console.log('Waiting for boot',await fs.readdir(cache).catch(()=>[]),await processes(exe,profile));
+      }
       if (await exists(marker)) {
         const stages=(await fs.readdir(mac?temp:program)).filter(n=>n.startsWith('.cognix-update-'));
         if(!stages.length){finished=true;break;}

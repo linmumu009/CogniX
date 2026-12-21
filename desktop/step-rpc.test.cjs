@@ -135,3 +135,32 @@ test('Step RPC reports the native TUI-only question as a failed tool even when i
   assert.ok(events.some(e=>e.type==='step' && e.status==='error' && e.detail.includes('Which format?')));
   assert.equal(events.at(-1).type,'error');
 });
+
+test('Step refuses a lower permission preset instead of silently submitting',async t=>{
+  const events = await runFixture(t,`
+    if (req.type!=='get_state') throw new Error('No prompt expected');
+    send({type:'extension_ui_request',method:'setStatus',statusKey:'step-permission',statusText:'Mode: Approve for Me'});
+    reply(req,{sessionId:'x',model:{input:['image']}});
+  `,{approvalMode:'step-full-access'},{interactiveStep:true});
+  assert.equal(events.at(-1)?.type,'error');
+  assert.match(events.at(-1)?.message,/未确认完全访问权限/);
+  assert.ok(!events.some(event=>event.type==='session'));
+});
+
+test('Step waits for the native full-access status even when get_state arrives first',async t=>{
+  const events = await runFixture(t,`
+    if (req.type==='get_state') {
+      require('node:assert/strict').deepEqual(process.argv.slice(2),['--permission-preset','full-access']);
+      reply(req,{sessionId:'x',model:{input:['image']}});
+      setTimeout(()=>send({type:'extension_ui_request',method:'setStatus',statusKey:'step-permission',
+        statusText:'Mode: Full Access (auto-resume)'}),50);
+      return;
+    }
+    if (req.type!=='prompt') throw new Error('Unexpected call');
+    send({type:'agent_start'});
+    send({type:'message_update',assistantMessageEvent:{type:'text_delta',delta:'ok'}});
+    send({type:'agent_settled'});
+    reply(req,{});
+  `,{approvalMode:'step-full-access'},{interactiveStep:true});
+  assert.equal(events.at(-1).type,'done',JSON.stringify(events));
+});

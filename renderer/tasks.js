@@ -173,7 +173,10 @@ const CognixTasks = (() => {
   const status = reply => uiText(states[visibleState(reply)] || reply.status);
   const pendingLabel = count => uiText('{n} 项待处理','{n} pending',{n:count});
   const clock = time => Number.isFinite(time) ? new Date(time).toLocaleString(undefined,{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'}) : '';
-  const questionFor = (chat,reply) => chat.messages.find(m => m.id === reply.parentId)?.text || chat.title;
+  function questionFor(chat,reply) {
+    const source = window.displayOrigin?.(reply);
+    return (source?.chat || chat).messages.find(m => m.id === (source?.message || reply).parentId)?.text || chat.title;
+  }
   const kindLabel = item => uiText(labels[item.kind] || '进度');
   const stateLabel = item => item.outcome === 'allowRule' ? uiText(outcomes.allowRule,'Matching rule submitted') :
     item.outcome === 'allowSession' ? uiText(outcomes.allowSession,'Allowed for this session') :
@@ -310,7 +313,7 @@ const CognixTasks = (() => {
         if (!fold.isConnected) return;
         if (fold.open) {
           expandedRuns.add(reply.id);
-          renderRecent(recent,chat.messages.find(message => message.id === reply.id) || reply,true);
+          renderRecent(recent,reply.inherited ? reply : chat.messages.find(message => message.id === reply.id) || reply,true);
         } else expandedRuns.delete(reply.id);
       });
       const record = button('','run-record',event => open(chat.id,reply.id,event.currentTarget));
@@ -357,6 +360,8 @@ const CognixTasks = (() => {
   }
 
   function changeSummary(chat,reply) {
+    const source = window.displayOrigin?.(reply);
+    if (source) {chat = source.chat;reply = source.message;}
     const context = {chatId:chat.id,cwd:chat.cwd || '',projectId:chat.projectId || null};
     const key = JSON.stringify([context,reply.reviewId]);
     let preview = changeSummaries.get(reply);
@@ -453,7 +458,7 @@ const CognixTasks = (() => {
     agents.classList.add('run-summary-section');
     const sources = element('section','run-summary-section run-summary-sources');
     summaryPanel.append(head,meta,stepSection,review,agents,sources);
-    summaryRun = {chatId:chat.id,replyId:reply.id,heading,badge,time,count,stepHeading,stepSection,recent,record,review,agents,sources};
+    summaryRun = {chatId:chat.id,replyId:reply.id,sourceReply:reply,heading,badge,time,count,stepHeading,stepSection,recent,record,review,agents,sources};
     summaryPanel.hidden = false;
     trigger.setAttribute('aria-expanded','true');
     drawSummary();
@@ -464,8 +469,10 @@ const CognixTasks = (() => {
   function drawSummary() {
     if (!summaryRun) return;
     const chat = selected();
-    const reply = chat?.id === summaryRun.chatId && conversationPath(chat).find(m => m.id === summaryRun.replyId);
-    if (!reply) {closeSummary(false);return;}
+    const reply = chat?.id === summaryRun.chatId && displayConversationPath(chat).find(m => m.id === summaryRun.replyId);
+    if (!reply || displayOrigin(reply)?.chat.id !== displayOrigin(summaryRun.sourceReply)?.chat.id) {
+      closeSummary(false);return;
+    }
     const {heading,badge,time,count,stepHeading,stepSection,recent,record,review,agents,sources} = summaryRun;
     heading.textContent = uiText('运行摘要','Run summary');
     badge.hidden = !reply.status;
@@ -480,7 +487,8 @@ const CognixTasks = (() => {
     review.hidden = !reply.reviewId;
     renderRecent(recent,reply);
     renderAgentSummary(agents,reply);
-    window.CognixAnswerResults.renderSummarySources(sources,reply);
+    // Source links are bound to the rendered object, not a freshly rebuilt projection.
+    window.CognixAnswerResults.renderSummarySources(sources,reply.inherited ? summaryRun.sourceReply : reply);
   }
   function collect() {
     const found = [];
@@ -545,8 +553,10 @@ const CognixTasks = (() => {
   function draw() {
     const body = $('taskBody');
     if (goalFor) return;
-    const chat = detail && findChat(detail.chatId), reply = chat?.messages.find(m => m.id === detail.replyId);
-    if (reply) {drawDetail(body,chat,reply);return;}
+    const chat = detail && findChat(detail.chatId);
+    const reply = chat && (displayConversationPath(chat).find(m => m.id === detail.replyId) ||
+      chat.messages.find(m => m.id === detail.replyId));
+    if (reply && (!reply.inherited || displayOrigin(reply))) {drawDetail(body,chat,reply);return;}
     detail=null;layout=null;$('taskTitle').textContent=uiText('任务运行');
     const surfaceKey = JSON.stringify([document.documentElement.lang,supportsGoals(selected()),state.projectCatalog.projects.map(({id,name})=>[id,name])]);
     if (listLayout?.key !== surfaceKey) mountList(body,surfaceKey);
@@ -735,12 +745,16 @@ const CognixTasks = (() => {
       const bar = element('div','task-bar');
       const go = button(uiText('打开对话'),'library-link',() => {
         $('taskDialog').close();
+        if (reply.inherited) {
+          CognixThreadView.focusRow(reply.id,{sourceChat:chat.id,center:true});
+          return;
+        }
         try {openProjectSource(chat.id,reply.id);} catch(error) {notice(error.message);}
       });
       const back = button(uiText('返回任务列表','Back to runs'),'library-link task-back',backToList);
       back.prepend(CognixIcon('chevron-left'));
       bar.append(back,go);
-      if (supportsGoals(chat)) bar.append(button(uiText('管理 Qwen 持续目标'),'library-link',() => openGoal(chat)));
+      if (!reply.inherited && supportsGoals(chat)) bar.append(button(uiText('管理 Qwen 持续目标'),'library-link',() => openGoal(chat)));
       const title = element('h3','task-question',questionFor(chat,reply).slice(0,500));
       const scope = element('p','modal-note task-scope',[provider(reply.harness || chat.harness).name,
         reply.providerName || reply.providerId,reply.model,reply.taskWorkspace,clock(reply.startedAt)].filter(Boolean).join(' · '));
@@ -797,7 +811,7 @@ const CognixTasks = (() => {
     for (const item of entries(reply)) {
       retained.add(item.id);
       const previous = records.get(item.id);
-      const actionable = item.status === 'waiting' && reply.status === 'pending' && Boolean(item.requestId);
+      const actionable = !reply.inherited && item.status === 'waiting' && reply.status === 'pending' && Boolean(item.requestId);
       const signature = JSON.stringify([document.documentElement.lang,item.status,item.outcome,item.title,item.detail,item.approval,item.questions,
         Boolean(editorValues.get(reply.id)?.has(item.requestId)),actionable]);
       if (previous?.signature === signature) continue;
@@ -818,7 +832,7 @@ const CognixTasks = (() => {
     if (queueSignature !== layout.queueSignature) {
       const focused = queueBox.contains(document.activeElement);
       queueBox.replaceChildren();layout.queueSignature=queueSignature;
-      drawQueue(queueBox,chat,reply);
+      if (!reply.inherited) drawQueue(queueBox,chat,reply);
       if (focused) (queueBox.querySelector('button') || badge).focus({preventScroll:true});
     }
     tickElapsed();
@@ -828,7 +842,7 @@ const CognixTasks = (() => {
     const row = element('li','task-step');
     row.dataset.kind=item.kind;row.dataset.state=item.status;
     if (item.extensionMethod) row.dataset.method=item.extensionMethod;
-    const active = item.status === 'waiting' && reply.status === 'pending' && item.requestId;
+    const active = !reply.inherited && item.status === 'waiting' && reply.status === 'pending' && item.requestId;
     const hasBody = Boolean(active || item.detail || item.attachments?.length || item.questions?.length);
     const line = element(hasBody ? 'summary':'div','task-step-head');
     if (!hasBody) line.tabIndex = -1;

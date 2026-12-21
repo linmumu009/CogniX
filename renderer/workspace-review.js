@@ -2,17 +2,28 @@
 
 (() => {
   const outcomes = {done:'已完成',error:'失败',cancelled:'已停止',running:'运行中',interrupted:'上次中断'};
-  async function open(container,{context,openFile,runId,signal,diffSections}) {
-    const api = op => window.cognix.workbench.review(context,op);
+  async function open(container,{context,openFile,runId,signal,diffSections,history=new Map()}) {
+    const api = op => {
+      const row = history.get(op.runId);
+      if (!row) return window.cognix.workbench.review(context,op);
+      const source = CognixAnswerResults.currentOrigin(context.chatId,row);
+      if (op.type !== 'get' || source?.message.reviewId !== op.runId)
+        throw new Error(uiText('无法核验原对话中的改动。','Could not verify the original turn.'));
+      return window.cognix.workbench.review({...context,chatId:source.chat.id},op);
+    };
     const runs = await api({type:'list'});
+    for (const [id,reply] of history) runs.push({id,started:reply.startedAt,harness:reply.harness || displayOrigin(reply).chat.harness,
+      outcome:reply.status});
+    if (history.size) runs.sort((a,b) => (b.started || 0)-(a.started || 0));
     if (signal.aborted) return;
     if (!runs.length) {
       container.append(element('p','wb-muted',uiText('此对话尚无轮次审阅记录。运行任务后可在此查看。')));return;
     }
     const select = element('select');select.setAttribute('aria-label',uiText('选择审阅轮次'));
     for (const [i,run] of runs.entries()) select.add(new Option('第 '+(runs.length-i)+' 轮 · '+run.harness+' · '+
-      new Date(run.started).toLocaleString(CognixI18n.language)+' · '+uiText(outcomes[run.outcome] || run.outcome),run.id));
-    if (runId && runs.some(run => run.id === runId)) select.value = runId;
+      (Number.isFinite(run.started) ? new Date(run.started).toLocaleString(CognixI18n.language)+' · ' : '')+
+      uiText(outcomes[run.outcome] || run.outcome)+(history.has(run.id) ? ' · '+uiText('继承','Inherited') : ''),run.id));
+    if (runId) select.value = runId;
     const content = element('div','wr-content'), status = element('p','wb-muted');
     status.setAttribute('role','status');
     const toolbar=element('label','wr-toolbar');
@@ -26,11 +37,19 @@
         const data = await api({type:'get',runId:select.value});
         if (signal.aborted || sequence !== ticket) return;
         if (detail?.id !== data.id) selectedFile = null;
+        // Side chats without an explicit directory each own a private folder.
+        // A source diff must not open a same-named file in the branch's folder.
+        const source = displayOrigin(history.get(data.id));
+        if (source && !context.cwd && !context.projectId && (source.chat.sideChat || selected().sideChat)) data.sameDirectory = false;
         detail = data;status.textContent='';render();
-      } catch (error) {if (!signal.aborted && sequence === ticket) status.textContent=error.message;}
+      } catch (error) {
+        if (!signal.aborted && sequence === ticket) {content.replaceChildren();status.textContent=error.message;}
+      }
     }
     function render() {
       content.replaceChildren();
+      if (history.has(detail.id)) content.append(element('p','wb-muted',
+        uiText('来自原对话，批注只读。','From the original chat. Annotations are read-only.')));
       if (!detail.sameDirectory) content.append(element('p','wb-muted','本轮记录来自 '+detail.cwd));
       if (detail.overlap) content.append(element('p','wr-warning',uiText('本轮与其他任务在同一工作目录或其子目录同时运行。')));
       if (detail.note || detail.limited) content.append(element('p','wb-muted',
@@ -108,6 +127,11 @@
           if (location.tagName==='BUTTON') location.title='定位当前文件第 '+line.newLine+' 行';
           const code=element('code','',line.text);
           const note=notes.get(position);
+          if (history.has(detail.id)) {
+            row.append(old,location,code);rows.append(row);
+            if (note) rows.append(element('p','wr-note',note.text));
+            return;
+          }
           const editor=element('div','wr-editor');editor.hidden=true;
           const editId='wr-note-'+section+'-'+position;
           editor.id=editId+'-editor';
@@ -136,7 +160,9 @@
           rows.append(editor);
       }
     }
-    select.onchange=read;await read();
+    select.onchange=read;
+    if (select.value) await read();
+    else status.textContent=uiText('找不到本轮工作区记录。','This turn’s review is unavailable.');
   }
   window.CognixWorkspaceReview={open};
 })();

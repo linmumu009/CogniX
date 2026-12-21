@@ -3,7 +3,7 @@ name: Agent controls on macOS
 on:
   workflow_dispatch:
   push:
-    branches: [codex/agent-controls]
+    branches: [codex/agent-controls, codex/branch-display]
     paths: ['desktop/**', 'native/**', 'renderer/**', 'shared/**', 'scripts/**', '.github/workflows/agent-controls.yml']
 
 permissions:
@@ -37,7 +37,7 @@ jobs:
       - name: Approval policies and file handling
         run: |
           cargo test --locked --manifest-path native/Cargo.toml
-          node --test desktop/{composer-history,approval-menu,cli-capabilities,model-capabilities,live-approvals,step-rpc,desktop-ipc,external-harness-turn,turn-file-actions,workspace-review,managed-agents,system-navigation}.test.cjs
+          node --test desktop/{branch-display,conversation,chat-search,answer-rendering,task-timeline,composer-history,approval-menu,cli-capabilities,model-capabilities,live-approvals,step-rpc,desktop-ipc,external-harness-turn,turn-file-actions,workspace-review,managed-agents,system-navigation}.test.cjs
       - name: Check live mode and scoped approval controls
         if: ${{ !cancelled() }}
         run: node scripts/verify-live-approvals.cjs
@@ -50,3 +50,6 @@ jobs:
       - name: Check document links and actions
         if: ${{ !cancelled() }}
         run: node scripts/verify-turn-files.cjs
+      - name: Preserve local history and check the context sent after switching agents
+        if: ${{ !cancelled() }}
+        run: node scripts/verify-branch-display.cjs

@@ -18,6 +18,16 @@ const {waiting} = Turn;
 const record = (reply,event) => Boolean(Turn.apply({harness:reply.harness},{id:'run',reply},{runId:'run',...event})?.activity);
 const nativeFollowup = (chat,reply,event,runId) => Turn.apply(chat,{id:runId,reply},{runId,...event})?.reply;
 
+test('review summaries are keyed to the persisted source turn across branch redraws', async () => {
+  const chat={id:'source',cwd:'/project',projectId:'team'}, message={id:'original',reviewId:'run'};
+  const calls=[];
+  const tasks=loadTasks({window:{displayOrigin:()=>({chat,message})},api:{workbench:{
+    review:async (context,op)=>calls.push([{...context},{...op}]),
+  }}});
+  for (let i=0;i<2;i++) await tasks.changeSummary({id:'branch'},{id:'display',inherited:true,reviewId:'run'});
+  assert.deepEqual(calls,[[{chatId:'source',cwd:'/project',projectId:'team'},{type:'summary',runId:'run'}]]);
+});
+
 test('subagents are deduplicated across operations and keep native outcomes when a turn ends', () => {
   const reply={status:'pending'};
   const agentStep=(id,agents) => record(reply,{type:'step',id,kind:'subtask',status:'done',agents});

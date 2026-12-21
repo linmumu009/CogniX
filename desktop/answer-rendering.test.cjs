@@ -40,8 +40,53 @@ function setup() {
   for (const name of ['conversation-turn.js','markdown.js','answer-results.js']) {
     vm.runInNewContext(fs.readFileSync(path.join(__dirname,'../renderer',name),'utf8'),api);
   }
-  return {window,formulas,viewed};
+  return {window,formulas,viewed,globals:api};
 }
+
+test('cross-CLI history keeps original citations and scopes file menus to the saved source turn', async () => {
+  const {window,viewed,globals} = setup();
+  const {displayOrigin,displayConversationPath,linkDisplayHistory,recentExchanges,inheritExchanges} = require('../renderer/conversation.js');
+  const source = {id:'source',harness:'codex',title:'Original',cwd:'project',projectId:'team',headId:'reply',messages:[
+    {id:'q',parentId:null,role:'user',text:'Q',attachments:[{name:'old.txt'}]},
+    {id:'reply',parentId:'q',role:'assistant',harness:'codex',status:'done',text:'[1] [Report](report.txt)',
+      citationScheme:1,reviewId:'run',artifacts:[{id:'file',name:'report.txt',path:'report.txt'}]},
+  ]};
+  const branch = {...source,id:'branch',headId:null,harness:'claude',messages:[]};
+  let i=0;
+  inheritExchanges(branch,recentExchanges(source.messages),()=>String(++i),source);
+  linkDisplayHistory(branch,source,source.headId);
+  const actions=[], display = () => displayConversationPath(branch,[branch,source]);
+  window.displayOrigin = displayOrigin;
+  Object.assign(globals,{displayConversationPath:display,displayOrigin,selected:()=>branch,
+    api:{artifactAction:async (request,action)=>actions.push({...request,action})}});
+  const content=element('div'), row=display().at(-1), results=window.CognixAnswerResults;
+  results.render(content,branch,row);
+  all(content,'className','answer-citation')[0].click();
+  assert.deepEqual(viewed,['old.txt']);
+  const menu = item => item.contextmenu({preventDefault(){},stopPropagation(){}});
+  const panel=element('div');
+  panel.querySelector=()=>panel.children[0];
+  results.renderOutputs(panel,branch);
+  const [card]=all(panel,'className','wb-output-item');
+  await menu(all(content,'className','answer-artifact')[0]);
+  await menu(results.changeLink(branch,row,{path:'abc.docx'},2));
+  await menu(card);
+  const req={chatId:'source',replyId:'reply',cwd:'project',projectId:'team',action:'menu'};
+  assert.deepEqual(actions,[{...req,artifactId:'file'},{...req,runId:'run',index:2},{...req,artifactId:'file'}]);
+  let closed=0;
+  globals.CognixWorkspace.showOutputs=()=>closed++;
+  results.sync(branch,display());
+  assert.equal(closed,0);
+  source.sealed=true;
+  assert.equal(display().at(-1).id,row.id);
+  assert.equal(display().at(-1).reviewId,undefined);
+  results.sync(branch,display());
+  assert.equal(closed,1);
+  results.renderOutputs(panel,branch);
+  assert.equal(all(panel,'className','wb-output-item').length,0);
+  await menu(card);
+  assert.equal(actions.length,3);
+});
 
 test('citations resolve against their own question and leave code, legacy numbering and invented references inert', () => {
   const {window,viewed} = setup();

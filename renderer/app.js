@@ -142,7 +142,7 @@ async function synchronize(refresh) {
   const images = await CognixStateSync.acknowledgedDraftImages(draftFiles(sent),draftFiles(disk));
   const now = localSnapshot(), later = CognixStateSync.diff(sent,now);
   const merged = structuredClone(CognixStateSync.rebase(disk,later,images,{recoverDraft:chat => ({
-    ...chat,id:uid(),title:'恢复的草稿 · '+chat.title,messages:[],headId:null,contextStart:0,updated:Date.now(),
+    ...chat,id:uid(),title:'恢复的草稿 · '+chat.title,messages:[],headId:null,contextStart:0,displaySource:undefined,updated:Date.now(),
   })}));
   const ordinary = window.CognixVault.ordinary(merged.chats,disk.chats);
   const keep = ordinary.some(c => c.id === now.selected) ? now.selected :
@@ -393,7 +393,7 @@ function announceReply(reply) {
     uiText('回复已完成。按 F6 阅读。','Reply complete. Press F6 to read it.') : reply.note;
 }
 function readLatestReply() {
-  const reply = conversationPath(selected()).findLast(m => m.role === 'assistant');
+  const reply = displayConversationPath(selected()).findLast(m => m.role === 'assistant');
   if (!reply) {
     notice(uiText('当前对话还没有回复。','There are no replies in this conversation yet.'));
     $('prompt').focus();return;
@@ -403,7 +403,7 @@ function readLatestReply() {
 function renderMessages(reading,followThread) {
   const bookmark = rememberMessageFocus();
   const chat = selected();
-  const path = conversationPath(chat);
+  const path = displayConversationPath(chat);
   CognixThreadView.renderTranscript(chat.id,path,(start,end) => drawMessages(chat,path,start,end),reading,followThread);
   restoreMessageFocus(bookmark);
 }
@@ -459,16 +459,18 @@ function drawMessages(chat,path,start,end) {
       updateAssistant(row,chat,m);
     }
     box.append(row);
-    if (m.inherited && !next?.inherited) {
-      const source = branchSourceTitle(chat);
-      if (source) {
-        const divider = element('div','branch-divider');
-        const label = uiText('继承自 · {source}','Branched from · {source}',{source});
-        divider.setAttribute('role','separator');
-        divider.setAttribute('aria-label',label);
-        divider.append(element('span','',label));
-        box.append(divider);
-      }
+    const boundaries = displayOrigin(m)?.dividers ??
+      (m.inherited && !next?.inherited ? [{title:branchSourceTitle(chat)}] : []);
+    for (const {harness,title} of boundaries) {
+      if (!harness && !title) continue;
+      const label = harness ?
+        uiText('已切换至 {agent}','Switched to {agent}',{agent:provider(harness).name}) :
+        uiText('继承自 · {source}','Branched from · {source}',{source:title});
+      const divider = element('div','branch-divider');
+      divider.setAttribute('role','separator');
+      divider.setAttribute('aria-label',label);
+      divider.append(element('span','',label));
+      box.append(divider);
     }
   }
   return box;
@@ -487,6 +489,7 @@ async function copyMessageText(text,success) {
 
 function addReplyMenu(actions,chat,message) {
   if (message.status !== 'done') return;
+  const origin = displayOrigin(message);
   const entries = [];
   if (message.text) {
     entries.push({label:uiText('朗读回答','Read aloud'),icon:'speaker',action:() => window.CognixSpeech.read(chat,message)});
@@ -494,7 +497,7 @@ function addReplyMenu(actions,chat,message) {
       action:() => window.CognixChatActions.openSideChat(chat,message.id)});
   }
   if (message.text || message.artifacts?.length) entries.push({label:uiText('分享此回答','Share this answer'),icon:'link',
-    action:() => window.CognixCollaboration.share({kind:'answer',id:chat.id,message:message.id})});
+    action:() => window.CognixCollaboration.share({kind:'answer',id:origin?.chat.id || chat.id,message:origin?.message.id || message.id})});
   if (message.text && projectFor(chat) && !message.inherited) entries.push({label:uiText('保存为项目来源'),icon:'bookmark',
     get disabled() {return savingProjectAnswers.has(message);},action:() => saveProjectAnswer(chat,message)});
   if (message.text?.trim() && !window.CognixMediaImages?.isResult(message)) entries.push(
@@ -546,6 +549,8 @@ function addVersionControls(actions,chat,message) {
 }
 
 function renderReplyMetadata(box,chat,reply) {
+  const source = displayOrigin(reply);
+  if (source) ({chat,reply} = source);
   const usage = reply.status === 'done' && CognixConversationTurn.normalizeUsage(reply.usage);
   const validTime = value => Number.isSafeInteger(value) && value > 0 && Number.isFinite(new Date(value).getTime());
   const finished = validTime(reply.finishedAt);
@@ -657,7 +662,10 @@ function updateAssistant(row,chat,m) {
       window.CognixMediaImages?.isResult(m) ? window.CognixMediaImages.retry(chat,m) : reviseTurn(chat,question,true)));
     addVersionControls(actions,chat,m);
   }
-  if (m.status === 'done' && m.text) actions.append(messageIconAction('branch',uiText('从这里继续'),() => branchFromReply(chat,m.id)));
+  if (m.status === 'done' && m.text) actions.append(messageIconAction('branch',uiText('从这里继续'),() => {
+    const origin = displayOrigin(m);
+    branchFromReply(origin?.chat || chat,origin?.message.id || m.id);
+  }));
   if (m.status === 'done' && !m.inherited) window.CognixChatActions.addFeedback(actions,chat,m);
   addReplyMenu(actions,chat,m);
   restoreMessageFocus(bookmark);
@@ -783,7 +791,8 @@ function render({followThread = false} = {}) {
   else title.removeAttribute('aria-description');
   document.title = displayTitle + ' · CogniX';
   $('archivedChat').hidden = !c.archived;
-  $('findInChat').disabled = !c.messages.length;
+  const empty = !c.messages.length && !displayConversationPath(c).length;
+  $('findInChat').disabled = empty;
   renderWorkingDirectory(c);
   renderComposerProject(c);
   const draftText = promptHistory.preview(c) ?? c.draft;
@@ -794,7 +803,6 @@ function render({followThread = false} = {}) {
   $('pickHarness').title = p.name + ' · ' + statusInfo(p).text;
   $('pickHarness').setAttribute('aria-label',uiText('智能体','Harness') + ' · ' + $('pickHarness').title);
   renderModelButton(c);
-  const empty = !c.messages.length;
   const canvas = $('canvas');
   if (!empty && canvas.classList.contains('is-empty')) canvas.scrollTop = 0;
   canvas.classList.toggle('is-empty',empty);
@@ -1023,7 +1031,7 @@ function contextPreview(exchanges) {
 }
 
 function branchExchanges(chat, headId) {
-  return recentExchanges(conversationPath(chat,headId)).map(pair =>
+  return sideChatContext(chat,headId).map(pair =>
     ({...pair,harness:pair.harness || chat.harness}));
 }
 
@@ -1066,6 +1074,7 @@ function branchFromReply(chat, headId) {
   if (chat.scene) next.scene = chat.scene;
   if (chat.sideChat) next.sideChat = {...chat.sideChat};
   inheritExchanges(next,branchExchanges(chat,headId),uid,chat);
+  linkDisplayHistory(next,chat,headId);
   pendingForks.set(next.id,{chatId:chat.id,replyId:headId});
   state.chats.unshift(next);
   window.CognixNavigation.openConversation(next.id,{newTab:true});
@@ -1077,6 +1086,7 @@ function chooseBranch(chat, headId, changes, {remember=false,asDefault=false,nat
   const inPlace = !chat.messages.length;
   if (!inPlace && changes && jobsFor(chat).length) {notice(uiText('请先完成导入或移除失败的材料。','Finish importing or remove failed attachments first.'));return;}
   const exchanges = branchExchanges(chat,headId);
+  const keepDisplay = !inPlace && currentWorkspacePath(chat,headId).length > 0;
   const settings = {...chat,...changes};
   const source = routeSettings(chat);
   const originalRoute = turnRoute(chat);
@@ -1181,8 +1191,8 @@ function chooseBranch(chat, headId, changes, {remember=false,asDefault=false,nat
     tools.append(hint,add);
     form.append(harnessLabel,harness,connection,modelLabel,model,controls.container,tools,nativeChoice,note);
     if (!inPlace && changes) {
-      form.append(element('p','modal-note',uiText('原对话的智能体与模型会保留。当前草稿与直接添加的附件会复制到新对话。',
-        'The original chat keeps its harness and model. The draft and directly added attachments are copied into the new chat.')));
+      form.append(element('p','modal-note',uiText('选择继续时，可以在新分支查看原对话和文件。输入框会保留当前草稿和手动添加的附件。',
+        'When you continue, earlier messages and files stay visible in the branch. The composer keeps your draft and manually added attachments.')));
       if (files(chat).some(f => f.projectContext)) form.append(element('p','modal-note',uiText('新对话中的项目上下文需要重新选择。','Select project context again in the new chat.')));
     }
     if (remember) form.append(element('p','modal-note',uiText('应用后，此连接也会用于所选智能体的新对话。',
@@ -1211,15 +1221,16 @@ function chooseBranch(chat, headId, changes, {remember=false,asDefault=false,nat
       note.textContent = native ? uiText('首次发送时，所选模型将在独立会话中接续至这条回复。原会话保留。','Your first message continues through this reply in a separate native session. The original stays available.') :
         exchanges.length ? uiText('首次发送时，所选智能体会收到下方 '+exchanges.length+' 轮文字节选。原附件和原生会话 ID 留在原对话。',
           'The first message includes the '+exchanges.length+' exchanges below as text. Original files and session IDs stay in the source chat.') :
-        uiText('这段对话还没有可带入的完整问答。','No completed exchanges to carry over.');
+        uiText('没有可发送的完整问答。','There are no completed exchanges to send.');
       open.textContent = native ? uiText('沿用原生历史继续','Continue with native history') :
-        exchanges.length ? uiText('带上文字继续','Continue with text') : uiText('打开新对话','Open new chat');
+        exchanges.length ? uiText('带上文字继续','Continue with text') :
+        keepDisplay ? uiText('仅保留历史展示','Keep history for viewing only') : uiText('打开新对话','Open new chat');
     };
     useNative.onchange = refreshHistory;
     refreshHistory();
     open.type = 'submit';
     if (inPlace) actions.append(button(uiText('取消','Cancel'),'dialog-btn',closeModal));
-    if (exchanges.length) actions.append(button(uiText('打开空白对话','Open blank chat'),'dialog-btn',() => {
+    if (keepDisplay) actions.append(button(uiText('打开空白对话','Open blank chat'),'dialog-btn',() => {
       if (form.reportValidity()) branch(false);
     }));
     actions.append(open);
@@ -1251,9 +1262,10 @@ function chooseBranch(chat, headId, changes, {remember=false,asDefault=false,nat
         const directFiles = files(current).filter(f => !f.projectContext);
         if (directFiles.length) pendingFiles.set(next.id,directFiles);
       }
-      if (carry && exchanges.length) {
+      if (carry && keepDisplay) {
         next.title = continuationTitle(chat,uiText('续聊 · ','Continue · '),uiText('新对话','New chat'));
         inheritExchanges(next,exchanges,uid,chat);
+        linkDisplayHistory(next,chat,headId);
         if (native) pendingForks.set(next.id,ref);
       }
       rememberAgentSwitch(current,next);
@@ -1529,6 +1541,7 @@ function applyChatProject(chat, destination) {
   chat.projectId = destination.id;
   chat.cwd = destination.directory;
   chat.contextStart = chat.messages.length;
+  delete chat.displaySource;
   chat.group = '';
   pendingFiles.set(chat.id,files(chat).filter(f => !f.projectContext));
   chat.updated = Date.now();
@@ -1550,6 +1563,7 @@ function moveChatDialog(source,onlyDestination) {
         applyChatProject(chat,destination);
         closeModal();
         if (onlyDestination === undefined || selected()?.id === chat.id) openChat(chat.id);
+        else if (selected()?.displaySource) render();
         else renderSidebar();
         save(true);
         notice('对话已移到「'+destination.name+'」。');
@@ -1669,9 +1683,7 @@ async function startTurn(c,{text,attachments,previousId,retryQuestion,replay = f
   const delivery = images.length && deliveryFor(c,images);
   if (delivery && !delivery.allowed) {onError(delivery.note);return;}
   const userText = text || '请阅读所附文件。';
-  let before = currentWorkspacePath(c,previousId);
-  const resetAt = before.findLastIndex(m => m.privacyContextReset);
-  if (resetAt >= 0) before = before.slice(Math.max(0,resetAt-1));
+  const before = afterPrivacyReset(currentWorkspacePath(c,previousId));
   // A resumed native thread still has the memory previously sent to it.
   const startsWithoutMemory = before.some(m => m.attachments?.length && permitted(m.attachments).length !== m.attachments.length);
   const parent = before.at(-1);
@@ -2100,7 +2112,7 @@ function wire() {
     composerPrediction.key(e);
     if (e.defaultPrevented) return;
     const chat = selected();
-    if (chat && !committingPrompt && !reservations.has(chat.id) && promptHistory.key(e,chat,()=>conversationPath(chat))) {
+    if (chat && !committingPrompt && !reservations.has(chat.id) && promptHistory.key(e,chat,()=>displayConversationPath(chat))) {
       hideMentions();
       syncSend();
       return;

@@ -133,20 +133,26 @@ function prepareConversationSave(chats) {
   };
 }
 
-function recentExchanges(messages) {
+function recentExchangePairs(messages) {
   const pairs = [];
-  const excerpt = text => text.length <= 3000 ? text :
-    text.slice(0,1480) + '\n…（节选）…\n' + text.slice(-1480);
   for (let i = messages.length - 1; i > 0 && pairs.length < 4; i--) {
     const reply = messages[i], question = messages[i-1];
     if (reply.role !== 'assistant' || reply.status !== 'done' ||
         !reply.text || question.role !== 'user') continue;
-    pairs.unshift({
-      user:excerpt(question.text), assistant:excerpt(reply.text), harness:reply.harness,
-    });
+    pairs.unshift([question,reply]);
     i--;
   }
   return pairs;
+}
+
+function excerptText(text) {
+  return text.length <= 3000 ? text : text.slice(0,1480) + '\n…（节选）…\n' + text.slice(-1480);
+}
+
+function recentExchanges(messages) {
+  return recentExchangePairs(messages).map(([question,reply]) => ({
+    user:excerptText(question.text), assistant:excerptText(reply.text), harness:reply.harness,
+  }));
 }
 
 function inheritExchanges(chat,exchanges,newId,source) {
@@ -156,6 +162,72 @@ function inheritExchanges(chat,exchanges,newId,source) {
     const reply = {id:newId(),parentId:question.id,role:'assistant',text:assistant,harness,status:'done',inherited:true};
     chat.messages.push(question,reply);
     chat.headId = reply.id;
+  }
+}
+
+// Only a local pointer is persisted. The CLI, exports and shared conversations
+// continue to use the branch's own messages, including its bounded text prefix.
+function linkDisplayHistory(branch,source,headId) {
+  if (!headId || !source.id || branch.id === source.id) return;
+  branch.displaySource = {chatId:source.id,headId,through:branch.headId,contextStart:source.contextStart || 0};
+}
+
+const displayOrigins = new WeakMap();
+function displayOrigin(message) {return displayOrigins.get(message);}
+
+// Walk backwards through the exact versions chosen when branching. Never
+// resolve by title or filename. Each hop must still match the saved prefix.
+function displayConversationPath(chat,chats=state.chats) {
+  const current = conversationPath(chat);
+  if (!chat.displaySource || chat.contextStart || chat.sealed) return current;
+  const byId = new Map(chats.map(c => [c.id,c]));
+  const visited = new Set([chat.id]);
+  const levels = [];
+  let owner = chat, path = current, rowIds = new Map();
+  while (owner.displaySource && !owner.contextStart) {
+    const ref = owner.displaySource, source = byId.get(ref.chatId);
+    if (!source || source.sealed || visited.has(source.id) || !ref.headId ||
+        (source.projectId || null) !== (owner.projectId || null) || (source.cwd || '') !== (owner.cwd || '') ||
+        (source.contextStart || 0) !== ref.contextStart) break;
+    const first = path.findIndex(m => !m.inherited);
+    const count = first < 0 ? path.length : first;
+    if ((count ? path[count-1].id : null) !== ref.through) break;
+    const previous = currentWorkspacePath(source,ref.headId);
+    if (!previous.length || previous.at(-1).status === 'pending') break;
+    const originals = recentExchangePairs(afterPrivacyReset(previous)).flat();
+    if (originals.length !== count || originals.some((m,i) =>
+      m.role !== path[i].role || excerptText(m.text) !== path[i].text)) break;
+    const divider = owner.harness !== source.harness ? {harness:owner.harness} : {title:branchSourceTitle(owner)};
+    levels.push({owner,path:path.slice(count),rowIds,divider});
+    // Retain the ids of the persisted excerpts for navigation and search.
+    rowIds = new Map(originals.map((m,i) => [m.id,rowIds.get(path[i].id) || path[i].id]));
+    visited.add(source.id);
+    owner = source;
+    path = previous;
+  }
+  if (!levels.length) return current;
+  levels.push({owner,path,rowIds});
+  const rows = [];
+  // The current chat owns its real ids, including ids used by other versions.
+  // Older ancestors may use the same local ids (e.g. imported history).
+  const used = new Set(chat.messages.filter(m => !m.inherited).map(m => m.id));
+  const inheritedIds = new Set(current.filter(m => m.inherited).map(m => m.id));
+  for (const level of levels.reverse()) {
+    if (level.divider && rows.length) displayOrigin(rows.at(-1)).dividers.push(level.divider);
+    if (level.owner === chat) return rows.concat(level.path);
+    for (const [index,message] of level.path.entries()) {
+      const alias = level.rowIds.get(message.id);
+      let id = alias || 'history-'+level.owner.id+'-'+message.id;
+      while (used.has(id) || (!alias && inheritedIds.has(id))) id += '-';
+      used.add(id);
+      const row = {...message,id,parentId:rows.at(-1)?.id || null,inherited:true};
+      const dividers = [];
+      if (message.inherited && !level.path[index+1]?.inherited) {
+        dividers.push({title:branchSourceTitle(level.owner)});
+      }
+      displayOrigins.set(row,{chat:level.owner,message,dividers});
+      rows.push(row);
+    }
   }
 }
 
@@ -250,10 +322,13 @@ function canCompactSession(chat,lease,request,cwd) {
     reply?.parentId === user.id && reply.pendingRunId === request.runId && reply.id === chat.headId;
 }
 
-function sideChatContext(chat,headId = chat.headId) {
-  const path = currentWorkspacePath(chat,headId);
+function afterPrivacyReset(path) {
   const reset = path.findLastIndex(message => message.privacyContextReset);
-  return recentExchanges(reset < 0 ? path : path.slice(Math.max(0,reset-1)));
+  return reset < 0 ? path : path.slice(Math.max(0,reset-1));
+}
+
+function sideChatContext(chat,headId = chat.headId) {
+  return recentExchanges(afterPrivacyReset(currentWorkspacePath(chat,headId)));
 }
 
 function imageDelivery(harness, imageInput, materials = [], protocol, pdfInput, capabilities) {
@@ -316,4 +391,5 @@ function turnPrompt(userText, attachments, exchanges) {
 
 if (typeof module !== 'undefined') module.exports = {imageDelivery, prepareConversationSave, restoreConversation, conversationPath,
   nativeForkSource, nativeReplaySource, verifiedReplay, nativeProfileFor, canCompactSession, currentWorkspacePath, messageVersions, recentExchanges, turnPrompt, sideChatContext, inheritExchanges, rememberVersion, selectVersion,
-  displayChatTitle, continuationTitle, isContinuationChat, branchSourceTitle};
+  displayChatTitle, continuationTitle, isContinuationChat, branchSourceTitle,
+  linkDisplayHistory, displayConversationPath, displayOrigin};

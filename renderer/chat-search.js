@@ -344,11 +344,14 @@
     const f = finder, chat = selected();
     const query = f.input.value.trim();
     if (f.query !== query) {f.cache = new WeakMap(); f.query = query;}
-    f.index = localIndex(chat.messages,query,f.cache);
+    const path = displayConversationPath(chat);
+    const searchable = chat.displaySource ?
+      [...path.filter(m => m.inherited),...chat.messages.filter(m => !m.inherited)] : chat.messages;
+    f.index = localIndex(searchable,query,f.cache);
     f.feedback.textContent = query && !f.index.total ? uiText('没有匹配的结果。') : '';
     let number = preferred && resultNumber(f.index,preferred.message.id,preferred.offset,query);
     if (typeof number !== 'number' || number < 0) {
-      const visible = new Set(conversationPath(chat).map(m => m.id));
+      const visible = new Set(path.map(m => m.id));
       number = f.index.groups.find(g => visible.has(g.message.id))?.start || 0;
     }
     show(number,navigate,scroll);

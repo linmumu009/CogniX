@@ -198,7 +198,7 @@
     if (!(await save(true)) || selected() !== chat) return;
     prepare(chat);
     if (dock.hidden && loading) {loading=null;discard('files');}
-    if (selectedRun !== undefined && runId !== selectedRun) {runId=selectedRun;discard('review');}
+    if (selectedRun !== undefined) {runId=selectedRun;discard('review');}
     reveal();
     return show(initialTab,true);
   }
@@ -252,6 +252,8 @@
       return;
     }
     const owner=context;
+    const history = next==='review' ? reviewHistory(selected()) : undefined;
+    if (history) entry.historyKey = reviewKey(history);
     const modules = {git:window.CognixWorkspaceGit,terminal:window.CognixWorkspaceTerminal,review:window.CognixWorkspaceReview};
     entry.ready=readDirectory().then(async details => {
       if (signal.aborted) return;
@@ -261,7 +263,7 @@
         return;
       }
       if (next==='files') await filesView(node,signal,details,owner);
-      else entry.refresh=await modules[next].open(node,{context:owner,openFile,runId,signal,diffSections,
+      else entry.refresh=await modules[next].open(node,{context:owner,openFile,runId,signal,diffSections,history,
         location:gitLocation,onLocation:value => {if (!signal.aborted) gitLocation=value;},
         split:(host,first,second,label) => splitView(host,first,second,label,signal,next),openTerminal:() => show('terminal',true)});
     }).catch(error=>{if (!signal.aborted && tab===next) report(error.message);});
@@ -535,8 +537,31 @@
     return openFile(absolute ? path.slice(root.length+1) : path,line);
   }
 
+  // Only include runs from the path that was actually carried over. Listing
+  // an entire source chat would expose later turns and unrelated versions.
+  function reviewHistory(chat) {
+    const runs = new Map();
+    if (chat?.displaySource) for (const reply of displayConversationPath(chat)) {
+      if (reply.reviewId && displayOrigin(reply)) runs.set(reply.reviewId,reply);
+    }
+    return runs;
+  }
+
+  const reviewKey = runs => JSON.stringify([...runs.keys()]);
+
   function sync(chat) {
-    if (!context || sameContext(chat)) return;
+    if (!context) return;
+    if (sameContext(chat)) {
+      const outputs = panes.get('outputs');
+      if (outputs && !dock.hidden && tab==='outputs') CognixAnswerResults.renderOutputs(outputs.node,chat);
+      const entry = panes.get('review');
+      if (entry && entry.historyKey !== reviewKey(reviewHistory(chat))) {
+        discard('review');
+        runId = null;
+        if (!dock.hidden && tab==='review') void show('review');
+      }
+      return;
+    }
     close({restore:false,focus:false});
     prepare(chat);
   }

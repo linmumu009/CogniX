@@ -248,7 +248,9 @@
       const bounds = node?.getBoundingClientRect();
       return bounds?.bottom > viewport.top && bounds.top < viewport.bottom ? bounds.top-viewport.top : null;
     };
-    return {chatId:chat.id,messageId:message.id,opener,inThread,anchor:opener?.dataset.answerAnchor,
+    const source = window.displayOrigin?.(message);
+    return {chatId:chat.id,messageId:message.id,sourceChatId:source?.chat.id,sourceReplyId:source?.message.id,
+      opener,inThread,anchor:opener?.dataset.answerAnchor,
       offset:inThread ? offset(opener) : null,rowOffset:offset(row),place:CognixThreadView.capture()};
   }
 
@@ -436,17 +438,32 @@
     previewState(body,feedback,'error',t('无法预览文件','File preview unavailable'),detail);
   }
 
+  // The DOM anchor and preview belong to the displayed branch. File access
+  // instead belongs to the persisted source reply and its original workspace.
+  function currentOrigin(chatId,message) {
+    const original = window.displayOrigin?.(message);
+    if (!original) return;
+    const active = selected();
+    const row = active?.id === chatId && displayConversationPath(active).find(m => m.id === message.id);
+    const source = row && displayOrigin(row);
+    if (!source || source.chat.id !== original.chat.id || source.message.id !== original.message.id ||
+        source.message.reviewId !== message.reviewId || source.chat.cwd !== original.chat.cwd || source.chat.projectId !== original.chat.projectId)
+      throw new Error(t('来源对话或工作目录已变化，请重新打开。','The source chat or workspace changed. Please reopen.'));
+    return source;
+  }
+
   function fileRequest(chat,message,file) {
+    const source = currentOrigin(chat.id,message);
+    if (source) ({chat,message} = source);
     return {chatId:chat.id,replyId:message.id,cwd:chat.cwd || '',projectId:chat.projectId || null,
       ...(file.review ? {runId:message.reviewId,index:file.index} : {artifactId:file.id})};
   }
 
   function fileMenu(control,chat,message,file) {
-    const request = fileRequest(chat,message,file);
     control.addEventListener('contextmenu',async event => {
       event.preventDefault();
       event.stopPropagation();
-      try {await api.artifactAction(request,'menu');}
+      try {await api.artifactAction(fileRequest(chat,message,file),'menu');}
       catch (error) {
         if (control.isConnected) showLinkFailure(chat,message,file.name,cleanError(error),control);
       }
@@ -530,8 +547,8 @@
   }
 
   function openArtifact(chat, message, artifact, opener) {
-    const scoped = artifact.review || Boolean(message.reviewId);
-    const requestId = scoped ? fileRequest(chat,message,artifact) : artifact.id;
+    const scoped = artifact.review || message.reviewId || window.displayOrigin?.(message);
+    const requestId = () => scoped ? fileRequest(chat,message,artifact) : artifact.id;
     const frame = previewFrame(chat,message,artifact,opener,load);
     const {pane,body,feedback,toolbar,refresh,location} = frame;
     const type = artifactType(artifact);
@@ -555,7 +572,7 @@
         toolbar.inert = true;
         refresh.disabled = true;
         try {
-          const ok = await api.artifactAction(requestId,action);
+          const ok = await api.artifactAction(requestId(),action);
           if (ok && action === 'saveAs') {
             delete feedback.dataset.placeholder;
             feedback.textContent = t('已另存副本。','Copy saved.');
@@ -584,7 +601,7 @@
       zoom('');
       previewState(body,feedback,'loading',t('正在读取文件…','Reading file…'));
       try {
-        const data = scoped ? await api.artifactAction(requestId,'preview') : await api.artifactPreview(artifact.id);
+        const data = scoped ? await api.artifactAction(requestId(),'preview') : await api.artifactPreview(artifact.id);
         if (!pane.isConnected || sequence !== request) return;
         location.title = location.textContent = data.path || artifact.path;
         const state = data.status !== 'available' ? data.status : data.changed ? 'changed' : !data.preview ? 'original' : '';
@@ -644,21 +661,29 @@
   function sync(chat, path) {
     dismissHint?.();
     discardPreviews();
-    if (currentPreview && (currentPreview.origin.chatId !== chat.id ||
-        !path.some(m => m.id === currentPreview.origin.messageId))) closePreview(false);
+    const origin = currentPreview?.origin;
+    if (origin) {
+      const row = path.find(m => m.id === origin.messageId);
+      const source = row && window.displayOrigin?.(row);
+      if (!row || chat.id !== origin.chatId || source?.chat.id !== origin.sourceChatId ||
+          source?.message.id !== origin.sourceReplyId) closePreview(false);
+    }
   }
 
   function renderOutputs(panel,chat) {
     let list=panel.querySelector('.wb-output-list');
     if (!list) {list=element('div','wb-output-list');panel.prepend(list);}
     const outputs=new Map();
-    for (const reply of conversationPath(chat).slice().reverse()) {
+    for (const reply of displayConversationPath(chat).slice().reverse()) {
       for (const file of reply.artifacts || []) {
         if (!file?.id || typeof file.name!=='string' || typeof file.path!=='string' || outputs.has(file.id)) continue;
         outputs.set(file.id,{reply,file});
       }
     }
-    const key=JSON.stringify([...outputs.values()].map(({reply,file})=>[reply.id,file.id,file.name,file.path]));
+    const key=JSON.stringify([...outputs.values()].map(({reply,file})=>{
+      const source = window.displayOrigin?.(reply);
+      return [reply.id,source?.chat.id,source?.message.id,reply.reviewId,file.id,file.name,file.path];
+    }));
     if (list.dataset.items===key) return;
     list.dataset.items=key;
     const rows=[...outputs.values()].map(({reply,file}) => artifactCard(chat,reply,file,true));
@@ -692,7 +717,8 @@
     frame.append(open,element('figcaption','',name));
     deferPreview(frame,async () => {
       try {
-        const data = await api.artifactPreview(file.id);
+        const data = window.displayOrigin?.(message) ? await api.artifactAction(fileRequest(chat,message,file),'preview') :
+          await api.artifactPreview(file.id);
         if (!frame.isConnected) return;
         if (data.preview?.kind !== 'image') throw new Error();
         const img = element('img');
@@ -710,8 +736,10 @@
   function render(content, chat, message, sourceArea = content) {
     if (hintOwner && content.contains(hintOwner)) dismissHint?.();
     discardPreviews(content);
-    const parent = message.citationScheme === 1 && !message.inherited
-      ? chat.messages.find(m => m.id === message.parentId && m.role === 'user') : null;
+    const source = window.displayOrigin?.(message);
+    const original = source?.message || message;
+    const parent = original.citationScheme === 1 && !original.inherited
+      ? (source?.chat || chat).messages.find(m => m.id === original.parentId && m.role === 'user') : null;
     const materials = parent?.attachments || [];
     const artifacts = (Array.isArray(message.artifacts) ? message.artifacts : [])
       .filter(item => item && typeof item.id === 'string' && typeof item.path === 'string' && typeof item.name === 'string');
@@ -758,7 +786,12 @@
         const target=window.cognix?.workbench && window.CognixWorkspace && workspaceLink(raw);
         if (!target) return null;
         const control=button(label,'answer-link',() => {
-          if (chat.messages.indexOf(message) < (chat.contextStart || 0)) {
+          let owner;
+          try {owner = currentOrigin(chat.id,message);}
+          catch (error) {showLinkFailure(chat,message,target.path,cleanError(error),control);return;}
+          const folder = owner?.chat || chat;
+          const privateFolder = owner && !chat.cwd && !chat.projectId && (folder.sideChat || chat.sideChat);
+          if (privateFolder || folder.messages.indexOf(owner?.message || message) < (folder.contextStart || 0)) {
             showLinkFailure(chat,message,target.path,t('这条链接属于此前的工作目录。','This link belongs to the previous working folder.'),control);
             return;
           }
@@ -896,7 +929,7 @@
     return [relative !== path && t('交付目录','Delivery folder'),directory].filter(Boolean).join(' / ');
   }
   window.CognixAnswerResults = Object.freeze({render,sync,webAddress,showWeb,openImage,openAttachment,showLinkFailure,captureOrigin,returnToOrigin,
-    deferPreview,renderSummarySources,renderOutputs,closePreview,changeLink,
+    deferPreview,renderSummarySources,renderOutputs,closePreview,changeLink,currentOrigin,
     refreshPreview:() => currentPreview?.refresh && !currentPreview.refresh.hidden && (currentPreview.refresh.click(),true),
     hasSources:reply => Boolean(replySources.get(reply)?.size)});
 })();

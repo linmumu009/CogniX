@@ -307,15 +307,24 @@ const CognixTasks = (() => {
       const timing = element('span','run-fold-time');
       timing.append(element('span','run-fold-time-label'),element('span','task-elapsed'));
       opener.append(hint,timing,CognixIcon('chevron-right'));
-      fold.open = expandedRuns.has(reply.id);
+      const runKey = JSON.stringify([chat.id,reply.id]);
+      fold.open = expandedRuns.has(runKey);
       const recent = element('ul','run-recent');
-      fold.addEventListener('toggle',() => {
+      function syncExpansion() {
         if (!fold.isConnected) return;
         if (fold.open) {
-          expandedRuns.add(reply.id);
+          expandedRuns.add(runKey);
           renderRecent(recent,reply.inherited ? reply : chat.messages.find(message => message.id === reply.id) || reply,true);
-        } else expandedRuns.delete(reply.id);
+        } else expandedRuns.delete(runKey);
+      }
+      // The native toggle event can arrive after a transcript redraw has
+      // detached this row. Save the click (including keyboard activation) now.
+      opener.addEventListener('click',event => {
+        event.preventDefault();
+        fold.open = !fold.open;
+        syncExpansion();
       });
+      fold.addEventListener('toggle',syncExpansion);
       const record = button('','run-record',event => open(chat.id,reply.id,event.currentTarget));
       record.dataset.runRecord='';
       record.append(CognixIcon('history'),element('span'));

@@ -188,6 +188,15 @@ async function verify() {
     const preview=await switchTo('Claude Code','claude');
     await expect(win.locator('.branch-divider').last()).toHaveText('已切换至 Claude Code');
     await checkFiles(finishedAt);
+    // A state refresh can replace the transcript before the asynchronous
+    // <details> toggle event. Neither expanding nor collapsing may be lost.
+    const activity=win.locator('#messages .message.assistant').filter({hasText:doc}).locator('.run-fold');
+    const redrawOnClick=()=>activity.locator('summary').evaluate(control=>{control.click();render();});
+    await redrawOnClick();
+    await expect(activity.locator('.run-recent')).toBeVisible();
+    await expect(activity.locator('.run-recent')).toContainText('TOOL_ONLY');
+    await redrawOnClick();
+    await expect(activity.locator('.run-recent')).toBeHidden();
     await win.keyboard.press(process.platform==='darwin' ? 'Meta+f' : 'Control+f');
     const finder=win.locator('#chatFindInput');
     await finder.fill('DISPLAY_ONLY');

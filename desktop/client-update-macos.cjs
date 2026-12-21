@@ -253,6 +253,9 @@ async function applyMacUpdate(plan,system={}) {
 }
 
 if (require.main === module && process.argv[2] === '--mac-update' && process.send && process.platform === 'darwin') {
+  // Electron's fork() injects this after the parent sanitizes its environment.
+  // Never pass Node mode to the replacement app or the restored app.
+  delete process.env.ELECTRON_RUN_AS_NODE;
   process.once('message',plan=>{applyMacUpdate(plan).catch(()=>{process.exitCode=1;});});
   process.send('ready');
 }

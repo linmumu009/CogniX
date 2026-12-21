@@ -258,6 +258,9 @@ async function applyUpdate(plan,ops={}) {
 }
 
 if (require.main===module && process.argv[2]==='--windows-update' && process.send && process.platform==='win32') {
+  // Electron's fork() injects this after the parent sanitizes its environment.
+  // Never pass Node mode to the replacement app or the restored app.
+  delete process.env.ELECTRON_RUN_AS_NODE;
   process.once('message',async plan=>{
     process.send('armed');
     try { await waitForExit(plan.pid); }

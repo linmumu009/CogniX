@@ -1,9 +1,16 @@
 name: Client update checks
 
-on: workflow_dispatch
+on:
+  workflow_dispatch:
+    inputs:
+      candidate_run:
+        description: Desktop release run ID for a fresh automatic upgrade test (optional)
+        type: string
+        required: false
 
 permissions:
   contents: read
+  actions: read
 
 jobs:
   upgrade:
@@ -30,7 +37,20 @@ jobs:
           node-version: '24'
           cache: npm
       - run: npm ci --ignore-scripts
+      - uses: actions/download-artifact@v4
+        if: inputs.candidate_run != ''
+        with:
+          github-token: ${{ github.token }}
+          run-id: ${{ inputs.candidate_run }}
+          name: CogniX-${{ matrix.kind }}
+          path: build/verified
+      - name: Upgrade the published client to the retained release candidate
+        if: inputs.candidate_run != ''
+        run: |
+          npm install --prefix build/upgrade-qa --ignore-scripts --no-audit --no-fund --no-package-lock playwright@1.65.2
+          node scripts/verify-published-upgrade.cjs ${{ matrix.kind }}
       - name: Exercise the updater with two published releases
+        if: inputs.candidate_run == ''
         run: node scripts/verify-update-packages.cjs ${{ matrix.kind }}
       - name: Check the update service and platform adapter
         shell: bash

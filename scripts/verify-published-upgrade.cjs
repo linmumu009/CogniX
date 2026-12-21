@@ -101,9 +101,16 @@ async function verify() {
     assert.equal(initial.currentVersion,previous);
     assert.equal(initial.autoDownload,true);
     console.log('Waiting for automatic discovery',initial);
-    await page.waitForFunction(async()=>['ready','error'].includes((await window.cognix.maintenance.update('status')).phase),
-      null,{timeout:125000,polling:500});
-    const ready=await status();
+    // Await IPC in the driver. A pending Promise in a page predicate can
+    // otherwise satisfy the wait while the app is still idle.
+    const deadline=Date.now()+125000;
+    let ready=initial;
+    while (Date.now()<deadline && !['ready','error'].includes(ready.phase)) {
+      await delay(500);
+      const next=await status();
+      if (next.phase!==ready.phase) console.log('Update phase:',next.phase,next.version);
+      ready=next;
+    }
     assert.equal(ready.phase,'ready',JSON.stringify(ready));
     assert.equal(ready.version,version);
     assert.equal(downloads,1);

@@ -550,7 +550,7 @@ function addVersionControls(actions,chat,message) {
 
 function renderReplyMetadata(box,chat,reply) {
   const source = displayOrigin(reply);
-  if (source) ({chat,reply} = source);
+  if (source) ({chat,message:reply} = source);
   const usage = reply.status === 'done' && CognixConversationTurn.normalizeUsage(reply.usage);
   const validTime = value => Number.isSafeInteger(value) && value > 0 && Number.isFinite(new Date(value).getTime());
   const finished = validTime(reply.finishedAt);

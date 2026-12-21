@@ -28,6 +28,8 @@ async function seed(dir,profile,cwd) {
   // long answer whose middle must stay visible but out of the next prompt.
   messages[9].text += '甲'.repeat(1600)+'DISPLAY_ONLY'+'乙'.repeat(1600);
   messages[0].inherited = messages[1].inherited = true;
+  // Older replies can omit their harness. They still belong to the source CLI.
+  delete messages[3].harness;
   const finishedAt = Date.now();
   try {
     const reviews = new WorkspaceReviews(library), outputs = new TurnOutputs(cwd);
@@ -72,7 +74,7 @@ async function verify() {
     app = await _electron.launch({executablePath:process.env.COGNIX_ELECTRON || path.join(root,'build',binary),
       args:[root,'--user-data-dir='+profile],env:{...process.env,CODEX_HOME:path.join(dir,'cli')}});
     win=await app.firstWindow();
-    win.on('pageerror',error=>errors.push(error.message));
+    win.on('pageerror',error=>{errors.push(error.message);console.error(error.message);});
     await app.evaluate(({Menu,clipboard,ipcMain})=>{
       globalThis.qa={};
       Menu.prototype.popup=function(){globalThis.qa.menu=this;};
@@ -139,6 +141,7 @@ async function verify() {
       await expect.poll(()=>app.evaluate(()=>globalThis.qa.copied)).toBe(path.join(cwd,filename));
     }
     await expect(win.locator('#messages')).toContainText('回答1');
+    await expect(win.locator('#messages .message.assistant').filter({hasText:'回答2'}).locator('.reply-route')).toContainText('Codex');
     await expect(win.locator('#messages')).toContainText('DISPLAY_ONLY');
     await expect(win.locator('#messages')).not.toContainText('HIDDEN_VERSION');
     await expect(win.locator('.branch-divider').first()).toHaveText('继承自 · 原任务');
@@ -185,6 +188,12 @@ async function verify() {
     const preview=await switchTo('Claude Code','claude');
     await expect(win.locator('.branch-divider').last()).toHaveText('已切换至 Claude Code');
     await checkFiles(finishedAt);
+    await win.keyboard.press(process.platform==='darwin' ? 'Meta+f' : 'Control+f');
+    const finder=win.locator('#chatFindInput');
+    await finder.fill('DISPLAY_ONLY');
+    await expect(win.locator('#chatFindCount')).toHaveText('1 / 1');
+    await expect(win.locator('#messages mark.chat-find-current')).toHaveText('DISPLAY_ONLY');
+    await finder.press('Escape');
     await win.locator('#prompt').fill('继续工作');
     await win.locator('#send').click();
     await expect.poll(()=>app.evaluate(()=>Boolean(globalThis.qa.request))).toBe(true);
@@ -242,6 +251,14 @@ async function verify() {
     await expect(win.locator('#answerPreview')).toContainText('无法预览文件');
     assert.deepEqual(errors,[]);
     console.log('PASS: full history across all eight agents, verified files, read-only review, outputs, text-only handoff and restart.');
+  } catch (error) {
+    // A broken renderer cannot respond to the quit-time draft flush. End
+    // only this disposable fixture so CI reports the original failure.
+    if (app) {
+      await app.evaluate(({app})=>app.exit(1)).catch(()=>{});
+      app=null;
+    }
+    throw error;
   } finally {
     await app?.close();
     if (path.dirname(dir)===temp && path.basename(dir).startsWith('cognix-branch-display-'))

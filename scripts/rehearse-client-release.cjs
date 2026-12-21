@@ -284,4 +284,5 @@ async function main() {
     server.closeAllConnections();
   }
 }
-main().catch(error=>{console.error(error);process.exitCode=1;});
+module.exports={install,processes,digest};
+if (require.main===module) main().catch(error=>{console.error(error);process.exitCode=1;});

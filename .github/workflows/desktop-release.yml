@@ -53,3 +53,33 @@ jobs:
           path: build/verified/CogniX-*-${{ matrix.suffix }}
           if-no-files-found: error
           compression-level: 0
+
+  upgrade:
+    needs: verify
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {runner: windows-2025, kind: installer, suffix: win-x64-setup.exe}
+          - {runner: windows-2025, kind: portable, suffix: win-x64.zip}
+          - {runner: macos-15, kind: arm64, suffix: macos-arm64.dmg}
+          - {runner: macos-15-intel, kind: x64, suffix: macos-x64.dmg}
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+          cache: npm
+      - uses: actions/download-artifact@v4
+        with:
+          name: CogniX-${{ matrix.kind }}
+          path: build/verified
+      - name: Upgrade from the published application with automatic checks and downloads
+        run: |
+          npm ci --ignore-scripts
+          npm install --prefix build/upgrade-qa --ignore-scripts --no-audit --no-fund --no-package-lock playwright@1.65.2
+          node scripts/verify-published-upgrade.cjs ${{ matrix.kind }}

@@ -4,13 +4,13 @@
 
 CogniX is a desktop workspace for coding, writing, and research on Windows and macOS. Choose a CLI agent, model, and working folder for each conversation.
 
-**[Download the Windows x64 installer 0.46.0](https://github.com/linmumu009/CogniX/releases/download/v0.46.0/CogniX-0.46.0-win-x64-setup.exe)** · [Windows portable ZIP 0.46.0](https://github.com/linmumu009/CogniX/releases/download/v0.46.0/CogniX-0.46.0-win-x64.zip) · [0.46.0 release notes](https://github.com/linmumu009/CogniX/releases/tag/v0.46.0)
+**[Download the Windows x64 installer 0.47.0](https://github.com/linmumu009/CogniX/releases/download/v0.47.0/CogniX-0.47.0-win-x64-setup.exe)** · [Windows portable ZIP 0.47.0](https://github.com/linmumu009/CogniX/releases/download/v0.47.0/CogniX-0.47.0-win-x64.zip) · [0.47.0 release notes](https://github.com/linmumu009/CogniX/releases/tag/v0.47.0)
 
-**macOS preview** · [Apple silicon DMG 0.46.0](https://github.com/linmumu009/CogniX/releases/download/v0.46.0/CogniX-0.46.0-macos-arm64.dmg) · [Intel DMG 0.46.0](https://github.com/linmumu009/CogniX/releases/download/v0.46.0/CogniX-0.46.0-macos-x64.dmg)
+**macOS preview** · [Apple silicon DMG 0.47.0](https://github.com/linmumu009/CogniX/releases/download/v0.47.0/CogniX-0.47.0-macos-arm64.dmg) · [Intel DMG 0.47.0](https://github.com/linmumu009/CogniX/releases/download/v0.47.0/CogniX-0.47.0-macos-x64.dmg)
 
-**New in 0.46.0 · In-app updates** · Look for an update in the sidebar, or go to **Desktop settings → App maintenance** to check for updates, read release notes or enable automatic downloads. CogniX selects the package for your installation and architecture and waits for you to restart. **If you use 0.45.0 or earlier, install this release manually once.**
+**New in 0.47.0** · In the composer, press ↑ to recall your earlier messages in this chat, ↓ to move forward, or Esc to restore your draft. Choose the target connection and model while switching agents. Review the permission modes available for each CLI, change supported modes during a run or choose a mode for the next manual send. Click verified files to preview them, or right-click to open, reveal, save a copy or copy the path. [Behavior and limitations (Chinese)](docs/user-guide.md#运行中的批准与文件操作)
 
-**Development branch (unreleased)** · In the composer, press ↑ to recall your earlier messages in this chat, ↓ to move forward, or Esc to restore your draft. Choose the target connection and model while switching agents. Review the permission modes available for each CLI, change supported modes during a run or choose a mode for the next manual send. Click verified files to preview them, or right-click to open, reveal, save a copy or copy the path. [Behavior and limitations (Chinese)](docs/user-guide.md#运行中的批准与文件操作)
+**Updating from 0.46.0** · CogniX checks on startup. Download the update from the sidebar and select **Restart to update**, or go to **Desktop settings → App maintenance** to check for updates, read release notes or enable automatic downloads. CogniX selects the package for your installation and architecture and waits for you to restart. **If you use 0.45.0 or earlier, install this release manually once.**
 
 **New in 0.45.0** · Duplicate providers and choose which protocols each model can use. The model picker groups models by provider and explains why some are unavailable. Claude Code displays streaming text as it arrives.
 

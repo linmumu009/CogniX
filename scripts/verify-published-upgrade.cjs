@@ -1,0 +1,147 @@
+'use strict';
+
+// A fresh, disposable runner installs the unmodified previous release. Only
+// the URLs used by its fetch adapter are remapped to the candidate server.
+// No manual update check, download, restart helper or boot event is simulated.
+const assert = require('node:assert/strict');
+const fs = require('node:fs/promises');
+const {createReadStream} = require('node:fs');
+const path = require('node:path');
+const http = require('node:http');
+const {once} = require('node:events');
+const {setTimeout:delay} = require('node:timers/promises');
+const exec = require('node:util').promisify(require('node:child_process').execFile);
+const {install,processes,digest} = require('./rehearse-client-release.cjs');
+const {repository,releaseAPI} = require('../desktop/maintenance.cjs');
+const {downloadAsset,suffixes} = require('../desktop/client-release.cjs');
+const {version} = require('../package.json');
+const previous = '0.46.0';
+const kind = process.argv[2];
+const mac = process.platform === 'darwin';
+const pinned = {
+  installer:[183012129,'a5fa633241f83361c0c6e5fd8f44e69096e7b6593fd41dda294761ff32a2e032'],
+  portable:[206157527,'1699cb5fef875ffc5205d25d5257d0912b0222d1b2e45658e7d7dc4bd60135e9'],
+  arm64:[197375205,'0c646d5352046905bac9025bc083245f4b711e85f8a01d869bf690ecdd3aa9f7'],
+  x64:[207601601,'1a69354d87da27c8177d21763c1ca4d747e278639f264430da03de4dd59ef17a'],
+};
+const filename = v => 'CogniX-'+v+'-'+suffixes[kind];
+const url = v => repository+'/releases/download/v'+v+'/'+filename(v);
+const json = async file => JSON.parse(await fs.readFile(file,'utf8'));
+
+async function verify() {
+  assert.equal(process.env.GITHUB_ACTIONS,'true');
+  assert.equal(process.env.RUNNER_ENVIRONMENT,'github-hosted');
+  assert.equal(process.env.GITHUB_REPOSITORY,'linmumu009/CogniX');
+  assert(mac ? ['arm64','x64'].includes(kind) && kind === process.arch :
+    process.platform === 'win32' && ['portable','installer'].includes(kind));
+  const {_electron} = require('../build/upgrade-qa/node_modules/playwright');
+  const temp = await fs.realpath(await fs.mkdtemp(path.join(process.env.RUNNER_TEMP,'CogniX upgrade ')));
+  const program = path.join(temp,mac?'CogniX.app':'CogniX');
+  const exe = path.join(program,mac?'Contents/MacOS/CogniX':'CogniX.exe');
+  const profile = path.join(temp,'profile');
+  const cache = path.join(profile,'client-updates');
+  const candidate = path.resolve('build/verified',filename(version));
+  const sha = await digest(candidate);
+  const bytes = (await fs.stat(candidate)).size;
+  const [size,sha256] = pinned[kind];
+  const file = await downloadAsset({fetchImpl:fetch,directory:path.join(temp,'baseline'),
+    signal:new AbortController().signal,target:{name:filename(previous),url:url(previous),size,sha256},
+    progress:()=>{},verifying:()=>console.log('Checking published package',filename(previous),sha256)});
+  await install({file,v:previous},temp,program);
+  const metadata = path.join(program,mac?'Contents/Resources':'','distribution.json');
+  assert.equal((await json(metadata)).version,previous);
+  await fs.mkdir(cache,{recursive:true});
+  await fs.writeFile(path.join(cache,'settings.json'),JSON.stringify({autoDownload:true}));
+  await fs.writeFile(path.join(profile,'desktop-navigation.json'),JSON.stringify({
+    hotkey:'',theme:'dark',tray:false,language:'zh-CN',notifications:false}));
+  const history = path.join(profile,'conversations.json');
+  await fs.writeFile(history,JSON.stringify({version:2,selected:'saved',chats:[{
+    id:'saved',title:'Previous chat',harness:'codex',draft:'Preserve draft',headId:'a',updated:1,
+    messages:[{id:'q',role:'user',parentId:null,text:'Question'},{id:'a',parentId:'q',role:'assistant',status:'done',text:'Answer'}],
+  }]}));
+  let checks=0,downloads=0;
+  const server = http.createServer((req,res)=>{
+    if (req.url==='/latest') {
+      checks++;
+      res.setHeader('Content-Type','application/json');
+      res.end(JSON.stringify({tag_name:'v'+version,draft:false,prerelease:false,body:'## 更新内容\nCogniX '+version,
+        assets:[{name:filename(version),browser_download_url:url(version),state:'uploaded',size:bytes,digest:'sha256:'+sha}]}));
+    } else if (req.url==='/asset') {
+      downloads++;
+      res.setHeader('Content-Length',bytes);
+      createReadStream(candidate).on('error',()=>res.destroy()).pipe(res);
+    } else res.writeHead(404).end();
+  });
+  server.listen(0,'127.0.0.1');
+  await once(server,'listening');
+  let app;
+  try {
+    app = await _electron.launch({executablePath:exe,args:['--user-data-dir='+profile],cwd:temp,timeout:60000});
+    const child = app.process();
+    const source = await app.evaluate(({app},{endpoint,asset,base})=>{
+      const load = process.getBuiltinModule('module').createRequire(app.getAppPath()+'/package.json');
+      const {ClientUpdates} = load('./desktop/client-updates.cjs');
+      const latest = ClientUpdates.prototype.latest;
+      ClientUpdates.prototype.latest=function() {
+        this.fetchImpl=(url,options)=>{
+          if (url===endpoint) return fetch(base+'/latest',options);
+          if (url===asset) return fetch(base+'/asset',options);
+          throw Error('Unexpected release URL');
+        };
+        return latest.call(this);
+      };
+      return {packaged:app.isPackaged,version:app.getVersion()};
+    },{endpoint:releaseAPI,asset:url(version),base:'http://127.0.0.1:'+server.address().port});
+    assert.deepEqual(source,{packaged:true,version:previous});
+    const page=await app.firstWindow();
+    const status=()=>page.evaluate(()=>window.cognix.maintenance.update('status'));
+    await page.waitForFunction(()=>document.querySelector('#startup')?.hidden);
+    const initial=await status();
+    assert.equal(initial.kind,kind);
+    assert.equal(initial.currentVersion,previous);
+    assert.equal(initial.autoDownload,true);
+    console.log('Waiting for automatic discovery',initial);
+    await page.waitForFunction(async()=>['ready','error'].includes((await window.cognix.maintenance.update('status')).phase),
+      null,{timeout:125000,polling:500});
+    const ready=await status();
+    assert.equal(ready.phase,'ready',JSON.stringify(ready));
+    assert.equal(ready.version,version);
+    assert.equal(downloads,1);
+    assert.equal(await digest(path.join(cache,'packages',filename(version))),sha);
+    console.log('Automatically detected and verified',filename(version),sha);
+    await page.locator('#clientUpdateButton').click();
+    await page.locator('#clientUpdateDialog [data-action="install"]').click();
+    const marker=path.join(cache,'boot-'+version+'.ok');
+    for (let i=0;i<210;i++) {
+      await delay(1000);
+      if (await fs.readFile(marker,'utf8').catch(()=>'')===version) break;
+      if (i%15===14 && !page.isClosed()) console.log('Installer status',await status().catch(()=>null));
+    }
+    assert.equal(await fs.readFile(marker,'utf8'),version);
+    assert.ok(checks>=2,'The release must be re-checked before restart');
+    assert.ok(child.exitCode!==null || child.signalCode,'The previous process did not exit');
+    assert.equal((await json(metadata)).version,version);
+    const ids=await processes(exe,profile);
+    assert.equal(ids.length,1);
+    assert.notEqual(ids[0],child.pid);
+    await delay(3500);
+    assert.deepEqual(await processes(exe,profile),ids);
+    if (mac) await exec('/usr/bin/codesign',['--verify','--strict','--deep',program]);
+    else {
+      const worker=require('../desktop/client-update-windows-worker.cjs');
+      await worker.validateRoot(program,version);
+      assert.equal(await worker.detectWindowsInstall({exePath:exe}),kind);
+    }
+    const chat=(await json(history)).chats.find(c=>c.id==='saved');
+    assert.equal(chat.draft,'Preserve draft');
+    assert.equal(chat.messages[1].text,'Answer');
+    assert.equal((await json(path.join(profile,'desktop-navigation.json'))).theme,'dark');
+    assert.equal((await json(path.join(cache,'settings.json'))).autoDownload,true);
+    console.log('PASS published auto-upgrade',kind,previous,'->',version,child.pid,'->',ids[0],sha);
+  } finally {
+    server.close();
+    server.closeAllConnections();
+    if (app && app.process().exitCode===null) await app.close().catch(()=>{});
+  }
+}
+verify().catch(error=>{console.error(error);process.exitCode=1;});

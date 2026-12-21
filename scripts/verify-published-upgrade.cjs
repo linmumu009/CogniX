@@ -144,6 +144,15 @@ async function verify() {
     assert.equal(chat.messages[1].text,'Answer');
     assert.equal((await json(path.join(profile,'desktop-navigation.json'))).theme,'dark');
     assert.equal((await json(path.join(cache,'settings.json'))).autoDownload,true);
+    if (!mac) {
+      // The restarted app is detached from Playwright. Close only the main
+      // window we just verified in this runner's disposable installation.
+      await exec('powershell.exe',['-NoProfile','-NonInteractive','-Command',
+        '$p=Get-Process -Id $env:QA_PID -ErrorAction Stop; '+
+        'if ($p.Path -ne $env:QA_EXE -or !$p.CloseMainWindow()) {throw "Unexpected window"}; '+
+        'if (!$p.WaitForExit(30000)) {throw "App did not close"}'],
+        {env:{...process.env,QA_EXE:exe,QA_PID:String(ids[0])}});
+    }
     console.log('PASS published auto-upgrade',kind,previous,'->',version,child.pid,'->',ids[0],sha);
   } finally {
     server.close();

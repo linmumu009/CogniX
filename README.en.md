@@ -4,13 +4,13 @@
 
 CogniX is a desktop workspace for coding, writing, and research on Windows and macOS. Choose a CLI agent, model, and working folder for each conversation.
 
-**[Download the Windows x64 installer 0.45.0](https://github.com/linmumu009/CogniX/releases/download/v0.45.0/CogniX-0.45.0-win-x64-setup.exe)** · [Windows portable ZIP 0.45.0](https://github.com/linmumu009/CogniX/releases/download/v0.45.0/CogniX-0.45.0-win-x64.zip) · [0.45.0 release notes](https://github.com/linmumu009/CogniX/releases/tag/v0.45.0)
+**[Download the Windows x64 installer 0.46.0](https://github.com/linmumu009/CogniX/releases/download/v0.46.0/CogniX-0.46.0-win-x64-setup.exe)** · [Windows portable ZIP 0.46.0](https://github.com/linmumu009/CogniX/releases/download/v0.46.0/CogniX-0.46.0-win-x64.zip) · [0.46.0 release notes](https://github.com/linmumu009/CogniX/releases/tag/v0.46.0)
 
-**macOS preview** · [Apple silicon DMG 0.45.0](https://github.com/linmumu009/CogniX/releases/download/v0.45.0/CogniX-0.45.0-macos-arm64.dmg) · [Intel DMG 0.45.0](https://github.com/linmumu009/CogniX/releases/download/v0.45.0/CogniX-0.45.0-macos-x64.dmg)
+**macOS preview** · [Apple silicon DMG 0.46.0](https://github.com/linmumu009/CogniX/releases/download/v0.46.0/CogniX-0.46.0-macos-arm64.dmg) · [Intel DMG 0.46.0](https://github.com/linmumu009/CogniX/releases/download/v0.46.0/CogniX-0.46.0-macos-x64.dmg)
+
+**New in 0.46.0 · In-app updates** · Look for an update in the sidebar, or go to **Desktop settings → App maintenance** to check for updates, read release notes or enable automatic downloads. CogniX selects the package for your installation and architecture and waits for you to restart. **If you use 0.45.0 or earlier, install this release manually once.**
 
 **New in 0.45.0** · Duplicate providers and choose which protocols each model can use. The model picker groups models by provider and explains why some are unavailable. Claude Code displays streaming text as it arrives.
-
-**In-app updates (unreleased)** · A sidebar notice will let you review a release, download it in the background and restart when ready. Use **Desktop settings → App maintenance** to check manually or enable automatic downloads. CogniX matches the Windows installer, portable ZIP or Mac architecture in use. Users on 0.45.0 will need one manual upgrade to get this feature.
 
 **Sessions and branches** · A divider below the last inherited reply shows which chat the branch came from. Five agents can branch at a specific reply, rewind for edits and retries, and compact history. Verified versions of Codex, Claude Code and Step Code can switch models on the same saved API connection. In **Data controls**, preview and import managed transcripts as text or move unused records to recovery and restore them. [Version coverage and limitations for all eight agents (Chinese)](docs/session-lifecycle.md)
 

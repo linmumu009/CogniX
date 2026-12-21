@@ -4,13 +4,13 @@
 
 CogniX 是一个支持 Windows 和 macOS 的桌面对话工作台。每个对话都能选择自己的 CLI 智能体、模型和工作目录，在同一个应用里处理代码、文档和研究任务。
 
-**[下载 Windows x64 安装版 0.45.0](https://github.com/linmumu009/CogniX/releases/download/v0.45.0/CogniX-0.45.0-win-x64-setup.exe)** · [Windows 便携 ZIP 0.45.0](https://github.com/linmumu009/CogniX/releases/download/v0.45.0/CogniX-0.45.0-win-x64.zip) · [0.45.0 发行说明](https://github.com/linmumu009/CogniX/releases/tag/v0.45.0)
+**[下载 Windows x64 安装版 0.46.0](https://github.com/linmumu009/CogniX/releases/download/v0.46.0/CogniX-0.46.0-win-x64-setup.exe)** · [Windows 便携 ZIP 0.46.0](https://github.com/linmumu009/CogniX/releases/download/v0.46.0/CogniX-0.46.0-win-x64.zip) · [0.46.0 发行说明](https://github.com/linmumu009/CogniX/releases/tag/v0.46.0)
 
-**macOS 预览版** · [Apple 芯片 DMG 0.45.0](https://github.com/linmumu009/CogniX/releases/download/v0.45.0/CogniX-0.45.0-macos-arm64.dmg) · [Intel 芯片 DMG 0.45.0](https://github.com/linmumu009/CogniX/releases/download/v0.45.0/CogniX-0.45.0-macos-x64.dmg)
+**macOS 预览版** · [Apple 芯片 DMG 0.46.0](https://github.com/linmumu009/CogniX/releases/download/v0.46.0/CogniX-0.46.0-macos-arm64.dmg) · [Intel 芯片 DMG 0.46.0](https://github.com/linmumu009/CogniX/releases/download/v0.46.0/CogniX-0.46.0-macos-x64.dmg)
+
+**0.46.0 新功能 · 客户端更新**　侧栏会提示可用更新。可在「桌面设置 → 客户端维护」检查更新、查看更新说明或开启自动下载。确认重启后，CogniX 会按安装方式和架构更新。**从 0.45.0 或更早版本升级，请先手动安装一次。** [更新说明](docs/user-guide.md#客户端更新)
 
 **0.45.0 新功能**　可复制供应商，为每个模型指定可用协议。模型菜单按供应商分组，不兼容的模型置灰并说明原因。Claude Code 收到流式回复时逐段显示正文。
-
-**客户端更新（尚未发布）**　新版会在侧栏提示可用更新，支持后台下载和确认重启。可在「桌面设置 → 客户端维护」检查更新或开启自动下载。Windows 安装版、便携版和两种 Mac 架构分别匹配对应文件。0.45.0 用户仍需手动升级一次。[更新说明](docs/user-guide.md#客户端更新开发中)
 
 **会话与分支**　新分支在原回复下方用一条分隔线标明「继承自 · 来源对话名称」。五种智能体支持从指定回复分支、编辑回退和手动压缩。Codex、Claude Code 和 Step Code 的已验证版本还可在同一 API 连接内换模型续聊。「桌面设置 → 数据控制」可预览导入受管会话文字，清理和恢复未引用的记录。[查看八个智能体的版本和限制](docs/session-lifecycle.md)
 

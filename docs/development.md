@@ -72,7 +72,8 @@ Codex 上报子智能体身份和状态时，对话中的「子智能体」摘�
 
 - 开发版保留源码与发行版的对照。用本机 Electron 打开 `scripts/verify-client-updates.cjs --demo` 可以预览发行版更新界面。演示使用临时档案和模拟下载，退出后清空，请勿用于实际工作。
 - 运行 `node scripts/verify-client-updates.cjs` 可自动检查更新弹窗、下载、跳过与重试、任务中断确认和交接失败。需要 Playwright，必要时用 `COGNIX_PLAYWRIGHT_ROOT` 指定其安装根目录，`COGNIX_TEST_ELECTRON` 指定开发用 Electron 可执行文件。
-- GitHub Actions 的 [Client update checks](https://github.com/linmumu009/CogniX/actions/workflows/update-checks.yml) 仅手动运行。四台独立测试机使用已发布的 0.44.0 和 0.45.0 测试安装与回退，不生成安装包。两版均未实现启动确认，因此用测试回调模拟成功和提前退出。发布前还要用两个包含更新功能的发行版核对真实退出、重启与启动确认。
+- GitHub Actions 的 [Client update checks](https://github.com/linmumu009/CogniX/actions/workflows/update-checks.yml) 仅手动运行。四台独立测试机使用已发布的 0.44.0 和 0.45.0 测试安装与回退，不生成安装包。两版均未实现启动确认，因此用测试回调模拟成功和提前退出。发布时使用下方的完整验收流程。
+- 在 `codex/release-*` 分支推送候选提交，或手动运行 [Desktop release rehearsal](https://github.com/linmumu009/CogniX/actions/workflows/desktop-release.yml)。四台独立测试机先构建正式候选包，再临时构建带测试下载源的起始版本和启动时退出的故障版本。测试从应用界面发起两次更新，核对退出、回退、重新下载、进程号、启动确认和档案。只有通过验证的原始候选包会作为工作流产物上传。故障版和起始版都不得用于发布。
 
 ## 打包 Windows 版
 

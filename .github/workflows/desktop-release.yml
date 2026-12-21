@@ -1,0 +1,55 @@
+name: Desktop release rehearsal
+
+on:
+  workflow_dispatch:
+  push:
+    branches: ['codex/release-*']
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    timeout-minutes: 35
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {runner: windows-2025, kind: installer, suffix: win-x64-setup.exe}
+          - {runner: windows-2025, kind: portable, suffix: win-x64.zip}
+          - {runner: macos-15, kind: arm64, suffix: macos-arm64.dmg}
+          - {runner: macos-15-intel, kind: x64, suffix: macos-x64.dmg}
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+          cache: npm
+      - name: Check the Windows installer compiler
+        if: matrix.kind == 'installer'
+        shell: pwsh
+        run: |
+          if (!(Test-Path "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe") -and !(Get-Command ISCC.exe -ErrorAction SilentlyContinue)) {
+            choco install innosetup --yes --no-progress
+          }
+      - name: Prepare native dependencies and check release links
+        shell: bash
+        run: |
+          rustup toolchain install stable --profile minimal
+          rustup default stable
+          npm ci
+          npm run build:shared
+          npm run native
+          node --test desktop/release-links.test.cjs desktop/client-updates.test.cjs desktop/client-update-ui.test.cjs
+      - name: Build the release, then exercise failure, rollback and successful restart
+        run: node scripts/rehearse-client-release.cjs ${{ matrix.kind }}
+      - name: Upload only the exact release artifact that passed
+        uses: actions/upload-artifact@v4
+        with:
+          name: CogniX-${{ matrix.kind }}
+          path: build/verified/CogniX-*-${{ matrix.suffix }}
+          if-no-files-found: error
+          compression-level: 0

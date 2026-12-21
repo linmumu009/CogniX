@@ -74,10 +74,10 @@ async function verify() {
   });
   server.listen(0,'127.0.0.1');
   await once(server,'listening');
-  let app;
+  let app,child;
   try {
     app = await _electron.launch({executablePath:exe,args:['--user-data-dir='+profile],cwd:temp,timeout:60000});
-    const child = app.process();
+    child = app.process();
     const source = await app.evaluate(({app},{endpoint,asset,base})=>{
       const load = process.getBuiltinModule('module').createRequire(app.getAppPath()+'/package.json');
       const {ClientUpdates} = load('./desktop/client-updates.cjs');
@@ -148,7 +148,7 @@ async function verify() {
   } finally {
     server.close();
     server.closeAllConnections();
-    if (app && app.process().exitCode===null) await app.close().catch(()=>{});
+    if (app && child?.exitCode===null && !child.signalCode) await app.close().catch(()=>{});
   }
 }
 verify().catch(error=>{console.error(error);process.exitCode=1;});

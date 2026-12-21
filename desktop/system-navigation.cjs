@@ -5,7 +5,7 @@ const {pathToFileURL} = require('node:url');
 const {JsonFile} = require('./storage.cjs');
 const {WindowsEntries} = require('./windows-entries.cjs');
 const {fontName,installedFontFamilies} = require('./local-fonts.cjs');
-const {modes:approvalModes,supportsMode,approvalFor} = require('./approval-modes.cjs');
+const {modes:approvalModes,supportsMode,approvalFor,isElevatedMode} = require('./approval-modes.cjs');
 const {brandPresets,brandIcon,isDarkTheme} = require('./brand.cjs');
 
 const choices = {
@@ -347,6 +347,7 @@ class SystemNavigation {
         for (const [harness,mode] of Object.entries(value)) {
           if (!validApprovalDefault(harness,mode)) throw new Error('此智能体不支持所选批准方式。');
           const version = this.approvalVersions?.get(harness);
+          if (!version && isElevatedMode(mode)) throw new Error('请先检测 CLI 版本，再选择高权限模式。');
           if (version) {
             if (mode && !supportsMode(harness,this.approvalChannels?.get(harness) || approvalFor(harness,version)?.modes,false,false,mode))
               throw new Error('当前版本不支持所选批准方式。');

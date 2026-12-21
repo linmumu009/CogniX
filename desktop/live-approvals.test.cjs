@@ -132,3 +132,31 @@ test('DeepSeek switches future workspace requests only and retains pending decis
   assert.equal(frames.at(-1).id,'b');
   assert.equal(frames.at(-1).result.outcome.optionId,'OK');
 });
+
+test('ZCode submits a project rule only for its exact pending offer',async t=>{
+  const {child,frames,events,adapter,send,emit} = protocol(t,'./zcode-turn.cjs');
+  const turn = adapter.launchZCodeTurn({paths,request,cwd:'.',emit,validId:id=>typeof id==='string'},async()=>{});
+  child.emit('spawn');
+  const sessionId = 'session';
+  const ok = result=>send({id:frames.at(-1).id,result});
+  await ok({session:{sessionId,mode:'build'}});
+  await ok({sessionId});
+  const inputId = frames.at(-1).params.inputId;
+  await ok({sessionId,accepted:true});
+  await send({method:'session/event',params:{type:'turn.started',sessionId,turnId:'turn',payload:{inputId}}});
+  const options = [{kind:'allow_once',response:{decision:'allow'}},
+    {optionId:'allow_project',kind:'allow_always',response:{decision:'allow',permissionUpdates:[update]}}];
+  const ask = (id,input)=>send({id,method:'interaction/requestPermission',
+    params:{sessionId,turnId:'turn',toolName:'Bash',input,options}});
+  await ask(11,{command:'npm run test'});
+  const offer = events.at(-1);
+  assert.deepEqual(offer.rule,{scope:'project',text:'Bash(npm run *)'});
+  turn.control({type:'respond',requestId:offer.requestId,decision:'allowRule'});
+  assert.deepEqual(frames.at(-1),{id:11,result:{decision:'allow',permissionUpdates:[update]}});
+  assert.throws(()=>turn.control({type:'respond',requestId:offer.requestId,decision:'allowRule'}));
+  await ask(12,{command:'npm run build'});
+  turn.control({type:'respond',requestId:events.at(-1).requestId,decision:'allow'});
+  assert.deepEqual(frames.at(-1),{id:12,result:{decision:'allow'}});
+  await ask(13,{command:'x'.repeat(4001)});
+  assert.deepEqual(events.at(-1).decisions,['deny','cancel']);
+});

@@ -46,7 +46,8 @@ async function fixture(t,options = {}) {
     get toastXml(){return this.options.toastXml;}
     show(){} close(){this.closed=true;}
   }
-  const electron = {app:{isPackaged:false},Tray,Notification,Menu:{buildFromTemplate:items=>items},
+  const nativeImage = {createFromPath:icon=>({resize:size=>({icon,...size})})};
+  const electron = {app:{isPackaged:false},nativeImage,Tray,Notification,Menu:{buildFromTemplate:items=>items},
     globalShortcut:{register(key,cb){if(slots.has(key))return false;slots.set(key,cb);return true;},
       unregister(key){slots.delete(key);}}};
   const nav = new SystemNavigation({electron,dataDirectory:dir,onAction:action=>actions.push(action),...options});
@@ -285,3 +286,24 @@ test('Windows Action Center toast carries a cold-start link to the same local ch
     nav.dispose();
     assert.equal(notification.closed,undefined);
   });
+
+test('a high default requires a matching live capability on the selected version',async t=>{
+  const {nav}=await fixture(t);
+  const {approvalFor}=require('./approval-modes.cjs');
+  const detect=(version,native)=>nav.observeApprovals([
+    {id:'claude',available:true,version,approval:approvalFor('claude',version,native)},
+  ]);
+  const grant={approvalDefaults:{claude:'claude-full-access'}};
+  await assert.rejects(nav.configure(grant),/检测/);
+  await detect('2.1.352',true);
+  await nav.configure({approvalDefaults:{claude:'auto-edit'}});
+  await detect('2.1.600',true);
+  assert.equal(nav.settings().approvalDefaults.claude,'ask');
+  await nav.configure(grant);
+  assert.equal(nav.settings().approvalDefaults.claude,'claude-full-access');
+  await detect('2.1.600',false);
+  assert.equal(nav.settings().approvalDefaults.claude,'ask');
+  await assert.rejects(nav.configure(grant),/不支持/);
+  await detect('2.1.352',true);
+  assert.equal(nav.settings().approvalDefaults.claude,'auto-edit');
+});

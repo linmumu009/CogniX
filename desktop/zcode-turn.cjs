@@ -197,11 +197,13 @@ function launchZCodeTurn({paths,request,cwd,emit,validId},killTree) {
       const once = Array.isArray(p.options) && p.options.find(item => item?.kind === 'allow_once' &&
         item.response?.decision === 'allow' && !item.response.permissionUpdates);
       const deny = Array.isArray(p.options) && p.options.find(item => item?.kind === 'deny' && item.response?.decision === 'deny');
-      const allowed = Boolean(once && paths.interactiveApprovals !== false && !paths.ephemeral);
+      const operation = p.input?.command ?? p.input ?? p.reason;
+      const preview = typeof operation === 'string' ? operation : JSON.stringify(operation,null,2);
+      const truncated = preview?.length > 4000;
+      const detail = truncated ? preview.slice(0,3900)+'…（未完整显示，无法批准）' : preview;
+      const allowed = Boolean(once && !truncated && paths.interactiveApprovals !== false && !paths.ephemeral);
       const rule = allowed && zcodeRule(p,paths);
       approvals.set(requestId,{id:message.id,allowed,rule,denyReason:typeof deny?.response.reason === 'string' ? deny.response.reason : undefined});
-      const detail = typeof p.input?.command === 'string' ? p.input.command.slice(0,4000) :
-        typeof p.reason === 'string' ? p.reason.slice(0,4000) : undefined;
       emit({type:'request',requestId,kind:'approval',title:('ZCode · '+(p.toolName || '操作批准')).slice(0,500),
         detail,...(rule && {rule:rule.preview}),decisions:rule ? ['allow','allowRule','deny','cancel'] : allowed ? ['allow','deny','cancel'] : ['deny','cancel']});
       return;

@@ -58,6 +58,7 @@
   <script defer src="./markdown.js"></script>
   <script defer src="./document-workspace.js"></script>
   <script defer src="./conversation-turn.js"></script>
+  <script defer src="./composer-history.js"></script>
   <script defer src="./composer-prediction.js"></script>
   <script defer src="./answer-results.js"></script>
   <script defer src="./research.js"></script>
@@ -268,7 +269,7 @@
             <p id="deliveryNote" role="status" hidden></p>
             <label class="sr-only" for="prompt">输入消息</label>
             <span id="sendKeyHint" class="sr-only"></span>
-            <textarea id="prompt" rows="2" placeholder="输入消息，@ 引用资料，/ 查找命令…" spellcheck="false" aria-controls="mentions" aria-autocomplete="list" aria-describedby="sendKeyHint" aria-keyshortcuts="Shift+F6"></textarea>
+            <textarea id="prompt" rows="2" placeholder="输入消息，@ 引用资料，/ 查找命令…" spellcheck="false" aria-controls="mentions" aria-autocomplete="list" aria-describedby="sendKeyHint" aria-keyshortcuts="Shift+F6 ArrowUp ArrowDown Escape"></textarea>
             <div id="composerRouteNotice" class="composer-route-notice" hidden>
               <span id="composerRouteText" role="status"></span><button type="button" id="composerRouteAction" class="context-link"></button>
             </div>
@@ -354,7 +355,7 @@
       <div id="temporaryMessages" role="region" tabindex="0" aria-label="临时消息"></div>
       <form id="temporaryForm">
         <label for="temporaryPrompt" id="temporaryLabel">消息</label>
-        <textarea id="temporaryPrompt" rows="3" spellcheck="false" autocomplete="off"></textarea>
+        <textarea id="temporaryPrompt" aria-keyshortcuts="ArrowUp ArrowDown Escape" rows="3" spellcheck="false" autocomplete="off"></textarea>
         <div class="temporary-actions"><button type="button" id="temporaryApproval" class="approval-trigger" aria-haspopup="menu" aria-expanded="false" hidden><i data-icon="task-approval" aria-hidden="true"></i><span></span></button><span id="temporaryStatus" role="status"></span><button id="temporarySend" type="submit" class="modal-button primary">发送</button></div>
       </form>
     </div>

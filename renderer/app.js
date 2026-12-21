@@ -27,6 +27,7 @@ const runningTurns = new Map();
 const pendingForks = new Map();
 const reservations = new Set();
 let composerPrediction;
+const promptHistory = createPromptHistory($('prompt'));
 const stoppingRuns = new Set();
 let saveTimer, saveChain = Promise.resolve(), noticeTimer, noticeOwner, ready = false;
 let baseline = {version:2,chats:[],selected:null}, refreshQueued = false;
@@ -718,6 +719,16 @@ function renderComposerProject(chat) {
   detach.setAttribute('aria-label',detach.title);
   control.closest('.compose-context').setAttribute('aria-label',uiText('项目与工作目录','Project and working folder'));
 }
+// Browsing does not change the persisted draft, its attachments or its
+// assistant binding. Accept the visible text only on edit, send or queue.
+function acceptPromptHistory(chat) {
+  const text = promptHistory.preview(chat);
+  if (text === undefined) return;
+  promptHistory.reset();
+  chat.draft = text;
+  delete chat.draftAssistant;
+}
+
 function syncSend() {
   composerPrediction?.sync();
   const c = selected();if (!c) return;
@@ -726,10 +737,11 @@ function syncSend() {
   const materials = permittedContextFiles(files(c),c);
   CognixApproval.composer(c,materials,running,reservations.has(c.id));
   const blockedImage = materials.some(f => f.kind === 'image' || f.kind === 'document') && !deliveryFor(c,materials).allowed;
+  const recalled = promptHistory.preview(c);
   const sendButton = $('send');
   const stopping = Boolean(running && stoppingRuns.has(running.id));
   sendButton.disabled = !ready || reservations.has(c.id) || (running ? stopping :
-    composingChatId === c.id || jobsFor(c).length > 0 || blockedImage || (!c.draft.trim() && !files(c).length));
+    composingChatId === c.id || jobsFor(c).length > 0 || blockedImage || (!(recalled ?? c.draft).trim() && !files(c).length));
   const mode = running ? 'stop' : 'send';
   if (sendButton.dataset.mode !== mode) {
     sendButton.dataset.mode = mode;
@@ -743,7 +755,7 @@ function syncSend() {
   }
   const workspaceLocked = !canChangeChatWorkspace(c,running);
   for (const id of ['pickFolder','composerProject','detachComposerProject','clearComposerFolder']) $(id).disabled = workspaceLocked;
-  CognixTasks.composer(c,running);
+  CognixTasks.composer(c,running,recalled);
   window.CognixResearch?.sync(c,!ready || reservations.has(c.id) || Boolean(running));
   window.CognixNavigation?.refreshTabs();
 }
@@ -774,7 +786,8 @@ function render({followThread = false} = {}) {
   $('findInChat').disabled = !c.messages.length;
   renderWorkingDirectory(c);
   renderComposerProject(c);
-  if (composingChatId !== c.id && $('prompt').value !== c.draft) $('prompt').value = c.draft;
+  const draftText = promptHistory.preview(c) ?? c.draft;
+  if (composingChatId !== c.id && $('prompt').value !== draftText) $('prompt').value = draftText;
   const p = provider(c.harness);
   $('currentMark').className = 'provider-mark ' + p.id; $('currentMark').textContent = p.mark;
   $('currentHarness').textContent = p.name;
@@ -1601,8 +1614,9 @@ async function send() {
   if (current) {
     return stopTurn(current.id,current.reply.id);
   }
-  const attachments = files(c), text = c.draft.trim();
   if (jobsFor(c).length) {notice('请等待材料导入完成，或移除失败的项目。');return;}
+  acceptPromptHistory(c);
+  const attachments = files(c), text = c.draft.trim();
   if (!text && !attachments.length) return;
   return startTurn(c,{text,attachments,previousId:c.headId,directSend:true,fromComposer:$('composer').contains(document.activeElement)});
 }
@@ -1907,6 +1921,7 @@ function wire() {
     $('sendKeyHint').textContent = window.CognixPreferences.current.sendKey === 'ctrl-enter' ?
       uiText('Ctrl+Enter 发送，Enter 换行。','Ctrl+Enter sends. Enter starts a new line.') :
       uiText('Enter 发送，Shift+Enter 换行。','Enter sends. Shift+Enter starts a new line.');
+    $('sendKeyHint').textContent += uiText(' ↑ 回看已发送的消息，↓ 返回，Esc 恢复草稿。',' Up recalls sent messages, Down moves forward, Esc restores the draft.');
   }
   sendKeyHint();
   document.addEventListener('cognix:preferences',() => {sendKeyHint();syncSend();});
@@ -2013,6 +2028,7 @@ function wire() {
   wireMaterials();
   wireProjectContext();
   function updateDraft() {
+    promptHistory.reset();
     const c=selected();if (!c) return;
     const hadDraft=Boolean(c.draft); c.draft=$('prompt').value;
     if (c.draftAssistant && !window.CognixExtensions.activeAssistant(c,c.draft)) delete c.draftAssistant;
@@ -2083,6 +2099,12 @@ function wire() {
     if (mentionKey(e)) return;
     composerPrediction.key(e);
     if (e.defaultPrevented) return;
+    const chat = selected();
+    if (chat && !committingPrompt && !reservations.has(chat.id) && promptHistory.key(e,chat,()=>conversationPath(chat))) {
+      hideMentions();
+      syncSend();
+      return;
+    }
     const isSendKey = window.CognixPreferences.current.sendKey !== 'ctrl-enter' || e.ctrlKey || e.metaKey;
     if (isSendKey && e.key==='Enter' && !e.shiftKey && !e.altKey) {
       e.preventDefault();if (!activeIn(selected()?.id) && !$('send').disabled) void send();

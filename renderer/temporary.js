@@ -4,6 +4,7 @@
   const node = id => document.getElementById(id);
   const dialog = node('temporaryDialog');
   const input = node('temporaryPrompt');
+  const promptHistory = createPromptHistory(input);
   const messages = node('temporaryMessages');
   const status = node('temporaryStatus');
   const send = node('temporarySend');
@@ -18,6 +19,7 @@
   function clear() {
     const old = session;
     session = null;
+    promptHistory.reset();
     CognixApproval.clearTemporary();
     input.value = '';
     messages.replaceChildren();node('temporaryRoute').replaceChildren();status.textContent = '';
@@ -210,6 +212,7 @@
     CognixApproval.clearTemporary();
     const route={...selectedRoute(current),...current.effort.runSelection()};
     const id = uid(), reply = {role:'assistant',harness:current.harness.value,text:'',status:'pending'};
+    promptHistory.reset();
     current.history.push({role:'user',text},reply);
     append('user',text);
     current.active = {id,reply,approvalMode,body:append('assistant','')};
@@ -226,8 +229,9 @@
   node('endTemporary').onclick = end;
   dialog.addEventListener('close',() => {if (!dialog.open) clear();});
   node('temporaryForm').onsubmit = e => {e.preventDefault();void submit();};
-  input.oninput = refresh;
+  input.oninput = () => {promptHistory.reset();refresh();};
   input.onkeydown = e => {
+    if (promptHistory.key(e,session,()=>session.history)) {refresh();return;}
     if (e.key !== 'Enter' || e.isComposing || e.keyCode === 229 || e.shiftKey) return;
     const modified = e.ctrlKey || e.metaKey;
     if (modified === (window.CognixPreferences?.current.sendKey === 'ctrl-enter')) {

@@ -77,7 +77,7 @@ const CognixTasks = (() => {
     submittedResponses.delete(reply);
   }
 
-  function composer(chat,current) {
+  function composer(chat,current,recalled) {
     const reply = current?.reply || chat.messages.findLast(recoverable);
     const controls = $('turnControls'), focused = document.activeElement;
     controls.hidden = !reply;
@@ -90,8 +90,9 @@ const CognixTasks = (() => {
     const canQueue = !materials.length || (mode === 'desktop' ? canQueueFiles(chat,materials) : canSendImages(chat,reply,materials));
     const canGuide = !materials.length || canSendImages(chat,reply,materials);
     const unsupported = (mode || reply.canSteer) && !((mode && canQueue) || (reply.canSteer && canGuide));
-    const assistantDraft = window.CognixExtensions.activeAssistant(chat,chat.draft.trim());
-    const blocked = !current || jobsFor(chat).length || (!chat.draft.trim() && !materials.length) ||
+    const text = (recalled ?? chat.draft).trim();
+    const assistantDraft = recalled === undefined && window.CognixExtensions.activeAssistant(chat,text);
+    const blocked = !current || jobsFor(chat).length || (!text && !materials.length) ||
       assistantDraft || stoppingRuns.has(current?.id) || pendingActions.has('compose:'+reply.id);
     const hint=$('controlMaterialHint');
     hint.hidden=!current || (!unsupported && !assistantDraft);
@@ -129,12 +130,14 @@ const CognixTasks = (() => {
     return reply.nativeQueue && reply.controlImages && materials.every(f => f.kind === 'image') && canQueueFiles(chat,materials);
   }
   async function submitText(chat,runId,reply,steer) {
+    if (selected() !== chat) return;
+    acceptPromptHistory(chat);
     const raw=chat.draft, text=raw.trim(), materials=files(chat).slice(), native=reply.nativeQueue;
     const mode = followupMode(reply,reply.harness || chat.harness);
     const supported = steer ? reply.canSteer : mode;
     const allowedFiles = () => !materials.length || (!steer && mode === 'desktop' ?
       canQueueFiles(chat,materials) : canSendImages(chat,reply,materials));
-    if (selected() !== chat || !runId || !supported || activeIn(chat.id)?.reply.id !== reply.id || (!text && !materials.length) ||
+    if (!runId || !supported || activeIn(chat.id)?.reply.id !== reply.id || (!text && !materials.length) ||
         stoppingRuns.has(runId) || jobsFor(chat).length || window.CognixExtensions.activeAssistant(chat,text) || !allowedFiles()) return;
     const key = 'compose:'+reply.id;
     if (pendingActions.has(key)) return;
@@ -157,7 +160,7 @@ const CognixTasks = (() => {
       const verified=await CognixStateSync.acknowledgedDraftImages(materials,files(chat));
       if ((native || steer) && chat.draft === raw && sameFiles(verified)) {
         chat.draft = '';pendingFiles.delete(chat.id);
-        if (selected() === chat) {$('prompt').value='';sizePrompt();renderFiles();}
+        if (selected() === chat) {$('prompt').value='';renderFiles();}
       }
       await queueSync(true);
       if (selected() === chat) notice(native ? uiText('Step Code 已接收输入，可在运行记录中查看投递状态。','Step Code accepted the input. Open run progress to check delivery.') :

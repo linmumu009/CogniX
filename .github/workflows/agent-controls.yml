@@ -37,10 +37,13 @@ jobs:
       - name: Approval policies and file handling
         run: |
           cargo test --locked --manifest-path native/Cargo.toml
-          node --test desktop/{approval-menu,cli-capabilities,model-capabilities,live-approvals,step-rpc,desktop-ipc,external-harness-turn,turn-file-actions,workspace-review,managed-agents,system-navigation}.test.cjs
+          node --test desktop/{composer-history,approval-menu,cli-capabilities,model-capabilities,live-approvals,step-rpc,desktop-ipc,external-harness-turn,turn-file-actions,workspace-review,managed-agents,system-navigation}.test.cjs
       - name: Check live mode and scoped approval controls
         if: ${{ !cancelled() }}
         run: node scripts/verify-live-approvals.cjs
+      - name: Recall previously sent prompts
+        if: ${{ !cancelled() }}
+        run: node scripts/verify-prompt-history.cjs
       - name: Switch agents across providers
         if: ${{ !cancelled() }}
         run: node scripts/verify-agent-route-switch.cjs

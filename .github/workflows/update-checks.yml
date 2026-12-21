@@ -1,0 +1,40 @@
+name: Client update checks
+
+on: workflow_dispatch
+
+permissions:
+  contents: read
+
+jobs:
+  upgrade:
+    timeout-minutes: 18
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: windows-2025
+            kind: installer
+          - runner: windows-2025
+            kind: portable
+          - runner: macos-15
+            kind: arm64
+          - runner: macos-15-intel
+            kind: x64
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - name: Exercise the updater with two published releases
+        run: node scripts/verify-update-packages.cjs ${{ matrix.kind }}
+      - name: Check the update service and platform adapter
+        shell: bash
+        run: |
+          adapter=windows
+          if [[ "$RUNNER_OS" == macOS ]]; then adapter=macos; fi
+          node --test desktop/client-updates.test.cjs "desktop/client-update-$adapter.test.cjs"

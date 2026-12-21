@@ -164,4 +164,4 @@ class ClientMaintenance {
   }
 }
 
-module.exports = {ClientMaintenance};
+module.exports = {ClientMaintenance,repository,releaseAPI,retrieve,version,compare};

@@ -17,10 +17,20 @@ function matchingRule(update,tool,privacy) {
   return text;
 }
 
+// A suggested pattern alone does not identify the operation being approved.
+// In particular, a description is no substitute for the actual shell command.
+function hasRuleInput(tool,input) {
+  if (typeof input === 'string') return Boolean(input.trim());
+  if (!input || typeof input !== 'object' || Array.isArray(input)) return false;
+  if (tool === 'Bash' || Object.hasOwn(input,'command'))
+    return typeof input.command === 'string' && Boolean(input.command.trim());
+  return Object.keys(input).length > 0;
+}
+
 function claudeRule(op,paths) {
   if (paths.ephemeral || !paths.interactiveApprovals || op.suppress_always_allow_rule ||
       op.suppressAlwaysAllowRule || !Array.isArray(op.permission_suggestions) || op.permission_suggestions.length > 16 ||
-      paths.privacy?.contains(JSON.stringify(op.input))) return;
+      !hasRuleInput(op.tool_name,op.input) || paths.privacy?.contains(JSON.stringify(op.input))) return;
   const grants = op.permission_suggestions.filter(update => update?.type === 'addRules');
   if (grants.length !== 1 || !['session','localSettings'].includes(grants[0].destination)) return;
   const text = matchingRule(grants[0],op.tool_name,paths.privacy);
@@ -32,7 +42,7 @@ function claudeRule(op,paths) {
 function zcodeRule(p,paths) {
   if (paths.ephemeral || !paths.interactiveApprovals || p.approvalMode === 'user-once' ||
       p.optionsPolicy || !Array.isArray(p.options) || p.options.length > 32 ||
-      paths.privacy?.contains(JSON.stringify(p.input ?? {}))) return;
+      !hasRuleInput(p.toolName,p.input) || paths.privacy?.contains(JSON.stringify(p.input))) return;
   const offers = p.options.filter(o => o?.optionId === 'allow_project');
   const response = offers[0]?.response;
   if (offers.length !== 1 || offers[0].kind !== 'allow_always' || response?.decision !== 'allow' ||

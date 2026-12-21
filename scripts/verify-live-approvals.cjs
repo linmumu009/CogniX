@@ -82,8 +82,47 @@ async function verify() {
       syncSend();
     });
     await expect(trigger).toContainText('计划模式');
+    // Qwen native replay also selects its transport from the composer.
+    // Stub the start boundary so this cannot launch a CLI or contact a provider.
+    await app.evaluate(({ipcMain})=>{
+      ipcMain.removeHandler('run:start');
+      ipcMain.handle('run:start',(_event,request)=>{
+        global.testReplay=request;
+        return {ok:true,value:undefined};
+      });
+    });
+    await win.evaluate(async()=>{
+      const c=selected();
+      availability.set('qwen',{id:'qwen',available:true,version:'0.30.5',
+        approval:{modes:{text:['ask','default','auto-edit','auto','plan']}}});
+      c.harness='qwen';
+      c.messages=[
+        {role:'user',id:'first',parentId:null,text:'第一轮'},
+        {role:'assistant',id:'answer',parentId:'first',text:'回复',harness:'qwen',status:'done',forkSessionId:'session',nativeTurnId:'native'},
+        {role:'user',id:'second',parentId:'answer',text:'第二轮'},
+        {role:'assistant',id:'last',parentId:'second',text:'回复',harness:'qwen',status:'done',sessionId:'session'},
+      ];
+      c.headId='last';
+      render();
+      await save(true);
+    });
+    await trigger.click();
+    await row('自动批准编辑').click();
+    const replay=await win.evaluate(async()=>{
+      const c=selected(), failures=[];
+      const send = id => startTurn(c,{text:'修改问题',attachments:[],previousId:'answer',replay:true,
+        replayRef:{chatId:c.id,replyId:'answer',replayQuestionId:id},onError:message=>failures.push(message)});
+      await send('outdated');
+      const retained=CognixApproval.composerMode(c,[]).override;
+      await send('second');
+      return {retained,failures,after:CognixApproval.composerMode(c,[]).override};
+    });
+    assert.equal(replay.failures.length,1,JSON.stringify(replay));
+    assert.equal(replay.retained,'auto-edit');
+    assert.equal((await app.evaluate(()=>global.testReplay))?.approvalMode,'auto-edit');
+    assert.equal(replay.after,'');
     assert.deepEqual(errors,[]);
-    console.log('PASS: acknowledged live changes, independent next send, exact scope confirmation and cancellation.');
+    console.log('PASS: acknowledged live changes, independent next send, scope confirmation, cancellation and one-shot Qwen replay.');
   } finally {
     await app?.close();
     await fs.rm(profile,{recursive:true,force:true,maxRetries:4});

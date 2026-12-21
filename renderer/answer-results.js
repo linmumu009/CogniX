@@ -486,11 +486,13 @@
     }
     let serial = 0;
     const root = chat.cwd?.replaceAll('\\','/').replace(/\/?$/,'/');
-    const find = value => {
+    const find = (value,explicit = false) => {
       const path = value.replaceAll('\\','/');
       if (root && path.startsWith(root)) return files.get(path.slice(root.length));
       if (path.startsWith('./')) return files.get(path.slice(2));
-      return aliases.get(path);
+      // Authored Markdown links refer to a specific workspace path.
+      // Only plain mentions can use a unique short name.
+      return explicit ? files.get(path) : aliases.get(path);
     };
     const make = (file,label) => {
       const link = fileLink(chat,message,file,label,'answer-link turn-file-link','mention:'+file.id+':'+serial++);
@@ -499,7 +501,7 @@
     };
     for (const node of content.querySelectorAll('code.cx-md-inline,[data-turn-path]')) {
       const target = node.dataset.turnPath || node.textContent;
-      const file = find(target);
+      const file = find(target,node.hasAttribute('data-turn-path'));
       if (file) node.replaceWith(make(file,node.textContent));
     }
     const walker = document.createTreeWalker(content,NodeFilter.SHOW_TEXT);
@@ -672,7 +674,7 @@
     const relative=path.replace(/^(?:[a-z]:\/|\/)/i,'');
     if (!relative || path.length>2048 || /[\x00-\x1f:*?<>|#]/.test(relative) || relative.split('/').some(part=>!part || part==='.' || part==='..')) return null;
     if (!/(?:\.[^./\s]+|(?:^|\/)(?:README|Makefile|Dockerfile))$/i.test(relative)) return null;
-    return {path,line:location ? Number(location[1]) : 1};
+    return {path,line:location ? Number(location[1]) : 1,hasLine:Boolean(location)};
   }
 
   function inlineArtifact(chat,message,file,label,index) {
@@ -764,7 +766,7 @@
         });
         control.dataset.answerAnchor='workspace-link:'+target.path+':'+target.line+':'+referenceIndex++;
         control.title=target.path;
-        if (!/(?:#L|:)[1-9]\d{0,6}$/i.test(raw)) control.dataset.turnPath=target.path;
+        if (!target.hasLine) control.dataset.turnPath=target.path;
         return control;
       }
       return fileLink(chat,message,file,label,'answer-link','artifact-link:' + file.id + ':' + referenceIndex++);

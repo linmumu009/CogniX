@@ -76,6 +76,16 @@ async function verify() {
     await win.keyboard.press('Escape');
     assert.deepEqual(await snapshot(),before);
 
+    // A second window can move the chat while the switch dialog is open,
+    // even without changing the head or the model.
+    await choose('Codex');
+    await win.evaluate(() => { selected().cwd = 'moved'; });
+    await button('带上文字继续').click();
+    await expect(modal).toContainText('原对话已变化');
+    await win.evaluate(() => { delete selected().cwd; });
+    await win.keyboard.press('Escape');
+    assert.deepEqual(await snapshot(),before);
+
     await choose('Codex');
     await expect(source).toHaveValue('preferred');
     await source.selectOption('original');

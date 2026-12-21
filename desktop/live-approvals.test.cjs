@@ -30,8 +30,12 @@ test('permission previews omit broad, hidden and ambiguous grants', () => {
     assert.equal(claudeRule({...op,permission_suggestions:[{...op.permission_suggestions[0],...changes}]},paths),undefined);
   }
   const option = {kind:'allow_always',optionId:'allow_project',response:{decision:'allow',permissionUpdates:[update]}};
-  const p = {toolName:'Bash',options:[option]};
+  const p = {toolName:'Bash',input:op.input,options:[option]};
   assert.deepEqual(zcodeRule(p,paths),{preview:{scope:'project',text:'Bash(npm run *)'},update});
+  for (const input of [undefined,null,{},[],{command:'  '},{description:'npm run build'}]) {
+    assert.equal(claudeRule({...op,input},paths),undefined);
+    assert.equal(zcodeRule({...p,input},paths),undefined);
+  }
   for (const bad of [{approvalMode:'user-once'},{options:[option,option]},{optionsPolicy:'no-always-allow'},
     {toolName:'Other'},{options:[{...option,kind:'allow_session'}]}]) assert.equal(zcodeRule({...p,...bad},paths),undefined);
 });
@@ -159,4 +163,8 @@ test('ZCode submits a project rule only for its exact pending offer',async t=>{
   assert.deepEqual(frames.at(-1),{id:12,result:{decision:'allow'}});
   await ask(13,{command:'x'.repeat(4001)});
   assert.deepEqual(events.at(-1).decisions,['deny','cancel']);
+  await ask(14,{});
+  const incomplete = events.at(-1);
+  assert.equal(incomplete.rule,undefined);
+  assert.throws(()=>turn.control({type:'respond',requestId:incomplete.requestId,decision:'allowRule'}));
 });

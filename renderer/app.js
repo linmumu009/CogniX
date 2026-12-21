@@ -1066,10 +1066,12 @@ function chooseBranch(chat, headId, changes, {remember=false,asDefault=false,nat
   const exchanges = branchExchanges(chat,headId);
   const settings = {...chat,...changes};
   const source = routeSettings(chat);
+  const originalRoute = turnRoute(chat);
+  const contextStart = chat.contextStart || 0;
   const sourceChanged = () => {
     const current = selected();
     return current?.id !== chat.id || current.headId !== headId || activeIn(chat.id) ||
-      Object.entries(source).some(([key,value]) => (current[key] || '') !== value);
+      (current.contextStart || 0) !== contextStart || !CognixStateSync.equal(turnRoute(current),originalRoute);
   };
   openModal(inPlace ? uiText('切换智能体','Switch agent') : uiText('从这里继续','Continue from here'),body => {
     const form = element('form','branch-form');
@@ -1645,7 +1647,10 @@ async function startTurn(c,{text,attachments,previousId,retryQuestion,replay = f
   }
   if (attachments.some(f => f.unavailable)) {onError('本机缺少这轮附件快照，请重新添加原文件后发送。');return;}
   const images = attachments.filter(f => f.kind === 'image' || f.kind === 'document');
-  const {mode:approvalMode,invalid:approvalInvalid,version:approvalVersion} = directSend || (replayRef && c.harness === 'qwen') ? CognixApproval.composerMode(c,attachments) : {};
+  // Native Qwen replay uses the composer's mode to select the fork transport.
+  // Consume that same one-shot choice once the run is actually reserved.
+  const usesComposerApproval = directSend || (replayRef && c.harness === 'qwen');
+  const {mode:approvalMode,invalid:approvalInvalid,version:approvalVersion} = usesComposerApproval ? CognixApproval.composerMode(c,attachments) : {};
   if (approvalInvalid) {onError(CognixApproval.invalidMessage());return;}
   const delivery = images.length && deliveryFor(c,images);
   if (delivery && !delivery.allowed) {onError(delivery.note);return;}
@@ -1773,7 +1778,7 @@ async function startTurn(c,{text,attachments,previousId,retryQuestion,replay = f
   reply.pendingRunId = id;
   reply.runApprovalMode = approvalMode || 'channel';
   if (c === selected()) $('announcer').textContent = '';
-  if (directSend) CognixApproval.consumeComposer(c,attachments);
+  if (usesComposerApproval) CognixApproval.consumeComposer(c,attachments);
   pendingForks.delete(c.id);
   const wantsPrediction = directSend && !scheduledRunId && !queueId && !replay && !compact && !attachments.length &&
     c === selected() && !c.sideChat && !c.sealed && document.visibilityState === 'visible' &&

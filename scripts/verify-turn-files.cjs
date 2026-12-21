@@ -36,14 +36,15 @@ async function verify() {
       await fs.writeFile(path.join(cwd,folder,'same.txt'),folder);
     }
     await fs.writeFile(path.join(cwd,report),'# text\r\n正文');
+    await fs.writeFile(path.join(cwd,'a','unique.txt'),'subfolder');
     const outputs = new TurnOutputs(cwd);
     outputs.add(report);
     const saved = await artifacts.finish(outputs);
-    await reviews.finish(turn,[doc,report,'a/same.txt','b/same.txt'],'done');
+    await reviews.finish(turn,[doc,report,'a/same.txt','b/same.txt','a/unique.txt'],'done');
     library.close();
     const messages = [{role:'user',id:'q',parentId:null,text:'复制文档'},{
       role:'assistant',id:'reply',parentId:'q',status:'done',reviewId:turn.id,...saved,
-      text:'新文件 \x60'+doc+'\x60。报告.md 和 [下载](报告.md)。再看“'+doc+'”以及 \x60'+path.join(cwd,report)+'\x60。\n\n\x60same.txt\x60 \x60a/same.txt\x60 \x60../报告.md\x60 \x60原件.docx\x60\n\n\x60\x60\x60\n报告.md\n\x60\x60\x60',
+      text:'新文件 \x60'+doc+'\x60。报告.md 和 [下载](报告.md)。再看“'+doc+'”以及 \x60'+path.join(cwd,report)+'\x60。\n\n\x60same.txt\x60 \x60a/same.txt\x60 \x60../报告.md\x60 \x60原件.docx\x60\n\n[根目录](./unique.txt) [子目录](a/unique.txt) [指定行](a/unique.txt%23L2)\n\n\x60\x60\x60\n报告.md\n\x60\x60\x60',
     }];
     const chat = {id:'chat',title:'文件回归',cwd,messages,headId:'reply',draft:'',updated:Date.now(),harness:'codex',model:'gpt-5'};
     const write = (name,data)=>fs.writeFile(path.join(profile,name+'.json'),JSON.stringify(data));
@@ -67,7 +68,11 @@ async function verify() {
     },copy);
     const link = win.locator('.turn-file-link').filter({hasText:doc}).first();
     await expect(link).toBeVisible({timeout:15000});
-    await expect(win.locator('.turn-file-link')).toHaveText([doc,report,doc,path.join(cwd,report),'a/same.txt']);
+    await expect(win.locator('.turn-file-link')).toHaveText([doc,report,doc,path.join(cwd,report),'a/same.txt','子目录']);
+    // A link explicitly targeting the root must not jump to a matching
+    // basename elsewhere. Leave line links to the workspace editor.
+    await expect(win.locator('.answer-link').filter({hasText:'根目录'})).toHaveAttribute('title','unique.txt');
+    await expect(win.locator('.answer-link').filter({hasText:'指定行'})).toHaveAttribute('title','a/unique.txt');
     const change = win.locator('button.message-review-path').filter({hasText:doc});
     await expect(change).toBeVisible();
     await expect(win.locator('.message-review')).toContainText('本轮检测到');

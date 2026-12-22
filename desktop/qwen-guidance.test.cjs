@@ -97,8 +97,8 @@ test('Qwen independent preview, unknown versions and handshake mismatches never 
   }
 });
 
-function makeGuidance() {
-  const guide=qwenGuidance('0.30.9',{version:'0.30.9'},()=>{});
+function makeGuidance(privacy) {
+  const guide=qwenGuidance('0.30.9',{version:'0.30.9'},()=>{},privacy);
   const observe=id=>guide.observe({sessionUpdate:'agent_message_chunk',_meta:{executionLifecycle:{
     v:1,kind:'request',sessionId:'s',promptId:'s########2',executionId:id,phase:'started'}}},'s');
   const drain=id=>{
@@ -127,6 +127,18 @@ test('Qwen refuses invalid controls, stale drain IDs and concurrent delivery',as
   observe('1'); // A replay of an older request is not an acknowledgment.
   guide.observe({sessionUpdate:'agent_message_chunk',content:{text:'✗ **UserPromptSubmit blocked**: denied'}},'s');
   await assert.rejects(second,{deliveryUncertain:true});
+});
+
+test('Qwen never hands a shell command or an active connection key to the pull endpoint',()=>{
+  const {createTurnPrivacy}=require('./turn-privacy.cjs');
+  const privacy=createTurnPrivacy(()=>{},'test-connection-key');
+  const {guide,observe,drain}=makeGuidance(privacy);
+  observe('1');
+  privacy.remember('test-ephemeral-key');
+  for (const text of [' !echo hello','value=test-connection-key','use test-ephemeral-key']) {
+    assert.throws(()=>guide.control({type:'steer',text}),{deliveryNotSent:true});
+  }
+  assert.deepEqual(drain(1),[]);
 });
 
 test('Qwen timeouts never replay or promote an unconfirmed input',async t=>{

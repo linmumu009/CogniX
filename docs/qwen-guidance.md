@@ -11,6 +11,7 @@
 ## 交付边界
 
 - 本地版本与 ACP 握手版本须一致。只在当前会话的前台请求开始后启用，忽略历史回放、子智能体、压缩、斜杠命令和非交互任务。
+- 适用于「请求批准」、自动编辑、自动批准或跳过批准的交互式 ACP 通道。计划模式、非交互默认模式和订阅通道继续使用桌面排队。以 `!` 开头的命令和含已识别连接凭据的文字不会送入引导通道。
 - 一次只接受一条普通文字，最多 8,000 字符，不含附件、斜杠命令和 `@session:` 会话引用。只响应同一会话的 `craft/drainMidTurnQueue`，如有 `promptId` 还须与当前轮次一致。重复拉取不会重复交付。协议见 [0.30.9](https://github.com/QwenLM/qwen-code/blob/v0.30.9/packages/acp-bridge/src/bridgeTypes.ts#L1943-L1974) 和 [0.30.2-preview.0](https://github.com/QwenLM/qwen-code/blob/v0.30.2-preview.0/packages/acp-bridge/src/bridgeTypes.ts#L1871-L1884)。
 - [Qwen 主动拉取](https://github.com/QwenLM/qwen-code/blob/v0.30.9/packages/cli/src/acp-integration/session/Session.ts#L10109-L10203)后，等待同一前台轮次出现新的执行 ID 才确认交接。协议没有逐条模型回执，无法承诺模型一定遵从。CogniX 不调用可能[中断当前执行](https://github.com/QwenLM/qwen-code/blob/v0.30.9/packages/cli/src/acp-integration/session/Session.ts#L3470-L3482)的强制发送接口。
 - 60 秒超时、结束、取消或断连时，未被拉取的消息标记为未发送。已经拉取但没有后续请求，或出现[输入策略拦截提示](https://github.com/QwenLM/qwen-code/blob/v0.30.9/packages/cli/src/acp-integration/session/Session.ts#L10515-L10669)时，标记为送达未确认，不自动重发。

@@ -7,7 +7,7 @@ const versions = new Set(['0.28.6','0.30.2-preview.0','0.30.3','0.30.5','0.30.6'
 const drainMethod = 'craft/drainMidTurnQueue';
 const notSent = reason => Object.assign(new Error(reason),{deliveryNotSent:true});
 
-function qwenGuidance(version,agentInfo,emit) {
+function qwenGuidance(version,agentInfo,emit,privacy) {
   if (!versions.has(version) || agentInfo?.version !== version) return;
   let active, pending, closed = false;
   const answered = new Set(), executions = new Set();
@@ -64,8 +64,9 @@ function qwenGuidance(version,agentInfo,emit) {
   function control(action) {
     if (closed || !active || pending) throw notSent('本轮未就绪或已有一条引导等待 Qwen Code 拉取。');
     if (typeof action.text !== 'string' || !action.text.trim() || action.text.length > 8000 ||
-        action.images?.length || action.attachments?.length || /^\s*\//.test(action.text) || /@session:/i.test(action.text))
-      throw notSent('Qwen Code 引导仅支持 8,000 字符以内的普通文字，不支持附件、命令或会话引用。');
+        action.images?.length || action.attachments?.length || /^\s*[!/]/.test(action.text) ||
+        /@session:/i.test(action.text) || privacy?.contains(action.text))
+      throw notSent('Qwen Code 引导仅支持 8,000 字符以内的普通文字，不支持附件、命令、会话引用或已识别的凭据。');
     return new Promise((resolve,reject) => {
       pending = {resolve,reject,text:action.text,pulled:false,timer:setTimeout(expire,60000)};
     });

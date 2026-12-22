@@ -188,7 +188,7 @@ function launchQwenMediaTurn(paths,request,cwd,emit,attachments,killTree) {
     desktopApprovals:canPromptAcp(paths,request.approvalMode),
     createGuidance:!request.prompt.trimStart().startsWith('/') &&
       ['ask','auto-edit','auto','qwen-yolo'].includes(request.approvalMode)
-      ? (agentInfo,emit) => qwenGuidance(paths.harnessVersion,agentInfo,emit) : undefined,
+      ? (agentInfo,emit) => qwenGuidance(paths.harnessVersion,agentInfo,emit,paths.privacy) : undefined,
     approvalMode:mode => ({ask:'default','qwen-yolo':'yolo'}[mode] || mode),
     validateCapabilities,validateSession,promptBlocks,notifications,
     readSuggestion:!attachments.length && canSuggest(paths,request) ? readSuggestion : undefined,

@@ -289,7 +289,7 @@ class SharedConversations {
           throw new Error('草稿或队列已变化，请检查后重试。');
         item={id:queueId,text:request.draft.trim(),route:routeOf(chat)};
         setFollowups(reply,[...items,item]);
-        chat.draft='';
+        chat.draft='';delete chat.draftFiles;delete chat.draftAssistant;
       } else {
         item=items.find(q=>q.id===queueId);
         if (!item || !equal(item.route,routeOf(chat)) || item.mode || item.delivery || item.text!==request.expectedText)

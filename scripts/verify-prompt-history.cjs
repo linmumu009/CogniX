@@ -34,9 +34,29 @@ async function verify() {
     const win = await app.firstWindow();
     win.on('pageerror',e=>errors.push(e.message));
     await expect(win.locator('#startup')).toBeHidden({timeout:40000});
-    await app.evaluate(({ipcMain})=>{
+    await app.evaluate(({ipcMain,app})=>{
       global.historyRequests=[];
-      for (const name of ['run:start','run:control','run:queue','temporary:start']) {
+      // Keep the actual draft handoff and shared queue. Only the running
+      // transport and its acknowledgment are simulated.
+      const loadApp=process.getBuiltinModule('node:module').createRequire(app.getAppPath()+'/package.json');
+      const proto=loadApp('./desktop/shared-conversations.cjs').SharedConversations.prototype;
+      const {reserve,steerQueued,queue}=proto;
+      proto.reserve=async function(request,owner) {
+        const result=await reserve.call(this,request,owner);
+        Object.assign(this.leases.get(request.chatId),{canSteer:true,desktopQueue:true});
+        return result;
+      };
+      proto.steerQueued=function(request) {
+        return steerQueued.call(this,request,async(runId,action)=>{
+          global.historyRequests.push([request.action,runId,action]);
+        });
+      };
+      proto.queue=async function(request,...args) {
+        const result=await queue.call(this,request,...args);
+        global.historyRequests.push(['run:queue',request]);
+        return result;
+      };
+      for (const name of ['run:start','run:control','temporary:start']) {
         ipcMain.removeHandler(name);
         ipcMain.handle(name,(_event,...args)=>{
           global.historyRequests.push([name,...args]);
@@ -126,7 +146,10 @@ async function verify() {
     await press('ArrowUp',older);
     await press('ArrowUp',latest);
     await win.locator('#steerTurn').click();
-    await expect.poll(async()=>(await requests()).at(-1)?.[2]?.text).toBe(latest);
+    await expect.poll(async()=>(await requests()).at(-1)?.[0]).toBe('steerDraft');
+    const guidance=(await requests()).at(-1)[2];
+    assert.equal(guidance.type,'steer');
+    assert.equal(guidance.text,latest);
     await expect(input).toHaveValue('');
     await win.evaluate(()=>{
       activeIn(selected().id).reply.desktopQueue=true;
@@ -139,6 +162,8 @@ async function verify() {
     const queued = (await requests()).at(-1)[1];
     assert.equal(queued.text,older);
     assert.equal(queued.draft.text,older);
+    await expect(input).toHaveValue('');
+    await expect(win.locator('#composerQueue .queue-row')).toHaveCount(1);
     assert.deepEqual(errors,[]);
     console.log('PASS: branch history, multiline and soft wraps, draft restoration, IME, mentions, temporary chat, send, steering and queue.');
   } finally {

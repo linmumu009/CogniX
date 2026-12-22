@@ -25,12 +25,20 @@ function normalizeFontSize(value) {
   return typeof value === 'number' && value >= 8 && value <= 18 && Number.isInteger(value*2) ? value : undefined;
 }
 const fontZoom = size => (normalizeFontSize(size) ?? defaultFontSize) / defaultFontSize;
+const readingDefaults = {linkColorLight:'#0169cc',linkColorDark:'#339cff',letterSpacing:0,lineHeight:1.5};
+function readingValue(key,value) {
+  if (key === 'linkColorLight' || key === 'linkColorDark') {
+    return typeof value === 'string' && /^#[0-9a-f]{6}$/i.test(value) ? value.toLowerCase() : undefined;
+  }
+  const [min,max,scale] = key === 'lineHeight' ? [1,3,20] : [-1,5,10];
+  if (Number.isFinite(value) && value >= min && value <= max && Math.round(value*scale)/scale === value) return value;
+}
 const validApprovalDefault = (harness,mode) => Object.hasOwn(approvalModes,harness) &&
   (mode === '' || supportsMode(harness,approvalModes[harness],false,false,mode));
 const versionKey = version => typeof version === 'string' && version.length <= 100 && /^\d+\.\d+\.\d+(?:[-+][\w.+-]+)?$/.test(version);
 const defaults = {hotkey:'Ctrl+Alt+Space', tray:true, pet:false, codexPredictions:false, claudePredictions:false,
   qwenPredictions:false, zcodePredictions:false, notifications:true, windowsIntegration:false, firstConnectionConfigured:false,
-  fontSize:defaultFontSize,fontFamily:'',approvalDefaults:{},approvalProfiles:{},
+  fontSize:defaultFontSize,fontFamily:'',...readingDefaults,approvalDefaults:{},approvalProfiles:{},
   ...Object.fromEntries(Object.entries(choices).map(([key,values]) => [key,values[0]]))};
 const chatId = id => typeof id === 'string' && /^[A-Za-z0-9][A-Za-z0-9_.:-]{0,199}$/.test(id);
 
@@ -129,7 +137,7 @@ class SystemNavigation {
         else delete approvalDefaults[id];
       }
     }
-    return {...this.prefs,approvalDefaults,revision:this.revision,systemLocale:this.locale(),screenReaderActive:Boolean(this.e.app.isAccessibilitySupportEnabled?.()),
+    return {...this.prefs,approvalDefaults,readingDefaults:{...readingDefaults},revision:this.revision,systemLocale:this.locale(),screenReaderActive:Boolean(this.e.app.isAccessibilitySupportEnabled?.()),
       hotkeyActive:Boolean(this.bound),hotkeyError:this.hotkeyError,trayError:this.trayError,
       windowsError:this.windowsError,canIntegrate:Boolean(this.entries)};
   }
@@ -162,6 +170,9 @@ class SystemNavigation {
       }
       this.prefs.fontSize = normalizeFontSize(stored.fontSize) ?? defaults.fontSize;
       this.prefs.fontFamily = fontName(stored.fontFamily);
+      for (const [key,fallback] of Object.entries(readingDefaults)) {
+        this.prefs[key] = readingValue(key,stored[key]) ?? fallback;
+      }
       this.prefs.approvalDefaults = Object.fromEntries(Object.entries(stored.approvalDefaults || {})
         .filter(([harness,mode]) => mode && validApprovalDefault(harness,mode)));
       this.prefs.approvalProfiles = {};
@@ -341,6 +352,11 @@ class SystemNavigation {
       else if (key === 'fontFamily' && fontName(value) &&
           (this.installedFonts ?? await this.fontFamilies()).includes(value)) next.fontFamily = value;
       else if (key === 'fontSize' && normalizeFontSize(value) !== undefined) next.fontSize = normalizeFontSize(value);
+      else if (Object.hasOwn(readingDefaults,key)) {
+        const normalized = readingValue(key,value);
+        if (normalized === undefined) throw new Error('桌面设置无效。');
+        next[key] = normalized;
+      }
       else if (key === 'approvalDefaults' && value && !Array.isArray(value) && typeof value === 'object') {
         next.approvalDefaults = {...this.prefs.approvalDefaults};
         next.approvalProfiles = {...this.prefs.approvalProfiles};

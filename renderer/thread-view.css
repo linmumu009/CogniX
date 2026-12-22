@@ -126,12 +126,17 @@
   border-radius: 15px;
   background: color-mix(in srgb, var(--paper) 68%, var(--work-selected));
   font-size: 1rem;
-  line-height: 1.62;
+  line-height: var(--chat-line-height);
   white-space: normal;
 }
 :root:not([data-high-contrast=true]) .message.user .bubble {border-color: transparent}
 .user-text {min-width: 0; overflow-wrap: anywhere; white-space: pre-wrap}
-.message-content {font-size: 1.143rem; font-weight: 400; line-height: 1.7; text-autospace: normal}
+.message-content {font-size: 1.143rem; font-weight: 400; text-autospace: normal}
+.message-content, .user-text, .temporary-message-text {
+  line-height: var(--chat-line-height);
+  letter-spacing: var(--chat-letter-spacing);
+}
+.message-content :is(code,pre,.cx-md-codeblock,.katex,.answer-artifacts) {letter-spacing:normal}
 .message-content > .cx-md {line-height: inherit}
 .message-state {padding-top: 8px; line-height: 1.5; white-space: pre-wrap}
 :root .message-state.error {color: var(--danger-fg)}
@@ -298,5 +303,5 @@ html[data-history-enabled=false] .message.user :is(.user-edit,.message-actions:h
 html:is([data-window-kind=quick],[data-window-kind=mini]) :is(#messages,.message) {margin-inline: auto}
 html:is([data-window-kind=quick],[data-window-kind=mini]) #messages {width: calc(100% - 24px)}
 html:is([data-window-kind=quick],[data-window-kind=mini]) .message.assistant + .message.user {margin-block-start: 22px}
-html:is([data-window-kind=quick],[data-window-kind=mini]) .message-content {font-size: .97rem; line-height: 1.6}
+html:is([data-window-kind=quick],[data-window-kind=mini]) .message-content {font-size: .97rem; line-height: var(--chat-line-height)}
 html[data-window-kind=mini] #threadBottom {height: 26px}

@@ -169,6 +169,42 @@ test('appearance and input preferences migrate, serialize edits from peers and r
   }
 });
 
+test('chat typography and per-theme link colors validate, persist and fall back independently',async t => {
+  const {nav,dir,electron} = await fixture(t);
+  const defaults = {linkColorLight:'#0169cc',linkColorDark:'#339cff',letterSpacing:0,lineHeight:1.5};
+  assert.deepEqual(nav.settings().readingDefaults,defaults);
+  for (const [key,value] of Object.entries(defaults)) assert.equal(nav.settings()[key],value);
+  await Promise.all([nav.configure({linkColorLight:'#AB1234',lineHeight:1.15}),
+    nav.configure({linkColorDark:'#FEDCBA',letterSpacing:-0.3})]);
+  for (const invalid of [{linkColorLight:'red'},{linkColorDark:'#fff'},{linkColorDark:'#ABC123;'},
+    {letterSpacing:NaN},{letterSpacing:5.1},{letterSpacing:-1.1},{letterSpacing:'0.5'},
+    {lineHeight:0},{lineHeight:3.05},{lineHeight:1.01},{lineHeight:true}]) {
+    await assert.rejects(nav.configure(invalid));
+  }
+  nav.dispose();
+  const restarted = new SystemNavigation({electron,dataDirectory:dir,onAction(){}});
+  t.after(()=>restarted.dispose());
+  const restored = await restarted.start();
+  assert.equal(restored.linkColorLight,'#ab1234');
+  assert.equal(restored.linkColorDark,'#fedcba');
+  assert.equal(restored.letterSpacing,-0.3);
+  assert.equal(restored.lineHeight,1.15);
+  const reset = await restarted.configure({linkColorDark:defaults.linkColorDark});
+  assert.equal(reset.linkColorDark,defaults.linkColorDark);
+  assert.equal(reset.linkColorLight,restored.linkColorLight);
+  restarted.dispose();
+  await fs.writeFile(path.join(dir,'desktop-navigation.json'),JSON.stringify({
+    linkColorLight:'url(test)',linkColorDark:'#ababab',lineHeight:40,letterSpacing:'large',
+  }));
+  const recovered = new SystemNavigation({electron,dataDirectory:dir,onAction(){}});
+  t.after(()=>recovered.dispose());
+  const settings = await recovered.start();
+  assert.equal(settings.linkColorLight,defaults.linkColorLight);
+  assert.equal(settings.linkColorDark,'#ababab');
+  assert.equal(settings.letterSpacing,defaults.letterSpacing);
+  assert.equal(settings.lineHeight,defaults.lineHeight);
+});
+
 test('installed font families and numeric point sizes persist together',async t => {
   const available = ['Arial','Microsoft YaHei'];
   const {nav,dir,electron} = await fixture(t,{readFonts:async () => available});

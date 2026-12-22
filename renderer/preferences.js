@@ -34,7 +34,11 @@
   const searchSettings = [
     ['input','#pref-fontPreset','界面字体方案','Interface font preset','字体设置 字型 自定义 本机字体 typography typeface local fonts'],
     ['input','#pref-fontSize','界面字号','Interface text size','字体 大小 zoom'],
+    ['input','#pref-letterSpacing','正文字间距','Chat letter spacing','字距 字体间距 字符间距 tracking'],
+    ['input','#pref-lineHeight','正文行间距','Chat line spacing','行距 行高 1.5 倍 line height'],
     ['appearance','#pref-theme','主题','Theme','外观 深色 浅色 dark light'],
+    ['appearance','#pref-linkColorLight','链接颜色 · 浅色','Link color · Light','日间模式 网页 文件 超链接 hex colour'],
+    ['appearance','#pref-linkColorDark','链接颜色 · 深色','Link color · Dark','夜间模式 网页 文件 超链接 hex colour'],
     ['appearance','#pref-brandPreset','品牌标识','Brand identity','Logo 图标 标志 应用图标 冷银钛蓝 曜石 单色 titanium mono icon'],
     ['appearance','#pref-contrast','对比度','Contrast','无障碍 accessibility'],
     ['appearance','#pref-motion','动效','Motion','动画 animation'],
@@ -77,6 +81,10 @@
     root.dataset.brandPreset = current.brandPreset || '01';
     root.dataset.fontSize = current.fontSize ?? 10.5;
     root.dataset.fontPreset = current.fontPreset || 'modern';
+    root.style.setProperty('--link-light',current.linkColorLight || '');
+    root.style.setProperty('--link-dark',current.linkColorDark || '');
+    root.style.setProperty('--chat-line-height',current.lineHeight ?? '');
+    root.style.setProperty('--chat-letter-spacing',current.letterSpacing ? current.letterSpacing+'px' : 'normal');
     if (current.fontFamily) root.style.setProperty('--installed-font',JSON.stringify(current.fontFamily));
     else root.style.removeProperty('--installed-font');
     root.dataset.highContrast = String(current.contrast === 'high' ||
@@ -379,6 +387,83 @@
         select.onchange = () => saveSetting({[key]:select.value});
         row.append(label,select); section.append(row);
       }
+      function readingSetting(section,key,zh,en,number) {
+        const row = element('div','preference-row reading-setting');
+        const label = translate(element('label'),zh,en);
+        const controls = element('div','reading-controls');
+        const box = element('div','reading-value');
+        const field = element('input');
+        field.id = 'pref-'+key;
+        field.required = true;
+        label.htmlFor = field.id;
+        const reset = button('','reading-reset',() => saveSetting({[key]:current.readingDefaults[key]}));
+        reset.append(CognixIcon('refresh'));
+        const previewProperty = key === 'lineHeight' ? '--chat-line-height' : '--chat-letter-spacing';
+        let picker, editing = false;
+        if (number) {
+          const {unit,...bounds} = number;
+          Object.assign(field,{type:'number',...bounds});
+          box.append(field,element('span','',unit));
+        } else {
+          picker = element('input','reading-swatch');
+          picker.type = 'color';
+          picker.id = field.id+'-picker';
+          picker.onchange = () => saveSetting({[key]:picker.value});
+          field.type = 'text';
+          field.pattern = '#?[a-fA-F0-9]{6}';
+          field.spellcheck = false;
+          field.autocomplete = 'off';
+          box.append(picker,field);
+        }
+        function refresh() {
+          const name = t(zh,en);
+          const value = current[key];
+          if (picker) {
+            picker.setAttribute('aria-label',t('选取颜色','Choose color')+' · '+name);
+            picker.value = value;
+          }
+          if (!editing) field.value = picker ? value.toUpperCase() : value;
+          reset.title = t('恢复默认','Reset')+' · '+name;
+          reset.setAttribute('aria-label',reset.title);
+          reset.disabled = value === current.readingDefaults[key];
+        }
+        field.oninput = () => {
+          editing = true;
+          if (!field.validity.valid) return;
+          if (picker) picker.value = '#'+field.value.replace(/^#/,'');
+          else preview.style.setProperty(previewProperty,field.value+(key === 'letterSpacing' ? 'px' : ''));
+        };
+        function endEdit() {
+          editing = false;
+          if (number) preview.style.removeProperty(previewProperty);
+        }
+        field.onblur = endEdit;
+        field.onkeydown = event => {
+          if (event.isComposing) return;
+          if (event.key === 'Enter') {event.preventDefault();field.blur();}
+          if (event.key === 'Escape' && editing) {
+            event.preventDefault();event.stopPropagation();
+            endEdit();refresh();
+          }
+        };
+        field.onchange = () => {
+          editing = false;
+          if (!field.validity.valid) {
+            status.dataset.state = 'error';
+            status.textContent = picker ? t('请输入六位十六进制颜色值，如 #0169CC。','Use a six-digit hex color such as #0169CC.') :
+              t('请输入有效数值，范围为 ','Enter a valid value in the range ')+field.min+' – '+field.max+t('，步长为 ',', step ')+field.step;
+            refresh();
+            return;
+          }
+          const value = picker ? '#'+field.value.replace(/^#/,'').toLowerCase() : field.valueAsNumber;
+          if (value !== current[key]) saveSetting({[key]:value});
+          else refresh();
+        };
+        updates.push(refresh);
+        controls.append(box,reset);
+        row.append(label,controls);
+        section.append(row);
+      }
       const system = ['system','跟随系统','Use system setting'];
       const appearance = group('appearance');
       choice(appearance,'theme','主题','Theme',[system,['light','浅色','Light'],['dark','深色','Dark']],'system');
@@ -394,6 +479,11 @@
       brandPreview.setAttribute('aria-hidden','true');
       brandPreview.append(element('span','brand-art-icon'),element('span','brand-art-lockup'));
       appearance.append(brandPreview);
+      readingSetting(appearance,'linkColorLight','链接颜色 · 浅色','Link color · Light');
+      readingSetting(appearance,'linkColorDark','链接颜色 · 深色','Link color · Dark');
+      appearance.append(translate(element('p','modal-note reading-contrast-note'),
+        '已启用高对比度。关闭高对比度后将使用自定义链接颜色。',
+        'High contrast is on. Turn it off to use your custom link colors.'));
       const input = group('input');
       choice(input,'language','界面语言','Interface language',[system,['zh-CN','简体中文','简体中文'],['en','English','English']],'zh-CN');
       const typography = element('section','preference-typography');
@@ -475,6 +565,8 @@
         return [size,size+' 磅',size+' pt'];
       });
       choice(typography,'fontSize','界面字号','Interface text size',sizes,10.5);
+      readingSetting(typography,'letterSpacing','正文字间距','Chat letter spacing',{min:-1,max:5,step:0.1,unit:'px'});
+      readingSetting(typography,'lineHeight','正文行间距','Chat line spacing',{min:1,max:3,step:0.05,unit:'×'});
       const preview = element('div','preference-font-preview');
       const samples = [
         ['strong','preference-font-sample-title','阅读预览','Reading preview'],

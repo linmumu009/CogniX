@@ -53,3 +53,6 @@ jobs:
       - name: Preserve local history and check the context sent after switching agents
         if: ${{ !cancelled() }}
         run: node scripts/verify-branch-display.cjs
+      - name: Check reading settings, link colors and sidebar project names
+        if: ${{ !cancelled() }}
+        run: node scripts/verify-reading-settings.cjs

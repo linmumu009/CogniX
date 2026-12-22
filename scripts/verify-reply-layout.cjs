@@ -121,7 +121,7 @@ async function verify() {
       assert.equal(style.height,'36px');
       assert.match(style.paint,/linear-gradient/);
       assert.equal(style.hits,'none');
-      assert.ok(Math.abs(style.lineRatio-1.7)<.015);
+      assert.ok(Math.abs(style.lineRatio-1.5)<.015);
       assert.ok(style.extraSpace>0,'Chinese text next to Latin letters and numbers should receive visual spacing');
       assert.equal(style.codeSpacing,'no-autospace');
       assert.equal(style.codeRadius,'4px');

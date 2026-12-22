@@ -139,7 +139,6 @@
 }
 .history-project .history-disclosure > svg {flex:none}
 .history-project .history-disclosure > .history-chevron {order:1}
-.history-project .history-project-current {font-weight:500}
 .history-more {
   min-height:28px;
   padding-inline:var(--history-row-inset);

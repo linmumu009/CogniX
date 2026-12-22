@@ -2,6 +2,14 @@
   --ui-system-fonts: "Segoe UI Variable Text", "Segoe UI", "Noto Sans SC", "Microsoft YaHei UI", "Microsoft YaHei", "PingFang SC", system-ui, sans-serif;
   --ui-font: var(--ui-system-fonts);
   --ui-heading-font: "Segoe UI Variable Display", var(--ui-font);
+  --chat-line-height: 1.5;
+  --chat-letter-spacing: normal;
+  --chat-link: var(--link-light, #0169cc);
+}
+:root[data-color-theme=dark] {--chat-link:var(--link-dark, #339cff)}
+:root[data-high-contrast=true] {--chat-link:var(--teal)}
+@media (forced-colors:active) {
+  :root[data-high-contrast] {--chat-link:LinkText}
 }
 :root[data-font-preset=classic] {
   --ui-font: "Segoe UI", "Microsoft YaHei", "Microsoft YaHei UI", "PingFang SC", system-ui, sans-serif;

@@ -1,4 +1,4 @@
-.answer-citation, .answer-link, .answer-source {color: var(--teal); text-align: start; overflow-wrap: anywhere}
+.answer-citation, .answer-link, .answer-source {color: var(--chat-link); text-align: start; overflow-wrap: anywhere}
 :root .answer-citation {
   display: inline-block;
   margin-inline: .13em;
@@ -6,14 +6,14 @@
   border: 1px solid var(--line);
   border-radius: 5px;
   background: var(--work-quiet);
-  color: var(--teal);
+  color: var(--chat-link);
   font-size: .8em;
   font-weight: 650;
   line-height: 1.44;
   vertical-align: .12em;
 }
 .answer-citation[aria-describedby], :root .answer-citation:hover {background: var(--work-selected); color: var(--ink)}
-.answer-link {padding: 0 1px; border-radius: 2px; text-decoration: underline; text-underline-offset: .18em}
+.answer-link {padding: 0 1px; border-radius: 2px; letter-spacing: inherit; text-decoration: underline; text-underline-offset: .18em}
 .answer-link:hover {background: var(--work-hover)}
 .turn-file-link {font:inherit;max-width:100%;vertical-align:baseline}
 .turn-file-link svg {width:.95em;height:.95em;margin-inline-end:.22em;vertical-align:-.12em}

@@ -15,14 +15,14 @@ const {install,processes,digest} = require('./rehearse-client-release.cjs');
 const {repository,releaseAPI} = require('../desktop/maintenance.cjs');
 const {downloadAsset,suffixes} = require('../desktop/client-release.cjs');
 const {version} = require('../package.json');
-const previous = '0.46.0';
+const previous = '0.47.0';
 const kind = process.argv[2];
 const mac = process.platform === 'darwin';
 const pinned = {
-  installer:[183012129,'a5fa633241f83361c0c6e5fd8f44e69096e7b6593fd41dda294761ff32a2e032'],
-  portable:[206157527,'1699cb5fef875ffc5205d25d5257d0912b0222d1b2e45658e7d7dc4bd60135e9'],
-  arm64:[197375205,'0c646d5352046905bac9025bc083245f4b711e85f8a01d869bf690ecdd3aa9f7'],
-  x64:[207601601,'1a69354d87da27c8177d21763c1ca4d747e278639f264430da03de4dd59ef17a'],
+  installer:[183026864,'efd920588312bdd8770f6efaae969a7632fb1c7dbfffc738b8cadae0d811daea'],
+  portable:[206176066,'d6b082ec6dcbf13980bc5d2a34e957ba8957a6b0a3ecbf2d78569e533a62a09c'],
+  arm64:[197251112,'7903eb362b83ce95603cd5efc674c3de50bc9ca61271643e027922c600bbefd4'],
+  x64:[206912624,'534561c3918eba89abeaa80be541c4d5d5de2e07f0eccb6b1ee66f533abb3925'],
 };
 const filename = v => 'CogniX-'+v+'-'+suffixes[kind];
 const url = v => repository+'/releases/download/v'+v+'/'+filename(v);
@@ -153,6 +153,12 @@ async function verify() {
         'if (!$p.WaitForExit(30000)) {throw "App did not close"}'],
         {env:{...process.env,QA_EXE:exe,QA_PID:String(ids[0])}});
     }
+    const saved=(await json(history)).chats.find(chat=>chat.id==='saved');
+    assert.equal(saved.draft,'Preserve draft');
+    assert.equal(saved.messages[1].text,'Answer');
+    assert.equal((await json(path.join(profile,'desktop-navigation.json'))).theme,'dark');
+    assert.equal((await json(path.join(cache,'settings.json'))).autoDownload,true);
+    console.log('PASS preserved history, draft, theme and automatic download preference',kind);
     console.log('PASS published auto-upgrade',kind,previous,'->',version,child.pid,'->',ids[0],sha);
   } finally {
     server.close();

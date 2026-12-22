@@ -4,19 +4,19 @@
 
 CogniX is a desktop workspace for coding, writing, and research on Windows and macOS. Choose a CLI agent, model, and working folder for each conversation.
 
-**[Download the Windows x64 installer 0.47.0](https://github.com/linmumu009/CogniX/releases/download/v0.47.0/CogniX-0.47.0-win-x64-setup.exe)** · [Windows portable ZIP 0.47.0](https://github.com/linmumu009/CogniX/releases/download/v0.47.0/CogniX-0.47.0-win-x64.zip) · [0.47.0 release notes](https://github.com/linmumu009/CogniX/releases/tag/v0.47.0)
+**[Download the Windows x64 installer 0.48.0](https://github.com/linmumu009/CogniX/releases/download/v0.48.0/CogniX-0.48.0-win-x64-setup.exe)** · [Windows portable ZIP 0.48.0](https://github.com/linmumu009/CogniX/releases/download/v0.48.0/CogniX-0.48.0-win-x64.zip) · [0.48.0 release notes](https://github.com/linmumu009/CogniX/releases/tag/v0.48.0)
 
-**macOS preview** · [Apple silicon DMG 0.47.0](https://github.com/linmumu009/CogniX/releases/download/v0.47.0/CogniX-0.47.0-macos-arm64.dmg) · [Intel DMG 0.47.0](https://github.com/linmumu009/CogniX/releases/download/v0.47.0/CogniX-0.47.0-macos-x64.dmg)
+**macOS preview** · [Apple silicon DMG 0.48.0](https://github.com/linmumu009/CogniX/releases/download/v0.48.0/CogniX-0.48.0-macos-arm64.dmg) · [Intel DMG 0.48.0](https://github.com/linmumu009/CogniX/releases/download/v0.48.0/CogniX-0.48.0-macos-x64.dmg)
 
-**Development branch · Unreleased** · When you switch agents and continue in the same workspace, you can still see the original messages, files and run details. The first request to a different CLI includes text excerpts from up to four recent completed exchanges. [History and context (Chinese)](docs/user-guide.md#切换智能体后能看到什么)
+**New in 0.48.0** · When you switch agents and continue in the same workspace, you can still see the original messages, files and run details. The first request to a different CLI includes text excerpts from up to four recent completed exchanges. [History and context (Chinese)](docs/user-guide.md#切换智能体后能看到什么)
 
 While a task runs, use your send shortcut to queue up to 20 follow-ups. Edit, reorder or restore them above the composer. Supported versions of Codex, Step Code, Claude Code, Qwen Code 0.x, ZCode, DeepSeek Harness and Antigravity also let you **Steer** the current task. Gemini CLI queues follow-ups for the next turn. If a message shows **Not delivered**, restore it to your draft or queue it as a follow-up. [Versions and delivery conditions for eight agents (Chinese)](docs/agent-queue-audit.md)
 
-In the development build, open Desktop settings to preview, import or export themes and customize colors and typography for light and dark modes. Set interface, chat and code sizes independently. Chat keeps the original letter spacing and uses 1.5× line spacing by default.
+Open Desktop settings to preview, import or export themes and customize colors and typography for light and dark modes. Set interface, chat and code sizes independently. Chat keeps the original letter spacing and uses 1.5× line spacing by default.
 
-**New in 0.47.0** · In the composer, press ↑ to recall your earlier messages in this chat, ↓ to move forward, or Esc to restore your draft. Choose the target connection and model while switching agents. Review the permission modes available for each CLI, change supported modes during a run or choose a mode for the next manual send. Click verified files to preview them, or right-click to open, reveal, save a copy or copy the path. [Behavior and limitations (Chinese)](docs/user-guide.md#运行中的批准与文件操作)
+**Input history and file actions** · In the composer, press ↑ to recall your earlier messages in this chat, ↓ to move forward, or Esc to restore your draft. Choose the target connection and model while switching agents. Review the permission modes available for each CLI, change supported modes during a run or choose a mode for the next manual send. Click verified files to preview them, or right-click to open, reveal, save a copy or copy the path. [Behavior and limitations (Chinese)](docs/user-guide.md#运行中的批准与文件操作)
 
-**Updating from 0.46.0** · CogniX checks on startup. Download the update from the sidebar and select **Restart to update**, or go to **Desktop settings → App maintenance** to check for updates, read release notes or enable automatic downloads. CogniX selects the package for your installation and architecture and waits for you to restart. **If you use 0.45.0 or earlier, install this release manually once.**
+**Updating from 0.47.0 or 0.46.0** · CogniX checks on startup. Download the update from the sidebar and select **Restart to update**, or go to **Desktop settings → App maintenance** to check for updates, read release notes or enable automatic downloads. CogniX selects the package for your installation and architecture and waits for you to restart. **If you use 0.45.0 or earlier, install this release manually once.**
 
 **New in 0.45.0** · Duplicate providers and choose which protocols each model can use. The model picker groups models by provider and explains why some are unavailable. Claude Code displays streaming text as it arrives.
 

@@ -4,19 +4,19 @@
 
 CogniX 是一个支持 Windows 和 macOS 的桌面对话工作台。每个对话都能选择自己的 CLI 智能体、模型和工作目录，在同一个应用里处理代码、文档和研究任务。
 
-**[下载 Windows x64 安装版 0.47.0](https://github.com/linmumu009/CogniX/releases/download/v0.47.0/CogniX-0.47.0-win-x64-setup.exe)** · [Windows 便携 ZIP 0.47.0](https://github.com/linmumu009/CogniX/releases/download/v0.47.0/CogniX-0.47.0-win-x64.zip) · [0.47.0 发行说明](https://github.com/linmumu009/CogniX/releases/tag/v0.47.0)
+**[下载 Windows x64 安装版 0.48.0](https://github.com/linmumu009/CogniX/releases/download/v0.48.0/CogniX-0.48.0-win-x64-setup.exe)** · [Windows 便携 ZIP 0.48.0](https://github.com/linmumu009/CogniX/releases/download/v0.48.0/CogniX-0.48.0-win-x64.zip) · [0.48.0 发行说明](https://github.com/linmumu009/CogniX/releases/tag/v0.48.0)
 
-**macOS 预览版** · [Apple 芯片 DMG 0.47.0](https://github.com/linmumu009/CogniX/releases/download/v0.47.0/CogniX-0.47.0-macos-arm64.dmg) · [Intel 芯片 DMG 0.47.0](https://github.com/linmumu009/CogniX/releases/download/v0.47.0/CogniX-0.47.0-macos-x64.dmg)
+**macOS 预览版** · [Apple 芯片 DMG 0.48.0](https://github.com/linmumu009/CogniX/releases/download/v0.48.0/CogniX-0.48.0-macos-arm64.dmg) · [Intel 芯片 DMG 0.48.0](https://github.com/linmumu009/CogniX/releases/download/v0.48.0/CogniX-0.48.0-macos-x64.dmg)
 
-**开发分支 · 尚未打包**　在同一工作区切换智能体并继续对话时，可查看原来的完整消息、文件和运行记录。新 CLI 首次接收的历史仍限于最近四轮已完成的文字节选。[了解历史显示和发送范围](docs/user-guide.md#切换智能体后能看到什么)
+**0.48.0 新功能**　在同一工作区切换智能体并继续对话时，可查看原来的完整消息、文件和运行记录。新 CLI 首次接收的历史仍限于最近四轮已完成的文字节选。[了解历史显示和发送范围](docs/user-guide.md#切换智能体后能看到什么)
 
 任务运行时，可用发送键排入最多 20 条追问，在输入框上方编辑、排序或取回。Codex、Step Code、Claude Code、Qwen Code 0.x、ZCode、DeepSeek Harness 和 Antigravity 的适用版本还可点「引导」补充当前任务。Gemini CLI 使用普通排队。标为「未送入本轮」的文字可取回或改为追问。[八个智能体的版本和投递条件](docs/agent-queue-audit.md)
 
-开发版的「桌面设置」支持预览、导入和导出主题，按浅色和深色模式自定义配色、字体及间距。界面、对话正文和代码的字号可分别调整。默认保留原字间距，行距为 1.5 倍。
+「桌面设置」支持预览、导入和导出主题，按浅色和深色模式自定义配色、字体及间距。界面、对话正文和代码的字号可分别调整。默认保留原字间距，行距为 1.5 倍。
 
-**0.47.0 新功能**　在输入框按 ↑ 逐条调出当前对话里发过的消息，按 ↓ 往回翻，按 Esc 恢复草稿。切换智能体时可一起选择目标连接与模型。支持按 CLI 能力选择批准方式、运行中调整本轮或预选下次发送的权限。点击核验过的文件可预览，右键可打开、定位、另存或复制路径。[使用说明和适用范围](docs/user-guide.md#运行中的批准与文件操作)
+**输入历史与文件操作**　在输入框按 ↑ 逐条调出当前对话里发过的消息，按 ↓ 往回翻，按 Esc 恢复草稿。切换智能体时可一起选择目标连接与模型。支持按 CLI 能力选择批准方式、运行中调整本轮或预选下次发送的权限。点击核验过的文件可预览，右键可打开、定位、另存或复制路径。[使用说明和适用范围](docs/user-guide.md#运行中的批准与文件操作)
 
-**从 0.46.0 升级**　启动后会自动检查更新。侧栏出现提示后可下载，完成后点击「重启以更新」。可在「桌面设置 → 客户端维护」检查更新、查看更新说明或开启自动下载。确认重启后，CogniX 会按安装方式和架构更新。**从 0.45.0 或更早版本升级，请先手动安装一次。** [更新说明](docs/user-guide.md#客户端更新)
+**从 0.47.0 或 0.46.0 升级**　启动后会自动检查更新。侧栏出现提示后可下载，完成后点击「重启以更新」。可在「桌面设置 → 客户端维护」检查更新、查看更新说明或开启自动下载。确认重启后，CogniX 会按安装方式和架构更新。**从 0.45.0 或更早版本升级，请先手动安装一次。** [更新说明](docs/user-guide.md#客户端更新)
 
 **0.45.0 新功能**　可复制供应商，为每个模型指定可用协议。模型菜单按供应商分组，不兼容的模型置灰并说明原因。Claude Code 收到流式回复时逐段显示正文。
 

@@ -129,12 +129,17 @@ const runRequest = shape({...runFields,...contextFields,chatId:id,sessionId:opti
   browserTool:optional(shape({tabId:id,grantId:id,origin:nonblank(2048)})),browserToolRegistered:optional(bool),
   researchMode:optional(oneOf('live','disabled')),resetReasoningEffort:optional(bool),previousUsage:optional(tokenCounts)});
 const temporaryRequest = shape({...runFields,providerId:nonblank(256),model:nonblank(256)});
-const reserve = shape({runId:id,chatId:id,replay:optional(bool),headId:optional(nullable(id)),queueId:optional(nullable(id))});
+const reserve = shape({runId:id,chatId:id,replay:optional(bool),headId:optional(nullable(id)),queueId:optional(nullable(id)),queueText:optional(bounded(32000))});
 const queueTarget = {chatId:id,replyId:id,mode:optional(oneOf('steer','follow_up'))};
+const queueItem = {...queueTarget,queueId:id,expectedText:bounded(32000)};
+const direction: Guard<-1|1> = (v): v is -1|1 => v === -1 || v === 1;
 const queue = either(shape({...queueTarget,action:oneOf('add'),text:bounded(32000),
   draft:shape({text:bounded(32000),files:list(record,5)})}),
-  shape({...queueTarget,action:oneOf('remove','restore'),queueId:id}));
-const queued = shape({id,text,route:optional(list(text,7)),mode:optional(oneOf('native')),attachments:optional(list(record,5))});
+  shape({...queueTarget,action:oneOf('remove','restore'),queueId:id,expectedText:optional(bounded(32000))}),
+  shape({...queueItem,action:oneOf('steer')}),
+  shape({...queueItem,action:oneOf('move'),direction}),
+  shape({...queueItem,action:oneOf('edit'),text:bounded(32000)}));
+const queued = shape({id,text,route:optional(list(text,7)),mode:optional(oneOf('native')),delivery:optional(oneOf('sending','uncertain')),attachments:optional(list(record,5))});
 const fieldEdit = shape({set:record,unset:list(shortText,256)});
 const edit = {id:nonblank(200),remove:optional(bool),change:optional(nullable(fieldEdit))};
 const messageEdit = shape({...edit,create:optional(shape({id:nonblank(200)}))});

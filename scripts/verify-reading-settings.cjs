@@ -86,6 +86,7 @@ async function verify() {
     await expect(pref('linkColorLight')).toHaveValue('#0169CC');
     await expect(pref('linkColorDark')).toHaveValue('#339CFF');
     await capture('appearance');
+    await checkAppearance();
     await pref('theme').selectOption('dark');
     await color(dark);
     await page.keyboard.press('Escape');
@@ -129,6 +130,112 @@ async function verify() {
       await fs.rm(profile,{recursive:true,force:true,maxRetries:5});
   }
 
+  async function checkAppearance() {
+    const root=page.locator('html');
+    const prose=page.locator('#messages .message-content p').first();
+    const code=page.locator('#messages pre code');
+    const choose=async mode=>{
+      const sample=page.locator('.theme-thumbnail[data-mode='+mode+']');
+      await sample.click();
+      await expect(sample).toHaveAttribute('aria-pressed','true');
+      await expect(root).toHaveAttribute('data-color-theme',mode);
+    };
+    await pref('palette').selectOption('ocean');
+    await expect(pref('background')).toHaveValue('#F6FAFF');
+    await expect(page.locator('#canvas')).toHaveCSS('background-color','rgb(246, 250, 255)');
+    await color('rgb(0, 93, 184)');
+    await enter('accent','#543210');
+    await expect(pref('palette')).toHaveValue('custom');
+    await expect(root).toHaveCSS('--action-bg','#543210');
+    await enter('foreground','#F6FAFF');
+    await expect(page.locator('.appearance-warning')).toBeVisible();
+    await expect(page.locator('#canvas')).toHaveCSS('background-color','rgb(255, 255, 255)');
+    await pref('palette').selectOption('ocean');
+    await expect(page.locator('.appearance-warning')).toBeHidden();
+    await choose('dark');
+    await expect(pref('palette')).toHaveValue('cognix');
+    await color(dark);
+    await pref('separateTypography').check();
+    await expect(page.locator('.preference-typography .appearance-heading')).toContainText('深色模式');
+    await enter('bodySize','19');
+    await enter('codeSize','12');
+    await expect(prose).toHaveCSS('font-size','19px');
+    await expect(code).toHaveCSS('font-size','12px');
+    await pref('bodyPreset').selectOption('serif');
+    await expect(prose).toHaveCSS('font-family',/Georgia/);
+    await pref('bodyStyle').selectOption('italic');
+    await expect(prose).toHaveCSS('font-style','italic');
+    await expect(code).toHaveCSS('font-style','normal');
+    await pref('codeStyle').selectOption('medium');
+    await expect(code).toHaveCSS('font-weight','500');
+    await pref('fontStyle').selectOption('italic');
+    await expect(pref('fontStyle')).toHaveCSS('font-style','italic');
+    await pref('codePreset').selectOption('custom');
+    await expect(pref('codeFamily')).toBeVisible();
+    await expect(pref('codeFamily')).toBeEnabled({timeout:20000});
+    assert.ok(await pref('codeFamily').locator('option').count()>5);
+    const installed=await pref('codeFamily').locator('option').allTextContents();
+    const local=installed.includes('Arial') ? 'Arial' : installed.slice(1).find(name=>/^[\w ]+$/.test(name));
+    assert.ok(local);
+    await pref('codeFamily').selectOption(local);
+    await expect.poll(()=>code.evaluate(e=>getComputedStyle(e).fontFamily)).toContain(local);
+    await pref('fontSize').selectOption('12');
+    await expect(root).toHaveAttribute('data-font-size','12');
+    await expect.poll(()=>prose.evaluate(e=>parseFloat(getComputedStyle(e).fontSize)*12/10.5)).toBeCloseTo(19,2);
+    await choose('light');
+    await expect(pref('bodySize')).toHaveValue('16');
+    await expect(pref('fontSize')).toHaveValue('10.5');
+    await expect(prose).toHaveCSS('font-style','normal');
+    await expect(code).toHaveCSS('font-weight','400');
+    await expect(pref('fontStyle')).toHaveCSS('font-style','normal');
+    await expect(pref('palette')).toHaveValue('ocean');
+    await expect(prose).toHaveCSS('font-size','16px');
+    await pref('fullWidth').check();
+    await expect(root).toHaveAttribute('data-full-width','true');
+    await pref('translucentSidebar').check();
+    await expect(page.locator('#sidebar')).toHaveCSS('backdrop-filter','blur(20px)');
+    await page.locator('.theme-transfer summary').click();
+    await page.evaluate(()=>{navigator.clipboard.writeText=async value=>{window.themeClipboard=value}});
+    await pref('exportTheme').click();
+    const json=page.locator('.theme-transfer textarea');
+    assert.equal(await page.evaluate(()=>window.themeClipboard),await json.inputValue());
+    const saved=JSON.parse(await json.inputValue());
+    assert.equal(saved.values.bodySizeDark,19);
+    assert.equal(saved.values.smartPunctuation,undefined);
+    const destination=path.join(profile,'saved.theme.json');
+    await app.evaluate(({dialog},filePath)=>{
+      dialog.showSaveDialog=async()=>({canceled:false,filePath});
+    },destination);
+    await pref('saveTheme').click();
+    await expect(page.locator('.settings-feedback')).toHaveText('主题已导出。');
+    assert.deepEqual(JSON.parse(await fs.readFile(destination,'utf8')),saved);
+    await json.fill('');
+    await page.locator('.theme-transfer input[type=file]').setInputFiles(destination);
+    await expect(json).toHaveValue(JSON.stringify(saved,null,2));
+    await json.fill(JSON.stringify({...saved,values:{...saved.values,hotkey:'Ctrl+Y'}}));
+    await pref('importTheme').click();
+    await expect(page.locator('.settings-feedback')).toHaveAttribute('data-state','error');
+    await page.locator('.theme-transfer .context-link').click();
+    await expect(pref('fullWidth')).not.toBeChecked();
+    await expect(pref('palette')).toHaveValue('cognix');
+    await json.fill(JSON.stringify(saved));
+    await pref('importTheme').click();
+    await expect(pref('palette')).toHaveValue('ocean');
+    await choose('dark');
+    await expect(pref('bodySize')).toHaveValue('19');
+    await expect(pref('codeFamily')).toHaveValue(local);
+    await page.locator('.theme-transfer .context-link').click();
+    await expect(pref('fontSize')).toHaveValue('10.5');
+    await pref('palette').selectOption('ocean');
+    await expect(pref('background')).toHaveValue('#111D2C');
+    await page.locator('.preference-content').evaluate(el=>{el.scrollTop=0});
+    await capture('custom-dark');
+    await pref('palette').selectOption('cognix');
+    await expect(pref('background')).toHaveValue('#191919');
+    await choose('light');
+    await expect(pref('palette')).toHaveValue('cognix');
+  }
+
   async function settingsAfterRestart() {
     await page.locator('#desktopSettings').click();
     await pref('theme').selectOption('light');
@@ -157,8 +264,14 @@ async function verify() {
     await expect.poll(()=>page.evaluate(()=>innerWidth)).toBe(420);
     for (const category of ['appearance','input']) {
       await page.locator('#preference-category-'+category).click();
+      if(category==='appearance'){
+        await expect(page.locator('.theme-thumbnails')).toBeHidden();
+        await expect(pref('theme')).toBeVisible();
+        await capture('narrow');
+      }
       const rows=page.locator('.reading-setting:visible');
-      await expect(rows).toHaveCount(2);
+      await expect(rows).toHaveCount(category==='input'?4:9);
+      assert.ok(await page.locator('.preference-content').evaluate(item=>item.scrollWidth<=item.clientWidth+1));
       assert.ok(await rows.evaluateAll(items=>items.every(item=>item.scrollWidth<=item.clientWidth+1)));
     }
     await win.dispose();

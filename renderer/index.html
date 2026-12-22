@@ -50,6 +50,8 @@
   <link rel="stylesheet" href="./collections.css">
   <link rel="stylesheet" href="./document-workspace.css">
   <link rel="stylesheet" href="./brand.css">
+  <link rel="stylesheet" href="./appearance.css">
+  <link rel="stylesheet" href="./display-tools.css">
   <script defer src="./localization.js"></script>
   <script defer src="./icons.js"></script>
   <script defer src="./surfaces.js"></script>
@@ -91,7 +93,9 @@
   <script defer src="./first-connection.js"></script>
   <script defer src="./account-usage.js"></script>
   <script defer src="./harness-updates.js"></script>
+  <script defer src="./appearance.js"></script>
   <script defer src="./preferences.js"></script>
+  <script defer src="./display-tools.js"></script>
   <script defer src="./privacy.js"></script>
   <script defer src="./vault-state.js"></script>
   <script defer src="./vault.js"></script>
@@ -262,6 +266,10 @@
             <div id="composerApprovalCards"></div>
           </section>
           <p id="composerApprovalAnnouncement" class="sr-only" role="status"></p>
+          <section id="composerQueue" hidden>
+            <div id="composerQueueState" hidden></div>
+            <ol id="composerQueueItems"></ol>
+          </section>
           <form id="composer">
             <div id="materialDrop" aria-hidden="true" hidden><i data-icon="upload"></i><strong id="materialDropLabel"></strong></div>
             <div id="attachments" aria-label="待发送的附件" hidden></div>

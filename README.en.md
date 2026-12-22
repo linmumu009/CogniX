@@ -10,7 +10,9 @@ CogniX is a desktop workspace for coding, writing, and research on Windows and m
 
 **Development branch · Unreleased** · When you switch agents and continue in the same workspace, you can still see the original messages, files and run details. The first request to a different CLI includes text excerpts from up to four recent completed exchanges. [History and context (Chinese)](docs/user-guide.md#切换智能体后能看到什么)
 
-In the development build, open Desktop settings to set separate light and dark link colors under Appearance and reading. Under Fonts and language, adjust chat letter and line spacing. The defaults keep the original letter spacing and use 1.5× line spacing.
+While a task runs, use your send shortcut to queue up to 20 follow-ups. Edit, reorder or restore them above the composer. On supported runs, choose **Steer** to send queued text into the current task. [Support across eight agents (Chinese)](docs/agent-queue-audit.md)
+
+In the development build, open Desktop settings to preview, import or export themes and customize colors and typography for light and dark modes. Set interface, chat and code sizes independently. Chat keeps the original letter spacing and uses 1.5× line spacing by default.
 
 **New in 0.47.0** · In the composer, press ↑ to recall your earlier messages in this chat, ↓ to move forward, or Esc to restore your draft. Choose the target connection and model while switching agents. Review the permission modes available for each CLI, change supported modes during a run or choose a mode for the next manual send. Click verified files to preview them, or right-click to open, reveal, save a copy or copy the path. [Behavior and limitations (Chinese)](docs/user-guide.md#运行中的批准与文件操作)
 

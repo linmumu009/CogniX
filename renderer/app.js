@@ -166,7 +166,7 @@ async function synchronize(refresh) {
   for (const [runId,finished] of completedLeases) {
     const reply = disk.chats.find(c => c.id === finished.chatId)?.messages.find(m => m.id === finished.replyId);
     if (reply && reply.status !== 'pending') {
-      const followup = reply.status === 'done' && reply.queuedFollowup?.mode !== 'native' && reply.queuedFollowup;
+      const followup = reply.status === 'done' && CognixConversationTurn.readyFollowup(reply);
       await api.releaseRun(runId,followup?.id);
       completedLeases.delete(runId);
       if (followup) {
@@ -1644,7 +1644,7 @@ async function stopTurn(runId,replyId) {
 }
 
 function startQueuedTurn(chat,reply,onError = notice) {
-  if (!reply.queuedFollowup || reply.queuedFollowup.mode === 'native' || chat.headId !== reply.id || activeIn(chat.id)) return;
+  if (!CognixConversationTurn.readyFollowup(reply) || chat.headId !== reply.id || activeIn(chat.id)) return;
   return startTurn(chat,{text:reply.queuedFollowup.text,attachments:reply.queuedFollowup.attachments || [],
     previousId:reply.id,queueId:reply.queuedFollowup.id,onError});
 }
@@ -1658,6 +1658,10 @@ async function startTurn(c,{text,attachments,previousId,retryQuestion,replay = f
   const memoryEnabled = memoryPermitted(c);
   const supplied = attachments;
   attachments = permitted(supplied);
+  if (queueId && attachments.length !== supplied.length) {
+    onError(uiText('待发消息有附件无法使用，请取回草稿后检查。','A queued attachment is unavailable. Restore the draft to review it.'));
+    return;
+  }
   if (!text && !attachments.length) {onError(uiText('请先输入消息或选择允许使用的材料。','Enter a message or select an available attachment.'));return;}
   if (retryQuestion && attachments.length !== supplied.length) retryQuestion = null;
   if (!api) {onError('请在 CogniX 桌面应用中运行本机智能体。');return;}
@@ -1788,7 +1792,7 @@ async function startTurn(c,{text,attachments,previousId,retryQuestion,replay = f
     if (!await save(true) || !state.chats.includes(c)) return;
     if (assistant) await window.CognixExtensions.validateAssistant(assistant,c);
     const verified = await CognixStateSync.acknowledgedDraftImages(attachments,files(c));
-    await api.reserveRun({chatId:c.id,runId:id,headId:expectedHead,...(replayRef ? {replay:true} : {}),...(queueId ? {queueId} : {})});
+    await api.reserveRun({chatId:c.id,runId:id,headId:expectedHead,...(replayRef ? {replay:true} : {}),...(queueId ? {queueId,queueText:text} : {})});
     const sameMaterials = replay || queueId || CognixStateSync.equal(
       CognixStateSync.asReferences(attachments,verified),CognixStateSync.asReferences(permitted(files(c)),verified));
     if (!state.chats.includes(c) || c.headId !== expectedHead || !CognixStateSync.equal(turnRoute(c),expectedRoute) ||
@@ -2119,7 +2123,11 @@ function wire() {
     }
     const isSendKey = window.CognixPreferences.current.sendKey !== 'ctrl-enter' || e.ctrlKey || e.metaKey;
     if (isSendKey && e.key==='Enter' && !e.shiftKey && !e.altKey) {
-      e.preventDefault();if (!activeIn(selected()?.id) && !$('send').disabled) void send();
+      e.preventDefault();
+      if (activeIn(selected()?.id)) {
+        const enqueue = $('queueFollowup');
+        if (!e.repeat && !enqueue.hidden && !enqueue.disabled && !$('turnControls').hidden) enqueue.click();
+      } else if (!$('send').disabled) void send();
     }
   });
   window.CognixHome.wire();

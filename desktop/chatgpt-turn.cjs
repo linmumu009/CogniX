@@ -70,7 +70,7 @@ function launchChatGPTTurn(paths, request, cwd, emit, imagePaths, killTree) {
 
   function closeControls() {
     interactions.close();
-    for (const entry of controls.values()) entry.reject(new Error('Codex 轮次已结束。'));
+    for (const entry of controls.values()) entry.reject(Object.assign(new Error('Codex 轮次已结束。'),{deliveryUncertain:true}));
     controls.clear();
   }
   function finish(event) {
@@ -110,7 +110,7 @@ function launchChatGPTTurn(paths, request, cwd, emit, imagePaths, killTree) {
     const id = controlId++;
     return new Promise((resolve,reject) => {
       const timeout = setTimeout(() => {
-        controls.delete(id);reject(new Error('Codex 尚未确认收到引导。'));
+        controls.delete(id);reject(Object.assign(new Error('Codex 尚未确认收到引导。'),{deliveryUncertain:true}));
       },15000);
       controls.set(id,{resolve() {clearTimeout(timeout);resolve();},reject(error) {clearTimeout(timeout);reject(error);}});
       send({id,method:'turn/steer',params:{threadId,expectedTurnId:turnId,input:[{type:'text',text:action.text}]}},true).catch(error => {
@@ -138,7 +138,8 @@ function launchChatGPTTurn(paths, request, cwd, emit, imagePaths, killTree) {
         const call = controls.get(message.id);
         if (call) {
           controls.delete(message.id);
-          if (message.error || message.result?.turnId !== turnId) call.reject(new Error('Codex 未接受这次引导。'));
+          if (message.error || message.result?.turnId !== turnId)
+            call.reject(Object.assign(new Error('Codex 未接受这次引导。'),{deliveryUncertain:!message.error}));
           else call.resolve();
         } else unknown(undefined,'unexpected response');
         return;

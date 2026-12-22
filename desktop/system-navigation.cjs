@@ -4,41 +4,25 @@ const path = require('node:path');
 const {pathToFileURL} = require('node:url');
 const {JsonFile} = require('./storage.cjs');
 const {WindowsEntries} = require('./windows-entries.cjs');
-const {fontName,installedFontFamilies} = require('./local-fonts.cjs');
+const {installedFontFamilies} = require('./local-fonts.cjs');
+const appearance = require('./appearance.cjs');
+const {fontZoom} = appearance;
 const {modes:approvalModes,supportsMode,approvalFor,isElevatedMode} = require('./approval-modes.cjs');
 const {brandPresets,brandIcon,isDarkTheme} = require('./brand.cjs');
 
 const choices = {
-  theme:['system','light','dark'],fontPreset:['modern','classic','serif','custom'],
+  theme:['system','light','dark'],
   brandPreset:brandPresets,
   contrast:['system','standard','high'],motion:['system','full','reduced'],
   language:['zh-CN','en','system'],sendKey:['enter','ctrl-enter'],notificationLevel:['all','attention'],
 };
-const defaultFontSize = 10.5;
-const legacyFontSizes = {small:9.5,standard:defaultFontSize,large:12,'extra-large':13.5};
-function normalizeFontSize(value) {
-  if (typeof value === 'string') {
-    if (Object.hasOwn(legacyFontSizes,value)) return legacyFontSizes[value];
-    if (!/^\d{1,2}(?:\.5)?$/.test(value)) return undefined;
-    value = Number(value);
-  }
-  return typeof value === 'number' && value >= 8 && value <= 18 && Number.isInteger(value*2) ? value : undefined;
-}
-const fontZoom = size => (normalizeFontSize(size) ?? defaultFontSize) / defaultFontSize;
-const readingDefaults = {linkColorLight:'#0169cc',linkColorDark:'#339cff',letterSpacing:0,lineHeight:1.5};
-function readingValue(key,value) {
-  if (key === 'linkColorLight' || key === 'linkColorDark') {
-    return typeof value === 'string' && /^#[0-9a-f]{6}$/i.test(value) ? value.toLowerCase() : undefined;
-  }
-  const [min,max,scale] = key === 'lineHeight' ? [1,3,20] : [-1,5,10];
-  if (Number.isFinite(value) && value >= min && value <= max && Math.round(value*scale)/scale === value) return value;
-}
+
 const validApprovalDefault = (harness,mode) => Object.hasOwn(approvalModes,harness) &&
   (mode === '' || supportsMode(harness,approvalModes[harness],false,false,mode));
 const versionKey = version => typeof version === 'string' && version.length <= 100 && /^\d+\.\d+\.\d+(?:[-+][\w.+-]+)?$/.test(version);
 const defaults = {hotkey:'Ctrl+Alt+Space', tray:true, pet:false, codexPredictions:false, claudePredictions:false,
   qwenPredictions:false, zcodePredictions:false, notifications:true, windowsIntegration:false, firstConnectionConfigured:false,
-  fontSize:defaultFontSize,fontFamily:'',...readingDefaults,approvalDefaults:{},approvalProfiles:{},
+  ...appearance.defaults,...appearance.booleanFlags,approvalDefaults:{},approvalProfiles:{},
   ...Object.fromEntries(Object.entries(choices).map(([key,values]) => [key,values[0]]))};
 const chatId = id => typeof id === 'string' && /^[A-Za-z0-9][A-Za-z0-9_.:-]{0,199}$/.test(id);
 
@@ -137,7 +121,9 @@ class SystemNavigation {
         else delete approvalDefaults[id];
       }
     }
-    return {...this.prefs,approvalDefaults,readingDefaults:{...readingDefaults},revision:this.revision,systemLocale:this.locale(),screenReaderActive:Boolean(this.e.app.isAccessibilitySupportEnabled?.()),
+    return {...this.prefs,approvalDefaults,readingDefaults:{...appearance.defaults},palettes:structuredClone(appearance.palettes),
+      typographyKeys:[...appearance.typographyKeys],windowFont:appearance.windowFont(this.prefs,isDarkTheme(this.prefs,this.e.nativeTheme)),
+      revision:this.revision,systemLocale:this.locale(),screenReaderActive:Boolean(this.e.app.isAccessibilitySupportEnabled?.()),
       hotkeyActive:Boolean(this.bound),hotkeyError:this.hotkeyError,trayError:this.trayError,
       windowsError:this.windowsError,canIntegrate:Boolean(this.entries)};
   }
@@ -168,11 +154,7 @@ class SystemNavigation {
       for (const [key,values] of Object.entries(choices)) {
         if (values.includes(stored[key])) this.prefs[key] = stored[key];
       }
-      this.prefs.fontSize = normalizeFontSize(stored.fontSize) ?? defaults.fontSize;
-      this.prefs.fontFamily = fontName(stored.fontFamily);
-      for (const [key,fallback] of Object.entries(readingDefaults)) {
-        this.prefs[key] = readingValue(key,stored[key]) ?? fallback;
-      }
+      Object.assign(this.prefs,appearance.read(stored));
       this.prefs.approvalDefaults = Object.fromEntries(Object.entries(stored.approvalDefaults || {})
         .filter(([harness,mode]) => mode && validApprovalDefault(harness,mode)));
       this.prefs.approvalProfiles = {};
@@ -181,7 +163,7 @@ class SystemNavigation {
         const valid = Object.entries(versions).filter(([version,mode]) => versionKey(version) && validApprovalDefault(id,mode));
         if (valid.length) this.prefs.approvalProfiles[id] = Object.fromEntries(valid);
       }
-      for (const key of ['tray','pet','codexPredictions','claudePredictions','qwenPredictions','zcodePredictions','notifications','windowsIntegration','firstConnectionConfigured']) {
+      for (const key of ['tray','pet','codexPredictions','claudePredictions','qwenPredictions','zcodePredictions','notifications','windowsIntegration','firstConnectionConfigured',...Object.keys(appearance.booleanFlags)]) {
         if (typeof stored[key] === 'boolean') this.prefs[key] = stored[key];
       }
       if (typeof stored.hotkey === 'string') {
@@ -343,18 +325,20 @@ class SystemNavigation {
       .finally(() => {this.fontRequest = undefined;});
     return this.fontRequest;
   }
+  exportTheme() {
+    const values = Object.fromEntries(Object.keys(appearance.defaults).map(key=>[key,this.prefs[key]]));
+    return JSON.stringify({format:'cognix.theme.1',values},null,2);
+  }
   async apply(patch) {
     if (this.disposed || !patch || Array.isArray(patch) || typeof patch !== 'object') throw new Error('桌面设置无效。');
     const next = {...this.prefs};
     for (const [key,value] of Object.entries(patch)) {
       if (key === 'hotkey') next.hotkey = accelerator(value);
-      else if (key === 'fontFamily' && value === '') next.fontFamily = '';
-      else if (key === 'fontFamily' && fontName(value) &&
-          (this.installedFonts ?? await this.fontFamilies()).includes(value)) next.fontFamily = value;
-      else if (key === 'fontSize' && normalizeFontSize(value) !== undefined) next.fontSize = normalizeFontSize(value);
-      else if (Object.hasOwn(readingDefaults,key)) {
-        const normalized = readingValue(key,value);
+      else if (Object.hasOwn(appearance.defaults,key)) {
+        const normalized = appearance.normalize(key,value);
         if (normalized === undefined) throw new Error('桌面设置无效。');
+        if (appearance.familyFields.has(key) && normalized && normalized !== this.prefs[key] &&
+            !(this.installedFonts ?? await this.fontFamilies()).includes(normalized)) throw new Error('所选字体未安装。');
         next[key] = normalized;
       }
       else if (key === 'approvalDefaults' && value && !Array.isArray(value) && typeof value === 'object') {

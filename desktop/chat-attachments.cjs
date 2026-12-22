@@ -4,7 +4,7 @@
 // steering message keeps its images in the task record for that answer.
 function attachmentOwners(message) {
   const steps = Array.isArray(message?.timeline) ? message.timeline : [];
-  return [message,message?.queuedSteer,message?.queuedFollowup,...steps]
+  return [message,message?.queuedSteer,message?.queuedFollowup,...(Array.isArray(message?.queuedTail) ? message.queuedTail : []),...steps]
     .filter(item => Array.isArray(item?.attachments));
 }
 

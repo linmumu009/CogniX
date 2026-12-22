@@ -97,7 +97,13 @@ async function verify() {
     await capture('01-zh-font-results');
     await search.press('ArrowDown');
     await expect(matching(/^界面字体方案/)).toBeFocused();
-    await page.keyboard.press('ArrowDown');
+    // The shared appearance page adds more font controls to this result set.
+    await expect(matching(/^内容字体 /)).toBeVisible();
+    await expect(matching(/^代码字体 /)).toBeVisible();
+    const fontResults=await list.locator('button').allTextContents();
+    const categoryIndex=fontResults.findIndex(name=>name.startsWith('字体和语言'));
+    assert.ok(categoryIndex>0);
+    for (let i=0;i<categoryIndex;i++) await page.keyboard.press('ArrowDown');
     await expect(matching(/^字体和语言/)).toBeFocused();
     await page.keyboard.press('ArrowDown');
     await expect(matching(/^界面字号/)).toBeFocused();

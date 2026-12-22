@@ -159,7 +159,7 @@ window.CognixSchedules = (() => {
       if (action==='unbind') status(t('已解绑，旧地址和密钥已失效。','Disconnected. The previous endpoint and key have been revoked.'));
     });
     if (info.bound && info.endpoint) {
-      const endpoint=input('text',info.endpoint);endpoint.readOnly=true;
+      const endpoint=input('text',info.endpoint);endpoint.dataset.private='';endpoint.readOnly=true;
       section.append(field(t('本机接收地址','Local endpoint'),endpoint));
       actions.append(control(t('复制地址','Copy endpoint'),() => copyValue(endpoint.value,endpoint)));
     }
@@ -183,7 +183,7 @@ window.CognixSchedules = (() => {
     }
     section.append(actions);
     if (info.bound && issuedKey?.id===task.id && issuedKey.revision===task.revision) {
-      const secret=input('password',issuedKey.secret);secret.readOnly=true;secret.autocomplete='off';secret.spellcheck=false;
+      const secret=input('password',issuedKey.secret);secret.dataset.private='';secret.readOnly=true;secret.autocomplete='off';secret.spellcheck=false;
       const secretActions=element('div','schedule-actions');
       const reveal=control(t('显示密钥','Show key'),()=>{
         const hidden=secret.type==='password';secret.type=hidden ? 'text' : 'password';

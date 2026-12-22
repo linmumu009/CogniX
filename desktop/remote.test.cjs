@@ -49,7 +49,8 @@ const chat={id:'history:one',title:'Original',draft:'pending draft',harness:'cod
   draftFiles:[{kind:'image',name:'image.png',mime:'image/png',dataUrl:'data:image/png;base64,'+image}],
   messages:[{id:'q',parentId:null,role:'user',text:'Question'},{id:'a',parentId:'q',role:'assistant',text:'Answer',
     status:'done',sessionId:'local-session',reviewId:'local-review',artifacts:[{id:'local-file',name:'private.md'}],
-    research:{mode:'report',actions:[]},queuedFollowup:{id:'local-queued',text:'Next draft'}}]};
+    research:{mode:'report',actions:[]},queuedFollowup:{id:'local-queued',text:'Next draft'},
+    queuedSteer:{id:'local-guide',text:'Only here'},queuedTail:[{id:'tail',text:'Local only'}]}]};
 
 const edit=(client,id,change)=>client.shared.commit({edits:[{id,change:{set:change,unset:[]}}]});
 const get=(client,id)=>client.shared.read().then(state=>state.chats.find(row=>row.id===id));
@@ -138,6 +139,8 @@ test('per-chat sync round trips images, PDFs and missing originals, preserves lo
   assert.equal(replacement.sessionId,undefined);
   assert.equal(replacement.reviewId,undefined);
   assert.equal(replacement.queuedFollowup,undefined);
+  assert.equal(replacement.queuedTail,undefined);
+  assert.equal(replacement.queuedSteer,undefined);
   assert.equal(replacement.feedback,'helpful');
   const altered=host.history(chat.id);
   altered.value.chat.messages[1].text='Edited reply';

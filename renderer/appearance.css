@@ -1,0 +1,124 @@
+/* Desktop palette overrides are confined to normal contrast. Native and high-contrast
+   palettes always win over imported colors. */
+@media (forced-colors:none) {
+  :root[data-high-contrast=false][data-tinted-paper=true] {
+    --paper:var(--theme-paper);
+    --ink:var(--theme-text);
+    --surface:var(--paper);
+    --side:color-mix(in srgb,var(--ink) 4%,var(--paper));
+    --work-quiet:var(--side);
+    --work-raised:var(--paper);
+    --work-pressed:color-mix(in srgb,var(--ink) 14%,var(--paper));
+    --work-hover:color-mix(in srgb,var(--ink) 7%,var(--paper));
+    --work-message:color-mix(in srgb,var(--ink) 6%,var(--paper));
+    --work-field:color-mix(in srgb,var(--ink) 3%,var(--paper));
+    --work-disabled-text:color-mix(in srgb,var(--ink) 62%,var(--paper));
+    --work-field-line:color-mix(in srgb,var(--ink) 50%,var(--paper));
+    --composer-surface:var(--paper);
+  }
+  :root[data-high-contrast=false][data-tinted-accent=true] {
+    --teal:var(--theme-accent-text);
+    --action-bg:var(--theme-accent);
+    --action-fg:var(--theme-on-accent);
+    --focus-ring:var(--theme-accent-text);
+    --work-selected:color-mix(in srgb,var(--theme-accent) 15%,var(--paper));
+    accent-color:var(--theme-accent);
+  }
+  :root[data-high-contrast=false]:is([data-tinted-paper=true],[data-tuned-contrast=true]) {
+    --muted:color-mix(in srgb,var(--ink) var(--theme-muted-level),var(--paper));
+    --line:color-mix(in srgb,var(--ink) var(--theme-border-level),var(--paper));
+  }
+  :root[data-high-contrast=false][data-translucent-sidebar=true] #layout {
+    background:linear-gradient(160deg,color-mix(in srgb,var(--action-bg) 16%,var(--paper)),var(--paper) 65%);
+  }
+  :root[data-high-contrast=false][data-translucent-sidebar=true] #sidebar {
+    background:color-mix(in srgb,var(--side) 65%,transparent);
+    backdrop-filter:blur(20px);
+  }
+  :root[data-translucent-sidebar=true] #layout.sidebar-mobile #sidebar {
+    background:color-mix(in srgb,var(--side) 95%,transparent);
+  }
+}
+:root[data-pointer-cursor=false] :is(button:enabled,[role=button],summary,select,.settings-switch) {cursor:default}
+:root[data-full-width=true]:not([data-window-kind=quick],[data-window-kind=mini]) #canvas :is(#messages,.compose-area) {
+  width:calc(100% - 2 * max(34px,var(--work-gutter)));
+}
+:root[data-font-style=medium] :is(#sidebar, #modal, .compose-area, #titlebar) :is(button,select,input,label):not(.history-disclosure) {
+  font-weight:500;
+}
+:root[data-font-style=italic] :is(#sidebar, #modal, .compose-area, #titlebar) :is(button,select,input,label) {
+  font-style:italic;
+}
+:root[data-body-style=italic] :is(#messages .message-content,#messages .user-text,.temporary-message-text,.preference-font-sample-text) {
+  font-style:italic;
+}
+:root[data-body-style=medium] :is(#messages .message-content,#messages .user-text,.temporary-message-text,.preference-font-sample-text) {
+  font-weight:500;
+}
+:root[data-code-style=medium] {--code-weight:500}
+:root[data-code-style=italic] {--code-slant:italic}
+:root:not([data-window-kind=quick],[data-window-kind=mini]) #messages :is(.message-content,.user-text),:root .temporary-message-text,.preference-font-sample-text {
+  font-size:calc(var(--content-size) / var(--interface-zoom,1));
+  font-family:var(--content-font);
+}
+:root .message-content .cx-md :is(pre,code),:root .preference-font-sample-code {
+  font-family:var(--code-font);
+  font-style:var(--code-slant,normal);
+  font-weight:var(--code-weight,400);
+  font-size:calc(var(--code-size) / var(--interface-zoom,1));
+}
+:root #workspaceDialog {
+  --wb-code-font:var(--code-slant,normal) var(--code-weight,400) calc(var(--code-size) / var(--interface-zoom,1))/1.75 var(--code-font);
+}
+:root .preference-font-sample-code {display:block;margin-top:6px;overflow-wrap:anywhere}
+#settings-section-appearance .appearance-heading {margin:15px 0 3px;font-size:1rem;font-weight:600}
+.preference-row.theme-mode-row {grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:6px 18px}
+.theme-mode-copy small {display:block;margin-top:4px;color:var(--muted);font-size:var(--type-caption)}
+.theme-mode-control {display:grid;min-width:0}
+.theme-thumbnails {display:flex;justify-content:flex-end;gap:8px;grid-area:1 / 1;position:relative}
+/* The native selector handles keyboard and screen reader interaction. Its
+   visual representation is the thumbnail strip on desktop and a compact
+   select in narrow windows. The native focus ring surrounds the strip. */
+@media(min-width:761px) {
+  #modal .theme-mode-control #pref-theme {
+    grid-area:1 / 1;align-self:stretch;width:100%;height:100%;appearance:none;
+    padding:0;border:0;background:var(--work-raised);color:var(--ink);text-indent:-200vw;
+  }
+  .theme-mode-control #pref-theme option {text-indent:0}
+}
+.theme-thumbnail {
+  display:grid;gap:4px;justify-items:center;min-width:62px;padding:4px;
+  border-radius:8px;color:var(--muted);font-size:var(--type-caption);
+}
+.theme-thumbnail:hover {background:var(--work-hover)}
+.theme-thumbnail[aria-pressed=true] {color:var(--ink);font-weight:600}
+.theme-thumbnail i {
+  width:72px;height:49px;position:relative;border-radius:8px;display:block;
+  box-shadow:inset 0 0 0 1px var(--line);background:linear-gradient(to right,#ededee 50%,#353536 50%);
+}
+.theme-thumbnail i::before {
+  content:"";position:absolute;inset:6px 6px 6px 18px;border-radius:4px;
+  box-shadow:0 1px 4px #0002;background:linear-gradient(to right,#fff 37.5%,#18181a 37.5%);
+}
+.theme-thumbnail[data-mode=light] i {background:#ededee}
+.theme-thumbnail[data-mode=light] i::before {background:#fff}
+.theme-thumbnail[data-mode=dark] i {background:#353536}
+.theme-thumbnail[data-mode=dark] i::before {background:#18181a}
+.theme-thumbnail i::after {
+  content:"";position:absolute;right:10px;top:12px;width:24px;height:2px;border-radius:2px;background:#2583e6;
+  box-shadow:-7px 6px #93939390,-14px 12px #93939390,0 18px #2583e6,0 23px #93939390;
+}
+.theme-thumbnail[aria-pressed=true] i {outline:2px solid var(--focus-ring);outline-offset:0}
+.appearance-warning {color:var(--danger-fg)}
+.contrast-slider {display:flex;align-items:center;gap:8px;min-width:0;width:min(100%,15rem);justify-self:end}
+.contrast-slider input {min-width:0;flex:1;accent-color:var(--action-bg)}
+.contrast-slider output {min-width:3ch;text-align:right;font-variant-numeric:tabular-nums}
+.theme-transfer {margin-top:12px;min-width:0}
+.theme-transfer summary {color:var(--ink);font-weight:550;cursor:pointer}
+.theme-transfer .modal-input {display:block;width:100%;resize:vertical;margin:8px 0;font-family:monospace}
+.theme-actions {display:flex;flex-wrap:wrap;gap:8px;margin-bottom:8px}
+#settings-section-appearance .preference-typography {margin-top:14px}
+@media(max-width:760px) {
+  .preference-row.theme-mode-row {grid-template-columns:minmax(0,1fr) minmax(0,1.2fr)}
+  .theme-thumbnails {display:none}
+}

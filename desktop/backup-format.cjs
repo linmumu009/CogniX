@@ -198,12 +198,21 @@ function cleanChat(c, images, legacy) {
       if (m.reviewId) message.reviewId = id(m.reviewId);
       if (m.artifacts) message.artifacts = array(m.artifacts,'成果').map(a=>({id:id(a.id),name:str(a.name,255,'成果名'),
         path:str(a.path || a.name,4096,'成果相对位置'),...(a.links ? {links:array(a.links,'成果链接').map(link=>str(link,2048,'链接'))} : {})}));
-      for (const field of ['queuedFollowup','queuedSteer']) {
-        const queued=m[field];
-        if (queued && (queued.text || queued.attachments?.length)) message[field] = {
+      function pendingInput(queued) {
+        if (queued && (queued.text || queued.attachments?.length)) return {
           id:id(queued.id),text:str(queued.text || '',32000,'排队输入'),route:[],
           ...(queued.mode === 'native' ? {mode:'native'} : {}),
+          ...(queued.delivery ? {delivery:'uncertain'} : {}),
           ...(queued.attachments ? {attachments:array(queued.attachments,'排队附件').map(a=>attachment(a,images,true))} : {})};
+      }
+      for (const field of ['queuedFollowup','queuedSteer']) {
+        const input = pendingInput(m[field]);
+        if (input) message[field] = input;
+      }
+      if (m.queuedTail?.length) {
+        const tail = array(m.queuedTail,'待发消息');
+        if (!message.queuedFollowup || tail.length > 19) throw new Error('待发消息队列不完整或过长。');
+        message.queuedTail = tail.map(pendingInput).filter(Boolean);
       }
     }
     result.messages.push(message); result.headId = mid;

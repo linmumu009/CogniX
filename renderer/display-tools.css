@@ -1,0 +1,15 @@
+:root[data-diff-signs=true] #workspaceDialog :is(.wr-add,.wr-remove,.git-line.added,.git-line.removed) {
+  background:transparent;
+}
+:root[data-diff-signs=true] :is(.wr-row,.git-line) code::before {
+  content:"";display:inline-block;width:1.25em;user-select:none;font-weight:600;
+}
+:root[data-diff-signs=true] :is(.wr-add,.git-line.added) code::before {content:"+"}
+:root[data-diff-signs=true] :is(.wr-remove,.git-line.removed) code::before {content:"−"}
+::highlight(cx-private) {background-color:var(--muted);color:transparent;text-shadow:none}
+:root[data-streamer-mode=true] :is(input[autocomplete=new-password],input[type=password],input[data-private],
+  input[type=email],input[type=tel],input[type=url],.schedule-secret,[data-cx-masked]) {-webkit-text-security:disc}
+:root[data-streamer-mode=true] .connection-endpoint {visibility:hidden}
+:root[data-streamer-mode=true] :is(#messages,#sessions,#taskBody,#temporaryMessages,.queue-summary) ::selection {
+  background-color:var(--muted);color:transparent;
+}

@@ -10,6 +10,11 @@ function fontName(value) {
 }
 
 async function installedFontFamilies() {
+  if (process.platform === 'darwin') {
+    const script = "ObjC.import('AppKit'); JSON.stringify(ObjC.deepUnwrap($.NSFontManager.sharedFontManager.availableFontFamilies))";
+    const {stdout} = await execute('/usr/bin/osascript',['-l','JavaScript','-e',script],{timeout:15000,maxBuffer:1024*1024});
+    return [...new Set(JSON.parse(stdout).map(fontName).filter(name=>name && !name.startsWith('.')))].sort((a,b)=>a.localeCompare(b));
+  }
   if (process.platform !== 'win32') return [];
   const executable = path.join(process.env.SystemRoot || 'C:\\Windows','System32','WindowsPowerShell','v1.0','powershell.exe');
   // Windows also permits fonts to be registered for the current user only.

@@ -147,7 +147,7 @@ async function verifyDesktop(dir,gateway) {
   const {_electron}=dependencies('playwright'),{expect}=dependencies('playwright/test');
   const profile=path.join(dir,'desktop');
   await fs.mkdir(profile);
-  await fs.writeFile(path.join(profile,'desktop-navigation.json'),JSON.stringify({hotkey:'',tray:false,notifications:false}));
+  await fs.writeFile(path.join(profile,'desktop-navigation.json'),JSON.stringify({hotkey:'',tray:false,notifications:false,firstConnectionConfigured:true,language:'zh-CN'}));
   const names={a:'并行图像 A',b:'并行图像 B',cancel:'停止前排队',error:'模型返回错误',fallback:'非交互运行'};
   let app,page,stage='setup';
   const pageErrors=[];
@@ -166,7 +166,7 @@ async function verifyDesktop(dir,gateway) {
   const status=(id,value)=>until(async()=>(await latest(id))?.status===value,id+' '+value);
   const choose=id=>page.locator('#sessions').getByRole('button',{name:names[id],exact:true}).click();
   const seen=marker=>until(()=>gateway.requests.find(call=>call.marker===marker),'model '+marker);
-  const tasks=()=>page.getByRole('button',{name:'运行记录',exact:true}).last().click();
+  const tasks=()=>page.locator('#turnProgress').click();
   async function draft(marker,format) {
     await page.locator('#prompt').fill('STEPCASE_'+marker);
     if (format) {
@@ -234,15 +234,26 @@ async function verifyDesktop(dir,gateway) {
     await page.locator('#prompt').fill('STEPCASE_GUIDE');await page.locator('#steerTurn').click();await expect(page.locator('#prompt')).toHaveValue('');
     await draft('FOLLOW','webp');await expect(page.locator('#queueFollowup')).toHaveAttribute('data-native','true');
     await page.locator('#queueFollowup').click();await expect(page.locator('#prompt')).toHaveValue('');
+    const queue=page.locator('#composerQueue');
+    await expect(queue.locator('[data-delivery=native] .queue-remove')).toHaveCount(0);
+    await expect(queue.locator('.material-thumbnail').last()).toBeVisible();
+    await expect(page.locator('#queueFollowup')).toHaveAttribute('data-native','false');
+    await draft('TAIL');await page.locator('#prompt').press('Enter');
+    await expect(queue.locator('[data-delivery=desktop] .queue-summary')).toHaveText('STEPCASE_TAIL');
     unblock();await seen('FOLLOW');
-    await until(async()=> (await replies('a')).length===2 && (await latest('a')).status==='done','two completed answer records');
-    const [first,follow]=await replies('a');
+    await seen('TAIL');
+    await until(async()=> (await replies('a')).length===3 && (await latest('a')).status==='done','native and desktop queue deliveries');
+    const [first,follow,tail]=await replies('a');
     const stateA=await chat('a'),stateB=await chat('b');
+    assert.equal(tail.text.trim(),'TAIL_REPLY');
+    assert.ok(stateA.messages.find(m=>m.id===tail.parentId).queuedFrom);
+    assert.equal(gateway.requests.filter(row=>row.marker==='TAIL').length,1);
+    await expect(queue).toBeHidden();
     const q=stateA.messages.find(m=>m.id===follow.parentId);
     assert.ok(q.queuedFrom);assert.match(q.text,/STEPCASE_FOLLOW/);
     assert.match(first.text,/ALLOW_REPLY/);assert.match(first.text,/GUIDE_REPLY/);assert.doesNotMatch(first.text,/FOLLOW_REPLY|DENY_REPLY/);
     assert.equal(follow.text.trim(),'FOLLOW_REPLY');assert.equal(stateB.messages.at(-1).text.trim(),'DENY_REPLY');
-    const session=follow.sessionId;
+    const session=tail.sessionId;
     assert.ok(session);assert.notEqual(stateB.messages.at(-1).sessionId,session);
     for(const [marker,format] of [['ALLOW','png'],['GUIDE','gif'],['FOLLOW','webp']]) {
       const req=await seen(marker);assert.deepEqual(req.users.at(-1).images,[dataUrl(format)]);
@@ -266,7 +277,7 @@ async function verifyDesktop(dir,gateway) {
     await tasks();
     const ownerEditor=page.locator('.task-step[data-method=editor][data-state=waiting]');
     await expect(ownerEditor.locator('textarea')).toHaveValue('仅发起窗口可见的稿件');
-    await peer.getByRole('button',{name:'运行记录',exact:true}).last().click();
+    await peer.locator('#turnProgress').click();
     const peerEditor=peer.locator('.task-step[data-method=editor][data-state=waiting]');
     await expect(peerEditor).toBeVisible();
     await expect(peerEditor.locator('textarea,[data-decision=answer]')).toHaveCount(0);
@@ -284,7 +295,11 @@ async function verifyDesktop(dir,gateway) {
     check('abort and restore undelivered image draft');
     const release=gateway.hold('CANCEL');await choose('cancel');await draft('CANCEL','png');await page.locator('#send').click();await seen('CANCEL');
     await draft('DROP','jpeg');await page.locator('#queueFollowup').click();await expect(page.locator('#prompt')).toHaveValue('');
+    await draft('DEFERRED');await page.locator('#prompt').press('Enter');
+    await expect(queue.locator('.queue-row')).toHaveCount(2);
     await page.locator('#send').click();await status('cancel','cancelled');release();
+    await expect(queue.locator('#composerQueueState button')).toHaveCount(0);
+    assert.ok(!gateway.requests.some(row=>row.marker==='DEFERRED'));
     assert.ok(!gateway.requests.some(row=>row.marker==='DROP'));assert.equal((await replies('cancel')).length,1);
     check('error and one-shot controls');
     await choose('error');await draft('ERROR');await page.locator('#send').click();await status('error','error');
@@ -297,9 +312,17 @@ async function verifyDesktop(dir,gateway) {
     await dropped.getByRole('button',{name:'取回草稿'}).click();
     await until(async()=> (await chat('cancel')).draft.includes('STEPCASE_DROP'),'restored unsent text');
     await imageStored((await chat('cancel')).draftFiles[0],'jpeg');
+    const restoredQueue=page.locator('#composerQueue');
+    await expect(restoredQueue.locator('.queue-summary')).toHaveText('STEPCASE_DEFERRED');
+    await expect(restoredQueue.locator('#composerQueueState button')).toHaveCount(1);
+    await restoredQueue.locator('.queue-remove').click();
+    await expect(restoredQueue).toBeHidden();
     if(await page.locator('#taskDialog').evaluate(d=>d.open)) await page.locator('#closeTasks').click();
     await choose('a');assert.equal((await latest('a')).sessionId,session);
-    await page.getByRole('button',{name:'运行记录',exact:true}).first().click();
+    const firstRun=page.locator('.run-activity:not([hidden])').first();
+    if (await firstRun.locator('.run-fold').getAttribute('open')===null)
+      await firstRun.locator('.run-fold-toggle').press('Enter');
+    await firstRun.getByRole('button',{name:'运行记录',exact:true}).click();
     await expect(page.locator('#taskDialog')).toContainText('QA 确认');
     const history=JSON.stringify(await chats());
     for(const raw of ['桌面测试文字','桌面编辑稿','初稿','仅发起窗口可见的稿件'])

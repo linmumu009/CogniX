@@ -56,3 +56,11 @@ jobs:
       - name: Check reading settings, link colors and sidebar project names
         if: ${{ !cancelled() }}
         run: node scripts/verify-reading-settings.cjs
+      - name: Check display preferences, typing and presentation masks
+        if: ${{ !cancelled() }}
+        run: |
+          node --test desktop/display-tools.test.cjs desktop/shared-conversations.test.cjs desktop/portable-backup.test.cjs
+          node scripts/verify-display-tools.cjs
+      - name: Check multi-message queue and interrupted delivery
+        if: ${{ !cancelled() }}
+        run: node scripts/verify-composer-queue.cjs

@@ -26,6 +26,107 @@ const change = (base,edit) => {
   return diff(base,copy);
 };
 
+async function runningQueue(t,harness='codex',native=false) {
+  const {file,shared}=await setup(t,[{...chat('a'),harness,providerId:'same'}]);
+  const scope={chatId:'a',replyId:'first'};
+  await shared.reserve({chatId:'a',runId:'run'},1);
+  const lease=shared.leases.get('a');
+  Object.assign(lease,{desktopQueue:true,canSteer:native||harness==='codex',nativeQueue:native});
+  await shared.commit(change(await shared.read(),s=>{
+    const c=s.chats[0];c.headId='first';
+    c.messages.push({id:'first',role:'assistant',status:'pending',pendingRunId:'run'});
+  }),{source:1});
+  const add=async (text,withImage=false)=>{
+    const state=await shared.commit(change(await shared.read(),s=>{
+      const c=s.chats[0];c.draft=text;
+      if (withImage) c.draftFiles=[image];
+    }),{source:1});
+    return shared.queue({...scope,action:'add',text,draft:{text,files:state.chats[0].draftFiles || []}});
+  };
+  const current=async()=> (await shared.read()).chats[0].messages.at(-1);
+  const target=input=>({...scope,queueId:input.id,expectedText:input.text});
+  return {shared,file,scope,lease,add,current,target};
+}
+
+test('all eight desktop adapters transfer ordered queued siblings on a durable transport, not on reservation',async t=>{
+  for(const harness of ['codex','claude','qwen','deepseek','gemini','antigravity','zcode','stepcode']) {
+    const {shared,add,current,target}=await runningQueue(t,harness);
+    const one=await add('first'),two=await add('second'),three=await add('third');
+    await shared.queue({...target(two),action:'move',direction:-1});
+    await shared.queue({...target(two),action:'edit',text:'edited'});
+    await assert.rejects(shared.queue({...target(two),action:'remove'}),/已变化/);
+    await shared.queue({...target(three),action:'remove'});
+    assert.equal((await current()).queuedFollowup.text,'edited');
+    const completed=await shared.commit(change(await shared.read(),s=>{
+      const m=s.chats[0].messages[0];m.status='done';delete m.pendingRunId;delete m.queuedTail;
+    }),{source:1});
+    shared.release('run',1,two.id);
+    const reservation={chatId:'a',runId:'next',headId:'first',queueId:two.id};
+    await assert.rejects(shared.reserve({...reservation,queueText:'second'},1),/连接已变化/);
+    await shared.reserve({...reservation,queueText:'edited'},1);
+    await assert.rejects(shared.queue({...target(one),action:'move',direction:-1}));
+    const started=await shared.commit(change(completed,s=>{
+      const c=s.chats[0];c.headId='answer';
+      c.messages.push({id:'q',parentId:'first',role:'user',text:'edited',queuedFrom:two.id},
+        {id:'answer',parentId:'q',role:'assistant',pendingRunId:'next',status:'pending'});
+    }),{source:1});
+    assert.equal(started.chats[0].messages[0].queuedTail[0].id,one.id);
+    shared.leases.get('a').desktopQueue=true;
+    const next=await shared.commit(change(started,s=>{s.chats[0].messages[2].desktopQueue=true}),{source:1});
+    assert.equal(next.chats[0].messages[0].queuedTail,undefined);
+    assert.equal(next.chats[0].messages[0].queuedFollowup,undefined);
+    assert.equal((await current()).queuedFollowup.id,one.id);
+    assert.equal((await current()).queuedTail,undefined);
+  }
+});
+
+test('guidance consumes only the selected text on ACK, rejects stale edits and preserves unconfirmed delivery',async t=>{
+  const {shared,file,add,current,target}=await runningQueue(t);
+  const first=await add('first'),second=await add('second'),third=await add('third',true);
+  await assert.rejects(shared.steerQueued(target(third),assert.fail),/附件/);
+  await assert.rejects(shared.steerQueued(target(second),async()=>{throw new Error('rejected')}),/rejected/);
+  assert.equal((await current()).queuedTail[0].delivery,undefined);
+  await shared.steerQueued(target(second),async(id,action)=>{
+    assert.equal(id,'run');assert.equal(action.text,'second');
+    await assert.rejects(shared.queue({...target(second),action:'remove'}),/正在发送/);
+    const recovered=(await new SharedConversations(file).read()).chats[0].messages[0];
+    assert.equal(recovered.queuedTail[0].delivery,'uncertain');
+  });
+  assert.equal((await current()).queuedTail[0].id,third.id);
+  await assert.rejects(shared.steerQueued(target(first),async()=>{
+    throw Object.assign(new Error('timeout'),{deliveryUncertain:true});
+  }),/timeout/);
+  assert.equal((await current()).queuedFollowup.delivery,'uncertain');
+  await shared.interrupt(1);
+  const cold=new SharedConversations(file);
+  await assert.rejects(cold.reserve({chatId:'a',headId:'first',runId:'new',queueId:first.id},2));
+  await cold.queue({...target(first),action:'restore'});
+  const c=(await cold.read()).chats[0];
+  assert.equal(c.draft,'first');
+  assert.equal((await file.loadImage(c.messages[0].queuedFollowup.attachments[0])).dataUrl,image.dataUrl);
+  await cold.commit(change(await cold.read(),s=>{s.chats[0].providerId='different'}),{source:2});
+  await assert.rejects(cold.reserve({chatId:'a',headId:'first',runId:'new',queueId:third.id},2));
+});
+
+test('Step native delivery transfers a local tail, and a refused conversion restores the item in place',async t=>{
+  const {shared,lease,add,current,target}=await runningQueue(t,'stepcode',true);
+  const step=new StepInputs(shared,{chatId:'a'},lease,'first');
+  let first;
+  await step.submit({type:'follow_up',replyId:'first',text:'native'},async op=>{first=op});
+  const two=await add('second'),three=await add('third');
+  await assert.rejects(shared.queue({...target(two),action:'move',direction:-1}));
+  await assert.rejects(shared.steerQueued(target(three),(_,action)=>step.submit(action,async()=>{throw new Error('refused')})),/refused/);
+  assert.deepEqual((await current()).queuedTail.map(q=>q.text),['second','third']);
+  const event=step.event({type:'nativeDelivery',inputId:first.inputId,mode:'follow_up'});
+  await shared.commit(change(await shared.read(),s=>{
+    const c=s.chats[0];c.headId=event.replyId;c.messages[0].status='done';delete c.messages[0].pendingRunId;
+    c.messages.push({id:event.questionId,parentId:'first',role:'user',queuedFrom:event.inputId},
+      {id:event.replyId,parentId:event.questionId,role:'assistant',status:'pending',pendingRunId:'run'});
+  }),{source:1});
+  assert.equal((await current()).queuedFollowup.id,two.id);
+  assert.equal((await current()).queuedTail[0].id,three.id);
+});
+
 test('Step receipts bind delivery to one answer and preserve undelivered images across restart', async t => {
   const {shared,file} = await setup(t,[{...chat('step'),harness:'stepcode'}]);
   await shared.reserve({runId:'run',chatId:'step',headId:null},1);

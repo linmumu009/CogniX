@@ -155,6 +155,7 @@ const desktopApi = {
   desktop: {
     info: () => ipcRenderer.invoke('desktop:info'),
     fonts: () => ipcRenderer.invoke('desktop:fonts'),
+    saveTheme: () => ipcRenderer.invoke('desktop:save-theme'),
     showCodexPermissions: () => ipcRenderer.invoke('desktop:show-codex-permissions'),
     ready: () => ipcRenderer.invoke('desktop:ready'),
     update: patch => ipcRenderer.invoke('desktop:update',patch),

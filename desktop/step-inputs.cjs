@@ -28,7 +28,8 @@ class StepInputs {
     if (typeof text !== 'string' || text.length > (mode === 'steer' ? 8000 : 32000) ||
         (!text.trim() && !images.length)) throw new Error('请输入文字或添加可用图片。');
     const scope = {chatId:this.chatId,replyId,mode};
-    const queued = await this.shared.queue({...scope,action:'add',text},{images});
+    const transfer = {images,fromQueue:action.fromQueue};
+    const queued = await this.shared.queue({...scope,action:'add',text},transfer);
     const input = {queued,mode,originalReplyId:replyId,delivered:false};
     this.inputs.set(queued.id,input);
     try {
@@ -40,7 +41,7 @@ class StepInputs {
       // race, the new history entry already owns the input.
       this.inputs.delete(queued.id);
       if (input.delivered) return;
-      await this.shared.queue({...scope,action:'remove',queueId:queued.id},{rollback:true});
+      await this.shared.queue({...scope,action:'remove',queueId:queued.id},{rollback:true,original:transfer.original});
       throw error;
     }
   }

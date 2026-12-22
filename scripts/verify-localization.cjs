@@ -75,6 +75,8 @@ async function verify() {
     await language.selectOption('en');
     await expect(heading).toHaveText('Fonts and language');
     await expect(language).toBeFocused();
+    await expect(main.getByLabel('Content text size',{exact:true})).toHaveValue('16');
+    await expect(main.getByLabel('Code text size',{exact:true})).toHaveValue('14');
     await capture('en-serif');
     for (const page of [main,peer]) {
       await expect(page.locator('html')).toHaveAttribute('lang','en');
@@ -95,6 +97,8 @@ async function verify() {
     await expect(main.locator('#modalTitle')).toHaveText('Choose model');
     await expect(chatModelOption(models,'user-label','test-model')).toHaveAccessibleName('获取可用模型 · 保存供应商');
     await manageChatModels(main);
+    // The composer opens the Add provider form. Choose the saved provider to check its untranslated name.
+    await main.locator('.connection-nav-item[data-id="user-label"]').click();
     await expect(main.getByLabel('Display name',{exact:true})).toHaveValue('保存供应商');
     await expect(main.getByRole('button',{name:'Fetch available models',exact:true})).toBeVisible();
     await main.locator('#closeModal').click();

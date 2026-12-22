@@ -19,7 +19,7 @@ function portableChat(chat, id) {
     ...(titleCustomized === true && {titleCustomized}),
     draftFiles:(chat.draftFiles || []).map(portableAttachment),
     messages:chat.messages.map(m => {
-      const {artifacts,reviewId,queuedFollowup,research,feedback,...portable} = m;
+      const {artifacts,reviewId,queuedFollowup,queuedTail,queuedSteer,research,feedback,...portable} = m;
       if (m.attachments) portable.attachments = m.attachments.map(portableAttachment);
       return portable;
     }),

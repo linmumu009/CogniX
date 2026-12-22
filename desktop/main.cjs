@@ -214,7 +214,7 @@ function updateCaption(entry,settings) {
 function applyWindowPreferences(entry,settings) {
   if (entry.win.isDestroyed() || entry.win.webContents.isCrashed()) return;
   updateCaption(entry,settings);
-  entry.win.webContents.setZoomFactor(fontZoom(settings.fontSize));
+  entry.win.webContents.setZoomFactor(fontZoom(settings.windowFont.fontSize));
   entry.win.webContents.send('desktop:settings',settings);
 }
 function applyDesktopPreferences(settings) {
@@ -227,7 +227,7 @@ function applyNativeBrand(settings) {
   system?.syncTrayIcon();
   browser?.setAppearance({theme:settings.theme,contrast:settings.contrast,motion:settings.motion,
     brandPreset:settings.brandPreset,brandDark:isDarkTheme(settings,electron.nativeTheme),
-    fontPreset:settings.fontPreset,fontFamily:settings.fontFamily,zoom:fontZoom(settings.fontSize)});
+    fontPreset:settings.windowFont.fontPreset,fontFamily:settings.windowFont.fontFamily,zoom:fontZoom(settings.windowFont.fontSize)});
 }
 function updateBlocked() {
   return windows.exiting || privacy.busy || privacy.needsRecovery || maintenanceState().activeId;
@@ -604,6 +604,14 @@ function installHandlers() {
   handle('run:queue', request => {
     if (windows.exiting) throw new Error('CogniX 正在退出。');
     if (request?.action === 'add' && !privacy.prefs.historyEnabled) throw new Error('已关闭聊天历史，请使用临时聊天。');
+    if (request?.action === 'steer') {
+      if (!privacy.prefs.historyEnabled) throw new Error('聊天历史已关闭。');
+      return shared.steerQueued(request,(runId,action) => {
+        const run = runs.get(runId);
+        if (!run || run.chatId !== request.chatId || shared.wasCancelled(runId)) throw new Error('任务已停止或结束。');
+        return run.control(action);
+      }).then(()=>null);
+    }
     return shared.queue(request);
   });
   withWindow('run:finish-queue', (entry, queueId) => {
@@ -620,6 +628,16 @@ function installHandlers() {
   });
   withWindow('desktop:info', entry => ({...windows.info(entry),settings:system.settings()}));
   handle('desktop:fonts', () => system.fontFamilies());
+  withWindow('desktop:save-theme',async entry => {
+    const commit = fileWriteGuard(entry);
+    const theme = system.exportTheme();
+    const file = await dialog.showSaveDialog(entry.win,{title:shellText('导出 CogniX 主题','Export CogniX theme'),
+      defaultPath:'CogniX.theme.json',filters:[{name:'CogniX Theme',extensions:['json']}]});
+    if (file.canceled || !file.filePath) return false;
+    if (path.extname(file.filePath).toLowerCase()!=='.json') throw new Error(shellText('请另存为 JSON 文件。','Save the theme as a JSON file.'));
+    await commit(() => fs.writeFile(file.filePath,theme,'utf8'));
+    return true;
+  });
   handle('desktop:show-codex-permissions', async () => {
     shell.showItemInFolder(await codexConfigFile(bridge().codexPermissionFile));
   });
@@ -970,6 +988,7 @@ function installHandlers() {
         else if (['done','error','cancelled'].includes(event.type)) terminal ??= event;
         else {
           if (event.type === 'capabilities' && event.desktopQueue === true && lease) lease.desktopQueue = true;
+          if (event.type === 'capabilities' && typeof event.steer === 'boolean' && lease) lease.canSteer = event.steer;
           if (event.type === 'delta') outputs.append(event.text);
           emit(event);
           if (event.type === 'request') void notify(event.kind === 'question' ? 'question' : 'approval').catch(() => {});
@@ -1312,7 +1331,11 @@ if (!app.requestSingleInstanceLock({launchArgs})) {
       const prefs = system?.settings();
       if (!prefs) return;
       applyNativeBrand(prefs);
-      for (const entry of windows.all()) updateCaption(entry,prefs);
+      for (const entry of windows.all()) {
+        updateCaption(entry,prefs);
+        if (entry.ready && !entry.win.isDestroyed() && !entry.win.webContents.isCrashed())
+          entry.win.webContents.setZoomFactor(fontZoom(prefs.windowFont.fontSize));
+      }
     });
     media = new MediaHost({resolve:(id,model) => providers.resolve(id,model),services:{
       image:(owner,request,connection,signal) => runImage({owner,request,connection,signal,shared,state}),

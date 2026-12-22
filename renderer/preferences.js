@@ -42,6 +42,7 @@
     ['appearance','#pref-brandPreset','品牌标识','Brand identity','Logo 图标 标志 应用图标 冷银钛蓝 曜石 单色 titanium mono icon'],
     ['appearance','#pref-contrast','对比度','Contrast','无障碍 accessibility'],
     ['appearance','#pref-motion','动效','Motion','动画 animation'],
+    ...CognixAppearance.search,
     ['input','#pref-language','界面语言','Interface language','中文 英文 跟随系统 翻译 locale'],
     ...Object.entries(predictionNames).map(([id,name]) => [
       'shell','#pref-'+id+'Predictions',name+' 下一步建议',name+' next message suggestions','输入框预测 补全 Tab prediction composer',
@@ -79,20 +80,17 @@
     root.dataset.theme = theme;
     root.dataset.colorTheme = theme === 'system' ? (dark.matches ? 'dark' : 'light') : theme;
     root.dataset.brandPreset = current.brandPreset || '01';
-    root.dataset.fontSize = current.fontSize ?? 10.5;
-    root.dataset.fontPreset = current.fontPreset || 'modern';
+    CognixAppearance.apply(current);
     root.style.setProperty('--link-light',current.linkColorLight || '');
     root.style.setProperty('--link-dark',current.linkColorDark || '');
-    root.style.setProperty('--chat-line-height',current.lineHeight ?? '');
-    root.style.setProperty('--chat-letter-spacing',current.letterSpacing ? current.letterSpacing+'px' : 'normal');
-    if (current.fontFamily) root.style.setProperty('--installed-font',JSON.stringify(current.fontFamily));
-    else root.style.removeProperty('--installed-font');
     root.dataset.highContrast = String(current.contrast === 'high' ||
       ((current.contrast || 'system') === 'system' && (moreContrast.matches || forcedColors.matches)));
     root.dataset.reducedMotion = String(current.motion === 'reduced' ||
       ((current.motion || 'system') === 'system' && reduced.matches));
   }
-  for (const query of [dark,moreContrast,forcedColors,reduced]) query.addEventListener('change',resolveAppearance);
+  for (const query of [dark,moreContrast,forcedColors,reduced]) query.addEventListener('change',()=>{
+    resolveAppearance();updateForm?.();
+  });
 
   function apply(settings) {
     if (!settings || (current.revision != null && settings.revision <= current.revision)) return;
@@ -202,7 +200,12 @@
         panel.classList.toggle('model-settings-workspace',id === 'providers');
         if (page.mount && !page.slot.hasChildNodes()) page.resume = page.mount(page.slot,providerId);
         else if (entering || providerId !== undefined) page.resume?.(providerId);
-        if (id === 'input') loadLocalFonts();
+        if (id === 'input' || id === 'appearance') {
+          // Both routes use the same controls, so saved values and keyboard focus stay in sync.
+          if (id === 'input' && typography.parentElement !== input) input.append(typography);
+          if (id === 'appearance' && typography.parentElement !== appearance) brandRow.before(typography);
+          loadLocalFonts();
+        }
         if (entering || fromSearch) content.scrollTop = positions.get(id) || 0;
         if ($('modal').open) revealShortcut(page.shortcut);
         if (focus) page.title.focus({preventScroll:true});
@@ -263,6 +266,8 @@
         const page = pages.get(item.id);
         if (!item.target) return;
         const reveal = target => {
+          const disclosure = target.closest('details');
+          if (disclosure) disclosure.open = true;
           const field = target.closest('.preference-row,.desktop-option,.connection-field,.preference-hotkey') || target;
           const focus = target.matches(':disabled') ? field : target;
           if (focus === field && focus !== target) focus.tabIndex = -1;
@@ -374,6 +379,7 @@
           if (panel.isConnected) updateForm?.();
         }
       }
+      const settingKey = key => CognixAppearance.settingKey(current,key);
       function choice(section,key,zh,en,options,fallback) {
         const row = element('div','preference-row');
         const label = translate(element('label'),zh,en);
@@ -383,12 +389,13 @@
           const option = translate(element('option'),name,english);
           option.value = value; select.append(option);
         }
-        updates.push(() => {select.value = current[key] ?? fallback;});
-        select.onchange = () => saveSetting({[key]:select.value});
+        updates.push(() => {select.value = current[settingKey(key)] ?? fallback;});
+        select.onchange = () => saveSetting({[settingKey(key)]:select.value});
         row.append(label,select); section.append(row);
       }
       function readingSetting(section,key,zh,en,number) {
         const row = element('div','preference-row reading-setting');
+        if (!number && !key.startsWith('linkColor')) row.classList.add('theme-color');
         const label = translate(element('label'),zh,en);
         const controls = element('div','reading-controls');
         const box = element('div','reading-value');
@@ -396,10 +403,11 @@
         field.id = 'pref-'+key;
         field.required = true;
         label.htmlFor = field.id;
-        const reset = button('','reading-reset',() => saveSetting({[key]:current.readingDefaults[key]}));
+        const reset = button('','reading-reset',() => saveSetting({[settingKey(key)]:current.readingDefaults[settingKey(key)]}));
         reset.append(CognixIcon('refresh'));
-        const previewProperty = key === 'lineHeight' ? '--chat-line-height' : '--chat-letter-spacing';
-        let picker, editing = false;
+        const previewProperty = {letterSpacing:'--chat-letter-spacing',lineHeight:'--chat-line-height',
+          bodySize:'--content-size',codeSize:'--code-size'}[key];
+        let picker, editing = false, editedKey;
         if (number) {
           const {unit,...bounds} = number;
           Object.assign(field,{type:'number',...bounds});
@@ -408,7 +416,7 @@
           picker = element('input','reading-swatch');
           picker.type = 'color';
           picker.id = field.id+'-picker';
-          picker.onchange = () => saveSetting({[key]:picker.value});
+          picker.onchange = () => saveSetting({[settingKey(key)]:picker.value});
           field.type = 'text';
           field.pattern = '#?[a-fA-F0-9]{6}';
           field.spellcheck = false;
@@ -417,21 +425,23 @@
         }
         function refresh() {
           const name = t(zh,en);
-          const value = current[key];
+          const nameKey = settingKey(key);
+          if (editing && editedKey !== nameKey) endEdit();
+          const value = current[nameKey];
           if (picker) {
             picker.setAttribute('aria-label',t('选取颜色','Choose color')+' · '+name);
-            picker.value = value;
+            if (!editing) picker.value = value;
           }
           if (!editing) field.value = picker ? value.toUpperCase() : value;
           reset.title = t('恢复默认','Reset')+' · '+name;
           reset.setAttribute('aria-label',reset.title);
-          reset.disabled = value === current.readingDefaults[key];
+          reset.disabled = value === current.readingDefaults[nameKey];
         }
         field.oninput = () => {
-          editing = true;
+          editing = true;editedKey=settingKey(key);
           if (!field.validity.valid) return;
           if (picker) picker.value = '#'+field.value.replace(/^#/,'');
-          else preview.style.setProperty(previewProperty,field.value+(key === 'letterSpacing' ? 'px' : ''));
+          else preview.style.setProperty(previewProperty,field.value+(key === 'lineHeight' ? '' : 'px'));
         };
         function endEdit() {
           editing = false;
@@ -456,7 +466,7 @@
             return;
           }
           const value = picker ? '#'+field.value.replace(/^#/,'').toLowerCase() : field.valueAsNumber;
-          if (value !== current[key]) saveSetting({[key]:value});
+          if (value !== current[settingKey(key)]) saveSetting({[settingKey(key)]:value});
           else refresh();
         };
         updates.push(refresh);
@@ -466,7 +476,7 @@
       }
       const system = ['system','跟随系统','Use system setting'];
       const appearance = group('appearance');
-      choice(appearance,'theme','主题','Theme',[system,['light','浅色','Light'],['dark','深色','Dark']],'system');
+      choice(appearance,'theme','颜色模式','Color mode',[system,['light','浅色','Light'],['dark','深色','Dark']],'system');
       choice(appearance,'contrast','对比度','Contrast',[system,['standard','标准','Standard'],['high','高对比度','High contrast']],'system');
       choice(appearance,'motion','动效','Motion',[system,['full','开启动效','Full motion'],['reduced','减少动效','Reduced motion']],'system');
       choice(appearance,'brandPreset','品牌标识','Brand identity',[
@@ -476,6 +486,7 @@
         ['03','03 · 原稿青紫','03 · Original Blue–Violet'],
       ],'01');
       const brandPreview = element('div','preference-brand-preview');
+      const brandRow = appearance.lastElementChild;
       brandPreview.setAttribute('aria-hidden','true');
       brandPreview.append(element('span','brand-art-icon'),element('span','brand-art-lockup'));
       appearance.append(brandPreview);
@@ -491,80 +502,9 @@
       fontHeading.id = 'preference-font-heading';
       typography.setAttribute('aria-labelledby',fontHeading.id);
       typography.append(fontHeading);
-      choice(typography,'fontPreset','界面字体方案','Interface font preset',[
-        ['modern','现代无衬线（默认）','Modern sans (default)'],
-        ['classic','经典无衬线','Classic sans'],
-        ['serif','衬线阅读','Reading serif'],
-        ['custom','自定义','Custom'],
-      ],'modern');
-      const fontRow = element('div','preference-row');
-      const fontLabel = translate(element('label'),'本机字体','Installed font');
-      const family = element('select','preference-select');
-      family.id = 'pref-fontFamily'; fontLabel.htmlFor = family.id;
-      const emptyFamily = translate(element('option'),'选择本机字体','Choose an installed font');
-      emptyFamily.value = '';
-      emptyFamily.disabled = true;
-      family.append(emptyFamily);
-      family.onchange = () => saveSetting({fontFamily:family.value});
-      fontRow.append(fontLabel,family);
-      const fontFeedback = element('div','preference-font-feedback');
-      const fontStatus = element('span','');
-      fontStatus.id = 'pref-fontFamily-status';
-      fontStatus.setAttribute('role','status');
-      family.setAttribute('aria-describedby',fontStatus.id);
-      const retryFonts = translate(button('','context-link',() => loadLocalFonts(true)),'重试','Retry');
-      fontFeedback.append(fontStatus,retryFonts);
-      typography.append(fontRow,fontFeedback);
-      let fonts, fontLoadError = false, loadingFonts = false, unavailableOption;
-      function displayLocalFonts() {
-        fontRow.hidden = current.fontPreset !== 'custom';
-        family.disabled = !fonts?.length;
-        const saved = current.fontFamily || '';
-        const unavailable = fonts && saved && !fonts.includes(saved);
-        if (unavailable) {
-          if (!unavailableOption) {
-            unavailableOption = element('option','');
-            unavailableOption.disabled = true;
-            family.append(unavailableOption);
-          }
-          unavailableOption.value = saved;
-          unavailableOption.textContent = saved+' · '+t('已卸载','Uninstalled');
-        } else if (unavailableOption) {
-          unavailableOption.remove();
-          unavailableOption = undefined;
-        }
-        family.value = fonts ? saved : '';
-        retryFonts.hidden = !fontLoadError;
-        fontStatus.textContent = loadingFonts ? t('正在读取本机字体…','Loading installed fonts…') :
-          fontLoadError ? t('无法读取本机字体。','Could not read installed fonts.') :
-          unavailable ? t('已选字体不在本机，当前使用系统字体。','The selected font is missing. System fonts are used.') :
-          fonts?.length === 0 ? t('未找到可用的本机字体。','No installed fonts were found.') : '';
-        fontFeedback.hidden = fontRow.hidden || !fontStatus.textContent;
-      }
-      async function loadLocalFonts(retry = false) {
-        if (activePage !== 'input' || current.fontPreset !== 'custom' || fonts || loadingFonts || fontLoadError && !retry) return;
-        loadingFonts = true;
-        fontLoadError = false;
-        displayLocalFonts();
-        try {
-          fonts = await desktop().fonts();
-          family.append(...fonts.map(name => element('option','',name)));
-        } catch {
-          fontLoadError = true;
-        } finally {
-          loadingFonts = false;
-          if (panel.isConnected) displayLocalFonts();
-        }
-      }
-      updates.push(() => {
-        displayLocalFonts();
-        loadLocalFonts();
-      });
-      const sizes = Array.from({length:21},(_,i) => {
-        const size = 8+i/2;
-        return [size,size+' 磅',size+' pt'];
-      });
-      choice(typography,'fontSize','界面字号','Interface text size',sizes,10.5);
+      brandRow.before(typography);
+      const loadLocalFonts = CognixAppearance.mount({appearance,typography,choice,readingSetting,
+        translate,updates,saveSetting,get:()=>current,status,visible:()=>['appearance','input'].includes(activePage)});
       readingSetting(typography,'letterSpacing','正文字间距','Chat letter spacing',{min:-1,max:5,step:0.1,unit:'px'});
       readingSetting(typography,'lineHeight','正文行间距','Chat line spacing',{min:1,max:3,step:0.05,unit:'×'});
       const preview = element('div','preference-font-preview');
@@ -581,8 +521,8 @@
         line.append(chinese,english);
         preview.append(line);
       }
+      preview.append(element('code','preference-font-sample-code','const theme = "CogniX";'));
       typography.append(preview);
-      input.append(typography);
       const shell = group('shell');
       const keys = element('dl','preference-keys');
       for (const [label,english,key] of [

@@ -172,7 +172,7 @@ test('appearance and input preferences migrate, serialize edits from peers and r
 test('chat typography and per-theme link colors validate, persist and fall back independently',async t => {
   const {nav,dir,electron} = await fixture(t);
   const defaults = {linkColorLight:'#0169cc',linkColorDark:'#339cff',letterSpacing:0,lineHeight:1.5};
-  assert.deepEqual(nav.settings().readingDefaults,defaults);
+  for (const [key,value] of Object.entries(defaults)) assert.equal(nav.settings().readingDefaults[key],value);
   for (const [key,value] of Object.entries(defaults)) assert.equal(nav.settings()[key],value);
   await Promise.all([nav.configure({linkColorLight:'#AB1234',lineHeight:1.15}),
     nav.configure({linkColorDark:'#FEDCBA',letterSpacing:-0.3})]);
@@ -203,6 +203,35 @@ test('chat typography and per-theme link colors validate, persist and fall back 
   assert.equal(settings.linkColorDark,'#ababab');
   assert.equal(settings.letterSpacing,defaults.letterSpacing);
   assert.equal(settings.lineHeight,defaults.lineHeight);
+});
+
+test('per-mode typography and custom palettes are validated and restored independently',async t=>{
+  const {nav,dir,electron}=await fixture(t);
+  nav.readFonts=async()=>['Arial','Menlo'];
+  const theme=await nav.configure({theme:'dark',separateTypography:true,fontSizeDark:'12',bodySizeDark:17,
+    codeSizeDark:11,codeFamilyDark:'Menlo',fontPresetDark:'custom',fontFamilyDark:'Arial',foregroundDark:'#ABC123',
+    contrastLevel:80,streamerMode:true,translucentSidebar:true,spellCheck:true});
+  assert.equal(theme.foregroundDark,'#abc123');
+  const exported=JSON.parse(nav.exportTheme());
+  assert.equal(exported.format,'cognix.theme.1');
+  assert.equal(exported.values.foregroundDark,'#abc123');
+  for (const key of ['hotkey','approvalDefaults','streamerMode','spellCheck','theme','language']) assert.equal(Object.hasOwn(exported.values,key),false);
+  assert.deepEqual(theme.windowFont,{fontPreset:'custom',fontFamily:'Arial',fontSize:12});
+  assert.equal(theme.bodySize,16);
+  for(const invalid of [{accentLight:'var(--paper)'},{fontSizeDark:false},{bodyFamily:'Missing'},{contrastLevel:-1},
+    {codeSizeDark:12.5},{bodySize:100},{codePresetDark:'bad'},{fullWidth:1},{diffSigns:'true'},{streamerMode:'yes'}]){
+    await assert.rejects(nav.configure({theme:'light',...invalid}));
+    assert.equal(nav.settings().theme,'dark');
+  }
+  nav.dispose();
+  const restarted=new SystemNavigation({electron,dataDirectory:dir,onAction(){}});
+  t.after(()=>restarted.dispose());
+  const restored=await restarted.start();
+  for(const key of ['bodySizeDark','codeSizeDark','foregroundDark','contrastLevel','translucentSidebar','streamerMode','spellCheck'])
+    assert.equal(restored[key],theme[key]);
+  assert.deepEqual(restored.windowFont,theme.windowFont);
+  assert.equal((await restarted.configure({separateTypography:false})).windowFont.fontSize,10.5);
+  assert.equal((await restarted.configure({separateTypography:true})).windowFont.fontSize,12);
 });
 
 test('installed font families and numeric point sizes persist together',async t => {

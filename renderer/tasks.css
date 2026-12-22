@@ -12,6 +12,63 @@
 #turnControls {display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 #turnControls button {margin-bottom:3px}
 #turnControls button:disabled {opacity:.5;cursor:default}
+#composerQueue {
+  --queue-inset:clamp(3px,1.5cqi,12px);
+  margin:1px var(--queue-inset) -12px;
+  padding:4px 5px 15px;
+  border:1px solid var(--line);
+  border-radius:var(--panel-radius) var(--panel-radius) 0 0;
+  background:color-mix(in srgb,var(--ink) 6%,var(--composer-surface));
+  color:var(--muted);
+  font-size:.95rem;
+}
+html[data-history-enabled=false] #composerQueue {display:none}
+#composerQueueState {
+  display:flex;align-items:center;justify-content:space-between;gap:6px;
+  font-size:var(--type-caption);padding:2px 7px 4px;overflow-wrap:anywhere;
+}
+#composerQueueState button {flex:none}
+#composerQueueItems {
+  padding:0;margin:0;list-style:none;
+  max-height:min(10.2rem,22vh);overflow:auto;overscroll-behavior:contain;
+}
+.queue-row {display:flex;align-items:center;padding:1px 3px 1px 6px;gap:3px;min-width:0}
+.queue-row svg {--icon-size:15px;flex:none}
+.queue-row > svg {--icon-size:14px;margin-inline-end:3px}
+.queue-row button {
+  display:inline-flex;align-items:center;justify-content:center;
+  flex:none;min-width:30px;min-height:30px;padding:3px;
+  gap:4px;color:inherit;border-radius:6px;font:inherit;
+}
+.queue-row button:focus-visible {outline-offset:-2px}
+.queue-row button:is(:enabled:hover,[aria-expanded=true]) {background:var(--work-hover);color:var(--ink)}
+.queue-row button.queue-remove:enabled:hover {color:var(--danger-fg)}
+.queue-row button:disabled {opacity:.6}
+.queue-row .queue-summary {
+  display:block;flex:1;min-width:0;
+  text-align:start;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  color:var(--ink);padding-inline:5px;
+}
+.queue-row .queue-material {padding:2px;min-width:24px}
+.queue-material .material-art {width:22px;height:22px;border-radius:4px}
+.queue-material .material-art svg {width:15px;height:15px}
+.queue-row .queue-guide {padding-inline:6px}
+.queue-label {font-size:var(--type-caption);max-width:32%;overflow-wrap:anywhere}
+.queue-row[data-delivery=uncertain] .queue-label {color:var(--warning-fg,var(--ink))}
+.queue-editor {font:inherit;line-height:1.5;resize:vertical;max-height:40vh}
+.queue-edit-feedback {white-space:pre-wrap;overflow-wrap:anywhere;color:var(--danger-fg)}
+.task-queue-item + .task-queue-item {border-top:1px solid var(--line);margin-top:8px;padding-top:8px}
+@container(max-width:420px) {
+  .queue-row {padding-inline:0;gap:0}
+  .queue-row > svg, .queue-row .queue-guide svg {display:none}
+  .queue-row .queue-guide {padding-inline:4px}
+}
+@media(max-height:590px) {
+  #composerQueueItems {max-height:max(34px,12vh)}
+}
+@media(forced-colors:active) {
+  #composerQueue {border-color:CanvasText}
+}
 #turnProgress {display:inline-flex;align-items:center;gap:6px}
 #turnProgress::before {content:'';width:6px;height:6px;border-radius:50%;background:currentColor;flex:none}
 :root #turnProgress[data-state=waiting] {color:var(--warning-fg,#774f15)}

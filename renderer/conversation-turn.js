@@ -10,7 +10,12 @@ const CognixConversationTurn = (() => {
   const waiting = reply => pending(reply) ? entries(reply).filter(item => item.status === 'waiting') : [];
   const status = reply => waiting(reply).length ? 'waiting' : reply?.status;
   const activeReply = chat => chat?.messages.findLast(message => message.role === 'assistant' && pending(message));
-  const hasQueuedInput = reply => Boolean(reply?.queuedFollowup || reply?.queuedSteer);
+  // Keep the original head field readable by older profiles. Only the host
+  // mutates the queue and transfers the remaining items on durable delivery.
+  const followups = reply => [reply?.queuedFollowup,...(Array.isArray(reply?.queuedTail) ? reply.queuedTail : [])].filter(Boolean);
+  const hasQueuedInput = reply => Boolean(reply?.queuedFollowup || reply?.queuedSteer || reply?.queuedTail?.length);
+  const readyFollowup = reply => reply?.queuedFollowup && !reply.queuedSteer &&
+    !followups(reply).some(input=>input.delivery || input.mode==='native') ? reply.queuedFollowup : null;
   const recoverable = reply => terminal.has(reply?.status) && hasQueuedInput(reply);
 
   const countFields = ['total','input','output','cacheRead','cacheWrite','reasoning'];
@@ -249,7 +254,7 @@ const CognixConversationTurn = (() => {
 
   function interrupt(reply,note) {return finish(reply,{type:'cancelled',message:note});}
 
-  return {apply,interrupt,entries,waiting,status,activeReply,hasQueuedInput,recoverable,webAddress,tokenCounts,normalizeUsage};
+  return {apply,interrupt,entries,waiting,status,activeReply,followups,readyFollowup,hasQueuedInput,recoverable,webAddress,tokenCounts,normalizeUsage};
 })();
 
 if (typeof module !== 'undefined') module.exports = CognixConversationTurn;

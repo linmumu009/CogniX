@@ -217,15 +217,20 @@ class SharedConversations {
           reply.queuedSteer = created;
         } else setFollowups(reply,[...items,created]);
         if (draft) {chat.draft = ''; delete chat.draftFiles; delete chat.draftAssistant;}
-      } else if (['remove','restore','edit','move'].includes(action)) {
+      } else if (['remove','restore','edit','move','requeue'].includes(action)) {
         const locked = id => lease?.queueId === id || this.handoffs.has(id);
         if (!queued || queued.id !== queueId ||
             locked(queueId) || queued.delivery === 'sending' ||
             (expectedText !== undefined && expectedText !== queued.text) ||
-            (action === 'restore' && reply.status === 'pending') ||
+            (action === 'restore' && reply.status === 'pending' && queued.delivery !== 'notSent') ||
             (queued.mode === 'native' && lease && !native?.rollback))
           throw new Error('排队消息已变化或正在发送。');
-        if (action === 'edit' || action === 'move') {
+        if (action === 'requeue') {
+          if (queued.mode || queued.delivery !== 'notSent' || expectedText !== queued.text ||
+              chat.headId !== reply.id || !equal(queued.route,routeOf(chat)))
+            throw new Error('当前引导无法改为追问，请取回草稿后检查。');
+          delete queued.delivery;
+        } else if (action === 'edit' || action === 'move') {
           if (queued.mode || queued.delivery || expectedText !== queued.text)
             throw new Error('无法修改已送出的消息。');
           if (action === 'edit') {
@@ -259,20 +264,37 @@ class SharedConversations {
       return created && field === 'queuedFollowup' ? followups(saved).find(i => i.id === created.id) : saved[field] || null;
     });
   }
-  async steerQueued({chatId,replyId,queueId,expectedText},control) {
+  async steerQueued(request,control) {
+    const {chatId,replyId}=request;
+    const direct=request.action==='steerDraft';
+    const queueId=direct ? randomUUID() : request.queueId;
     // Persist the handoff before dispatch. An ambiguous ACK must not turn
     // guidance into a second automatic request after a crash.
     const {action,runId} = await this.enqueue(async () => {
       const next = structuredClone(this.current);
       const chat = next.chats.find(c => c.id === chatId);
       const reply = chat?.messages.find(m => m.id === replyId);
-      const item = followups(reply).find(q => q.id === queueId);
+      const items = followups(reply);
       const lease = this.leases.get(chatId);
-      if (!item || chat.sealed || reply.inherited || chat.headId !== replyId || reply.status !== 'pending' ||
+      if (!reply || chat.sealed || reply.inherited || chat.headId !== replyId || reply.status !== 'pending' ||
           !lease?.canSteer || lease.cancelled || lease.runId !== reply.pendingRunId ||
-          !equal(item.route,routeOf(chat)) || item.mode || item.delivery || reply.queuedSteer ||
-          followups(reply).some(q => q.delivery === 'sending') || item.text !== expectedText)
+          reply.queuedSteer || items.some(q => q.delivery === 'sending'))
         throw new Error('消息或本轮引导能力已变化。');
+      let item;
+      if (direct) {
+        // Save a visible pending row and clear only the exact draft that
+        // initiated this request. A slow tool must never lock the editor.
+        if (lease.nativeQueue || request.runId !== lease.runId || typeof request.draft !== 'string' ||
+            chat.draft !== request.draft || chat.draftFiles?.length || items.length >= maxQueued)
+          throw new Error('草稿或队列已变化，请检查后重试。');
+        item={id:queueId,text:request.draft.trim(),route:routeOf(chat)};
+        setFollowups(reply,[...items,item]);
+        chat.draft='';
+      } else {
+        item=items.find(q=>q.id===queueId);
+        if (!item || !equal(item.route,routeOf(chat)) || item.mode || item.delivery || item.text!==request.expectedText)
+          throw new Error('消息或本轮引导能力已变化。');
+      }
       if (!item.text || item.attachments?.length || item.text.length > 8000)
         throw new Error('仅可将不含附件且不超过 8,000 字符的消息转为引导。');
       const action = {type:'steer',replyId,text:item.text};
@@ -292,12 +314,18 @@ class SharedConversations {
     await this.enqueue(async () => {
       const next = structuredClone(this.current);
       const chat = next.chats.find(c => c.id === chatId);
-      const reply = chat?.messages.find(m => m.queuedFollowup && followups(m).some(q => q.id === queueId));
+      const reply = chat?.messages.find(m => m.id === replyId);
       const items = followups(reply);
       const item = items.find(q => q.id === queueId);
       if (item?.delivery !== 'sending') return;
       if (!failure) setFollowups(reply,items.filter(q => q !== item));
-      else if (failure.deliveryUncertain || reply.status !== 'pending') item.delivery = 'uncertain';
+      else if (failure.deliveryUncertain) item.delivery = 'uncertain';
+      else if (failure.deliveryNotSent) item.delivery = 'notSent';
+      // Deferred adapters explicitly signal non-delivery. A generic failure
+      // during shutdown must not silently turn a guide into a follow-up.
+      else if (['claude','qwen','zcode'].includes(chat.harness)) item.delivery = 'uncertain';
+      else if (direct) item.delivery = 'notSent';
+      else if (reply.status !== 'pending') item.delivery = 'uncertain';
       else delete item.delivery;
       await this.file.write(next);
       this.current = next;this.onChanged(null,next);

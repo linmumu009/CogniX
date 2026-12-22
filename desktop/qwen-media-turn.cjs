@@ -7,6 +7,7 @@ const {parse} = require('jsonc-parser');
 const {cliCapabilities} = require('../build/shared/model-capabilities.js');
 const {launchAcpMediaTurn} = require('./acp-media-turn.cjs');
 const {canPromptAcp} = require('./approval-modes.cjs');
+const {qwenGuidance} = require('./qwen-guidance.cjs');
 const uuid = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
 const suggestionMethod = 'qwen/notify/session/prompt-suggestion';
 const notifications = new Set(['qwen/notify/session/goal-changed','qwen/notify/session/last-user-prompt',
@@ -185,6 +186,9 @@ function launchQwenMediaTurn(paths,request,cwd,emit,attachments,killTree) {
       if (message.result?.stopReason === 'end_turn' && typeof id === 'string' && uuid.test(id)) return id;
     },
     desktopApprovals:canPromptAcp(paths,request.approvalMode),
+    createGuidance:!request.prompt.trimStart().startsWith('/') &&
+      ['ask','auto-edit','auto','qwen-yolo'].includes(request.approvalMode)
+      ? (agentInfo,emit) => qwenGuidance(paths.harnessVersion,agentInfo,emit) : undefined,
     approvalMode:mode => ({ask:'default','qwen-yolo':'yolo'}[mode] || mode),
     validateCapabilities,validateSession,promptBlocks,notifications,
     readSuggestion:!attachments.length && canSuggest(paths,request) ? readSuggestion : undefined,

@@ -604,11 +604,12 @@ function installHandlers() {
   handle('run:queue', request => {
     if (windows.exiting) throw new Error('CogniX 正在退出。');
     if (request?.action === 'add' && !privacy.prefs.historyEnabled) throw new Error('已关闭聊天历史，请使用临时聊天。');
-    if (request?.action === 'steer') {
+    if (request?.action === 'steer' || request?.action === 'steerDraft') {
       if (!privacy.prefs.historyEnabled) throw new Error('聊天历史已关闭。');
       return shared.steerQueued(request,(runId,action) => {
         const run = runs.get(runId);
-        if (!run || run.chatId !== request.chatId || shared.wasCancelled(runId)) throw new Error('任务已停止或结束。');
+        if (!run || run.chatId !== request.chatId || shared.wasCancelled(runId))
+          throw Object.assign(new Error('任务已停止或结束。'),{deliveryNotSent:true});
         return run.control(action);
       }).then(()=>null);
     }

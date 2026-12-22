@@ -202,7 +202,7 @@ function cleanChat(c, images, legacy) {
         if (queued && (queued.text || queued.attachments?.length)) return {
           id:id(queued.id),text:str(queued.text || '',32000,'排队输入'),route:[],
           ...(queued.mode === 'native' ? {mode:'native'} : {}),
-          ...(queued.delivery ? {delivery:'uncertain'} : {}),
+          ...(queued.delivery ? {delivery:queued.delivery === 'notSent' ? 'notSent' : 'uncertain'} : {}),
           ...(queued.attachments ? {attachments:array(queued.attachments,'排队附件').map(a=>attachment(a,images,true))} : {})};
       }
       for (const field of ['queuedFollowup','queuedSteer']) {

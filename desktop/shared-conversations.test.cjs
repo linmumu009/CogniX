@@ -139,6 +139,58 @@ test('Step native delivery transfers a local tail, and a refused conversion rest
   assert.equal((await current()).queuedTail[0].id,three.id);
 });
 
+test('native guidance locks one draft for the active turn and keeps later typing and queued messages independent',async t=>{
+  for (const harness of ['claude','qwen','zcode']) {
+    const {shared,lease,add,current,scope,target}=await runningQueue(t,harness);
+    const first=await add('next');
+    const draft={...scope,runId:'run',action:'steerDraft',draft:'  focus  '};
+    const type=text=>shared.read().then(base=>shared.commit(change(base,s=>{s.chats[0].draft=text}),{source:1}));
+    await type(draft.draft);
+    await assert.rejects(shared.steerQueued(draft,assert.fail),/能力/);
+    lease.canSteer=true;
+    await assert.rejects(shared.steerQueued({...draft,runId:'old'},assert.fail),/草稿/);
+    await assert.rejects(shared.steerQueued({...draft,draft:'stale'},assert.fail),/草稿/);
+    await shared.steerQueued(draft,async(id,action)=>{
+      assert.equal(id,'run');
+      assert.deepEqual(action,{type:'steer',text:'focus',replyId:'first'});
+      const row=(await current()).queuedTail[0];
+      assert.equal(row.delivery,'sending');
+      assert.equal((await shared.read()).chats[0].draft,'');
+      await assert.rejects(shared.queue({...target(row),action:'remove'}));
+      await assert.rejects(shared.steerQueued(target(first),assert.fail));
+      await add('later');
+      await type('new draft');
+    });
+    assert.equal((await current()).queuedFollowup.id,first.id);
+    assert.deepEqual((await current()).queuedTail.map(q=>q.text),['later']);
+    assert.equal((await shared.read()).chats[0].draft,'new draft');
+    await assert.rejects(shared.steerQueued(target(first),async()=>{throw new Error('lost worker')}),/lost worker/);
+    assert.equal((await current()).queuedFollowup.delivery,'uncertain');
+    await assert.rejects(shared.queue({...target(first),action:'requeue'}));
+  }
+});
+
+test('an uncollected guide never becomes a follow-up without an explicit decision, even after restart',async t=>{
+  const {shared,file,lease,add,current,target}=await runningQueue(t,'qwen');
+  lease.canSteer=true;
+  const first=await add('ordinary'),second=await add('guide');
+  const missed=()=>shared.steerQueued(target(second),async()=>{
+    throw Object.assign(new Error('not collected'),{deliveryNotSent:true});
+  });
+  await assert.rejects(missed(),/not collected/);
+  assert.equal((await current()).queuedTail[0].delivery,'notSent');
+  await assert.rejects(shared.queue({...target(second),action:'requeue',expectedText:'old'}));
+  await shared.queue({...target(second),action:'requeue'});
+  assert.equal((await current()).queuedTail[0].delivery,undefined);
+  await assert.rejects(missed(),/not collected/);
+  const cold=new SharedConversations(file);
+  const next={chatId:'a',runId:'new',headId:'first',queueId:first.id};
+  await assert.rejects(cold.reserve(next,1),/已变化/);
+  await cold.queue({...target(second),action:'restore'});
+  assert.equal((await cold.read()).chats[0].draft,'guide');
+  await cold.reserve(next,1);
+});
+
 test('a pending Step conversion reserves room for rollback while another window queues',async t=>{
   const {shared,lease,add,current,target}=await runningQueue(t,'stepcode',true);
   const step=new StepInputs(shared,{chatId:'a'},lease,'first');

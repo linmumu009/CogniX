@@ -43,6 +43,8 @@ async function verify() {
         return steerQueued.call(this,request,async(_runId,action)=>{
           globalThis.testControls.push(action.text);
           if (action.text==='lost receipt') throw Object.assign(new Error('missing receipt'),{deliveryUncertain:true});
+          if (action.text==='deferred') await new Promise(resolve=>{globalThis.releaseGuidance=resolve});
+          if (action.text==='no tool') throw Object.assign(new Error('No tool call'),{deliveryNotSent:true});
         });
       };
       ipcMain.removeHandler('run:start');
@@ -93,6 +95,34 @@ async function verify() {
     await prompt().press('Enter');
     await expect.poll(starts).toHaveLength(1);
     await change('capabilities',{desktopQueue:true,steer:true});
+    await prompt().fill('deferred');
+    await find('#steerTurn').click();
+    await expect(rows()).toHaveCount(1);
+    await expect(rows().first()).toHaveAttribute('data-delivery','sending');
+    await expect(prompt()).toHaveValue('');
+    await prompt().fill('independent draft');
+    await expect(find('#steerTurn')).toBeDisabled();
+    await expect(find('#queueFollowup')).toBeEnabled();
+    await app.evaluate(()=>globalThis.releaseGuidance());
+    await expect(rows()).toHaveCount(0);
+    await expect(prompt()).toHaveValue('independent draft');
+    await prompt().fill('no tool');
+    await find('#steerTurn').click();
+    await expect(rows().first()).toHaveAttribute('data-delivery','notSent');
+    await expect(find('#composerQueueState')).toContainText('引导未送达');
+    await rows().first().locator('.queue-more').click();
+    await win.getByRole('menuitem',{name:'改为追问'}).click();
+    await expect(rows().first()).toHaveAttribute('data-delivery','desktop');
+    await rows().first().locator('.queue-remove').click();
+    await expect(rows()).toHaveCount(0);
+    await queue('no tool');
+    await rows().first().locator('.queue-guide').click();
+    await expect(rows().first()).toHaveAttribute('data-delivery','notSent');
+    await rows().first().locator('.queue-more').click();
+    await win.getByRole('menuitem',{name:'取回草稿'}).click();
+    await expect(prompt()).toHaveValue('no tool');
+    await expect(rows()).toHaveCount(0);
+    await prompt().fill('');
     await find('#fileInput').setInputFiles({name:'外观.png',mimeType:'image/png',
       buffer:Buffer.from(require('./attachment-fixtures.cjs').png,'base64')});
     await expect(find('#attachments')).toContainText('外观.png');
@@ -114,7 +144,7 @@ async function verify() {
     await expect(prompt()).toHaveValue('已有草稿');
     await rows().last().locator('.queue-guide').click();
     await expect(rows()).toHaveCount(2);
-    assert.deepEqual(await app.evaluate(()=>globalThis.testControls),['保留现有设置']);
+    assert.deepEqual(await app.evaluate(()=>globalThis.testControls),['deferred','no tool','no tool','保留现有设置']);
     await change('capabilities',{steer:false});
     await expect(find('#composerQueue .queue-guide')).toHaveCount(0);
     await change('capabilities',{steer:true});

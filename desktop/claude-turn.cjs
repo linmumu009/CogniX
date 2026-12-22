@@ -6,6 +6,7 @@ const {randomUUID}=require('node:crypto');
 const {choiceQuestions}=require('./choice-questions.cjs');
 const {readProtocolLines}=require('./protocol-lines.cjs');
 const {createPredictionOffer}=require('./composer-prediction.cjs');
+const {createClaudeGuidance}=require('./claude-guidance.cjs');
 
 // Keep stdin open until the final result: Claude routes tool decisions back to
 // the host on this same stream. No CLI or project setting is written here.
@@ -15,8 +16,10 @@ function launchClaudeTurn({paths,request,cwd,emit,blocks,provider},killTree) {
     if (/^COGNIX_MODEL_(MODE|SESSION|NAME|FORK_AT)$/i.test(key) ||
         !provider && /^COGNIX_(PROVIDER_|MODEL_)/i.test(key)) delete env[key];
   }
-  // Both opt-ins must come from this turn, never the parent environment.
-  for (const key of Object.keys(env)) if (/^COGNIX_PROVIDER_CLAUDE_(NATIVE_TOOLS|PREDICTIONS)$/i.test(key)) delete env[key];
+  // Opt-ins must come from this turn, never the parent environment.
+  for (const key of Object.keys(env)) if (/^COGNIX_PROVIDER_CLAUDE_(NATIVE_TOOLS|PREDICTIONS|STEERING)$/i.test(key)) delete env[key];
+  const guidance=createClaudeGuidance(paths,request,emit);
+  if (guidance.initialId) env.COGNIX_PROVIDER_CLAUDE_STEERING='1';
   const predict=paths.claudePrediction===true && typeof paths.onPredictionReady==='function' &&
     !paths.ephemeral && !blocks.length && !request.images?.length && !request.browserTool &&
     !request.browserToolRegistered && !paths.privacy?.contains(request.prompt);
@@ -114,6 +117,7 @@ function launchClaudeTurn({paths,request,cwd,emit,blocks,provider},killTree) {
     if (child.stdin.writable) child.stdin.write(JSON.stringify(frame)+'\n');
   }
   function expire() {
+    guidance.close();
     settleChange('本轮已结束。');
     for (const requestId of pending.keys()) emit({type:'requestResolved',requestId,outcome:'expired'});
     pending.clear();
@@ -181,6 +185,7 @@ function launchClaudeTurn({paths,request,cwd,emit,blocks,provider},killTree) {
         prediction.resolve(frame.suggestion);
       return;
     }
+    guidance.observe(frame);
     if (frame.type==='control_response' && change && frame.response?.request_id===change.id) {
       const reply=frame.response, mode=reply.response?.mode;
       if (reply.subtype==='error') return settleChange('Claude Code 拒绝切换批准方式。');
@@ -202,6 +207,7 @@ function launchClaudeTurn({paths,request,cwd,emit,blocks,provider},killTree) {
       clearTimeout(timer);
       sessionId=frame.session_id;
       emit({type:'session',sessionId});
+      guidance.init(frame,child.stdin);
       if (switchable) emit({type:'capabilities',liveModes,activeMode:request.approvalMode || 'ask'});
     } else if (frame.type==='system' && frame.subtype==='compact_boundary' && sessionId &&
                frame.session_id===sessionId && !frame.parent_tool_use_id) {
@@ -265,9 +271,10 @@ function launchClaudeTurn({paths,request,cwd,emit,blocks,provider},killTree) {
     if (terminal) return;
     const content=[...blocks.map(file=>({type:'image',source:{type:'base64',media_type:file.mime,data:file.data}})),
       {type:'text',text:request.prompt}];
-    send({type:'user',message:{role:'user',content}});
+    send({type:'user',uuid:guidance.initialId,message:{role:'user',content}});
   });
   return {closed,control(action) {
+    if (action.type==='steer') return guidance.control(action);
     if (action.type==='setApprovalMode') return changeMode(action.mode);
     const item=pending.get(action.requestId);
     if (terminal || action.type!=='respond' || !item ||

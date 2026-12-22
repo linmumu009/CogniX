@@ -6,6 +6,7 @@ const {spawn} = require('node:child_process');
 const {randomUUID} = require('node:crypto');
 const {readProtocolLines} = require('./protocol-lines.cjs');
 const {createPredictionOffer} = require('./composer-prediction.cjs');
+const {zcodeGuidance} = require('./zcode-guidance.cjs');
 
 const {choiceQuestions} = require('./choice-questions.cjs');
 function zcodeQuestions(params,privacy) {
@@ -52,13 +53,14 @@ function launchZCodeTurn({paths,request,cwd,emit,validId},killTree) {
   let sessionId = request.sessionId, turnId, receiving = false, text = '', nextId = 0;
   let diagnostic = '', outcome, startupTimer, closeTimer, expectedExit = false;
   let prediction, revision, sampling = false, privateQuestion = false;
-  let assistantMessageId, compactAccepted = false, compactBoundary = false, compactComplete = false;
+  let assistantMessageId, accepted = false, compactAccepted = false, compactBoundary = false, compactComplete = false;
   const calls = new Map();
   const approvals = new Map();
   const tools = new Map();
   const send = message => {
     if (child.stdin.writable && !child.stdin.destroyed) child.stdin.write(JSON.stringify(message)+'\n');
   };
+  const guidance = zcodeGuidance({paths,request,emit,send,nextId:()=>++nextId,validId});
   function call(method,params,accept) {
     const id = ++nextId;
     calls.set(id,accept);
@@ -71,6 +73,7 @@ function launchZCodeTurn({paths,request,cwd,emit,validId},killTree) {
   function finish(event) {
     if (outcome) return;
     outcome = event;
+    guidance.close();
     clearTimeout(startupTimer);
     for (const requestId of approvals.keys()) emit({type:'requestResolved',requestId,outcome:'expired'});
     // Empty-input prediction requires two real user turns and a loaded session.
@@ -126,6 +129,8 @@ function launchZCodeTurn({paths,request,cwd,emit,validId},killTree) {
       call('session/send',{sessionId,inputId,content:request.prompt},result => {
         clearTimeout(startupTimer);
         if (result?.accepted !== true || result.sessionId !== sessionId) return fail('ZCode 未接受本次消息。');
+        accepted = true;
+        guidance.start(sessionId,turnId);
         observeRevision(result.stateRevision);
       });
     });
@@ -177,6 +182,9 @@ function launchZCodeTurn({paths,request,cwd,emit,validId},killTree) {
       return;
     }
     const active = receiving && p?.sessionId === sessionId && (!p.turnId || p.turnId === turnId);
+    if (message.method === 'session/readReplyLanguage' && active && guidance.language(message,() => {
+      if (!outcome) send({id:message.id,result:{language:null}});
+    })) return;
     if (message.method === 'interaction/requestUserInput') {
       if (p?.isSecret || Array.isArray(p?.questions) && p.questions.some(q=>q?.isSecret)) privateQuestion = true;
       const question = active && paths.interactiveApprovals && !paths.ephemeral && approvals.size < 24 &&
@@ -188,6 +196,7 @@ function launchZCodeTurn({paths,request,cwd,emit,validId},killTree) {
       }
       const requestId = randomUUID();
       approvals.set(requestId,{id:message.id,question});
+      if (!privateQuestion) guidance.interaction(requestId,p);
       emit({type:'request',requestId,kind:'question',title:'ZCode 需要你补充信息',
         questions:question.preview,decisions:['answer','cancel']});
       return;
@@ -204,6 +213,7 @@ function launchZCodeTurn({paths,request,cwd,emit,validId},killTree) {
       const allowed = Boolean(once && !truncated && paths.interactiveApprovals !== false && !paths.ephemeral);
       const rule = allowed && zcodeRule(p,paths);
       approvals.set(requestId,{id:message.id,allowed,rule,denyReason:typeof deny?.response.reason === 'string' ? deny.response.reason : undefined});
+      guidance.interaction(requestId,p);
       emit({type:'request',requestId,kind:'approval',title:('ZCode · '+(p.toolName || '操作批准')).slice(0,500),
         detail,...(rule && {rule:rule.preview}),decisions:rule ? ['allow','allowRule','deny','cancel'] : allowed ? ['allow','deny','cancel'] : ['deny','cancel']});
       return;
@@ -217,7 +227,9 @@ function launchZCodeTurn({paths,request,cwd,emit,validId},killTree) {
     const data = event.payload || {};
     if (event.type === 'turn.started' && data.inputId === inputId && validId(event.turnId)) {
       turnId ??= event.turnId;
+      if (accepted) guidance.start(sessionId,turnId);
     }
+    if (event.type === 'turn.steerQueued' || event.type === 'turn.steerDrained') return guidance.observe(event);
     if (data.inputId ? data.inputId !== inputId : !turnId || event.turnId !== turnId) return;
     if (turnId && event.turnId && event.turnId !== turnId) return;
     if (request.compact && event.type === 'session.updated' && data.status === 'completed' &&
@@ -275,7 +287,7 @@ function launchZCodeTurn({paths,request,cwd,emit,validId},killTree) {
           'ZCode 要求为该模型指定思考等级。请在模型 ID 后加 $等级（如 $medium），以 CLI 支持的选项为准。' : messageText);
       }
       else accept?.(message.result);
-    }
+    } else guidance.reply(message);
   },error => fail(error instanceof SyntaxError ? '无法读取 ZCode 协议事件。' : error.message),() => Boolean(closeTimer));
   child.stderr.setEncoding('utf8');
   child.stderr.on('data', chunk => {diagnostic = (diagnostic+chunk).slice(-2048);});
@@ -291,6 +303,7 @@ function launchZCodeTurn({paths,request,cwd,emit,validId},killTree) {
     else call('session/create',{workspace,mode:'build',titleGenerationEnabled:false},opened);
   });
   const closed = new Promise(resolve => child.once('close',code => {
+    guidance.close();
     clearTimeout(startupTimer);
     clearTimeout(closeTimer);
     if (prediction) {
@@ -303,17 +316,25 @@ function launchZCodeTurn({paths,request,cwd,emit,validId},killTree) {
     resolve();
   }));
   return {closed,control(action) {
+    if (action.type === 'steer') return guidance.control(action);
     const approval = approvals.get(action.requestId);
-    if (outcome || action.type !== 'respond' || !approval || !child.stdin.writable ||
+    if (outcome || action.type !== 'respond' || !approval || approval.responding || !child.stdin.writable ||
         !approval.question && !(action.decision === 'allow' && approval.allowed ||
           action.decision === 'allowRule' && approval.rule || ['deny','cancel'].includes(action.decision)))
       throw new Error('此审批已结束或不支持所选操作。');
     const result = approval.question ? approval.question.respond(action) :
       action.decision === 'allowRule' ? {decision:'allow',permissionUpdates:[approval.rule.update]} :
       action.decision === 'allow' ? {decision:'allow'} : {decision:'deny',reason:approval.denyReason};
-    approvals.delete(action.requestId);
-    send({id:approval.id,result});
-    emit({type:'requestResolved',requestId:action.requestId,outcome:action.decision});
+    function respond() {
+      if (outcome || !child.stdin.writable || approvals.get(action.requestId) !== approval)
+        throw new Error('此审批已结束。');
+      approvals.delete(action.requestId);
+      send({id:approval.id,result});
+      emit({type:'requestResolved',requestId:action.requestId,outcome:action.decision});
+    }
+    approval.responding = true;
+    const barrier = guidance.respond(action.requestId);
+    return barrier ? barrier.then(respond) : respond();
   },async stop() {
     prediction?.cancel();
     if (!outcome) {

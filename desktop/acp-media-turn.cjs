@@ -33,7 +33,7 @@ function launchAcpMediaTurn(paths, request, cwd, emit, attachments, killTree, ad
   let sessionId = request.sessionId, phase = 'init', receivedText = false, terminal, diagnostic = '';
   let handshakeTimer, shutdownTimer, forcedShutdown = false, context, nativeTurnId;
   let prediction, earlySuggestion, readSuggestion = !request.compact && adapter.readSuggestion;
-  let compactAvailable, compactConfirmed = false;
+  let compactAvailable, compactConfirmed = false, guidance;
   const approvals = new Map();
   // Only DeepSeek's workspace presets share a native sandbox and approval policy.
   const workspaceSwitch = request.harness === 'deepseek' && adapter.workspaceMode && paths.interactiveApprovals &&
@@ -56,6 +56,7 @@ function launchAcpMediaTurn(paths, request, cwd, emit, attachments, killTree, ad
   function finish(event) {
     if (terminal) return;
     terminal = event;
+    guidance?.close();
     clearTimeout(handshakeTimer);
     expireApprovals();
     child.stdin.end();
@@ -70,6 +71,7 @@ function launchAcpMediaTurn(paths, request, cwd, emit, attachments, killTree, ad
     // The agent generates this notification unprompted. Keep only its stdout
     // listener alive after the reply. Never send another session/prompt.
     phase = 'prediction';
+    guidance?.close();
     prediction = createPredictionOffer({privacy:paths.privacy,close:()=>finish(event)});
     if (earlySuggestion !== undefined) prediction.resolve(earlySuggestion);
     emit(event);
@@ -120,6 +122,7 @@ function launchAcpMediaTurn(paths, request, cwd, emit, attachments, killTree, ad
       if ([...approvals.values()].some(request=>request.messageId === message.id))
         return fail(label+' 重复使用了未完成的请求标识。','invalidProtocolMessage');
       const current = phase === 'prompt' && message.params?.sessionId === sessionId && approvals.size < 24;
+      if (phase === 'prompt' && guidance?.request(message,send)) return;
       if (message.method === 'elicitation/create') {
         const form = interactive && current && acpForm(message.params,paths.privacy);
         if (form) return ask(message.id,form);
@@ -193,6 +196,7 @@ function launchAcpMediaTurn(paths, request, cwd, emit, attachments, killTree, ad
         return;
       }
       observeTurnId(message);
+      guidance?.observe(u,sessionId);
       if (u?.sessionUpdate === 'agent_message_chunk' && u.content?.type === 'text' &&
           typeof u.content.text === 'string' && u.content.text) {
         receivedText ||= /\S/.test(u.content.text);
@@ -250,6 +254,7 @@ function launchAcpMediaTurn(paths, request, cwd, emit, attachments, killTree, ad
         fail('当前 '+label+' 未声明本轮所需的原生输入或会话恢复能力。'); return;
       }
       adapter.validateCapabilities?.(caps, attachments);
+      if (interactive && !request.compact) guidance = adapter.createGuidance?.(result.agentInfo,emit);
       if (fork && adapter.branchMethod) {
         // Qwen's extension needs a loaded source. No prompts, mode changes or
         // permission grants are permitted until the new session is loaded.
@@ -364,6 +369,7 @@ function launchAcpMediaTurn(paths, request, cwd, emit, attachments, killTree, ad
   child.stdin.on('error', error => {if (error.code !== 'EPIPE') fail(error.message);});
   child.once('error', error => fail(error.message));
   const closed = new Promise(resolve => child.once('close', code => {
+    guidance?.close();
     clearTimeout(handshakeTimer);
     clearTimeout(shutdownTimer);
     expireApprovals();
@@ -384,6 +390,8 @@ function launchAcpMediaTurn(paths, request, cwd, emit, attachments, killTree, ad
     send({id:1,method:'initialize',params:{protocolVersion:1,clientCapabilities,clientInfo:{name:'CogniX',version}}});
   });
   return {closed, control(action) {
+    if (action?.type === 'steer' && guidance && phase === 'prompt' && !terminal && child.stdin.writable)
+      return guidance.control(action);
     if (action?.type === 'setApprovalMode') {
       if (!workspaceSwitch || terminal || phase !== 'prompt' || !child.stdin.writable || !['ask','never'].includes(action.mode))
         throw new Error('当前运行无法更改批准方式。');

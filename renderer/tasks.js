@@ -119,9 +119,11 @@ const CognixTasks = (() => {
       mode === 'native' ? uiText('让 Step Code 在当前工作结束后开始下一轮','Start another Step Code turn after the current work finishes') :
       uiText('本轮成功后，将草稿和附件发送为一条新消息','Send the draft and attachments as a new message after this turn succeeds');
     $('steerTurn').hidden = !current || !reply.canSteer;
-    $('steerTurn').disabled = blocked || !canGuide || Boolean(reply.queuedSteer);
+    $('steerTurn').disabled = blocked || !canGuide || Boolean(reply.queuedSteer) ||
+      pendingActions.has('guide:'+reply.id) || (!reply.nativeQueue && full) ||
+      followups(reply).some(item=>item.delivery==='sending');
     $('steerTurn').title = text.length>8000 ? uiText('引导文字最多 8000 个字符。','Guidance is limited to 8,000 characters.') :
-      uiText('将输入框中的文字发送给正在运行的智能体');
+      !reply.nativeQueue && full ? follow.title : guideHint(reply);
     follow.onclick=() => submitText(chat,current?.id,reply,false);
     $('steerTurn').onclick=() => submitText(chat,current?.id,reply,true);
     if (focused && (focused===follow || focused===$('steerTurn')) && focused.hidden) progress.focus({preventScroll:true});
@@ -134,6 +136,12 @@ const CognixTasks = (() => {
   function canSendImages(chat,reply,materials) {
     return reply.nativeQueue && reply.controlImages && materials.every(f => f.kind === 'image') && canQueueFiles(chat,materials);
   }
+  function guideHint(reply) {
+    if (reply.harness==='qwen') return uiText('等待 Qwen Code 在工具执行后读取，未读取时保留消息。','Wait for Qwen Code to collect this after a tool call. Uncollected messages are kept.');
+    if (reply.harness==='claude') return uiText('等到工具调用时送入本轮，仍需单独批准工具。','Wait for a tool call before sending this guidance. Tool approval is separate.');
+    if (reply.harness==='zcode') return uiText('等待 ZCode 在本轮接收。没有送入时保留消息。','Wait for ZCode to collect this within the active turn. Uncollected messages are kept.');
+    return uiText('将输入框中的文字发送给正在运行的智能体');
+  }
   async function submitText(chat,runId,reply,steer) {
     if (selected() !== chat) return;
     acceptPromptHistory(chat);
@@ -145,26 +153,25 @@ const CognixTasks = (() => {
       canQueueFiles(chat,materials) : canSendImages(chat,reply,materials));
     if (!runId || !supported || activeIn(chat.id)?.reply.id !== reply.id || (!text && !materials.length) ||
         stoppingRuns.has(runId) || jobsFor(chat).length || window.CognixExtensions.activeAssistant(chat,text) || !allowedFiles()) return;
-    const key = 'compose:'+reply.id;
+    const direct = steer && !native;
+    const key = (direct ? 'guide:' : 'compose:')+reply.id;
     if (pendingActions.has(key)) return;
     pendingActions.add(key);syncSend();
     try {
       const sameFiles=verified => CognixStateSync.equal(CognixStateSync.asReferences(materials,verified),
         CognixStateSync.asReferences(files(chat),verified));
-      if (native || !steer) {
-        // Commit the draft and reply ID before the host can reserve this input.
-        if (!await save(true)) throw new Error(uiText('未能保存当前轮次。','The current turn could not be saved.'));
-        const hashes=await CognixStateSync.acknowledgedDraftImages(materials,files(chat));
-        if (activeIn(chat.id)?.reply.id !== reply.id || chat.draft !== raw || !sameFiles(hashes) ||
-            (!steer && mode !== followupMode(reply,reply.harness || chat.harness)) || stoppingRuns.has(runId) || !allowedFiles()) {
-          throw new Error(uiText('当前轮次或草稿已更改，请检查后重试。','The turn or draft changed. Review it and try again.'));
-        }
-        if (native) await api.controlRun(runId,{type:steer ? 'steer':'follow_up',replyId:reply.id,text,images:files(chat)});
-        else await api.queueRun({chatId:chat.id,replyId:reply.id,action:'add',text,draft:{text:raw,files:files(chat)}});
+      // Commit the draft and reply ID before the host can reserve this input.
+      if (!await save(true)) throw new Error(uiText('未能保存当前轮次。','The current turn could not be saved.'));
+      const hashes=await CognixStateSync.acknowledgedDraftImages(materials,files(chat));
+      if (activeIn(chat.id)?.reply.id !== reply.id || chat.draft !== raw || !sameFiles(hashes) ||
+          (!steer && mode !== followupMode(reply,reply.harness || chat.harness)) || stoppingRuns.has(runId) || !allowedFiles()) {
+        throw new Error(uiText('当前轮次或草稿已更改，请检查后重试。','The turn or draft changed. Review it and try again.'));
       }
-      else await api.controlRun(runId,{type:'steer',replyId:reply.id,text});
-      const verified=await CognixStateSync.acknowledgedDraftImages(materials,files(chat));
-      if ((native || steer) && chat.draft === raw && sameFiles(verified)) {
+      if (direct) await api.queueRun({chatId:chat.id,replyId:reply.id,action:'steerDraft',runId,draft:raw});
+      else if (native) await api.controlRun(runId,{type:steer ? 'steer':'follow_up',replyId:reply.id,text,images:files(chat)});
+      else await api.queueRun({chatId:chat.id,replyId:reply.id,action:'add',text,draft:{text:raw,files:files(chat)}});
+      const verified=native && await CognixStateSync.acknowledgedDraftImages(materials,files(chat));
+      if (native && chat.draft === raw && sameFiles(verified)) {
         chat.draft = '';pendingFiles.delete(chat.id);
         if (selected() === chat) {$('prompt').value='';renderFiles();}
       }
@@ -173,7 +180,10 @@ const CognixTasks = (() => {
         if (steer) notice(uiText('智能体已接收本轮引导。','The agent accepted this guidance.'),{tone:'success'});
         else $('announcer').textContent=uiText('消息已排队，共 {n} 条。','Messages queued · {n}',{n:followups(reply).length});
       }
-    } catch (error) {notice(error.message || '操作未完成，请重试。');}
+    } catch (error) {
+      if (direct) await queueSync(true);
+      if (selected() === chat) notice(error.message || uiText('操作未完成，请检查待发消息。','Check your pending messages.'));
+    }
     finally {pendingActions.delete(key);syncSend();sync();}
   }
 
@@ -996,7 +1006,9 @@ const CognixTasks = (() => {
     queuedItems(reply).map(input=>[input.id,input.mode,input.delivery,queueStatus(reply,input)])]);
   const canResume = (chat,reply) => recoverable(reply) && chat.headId === reply.id && !activeIn(chat.id) && !!readyFollowup(reply);
   function queueLabel(reply,input) {
-    if (input.delivery === 'sending') return uiText('引导中','Sending guidance');
+    if (input.delivery === 'sending') return ['qwen','claude'].includes(reply.harness) ?
+      uiText('等待工具调用','Awaiting tool call') : uiText('等待接收','Awaiting receipt');
+    if (input.delivery === 'notSent') return uiText('未送入本轮','Not delivered');
     if (input.delivery === 'uncertain') return uiText('投递未确认','Delivery unconfirmed');
     if (input.mode !== 'native') return '';
     if (recoverable(reply) || queueStatus(reply,input) === 'closed') return uiText('未送达','Undelivered');
@@ -1016,6 +1028,7 @@ const CognixTasks = (() => {
       if (selected() === chat) {
         const messages={
           steer:uiText('智能体已接收本轮引导。','The agent accepted this guidance.'),
+          requeue:uiText('已改为追问。','Changed to a follow-up.'),
           move:uiText('已调整发送顺序。','Queue order changed.'),
           remove:uiText('已移出队列。','Message removed from the queue.'),
           edit:uiText('已保存待发消息。','Queued message saved.'),
@@ -1079,7 +1092,7 @@ const CognixTasks = (() => {
     const files=item.attachments || [];
     const native=item.mode === 'native';
     const editable=!native && !item.delivery;
-    const restore=recoverable(reply) && item.delivery !== 'sending';
+    const restore=(recoverable(reply) || item.delivery==='notSent') && item.delivery !== 'sending';
     const remove=item.delivery !== 'sending' && (!native || restore);
     const canGuide=current && reply.canSteer && !reply.queuedSteer && !stoppingRuns.has(current.id) &&
       editable && item.text && item.text.length<=8000 && !files.length && !items.some(other=>other.delivery==='sending');
@@ -1107,7 +1120,8 @@ const CognixTasks = (() => {
     if (canGuide) {
       const guide=button(uiText('引导','Steer'),'queue-guide',()=>updateQueue(chat,reply,item,'steer'));
       guide.prepend(CognixIcon('branch'));
-      guide.title=uiText('改为本轮引导，不再作为下一轮发送','Guide this turn instead of sending a separate follow-up');
+      guide.title=['qwen','claude','zcode'].includes(reply.harness) ? guideHint(reply) :
+        uiText('改为本轮引导，不再作为下一轮发送','Guide this turn instead of sending a separate follow-up');
       row.append(guide);
     }
     if (remove) row.append(iconButton('trash',uiText('移出队列','Remove from queue'),'queue-remove',()=>updateQueue(chat,reply,item,'remove')));
@@ -1121,6 +1135,8 @@ const CognixTasks = (() => {
           action:()=>updateQueue(chat,reply,item,'move',{direction})});
       }
     }
+    if (item.delivery==='notSent') entries.push({label:uiText('改为追问','Queue as follow-up'),icon:'list',
+      action:()=>updateQueue(chat,reply,item,'requeue')});
     if (restore) entries.push({label:uiText('取回草稿','Restore to draft'),icon:'dock',
       action:()=>restoreInput(chat,reply,item,item===reply.queuedSteer ? 'steer' : 'follow_up',true)});
     if (files.length>1) entries.push({label:uiText('预览附件','Preview attachments'),icon:'file',
@@ -1155,10 +1171,12 @@ const CognixTasks = (() => {
     if (items.length) {
       panel.setAttribute('aria-label',uiText('待发消息','Queued messages'));
       const uncertain=items.some(item=>item.delivery==='uncertain');
-      if (!current || uncertain) {
+      const notSent=items.some(item=>item.delivery==='notSent');
+      if (!current || uncertain || notSent) {
         bar.hidden=false;
         bar.append(element('span','',uncertain && current ? uiText('引导结果未确认，已暂停自动发送。','Guidance delivery is unconfirmed. Automatic sending is paused.') :
           uncertain ? uiText('引导结果未确认，请核对后取回或移除。','Guidance delivery is unconfirmed. Review, restore or remove it.') :
+          notSent ? uiText('引导未送达。可在「…」中取回草稿或改为追问。','Guidance was not delivered. Use More to restore it or queue a follow-up.') :
           items.some(item=>item.mode==='native') ? uiText('队列已暂停，请先取回或移除原生消息。','Queue paused. Restore or remove native messages first.') :
           uiText('队列已暂停','Queue paused')));
         if (canResume(chat,reply)) bar.append(button(uiText('继续发送','Resume queue'),'context-link',()=>startQueuedTurn(chat,reply)));
@@ -1197,7 +1215,7 @@ const CognixTasks = (() => {
           if (layout) layout.feedback.textContent=message;
         })));
       if (queued.delivery !== 'sending') {
-        if (recoverable(reply)) section.append(restoreControl(() => restoreInput(chat,reply,queued,'follow_up')));
+        if (recoverable(reply) || queued.delivery==='notSent') section.append(restoreControl(() => restoreInput(chat,reply,queued,'follow_up')));
         section.append(button(uiText('移出队列'),'dialog-btn',()=>updateQueue(chat,reply,queued,'remove',{},message=>{
           if (layout) layout.feedback.textContent=message;
         })));

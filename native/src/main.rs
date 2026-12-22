@@ -432,6 +432,9 @@ fn managed_turn(id: &str) -> Result<(), String> {
     if id == "claude" {
         cmd.args(["--print","--verbose","--input-format","stream-json","--output-format","stream-json","--include-partial-messages",
                   "--permission-prompts","host","--permission-prompt-tool","stdio","--setting-sources","user"]);
+        if env::var("COGNIX_PROVIDER_CLAUDE_STEERING").as_deref() == Ok("1") {
+            cmd.arg("--replay-user-messages");
+        }
         if env::var("COGNIX_PROVIDER_CLAUDE_PREDICTIONS").as_deref() == Ok("1") {
             cmd.arg("--prompt-suggestions");
         }

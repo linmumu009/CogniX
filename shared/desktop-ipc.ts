@@ -137,9 +137,11 @@ const queue = either(shape({...queueTarget,action:oneOf('add'),text:bounded(3200
   draft:shape({text:bounded(32000),files:list(record,5)})}),
   shape({...queueTarget,action:oneOf('remove','restore'),queueId:id,expectedText:optional(bounded(32000))}),
   shape({...queueItem,action:oneOf('steer')}),
+  shape({chatId:id,replyId:id,runId:id,action:oneOf('steerDraft'),draft:nonblank(32000)}),
+  shape({...queueItem,action:oneOf('requeue')}),
   shape({...queueItem,action:oneOf('move'),direction}),
   shape({...queueItem,action:oneOf('edit'),text:bounded(32000)}));
-const queued = shape({id,text,route:optional(list(text,7)),mode:optional(oneOf('native')),delivery:optional(oneOf('sending','uncertain')),attachments:optional(list(record,5))});
+const queued = shape({id,text,route:optional(list(text,7)),mode:optional(oneOf('native')),delivery:optional(oneOf('sending','uncertain','notSent')),attachments:optional(list(record,5))});
 const fieldEdit = shape({set:record,unset:list(shortText,256)});
 const edit = {id:nonblank(200),remove:optional(bool),change:optional(nullable(fieldEdit))};
 const messageEdit = shape({...edit,create:optional(shape({id:nonblank(200)}))});

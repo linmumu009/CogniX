@@ -114,7 +114,7 @@ function launchChatGPTTurn(paths, request, cwd, emit, imagePaths, killTree) {
       },15000);
       controls.set(id,{resolve() {clearTimeout(timeout);resolve();},reject(error) {clearTimeout(timeout);reject(error);}});
       send({id,method:'turn/steer',params:{threadId,expectedTurnId:turnId,input:[{type:'text',text:action.text}]}},true).catch(error => {
-        controls.get(id)?.reject(error); controls.delete(id);
+        controls.get(id)?.reject(Object.assign(error,{deliveryUncertain:true})); controls.delete(id);
       });
     });
   }

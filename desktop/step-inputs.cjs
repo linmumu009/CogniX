@@ -41,8 +41,13 @@ class StepInputs {
       // race, the new history entry already owns the input.
       this.inputs.delete(queued.id);
       if (input.delivered) return;
+      // A rejected command can return to its old position. A missing reply
+      // may mean the agent already saw it, so require review before resuming.
+      if (transfer.original && error.deliveryUncertain) transfer.original.item.delivery='uncertain';
       await this.shared.queue({...scope,action:'remove',queueId:queued.id},{rollback:true,original:transfer.original});
       throw error;
+    } finally {
+      if (this.lease.steerTransferId === queued.id) delete this.lease.steerTransferId;
     }
   }
 

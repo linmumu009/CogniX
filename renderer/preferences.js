@@ -36,7 +36,7 @@
     ['input','#pref-fontSize','界面字号','Interface text size','字体 大小 zoom'],
     ['input','#pref-letterSpacing','正文字间距','Chat letter spacing','字距 字体间距 字符间距 tracking'],
     ['input','#pref-lineHeight','正文行间距','Chat line spacing','行距 行高 1.5 倍 line height'],
-    ['appearance','#pref-theme','主题','Theme','外观 深色 浅色 dark light'],
+    ['appearance','#pref-theme','颜色模式','Color mode','外观 主题 深色 浅色 dark light theme'],
     ['appearance','#pref-linkColorLight','链接颜色 · 浅色','Link color · Light','日间模式 网页 文件 超链接 hex colour'],
     ['appearance','#pref-linkColorDark','链接颜色 · 深色','Link color · Dark','夜间模式 网页 文件 超链接 hex colour'],
     ['appearance','#pref-brandPreset','品牌标识','Brand identity','Logo 图标 标志 应用图标 冷银钛蓝 曜石 单色 titanium mono icon'],

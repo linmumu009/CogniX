@@ -191,7 +191,10 @@ class SharedConversations {
         if ((native && !lease.nativeQueue) || (!native && (mode === 'steer' || (lease.nativeQueue && !items.length))))
           throw new Error('当前运行的队列已经变化，请重新打开任务。');
         if (reply[field] && (native || !draft)) throw new Error('本轮已有同类排队消息。');
-        if (field === 'queuedFollowup' && items.length >= maxQueued) throw new Error('最多可排队 20 条消息。');
+        // Keep a slot for a Step conversion until the CLI accepts it or we
+        // restore the original. Another window can enqueue in the meantime.
+        if (field === 'queuedFollowup' && items.length + (lease.steerTransferId ? 1 : 0) >= maxQueued)
+          throw new Error('最多可排队 20 条消息。');
         if (draft && (native || chat.headId !== replyId || lease.desktopQueue !== true ||
             (chat.draft || '') !== draft.text || draft.text.trim() !== text ||
             !equal(chat.draftFiles || [],draft.files)))
@@ -250,6 +253,7 @@ class SharedConversations {
       } else throw new Error('未知的排队操作。');
       await this.file.write(next);
       this.current = native?.images?.length ? await this.file.read() : next;
+      if (native?.fromQueue && created) lease.steerTransferId = created.id;
       this.onChanged(null,this.current);
       const saved = this.current.chats.find(c => c.id === chatId).messages.find(m => m.id === replyId);
       return created && field === 'queuedFollowup' ? followups(saved).find(i => i.id === created.id) : saved[field] || null;
@@ -343,7 +347,7 @@ class SharedConversations {
     for (const [id,lease] of this.leases) {
       if (lease.runId === runId && lease.owner === owner) {
         const chat = this.current?.chats.find(c => c.id === id);
-        if (queueId && chat?.messages.some(m => m.status === 'done' && m.queuedFollowup?.mode !== 'native' && m.queuedFollowup?.id === queueId)) {
+        if (queueId && chat?.messages.some(m => m.status === 'done' && readyFollowup(m)?.id === queueId)) {
           this.handoffs.set(queueId,owner);
         }
         this.leases.delete(id); return true;

@@ -190,8 +190,16 @@ async function verify() {
     await expect(pref('fontStyle')).toHaveCSS('font-style','normal');
     await expect(pref('palette')).toHaveValue('ocean');
     await expect(prose).toHaveCSS('font-size','16px');
+    const width=selector=>page.locator(selector).evaluate(node=>node.getBoundingClientRect().width);
+    const before=await width('#messages');
     await pref('fullWidth').check();
     await expect(root).toHaveAttribute('data-full-width','true');
+    assert.ok(await width('#messages')>=before);
+    assert.ok(Math.abs(await width('#messages')-await width('.compose-area'))<1);
+    await pref('contrastLevel').focus();
+    await pref('contrastLevel').press('ArrowRight');
+    await expect(root).toHaveAttribute('data-tuned-contrast','true');
+    await expect(pref('contrastLevel')).toHaveValue('46');
     await pref('translucentSidebar').check();
     await expect(page.locator('#sidebar')).toHaveCSS('backdrop-filter','blur(20px)');
     await page.locator('.theme-transfer summary').click();

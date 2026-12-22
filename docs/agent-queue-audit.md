@@ -2,6 +2,18 @@
 
 本次审计以 CogniX 0.47.0 之后的开发分支为基线。**普通待发消息优先保留在桌面，运行中引导按当前 CLI 实际开放的通道启用。** 写入管道、收到接受回执、模型读到输入有不同的时间点。按条删除只适用于仍由桌面持有的消息，不能用取消整轮来模拟撤回。
 
+## 当前开发版怎么用
+
+八个智能体共用输入框上方的待发列表。连接就绪后，按发送键可排入最多 20 条追问。只有当前轮成功并且连接未变化时，才按顺序自动发出下一条。未确认的引导会暂停整队，核对后可取回草稿或移除。
+
+| 当前轮次 | 追问 | 运行中引导 |
+| --- | --- | --- |
+| Codex 支持 `turn/steer` | 桌面排队 | 支持文字 |
+| Step Code 已确认原生队列 | 首条走原生，后续消息在桌面等待 | 可直接引导文字，模型和 CLI 都支持时还可从输入框带图 |
+| Claude Code、DeepSeek Harness、Qwen Code、Gemini CLI、ZCode、Antigravity，以及未确认原生能力的版本 | 桌面排队 | 暂不开放 |
+
+从列表转为「引导」限不带附件且不超过 8,000 字符的桌面待发文字。已交给 Step Code 的消息要等待原生回执，运行中不能逐条改动。
+
 ## 发布渠道与原生能力
 
 版本是本轮查询的快照。未见独立预览表示所查渠道没有给出另一套可核验的预览构建。终端快捷键、官方桌面交互和 CogniX 使用的控制协议分别核对。
@@ -24,7 +36,7 @@ Windows x64 使用独立配置和本地模拟服务，未调用付费模型。�
 
 | 验证层级 | 实测版本 | 观察 |
 | --- | --- | --- |
-| Windows 桌面联调 | Codex 0.117.0、Step Code 0.1.8 | 用真实 CLI 和模拟服务验证桌面队列与引导。与新版协议探测分开记录 |
+| Windows 桌面联调 | Codex 0.117.0、Qwen Code 0.28.6、Step Code 0.1.8 | 用真实 CLI 和模拟服务验证桌面队列，另验证 Codex 和 Step Code 的原生引导。与新版协议探测分开记录 |
 | Windows 适配器 | Codex 0.179.0、0.180.0-alpha.5 | 收到引导能力事件，指定活动轮的 `turn/steer` 成功，后续一次模型请求包含标记 |
 | Windows 原生 RPC | Step Code 0.1.8 | [现有验证脚本](../scripts/verify-step-interactions.cjs)确认接受回执早于用户消息开始，引导早于续发，PNG、GIF、WebP 内容一致。清空后中止，已清除项未发往模型 |
 | Windows 原生 ACP | Qwen 0.28.6、0.30.6、0.30.2-preview.0 | 首轮触发 `read_file` 后，CLI 请求 `craft/drainMidTurnQueue`。宿主返回一次标记，下一次请求出现用户消息，原轮正常结束。后两个版本另测纯文字轮，未收到拉取请求 |
@@ -36,9 +48,9 @@ Windows x64 使用独立配置和本地模拟服务，未调用付费模型。�
 
 另用临时目录替换 Step Code 0.2.0 和 0.2.1 的探测未能取得 `get_state` 回执，无法据此判断二者的实际投递行为。Qwen、Gemini 的 nightly 未作单独验证。macOS Apple 芯片和 Intel 共用这些控制接口，本次协议探测没有在两种 Mac 上重复执行。跨平台桌面模拟测试与每个 CLI 的实机验证分别计数。
 
-## 交付与恢复
+## 交付与恢复建议
 
 - Codex 传入 `expectedTurnId`，只接纳对应活动轮的响应。Step Code 用 `queue_update`、`message_start` 及会话结束事件区分排队与送达。接受回执丢失时，不自动重发同一条内容。
-- Qwen 0.x 由 CLI [主动拉取](https://github.com/QwenLM/qwen-code/blob/v0.30.9/packages/cli/src/acp-integration/session/Session.ts#L1395-L1453)。核对当前会话及可用的轮标识，只交付用户明确要求引导的消息。纯文本回包格式为 `{messages:[text]}`，没有拉取时保持桌面待发。`craft/midTurnSendNow` 仅用于提示尽快处理，不能当成投递确认。
+- Qwen 0.x 若后续接入引导，应由 CLI [主动拉取](https://github.com/QwenLM/qwen-code/blob/v0.30.9/packages/cli/src/acp-integration/session/Session.ts#L1395-L1453)。核对当前会话及可用的轮标识，只交付用户明确要求引导的消息。纯文本回包格式为 `{messages:[text]}`，没有拉取时保持桌面待发。`craft/midTurnSendNow` 仅用于提示尽快处理，不能当成投递确认。
 - [ACP 的会话取消](https://agentclientprotocol.com/protocol/v1/prompt-turn)不能实现删除一条待发消息。禁止用通用的第二条 `session/prompt` 模拟所有智能体的引导。缺少可靠通道时等当前轮结束，再发下一轮。
 - [常规附件校验](../renderer/conversation.js)和运行中引导分别判断。仅支持文字引导时，含图、文件或其他上下文的消息应完整留在队列，不静默剥离附件。切换模型、CLI 或会话后重新核对目标与附件支持情况。

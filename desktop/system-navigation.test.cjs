@@ -210,6 +210,7 @@ test('per-mode typography and custom palettes are validated and restored indepen
   nav.readFonts=async()=>['Arial','Menlo'];
   const theme=await nav.configure({theme:'dark',separateTypography:true,fontSizeDark:'12',bodySizeDark:17,
     codeSizeDark:11,codeFamilyDark:'Menlo',fontPresetDark:'custom',fontFamilyDark:'Arial',foregroundDark:'#ABC123',
+    fontStyle:'medium',bodyStyleDark:'italic',codeStyle:'italic',
     contrastLevel:80,streamerMode:true,translucentSidebar:true,spellCheck:true});
   assert.equal(theme.foregroundDark,'#abc123');
   const exported=JSON.parse(nav.exportTheme());
@@ -218,7 +219,10 @@ test('per-mode typography and custom palettes are validated and restored indepen
   for (const key of ['hotkey','approvalDefaults','streamerMode','spellCheck','theme','language']) assert.equal(Object.hasOwn(exported.values,key),false);
   assert.deepEqual(theme.windowFont,{fontPreset:'custom',fontFamily:'Arial',fontSize:12});
   assert.equal(theme.bodySize,16);
+  assert.equal(theme.bodyStyle,'regular');
+  assert.equal(theme.bodyStyleDark,'italic');
   for(const invalid of [{accentLight:'var(--paper)'},{fontSizeDark:false},{bodyFamily:'Missing'},{contrastLevel:-1},
+    {fontStyle:'default'},{bodyStyleDark:'initial'},{codeStyle:1},
     {codeSizeDark:12.5},{bodySize:100},{codePresetDark:'bad'},{fullWidth:1},{diffSigns:'true'},{streamerMode:'yes'}]){
     await assert.rejects(nav.configure({theme:'light',...invalid}));
     assert.equal(nav.settings().theme,'dark');
@@ -227,7 +231,8 @@ test('per-mode typography and custom palettes are validated and restored indepen
   const restarted=new SystemNavigation({electron,dataDirectory:dir,onAction(){}});
   t.after(()=>restarted.dispose());
   const restored=await restarted.start();
-  for(const key of ['bodySizeDark','codeSizeDark','foregroundDark','contrastLevel','translucentSidebar','streamerMode','spellCheck'])
+  for(const key of ['bodySizeDark','codeSizeDark','foregroundDark','contrastLevel','translucentSidebar','streamerMode','spellCheck',
+    'fontStyle','bodyStyleDark','codeStyle'])
     assert.equal(restored[key],theme[key]);
   assert.deepEqual(restored.windowFont,theme.windowFont);
   assert.equal((await restarted.configure({separateTypography:false})).windowFont.fontSize,10.5);

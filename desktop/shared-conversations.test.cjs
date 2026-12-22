@@ -80,6 +80,18 @@ test('all eight desktop adapters transfer ordered queued siblings on a durable t
   }
 });
 
+test('20 queued prompts survive restart with duplicate text and the overflowing draft remains editable',async t=>{
+  const {file,add}=await runningQueue(t);
+  const ids=[];
+  for (let i=0;i<20;i++) ids.push((await add('repeat')).id);
+  await assert.rejects(add('overflow'),/20/);
+  const chat=(await new SharedConversations(file).read()).chats[0];
+  const reply=chat.messages[0];
+  assert.equal(chat.draft,'overflow');
+  assert.equal(new Set(ids).size,20);
+  assert.deepEqual([reply.queuedFollowup,...reply.queuedTail].map(q=>q.id),ids);
+});
+
 test('guidance consumes only the selected text on ACK, rejects stale edits and preserves unconfirmed delivery',async t=>{
   const {shared,file,add,current,target}=await runningQueue(t);
   const first=await add('first'),second=await add('second'),third=await add('third',true);
@@ -125,6 +137,41 @@ test('Step native delivery transfers a local tail, and a refused conversion rest
   }),{source:1});
   assert.equal((await current()).queuedFollowup.id,two.id);
   assert.equal((await current()).queuedTail[0].id,three.id);
+});
+
+test('a pending Step conversion reserves room for rollback while another window queues',async t=>{
+  const {shared,lease,add,current,target}=await runningQueue(t,'stepcode',true);
+  const step=new StepInputs(shared,{chatId:'a'},lease,'first');
+  await step.submit({type:'follow_up',replyId:'first',text:'native'},async()=>{});
+  const second=await add('second');
+  for (let i=2;i<20;i++) await add('later');
+  await assert.rejects(shared.steerQueued(target(second),(_,action)=>step.submit(action,async()=>{
+    await assert.rejects(add('another window'),/20/);
+    throw new Error('refused');
+  })),/refused/);
+  assert.equal((await current()).queuedTail.length,19);
+  assert.equal((await current()).queuedTail[0].id,second.id);
+  assert.equal(lease.steerTransferId,undefined);
+});
+
+test('an unanswered Step guidance command pauses the queue even after the native head is removed',async t=>{
+  const {shared,file,lease,add,current,target}=await runningQueue(t,'stepcode',true);
+  const step=new StepInputs(shared,{chatId:'a'},lease,'first');
+  await step.submit({type:'follow_up',replyId:'first',text:'native'},async()=>{});
+  const head=(await current()).queuedFollowup;
+  const second=await add('next'),third=await add('check receipt');
+  await assert.rejects(shared.steerQueued(target(third),(_,action)=>step.submit(action,async()=>{
+    throw Object.assign(new Error('connection closed'),{deliveryUncertain:true});
+  })),/connection closed/);
+  const cold=new SharedConversations(file);
+  await cold.queue({...target(head),action:'remove'});
+  const next={chatId:'a',runId:'next',headId:'first',queueId:second.id};
+  const reply=(await cold.read()).chats[0].messages[0];
+  assert.equal(reply.queuedTail[0].delivery,'uncertain');
+  await assert.rejects(cold.reserve(next,2),/已变化/);
+  await cold.queue({...target(third),action:'restore'});
+  assert.equal((await cold.read()).chats[0].draft,third.text);
+  assert.equal(await cold.reserve(next,2),true);
 });
 
 test('Step receipts bind delivery to one answer and preserve undelivered images across restart', async t => {

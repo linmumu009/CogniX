@@ -40,13 +40,13 @@
   }
 }
 :root[data-pointer-cursor=false] :is(button:enabled,[role=button],summary,select,.settings-switch) {cursor:default}
-:root[data-full-width=true]:not([data-window-kind=quick],[data-window-kind=mini]) #canvas :is(#messages,.compose-area) {
-  width:calc(100% - 2 * max(34px,var(--work-gutter)));
+:root[data-full-width=true]:not([data-window-kind=quick],[data-window-kind=mini]) #main > #canvas {
+  --chat-reading-width:calc(var(--chat-pane-width) - 2 * var(--chat-gutter));
 }
-:root[data-font-style=medium] :is(#sidebar, #modal, .compose-area, #titlebar) :is(button,select,input,label):not(.history-disclosure) {
+:root[data-font-style=medium] :is(#sidebar, #modal, .compose-area, #windowTabs) :is(button,select,input,label):not(.history-disclosure) {
   font-weight:500;
 }
-:root[data-font-style=italic] :is(#sidebar, #modal, .compose-area, #titlebar) :is(button,select,input,label) {
+:root[data-font-style=italic] :is(#sidebar, #modal, .compose-area, #windowTabs) :is(button,select,input,label) {
   font-style:italic;
 }
 :root[data-body-style=italic] :is(#messages .message-content,#messages .user-text,.temporary-message-text,.preference-font-sample-text) {

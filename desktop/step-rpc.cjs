@@ -88,7 +88,7 @@ function launchStepTurn(paths, request, cwd, emit, blocks, killTree) {
     for (const entry of commands.values()) {
       clearTimeout(entry.timer);
       if (entry.delivered) entry.resolve();
-      else entry.reject(new Error('Step Code 已结束，未确认这条输入。'));
+      else entry.reject(Object.assign(new Error('Step Code 已结束，未确认这条输入。'),{deliveryUncertain:true}));
     }
     commands.clear(); dialogs.close();
   }
@@ -264,7 +264,9 @@ function launchStepTurn(paths, request, cwd, emit, blocks, killTree) {
       if (!event.success || event.command !== entry.mode) {
         const reason = String(event.error || 'Step Code 拒绝了这条输入。');
         pending.delete(entry.inputId);
-        entry.reject(new Error(paths.privacy?.contains(reason) ? 'Step Code 拒绝了这条输入。' : reason.slice(0,1000)));
+        const error=new Error(paths.privacy?.contains(reason) ? 'Step Code 拒绝了这条输入。' : reason.slice(0,1000));
+        if (event.command !== entry.mode || event.success !== false) error.deliveryUncertain = true;
+        entry.reject(error);
       } else {
         if (!entry.delivered && pending.has(entry.inputId)) emit({type:'nativeQueued',inputId:entry.inputId,mode:entry.mode});
         entry.resolve();
@@ -400,10 +402,12 @@ function launchStepTurn(paths, request, cwd, emit, blocks, killTree) {
           commands.delete(entry.commandId);
           // A lost acknowledgement leaves delivery uncertain. Close this
           // process before allowing the retained draft to be retried.
-          reject(new Error('等待 Step Code 确认输入超时。'));fail('Step Code 未确认输入，进程已停止。');
+          reject(Object.assign(new Error('等待 Step Code 确认输入超时。'),{deliveryUncertain:true}));
+          fail('Step Code 未确认输入，进程已停止。');
         },60000)});
         commands.set(entry.commandId,entry);
-        send({type:mode,id:entry.commandId,message:text,...(wire.length && {images:wire})},true).catch(reject);
+        send({type:mode,id:entry.commandId,message:text,...(wire.length && {images:wire})},true)
+          .catch(error=>reject(Object.assign(error,{deliveryUncertain:true})));
       });
     } catch(error) {
       if (entry.commandId) commands.delete(entry.commandId);

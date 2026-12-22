@@ -95,6 +95,25 @@ async function verify() {
     await prompt().press('Enter');
     await expect.poll(starts).toHaveLength(1);
     await change('capabilities',{desktopQueue:true,steer:true});
+    const hints=await win.evaluate(()=>{
+      const reply=selected().messages.at(-1);
+      const {harness,canSteer}=reply;
+      try {
+        return ['deepseek','antigravity','gemini'].map(id=>{
+          reply.harness=id;
+          reply.canSteer=id!=='gemini';
+          syncSend();
+          return [$('steerTurn').hidden,$('steerTurn').title,$('queueFollowup').title];
+        });
+      } finally {
+        Object.assign(reply,{harness,canSteer});
+        syncSend();
+      }
+    });
+    assert.deepEqual(hints.map(([hidden])=>hidden),[false,false,true]);
+    assert.match(hints[0][1],/DeepSeek/);
+    assert.match(hints[1][1],/Antigravity/);
+    assert.match(hints[2][2],/Gemini CLI/);
     await prompt().fill('deferred');
     await find('#steerTurn').click();
     await expect(rows()).toHaveCount(1);

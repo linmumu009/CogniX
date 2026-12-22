@@ -110,6 +110,7 @@ const adapters = {
       paths.env={...paths.env,COGNIX_MODEL_MODE:mode};
       return launchAcpMediaTurn(paths,{...request,sessionId,approvalMode:undefined},cwd,forward,[],killTree,{
         command:'deepseek-acp',args:['deepseek-acp'],label:'DeepSeek Harness',agentName:'deepseek-harness-acp',requireApprovalInput:true,
+        ...require('./deepseek-guidance.cjs').deepseekGuidance(paths,request),
         desktopApprovals:Boolean(paths.interactiveApprovals && mode==='ask'),
         workspaceMode:['ask','never'].includes(mode) ? mode : undefined,
         denyExtraPermissions:mode==='never' || mode==='deepseek-read-only',
@@ -136,6 +137,7 @@ const adapters = {
       return launchAcpMediaTurn(paths,skip ? {...request,approvalMode:undefined} : request,cwd,emit,blocks,killTree,{
         ...(skip && {args:['antigravity-acp','--skip-tool-approvals']}),
         command:'antigravity-acp',label:'Antigravity',agentName:'Antigravity ACP Server',desktopApprovals:true,standardFork:true,
+        createGuidance:(agentInfo,emit,send,fail)=>require('./antigravity-guidance.cjs').antigravityGuidance(paths,request,agentInfo,emit,send,fail),
         resumeMethod:caps => caps?.sessionCapabilities?.resume ? 'session/resume' : undefined,
         approvalMode:mode => ({ask:'default','auto-edit':'accept-edits'}[mode] || mode),
         errorMessage:detail => /^authentication required\.?$/i.test(detail) ?

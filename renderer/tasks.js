@@ -117,6 +117,7 @@ const CognixTasks = (() => {
     follow.textContent=mode === 'native' ? uiText('原生追问','Native follow-up') : uiText('排入下一轮');
     follow.title = full ? uiText('最多可排队 20 条消息。','The queue holds up to 20 messages.') :
       mode === 'native' ? uiText('让 Step Code 在当前工作结束后开始下一轮','Start another Step Code turn after the current work finishes') :
+      reply.harness==='gemini' && !reply.canSteer ? uiText('当前 Gemini CLI 连接不支持中途引导，消息将在本轮成功后发送。','This Gemini CLI connection does not support steering. The message will be sent after this turn succeeds.') :
       uiText('本轮成功后，将草稿和附件发送为一条新消息','Send the draft and attachments as a new message after this turn succeeds');
     $('steerTurn').hidden = !current || !reply.canSteer;
     $('steerTurn').disabled = blocked || !canGuide || Boolean(reply.queuedSteer) ||
@@ -136,10 +137,13 @@ const CognixTasks = (() => {
   function canSendImages(chat,reply,materials) {
     return reply.nativeQueue && reply.controlImages && materials.every(f => f.kind === 'image') && canQueueFiles(chat,materials);
   }
-  function guideHint(reply) {
+  function guideHint(reply,fromQueue=false) {
     if (reply.harness==='qwen') return uiText('等待 Qwen Code 在工具执行后读取，未读取时保留消息。','Wait for Qwen Code to collect this after a tool call. Uncollected messages are kept.');
     if (reply.harness==='claude') return uiText('等到工具调用时送入本轮，仍需单独批准工具。','Wait for a tool call before sending this guidance. Tool approval is separate.');
     if (reply.harness==='zcode') return uiText('等待 ZCode 在本轮接收。没有送入时保留消息。','Wait for ZCode to collect this within the active turn. Uncollected messages are kept.');
+    if (reply.harness==='deepseek') return uiText('将文字送入 DeepSeek 当前任务，等待本轮读取确认。','Send text to the active DeepSeek task and wait for it to be read within this turn.');
+    if (reply.harness==='antigravity') return uiText('等待 Antigravity 在生成时接收，问答和审批仍需单独处理。','Wait for Antigravity to accept guidance during generation. Answer questions and handle approvals separately.');
+    if (fromQueue) return uiText('改为本轮引导，不再作为下一轮发送','Guide this turn instead of sending a separate follow-up');
     return uiText('将输入框中的文字发送给正在运行的智能体');
   }
   async function submitText(chat,runId,reply,steer) {
@@ -1120,8 +1124,7 @@ const CognixTasks = (() => {
     if (canGuide) {
       const guide=button(uiText('引导','Steer'),'queue-guide',()=>updateQueue(chat,reply,item,'steer'));
       guide.prepend(CognixIcon('branch'));
-      guide.title=['qwen','claude','zcode'].includes(reply.harness) ? guideHint(reply) :
-        uiText('改为本轮引导，不再作为下一轮发送','Guide this turn instead of sending a separate follow-up');
+      guide.title=guideHint(reply,true);
       row.append(guide);
     }
     if (remove) row.append(iconButton('trash',uiText('移出队列','Remove from queue'),'queue-remove',()=>updateQueue(chat,reply,item,'remove')));

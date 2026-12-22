@@ -39,7 +39,8 @@ function launchAcpMediaTurn(paths, request, cwd, emit, attachments, killTree, ad
   const workspaceSwitch = request.harness === 'deepseek' && adapter.workspaceMode && paths.interactiveApprovals &&
     !paths.ephemeral && ['ask','never'].every(mode => paths.availableApprovalModes?.includes(mode));
   let desktopApprovals = adapter.desktopApprovals;
-  const interactive = Boolean((desktopApprovals || workspaceSwitch) && paths.interactiveApprovals && !paths.ephemeral && !paths.qwenSubscription);
+  const desktopControls = paths.interactiveApprovals && !paths.ephemeral && !paths.qwenSubscription;
+  const interactive = Boolean((desktopApprovals || workspaceSwitch) && desktopControls);
   const clientCapabilities = interactive ? {elicitation:{form:{}}} : {};
   // Some ACP agents send only a toolCallId with the permission request.
   // Only retain arguments from live calls on this session and turn.
@@ -48,6 +49,12 @@ function launchAcpMediaTurn(paths, request, cwd, emit, attachments, killTree, ad
   let configure, lastDecision, requestedOption, requestedMode, reportedMode;
   function send(fields) {
     if (!child.stdin.destroyed && child.stdin.writable) child.stdin.write(JSON.stringify({jsonrpc:'2.0', ...fields}) + '\n');
+  }
+  function sendGuidance(frame) {
+    if (phase !== 'prompt' || terminal || !child.stdin.writable || child.stdin.destroyed ||
+        child.stdin.writableEnded || frame.params?.sessionId !== sessionId)
+      throw Object.assign(new Error(label+' 本轮已停止接收引导。'),{deliveryNotSent:true});
+    send(frame);
   }
   function expireApprovals() {
     for (const id of approvals.keys()) emit({type:'requestResolved',requestId:id,outcome:'expired'});
@@ -92,6 +99,7 @@ function launchAcpMediaTurn(paths, request, cwd, emit, attachments, killTree, ad
     if (workspaceSwitch) emit({type:'capabilities',liveModes:['ask','never'],activeMode:adapter.workspaceMode});
     phase = 'prompt';
     send({id:3,method:'session/prompt',params:{sessionId,prompt}});
+    guidance?.start?.(sessionId);
   }
   function observeTurnId(message) {
     const id = adapter.readNativeTurnId?.(message,sessionId);
@@ -101,6 +109,7 @@ function launchAcpMediaTurn(paths, request, cwd, emit, attachments, killTree, ad
     if (question.preview.some(q=>q.isSecret)) readSuggestion = undefined;
     const id = randomUUID();
     approvals.set(id,{messageId,question});
+    guidance?.interaction?.(id,sessionId);
     emit({type:'request',requestId:id,kind:'question',title:label+' · 问题',
       decisions:question.decisions,questions:question.preview});
   }
@@ -122,7 +131,7 @@ function launchAcpMediaTurn(paths, request, cwd, emit, attachments, killTree, ad
       if ([...approvals.values()].some(request=>request.messageId === message.id))
         return fail(label+' 重复使用了未完成的请求标识。','invalidProtocolMessage');
       const current = phase === 'prompt' && message.params?.sessionId === sessionId && approvals.size < 24;
-      if (phase === 'prompt' && guidance?.request(message,send)) return;
+      if (phase === 'prompt' && guidance?.request?.(message,send)) return;
       if (message.method === 'elicitation/create') {
         const form = interactive && current && acpForm(message.params,paths.privacy);
         if (form) return ask(message.id,form);
@@ -156,6 +165,7 @@ function launchAcpMediaTurn(paths, request, cwd, emit, attachments, killTree, ad
         if (choices.size) {
           const id = randomUUID();
           approvals.set(id,{messageId:message.id,choices});
+          guidance?.interaction?.(id,sessionId);
           const title = String(call?._meta?.qwen?.toolName || call?.title || label+' 请求操作批准').slice(0,500);
           const input = call?.rawInput;
           const preview = typeof input?.command === 'string' ? input.command :
@@ -196,7 +206,7 @@ function launchAcpMediaTurn(paths, request, cwd, emit, attachments, killTree, ad
         return;
       }
       observeTurnId(message);
-      guidance?.observe(u,sessionId);
+      guidance?.observe?.(u,sessionId);
       if (u?.sessionUpdate === 'agent_message_chunk' && u.content?.type === 'text' &&
           typeof u.content.text === 'string' && u.content.text) {
         receivedText ||= /\S/.test(u.content.text);
@@ -235,6 +245,9 @@ function launchAcpMediaTurn(paths, request, cwd, emit, attachments, killTree, ad
       if (!adapter.notifications?.has(message.method)) unknown(message.method,'notification');
       return;
     }
+    // Some agents transfer the final response to the steering request.
+    // Let that adapter match both IDs before handling the terminal frame.
+    if (phase === 'prompt' && guidance?.reply?.(message)) return;
     const expected = {init:1,session:2,mode:4,model:5,prompt:3,source:6,branch:7}[phase];
     if (message.id !== expected) return unknown(undefined,'unexpected response');
     if (message.error) {
@@ -254,7 +267,7 @@ function launchAcpMediaTurn(paths, request, cwd, emit, attachments, killTree, ad
         fail('当前 '+label+' 未声明本轮所需的原生输入或会话恢复能力。'); return;
       }
       adapter.validateCapabilities?.(caps, attachments);
-      if (interactive && !request.compact) guidance = adapter.createGuidance?.(result.agentInfo,emit);
+      if (desktopControls && !request.compact) guidance = adapter.createGuidance?.(result.agentInfo,emit,sendGuidance,fail);
       if (fork && adapter.branchMethod) {
         // Qwen's extension needs a loaded source. No prompts, mode changes or
         // permission grants are permitted until the new session is loaded.
@@ -390,8 +403,11 @@ function launchAcpMediaTurn(paths, request, cwd, emit, attachments, killTree, ad
     send({id:1,method:'initialize',params:{protocolVersion:1,clientCapabilities,clientInfo:{name:'CogniX',version}}});
   });
   return {closed, control(action) {
-    if (action?.type === 'steer' && guidance && phase === 'prompt' && !terminal && child.stdin.writable)
+    if (action?.type === 'steer') {
+      if (!guidance || phase !== 'prompt' || terminal || !child.stdin.writable || child.stdin.writableEnded)
+        throw Object.assign(new Error(label+' 本轮无法接收引导，请排入下一轮。'),{deliveryNotSent:true});
       return guidance.control(action);
+    }
     if (action?.type === 'setApprovalMode') {
       if (!workspaceSwitch || terminal || phase !== 'prompt' || !child.stdin.writable || !['ask','never'].includes(action.mode))
         throw new Error('当前运行无法更改批准方式。');
@@ -407,6 +423,7 @@ function launchAcpMediaTurn(paths, request, cwd, emit, attachments, killTree, ad
     const result = approval.question ? approval.question.respond(action) : {outcome:action.decision === 'cancel' ?
       {outcome:'cancelled'} : {outcome:'selected',optionId:approval.choices.get(action.decision)}};
     approvals.delete(action.requestId);
+    guidance?.respond?.(action.requestId);
     lastDecision = approval.question && action.decision === 'deny' ? 'cancel' : action.decision;
     send({id:approval.messageId,result});
     emit({type:'requestResolved',requestId:action.requestId,outcome:action.decision});

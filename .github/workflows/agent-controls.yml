@@ -11,7 +11,7 @@ permissions:
 
 jobs:
   test:
-    timeout-minutes: 16
+    timeout-minutes: 25
     strategy:
       fail-fast: false
       matrix:
@@ -40,7 +40,7 @@ jobs:
           node --test desktop/{branch-display,conversation,chat-search,answer-rendering,task-timeline,composer-history,approval-menu,cli-capabilities,model-capabilities,live-approvals,step-rpc,desktop-ipc,external-harness-turn,turn-file-actions,workspace-review,managed-agents,system-navigation}.test.cjs
       - name: Verify native guidance and delivery receipts with local protocol fixtures
         if: ${{ !cancelled() }}
-        run: node --test desktop/{claude-guidance,qwen-guidance,zcode-guidance,harness-turn}.test.cjs
+        run: node --test desktop/*-guidance.test.cjs desktop/{acp-media-turn,harness-turn}.test.cjs
       - name: Check live mode and scoped approval controls
         if: ${{ !cancelled() }}
         run: node scripts/verify-live-approvals.cjs
@@ -67,6 +67,6 @@ jobs:
       - name: Check multi-message queue and interrupted delivery
         if: ${{ !cancelled() }}
         run: node scripts/verify-composer-queue.cjs
-      - name: Check pinned Claude, Qwen and ZCode CLIs against loopback models
+      - name: Check native guidance and queue fallbacks against loopback models
         if: ${{ !cancelled() }}
         run: node scripts/verify-mac-guidance.cjs

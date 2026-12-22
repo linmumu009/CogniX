@@ -10,7 +10,7 @@ CogniX is a desktop workspace for coding, writing, and research on Windows and m
 
 **Development branch · Unreleased** · When you switch agents and continue in the same workspace, you can still see the original messages, files and run details. The first request to a different CLI includes text excerpts from up to four recent completed exchanges. [History and context (Chinese)](docs/user-guide.md#切换智能体后能看到什么)
 
-While a task runs, use your send shortcut to queue up to 20 follow-ups. Edit, reorder or restore them above the composer. Supported versions of Codex, Step Code, Claude Code, Qwen Code 0.x and ZCode also let you **Steer** the current task. If a message shows **Not delivered**, restore it to your draft or queue it as a follow-up. [Versions and delivery conditions for eight agents (Chinese)](docs/agent-queue-audit.md)
+While a task runs, use your send shortcut to queue up to 20 follow-ups. Edit, reorder or restore them above the composer. Supported versions of Codex, Step Code, Claude Code, Qwen Code 0.x, ZCode, DeepSeek Harness and Antigravity also let you **Steer** the current task. Gemini CLI queues follow-ups for the next turn. If a message shows **Not delivered**, restore it to your draft or queue it as a follow-up. [Versions and delivery conditions for eight agents (Chinese)](docs/agent-queue-audit.md)
 
 In the development build, open Desktop settings to preview, import or export themes and customize colors and typography for light and dark modes. Set interface, chat and code sizes independently. Chat keeps the original letter spacing and uses 1.5× line spacing by default.
 

@@ -323,7 +323,7 @@ class SharedConversations {
       else if (failure.deliveryNotSent) item.delivery = 'notSent';
       // Deferred adapters explicitly signal non-delivery. A generic failure
       // during shutdown must not silently turn a guide into a follow-up.
-      else if (['claude','qwen','zcode'].includes(chat.harness)) item.delivery = 'uncertain';
+      else if (['claude','qwen','zcode','deepseek','antigravity'].includes(chat.harness)) item.delivery = 'uncertain';
       else if (direct) item.delivery = 'notSent';
       else if (reply.status !== 'pending') item.delivery = 'uncertain';
       else delete item.delivery;

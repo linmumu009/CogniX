@@ -10,7 +10,7 @@ CogniX 是一个支持 Windows 和 macOS 的桌面对话工作台。每个对话
 
 **开发分支 · 尚未打包**　在同一工作区切换智能体并继续对话时，可查看原来的完整消息、文件和运行记录。新 CLI 首次接收的历史仍限于最近四轮已完成的文字节选。[了解历史显示和发送范围](docs/user-guide.md#切换智能体后能看到什么)
 
-任务运行时，可用发送键排入最多 20 条追问，在输入框上方编辑、排序或取回。Codex、Step Code、Claude Code、Qwen Code 0.x 和 ZCode 的适用版本还可点「引导」补充当前任务。标为「未送入本轮」的文字可取回或改为追问。[八个智能体的版本和投递条件](docs/agent-queue-audit.md)
+任务运行时，可用发送键排入最多 20 条追问，在输入框上方编辑、排序或取回。Codex、Step Code、Claude Code、Qwen Code 0.x、ZCode、DeepSeek Harness 和 Antigravity 的适用版本还可点「引导」补充当前任务。Gemini CLI 使用普通排队。标为「未送入本轮」的文字可取回或改为追问。[八个智能体的版本和投递条件](docs/agent-queue-audit.md)
 
 开发版的「桌面设置」支持预览、导入和导出主题，按浅色和深色模式自定义配色、字体及间距。界面、对话正文和代码的字号可分别调整。默认保留原字间距，行距为 1.5 倍。
 

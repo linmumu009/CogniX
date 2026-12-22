@@ -42,7 +42,7 @@ async function prepareAttachments(turn,prepareImageDirectory) {
 async function prepareTurn(turn,currentHarnessVersion,prepareImageDirectory) {
   const {adapter,paths,request,cwd,provider,signal,emit} = turn;
   const {harness,approvalMode,reasoningEffort} = request;
-  const needsVersion = (paths.interactiveApprovals && ['claude','deepseek','zcode'].includes(harness)) ||
+  const needsVersion = (paths.interactiveApprovals && ['claude','deepseek','zcode','antigravity'].includes(harness)) ||
     paths.modelResume || request.forkFrom || request.compact || harness === 'qwen' || approvalMode !== undefined || adapter.interactive?.(paths) || reasoningEffort || paths.onPredictionReady;
   const version = needsVersion ? await currentHarnessVersion(paths,harness,signal) : '';
   signal.throwIfAborted();

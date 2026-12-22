@@ -424,9 +424,14 @@ fn managed_turn(id: &str) -> Result<(), String> {
             } else {
                 cmd.env("DEEPSEEK_API_KEY",key).env("DEEPSEEK_BASE_URL",url);
             }
+            let patch = if env::var("COGNIX_PROVIDER_DSH_GUIDANCE").as_deref() == Ok("1") {
+                "cognix-guidance.yml"
+            } else {
+                "cognix.yml"
+            };
             cmd.env("DSH_PERMISSION_MODE",sandbox).env("DSH_COGNIX_APPROVAL",approval)
                .env("DSH_COGNIX_WORKSPACE",env::current_dir().map_err(|e| e.to_string())?)
-               .args(["--profile","acp","--patch"]).arg(home.join("cognix.yml"));
+               .args(["--profile","acp","--patch"]).arg(home.join(patch));
         }
     } else if id == "deepseek" { return Err("请先配置 DeepSeek API 连接。".into()); }
     if id == "claude" {

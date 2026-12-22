@@ -140,7 +140,7 @@ test('Step native delivery transfers a local tail, and a refused conversion rest
 });
 
 test('native guidance locks one draft for the active turn and keeps later typing and queued messages independent',async t=>{
-  for (const harness of ['claude','qwen','zcode']) {
+  for (const harness of ['claude','qwen','zcode','deepseek','antigravity']) {
     const {shared,lease,add,current,scope,target}=await runningQueue(t,harness);
     const first=await add('next');
     const draft={...scope,runId:'run',action:'steerDraft',draft:'  focus  '};

@@ -15,14 +15,14 @@ const {install,processes,digest} = require('./rehearse-client-release.cjs');
 const {repository,releaseAPI} = require('../desktop/maintenance.cjs');
 const {downloadAsset,suffixes} = require('../desktop/client-release.cjs');
 const {version} = require('../package.json');
-const previous = '0.47.0';
+const previous = '0.48.0';
 const kind = process.argv[2];
 const mac = process.platform === 'darwin';
 const pinned = {
-  installer:[183026864,'efd920588312bdd8770f6efaae969a7632fb1c7dbfffc738b8cadae0d811daea'],
-  portable:[206176066,'d6b082ec6dcbf13980bc5d2a34e957ba8957a6b0a3ecbf2d78569e533a62a09c'],
-  arm64:[197251112,'7903eb362b83ce95603cd5efc674c3de50bc9ca61271643e027922c600bbefd4'],
-  x64:[206912624,'534561c3918eba89abeaa80be541c4d5d5de2e07f0eccb6b1ee66f533abb3925'],
+  installer:[183062224,'99aec26a5373b355c067f489704e13de3524efe93964f543333d49cbfa849d3e'],
+  portable:[206218196,'e08f33f363b51c04472317340d9205c532c44e7379343bcd43cf0568f1473ed7'],
+  arm64:[200480287,'979248dbde8dfe12c7ffbd1fd0af8377eef845749a1499b80ab01e32d5c41b67'],
+  x64:[209327581,'fbb5b93837a77dd5e5f761eb0c1c6d2f5ff8692a71ab7c35e92d79d140616412'],
 };
 const filename = v => 'CogniX-'+v+'-'+suffixes[kind];
 const url = v => repository+'/releases/download/v'+v+'/'+filename(v);

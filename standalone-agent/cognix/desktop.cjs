@@ -6,7 +6,7 @@ const path = require('node:path');
 const fs = require('node:fs');
 
 function finish(result) {
-  // Never include stack traces, raw provider errors, secrets or model text.
+  // Never include stack traces, raw provider errors, secrets or unparsed output.
   process.stdout.write('COGNIX_RESULT ' + JSON.stringify(result) + '\n', () => app.exit(0));
 }
 
@@ -29,6 +29,9 @@ async function run() {
     const reply = await consult(input, profile, safeStorage);
     finish(reply);
   } catch (error) {
+    if (error instanceof ConnectionError && error.message === 'reply' && error.format) {
+      return finish({error:'reply', format:error.format, tokens:error.tokens});
+    }
     finish({error: error instanceof ConnectionError ? error.message : 'profile'});
   }
 }

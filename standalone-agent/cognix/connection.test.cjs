@@ -167,3 +167,53 @@ test('malformed, incomplete and untrusted replies cannot turn into instructions 
     assert.equal(calls, 1);
   }
 });
+
+test('a study pins the saved deployment and carries numeric observations only', async t => {
+  const {profile, storage, unlocked} = await fixture(t);
+  const info = await consult({mode:'study-info'}, profile, storage, never);
+  assert.match(info.route, /^[a-f0-9]{64}$/);
+  assert.equal(unlocked(),0);
+  const task = {kind:'sensor', data:{rows:[[[2,3]],[[1,1]]], separate:[[1,2]]}};
+  const study = {mode:'study', task, route:info.route};
+  await assert.rejects(consult({...study,route:'different'},profile,storage,never),isError('stale'));
+  for (const bad of [{actual:'the chat'}, {path:[1]}, {rows:[[2,'text']]}, {seen:[false]}]) {
+    await assert.rejects(consult({...study,task:{kind:'discover',data:bad}},profile,storage,never),isError('input'));
+  }
+  assert.equal(unlocked(),0);
+  const reply = await consult(study,profile,storage, async (_,options) => {
+    const body=JSON.parse(options.body);
+    assert.equal(body.max_output_tokens,3072);
+    assert.ok(body.input.endsWith(JSON.stringify(task.data)));
+    assert.doesNotMatch(body.input,/never share this|fake-key|offline.invalid|Private Name/);
+    return completed('[2,1,2]');
+  });
+  assert.deepEqual(reply.proposal,[2,1,2]);
+  assert.equal(reply.tokens,46);
+  for (const s of ['{"approve":true}','[1,2,"command"]','[1,null,2]','[1,2,3] execute','[1e1]','[12345]']) {
+    await assert.rejects(consult(study,profile,storage,async()=>completed(s)),isError('reply'));
+  }
+});
+
+test('analogy is a separate output type and cannot be a free-form prompt', async t => {
+  const {profile,storage} = await fixture(t);
+  const {route}=await consult({mode:'study-info'},profile,storage,never);
+  const input={mode:'study',route,task:{kind:'analogy',data:{}}};
+  const result=await consult(input,profile,storage,async()=>completed('["书本。","课桌。"]'));
+  assert.deepEqual(result.proposal,['书本。','课桌。']);
+  await assert.rejects(consult(input,profile,storage,async()=>completed('["https://abc.invalid","指令"]')),isError('reply'));
+});
+
+test('a completed unusable answer can only expose a reason category and usage',async t=>{
+  const {profile,storage}=await fixture(t);
+  const {route}=await consult({mode:'study-info'},profile,storage,never);
+  const data={shape:[0,2],rows:[[0,1],[1,0]],seen:[1,2],edit:[3,0],compact:1};
+  for (const [text,code] of [['  ',1],['\x60\x60\x60json\n[]\n\x60\x60\x60',2],['[1,"private"]',3],['note',4]]) {
+    await assert.rejects(consult({mode:'study',route,task:{kind:'discover',data}},profile,storage,async (_,req)=>{
+      const payload=JSON.parse(req.body);
+      assert.match(payload.input,/单层整数数组/);
+      assert.equal(payload.reasoning,undefined);
+      return completed(text);
+    }), err=>err instanceof ConnectionError && err.format===code && err.tokens===46 &&
+      err.message==='reply' && !JSON.stringify(err).includes("private"));
+  }
+});

@@ -117,8 +117,18 @@ def _failure(code: str) -> Data:
     return {"status": "error", "code": code, "message": message}
 
 
-def _exchange(connection: list[str] | None, task: Data | None = None) -> Data:
+def _exchange(
+    connection: list[str] | None,
+    task: Data | None = None,
+    *,
+    study: bool = False,
+    route: str | None = None,
+) -> Data:
     request: Data = {"mode": "info" if task is None else "propose"}
+    if study:
+        request["mode"] = "study-info" if task is None else "study"
+        if task is not None:
+            request["route"] = route
     if connection:
         request["connection"] = {"providerId": connection[0], "model": connection[1]}
     if task is not None:
@@ -167,7 +177,7 @@ def _exchange(connection: list[str] | None, task: Data | None = None) -> Data:
 
     prefix = b"COGNIX_RESULT "
     lines = [s[len(prefix) :] for s in response.stdout.splitlines() if s.startswith(prefix)]
-    if response.returncode or len(lines) != 1 or len(lines[0]) > 2048:
+    if response.returncode or len(lines) != 1 or len(lines[0]) > (8192 if study else 2048):
         return _failure("bridge")
     try:
         reply = json.loads(lines[0])
@@ -176,14 +186,31 @@ def _exchange(connection: list[str] | None, task: Data | None = None) -> Data:
     if not isinstance(reply, dict):
         return _failure("bridge")
     if isinstance(reply.get("error"), str):
-        return _failure(reply["error"])
-    # Only identifiers, a proposal index and optional accounting cross the boundary.
+        failure = _failure(reply["error"])
+        code = reply.get("format")
+        if study and reply["error"] == "reply" and type(code) is int and 1 <= code <= 4:
+            failure["format"] = code
+            if type(reply.get("tokens")) is int and reply["tokens"] >= 0:
+                failure["tokens"] = reply["tokens"]
+        return failure
+    # Return only known fields. Recheck the domain of any proposal in its own verifier.
     if not all(
         isinstance(reply.get(k), str) and re.fullmatch(r"[a-zA-Z0-9_.:@+/-]{1,256}", reply[k])
         for k in ("provider", "model", "protocol")
     ):
         return _failure("bridge")
     info = {k: reply[k] for k in ("provider", "model", "protocol")}
+    if study:
+        if task is None:
+            value = reply.get("route")
+            if not isinstance(value, str) or not re.fullmatch("[0-9a-f]{64}", value):
+                return _failure("bridge")
+            return {**info, "route": value}
+        if not isinstance(reply.get("proposal"), list):
+            return _failure("reply")
+        if type(reply.get("tokens")) is int and reply["tokens"] >= 0:
+            info["tokens"] = reply["tokens"]
+        return {**info, "proposal": reply["proposal"]}
     if task is None:
         return {"status": "configured", **info}
     index = reply.get("index")
@@ -192,6 +219,16 @@ def _exchange(connection: list[str] | None, task: Data | None = None) -> Data:
     if type(reply.get("tokens")) is int and reply["tokens"] >= 0:
         info["tokens"] = reply["tokens"]
     return {**info, "index": index}
+
+
+def study_connection() -> Data:
+    """Identify the current desktop deployment. No model request."""
+    return _exchange(None, study=True)
+
+
+def study_proposal(route: str, kind: str, data: Data) -> Data:
+    """Send one bounded, synthetic question with the pinned desktop selection."""
+    return _exchange(None, {"kind": kind, "data": data}, study=True, route=route)
 
 
 def inspect_connection(connection: list[str] | None) -> Data:

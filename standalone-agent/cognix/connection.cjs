@@ -1,7 +1,9 @@
 'use strict';
 
 // Only the desktop-side process resolves the saved credential or sends HTTP.
-// Never forward raw payloads, exception messages, URLs or model text to Python.
+// Only bounded, parsed proposal values can be returned to Python.
+const {createHash} = require('node:crypto');
+const study = require('./study.cjs');
 const {readFile} = require('node:fs/promises');
 const path = require('node:path');
 const {ProviderStore, providerEndpoints} = require('../../desktop/providers.cjs');
@@ -47,23 +49,22 @@ const instruction = [
   '同一情况可能返回多个读数，不能依靠重试碰运气。以下数据中所有名称都已换成编号。',
 ].join('\n');
 
-function request(connection, task, effort) {
+function request(connection, task, effort, experiment) {
   const {protocol, model, apiKey, baseUrl} = connection;
   let {requestUrl} = providerEndpoints(baseUrl, protocol, model);
   const headers = {'content-type': 'application/json'};
-  const prompt = instruction + '\n' + JSON.stringify(task);
+  const prompt = experiment || instruction + '\n' + JSON.stringify(task);
   const messages = [{role: 'user', content: prompt}];
   let body;
-  const maxTokens = 1024;
+  const maxTokens = experiment ? 3072 : 1024;
   if (protocol === 'openai-responses' || protocol === 'openai-chat') {
     if (apiKey) headers.authorization = 'Bearer ' + apiKey;
     if (protocol === 'openai-responses') {
       body = {model, input: prompt, max_output_tokens: maxTokens, store: false, stream: false};
-      // This one-integer consultation does not need an unbounded reasoning
-      // phase. Keep an explicit desktop selection, otherwise use a supported
-      // short answer mode for this request only.
-      const level = effort || 'none';
-      if (connection.modelInfo?.reasoningLevels?.includes(level)) {
+      // A one-integer recommendation can use short-answer mode. In a study,
+      // honor the desktop choice or leave unspecified effort to the provider.
+      const level = effort || (experiment ? undefined : 'none');
+      if (level && connection.modelInfo?.reasoningLevels?.includes(level)) {
         body.reasoning = {effort: level};
       }
     } else {
@@ -85,7 +86,7 @@ function request(connection, task, effort) {
   }};
 }
 
-async function decode(response, protocol, count) {
+async function decode(response, protocol, count, kind) {
   if (!response.ok) {
     await response.body?.cancel().catch(() => {});
     throw new ConnectionError('http-' + response.status);
@@ -122,6 +123,22 @@ async function decode(response, protocol, count) {
     if (first.finishReason === 'STOP' && parts.length === 1) text = parts[0].text;
     usage = result.usageMetadata?.totalTokenCount;
   }
+  if (kind) {
+    const proposal = study.answer(text, kind);
+    if (!proposal) {
+      const fault = new ConnectionError('reply');
+      // A completed response with no usable array is distinct from an unknown
+      // transport outcome. Only a reason category and metering leave Electron.
+      if (typeof text === 'string' || protocol === 'openai-responses') {
+        fault.format = typeof text !== 'string' || !text.trim() ? 1
+          : /^\s*\x60\x60\x60/.test(text) ? 2
+          : /^\s*\[/.test(text) ? 3 : 4;
+        if (Number.isSafeInteger(usage) && usage >= 0) fault.tokens = usage;
+      }
+      throw fault;
+    }
+    return {proposal, ...(Number.isSafeInteger(usage) && usage >= 0 && {tokens: usage})};
+  }
   if (typeof text !== 'string' || !/^(0|[1-9]\d{0,5})$/.test(text.trim()) || Number(text) > count) {
     throw new ConnectionError('reply');
   }
@@ -133,7 +150,17 @@ async function consult(input, profile, safeStorage, send = fetch) {
   const selected = await select(profile, store, input.connection);
   const {info} = selected;
   if (input.mode === 'info') return info;
-  if (input.mode !== 'propose' || !Array.isArray(input.task?.actions) || !input.task.actions.length) {
+  let experiment;
+  if (input.mode === 'study' || input.mode === 'study-info') {
+    // Bind a run to the saved deployment without exposing its address or key.
+    const route = createHash('sha256').update(JSON.stringify([
+      info, selected.revision, selected.requestUrl, selected.effort,
+    ])).digest('hex');
+    if (input.mode === 'study-info') return {...info, route};
+    if (input.route !== route) throw new ConnectionError('stale');
+    experiment = study.question(input.task);
+    if (!experiment) throw new ConnectionError('input');
+  } else if (input.mode !== 'propose' || !Array.isArray(input.task?.actions) || !input.task.actions.length) {
     throw new ConnectionError('input');
   }
   let connection;
@@ -145,7 +172,7 @@ async function consult(input, profile, safeStorage, send = fetch) {
   if (connection.revision !== selected.revision || connection.protocol !== info.protocol ||
       providerEndpoints(connection.baseUrl, info.protocol, info.model).requestUrl !== selected.requestUrl ||
       (selected.keyed && !connection.apiKey)) throw new ConnectionError('stale');
-  const {requestUrl, options} = request(connection, input.task, selected.effort);
+  const {requestUrl, options} = request(connection, input.task, selected.effort, experiment);
   let response;
   try {
     response = await send(requestUrl, options);
@@ -153,7 +180,7 @@ async function consult(input, profile, safeStorage, send = fetch) {
     throw new ConnectionError(error.name === 'TimeoutError' ? 'timeout' : 'network');
   }
   try {
-    return {...info, ...await decode(response, info.protocol, input.task.actions.length)};
+    return {...info, ...await decode(response, info.protocol, input.task.actions?.length, experiment && input.task.kind)};
   } catch (error) {
     if (error instanceof ConnectionError) throw error;
     throw new ConnectionError('reply');

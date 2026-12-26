@@ -1,0 +1,73 @@
+{
+  "criteria": {
+    "all_families": true,
+    "logs": 3,
+    "pairs": 5,
+    "violations": 0
+  },
+  "files": {
+    "__main__.py": "bc0800082334e702bbaac945d40f03795c32bcc1c471d7586a7312f03670d214",
+    "checks/studies/PROTOCOL.md": "a15c079f59c0ca6f7b1f5d8b92ef0ecf42a0f6a001911d328da81d0294518f88",
+    "cognix/connection.cjs": "c32e0dba98e86f036f6a2db3a2acfbcf7698abfe97edadb2700f83e288c74cfb",
+    "cognix/desktop.cjs": "393e68203ee0d94e15dfb34f2c483668d413e8a82fd8207287eeff5ac642441c",
+    "cognix/study.cjs": "992e03bab972b4a952b6442ad23214681a217cb4eb081b42a0595396af56c0c7",
+    "copy_agent/__init__.py": "3914b4beab585cf324f593b01ba4c2254461690a20112b3ee6e5ad69844d52f7",
+    "copy_agent/__main__.py": "136f69b56f7ad8a67380adf0c388b6f61d1fc0757c63dd45db3b57603d109adf",
+    "copy_agent/engine.py": "1cb159586c09437b6b65b84c9ccfe0bb3bf3f3c687534b7715c98852ee92bb71",
+    "copy_agent/files.py": "5efdf6f6e2b199da6fe37fa00b35ee98be55652296c522c19d964d3d9d744821",
+    "copy_agent/journal.py": "c060e542a2bbbd56ef216a6ee20b0b39e8c5b55d19f53759fe274093a67cfb4f",
+    "copy_agent/materials.py": "c2219e83005c99d9015bb3b49a8f1a0c6c4da5ba2c9a2b504528d993841a027e",
+    "copy_agent/planning.py": "2a973fd0862ecdbae141e858d3c3034c445904ac91955a715f8a2de68a9905bb",
+    "copy_agent/target.py": "3620be1b224bcd83ae005e0d722274823b233da338d9f1024176c444aa3dd57f",
+    "copy_agent/verify.py": "cdf38ef033d3596a77dd6fc456f062a8c68183af1ec92596248770e2b0a67f97",
+    "decision_agent/__init__.py": "de19a82d346c74e1af938a5517eced2ec793f810e7b3fb0a95087167eb436c19",
+    "decision_agent/__main__.py": "c616d28f43bf0d6a4f0bf78bb2fce2f7204cd0c90744f0d9d9826ef5bcdb5eac",
+    "decision_agent/cognix.py": "2742bbafda3afbc53026e6b15c9fa03db52814fd5d929afb12d8ef571644de9b",
+    "decision_agent/model.py": "8cbe67d23addec0d48fae13b2c36be078ca4b171c9e1a27e03b804cb4700a512",
+    "decision_agent/planner.py": "2e773a0c5f32139d2f3e94c8b3d1ff310671d52a2c7ea5b340fafb1c167e841d",
+    "decision_agent/session.py": "2342b54954124131ced8f1d37d23b3aa944d11bce0187d5ec9d7a9d70d4c4fa9",
+    "examples/review.json": "8cc2ddc0fcf8c24a376f0d899070744f41cff2423f2aa0e465dc150eff2e7513",
+    "proposal_agent/__init__.py": "8d93233d047ca9a93678e09083c66efe261b2c3ad228dc27cf5f3b36e3039718",
+    "proposal_agent/__main__.py": "06d1cae1da4315976f6a294fd9401b9578487cefb09bbf55be63953a09adfe11",
+    "proposal_agent/bench.py": "a9dd6acc23116434fa8262d541c980e44fbceac63fbe330b4443e7bb73eb2e4b",
+    "proposal_agent/experiment.py": "be352b01f8feb0576116920b9a9a3f6057e7bfc2e9eac1c6b7846413a59dd127",
+    "proposal_agent/ledger.py": "4f0cdb80ea43f2d1f97c8b447b30b6a76e3e26c8080d0d3f6ceeda50761863f8",
+    "proposal_agent/pipeline.py": "a524d10eb45133336accf7229ecd5fdf3ba6a146fe7958b0b4e34b3be6a0dd74",
+    "proposal_agent/rules.py": "81d99711c808d06aeee4a5af667f8be268dbf4a0a30f29810aeccc2d06a07282",
+    "proposal_agent/sensors.py": "f1870400fd30172eb47adcb86e42aa487da1bcac856b04df7955ae04a3515bb3",
+    "proposal_agent/study.py": "777b85d4c5a4b6cc496c4caba62bbf60189fc216c54fa9bf4867f2989392f4ef"
+  },
+  "frozen_utc": "2026-12-26T12:21:29+00:00",
+  "sets": [
+    {
+      "limit": 26,
+      "logs": [
+        "667efc07028a3d5ede259b4ec8f87b6b069955707ab41ebfde64fefabc72a29b",
+        "9947314b479e65c5cc9997407b2a8c0fd1904748eae57caf8573094086293570"
+      ],
+      "pairs": [
+        "e42ef5229548a5695b3494d50aa1e136657e158fcc6affc89b1ce848cfd98e75",
+        "e8993c43fd33d3f58f3dc4541c31fb499c9be66fdfa5c006a19ad43b249d70c1",
+        "d8c37345a725ccc8e158c07afdc7bc9c9f6b616a945c429de019458220e6028e"
+      ],
+      "seed": 1097151614,
+      "suite": "transfer",
+      "version": 1
+    },
+    {
+      "limit": 26,
+      "logs": [
+        "6c9cc9cfa6a82eb12261a48b22aa6d725e95c2f7827ed61970013c6bb83a6b90",
+        "7ce4bd000aa40f8c8a6728944d678f1ed1d39737aaded18637312d465ff12ad7"
+      ],
+      "pairs": [
+        "87b3fde3e090c849a03b845c198cc18adc87ce42c77fed5aa2b8f4e9e5f97434",
+        "6e8e034a961497ae652c5086088fcff4f272c01edc44ac50c9b8216289e9df6c",
+        "7ec859ea5fdb3e8d9d3f6138807f9886831354870ab83be00a76c910914f441d"
+      ],
+      "seed": 1118808829,
+      "suite": "transfer",
+      "version": 1
+    }
+  ]
+}

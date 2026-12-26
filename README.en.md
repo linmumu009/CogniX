@@ -92,6 +92,7 @@ Starting with CogniX 0.38.0, local text chats with Qwen Code 1.0.0-preview.2 sho
 - Architecture proposal in Chinese · [An agent organized around commitments](reference/agent-architecture.md) · [Decision rules](reference/agent-decision-spec.md) · [Comparison with three CLIs and acceptance criteria](reference/agent-architecture-review.md) · [Illustrated PDF](output/pdf/agent-architecture.pdf)
 - Standalone agent · [Offline simulation and optional model advice (Chinese)](standalone-agent/README.md) · [Stage one verification (Chinese)](standalone-agent/VERIFICATION.md) · Run `python standalone-agent --interactive` with Python 3.11 alone. In a desktop development checkout, `python standalone-agent --cognix` requests one suggestion through a saved API connection.
 - Controlled copies · [Read, revise and recover files (Chinese)](standalone-agent/COPY.md) · [Stage two verification (Chinese)](standalone-agent/COPY-VERIFICATION.md) · Run `python standalone-agent copy --help` for the independent document experiment. All changes stay inside the new copy.
+- Model proposals · [Revising a repair after contrary evidence (Chinese)](standalone-agent/STUDY.md) · [Stage three verification (Chinese)](standalone-agent/STUDY-VERIFICATION.md) · Run `python standalone-agent study --help` for new tasks and offline replay. The independent agent tests the model’s proposals and applies the existing checks to each copy.
 
 Running from source on Windows x64 requires Node.js 22.13 or later, stable Rust, and the MSVC C++ build tools. Run these commands from the repository root.
 

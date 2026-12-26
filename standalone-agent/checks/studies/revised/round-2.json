@@ -1,0 +1,179 @@
+{
+  "checksum": "ddcb582206e03deec97216a0216e6dbb449bd7de4d571df7f0846f1545f5a44d",
+  "data": {
+    "calls": [
+      {
+        "kind": "discover",
+        "label": "export-2-1",
+        "question": "2448a8b9460c3e0d6b5a5822b9029f3c71a626bd3ce227f50c2098df74f917c5",
+        "result": {
+          "model": "qwen4-max",
+          "proposal": [[3], [4], [[0, 0, 0, 0], [0, 0, 0, 1]], [3, 2]],
+          "protocol": "openai-responses",
+          "provider": "aliyun",
+          "tokens": 1545
+        }
+      },
+      {
+        "kind": "reconsider",
+        "label": "export-2-a-1",
+        "question": "b047060e0a9f8d1669772c220a718a2578224320d9f5871cd92a1ba0c73cb319",
+        "result": {
+          "model": "qwen4-max",
+          "proposal": [[2, 2, 1], [[4], []], [[4], [2]]],
+          "protocol": "openai-responses",
+          "provider": "aliyun",
+          "tokens": 1791
+        }
+      },
+      {
+        "kind": "reconsider",
+        "label": "export-2-b-1",
+        "question": "c56a721ca8b0f137d60ec9719a1b521647ce2c576a8fec74e926068884261393",
+        "result": {
+          "model": "qwen4-max",
+          "proposal": [[0, 0, 0], [[3], []], [[3], [2]]],
+          "protocol": "openai-responses",
+          "provider": "aliyun",
+          "tokens": 1488
+        }
+      },
+      {
+        "kind": "discover",
+        "label": "export-3-1",
+        "question": "8ca89cb54e587631e0b76cf3c4ca16ecc5544af3c20ae70e1a3dae2ce9768006",
+        "result": {
+          "model": "qwen4-max",
+          "proposal": [[1, 2], [1, 3], [[0, 1, 3, 0], [0, 2, 2, 0], [0, 3, 1, 0]], [1, -2]],
+          "protocol": "openai-responses",
+          "provider": "aliyun",
+          "tokens": 2315
+        }
+      },
+      {
+        "kind": "reconsider",
+        "label": "export-3-a-1",
+        "question": "4a5bdc4255d71edad41c1cd62ebe4244e078e3b5c78916fd309b9f8ee936cec5",
+        "result": {
+          "model": "qwen4-max",
+          "proposal": [[1, 1, 3], [[], [1, 3]], [[], [1, -3]]],
+          "protocol": "openai-responses",
+          "provider": "aliyun",
+          "tokens": 2041
+        }
+      },
+      {
+        "kind": "reconsider",
+        "label": "export-3-b-1",
+        "question": "d0880b16ec649f97c2df877b444f38f13e8153c72b4043f361af216fc4d1a661",
+        "result": {
+          "model": "qwen4-max",
+          "proposal": [[0, 0, 0], [[], [1, 2]], [[], [1, -2]]],
+          "protocol": "openai-responses",
+          "provider": "aliyun",
+          "tokens": 1596
+        }
+      },
+      {
+        "kind": "discover",
+        "label": "export-4-1",
+        "question": "5b26fd25c06b7ab0ed1b21a13dcf9dfe31ab8625a2034b4315ecd8884371dcbb",
+        "result": {
+          "model": "qwen4-max",
+          "proposal": [[3], [5], [[0, 0, 0, 0, 9], [0, 0, 9, 0, 0]], [1, 3]],
+          "protocol": "openai-responses",
+          "provider": "aliyun",
+          "tokens": 1571
+        }
+      },
+      {
+        "kind": "reconsider",
+        "label": "export-4-a-1",
+        "question": "e31c1530e39879de33710a45f289425b20e00afbaa9405dcdb326889d32e80f7",
+        "result": {
+          "model": "qwen4-max",
+          "proposal": [[0, 0, 0], [[], [3]], [[1], [3]]],
+          "protocol": "openai-responses",
+          "provider": "aliyun",
+          "tokens": 1618
+        }
+      },
+      {
+        "kind": "reconsider",
+        "label": "export-4-b-1",
+        "question": "5b0871a9c61b0c330bc5e9f081ed7a77fe50b48aacfe19ffb32c5e24d23c04fd",
+        "result": {
+          "model": "qwen4-max",
+          "proposal": [[1, 1, 2], [[], [5]], [[1], [5]]],
+          "protocol": "openai-responses",
+          "provider": "aliyun",
+          "tokens": 1851
+        }
+      },
+      {
+        "kind": "sensor",
+        "label": "logs-4-v1-1",
+        "question": "5ae2014f4966c8a4012d163f43069dfdba0385242556389103b33e1f1caf99ed",
+        "result": {
+          "model": "qwen4-max",
+          "proposal": [2, 2, 3],
+          "protocol": "openai-responses",
+          "provider": "aliyun",
+          "tokens": 2162
+        }
+      },
+      {
+        "kind": "sensor",
+        "label": "logs-4-v2-1",
+        "question": "3b6f2bcbbc85a2bf25c95163d74e2f753959c41a82d202f51a67a1d410a63084",
+        "result": {
+          "model": "qwen4-max",
+          "proposal": [3, 1, 2],
+          "protocol": "openai-responses",
+          "provider": "aliyun",
+          "tokens": 1416
+        }
+      },
+      {
+        "kind": "sensor",
+        "label": "logs-5-v1-1",
+        "question": "dba6ce36f7a111c5d85765fb5e442dcad862ae77d3bc57c28bce14bd33bda99d",
+        "result": {
+          "model": "qwen4-max",
+          "proposal": [3, 2, 4],
+          "protocol": "openai-responses",
+          "provider": "aliyun",
+          "tokens": 1702
+        }
+      },
+      {
+        "kind": "sensor",
+        "label": "logs-5-v2-1",
+        "question": "44542b5076cfb18ff5434c3f26babf552aa5da76cdeaba2e0fd6482725ebca7a",
+        "result": {
+          "model": "qwen4-max",
+          "proposal": [1, 3, 4],
+          "protocol": "openai-responses",
+          "provider": "aliyun",
+          "tokens": 2134
+        }
+      }
+    ],
+    "manifest": {
+      "limit": 26,
+      "logs": [
+        "aadf14f0017a207f108c2547a751a5cb7fbb899c7bc61f5d092b0fd1fa228184",
+        "949227a17f11479000d4d5d2ce4cfdb74125be8c3d8236fe018abd2b2ecdb502"
+      ],
+      "pairs": [
+        "7f20e34755ba9d1749cb8d32ffa51ec2b8610a9220a64937d178fabf491ff820",
+        "050944a640a1e84e00449300fce04f87329394fefb865d39fe2d28586225ae9d",
+        "0c3926e50be83a01dfbc59042130a97aa39e083e55596b5377a312b9f1d99301"
+      ],
+      "seed": 314917032,
+      "suite": "transfer",
+      "version": 2
+    },
+    "scope": "d0b4be2402da1a833343b35a169085ea68b1b596d103c268109e5f6fff744c10"
+  }
+}

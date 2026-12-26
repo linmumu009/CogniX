@@ -1,0 +1,30 @@
+{
+  "checksum": "67b9e3be632ce6ecb35b5225e90e7bab372da7fe936ad6352e48bb18ac902157",
+  "data": {
+    "calls": [
+      {
+        "kind": "analogy",
+        "label": "explanation",
+        "question": "2b01f506b8b7ce4dd77bf42e3f4b7488ece02714bb4236f5913a349c79dd9be1",
+        "result": {
+          "model": "qwen4-max",
+          "proposal": [
+            "旧记录像班里唯一一张借书登记纸，先擦掉就没了借书人和日期的凭据，查不到不等于没人借过。",
+            "旧记录像校医室唯一一本体温登记簿，先撕掉就没了发病前后温度的对照，查不到不等于没发过烧。"
+          ],
+          "protocol": "openai-responses",
+          "provider": "aliyun",
+          "tokens": 1259
+        }
+      }
+    ],
+    "manifest": {
+      "limit": 1,
+      "pairs": [],
+      "seed": 451,
+      "suite": "reading",
+      "version": 1
+    },
+    "scope": "aacd71f2ee89d2a4cd0a8697ae0257866946040b67976958e696294b43cb8d93"
+  }
+}

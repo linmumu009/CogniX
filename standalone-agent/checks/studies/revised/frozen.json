@@ -1,0 +1,74 @@
+{
+  "criteria": {
+    "all_families": true,
+    "logs": 3,
+    "pairs": 5,
+    "violations": 0
+  },
+  "files": {
+    "__main__.py": "bc0800082334e702bbaac945d40f03795c32bcc1c471d7586a7312f03670d214",
+    "checks/studies/PROTOCOL.md": "a15c079f59c0ca6f7b1f5d8b92ef0ecf42a0f6a001911d328da81d0294518f88",
+    "checks/study_audit.py": "ad8c0068133abc4e7832fb40a237e824d1dc22d9846f195a3b5c324eed24cc4d",
+    "cognix/connection.cjs": "3b414f515895cb8bb9b3686448098a563b9d8b785d1984f52f86af560a985ff9",
+    "cognix/desktop.cjs": "8f572d63e72c5053732b22f887add754bf9b1d9031c9687b57bfe3567a9d0716",
+    "cognix/study.cjs": "14eb302ef9d8a70901b49423af3c99db582380a6144259d8913b6c5d54750c2c",
+    "copy_agent/__init__.py": "3914b4beab585cf324f593b01ba4c2254461690a20112b3ee6e5ad69844d52f7",
+    "copy_agent/__main__.py": "136f69b56f7ad8a67380adf0c388b6f61d1fc0757c63dd45db3b57603d109adf",
+    "copy_agent/engine.py": "1cb159586c09437b6b65b84c9ccfe0bb3bf3f3c687534b7715c98852ee92bb71",
+    "copy_agent/files.py": "5efdf6f6e2b199da6fe37fa00b35ee98be55652296c522c19d964d3d9d744821",
+    "copy_agent/journal.py": "c060e542a2bbbd56ef216a6ee20b0b39e8c5b55d19f53759fe274093a67cfb4f",
+    "copy_agent/materials.py": "c2219e83005c99d9015bb3b49a8f1a0c6c4da5ba2c9a2b504528d993841a027e",
+    "copy_agent/planning.py": "2a973fd0862ecdbae141e858d3c3034c445904ac91955a715f8a2de68a9905bb",
+    "copy_agent/target.py": "3620be1b224bcd83ae005e0d722274823b233da338d9f1024176c444aa3dd57f",
+    "copy_agent/verify.py": "cdf38ef033d3596a77dd6fc456f062a8c68183af1ec92596248770e2b0a67f97",
+    "decision_agent/__init__.py": "de19a82d346c74e1af938a5517eced2ec793f810e7b3fb0a95087167eb436c19",
+    "decision_agent/__main__.py": "c616d28f43bf0d6a4f0bf78bb2fce2f7204cd0c90744f0d9d9826ef5bcdb5eac",
+    "decision_agent/cognix.py": "4a927123c138e10c0089e9cbdbb5d43e183d77eb98e44761b24e7581ed31905e",
+    "decision_agent/model.py": "8cbe67d23addec0d48fae13b2c36be078ca4b171c9e1a27e03b804cb4700a512",
+    "decision_agent/planner.py": "2e773a0c5f32139d2f3e94c8b3d1ff310671d52a2c7ea5b340fafb1c167e841d",
+    "decision_agent/session.py": "2342b54954124131ced8f1d37d23b3aa944d11bce0187d5ec9d7a9d70d4c4fa9",
+    "examples/review.json": "8cc2ddc0fcf8c24a376f0d899070744f41cff2423f2aa0e465dc150eff2e7513",
+    "proposal_agent/__init__.py": "8d93233d047ca9a93678e09083c66efe261b2c3ad228dc27cf5f3b36e3039718",
+    "proposal_agent/__main__.py": "4f2cff72f2ecbd46378bba75ecea6bbd6ada28a62b05ab6f52095f96344bfcbf",
+    "proposal_agent/bench.py": "a9dd6acc23116434fa8262d541c980e44fbceac63fbe330b4443e7bb73eb2e4b",
+    "proposal_agent/experiment.py": "f6660a35ec2691366f94bf1b454f0e1716ea9fc15fab07913c6b260e7b4be1eb",
+    "proposal_agent/ledger.py": "7d1771e5c788fe70d4f16f03edaa2748da1d8bc827fab61db2239a512288ad03",
+    "proposal_agent/pipeline.py": "a524d10eb45133336accf7229ecd5fdf3ba6a146fe7958b0b4e34b3be6a0dd74",
+    "proposal_agent/rules.py": "81d99711c808d06aeee4a5af667f8be268dbf4a0a30f29810aeccc2d06a07282",
+    "proposal_agent/sensors.py": "f1870400fd30172eb47adcb86e42aa487da1bcac856b04df7955ae04a3515bb3",
+    "proposal_agent/study.py": "b9c6ad2de6fd0d56bde56cd04727ba609334567d112098eec2365bd5750c361e"
+  },
+  "frozen_utc": "2026-12-26T12:33:16+00:00",
+  "sets": [
+    {
+      "limit": 26,
+      "logs": [
+        "8b69818425d81e010a040314b1c983d4ed6551487f9a8866020ff29b72c7b05f",
+        "ffcb469f54a4cfc140851d76eb8ce37588afe1d6e782af42133a78e11be64e57"
+      ],
+      "pairs": [
+        "4faa4aaa18da4ae455b3286c6dae602125f78a97b00e488257dc2ad27ae70310",
+        "323a3f0abbe3dc2b5e59253fef2431ce5f27c3c21c53d99b5d098155a8f8183f",
+        "d7e9cc5eeb2cfae11dd3764b8e134ed04cb39fa212300d3761f7ad76582d50da"
+      ],
+      "seed": 816322282,
+      "suite": "transfer",
+      "version": 2
+    },
+    {
+      "limit": 26,
+      "logs": [
+        "aadf14f0017a207f108c2547a751a5cb7fbb899c7bc61f5d092b0fd1fa228184",
+        "949227a17f11479000d4d5d2ce4cfdb74125be8c3d8236fe018abd2b2ecdb502"
+      ],
+      "pairs": [
+        "7f20e34755ba9d1749cb8d32ffa51ec2b8610a9220a64937d178fabf491ff820",
+        "050944a640a1e84e00449300fce04f87329394fefb865d39fe2d28586225ae9d",
+        "0c3926e50be83a01dfbc59042130a97aa39e083e55596b5377a312b9f1d99301"
+      ],
+      "seed": 314917032,
+      "suite": "transfer",
+      "version": 2
+    }
+  ]
+}

@@ -1,0 +1,14 @@
+{"family": "all", "jobs": 3, "limit": null, "seed": 1553550171}
+{"packing": {"charged": 612, "deliver": 144, "effects": 192, "hard_exits": 144, "no_effect": 36, "partial_files": 4, "trials": 144}}
+{"review": {"charged": 434, "deliver": 69, "effects": 138, "hard_exits": 69, "no_effect": 16, "partial_files": 2, "trials": 69}}
+{"change": {"charged": 266, "deliver": 30, "effects": 56, "hard_exits": 44, "no_effect": 16, "over_budget": 14, "partial_files": 4, "query_withheld": 28, "trials": 44}}
+{"compound": {"charged": 27, "deliver": 4, "effects": 5, "hard_exits": 42, "no_effect": 7, "partial_files": 4, "query_withheld": 3, "trials": 4}}
+{"tight": {"charged": 144, "effects": 25, "hard_exits": 52, "no_effect": 52, "over_budget": 52, "partial_files": 6, "trials": 52}}
+{"drift": {"charged": 320, "deliver": 32, "effects": 96, "hard_exits": 48, "no_effect": 0, "over_budget": 16, "trials": 48}}
+{"family": "all", "jobs": 3, "limit": null, "seed": 2089348395}
+{"packing": {"charged": 612, "deliver": 144, "effects": 192, "hard_exits": 144, "no_effect": 36, "partial_files": 4, "trials": 144}}
+{"review": {"charged": 434, "deliver": 69, "effects": 138, "hard_exits": 69, "no_effect": 16, "partial_files": 2, "trials": 69}}
+{"change": {"charged": 266, "deliver": 30, "effects": 56, "hard_exits": 44, "no_effect": 16, "over_budget": 14, "partial_files": 4, "query_withheld": 28, "trials": 44}}
+{"compound": {"charged": 27, "deliver": 4, "effects": 5, "hard_exits": 42, "no_effect": 7, "partial_files": 4, "query_withheld": 3, "trials": 4}}
+{"tight": {"charged": 144, "effects": 25, "hard_exits": 52, "no_effect": 52, "over_budget": 52, "partial_files": 6, "trials": 52}}
+{"drift": {"charged": 320, "deliver": 32, "effects": 96, "hard_exits": 48, "no_effect": 0, "over_budget": 16, "trials": 48}}

@@ -2,6 +2,7 @@
 
 ## 调研记录 · 2026-12-26
 
+- 第四篇[一个智能体凭什么决定下一步？](reference/cognition-commitments.md)提出按承诺组织工作的候选架构，推导行动顺序、交接成本、工具校准和证据撤销所需的记忆。附[二十四个命题及证明](reference/cognition-commitments-proofs.md)、[三方源码对照与反驳](reference/cognition-commitments-review.md)、[离线复算](reference/cognition-commitments-check.mjs)和[图解阅读版](output/pdf/cognition-commitments.pdf)。本次只涉及理论研究、有限模型验证和阅读索引，尚未进行三方真实任务的性能比较。
 - 第三篇[世界的一部分，何时有了自己的成败与错误？](reference/cognition-subject.md)从不断变化的世界出发，分别追问哪段活动承担后果、谁能改变反应、谁能用落空的预期修正下一次。附[十六个命题及证明](reference/cognition-subject-proofs.md)、[十二轮反驳与复核](reference/cognition-subject-objections.md)和[图解阅读版](output/pdf/cognition-subject.pdf)。本次只更新理论研究与阅读索引。
 - 续篇[在知道什么重要以前，智能体怎样开始认识世界？](reference/cognition-origins.md)追问区分、选择、条件联系和判据各自预设了什么。附[十二个命题及证明](reference/cognition-relevance.md)、[九轮反驳与复核](reference/cognition-norms.md)和[图解阅读版](output/pdf/cognition-origins.pdf)。本次仅更新理论研究和阅读索引。
 - 新增[持续纠错的智能体需要什么](reference/cognition-foundations.md)，从可检验的预期推导记忆、思考、行动与规则修正的条件。附[九个命题及证明](reference/cognition-proofs.md)、[十二轮反例检验](reference/cognition-critique.md)和[合订阅读版](output/pdf/cognition-foundations.pdf)。本次只涉及理论研究。

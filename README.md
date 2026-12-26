@@ -88,6 +88,7 @@ CogniX 会按 CLI 和版本分别保存批准方式。切回旧版本时会恢�
 - 理论研究 · [一个能持续纠错的智能体，最少需要什么](reference/cognition-foundations.md) · [含证明与反例的 PDF](output/pdf/cognition-foundations.pdf)
 - 理论续篇 · [在知道什么重要以前，智能体怎样开始认识世界？](reference/cognition-origins.md) · [含证明与反驳的 PDF](output/pdf/cognition-origins.pdf)
 - 理论第三篇 · [世界的一部分，何时有了自己的成败与错误？](reference/cognition-subject.md) · [含证明与反驳的 PDF](output/pdf/cognition-subject.pdf)
+- 理论第四篇 · [一个智能体凭什么决定下一步？](reference/cognition-commitments.md) · [含数学推导与三方对照的 PDF](output/pdf/cognition-commitments.pdf) · [离线复算](reference/cognition-commitments-check.mjs)
 
 在 Windows x64 上从源码启动需要 Node.js 22.13 或更新版本、Rust stable 和 MSVC C++ 构建工具。在仓库根目录运行以下命令。
 

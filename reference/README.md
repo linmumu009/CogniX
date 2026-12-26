@@ -6,6 +6,8 @@
 
 理论第三篇 · [世界的一部分，何时有了自己的成败与错误？](cognition-subject.md) · [从局部变化到可以核对的预期](cognition-subject-proofs.md) · [把“它自己的”逐次拿来受检](cognition-subject-objections.md) · [图解阅读版](../output/pdf/cognition-subject.pdf)
 
+理论第四篇 · [一个智能体凭什么决定下一步？](cognition-commitments.md) · [二十四个命题及证明](cognition-commitments-proofs.md) · [三方源码对照与反驳](cognition-commitments-review.md) · [有限模型复算](cognition-commitments-check.mjs) · [图解阅读版](../output/pdf/cognition-commitments.pdf)
+
 关于智能体运行时，另见[Codex、DeepSeek Harness 与 ZCode 的版本演进和调用路径](harness-study.md)，以及[跨智能体任务交接提案与实验](harness-design.md)。提案不改变现有 CLI 的执行方式。
 
 下文是已完成的第一轮架构改造。下一轮对照入口、布局和使用流程，见[桌面体验改造清单](desktop-experience-roadmap.md)。

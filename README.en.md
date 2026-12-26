@@ -88,6 +88,7 @@ Starting with CogniX 0.38.0, local text chats with Qwen Code 1.0.0-preview.2 sho
 - Theory · [What does an agent need to keep correcting its own mistakes? (Chinese)](reference/cognition-foundations.md) · [PDF with proofs and counterexamples (Chinese)](output/pdf/cognition-foundations.pdf)
 - Theory, part two · [How can an agent start learning before it knows what matters? (Chinese)](reference/cognition-origins.md) · [Illustrated PDF with proofs and objections (Chinese)](output/pdf/cognition-origins.pdf)
 - Theory, part three · [When do success, failure and error become a subject’s own? (Chinese)](reference/cognition-subject.md) · [Illustrated PDF with proofs and objections (Chinese)](output/pdf/cognition-subject.pdf)
+- Theory, part four · [How should an agent choose its next action? (Chinese)](reference/cognition-commitments.md) · [PDF with proofs and a comparison of three runtimes (Chinese)](output/pdf/cognition-commitments.pdf) · [Offline checks](reference/cognition-commitments-check.mjs)
 
 Running from source on Windows x64 requires Node.js 22.13 or later, stable Rust, and the MSVC C++ build tools. Run these commands from the repository root.
 

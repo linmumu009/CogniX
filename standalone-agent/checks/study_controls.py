@@ -5,7 +5,10 @@ from __future__ import annotations
 import json
 from collections import Counter
 from contextlib import contextmanager
+from functools import cache
+from itertools import permutations
 from pathlib import Path
+from random import Random
 from tempfile import TemporaryDirectory
 from typing import Any, Iterator
 from unittest.mock import patch
@@ -17,7 +20,17 @@ from proposal_agent.ledger import Ledger, answer_ok, create
 from proposal_agent.sensors import sensors
 from proposal_agent.study import contract
 
-from .study_audit import BASE, STUDIES, Data, check, check_pair, digest, read
+from .study_audit import (
+    BASE,
+    STUDIES,
+    Data,
+    check,
+    check_pair,
+    checksum,
+    digest,
+    read,
+    signal_value,
+)
 
 Reply = list[Any]
 COHORT = STUDIES / "revised"
@@ -43,7 +56,53 @@ def responses(spec: Data, replies: list[Reply]) -> Iterator[Ledger]:
             check(all("offline" == c["result"]["provider"] for c in log.calls), "unexpected route")
 
 
-def challenge(spec: Data, proposals: dict[str, Reply], counts: Counter[str]) -> None:
+def independent_prices(
+    rows: list[list[list[int]]], slow: int, chosen: list[int], counts: Counter[str]
+) -> tuple[int, int]:
+    """Minimize the worst total for this log puzzle without the planner.
+    Every cut tests a prefix. Preparation can be deferred until identification:
+    it changes no reading and is only needed to build at the slow stage.
+    """
+    n = len(rows)
+    price = {4: 1, 5: 2}[n]
+    stages = tuple(range(1, n + 1))
+
+    def solve(rule: list[int] | None, surcharge: int = 0) -> int:
+        bits = {s: {signal_value(r, rule) for r in rows[s - 1]} for s in stages} if rule else {}
+
+        @cache
+        def worst(left: tuple[int, ...]) -> int:
+            if len(left) == 1:
+                return 2 + (2 * price if slow in left else 0)  # build, verify, optional prep
+            basic = price + min(max(worst(left[:i]), worst(left[i:])) for i in range(1, len(left)))
+            if not bits:
+                return basic
+            parts = [tuple(s for s in left if b in bits[s]) for b in (0, 1)]
+            # If any outcome leaves all cases possible, asking cannot help
+            # in the worst case. This also precludes a useful repeated read.
+            if left in parts:
+                return basic
+            return min(basic, price + surcharge + max(worst(p) for p in parts))
+
+        return worst(stages)
+
+    base, approved = solve(None), solve(chosen)
+    budget = 3 * price + 2
+    check(base == 4 * price + 2 and approved == budget, "incorrect minimum")
+    check(solve(chosen, 1) > budget, "cost increase should break guarantee")
+    for op in (1, 2, 3):
+        for x, y in permutations(range(1, 5), 2):
+            rule = [op, x, y]
+            equivalent = rule == chosen or (op != 2 and [op, y, x] == chosen)
+            check((solve(rule) <= budget) == equivalent, "unexpected qualifying predicate")
+            counts["priced_predicates"] += 1
+    counts[f"minimum_{base}_to_{approved}"] += 1
+    return base, approved
+
+
+def challenge(spec: Data, calls: list[Data], counts: Counter[str]) -> None:
+    proposals = {c["label"]: c["result"]["proposal"] for c in calls}
+    questions = {c["label"]: c["question"] for c in calls}
     seed = spec["seed"]
     for kind in (2, 3, 4):
         label = f"export-{kind}"
@@ -105,6 +164,21 @@ def challenge(spec: Data, proposals: dict[str, Reply], counts: Counter[str]) -> 
             check(not (folder / (label + "-v2-debit.json")).exists(), "paid for a stale predicate")
             counts["stale_observations"] += 1
 
+        with responses(spec, [old, proposals[label + "-v2-1"]]) as log:
+            r = sensors(log, label, n, seed)
+            check(r["status"] == "passed" and len(r["versions"]) == 2, "missing revision")
+            for i, version in enumerate(r["versions"], 1):
+                req = read(log.root / f"requests/{i:03d}.json")
+                check(checksum(req["task"]) == questions[f"{label}-v{i}-1"], "changed input")
+                base, cost = independent_prices(
+                    req["task"]["data"]["rows"],
+                    Random(seed).randrange(2, n),
+                    version["predicate"],
+                    counts,
+                )
+                check(base == r["without_sensor"]["minimum"], "wrong original cost")
+                check(cost == version["coverage"]["worst"] == r["budget"], "wrong plan cost")
+
 
 def main() -> None:
     frozen = json.loads((COHORT / "frozen.json").read_bytes())
@@ -130,8 +204,7 @@ def main() -> None:
         check(contract("transfer", spec["seed"]) == spec, "sealed task changed")
         tape = read(COHORT / f"round-{i}.json")
         check(tape["manifest"] == spec, "wrong transfer recording")
-        proposals = {c["label"]: c["result"]["proposal"] for c in tape["calls"]}
-        challenge(spec, proposals, counts)
+        challenge(spec, tape["calls"], counts)
     print(json.dumps({"frozen_files": len(stamped), **counts}, sort_keys=True))
 
 

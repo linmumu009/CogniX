@@ -2,6 +2,7 @@
 
 ## 独立智能体 · 2026-12-26
 
+- 为[日志读法的预算判断](standalone-agent/STUDY-VERIFICATION.md)增加独立复算。逐一核对 8 版日志的 288 个候选表达式，验证四、五环节任务在最坏情况下需要多少预算。
 - 新增[第三阶段提案实验](standalone-agent/STUDY.md)。`python standalone-agent study` 可通过桌面端保存的模型连接请求可检验的解释、实验与修法。独立智能体在实验前记录预测，按实测撤回或保留判断。受控副本仍需逐页、逐链接核验及单次应用确认。默认离线，未修改 CogniX 应用架构。
 - [第三阶段验证记录](standalone-agent/STUDY-VERIFICATION.md)保留未达到门槛的首批结果和两组新样本的复验材料。可离线重建副本，复查对错误提案、已失效日志读法和强制中断的处理。
 - 新增[第二阶段受控副本](standalone-agent/COPY.md)。`python standalone-agent copy` 在独立目录内读取、修订、逐页核对 Markdown，保留差异和每次尝试的回执。支持进程中断后恢复、更改任务和撤回证据。输入目录只读，未改动 CogniX 运行架构。

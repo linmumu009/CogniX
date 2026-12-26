@@ -1,5 +1,7 @@
 # 桌面端源码参考与 CogniX 改造清单
 
+独立理论研究 · [一个能持续纠错的智能体，最少需要什么](cognition-foundations.md) · [形式定义与证明](cognition-proofs.md) · [反例与边界](cognition-critique.md) · [合订阅读版](../output/pdf/cognition-foundations.pdf)
+
 关于智能体运行时，另见[Codex、DeepSeek Harness 与 ZCode 的版本演进和调用路径](harness-study.md)，以及[跨智能体任务交接提案与实验](harness-design.md)。提案不改变现有 CLI 的执行方式。
 
 下文是已完成的第一轮架构改造。下一轮对照入口、布局和使用流程，见[桌面体验改造清单](desktop-experience-roadmap.md)。

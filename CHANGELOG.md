@@ -2,6 +2,7 @@
 
 ## 调研记录 · 2026-12-26
 
+- 新增[持续纠错的智能体需要什么](reference/cognition-foundations.md)，从可检验的预期推导记忆、思考、行动与规则修正的条件。附[九个命题及证明](reference/cognition-proofs.md)、[十二轮反例检验](reference/cognition-critique.md)和[合订阅读版](output/pdf/cognition-foundations.pdf)。本次只涉及理论研究。
 - 对照 [Codex、DeepSeek Harness 和 ZCode 的版本演进与运行机制](reference/harness-study.md)，提出[跨智能体任务交接方案](reference/harness-design.md)。新增可离线运行的[节选与时序实验](reference/harness-replay.mjs)，不改变桌面端、协议或现有授权行为。
 
 ## 开发中

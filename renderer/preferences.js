@@ -40,6 +40,7 @@
     ['appearance','#pref-linkColorLight','链接颜色 · 浅色','Link color · Light','日间模式 网页 文件 超链接 hex colour'],
     ['appearance','#pref-linkColorDark','链接颜色 · 深色','Link color · Dark','夜间模式 网页 文件 超链接 hex colour'],
     ['appearance','#pref-brandPreset','品牌标识','Brand identity','Logo 图标 标志 应用图标 冷银钛蓝 曜石 单色 titanium mono icon'],
+    ['appearance','#pref-iconTheme','系统图标外观','System icon appearance','任务栏 托盘 快捷方式 深色 浅色 菜单栏 taskbar tray dock icons'],
     ['appearance','#pref-contrast','对比度','Contrast','无障碍 accessibility'],
     ['appearance','#pref-motion','动效','Motion','动画 animation'],
     ...CognixAppearance.search,
@@ -203,7 +204,7 @@
         if (id === 'input' || id === 'appearance') {
           // Both routes use the same controls, so saved values and keyboard focus stay in sync.
           if (id === 'input' && typography.parentElement !== input) input.append(typography);
-          if (id === 'appearance' && typography.parentElement !== appearance) brandRow.before(typography);
+          if (id === 'appearance' && typography.parentElement !== appearance) brandPreview.after(typography);
           loadLocalFonts();
         }
         if (entering || fromSearch) content.scrollTop = positions.get(id) || 0;
@@ -486,10 +487,23 @@
         ['03','03 · 原稿青紫','03 · Original Blue–Violet'],
       ],'01');
       const brandPreview = element('div','preference-brand-preview');
-      const brandRow = appearance.lastElementChild;
+      choice(appearance,'iconTheme','系统图标外观','System icon appearance',[
+        ['app','跟随客户端','Match CogniX'],system,['light','始终浅色','Always light'],['dark','始终深色','Always dark'],
+      ],'app');
+      const iconHint = element('p','preference-scope');
+      iconHint.id = 'pref-iconTheme-hint';
+      appearance.querySelector('#pref-iconTheme').setAttribute('aria-describedby',iconHint.id);
+      if (navigator.platform.toLowerCase().includes('mac')) {
+        translate(iconHint,'仅调整 Dock 图标。菜单栏标识自动适应系统背景。','Changes the Dock icon. The menu bar symbol adapts to its background.');
+      } else {
+        translate(iconHint,'调整任务栏和托盘图标。固定的图标可能由 Windows 保留。','Changes the taskbar and tray icons. Windows may keep the pinned icon.');
+      }
+      updates.push(()=>{
+        brandPreview.dataset.iconTheme = current.iconTheme === 'system' ? (current.iconDark ? 'dark' : 'light') : current.iconTheme || 'app';
+      });
       brandPreview.setAttribute('aria-hidden','true');
       brandPreview.append(element('span','brand-art-icon'),element('span','brand-art-lockup'));
-      appearance.append(brandPreview);
+      appearance.append(iconHint,brandPreview);
       readingSetting(appearance,'linkColorLight','链接颜色 · 浅色','Link color · Light');
       readingSetting(appearance,'linkColorDark','链接颜色 · 深色','Link color · Dark');
       appearance.append(translate(element('p','modal-note reading-contrast-note'),
@@ -502,7 +516,7 @@
       fontHeading.id = 'preference-font-heading';
       typography.setAttribute('aria-labelledby',fontHeading.id);
       typography.append(fontHeading);
-      brandRow.before(typography);
+      brandPreview.after(typography);
       const loadLocalFonts = CognixAppearance.mount({appearance,typography,choice,readingSetting,
         translate,updates,saveSetting,get:()=>current,status,visible:()=>['appearance','input'].includes(activePage)});
       readingSetting(typography,'letterSpacing','正文字间距','Chat letter spacing',{min:-1,max:5,step:0.1,unit:'px'});

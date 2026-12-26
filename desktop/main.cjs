@@ -38,7 +38,7 @@ const {SharedConversations} = require('./shared-conversations.cjs');
 const {isCoreCommand,dispatchCore,coreEvent} = require('../build/shared/desktop-ipc.js');
 const {StepInputs} = require('./step-inputs.cjs');
 const {SystemNavigation,parseLaunchArgs,parseDeepLink,fontZoom} = require('./system-navigation.cjs');
-const {brandIcon,isDarkTheme,appId,setWindowBrand} = require('./brand.cjs');
+const {brandIcon,isDarkTheme,darkIcon,appId,setWindowBrand} = require('./brand.cjs');
 const {WorkspaceReviews} = require('./workspace-review.cjs');
 const {WorkspaceTerminals} = require('./workspace-terminal.cjs');
 const {runFileAction} = require('./workspace-files.cjs');
@@ -202,7 +202,7 @@ const shellText = (zh,en) => system?.english() ? en : zh;
 function updateCaption(entry,settings) {
   if (entry.win.isDestroyed()) return;
   const dark = isDarkTheme(settings,electron.nativeTheme);
-  const icon = brandIcon(settings.brandPreset,dark);
+  const icon = brandIcon(settings.brandPreset,darkIcon(settings,electron));
   if (entry.brandIcon !== icon) {
     setWindowBrand(entry.win,icon,app);
     entry.brandIcon = icon;
@@ -218,15 +218,22 @@ function applyWindowPreferences(entry,settings) {
   entry.win.webContents.send('desktop:settings',settings);
 }
 function applyDesktopPreferences(settings) {
-  electron.nativeTheme.themeSource = settings.theme;
+  if (electron.nativeTheme.themeSource !== settings.theme) electron.nativeTheme.themeSource = settings.theme;
   applyNativeBrand(settings);
   for (const entry of windows.all()) if (entry.ready) applyWindowPreferences(entry,settings);
 }
+let dockIcon;
 function applyNativeBrand(settings) {
-  if (process.platform === 'darwin') app.dock.setIcon(brandIcon(settings.brandPreset,isDarkTheme(settings,electron.nativeTheme)));
+  const brandDark = darkIcon(settings,electron);
+  const icon = brandIcon(settings.brandPreset,brandDark);
+  if (process.platform === 'darwin' && icon !== dockIcon) {
+    app.dock.setIcon(icon);
+    dockIcon = icon;
+  }
   system?.syncTrayIcon();
+  system?.syncShortcutIcons(icon);
   browser?.setAppearance({theme:settings.theme,contrast:settings.contrast,motion:settings.motion,
-    brandPreset:settings.brandPreset,brandDark:isDarkTheme(settings,electron.nativeTheme),
+    brandPreset:settings.brandPreset,brandDark,
     fontPreset:settings.windowFont.fontPreset,fontFamily:settings.windowFont.fontFamily,zoom:fontZoom(settings.windowFont.fontSize)});
 }
 function updateBlocked() {
@@ -1331,6 +1338,7 @@ if (!app.requestSingleInstanceLock({launchArgs})) {
     electron.nativeTheme.on('updated',() => {
       const prefs = system?.settings();
       if (!prefs) return;
+      if (prefs.iconTheme === 'system') return system.broadcastSettings();
       applyNativeBrand(prefs);
       for (const entry of windows.all()) {
         updateCaption(entry,prefs);

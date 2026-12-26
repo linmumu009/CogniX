@@ -8,11 +8,12 @@ const {installedFontFamilies} = require('./local-fonts.cjs');
 const appearance = require('./appearance.cjs');
 const {fontZoom} = appearance;
 const {modes:approvalModes,supportsMode,approvalFor,isElevatedMode} = require('./approval-modes.cjs');
-const {brandPresets,brandIcon,isDarkTheme} = require('./brand.cjs');
+const {brandPresets,brandIcon,isDarkTheme,darkIcon,menuBarImage} = require('./brand.cjs');
 
 const choices = {
   theme:['system','light','dark'],
   brandPreset:brandPresets,
+  iconTheme:['app','system','light','dark'],
   contrast:['system','standard','high'],motion:['system','full','reduced'],
   language:['zh-CN','en','system'],sendKey:['enter','ctrl-enter'],notificationLevel:['all','attention'],
 };
@@ -121,7 +122,7 @@ class SystemNavigation {
         else delete approvalDefaults[id];
       }
     }
-    return {...this.prefs,approvalDefaults,readingDefaults:{...appearance.defaults},palettes:structuredClone(appearance.palettes),
+    return {...this.prefs,approvalDefaults,iconDark:darkIcon(this.prefs,this.e),readingDefaults:{...appearance.defaults},palettes:structuredClone(appearance.palettes),
       typographyKeys:[...appearance.typographyKeys],windowFont:appearance.windowFont(this.prefs,isDarkTheme(this.prefs,this.e.nativeTheme)),
       revision:this.revision,systemLocale:this.locale(),screenReaderActive:Boolean(this.e.app.isAccessibilitySupportEnabled?.()),
       hotkeyActive:Boolean(this.bound),hotkeyError:this.hotkeyError,trayError:this.trayError,
@@ -170,6 +171,11 @@ class SystemNavigation {
         try { this.prefs.hotkey = accelerator(stored.hotkey); } catch {}
       }
     }
+    if (process.platform === 'darwin' && this.e.systemPreferences?.subscribeNotification) {
+      this.themeObserver = this.e.systemPreferences.subscribeNotification('AppleInterfaceThemeChangedNotification',()=>{
+        if (!this.disposed && this.prefs.iconTheme === 'system') this.broadcastSettings();
+      });
+    }
     if (this.prefs.hotkey) {
       if (this.register(this.prefs.hotkey)) this.bound = this.prefs.hotkey;
       else this.hotkeyError = '全局快捷键已被占用或系统拒绝注册，可以在桌面设置中更换。';
@@ -188,7 +194,7 @@ class SystemNavigation {
     if (this.tray) return;
     const {Tray,Menu} = this.e;
     const icon = this.currentBrandIcon();
-    const tray = new Tray(this.trayImage(icon));
+    const tray = new Tray(process.platform === 'darwin' ? menuBarImage(this.e.nativeImage) : icon);
     try {
       tray.setToolTip('CogniX');
       tray.setContextMenu(this.trayMenu(Menu));
@@ -202,17 +208,29 @@ class SystemNavigation {
     } catch (error) {tray.destroy(); throw error;}
   }
   currentBrandIcon() {
-    return brandIcon(this.prefs.brandPreset,isDarkTheme(this.prefs,this.e.nativeTheme));
-  }
-  trayImage(icon) {
-    return process.platform === 'darwin' ? this.e.nativeImage.createFromPath(icon).resize({width:18,height:18}) : icon;
+    return brandIcon(this.prefs.brandPreset,darkIcon(this.prefs,this.e));
   }
   syncTrayIcon() {
-    if (!this.tray) return;
+    if (!this.tray || process.platform === 'darwin') return;
     const icon = this.currentBrandIcon();
     if (icon === this.trayIcon) return;
-    this.tray.setImage(this.trayImage(icon));
+    this.tray.setImage(icon);
     this.trayIcon = icon;
+  }
+  syncShortcutIcons(icon) {
+    if (!this.entries || this.disposed) return;
+    const integrated = this.prefs.windowsIntegration && !this.windowsError;
+    if (this.shortcutIcon === icon && this.shortcutIntegrated === integrated) return;
+    this.shortcutIcon = icon;
+    this.shortcutIntegrated = integrated;
+    // Serialize with Windows integration changes. Never create links on a theme change.
+    this.pending = this.pending.then(async () => {
+      if (this.disposed || this.shortcutIcon !== icon || this.shortcutIntegrated !== integrated) return;
+      await this.entries.syncIcons(icon,{desktop:this.e.app.getPath('desktop'),integrated});
+    }).catch(error=>{
+      this.shortcutIcon = null;
+      console.warn('无法同步 CogniX 快捷方式图标。',error.message);
+    });
   }
   trayMenu(Menu) {
     const en = this.english();
@@ -436,6 +454,10 @@ class SystemNavigation {
   }
   dispose() {
     this.disposed = true;
+    if (this.themeObserver != null) {
+      this.e.systemPreferences.unsubscribeNotification(this.themeObserver);
+      this.themeObserver = null;
+    }
     if (this.bound) this.e.globalShortcut.unregister(this.bound);
     this.bound = '';
     this.disableTray(); this.pet?.destroy();

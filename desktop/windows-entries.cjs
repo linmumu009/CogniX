@@ -4,10 +4,12 @@ const fs = require('node:fs/promises');
 const path = require('node:path');
 const {createHash} = require('node:crypto');
 const {execFile} = require('node:child_process');
-const {brandIcon,appId,legacyAppId} = require('./brand.cjs');
+const {brandIcon,brandPresets,appId,legacyAppId} = require('./brand.cjs');
 const exec = require('node:util').promisify(execFile);
 const toastClsid = '{34345735-3F9C-4D27-A003-35C24F72385B}';
 const iconFile = brandIcon();
+const knownIcons = brandPresets.flatMap(id=>[brandIcon(id,true),brandIcon(id,false)]);
+const sameFile = (a,b) => Boolean(a && b) && path.normalize(a).toLowerCase() === path.normalize(b).toLowerCase();
 
 class WindowsEntries {
   constructor({shell, executable, dataDirectory, programs, profileDirectory='', registryRoot='Software\\Classes'}) {
@@ -38,7 +40,7 @@ class WindowsEntries {
       throw new Error('未能更新 Windows 当前用户的系统入口，请检查注册表权限。');
     }
   }
-  async previous() {
+  async resolveShortcut() {
     if (!this.shortcut) {
       // Windows permits redirecting the user's Start Menu away from AppData.
       const ps = path.join(process.env.SystemRoot,'System32','WindowsPowerShell','v1.0','powershell.exe');
@@ -49,6 +51,10 @@ class WindowsEntries {
       if (!path.isAbsolute(programs)) throw new Error('未能定位当前用户的开始菜单。');
       this.shortcut = path.join(programs,'CogniX.lnk');
     }
+    return this.shortcut;
+  }
+  async previous() {
+    await this.resolveShortcut();
     try { await fs.access(this.shortcut); }
     catch (error) { if (error.code === 'ENOENT') return null; throw error; }
     try { return this.shell.readShortcutLink(this.shortcut); }
@@ -57,6 +63,33 @@ class WindowsEntries {
   owned(link) {
     return [appId,legacyAppId].includes(link?.appUserModelId) && link.args === this.options.args &&
       link.description === this.options.description;
+  }
+  async syncIcons(icon,{desktop,integrated}) {
+    if (!knownIcons.includes(icon) || (this.profileDirectory && !integrated)) return;
+    const portable = await this.resolveShortcut();
+    const links = [];
+    if (integrated) links.push(portable);
+    if (!this.profileDirectory) {
+      links.push(path.join(path.dirname(portable),'CogniX','CogniX.lnk'));
+      if (desktop) links.push(path.join(desktop,'CogniX.lnk'));
+    }
+    for (const filename of links) {
+      try {
+        // Only touch existing CogniX links with the original launch options and a stock icon.
+        const stat = await fs.lstat(filename);
+        if (!stat.isFile() || stat.nlink !== 1) continue;
+        const link = this.shell.readShortcutLink(filename);
+        if (link.appUserModelId !== appId || link.args !== this.options.args ||
+            !sameFile(link.target,this.executable) || !sameFile(link.cwd,this.options.cwd) ||
+            (filename === portable && !this.owned(link)) || (link.iconIndex ?? 0) !== 0 ||
+            (link.icon && !sameFile(link.icon,this.executable) && !knownIcons.some(file=>sameFile(file,link.icon))) ||
+            sameFile(link.icon,icon)) continue;
+        if (!this.shell.writeShortcutLink(filename,'update',{icon,iconIndex:0}))
+          console.warn('未能更新 CogniX 快捷方式图标。');
+      } catch (error) {
+        if (error.code !== 'ENOENT') console.warn('无法同步 CogniX 快捷方式图标。',error.message);
+      }
+    }
   }
   async installed() {
     const prev = await this.previous();
@@ -69,14 +102,17 @@ class WindowsEntries {
     if (!this.owned(prev) || !path.isAbsolute(prev.target)) return false;
     if (prev.target.toLowerCase() === this.executable.toLowerCase())
       return prev.appUserModelId === appId && await this.registry('Inspect') === 'ready';
-    // Only relocate a complete shortcut and all three registrations that
-    // still agree on the same previous executable, icon and profile.
+    // Registration icons remain fixed when a portable shortcut changes theme.
+    // Only accept stock icon paths under that previous installation.
+    const formerPath = file => path.resolve(path.dirname(prev.target),path.relative(path.dirname(this.executable),file));
+    const registered = knownIcons.some(file=>sameFile(prev.icon,formerPath(file)))
+      ? {...prev,icon:formerPath(iconFile)} : prev;
     if (!prev.icon || path.dirname(prev.target).toLowerCase() !== prev.cwd?.toLowerCase() ||
         prev.iconIndex !== 0 || prev.toastActivatorClsid?.toLowerCase() !== toastClsid.toLowerCase() ||
-        await this.registry('Inspect',prev) !== 'previous') return false;
+        await this.registry('Inspect',registered) !== 'previous') return false;
     const original = await fs.readFile(this.shortcut);
     if (!this.shell.writeShortcutLink(this.shortcut,'replace',this.options)) return false;
-    try {await this.registry('Relocate',prev);}
+    try {await this.registry('Relocate',registered);}
     catch (error) {await fs.writeFile(this.shortcut,original); throw error;}
     return true;
   }

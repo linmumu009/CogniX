@@ -14,6 +14,8 @@ While a task runs, use your send shortcut to queue up to 20 follow-ups. Edit, re
 
 Open Desktop settings to preview, import or export themes and customize colors and typography for light and dark modes. Set interface, chat and code sizes independently. Chat keeps the original letter spacing and uses 1.5× line spacing by default.
 
+In development builds, open **Desktop settings → Appearance and reading → System icon appearance** to match CogniX (default), follow the system, or choose a fixed light or dark icon for the Windows taskbar and tray or the Mac Dock. The macOS menu bar symbol adapts to its background. Windows may retain the original icon on pinned shortcuts.
+
 **Input history and file actions** · In the composer, press ↑ to recall your earlier messages in this chat, ↓ to move forward, or Esc to restore your draft. Choose the target connection and model while switching agents. Review the permission modes available for each CLI, change supported modes during a run or choose a mode for the next manual send. Click verified files to preview them, or right-click to open, reveal, save a copy or copy the path. [Behavior and limitations (Chinese)](docs/user-guide.md#运行中的批准与文件操作)
 
 **Updating from 0.47.0 or 0.46.0** · CogniX checks on startup. Download the update from the sidebar and select **Restart to update**, or go to **Desktop settings → App maintenance** to check for updates, read release notes or enable automatic downloads. CogniX selects the package for your installation and architecture and waits for you to restart. **If you use 0.45.0 or earlier, install this release manually once.**

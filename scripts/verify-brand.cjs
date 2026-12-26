@@ -11,6 +11,8 @@ const {_electron} = load('playwright');
 const {expect} = load('playwright/test');
 const executable = process.env.COGNIX_REVIEW_EXE;
 const development = process.env.COGNIX_TEST_ELECTRON_EXE;
+const mac = process.platform === 'darwin';
+const runtime = mac ? 'electron-45.6.0-darwin-'+process.arch+'/Electron.app/Contents/MacOS/Electron' : 'electron-45.6.0/electron.exe';
 const output = path.join(root,'build','qa-brand',executable ? 'portable' : 'source');
 
 async function imageLoads(locator,pathname) {
@@ -41,8 +43,9 @@ async function verify() {
   const errors = [];
   const watch = page => page.on('pageerror',error => errors.push(error.message));
   const launch = async () => {
-    app = await _electron.launch({executablePath:executable || development || path.join(root,'build','electron-45.6.0','electron.exe'),
-      args:[...(executable ? [] : [root]),'--user-data-dir='+profile],timeout:45000});
+    app = await _electron.launch({executablePath:executable || development || path.join(root,'build',runtime),
+      args:[...(executable ? [] : [root]),'--user-data-dir='+profile],timeout:45000,
+      env:{...process.env,CODEX_HOME:path.join(profile,'cli')}});
     const page = await app.firstWindow();
     watch(page);
     await expect(page.locator('#startup')).toBeHidden({timeout:30000});
@@ -69,9 +72,11 @@ async function verify() {
     const browser = await browserOpening;
     watch(browser);
     await expect(browser.locator('#newPage h1')).toHaveText('新标签页');
-    await app.evaluate(({BrowserWindow,Tray}) => {
+    const status = await app.evaluate(({BrowserWindow,Tray,app,nativeImage}) => {
       globalThis.brandChanges = [];
-      for (const [prototype,method] of [[BrowserWindow.prototype,'setIcon'],[BrowserWindow.prototype,'setAppDetails'],[Tray.prototype,'setImage']]) {
+      const mac = process.platform === 'darwin';
+      const methods = mac ? [[app.dock,'setIcon']] : [[BrowserWindow.prototype,'setIcon'],[BrowserWindow.prototype,'setAppDetails']];
+      for (const [prototype,method] of [...methods,[Tray.prototype,'setImage']]) {
         const update = prototype[method];
         prototype[method] = function (icon) {
           const result = update.call(this,icon);
@@ -79,10 +84,30 @@ async function verify() {
           return result;
         };
       }
+      const load = process.getBuiltinModule('node:module').createRequire(app.getAppPath()+'/package.json');
+      const {brandPresets,brandIcon} = load('./desktop/brand.cjs');
+      for (const id of brandPresets) for (const dark of [false,true]) {
+        const image = nativeImage.createFromPath(brandIcon(id,dark,'darwin'));
+        const rgba = image.toBitmap({scaleFactor:1});
+        const alpha = (x,y)=>rgba[(1024*y+x)*4+3];
+        if (image.getSize().width!==1024 || alpha(512,96) || alpha(512,927) || alpha(96,512) || alpha(927,512) ||
+            !alpha(512,111) || !alpha(512,912) || !alpha(111,512) || !alpha(912,512))
+          throw new Error('Unexpected Dock icon bounds for '+id);
+      }
+      if (mac) {
+        const image = load('./desktop/brand.cjs').menuBarImage(nativeImage);
+        return {size:image.getSize(),scales:image.getScaleFactors().sort(),template:image.isTemplateImage()};
+      }
+      return null;
     });
-    await page.keyboard.press('Control+,');
+    if (mac) assert.deepEqual(status,{size:{width:16,height:16},scales:[1,2],template:true});
+    await page.bringToFront();
+    await page.locator('#desktopSettings').click();
     const select = page.getByLabel('品牌标识',{exact:true});
+    const icons = page.locator('#pref-iconTheme');
     const preview = page.locator('.preference-brand-preview');
+    await expect(icons).toHaveValue('app');
+    await expect(icons.locator('option')).toHaveCount(4);
     await expect(select).toHaveValue('01');
     await expect(select.locator('option')).toHaveCount(4);
     await capture(app,page,'01-titanium-light.png');
@@ -91,8 +116,8 @@ async function verify() {
       await expect(page.locator('html')).toHaveAttribute('data-color-theme',theme);
       for (const id of ['00','01','02','03']) {
         await select.selectOption(id);
-        const mark = id === '00' ? 'mark.svg' : `mark-${theme}.svg`;
-        const icon = id === '00' ? 'app-icon.svg' : `app-icon-${theme}.svg`;
+        const mark = `mark-${theme}.svg`;
+        const icon = `app-icon-${theme}.svg`;
         await imageLoads(preview.locator('.brand-art-lockup'),`${id}/lockup-${theme}.svg`);
         await imageLoads(preview.locator('.brand-art-icon'),`${id}/${icon}`);
         await imageLoads(headerMark(peer),`${id}/${mark}`);
@@ -101,21 +126,75 @@ async function verify() {
       }
     }
     const changes = await app.evaluate(() => globalThis.brandChanges);
-    for (const method of ['setIcon','setImage']) {
-      assert.ok(changes.some(item => item.method === method && /brand[\\/]03[\\/]app-icon-dark\.ico$/.test(item.icon)),method);
-      assert.ok(changes.some(item => item.method === method && /brand[\\/]00[\\/]app-icon\.ico$/.test(item.icon)),method);
+    for (const id of ['00','01','02','03']) for (const theme of ['light','dark']) {
+      const file = '/brand/'+id+'/app-icon-'+theme+(mac?'.png':'.ico');
+      for (const method of mac ? ['setIcon'] : ['setIcon','setImage','setAppDetails'])
+        assert.ok(changes.some(item => item.method===method && (item.icon.appIconPath||item.icon).replaceAll('\\','/').endsWith(file)),method+file);
     }
-    const details = changes.find(item => item.method === 'setAppDetails' && /brand[\\/]03[\\/]app-icon-dark\.ico$/.test(item.icon.appIconPath))?.icon;
-    assert.equal(details?.appId,'CogniX.Workspace');
-    assert.equal(details?.relaunchDisplayName,'CogniX');
-    assert.ok(details.relaunchCommand.includes('--user-data-dir='+profile));
+    if (mac) assert.ok(!changes.some(item=>item.method==='setImage'));
+    else {
+      const details = changes.find(item => item.method === 'setAppDetails')?.icon;
+      assert.equal(details?.appId,'CogniX.Workspace');
+      assert.equal(details?.relaunchDisplayName,'CogniX');
+      assert.ok(details.relaunchCommand.includes('--user-data-dir='+profile));
+    }
+    for (const policy of ['dark','light','system','dark']) {
+      await icons.selectOption(policy);
+      await expect(preview).toHaveAttribute('data-icon-theme',policy==='system' ? /^(light|dark)$/ : policy);
+      const mode = policy==='system' ? await app.evaluate(({nativeTheme,systemPreferences}) =>
+        (process.platform==='darwin' ? systemPreferences.getUserDefault('AppleInterfaceStyle','string')==='Dark'
+          : nativeTheme.shouldUseDarkColorsForSystemIntegratedUI) ? 'dark' : 'light') : policy;
+      await imageLoads(preview.locator('.brand-art-icon'),'03/app-icon-'+mode+'.svg');
+      if (policy==='system') {
+        for (const theme of ['dark','light']) {
+          await page.locator('#pref-theme').selectOption(theme);
+          await expect(page.locator('html')).toHaveAttribute('data-color-theme',theme);
+          await imageLoads(preview.locator('.brand-art-icon'),'03/app-icon-'+mode+'.svg');
+        }
+      }
+      await imageLoads(headerMark(peer),'03/mark-light.svg');
+      await imageLoads(browser.locator('#brand .brand-art-mark'),'03/mark-light.svg');
+      const latest = await app.evaluate(()=>globalThis.brandChanges);
+      for (const method of mac ? ['setIcon'] : ['setIcon','setImage']) {
+        const last = latest.findLast(item=>item.method===method);
+        assert.ok(last.icon.endsWith('app-icon-'+mode+(mac?'.png':'.ico')));
+      }
+    }
+    await preview.evaluate(node=>node.scrollIntoView({block:'center',behavior:'instant'}));
+    await expect(preview).toBeInViewport();
+    if (!mac) await app.evaluate(async ({shell,app},profile)=>{
+      const fs = process.getBuiltinModule('node:fs/promises'), path = process.getBuiltinModule('node:path');
+      const load = process.getBuiltinModule('node:module').createRequire(app.getAppPath()+'/package.json');
+      const {WindowsEntries} = load('./desktop/windows-entries.cjs');
+      const {brandIcon,appId} = load('./desktop/brand.cjs');
+      const programs = path.join(profile,'Programs'), desktop = path.join(profile,'Desktop');
+      const entries = new WindowsEntries({shell,executable:process.execPath,dataDirectory:profile,programs});
+      const links = [entries.shortcut,path.join(programs,'CogniX','CogniX.lnk'),path.join(desktop,'CogniX.lnk')];
+      for (const filename of links) {
+        await fs.mkdir(path.dirname(filename),{recursive:true});
+        if (!shell.writeShortcutLink(filename,'create',filename===entries.shortcut ? entries.options : {
+          target:process.execPath,cwd:path.dirname(process.execPath),appUserModelId:appId,args:'--cognix-start',
+        })) throw new Error('Failed to create test shortcut');
+      }
+      for (const icon of [brandIcon('00',false),brandIcon('03',true)]) {
+        await entries.syncIcons(icon,{desktop,integrated:true});
+        for (const filename of links) {
+          const link = shell.readShortcutLink(filename);
+          if (link.icon!==icon || link.appUserModelId!==appId || link.args!=='--cognix-start' || link.target!==process.execPath)
+            throw new Error('Unexpected shortcut after icon update '+JSON.stringify(link));
+        }
+      }
+    },profile);
+    await capture(app,page,'03-light-with-dark-icon.png');
     await app.close();app = null;
     const restarted = await launch();
     await imageLoads(headerMark(restarted),'03/mark-light.svg');
-    await restarted.keyboard.press('Control+,');
+    await restarted.locator('#desktopSettings').click();
     await expect(restarted.getByLabel('品牌标识',{exact:true})).toHaveValue('03');
+    await expect(restarted.locator('#pref-iconTheme')).toHaveValue('dark');
+    await imageLoads(restarted.locator('.preference-brand-preview .brand-art-icon'),'03/app-icon-dark.svg');
     assert.deepEqual(errors,[]);
-    console.log('PASS: default 01, all four brands in both themes, live browser, window and tray updates, and restart persistence.');
+    console.log('PASS: four brands, four icon policies, live window, browser, '+(mac?'Dock and menu bar template':'taskbar and tray')+', restart persistence.');
   } finally {
     await app?.close();
     const verified = await fs.realpath(profile);

@@ -46,7 +46,7 @@ async function fixture(t,options = {}) {
     get toastXml(){return this.options.toastXml;}
     show(){} close(){this.closed=true;}
   }
-  const nativeImage = {createFromPath:icon=>({resize:size=>({icon,...size})})};
+  const nativeImage = {createFromPath:icon=>({icon,setTemplateImage(value){this.template=value;}})};
   const electron = {app:{isPackaged:false},nativeImage,Tray,Notification,Menu:{buildFromTemplate:items=>items},
     globalShortcut:{register(key,cb){if(slots.has(key))return false;slots.set(key,cb);return true;},
       unregister(key){slots.delete(key);}}};
@@ -312,6 +312,13 @@ test('approval profiles migrate once and survive upgrade, explicit reset, restar
 test('brand selection defaults to 01, rejects unknown packs and survives restart',async t => {
   const {nav,dir,electron} = await fixture(t);
   assert.equal(nav.settings().brandPreset,'01');
+  assert.equal(nav.settings().iconTheme,'app');
+  for (const iconTheme of ['system','app','light','dark']) {
+    const settings = await nav.configure({iconTheme});
+    assert.equal(settings.iconTheme,iconTheme);
+    if (['dark','light'].includes(iconTheme)) assert.equal(settings.iconDark,iconTheme==='dark');
+  }
+  await assert.rejects(nav.configure({iconTheme:'unknown'}));
   for (const brandPreset of ['00','02','03']) {
     assert.equal((await nav.configure({brandPreset})).brandPreset,brandPreset);
   }
@@ -320,6 +327,7 @@ test('brand selection defaults to 01, rejects unknown packs and survives restart
   const restarted = new SystemNavigation({electron,dataDirectory:dir,onAction(){}});
   t.after(() => restarted.dispose());
   assert.equal((await restarted.start()).brandPreset,'03');
+  assert.equal(restarted.settings().iconTheme,'dark');
 });
 
 test('unavailable or externally changed Windows registrations preserve the saved preference across edits',async t=>{

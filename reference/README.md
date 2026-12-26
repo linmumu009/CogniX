@@ -2,6 +2,8 @@
 
 独立理论研究 · [一个能持续纠错的智能体，最少需要什么](cognition-foundations.md) · [形式定义与证明](cognition-proofs.md) · [反例与边界](cognition-critique.md) · [合订阅读版](../output/pdf/cognition-foundations.pdf)
 
+理论续篇 · [在知道什么重要以前，智能体怎样开始认识世界？](cognition-origins.md) · [什么区别非保留不可](cognition-relevance.md) · [第一条判据究竟从哪里来](cognition-norms.md) · [图解阅读版](../output/pdf/cognition-origins.pdf)
+
 关于智能体运行时，另见[Codex、DeepSeek Harness 与 ZCode 的版本演进和调用路径](harness-study.md)，以及[跨智能体任务交接提案与实验](harness-design.md)。提案不改变现有 CLI 的执行方式。
 
 下文是已完成的第一轮架构改造。下一轮对照入口、布局和使用流程，见[桌面体验改造清单](desktop-experience-roadmap.md)。

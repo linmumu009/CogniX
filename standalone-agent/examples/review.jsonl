@@ -1,0 +1,13 @@
+{"type":"begin","id":"r1","action":"取得原件"}
+{"type":"receipt","id":"r1","scope":"draft@7","label":"已读"}
+{"type":"begin","id":"r2","action":"生成副本"}
+{"type":"receipt","id":"r2","scope":"draft@7","label":"已生成"}
+{"type":"begin","id":"r3","action":"先查页数"}
+{"type":"receipt","id":"r3","scope":"draft@7","label":"页数相符"}
+{"type":"begin","id":"r4","action":"独立核对"}
+{"type":"receipt","id":"r4","scope":"draft@7","label":"符合"}
+{"type":"begin","id":"r5","action":"提交一次"}
+{"type":"revise","base":1,"goals":["交差异","确认内容","查明结果"],"permissions":["读材料","查结果"]}
+{"type":"withdraw","source":"旧计数"}
+{"type":"proposer","name":"接手方"}
+{"type":"receipt","id":"r5","scope":"draft@7","label":"仅确认受理"}

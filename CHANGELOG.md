@@ -1,5 +1,10 @@
 # 更新记录
 
+## 独立智能体 · 2026-12-26
+
+- 完成[第一阶段离线决策](standalone-agent/README.md)。给定任务、证据、权限和费用，程序自行选择下一步，列出可行首步、反例与余量。支持按模拟回执修正判断，保留未决尝试与已用额度。仅需 Python 3.11 标准库，未接入大模型或真实工具，未修改 CogniX 运行架构。
+- [验证记录](standalone-agent/VERIFICATION.md)覆盖原设计十二题、证据留存、840 条事件序列和 16,922 个有限任务的独立复算。下一阶段的受控副本执行与中断恢复仍待验证。
+
 ## 调研记录 · 2026-12-26
 
 - 进入架构设计阶段。[一个按承诺工作的智能体](reference/agent-architecture.md)从可独立验收的承诺、带条件的步骤和需要追查后果的尝试出发，规定如何选择、组合和修正行动。附[决定规则](reference/agent-decision-spec.md)、[三方源码对照与第一版验收题](reference/agent-architecture-review.md)和[图解阅读版](output/pdf/agent-architecture.pdf)。范围限于设计与手工推演，尚未实现或对三种 CLI 进行性能实测。

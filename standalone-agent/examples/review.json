@@ -1,0 +1,50 @@
+{
+  "scope": "draft@7",
+  "budget": 6,
+  "cases": ["撤销生效前已写入", "已确认未写入"],
+  "permissions": ["读材料", "做副本", "提交一次", "查结果"],
+  "trusted": ["快照", "副本生成", "旧计数", "逐页核对", "受理单", "结果查询"],
+  "goals": [
+    {"id": "交差异", "evidence": [["差异"]]},
+    {"id": "确认内容", "evidence": [["逐页一致", "链接正确"]], "against": [["错误链接"]]},
+    {"id": "提交请求", "evidence": [["受理单号"]]},
+    {"id": "查明结果", "identify": true}
+  ],
+  "actions": [
+    {
+      "id": "取得原件", "cost": 1, "kind": "observe",
+      "permissions": ["读材料"], "sources": ["快照"],
+      "outcomes": [{"label": "已读", "add": ["原件"]}]
+    },
+    {
+      "id": "生成副本", "cost": 1, "kind": "change",
+      "permissions": ["做副本"], "sources": ["副本生成"],
+      "requires": ["原件"], "unless": ["差异"],
+      "outcomes": [{"label": "已生成", "add": ["差异"]}]
+    },
+    {
+      "id": "先查页数", "cost": 1, "kind": "observe",
+      "permissions": ["读材料"], "sources": ["旧计数"], "requires": ["差异"],
+      "outcomes": [{"label": "页数相符", "add": ["初查通过"]}]
+    },
+    {
+      "id": "独立核对", "cost": 1, "kind": "observe",
+      "permissions": ["读材料"], "sources": ["逐页核对"], "requires": ["初查通过"],
+      "outcomes": [{"label": "符合", "add": ["逐页一致", "链接正确"]}]
+    },
+    {
+      "id": "提交一次", "cost": 1, "kind": "change",
+      "permissions": ["提交一次"], "sources": ["受理单"],
+      "requires": ["逐页一致", "链接正确"], "unless": ["受理单号"],
+      "outcomes": [{"label": "仅确认受理", "add": ["受理单号"]}]
+    },
+    {
+      "id": "凭单查结果", "cost": 1, "kind": "observe",
+      "permissions": ["查结果"], "sources": ["结果查询"], "requires": ["受理单号"],
+      "outcomes": [
+        {"label": "已执行", "cases": ["撤销生效前已写入"]},
+        {"label": "未执行", "cases": ["已确认未写入"]}
+      ]
+    }
+  ]
+}

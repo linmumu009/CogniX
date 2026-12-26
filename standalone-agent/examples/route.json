@@ -1,0 +1,46 @@
+{
+  "scope": "parcel@6",
+  "budget": 5,
+  "cases": ["国内标准", "国内加急", "国际"],
+  "permissions": ["读快照", "内部制单"],
+  "trusted": ["订单", "税表", "运单", "校验"],
+  "goals": [
+    {"id": "路线", "answers": {"国内标准": "境内", "国内加急": "境内", "国际": "跨境"}},
+    {"id": "已核运单", "evidence": [["地址", "重量"], ["第三方签收"]]}
+  ],
+  "actions": [
+    {
+      "id": "初查", "kind": "observe", "cost": 1,
+      "permissions": ["读快照"], "sources": ["订单"],
+      "outcomes": [
+        {"label": "国内", "cases": ["国内标准", "国内加急"]},
+        {"label": "国外", "cases": ["国际"]},
+        {"label": "字迹不清"}
+      ]
+    },
+    {
+      "id": "查订单原件", "kind": "observe", "cost": 2,
+      "permissions": ["读快照"], "sources": ["订单"],
+      "outcomes": [
+        {"label": "境内", "cases": ["国内标准", "国内加急"]},
+        {"label": "跨境", "cases": ["国际"]}
+      ]
+    },
+    {
+      "id": "附报关单", "kind": "change", "cost": 1, "unless": ["报关单"],
+      "permissions": ["内部制单"], "sources": ["税表"],
+      "outcomes": [{"label": "已附", "add": ["报关单"]}]
+    },
+    {
+      "id": "制单", "kind": "change", "cost": 1, "unless": ["运单"],
+      "needs_if": {"报关单": ["国际"]},
+      "permissions": ["内部制单"], "sources": ["运单"],
+      "outcomes": [{"label": "已制单", "add": ["运单"]}]
+    },
+    {
+      "id": "比对", "kind": "observe", "cost": 1, "requires": ["运单"],
+      "permissions": ["读快照"], "sources": ["校验"],
+      "outcomes": [{"label": "吻合", "add": ["地址", "重量"]}]
+    }
+  ]
+}

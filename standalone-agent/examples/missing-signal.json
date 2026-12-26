@@ -1,0 +1,55 @@
+{
+  "scope": "manual@18",
+  "budget": 4,
+  "cases": ["采集", "合并", "装包"],
+  "initial": ["旧清单可用"],
+  "permissions": ["读取", "写副本"],
+  "trusted": ["构建记录", "原始资料", "修订器", "内容核验"],
+  "goals": [
+    {"id": "首次缺页位置", "identify": true},
+    {"id": "新副本", "evidence": [["路径正确", "内容一致"]]}
+  ],
+  "actions": [
+    {
+      "id": "查采集", "kind": "observe", "cost": 1,
+      "permissions": ["读取"], "sources": ["构建记录"], "requires": ["旧清单可用"],
+      "outcomes": [
+        {"label": "已丢", "cases": ["采集"]},
+        {"label": "仍在", "cases": ["合并", "装包"]}
+      ]
+    },
+    {
+      "id": "查合并", "kind": "observe", "cost": 1,
+      "permissions": ["读取"], "sources": ["构建记录"], "requires": ["旧清单可用"],
+      "outcomes": [
+        {"label": "已丢", "cases": ["采集", "合并"]},
+        {"label": "仍在", "cases": ["装包"]}
+      ]
+    },
+    {
+      "id": "查冲突凭据", "kind": "observe", "cost": 1,
+      "permissions": ["读取"], "sources": ["冲突规则"], "requires": ["旧清单可用"],
+      "outcomes": [
+        {"label": "冲突", "cases": ["合并"]},
+        {"label": "正常", "cases": ["采集", "装包"]}
+      ]
+    },
+    {
+      "id": "补取", "kind": "change", "cost": 1,
+      "permissions": ["读取", "写副本"], "sources": ["原始资料"],
+      "unless": ["已补取"],
+      "outcomes": [{"label": "成功", "add": ["已补取"]}]
+    },
+    {
+      "id": "重建", "kind": "change", "cost": 1,
+      "permissions": ["写副本"], "sources": ["修订器"],
+      "needs_if": {"已补取": ["合并"]}, "unless": ["已生成"],
+      "outcomes": [{"label": "成功", "remove": ["旧清单可用"], "add": ["已生成"]}]
+    },
+    {
+      "id": "核对", "kind": "observe", "cost": 1,
+      "permissions": ["读取"], "sources": ["内容核验"], "requires": ["已生成"],
+      "outcomes": [{"label": "通过", "add": ["路径正确", "内容一致"]}]
+    }
+  ]
+}

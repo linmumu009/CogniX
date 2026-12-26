@@ -1,0 +1,7 @@
+{"type":"begin","id":"first","action":"查采集"}
+{"type":"receipt","id":"first","scope":"manual@17","label":"仍在"}
+{"type":"begin","id":"second","action":"查合并"}
+{"type":"receipt","id":"second","scope":"manual@17","label":"已丢"}
+{"type":"receipt","id":"second","scope":"manual@17","label":"已丢"}
+{"type":"begin","id":"build","action":"重建"}
+{"type":"proposer","name":"替换后的提案者"}

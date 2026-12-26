@@ -44,11 +44,11 @@ jobs:
           run-id: ${{ inputs.candidate_run }}
           name: CogniX-${{ matrix.kind }}
           path: build/verified
-      - name: Upgrade the published client to the retained release candidate
+      - name: Upgrade via the public GitHub feed and compare against the verified package
         if: inputs.candidate_run != ''
         run: |
           npm install --prefix build/upgrade-qa --ignore-scripts --no-audit --no-fund --no-package-lock playwright@1.65.2
-          node scripts/verify-published-upgrade.cjs ${{ matrix.kind }}
+          node scripts/verify-published-upgrade.cjs ${{ matrix.kind }} --live
       - name: Exercise the updater with two published releases
         if: inputs.candidate_run == ''
         run: node scripts/verify-update-packages.cjs ${{ matrix.kind }}

@@ -1,5 +1,9 @@
 # 更新记录
 
+## 调研记录 · 2026-12-26
+
+- 对照 [Codex、DeepSeek Harness 和 ZCode 的版本演进与运行机制](reference/harness-study.md)，提出[跨智能体任务交接方案](reference/harness-design.md)。新增可离线运行的[节选与时序实验](reference/harness-replay.mjs)，不改变桌面端、协议或现有授权行为。
+
 ## 开发中
 
 - macOS 菜单栏使用透明单色标识，提供 16 点及 Retina 双倍分辨率资源，明暗由系统控制。Dock 和应用包图标增加一致的外围留白。

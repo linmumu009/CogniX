@@ -84,6 +84,7 @@ Starting with CogniX 0.38.0, local text chats with Qwen Code 1.0.0-preview.2 sho
 
 - [User guide (Chinese)](docs/user-guide.md) · [Desktop feature index (Chinese)](docs/desktop-feature-map.md) · [Account integrations (Chinese)](docs/account-integrations.md)
 - [Development, packaging, and testing (Chinese)](docs/development.md) · [Changelog (Chinese)](CHANGELOG.md) · [Report an issue](https://github.com/linmumu009/CogniX/issues)
+- Architecture research · [Three open-source agent runtimes (Chinese)](reference/harness-study.md) · [Task handoff proposal and experiments (Chinese)](reference/harness-design.md)
 
 Running from source on Windows x64 requires Node.js 22.13 or later, stable Rust, and the MSVC C++ build tools. Run these commands from the repository root.
 

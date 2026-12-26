@@ -1,5 +1,7 @@
 # 桌面端源码参考与 CogniX 改造清单
 
+关于智能体运行时，另见[Codex、DeepSeek Harness 与 ZCode 的版本演进和调用路径](harness-study.md)，以及[跨智能体任务交接提案与实验](harness-design.md)。提案不改变现有 CLI 的执行方式。
+
 下文是已完成的第一轮架构改造。下一轮对照入口、布局和使用流程，见[桌面体验改造清单](desktop-experience-roadmap.md)。
 
 对照日期为 2026-12-08，CogniX 基线为 0.32.0（`6f3d65b`）。本次对照阅读了三方源码和已有验收脚本。下列验收条件用于后续实施，当前记录的是设计建议。

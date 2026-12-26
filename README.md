@@ -84,6 +84,7 @@ CogniX 会按 CLI 和版本分别保存批准方式。切回旧版本时会恢�
 
 - [使用指南](docs/user-guide.md) · [桌面功能索引](docs/desktop-feature-map.md) · [账号接入说明](docs/account-integrations.md)
 - [开发、打包与验收](docs/development.md) · [更新记录](CHANGELOG.md) · [报告问题](https://github.com/linmumu009/CogniX/issues)
+- 架构调研 · [三个开源智能体的运行机制](reference/harness-study.md) · [跨智能体任务交接提案与实验](reference/harness-design.md)
 
 在 Windows x64 上从源码启动需要 Node.js 22.13 或更新版本、Rust stable 和 MSVC C++ 构建工具。在仓库根目录运行以下命令。
 

@@ -1,4 +1,4 @@
-"""Read-only CLI for plans, counterexamples and simulated receipts."""
+"""Offline decisions with an optional, single CogniX model consultation."""
 
 from __future__ import annotations
 
@@ -140,7 +140,23 @@ def main() -> int:
     parser.add_argument("--read-cost", type=int, help="假想一次额外纯观察的成本")
     parser.add_argument("--max-states", type=int, default=Limits().states)
     parser.add_argument("--max-transitions", type=int, default=Limits().transitions)
+    advisor = parser.add_mutually_exclusive_group()
+    advisor.add_argument("--cognix", action="store_true", help="用桌面端连接请求一次编号化的行动建议，可能计费")
+    advisor.add_argument("--cognix-info", action="store_true", help="只检查当前桌面 API 连接，不请求模型")
+    parser.add_argument(
+        "--connection", nargs=2, metavar=("PROVIDER", "MODEL"), help="明确选定已保存的供应商 ID 和模型 ID"
+    )
     args = parser.parse_args()
+    if args.connection and not (args.cognix or args.cognix_info):
+        parser.error("--connection 需要 --cognix 或 --cognix-info")
+    if args.cognix_info:
+        if args.interactive or args.events or args.see or args.proof or args.read_cost is not None:
+            parser.error("--cognix-info 只检查连接")
+        from .cognix import describe_connection, inspect_connection
+
+        info = inspect_connection(args.connection)
+        print(json.dumps(info, ensure_ascii=False) if args.json else describe_connection(info))
+        return 3 if info["status"] == "error" else 0
     if args.interactive and (args.json or args.proof):
         parser.error("交互模式仅用于终端")
     if args.read_cost is not None and args.read_cost <= 0:
@@ -151,23 +167,35 @@ def main() -> int:
         if args.events:
             replay(session, args.events)
         trace = [advance(session, i, label) for i, label in enumerate(args.see or (), 1)]
+        consult = args.cognix
+        exit_code = 0
         while True:
             result = session.decide(proof=args.proof, read_cost=args.read_cost)
+            if consult:
+                from .cognix import describe_connection, propose
+
+                consult = False
+                proposal = propose(session.problem, session.state, result, args.connection)
+                result["cognix"] = proposal
+                if proposal["status"] == "error":
+                    exit_code = 3
+                if not (args.json or args.proof):
+                    print(describe_connection(proposal))
             if args.json or args.proof:
                 result["simulation"] = trace
                 print(json.dumps(result, ensure_ascii=False, indent=2))
-                return 0
+                return exit_code
             for step in trace:
                 print(f"{step['action']} → {step['label']}，余 {step['available']}")
             print(describe(result))
             if not args.interactive or result["status"] != "act":
-                return 0
+                return exit_code
             labels = list(result["options"][result["choice"]]["outcomes"])
             print("   ".join(f"{i}. {t}" for i, t in enumerate(labels, 1)))
             while True:
                 answer = input("输入回执编号，直接回车结束推演 > ").strip()
                 if not answer:
-                    return 0
+                    return exit_code
                 if answer in {str(j) for j in range(1, len(labels) + 1)}:
                     break
             advance(session, len(result["attempts"]) + 1, labels[int(answer) - 1])

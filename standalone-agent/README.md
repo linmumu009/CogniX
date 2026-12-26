@@ -2,7 +2,7 @@
 
 给它目标、可用操作、限制和已知事实，它决定下一步。给它这一步的回执，它重新判断剩余目标、证据和花费。它可以说“还差一次”“这条路无法保证完成”或“原请求结果未明，先别重发”。
 
-**运行只需 Python 3.11 标准库。** 整个目录可以单独复制。程序没有大模型、网络客户端或命令执行器。所有操作与收费都在内存中模拟。任务文件是受信的规则说明，程序无法自行发现说明中的事实错误。
+**默认离线运行，只需 Python 3.11 标准库。** 整个目录可以单独复制。任务动作与额度均在内存中模拟。任务文件是受信的规则说明，程序无法自行发现说明中的事实错误。可选的 `--cognix` 会使用桌面端已保存的连接进行一次真实的模型咨询。
 
 ## 先做一次决定
 
@@ -38,6 +38,24 @@ python . examples/review.json --events examples/review.jsonl --json
 - [选择运单路线](examples/route.json)的廉价读数可能模糊。程序会选原件。境内标准与加急无需继续细分。
 - [等待回执](examples/receipt.jsonl)包含重复读数、已发出的重建和提案者更换。结果是 `reconcile`，余一次。
 - [副本复核](examples/review.json)搭配[事件记录](examples/review.jsonl)，撤销提交权并撤回旧计数依据。独立逐页检查仍然有效，最后一次留给原受理单的结果查询。
+
+## 可选地使用 CogniX 已保存的模型
+
+在已有桌面端开发环境的仓库根目录运行。第一条只核对连接信息，第二条**最多请求模型一次，可能产生 API 费用**。
+
+```shell
+python standalone-agent --cognix-info
+python standalone-agent --cognix
+```
+
+默认使用桌面端当前选中对话已保存的 API 供应商、协议、模型和连接版本。可在任一命令后加 `--connection 供应商ID 模型ID` 指定桌面端保存的组合。已停用、未授权或版本过期的连接会被拒绝。此入口只用桌面 API 供应商，不读取订阅账号或原生 CLI 的登录态，也不会借用另一家供应商的密钥。
+
+- **输入**　程序先独立做决定。请求只包含固定说明和编号化的剩余情况、事实、目标、可用权限和可信来源允许的动作、费用、条件与可能结果。编号保留任务结构，仍须确认该结构允许交给所选供应商。不会发送对话正文、文件内容、原始名称、完整回执、路径或本地计算出的答案。
+- **输出**　模型只能建议一个动作编号或弃权。JSON 中的 `cognix.choice` 为建议，顶层 `choice` 始终由本地决策器确定。两者可能一致，也可能是可行备选或未通过核验。模型不能直接调用工具、修改权限、替代证据或更改预算。
+- **计费**　`--see` 与 `--events` 先在本地重放，再就当前状态咨询一次。`--interactive` 只在首次决定时咨询。已能交付、等待处理、存在冲突、达到搜索上限或没有候选时跳过请求。模型服务费用与模拟操作额度分开。超时、错误及无效回答均不自动重试。连接或请求失败时退出码为 3，推演结果仍可查看。
+- **连接**　[适配器](decision_agent/cognix.py)仅在显式启用时启动[无窗口进程](cognix/desktop.cjs)，通过桌面端已有的 [ProviderStore](../desktop/providers.cjs) 和 Electron 的 [safeStorage](https://www.electronjs.org/docs/latest/api/safe-storage) 使用凭据。密钥只在桌面侧用于所选服务的认证。程序不把它写入 Python、进程参数或任务文件。请求禁止重定向。Responses 请求设置 `store=false`。有明确且受支持的推理档位时沿用该档位，未指定且支持 `none` 时本次短答用 `none`，不改写设置。[百炼 Responses 参数说明](https://help.aliyun.com/zh/model-studio/qwen-api-via-openai-responses)
+
+在线入口依赖仓库的 `desktop/`、`build/shared/` 和桌面开发构建缓存的 Electron。首次准备可按[开发说明](../docs/development.md)构建桌面端。单独复制本目录仍可离线运行。连接模块的本地模拟测试在本目录执行 `node --test cognix/connection.test.cjs`，不接触真实档案，也不请求模型。
 
 ## 怎样读结论
 

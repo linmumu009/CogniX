@@ -8,6 +8,8 @@
 
 理论第四篇 · [一个智能体凭什么决定下一步？](cognition-commitments.md) · [二十四个命题及证明](cognition-commitments-proofs.md) · [三方源码对照与反驳](cognition-commitments-review.md) · [有限模型复算](cognition-commitments-check.mjs) · [图解阅读版](../output/pdf/cognition-commitments.pdf)
 
+架构设计第一稿 · [一个按承诺工作的智能体](agent-architecture.md) · [一项决定怎样成立](agent-decision-spec.md) · [三方源码对照、反例与第一版验收](agent-architecture-review.md) · [图解阅读版](../output/pdf/agent-architecture.pdf)
+
 关于智能体运行时，另见[Codex、DeepSeek Harness 与 ZCode 的版本演进和调用路径](harness-study.md)，以及[跨智能体任务交接提案与实验](harness-design.md)。提案不改变现有 CLI 的执行方式。
 
 下文是已完成的第一轮架构改造。下一轮对照入口、布局和使用流程，见[桌面体验改造清单](desktop-experience-roadmap.md)。

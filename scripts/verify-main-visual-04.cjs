@@ -183,6 +183,7 @@ async function verify() {
       await shot(mode+'-chat');
       await page.locator('#newChat').click();
       await expect(page.locator('#welcome')).toBeVisible();
+      results[mode].welcome = await page.locator('#welcome').evaluate(node => ({bg:getComputedStyle(node).backgroundColor}));
       await expect(send).toBeDisabled();
       await shot(mode+'-empty');
       if (composerReview) {

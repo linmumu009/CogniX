@@ -1,0 +1,149 @@
+{
+  "calibration": [
+    {
+      "outcomes": {},
+      "physical_responses": [
+        [
+          "probe",
+          605,
+          1467
+        ]
+      ],
+      "scope": "connection",
+      "usage": {
+        "input": 605,
+        "missing": 0,
+        "output": 1467,
+        "peak_request_us": 22436980,
+        "request_time_us": 22436980,
+        "requests": 1,
+        "tokens": 2072
+      }
+    },
+    {
+      "outcomes": {
+        "checked": "delivered",
+        "codex": "delivered",
+        "deepseek": "incomplete",
+        "plain": "delivered",
+        "simple": "delivered",
+        "zcode": "delivered"
+      },
+      "physical_responses": [
+        [
+          "final",
+          513,
+          84
+        ],
+        [
+          "probe",
+          613,
+          2184
+        ],
+        [
+          "final",
+          1698,
+          732
+        ],
+        [
+          "incomplete",
+          1394,
+          3072
+        ],
+        [
+          "probe",
+          1798,
+          1696
+        ],
+        [
+          "final",
+          5042,
+          1628
+        ],
+        [
+          "probe",
+          5142,
+          1579
+        ]
+      ],
+      "scope": "pilot",
+      "usage": {
+        "input": 16200,
+        "missing": 0,
+        "output": 10975,
+        "peak_request_us": 36303069,
+        "request_time_us": 135623833,
+        "requests": 7,
+        "tokens": 27175
+      }
+    },
+    {
+      "outcomes": {
+        "checked": "delivered",
+        "codex": "delivered",
+        "deepseek": "delivered",
+        "plain": "delivered",
+        "simple": "delivered",
+        "zcode": "delivered"
+      },
+      "physical_responses": [
+        [
+          "final",
+          5042,
+          955
+        ],
+        [
+          "probe",
+          1798,
+          2686
+        ],
+        [
+          "final",
+          1294,
+          866
+        ],
+        [
+          "probe",
+          1394,
+          2889
+        ],
+        [
+          "probe",
+          5142,
+          2433
+        ],
+        [
+          "probe",
+          613,
+          1566
+        ],
+        [
+          "final",
+          1698,
+          1016
+        ],
+        [
+          "final",
+          513,
+          811
+        ]
+      ],
+      "scope": "preflight",
+      "usage": {
+        "input": 17494,
+        "missing": 0,
+        "output": 13222,
+        "peak_request_us": 34372651,
+        "request_time_us": 158382772,
+        "requests": 8,
+        "tokens": 30716
+      }
+    }
+  ],
+  "columns": [
+    "kind_or_error",
+    "input_tokens",
+    "output_tokens"
+  ],
+  "included_in_study": false
+}

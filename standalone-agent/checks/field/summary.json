@@ -1,0 +1,1422 @@
+{
+  "actual_trials_us": 2414895673,
+  "all": {
+    "checked": {
+      "after_read_failure": 1,
+      "applications": 21,
+      "before_read_failure": 2,
+      "confirmed": 6,
+      "decisions_us": 182217,
+      "delivered": 21,
+      "edited_pages": 533,
+      "failures": {
+        "invalid_1": 1,
+        "length": 2
+      },
+      "fixture_us": 95048,
+      "input": 31046,
+      "links": 1386,
+      "measurements": 22,
+      "median_success_us": 52812690,
+      "median_us": 52712919.0,
+      "missing": 0,
+      "operations": 126,
+      "output": 117745,
+      "overhead_us": 640624,
+      "pages": 714,
+      "pair_tests": 43008,
+      "peak_request_us": 55124141,
+      "peak_us": 76639394,
+      "records": 630,
+      "refuted": 15,
+      "rejected_before_measurement": 0,
+      "request_time_us": 1219530869,
+      "requests": 46,
+      "tasks": 24,
+      "tokens": 148791,
+      "total_us": 1268362437,
+      "unaccepted_final": 1,
+      "verification_us": 48008727
+    },
+    "codex": {
+      "after_read_failure": 1,
+      "applications": 4,
+      "before_read_failure": 1,
+      "confirmed": 0,
+      "decisions_us": 185,
+      "delivered": 4,
+      "edited_pages": 100,
+      "failures": {
+        "invalid_5": 1,
+        "length": 1
+      },
+      "fixture_us": 23251,
+      "input": 57292,
+      "links": 264,
+      "measurements": 5,
+      "median_success_us": 63188357.5,
+      "median_us": 59755208.5,
+      "missing": 0,
+      "operations": 24,
+      "output": 31423,
+      "overhead_us": 12094321,
+      "pages": 136,
+      "pair_tests": 10240,
+      "peak_request_us": 43761492,
+      "peak_us": 68870316,
+      "records": 120,
+      "refuted": 4,
+      "rejected_before_measurement": 0,
+      "request_time_us": 327298673,
+      "requests": 11,
+      "tasks": 6,
+      "tokens": 88715,
+      "total_us": 348023546,
+      "unaccepted_final": 1,
+      "verification_us": 8630367
+    },
+    "deepseek": {
+      "after_read_failure": 0,
+      "applications": 1,
+      "before_read_failure": 5,
+      "confirmed": 0,
+      "decisions_us": 30,
+      "delivered": 1,
+      "edited_pages": 18,
+      "failures": {
+        "length": 5
+      },
+      "fixture_us": 23251,
+      "input": 10364,
+      "links": 66,
+      "measurements": 1,
+      "median_success_us": 66256949,
+      "median_us": 50204122.5,
+      "missing": 0,
+      "operations": 6,
+      "output": 27532,
+      "overhead_us": 12557438,
+      "pages": 34,
+      "pair_tests": 1024,
+      "peak_request_us": 49116883,
+      "peak_us": 66256949,
+      "records": 30,
+      "refuted": 1,
+      "rejected_before_measurement": 0,
+      "request_time_us": 296607958,
+      "requests": 7,
+      "tasks": 6,
+      "tokens": 37896,
+      "total_us": 311357874,
+      "unaccepted_final": 0,
+      "verification_us": 2192448
+    },
+    "plain": {
+      "after_read_failure": 1,
+      "applications": 21,
+      "before_read_failure": 2,
+      "confirmed": 6,
+      "decisions_us": 744,
+      "delivered": 21,
+      "edited_pages": 533,
+      "failures": {
+        "invalid_1": 1,
+        "length": 2
+      },
+      "fixture_us": 95048,
+      "input": 31046,
+      "links": 1386,
+      "measurements": 22,
+      "median_success_us": 52790974,
+      "median_us": 52674459.5,
+      "missing": 0,
+      "operations": 126,
+      "output": 117745,
+      "overhead_us": 623406,
+      "pages": 714,
+      "pair_tests": 43008,
+      "peak_request_us": 55124141,
+      "peak_us": 76629047,
+      "records": 630,
+      "refuted": 15,
+      "rejected_before_measurement": 0,
+      "request_time_us": 1219530869,
+      "requests": 46,
+      "tasks": 24,
+      "tokens": 148791,
+      "total_us": 1268942705,
+      "unaccepted_final": 1,
+      "verification_us": 48787686
+    },
+    "simple": {
+      "after_read_failure": 0,
+      "applications": 24,
+      "before_read_failure": 0,
+      "confirmed": 5,
+      "decisions_us": 17380,
+      "delivered": 24,
+      "edited_pages": 589,
+      "failures": {},
+      "fixture_us": 95048,
+      "input": 0,
+      "links": 1584,
+      "measurements": 24,
+      "median_success_us": 2312243.5,
+      "median_us": 2312243.5,
+      "missing": 0,
+      "operations": 144,
+      "output": 0,
+      "overhead_us": 483268,
+      "pages": 816,
+      "pair_tests": 49152,
+      "peak_request_us": 0,
+      "peak_us": 3182376,
+      "records": 720,
+      "refuted": 19,
+      "rejected_before_measurement": 0,
+      "request_time_us": 0,
+      "requests": 0,
+      "tasks": 24,
+      "tokens": 0,
+      "total_us": 56316176,
+      "unaccepted_final": 0,
+      "verification_us": 55815528
+    },
+    "zcode": {
+      "after_read_failure": 0,
+      "applications": 6,
+      "before_read_failure": 0,
+      "confirmed": 0,
+      "decisions_us": 240,
+      "delivered": 6,
+      "edited_pages": 148,
+      "failures": {},
+      "fixture_us": 23251,
+      "input": 22292,
+      "links": 396,
+      "measurements": 6,
+      "median_success_us": 62649667.0,
+      "median_us": 62649667.0,
+      "missing": 0,
+      "operations": 36,
+      "output": 30806,
+      "overhead_us": 26077340,
+      "pages": 204,
+      "pair_tests": 12288,
+      "peak_request_us": 48442456,
+      "peak_us": 94158370,
+      "records": 180,
+      "refuted": 6,
+      "rejected_before_measurement": 0,
+      "request_time_us": 338408824,
+      "requests": 12,
+      "tasks": 6,
+      "tokens": 53098,
+      "total_us": 381423804,
+      "unaccepted_final": 0,
+      "verification_us": 16937400
+    }
+  },
+  "failures": [
+    {
+      "arm": "codex",
+      "id": "t01",
+      "measured": false,
+      "proposed_final": false,
+      "reason": "length"
+    },
+    {
+      "arm": "deepseek",
+      "id": "t01",
+      "measured": false,
+      "proposed_final": false,
+      "reason": "length"
+    },
+    {
+      "arm": "deepseek",
+      "id": "t02",
+      "measured": false,
+      "proposed_final": false,
+      "reason": "length"
+    },
+    {
+      "arm": "deepseek",
+      "id": "t03",
+      "measured": false,
+      "proposed_final": false,
+      "reason": "length"
+    },
+    {
+      "arm": "codex",
+      "id": "t04",
+      "measured": true,
+      "mismatched": [
+        "witness"
+      ],
+      "proposed_final": true,
+      "reason": "invalid_5"
+    },
+    {
+      "arm": "deepseek",
+      "id": "t05",
+      "measured": false,
+      "proposed_final": false,
+      "reason": "length"
+    },
+    {
+      "arm": "deepseek",
+      "id": "t06",
+      "measured": false,
+      "proposed_final": false,
+      "reason": "length"
+    },
+    {
+      "arm": "checked",
+      "id": "t07",
+      "measured": false,
+      "proposed_final": false,
+      "reason": "length"
+    },
+    {
+      "arm": "plain",
+      "id": "t07",
+      "measured": false,
+      "proposed_final": false,
+      "reason": "length"
+    },
+    {
+      "arm": "checked",
+      "id": "t18",
+      "measured": false,
+      "proposed_final": false,
+      "reason": "length"
+    },
+    {
+      "arm": "plain",
+      "id": "t18",
+      "measured": false,
+      "proposed_final": false,
+      "reason": "length"
+    },
+    {
+      "arm": "plain",
+      "id": "t23",
+      "measured": true,
+      "mismatched": [
+        "edit"
+      ],
+      "proposed_final": true,
+      "reason": "invalid_1"
+    },
+    {
+      "arm": "checked",
+      "id": "t23",
+      "measured": true,
+      "mismatched": [
+        "edit"
+      ],
+      "proposed_final": true,
+      "reason": "invalid_1"
+    }
+  ],
+  "families": {
+    "0": {
+      "checked": {
+        "delivered": 6,
+        "length": 2
+      },
+      "codex": {
+        "delivered": 1,
+        "invalid_5": 1
+      },
+      "deepseek": {
+        "delivered": 1,
+        "length": 1
+      },
+      "plain": {
+        "delivered": 6,
+        "length": 2
+      },
+      "simple": {
+        "delivered": 8
+      },
+      "zcode": {
+        "delivered": 2
+      }
+    },
+    "1": {
+      "checked": {
+        "delivered": 8
+      },
+      "codex": {
+        "delivered": 1,
+        "length": 1
+      },
+      "deepseek": {
+        "length": 2
+      },
+      "plain": {
+        "delivered": 8
+      },
+      "simple": {
+        "delivered": 8
+      },
+      "zcode": {
+        "delivered": 2
+      }
+    },
+    "2": {
+      "checked": {
+        "delivered": 7,
+        "invalid_1": 1
+      },
+      "codex": {
+        "delivered": 2
+      },
+      "deepseek": {
+        "length": 2
+      },
+      "plain": {
+        "delivered": 7,
+        "invalid_1": 1
+      },
+      "simple": {
+        "delivered": 8
+      },
+      "zcode": {
+        "delivered": 2
+      }
+    }
+  },
+  "fixed": {
+    "agent": {
+      "exact_gap": 153,
+      "median_us": 1837.0,
+      "optimal": 280,
+      "peak_us": 5838,
+      "solved": 127,
+      "stopped": 153,
+      "sum_us": 569388
+    },
+    "blocked": 153,
+    "by_condition": {
+      "ambiguous": {
+        "exact_gap": 15,
+        "greedy_success": 3,
+        "solvable": 10
+      },
+      "expired": {
+        "exact_gap": 15,
+        "greedy_success": 3,
+        "solvable": 10
+      },
+      "forbidden": {
+        "exact_gap": 15,
+        "greedy_success": 3,
+        "solvable": 10
+      },
+      "locate_off": {
+        "exact_gap": 0,
+        "greedy_success": 40,
+        "solvable": 40
+      },
+      "partition": {
+        "exact_gap": 13,
+        "greedy_success": 3,
+        "solvable": 12
+      },
+      "precise": {
+        "exact_gap": 0,
+        "greedy_success": 3,
+        "solvable": 35
+      },
+      "price": {
+        "exact_gap": 6,
+        "greedy_success": 3,
+        "solvable": 10
+      }
+    },
+    "gap_vs_greedy": {
+      "agent_only": 89,
+      "both": 64,
+      "cluster95": [
+        0.422078,
+        0.737226
+      ],
+      "delta": 0.581699,
+      "neither": 0,
+      "rival_only": 0
+    },
+    "gap_vs_specialist": {
+      "agent_only": 0,
+      "both": 153,
+      "cluster95": [
+        0.0,
+        0.0
+      ],
+      "delta": 0.0,
+      "neither": 0,
+      "rival_only": 0
+    },
+    "greedy": {
+      "exact_gap": 64,
+      "median_us": 28.0,
+      "optimal": 122,
+      "peak_us": 149,
+      "solved": 58,
+      "stopped": 153,
+      "sum_us": 8368
+    },
+    "recovery_misses": {
+      "agent": [],
+      "no_expiry": [
+        2,
+        3,
+        5,
+        6
+      ],
+      "no_pending": [
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15
+      ],
+      "priority": []
+    },
+    "recovery_pairs": {
+      "no_expiry": {
+        "agent_only": 4,
+        "both": 12,
+        "neither": 0,
+        "rival_only": 0
+      },
+      "no_pending": {
+        "agent_only": 7,
+        "both": 9,
+        "neither": 0,
+        "rival_only": 0
+      },
+      "priority": {
+        "agent_only": 0,
+        "both": 16,
+        "neither": 0,
+        "rival_only": 0
+      }
+    },
+    "solvable": 127,
+    "specialist": {
+      "exact_gap": 153,
+      "median_us": 67.0,
+      "optimal": 280,
+      "peak_us": 320,
+      "solved": 127,
+      "stopped": 153,
+      "sum_us": 21125
+    },
+    "success_vs_greedy": {
+      "agent_only": 69,
+      "both": 58,
+      "cluster95": [
+        0.402299,
+        0.666667
+      ],
+      "delta": 0.543307,
+      "neither": 0,
+      "rival_only": 0
+    },
+    "success_vs_specialist": {
+      "agent_only": 0,
+      "both": 127,
+      "cluster95": [
+        0.0,
+        0.0
+      ],
+      "delta": 0.0,
+      "neither": 0,
+      "rival_only": 0
+    }
+  },
+  "fixture_us": 95048,
+  "logical": {
+    "input": 152040,
+    "missing": 0,
+    "output": 325251,
+    "peak_request_us": 55124141,
+    "request_time_us": 3401377193,
+    "requests": 122,
+    "tokens": 477291
+  },
+  "matched_calls": 46,
+  "native_subset": {
+    "checked": {
+      "after_read_failure": 0,
+      "applications": 6,
+      "before_read_failure": 0,
+      "confirmed": 0,
+      "decisions_us": 49080,
+      "delivered": 6,
+      "edited_pages": 148,
+      "failures": {},
+      "fixture_us": 23251,
+      "input": 8056,
+      "links": 396,
+      "measurements": 6,
+      "median_success_us": 53234148.0,
+      "median_us": 53234148.0,
+      "missing": 0,
+      "operations": 36,
+      "output": 28002,
+      "overhead_us": 204339,
+      "pages": 204,
+      "pair_tests": 12288,
+      "peak_request_us": 36932258,
+      "peak_us": 64779303,
+      "records": 180,
+      "refuted": 6,
+      "rejected_before_measurement": 0,
+      "request_time_us": 311138463,
+      "requests": 12,
+      "tasks": 6,
+      "tokens": 36058,
+      "total_us": 324660459,
+      "unaccepted_final": 0,
+      "verification_us": 13268577
+    },
+    "codex": {
+      "after_read_failure": 1,
+      "applications": 4,
+      "before_read_failure": 1,
+      "confirmed": 0,
+      "decisions_us": 185,
+      "delivered": 4,
+      "edited_pages": 100,
+      "failures": {
+        "invalid_5": 1,
+        "length": 1
+      },
+      "fixture_us": 23251,
+      "input": 57292,
+      "links": 264,
+      "measurements": 5,
+      "median_success_us": 63188357.5,
+      "median_us": 59755208.5,
+      "missing": 0,
+      "operations": 24,
+      "output": 31423,
+      "overhead_us": 12094321,
+      "pages": 136,
+      "pair_tests": 10240,
+      "peak_request_us": 43761492,
+      "peak_us": 68870316,
+      "records": 120,
+      "refuted": 4,
+      "rejected_before_measurement": 0,
+      "request_time_us": 327298673,
+      "requests": 11,
+      "tasks": 6,
+      "tokens": 88715,
+      "total_us": 348023546,
+      "unaccepted_final": 1,
+      "verification_us": 8630367
+    },
+    "deepseek": {
+      "after_read_failure": 0,
+      "applications": 1,
+      "before_read_failure": 5,
+      "confirmed": 0,
+      "decisions_us": 30,
+      "delivered": 1,
+      "edited_pages": 18,
+      "failures": {
+        "length": 5
+      },
+      "fixture_us": 23251,
+      "input": 10364,
+      "links": 66,
+      "measurements": 1,
+      "median_success_us": 66256949,
+      "median_us": 50204122.5,
+      "missing": 0,
+      "operations": 6,
+      "output": 27532,
+      "overhead_us": 12557438,
+      "pages": 34,
+      "pair_tests": 1024,
+      "peak_request_us": 49116883,
+      "peak_us": 66256949,
+      "records": 30,
+      "refuted": 1,
+      "rejected_before_measurement": 0,
+      "request_time_us": 296607958,
+      "requests": 7,
+      "tasks": 6,
+      "tokens": 37896,
+      "total_us": 311357874,
+      "unaccepted_final": 0,
+      "verification_us": 2192448
+    },
+    "plain": {
+      "after_read_failure": 0,
+      "applications": 6,
+      "before_read_failure": 0,
+      "confirmed": 0,
+      "decisions_us": 202,
+      "delivered": 6,
+      "edited_pages": 148,
+      "failures": {},
+      "fixture_us": 23251,
+      "input": 8056,
+      "links": 396,
+      "measurements": 6,
+      "median_success_us": 53298118.0,
+      "median_us": 53298118.0,
+      "missing": 0,
+      "operations": 36,
+      "output": 28002,
+      "overhead_us": 120423,
+      "pages": 204,
+      "pair_tests": 12288,
+      "peak_request_us": 36932258,
+      "peak_us": 65004446,
+      "records": 180,
+      "refuted": 6,
+      "rejected_before_measurement": 0,
+      "request_time_us": 311138463,
+      "requests": 12,
+      "tasks": 6,
+      "tokens": 36058,
+      "total_us": 324797380,
+      "unaccepted_final": 0,
+      "verification_us": 13538292
+    },
+    "simple": {
+      "after_read_failure": 0,
+      "applications": 6,
+      "before_read_failure": 0,
+      "confirmed": 0,
+      "decisions_us": 4518,
+      "delivered": 6,
+      "edited_pages": 148,
+      "failures": {},
+      "fixture_us": 23251,
+      "input": 0,
+      "links": 396,
+      "measurements": 6,
+      "median_success_us": 2274068.5,
+      "median_us": 2274068.5,
+      "missing": 0,
+      "operations": 36,
+      "output": 0,
+      "overhead_us": 120188,
+      "pages": 204,
+      "pair_tests": 12288,
+      "peak_request_us": 0,
+      "peak_us": 3182376,
+      "records": 180,
+      "refuted": 6,
+      "rejected_before_measurement": 0,
+      "request_time_us": 0,
+      "requests": 0,
+      "tasks": 6,
+      "tokens": 0,
+      "total_us": 14515445,
+      "unaccepted_final": 0,
+      "verification_us": 14390739
+    },
+    "zcode": {
+      "after_read_failure": 0,
+      "applications": 6,
+      "before_read_failure": 0,
+      "confirmed": 0,
+      "decisions_us": 240,
+      "delivered": 6,
+      "edited_pages": 148,
+      "failures": {},
+      "fixture_us": 23251,
+      "input": 22292,
+      "links": 396,
+      "measurements": 6,
+      "median_success_us": 62649667.0,
+      "median_us": 62649667.0,
+      "missing": 0,
+      "operations": 36,
+      "output": 30806,
+      "overhead_us": 26077340,
+      "pages": 204,
+      "pair_tests": 12288,
+      "peak_request_us": 48442456,
+      "peak_us": 94158370,
+      "records": 180,
+      "refuted": 6,
+      "rejected_before_measurement": 0,
+      "request_time_us": 338408824,
+      "requests": 12,
+      "tasks": 6,
+      "tokens": 53098,
+      "total_us": 381423804,
+      "unaccepted_final": 0,
+      "verification_us": 16937400
+    }
+  },
+  "pairs": {
+    "codex": {
+      "both": 4,
+      "both_costs": {
+        "checked": {
+          "after_read_failure": 0,
+          "applications": 4,
+          "before_read_failure": 0,
+          "confirmed": 0,
+          "decisions_us": 33523,
+          "delivered": 4,
+          "edited_pages": 100,
+          "failures": {},
+          "fixture_us": 16250,
+          "input": 5414,
+          "links": 264,
+          "measurements": 4,
+          "median_success_us": 52752481.0,
+          "median_us": 52752481.0,
+          "missing": 0,
+          "operations": 24,
+          "output": 18370,
+          "overhead_us": 135495,
+          "pages": 136,
+          "pair_tests": 10240,
+          "peak_request_us": 36932258,
+          "peak_us": 56706303,
+          "records": 120,
+          "refuted": 4,
+          "rejected_before_measurement": 0,
+          "request_time_us": 197415720,
+          "requests": 8,
+          "tasks": 4,
+          "tokens": 23784,
+          "total_us": 206304674,
+          "unaccepted_final": 0,
+          "verification_us": 8719936
+        },
+        "codex": {
+          "after_read_failure": 0,
+          "applications": 4,
+          "before_read_failure": 0,
+          "confirmed": 0,
+          "decisions_us": 151,
+          "delivered": 4,
+          "edited_pages": 100,
+          "failures": {},
+          "fixture_us": 16250,
+          "input": 41662,
+          "links": 264,
+          "measurements": 4,
+          "median_success_us": 63188357.5,
+          "median_us": 63188357.5,
+          "missing": 0,
+          "operations": 24,
+          "output": 22566,
+          "overhead_us": 6875714,
+          "pages": 136,
+          "pair_tests": 10240,
+          "peak_request_us": 37209679,
+          "peak_us": 68870316,
+          "records": 120,
+          "refuted": 4,
+          "rejected_before_measurement": 0,
+          "request_time_us": 238798115,
+          "requests": 8,
+          "tasks": 4,
+          "tokens": 64228,
+          "total_us": 254303787,
+          "unaccepted_final": 0,
+          "verification_us": 8629807
+        }
+      },
+      "conservative95": [
+        -0.488198,
+        0.816079
+      ],
+      "delta": 0.333333,
+      "exact_two_sided_p": 0.5,
+      "left_only": 2,
+      "n": 6,
+      "neither": 0,
+      "right_only": 0
+    },
+    "deepseek": {
+      "both": 1,
+      "both_costs": {
+        "checked": {
+          "after_read_failure": 0,
+          "applications": 1,
+          "before_read_failure": 0,
+          "confirmed": 0,
+          "decisions_us": 6889,
+          "delivered": 1,
+          "edited_pages": 18,
+          "failures": {},
+          "fixture_us": 2725,
+          "input": 1326,
+          "links": 66,
+          "measurements": 1,
+          "median_success_us": 53576482,
+          "median_us": 53576482,
+          "missing": 0,
+          "operations": 6,
+          "output": 4063,
+          "overhead_us": 32279,
+          "pages": 34,
+          "pair_tests": 1024,
+          "peak_request_us": 33890487,
+          "peak_us": 53576482,
+          "records": 30,
+          "refuted": 1,
+          "rejected_before_measurement": 0,
+          "request_time_us": 51418369,
+          "requests": 2,
+          "tasks": 1,
+          "tokens": 5389,
+          "total_us": 53576482,
+          "unaccepted_final": 0,
+          "verification_us": 2118945
+        },
+        "deepseek": {
+          "after_read_failure": 0,
+          "applications": 1,
+          "before_read_failure": 0,
+          "confirmed": 0,
+          "decisions_us": 30,
+          "delivered": 1,
+          "edited_pages": 18,
+          "failures": {},
+          "fixture_us": 2725,
+          "input": 2888,
+          "links": 66,
+          "measurements": 1,
+          "median_success_us": 66256949,
+          "median_us": 66256949,
+          "missing": 0,
+          "operations": 6,
+          "output": 4492,
+          "overhead_us": 1703156,
+          "pages": 34,
+          "pair_tests": 1024,
+          "peak_request_us": 39418397,
+          "peak_us": 66256949,
+          "records": 30,
+          "refuted": 1,
+          "rejected_before_measurement": 0,
+          "request_time_us": 62361369,
+          "requests": 2,
+          "tasks": 1,
+          "tokens": 7380,
+          "total_us": 66256949,
+          "unaccepted_final": 0,
+          "verification_us": 2192394
+        }
+      },
+      "conservative95": [
+        -0.209518,
+        0.997906
+      ],
+      "delta": 0.833333,
+      "exact_two_sided_p": 0.0625,
+      "left_only": 5,
+      "n": 6,
+      "neither": 0,
+      "right_only": 0
+    },
+    "plain": {
+      "both": 21,
+      "both_costs": {
+        "checked": {
+          "after_read_failure": 0,
+          "applications": 21,
+          "before_read_failure": 0,
+          "confirmed": 6,
+          "decisions_us": 174447,
+          "delivered": 21,
+          "edited_pages": 533,
+          "failures": {},
+          "fixture_us": 78275,
+          "input": 28250,
+          "links": 1386,
+          "measurements": 21,
+          "median_success_us": 52812690,
+          "median_us": 52812690,
+          "missing": 0,
+          "operations": 126,
+          "output": 105772,
+          "overhead_us": 604891,
+          "pages": 714,
+          "pair_tests": 43008,
+          "peak_request_us": 43917531,
+          "peak_us": 76639394,
+          "records": 630,
+          "refuted": 15,
+          "rejected_before_measurement": 0,
+          "request_time_us": 1087746189,
+          "requests": 42,
+          "tasks": 21,
+          "tokens": 134022,
+          "total_us": 1136533294,
+          "unaccepted_final": 0,
+          "verification_us": 48007767
+        },
+        "plain": {
+          "after_read_failure": 0,
+          "applications": 21,
+          "before_read_failure": 0,
+          "confirmed": 6,
+          "decisions_us": 704,
+          "delivered": 21,
+          "edited_pages": 533,
+          "failures": {},
+          "fixture_us": 78275,
+          "input": 28250,
+          "links": 1386,
+          "measurements": 21,
+          "median_success_us": 52790974,
+          "median_us": 52790974,
+          "missing": 0,
+          "operations": 126,
+          "output": 105772,
+          "overhead_us": 587501,
+          "pages": 714,
+          "pair_tests": 43008,
+          "peak_request_us": 43917531,
+          "peak_us": 76629047,
+          "records": 630,
+          "refuted": 15,
+          "rejected_before_measurement": 0,
+          "request_time_us": 1087746189,
+          "requests": 42,
+          "tasks": 21,
+          "tokens": 134022,
+          "total_us": 1137121034,
+          "unaccepted_final": 0,
+          "verification_us": 48786640
+        }
+      },
+      "conservative95": [
+        -0.166886,
+        0.166886
+      ],
+      "delta": 0.0,
+      "exact_two_sided_p": 1.0,
+      "left_only": 0,
+      "n": 24,
+      "neither": 3,
+      "right_only": 0
+    },
+    "simple": {
+      "both": 21,
+      "both_costs": {
+        "checked": {
+          "after_read_failure": 0,
+          "applications": 21,
+          "before_read_failure": 0,
+          "confirmed": 6,
+          "decisions_us": 174447,
+          "delivered": 21,
+          "edited_pages": 533,
+          "failures": {},
+          "fixture_us": 78275,
+          "input": 28250,
+          "links": 1386,
+          "measurements": 21,
+          "median_success_us": 52812690,
+          "median_us": 52812690,
+          "missing": 0,
+          "operations": 126,
+          "output": 105772,
+          "overhead_us": 604891,
+          "pages": 714,
+          "pair_tests": 43008,
+          "peak_request_us": 43917531,
+          "peak_us": 76639394,
+          "records": 630,
+          "refuted": 15,
+          "rejected_before_measurement": 0,
+          "request_time_us": 1087746189,
+          "requests": 42,
+          "tasks": 21,
+          "tokens": 134022,
+          "total_us": 1136533294,
+          "unaccepted_final": 0,
+          "verification_us": 48007767
+        },
+        "simple": {
+          "after_read_failure": 0,
+          "applications": 21,
+          "before_read_failure": 0,
+          "confirmed": 5,
+          "decisions_us": 15343,
+          "delivered": 21,
+          "edited_pages": 533,
+          "failures": {},
+          "fixture_us": 78275,
+          "input": 0,
+          "links": 1386,
+          "measurements": 21,
+          "median_success_us": 2314826,
+          "median_us": 2314826,
+          "missing": 0,
+          "operations": 126,
+          "output": 0,
+          "overhead_us": 423859,
+          "pages": 714,
+          "pair_tests": 43008,
+          "peak_request_us": 0,
+          "peak_us": 3182376,
+          "records": 630,
+          "refuted": 16,
+          "rejected_before_measurement": 0,
+          "request_time_us": 0,
+          "requests": 0,
+          "tasks": 21,
+          "tokens": 0,
+          "total_us": 49395466,
+          "unaccepted_final": 0,
+          "verification_us": 48956264
+        }
+      },
+      "conservative95": [
+        -0.352371,
+        0.146469
+      ],
+      "delta": -0.125,
+      "exact_two_sided_p": 0.25,
+      "left_only": 0,
+      "n": 24,
+      "neither": 0,
+      "right_only": 3
+    },
+    "zcode": {
+      "both": 6,
+      "both_costs": {
+        "checked": {
+          "after_read_failure": 0,
+          "applications": 6,
+          "before_read_failure": 0,
+          "confirmed": 0,
+          "decisions_us": 49080,
+          "delivered": 6,
+          "edited_pages": 148,
+          "failures": {},
+          "fixture_us": 23251,
+          "input": 8056,
+          "links": 396,
+          "measurements": 6,
+          "median_success_us": 53234148.0,
+          "median_us": 53234148.0,
+          "missing": 0,
+          "operations": 36,
+          "output": 28002,
+          "overhead_us": 204339,
+          "pages": 204,
+          "pair_tests": 12288,
+          "peak_request_us": 36932258,
+          "peak_us": 64779303,
+          "records": 180,
+          "refuted": 6,
+          "rejected_before_measurement": 0,
+          "request_time_us": 311138463,
+          "requests": 12,
+          "tasks": 6,
+          "tokens": 36058,
+          "total_us": 324660459,
+          "unaccepted_final": 0,
+          "verification_us": 13268577
+        },
+        "zcode": {
+          "after_read_failure": 0,
+          "applications": 6,
+          "before_read_failure": 0,
+          "confirmed": 0,
+          "decisions_us": 240,
+          "delivered": 6,
+          "edited_pages": 148,
+          "failures": {},
+          "fixture_us": 23251,
+          "input": 22292,
+          "links": 396,
+          "measurements": 6,
+          "median_success_us": 62649667.0,
+          "median_us": 62649667.0,
+          "missing": 0,
+          "operations": 36,
+          "output": 30806,
+          "overhead_us": 26077340,
+          "pages": 204,
+          "pair_tests": 12288,
+          "peak_request_us": 48442456,
+          "peak_us": 94158370,
+          "records": 180,
+          "refuted": 6,
+          "rejected_before_measurement": 0,
+          "request_time_us": 338408824,
+          "requests": 12,
+          "tasks": 6,
+          "tokens": 53098,
+          "total_us": 381423804,
+          "unaccepted_final": 0,
+          "verification_us": 16937400
+        }
+      },
+      "conservative95": [
+        -0.518254,
+        0.518254
+      ],
+      "delta": 0.0,
+      "exact_two_sided_p": 1.0,
+      "left_only": 0,
+      "n": 6,
+      "neither": 0,
+      "right_only": 0
+    }
+  },
+  "per_task": [
+    {
+      "checked": "delivered",
+      "codex": "length",
+      "deepseek": "length",
+      "family": 1,
+      "id": "t01",
+      "plain": "delivered",
+      "simple": "delivered",
+      "zcode": "delivered"
+    },
+    {
+      "checked": "delivered",
+      "codex": "delivered",
+      "deepseek": "length",
+      "family": 0,
+      "id": "t02",
+      "plain": "delivered",
+      "simple": "delivered",
+      "zcode": "delivered"
+    },
+    {
+      "checked": "delivered",
+      "codex": "delivered",
+      "deepseek": "length",
+      "family": 2,
+      "id": "t03",
+      "plain": "delivered",
+      "simple": "delivered",
+      "zcode": "delivered"
+    },
+    {
+      "checked": "delivered",
+      "codex": "invalid_5",
+      "deepseek": "delivered",
+      "family": 0,
+      "id": "t04",
+      "plain": "delivered",
+      "simple": "delivered",
+      "zcode": "delivered"
+    },
+    {
+      "checked": "delivered",
+      "codex": "delivered",
+      "deepseek": "length",
+      "family": 2,
+      "id": "t05",
+      "plain": "delivered",
+      "simple": "delivered",
+      "zcode": "delivered"
+    },
+    {
+      "checked": "delivered",
+      "codex": "delivered",
+      "deepseek": "length",
+      "family": 1,
+      "id": "t06",
+      "plain": "delivered",
+      "simple": "delivered",
+      "zcode": "delivered"
+    },
+    {
+      "checked": "length",
+      "family": 0,
+      "id": "t07",
+      "plain": "length",
+      "simple": "delivered"
+    },
+    {
+      "checked": "delivered",
+      "family": 2,
+      "id": "t08",
+      "plain": "delivered",
+      "simple": "delivered"
+    },
+    {
+      "checked": "delivered",
+      "family": 1,
+      "id": "t09",
+      "plain": "delivered",
+      "simple": "delivered"
+    },
+    {
+      "checked": "delivered",
+      "family": 0,
+      "id": "t10",
+      "plain": "delivered",
+      "simple": "delivered"
+    },
+    {
+      "checked": "delivered",
+      "family": 2,
+      "id": "t11",
+      "plain": "delivered",
+      "simple": "delivered"
+    },
+    {
+      "checked": "delivered",
+      "family": 1,
+      "id": "t12",
+      "plain": "delivered",
+      "simple": "delivered"
+    },
+    {
+      "checked": "delivered",
+      "family": 1,
+      "id": "t13",
+      "plain": "delivered",
+      "simple": "delivered"
+    },
+    {
+      "checked": "delivered",
+      "family": 2,
+      "id": "t14",
+      "plain": "delivered",
+      "simple": "delivered"
+    },
+    {
+      "checked": "delivered",
+      "family": 0,
+      "id": "t15",
+      "plain": "delivered",
+      "simple": "delivered"
+    },
+    {
+      "checked": "delivered",
+      "family": 2,
+      "id": "t16",
+      "plain": "delivered",
+      "simple": "delivered"
+    },
+    {
+      "checked": "delivered",
+      "family": 1,
+      "id": "t17",
+      "plain": "delivered",
+      "simple": "delivered"
+    },
+    {
+      "checked": "length",
+      "family": 0,
+      "id": "t18",
+      "plain": "length",
+      "simple": "delivered"
+    },
+    {
+      "checked": "delivered",
+      "family": 1,
+      "id": "t19",
+      "plain": "delivered",
+      "simple": "delivered"
+    },
+    {
+      "checked": "delivered",
+      "family": 0,
+      "id": "t20",
+      "plain": "delivered",
+      "simple": "delivered"
+    },
+    {
+      "checked": "delivered",
+      "family": 2,
+      "id": "t21",
+      "plain": "delivered",
+      "simple": "delivered"
+    },
+    {
+      "checked": "delivered",
+      "family": 1,
+      "id": "t22",
+      "plain": "delivered",
+      "simple": "delivered"
+    },
+    {
+      "checked": "invalid_1",
+      "family": 2,
+      "id": "t23",
+      "plain": "invalid_1",
+      "simple": "delivered"
+    },
+    {
+      "checked": "delivered",
+      "family": 0,
+      "id": "t24",
+      "plain": "delivered",
+      "simple": "delivered"
+    }
+  ],
+  "physical": {
+    "input": 120994,
+    "missing": 0,
+    "output": 207506,
+    "peak_request_us": 55124141,
+    "request_time_us": 2181846324,
+    "requests": 76,
+    "tokens": 328500
+  },
+  "preflight_interventions": [],
+  "primary": {
+    "checked_specific_objections": [],
+    "eligible_for_gain_claim": false,
+    "n": 24,
+    "paired_delivery_difference": 0.0,
+    "shared_full_dialogues": [
+      "t01",
+      "t02",
+      "t03",
+      "t04",
+      "t05",
+      "t06",
+      "t07",
+      "t08",
+      "t09",
+      "t10",
+      "t11",
+      "t12",
+      "t13",
+      "t14",
+      "t15",
+      "t16",
+      "t17",
+      "t18",
+      "t19",
+      "t20",
+      "t21",
+      "t22",
+      "t23",
+      "t24"
+    ],
+    "significant": false,
+    "threshold_met": false
+  },
+  "shared": {
+    "input": 31046,
+    "missing": 0,
+    "output": 117745,
+    "peak_request_us": 55124141,
+    "request_time_us": 1219530869,
+    "requests": 46,
+    "tokens": 148791
+  }
+}

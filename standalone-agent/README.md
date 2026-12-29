@@ -6,7 +6,17 @@
 
 ## 比较一次决定的收益和代价
 
-[第四阶段约定](checks/field/PROTOCOL.md)列出固定读数、同模型和原生 CLI 三层对照。实验入口在本目录运行 `python -B -S -m comparison.study --help`。原生工具链可在准备好隔离的 CLI 环境后用 `python -B -S -m comparison.smoke` 做无模型自检。只有 `run` 同时提供 `--cognix` 和请求额度时才会发起真实模型调用。
+[第四阶段结论](COMPARISON.md)对照了专用算法、同一份模型提案的两种处理方式，以及 Codex、DeepSeek Harness、ZCode 的真实 CLI。[逐题证据](COMPARISON.html)可在浏览器离线打开，筛选失败、查看预测和实测，或切换实验观察第三种解释何时被遗漏。
+
+在本目录执行以下命令。第一条核对[预先约定](checks/field/PROTOCOL.md)与逐条证据，第二条复算统计，第三条在全新目录保留第 1 题的实际副本。均不调用模型。
+
+```shell
+python -B -S -m checks.field_audit
+python -B -S -m checks.field_stats
+python -B -S -m checks.field_replay t01 checked runs/see-t01
+```
+
+[复核说明](checks/field/REPLAY.md)列出全量重建、故障对照、三种客户端版本和真实运行的条件。新实验入口为 `python -B -S -m comparison.study --help`。只有 `run` 同时提供 `--cognix` 和请求额度时才会发起真实模型调用。
 
 ## 观察一次反证怎样改变修法
 

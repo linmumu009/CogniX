@@ -93,7 +93,7 @@ CogniX 会按 CLI 和版本分别保存批准方式。切回旧版本时会恢�
 - 独立智能体 · [离线推演与可选模型咨询](standalone-agent/README.md) · [第一阶段验证记录](standalone-agent/VERIFICATION.md) · `python standalone-agent --interactive` 仅需 Python 3.11 标准库。已准备桌面开发环境时，`python standalone-agent --cognix` 可用桌面端保存的 API 连接请求一次建议。
 - 受控副本 · [真实读取、修订与恢复](standalone-agent/COPY.md) · [第二阶段验证记录](standalone-agent/COPY-VERIFICATION.md) · `python standalone-agent copy --help` 列出文档副本实验命令。独立运行，不改动桌面端或输入目录。
 - 模型提案 · [让反证改变修法](standalone-agent/STUDY.md) · [第三阶段验证记录](standalone-agent/STUDY-VERIFICATION.md) · `python standalone-agent study --help` 列出新任务与离线回放命令。模型提出解释和实验，独立智能体决定是否采纳，沿用副本验收标准。
-- 公平比较 · [第四阶段比较约定](standalone-agent/checks/field/PROTOCOL.md) · [封存任务](standalone-agent/checks/field/sealed.json) · 在独立目录比较决策、模型提案和三种原生 CLI。
+- 公平比较 · [第四阶段结论](standalone-agent/COMPARISON.md) · [逐题查看预测与实测](standalone-agent/COMPARISON.html) · [离线重建](standalone-agent/checks/field/REPLAY.md) · 对照专用算法、同模型的两种决策和三个原生 CLI。实验与桌面运行架构隔离。
 
 在 Windows x64 上从源码启动需要 Node.js 22.13 或更新版本、Rust stable 和 MSVC C++ 构建工具。在仓库根目录运行以下命令。
 

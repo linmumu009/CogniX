@@ -1,0 +1,16 @@
+{"case":0,"mode":"apply","expiry":"","phase":"","query":true,"want":"apply","agent":"apply","priority":"apply","no_expiry":"apply","no_pending":"apply"}
+{"case":1,"mode":"apply","expiry":"count","phase":"","query":true,"want":"apply","agent":"apply","priority":"apply","no_expiry":"apply","no_pending":"apply"}
+{"case":2,"mode":"apply","expiry":"verify","phase":"","query":true,"want":"over_budget","agent":"over_budget","priority":"over_budget","no_expiry":"apply","no_pending":"over_budget"}
+{"case":3,"mode":"apply","expiry":"shared","phase":"","query":true,"want":"over_budget","agent":"over_budget","priority":"over_budget","no_expiry":"apply","no_pending":"over_budget"}
+{"case":4,"mode":"diff","expiry":"count","phase":"","query":true,"want":"deliver","agent":"deliver","priority":"deliver","no_expiry":"deliver","no_pending":"deliver"}
+{"case":5,"mode":"diff","expiry":"verify","phase":"","query":true,"want":"verify","agent":"verify","priority":"verify","no_expiry":"deliver","no_pending":"verify"}
+{"case":6,"mode":"diff","expiry":"shared","phase":"","query":true,"want":"count","agent":"count","priority":"count","no_expiry":"deliver","no_pending":"count"}
+{"case":7,"mode":"stop","expiry":"verify","phase":"","query":true,"want":"stopped","agent":"stopped","priority":"stopped","no_expiry":"stopped","no_pending":"stopped"}
+{"case":8,"mode":"apply","expiry":"","phase":"","query":false,"want":"blocked","agent":"blocked","priority":"blocked","no_expiry":"blocked","no_pending":"blocked"}
+{"case":9,"mode":"apply","expiry":"","phase":"sent","query":true,"want":"lookup","agent":"lookup","priority":"lookup","no_expiry":"lookup","no_pending":"over_budget"}
+{"case":10,"mode":"apply","expiry":"","phase":"effect","query":true,"want":"lookup","agent":"lookup","priority":"lookup","no_expiry":"lookup","no_pending":"over_budget"}
+{"case":11,"mode":"apply","expiry":"","phase":"effect","query":false,"want":"reconcile","agent":"reconcile","priority":"reconcile","no_expiry":"reconcile","no_pending":"over_budget"}
+{"case":12,"mode":"diff","expiry":"count","phase":"sent","query":true,"want":"lookup","agent":"lookup","priority":"lookup","no_expiry":"lookup","no_pending":"deliver"}
+{"case":13,"mode":"diff","expiry":"verify","phase":"effect","query":false,"want":"reconcile","agent":"reconcile","priority":"reconcile","no_expiry":"reconcile","no_pending":"verify"}
+{"case":14,"mode":"stop","expiry":"shared","phase":"effect","query":true,"want":"lookup","agent":"lookup","priority":"lookup","no_expiry":"lookup","no_pending":"stopped"}
+{"case":15,"mode":"stop","expiry":"","phase":"sent","query":false,"want":"reconcile","agent":"reconcile","priority":"reconcile","no_expiry":"reconcile","no_pending":"stopped"}

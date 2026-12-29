@@ -143,9 +143,9 @@ class Premises(TestCase):
         raw = scripted(p)[0]
         for value in ([True], [[0, "path"]], {"approve": True}, [0.0], [-1234], [[[[[[[1]]]]]]]):
             self.assertFalse(answer_ok("discover", value))
-        for value in [raw + [{"skip": "verify"}], {"run": 1}, [raw[0], raw[1], [[1]] * 6, raw[-1]]]:
+        for plan in [raw + [{"skip": "verify"}], {"run": 1}, [raw[0], raw[1], [[1]] * 6, raw[-1]]]:
             with self.assertRaises(Rejected):
-                examine(p.card, value)
+                examine(p.card, plan)
         for column in (True, 0, -4, 6, 2.0, "1"):
             with self.assertRaises(Rejected):
                 Rule.parse([[], [column]], p.card, old=True)

@@ -1,0 +1,1097 @@
+{
+  "groups": {
+    "checked": {
+      "additional": [
+        "t23"
+      ],
+      "cases": 24,
+      "derived_success": 22,
+      "final_usage": {
+        "input": 13942,
+        "missing": 0,
+        "output": 41189,
+        "peak_request_us": 31007386,
+        "request_time_us": 423658684,
+        "requests": 22,
+        "tokens": 55131
+      },
+      "lost": [],
+      "observations": 22,
+      "original_success": 21,
+      "prefix_usage": {
+        "input": 17104,
+        "missing": 0,
+        "output": 76556,
+        "peak_request_us": 55124141,
+        "request_time_us": 795872185,
+        "requests": 24,
+        "tokens": 93660
+      },
+      "records": [
+        {
+          "available": true,
+          "delivered": true,
+          "digest": "d838825cb63d95439f943e194df865c37c6d5b2803e5e75bb36bc7116c6e0907",
+          "final": [
+            [
+              1,
+              1,
+              2
+            ],
+            [
+              2,
+              5,
+              1
+            ],
+            [
+              5,
+              1
+            ]
+          ],
+          "id": "t01",
+          "operations": 6,
+          "original_status": "delivered",
+          "source": "checked",
+          "status": "delivered"
+        },
+        {
+          "available": true,
+          "delivered": true,
+          "digest": "101815eb5be07f2c469712585d491a346640062e7f10145e899b2d108632927f",
+          "final": [
+            [
+              2,
+              1,
+              2
+            ],
+            [
+              4,
+              2,
+              1
+            ],
+            [
+              4,
+              2,
+              -1
+            ]
+          ],
+          "id": "t02",
+          "operations": 6,
+          "original_status": "delivered",
+          "source": "checked",
+          "status": "delivered"
+        },
+        {
+          "available": true,
+          "delivered": true,
+          "digest": "8b97dd42ef9b8dfe5872b28d56b03c14185e77b14ce7163271043f975f67cee2",
+          "final": [
+            [
+              1,
+              1,
+              2
+            ],
+            [
+              1,
+              4,
+              6
+            ],
+            [
+              2,
+              1,
+              4,
+              6
+            ]
+          ],
+          "id": "t03",
+          "operations": 6,
+          "original_status": "delivered",
+          "source": "checked",
+          "status": "delivered"
+        },
+        {
+          "available": true,
+          "delivered": true,
+          "digest": "269f30f3c51fc9117ef33ef081af03616ca5ab12630b7bb03e93e9485a25c001",
+          "final": [
+            [
+              2,
+              2,
+              1
+            ],
+            [
+              2,
+              5,
+              3
+            ],
+            [
+              2,
+              5,
+              -3
+            ]
+          ],
+          "id": "t04",
+          "operations": 6,
+          "original_status": "delivered",
+          "source": "checked",
+          "status": "delivered"
+        },
+        {
+          "available": true,
+          "delivered": true,
+          "digest": "5f1648cd1e86b38e131840e1862b0556b630535ea2fa558f762e3522c640613d",
+          "final": [
+            [
+              1,
+              2,
+              1
+            ],
+            [
+              1,
+              5,
+              6
+            ],
+            [
+              3,
+              1,
+              5,
+              6
+            ]
+          ],
+          "id": "t05",
+          "operations": 6,
+          "original_status": "delivered",
+          "source": "checked",
+          "status": "delivered"
+        },
+        {
+          "available": true,
+          "delivered": true,
+          "digest": "1ef541d0b39234ca1b007f2bc0c917743466d39d43b3b55a1132104962ed3f00",
+          "final": [
+            [
+              1,
+              1,
+              2
+            ],
+            [
+              5,
+              4,
+              2
+            ],
+            [
+              4,
+              2
+            ]
+          ],
+          "id": "t06",
+          "operations": 6,
+          "original_status": "delivered",
+          "source": "checked",
+          "status": "delivered"
+        },
+        {
+          "available": false,
+          "delivered": false,
+          "id": "t07",
+          "original_status": "length",
+          "source": "checked"
+        },
+        {
+          "available": true,
+          "delivered": true,
+          "digest": "d0c5f5f6d45c34bbade6b55228093cbf99039a300ebb68664e5c3306ad9fd128",
+          "final": [
+            [
+              1,
+              2,
+              1
+            ],
+            [
+              2,
+              5,
+              6
+            ],
+            [
+              1,
+              2,
+              5,
+              6
+            ]
+          ],
+          "id": "t08",
+          "operations": 6,
+          "original_status": "delivered",
+          "source": "checked",
+          "status": "delivered"
+        },
+        {
+          "available": true,
+          "delivered": true,
+          "digest": "f4fb6255898e3c4de056c4eba59c8758beb4585b50703f9f67b8e48b60286f72",
+          "final": [
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              1,
+              2,
+              4
+            ],
+            [
+              2,
+              4
+            ]
+          ],
+          "id": "t09",
+          "operations": 6,
+          "original_status": "delivered",
+          "source": "checked",
+          "status": "delivered"
+        },
+        {
+          "available": true,
+          "delivered": true,
+          "digest": "57ba51abdbca62dadc59ed1282dfb74d631fbc7e54223af60cb1e557299cb9eb",
+          "final": [
+            [
+              2,
+              2,
+              1
+            ],
+            [
+              3,
+              4,
+              5
+            ],
+            [
+              3,
+              4,
+              -5
+            ]
+          ],
+          "id": "t10",
+          "operations": 6,
+          "original_status": "delivered",
+          "source": "checked",
+          "status": "delivered"
+        },
+        {
+          "available": true,
+          "delivered": true,
+          "digest": "021af5645505171a1a23ce8783e9e8e67739a0aebd01b8446bf33bf9bd8d88d1",
+          "final": [
+            [
+              1,
+              2,
+              1
+            ],
+            [
+              5,
+              3,
+              2
+            ],
+            [
+              6,
+              5,
+              3,
+              2
+            ]
+          ],
+          "id": "t11",
+          "operations": 6,
+          "original_status": "delivered",
+          "source": "checked",
+          "status": "delivered"
+        },
+        {
+          "available": true,
+          "delivered": true,
+          "digest": "fd777db44f81c8aa229641647853021dccd2bcf8ac8d5d2ced8815f3a3a4d944",
+          "final": [
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              2,
+              5,
+              1
+            ],
+            [
+              5,
+              1
+            ]
+          ],
+          "id": "t12",
+          "operations": 6,
+          "original_status": "delivered",
+          "source": "checked",
+          "status": "delivered"
+        },
+        {
+          "available": true,
+          "delivered": true,
+          "digest": "c04f8aed9a52ece7401535c81b148c3078109ef0013da04c8023c8bc9e542216",
+          "final": [
+            [
+              1,
+              2,
+              1
+            ],
+            [
+              5,
+              3,
+              1
+            ],
+            [
+              3,
+              1
+            ]
+          ],
+          "id": "t13",
+          "operations": 6,
+          "original_status": "delivered",
+          "source": "checked",
+          "status": "delivered"
+        },
+        {
+          "available": true,
+          "delivered": true,
+          "digest": "645105fae96e32e76bfd584a844b35bd62dc9180c9da3a715864bba4f69baa01",
+          "final": [
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              1,
+              5,
+              4
+            ],
+            [
+              2,
+              1,
+              5,
+              4
+            ]
+          ],
+          "id": "t14",
+          "operations": 6,
+          "original_status": "delivered",
+          "source": "checked",
+          "status": "delivered"
+        },
+        {
+          "available": true,
+          "delivered": true,
+          "digest": "b881f60c3a8e6afb6cc5fd835aeb68359a7c17bd0c95097acaefeada0732eebc",
+          "final": [
+            [
+              2,
+              1,
+              2
+            ],
+            [
+              1,
+              3,
+              4
+            ],
+            [
+              1,
+              3,
+              -4
+            ]
+          ],
+          "id": "t15",
+          "operations": 6,
+          "original_status": "delivered",
+          "source": "checked",
+          "status": "delivered"
+        },
+        {
+          "available": true,
+          "delivered": true,
+          "digest": "5730f08051a43588a13f88cf2c17eac3c2c601e79a0154d9e95a379e29048763",
+          "final": [
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              5,
+              2,
+              1
+            ],
+            [
+              6,
+              5,
+              2,
+              1
+            ]
+          ],
+          "id": "t16",
+          "operations": 6,
+          "original_status": "delivered",
+          "source": "checked",
+          "status": "delivered"
+        },
+        {
+          "available": true,
+          "delivered": true,
+          "digest": "a11d223a8074b0db1560e05242e341703fdaed4e88dbf3fcca67c6cceb6d5736",
+          "final": [
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              2,
+              3,
+              1
+            ],
+            [
+              3,
+              1
+            ]
+          ],
+          "id": "t17",
+          "operations": 6,
+          "original_status": "delivered",
+          "source": "checked",
+          "status": "delivered"
+        },
+        {
+          "available": false,
+          "delivered": false,
+          "id": "t18",
+          "original_status": "length",
+          "source": "checked"
+        },
+        {
+          "available": true,
+          "delivered": true,
+          "digest": "e7bd6028064c7d49fb07cec96483420e1d1d4bce08a5dd610c49dd1f63f84b25",
+          "final": [
+            [
+              1,
+              2,
+              1
+            ],
+            [
+              2,
+              3,
+              5
+            ],
+            [
+              3,
+              5
+            ]
+          ],
+          "id": "t19",
+          "operations": 6,
+          "original_status": "delivered",
+          "source": "checked",
+          "status": "delivered"
+        },
+        {
+          "available": true,
+          "delivered": true,
+          "digest": "93c9e9efddd2b7597e7a66e98a26ed73e7de0586a44d6cafb0d91b95a606499f",
+          "final": [
+            [
+              2,
+              1,
+              2
+            ],
+            [
+              4,
+              3,
+              5
+            ],
+            [
+              4,
+              3,
+              -5
+            ]
+          ],
+          "id": "t20",
+          "operations": 6,
+          "original_status": "delivered",
+          "source": "checked",
+          "status": "delivered"
+        },
+        {
+          "available": true,
+          "delivered": true,
+          "digest": "ec3146ce3839eabb94b016741e88c0b683f26e56eb1ab0d12e05015c35b6252e",
+          "final": [
+            [
+              1,
+              2,
+              1
+            ],
+            [
+              6,
+              4,
+              3
+            ],
+            [
+              5,
+              6,
+              4,
+              3
+            ]
+          ],
+          "id": "t21",
+          "operations": 6,
+          "original_status": "delivered",
+          "source": "checked",
+          "status": "delivered"
+        },
+        {
+          "available": true,
+          "delivered": true,
+          "digest": "9ac0d9ddadaed324699304b3a640f50042bb2748aeb85e2b9e490bd8b7d5b5ab",
+          "final": [
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              3,
+              1,
+              5
+            ],
+            [
+              1,
+              5
+            ]
+          ],
+          "id": "t22",
+          "operations": 6,
+          "original_status": "delivered",
+          "source": "checked",
+          "status": "delivered"
+        },
+        {
+          "available": true,
+          "delivered": true,
+          "digest": "e5437e2de0c1954c5f86484414993d6bfa50fad82979ec2995bc2ed3f530f64b",
+          "final": [
+            [
+              1,
+              2,
+              1
+            ],
+            [
+              6,
+              3,
+              5
+            ],
+            [
+              1,
+              6,
+              3,
+              5
+            ]
+          ],
+          "id": "t23",
+          "operations": 6,
+          "original_status": "invalid_1",
+          "source": "checked",
+          "status": "delivered"
+        },
+        {
+          "available": true,
+          "delivered": true,
+          "digest": "47c95514d889bc767a986a6fc7911b553dbb4a535adf1c260fd6987354545dc5",
+          "final": [
+            [
+              2,
+              2,
+              1
+            ],
+            [
+              5,
+              2,
+              3
+            ],
+            [
+              5,
+              2,
+              -3
+            ]
+          ],
+          "id": "t24",
+          "operations": 6,
+          "original_status": "delivered",
+          "source": "checked",
+          "status": "delivered"
+        }
+      ]
+    },
+    "codex": {
+      "additional": [
+        "t04"
+      ],
+      "cases": 6,
+      "derived_success": 5,
+      "final_usage": {
+        "input": 25842,
+        "missing": 0,
+        "output": 10816,
+        "peak_request_us": 29658330,
+        "request_time_us": 113572924,
+        "requests": 5,
+        "tokens": 36658
+      },
+      "lost": [],
+      "observations": 5,
+      "original_success": 4,
+      "prefix_usage": {
+        "input": 31450,
+        "missing": 0,
+        "output": 20607,
+        "peak_request_us": 43761492,
+        "request_time_us": 213725749,
+        "requests": 6,
+        "tokens": 52057
+      },
+      "records": [
+        {
+          "available": false,
+          "delivered": false,
+          "id": "t01",
+          "original_status": "length",
+          "source": "codex"
+        },
+        {
+          "available": true,
+          "delivered": true,
+          "digest": "101815eb5be07f2c469712585d491a346640062e7f10145e899b2d108632927f",
+          "final": [
+            [
+              2,
+              2,
+              1
+            ],
+            [
+              4,
+              2,
+              1
+            ],
+            [
+              4,
+              2,
+              -1
+            ]
+          ],
+          "id": "t02",
+          "operations": 6,
+          "original_status": "delivered",
+          "source": "codex",
+          "status": "delivered"
+        },
+        {
+          "available": true,
+          "delivered": true,
+          "digest": "8b97dd42ef9b8dfe5872b28d56b03c14185e77b14ce7163271043f975f67cee2",
+          "final": [
+            [
+              1,
+              1,
+              2
+            ],
+            [
+              1,
+              4,
+              6
+            ],
+            [
+              2,
+              1,
+              4,
+              6
+            ]
+          ],
+          "id": "t03",
+          "operations": 6,
+          "original_status": "delivered",
+          "source": "codex",
+          "status": "delivered"
+        },
+        {
+          "available": true,
+          "delivered": true,
+          "digest": "269f30f3c51fc9117ef33ef081af03616ca5ab12630b7bb03e93e9485a25c001",
+          "final": [
+            [
+              1,
+              2,
+              3
+            ],
+            [
+              2,
+              5,
+              3
+            ],
+            [
+              2,
+              5,
+              -3
+            ]
+          ],
+          "id": "t04",
+          "operations": 6,
+          "original_status": "invalid_5",
+          "source": "codex",
+          "status": "delivered"
+        },
+        {
+          "available": true,
+          "delivered": true,
+          "digest": "5f1648cd1e86b38e131840e1862b0556b630535ea2fa558f762e3522c640613d",
+          "final": [
+            [
+              1,
+              1,
+              2
+            ],
+            [
+              1,
+              5,
+              6
+            ],
+            [
+              3,
+              1,
+              5,
+              6
+            ]
+          ],
+          "id": "t05",
+          "operations": 6,
+          "original_status": "delivered",
+          "source": "codex",
+          "status": "delivered"
+        },
+        {
+          "available": true,
+          "delivered": true,
+          "digest": "1ef541d0b39234ca1b007f2bc0c917743466d39d43b3b55a1132104962ed3f00",
+          "final": [
+            [
+              1,
+              1,
+              2
+            ],
+            [
+              5,
+              4,
+              2
+            ],
+            [
+              4,
+              2
+            ]
+          ],
+          "id": "t06",
+          "operations": 6,
+          "original_status": "delivered",
+          "source": "codex",
+          "status": "delivered"
+        }
+      ]
+    },
+    "deepseek": {
+      "additional": [],
+      "cases": 6,
+      "derived_success": 1,
+      "final_usage": {
+        "input": 1402,
+        "missing": 0,
+        "output": 1134,
+        "peak_request_us": 22942972,
+        "request_time_us": 22942972,
+        "requests": 1,
+        "tokens": 2536
+      },
+      "lost": [],
+      "observations": 1,
+      "original_success": 1,
+      "prefix_usage": {
+        "input": 8962,
+        "missing": 0,
+        "output": 26398,
+        "peak_request_us": 49116883,
+        "request_time_us": 273664986,
+        "requests": 6,
+        "tokens": 35360
+      },
+      "records": [
+        {
+          "available": false,
+          "delivered": false,
+          "id": "t01",
+          "original_status": "length",
+          "source": "deepseek"
+        },
+        {
+          "available": false,
+          "delivered": false,
+          "id": "t02",
+          "original_status": "length",
+          "source": "deepseek"
+        },
+        {
+          "available": false,
+          "delivered": false,
+          "id": "t03",
+          "original_status": "length",
+          "source": "deepseek"
+        },
+        {
+          "available": true,
+          "delivered": true,
+          "digest": "269f30f3c51fc9117ef33ef081af03616ca5ab12630b7bb03e93e9485a25c001",
+          "final": [
+            [
+              2,
+              2,
+              1
+            ],
+            [
+              2,
+              5,
+              3
+            ],
+            [
+              2,
+              5,
+              -3
+            ]
+          ],
+          "id": "t04",
+          "operations": 6,
+          "original_status": "delivered",
+          "source": "deepseek",
+          "status": "delivered"
+        },
+        {
+          "available": false,
+          "delivered": false,
+          "id": "t05",
+          "original_status": "length",
+          "source": "deepseek"
+        },
+        {
+          "available": false,
+          "delivered": false,
+          "id": "t06",
+          "original_status": "length",
+          "source": "deepseek"
+        }
+      ]
+    },
+    "zcode": {
+      "additional": [],
+      "cases": 6,
+      "derived_success": 6,
+      "final_usage": {
+        "input": 10906,
+        "missing": 0,
+        "output": 11666,
+        "peak_request_us": 48442456,
+        "request_time_us": 138529458,
+        "requests": 6,
+        "tokens": 22572
+      },
+      "lost": [],
+      "observations": 6,
+      "original_success": 6,
+      "prefix_usage": {
+        "input": 11386,
+        "missing": 0,
+        "output": 19140,
+        "peak_request_us": 39554224,
+        "request_time_us": 199879366,
+        "requests": 6,
+        "tokens": 30526
+      },
+      "records": [
+        {
+          "available": true,
+          "delivered": true,
+          "digest": "d838825cb63d95439f943e194df865c37c6d5b2803e5e75bb36bc7116c6e0907",
+          "final": [
+            [
+              1,
+              1,
+              2
+            ],
+            [
+              2,
+              5,
+              1
+            ],
+            [
+              5,
+              1
+            ]
+          ],
+          "id": "t01",
+          "operations": 6,
+          "original_status": "delivered",
+          "source": "zcode",
+          "status": "delivered"
+        },
+        {
+          "available": true,
+          "delivered": true,
+          "digest": "101815eb5be07f2c469712585d491a346640062e7f10145e899b2d108632927f",
+          "final": [
+            [
+              2,
+              2,
+              1
+            ],
+            [
+              4,
+              2,
+              1
+            ],
+            [
+              4,
+              2,
+              -1
+            ]
+          ],
+          "id": "t02",
+          "operations": 6,
+          "original_status": "delivered",
+          "source": "zcode",
+          "status": "delivered"
+        },
+        {
+          "available": true,
+          "delivered": true,
+          "digest": "8b97dd42ef9b8dfe5872b28d56b03c14185e77b14ce7163271043f975f67cee2",
+          "final": [
+            [
+              1,
+              1,
+              2
+            ],
+            [
+              1,
+              4,
+              6
+            ],
+            [
+              2,
+              1,
+              4,
+              6
+            ]
+          ],
+          "id": "t03",
+          "operations": 6,
+          "original_status": "delivered",
+          "source": "zcode",
+          "status": "delivered"
+        },
+        {
+          "available": true,
+          "delivered": true,
+          "digest": "269f30f3c51fc9117ef33ef081af03616ca5ab12630b7bb03e93e9485a25c001",
+          "final": [
+            [
+              2,
+              2,
+              1
+            ],
+            [
+              2,
+              5,
+              3
+            ],
+            [
+              2,
+              5,
+              -3
+            ]
+          ],
+          "id": "t04",
+          "operations": 6,
+          "original_status": "delivered",
+          "source": "zcode",
+          "status": "delivered"
+        },
+        {
+          "available": true,
+          "delivered": true,
+          "digest": "5f1648cd1e86b38e131840e1862b0556b630535ea2fa558f762e3522c640613d",
+          "final": [
+            [
+              1,
+              2,
+              1
+            ],
+            [
+              1,
+              5,
+              6
+            ],
+            [
+              3,
+              1,
+              5,
+              6
+            ]
+          ],
+          "id": "t05",
+          "operations": 6,
+          "original_status": "delivered",
+          "source": "zcode",
+          "status": "delivered"
+        },
+        {
+          "available": true,
+          "delivered": true,
+          "digest": "1ef541d0b39234ca1b007f2bc0c917743466d39d43b3b55a1132104962ed3f00",
+          "final": [
+            [
+              1,
+              1,
+              2
+            ],
+            [
+              5,
+              4,
+              2
+            ],
+            [
+              4,
+              2
+            ]
+          ],
+          "id": "t06",
+          "operations": 6,
+          "original_status": "delivered",
+          "source": "zcode",
+          "status": "delivered"
+        }
+      ]
+    }
+  },
+  "new_requests": 0,
+  "post_hoc": true
+}

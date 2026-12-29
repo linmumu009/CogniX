@@ -89,7 +89,7 @@ def trial(indices: tuple[int, ...], trigger: str, usual: int, laws: list[World])
     rows = {r["id"]: (r["x"], truth(translation[r["x"]])) for r in t["items"]}
     conflict = next(
         (
-            (x, y)
+            [list(x), list(y)]
             for x, y in combinations(rows.values(), 2)
             if x[0].count("1") == y[0].count("1") and x[1] != y[1]
         ),

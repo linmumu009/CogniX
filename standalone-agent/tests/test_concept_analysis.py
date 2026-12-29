@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from collections import Counter
 from copy import deepcopy
+import json
 import unittest
 
 from checks import concept_limits as limits
@@ -51,6 +52,7 @@ class Coverage(unittest.TestCase):
 class Evidence(unittest.TestCase):
     def test_original_contrast_survives_an_independent_positional_challenge(self):
         r = limits.trial((0, 1, 5), "010", 0, [w for _, w in scope.worlds()])
+        self.assertEqual(r, json.loads(json.dumps(r)))
         self.assertEqual(r["pair"], ["0000000111", "0100000111"])
         self.assertEqual(r["prior_status"], "unexplained")
         (a, x), (b, y) = r["counterexample"]

@@ -39,6 +39,7 @@ async function checkAgentIcons(win) {
     await expect(win.locator('html')).toHaveAttribute('data-color-theme',theme);
     await trigger.click();
     const picker = modal.locator('.harness-options');
+    await expect.poll(() => win.evaluate(() => availability.size),{timeout:35000}).toBe(Object.keys(agents).length);
     await checkImages(picker,16);
     await expect(picker.locator('[aria-pressed=true] img')).toHaveAttribute('src','./agent-icons/claude.svg');
     await win.mouse.move(0,0);
@@ -145,6 +146,53 @@ async function verify() {
       const c=selected();
       return [c.id,c.harness,c.providerId,c.model,c.draft,c.messages.length,files(c).map(f => f.name),state.chats.length];
     });
+    async function checkUnavailableAgents() {
+      const initial = await snapshot(), connections = await win.evaluate(() => api.providers.list());
+      await win.evaluate(() => {
+        window.savedCatalog = availability;
+        availability = new Map([
+          ['codex',{available:true,cognixInstalled:false}],['qwen',{available:true}],['claude',{available:true}],
+          ['gemini',{available:false,update:{state:'missing'}}],['stepcode',{available:false,update:{state:'incompatible'}}],
+        ]);
+      });
+      const picker = modal.locator('.harness-options');
+      const row = name => picker.locator('button').filter({hasText:name});
+      await win.locator('#pickHarness').click();
+      await expect(row('Claude Code')).toBeFocused();
+      await expect(row('Gemini CLI')).toBeDisabled();
+      await expect(row('Gemini CLI')).toContainText('未下载');
+      await expect(row('Step Code')).toBeDisabled();
+      await expect(row('ZCode')).toBeDisabled();
+      await row('Gemini CLI').click({force:true});
+      await expect(picker).toBeVisible();
+      await row('Codex').press('ArrowDown');
+      await expect(row('Qwen Code')).toBeFocused();
+      await win.keyboard.press('ArrowUp');
+      await expect(row('Codex')).toBeFocused();
+      // Block programmatic switches and a disappearance during provider lookup.
+      await picker.evaluate(async list => {
+        await switchAgent('gemini',list);
+        await switchAgent('antigravity',list);
+        const switching = switchAgent('codex',list);
+        availability.clear();
+        list.dispatchEvent(new Event('cognix:harness-catalog'));
+        await switching;
+      });
+      await expect(picker.locator('button:disabled')).toHaveCount(8);
+      await expect(modal.locator('.picker-advanced')).toBeFocused();
+      await expect(picker).not.toHaveAttribute('aria-busy','true');
+      assert.deepEqual(await snapshot(),initial);
+      assert.deepEqual(await win.evaluate(() => api.providers.list()),connections);
+      await picker.evaluate(list => {
+        availability = window.savedCatalog;
+        delete window.savedCatalog;
+        list.dispatchEvent(new Event('cognix:harness-catalog'));
+      });
+      await expect(row('Codex')).toBeEnabled();
+      await expect(row('Claude Code')).toBeFocused();
+      await win.keyboard.press('Escape');
+      await expect(modal).toBeHidden();
+    }
     await expect(win.locator('#startup')).toBeHidden({timeout:35000});
     await expect(win.locator('#messages')).toContainText('保留回复');
     await expect(win.locator('#prompt')).toBeFocused();
@@ -154,6 +202,7 @@ async function verify() {
       availability.set('claude',{id:'claude',available:true,version:'2.1.345'});
       availability.set('codex',{id:'codex',available:true,version:'0.178.0'});
     });
+    await checkUnavailableAgents();
     await switchTo('Codex');
     await expect(field('API 协议')).toHaveValue('openai-responses');
     await expect(agent).toHaveCount(0);
@@ -191,8 +240,10 @@ async function verify() {
           models:[{id:'same-model'},{id:'alt-model'}]});
       }
       await refreshProviderConnections();
-      for (const [id,version] of [['claude','2.1.345'],['codex','0.178.0'],['qwen','1.0.0-preview.2'],['gemini','0.71.1']])
+      for (const [id,version] of [['claude','2.1.345'],['codex','0.178.0'],['qwen','1.0.0-preview.2'],['gemini','0.71.1'],
+          ['stepcode',''],['antigravity','']])
         availability.set(id,{id,available:true,version});
+      availability.set('zcode',{id:'zcode',available:false,update:{state:'missing'}});
       availability.get('claude').approval = {modes:{text:['ask','auto-edit','claude-full-access','plan']}};
       Object.assign(selected(),{harness:'claude',providerId:'copy',providerRevision:chatConnection('copy').revision,model:'same-model'});
       state.modelDefaults.codex={providerId:'preferred',providerRevision:chatConnection('preferred').revision,model:'alt-model',reasoningEffort:''};
@@ -201,6 +252,7 @@ async function verify() {
     });
     await checkMenuDensity(win);
     await win.evaluate(()=>pendingFiles.set(selected().id,[{name:'保留附件.md',type:'text/plain',size:1}]));
+    await checkUnavailableAgents();
     await switchTo('Codex');
     await expect(modal).toBeHidden();
     await expect(agent).toHaveCount(0);
@@ -245,6 +297,7 @@ async function verify() {
     assert.deepEqual(before,['source','claude','copy','same-model','保留草稿',2,[],1]);
     await choose('Codex');
     await expect(agent).toHaveValue('codex');
+    await expect(agent.locator('[value="zcode"]')).toBeDisabled();
     await expect(source).toHaveValue('preferred');
     await expect(model).toHaveValue('alt-model');
     await expect(source.locator('[value="copy"]')).toHaveJSProperty('disabled',true);

@@ -64,7 +64,7 @@
   }
   function chooseRoute(current,connections,preferred) {
     const usable = connections.filter(connection => connection.kind !== 'qwen-subscription' && enabledModels(connection).length);
-    const canRun = providers.filter(p => availability.get(p.id)?.available !== false &&
+    const canRun = providers.filter(p => harnessAvailable(p.id) &&
       CognixModelCapabilities.cliCapabilities(p.id,availability.get(p.id)?.version).temporary &&
       usable.some(c => c.harnesses.includes(p.id)));
     options(current.harness,canRun,preferred?.harness);
@@ -157,15 +157,18 @@
         onUse:choice => resume({...choice,reasoningEffort:''})});
     });
     node('temporaryRoute').append(current.effort.container,current.settings);
-    current.effort.container.addEventListener('cognix:harness-catalog',refresh);
     input.value = route?.prompt ?? preset?.prompt ?? '';
     dialog.showModal();input.focus();refresh();
-    let loaded=false;
+    let catalog;
+    current.effort.container.addEventListener('cognix:harness-catalog',() => {
+      if (catalog && !current.harness.disabled) current.syncConnections(catalog);
+      else refresh();
+    });
     current.syncConnections = connections => {
       const previous = selected();
-      const preferred = loaded ? current.unavailableRoute || selectedRoute(current) :
+      const preferred = catalog && current.harness.value ? current.unavailableRoute || selectedRoute(current) :
         route || (!preset || previous?.harness === preset.harness ? previous : {...state.modelDefaults[preset.harness],harness:preset.harness});
-      loaded=true;
+      catalog = connections;
       chooseRoute(current,connections,preferred);
       if (preset && current.harness.value !== preset.harness) {
         current.harness.value = '';current.provider.replaceChildren();current.model.replaceChildren();
@@ -176,7 +179,7 @@
     };
     try {
       const connections = await window.cognix.providers.list();
-      if (session === current && !loaded) current.syncConnections(connections);
+      if (session === current && !catalog) current.syncConnections(connections);
     } catch (error) {
       if (session === current) {current.effort.update('','','');status.textContent = error.message;refresh();}
     }

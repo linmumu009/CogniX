@@ -358,6 +358,9 @@ function updateSettings(changes,{sameModel=false,remember=false} = {}) {
     Object.hasOwn(changes,key) && (changes[key] || '') !== (old[key] || ''));
   if (routeChanged && changes.reasoningEffort === undefined) changes={...changes,reasoningEffort:''};
   if (!old || activeIn(old.id) || (!remember && Object.entries(changes).every(([k,v]) => old[k] === v))) return;
+  if (changes.harness && changes.harness !== old.harness && !harnessAvailable(changes.harness)) {
+    notice(harnessUnavailableMessage(changes.harness));return;
+  }
   if (routeChanged && old.messages.length && !sameModel) {
     chooseBranch(old, old.headId, changes,{remember});
   } else {
@@ -875,10 +878,18 @@ function openModal(title,build,{anchor,surface,dismiss} = {}) {
   (focus || $('closeModal')).focus();
 }
 function closeModal(){ $('modal').close(); }
+function harnessAvailable(id) {
+  const data = availability.get(id);
+  return data?.available === true && data.update?.state !== 'missing';
+}
+function harnessUnavailableMessage(id) {
+  return provider(id).name + uiText(' 暂不可用，请先在「智能体管理」中下载或检查 CLI。',
+    ' is unavailable. Download or check the CLI in Agent management first.');
+}
 function statusInfo(p) {
   const data = availability.get(p.id);
-  const missing=data?.update?.state==='missing' && api?.installHarness;
-  return {ok:data?.available === true, text:data ? (data.available ? uiText('已检测到'):missing ? uiText('未下载','Not downloaded'):uiText('不可用')) : uiText('未检测'),
+  const ok = harnessAvailable(p.id), missing = data?.update?.state === 'missing';
+  return {ok, text:data ? (ok ? uiText('已检测到'):missing ? uiText('未下载','Not downloaded'):uiText('不可用')) : uiText('未检测'),
     detail:[data?.detail || detectionError, data?.version].filter(Boolean).join(' · ')};
 }
 async function detect() {
@@ -886,18 +897,27 @@ async function detect() {
   try {
     const rows = await api.listHarnesses(); availability = new Map(rows.map(r => [r.id,r]));detectionError = '';
   } catch(e) {availability.clear();detectionError = String(e.message || e);}
-  for (const controls of document.querySelectorAll('dialog[open] :is(.model-limits,.preference-approval-defaults)'))
+  for (const controls of document.querySelectorAll('dialog[open] :is(.model-limits,.preference-approval-defaults,.harness-options)'))
     controls.dispatchEvent(new Event('cognix:harness-catalog'));
   if (selected()) {renderModelButton(selected());renderFiles();syncSend();CognixTasks.sync();}
 }
 function providerRow(p,click) {
-  const s = statusInfo(p),row = click ? button('','provider-row',click):element('div','provider-row');
+  const row = click ? button('','provider-row',click):element('div','provider-row');
   const info = element('span','provider-info');
-  info.append(element('b','',p.name));row.append(providerMark(p),info,element('span','provider-status' + (s.ok?' ok':''),s.text));return row;
+  info.append(element('b','',p.name));row.append(providerMark(p),info,element('span','provider-status'));
+  updateProviderRow(row,p);
+  return row;
+}
+function updateProviderRow(row,p) {
+  const status = row.querySelector('.provider-status'), {ok,text} = statusInfo(p);
+  status.classList.toggle('ok',ok);
+  status.textContent = text;
+  if (row.matches('button')) row.disabled = !ok;
 }
 // Resolve an explicit switch only. Catalog refreshes, startup and ordinary
 // model selection must never add endpoints or silently change a chat's route.
 async function directAgentRoute(chat,harness) {
+  if (!harnessAvailable(harness)) return;
   const recent = recentAgentRoutes.get(harness), saved = state.modelDefaults[harness];
   if (!apiProtocols(harness).length) {
     const own = [recent,saved].find(route => route && !route.providerId);
@@ -955,7 +975,7 @@ async function directAgentRoute(chat,harness) {
 
 async function switchAgent(harness,list) {
   const chat = selected();
-  if (!chat || list.hasAttribute('aria-busy')) return;
+  if (!chat || list.hasAttribute('aria-busy') || !harnessAvailable(harness)) return;
   if (chat.harness === harness) {closeModal();return;}
   const {id,headId,contextStart} = chat, original = turnRoute(chat);
   const unchanged = () => {
@@ -964,6 +984,9 @@ async function switchAgent(harness,list) {
       CognixStateSync.equal(turnRoute(current),original) && !activeIn(id) && !jobsFor(current).length;
   };
   const commit = changes => {
+    if (!harnessAvailable(harness)) {
+      closeModal();notice(harnessUnavailableMessage(harness));return false;
+    }
     if (!unchanged()) {
       closeModal();
       notice(uiText('对话正在处理任务或已变化，请稍后重新切换。','The chat is busy or has changed. Try switching again.'));
@@ -999,7 +1022,7 @@ async function switchAgent(harness,list) {
     },
   }});
   list.setAttribute('aria-busy','true');
-  const open = () => list.isConnected && $('modal').open;
+  const open = () => list.isConnected && $('modal').open && harnessAvailable(harness);
   try {
     await refreshProviderConnections();
     if (!open()) return;
@@ -1012,28 +1035,41 @@ async function switchAgent(harness,list) {
     else manage();
   } catch (error) {
     if (open()) {closeModal();notice(error.message);}
+  } finally {
+    list.removeAttribute('aria-busy');
   }
 }
 function chooseHarness() {
   openModal(uiText('选择智能体'),body => {
     const list = element('div','harness-options');
+    const manage = button(uiText('智能体管理','Agent management'),'picker-advanced',showManager);
     if (selected().messages.length) body.append(element('p','modal-note',uiText('保留对话和草稿，首次发送时附上最近的问答节选。')));
     for (const p of providers) {
       const row = providerRow(p,() => switchAgent(p.id,list));
       const current = p.id === selected().harness;
       row.setAttribute('aria-pressed',String(current));
-      if (current) {row.dataset.modalFocus = '';row.append(CognixIcon('check'));}
+      if (current) {
+        if (!row.disabled) row.dataset.modalFocus = '';
+        row.append(CognixIcon('check'));
+      }
       list.append(row);
     }
+    list.addEventListener('cognix:harness-catalog',() => {
+      const focused = document.activeElement;
+      const wasEmpty = !list.querySelector('button:enabled');
+      providers.forEach((p,index) => updateProviderRow(list.children[index],p));
+      if ((list.contains(focused) && focused.disabled) || (wasEmpty && focused === manage))
+        (list.querySelector('button:enabled[aria-pressed=true]') || list.querySelector('button:enabled') || manage).focus();
+    });
     list.addEventListener('keydown',event => {
-      const choices = [...list.children];
+      const choices = [...list.querySelectorAll('button:enabled')];
       const position = choices.indexOf(event.target);
       const next = {ArrowUp:(position+choices.length-1)%choices.length,ArrowDown:(position+1)%choices.length,Home:0,End:choices.length-1}[event.key];
       if (position < 0 || next === undefined) return;
       event.preventDefault();
       choices[next].focus();
     });
-    body.append(list,button(uiText('智能体管理','Agent management'),'picker-advanced',showManager));
+    body.append(list,manage);
   },{anchor:$('pickHarness')});
 }
 function showManager() {
@@ -1237,13 +1273,17 @@ function chooseBranch(chat, headId, changes, {remember=false,asDefault=false,nat
     const harnessLabel = element('label','model-heading',uiText('智能体','Agent'));
     const harness = element('select','modal-input');
     harness.id = 'branchHarness'; harnessLabel.htmlFor = harness.id;
-    for (const p of providers) {
-      const description = statusInfo(p).text;
-      const option = element('option','',p.name + ' · ' + description);
-      option.value = p.id;
-      harness.append(option);
+    function refreshAgents(selectedId) {
+      harness.replaceChildren(...providers.map(p => {
+        const status = statusInfo(p);
+        const option = element('option','',p.name + ' · ' + status.text);
+        option.value = p.id;
+        option.disabled = !status.ok;
+        return option;
+      }));
+      harness.value = selectedId;
     }
-    harness.value = settings.harness;
+    refreshAgents(settings.harness);
     const modelLabel = element('label','model-heading',uiText('模型 ID','Model ID'));
     const model = element('input','modal-input');
     model.id = 'branchModel'; modelLabel.htmlFor = model.id;
@@ -1293,7 +1333,10 @@ function chooseBranch(chat, headId, changes, {remember=false,asDefault=false,nat
       picker.container.addEventListener('cognix-providers-changed',setupPicker);
     };
     model.oninput=() => {feedback.textContent='';controls.update(harness.value,'',model.value.trim());refreshHistory();};
-    controls.container.addEventListener('cognix:harness-catalog',setupPicker);
+    controls.container.addEventListener('cognix:harness-catalog',() => {
+      refreshAgents(harness.value);
+      setupPicker();
+    });
     harness.onchange = setupPicker; setupPicker();
     function selectedRoute() {
       return {harness:harness.value,providerId:chosen.providerId,providerRevision:chosen.providerRevision,...controls.selection()};
@@ -1376,6 +1419,7 @@ function chooseBranch(chat, headId, changes, {remember=false,asDefault=false,nat
 
     function branch(carry) {
       const route=selectedRoute();
+      if (!harnessAvailable(route.harness)) {feedback.textContent=harnessUnavailableMessage(route.harness);return;}
       const native = carry && !nativeChoice.hidden && useNative.checked;
       if (native && !canCarryNative()) {feedback.textContent=uiText('原生会话状态已变化，请重新选择。','The session changed. Review the selection.');refreshHistory();return;}
       const issue=chatRouteIssue(route);

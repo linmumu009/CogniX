@@ -139,6 +139,7 @@ async function verify() {
     await anchored(page,'#pickHarness');
     await expect(page.locator('.harness-options button')).toHaveCount(8);
     await expect(page.locator('.harness-options button').first()).toHaveAttribute('aria-pressed','true');
+    await expect(page.locator('.harness-options button').filter({hasText:'Qwen Code'})).toBeEnabled({timeout:30000});
     await shot(app,page,'harness-picker');
     await page.keyboard.press('Escape');
     await expect(page.locator('#pickHarness')).toBeFocused();
@@ -272,9 +273,10 @@ async function verify() {
     await compact.locator('#pickHarness').click();
     await page.evaluate(() => window.cognix.desktop.update({menuDensity:'comfortable'}));
     await expect(compact.locator('html')).toHaveAttribute('data-menu-density','comfortable');
+    await expect(compact.locator('.harness-options button[aria-pressed=true]')).toBeFocused({timeout:30000});
     await fits(compact,['#modal']);
     await compact.keyboard.press('End');
-    const lastAgent = compact.locator('.harness-options button').last();
+    const lastAgent = compact.locator('.harness-options button:enabled').last();
     await expect(lastAgent).toBeFocused();
     await expect(lastAgent).toBeInViewport({ratio:0.95});
     await compact.keyboard.press('Escape');

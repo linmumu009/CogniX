@@ -12,6 +12,7 @@ window.CognixFirstConnection = (() => {
   }
 
   async function useRoute(route,remember) {
+    if (!harnessAvailable(route.harness)) throw new Error(harnessUnavailableMessage(route.harness));
     const old = selected();
     if (window.CognixPrivacy?.settings.historyEnabled !== false) {
       if (remember) rememberModelRoute(route);
@@ -99,7 +100,7 @@ window.CognixFirstConnection = (() => {
         const previousFocus = links.contains(document.activeElement) ? document.activeElement.id : '';
         const rawModel = modelText ?? (nativeModel.isConnected && !draft.providerId ? nativeModel.value : draft.model);
         const info = availability.get(draft.harness);
-        detected = Boolean(info?.available);
+        detected = harnessAvailable(draft.harness);
         cli.textContent = [provider(draft.harness).name, info?.version, info?.detail || t('尚未检测到 CLI','CLI not detected')].filter(Boolean).join(' · ');
         defaultHelp.textContent=t('设为 {agent} 新对话的默认连接','Set as the default connection for new {agent} chats').replace('{agent}',() => provider(draft.harness).name);
         install.replaceChildren(); links.replaceChildren(); choose.replaceChildren();

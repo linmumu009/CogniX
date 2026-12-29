@@ -18,7 +18,7 @@ Open Desktop settings to preview, import or export themes and customize colors a
 
 **Conversation history** · When you switch agents and continue in the same workspace, you can still see the original messages, files and run details. The first request to a different CLI includes text excerpts from up to four recent completed exchanges. [History and context (Chinese)](docs/user-guide.md#切换智能体后能看到什么)
 
-**Switching agents in the development build** · Select a CLI in the composer. CogniX keeps the model and reuses a compatible connection under the same provider, adding a protocol on the same origin when needed. If you have no provider, the setup form opens directly. You can test custom gateway support in Model settings. [Switching rules (Chinese)](docs/user-guide.md#切换智能体后能看到什么)
+**Switching agents in the development build** · Select an installed, available CLI in the composer. Missing CLIs are grayed out. Download them from **Agent management** at the bottom of the menu. CogniX keeps the model and reuses a compatible connection under the same provider, adding a protocol on the same origin when needed. If you have no provider, the setup form opens directly. You can test custom gateway support in Model settings. [Switching rules (Chinese)](docs/user-guide.md#切换智能体后能看到什么)
 
 **Input history and file actions** · In the composer, press ↑ to recall your earlier messages in this chat, ↓ to move forward, or Esc to restore your draft. Review the permission modes available for each CLI, change supported modes during a run or choose a mode for the next manual send. Click verified files to preview them, or right-click to open, reveal, save a copy or copy the path. [Behavior and limitations (Chinese)](docs/user-guide.md#运行中的批准与文件操作)
 

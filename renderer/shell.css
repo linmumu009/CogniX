@@ -595,6 +595,8 @@ dialog::backdrop {background: var(--work-backdrop)}
   border-color: var(--line);
 }
 .harness-options .provider-row {border: 0}
+.harness-options .provider-row:disabled {background: transparent; color: var(--work-disabled-text)}
+.harness-options .provider-row:disabled .provider-mark {opacity: .45}
 .harness-options .provider-info b {font: inherit; overflow-wrap: anywhere}
 #modal .harness-options .provider-status {
   max-width: 40%;

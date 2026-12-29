@@ -10,6 +10,8 @@
 
 [第五阶段 D 实验约定](checks/discovery/PROTOCOL.md)列出新特征、重新组合和主动抽查的验证方法。`python -B -S -m discovery --help` 提供独立任务接口。读取和重放默认离线。调用模型必须显式授权。
 
+查看[首轮验证与失效分析](DISCOVERY-VERIFICATION.md)。运行 `python -B -S -m checks.discovery demo --family both_pairs` 查看从两种相邻关系构造新判断的记录。`python -B -S -m checks.transfer_review` 重建一项补充验证，检查同一份经验能否驱动主动抽查、撤回和重学。
+
 ## 上一次学到的区别，换个任务还管用吗？
 
 在本目录运行 `python -X utf8 -B -S -m checks.concept_files`，观看智能体在临时目录里核对文件、自行设计实验并在处理方式改变后重学。加 `--job 34` 可查看一次撤回的实测依据。

@@ -2,6 +2,7 @@
 
 ## 独立智能体 · 2026-12-29
 
+- 保存[第五阶段 D 首轮验证与失效分析](standalone-agent/DISCOVERY-VERIFICATION.md)。21 项门槛中通过 20 项，模型提案路径实际新增关系 11/18，未达 12/18。补充验证把同一份经验用于抽查和撤回，按反证选择实验长度并考虑研究成本，保留初次失败记录。
 - 记录[第五阶段 D 复算修订](standalone-agent/checks/discovery/erratum.json)。A 轮 9 次模型请求后，旧复算器把压缩后的两格规则仍按四格统计，核对中止。现在独立重建实际表格，在两种表示内分别固定规则比较风险估计。保留首次封存、9 份回执摘要、种子、智能体和全部判分门槛。
 
 - 封存[第五阶段 D 实验约定](standalone-agent/checks/discovery/PROTOCOL.md)与[两轮材料摘要](standalone-agent/checks/discovery/sealed.json)。在独立目录增加受限特征表达、旧规则组合、按观察价值主动抽查和变化率更新。模型只提议特征，沿用桌面端已有连接，交付继续使用本题实测。默认离线，保留此前封存的实现和 CogniX 应用架构。

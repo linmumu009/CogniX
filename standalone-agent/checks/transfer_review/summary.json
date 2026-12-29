@@ -1,0 +1,94 @@
+{
+  "original": "22e66bbd66abad28d03dbedfb56e586b28d1f0bd98761dcf871a24cbcc6dbb4a",
+  "records": "28c7248d49fc0fc3b84ea07a465c2cac8a2cf0970e36a9a8be65d753901baf62",
+  "totals": {
+    "all": 18,
+    "eligible": 11,
+    "far_checked": 1419264,
+    "far_exact": 11,
+    "high_changed": {
+      "active": {
+        "cost": 14422,
+        "found": 11,
+        "probes": 11,
+        "retired": 11
+      },
+      "passive": {
+        "cost": 25451,
+        "found": 0,
+        "probes": 0,
+        "retired": 11
+      }
+    },
+    "high_stable": {
+      "active": {
+        "cost": 12694,
+        "found": 0,
+        "probes": 11,
+        "retired": 0
+      },
+      "passive": {
+        "cost": 12683,
+        "found": 0,
+        "probes": 0,
+        "retired": 0
+      }
+    },
+    "large": {
+      "cost": 7284,
+      "declined": 0,
+      "losses": 0,
+      "passive": 11778,
+      "study": 1328,
+      "verified": 11
+    },
+    "low_changed": {
+      "active": {
+        "cost": 541,
+        "found": 0,
+        "probes": 0,
+        "retired": 11
+      },
+      "passive": {
+        "cost": 541,
+        "found": 0,
+        "probes": 0,
+        "retired": 11
+      }
+    },
+    "low_stable": {
+      "active": {
+        "cost": 275,
+        "found": 0,
+        "probes": 0,
+        "retired": 0
+      },
+      "passive": {
+        "cost": 275,
+        "found": 0,
+        "probes": 0,
+        "retired": 0
+      }
+    },
+    "no_direct": 2,
+    "original": {
+      "exact": 10,
+      "study": 1168,
+      "total": 1739
+    },
+    "planned": {
+      "exact": 11,
+      "study": 1328,
+      "total": 1841
+    },
+    "short": {
+      "cost": 1020,
+      "declined": 11,
+      "losses": 0,
+      "passive": 1020,
+      "study": 0,
+      "verified": 0
+    },
+    "single_candidate": 9
+  }
+}

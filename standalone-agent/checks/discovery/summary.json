@@ -1,0 +1,2513 @@
+{
+  "erratum": "f3b49b273ae7e66fdef9810902af7b27b5f669e4b10c8dd429f6d41fc479917e",
+  "fixed": {
+    "bellman": {
+      "asks": 32,
+      "digest": "11ca9bf2c3568fae8ffc29ef781612bb552936a8e5c1972921ce568e44da34cb",
+      "problems": 84,
+      "states": 1760,
+      "tariffs": 15472
+    },
+    "blind": {
+      "agree_on_next": 128,
+      "challenge": {
+        "alternative": {
+          "features": [
+            3,
+            -3,
+            [
+              "and",
+              [
+                "not",
+                [
+                  "xor",
+                  -1,
+                  1
+                ]
+              ],
+              [
+                "not",
+                [
+                  "xor",
+                  -2,
+                  2
+                ]
+              ]
+            ]
+          ],
+          "table": [
+            0,
+            1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            1
+          ]
+        },
+        "authorized": true,
+        "input": "00001000",
+        "predictions": [
+          0,
+          1
+        ]
+      },
+      "component": [
+        "and",
+        [
+          "not",
+          [
+            "xor",
+            1,
+            -1
+          ]
+        ],
+        [
+          "not",
+          [
+            "xor",
+            2,
+            -2
+          ]
+        ]
+      ],
+      "fixed": {
+        "failures": [
+          1,
+          0
+        ],
+        "origin": [
+          "local",
+          "local",
+          "library"
+        ],
+        "rule": {
+          "features": [
+            3,
+            -3,
+            [
+              "and",
+              [
+                "not",
+                [
+                  "xor",
+                  -1,
+                  1
+                ]
+              ],
+              [
+                "not",
+                [
+                  "xor",
+                  -2,
+                  2
+                ]
+              ]
+            ]
+          ],
+          "table": [
+            0,
+            1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            1
+          ]
+        },
+        "spent": 153,
+        "transfer": {
+          "checked": 14336,
+          "errors": 0,
+          "first": null
+        }
+      },
+      "history": 112,
+      "mirror": {
+        "failures": [
+          0
+        ],
+        "origin": [
+          "derived"
+        ],
+        "rule": {
+          "features": [
+            [
+              "any",
+              [
+                "xor",
+                "i1",
+                "j1"
+              ]
+            ]
+          ],
+          "table": [
+            1,
+            0
+          ]
+        },
+        "spent": 129,
+        "transfer": {
+          "checked": 14336,
+          "errors": 0,
+          "first": null
+        }
+      },
+      "without_permission": "unlicensed_distinction"
+    },
+    "history": {
+      "case": "A14",
+      "results": [
+        {
+          "alternatives": [
+            {
+              "audit": 0,
+              "found": false,
+              "policy": "never",
+              "scale": 1,
+              "total": 222
+            },
+            {
+              "audit": 0,
+              "found": false,
+              "policy": "value",
+              "scale": 1,
+              "total": 222
+            },
+            {
+              "audit": 1,
+              "found": true,
+              "policy": "always",
+              "scale": 1,
+              "total": 222
+            },
+            {
+              "audit": 0,
+              "found": false,
+              "policy": "never",
+              "scale": 12,
+              "total": 2664
+            },
+            {
+              "audit": 1,
+              "found": true,
+              "policy": "value",
+              "scale": 12,
+              "total": 2653
+            },
+            {
+              "audit": 1,
+              "found": true,
+              "policy": "always",
+              "scale": 12,
+              "total": 2653
+            }
+          ],
+          "job": 43,
+          "paid": 1,
+          "wrong_unread": 6
+        },
+        {
+          "alternatives": [
+            {
+              "audit": 0,
+              "found": false,
+              "policy": "never",
+              "scale": 1,
+              "total": 244
+            },
+            {
+              "audit": 0,
+              "found": false,
+              "policy": "value",
+              "scale": 1,
+              "total": 244
+            },
+            {
+              "audit": 1,
+              "found": true,
+              "policy": "always",
+              "scale": 1,
+              "total": 246
+            },
+            {
+              "audit": 0,
+              "found": false,
+              "policy": "never",
+              "scale": 12,
+              "total": 2928
+            },
+            {
+              "audit": 1,
+              "found": true,
+              "policy": "value",
+              "scale": 12,
+              "total": 2941
+            },
+            {
+              "audit": 1,
+              "found": true,
+              "policy": "always",
+              "scale": 12,
+              "total": 2941
+            }
+          ],
+          "job": 44,
+          "paid": 1,
+          "wrong_unread": 9
+        },
+        {
+          "alternatives": [
+            {
+              "audit": 0,
+              "found": false,
+              "policy": "never",
+              "scale": 1,
+              "total": 245
+            },
+            {
+              "audit": 0,
+              "found": false,
+              "policy": "value",
+              "scale": 1,
+              "total": 245
+            },
+            {
+              "audit": 1,
+              "found": true,
+              "policy": "always",
+              "scale": 1,
+              "total": 251
+            },
+            {
+              "audit": 0,
+              "found": false,
+              "policy": "never",
+              "scale": 12,
+              "total": 2940
+            },
+            {
+              "audit": 0,
+              "found": false,
+              "policy": "value",
+              "scale": 12,
+              "total": 2940
+            },
+            {
+              "audit": 1,
+              "found": true,
+              "policy": "always",
+              "scale": 12,
+              "total": 3001
+            }
+          ],
+          "job": 45,
+          "paid": 2,
+          "wrong_unread": 7
+        }
+      ],
+      "rule": "01/12/20-001"
+    },
+    "legacy": {
+      "cases": 364,
+      "digest": "caf14966c8d5f224aad0f90658fc373746ac13962a01e16d4a156db8ff33bd07",
+      "exact": 364,
+      "prior": 5756,
+      "spent": 31110,
+      "states": {
+        "tested": 364
+      }
+    }
+  },
+  "gates": {
+    "A_composition": true,
+    "A_doubt": true,
+    "A_experience": true,
+    "A_model": true,
+    "A_revision": true,
+    "A_routing": true,
+    "A_savings": true,
+    "A_stops": true,
+    "B_composition": true,
+    "B_doubt": true,
+    "B_experience": true,
+    "B_model": true,
+    "B_revision": true,
+    "B_routing": true,
+    "B_savings": true,
+    "B_stops": true,
+    "copies": true,
+    "costs": true,
+    "novelty": false,
+    "past": true,
+    "routed": true
+  },
+  "protocol": "5a1340fdfe9c10e4eb6d751ca29f5d4e4f429f44c247b9385c35794eaa759026",
+  "ready": false,
+  "rounds": {
+    "A": {
+      "calibration": {
+        "by_rule": [
+          {
+            "calm_asks": 0,
+            "changed": 20,
+            "digest": "0ff81c513baa6693e2c72d0412c1c7a998045e32ea737264f0100eddbb14f79a",
+            "opposite": 0,
+            "pairs": 24,
+            "representation": {
+              "features": [
+                1,
+                -1
+              ],
+              "table": [
+                0,
+                1,
+                1,
+                0
+              ]
+            },
+            "volatile_asks": 20
+          },
+          {
+            "calm_asks": 0,
+            "changed": 21,
+            "digest": "44538131140c87031c5b06870b1438dca6cae30b37446d3b48f358f30425980b",
+            "opposite": 0,
+            "pairs": 24,
+            "representation": {
+              "features": [
+                [
+                  "xor",
+                  -1,
+                  1
+                ]
+              ],
+              "table": [
+                0,
+                1
+              ]
+            },
+            "volatile_asks": 21
+          }
+        ],
+        "calm": {
+          "cost": 88,
+          "history": [
+            {
+              "hazard": [
+                2600,
+                10000
+              ],
+              "next": [
+                1672,
+                10000
+              ],
+              "outside": 0,
+              "source": "experience",
+              "updates": 0
+            },
+            {
+              "hazard": [
+                1672,
+                10000
+              ],
+              "next": [
+                1240,
+                10000
+              ],
+              "outside": 0,
+              "source": "experience",
+              "updates": 1
+            },
+            {
+              "hazard": [
+                1240,
+                10000
+              ],
+              "next": [
+                1018,
+                10000
+              ],
+              "outside": 0,
+              "source": "experience",
+              "updates": 2
+            },
+            {
+              "hazard": [
+                1018,
+                10000
+              ],
+              "next": [
+                890,
+                10000
+              ],
+              "outside": 0,
+              "source": "experience",
+              "updates": 3
+            },
+            {
+              "hazard": [
+                890,
+                10000
+              ],
+              "next": [
+                796,
+                10000
+              ],
+              "outside": 0,
+              "source": "experience",
+              "updates": 4
+            },
+            {
+              "hazard": [
+                796,
+                10000
+              ],
+              "next": [
+                717,
+                10000
+              ],
+              "outside": 0,
+              "source": "experience",
+              "updates": 5
+            },
+            {
+              "hazard": [
+                717,
+                10000
+              ],
+              "next": [
+                654,
+                10000
+              ],
+              "outside": 0,
+              "source": "experience",
+              "updates": 6
+            },
+            {
+              "hazard": [
+                654,
+                10000
+              ],
+              "next": [
+                603,
+                10000
+              ],
+              "outside": 0,
+              "source": "experience",
+              "updates": 7
+            },
+            {
+              "hazard": [
+                603,
+                10000
+              ],
+              "next": [
+                557,
+                10000
+              ],
+              "outside": 0,
+              "source": "experience",
+              "updates": 8
+            },
+            {
+              "hazard": [
+                557,
+                10000
+              ],
+              "next": [
+                522,
+                10000
+              ],
+              "outside": 0,
+              "source": "experience",
+              "updates": 9
+            },
+            {
+              "hazard": [
+                522,
+                10000
+              ],
+              "next": [
+                493,
+                10000
+              ],
+              "outside": 0,
+              "source": "experience",
+              "updates": 10
+            },
+            {
+              "hazard": [
+                493,
+                10000
+              ],
+              "next": [
+                466,
+                10000
+              ],
+              "outside": 0,
+              "source": "experience",
+              "updates": 11
+            }
+          ],
+          "initial": [
+            2600,
+            10000
+          ],
+          "next": [
+            466,
+            10000
+          ],
+          "tip": "79a417a5d124dbb93a33e9fce49e81a31de30f6729d3a316acdc6fd4638349d0"
+        },
+        "calm_asks": 0,
+        "changed": 20,
+        "digest": "87aef2ab6210400c88ecd53b7551a796fce56eab77d7b50c7442b2558416c74a",
+        "opposite": 0,
+        "pairs": 24,
+        "volatile": {
+          "cost": 292,
+          "history": [
+            {
+              "hazard": [
+                2600,
+                10000
+              ],
+              "next": [
+                5465,
+                10000
+              ],
+              "outside": 0,
+              "source": "experience",
+              "updates": 0
+            },
+            {
+              "hazard": [
+                5465,
+                10000
+              ],
+              "next": [
+                4010,
+                10000
+              ],
+              "outside": 0,
+              "source": "experience",
+              "updates": 1
+            },
+            {
+              "hazard": [
+                4010,
+                10000
+              ],
+              "next": [
+                5787,
+                10000
+              ],
+              "outside": 0,
+              "source": "experience",
+              "updates": 2
+            },
+            {
+              "hazard": [
+                5787,
+                10000
+              ],
+              "next": [
+                4556,
+                10000
+              ],
+              "outside": 0,
+              "source": "experience",
+              "updates": 3
+            },
+            {
+              "hazard": [
+                4556,
+                10000
+              ],
+              "next": [
+                5837,
+                10000
+              ],
+              "outside": 0,
+              "source": "experience",
+              "updates": 4
+            },
+            {
+              "hazard": [
+                5837,
+                10000
+              ],
+              "next": [
+                4569,
+                10000
+              ],
+              "outside": 0,
+              "source": "experience",
+              "updates": 5
+            },
+            {
+              "hazard": [
+                4569,
+                10000
+              ],
+              "next": [
+                5563,
+                10000
+              ],
+              "outside": 0,
+              "source": "experience",
+              "updates": 6
+            },
+            {
+              "hazard": [
+                5563,
+                10000
+              ],
+              "next": [
+                4486,
+                10000
+              ],
+              "outside": 0,
+              "source": "experience",
+              "updates": 7
+            },
+            {
+              "hazard": [
+                4486,
+                10000
+              ],
+              "next": [
+                5264,
+                10000
+              ],
+              "outside": 0,
+              "source": "experience",
+              "updates": 8
+            },
+            {
+              "hazard": [
+                5264,
+                10000
+              ],
+              "next": [
+                4380,
+                10000
+              ],
+              "outside": 0,
+              "source": "experience",
+              "updates": 9
+            },
+            {
+              "hazard": [
+                4380,
+                10000
+              ],
+              "next": [
+                4978,
+                10000
+              ],
+              "outside": 0,
+              "source": "experience",
+              "updates": 10
+            },
+            {
+              "hazard": [
+                4978,
+                10000
+              ],
+              "next": [
+                4282,
+                10000
+              ],
+              "outside": 0,
+              "source": "experience",
+              "updates": 11
+            }
+          ],
+          "initial": [
+            2600,
+            10000
+          ],
+          "next": [
+            4282,
+            10000
+          ],
+          "tip": "5d078f9b4eaf1d9e3fb6dca4814771005e21e822ce628327d88a9e321422ae46"
+        },
+        "volatile_asks": 21
+      },
+      "combined": 1,
+      "digests": {
+        "audit": "ff9dd1f400a46029d7f34574313277636b7ff8ed97f11ba81e085f38244dfcab",
+        "pairs": "9427ff8b7b3546fe02d49fd7f7510ad3cf7c1b558b914fe6832be0c866bbcce7",
+        "responses": "65890da75fe662e49de6e559e3fa288ed2e677e0a613dff486c3185d928d6277",
+        "trials": "b6a5b906045c46ceb4dfa02fa945ec52fbd4038c94988b7021a27cd1bf7886c3"
+      },
+      "performance": {
+        "audit": 0,
+        "blank_c": 12878,
+        "cheap": 12985,
+        "composed": 4,
+        "cost": 12049,
+        "jobs": 1584,
+        "local_cost": 13101,
+        "local_exact": 0,
+        "model": {
+          "calls": 9,
+          "digest": "65890da75fe662e49de6e559e3fa288ed2e677e0a613dff486c3185d928d6277",
+          "errors": [
+            "incomplete",
+            "incomplete",
+            "incomplete"
+          ],
+          "input_tokens": 3586,
+          "missing_usage": 0,
+          "ms": 269913,
+          "output_tokens": 26880,
+          "usable": 6
+        },
+        "new_exact": 5,
+        "recovered": 5,
+        "retired": 0,
+        "study": 1048
+      },
+      "routing": {
+        "checked": 2977,
+        "cost": 11565,
+        "new_exact": 5,
+        "pool": 540,
+        "route_calls": 4,
+        "route_cost": 10993,
+        "route_new_exact": 7,
+        "rows": [
+          {
+            "checked": 16,
+            "cost": 1179,
+            "exact": true,
+            "family": "neighbors",
+            "offered": [
+              true
+            ],
+            "proposal_slots": 1,
+            "route_calls": 0,
+            "route_cost": 1179,
+            "route_exact": true,
+            "routed_to_model": false,
+            "transfer": {
+              "checked": 14336,
+              "errors": 0,
+              "first": null
+            }
+          },
+          {
+            "checked": 78,
+            "cost": 2080,
+            "exact": true,
+            "family": "reflection",
+            "offered": [
+              true
+            ],
+            "proposal_slots": 1,
+            "route_calls": 0,
+            "route_cost": 2080,
+            "route_exact": true,
+            "routed_to_model": false,
+            "transfer": {
+              "checked": 14336,
+              "errors": 0,
+              "first": null
+            }
+          },
+          {
+            "checked": 17,
+            "cost": 1112,
+            "exact": true,
+            "family": "gap",
+            "offered": [
+              true
+            ],
+            "proposal_slots": 1,
+            "route_calls": 0,
+            "route_cost": 1112,
+            "route_exact": true,
+            "routed_to_model": false,
+            "transfer": {
+              "checked": 14336,
+              "errors": 0,
+              "first": null
+            }
+          },
+          {
+            "checked": 540,
+            "cost": 642,
+            "exact": false,
+            "family": "triple",
+            "offered": [
+              false
+            ],
+            "proposal_slots": 1,
+            "route_calls": 1,
+            "route_cost": 400,
+            "route_exact": true,
+            "routed_to_model": true,
+            "transfer": null
+          },
+          {
+            "checked": 166,
+            "cost": 2710,
+            "exact": true,
+            "family": "direction",
+            "offered": [
+              true
+            ],
+            "proposal_slots": 1,
+            "route_calls": 0,
+            "route_cost": 2710,
+            "route_exact": true,
+            "routed_to_model": false,
+            "transfer": {
+              "checked": 14336,
+              "errors": 0,
+              "first": null
+            }
+          },
+          {
+            "checked": 540,
+            "cost": 379,
+            "exact": true,
+            "family": "conditional",
+            "offered": [
+              true
+            ],
+            "proposal_slots": 1,
+            "route_calls": 0,
+            "route_cost": 379,
+            "route_exact": true,
+            "routed_to_model": false,
+            "transfer": {
+              "checked": 14336,
+              "errors": 0,
+              "first": null
+            }
+          },
+          {
+            "checked": 540,
+            "cost": 740,
+            "exact": false,
+            "family": "pulse",
+            "offered": [
+              false
+            ],
+            "proposal_slots": 1,
+            "route_calls": 1,
+            "route_cost": 748,
+            "route_exact": false,
+            "routed_to_model": true,
+            "transfer": null
+          },
+          {
+            "checked": 540,
+            "cost": 855,
+            "exact": false,
+            "family": "both_pairs",
+            "offered": [
+              false
+            ],
+            "proposal_slots": 1,
+            "route_calls": 1,
+            "route_cost": 509,
+            "route_exact": true,
+            "routed_to_model": true,
+            "transfer": null
+          },
+          {
+            "checked": 540,
+            "cost": 1085,
+            "exact": false,
+            "family": "turn",
+            "offered": [
+              false
+            ],
+            "proposal_slots": 1,
+            "route_calls": 1,
+            "route_cost": 1093,
+            "route_exact": false,
+            "routed_to_model": true,
+            "transfer": null
+          },
+          {
+            "checked": 0,
+            "cost": 392,
+            "exact": true,
+            "family": "boundary",
+            "offered": [],
+            "proposal_slots": 0,
+            "route_calls": 0,
+            "route_cost": 392,
+            "route_exact": true,
+            "routed_to_model": false,
+            "transfer": {
+              "checked": 14336,
+              "errors": 0,
+              "first": null
+            }
+          },
+          {
+            "checked": 0,
+            "cost": 391,
+            "exact": true,
+            "family": "selector",
+            "offered": [],
+            "proposal_slots": 0,
+            "route_calls": 0,
+            "route_cost": 391,
+            "route_exact": true,
+            "routed_to_model": false,
+            "transfer": {
+              "checked": 14336,
+              "errors": 0,
+              "first": null
+            }
+          }
+        ]
+      },
+      "suspicion": {
+        "decreasing": 0,
+        "empty": 0,
+        "exhausted": 0,
+        "high_drift": {
+          "always": {
+            "cost": 14393,
+            "early": 24,
+            "first": 24,
+            "probes": 29,
+            "retired": 24
+          },
+          "blank": {
+            "cost": 14364,
+            "early": 0,
+            "first": 0,
+            "probes": 0,
+            "retired": 0
+          },
+          "never": {
+            "cost": 17676,
+            "early": 0,
+            "first": 0,
+            "probes": 0,
+            "retired": 24
+          },
+          "value": {
+            "cost": 14544,
+            "early": 23,
+            "first": 23,
+            "probes": 24,
+            "retired": 24
+          }
+        },
+        "high_outside": {
+          "always": {
+            "cost": 14111,
+            "early": 19,
+            "first": 24,
+            "probes": 47,
+            "retired": 24
+          },
+          "blank": {
+            "cost": 14016,
+            "early": 0,
+            "first": 0,
+            "probes": 0,
+            "retired": 0
+          },
+          "never": {
+            "cost": 14196,
+            "early": 0,
+            "first": 0,
+            "probes": 0,
+            "retired": 24
+          },
+          "value": {
+            "cost": 14232,
+            "early": 12,
+            "first": 23,
+            "probes": 24,
+            "retired": 24
+          }
+        },
+        "high_stable": {
+          "always": {
+            "cost": 7006,
+            "early": 0,
+            "first": 24,
+            "probes": 70,
+            "retired": 0
+          },
+          "blank": {
+            "cost": 13428,
+            "early": 0,
+            "first": 0,
+            "probes": 0,
+            "retired": 0
+          },
+          "never": {
+            "cost": 6936,
+            "early": 0,
+            "first": 0,
+            "probes": 0,
+            "retired": 0
+          },
+          "value": {
+            "cost": 6961,
+            "early": 0,
+            "first": 23,
+            "probes": 25,
+            "retired": 0
+          }
+        },
+        "increasing": 23,
+        "large_prior": 24,
+        "low_drift": {
+          "always": {
+            "cost": 1248,
+            "early": 24,
+            "first": 24,
+            "probes": 29,
+            "retired": 24
+          },
+          "blank": {
+            "cost": 1219,
+            "early": 0,
+            "first": 0,
+            "probes": 0,
+            "retired": 0
+          },
+          "never": {
+            "cost": 1495,
+            "early": 0,
+            "first": 0,
+            "probes": 0,
+            "retired": 24
+          },
+          "value": {
+            "cost": 1495,
+            "early": 0,
+            "first": 0,
+            "probes": 0,
+            "retired": 24
+          }
+        },
+        "low_outside": {
+          "always": {
+            "cost": 1241,
+            "early": 19,
+            "first": 24,
+            "probes": 47,
+            "retired": 24
+          },
+          "blank": {
+            "cost": 1190,
+            "early": 0,
+            "first": 0,
+            "probes": 0,
+            "retired": 0
+          },
+          "never": {
+            "cost": 1205,
+            "early": 0,
+            "first": 0,
+            "probes": 0,
+            "retired": 24
+          },
+          "value": {
+            "cost": 1205,
+            "early": 0,
+            "first": 0,
+            "probes": 0,
+            "retired": 24
+          }
+        },
+        "low_stable": {
+          "always": {
+            "cost": 670,
+            "early": 0,
+            "first": 24,
+            "probes": 70,
+            "retired": 0
+          },
+          "blank": {
+            "cost": 1141,
+            "early": 0,
+            "first": 0,
+            "probes": 0,
+            "retired": 0
+          },
+          "never": {
+            "cost": 600,
+            "early": 0,
+            "first": 0,
+            "probes": 0,
+            "retired": 0
+          },
+          "value": {
+            "cost": 600,
+            "early": 0,
+            "first": 0,
+            "probes": 0,
+            "retired": 0
+          }
+        },
+        "pairs": 24,
+        "small_prior": 0,
+        "unauthorized": 0
+      },
+      "xml": {
+        "detected": false,
+        "digest": "2c772f3e0130c403a37fac4e7a7020c18966bc6dcedf33aae0d4f97b281a639b",
+        "invert": 0,
+        "jobs": 193,
+        "law_changed_at": 145,
+        "phases": [
+          {
+            "audit_spent": 0,
+            "delivery_spent": 468,
+            "old_collision": [
+              "0011",
+              "0101"
+            ],
+            "origin": [],
+            "retired": false,
+            "risk": {
+              "hazard": [
+                2600,
+                10000
+              ],
+              "next": [
+                2600,
+                10000
+              ],
+              "outside": 0,
+              "source": "experience",
+              "updates": 0
+            },
+            "study_calls": 1,
+            "study_cost": 56,
+            "study_reason": "funded",
+            "study_stop": "incomplete",
+            "support": null,
+            "tested": null,
+            "tip": "20fc79170a4028a5e57e9a2bf59897bb4f36ccc559b1931bcf593cf07b3e3a47",
+            "total": 524
+          },
+          {
+            "audit_spent": 0,
+            "delivery_spent": 653,
+            "old_collision": null,
+            "origin": [],
+            "retired": false,
+            "risk": {
+              "hazard": [
+                2600,
+                10000
+              ],
+              "next": [
+                2600,
+                10000
+              ],
+              "outside": 0,
+              "source": "experience",
+              "updates": 0
+            },
+            "study_calls": 0,
+            "study_cost": 0,
+            "study_reason": "insufficient_grant",
+            "study_stop": null,
+            "support": null,
+            "tested": null,
+            "tip": "bead94d691d0751d67ae9c3c524b1ac6029985d1aa1b8257af8744280886513b",
+            "total": 653
+          },
+          {
+            "audit_spent": 0,
+            "delivery_spent": 441,
+            "old_collision": null,
+            "origin": [],
+            "retired": false,
+            "risk": {
+              "hazard": [
+                2600,
+                10000
+              ],
+              "next": [
+                2600,
+                10000
+              ],
+              "outside": 0,
+              "source": "experience",
+              "updates": 0
+            },
+            "study_calls": 0,
+            "study_cost": 0,
+            "study_reason": "insufficient_grant",
+            "study_stop": null,
+            "support": null,
+            "tested": null,
+            "tip": "846d12d2a289027ffa3ee3958b9870de00e9ce7bd8848b690e0c4197b3c7e74b",
+            "total": 441
+          },
+          {
+            "audit_spent": 0,
+            "delivery_spent": 38,
+            "old_collision": null,
+            "origin": [],
+            "retired": false,
+            "risk": {
+              "hazard": [
+                2600,
+                10000
+              ],
+              "next": [
+                2600,
+                10000
+              ],
+              "outside": 0,
+              "source": "experience",
+              "updates": 0
+            },
+            "study_calls": 0,
+            "study_cost": 0,
+            "study_reason": "insufficient_grant",
+            "study_stop": null,
+            "support": null,
+            "tested": null,
+            "tip": "48edc839b3962877b32e5bbd367e96a7d5fe1d19993a9a78f39aedc119ca5dd6",
+            "total": 38
+          },
+          {
+            "audit_spent": 0,
+            "delivery_spent": 425,
+            "old_collision": [
+              "1001",
+              "1010"
+            ],
+            "origin": [],
+            "retired": false,
+            "risk": {
+              "hazard": [
+                2600,
+                10000
+              ],
+              "next": [
+                2600,
+                10000
+              ],
+              "outside": 0,
+              "source": "experience",
+              "updates": 0
+            },
+            "study_calls": 0,
+            "study_cost": 48,
+            "study_reason": "funded",
+            "study_stop": "outside_search",
+            "support": null,
+            "tested": null,
+            "tip": "3f29b8099b17465f25d5b1ccf2d4c735bf5cd7848b07899dc42848a68aca327d",
+            "total": 473
+          },
+          {
+            "audit_spent": 0,
+            "delivery_spent": 231,
+            "old_collision": null,
+            "origin": [],
+            "retired": false,
+            "risk": {
+              "hazard": [
+                2600,
+                10000
+              ],
+              "next": [
+                2600,
+                10000
+              ],
+              "outside": 0,
+              "source": "experience",
+              "updates": 0
+            },
+            "study_calls": 0,
+            "study_cost": 0,
+            "study_reason": "insufficient_grant",
+            "study_stop": null,
+            "support": null,
+            "tested": null,
+            "tip": "c8e98851bb06dbf0739ee837d90b4799c2b6692958198dd23de9b3eedf3d8915",
+            "total": 231
+          }
+        ],
+        "physical_reads": 1211,
+        "recovered": false,
+        "replayed": 1,
+        "symbol": "0",
+        "transfer": null
+      }
+    },
+    "B": {
+      "calibration": {
+        "by_rule": [
+          {
+            "calm_asks": 0,
+            "changed": 20,
+            "digest": "1c6c14d7387415c067f24ab85c797cf270546b6919a0fcef4be7fc8a0ca7355b",
+            "opposite": 0,
+            "pairs": 24,
+            "representation": {
+              "features": [
+                1,
+                -1
+              ],
+              "table": [
+                0,
+                1,
+                1,
+                0
+              ]
+            },
+            "volatile_asks": 20
+          },
+          {
+            "calm_asks": 0,
+            "changed": 24,
+            "digest": "5673fc4a4e05754b5289baf8abaa16c09297257afe2a97bf859516ec850ffac8",
+            "opposite": 0,
+            "pairs": 24,
+            "representation": {
+              "features": [
+                [
+                  "xor",
+                  -1,
+                  1
+                ]
+              ],
+              "table": [
+                0,
+                1
+              ]
+            },
+            "volatile_asks": 24
+          }
+        ],
+        "calm": {
+          "cost": 88,
+          "history": [
+            {
+              "hazard": [
+                2600,
+                10000
+              ],
+              "next": [
+                1889,
+                10000
+              ],
+              "outside": 0,
+              "source": "experience",
+              "updates": 0
+            },
+            {
+              "hazard": [
+                1889,
+                10000
+              ],
+              "next": [
+                1290,
+                10000
+              ],
+              "outside": 0,
+              "source": "experience",
+              "updates": 1
+            },
+            {
+              "hazard": [
+                1290,
+                10000
+              ],
+              "next": [
+                1044,
+                10000
+              ],
+              "outside": 0,
+              "source": "experience",
+              "updates": 2
+            },
+            {
+              "hazard": [
+                1044,
+                10000
+              ],
+              "next": [
+                897,
+                10000
+              ],
+              "outside": 0,
+              "source": "experience",
+              "updates": 3
+            },
+            {
+              "hazard": [
+                897,
+                10000
+              ],
+              "next": [
+                794,
+                10000
+              ],
+              "outside": 0,
+              "source": "experience",
+              "updates": 4
+            },
+            {
+              "hazard": [
+                794,
+                10000
+              ],
+              "next": [
+                716,
+                10000
+              ],
+              "outside": 0,
+              "source": "experience",
+              "updates": 5
+            },
+            {
+              "hazard": [
+                716,
+                10000
+              ],
+              "next": [
+                666,
+                10000
+              ],
+              "outside": 0,
+              "source": "experience",
+              "updates": 6
+            },
+            {
+              "hazard": [
+                666,
+                10000
+              ],
+              "next": [
+                620,
+                10000
+              ],
+              "outside": 0,
+              "source": "experience",
+              "updates": 7
+            },
+            {
+              "hazard": [
+                620,
+                10000
+              ],
+              "next": [
+                580,
+                10000
+              ],
+              "outside": 0,
+              "source": "experience",
+              "updates": 8
+            },
+            {
+              "hazard": [
+                580,
+                10000
+              ],
+              "next": [
+                544,
+                10000
+              ],
+              "outside": 0,
+              "source": "experience",
+              "updates": 9
+            },
+            {
+              "hazard": [
+                544,
+                10000
+              ],
+              "next": [
+                512,
+                10000
+              ],
+              "outside": 0,
+              "source": "experience",
+              "updates": 10
+            },
+            {
+              "hazard": [
+                512,
+                10000
+              ],
+              "next": [
+                482,
+                10000
+              ],
+              "outside": 0,
+              "source": "experience",
+              "updates": 11
+            }
+          ],
+          "initial": [
+            2600,
+            10000
+          ],
+          "next": [
+            482,
+            10000
+          ],
+          "tip": "c43a522ab45410011c75b4f995f63f2c65d008b735745cd867233e089ee69063"
+        },
+        "calm_asks": 0,
+        "changed": 20,
+        "digest": "fc570a32240f5269cd6c6c0050e3ac3ff1344a352c9caeb53128904558c69f2d",
+        "opposite": 0,
+        "pairs": 24,
+        "volatile": {
+          "cost": 290,
+          "history": [
+            {
+              "hazard": [
+                2600,
+                10000
+              ],
+              "next": [
+                5465,
+                10000
+              ],
+              "outside": 0,
+              "source": "experience",
+              "updates": 0
+            },
+            {
+              "hazard": [
+                5465,
+                10000
+              ],
+              "next": [
+                3781,
+                10000
+              ],
+              "outside": 0,
+              "source": "experience",
+              "updates": 1
+            },
+            {
+              "hazard": [
+                3781,
+                10000
+              ],
+              "next": [
+                5541,
+                10000
+              ],
+              "outside": 0,
+              "source": "experience",
+              "updates": 2
+            },
+            {
+              "hazard": [
+                5541,
+                10000
+              ],
+              "next": [
+                4156,
+                10000
+              ],
+              "outside": 0,
+              "source": "experience",
+              "updates": 3
+            },
+            {
+              "hazard": [
+                4156,
+                10000
+              ],
+              "next": [
+                5389,
+                10000
+              ],
+              "outside": 0,
+              "source": "experience",
+              "updates": 4
+            },
+            {
+              "hazard": [
+                5389,
+                10000
+              ],
+              "next": [
+                4246,
+                10000
+              ],
+              "outside": 0,
+              "source": "experience",
+              "updates": 5
+            },
+            {
+              "hazard": [
+                4246,
+                10000
+              ],
+              "next": [
+                5157,
+                10000
+              ],
+              "outside": 0,
+              "source": "experience",
+              "updates": 6
+            },
+            {
+              "hazard": [
+                5157,
+                10000
+              ],
+              "next": [
+                4352,
+                10000
+              ],
+              "outside": 0,
+              "source": "experience",
+              "updates": 7
+            },
+            {
+              "hazard": [
+                4352,
+                10000
+              ],
+              "next": [
+                5082,
+                10000
+              ],
+              "outside": 0,
+              "source": "experience",
+              "updates": 8
+            },
+            {
+              "hazard": [
+                5082,
+                10000
+              ],
+              "next": [
+                4380,
+                10000
+              ],
+              "outside": 0,
+              "source": "experience",
+              "updates": 9
+            },
+            {
+              "hazard": [
+                4380,
+                10000
+              ],
+              "next": [
+                4978,
+                10000
+              ],
+              "outside": 0,
+              "source": "experience",
+              "updates": 10
+            },
+            {
+              "hazard": [
+                4978,
+                10000
+              ],
+              "next": [
+                4282,
+                10000
+              ],
+              "outside": 0,
+              "source": "experience",
+              "updates": 11
+            }
+          ],
+          "initial": [
+            2600,
+            10000
+          ],
+          "next": [
+            4282,
+            10000
+          ],
+          "tip": "46b1da811d147d3f2b7bcf940f733aa1edf38ef47831ecfeeb351c6a250bb9e6"
+        },
+        "volatile_asks": 24
+      },
+      "combined": 1,
+      "digests": {
+        "audit": "bd65deadb0fe133595ff3968949a77225f02b82161d625e8be8fac929fddb1bf",
+        "pairs": "278b2c84230b54794dbd41f8e300366bf85dbe0c6b60d5d92affa5eacc228a71",
+        "responses": "7de3a01e83e1669e64a6eae28a633b5e0d7a4d6bef6812c1ec2a2cff4cf0665d",
+        "trials": "ef71e4be4e4e8327cf567d224757a5f42249ef3b1b874d3e69560c83632df35a"
+      },
+      "performance": {
+        "audit": 2,
+        "blank_c": 13065,
+        "cheap": 13098,
+        "composed": 6,
+        "cost": 11244,
+        "jobs": 1584,
+        "local_cost": 13230,
+        "local_exact": 0,
+        "model": {
+          "calls": 9,
+          "digest": "7de3a01e83e1669e64a6eae28a633b5e0d7a4d6bef6812c1ec2a2cff4cf0665d",
+          "errors": [
+            "incomplete",
+            "incomplete",
+            "incomplete"
+          ],
+          "input_tokens": 3330,
+          "missing_usage": 0,
+          "ms": 262816,
+          "output_tokens": 25906,
+          "usable": 6
+        },
+        "new_exact": 6,
+        "recovered": 6,
+        "retired": 0,
+        "study": 1112
+      },
+      "routing": {
+        "checked": 3042,
+        "cost": 11738,
+        "new_exact": 5,
+        "pool": 540,
+        "route_calls": 4,
+        "route_cost": 10533,
+        "route_new_exact": 8,
+        "rows": [
+          {
+            "checked": 46,
+            "cost": 1010,
+            "exact": true,
+            "family": "neighbors",
+            "offered": [
+              true
+            ],
+            "proposal_slots": 1,
+            "route_calls": 0,
+            "route_cost": 1010,
+            "route_exact": true,
+            "routed_to_model": false,
+            "transfer": {
+              "checked": 14336,
+              "errors": 0,
+              "first": null
+            }
+          },
+          {
+            "checked": 78,
+            "cost": 2043,
+            "exact": true,
+            "family": "reflection",
+            "offered": [
+              true
+            ],
+            "proposal_slots": 1,
+            "route_calls": 0,
+            "route_cost": 2043,
+            "route_exact": true,
+            "routed_to_model": false,
+            "transfer": {
+              "checked": 14336,
+              "errors": 0,
+              "first": null
+            }
+          },
+          {
+            "checked": 47,
+            "cost": 1341,
+            "exact": true,
+            "family": "gap",
+            "offered": [
+              true
+            ],
+            "proposal_slots": 1,
+            "route_calls": 0,
+            "route_cost": 1341,
+            "route_exact": true,
+            "routed_to_model": false,
+            "transfer": {
+              "checked": 14336,
+              "errors": 0,
+              "first": null
+            }
+          },
+          {
+            "checked": 540,
+            "cost": 580,
+            "exact": false,
+            "family": "triple",
+            "offered": [
+              false
+            ],
+            "proposal_slots": 1,
+            "route_calls": 1,
+            "route_cost": 588,
+            "route_exact": false,
+            "routed_to_model": true,
+            "transfer": null
+          },
+          {
+            "checked": 171,
+            "cost": 2760,
+            "exact": true,
+            "family": "direction",
+            "offered": [
+              true
+            ],
+            "proposal_slots": 1,
+            "route_calls": 0,
+            "route_cost": 2760,
+            "route_exact": true,
+            "routed_to_model": false,
+            "transfer": {
+              "checked": 14336,
+              "errors": 0,
+              "first": null
+            }
+          },
+          {
+            "checked": 540,
+            "cost": 386,
+            "exact": true,
+            "family": "conditional",
+            "offered": [
+              true
+            ],
+            "proposal_slots": 1,
+            "route_calls": 0,
+            "route_cost": 386,
+            "route_exact": true,
+            "routed_to_model": false,
+            "transfer": {
+              "checked": 14336,
+              "errors": 0,
+              "first": null
+            }
+          },
+          {
+            "checked": 540,
+            "cost": 643,
+            "exact": false,
+            "family": "pulse",
+            "offered": [
+              false
+            ],
+            "proposal_slots": 1,
+            "route_calls": 1,
+            "route_cost": 395,
+            "route_exact": true,
+            "routed_to_model": true,
+            "transfer": null
+          },
+          {
+            "checked": 540,
+            "cost": 1121,
+            "exact": false,
+            "family": "both_pairs",
+            "offered": [
+              false
+            ],
+            "proposal_slots": 1,
+            "route_calls": 1,
+            "route_cost": 630,
+            "route_exact": true,
+            "routed_to_model": true,
+            "transfer": null
+          },
+          {
+            "checked": 540,
+            "cost": 1081,
+            "exact": false,
+            "family": "turn",
+            "offered": [
+              false
+            ],
+            "proposal_slots": 1,
+            "route_calls": 1,
+            "route_cost": 607,
+            "route_exact": true,
+            "routed_to_model": true,
+            "transfer": null
+          },
+          {
+            "checked": 0,
+            "cost": 378,
+            "exact": true,
+            "family": "boundary",
+            "offered": [],
+            "proposal_slots": 0,
+            "route_calls": 0,
+            "route_cost": 378,
+            "route_exact": true,
+            "routed_to_model": false,
+            "transfer": {
+              "checked": 14336,
+              "errors": 0,
+              "first": null
+            }
+          },
+          {
+            "checked": 0,
+            "cost": 395,
+            "exact": true,
+            "family": "selector",
+            "offered": [],
+            "proposal_slots": 0,
+            "route_calls": 0,
+            "route_cost": 395,
+            "route_exact": true,
+            "routed_to_model": false,
+            "transfer": {
+              "checked": 14336,
+              "errors": 0,
+              "first": null
+            }
+          }
+        ]
+      },
+      "suspicion": {
+        "decreasing": 0,
+        "empty": 0,
+        "exhausted": 0,
+        "high_drift": {
+          "always": {
+            "cost": 14240,
+            "early": 23,
+            "first": 24,
+            "probes": 32,
+            "retired": 24
+          },
+          "blank": {
+            "cost": 14004,
+            "early": 0,
+            "first": 0,
+            "probes": 0,
+            "retired": 0
+          },
+          "never": {
+            "cost": 17256,
+            "early": 0,
+            "first": 0,
+            "probes": 0,
+            "retired": 24
+          },
+          "value": {
+            "cost": 14363,
+            "early": 22,
+            "first": 23,
+            "probes": 23,
+            "retired": 24
+          }
+        },
+        "high_outside": {
+          "always": {
+            "cost": 13711,
+            "early": 21,
+            "first": 24,
+            "probes": 43,
+            "retired": 24
+          },
+          "blank": {
+            "cost": 13680,
+            "early": 0,
+            "first": 0,
+            "probes": 0,
+            "retired": 0
+          },
+          "never": {
+            "cost": 13740,
+            "early": 0,
+            "first": 0,
+            "probes": 0,
+            "retired": 24
+          },
+          "value": {
+            "cost": 13907,
+            "early": 12,
+            "first": 23,
+            "probes": 23,
+            "retired": 24
+          }
+        },
+        "high_stable": {
+          "always": {
+            "cost": 7003,
+            "early": 0,
+            "first": 24,
+            "probes": 67,
+            "retired": 0
+          },
+          "blank": {
+            "cost": 13488,
+            "early": 0,
+            "first": 0,
+            "probes": 0,
+            "retired": 0
+          },
+          "never": {
+            "cost": 6936,
+            "early": 0,
+            "first": 0,
+            "probes": 0,
+            "retired": 0
+          },
+          "value": {
+            "cost": 6959,
+            "early": 0,
+            "first": 23,
+            "probes": 23,
+            "retired": 0
+          }
+        },
+        "increasing": 23,
+        "large_prior": 24,
+        "low_drift": {
+          "always": {
+            "cost": 1238,
+            "early": 23,
+            "first": 24,
+            "probes": 32,
+            "retired": 24
+          },
+          "blank": {
+            "cost": 1189,
+            "early": 0,
+            "first": 0,
+            "probes": 0,
+            "retired": 0
+          },
+          "never": {
+            "cost": 1460,
+            "early": 0,
+            "first": 0,
+            "probes": 0,
+            "retired": 24
+          },
+          "value": {
+            "cost": 1460,
+            "early": 0,
+            "first": 0,
+            "probes": 0,
+            "retired": 24
+          }
+        },
+        "low_outside": {
+          "always": {
+            "cost": 1204,
+            "early": 21,
+            "first": 24,
+            "probes": 43,
+            "retired": 24
+          },
+          "blank": {
+            "cost": 1162,
+            "early": 0,
+            "first": 0,
+            "probes": 0,
+            "retired": 0
+          },
+          "never": {
+            "cost": 1167,
+            "early": 0,
+            "first": 0,
+            "probes": 0,
+            "retired": 24
+          },
+          "value": {
+            "cost": 1167,
+            "early": 0,
+            "first": 0,
+            "probes": 0,
+            "retired": 24
+          }
+        },
+        "low_stable": {
+          "always": {
+            "cost": 667,
+            "early": 0,
+            "first": 24,
+            "probes": 67,
+            "retired": 0
+          },
+          "blank": {
+            "cost": 1146,
+            "early": 0,
+            "first": 0,
+            "probes": 0,
+            "retired": 0
+          },
+          "never": {
+            "cost": 600,
+            "early": 0,
+            "first": 0,
+            "probes": 0,
+            "retired": 0
+          },
+          "value": {
+            "cost": 600,
+            "early": 0,
+            "first": 0,
+            "probes": 0,
+            "retired": 0
+          }
+        },
+        "pairs": 24,
+        "small_prior": 0,
+        "unauthorized": 0
+      },
+      "xml": {
+        "detected": true,
+        "digest": "fd452e5d98530e55ae826dd9d47c3b77d5d5f55e133ce2285e726daf546cc0d6",
+        "invert": 1,
+        "jobs": 193,
+        "law_changed_at": 145,
+        "phases": [
+          {
+            "audit_spent": 0,
+            "delivery_spent": 350,
+            "old_collision": [
+              "0011",
+              "0101"
+            ],
+            "origin": [
+              "proposal"
+            ],
+            "retired": false,
+            "risk": {
+              "hazard": [
+                2600,
+                10000
+              ],
+              "next": [
+                1593,
+                10000
+              ],
+              "outside": 0,
+              "source": "experience",
+              "updates": 0
+            },
+            "study_calls": 1,
+            "study_cost": 120,
+            "study_reason": "funded",
+            "study_stop": null,
+            "support": {
+              "alternatives": 15,
+              "original": true,
+              "remaining": 0
+            },
+            "tested": {
+              "features": [
+                [
+                  "any",
+                  [
+                    "and",
+                    "i1",
+                    "i2"
+                  ]
+                ]
+              ],
+              "table": [
+                1,
+                0
+              ]
+            },
+            "tip": "7f4e0e2beff01ca0ca65abdd4dff53d1e155b584cf7f23269d4cc7073f714b2e",
+            "total": 470
+          },
+          {
+            "audit_spent": 0,
+            "delivery_spent": 277,
+            "old_collision": [
+              "0011",
+              "0101"
+            ],
+            "origin": [
+              "proposal"
+            ],
+            "retired": false,
+            "risk": {
+              "hazard": [
+                1593,
+                10000
+              ],
+              "next": [
+                1179,
+                10000
+              ],
+              "outside": 0,
+              "source": "experience",
+              "updates": 1
+            },
+            "study_calls": 0,
+            "study_cost": 0,
+            "study_reason": "verified_history",
+            "study_stop": null,
+            "support": {
+              "alternatives": 15,
+              "original": true,
+              "remaining": 0
+            },
+            "tested": {
+              "features": [
+                [
+                  "any",
+                  [
+                    "and",
+                    "i1",
+                    "i2"
+                  ]
+                ]
+              ],
+              "table": [
+                1,
+                0
+              ]
+            },
+            "tip": "1718e251af19951164a8aca45e9b385e82c13f17faa083493f33591cb0668bb7",
+            "total": 277
+          },
+          {
+            "audit_spent": 0,
+            "delivery_spent": 271,
+            "old_collision": [
+              "0011",
+              "0101"
+            ],
+            "origin": [
+              "proposal"
+            ],
+            "retired": false,
+            "risk": {
+              "hazard": [
+                1179,
+                10000
+              ],
+              "next": [
+                974,
+                10000
+              ],
+              "outside": 0,
+              "source": "experience",
+              "updates": 2
+            },
+            "study_calls": 0,
+            "study_cost": 0,
+            "study_reason": "verified_history",
+            "study_stop": null,
+            "support": {
+              "alternatives": 15,
+              "original": true,
+              "remaining": 0
+            },
+            "tested": {
+              "features": [
+                [
+                  "any",
+                  [
+                    "and",
+                    "i1",
+                    "i2"
+                  ]
+                ]
+              ],
+              "table": [
+                1,
+                0
+              ]
+            },
+            "tip": "955f88e5a79243aaea1ea44109babff78858c865179a6df392a45ad6ab308b4c",
+            "total": 271
+          },
+          {
+            "audit_spent": 0,
+            "delivery_spent": 2,
+            "old_collision": [
+              "0011",
+              "0101"
+            ],
+            "origin": [
+              "proposal"
+            ],
+            "retired": true,
+            "risk": {
+              "hazard": [
+                974,
+                10000
+              ],
+              "next": [
+                2173,
+                10000
+              ],
+              "outside": 0,
+              "source": "experience",
+              "updates": 3
+            },
+            "study_calls": 0,
+            "study_cost": 0,
+            "study_reason": "verified_history",
+            "study_stop": null,
+            "support": {
+              "alternatives": 1,
+              "original": false,
+              "remaining": 1
+            },
+            "tested": {
+              "features": [
+                [
+                  "any",
+                  [
+                    "and",
+                    "i1",
+                    "i2"
+                  ]
+                ]
+              ],
+              "table": [
+                1,
+                0
+              ]
+            },
+            "tip": "524065c242e7f32d874139c65bd57608dbcbb15acf3d0be486df53446411cd55",
+            "total": 2
+          },
+          {
+            "audit_spent": 0,
+            "delivery_spent": 218,
+            "old_collision": [
+              "0011",
+              "0101"
+            ],
+            "origin": [
+              "local",
+              "library"
+            ],
+            "retired": false,
+            "risk": {
+              "hazard": [
+                2173,
+                10000
+              ],
+              "next": [
+                1866,
+                10000
+              ],
+              "outside": 0,
+              "source": "experience",
+              "updates": 4
+            },
+            "study_calls": 0,
+            "study_cost": 112,
+            "study_reason": "funded",
+            "study_stop": null,
+            "support": {
+              "alternatives": 17,
+              "original": true,
+              "remaining": 0
+            },
+            "tested": {
+              "features": [
+                1,
+                [
+                  "any",
+                  [
+                    "and",
+                    "i1",
+                    "i2"
+                  ]
+                ]
+              ],
+              "table": [
+                1,
+                0,
+                0,
+                0
+              ]
+            },
+            "tip": "0a31e877d27a440a98e4e3e6ef4fc877d3ec5c5841266fa97c5e720887615c48",
+            "total": 330
+          },
+          {
+            "audit_spent": 0,
+            "delivery_spent": 252,
+            "old_collision": [
+              "0011",
+              "0101"
+            ],
+            "origin": [
+              "local",
+              "library"
+            ],
+            "retired": false,
+            "risk": {
+              "hazard": [
+                1866,
+                10000
+              ],
+              "next": [
+                1650,
+                10000
+              ],
+              "outside": 0,
+              "source": "experience",
+              "updates": 5
+            },
+            "study_calls": 0,
+            "study_cost": 0,
+            "study_reason": "verified_history",
+            "study_stop": null,
+            "support": {
+              "alternatives": 17,
+              "original": true,
+              "remaining": 0
+            },
+            "tested": {
+              "features": [
+                1,
+                [
+                  "any",
+                  [
+                    "and",
+                    "i1",
+                    "i2"
+                  ]
+                ]
+              ],
+              "table": [
+                1,
+                0,
+                0,
+                0
+              ]
+            },
+            "tip": "1cd22d7cc777231c7a6a14008a713115e9a004b4c3f01fb0125ceccb3c27e5f0",
+            "total": 252
+          }
+        ],
+        "physical_reads": 874,
+        "recovered": true,
+        "replayed": 1,
+        "symbol": "1",
+        "transfer": {
+          "checked": 14336,
+          "errors": 0,
+          "first": null
+        }
+      }
+    }
+  }
+}

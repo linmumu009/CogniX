@@ -1,5 +1,9 @@
 # 更新记录
 
+## 独立智能体 · 2026-12-29
+
+- 封存[第四阶段比较约定](standalone-agent/checks/field/PROTOCOL.md)和[任务清单](standalone-agent/checks/field/sealed.json)。比较固定读数决策、同一模型在实验前有无检查、专用算法，以及 Codex、DeepSeek Harness、ZCode 的独立 CLI 调用。客户端只接触合成任务和本地受控工具，未修改 CogniX 应用架构。
+
 ## 独立智能体 · 2026-12-26
 
 - 为[日志读法的预算判断](standalone-agent/STUDY-VERIFICATION.md)增加独立复算。逐一核对 8 版日志的 288 个候选表达式，验证四、五环节任务在最坏情况下需要多少预算。

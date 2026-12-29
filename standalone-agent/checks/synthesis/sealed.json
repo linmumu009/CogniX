@@ -1,0 +1,52 @@
+{
+  "limit": 16,
+  "parent": "22e66bbd66abad28d03dbedfb56e586b28d1f0bd98761dcf871a24cbcc6dbb4a",
+  "route": {
+    "model": "qwen4-max",
+    "protocol": "anthropic-messages",
+    "provider": "api:aliyun:anthropic-messages",
+    "route": "133d89d14e350c081e8001be2ab976f8ebbbe26b81dffb05a920ac74400b601f"
+  },
+  "sources": {
+    "adaptive_study.py": "6e0d323eb7e8c89e42f1f7e423893cc1cc02bc9a9ef1f7f143ab5f328b0cb608",
+    "checks/discovery/erratum.json": "b6e2e1f4f66a950b1f1139759711bc7c183162ab8b1e837c1fb80589a102cd77",
+    "checks/discovery/round-A-audit.jsonl": "5cf6c18a6a2d654475dfa1bb7e0a5f897f4f6751621628eaf571814ad25c8c94",
+    "checks/discovery/round-A-pairs.jsonl": "fb0b478eb5049c2ac08838fa89805bc39266d4d7f61b3f26a51c2eb33ade3455",
+    "checks/discovery/round-A-responses.jsonl": "f31dbffc1ba4e812899858b7a273d927491bb98920432d1174c942df156505ad",
+    "checks/discovery/round-A-trials.jsonl": "5ed242beb3caf458e2d27b659c0204e212eca4f79da3af1331ccb6f2b7a3c906",
+    "checks/discovery/round-B-audit.jsonl": "5c52c69045cb64896dae2cadc1d1b9eca96be4ff673b02453e03df1119e485f9",
+    "checks/discovery/round-B-pairs.jsonl": "40620e2f3f923db05139a01a29a2f96fb498a85a9fb0558b614f72fa09e6f6b5",
+    "checks/discovery/round-B-responses.jsonl": "744e81bda35eaeda605bd29d0c5d541f7f6c6a779ca08535a16f8c766dfd44a1",
+    "checks/discovery/round-B-trials.jsonl": "56df234d9edc40c15bb79b8ad639221c6e3f3f206e1463e507c99e1c315d5945",
+    "checks/discovery/sealed.json": "15f3b475073b8fe9272ae8e6ddaf9861845e51c36b41b00f83f517e81427b8c7",
+    "checks/discovery/summary.json": "dd735552656c5945d7f78d73b1b459e87e0ae0292a8636aebc1c45deebb7e7a3",
+    "checks/synthesis/PROTOCOL.md": "991aaa86d7f27a6efab484a667e06f105b3974d62d8a5a1827a69051a5b26dec",
+    "checks/synthesis/__init__.py": "80cb35b4928b550213be91b0ebdd4d43244121035ee9ae85ac937e97744884c4",
+    "checks/synthesis/__main__.py": "ca66c5c7c9f9dc6d4df27f1af8b9c27f29019c3ccbd431c3db9ada701c4c578c",
+    "checks/synthesis/novel.py": "a8e258ecdc1e84cf1cc53460d7dcaa56231f0a80916753bb91bc91d6d106eecc",
+    "checks/synthesis/replay.py": "00c813db337f1cd990e1e038c2379535dfb1b42fc09fe6a6fd174716a51ec95f",
+    "checks/transfer_review/__init__.py": "63f34f926b99f5b5c442f803112c8fc0013bea6a4f06afbf0f03b6b7b7066216",
+    "checks/transfer_review/__main__.py": "d16c253c5cf7ebe0304c6662d781cccca38a7bf580f629924a4a93a1be4e5c1f",
+    "checks/transfer_review/far.py": "5747815a9a1fd48151cada7b222a985257c132445d50af749c88f0cc85c615cb",
+    "checks/transfer_review/sequence.py": "3d9cbab1441b808bad5e2f49b07aac928338a86fd4c567aa7e39808ef110ec11",
+    "synthesis/__init__.py": "5bc761321a1d523d8c360666a5940ccee933af15e2175a8ed7894596f9526f93",
+    "synthesis/__main__.py": "deba2125cb9c3573fb064124df195d184968d9cad03568da2758a7b60a4ff8bc",
+    "synthesis/agent.py": "ec963ccce1bf1d3ed8d47690876bfcbd461b2e31eb9526bab9bac859e9194698",
+    "synthesis/patterns.py": "2176f0746ea0fba3646f4904514ef76eae7305316fe1ed54551dca0390e656b2",
+    "synthesis/projection.py": "df6fdccf30cc75c0ddbe92ecfe2c479439108e3128663e96e0a0503246fd1a8b",
+    "synthesis/proposer.py": "244621ea73739912f755bae559f0799c776c29fbcc0ae5ddc7c573942ff40e6b",
+    "tests/test_synthesis.py": "6c66991ff2b72b24702c1b798952763edd8a80593dfb9261868c4fc680dae0ec"
+  },
+  "trials": {
+    "C": {
+      "cases": "ee6060511da88db186712e5c9dae6dfbf0933c0053c3f0e6b639b903ea79c1ae",
+      "seed": 3516257555,
+      "side": 0
+    },
+    "D": {
+      "cases": "2f8444540b255c27b60c4858a101d30442bc6f37498911d05f5a7f0933c691b4",
+      "seed": 2373126751,
+      "side": 1
+    }
+  }
+}

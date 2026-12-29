@@ -1,0 +1,176 @@
+{
+  "early": {
+    "concealed": [
+      0,
+      0,
+      0,
+      0
+    ],
+    "fifth": [
+      0,
+      18,
+      0,
+      18
+    ],
+    "repeat": [
+      18,
+      18,
+      18,
+      18
+    ],
+    "stable": [
+      0,
+      0,
+      0,
+      0
+    ]
+  },
+  "example": {
+    "anchor": "011000000011",
+    "effects": {
+      "1": {
+        "caught": [
+          1,
+          2,
+          2,
+          3
+        ],
+        "possible": 5
+      },
+      "2": {
+        "caught": [
+          10,
+          19,
+          19,
+          26
+        ],
+        "possible": 44
+      }
+    },
+    "gain": [
+      20531,
+      4789
+    ],
+    "options": [
+      "011000001011",
+      "011010001011",
+      "011000011011",
+      "011010011011"
+    ],
+    "original": "ce780157ffe1aa88baa1001d02e5ca13e1bd8efc6c1ccc32e25b7c9ed39027ef",
+    "worlds": [
+      {
+        "concealed": {
+          "cost": 2402,
+          "early": false,
+          "tip": "d08463df8b4dce179f50bee4062916ed77957b18e44fe80326a39f83662cb044"
+        },
+        "fifth": {
+          "cost": 2402,
+          "early": false,
+          "tip": "d08463df8b4dce179f50bee4062916ed77957b18e44fe80326a39f83662cb044"
+        },
+        "repeat": {
+          "cost": 1442,
+          "early": true,
+          "tip": "80861c06184b03d97f0c0d4b7bd1bebab49be0a6ff8cefc85226cd3c305fc909"
+        },
+        "stable": {
+          "cost": 1154,
+          "early": false,
+          "tip": "cf2e228d5d9a479e2b100c7195e094465ba58701b292c1e27b9df6681c3a9a2e"
+        }
+      },
+      {
+        "concealed": {
+          "cost": 2402,
+          "early": false,
+          "tip": "e22c616e092fccb4f1dc6ed59d195396205e822224badde15478d556bf93f056"
+        },
+        "fifth": {
+          "cost": 1442,
+          "early": true,
+          "tip": "2a6e5a677e9ef8b943353c70f2aca555ad7f23f7f331d2ee28a9df86bd294983"
+        },
+        "repeat": {
+          "cost": 1442,
+          "early": true,
+          "tip": "2a6e5a677e9ef8b943353c70f2aca555ad7f23f7f331d2ee28a9df86bd294983"
+        },
+        "stable": {
+          "cost": 1154,
+          "early": false,
+          "tip": "718d534fb1fcbdeb89e16210c12abc9e262f13d2f62fbc62ffd577fac59bf720"
+        }
+      },
+      {
+        "concealed": {
+          "cost": 2402,
+          "early": false,
+          "tip": "8afd14866e9e60183ec0f4d48a8bfb3acb1bbc0ae2878c15360ad788152362c2"
+        },
+        "fifth": {
+          "cost": 2402,
+          "early": false,
+          "tip": "8afd14866e9e60183ec0f4d48a8bfb3acb1bbc0ae2878c15360ad788152362c2"
+        },
+        "repeat": {
+          "cost": 1442,
+          "early": true,
+          "tip": "e84d949fda94f86e3754db509ea20a7046f12cc956243e020193033937f7af91"
+        },
+        "stable": {
+          "cost": 1154,
+          "early": false,
+          "tip": "73c98a3b82131ccaebef54e72279f1aa7495f13b92610b2ba46240d08221e1e8"
+        }
+      },
+      {
+        "concealed": {
+          "cost": 2402,
+          "early": false,
+          "tip": "a004c275d139cd7b5d536e372d9a7596dfc8b2a8c364e77c8c9e7f1d11977d1a"
+        },
+        "fifth": {
+          "cost": 1442,
+          "early": true,
+          "tip": "ebc1220cf95d7fafeece8468ea8bbf7273c69041cc477385ed9fccb2907e7857"
+        },
+        "repeat": {
+          "cost": 1442,
+          "early": true,
+          "tip": "ebc1220cf95d7fafeece8468ea8bbf7273c69041cc477385ed9fccb2907e7857"
+        },
+        "stable": {
+          "cost": 1154,
+          "early": false,
+          "tip": "4c7ddfaf1c97b2cc4d17136dd26f810349f2849ef30b00254d33355f11e7fb94"
+        }
+      }
+    ]
+  },
+  "histories": 18,
+  "hypotheses": {
+    "1": {
+      "caught": [
+        18,
+        50,
+        38,
+        54
+      ],
+      "possible": 76
+    },
+    "2": {
+      "caught": [
+        234,
+        466,
+        398,
+        506
+      ],
+      "possible": 730
+    }
+  },
+  "records": "b0b9c3f58303e49e64c4a45be4471404463f8bf54573bd44f72de8e5c5b06f1b",
+  "reorderings": 72,
+  "source": "76aae5472628961948f6cb1321b7a8e10340c32ed073759f05d2d5f12481e30c"
+}

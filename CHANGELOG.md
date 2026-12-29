@@ -2,6 +2,8 @@
 
 ## 独立智能体 · 2026-12-29
 
+- [第五阶段 D 追加验证](standalone-agent/DISCOVERY-VERIFICATION.md)通过 11/11。64 个新环境全部学会，22 个比直接检查花费更多。重遇学过的高价变化时 18/18 提前发现。另换序复核，发现同价选点影响对陌生变化的识别。新增[独立使用说明](standalone-agent/DISCOVERY.md)与可离线恢复的临时文件实验。
+
 - 封存[第五阶段 D 的离线追加验证](standalone-agent/checks/short_tables/PROTOCOL.md)。增加从完整短表构造表达式的本地方法。独立智能体能从旧解释全都无法覆盖的付费错误记录中提出新的抽查假设。另抽两轮随机任务，保持原封存结果和 CogniX 应用不变。
 
 - 保存[第五阶段 D 第三次结果](standalone-agent/DISCOVERY-VERIFICATION.md)，全部 22 项通过。新任务共学会 13/18，同期纯本地为 10/18。三项模型辅助新增在配对测试中均提前发现高价变化，关闭模型后重新学会。仍有四次请求截断，一次提案不足。

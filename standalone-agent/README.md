@@ -2,11 +2,15 @@
 
 给它目标、可用操作、限制和已知事实，它决定下一步。给它这一步的回执，它重新判断剩余目标、证据和花费。它可以说“还差一次”“这条路无法保证完成”或“原请求结果未明，先别重发”。
 
-**默认离线运行，只需 Python 3.11 标准库。** 整个目录可以单独复制。第一阶段在内存中推演，第二阶段在独立目录内实际读写和核验，第三阶段让模型提出可检验的解释、实验和修法。任务文件是受信的规则说明，程序无法自行发现说明中的事实错误。在线调用需显式启用 `--cognix`，沿用桌面端保存的连接。
+**默认离线运行，只需 Python 3.11 标准库。** 整个目录可以单独复制。第一阶段在内存中推演，第二阶段在独立目录内实际读写和核验，第三阶段让模型提出可检验的解释、实验和修法。任务文件是受信的规则说明，程序无法自行发现说明中的事实错误。在线调用需要显式授权，命令行使用 `--cognix`，最新独立接口使用 `ledger=Path(...)`，沿用桌面端保存的连接。
 
 ## 如果两个解释一直都对，为什么还要继续查？
 
-最新的独立接口是 `from reflection import Agent, work`。它可以在已测小表上构造表达式。过去出现过的错误经过另一种长度的复核后，可以影响下次抽查。`python -B -S -m checks.short_tables.coverage` 穷举小表的两个方向。详见[追加验证约定](checks/short_tables/PROTOCOL.md)。
+[第五阶段 D 使用说明](DISCOVERY.md)介绍怎样构造新的表示、允许模型提出建议、验证候选并学习何时值得再查。查看[验证记录](DISCOVERY-VERIFICATION.md)了解前两次失败、第三次通过、离线追加验证和仍会漏掉的变化。
+
+先运行 `python -X utf8 -B -S -m checks.cache_files`。它在临时目录实查文件，重放一份真实模型回执。看智能体如何从旧错误中学到新的抽查条件，在交付证据不变时随风险和费用改变决定。
+
+最新的独立接口是 `from reflection import Agent, work`。`python -B -S -m checks.short_tables` 可离线重算[追加验证](checks/short_tables/PROTOCOL.md)，`python -B -S -m checks.short_tables.coverage` 穷举小表的两个方向。`python -B -S -m checks.tie_review` 比较同价时选择不同输入会漏掉哪些反例。
 
 [第三次试验](checks/relations/PROTOCOL.md)把新表示的形成、主动抽查与撤回放到同一条记录上。`relations.agent.work(owner, brief, observer)` 使用本地组合，显式传入 `ledger=Path(...)` 才允许通过桌面端提案。
 
@@ -20,7 +24,7 @@
 
 [第五阶段 D 实验约定](checks/discovery/PROTOCOL.md)列出新特征、重新组合和主动抽查的验证方法。`python -B -S -m discovery --help` 提供独立任务接口。读取和重放默认离线。调用模型必须显式授权。
 
-查看[首轮验证与失效分析](DISCOVERY-VERIFICATION.md)。运行 `python -B -S -m checks.discovery demo --family both_pairs` 查看从两种相邻关系构造新判断的记录。`python -B -S -m checks.transfer_review` 重建一项补充验证，检查同一份经验能否驱动主动抽查、撤回和重学。
+运行 `python -B -S -m checks.discovery demo --family both_pairs` 查看从两种相邻关系构造新判断的记录。`python -B -S -m checks.transfer_review` 重建一项补充验证，检查同一份经验能否驱动主动抽查、撤回和重学。
 
 ## 上一次学到的区别，换个任务还管用吗？
 

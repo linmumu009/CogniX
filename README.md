@@ -96,11 +96,7 @@ CogniX 会按 CLI 和版本分别保存批准方式。切回旧版本时会恢�
 - 公平比较 · [第四阶段结论](standalone-agent/COMPARISON.md) · [逐题查看预测与实测](standalone-agent/COMPARISON.html) · [离线重建](standalone-agent/checks/field/REPLAY.md) · 对照专用算法、同模型的两种决策和三个原生 CLI。实验与桌面运行架构隔离。
 - 主动提问 · [第五阶段离线实验](standalone-agent/INQUIRY.md) · [验证记录和失败边界](standalone-agent/INQUIRY-VERIFICATION.md) · 运行 `python -B -S standalone-agent inquire`，看智能体怎样从记录中找出缺口、挑选实验并预告两种回答会改变什么。仅需 Python 3.11 标准库。
 - 概念形成与迁移 · [第五阶段 C 操作指南](standalone-agent/CONCEPTS.md) · [验证报告与失败案例](standalone-agent/CONCEPTS-VERIFICATION.md) · 在 `standalone-agent` 目录运行 `python -B -S -m concepts learn`，观察智能体怎样从不同长度的记录中提出规则、独立复核，再将经验用于新任务。交付仍须本次实测。
-- 形成新表示与主动抽查 · [第五阶段 D 实验约定](standalone-agent/checks/discovery/PROTOCOL.md) · 在 `standalone-agent` 内运行 `python -B -S -m checks.discovery blind`，离线观察智能体怎样找出两个解释预测相反的输入，再用实测做选择。
-- 按需请求模型 · [首轮失效分析](standalone-agent/DISCOVERY-VERIFICATION.md) · [修订试验](standalone-agent/checks/synthesis/PROTOCOL.md) · 在独立目录运行 `python -B -S -m synthesis --help`，使用能从测量中归纳片段和位置关系的任务接口。
-- [主动抽查离线演示](standalone-agent/DISCOVERY.html) · 在浏览器打开本地文件，保持当前证据相同，改变后续价格并比较三种环境下的实际损益。
-- [缩小模型承担的问题](standalone-agent/checks/relations/PROTOCOL.md) · 在独立目录运行 `python -B -S -m checks.relations demo --round E --family turn`，从真实回执重放新表示的形成、主动抽查与撤回。
-- [从过去的错误学习如何调查](standalone-agent/checks/short_tables/PROTOCOL.md) · `standalone-agent/reflection` 复用原验证流程，增加完整短表的本地推导和对历史反例的独立复核。
+- 形成新表示与主动抽查 · [第五阶段 D 使用说明](standalone-agent/DISCOVERY.md) · [验证与失败记录](standalone-agent/DISCOVERY-VERIFICATION.md) · [离线演示](standalone-agent/DISCOVERY.html) · 在 `standalone-agent` 目录运行 `python -X utf8 -B -S -m checks.cache_files`，观察智能体在临时文件上重放模型提案，从错误中学习，并决定是否值得再查一次。
 
 在 Windows x64 上从源码启动需要 Node.js 22.13 或更新版本、Rust stable 和 MSVC C++ 构建工具。在仓库根目录运行以下命令。
 

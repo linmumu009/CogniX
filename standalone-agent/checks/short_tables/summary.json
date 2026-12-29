@@ -1,0 +1,1040 @@
+{
+  "bounded": [
+    {
+      "both": 14,
+      "direct": 14,
+      "first_omitted": [],
+      "lookups": 0,
+      "represented": 14,
+      "size": {
+        "1": 4,
+        "3": 6,
+        "4": 4
+      },
+      "stream": "a7abb163c52af606b73bead1983f9a7d126372524faff940875ce6fb00dd6160",
+      "total": 14,
+      "width": 2,
+      "worst": 0
+    },
+    {
+      "both": 254,
+      "direct": 254,
+      "first_omitted": [],
+      "lookups": 0,
+      "represented": 254,
+      "size": {
+        "1": 6,
+        "3": 18,
+        "4": 12,
+        "5": 42,
+        "6": 72,
+        "7": 62,
+        "8": 18,
+        "9": 24
+      },
+      "stream": "2d1e73b3443ab6499c9e9a8efeec3b8aca798b4196ae3686c6c2b0436eac2993",
+      "total": 254,
+      "width": 3,
+      "worst": 0
+    },
+    {
+      "both": 65534,
+      "direct": 30902,
+      "first_omitted": [],
+      "lookups": 162670,
+      "represented": 65534,
+      "size": {
+        "1": 8,
+        "10": 3860,
+        "11": 7206,
+        "12": 8266,
+        "13": 11572,
+        "14": 9440,
+        "15": 10762,
+        "16": 4554,
+        "17": 4116,
+        "18": 646,
+        "19": 192,
+        "20": 2,
+        "3": 36,
+        "4": 24,
+        "5": 168,
+        "6": 288,
+        "7": 734,
+        "8": 1020,
+        "9": 2640
+      },
+      "stream": "2fbcd5f4a149c8349fe616ce0dc846c81776b3a7ab82db38a5a8b8694e75c308",
+      "total": 65534,
+      "width": 4,
+      "worst": 101
+    }
+  ],
+  "checks": {
+    "G_benefit": true,
+    "G_choice": true,
+    "G_heldout": true,
+    "G_repeat": true,
+    "H_benefit": true,
+    "H_choice": true,
+    "H_heldout": true,
+    "H_repeat": true,
+    "audit": true,
+    "complete_index": true,
+    "earlier": true
+  },
+  "prices": {
+    "ask": 29,
+    "digest": "0bc8fc6a61c37cd1578d1806ccec088ec3ad11b9e3ccead868c0dc675dc459d1",
+    "problems": 112,
+    "states": 3440
+  },
+  "ready": true,
+  "registration": "5c1caabdca7e7da6ffbc9bcf19b3f8ab7f46134d72b437e9c97126f86281ff8b",
+  "revisit": {
+    "E": {
+      "cases": [
+        {
+          "cost": 402,
+          "exact": true,
+          "family": "ordered_edges",
+          "method": [
+            "projection"
+          ],
+          "trace": "e806db0fc3345dadadd3e4696807eabc80a74cf9ab6e2890b45aefdeb4830e8d"
+        },
+        {
+          "cost": 398,
+          "exact": true,
+          "family": "lex_edges",
+          "method": [
+            "projection"
+          ],
+          "trace": "803963b56782d30ebe106739f3b0522f50c3b33ee06b844d52c9d43ca3327c46"
+        },
+        {
+          "cost": 366,
+          "exact": true,
+          "family": "mixed",
+          "method": [
+            "mixed"
+          ],
+          "trace": "f202e84455604d79ce3ae6707e8126e80116cc0d19db6cae5166888c214535dc"
+        },
+        {
+          "cost": 385,
+          "exact": true,
+          "family": "ordered_scan",
+          "method": [
+            "local_scan"
+          ],
+          "trace": "d7b99d704f5d8b656fa326314a9165c21601efa47332e455f649888a999d358e"
+        },
+        {
+          "cost": 2569,
+          "exact": true,
+          "family": "selector_scan",
+          "method": [
+            "local_scan"
+          ],
+          "trace": "e4785f8693eca688624629ad5da6b5ab414954829c2c711a936a46503be29424"
+        },
+        {
+          "cost": 460,
+          "exact": true,
+          "family": "guarded_vote",
+          "method": [
+            "local_table"
+          ],
+          "trace": "6ffe5359749e1f49369d8d8e75a7d8bfb1563ea1c5d0473426cf651e912671c7"
+        },
+        {
+          "cost": 490,
+          "exact": true,
+          "family": "turn",
+          "method": [
+            "local_table"
+          ],
+          "trace": "1cda9ac7863add317234d6c6a81827a84bc5c30f708f801554cf3d9dfea7d94f"
+        },
+        {
+          "cost": 1173,
+          "exact": true,
+          "family": "two_prefixes",
+          "method": [
+            "local_table"
+          ],
+          "trace": "f98f438f2b7393a0a6c62424a533c395a0006afab4b88cd39b94737958461bdb"
+        },
+        {
+          "cost": 397,
+          "exact": true,
+          "family": "exception",
+          "method": [
+            "local_table"
+          ],
+          "trace": "baa5a7c1aabb2b27aa9ebbf505ce6c454b3d84cf4ab0a5d761712bcba461fe4f"
+        }
+      ],
+      "cost": 6640,
+      "exact": 9
+    },
+    "F": {
+      "cases": [
+        {
+          "cost": 422,
+          "exact": true,
+          "family": "ordered_edges",
+          "method": [
+            "projection"
+          ],
+          "trace": "26cc292e364f594dc8f3cd7d87f321269b863e4a26fc6013d5062d41bef88ed9"
+        },
+        {
+          "cost": 398,
+          "exact": true,
+          "family": "lex_edges",
+          "method": [
+            "projection"
+          ],
+          "trace": "6b2e9a3e65a54158a4c6ea69728a3f90725769f993b2daf3088dd43406b13f8f"
+        },
+        {
+          "cost": 400,
+          "exact": true,
+          "family": "mixed",
+          "method": [
+            "mixed"
+          ],
+          "trace": "56a86ae2f2419b62a060c7527f898e7741129dd3d177ae1bdceafc566950ef58"
+        },
+        {
+          "cost": 384,
+          "exact": true,
+          "family": "ordered_scan",
+          "method": [
+            "local_scan"
+          ],
+          "trace": "49548fff27915625119a1b64695283256dc1145aea205041c1e956bb8bdcab21"
+        },
+        {
+          "cost": 2114,
+          "exact": true,
+          "family": "selector_scan",
+          "method": [
+            "local_scan"
+          ],
+          "trace": "3b76a2dd2d1ed9f6e878fe9affff00c2a21cc50191087520160100136eb19754"
+        },
+        {
+          "cost": 468,
+          "exact": true,
+          "family": "guarded_vote",
+          "method": [
+            "local_table"
+          ],
+          "trace": "848dfbab58882a06291255a1a4352c7a667379e3ce0c2aa26a3e097ed667c979"
+        },
+        {
+          "cost": 495,
+          "exact": true,
+          "family": "turn",
+          "method": [
+            "local_table"
+          ],
+          "trace": "7316ea841e28c4cf620d299353a82ac292ad1eac8f7a739d1d1ab8a0e4489f35"
+        },
+        {
+          "cost": 1090,
+          "exact": true,
+          "family": "two_prefixes",
+          "method": [
+            "local_table"
+          ],
+          "trace": "5915fafd43c89315cfce7f5d2518310dd1ae5315e9de181987d0f5064b362969"
+        },
+        {
+          "cost": 373,
+          "exact": true,
+          "family": "exception",
+          "method": [
+            "local_table"
+          ],
+          "trace": "472819290d9d71ead50b2c1a4c54a301f061a90c66ef80ac5b224edfc6e7d199"
+        }
+      ],
+      "cost": 6144,
+      "exact": 9
+    }
+  },
+  "rounds": {
+    "G": {
+      "detail": "167fc1954a62187c440e8860514e27afcf47e97ec6018facdb3a282d7789ff76",
+      "modes": {
+        "all": {
+          "cases": 8,
+          "direct": 21509,
+          "jobs": 1152,
+          "strong": 8,
+          "with": {
+            "cost": 21754,
+            "exact": 8,
+            "incorrect": 0,
+            "more_expensive": 7,
+            "published": 8
+          },
+          "without": {
+            "cost": 21589,
+            "exact": 3,
+            "incorrect": 0,
+            "more_expensive": 7,
+            "published": 3
+          }
+        },
+        "any": {
+          "cases": 8,
+          "direct": 22123,
+          "jobs": 1152,
+          "strong": 8,
+          "with": {
+            "cost": 22578,
+            "exact": 8,
+            "incorrect": 0,
+            "more_expensive": 7,
+            "published": 8
+          },
+          "without": {
+            "cost": 22507,
+            "exact": 0,
+            "incorrect": 0,
+            "more_expensive": 8,
+            "published": 0
+          }
+        },
+        "even": {
+          "cases": 8,
+          "direct": 4230,
+          "jobs": 1152,
+          "strong": 8,
+          "with": {
+            "cost": 3008,
+            "exact": 8,
+            "incorrect": 0,
+            "more_expensive": 0,
+            "published": 8
+          },
+          "without": {
+            "cost": 4389,
+            "exact": 1,
+            "incorrect": 0,
+            "more_expensive": 7,
+            "published": 1
+          }
+        },
+        "odd": {
+          "cases": 8,
+          "direct": 4357,
+          "jobs": 1152,
+          "strong": 8,
+          "with": {
+            "cost": 3066,
+            "exact": 8,
+            "incorrect": 0,
+            "more_expensive": 0,
+            "published": 8
+          },
+          "without": {
+            "cost": 4262,
+            "exact": 2,
+            "incorrect": 0,
+            "more_expensive": 6,
+            "published": 2
+          }
+        }
+      },
+      "recurrence": {
+        "cases": 9,
+        "digest": "6a8faef28ed07f6a19fd62db6c087a9083dcd7b43731b935a44785a45124bd90",
+        "fixed_high": {
+          "asks": 0,
+          "worlds": {
+            "other": {
+              "cost": 20889,
+              "early": 0,
+              "fee": 0,
+              "retired": 9
+            },
+            "repeat": {
+              "cost": 20889,
+              "early": 0,
+              "fee": 0,
+              "retired": 9
+            },
+            "stable": {
+              "cost": 10377,
+              "early": 0,
+              "fee": 0,
+              "retired": 0
+            }
+          }
+        },
+        "fixed_low": {
+          "asks": 0,
+          "worlds": {
+            "other": {
+              "cost": 444,
+              "early": 0,
+              "fee": 0,
+              "retired": 9
+            },
+            "repeat": {
+              "cost": 444,
+              "early": 0,
+              "fee": 0,
+              "retired": 9
+            },
+            "stable": {
+              "cost": 225,
+              "early": 0,
+              "fee": 0,
+              "retired": 0
+            }
+          }
+        },
+        "inferred": 9,
+        "learned_high": {
+          "asks": 9,
+          "worlds": {
+            "other": {
+              "cost": 20898,
+              "early": 0,
+              "fee": 9,
+              "retired": 9
+            },
+            "repeat": {
+              "cost": 11682,
+              "early": 9,
+              "fee": 9,
+              "retired": 9
+            },
+            "stable": {
+              "cost": 10386,
+              "early": 0,
+              "fee": 9,
+              "retired": 0
+            }
+          }
+        },
+        "learned_low": {
+          "asks": 0,
+          "worlds": {
+            "other": {
+              "cost": 444,
+              "early": 0,
+              "fee": 0,
+              "retired": 9
+            },
+            "repeat": {
+              "cost": 444,
+              "early": 0,
+              "fee": 0,
+              "retired": 9
+            },
+            "stable": {
+              "cost": 225,
+              "early": 0,
+              "fee": 0,
+              "retired": 0
+            }
+          }
+        },
+        "setup": 13767
+      },
+      "results": {
+        "cases": 32,
+        "direct": 52219,
+        "jobs": 4608,
+        "strong": 32,
+        "with": {
+          "cost": 50406,
+          "exact": 32,
+          "incorrect": 0,
+          "more_expensive": 14,
+          "published": 32
+        },
+        "without": {
+          "cost": 52747,
+          "exact": 6,
+          "incorrect": 0,
+          "more_expensive": 28,
+          "published": 6
+        }
+      }
+    },
+    "H": {
+      "detail": "04524600ab95e9c428f9ddd6c8835e8a3b3bd7cc4100097b1fc352328c1ba55f",
+      "modes": {
+        "all": {
+          "cases": 8,
+          "direct": 19924,
+          "jobs": 1152,
+          "strong": 8,
+          "with": {
+            "cost": 19819,
+            "exact": 8,
+            "incorrect": 0,
+            "more_expensive": 4,
+            "published": 8
+          },
+          "without": {
+            "cost": 19937,
+            "exact": 4,
+            "incorrect": 0,
+            "more_expensive": 6,
+            "published": 4
+          }
+        },
+        "any": {
+          "cases": 8,
+          "direct": 19631,
+          "jobs": 1152,
+          "strong": 8,
+          "with": {
+            "cost": 18839,
+            "exact": 8,
+            "incorrect": 0,
+            "more_expensive": 4,
+            "published": 8
+          },
+          "without": {
+            "cost": 19664,
+            "exact": 2,
+            "incorrect": 0,
+            "more_expensive": 7,
+            "published": 2
+          }
+        },
+        "even": {
+          "cases": 8,
+          "direct": 3997,
+          "jobs": 1152,
+          "strong": 7,
+          "with": {
+            "cost": 2988,
+            "exact": 8,
+            "incorrect": 0,
+            "more_expensive": 0,
+            "published": 8
+          },
+          "without": {
+            "cost": 3989,
+            "exact": 2,
+            "incorrect": 0,
+            "more_expensive": 6,
+            "published": 2
+          }
+        },
+        "odd": {
+          "cases": 8,
+          "direct": 4473,
+          "jobs": 1152,
+          "strong": 8,
+          "with": {
+            "cost": 3107,
+            "exact": 8,
+            "incorrect": 0,
+            "more_expensive": 0,
+            "published": 8
+          },
+          "without": {
+            "cost": 4106,
+            "exact": 3,
+            "incorrect": 0,
+            "more_expensive": 5,
+            "published": 3
+          }
+        }
+      },
+      "recurrence": {
+        "cases": 9,
+        "digest": "ef707d274c1ad01dea9380216f435b403aed58f8c9dde7d0712b1e627a55bf03",
+        "fixed_high": {
+          "asks": 0,
+          "worlds": {
+            "other": {
+              "cost": 20793,
+              "early": 0,
+              "fee": 0,
+              "retired": 9
+            },
+            "repeat": {
+              "cost": 20793,
+              "early": 0,
+              "fee": 0,
+              "retired": 9
+            },
+            "stable": {
+              "cost": 10377,
+              "early": 0,
+              "fee": 0,
+              "retired": 0
+            }
+          }
+        },
+        "fixed_low": {
+          "asks": 0,
+          "worlds": {
+            "other": {
+              "cost": 442,
+              "early": 0,
+              "fee": 0,
+              "retired": 9
+            },
+            "repeat": {
+              "cost": 442,
+              "early": 0,
+              "fee": 0,
+              "retired": 9
+            },
+            "stable": {
+              "cost": 225,
+              "early": 0,
+              "fee": 0,
+              "retired": 0
+            }
+          }
+        },
+        "inferred": 9,
+        "learned_high": {
+          "asks": 9,
+          "worlds": {
+            "other": {
+              "cost": 20802,
+              "early": 0,
+              "fee": 9,
+              "retired": 9
+            },
+            "repeat": {
+              "cost": 11778,
+              "early": 9,
+              "fee": 9,
+              "retired": 9
+            },
+            "stable": {
+              "cost": 10386,
+              "early": 0,
+              "fee": 9,
+              "retired": 0
+            }
+          }
+        },
+        "learned_low": {
+          "asks": 0,
+          "worlds": {
+            "other": {
+              "cost": 442,
+              "early": 0,
+              "fee": 0,
+              "retired": 9
+            },
+            "repeat": {
+              "cost": 442,
+              "early": 0,
+              "fee": 0,
+              "retired": 9
+            },
+            "stable": {
+              "cost": 225,
+              "early": 0,
+              "fee": 0,
+              "retired": 0
+            }
+          }
+        },
+        "setup": 13988
+      },
+      "results": {
+        "cases": 32,
+        "direct": 48025,
+        "jobs": 4608,
+        "strong": 31,
+        "with": {
+          "cost": 44753,
+          "exact": 32,
+          "incorrect": 0,
+          "more_expensive": 8,
+          "published": 32
+        },
+        "without": {
+          "cost": 47696,
+          "exact": 11,
+          "incorrect": 0,
+          "more_expensive": 24,
+          "published": 11
+        }
+      }
+    }
+  },
+  "skewed": {
+    "exceptions": [
+      "00000000000"
+    ],
+    "trial": {
+      "code": 65302,
+      "direct": 3218,
+      "material": "a8b9c6493727b35e522283884963255c3bfec9e57986402488caadddb71585b5",
+      "mode": "any",
+      "structural": {
+        "count_conflict": true,
+        "three_position_conflict": true
+      },
+      "with": {
+        "cost": 3293,
+        "evidence": "238cfa3a2f3ea5f29f4494455ed4614286996e406d7ff7e0598ad3b06d3c126a",
+        "exact": true,
+        "review": {
+          "candidates": 0,
+          "direct": [],
+          "errors": {
+            "11": 0,
+            "12": 0,
+            "13": 0,
+            "14": 0,
+            "15": 0,
+            "16": 0
+          },
+          "exact": true,
+          "examined": 129024
+        },
+        "source": [
+          "local_table"
+        ],
+        "waves": [
+          {
+            "audit_spent": 0,
+            "delivery_spent": 1072,
+            "old_collision": [
+              "0110",
+              "1001"
+            ],
+            "origin": [
+              "proposal"
+            ],
+            "retired": false,
+            "risk": {
+              "hazard": [
+                2600,
+                10000
+              ],
+              "next": [
+                1593,
+                10000
+              ],
+              "outside": 0,
+              "source": "experience",
+              "updates": 0
+            },
+            "study_calls": 1,
+            "study_cost": 120,
+            "study_reason": "funded",
+            "study_stop": null,
+            "support": {
+              "alternatives": 15,
+              "original": true,
+              "remaining": 0
+            },
+            "tested": {
+              "features": [
+                [
+                  "all",
+                  [
+                    "xor",
+                    "i1",
+                    [
+                      "or",
+                      [
+                        "not",
+                        [
+                          "xor",
+                          "i4",
+                          [
+                            "xor",
+                            "i2",
+                            "i3"
+                          ]
+                        ]
+                      ],
+                      [
+                        "or",
+                        "i1",
+                        [
+                          "and",
+                          "i2",
+                          "i4"
+                        ]
+                      ]
+                    ]
+                  ]
+                ]
+              ],
+              "table": [
+                1,
+                0
+              ]
+            },
+            "tip": "e69552e05956abd4116f9bad363ab41af1fe411a3a9fef04ec21aba8bbd3019f",
+            "total": 1192
+          },
+          {
+            "audit_spent": 0,
+            "delivery_spent": 1068,
+            "old_collision": [
+              "0110",
+              "1001"
+            ],
+            "origin": [
+              "proposal"
+            ],
+            "retired": false,
+            "risk": {
+              "hazard": [
+                1593,
+                10000
+              ],
+              "next": [
+                1179,
+                10000
+              ],
+              "outside": 0,
+              "source": "experience",
+              "updates": 1
+            },
+            "study_calls": 0,
+            "study_cost": 0,
+            "study_reason": "verified_history",
+            "study_stop": null,
+            "support": {
+              "alternatives": 13,
+              "original": true,
+              "remaining": 0
+            },
+            "tested": {
+              "features": [
+                [
+                  "all",
+                  [
+                    "xor",
+                    "i1",
+                    [
+                      "or",
+                      [
+                        "not",
+                        [
+                          "xor",
+                          "i4",
+                          [
+                            "xor",
+                            "i2",
+                            "i3"
+                          ]
+                        ]
+                      ],
+                      [
+                        "or",
+                        "i1",
+                        [
+                          "and",
+                          "i2",
+                          "i4"
+                        ]
+                      ]
+                    ]
+                  ]
+                ]
+              ],
+              "table": [
+                1,
+                0
+              ]
+            },
+            "tip": "547a7e6473f70f232ee10e5d7906198684c484b2758e983e5c62054ecb8a11da",
+            "total": 1068
+          },
+          {
+            "audit_spent": 0,
+            "delivery_spent": 1041,
+            "old_collision": [
+              "0110",
+              "1001"
+            ],
+            "origin": [
+              "proposal"
+            ],
+            "retired": false,
+            "risk": {
+              "hazard": [
+                1179,
+                10000
+              ],
+              "next": [
+                974,
+                10000
+              ],
+              "outside": 0,
+              "source": "experience",
+              "updates": 2
+            },
+            "study_calls": 0,
+            "study_cost": 0,
+            "study_reason": "verified_history",
+            "study_stop": null,
+            "support": {
+              "alternatives": 13,
+              "original": true,
+              "remaining": 0
+            },
+            "tested": {
+              "features": [
+                [
+                  "all",
+                  [
+                    "xor",
+                    "i1",
+                    [
+                      "or",
+                      [
+                        "not",
+                        [
+                          "xor",
+                          "i4",
+                          [
+                            "xor",
+                            "i2",
+                            "i3"
+                          ]
+                        ]
+                      ],
+                      [
+                        "or",
+                        "i1",
+                        [
+                          "and",
+                          "i2",
+                          "i4"
+                        ]
+                      ]
+                    ]
+                  ]
+                ]
+              ],
+              "table": [
+                1,
+                0
+              ]
+            },
+            "tip": "c00042758fd042b913aa5c59c350bfcbb0041a62fde3a2dc37a2ae3a24513b01",
+            "total": 1041
+          }
+        ]
+      },
+      "without": {
+        "cost": 3266,
+        "evidence": "90b31e83a880048cf78b518443ab6ce3aee02a2c9577711b58a5b8f2dfd272f5",
+        "exact": false,
+        "review": null,
+        "source": [
+          "unresolved"
+        ],
+        "waves": [
+          {
+            "audit_spent": 0,
+            "delivery_spent": 1109,
+            "old_collision": [
+              "0110",
+              "1001"
+            ],
+            "origin": [],
+            "retired": false,
+            "risk": {
+              "hazard": [
+                2600,
+                10000
+              ],
+              "next": [
+                2600,
+                10000
+              ],
+              "outside": 0,
+              "source": "experience",
+              "updates": 0
+            },
+            "study_calls": 1,
+            "study_cost": 56,
+            "study_reason": "funded",
+            "study_stop": "no_new_evidence",
+            "support": null,
+            "tested": null,
+            "tip": "b1f6c5377b5bab2034671e35ca04d116fc29ffc456603762d079e5686a9a1adf",
+            "total": 1165
+          },
+          {
+            "audit_spent": 0,
+            "delivery_spent": 1068,
+            "old_collision": null,
+            "origin": [],
+            "retired": false,
+            "risk": {
+              "hazard": [
+                2600,
+                10000
+              ],
+              "next": [
+                2600,
+                10000
+              ],
+              "outside": 0,
+              "source": "experience",
+              "updates": 0
+            },
+            "study_calls": 0,
+            "study_cost": 0,
+            "study_reason": "insufficient_grant",
+            "study_stop": null,
+            "support": null,
+            "tested": null,
+            "tip": "bd5cef48ab7fa2973e0d2b054a4a651f987d61a32147dcd8e1dadc3e168ac16c",
+            "total": 1068
+          },
+          {
+            "audit_spent": 0,
+            "delivery_spent": 1041,
+            "old_collision": null,
+            "origin": [],
+            "retired": false,
+            "risk": {
+              "hazard": [
+                2600,
+                10000
+              ],
+              "next": [
+                2600,
+                10000
+              ],
+              "outside": 0,
+              "source": "experience",
+              "updates": 0
+            },
+            "study_calls": 0,
+            "study_cost": 0,
+            "study_reason": "insufficient_grant",
+            "study_stop": null,
+            "support": null,
+            "tested": null,
+            "tip": "364db030bd155e09900ee1314def2e278ef95e15c8388f7f6c8fea0993a0cc3f",
+            "total": 1041
+          }
+        ]
+      }
+    }
+  }
+}

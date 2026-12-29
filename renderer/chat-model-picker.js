@@ -293,7 +293,7 @@ function editModel(startPage = 'overview',initialListState = {},agentSwitch) {
             section.append(row);
           }
           for (const model of rows) {
-            const usable=routes.filter(route => manual || CognixModelCapabilities.modelAllowsProtocol(route,model));
+            const usable=routes.filter(route => manual || modelAvailableFor(chat.harness,route,model));
             if (usable.length) {
               for (const route of usable) available(model,route);
               continue;
@@ -316,7 +316,7 @@ function editModel(startPage = 'overview',initialListState = {},agentSwitch) {
         }
         const connections = compatibleConnections(chat.harness);
         const owners=pickerProviders(chat.harness);
-        if ((!provider(chat.harness).managedOnly || ['claude','deepseek'].includes(chat.harness)) && !matching && !chatRouteIssue(chat) && !owners.length) fragment.append(element('p','picker-empty',uiText(
+        if (protocols.length && !matching && !chatRouteIssue(chat) && !owners.length) fragment.append(element('p','picker-empty',uiText(
           '当前智能体没有已配置的供应商模型。可在模型设置中添加。','No provider models are configured for this harness. Add one in Model settings.')));
         for (const owner of owners) {
           const routes=connections.filter(row => (row.ownerId || row.id)===owner.id);

@@ -293,7 +293,7 @@ function modelRouteForHarness(chat,harness) {
       !source.models?.some(item => item.id === chat.model && item.enabled !== false)) return chat;
   const owner = source.ownerId || source.id;
   const siblings = compatibleConnections(harness).filter(item => (item.ownerId || item.id) === owner);
-  const candidates = siblings.filter(item => CognixModelCapabilities.modelAllowsProtocol(item,chat.model));
+  const candidates = siblings.filter(item => modelAvailableFor(harness,item,chat.model));
   if (chat.harness === harness && candidates.includes(source)) return chat;
   // A provider can offer different models over different protocols. Only use
   // another model when it was expressly assigned to the destination agent.
@@ -329,11 +329,11 @@ function routeOwner(id) {
 // Suggestions are only used for an explicit agent switch. Background refresh,
 // new chats and temporary chats must not migrate to another provider.
 function suggestedAgentRoute(chat,harness) {
-  const rows = compatibleConnections(harness).filter(row => enabledModels(row).length);
+  const rows = compatibleConnections(harness).filter(row => enabledModels(row,harness).length);
   const route = value => routeSettings({...value,harness});
   const usable = value => value && (value.providerId ? rows.some(row =>
     row.id === value.providerId && row.revision === value.providerRevision &&
-    enabledModels(row).some(m => m.id === value.model)) : harness !== 'deepseek');
+    enabledModels(row,harness).some(m => m.id === value.model)) : harness !== 'deepseek');
   const recent = recentAgentRoutes.get(harness), saved = state.modelDefaults[harness];
   if (usable(recent)) return route(recent);
   if (usable(saved)) return route(saved);
@@ -344,9 +344,9 @@ function suggestedAgentRoute(chat,harness) {
   if (!chat.providerId && harness !== 'deepseek' && !saved?.providerId && !recent?.providerId) return route({});
   const owner = routeOwner(chat.providerId);
   const row = rows.find(item => routeOwner(item.id) === owner) ||
-    rows.find(item => enabledModels(item).some(m => m.id === chat.model)) || rows[0];
+    rows.find(item => enabledModels(item,harness).some(m => m.id === chat.model)) || rows[0];
   if (!row) return route({});
-  const models = enabledModels(row);
+  const models = enabledModels(row,harness);
   const preferred = harness === 'claude' && models.find(m => m.id === row.claude?.main);
   const model = preferred || models.find(m => m.id === chat.model) || models[0];
   return route({providerId:row.id,providerRevision:row.revision,model:model.id});
@@ -637,14 +637,20 @@ function updateAssistant(row,chat,m) {
   const actions = row.querySelector('.message-actions');
   if (m.research) window.CognixResearch.updateReport(m);
   row.dataset.state = m.status || '';
-  content.classList.toggle('live',m.status === 'pending');
-  if (m.status === 'pending' || !window.CognixMarkdown) {
-    if (content.textContent !== m.text) content.textContent = m.text;
+  const text = CognixConversationTurn.displayText(m);
+  if (!window.CognixMarkdown) {
+    if (content.textContent !== text) content.textContent = text;
     sources.replaceChildren();
-  } else window.CognixAnswerResults.render(content,chat,m,sources);
+  } else if (m.status === 'pending') {
+    window.CognixMarkdown.renderStream(content,text);
+    sources.replaceChildren();
+  } else {
+    window.CognixMarkdown.endStream(content);
+    window.CognixAnswerResults.render(content,chat,m,sources);
+  }
   if (window.CognixMediaImages?.isResult(m)) window.CognixMediaImages.renderResult(content,chat,m);
-  content.hidden = !m.text && !content.childElementCount;
-  const runtimeNote = m.note || (m.status === 'pending' && !m.text ? uiText('正在等待回复…'):'');
+  content.hidden = !text && !content.childElementCount;
+  const runtimeNote = m.note || (m.status === 'pending' && !text ? uiText('正在等待回复…'):'');
   status.textContent = [m.contextNote,runtimeNote,m.artifactNote].filter(Boolean).join(' · ');
   status.classList.toggle('error',m.status === 'error');
   status.hidden = !status.textContent;
@@ -919,23 +925,27 @@ function updateProviderRow(row,p) {
 async function directAgentRoute(chat,harness) {
   if (!harnessAvailable(harness)) return;
   const recent = recentAgentRoutes.get(harness), saved = state.modelDefaults[harness];
-  if (!apiProtocols(harness).length) {
-    const own = [recent,saved].find(route => route && !route.providerId);
-    return routeSettings({...own,harness});
-  }
   const source = chatConnection(chat.providerId);
-  const available = (row,model) => row && canUseConnection(harness,row) &&
-    enabledModels(row).some(entry => entry.id === model);
   const isApi = row => !row.kind || row.kind === 'api';
+  const available = (row,model) => row && canUseConnection(harness,row) &&
+    enabledModels(row,harness).some(entry => entry.id === model);
   if (chat.providerId && (!source || source.revision !== chat.providerRevision ||
       !enabledModels(source).some(entry => entry.id === chat.model))) return;
+  // Keep native login usable. Never synthesize a Gemini endpoint for an
+  // unrelated account or send a non-Gemini model to Antigravity.
+  const nativeFallback = !apiProtocols(harness).length ||
+    (harness === 'zcode' || harness === 'antigravity') && (!source || !isApi(source)) ||
+    harness === 'antigravity' && !compatibleConnections(harness).some(item =>
+      routeOwner(item.id) === routeOwner(chat.providerId) && available(item,chat.model));
   let row = source, model = chat.model, needsModelChoice = false;
-  if (!source || !isApi(source)) {
+  if (nativeFallback || !source || !isApi(source)) {
     for (const prior of [recent,saved]) {
+      if (nativeFallback && prior && !prior.providerId) return routeSettings({...prior,harness});
       const previous = prior && chatConnection(prior.providerId);
       if (previous && previous.revision === prior.providerRevision && available(previous,prior.model))
         return routeSettings({...prior,harness});
     }
+    if (nativeFallback) return routeSettings({harness});
     // With no current API connection, only infer an unambiguous provider.
     // Subscription tokens and CLI logins cannot be copied to another agent.
     if (source) return;
@@ -1005,18 +1015,18 @@ async function switchAgent(harness,list) {
   const use = route => {
     const row = chatConnection(route.providerId);
     if (route.providerId && (!row || !canUseConnection(harness,row) || row.revision !== route.providerRevision ||
-        !enabledModels(row).some(model => model.id === route.model))) return false;
+        !enabledModels(row,harness).some(model => model.id === route.model))) return false;
     return commit(route);
   };
   const choose = () => editModel('models',{},{harness,use,manage});
   const manage = () => openProviderSettings({selectedId:'',harness,onUse:use,agentSwitch:{
     useNative:harness === 'deepseek' ? null : () => commit({}),
     saved:owner => {
-      const rows = compatibleConnections(harness).filter(row => routeOwner(row.id) === owner && enabledModels(row).length);
-      const matching = rows.find(row => enabledModels(row).some(m => m.id === chat.model));
+      const rows = compatibleConnections(harness).filter(row => routeOwner(row.id) === owner && enabledModels(row,harness).length);
+      const matching = rows.find(row => enabledModels(row,harness).some(m => m.id === chat.model));
       const row = matching || rows[0];
       if (!row) return false;
-      const models = enabledModels(row);
+      const models = enabledModels(row,harness);
       if (!matching && (models.length > 1 || rows.length > 1)) {choose();return true;}
       return use({providerId:row.id,providerRevision:row.revision,model:matching ? chat.model : models[0].id});
     },
@@ -1090,14 +1100,14 @@ function renderAgentManager(body) {
       'Google sign-in is available to organization accounts with an active Gemini Code Assist license. Personal free, Pro and Ultra accounts use Antigravity.'],
     stepcode:['Step Plan 订阅可在官方 CLI 登录时选择对应的国内或海外站点。开放平台 API Key 单独计费。',
       'Sign in through the official CLI on the China or international site where you have Step Plan. Platform API keys are billed separately.'],
-    antigravity:['在官方 CLI 中登录符合条件的 Google 个人账号，或选择已获授权的 Google Cloud 项目。',
-      'Sign in to the official CLI with an eligible personal Google account or choose an authorized Google Cloud project.'],
+    antigravity:['可在官方 CLI 登录 Google，也可在模型设置中添加 Gemini API 连接。可用模型以 CLI 声明的列表为准。',
+      'Sign in with Google in the CLI or add a Gemini API connection in Model settings. Models must be supported by the CLI.'],
     deepseek:['官方 dsh 独立运行包目前提供预览版。请在「模型设置」中添加 API 连接并选择模型。Mac 需要 macOS 14 或更新版本。',
       'The standalone dsh runtime is in preview. Add an API connection and select a model in Model settings. Requires macOS 14 or later on Mac.'],
     claude:['可在独立的官方 CLI 中登录，或添加 Anthropic Messages 连接。最新通道比稳定版更早获得更新。',
       'Sign in through the managed CLI or add an Anthropic Messages connection. Latest receives updates ahead of Stable.'],
-    zcode:['官方 CLI 可连接 Z.AI 或 BigModel 的 GLM Coding Plan。Start Plan 体验额度仅限官方客户端。',
-      'The official CLI supports Z.AI and BigModel GLM Coding Plans. Start Plan credits are limited to the official client.'],
+    zcode:['可在模型设置中添加 OpenAI Chat、Responses 或 Anthropic Messages 连接。也可在官方 CLI 登录 GLM Coding Plan。',
+      'Add an OpenAI Chat, Responses or Anthropic Messages connection in Model settings, or sign in to a GLM Coding Plan in the CLI.'],
   };
   if (api?.checkHarnessUpdate) body.append(element('p','preference-scope',uiText(
     '只下载你要用的 CLI。每个 CLI 都可以单独检查更新，安装和更新只改动 CogniX 管理的副本。',
@@ -1739,6 +1749,7 @@ function searchChats() {
   window.CognixChatSearch.openGlobal();
 }
 
+const pendingPaints = new WeakSet();
 function onEvent(e) {
   const current = runningTurns.get(e.runId);
   if (!current) return;
@@ -1760,6 +1771,24 @@ function onEvent(e) {
     if (state.selected === c.id && hasReadingFocus()) announceReply(reply);
   }
   const isCurrent = state.selected === c.id;
+  if (change.preview && !isCurrent) return;
+  if (isCurrent && (e.type === 'delta' || change.preview) && !activity && !terminal) {
+    if (!pendingPaints.has(reply)) {
+      pendingPaints.add(reply);
+      requestAnimationFrame(() => {
+        pendingPaints.delete(reply);
+        if (reply.status !== 'pending' || state.selected !== c.id || runningTurns.get(e.runId) !== current) return;
+        const row = document.getElementById('message-'+reply.id);
+        if (!row) return;
+        const reading = CognixThreadView.capture();
+        updateAssistant(row,c,reply);
+        CognixThreadView.restore(c.id,reading);
+        window.CognixChatSearch.sync();
+      });
+    }
+    if (!change.preview) save(saveNow);
+    return;
+  }
   const reading = isCurrent && CognixThreadView.capture();
   if (isCurrent) {
     const row = document.getElementById('message-'+reply.id);

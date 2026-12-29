@@ -10,7 +10,8 @@ const usagePages = Object.freeze({
   deepseek:'https://platform.deepseek.com/',
 });
 const deepseekBase = 'https://api.deepseek.com/v1';
-const names = Object.freeze({codex:'Codex', gemini:'Gemini CLI', qwen:'Qwen Code', stepcode:'Step Code'});
+const names = Object.freeze({codex:'Codex', gemini:'Gemini CLI', qwen:'Qwen Code', stepcode:'Step Code',
+  antigravity:'Antigravity', zcode:'ZCode', deepseek:'DeepSeek Harness', claude:'Claude Code'});
 const text = value => typeof value === 'string' ? value.replace(/[\x00-\x1f\x7f]/g,' ').trim().slice(0,160) : '';
 const decimal = value => typeof value === 'string' && /^-?\d{1,24}(?:\.\d{1,16})?$/.test(value) ? value : null;
 const plan = value => typeof value === 'string' && value !== 'unknown' ? text(value) || null : null;
@@ -118,7 +119,7 @@ function createAccountUsage({providers,chatgpt,qwenAccount,bridge,workspace,rpc=
           return nativeCodex(bridge(),cwd,rpc);
         }
         const result = snapshot('native',names[harness]);
-        result.notes.push('native-'+harness);
+        result.notes.push(['gemini','qwen','stepcode'].includes(harness) ? 'native-'+harness : 'native-managed');
         return result;
       }
       if (providerId === 'qwen:subscription') {

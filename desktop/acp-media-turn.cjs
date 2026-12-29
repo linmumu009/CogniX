@@ -353,7 +353,9 @@ function launchAcpMediaTurn(paths, request, cwd, emit, attachments, killTree, ad
       if (result?.stopReason === 'cancelled') finish({type:'cancelled'});
       else if (result?.stopReason !== 'end_turn') fail(label+' 已停止：'+(result?.stopReason || '未知原因'));
       else {
-        const usage = acpUsage(result,context);
+        const reported = acpUsage(result,context);
+        const turn = !reported?.turn && guidance?.turnUsage?.();
+        const usage = turn ? {...reported,turn} : reported;
         if (request.compact) {
           if (!compactConfirmed) return fail(label+' 未确认本次上下文压缩已完成。');
           emit({type:'step',id:planId,kind:'tool',title:'压缩上下文',status:'done'});

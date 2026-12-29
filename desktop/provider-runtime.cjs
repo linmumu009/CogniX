@@ -119,7 +119,16 @@ function providerEnvironment(paths, harness, model, provider, effort, approvalMo
   delete env.GEMINI_CLI_CUSTOM_HEADERS;
   const secret = provider.apiKey || 'local-no-key';
   env.COGNIX_MODEL_API_KEY = secret;
-  if (harness === 'claude' || harness === 'deepseek') {
+  if (harness === 'zcode') {
+    // ZCode's personal configuration accepts only a literal credential.
+    // Give it a one-turn loopback capability, never the saved key.
+    delete env.COGNIX_MODEL_API_KEY;
+    env.COGNIX_PROVIDER_PROFILE = directory;
+  } else if (harness === 'antigravity') {
+    env.COGNIX_PROVIDER_PROFILE = directory;
+    env.COGNIX_PROVIDER_BASE_URL = baseUrl.slice(0,-'/v1beta'.length);
+    writeRoutingSettings(path.join(directory,'.gemini','antigravity-cli','settings.json'),[[['modelProvider'],'gemini']]);
+  } else if (harness === 'claude' || harness === 'deepseek') {
     env.COGNIX_PROVIDER_PROFILE = origin?.directory || directory;
     env.COGNIX_PROVIDER_BASE_URL = baseUrl.replace(/\/v1$/, '');
     if (harness === 'claude') {

@@ -4,7 +4,7 @@
 // complete a credential even when the provider split it across messages.
 function createTurnPrivacy(relay,initialSecret) {
   const secrets = new Set();
-  let tail = '';
+  let tail = '', previewTail = '';
   const remember = value => { if (typeof value === 'string' && value) secrets.add(value); };
   remember(initialSecret);
   function filter(value,stream = false) {
@@ -37,6 +37,17 @@ function createTurnPrivacy(relay,initialSecret) {
   }
   function emit(event) {
     if (!secrets.size) return relay(event);
+    if (event.type === 'previewDelta') {
+      // Preview and committed text are independent streams. Never flush a
+      // possible secret prefix from a discarded attempt into the transcript.
+      const saved = tail;
+      tail = '';
+      const text = filter((event.reset ? '' : previewTail)+event.text,true);
+      previewTail = tail;
+      tail = saved;
+      if (text || event.reset) relay({...event,text});
+      return;
+    }
     if (event.type === 'delta') {
       const combined = tail+event.text; tail = '';
       const text = filter(combined,true);

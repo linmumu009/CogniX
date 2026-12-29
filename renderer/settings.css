@@ -253,6 +253,17 @@
 .account-usage > .provider-detail {padding: 6px 9px;border: 1px solid var(--line);border-radius: 6px;margin: 0;color: var(--ink)}
 .account-usage meter {width: 100%;height: 12px;display: block;accent-color: var(--teal)}
 .account-usage .modal-note {margin: 2px 0 0}
+.local-usage {min-width: 0;padding: 10px 0}
+.local-usage-header, .local-usage-summary {display: flex;align-items: center;justify-content: space-between;gap: 8px;flex-wrap: wrap}
+.local-usage-header .modal-input {width: auto;margin: 0;font-size: inherit;padding: 4px 8px}
+.local-usage-results {overflow-x: auto;font-variant-numeric: tabular-nums;margin: 10px 0}
+.local-usage-summary {background: var(--subtle);padding: 10px;border-radius: 8px}
+.local-usage-summary strong {font-size: 1.15em}
+.local-usage-summary span, .local-usage small {color: var(--muted);font-size: .9em}
+.local-usage table {width: 100%;border-collapse: collapse;margin-top: 6px}
+.local-usage :is(th,td) {text-align: end;padding: 6px;border-bottom: 1px solid var(--line)}
+.local-usage :is(th,td):first-child {text-align: start;overflow-wrap: anywhere;min-width: 8em}
+.local-usage small {display: block}
 .settings-setup :is(.connection-links,.dialog-actions) {gap: 6px;flex-wrap: wrap}
 .settings-setup .connection-links {justify-content: start;margin: 5px 0 10px}
 .settings-setup .provider-detail {overflow-wrap: anywhere}

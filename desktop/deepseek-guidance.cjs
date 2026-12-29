@@ -3,6 +3,7 @@
 const {randomUUID} = require('node:crypto');
 const fs = require('node:fs');
 const path = require('node:path');
+const {deepseekCounts,usageCollector} = require('../native/turn-usage.cjs');
 
 const versions = new Set(['0.2.3-alpha.3','0.3.0-rc.2']);
 const flag = 'COGNIX_PROVIDER_DSH_GUIDANCE';
@@ -16,10 +17,10 @@ function apply(ctx) {
   const uuid = /^[\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12}$/i;
   let root, pending, reader;
   const seen = new Set();
-  function publish(status,id) {
+  function publish(status,id,usage,text) {
     const {sessionId,turn,seed} = root;
     const update = {sessionUpdate:'agent_message_chunk',content:{type:'text',text:''},
-      _meta:{cognix:{v:1,turn,seed,status,id}}};
+      _meta:{cognix:{v:1,turn,seed,status,id,usage,text}}};
     process.stdout.write(JSON.stringify({jsonrpc:'2.0',method:'session/update',params:{sessionId,update}})+'\n');
   }
   function end(agent) {
@@ -64,9 +65,25 @@ function apply(ctx) {
   });
   ctx.on('agent/turn-stopping',({agent}) => end(agent));
   ctx.on('agent/status',({agent,status}) => { if (status === 'idle') end(agent); });
+  // ACP publishes committed blocks. Forward only provisional visible text
+  // from the foreground attempt, never reasoning, tool arguments or history.
+  ctx.on('agent/assistant-stream',({agent,frame}) => {
+    if (!reader || root.closed || root.agent !== agent) return;
+    if (frame.type === 'start') {
+      root.attempt = frame.turn === root.turn ? frame.attemptId : undefined;
+      if (root.attempt) publish('preview-start');
+    } else if (root.attempt && root.attempt === frame.attemptId && frame.type === 'chunk' &&
+        frame.chunk?.type === 'text-delta' && typeof frame.chunk.text === 'string' && frame.chunk.text) {
+      publish('preview',undefined,undefined,frame.chunk.text);
+    }
+  });
   ctx.on('session/event',(session,{type,data}) => {
     if (!root || root.agent.session !== session || root.closed) return;
     if (type === 'turn/end' || type === 'turn/start') return end(root.agent);
+    if (type === 'assistant/message' && data.turn === root.turn && reader) {
+      const {inputTokens,outputTokens,totalTokens,cacheReadTokens,cacheWriteTokens,reasoningTokens} = data.usage || {};
+      return publish('usage',data.step,{inputTokens,outputTokens,totalTokens,cacheReadTokens,cacheWriteTokens,reasoningTokens});
+    }
     if (type !== 'user/message' || data.source?.kind !== 'user' || data.role !== 'user') return;
     if (!reader && data.id === root.seed && typeof root.agent.steer === 'function' && root.signal && !root.signal.aborted) {
       reader = createInterface({input:process.stdin,terminal:false,crlfDelay:Infinity});
@@ -112,6 +129,8 @@ function deepseekGuidance(paths,request) {
   return {createGuidance(info,emit,send) {
     if (info?.name !== 'deepseek-harness-acp' || info.version !== '0.0.1') return;
     let sessionId, active, pending, closed = false;
+    const usage = usageCollector();
+    let incomplete = false;
     function settle(error) {
       if (!pending) return;
       const entry = pending;
@@ -139,6 +158,14 @@ function deepseekGuidance(paths,request) {
         return;
       }
       if (meta.seed !== active.seed || meta.turn !== active.turn) return;
+      if (meta.status === 'preview-start') return emit({type:'previewDelta',text:'',reset:true});
+      if (meta.status === 'preview' && typeof meta.text === 'string') return emit({type:'previewDelta',text:meta.text});
+      if (meta.status === 'usage') {
+        const counts = deepseekCounts(meta.usage);
+        if (!counts || !Number.isSafeInteger(meta.id) || meta.id < 0) incomplete = true;
+        else usage.add(String(meta.id),counts);
+        return;
+      }
       if (meta.status === 'ended') return close();
       if (!pending || meta.id !== pending.id) return;
       if (meta.status === 'committed') settle();
@@ -156,7 +183,8 @@ function deepseekGuidance(paths,request) {
         catch (error) { settle(error.deliveryNotSent ? error : uncertain()); }
       });
     }
-    return {start(id) { if (!sessionId) sessionId = id; },observe,control,close};
+    return {start(id) { if (!sessionId) sessionId = id; },observe,control,close,
+      turnUsage:() => incomplete ? undefined : usage.total()};
   }};
 }
 

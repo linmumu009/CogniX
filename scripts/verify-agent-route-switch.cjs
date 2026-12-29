@@ -110,6 +110,50 @@ async function checkMenuDensity(win) {
   await setDensity('standard');
 }
 
+async function checkStreamingAndUsage(win) {
+  const result = await win.evaluate(() => {
+    const chat = selected(), original = chat.messages.at(-1);
+    const row = document.getElementById('message-'+original.id);
+    const body = row.querySelector('.message-content');
+    const pending = {...original,harness:'zcode',status:'pending',text:''};
+    const current = {id:'fixture',reply:pending};
+    const chunks = ['## Report\r\n\r\n**bo','ld**\n\n- one\n- two\n\nA | B\n','---|---\n1|2\n\n',
+      '\x60\x60\x60js\nconst a = 1;','\n\x60\x60\x60\n\n<img onerror=bad>'];
+    let text = '', heading;
+    for (const chunk of chunks) {
+      text += chunk;
+      CognixConversationTurn.apply(chat,current,{runId:current.id,type:'previewDelta',text:chunk});
+      updateAssistant(row,chat,pending);
+      const expected = CognixMarkdown.render(text).firstChild;
+      if (!expected.isEqualNode(body.firstChild)) return 'partial render mismatch';
+      if (heading && body.querySelector('h3') !== heading) return 'completed heading replaced';
+      heading = body.querySelector('h3');
+    }
+    if (!heading || !body.querySelector('table') || !body.querySelector('pre') || !body.querySelector('strong') ||
+        body.querySelector('img') || pending.text) return 'missing or unsafe preview';
+    CognixConversationTurn.apply(chat,current,{runId:current.id,type:'delta',text});
+    updateAssistant(row,chat,pending);
+    if (body.querySelectorAll('table').length !== 1) return 'duplicate result';
+    Object.assign(original,{harness:'zcode',providerId:'copy',model:'same-model',finishedAt:Date.now(),
+      usage:{turn:{input:12,output:4,total:16},session:{total:210},contextUsed:4200}});
+    CognixAccountUsage.open({harness:'zcode',providerId:'copy',chatId:chat.id});
+    return 'ok';
+  });
+  assert.equal(result,'ok');
+  const usage = win.locator('#modal .local-usage');
+  await expect(usage.locator('strong')).toHaveText('16 Token');
+  await expect(usage.locator('tbody td')).toHaveText(['ZCodesame-model','12','4','16']);
+  await usage.locator('select').selectOption('1');
+  await expect(usage.locator('strong')).toHaveText('16 Token');
+  await win.keyboard.press('Escape');
+  await win.evaluate(()=>{
+    const reply = selected().messages.at(-1);
+    for (const key of ['providerId','model','finishedAt','usage']) delete reply[key];
+    reply.harness = 'claude';
+    render();
+  });
+}
+
 async function verify() {
   const temp = await fs.realpath(os.tmpdir());
   const profile = await fs.mkdtemp(path.join(temp,'cognix-agent-switch-'));
@@ -250,6 +294,7 @@ async function verify() {
       render();
       await save(true);
     });
+    await checkStreamingAndUsage(win);
     await checkMenuDensity(win);
     await win.evaluate(()=>pendingFiles.set(selected().id,[{name:'保留附件.md',type:'text/plain',size:1}]));
     await checkUnavailableAgents();
@@ -385,12 +430,13 @@ async function verify() {
         ['deepseek','0.2.3-alpha.3','0.3.0-rc.4',[messages,chat,responses,gemini]],
         ['gemini','0.74.0','0.75.0-preview.0',[gemini]],
         ['stepcode','0.2.1','0.2.1-preview.test',[chat,responses,messages]],
-        ['zcode','0.18.0','0.18.0-preview.test',[]],
-        ['antigravity','1.5.31','1.5.31-preview.test',[]],
+        ['zcode','0.18.0','0.18.0-preview.test',[chat,responses,messages]],
+        ['antigravity','1.5.31','1.5.31-preview.test',[gemini]],
       ];
       const fixtures=[messages,chat,responses,gemini].map(protocol => ({
         id:protocol,name:'Fixture',kind:'api',protocol,revision:'1',ownerId:messages,
-        models:[{id:'not-enabled',enabled:false},{id:'same'},{id:'other-protocol',protocols:['another-protocol']}],
+        baseUrl:'https://fixture.invalid/'+(protocol === gemini ? 'v1beta' : 'v1'),
+        models:[{id:'not-enabled',enabled:false},{id:'gemini-3.1-pro-preview'},{id:'other-protocol',protocols:['another-protocol']}],
       }));
       const previous=connectionCatalog.providers;
       const installed=availability;
@@ -398,7 +444,7 @@ async function verify() {
       try {
         connectionCatalog.providers=fixtures;
         availability=new Map(availability);
-        const incoming={harness:'claude',providerId:messages,providerRevision:'1',model:'same'};
+        const incoming={harness:'claude',providerId:messages,providerRevision:'1',model:'gemini-3.1-pro-preview'};
         for (const [id,stable,preview,normal,experimental=normal] of matrix) {
           for (const [version,supported] of [[stable,normal],[preview,experimental]]) {
             availability.set(id,{id,version,available:true});
@@ -409,8 +455,8 @@ async function verify() {
             const enabled=[...provider.options].filter(opt => opt.value && !opt.disabled).map(opt => opt.value);
             results.push({id,version,actual:enabled.sort(),expected:[...supported].sort(),
               direct:direct?.harness===id && (supported.length ?
-                supported.includes(direct.providerId) && direct.model==='same' : !direct.providerId && !direct.model),
-              selected:supported.length ? supported.includes(provider.value) && model.value==='same' &&
+                supported.includes(direct.providerId) && direct.model===incoming.model : !direct.providerId && !direct.model),
+              selected:supported.length ? supported.includes(provider.value) && model.value===incoming.model &&
                 [...model.options].some(opt => opt.value==='other-protocol' && opt.disabled) : !provider.value && model.disabled});
           }
         }
@@ -449,9 +495,11 @@ async function verify() {
     });
     await choose('ZCode');
     await expect(modal).toHaveAccessibleName('Switch agent');
-    await expect(model).not.toBeVisible();
-    await expect(modal.locator('#branchAddProvider')).not.toBeVisible();
-    await expect(source.locator('[value="copy"]')).toContainText('CLI models only');
+    await expect(modal.locator('#branchAddProvider')).toBeVisible();
+    await expect(source.locator('[value="copy"]')).toBeEnabled();
+    await source.selectOption('copy');
+    await expect(model).toBeVisible();
+    await expect(model).toHaveValue('same-model');
     await button('Cancel').click();
     await win.evaluate(() => {connectionCatalog.providers=[];});
     await choose('DeepSeek Harness');

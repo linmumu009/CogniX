@@ -7,6 +7,8 @@ const CognixConversationTurn = (() => {
   const seenRequests = new WeakMap();
   const entries = reply => Array.isArray(reply?.timeline) ? reply.timeline : [];
   const pending = reply => reply?.status === 'pending';
+  const previews = new WeakMap();
+  const displayText = reply => reply.text + (pending(reply) ? previews.get(reply) || '' : '');
   const waiting = reply => pending(reply) ? entries(reply).filter(item => item.status === 'waiting') : [];
   const status = reply => waiting(reply).length ? 'waiting' : reply?.status;
   const activeReply = chat => chat?.messages.findLast(message => message.role === 'assistant' && pending(message));
@@ -38,6 +40,37 @@ const CognixConversationTurn = (() => {
     if (!(turn || session || contextUsed !== undefined || modelContextWindow)) return;
     return {...(turn && {turn}),...(session && {session}),...(contextUsed !== undefined && {contextUsed}),
       ...(modelContextWindow && {modelContextWindow})};
+  }
+
+  // Count original, completed replies in saved conversations only. A resumed
+  // session's cumulative count and its context occupancy are not new usage.
+  function providerUsage(chats,providerId,since = 0) {
+    const seen = new Set(), groups = new Map();
+    let reported = 0, missing = 0, total = 0;
+    for (const chat of chats) {
+      if (chat.sealed) continue;
+      for (const reply of chat.messages || []) {
+        if (reply.role !== 'assistant' || reply.inherited || reply.status !== 'done' ||
+            reply.providerId !== providerId || since && !(reply.finishedAt >= since)) continue;
+        const id = reply.reviewId || reply.id;
+        if (id && seen.has(id)) continue;
+        if (id) seen.add(id);
+        const counts = tokenCounts(reply.usage?.turn);
+        if (!counts?.total) {missing++;continue;}
+        const {harness,model} = reply;
+        const key = JSON.stringify([harness,model]);
+        const row = groups.get(key) || {harness,model,total:0,input:0,output:0};
+        for (const part of ['total','input','output']) {
+          const sum = row[part] + counts[part];
+          row[part] = isCount(sum) ? sum : undefined;
+        }
+        if (!isCount(total + counts.total)) return;
+        total += counts.total;
+        reported++;
+        groups.set(key,row);
+      }
+    }
+    return {total,reported,missing,groups:[...groups.values()].sort((a,b)=>b.total-a.total)};
   }
 
   function finish(reply,event,sessionId,at) {
@@ -214,6 +247,12 @@ const CognixConversationTurn = (() => {
     if (!pending(reply) || event.runId !== current.id) return;
     if (event.type === 'nativeDelivery' && event.mode === 'follow_up') return followup(chat,current,event,at);
     if (event.replyId && event.replyId !== reply.id) return;
+    if (event.type === 'previewDelta') {
+      const previous = event.reset ? '' : previews.get(reply) || '';
+      previews.set(reply,previous + event.text);
+      return {reply,preview:true};
+    }
+    if (event.type === 'delta' || terminal.has(event.type)) previews.delete(reply);
     // Compaction never creates a new session or appends the slash command.
     // A rejected or interrupted request can still resume the original thread.
     if (current.compact && current.sessionId && terminal.has(event.type))
@@ -254,7 +293,7 @@ const CognixConversationTurn = (() => {
 
   function interrupt(reply,note) {return finish(reply,{type:'cancelled',message:note});}
 
-  return {apply,interrupt,entries,waiting,status,activeReply,followups,readyFollowup,hasQueuedInput,recoverable,webAddress,tokenCounts,normalizeUsage};
+  return {apply,interrupt,entries,waiting,status,activeReply,followups,readyFollowup,hasQueuedInput,recoverable,webAddress,tokenCounts,normalizeUsage,providerUsage,displayText};
 })();
 
 if (typeof module !== 'undefined') module.exports = CognixConversationTurn;

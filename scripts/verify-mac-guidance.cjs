@@ -49,6 +49,9 @@ async function main() {
         execFileSync(process.execPath,[path.join(__dirname,'verify-'+id+'-guidance.cjs'),
           ...(id==='deepseek'?['--all-protocols']:[]),
           paths.env.COGNIX_USER_HARNESS_DIR],{stdio:'inherit',timeout:210000});
+        if (['deepseek','zcode','antigravity'].includes(id))
+          execFileSync(process.execPath,[path.join(__dirname,'verify-managed-api.cjs'),paths.env.COGNIX_USER_HARNESS_DIR],
+            {stdio:'inherit',timeout:240000});
       } catch (error) {
         console.error(id,error);
         process.exitCode=1;

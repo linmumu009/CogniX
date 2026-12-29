@@ -30,6 +30,51 @@ window.CognixAccountUsage = (() => {
     openModal(uiText('账号、套餐与额度','Account, plan and limits'),body => mount(body,selection,{back}),{surface:'settings'});
   }
 
+  function localUsage(providerId) {
+    const section = element('section','local-usage');
+    const header = element('div','local-usage-header');
+    const range = element('select','modal-input');
+    range.setAttribute('aria-label',uiText('统计时段','Usage period'));
+    for (const [days,zh,en] of [[0,'全部记录','All history'],[1,'今天','Today'],[7,'近 7 天','Last 7 days'],[30,'近 30 天','Last 30 days']])
+      range.append(new Option(uiText(zh,en),String(days)));
+    header.append(element('h3','',uiText('此连接的 API 用量','API usage for this connection')),range);
+    const results = element('div','local-usage-results');
+    section.append(header,results,element('p','modal-note',uiText(
+      '仅统计本机可读取的已完成回复。未上报用量的轮次、继承的历史和上下文占用不计入。费用与余额以供应商账单为准。',
+      'Counts completed replies available on this device. Excludes unreported turns, inherited history and context occupancy. Check the provider for charges and balance.')));
+    const format = new Intl.NumberFormat(document.documentElement.lang || undefined);
+    const number = n => n == null ? '—' : format.format(n);
+    function render() {
+      const days = Number(range.value), start = new Date();
+      start.setHours(0,0,0,0);
+      start.setDate(start.getDate()+1-days);
+      const usage = CognixConversationTurn.providerUsage(state.chats,providerId,days ? start.getTime() : 0);
+      results.replaceChildren();
+      if (!usage) { results.append(uiText('用量超出统计范围','Usage exceeds the supported range'));return; }
+      const {reported,missing,total,groups} = usage;
+      const summary = element('div','local-usage-summary');
+      summary.append(element('strong','',reported ? number(total)+' Token' : uiText('暂无用量数据','No usage data')),
+        element('span','',uiText('已统计 {n} 轮 · 未上报 {m} 轮','{n} reported · {m} unreported',{n:number(reported),m:number(missing)})));
+      results.append(summary);
+      if (!groups.length) return;
+      const table = element('table');
+      const labels = table.createTHead().insertRow();
+      for (const text of [uiText('智能体 / 模型','Agent / model'),uiText('输入','Input'),uiText('输出','Output'),uiText('合计','Total')])
+        labels.append(element('th','',text));
+      const body = table.createTBody();
+      for (const row of groups) {
+        const tr = body.insertRow();
+        const label = tr.insertCell();
+        label.append(element('span','',provider(row.harness)?.name || row.harness || '—'),element('small','',row.model || '—'));
+        for (const n of [row.input,row.output,row.total]) tr.insertCell().textContent = number(n);
+      }
+      results.append(table);
+    }
+    range.onchange = render;
+    render();
+    return section;
+  }
+
   function mount(body,selection,{back} = {}) {
     const client = window.cognix?.accountUsage;
     if (!client) return;
@@ -61,9 +106,12 @@ window.CognixAccountUsage = (() => {
           'qwen-subscription':['Qwen Code 订阅授权','Qwen Code subscription authorization'],provider:['供应商 API 连接','Provider API connection']};
         field(details,uiText('来源','Source'),uiText(...origin[result.source]));
         field(details,uiText('状态','Status'),uiText(...(statuses[result.state] || statuses.unknown)));
-        field(details,uiText('账号','Account'),result.account);
-        field(details,uiText('工作区','Workspace'),result.workspace);
-        field(details,uiText('套餐','Plan'),result.plan);
+        if (result.source === 'provider') details.append(localUsage(selection.providerId));
+        else {
+          field(details,uiText('账号','Account'),result.account);
+          field(details,uiText('工作区','Workspace'),result.workspace);
+          field(details,uiText('套餐','Plan'),result.plan);
+        }
         if (!result.windows.length && !result.credits.length && !result.balances.length) {
           field(details,uiText('可用额度','Available quota'),null);
         }

@@ -44,9 +44,14 @@ function connectionLabel(row) {
 
 const shortProtocolNames = {'openai-chat':'Chat','openai-responses':'Responses','anthropic-messages':'Messages',gemini:'Gemini'};
 
-function enabledModels(row) {
+function modelAvailableFor(harness,row,model) {
+  return CognixModelCapabilities.modelAllowsProtocol(row,model) && (harness !== 'antigravity' ||
+    CognixModelCapabilities.supportsConnection(harness,{...row,model:typeof model === 'string' ? model : model?.id}));
+}
+
+function enabledModels(row,harness) {
   return row?.authState === 'signed-out' ? [] : (row?.models || []).filter(model =>
-    model.enabled !== false && CognixModelCapabilities.modelAllowsProtocol(row,model));
+    model.enabled !== false && modelAvailableFor(harness,row,model));
 }
 
 function chatRouteIssue(chat, connection = chatConnection(chat.providerId)) {
@@ -71,7 +76,7 @@ function chatRouteIssue(chat, connection = chatConnection(chat.providerId)) {
   if (connection.authState === 'signed-out')
     return issue('settings','ChatGPT 账号已断开。','The ChatGPT account is disconnected.');
   const compatible = compatibleConnections(chat.harness);
-  if (!CognixModelCapabilities.modelAllowsProtocol(connection,chat.model))
+  if (!modelAvailableFor(chat.harness,connection,chat.model))
     return issue('model','当前模型在此供应商上不支持该协议，请重新选择。','This provider does not offer the selected model over this protocol. Choose another route.');
   if (!compatible.includes(connection)) {
     const protocols = apiProtocols(chat.harness);
@@ -247,7 +252,7 @@ function connectionPicker(harness, initialId, initialModel, onChange, expectedRe
   placeholder.disabled=harness==='deepseek';
   source.append(placeholder);
   const available = compatibleConnections(harness).filter(row =>
-    (!temporary || row.kind !== 'qwen-subscription') && ((!switching && row.id === initialId) || enabledModels(row).length));
+    (!temporary || row.kind !== 'qwen-subscription') && ((!switching && row.id === initialId) || enabledModels(row,harness).length));
   const label = switching ? switchConnectionLabel : connectionLabel;
   for (const item of available) source.append(optionFor(item.id,label(item)));
   if (switching) {
@@ -279,7 +284,7 @@ function connectionPicker(harness, initialId, initialModel, onChange, expectedRe
       (initialMissing && source.value === initialId ? expectedRevision : '') || ''});
   function update() {
     const row = available.find(item => item.id === source.value);
-    const candidates = enabledModels(row);
+    const candidates = enabledModels(row,harness);
     model.replaceChildren();
     modelField.hidden = !source.value || !row;
     model.disabled = !row;
@@ -1027,12 +1032,12 @@ function providerEditor(container, row, onSave, savedMessage, contextHarness, {c
     // Network probes also work before saving, without a model or credentials.
     const agentRoutes = routesByAgent.get(testHarness.value) || [];
     const available = [...entries.values()].filter(item => item.enabled !== false &&
-      (dirty || agentRoutes.some(route => CognixModelCapabilities.modelAllowsProtocol(route,item))));
+      (dirty || agentRoutes.some(route => modelAvailableFor(testHarness.value,route,item))));
     testModel.replaceChildren(...available.map(item => optionFor(item.id,item.name || item.id)));
     const preferredModel = model || (testHarness.value === 'claude' && row?.claude?.main);
     if (available.some(item => item.id === preferredModel)) testModel.value = preferredModel;
     const choices = dirty ? drafts : agentRoutes
-      .filter(route => CognixModelCapabilities.modelAllowsProtocol(route,entries.get(testModel.value)));
+      .filter(route => modelAvailableFor(testHarness.value,route,entries.get(testModel.value)));
     const preferredProtocol = testProtocol.value || savedConnections.find(item => item.id === selected()?.providerId)?.protocol;
     testProtocol.replaceChildren(...choices.map(route => optionFor(route.protocol,
       connectionCatalog.protocols.find(option => option.id === route.protocol).name)));

@@ -373,8 +373,28 @@ fn agent_protocol(harness: &str, args: impl Iterator<Item = String>) -> Result<(
 fn external_protocol(harness: &str, cli_args: &[&str], stdin: Stdio) -> Result<(), String> {
     #[cfg(windows)]
     windows_job::bind_turn().map_err(|e| format!("无法创建可取消的 CLI 进程组：{e}"))?;
-    let program = if harness == "qwen" { discovery::qwen_subscription_program()? } else { discovery::resolve(harness)? };
-    let status = program.command().args(cli_args)
+    let mut command = if harness == "qwen" {
+        discovery::qwen_subscription_program()?.command()
+    } else {
+        let home = env::var_os("COGNIX_PROVIDER_PROFILE").map(std::path::PathBuf::from);
+        let mut cmd = discovery::turn_program(harness, home.clone())?.command();
+        if let Some(home) = home {
+            if harness == "antigravity" {
+                let key = env::var_os("COGNIX_MODEL_API_KEY").ok_or("缺少 Gemini API Key。")?;
+                let url = env::var_os("COGNIX_PROVIDER_BASE_URL").ok_or("缺少 Gemini API 地址。")?;
+                cmd.env("GEMINI_API_KEY", key).env("GOOGLE_GEMINI_BASE_URL", url);
+            } else {
+                let file = env::var_os("COGNIX_PROVIDER_ZCODE_CONFIG").map(std::path::PathBuf::from)
+                    .filter(|file| file.parent() == Some(home.as_path()) && file.is_file())
+                    .ok_or("缺少本轮 ZCode 连接设置。")?;
+                cmd.env("ZCODE_PERSONAL_PROVIDER_CONFIG_FILE", file);
+            }
+        }
+        cmd.env_remove("COGNIX_PROVIDER_PROFILE").env_remove("COGNIX_MODEL_API_KEY")
+            .env_remove("COGNIX_PROVIDER_BASE_URL").env_remove("COGNIX_PROVIDER_ZCODE_CONFIG");
+        cmd
+    };
+    let status = command.args(cli_args)
         .stdin(stdin).stdout(Stdio::inherit()).stderr(Stdio::inherit())
         .status().map_err(|e| format!("无法启动 {harness}：{e}"))?;
     if status.success() { Ok(()) } else { Err(format!("{harness} 已退出 ({status})")) }

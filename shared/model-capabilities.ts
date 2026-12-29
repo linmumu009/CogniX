@@ -168,6 +168,8 @@ namespace CognixModelCapabilities {
     gemini: Object.freeze(['gemini']),
     qwen: Object.freeze(['openai-chat','openai-responses','anthropic-messages','gemini']),
     stepcode: Object.freeze(['openai-chat','openai-responses','anthropic-messages']),
+    zcode: Object.freeze(['openai-chat','openai-responses','anthropic-messages']),
+    antigravity: Object.freeze(['gemini']),
     deepseek: Object.freeze(['anthropic-messages','openai-chat','openai-responses','gemini']),
     claude: Object.freeze(['anthropic-messages']),
   });
@@ -200,6 +202,9 @@ namespace CognixModelCapabilities {
     const {protocol,baseUrl=''} = connection;
     if (!supportsProtocol(harness,protocol) || !modelAllowsProtocol(connection,connection.model)) return false;
     if (protocol === 'anthropic-messages') return baseUrl.endsWith('/v1');
+    // ACP still has to confirm the exact model before sending a prompt.
+    if (harness === 'antigravity') return baseUrl.endsWith('/v1beta') &&
+      (!connection.model || /^gemini-[\w.-]+$/.test(connection.model));
     // The Qwen and dsh Gemini adapters use the v1beta SDK endpoint.
     if ((harness === 'qwen' || harness === 'deepseek') && protocol === 'gemini') return baseUrl.endsWith('/v1beta');
     return true;

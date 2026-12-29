@@ -23,6 +23,26 @@ function execUsage(harness,event) {
   }
 }
 
+function zcodeUsage(u) {
+  // turn.completed aggregates tool rounds. Earlier session.updated notifications
+  // contain both request and context data and would count the same calls twice.
+  if (u?.source !== 'provider') return;
+  return normalize({turn:tokenCounts(u.inputTokens,u.outputTokens,u.totalTokens,u.cacheReadTokens,u.cacheWriteTokens,u.reasoningTokens)});
+}
+
+// DSH separates uncached input from both cache buckets. Prefer its exact
+// total; only derive a missing total if all four non-overlapping counts exist.
+function deepseekCounts(u) {
+  if (counter(u?.inputTokens) === undefined || counter(u.outputTokens) === undefined) return;
+  const {inputTokens:input,outputTokens:output,cacheReadTokens:read,cacheWriteTokens:write,reasoningTokens:reasoning} = u;
+  if ([read,write,reasoning].some(n=>n !== undefined && counter(n) === undefined) || reasoning > output) return;
+  const known = plus(plus(input,read ?? 0),write ?? 0);
+  const complete = read !== undefined && write !== undefined;
+  const total = u.totalTokens === undefined && complete ? plus(known,output) : counter(u.totalTokens);
+  if (!total || known === undefined || total-output < known || complete && total-output !== known) return;
+  return tokenCounts(total-output,output,total,read,write,reasoning);
+}
+
 function acpUsage(result,context) {
   const u = result?.usage;
   return normalize({turn:tokenCounts(u?.inputTokens,u?.outputTokens,u?.totalTokens,u?.cachedReadTokens,u?.cachedWriteTokens,u?.thoughtTokens),
@@ -93,4 +113,4 @@ function stepUsageCollector() {
   };
 }
 
-module.exports = {execUsage,acpUsage,contextUpdate,cumulativeUsage,codexSnapshot,stepUsageCollector,usageCollector,qwenResponseUsage};
+module.exports = {execUsage,acpUsage,zcodeUsage,deepseekCounts,contextUpdate,cumulativeUsage,codexSnapshot,stepUsageCollector,usageCollector,qwenResponseUsage};

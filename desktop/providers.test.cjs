@@ -9,9 +9,50 @@ const os = require('node:os');
 const path = require('node:path');
 const {ProviderStore, providerEndpoints, providerTemplates, portableProvider} = require('./providers.cjs');
 const {providerEnvironment} = require('./provider-runtime.cjs');
+const {prepareZCodeProvider} = require('./zcode-provider.cjs');
 const {bailianMessagesRoute} = require('../build/shared/model-capabilities.js');
 
 const testKey = 'unit-test-credential';
+
+test('ZCode isolates per-turn keys, restricts the target model and never follows redirects',async t=>{
+  const dir = await fs.mkdtemp(path.join(os.tmpdir(),'cx-keys-'));
+  const calls = [];
+  const server = createServer((req,res)=>{
+    calls.push([req.url,req.headers.authorization]);
+    res.writeHead(307,{location:'/other'}).end();
+  });
+  await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
+  const cleanup = [];
+  t.after(async()=>{
+    await Promise.all(cleanup.map(fn=>fn()));
+    server.close();server.closeAllConnections();
+    await fs.rm(dir,{recursive:true,force:true,maxRetries:3});
+  });
+  const provider = {id:'api',protocol:'openai-chat',revision:'r',apiKey:testKey,
+    baseUrl:'http://127.0.0.1:'+server.address().port+'/gateway/v1'};
+  const request = {model:'model'};
+  async function open() {
+    const env = providerEnvironment({env:{},providerDirectory:dir},'zcode',request.model,provider);
+    await prepareZCodeProvider({paths:{env},request,provider,cleanup});
+    const raw = await fs.readFile(env.COGNIX_PROVIDER_ZCODE_CONFIG,'utf8');
+    assert.ok(!raw.includes(testKey) && !JSON.stringify(env).includes(testKey));
+    const {access,api} = JSON.parse(raw).config.providerConfigRules.providerRules[0].config;
+    return {file:env.COGNIX_PROVIDER_ZCODE_CONFIG,key:access.apiKey,url:api.baseUrl};
+  }
+  const a = await open(), b = await open();
+  const post = (key,model,url='/chat/completions')=>fetch(a.url+url,{method:'POST',
+    headers:{authorization:'Bearer '+key},body:JSON.stringify({model})}).then(res=>res.status);
+  assert.equal(await post(b.key,'model'),403);
+  assert.equal(await post(a.key,'other'),400);
+  assert.equal(await post(a.key,'model','/responses'),403);
+  assert.equal(calls.length,0);
+  assert.equal(await post(a.key,'model'),502);
+  assert.deepEqual(calls,[['/gateway/v1/chat/completions','Bearer '+testKey]]);
+  await cleanup.shift()();
+  await assert.rejects(fs.access(a.file),{code:'ENOENT'});
+  await fs.access(b.file);
+  await assert.rejects(post(a.key,'model'));
+});
 const masterKey = randomBytes(32);
 const keychain = {
   isEncryptionAvailable:() => true,
@@ -73,15 +114,15 @@ test('CLI switch adds a single same-owner Messages route and keeps the original 
   assert.equal(await store.ensureProtocol(source.id,source.revision,'qwen4-max','gemini',''),null);
 });
 
-test('CLI switch honors model restrictions, stale revisions, known hosts and native-only agents',async t => {
+test('CLI switch honors model restrictions, stale revisions and managed API routes',async t => {
   const {store,file}=await setup(t);
   const source=await store.save({...sample,models:[{id:'limited',protocols:['openai-responses']},{id:'off',enabled:false},{id:'normal'}]});
   const official=await store.save({...sample,id:'official',baseUrl:'https://api.openai.com/v1'});
   const before=await fs.readFile(file,'utf8');
   for (const id of ['limited','off','missing'])
     assert.equal(await store.ensureProtocol(source.id,source.revision,id,'claude',''),null);
-  for (const id of ['antigravity','zcode'])
-    assert.equal(await store.ensureProtocol(source.id,source.revision,'normal',id,''),null);
+  assert.equal(await store.ensureProtocol(source.id,source.revision,'normal','antigravity',''),null);
+  assert.equal((await store.ensureProtocol(source.id,source.revision,'normal','zcode','')).id,source.id);
   assert.equal(await store.ensureProtocol(source.id,'stale','normal','claude',''),null);
   assert.equal(await store.ensureProtocol(official.id,official.revision,'local-v1','claude',''),null);
   assert.equal(await fs.readFile(file,'utf8'),before);

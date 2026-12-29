@@ -7,6 +7,7 @@ const {randomUUID} = require('node:crypto');
 const {readProtocolLines} = require('./protocol-lines.cjs');
 const {createPredictionOffer} = require('./composer-prediction.cjs');
 const {zcodeGuidance} = require('./zcode-guidance.cjs');
+const {zcodeUsage} = require('../native/turn-usage.cjs');
 
 const {choiceQuestions} = require('./choice-questions.cjs');
 function zcodeQuestions(params,privacy) {
@@ -33,7 +34,9 @@ function launchZCodeTurn({paths,request,cwd,emit,validId},killTree) {
   if (request.compact && (!validId(request.sessionId) || request.prompt !== '/compact'))
     throw new Error('只能在已有 ZCode 会话中压缩上下文。');
   let model;
-  if (request.model) {
+  if (paths.providerProtocol) {
+    model = {providerId:'cognix',modelId:request.model,options:{reasoningLevel:'disabled'}};
+  } else if (request.model) {
     const [id,reasoningLevel] = request.model.split('$');
     const separator = id.indexOf('/');
     if (separator < 1 || separator === id.length - 1)
@@ -53,7 +56,7 @@ function launchZCodeTurn({paths,request,cwd,emit,validId},killTree) {
   let sessionId = request.sessionId, turnId, receiving = false, text = '', nextId = 0;
   let diagnostic = '', outcome, startupTimer, closeTimer, expectedExit = false;
   let prediction, revision, sampling = false, privateQuestion = false;
-  let assistantMessageId, accepted = false, compactAccepted = false, compactBoundary = false, compactComplete = false;
+  let assistantMessageId, previewId, accepted = false, compactAccepted = false, compactBoundary = false, compactComplete = false;
   const calls = new Map();
   const approvals = new Map();
   const tools = new Map();
@@ -61,9 +64,9 @@ function launchZCodeTurn({paths,request,cwd,emit,validId},killTree) {
     if (child.stdin.writable && !child.stdin.destroyed) child.stdin.write(JSON.stringify(message)+'\n');
   };
   const guidance = zcodeGuidance({paths,request,emit,send,nextId:()=>++nextId,validId});
-  function call(method,params,accept) {
+  function call(method,params,accept,recover) {
     const id = ++nextId;
-    calls.set(id,accept);
+    calls.set(id,{accept,recover});
     send({id,method,params});
   }
   function close() {
@@ -144,6 +147,14 @@ function launchZCodeTurn({paths,request,cwd,emit,validId},killTree) {
           active && (active.providerId !== model.providerId || active.modelId !== model.modelId))
         return fail('ZCode 返回的会话或模型与选择不一致，未发送消息。');
       subscribe();
+    },message => {
+      // Some built-in model rules require reasoning (e.g. GPT-5.4).
+      // Only retry model selection, before session/send, never a model call.
+      if (!paths.providerProtocol || model.options.reasoningLevel !== 'disabled' ||
+          !message?.startsWith('Reasoning effort "disabled" is not supported by ')) return false;
+      model.options.reasoningLevel = 'medium';
+      selectModel();
+      return true;
     });
   }
   function opened(result) {
@@ -238,6 +249,12 @@ function launchZCodeTurn({paths,request,cwd,emit,validId},killTree) {
     } else if (event.type === 'model.streaming' && data.kind === 'text_delta' && turnId && event.turnId === turnId) {
       // session/fork accepts the assistant message ID, not the protocol turn ID.
       assistantMessageId = validId(data.assistantMessageId) ? data.assistantMessageId : undefined;
+      // 0.18 may emit only model.streaming until turn.completed. Preview
+      // those chunks without duplicating a canonical part.delta or response.
+      if (!request.compact && !text && typeof data.delta === 'string' && data.delta) {
+        emit({type:'previewDelta',text:data.delta,reset:previewId !== assistantMessageId});
+        previewId = assistantMessageId;
+      }
     } else if (!request.compact && event.type === 'part.delta' && data.field === 'text' && typeof data.delta === 'string') {
       text += data.delta;
       emit({type:'delta',text:data.delta});
@@ -263,7 +280,8 @@ function launchZCodeTurn({paths,request,cwd,emit,validId},killTree) {
         if (remaining) emit({type:'delta',text:remaining});
         text = data.response;
       }
-      if (text.trim()) finish({type:'done',...(assistantMessageId && {nativeTurnId:assistantMessageId})});
+      const usage = zcodeUsage(data.usage);
+      if (text.trim()) finish({type:'done',...(assistantMessageId && {nativeTurnId:assistantMessageId}),...(usage && {usage})});
       else fail('ZCode 已结束，未返回助手文本。');
     }
   }
@@ -279,10 +297,11 @@ function launchZCodeTurn({paths,request,cwd,emit,validId},killTree) {
       if (message.id != null) serverRequest(message);
       else notification(message);
     } else if (calls.has(message?.id)) {
-      const accept = calls.get(message.id);
+      const {accept,recover} = calls.get(message.id);
       calls.delete(message.id);
       if (message.error) {
         const messageText = message.error.message;
+        if (typeof messageText === 'string' && recover?.(messageText)) return;
         fail(typeof messageText === 'string' && messageText.startsWith('Reasoning level is required for ') ?
           'ZCode 要求为该模型指定思考等级。请在模型 ID 后加 $等级（如 $medium），以 CLI 支持的选项为准。' : messageText);
       }

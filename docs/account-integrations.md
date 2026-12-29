@@ -9,8 +9,8 @@
 | Gemini CLI | 仍有有效 Code Assist 权益的组织账号；另有开发者 API 或云项目认证 | 保留原生 CLI。未接入 Code Assist OAuth，也未取得 Google AI Ultra 试点授权 |
 | Qwen Code | Qwen Plus／Pro 订阅；百炼或 QwenCloud 的密钥另行配置 | **接入官方订阅授权**。本机 Qwen 服务发起登录、保管凭据并激活模型，由官方 CLI 运行 |
 | Step Code | 国内或海外 Step Plan 在官方 CLI 中登录，另可配置开放平台密钥 | 保留官方 Step 运行时。未核实可独立移植 Step Plan 登录的授权 |
-| Antigravity | 合资格的个人 Google 账号或获组织授权的账号在官方运行时登录 | 继续用独立安装的原版 `agy` 和 ACP。禁止在运行时外直接使用其凭据、转发订阅模型 |
-| ZCode Agent CLI | 已安装版本原生支持 Z.AI／BigModel 账号与相应 API Key | 保留专用原生 CLI。未接入独立 OAuth。Start Plan 仅限官方 ZCode 客户端 |
+| Antigravity | 合资格的个人 Google 账号或获组织授权的账号在官方运行时登录 | 原生登录与 [Gemini API](https://antigravity.google/docs/install/) 分开使用。API 模型由 `agy` 的 ACP 目录确认 |
+| ZCode Agent CLI | 已安装版本原生支持 Z.AI／BigModel 账号与相应 API Key | 保留专用原生 CLI。开发版另可通过个人供应商配置使用 Chat、Responses、Messages。Start Plan 仅限官方 ZCode 客户端 |
 
 ## Gemini CLI
 

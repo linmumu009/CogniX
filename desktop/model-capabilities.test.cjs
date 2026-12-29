@@ -38,7 +38,7 @@ test('API protocols depend on the adapter and installed CLI generation',()=>{
     qwen:['openai-chat','openai-responses','anthropic-messages','gemini'],
     stepcode:['openai-chat','openai-responses','anthropic-messages'],
     deepseek:['anthropic-messages','openai-chat','openai-responses','gemini'],
-    antigravity:[],zcode:[],
+    antigravity:['gemini'],zcode:['openai-chat','openai-responses','anthropic-messages'],
   };
   for (const id of caps.harnessIds) assert.deepEqual(caps.protocolsForHarness(id),matrix[id]);
   assert.deepEqual(caps.protocolsForHarness('qwen','1.0.0-preview.1'),['openai-chat','openai-responses']);
@@ -46,6 +46,11 @@ test('API protocols depend on the adapter and installed CLI generation',()=>{
   assert.equal(caps.supportsProtocol('qwen','anthropic-messages','0.28.6'),true);
   assert.equal(caps.supportsConnection('deepseek',{protocol:'gemini',baseUrl:'https://example.com/v1'}),false);
   assert.equal(caps.supportsConnection('deepseek',{protocol:'gemini',baseUrl:'https://example.com/v1beta'}),true);
+  const google = {protocol:'gemini',baseUrl:'https://example.com/v1beta',model:'gemini-3.1-pro-preview'};
+  assert.equal(caps.supportsConnection('antigravity',google),true);
+  assert.equal(caps.supportsConnection('antigravity',{...google,model:'custom'}),false);
+  assert.equal(caps.supportsConnection('antigravity',{...google,baseUrl:'https://example.com/v1'}),false);
+  assert.equal(caps.supportsConnection('zcode',google),false);
 });
 const {checkModelInput,canCountInput}=require('./model-input.cjs');
 

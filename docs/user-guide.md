@@ -73,7 +73,7 @@ Antigravity 和 ZCode 均按需独立安装。CogniX 不随包分发，也不会
 - **当前连接可用**。保持供应商、模型和协议，并保留目标 CLI 支持的思考强度。
 - **需要另一种协议**。例如从使用百炼 OpenAI Responses 的 Codex 切到 Claude Code，优先选同一供应商已有的 Anthropic Messages 连接。缺少时自动添加对应地域的 Messages 地址，沿用模型 ID、模型目录和加密密钥。原连接仍可使用。自定义网关保留原地址，切换时只检查本地配置，实际可用性可在「模型设置 → 连接测试」验证。
 - **还没有供应商**。直接进入添加供应商页，协议按目标 CLI 筛选。保存后优先使用同名模型，只有一个可用模型时自动选中。需要自行选择时会打开模型列表。支持原生配置的 CLI 也可以点「使用 CLI 自身配置」。
-- **模型明确不支持、已停用或连接需重新确认**。选择目标 CLI 可用的模型，或添加连接。关闭选择页可留在原对话。ZCode 和 Antigravity 沿用各自的 CLI 配置。账号登录凭据不会复制到 API 连接。
+- **模型明确不支持、已停用或连接需重新确认**。选择目标 CLI 可用的模型，或添加连接。关闭选择页可留在原对话。ZCode 和 Antigravity 也可以继续使用原生配置。切换到 Antigravity 时，若同一供应商没有适用的 Gemini 连接，会沿用该智能体已保存的选择或 CLI 配置。账号登录凭据不会复制到 API 连接。
 
 同一工作区内，分隔线上方保留切换时选定的对话版本。可以查看完整问答、运行记录、模型、用量和文件变更，点击或右键操作已核验的文件。历史审阅为只读。原对话后来新增的回复不会出现在这个分支里。
 
@@ -300,7 +300,7 @@ Step 扩展编辑器的初稿只在发起窗口展示。其他窗口可查看该
 
 ### 智能体与协议
 
-下表列出 CogniX 0.45.0 支持的自定义 API 连接。使用 DeepSeek Harness 的其他协议时，请先将 CogniX 从 0.42.0 或更早版本升级到 0.43.0 或更高版本。
+下表列出开发版支持的自定义 API 连接。ZCode 和 Antigravity 的 API 入口为开发版新增功能，0.49.0 仍使用原生 CLI 配置。
 
 | 智能体 | 可用的 API 协议 |
 | --- | --- |
@@ -309,8 +309,16 @@ Step 扩展编辑器的初稿只在发起窗口展示。其他窗口可查看该
 | Gemini CLI | Gemini API |
 | Qwen Code 0.x、DeepSeek Harness | OpenAI Chat Completions、OpenAI Responses、Anthropic Messages、Gemini API |
 | Qwen Code 1.0 Preview | OpenAI Chat Completions、OpenAI Responses |
-| Step Code | OpenAI Chat Completions、OpenAI Responses、Anthropic Messages |
-| Antigravity、ZCode | 在各自的独立 CLI 中登录和配置 |
+| Step Code、ZCode | OpenAI Chat Completions、OpenAI Responses、Anthropic Messages |
+| Antigravity | Gemini API（`/v1beta`），限 CLI 声明的模型 |
+
+### 智能体 API 连接与用量
+
+在「模型设置」添加供应商并启用模型，再在「连接测试」选择已安装的智能体测试。也可在聊天输入框下方选择智能体和已有模型。ZCode 和 Antigravity 各自的 CLI 登录、API 连接和会话目录相互隔离。
+
+- **ZCode** 使用 API 时直接选择模型 ID，例如 `qwen4-max`。仅手动指定原生 CLI 模型时才需要 `供应商ID/模型ID` 写法。CogniX 通过 [ZCode 个人供应商配置](https://github.com/zai-org/ZCode/blob/82a618d43999f50b22115cfba5d602ec2c6b9e8b/packages/provider-node/src/runtime-paths.ts)为每轮生成本机回环地址和临时凭据。转发器只接受指定模型和接口，结束时关闭并清理配置。保存的供应商密钥留在 CogniX 管理的凭据存储中。
+- **Antigravity** 在 [Gemini API 模式](https://antigravity.google/docs/install/)下使用 Gemini 密钥。例如 `gemini-3.1-pro-preview` 对应已验证 CLI 中的 `gemini-3.1-pro`。由 CLI 决定可选模型与实际请求 ID，未声明的模型会在发送前被拦截。OpenAI、Anthropic 连接不能直接用于该智能体。
+- **流式阅读** 在文字到达后显示标题、强调、列表、代码块和表格。尚未闭合的格式会随下一段文字更新。ZCode 和支持原生引导的 DeepSeek Harness 桌面对话可显示临时正文，历史以最终回复为准。文件、图片及引用操作在本轮结束后按核验结果显示。
 
 从「配置聊天连接」或聊天里的「管理模型」添加供应商时，只显示当前 CLI 版本能使用的协议和预设。全局「桌面设置 → 模型设置」保留所有协议，方便维护供多个智能体共用的供应商。已保存的连接在「连接测试」中会按测试智能体和模型筛选，只有一种兼容协议时自动选中。
 
@@ -357,6 +365,10 @@ Step 扩展编辑器的初稿只在发起窗口展示。其他窗口可查看该
 已知的输入上限和上下文窗口会以 token 为单位列出。当已有模型上限且供应商支持文字 token 计数时，发送前可发现本轮文字本身已超限。历史、图片和工具还会占用上下文，完整请求由 CLI 和模型服务检查。
 
 在「桌面设置 → 账号与连接」或「智能体管理」打开「账号、套餐与额度」。原生 Codex 登录可显示上游返回的套餐、限额窗口、重置时间和点数。通过 CogniX 授权的 ChatGPT 账号可查看已核实的工作区，并打开官方用量页。DeepSeek 官方连接可读取按币种列出的余额。账号、套餐或余额无法确定时，面板标明数据来源并显示“未知”。
+
+使用 API 连接时，面板按智能体和模型汇总这条连接在本机可读取的已完成回复，可选择今天、近 7 天、近 30 天或全部记录。删除、锁定或未保存的对话可能不在统计中。继承的文字、会话累计和上下文占用不会重复计入。缺少单轮总量的回复会列入「未上报」，不会用字符数补算。模型测试、自动标题、预测等额外调用可能另行计费，以供应商账单为准。
+
+Codex 续聊时用可核实的累计差值，ZCode 采用供应商上报的本轮合计。DeepSeek Harness 0.2.3-alpha.3 和 0.3.0-rc.2 的普通桌面对话按已提交步骤统计，按[上游口径](https://github.com/deepseek-ai/deepseek-harness/blob/da0d9842537f4ce472691d53ad9467eaa5a0b0a8/packages/llm/token-meter/src/turn-usage.ts)把已知的缓存读写计入总输入。推理明细不再累加到输出。
 
 以下组合在 Windows x64 使用官方 CLI 和本地测试网关验证。不同版本可在供应商配置页中单独测试。
 

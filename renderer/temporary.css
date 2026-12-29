@@ -13,7 +13,7 @@ html[data-history-enabled=false] :is(#composer,#suggestions,#pickProjectContext,
 #temporaryMessages {max-height:38vh;overflow:auto;min-height:44px;border-block:1px solid var(--line);padding:8px 0}
 #temporaryMessages:empty {display:none}
 .temporary-message {padding:6px 4px}
-.temporary-message strong,#temporaryLabel {font-size:12px;color:var(--muted)}
+.temporary-message > strong,#temporaryLabel {font-size:12px;color:var(--muted)}
 .temporary-message-text {white-space:pre-wrap;overflow-wrap:anywhere}
 #temporaryForm {display:grid;gap:5px}
 #temporaryPrompt {resize:vertical;width:100%;min-height:42px}

@@ -194,7 +194,7 @@
     return row;
   }
 
-  function render(text, references) {
+  function render(text, references, starts) {
     const fragment = document.createDocumentFragment();
     const root = element("div", "cx-md");
     fragment.append(root);
@@ -203,6 +203,7 @@
     while (index < lines.length) {
       const start = lines[index];
       if (!start.trim()) { index++; continue; }
+      starts?.push(index);
       const open = fence.exec(start);
       if (open) {
         const marker = open[1];
@@ -286,5 +287,47 @@
     return fragment;
   }
 
-  window.CognixMarkdown = Object.freeze({ render });
+  // A partial delimiter can turn the preceding paragraph into a table or
+  // extend a list. Reparse the open tail, retaining completed DOM blocks.
+  // File actions, citations and image loading wait for the final turn.
+  const streams = new WeakMap();
+  function renderStream(content, text) {
+    const previous = streams.get(content);
+    const resume = previous && previous.root.parentNode === content && text.startsWith(previous.text);
+    if (resume && previous.text === text) return;
+    if (!text) { content.replaceChildren(); streams.delete(content); return; }
+    const offset = resume ? previous.offset : 0;
+    const tail = text.slice(offset);
+    const starts = [];
+    const fragment = render(tail, undefined, starts);
+    let root = fragment.firstChild;
+    const keep = resume ? previous.keep : 0;
+    if (resume) {
+      const next = root;
+      root = previous.root;
+      let index = keep;
+      while (next.firstChild && root.children[index]?.isEqualNode(next.firstChild)) {
+        next.firstChild.remove();
+        index++;
+      }
+      while (root.childElementCount > index) root.lastChild.remove();
+      while (next.firstChild) root.append(next.firstChild);
+    } else content.replaceChildren(fragment);
+    let stable = Math.max(0, starts.length - 2);
+    // An unclosed display formula can absorb multiple apparent blocks.
+    const lines = tail.split(/\r\n?|\n/);
+    for (let i = stable - 1; i >= 0; i--) {
+      if (mathStart.test(lines[starts[i]])) { stable = i; break; }
+      if (!lines[starts[i] - 1]?.trim()) break;
+    }
+    let end = 0;
+    if (stable) {
+      const newline = /\r\n?|\n/g;
+      for (let i = 0; i < starts[stable]; i++) newline.exec(tail);
+      end = newline.lastIndex;
+    }
+    streams.set(content, {text, root, keep:keep + stable, offset:offset + end});
+  }
+
+  window.CognixMarkdown = Object.freeze({ render, renderStream, endStream:content=>streams.delete(content) });
 })();

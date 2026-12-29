@@ -126,7 +126,10 @@ const adapters = {
     },
   },
   zcode:{
-    prepare(turn,version) {turn.paths.zcodePrediction = canPredict(turn,version);},
+    async prepare(turn,version) {
+      turn.paths.zcodePrediction = canPredict(turn,version);
+      if (turn.provider) await require('./zcode-provider.cjs').prepareZCodeProvider(turn);
+    },
     start:turn => launchZCodeTurn(turn,killTree),
   },
   antigravity:{
@@ -147,6 +150,8 @@ const adapters = {
           ...attachments.map(file => ({type:'image',mimeType:file.mime,data:file.data})),
         ],
         configureModel(result,model,sessionId) {
+          // The Gemini API and ACP use different IDs for this preview.
+          if (paths.providerProtocol === 'gemini' && model === 'gemini-3.1-pro-preview') model = 'gemini-3.1-pro';
           const option = result?.configOptions?.find(item => item.category === 'model' && item.type === 'select');
           if (option?.currentValue === model || result?.models?.currentModelId === model) return;
           const choices = option?.options?.flatMap(item => item.options || [item]);

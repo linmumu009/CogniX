@@ -33,6 +33,20 @@ function host(t,p = profile(t)) {
   return {sessionId,seed,turn,observe,guidance,events,frames};
 }
 
+test('DSH accepts only the active attempt and counts each committed step once', t => {
+  const {observe,events,guidance} = host(t);
+  const step = {status:'usage',id:1,usage:{inputTokens:10,cacheReadTokens:4,cacheWriteTokens:2,outputTokens:3,reasoningTokens:1}};
+  observe(step);
+  observe({status:'ready'});
+  observe({status:'preview',text:'ignored'},randomUUID());
+  observe({status:'preview',text:'**live**'});
+  observe({...step,turn:2});
+  observe(step);observe(step);observe({...step,id:2});
+  observe({status:'ended'});
+  assert.deepEqual(events.filter(e=>e.type==='previewDelta'),[{type:'previewDelta',text:'**live**'}]);
+  assert.deepEqual(guidance.turnUsage(),{input:32,output:6,total:38,cacheRead:8,cacheWrite:4,reasoning:2});
+});
+
 test('DSH uses a separate atomic patch only for verified local ACP workers', t => {
   const {paths,dir}=profile(t);
   for (const extra of [{ephemeral:true},{interactiveApprovals:false},{qwenSubscription:true},

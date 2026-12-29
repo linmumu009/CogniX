@@ -188,11 +188,14 @@
     const current = session, active = current?.active;
     if (!active || active.id !== value.runId) return;
     if (value.type === 'delta') {
-      active.reply.text += value.text;active.body.textContent = active.reply.text;
+      active.reply.text += value.text;
+      window.CognixMarkdown.renderStream(active.body,active.reply.text);
       messages.scrollTop = messages.scrollHeight;return;
     }
     if (!['done','cancelled','error'].includes(value.type)) return;
     active.reply.status = value.type;
+    window.CognixMarkdown.endStream(active.body);
+    if (active.reply.text) active.body.replaceChildren(window.CognixMarkdown.render(active.reply.text));
     status.textContent = value.type === 'done' ? t('回复已完成。','Reply complete.') :
       value.type === 'cancelled' ? t('已停止。','Stopped.') : value.message;
     current.active = null;current.stopping = false;refresh();

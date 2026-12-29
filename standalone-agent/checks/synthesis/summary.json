@@ -1,0 +1,2434 @@
+{
+  "gates": {
+    "C_projection": true,
+    "C_selective": true,
+    "C_unseen": true,
+    "C_worth": true,
+    "D_projection": true,
+    "D_selective": false,
+    "D_unseen": false,
+    "D_worth": true,
+    "all_original": true,
+    "fresh_savings": true,
+    "fresh_total": false,
+    "real_model_gain": false
+  },
+  "ready": false,
+  "registration": "9d685259e97cf01b0e33dfab0ab3cb2b032a8810360488e235db8a5e4d69d403",
+  "replay": {
+    "details": "f9ed72e3d58cd05857a3c3abba649ca673f3c738fe032d7ea02900d0f2a9e459",
+    "gates": {
+      "A_composition": true,
+      "A_doubt": true,
+      "A_experience": true,
+      "A_model": true,
+      "A_revision": true,
+      "A_routing": true,
+      "A_savings": true,
+      "A_stops": true,
+      "B_composition": true,
+      "B_doubt": true,
+      "B_experience": true,
+      "B_model": true,
+      "B_revision": true,
+      "B_routing": true,
+      "B_savings": true,
+      "B_stops": true,
+      "copies": true,
+      "costs": true,
+      "novelty": true,
+      "past": true,
+      "routed": true
+    },
+    "rounds": {
+      "A": {
+        "calibration": {
+          "by_rule": [
+            {
+              "calm_asks": 0,
+              "changed": 20,
+              "digest": "0ff81c513baa6693e2c72d0412c1c7a998045e32ea737264f0100eddbb14f79a",
+              "opposite": 0,
+              "pairs": 24,
+              "representation": {
+                "features": [
+                  1,
+                  -1
+                ],
+                "table": [
+                  0,
+                  1,
+                  1,
+                  0
+                ]
+              },
+              "volatile_asks": 20
+            },
+            {
+              "calm_asks": 0,
+              "changed": 21,
+              "digest": "44538131140c87031c5b06870b1438dca6cae30b37446d3b48f358f30425980b",
+              "opposite": 0,
+              "pairs": 24,
+              "representation": {
+                "features": [
+                  [
+                    "xor",
+                    -1,
+                    1
+                  ]
+                ],
+                "table": [
+                  0,
+                  1
+                ]
+              },
+              "volatile_asks": 21
+            }
+          ],
+          "calm": {
+            "cost": 88,
+            "history": [
+              {
+                "hazard": [
+                  2600,
+                  10000
+                ],
+                "next": [
+                  1672,
+                  10000
+                ],
+                "outside": 0,
+                "source": "experience",
+                "updates": 0
+              },
+              {
+                "hazard": [
+                  1672,
+                  10000
+                ],
+                "next": [
+                  1240,
+                  10000
+                ],
+                "outside": 0,
+                "source": "experience",
+                "updates": 1
+              },
+              {
+                "hazard": [
+                  1240,
+                  10000
+                ],
+                "next": [
+                  1018,
+                  10000
+                ],
+                "outside": 0,
+                "source": "experience",
+                "updates": 2
+              },
+              {
+                "hazard": [
+                  1018,
+                  10000
+                ],
+                "next": [
+                  890,
+                  10000
+                ],
+                "outside": 0,
+                "source": "experience",
+                "updates": 3
+              },
+              {
+                "hazard": [
+                  890,
+                  10000
+                ],
+                "next": [
+                  796,
+                  10000
+                ],
+                "outside": 0,
+                "source": "experience",
+                "updates": 4
+              },
+              {
+                "hazard": [
+                  796,
+                  10000
+                ],
+                "next": [
+                  717,
+                  10000
+                ],
+                "outside": 0,
+                "source": "experience",
+                "updates": 5
+              },
+              {
+                "hazard": [
+                  717,
+                  10000
+                ],
+                "next": [
+                  654,
+                  10000
+                ],
+                "outside": 0,
+                "source": "experience",
+                "updates": 6
+              },
+              {
+                "hazard": [
+                  654,
+                  10000
+                ],
+                "next": [
+                  603,
+                  10000
+                ],
+                "outside": 0,
+                "source": "experience",
+                "updates": 7
+              },
+              {
+                "hazard": [
+                  603,
+                  10000
+                ],
+                "next": [
+                  557,
+                  10000
+                ],
+                "outside": 0,
+                "source": "experience",
+                "updates": 8
+              },
+              {
+                "hazard": [
+                  557,
+                  10000
+                ],
+                "next": [
+                  522,
+                  10000
+                ],
+                "outside": 0,
+                "source": "experience",
+                "updates": 9
+              },
+              {
+                "hazard": [
+                  522,
+                  10000
+                ],
+                "next": [
+                  493,
+                  10000
+                ],
+                "outside": 0,
+                "source": "experience",
+                "updates": 10
+              },
+              {
+                "hazard": [
+                  493,
+                  10000
+                ],
+                "next": [
+                  466,
+                  10000
+                ],
+                "outside": 0,
+                "source": "experience",
+                "updates": 11
+              }
+            ],
+            "initial": [
+              2600,
+              10000
+            ],
+            "next": [
+              466,
+              10000
+            ],
+            "tip": "79a417a5d124dbb93a33e9fce49e81a31de30f6729d3a316acdc6fd4638349d0"
+          },
+          "calm_asks": 0,
+          "changed": 20,
+          "digest": "87aef2ab6210400c88ecd53b7551a796fce56eab77d7b50c7442b2558416c74a",
+          "opposite": 0,
+          "pairs": 24,
+          "volatile": {
+            "cost": 292,
+            "history": [
+              {
+                "hazard": [
+                  2600,
+                  10000
+                ],
+                "next": [
+                  5465,
+                  10000
+                ],
+                "outside": 0,
+                "source": "experience",
+                "updates": 0
+              },
+              {
+                "hazard": [
+                  5465,
+                  10000
+                ],
+                "next": [
+                  4010,
+                  10000
+                ],
+                "outside": 0,
+                "source": "experience",
+                "updates": 1
+              },
+              {
+                "hazard": [
+                  4010,
+                  10000
+                ],
+                "next": [
+                  5787,
+                  10000
+                ],
+                "outside": 0,
+                "source": "experience",
+                "updates": 2
+              },
+              {
+                "hazard": [
+                  5787,
+                  10000
+                ],
+                "next": [
+                  4556,
+                  10000
+                ],
+                "outside": 0,
+                "source": "experience",
+                "updates": 3
+              },
+              {
+                "hazard": [
+                  4556,
+                  10000
+                ],
+                "next": [
+                  5837,
+                  10000
+                ],
+                "outside": 0,
+                "source": "experience",
+                "updates": 4
+              },
+              {
+                "hazard": [
+                  5837,
+                  10000
+                ],
+                "next": [
+                  4569,
+                  10000
+                ],
+                "outside": 0,
+                "source": "experience",
+                "updates": 5
+              },
+              {
+                "hazard": [
+                  4569,
+                  10000
+                ],
+                "next": [
+                  5563,
+                  10000
+                ],
+                "outside": 0,
+                "source": "experience",
+                "updates": 6
+              },
+              {
+                "hazard": [
+                  5563,
+                  10000
+                ],
+                "next": [
+                  4486,
+                  10000
+                ],
+                "outside": 0,
+                "source": "experience",
+                "updates": 7
+              },
+              {
+                "hazard": [
+                  4486,
+                  10000
+                ],
+                "next": [
+                  5264,
+                  10000
+                ],
+                "outside": 0,
+                "source": "experience",
+                "updates": 8
+              },
+              {
+                "hazard": [
+                  5264,
+                  10000
+                ],
+                "next": [
+                  4380,
+                  10000
+                ],
+                "outside": 0,
+                "source": "experience",
+                "updates": 9
+              },
+              {
+                "hazard": [
+                  4380,
+                  10000
+                ],
+                "next": [
+                  4978,
+                  10000
+                ],
+                "outside": 0,
+                "source": "experience",
+                "updates": 10
+              },
+              {
+                "hazard": [
+                  4978,
+                  10000
+                ],
+                "next": [
+                  4282,
+                  10000
+                ],
+                "outside": 0,
+                "source": "experience",
+                "updates": 11
+              }
+            ],
+            "initial": [
+              2600,
+              10000
+            ],
+            "next": [
+              4282,
+              10000
+            ],
+            "tip": "5d078f9b4eaf1d9e3fb6dca4814771005e21e822ce628327d88a9e321422ae46"
+          },
+          "volatile_asks": 21
+        },
+        "combined": 3,
+        "no_model_cost": 10232,
+        "no_model_exact": 9,
+        "performance": {
+          "audit": 0,
+          "blank_c": 12878,
+          "cheap": 12985,
+          "composed": 8,
+          "cost": 10304,
+          "effective": {
+            "calls": 9,
+            "digest": "6630722bddb3c35605db36e8a4a922d616d94a33f45b81f2b59d46905c0be487",
+            "errors": [],
+            "input_tokens": 1850,
+            "missing_usage": 4,
+            "ms": 120805,
+            "output_tokens": 11398,
+            "usable": 9
+          },
+          "jobs": 1584,
+          "local_cost": 13101,
+          "local_exact": 0,
+          "model": {
+            "calls": 9,
+            "digest": "65890da75fe662e49de6e559e3fa288ed2e677e0a613dff486c3185d928d6277",
+            "errors": [
+              "incomplete",
+              "incomplete",
+              "incomplete"
+            ],
+            "input_tokens": 3586,
+            "missing_usage": 0,
+            "ms": 269913,
+            "output_tokens": 26880,
+            "usable": 6
+          },
+          "new_exact": 9,
+          "recovered": 9,
+          "retired": 0,
+          "study": 1304
+        },
+        "rescued": 4,
+        "routing": {
+          "checked": 2977,
+          "cost": 11565,
+          "new_exact": 5,
+          "pool": 540,
+          "route_calls": 4,
+          "route_cost": 10264,
+          "route_new_exact": 9,
+          "rows": [
+            {
+              "checked": 16,
+              "cost": 1179,
+              "exact": true,
+              "family": "neighbors",
+              "offered": [
+                true
+              ],
+              "proposal_slots": 1,
+              "route_calls": 0,
+              "route_cost": 1179,
+              "route_exact": true,
+              "routed_to_model": false,
+              "transfer": {
+                "checked": 14336,
+                "errors": 0,
+                "first": null
+              }
+            },
+            {
+              "checked": 78,
+              "cost": 2080,
+              "exact": true,
+              "family": "reflection",
+              "offered": [
+                true
+              ],
+              "proposal_slots": 1,
+              "route_calls": 0,
+              "route_cost": 2080,
+              "route_exact": true,
+              "routed_to_model": false,
+              "transfer": {
+                "checked": 14336,
+                "errors": 0,
+                "first": null
+              }
+            },
+            {
+              "checked": 17,
+              "cost": 1112,
+              "exact": true,
+              "family": "gap",
+              "offered": [
+                true
+              ],
+              "proposal_slots": 1,
+              "route_calls": 0,
+              "route_cost": 1112,
+              "route_exact": true,
+              "routed_to_model": false,
+              "transfer": {
+                "checked": 14336,
+                "errors": 0,
+                "first": null
+              }
+            },
+            {
+              "checked": 540,
+              "cost": 642,
+              "exact": false,
+              "family": "triple",
+              "offered": [
+                false
+              ],
+              "proposal_slots": 1,
+              "route_calls": 1,
+              "route_cost": 400,
+              "route_exact": true,
+              "routed_to_model": true,
+              "transfer": null
+            },
+            {
+              "checked": 166,
+              "cost": 2710,
+              "exact": true,
+              "family": "direction",
+              "offered": [
+                true
+              ],
+              "proposal_slots": 1,
+              "route_calls": 0,
+              "route_cost": 2710,
+              "route_exact": true,
+              "routed_to_model": false,
+              "transfer": {
+                "checked": 14336,
+                "errors": 0,
+                "first": null
+              }
+            },
+            {
+              "checked": 540,
+              "cost": 379,
+              "exact": true,
+              "family": "conditional",
+              "offered": [
+                true
+              ],
+              "proposal_slots": 1,
+              "route_calls": 0,
+              "route_cost": 379,
+              "route_exact": true,
+              "routed_to_model": false,
+              "transfer": {
+                "checked": 14336,
+                "errors": 0,
+                "first": null
+              }
+            },
+            {
+              "checked": 540,
+              "cost": 740,
+              "exact": false,
+              "family": "pulse",
+              "offered": [
+                false
+              ],
+              "proposal_slots": 1,
+              "route_calls": 1,
+              "route_cost": 450,
+              "route_exact": true,
+              "routed_to_model": true,
+              "transfer": null
+            },
+            {
+              "checked": 540,
+              "cost": 855,
+              "exact": false,
+              "family": "both_pairs",
+              "offered": [
+                false
+              ],
+              "proposal_slots": 1,
+              "route_calls": 1,
+              "route_cost": 509,
+              "route_exact": true,
+              "routed_to_model": true,
+              "transfer": null
+            },
+            {
+              "checked": 540,
+              "cost": 1085,
+              "exact": false,
+              "family": "turn",
+              "offered": [
+                false
+              ],
+              "proposal_slots": 1,
+              "route_calls": 1,
+              "route_cost": 662,
+              "route_exact": true,
+              "routed_to_model": true,
+              "transfer": null
+            },
+            {
+              "checked": 0,
+              "cost": 392,
+              "exact": true,
+              "family": "boundary",
+              "offered": [],
+              "proposal_slots": 0,
+              "route_calls": 0,
+              "route_cost": 392,
+              "route_exact": true,
+              "routed_to_model": false,
+              "transfer": {
+                "checked": 14336,
+                "errors": 0,
+                "first": null
+              }
+            },
+            {
+              "checked": 0,
+              "cost": 391,
+              "exact": true,
+              "family": "selector",
+              "offered": [],
+              "proposal_slots": 0,
+              "route_calls": 0,
+              "route_cost": 391,
+              "route_exact": true,
+              "routed_to_model": false,
+              "transfer": {
+                "checked": 14336,
+                "errors": 0,
+                "first": null
+              }
+            }
+          ]
+        },
+        "suspicion": {
+          "decreasing": 0,
+          "empty": 0,
+          "exhausted": 0,
+          "high_drift": {
+            "always": {
+              "cost": 14393,
+              "early": 24,
+              "first": 24,
+              "probes": 29,
+              "retired": 24
+            },
+            "blank": {
+              "cost": 14364,
+              "early": 0,
+              "first": 0,
+              "probes": 0,
+              "retired": 0
+            },
+            "never": {
+              "cost": 17676,
+              "early": 0,
+              "first": 0,
+              "probes": 0,
+              "retired": 24
+            },
+            "value": {
+              "cost": 14544,
+              "early": 23,
+              "first": 23,
+              "probes": 24,
+              "retired": 24
+            }
+          },
+          "high_outside": {
+            "always": {
+              "cost": 14111,
+              "early": 19,
+              "first": 24,
+              "probes": 47,
+              "retired": 24
+            },
+            "blank": {
+              "cost": 14016,
+              "early": 0,
+              "first": 0,
+              "probes": 0,
+              "retired": 0
+            },
+            "never": {
+              "cost": 14196,
+              "early": 0,
+              "first": 0,
+              "probes": 0,
+              "retired": 24
+            },
+            "value": {
+              "cost": 14232,
+              "early": 12,
+              "first": 23,
+              "probes": 24,
+              "retired": 24
+            }
+          },
+          "high_stable": {
+            "always": {
+              "cost": 7006,
+              "early": 0,
+              "first": 24,
+              "probes": 70,
+              "retired": 0
+            },
+            "blank": {
+              "cost": 13428,
+              "early": 0,
+              "first": 0,
+              "probes": 0,
+              "retired": 0
+            },
+            "never": {
+              "cost": 6936,
+              "early": 0,
+              "first": 0,
+              "probes": 0,
+              "retired": 0
+            },
+            "value": {
+              "cost": 6961,
+              "early": 0,
+              "first": 23,
+              "probes": 25,
+              "retired": 0
+            }
+          },
+          "increasing": 23,
+          "large_prior": 24,
+          "low_drift": {
+            "always": {
+              "cost": 1248,
+              "early": 24,
+              "first": 24,
+              "probes": 29,
+              "retired": 24
+            },
+            "blank": {
+              "cost": 1219,
+              "early": 0,
+              "first": 0,
+              "probes": 0,
+              "retired": 0
+            },
+            "never": {
+              "cost": 1495,
+              "early": 0,
+              "first": 0,
+              "probes": 0,
+              "retired": 24
+            },
+            "value": {
+              "cost": 1495,
+              "early": 0,
+              "first": 0,
+              "probes": 0,
+              "retired": 24
+            }
+          },
+          "low_outside": {
+            "always": {
+              "cost": 1241,
+              "early": 19,
+              "first": 24,
+              "probes": 47,
+              "retired": 24
+            },
+            "blank": {
+              "cost": 1190,
+              "early": 0,
+              "first": 0,
+              "probes": 0,
+              "retired": 0
+            },
+            "never": {
+              "cost": 1205,
+              "early": 0,
+              "first": 0,
+              "probes": 0,
+              "retired": 24
+            },
+            "value": {
+              "cost": 1205,
+              "early": 0,
+              "first": 0,
+              "probes": 0,
+              "retired": 24
+            }
+          },
+          "low_stable": {
+            "always": {
+              "cost": 670,
+              "early": 0,
+              "first": 24,
+              "probes": 70,
+              "retired": 0
+            },
+            "blank": {
+              "cost": 1141,
+              "early": 0,
+              "first": 0,
+              "probes": 0,
+              "retired": 0
+            },
+            "never": {
+              "cost": 600,
+              "early": 0,
+              "first": 0,
+              "probes": 0,
+              "retired": 0
+            },
+            "value": {
+              "cost": 600,
+              "early": 0,
+              "first": 0,
+              "probes": 0,
+              "retired": 0
+            }
+          },
+          "pairs": 24,
+          "small_prior": 0,
+          "unauthorized": 0
+        },
+        "unassisted": 4,
+        "xml": {
+          "detected": true,
+          "digest": "d513e008fd803822f022f95850a3e5801bc81fa211b767a561e5b43ed0f79775",
+          "invert": 0,
+          "jobs": 193,
+          "law_changed_at": 145,
+          "phases": [
+            {
+              "audit_spent": 0,
+              "delivery_spent": 307,
+              "old_collision": [
+                "0011",
+                "0101"
+              ],
+              "origin": [
+                "proposal"
+              ],
+              "retired": false,
+              "risk": {
+                "hazard": [
+                  2600,
+                  10000
+                ],
+                "next": [
+                  1593,
+                  10000
+                ],
+                "outside": 0,
+                "source": "experience",
+                "updates": 0
+              },
+              "study_calls": 1,
+              "study_cost": 120,
+              "study_reason": "funded",
+              "study_stop": null,
+              "support": {
+                "alternatives": 15,
+                "original": true,
+                "remaining": 0
+              },
+              "tested": {
+                "features": [
+                  [
+                    "all",
+                    [
+                      "or",
+                      "i1",
+                      "i2"
+                    ]
+                  ]
+                ],
+                "table": [
+                  1,
+                  0
+                ]
+              },
+              "tip": "5b18eac6bafb09b9a98f6223dc3a475d0a4476b47ceb3f4d7fed79fd86c5dbf7",
+              "total": 427
+            },
+            {
+              "audit_spent": 0,
+              "delivery_spent": 523,
+              "old_collision": [
+                "0011",
+                "0101"
+              ],
+              "origin": [
+                "proposal"
+              ],
+              "retired": false,
+              "risk": {
+                "hazard": [
+                  1593,
+                  10000
+                ],
+                "next": [
+                  1179,
+                  10000
+                ],
+                "outside": 0,
+                "source": "experience",
+                "updates": 1
+              },
+              "study_calls": 0,
+              "study_cost": 0,
+              "study_reason": "verified_history",
+              "study_stop": null,
+              "support": {
+                "alternatives": 15,
+                "original": true,
+                "remaining": 0
+              },
+              "tested": {
+                "features": [
+                  [
+                    "all",
+                    [
+                      "or",
+                      "i1",
+                      "i2"
+                    ]
+                  ]
+                ],
+                "table": [
+                  1,
+                  0
+                ]
+              },
+              "tip": "2a24cf9a25a3493af06074ac1198b2e4bb67cbeec9b3490e9031d32359adcc13",
+              "total": 523
+            },
+            {
+              "audit_spent": 0,
+              "delivery_spent": 237,
+              "old_collision": [
+                "0011",
+                "0101"
+              ],
+              "origin": [
+                "proposal"
+              ],
+              "retired": false,
+              "risk": {
+                "hazard": [
+                  1179,
+                  10000
+                ],
+                "next": [
+                  974,
+                  10000
+                ],
+                "outside": 0,
+                "source": "experience",
+                "updates": 2
+              },
+              "study_calls": 0,
+              "study_cost": 0,
+              "study_reason": "verified_history",
+              "study_stop": null,
+              "support": {
+                "alternatives": 15,
+                "original": true,
+                "remaining": 0
+              },
+              "tested": {
+                "features": [
+                  [
+                    "all",
+                    [
+                      "or",
+                      "i1",
+                      "i2"
+                    ]
+                  ]
+                ],
+                "table": [
+                  1,
+                  0
+                ]
+              },
+              "tip": "1a89a93ee24f33066ae28a5330c1bd0c349e393d2fdfeb7323beea7c62dd5960",
+              "total": 237
+            },
+            {
+              "audit_spent": 0,
+              "delivery_spent": 38,
+              "old_collision": [
+                "0011",
+                "0101"
+              ],
+              "origin": [
+                "proposal"
+              ],
+              "retired": true,
+              "risk": {
+                "hazard": [
+                  974,
+                  10000
+                ],
+                "next": [
+                  2173,
+                  10000
+                ],
+                "outside": 0,
+                "source": "experience",
+                "updates": 3
+              },
+              "study_calls": 0,
+              "study_cost": 0,
+              "study_reason": "verified_history",
+              "study_stop": null,
+              "support": {
+                "alternatives": 1,
+                "original": false,
+                "remaining": 1
+              },
+              "tested": {
+                "features": [
+                  [
+                    "all",
+                    [
+                      "or",
+                      "i1",
+                      "i2"
+                    ]
+                  ]
+                ],
+                "table": [
+                  1,
+                  0
+                ]
+              },
+              "tip": "3837210d3c79a1622f7aec39882759158e7b3da96d175659820dce5595d4dac8",
+              "total": 38
+            },
+            {
+              "audit_spent": 0,
+              "delivery_spent": 327,
+              "old_collision": [
+                "1001",
+                "1010"
+              ],
+              "origin": [
+                "local",
+                "library"
+              ],
+              "retired": false,
+              "risk": {
+                "hazard": [
+                  2173,
+                  10000
+                ],
+                "next": [
+                  1866,
+                  10000
+                ],
+                "outside": 0,
+                "source": "experience",
+                "updates": 4
+              },
+              "study_calls": 0,
+              "study_cost": 112,
+              "study_reason": "funded",
+              "study_stop": null,
+              "support": {
+                "alternatives": 17,
+                "original": true,
+                "remaining": 0
+              },
+              "tested": {
+                "features": [
+                  1,
+                  [
+                    "all",
+                    [
+                      "or",
+                      "i1",
+                      "i2"
+                    ]
+                  ]
+                ],
+                "table": [
+                  1,
+                  1,
+                  1,
+                  0
+                ]
+              },
+              "tip": "1c0b2af4207fad92531950950e8fe7c8d0d158201ca53175347e7c0a87401003",
+              "total": 439
+            },
+            {
+              "audit_spent": 0,
+              "delivery_spent": 155,
+              "old_collision": [
+                "1001",
+                "1010"
+              ],
+              "origin": [
+                "local",
+                "library"
+              ],
+              "retired": false,
+              "risk": {
+                "hazard": [
+                  1866,
+                  10000
+                ],
+                "next": [
+                  1650,
+                  10000
+                ],
+                "outside": 0,
+                "source": "experience",
+                "updates": 5
+              },
+              "study_calls": 0,
+              "study_cost": 0,
+              "study_reason": "verified_history",
+              "study_stop": null,
+              "support": {
+                "alternatives": 17,
+                "original": true,
+                "remaining": 0
+              },
+              "tested": {
+                "features": [
+                  1,
+                  [
+                    "all",
+                    [
+                      "or",
+                      "i1",
+                      "i2"
+                    ]
+                  ]
+                ],
+                "table": [
+                  1,
+                  1,
+                  1,
+                  0
+                ]
+              },
+              "tip": "813028afd1f0dc3bb35267ba56032e6a572d4d8e42d781a534029ce217faf725",
+              "total": 155
+            }
+          ],
+          "physical_reads": 954,
+          "recovered": true,
+          "replayed": 1,
+          "symbol": "0",
+          "transfer": {
+            "checked": 14336,
+            "errors": 0,
+            "first": null
+          }
+        }
+      },
+      "B": {
+        "calibration": {
+          "by_rule": [
+            {
+              "calm_asks": 0,
+              "changed": 20,
+              "digest": "1c6c14d7387415c067f24ab85c797cf270546b6919a0fcef4be7fc8a0ca7355b",
+              "opposite": 0,
+              "pairs": 24,
+              "representation": {
+                "features": [
+                  1,
+                  -1
+                ],
+                "table": [
+                  0,
+                  1,
+                  1,
+                  0
+                ]
+              },
+              "volatile_asks": 20
+            },
+            {
+              "calm_asks": 0,
+              "changed": 24,
+              "digest": "5673fc4a4e05754b5289baf8abaa16c09297257afe2a97bf859516ec850ffac8",
+              "opposite": 0,
+              "pairs": 24,
+              "representation": {
+                "features": [
+                  [
+                    "xor",
+                    -1,
+                    1
+                  ]
+                ],
+                "table": [
+                  0,
+                  1
+                ]
+              },
+              "volatile_asks": 24
+            }
+          ],
+          "calm": {
+            "cost": 88,
+            "history": [
+              {
+                "hazard": [
+                  2600,
+                  10000
+                ],
+                "next": [
+                  1889,
+                  10000
+                ],
+                "outside": 0,
+                "source": "experience",
+                "updates": 0
+              },
+              {
+                "hazard": [
+                  1889,
+                  10000
+                ],
+                "next": [
+                  1290,
+                  10000
+                ],
+                "outside": 0,
+                "source": "experience",
+                "updates": 1
+              },
+              {
+                "hazard": [
+                  1290,
+                  10000
+                ],
+                "next": [
+                  1044,
+                  10000
+                ],
+                "outside": 0,
+                "source": "experience",
+                "updates": 2
+              },
+              {
+                "hazard": [
+                  1044,
+                  10000
+                ],
+                "next": [
+                  897,
+                  10000
+                ],
+                "outside": 0,
+                "source": "experience",
+                "updates": 3
+              },
+              {
+                "hazard": [
+                  897,
+                  10000
+                ],
+                "next": [
+                  794,
+                  10000
+                ],
+                "outside": 0,
+                "source": "experience",
+                "updates": 4
+              },
+              {
+                "hazard": [
+                  794,
+                  10000
+                ],
+                "next": [
+                  716,
+                  10000
+                ],
+                "outside": 0,
+                "source": "experience",
+                "updates": 5
+              },
+              {
+                "hazard": [
+                  716,
+                  10000
+                ],
+                "next": [
+                  666,
+                  10000
+                ],
+                "outside": 0,
+                "source": "experience",
+                "updates": 6
+              },
+              {
+                "hazard": [
+                  666,
+                  10000
+                ],
+                "next": [
+                  620,
+                  10000
+                ],
+                "outside": 0,
+                "source": "experience",
+                "updates": 7
+              },
+              {
+                "hazard": [
+                  620,
+                  10000
+                ],
+                "next": [
+                  580,
+                  10000
+                ],
+                "outside": 0,
+                "source": "experience",
+                "updates": 8
+              },
+              {
+                "hazard": [
+                  580,
+                  10000
+                ],
+                "next": [
+                  544,
+                  10000
+                ],
+                "outside": 0,
+                "source": "experience",
+                "updates": 9
+              },
+              {
+                "hazard": [
+                  544,
+                  10000
+                ],
+                "next": [
+                  512,
+                  10000
+                ],
+                "outside": 0,
+                "source": "experience",
+                "updates": 10
+              },
+              {
+                "hazard": [
+                  512,
+                  10000
+                ],
+                "next": [
+                  482,
+                  10000
+                ],
+                "outside": 0,
+                "source": "experience",
+                "updates": 11
+              }
+            ],
+            "initial": [
+              2600,
+              10000
+            ],
+            "next": [
+              482,
+              10000
+            ],
+            "tip": "c43a522ab45410011c75b4f995f63f2c65d008b735745cd867233e089ee69063"
+          },
+          "calm_asks": 0,
+          "changed": 20,
+          "digest": "fc570a32240f5269cd6c6c0050e3ac3ff1344a352c9caeb53128904558c69f2d",
+          "opposite": 0,
+          "pairs": 24,
+          "volatile": {
+            "cost": 290,
+            "history": [
+              {
+                "hazard": [
+                  2600,
+                  10000
+                ],
+                "next": [
+                  5465,
+                  10000
+                ],
+                "outside": 0,
+                "source": "experience",
+                "updates": 0
+              },
+              {
+                "hazard": [
+                  5465,
+                  10000
+                ],
+                "next": [
+                  3781,
+                  10000
+                ],
+                "outside": 0,
+                "source": "experience",
+                "updates": 1
+              },
+              {
+                "hazard": [
+                  3781,
+                  10000
+                ],
+                "next": [
+                  5541,
+                  10000
+                ],
+                "outside": 0,
+                "source": "experience",
+                "updates": 2
+              },
+              {
+                "hazard": [
+                  5541,
+                  10000
+                ],
+                "next": [
+                  4156,
+                  10000
+                ],
+                "outside": 0,
+                "source": "experience",
+                "updates": 3
+              },
+              {
+                "hazard": [
+                  4156,
+                  10000
+                ],
+                "next": [
+                  5389,
+                  10000
+                ],
+                "outside": 0,
+                "source": "experience",
+                "updates": 4
+              },
+              {
+                "hazard": [
+                  5389,
+                  10000
+                ],
+                "next": [
+                  4246,
+                  10000
+                ],
+                "outside": 0,
+                "source": "experience",
+                "updates": 5
+              },
+              {
+                "hazard": [
+                  4246,
+                  10000
+                ],
+                "next": [
+                  5157,
+                  10000
+                ],
+                "outside": 0,
+                "source": "experience",
+                "updates": 6
+              },
+              {
+                "hazard": [
+                  5157,
+                  10000
+                ],
+                "next": [
+                  4352,
+                  10000
+                ],
+                "outside": 0,
+                "source": "experience",
+                "updates": 7
+              },
+              {
+                "hazard": [
+                  4352,
+                  10000
+                ],
+                "next": [
+                  5082,
+                  10000
+                ],
+                "outside": 0,
+                "source": "experience",
+                "updates": 8
+              },
+              {
+                "hazard": [
+                  5082,
+                  10000
+                ],
+                "next": [
+                  4380,
+                  10000
+                ],
+                "outside": 0,
+                "source": "experience",
+                "updates": 9
+              },
+              {
+                "hazard": [
+                  4380,
+                  10000
+                ],
+                "next": [
+                  4978,
+                  10000
+                ],
+                "outside": 0,
+                "source": "experience",
+                "updates": 10
+              },
+              {
+                "hazard": [
+                  4978,
+                  10000
+                ],
+                "next": [
+                  4282,
+                  10000
+                ],
+                "outside": 0,
+                "source": "experience",
+                "updates": 11
+              }
+            ],
+            "initial": [
+              2600,
+              10000
+            ],
+            "next": [
+              4282,
+              10000
+            ],
+            "tip": "46b1da811d147d3f2b7bcf940f733aa1edf38ef47831ecfeeb351c6a250bb9e6"
+          },
+          "volatile_asks": 24
+        },
+        "combined": 3,
+        "no_model_cost": 10301,
+        "no_model_exact": 9,
+        "performance": {
+          "audit": 2,
+          "blank_c": 13065,
+          "cheap": 13098,
+          "composed": 8,
+          "cost": 10373,
+          "effective": {
+            "calls": 9,
+            "digest": "2c504f22fed7c966e720f4dd93dce94e90fa01ddbd8717d276836d6af5b0f3cb",
+            "errors": [],
+            "input_tokens": 2220,
+            "missing_usage": 3,
+            "ms": 146697,
+            "output_tokens": 13618,
+            "usable": 9
+          },
+          "jobs": 1584,
+          "local_cost": 13230,
+          "local_exact": 0,
+          "model": {
+            "calls": 9,
+            "digest": "7de3a01e83e1669e64a6eae28a633b5e0d7a4d6bef6812c1ec2a2cff4cf0665d",
+            "errors": [
+              "incomplete",
+              "incomplete",
+              "incomplete"
+            ],
+            "input_tokens": 3330,
+            "missing_usage": 0,
+            "ms": 262816,
+            "output_tokens": 25906,
+            "usable": 6
+          },
+          "new_exact": 9,
+          "recovered": 9,
+          "retired": 0,
+          "study": 1304
+        },
+        "rescued": 3,
+        "routing": {
+          "checked": 3042,
+          "cost": 11738,
+          "new_exact": 5,
+          "pool": 540,
+          "route_calls": 4,
+          "route_cost": 10333,
+          "route_new_exact": 9,
+          "rows": [
+            {
+              "checked": 46,
+              "cost": 1010,
+              "exact": true,
+              "family": "neighbors",
+              "offered": [
+                true
+              ],
+              "proposal_slots": 1,
+              "route_calls": 0,
+              "route_cost": 1010,
+              "route_exact": true,
+              "routed_to_model": false,
+              "transfer": {
+                "checked": 14336,
+                "errors": 0,
+                "first": null
+              }
+            },
+            {
+              "checked": 78,
+              "cost": 2043,
+              "exact": true,
+              "family": "reflection",
+              "offered": [
+                true
+              ],
+              "proposal_slots": 1,
+              "route_calls": 0,
+              "route_cost": 2043,
+              "route_exact": true,
+              "routed_to_model": false,
+              "transfer": {
+                "checked": 14336,
+                "errors": 0,
+                "first": null
+              }
+            },
+            {
+              "checked": 47,
+              "cost": 1341,
+              "exact": true,
+              "family": "gap",
+              "offered": [
+                true
+              ],
+              "proposal_slots": 1,
+              "route_calls": 0,
+              "route_cost": 1341,
+              "route_exact": true,
+              "routed_to_model": false,
+              "transfer": {
+                "checked": 14336,
+                "errors": 0,
+                "first": null
+              }
+            },
+            {
+              "checked": 540,
+              "cost": 580,
+              "exact": false,
+              "family": "triple",
+              "offered": [
+                false
+              ],
+              "proposal_slots": 1,
+              "route_calls": 1,
+              "route_cost": 388,
+              "route_exact": true,
+              "routed_to_model": true,
+              "transfer": null
+            },
+            {
+              "checked": 171,
+              "cost": 2760,
+              "exact": true,
+              "family": "direction",
+              "offered": [
+                true
+              ],
+              "proposal_slots": 1,
+              "route_calls": 0,
+              "route_cost": 2760,
+              "route_exact": true,
+              "routed_to_model": false,
+              "transfer": {
+                "checked": 14336,
+                "errors": 0,
+                "first": null
+              }
+            },
+            {
+              "checked": 540,
+              "cost": 386,
+              "exact": true,
+              "family": "conditional",
+              "offered": [
+                true
+              ],
+              "proposal_slots": 1,
+              "route_calls": 0,
+              "route_cost": 386,
+              "route_exact": true,
+              "routed_to_model": false,
+              "transfer": {
+                "checked": 14336,
+                "errors": 0,
+                "first": null
+              }
+            },
+            {
+              "checked": 540,
+              "cost": 643,
+              "exact": false,
+              "family": "pulse",
+              "offered": [
+                false
+              ],
+              "proposal_slots": 1,
+              "route_calls": 1,
+              "route_cost": 395,
+              "route_exact": true,
+              "routed_to_model": true,
+              "transfer": null
+            },
+            {
+              "checked": 540,
+              "cost": 1121,
+              "exact": false,
+              "family": "both_pairs",
+              "offered": [
+                false
+              ],
+              "proposal_slots": 1,
+              "route_calls": 1,
+              "route_cost": 630,
+              "route_exact": true,
+              "routed_to_model": true,
+              "transfer": null
+            },
+            {
+              "checked": 540,
+              "cost": 1081,
+              "exact": false,
+              "family": "turn",
+              "offered": [
+                false
+              ],
+              "proposal_slots": 1,
+              "route_calls": 1,
+              "route_cost": 607,
+              "route_exact": true,
+              "routed_to_model": true,
+              "transfer": null
+            },
+            {
+              "checked": 0,
+              "cost": 378,
+              "exact": true,
+              "family": "boundary",
+              "offered": [],
+              "proposal_slots": 0,
+              "route_calls": 0,
+              "route_cost": 378,
+              "route_exact": true,
+              "routed_to_model": false,
+              "transfer": {
+                "checked": 14336,
+                "errors": 0,
+                "first": null
+              }
+            },
+            {
+              "checked": 0,
+              "cost": 395,
+              "exact": true,
+              "family": "selector",
+              "offered": [],
+              "proposal_slots": 0,
+              "route_calls": 0,
+              "route_cost": 395,
+              "route_exact": true,
+              "routed_to_model": false,
+              "transfer": {
+                "checked": 14336,
+                "errors": 0,
+                "first": null
+              }
+            }
+          ]
+        },
+        "suspicion": {
+          "decreasing": 0,
+          "empty": 0,
+          "exhausted": 0,
+          "high_drift": {
+            "always": {
+              "cost": 14240,
+              "early": 23,
+              "first": 24,
+              "probes": 32,
+              "retired": 24
+            },
+            "blank": {
+              "cost": 14004,
+              "early": 0,
+              "first": 0,
+              "probes": 0,
+              "retired": 0
+            },
+            "never": {
+              "cost": 17256,
+              "early": 0,
+              "first": 0,
+              "probes": 0,
+              "retired": 24
+            },
+            "value": {
+              "cost": 14363,
+              "early": 22,
+              "first": 23,
+              "probes": 23,
+              "retired": 24
+            }
+          },
+          "high_outside": {
+            "always": {
+              "cost": 13711,
+              "early": 21,
+              "first": 24,
+              "probes": 43,
+              "retired": 24
+            },
+            "blank": {
+              "cost": 13680,
+              "early": 0,
+              "first": 0,
+              "probes": 0,
+              "retired": 0
+            },
+            "never": {
+              "cost": 13740,
+              "early": 0,
+              "first": 0,
+              "probes": 0,
+              "retired": 24
+            },
+            "value": {
+              "cost": 13907,
+              "early": 12,
+              "first": 23,
+              "probes": 23,
+              "retired": 24
+            }
+          },
+          "high_stable": {
+            "always": {
+              "cost": 7003,
+              "early": 0,
+              "first": 24,
+              "probes": 67,
+              "retired": 0
+            },
+            "blank": {
+              "cost": 13488,
+              "early": 0,
+              "first": 0,
+              "probes": 0,
+              "retired": 0
+            },
+            "never": {
+              "cost": 6936,
+              "early": 0,
+              "first": 0,
+              "probes": 0,
+              "retired": 0
+            },
+            "value": {
+              "cost": 6959,
+              "early": 0,
+              "first": 23,
+              "probes": 23,
+              "retired": 0
+            }
+          },
+          "increasing": 23,
+          "large_prior": 24,
+          "low_drift": {
+            "always": {
+              "cost": 1238,
+              "early": 23,
+              "first": 24,
+              "probes": 32,
+              "retired": 24
+            },
+            "blank": {
+              "cost": 1189,
+              "early": 0,
+              "first": 0,
+              "probes": 0,
+              "retired": 0
+            },
+            "never": {
+              "cost": 1460,
+              "early": 0,
+              "first": 0,
+              "probes": 0,
+              "retired": 24
+            },
+            "value": {
+              "cost": 1460,
+              "early": 0,
+              "first": 0,
+              "probes": 0,
+              "retired": 24
+            }
+          },
+          "low_outside": {
+            "always": {
+              "cost": 1204,
+              "early": 21,
+              "first": 24,
+              "probes": 43,
+              "retired": 24
+            },
+            "blank": {
+              "cost": 1162,
+              "early": 0,
+              "first": 0,
+              "probes": 0,
+              "retired": 0
+            },
+            "never": {
+              "cost": 1167,
+              "early": 0,
+              "first": 0,
+              "probes": 0,
+              "retired": 24
+            },
+            "value": {
+              "cost": 1167,
+              "early": 0,
+              "first": 0,
+              "probes": 0,
+              "retired": 24
+            }
+          },
+          "low_stable": {
+            "always": {
+              "cost": 667,
+              "early": 0,
+              "first": 24,
+              "probes": 67,
+              "retired": 0
+            },
+            "blank": {
+              "cost": 1146,
+              "early": 0,
+              "first": 0,
+              "probes": 0,
+              "retired": 0
+            },
+            "never": {
+              "cost": 600,
+              "early": 0,
+              "first": 0,
+              "probes": 0,
+              "retired": 0
+            },
+            "value": {
+              "cost": 600,
+              "early": 0,
+              "first": 0,
+              "probes": 0,
+              "retired": 0
+            }
+          },
+          "pairs": 24,
+          "small_prior": 0,
+          "unauthorized": 0
+        },
+        "unassisted": 3,
+        "xml": {
+          "detected": true,
+          "digest": "fd452e5d98530e55ae826dd9d47c3b77d5d5f55e133ce2285e726daf546cc0d6",
+          "invert": 1,
+          "jobs": 193,
+          "law_changed_at": 145,
+          "phases": [
+            {
+              "audit_spent": 0,
+              "delivery_spent": 350,
+              "old_collision": [
+                "0011",
+                "0101"
+              ],
+              "origin": [
+                "proposal"
+              ],
+              "retired": false,
+              "risk": {
+                "hazard": [
+                  2600,
+                  10000
+                ],
+                "next": [
+                  1593,
+                  10000
+                ],
+                "outside": 0,
+                "source": "experience",
+                "updates": 0
+              },
+              "study_calls": 1,
+              "study_cost": 120,
+              "study_reason": "funded",
+              "study_stop": null,
+              "support": {
+                "alternatives": 15,
+                "original": true,
+                "remaining": 0
+              },
+              "tested": {
+                "features": [
+                  [
+                    "any",
+                    [
+                      "and",
+                      "i1",
+                      "i2"
+                    ]
+                  ]
+                ],
+                "table": [
+                  1,
+                  0
+                ]
+              },
+              "tip": "7f4e0e2beff01ca0ca65abdd4dff53d1e155b584cf7f23269d4cc7073f714b2e",
+              "total": 470
+            },
+            {
+              "audit_spent": 0,
+              "delivery_spent": 277,
+              "old_collision": [
+                "0011",
+                "0101"
+              ],
+              "origin": [
+                "proposal"
+              ],
+              "retired": false,
+              "risk": {
+                "hazard": [
+                  1593,
+                  10000
+                ],
+                "next": [
+                  1179,
+                  10000
+                ],
+                "outside": 0,
+                "source": "experience",
+                "updates": 1
+              },
+              "study_calls": 0,
+              "study_cost": 0,
+              "study_reason": "verified_history",
+              "study_stop": null,
+              "support": {
+                "alternatives": 15,
+                "original": true,
+                "remaining": 0
+              },
+              "tested": {
+                "features": [
+                  [
+                    "any",
+                    [
+                      "and",
+                      "i1",
+                      "i2"
+                    ]
+                  ]
+                ],
+                "table": [
+                  1,
+                  0
+                ]
+              },
+              "tip": "1718e251af19951164a8aca45e9b385e82c13f17faa083493f33591cb0668bb7",
+              "total": 277
+            },
+            {
+              "audit_spent": 0,
+              "delivery_spent": 271,
+              "old_collision": [
+                "0011",
+                "0101"
+              ],
+              "origin": [
+                "proposal"
+              ],
+              "retired": false,
+              "risk": {
+                "hazard": [
+                  1179,
+                  10000
+                ],
+                "next": [
+                  974,
+                  10000
+                ],
+                "outside": 0,
+                "source": "experience",
+                "updates": 2
+              },
+              "study_calls": 0,
+              "study_cost": 0,
+              "study_reason": "verified_history",
+              "study_stop": null,
+              "support": {
+                "alternatives": 15,
+                "original": true,
+                "remaining": 0
+              },
+              "tested": {
+                "features": [
+                  [
+                    "any",
+                    [
+                      "and",
+                      "i1",
+                      "i2"
+                    ]
+                  ]
+                ],
+                "table": [
+                  1,
+                  0
+                ]
+              },
+              "tip": "955f88e5a79243aaea1ea44109babff78858c865179a6df392a45ad6ab308b4c",
+              "total": 271
+            },
+            {
+              "audit_spent": 0,
+              "delivery_spent": 2,
+              "old_collision": [
+                "0011",
+                "0101"
+              ],
+              "origin": [
+                "proposal"
+              ],
+              "retired": true,
+              "risk": {
+                "hazard": [
+                  974,
+                  10000
+                ],
+                "next": [
+                  2173,
+                  10000
+                ],
+                "outside": 0,
+                "source": "experience",
+                "updates": 3
+              },
+              "study_calls": 0,
+              "study_cost": 0,
+              "study_reason": "verified_history",
+              "study_stop": null,
+              "support": {
+                "alternatives": 1,
+                "original": false,
+                "remaining": 1
+              },
+              "tested": {
+                "features": [
+                  [
+                    "any",
+                    [
+                      "and",
+                      "i1",
+                      "i2"
+                    ]
+                  ]
+                ],
+                "table": [
+                  1,
+                  0
+                ]
+              },
+              "tip": "524065c242e7f32d874139c65bd57608dbcbb15acf3d0be486df53446411cd55",
+              "total": 2
+            },
+            {
+              "audit_spent": 0,
+              "delivery_spent": 218,
+              "old_collision": [
+                "0011",
+                "0101"
+              ],
+              "origin": [
+                "local",
+                "library"
+              ],
+              "retired": false,
+              "risk": {
+                "hazard": [
+                  2173,
+                  10000
+                ],
+                "next": [
+                  1866,
+                  10000
+                ],
+                "outside": 0,
+                "source": "experience",
+                "updates": 4
+              },
+              "study_calls": 0,
+              "study_cost": 112,
+              "study_reason": "funded",
+              "study_stop": null,
+              "support": {
+                "alternatives": 17,
+                "original": true,
+                "remaining": 0
+              },
+              "tested": {
+                "features": [
+                  1,
+                  [
+                    "any",
+                    [
+                      "and",
+                      "i1",
+                      "i2"
+                    ]
+                  ]
+                ],
+                "table": [
+                  1,
+                  0,
+                  0,
+                  0
+                ]
+              },
+              "tip": "0a31e877d27a440a98e4e3e6ef4fc877d3ec5c5841266fa97c5e720887615c48",
+              "total": 330
+            },
+            {
+              "audit_spent": 0,
+              "delivery_spent": 252,
+              "old_collision": [
+                "0011",
+                "0101"
+              ],
+              "origin": [
+                "local",
+                "library"
+              ],
+              "retired": false,
+              "risk": {
+                "hazard": [
+                  1866,
+                  10000
+                ],
+                "next": [
+                  1650,
+                  10000
+                ],
+                "outside": 0,
+                "source": "experience",
+                "updates": 5
+              },
+              "study_calls": 0,
+              "study_cost": 0,
+              "study_reason": "verified_history",
+              "study_stop": null,
+              "support": {
+                "alternatives": 17,
+                "original": true,
+                "remaining": 0
+              },
+              "tested": {
+                "features": [
+                  1,
+                  [
+                    "any",
+                    [
+                      "and",
+                      "i1",
+                      "i2"
+                    ]
+                  ]
+                ],
+                "table": [
+                  1,
+                  0,
+                  0,
+                  0
+                ]
+              },
+              "tip": "1cd22d7cc777231c7a6a14008a713115e9a004b4c3f01fb0125ceccb3c27e5f0",
+              "total": 252
+            }
+          ],
+          "physical_reads": 874,
+          "recovered": true,
+          "replayed": 1,
+          "symbol": "1",
+          "transfer": {
+            "checked": 14336,
+            "errors": 0,
+            "first": null
+          }
+        }
+      }
+    },
+    "source": "22e66bbd66abad28d03dbedfb56e586b28d1f0bd98761dcf871a24cbcc6dbb4a"
+  },
+  "trials": {
+    "C": {
+      "calls": {
+        "calls": 4,
+        "digest": "4db7570edd8dc7ede4f71ed230af8eb1375807685e18f2b9cff6c20a62754506",
+        "errors": [
+          "incomplete",
+          "incomplete",
+          "incomplete"
+        ],
+        "input_tokens": 1288,
+        "missing_usage": 0,
+        "ms": 142543,
+        "output_tokens": 14601,
+        "usable": 1
+      },
+      "cases": 9,
+      "changed": 2,
+      "cheap": 6310,
+      "cost": 4683,
+      "detail": "dea5d11dce187da47dd1580dedb92e1ebc245d291ff0254ea924c01af04572ce",
+      "exact": 6,
+      "foregone": 5,
+      "jobs": 1296,
+      "local_cost": 5111,
+      "novel": 1,
+      "offline": 5,
+      "old": 6560
+    },
+    "D": {
+      "calls": {
+        "calls": 4,
+        "digest": "77079397679d1d695b31e4d3e88165c53c223821b5f6e9efe692d2155992903f",
+        "errors": [
+          "incomplete",
+          "incomplete",
+          "incomplete",
+          "incomplete"
+        ],
+        "input_tokens": 1288,
+        "missing_usage": 0,
+        "ms": 163162,
+        "output_tokens": 16384,
+        "usable": 0
+      },
+      "cases": 9,
+      "changed": 2,
+      "cheap": 6399,
+      "cost": 5321,
+      "detail": "c2d8232af2274721f2467b544ab185867f3e50f94d27f9565c8c07b8f9d47f20",
+      "exact": 5,
+      "foregone": 5,
+      "jobs": 1296,
+      "local_cost": 5289,
+      "novel": 0,
+      "offline": 5,
+      "old": 6561
+    }
+  }
+}

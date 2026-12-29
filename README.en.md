@@ -98,6 +98,7 @@ Starting with CogniX 0.38.0, local text chats with Qwen Code 1.0.0-preview.2 sho
 - Concept formation and transfer · [Stage 5C guide in Chinese](standalone-agent/CONCEPTS.md) · [Results and failure cases](standalone-agent/CONCEPTS-VERIFICATION.md) · In `standalone-agent`, run `python -B -S -m concepts learn` to watch the agent infer a rule and test its predictions on a new input length. Experience can change the order of inspections. Every verdict still requires fresh observations.
 - Feature discovery and active checks · [Stage 5D protocol in Chinese](standalone-agent/checks/discovery/PROTOCOL.md) · In `standalone-agent`, run `python -B -S -m checks.discovery blind` offline to see how the agent finds a test that separates two explanations with identical histories.
 - Selective model advice · [Initial results](standalone-agent/DISCOVERY-VERIFICATION.md) · [Revised evaluation](standalone-agent/checks/synthesis/PROTOCOL.md) · In the standalone directory, run `python -B -S -m synthesis --help` to inspect the interface for learning patterns and positional relationships from observations. Reports are in Chinese.
+- [Offline audit demo in Chinese](standalone-agent/DISCOVERY.html) · Open the local file in a browser to vary future prices while keeping the present evidence fixed. Compare actual costs in three environments.
 
 Running from source on Windows x64 requires Node.js 22.13 or later, stable Rust, and the MSVC C++ build tools. Run these commands from the repository root.
 

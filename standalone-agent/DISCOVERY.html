@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>什么时候值得再查一次？ · 独立智能体 5D</title>
+<style>
+:root{color-scheme:light dark;--page:#f7f7f3;--ink:#132f31;--dim:#536a6a;--line:#ccd7d1;--tone:#006d5c;--pale:#dcefe8;--ink2:#526a97;--loss:#ac3f28;--paper:#fff;--shadow:#142a2f08}
+@media(prefers-color-scheme:dark){:root{--page:#102022;--ink:#e5efed;--dim:#a5bdb9;--line:#354d4e;--tone:#77dbc0;--pale:#203f39;--ink2:#a2b7ee;--loss:#ffa892;--paper:#17292b;--shadow:transparent}}
+*{box-sizing:border-box}body{margin:0;color:var(--ink);background:var(--page);font:15px/1.65 "Segoe UI","Microsoft YaHei UI","PingFang SC",system-ui,sans-serif}main{max-width:1060px;margin:auto;padding:28px 36px}
+header,footer,.line{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}header,footer{color:var(--dim);font-size:13px}
+header{padding-bottom:17px;border-bottom:1px solid var(--line)}header b{letter-spacing:.1em;font-weight:600;color:var(--tone)}header span{display:flex;align-items:center;gap:.7em}
+header i{display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--tone)}
+h1,h2,p{margin:0}h1{font-size:clamp(28px,4vw,40px);line-height:1.3;letter-spacing:-.035em;margin:23px 0 8px}h2{font-size:17px;font-weight:650;letter-spacing:.01em}
+.intro{color:var(--dim);max-width:48em}article{margin-top:20px;border:1px solid var(--line);background:var(--paper);border-radius:16px;box-shadow:0 10px 36px var(--shadow)}
+.row{display:grid;grid-template-columns:1fr 1fr}section{padding:23px 28px;min-width:0}section+section{border-left:1px solid var(--line)}
+.order{font-size:13px;color:var(--dim);font-weight:500;display:flex;gap:.7em;align-items:center;margin-bottom:13px}
+.order span{font:600 13px Consolas,monospace;color:var(--tone);padding-right:.7em;border-right:1px solid var(--line)}
+small,.minor{color:var(--dim);font-size:13px}.minor{margin-top:7px}
+.bits{display:flex;gap:3px;margin:15px 0 10px;max-width:365px}
+.bits span{flex:1;border-radius:4px;background:var(--page);text-align:center;font:17px/2 Consolas,monospace}
+.bits .hit{color:var(--tone);background:var(--pale);font-weight:700}
+.num,output,.money{font-variant-numeric:tabular-nums}
+output{color:var(--tone);font-size:27px;font-weight:650;line-height:1.2}
+input{width:100%;accent-color:var(--tone);margin:0;cursor:pointer;height:36px}
+.range{margin:10px 0 24px;position:relative}
+.ruler{position:relative;display:flex;justify-content:space-between;font-size:12px;color:var(--dim)}
+.ruler span:nth-child(2){position:absolute;left:var(--cut);transform:translateX(-44%);font-weight:600;color:var(--tone);white-space:nowrap}
+.ruler span:nth-child(2)::before{content:"";display:block;width:1px;height:5px;background:var(--tone);position:absolute;left:44%;top:-4px}
+.summary{padding:17px 28px;background:var(--pale);display:grid;grid-template-columns:.9fr 1.1fr;align-items:center;gap:14px}
+#choice{font-size:24px;color:var(--tone);font-weight:700}
+.summary .bits{margin:4px 0}.summary .bits span{background:var(--paper);line-height:1.8}
+.summary .bits .hit{background:var(--tone);color:var(--paper)}
+[hidden]{display:none!important}
+button{border-radius:7px;border:1px solid var(--line);background:var(--paper);color:var(--dim);padding:8px 13px;font:inherit;font-size:14px;cursor:pointer}
+button[aria-pressed=true]{border-color:var(--tone);background:var(--pale);color:var(--tone);font-weight:650}
+button[aria-pressed=true]::before{content:"✓ ";font-weight:600}
+button:hover{border-color:var(--tone)}.buttons{display:flex;gap:6px;flex-wrap:wrap;margin:12px 0}
+#consequence{min-height:3em}.charges{align-self:center}.bill{display:grid;grid-template-columns:5em 1fr 4em;align-items:center;gap:.5em;margin-top:10px;font-size:14px}
+.bill i{display:block;background:var(--tone);height:10px;border-radius:3px}.bill i.base{background:var(--ink2)}.bill b{text-align:right}
+.money{font-size:25px;font-weight:650;line-height:1.3}footer{padding-top:16px}
+details{margin-top:15px;color:var(--dim);font-size:13px}summary{cursor:pointer;width:fit-content}details p{margin:8px 0;max-width:55em}
+@media(max-width:780px){main{padding:18px 15px}.row,.summary{grid-template-columns:1fr}section,.summary{padding:19px 20px}section+section{border-left:0;border-top:1px solid var(--line)}.order{margin-bottom:7px}#consequence{min-height:0}button{padding:8px;min-height:44px}.summary{gap:9px}.bits{margin:9px 0}h1{margin-top:18px}.buttons{gap:5px}.bill{gap:3px}}
+</style>
+</head>
+<body>
+<main>
+<header><span><i></i><b>独立智能体</b> 第五阶段 D</span><span>离线实验　A 轮 · 第 04 组</span></header>
+<h1>什么时候值得再查一次？</h1>
+<p class="intro">眼前的任务已经完成。接下来有 24 项工作要同时安排。提高一次观察的价格，看看智能体何时愿意多付 1 个单位，检验旧规则是否还适用。</p>
+<article>
+<div class="row">
+<section>
+<div class="order"><span>01</span> 当前证据保持不变</div>
+<h2>只要找到一条结果为 1 的记录就能交付</h2>
+<div id="observed" class="bits"></div>
+<p>旧预测为 1，实测为 1，交付条件已满足。</p>
+<p class="minor">旧规则认为，没有连续三个 1 的输入会得到 1。</p>
+</section>
+<section>
+<div class="order"><span>02</span> 只改后续的观察价格</div>
+<div class="line"><h2><label for="price">每次观察的单价</label></h2><output id="priceTag" for="price">11</output></div>
+<div class="range"><input type="range" min="1" max="48" step="1" value="11" id="price"><div class="ruler"><span>1</span><span id="threshold"></span><span>48</span></div></div>
+<p class="minor" id="prior"></p>
+</section>
+</div>
+<div class="summary" aria-live="polite">
+<div><p id="choice"></p><p id="gain"></p></div>
+<div><p id="askText"></p><div id="sample" class="bits"></div></div>
+</div>
+<div class="row">
+<section>
+<div class="order"><span>03</span> 事后揭晓真实环境</div>
+<h2>相同的决定，可能带来不同后果</h2>
+<div class="buttons" role="group" aria-label="真实环境">
+<button type="button" data-key="stable" aria-pressed="false">保持稳定</button>
+<button type="button" data-key="changed" aria-pressed="true">第三位影响</button>
+<button type="button" data-key="outside" aria-pressed="false">两列交互</button>
+</div>
+<p id="consequence" aria-live="polite"></p>
+</section>
+<section class="charges">
+<div class="line"><h2>本批实际支出</h2><span aria-live="polite" class="money" id="delta"></span></div>
+<div class="bill">按价值抽查<i id="activeBar"></i><b id="active" class="num"></b></div>
+<div class="bill">不额外抽查<i class="base" id="passiveBar"></i><b id="passive" class="num"></b></div>
+<p class="minor" id="costNote"></p>
+</section>
+</div>
+</article>
+<details><summary>如何复核这次决定</summary>
+<p>这份经历从已保存的模型提案开始。智能体从 48 次观察中归纳关系，在新长度上复核，再完成 3 批共 144 项工作。之后的任务只用本题实测支持结论。预测影响先查哪一条。</p>
+<p>智能体在后续工作发出前，只看到当前的第一条读数。它比较停止和继续观察的期望总支出，净节省严格大于零才行动。后续 24 项的输入刻意集中在第三位为 1 的情境。稳定或变化由实验者在事后揭晓。</p>
+<p>“第三位影响”表示第三位为 1 时结果取反。“两列交互”按第四、第五位是否具有与首条证据不同的相等关系来取反。后一种规律没有列入智能体的候选。预期净节省基于有限假设，实际支出包括当前交付、抽查和后续 24 项，沿用先前经验的成本两边相同，未重复计入。</p>
+<p>每种环境下的 48 个价格都逐一执行，另跑一遍关闭额外观察的对照。可在独立目录运行 <code>python -B -S -m checks.doubt_demo</code> 核对结果。</p>
+</details>
+<footer><span>同一条证据 · 三种环境 · 48 档单价</span><span>所有价格均以实验单位计</span></footer>
+</main>
+<script type="application/json" id="trace">{"before":"00001100001","first":11,"hazard":[974,10000],"source":"b8c0e15656cdf910896f5e54c369ac391580f7e2948965a9155ae85ae9b2060d","trials":[{"ask":null,"exact":[0,1],"gain":0.0,"outcome":{"changed":{"checks":[],"cost":49,"early":false,"passive":49,"retired":true},"outside":{"checks":[],"cost":49,"early":false,"passive":49,"retired":true},"stable":{"checks":[],"cost":25,"early":false,"passive":25,"retired":false}},"price":1,"survivors":8},{"ask":null,"exact":[0,1],"gain":0.0,"outcome":{"changed":{"checks":[],"cost":97,"early":false,"passive":97,"retired":true},"outside":{"checks":[],"cost":97,"early":false,"passive":97,"retired":true},"stable":{"checks":[],"cost":49,"early":false,"passive":49,"retired":false}},"price":2,"survivors":8},{"ask":null,"exact":[0,1],"gain":0.0,"outcome":{"changed":{"checks":[],"cost":145,"early":false,"passive":145,"retired":true},"outside":{"checks":[],"cost":145,"early":false,"passive":145,"retired":true},"stable":{"checks":[],"cost":73,"early":false,"passive":73,"retired":false}},"price":3,"survivors":8},{"ask":null,"exact":[0,1],"gain":0.0,"outcome":{"changed":{"checks":[],"cost":193,"early":false,"passive":193,"retired":true},"outside":{"checks":[],"cost":193,"early":false,"passive":193,"retired":true},"stable":{"checks":[],"cost":97,"early":false,"passive":97,"retired":false}},"price":4,"survivors":8},{"ask":null,"exact":[0,1],"gain":0.0,"outcome":{"changed":{"checks":[],"cost":241,"early":false,"passive":241,"retired":true},"outside":{"checks":[],"cost":241,"early":false,"passive":241,"retired":true},"stable":{"checks":[],"cost":121,"early":false,"passive":121,"retired":false}},"price":5,"survivors":8},{"ask":null,"exact":[0,1],"gain":0.0,"outcome":{"changed":{"checks":[],"cost":289,"early":false,"passive":289,"retired":true},"outside":{"checks":[],"cost":289,"early":false,"passive":289,"retired":true},"stable":{"checks":[],"cost":145,"early":false,"passive":145,"retired":false}},"price":6,"survivors":8},{"ask":null,"exact":[0,1],"gain":0.0,"outcome":{"changed":{"checks":[],"cost":337,"early":false,"passive":337,"retired":true},"outside":{"checks":[],"cost":337,"early":false,"passive":337,"retired":true},"stable":{"checks":[],"cost":169,"early":false,"passive":169,"retired":false}},"price":7,"survivors":8},{"ask":null,"exact":[0,1],"gain":0.0,"outcome":{"changed":{"checks":[],"cost":385,"early":false,"passive":385,"retired":true},"outside":{"checks":[],"cost":385,"early":false,"passive":385,"retired":true},"stable":{"checks":[],"cost":193,"early":false,"passive":193,"retired":false}},"price":8,"survivors":8},{"ask":null,"exact":[0,1],"gain":0.0,"outcome":{"changed":{"checks":[],"cost":433,"early":false,"passive":433,"retired":true},"outside":{"checks":[],"cost":433,"early":false,"passive":433,"retired":true},"stable":{"checks":[],"cost":217,"early":false,"passive":217,"retired":false}},"price":9,"survivors":8},{"ask":null,"exact":[0,1],"gain":0.0,"outcome":{"changed":{"checks":[],"cost":481,"early":false,"passive":481,"retired":true},"outside":{"checks":[],"cost":481,"early":false,"passive":481,"retired":true},"stable":{"checks":[],"cost":241,"early":false,"passive":241,"retired":false}},"price":10,"survivors":8},{"ask":"00100110101","exact":[177,3232],"gain":0.0548,"outcome":{"changed":{"checks":[["00100110101",1,0]],"cost":277,"early":true,"passive":529,"retired":true},"outside":{"checks":[["00100110101",1,0]],"cost":541,"early":true,"passive":529,"retired":true},"stable":{"checks":[["00100110101",1,1]],"cost":266,"early":false,"passive":265,"retired":false}},"price":11,"survivors":8},{"ask":"00100110101","exact":[1339,8888],"gain":0.1507,"outcome":{"changed":{"checks":[["00100110101",1,0]],"cost":302,"early":true,"passive":577,"retired":true},"outside":{"checks":[["00100110101",1,0]],"cost":590,"early":true,"passive":577,"retired":true},"stable":{"checks":[["00100110101",1,1]],"cost":290,"early":false,"passive":289,"retired":false}},"price":12,"survivors":8},{"ask":"00100110101","exact":[8765,35552],"gain":0.2465,"outcome":{"changed":{"checks":[["00100110101",1,0]],"cost":327,"early":true,"passive":625,"retired":true},"outside":{"checks":[["00100110101",1,0]],"cost":639,"early":true,"passive":625,"retired":true},"stable":{"checks":[["00100110101",1,1]],"cost":314,"early":false,"passive":313,"retired":false}},"price":13,"survivors":8},{"ask":"00100110101","exact":[6087,17776],"gain":0.3424,"outcome":{"changed":{"checks":[["00100110101",1,0]],"cost":352,"early":true,"passive":673,"retired":true},"outside":{"checks":[["00100110101",1,0]],"cost":688,"early":true,"passive":673,"retired":true},"stable":{"checks":[["00100110101",1,1]],"cost":338,"early":false,"passive":337,"retired":false}},"price":14,"survivors":8},{"ask":"00100110101","exact":[15583,35552],"gain":0.4383,"outcome":{"changed":{"checks":[["00100110101",1,0]],"cost":377,"early":true,"passive":721,"retired":true},"outside":{"checks":[["00100110101",1,0]],"cost":737,"early":true,"passive":721,"retired":true},"stable":{"checks":[["00100110101",1,1]],"cost":362,"early":false,"passive":361,"retired":false}},"price":15,"survivors":8},{"ask":"00100110101","exact":[1187,2222],"gain":0.5342,"outcome":{"changed":{"checks":[["00100110101",1,0]],"cost":402,"early":true,"passive":769,"retired":true},"outside":{"checks":[["00100110101",1,0]],"cost":786,"early":true,"passive":769,"retired":true},"stable":{"checks":[["00100110101",1,1]],"cost":386,"early":false,"passive":385,"retired":false}},"price":16,"survivors":8},{"ask":"00100110101","exact":[22401,35552],"gain":0.6301,"outcome":{"changed":{"checks":[["00100110101",1,0]],"cost":427,"early":true,"passive":817,"retired":true},"outside":{"checks":[["00100110101",1,0]],"cost":835,"early":true,"passive":817,"retired":true},"stable":{"checks":[["00100110101",1,1]],"cost":410,"early":false,"passive":409,"retired":false}},"price":17,"survivors":8},{"ask":"00100110101","exact":[12905,17776],"gain":0.726,"outcome":{"changed":{"checks":[["00100110101",1,0]],"cost":452,"early":true,"passive":865,"retired":true},"outside":{"checks":[["00100110101",1,0]],"cost":884,"early":true,"passive":865,"retired":true},"stable":{"checks":[["00100110101",1,1]],"cost":434,"early":false,"passive":433,"retired":false}},"price":18,"survivors":8},{"ask":"00100110101","exact":[29219,35552],"gain":0.8219,"outcome":{"changed":{"checks":[["00100110101",1,0]],"cost":477,"early":true,"passive":913,"retired":true},"outside":{"checks":[["00100110101",1,0]],"cost":933,"early":true,"passive":913,"retired":true},"stable":{"checks":[["00100110101",1,1]],"cost":458,"early":false,"passive":457,"retired":false}},"price":19,"survivors":8},{"ask":"00100110101","exact":[8157,8888],"gain":0.9178,"outcome":{"changed":{"checks":[["00100110101",1,0]],"cost":502,"early":true,"passive":961,"retired":true},"outside":{"checks":[["00100110101",1,0]],"cost":982,"early":true,"passive":961,"retired":true},"stable":{"checks":[["00100110101",1,1]],"cost":482,"early":false,"passive":481,"retired":false}},"price":20,"survivors":8},{"ask":"00100110101","exact":[36037,35552],"gain":1.0136,"outcome":{"changed":{"checks":[["00100110101",1,0]],"cost":527,"early":true,"passive":1009,"retired":true},"outside":{"checks":[["00100110101",1,0]],"cost":1031,"early":true,"passive":1009,"retired":true},"stable":{"checks":[["00100110101",1,1]],"cost":506,"early":false,"passive":505,"retired":false}},"price":21,"survivors":8},{"ask":"00100110101","exact":[1793,1616],"gain":1.1095,"outcome":{"changed":{"checks":[["00100110101",1,0]],"cost":552,"early":true,"passive":1057,"retired":true},"outside":{"checks":[["00100110101",1,0]],"cost":1080,"early":true,"passive":1057,"retired":true},"stable":{"checks":[["00100110101",1,1]],"cost":530,"early":false,"passive":529,"retired":false}},"price":22,"survivors":8},{"ask":"00100110101","exact":[42855,35552],"gain":1.2054,"outcome":{"changed":{"checks":[["00100110101",1,0]],"cost":577,"early":true,"passive":1105,"retired":true},"outside":{"checks":[["00100110101",1,0]],"cost":1129,"early":true,"passive":1105,"retired":true},"stable":{"checks":[["00100110101",1,1]],"cost":554,"early":false,"passive":553,"retired":false}},"price":23,"survivors":8},{"ask":"00100110101","exact":[5783,4444],"gain":1.3013,"outcome":{"changed":{"checks":[["00100110101",1,0]],"cost":602,"early":true,"passive":1153,"retired":true},"outside":{"checks":[["00100110101",1,0]],"cost":1178,"early":true,"passive":1153,"retired":true},"stable":{"checks":[["00100110101",1,1]],"cost":578,"early":false,"passive":577,"retired":false}},"price":24,"survivors":8},{"ask":"00100110101","exact":[49673,35552],"gain":1.3972,"outcome":{"changed":{"checks":[["00100110101",1,0]],"cost":627,"early":true,"passive":1201,"retired":true},"outside":{"checks":[["00100110101",1,0]],"cost":1227,"early":true,"passive":1201,"retired":true},"stable":{"checks":[["00100110101",1,1]],"cost":602,"early":false,"passive":601,"retired":false}},"price":25,"survivors":8},{"ask":"00100110101","exact":[26541,17776],"gain":1.4931,"outcome":{"changed":{"checks":[["00100110101",1,0]],"cost":652,"early":true,"passive":1249,"retired":true},"outside":{"checks":[["00100110101",1,0]],"cost":1276,"early":true,"passive":1249,"retired":true},"stable":{"checks":[["00100110101",1,1]],"cost":626,"early":false,"passive":625,"retired":false}},"price":26,"survivors":8},{"ask":"00100110101","exact":[56491,35552],"gain":1.589,"outcome":{"changed":{"checks":[["00100110101",1,0]],"cost":677,"early":true,"passive":1297,"retired":true},"outside":{"checks":[["00100110101",1,0]],"cost":1325,"early":true,"passive":1297,"retired":true},"stable":{"checks":[["00100110101",1,1]],"cost":650,"early":false,"passive":649,"retired":false}},"price":27,"survivors":8},{"ask":"00100110101","exact":[14975,8888],"gain":1.6849,"outcome":{"changed":{"checks":[["00100110101",1,0]],"cost":702,"early":true,"passive":1345,"retired":true},"outside":{"checks":[["00100110101",1,0]],"cost":1374,"early":true,"passive":1345,"retired":true},"stable":{"checks":[["00100110101",1,1]],"cost":674,"early":false,"passive":673,"retired":false}},"price":28,"survivors":8},{"ask":"00100110101","exact":[63309,35552],"gain":1.7807,"outcome":{"changed":{"checks":[["00100110101",1,0]],"cost":727,"early":true,"passive":1393,"retired":true},"outside":{"checks":[["00100110101",1,0]],"cost":1423,"early":true,"passive":1393,"retired":true},"stable":{"checks":[["00100110101",1,1]],"cost":698,"early":false,"passive":697,"retired":false}},"price":29,"survivors":8},{"ask":"00100110101","exact":[33359,17776],"gain":1.8766,"outcome":{"changed":{"checks":[["00100110101",1,0]],"cost":752,"early":true,"passive":1441,"retired":true},"outside":{"checks":[["00100110101",1,0]],"cost":1472,"early":true,"passive":1441,"retired":true},"stable":{"checks":[["00100110101",1,1]],"cost":722,"early":false,"passive":721,"retired":false}},"price":30,"survivors":8},{"ask":"00100110101","exact":[70127,35552],"gain":1.9725,"outcome":{"changed":{"checks":[["00100110101",1,0]],"cost":777,"early":true,"passive":1489,"retired":true},"outside":{"checks":[["00100110101",1,0]],"cost":1521,"early":true,"passive":1489,"retired":true},"stable":{"checks":[["00100110101",1,1]],"cost":746,"early":false,"passive":745,"retired":false}},"price":31,"survivors":8},{"ask":"00100110101","exact":[2298,1111],"gain":2.0684,"outcome":{"changed":{"checks":[["00100110101",1,0]],"cost":802,"early":true,"passive":1537,"retired":true},"outside":{"checks":[["00100110101",1,0]],"cost":1570,"early":true,"passive":1537,"retired":true},"stable":{"checks":[["00100110101",1,1]],"cost":770,"early":false,"passive":769,"retired":false}},"price":32,"survivors":8},{"ask":"00100110101","exact":[6995,3232],"gain":2.1643,"outcome":{"changed":{"checks":[["00100110101",1,0]],"cost":827,"early":true,"passive":1585,"retired":true},"outside":{"checks":[["00100110101",1,0]],"cost":1619,"early":true,"passive":1585,"retired":true},"stable":{"checks":[["00100110101",1,1]],"cost":794,"early":false,"passive":793,"retired":false}},"price":33,"survivors":8},{"ask":"00100110101","exact":[40177,17776],"gain":2.2602,"outcome":{"changed":{"checks":[["00100110101",1,0]],"cost":852,"early":true,"passive":1633,"retired":true},"outside":{"checks":[["00100110101",1,0]],"cost":1668,"early":true,"passive":1633,"retired":true},"stable":{"checks":[["00100110101",1,1]],"cost":818,"early":false,"passive":817,"retired":false}},"price":34,"survivors":8},{"ask":"00100110101","exact":[83763,35552],"gain":2.3561,"outcome":{"changed":{"checks":[["00100110101",1,0]],"cost":877,"early":true,"passive":1681,"retired":true},"outside":{"checks":[["00100110101",1,0]],"cost":1717,"early":true,"passive":1681,"retired":true},"stable":{"checks":[["00100110101",1,1]],"cost":842,"early":false,"passive":841,"retired":false}},"price":35,"survivors":8},{"ask":"00100110101","exact":[21793,8888],"gain":2.452,"outcome":{"changed":{"checks":[["00100110101",1,0]],"cost":902,"early":true,"passive":1729,"retired":true},"outside":{"checks":[["00100110101",1,0]],"cost":1766,"early":true,"passive":1729,"retired":true},"stable":{"checks":[["00100110101",1,1]],"cost":866,"early":false,"passive":865,"retired":false}},"price":36,"survivors":8},{"ask":"00100110101","exact":[90581,35552],"gain":2.5478,"outcome":{"changed":{"checks":[["00100110101",1,0]],"cost":927,"early":true,"passive":1777,"retired":true},"outside":{"checks":[["00100110101",1,0]],"cost":1815,"early":true,"passive":1777,"retired":true},"stable":{"checks":[["00100110101",1,1]],"cost":890,"early":false,"passive":889,"retired":false}},"price":37,"survivors":8},{"ask":"00100110101","exact":[46995,17776],"gain":2.6437,"outcome":{"changed":{"checks":[["00100110101",1,0]],"cost":952,"early":true,"passive":1825,"retired":true},"outside":{"checks":[["00100110101",1,0]],"cost":1864,"early":true,"passive":1825,"retired":true},"stable":{"checks":[["00100110101",1,1]],"cost":914,"early":false,"passive":913,"retired":false}},"price":38,"survivors":8},{"ask":"00100110101","exact":[97399,35552],"gain":2.7396,"outcome":{"changed":{"checks":[["00100110101",1,0]],"cost":977,"early":true,"passive":1873,"retired":true},"outside":{"checks":[["00100110101",1,0]],"cost":1913,"early":true,"passive":1873,"retired":true},"stable":{"checks":[["00100110101",1,1]],"cost":938,"early":false,"passive":937,"retired":false}},"price":39,"survivors":8},{"ask":"00100110101","exact":[12601,4444],"gain":2.8355,"outcome":{"changed":{"checks":[["00100110101",1,0]],"cost":1002,"early":true,"passive":1921,"retired":true},"outside":{"checks":[["00100110101",1,0]],"cost":1962,"early":true,"passive":1921,"retired":true},"stable":{"checks":[["00100110101",1,1]],"cost":962,"early":false,"passive":961,"retired":false}},"price":40,"survivors":8},{"ask":"00100110101","exact":[104217,35552],"gain":2.9314,"outcome":{"changed":{"checks":[["00100110101",1,0]],"cost":1027,"early":true,"passive":1969,"retired":true},"outside":{"checks":[["00100110101",1,0]],"cost":2011,"early":true,"passive":1969,"retired":true},"stable":{"checks":[["00100110101",1,1]],"cost":986,"early":false,"passive":985,"retired":false}},"price":41,"survivors":8},{"ask":"00100110101","exact":[53813,17776],"gain":3.0273,"outcome":{"changed":{"checks":[["00100110101",1,0]],"cost":1052,"early":true,"passive":2017,"retired":true},"outside":{"checks":[["00100110101",1,0]],"cost":2060,"early":true,"passive":2017,"retired":true},"stable":{"checks":[["00100110101",1,1]],"cost":1010,"early":false,"passive":1009,"retired":false}},"price":42,"survivors":8},{"ask":"00100110101","exact":[111035,35552],"gain":3.1232,"outcome":{"changed":{"checks":[["00100110101",1,0]],"cost":1077,"early":true,"passive":2065,"retired":true},"outside":{"checks":[["00100110101",1,0]],"cost":2109,"early":true,"passive":2065,"retired":true},"stable":{"checks":[["00100110101",1,1]],"cost":1034,"early":false,"passive":1033,"retired":false}},"price":43,"survivors":8},{"ask":"00100110101","exact":[2601,808],"gain":3.2191,"outcome":{"changed":{"checks":[["00100110101",1,0]],"cost":1102,"early":true,"passive":2113,"retired":true},"outside":{"checks":[["00100110101",1,0]],"cost":2158,"early":true,"passive":2113,"retired":true},"stable":{"checks":[["00100110101",1,1]],"cost":1058,"early":false,"passive":1057,"retired":false}},"price":44,"survivors":8},{"ask":"00100110101","exact":[117853,35552],"gain":3.3149,"outcome":{"changed":{"checks":[["00100110101",1,0]],"cost":1127,"early":true,"passive":2161,"retired":true},"outside":{"checks":[["00100110101",1,0]],"cost":2207,"early":true,"passive":2161,"retired":true},"stable":{"checks":[["00100110101",1,1]],"cost":1082,"early":false,"passive":1081,"retired":false}},"price":45,"survivors":8},{"ask":"00100110101","exact":[60631,17776],"gain":3.4108,"outcome":{"changed":{"checks":[["00100110101",1,0]],"cost":1152,"early":true,"passive":2209,"retired":true},"outside":{"checks":[["00100110101",1,0]],"cost":2256,"early":true,"passive":2209,"retired":true},"stable":{"checks":[["00100110101",1,1]],"cost":1106,"early":false,"passive":1105,"retired":false}},"price":46,"survivors":8},{"ask":"00100110101","exact":[124671,35552],"gain":3.5067,"outcome":{"changed":{"checks":[["00100110101",1,0]],"cost":1177,"early":true,"passive":2257,"retired":true},"outside":{"checks":[["00100110101",1,0]],"cost":2305,"early":true,"passive":2257,"retired":true},"stable":{"checks":[["00100110101",1,1]],"cost":1130,"early":false,"passive":1129,"retired":false}},"price":47,"survivors":8},{"ask":"00100110101","exact":[8005,2222],"gain":3.6026,"outcome":{"changed":{"checks":[["00100110101",1,0]],"cost":1202,"early":true,"passive":2305,"retired":true},"outside":{"checks":[["00100110101",1,0]],"cost":2354,"early":true,"passive":2305,"retired":true},"stable":{"checks":[["00100110101",1,1]],"cost":1154,"early":false,"passive":1153,"retired":false}},"price":48,"survivors":8}]}</script>
+<script>
+'use strict';
+const byId=id=>document.getElementById(id);
+const data=JSON.parse(byId('trace').textContent);
+const slider=byId('price');
+const buttons=[...document.querySelectorAll('button[data-key]')];
+let environment='changed';
+function bits(id,x,indices){
+  const parent=byId(id);
+  parent.replaceChildren();
+  parent.hidden=!x;
+  if(!x) return;
+  parent.setAttribute('aria-label',x.split('').join(' '));
+  for(const [i,c] of [...x].entries()){
+    const s=document.createElement('span');
+    s.textContent=c;
+    s.setAttribute('aria-hidden','true');
+    if(indices.includes(i)) s.className='hit';
+    parent.append(s);
+  }
+}
+function update(){
+  const t=data.trials[Number(slider.value)-1], o=t.outcome[environment];
+  byId('priceTag').textContent=t.price;
+  byId('choice').textContent=t.ask?'再查一次':'停止抽查';
+  byId('gain').textContent=t.ask?'预期净节省 '+t.gain.toFixed(4)+' 单位':'追加观察没有正的预期净收益';
+  byId('askText').textContent=t.ask?'检查这条输入，旧规则预测为 1':'保留原有安排，等待后续工作的实测。';
+  bits('sample',t.ask,[2]);
+  byId('prior').textContent='根据过去三批的经历，智能体估计变化率为 '+(100*data.hazard[0]/data.hazard[1]).toFixed(2)+'%。当前仍有 '+t.survivors+' 种解释与证据一致。';
+  const difference=o.passive-o.cost;
+  const d=byId('delta');
+  d.textContent=difference===0?'支出相同':(difference>0?'少花 ':'多花 ')+Math.abs(difference);
+  d.style.color=difference<0?'var(--loss)':difference>0?'var(--tone)':'var(--ink)';
+  for(const [name,v] of [['passive',o.passive],['active',o.cost]]){
+    byId(name).textContent=v.toLocaleString('zh-CN');
+    byId(name+'Bar').style.width=(v/Math.max(o.cost,o.passive)*100)+'%';
+  }
+  byId('consequence').textContent=!t.ask?(o.retired?'没有额外抽查。任务发出后才出现反证，本批结束时停用旧规则。':'没有额外抽查。后续实测也符合旧规则。'):
+      (o.early?'抽查得到 '+o.checks[0][2]+'，与旧预测冲突。发出工作前就停用旧规则，改为优先核对低价项目。':'抽查得到 '+o.checks[0][2]+'，与旧预测一致。继续使用原有安排。');
+  byId('costNote').textContent=environment==='outside'&&t.ask?'发现变化有价值，但停用旧顺序在这个环境里更贵。':'包含当前交付、'+o.checks.length+' 次额外抽查和后续 24 项工作。';
+  for(const b of buttons)b.setAttribute('aria-pressed',String(b.dataset.key===environment));
+}
+slider.value=data.first;
+byId('threshold').textContent=data.first+' 起抽查';
+document.documentElement.style.setProperty('--cut',(data.first-1)/47*100+'%');
+bits('observed',data.before,[]);
+slider.addEventListener('input',update);
+for(const button of buttons)button.addEventListener('click',()=>{environment=button.dataset.key;update()});
+update();
+</script>
+</body></html>

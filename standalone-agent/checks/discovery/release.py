@@ -28,6 +28,8 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 SEAL = HERE / "sealed.json"
 SUMMARY = HERE / "summary.json"
+ERRATUM = HERE / "erratum.json"
+REGISTERED = "5a1340fdfe9c10e4eb6d751ca29f5d4e4f429f44c247b9385c35794eaa759026"
 ROUNDS = ("A", "B")
 CAP = 2 * len(ROUNDS) * len(worlds.RELATIONS)
 
@@ -104,8 +106,17 @@ def seal() -> None:
 
 def validate() -> Data:
     plan = load(SEAL)
+    require(digest(plan) == REGISTERED, "changed original registration")
+    fix = load(ERRATUM)
     require(
-        plan["sources"] == sources() and plan["cap"] == CAP, "changed implementation or protocol"
+        fix["original"] == REGISTERED
+        and set(fix["revised"])
+        == {"checks/discovery/release.py", "checks/discovery/calibration.py"},
+        "wrong amendment",
+    )
+    require(
+        {**plan["sources"], **fix["revised"]} == sources() and plan["cap"] == CAP,
+        "changed implementation or protocol",
     )
     require(list(plan["rounds"]) == list(ROUNDS), "unexpected rounds")
     seeds = set()
@@ -178,6 +189,10 @@ def read_rows(tag: str, kind: str) -> list[Data]:
 def score(spec: Data, tag: str, tape: performance.Tape, write: bool) -> Data:
     seed, side = spec["seed"], spec["side"]
     summary, rows = performance.batch(seed, side, tape)
+    if tag == "A":
+        require(
+            digest(tape.entries) == load(ERRATUM)["responses_A"], "changed pre-amendment responses"
+        )
     print(tag, "exact new", summary["new_exact"], "calls", tape.count, flush=True)
     routing = search.run(seed, side, rows, tape.entries)
     comp = pairs.run(seed, side, tape.entries, rows)
@@ -218,7 +233,7 @@ def run(*, online: bool = False, allowance: int = 0) -> Data:
             CAP,
             allowance,
         )
-    result: Data = {"protocol": digest(plan), "rounds": {}}
+    result: Data = {"protocol": digest(plan), "erratum": digest(load(ERRATUM)), "rounds": {}}
     for tag in ROUNDS:
         tape = performance.Tape(provider, None if online else read_rows(tag, "responses"))
         result["rounds"][tag] = score(plan["rounds"][tag], tag, tape, online)

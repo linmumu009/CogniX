@@ -1,0 +1,11 @@
+{
+  "correction": "Enumerate actual cells independently. Match risk treatments within each of the two representations. Retain the lesser improvement and greater reversal. Same agent, samples, grants, fees and gates.",
+  "original": "5a1340fdfe9c10e4eb6d751ca29f5d4e4f429f44c247b9385c35794eaa759026",
+  "registered_commit": "980ef24a48d468fa2a9e47f571b95c3a1e70fbe0",
+  "responses_A": "65890da75fe662e49de6e559e3fa288ed2e677e0a613dff486c3185d928d6277",
+  "revised": {
+    "checks/discovery/calibration.py": "6fff70a6b15cd2a7197536d511c5756b4ead24501cb2610931f75068ebfafce0",
+    "checks/discovery/release.py": "704e972ad113ed037980d9d7d3f7d2591091eded38fbfeb9084c348d5e28c167"
+  },
+  "trigger": "A: calibration review stopped after 9 completed requests; original estimate 5/9. The control assumed a four-cell table even after recompilation to two cells."
+}

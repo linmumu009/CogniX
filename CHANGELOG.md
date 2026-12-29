@@ -2,6 +2,8 @@
 
 ## 独立智能体 · 2026-12-29
 
+- 记录[第五阶段 D 复算修订](standalone-agent/checks/discovery/erratum.json)。A 轮 9 次模型请求后，旧复算器把压缩后的两格规则仍按四格统计，核对中止。现在独立重建实际表格，在两种表示内分别固定规则比较风险估计。保留首次封存、9 份回执摘要、种子、智能体和全部判分门槛。
+
 - 封存[第五阶段 D 实验约定](standalone-agent/checks/discovery/PROTOCOL.md)与[两轮材料摘要](standalone-agent/checks/discovery/sealed.json)。在独立目录增加受限特征表达、旧规则组合、按观察价值主动抽查和变化率更新。模型只提议特征，沿用桌面端已有连接，交付继续使用本题实测。默认离线，保留此前封存的实现和 CogniX 应用架构。
 
 - 增加[第五阶段 C 文件演示](standalone-agent/CONCEPTS.md)。在临时目录完成 64 项检查，程序自行申请额外观察。可重放第 34 项的撤回证据、实验和 67 次序列化恢复检查，结果独立于正式计分。

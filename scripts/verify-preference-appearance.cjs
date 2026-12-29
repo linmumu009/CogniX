@@ -175,7 +175,8 @@ async function controlStates(app,page,theme) {
 
   await page.locator('#pickHarness').click();
   const selected = page.locator('.harness-options button[aria-pressed=true]');
-  const other = page.locator('.harness-options button[aria-pressed=false]').first();
+  const other = page.locator('.harness-options button:enabled[aria-pressed=false]').first();
+  await expect(selected).toBeFocused({timeout:30000});
   await expect(selected).toContainText('Codex');
   await expect(selected.locator('svg')).toHaveCount(1);
   await expect(other.locator('svg')).toHaveCount(0);

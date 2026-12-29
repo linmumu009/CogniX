@@ -96,6 +96,7 @@ CogniX 会按 CLI 和版本分别保存批准方式。切回旧版本时会恢�
 - 公平比较 · [第四阶段结论](standalone-agent/COMPARISON.md) · [逐题查看预测与实测](standalone-agent/COMPARISON.html) · [离线重建](standalone-agent/checks/field/REPLAY.md) · 对照专用算法、同模型的两种决策和三个原生 CLI。实验与桌面运行架构隔离。
 - 主动提问 · [第五阶段离线实验](standalone-agent/INQUIRY.md) · [验证记录和失败边界](standalone-agent/INQUIRY-VERIFICATION.md) · 运行 `python -B -S standalone-agent inquire`，看智能体怎样从记录中找出缺口、挑选实验并预告两种回答会改变什么。仅需 Python 3.11 标准库。
 - 概念形成与迁移 · [第五阶段 C 操作指南](standalone-agent/CONCEPTS.md) · [验证报告与失败案例](standalone-agent/CONCEPTS-VERIFICATION.md) · 在 `standalone-agent` 目录运行 `python -B -S -m concepts learn`，观察智能体怎样从不同长度的记录中提出规则、独立复核，再将经验用于新任务。交付仍须本次实测。
+- 形成新表示与主动抽查 · [第五阶段 D 实验约定](standalone-agent/checks/discovery/PROTOCOL.md) · 在 `standalone-agent` 内运行 `python -B -S -m checks.discovery blind`，离线观察智能体怎样找出两个解释预测相反的输入，再用实测做选择。
 
 在 Windows x64 上从源码启动需要 Node.js 22.13 或更新版本、Rust stable 和 MSVC C++ 构建工具。在仓库根目录运行以下命令。
 

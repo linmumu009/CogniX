@@ -1,0 +1,1 @@
+{"model":"qwen4-max","protocol":"anthropic-messages","provider":"api:aliyun:anthropic-messages","result":{"input_tokens":657,"ms":16172,"output_tokens":1435,"proposals":[["all",["not",["xor","i1","j1"]]],["not",["any",["xor","i1","j1"]]],["and",["not",["xor",1,-1]],["not",["xor",2,-2]]],["not",["xor",1,-1]],["not",["xor",2,-2]]]}}

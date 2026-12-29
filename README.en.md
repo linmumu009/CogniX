@@ -99,7 +99,7 @@ Starting with CogniX 0.38.0, local text chats with Qwen Code 1.0.0-preview.2 sho
 - Feature discovery and active checks · [Stage 5D protocol in Chinese](standalone-agent/checks/discovery/PROTOCOL.md) · In `standalone-agent`, run `python -B -S -m checks.discovery blind` offline to see how the agent finds a test that separates two explanations with identical histories.
 - Selective model advice · [Initial results](standalone-agent/DISCOVERY-VERIFICATION.md) · [Revised evaluation](standalone-agent/checks/synthesis/PROTOCOL.md) · In the standalone directory, run `python -B -S -m synthesis --help` to inspect the interface for learning patterns and positional relationships from observations. Reports are in Chinese.
 - [Offline audit demo in Chinese](standalone-agent/DISCOVERY.html) · Open the local file in a browser to vary future prices while keeping the present evidence fixed. Compare actual costs in three environments.
-- [Smaller model questions](standalone-agent/checks/relations/PROTOCOL.md) · The independent `relations.agent.work` API tries mixed features and checks whether measured shorter inputs suffice for a proposal.
+- [Smaller model questions](standalone-agent/checks/relations/PROTOCOL.md) · Run `python -B -S -m checks.relations demo --round E --family turn` in the standalone directory to replay the construction, active testing and withdrawal of a rule from recorded advice.
 
 Running from source on Windows x64 requires Node.js 22.13 or later, stable Rust, and the MSVC C++ build tools. Run these commands from the repository root.
 

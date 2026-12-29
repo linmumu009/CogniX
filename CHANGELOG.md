@@ -2,6 +2,8 @@
 
 ## 独立智能体 · 2026-12-29
 
+- 保存[第五阶段 D 第三次结果](standalone-agent/DISCOVERY-VERIFICATION.md)，全部 22 项通过。新任务共学会 13/18，同期纯本地为 10/18。三项模型辅助新增在配对测试中均提前发现高价变化，关闭模型后重新学会。仍有四次请求截断，一次提案不足。
+
 - 封存[第五阶段 D 第三次试验](standalone-agent/checks/relations/PROTOCOL.md)。智能体先跨类别组合已知特征，再检验能否把长串问题缩减为局部问题。每项新增结果都接续同一份记忆，检查主动调查、撤回和关闭模型后重新学习。
 
 - 记录[第二次封存结果](standalone-agent/DISCOVERY-VERIFICATION.md)。同题修复通过原 21 项，另两轮新关系只通过 11/18，8 次真实请求有 7 次耗尽额度，保留失败判定。新增[离线演示](standalone-agent/DISCOVERY.html)，固定实测证据，改变后续价格，观察主动抽查的起点与实际损益。

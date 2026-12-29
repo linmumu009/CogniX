@@ -99,7 +99,7 @@ CogniX 会按 CLI 和版本分别保存批准方式。切回旧版本时会恢�
 - 形成新表示与主动抽查 · [第五阶段 D 实验约定](standalone-agent/checks/discovery/PROTOCOL.md) · 在 `standalone-agent` 内运行 `python -B -S -m checks.discovery blind`，离线观察智能体怎样找出两个解释预测相反的输入，再用实测做选择。
 - 按需请求模型 · [首轮失效分析](standalone-agent/DISCOVERY-VERIFICATION.md) · [修订试验](standalone-agent/checks/synthesis/PROTOCOL.md) · 在独立目录运行 `python -B -S -m synthesis --help`，使用能从测量中归纳片段和位置关系的任务接口。
 - [主动抽查离线演示](standalone-agent/DISCOVERY.html) · 在浏览器打开本地文件，保持当前证据相同，改变后续价格并比较三种环境下的实际损益。
-- [缩小模型承担的问题](standalone-agent/checks/relations/PROTOCOL.md) · 独立目录内的 `relations.agent.work` 可以先检查多种特征的组合，再从已测输入中挑出局部问题。
+- [缩小模型承担的问题](standalone-agent/checks/relations/PROTOCOL.md) · 在独立目录运行 `python -B -S -m checks.relations demo --round E --family turn`，从真实回执重放新表示的形成、主动抽查与撤回。
 
 在 Windows x64 上从源码启动需要 Node.js 22.13 或更新版本、Rust stable 和 MSVC C++ 构建工具。在仓库根目录运行以下命令。
 

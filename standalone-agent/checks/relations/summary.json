@@ -1,0 +1,530 @@
+{
+  "gates": {
+    "E_choice": true,
+    "E_complete": true,
+    "E_invention": true,
+    "E_linked_value": true,
+    "E_projection": true,
+    "E_selective": true,
+    "E_unseen": true,
+    "E_worth": true,
+    "F_choice": true,
+    "F_complete": true,
+    "F_invention": true,
+    "F_linked_value": true,
+    "F_projection": true,
+    "F_selective": true,
+    "F_unseen": true,
+    "F_worth": true,
+    "all_original": true,
+    "budget": true,
+    "fresh_savings": true,
+    "fresh_total": true,
+    "old_repairs": true,
+    "real_model_gain": true
+  },
+  "ready": true,
+  "registration": "1bba5192b27a4def2651b7a6cc6e17edd4c00d01f451ff8b9d9508c431f8eb1a",
+  "revisit": {
+    "C": {
+      "cases": [
+        {
+          "cost": 375,
+          "family": "island",
+          "far": {
+            "candidates": 0,
+            "direct": [],
+            "errors": {
+              "11": 0,
+              "12": 0,
+              "13": 0,
+              "14": 0,
+              "15": 0,
+              "16": 0
+            },
+            "exact": true,
+            "examined": 129024
+          },
+          "material": "fd237c91b8ad38d5b4dec054d47c7fc84f5d472bc6ece781c97f11ed76a26d8c",
+          "method": [
+            "pattern"
+          ],
+          "trace": "cc06ede030b48e1f21783ab191e3d59f8ff659f9ad8bd420e22090ccb6f619b7"
+        },
+        {
+          "cost": 818,
+          "family": "zigzag",
+          "far": {
+            "candidates": 0,
+            "direct": [],
+            "errors": {
+              "11": 0,
+              "12": 0,
+              "13": 0,
+              "14": 0,
+              "15": 0,
+              "16": 0
+            },
+            "exact": true,
+            "examined": 129024
+          },
+          "material": "de6988eef330182638a4dc5cba5ab3281eb6e81b81f5fdc9a7f467e3ffa66e8f",
+          "method": [
+            "two_patterns"
+          ],
+          "trace": "7ebfe43e4183780333c664541c2ea02ae20d0924c2ee9b884aef83476259043c"
+        },
+        {
+          "cost": 408,
+          "family": "overlap",
+          "far": {
+            "candidates": 0,
+            "direct": [],
+            "errors": {
+              "11": 0,
+              "12": 0,
+              "13": 0,
+              "14": 0,
+              "15": 0,
+              "16": 0
+            },
+            "exact": true,
+            "examined": 129024
+          },
+          "material": "7fc490d003275d273ac5ce3109785506eec3f098b13198d60ef0e05c2ce5a582",
+          "method": [
+            "pattern"
+          ],
+          "trace": "0bc17e6ee0f94c01d07e8ce4b621ffd706fda0544a2202f095f1a0840cd4b204"
+        },
+        {
+          "cost": 416,
+          "family": "echo",
+          "far": {
+            "candidates": 0,
+            "direct": [],
+            "errors": {
+              "11": 0,
+              "12": 0,
+              "13": 0,
+              "14": 0,
+              "15": 0,
+              "16": 0
+            },
+            "exact": true,
+            "examined": 129024
+          },
+          "material": "beee8e34e4e9a6a2ca2d8c981fea4905561b0bdafe5e5ede8a28603b77fe212a",
+          "method": [
+            "projection"
+          ],
+          "trace": "46a80be93847525d60ce600a71896806f1644ca5c93ea0cace234bd6200fb775"
+        },
+        {
+          "cost": 410,
+          "family": "edge_run",
+          "far": {
+            "candidates": 0,
+            "direct": [],
+            "errors": {
+              "11": 0,
+              "12": 0,
+              "13": 0,
+              "14": 0,
+              "15": 0,
+              "16": 0
+            },
+            "exact": true,
+            "examined": 129024
+          },
+          "material": "b5c24d89589ad07e0ca31de6c50eb94343e3d2d99fb55f2d437150f7623e93a1",
+          "method": [
+            "projection"
+          ],
+          "trace": "5378f96653ebe2dd68118e6a2c507f8fa872423f68f1489b49f21f7783c4750b"
+        },
+        {
+          "cost": 428,
+          "family": "two_ends",
+          "far": {
+            "candidates": 0,
+            "direct": [],
+            "errors": {
+              "11": 0,
+              "12": 0,
+              "13": 0,
+              "14": 0,
+              "15": 0,
+              "16": 0
+            },
+            "exact": true,
+            "examined": 129024
+          },
+          "material": "4b44a9f78c151cce70b72911ad0e064d1e4dd546c85d1717d1e4a4120e994248",
+          "method": [
+            "mixed"
+          ],
+          "trace": "51ef4ac080df2411b6520ae7077d7f8709c9083c41f71efc8f1bbf00f92f60ad"
+        },
+        {
+          "cost": 373,
+          "family": "sandwich",
+          "far": {
+            "candidates": 0,
+            "direct": [],
+            "errors": {
+              "11": 0,
+              "12": 0,
+              "13": 0,
+              "14": 0,
+              "15": 0,
+              "16": 0
+            },
+            "exact": true,
+            "examined": 129024
+          },
+          "material": "efaed9c962248b591b5e529f9ee223c1d4a1dbae427fbb2b5a612b3832f0c9f4",
+          "method": [
+            "mixed"
+          ],
+          "trace": "80c7a389bf38fa531d27fc512e04cc9336cbbb10ac47cbd8b37a23f7a904e5f7"
+        },
+        {
+          "cost": 384,
+          "family": "bookends",
+          "far": {
+            "candidates": 0,
+            "direct": [],
+            "errors": {
+              "11": 0,
+              "12": 0,
+              "13": 0,
+              "14": 0,
+              "15": 0,
+              "16": 0
+            },
+            "exact": true,
+            "examined": 129024
+          },
+          "material": "97dad088eb489b1a32ed72de0c0fc3e8d5ca60f03ce41844be8e0585ea02355d",
+          "method": [
+            "mixed"
+          ],
+          "trace": "ee13bc6d3ad70fb7ab4e74d7e8b73061c44e86b59d4fe640f8760f843d66d917"
+        },
+        {
+          "cost": 381,
+          "family": "parity",
+          "far": {
+            "candidates": 0,
+            "direct": [],
+            "errors": {
+              "11": 0,
+              "12": 0,
+              "13": 0,
+              "14": 0,
+              "15": 0,
+              "16": 0
+            },
+            "exact": true,
+            "examined": 129024
+          },
+          "material": "3ad3f352eb2d2c9c1dd5fd7635f25105ddac79f59948164478424b328f264a63",
+          "method": [
+            "mixed"
+          ],
+          "trace": "7bd76b73d14fc072702abbc5098536e8dc08de829184164da73344ce5a83d5e0"
+        }
+      ],
+      "cost": 3993
+    },
+    "D": {
+      "cases": [
+        {
+          "cost": 404,
+          "family": "island",
+          "far": {
+            "candidates": 0,
+            "direct": [],
+            "errors": {
+              "11": 0,
+              "12": 0,
+              "13": 0,
+              "14": 0,
+              "15": 0,
+              "16": 0
+            },
+            "exact": true,
+            "examined": 129024
+          },
+          "material": "327eae4f1672d6742054fb1f514143c78b7e5cbf65e7be675affa1a8b43d7c2b",
+          "method": [
+            "pattern"
+          ],
+          "trace": "8da04b9a08713172446c62830d68fdf6c1e0ceaf38ccb59ac68809cfc911ad08"
+        },
+        {
+          "cost": 970,
+          "family": "zigzag",
+          "far": {
+            "candidates": 0,
+            "direct": [],
+            "errors": {
+              "11": 0,
+              "12": 0,
+              "13": 0,
+              "14": 0,
+              "15": 0,
+              "16": 0
+            },
+            "exact": true,
+            "examined": 129024
+          },
+          "material": "829976e51572a6b02413a369dcad9fb1c091d896e2c65d2fe74f1ac396d05d92",
+          "method": [
+            "two_patterns"
+          ],
+          "trace": "c28c1fa8d606519c792ae985ad4b1233ed5228454600d46cdd0f834b24aa08f0"
+        },
+        {
+          "cost": 463,
+          "family": "overlap",
+          "far": {
+            "candidates": 0,
+            "direct": [],
+            "errors": {
+              "11": 0,
+              "12": 0,
+              "13": 0,
+              "14": 0,
+              "15": 0,
+              "16": 0
+            },
+            "exact": true,
+            "examined": 129024
+          },
+          "material": "687293d688b8304aa305f6de1156d5d07b5c19f4d68ce64783a60b8bd51ff6c3",
+          "method": [
+            "pattern"
+          ],
+          "trace": "1c61cedc3e9ef72c1a698b0a2e512e61c6886d475bc03b576a8e4034d393db4a"
+        },
+        {
+          "cost": 474,
+          "family": "echo",
+          "far": {
+            "candidates": 0,
+            "direct": [],
+            "errors": {
+              "11": 0,
+              "12": 0,
+              "13": 0,
+              "14": 0,
+              "15": 0,
+              "16": 0
+            },
+            "exact": true,
+            "examined": 129024
+          },
+          "material": "178391b0b5eeaad54b7e01495633be61e7aecc2e8cd59571beab29e6000c2955",
+          "method": [
+            "projection"
+          ],
+          "trace": "262730dc23e2d31220b5cb5e05dcf33201a828239555d86fd2d80137cb0e274b"
+        },
+        {
+          "cost": 378,
+          "family": "edge_run",
+          "far": {
+            "candidates": 0,
+            "direct": [],
+            "errors": {
+              "11": 0,
+              "12": 0,
+              "13": 0,
+              "14": 0,
+              "15": 0,
+              "16": 0
+            },
+            "exact": true,
+            "examined": 129024
+          },
+          "material": "f7ed098366ddae99afe91af62f7de8fd131132cb1bf41a2a25ef1f72f40f6982",
+          "method": [
+            "projection"
+          ],
+          "trace": "a0d9a2a0871120483a2e517350b8eef8eec1c1373e4eb2583cd68dae8590f4f4"
+        },
+        {
+          "cost": 484,
+          "family": "two_ends",
+          "far": {
+            "candidates": 0,
+            "direct": [],
+            "errors": {
+              "11": 0,
+              "12": 0,
+              "13": 0,
+              "14": 0,
+              "15": 0,
+              "16": 0
+            },
+            "exact": true,
+            "examined": 129024
+          },
+          "material": "3e756b1e1a52b707293786495482a9e2dedaf1bfc9690af542451fbbcabfbbf3",
+          "method": [
+            "mixed"
+          ],
+          "trace": "447fe7ee5557b32e0264d00fe044f26c0e1b98d1737a6548dd003ad6d1a76fcf"
+        },
+        {
+          "cost": 361,
+          "family": "sandwich",
+          "far": {
+            "candidates": 0,
+            "direct": [],
+            "errors": {
+              "11": 0,
+              "12": 0,
+              "13": 0,
+              "14": 0,
+              "15": 0,
+              "16": 0
+            },
+            "exact": true,
+            "examined": 129024
+          },
+          "material": "dcce23594fb777f178141411e9f54132c9525a9bc0c6dfd75d2dc4b690c4bde4",
+          "method": [
+            "mixed"
+          ],
+          "trace": "ba390edcf098f18e07ffa58e1b6d2218fbc1be0a369b7f6e095a88432d8f8961"
+        },
+        {
+          "cost": 376,
+          "family": "bookends",
+          "far": {
+            "candidates": 0,
+            "direct": [],
+            "errors": {
+              "11": 0,
+              "12": 0,
+              "13": 0,
+              "14": 0,
+              "15": 0,
+              "16": 0
+            },
+            "exact": true,
+            "examined": 129024
+          },
+          "material": "67c97f9470a38da21e3e3b6827156c0bad2b740cc2c93f16e95d3cf633429b6b",
+          "method": [
+            "mixed"
+          ],
+          "trace": "5b52d0576f57ee964dee0496315a4a6a81eed11c2531ffbe4dd99169f1124428"
+        },
+        {
+          "cost": 362,
+          "family": "parity",
+          "far": {
+            "candidates": 0,
+            "direct": [],
+            "errors": {
+              "11": 0,
+              "12": 0,
+              "13": 0,
+              "14": 0,
+              "15": 0,
+              "16": 0
+            },
+            "exact": true,
+            "examined": 129024
+          },
+          "material": "f9f0965e7ca74ca5994eb5b8749e987ef81c95921d3bfc60dafc713de4f5c795",
+          "method": [
+            "mixed"
+          ],
+          "trace": "0dd07bdd9d084f47f7205e5b480c75197e7be6460155bd4be86735a7e7b4b025"
+        }
+      ],
+      "cost": 4272
+    }
+  },
+  "trials": {
+    "E": {
+      "active": 1,
+      "calls": {
+        "calls": 4,
+        "digest": "b20a749ff9521b53e149028f39bae4ee5b95564e798801674bfa9420038541a9",
+        "errors": [
+          "incomplete",
+          "incomplete",
+          "incomplete"
+        ],
+        "input_tokens": 712,
+        "missing_usage": 0,
+        "ms": 179718,
+        "output_tokens": 15744,
+        "usable": 1
+      },
+      "cases": 9,
+      "changed": 2,
+      "cheap": 8529,
+      "composed": 1,
+      "cost": 7556,
+      "detail": "cb9a75a2fee6818c01cbd015d0bb6b844e0485a61f0e2ed22999f40cb84a01bf",
+      "exact": 6,
+      "foregone": 5,
+      "jobs": 1296,
+      "linked_costs": {
+        "changed_active": 1346,
+        "changed_passive": 2353,
+        "stable_active": 1155,
+        "stable_passive": 1153
+      },
+      "local_cost": 7837,
+      "novel": 1,
+      "offline": 5,
+      "old": 8800,
+      "recovered": 1,
+      "stable_retired": 0
+    },
+    "F": {
+      "active": 2,
+      "calls": {
+        "calls": 4,
+        "digest": "757dbbb974e31f52534f630b90d58a136b31d7e0a9ca36f57bfa1bcb7d77458b",
+        "errors": [
+          "incomplete"
+        ],
+        "input_tokens": 712,
+        "missing_usage": 0,
+        "ms": 122791,
+        "output_tokens": 10621,
+        "usable": 3
+      },
+      "cases": 9,
+      "changed": 2,
+      "cheap": 7913,
+      "composed": 2,
+      "cost": 6794,
+      "detail": "9fa3b6fd1da5261c718c39cf5fb09de3608b42e66a2035c01acc8e3b3cbcbfba",
+      "exact": 7,
+      "foregone": 5,
+      "jobs": 1296,
+      "linked_costs": {
+        "changed_active": 2644,
+        "changed_passive": 4610,
+        "stable_active": 2308,
+        "stable_passive": 2306
+      },
+      "local_cost": 7148,
+      "novel": 2,
+      "offline": 5,
+      "old": 7994,
+      "recovered": 2,
+      "stable_retired": 0
+    }
+  }
+}

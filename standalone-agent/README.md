@@ -8,6 +8,8 @@
 
 [第三次试验](checks/relations/PROTOCOL.md)把新表示的形成、主动抽查与撤回放到同一条记录上。`relations.agent.work(owner, brief, observer)` 使用本地组合，显式传入 `ledger=Path(...)` 才允许通过桌面端提案。
 
+运行 `python -X utf8 -B -S -m checks.relations demo --round E --family turn` 查看一份真实提案如何变成可迁移的规则。用 `--round F --family exception` 查看一个没有学会的案例。运行 `python -X utf8 -B -S -m checks.relations` 可离线重算[第三次结果](checks/relations/summary.json)。
+
 在浏览器打开本地 [DISCOVERY.html](DISCOVERY.html)。固定同一份学习经历、验收证据和后续任务，把单价从 10 调到 11，观察智能体什么时候多查一项，再揭晓环境变化。运行 `python -B -S -m checks.doubt_demo` 可离线逐项复核。
 
 修订版的独立入口是 `python -B -S -m synthesis --help`。先在本地从观测中归纳可移用的片段，检查缩短输入能否保留现有区别。仅在仍需要解释且得到了明确授权时调用桌面模型。[修订试验](checks/synthesis/PROTOCOL.md)区分原题重放和新关系复核。

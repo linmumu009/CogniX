@@ -37,6 +37,18 @@ async function verify() {
   async function color(value) {
     for (const link of await links().all()) await expect(link).toHaveCSS('color',value);
   }
+  async function projectHover(theme) {
+    await expect(page.locator('.history-project .history-chevron')).toHaveCount(0);
+    await expect(page.locator('.history-group > .history-section-heading .history-chevron')).toHaveCount(3);
+    for (const heading of await page.locator('.history-project > .history-section-heading').all()) {
+      const name = heading.locator('.history-disclosure');
+      await name.hover();
+      await expect(name).toHaveCSS('background-color','rgba(0, 0, 0, 0)');
+      await expect(heading.locator('.project-history-new')).toHaveCSS('opacity','1');
+      await expect(heading.locator('.project-history-menu')).toHaveCSS('opacity','1');
+    }
+    await capture(theme+'-project-hover');
+  }
   async function spacing(ratio,letters) {
     for (const selector of ['.user-text','.message-content p']) {
       const prose = page.locator('#messages '+selector).first();
@@ -81,6 +93,7 @@ async function verify() {
     await color(light);
     await spacing(1.5,'normal');
     await capture('light');
+    await projectHover('light');
     const settings = page.locator('#desktopSettings');
     await settings.click();
     await expect(pref('linkColorLight')).toHaveValue('#0169CC');
@@ -91,6 +104,7 @@ async function verify() {
     await color(dark);
     await page.keyboard.press('Escape');
     await capture('dark');
+    await projectHover('dark');
     await settings.click();
     await enter('linkColorLight','AB1234');
     await expect(pref('linkColorLight-picker')).toHaveValue('#ab1234');

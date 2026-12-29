@@ -96,7 +96,7 @@
 .history-disclosure-label {flex:1; min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
 #sidebar .history-disclosure .history-chevron {width:12px; height:12px}
 .history-disclosure[aria-expanded=true] .history-chevron {transform:rotate(90deg)}
-.history-disclosure:hover {background:var(--work-hover)}
+:where(.history-group > .history-section-heading) > .history-disclosure:hover {background:var(--work-hover)}
 .history-disclosure:active {background:var(--work-pressed)}
 .history-group > .history-section-heading > .history-disclosure {
   flex:1;
@@ -138,7 +138,6 @@
   font-weight:400;
 }
 .history-project .history-disclosure > svg {flex:none}
-.history-project .history-disclosure > .history-chevron {order:1}
 .history-more {
   min-height:28px;
   padding-inline:var(--history-row-inset);

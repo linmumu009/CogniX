@@ -367,11 +367,9 @@
     body.id = 'history-'+key;
     body.hidden = !open;
     trigger.setAttribute('aria-controls',body.id);
-    const chevron = CognixIcon('chevron-right');
-    chevron.classList.add('history-chevron');
-    trigger.append(chevron);
-    if (icon) trigger.append(CognixIcon(icon));
-    trigger.append(element('span','history-disclosure-label',label));
+    const mark = CognixIcon(icon || 'chevron-right');
+    if (!icon) mark.classList.add('history-chevron');
+    trigger.append(mark,element('span','history-disclosure-label',label));
     trigger.onkeydown = event => {
       if ((event.key === 'ArrowRight' && !open) || (event.key === 'ArrowLeft' && open)) {
         event.preventDefault(); trigger.click();

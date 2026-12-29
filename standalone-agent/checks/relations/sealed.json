@@ -1,0 +1,43 @@
+{
+  "limit": 8,
+  "parent": "322a327c9ff2ea607a0a2e2d760d95fb5bb2c2497bb1088ca042046b80b941c9",
+  "route": {
+    "model": "qwen4-max",
+    "protocol": "anthropic-messages",
+    "provider": "api:aliyun:anthropic-messages",
+    "route": "133d89d14e350c081e8001be2ab976f8ebbbe26b81dffb05a920ac74400b601f"
+  },
+  "sources": {
+    "checks/relations/PROTOCOL.md": "d627deffc6bd59d478fdfaa0194456460fb33c6deae453236bad418872cdb384",
+    "checks/relations/__init__.py": "78c120cfa5c730915fbf3216ac3e9adaf82d3c9d8dc5b32a276373dcde1b1d1e",
+    "checks/relations/__main__.py": "cdf9428347f03a9e4bc107634d4b891079a9cb59fd8a4245e1f0c5e1041d80cf",
+    "checks/relations/cases.py": "562765965f86959d35d0cb1bad997f0e2626d20c8836214c02773c45aea99131",
+    "checks/relations/score.py": "3d4d7fff6736db6a6291a5989203562d73975564d1d05e8498442269dfc4ca21",
+    "checks/synthesis/round-A-replay.json": "4f9810777b5dd70d9a7606e60eabea9ebc7f4960a1f3459f9e96f85dd999f198",
+    "checks/synthesis/round-B-replay.json": "8f53380c9e25e03dc8239c388bfc44ede8c8f84a724eb3f1472d7625123e55ff",
+    "checks/synthesis/round-C-responses.jsonl": "927db6242bbb73aeaa6a4b1dcb470c4b5a8b5ed2614551abd0e1a91097d98732",
+    "checks/synthesis/round-C-trials.jsonl": "20f180c1141d9f88dd16a54da6601dcc048c907ff0097aef6fffc192e46990dc",
+    "checks/synthesis/round-D-responses.jsonl": "08b35421b267c96dd90f49f357f50ade4fe2129dc4a9114f0a8e7e4938d1c9e2",
+    "checks/synthesis/round-D-trials.jsonl": "058e0e44dd2704755260868daf52ffe4db4bc7640e188b2ec2056797b2070670",
+    "checks/synthesis/sealed.json": "baacf4c699c04ca9941fa5444ae12cd2ca3afbd30d9ed96e3adab332d65e63da",
+    "checks/synthesis/summary.json": "43ce78fb8e22a885f0d73840f31a76d9849e9a17da6f883fe55c6c99b019b9b9",
+    "relations/__init__.py": "c866a8e5c2077fc9b0f97cea4db085b79fcbf3908bd7384c6d71f689dd51148c",
+    "relations/agent.py": "c9ba3bd915b2350e1fa0354499a5aaddaf20eecac60e7712964ac2ff041094df",
+    "relations/pairs.py": "5106887cf8240adce64122cab03b7a860d91ca78526ac4054c4e15f7934cad47",
+    "relations/proposer.py": "0c4b54c09f119308aa4b8d368e554bfd0bc5280fbf2554555e5f9f07a3ea24a1",
+    "relations/tiles.py": "f722ff9017209376b7ff20ec097c5a68a7b14dd6d8b2cea22f5c967e36e05d0c",
+    "tests/test_relations.py": "7bd00dbf6874a5140d761f3ebd860dd710558694ec9744027f01f2465375cfce"
+  },
+  "trials": {
+    "E": {
+      "cases": "1e48d01db281676eb01c224ce225a279bf29b8639507c6dfa71c47da47631cad",
+      "seed": 5426988672,
+      "side": 0
+    },
+    "F": {
+      "cases": "5bacb055453db3f65bd9bff764527f4d9c3e7b11a4dfd356b310ab364858f669",
+      "seed": 5229545044,
+      "side": 1
+    }
+  }
+}

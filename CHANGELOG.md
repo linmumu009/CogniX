@@ -2,6 +2,8 @@
 
 ## 独立智能体 · 2026-12-29
 
+- 封存[第五阶段 D 第三次试验](standalone-agent/checks/relations/PROTOCOL.md)。智能体先跨类别组合已知特征，再检验能否把长串问题缩减为局部问题。每项新增结果都接续同一份记忆，检查主动调查、撤回和关闭模型后重新学习。
+
 - 记录[第二次封存结果](standalone-agent/DISCOVERY-VERIFICATION.md)。同题修复通过原 21 项，另两轮新关系只通过 11/18，8 次真实请求有 7 次耗尽额度，保留失败判定。新增[离线演示](standalone-agent/DISCOVERY.html)，固定实测证据，改变后续价格，观察主动抽查的起点与实际损益。
 
 - 封存[第五阶段 D 修订试验](standalone-agent/checks/synthesis/PROTOCOL.md)。独立智能体可以从付费样本归纳带缺口的片段、组合两个片段、缩短输入并还原特征。先穷尽当前本地路径，再决定是否请求模型。首轮修复只重用原回执，另封存两轮不同关系与更强本地对照。

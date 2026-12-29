@@ -188,17 +188,20 @@ async function verify() {
     assert.equal((await chat(source.id)).headId,source.headId);
 
     step('changing the CLI explicitly still supports a Qwen handoff');
+    // This legacy fixture has no provider revision. Confirm the desired
+    // connection directly in the destination picker instead of guessing.
+    const handoffPreview = await win.evaluate(()=>branchExchanges(selected(),selected().headId).map(({user,assistant})=>({user,assistant})));
     await win.locator('#pickHarness').click();
     await modal().locator('.provider-row').filter({hasText:'Qwen Code'}).click();
-    await modal().locator('#branchHarness').selectOption('qwen');
-    await modal().getByLabel('模型连接',{exact:true}).selectOption('other-route');
-    const handoff = await modal().locator('.context-preview').innerText();
-    const handoffPreview = await previewPairs();
+    await expect(modal().locator('.chat-model-picker[data-page=models]')).toBeVisible();
+    await require('./model-picker-fixture.cjs').chooseChatModel(win,'other-route');
+    await expect(win.locator('#currentHarness')).toHaveText('Qwen Code');
+    await expect(modal()).toBeHidden();
+    const handoff = JSON.stringify(handoffPreview);
     assert.ok(handoff.includes('SECOND_VISIBLE_ANSWER'));
     assert.ok(!handoff.includes('MAIN_RUNNING_QUESTION') && !handoff.includes('SECOND_EDITED_QUESTION'));
-    await button('带上文字继续',modal()).click();
-    await expect.poll(async () => (await uniqueChat(c => c.title.startsWith('续聊 ·'))).length).toBe(1);
-    const [handoffChat] = await uniqueChat(c => c.title.startsWith('续聊 ·'));
+    await expect.poll(async () => (await uniqueChat(c => c.harness==='qwen' && c.providerId==='other-route')).length).toBe(1);
+    const [handoffChat] = await uniqueChat(c => c.harness==='qwen' && c.providerId==='other-route');
     await submit('QWEN_HANDOFF_QUESTION');await sentReply(handoffChat.id,handoffChat.headId);
     const otherWire=JSON.stringify(handoffGateway.requests[0].messages);
     assert.deepEqual(contextIn(handoffGateway.requests[0].messages),handoffPreview);

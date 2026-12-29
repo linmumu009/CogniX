@@ -129,6 +129,7 @@ async function verify() {
     await expect(locator('welcome')).toContainText('今天想做点什么？');
     await locator('pickHarness').click();
     await page.locator('#modal button.provider-row').filter({hasText:'Codex'}).click();
+    await page.locator('#modal .switch-native').click();
     await expect(locator('currentHarness')).toHaveText('Codex');
     assert.equal((await selectedChat()).scene,'codex');
     await row('old-code').click();

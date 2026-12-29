@@ -1,6 +1,7 @@
 'use strict';
 
 async function showChatModelList(page, {keyboard=false} = {}) {
+  await page.locator('#modal[open] .harness-options').waitFor({state:'hidden'});
   const models = page.locator('#modal[open] .chat-model-picker[data-page=models]');
   if (!await models.isVisible()) {
     const overview = page.locator('#modal[open] .chat-model-picker[data-page=overview]');

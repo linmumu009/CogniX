@@ -328,7 +328,7 @@ const englishInterface = Object.freeze({
   "获取官方 CLI": "Get official CLI",
   "正在获取…": "Downloading…",
   "请在 CogniX 桌面应用中检测本机 CLI。": "Open CogniX on your desktop to detect installed CLIs.",
-  "可带上最近问答，或开启空白对话。": "Bring recent messages or start a blank chat.",
+  "保留对话和草稿，首次发送时附上最近的问答节选。": "Keep this chat and draft. The first message includes excerpts from recent turns.",
   "CogniX 可使用随应用提供的 CLI 或系统已安装的 CLI。首次使用可打开官方 CLI，在其窗口中完成登录。": "CogniX uses bundled or locally installed CLIs. Open an official CLI to sign in.",
   "测试模型": "Test model",
   "应用": "Apply",

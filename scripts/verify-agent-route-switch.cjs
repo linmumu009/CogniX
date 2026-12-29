@@ -130,10 +130,15 @@ async function verify() {
     const modal=win.locator('#modal'), agent=win.locator('#branchHarness');
     const source=modal.locator('.branch-form .connection-picker select').first();
     const model=modal.locator('.branch-form .connection-picker select').last();
-    const choose = async name => {
+    const switchTo = async name => {
       await win.locator('#pickHarness').click();
       await modal.locator('.provider-row').filter({hasText:name}).first().click();
     };
+    // The explicit history action still offers a route form and a blank branch.
+    const choose = name => win.evaluate(name => {
+      const chat=selected(), target=providers.find(item=>item.name===name);
+      chooseBranch(chat,chat.headId,suggestedAgentRoute(chat,target.id));
+    },name);
     const button = name => modal.getByRole('button',{name,exact:true});
     const field = name => modal.getByLabel(name,{exact:true});
     const snapshot = () => win.evaluate(() => {
@@ -145,6 +150,40 @@ async function verify() {
     await expect(win.locator('#prompt')).toBeFocused();
     await expect(win.locator('#composer')).toHaveCSS('outline-style','none');
     await checkAgentIcons(win);
+    await win.evaluate(()=>{
+      availability.set('claude',{id:'claude',available:true,version:'2.1.345'});
+      availability.set('codex',{id:'codex',available:true,version:'0.178.0'});
+    });
+    await switchTo('Codex');
+    await expect(field('API 协议')).toHaveValue('openai-responses');
+    await expect(agent).toHaveCount(0);
+    await win.keyboard.press('Escape');
+    assert.equal((await snapshot())[1],'claude');
+    await switchTo('Codex');
+    await field('供应商 ID').fill('first');
+    await field('显示名称').fill('首次设置');
+    await field('API 地址').fill('http://127.0.0.1:32123/v1');
+    await field('API 密钥').fill('isolated-test-value');
+    await field('手动添加模型 ID').fill('qwen4-max');
+    await button('添加模型').click();
+    await button('保存供应商').click();
+    await expect(modal).toBeHidden();
+    assert.deepEqual((await snapshot()).slice(1,5),['codex','first','qwen4-max','保留草稿']);
+    await switchTo('Claude Code');
+    await expect(modal).toBeHidden();
+    assert.deepEqual((await snapshot()).slice(1,5),['claude','api:first:anthropic-messages','qwen4-max','保留草稿']);
+    await expect(win.locator('#pickModel')).toContainText('qwen4-max');
+    await require('./model-picker-fixture.cjs').showChatModelList(win);
+    await expect(modal.locator('[data-provider="api:first:anthropic-messages"][data-model="qwen4-max"]')).toHaveAttribute('aria-pressed','true');
+    await win.keyboard.press('Escape');
+    await win.keyboard.press('Escape');
+    await expect(modal).toBeHidden();
+    await win.evaluate(async()=>{
+      await api.providers.remove('first');
+      openChat('source');
+      state.chats=[selected()];
+      recentAgentRoutes.clear();
+    });
     await win.evaluate(async () => {
       await detect();
       for (const [id,protocol] of [['original','openai-responses'],['copy','anthropic-messages'],['preferred','openai-responses']]) {
@@ -161,6 +200,47 @@ async function verify() {
       await save(true);
     });
     await checkMenuDensity(win);
+    await win.evaluate(()=>pendingFiles.set(selected().id,[{name:'保留附件.md',type:'text/plain',size:1}]));
+    await switchTo('Codex');
+    await expect(modal).toBeHidden();
+    await expect(agent).toHaveCount(0);
+    assert.deepEqual((await snapshot()).slice(1),['codex','api:copy:openai-responses','same-model','保留草稿',2,['保留附件.md'],2]);
+    await expect(win.locator('#messages')).toContainText('保留回复');
+    await expect(win.locator('#pickModel')).toContainText('same-model');
+    await switchTo('Claude Code');
+    await expect(modal).toBeHidden();
+    assert.deepEqual((await snapshot()).slice(1,4),['claude','copy','same-model']);
+    await switchTo('Codex');
+    await expect(modal).toBeHidden();
+    assert.deepEqual((await snapshot()).slice(1,4),['codex','api:copy:openai-responses','same-model']);
+    assert.equal(await win.evaluate(()=>chatConnection('copy').routes.length),1);
+    await switchTo('Step Code');
+    await expect(modal).toBeHidden();
+    assert.deepEqual((await snapshot()).slice(1,4),['stepcode','api:copy:openai-responses','same-model']);
+    assert.equal((await snapshot()).at(-1),2,'repeated switching before sending must reuse the continuation');
+    await switchTo('Antigravity');
+    await expect(modal).toBeHidden();
+    assert.deepEqual((await snapshot()).slice(1,4),['antigravity','','']);
+    await win.evaluate(()=>{openChat('source');selected().providerRevision='stale';});
+    await switchTo('Codex');
+    await expect(modal.locator('.chat-model-picker[data-page=models]')).toBeVisible();
+    await expect(agent).toHaveCount(0);
+    assert.equal((await snapshot())[1],'claude');
+    await win.keyboard.press('Escape');
+    await win.keyboard.press('Escape');
+    await expect(modal).toBeHidden();
+    await win.evaluate(async()=>{
+      openChat('source');
+      selected().providerRevision=chatConnection('copy').revision;
+      pendingFiles.clear();
+      recentAgentRoutes.clear();
+      state.chats=[selected()];
+      await api.providers.save({id:'copy',name:'同名供应商',protocol:'anthropic-messages',baseUrl:'http://127.0.0.1:32123/v1',
+        models:[{id:'same-model'},{id:'alt-model'}]},'copy');
+      await refreshProviderConnections();
+      render();
+      await save(true);
+    });
     const before=await snapshot();
     assert.deepEqual(before,['source','claude','copy','same-model','保留草稿',2,[],1]);
     await choose('Codex');
@@ -243,7 +323,7 @@ async function verify() {
     assert.deepEqual(await snapshot(),[blank[0],'gemini','added','added-model','保留草稿',0,['保留附件.md'],3]);
     // Protocol capability tests, not launches of the native binaries. Use a
     // synthetic prerelease where a separate channel is unavailable.
-    const checks=await win.evaluate(() => {
+    const checks=await win.evaluate(async () => {
       const messages='anthropic-messages', chat='openai-chat', responses='openai-responses', gemini='gemini';
       const matrix=[
         ['codex','0.178.0','0.180.0-alpha.2',[responses]],
@@ -256,7 +336,7 @@ async function verify() {
         ['antigravity','1.5.31','1.5.31-preview.test',[]],
       ];
       const fixtures=[messages,chat,responses,gemini].map(protocol => ({
-        id:protocol,name:'Fixture',kind:'api',protocol,revision:'1',
+        id:protocol,name:'Fixture',kind:'api',protocol,revision:'1',ownerId:messages,
         models:[{id:'not-enabled',enabled:false},{id:'same'},{id:'other-protocol',protocols:['another-protocol']}],
       }));
       const previous=connectionCatalog.providers;
@@ -269,11 +349,14 @@ async function verify() {
         for (const [id,stable,preview,normal,experimental=normal] of matrix) {
           for (const [version,supported] of [[stable,normal],[preview,experimental]]) {
             availability.set(id,{id,version,available:true});
+            const direct=await directAgentRoute(incoming,id);
             const route=suggestedAgentRoute(incoming,id);
             const {container}=connectionPicker(id,route.providerId,route.model,undefined,route.providerRevision,{switching:true});
             const [provider,model]=container.querySelectorAll('select');
             const enabled=[...provider.options].filter(opt => opt.value && !opt.disabled).map(opt => opt.value);
             results.push({id,version,actual:enabled.sort(),expected:[...supported].sort(),
+              direct:direct?.harness===id && (supported.length ?
+                supported.includes(direct.providerId) && direct.model==='same' : !direct.providerId && !direct.model),
               selected:supported.length ? supported.includes(provider.value) && model.value==='same' &&
                 [...model.options].some(opt => opt.value==='other-protocol' && opt.disabled) : !provider.value && model.disabled});
           }
@@ -287,6 +370,7 @@ async function verify() {
     assert.equal(checks.length,16);
     for (const row of checks) {
       assert.deepEqual(row.actual,row.expected,row.id+' '+row.version);
+      assert.ok(row.direct,'direct switch '+row.id+' '+row.version);
       assert.ok(row.selected,row.id+' '+row.version);
     }
 

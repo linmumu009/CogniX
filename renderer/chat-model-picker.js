@@ -98,10 +98,10 @@ function manageChatModels(chat,listState) {
   openProviderSettings({back,harness:chat.harness,selectedId:chat.providerId || ''});
 }
 
-function editModel(startPage = 'overview',initialListState = {}) {
+function editModel(startPage = 'overview',initialListState = {},agentSwitch) {
   const initial = selected();
   if (!initial) return;
-  const {id:chatId,harness} = initial;
+  const {id:chatId,harness:sourceHarness} = initial, harness = agentSwitch?.harness || sourceHarness;
   let activate;
   openModal(uiText('选择模型','Choose model'),body => {
     const panel = element('div','chat-model-picker');
@@ -113,7 +113,8 @@ function editModel(startPage = 'overview',initialListState = {}) {
     notice.id='pickerRouteIssue';
     const current = () => {
       const chat = selected();
-      return chat?.id === chatId && chat.harness === harness ? chat : null;
+      if (chat?.id !== chatId || chat.harness !== sourceHarness) return null;
+      return agentSwitch ? {...chat,...routeSettings({harness})} : chat;
     };
     function sessionOpen() {return panel.isConnected && $('modal').open && current();}
     function readNative(chat) {
@@ -132,7 +133,7 @@ function editModel(startPage = 'overview',initialListState = {}) {
         if (reading !== request || !sessionOpen()) return;
         reading = undefined;
         native = result;
-        if (!current().providerId) {
+        if (!agentSwitch && !current().providerId) {
           composerNativeCatalog={key:nativeCatalogKey(current()),value:result};
           renderModelButton(current());
         }
@@ -145,6 +146,7 @@ function editModel(startPage = 'overview',initialListState = {}) {
     }
     function apply(chat,changes,sameModel = false) {
       if (!sessionOpen() || activeIn(chat.id)) return;
+      if (agentSwitch) {agentSwitch.use(changes);return;}
       const routeChanged = ['model','providerId','providerRevision'].some(key =>
         Object.hasOwn(changes,key) && (changes[key] || '') !== (chat[key] || ''));
       if (!chat.messages.length || sameModel || !routeChanged) closeModal();
@@ -165,7 +167,7 @@ function editModel(startPage = 'overview',initialListState = {}) {
       }
       const sameSelection=providerId === (chat.providerId || '') && model === chat.model;
       const sameRoute = sameSelection && (!chat.providerRevision || revision === chat.providerRevision);
-      if (sameRoute && manualEffort===undefined) {closeModal();return;}
+      if (!agentSwitch && sameRoute && manualEffort===undefined) {closeModal();return;}
       const resolve = value => modelDetails(chat.harness,'',value,native).resolved;
       const sameModel = !providerId && !chat.providerId && Boolean(native && resolve(model) && resolve(model) === resolve(chat.model));
       const levels=providerId && sameSelection ? modelDetails(harness,providerId,model).levels : [];
@@ -241,7 +243,7 @@ function editModel(startPage = 'overview',initialListState = {}) {
       const list = element('div','picker-options');
       const setup = button(uiText('管理模型','Manage models'),'picker-provider-settings',() => {
         const chat=current();
-        if (chat && sessionOpen()) manageChatModels(chat,captureList());
+        if (chat && sessionOpen()) agentSwitch ? agentSwitch.manage() : manageChatModels(chat,captureList());
       });
       setup.prepend(CognixIcon('settings'));
       if (!api?.providers || !apiProtocols(current().harness).length) setup.hidden=true;
@@ -273,7 +275,7 @@ function editModel(startPage = 'overview',initialListState = {}) {
           else if (!routes.length) heading.append(element('span','picker-unavailable',reason));
           function available(model,route) {
             const {id,revision=''}=route;
-            const active = (chat.providerId || '') === id && (!chat.providerRevision || chat.providerRevision === revision) && chat.model === model.id;
+            const active = !agentSwitch && (chat.providerId || '') === id && (!chat.providerRevision || chat.providerRevision === revision) && chat.model === model.id;
             const row = choice(model.name || model.id,active,() => chooseModel(id,revision,model.id));
             Object.assign(row.dataset,{provider:id,revision,model:model.id});
             const labels=[model.name || model.id,name];
@@ -415,11 +417,11 @@ function editModel(startPage = 'overview',initialListState = {}) {
       const chat = current();
       if (!chat) {if (panel.isConnected && $('modal').open) closeModal();return;}
       const issue=chatRouteIssue(chat);
-      const message=issue?.text || '';
+      const message=agentSwitch ? uiText('请为 {agent} 选择可用模型。','Choose a compatible model for {agent}.',{agent:provider(harness).name}) : issue?.text || '';
       if (notice.textContent!==message) notice.textContent=message;
-      notice.hidden=!issue;
+      notice.hidden=!message;
       const repairControl=panel.querySelector(page==='models' ? '.picker-search' : '[data-open=models]');
-      if (issue) repairControl?.setAttribute('aria-describedby',notice.id);
+      if (message) repairControl?.setAttribute('aria-describedby',notice.id);
       else repairControl?.removeAttribute('aria-describedby');
       if (!chat.providerId || ['models','manual'].includes(page)) readNative(chat);
       refreshPage?.(chat);
@@ -434,7 +436,9 @@ function editModel(startPage = 'overview',initialListState = {}) {
         const parent={manual:'models','raw-effort':'effort'}[page] || 'overview';
         const heading={models:['模型','Model'],manual:['手动输入模型','Enter model manually'],'raw-effort':['原始档位','Original levels'],effort:['推理等级','Reasoning level']};
         const backText={models:['返回模型选择','Back to model selection'],effort:['返回推理等级','Back to reasoning levels'],overview:['返回模型与推理','Back to model and reasoning']};
-        const back = iconButton('chevron-left',uiText(...backText[parent]),'picker-back',() => show(parent,target));
+        const back = agentSwitch && page==='models' ?
+          iconButton('chevron-left',uiText('返回智能体选择','Back to agent selection'),'picker-back',chooseHarness) :
+          iconButton('chevron-left',uiText(...backText[parent]),'picker-back',() => show(parent,target));
         header.append(back,element('span','',uiText(...heading[page])));
         panel.append(header);
       }

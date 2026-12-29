@@ -226,6 +226,7 @@ const commands = {
   'providers:probe':command([bounded(2048),protocol],shape({status:number,elapsedMs:number})),
   'providers:preview':command([bounded(2048),protocol,optional(nullable(shortText))],shape({...endpoints,harnesses:list(harness,harnessIds.length)})),
   'providers:save':command([providerDraft,optional(nullable(id)),optional(nullable(expectedProvider))],provider),
+  'providers:ensure-protocol':command([id,shortText,nonblank(256),harness,shortText],nullable(publicShape({id,revision:shortText}))),
   'providers:update-model':command([id,shortText,model,model],model),
   'providers:remove':command([id],omitted),
   'providers:discover':command([discover,optional(nullable(id))],models),
@@ -284,7 +285,7 @@ export type CorePreload = PreloadApi<{
   nativeHistoryList:'history:nativeList';nativeHistoryRead:'history:nativeRead';
   nativeCleanup:{list:'native-cleanup:list';apply:'native-cleanup:apply'};
   providers:{info:'providers:info';list:'providers:list';probe:'providers:probe';preview:'providers:preview';save:'providers:save';
-    updateModel:'providers:update-model';remove:'providers:remove';discover:'providers:discover';test:'providers:test'};
+    ensureProtocol:'providers:ensure-protocol';updateModel:'providers:update-model';remove:'providers:remove';discover:'providers:discover';test:'providers:test'};
   chatgpt:{list:'chatgpt:list';signIn:'chatgpt:signin';onSignInPhase:'chatgpt:signin-phase';cancel:'chatgpt:cancel';
     select:'chatgpt:select';models:'chatgpt:models';disconnect:'chatgpt:disconnect';usage:'chatgpt:usage'};
   qwenSubscription:{signIn:'qwen-subscription:signin';cancel:'qwen-subscription:cancel';disconnect:'qwen-subscription:disconnect'};

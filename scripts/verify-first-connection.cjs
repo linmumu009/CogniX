@@ -200,13 +200,13 @@ async function verify() {
       await expect(modelPage.locator('[data-provider=qwen-chat]')).toBeDisabled();
       await shot('02-same-model-other-provider');
       await sameId.press('Enter');
-      await expect(modal).toContainText('原对话的智能体与模型会保留');
+      await expect(modal).toContainText('切换后，下一条消息将发送至 第二供应商');
       await win.keyboard.press('Escape');
       await expect(win.locator('#currentProvider')).toContainText('首次配置网关');
 
       await chooseChatModel(win,other.id,fixture.model);
       await field('设为新对话默认').check();
-      await expect(modal).toContainText('原对话的智能体与模型会保留');
+      await expect(modal).toContainText('切换后，下一条消息将发送至 第二供应商');
       await win.keyboard.press('Escape');
       assert.equal((await win.evaluate(async () => {await save(true);return window.cognix.loadState();})).modelDefaults.codex.providerId,'setup-test');
       await showModels();
@@ -221,8 +221,10 @@ async function verify() {
       await harness.press('Enter');
       const qwenOption=modal.getByRole('button',{name:/Qwen Code/});
       await qwenOption.press('Enter');
-      await expect(win.locator('#branchHarness')).toHaveValue('qwen');
-      await field('模型连接').selectOption(chatOnly.id);
+      await expect(modal).toBeHidden();
+      await expect(win.locator('#currentHarness')).toHaveText('Qwen Code');
+      assert.equal(await win.evaluate(()=>selected().providerId),other.id);
+      await chooseChatModel(win,chatOnly.id);
       await button('打开空白对话').press('Enter');
       await expect(win.locator('#currentHarness')).toHaveText('Qwen Code');
       await expect(win.locator('#currentProvider')).toContainText('Qwen 专用网关');

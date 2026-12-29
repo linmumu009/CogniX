@@ -895,24 +895,131 @@ function providerRow(p,click) {
   const info = element('span','provider-info');
   info.append(element('b','',p.name));row.append(providerMark(p),info,element('span','provider-status' + (s.ok?' ok':''),s.text));return row;
 }
+// Resolve an explicit switch only. Catalog refreshes, startup and ordinary
+// model selection must never add endpoints or silently change a chat's route.
+async function directAgentRoute(chat,harness) {
+  const recent = recentAgentRoutes.get(harness), saved = state.modelDefaults[harness];
+  if (!apiProtocols(harness).length) {
+    const own = [recent,saved].find(route => route && !route.providerId);
+    return routeSettings({...own,harness});
+  }
+  const source = chatConnection(chat.providerId);
+  const available = (row,model) => row && canUseConnection(harness,row) &&
+    enabledModels(row).some(entry => entry.id === model);
+  const isApi = row => !row.kind || row.kind === 'api';
+  if (chat.providerId && (!source || source.revision !== chat.providerRevision ||
+      !enabledModels(source).some(entry => entry.id === chat.model))) return;
+  let row = source, model = chat.model, needsModelChoice = false;
+  if (!source || !isApi(source)) {
+    for (const prior of [recent,saved]) {
+      const previous = prior && chatConnection(prior.providerId);
+      if (previous && previous.revision === prior.providerRevision && available(previous,prior.model))
+        return routeSettings({...prior,harness});
+    }
+    // With no current API connection, only infer an unambiguous provider.
+    // Subscription tokens and CLI logins cannot be copied to another agent.
+    if (source) return;
+    const candidates = connectionCatalog.providers.filter(item => !item.ownerId &&
+      (isApi(item) || canUseConnection(harness,item)) && enabledModels(item).length);
+    if (candidates.length !== 1) return;
+    row = candidates[0];
+    const models = enabledModels(row);
+    if (!models.some(entry => entry.id === model)) {
+      needsModelChoice = models.length > 1;
+      // If the only provider needs a new protocol, prepare it before
+      // presenting its models. Never pick the first of several on send.
+      model = models.find(entry => !entry.protocols || entry.protocols.some(type => apiProtocols(harness).includes(type)))?.id;
+      if (!model) return;
+    }
+  }
+  if (!available(row,model)) {
+    const owner = routeOwner(row.id);
+    const sibling = compatibleConnections(harness).find(item => routeOwner(item.id) === owner && available(item,model));
+    if (sibling) row = sibling;
+    else {
+      if (!isApi(row)) return;
+      const version = availability.get(harness)?.version || '';
+      const created = await api.providers.ensureProtocol(row.id,row.revision,model,harness,version);
+      if (!created) return;
+      await refreshProviderConnections();
+      row = chatConnection(created.id);
+      if (!available(row,model) || row.revision !== created.revision || routeOwner(row.id) !== owner) return;
+    }
+  }
+  if (needsModelChoice) return;
+  const keepEffort = model === chat.model && chat.reasoningEffort &&
+    modelDetails(harness,row.id,model).levels.includes(chat.reasoningEffort);
+  return routeSettings({harness,providerId:row.id,providerRevision:row.revision,model,
+    reasoningEffort:keepEffort ? chat.reasoningEffort : ''});
+}
+
+async function switchAgent(harness,list) {
+  const chat = selected();
+  if (!chat || list.hasAttribute('aria-busy')) return;
+  if (chat.harness === harness) {closeModal();return;}
+  const {id,headId,contextStart} = chat, original = turnRoute(chat);
+  const unchanged = () => {
+    const current = selected();
+    return current?.id === id && current.headId === headId && (current.contextStart || 0) === (contextStart || 0) &&
+      CognixStateSync.equal(turnRoute(current),original) && !activeIn(id) && !jobsFor(current).length;
+  };
+  const commit = changes => {
+    if (!unchanged()) {
+      closeModal();
+      notice(uiText('对话正在处理任务或已变化，请稍后重新切换。','The chat is busy or has changed. Try switching again.'));
+      return false;
+    }
+    const current = selected(), route = routeSettings({...changes,harness});
+    closeModal();
+    // A continuation with no local turns is still a draft. Reuse it when
+    // trying several CLIs, without retaining any pending native session fork.
+    if (current.messages.every(message => message.inherited)) {
+      pendingForks.delete(current.id);
+      updateSettings(route,{sameModel:true});
+    } else continueChat(current,headId,route,{copyDraft:true,carry:true});
+    return true;
+  };
+  const use = route => {
+    const row = chatConnection(route.providerId);
+    if (route.providerId && (!row || !canUseConnection(harness,row) || row.revision !== route.providerRevision ||
+        !enabledModels(row).some(model => model.id === route.model))) return false;
+    return commit(route);
+  };
+  const choose = () => editModel('models',{},{harness,use,manage});
+  const manage = () => openProviderSettings({selectedId:'',harness,onUse:use,agentSwitch:{
+    useNative:harness === 'deepseek' ? null : () => commit({}),
+    saved:owner => {
+      const rows = compatibleConnections(harness).filter(row => routeOwner(row.id) === owner && enabledModels(row).length);
+      const matching = rows.find(row => enabledModels(row).some(m => m.id === chat.model));
+      const row = matching || rows[0];
+      if (!row) return false;
+      const models = enabledModels(row);
+      if (!matching && (models.length > 1 || rows.length > 1)) {choose();return true;}
+      return use({providerId:row.id,providerRevision:row.revision,model:matching ? chat.model : models[0].id});
+    },
+  }});
+  list.setAttribute('aria-busy','true');
+  const open = () => list.isConnected && $('modal').open;
+  try {
+    await refreshProviderConnections();
+    if (!open()) return;
+    if (!unchanged()) {closeModal();notice(uiText('请等待当前任务完成后再切换。','Wait for the current task to finish before switching.'));return;}
+    const route = await directAgentRoute(chat,harness);
+    if (!open()) return;
+    if (route && use(route)) return;
+    if (!open()) return;
+    if (compatibleConnections(harness).some(row => enabledModels(row).length)) choose();
+    else manage();
+  } catch (error) {
+    if (open()) {closeModal();notice(error.message);}
+  }
+}
 function chooseHarness() {
   openModal(uiText('选择智能体'),body => {
     const list = element('div','harness-options');
-    if (selected().messages.length) body.append(element('p','modal-note',uiText('可带上最近问答，或开启空白对话。')));
+    if (selected().messages.length) body.append(element('p','modal-note',uiText('保留对话和草稿，首次发送时附上最近的问答节选。')));
     for (const p of providers) {
-      const row = providerRow(p,() => {
-        const c = selected();
-        if (c.harness === p.id) {closeModal();return;}
-        const route = suggestedAgentRoute(c,p.id);
-        const stale = c.providerId && c.providerRevision !== chatConnection(c.providerId)?.revision;
-        if (c.messages.length || stale || routeOwner(c.providerId) !== routeOwner(route.providerId) ||
-            (p.id === 'deepseek' && !route.providerId)) {
-          chooseBranch(c,c.headId,route);
-        } else {
-          closeModal();
-          updateSettings(route);
-        }
-      });
+      const row = providerRow(p,() => switchAgent(p.id,list));
       const current = p.id === selected().harness;
       row.setAttribute('aria-pressed',String(current));
       if (current) {row.dataset.modalFocus = '';row.append(CognixIcon('check'));}
@@ -1088,6 +1195,28 @@ function branchFromReply(chat, headId) {
   void save(true);
 }
 
+function continueChat(current,headId,route,{copyDraft,carry,remember,fork,exchanges} = {}) {
+  const next = createChat({...route,cwd:current.cwd,projectId:current.projectId});
+  if (current.scene) next.scene = current.scene;
+  if (current.sideChat) next.sideChat = {...current.sideChat};
+  if (copyDraft) {
+    next.draft = current.draft;
+    const directFiles = files(current).filter(f => !f.projectContext);
+    if (directFiles.length) pendingFiles.set(next.id,directFiles);
+  }
+  if (carry && currentWorkspacePath(current,headId).length) {
+    next.title = continuationTitle(current,uiText('续聊 · ','Continue · '),uiText('新对话','New chat'));
+    inheritExchanges(next,exchanges || branchExchanges(current,headId),uid,current);
+    linkDisplayHistory(next,current,headId);
+    if (fork) pendingForks.set(next.id,fork);
+  }
+  rememberAgentSwitch(current,next);
+  if (remember) rememberModelRoute(next);
+  state.chats.unshift(next);
+  openChat(next.id);
+  save(true);
+}
+
 function chooseBranch(chat, headId, changes, {remember=false,asDefault=false,nativeHistory=true} = {}) {
   if (activeIn(chat.id)) {notice(uiText('请先停止生成或等待回复结束。','Stop generating or wait for the current reply to finish.'));return;}
   const inPlace = !chat.messages.length;
@@ -1261,26 +1390,9 @@ function chooseBranch(chat, headId, changes, {remember=false,asDefault=false,nat
         updateSettings(route,{remember:remember || makeDefault.checked});
         return;
       }
-      const next = createChat({...route,cwd:settings.cwd,projectId:chat.projectId});
-      if (chat.scene) next.scene = chat.scene;
-      if (chat.sideChat) next.sideChat = {...chat.sideChat};
-      if (changes) {
-        next.draft = current.draft;
-        const directFiles = files(current).filter(f => !f.projectContext);
-        if (directFiles.length) pendingFiles.set(next.id,directFiles);
-      }
-      if (carry && keepDisplay) {
-        next.title = continuationTitle(chat,uiText('续聊 · ','Continue · '),uiText('新对话','New chat'));
-        inheritExchanges(next,exchanges,uid,chat);
-        linkDisplayHistory(next,chat,headId);
-        if (native) pendingForks.set(next.id,ref);
-      }
-      rememberAgentSwitch(current,next);
-      if (remember || makeDefault.checked) rememberModelRoute(next);
       closeModal();
-      state.chats.unshift(next);
-      openChat(next.id);
-      save(true);
+      continueChat(current,headId,route,{copyDraft:Boolean(changes),carry,exchanges,remember:remember || makeDefault.checked,
+        fork:native ? ref : null});
     }
   });
 }

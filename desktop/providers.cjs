@@ -130,6 +130,19 @@ function claudeSettings(input,models) {
 // The original ID always identifies the original protocol. Additional IDs use a
 // reserved namespace so a saved conversation can never resolve to another provider.
 function routeId(id,protocol) { return 'api:' + id + ':' + protocol; }
+function ownerId(id) { return /^api:([a-z0-9_-]+):[a-z-]+$/.exec(id)?.[1] || id; }
+
+// Only derive routes on the saved origin. A custom gateway keeps its exact
+// base path. Known single-protocol hosts must never get a speculative route.
+function switchEndpoint(source,protocol) {
+  const {origin} = new URL(source.baseUrl);
+  const template = providerTemplates.find(item => Object.values(item.endpoints).some(url => new URL(url).origin === origin));
+  if (template && !template.endpoints[protocol]) return;
+  const suggested = capabilities.siblingEndpoint(source.baseUrl,source.protocol,protocol);
+  if (!suggested && capabilities.bailianMessagesRoute({...source,protocol:'anthropic-messages'})) return;
+  const {baseUrl} = providerEndpoints(suggested || source.baseUrl,protocol);
+  if (new URL(baseUrl).origin === origin) return baseUrl;
+}
 
 function portableProvider(draft) {
   const id = providerId(draft?.id);
@@ -276,11 +289,11 @@ class ProviderStore {
     this.pending = Promise.resolve();
   }
 
-  mutate(operation) {
+  mutate(operation,shouldWrite = () => true) {
     const task = this.pending.then(async () => {
       const records = await this.records();
       const result = operation(records);
-      await this.file.write(records);
+      if (shouldWrite(result)) await this.file.write(records);
       return result;
     });
     this.pending = task.catch(() => {});
@@ -360,6 +373,38 @@ class ProviderStore {
     });
   }
 
+  // The renderer supplies no address or secret. Serialize creation with edits
+  // and other windows, leaving the original connection and revision intact.
+  ensureProtocol(id,revision,model,harness,version) {
+    let added = false;
+    return this.mutate(records => {
+      const owner = this.find(records,ownerId(id));
+      const rows = connections(owner);
+      const source = rows.find(row => row.id === id);
+      const entry = source?.models.find(item => item.id === model);
+      if (!source || source.revision !== revision || !entry || entry.enabled === false ||
+          !capabilities.modelAllowsProtocol(source,entry)) return null;
+      const allowed = capabilities.protocolsForHarness(harness,version);
+      const origin = new URL(owner.baseUrl).origin;
+      if (new URL(source.baseUrl).origin !== origin) return null;
+      const usable = row => allowed.includes(row.protocol) && new URL(row.baseUrl).origin === origin &&
+        !capabilities.bailianMessagesRoute(row)?.needsCorrection &&
+        capabilities.supportsConnection(harness,{...row,model,models:owner.models});
+      const existing = usable(source) ? source : rows.find(usable);
+      if (existing) return {id:existing.id,revision:existing.revision};
+      for (const protocol of allowed) {
+        if (rows.some(row => row.protocol === protocol)) continue;
+        const baseUrl = switchEndpoint(source,protocol);
+        if (!baseUrl || !usable({protocol,baseUrl}) || modelId(model,protocol) !== model) continue;
+        const route = {protocol,baseUrl,revision:randomUUID()};
+        (owner.routes ||= []).push(route);
+        added = true;
+        return {id:routeId(owner.id,protocol),revision:route.revision};
+      }
+      return null;
+    },() => added);
+  }
+
   remove(id) {
     return this.mutate(records => {
       records.splice(records.indexOf(this.find(records, id)), 1);
@@ -414,7 +459,7 @@ class ProviderStore {
 
   async resolve(id, selectedModel, {allowDisabled = false} = {}) {
     await this.pending;
-    const owner = this.find(await this.records(),/^api:([a-z0-9_-]+):[a-z-]+$/.exec(id)?.[1] || id);
+    const owner = this.find(await this.records(),ownerId(id));
     const record = connections(owner).find(route => route.id === id);
     if (!record) throw new Error('供应商连接已不存在，请重新选择。');
     checkMessagesRoute(record.protocol,record.baseUrl);

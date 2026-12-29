@@ -81,6 +81,7 @@ async function verify() {
     ]) {
       await page.locator('#pickHarness').click();
       await modal.locator('.provider-row').filter({hasText:agent}).click();
+      if (agent!=='Codex') await modal.locator('.switch-native').click();
       await expect(trigger).toHaveAccessibleName('操作批准 · '+agent+' · '+policy,{timeout:30000});
       await trigger.press('Enter');
       await expect(menu).toBeVisible();
@@ -88,7 +89,8 @@ async function verify() {
       await expect(menu).toHaveAttribute('data-placement','above');
       await expect(menu.locator('.surface-menu-heading')).toHaveText('如何批准操作？');
       await expect(menu.locator('.surface-menu-note')).toHaveText('更改仅对下次发送生效。');
-      await expect(modes).toHaveCount({'Codex':4,'Gemini CLI':4,'Qwen Code':6,'Step Code':3}[agent]);
+      const supported=await page.evaluate(()=>availability.get(selected().harness).approval.modes.text);
+      await expect(modes).toHaveCount(supported.length+(agent==='Codex' ? 0 : 1));
       if (agent === 'Codex') assert.deepEqual(await modes.evaluateAll(rows => rows.map(row => row.getAttribute('aria-label'))),
         ['请求批准','帮我批准','完全访问权限','自定义（config.toml）']);
       await expect(modes.first()).toHaveAttribute('aria-checked','true');
@@ -121,7 +123,7 @@ async function verify() {
     await trigger.press('Enter');
     const stepAuto = menu.getByRole('menuitemradio',{name:'自动批准',exact:true});
     await expect(menu.getByRole('menuitemradio',{name:/自动批准/})).toHaveCount(1);
-    await expect(modes).toHaveCount(3);
+    await expect(modes).toHaveCount(4);
     await expect(menu.getByRole('menuitemradio',{checked:true})).toHaveCount(1);
     await expect(stepAuto).toHaveAttribute('aria-checked','true');
     await expect(stepAuto).toBeFocused();
@@ -129,12 +131,13 @@ async function verify() {
     await page.keyboard.press('Escape');
     await page.locator('#pickHarness').click();
     await modal.locator('.provider-row').filter({hasText:'Gemini CLI'}).click();
-    // Attachment defaults decline prompts. Ask opts in to the interactive ACP channel.
+    await modal.locator('.switch-native').click();
+    // Media uses the CLI default until the user picks an override.
     await page.locator('#pdfInput').setInputFiles({name:'original.pdf',mimeType:'application/pdf',
       buffer:Buffer.from(require('./attachment-fixtures.cjs').blankPdf(),'base64')});
-    await expect(trigger).toHaveAccessibleName(/拒绝额外授权/);
+    await expect(trigger).toHaveAccessibleName(/CLI 默认/);
     await trigger.click();
-    await expect(menu.locator('.surface-menu-note')).toContainText('请求批准');
+    await expect(menu.locator('.surface-menu-note')).toContainText('额外权限请求会交给你确认');
     await expect(modes.filter({hasText:'自动批准编辑'})).toBeVisible();
     await screenshot('gemini-attachment-options');
     await menu.getByRole('menuitemradio',{name:'自动批准编辑'}).click();
@@ -152,7 +155,7 @@ async function verify() {
     await win.evaluate(w => w.setMinimumSize(300,300));
     await resize(385,560);
     await expect(trigger).toBeVisible();
-    await expect(trigger).toHaveAccessibleName(/拒绝额外授权/);
+    await expect(trigger).toHaveAccessibleName(/CLI 默认/);
     await expect(page.locator('#pickHarness')).toBeVisible();
     await expect(page.locator('#pickModel')).toBeVisible();
     await page.locator('#prompt').focus();
@@ -217,11 +220,11 @@ async function verify() {
     await expect(trigger).toHaveAccessibleName(/CLI 默认/);
     await page.locator('#pickHarness').click();
     await modal.locator('.provider-row').filter({hasText:'Codex'}).click();
-    await page.evaluate(() => refreshProviderConnections());
     await chooseChatModel(page,'approval-test',gateway.model);
     const switchCli = async name => {
       await page.locator('#pickHarness').click();
       await page.locator('#modal .harness-options .provider-row').filter({hasText:name}).click();
+      await expect(modal).toBeHidden();
     };
     await page.locator('#prompt').fill('Keep this draft');
     const selectedModel = () => page.evaluate(() => {
@@ -235,9 +238,8 @@ async function verify() {
     await expect(page.locator('#send')).toBeEnabled();
     await switchCli('Gemini CLI');
     await expect(page.locator('#currentModelName')).toHaveText(gateway.model);
-    await expect(page.locator('#composerRouteText')).toContainText('不兼容');
-    await page.locator('#send').click();
-    await expect(page.locator('#composerRouteAction')).toBeFocused();
+    assert.equal((await selectedModel()).providerId,'api:approval-test:gemini');
+    await expect(page.locator('#send')).toBeEnabled();
     await switchCli('Codex');
     await expect(page.locator('#prompt')).toHaveValue('Keep this draft');
     assert.deepEqual(await selectedModel(),originalModel);
@@ -277,8 +279,8 @@ async function verify() {
     gateway.release('ALLOW');
     await expect(page.locator('#turnProgress')).toContainText('待处理',{timeout:45000});
     await trigger.click();
-    await expect(modes).toHaveCount(0);
-    await expect(menu).toContainText('本轮结束后可更改');
+    await expect(modes.filter({hasText:'下次发送'})).toHaveCount(4);
+    await expect(menu).toContainText('预选仅用于下次手动发送');
     await menu.getByRole('menuitem',{name:'查看本轮请求'}).click();
     await page.locator('#taskDialog').getByRole('button',{name:'允许本次'}).click();
     await expect.poll(() => gateway.calls.filter(row=>row.scenario==='ALLOW').at(-1)?.outputs.at(-1)?.output,
@@ -291,7 +293,7 @@ async function verify() {
     await page.locator('#send').click();
     await expect.poll(() => gateway.counts.get('CANCEL'),{timeout:30000}).toBe(1);
     await trigger.click();
-    await expect(modes).toHaveCount(0);
+    await expect(modes.filter({hasText:'下次发送'})).toHaveCount(4);
     await expect(menu).toContainText('自定义（config.toml）');
     await screenshot('codex-running-locked');
     await page.keyboard.press('Escape');
@@ -310,10 +312,10 @@ async function verify() {
     await idle();
     await expect(trigger).toHaveAccessibleName(/请求批准/);
     await switchCli('Qwen Code');
-    await expect(page.locator('#branchHarness')).toHaveValue('qwen');
-    await expect(page.locator('#modal .connection-picker select').first()).toHaveValue('approval-test');
-    await expect(page.locator('#modal .connection-picker select').last()).toHaveValue(gateway.model);
-    await page.keyboard.press('Escape');
+    await expect(page.locator('#currentHarness')).toHaveText('Qwen Code');
+    assert.equal((await selectedModel()).providerId,'approval-test');
+    assert.equal((await selectedModel()).model,gateway.model);
+    await switchCli('Codex');
     await expect(page.locator('#currentHarness')).toHaveText('Codex');
     await selectCustom();
     await win.dispose();

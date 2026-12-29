@@ -215,6 +215,7 @@ const desktopApi = {
     probe: (url, protocol) => invokeCore('providers:probe',url,protocol),
     preview: (url, protocol, model) => invokeCore('providers:preview',url,protocol,model),
     save: (draft, existingId, expected) => invokeCore('providers:save',draft,existingId,expected),
+    ensureProtocol: (...args) => invokeCore('providers:ensure-protocol',...args),
     updateModel: (id, revision, expected, draft) => invokeCore('providers:update-model',id,revision,expected,draft),
     remove: id => invokeCore('providers:remove',id),
     discover: (draft, existingId) => invokeCore('providers:discover',draft,existingId),

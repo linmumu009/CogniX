@@ -321,8 +321,8 @@ function connectionPicker(harness, initialId, initialModel, onChange, expectedRe
   return {container,selection};
 }
 
-function openProviderSettings({back,selectedId,onUse,temporary,harness} = {}) {
-  CognixPreferences.open(null,{page:'providers',back,selectedId,onUse,temporary,providerHarness:harness});
+function openProviderSettings({back,selectedId,onUse,agentSwitch,temporary,harness} = {}) {
+  CognixPreferences.open(null,{page:'providers',back,selectedId,onUse,agentSwitch,temporary,providerHarness:harness});
 }
 
 // Copy only public, reusable settings. The new form never gets an existing ID
@@ -347,7 +347,7 @@ function providerCopy(source, taken, harness) {
     claude:routes.some(route => route.protocol === 'anthropic-messages') ? structuredClone(source.claude) : undefined};
 }
 
-function renderProviderSettings(body,{selectedId,onUse,temporary=false,harness} = {}) {
+function renderProviderSettings(body,{selectedId,onUse,agentSwitch,temporary=false,harness} = {}) {
   const layout = element('div', 'connection-settings');
   layout.addEventListener('input',() => {layout.dataset.edited = '';},{once:true});
   const directory = element('div','connection-directory');
@@ -357,6 +357,10 @@ function renderProviderSettings(body,{selectedId,onUse,temporary=false,harness} 
   editor.setAttribute('aria-label',uiText('供应商配置','Provider configuration'));
   editor.tabIndex = -1;
   directory.append(element('h3','connection-directory-title',uiText('供应商','Providers')),nav);
+  if (agentSwitch) {
+    directory.append(element('p','modal-note',uiText('请为 {agent} 添加可用的模型连接。','Add a compatible model connection for {agent}.',{agent:provider(harness).name})));
+    if (agentSwitch.useNative) directory.append(button(uiText('使用 CLI 自身配置','Use CLI settings'),'login-btn switch-native',agentSwitch.useNative));
+  }
   layout.append(directory,editor);
   body.replaceChildren(layout);
   let chooseProvider;
@@ -429,6 +433,7 @@ function renderProviderSettings(body,{selectedId,onUse,temporary=false,harness} 
             if (wasEditing) {
               const saved=apiRows().find(candidate => candidate.id === savedId);
               const models=enabledModels(saved);
+              if (agentSwitch && visible() && agentSwitch.saved(savedId)) return;
               if (!row && !copy && onUse && visible() && models.length === 1 && await onUse({
                 providerId:saved.id,providerRevision:saved.revision,model:models[0].id,
               }) !== false) return;

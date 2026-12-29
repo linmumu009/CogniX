@@ -222,9 +222,11 @@ async function verify() {
 
     await page.locator('#pickHarness').click();
     await page.locator('.harness-options .provider-row').filter({hasText:'Gemini CLI'}).click();
+    await page.locator('#modal .switch-native').click();
     await expect(page.locator('#currentHarness')).toHaveText('Gemini CLI');
     await page.locator('#pickHarness').click();
     await page.locator('.harness-options .provider-row').filter({hasText:'Codex'}).click();
+    await page.locator('#modal .switch-native').click();
     await expect(page.locator('#currentHarness')).toHaveText('Codex');
     await expect(prompt).toHaveValue(multiline);
     await page.locator('#pickModel').click();
@@ -255,8 +257,9 @@ async function verify() {
     await expect(page.locator('#pickHarness')).toBeEnabled();
     const reply = page.locator('#messages .assistant .message-content');
     await expect(reply).toHaveCSS('font-weight','400');
-    const sizes = await page.evaluate(() => ['.thread-date','.run-fold-time','.message-content'].map(selector =>
-      parseFloat(getComputedStyle(document.querySelector(selector)).fontSize)));
+    const zoom = await native.evaluate(win => win.webContents.getZoomFactor());
+    const sizes = await page.evaluate(zoom => ['.thread-date','.run-fold-time','.assistant .message-content'].map(selector =>
+      Math.round(parseFloat(getComputedStyle(document.querySelector(selector)).fontSize)*zoom*100)/100),zoom);
     assert.ok(sizes[0] >= 11.9 && sizes[1] >= 11.9 && sizes[2] >= 16 && sizes[2] > sizes[0] && sizes[2] > sizes[1],
       'date and duration stay readable but smaller than the reply: '+sizes.join(', '));
     await expect(page.locator('#pickHarness')).toHaveCSS('font-weight','400');

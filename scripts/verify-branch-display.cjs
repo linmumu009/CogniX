@@ -95,17 +95,16 @@ async function verify() {
   }
 
   async function switchTo(label,id) {
+    const preview=await win.evaluate(()=>branchExchanges(selected(),selected().headId).map(({user,assistant})=>({user,assistant})));
+    assert.equal(preview.length,4);
+    assert.ok(!JSON.stringify(preview).includes('DISPLAY_ONLY'));
     await win.locator('#pickHarness').click();
     const modal=win.locator('#modal');
     await modal.locator('.provider-row').filter({hasText:label}).first().click();
-    await expect(modal.locator('#branchHarness')).toHaveValue(id);
-    const preview=await modal.locator('.context-text').allTextContents();
-    assert.equal(preview.length,8);
-    assert.ok(!preview.join('').includes('DISPLAY_ONLY'));
-    await modal.getByRole('button',{name:'带上文字继续',exact:true}).click();
     await expect(modal).not.toBeVisible();
+    await expect(modal.locator('#branchHarness')).toHaveCount(0);
     await expect.poll(()=>win.evaluate(()=>selected().harness)).toBe(id);
-    return Array.from({length:4},(_,i)=>({user:preview[2*i],assistant:preview[2*i+1]}));
+    return preview;
   }
 
   async function checkFiles(finishedAt) {
@@ -186,6 +185,7 @@ async function verify() {
     await checkFiles(finishedAt);
     console.log('Source history, Word preview and file menus verified');
     const preview=await switchTo('Claude Code','claude');
+    assert.deepEqual(await win.evaluate(()=>[selected().providerId,selected().model]),['api:original:anthropic-messages','source-model']);
     await expect(win.locator('.branch-divider').last()).toHaveText('已切换至 Claude Code');
     await checkFiles(finishedAt);
     // A state refresh can replace the transcript before the asynchronous

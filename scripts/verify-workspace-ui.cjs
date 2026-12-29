@@ -155,6 +155,7 @@ async function verify() {
     await page.keyboard.press('ArrowDown');
     await expect(page.locator('.harness-options button').filter({hasText:'Qwen Code'})).toBeFocused();
     await page.keyboard.press('Enter');
+    await page.locator('#modal .switch-native').press('Enter');
     await expect(page.locator('#currentHarness')).toHaveText('Qwen Code');
     await page.locator('#pickModel').focus();
     await page.keyboard.press('Enter');
@@ -171,6 +172,7 @@ async function verify() {
     await shot(app,page,'narrow');
     await page.locator('#pickHarness').click();
     await page.locator('.harness-options button').filter({hasText:'Codex'}).click();
+    await page.locator('#modal .switch-native').click();
     await expect(page.locator('#currentHarness')).toHaveText('Codex');
     await resize(app,page,1240,820);
 

@@ -52,6 +52,51 @@ async function gateway(t, handler) {
 const sample = {id:'gateway', name:'测试', protocol:'openai-responses',
   baseUrl:'https://example.test', models:[{id:'local-v1', name:'本地模型'}]};
 
+test('CLI switch adds a single same-owner Messages route and keeps the original key, revision and model catalog',async t => {
+  const {store,file}=await setup(t);
+  const source=await store.save({...sample,apiKey:testKey,baseUrl:'https://dashscope-intl.aliyuncs.com/compatible-mode/v1',
+    models:[{id:'qwen4-max',name:'主力',contextWindow:32768},{id:'other',enabled:false}]});
+  const [before]=JSON.parse(await fs.readFile(file,'utf8'));
+  const switchToClaude=()=>store.ensureProtocol(source.id,source.revision,'qwen4-max','claude','2.1.345');
+  const [created,again]=await Promise.all([switchToClaude(),switchToClaude()]);
+  assert.deepEqual(again,created);
+  assert.deepEqual(Object.keys(created).sort(),['id','revision']);
+  assert.equal(created.id,'api:gateway:anthropic-messages');
+  const [{routes,...after}]=JSON.parse(await fs.readFile(file,'utf8'));
+  assert.deepEqual(after,before);
+  assert.deepEqual(routes,[{protocol:'anthropic-messages',revision:created.revision,baseUrl:'https://dashscope-intl.aliyuncs.com/apps/anthropic/v1'}]);
+  const [primary,alternate]=await store.list();
+  assert.deepEqual(alternate.models,primary.models);
+  assert.equal((await store.resolve(created.id,'qwen4-max')).apiKey,testKey);
+  assert.deepEqual(await store.ensureProtocol(created.id,created.revision,'qwen4-max','codex','0.178.0'),
+    {id:source.id,revision:source.revision});
+  assert.equal(await store.ensureProtocol(source.id,source.revision,'qwen4-max','gemini',''),null);
+});
+
+test('CLI switch honors model restrictions, stale revisions, known hosts and native-only agents',async t => {
+  const {store,file}=await setup(t);
+  const source=await store.save({...sample,models:[{id:'limited',protocols:['openai-responses']},{id:'off',enabled:false},{id:'normal'}]});
+  const official=await store.save({...sample,id:'official',baseUrl:'https://api.openai.com/v1'});
+  const before=await fs.readFile(file,'utf8');
+  for (const id of ['limited','off','missing'])
+    assert.equal(await store.ensureProtocol(source.id,source.revision,id,'claude',''),null);
+  for (const id of ['antigravity','zcode'])
+    assert.equal(await store.ensureProtocol(source.id,source.revision,'normal',id,''),null);
+  assert.equal(await store.ensureProtocol(source.id,'stale','normal','claude',''),null);
+  assert.equal(await store.ensureProtocol(official.id,official.revision,'local-v1','claude',''),null);
+  assert.equal(await fs.readFile(file,'utf8'),before);
+});
+
+test('CLI switch respects Qwen version differences and preserves custom gateway paths and ports',async t => {
+  const {store}=await setup(t);
+  const source=await store.save({...sample,protocol:'anthropic-messages',baseUrl:'https://example.test:9443/custom/v1'});
+  const change=version=>store.ensureProtocol(source.id,source.revision,'local-v1','qwen',version);
+  assert.equal((await change('0.30.5')).id,source.id);
+  const preview=await change('1.0.0-preview.2');
+  assert.equal(preview.id,'api:gateway:openai-chat');
+  assert.equal((await store.resolve(preview.id,'local-v1')).baseUrl,source.baseUrl);
+});
+
 test('normalizes scoped endpoints, protocol versions and full URLs', () => {
   assert.deepEqual(providerEndpoints('https://example.test/compatible-mode/v1/responses', 'openai-responses'), {
     baseUrl:'https://example.test/compatible-mode/v1', modelsUrl:'https://example.test/compatible-mode/v1/models',

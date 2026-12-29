@@ -293,7 +293,7 @@ async function verify() {
     await escape(media());
     await approval.press('Enter');
     await expect(baseline ? modal().locator('.approval-option') :
-      page.locator('#workspaceMenu').getByRole('menuitemradio')).toHaveCount(3);
+      page.locator('#workspaceMenu').getByRole('menuitemradio')).toHaveCount(baseline ? 3 : 4);
     await escape(approval);
 
     research.enqueue({text:'COMPOSER_REPORT_OK',gate:new Promise(resolve => {release = resolve;})});

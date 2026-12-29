@@ -24,7 +24,7 @@ async function main() {
   }
   function fixture(harness,log) {
     const fs = require('node:fs'),args = process.argv.slice(2);
-    if (args.includes('--version')) {console.log(harness+' 1.0.0'); return;}
+    if (args.includes('--version')) {console.log(harness+(harness==='qwen' ? ' 0.28.6' : ' 1.0.0')); return;}
     let prompt = '';
     process.stdin.setEncoding('utf8').on('data',s => prompt += s).on('end',() => {
       const n = !fs.existsSync(log) ? 1 : fs.readFileSync(log,'utf8').trim().split('\n').length+1;
@@ -113,6 +113,7 @@ async function main() {
     await win.locator('#newChat').click();
     await win.locator('#pickHarness').click();
     await win.locator('.provider-row').filter({hasText:'Qwen Code'}).click();
+    await win.locator('#modal .switch-native').click();
     await chooseBoth(true); await send('second 05',3);
     await openContext();
     await win.getByRole('checkbox',{name:/回答来源/}).check();

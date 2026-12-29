@@ -16,6 +16,8 @@ python -B -S . inquire --see 0
 python -B -S . inquire examples/inquiry/contrast.json --see 0 1
 ```
 
+[验证记录](INQUIRY-VERIFICATION.md)列出两轮正式结果、每次提问的代价和给错前提时的失败例。运行 `python -X utf8 -B -S -m checks.inquiry_chain` 可重放一次连续纠错，`python -B -S -m checks.inquiry` 可复算封存实验。
+
 ## 比较一次决定的收益和代价
 
 [第四阶段结论](COMPARISON.md)对照了专用算法、同一份模型提案的两种处理方式，以及 Codex、DeepSeek Harness、ZCode 的真实 CLI。[逐题证据](COMPARISON.html)可在浏览器离线打开，筛选失败、查看预测和实测，或切换实验观察第三种解释何时被遗漏。

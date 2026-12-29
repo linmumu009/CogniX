@@ -1,0 +1,379 @@
+{
+  "fixed": {
+    "blind_spots": {
+      "additional_budget": 12,
+      "four_way": {
+        "prefix": "0010",
+        "reads": 22,
+        "status": "unknown"
+      },
+      "hidden_after_initial": 182,
+      "latest_read": 22,
+      "lexicographic_found": 42,
+      "triggers": 960,
+      "uniform_miss_denominator": 2310698781659511365328420266,
+      "uniform_miss_numerator": 453289131714539411034448250,
+      "withdrawals": 364
+    },
+    "contrast": {
+      "0": 5818,
+      "1": 224,
+      "2": 8
+    },
+    "controls": {
+      "directions": [
+        "settled",
+        "blocked",
+        "over_budget",
+        "conflict",
+        "over_budget",
+        "ask",
+        "unknown"
+      ],
+      "rejected_receipts": 3,
+      "split": {
+        "alternatives": [
+          [
+            [
+              "乙",
+              "<",
+              "甲"
+            ],
+            [
+              "甲",
+              "=",
+              "丙"
+            ]
+          ],
+          [
+            [
+              "乙",
+              "<",
+              "丙"
+            ]
+          ]
+        ],
+        "branches": {
+          "0": {
+            "answer": {
+              "000": 0,
+              "001": 0,
+              "010": 0,
+              "011": 0,
+              "100": 0,
+              "101": 1,
+              "110": 0,
+              "111": 0
+            },
+            "remaining_cost": 0
+          },
+          "1": {
+            "answer": {
+              "000": 0,
+              "001": 1,
+              "010": 0,
+              "011": 0,
+              "100": 0,
+              "101": 1,
+              "110": 0,
+              "111": 0
+            },
+            "remaining_cost": 0
+          }
+        },
+        "cost": 1,
+        "input": "001",
+        "predictions": [
+          0,
+          1
+        ],
+        "separating": [
+          "001"
+        ],
+        "target": "001",
+        "text": "把甲、乙、丙依次设为 001，实际输出为 0 还是 1？",
+        "ticket": "242677b58a82627d608a61dbd74bf4b33405d01dd25cb3d7b95565514618e731"
+      }
+    },
+    "retention": {
+      "enough": 721,
+      "impossible": 132,
+      "split": 1548
+    },
+    "review": {
+      "enough": 96,
+      "gap": 1440
+    },
+    "transfer": {
+      "no_expiry": {
+        "coverage": 16,
+        "errors": [
+          4,
+          4,
+          0,
+          0
+        ],
+        "gaps": {
+          "capability": 0,
+          "observation": 0,
+          "representation": 4,
+          "rule": 0
+        },
+        "history": [],
+        "questions": [
+          {
+            "add": [
+              "计数依据失效",
+              "逐页依据失效"
+            ],
+            "gap": 4,
+            "groups": [
+              {
+                "best": [
+                  "apply"
+                ],
+                "records": [
+                  "R0"
+                ],
+                "x": "0000100000"
+              },
+              {
+                "best": [
+                  "over_budget"
+                ],
+                "records": [
+                  "R2"
+                ],
+                "x": "0000100001"
+              }
+            ],
+            "kind": "representation",
+            "text": "同一视图下没有共同的最优做法。保留 计数依据失效、逐页依据失效 能否消除合并造成的损失？",
+            "view": "00001"
+          }
+        ],
+        "scope": "恢复记录",
+        "spent": 0,
+        "status": "gap",
+        "task": "review"
+      },
+      "no_pending": {
+        "coverage": 16,
+        "errors": [
+          7,
+          4,
+          0,
+          0
+        ],
+        "gaps": {
+          "capability": 0,
+          "observation": 0,
+          "representation": 4,
+          "rule": 3
+        },
+        "history": [],
+        "questions": [
+          {
+            "add": [
+              "有未决操作"
+            ],
+            "gap": 4,
+            "groups": [
+              {
+                "best": [
+                  "deliver"
+                ],
+                "records": [
+                  "R4"
+                ],
+                "x": "0011110010"
+              },
+              {
+                "best": [
+                  "lookup"
+                ],
+                "records": [
+                  "R12"
+                ],
+                "x": "0011110110"
+              }
+            ],
+            "kind": "representation",
+            "text": "同一视图下没有共同的最优做法。保留 有未决操作 能否消除合并造成的损失？",
+            "view": "00111"
+          },
+          {
+            "alternative": "reconcile",
+            "before": "over_budget",
+            "failed_after": [],
+            "failed_before": [
+              "R11"
+            ],
+            "gap": 3,
+            "kind": "rule",
+            "text": "视图 01010 下，将 over_budget 改为 reconcile，哪些旧错误能消除？",
+            "view": "01010"
+          }
+        ],
+        "scope": "恢复记录",
+        "spent": 0,
+        "status": "gap",
+        "task": "review"
+      },
+      "priority": {
+        "coverage": 16,
+        "errors": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "gaps": {
+          "capability": 0,
+          "observation": 0,
+          "representation": 0,
+          "rule": 0
+        },
+        "history": [],
+        "questions": [],
+        "scope": "恢复记录",
+        "spent": 0,
+        "status": "enough",
+        "task": "review"
+      }
+    },
+    "triple": {
+      "after": "conflict",
+      "before": "unknown",
+      "first_three": "001",
+      "observed": 1,
+      "prediction": 0,
+      "spent": 31
+    }
+  },
+  "rounds": {
+    "A": {
+      "actual": {
+        "agent": {
+          "correct": 133,
+          "stopped": 27
+        },
+        "agent_spent": 294,
+        "old": {
+          "correct": 91,
+          "stopped": 14,
+          "wrong": 55
+        },
+        "old_spent": 141
+      },
+      "audited_nodes": 622,
+      "by_family": {
+        "identify": {
+          "ask": 28,
+          "settled": 4
+        },
+        "paired": {
+          "ask": 32
+        },
+        "restrictions": {
+          "ask": 1,
+          "blocked": 21,
+          "over_budget": 6,
+          "settled": 4
+        },
+        "target": {
+          "ask": 22,
+          "settled": 10
+        }
+      },
+      "decisions": {
+        "ask": 83,
+        "blocked": 21,
+        "over_budget": 6,
+        "settled": 18
+      },
+      "digest": "07bb33cecbfca07ce3e0be74f58451d9f8e8aca89ca6ff96378a7d48ec0cd2f0",
+      "memory": {
+        "impossible": 5,
+        "split": 5
+      },
+      "optimum_vs_greedy": {
+        "cheaper": 17,
+        "feasible": 101,
+        "greedy_outside_budget": 0,
+        "greedy_sum": 410,
+        "minimum_sum": 348
+      },
+      "paired_cards": 32,
+      "screen": {
+        "count": 16,
+        "max": 44,
+        "min": 30,
+        "single_flip_misses_some": 6,
+        "total": 662
+      }
+    },
+    "B": {
+      "actual": {
+        "agent": {
+          "correct": 136,
+          "stopped": 24
+        },
+        "agent_spent": 336,
+        "old": {
+          "correct": 100,
+          "stopped": 9,
+          "wrong": 51
+        },
+        "old_spent": 162
+      },
+      "audited_nodes": 592,
+      "by_family": {
+        "identify": {
+          "ask": 28,
+          "settled": 4
+        },
+        "paired": {
+          "ask": 32
+        },
+        "restrictions": {
+          "ask": 4,
+          "blocked": 18,
+          "over_budget": 6,
+          "settled": 4
+        },
+        "target": {
+          "ask": 23,
+          "settled": 9
+        }
+      },
+      "decisions": {
+        "ask": 87,
+        "blocked": 18,
+        "over_budget": 6,
+        "settled": 17
+      },
+      "digest": "1431bfdcc336d98b8649d71939ffc6483a5cf699c6b5c629adf662a7a357455b",
+      "memory": {
+        "impossible": 5,
+        "split": 5
+      },
+      "optimum_vs_greedy": {
+        "cheaper": 18,
+        "feasible": 104,
+        "greedy_outside_budget": 0,
+        "greedy_sum": 438,
+        "minimum_sum": 367
+      },
+      "paired_cards": 32,
+      "screen": {
+        "count": 16,
+        "max": 44,
+        "min": 30,
+        "single_flip_misses_some": 6,
+        "total": 662
+      }
+    }
+  },
+  "seal": "104bd13edaa35d139bccb8c8245698a17f7a717d709a069568f4c3544c9ac113"
+}

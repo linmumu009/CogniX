@@ -12,6 +12,8 @@
 
 最新的独立接口是 `from reflection import Agent, work`。`python -B -S -m checks.short_tables` 可离线重算[追加验证](checks/short_tables/PROTOCOL.md)，`python -B -S -m checks.short_tables.coverage` 穷举小表的两个方向。`python -B -S -m checks.tie_review` 比较同价时选择不同输入会漏掉哪些反例。
 
+运行 `python -B -S -m checks.window_proof`，检查已学会的 77 条公式在固定出题规律下能否适用于任意长度至少为 4 的输入。只有复核程序知道生成规律，智能体仍须从实测中决定何时应该怀疑。
+
 [第三次试验](checks/relations/PROTOCOL.md)把新表示的形成、主动抽查与撤回放到同一条记录上。`relations.agent.work(owner, brief, observer)` 使用本地组合，显式传入 `ledger=Path(...)` 才允许通过桌面端提案。
 
 运行 `python -X utf8 -B -S -m checks.relations demo --round E --family turn` 查看一份真实提案如何变成可迁移的规则。用 `--round F --family exception` 查看一个没有学会的案例。运行 `python -X utf8 -B -S -m checks.relations` 可离线重算[第三次结果](checks/relations/summary.json)。

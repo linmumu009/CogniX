@@ -2,6 +2,8 @@
 
 ## 独立智能体 · 2026-12-29
 
+- 增加第五阶段 D 的[独立等价性检查](standalone-agent/checks/window_proof.py)。用归纳检验 E 至 H 轮已学会的 77 条规则，覆盖固定生成规律下长度至少为 4 的全部输入。加入短表相同、长串答案不同的反例。原验收判定不变。
+
 - [第五阶段 D 追加验证](standalone-agent/DISCOVERY-VERIFICATION.md)通过 11/11。64 个新环境全部学会，22 个比直接检查花费更多。重遇学过的高价变化时 18/18 提前发现。另换序复核，发现同价选点影响对陌生变化的识别。新增[独立使用说明](standalone-agent/DISCOVERY.md)与可离线恢复的临时文件实验。
 
 - 封存[第五阶段 D 的离线追加验证](standalone-agent/checks/short_tables/PROTOCOL.md)。增加从完整短表构造表达式的本地方法。独立智能体能从旧解释全都无法覆盖的付费错误记录中提出新的抽查假设。另抽两轮随机任务，保持原封存结果和 CogniX 应用不变。

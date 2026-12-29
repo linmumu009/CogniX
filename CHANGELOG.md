@@ -2,6 +2,7 @@
 
 ## 独立智能体 · 2026-12-29
 
+- 新增[第五阶段主动提问](standalone-agent/INQUIRY.md)及[离线实验约定](standalone-agent/checks/inquiry/PROTOCOL.md)。`python -B -S standalone-agent inquire` 可区分四类不足、从反例构造对照、为交接推导一位记号，在旧解释仍完全符合记录时挑选能改变判断的观察。对照前封存程序、材料和判分规则。实验独立运行，无需模型或桌面端配置。
 - 完成[第四阶段公平比较](standalone-agent/COMPARISON.md)。在 280 个固定决策、16 份中断账本和 24 道配对任务上比较收益与成本。事前检查和直接测量各交付 21 题，专用规则交付 24 题。三个原生 CLI 只比较共同的 6 题。
 - 新增[离线逐题报告](standalone-agent/COMPARISON.html)与[复核命令](standalone-agent/checks/field/REPLAY.md)，可重建全部 90 组尝试或单独保留一个副本。另列 72 个故障对照和由本地规则推导末轮回答的复查，正式结果保持原判。
 - 封存[第四阶段比较约定](standalone-agent/checks/field/PROTOCOL.md)和[任务清单](standalone-agent/checks/field/sealed.json)。比较固定读数决策、同一模型在实验前有无检查、专用算法，以及 Codex、DeepSeek Harness、ZCode 的独立 CLI 调用。客户端只接触合成任务和本地受控工具，未修改 CogniX 应用架构。

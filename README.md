@@ -94,6 +94,7 @@ CogniX 会按 CLI 和版本分别保存批准方式。切回旧版本时会恢�
 - 受控副本 · [真实读取、修订与恢复](standalone-agent/COPY.md) · [第二阶段验证记录](standalone-agent/COPY-VERIFICATION.md) · `python standalone-agent copy --help` 列出文档副本实验命令。独立运行，不改动桌面端或输入目录。
 - 模型提案 · [让反证改变修法](standalone-agent/STUDY.md) · [第三阶段验证记录](standalone-agent/STUDY-VERIFICATION.md) · `python standalone-agent study --help` 列出新任务与离线回放命令。模型提出解释和实验，独立智能体决定是否采纳，沿用副本验收标准。
 - 公平比较 · [第四阶段结论](standalone-agent/COMPARISON.md) · [逐题查看预测与实测](standalone-agent/COMPARISON.html) · [离线重建](standalone-agent/checks/field/REPLAY.md) · 对照专用算法、同模型的两种决策和三个原生 CLI。实验与桌面运行架构隔离。
+- 主动提问 · [第五阶段离线实验](standalone-agent/INQUIRY.md) · [实验约定](standalone-agent/checks/inquiry/PROTOCOL.md) · 运行 `python -B -S standalone-agent inquire`，看智能体怎样从记录中找出缺口、挑选实验并预告两种回答会改变什么。仅需 Python 3.11 标准库。
 
 在 Windows x64 上从源码启动需要 Node.js 22.13 或更新版本、Rust stable 和 MSVC C++ 构建工具。在仓库根目录运行以下命令。
 

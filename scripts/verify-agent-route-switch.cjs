@@ -39,7 +39,7 @@ async function checkAgentIcons(win) {
     await expect(win.locator('html')).toHaveAttribute('data-color-theme',theme);
     await trigger.click();
     const picker = modal.locator('.harness-options');
-    await checkImages(picker,20);
+    await checkImages(picker,16);
     await expect(picker.locator('[aria-pressed=true] img')).toHaveAttribute('src','./agent-icons/claude.svg');
     await win.mouse.move(0,0);
     await modal.screenshot({path:path.join(output,theme+'.png')});
@@ -53,6 +53,62 @@ async function checkAgentIcons(win) {
   await expect(modal).toBeHidden();
 }
 
+async function checkMenuDensity(win) {
+  const html = win.locator('html');
+  const coarse = await win.evaluate(() => matchMedia('(any-pointer: coarse)').matches);
+  async function setDensity(density) {
+    await win.locator('#desktopSettings').click();
+    const select = win.locator('#pref-menuDensity');
+    await select.selectOption(density);
+    await expect(html).toHaveAttribute('data-menu-density',density);
+    await win.keyboard.press('Escape');
+    await expect(win.locator('#modal')).toBeHidden();
+  }
+  async function measure(trigger,layer,selector) {
+    await win.locator(trigger).click();
+    const panel = win.locator(layer);
+    const row = panel.locator(selector).first();
+    await expect(row).toBeVisible();
+    const metrics = await row.evaluate(el => {
+      const style = getComputedStyle(el);
+      const {fontSize,fontWeight,padding,gap,borderRadius,minHeight} = style;
+      const icon = el.querySelector('img,svg');
+      return {style:{fontSize,fontWeight,padding,gap,borderRadius},minHeight:parseFloat(minHeight),
+        icon:icon?.getBoundingClientRect().width};
+    });
+    assert.ok(await panel.evaluate(node => {
+      const box = node.getBoundingClientRect();
+      return box.left >= 0 && box.right <= innerWidth + 1 && box.top >= 0 && box.bottom <= innerHeight + 1 &&
+        node.scrollWidth <= node.clientWidth + 1;
+    }),trigger+' menu overflow');
+    if (trigger === '#pickHarness') {
+      const active = panel.locator('[aria-pressed=true]');
+      await expect(active).toHaveCSS('box-shadow','none');
+      await expect(active.locator('b')).toHaveCSS('font-weight',metrics.style.fontWeight);
+      await expect(active.locator('svg')).toHaveCount(1);
+      await win.keyboard.press('Home');
+      await expect(row).toBeFocused();
+      await expect(row).toHaveCSS('outline-style','solid');
+    }
+    await win.keyboard.press('Escape');
+    await expect(panel).toBeHidden();
+    return metrics;
+  }
+  await expect(html).toHaveAttribute('data-menu-density','standard');
+  for (const [density,size,choice,action] of [['standard',16,38,33],['compact',15,30,28],['comfortable',18,46,40]]) {
+    if (density !== 'standard') await setDensity(density);
+    const approval = await measure('#composerApproval','#workspaceMenu','[role=menuitemradio]');
+    const agent = await measure('#pickHarness','#modal','.harness-options button');
+    const model = await measure('#pickModel','#modal','.picker-row');
+    const attachment = await measure('#pickFiles','#modal','.material-entry');
+    for (const item of [agent,model,attachment]) assert.deepEqual(item.style,approval.style);
+    for (const item of [agent,approval,attachment]) assert.equal(item.icon,size);
+    for (const item of [agent,approval]) assert.equal(item.minHeight,Math.max(coarse ? 44 : 0,choice));
+    for (const item of [model,attachment]) assert.equal(item.minHeight,Math.max(coarse ? 44 : 0,action));
+  }
+  await setDensity('standard');
+}
+
 async function verify() {
   const temp = await fs.realpath(os.tmpdir());
   const profile = await fs.mkdtemp(path.join(temp,'cognix-agent-switch-'));
@@ -62,7 +118,7 @@ async function verify() {
   let app;
   try {
     await fs.writeFile(path.join(profile,'desktop-navigation.json'),JSON.stringify({
-      language:'zh-CN',tray:false,theme:'light',hotkey:'',notifications:false,
+      language:'zh-CN',tray:false,theme:'light',contrast:'standard',hotkey:'',notifications:false,
     }));
     await fs.writeFile(path.join(profile,'conversations.json'),JSON.stringify({
       version:2,selected:'source',chats:[{id:'source',title:'模型切换',draft:'保留草稿',harness:'claude',headId:'a',updated:100,
@@ -86,6 +142,8 @@ async function verify() {
     });
     await expect(win.locator('#startup')).toBeHidden({timeout:35000});
     await expect(win.locator('#messages')).toContainText('保留回复');
+    await expect(win.locator('#prompt')).toBeFocused();
+    await expect(win.locator('#composer')).toHaveCSS('outline-style','none');
     await checkAgentIcons(win);
     await win.evaluate(async () => {
       await detect();
@@ -96,11 +154,13 @@ async function verify() {
       await refreshProviderConnections();
       for (const [id,version] of [['claude','2.1.345'],['codex','0.178.0'],['qwen','1.0.0-preview.2'],['gemini','0.71.1']])
         availability.set(id,{id,available:true,version});
+      availability.get('claude').approval = {modes:{text:['ask','auto-edit','claude-full-access','plan']}};
       Object.assign(selected(),{harness:'claude',providerId:'copy',providerRevision:chatConnection('copy').revision,model:'same-model'});
       state.modelDefaults.codex={providerId:'preferred',providerRevision:chatConnection('preferred').revision,model:'alt-model',reasoningEffort:''};
       render();
       await save(true);
     });
+    await checkMenuDensity(win);
     const before=await snapshot();
     assert.deepEqual(before,['source','claude','copy','same-model','保留草稿',2,[],1]);
     await choose('Codex');

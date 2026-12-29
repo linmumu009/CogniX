@@ -43,6 +43,7 @@
     ['appearance','#pref-iconTheme','系统图标外观','System icon appearance','任务栏 托盘 快捷方式 深色 浅色 菜单栏 taskbar tray dock icons'],
     ['appearance','#pref-contrast','对比度','Contrast','无障碍 accessibility'],
     ['appearance','#pref-motion','动效','Motion','动画 animation'],
+    ['appearance','#pref-menuDensity','菜单显示密度','Menu density','菜单密度 菜单间距 紧凑 标准 宽松 compact standard comfortable menu spacing'],
     ...CognixAppearance.search,
     ['input','#pref-language','界面语言','Interface language','中文 英文 跟随系统 翻译 locale'],
     ...Object.entries(predictionNames).map(([id,name]) => [
@@ -81,6 +82,7 @@
     root.dataset.theme = theme;
     root.dataset.colorTheme = theme === 'system' ? (dark.matches ? 'dark' : 'light') : theme;
     root.dataset.brandPreset = current.brandPreset || '01';
+    root.dataset.menuDensity = current.menuDensity || 'standard';
     CognixAppearance.apply(current);
     root.style.setProperty('--link-light',current.linkColorLight || '');
     root.style.setProperty('--link-dark',current.linkColorDark || '');
@@ -480,6 +482,9 @@
       choice(appearance,'theme','颜色模式','Color mode',[system,['light','浅色','Light'],['dark','深色','Dark']],'system');
       choice(appearance,'contrast','对比度','Contrast',[system,['standard','标准','Standard'],['high','高对比度','High contrast']],'system');
       choice(appearance,'motion','动效','Motion',[system,['full','开启动效','Full motion'],['reduced','减少动效','Reduced motion']],'system');
+      choice(appearance,'menuDensity','菜单显示密度','Menu density',[
+        ['compact','紧凑','Compact'],['standard','标准','Standard'],['comfortable','宽松','Comfortable'],
+      ],'standard');
       choice(appearance,'brandPreset','品牌标识','Brand identity',[
         ['00','00 · GPT','00 · GPT'],
         ['01','01 · 冷银钛蓝（默认）','01 · Titanium (default)'],

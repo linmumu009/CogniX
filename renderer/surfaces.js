@@ -313,6 +313,7 @@
       if (tipAnchor?.contains(event.target) && !tipAnchor.contains(event.relatedTarget)) hideTip();
     });
     window.addEventListener('resize',() => {hideTip();positionMenus();});
+    document.addEventListener('cognix:preferences',positionMenus);
     document.addEventListener('scroll',event => {
       if (!event.target.closest?.('.surface-menu')) {refreshTip();positionMenus();}
       else if (active?.panel === event.target && active.child) shutChild(true);

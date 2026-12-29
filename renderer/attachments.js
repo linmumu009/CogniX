@@ -438,20 +438,20 @@ function addMaterials() {
   if (!api) {notice(materialText('请在桌面应用中添加材料。','Use the desktop app to add attachments.')); return;}
   const chat = selected();
   openModal(materialText('添加附件或引用','Add attachments or references'),body => {
-    for (const {label,icon,run} of localMaterialActions(chat)) {
+    const actions = [
+      ...localMaterialActions(chat),
+      {label:materialText('引用聊天…','Reference a chat…'),icon:'chat',run:() => insertSuggestionTrigger('@')},
+      {label:materialText('从资料库添加…','Add from library…'),icon:'library',run:() => openLibrary(chat)},
+      {label:materialText('查找命令…','Find a command…'),icon:'terminal',run:() => insertSuggestionTrigger('/')},
+      {label:materialText('生成或编辑图片…','Generate or edit an image…'),icon:'image',
+        run:() => Promise.resolve(window.CognixMediaImages.open(chat)).catch(error => notice(error.message))},
+    ];
+    for (const {label,icon,run} of actions) {
       const action = button('','dialog-option material-entry',() => {closeModal();run();});
       action.append(CognixIcon(icon),element('span','',label));
       body.append(action);
     }
     body.append(
-      button(materialText('引用聊天…','Reference a chat…'),'dialog-option',() => {
-        closeModal();insertSuggestionTrigger('@');
-      }),
-      button(materialText('从资料库添加…','Add from library…'),'dialog-option',() => {closeModal(); openLibrary(chat);}),
-      button(materialText('查找命令…','Find a command…'),'dialog-option',() => {closeModal();insertSuggestionTrigger('/');}),
-      button(materialText('生成或编辑图片…','Generate or edit an image…'),'dialog-option',() => {
-        closeModal(); Promise.resolve(window.CognixMediaImages.open(chat)).catch(error => notice(error.message));
-      }),
       element('p','modal-note',materialText('也可拖入文件或在输入框粘贴图片。每轮最多 5 份，文字合计 256 KiB。','Drag files here or paste images into the composer. Each turn supports five attachments and 256 KiB of text.')));
   },{anchor:$('pickFiles')});
 }
@@ -722,6 +722,9 @@ function wireMaterials() {
     if (!e.isComposing && e.keyCode !== 229 && ['ArrowLeft','ArrowRight','Home','End'].includes(e.key)) renderMentions();
   });
   window.addEventListener('resize',placeMentions);
+  document.addEventListener('cognix:preferences',() => {
+    if (!$('mentionPanel').hidden) {placeMentions();highlightMention(mentionActive);}
+  });
   $('canvas').addEventListener('scroll',placeMentions);
   new ResizeObserver(placeMentions).observe(composer);
   document.addEventListener('focusin',e => {

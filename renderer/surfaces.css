@@ -1,4 +1,39 @@
-/* Shared application overlays. Top-layer menus avoid clipping by scrolled panes. */
+/* Standard matches the approval menu. Keep the UI type scale independent of density. */
+:root {
+  --menu-inset: 5px;
+  --menu-pad-y: 5px;
+  --menu-pad-x: 8px;
+  --menu-gap: 9px;
+  --menu-row: 33px;
+  --menu-choice: 38px;
+  --menu-icon: 16px;
+  --menu-check: 14px;
+  --menu-frame: calc(2 * var(--menu-inset) + 2px);
+}
+:root[data-menu-density=compact] {
+  --menu-inset: 4px;
+  --menu-pad-y: 3px;
+  --menu-pad-x: 6px;
+  --menu-gap: 7px;
+  --menu-row: 28px;
+  --menu-choice: 30px;
+  --menu-icon: 15px;
+}
+:root[data-menu-density=comfortable] {
+  --menu-inset: 7px;
+  --menu-pad-y: 8px;
+  --menu-pad-x: 10px;
+  --menu-gap: 11px;
+  --menu-row: 40px;
+  --menu-choice: 46px;
+  --menu-icon: 18px;
+  --menu-check: 16px;
+}
+@media (any-pointer: coarse) {
+  :root {--menu-touch-min: 44px}
+}
+
+/* Top-layer menus avoid clipping by scrolled panes. */
 .surface-menu, #surfaceTooltip {
   position: fixed;
   inset: auto;
@@ -8,27 +43,27 @@
   border: 1px solid var(--line);
   box-shadow: var(--work-dialog-shadow);
 }
+.surface-menu, #mentionPanel,
+#modal[data-composer-popover]:has(.harness-options,.chat-model-picker,.dialog-option) {
+  border-radius: 11px;
+  box-shadow: var(--work-shadow);
+}
+.surface-menu, #mentionPanel {padding: var(--menu-inset)}
 .surface-menu {
   width: min(232px, calc(100vw - 16px));
   max-height: calc(100dvh - 16px);
-  border-radius: 11px;
-  padding: 5px;
   overflow: auto;
   overscroll-behavior: contain;
   scrollbar-width: thin;
 }
-.surface-menu-top-end {width: min(180px,calc(100vw - 16px)); border-radius: 14px; box-shadow: var(--work-shadow)}
-.surface-menu-top-end .surface-menu-item {border-radius: 9px}
-.surface-menu-top-end .surface-menu-item:is(:hover,:focus-visible) {background: var(--work-selected)}
+.surface-menu-top-end {width: min(180px,calc(100vw - 16px))}
 .surface-menu-top-end .surface-menu-item svg {margin-inline-start: auto; color: var(--muted)}
 .surface-submenu {width: min(206px, calc(100vw - 16px))}
-.surface-menu-with-note {width: min(258px, calc(100vw - 16px)); box-shadow: var(--work-shadow)}
-.surface-menu-heading, .surface-menu-note {margin: 3px 8px 5px; line-height: 1.4; overflow-wrap: anywhere}
+.surface-menu-with-note {width: min(258px, calc(100vw - 16px))}
+.surface-menu-heading, .surface-menu-note {margin: 3px var(--menu-pad-x) var(--menu-pad-y); line-height: 1.4; overflow-wrap: anywhere}
 .surface-menu-heading {font-size: var(--type-caption); color: var(--muted)}
 .surface-menu-note {font-size: var(--type-control)}
-.surface-menu-item[role=menuitemradio] {min-height: 38px}
 .surface-menu-item[role=menuitemradio] .surface-menu-label {flex: 1}
-.surface-menu-item .surface-menu-check {width: 14px; height: 14px; color: var(--ink)}
 .surface-menu-description {
   display: block;
   margin-top: 1px;
@@ -37,16 +72,23 @@
   line-height: 1.35;
   color: var(--muted);
 }
-.surface-menu-item {
-  width: 100%;
-  min-height: 33px;
-  display: flex;
-  gap: 9px;
-  align-items: center;
+.surface-menu-item, #mentions .mention-option, #modal .command-option,
+#modal[data-composer-popover] :is(.dialog-option,.harness-options .provider-row,.picker-row,.picker-option,.picker-back,.picker-advanced,.picker-provider-settings) {
+  min-height: max(var(--menu-touch-min, 0px), var(--menu-row));
+  gap: var(--menu-gap);
   border-radius: 6px;
-  padding: 5px 8px;
+  padding: var(--menu-pad-y) var(--menu-pad-x);
   text-align: start;
   font-size: var(--type-control);
+}
+.surface-menu-item[role=menuitemradio],
+#modal[data-composer-popover] :is(.harness-options .provider-row,.chat-model-picker .picker-option) {
+  min-height: max(var(--menu-touch-min, 0px), var(--menu-choice));
+}
+.surface-menu-item {
+  width: 100%;
+  display: flex;
+  align-items: center;
 }
 .surface-menu-item:is([aria-current=true],[aria-expanded=true]) {
   background: var(--work-selected);
@@ -57,7 +99,18 @@
 :root .surface-menu-item:focus-visible {outline-offset: -2px}
 .surface-menu-item[data-danger] {color: var(--danger-fg)}
 .surface-menu-item:disabled {color: var(--work-disabled-text)}
-.surface-menu-item svg {flex: none; width: 16px; height: 16px}
+.surface-menu-item svg, #mentions .mention-mark svg,
+#modal[data-composer-popover] :is(.provider-mark,.dialog-option svg,.picker-provider-settings svg,.picker-back svg) {
+  flex: none;
+  width: var(--menu-icon);
+  height: var(--menu-icon);
+}
+.surface-menu-item .surface-menu-check,
+#modal[data-composer-popover] :is(.harness-options .provider-row,.picker-check) > svg {
+  width: var(--menu-check);
+  height: var(--menu-check);
+  color: var(--ink);
+}
 .surface-menu-item[aria-haspopup=menu] svg:last-child {margin-inline-start: auto; width: 13px}
 .surface-menu-label {min-width: 0; overflow-wrap: anywhere}
 .surface-menu-divider {margin: 4px 6px; border-bottom: 1px solid var(--line)}
@@ -104,7 +157,6 @@ dialog.project-editor > .modal-head {
   overscroll-behavior: contain;
   scrollbar-width: thin;
 }
-#modal .command-option {gap: 9px; border-radius: 7px; padding: 8px 9px}
 #modal .command-option:hover {background: var(--work-hover)}
 #modal .command-option[aria-selected=true] {
   background: var(--work-selected);

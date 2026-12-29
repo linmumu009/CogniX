@@ -15,6 +15,7 @@ const choices = {
   brandPreset:brandPresets,
   iconTheme:['app','system','light','dark'],
   contrast:['system','standard','high'],motion:['system','full','reduced'],
+  menuDensity:['standard','compact','comfortable'],
   language:['zh-CN','en','system'],sendKey:['enter','ctrl-enter'],notificationLevel:['all','attention'],
 };
 

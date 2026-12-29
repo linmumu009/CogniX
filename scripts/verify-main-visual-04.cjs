@@ -167,6 +167,18 @@ async function verify() {
     }
 
     const results = {};
+    if (!before) {
+      await expect(prompt).toBeFocused();
+      await expect(prompt).toHaveCSS('outline-style','none');
+      await expect(composer).toHaveCSS('outline-style','none');
+      await theme('light','high');
+      await expect(composer).toHaveCSS('outline-style','solid');
+      await theme('light');
+      await expect(composer).toHaveCSS('outline-style','none');
+      await page.keyboard.press('Shift+F6');
+      await expect(prompt).toBeFocused();
+      await expect(composer).toHaveCSS('outline-style','solid');
+    }
     const projectName = '发布验收 · 桌面界面与工作区';
     if (composerReview) await page.evaluate(async name => {
       state.projectCatalog = await window.cognix.projectsChange({type:'create',name,directory:''});

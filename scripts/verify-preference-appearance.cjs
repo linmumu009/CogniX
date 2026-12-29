@@ -178,8 +178,9 @@ async function controlStates(app,page,theme) {
   const other = page.locator('.harness-options button[aria-pressed=false]').first();
   await expect(selected).toContainText('Codex');
   await expect(selected.locator('svg')).toHaveCount(1);
-  await expect.poll(() => background(selected)).not.toBe(await background(other));
-  assert.notEqual(await paint(selected,'boxShadow'),'none');
+  await expect(other.locator('svg')).toHaveCount(0);
+  await expect(selected).toHaveCSS('box-shadow','none');
+  await expect(selected.locator('.provider-info b')).toHaveCSS('font-weight',await paint(other,'fontWeight'));
   await page.keyboard.press('Tab');
   await visibleFocus(other);
   await screenshot(app,page,theme+'-picker');

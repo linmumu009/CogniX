@@ -834,7 +834,9 @@ function positionComposerDialog() {
   const height = Math.max(0,above ? availableAbove : availableBelow);
   const effort=modal.querySelector('.model-effort-field');
   const firstRows=effort ? effort.getBoundingClientRect().bottom-modal.getBoundingClientRect().top+modal.scrollTop+gap : 168;
-  if (height < Math.min(needed,firstRows)) {
+  // The model list can shrink to almost nothing between its search field and footer.
+  // Give the whole viewport to the list when the anchored space is too short.
+  if (height < Math.min(needed,firstRows) || (height < 250 && modal.querySelector('.picker-options'))) {
     modal.dataset.side = 'sheet';
     return;
   }
@@ -896,7 +898,7 @@ function providerRow(p,click) {
 function chooseHarness() {
   openModal(uiText('选择智能体'),body => {
     const list = element('div','harness-options');
-    if (selected().messages.length) body.append(element('p','modal-note',uiText('可带上最近问答，或用新的智能体开启空白对话。')));
+    if (selected().messages.length) body.append(element('p','modal-note',uiText('可带上最近问答，或开启空白对话。')));
     for (const p of providers) {
       const row = providerRow(p,() => {
         const c = selected();
@@ -913,7 +915,7 @@ function chooseHarness() {
       });
       const current = p.id === selected().harness;
       row.setAttribute('aria-pressed',String(current));
-      if (current) {row.classList.add('selected');row.dataset.modalFocus = '';row.append(CognixIcon('check'));}
+      if (current) {row.dataset.modalFocus = '';row.append(CognixIcon('check'));}
       list.append(row);
     }
     list.addEventListener('keydown',event => {
@@ -2077,7 +2079,7 @@ function wire() {
   document.addEventListener('cognix:privacy',composerPrediction.clear);
   document.addEventListener('cognix:language',composerPrediction.clear);
   window.addEventListener('pagehide',composerPrediction.clear);
-  // Chromium treats editable fields as focus-visible even after a pointer click.
+  // Chromium treats editable fields as focus-visible on startup and pointer clicks.
   document.addEventListener('pointerdown',() => {
     composer.dataset.pointerFocus = '';
     modal.dataset.pointerFocus = '';
@@ -2086,10 +2088,12 @@ function wire() {
     if (event.isComposing) return;
     if (event.target !== prompt || event.key === 'Tab' || event.key === 'F6') {
       delete composer.dataset.pointerFocus;
+      delete prompt.dataset.startupFocus;
     }
     const keyboardOpen = (event.ctrlKey || event.metaKey) && event.key === ',';
     const keyboardActivate = event.target instanceof HTMLButtonElement && ['Enter',' '].includes(event.key);
-    if (event.key === 'Tab' || keyboardOpen || keyboardActivate) delete modal.dataset.pointerFocus;
+    const navigatePicker = modal.hasAttribute('data-composer-popover') && /^(Arrow|Home|End)/.test(event.key);
+    if (event.key === 'Tab' || keyboardOpen || keyboardActivate || navigatePicker) delete modal.dataset.pointerFocus;
   },{capture:true});
   prompt.addEventListener('compositionstart',() => {
     clearTimeout(compositionReset);
@@ -2240,8 +2244,14 @@ async function boot() {
   $('layout').removeAttribute('aria-busy');
   document.querySelector('.skip-link').hidden = false;
   $('startup').hidden = true;
-  if (view?.kind !== 'mini' && document.activeElement === document.body && !document.querySelector('dialog[open]'))
-    $('prompt').focus({preventScroll:true});
+  if (view?.kind !== 'mini' && document.activeElement === document.body && !document.querySelector('dialog[open]')) {
+    const prompt = $('prompt');
+    prompt.focus({preventScroll:true});
+    if (document.activeElement === prompt) {
+      prompt.dataset.startupFocus = '';
+      prompt.addEventListener('blur',() => {delete prompt.dataset.startupFocus;},{once:true});
+    }
+  }
   if (loadError) notice(loadError);
   await detect();
   if ($('modal').open) refreshAgentSettings();

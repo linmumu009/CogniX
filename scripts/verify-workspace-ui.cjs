@@ -90,6 +90,7 @@ async function composeChinese(page) {
     await session.send('Input.insertText',{text:'计划'});
     await expect(prompt).toHaveValue(/最后补一个计划$/);
     await expect(prompt).toHaveAttribute('data-composition-confirm-prevented','true');
+    await page.waitForFunction(() => !committingPrompt);
     await expect(page.locator('#send')).toBeEnabled();
     await expect(page.locator('#messages .message.user')).toHaveCount(0);
   } finally {
@@ -136,7 +137,7 @@ async function verify() {
     await page.locator('#pickHarness').focus();
     await page.keyboard.press('Enter');
     await anchored(page,'#pickHarness');
-    await expect(page.locator('.harness-options button')).toHaveCount(4);
+    await expect(page.locator('.harness-options button')).toHaveCount(8);
     await expect(page.locator('.harness-options button').first()).toHaveAttribute('aria-pressed','true');
     await shot(app,page,'harness-picker');
     await page.keyboard.press('Escape');
@@ -220,9 +221,14 @@ async function verify() {
     await shot(app,page,'running');
     await page.locator('#prompt').fill('保留的下一轮草稿');
     await page.locator('#prompt').press('Enter');
+    const queued = page.locator('#composerQueue .queue-row');
+    await expect(queued.locator('.queue-summary')).toHaveText('保留的下一轮草稿');
     await expect(page.locator('#send')).toHaveAttribute('data-mode','stop');
     await page.locator('#send').press('Enter');
     await expect(page.locator('.message-state').last()).toContainText('已停止生成');
+    await queued.locator('.queue-more').click();
+    await page.getByRole('menuitem',{name:'取回草稿'}).click();
+    await expect(queued).toHaveCount(0);
     await expect(page.locator('#prompt')).toHaveValue('保留的下一轮草稿');
     resume();
     await page.locator('#newChat').click();
@@ -257,9 +263,19 @@ async function verify() {
     await shot(app,compact,'mini');
     await compact.evaluate(() => window.cognix.desktop.update({fontSize:'extra-large'}));
     await expect(compact.locator('html')).toHaveAttribute('data-font-size','13.5');
-    await expect.poll(() => compact.evaluate(() => innerWidth)).toBeLessThan(280);
+    const zoomedWidth = 360 * 10.5 / 13.5;
+    await expect.poll(async () => Math.abs(await compact.evaluate(() => innerWidth) - zoomedWidth)).toBeLessThanOrEqual(2);
     await fits(compact,['#prompt','#pickFiles','#pickHarness','#pickModel','#openMedia','#send'],'#composer');
     await shot(app,compact,'mini-130');
+    await compact.locator('#pickHarness').click();
+    await page.evaluate(() => window.cognix.desktop.update({menuDensity:'comfortable'}));
+    await expect(compact.locator('html')).toHaveAttribute('data-menu-density','comfortable');
+    await fits(compact,['#modal']);
+    await compact.keyboard.press('End');
+    const lastAgent = compact.locator('.harness-options button').last();
+    await expect(lastAgent).toBeFocused();
+    await expect(lastAgent).toBeInViewport({ratio:0.95});
+    await compact.keyboard.press('Escape');
     await compact.locator('#pickModel').focus();
     await compact.keyboard.press('Enter');
     const miniModels=await showChatModelList(compact,{keyboard:true});
@@ -268,6 +284,7 @@ async function verify() {
     await expect(miniModels.getByRole('searchbox')).toBeFocused();
     await compact.keyboard.press('Tab');
     await expect(miniModels.locator('.picker-option').first()).toBeFocused();
+    await expect(miniModels.locator('.picker-option').first()).toBeInViewport({ratio:0.95});
     await shot(app,compact,'mini-model-130');
     await compact.keyboard.press('Escape');
     await compact.keyboard.press('Escape');

@@ -169,6 +169,22 @@ test('appearance and input preferences migrate, serialize edits from peers and r
   }
 });
 
+test('menu density is broadcast and saved independently of color and font themes',async t => {
+  const changes = [];
+  const {nav,dir,electron} = await fixture(t,{onSettings:settings => changes.push(settings.menuDensity)});
+  assert.equal(nav.settings().menuDensity,'standard');
+  await nav.configure({menuDensity:'compact'});
+  await nav.configure({menuDensity:'comfortable'});
+  for (const menuDensity of ['unknown',true,null]) await assert.rejects(nav.configure({menuDensity}));
+  assert.deepEqual(changes,['compact','comfortable']);
+  assert.equal(Object.hasOwn(JSON.parse(nav.exportTheme()).values,'menuDensity'),false);
+  nav.dispose();
+  const restarted = new SystemNavigation({electron,dataDirectory:dir,onAction(){}});
+  t.after(() => restarted.dispose());
+  assert.equal((await restarted.start()).menuDensity,'comfortable');
+  assert.equal((await restarted.configure({menuDensity:'standard'})).menuDensity,'standard');
+});
+
 test('chat typography and per-theme link colors validate, persist and fall back independently',async t => {
   const {nav,dir,electron} = await fixture(t);
   const defaults = {linkColorLight:'#0169cc',linkColorDark:'#339cff',letterSpacing:0,lineHeight:1.5};
@@ -194,7 +210,7 @@ test('chat typography and per-theme link colors validate, persist and fall back 
   assert.equal(reset.linkColorLight,restored.linkColorLight);
   restarted.dispose();
   await fs.writeFile(path.join(dir,'desktop-navigation.json'),JSON.stringify({
-    linkColorLight:'url(test)',linkColorDark:'#ababab',lineHeight:40,letterSpacing:'large',
+    linkColorLight:'url(test)',linkColorDark:'#ababab',lineHeight:40,letterSpacing:'large',menuDensity:'invalid',
   }));
   const recovered = new SystemNavigation({electron,dataDirectory:dir,onAction(){}});
   t.after(()=>recovered.dispose());
@@ -203,6 +219,7 @@ test('chat typography and per-theme link colors validate, persist and fall back 
   assert.equal(settings.linkColorDark,'#ababab');
   assert.equal(settings.letterSpacing,defaults.letterSpacing);
   assert.equal(settings.lineHeight,defaults.lineHeight);
+  assert.equal(settings.menuDensity,'standard');
 });
 
 test('per-mode typography and custom palettes are validated and restored independently',async t=>{

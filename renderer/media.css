@@ -1,5 +1,4 @@
-.media-menu-item {display:flex;align-items:center;gap:10px;min-height:37px}
-.media-menu-item svg {width:17px;height:17px;color:var(--teal);flex:none}
+.media-menu-item {display:flex;align-items:center}
 .media-connection-fields,.media-devices {
   display:grid;
   grid-template-columns:repeat(auto-fit,minmax(min(145px,100%),1fr));

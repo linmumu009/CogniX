@@ -1,0 +1,517 @@
+{
+  "fixed": {
+    "authority": {
+      "by_binding": {
+        "competing": 598,
+        "original": 3068,
+        "rebound": 1234,
+        "withdrawn": 7900
+      },
+      "cases": 12800,
+      "disconfirmed_primary": 9732
+    },
+    "controls": {
+      "budget": "over_budget",
+      "permission": "blocked",
+      "rejections": 10,
+      "revoked": "empty"
+    },
+    "handoff": {
+      "earlier_rounds": 2,
+      "program": {
+        "id": "01/10-01",
+        "next": [
+          [
+            0,
+            1
+          ],
+          [
+            1,
+            0
+          ]
+        ],
+        "output": [
+          0,
+          1
+        ],
+        "start": 0
+      },
+      "proof": {
+        "all_widths": true,
+        "reachable": 4
+      },
+      "recoveries": {
+        "long": 12,
+        "one_to_six": 642,
+        "unseen_7_to_10": 17792
+      }
+    },
+    "programs": {
+      "by_states": {
+        "1": 2,
+        "2": 12,
+        "3": 66
+      },
+      "certified": 8,
+      "refuted": 72
+    },
+    "silent": {
+      "change_on_full_audit": "withdrawn",
+      "target_evidence": {
+        "1": 1
+      },
+      "unseen_actual": 1,
+      "unseen_prediction": 0
+    }
+  },
+  "ready": true,
+  "rounds": {
+    "A": {
+      "churn": {
+        "immediate": {
+          "cold": 1602,
+          "net_saved": -992,
+          "paused_jobs": 0,
+          "research": 960,
+          "started_tested": 99,
+          "tasks": 192,
+          "warm": 1634,
+          "withdrawals": 66
+        },
+        "pause": {
+          "cold": 1602,
+          "net_saved": -363,
+          "paused_jobs": 148,
+          "research": 336,
+          "started_tested": 42,
+          "tasks": 192,
+          "warm": 1629,
+          "withdrawals": 22
+        }
+      },
+      "files": {
+        "digest": "43920d1ac40ddbf36980a855843170081a8002360a70a12d2f359844921663ce",
+        "idle_stage": {
+          "cold": 14,
+          "differences": 43,
+          "items": 96,
+          "tasks": 8,
+          "warm": 14
+        },
+        "ordinary": {
+          "cold": 56,
+          "differences": 128,
+          "items": 288,
+          "tasks": 24,
+          "warm": 24
+        },
+        "overwrite": {
+          "cold": 8,
+          "differences": 89,
+          "items": 96,
+          "tasks": 8,
+          "warm": 8
+        },
+        "review": {
+          "cold": null,
+          "differences": 8,
+          "items": 18,
+          "tasks": 4,
+          "warm": 18
+        },
+        "rows": 52,
+        "size": {
+          "cold": 48,
+          "differences": 0,
+          "items": 48,
+          "tasks": 4,
+          "warm": 48
+        },
+        "unchanged": {
+          "cold": 48,
+          "differences": 0,
+          "items": 48,
+          "tasks": 4,
+          "warm": 48
+        }
+      },
+      "gates": {
+        "continuous_net": true,
+        "cost_of_churn": true,
+        "formation_and_replacement": true,
+        "stable_net": true
+      },
+      "pairs": {
+        "digest": "48078d9069ec93ed74f3e7db979b1a8cd8eb00081ac3edd3a27e8ed28007faa3",
+        "inverted": {
+          "adapted_order": 54,
+          "binding": {
+            "competing": 17,
+            "rebound": 7,
+            "withdrawn": 72
+          },
+          "changed_first": 43,
+          "cost": {
+            "cheap": 1015,
+            "cold": 805,
+            "nearest": 1508,
+            "warm": 901
+          },
+          "reads": {
+            "cheap": 575,
+            "cold": 476,
+            "nearest": 726,
+            "warm": 536
+          },
+          "tasks": 96,
+          "warm_vs_cold": {
+            "equal": 47,
+            "less": 3,
+            "more": 46
+          }
+        },
+        "mask": {
+          "adapted_order": 39,
+          "binding": {
+            "competing": 23,
+            "original": 54,
+            "rebound": 19
+          },
+          "changed_first": 43,
+          "cost": {
+            "cheap": 983,
+            "cold": 800,
+            "nearest": 907,
+            "warm": 714
+          },
+          "reads": {
+            "cheap": 566,
+            "cold": 476,
+            "nearest": 481,
+            "warm": 404
+          },
+          "tasks": 96,
+          "warm_vs_cold": {
+            "equal": 49,
+            "less": 40,
+            "more": 7
+          }
+        },
+        "net_saved": 198,
+        "order": {
+          "adapted_order": 33,
+          "binding": {
+            "competing": 4,
+            "original": 34,
+            "rebound": 4,
+            "withdrawn": 54
+          },
+          "changed_first": 43,
+          "cost": {
+            "cheap": 1112,
+            "cold": 1258,
+            "nearest": 1171,
+            "warm": 1289
+          },
+          "reads": {
+            "cheap": 626,
+            "cold": 659,
+            "nearest": 601,
+            "warm": 665
+          },
+          "tasks": 96,
+          "warm_vs_cold": {
+            "equal": 68,
+            "less": 8,
+            "more": 20
+          }
+        },
+        "rows": 688,
+        "same": {
+          "adapted_order": 0,
+          "binding": {
+            "original": 384
+          },
+          "changed_first": 170,
+          "cost": {
+            "cheap": 3798,
+            "cold": 3160,
+            "nearest": 3839,
+            "warm": 2674
+          },
+          "reads": {
+            "cheap": 2137,
+            "cold": 1805,
+            "nearest": 1928,
+            "warm": 1436
+          },
+          "tasks": 384,
+          "warm_vs_cold": {
+            "equal": 193,
+            "less": 188,
+            "more": 3
+          }
+        },
+        "sequence": {
+          "courses": 16,
+          "drift_audits": 2048,
+          "replacement_reviews": 416,
+          "training": 288
+        }
+      },
+      "streams": {
+        "audits": 77,
+        "cold": 14859,
+        "digest": "07e05ad89af595b30d79664d0dd50f46d40f67be732913e87b4dc11f1201e0ce",
+        "final_match": 16,
+        "first_tested": {
+          "1": 16
+        },
+        "initial_match": 16,
+        "net_positive": 16,
+        "net_saved": 1769,
+        "replacement_delay": {
+          "1": 12,
+          "2": 2,
+          "3": 1,
+          "5": 1
+        },
+        "research": 430,
+        "rows": 16,
+        "streams": 16,
+        "tasks": 1536,
+        "warm": 12660,
+        "withdrawal_delay": {
+          "1": 12,
+          "2": 2,
+          "3": 1,
+          "5": 1
+        }
+      }
+    },
+    "B": {
+      "churn": {
+        "immediate": {
+          "cold": 1607,
+          "net_saved": -989,
+          "paused_jobs": 0,
+          "research": 950,
+          "started_tested": 121,
+          "tasks": 192,
+          "warm": 1646,
+          "withdrawals": 67
+        },
+        "pause": {
+          "cold": 1607,
+          "net_saved": -333,
+          "paused_jobs": 153,
+          "research": 312,
+          "started_tested": 37,
+          "tasks": 192,
+          "warm": 1628,
+          "withdrawals": 21
+        }
+      },
+      "files": {
+        "digest": "ce2a4b6f29a318054822bf4563b026dd1bfeadf0acfe8f55e198f0b0571a9f94",
+        "idle_stage": {
+          "cold": 19,
+          "differences": 42,
+          "items": 96,
+          "tasks": 8,
+          "warm": 15
+        },
+        "ordinary": {
+          "cold": 40,
+          "differences": 131,
+          "items": 288,
+          "tasks": 24,
+          "warm": 24
+        },
+        "overwrite": {
+          "cold": 8,
+          "differences": 86,
+          "items": 96,
+          "tasks": 8,
+          "warm": 8
+        },
+        "review": {
+          "cold": null,
+          "differences": 8,
+          "items": 18,
+          "tasks": 4,
+          "warm": 18
+        },
+        "rows": 52,
+        "size": {
+          "cold": 48,
+          "differences": 0,
+          "items": 48,
+          "tasks": 4,
+          "warm": 48
+        },
+        "unchanged": {
+          "cold": 48,
+          "differences": 0,
+          "items": 48,
+          "tasks": 4,
+          "warm": 48
+        }
+      },
+      "gates": {
+        "continuous_net": true,
+        "cost_of_churn": true,
+        "formation_and_replacement": true,
+        "stable_net": true
+      },
+      "pairs": {
+        "digest": "daa95aad6b708260dade468baad059bf620ed9c3ed8738bf74812aa9601183c2",
+        "inverted": {
+          "adapted_order": 55,
+          "binding": {
+            "competing": 13,
+            "rebound": 8,
+            "withdrawn": 75
+          },
+          "changed_first": 39,
+          "cost": {
+            "cheap": 921,
+            "cold": 733,
+            "nearest": 1333,
+            "warm": 835
+          },
+          "reads": {
+            "cheap": 539,
+            "cold": 451,
+            "nearest": 658,
+            "warm": 506
+          },
+          "tasks": 96,
+          "warm_vs_cold": {
+            "equal": 49,
+            "less": 2,
+            "more": 45
+          }
+        },
+        "mask": {
+          "adapted_order": 42,
+          "binding": {
+            "competing": 29,
+            "original": 54,
+            "rebound": 13
+          },
+          "changed_first": 39,
+          "cost": {
+            "cheap": 992,
+            "cold": 766,
+            "nearest": 879,
+            "warm": 702
+          },
+          "reads": {
+            "cheap": 552,
+            "cold": 449,
+            "nearest": 463,
+            "warm": 387
+          },
+          "tasks": 96,
+          "warm_vs_cold": {
+            "equal": 54,
+            "less": 32,
+            "more": 10
+          }
+        },
+        "net_saved": 198,
+        "order": {
+          "adapted_order": 38,
+          "binding": {
+            "competing": 5,
+            "original": 32,
+            "rebound": 1,
+            "withdrawn": 58
+          },
+          "changed_first": 39,
+          "cost": {
+            "cheap": 1192,
+            "cold": 1262,
+            "nearest": 1136,
+            "warm": 1313
+          },
+          "reads": {
+            "cheap": 657,
+            "cold": 667,
+            "nearest": 586,
+            "warm": 685
+          },
+          "tasks": 96,
+          "warm_vs_cold": {
+            "equal": 73,
+            "less": 3,
+            "more": 20
+          }
+        },
+        "rows": 688,
+        "same": {
+          "adapted_order": 0,
+          "binding": {
+            "original": 384
+          },
+          "changed_first": 161,
+          "cost": {
+            "cheap": 4016,
+            "cold": 3131,
+            "nearest": 3813,
+            "warm": 2645
+          },
+          "reads": {
+            "cheap": 2218,
+            "cold": 1819,
+            "nearest": 1954,
+            "warm": 1423
+          },
+          "tasks": 384,
+          "warm_vs_cold": {
+            "equal": 198,
+            "less": 182,
+            "more": 4
+          }
+        },
+        "sequence": {
+          "courses": 16,
+          "drift_audits": 2048,
+          "replacement_reviews": 416,
+          "training": 288
+        }
+      },
+      "streams": {
+        "audits": 75,
+        "cold": 14113,
+        "digest": "172d64ab32949bbe73caa02e8690b9e6bbe2a86e2b6c48a76f9317cc78cd8577",
+        "final_match": 16,
+        "first_tested": {
+          "1": 16
+        },
+        "initial_match": 16,
+        "net_positive": 16,
+        "net_saved": 1591,
+        "replacement_delay": {
+          "1": 11,
+          "2": 3,
+          "3": 1,
+          "4": 1
+        },
+        "research": 412,
+        "rows": 16,
+        "streams": 16,
+        "tasks": 1536,
+        "warm": 12110,
+        "withdrawal_delay": {
+          "1": 11,
+          "2": 3,
+          "3": 1,
+          "4": 1
+        }
+      }
+    }
+  },
+  "seal": "9fa6b078568ffd1f4f7a65dca418d1a9a6f828f9c09cb11f1e52a40a5c7af46f"
+}

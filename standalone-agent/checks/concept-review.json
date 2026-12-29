@@ -1,0 +1,484 @@
+{
+  "cheapest_study": {
+    "A": {
+      "changed": 8,
+      "default_saving": 46,
+      "delivery": 12660,
+      "digest": "54531f8169110b77adc1da22c5f5e50bf172eae8ddc37c1f48c300fe9d0f20d1",
+      "match_both": 16,
+      "relative": {
+        "less": 5,
+        "tie": 11
+      },
+      "research": 476
+    },
+    "B": {
+      "changed": 10,
+      "default_saving": 62,
+      "delivery": 12110,
+      "digest": "9b9058f10a03ad59fac42bc161a8698b8423d9e7917c9b3eb514f6b6ed598fc4",
+      "match_both": 16,
+      "relative": {
+        "less": 7,
+        "tie": 9
+      },
+      "research": 474
+    }
+  },
+  "limits": {
+    "additional_audit_cost": 4004,
+    "cases": 364,
+    "digest": "4308ad600e93a37a16ae4434be9e3ffec1ab9e22fba4b3860c58032c2b515bc9",
+    "example": {
+      "counterexample": [
+        [
+          "00110001000",
+          1
+        ],
+        [
+          "00110000010",
+          0
+        ]
+      ],
+      "earlier_witness": 2,
+      "new_cost": 11,
+      "new_witness": 2,
+      "old_cost": 15,
+      "pair": [
+        "0000000111",
+        "0100000111"
+      ],
+      "prior_status": "unexplained",
+      "withdrawn_refinement": true
+    },
+    "from_prior": {
+      "unexplained": 364
+    },
+    "prior_cost": 5756,
+    "witness_size": {
+      "2": 364
+    }
+  },
+  "scope": {
+    "catalogue": {
+      "other_flat": 16,
+      "other_varying": 14,
+      "study": 32
+    },
+    "fair_bits": {
+      "from_1": {
+        "other_flat": {
+          "cold": 17824,
+          "delivery": 17824,
+          "digest": "0bd6f643f26762d64d11b3dd92ffa9ba6b0bad32f58cfa934511cf257b335595",
+          "negative_net": 16,
+          "net": -212,
+          "positive_net": 0,
+          "research": 212,
+          "states": {
+            "ambiguous": 6,
+            "forming": 10
+          },
+          "tasks": 768,
+          "tested_epochs": 0,
+          "withdrawals": 0,
+          "workloads": 16,
+          "wrong_any_positive": 0,
+          "wrong_from_minimum": 0
+        },
+        "other_varying": {
+          "cold": 10941,
+          "delivery": 10620,
+          "digest": "0c0a023378804dca609f47b321439481469d78a6ddd484e3c1acbdee38900672",
+          "negative_net": 8,
+          "net": 93,
+          "positive_net": 6,
+          "research": 228,
+          "states": {
+            "tested": 14
+          },
+          "tasks": 672,
+          "tested_epochs": 14,
+          "withdrawals": 0,
+          "workloads": 14,
+          "wrong_any_positive": 0,
+          "wrong_from_minimum": 0
+        },
+        "study": {
+          "cold": 19648,
+          "delivery": 18476,
+          "digest": "5e33e9fd2b83cfffc44030d21dd2dc6e72367c19801e6cbcadb86e40488559b1",
+          "negative_net": 5,
+          "net": 738,
+          "positive_net": 25,
+          "research": 434,
+          "states": {
+            "tested": 32
+          },
+          "tasks": 1536,
+          "tested_epochs": 32,
+          "withdrawals": 0,
+          "workloads": 32,
+          "wrong_any_positive": 0,
+          "wrong_from_minimum": 0
+        }
+      },
+      "from_2": {
+        "other_flat": {
+          "cold": 17824,
+          "delivery": 17824,
+          "digest": "72ae801db8a1fa9a47900c8f9ae6d2735a009e8b7770d05add65e87fdc3826fa",
+          "negative_net": 16,
+          "net": -192,
+          "positive_net": 0,
+          "research": 192,
+          "states": {
+            "forming": 16
+          },
+          "tasks": 768,
+          "tested_epochs": 0,
+          "withdrawals": 0,
+          "workloads": 16,
+          "wrong_any_positive": 0,
+          "wrong_from_minimum": 0
+        },
+        "other_varying": {
+          "cold": 10941,
+          "delivery": 10620,
+          "digest": "f06329458da742cfb5e470d7b365f1ebde5827c3ccda07b8d772a353b55f8dc9",
+          "negative_net": 8,
+          "net": 85,
+          "positive_net": 6,
+          "research": 236,
+          "states": {
+            "tested": 14
+          },
+          "tasks": 672,
+          "tested_epochs": 14,
+          "withdrawals": 0,
+          "workloads": 14,
+          "wrong_any_positive": 0,
+          "wrong_from_minimum": 0
+        },
+        "study": {
+          "cold": 19648,
+          "delivery": 18476,
+          "digest": "2b10dfb438d7286c28cf38e5e049cb3de5b707478a113236776c58cf4fc8a16a",
+          "negative_net": 7,
+          "net": 700,
+          "positive_net": 25,
+          "research": 472,
+          "states": {
+            "tested": 32
+          },
+          "tasks": 1536,
+          "tested_epochs": 32,
+          "withdrawals": 0,
+          "workloads": 32,
+          "wrong_any_positive": 0,
+          "wrong_from_minimum": 0
+        }
+      }
+    },
+    "material": "6d3a42449a382fbe9445a608caa33464401caf977a5a1306c115123d92e3bc62",
+    "uniform_count": {
+      "from_1": {
+        "other_flat": {
+          "cold": 17800,
+          "delivery": 17800,
+          "digest": "2d3a8c277919680300c300063dec38c38e0251f71d61b10f7205ebe468fb76ed",
+          "negative_net": 16,
+          "net": -206,
+          "positive_net": 0,
+          "research": 206,
+          "states": {
+            "ambiguous": 6,
+            "forming": 10
+          },
+          "tasks": 768,
+          "tested_epochs": 0,
+          "withdrawals": 0,
+          "workloads": 16,
+          "wrong_any_positive": 0,
+          "wrong_from_minimum": 0
+        },
+        "other_varying": {
+          "cold": 8949,
+          "delivery": 8409,
+          "digest": "f0dd1e7f7e75947db2e592fe8f0f2d304fa37e06bf10d01ef1de32813d246a1f",
+          "negative_net": 4,
+          "net": 330,
+          "positive_net": 10,
+          "research": 210,
+          "states": {
+            "tested": 14
+          },
+          "tasks": 672,
+          "tested_epochs": 14,
+          "withdrawals": 0,
+          "workloads": 14,
+          "wrong_any_positive": 0,
+          "wrong_from_minimum": 0
+        },
+        "study": {
+          "cold": 13644,
+          "delivery": 11822,
+          "digest": "db9fe5b21a7c6dc700e2144f2554d861756c5d26febf52509b5dfafcc46bc14f",
+          "negative_net": 0,
+          "net": 1376,
+          "positive_net": 32,
+          "research": 446,
+          "states": {
+            "tested": 32
+          },
+          "tasks": 1536,
+          "tested_epochs": 32,
+          "withdrawals": 0,
+          "workloads": 32,
+          "wrong_any_positive": 0,
+          "wrong_from_minimum": 0
+        }
+      },
+      "from_2": {
+        "other_flat": {
+          "cold": 17800,
+          "delivery": 17800,
+          "digest": "df54578f31afc2ee03a539ccf1f165ddee0c7675537217d41be7f0b1506b9912",
+          "negative_net": 16,
+          "net": -192,
+          "positive_net": 0,
+          "research": 192,
+          "states": {
+            "forming": 16
+          },
+          "tasks": 768,
+          "tested_epochs": 0,
+          "withdrawals": 0,
+          "workloads": 16,
+          "wrong_any_positive": 0,
+          "wrong_from_minimum": 0
+        },
+        "other_varying": {
+          "cold": 8949,
+          "delivery": 8409,
+          "digest": "d5993f8ece3b8ab944b72bcc67ffbf633e37980a388de76a75a8758dcee87410",
+          "negative_net": 4,
+          "net": 312,
+          "positive_net": 10,
+          "research": 228,
+          "states": {
+            "tested": 14
+          },
+          "tasks": 672,
+          "tested_epochs": 14,
+          "withdrawals": 0,
+          "workloads": 14,
+          "wrong_any_positive": 0,
+          "wrong_from_minimum": 0
+        },
+        "study": {
+          "cold": 13644,
+          "delivery": 11822,
+          "digest": "1dd9a361c13a9c5a8940b26928386784adce4b55cb9b1bc4438c44eeadc4da3c",
+          "negative_net": 0,
+          "net": 1318,
+          "positive_net": 32,
+          "research": 504,
+          "states": {
+            "tested": 32
+          },
+          "tasks": 1536,
+          "tested_epochs": 32,
+          "withdrawals": 0,
+          "workloads": 32,
+          "wrong_any_positive": 0,
+          "wrong_from_minimum": 0
+        }
+      }
+    }
+  },
+  "stats": {
+    "break_even": {
+      "every": {
+        "first_positive": 36,
+        "positive_until_end_from": 51
+      },
+      "pooled": {
+        "first_positive": 12,
+        "positive_until_end_from": 12
+      }
+    },
+    "files": {
+      "A": {
+        "blank": 174,
+        "including_reviews": 160,
+        "net": 14
+      },
+      "B": {
+        "blank": 163,
+        "including_reviews": 161,
+        "net": 2
+      }
+    },
+    "longest": {
+      "case": 14,
+      "net": 109,
+      "round": "A",
+      "steps": [
+        {
+          "binding": "original",
+          "goal": [
+            1,
+            18
+          ],
+          "job": 43,
+          "predicted": "1",
+          "read": "1",
+          "research": 0,
+          "unseen_changes": 6
+        },
+        {
+          "binding": "original",
+          "goal": [
+            1,
+            23
+          ],
+          "job": 44,
+          "predicted": "1",
+          "read": "1",
+          "research": 0,
+          "unseen_changes": 9
+        },
+        {
+          "binding": "original",
+          "goal": [
+            2,
+            23
+          ],
+          "job": 45,
+          "predicted": "11",
+          "read": "11",
+          "research": 0,
+          "unseen_changes": 7
+        },
+        {
+          "binding": "competing",
+          "goal": [
+            16,
+            16
+          ],
+          "job": 46,
+          "predicted": "010",
+          "read": "110",
+          "research": 0,
+          "unseen_changes": 4
+        },
+        {
+          "binding": "withdrawn",
+          "goal": [
+            21,
+            22
+          ],
+          "job": 47,
+          "predicted": "0000",
+          "read": "1010",
+          "research": 18,
+          "unseen_changes": 4
+        }
+      ]
+    },
+    "prior_to_withdrawal": {
+      "observed_conflict": 7,
+      "only_unseen_conflict": 9
+    },
+    "stable": {
+      "by_family": {
+        "absent": 38,
+        "even-positive": -7,
+        "multiple": 31,
+        "odd": 38,
+        "single": 100,
+        "third-0": 69,
+        "third-1": 53,
+        "third-2": 74
+      },
+      "horizon": {
+        "1": {
+          "ahead": 0,
+          "behind": 32,
+          "net": -557,
+          "tied": 0
+        },
+        "12": {
+          "ahead": 11,
+          "behind": 19,
+          "net": -45,
+          "tied": 2
+        },
+        "18": {
+          "ahead": 19,
+          "behind": 10,
+          "net": 187,
+          "tied": 3
+        },
+        "24": {
+          "ahead": 28,
+          "behind": 4,
+          "net": 396,
+          "tied": 0
+        },
+        "6": {
+          "ahead": 0,
+          "behind": 32,
+          "net": -335,
+          "tied": 0
+        }
+      }
+    },
+    "streams": {
+      "1": {
+        "ahead": 0,
+        "behind": 32,
+        "net": -464,
+        "tied": 0
+      },
+      "12": {
+        "ahead": 19,
+        "behind": 13,
+        "net": 35,
+        "tied": 0
+      },
+      "24": {
+        "ahead": 27,
+        "behind": 5,
+        "net": 562,
+        "tied": 0
+      },
+      "48": {
+        "ahead": 32,
+        "behind": 0,
+        "net": 1255,
+        "tied": 0
+      },
+      "6": {
+        "ahead": 6,
+        "behind": 26,
+        "net": -235,
+        "tied": 0
+      },
+      "96": {
+        "ahead": 32,
+        "behind": 0,
+        "net": 3360,
+        "tied": 0
+      }
+    },
+    "withdrawal": {
+      "1": 23,
+      "2": 5,
+      "3": 2,
+      "4": 1,
+      "5": 1
+    }
+  }
+}

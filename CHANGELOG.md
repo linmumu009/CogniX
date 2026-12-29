@@ -2,6 +2,7 @@
 
 ## 独立智能体 · 2026-12-29
 
+- 完成[第五阶段 C 两轮验证](standalone-agent/CONCEPTS-VERIFICATION.md)。32 条从空白开始的连续序列都完成了形成、撤回与替换，3,072 项交付计入研究费用后节约 11.6% 的观察成本。保留快速反转时的亏损、未读项中的错误和 96 批受控文件结果。另复核 62 种非空输入规律及上一阶段 364 组局部反例。
 - 新增[第五阶段 C 概念形成与迁移](standalone-agent/CONCEPTS.md)，在独立入口搜索可执行规则、安排有单独额度的实验，遇到反证时修正用法或撤回旧经验。沿用只凭本次实测验收的要求，封存[离线实验约定](standalone-agent/checks/concepts/PROTOCOL.md)、程序及两轮材料摘要。
 - 完成[第五阶段 A、B 验证](standalone-agent/INQUIRY-VERIFICATION.md)。9,987 种固定起点与独立复算一致。两轮合计 320 条回答路径中，269 条答对，51 条因权限或预算停下。保留观察成本、错误保证导致的反例和 364 条连续复查路径的重放方法。独立实验可进入概念形成与迁移验证。
 - 新增[第五阶段主动提问](standalone-agent/INQUIRY.md)及[离线实验约定](standalone-agent/checks/inquiry/PROTOCOL.md)。`python -B -S standalone-agent inquire` 可区分四类不足、从反例构造对照、为交接推导一位记号，在旧解释仍完全符合记录时挑选能改变判断的观察。对照前封存程序、材料和判分规则。实验独立运行，无需模型或桌面端配置。

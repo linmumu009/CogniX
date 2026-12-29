@@ -91,4 +91,6 @@ python -B -S -m concepts inspect --book runs/concepts-revoked.json
 
 ## 复查
 
+见[验证报告与失败案例](CONCEPTS-VERIFICATION.md)，包括 32 条连续序列的回本时间、输出反转时的损失以及怎样发现当前程序无法解释位置差异。
+
 [实验约定](checks/concepts/PROTOCOL.md)列出了正式计分以前固定的对照、成本和停止条件。评分器与选择器分开。正式结果发布后，`python -B -S -m checks.concepts` 重新生成材料、运行判决、在临时目录重做文件实验，逐条比对原有记录。`python -B -S -m unittest tests.test_concepts tests.test_concept_episode` 可单独验证接口、反例和中断恢复。

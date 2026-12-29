@@ -14,6 +14,8 @@ python -B -S -m concepts inspect --past examples/concepts/past.json --see 0
 python -B -S -m concepts run --widths 2 3 4 5 --research-budget 18 --see 0 1
 ```
 
+[验证报告](CONCEPTS-VERIFICATION.md)还原了一个连做三项正确交付、却漏看 22 个预测错误的例子。运行 `python -B -S -m checks.concepts` 重放两轮正式计分，`python -B -S -m checks.concept_review` 复查补充实验。
+
 ## 已有经验都吻合，还要问什么？
 
 [第五阶段离线实验](INQUIRY.md)从已复核的记录、当前做法和目标出发。智能体可以追查一次错误，也能在旧解释仍说得通时，找出两种解释会做出不同决定的地方。它会列出依据、预计费用和每种回答的后果。全程不读取桌面配置，不调用模型。

@@ -129,12 +129,20 @@
 
 例如，[上一阶段的局部反例](INQUIRY-VERIFICATION.md)是 `0000000111` 和 `0100000111`。换到新环境，`00110001000` 得到 1，`00110000010` 得到 0。两串都有三个 1。任何只按数量做预测的程序都无法同时解释它们。智能体能识别这种不足。这里的换列实验由检查者提出，尚未验证智能体能自主发明有位置意义的新表示。
 
+## 文件演示中的一次撤回
+
+另做了一次[从空白经验开始的端到端演示](checks/concept_files.py)，单独计数。它与前面固定历史的 96 批文件任务采用不同的生成方式。三份等长文档先轮换，32 项后改为覆盖。第 33 项核对了 9 个项目，旧预测仍然吻合。第 34 项要证明 18 个项目是否全部改变。智能体先前对其中 7 个预测错误，仍然逐一实测满 18 个，交付肯定结论。旧用法和所有单列省略方式都被推翻。
+
+交付之后，它在两列上选了 4 次观察，提出“只要有一个开关打开，内容就改变”。随后在三列输入上事先写出 `0 1 1 1 1 1`，6 次实测都吻合。64 项合计交付 298 次，研究 28 次，空白对照 358 次。在第 1、32、33、34、64 项每次读数前从记录重建会话，67 次都恢复了同一个请求。这里模拟的是序列化恢复，未注入进程崩溃或磁盘损坏。
+
 ## 怎样重放
 
 在 `standalone-agent` 目录用 Python 3.11 标准库运行。不需要桌面端、模型配置、历史运行目录或外部数据。
 
 ```powershell
 python -B -S -m concepts learn
+python -X utf8 -B -S -m checks.concept_files
+python -B -S -m checks.concept_files --job 34
 python -B -S -m checks.concepts demo --round A --case 14
 python -B -S -m checks.concepts example --round B --case 1 --job 1
 python -B -S -m checks.concept_stats
@@ -150,7 +158,7 @@ Verified 57c4a8fd34d44e3f85bbe3815b277ce00f15d3fae087968a617669764101b082 ready 
 Verified review 9aa7e195a7b540ed2bce1710d7fe7ff4f01477e4a6fc9efe361a4cfc63560b36
 ```
 
-独立目录 223 项测试完整通过，其中本次新增 49 项。重跑期间旧的 `test_gateway_requires_key_and_unambiguous_tool` 曾在 Windows 本机回环请求上间歇出现 `WinError 10053`，后续整套通过。保留第四阶段封存程序和测试。第五阶段 C 自身不依赖该连接。
+独立目录 224 项测试完整通过，其中本次新增 50 项。重跑期间旧的 `test_gateway_requires_key_and_unambiguous_tool` 曾在 Windows 本机回环请求上间歇出现 `WinError 10053`，后续整套通过。保留第四阶段封存程序和测试。第五阶段 C 自身不依赖该连接。
 
 ## 下一步的边界
 

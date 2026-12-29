@@ -4,6 +4,17 @@
 
 在 `standalone-agent` 目录运行以下命令。仅需 Python 3.11 标准库，不读取桌面配置，不调用模型。新入口 `concepts` 单独运行，保留前面已经计分的程序。示例的回执由操作者模拟，正式实验由另一侧按提问逐个返回实测值。
 
+## 直接观看一次自主学习
+
+```powershell
+python -X utf8 -B -S -m checks.concept_files
+python -B -S -m checks.concept_files --job 34
+```
+
+这个[文件演示](checks/concept_files.py)从空白记录开始，在临时目录反复导出三份等长的 Markdown 文件。每个开关原先把文件轮换一次，第 33 项起改为覆盖。智能体只知道每项开关输入、检查价格和验收目标，交付与研究的读数都由实际比较文件得到。它要自行选择实验。实验方不会通知它机制何时改变。运行结束后移除临时文件。
+
+第一条展示 64 项中的关键转折。第二条也从头运行，只输出第 34 项的完整依据。`reads` 中的 `prediction` 是任务开始时写下的预测，`value` 是本次实测。`binding.rejected` 列出失效的用法，`experiments` 列出后续实验、事先预测和实际读数。用 `--json` 可以查看全部任务。
+
 ## 先看一次会出错的迁移
 
 五份文件经过不同处理，任务是找出是否至少有一份目标页偏离原件。[新任务](examples/concepts/new.json)只提供六个二值开关、项目和检查价格。[旧复核](examples/concepts/past.json)有 2、3、4 列，名字全都不同。

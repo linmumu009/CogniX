@@ -7,6 +7,7 @@ from copy import deepcopy
 import json
 import unittest
 
+from checks import concept_files
 from checks import concept_limits as limits
 from checks import concept_scope as scope
 from checks import concept_stats as stats
@@ -50,6 +51,22 @@ class Coverage(unittest.TestCase):
 
 
 class Evidence(unittest.TestCase):
+    def test_physical_copies_learn_and_replace_without_manual_teaching(self):
+        result = concept_files.run()
+        self.assertEqual(
+            result["totals"], {"delivery": 298, "research": 28, "blank": 358, "restarts": 67}
+        )
+        jobs = result["jobs"]
+        self.assertIsNone(jobs[0]["prior"])
+        self.assertEqual([r["job"] for r in jobs if r["binding"]["state"] == "withdrawn"], [34])
+        self.assertEqual(jobs[32]["binding"]["state"], "original")
+        self.assertNotEqual(jobs[33]["prior"], jobs[33]["program"])
+        self.assertEqual(jobs[33]["program"], jobs[-1]["program"])
+        for r in jobs:
+            for e in r["experiments"]:
+                if e["change"] == "validated":
+                    self.assertEqual(e["predictions"], [v for _, v in e["observations"]])
+
     def test_original_contrast_survives_an_independent_positional_challenge(self):
         r = limits.trial((0, 1, 5), "010", 0, [w for _, w in scope.worlds()])
         self.assertEqual(r, json.loads(json.dumps(r)))

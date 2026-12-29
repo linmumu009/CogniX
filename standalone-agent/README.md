@@ -6,6 +6,8 @@
 
 ## 如果两个解释一直都对，为什么还要继续查？
 
+最新的独立接口是 `from reflection import Agent, work`。它可以在已测小表上构造表达式。过去出现过的错误经过另一种长度的复核后，可以影响下次抽查。`python -B -S -m checks.short_tables.coverage` 穷举小表的两个方向。详见[追加验证约定](checks/short_tables/PROTOCOL.md)。
+
 [第三次试验](checks/relations/PROTOCOL.md)把新表示的形成、主动抽查与撤回放到同一条记录上。`relations.agent.work(owner, brief, observer)` 使用本地组合，显式传入 `ledger=Path(...)` 才允许通过桌面端提案。
 
 运行 `python -X utf8 -B -S -m checks.relations demo --round E --family turn` 查看一份真实提案如何变成可迁移的规则。用 `--round F --family exception` 查看一个没有学会的案例。运行 `python -X utf8 -B -S -m checks.relations` 可离线重算[第三次结果](checks/relations/summary.json)。

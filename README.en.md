@@ -100,6 +100,7 @@ Starting with CogniX 0.38.0, local text chats with Qwen Code 1.0.0-preview.2 sho
 - Selective model advice · [Initial results](standalone-agent/DISCOVERY-VERIFICATION.md) · [Revised evaluation](standalone-agent/checks/synthesis/PROTOCOL.md) · In the standalone directory, run `python -B -S -m synthesis --help` to inspect the interface for learning patterns and positional relationships from observations. Reports are in Chinese.
 - [Offline audit demo in Chinese](standalone-agent/DISCOVERY.html) · Open the local file in a browser to vary future prices while keeping the present evidence fixed. Compare actual costs in three environments.
 - [Smaller model questions](standalone-agent/checks/relations/PROTOCOL.md) · Run `python -B -S -m checks.relations demo --round E --family turn` in the standalone directory to replay the construction, active testing and withdrawal of a rule from recorded advice.
+- [Learning which errors to investigate](standalone-agent/checks/short_tables/PROTOCOL.md) · `standalone-agent/reflection` adds local Boolean synthesis from complete small tables and independent checks of past error patterns.
 
 Running from source on Windows x64 requires Node.js 22.13 or later, stable Rust, and the MSVC C++ build tools. Run these commands from the repository root.
 

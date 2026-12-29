@@ -1,0 +1,34 @@
+{
+  "parent": "42e829a9a9507188551d72e4b7392823b9b0190da65d224ac69ed2bd6f370439",
+  "rounds": {
+    "G": {
+      "hash": "78f399256e7a9c5facf0dec14ae53532ea3fc2e34ff9d893e8b5cb5ad5800a9c",
+      "seed": 9597080924
+    },
+    "H": {
+      "hash": "65d1ef7e08e96186cb59bbe9cbf58d7e5a1c81c64157cc068bfe0033bae753e9",
+      "seed": 16406218361
+    }
+  },
+  "sources": {
+    "checks/relations/round-E-responses.jsonl": "d8fa24bab5ecb5dbd2af342a1c70a086bc048ddf777e2e2ea01b5321c3651a27",
+    "checks/relations/round-E-trials.jsonl": "c74184672d2fcc89e31b504eb9a29aac8e0669f535c1ed208294ead161e1b222",
+    "checks/relations/round-F-responses.jsonl": "4ba4fbb097d17bc5cff3cf7d9708231b26b7e0c65db76b1c42364387fd4e31a0",
+    "checks/relations/round-F-trials.jsonl": "bba29ead2471b8b97c81182a21fa048961faf12c8ebbb4e5816ba88f503d73e7",
+    "checks/relations/sealed.json": "74f9d68e38eabf9a66e4521481cb8faf6a917b3144ff1299c6b7fa1ae4ef8585",
+    "checks/relations/summary.json": "5b6ca59874ff4aad41695f072b39f291987da0f72358cb4c939ef204bb310c90",
+    "checks/short_tables/PROTOCOL.md": "2d5c8db35fd0d56e0835f87329f9fb11bbbfecf30c2a3ef5de6ce659c5605ac6",
+    "checks/short_tables/__init__.py": "249309e65e7246a9310263f4fcd50d8605a56f41d22ee70cefa5867dccb7ebea",
+    "checks/short_tables/__main__.py": "5d1fe5bfcbe2a9bc7719040fc6b4b163b158ce4adac3b11656e81998e0a7b0ec",
+    "checks/short_tables/coverage.py": "284e7190a74583069a47370cf3745200d6053ed0df9acb35f840205d48bcea09",
+    "checks/short_tables/prices.py": "d052f39efc377e1776503ccc46b107a450da9a40d5b5b0e672ae1df40d796a8b",
+    "checks/short_tables/recurrent.py": "241a7295e9d6de9db3f483810a21a565190be5357672f9c7e136c92ba146d505",
+    "checks/short_tables/trials.py": "4ac2865bf405f78e74fe42c44fcae903de338b0ffc0f228b037f6612283b3fc5",
+    "reflection/__init__.py": "d4186f14048220619f039b18dad49045a4e9981ab6e89443814b24b2bfbc5c28",
+    "reflection/agent.py": "52b0d88cf692f9af7dafa35855a11ff61ea1e258c08f8febdae2a2f0c323742c",
+    "reflection/errors.py": "5e16c255a59dffac81c62e22b52f1a38ae5f6a4d5d8e4a7215857b83d6a83bab",
+    "reflection/work.py": "a8cbbed57c0f902de9cb56994975f347f03936232fdd4680678ca12879dbfadb",
+    "short_table.py": "2f681a3dde544e5700df4df26c52bef751875c6fc90dec1198ee5138053b6a3e",
+    "tests/test_reflection.py": "427120ac645bf69a699cc3bd8cb7415fb169481ce3d4d07417e686fc86936b0c"
+  }
+}

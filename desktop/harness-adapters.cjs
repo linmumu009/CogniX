@@ -128,6 +128,18 @@ const adapters = {
   zcode:{
     async prepare(turn,version) {
       turn.paths.zcodePrediction = canPredict(turn,version);
+      if (process.platform === 'darwin') {
+        // ZCode binds tmpdir()/znr-<uuid>.sock. macOS sun_path has 104 bytes
+        // including NUL. Keep data and credentials in their original profile.
+        const {env} = turn.paths;
+        const temp = env.TMPDIR || env.TMP || env.TEMP || '/tmp';
+        const socketBytes = Buffer.byteLength(temp.replace(/\/+$/,'')) + '/znr-.sock'.length + 36;
+        if (socketBytes >= 104) {
+          const shortDir = await fs.mkdtemp('/tmp/cx-zcode-');
+          turn.cleanup.push(() => fs.rm(shortDir,{recursive:true,force:true,maxRetries:3}));
+          turn.paths.env = {...env,TMPDIR:shortDir};
+        }
+      }
       if (turn.provider) await require('./zcode-provider.cjs').prepareZCodeProvider(turn);
     },
     start:turn => launchZCodeTurn(turn,killTree),

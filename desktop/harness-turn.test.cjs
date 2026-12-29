@@ -9,6 +9,31 @@ const {launchChatGPTTurn} = require('./chatgpt-turn.cjs');
 const {beginTurn} = require('./harness-turn.cjs');
 const {killTree,startExecTurn} = require('./harness-process.cjs');
 
+test('ZCode keeps the profile separate from a long macOS socket path and cleans up the private directory',async t=>{
+  const {adapters} = require('./harness-adapters.cjs');
+  const prepare = async env => {
+    const turn = {paths:{env},request:{harness:'zcode'},cleanup:[]};
+    await adapters.zcode.prepare(turn,'0.18.0');
+    t.after(()=>Promise.all(turn.cleanup.map(remove=>remove())));
+    return turn;
+  };
+  const safe = {TMPDIR:'/tmp/',TMP:'/tmp/'+'x'.repeat(80)};
+  assert.equal((await prepare(safe)).paths.env,safe);
+  const long = {TMP:'/tmp/'+'长'.repeat(20),HOME:'/isolated',ZCODE_STORAGE_DIR:'/isolated/.zcode'};
+  const turn = await prepare(long);
+  if (process.platform !== 'darwin') return assert.equal(turn.paths.env,long);
+  const {TMPDIR,...kept} = turn.paths.env;
+  assert.equal(long.TMPDIR,undefined);
+  assert.deepEqual(kept,long);
+  assert.ok(Buffer.byteLength(TMPDIR+'/znr-'+require('node:crypto').randomUUID()+'.sock') < 104);
+  assert.equal((await fs.stat(TMPDIR)).mode & 0o077,0);
+  const second = await prepare(long);
+  assert.notEqual(second.paths.env.TMPDIR,TMPDIR);
+  await Promise.all(turn.cleanup.splice(0).map(remove=>remove()));
+  await assert.rejects(fs.stat(TMPDIR),{code:'ENOENT'});
+  assert.ok((await fs.stat(second.paths.env.TMPDIR)).isDirectory());
+});
+
 async function fixture(t,command,body) {
   const base = await fs.realpath(os.tmpdir());
   const cwd = await fs.mkdtemp(path.join(base,'cognix-turn-contract-'));

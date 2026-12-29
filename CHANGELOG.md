@@ -2,6 +2,7 @@
 
 ## 未发布
 
+- macOS 的临时目录过长时，为 ZCode 单独创建本轮使用的短目录，避免本地通信启动失败。保留原有的账号、模型与会话存储路径。
 - ZCode 可在模型设置中使用 OpenAI Chat Completions、OpenAI Responses 和 Anthropic Messages。每轮只允许向选定模型的接口转发请求，ZCode 的个人配置文件不保存供应商密钥。Antigravity 可使用 Gemini API，并在发送前核对 CLI 支持的模型。两者仍可使用原生登录。
 - 对话和临时聊天在生成过程中排版 Markdown。ZCode 和已验证的 DeepSeek Harness 版本会预览正在生成的正文，历史、文件引用和后续上下文只使用正式回复。
 - 在「账号、套餐与额度」按连接、时间、智能体和模型汇总本机记录的 API 用量。补充 ZCode 和 DeepSeek Harness 的单轮 Token，分开显示上下文占用和未上报的轮次。

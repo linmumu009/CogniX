@@ -6,17 +6,17 @@ const uid = () => crypto.randomUUID();
 const providers = [
   // Examples are suggestions, never an assertion that the account can use a model.
   // https://developers.openai.com/api/docs/guides/model-selection
-  {id:'codex', name:'Codex', mark:'C', examples:['gpt-6.2-sol','gpt-6.2-astra']},
+  {id:'codex', name:'Codex', icon:'codex.svg', examples:['gpt-6.2-sol','gpt-6.2-astra']},
   // https://geminicli.com/docs/cli/cli-reference/
-  {id:'gemini', name:'Gemini CLI', mark:'✦', examples:['pro','flash']},
+  {id:'gemini', name:'Gemini CLI', icon:'gemini.svg', examples:['pro','flash']},
   // https://qwenlm.github.io/qwen-code-docs/en/users/configuration/auth/
-  {id:'qwen', name:'Qwen Code', mark:'Q', examples:['qwen3-coder-plus']},
+  {id:'qwen', name:'Qwen Code', icon:'qwen.svg', examples:['qwen3-coder-plus']},
   // https://github.com/stepfun-ai/Step-Code: /model discovers the signed-in account's models.
-  {id:'stepcode', name:'Step Code', mark:'S', examples:[]},
-  {id:'antigravity', name:'Antigravity', mark:'A', examples:[], managedOnly:true},
-  {id:'zcode', name:'ZCode', mark:'Z', examples:[], managedOnly:true},
-  {id:'deepseek', name:'DeepSeek Harness', mark:'D', examples:['deepseek-v4-pro','deepseek-v4-flash'], managedOnly:true},
-  {id:'claude', name:'Claude Code', mark:'C', examples:[], managedOnly:true}
+  {id:'stepcode', name:'Step Code', icon:'stepcode.png', examples:[]},
+  {id:'antigravity', name:'Antigravity', icon:'antigravity.svg', examples:[], managedOnly:true},
+  {id:'zcode', name:'ZCode', icon:'zcode.png', examples:[], managedOnly:true},
+  {id:'deepseek', name:'DeepSeek Harness', icon:'deepseek.svg', examples:['deepseek-v4-pro','deepseek-v4-flash'], managedOnly:true},
+  {id:'claude', name:'Claude Code', icon:'claude.svg', examples:[], managedOnly:true}
 ];
 const provider = id => providers.find(p => p.id === id) || providers[0];
 const state = { chats:[], selected:null, historySort:'recent', modelDefaults:{}, projectCatalog:{projects:[],personalMemory:''} };
@@ -58,10 +58,15 @@ function button(label, cls, action) {
   const b = element('button', cls, label); b.type = 'button';
   b.addEventListener('click',action); return b;
 }
-function mark(p) {
-  const badge = element('span','provider-mark ' + p.id,p.mark);
-  badge.setAttribute('aria-hidden','true');
-  return badge;
+function providerMark(p, image = element('img')) {
+  const src = './agent-icons/' + p.icon;
+  if (image.getAttribute('src') !== src) {
+    image.className = 'provider-mark ' + p.id;
+    image.alt = '';
+    image.draggable = false;
+    image.src = src;
+  }
+  return image;
 }
 function iconButton(name, label, cls, action) {
   const b = button('',cls,action); b.append(CognixIcon(name));
@@ -798,7 +803,7 @@ function render({followThread = false} = {}) {
   const draftText = promptHistory.preview(c) ?? c.draft;
   if (composingChatId !== c.id && $('prompt').value !== draftText) $('prompt').value = draftText;
   const p = provider(c.harness);
-  $('currentMark').className = 'provider-mark ' + p.id; $('currentMark').textContent = p.mark;
+  providerMark(p,$('currentMark'));
   $('currentHarness').textContent = p.name;
   $('pickHarness').title = p.name + ' · ' + statusInfo(p).text;
   $('pickHarness').setAttribute('aria-label',uiText('智能体','Harness') + ' · ' + $('pickHarness').title);
@@ -886,7 +891,7 @@ async function detect() {
 function providerRow(p,click) {
   const s = statusInfo(p),row = click ? button('','provider-row',click):element('div','provider-row');
   const info = element('span','provider-info');
-  info.append(element('b','',p.name));row.append(mark(p),info,element('span','provider-status' + (s.ok?' ok':''),s.text));return row;
+  info.append(element('b','',p.name));row.append(providerMark(p),info,element('span','provider-status' + (s.ok?' ok':''),s.text));return row;
 }
 function chooseHarness() {
   openModal(uiText('选择智能体'),body => {

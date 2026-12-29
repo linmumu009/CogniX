@@ -12,6 +12,47 @@ const dependencies = createRequire(path.resolve(process.env.COGNIX_PLAYWRIGHT_RO
 const {_electron} = dependencies('playwright');
 const {expect} = dependencies('playwright/test');
 
+async function checkAgentIcons(win) {
+  const agents = {Codex:'codex','Gemini CLI':'gemini','Qwen Code':'qwen','Step Code':'stepcode',
+    Antigravity:'antigravity',ZCode:'zcode','DeepSeek Harness':'deepseek','Claude Code':'claude'};
+  const trigger = win.locator('#pickHarness');
+  const modal = win.locator('#modal');
+  const output = path.join(root,'build','qa-agent-icons');
+  await fs.mkdir(output,{recursive:true});
+  async function checkImages(container,size) {
+    const icons = container.locator('img.provider-mark');
+    await expect(icons).toHaveCount(Object.keys(agents).length);
+    const names = await icons.evaluateAll(async (images,size) => Promise.all(images.map(async image => {
+      await image.decode();
+      const {width,height} = image.getBoundingClientRect();
+      const url = new URL(image.src);
+      if (!image.naturalWidth || width !== size || height !== size || image.alt || image.draggable ||
+          url.protocol !== 'app:' || url.host !== 'cognix' || !url.pathname.startsWith('/agent-icons/'))
+        throw new Error('Invalid agent icon '+image.src);
+      return [image.closest('.provider-row').querySelector('.provider-info b').textContent,
+        url.pathname.split('/').pop().split('.')[0]];
+    })),size);
+    assert.deepEqual(Object.fromEntries(names),agents);
+  }
+  for (const theme of ['dark','light']) {
+    await win.evaluate(theme => window.cognix.desktop.update({theme}),theme);
+    await expect(win.locator('html')).toHaveAttribute('data-color-theme',theme);
+    await trigger.click();
+    const picker = modal.locator('.harness-options');
+    await checkImages(picker,20);
+    await expect(picker.locator('[aria-pressed=true] img')).toHaveAttribute('src','./agent-icons/claude.svg');
+    await win.mouse.move(0,0);
+    await modal.screenshot({path:path.join(output,theme+'.png')});
+    await win.keyboard.press('Escape');
+    await expect(modal).toBeHidden();
+  }
+  await trigger.click();
+  await modal.locator('.picker-advanced').click();
+  await checkImages(win.locator('#settings-section-agents'),24);
+  await win.keyboard.press('Escape');
+  await expect(modal).toBeHidden();
+}
+
 async function verify() {
   const temp = await fs.realpath(os.tmpdir());
   const profile = await fs.mkdtemp(path.join(temp,'cognix-agent-switch-'));
@@ -45,6 +86,7 @@ async function verify() {
     });
     await expect(win.locator('#startup')).toBeHidden({timeout:35000});
     await expect(win.locator('#messages')).toContainText('保留回复');
+    await checkAgentIcons(win);
     await win.evaluate(async () => {
       await detect();
       for (const [id,protocol] of [['original','openai-responses'],['copy','anthropic-messages'],['preferred','openai-responses']]) {
@@ -92,6 +134,8 @@ async function verify() {
     await button('带上文字继续').click();
     await expect(modal).not.toBeVisible();
     const continued=await snapshot();
+    await expect(win.locator('#currentMark')).toHaveAttribute('src','./agent-icons/codex.svg');
+    await expect(win.locator('#currentMark')).toHaveCSS('width','16px');
     assert.notEqual(continued[0],'source');
     assert.deepEqual(continued.slice(1),['codex','original','same-model','保留草稿',2,[],2]);
     assert.deepEqual(await win.evaluate(() => {
@@ -105,6 +149,7 @@ async function verify() {
     await expect(modal).not.toBeVisible();
     await win.evaluate(() => pendingFiles.set(selected().id,[{name:'保留附件.md',type:'text/plain',size:1}]));
     const blank=await snapshot();
+    await expect(win.locator('#currentMark')).toHaveAttribute('src','./agent-icons/claude.svg');
     assert.deepEqual(blank.slice(1),['claude','copy','same-model','保留草稿',0,['保留附件.md'],3]);
     await choose('Codex');
     await expect(source).toHaveValue('original');

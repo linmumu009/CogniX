@@ -40,17 +40,6 @@
   }
 }
 
-html:not([data-window-kind=quick],[data-window-kind=mini]) :is(#currentMark,.harness-options .provider-mark) {
-  background: transparent;
-  color: inherit;
-}
-html:not([data-window-kind=quick],[data-window-kind=mini]) #currentMark {
-  width: 14px;
-  height: 16px;
-  font-size: .8rem;
-}
-html:not([data-window-kind=quick],[data-window-kind=mini]) .harness-options .provider-mark {width: 20px}
-
 /* Conversation content stays aligned when a second panel opens. */
 #main {
   container: chat-frame / inline-size;

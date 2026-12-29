@@ -129,7 +129,7 @@ async function verify() {
         const selectors = {canvas:'#canvas',side:'#sidebar',header:'#workspaceHeader',selected:'.session-row.selected',
           composer:'#composer',context:'.compose-context',brand:'#workspaceHeader .brand-art-mark',
           bubble:'.message.user .bubble',send:'#send',
-          inlineCode:'.cx-md-inline',codeBlock:'.cx-md-codeblock',harness:'#currentMark',
+          inlineCode:'.cx-md-inline',codeBlock:'.cx-md-codeblock',harness:'#currentHarness',
           harnessMenu:'#modal[open] .harness-options',settings:'#modal[open] .desktop-preferences'};
         const result = {};
         for (const [id,selector] of Object.entries(selectors)) {
@@ -152,26 +152,18 @@ async function verify() {
     const harness = page.locator('#pickHarness');
     const modal = page.locator('#modal');
     const picker = modal.locator('.harness-options');
-    const harnessNames = [['Codex','C'],['Gemini CLI','✦'],['Qwen Code','Q'],['Step Code','S']];
-    async function verifyHarnessMenu(mode, switchHarnesses) {
-      for (const [name,mark] of switchHarnesses ? harnessNames.slice(1).concat([harnessNames[0]]) : [harnessNames[0]]) {
-        await harness.press('Enter');
-        await expect(picker).toBeVisible();
-        await expect(picker.locator('.provider-mark')).toHaveText(harnessNames.map(row => row[1]));
-        for (const badge of await picker.locator('.provider-mark').all()) {
-          await expect(badge).toHaveCSS('background-color','rgba(0, 0, 0, 0)');
-          assert.ok(neutral(await badge.evaluate(node => getComputedStyle(node).color)));
-        }
-        if (name==='Codex') {
-          results[mode].harnessMenu = (await paints()).harnessMenu;
-          await shot(mode+'-harness-menu');
-        }
-        await picker.getByRole('button',{name:new RegExp(name)}).click();
-        await expect(modal).toBeHidden();
-        await expect(harness).toHaveAccessibleName(new RegExp(name));
-        await expect(page.locator('#currentMark')).toHaveText(mark);
-        await expect(page.locator('#currentMark')).toHaveCSS('background-color','rgba(0, 0, 0, 0)');
-      }
+    async function verifyHarnessMenu(mode) {
+      await harness.press('Enter');
+      await expect(picker).toBeVisible();
+      const badges = picker.locator('img.provider-mark');
+      await expect(badges).toHaveCount(8);
+      await badges.evaluateAll(images => Promise.all(images.map(image => image.decode())));
+      results[mode].harnessMenu = (await paints()).harnessMenu;
+      await shot(mode+'-harness-menu');
+      await picker.getByRole('button',{name:/Codex/,pressed:true}).click();
+      await expect(modal).toBeHidden();
+      await expect(harness).toHaveAccessibleName(/Codex/);
+      await expect(page.locator('#currentMark')).toHaveAttribute('src','./agent-icons/codex.svg');
     }
 
     const results = {};
@@ -227,7 +219,7 @@ async function verify() {
       }
       await prompt.clear();
       if (palette && !before) {
-        await verifyHarnessMenu(mode, mode==='light');
+        await verifyHarnessMenu(mode);
         await page.locator('#desktopSettings').click();
         await expect(modal.locator('.desktop-preferences')).toBeVisible();
         results[mode].settings = (await paints()).settings;
@@ -280,7 +272,7 @@ async function verify() {
         if (palette) {
           for (const name of ['inlineCode','codeBlock']) assert.ok(neutral(sample[name].bg),`${mode} ${name} should be neutral`);
           assert.ok(neutral(sample.harnessMenu.panel) && neutral(sample.settings.panel),`${mode} panels should be neutral`);
-          assert.ok(neutral(sample.harness.fg) && contrast(sample.harness.fg,sample.composer.bg)>=4.5,`${mode} harness mark contrast`);
+          assert.ok(neutral(sample.harness.fg) && contrast(sample.harness.fg,sample.composer.bg)>=4.5,`${mode} harness name contrast`);
         }
       }
       if (palette) {

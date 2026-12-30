@@ -73,6 +73,7 @@
       <div class="trail-key"><span class="sample-action paid">模型</span>请求后执行<span class="sample-action local">本地</span>直接执行</div>
       <div class="tools">
         <button type="button" id="legacy">下一处兼容风险 <span aria-hidden="true">→</span></button>
+        <button type="button" id="corrected">下一次修正 <span aria-hidden="true">→</span></button>
         <button type="button" id="next">下一个未合格案例 <span aria-hidden="true">→</span></button>
       </div>
     </div>
@@ -83,6 +84,7 @@
         <label class="control" id="phase-control"><span>节点</span><select id="phase"></select></label>
       </div>
       <div id="checks" aria-live="polite"></div>
+      <details><summary>本次交付的原始需求</summary><p id="request" lang="en"></p></details>
       <details id="steps"><summary>逐步操作与模型用量</summary><div id="commands"></div></details>
       <details id="change"><summary>代码差异</summary><p class="meta" id="version"></p><pre id="patch"></pre></details>
     </article>

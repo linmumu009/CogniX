@@ -194,6 +194,7 @@
     const s=r.stages[i];
     const info=$('checks');
     const [visible,held]=db.jobs[r.name].tests[i];
+    $('request').textContent=db.jobs[r.name].requests[i];
     $('pick').textContent=names[r.arm]+' · 全题已报 '+fmt(r.tokens)+' token'+(r.unmetered?'，另有 '+r.unmetered+' 次未知':'');
     $('version').textContent=r.key+' · 版本 '+s.version+' · 相对本节点起始文件';
     info.replaceChildren();
@@ -231,28 +232,46 @@
       if(a.exact) receipt+=' · 本地可给出相同指令';
       line.append(el('span','',cmd),el('span','',receipt),el('span','meta',cost));
       rows.append(line);
+      if(a.edit){
+        const detail=el('details','revision');
+        const code=el('pre');
+        showDiff(code,a.edit);
+        detail.append(el('summary','','第 '+(k+1)+' 步写入差异'),code);
+        rows.append(detail);
+      }
     });
     rows.append(el('p','meta','各步耗时只含服务请求。客户端启动、连接与副本操作计入上方总耗时。'));
-    const patch=$('patch');
+    showDiff($('patch'),s.diff||'该节点没有留下文件改动。');
+  }
+  function showDiff(patch,text){
     patch.replaceChildren();
-    for(const line of (s.diff||'该节点没有留下文件改动。').split('\n')){
+    for(const line of text.split('\n')){
       const cls=/^(@@|--- |\+\+\+ )/.test(line)?'file':line.startsWith('+')?'add':line.startsWith('-')?'remove':'';
       patch.append(el('span',cls,line));
     }
   }
   const compatibility=r=>r.stages.some(s=>s.legacy.length);
-  function next(legacy){
+  const corrected=s=>s.submitted && s.actions.some(a=>a.result==='failed');
+  const repaired=r=>r.stages.some(corrected);
+  function next(which){
     const here=current().find(x=>x.arm===arm);
     const index=rows.indexOf(here);
-    const r=[...rows.slice(index+1),...rows.slice(0,index+1)].find(x=>legacy?compatibility(x):!x.ok);
+    const r=[...rows.slice(index+1),...rows.slice(0,index+1)].find(which);
+    openTrial(r,which);
+  }
+  function openTrial(r,which){
     if(!r) return;
     arm=r.arm;
     $('job').value=r.name;
     choices(stateCode(r));
     traces();
-    if(legacy) {
+    if(which===compatibility) {
       $('phase').value=String(r.stages.findIndex(s=>s.legacy.length));
       detail();
+    } else if(which===repaired || (!which && repaired(r))) {
+      $('phase').value=String(r.stages.findIndex(corrected));
+      detail();
+      $('steps').open=true;
     }
     $('evidence').scrollIntoView({block:'start'});
   }
@@ -278,12 +297,17 @@
   $('job').addEventListener('change',()=>{ choices();traces(); });
   $('start').addEventListener('change',traces);
   $('phase').addEventListener('change',detail);
-  $('next').addEventListener('click',()=>next(false));
-  $('legacy').addEventListener('click',()=>next(true));
+  $('next').addEventListener('click',()=>next(r=>!r.ok));
+  $('legacy').addEventListener('click',()=>next(compatibility));
+  $('corrected').addEventListener('click',()=>next(repaired));
+  $('corrected').hidden=!rows.some(repaired);
   $('legacy').hidden=!rows.some(compatibility);
   $('next').hidden=rows.every(x=>x.ok);
   $('job').value='step';
   choices('preloaded');
   summary();
   traces();
+  const navigate=()=>openTrial(rows.find(r=>r.key===location.hash.slice(1)));
+  window.addEventListener('hashchange',navigate);
+  navigate();
 })();

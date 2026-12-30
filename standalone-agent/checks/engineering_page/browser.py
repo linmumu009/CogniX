@@ -107,6 +107,8 @@ def visit(page, data: Data, folder: Path | None) -> None:
               if($('commands').querySelectorAll('.entry').length!==s.actions.length)errors.push(row.key+' commands');
               if(s.actions.some(a=>a.unknown)!==$('commands').textContent.includes('未报用量'))errors.push(row.key+' unmetered');
               if(Boolean(s.edges)!==Boolean($('checks').querySelector('.edge-note')))errors.push(row.key+' edges');
+              if($('request').textContent!==raw.jobs[name].requests[i])errors.push(row.key+' task');
+              if($('commands').querySelectorAll('.revision').length!==s.actions.filter(a=>a.edit).length)errors.push(row.key+' edits');
               if($('patch').querySelectorAll('script,img,iframe').length)errors.push(row.key+' injection');
               if(s.diff && [...$('patch').children].map(n=>n.textContent).join('\\n')!==s.diff)errors.push(row.key+' diff');
             }
@@ -125,10 +127,24 @@ def visit(page, data: Data, folder: Path | None) -> None:
         visited.add($('version').textContent.split(' ')[0]);
       }
       if(flagged.some(r=>!visited.has(r.key)))errors.push('compatibility navigation');
+      const fixed=raw.rows.filter(r=>r.stages.some(s=>s.submitted&&s.actions.some(a=>a.result==='failed')));
+      visited.clear();
+      for(const _ of fixed){
+        $('corrected').click();
+        if(!$('steps').open||!$('commands').textContent.includes('检查失败'))errors.push('missing correction');
+        visited.add($('version').textContent.split(' ')[0]);
+      }
+      if(fixed.some(r=>!visited.has(r.key)))errors.push('correction navigation');
       return errors;
     }"""
     )
     check(not errors, "browser states " + str(errors[:10]))
+    key = data["rows"][0]["key"]
+    page.evaluate("k=>{location.hash=k}", key)
+    page.wait_for_function(
+        "k=>document.getElementById('version').textContent.startsWith(k)", arg=key, timeout=4000
+    )
+    page.evaluate("location.hash=''")
     changes = sum(len(r["stages"]) for r in data["rows"])
     print(len(data["rows"]), "rows,", changes, "stages, 5 selections, 4 widths")
 

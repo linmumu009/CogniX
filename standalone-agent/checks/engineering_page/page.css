@@ -90,7 +90,9 @@ summary { color:var(--teal); cursor:pointer; width:fit-content; padding:4px 0 }
 .tray { padding:13px 0; gap:8px }
 .trail-key { gap:8px; color:var(--subtle); font-size:13px }
 .trail-key .local { margin-left:8px }
-#legacy,#next { font-size:13px; color:var(--teal); padding:6px 0 }
+#legacy,#next,#corrected { font-size:13px; color:var(--teal); padding:6px 0 }
+#request {white-space:pre-wrap; overflow-wrap:anywhere; line-height:1.6;max-width:90ch}
+.revision {font-size:13px; margin:0 0 7px}
 .trail { display:grid; grid-template-columns:154px 1fr 91px 103px; gap:12px; width:100%; align-items:center;
   padding:14px 12px; border-radius:7px; font-size:14px; text-align:left; margin:2px 0 }
 .trail:hover {background:var(--paper)}
@@ -183,10 +185,10 @@ footer .meta {padding-top:4px}
   .sample-action {font-size:12px;padding:1px 5px}
   .trail-key {font-size:12px}
   .finding {margin:8px 0;padding:10px}
-  #legacy,#next,.control select,summary {min-height:42px}
+  #legacy,#next,#corrected,.control select,summary {min-height:42px}
 }
 @media print{
-  .jump,#legacy,#next,details:not([open]) {display:none}
+  .jump,#legacy,#next,#corrected,details:not([open]) {display:none}
   body {background:none}
   #app {padding:0}
   section {break-inside:avoid}

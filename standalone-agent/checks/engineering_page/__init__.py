@@ -13,7 +13,8 @@ from checks.engineering.audit import records
 from checks.engineering.design import SUMMARY, RECEIPTS, SEAL, FAMILY, scopes
 from checks.engineering.ledger import check, text_hash, locked
 from checks.engineering.origins import snapshot
-from checks.engineering_review.review import RESULT, outputs
+from checks.engineering_review.review import RESULT, outputs, independent_lines
+from engineering.workspace import revision
 from checks.engineering_diagnosis import DEST
 from checks.engineering_edges import DEST as EDGES
 from engineering.runner import Data
@@ -94,6 +95,26 @@ def actions(stage: Data, review: list[Data]) -> list[Data]:
     return items
 
 
+def edits(before: dict[str, str], stage: Data, chain: list[Data]) -> None:
+    # Keep net diff as the main view. Also show the first, unsuccessful
+    # edit when a later write would otherwise erase the diagnostic evidence.
+    if sum(e["before"] != e["after"] for e in stage["events"]) < 2:
+        return
+    files = before
+    pending = None
+    for n, event in enumerate(stage["events"]):
+        check(revision(files) == event["before"], "wrong edit sequence")
+        if event["plan"].get("op") in ("apply", "edit") and event["status"] != "rejected":
+            pending = event["plan"]
+        if event["before"] != event["after"]:
+            if not pending:
+                raise ValueError("missing edit")
+            new = independent_lines(files, pending)
+            check(revision(new) == event["after"], "wrong intermediate version")
+            chain[n]["edit"] = diff(files, new)
+            files, pending = new, None
+
+
 def compact(row: Data, result: Data, review: Data) -> Data:
     trial = row["trial"]
     check(trial["key"] == result["key"] == review["key"], "wrong review key")
@@ -103,6 +124,7 @@ def compact(row: Data, result: Data, review: Data) -> Data:
         row["stages"], result["parts"], review["stages"], outputs(row), strict=True
     ):
         chain = actions(s, review["calls"])
+        edits(before, s, chain)
         check(sum(a["kind"] != "local" for a in chain) == p["requests"], "unmapped requests")
         check(sum(a["cost"] for a in chain) == p["total_tokens"], "unmapped costs")
         check(sum(a["unknown"] for a in chain) == p["unmetered"], "missing usage mismatch")
@@ -147,6 +169,7 @@ def metadata() -> Data:
             "category": FAMILIES[FAMILY[name]],
             "files": list(snapshot(name)),
             "tests": [[len(t.exposed()), len(t.private)] for t in scopes(name)],
+            "requests": [t.request for t in scopes(name)],
         }
         for name, (title, note) in JOBS.items()
     }

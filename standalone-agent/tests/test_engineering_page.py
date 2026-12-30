@@ -10,7 +10,8 @@ import unittest
 
 from checks.engineering.design import SUMMARY
 from checks.engineering_review.review import RESULT
-from checks.engineering_page import actions, dataset, PAGE, render, diff, metadata
+from checks.engineering_page import actions, dataset, PAGE, render, diff, edits, metadata
+from engineering.workspace import revision
 
 
 class Hooks(HTMLParser):
@@ -32,6 +33,26 @@ class Hooks(HTMLParser):
 
 
 class PageTests(unittest.TestCase):
+    def test_second_edit_preserves_first_failed_difference(self) -> None:
+        source = {"x.js": "a\n"}
+        ids = [revision({"x.js": s + "\n"}) for s in ("a", "b", "c")]
+        events = [
+            {
+                "before": ids[i],
+                "after": ids[i + 1],
+                "status": "failed" if not i else "submitted",
+                "plan": {"op": "apply", "edits": [{"file": 1, "from": 1, "to": 1, "text": v}]},
+            }
+            for i, v in enumerate(("b", "c"))
+        ]
+        actions_list: list[dict] = [{}, {}]
+        edits(source, {"events": events}, actions_list)
+        self.assertIn("+b", actions_list[0]["edit"])
+        self.assertIn("-b", actions_list[1]["edit"])
+        self.assertNotIn("-a", actions_list[1]["edit"])
+        with self.assertRaises(ValueError):
+            edits({"x.js": "wrong\n"}, {"events": events}, actions_list)
+
     def test_unknown_usage_is_not_free(self) -> None:
         entry = {
             "at": 0,

@@ -10,6 +10,8 @@
 
 “下一个未合格案例”按预先固定的运行顺序切换。模型输出截断时可能连写入都没发生。若公开通过且隐藏失败，打开失败节点看具体测试名，再对照原始[题面和检查](checks/engineering/cases.py)与[组合检查](checks/engineering/properties.py)。如发现原仓库用例不再通过，可用“下一处兼容风险”单独定位。星号表示有请求未报用量，不能把这些请求计为免费。
 
+“下一次修正”定位到公开检查失败后又通过的节点。展开逐步记录可以分别看第一次写入与后续修订，最后的代码差异另列。用 `ENGINEERING.html#b22-docs-zcode` 这样的地址可以直接定位一次运行。“原始需求”保留了交付时的英文描述。
+
 ## 从已发布的记录重新验证
 
 在 `standalone-agent` 中运行。使用 Python 3.11、Node 24 及 npm。依赖在 `engineering` 内单独锁定。仅安装依赖时需要访问软件包源，已有依赖时跳过。默认复查不会启动桌面程序、参测 CLI 或远程模型。
@@ -21,6 +23,7 @@ python -X utf8 -B -S -m checks.engineering
 python -X utf8 -B -S -m checks.engineering_review.review
 python -X utf8 -B -S -m checks.engineering_diagnosis
 python -X utf8 -B -S -m checks.engineering_edges
+python -X utf8 -B -S -m checks.engineering_transport
 python -X utf8 -B -S -m checks.engineering_page
 ```
 
@@ -28,6 +31,7 @@ python -X utf8 -B -S -m checks.engineering_page
 - `checks.engineering` 从起始 Git 快照重放真实修改，复现中断，重跑 QuickJS 公开及隐藏测试，核对提案输入、账目和得分。加 `--workers 1` 可串行核对。
 - `checks.engineering_review.review` 用另一种行替换方式重建文件。在已提交的代码上复查原仓库用例及断言片段。对满足条件的唯一首版补丁重放三种写入过程。
 - `checks.engineering_diagnosis` 复算同输入比较、请求分类、耗时拆分和逐次 CSV。`checks.engineering_edges` 核对三项任务的调用边界。`checks.engineering_page` 校验结果页是否来自相同档案。
+- `checks.engineering_transport` 在新副本里让独立控制器接手各组的历史任务。每次要咨询模型时，只有原记录中存在相同业务输入才重放当时的回答。缺少匹配就停止该条回放，其余步骤不作推测。
 
 ### 有原始 Git 历史时
 
@@ -82,6 +86,12 @@ python -X utf8 -B -m checks.engineering_page.browser
 | 队尾迁移 | 在真实交付事件中只交付队首，分别看旧回复的残留内容、条目引用和数组引用。若交付函数被修改且函数边界唯一可辨，只换回旧函数，重验正式要求、旧用例与三种差异 | 引用变化未必能被桌面用户看到。只有确认内容变化才可称为内容丢失 |
 | 轮次校验 | 保持校验器相同，分别传重复顺序和错误的回答或结果。先查是否仍会拒绝，再查两种业务错误的措辞 | 旧测试的具体覆盖范围见兼容性复查。额外延伸到相邻输入的检查不进入正式评分 |
 | 窗口合并 | 无并发时分别使用原版和修改版的发送端与接收端，交叉四种组合。配色及偏好为观察项，模型设置和消息为对照项 | 新旧端共存是额外假设。原题只要求同版本中跨窗口并发修改正确。没有证据表明产品会混用版本 |
+
+## 用原生客户端复查传输
+
+`python -X utf8 -B -S -m checks.engineering_transport --native` 还要求同一批 CLI 可执行文件，启动前核对二进制摘要。它在临时目录用原生客户端重放本组原有回答，核对重建的系统指令、完整请求摘要、MCP 往返、公开检查、写入、中断和退出状态。若系统指令随时间变化，单列变化次数。无需调用远端模型。换了 CLI 构建时，可跳过这项复查。
+
+这是在看过部分公开回执后增加的核验。与逐步统计“指令相同”不同，只有整份副本从头到尾动作、业务输入、各步回执、文件和交付状态都相同时，才计入可整段替代的样本。本地选步从未读取原回答来决定接下来做什么。重放保留了当初系统指令下采到的回答，包括失败。这组反事实只验证能复用哪些步骤，不能预测重新采样的质量或精确省下的秒数。
 
 ## 重新采样与离线复核的区别
 

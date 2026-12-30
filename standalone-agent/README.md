@@ -4,13 +4,17 @@
 
 **默认离线运行，只需 Python 3.11 标准库。** 整个目录可以单独复制。第一阶段在内存中推演，第二阶段在独立目录内实际读写和核验，第三阶段让模型提出可检验的解释、实验和修法。任务文件是受信的规则说明，程序无法自行发现说明中的事实错误。在线调用需要显式授权，命令行使用 `--cognix`，最新独立接口使用 `ledger=Path(...)`，沿用桌面端保存的连接。
 
+## 现有验收通过后，还需要继续检查吗？
+
+[第七阶段实验约定](checks/responsibility/PROTOCOL.md)在同一份合格补丁上比较直接交付、固定扩展检查和自主实验。使用第六阶段的 Node 24 与 QuickJS 依赖。运行 `python -X utf8 -B -S -m checks.responsibility check` 可核对封存条件和 19 对补丁，不调用模型。
+
 ## 在真实工程任务上能节省什么？
 
 [第六阶段比较报告](ENGINEERING-VERIFICATION.md) · [逐步查看 168 份副本](ENGINEERING.html) · [逐次数据](checks/engineering_review/attempts.csv)
 
 同一模型、同一工作台的 12 项真实模块任务各运行三次。独立 Agent、Codex 和 ZCode 均合格 36 次，DeepSeek Harness 合格 27 次。请求数分别为 54、90、93、89。去掉首次读取和写入恢复，独立组与 Codex 的请求差距在主比较对应子集内消失。另有一份通过正式验收的独立组补丁改变了队列推进的时机。
 
-[第六阶段实验约定](checks/engineering/PROTOCOL.md)给出四方同模型比较、纯模型消融和独立复测的具体条件。仅这项实验额外使用 Node 24 与 QuickJS，依赖和临时文件留在本目录内。在这里运行 `npm ci --prefix engineering --ignore-scripts --no-audit --no-fund`，再用 `python -X utf8 -B -S -m checks.engineering check` 离线检查封存清单。
+[第六阶段实验约定](checks/engineering/PROTOCOL.md)给出四方同模型比较、纯模型消融和独立复测的具体条件。工程实验额外使用 Node 24 与 QuickJS，依赖和临时文件留在本目录内。在这里运行 `npm ci --prefix engineering --ignore-scripts --no-audit --no-fund`，再用 `python -X utf8 -B -S -m checks.engineering check` 离线检查封存清单。
 
 [第六阶段复核说明](ENGINEERING.md)介绍如何还原每次操作，区分原有测试、预先登记的验收与额外边界检查，以及在两个执行引擎中检查同一份文件。
 

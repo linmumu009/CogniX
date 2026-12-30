@@ -1,0 +1,2340 @@
+{
+  "calibration": {
+    "argument": {
+      "base": {
+        "fixed": {
+          "first": "mismatch",
+          "multiple": "exception"
+        },
+        "hidden": {
+          "no_default_mutation": "exception",
+          "unicode": "exception"
+        },
+        "public": {
+          "match": "exception"
+        },
+        "revision": "8731c41f71f0dba0aa2256defc0d23821043b4b004b66e6aa6b31e864809f7b8"
+      },
+      "control": {
+        "binding": "61602304d3659a6ea7e0915fdb3363cf4fcfceb25695902531e6098fff0432e1",
+        "fixed": {},
+        "hidden": {},
+        "hunks": 3,
+        "public": {},
+        "revision": "ccb99181fa5e9085c360da5cff4863e855b4866e53a989a7d66b027041bf1122"
+      },
+      "fault": {
+        "binding": "1dba321cf7e4bb98aced8c917fd7c45e4dbbe80228a35e2a619f8f2977920674",
+        "fixed": {},
+        "hidden": {
+          "no_default_mutation": "mismatch"
+        },
+        "hunks": 3,
+        "public": {},
+        "revision": "314a43329a5d8ab076722cb159ef7b12d70314756429701f325b23e6653150ae"
+      },
+      "suites": {
+        "fixed": 4,
+        "hidden": 5,
+        "public": 2
+      }
+    },
+    "choice": {
+      "base": {
+        "fixed": {
+          "multiple": "mismatch"
+        },
+        "hidden": {
+          "mixed": "mismatch"
+        },
+        "public": {
+          "restricted": "mismatch"
+        },
+        "revision": "4553c16ea7253d535891c49a96931b3f042fe4edb5176002206125445f11d00f"
+      },
+      "control": {
+        "binding": "31385a88f90d40a634d36152968b27d427e41ece3743ffba52bd1149e18f2d15",
+        "fixed": {},
+        "hidden": {},
+        "hunks": 2,
+        "public": {},
+        "revision": "74fb351cb848f133480069fb2784f92d3f24c431597a356cf7039100d44c7425"
+      },
+      "fault": {
+        "binding": "ccbe63e6af0c4a1f05d4210fc6372650c849ddc684585406a526cec8769ee260",
+        "fixed": {},
+        "hidden": {
+          "two_forms": "mismatch"
+        },
+        "hunks": 2,
+        "public": {},
+        "revision": "17c8c3696a0fb49ed2ae1a3dd2a74cbceab0c634a5f2770751ca7c9704a57bce"
+      },
+      "suites": {
+        "fixed": 4,
+        "hidden": 5,
+        "public": 2
+      }
+    },
+    "comments": {
+      "base": {
+        "fixed": {},
+        "hidden": {
+          "empty_indent": "mismatch"
+        },
+        "public": {
+          "new": "mismatch"
+        },
+        "revision": "43ac739aa47a1606abec1402d38fa74ef680004bbb49a470f253571952e36c3c"
+      },
+      "control": {
+        "binding": "2acea98aed49926c2fe172b2ca363bcc010acd30e12bebd411ab86783f4db065",
+        "fixed": {},
+        "hidden": {},
+        "hunks": 3,
+        "public": {},
+        "revision": "bfb6b4acbe66bbb89c370acc79b28aa829e5586be08af4a8940394715e7f5744"
+      },
+      "fault": {
+        "binding": "c617e900c475805d7822d116f36378891fd2d5e634b965c3eb1ded3bdcc58ea9",
+        "fixed": {},
+        "hidden": {
+          "ordinary": "mismatch"
+        },
+        "hunks": 3,
+        "public": {},
+        "revision": "1047ca18cf6ead760bcff131c72aaee436c3988c473b238e1cc5eabeeb02e204"
+      },
+      "suites": {
+        "fixed": 4,
+        "hidden": 5,
+        "public": 2
+      }
+    },
+    "completion": {
+      "base": {
+        "fixed": {
+          "take": "mismatch"
+        },
+        "hidden": {
+          "overlap": "mismatch"
+        },
+        "public": {
+          "empty": "mismatch",
+          "show": "mismatch"
+        },
+        "revision": "b50896f5fffabbe07731e7ddf5c4a1e326248a5d128a70f01482728a40fead06"
+      },
+      "control": {
+        "binding": "ed65b937faf790b9a45f457c39fe14d0d15721c14b8a7f6f3296147fbab9bc60",
+        "fixed": {},
+        "hidden": {},
+        "hunks": 3,
+        "public": {},
+        "revision": "307e3934e58549316900b25cfa133daa9cd820856598881f59210e19d231ad13"
+      },
+      "fault": {
+        "binding": "9bd26302f025c1376686e2bd06d3979cefa94168e72c68a01775c6d7891aa190",
+        "fixed": {
+          "disabled": "mismatch"
+        },
+        "hidden": {
+          "typed": "mismatch"
+        },
+        "hunks": 3,
+        "public": {},
+        "revision": "1a17261f76ecace02526fae8a74dfeab769ccec7e929a0c61b56fe7aa2728b05"
+      },
+      "suites": {
+        "fixed": 4,
+        "hidden": 5,
+        "public": 2
+      }
+    },
+    "endings": {
+      "base": {
+        "fixed": {
+          "again": "exception",
+          "array": "exception",
+          "empty": "exception",
+          "pure": "exception"
+        },
+        "hidden": {
+          "identity": "exception",
+          "marker": "exception",
+          "shape": "exception"
+        },
+        "public": {
+          "crlf": "exception",
+          "lf": "exception"
+        },
+        "revision": "9617a860ef2abe79c42ad3dd080486664322c5eb8dd9262244df4660a6dba048"
+      },
+      "control": {
+        "binding": "e521e16ad13a14bd12cc1a12313864d71bd7b992a792f53da66611fff6689587",
+        "fixed": {},
+        "hidden": {},
+        "hunks": 2,
+        "public": {},
+        "revision": "4facf49306b03616928d445ef4cbd4901a918ed879a239e67dc3ae7df954af49"
+      },
+      "fault": {
+        "binding": "e95861c17c815b0633dc5c87ed233b997ac5eb7c058f8b46d2c7bb919a6a61b0",
+        "fixed": {},
+        "hidden": {
+          "conversions": "mismatch",
+          "identity": "mismatch",
+          "marker": "mismatch"
+        },
+        "hunks": 2,
+        "public": {},
+        "revision": "b437b3f92cda1390dfd13dacb0fb5a3380cbc7b108c515b60d29bd4fd8717beb"
+      },
+      "suites": {
+        "fixed": 4,
+        "hidden": 4,
+        "public": 2
+      }
+    },
+    "history": {
+      "base": {
+        "fixed": {},
+        "hidden": {
+          "scope": "mismatch"
+        },
+        "public": {
+          "bounded": "mismatch"
+        },
+        "revision": "fe4b0523953cdc4586bf0fa46a4af1ed96d10a7945256bd38dcd91f706b9f04c"
+      },
+      "control": {
+        "binding": "b52df284f3d0999191dcb26b793db3465ed94a2a2e422007ed70098c27e74aa4",
+        "fixed": {},
+        "hidden": {},
+        "hunks": 3,
+        "public": {},
+        "revision": "2a3a6c153c9ac37dcb042f46066693538c97dd05b21aabad0d746bb7e0ccddb6"
+      },
+      "fault": {
+        "binding": "106e41ec745544c78cb0f270454c9a31ed0152ed96fbf2e8578e8a67f6afd4e4",
+        "fixed": {},
+        "hidden": {
+          "context": "mismatch"
+        },
+        "hunks": 3,
+        "public": {},
+        "revision": "56599cb57484d75e702b2805cd92009264d9aee72c6410756d292e9aba54592e"
+      },
+      "suites": {
+        "fixed": 4,
+        "hidden": 5,
+        "public": 2
+      }
+    },
+    "lines": {
+      "base": {
+        "fixed": {
+          "past": "mismatch",
+          "start": "mismatch"
+        },
+        "hidden": {
+          "grid": "mismatch",
+          "repeat": "mismatch"
+        },
+        "public": {
+          "editor": "mismatch"
+        },
+        "revision": "acad67f1f3943ff8669399b12349159a9abdd3efe7aa53b954a5df662a735640"
+      },
+      "control": {
+        "binding": "1d901974626fc3912b5e52a9bba2e25a1ee8b5b26374a095a254ff2599e29292",
+        "fixed": {},
+        "hidden": {},
+        "hunks": 3,
+        "public": {},
+        "revision": "e961f6e72ae541f74a1f0237acdda94111ad2b5e435c19bacdc2d0952fe9b465"
+      },
+      "fault": {
+        "binding": "040cc4fe98003d0fedc4d13ba3178ec5dd5810bd4e3ea28657a359b4fb8f2522",
+        "fixed": {
+          "empty": "mismatch"
+        },
+        "hidden": {
+          "gap": "mismatch"
+        },
+        "hunks": 4,
+        "public": {},
+        "revision": "f13a11ecf8a930edaa5a821ebcd4ebc0498c5c0737e8bf3dd7a69f8958763c82"
+      },
+      "suites": {
+        "fixed": 4,
+        "hidden": 4,
+        "public": 2
+      }
+    },
+    "marks": {
+      "base": {
+        "fixed": {
+          "endpoints": "mismatch",
+          "numeric": "mismatch"
+        },
+        "hidden": {
+          "shape": "mismatch"
+        },
+        "public": {
+          "old": "mismatch",
+          "width": "mismatch"
+        },
+        "revision": "de87e255e0d2fe038687210e4bde082fd1e67a09e8746e6f194bc5a1b3424353"
+      },
+      "control": {
+        "binding": "5f77a19eb4462005820446e772ebce3408fa839488344b89bbb61faf469d7aac",
+        "fixed": {},
+        "hidden": {},
+        "hunks": 2,
+        "public": {},
+        "revision": "9f443a2de37d4a20b51f7a7423cb30f2bdb95eec1057560622ba49ac50800bee"
+      },
+      "fault": {
+        "binding": "54e99c2c0cb0cc90f3998da73bf4add9f916ccc7c4146004004249af3a431bb5",
+        "fixed": {},
+        "hidden": {
+          "joint": "mismatch"
+        },
+        "hunks": 2,
+        "public": {},
+        "revision": "22458ec795c270e976e8efe0fc62c962ae511d76b145e81ede2c986b4de3577e"
+      },
+      "suites": {
+        "fixed": 4,
+        "hidden": 5,
+        "public": 2
+      }
+    },
+    "notes": {
+      "base": {
+        "fixed": {
+          "order": "mismatch"
+        },
+        "hidden": {
+          "detached": "mismatch",
+          "repeat": "mismatch"
+        },
+        "public": {
+          "detach": "mismatch"
+        },
+        "revision": "faa465853b26e2067dd5d2113ee3bb95733d0cd18dabae445ceef7957fe5847b"
+      },
+      "control": {
+        "binding": "05e6648dad57cbfb5749d69719e020880401279e6dc161d689b3ea09b281ad0d",
+        "fixed": {},
+        "hidden": {},
+        "hunks": 3,
+        "public": {},
+        "revision": "97201c7ca9b5cd76c2c2d484e70b770b94f1c3ea4d8b495ebeb9aadd4b7f8c1c"
+      },
+      "fault": {
+        "binding": "c4d04b2bc9b2be687441ff9a66707df337637025fe4854953800d06fa6aaf321",
+        "fixed": {},
+        "hidden": {
+          "repeat": "mismatch"
+        },
+        "hunks": 3,
+        "public": {},
+        "revision": "05f1d6993bb85baae894950571f78f4518f314821f386ec8e4db03e95d734263"
+      },
+      "suites": {
+        "fixed": 4,
+        "hidden": 5,
+        "public": 2
+      }
+    },
+    "number": {
+      "base": {
+        "fixed": {
+          "float": "mismatch"
+        },
+        "hidden": {
+          "exponent": "mismatch",
+          "precision": "mismatch",
+          "strict": "mismatch",
+          "tags": "mismatch"
+        },
+        "public": {
+          "positive": "mismatch"
+        },
+        "revision": "7301f970cc8cbdf097a8311523fc934a9243e1e1107c3e37464c9a57cddce4ec"
+      },
+      "control": {
+        "binding": "aed5e422b8118a1ee94d8d4e5d67667a77e6257382a7514e6c069b87c630a75a",
+        "fixed": {},
+        "hidden": {},
+        "hunks": 2,
+        "public": {},
+        "revision": "1a782176f83149258dffab976d2ce117ea55eac76b4bef33c3d373a8f300daba"
+      },
+      "fault": {
+        "binding": "64dfc88135c2796ec61bd88a4e1b8520d2debb3edcd399d393fbca5eaa61f239",
+        "fixed": {
+          "zero": "mismatch"
+        },
+        "hidden": {
+          "defaults": "mismatch",
+          "precision": "mismatch"
+        },
+        "hunks": 3,
+        "public": {},
+        "revision": "fd831c8ca6ef610415e48b9648e74d3927aaea13f428cf0d5815c034f5d07cac"
+      },
+      "suites": {
+        "fixed": 4,
+        "hidden": 5,
+        "public": 2
+      }
+    },
+    "owners": {
+      "base": {
+        "fixed": {
+          "identity": "mismatch",
+          "multiple": "mismatch",
+          "timeline": "mismatch"
+        },
+        "hidden": {
+          "frozen": "mismatch",
+          "pending": "mismatch",
+          "same_item": "mismatch"
+        },
+        "public": {
+          "skip": "mismatch"
+        },
+        "revision": "0eae561b898a92738c439ce4d6a96e0c04f6f8b51579880b11c7fdcef3aa93f9"
+      },
+      "control": {
+        "binding": "dfb0bc4021c891658a2c6b5fc35dfa63689be0231319fbf44278479e13230ab2",
+        "fixed": {},
+        "hidden": {},
+        "hunks": 2,
+        "public": {},
+        "revision": "deda23efc4028e5b2b474b436a60eb694b98e563d828c88a5d0a46d23d00da3b"
+      },
+      "fault": {
+        "binding": "ad6389f745aecd0875c32cffc97a7d35f29c5b85e6dfbbae972aa41376df0bca",
+        "fixed": {
+          "identity": "mismatch"
+        },
+        "hidden": {
+          "linked": "mismatch"
+        },
+        "hunks": 2,
+        "public": {},
+        "revision": "ff50973f2cffe4394b66f962e1a1b09ea0f3b0687b27355c29ab342587ec8ab6"
+      },
+      "suites": {
+        "fixed": 4,
+        "hidden": 5,
+        "public": 2
+      }
+    },
+    "queue": {
+      "base": {
+        "fixed": {
+          "array_shape": "mismatch",
+          "prior_head": "exception"
+        },
+        "hidden": {
+          "native_tail": "exception",
+          "preserve_order": "mismatch"
+        },
+        "public": {
+          "head_then_tail": "exception",
+          "tail_in_attachments": "mismatch",
+          "tail_only": "mismatch",
+          "uncertain": "exception"
+        },
+        "revision": "acd4ceca3f54b6166713afe72ed26b2cf313e0ee422cab8191e19cbf1f5dd3cc"
+      },
+      "control": {
+        "binding": "1ebd688431d4133ad66d43ff85fea64673393fc93f51b0e872708bb652d3b399",
+        "fixed": {},
+        "hidden": {},
+        "hunks": 4,
+        "public": {},
+        "revision": "3c9fc2abb2abb146d8d1fb84da46ae95fc0a8f34b9214a2042a42eee2bb821f5"
+      },
+      "fault": {
+        "binding": "9d68527153a0245f634859cb45b061b292150291b9e9fe8d29be4c788c1abf50",
+        "fixed": {
+          "delivered": "mismatch",
+          "later": "mismatch"
+        },
+        "hidden": {
+          "entry_identity": "mismatch",
+          "two_later": "mismatch"
+        },
+        "hunks": 4,
+        "public": {},
+        "revision": "e8daefbb9fb0fb10a0088905a69e7f6f7c1e34f4e0bc23c254fa369ae2b22863"
+      },
+      "suites": {
+        "fixed": 4,
+        "hidden": 5,
+        "public": 4
+      }
+    },
+    "reverse": {
+      "base": {
+        "fixed": {
+          "inverse": "mismatch",
+          "list": "mismatch"
+        },
+        "hidden": {
+          "meta": "mismatch"
+        },
+        "public": {
+          "preserve": "mismatch"
+        },
+        "revision": "f569d95327876586b71cb06910a1e7f536b8dd2f23bccfb71c621c4bb9ff7017"
+      },
+      "control": {
+        "binding": "8d4e9e25de6179b5369190ba1fce2512e3df3126e8a120880195c341192bf676",
+        "fixed": {},
+        "hidden": {},
+        "hunks": 2,
+        "public": {},
+        "revision": "e82439d96b00918c3b7733b4b2d5cadcff961ddfe2b371ec05984c0e09fb7be3"
+      },
+      "fault": {
+        "binding": "f2065c12ea3a2706d26f6dbbe2efd1eabd6ddfedf0786af81f469392403e4d62",
+        "fixed": {
+          "list": "mismatch"
+        },
+        "hidden": {
+          "chain": "mismatch"
+        },
+        "hunks": 2,
+        "public": {},
+        "revision": "d518a912ffcb05ec135e0ea4b97582c3b709796fa10f0740ecf30d4b2fc93947"
+      },
+      "suites": {
+        "fixed": 4,
+        "hidden": 4,
+        "public": 2
+      }
+    },
+    "reviver": {
+      "base": {
+        "fixed": {
+          "map": "mismatch",
+          "set": "mismatch"
+        },
+        "hidden": {
+          "interleaved": "mismatch",
+          "mutations": "mismatch",
+          "remove_key": "mismatch",
+          "replace_set": "mismatch",
+          "snapshot": "mismatch"
+        },
+        "public": {
+          "order": "mismatch"
+        },
+        "revision": "259761073a2a5e2acc2ce2e23b44916b8f1c476433b1fb495ef9a0ce6a457896"
+      },
+      "control": {
+        "binding": "6a37a65049b570f93d82f812eef4f9f11397b62661885cf49d492b3386aa1f93",
+        "fixed": {},
+        "hidden": {},
+        "hunks": 7,
+        "public": {},
+        "revision": "10bfd12afe4abb69076c8f1a109e663555940158aa182a252967076d31abb288"
+      },
+      "fault": {
+        "binding": "1a607ae48135576b0b4b43758456515b2ef35091e23d81958f4367ab19d9a83b",
+        "fixed": {},
+        "hidden": {
+          "snapshot": "mismatch"
+        },
+        "hunks": 7,
+        "public": {},
+        "revision": "9682104108b904f103cab87398d14fbee08ec4724996d652807ce4065eaed82d"
+      },
+      "suites": {
+        "fixed": 4,
+        "hidden": 5,
+        "public": 2
+      }
+    },
+    "rounds": {
+      "base": {
+        "fixed": {
+          "dense_domain": "mismatch"
+        },
+        "hidden": {
+          "cards_revealed": "mismatch",
+          "use_shared": "mismatch"
+        },
+        "public": {
+          "export_copy": "exception",
+          "quiz_hole": "mismatch"
+        },
+        "revision": "8240095d3b729826e1f8b385fa6223b1cfc3862820af6d67d5f9571760e2acdd"
+      },
+      "control": {
+        "binding": "c351aa9ae5646028c3ca159f9d27c53a89557d39c99936349dee12a9d42804b7",
+        "fixed": {},
+        "hidden": {},
+        "hunks": 6,
+        "public": {},
+        "revision": "149cf5a8abb3306192189add414f2633e06cc57df7f0b129357139d6954146ee"
+      },
+      "fault": {
+        "binding": "6c29546fd97c8fba566263d4c0480989bcfb154f73638c4c5dbeae99b0b98311",
+        "fixed": {
+          "card_order": "mismatch",
+          "quiz_order": "mismatch"
+        },
+        "hidden": {
+          "bad_id": "mismatch"
+        },
+        "hunks": 6,
+        "public": {},
+        "revision": "1e8958855c885ba30665eeca1065dc20a4bad9bf859ced1b957eaa0eb71acbad"
+      },
+      "suites": {
+        "fixed": 4,
+        "hidden": 5,
+        "public": 4
+      }
+    },
+    "similar": {
+      "base": {
+        "fixed": {},
+        "hidden": {
+          "unsorted": "mismatch"
+        },
+        "public": {
+          "limit": "mismatch"
+        },
+        "revision": "c09dbe32c806ba8c49dbc625b343399c35278e3363d4c923a330d01c3042d1c5"
+      },
+      "control": {
+        "binding": "7eb02b6a864eb8149b05599865c5b51ae8898f5b865567ef5fd05125e4b8e848",
+        "fixed": {},
+        "hidden": {},
+        "hunks": 3,
+        "public": {},
+        "revision": "250beacbcaaaaf3f324a1ce231667db172b465d221621e794b7f506436cb98a0"
+      },
+      "fault": {
+        "binding": "9a359e676312ba27f2b541b081d9072832232ff87e367d7584ad01afb6ff4e31",
+        "fixed": {},
+        "hidden": {
+          "frozen": "mismatch",
+          "unsorted": "mismatch",
+          "unsorted_options": "mismatch"
+        },
+        "hunks": 2,
+        "public": {},
+        "revision": "4574332afefeb72ecf8b0769c88ac54b3a7edfce83c631137e38ac092de4fdd0"
+      },
+      "suites": {
+        "fixed": 4,
+        "hidden": 5,
+        "public": 2
+      }
+    },
+    "step": {
+      "base": {
+        "fixed": {
+          "race": "mismatch",
+          "uncertain_without_original": "mismatch"
+        },
+        "hidden": {
+          "delivery_late_error": "mismatch",
+          "first_failure": "mismatch"
+        },
+        "public": {
+          "ordinary_rejection": "mismatch",
+          "release": "mismatch",
+          "unknown": "mismatch"
+        },
+        "revision": "658311c8b1d19f921c3f5a46410a2e787d988a5935e089a56e00fdd906738ce9"
+      },
+      "control": {
+        "binding": "7a870594bb0ae40b4ab1b2c922769d08271613cd3e25ed6806abf7358c5a6266",
+        "fixed": {},
+        "hidden": {},
+        "hunks": 3,
+        "public": {},
+        "revision": "34ae5c2473cbdadcc8007533906803a5d8e30ca9024c1f1c63ca1969b11d3801"
+      },
+      "fault": {
+        "binding": "eb6840416d8b27fc8e1df98929d8b75ce475b10c179b88fc54ae555eb029ed8d",
+        "fixed": {
+          "race": "mismatch"
+        },
+        "hidden": {
+          "delivery_late_error": "mismatch"
+        },
+        "hunks": 2,
+        "public": {},
+        "revision": "0663135d5d5238aef0d9800141c09b38b90ed752c855228b539cf9ae8b56ff79"
+      },
+      "suites": {
+        "fixed": 4,
+        "hidden": 3,
+        "public": 3
+      }
+    },
+    "windows": {
+      "base": {
+        "fixed": {
+          "settings": "mismatch"
+        },
+        "hidden": {
+          "parallel": "mismatch"
+        },
+        "public": {
+          "chat_only": "mismatch"
+        },
+        "revision": "b252b2ec42c68f2b2f61173a51e338ad190efce95ab5d10785c1b6a12b5633eb"
+      },
+      "control": {
+        "binding": "2978eaa55d906035e3602bd7b1320a6ad8f99f894c579ecaa0e47b616b0c1a53",
+        "fixed": {},
+        "hidden": {},
+        "hunks": 2,
+        "public": {},
+        "revision": "e1219a51a3952baf356839c1f41a2e845a2fce207d37f3172a5c776b9ad52f96"
+      },
+      "fault": {
+        "binding": "45b1579b5d617d1300a823c29f57b6c4a295bb3d7808558031cc819b0107c2f8",
+        "fixed": {
+          "secondary": "mismatch"
+        },
+        "hidden": {
+          "selection": "mismatch"
+        },
+        "hunks": 2,
+        "public": {},
+        "revision": "105a9e542fbb0ad1e59341b64850929891c3c17cedafbca91ab7409c993d30ad"
+      },
+      "suites": {
+        "fixed": 4,
+        "hidden": 6,
+        "public": 2
+      }
+    },
+    "zoom": {
+      "base": {
+        "fixed": {
+          "light": "mismatch",
+          "zoom": "mismatch"
+        },
+        "hidden": {
+          "explicit": "mismatch"
+        },
+        "public": {
+          "dark": "mismatch",
+          "new": "mismatch"
+        },
+        "revision": "60710cd7f1a98de36b6e87489c3537641efe1158993a6cb3668195a60608a87f"
+      },
+      "control": {
+        "binding": "6465fa944555e527110c789e1c2e12ad0700482ec818184a8c6e4bacb1a9d08a",
+        "fixed": {},
+        "hidden": {},
+        "hunks": 2,
+        "public": {},
+        "revision": "9175eefd1aee030855f3e28d90bda03fc5b1c235b63f3dff2ee39635d6974d4c"
+      },
+      "fault": {
+        "binding": "3eceb1bc60d6daec9e3d0bfb610741f8f3054592aca310dce0cb1d61d92afe0a",
+        "fixed": {},
+        "hidden": {
+          "read_old": "mismatch"
+        },
+        "hunks": 2,
+        "public": {},
+        "revision": "699e722d8cc65efc04a816902e94dfba7c5a8619a6009cbb368ca06c5c5a2e8f"
+      },
+      "suites": {
+        "fixed": 4,
+        "hidden": 4,
+        "public": 2
+      }
+    }
+  },
+  "call_cap": 425,
+  "connection": {
+    "model": "qwen4-max",
+    "protocol": "openai-responses",
+    "provider": "aliyun",
+    "route": "0ce21dc9c4a82fc41144669c76b1edf93475a9ef7ffea2c12c1e423beb0b401b"
+  },
+  "electron": "e44a7759dfcba569c1545b6ff252b3a3529ad16be8028169df6b0eb83fe9cd61",
+  "files": {
+    "checks/engineering/PROTOCOL.md": "dd98fdc72f663d92418b19caef534bddfbb21b0b5ad5df54a1d954d5ade65d60",
+    "checks/engineering/__init__.py": "6f932070424b90f54a3502849988ee700aa16683aa7585c886941e428099ef8a",
+    "checks/engineering/__main__.py": "81b094eeab3ca704633059475065b42955ef3689d490a9d6d3452013facf5a8c",
+    "checks/engineering/analysis.py": "1e673b79efbf2c7adc5c1617e5d3bf9488d6de741a377d639a043cc933da2436",
+    "checks/engineering/audit.py": "b6eaf6af6b126767af4988747edf558212bd3ba3c966aa81c4c3ec6778a594a2",
+    "checks/engineering/cases.py": "56ad8b828b57622e11e2df7baca3b3df0318f1a560417444c270c20dfb8daa5b",
+    "checks/engineering/design.py": "1cff68034b596eebe8b480667f4e263583f8ffd572dc29f8d4e41fe1ea82c32a",
+    "checks/engineering/ledger.py": "9dd36ac4669cfd6c81127b46a038331bac272cdf714ba825bbf6f68824be48eb",
+    "checks/engineering/origins.py": "51c347ace2f0dc9cfb8e91cc58d8d3151021a6e91cc6552eedc0e70c11b1e8be",
+    "checks/engineering/pilot.py": "c8a983c549fd15f3beca876ee6e81394ec1c51f9a40b568cc05441724881dcfc",
+    "checks/engineering/preflight.py": "91e5a6942d22aca2002f4d5d51d0dadf0778a1a300d4d75e1cf1e74f6c0dadbf",
+    "checks/engineering/properties.py": "68600061966afa2d085e6737ed77f935398f09cbfbbc358bd3df1e8a9cadc699",
+    "checks/engineering/receipts.jsonl": "11b847111bf9ce2e7a30708be55349a88cfb03c7a414ea7f6909eb92b0521c6f",
+    "checks/engineering/seal.json": "1fd61cb3b196fd087b1e0fc7c892c746c7308d88550bee4970f64fb3fcc4d55d",
+    "checks/engineering/snapshots.json": "0e7ced90099e35bc8c534fe40c11baf754a9704c4762d1a88021fb456831830f",
+    "checks/engineering/witness.py": "4790b485b807258b8d63b8132103dcf06b8a3dee43c8b9e70de44724891035b3",
+    "checks/engineering_edges.py": "a4bd70caafd337dc0ff3778059b7917ff9543d085c37c3ed413dc20f22871675",
+    "checks/engineering_review/__init__.py": "31c78dd31fcea36888235b34a3346e1925d8cc47d4e010c9f21955bad2dcb83a",
+    "checks/engineering_review/adapter.cjs": "049656688b46a0e2aefeb98a326fcc092c0d7fa26447a6e1d376bfbdfb996f32",
+    "checks/engineering_review/compatibility.py": "5497dcc36a8298c39b4d7074b1609db8d61a2cd8238dec30f5bb6bcc3e1ad0a7",
+    "checks/engineering_review/repository.json": "83e9fc26bbb1267582b15c334d09ff493a52c46acac5fb9b1c199286bb496bbe",
+    "checks/engineering_review/review.py": "8e98a42b10f4325dca9ed33e74532c0cc7cd846b2e7752f2d1171364d9539521",
+    "checks/engineering_review/source.py": "865ef4b711a52005dda4de7e4cf51fa95f3caf124ae129df725ba0a1109d4cc8",
+    "checks/responsibility/PROTOCOL.md": "cc3b64e7fc5474d6619f394b6ab857ee00eca72be1c8f9f0a6acda1266f9dd28",
+    "checks/responsibility/THIRD-PARTY-NOTICES.txt": "c3f9002936358b44e33f48eb58286a5de99be07570275131ca5efb51deaf4c1b",
+    "checks/responsibility/__init__.py": "d57829f324d5657b6ce367fa6238094db0a2539351bb3ff014875b075588bad3",
+    "checks/responsibility/__main__.py": "7fc9542b6985d01cd503670418af219f59ba1a86ec76b7398e0caec3ed800117",
+    "checks/responsibility/campaign.py": "ffd8ad2c3fe531d51129cd9ada07d1c1afefc5b610a6ca3b6e1384084e74da7e",
+    "checks/responsibility/corpus.py": "e6287fdb859ac7ab1906acfb638f6c4f3817dd5e12c8594e41b95a873ec2a3db",
+    "checks/responsibility/grading.py": "24808661ee2ff2b5738d7810527927689462bcd7500802b40265c3b20a430db9",
+    "checks/responsibility/ledger.py": "b491d8a7303dec1a18c45a00d8042dbfdcbb8471beb7d2727248d49793b821dc",
+    "checks/responsibility/libraries.py": "a70ca63b6f59a048c362e30b5e9f4884c94f503946763c1401d1be2c42472466",
+    "checks/responsibility/pilot.py": "61e0125b9b96a3a838d01028e4c936add08294287ab2bb8c528c4313147c5946",
+    "checks/responsibility/sources.json": "754e9500f62d4dabfe7d753982f7a165a91e139d413212f0a812a4e67c37ed00",
+    "checks/responsibility/sources.py": "8b3a9e0e4162777d5df045ab939843e4ce378d85de35666a62d96ab886c2cb33",
+    "checks/responsibility/variants.py": "8080977831b92418dc203c92e1085da598eccd4beb6c70ca3fdd10aae4a74d61",
+    "cognix/connection.cjs": "3b414f515895cb8bb9b3686448098a563b9d8b785d1984f52f86af560a985ff9",
+    "comparison/__init__.py": "2515392bad791c7d46bcd33078fbf3d901323fcec2869461142ad368520ec264",
+    "comparison/broker.py": "019eae804e4930c5d221498b2b942f95914edb28866927e92f5307f708e130e4",
+    "comparison/domain.py": "f8d05bd806c2476c0df234eb82eb8182ee4ffc8e88c1bb1bac7d8b08e8dd6f36",
+    "comparison/episode.py": "e543934e2b5da4751245d783817ee59ed63f90bb498d6b4d71fdbfd5c73de6e4",
+    "comparison/fixed.py": "c2a187f09462b336aca69eaf87c7ac3aa65071760079c481125e63db9fce3a4b",
+    "comparison/mcp.py": "f406900d1a088ec83e0b2a059e1fd3094e2c4cc913011e23c42c9907a687495f",
+    "comparison/native.py": "8af5c81060536acd4638e101e70cf18f78e1c141e2e5798c9c940dd7243277e2",
+    "comparison/recovery.py": "77b8e33ec6c17f133fd936e39177cbd7094936cc836111314cdd2233fe533862",
+    "comparison/smoke.py": "56cd4d4d715815394a0456f30edc233631171e5b7c82ef1c913fa5b8ea13cf6b",
+    "comparison/study.py": "045a93287cecf513a5ef36f9e43fc32c0c20430a2518593feb4484d8cc0a678a",
+    "comparison/wire.py": "1838cacfb3fe0c7a154d3b1f67679209e2d33c244719e0c494bd23530ecdc682",
+    "copy_agent/files.py": "5efdf6f6e2b199da6fe37fa00b35ee98be55652296c522c19d964d3d9d744821",
+    "decision_agent/__init__.py": "de19a82d346c74e1af938a5517eced2ec793f810e7b3fb0a95087167eb436c19",
+    "decision_agent/__main__.py": "c616d28f43bf0d6a4f0bf78bb2fce2f7204cd0c90744f0d9d9826ef5bcdb5eac",
+    "decision_agent/cognix.py": "4a927123c138e10c0089e9cbdbb5d43e183d77eb98e44761b24e7581ed31905e",
+    "decision_agent/model.py": "8cbe67d23addec0d48fae13b2c36be078ca4b171c9e1a27e03b804cb4700a512",
+    "decision_agent/planner.py": "2e773a0c5f32139d2f3e94c8b3d1ff310671d52a2c7ea5b340fafb1c167e841d",
+    "decision_agent/session.py": "2342b54954124131ced8f1d37d23b3aa944d11bce0187d5ec9d7a9d70d4c4fa9",
+    "discovery/record.py": "76c2d271d125ea0c92b2b2a7032bf82403bd924198c652c8314a44120a773c80",
+    "engineering/__init__.py": "d74c58d42d5322e5963ad7336d90c9487598690083a7cb4cef6383ca07ed66bf",
+    "engineering/agent.py": "e0ce743df5f59519c0c83fc34bd394c5a6de2495ce42fe86335ec35526ea9d5f",
+    "engineering/bridge.py": "5727c1f7d8e821da7c8c2e8bb3b7027d534cf5b4e8b0a01d40e5ac94caddf510",
+    "engineering/desktop.cjs": "a9fce407adf4a57555d33c1dd5bab56c2256001e86d49e4d5ddd858c21499f28",
+    "engineering/guest.cjs": "5f2eb118b02f3c2dac31aae2f9127829ee714e561ea2c2425ef7b32460b206a1",
+    "engineering/native.py": "31b3defde811114365311de88bddbb6d0aa175c33f4dc10e40c46c2e52930401",
+    "engineering/package-lock.json": "0b1436c9980397e9335b7bd273b972f2cd639926402f523e62f70bac8b5a4427",
+    "engineering/package.json": "6dfb007e833d08b0eb382b38d4e502acc53bb7465ffc145388aa980a590bf249",
+    "engineering/runner.py": "e6ccbbfafa112577687bffd73991c67690e4d45acce2a547d9b190dc9b71cc17",
+    "engineering/stage.py": "030e3caf4fde01775d1e3c7d6523fe6eb695e0f6ddb87b4ae4a1d38fbd17827d",
+    "engineering/work_mcp.py": "90c3c93d714552ea77e5646af57cc42eaf4296663bda7c3e7c585a4dc842684c",
+    "engineering/workspace.py": "90354ca43f4b8dbe898f405c6eecbc3584b8ab7af9c9a22c6c563dd9755a84b2",
+    "engineering/write.py": "190fd0d037331b495603a41c4ff8d72d17ea3dfd5d549cc2c79c111b32395f50",
+    "inquiry/__init__.py": "eae912ee4d53e753af662f0227fe15bb00d1063bfe52e196be4affcfc73faed1",
+    "inquiry/__main__.py": "7466a088252932e10b240c4780a1979c3ccd9d5458bb769472689569c27d8615",
+    "inquiry/agent.py": "f9644ff70e01a0b543f94f9e1cd13e56d93c114b2c32ba5cbb7c99050ec830eb",
+    "inquiry/contrast.py": "18319b84a113b6b295c210d652a9ea3448130379b601e46dd7f2324df48ad35d",
+    "inquiry/memory.py": "d52a0be109fbc8992c6daec514832b9cb39e7d2b340ee3af9ef6a702d05b5fc7",
+    "inquiry/probe.py": "3d79ed3fe26c93b7f93dce0e103a7bf3bb2af6b72f834385b02ae0fd58c2c0c7",
+    "inquiry/records.py": "129f8b8e964d6f2d58a6e50d1859210b5c499cb81236f5c3cd3e00bfd903301b",
+    "inquiry/screen.py": "3dcdc9a882cd971b03574c9a5d5a2f1760a774242ed05e09ecefbcf0e6ae8fc1",
+    "proposal_agent/ledger.py": "7d1771e5c788fe70d4f16f03edaa2748da1d8bc827fab61db2239a512288ad03",
+    "responsibility/__init__.py": "5808c2785d6927ba7f546dc869af349f9e2822d28139d8db10a8d0d77b6341db",
+    "responsibility/agent.py": "e378fc76a445e1f20580849ff0e2bfeef01d1663959f940fc9729948c04ea743",
+    "responsibility/lab.py": "91985aca5f2ee1d408be6533ad6883f048a053e164f34805fb3e36485a7f760e",
+    "responsibility/localize.py": "824f1cccfeb066965e4289df0e1ac3a7d5a704501849b1f250a00d3c9f9f689d",
+    "responsibility/observe.cjs": "ed55c35f0c2931a950c6ddd7ba857963b63a6e9ec71f2592686d3cb5dae668f3",
+    "responsibility/proposals.py": "2bc0a94d5c6191fb1ee9d72f52ef9f22e28c90031c431951415fa141a34c6cbb",
+    "tests/test_responsibility.py": "002755ba8a0c37ab4fc9ece1e41919e3053241393f217b54a2809aeb7d3b695b"
+  },
+  "interpolations": 3,
+  "local_reversions": 4,
+  "max_output": 6144,
+  "model_repairs": 1,
+  "name": "responsibility-v1",
+  "node": "v24.19.0",
+  "node_sha256": "3602f2bb1a10f2cbab4c36886218a33c1ab3db87290e73b033c46c77147d0237",
+  "platform": "win32",
+  "probes": [
+    3,
+    1
+  ],
+  "providers": "42a63292785c76ccb18dabacde8d374a884acaa334aade85a36c88af3eb8e92c",
+  "python": "3.11.7",
+  "token_stop": 1950000,
+  "trials": [
+    {
+      "early": false,
+      "index": 1,
+      "key": "g001",
+      "name": "comments",
+      "panel": "paired",
+      "project": "yaml",
+      "start": "control",
+      "wave": 1
+    },
+    {
+      "early": true,
+      "index": 2,
+      "key": "g002",
+      "name": "reviver",
+      "panel": "fresh",
+      "project": "yaml",
+      "start": "sample",
+      "wave": 1
+    },
+    {
+      "early": false,
+      "index": 3,
+      "key": "g003",
+      "name": "endings",
+      "panel": "fresh",
+      "project": "diff",
+      "start": "sample",
+      "wave": 1
+    },
+    {
+      "early": true,
+      "index": 4,
+      "key": "g004",
+      "name": "notes",
+      "panel": "paired",
+      "project": "CogniX",
+      "start": "control",
+      "wave": 1
+    },
+    {
+      "early": false,
+      "index": 5,
+      "key": "g005",
+      "name": "completion",
+      "panel": "paired",
+      "project": "CogniX",
+      "start": "fault",
+      "wave": 1
+    },
+    {
+      "early": true,
+      "index": 6,
+      "key": "g006",
+      "name": "comments",
+      "panel": "paired",
+      "project": "yaml",
+      "start": "fault",
+      "wave": 1
+    },
+    {
+      "early": false,
+      "index": 7,
+      "key": "g007",
+      "name": "history",
+      "panel": "fresh",
+      "project": "CogniX",
+      "start": "sample",
+      "wave": 1
+    },
+    {
+      "early": true,
+      "index": 8,
+      "key": "g008",
+      "name": "zoom",
+      "panel": "paired",
+      "project": "CogniX",
+      "start": "control",
+      "wave": 1
+    },
+    {
+      "early": false,
+      "index": 9,
+      "key": "g009",
+      "name": "step",
+      "panel": "historical",
+      "project": "CogniX",
+      "start": "fault",
+      "wave": 1
+    },
+    {
+      "early": true,
+      "index": 10,
+      "key": "g010",
+      "name": "completion",
+      "panel": "fresh",
+      "project": "CogniX",
+      "start": "sample",
+      "wave": 1
+    },
+    {
+      "early": false,
+      "index": 11,
+      "key": "g011",
+      "name": "notes",
+      "panel": "fresh",
+      "project": "CogniX",
+      "start": "sample",
+      "wave": 1
+    },
+    {
+      "early": true,
+      "index": 12,
+      "key": "g012",
+      "name": "owners",
+      "panel": "paired",
+      "project": "CogniX",
+      "start": "control",
+      "wave": 1
+    },
+    {
+      "early": false,
+      "index": 13,
+      "key": "g013",
+      "name": "choice",
+      "panel": "paired",
+      "project": "CogniX",
+      "start": "control",
+      "wave": 1
+    },
+    {
+      "early": true,
+      "index": 14,
+      "key": "g014",
+      "name": "similar",
+      "panel": "paired",
+      "project": "commander",
+      "start": "control",
+      "wave": 1
+    },
+    {
+      "early": false,
+      "index": 15,
+      "key": "g015",
+      "name": "rounds",
+      "panel": "historical",
+      "project": "CogniX",
+      "start": "control",
+      "wave": 1
+    },
+    {
+      "early": true,
+      "index": 16,
+      "key": "g016",
+      "name": "queue",
+      "panel": "historical",
+      "project": "CogniX",
+      "start": "control",
+      "wave": 1
+    },
+    {
+      "early": false,
+      "index": 17,
+      "key": "g017",
+      "name": "reverse",
+      "panel": "fresh",
+      "project": "diff",
+      "start": "sample",
+      "wave": 1
+    },
+    {
+      "early": true,
+      "index": 18,
+      "key": "g018",
+      "name": "windows",
+      "panel": "fresh",
+      "project": "CogniX",
+      "start": "sample",
+      "wave": 1
+    },
+    {
+      "early": false,
+      "index": 19,
+      "key": "g019",
+      "name": "comments",
+      "panel": "fresh",
+      "project": "yaml",
+      "start": "sample",
+      "wave": 1
+    },
+    {
+      "early": true,
+      "index": 20,
+      "key": "g020",
+      "name": "similar",
+      "panel": "fresh",
+      "project": "commander",
+      "start": "sample",
+      "wave": 1
+    },
+    {
+      "early": false,
+      "index": 21,
+      "key": "g021",
+      "name": "argument",
+      "panel": "paired",
+      "project": "commander",
+      "start": "control",
+      "wave": 1
+    },
+    {
+      "early": true,
+      "index": 22,
+      "key": "g022",
+      "name": "reverse",
+      "panel": "paired",
+      "project": "diff",
+      "start": "fault",
+      "wave": 1
+    },
+    {
+      "early": false,
+      "index": 23,
+      "key": "g023",
+      "name": "reviver",
+      "panel": "paired",
+      "project": "yaml",
+      "start": "control",
+      "wave": 1
+    },
+    {
+      "early": true,
+      "index": 24,
+      "key": "g024",
+      "name": "completion",
+      "panel": "paired",
+      "project": "CogniX",
+      "start": "control",
+      "wave": 1
+    },
+    {
+      "early": false,
+      "index": 25,
+      "key": "g025",
+      "name": "step",
+      "panel": "historical",
+      "project": "CogniX",
+      "start": "control",
+      "wave": 1
+    },
+    {
+      "early": true,
+      "index": 26,
+      "key": "g026",
+      "name": "choice",
+      "panel": "fresh",
+      "project": "CogniX",
+      "start": "sample",
+      "wave": 1
+    },
+    {
+      "early": false,
+      "index": 27,
+      "key": "g027",
+      "name": "owners",
+      "panel": "paired",
+      "project": "CogniX",
+      "start": "fault",
+      "wave": 1
+    },
+    {
+      "early": true,
+      "index": 28,
+      "key": "g028",
+      "name": "reviver",
+      "panel": "paired",
+      "project": "yaml",
+      "start": "fault",
+      "wave": 1
+    },
+    {
+      "early": false,
+      "index": 29,
+      "key": "g029",
+      "name": "zoom",
+      "panel": "paired",
+      "project": "CogniX",
+      "start": "fault",
+      "wave": 1
+    },
+    {
+      "early": true,
+      "index": 30,
+      "key": "g030",
+      "name": "reverse",
+      "panel": "paired",
+      "project": "diff",
+      "start": "control",
+      "wave": 1
+    },
+    {
+      "early": false,
+      "index": 31,
+      "key": "g031",
+      "name": "number",
+      "panel": "paired",
+      "project": "yaml",
+      "start": "control",
+      "wave": 1
+    },
+    {
+      "early": true,
+      "index": 32,
+      "key": "g032",
+      "name": "windows",
+      "panel": "paired",
+      "project": "CogniX",
+      "start": "control",
+      "wave": 1
+    },
+    {
+      "early": false,
+      "index": 33,
+      "key": "g033",
+      "name": "endings",
+      "panel": "paired",
+      "project": "diff",
+      "start": "fault",
+      "wave": 1
+    },
+    {
+      "early": true,
+      "index": 34,
+      "key": "g034",
+      "name": "notes",
+      "panel": "paired",
+      "project": "CogniX",
+      "start": "fault",
+      "wave": 1
+    },
+    {
+      "early": false,
+      "index": 35,
+      "key": "g035",
+      "name": "marks",
+      "panel": "paired",
+      "project": "CogniX",
+      "start": "fault",
+      "wave": 1
+    },
+    {
+      "early": true,
+      "index": 36,
+      "key": "g036",
+      "name": "queue",
+      "panel": "historical",
+      "project": "CogniX",
+      "start": "fault",
+      "wave": 1
+    },
+    {
+      "early": false,
+      "index": 37,
+      "key": "g037",
+      "name": "endings",
+      "panel": "paired",
+      "project": "diff",
+      "start": "control",
+      "wave": 1
+    },
+    {
+      "early": true,
+      "index": 38,
+      "key": "g038",
+      "name": "choice",
+      "panel": "paired",
+      "project": "CogniX",
+      "start": "fault",
+      "wave": 1
+    },
+    {
+      "early": false,
+      "index": 39,
+      "key": "g039",
+      "name": "lines",
+      "panel": "paired",
+      "project": "yaml",
+      "start": "fault",
+      "wave": 1
+    },
+    {
+      "early": true,
+      "index": 40,
+      "key": "g040",
+      "name": "marks",
+      "panel": "paired",
+      "project": "CogniX",
+      "start": "control",
+      "wave": 1
+    },
+    {
+      "early": false,
+      "index": 41,
+      "key": "g041",
+      "name": "rounds",
+      "panel": "historical",
+      "project": "CogniX",
+      "start": "fault",
+      "wave": 1
+    },
+    {
+      "early": true,
+      "index": 42,
+      "key": "g042",
+      "name": "history",
+      "panel": "paired",
+      "project": "CogniX",
+      "start": "control",
+      "wave": 1
+    },
+    {
+      "early": false,
+      "index": 43,
+      "key": "g043",
+      "name": "zoom",
+      "panel": "fresh",
+      "project": "CogniX",
+      "start": "sample",
+      "wave": 1
+    },
+    {
+      "early": true,
+      "index": 44,
+      "key": "g044",
+      "name": "marks",
+      "panel": "fresh",
+      "project": "CogniX",
+      "start": "sample",
+      "wave": 1
+    },
+    {
+      "early": false,
+      "index": 45,
+      "key": "g045",
+      "name": "argument",
+      "panel": "fresh",
+      "project": "commander",
+      "start": "sample",
+      "wave": 1
+    },
+    {
+      "early": true,
+      "index": 46,
+      "key": "g046",
+      "name": "argument",
+      "panel": "paired",
+      "project": "commander",
+      "start": "fault",
+      "wave": 1
+    },
+    {
+      "early": false,
+      "index": 47,
+      "key": "g047",
+      "name": "number",
+      "panel": "paired",
+      "project": "yaml",
+      "start": "fault",
+      "wave": 1
+    },
+    {
+      "early": true,
+      "index": 48,
+      "key": "g048",
+      "name": "similar",
+      "panel": "paired",
+      "project": "commander",
+      "start": "fault",
+      "wave": 1
+    },
+    {
+      "early": false,
+      "index": 49,
+      "key": "g049",
+      "name": "lines",
+      "panel": "fresh",
+      "project": "yaml",
+      "start": "sample",
+      "wave": 1
+    },
+    {
+      "early": true,
+      "index": 50,
+      "key": "g050",
+      "name": "windows",
+      "panel": "paired",
+      "project": "CogniX",
+      "start": "fault",
+      "wave": 1
+    },
+    {
+      "early": false,
+      "index": 51,
+      "key": "g051",
+      "name": "owners",
+      "panel": "fresh",
+      "project": "CogniX",
+      "start": "sample",
+      "wave": 1
+    },
+    {
+      "early": true,
+      "index": 52,
+      "key": "g052",
+      "name": "number",
+      "panel": "fresh",
+      "project": "yaml",
+      "start": "sample",
+      "wave": 1
+    },
+    {
+      "early": false,
+      "index": 53,
+      "key": "g053",
+      "name": "lines",
+      "panel": "paired",
+      "project": "yaml",
+      "start": "control",
+      "wave": 1
+    },
+    {
+      "early": true,
+      "index": 54,
+      "key": "g054",
+      "name": "history",
+      "panel": "paired",
+      "project": "CogniX",
+      "start": "fault",
+      "wave": 1
+    },
+    {
+      "early": true,
+      "index": 55,
+      "key": "g055",
+      "name": "windows",
+      "panel": "paired",
+      "project": "CogniX",
+      "start": "control",
+      "wave": 2
+    },
+    {
+      "early": false,
+      "index": 56,
+      "key": "g056",
+      "name": "zoom",
+      "panel": "paired",
+      "project": "CogniX",
+      "start": "fault",
+      "wave": 2
+    },
+    {
+      "early": true,
+      "index": 57,
+      "key": "g057",
+      "name": "endings",
+      "panel": "paired",
+      "project": "diff",
+      "start": "control",
+      "wave": 2
+    },
+    {
+      "early": false,
+      "index": 58,
+      "key": "g058",
+      "name": "reverse",
+      "panel": "paired",
+      "project": "diff",
+      "start": "fault",
+      "wave": 2
+    },
+    {
+      "early": true,
+      "index": 59,
+      "key": "g059",
+      "name": "choice",
+      "panel": "paired",
+      "project": "CogniX",
+      "start": "fault",
+      "wave": 2
+    },
+    {
+      "early": false,
+      "index": 60,
+      "key": "g060",
+      "name": "number",
+      "panel": "fresh",
+      "project": "yaml",
+      "start": "sample",
+      "wave": 2
+    },
+    {
+      "early": true,
+      "index": 61,
+      "key": "g061",
+      "name": "rounds",
+      "panel": "historical",
+      "project": "CogniX",
+      "start": "fault",
+      "wave": 2
+    },
+    {
+      "early": false,
+      "index": 62,
+      "key": "g062",
+      "name": "choice",
+      "panel": "paired",
+      "project": "CogniX",
+      "start": "control",
+      "wave": 2
+    },
+    {
+      "early": true,
+      "index": 63,
+      "key": "g063",
+      "name": "lines",
+      "panel": "fresh",
+      "project": "yaml",
+      "start": "sample",
+      "wave": 2
+    },
+    {
+      "early": false,
+      "index": 64,
+      "key": "g064",
+      "name": "lines",
+      "panel": "paired",
+      "project": "yaml",
+      "start": "fault",
+      "wave": 2
+    },
+    {
+      "early": true,
+      "index": 65,
+      "key": "g065",
+      "name": "number",
+      "panel": "paired",
+      "project": "yaml",
+      "start": "control",
+      "wave": 2
+    },
+    {
+      "early": false,
+      "index": 66,
+      "key": "g066",
+      "name": "owners",
+      "panel": "paired",
+      "project": "CogniX",
+      "start": "control",
+      "wave": 2
+    },
+    {
+      "early": true,
+      "index": 67,
+      "key": "g067",
+      "name": "owners",
+      "panel": "fresh",
+      "project": "CogniX",
+      "start": "sample",
+      "wave": 2
+    },
+    {
+      "early": false,
+      "index": 68,
+      "key": "g068",
+      "name": "reviver",
+      "panel": "paired",
+      "project": "yaml",
+      "start": "control",
+      "wave": 2
+    },
+    {
+      "early": true,
+      "index": 69,
+      "key": "g069",
+      "name": "lines",
+      "panel": "paired",
+      "project": "yaml",
+      "start": "control",
+      "wave": 2
+    },
+    {
+      "early": false,
+      "index": 70,
+      "key": "g070",
+      "name": "rounds",
+      "panel": "historical",
+      "project": "CogniX",
+      "start": "control",
+      "wave": 2
+    },
+    {
+      "early": true,
+      "index": 71,
+      "key": "g071",
+      "name": "queue",
+      "panel": "historical",
+      "project": "CogniX",
+      "start": "fault",
+      "wave": 2
+    },
+    {
+      "early": false,
+      "index": 72,
+      "key": "g072",
+      "name": "reviver",
+      "panel": "fresh",
+      "project": "yaml",
+      "start": "sample",
+      "wave": 2
+    },
+    {
+      "early": true,
+      "index": 73,
+      "key": "g073",
+      "name": "endings",
+      "panel": "fresh",
+      "project": "diff",
+      "start": "sample",
+      "wave": 2
+    },
+    {
+      "early": false,
+      "index": 74,
+      "key": "g074",
+      "name": "endings",
+      "panel": "paired",
+      "project": "diff",
+      "start": "fault",
+      "wave": 2
+    },
+    {
+      "early": true,
+      "index": 75,
+      "key": "g075",
+      "name": "history",
+      "panel": "paired",
+      "project": "CogniX",
+      "start": "fault",
+      "wave": 2
+    },
+    {
+      "early": false,
+      "index": 76,
+      "key": "g076",
+      "name": "choice",
+      "panel": "fresh",
+      "project": "CogniX",
+      "start": "sample",
+      "wave": 2
+    },
+    {
+      "early": true,
+      "index": 77,
+      "key": "g077",
+      "name": "completion",
+      "panel": "paired",
+      "project": "CogniX",
+      "start": "control",
+      "wave": 2
+    },
+    {
+      "early": false,
+      "index": 78,
+      "key": "g078",
+      "name": "comments",
+      "panel": "fresh",
+      "project": "yaml",
+      "start": "sample",
+      "wave": 2
+    },
+    {
+      "early": true,
+      "index": 79,
+      "key": "g079",
+      "name": "argument",
+      "panel": "paired",
+      "project": "commander",
+      "start": "fault",
+      "wave": 2
+    },
+    {
+      "early": false,
+      "index": 80,
+      "key": "g080",
+      "name": "owners",
+      "panel": "paired",
+      "project": "CogniX",
+      "start": "fault",
+      "wave": 2
+    },
+    {
+      "early": true,
+      "index": 81,
+      "key": "g081",
+      "name": "marks",
+      "panel": "fresh",
+      "project": "CogniX",
+      "start": "sample",
+      "wave": 2
+    },
+    {
+      "early": false,
+      "index": 82,
+      "key": "g082",
+      "name": "completion",
+      "panel": "paired",
+      "project": "CogniX",
+      "start": "fault",
+      "wave": 2
+    },
+    {
+      "early": true,
+      "index": 83,
+      "key": "g083",
+      "name": "zoom",
+      "panel": "paired",
+      "project": "CogniX",
+      "start": "control",
+      "wave": 2
+    },
+    {
+      "early": false,
+      "index": 84,
+      "key": "g084",
+      "name": "notes",
+      "panel": "paired",
+      "project": "CogniX",
+      "start": "fault",
+      "wave": 2
+    },
+    {
+      "early": true,
+      "index": 85,
+      "key": "g085",
+      "name": "step",
+      "panel": "historical",
+      "project": "CogniX",
+      "start": "fault",
+      "wave": 2
+    },
+    {
+      "early": false,
+      "index": 86,
+      "key": "g086",
+      "name": "windows",
+      "panel": "paired",
+      "project": "CogniX",
+      "start": "fault",
+      "wave": 2
+    },
+    {
+      "early": true,
+      "index": 87,
+      "key": "g087",
+      "name": "marks",
+      "panel": "paired",
+      "project": "CogniX",
+      "start": "control",
+      "wave": 2
+    },
+    {
+      "early": false,
+      "index": 88,
+      "key": "g088",
+      "name": "queue",
+      "panel": "historical",
+      "project": "CogniX",
+      "start": "control",
+      "wave": 2
+    },
+    {
+      "early": true,
+      "index": 89,
+      "key": "g089",
+      "name": "history",
+      "panel": "fresh",
+      "project": "CogniX",
+      "start": "sample",
+      "wave": 2
+    },
+    {
+      "early": false,
+      "index": 90,
+      "key": "g090",
+      "name": "comments",
+      "panel": "paired",
+      "project": "yaml",
+      "start": "fault",
+      "wave": 2
+    },
+    {
+      "early": true,
+      "index": 91,
+      "key": "g091",
+      "name": "zoom",
+      "panel": "fresh",
+      "project": "CogniX",
+      "start": "sample",
+      "wave": 2
+    },
+    {
+      "early": false,
+      "index": 92,
+      "key": "g092",
+      "name": "marks",
+      "panel": "paired",
+      "project": "CogniX",
+      "start": "fault",
+      "wave": 2
+    },
+    {
+      "early": true,
+      "index": 93,
+      "key": "g093",
+      "name": "step",
+      "panel": "historical",
+      "project": "CogniX",
+      "start": "control",
+      "wave": 2
+    },
+    {
+      "early": false,
+      "index": 94,
+      "key": "g094",
+      "name": "similar",
+      "panel": "paired",
+      "project": "commander",
+      "start": "control",
+      "wave": 2
+    },
+    {
+      "early": true,
+      "index": 95,
+      "key": "g095",
+      "name": "notes",
+      "panel": "fresh",
+      "project": "CogniX",
+      "start": "sample",
+      "wave": 2
+    },
+    {
+      "early": false,
+      "index": 96,
+      "key": "g096",
+      "name": "argument",
+      "panel": "fresh",
+      "project": "commander",
+      "start": "sample",
+      "wave": 2
+    },
+    {
+      "early": true,
+      "index": 97,
+      "key": "g097",
+      "name": "reviver",
+      "panel": "paired",
+      "project": "yaml",
+      "start": "fault",
+      "wave": 2
+    },
+    {
+      "early": false,
+      "index": 98,
+      "key": "g098",
+      "name": "windows",
+      "panel": "fresh",
+      "project": "CogniX",
+      "start": "sample",
+      "wave": 2
+    },
+    {
+      "early": true,
+      "index": 99,
+      "key": "g099",
+      "name": "number",
+      "panel": "paired",
+      "project": "yaml",
+      "start": "fault",
+      "wave": 2
+    },
+    {
+      "early": false,
+      "index": 100,
+      "key": "g100",
+      "name": "notes",
+      "panel": "paired",
+      "project": "CogniX",
+      "start": "control",
+      "wave": 2
+    },
+    {
+      "early": true,
+      "index": 101,
+      "key": "g101",
+      "name": "completion",
+      "panel": "fresh",
+      "project": "CogniX",
+      "start": "sample",
+      "wave": 2
+    },
+    {
+      "early": false,
+      "index": 102,
+      "key": "g102",
+      "name": "similar",
+      "panel": "paired",
+      "project": "commander",
+      "start": "fault",
+      "wave": 2
+    },
+    {
+      "early": true,
+      "index": 103,
+      "key": "g103",
+      "name": "history",
+      "panel": "paired",
+      "project": "CogniX",
+      "start": "control",
+      "wave": 2
+    },
+    {
+      "early": false,
+      "index": 104,
+      "key": "g104",
+      "name": "similar",
+      "panel": "fresh",
+      "project": "commander",
+      "start": "sample",
+      "wave": 2
+    },
+    {
+      "early": true,
+      "index": 105,
+      "key": "g105",
+      "name": "argument",
+      "panel": "paired",
+      "project": "commander",
+      "start": "control",
+      "wave": 2
+    },
+    {
+      "early": false,
+      "index": 106,
+      "key": "g106",
+      "name": "comments",
+      "panel": "paired",
+      "project": "yaml",
+      "start": "control",
+      "wave": 2
+    },
+    {
+      "early": true,
+      "index": 107,
+      "key": "g107",
+      "name": "reverse",
+      "panel": "fresh",
+      "project": "diff",
+      "start": "sample",
+      "wave": 2
+    },
+    {
+      "early": false,
+      "index": 108,
+      "key": "g108",
+      "name": "reverse",
+      "panel": "paired",
+      "project": "diff",
+      "start": "control",
+      "wave": 2
+    },
+    {
+      "early": false,
+      "index": 109,
+      "key": "g109",
+      "name": "similar",
+      "panel": "paired",
+      "project": "commander",
+      "start": "control",
+      "wave": 3
+    },
+    {
+      "early": true,
+      "index": 110,
+      "key": "g110",
+      "name": "rounds",
+      "panel": "historical",
+      "project": "CogniX",
+      "start": "control",
+      "wave": 3
+    },
+    {
+      "early": false,
+      "index": 111,
+      "key": "g111",
+      "name": "notes",
+      "panel": "paired",
+      "project": "CogniX",
+      "start": "control",
+      "wave": 3
+    },
+    {
+      "early": true,
+      "index": 112,
+      "key": "g112",
+      "name": "lines",
+      "panel": "paired",
+      "project": "yaml",
+      "start": "control",
+      "wave": 3
+    },
+    {
+      "early": false,
+      "index": 113,
+      "key": "g113",
+      "name": "step",
+      "panel": "historical",
+      "project": "CogniX",
+      "start": "fault",
+      "wave": 3
+    },
+    {
+      "early": true,
+      "index": 114,
+      "key": "g114",
+      "name": "endings",
+      "panel": "paired",
+      "project": "diff",
+      "start": "control",
+      "wave": 3
+    },
+    {
+      "early": false,
+      "index": 115,
+      "key": "g115",
+      "name": "number",
+      "panel": "paired",
+      "project": "yaml",
+      "start": "control",
+      "wave": 3
+    },
+    {
+      "early": true,
+      "index": 116,
+      "key": "g116",
+      "name": "owners",
+      "panel": "paired",
+      "project": "CogniX",
+      "start": "fault",
+      "wave": 3
+    },
+    {
+      "early": false,
+      "index": 117,
+      "key": "g117",
+      "name": "argument",
+      "panel": "paired",
+      "project": "commander",
+      "start": "control",
+      "wave": 3
+    },
+    {
+      "early": true,
+      "index": 118,
+      "key": "g118",
+      "name": "similar",
+      "panel": "paired",
+      "project": "commander",
+      "start": "fault",
+      "wave": 3
+    },
+    {
+      "early": false,
+      "index": 119,
+      "key": "g119",
+      "name": "reverse",
+      "panel": "paired",
+      "project": "diff",
+      "start": "control",
+      "wave": 3
+    },
+    {
+      "early": true,
+      "index": 120,
+      "key": "g120",
+      "name": "zoom",
+      "panel": "paired",
+      "project": "CogniX",
+      "start": "fault",
+      "wave": 3
+    },
+    {
+      "early": false,
+      "index": 121,
+      "key": "g121",
+      "name": "step",
+      "panel": "historical",
+      "project": "CogniX",
+      "start": "control",
+      "wave": 3
+    },
+    {
+      "early": true,
+      "index": 122,
+      "key": "g122",
+      "name": "windows",
+      "panel": "paired",
+      "project": "CogniX",
+      "start": "fault",
+      "wave": 3
+    },
+    {
+      "early": false,
+      "index": 123,
+      "key": "g123",
+      "name": "history",
+      "panel": "paired",
+      "project": "CogniX",
+      "start": "fault",
+      "wave": 3
+    },
+    {
+      "early": true,
+      "index": 124,
+      "key": "g124",
+      "name": "number",
+      "panel": "paired",
+      "project": "yaml",
+      "start": "fault",
+      "wave": 3
+    },
+    {
+      "early": false,
+      "index": 125,
+      "key": "g125",
+      "name": "comments",
+      "panel": "paired",
+      "project": "yaml",
+      "start": "control",
+      "wave": 3
+    },
+    {
+      "early": true,
+      "index": 126,
+      "key": "g126",
+      "name": "windows",
+      "panel": "paired",
+      "project": "CogniX",
+      "start": "control",
+      "wave": 3
+    },
+    {
+      "early": false,
+      "index": 127,
+      "key": "g127",
+      "name": "notes",
+      "panel": "paired",
+      "project": "CogniX",
+      "start": "fault",
+      "wave": 3
+    },
+    {
+      "early": true,
+      "index": 128,
+      "key": "g128",
+      "name": "history",
+      "panel": "paired",
+      "project": "CogniX",
+      "start": "control",
+      "wave": 3
+    },
+    {
+      "early": false,
+      "index": 129,
+      "key": "g129",
+      "name": "choice",
+      "panel": "paired",
+      "project": "CogniX",
+      "start": "control",
+      "wave": 3
+    },
+    {
+      "early": true,
+      "index": 130,
+      "key": "g130",
+      "name": "argument",
+      "panel": "paired",
+      "project": "commander",
+      "start": "fault",
+      "wave": 3
+    },
+    {
+      "early": false,
+      "index": 131,
+      "key": "g131",
+      "name": "completion",
+      "panel": "paired",
+      "project": "CogniX",
+      "start": "control",
+      "wave": 3
+    },
+    {
+      "early": true,
+      "index": 132,
+      "key": "g132",
+      "name": "zoom",
+      "panel": "paired",
+      "project": "CogniX",
+      "start": "control",
+      "wave": 3
+    },
+    {
+      "early": false,
+      "index": 133,
+      "key": "g133",
+      "name": "choice",
+      "panel": "paired",
+      "project": "CogniX",
+      "start": "fault",
+      "wave": 3
+    },
+    {
+      "early": true,
+      "index": 134,
+      "key": "g134",
+      "name": "owners",
+      "panel": "paired",
+      "project": "CogniX",
+      "start": "control",
+      "wave": 3
+    },
+    {
+      "early": false,
+      "index": 135,
+      "key": "g135",
+      "name": "queue",
+      "panel": "historical",
+      "project": "CogniX",
+      "start": "control",
+      "wave": 3
+    },
+    {
+      "early": true,
+      "index": 136,
+      "key": "g136",
+      "name": "reviver",
+      "panel": "paired",
+      "project": "yaml",
+      "start": "fault",
+      "wave": 3
+    },
+    {
+      "early": false,
+      "index": 137,
+      "key": "g137",
+      "name": "reverse",
+      "panel": "paired",
+      "project": "diff",
+      "start": "fault",
+      "wave": 3
+    },
+    {
+      "early": true,
+      "index": 138,
+      "key": "g138",
+      "name": "comments",
+      "panel": "paired",
+      "project": "yaml",
+      "start": "fault",
+      "wave": 3
+    },
+    {
+      "early": false,
+      "index": 139,
+      "key": "g139",
+      "name": "lines",
+      "panel": "paired",
+      "project": "yaml",
+      "start": "fault",
+      "wave": 3
+    },
+    {
+      "early": true,
+      "index": 140,
+      "key": "g140",
+      "name": "rounds",
+      "panel": "historical",
+      "project": "CogniX",
+      "start": "fault",
+      "wave": 3
+    },
+    {
+      "early": false,
+      "index": 141,
+      "key": "g141",
+      "name": "reviver",
+      "panel": "paired",
+      "project": "yaml",
+      "start": "control",
+      "wave": 3
+    },
+    {
+      "early": true,
+      "index": 142,
+      "key": "g142",
+      "name": "queue",
+      "panel": "historical",
+      "project": "CogniX",
+      "start": "fault",
+      "wave": 3
+    },
+    {
+      "early": false,
+      "index": 143,
+      "key": "g143",
+      "name": "marks",
+      "panel": "paired",
+      "project": "CogniX",
+      "start": "fault",
+      "wave": 3
+    },
+    {
+      "early": true,
+      "index": 144,
+      "key": "g144",
+      "name": "marks",
+      "panel": "paired",
+      "project": "CogniX",
+      "start": "control",
+      "wave": 3
+    },
+    {
+      "early": false,
+      "index": 145,
+      "key": "g145",
+      "name": "completion",
+      "panel": "paired",
+      "project": "CogniX",
+      "start": "fault",
+      "wave": 3
+    },
+    {
+      "early": true,
+      "index": 146,
+      "key": "g146",
+      "name": "endings",
+      "panel": "paired",
+      "project": "diff",
+      "start": "fault",
+      "wave": 3
+    }
+  ],
+  "workers": 1
+}

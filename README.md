@@ -98,6 +98,7 @@ CogniX 会按 CLI 和版本分别保存批准方式。切回旧版本时会恢�
 - 概念形成与迁移 · [第五阶段 C 操作指南](standalone-agent/CONCEPTS.md) · [验证报告与失败案例](standalone-agent/CONCEPTS-VERIFICATION.md) · 在 `standalone-agent` 目录运行 `python -B -S -m concepts learn`，观察智能体怎样从不同长度的记录中提出规则、独立复核，再将经验用于新任务。交付仍须本次实测。
 - 形成新表示与主动抽查 · [第五阶段 D 使用说明](standalone-agent/DISCOVERY.md) · [验证与失败记录](standalone-agent/DISCOVERY-VERIFICATION.md) · [离线演示](standalone-agent/DISCOVERY.html) · 在 `standalone-agent` 目录运行 `python -X utf8 -B -S -m checks.cache_files`，观察智能体在临时文件上重放模型提案，从错误中学习，并决定是否值得再查一次。
 - 工程任务比较 · [第六阶段报告](standalone-agent/ENGINEERING-VERIFICATION.md) · [逐步查看 168 份副本](standalone-agent/ENGINEERING.html) · [实验约定](standalone-agent/checks/engineering/PROTOCOL.md) · [离线复核](standalone-agent/ENGINEERING.md) · 在同模型下与 Codex、DeepSeek Harness、ZCode 比较 12 项模块改动，追查首次读取、写入恢复节省的请求与通过验收仍遗漏的行为。
+- 全绿后的独立复核 · [第七阶段约定](standalone-agent/checks/responsibility/PROTOCOL.md) · 在相同初始补丁上，对比现有验收、固定扩展与自主实验，分别记录漏检、误报、修复结果和模型用量。
 
 在 Windows x64 上从源码启动需要 Node.js 22.13 或更新版本、Rust stable 和 MSVC C++ 构建工具。在仓库根目录运行以下命令。
 

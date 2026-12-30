@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; script-src 'sha256-{{HASH}}'; style-src 'unsafe-inline'">
+<title>用后来的回归测试复核交付 · 独立 Agent</title>
+<style>{{STYLE}}</style>
+</head>
+<body>
+<header>
+<div class="shell mast">
+ <div class="mark">
+   <svg viewBox="0 0 32 32" width="32" height="32" fill="none" aria-hidden="true"><path stroke="currentColor" stroke-width="2" d="M4 6H17L27 16L17 26H4M4 16H27"/><path fill="currentColor" d="M1 3h6v6H1zm0 10h6v6H1zm0 10h6v6H1zm23-10h6v6h-6z"/></svg>
+   独立 Agent <span class="slash">/</span><span>工程实验</span>
+ </div>
+ <div class="stamp" id="stamp"></div>
+</div>
+</header>
+<main class="shell">
+ <section class="lead">
+   <div>
+   <div class="folio">第七阶段 <span></span> 独立复验</div>
+   <h1>用后来的测试复查交付</h1>
+   <p class="intro">回到修复之前，哪些遗漏能被当时的 Agent 发现？</p>
+   </div>
+   <div id="sealed"><b>8 次上游修复</b><span>jsdiff · Commander · yaml</span></div>
+ </section>
+ <nav aria-label="查看范围">
+   <button data-tab="score">结果对比</button>
+   <button data-tab="case">逐题核对</button>
+   <button data-tab="gate">修复复验</button>
+   <button data-tab="prior">实验复用</button>
+   <button data-tab="price">成本与取舍</button>
+ </nav>
+ <div id="filters"></div>
+ <div id="view" aria-live="polite"></div>
+ <noscript>此查看器需启用本地 JavaScript。也可直接打开同目录下的 RESPONSIBILITY-VERIFICATION.md。</noscript>
+ <footer><span>离线复验 · 仅展示受控副本</span><a href="RESPONSIBILITY.html">返回主实验 146 组 ↗</a></footer>
+</main>
+<script type="application/json" id="dataset">{{DATA}}</script>
+<script>{{SCRIPT}}</script>
+</body>
+</html>

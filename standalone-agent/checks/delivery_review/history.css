@@ -1,0 +1,171 @@
+a {
+  color: var(--green);
+  text-underline-offset: 4px;
+}
+#view {
+  margin-top: 15px;
+}
+.info {
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.7;
+  margin-bottom: 16px;
+}
+.cut {
+  font: 13px/1.5 var(--mono);
+  overflow-wrap: anywhere;
+}
+.card {
+  min-width: 0;
+}
+.trial-tabs {
+  margin-top: 20px;
+}
+.trial-tabs + .card {
+  margin-top: 14px;
+}
+pre {
+  max-height: 360px;
+}
+h3 {
+  margin: 18px 0 8px;
+}
+.try {
+  margin-bottom: 16px;
+}
+.tall {
+  font-size: 15px;
+  line-height: 1.7;
+}
+.data-row {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.site {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.site h2 {
+  margin-bottom: 2px;
+}
+.card h2 + .tablewrap {
+  margin-top: 14px;
+}
+.note {
+  border-radius: 6px;
+  background: #f1f6f3;
+  color: #39535a;
+  padding: 14px 16px;
+  margin-top: 14px;
+  font-size: 14px;
+}
+.outcomes table td:first-child button {
+  white-space: nowrap;
+}
+select {
+  max-width: 100%;
+}
+#filters select {
+  font-size: 14px;
+}
+.tag.blue {
+  background: #e4edf6;
+  color: #254c69;
+}
+.legend {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.lang {
+  overflow-wrap: anywhere;
+}
+nav {
+  justify-content: flex-start;
+}
+#view .site .jump {
+  flex-shrink: 0;
+}
+#view .site .small {
+  white-space: normal;
+}
+@media (max-width: 740px) {
+  .tablewrap:has(table tr :nth-child(5))::before {
+    content: '左右滑动可查看更多列';
+    font-size: 12px;
+    display: block;
+    color: var(--muted);
+    margin-bottom: 6px;
+  }
+  .card {
+    padding: 16px;
+  }
+  #view .bar {
+    grid-template-columns: 75px minmax(0, 1fr) 53px;
+    gap: 7px;
+  }
+  #view .bar .label {
+    font-size: 13px;
+  }
+  #filters {
+    gap: 10px;
+    margin: 15px 0 5px;
+  }
+  nav {
+    gap: 15px;
+    justify-content: space-between;
+  }
+  .filters {
+    flex-wrap: wrap;
+  }
+  #filters label {
+    font-size: 13px;
+  }
+  #filters .jump {
+    min-height: 36px;
+  }
+  .cellgrid {
+    grid-template-columns: 55px minmax(0, 1fr) minmax(0, 1fr);
+  }
+  .cellgrid > div {
+    padding: 7px;
+  }
+  #view .signal {
+    padding: 12px 0 0;
+  }
+  .hero {
+    gap: 15px;
+  }
+  #view h2 {
+    font-size: 19px;
+  }
+  #view .tablewrap td,
+  #view .tablewrap th {
+    padding: 10px;
+  }
+  #view .tablewrap td:first-child {
+    padding-left: 4px;
+  }
+  #view .outcomes .link {
+    font-size: 13px;
+  }
+  .lead h1 {
+    font-size: clamp(28px, 7.8vw, 35px);
+  }
+  .site {
+    gap: 6px;
+  }
+}
+@media (max-width: 390px) {
+  nav {
+    gap: 10px;
+  }
+  nav button {
+    font-size: 12px;
+  }
+}

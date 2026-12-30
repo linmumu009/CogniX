@@ -426,6 +426,7 @@ def run(create=False):
 
 def inventory():
     parts = [
+        HERE / "limits.json",
         GUIDE,
         CSV,
         PAGE,

@@ -6,7 +6,7 @@ import subprocess
 import sys
 from checks.green_review.compatibility import publish_or_check
 from checks.lineage import ledger, grading
-from . import gates, memory, publish, reconcile
+from . import gates, limits, memory, publish, reconcile
 
 
 def offline(module, *flags, browser=False):
@@ -30,6 +30,7 @@ def main():
     flags = ["--tables-only"] if a.tables_only else ["--browser"] if a.browser else []
     offline("green_review", *flags, browser=a.browser)
     cumulative = reconcile.reports()
+    limits.run()
     if not a.tables_only:
         print("Replaying earlier and later upstream assertions", flush=True)
         ledger.preflight()

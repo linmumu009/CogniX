@@ -2,6 +2,7 @@
 
 ## 独立智能体 · 2026-12-30
 
+- 增加[截断与复核成本核算](standalone-agent/checks/delivery_review/limits.py)。单独看已有验收及固定四项都通过的 78 份主比较补丁，额外自主复核花费 524,935 token，修好 28 份并损失 1 份。只允许输出截断影响过的起点改变结果，主比较最多再增加 1 份合格交付。
 - 在上游复验揭晓前保留两项独立[交付复核](standalone-agent/checks/delivery_review/REVIEW.md)。用同一份实际修改分解复验对交付的作用，并按记录顺序重新测量较早实验。主比较中自主复验多保住 1 份交付、少交付 2 份。复用可补充 2 次首问截断时的报警，未计为修好。补充逐题翻转、费用与记录一致性测试。
 - 单独登记[第七阶段历史复验](standalone-agent/checks/lineage/PROTOCOL.md)。保留主实验原判，另选 jsdiff、Commander、yaml 的 8 次真实修复，用后来增加的断言复核历史实现与正确对照。两套引擎校准通过，另外预定 8 次现场初稿和单请求审查消融。
 - 发布[第七阶段实测结果](standalone-agent/RESPONSIBILITY-VERIFICATION.md)、[交付查看器](standalone-agent/RESPONSIBILITY.html)与[离线复核](standalone-agent/RESPONSIBILITY.md)。在 96 份配对起点上，自主相对固定多交付 27 份合格补丁，32 份现场初稿上少 1 份，18 份历史起点上少 9 份。记录误拦、实验失效和 264 笔请求的用量。修正补充汇总对四条实测路径与两条推演的键比较，保留原始评分及两套引擎的全部异常。未改动桌面端产品架构。

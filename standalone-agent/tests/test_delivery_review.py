@@ -5,7 +5,7 @@ from copy import deepcopy
 from io import StringIO
 from unittest import TestCase
 
-from checks.delivery_review import gates, memory, publish, reconcile
+from checks.delivery_review import gates, limits, memory, publish, reconcile
 from checks.lineage import campaign, grading, tickets
 from discovery.record import digest
 from tests.test_lineage import find, model
@@ -92,6 +92,27 @@ class MemoryTests(TestCase):
 
     def test_primary_published_readings_against_receipts(self):
         reconcile.verify(False)
+
+    def test_bounds_only_change_affected_dispositions(self):
+        pairs = gates.cohorts(False)
+        summary = limits.summarize(pairs, gates.primary.records())
+        for panel, v in summary["panels"].items():
+            for a, x in v["bounds"].items():
+                self.assertEqual(x["upper_clean"] - x["lower_clean"], len(x["affected"]))
+                self.assertEqual(x["upper_clean"] - x["clean"], len(x["potential"]))
+                self.assertTrue(set(x["potential"]) <= set(x["affected"]))
+                if a == "fixed":
+                    self.assertEqual(x["upper_clean"], x["lower_clean"])
+            self.assertEqual(
+                v["bounds"]["reading"]["affected"], v["bounds"]["discover"]["affected"]
+            )
+            for a, x in v["passed_fixed"].items():
+                self.assertEqual(x["net"], x["repaired"] - x["lost"])
+                self.assertEqual(x["n"], x["good"] + x["bad"])
+                self.assertFalse(set(x["gained"]) & set(x["lost_keys"]))
+        main = summary["panels"]["paired"]["passed_fixed"]["discover"]
+        self.assertEqual((main["n"], main["net"], main["tokens"]), (78, 27, 524935))
+        self.assertEqual(sum(x["all"]["requests"] for x in summary["physical"].values()), 264)
 
 
 class ComparisonTests(TestCase):

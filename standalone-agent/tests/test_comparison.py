@@ -6,8 +6,9 @@ import json
 import os
 import unittest
 from copy import deepcopy
-from http.client import HTTPConnection
+from http.client import HTTPConnection, HTTPResponse
 from pathlib import Path
+from socket import create_connection
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
 
@@ -273,13 +274,19 @@ class Offline(unittest.TestCase):
         with gateway(handler) as (port, key):
 
             def submit(route: str, payload: Data) -> tuple[int, bytes]:
-                conn = HTTPConnection("127.0.0.1", port, timeout=5)
-                try:
-                    conn.request("POST", route, encode(payload).encode())
-                    res = conn.getresponse()
-                    return res.status, res.read()
-                finally:
-                    conn.close()
+                # This fixture deliberately rejects a bad route before reading
+                # the body. A separate late send can reset the loopback socket
+                # on Windows before the test sees the server's 403 response.
+                body = encode(payload).encode()
+                head = (
+                    f"POST {route} HTTP/1.1\r\nHost: 127.0.0.1:{port}\r\n"
+                    f"Accept-Encoding: identity\r\nContent-Length: {len(body)}\r\n\r\n"
+                ).encode("ascii")
+                with create_connection(("127.0.0.1", port), timeout=5) as stream:
+                    stream.sendall(head + body)
+                    with HTTPResponse(stream) as res:
+                        res.begin()
+                        return res.status, res.read()
 
             self.assertEqual(submit("/wrong/measure", {})[0], 403)
             self.assertEqual(submit(f"/{key}/responses", {"tools": [tool, tool]})[0], 400)

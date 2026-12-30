@@ -65,7 +65,9 @@ jobs:
         run: node scripts/verify-turn-files.cjs
       - name: Preserve local history and check the context sent after switching agents
         if: ${{ !cancelled() }}
-        run: node scripts/verify-branch-display.cjs
+        run: |
+          node --test desktop/context-handoff.test.cjs desktop/references.test.cjs
+          node scripts/verify-branch-display.cjs
       - name: Check reading settings, link colors and sidebar project names
         if: ${{ !cancelled() }}
         run: node scripts/verify-reading-settings.cjs

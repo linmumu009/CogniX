@@ -6,6 +6,7 @@ const {jsonForDisk} = require('./storage.cjs');
 const {restoreConversation} = require('../renderer/conversation.js');
 const {isId,keyFor,seal,open,validateEnvelope} = require('./chat-vault-crypto.cjs');
 const {loadImages,capture,hideRows,dropRows,restoreRows,portableContent,restorePortable,displayImages} = require('./chat-vault-data.cjs');
+const {preserveHistory} = require('./history-snapshots.cjs');
 
 function lockedChat(id,originId,sourceId) {
   if (!isId(id) || (originId && !isId(originId)) || (sourceId && !isId(sourceId))) throw new Error('加密聊天标识无效。');
@@ -76,6 +77,7 @@ class ChatVault {
     // After the encrypted record has committed no ordinary read can return
     // the old title/body, even if an index cleanup or disk write must retry.
     this.shared.current=this.replace(lockedChat(id,previous?.portableOriginId,previous?.portableSourceId));
+    preserveHistory(this.shared.current,this.shared.current);
     await this.stores.schedules?.forgetChat?.(id);
     await this.stores.onSeal?.(id);
     this.shared.file.savedHashes=null;
@@ -94,6 +96,11 @@ class ChatVault {
       try {
         const images=await loadImages(this.shared.file,chat);
         const {local,portable}=capture(this.stores,chat,images,this.shared.current.version);
+        // Keep only this branch's already detached text in the local envelope.
+        // Live source chats and the portable backup stay independent.
+        const branch={chats:[chat]};
+        preserveHistory({chats:[],historySnapshots:this.shared.current.historySnapshots},branch);
+        if (branch.historySnapshots) local.historySnapshots=branch.historySnapshots;
         local.version=this.shared.current.version || 1;
         const localData=JSON.stringify(seal('local',id,local,salt,key));
         const movable=JSON.stringify(seal('portable',portable.chats[0].id,portable,salt,key));
@@ -136,12 +143,14 @@ class ChatVault {
     return this.shared.enqueue(async()=>{
       const body=await this.content(id,password);
       const db=this.db();
+      const next=this.replace(body.chat);
+      preserveHistory(this.shared.current,next,body.historySnapshots);
       transaction(db,()=>{
         const undo=body.catalog ? restorePortable(this.stores,body) : restoreRows(db,body.rows);
-        jsonForDisk(this.replace(body.chat));
+        jsonForDisk(next);
         db.prepare("UPDATE chat_vault SET phase='opening',undo=? WHERE chat=?").run(JSON.stringify(undo),id);
       });
-      await this.publish(this.replace(body.chat),body.images);
+      await this.publish(next,body.images);
       db.prepare('DELETE FROM chat_vault WHERE chat=?').run(id);
       this.shared.onChanged(null,this.shared.current);
       return {chatId:id,sealed:false};

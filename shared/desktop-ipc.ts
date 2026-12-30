@@ -176,7 +176,7 @@ const requestEvent = shape({...eventBase,type:oneOf('request'),requestId:id,kind
   extensionMethod:optional(oneOf('confirm','select','input','editor')),requiresPrefill:optional(bool),ephemeralValues:optional(answers)});
 const terminalFields = {type:oneOf('done','error','cancelled'),message:optional(text),sessionId:optional(id),
   predictionAvailable:optional(bool),nativeTurnId:optional(id),sessionResumable:optional(bool),artifactNote:optional(text),reviewId:optional(id),
-  artifacts:optional(list(shape({id,path:text,name:text}),2048)),usage:optional(replyUsage)};
+  changedPaths:optional(list(text,12)),artifacts:optional(list(shape({id,path:text,name:text}),2048)),usage:optional(replyUsage)};
 const terminal = shape({...eventBase,...terminalFields});
 const delta = shape({...eventBase,type:oneOf('delta'),text});
 const nativeInput = {...eventBase,inputId:id,mode:oneOf('steer','follow_up'),originalReplyId:optional(id)};

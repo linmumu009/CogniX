@@ -11,6 +11,7 @@
   const categories = {
     appearance:['外观与阅读','Appearance and reading','settings'],
     input:['字体和语言','Fonts and language','globe'],
+    handoff:['上下文与继承','Context and handoff','chat'],
     shell:['快捷键与系统入口','Shortcuts and desktop','terminal'],
     account:['账号与连接','Accounts and connections','sliders'],
     agents:['智能体管理','Agent manager','assistant'],
@@ -29,10 +30,12 @@
     agents:['本机 · 所选智能体','This device · Selected agent'],
     chat:['仅当前对话','Current chat only'],
   };
-  const pageScopes = {appearance:'desktop',input:'desktop',shell:'desktop',agents:'agents',providers:'providers',storage:'profile',data:'profile',support:'desktop'};
+  const pageScopes = {appearance:'desktop',input:'desktop',handoff:'desktop',shell:'desktop',agents:'agents',providers:'providers',storage:'profile',data:'profile',support:'desktop'};
   // Only index stable entry points. The active provider, credentials and CLI
   // versions are resolved by their existing settings pages.
   const searchSettings = [
+    ['handoff','#pref-handoffMode','切换智能体时继承上下文','Agent handoff','交接 摘要 快照 历史 附件 工具 预算 token CLI context tools files summary snapshot'],
+    ['handoff','#pref-referenceMode','引用聊天','Reference chat','@聊天 引用范围 引用线程 mention thread'],
     ['input','#pref-fontPreset','界面字体方案','Interface font preset','字体设置 字型 自定义 本机字体 typography typeface local fonts'],
     ['input','#pref-fontSize','界面字号','Interface text size','字体 大小 zoom'],
     ['input','#pref-letterSpacing','正文字间距','Chat letter spacing','字距 字体间距 字符间距 tracking'],
@@ -554,6 +557,25 @@
       }
       preview.append(element('code','preference-font-sample-code','const theme = "CogniX";'));
       typography.append(preview);
+      const handoff = group('handoff');
+      handoff.append(translate(element('p','preference-scope'),
+        '用于切换智能体或无法续接原生会话时的文字交接。原生续聊和明确选择的原生分支由 CLI 管理。',
+        'Controls text sent to a new agent or session. Native continuation and explicit native forks are managed by the CLI.'));
+      const commonModes=[['smart','智能继承','Smart'],['recent','最近 N 轮','Last N turns'],['summary','仅交接摘要','Summary only']];
+      choice(handoff,'handoffMode','跨智能体继承','Agent handoff',[...commonModes,['off','仅保留展示','Display only']],'smart');
+      choice(handoff,'referenceMode','@聊天默认范围','Default @chat scope',[...commonModes,
+        ['full','完整问答','All turns'],['selected','手动选择','Select turns']],'smart');
+      for (const [key,zh,en,suffix] of [
+        ['handoffRecent','最近问答轮数','Recent turn count',''],
+        ['handoffPercent','模型窗口占比','Model context share','%'],
+        ['handoffLimit','交接预算上限','Handoff budget cap',' token'],
+      ]) {
+        const values=CognixHandoff.choices[key];
+        choice(handoff,key,zh,en,[...values].sort((a,b)=>a-b).map(value=>[value,value+suffix,value+suffix]),values[0]);
+      }
+      handoff.append(translate(element('p','preference-scope'),
+        '窗口未知时最多使用 16,384 个估算 token。首次发送前可在输入框上方查看交接内容，并选择要重新附上的文件。',
+        'Unknown window sizes use up to 16,384 estimated tokens. Review the handoff above the composer and select any files to reattach.'));
       const shell = group('shell');
       const keys = element('dl','preference-keys');
       for (const [label,english,key] of [
@@ -594,6 +616,10 @@
       predictionHint.id = 'pref-prediction-hint';
       shell.append(predictionHint);
       for (const [key,zh,en,detail,english] of [
+        ['handoffSummary','自动提取交接摘要','Summarize earlier turns','智能模式下在本机摘录较早的任务、约束、进度和待办。','Extract earlier tasks, constraints, progress and next steps locally in Smart mode.'],
+        ['handoffTools','工具与文件摘要','Tool and file summaries','只添加调用状态统计和相关文件名。原始记录需在引用时单独选择。','Include status counts and related paths. Select original tool records explicitly when quoting.'],
+        ['handoffFiles','展开历史附件列表','Expand attachment choices','仅展开预览中的列表，每次仍需手动勾选。','Show choices in the preview. Each attachment still requires explicit selection.'],
+        ['handoffSnapshots','保留分支历史快照','Preserve branch snapshots','从现在起，新分支在删除原对话后仍保留所引用版本的文字。附件和文件权限不会复制。','Future branches retain referenced text when the original is deleted. Files and access grants are excluded.'],
         ['codexPredictions','Codex 下一步建议','Codex next message suggestions',
           '在原会话中单独采样，草稿为空时才请求。','Sample in the current session only while the draft is empty.'],
         ['claudePredictions','Claude Code 下一步建议','Claude Code next message suggestions',
@@ -624,7 +650,8 @@
           hint.textContent = error ? t(error) : toggle.disabled ?
             t('Windows 发行版可注册系统入口。','System integration is available in the packaged Windows builds.') : t(detail,english);
         });
-        copy.append(caption,hint);row.append(copy,toggle);shell.append(row);
+        copy.append(caption,hint);row.append(copy,toggle);
+        (key.startsWith('handoff') ? handoff : shell).append(row);
       }
       choice(shell,'notificationLevel','任务通知范围','Notify me about',[
         ['all','全部任务通知','All task events'],['attention','待处理与失败','Actions and failures'],

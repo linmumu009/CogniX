@@ -53,8 +53,8 @@ window.CognixNativeHistory = (() => {
       });
       confirm.disabled = true;
       actions.append(back,confirm);
-      body.append(note('只导入下方问答文字。原会话保持不变，工作目录、授权和附件不会带入。请先检查敏感内容。续聊时会把最近最多四轮文字节选发给所选智能体。',
-        'Only the text below is copied. The original session, folders, permissions and attachments stay separate. Check for private details. Continuing sends excerpts from up to four recent exchanges to the agent.'),status,transcript,actions);
+      body.append(note('只导入下方问答文字。原会话保持不变，工作目录、授权和附件不会带入。请先检查敏感内容。续聊时会按上下文设置选取历史。',
+        'Only the text below is copied. The original session, folders, permissions and attachments stay separate. Check for private details. Continuing uses your context settings.'),status,transcript,actions);
       api.nativeHistoryRead(entry.id).then(result=>{
         if (!shown(status)) return;
         data = result;

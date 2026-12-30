@@ -24,6 +24,26 @@ async function fixture(t) {
   return s;
 }
 
+test('locking the last branch takes the detached text out of plaintext and restores it only on unlock',async t=>{
+  const s=await fixture(t),shared=s.shared;
+  const source={id:'removed',messages:[{id:'q',role:'user',text:'only-in-detached-history',parentId:null},
+    {id:'r',role:'assistant',text:'finished',parentId:'q',status:'done'}],headId:'r',title:'Source',draft:''};
+  const c={id:'branch',messages:[],headId:null,harness:'claude',title:'Branch',draft:''};
+  const {inheritExchanges,linkDisplayHistory,sideChatContext,displayConversationPath}=require('../renderer/conversation.js');
+  let n=0;
+  inheritExchanges(c,sideChatContext(source),()=>String(++n),source);
+  linkDisplayHistory(c,source,'r');
+  await shared.commit({edits:[source,c].map(create=>({id:create.id,create}))});
+  await shared.commit({edits:[{id:source.id,remove:true}]});
+  assert.equal((await shared.read()).historySnapshots.length,1);
+  await s.vault.lock(c.id,password);
+  assert.doesNotMatch(await fs.readFile(shared.file.index.filename,'utf8'),/only-in-detached-history/);
+  await s.vault.unlock(c.id,password);
+  const state=await shared.read();
+  assert.equal(state.historySnapshots.length,1);
+  assert.equal(displayConversationPath(c,state.chats,c.headId,state.historySnapshots)[0].text,'only-in-detached-history');
+});
+
 test('scrypt/GCM locks all versions, images, review and artifact metadata; read-only display never publishes plaintext',async t=>{
   const s=await fixture(t),id='chat-a';
   const original=structuredClone((await s.shared.read()).chats[0]);

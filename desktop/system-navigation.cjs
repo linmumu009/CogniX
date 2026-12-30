@@ -6,11 +6,13 @@ const {JsonFile} = require('./storage.cjs');
 const {WindowsEntries} = require('./windows-entries.cjs');
 const {installedFontFamilies} = require('./local-fonts.cjs');
 const appearance = require('./appearance.cjs');
+const handoff = require('../renderer/context-handoff.js');
 const {fontZoom} = appearance;
 const {modes:approvalModes,supportsMode,approvalFor,isElevatedMode} = require('./approval-modes.cjs');
 const {brandPresets,brandIcon,isDarkTheme,darkIcon,menuBarImage} = require('./brand.cjs');
 
 const choices = {
+  ...handoff.choices,
   theme:['system','light','dark'],
   brandPreset:brandPresets,
   iconTheme:['app','system','light','dark'],
@@ -24,7 +26,7 @@ const validApprovalDefault = (harness,mode) => Object.hasOwn(approvalModes,harne
 const versionKey = version => typeof version === 'string' && version.length <= 100 && /^\d+\.\d+\.\d+(?:[-+][\w.+-]+)?$/.test(version);
 const defaults = {hotkey:'Ctrl+Alt+Space', tray:true, pet:false, codexPredictions:false, claudePredictions:false,
   qwenPredictions:false, zcodePredictions:false, notifications:true, windowsIntegration:false, firstConnectionConfigured:false,
-  ...appearance.defaults,...appearance.booleanFlags,approvalDefaults:{},approvalProfiles:{},
+  ...appearance.defaults,...appearance.booleanFlags,...handoff.flags,approvalDefaults:{},approvalProfiles:{},
   ...Object.fromEntries(Object.entries(choices).map(([key,values]) => [key,values[0]]))};
 const chatId = id => typeof id === 'string' && /^[A-Za-z0-9][A-Za-z0-9_.:-]{0,199}$/.test(id);
 
@@ -157,6 +159,7 @@ class SystemNavigation {
         if (values.includes(stored[key])) this.prefs[key] = stored[key];
       }
       Object.assign(this.prefs,appearance.read(stored));
+      Object.assign(this.prefs,handoff.settings(stored));
       this.prefs.approvalDefaults = Object.fromEntries(Object.entries(stored.approvalDefaults || {})
         .filter(([harness,mode]) => mode && validApprovalDefault(harness,mode)));
       this.prefs.approvalProfiles = {};

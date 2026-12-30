@@ -190,7 +190,7 @@ async function verify() {
     step('changing the CLI explicitly still supports a Qwen handoff');
     // This legacy fixture has no provider revision. Confirm the desired
     // connection directly in the destination picker instead of guessing.
-    const handoffPreview = await win.evaluate(()=>branchExchanges(selected(),selected().headId).map(({user,assistant})=>({user,assistant})));
+    const handoffPreview = await win.evaluate(()=>CognixHandoffUI.automatic(selected(),selected().headId,'').exchanges);
     await win.locator('#pickHarness').click();
     await modal().locator('.provider-row').filter({hasText:'Qwen Code'}).click();
     await expect(modal().locator('.chat-model-picker[data-page=models]')).toBeVisible();

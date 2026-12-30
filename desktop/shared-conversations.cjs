@@ -2,6 +2,7 @@
 
 const {randomUUID} = require('node:crypto');
 const {apply,equal} = require('../renderer/conversation-sync.js');
+const {preserveHistory} = require('./history-snapshots.cjs');
 const {interrupt:interruptReply,followups,readyFollowup} = require('../renderer/conversation-turn.js');
 const terminalReplies = new Set(['done','error','cancelled']);
 const maxQueued = 20;
@@ -116,7 +117,7 @@ class SharedConversations {
           return lease && lease.owner !== source;
         }, recoverDraft:chat => ({
           ...chat,id:randomUUID(),title:'恢复的草稿 · '+chat.title,messages:[],headId:null,
-          archived:false,unread:false,pinned:false,updated:Date.now(),contextStart:0,
+          archived:false,unread:false,pinned:false,updated:Date.now(),contextStart:0,displaySource:undefined,
         }),
       });
       // Consume only in the same disk transaction as the new question and
@@ -161,6 +162,10 @@ class SharedConversations {
         if (nextAnswer && parent?.queuedFollowup?.id === lease.queueId) advanceQueue(chat,parent,nextAnswer.id);
       }
       if (!next.chats.some(c => c.id === next.selected)) next.selected = next.chats[0]?.id || null;
+      // Draft keystrokes and streaming deltas cannot change branch ownership.
+      if (patch.edits.some(edit=>edit.remove || edit.create || ['displaySource','contextStart','projectId','cwd']
+        .some(key=>Object.hasOwn(edit.change?.set || {},key) || edit.change?.unset?.includes(key))))
+        preserveHistory(this.current,next);
       if (equal(this.current,next)) return this.current;
       await this.file.write(next);
       this.current = await this.file.read(); // Return the durable image references.

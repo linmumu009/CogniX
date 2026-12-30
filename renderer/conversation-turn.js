@@ -88,6 +88,7 @@ const CognixConversationTurn = (() => {
     if (event.artifacts?.length) reply.artifacts = event.artifacts;
     if (event.artifactNote) reply.artifactNote = event.artifactNote;
     if (event.reviewId) reply.reviewId = event.reviewId;
+    if (event.changedPaths?.length) reply.changedPaths = event.changedPaths;
     reply.note = event.message || (event.type === 'cancelled' ? '已停止生成。' : event.type === 'error' ? '运行失败。' :
       (reply.text || reply.artifacts?.length ? '' : '智能体结束了本轮任务，未返回文本。'));
     for (const item of entries(reply)) {

@@ -20,6 +20,7 @@ test('a confirmed clear interrupted after the catalog commit resumes at startup,
   await seed(store);
   const host = {active:() => false,flush:async () => {},resetViews:async () => {},changed:() => {}};
   const privacy = new PrivacyData(store,host);
+  (await store.shared.read()).historySnapshots=[{id:'detached',messages:[{text:'archived'}]}];
   const write = store.shared.file.write.bind(store.shared.file);
   store.shared.file.write = async () => {throw new Error('disk failure');};
   await assert.rejects(privacy.clear('history'),/disk failure/);
@@ -28,6 +29,7 @@ test('a confirmed clear interrupted after the catalog commit resumes at startup,
   const reopened = new PrivacyData(store,host);
   await reopened.init();
   assert.deepEqual((await store.shared.read()).chats,[]);
+  assert.equal((await store.shared.file.read()).historySnapshots,undefined);
   assert.equal(store.projects.list().projects.length,1);
   assert.equal(store.projects.list().personalMemory,'个人记忆');
   await assert.rejects(fs.access(privacy.intent.filename));

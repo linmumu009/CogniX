@@ -343,7 +343,7 @@ window.CognixRemote = (() => {
     const hostKind=target.type==='cloud' ? t('自托管云主机','Self-hosted cloud VM') : t('已配对设备','Paired device');
     tasks.append(element('p','modal-note',[hostKind,provider(route.harness).name,route.model].filter(Boolean).join(' · ')));
     if (source()?.messages.some(m=>m.status==='done')) tasks.append(control(t('准备交接当前对话','Prepare current chat for handoff'),()=>{
-      const turns=recentExchanges(conversationPath(source()));
+      const turns=recentExchanges(handoffPath(source()));
       const excerpt=turns.map(turn=>t('用户','User')+'\n'+turn.user+'\n\n'+t('回答','Answer')+'\n'+turn.assistant).join('\n\n');
       if (!excerpt) {status(t('当前版本没有完成的文字回复。','This version has no completed text reply.'));return;}
       prompt=t('在新会话继续以下工作。请使用下面的问答节选作为背景。','Continue in a new session using these excerpts as context.')+'\n\n'+excerpt+'\n\n'+t('下一步任务','Next task')+'\n';

@@ -471,9 +471,9 @@ function drawMessages(chat,path,start,end) {
       (m.inherited && !next?.inherited ? [{title:branchSourceTitle(chat)}] : []);
     for (const {harness,title} of boundaries) {
       if (!harness && !title) continue;
-      const label = harness ?
+      const label = (displayOrigin(m)?.chat.historyOnly ? uiText('本地文字快照 · ','Local text snapshot · ') : '') + (harness ?
         uiText('已切换至 {agent}','Switched to {agent}',{agent:provider(harness).name}) :
-        uiText('继承自 · {source}','Branched from · {source}',{source:title});
+        uiText('继承自 · {source}','Branched from · {source}',{source:title}));
       const divider = element('div','branch-divider');
       divider.setAttribute('role','separator');
       divider.setAttribute('aria-label',label);
@@ -504,7 +504,7 @@ function addReplyMenu(actions,chat,message) {
     if (!message.inherited) entries.push({label:uiText('从此回答开旁聊','Side chat from this reply'),icon:'chat',
       action:() => window.CognixChatActions.openSideChat(chat,message.id)});
   }
-  if (message.text || message.artifacts?.length) entries.push({label:uiText('分享此回答','Share this answer'),icon:'link',
+  if (!origin?.chat.historyOnly && (message.text || message.artifacts?.length)) entries.push({label:uiText('分享此回答','Share this answer'),icon:'link',
     action:() => window.CognixCollaboration.share({kind:'answer',id:origin?.chat.id || chat.id,message:origin?.message.id || message.id})});
   if (message.text && projectFor(chat) && !message.inherited) entries.push({label:uiText('保存为项目来源'),icon:'bookmark',
     get disabled() {return savingProjectAnswers.has(message);},action:() => saveProjectAnswer(chat,message)});
@@ -654,6 +654,7 @@ function updateAssistant(row,chat,m) {
   status.textContent = [m.contextNote,runtimeNote,m.artifactNote].filter(Boolean).join(' · ');
   status.classList.toggle('error',m.status === 'error');
   status.hidden = !status.textContent;
+  CognixHandoffUI.showReceipt(status,m.handoffReceipt);
   CognixTasks.renderActivity(row.querySelector('.run-activity'),chat,m);
   CognixTasks.renderChanges(row.querySelector('.message-changes'),chat,m);
   renderReplyMetadata(row.querySelector('.reply-meta'),chat,m);
@@ -809,6 +810,7 @@ function render({followThread = false} = {}) {
   $('findInChat').disabled = empty;
   renderWorkingDirectory(c);
   renderComposerProject(c);
+  CognixHandoffUI.composer(c);
   const draftText = promptHistory.preview(c) ?? c.draft;
   if (composingChatId !== c.id && $('prompt').value !== draftText) $('prompt').value = draftText;
   const p = provider(c.harness);
@@ -1062,7 +1064,7 @@ function chooseHarness() {
   openModal(uiText('选择智能体'),body => {
     const list = element('div','harness-options');
     const manage = button(uiText('智能体管理','Agent management'),'picker-advanced',showManager);
-    if (selected().messages.length) body.append(element('p','modal-note',uiText('保留对话和草稿，首次发送时附上最近的问答节选。')));
+    if (selected().messages.length) body.append(element('p','modal-note',uiText('保留对话和草稿，首次发送时按「上下文与继承」设置交接。','Keeps your chat and draft. The first message uses your context and handoff settings.')));
     for (const p of providers) {
       const row = providerRow(p,() => switchAgent(p.id,list));
       const current = p.id === selected().harness;
@@ -1402,7 +1404,7 @@ function chooseBranch(chat, headId, changes, {remember=false,asDefault=false,nat
       form.append(label);
     }
     if (!inPlace && settings.cwd) form.append(element('p','modal-note',uiText('新对话的工作目录','Working directory')+' · '+settings.cwd));
-    const preview = exchanges.length && contextPreview(exchanges);
+    const preview = exchanges.length && element('div');
     if (preview) form.append(preview);
     const actions = element('div','dialog-actions');
     const open = element('button','dialog-btn primary');
@@ -1415,13 +1417,22 @@ function chooseBranch(chat, headId, changes, {remember=false,asDefault=false,nat
       nativeChoice.hidden = !canCarryNative();
       if (inPlace) {note.hidden=true;open.textContent=uiText('确认切换','Confirm switch');return;}
       const native = !nativeChoice.hidden && useNative.checked;
-      if (preview) preview.hidden = native;
+      let hasText=false;
+      if (preview) {
+        preview.hidden = native;
+        if (!native) {
+          const plan=CognixHandoffUI.automatic(chat,headId,
+            changes ? turnPrompt(chat.draft,files(chat).filter(f=>!f.projectContext),[]) : '',selectedRoute());
+          hasText=plan.exchanges.length>0;
+          CognixHandoffUI.preview(preview,plan);
+        }
+      }
       note.textContent = native ? uiText('首次发送时，所选模型将在独立会话中接续至这条回复。原会话保留。','Your first message continues through this reply in a separate native session. The original stays available.') :
-        exchanges.length ? uiText('首次发送时，所选智能体会收到下方 '+exchanges.length+' 轮文字节选。原附件和原生会话 ID 留在原对话。',
-          'The first message includes the '+exchanges.length+' exchanges below as text. Original files and session IDs stay in the source chat.') :
+        exchanges.length ? uiText('以下按目标模型估算，首次发送时会根据草稿重新计算。历史附件和原生会话 ID 不会自动发送。',
+          'Estimated for the target model and recalculated at send time. Past attachments and session IDs stay local.') :
         uiText('没有可发送的完整问答。','There are no completed exchanges to send.');
       open.textContent = native ? uiText('沿用原生历史继续','Continue with native history') :
-        exchanges.length ? uiText('带上文字继续','Continue with text') :
+        hasText ? uiText('带上文字继续','Continue with text') :
         keepDisplay ? uiText('仅保留历史展示','Keep history for viewing only') : uiText('打开新对话','Open new chat');
     };
     useNative.onchange = refreshHistory;
@@ -1510,8 +1521,8 @@ function reviseTurn(chat, question, retry = false) {
       detail.textContent = native.checked ?
         uiText('从这条提问之前的原生历史生成新版本，可能包含工具记录。原版本保留，文件改动不会撤销。',
           'Start a new version from the native history before this question. This can include tool results. Existing versions and files are unchanged by the rewind.') :
-        uiText('另开 CLI 会话，带上此前最多四轮问答的文字。保留旧版本，不撤销文件改动。',
-          'Start a separate CLI session with up to four earlier exchanges as text. Keep older versions and file changes.');
+        uiText('另开 CLI 会话，按上下文设置选取之前的问答。保留旧版本，不撤销文件改动。',
+          'Start a new CLI session using your context settings. Keep older versions and file changes.');
     };
     if (question.parentId && nativeForkMode(chat,chat,replayRef)) {
       native.checked = true;
@@ -1569,6 +1580,9 @@ function renameChatDialog(c) {
 function deleteChatDialog(c) {
   openModal(uiText('删除这段对话？','Delete this chat?'),body => {
     body.append(element('p','modal-note',uiText('将删除「{title}」的本地聊天记录。','Local chat history for “{title}” will be deleted.',{title:c.title})));
+    const branches=state.chats.filter(row=>row.displaySource?.chatId===c.id && row.displaySource.snapshot);
+    if (branches.length) body.append(element('p','modal-note',uiText('已有分支会保留所引用版本的文字快照。删除相关分支或清空历史后，未被引用的快照会一并移除。',
+      'Existing branches keep text snapshots of the referenced versions. Removing the last branch or clearing history removes the snapshots.')));
     const actions = element('div','dialog-actions');
     const cancel = button(uiText('取消'),'dialog-btn',closeModal); cancel.dataset.modalFocus = '';
     actions.append(cancel,button(uiText('删除'),'dialog-btn danger',() => {
@@ -1627,7 +1641,7 @@ function changeComposerWorkspace(chat,{projectId,cwd},anchor,{outside=false}={})
 
   if (!chat.messages.length || outside) {apply([]);return;}
 
-  const exchanges = recentExchanges(currentWorkspacePath(chat)).map(pair => ({...pair,harness:pair.harness || chat.harness}));
+  const exchanges = recentExchanges(handoffPath(chat)).map(pair => ({...pair,harness:pair.harness || chat.harness}));
   openModal(uiText('在新目录续聊','Continue in a new folder'),body => {
     const scope = usesProjectDefault ? uiText('项目默认目录','Project default folder') :
       cwd ? (targetProject ? uiText('此对话的临时工作目录','Temporary working folder for this chat') :
@@ -1724,6 +1738,7 @@ function applyChatProject(chat, destination) {
   chat.cwd = destination.directory;
   chat.contextStart = chat.messages.length;
   delete chat.displaySource;
+  delete chat.handoffDisabled;
   chat.group = '';
   pendingFiles.set(chat.id,files(chat).filter(f => !f.projectContext));
   chat.updated = Date.now();
@@ -1945,13 +1960,15 @@ async function startTurn(c,{text,attachments,previousId,retryQuestion,replay = f
   const profileSource = forkFrom ? state.chats.find(chat=>chat.id===forkFrom.chatId)?.messages.find(m=>m.id===forkFrom.replyId) :
     sessionId ? parent : undefined;
   const nativeProfileModel = nativeProfileFor(profileSource,c.model);
-  const history = sessionId || startsWithoutMemory || forkFrom ? [] : recentExchanges(before);
   const assistant = queueId || scheduledRunId ? null :
     window.CognixExtensions.activeAssistant(c,text,replay ? previousAssistant || null : c.draftAssistant);
   const instruction = assistant ? userText.slice(assistant.text.length).trimStart() : userText;
   if (assistant && !instruction && !attachments.length) {
     onError(uiText('请在助手调用后填写任务。','Add a task after the assistant invocation.'));return;
   }
+  const assembleHistory = () => CognixHandoffUI.automatic(c,previousId,turnPrompt(instruction,attachments,[]));
+  const transfer = sessionId || startsWithoutMemory || forkFrom || !before.length ? null : assembleHistory();
+  const history = transfer?.exchanges || [];
   // Gemini's native @assistant selector must precede history, project context
   // and any research instructions. Keep the reviewed user text in chat history.
   const body = window.CognixResearch.brief(research.mode,turnPrompt(instruction,attachments,history));
@@ -1968,13 +1985,14 @@ async function startTurn(c,{text,attachments,previousId,retryQuestion,replay = f
     ...(attachments.length ? {attachments} : {}),
   };
   const reply = {id:scheduledRunId ? 'result-'+scheduledRunId : uid(),parentId:question.id,role:'assistant',text:'',status:'pending',timeline:[],startedAt,citationScheme:1,harness:c.harness,
-    ...(startsWithoutMemory ? {privacyContextReset:true} : {}),
+    ...(startsWithoutMemory || transfer?.displayOnly ? {privacyContextReset:true} : {}),
     ...(nativeProfileModel ? {nativeProfileModel} : {}),
     ...(['search','report'].includes(research.mode) ? {research:{mode:research.mode,actions:[]}} : {}),
     taskWorkspace:c.cwd || (c.projectId ? '本机项目工作目录' : c.sideChat ? '本机旁聊工作目录' : '本机默认工作目录'),
     ...(connection ? {providerId:connection.id,providerName:connection.name,providerRevision:connection.revision,model:c.model} : {}),
     note:attachments.length ? '正在将 '+attachments.length+' 份材料交给 '+provider(c.harness).name+'…' : '',
-    contextNote:forkFrom ? uiText('请求复制 '+provider(c.harness).name+' 原生历史','Requested native '+provider(c.harness).name+' history') : history.length ? '已附上最近 '+history.length+' 轮对话文字节选':''};
+    ...(transfer?.total ? {handoffReceipt:CognixHandoffUI.receipt(transfer,attachments)} : {}),
+    contextNote:forkFrom ? uiText('请求复制 '+provider(c.harness).name+' 原生历史','Requested native '+provider(c.harness).name+' history') : ''};
   const id=scheduledRunId || uid();
   const expectedHead = c.headId;
   const expectedRoute = turnRoute(c);
@@ -1999,6 +2017,7 @@ async function startTurn(c,{text,attachments,previousId,retryQuestion,replay = f
     if (!state.chats.includes(c) || c.headId !== expectedHead || !CognixStateSync.equal(turnRoute(c),expectedRoute) ||
         (assistant && !replay && !CognixStateSync.equal(assistant,window.CognixExtensions.activeAssistant(c,c.draft.trim()))) ||
         !sameMaterials || window.CognixPrivacy?.settings.historyEnabled === false || memoryPermitted(c) !== memoryEnabled ||
+        (transfer && !CognixStateSync.equal(transfer,assembleHistory())) ||
         (!replay && !queueId && c.draft.trim() !== text) || (sessionId && resumeId() !== sessionId)) {
       await api.releaseRun(id); onError('当前对话或草稿已变化，请重新确认发送。'); return;
     }

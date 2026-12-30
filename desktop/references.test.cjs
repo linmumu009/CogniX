@@ -29,6 +29,21 @@ test('a chat mention snapshots completed turns from the selected branch and stay
   assert.equal(refs.turnPrompt('请复核',[],[]),'请复核');
 });
 
+test('a mention after moving or resetting never reuses old text or an automatic title',()=>{
+  const chat={id:'source',title:'private-title',headId:'r2',messages:[
+    {id:'q',parentId:null,role:'user',text:'private question'},
+    {id:'r',parentId:'q',role:'assistant',status:'done',text:'private reply'},
+    {id:'q2',parentId:'r',role:'user',text:'allowed'},
+    {id:'r2',parentId:'q2',role:'assistant',status:'done',text:'ok',privacyContextReset:true},
+  ]};
+  for (const contextStart of [0,2]) {
+    const quote=refs.chatReference({...chat,contextStart});
+    assert.doesNotMatch(JSON.stringify(quote),/private/);
+    assert.match(quote.text,/allowed/);
+  }
+  assert.throws(()=>refs.chatReference({...chat,sealed:true}));
+});
+
 test('browser mentions carry exactly the URL and optional selected text', () => {
   const url = 'https://example.org/read?q=1';
   assert.equal(refs.pageReference(url,'  第一段\n第二段 ').text,url + '\n\n第一段\n第二段');

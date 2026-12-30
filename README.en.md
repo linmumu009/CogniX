@@ -16,7 +16,7 @@ Open Desktop settings to preview, import or export themes and customize colors a
 
 **Development build** · Open **Desktop settings → Appearance and reading → Menu density** to choose Compact, Standard (default), or Comfortable. This changes in-app menus such as the agent, model, and approval pickers. Native menus keep the system style.
 
-**Conversation history** · When you switch agents and continue in the same workspace, you can still see the original messages, files and run details. The first request to a different CLI includes text excerpts from up to four recent completed exchanges. [History and context (Chinese)](docs/user-guide.md#切换智能体后能看到什么)
+**Conversation history** · Switching agents in the same workspace keeps messages, files and run details visible. Smart handoff fits recent completed turns to the target model’s context budget and summarizes earlier turns locally. Open **Handoff** before sending to review the text, reattach files or keep history for display only. Set budgets and @chat defaults in **Desktop settings → Context and handoff**. [History and context (Chinese)](docs/user-guide.md#切换智能体后能看到什么)
 
 **Switching agents in the development build** · Select an installed, available CLI in the composer. Missing CLIs are grayed out. Download them from **Agent management** at the bottom of the menu. CogniX keeps the model and reuses a compatible connection under the same provider, adding a protocol on the same origin when needed. If you have no provider, the setup form opens directly. You can test custom gateway support in Model settings. [Switching rules (Chinese)](docs/user-guide.md#切换智能体后能看到什么)
 

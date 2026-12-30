@@ -66,6 +66,8 @@
   <script defer src="./research.js"></script>
   <script defer src="./artifact-comments.js"></script>
   <script defer src="./conversation.js"></script>
+  <script defer src="./context-handoff.js"></script>
+  <script defer src="./handoff-ui.js"></script>
   <script defer src="./chat-actions.js"></script>
   <script defer src="./flashcards-model.js"></script>
   <script defer src="./quiz-model.js"></script>
@@ -258,6 +260,7 @@
               <button type="button" id="pickFolder" class="compose-context-action" aria-haspopup="dialog" disabled><i data-icon="folder" aria-hidden="true"></i><span id="folderName">选择工作目录</span><span id="folderScope" aria-hidden="true" hidden></span></button>
             </div>
             <button type="button" id="pickProjectContext" class="compose-context-action" aria-haspopup="dialog" hidden><span></span></button>
+            <button type="button" id="previewHandoff" class="compose-context-action" aria-haspopup="dialog" hidden><span></span></button>
           </div>
           <section id="composerApprovalRequests" class="composer-approvals" aria-labelledby="composerApprovalsHeading" hidden>
             <div class="composer-approvals-header" id="composerRequestsHeader">

@@ -24,8 +24,9 @@ async function seed(dir,profile,cwd) {
     messages.push({id:'q'+n,parentId:messages.at(-1)?.id || null,role:'user',text:'问题'+n},
       {id:'a'+n,parentId:'q'+n,role:'assistant',harness:'codex',status:'done',text:'回答'+n});
   }
-  // Beyond both limits of the short handoff: more than four turns, and a
-  // long answer whose middle must stay visible but out of the next prompt.
+  // Both legacy excerpt limits must be gone in smart mode.
+  messages[4].attachments=[{kind:'text',name:'manual.txt',text:'MANUAL_ATTACHMENT_ONLY'}];
+  messages[4].files=['manual.txt'];
   messages[9].text += '甲'.repeat(1600)+'DISPLAY_ONLY'+'乙'.repeat(1600);
   messages[0].inherited = messages[1].inherited = true;
   // Older replies can omit their harness. They still belong to the source CLI.
@@ -95,15 +96,15 @@ async function verify() {
   }
 
   async function switchTo(label,id) {
-    const preview=await win.evaluate(()=>branchExchanges(selected(),selected().headId).map(({user,assistant})=>({user,assistant})));
-    assert.equal(preview.length,4);
-    assert.ok(!JSON.stringify(preview).includes('DISPLAY_ONLY'));
     await win.locator('#pickHarness').click();
     const modal=win.locator('#modal');
     await modal.locator('.provider-row').filter({hasText:label}).first().click();
     await expect(modal).not.toBeVisible();
     await expect(modal.locator('#branchHarness')).toHaveCount(0);
     await expect.poll(()=>win.evaluate(()=>selected().harness)).toBe(id);
+    const preview=await win.evaluate(()=>CognixHandoffUI.automatic(selected(),selected().headId,'').exchanges);
+    assert.ok(preview.length>=6);
+    assert.ok(JSON.stringify(preview).includes('DISPLAY_ONLY'));
     return preview;
   }
 
@@ -187,6 +188,38 @@ async function verify() {
     const preview=await switchTo('Claude Code','claude');
     assert.deepEqual(await win.evaluate(()=>[selected().providerId,selected().model]),['api:original:anthropic-messages','source-model']);
     await expect(win.locator('.branch-divider').last()).toHaveText('已切换至 Claude Code');
+    await win.locator('#previewHandoff').click();
+    await expect(win.locator('#handoffPreview')).toContainText('6 轮问答');
+    await expect(win.locator('#handoffPreview')).toContainText('DISPLAY_ONLY');
+    await expect(win.locator('#handoffPreview')).not.toContainText('TOOL_ONLY');
+    await expect(win.locator('#modalBody .handoff-items input')).not.toBeChecked();
+    await win.locator('#closeModal').click();
+    await win.evaluate(()=>CognixPreferences.open(null,{page:'handoff'}));
+    await expect(win.locator('#pref-handoffMode')).toHaveValue('smart');
+    await win.locator('#pref-handoffMode').selectOption('recent');
+    await expect.poll(()=>win.evaluate(()=>CognixPreferences.current.handoffMode)).toBe('recent');
+    assert.equal(await win.evaluate(()=>CognixHandoffUI.automatic(selected(),selected().headId,'').direct),4);
+    await win.locator('#pref-handoffMode').selectOption('smart');
+    await expect.poll(()=>win.evaluate(()=>CognixPreferences.current.handoffMode)).toBe('smart');
+    await win.locator('#closeModal').click();
+    await win.locator('#prompt').fill('@原任务');
+    await win.locator('#mentions .mention-option').filter({hasText:'原任务'}).first().click();
+    await win.locator('#handoffScope').selectOption('summary');
+    await expect(win.locator('#handoffPreview')).toContainText('6 轮摘要');
+    await win.locator('#handoffScope').selectOption('selected');
+    await win.locator('#modalBody > .handoff-items input').nth(2).check();
+    await expect(win.locator('#handoffPreview')).toContainText('问题3');
+    await expect(win.locator('#handoffPreview')).not.toContainText('问题1');
+    await win.locator('.handoff-group').filter({hasText:'manual.txt'}).locator('summary').click();
+    await win.locator('.handoff-group').filter({hasText:'manual.txt'}).locator('input').check();
+    await win.locator('#modalBody .dialog-btn.primary').click();
+    await expect(win.locator('#modal')).not.toBeVisible();
+    await expect(win.locator('#prompt')).toHaveValue('');
+    const quoted=await win.evaluate(()=>files(selected()).map(f=>f.text));
+    assert.equal(quoted[0],'MANUAL_ATTACHMENT_ONLY');
+    assert.match(quoted[1],/问题3/);
+    assert.doesNotMatch(quoted[1],/TOOL_ONLY|问题1|MANUAL_ATTACHMENT_ONLY/);
+    await win.evaluate(()=>replaceDraftFiles(selected(),[]));
     await checkFiles(finishedAt);
     // A state refresh can replace the transcript before the asynchronous
     // <details> toggle event. Neither expanding nor collapsing may be lost.
@@ -210,13 +243,18 @@ async function verify() {
     assert.equal(request.harness,'claude');
     assert.ok(!request.forkFrom && !request.sessionId);
     assert.deepEqual(JSON.parse(request.prompt.match(/文字节选（JSON，仅供参考）：\n([^\n]*)\n/)[1]),preview);
-    assert.doesNotMatch(JSON.stringify(request),/问题1|DISPLAY_ONLY|TOOL_ONLY|ARTIFACT_ONLY|HIDDEN_VERSION|codex-only-session|review-only/);
+    assert.match(request.prompt,/问题1/);
+    assert.match(request.prompt,/DISPLAY_ONLY/);
+    assert.equal(preview.at(-1).results.done,1);
+    assert.ok(preview.at(-1).results.files.includes(report));
+    assert.doesNotMatch(JSON.stringify(request),/MANUAL_ATTACHMENT_ONLY|TOOL_ONLY|ARTIFACT_ONLY|HIDDEN_VERSION|codex-only-session|review-only/);
     await win.evaluate(async runId=>{
       onEvent({type:'delta',text:'Claude 新回复',runId});
       onEvent({type:'done',runId});
       await save(true);
     },request.runId);
     await expect(win.locator('#messages')).toContainText('Claude 新回复');
+    await expect(win.locator('.handoff-receipt').last()).toContainText('6 轮问答');
     await checkHistoryPanels();
     await switchTo('Codex','codex');
     await checkFiles(finishedAt);
@@ -259,7 +297,18 @@ async function verify() {
     await change.click();
     await expect(win.locator('#answerPreview')).toContainText('无法预览文件');
     assert.deepEqual(errors,[]);
-    console.log('PASS: full history across all eight agents, verified files, read-only review, outputs, text-only handoff and restart.');
+    await win.evaluate(async()=>{
+      state.chats=state.chats.filter(c=>c.id!=='source');
+      await save(true);
+    });
+    await app.close();app=null;
+    await launch();
+    await expect(win.locator('#messages')).toContainText('DISPLAY_ONLY');
+    await expect(win.locator('#messages')).toContainText('问题1');
+    await expect(win.locator('#messages')).not.toContainText('ONLY_IN_ORIGINAL');
+    await expect(win.locator('#messages .turn-file-link')).toHaveCount(0);
+    assert.deepEqual(errors,[]);
+    console.log('PASS: all eight agents, verified files, preview, budgeted handoff, deletion and restart.');
   } catch (error) {
     // A broken renderer cannot respond to the quit-time draft flush. End
     // only this disposable fixture so CI reports the original failure.

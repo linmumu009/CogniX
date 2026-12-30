@@ -38,7 +38,7 @@ const CognixStateSync = (() => {
   }
   function diff(before,after) {
     const edits = records(before.chats || [],after.chats || [],true);
-    const settings = fields(before,after,['chats','modelDefaults']);
+    const settings = fields(before,after,['chats','modelDefaults','historySnapshots']);
     const defaults = fields(before.modelDefaults || {},after.modelDefaults || {});
     return edits.length || settings || defaults ? {edits,settings,defaults} : null;
   }
@@ -125,7 +125,7 @@ const CognixStateSync = (() => {
   function apply(data,patch,options = {}) {
     if (!patch) return data;
     const result = {...data};
-    assign(result,patch.settings,['chats','modelDefaults',...(options.primary === false ? ['selected'] : [])]);
+    assign(result,patch.settings,['chats','modelDefaults','historySnapshots',...(options.primary === false ? ['selected'] : [])]);
     result.modelDefaults = {...data.modelDefaults};
     assign(result.modelDefaults,patch.defaults);
     result.chats = applyRecords(data.chats || [],patch.edits,true,options);

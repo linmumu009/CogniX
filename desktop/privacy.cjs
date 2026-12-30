@@ -166,6 +166,7 @@ class PrivacyData {
     await this.shared.enqueue(async () => {
       const current = this.shared.current;
       const next = {...current,chats:[],selected:null};
+      delete next.historySnapshots;
       // Mark before writing so a retry after a partially completed file
       // operation cannot let another window resurrect a deleted chat.
       for (const c of current.chats) this.shared.deleted.add(c.id);

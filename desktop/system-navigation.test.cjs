@@ -169,6 +169,22 @@ test('appearance and input preferences migrate, serialize edits from peers and r
   }
 });
 
+test('handoff preferences persist separately from themes and reject invalid limits',async t=>{
+  const {nav,dir,electron}=await fixture(t);
+  assert.equal(nav.settings().handoffMode,'smart');
+  assert.equal(nav.settings().handoffFiles,false);
+  const update={handoffPercent:'30',handoffLimit:'8192',handoffMode:'off',referenceMode:'selected',handoffTools:false};
+  await nav.configure(update);
+  for (const patch of [{handoffMode:'all'},{handoffPercent:'100'},{handoffTools:1},{handoffLimit:'-1'}])
+    await assert.rejects(nav.configure(patch));
+  nav.dispose();
+  const restart=new SystemNavigation({electron,dataDirectory:dir,onAction(){}});
+  t.after(()=>restart.dispose());
+  const saved=await restart.start();
+  for (const [key,value] of Object.entries(update)) assert.equal(saved[key],value);
+  assert.equal('handoffMode' in JSON.parse(restart.exportTheme()).values,false);
+});
+
 test('menu density is broadcast and saved independently of color and font themes',async t => {
   const changes = [];
   const {nav,dir,electron} = await fixture(t,{onSettings:settings => changes.push(settings.menuDensity)});

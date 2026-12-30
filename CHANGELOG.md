@@ -2,6 +2,8 @@
 
 ## 独立智能体 · 2026-12-30
 
+- 增加[第七阶段判据压力测试](standalone-agent/checks/green_review/PROTOCOL.md#判据用反时会怎样)与离线查看器生成程序。16 份正确变更在故意把新承诺当成旧版兼容时均触发可复现的误报。该结果与模型的实际误报率分开。查看器验证了逐份重算、实验读数、评分切换和成本推演。
+
 - 为第七阶段固定[交付、分层、误报、用量与敏感性复核](standalone-agent/checks/green_review/PROTOCOL.md#统计核对)。验证整题配对判定、暂缓交付的损失、共享首问去重和两种离线组合。用本地模拟数据全程演练，未读取正式提案与成绩。
 
 - 增加[48 份未提供给模型的变更](standalone-agent/checks/green_review/panel.json)，逐一核对新增行为反例与正确对照，在揭晓正式结果前固定[实验复用的测量方法](standalone-agent/checks/green_review/PROTOCOL.md)。两套引擎完成校准。

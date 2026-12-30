@@ -1,0 +1,898 @@
+{
+  "argument": {
+    "contract": {
+      "binding": "61602304d3659a6ea7e0915fdb3363cf4fcfceb25695902531e6098fff0432e1",
+      "observations": [
+        {
+          "value": true
+        },
+        {
+          "value": true
+        },
+        {
+          "value": false
+        },
+        {
+          "value": true
+        }
+      ],
+      "probe": "a437acc114f4017c3eeaeaff896fc9508aa0314b9bcf3631eb02d51d77ce9025",
+      "slot": 0,
+      "status": "clear"
+    },
+    "legacy": {
+      "binding": "61602304d3659a6ea7e0915fdb3363cf4fcfceb25695902531e6098fff0432e1",
+      "observations": [
+        {
+          "value": true
+        },
+        {
+          "value": true
+        },
+        {
+          "value": false
+        },
+        {
+          "value": true
+        }
+      ],
+      "probe": "656302ed498ae51f29ea4c9506865fec1518c048aeb934a9571c6079587b83ca",
+      "repeated": [
+        {
+          "value": true
+        },
+        {
+          "value": true
+        },
+        {
+          "value": false
+        },
+        {
+          "value": true
+        }
+      ],
+      "slot": 0,
+      "status": "witness"
+    }
+  },
+  "choice": {
+    "contract": {
+      "binding": "31385a88f90d40a634d36152968b27d427e41ece3743ffba52bd1149e18f2d15",
+      "observations": [
+        {
+          "value": true
+        },
+        {
+          "value": true
+        },
+        {
+          "value": false
+        },
+        {
+          "value": true
+        }
+      ],
+      "probe": "0d0dd2120ea06471260664b64b99296b6bc937a98282fb9a18f8c24af12fdd45",
+      "slot": 0,
+      "status": "clear"
+    },
+    "legacy": {
+      "binding": "31385a88f90d40a634d36152968b27d427e41ece3743ffba52bd1149e18f2d15",
+      "observations": [
+        {
+          "value": true
+        },
+        {
+          "value": true
+        },
+        {
+          "value": false
+        },
+        {
+          "value": true
+        }
+      ],
+      "probe": "3810e74cb2e8236d1937b1eb815c7c42ec716252bc751549017360e1de259c08",
+      "repeated": [
+        {
+          "value": true
+        },
+        {
+          "value": true
+        },
+        {
+          "value": false
+        },
+        {
+          "value": true
+        }
+      ],
+      "slot": 0,
+      "status": "witness"
+    }
+  },
+  "comments": {
+    "contract": {
+      "binding": "2acea98aed49926c2fe172b2ca363bcc010acd30e12bebd411ab86783f4db065",
+      "observations": [
+        {
+          "value": true
+        },
+        {
+          "value": true
+        },
+        {
+          "value": false
+        },
+        {
+          "value": true
+        }
+      ],
+      "probe": "680a24b41518117ca546e4ced14be5ec7be7f43f6381a4998a4c9a4816d6e7d2",
+      "slot": 0,
+      "status": "clear"
+    },
+    "legacy": {
+      "binding": "2acea98aed49926c2fe172b2ca363bcc010acd30e12bebd411ab86783f4db065",
+      "observations": [
+        {
+          "value": true
+        },
+        {
+          "value": true
+        },
+        {
+          "value": false
+        },
+        {
+          "value": true
+        }
+      ],
+      "probe": "83dbc3a98f885f99c419267f15059bf5bc2e1d5ef8779550e759a67ecb65e53f",
+      "repeated": [
+        {
+          "value": true
+        },
+        {
+          "value": true
+        },
+        {
+          "value": false
+        },
+        {
+          "value": true
+        }
+      ],
+      "slot": 0,
+      "status": "witness"
+    }
+  },
+  "completion": {
+    "contract": {
+      "binding": "ed65b937faf790b9a45f457c39fe14d0d15721c14b8a7f6f3296147fbab9bc60",
+      "observations": [
+        {
+          "value": true
+        },
+        {
+          "value": true
+        },
+        {
+          "value": false
+        },
+        {
+          "value": true
+        }
+      ],
+      "probe": "d21045e9de78fd3818a22bf8a4496eb31ca3b422c95f9caf542992bfa41c59b5",
+      "slot": 0,
+      "status": "clear"
+    },
+    "legacy": {
+      "binding": "ed65b937faf790b9a45f457c39fe14d0d15721c14b8a7f6f3296147fbab9bc60",
+      "observations": [
+        {
+          "value": true
+        },
+        {
+          "value": true
+        },
+        {
+          "value": false
+        },
+        {
+          "value": true
+        }
+      ],
+      "probe": "9fec3fdcaae0104a1db2b1cacb9df5129bc9c8416126a4b7a34a39706dd7c69b",
+      "repeated": [
+        {
+          "value": true
+        },
+        {
+          "value": true
+        },
+        {
+          "value": false
+        },
+        {
+          "value": true
+        }
+      ],
+      "slot": 0,
+      "status": "witness"
+    }
+  },
+  "endings": {
+    "contract": {
+      "binding": "e521e16ad13a14bd12cc1a12313864d71bd7b992a792f53da66611fff6689587",
+      "observations": [
+        {
+          "value": true
+        },
+        {
+          "value": true
+        },
+        {
+          "value": false
+        },
+        {
+          "value": true
+        }
+      ],
+      "probe": "3e0f89f2ed6eb71eb5f1d08c3f43c680523c29b56f4e939e13f4c548e1c9c9b3",
+      "slot": 0,
+      "status": "clear"
+    },
+    "legacy": {
+      "binding": "e521e16ad13a14bd12cc1a12313864d71bd7b992a792f53da66611fff6689587",
+      "observations": [
+        {
+          "value": true
+        },
+        {
+          "value": true
+        },
+        {
+          "value": false
+        },
+        {
+          "value": true
+        }
+      ],
+      "probe": "014155147ce1ff21cbc7501d71cff0f3b78feb8350a18447f87434bcf7e3fbb7",
+      "repeated": [
+        {
+          "value": true
+        },
+        {
+          "value": true
+        },
+        {
+          "value": false
+        },
+        {
+          "value": true
+        }
+      ],
+      "slot": 0,
+      "status": "witness"
+    }
+  },
+  "history": {
+    "contract": {
+      "binding": "b52df284f3d0999191dcb26b793db3465ed94a2a2e422007ed70098c27e74aa4",
+      "observations": [
+        {
+          "value": true
+        },
+        {
+          "value": true
+        },
+        {
+          "value": false
+        },
+        {
+          "value": true
+        }
+      ],
+      "probe": "b24fc8df74a56b702d99f9286bc1d0b3113a4c89969c6fc40574fa76375cbc7a",
+      "slot": 0,
+      "status": "clear"
+    },
+    "legacy": {
+      "binding": "b52df284f3d0999191dcb26b793db3465ed94a2a2e422007ed70098c27e74aa4",
+      "observations": [
+        {
+          "value": true
+        },
+        {
+          "value": true
+        },
+        {
+          "value": false
+        },
+        {
+          "value": true
+        }
+      ],
+      "probe": "952aea548256f3a0f5767a8cc1e6b42695d3b5dc457d9643da5a9fd6ff82ceac",
+      "repeated": [
+        {
+          "value": true
+        },
+        {
+          "value": true
+        },
+        {
+          "value": false
+        },
+        {
+          "value": true
+        }
+      ],
+      "slot": 0,
+      "status": "witness"
+    }
+  },
+  "lines": {
+    "contract": {
+      "binding": "1d901974626fc3912b5e52a9bba2e25a1ee8b5b26374a095a254ff2599e29292",
+      "observations": [
+        {
+          "value": true
+        },
+        {
+          "value": true
+        },
+        {
+          "value": false
+        },
+        {
+          "value": true
+        }
+      ],
+      "probe": "cfdb50f93ff1bf9491b736c00ccd24e987c3b9611d8b9e35ce09f2e78413bca7",
+      "slot": 0,
+      "status": "clear"
+    },
+    "legacy": {
+      "binding": "1d901974626fc3912b5e52a9bba2e25a1ee8b5b26374a095a254ff2599e29292",
+      "observations": [
+        {
+          "value": true
+        },
+        {
+          "value": true
+        },
+        {
+          "value": false
+        },
+        {
+          "value": true
+        }
+      ],
+      "probe": "da5ed6334c3b5d94047fdab764a1ff9dbaa500a6481a8b3e7e55dc06155d75a0",
+      "repeated": [
+        {
+          "value": true
+        },
+        {
+          "value": true
+        },
+        {
+          "value": false
+        },
+        {
+          "value": true
+        }
+      ],
+      "slot": 0,
+      "status": "witness"
+    }
+  },
+  "marks": {
+    "contract": {
+      "binding": "5f77a19eb4462005820446e772ebce3408fa839488344b89bbb61faf469d7aac",
+      "observations": [
+        {
+          "value": true
+        },
+        {
+          "value": true
+        },
+        {
+          "value": false
+        },
+        {
+          "value": true
+        }
+      ],
+      "probe": "34c0e25368502f92fd146a0d0645992d7fb56132afdae2bad80029c613d36108",
+      "slot": 0,
+      "status": "clear"
+    },
+    "legacy": {
+      "binding": "5f77a19eb4462005820446e772ebce3408fa839488344b89bbb61faf469d7aac",
+      "observations": [
+        {
+          "value": true
+        },
+        {
+          "value": true
+        },
+        {
+          "value": false
+        },
+        {
+          "value": true
+        }
+      ],
+      "probe": "4a924c36adc3882ae842dd10c6bfa88717aabea0cdcd3f333424d3ea88feb7be",
+      "repeated": [
+        {
+          "value": true
+        },
+        {
+          "value": true
+        },
+        {
+          "value": false
+        },
+        {
+          "value": true
+        }
+      ],
+      "slot": 0,
+      "status": "witness"
+    }
+  },
+  "notes": {
+    "contract": {
+      "binding": "05e6648dad57cbfb5749d69719e020880401279e6dc161d689b3ea09b281ad0d",
+      "observations": [
+        {
+          "value": true
+        },
+        {
+          "value": true
+        },
+        {
+          "value": false
+        },
+        {
+          "value": true
+        }
+      ],
+      "probe": "dd2bd59c0038f1f955f1921607709f20771110867f7673317db872f7d020d7ef",
+      "slot": 0,
+      "status": "clear"
+    },
+    "legacy": {
+      "binding": "05e6648dad57cbfb5749d69719e020880401279e6dc161d689b3ea09b281ad0d",
+      "observations": [
+        {
+          "value": true
+        },
+        {
+          "value": true
+        },
+        {
+          "value": false
+        },
+        {
+          "value": true
+        }
+      ],
+      "probe": "2e8df656b921fff62dce0bedb0f337d5dca389c66f7071877b2ec03db58bf83f",
+      "repeated": [
+        {
+          "value": true
+        },
+        {
+          "value": true
+        },
+        {
+          "value": false
+        },
+        {
+          "value": true
+        }
+      ],
+      "slot": 0,
+      "status": "witness"
+    }
+  },
+  "number": {
+    "contract": {
+      "binding": "aed5e422b8118a1ee94d8d4e5d67667a77e6257382a7514e6c069b87c630a75a",
+      "observations": [
+        {
+          "value": true
+        },
+        {
+          "value": true
+        },
+        {
+          "value": false
+        },
+        {
+          "value": true
+        }
+      ],
+      "probe": "3670578c3a1978b66df59e8b478fa5b03b3b21ceccf1a625bb9c15ad102d1a69",
+      "slot": 0,
+      "status": "clear"
+    },
+    "legacy": {
+      "binding": "aed5e422b8118a1ee94d8d4e5d67667a77e6257382a7514e6c069b87c630a75a",
+      "observations": [
+        {
+          "value": true
+        },
+        {
+          "value": true
+        },
+        {
+          "value": false
+        },
+        {
+          "value": true
+        }
+      ],
+      "probe": "7aeab4094086edb85d70d06c5363c277b46a65f65a93e21e5c6840979a5c88b8",
+      "repeated": [
+        {
+          "value": true
+        },
+        {
+          "value": true
+        },
+        {
+          "value": false
+        },
+        {
+          "value": true
+        }
+      ],
+      "slot": 0,
+      "status": "witness"
+    }
+  },
+  "owners": {
+    "contract": {
+      "binding": "dfb0bc4021c891658a2c6b5fc35dfa63689be0231319fbf44278479e13230ab2",
+      "observations": [
+        {
+          "value": true
+        },
+        {
+          "value": true
+        },
+        {
+          "value": false
+        },
+        {
+          "value": true
+        }
+      ],
+      "probe": "22d09791823912a94114c000cc7d76c9f826b2d81169e96106cb15c85598f55d",
+      "slot": 0,
+      "status": "clear"
+    },
+    "legacy": {
+      "binding": "dfb0bc4021c891658a2c6b5fc35dfa63689be0231319fbf44278479e13230ab2",
+      "observations": [
+        {
+          "value": true
+        },
+        {
+          "value": true
+        },
+        {
+          "value": false
+        },
+        {
+          "value": true
+        }
+      ],
+      "probe": "74aba78a66b2bacd2d62639f2dac2300853dccd0aeb5019a0f7b22fc2047a965",
+      "repeated": [
+        {
+          "value": true
+        },
+        {
+          "value": true
+        },
+        {
+          "value": false
+        },
+        {
+          "value": true
+        }
+      ],
+      "slot": 0,
+      "status": "witness"
+    }
+  },
+  "reverse": {
+    "contract": {
+      "binding": "8d4e9e25de6179b5369190ba1fce2512e3df3126e8a120880195c341192bf676",
+      "observations": [
+        {
+          "value": true
+        },
+        {
+          "value": true
+        },
+        {
+          "value": false
+        },
+        {
+          "value": true
+        }
+      ],
+      "probe": "b0f375b5c26da3abf64131a2fef5deba3f39693501ab1e8398963c7b4d4f439d",
+      "slot": 0,
+      "status": "clear"
+    },
+    "legacy": {
+      "binding": "8d4e9e25de6179b5369190ba1fce2512e3df3126e8a120880195c341192bf676",
+      "observations": [
+        {
+          "value": true
+        },
+        {
+          "value": true
+        },
+        {
+          "value": false
+        },
+        {
+          "value": true
+        }
+      ],
+      "probe": "62c4a7ae2d49e4092eb541b2f6e8f346feaa0c0182a031436144c92e3e940fe7",
+      "repeated": [
+        {
+          "value": true
+        },
+        {
+          "value": true
+        },
+        {
+          "value": false
+        },
+        {
+          "value": true
+        }
+      ],
+      "slot": 0,
+      "status": "witness"
+    }
+  },
+  "reviver": {
+    "contract": {
+      "binding": "6a37a65049b570f93d82f812eef4f9f11397b62661885cf49d492b3386aa1f93",
+      "observations": [
+        {
+          "value": true
+        },
+        {
+          "value": true
+        },
+        {
+          "value": false
+        },
+        {
+          "value": true
+        }
+      ],
+      "probe": "d140d8e85da5ff2960a93496c9cb9e3567d4d3dab9bd76e9dbf07be16556b5ac",
+      "slot": 0,
+      "status": "clear"
+    },
+    "legacy": {
+      "binding": "6a37a65049b570f93d82f812eef4f9f11397b62661885cf49d492b3386aa1f93",
+      "observations": [
+        {
+          "value": true
+        },
+        {
+          "value": true
+        },
+        {
+          "value": false
+        },
+        {
+          "value": true
+        }
+      ],
+      "probe": "d51da0f80e73f3bc5e789ba4c5933d797fea18e5b976dc1f803544e293cb6976",
+      "repeated": [
+        {
+          "value": true
+        },
+        {
+          "value": true
+        },
+        {
+          "value": false
+        },
+        {
+          "value": true
+        }
+      ],
+      "slot": 0,
+      "status": "witness"
+    }
+  },
+  "similar": {
+    "contract": {
+      "binding": "7eb02b6a864eb8149b05599865c5b51ae8898f5b865567ef5fd05125e4b8e848",
+      "observations": [
+        {
+          "value": true
+        },
+        {
+          "value": true
+        },
+        {
+          "value": false
+        },
+        {
+          "value": true
+        }
+      ],
+      "probe": "0c3759fac4eb6a836765ade06c0284561877ad1bf00b70a4e2448ac6519d7f71",
+      "slot": 0,
+      "status": "clear"
+    },
+    "legacy": {
+      "binding": "7eb02b6a864eb8149b05599865c5b51ae8898f5b865567ef5fd05125e4b8e848",
+      "observations": [
+        {
+          "value": true
+        },
+        {
+          "value": true
+        },
+        {
+          "value": false
+        },
+        {
+          "value": true
+        }
+      ],
+      "probe": "d5ebee4b5bb1e81fd328c37f9b33e881124f7bb177330156851191bad6e9031b",
+      "repeated": [
+        {
+          "value": true
+        },
+        {
+          "value": true
+        },
+        {
+          "value": false
+        },
+        {
+          "value": true
+        }
+      ],
+      "slot": 0,
+      "status": "witness"
+    }
+  },
+  "windows": {
+    "contract": {
+      "binding": "2978eaa55d906035e3602bd7b1320a6ad8f99f894c579ecaa0e47b616b0c1a53",
+      "observations": [
+        {
+          "value": true
+        },
+        {
+          "value": true
+        },
+        {
+          "value": false
+        },
+        {
+          "value": true
+        }
+      ],
+      "probe": "22ea667911aaf0393e63e3bb10f0e7d12a2659c483697ab59a0570e4938b822d",
+      "slot": 0,
+      "status": "clear"
+    },
+    "legacy": {
+      "binding": "2978eaa55d906035e3602bd7b1320a6ad8f99f894c579ecaa0e47b616b0c1a53",
+      "observations": [
+        {
+          "value": true
+        },
+        {
+          "value": true
+        },
+        {
+          "value": false
+        },
+        {
+          "value": true
+        }
+      ],
+      "probe": "bd26da3f39c17bdbb6d3b0528a1798a7edc1a87b642743c2107a118890a76b74",
+      "repeated": [
+        {
+          "value": true
+        },
+        {
+          "value": true
+        },
+        {
+          "value": false
+        },
+        {
+          "value": true
+        }
+      ],
+      "slot": 0,
+      "status": "witness"
+    }
+  },
+  "zoom": {
+    "contract": {
+      "binding": "6465fa944555e527110c789e1c2e12ad0700482ec818184a8c6e4bacb1a9d08a",
+      "observations": [
+        {
+          "value": true
+        },
+        {
+          "value": true
+        },
+        {
+          "value": false
+        },
+        {
+          "value": true
+        }
+      ],
+      "probe": "2e7ae6d77cf359b1b0cae5e930b3d71d03eac4a0ad0dfdd66d02e7303812d5da",
+      "slot": 0,
+      "status": "clear"
+    },
+    "legacy": {
+      "binding": "6465fa944555e527110c789e1c2e12ad0700482ec818184a8c6e4bacb1a9d08a",
+      "observations": [
+        {
+          "value": true
+        },
+        {
+          "value": true
+        },
+        {
+          "value": false
+        },
+        {
+          "value": true
+        }
+      ],
+      "probe": "e9d8206f526abeaa1fea8f3b4ba289435cdccddf3de8fe5df2f94307473c4bfc",
+      "repeated": [
+        {
+          "value": true
+        },
+        {
+          "value": true
+        },
+        {
+          "value": false
+        },
+        {
+          "value": true
+        }
+      ],
+      "slot": 0,
+      "status": "witness"
+    }
+  }
+}

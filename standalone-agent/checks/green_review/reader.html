@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; script-src 'sha256-{{DIGEST}}'; style-src 'unsafe-inline'">
+<title>全绿之后 · 独立 Agent 第七阶段</title>
+<style>{{CSS}}</style>
+</head>
+<body>
+<header>
+  <div class="shell mast">
+    <div class="mark"><svg viewBox="0 0 32 32" width="32" height="32" fill="none" aria-hidden="true">
+      <path stroke="currentColor" stroke-width="2" d="M4 6H17L27 16L17 26H4M4 16H27"/>
+      <path fill="currentColor" d="M1 3h6v6H1zm0 10h6v6H1zm0 10h6v6H1zm23-10h6v6h-6z"/>
+    </svg>独立 Agent <span class="slash">/</span><span>工程实验</span></div>
+    <div class="stamp" id="stamp"></div>
+  </div>
+</header>
+<main class="shell">
+  <div class="lead">
+    <div><div class="folio">第七阶段 <span></span> 同一补丁，三种复核方式</div>
+      <h1>验收全绿之后</h1>
+      <p class="intro">让 Agent 主动寻找遗漏的工程责任，能多交付多少份合格补丁？</p>
+    </div>
+    <div id="sealed"></div>
+  </div>
+  <nav aria-label="查看方式">
+    <button data-view="compare">交付对照</button>
+    <button data-view="inspect">逐份复查</button>
+    <button data-view="transfer">实验复用</button>
+    <button data-view="cost">成本推演</button>
+    <button data-view="method">方法与账目</button>
+  </nav>
+  <section id="filters" aria-label="比较范围">
+    <div id="groups" role="group" aria-label="样本">
+      <button data-panel="paired">新题配对</button>
+      <button data-panel="fresh">现场初稿</button>
+      <button data-panel="historical">历史补丁</button>
+    </div>
+    <div class="filters">
+      <label>评分 <select id="level">
+        <option value="formal">预先登记</option>
+        <option value="broader">加仓库复核</option>
+        <option value="additional">再加行为反例</option>
+      </select></label>
+      <label>轮次 <select id="wave">
+        <option value="">全部</option>
+        <option value="1">第一轮</option>
+        <option value="2">第二轮</option>
+        <option value="3">第三轮</option>
+      </select></label>
+    </div>
+  </section>
+  <div id="description"></div>
+  <section id="body" tabindex="-1" aria-label="结果"></section>
+  <aside id="announcer" class="sr" aria-live="polite"></aside>
+  <noscript>请在浏览器中开启本地脚本查看。本页不连接外部服务。</noscript>
+</main>
+<footer class="shell"><span>所有记录均保存在本页，模型提案与补丁只作为文本显示。</span><span id="receipt"></span></footer>
+<script type="application/json" id="dataset">{{DATA}}</script>
+<script>{{JAVASCRIPT}}</script>
+</body>
+</html>

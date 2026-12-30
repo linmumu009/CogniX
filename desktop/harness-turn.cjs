@@ -62,6 +62,7 @@ async function prepareTurn(turn,currentHarnessVersion,prepareImageDirectory) {
   if (approvalMode && request.approvalVersion && request.approvalVersion !== version)
     throw new Error('CLI 版本已变化，本次批准未生效。请重新检测并确认批准方式。');
   if (reasoningEffort) {
+    if (!version) throw new Error('未能确认 CLI 版本，无法应用推理强度。请在智能体管理中重新检测。');
     if (!modelCaps.supportsVersion(harness,version))
       throw new Error('当前 CLI 版本未验证思考强度设置。请重新检测或沿用默认值。');
     const native = provider ? undefined : await adapter.readModels?.(paths,cwd,signal);

@@ -46,7 +46,7 @@ jobs:
       - name: Verify model cache invalidation, native lookup count and approval labels
         run: |
           node --test desktop/codex-models.test.cjs desktop/approval-menu.test.cjs
-          node --test --test-name-pattern="native model settings" desktop/provider-runtime.test.cjs
+          node --test --test-name-pattern="native model settings|slow ZCode readiness" desktop/provider-runtime.test.cjs
       - name: Check capabilities, model selection and authenticated loopback
         run: node --test desktop/provider-effort.test.cjs desktop/managed-agents.test.cjs desktop/model-capabilities.test.cjs desktop/cli-capabilities.test.cjs
       - name: Run managed Mac CLIs against local model fixtures

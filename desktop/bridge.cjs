@@ -15,6 +15,9 @@ const updates = require('./harness-updates.cjs');
 const {officialRelease,pinnedAsset} = require('./harness-publishers.cjs');
 const {version:qwenPreviewVersion} = require('./qwen-preview-release.json');
 const exec = promisify(execFile);
+// Rust allows up to 16 s for readiness and another 4 s for --version.
+// Both discovery and per-turn verification must allow the probe to finish.
+const harnessProbeTimeout=25000;
 
 const harnesses = modelCaps.harnessIds;
 
@@ -162,7 +165,7 @@ async function currentHarnessVersion(paths,harness,signal) {
     const env = {...paths.env};
     delete env.COGNIX_MODEL_API_KEY;
     delete env.ACCESS_TOKEN;
-    const {stdout} = await exec(paths.executable,[harness+'-info'],{env,signal,windowsHide:true,timeout:6500,maxBuffer:16384});
+    const {stdout} = await exec(paths.executable,[harness+'-info'],{env,signal,windowsHide:true,timeout:harnessProbeTimeout,maxBuffer:16384});
     const item = JSON.parse(stdout);
     paths.nativeApproval = item.nativeApproval;
     return item.available ? await installationVersion(item) : '';
@@ -175,7 +178,7 @@ async function listHarnesses(paths,strict = false) {
     if (paths.storageError) throw new Error(paths.storageError);
     if (!executable) throw new Error('未找到 Rust 桥接程序，请重新构建或安装 CogniX。');
     const { stdout } = await exec(executable, ['probe'], {
-      env, windowsHide: true, timeout: 25000, maxBuffer: 512 * 1024,
+      env, windowsHide: true, timeout:harnessProbeTimeout, maxBuffer: 512 * 1024,
     });
     const catalog = JSON.parse(stdout).harnesses;
     if (!Array.isArray(catalog)) throw new Error('Rust 桥接程序返回了无效的检测结果。');
@@ -333,5 +336,5 @@ function launchTurn(paths,request,cwd,emit,provider) {
   } catch (error) { release(); throw error; }
 }
 
-module.exports = {bridgePaths, checkHarnessUpdate, installHarness, listHarnesses, openHarnessLogin, prepareImageDirectory, launchTurn, validateRun, readCodexModelSettings,
+module.exports = {bridgePaths, checkHarnessUpdate, installHarness, listHarnesses, currentHarnessVersion, openHarnessLogin, prepareImageDirectory, launchTurn, validateRun, readCodexModelSettings,
   withHarnessInUse:updates.withHarnessInUse};

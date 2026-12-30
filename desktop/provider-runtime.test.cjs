@@ -5,7 +5,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
-const {bridgePaths,launchTurn,listHarnesses,readCodexModelSettings} = require('./bridge.cjs');
+const {bridgePaths,launchTurn,listHarnesses,currentHarnessVersion,readCodexModelSettings} = require('./bridge.cjs');
 const {checkAccountRoute} = require('./chatgpt-turn.cjs');
 const {startProviderFixture} = require('../scripts/provider-fixture.cjs');
 
@@ -69,6 +69,22 @@ test('CLI detection reports the selected managed version, then the native PATH f
   assert.equal(item.available,true);
   assert.equal(item.cognixInstalled,false);
   assert.equal(item.versionVerified,false);
+});
+
+test('slow ZCode readiness can complete within the native deadline and still requires app-server',async t=>{
+  const {dir,paths}=setup(t);
+  const library=path.join(dir,'library'),entry=path.join(library,'zcode');
+  const script=path.join(entry,'resources','glm','zcode.cjs');
+  const config=path.join(entry,'resources','config','provider','zcode-builtin.json');
+  await fs.promises.mkdir(path.dirname(script),{recursive:true});
+  await fs.promises.mkdir(path.dirname(config),{recursive:true});
+  await fs.promises.writeFile(config,'{}');
+  await fs.promises.writeFile(path.join(entry,'distribution.json'),JSON.stringify({id:'zcode',version:'0.18.0'}));
+  Object.assign(paths.env,{COGNIX_HARNESS_DIR:path.dirname(process.execPath),COGNIX_USER_HARNESS_DIR:library,COGNIX_MANAGED_ONLY:'1'});
+  await fs.promises.writeFile(script,"if (process.argv.includes('--help')) setTimeout(()=>console.log('app-server'),7000);");
+  assert.equal(await currentHarnessVersion(paths,'zcode'),'0.18.0');
+  await fs.promises.writeFile(script,"console.log('missing required command')");
+  assert.equal(await currentHarnessVersion(paths,'zcode'),'','a manifest cannot override a failed live check');
 });
 
 test('native model settings prefer effective configuration and resolve catalog aliases', async t => {

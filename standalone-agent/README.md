@@ -4,6 +4,10 @@
 
 **默认离线运行，只需 Python 3.11 标准库。** 整个目录可以单独复制。第一阶段在内存中推演，第二阶段在独立目录内实际读写和核验，第三阶段让模型提出可检验的解释、实验和修法。任务文件是受信的规则说明，程序无法自行发现说明中的事实错误。在线调用需要显式授权，命令行使用 `--cognix`，最新独立接口使用 `ledger=Path(...)`，沿用桌面端保存的连接。
 
+## 在真实工程任务上能节省什么？
+
+[第六阶段实验约定](checks/engineering/PROTOCOL.md)给出四方同模型比较、纯模型消融和独立复测的具体条件。仅这项实验额外使用 Node 24 与 QuickJS，依赖和临时文件留在本目录内。在这里运行 `npm ci --prefix engineering --ignore-scripts --no-audit --no-fund`，再用 `python -X utf8 -B -S -m checks.engineering check` 离线检查封存清单。
+
 ## 如果两个解释一直都对，为什么还要继续查？
 
 [第五阶段 D 使用说明](DISCOVERY.md)介绍怎样构造新的表示、允许模型提出建议、验证候选并学习何时值得再查。查看[验证记录](DISCOVERY-VERIFICATION.md)了解前两次失败、第三次通过、离线追加验证和仍会漏掉的变化。

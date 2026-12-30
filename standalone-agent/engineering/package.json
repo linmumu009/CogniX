@@ -1,0 +1,9 @@
+{
+  "name": "standalone-agent-engineering",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Isolated JavaScript work copies and external acceptance checks",
+  "dependencies": {
+    "quickjs-emscripten": "0.31.0"
+  }
+}

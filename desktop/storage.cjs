@@ -53,16 +53,17 @@ const imageHash = bytes => createHash('sha256').update(bytes).digest('hex');
 // Image files belong to the saved conversation tree, including inactive
 // versions. Only retire a blob after its last reference is atomically removed.
 class ConversationFile {
-  constructor(filename) {
+  constructor(filename,directory=filename+'.images',check=()=>{}) {
     this.index = new JsonFile(filename);
-    this.directory = filename + '.images';
+    this.directory = directory;
+    this.check = check;
     this.pending = Promise.resolve();
     this.savedHashes = null;
     this.committedHashes = null;
   }
 
   enqueue(operation) {
-    const task = this.pending.then(operation);
+    const task = this.pending.then(()=>{this.check();return operation();});
     this.pending = task.catch(() => {});
     return task;
   }
@@ -160,6 +161,7 @@ class ConversationFile {
         await fs.writeFile(temp, bytes, {mode:0o600});
         await fs.rename(temp, target);
       }
+      this.check();
       await this.index.writeContent(content);
       this.committedHashes = retained;
       if (this.savedHashes?.size === retained.size && [...retained].every(hash => this.savedHashes.has(hash))) {

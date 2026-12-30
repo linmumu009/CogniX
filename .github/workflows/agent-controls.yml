@@ -34,6 +34,10 @@ jobs:
           node scripts/macos.mjs runtime
           npm run build:shared
           npm run native
+      - name: Check storage migration, recovery, cleanup and desktop restart
+        run: |
+          node --test desktop/{storage-locations,storage-cache,storage-ui,harness-storage,portable-backup}.test.cjs
+          node scripts/verify-storage.cjs
       - name: Check Dock icons, Retina menu bar templates and independent icon themes
         run: |
           node --test desktop/brand.test.cjs

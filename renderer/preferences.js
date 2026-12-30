@@ -15,6 +15,7 @@
     account:['账号与连接','Accounts and connections','sliders'],
     agents:['智能体管理','Agent manager','assistant'],
     providers:['模型设置','Model settings','layers'],
+    storage:['存储管理','Storage management','folder'],
     data:['数据控制','Data controls','lock'],
     support:['客户端维护','App maintenance','refresh'],
   };
@@ -28,7 +29,7 @@
     agents:['本机 · 所选智能体','This device · Selected agent'],
     chat:['仅当前对话','Current chat only'],
   };
-  const pageScopes = {appearance:'desktop',input:'desktop',shell:'desktop',agents:'agents',providers:'providers',data:'profile',support:'desktop'};
+  const pageScopes = {appearance:'desktop',input:'desktop',shell:'desktop',agents:'agents',providers:'providers',storage:'profile',data:'profile',support:'desktop'};
   // Only index stable entry points. The active provider, credentials and CLI
   // versions are resolved by their existing settings pages.
   const searchSettings = [
@@ -45,6 +46,7 @@
     ['appearance','#pref-motion','动效','Motion','动画 animation'],
     ['appearance','#pref-menuDensity','菜单显示密度','Menu density','菜单密度 菜单间距 紧凑 标准 宽松 compact standard comfortable menu spacing'],
     ...CognixAppearance.search,
+    ...CognixStorage.search,
     ['input','#pref-language','界面语言','Interface language','中文 英文 跟随系统 翻译 locale'],
     ...Object.entries(predictionNames).map(([id,name]) => [
       'shell','#pref-'+id+'Predictions',name+' 下一步建议',name+' next message suggestions','输入框预测 补全 Tab prediction composer',
@@ -142,7 +144,7 @@
       }
       const pages = new Map();
       const positions = new Map();
-      let activePage;
+      let activePage, agentStorage;
       const trail = [];
       let searchOrigin, lastResult, stopLocating;
       const clear = translate(button('','preference-search-action',() => clearSearch(true)),'关闭搜索','Close search');
@@ -203,6 +205,16 @@
         panel.classList.toggle('model-settings-workspace',id === 'providers');
         if (page.mount && !page.slot.hasChildNodes()) page.resume = page.mount(page.slot,providerId);
         else if (entering || providerId !== undefined) page.resume?.(providerId);
+        // Keep one installation panel, including its maintenance state and search target.
+        if (api?.harnessStorage && (id === 'agents' || id === 'storage')) {
+          if (!agentStorage || agentStorage.lang !== document.documentElement.lang) {
+            agentStorage?.remove();
+            agentStorage = window.CognixHarnessUpdates.storagePanel();
+            agentStorage.lang = document.documentElement.lang;
+          } else if (entering) agentStorage.dispatchEvent(new Event('harness-maintenance-change'));
+          if (id === 'agents') approvalDefaults.before(agentStorage);
+          else page.slot.append(agentStorage);
+        }
         if (id === 'input' || id === 'appearance') {
           // Both routes use the same controls, so saved values and keyboard focus stay in sync.
           if (id === 'input' && typography.parentElement !== input) input.append(typography);
@@ -633,15 +645,7 @@
         CognixAccountUsage.open({harness,providerId,chatId},{back:() => open('preferencesUsage')});
       });
       account.append(links);
-      const agents = group('agents',slot=>{
-        renderAgentManager(slot);
-        if (api?.harnessStorage) {
-          agents.querySelector('#pref-harness-storage')?.remove();
-          const storage=window.CognixHarnessUpdates.storagePanel();
-          approvalDefaults.before(storage);
-          return ()=>storage.dispatchEvent(new Event('harness-maintenance-change'));
-        }
-      });
+      const agents = group('agents',slot => {renderAgentManager(slot);});
       const approvalDefaults = element('section','preference-approval-defaults');
       const approvalHeading = translate(element('h4'),'CLI 默认批准方式','CLI approval defaults');
       approvalHeading.id = 'preference-approval-heading';
@@ -734,6 +738,11 @@
       if (api?.providers) group('providers',(slot,providerId) => renderProviderSettings(slot,{
         selectedId:providerId ?? route.selectedId ?? (selected()?.providerId || null),onUse:route.onUse,agentSwitch:route.agentSwitch,
         temporary:route.temporary,harness:route.providerHarness,
+      }));
+      if (api?.storage) group('storage',slot => CognixStorage.mount(slot,(state,message) => {
+        if (activePage !== 'storage' || !searchResults.hidden || !slot.isConnected) return;
+        status.dataset.state = state;
+        status.textContent = message;
       }));
       group('data',slot => window.CognixPrivacy.mount(slot,route.privacyMessage),{translateInPlace:true});
       group('support',slot => window.CognixMaintenance.mount(slot,returnTo,route.repairConnectionId),{translateInPlace:true});

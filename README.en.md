@@ -67,6 +67,8 @@ You can download multiple agents at once. Claude Code falls back to Anthropic’
 
 Starting with 0.41.0, open **Desktop settings → Agent manager → Agent installation folder**, select **Change folder**, and choose an empty local folder. Confirm to move installed CLIs and their rollback versions. Future downloads and updates use this folder. Sign-ins, preferences, and chats stay in place. Use **Restore default** to move the agents back.
 
+**Development build · Storage management**. On Windows and macOS, open **Desktop settings → Storage management** to check disk usage and change the main data folder or individual locations for chats, attachments, the library and cache. Choose an empty local folder and confirm the restart. CogniX verifies copies before switching locations. Custom folders and agent installations stay in place when you change the main folder. Clear unused cache manually or every 7 or 30 days. [What moves and how to restore defaults (Chinese)](docs/user-guide.md#存储管理)
+
 **New in 0.40.0** · DeepSeek Harness and Claude Code join Codex, Gemini CLI, Qwen Code, Step Code, Antigravity, and ZCode. All eight are available on demand.
 
 - **Open source** · [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) uses the standalone preview runtime. Add or reuse a compatible API connection in Model settings and select a model. Macs require macOS 14 or later.

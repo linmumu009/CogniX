@@ -242,6 +242,7 @@ const desktopApi = {
   installHarness: (id, operation, version) => operation === 'official-update'
     ? invokeCore('harness:official-update',id,version) : ipcRenderer.invoke('harness:install',id,operation),
   harnessStorage: action => ipcRenderer.invoke('harness:storage',action),
+  storage: (action,value) => ipcRenderer.invoke('storage:manage',action,value),
   harnessMaintenanceState: () => ipcRenderer.invoke('harness:maintenance-state'),
   onHarnessMaintenance(listener) {
     ipcRenderer.on('harness:maintenance-change',(_event,state) => listener(state));

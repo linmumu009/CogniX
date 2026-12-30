@@ -16,6 +16,7 @@ async function prepareAttachments(turn,prepareImageDirectory) {
   if (!request.images?.length) return;
   let directory;
   if (adapter.diskImages) {
+    paths.validateCache?.();
     await prepareImageDirectory(paths.imageDirectory);
     signal.throwIfAborted();
     directory = await fs.mkdtemp(path.join(paths.imageDirectory,'run-'));

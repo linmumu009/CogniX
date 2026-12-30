@@ -14,12 +14,14 @@ function metadata(row) {
 }
 
 class LibraryStore {
-  constructor(directory) {
+  constructor(directory,check=()=>{}) {
     this.directory = directory;
+    this.check = check;
     this.db = null;
   }
 
   database() {
+    this.check();
     if (this.db) return this.db;
     mkdirSync(this.directory, {recursive:true, mode:0o700});
     const db = new DatabaseSync(path.join(this.directory, 'materials.sqlite'));

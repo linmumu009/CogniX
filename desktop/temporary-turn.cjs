@@ -24,12 +24,13 @@ function isolatedPaths(paths, directory) {
 }
 
 class TemporaryTurns {
-  constructor({directory,bridge,connectionFor,emit}) {
-    Object.assign(this,{directory,bridge,connectionFor,emit});
+  constructor({directory,bridge,connectionFor,emit,validateCache}) {
+    Object.assign(this,{directory,bridge,connectionFor,emit,validateCache});
     this.runs = new Map();
   }
   get busy() {return this.runs.size > 0;}
   async init() {
+    this.validateCache?.();
     await fs.mkdir(this.directory,{recursive:true,mode:0o700});
     this.directory = path.resolve(this.directory);
     const stat = await fs.lstat(this.directory);
@@ -58,6 +59,7 @@ class TemporaryTurns {
       try {
         const provider = await this.connectionFor(request);
         if (!provider) throw new Error('临时聊天的连接不可用。');
+        this.validateCache?.();
         directory = await fs.mkdtemp(path.join(this.directory,'turn-'));
         const cwd = path.join(directory,'workspace');
         await fs.mkdir(cwd,{mode:0o700});

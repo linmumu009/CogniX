@@ -153,7 +153,7 @@ async function verify() {
     const rail = modal().locator('.preference-nav');
     const navigation = await rail.boundingBox();
     const captions = await rail.locator('[aria-controls]').allTextContents();
-    assert.equal(captions.length,8);
+    assert.equal(captions.length,9);
     for (const name of captions) {
       await category(name);
       assert.deepEqual(await modal().boundingBox(),home,name+' changes the settings window');
@@ -163,7 +163,15 @@ async function verify() {
       await expect(active.getByRole('heading',{name,exact:true})).toBeVisible();
       const pageId = await active.getAttribute('id');
       if (pageId === 'settings-section-providers') await expect(active.locator('.connection-nav-item[data-id="chatgpt:signin"]')).toBeVisible();
+      if (pageId === 'settings-section-agents' || pageId === 'settings-section-storage') {
+        await expect(modal().locator('#pref-harness-storage')).toHaveCount(1);
+        await expect(active.locator('#pref-harness-storage')).toBeVisible();
+      }
       if (pageId === 'settings-section-agents') await expect(active.locator('.manager-row').first()).toBeVisible();
+      if (pageId === 'settings-section-storage') {
+        await expect(active.locator('#storage-schedule')).toBeEnabled();
+        await expect(active.locator('.storage-folder .agent-storage-path:not(:empty)')).toHaveCount(5);
+      }
       if (pageId === 'settings-section-data') await expect(active.locator('#privacy-memoryEnabled')).toBeEnabled();
       if (pageId === 'settings-section-support') await expect(active.locator('#clientVersion')).toContainText('CogniX');
       await shot(label+'-'+pageId);
@@ -216,6 +224,20 @@ async function verify() {
     await shot('01-settings-light');
     await expect(page.locator('#connections')).toHaveCount(0);
     await matchingPages('wide-light');
+    await category('数据控制');
+    await button('管理存储位置').click();
+    await expect(modal().locator('#settings-section-storage-title')).toBeFocused();
+    await button('返回').click();
+    await expect(button('管理存储位置')).toBeFocused();
+    const search = modal().locator('#settingsSearch');
+    await search.fill('自动清理缓存');
+    await search.press('Enter');
+    await expect(modal().locator('#storage-cleanup')).toBeFocused();
+    await expect(modal().locator('#storage-schedule')).toBeEnabled();
+    await shot('storage-cleanup');
+    await search.fill('智能体安装位置');
+    await search.press('Enter');
+    await expect(modal().locator('#settings-section-agents #pref-harness-storage')).toBeFocused();
     await category('智能体管理');
     const shell = await modal().locator('.desktop-preferences').elementHandle();
     await page.locator('#manageProviders').click();
@@ -404,7 +426,7 @@ async function verify() {
       await expect(modal().locator('#commandOptions [aria-selected=true]')).toContainText(name);
       await modal().locator('#commandQuery').press('Enter');
       await expect(modal().getByRole('heading',{name:heading,exact:true})).toBeFocused();
-      await expect(modal().locator('.preference-nav [aria-controls]')).toHaveCount(8);
+      await expect(modal().locator('.preference-nav [aria-controls]')).toHaveCount(9);
       await expect(modal().locator('.preference-nav [aria-current=page]')).toBeInViewport({ratio:0.99});
     }
     await command('隐私与数据','数据控制');
@@ -428,7 +450,7 @@ async function verify() {
     await expect(page.locator('#modalTitle')).toHaveText('Desktop settings');
     await matchingPages('narrow-dark-en');
     assert.deepEqual(errors,[]);
-    console.log('PASS Settings: identical bounds and navigation across all 8 categories in Chinese and English, wide/light and narrow/dark at 13.5 pt, provider validation and save, inline privacy persistence, maintenance diagnostics/update retry and return focus, command and legacy deep links, quota, high contrast and same-name model picker.');
+    console.log('PASS Settings: identical bounds and navigation across all 9 categories in Chinese and English, wide/light and narrow/dark at 13.5 pt, storage paths and shared agent installation panel, provider validation and save, inline privacy persistence, maintenance diagnostics/update retry and return focus, command and legacy deep links, quota, high contrast and same-name model picker.');
   } finally {
     try {await app?.close();} finally {await fixture.close();}
     const directory = await fs.realpath(profile);

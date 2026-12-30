@@ -152,9 +152,11 @@ class PortableBackup {
 
   async exportFile(filename,{chatId}={}) {
     const parent = await fs.realpath(path.dirname(filename));
-    const relative=path.relative(await fs.realpath(this.stores.dataDirectory),path.join(parent,path.basename(filename)));
-    if (relative==='' || (!path.isAbsolute(relative) && relative!=='..' && !relative.startsWith('..'+path.sep)))
-      throw new Error('请选择 CogniX 用户数据目录以外的备份位置。');
+    for (const root of [this.stores.dataDirectory,...(this.stores.storageFolders?.() || [])]) {
+      const relative=path.relative(await fs.realpath(root).catch(()=>root),path.join(parent,path.basename(filename)));
+      if (relative==='' || (!path.isAbsolute(relative) && relative!=='..' && !relative.startsWith('..'+path.sep)))
+        throw new Error('请选择 CogniX 用户数据目录以外的备份位置。');
+    }
     const task = await this.shared.enqueue(async ()=>{
       if (this.hasPending()) throw new Error('请先完成上一次恢复。');
       const state=this.shared.current;

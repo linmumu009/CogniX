@@ -67,6 +67,8 @@ Windows 和 macOS 均支持 8 个智能体。打开「桌面设置 → 智能体
 
 从 0.41.0 起，在「桌面设置 → 智能体管理 → 智能体安装位置」点击「更改位置」，选择一个本机空文件夹。确认后，CogniX 会将已安装的 CLI 和回滚版本一起迁移。后续下载和更新也使用新目录，账号、设置和聊天记录保留在原处。可随时选择「恢复默认」迁回。[迁移和磁盘断开说明](docs/harness-bundles.md#更改安装位置)
 
+**开发版 · 存储管理**。Windows 和 macOS 用户可在「桌面设置 → 存储管理」查看占用空间，统一或分别更改聊天、附件、资料库和缓存的位置。选择空文件夹并确认重启后，客户端会复制并校验已有数据。更改统一目录时，单独设置的分类和 CLI 安装位置保持不变。支持手动清理缓存或每 7 天、30 天自动清理。[迁移范围与恢复方法](docs/user-guide.md#存储管理)
+
 **0.40.0 新增 DeepSeek Harness 和 Claude Code**，与 Codex、Gemini CLI、Qwen Code、Step Code、Antigravity 和 ZCode 一起按需提供。
 
 - 开源组的 [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) 使用独立的预览版运行包。在「模型设置」中添加或复用兼容的 API 连接并选择模型。Mac 需要 macOS 14 或更新版本。

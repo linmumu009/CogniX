@@ -13,6 +13,8 @@ const {randomUUID} = require('node:crypto');
 const {ResearchBrowser} = require('./browser.cjs');
 const {turnPageAccess} = require('./page-access.cjs');
 const {JsonFile, ConversationFile} = require('./storage.cjs');
+const {StorageLocations,overlaps} = require('./storage-locations.cjs');
+const {StorageCache} = require('./storage-cache.cjs');
 const {LibraryStore} = require('./library.cjs');
 const {ProjectStore} = require('./projects.cjs');
 const {bridgePaths, checkHarnessUpdate, installHarness, listHarnesses, openHarnessLogin, prepareImageDirectory, validateRun, launchTurn, withHarnessInUse, readCodexModelSettings} = require('./bridge.cjs');
@@ -70,6 +72,7 @@ protocol.registerSchemesAsPrivileged([{scheme:'app', privileges:{standard:true, 
 
 let windows, system, shared, maintenance, harnessStorage;
 let clientUpdates, pendingUpgrade;
+let locations, storageCache, pendingStorage;
 let state;
 let folders;
 let library;
@@ -94,7 +97,9 @@ let vaultRevision = 0;
 let probe;
 const approved = new Set();
 const runs = new Map();
-const bridge = () => bridgePaths(root, app.isPackaged, process.resourcesPath, app.getPath('userData'),harnessStorage);
+const validateCache = () => locations.check('cache');
+const bridge = () => ({...bridgePaths(root, app.isPackaged, process.resourcesPath, app.getPath('userData'),harnessStorage),
+  imageDirectory:locations.paths.turnImages,validateCache});
 
 function broadcastCatalog(kind,except) {
   for (const peer of windows.all()) {
@@ -237,7 +242,54 @@ function applyNativeBrand(settings) {
     fontPreset:settings.windowFont.fontPreset,fontFamily:settings.windowFont.fontFamily,zoom:fontZoom(settings.windowFont.fontSize)});
 }
 function updateBlocked() {
-  return windows.exiting || privacy.busy || privacy.needsRecovery || maintenanceState().activeId;
+  return pendingStorage || windows.exiting || privacy.busy || privacy.needsRecovery || maintenanceState().activeId;
+}
+
+function storageBusy() {
+  return Boolean(updateBlocked() || pendingUpgrade || updateWouldInterrupt() || extensions.changing.size);
+}
+
+async function manageStorage(entry,action,key) {
+  if (action==='info') return locations.info(await storageCache.info());
+  if (action==='open') return locations.open(key,shell);
+  if (action==='schedule') return storageCache.schedule(key);
+  const confirm=async (message,detail,button)=>{
+    const answer=await dialog.showMessageBox(entry.win,{type:'question',message,detail,
+      buttons:[shellText('取消','Cancel'),button],defaultId:0,cancelId:0,noLink:true});
+    return answer.response===1 && !entry.win.isDestroyed() && !windows.exiting;
+  };
+  if (action==='clean') {
+    if (!await confirm(shellText('清理可释放的缓存？','Clear unused cache?'),
+      shellText('将清理旧更新包、闲置的临时文件和网页缓存。保留聊天、附件、登录状态和待安装的更新。',
+        'Remove old downloads, unused temporary files and web cache. Keep chats, attachments, sign-ins and pending updates.'),
+      shellText('清理','Clear'))) return {cancelled:true};
+    return storageCache.clean();
+  }
+  if (!['choose','reset'].includes(action)) throw new Error('无效的存储请求。');
+  const idle=()=>{
+    if (storageBusy() || clientUpdates.transfer || clientUpdates.install)
+      throw new Error(shellText('请等待任务、排队消息和更新完成，关闭正在运行的终端后重试。',
+        'Wait for tasks, queued messages and updates to finish and close active terminals.'));
+  };
+  idle();
+  let folder=null;
+  if (action==='choose') {
+    const choice=await dialog.showOpenDialog(entry.win,{properties:['openDirectory','createDirectory'],
+      title:shellText('选择一个空文件夹','Choose an empty folder')});
+    if (choice.canceled || !choice.filePaths[0]) return {cancelled:true};
+    folder=choice.filePaths[0];
+  }
+  const plan=await locations.plan(key,folder);
+  const size=(plan.bytes/1024**2).toFixed(1)+' MB';
+  if (!await confirm(shellText('迁移数据并重启 CogniX？','Move data and restart CogniX?'),
+    plan.destination+'\n\n'+shellText('预计迁移 '+size+'。校验通过后才会移除旧副本。其他单独设置的目录、账号和 CLI 保持不变。',
+      'About '+size+' will move. Old copies are removed after verification. Other custom folders, accounts and CLIs stay in place.'),
+    shellText('迁移并重启','Move and restart'))) return {cancelled:true};
+  idle();
+  return new Promise((resolve,reject)=>{
+    pendingStorage={...plan,resolve,reject};
+    app.quit();
+  });
 }
 
 function updateWouldInterrupt() {
@@ -334,7 +386,8 @@ function installHandlers() {
           frame.routingId !== event.sender.mainFrame.routingId || frame.url !== homeURL) {
         throw new Error('无效的桌面请求来源。');
       }
-      if (pendingUpgrade && (mutations.has(channel) && channel!=='state:commit' ||
+      if ((pendingUpgrade || pendingStorage) && (mutations.has(channel) && channel!=='state:commit' ||
+          ['storage:manage','harness:storage','maintenance:update'].includes(channel) ||
           /^(harness:(install|official-update|login)|run:start|media:run|providers:test|privacy:(restore|clear|update)|vault:protect)$/.test(channel)))
         throw new Error('CogniX 正在准备重启。');
       if (entry.replacingDocument) throw new Error('窗口正在更新，请稍后重试。');
@@ -794,6 +847,7 @@ function installHandlers() {
     return result;
   });
   handle('harness:list', () => detectHarnesses());
+  withWindow('storage:manage',manageStorage);
   withWindow('harness:storage',async (entry,action) => {
     if (action==='info') return harnessStorage.info();
     if (action==='open') return harnessStorage.open(shell);
@@ -804,6 +858,9 @@ function installHandlers() {
         title:shellText('选择空文件夹作为智能体安装位置','Choose an empty folder for agents')});
       if (choice.canceled || !choice.filePaths[0]) return {cancelled:true};
       folder=choice.filePaths[0];
+      const target=await fs.realpath(folder);
+      if (locations.folders.some(dir=>overlaps(dir,target)))
+        throw new Error(shellText('智能体安装位置不能和数据目录重叠。','Agent installations cannot overlap data folders.'));
     }
     const result=await harnessStorage.change(bridge(),folder,async ({count,bytes,target,offline})=>{
       const size=(bytes/1024**2).toFixed(1)+' MB';
@@ -821,7 +878,7 @@ function installHandlers() {
       await probe;
       if (runs.size || modelTest || extensions.changing.size)
         throw new Error('智能体正在使用或更新，请等任务结束并关闭 CLI 登录窗口后重试。');
-      return !windows.exiting;
+      return !windows.exiting && !pendingStorage;
     });
     if (!result.cancelled) { await probe; lastDetection=null; }
     return result;
@@ -1246,7 +1303,22 @@ if (!app.requestSingleInstanceLock({launchArgs})) {
     const data = app.getPath('userData');
     const installRoot=process.platform==='darwin' ? path.resolve(process.resourcesPath,'../..') : path.dirname(process.execPath);
     harnessStorage = await new HarnessStorage(data,app.isPackaged ? installRoot : null).load();
-    state = new ConversationFile(path.join(data, 'conversations.json'));
+    for (;;) {
+      locations = new StorageLocations(data,{appDirectory:app.isPackaged ? installRoot : root,
+        agentDirectory:()=>harnessStorage.directory});
+      try {await locations.load();break;}
+      catch (error) {
+        const choice=await dialog.showMessageBox({type:'warning',message:'CogniX 无法打开存储位置 / Storage unavailable',
+          detail:error.message,buttons:['退出 / Quit','重试 / Retry'],defaultId:1,cancelId:0,noLink:true});
+        if (choice.response!==1) {app.quit();return;}
+      }
+    }
+    if (locations.warning) await dialog.showMessageBox({type:'warning',message:locations.warning});
+    const paths=locations.paths;
+    state = new ConversationFile(paths.chats,paths.attachments,()=>{
+      locations.check('chats');
+      locations.check('attachments');
+    });
     shared = new SharedConversations(state,(source,snapshot) => {
       try { artifacts.retainConversationFiles(snapshot); }
       catch (error) { console.warn('无法整理成果索引：',error.message); }
@@ -1283,12 +1355,16 @@ if (!app.requestSingleInstanceLock({launchArgs})) {
       bridgePresent:() => Boolean(bridge().executable),harnesses:() => listHarnesses(bridge()),
       providers:() => providers.list(),accounts:() => chatgpt.list()});
     clientUpdates = new ClientUpdates({currentVersion:app.getVersion(),packaged:app.isPackaged,userData:data,
+      packageDirectory:paths.packages,validateCache,
       english:()=>system?.english(),restart:restartForUpdate,notify:snapshot=>{
         for (const entry of windows?.all() || []) {
           if (entry.ready && !entry.win.isDestroyed()) entry.win.webContents.send('maintenance:update-state',snapshot);
         }
       }});
-    library = new LibraryStore(path.join(data, 'library'));
+    storageCache = new StorageCache({data,paths,clientUpdates,busy:storageBusy,validateCache,
+      sessions:[session.defaultSession,session.fromPartition('persist:cognix-browser')]});
+    library = new LibraryStore(paths.library,locations.map.library || locations.map.root ?
+      ()=>locations.check('library') : undefined);
     reviews = new WorkspaceReviews(library);
     terminals = new WorkspaceTerminals(data,bridge().executable);
     artifacts = new ArtifactStore(library);
@@ -1298,11 +1374,12 @@ if (!app.requestSingleInstanceLock({launchArgs})) {
     workspace = path.join(data, 'workspace');
     await fs.mkdir(workspace, {recursive:true, mode:0o700});
     workspace = await fs.realpath(workspace);
-    temporary = new TemporaryTurns({directory:path.join(data,'temporary-runs'),bridge,connectionFor,emit:(owner,event) => {
+    temporary = new TemporaryTurns({directory:paths.temporary,validateCache,bridge,connectionFor,emit:(owner,event) => {
       const entry = windows?.entries.get(owner);
       if (entry && !entry.win.isDestroyed()) forwardRunEvent(entry.win.webContents,'temporary:event',event);
     }});
     await temporary.init();
+    validateCache();
     await prepareImageDirectory(bridge().imageDirectory);
     if (process.platform === 'win32') electron.Menu.setApplicationMenu(null);
     windows = new WorkspaceWindows({BrowserWindow,screen:electron.screen,preload:path.join(__dirname,'preload.cjs'),url:homeURL,
@@ -1406,6 +1483,7 @@ if (!app.requestSingleInstanceLock({launchArgs})) {
         for (const entry of windows.all()) if (entry.ready && !entry.win.isDestroyed()) entry.win.webContents.send('catalog:changed','extensions');
       }});
     const stores = {dataDirectory:data,shared,library,projects,artifacts,providers,terminals,presets,browser,schedules,
+      storageFolders:()=>[...locations.folders,...(harnessStorage.custom ? [harnessStorage.directory] : [])],
       onSeal:id=>remoteHost.forgetChat(id)};
     stores.vault = vault = new ChatVault(stores);
     const backup = new PortableBackup(stores);
@@ -1485,6 +1563,7 @@ if (!app.requestSingleInstanceLock({launchArgs})) {
     installHandlers();
     applyDesktopPreferences(await system.start());
     started = true;
+    void storageCache.start();
     scheduleTimer = setInterval(pollSchedules,5000);
     scheduleTimer.unref();
     electron.powerMonitor.on('resume',() => {pollSchedules();clientUpdates.wake();});
@@ -1518,11 +1597,11 @@ if (!app.requestSingleInstanceLock({launchArgs})) {
     if (ending) return;
     ending = true; windows.exiting = true;
     (async () => {
-      if (pendingUpgrade) {
+      if (pendingUpgrade || pendingStorage) {
         const flushed=await Promise.all(windows.all().map(entry=>windows.flush(entry,'update')));
         await Promise.allSettled([polling,shared.pending,...privacy.mutations]);
         if (flushed.includes(false) || privacy.busy || privacy.needsRecovery || maintenanceState().activeId ||
-            !pendingUpgrade.interrupting && updateWouldInterrupt()) throw failure('busy');
+            !pendingUpgrade?.interrupting && updateWouldInterrupt()) throw failure('busy');
       }
       await waitForRelocation();
       chatgpt.cancel();
@@ -1534,7 +1613,7 @@ if (!app.requestSingleInstanceLock({launchArgs})) {
       await privacy.updating;
       const saved = await Promise.all(windows.all().map(entry => windows.flush(entry)));
       if (saved.includes(false)) {
-        if (pendingUpgrade) throw failure('busy');
+        if (pendingUpgrade || pendingStorage) throw failure('busy');
         const choice = await dialog.showMessageBox({type:'warning',title:shellText('草稿尚未保存','Unsaved drafts'),
           message:shellText('部分窗口尚未确认保存。返回应用重试，或退出并放弃未保存的修改。',
             'Some windows have unsaved edits. Return to CogniX to retry, or quit and discard those edits.'),
@@ -1543,19 +1622,36 @@ if (!app.requestSingleInstanceLock({launchArgs})) {
       }
       await Promise.allSettled([polling,schedules.pending,shared.pending,state.pending,folders.pending,windows.file.pending,providers.pending,chatgpt.pending,system.pending]);
       if (pendingUpgrade) await pendingUpgrade.prepared.launch();
+      if (pendingStorage) {
+        await storageCache.pending;
+        await locations.queue(pendingStorage);
+        pendingStorage.queued=true;
+      }
       clearInterval(scheduleTimer);
       await terminals.close();
       await browser.dispose();
       await remoteClient.pending;
       collaborationClient.interrupt();
       await Promise.all([remoteHost.close(),collaborationHost.close(),collaborationClient.pending,webhookHost.close()]);
+      await storageCache.close();
       await clientUpdates.close();
       system.dispose();
       library.close();
+      if (pendingStorage) {
+        app.relaunch({args:[...(process.defaultApp ? [root] : []),'--user-data-dir='+locations.data]});
+        pendingStorage.resolve({restarting:true});
+      }
       settleUpgrade();
       allowQuit = true; app.quit();
-    })().catch(error => {
+    })().catch(async error => {
       ending = windows.exiting = false;
+      if (pendingStorage) {
+        if (pendingStorage.queued) await locations.cancel(pendingStorage).catch(e=>{error=e;});
+        pendingStorage.reject(error);
+        pendingStorage=null;
+        windows.show('main');
+        return;
+      }
       if (pendingUpgrade) {settleUpgrade(error);windows.show('main');return;}
       windows.show('main'); dialog.showErrorBox(shellText('退出时无法保存','Could not save before quitting'),error.message);
     });

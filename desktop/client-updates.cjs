@@ -28,15 +28,23 @@ function platformPrepare(options) {
     : require('./client-update-windows.cjs').prepareWindowsUpdate(options);
 }
 
+function cachedPackage(name) {
+  const match = /^CogniX-(\d+\.\d+\.\d+)-(macos-(?:x64|arm64)\.dmg|win-x64(?:-setup\.exe|\.zip))(\.[\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12}\.part)?$/.exec(name);
+  if (match && version(match[1])) return {version:match[1],partial:Boolean(match[3])};
+}
+
 // One owner for every window. A renderer may select an action and the version
 // it saw, never a package location, command, hash, file path or installation mode.
 class ClientUpdates {
-  constructor({currentVersion,userData,packaged,platform=process.platform,arch=process.arch,exePath=process.execPath,
+  constructor({currentVersion,userData,packageDirectory,validateCache,packaged,platform=process.platform,arch=process.arch,exePath=process.execPath,
     fetchImpl=globalThis.fetch,detect=packageKind,prepare=platformPrepare,notify=()=>{},english=()=>false,restart}) {
     this.env = {currentVersion,userData,packaged,platform,arch,exePath};
     Object.assign(this,{fetchImpl,prepare,notify,english,restart});
     this.root = path.join(userData,'client-updates');
-    this.directory = path.join(this.root,'packages');
+    // Only downloads follow the storage setting. Boot receipts, preferences
+    // and the restart helper must stay accessible at the fixed profile path.
+    this.directory = packageDirectory ?? path.join(this.root,'packages');
+    this.validateCache = validateCache;
     this.prefs = new JsonFile(path.join(this.root,'settings.json'));
     this.state = {phase:'idle'};
     this.autoDownload = false;
@@ -70,6 +78,7 @@ class ClientUpdates {
   }
 
   async ensureCache() {
+    if (this.validateCache) await this.validateCache();
     for (const dir of [this.root,this.directory]) {
       await fs.mkdir(dir,{mode:0o700}).catch(error=>{
         if (error.code!=='EEXIST') throw error;
@@ -83,10 +92,15 @@ class ClientUpdates {
   async cleanDownloads(keep) {
     const names = await fs.readdir(this.directory).catch(()=>[]);
     for (const name of names) {
-      const match = /^CogniX-(\d+\.\d+\.\d+)-((?:macos-(?:x64|arm64)\.dmg|win-x64(?:-setup\.exe|\.zip)))(\.[a-f0-9-]+\.part)?$/.exec(name);
-      if (!match || name === keep) continue;
-      if (match[3] || keep || compare(match[1],this.env.currentVersion) !== 'newer')
-        await fs.unlink(path.join(this.directory,name)).catch(()=>{});
+      const item = cachedPackage(name);
+      if (!item || name === keep) continue;
+      if (item.partial || keep || compare(item.version,this.env.currentVersion) !== 'newer') {
+        const file = path.join(this.directory,name);
+        const stat = await fs.lstat(file).catch(()=>null);
+        if (!stat?.isFile() || stat.nlink!==1 || item.partial && stat.mtimeMs>Date.now()-24*60*minute) continue;
+        if (this.validateCache) await this.validateCache();
+        await fs.unlink(file).catch(()=>{});
+      }
     }
   }
 
@@ -308,4 +322,4 @@ class ClientUpdates {
   }
 }
 
-module.exports={ClientUpdates,packageKind};
+module.exports={ClientUpdates,packageKind,cachedPackage};

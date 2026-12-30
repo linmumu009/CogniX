@@ -300,8 +300,15 @@ window.CognixPrivacy = (() => {
       'Preview and import messages from managed CLI profiles, or move unused sessions to recovery. Your CogniX chats stay intact.'),
       actions(action('导入原生会话…','Import native sessions…',() => window.CognixNativeHistory.open(),'nativeHistoryImport'),
         action('清理与恢复…','Clean up or restore…',() => window.CognixNativeCleanup.open(),'nativeHistoryCleanup')));
-    const storage=group('本机存储','Local storage');
-    storage.append(path,totals,actions(action('打开数据目录','Open data folder',busy(() => client.openStorage()),'privacyOpenStorage')));
+    const storage=group('本机档案','Local profile');
+    const controls=actions(action('打开档案目录','Open profile folder',busy(() => client.openStorage()),'privacyOpenStorage'));
+    if (window.cognix?.storage) {
+      const manage=label(element('button','dialog-btn'),'管理存储位置','Manage storage');
+      manage.type='button';
+      manage.dataset.settingsPage='storage';
+      controls.append(manage);
+    }
+    storage.append(path,totals,controls);
     const cleanup=group('清理','Clear data');
     cleanup.append(actions(action('清除聊天历史…','Clear chat history…',() => clearPanel('history'),'privacyClearHistory','danger'),
       action('清除全部本机内容…','Clear all local content…',() => clearPanel('all-content'),'privacyClearAll','danger')));

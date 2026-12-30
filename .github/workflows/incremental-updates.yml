@@ -24,7 +24,7 @@ jobs:
         include:
           - {runner: windows-2025, kind: installer}
           - {runner: windows-2025, kind: portable}
-          - {runner: macos-15, kind: arm64}
+          - {runner: macos-26, kind: arm64}
           - {runner: macos-15-intel, kind: x64}
     runs-on: ${{ matrix.runner }}
     steps:

@@ -163,7 +163,7 @@
   position:sticky;bottom:0;padding:9px 16px;margin:0;
   border-top:1px solid var(--line);background:var(--work-raised);
 }
-.connection-model-advanced {border:1px solid var(--line);border-radius:8px;padding:9px}
+.connection-model-advanced {border:1px solid var(--line);border-radius:8px;padding:9px;scroll-margin-bottom:64px}
 .connection-model-advanced summary {cursor:pointer}
 .connection-model-advanced[open] summary {margin-bottom:10px}
 .connection-levels {display:flex;flex-wrap:wrap;gap:8px;border:0;padding:0;margin:0;color:var(--muted)}

@@ -50,8 +50,7 @@ async function main() {
         await provisionRuntime(paths,id,'install',asset,null,()=>{});
         if (reasoning) {
           execFileSync(process.execPath,[path.join(__dirname,'verify-reasoning-wire.cjs'),id],{
-            stdio:'inherit',timeout:240000,env:{...process.env,COGNIX_MANAGED_ONLY:'1',
-              COGNIX_HARNESS_DIR:path.dirname(process.execPath),
+            stdio:'inherit',timeout:240000,env:{...process.env,
               COGNIX_USER_HARNESS_DIR:paths.env.COGNIX_USER_HARNESS_DIR,
               COGNIX_REVIEW_OUTPUT:path.join(home,'results',id+'-'+asset.version)},
           });

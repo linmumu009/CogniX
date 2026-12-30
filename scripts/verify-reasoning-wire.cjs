@@ -70,6 +70,12 @@ async function check(scenario) {
     NO_PROXY:'127.0.0.1,localhost,::1',HTTP_PROXY:'http://127.0.0.1:1',HTTPS_PROXY:'http://127.0.0.1:1'});
   delete paths.env.GEMINI_CLI_TRUST_WORKSPACE;
   delete paths.env.GEMINI_CLI_TRUSTED_FOLDERS_PATH;
+  // bridgePaths normally points at the bundled Node runtime. A source-only
+  // Mac runner has no bundle, so supply the test runner's Node for ZCode.
+  if (['claude','deepseek','antigravity','zcode'].includes(harness)) {
+    paths.env.COGNIX_MANAGED_ONLY='1';
+    paths.env.COGNIX_HARNESS_DIR=path.dirname(process.execPath);
+  }
   paths.interactiveApprovals=true;
   paths.interactiveCodex=harness==='codex' && !scenario.exec;
   paths.interactiveStep=harness==='stepcode';

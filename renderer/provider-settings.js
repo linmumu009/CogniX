@@ -660,7 +660,11 @@ function openProviderModel(model, anchor, persist, onSave, discovered, routes) {
       '勾选表示模型支持的档位。聊天中未选择时沿用默认值，实际可选档位取决于协议和已安装的 CLI。',
       'Checked levels describe model support. Chats use defaults until you choose a level. Available levels depend on the protocol and installed CLI.')), ...lines);
   }
-  advanced.ontoggle=()=>{if (advanced.open) previewEfforts();};
+  advanced.ontoggle=()=>{
+    if (!advanced.open) return;
+    previewEfforts();
+    advanced.scrollIntoView({block:'nearest'});
+  };
   for (const field of [levels,protocols]) field.addEventListener('change',previewEfforts);
   advanced.append(levels,summary);
   content.append(advanced);

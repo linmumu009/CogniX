@@ -132,6 +132,7 @@ function providerEnvironment(paths, harness, model, provider, effort, approvalMo
     env.COGNIX_PROVIDER_PROFILE = origin?.directory || directory;
     env.COGNIX_PROVIDER_BASE_URL = baseUrl.replace(/\/v1$/, '');
     if (harness === 'claude') {
+      if (effort) env.COGNIX_PROVIDER_CLAUDE_EFFORT = effort;
       for (const role of ['haiku','sonnet','opus','subagent'])
         env['COGNIX_PROVIDER_CLAUDE_'+role.toUpperCase()] = provider.claude?.[role] || model;
     }
@@ -158,10 +159,14 @@ function providerEnvironment(paths, harness, model, provider, effort, approvalMo
         ...(custom ? [
           '  disabled: true',
           '- id: llm-pi-ai',
-          '  config: '+JSON.stringify({providers:{cognix:{
-            apiKeyEnv:'DSH_COGNIX_API_KEY',api:piProtocols[provider.protocol],baseURL:baseUrl,
-            models,retryPolicy:{mode:'normal',maxRetries:0},
-          }}}),
+          '  config:',
+          '    providers:',
+          '      cognix:',
+          '        apiKeyEnv: DSH_COGNIX_API_KEY',
+          '        api: '+piProtocols[provider.protocol],
+          '        baseURL: !!js process.env.DSH_COGNIX_BASE_URL',
+          '        models: '+JSON.stringify(models),
+          '        retryPolicy: {"mode":"normal","maxRetries":0}',
         ] : ['  config: '+JSON.stringify({models})]),
         '- id: acp',
         '  config: '+JSON.stringify({provider:custom?'cognix':'deepseek-official',model}),

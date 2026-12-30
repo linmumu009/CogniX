@@ -205,24 +205,17 @@ function editModel(startPage = 'overview',initialListState = {},agentSwitch) {
         if (!chat || remember.getAttribute('aria-disabled')==='true' || chatRouteIssue(chat) || activeIn(chat.id)) return;
         updateSettings({},{remember:true});
       });
-      panel.append(modelRow,remember);
+      panel.append(modelRow,effortRow,remember);
       return chat => {
         const issue=chatRouteIssue(chat);
         const title=[modelTitle(chat),chatConnection(chat.providerId)?.name].filter(Boolean).join(' · ');
         modelRow.querySelector('.picker-row-value').textContent = modelRow.title = title;
         const details=capability(chat), {levels,info}=details;
-        const chatProtocol = info?.reasoningAlternativeProtocol === 'openai-chat';
         const pending = !chat.providerId && !levels.length && Boolean(reading);
-        if (levels.length || pending || chatProtocol) {
-          if (!effortRow.isConnected) remember.before(effortRow);
-        } else {
-          if (document.activeElement === effortRow) modelRow.focus();
-          effortRow.remove();
-        }
-        effortRow.disabled = levels.length < 2;
-        const {effort}=details;
-        const value = chatProtocol ? uiText('档位见 Chat Completions','See Chat Completions') :
-          pending ? uiText('正在读取…','Loading…') : (levels.length===1 ? uiText('固定 · ','Fixed · ') : '')+quickEffortLabel(effort);
+        effortRow.disabled = !levels.length;
+        const value = levels.length ? quickEffortLabel(details.effort) :
+          issue?.text || reasoningUnavailable(chat.harness,chat.providerId,chat.model,details.row,info,
+            availability.get(chat.harness),native,pending);
         effortRow.classList.toggle('picker-readonly-row',effortRow.disabled);
         effortRow.querySelector('.picker-row-value').textContent = effortRow.title = value;
         const saved=state.modelDefaults[chat.harness];
@@ -387,16 +380,16 @@ function editModel(startPage = 'overview',initialListState = {},agentSwitch) {
       const detail=button(uiText('原始档位','Original levels'),'picker-option picker-original-efforts',() => show('raw-effort'));
       if (!raw) panel.append(detail);
       return chat => {
-        const {levels,automatic,activeQuick,quick}=capability(chat);
-        if (levels.length < 2) {show(chatRouteIssue(chat) ? 'models' : 'overview','models');return;}
+        const {levels,activeQuick,quick}=capability(chat);
+        if (!levels.length) {show(chatRouteIssue(chat) ? 'models' : 'overview','models');return;}
         route.textContent=[modelTitle(chat),chatConnection(chat.providerId)?.name || provider(chat.harness).name].filter(Boolean).join(' · ');
         const focus = list.contains(document.activeElement) ? document.activeElement.dataset.effort : undefined;
         detail.hidden=quick.length===levels.length;
-        const active=raw ? levels.includes(chat.reasoningEffort) ? chat.reasoningEffort : automatic || '' : activeQuick;
+        const active=raw ? levels.includes(chat.reasoningEffort) ? chat.reasoningEffort : '' : activeQuick;
         list.replaceChildren(...['',...(raw ? levels : quick)].map(effort => {
           const levelLabel=raw ? pickerEffortLabel : quickEffortLabel;
           const label=effort ? levelLabel(effort)+(raw ? ' · '+effort : '') :
-            automatic ? uiText('恢复自动','Reset to auto')+' · '+levelLabel(automatic) : pickerEffortLabel('');
+            chat.providerId ? uiText('沿用模型默认值','Model default') : uiText('沿用智能体默认值','Harness default');
           const row = choice(label,effort === active,() => {
             const target = current();
             if (!target) return;

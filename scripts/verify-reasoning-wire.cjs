@@ -11,6 +11,16 @@ const exe=process.env.COGNIX_REVIEW_EXE && path.resolve(process.env.COGNIX_REVIE
 const output=path.resolve(process.env.COGNIX_REVIEW_OUTPUT || path.join(root,'build/input-refinement-0.28/03'));
 const installed=process.env.COGNIX_USER_HARNESS_DIR || path.join(root,'build/provider-test-harnesses');
 const scenarios=[
+  {harness:'zcode',protocol:'openai-responses',model:'glm-5.4',levels:['low','max'],expected:['low','max']},
+  {harness:'zcode',protocol:'openai-responses',model:'qwen4-max',levels:['none','xhigh'],expected:['none','xhigh']},
+  {harness:'zcode',protocol:'openai-chat',model:'qwen4-max',levels:['low','high'],expected:['low','high']},
+  {harness:'zcode',protocol:'anthropic-messages',model:'qwen4-max',levels:['high'],expected:['high']},
+  {harness:'claude',protocol:'anthropic-messages',model:'qwen4-max',levels:['low','high'],expected:['low','high']},
+  {harness:'deepseek',protocol:'openai-chat',model:'glm-5.4',levels:['max'],expected:['max']},
+  {harness:'deepseek',protocol:'openai-responses',model:'glm-5.4',levels:['low'],expected:['low']},
+  {harness:'deepseek',protocol:'anthropic-messages',model:'qwen4-max',levels:['low'],expected:['low']},
+  {harness:'deepseek',protocol:'gemini',model:'gemini-3.1-pro-preview',levels:['low'],expected:['LOW']},
+  {harness:'antigravity',protocol:'gemini',model:'gemini-3.1-pro-preview',levels:['low','high'],expected:['LOW','HIGH']},
   {harness:'codex',protocol:'openai-responses',model:'gpt-5.4',levels:['low','high'],expected:['low','high']},
   {harness:'codex',protocol:'openai-responses',model:'gpt-5.4',levels:['low','high'],expected:['low','high'],exec:true},
   {harness:'codex',protocol:'openai-responses',model:'gpt-6.2-sol',levels:['low','max'],expected:['low','max'],exec:true,version:'0.173.0'},
@@ -46,7 +56,8 @@ function readPayload(protocol,body) {
 
 async function check(scenario) {
   const {harness,protocol,model,levels,expected}=scenario;
-  const work=await fs.mkdtemp(path.join(output,'reasoning-wire-'));
+  // Keep the isolated ZCode app-server socket under the OS path limit.
+  const work=await fs.mkdtemp(path.join(await fs.realpath(require('node:os').tmpdir()),'cx-w-'));
   const gateway=await startProviderFixture(protocol,undefined,undefined,undefined,{id:model});
   const paths=bridgePaths(root,Boolean(exe),exe ? path.join(path.dirname(exe),'resources') : '',work);
   const home=path.join(work,'home');
@@ -54,10 +65,12 @@ async function check(scenario) {
   await fs.mkdir(geminiHome,{recursive:true});
   await fs.writeFile(path.join(geminiHome,'trustedFolders.json'),JSON.stringify({[work]:'TRUST_FOLDER'}));
   Object.assign(paths.env,{HOME:home,USERPROFILE:home,CODEX_HOME:path.join(home,'codex'),GEMINI_CLI_HOME:home,
+    APPDATA:home,LOCALAPPDATA:home,XDG_CACHE_HOME:home,XDG_CONFIG_HOME:home,XDG_DATA_HOME:home,XDG_STATE_HOME:home,
     GEMINI_CLI_NO_RELAUNCH:'true',COGNIX_USER_HARNESS_DIR:path.resolve(installed),
     NO_PROXY:'127.0.0.1,localhost,::1',HTTP_PROXY:'http://127.0.0.1:1',HTTPS_PROXY:'http://127.0.0.1:1'});
   delete paths.env.GEMINI_CLI_TRUST_WORKSPACE;
   delete paths.env.GEMINI_CLI_TRUSTED_FOLDERS_PATH;
+  paths.interactiveApprovals=true;
   paths.interactiveCodex=harness==='codex' && !scenario.exec;
   paths.interactiveStep=harness==='stepcode';
   const label=[harness,protocol,model,scenario.exec ? 'exec' : scenario.media ? 'ACP' : ''].filter(Boolean).join(' ');
@@ -98,8 +111,9 @@ async function check(scenario) {
       return value;
     }
     const initial=await run('',false);
+    if (harness==='zcode') assert.equal(initial,null,label+' default override');
     for (const [index,effort] of levels.entries()) assert.equal(await run(effort,true),expected[index],label+' '+effort);
-    assert.equal(await run('',false),initial,label+' default changed after explicit effort');
+    assert.equal(await run('',harness==='zcode'),initial,label+' default changed after explicit effort');
     console.log(label+' '+cli.version+' '+JSON.stringify(turns.map(({value})=>value)));
     return {label,version:cli.version,turns,...(scenario.rejected && {rejected:scenario.rejected})};
   } catch (error) {

@@ -67,7 +67,7 @@ window.CognixHarnessUpdates = (() => {
       else if (capabilities.approval === 'cli') parts.push(uiText(
         '此版本仅使用 CLI 默认权限。','This version uses CLI default permissions only.'));
       else parts.push(uiText('批准方式按版本保存，切回原版本可恢复。','Approval preferences are saved separately for each version.'));
-      if (!capabilities.reasoning && ['codex','stepcode','gemini','qwen'].includes(id))
+      if (!capabilities.reasoning)
         parts.push(uiText('思考强度将沿用 CLI 默认值。','Reasoning will use the CLI default.'));
     }
     if (capabilities.prediction) parts.push(uiText('可在快捷键与系统入口开启下一步建议。','Enable next message suggestions in Shortcuts and desktop.'));

@@ -1,0 +1,47 @@
+name: Provider reasoning controls
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [codex/incremental-updates]
+    paths:
+      - 'desktop/provider-effort*.cjs'
+      - 'desktop/provider-runtime.cjs'
+      - 'desktop/zcode-*.cjs'
+      - 'desktop/harness-adapters.cjs'
+      - 'native/src/main.rs'
+      - 'shared/model-capabilities.ts'
+      - 'renderer/chat-model-picker.js'
+      - 'renderer/provider-settings.js'
+      - 'scripts/verify-reasoning-wire.cjs'
+      - 'scripts/verify-mac-guidance.cjs'
+      - '.github/workflows/provider-effort.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    timeout-minutes: 22
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [windows-2025, macos-26, macos-15-intel]
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - run: npm run build:shared
+      - run: cargo test --locked --manifest-path native/Cargo.toml
+      - run: npm run native
+      - name: Check capabilities, model selection and authenticated loopback
+        run: node --test desktop/provider-effort.test.cjs desktop/managed-agents.test.cjs desktop/model-capabilities.test.cjs desktop/cli-capabilities.test.cjs
+      - name: Run managed Mac CLIs against local model fixtures
+        if: runner.os == 'macOS'
+        run: node scripts/verify-mac-guidance.cjs --reasoning

@@ -494,6 +494,7 @@ body:has(#modal[open][data-surface=chat-model-picker]) .composer-route-notice {v
 .picker-page-header {display: flex; align-items: center; gap: 4px; color: var(--muted); font-size: var(--type-caption)}
 .picker-page-header .picker-back {flex: none; min-width: var(--menu-row); justify-content: center}
 .picker-readonly-row .picker-chevron {visibility: hidden}
+.picker-readonly-row .picker-row-value {white-space: normal; overflow-wrap: anywhere; text-align: end; font-size: var(--type-caption)}
 .picker-route-issue, .picker-effort-context {
   margin: 2px 4px 5px;
   padding: 6px 8px;

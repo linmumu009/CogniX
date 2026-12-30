@@ -77,6 +77,10 @@ namespace CognixModelCapabilities {
     stepcode:['0.1.8','0.2.0'], antigravity:['1.5.28','1.5.30'], zcode:['0.18.0'],
   };
   type Harness = keyof typeof integrations;
+  // A provider route can be verified independently of the approval transport.
+  const reasoningVersions: Partial<Record<Harness, string[]>> = {
+    claude:['2.1.348','2.1.352','2.1.354'], deepseek:['0.3.0-rc.4'], antigravity:['1.5.31','1.6.0','1.6.1'],
+  };
   // Approval transport checks alone do not certify reasoning, questions or goals.
   const approvalVersions: Partial<Record<Harness, string[]>> = {
     stepcode:['0.2.1'], deepseek:['0.3.0-rc.4'], codex:['0.179.0','0.180.0-alpha.5'],
@@ -145,7 +149,7 @@ namespace CognixModelCapabilities {
       history:harness==='codex' && !!fork, fork, compact,
       modelFork:fork==='turn' && !!modelForkVersions[harness as Harness]?.includes(version),
       known, qwenV1, approval:approvals ? 'configured' : negotiable ? 'ask' : 'cli',
-      reasoning:known && ['codex','gemini','stepcode','qwen'].includes(harness),
+      reasoning:known || !!reasoningVersions[harness as Harness]?.includes?.(version),
       questions:known && ['codex','zcode'].includes(harness) ||
         harness === 'qwen' && ['0.28.6','0.30.3','0.30.5','1.0.0-preview.2'].includes(version) ||
         harness === 'claude' && ['2.1.345','2.1.348'].includes(version),
@@ -273,8 +277,7 @@ namespace CognixModelCapabilities {
       'openai-responses':['none',...lowHighMax], 'openai-chat':lowHighMax},
     {ids:['deepseek-v4.1-flash-1017'], default:'high', 'openai-responses':highMax},
     {ids:['deepseek-v4-pro','glm-5.2'], default:'high', 'openai-responses':['none',...highMax], 'openai-chat':highMax},
-    {ids:['glm-5.3'], default:'max', 'openai-responses':lowHighMax, 'openai-chat':lowHighMax},
-    {ids:['glm-5.4'], default:'max', 'openai-responses':lowHighMax},
+    {ids:['glm-5.3','glm-5.4'], default:'max', 'openai-responses':lowHighMax, 'openai-chat':lowHighMax},
     {ids:['kimi-k3.1-pro'], default:'max', 'openai-responses':['low','medium','high','max'],
       'openai-chat':['low','medium','high','max']},
     // Direct deployments use their own IDs and protocol contracts.
@@ -351,6 +354,19 @@ namespace CognixModelCapabilities {
   // changing protocol never carries another route's inferred capabilities.
   export function withProviderReasoning(model: Model | undefined, provider?: Provider): Model | undefined {
     if (!model) return model;
+    if (!Array.isArray(model.reasoningLevels) && provider?.baseUrl) {
+      if (/^https:\/\/api\.anthropic\.com\/v1$/.test(provider.baseUrl) && provider.protocol==='anthropic-messages') {
+        if (/^claude-opus-4-[78]$/.test(model.id)) return {...model,reasoningLevels:qwenFull};
+        if (/^claude-(opus|sonnet)-4-6$/.test(model.id))
+          return {...model,reasoningLevels:model.id.includes('opus') ? [...qwenStandard,'max'] : qwenStandard};
+      }
+      if (/^https:\/\/api\.deepseek\.com(?:\/(?:anthropic\/)?v1)?$/.test(provider.baseUrl) &&
+          /^deepseek-(?:v4-)?(?:flash|pro)$/.test(model.id)) {
+        if (provider.protocol==='openai-responses') return {...model,reasoningLevels:['none',...lowHighMax]};
+        if (provider.protocol==='openai-chat' || provider.protocol==='anthropic-messages')
+          return {...model,reasoningLevels:lowHighMax};
+      }
+    }
     const profile=bailianModels.get(model.id);
     if (!profile || Array.isArray(model.reasoningLevels) || !provider?.baseUrl) return model;
     if (provider.protocol !== 'openai-chat' && provider.protocol !== 'openai-responses' && provider.protocol !== 'anthropic-messages') return model;
@@ -489,12 +505,29 @@ namespace CognixModelCapabilities {
   export function available(harness: string, info?: ModelCapabilities, protocol?: string, route: Route = {}): Effort[] {
     const {model='',version,connected,baseUrl=''}=route;
     if (Object.hasOwn(route,'version') && !supportsVersion(harness,version)) return [];
-    const declared=info?.reasoningLevels || [];
-    if (harness === 'gemini') {
+    if (protocol && !supportsProtocol(harness,protocol,version)) return [];
+    let declared=info?.reasoningLevels || [];
+    // A manual selection can narrow an official deployment. Private
+    // gateways own their catalog, even when they use the same model IDs.
+    if (baseUrl && bailianModels.has(model) && protocol) {
+      let url;
+      try { url=new URL(baseUrl); } catch { return []; }
+      if (isBailian(url) && !url.port) {
+        const limits=bailianModels.get(model)?.[protocol as BailianProtocol] || [];
+        declared=declared.filter(level=>limits.includes(level));
+      }
+    }
+    if (harness === 'gemini' || harness === 'antigravity' || (harness === 'deepseek' && protocol==='gemini')) {
       const official=/^https:\/\/generativelanguage\.googleapis\.com(?:\/|$)/i.test(baseUrl);
       if (official && !/\/v1(?:beta|alpha)?$/.test(baseUrl)) return [];
       return connected && protocol==='gemini' && (official || declared.length) ? levels.filter(level => geminiThinkingConfig(model,level) &&
         (!Array.isArray(info?.reasoningLevels) || declared.includes(level))) : [];
+    }
+    if (['deepseek','zcode','claude'].includes(harness)) {
+      if (!connected) return [];
+      const wire = protocol==='anthropic-messages' ? qwenFull :
+        protocol==='openai-chat' || protocol==='openai-responses' ? byHarness.codex : [];
+      return declared.filter(level=>wire?.includes(level));
     }
     if (harness === 'qwen') {
       const supported=qwenWireLevels(protocol,model,baseUrl);
@@ -507,14 +540,6 @@ namespace CognixModelCapabilities {
       if (harness === 'stepcode' && protocol === 'anthropic-messages' && ['xhigh','max'].includes(level)) return false;
       return true;
     });
-  }
-  export function automaticEffort(supported: readonly Effort[],model = '',declaredDefault?: Effort): Effort | '' {
-    if (supported.length === 1) return supported[0];
-    const kimi=/(?:^|\/)kimi(?:$|[-/._])/i.test(model) || /(?:^|\/)k3(?:-\d{4}-\d{2}-\d{2})?$/i.test(model);
-    if (kimi) return declaredDefault && supported.includes(declaredDefault) ? declaredDefault : '';
-    if (supported.includes('medium')) return 'medium';
-    if (supported.includes('high')) return 'high';
-    return '';
   }
   const effortGroups: ReadonlyArray<readonly Effort[]> = [['none','off'],['low','minimal'],['medium'],['high'],['max','xhigh']];
   export function quickEfforts(supported: readonly Effort[]) {
@@ -533,19 +558,21 @@ namespace CognixModelCapabilities {
     const listing = modelInfo ? {...modelInfo,id:resolved} : provider?.models?.find(row => row.id === resolved && row.enabled !== false);
     const info = provider ? withProviderReasoning(listing,provider) :
       Object.hasOwn(catalog,resolved) ? catalog[resolved] : undefined;
-    const levels = resolved && (!provider || (info && supportsConnection(harness,provider))) ? available(harness,info,provider?.protocol,
+    const levels = resolved && (!provider || (info && modelAllowsProtocol(provider,listing) &&
+      supportsConnection(harness,{...provider,model:resolved}))) ? available(harness,info,provider?.protocol,
       {model:resolved,version,baseUrl:provider?.baseUrl,connected:!!provider}) : [];
-    const automatic = automaticEffort(levels,resolved,info?.defaultReasoningEffort);
     const explicit = isEffort(preference) && levels.includes(preference) ? preference : '';
-    const effort = explicit || automatic;
-    return {resolved,info,levels,automatic,explicit,effort,quick:quickEfforts(levels),activeQuick:quickEffortFor(effort,levels),
+    // Provider defaults are descriptive metadata, never a user override.
+    const effort = explicit;
+    return {resolved,info,levels,explicit,effort,quick:quickEfforts(levels),activeQuick:quickEffortFor(effort,levels),
       inherited:native?.effort || info?.defaultReasoningEffort};
   }
 
   // Some callers can reject impossible requests before asynchronously probing the installed CLI.
   export function canSendWithVerifiedVersion(harness: string, selection: ReasoningSelection) {
     return Object.hasOwn(integrations,harness) &&
-      integrations[harness as Harness].some(version => resolveReasoning(harness,{...selection,version}).explicit !== '');
+      [...integrations[harness as Harness],...(reasoningVersions[harness as Harness] || [])]
+        .some(version => resolveReasoning(harness,{...selection,version}).explicit !== '');
   }
 }
 if (typeof module !== 'undefined') module.exports = CognixModelCapabilities;

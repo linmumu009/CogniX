@@ -41,7 +41,7 @@ module.exports = async function verifyChatModelPicker({page, openPicker, shot, r
     await expect(page.locator('#pickModel')).toBeFocused();
   }
   // Startup detects the installed CLI asynchronously. The composer itself must show its default before opening the menu.
-  await expect(page.locator('#currentEffort')).toHaveText('中',{timeout:45000});
+  await expect(page.locator('#currentEffort')).toBeEmpty({timeout:45000});
   await showOverview();
   await expect(overview.locator('[data-open]')).toHaveCount(2);
   await expect(modelRow).toContainText('Atlas');
@@ -109,11 +109,11 @@ module.exports = async function verifyChatModelPicker({page, openPicker, shot, r
   await selectModel('reasoning-a',model);
 
   await showOverview();
-  await checkEfforts(three,'medium');
+  await checkEfforts(three,'');
   await shot('three-levels');
   await effort.locator('[data-effort="high"]').click();
   await selectModel('reasoning-b',model);
-  await checkEfforts(three,'medium');
+  await checkEfforts(three,'');
   await expect(effort.locator('.picker-effort-context')).toContainText('实验网关');
   await shot('four-levels');
   await effort.locator('.picker-original-efforts').click();
@@ -125,16 +125,16 @@ module.exports = async function verifyChatModelPicker({page, openPicker, shot, r
   await expect(page.locator('#currentProvider')).toBeHidden();
   await expect(page.locator('#pickModel')).toHaveAttribute('title',/实验网关.*Atlas Long/);
   await shot('unique-model-trigger');
-  await checkEfforts(four,'medium');
+  await checkEfforts(four,'');
   await shot('five-levels');
   await closePicker();
 
   await selectModel('reasoning-a','unknown-7-9000');
-  await expect(effortRow).toHaveCount(0);
+  await expect(effortRow).toBeDisabled();
   await shot('undeclared');
   await closePicker();
   await selectModel('aliyun','qwen4-max');
-  await checkEfforts(['none','low','high','xhigh'],'high');
+  await checkEfforts(['none','low','high','xhigh'],'');
   await shot('aliyun-qwen4-max-levels');
   await effort.locator('[data-effort="xhigh"]').click();
   await showOverview();
@@ -143,8 +143,7 @@ module.exports = async function verifyChatModelPicker({page, openPicker, shot, r
   const max=cli==='0.173.0' ? ['max'] : [];
   for (const [id,tiers] of [['glm-5.4',['low','high',...max]],['deepseek-v4.1-flash-1017',['high',...max]]]) {
     await selectModel('aliyun',id);
-    if (tiers.length>1) await checkEfforts(tiers,'high');
-    else {await expect(effortRow).toBeDisabled();await expect(effortRow).toContainText('固定 · 高');}
+    await checkEfforts(tiers,'');
     await shot('aliyun-'+id);
     await closePicker();
   }
@@ -163,7 +162,7 @@ module.exports = async function verifyChatModelPicker({page, openPicker, shot, r
   await expect(manage).toBeVisible();
   await shot('single-manage-models-narrow-dark');
   await page.keyboard.press('Escape');
-  await checkEfforts(three,'medium');
+  await checkEfforts(three,'');
   assert.ok(await modal.evaluate(node=>{
     const rect=node.getBoundingClientRect();
     return rect.left>=0 && rect.right<=innerWidth+1 && rect.top>=0 && rect.bottom<=innerHeight+1;
@@ -181,7 +180,7 @@ module.exports = async function verifyChatModelPicker({page, openPicker, shot, r
   const chat=state.chats.find(row=>row.id === state.selected);
   assert.equal(chat.reasoningEffort,'');
   assert.equal(chat.providerId,'reasoning-a');
-  const automatic=await send('Verify automatic medium on this provider. Reply OK.');
+  const automatic=await send('Verify model default on this provider. Reply OK.');
   assert.deepEqual(automatic,{model,effort:'medium'});
   await showOverview();
   await overview.getByRole('button',{name:'Set as default for new chats',exact:true}).press('Enter');
@@ -195,7 +194,7 @@ module.exports = async function verifyChatModelPicker({page, openPicker, shot, r
   await expect(page.locator('#currentProvider')).toBeVisible();
   await shot('duplicate-model-trigger');
   await selectModel('reasoning-none',model);
-  await expect(effortRow).toHaveCount(0);
+  await expect(effortRow).toBeDisabled();
   await closePicker();
   await expect(page.locator('#currentEffort')).toBeEmpty();
   const undeclared=await send('Verify there is no CogniX effort override. Reply OK.');
@@ -207,6 +206,6 @@ module.exports = async function verifyChatModelPicker({page, openPicker, shot, r
     return {provider:chat.providerId,override:chat.messages.findLast(row=>row.role==='assistant').reasoningEffort ?? null};
   });
   assert.deepEqual(unconfigured,{provider:'reasoning-none',override:null});
-  console.log('Verified grouped quick levels, fixed levels, and explicit high, automatic medium and undeclared effort in real CLI requests.');
+  console.log('Verified grouped quick levels, fixed levels, and explicit high, model default and undeclared effort in real CLI requests.');
   return {explicit,automatic,undeclared:{...unconfigured,...undeclared}};
 };

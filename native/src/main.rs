@@ -440,7 +440,7 @@ fn managed_turn(id: &str) -> Result<(), String> {
             let mode = env::var("COGNIX_MODEL_MODE").unwrap_or_else(|_| "ask".into());
             let (sandbox, approval) = deepseek_permissions(&mode)?;
             if env::var("COGNIX_PROVIDER_DSH_CUSTOM").as_deref() == Ok("1") {
-                cmd.env("DSH_COGNIX_API_KEY",key);
+                cmd.env("DSH_COGNIX_API_KEY",key).env("DSH_COGNIX_BASE_URL",url);
             } else {
                 cmd.env("DEEPSEEK_API_KEY",key).env("DEEPSEEK_BASE_URL",url);
             }
@@ -455,6 +455,12 @@ fn managed_turn(id: &str) -> Result<(), String> {
         }
     } else if id == "deepseek" { return Err("请先配置 DeepSeek API 连接。".into()); }
     if id == "claude" {
+        if let Ok(level) = env::var("COGNIX_PROVIDER_CLAUDE_EFFORT") {
+            if !matches!(level.as_str(), "low" | "medium" | "high" | "xhigh" | "max") {
+                return Err("Claude Code 推理强度无效。".into());
+            }
+            cmd.args(["--effort", &level]);
+        }
         cmd.args(["--print","--verbose","--input-format","stream-json","--output-format","stream-json","--include-partial-messages",
                   "--permission-prompts","host","--permission-prompt-tool","stdio","--setting-sources","user"]);
         if env::var("COGNIX_PROVIDER_CLAUDE_STEERING").as_deref() == Ok("1") {

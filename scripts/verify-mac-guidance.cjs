@@ -37,15 +37,26 @@ function guidanceReleases() {
 async function main() {
   if (process.platform!=='darwin') throw new Error('This test needs a Mac.');
   const home=await fs.mkdtemp(path.join(await fs.realpath(os.tmpdir()),'cognix-cli-qa-'));
+  const reasoning=process.argv.includes('--reasoning');
   try {
     const pinned=['claude','qwen','zcode','deepseek','gemini','antigravity'].map(id=>[id,pinnedAsset(id)]);
     for (const [id,asset] of [...pinned,...guidanceReleases()]) {
+      if (reasoning && !['claude','zcode','deepseek','antigravity'].includes(id)) continue;
       try {
         console.log('Testing',process.arch,id,asset.version);
         const paths=bridgePaths(path.resolve(__dirname,'..'),false,'',path.join(home,id+'-'+asset.version));
         paths.env.COGNIX_HARNESS_DIR=path.dirname(process.execPath);
         paths.env.COGNIX_MANAGED_ONLY='1';
         await provisionRuntime(paths,id,'install',asset,null,()=>{});
+        if (reasoning) {
+          execFileSync(process.execPath,[path.join(__dirname,'verify-reasoning-wire.cjs'),id],{
+            stdio:'inherit',timeout:240000,env:{...process.env,COGNIX_MANAGED_ONLY:'1',
+              COGNIX_HARNESS_DIR:path.dirname(process.execPath),
+              COGNIX_USER_HARNESS_DIR:paths.env.COGNIX_USER_HARNESS_DIR,
+              COGNIX_REVIEW_OUTPUT:path.join(home,'results',id+'-'+asset.version)},
+          });
+          continue;
+        }
         execFileSync(process.execPath,[path.join(__dirname,'verify-'+id+'-guidance.cjs'),
           ...(id==='deepseek'?['--all-protocols']:[]),
           paths.env.COGNIX_USER_HARNESS_DIR],{stdio:'inherit',timeout:210000});

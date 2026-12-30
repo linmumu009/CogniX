@@ -127,7 +127,8 @@ test('approval compatibility does not grant untested CLI capabilities',()=>{
     const modes=approvalFor(id,version).modes;
     assert.deepEqual(modes.text,expected);
     assert.deepEqual(modes.media,expected);
-    assert.equal(cliCapabilities(id,version).reasoning,false);
+    assert.equal(cliCapabilities(id,version).reasoning,['claude','antigravity'].includes(id));
+    assert.equal(cliCapabilities(id,version+'-unknown').reasoning,false);
     assert.deepEqual(approvalFor(id,version+'-unknown').modes.text,['ask']);
   }
 });
@@ -158,8 +159,8 @@ test('DeepSeek uses the selected model budgets without changing the provider or 
       directory ||= env.COGNIX_PROVIDER_PROFILE;
       assert.equal(env.COGNIX_PROVIDER_PROFILE,directory);
       const overlay=await fs.readFile(path.join(directory,'cognix.yml'),'utf8');
-      const settings=JSON.parse(overlay.match(/(?:llm-pi-ai|llm-deepseek)\n  config: (.*)/)[1]);
-      return (custom ? settings.providers.cognix : settings).models[0];
+      if (custom) return JSON.parse(overlay.match(/        models: (.*)/)[1])[0];
+      return JSON.parse(overlay.match(/llm-deepseek\n  config: (.*)/)[1]).models[0];
     }
     assert.deepEqual(await entry({contextWindow:32768,maxOutputTokens:4096,maxInputTokens:16384}),
       {id:'sample',contextWindow:32768,maxTokens:4096});
@@ -203,8 +204,10 @@ test('managed profiles, approval modes and inputs are scoped to the chosen CLI',
     const overlay=await fs.readFile(path.join(env.COGNIX_PROVIDER_PROFILE,'cognix.yml'),'utf8');
     assert.ok(!overlay.includes(input.apiKey));
     assert.match(overlay,/llm-deepseek\n  disabled: true\n- id: llm-pi-ai/);
-    const settings=JSON.parse(overlay.match(/llm-pi-ai\n  config: (.*)/)[1]).providers.cognix;
-    assert.deepEqual([settings.api,settings.apiKeyEnv,settings.baseURL],[api,'DSH_COGNIX_API_KEY',baseUrl]);
+    assert.ok(overlay.includes('api: '+api));
+    assert.ok(overlay.includes('apiKeyEnv: DSH_COGNIX_API_KEY'));
+    assert.ok(overlay.includes('baseURL: !!js process.env.DSH_COGNIX_BASE_URL'));
+    assert.ok(!overlay.includes(baseUrl));
     assert.ok(overlay.includes('"provider":"cognix"'));
   }
   assert.equal(dirs.size,4);

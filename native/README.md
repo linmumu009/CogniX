@@ -20,7 +20,7 @@ Codex 的实时检索与显式关闭分别使用 `web_search=live`、`web_search
 
 Step 的 `steer` 和 `follow_up` 可携带原图。命令回执表示 Step 已接收；对应用户消息事件表示已经投递。桌面在后一个事件上分开追问及其回答。停止时先请求 `clear_queue`，确认清空后发送 `abort`。扩展的 `confirm`、`select`、`input`、`editor` 按各自请求 ID 回传答案或取消。协议依据为随包 `stepcode/docs/rpc.md`。
 
-选定思考强度后，Codex exec 使用原生的 `model_reasoning_effort`，app-server 使用 `turn/start.effort`。Step Code 在配置的模型上注册可用档位，再使用原生思考选项。Qwen Code 读取本次进程的设置文件，保留更高优先级的管理策略。Gemini CLI 0.71.1 通过配置的 Gemini API 供应商按模型传递 `thinkingLevel` 或 `thinkingBudget`。选择「沿用智能体默认值」时由 CLI 决定。受管 CLI 更新时，`verify-cli <id>` 可在切回随包或系统版本前验证候选程序能够启动。
+选定思考强度后，Codex exec 使用原生的 `model_reasoning_effort`，app-server 使用 `turn/start.effort`。Step Code 在配置的模型上注册可用档位，再使用原生思考选项。Qwen Code 读取本次进程的设置文件，保留更高优先级的管理策略。Gemini CLI 通过 Gemini API 按模型传递 `thinkingLevel` 或 `thinkingBudget`。Claude Code 使用 `--effort`。DeepSeek Harness 的自定义连接从当前进程读取地址，避免并发会话共享临时端口。ZCode 的 API 连接以及显式指定档位的 DeepSeek Harness、Antigravity 使用单轮本机转发，仅对指定的模型请求设置推理参数。选择默认值时由模型或 CLI 决定。受管 CLI 更新时，`verify-cli <id>` 可在切回随包或系统版本前验证候选程序能够启动。
 
 已核实版本的 app-server 支持 `turn/steer`、`turn/interrupt`、单次命令与文件修改审批，以及补充回答。文件和网络权限请求会显示完整范围，允许后在本轮有效。CLI 提供的计划、工具输出和子任务状态均可回看。Qwen 的持续目标保存在其原生会话里，桌面解码 `goal_state` 的状态、目标说明、消耗及暂停原因。
 

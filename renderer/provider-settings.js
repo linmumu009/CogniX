@@ -114,6 +114,26 @@ function chatModelDetails(chat,native) {
   return modelDetails(chat.harness,chat.providerId,chat.model,native,row || null,chat.reasoningEffort);
 }
 
+function reasoningUnavailable(harness,id,model,row,info,installed,native,loading,requiresConnection=false) {
+  if (loading) return uiText('正在读取模型连接…','Loading model connections…');
+  if (requiresConnection && !id) return uiText('请选择模型连接','Select a model connection');
+  if (id && !row) return uiText('连接不可用','Connection unavailable');
+  if (id && !model) return row.models.length ? uiText('请选择可用模型','Select an available model') :
+    uiText('连接未加载模型目录','No model catalog loaded for this connection');
+  if (!installed) return detectionError ? uiText('无法检测 CLI','Could not detect the CLI') : uiText('正在检测 CLI…','Detecting the CLI…');
+  if (!installed.available) return uiText('CLI 不可用','CLI unavailable');
+  if (!id && harness !== 'codex') return uiText('沿用 CLI 设置','Uses CLI settings');
+  if (!CognixModelCapabilities.supportsVersion(harness,installed.version))
+    return uiText('当前 CLI 版本无法在此调整','Adjusting effort is unavailable for this CLI version');
+  if (!id && !native) return uiText('正在读取 CLI 模型设置…','Reading CLI model settings…');
+  if (!id && native.status==='cli') return uiText('沿用 CLI 设置 · 自定义连接','Uses CLI settings · custom connection');
+  if (!info && !id && (native.status==='unavailable' || !model)) return uiText('无法检测 CLI 模型档位','Could not detect CLI model levels');
+  if (info?.reasoningAlternativeProtocol==='openai-chat') return uiText('百炼为此模型公布了 Chat Completions 档位。可在该协议的连接中使用。','Bailian documents effort levels for this model on Chat Completions. Use a connection with that protocol.');
+  if (info?.reasoningLevels?.length) return uiText('当前 CLI 或协议不支持已声明的档位','The CLI or protocol does not support the declared levels');
+  if (Array.isArray(info?.reasoningLevels)) return uiText('当前模型没有可调档位','This model has no adjustable levels');
+  return uiText('模型未声明可用档位','The model has no declared reasoning levels');
+}
+
 function modelControls({context,nativeInput,requiresConnection=false} = {}) {
   const container=element('div','model-limits');
   const input=element('select','modal-input model-effort');
@@ -132,25 +152,6 @@ function modelControls({context,nativeInput,requiresConnection=false} = {}) {
   };
   let target='',effort='',native,pending,refresh,locked=false;
   let current={model:'',resolved:'',effort:''}, resolve;
-  function reason(harness,id,model,row,info,installed,native,loading) {
-    if (loading) return uiText('正在读取模型连接…','Loading model connections…');
-    if (requiresConnection && !id) return uiText('请选择模型连接','Select a model connection');
-    if (id && !row) return uiText('连接不可用','Connection unavailable');
-    if (id && !model) return row.models.length ? uiText('请选择可用模型','Select an available model') :
-      uiText('连接未加载模型目录','No model catalog loaded for this connection');
-    if (!installed) return detectionError ? uiText('无法检测 CLI','Could not detect the CLI') : uiText('正在检测 CLI…','Detecting the CLI…');
-    if (!installed.available) return uiText('CLI 不可用','CLI unavailable');
-    if (!id && harness !== 'codex') return uiText('沿用 CLI 设置','Uses CLI settings');
-    if (!CognixModelCapabilities.supportsVersion(harness,installed.version))
-      return uiText('当前 CLI 版本无法在此调整','Adjusting effort is unavailable for this CLI version');
-    if (!id && !native) return uiText('正在读取 CLI 模型设置…','Reading CLI model settings…');
-    if (!id && native.status==='cli') return uiText('沿用 CLI 设置 · 自定义连接','Uses CLI settings · custom connection');
-    if (!info && !id && (native.status==='unavailable' || !model)) return uiText('无法检测 CLI 模型档位','Could not detect CLI model levels');
-    if (info?.reasoningAlternativeProtocol==='openai-chat') return uiText('百炼为此模型公布了 Chat Completions 档位。可在该协议的连接中使用。','Bailian documents effort levels for this model on Chat Completions. Use a connection with that protocol.');
-    if (info?.reasoningLevels?.length) return uiText('当前 CLI 或协议不支持已声明的档位','The CLI or protocol does not support the declared levels');
-    if (Array.isArray(info?.reasoningLevels)) return uiText('当前模型没有可调档位','This model has no adjustable levels');
-    return uiText('模型未声明可用档位','The model has no declared reasoning levels');
-  }
   function update(harness,id,model,preferred='',connection,loading=false) {
     const installed=availability.get(harness);
     if (!id && context && api?.codexModelSettings && supportsNativeModelCatalog(harness) && native===undefined) {
@@ -171,9 +172,9 @@ function modelControls({context,nativeInput,requiresConnection=false} = {}) {
     refresh=()=>update(harness,id,model,preferred,connection,loading);
     resolve=preference => ({model,...modelDetails(harness,id,model,nativeRoute,row,preference)});
     current=resolve(effort);
-    const {info,levels,resolved,automatic,explicit}=current;
-    const defaultEffort=automatic || current.inherited;
-    const defaultLabel=automatic ? uiText('自动','Auto') : uiText('沿用智能体默认值','Harness default');
+    const {info,levels,resolved,explicit}=current;
+    const defaultEffort=current.inherited;
+    const defaultLabel=id ? uiText('沿用模型默认值','Model default') : uiText('沿用智能体默认值','Harness default');
     const inherited=defaultEffort && captions[defaultEffort];
     const placeholder=uiText('沿用 CLI 默认模型','Use CLI default model');
     if (nativeInput) nativeInput.placeholder=nativeRoute?.model ? placeholder+' · '+nativeRoute.model : placeholder;
@@ -186,7 +187,7 @@ function modelControls({context,nativeInput,requiresConnection=false} = {}) {
     input.disabled=input.hidden || locked;
     status.hidden=!input.hidden;
     status.textContent=status.hidden ? '' : [!id && inherited && defaultLabel+' · '+inherited,
-      reason(harness,id,model || nativeRoute?.model,row,info,installed,nativeRoute,loading)].filter(Boolean).join(' · ');
+      reasoningUnavailable(harness,id,model || nativeRoute?.model,row,info,installed,nativeRoute,loading,requiresConnection)].filter(Boolean).join(' · ');
     alias.textContent=!id && model && resolved!==model ? uiText('CLI 模型','CLI model')+' · '+resolved : '';
     alias.hidden=!alias.textContent;
     limits.textContent=[
@@ -616,9 +617,9 @@ function openProviderModel(model, anchor, persist, onSave, discovered, routes) {
   const follow = element('input'); follow.type = 'checkbox';
   follow.checked = CognixModelCapabilities.followsCatalog(model);
   const directory = discovered || (follow.checked ? model : {});
-  const provider = routes.find(route => CognixModelCapabilities.modelAllowsProtocol(route,model));
-  const effectiveModel = CognixModelCapabilities.withProviderReasoning(model,provider);
-  const effectiveDirectory = CognixModelCapabilities.withProviderReasoning({id:model.id,...directory},provider);
+  const firstRoute = routes.find(route => CognixModelCapabilities.modelAllowsProtocol(route,model));
+  const effectiveModel = CognixModelCapabilities.withProviderReasoning(model,firstRoute);
+  const effectiveDirectory = CognixModelCapabilities.withProviderReasoning({id:model.id,...directory},firstRoute);
   const source = element('label');
   source.append(follow,document.createTextNode(uiText('随供应商目录更新','Use provider catalog levels')));
   levels.append(source);
@@ -635,7 +636,33 @@ function openProviderModel(model, anchor, persist, onSave, discovered, routes) {
       for (const checkbox of checkboxes) checkbox.checked = effectiveDirectory.reasoningLevels?.includes(checkbox.value) || false;
     }
   };
-  advanced.append(levels);
+  const summary=element('div','modal-note');
+  summary.setAttribute('role','status');
+  function previewEfforts() {
+    const declared=checkboxes.filter(box=>box.checked).map(box=>box.value);
+    const row={id:model.id};
+    if (!follow.checked || Array.isArray(directory.reasoningLevels)) row.reasoningLevels=declared;
+    if (!automatic.checked) row.protocols=protocolFields.filter(box=>box.checked).map(box=>box.value);
+    const lines=[];
+    for (const route of routes) {
+      if (!CognixModelCapabilities.modelAllowsProtocol(route,row)) continue;
+      const connection={...route,models:[row]};
+      for (const [id,installed] of availability) {
+        if (!installed.available || !CognixModelCapabilities.supportsConnection(id,{...route,model:model.id})) continue;
+        const details=modelDetails(id,'preview',model.id,undefined,connection);
+        const label=details.levels.join(' / ') ||
+          reasoningUnavailable(id,'preview',model.id,connection,details.info,installed);
+        const name=connectionCatalog.protocols.find(item=>item.id===route.protocol)?.name || route.protocol;
+        lines.push(element('div','',provider(id).name+' · '+name+' · '+label));
+      }
+    }
+    summary.replaceChildren(element('div','',uiText(
+      '勾选表示模型支持的档位。聊天中未选择时沿用默认值，实际可选档位取决于协议和已安装的 CLI。',
+      'Checked levels describe model support. Chats use defaults until you choose a level. Available levels depend on the protocol and installed CLI.')), ...lines);
+  }
+  advanced.ontoggle=()=>{if (advanced.open) previewEfforts();};
+  for (const field of [levels,protocols]) field.addEventListener('change',previewEfforts);
+  advanced.append(levels,summary);
   content.append(advanced);
   const status = element('p','settings-feedback'); status.setAttribute('role','status');
   form.addEventListener('input',() => {status.textContent = '';});

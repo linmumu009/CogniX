@@ -15,6 +15,7 @@ const baseline=process.argv.includes('--baseline');
 const compactPicker=process.argv.includes('--compact-picker');
 const previousPicker=process.argv.includes('--previous-picker');
 const codexLibrary=process.env.COGNIX_REVIEW_CODEX_LIBRARY;
+const zcodeLibrary=process.env.COGNIX_REVIEW_ZCODE_LIBRARY;
 const output=path.resolve(process.env.COGNIX_REVIEW_OUTPUT || path.join(root,'build/desktop-fixes-0.29/04'));
 const exe=process.env.COGNIX_REVIEW_EXE ? path.resolve(process.env.COGNIX_REVIEW_EXE) :
   baseline ? path.join(root,'dist/CogniX-0.28.0-win-x64/CogniX.exe') : '';
@@ -25,7 +26,7 @@ async function verify() {
   await fs.mkdir(output,{recursive:true});
   const profile=await fs.mkdtemp(path.join(output,'reasoning-profile-'));
   const work=path.join(profile,'workspace'), codex=path.join(profile,'codex');
-  const gateway=compactPicker
+  const gateway=zcodeLibrary ? await startProviderFixture('openai-responses','v1',undefined,undefined,{id:'glm-5.4'}) : compactPicker
     ? await startProviderFixture('openai-responses','v1',undefined,undefined,{
       name:'Atlas',effort:{supported_levels:['low','medium','high'],default_level:'medium'},context_window:32000})
     : await startProviderFixture();
@@ -105,7 +106,10 @@ async function verify() {
   }
   try {
     await Promise.all([work,codex].map(dir=>fs.mkdir(dir)));
-    if (codexLibrary) {
+    if (zcodeLibrary) {
+      await fs.mkdir(path.join(profile,'harnesses'));
+      await fs.symlink(path.resolve(zcodeLibrary,'zcode'),path.join(profile,'harnesses','zcode'),'junction');
+    } else if (codexLibrary) {
       await fs.mkdir(path.join(profile,'harnesses'));
       await fs.symlink(path.resolve(codexLibrary,'codex'),path.join(profile,'harnesses','codex'),'junction');
     }
@@ -125,7 +129,7 @@ async function verify() {
       baseUrl:gateway.baseUrl,protocol:'openai-responses',apiKey:gateway.apiKey};
     const [firstModel]=compactPicker
       ? await page.evaluate(draft=>window.cognix.providers.discover(draft),primary)
-      : [{id:gateway.model,name:'对话模型 · 已声明思考强度',reasoningLevels:['low','high','max'],contextWindow:32000}];
+      : [{id:gateway.model,name:zcodeLibrary ? gateway.model : '对话模型 · 已声明思考强度',reasoningLevels:['low','high','max'],contextWindow:32000}];
     if (compactPicker) assert.equal(firstModel.defaultReasoningEffort,'medium');
     const connection=await save({...primary,models:[
         firstModel,
@@ -143,11 +147,28 @@ async function verify() {
       id:emptyAccount,models:[],revision:'empty-catalog',secret:'placeholder-never-used-for-inference',
     }]}));
     await fs.writeFile(path.join(profile,'conversations.json'),JSON.stringify({version:2,selected:'review-reasoning',chats:[{
-      id:'review-reasoning',title:'思考强度验收',scene:'chat',harness:'codex',model:gateway.model,
+      id:'review-reasoning',title:'思考强度验收',scene:'chat',harness:zcodeLibrary ? 'zcode' : 'codex',model:gateway.model,
       providerId:connection.id,providerRevision:connection.revision,cwd:work,updated:Date.now(),messages:[],draft:'',
     }]}));
     await open();
     await resize(1240,820);
+    if (zcodeLibrary) {
+      await expect(loc('currentModelName')).toContainText(gateway.model,wait);
+      const levels=await showChatEfforts(page);
+      await expect(levels.locator('[data-effort]')).toHaveCount(4,wait);
+      await expect(levels.locator('[aria-pressed=true]')).toHaveAttribute('data-effort','');
+      await shot('zcode-glm-levels');
+      await levels.locator('[data-effort=max]').click();
+      assert.deepEqual(await send('ZCode explicit check. Reply OK.'),{model:gateway.model,effort:'max'});
+      await close();
+      await open();
+      await expect(await effortChoice('max')).toHaveAttribute('aria-pressed','true',wait);
+      await modal().locator('[data-effort=""]').click();
+      assert.deepEqual(await send('ZCode reset check. Reply OK.'),{model:gateway.model,effort:null});
+      assert.deepEqual(errors,[]);
+      console.log('ZCode GLM menu, explicit max, restart and reset passed');
+      return;
+    }
     if (previousPicker) {
       await openPicker();
       await expect(effort()).toBeVisible(wait);
@@ -164,23 +185,23 @@ async function verify() {
     await openPicker();
     await shot('wide-zh');
     if (!baseline) {
-      await expect(modal().locator('[data-open=effort]')).toContainText('高');
+      await expect(modal().locator('[data-open=effort]')).toContainText('默认');
       await chooseChatModel(page,'reasoning-a','unknown-7-9000');
       await openPicker();
-      await expect(modal().locator('[data-open=effort]')).toHaveCount(0);
+      await expect(modal().locator('[data-open=effort]')).toContainText('模型未声明可用档位');
       await shot('undeclared-zh');
       await chooseChatModel(page,'reasoning-a','no-reasoning-fixture');
       await openPicker();
-      await expect(modal().locator('[data-open=effort]')).toHaveCount(0);
+      await expect(modal().locator('[data-open=effort]')).toContainText('当前模型没有可调档位');
       await shot('unsupported-zh');
       await showManualModel(page);
       await expect(loc('modelInput')).toHaveAttribute('placeholder',/沿用 CLI 默认模型 · [\w.-]+/,wait);
-      await expect(effort().locator('option').first()).toHaveText(/自动 · /);
+      await expect(effort().locator('option').first()).toHaveText(/沿用智能体默认值/);
       await firstScreen(modal(),loc('modelInput'),effort());
       await shot('native-default-zh');
       await loc('modelInput').fill('gpt-6.2-sol');
       await expect(loc('modelInput')).toHaveValue('gpt-6.2-sol');
-      await expect(effort().locator('option')).toHaveText(['自动 · 高','低','高']);
+      await expect(effort().locator('option')).toHaveText(['沿用智能体默认值','低','高']);
       await loc('modelInput').fill('unknown-6-9000');
       await expect(effort()).toBeHidden();
       await expect(effortStatus()).toHaveText('模型未声明可用档位');
@@ -227,7 +248,9 @@ async function verify() {
       await page.keyboard.press('Escape');
       await resize(385,610);
       const first=await send('Effort verifier first turn. Reply OK.');
-      assert.deepEqual(first,{model:gateway.model,effort:'high'});
+      // Codex 0.117 supplies its own medium for gpt-5.4 when the client
+      // leaves effort unset, even though this catalog only lists low/high.
+      assert.deepEqual(first,{model:gateway.model,effort:'medium'});
       await (await effortChoice('high')).press('Enter');
       await expect(modal()).toBeHidden();
       const explicit=await send('Effort verifier continuation. Reply OK.');
@@ -251,7 +274,7 @@ async function verify() {
       const loaded=await page.evaluate(()=>window.cognix.loadState());
       const chat=loaded.chats.find(c=>c.id==='review-reasoning');
       assert.equal(chat.reasoningEffort,'');
-      assert.deepEqual(chat.messages.filter(m=>m.role==='assistant').map(m=>m.reasoningEffort),['high','high','high','high']);
+      assert.deepEqual(chat.messages.filter(m=>m.role==='assistant').map(m=>m.reasoningEffort),[undefined,'high','high',undefined]);
       await (await effortChoice('low')).press('Enter');
       await openPicker();
       await modal().getByRole('button',{name:'Set as default for new chats',exact:true}).press('Enter');
@@ -289,7 +312,7 @@ async function verify() {
         `model = "gpt-6.2-sol"\nmodel_reasoning_effort = "low"\n[projects.${JSON.stringify(work)}]\ntrust_level = "trusted"\n`);
       await showManualModel(page);
       await expect(loc('modelInput')).toHaveAttribute('placeholder',/CLI default model · gpt-6.2-sol/,wait);
-      await expect(effort().locator('option')).toHaveText(['Auto · High','Low','High']);
+      await expect(effort().locator('option')).toHaveText(['Harness default · Low','Low','High']);
       await shot('native-configured-en');
       await loc('modelInput').press('Enter');
       await expect(modal()).toBeHidden();
@@ -297,7 +320,7 @@ async function verify() {
       await fs.writeFile(path.join(work,'.codex/config.toml'),`model = "${gateway.model}"\nmodel_reasoning_effort = "medium"\n`);
       await showManualModel(page);
       await expect(loc('modelInput')).toHaveAttribute('placeholder',new RegExp('CLI default model · '+gateway.model),wait);
-      await expect(effort().locator('option').first()).toHaveText('Auto · Medium');
+      await expect(effort().locator('option').first()).toHaveText('Harness default · Medium');
       await firstScreen(modal(),loc('modelInput'),effort());
       await shot('native-project-en');
       await closePicker();
@@ -329,7 +352,7 @@ async function verify() {
 
       await page.evaluate(()=>window.CognixFirstConnection.open({harness:'codex',providerId:'',model:''}));
       await expect(loc('setupNativeModel')).toHaveAttribute('placeholder',new RegExp('CLI default model · '+gateway.model),wait);
-      await expect(effort().locator('option').first()).toHaveText('Auto · Medium');
+      await expect(effort().locator('option').first()).toHaveText('Harness default · Medium');
       await shot('connection-setup-en');
       await loc('setupHarness').selectOption('stepcode');
       await expect(loc('setupNativeModel')).toHaveAttribute('placeholder','Use CLI default model');

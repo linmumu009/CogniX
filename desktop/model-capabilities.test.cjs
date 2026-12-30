@@ -74,15 +74,7 @@ test('API protocols depend on the adapter and installed CLI generation',()=>{
 });
 const {checkModelInput,canCountInput}=require('./model-input.cjs');
 
-test('automatic effort follows the actual route, including fixed and undeclared levels',() => {
-  for (const [levels,expected] of [
-    [['high','low','medium'],'medium'],[['low','high','xhigh'],'high'],[['max'],'max'],
-    [['off'],'off'],[['low','max'],''],[[],''],
-  ]) assert.equal(caps.automaticEffort(levels),expected);
-  assert.equal(caps.automaticEffort(['max'],'kimi/kimi-k3.1-pro'),'max');
-  assert.equal(caps.automaticEffort(['low','medium','high','max'],'kimi-k3.1-pro','max'),'max');
-  assert.equal(caps.automaticEffort(['low','medium','high'],'moonshot/kimi-k3.1-pro','max'),'');
-  assert.equal(caps.automaticEffort(['low','high','max'],'k3','max'),'max');
+test('quick choices group equivalent labels while retaining original levels',() => {
   assert.deepEqual(caps.quickEfforts(caps.levels),['none','low','medium','high','max']);
   assert.deepEqual(caps.quickEfforts(['minimal','xhigh']),['minimal','xhigh']);
   assert.deepEqual(caps.quickEfforts(['minimal','low','high']),['low','high']);
@@ -94,22 +86,22 @@ test('one route resolves menu choices, defaults and the effort sent to the verif
   const provider={baseUrl:'https://dashscope.aliyuncs.com/compatible-mode/v1',protocol:'openai-responses',models:[{id:model}]};
   const route={model,provider,preference:'max'};
   const bundled=caps.resolveReasoning('codex',{...route,version:'0.117.0'});
-  assert.deepEqual([bundled.quick,bundled.automatic,bundled.explicit,bundled.effort],[['low','medium','high'],'','','']);
+  assert.deepEqual([bundled.quick,bundled.explicit,bundled.effort],[['low','medium','high'],'','']);
   const upgraded=caps.resolveReasoning('codex',{...route,version:'0.173.0'});
-  assert.deepEqual([upgraded.quick,upgraded.automatic,upgraded.explicit,upgraded.effort],[['low','medium','high','max'],'max','max','max']);
+  assert.deepEqual([upgraded.quick,upgraded.explicit,upgraded.effort],[['low','medium','high','max'],'max','max']);
   assert.deepEqual(caps.resolveReasoning('codex',{...route,version:'0.173.0',provider:{...provider,protocol:'openai-chat'}}).levels,[]);
   assert.deepEqual(caps.resolveReasoning('codex',{...route,version:'0.174.0'}).levels,[]);
 
   const other={...provider,baseUrl:'https://example.invalid/v1',models:[{id:model,reasoningLevels:['low','medium','high']}]};
   const switched=caps.resolveReasoning('codex',{...route,provider:other,version:'0.173.0',preference:'low'});
-  assert.deepEqual([switched.quick,switched.automatic,switched.explicit,switched.effort],[['low','medium','high'],'','low','low']);
+  assert.deepEqual([switched.quick,switched.explicit,switched.effort],[['low','medium','high'],'low','low']);
   assert.deepEqual(caps.resolveReasoning('codex',{...route,provider:{...other,models:[{id:model,enabled:false}]},
     version:'0.173.0'}).levels,[]);
 
   const native={model:'alias',aliases:{alias:'canonical'},models:{canonical:{reasoningLevels:['minimal','low','high']}}};
   const selected=caps.resolveReasoning('codex',{native,version:'0.117.0',preference:'minimal'});
-  assert.deepEqual([selected.resolved,selected.quick,selected.activeQuick,selected.automatic,selected.effort],
-    ['canonical',['low','high'],'low','high','minimal']);
+  assert.deepEqual([selected.resolved,selected.quick,selected.activeQuick,selected.effort],
+    ['canonical',['low','high'],'low','minimal']);
 });
 
 test('provider model metadata keeps input and context separate and filters unsupported levels',() => {

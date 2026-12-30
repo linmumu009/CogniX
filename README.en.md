@@ -69,6 +69,8 @@ CogniX supports eight agents on Windows and macOS. Open **Desktop settings → A
 
 **Model settings** · Save an API provider before adding models. Edit a model to choose its allowed protocols. To use a different host or key, select **Duplicate provider** to reuse endpoints and model settings, then enter the key and save the copy.
 
+**Reasoning effort** · Expand **Reasoning effort** in the model editor to see available levels by installed agent and protocol. In a chat, open the model menu and choose **Reasoning level**. Leaving the default lets the CLI or model decide. Select **Off** to explicitly disable reasoning where supported. The menu explains when no level is available.
+
 The chat model picker groups enabled models by provider, with separate groups for the original and each copy. Models the current agent cannot use stay visible in gray, with a reason. Search includes them too.
 
 You can download multiple agents at once. Claude Code falls back to Anthropic’s official npm package if the primary host is unavailable. Codex 0.178.0 offers four approval modes. DeepSeek Harness 0.3.0-rc.2 offers **Ask for approval**, **Read only**, **Workspace only** and **Full access**. Changing file access continues the chat with recent conversation text.

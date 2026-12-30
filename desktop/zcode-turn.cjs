@@ -35,7 +35,7 @@ function launchZCodeTurn({paths,request,cwd,emit,validId},killTree) {
     throw new Error('只能在已有 ZCode 会话中压缩上下文。');
   let model;
   if (paths.providerProtocol) {
-    model = {providerId:'cognix',modelId:request.model,options:{reasoningLevel:'disabled'}};
+    model = paths.zcodeSelection;
   } else if (request.model) {
     const [id,reasoningLevel] = request.model.split('$');
     const separator = id.indexOf('/');
@@ -98,6 +98,8 @@ function launchZCodeTurn({paths,request,cwd,emit,validId},killTree) {
   }
   function fail(message) {
     if (prediction) return prediction.cancel();
+    if (message==='Failed to process error response')
+      message='ZCode 无法解析错误响应，未取得具体原因。请在模型设置中测试当前连接。';
     finish({type:'error',message:String(message || 'ZCode 运行失败。').slice(0,2000)});
   }
   function observeRevision(value) {
@@ -148,8 +150,8 @@ function launchZCodeTurn({paths,request,cwd,emit,validId},killTree) {
         return fail('ZCode 返回的会话或模型与选择不一致，未发送消息。');
       subscribe();
     },message => {
-      // Some built-in model rules require reasoning (e.g. GPT-5.4).
-      // Only retry model selection, before session/send, never a model call.
+      // Unknown personal models only accept "disabled" internally, while
+      // some built-ins require "medium". Neither value controls the API.
       if (!paths.providerProtocol || model.options.reasoningLevel !== 'disabled' ||
           !message?.startsWith('Reasoning effort "disabled" is not supported by ')) return false;
       model.options.reasoningLevel = 'medium';

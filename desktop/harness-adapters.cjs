@@ -12,6 +12,7 @@ const {launchAcpMediaTurn} = require('./acp-media-turn.cjs');
 const {launchQwenMediaTurn,prepareQwenSuggestions} = require('./qwen-media-turn.cjs');
 const {prepareQwenPreview} = require('./qwen-preview-turn.cjs');
 const {launchZCodeTurn} = require('./zcode-turn.cjs');
+const {prepareApiEffort} = require('./provider-effort.cjs');
 const {launchStepTurn} = require('./step-rpc.cjs');
 const {startExecTurn,killTree} = require('./harness-process.cjs');
 
@@ -95,6 +96,7 @@ const adapters = {
     start:turn=>require('./claude-turn.cjs').launchClaudeTurn(turn,killTree),
   },
   deepseek:{
+    prepare:prepareApiEffort,
     start({paths,request,cwd,emit,provider}) {
       if (!provider) throw new Error('请为 DeepSeek Harness 配置 API 连接并选择模型。');
       // dsh can pin the prior sandbox on resume. Bind IDs to the isolated
@@ -145,6 +147,7 @@ const adapters = {
     start:turn => launchZCodeTurn(turn,killTree),
   },
   antigravity:{
+    prepare:prepareApiEffort,
     start({paths,request,cwd,emit,blocks}) {
       // Antigravity exposes a process switch, not an ACP mode. Do not
       // disable the terminal sandbox or apply a second permission change.

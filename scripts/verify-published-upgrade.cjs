@@ -1,7 +1,7 @@
 'use strict';
 
-// A fresh, disposable runner installs the unmodified previous release. Only
-// the URLs used by its fetch adapter are remapped to the candidate server.
+// A disposable runner installs the previous release. Before publication only
+// fetch URLs are remapped. With --live the client uses its own GitHub feed.
 // No manual update check, download, restart helper or boot event is simulated.
 const assert = require('node:assert/strict');
 const fs = require('node:fs/promises');
@@ -15,14 +15,15 @@ const {install,processes,digest} = require('./rehearse-client-release.cjs');
 const {repository,releaseAPI} = require('../desktop/maintenance.cjs');
 const {downloadAsset,suffixes} = require('../desktop/client-release.cjs');
 const {version} = require('../package.json');
-const previous = '0.48.0';
+const previous = '0.49.0';
 const kind = process.argv[2];
+const live = process.argv.includes('--live');
 const mac = process.platform === 'darwin';
 const pinned = {
-  installer:[183062224,'99aec26a5373b355c067f489704e13de3524efe93964f543333d49cbfa849d3e'],
-  portable:[206218196,'e08f33f363b51c04472317340d9205c532c44e7379343bcd43cf0568f1473ed7'],
-  arm64:[200480287,'979248dbde8dfe12c7ffbd1fd0af8377eef845749a1499b80ab01e32d5c41b67'],
-  x64:[209327581,'fbb5b93837a77dd5e5f761eb0c1c6d2f5ff8692a71ab7c35e92d79d140616412'],
+  installer:[183265777,'12dd75933413059d5fd8be1ff2d3399a9ece6803e1332d004b1ffe060c25af40'],
+  portable:[206432045,'231739a0b563629cb405537979f19cafacdc1d67e0503442850b3f009ce2984f'],
+  arm64:[202224344,'228de305ed768a2875f180214cbab24136fc8cddb84fbfb28c6d37653485fddb'],
+  x64:[207954281,'418f2ca5754185b64e844073c3858105c56dde726883dbc2f55f0e1d32ea4f0f'],
 };
 const filename = v => 'CogniX-'+v+'-'+suffixes[kind];
 const url = v => repository+'/releases/download/v'+v+'/'+filename(v);
@@ -60,7 +61,7 @@ async function verify() {
     messages:[{id:'q',role:'user',parentId:null,text:'Question'},{id:'a',parentId:'q',role:'assistant',status:'done',text:'Answer'}],
   }]}));
   let checks=0,downloads=0;
-  const server = http.createServer((req,res)=>{
+  const server = live ? null : http.createServer((req,res)=>{
     if (req.url==='/latest') {
       checks++;
       res.setHeader('Content-Type','application/json');
@@ -72,13 +73,16 @@ async function verify() {
       createReadStream(candidate).on('error',()=>res.destroy()).pipe(res);
     } else res.writeHead(404).end();
   });
-  server.listen(0,'127.0.0.1');
-  await once(server,'listening');
+  if (server) {
+    server.listen(0,'127.0.0.1');
+    await once(server,'listening');
+  } else console.log('Verifying unmodified public update feed',releaseAPI);
   let app,child;
   try {
     app = await _electron.launch({executablePath:exe,args:['--user-data-dir='+profile],cwd:temp,timeout:60000});
     child = app.process();
-    const source = await app.evaluate(({app},{endpoint,asset,base})=>{
+    const source = live ? await app.evaluate(({app})=>({packaged:app.isPackaged,version:app.getVersion()}))
+      : await app.evaluate(({app},{endpoint,asset,base})=>{
       const load = process.getBuiltinModule('module').createRequire(app.getAppPath()+'/package.json');
       const {ClientUpdates} = load('./desktop/client-updates.cjs');
       const latest = ClientUpdates.prototype.latest;
@@ -103,7 +107,7 @@ async function verify() {
     console.log('Waiting for automatic discovery',initial);
     // Await IPC in the driver. A pending Promise in a page predicate can
     // otherwise satisfy the wait while the app is still idle.
-    const deadline=Date.now()+125000;
+    const deadline=Date.now()+(live ? 300000 : 125000);
     let ready=initial;
     while (Date.now()<deadline && !['ready','error'].includes(ready.phase)) {
       await delay(500);
@@ -113,7 +117,8 @@ async function verify() {
     }
     assert.equal(ready.phase,'ready',JSON.stringify(ready));
     assert.equal(ready.version,version);
-    assert.equal(downloads,1);
+    if (live) assert.match(ready.notes,/上下文与继承|Context and handoff/i);
+    else assert.equal(downloads,1);
     assert.equal(await digest(path.join(cache,'packages',filename(version))),sha);
     console.log('Automatically detected and verified',filename(version),sha);
     await page.locator('#clientUpdateButton').click();
@@ -125,7 +130,7 @@ async function verify() {
       if (i%15===14 && !page.isClosed()) console.log('Installer status',await status().catch(()=>null));
     }
     assert.equal(await fs.readFile(marker,'utf8'),version);
-    assert.ok(checks>=2,'The release must be re-checked before restart');
+    if (!live) assert.ok(checks>=2,'The release must be re-checked before restart');
     assert.ok(child.exitCode!==null || child.signalCode,'The previous process did not exit');
     assert.equal((await json(metadata)).version,version);
     const ids=await processes(exe,profile);
@@ -161,8 +166,8 @@ async function verify() {
     console.log('PASS preserved history, draft, theme and automatic download preference',kind);
     console.log('PASS published auto-upgrade',kind,previous,'->',version,child.pid,'->',ids[0],sha);
   } finally {
-    server.close();
-    server.closeAllConnections();
+    server?.close();
+    server?.closeAllConnections();
     if (app && child?.exitCode===null && !child.signalCode) await app.close().catch(()=>{});
   }
 }

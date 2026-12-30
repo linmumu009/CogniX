@@ -7,6 +7,10 @@ on:
         description: Desktop release run ID for a fresh automatic upgrade test (optional)
         type: string
         required: false
+      live:
+        description: Use the public GitHub feed with the supplied candidate run for comparison
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -48,7 +52,7 @@ jobs:
         if: inputs.candidate_run != ''
         run: |
           npm install --prefix build/upgrade-qa --ignore-scripts --no-audit --no-fund --no-package-lock playwright@1.65.2
-          node scripts/verify-published-upgrade.cjs ${{ matrix.kind }}
+          node scripts/verify-published-upgrade.cjs ${{ matrix.kind }} ${{ inputs.live && '--live' || '' }}
       - name: Exercise the updater with two published releases
         if: inputs.candidate_run == ''
         run: node scripts/verify-update-packages.cjs ${{ matrix.kind }}

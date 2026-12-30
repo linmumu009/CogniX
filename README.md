@@ -4,31 +4,33 @@
 
 CogniX 是一个支持 Windows 和 macOS 的桌面对话工作台。每个对话都能选择自己的 CLI 智能体、模型和工作目录，在同一个应用里处理代码、文档和研究任务。
 
-**[下载 Windows x64 安装版 0.49.0](https://github.com/linmumu009/CogniX/releases/download/v0.49.0/CogniX-0.49.0-win-x64-setup.exe)** · [Windows 便携 ZIP 0.49.0](https://github.com/linmumu009/CogniX/releases/download/v0.49.0/CogniX-0.49.0-win-x64.zip) · [0.49.0 发行说明](https://github.com/linmumu009/CogniX/releases/tag/v0.49.0)
+**[下载 Windows x64 安装版 0.50.0](https://github.com/linmumu009/CogniX/releases/download/v0.50.0/CogniX-0.50.0-win-x64-setup.exe)** · [Windows 便携 ZIP 0.50.0](https://github.com/linmumu009/CogniX/releases/download/v0.50.0/CogniX-0.50.0-win-x64.zip) · [0.50.0 发行说明](https://github.com/linmumu009/CogniX/releases/tag/v0.50.0)
 
-**macOS 预览版** · [Apple 芯片 DMG 0.49.0](https://github.com/linmumu009/CogniX/releases/download/v0.49.0/CogniX-0.49.0-macos-arm64.dmg) · [Intel 芯片 DMG 0.49.0](https://github.com/linmumu009/CogniX/releases/download/v0.49.0/CogniX-0.49.0-macos-x64.dmg)
+**macOS 预览版** · [Apple 芯片 DMG 0.50.0](https://github.com/linmumu009/CogniX/releases/download/v0.50.0/CogniX-0.50.0-macos-arm64.dmg) · [Intel 芯片 DMG 0.50.0](https://github.com/linmumu009/CogniX/releases/download/v0.50.0/CogniX-0.50.0-macos-x64.dmg)
 
-**0.49.0 新功能**　在「桌面设置 → 外观与阅读 → 系统图标外观」中，让 Windows 任务栏、托盘或 Mac Dock 图标跟随客户端（默认）、跟随系统，或固定为浅色或深色。Mac 菜单栏标识自动适应背景。Windows 已固定的快捷方式可能保留原图标。
+**0.50.0 新功能**　切换智能体前可预览将要发送的上下文，引用其他聊天时可手选问答。新增存储管理、ZCode 和 Antigravity 的 API 连接、流式 Markdown 排版及本机用量统计。
+
+**系统图标**　在「桌面设置 → 外观与阅读 → 系统图标外观」中，让 Windows 任务栏、托盘或 Mac Dock 图标跟随客户端（默认）、跟随系统，或固定为浅色或深色。Mac 菜单栏标识自动适应背景。Windows 已固定的快捷方式可能保留原图标。
 
 任务运行时，可用发送键排入最多 20 条追问，在输入框上方编辑、排序或取回。Codex、Step Code、Claude Code、Qwen Code 0.x、ZCode、DeepSeek Harness 和 Antigravity 的适用版本还可点「引导」补充当前任务。Gemini CLI 使用普通排队。标为「未送入本轮」的文字可取回或改为追问。[八个智能体的版本和投递条件](docs/agent-queue-audit.md)
 
 「桌面设置」支持预览、导入和导出主题，按浅色和深色模式自定义配色、字体及间距。界面、对话正文和代码的字号可分别调整。默认保留原字间距，行距为 1.5 倍。
 
-**开发版**　在「桌面设置 → 外观与阅读 → 菜单显示密度」中选择紧凑、标准（默认）或宽松。智能体、模型、批准等应用内菜单会同步调整，系统原生菜单保持系统样式。
+**菜单显示密度**　在「桌面设置 → 外观与阅读 → 菜单显示密度」中选择紧凑、标准（默认）或宽松。智能体、模型、批准等应用内菜单会同步调整，系统原生菜单保持系统样式。
 
 **对话历史**　在同一工作区切换智能体后，可查看原来的消息、文件和运行记录。默认按模型窗口选取完整问答并在本机摘录较早的内容。首次发送前点击「交接内容」可检查范围、选择附件或仅保留展示。在「桌面设置 → 上下文与继承」调整预算和 `@聊天` 默认范围。[了解历史显示和发送范围](docs/user-guide.md#切换智能体后能看到什么)
 
-**开发版切换智能体**　在输入框选择已安装且可用的 CLI。未下载的选项会置灰，可从菜单底部的「智能体管理」下载。CogniX 会保留原模型，优先复用同一供应商的兼容连接，必要时自动添加同域协议连接。尚未添加供应商时会打开填写页。自定义网关是否支持新协议，可在模型设置里测试。[切换规则](docs/user-guide.md#切换智能体后能看到什么)
+**切换智能体**　在输入框选择已安装且可用的 CLI。未下载的选项会置灰，可从菜单底部的「智能体管理」下载。CogniX 会保留原模型，优先复用同一供应商的兼容连接，必要时自动添加同域协议连接。尚未添加供应商时会打开填写页。自定义网关是否支持新协议，可在模型设置里测试。[切换规则](docs/user-guide.md#切换智能体后能看到什么)
 
 例如，网关同时支持 OpenAI Responses 和 Gemini API 时，从 Codex 切到 Gemini CLI 或 Antigravity 可自动补充同一网关的 `/v1beta` 连接。两个智能体共用这份连接，切回 Codex 可继续使用原来的 Responses 配置。切换本身不发送模型请求。
 
 「桌面设置 → 模型设置 → 协议与地址」下方会按 API 地址提示供应商公布的协议。百炼和 DeepSeek 都提供 Responses，官方文档暂未列出 Gemini API。DeepSeek 预设可直接选择 OpenAI Responses。[查看常见供应商与协议](docs/user-guide.md#常见供应商与协议)
 
-**开发版 API 连接与用量**　ZCode 支持 OpenAI Chat Completions、Responses 和 Anthropic Messages，Antigravity 支持 CLI 列出的 Gemini API 模型。两者也可沿用原生登录。生成过程中可直接阅读 Markdown。打开「桌面设置 → 账号与连接 → 账号、套餐与额度」，可按时段查看当前 API 连接在本机记录的 Token 用量。[配置与统计范围](docs/user-guide.md#智能体-api-连接与用量)
+**API 连接与用量**　ZCode 支持 OpenAI Chat Completions、Responses 和 Anthropic Messages，Antigravity 支持 CLI 列出的 Gemini API 模型。两者也可沿用原生登录。生成过程中可直接阅读 Markdown。打开「桌面设置 → 账号与连接 → 账号、套餐与额度」，可按时段查看当前 API 连接在本机记录的 Token 用量。[配置与统计范围](docs/user-guide.md#智能体-api-连接与用量)
 
 **输入历史与文件操作**　在输入框按 ↑ 逐条调出当前对话里发过的消息，按 ↓ 往回翻，按 Esc 恢复草稿。支持按 CLI 能力选择批准方式、运行中调整本轮或预选下次发送的权限。点击核验过的文件可预览，右键可打开、定位、另存或复制路径。[使用说明和适用范围](docs/user-guide.md#运行中的批准与文件操作)
 
-**从 0.48.0、0.47.0 或 0.46.0 升级**　启动后会自动检查更新。侧栏出现提示后可下载，完成后点击「重启以更新」。可在「桌面设置 → 客户端维护」检查更新、查看更新说明或开启自动下载。确认重启后，CogniX 会按安装方式和架构更新。**从 0.45.0 或更早版本升级，请先手动安装一次。** [更新说明](docs/user-guide.md#客户端更新)
+**从 0.49.0、0.48.0、0.47.0 或 0.46.0 升级**　启动后会自动检查更新。侧栏出现提示后可下载，完成后点击「重启以更新」。可在「桌面设置 → 客户端维护」检查更新、查看更新说明或开启自动下载。确认重启后，CogniX 会按安装方式和架构更新。**从 0.45.0 或更早版本升级，请先手动安装一次。** [更新说明](docs/user-guide.md#客户端更新)
 
 **0.45.0 新功能**　可复制供应商，为每个模型指定可用协议。模型菜单按供应商分组，不兼容的模型置灰并说明原因。Claude Code 收到流式回复时逐段显示正文。
 
@@ -71,7 +73,7 @@ Windows 和 macOS 均支持 8 个智能体。打开「桌面设置 → 智能体
 
 从 0.41.0 起，在「桌面设置 → 智能体管理 → 智能体安装位置」点击「更改位置」，选择一个本机空文件夹。确认后，CogniX 会将已安装的 CLI 和回滚版本一起迁移。后续下载和更新也使用新目录，账号、设置和聊天记录保留在原处。可随时选择「恢复默认」迁回。[迁移和磁盘断开说明](docs/harness-bundles.md#更改安装位置)
 
-**开发版 · 存储管理**。Windows 和 macOS 用户可在「桌面设置 → 存储管理」查看占用空间，统一或分别更改聊天、附件、资料库和缓存的位置。选择空文件夹并确认重启后，客户端会复制并校验已有数据。更改统一目录时，单独设置的分类和 CLI 安装位置保持不变。支持手动清理缓存或每 7 天、30 天自动清理。[迁移范围与恢复方法](docs/user-guide.md#存储管理)
+**存储管理**　Windows 和 macOS 用户可在「桌面设置 → 存储管理」查看占用空间，统一或分别更改聊天、附件、资料库和缓存的位置。选择空文件夹并确认重启后，客户端会复制并校验已有数据。更改统一目录时，单独设置的分类和 CLI 安装位置保持不变。支持手动清理缓存或每 7 天、30 天自动清理。[迁移范围与恢复方法](docs/user-guide.md#存储管理)
 
 **0.40.0 新增 DeepSeek Harness 和 Claude Code**，与 Codex、Gemini CLI、Qwen Code、Step Code、Antigravity 和 ZCode 一起按需提供。
 

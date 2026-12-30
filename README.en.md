@@ -4,31 +4,33 @@
 
 CogniX is a desktop workspace for coding, writing, and research on Windows and macOS. Choose a CLI agent, model, and working folder for each conversation.
 
-**[Download the Windows x64 installer 0.49.0](https://github.com/linmumu009/CogniX/releases/download/v0.49.0/CogniX-0.49.0-win-x64-setup.exe)** · [Windows portable ZIP 0.49.0](https://github.com/linmumu009/CogniX/releases/download/v0.49.0/CogniX-0.49.0-win-x64.zip) · [0.49.0 release notes](https://github.com/linmumu009/CogniX/releases/tag/v0.49.0)
+**[Download the Windows x64 installer 0.50.0](https://github.com/linmumu009/CogniX/releases/download/v0.50.0/CogniX-0.50.0-win-x64-setup.exe)** · [Windows portable ZIP 0.50.0](https://github.com/linmumu009/CogniX/releases/download/v0.50.0/CogniX-0.50.0-win-x64.zip) · [0.50.0 release notes](https://github.com/linmumu009/CogniX/releases/tag/v0.50.0)
 
-**macOS preview** · [Apple silicon DMG 0.49.0](https://github.com/linmumu009/CogniX/releases/download/v0.49.0/CogniX-0.49.0-macos-arm64.dmg) · [Intel DMG 0.49.0](https://github.com/linmumu009/CogniX/releases/download/v0.49.0/CogniX-0.49.0-macos-x64.dmg)
+**macOS preview** · [Apple silicon DMG 0.50.0](https://github.com/linmumu009/CogniX/releases/download/v0.50.0/CogniX-0.50.0-macos-arm64.dmg) · [Intel DMG 0.50.0](https://github.com/linmumu009/CogniX/releases/download/v0.50.0/CogniX-0.50.0-macos-x64.dmg)
 
-**New in 0.49.0** · Open **Desktop settings → Appearance and reading → System icon appearance** to match CogniX (default), follow the system, or choose a fixed light or dark icon for the Windows taskbar and tray or the Mac Dock. The macOS menu bar symbol adapts to its background. Windows may retain the original icon on pinned shortcuts.
+**New in 0.50.0** · Preview the context sent to your next agent and select individual exchanges from other chats. You can also move local data, connect ZCode and Antigravity to APIs, read Markdown as it streams, and review local usage.
+
+**System icons** · Open **Desktop settings → Appearance and reading → System icon appearance** to match CogniX (default), follow the system, or choose a fixed light or dark icon for the Windows taskbar and tray or the Mac Dock. The macOS menu bar symbol adapts to its background. Windows may retain the original icon on pinned shortcuts.
 
 While a task runs, use your send shortcut to queue up to 20 follow-ups. Edit, reorder or restore them above the composer. Supported versions of Codex, Step Code, Claude Code, Qwen Code 0.x, ZCode, DeepSeek Harness and Antigravity also let you **Steer** the current task. Gemini CLI queues follow-ups for the next turn. If a message shows **Not delivered**, restore it to your draft or queue it as a follow-up. [Versions and delivery conditions for eight agents (Chinese)](docs/agent-queue-audit.md)
 
 Open Desktop settings to preview, import or export themes and customize colors and typography for light and dark modes. Set interface, chat and code sizes independently. Chat keeps the original letter spacing and uses 1.5× line spacing by default.
 
-**Development build** · Open **Desktop settings → Appearance and reading → Menu density** to choose Compact, Standard (default), or Comfortable. This changes in-app menus such as the agent, model, and approval pickers. Native menus keep the system style.
+**Menu density** · Open **Desktop settings → Appearance and reading → Menu density** to choose Compact, Standard (default), or Comfortable. This changes in-app menus such as the agent, model, and approval pickers. Native menus keep the system style.
 
 **Conversation history** · Switching agents in the same workspace keeps messages, files and run details visible. Smart handoff fits recent completed turns to the target model’s context budget and summarizes earlier turns locally. Open **Handoff** before sending to review the text, reattach files or keep history for display only. Set budgets and @chat defaults in **Desktop settings → Context and handoff**. [History and context (Chinese)](docs/user-guide.md#切换智能体后能看到什么)
 
-**Switching agents in the development build** · Select an installed, available CLI in the composer. Missing CLIs are grayed out. Download them from **Agent management** at the bottom of the menu. CogniX keeps the model and reuses a compatible connection under the same provider, adding a protocol on the same origin when needed. If you have no provider, the setup form opens directly. You can test custom gateway support in Model settings. [Switching rules (Chinese)](docs/user-guide.md#切换智能体后能看到什么)
+**Switching agents** · Select an installed, available CLI in the composer. Missing CLIs are grayed out. Download them from **Agent management** at the bottom of the menu. CogniX keeps the model and reuses a compatible connection under the same provider, adding a protocol on the same origin when needed. If you have no provider, the setup form opens directly. You can test custom gateway support in Model settings. [Switching rules (Chinese)](docs/user-guide.md#切换智能体后能看到什么)
 
 If your gateway supports both OpenAI Responses and the Gemini API, switching from Codex to Gemini CLI or Antigravity can add a shared `/v1beta` connection on the same gateway. Switching back to Codex restores the original Responses connection. Switching alone sends no model request.
 
 Under **Desktop settings → Model settings → Protocols and endpoints**, a note shows the protocols documented for the API host. Bailian and DeepSeek both offer Responses. Neither currently lists the Gemini API. You can now select OpenAI Responses in the DeepSeek preset. [Provider documentation and protocols (Chinese)](docs/user-guide.md#常见供应商与协议)
 
-**API connections and usage in the development build** · ZCode supports OpenAI Chat Completions, Responses and Anthropic Messages. Antigravity supports Gemini API models listed by its CLI. Both retain native sign-in. Markdown renders as replies arrive. In **Desktop settings → Accounts and connections → Account, plan and limits**, choose a period to see locally recorded token usage for the current API connection. [Setup and coverage (Chinese)](docs/user-guide.md#智能体-api-连接与用量)
+**API connections and usage** · ZCode supports OpenAI Chat Completions, Responses and Anthropic Messages. Antigravity supports Gemini API models listed by its CLI. Both retain native sign-in. Markdown renders as replies arrive. In **Desktop settings → Accounts and connections → Account, plan and limits**, choose a period to see locally recorded token usage for the current API connection. [Setup and coverage (Chinese)](docs/user-guide.md#智能体-api-连接与用量)
 
 **Input history and file actions** · In the composer, press ↑ to recall your earlier messages in this chat, ↓ to move forward, or Esc to restore your draft. Review the permission modes available for each CLI, change supported modes during a run or choose a mode for the next manual send. Click verified files to preview them, or right-click to open, reveal, save a copy or copy the path. [Behavior and limitations (Chinese)](docs/user-guide.md#运行中的批准与文件操作)
 
-**Updating from 0.48.0, 0.47.0 or 0.46.0** · CogniX checks on startup. Download the update from the sidebar and select **Restart to update**, or go to **Desktop settings → App maintenance** to check for updates, read release notes or enable automatic downloads. CogniX selects the package for your installation and architecture and waits for you to restart. **If you use 0.45.0 or earlier, install this release manually once.**
+**Updating from 0.49.0, 0.48.0, 0.47.0 or 0.46.0** · CogniX checks on startup. Download the update from the sidebar and select **Restart to update**, or go to **Desktop settings → App maintenance** to check for updates, read release notes or enable automatic downloads. CogniX selects the package for your installation and architecture and waits for you to restart. **If you use 0.45.0 or earlier, install this release manually once.**
 
 **New in 0.45.0** · Duplicate providers and choose which protocols each model can use. The model picker groups models by provider and explains why some are unavailable. Claude Code displays streaming text as it arrives.
 
@@ -71,7 +73,7 @@ You can download multiple agents at once. Claude Code falls back to Anthropic’
 
 Starting with 0.41.0, open **Desktop settings → Agent manager → Agent installation folder**, select **Change folder**, and choose an empty local folder. Confirm to move installed CLIs and their rollback versions. Future downloads and updates use this folder. Sign-ins, preferences, and chats stay in place. Use **Restore default** to move the agents back.
 
-**Development build · Storage management**. On Windows and macOS, open **Desktop settings → Storage management** to check disk usage and change the main data folder or individual locations for chats, attachments, the library and cache. Choose an empty local folder and confirm the restart. CogniX verifies copies before switching locations. Custom folders and agent installations stay in place when you change the main folder. Clear unused cache manually or every 7 or 30 days. [What moves and how to restore defaults (Chinese)](docs/user-guide.md#存储管理)
+**Storage management** · On Windows and macOS, open **Desktop settings → Storage management** to check disk usage and change the main data folder or individual locations for chats, attachments, the library and cache. Choose an empty local folder and confirm the restart. CogniX verifies copies before switching locations. Custom folders and agent installations stay in place when you change the main folder. Clear unused cache manually or every 7 or 30 days. [What moves and how to restore defaults (Chinese)](docs/user-guide.md#存储管理)
 
 **New in 0.40.0** · DeepSeek Harness and Claude Code join Codex, Gemini CLI, Qwen Code, Step Code, Antigravity, and ZCode. All eight are available on demand.
 

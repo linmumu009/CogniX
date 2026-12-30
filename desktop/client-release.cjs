@@ -96,11 +96,13 @@ async function downloadAsset({fetchImpl,target,directory,signal,progress=()=>{},
     // Resume an interrupted full fallback in preference to re-fetching a bad delta.
     if (await regular(base) && !await regular(file+'.'+target.sha256+'.part')) {
       const output=file+'.'+randomUUID()+'.part';
-      let patch;
+      let patch,applied=false;
       try {
         patch=await download(delta,'delta');
         await reconstruct({base,patch,output,target,signal,validateCache});
-        return await commit(output);
+        const ready=await commit(output);
+        applied=true;
+        return ready;
       } catch (error) {
         signal?.throwIfAborted();
         // Keep a usable partial on transport loss. Local I/O and cache
@@ -108,7 +110,9 @@ async function downloadAsset({fetchImpl,target,directory,signal,progress=()=>{},
         if (!['download','integrity','invalid','ENOENT'].includes(error.code)) throw error;
         fallback=true;
       } finally {
-        for (const entry of [output,patch]) {
+        // On cancellation or a disk error the verified patch is a complete
+        // checkpoint. Retrying reconstruction shouldn't require another fetch.
+        for (const entry of [output,applied || fallback ? patch : null]) {
           if (!entry) continue;
           try {await validateCache?.();await fs.unlink(entry);} catch { /* cache sweep handles leftovers */ }
         }

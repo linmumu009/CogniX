@@ -40,4 +40,6 @@ jobs:
       - name: Check transfers, recovery, storage and display
         run: node --test desktop/client-delta.test.cjs desktop/client-transfer.test.cjs desktop/client-updates.test.cjs desktop/client-update-ui.test.cjs desktop/storage-cache.test.cjs desktop/storage-locations.test.cjs desktop/storage-ui.test.cjs
       - name: Compare published packages without building or installing
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: node scripts/verify-incremental-update.cjs ${{ matrix.kind }} 0.49.0 0.50.0

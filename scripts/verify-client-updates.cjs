@@ -11,6 +11,7 @@ const root = path.resolve(__dirname,'..');
 const current = require('../package.json').version;
 const next = current.split('.').map((n,i)=>i===2 ? Number(n)+1 : n).join('.');
 const demo = process.argv.includes('--demo');
+const incremental = process.argv.includes('--delta');
 
 function runTestApp() {
   const {app,dialog}=require('electron');
@@ -47,8 +48,15 @@ function runTestApp() {
   const suffix=require('../desktop/client-release.cjs').suffixes[kind];
   const name='CogniX-'+next+'-'+suffix;
   const url=repository+'/releases/download/v'+next+'/'+name;
-  const block=Buffer.alloc(256*1024,57), count=20;
-  const digest='sha256:'+createHash('sha256').update(Buffer.concat(Array(count).fill(block))).digest('hex');
+  const chunk=256*1024;
+  const full=Buffer.alloc(20*chunk,57);
+  const base=incremental ? Buffer.from(full) : null;
+  if (base) full.fill(11,15*chunk);
+  const payload=base ? require('./update-delta.cjs').makeDelta(base,full) : full;
+  const asset=(extra,bytes)=>({name:name+extra,state:'uploaded',size:bytes.length,browser_download_url:url+extra,
+    digest:'sha256:'+createHash('sha256').update(bytes).digest('hex')});
+  const assets=[asset('',full)];
+  if (base) assets.push(asset('.from-'+current+'.delta',payload));
   const report=globalThis.updateQA={checks:0,downloads:0,confirms:0,launches:0,disposals:0,interrupt:true};
   const original=ClientMaintenance.prototype.info;
   ClientMaintenance.prototype.info=function() {return {...original.call(this),packaged:true};};
@@ -72,30 +80,46 @@ function runTestApp() {
     }
     return show.apply(this,args);
   };
-  const fetchImpl=async (address,{signal})=>{
+  const fetchImpl=async (address,{signal,headers})=>{
     if (address===releaseAPI) {
       report.checks++;
       return Response.json({tag_name:'v'+next,draft:false,prerelease:false,
         body:'## 更新内容\n- 这是本地演示，不会安装新版本。\n- 后台下载时可以继续聊天。\n- 重启前会提醒你处理正在运行的任务。',
-        assets:[{name,state:'uploaded',size:block.length*count,digest,browser_download_url:url}]});
+        assets});
     }
-    assert.equal(address,url);
+    assert.equal(address,assets.at(-1).browser_download_url);
     report.downloads++;
-    let chunks=0;
+    // Keep the first delta request open after a single chunk so cancellation
+    // and the exact Range header can be checked independently of test speed.
+    const pause=incremental && !demo && report.downloads===1;
+    const start=incremental && !demo && report.downloads===2 ? chunk : 0;
+    if (incremental && !demo) assert.equal(headers.Range,start ? 'bytes='+start+'-' : undefined);
+    let position=start;
     return new Response(new ReadableStream({
       async pull(controller) {
-        await new Promise(resolve=>setTimeout(resolve,demo?380:140));
+        if (pause && position) return new Promise(resolve=>signal.addEventListener('abort',resolve,{once:true}));
+        await new Promise(resolve=>setTimeout(resolve,demo?380:incremental?260:140));
         signal.throwIfAborted();
-        controller.enqueue(block);
-        if (++chunks===count) controller.close();
+        const bytes=payload.subarray(position,position+(incremental && !pause ? chunk/4 : chunk));
+        position+=bytes.length;
+        report.transferred=(report.transferred || 0)+bytes.length;
+        controller.enqueue(bytes);
+        if (position===payload.length) controller.close();
       },
-    }));
+    }),start ? {status:206,headers:{'Content-Range':'bytes '+start+'-'+(payload.length-1)+'/'+payload.length}} : {});
   };
   mod.ClientUpdates=class extends mod.ClientUpdates {
     constructor(opts) {
       super({...opts,packaged:true,detect:async()=>kind,fetchImpl,
         prepare:async()=>({launch:async()=>{report.launches++;throw Error('Test cannot install');},
           dispose:async()=>{report.disposals++;}})});
+      if (base) {
+        const relative=path.relative(profile,this.directory);
+        assert(relative && !relative.startsWith('..') && !path.isAbsolute(relative));
+        fs.mkdirSync(this.directory,{recursive:true});
+        fs.writeFileSync(path.join(this.directory,'CogniX-'+current+'-'+suffix),base,{flag:'wx'});
+        report.deltaSize=payload.length;
+      }
       if (demo) setTimeout(()=>this.command('check'),2200);
     }
   };
@@ -107,7 +131,7 @@ async function verify() {
   const {_electron}=fromTests('playwright');
   const {expect}=fromTests('playwright/test');
   const app=await _electron.launch({executablePath:process.env.COGNIX_TEST_ELECTRON ||
-    path.join(root,'build/electron-45.6.0/electron.exe'),args:[__filename],timeout:45000});
+    path.join(root,'build/electron-45.6.0/electron.exe'),args:incremental ? [__filename,'--delta'] : [__filename],timeout:45000});
   const errors=[];
   try {
     const win=await app.firstWindow();
@@ -134,6 +158,7 @@ async function verify() {
     await expect(sidebar).toBeHidden();
     await win.locator('#checkClientUpdate').click();
     await action('download').click();
+    if (incremental) await expect(panel.locator('#clientUpdateBytes')).toContainText('262.1 KB');
     await action('cancel').click();
     await expect(action('download')).toBeVisible();
     await action('later').click();
@@ -143,8 +168,21 @@ async function verify() {
     await action('later').click();
     await expect(sidebar).toContainText('%');
     await sidebar.click();
+    if (incremental) {
+      await expect(panel.locator('#clientUpdateResume')).toContainText('262.1 KB');
+      await expect(panel.locator('#clientUpdateSavings')).toContainText('预计节省');
+    }
     await screen('transfer');
     await expect(action('install')).toBeVisible({timeout:15000});
+    if (incremental) {
+      const {transferred,deltaSize}=await report();
+      assert.equal(transferred,deltaSize);
+      await expect(panel.locator('#clientUpdateMeta')).toContainText('完整包 5.2 MB');
+      await expect(panel.locator('#clientUpdateBytes')).toHaveText('增量下载 1.0 MB');
+      await expect(panel.locator('#clientUpdateSavings')).toHaveText('已节省 3.9 MB (75%)');
+      await expect(panel.locator('#clientUpdateResume')).toContainText('262.1 KB');
+      console.log('PASS delta UI: cancel after 262144 bytes, resume, verify download totals and savings',transferred);
+    }
     await screen('ready');
     await action('install').click();
     await expect.poll(async()=> (await report()).disposals).toBe(1);

@@ -78,9 +78,14 @@ async function main() {
   assert(Object.hasOwn(suffixes,kind) && version(previous) && version(current));
   const directory=await fs.mkdtemp(path.join(os.tmpdir(),'CogniX comparison '));
   async function original(v,file) {
+    // Shared runner IPs can exhaust the anonymous quota. Authorize only
+    // this GitHub API request, never the release asset or a redirect.
+    const headers={'User-Agent':'CogniX-Desktop'};
+    if (process.env.GITHUB_ACTIONS==='true' && process.env.GH_TOKEN)
+      headers.Authorization='Bearer '+process.env.GH_TOKEN;
     const response=await fetch(releaseAPI.replace(/latest$/,'tags/v'+v),{
-      headers:{'User-Agent':'CogniX-Desktop'},redirect:'error',signal:AbortSignal.timeout(30000)});
-    assert.equal(response.status,200);
+      headers,redirect:'error',signal:AbortSignal.timeout(30000)});
+    assert.equal(response.status,200,'Release v'+v+' metadata returned HTTP '+response.status);
     const target=selectRelease(await response.json(),'0.0.0',kind);
     assert.equal(target.version,v);
     if (file) {

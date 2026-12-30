@@ -162,3 +162,24 @@ test('a partially transferred fallback continues without retrying the patch',asy
   assert.equal((await f.download()).phase,'ready');
   assert.deepEqual(f.requests,[['full','bytes='+cut+'-']]);
 });
+
+test('a disk error during reconstruction preserves the verified patch for a local retry',async t=>{
+  const f=await setup(t);
+  await f.client.initial;
+  let fail=true;
+  f.client.validateCache=async()=>{
+    if (fail && (await fs.readdir(f.cache)).some(name=>/\.[\da-f-]{36}\.part$/.test(name))) {
+      fail=false;
+      throw Object.assign(Error('disk full'),{code:'ENOSPC'});
+    }
+  };
+  assert.equal((await f.download()).reason,'disk');
+  assert.deepEqual(await fs.readFile(f.targetFile+'.'+sha(patch)+'.part'),patch);
+  const state=await f.download();
+  assert.equal(state.phase,'ready');
+  assert.equal(state.downloadedBytes,0);
+  assert.equal(state.resumedBytes,patch.length);
+  assert.deepEqual(f.requests,[['delta',undefined]]);
+  assert.deepEqual(await fs.readFile(f.targetFile),next);
+  assert.equal((await fs.readdir(f.cache)).length,2);
+});

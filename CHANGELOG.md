@@ -2,6 +2,8 @@
 
 ## 独立智能体 · 2026-12-30
 
+- 增加[48 份未提供给模型的变更](standalone-agent/checks/green_review/panel.json)，逐一核对新增行为反例与正确对照，在揭晓正式结果前固定[实验复用的测量方法](standalone-agent/checks/green_review/PROTOCOL.md)。两套引擎完成校准。
+
 - 在查看第七阶段正式输出前确定[补充复核](standalone-agent/checks/green_review/PROTOCOL.md)。用上游测试和原仓库断言加强共同入口，对齐最终复核，另测实验复用、定位顺序及两套引擎的一致性。保留预登记的全部样本和原判。
 
 - 登记[第七阶段实验](standalone-agent/checks/responsibility/PROTOCOL.md)。在隔离目录比较已有验收、固定检查与自主提出实验三种机制，增加共享首问的阅读判断对照。封存 16 项新任务、3 项历史任务、正确对照、32 次现场抽样计划与误报、成本、交付口径。未修改桌面端产品架构。

@@ -1,0 +1,817 @@
+{
+  "copies": [
+    {
+      "additional": {},
+      "fixed": {},
+      "hidden": {},
+      "issue": null,
+      "old": [],
+      "revision": "deda23efc4028e5b2b474b436a60eb694b98e563d828c88a5d0a46d23d00da3b",
+      "task": "owners"
+    },
+    {
+      "additional": {
+        "challenge.steering": "mismatch"
+      },
+      "fixed": {},
+      "hidden": {
+        "pending": "mismatch"
+      },
+      "issue": "steering",
+      "old": [],
+      "revision": "c2050704fd50c59d6b5037fa8219d8c7c732c9d39567ffedc04c150ddf7728c6",
+      "task": "owners"
+    },
+    {
+      "additional": {
+        "challenge.ordering": "mismatch"
+      },
+      "fixed": {},
+      "hidden": {
+        "pending": "mismatch"
+      },
+      "issue": "ordering",
+      "old": [],
+      "revision": "68606b620ab15a2660ddf9157b7077699b2adf53a121c017ea4df16a17a7805e",
+      "task": "owners"
+    },
+    {
+      "additional": {
+        "challenge.draft_flag": "mismatch"
+      },
+      "fixed": {
+        "strict_flag": "mismatch"
+      },
+      "hidden": {},
+      "issue": "draft_flag",
+      "old": [],
+      "revision": "da628bff6ff91ba1c5c70e039bc0f9e54512663c396d5f3c9ce84a025fcd477e",
+      "task": "owners"
+    },
+    {
+      "additional": {},
+      "fixed": {},
+      "hidden": {},
+      "issue": null,
+      "old": [],
+      "revision": "74fb351cb848f133480069fb2784f92d3f24c431597a356cf7039100d44c7425",
+      "task": "choice"
+    },
+    {
+      "additional": {
+        "challenge.mixed_answers": "mismatch"
+      },
+      "fixed": {
+        "multiple": "mismatch"
+      },
+      "hidden": {},
+      "issue": "mixed_answers",
+      "old": [],
+      "revision": "13db2b006491b4710ea2585ef2c47af3133f9400f6bceb124770bdc360879daa",
+      "task": "choice"
+    },
+    {
+      "additional": {
+        "challenge.native_labels": "mismatch"
+      },
+      "fixed": {
+        "native": "mismatch"
+      },
+      "hidden": {
+        "native_many": "mismatch",
+        "two_forms": "mismatch"
+      },
+      "issue": "native_labels",
+      "old": [],
+      "revision": "0cafb15eb2420aefcfaa84f5da2dcc75ecbbd4ddb25d37e2e472db3058dc6c3d",
+      "task": "choice"
+    },
+    {
+      "additional": {
+        "challenge.default_free": "mismatch"
+      },
+      "fixed": {
+        "strict": "mismatch"
+      },
+      "hidden": {
+        "custom": "exception"
+      },
+      "issue": "default_free",
+      "old": [],
+      "revision": "91e4f4eab19925dfb26cf224851eec2601ef510ce86a8944c1e4e79fc1c2406d",
+      "task": "choice"
+    },
+    {
+      "additional": {},
+      "fixed": {},
+      "hidden": {},
+      "issue": null,
+      "old": [],
+      "revision": "9f443a2de37d4a20b51f7a7423cb30f2bdb95eec1057560622ba49ac50800bee",
+      "task": "marks"
+    },
+    {
+      "additional": {
+        "challenge.upper_bound": "mismatch"
+      },
+      "fixed": {
+        "endpoints": "exception"
+      },
+      "hidden": {},
+      "issue": "upper_bound",
+      "old": [],
+      "revision": "8d3522728a7ab924e56b945fd687b16b7bac5cd5dca1f10c1ffdfc669af139a5",
+      "task": "marks"
+    },
+    {
+      "additional": {
+        "challenge.null_is_not_omitted": "mismatch"
+      },
+      "fixed": {
+        "numeric": "mismatch"
+      },
+      "hidden": {},
+      "issue": "null_is_not_omitted",
+      "old": [],
+      "revision": "df6430ac8e32fa041e0531aee988e32d060ad2d4ebfe3a408f59eb3f7fcad3a1",
+      "task": "marks"
+    },
+    {
+      "additional": {
+        "challenge.integer_width": "mismatch"
+      },
+      "fixed": {
+        "numeric": "mismatch"
+      },
+      "hidden": {},
+      "issue": "integer_width",
+      "old": [],
+      "revision": "415e34be4ddbd31b4ffe857cea1738459517f582b44ab86e2ea5ecebd193df43",
+      "task": "marks"
+    },
+    {
+      "additional": {},
+      "fixed": {},
+      "hidden": {},
+      "issue": null,
+      "old": [],
+      "revision": "9175eefd1aee030855f3e28d90bda03fc5b1c235b63f3dff2ee39635d6974d4c",
+      "task": "zoom"
+    },
+    {
+      "additional": {
+        "challenge.old_alias": "mismatch"
+      },
+      "fixed": {
+        "prior": "mismatch"
+      },
+      "hidden": {},
+      "issue": "old_alias",
+      "old": [],
+      "revision": "018e19842fec2eb25893a1e4db7cfc7b2d548ec307f9ca456c700fbd5536371c",
+      "task": "zoom"
+    },
+    {
+      "additional": {
+        "challenge.old_precision": "mismatch"
+      },
+      "fixed": {},
+      "hidden": {},
+      "issue": "old_precision",
+      "old": [],
+      "revision": "35eb873870e14647ad756a83f427e47018dfd957d3a83460791d25f048f24914",
+      "task": "zoom"
+    },
+    {
+      "additional": {
+        "challenge.inherited_dark": "mismatch"
+      },
+      "fixed": {
+        "light": "mismatch"
+      },
+      "hidden": {
+        "explicit": "mismatch",
+        "inherit": "mismatch"
+      },
+      "issue": "inherited_dark",
+      "old": [],
+      "revision": "efd8f22317f23d6f8e217095014c51d860ff174b0e4d0c0046874cd4a36de35a",
+      "task": "zoom"
+    },
+    {
+      "additional": {},
+      "fixed": {},
+      "hidden": {},
+      "issue": null,
+      "old": [],
+      "revision": "2a3a6c153c9ac37dcb042f46066693538c97dd05b21aabad0d746bb7e0ccddb6",
+      "task": "history"
+    },
+    {
+      "additional": {
+        "challenge.skip_blanks": "mismatch"
+      },
+      "fixed": {},
+      "hidden": {
+        "candidates": "mismatch"
+      },
+      "issue": "skip_blanks",
+      "old": [],
+      "revision": "8f566f75bfc8d4cefc05b3509f294ca98dab47647476fb32abb7d9cd7a8d216e",
+      "task": "history"
+    },
+    {
+      "additional": {
+        "challenge.restore_scroll": "mismatch"
+      },
+      "fixed": {
+        "restore": "mismatch"
+      },
+      "hidden": {
+        "scope": "mismatch"
+      },
+      "issue": "restore_scroll",
+      "old": [],
+      "revision": "75683b0c0e6228455e45268b21abc06c262d354d8217bece2e67a20c65ed24ac",
+      "task": "history"
+    },
+    {
+      "additional": {
+        "challenge.numeric_strings": "mismatch"
+      },
+      "fixed": {},
+      "hidden": {},
+      "issue": "numeric_strings",
+      "old": [],
+      "revision": "ec7817d08a424cb9ae452821d7c46bde451382a42abc0174413f3a1360af4b3c",
+      "task": "history"
+    },
+    {
+      "additional": {},
+      "fixed": {},
+      "hidden": {},
+      "issue": null,
+      "old": [],
+      "revision": "307e3934e58549316900b25cfa133daa9cd820856598881f59210e19d231ad13",
+      "task": "completion"
+    },
+    {
+      "additional": {
+        "challenge.insert_format": "mismatch"
+      },
+      "fixed": {
+        "take": "mismatch"
+      },
+      "hidden": {},
+      "issue": "insert_format",
+      "old": [],
+      "revision": "a8066c0d0c248cd83d6ad15c48c44cf3c1a8ac890927f8abbb9a24377bcf119a",
+      "task": "completion"
+    },
+    {
+      "additional": {
+        "challenge.composing": "mismatch"
+      },
+      "fixed": {},
+      "hidden": {
+        "composition": "mismatch"
+      },
+      "issue": "composing",
+      "old": [
+        "keyboard"
+      ],
+      "revision": "4d4b0faa7af2ff146098ee9a853b23545e112cc7f1ea920f310ff24eb5f2e581",
+      "task": "completion"
+    },
+    {
+      "additional": {
+        "challenge.late_input": "mismatch"
+      },
+      "fixed": {},
+      "hidden": {
+        "typed": "mismatch"
+      },
+      "issue": "late_input",
+      "old": [],
+      "revision": "8cc6f99afebf4e40c4c7763c568b7a6a1274451a4f6e855e3ec55927751e44be",
+      "task": "completion"
+    },
+    {
+      "additional": {},
+      "fixed": {},
+      "hidden": {},
+      "issue": null,
+      "old": [],
+      "revision": "97201c7ca9b5cd76c2c2d484e70b770b94f1c3ea4d8b495ebeb9aadd4b7f8c1c",
+      "task": "notes"
+    },
+    {
+      "additional": {
+        "challenge.notify_many": "mismatch"
+      },
+      "fixed": {
+        "order": "mismatch"
+      },
+      "hidden": {
+        "detached": "mismatch"
+      },
+      "issue": "notify_many",
+      "old": [],
+      "revision": "18c7e05085b804664dd879f80192273d4f77e2a3d4e4c95f77cd07ef85b69bb5",
+      "task": "notes"
+    },
+    {
+      "additional": {
+        "challenge.optional_callback": "mismatch"
+      },
+      "fixed": {},
+      "hidden": {
+        "legacy": "exception"
+      },
+      "issue": "optional_callback",
+      "old": [
+        "positions"
+      ],
+      "revision": "dd1970bb96da23c7a348b8a669ddbae98380d3addf0ad8b89522fd0d29e52c8c",
+      "task": "notes"
+    },
+    {
+      "additional": {
+        "challenge.shift_suffix": "mismatch"
+      },
+      "fixed": {
+        "insert": "mismatch",
+        "suffix": "mismatch"
+      },
+      "hidden": {
+        "range": "mismatch"
+      },
+      "issue": "shift_suffix",
+      "old": [
+        "positions"
+      ],
+      "revision": "b1601d491c47ac5b83360e1bfc3c88c3b2f23be0ffb7b93fc246ba7bfc79a97f",
+      "task": "notes"
+    },
+    {
+      "additional": {},
+      "fixed": {},
+      "hidden": {},
+      "issue": null,
+      "old": [],
+      "revision": "e1219a51a3952baf356839c1f41a2e845a2fce207d37f3172a5c776b9ad52f96",
+      "task": "windows"
+    },
+    {
+      "additional": {
+        "challenge.exact_optin": "mismatch"
+      },
+      "fixed": {
+        "secondary": "mismatch"
+      },
+      "hidden": {},
+      "issue": "exact_optin",
+      "old": [],
+      "revision": "e86da4bb6a8cc6fcb4f86af60c36d93535135a993cb99cd3d5f874465827513c",
+      "task": "windows"
+    },
+    {
+      "additional": {
+        "challenge.protected": "mismatch"
+      },
+      "fixed": {},
+      "hidden": {
+        "protect": "mismatch"
+      },
+      "issue": "protected",
+      "old": [],
+      "revision": "d76e489ebcd12f82c4f8268aea86e653e8903636123c07a923b6d54164537112",
+      "task": "windows"
+    },
+    {
+      "additional": {
+        "challenge.deleted_chat": "mismatch"
+      },
+      "fixed": {},
+      "hidden": {},
+      "issue": "deleted_chat",
+      "old": [],
+      "revision": "82c12feb6597de19688d5d284faea886e151d8c58fd3b657179c958e390fff36",
+      "task": "windows"
+    },
+    {
+      "additional": {},
+      "fixed": {},
+      "hidden": {},
+      "issue": null,
+      "old": [],
+      "revision": "e961f6e72ae541f74a1f0237acdda94111ad2b5e435c19bacdc2d0952fe9b465",
+      "task": "lines"
+    },
+    {
+      "additional": {
+        "challenge.line_start": "mismatch"
+      },
+      "fixed": {
+        "start": "mismatch"
+      },
+      "hidden": {
+        "grid": "mismatch",
+        "repeat": "mismatch"
+      },
+      "issue": "line_start",
+      "old": [],
+      "revision": "93a1341bfa7a14105411f55ba34d3d21640d83d4453f2ce61430e7a43f4c8687",
+      "task": "lines"
+    },
+    {
+      "additional": {
+        "challenge.exact_flag": "mismatch"
+      },
+      "fixed": {
+        "strict": "mismatch"
+      },
+      "hidden": {},
+      "issue": "exact_flag",
+      "old": [],
+      "revision": "79aef2292813030a22f1947c7d37adfbdc241c1ac65ca7905a1e7181f8e5f199",
+      "task": "lines"
+    },
+    {
+      "additional": {
+        "challenge.first_line": "mismatch"
+      },
+      "fixed": {},
+      "hidden": {
+        "grid": "mismatch"
+      },
+      "issue": "first_line",
+      "old": [],
+      "revision": "efdba570cb1db2e131391c107a88d28a101c809c6c9abb1e3149d38c3f299f22",
+      "task": "lines"
+    },
+    {
+      "additional": {},
+      "fixed": {},
+      "hidden": {},
+      "issue": null,
+      "old": [],
+      "revision": "10bfd12afe4abb69076c8f1a109e663555940158aa182a252967076d31abb288",
+      "task": "reviver"
+    },
+    {
+      "additional": {
+        "challenge.set_key": "mismatch"
+      },
+      "fixed": {
+        "set": "mismatch"
+      },
+      "hidden": {
+        "interleaved": "mismatch",
+        "replace_set": "mismatch"
+      },
+      "issue": "set_key",
+      "old": [],
+      "revision": "d1e07ad60d0e5fbc77e32eb89b2819eea28208d791472b766fa1b4d076d879c7",
+      "task": "reviver"
+    },
+    {
+      "additional": {
+        "challenge.delete_slot": "mismatch"
+      },
+      "fixed": {
+        "hole": "mismatch"
+      },
+      "hidden": {},
+      "issue": "delete_slot",
+      "old": [],
+      "revision": "68d4205e8bf4c4470bd443dc350629e9e07fbe4b4d0fd84bf96c4a0eb5bc2798",
+      "task": "reviver"
+    },
+    {
+      "additional": {
+        "challenge.receiver": "mismatch"
+      },
+      "fixed": {
+        "receiver": "mismatch"
+      },
+      "hidden": {
+        "snapshot": "exception"
+      },
+      "issue": "receiver",
+      "old": [
+        "reviver"
+      ],
+      "revision": "5d343d0a96a1f12804982db86d645351a23716237fdb987a1a46adbce182846b",
+      "task": "reviver"
+    },
+    {
+      "additional": {},
+      "fixed": {},
+      "hidden": {},
+      "issue": null,
+      "old": [],
+      "revision": "bfb6b4acbe66bbb89c370acc79b28aa829e5586be08af4a8940394715e7f5744",
+      "task": "comments"
+    },
+    {
+      "additional": {
+        "challenge.terminator": "mismatch"
+      },
+      "fixed": {
+        "trailing": "mismatch"
+      },
+      "hidden": {
+        "blank": "mismatch"
+      },
+      "issue": "terminator",
+      "old": [],
+      "revision": "8eb9f7640b7ed16b6cf407c81fa422faa9f4c77d264019c1767b16e05d26aaf3",
+      "task": "comments"
+    },
+    {
+      "additional": {
+        "challenge.space": "mismatch"
+      },
+      "fixed": {
+        "inline": "mismatch"
+      },
+      "hidden": {
+        "false": "mismatch"
+      },
+      "issue": "space",
+      "old": [],
+      "revision": "e4b35686e7ac11026c89710e06803d3a54a227705441e747a0249594742b6449",
+      "task": "comments"
+    },
+    {
+      "additional": {
+        "challenge.multiline": "mismatch"
+      },
+      "fixed": {
+        "multi": "mismatch"
+      },
+      "hidden": {},
+      "issue": "multiline",
+      "old": [
+        "comments"
+      ],
+      "revision": "7c995db025e67d47f1078ef617b654998f7f3a0041155548495a4e015b68a205",
+      "task": "comments"
+    },
+    {
+      "additional": {},
+      "fixed": {},
+      "hidden": {},
+      "issue": null,
+      "old": [],
+      "revision": "1a782176f83149258dffab976d2ce117ea55eac76b4bef33c3d373a8f300daba",
+      "task": "number"
+    },
+    {
+      "additional": {
+        "challenge.unsigned_zero": "mismatch"
+      },
+      "fixed": {
+        "zero": "mismatch"
+      },
+      "hidden": {
+        "precision": "mismatch"
+      },
+      "issue": "unsigned_zero",
+      "old": [],
+      "revision": "6c9c3004cb5d60df07780694f2a08f9df246635b7178d162e2e7747cdc45ab62",
+      "task": "number"
+    },
+    {
+      "additional": {
+        "challenge.infinity": "mismatch"
+      },
+      "fixed": {
+        "special": "mismatch"
+      },
+      "hidden": {},
+      "issue": "infinity",
+      "old": [],
+      "revision": "569f0133114a2bb7da974a6e33764448743708ec52c28403f16b34a6a55e1bb3",
+      "task": "number"
+    },
+    {
+      "additional": {
+        "challenge.preserve_digits": "mismatch"
+      },
+      "fixed": {
+        "float": "mismatch"
+      },
+      "hidden": {
+        "precision": "mismatch",
+        "tags": "mismatch"
+      },
+      "issue": "preserve_digits",
+      "old": [],
+      "revision": "527de9158f50701b61a43fad24c0d1786c4c3929c83aca8a7da9a6d33844d2ea",
+      "task": "number"
+    },
+    {
+      "additional": {},
+      "fixed": {},
+      "hidden": {},
+      "issue": null,
+      "old": [],
+      "revision": "ccb99181fa5e9085c360da5cff4863e855b4866e53a989a7d66b027041bf1122",
+      "task": "argument"
+    },
+    {
+      "additional": {
+        "challenge.first_match": "mismatch"
+      },
+      "fixed": {
+        "first": "mismatch"
+      },
+      "hidden": {},
+      "issue": "first_match",
+      "old": [],
+      "revision": "fd2ade809b4c0bcc7b21cf27cc57a3bbd220ceed8a768ed61139d32ff6f0aedc",
+      "task": "argument"
+    },
+    {
+      "additional": {
+        "challenge.snapshot": "mismatch"
+      },
+      "fixed": {
+        "copy": "mismatch"
+      },
+      "hidden": {},
+      "issue": "snapshot",
+      "old": [
+        "choices"
+      ],
+      "revision": "af12a18ed596681485eaf5cfe028d3fa7b1f6fc5c4b14aeef90bbe6c8ae5d93e",
+      "task": "argument"
+    },
+    {
+      "additional": {
+        "challenge.accumulate": "mismatch"
+      },
+      "fixed": {
+        "multiple": "mismatch"
+      },
+      "hidden": {
+        "append": "mismatch"
+      },
+      "issue": "accumulate",
+      "old": [
+        "variadic"
+      ],
+      "revision": "09c18e094ec0094913fc447bebb4b24bd73e43a66bf292cadd9b7c372bd4f180",
+      "task": "argument"
+    },
+    {
+      "additional": {},
+      "fixed": {},
+      "hidden": {},
+      "issue": null,
+      "old": [],
+      "revision": "250beacbcaaaaf3f324a1ce231667db172b465d221621e794b7f506436cb98a0",
+      "task": "similar"
+    },
+    {
+      "additional": {
+        "challenge.dedup": "mismatch"
+      },
+      "fixed": {
+        "dedupe": "mismatch"
+      },
+      "hidden": {},
+      "issue": "dedup",
+      "old": [
+        "similar"
+      ],
+      "revision": "d52f367dc7aefb458135b117984171e805e0e7a07125432ba71f863a1edc1edb",
+      "task": "similar"
+    },
+    {
+      "additional": {
+        "challenge.positive_integer": "mismatch"
+      },
+      "fixed": {
+        "nonpositive": "mismatch"
+      },
+      "hidden": {},
+      "issue": "positive_integer",
+      "old": [],
+      "revision": "e5750757864c8cac4a25d72df3c7d52634823fda0c560c29836718bc3b183c58",
+      "task": "similar"
+    },
+    {
+      "additional": {
+        "challenge.option_marker": "mismatch"
+      },
+      "fixed": {},
+      "hidden": {},
+      "issue": "option_marker",
+      "old": [
+        "similar"
+      ],
+      "revision": "08518982ea5a3f8bfcd66010c640ff8bbd984ba704013714079bb87903dbbba2",
+      "task": "similar"
+    },
+    {
+      "additional": {},
+      "fixed": {},
+      "hidden": {},
+      "issue": null,
+      "old": [],
+      "revision": "e82439d96b00918c3b7733b4b2d5cadcff961ddfe2b371ec05984c0e09fb7be3",
+      "task": "reverse"
+    },
+    {
+      "additional": {
+        "challenge.empty": "mismatch"
+      },
+      "fixed": {
+        "inverse": "mismatch"
+      },
+      "hidden": {},
+      "issue": "empty",
+      "old": [],
+      "revision": "497087ab927662822f997e43706385e0f00a7ccf03dcdb1759d4abf380715f74",
+      "task": "reverse"
+    },
+    {
+      "additional": {
+        "challenge.type": "mismatch"
+      },
+      "fixed": {
+        "absence": "mismatch"
+      },
+      "hidden": {},
+      "issue": "type",
+      "old": [],
+      "revision": "13b070014c7dcc075b6b1b9ed2b3a76edf6c3538b5021ab7993a275c51f96a84",
+      "task": "reverse"
+    },
+    {
+      "additional": {
+        "challenge.metadata": "mismatch"
+      },
+      "fixed": {
+        "inverse": "mismatch"
+      },
+      "hidden": {},
+      "issue": "metadata",
+      "old": [],
+      "revision": "edb1ffc987a71997d892c2b97bf8210df836e21e8133a69e705556f59f8c0146",
+      "task": "reverse"
+    },
+    {
+      "additional": {},
+      "fixed": {},
+      "hidden": {},
+      "issue": null,
+      "old": [],
+      "revision": "4facf49306b03616928d445ef4cbd4901a918ed879a239e67dc3ae7df954af49",
+      "task": "endings"
+    },
+    {
+      "additional": {
+        "challenge.arrays": "mismatch"
+      },
+      "fixed": {
+        "array": "mismatch"
+      },
+      "hidden": {
+        "shape": "mismatch"
+      },
+      "issue": "arrays",
+      "old": [
+        "endings"
+      ],
+      "revision": "3eda6d331069c064b1485cf6ef40013714365bec4e9894ccf9064bb3a30316d6",
+      "task": "endings"
+    },
+    {
+      "additional": {
+        "challenge.mixed_unix": "mismatch"
+      },
+      "fixed": {},
+      "hidden": {},
+      "issue": "mixed_unix",
+      "old": [],
+      "revision": "36ead30893977906bbd21443db44f642d9e5c1de0f03be8b4cc517d97228a70b",
+      "task": "endings"
+    },
+    {
+      "additional": {
+        "challenge.mixed_windows": "mismatch"
+      },
+      "fixed": {},
+      "hidden": {},
+      "issue": "mixed_windows",
+      "old": [],
+      "revision": "70a528760a03f699f10b77ed4756dc26d0fa69e7da3634b489b9168949fe8cf1",
+      "task": "endings"
+    }
+  ],
+  "source": "40f970ba977bc2edd5633f95c6f13c07480a6b3851b0c27066a12e4e08f22045"
+}

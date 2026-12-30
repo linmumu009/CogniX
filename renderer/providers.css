@@ -32,6 +32,7 @@
 .connection-nav-item[data-id^="draft:"] {justify-content:space-between;border:1px dashed var(--line)}
 .connection-nav-item[data-id^="draft:"] small {flex-shrink:0}
 .connection-protocols .modal-note {margin:0 0 8px}
+.connection-protocols .connection-protocol-hint {color:var(--muted);overflow-wrap:anywhere}
 .connection-form h4 {font-size:var(--type-control)}
 .connection-section {
   min-width:0;padding:12px 14px;margin-bottom:10px;

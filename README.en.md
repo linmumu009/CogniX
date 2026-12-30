@@ -22,6 +22,8 @@ Open Desktop settings to preview, import or export themes and customize colors a
 
 If your gateway supports both OpenAI Responses and the Gemini API, switching from Codex to Gemini CLI or Antigravity can add a shared `/v1beta` connection on the same gateway. Switching back to Codex restores the original Responses connection. Switching alone sends no model request.
 
+Under **Desktop settings → Model settings → Protocols and endpoints**, a note shows the protocols documented for the API host. Bailian and DeepSeek both offer Responses. Neither currently lists the Gemini API. You can now select OpenAI Responses in the DeepSeek preset. [Provider documentation and protocols (Chinese)](docs/user-guide.md#常见供应商与协议)
+
 **API connections and usage in the development build** · ZCode supports OpenAI Chat Completions, Responses and Anthropic Messages. Antigravity supports Gemini API models listed by its CLI. Both retain native sign-in. Markdown renders as replies arrive. In **Desktop settings → Accounts and connections → Account, plan and limits**, choose a period to see locally recorded token usage for the current API connection. [Setup and coverage (Chinese)](docs/user-guide.md#智能体-api-连接与用量)
 
 **Input history and file actions** · In the composer, press ↑ to recall your earlier messages in this chat, ↓ to move forward, or Esc to restore your draft. Review the permission modes available for each CLI, change supported modes during a run or choose a mode for the next manual send. Click verified files to preview them, or right-click to open, reveal, save a copy or copy the path. [Behavior and limitations (Chinese)](docs/user-guide.md#运行中的批准与文件操作)

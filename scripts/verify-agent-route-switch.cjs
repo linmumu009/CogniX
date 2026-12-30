@@ -406,6 +406,18 @@ async function verify() {
     await expect(modal).toContainText('没有可用的模型连接');
     await win.locator('#branchAddProvider').click();
     await expect(field('API 协议')).toHaveValue('gemini');
+    const protocolHint=modal.locator('.connection-protocol-hint');
+    await expect(protocolHint).toContainText('Google 提供 Gemini API');
+    await expect(field('API 协议')).toHaveAccessibleDescription(/百炼和 DeepSeek/);
+    await field('供应商预设').selectOption('google');
+    await expect(protocolHint).toContainText('Google 提供原生 Gemini API');
+    await field('API 地址').fill('https://api.deepseek.com/v1beta');
+    await expect(protocolHint).toContainText('DeepSeek 官方文档暂未列出 Gemini API');
+    await expect(protocolHint).toContainText('暂未列出 Gemini API');
+    await expect(modal.locator('.connection-protocols').getByText(/兼容的智能体/)).toBeHidden();
+    await field('API 地址').fill('https://gateway.example/team/v1beta');
+    await expect(protocolHint).toContainText('streamGenerateContent');
+    await expect(protocolHint).not.toContainText('DeepSeek');
     await modal.locator('.settings-back').click();
     await expect(agent).toHaveValue('gemini');
     await win.locator('#branchAddProvider').click();
@@ -497,6 +509,7 @@ async function verify() {
       availability.set('zcode',{id:'zcode',available:true,version:'0.18.0'});
       availability.set('deepseek',{id:'deepseek',available:true,version:'0.3.0-rc.4'});
     });
+    assert.match(await win.evaluate(()=>providerProtocolHint('DeepSeek',false)),/DeepSeek lists Chat, Responses and Messages/);
     await choose('ZCode');
     await expect(modal).toHaveAccessibleName('Switch agent');
     await expect(modal.locator('#branchAddProvider')).toBeVisible();

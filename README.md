@@ -22,6 +22,8 @@ CogniX 是一个支持 Windows 和 macOS 的桌面对话工作台。每个对话
 
 例如，网关同时支持 OpenAI Responses 和 Gemini API 时，从 Codex 切到 Gemini CLI 或 Antigravity 可自动补充同一网关的 `/v1beta` 连接。两个智能体共用这份连接，切回 Codex 可继续使用原来的 Responses 配置。切换本身不发送模型请求。
 
+「桌面设置 → 模型设置 → 协议与地址」下方会按 API 地址提示供应商公布的协议。百炼和 DeepSeek 都提供 Responses，官方文档暂未列出 Gemini API。DeepSeek 预设可直接选择 OpenAI Responses。[查看常见供应商与协议](docs/user-guide.md#常见供应商与协议)
+
 **开发版 API 连接与用量**　ZCode 支持 OpenAI Chat Completions、Responses 和 Anthropic Messages，Antigravity 支持 CLI 列出的 Gemini API 模型。两者也可沿用原生登录。生成过程中可直接阅读 Markdown。打开「桌面设置 → 账号与连接 → 账号、套餐与额度」，可按时段查看当前 API 连接在本机记录的 Token 用量。[配置与统计范围](docs/user-guide.md#智能体-api-连接与用量)
 
 **输入历史与文件操作**　在输入框按 ↑ 逐条调出当前对话里发过的消息，按 ↓ 往回翻，按 Esc 恢复草稿。支持按 CLI 能力选择批准方式、运行中调整本轮或预选下次发送的权限。点击核验过的文件可预览，右键可打开、定位、另存或复制路径。[使用说明和适用范围](docs/user-guide.md#运行中的批准与文件操作)

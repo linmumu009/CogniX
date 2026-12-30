@@ -9,7 +9,7 @@ const usagePages = Object.freeze({
   openai:'https://platform.openai.com/usage',
   deepseek:'https://platform.deepseek.com/',
 });
-const deepseekBase = 'https://api.deepseek.com/v1';
+const deepseekBases = new Set(['https://api.deepseek.com/v1','https://api.deepseek.com']);
 const names = Object.freeze({codex:'Codex', gemini:'Gemini CLI', qwen:'Qwen Code', stepcode:'Step Code',
   antigravity:'Antigravity', zcode:'ZCode', deepseek:'DeepSeek Harness', claude:'Claude Code'});
 const text = value => typeof value === 'string' ? value.replace(/[\x00-\x1f\x7f]/g,' ').trim().slice(0,160) : '';
@@ -78,7 +78,7 @@ async function readDeepseek(result, provider, providers, fetchImpl) {
   const model = provider.models?.find(item => modelAllowsProtocol(provider,item));
   if (!model) {result.notes.push('balance-unavailable');return;}
   const credential = await providers.resolve(provider.id,model.id,{allowDisabled:true});
-  if (credential.baseUrl !== deepseekBase || credential.revision !== provider.revision) {
+  if (!deepseekBases.has(credential.baseUrl) || credential.baseUrl !== provider.baseUrl || credential.revision !== provider.revision) {
     throw new Error('供应商连接已更改，请重新查看。');
   }
   if (!credential.apiKey) {result.notes.push('missing-key');return;}
@@ -144,7 +144,7 @@ function createAccountUsage({providers,chatgpt,qwenAccount,bridge,workspace,rpc=
       if (!row) throw new Error('供应商连接已不存在，请重新选择。');
       const result = snapshot('provider',row.name);
       result.state = row.hasKey ? 'saved-key' : 'keyless';
-      if (row.baseUrl === deepseekBase) {
+      if (deepseekBases.has(row.baseUrl)) {
         result.usagePage = 'deepseek';
         if (row.hasKey) await readDeepseek(result,row,providers,fetchImpl);
         else result.notes.push('missing-key');

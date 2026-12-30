@@ -92,6 +92,10 @@ test('DeepSeek balance is exact, account-specific and separate from native CLI q
 });
 
 test('only a matching, unchanged official connection can request a balance', async () => {
+  const responses={...deepseek,protocol:'openai-responses',baseUrl:'https://api.deepseek.com'};
+  const request={harness:'codex',providerId:responses.id};
+  assert.equal((await credentialService(async()=>Response.json(usage),responses).read(request)).state,'key-verified');
+  await assert.rejects(credentialService(fail,responses,deepseek).read(request),/已更改/);
   for (const url of ['https://api.deepseek.com.attacker.invalid/v1','https://api.deepseek.com/other/v1','http://127.0.0.1/v1']) {
     const row = {...deepseek,id:'deepseek',name:'DeepSeek',baseUrl:url};
     const info = await service({providers:{list:async () => [row],resolve:fail}}).read({...codex,providerId:row.id});

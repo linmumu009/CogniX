@@ -292,6 +292,24 @@ namespace CognixModelCapabilities {
     return url.protocol === 'https:' && (dashscope || workspace);
   }
 
+  // Public API hosts only. A model ID or a user-defined provider name cannot
+  // tell us which protocols a proxy implements. Sources: docs/user-guide.md.
+  const apiHosts = new Map([
+    ['api.openai.com','OpenAI'], ['api.anthropic.com','Anthropic'],
+    ['generativelanguage.googleapis.com','Google'], ['api.deepseek.com','DeepSeek'],
+    ['coding.dashscope.aliyuncs.com','Bailian'],
+    ['api.moonshot.cn','Kimi'], ['api.moonshot.ai','Kimi'], ['open.bigmodel.cn','Zhipu'],
+    ['api.minimax.cn','MiniMax'], ['api.minimaxi.com','MiniMax'], ['api.minimax.io','MiniMax'], ['api-us.minimax.io','MiniMax'],
+    ['ark.cn-beijing.volces.com','Ark'], ['api.siliconflow.cn','SiliconFlow'], ['openrouter.ai','OpenRouter'],
+  ]);
+
+  export function documentedProvider(input: string | URL) {
+    let url;
+    try { url = typeof input === 'string' ? new URL(input) : input; } catch { return ''; }
+    if (url.protocol !== 'https:' || url.port || url.username || url.password || url.search || url.hash) return '';
+    return isBailian(url) ? 'Bailian' : apiHosts.get(url.hostname) || '';
+  }
+
   // Shared by explicit agent switches and the protocol/copy forms. Keep the
   // configured gateway origin and tenant prefix when changing the API suffix.
   export function siblingEndpoint(input: string, from: string, to: string) {
@@ -299,8 +317,8 @@ namespace CognixModelCapabilities {
     try { url = new URL(input); } catch { return ''; }
     if (!['http:','https:'].includes(url.protocol) || url.username || url.password || url.search || url.hash) return '';
     if (to === 'gemini' && from !== 'gemini') {
-      if ((!url.port && isBailian(url)) || ['https://api.openai.com','https://api.anthropic.com',
-          'https://api.deepseek.com'].includes(url.origin)) return '';
+      const vendor = documentedProvider(url);
+      if (vendor && vendor !== 'Google') return '';
       let prefix = url.pathname.replace(/\/+$/, '').replace(/\/(?:chat\/completions|responses|messages)$/, '');
       // Google's OpenAI compatibility endpoint is /v1beta/openai. Earlier
       // versions of the form may have appended the OpenAI /v1 suffix to it.
@@ -311,7 +329,7 @@ namespace CognixModelCapabilities {
     if (isBailian(url) && !url.port && to !== 'gemini')
       return url.origin + (to === 'anthropic-messages' ? '/apps/anthropic' : '/compatible-mode/v1');
     if (url.origin === 'https://api.deepseek.com' && to !== 'gemini')
-      return url.origin + (to === 'anthropic-messages' ? '/anthropic' : '/v1');
+      return url.origin + (to === 'anthropic-messages' ? '/anthropic' : to === 'openai-responses' ? '' : '/v1');
     if (from === 'gemini' && to !== 'gemini' && url.origin !== 'https://generativelanguage.googleapis.com')
       return url.origin + url.pathname.replace(/\/+$/, '').replace(/\/v1(?:beta|alpha)?$/, '') + '/v1';
     return from.startsWith('openai-') && to.startsWith('openai-') ? input : '';

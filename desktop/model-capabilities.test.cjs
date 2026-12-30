@@ -9,6 +9,26 @@ const {bridgePaths,launchTurn,listHarnesses}=require('./bridge.cjs');
 const {startProviderFixture}=require('../scripts/provider-fixture.cjs');
 const {ProviderStore}=require('./providers.cjs');
 
+test('public protocol hints use exact HTTPS hosts and leave custom Gemini gateways alone',()=>{
+  for (const [host,name] of [
+    ['api.deepseek.com','DeepSeek'],['api.openai.com','OpenAI'],['api.anthropic.com','Anthropic'],
+    ['dashscope.aliyuncs.com','Bailian'],['dashscope-intl.aliyuncs.com','Bailian'],
+    ['coding.dashscope.aliyuncs.com','Bailian'],['abc.cn-beijing.maas.aliyuncs.com','Bailian'],
+    ['api.moonshot.cn','Kimi'],['open.bigmodel.cn','Zhipu'],['api.minimax.cn','MiniMax'],['api.minimax.io','MiniMax'],
+    ['ark.cn-beijing.volces.com','Ark'],['api.siliconflow.cn','SiliconFlow'],['openrouter.ai','OpenRouter'],
+  ]) {
+    const base = 'https://'+host+'/v1';
+    assert.equal(caps.documentedProvider(base),name);
+    assert.equal(caps.siblingEndpoint(base,'openai-chat','gemini'),'');
+  }
+  assert.equal(caps.documentedProvider('https://GENERATIVELANGUAGE.googleapis.com:443/v1beta'),'Google');
+  for (const input of ['','bad url','https://api.deepseek.com.invalid/v1','https://api.deepseek.com:9443/v1',
+      'http://api.deepseek.com/v1','https://user@api.deepseek.com','https://gateway.example/deepseek/v1',
+      'https://team.cn-beijing.maas.aliyuncs.com.invalid/v1']) assert.equal(caps.documentedProvider(input),'',input);
+  assert.equal(caps.siblingEndpoint('https://api.deepseek.com:9443/team/v1','openai-chat','gemini'),
+    'https://api.deepseek.com:9443/team/v1beta');
+});
+
 test('model wire restrictions apply only to documented deployments, never guessed from ID alone',()=>{
   const model='deepseek-v4.1-flash-1214';
   const baseUrl='https://dashscope.aliyuncs.com/v1beta';

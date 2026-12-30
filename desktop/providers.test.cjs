@@ -93,6 +93,26 @@ async function gateway(t, handler) {
 const sample = {id:'gateway', name:'测试', protocol:'openai-responses',
   baseUrl:'https://example.test', models:[{id:'local-v1', name:'本地模型'}]};
 
+test('DeepSeek preset and switch to Codex use the documented Responses endpoint without replacing saved URLs',async t=>{
+  const {store}=await setup(t);
+  const {endpoints}=providerTemplates.find(item=>item.id==='deepseek');
+  const protocol='openai-responses', origin='https://api.deepseek.com';
+  assert.equal(endpoints[protocol],origin);
+  assert.deepEqual(providerEndpoints(origin+'/responses',protocol),{
+    baseUrl:origin,modelsUrl:origin+'/models',requestUrl:origin+'/responses',
+  });
+  assert.equal(providerEndpoints(origin+'/v1',protocol).requestUrl,origin+'/v1/responses');
+  for (const from of ['openai-chat','anthropic-messages']) {
+    const source=await store.save({...sample,id:from,protocol:from,baseUrl:endpoints[from],apiKey:testKey});
+    const change=harness=>store.ensureProtocol(source.id,source.revision,'local-v1',harness,'');
+    const route=await change('codex');
+    assert.deepEqual(await change('codex'),route);
+    assert.equal((await store.resolve(route.id,'local-v1')).baseUrl,origin);
+    assert.equal((await store.resolve(source.id,'local-v1')).baseUrl,endpoints[from]);
+    assert.equal(await change('gemini'),null);
+  }
+});
+
 test('CLI switch adds a single same-owner Messages route and keeps the original key, revision and model catalog',async t => {
   const {store,file}=await setup(t);
   const source=await store.save({...sample,apiKey:testKey,baseUrl:'https://dashscope-intl.aliyuncs.com/compatible-mode/v1',

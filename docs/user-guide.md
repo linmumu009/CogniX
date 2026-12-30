@@ -299,6 +299,23 @@ Step 扩展编辑器的初稿只在发起窗口展示。其他窗口可查看该
 3. 回到聊天，点输入框下的模型名称，再点「模型」。在供应商分组下点选模型，或在 CLI 分组选择默认模型或手填 CLI 模型 ID。列表底部的「管理模型」直达当前供应商在桌面设置中的配置页，返回后保留搜索和草稿。要测试 API 连接，可在该配置页选择测试智能体、模型和协议。
 4. 同一连接可以继续原生会话。在已有对话中换模型时，可预览带入新会话的文字。[受支持的版本](model-resume.md)可以在同一已保存的 API 连接内，使用原生分支换模型续聊。历史消息保留发送时使用的连接信息。
 
+### 常见供应商与协议
+
+在「桌面设置 → 模型设置」添加或编辑供应商时，「协议与地址」下方的灰字会随 API 地址更新。提示按官方域名匹配，不读取密钥，也不会发送请求。下表只列出 CogniX 涉及的对话协议。各模型、地域和套餐的开放范围可能不同。
+
+| 供应商及官方文档 | 官方文档列出的协议 | 原生 Gemini API |
+|---|---|---|
+| [Google](https://ai.google.dev/api/generate-content) | Gemini API、[Chat Completions 兼容接口](https://ai.google.dev/gemini-api/docs/openai) | 支持 |
+| [阿里云百炼](https://help.aliyun.com/zh/model-studio/qwen-api-reference)、[DeepSeek](https://api-docs.deepseek.com/zh-cn/quick_start/your_first_api_call/) | Chat Completions、[Responses](https://api-docs.deepseek.com/zh-cn/guides/responses_api/)、[Messages](https://api-docs.deepseek.com/zh-cn/guides/anthropic_api/) | 暂未列出 |
+| [Kimi](https://platform.kimi.com/docs/get-api-key)、[智谱](https://docs.bigmodel.cn/cn/update/new-releases)、[MiniMax](https://platform.minimax.cn/docs/guides/text-generation) | Chat Completions、Responses、Messages | 暂未列出 |
+| [火山方舟](https://docs.volcengine.com/docs/ark/ai-tools-other-tools?lang=zh)、[硅基流动](https://docs.siliconflow.cn/docs/userguide/introduction)、[OpenRouter](https://openrouter.ai/docs/api_reference/overview) | Chat Completions、Responses（[方舟](https://docs.volcengine.com/docs/ark/1262331?lang=zh)、[硅基流动](https://docs.siliconflow.cn/docs/api/responses-post)）、Messages（[OpenRouter](https://openrouter.ai/docs/cookbook/coding-agents/claude-code-integration)） | 暂未列出 |
+| [OpenAI](https://developers.openai.com/api/docs/guides/migrate-to-responses) | Chat Completions、Responses | 暂未列出 |
+| [Anthropic](https://platform.claude.com/docs/en/cli-sdks-libraries/libraries/openai-sdk) | Messages、Chat Completions 兼容接口 | 暂未列出 |
+
+**连接 Gemini CLI 或 Antigravity** 时，请选 Google 或提供原生 Gemini API 的网关。即使模型列表中有 Gemini，也要确认网关支持 `streamGenerateContent`，例如已配置相应路由的 [LiteLLM](https://docs.litellm.ai/api-reference)。保存后可点「测试模型」验证实际收发，可能产生少量费用。
+
+**连接 DeepSeek 官方 API 使用 Codex** 时，选择 DeepSeek 预设和 OpenAI Responses，默认请求地址为 `https://api.deepseek.com/responses`。原来手填的地址会保留。
+
 ### 智能体与协议
 
 下表列出开发版支持的自定义 API 连接。ZCode 和 Antigravity 的 API 入口为开发版新增功能，0.49.0 仍使用原生 CLI 配置。

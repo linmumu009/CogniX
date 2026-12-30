@@ -15,7 +15,8 @@ const providerTemplates = [
   {id:'openai', name:'OpenAI', endpoints:{
     'openai-responses':'https://api.openai.com/v1','openai-chat':'https://api.openai.com/v1'}},
   {id:'deepseek', name:'DeepSeek', endpoints:{
-    'openai-chat':'https://api.deepseek.com/v1','anthropic-messages':'https://api.deepseek.com/anthropic/v1'}},
+    'openai-chat':'https://api.deepseek.com/v1','openai-responses':'https://api.deepseek.com',
+    'anthropic-messages':'https://api.deepseek.com/anthropic/v1'}},
   {id:'dashscope', name:'阿里云百炼（中国内地）', endpoints:{
     'openai-chat':'https://dashscope.aliyuncs.com/compatible-mode/v1',
     'openai-responses':'https://dashscope.aliyuncs.com/compatible-mode/v1',
@@ -69,7 +70,9 @@ function providerEndpoints(input, protocol, selectedModel) {
   let prefix = url.pathname.replace(/\/+$/, '');
   // Accept a full endpoint pasted from a provider's documentation as well as its base URL.
   prefix = prefix.replace(/\/(?:chat\/completions|responses|messages|models(?:\/[^/]+:(?:streamGenerateContent|generateContent))?)$/, '');
-  if (!/\/v\d+(?:(?:alpha|beta)\d*)?$/i.test(prefix)) prefix += '/' + version;
+  // DeepSeek documents POST /responses. Preserve an explicitly saved /v1.
+  const deepseekResponses = protocol === 'openai-responses' && url.origin === 'https://api.deepseek.com' && !prefix;
+  if (!deepseekResponses && !/\/v\d+(?:(?:alpha|beta)\d*)?$/i.test(prefix)) prefix += '/' + version;
   const baseUrl = url.origin + prefix;
   const paths = {'openai-chat':'chat/completions', 'openai-responses':'responses', 'anthropic-messages':'messages'};
   let resource = paths[protocol];

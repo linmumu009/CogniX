@@ -694,6 +694,26 @@ function openProviderModel(model, anchor, persist, onSave, discovered, routes) {
   sheet.showModal(); alias.focus();
 }
 
+function providerProtocolHint(vendor,gemini) {
+  if (!vendor && !gemini) return uiText('请按网关文档选择协议，保存后可点「测试模型」验证。',
+    'Choose a protocol listed by your gateway, then save and select Test model.');
+  if (!vendor) return uiText('请确认网关支持 Gemini 原生接口 streamGenerateContent，保存后可点「测试模型」。',
+    'Check that the gateway supports Gemini streamGenerateContent, then save and select Test model.');
+  if (vendor === 'Google') return uiText('Google 提供原生 Gemini API，另有独立的 Chat Completions 兼容地址。',
+    'Google offers the Gemini API and a separate Chat Completions endpoint.');
+  const name = {Bailian:uiText('百炼','Bailian'),Zhipu:uiText('智谱','Zhipu'),
+    Ark:uiText('火山方舟','Volcengine Ark'),SiliconFlow:uiText('硅基流动','SiliconFlow')}[vendor] || vendor;
+  const labels = {name:uiText(/[a-z]$/i.test(name) ? name+' ' : name,name)};
+  if (gemini) return uiText('{name}官方文档暂未列出 Gemini API，可改用 Google 或兼容网关。',
+    '{name} does not list the Gemini API. Use Google or a compatible gateway.',labels);
+  if (vendor === 'OpenAI') return uiText('OpenAI 提供 Chat Completions 和 Responses，未列出 Messages 或 Gemini API。',
+    'OpenAI lists Chat Completions and Responses. Messages and Gemini API are not listed.');
+  if (vendor === 'Anthropic') return uiText('Anthropic 提供 Messages 和 Chat 兼容接口，不支持 Responses，未列出 Gemini API。',
+    'Anthropic offers Messages and Chat compatibility. Responses is unsupported and Gemini API is unlisted.');
+  return uiText('{name}支持 Chat、Responses 和 Messages，官方文档暂未列出 Gemini API。',
+    '{name} lists Chat, Responses and Messages. Gemini API is not listed.',labels);
+}
+
 function providerEditor(container, row, onSave, savedMessage, contextHarness, {copy,duplicate,discard} = {}) {
   const initial = row || copy;
   // Existing providers can serve several agents. Keep all of their saved routes editable.
@@ -768,7 +788,10 @@ function providerEditor(container, row, onSave, savedMessage, contextHarness, {c
   const addressError = element('p','connection-address-error');
   addressError.id = 'provider-address-error-'+uid();
   addressError.setAttribute('role','status');
-  base.setAttribute('aria-describedby',addressError.id);
+  const protocolHint = element('p','modal-note connection-protocol-hint');
+  protocolHint.id = 'provider-protocol-hint-'+uid();
+  protocol.setAttribute('aria-describedby',protocolHint.id);
+  base.setAttribute('aria-describedby',protocolHint.id+' '+addressError.id);
   const supported = element('p','modal-note');
   const route = element('div','connection-pair');
   const protocolField = providerField(uiText('API 协议'),protocol);
@@ -779,8 +802,7 @@ function providerEditor(container, row, onSave, savedMessage, contextHarness, {c
   setup.append(pair);
   if (!row) setup.append(keyField);
 
-  // Remember hand-entered paths per protocol within this draft. An unfamiliar
-  // gateway never gets a guessed Messages or Gemini endpoint.
+  // Remember hand-entered paths per protocol within this draft.
   const addresses = new Map();
   let priorType, protocolEdited = false;
   function rememberBase() {
@@ -829,6 +851,8 @@ function providerEditor(container, row, onSave, savedMessage, contextHarness, {c
     type.value = initial;
     const field = element('input','modal-input');
     field.type = 'url'; field.required = true; field.value = address;
+    type.setAttribute('aria-describedby',protocolHint.id);
+    field.setAttribute('aria-describedby',protocolHint.id+' '+addressError.id);
     field.placeholder = uiText('同一域名的协议地址','Endpoint on the same host');
     let last = initial;
     type.addEventListener('input',() => {
@@ -855,7 +879,7 @@ function providerEditor(container, row, onSave, savedMessage, contextHarness, {c
   const savedRoutes = routeDrafts();
   const endpointHeading = element('div','connection-heading');
   endpointHeading.append(element('h4','',uiText('协议与地址','Protocols and endpoints')),addRoute);
-  endpoints.append(endpointHeading,route,extraRows,addressError,supported,routeHelp);
+  endpoints.append(endpointHeading,route,extraRows,addressError,protocolHint,supported,routeHelp);
 
   const advanced = element('details','connection-advanced');
   const advancedTitle = element('summary','',uiText('高级连接','Advanced connection'));
@@ -1135,7 +1159,21 @@ function providerEditor(container, row, onSave, savedMessage, contextHarness, {c
     const routes = routeDrafts();
     updateProtocolLabels();
     const inputs = [base,...extraRows.querySelectorAll('input')];
-    const harnesses = providers.filter(p => routes.some(route => apiProtocols(p.id).includes(route.protocol)));
+    const vendor = CognixModelCapabilities.documentedProvider(routes[0].baseUrl);
+    const hasGemini = routes.some(route => route.protocol === 'gemini');
+    protocolHint.textContent = routes[0].baseUrl ? providerProtocolHint(vendor,hasGemini) :
+      uiText('Google 提供 Gemini API，百炼和 DeepSeek 的官方文档暂未列出该接口。',
+        'Google offers the Gemini API. Bailian and DeepSeek do not currently list it.');
+    // A manually entered, undocumented protocol should not advertise compatible
+    // agents or hide the other routes. Never disable manual endpoint testing.
+    const listed = type => {
+      if (!vendor || type === 'openai-chat') return true;
+      if (type === 'gemini') return vendor === 'Google';
+      if (type === 'openai-responses') return vendor !== 'Google' && vendor !== 'Anthropic';
+      return vendor !== 'Google' && vendor !== 'OpenAI';
+    };
+    const harnesses = providers.filter(p => routes.some(route => listed(route.protocol) && apiProtocols(p.id).includes(route.protocol)));
+    supported.hidden = !routes.some(route => listed(route.protocol));
     supported.textContent = uiText('兼容的智能体：')+harnesses.map(p => p.name).join('、');
     endpoint.hidden = true;
     preview.textContent = '';
@@ -1150,6 +1188,7 @@ function providerEditor(container, row, onSave, savedMessage, contextHarness, {c
       catch (error) { return {error:providerError(error)}; }
     }));
     if (version !== previewNumber) return;
+    protocolHint.hidden = targets.some(target => target.error);
     const urls = [], catalogs = [], agents = new Set();
     for (const [i,target] of targets.entries()) {
       const input = inputs[i], type = routes[i].protocol;
@@ -1172,6 +1211,7 @@ function providerEditor(container, row, onSave, savedMessage, contextHarness, {c
           }));
       } else if (target.requestUrl) {
         urls.push((routes.length > 1 ? label+' · ' : '')+target.requestUrl);
+        if (!listed(type)) continue;
         for (const id of target.harnesses || []) if (apiProtocols(id).includes(type)) agents.add(id);
       }
     }

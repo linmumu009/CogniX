@@ -14,6 +14,8 @@
 
 [补充复核](checks/green_review/PROTOCOL.md)用原仓库测试、真实调用路径和上游测试加强入口，分开测量实验复用与定位成本。
 
+[历史复验](checks/lineage/PROTOCOL.md)用上游修复前后代码和后续增加的断言单独复核。在准备好[离线依赖](RESPONSIBILITY.md)的环境中运行 `python -X utf8 -B -S -m checks.lineage check`，可校准八对历史代码。
+
 ## 在真实工程任务上能节省什么？
 
 [第六阶段比较报告](ENGINEERING-VERIFICATION.md) · [逐步查看 168 份副本](ENGINEERING.html) · [逐次数据](checks/engineering_review/attempts.csv)

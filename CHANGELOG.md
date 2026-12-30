@@ -2,6 +2,7 @@
 
 ## 独立智能体 · 2026-12-30
 
+- 单独登记[第七阶段历史复验](standalone-agent/checks/lineage/PROTOCOL.md)。保留主实验原判，另选 jsdiff、Commander、yaml 的 8 次真实修复，用后来增加的断言复核历史实现与正确对照。两套引擎校准通过，另外预定 8 次现场初稿和单请求审查消融。
 - 发布[第七阶段实测结果](standalone-agent/RESPONSIBILITY-VERIFICATION.md)、[交付查看器](standalone-agent/RESPONSIBILITY.html)与[离线复核](standalone-agent/RESPONSIBILITY.md)。在 96 份配对起点上，自主相对固定多交付 27 份合格补丁，32 份现场初稿上少 1 份，18 份历史起点上少 9 份。记录误拦、实验失效和 264 笔请求的用量。修正补充汇总对四条实测路径与两条推演的键比较，保留原始评分及两套引擎的全部异常。未改动桌面端产品架构。
 
 - 增加[第七阶段判据压力测试](standalone-agent/checks/green_review/PROTOCOL.md#判据用反时会怎样)与离线查看器生成程序。16 份正确变更在故意把新承诺当成旧版兼容时均触发可复现的误报。该结果与模型的实际误报率分开。查看器验证了逐份重算、实验读数、评分切换和成本推演。

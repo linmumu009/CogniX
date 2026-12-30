@@ -2,6 +2,8 @@
 
 ## 独立智能体 · 2026-12-30
 
+- 为第七阶段固定[交付、分层、误报、用量与敏感性复核](standalone-agent/checks/green_review/PROTOCOL.md#统计核对)。验证整题配对判定、暂缓交付的损失、共享首问去重和两种离线组合。用本地模拟数据全程演练，未读取正式提案与成绩。
+
 - 增加[48 份未提供给模型的变更](standalone-agent/checks/green_review/panel.json)，逐一核对新增行为反例与正确对照，在揭晓正式结果前固定[实验复用的测量方法](standalone-agent/checks/green_review/PROTOCOL.md)。两套引擎完成校准。
 
 - 在查看第七阶段正式输出前确定[补充复核](standalone-agent/checks/green_review/PROTOCOL.md)。用上游测试和原仓库断言加强共同入口，对齐最终复核，另测实验复用、定位顺序及两套引擎的一致性。保留预登记的全部样本和原判。

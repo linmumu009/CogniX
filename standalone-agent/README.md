@@ -8,6 +8,8 @@
 
 [第七阶段实验约定](checks/responsibility/PROTOCOL.md)在同一份合格补丁上比较直接交付、固定扩展检查和自主实验。使用第六阶段的 Node 24 与 QuickJS 依赖。运行 `python -X utf8 -B -S -m checks.responsibility check` 可核对封存条件和 19 对补丁，不调用模型。
 
+[补充复核](checks/green_review/PROTOCOL.md)用原仓库测试、真实调用路径和上游测试加强入口，分开测量实验复用与定位成本。
+
 ## 在真实工程任务上能节省什么？
 
 [第六阶段比较报告](ENGINEERING-VERIFICATION.md) · [逐步查看 168 份副本](ENGINEERING.html) · [逐次数据](checks/engineering_review/attempts.csv)

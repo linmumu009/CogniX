@@ -2,6 +2,8 @@
 
 ## 独立智能体 · 2026-12-30
 
+- 在查看第七阶段正式输出前确定[补充复核](standalone-agent/checks/green_review/PROTOCOL.md)。用上游测试和原仓库断言加强共同入口，对齐最终复核，另测实验复用、定位顺序及两套引擎的一致性。保留预登记的全部样本和原判。
+
 - 登记[第七阶段实验](standalone-agent/checks/responsibility/PROTOCOL.md)。在隔离目录比较已有验收、固定检查与自主提出实验三种机制，增加共享首问的阅读判断对照。封存 16 项新任务、3 项历史任务、正确对照、32 次现场抽样计划与误报、成本、交付口径。未修改桌面端产品架构。
 
 - 完成[第六阶段工程比较](standalone-agent/ENGINEERING-VERIFICATION.md)，发布[168 份工作副本的逐步记录](standalone-agent/ENGINEERING.html)、脱敏请求与补丁、逐次 CSV、交叉执行结果及失败定位。独立 Agent、Codex、DeepSeek Harness、ZCode 在 36 组中分别合格 36、36、27、36 次，模型请求分别为 54、90、89、93。另有 24 次关闭本地选步的对照。分开报告原始成绩、调用者检查、整条重放与评分后追加的交付竞态实验。未改动产品架构。

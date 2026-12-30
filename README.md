@@ -97,7 +97,7 @@ CogniX 会按 CLI 和版本分别保存批准方式。切回旧版本时会恢�
 - 主动提问 · [第五阶段离线实验](standalone-agent/INQUIRY.md) · [验证记录和失败边界](standalone-agent/INQUIRY-VERIFICATION.md) · 运行 `python -B -S standalone-agent inquire`，看智能体怎样从记录中找出缺口、挑选实验并预告两种回答会改变什么。仅需 Python 3.11 标准库。
 - 概念形成与迁移 · [第五阶段 C 操作指南](standalone-agent/CONCEPTS.md) · [验证报告与失败案例](standalone-agent/CONCEPTS-VERIFICATION.md) · 在 `standalone-agent` 目录运行 `python -B -S -m concepts learn`，观察智能体怎样从不同长度的记录中提出规则、独立复核，再将经验用于新任务。交付仍须本次实测。
 - 形成新表示与主动抽查 · [第五阶段 D 使用说明](standalone-agent/DISCOVERY.md) · [验证与失败记录](standalone-agent/DISCOVERY-VERIFICATION.md) · [离线演示](standalone-agent/DISCOVERY.html) · 在 `standalone-agent` 目录运行 `python -X utf8 -B -S -m checks.cache_files`，观察智能体在临时文件上重放模型提案，从错误中学习，并决定是否值得再查一次。
-- 工程任务比较 · [第六阶段实验约定](standalone-agent/checks/engineering/PROTOCOL.md) · [复核说明](standalone-agent/ENGINEERING.md) · 用同一模型、受控工作副本和独立验收，对比独立 Agent、Codex、DeepSeek Harness 与 ZCode。仅该实验需要在独立目录安装 QuickJS。
+- 工程任务比较 · [第六阶段报告](standalone-agent/ENGINEERING-VERIFICATION.md) · [逐步查看 168 份副本](standalone-agent/ENGINEERING.html) · [实验约定](standalone-agent/checks/engineering/PROTOCOL.md) · [离线复核](standalone-agent/ENGINEERING.md) · 在同模型下与 Codex、DeepSeek Harness、ZCode 比较 12 项模块改动，追查首次读取、写入恢复节省的请求与通过验收仍遗漏的行为。
 
 在 Windows x64 上从源码启动需要 Node.js 22.13 或更新版本、Rust stable 和 MSVC C++ 构建工具。在仓库根目录运行以下命令。
 

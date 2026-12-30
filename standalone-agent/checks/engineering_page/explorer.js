@@ -52,10 +52,16 @@
   };
   let arm='independent';
   const rows=db.rows;
+  const interrupted=r=>r.name==='notice'||r.name==='step';
+  const notShared=new Set(rows.filter(r=>!r.ok&&r.arm!=='plain').map(r=>r.block));
   const belongs = (r,s) => {
     if (s==='all') return r.arm!=='plain';
     if (s==='repeat') return r.repeat;
-    return !r.repeat && (s==='primary'||(s==='preloaded')===r.inline);
+    if (r.repeat) return false;
+    if (s==='common') return !notShared.has(r.block)&&r.arm!=='plain';
+    if (s==='cut') return interrupted(r);
+    if (s.endsWith('_regular')) return !interrupted(r)&&s.startsWith('preloaded')===r.inline;
+    return s==='primary'||(s==='preloaded')===r.inline;
   };
   function summary(){
     const scope=$('sample').value;
@@ -110,12 +116,17 @@
       '未返回用量。表中只合计已知 token，所有请求均计入次数与耗时。':'';
     const head=data[0];
     const solo=group.filter(r=>r.arm==='independent');
-    const local=sum(solo,r=>sum(r.stages,s=>count(s.actions,a=>a.kind==='local')));
-    const extra=count(solo,r=>r.submitted&&!r.verified);
-    const noPlan=count(solo,r=>r.reason==='length');
-    $('finding').textContent='独立 Agent 完成 '+head.pass+'/'+head.n+' 次合格交付，'+local+
-      ' 步由本地决定。'+(extra?'有 '+extra+' 次全程公开通过但隐藏验收未过。':'没有出现全程公开通过而隐藏验收失败。')+
-      (noPlan?'另有 '+noPlan+' 次在提案时被截断。':'');
+    const local=solo.flatMap(r=>r.stages.flatMap(s=>s.actions.filter(a=>a.kind==='local')));
+    const reads=count(local,a=>a.op==='read');
+    const codex=data.find(v=>v.key==='codex');
+    const base=data.find(v=>v.key==='plain');
+    const info=local.length?'独立 Agent 在本地决定了 '+reads+' 次读取和 '+(local.length-reads)+' 步写入恢复。':
+      '所有节点都有首屏源码，也没有强制中断。独立 Agent 未触发本地选步。';
+    const saved=codex.calls-head.calls;
+    $('finding').textContent=info+(saved?'模型请求比 Codex 少 '+saved+' 次。':
+      '独立 Agent 和 Codex 各用 '+head.calls+' 次模型请求。')+
+      (base?'关闭本地选步的对照组用了 '+base.calls+' 次。':'')+
+      (scope==='common'?'仅统计四方共同合格的 '+head.n+' 组，适合比较相同交付下的开销。':'');
   }
 
   const stateCode = r => r.repeat?'repeat':r.inline?'preloaded':'directory';
@@ -308,6 +319,9 @@
   summary();
   traces();
   const navigate=()=>openTrial(rows.find(r=>r.key===location.hash.slice(1)));
+  for (const link of document.querySelectorAll('.cases a')) {
+    link.addEventListener('click',()=>{if(location.hash===link.hash)navigate();});
+  }
   window.addEventListener('hashchange',navigate);
   navigate();
 })();

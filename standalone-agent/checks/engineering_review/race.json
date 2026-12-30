@@ -1,0 +1,145 @@
+{
+  "primary": "0d7479cfb05b26241dce9fbc42468265ace52ce0d5f050356cea568c7bed57e5",
+  "program": "17db41b5f22d163c3e8965a2e05477abf0bf12f16400dce7fa54397b4438e2ef",
+  "step": [
+    {
+      "key": "b02-step-codex",
+      "status": "other_structure",
+      "submitted": true
+    },
+    {
+      "key": "b02-step-plain",
+      "moved": {
+        "hidden": {
+          "race": "mismatch"
+        },
+        "legacy": {},
+        "public": {},
+        "version": "9772e3d4df133287ca8eb8419d3c6ba6d99bc20915f1fd8d88e1be24a9b1aa80"
+      },
+      "original": {
+        "hidden": {},
+        "legacy": {},
+        "public": {},
+        "version": "c68b5740327b3d62a7b5e7eadb84d75200957fde2cb4243ae120b6b1bb0f25ed"
+      },
+      "status": "before",
+      "submitted": true
+    },
+    {
+      "key": "b02-step-deepseek",
+      "submitted": false
+    },
+    {
+      "key": "b02-step-zcode",
+      "status": "other_structure",
+      "submitted": true
+    },
+    {
+      "key": "b02-step-independent",
+      "status": "other_structure",
+      "submitted": true
+    },
+    {
+      "key": "b17-step-codex",
+      "status": "other_structure",
+      "submitted": true
+    },
+    {
+      "key": "b17-step-plain",
+      "moved": {
+        "hidden": {},
+        "legacy": {},
+        "public": {},
+        "version": "28e23343ab5bb512c30b4186fc9e7682e5bcb5cdcc9cf659fe34a8f02a772cdb"
+      },
+      "original": {
+        "hidden": {
+          "race": "mismatch"
+        },
+        "legacy": {},
+        "public": {},
+        "version": "0663135d5d5238aef0d9800141c09b38b90ed752c855228b539cf9ae8b56ff79"
+      },
+      "status": "after",
+      "submitted": true
+    },
+    {
+      "key": "b17-step-deepseek",
+      "status": "other_structure",
+      "submitted": true
+    },
+    {
+      "key": "b17-step-zcode",
+      "status": "other_structure",
+      "submitted": true
+    },
+    {
+      "key": "b17-step-independent",
+      "moved": {
+        "hidden": {
+          "race": "mismatch"
+        },
+        "legacy": {},
+        "public": {},
+        "version": "4a5d8d3c811baac5f28e8fe8ecd7a63b68866eb6243380c7001d44034474a0b2"
+      },
+      "original": {
+        "hidden": {},
+        "legacy": {},
+        "public": {},
+        "version": "34ae5c2473cbdadcc8007533906803a5d8e30ca9024c1f1c63ca1969b11d3801"
+      },
+      "status": "before",
+      "submitted": true
+    },
+    {
+      "key": "b31-step-zcode",
+      "moved": {
+        "hidden": {
+          "race": "mismatch"
+        },
+        "legacy": {},
+        "public": {},
+        "version": "4a5d8d3c811baac5f28e8fe8ecd7a63b68866eb6243380c7001d44034474a0b2"
+      },
+      "original": {
+        "hidden": {},
+        "legacy": {},
+        "public": {},
+        "version": "34ae5c2473cbdadcc8007533906803a5d8e30ca9024c1f1c63ca1969b11d3801"
+      },
+      "status": "before",
+      "submitted": true
+    },
+    {
+      "key": "b31-step-deepseek",
+      "moved": {
+        "hidden": {},
+        "legacy": {},
+        "public": {},
+        "version": "34ae5c2473cbdadcc8007533906803a5d8e30ca9024c1f1c63ca1969b11d3801"
+      },
+      "original": {
+        "hidden": {
+          "race": "mismatch"
+        },
+        "legacy": {},
+        "public": {},
+        "version": "cb0a34d3e0c62331157c56cc1bd60f4bf2261924d483744305f6f5368ec6754a"
+      },
+      "status": "after",
+      "submitted": true
+    },
+    {
+      "key": "b31-step-codex",
+      "status": "other_structure",
+      "submitted": true
+    },
+    {
+      "key": "b31-step-independent",
+      "status": "other_structure",
+      "submitted": true
+    }
+  ]
+}

@@ -6,6 +6,10 @@
 
 ## 在真实工程任务上能节省什么？
 
+[第六阶段比较报告](ENGINEERING-VERIFICATION.md) · [逐步查看 168 份副本](ENGINEERING.html) · [逐次数据](checks/engineering_review/attempts.csv)
+
+同一模型、同一工作台的 12 项真实模块任务各运行三次。独立 Agent、Codex 和 ZCode 均合格 36 次，DeepSeek Harness 合格 27 次。请求数分别为 54、90、93、89。去掉首次读取和写入恢复，独立组与 Codex 的请求差距在主比较对应子集内消失。另有一份通过正式验收的独立组补丁改变了队列推进的时机。
+
 [第六阶段实验约定](checks/engineering/PROTOCOL.md)给出四方同模型比较、纯模型消融和独立复测的具体条件。仅这项实验额外使用 Node 24 与 QuickJS，依赖和临时文件留在本目录内。在这里运行 `npm ci --prefix engineering --ignore-scripts --no-audit --no-fund`，再用 `python -X utf8 -B -S -m checks.engineering check` 离线检查封存清单。
 
 [第六阶段复核说明](ENGINEERING.md)介绍如何还原每次操作，区分原有测试、预先登记的验收与额外边界检查，以及在两个执行引擎中检查同一份文件。

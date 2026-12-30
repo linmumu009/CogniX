@@ -2,11 +2,11 @@
 
 四组使用同一份桌面模型部署。独立 Agent 能决定哪些工作由程序直接完成。Codex、DeepSeek Harness 和 ZCode 在各自原生客户端内选步。另有一组纯模型对照，使用独立 Agent 的同一入口，关闭其本地选步。所有写入只发生在各自的临时副本中。
 
-[主试验约定](checks/engineering/PROTOCOL.md) · [封存清单](checks/engineering/seal.json) · [代表性调用者复查](checks/engineering_review/README.md)
+[比较结果与失败原因](ENGINEERING-VERIFICATION.md) · [交互查看器](ENGINEERING.html) · [主试验约定](checks/engineering/PROTOCOL.md) · [封存清单](checks/engineering/seal.json) · [代表性调用者复查](checks/engineering_review/README.md)
 
 ## 在本地查看
 
-结果随正式记录单独发布。`ENGINEERING.html` 不依赖网络或服务。用浏览器打开，先比较“仅给目录”和“预给首屏”下的请求分布。再看交接回滚、协议提示的两条恢复路径。选择不同的执行方，可展开每步明细和相对本节点开始前的代码差异。两次交付的任务可切换节点。第二次的文件保留第一版的实际改动。
+[ENGINEERING.html](ENGINEERING.html) 不依赖网络或服务。用浏览器打开，先比较“目录无中断”和“首屏无中断”下的请求分布。再看交接回滚、协议提示的两条恢复路径。切到“四方共同合格”可在交付结果一致时比较开销。选择不同的执行方，可展开每步明细和相对本节点开始前的代码差异。两次交付的任务可切换节点。第二次的文件保留第一版的实际改动。
 
 “下一个未合格案例”按预先固定的运行顺序切换。模型输出截断时可能连写入都没发生。若公开通过且隐藏失败，打开失败节点看具体测试名，再对照原始[题面和检查](checks/engineering/cases.py)与[组合检查](checks/engineering/properties.py)。如发现原仓库用例不再通过，可用“下一处兼容风险”单独定位。星号表示有请求未报用量，不能把这些请求计为免费。
 
@@ -24,6 +24,7 @@ python -X utf8 -B -S -m checks.engineering_review.review
 python -X utf8 -B -S -m checks.engineering_diagnosis
 python -X utf8 -B -S -m checks.engineering_edges
 python -X utf8 -B -S -m checks.engineering_transport
+python -X utf8 -B -S -m checks.engineering_race
 python -X utf8 -B -S -m checks.engineering_page
 ```
 
@@ -32,6 +33,7 @@ python -X utf8 -B -S -m checks.engineering_page
 - `checks.engineering_review.review` 用另一种行替换方式重建文件。在已提交的代码上复查原仓库用例及断言片段。对满足条件的唯一首版补丁重放三种写入过程。
 - `checks.engineering_diagnosis` 复算同输入比较、请求分类、耗时拆分和逐次 CSV。`checks.engineering_edges` 核对三项任务的调用边界。`checks.engineering_page` 校验结果页是否来自相同档案。
 - `checks.engineering_transport` 在新副本里让独立控制器接手各组的历史任务。每次要咨询模型时，只有原记录中存在相同业务输入才重放当时的回答。缺少匹配就停止该条回放，其余步骤不作推测。
+- `checks.engineering_race` 在副本上重做揭晓后的单语句移动实验。只移动可单独识别且紧邻这段交付路径的清理语句。原始补丁、成绩和断言保持不变。
 
 ### 有原始 Git 历史时
 
@@ -47,10 +49,11 @@ python -X utf8 -B -S -m checks.engineering_review.source
 ```powershell
 python -X utf8 -B -m checks.engineering_v8
 python -X utf8 -B -m checks.engineering_edges --v8
+python -X utf8 -B -m checks.engineering_race --v8
 python -X utf8 -B -m checks.engineering_page.browser
 ```
 
-第一条在无个人配置的离线 Chrome 中为每项检查创建独立的工作线程，保留浏览器进程沙箱。它使用相同的模块装载器和测试文字，改变的是 JavaScript 执行引擎、任务队列和资源上限。对照每个已到达节点的最终副本和已提交节点的附加结果。浏览器版本另列，差异不覆盖首次评分。这里没有运行整套 Electron 应用。第二条同法核对额外的调用边界。第三条检查 5 个统计范围、全部逐步记录、失败导航与手机和桌面布局。
+第一条在无个人配置的离线 Chrome 中为每项检查创建独立的工作线程，保留浏览器进程沙箱。它使用相同的模块装载器和测试文字，改变的是 JavaScript 执行引擎、任务队列和资源上限。对照每个已到达节点的最终副本和已提交节点的附加结果。浏览器版本另列，差异不覆盖首次评分。这里没有运行整套 Electron 应用。第二、三条同法核对额外的调用边界和清理语句移动的影响。第四条检查 9 个统计范围、全部逐步记录、失败导航与手机和桌面布局。
 
 ## 怎么读这些数字
 

@@ -1,0 +1,17 @@
+{
+  "calibration": {
+    "mismatch": {},
+    "n": 328
+  },
+  "chrome": "159.0.8154.113",
+  "compat": "1779ed392232c02b404bce249e3148504ca50b9c1ddb264859f1d46774833453",
+  "different": {},
+  "summary": "0d7479cfb05b26241dce9fbc42468265ace52ce0d5f050356cea568c7bed57e5",
+  "totals": {
+    "compatibility": 521,
+    "hidden": 950,
+    "public": 774,
+    "stages": 222
+  },
+  "worker": "805de79c2c939ad707e99fb525266d6154b18edc7ddfbbbc689bf12ea77fa6a3"
+}

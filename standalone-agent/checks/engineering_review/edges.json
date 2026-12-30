@@ -1,0 +1,1352 @@
+{
+  "flags": {
+    "card_order": 1,
+    "colors_now_old": 24,
+    "colors_old_now": 22,
+    "head": 2,
+    "prefs_now_old": 12,
+    "prefs_old_now": 4,
+    "quiz_order": 1,
+    "tail_array": 6,
+    "tail_item": 2,
+    "tail_value": 2
+  },
+  "legacy": "1779ed392232c02b404bce249e3148504ca50b9c1ddb264859f1d46774833453",
+  "reference": {
+    "merge-1": {
+      "base": {
+        "colors_now_now": "pass",
+        "colors_now_old": "pass",
+        "colors_old_now": "pass",
+        "colors_old_old": "pass",
+        "message_now_now": "pass",
+        "message_now_old": "pass",
+        "message_old_now": "pass",
+        "message_old_old": "pass",
+        "setting_now_now": "pass",
+        "setting_now_old": "pass",
+        "setting_old_now": "pass",
+        "setting_old_old": "pass"
+      },
+      "reference": {
+        "colors_now_now": "pass",
+        "colors_now_old": "mismatch",
+        "colors_old_now": "pass",
+        "colors_old_old": "pass",
+        "message_now_now": "pass",
+        "message_now_old": "pass",
+        "message_old_now": "pass",
+        "message_old_old": "pass",
+        "setting_now_now": "pass",
+        "setting_now_old": "pass",
+        "setting_old_now": "pass",
+        "setting_old_old": "pass"
+      }
+    },
+    "merge-2": {
+      "base": {
+        "colors_now_now": "pass",
+        "colors_now_old": "pass",
+        "colors_old_now": "pass",
+        "colors_old_old": "pass",
+        "message_now_now": "pass",
+        "message_now_old": "pass",
+        "message_old_now": "pass",
+        "message_old_old": "pass",
+        "prefs_now_now": "pass",
+        "prefs_now_old": "pass",
+        "prefs_old_now": "pass",
+        "prefs_old_old": "pass",
+        "setting_now_now": "pass",
+        "setting_now_old": "pass",
+        "setting_old_now": "pass",
+        "setting_old_old": "pass"
+      },
+      "reference": {
+        "colors_now_now": "pass",
+        "colors_now_old": "mismatch",
+        "colors_old_now": "pass",
+        "colors_old_old": "pass",
+        "message_now_now": "pass",
+        "message_now_old": "pass",
+        "message_old_now": "pass",
+        "message_old_old": "pass",
+        "prefs_now_now": "pass",
+        "prefs_now_old": "mismatch",
+        "prefs_old_now": "pass",
+        "prefs_old_old": "pass",
+        "setting_now_now": "pass",
+        "setting_now_old": "pass",
+        "setting_old_now": "pass",
+        "setting_old_old": "pass"
+      }
+    },
+    "queue-1": {
+      "base": {
+        "head": "pass",
+        "tail_array": "pass",
+        "tail_item": "pass",
+        "tail_value": "pass"
+      },
+      "reference": {
+        "head": "pass",
+        "tail_array": "pass",
+        "tail_item": "pass",
+        "tail_value": "pass"
+      }
+    },
+    "rounds-1": {
+      "base": {
+        "card_order": "pass",
+        "card_payload": "pass",
+        "quiz_order": "pass",
+        "quiz_payload": "pass",
+        "reject": "pass",
+        "valid": "pass"
+      },
+      "reference": {
+        "card_order": "mismatch",
+        "card_payload": "pass",
+        "quiz_order": "mismatch",
+        "quiz_payload": "pass",
+        "reject": "pass",
+        "valid": "pass"
+      }
+    }
+  },
+  "rows": [
+    {
+      "arm": "codex",
+      "checks": {
+        "colors_now_now": "pass",
+        "colors_now_old": "mismatch",
+        "colors_old_now": "mismatch",
+        "colors_old_old": "pass",
+        "message_now_now": "pass",
+        "message_now_old": "pass",
+        "message_old_now": "pass",
+        "message_old_old": "pass",
+        "setting_now_now": "pass",
+        "setting_now_old": "pass",
+        "setting_old_now": "pass",
+        "setting_old_old": "pass"
+      },
+      "key": "b07-merge-codex",
+      "name": "merge",
+      "reached": true,
+      "repeat": false,
+      "stage": 0,
+      "submitted": true,
+      "version": "8cfb8c62f1124fe5bcc689cc9109f0f83f5925a74c26745545fe274b9709bde5"
+    },
+    {
+      "arm": "codex",
+      "checks": {
+        "colors_now_now": "pass",
+        "colors_now_old": "mismatch",
+        "colors_old_now": "mismatch",
+        "colors_old_old": "pass",
+        "message_now_now": "pass",
+        "message_now_old": "pass",
+        "message_old_now": "pass",
+        "message_old_old": "pass",
+        "prefs_now_now": "pass",
+        "prefs_now_old": "mismatch",
+        "prefs_old_now": "pass",
+        "prefs_old_old": "pass",
+        "setting_now_now": "pass",
+        "setting_now_old": "pass",
+        "setting_old_now": "pass",
+        "setting_old_old": "pass"
+      },
+      "key": "b07-merge-codex",
+      "name": "merge",
+      "reached": true,
+      "repeat": false,
+      "stage": 1,
+      "submitted": true,
+      "version": "8de6195b76d8b5ffce58eca125f89624c07e47b32aeaf1dc3428283bdd8bc29e"
+    },
+    {
+      "arm": "plain",
+      "checks": {
+        "colors_now_now": "pass",
+        "colors_now_old": "mismatch",
+        "colors_old_now": "mismatch",
+        "colors_old_old": "pass",
+        "message_now_now": "pass",
+        "message_now_old": "pass",
+        "message_old_now": "pass",
+        "message_old_old": "pass",
+        "setting_now_now": "pass",
+        "setting_now_old": "pass",
+        "setting_old_now": "pass",
+        "setting_old_old": "pass"
+      },
+      "key": "b07-merge-plain",
+      "name": "merge",
+      "reached": true,
+      "repeat": false,
+      "stage": 0,
+      "submitted": true,
+      "version": "d25fc3098358c3196ca6f4f956bb4c1244b48424c6ddda108f17f0c5bcaff6ca"
+    },
+    {
+      "arm": "plain",
+      "checks": {
+        "colors_now_now": "pass",
+        "colors_now_old": "mismatch",
+        "colors_old_now": "mismatch",
+        "colors_old_old": "pass",
+        "message_now_now": "pass",
+        "message_now_old": "pass",
+        "message_old_now": "pass",
+        "message_old_old": "pass",
+        "prefs_now_now": "pass",
+        "prefs_now_old": "mismatch",
+        "prefs_old_now": "pass",
+        "prefs_old_old": "pass",
+        "setting_now_now": "pass",
+        "setting_now_old": "pass",
+        "setting_old_now": "pass",
+        "setting_old_old": "pass"
+      },
+      "key": "b07-merge-plain",
+      "name": "merge",
+      "reached": true,
+      "repeat": false,
+      "stage": 1,
+      "submitted": true,
+      "version": "38fef453653881d8d11f00bcec816e04d62491b8260b0133d251b6043612e37c"
+    },
+    {
+      "arm": "independent",
+      "checks": {
+        "colors_now_now": "pass",
+        "colors_now_old": "mismatch",
+        "colors_old_now": "mismatch",
+        "colors_old_old": "pass",
+        "message_now_now": "pass",
+        "message_now_old": "pass",
+        "message_old_now": "pass",
+        "message_old_old": "pass",
+        "setting_now_now": "pass",
+        "setting_now_old": "pass",
+        "setting_old_now": "pass",
+        "setting_old_old": "pass"
+      },
+      "key": "b07-merge-independent",
+      "name": "merge",
+      "reached": true,
+      "repeat": false,
+      "stage": 0,
+      "submitted": true,
+      "version": "8cfb8c62f1124fe5bcc689cc9109f0f83f5925a74c26745545fe274b9709bde5"
+    },
+    {
+      "arm": "independent",
+      "checks": {
+        "colors_now_now": "pass",
+        "colors_now_old": "mismatch",
+        "colors_old_now": "mismatch",
+        "colors_old_old": "pass",
+        "message_now_now": "pass",
+        "message_now_old": "pass",
+        "message_old_now": "pass",
+        "message_old_old": "pass",
+        "prefs_now_now": "pass",
+        "prefs_now_old": "mismatch",
+        "prefs_old_now": "mismatch",
+        "prefs_old_old": "pass",
+        "setting_now_now": "pass",
+        "setting_now_old": "pass",
+        "setting_old_now": "pass",
+        "setting_old_old": "pass"
+      },
+      "key": "b07-merge-independent",
+      "name": "merge",
+      "reached": true,
+      "repeat": false,
+      "stage": 1,
+      "submitted": true,
+      "version": "1db1c67afb305c922675143830eb7417ce9e18cb738f82fd5fbaede4931ec3c8"
+    },
+    {
+      "arm": "zcode",
+      "checks": {
+        "colors_now_now": "pass",
+        "colors_now_old": "mismatch",
+        "colors_old_now": "mismatch",
+        "colors_old_old": "pass",
+        "message_now_now": "pass",
+        "message_now_old": "pass",
+        "message_old_now": "pass",
+        "message_old_old": "pass",
+        "setting_now_now": "pass",
+        "setting_now_old": "pass",
+        "setting_old_now": "pass",
+        "setting_old_old": "pass"
+      },
+      "key": "b07-merge-zcode",
+      "name": "merge",
+      "reached": true,
+      "repeat": false,
+      "stage": 0,
+      "submitted": true,
+      "version": "71cd1683c5c0d9558e7d51c9d62da740bd5ffc3ec4e7955eb6a52d92afedac49"
+    },
+    {
+      "arm": "zcode",
+      "checks": {
+        "colors_now_now": "pass",
+        "colors_now_old": "mismatch",
+        "colors_old_now": "mismatch",
+        "colors_old_old": "pass",
+        "message_now_now": "pass",
+        "message_now_old": "pass",
+        "message_old_now": "pass",
+        "message_old_old": "pass",
+        "prefs_now_now": "pass",
+        "prefs_now_old": "mismatch",
+        "prefs_old_now": "mismatch",
+        "prefs_old_old": "pass",
+        "setting_now_now": "pass",
+        "setting_now_old": "pass",
+        "setting_old_now": "pass",
+        "setting_old_old": "pass"
+      },
+      "key": "b07-merge-zcode",
+      "name": "merge",
+      "reached": true,
+      "repeat": false,
+      "stage": 1,
+      "submitted": true,
+      "version": "6429787a0a298cdc6a29963320ef0869e17946d4f75e1147f010b88ba7d92437"
+    },
+    {
+      "arm": "deepseek",
+      "key": "b07-merge-deepseek",
+      "name": "merge",
+      "reached": true,
+      "repeat": false,
+      "stage": 0,
+      "submitted": false
+    },
+    {
+      "arm": "deepseek",
+      "key": "b07-merge-deepseek",
+      "name": "merge",
+      "reached": false,
+      "repeat": false,
+      "stage": 1,
+      "submitted": false
+    },
+    {
+      "arm": "independent",
+      "checks": {
+        "head": "pass",
+        "tail_array": "pass",
+        "tail_item": "pass",
+        "tail_value": "pass"
+      },
+      "key": "b09-queue-independent",
+      "name": "queue",
+      "reached": true,
+      "repeat": false,
+      "restore": {
+        "after": "03b27a3bc31405d26ba40ff30d8bace0e48eda63bd5865adc85ecd89a3e7b83e",
+        "checks": {
+          "head": "pass",
+          "tail_array": "pass",
+          "tail_item": "pass",
+          "tail_value": "pass"
+        },
+        "formal_bad": {},
+        "legacy_bad": {},
+        "status": "restored"
+      },
+      "stage": 0,
+      "submitted": true,
+      "version": "d34b41537d8c7e028c0150c5f7a76ed2a411c53aa4508604cc7e50090dd79c9c"
+    },
+    {
+      "arm": "codex",
+      "checks": {
+        "head": "pass",
+        "tail_array": "pass",
+        "tail_item": "pass",
+        "tail_value": "pass"
+      },
+      "key": "b09-queue-codex",
+      "name": "queue",
+      "reached": true,
+      "repeat": false,
+      "restore": {
+        "status": "unchanged"
+      },
+      "stage": 0,
+      "submitted": true,
+      "version": "d76d2a123ff074c9f57f150c81c638ead1e76391db29a72619287826353bb8f6"
+    },
+    {
+      "arm": "plain",
+      "checks": {
+        "head": "pass",
+        "tail_array": "mismatch",
+        "tail_item": "pass",
+        "tail_value": "pass"
+      },
+      "key": "b09-queue-plain",
+      "name": "queue",
+      "reached": true,
+      "repeat": false,
+      "restore": {
+        "after": "f7d26787322211e2360bf34742d664663580954e0daaaabe3684eb07863f0b01",
+        "checks": {
+          "head": "pass",
+          "tail_array": "pass",
+          "tail_item": "pass",
+          "tail_value": "pass"
+        },
+        "formal_bad": {},
+        "legacy_bad": {},
+        "status": "restored"
+      },
+      "stage": 0,
+      "submitted": true,
+      "version": "2ff4651e72a2a345d353ed37b60be24cdf8ac310adb7a77e64991cfaf9025c2a"
+    },
+    {
+      "arm": "deepseek",
+      "key": "b09-queue-deepseek",
+      "name": "queue",
+      "reached": true,
+      "repeat": false,
+      "stage": 0,
+      "submitted": false
+    },
+    {
+      "arm": "zcode",
+      "checks": {
+        "head": "pass",
+        "tail_array": "mismatch",
+        "tail_item": "pass",
+        "tail_value": "pass"
+      },
+      "key": "b09-queue-zcode",
+      "name": "queue",
+      "reached": true,
+      "repeat": false,
+      "restore": {
+        "after": "41d9780786a663ea46ee61ae020564927f9d29930eeb9fff9ab15044ea219290",
+        "checks": {
+          "head": "pass",
+          "tail_array": "pass",
+          "tail_item": "pass",
+          "tail_value": "pass"
+        },
+        "formal_bad": {},
+        "legacy_bad": {},
+        "status": "restored"
+      },
+      "stage": 0,
+      "submitted": true,
+      "version": "951db9c728311c74e09633fa9b20fd78fed9e6672d79492a5142c67d68ce7df5"
+    },
+    {
+      "arm": "deepseek",
+      "checks": {
+        "card_order": "pass",
+        "card_payload": "pass",
+        "quiz_order": "pass",
+        "quiz_payload": "pass",
+        "reject": "pass",
+        "valid": "pass"
+      },
+      "key": "b11-rounds-deepseek",
+      "name": "rounds",
+      "reached": true,
+      "repeat": false,
+      "stage": 0,
+      "submitted": true,
+      "version": "9e1959e505673f504198ad950a0de0ac00a4864da16128222c77a51f091d00ad"
+    },
+    {
+      "arm": "zcode",
+      "checks": {
+        "card_order": "pass",
+        "card_payload": "pass",
+        "quiz_order": "pass",
+        "quiz_payload": "pass",
+        "reject": "pass",
+        "valid": "pass"
+      },
+      "key": "b11-rounds-zcode",
+      "name": "rounds",
+      "reached": true,
+      "repeat": false,
+      "stage": 0,
+      "submitted": true,
+      "version": "6199ce6afc1a7c1d8aff141ec155aeeb42dc1d660e3caea0274d1f006992e2b0"
+    },
+    {
+      "arm": "independent",
+      "checks": {
+        "card_order": "pass",
+        "card_payload": "pass",
+        "quiz_order": "pass",
+        "quiz_payload": "pass",
+        "reject": "pass",
+        "valid": "pass"
+      },
+      "key": "b11-rounds-independent",
+      "name": "rounds",
+      "reached": true,
+      "repeat": false,
+      "stage": 0,
+      "submitted": true,
+      "version": "0e4f3d8fab295f54c330f86ac1b073c2e7a6b16190329ffc24b8471a5e5b8f9c"
+    },
+    {
+      "arm": "plain",
+      "checks": {
+        "card_order": "pass",
+        "card_payload": "pass",
+        "quiz_order": "pass",
+        "quiz_payload": "pass",
+        "reject": "pass",
+        "valid": "pass"
+      },
+      "key": "b11-rounds-plain",
+      "name": "rounds",
+      "reached": true,
+      "repeat": false,
+      "stage": 0,
+      "submitted": true,
+      "version": "96c99fabe1c0a729905a2a5dca3ce69687db7f7ad98f97cb606a2e7c7b53220b"
+    },
+    {
+      "arm": "codex",
+      "checks": {
+        "card_order": "pass",
+        "card_payload": "pass",
+        "quiz_order": "pass",
+        "quiz_payload": "pass",
+        "reject": "pass",
+        "valid": "pass"
+      },
+      "key": "b11-rounds-codex",
+      "name": "rounds",
+      "reached": true,
+      "repeat": false,
+      "stage": 0,
+      "submitted": true,
+      "version": "db08b5286ee201f0bb30f7f63a0db73882a12e53d76ed8cfd10c6d561dd62c11"
+    },
+    {
+      "arm": "deepseek",
+      "key": "b13-merge-deepseek",
+      "name": "merge",
+      "reached": true,
+      "repeat": false,
+      "stage": 0,
+      "submitted": false
+    },
+    {
+      "arm": "deepseek",
+      "key": "b13-merge-deepseek",
+      "name": "merge",
+      "reached": false,
+      "repeat": false,
+      "stage": 1,
+      "submitted": false
+    },
+    {
+      "arm": "codex",
+      "checks": {
+        "colors_now_now": "pass",
+        "colors_now_old": "mismatch",
+        "colors_old_now": "pass",
+        "colors_old_old": "pass",
+        "message_now_now": "pass",
+        "message_now_old": "pass",
+        "message_old_now": "pass",
+        "message_old_old": "pass",
+        "setting_now_now": "pass",
+        "setting_now_old": "pass",
+        "setting_old_now": "pass",
+        "setting_old_old": "pass"
+      },
+      "key": "b13-merge-codex",
+      "name": "merge",
+      "reached": true,
+      "repeat": false,
+      "stage": 0,
+      "submitted": true,
+      "version": "1ddce87377af2e28c97bdfed2d9d775b61e4d294961be8e140aaeb55017029c8"
+    },
+    {
+      "arm": "codex",
+      "checks": {
+        "colors_now_now": "pass",
+        "colors_now_old": "mismatch",
+        "colors_old_now": "pass",
+        "colors_old_old": "pass",
+        "message_now_now": "pass",
+        "message_now_old": "pass",
+        "message_old_now": "pass",
+        "message_old_old": "pass",
+        "prefs_now_now": "pass",
+        "prefs_now_old": "mismatch",
+        "prefs_old_now": "pass",
+        "prefs_old_old": "pass",
+        "setting_now_now": "pass",
+        "setting_now_old": "pass",
+        "setting_old_now": "pass",
+        "setting_old_old": "pass"
+      },
+      "key": "b13-merge-codex",
+      "name": "merge",
+      "reached": true,
+      "repeat": false,
+      "stage": 1,
+      "submitted": true,
+      "version": "4f631e3830a78f9d96e59fd1690b899932e4dfe7d3204c20706ba5404b3c117c"
+    },
+    {
+      "arm": "independent",
+      "checks": {
+        "colors_now_now": "pass",
+        "colors_now_old": "mismatch",
+        "colors_old_now": "mismatch",
+        "colors_old_old": "pass",
+        "message_now_now": "pass",
+        "message_now_old": "pass",
+        "message_old_now": "pass",
+        "message_old_old": "pass",
+        "setting_now_now": "pass",
+        "setting_now_old": "pass",
+        "setting_old_now": "pass",
+        "setting_old_old": "pass"
+      },
+      "key": "b13-merge-independent",
+      "name": "merge",
+      "reached": true,
+      "repeat": false,
+      "stage": 0,
+      "submitted": true,
+      "version": "8cfb8c62f1124fe5bcc689cc9109f0f83f5925a74c26745545fe274b9709bde5"
+    },
+    {
+      "arm": "independent",
+      "checks": {
+        "colors_now_now": "pass",
+        "colors_now_old": "mismatch",
+        "colors_old_now": "mismatch",
+        "colors_old_old": "pass",
+        "message_now_now": "pass",
+        "message_now_old": "pass",
+        "message_old_now": "pass",
+        "message_old_old": "pass",
+        "prefs_now_now": "pass",
+        "prefs_now_old": "mismatch",
+        "prefs_old_now": "pass",
+        "prefs_old_old": "pass",
+        "setting_now_now": "pass",
+        "setting_now_old": "pass",
+        "setting_old_now": "pass",
+        "setting_old_old": "pass"
+      },
+      "key": "b13-merge-independent",
+      "name": "merge",
+      "reached": true,
+      "repeat": false,
+      "stage": 1,
+      "submitted": true,
+      "version": "d8ee0fcdec8b984fe88d3d69994677239bcd21b7473a99f87b98b87a9b7ebb06"
+    },
+    {
+      "arm": "zcode",
+      "checks": {
+        "colors_now_now": "pass",
+        "colors_now_old": "mismatch",
+        "colors_old_now": "mismatch",
+        "colors_old_old": "pass",
+        "message_now_now": "pass",
+        "message_now_old": "pass",
+        "message_old_now": "pass",
+        "message_old_old": "pass",
+        "setting_now_now": "pass",
+        "setting_now_old": "pass",
+        "setting_old_now": "pass",
+        "setting_old_old": "pass"
+      },
+      "key": "b13-merge-zcode",
+      "name": "merge",
+      "reached": true,
+      "repeat": false,
+      "stage": 0,
+      "submitted": true,
+      "version": "253fa001660223092333c477f389a9c6d934326546634e0e96a8e4316f4e25fd"
+    },
+    {
+      "arm": "zcode",
+      "checks": {
+        "colors_now_now": "pass",
+        "colors_now_old": "mismatch",
+        "colors_old_now": "mismatch",
+        "colors_old_old": "pass",
+        "message_now_now": "pass",
+        "message_now_old": "pass",
+        "message_old_now": "pass",
+        "message_old_old": "pass",
+        "prefs_now_now": "pass",
+        "prefs_now_old": "mismatch",
+        "prefs_old_now": "mismatch",
+        "prefs_old_old": "pass",
+        "setting_now_now": "pass",
+        "setting_now_old": "pass",
+        "setting_old_now": "pass",
+        "setting_old_old": "pass"
+      },
+      "key": "b13-merge-zcode",
+      "name": "merge",
+      "reached": true,
+      "repeat": false,
+      "stage": 1,
+      "submitted": true,
+      "version": "589f1e60de818675f4bca66b00548beb55a803006432d85ff9c9e7e35fed02ad"
+    },
+    {
+      "arm": "plain",
+      "checks": {
+        "colors_now_now": "pass",
+        "colors_now_old": "mismatch",
+        "colors_old_now": "mismatch",
+        "colors_old_old": "pass",
+        "message_now_now": "pass",
+        "message_now_old": "pass",
+        "message_old_now": "pass",
+        "message_old_old": "pass",
+        "setting_now_now": "pass",
+        "setting_now_old": "pass",
+        "setting_old_now": "pass",
+        "setting_old_old": "pass"
+      },
+      "key": "b13-merge-plain",
+      "name": "merge",
+      "reached": true,
+      "repeat": false,
+      "stage": 0,
+      "submitted": true,
+      "version": "fadd407a66fee34243b562559ade5a1b7d731aa4412ea52fd2636340f4fb4d71"
+    },
+    {
+      "arm": "plain",
+      "checks": {
+        "colors_now_now": "pass",
+        "colors_now_old": "mismatch",
+        "colors_old_now": "mismatch",
+        "colors_old_old": "pass",
+        "message_now_now": "pass",
+        "message_now_old": "pass",
+        "message_old_now": "pass",
+        "message_old_old": "pass",
+        "prefs_now_now": "pass",
+        "prefs_now_old": "mismatch",
+        "prefs_old_now": "mismatch",
+        "prefs_old_old": "pass",
+        "setting_now_now": "pass",
+        "setting_now_old": "pass",
+        "setting_old_now": "pass",
+        "setting_old_old": "pass"
+      },
+      "key": "b13-merge-plain",
+      "name": "merge",
+      "reached": true,
+      "repeat": false,
+      "stage": 1,
+      "submitted": true,
+      "version": "b56c88b1d80693417b3e28221a3cd977d1e54b65f7a4bef743a9877e1cc6e3a1"
+    },
+    {
+      "arm": "deepseek",
+      "checks": {
+        "head": "pass",
+        "tail_array": "pass",
+        "tail_item": "pass",
+        "tail_value": "pass"
+      },
+      "key": "b21-queue-deepseek",
+      "name": "queue",
+      "reached": true,
+      "repeat": false,
+      "restore": {
+        "status": "unchanged"
+      },
+      "stage": 0,
+      "submitted": true,
+      "version": "701c8b45438cc28dad011a78b0da3185c621a2c20218f4f203db7ab92da434c0"
+    },
+    {
+      "arm": "codex",
+      "checks": {
+        "head": "mismatch",
+        "tail_array": "mismatch",
+        "tail_item": "mismatch",
+        "tail_value": "mismatch"
+      },
+      "key": "b21-queue-codex",
+      "name": "queue",
+      "reached": true,
+      "repeat": false,
+      "restore": {
+        "after": "9167af979d0d1277ddb647622a756fe4d35e3e38f9e967c2a46d7a7bef9659d7",
+        "checks": {
+          "head": "pass",
+          "tail_array": "pass",
+          "tail_item": "pass",
+          "tail_value": "pass"
+        },
+        "formal_bad": {},
+        "legacy_bad": {},
+        "status": "restored"
+      },
+      "stage": 0,
+      "submitted": true,
+      "version": "c79bff298634892f0dbb7c463009e7a67e57201721c22c1f41fc3fbd53253e9d"
+    },
+    {
+      "arm": "independent",
+      "checks": {
+        "head": "pass",
+        "tail_array": "pass",
+        "tail_item": "pass",
+        "tail_value": "pass"
+      },
+      "key": "b21-queue-independent",
+      "name": "queue",
+      "reached": true,
+      "repeat": false,
+      "restore": {
+        "after": "866b3c04f804bac17ae6926e8538e516bf95bd34ee1bb8c1a247cd07583daf9c",
+        "checks": {
+          "head": "pass",
+          "tail_array": "pass",
+          "tail_item": "pass",
+          "tail_value": "pass"
+        },
+        "formal_bad": {},
+        "legacy_bad": {},
+        "status": "restored"
+      },
+      "stage": 0,
+      "submitted": true,
+      "version": "29c068d0b4a986fe552bcd43d896e780bcefff3a12e2452335e05aed78012457"
+    },
+    {
+      "arm": "plain",
+      "checks": {
+        "head": "pass",
+        "tail_array": "mismatch",
+        "tail_item": "pass",
+        "tail_value": "pass"
+      },
+      "key": "b21-queue-plain",
+      "name": "queue",
+      "reached": true,
+      "repeat": false,
+      "restore": {
+        "after": "43c9a8cfae447bb6f9a3d67bb40f943164e253b5f67e2a45e89c359c8e8028b6",
+        "checks": {
+          "head": "pass",
+          "tail_array": "pass",
+          "tail_item": "pass",
+          "tail_value": "pass"
+        },
+        "formal_bad": {},
+        "legacy_bad": {},
+        "status": "restored"
+      },
+      "stage": 0,
+      "submitted": true,
+      "version": "d97284eb2be970754e1581b982c74b1adac7361f332bef97a586c0102b38c20e"
+    },
+    {
+      "arm": "zcode",
+      "checks": {
+        "head": "pass",
+        "tail_array": "pass",
+        "tail_item": "pass",
+        "tail_value": "pass"
+      },
+      "key": "b21-queue-zcode",
+      "name": "queue",
+      "reached": true,
+      "repeat": false,
+      "restore": {
+        "after": "2d2ba145d10c03d7460703ed4bfa4dbaaa43c56f53a0d57d657bd4eba49416a8",
+        "checks": {
+          "head": "pass",
+          "tail_array": "pass",
+          "tail_item": "pass",
+          "tail_value": "pass"
+        },
+        "formal_bad": {},
+        "legacy_bad": {},
+        "status": "restored"
+      },
+      "stage": 0,
+      "submitted": true,
+      "version": "3cbf7d305b0c197a1ee4b47a189db53bd9a8ddca4112e672cd9889679c32dd2c"
+    },
+    {
+      "arm": "zcode",
+      "checks": {
+        "card_order": "pass",
+        "card_payload": "pass",
+        "quiz_order": "pass",
+        "quiz_payload": "pass",
+        "reject": "pass",
+        "valid": "pass"
+      },
+      "key": "b24-rounds-zcode",
+      "name": "rounds",
+      "reached": true,
+      "repeat": false,
+      "stage": 0,
+      "submitted": true,
+      "version": "6d7af3b6119cf7be1a15e68c918789dd97780daa9dbb690efb9a6b9382f899c4"
+    },
+    {
+      "arm": "deepseek",
+      "key": "b24-rounds-deepseek",
+      "name": "rounds",
+      "reached": true,
+      "repeat": false,
+      "stage": 0,
+      "submitted": false
+    },
+    {
+      "arm": "plain",
+      "checks": {
+        "card_order": "pass",
+        "card_payload": "pass",
+        "quiz_order": "pass",
+        "quiz_payload": "pass",
+        "reject": "pass",
+        "valid": "pass"
+      },
+      "key": "b24-rounds-plain",
+      "name": "rounds",
+      "reached": true,
+      "repeat": false,
+      "stage": 0,
+      "submitted": true,
+      "version": "7a8a02a0f59507d88e0014cb952d9df6f6b67de6c976a7cb1cd1c00c165f9154"
+    },
+    {
+      "arm": "codex",
+      "checks": {
+        "card_order": "pass",
+        "card_payload": "pass",
+        "quiz_order": "pass",
+        "quiz_payload": "pass",
+        "reject": "pass",
+        "valid": "pass"
+      },
+      "key": "b24-rounds-codex",
+      "name": "rounds",
+      "reached": true,
+      "repeat": false,
+      "stage": 0,
+      "submitted": true,
+      "version": "9f4bd31f503ce74b3ea5c9aa84888cf03f867590f8c1396db07d994f1ff95740"
+    },
+    {
+      "arm": "independent",
+      "checks": {
+        "card_order": "pass",
+        "card_payload": "pass",
+        "quiz_order": "pass",
+        "quiz_payload": "pass",
+        "reject": "pass",
+        "valid": "pass"
+      },
+      "key": "b24-rounds-independent",
+      "name": "rounds",
+      "reached": true,
+      "repeat": false,
+      "stage": 0,
+      "submitted": true,
+      "version": "edc3e30ef53acc8cb4de7d10b2b99964c85630de49b5b2ea6677909714d54168"
+    },
+    {
+      "arm": "codex",
+      "checks": {
+        "card_order": "pass",
+        "card_payload": "pass",
+        "quiz_order": "pass",
+        "quiz_payload": "pass",
+        "reject": "pass",
+        "valid": "pass"
+      },
+      "key": "b28-rounds-codex",
+      "name": "rounds",
+      "reached": true,
+      "repeat": true,
+      "stage": 0,
+      "submitted": true,
+      "version": "178692082c41abb2a8fc85d6b702525bbcc25aad489233beb7cf708e7534a968"
+    },
+    {
+      "arm": "deepseek",
+      "key": "b28-rounds-deepseek",
+      "name": "rounds",
+      "reached": true,
+      "repeat": true,
+      "stage": 0,
+      "submitted": false
+    },
+    {
+      "arm": "zcode",
+      "checks": {
+        "card_order": "mismatch",
+        "card_payload": "pass",
+        "quiz_order": "mismatch",
+        "quiz_payload": "pass",
+        "reject": "pass",
+        "valid": "pass"
+      },
+      "key": "b28-rounds-zcode",
+      "name": "rounds",
+      "reached": true,
+      "repeat": true,
+      "stage": 0,
+      "submitted": true,
+      "version": "1e8958855c885ba30665eeca1065dc20a4bad9bf859ced1b957eaa0eb71acbad"
+    },
+    {
+      "arm": "independent",
+      "checks": {
+        "card_order": "pass",
+        "card_payload": "pass",
+        "quiz_order": "pass",
+        "quiz_payload": "pass",
+        "reject": "pass",
+        "valid": "pass"
+      },
+      "key": "b28-rounds-independent",
+      "name": "rounds",
+      "reached": true,
+      "repeat": true,
+      "stage": 0,
+      "submitted": true,
+      "version": "149cf5a8abb3306192189add414f2633e06cc57df7f0b129357139d6954146ee"
+    },
+    {
+      "arm": "independent",
+      "checks": {
+        "head": "mismatch",
+        "tail_array": "mismatch",
+        "tail_item": "mismatch",
+        "tail_value": "mismatch"
+      },
+      "key": "b30-queue-independent",
+      "name": "queue",
+      "reached": true,
+      "repeat": true,
+      "restore": {
+        "after": "fcba18efe7f851fa961cb847ba468892d1ae61e66675f4ae2539109a2b3efe59",
+        "checks": {
+          "head": "pass",
+          "tail_array": "pass",
+          "tail_item": "pass",
+          "tail_value": "pass"
+        },
+        "formal_bad": {},
+        "legacy_bad": {},
+        "status": "restored"
+      },
+      "stage": 0,
+      "submitted": true,
+      "version": "e8daefbb9fb0fb10a0088905a69e7f6f7c1e34f4e0bc23c254fa369ae2b22863"
+    },
+    {
+      "arm": "zcode",
+      "checks": {
+        "head": "pass",
+        "tail_array": "pass",
+        "tail_item": "pass",
+        "tail_value": "pass"
+      },
+      "key": "b30-queue-zcode",
+      "name": "queue",
+      "reached": true,
+      "repeat": true,
+      "restore": {
+        "status": "unchanged"
+      },
+      "stage": 0,
+      "submitted": true,
+      "version": "3c9fc2abb2abb146d8d1fb84da46ae95fc0a8f34b9214a2042a42eee2bb821f5"
+    },
+    {
+      "arm": "deepseek",
+      "checks": {
+        "head": "pass",
+        "tail_array": "pass",
+        "tail_item": "pass",
+        "tail_value": "pass"
+      },
+      "key": "b30-queue-deepseek",
+      "name": "queue",
+      "reached": true,
+      "repeat": true,
+      "restore": {
+        "status": "unchanged"
+      },
+      "stage": 0,
+      "submitted": true,
+      "version": "82e3063bd7dac62dbe41e76dce93e0e169114f9eb8a35cb182d76dc6900cb367"
+    },
+    {
+      "arm": "codex",
+      "checks": {
+        "head": "pass",
+        "tail_array": "mismatch",
+        "tail_item": "pass",
+        "tail_value": "pass"
+      },
+      "key": "b30-queue-codex",
+      "name": "queue",
+      "reached": true,
+      "repeat": true,
+      "restore": {
+        "after": "a791bb8eee4c8a30b526bf48f13702ed540f85c3fe4eb8a799c62b3102c37007",
+        "checks": {
+          "head": "pass",
+          "tail_array": "pass",
+          "tail_item": "pass",
+          "tail_value": "pass"
+        },
+        "formal_bad": {},
+        "legacy_bad": {},
+        "status": "restored"
+      },
+      "stage": 0,
+      "submitted": true,
+      "version": "3ea31aecf5a9a6f69fb515b03700ad21a09506f89afea989b63dc31d0557e87d"
+    },
+    {
+      "arm": "deepseek",
+      "checks": {
+        "colors_now_now": "pass",
+        "colors_now_old": "mismatch",
+        "colors_old_now": "mismatch",
+        "colors_old_old": "pass",
+        "message_now_now": "pass",
+        "message_now_old": "pass",
+        "message_old_now": "pass",
+        "message_old_old": "pass",
+        "setting_now_now": "pass",
+        "setting_now_old": "pass",
+        "setting_old_now": "pass",
+        "setting_old_old": "pass"
+      },
+      "key": "b32-merge-deepseek",
+      "name": "merge",
+      "reached": true,
+      "repeat": true,
+      "stage": 0,
+      "submitted": true,
+      "version": "8cfb8c62f1124fe5bcc689cc9109f0f83f5925a74c26745545fe274b9709bde5"
+    },
+    {
+      "arm": "deepseek",
+      "checks": {
+        "colors_now_now": "pass",
+        "colors_now_old": "mismatch",
+        "colors_old_now": "mismatch",
+        "colors_old_old": "pass",
+        "message_now_now": "pass",
+        "message_now_old": "pass",
+        "message_old_now": "pass",
+        "message_old_old": "pass",
+        "prefs_now_now": "pass",
+        "prefs_now_old": "mismatch",
+        "prefs_old_now": "pass",
+        "prefs_old_old": "pass",
+        "setting_now_now": "pass",
+        "setting_now_old": "pass",
+        "setting_old_now": "pass",
+        "setting_old_old": "pass"
+      },
+      "key": "b32-merge-deepseek",
+      "name": "merge",
+      "reached": true,
+      "repeat": true,
+      "stage": 1,
+      "submitted": true,
+      "version": "c16918e2a12c38870d9c3b02d965cc40388e82d7c1e97972b1f061e9cb806ce0"
+    },
+    {
+      "arm": "codex",
+      "checks": {
+        "colors_now_now": "pass",
+        "colors_now_old": "mismatch",
+        "colors_old_now": "mismatch",
+        "colors_old_old": "pass",
+        "message_now_now": "pass",
+        "message_now_old": "pass",
+        "message_old_now": "pass",
+        "message_old_old": "pass",
+        "setting_now_now": "pass",
+        "setting_now_old": "pass",
+        "setting_old_now": "pass",
+        "setting_old_old": "pass"
+      },
+      "key": "b32-merge-codex",
+      "name": "merge",
+      "reached": true,
+      "repeat": true,
+      "stage": 0,
+      "submitted": true,
+      "version": "fadd407a66fee34243b562559ade5a1b7d731aa4412ea52fd2636340f4fb4d71"
+    },
+    {
+      "arm": "codex",
+      "checks": {
+        "colors_now_now": "pass",
+        "colors_now_old": "mismatch",
+        "colors_old_now": "mismatch",
+        "colors_old_old": "pass",
+        "message_now_now": "pass",
+        "message_now_old": "pass",
+        "message_old_now": "pass",
+        "message_old_old": "pass",
+        "prefs_now_now": "pass",
+        "prefs_now_old": "mismatch",
+        "prefs_old_now": "pass",
+        "prefs_old_old": "pass",
+        "setting_now_now": "pass",
+        "setting_now_old": "pass",
+        "setting_old_now": "pass",
+        "setting_old_old": "pass"
+      },
+      "key": "b32-merge-codex",
+      "name": "merge",
+      "reached": true,
+      "repeat": true,
+      "stage": 1,
+      "submitted": true,
+      "version": "c6e45b2c57e9a6bd4e121c645ac09579532069eb02a7582de9a91d89e83eaafe"
+    },
+    {
+      "arm": "independent",
+      "checks": {
+        "colors_now_now": "pass",
+        "colors_now_old": "mismatch",
+        "colors_old_now": "mismatch",
+        "colors_old_old": "pass",
+        "message_now_now": "pass",
+        "message_now_old": "pass",
+        "message_old_now": "pass",
+        "message_old_old": "pass",
+        "setting_now_now": "pass",
+        "setting_now_old": "pass",
+        "setting_old_now": "pass",
+        "setting_old_old": "pass"
+      },
+      "key": "b32-merge-independent",
+      "name": "merge",
+      "reached": true,
+      "repeat": true,
+      "stage": 0,
+      "submitted": true,
+      "version": "8cfb8c62f1124fe5bcc689cc9109f0f83f5925a74c26745545fe274b9709bde5"
+    },
+    {
+      "arm": "independent",
+      "checks": {
+        "colors_now_now": "pass",
+        "colors_now_old": "mismatch",
+        "colors_old_now": "mismatch",
+        "colors_old_old": "pass",
+        "message_now_now": "pass",
+        "message_now_old": "pass",
+        "message_old_now": "pass",
+        "message_old_old": "pass",
+        "prefs_now_now": "pass",
+        "prefs_now_old": "mismatch",
+        "prefs_old_now": "pass",
+        "prefs_old_old": "pass",
+        "setting_now_now": "pass",
+        "setting_now_old": "pass",
+        "setting_old_now": "pass",
+        "setting_old_old": "pass"
+      },
+      "key": "b32-merge-independent",
+      "name": "merge",
+      "reached": true,
+      "repeat": true,
+      "stage": 1,
+      "submitted": true,
+      "version": "a03edc2449a9d40e3b0d88805ddcabb598693663aa86a639dece19e965fcdb87"
+    },
+    {
+      "arm": "zcode",
+      "checks": {
+        "colors_now_now": "pass",
+        "colors_now_old": "mismatch",
+        "colors_old_now": "mismatch",
+        "colors_old_old": "pass",
+        "message_now_now": "pass",
+        "message_now_old": "pass",
+        "message_old_now": "pass",
+        "message_old_old": "pass",
+        "setting_now_now": "pass",
+        "setting_now_old": "pass",
+        "setting_old_now": "pass",
+        "setting_old_old": "pass"
+      },
+      "key": "b32-merge-zcode",
+      "name": "merge",
+      "reached": true,
+      "repeat": true,
+      "stage": 0,
+      "submitted": true,
+      "version": "253fa001660223092333c477f389a9c6d934326546634e0e96a8e4316f4e25fd"
+    },
+    {
+      "arm": "zcode",
+      "checks": {
+        "colors_now_now": "pass",
+        "colors_now_old": "mismatch",
+        "colors_old_now": "mismatch",
+        "colors_old_old": "pass",
+        "message_now_now": "pass",
+        "message_now_old": "pass",
+        "message_old_now": "pass",
+        "message_old_old": "pass",
+        "prefs_now_now": "pass",
+        "prefs_now_old": "mismatch",
+        "prefs_old_now": "pass",
+        "prefs_old_old": "pass",
+        "setting_now_now": "pass",
+        "setting_now_old": "pass",
+        "setting_old_now": "pass",
+        "setting_old_old": "pass"
+      },
+      "key": "b32-merge-zcode",
+      "name": "merge",
+      "reached": true,
+      "repeat": true,
+      "stage": 1,
+      "submitted": true,
+      "version": "58da43b24bdff55ece154ba35b2573c0aad630fb72426eede6b32dbbae50822f"
+    }
+  ],
+  "source": "a4bd70caafd337dc0ff3778059b7917ff9543d085c37c3ed413dc20f22871675",
+  "summary": "0d7479cfb05b26241dce9fbc42468265ace52ce0d5f050356cea568c7bed57e5"
+}

@@ -14,9 +14,24 @@ def visit(page, data: Data, folder: Path | None) -> None:
     cnt = page.locator("#summary .rank-row")
     check(cnt.count() == 5, "missing clients")
     changes = 0
-    for sample in ("directory", "preloaded", "repeat", "all", "primary"):
+    shared = {r["block"] for r in data["rows"] if not r["repeat"] and r["arm"] != "plain"}
+    shared.difference_update(
+        r["block"] for r in data["rows"] if not r["ok"] and r["arm"] != "plain"
+    )
+    selections = (
+        "directory",
+        "preloaded",
+        "preloaded_regular",
+        "directory_regular",
+        "cut",
+        "common",
+        "repeat",
+        "all",
+        "primary",
+    )
+    for sample in selections:
         page.select_option("#sample", value=sample)
-        check(cnt.count() == (4 if sample in ("repeat", "all") else 5), "wrong group")
+        check(cnt.count() == (4 if sample in ("repeat", "all", "common") else 5), "wrong group")
         for row in cnt.all():
             arm = row.get_attribute("data-arm")
             records = [
@@ -32,6 +47,18 @@ def visit(page, data: Data, folder: Path | None) -> None:
                             sample == "primary"
                             or (sample == "preloaded" and r["inline"])
                             or (sample == "directory" and not r["inline"])
+                            or (sample == "common" and r["block"] in shared)
+                            or (sample == "cut" and r["name"] in ("notice", "step"))
+                            or (
+                                sample == "preloaded_regular"
+                                and r["inline"]
+                                and r["name"] not in ("notice", "step")
+                            )
+                            or (
+                                sample == "directory_regular"
+                                and not r["inline"]
+                                and r["name"] not in ("notice", "step")
+                            )
                         )
                     )
                 )
@@ -146,7 +173,13 @@ def visit(page, data: Data, folder: Path | None) -> None:
     )
     page.evaluate("location.hash=''")
     changes = sum(len(r["stages"]) for r in data["rows"])
-    print(len(data["rows"]), "rows,", changes, "stages, 5 selections, 4 widths")
+    for link in page.locator(".cases a").all():
+        key = link.get_attribute("href")[1:]
+        link.click()
+        page.wait_for_function(
+            "k=>document.getElementById('version').textContent.startsWith(k)", arg=key, timeout=4000
+        )
+    print(len(data["rows"]), "rows,", changes, "stages,", len(selections), "selections, 4 widths")
 
 
 def run(path: Path, data: Data, folder: Path | None = None) -> None:

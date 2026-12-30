@@ -26,6 +26,10 @@
         <option value="primary">主比较 · 每组 24 次</option>
         <option value="directory">仅给目录 · 每组 12 次</option>
         <option value="preloaded">预给首屏 · 每组 12 次</option>
+        <option value="directory_regular">目录无中断 · 每组 10 次</option>
+        <option value="preloaded_regular">首屏无中断 · 每组 10 次</option>
+        <option value="cut">写入中断 · 每组 4 次</option>
+        <option value="common">四方共同合格 · 主比较</option>
         <option value="repeat">同题复测 · 每组 12 次</option>
         <option value="all">四方合计 · 每组 36 次</option>
       </select></label>
@@ -41,6 +45,12 @@
     </div>
     <p id="finding" class="finding" aria-live="polite"></p>
     <p id="missing" class="note" hidden></p>
+    <nav class="cases" aria-label="关键案例">
+      <span>重点复查</span>
+      <a href="#b30-queue-independent">独立 Agent 满分漏掉了什么</a>
+      <a href="#b17-step-plain">交付后为何仍未合格</a>
+      <a href="#b22-docs-zcode">怎样从报错中恢复</a>
+    </nav>
     <details class="notes" id="distribution">
       <summary>哪些模型请求可以由本地决定</summary>
       <p class="note">沿用当时的公开信息，本地策略是否会发出完全相同的命令。指令及参数全部相同才记一次。这里只统计观察到的重合，不推算改用本地策略后的成功率。</p>

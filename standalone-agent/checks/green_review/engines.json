@@ -1,0 +1,96 @@
+{
+  "chrome": "159.0.8154.113",
+  "counts": {
+    "grading.checks": 1024,
+    "live.cells": 3244,
+    "live.checks": 2663,
+    "original.callbacks": 971,
+    "original.checks": 87,
+    "original.suites": 76,
+    "sibling.cells": 1316
+  },
+  "differences": [
+    {
+      "expected": "pass",
+      "group": "cells",
+      "program": "d073d708acce58ac53a4767886763436b0a13423c52636c4b7ff714798046ff9",
+      "received": "exception",
+      "stage": "live",
+      "test": "0",
+      "trial": "g067",
+      "version": "0eae561b898a92738c439ce4d6a96e0c04f6f8b51579880b11c7fdcef3aa93f9"
+    },
+    {
+      "expected": "pass",
+      "group": "cells",
+      "program": "b5183275e7ebec100213260940a54bd29ec8619d1bc2232ff860b27b09354d75",
+      "received": "exception",
+      "stage": "live",
+      "test": "2",
+      "trial": "g067",
+      "version": "0eae561b898a92738c439ce4d6a96e0c04f6f8b51579880b11c7fdcef3aa93f9"
+    },
+    {
+      "expected": "pass",
+      "group": "cells",
+      "program": "4ff693c171a0a80b7c1ef07ed43fbefc1f95e38a1b9e07b7612f411f71f01d5e",
+      "received": "exception",
+      "stage": "live",
+      "test": "8",
+      "trial": "g067",
+      "version": "0eae561b898a92738c439ce4d6a96e0c04f6f8b51579880b11c7fdcef3aa93f9"
+    },
+    {
+      "expected": "pass",
+      "group": "cells",
+      "program": "1a9605b47791ea37c23ead072fef986e5e7d34011ba7d20db94e298f7ad377af",
+      "received": "exception",
+      "stage": "live",
+      "test": "10",
+      "trial": "g067",
+      "version": "0eae561b898a92738c439ce4d6a96e0c04f6f8b51579880b11c7fdcef3aa93f9"
+    },
+    {
+      "expected": "pass",
+      "group": "cells",
+      "program": "d073d708acce58ac53a4767886763436b0a13423c52636c4b7ff714798046ff9",
+      "received": "exception",
+      "stage": "live",
+      "test": "1",
+      "trial": "g067",
+      "version": "306a6da916d2ff764be505d77b406c7fcb5a1dd3541ea8ced7e4f1a70ac10660"
+    },
+    {
+      "expected": "pass",
+      "group": "cells",
+      "program": "b5183275e7ebec100213260940a54bd29ec8619d1bc2232ff860b27b09354d75",
+      "received": "exception",
+      "stage": "live",
+      "test": "3",
+      "trial": "g067",
+      "version": "306a6da916d2ff764be505d77b406c7fcb5a1dd3541ea8ced7e4f1a70ac10660"
+    },
+    {
+      "expected": "pass",
+      "group": "cells",
+      "program": "4ff693c171a0a80b7c1ef07ed43fbefc1f95e38a1b9e07b7612f411f71f01d5e",
+      "received": "exception",
+      "stage": "live",
+      "test": "9",
+      "trial": "g067",
+      "version": "306a6da916d2ff764be505d77b406c7fcb5a1dd3541ea8ced7e4f1a70ac10660"
+    },
+    {
+      "expected": "pass",
+      "group": "cells",
+      "program": "1a9605b47791ea37c23ead072fef986e5e7d34011ba7d20db94e298f7ad377af",
+      "received": "exception",
+      "stage": "live",
+      "test": "11",
+      "trial": "g067",
+      "version": "306a6da916d2ff764be505d77b406c7fcb5a1dd3541ea8ced7e4f1a70ac10660"
+    }
+  ],
+  "receipts": "9057696326c9841ffd9c5fb7612193b9d83be3202848a8214728f0ddf3327b56",
+  "worker": "805de79c2c939ad707e99fb525266d6154b18edc7ddfbbbc689bf12ea77fa6a3"
+}

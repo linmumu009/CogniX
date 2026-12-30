@@ -47,6 +47,24 @@ def cases():
 
 
 class Policy(unittest.TestCase):
+    def test_compare_actual_outcomes_requires_all_four_and_separates_two_combinations(self):
+        original = [{"key": "b", "arms": {a: {"events": i} for i, a in enumerate(outcomes.ARMS)}}]
+        expanded = {a: {"events": i} for i, a in enumerate(outcomes.POLICIES)}
+        data = [{"key": "b", "scores": {"formal": expanded}}]
+        publish.compare_observed(original, data)
+        for arm in outcomes.ARMS:
+            bad = deepcopy(data)
+            bad[0]["scores"]["formal"][arm]["events"] += 1
+            with self.assertRaises(ValueError):
+                publish.compare_observed(original, bad)
+        for arm in outcomes.POLICIES:
+            bad = deepcopy(data)
+            bad[0]["scores"]["formal"].pop(arm)
+            with self.assertRaises(ValueError):
+                publish.compare_observed(original, bad)
+        with self.assertRaises(ValueError):
+            publish.compare_observed(original, [])
+
     def test_bad_ship_false_alarm_new_failure_and_wrong_hold(self):
         a = outcomes.outcome(set(), {"other"}, True, "model")
         self.assertEqual(

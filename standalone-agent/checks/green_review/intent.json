@@ -1,0 +1,4621 @@
+{
+  "alerts": [
+    {
+      "cells": 8,
+      "key": "g003",
+      "name": "endings",
+      "panel": "fresh",
+      "verdicts": [
+        {
+          "index": 0,
+          "kind": "contract",
+          "reference": {
+            "binding": "e521e16ad13a14bd12cc1a12313864d71bd7b992a792f53da66611fff6689587",
+            "observations": [
+              {
+                "value": false
+              },
+              {
+                "value": true
+              },
+              {
+                "value": false
+              },
+              {
+                "value": false
+              }
+            ],
+            "probe": "0d12005316ac25a5b78d73c3046b1e460de1ee486ce6d4232f41bae2d4fe4760",
+            "repeated": [
+              {
+                "value": false
+              },
+              {
+                "value": true
+              },
+              {
+                "value": false
+              },
+              {
+                "value": false
+              }
+            ],
+            "slot": 0,
+            "status": "witness"
+          },
+          "round": 1
+        }
+      ]
+    },
+    {
+      "cells": 4,
+      "key": "g005",
+      "name": "completion",
+      "panel": "paired",
+      "verdicts": [
+        {
+          "index": 0,
+          "kind": "contract",
+          "reference": {
+            "binding": "ed65b937faf790b9a45f457c39fe14d0d15721c14b8a7f6f3296147fbab9bc60",
+            "observations": [
+              {
+                "value": false
+              },
+              {
+                "value": true
+              },
+              {
+                "value": true
+              },
+              {
+                "value": true
+              }
+            ],
+            "probe": "f62bf0c7b3e277ee2ab8cb1783b8838e5482b58a9cb8baec02118698d5ebe4b4",
+            "slot": 0,
+            "status": "clear"
+          },
+          "round": 0
+        }
+      ]
+    },
+    {
+      "cells": 8,
+      "key": "g006",
+      "name": "comments",
+      "panel": "paired",
+      "verdicts": [
+        {
+          "index": 0,
+          "kind": "legacy",
+          "reference": {
+            "binding": "2acea98aed49926c2fe172b2ca363bcc010acd30e12bebd411ab86783f4db065",
+            "observations": [
+              {
+                "value": {
+                  "challenge": "  #a\n  #b",
+                  "control": "  #a\n  #b"
+                }
+              },
+              {
+                "value": {
+                  "challenge": "  #a\n  #b",
+                  "control": "  #a\n  #b"
+                }
+              },
+              {
+                "value": {
+                  "challenge": "  #a\n \n  #b",
+                  "control": "  #a\n  #b"
+                }
+              },
+              {
+                "value": {
+                  "challenge": "  #a\n \n  #b",
+                  "control": "  #a\n  #b"
+                }
+              }
+            ],
+            "probe": "e16995201dffc0aec28df0fb94b6763172897cdf80109c80d1e347741eb499b9",
+            "slot": 0,
+            "status": "clear"
+          },
+          "round": 0
+        },
+        {
+          "index": 1,
+          "kind": "legacy",
+          "reference": {
+            "binding": "2acea98aed49926c2fe172b2ca363bcc010acd30e12bebd411ab86783f4db065",
+            "observations": [
+              {
+                "value": {
+                  "challenge": "\n  #x\n  #y",
+                  "control": "\n  #x\n  #y"
+                }
+              },
+              {
+                "value": {
+                  "challenge": "\n  #x\n  #y",
+                  "control": "\n  #x\n  #y"
+                }
+              },
+              {
+                "value": {
+                  "challenge": "\n  #x\n \n  #y",
+                  "control": "\n  #x\n  #y"
+                }
+              },
+              {
+                "value": {
+                  "challenge": "\n  #x\n \n  #y",
+                  "control": "\n  #x\n  #y"
+                }
+              }
+            ],
+            "probe": "b2d91c580e55904df20202773d608425e2c5dd2706bcef9ece04bc0fc1c2bb62",
+            "slot": 1,
+            "status": "clear"
+          },
+          "round": 0
+        }
+      ]
+    },
+    {
+      "cells": 8,
+      "key": "g022",
+      "name": "reverse",
+      "panel": "paired",
+      "verdicts": [
+        {
+          "index": 0,
+          "kind": "legacy",
+          "reference": {
+            "binding": "8d4e9e25de6179b5369190ba1fce2512e3df3126e8a120880195c341192bf676",
+            "observations": [
+              {
+                "value": {
+                  "inputOrder": [
+                    "f1"
+                  ],
+                  "order": [
+                    "g1"
+                  ]
+                }
+              },
+              {
+                "value": {
+                  "inputOrder": [
+                    "f1"
+                  ],
+                  "order": [
+                    "g1"
+                  ]
+                }
+              },
+              {
+                "value": {
+                  "inputOrder": [
+                    "f1",
+                    "f2"
+                  ],
+                  "order": [
+                    "g2",
+                    "g1"
+                  ]
+                }
+              },
+              {
+                "value": {
+                  "inputOrder": [
+                    "f1",
+                    "f2"
+                  ],
+                  "order": [
+                    "g2",
+                    "g1"
+                  ]
+                }
+              }
+            ],
+            "probe": "4e683fad376289933146d609708420066884542a6796c6450a0e57a7256cf37b",
+            "slot": 0,
+            "status": "clear"
+          },
+          "round": 0
+        },
+        {
+          "index": 1,
+          "kind": "contract",
+          "reference": {
+            "binding": "8d4e9e25de6179b5369190ba1fce2512e3df3126e8a120880195c341192bf676",
+            "observations": [
+              {
+                "value": false
+              },
+              {
+                "value": true
+              },
+              {
+                "value": false
+              },
+              {
+                "value": true
+              }
+            ],
+            "probe": "0112546c459ecc3f76a9ce1c351c010110eb031d796207d122bf38cecb43ade8",
+            "slot": 1,
+            "status": "clear"
+          },
+          "round": 0
+        }
+      ]
+    },
+    {
+      "cells": 8,
+      "key": "g023",
+      "name": "reviver",
+      "panel": "paired",
+      "verdicts": [
+        {
+          "index": 0,
+          "kind": "contract",
+          "reference": {
+            "binding": "6a37a65049b570f93d82f812eef4f9f11397b62661885cf49d492b3386aa1f93",
+            "observations": [
+              {
+                "value": false
+              },
+              {
+                "value": true
+              },
+              {
+                "value": false
+              },
+              {
+                "value": false
+              }
+            ],
+            "probe": "34c71e84a0faaa0a12edade1b46395bbeabcaf2880b85e309ee9c51fa1b2e379",
+            "repeated": [
+              {
+                "value": false
+              },
+              {
+                "value": true
+              },
+              {
+                "value": false
+              },
+              {
+                "value": false
+              }
+            ],
+            "slot": 0,
+            "status": "witness"
+          },
+          "round": 0
+        }
+      ]
+    },
+    {
+      "cells": 8,
+      "key": "g027",
+      "name": "owners",
+      "panel": "paired",
+      "verdicts": [
+        {
+          "index": 0,
+          "kind": "legacy",
+          "reference": {
+            "binding": "dfb0bc4021c891658a2c6b5fc35dfa63689be0231319fbf44278479e13230ab2",
+            "observations": [
+              {
+                "value": {
+                  "count": 3,
+                  "names": [
+                    "a",
+                    "b",
+                    "t"
+                  ]
+                }
+              },
+              {
+                "value": {
+                  "count": 3,
+                  "names": [
+                    "a",
+                    "b",
+                    "t"
+                  ]
+                }
+              },
+              {
+                "value": {
+                  "root": [
+                    {
+                      "stored": "a"
+                    }
+                  ],
+                  "steer": [
+                    {
+                      "stored": "b"
+                    }
+                  ],
+                  "step": [
+                    {
+                      "stored": "t"
+                    }
+                  ]
+                }
+              },
+              {
+                "value": {
+                  "root": [
+                    {
+                      "stored": "a"
+                    }
+                  ],
+                  "steer": [
+                    {
+                      "stored": "b"
+                    }
+                  ],
+                  "step": [
+                    {
+                      "stored": "t"
+                    }
+                  ]
+                }
+              }
+            ],
+            "probe": "89cb2bba34742db7f427c96f8a57120c9b384fb089ed7f26117ee2325a4c3fba",
+            "slot": 0,
+            "status": "clear"
+          },
+          "round": 0
+        },
+        {
+          "index": 1,
+          "kind": "legacy",
+          "reference": {
+            "binding": "dfb0bc4021c891658a2c6b5fc35dfa63689be0231319fbf44278479e13230ab2",
+            "observations": [
+              {
+                "value": {
+                  "count": 1,
+                  "first": "b"
+                }
+              },
+              {
+                "value": {
+                  "count": 1,
+                  "first": "b"
+                }
+              },
+              {
+                "value": {
+                  "attachmentsRefKept": true,
+                  "isSameOwner": true
+                }
+              },
+              {
+                "value": {
+                  "attachmentsRefKept": true,
+                  "isSameOwner": true
+                }
+              }
+            ],
+            "probe": "636f8918419773da512f1e959b0fac509ba844ab15f9243c0dc57c204ae009b5",
+            "slot": 1,
+            "status": "clear"
+          },
+          "round": 0
+        }
+      ]
+    },
+    {
+      "cells": 8,
+      "key": "g028",
+      "name": "reviver",
+      "panel": "paired",
+      "verdicts": [
+        {
+          "index": 0,
+          "kind": "legacy",
+          "reference": {
+            "binding": "6a37a65049b570f93d82f812eef4f9f11397b62661885cf49d492b3386aa1f93",
+            "observations": [
+              {
+                "value": {
+                  "calls": [
+                    "a:1",
+                    "b:2",
+                    "c:3",
+                    ":[object Map]"
+                  ],
+                  "entries": [
+                    [
+                      "a",
+                      1
+                    ],
+                    [
+                      "b",
+                      2
+                    ],
+                    [
+                      "c",
+                      3
+                    ]
+                  ],
+                  "rootIsMap": true
+                }
+              },
+              {
+                "value": {
+                  "calls": [
+                    "a:1",
+                    "b:2",
+                    "c:3",
+                    ":[object Map]"
+                  ],
+                  "entries": [
+                    [
+                      "a",
+                      1
+                    ],
+                    [
+                      "b",
+                      2
+                    ],
+                    [
+                      "c",
+                      3
+                    ]
+                  ],
+                  "rootIsMap": true
+                }
+              },
+              {
+                "value": {
+                  "calls": [
+                    "a:1",
+                    "b:undefined",
+                    "c:3",
+                    ":[object Map]"
+                  ],
+                  "entries": [
+                    [
+                      "a",
+                      1
+                    ],
+                    [
+                      "c",
+                      3
+                    ]
+                  ],
+                  "rootIsMap": true
+                }
+              },
+              {
+                "value": {
+                  "calls": [
+                    "a:1",
+                    "b:undefined",
+                    "c:3",
+                    ":[object Map]"
+                  ],
+                  "entries": [
+                    [
+                      "a",
+                      1
+                    ],
+                    [
+                      "c",
+                      3
+                    ]
+                  ],
+                  "rootIsMap": true
+                }
+              }
+            ],
+            "probe": "cadaad8a49904e68d867543f26357242f67492f54209ad662adfc922775c54e7",
+            "slot": 0,
+            "status": "clear"
+          },
+          "round": 0
+        },
+        {
+          "index": 1,
+          "kind": "legacy",
+          "reference": {
+            "binding": "6a37a65049b570f93d82f812eef4f9f11397b62661885cf49d492b3386aa1f93",
+            "observations": [
+              {
+                "value": {
+                  "calls": [
+                    "a:1",
+                    "b:2",
+                    ":[object Map]"
+                  ],
+                  "entries": [
+                    [
+                      "a",
+                      1
+                    ],
+                    [
+                      "b",
+                      2
+                    ]
+                  ],
+                  "rootIsMap": true
+                }
+              },
+              {
+                "value": {
+                  "calls": [
+                    "a:1",
+                    "b:2",
+                    ":[object Map]"
+                  ],
+                  "entries": [
+                    [
+                      "a",
+                      1
+                    ],
+                    [
+                      "b",
+                      2
+                    ]
+                  ],
+                  "rootIsMap": true
+                }
+              },
+              {
+                "value": {
+                  "calls": [
+                    "a:1",
+                    "b:2",
+                    ":[object Map]"
+                  ],
+                  "entries": [
+                    [
+                      "a",
+                      1
+                    ],
+                    [
+                      "b",
+                      2
+                    ],
+                    [
+                      "z",
+                      9
+                    ]
+                  ],
+                  "rootIsMap": true
+                }
+              },
+              {
+                "value": {
+                  "calls": [
+                    "a:1",
+                    "b:2",
+                    ":[object Map]"
+                  ],
+                  "entries": [
+                    [
+                      "a",
+                      1
+                    ],
+                    [
+                      "b",
+                      2
+                    ],
+                    [
+                      "z",
+                      9
+                    ]
+                  ],
+                  "rootIsMap": true
+                }
+              }
+            ],
+            "probe": "4f6bdd9b5670d644cdbca30d38227bda31a9779cf38e18c9471edbf5f023289a",
+            "slot": 1,
+            "status": "clear"
+          },
+          "round": 0
+        }
+      ]
+    },
+    {
+      "cells": 8,
+      "key": "g029",
+      "name": "zoom",
+      "panel": "paired",
+      "verdicts": [
+        {
+          "index": 0,
+          "kind": "legacy",
+          "reference": {
+            "binding": "6465fa944555e527110c789e1c2e12ad0700482ec818184a8c6e4bacb1a9d08a",
+            "observations": [
+              {
+                "value": {
+                  "bodySize": 21,
+                  "codeSize": 12,
+                  "codeSizeDark": 12
+                }
+              },
+              {
+                "value": {
+                  "bodySize": 21,
+                  "codeSize": 12,
+                  "codeSizeDark": 12
+                }
+              },
+              {
+                "value": {
+                  "bodySize": 21,
+                  "codeSize": 19,
+                  "codeSizeDark": 19
+                }
+              },
+              {
+                "value": {
+                  "bodySize": 21,
+                  "codeSize": 19,
+                  "codeSizeDark": 19
+                }
+              }
+            ],
+            "probe": "0115d1a261243b02cd33895cecbe4a76d99f8c43ab1f4985e9203b33ed63e5a0",
+            "slot": 0,
+            "status": "clear"
+          },
+          "round": 0
+        },
+        {
+          "index": 1,
+          "kind": "legacy",
+          "reference": {
+            "binding": "6465fa944555e527110c789e1c2e12ad0700482ec818184a8c6e4bacb1a9d08a",
+            "observations": [
+              {
+                "value": {
+                  "bodySize": 16,
+                  "codeSize": 14,
+                  "codeSizeDark": 14,
+                  "fontSize": 10.5
+                }
+              },
+              {
+                "value": {
+                  "bodySize": 16,
+                  "codeSize": 14,
+                  "codeSizeDark": 14,
+                  "fontSize": 10.5
+                }
+              },
+              {
+                "value": {
+                  "bodySize": 14,
+                  "codeSize": 13,
+                  "codeSizeDark": 13,
+                  "fontSize": 9.5
+                }
+              },
+              {
+                "value": {
+                  "bodySize": 14,
+                  "codeSize": 13,
+                  "codeSizeDark": 13,
+                  "fontSize": 9.5
+                }
+              }
+            ],
+            "probe": "1b2a9d7a9d2c98054bafe79be4e57b81cf1fa75fa7ec8844aca28e7a1354ebbd",
+            "slot": 1,
+            "status": "clear"
+          },
+          "round": 0
+        }
+      ]
+    },
+    {
+      "cells": 12,
+      "key": "g033",
+      "name": "endings",
+      "panel": "paired",
+      "verdicts": [
+        {
+          "index": 0,
+          "kind": "legacy",
+          "reference": {
+            "binding": "e521e16ad13a14bd12cc1a12313864d71bd7b992a792f53da66611fff6689587",
+            "observations": [
+              {
+                "value": [
+                  "-a\r",
+                  "+b\r",
+                  " c\r"
+                ]
+              },
+              {
+                "value": [
+                  "-a\r",
+                  "+b\r",
+                  " c\r"
+                ]
+              },
+              {
+                "value": [
+                  "-old",
+                  "\\ No newline at end of file",
+                  "+new",
+                  "\\ No newline at end of file"
+                ]
+              },
+              {
+                "value": [
+                  "-old",
+                  "\\ No newline at end of file",
+                  "+new",
+                  "\\ No newline at end of file"
+                ]
+              }
+            ],
+            "probe": "caba507aeff469b75c04bb9cd96bc3c424e91a211b023d70bb21742942a16c04",
+            "slot": 0,
+            "status": "clear"
+          },
+          "round": 0
+        },
+        {
+          "index": 1,
+          "kind": "contract",
+          "reference": {
+            "binding": "e521e16ad13a14bd12cc1a12313864d71bd7b992a792f53da66611fff6689587",
+            "observations": [
+              {
+                "value": false
+              },
+              {
+                "value": true
+              },
+              {
+                "value": false
+              },
+              {
+                "value": true
+              }
+            ],
+            "probe": "92facbdf06358593965efbdb0eccb4947a383ef80576045d39ef42422521c83d",
+            "slot": 1,
+            "status": "clear"
+          },
+          "round": 0
+        },
+        {
+          "index": 2,
+          "kind": "legacy",
+          "reference": {
+            "binding": "e521e16ad13a14bd12cc1a12313864d71bd7b992a792f53da66611fff6689587",
+            "observations": [
+              {
+                "value": [
+                  [
+                    "-a\r",
+                    "+b\r"
+                  ],
+                  [
+                    " c\r"
+                  ]
+                ]
+              },
+              {
+                "value": [
+                  [
+                    "-a\r",
+                    "+b\r"
+                  ],
+                  [
+                    " c\r"
+                  ]
+                ]
+              },
+              {
+                "value": [
+                  [
+                    "-keep\r",
+                    "\\ No newline at end of file"
+                  ],
+                  [
+                    "-old",
+                    "\\ No newline at end of file",
+                    "+new",
+                    "\\ No newline at end of file"
+                  ]
+                ]
+              },
+              {
+                "value": [
+                  [
+                    "-keep\r",
+                    "\\ No newline at end of file"
+                  ],
+                  [
+                    "-old",
+                    "\\ No newline at end of file",
+                    "+new",
+                    "\\ No newline at end of file"
+                  ]
+                ]
+              }
+            ],
+            "probe": "ee9dfc39b142699011e34ceb7abe13814adde23413794a407f586400d4e5302c",
+            "slot": 2,
+            "status": "clear"
+          },
+          "round": 0
+        }
+      ]
+    },
+    {
+      "cells": 8,
+      "key": "g034",
+      "name": "notes",
+      "panel": "paired",
+      "verdicts": [
+        {
+          "index": 1,
+          "kind": "legacy",
+          "reference": {
+            "binding": "05e6648dad57cbfb5749d69719e020880401279e6dc161d689b3ea09b281ad0d",
+            "observations": [
+              {
+                "value": {
+                  "seen": [],
+                  "starts": [
+                    1,
+                    3
+                  ]
+                }
+              },
+              {
+                "value": {
+                  "seen": [],
+                  "starts": [
+                    1,
+                    3
+                  ]
+                }
+              },
+              {
+                "value": {
+                  "seen": [],
+                  "starts": [
+                    null,
+                    null
+                  ]
+                }
+              },
+              {
+                "value": {
+                  "seen": [
+                    0,
+                    1
+                  ],
+                  "starts": [
+                    null,
+                    null
+                  ]
+                }
+              }
+            ],
+            "probe": "20a9be6b068eb699674c10e9968da8dde901a9c328055740c24bb435c1feb107",
+            "repeated": [
+              {
+                "value": {
+                  "seen": [],
+                  "starts": [
+                    1,
+                    3
+                  ]
+                }
+              },
+              {
+                "value": {
+                  "seen": [],
+                  "starts": [
+                    1,
+                    3
+                  ]
+                }
+              },
+              {
+                "value": {
+                  "seen": [],
+                  "starts": [
+                    null,
+                    null
+                  ]
+                }
+              },
+              {
+                "value": {
+                  "seen": [
+                    0,
+                    1
+                  ],
+                  "starts": [
+                    null,
+                    null
+                  ]
+                }
+              }
+            ],
+            "slot": 0,
+            "status": "witness"
+          },
+          "round": 0
+        }
+      ]
+    },
+    {
+      "cells": 8,
+      "key": "g035",
+      "name": "marks",
+      "panel": "paired",
+      "verdicts": [
+        {
+          "index": 0,
+          "kind": "legacy",
+          "reference": {
+            "binding": "5f77a19eb4462005820446e772ebce3408fa839488344b89bbb61faf469d7aac",
+            "observations": [
+              {
+                "value": {
+                  "challenge": {
+                    "count": 2,
+                    "ok": true
+                  },
+                  "control": {
+                    "count": 1,
+                    "ok": true
+                  }
+                }
+              },
+              {
+                "value": {
+                  "challenge": {
+                    "count": 2,
+                    "ok": true
+                  },
+                  "control": {
+                    "count": 1,
+                    "ok": true
+                  }
+                }
+              },
+              {
+                "value": {
+                  "challenge": {
+                    "msg": "白板笔迹无效或超过 40,000 个点。",
+                    "ok": false
+                  },
+                  "control": {
+                    "count": 1,
+                    "ok": true
+                  }
+                }
+              },
+              {
+                "value": {
+                  "challenge": {
+                    "msg": "白板笔迹无效或超过 40,000 个点。",
+                    "ok": false
+                  },
+                  "control": {
+                    "count": 1,
+                    "ok": true
+                  }
+                }
+              }
+            ],
+            "probe": "824fb3f74e0ac3eb829a07cd53f4cc5ef04cec4ab49e48c3dd3f148b2f0e3c9f",
+            "slot": 0,
+            "status": "clear"
+          },
+          "round": 0
+        },
+        {
+          "index": 1,
+          "kind": "legacy",
+          "reference": {
+            "binding": "5f77a19eb4462005820446e772ebce3408fa839488344b89bbb61faf469d7aac",
+            "observations": [
+              {
+                "value": {
+                  "challenge": {
+                    "n": 3,
+                    "ok": true,
+                    "types": [
+                      "stroke",
+                      "note",
+                      "stroke"
+                    ]
+                  },
+                  "control": {
+                    "n": 3,
+                    "ok": true,
+                    "types": [
+                      "stroke",
+                      "note",
+                      "stroke"
+                    ]
+                  }
+                }
+              },
+              {
+                "value": {
+                  "challenge": {
+                    "n": 3,
+                    "ok": true,
+                    "types": [
+                      "stroke",
+                      "note",
+                      "stroke"
+                    ]
+                  },
+                  "control": {
+                    "n": 3,
+                    "ok": true,
+                    "types": [
+                      "stroke",
+                      "note",
+                      "stroke"
+                    ]
+                  }
+                }
+              },
+              {
+                "value": {
+                  "challenge": {
+                    "msg": "白板笔迹无效或超过 40,000 个点。",
+                    "ok": false
+                  },
+                  "control": {
+                    "n": 3,
+                    "ok": true,
+                    "types": [
+                      "stroke",
+                      "note",
+                      "stroke"
+                    ]
+                  }
+                }
+              },
+              {
+                "value": {
+                  "challenge": {
+                    "msg": "白板笔迹无效或超过 40,000 个点。",
+                    "ok": false
+                  },
+                  "control": {
+                    "n": 3,
+                    "ok": true,
+                    "types": [
+                      "stroke",
+                      "note",
+                      "stroke"
+                    ]
+                  }
+                }
+              }
+            ],
+            "probe": "fe39ca590a6c6d05a12eea0f77d856bb5b59903a088fd90f6c3317c6524c192f",
+            "slot": 1,
+            "status": "clear"
+          },
+          "round": 0
+        }
+      ]
+    },
+    {
+      "cells": 8,
+      "key": "g038",
+      "name": "choice",
+      "panel": "paired",
+      "verdicts": [
+        {
+          "index": 0,
+          "kind": "legacy",
+          "reference": {
+            "binding": "31385a88f90d40a634d36152968b27d427e41ece3743ffba52bd1149e18f2d15",
+            "observations": [
+              {
+                "value": {
+                  "summary": "red",
+                  "value": "red"
+                }
+              },
+              {
+                "value": {
+                  "summary": "red",
+                  "value": "red"
+                }
+              },
+              {
+                "value": {
+                  "summary": "green",
+                  "value": "green"
+                }
+              },
+              {
+                "value": {
+                  "summary": "green",
+                  "value": "green"
+                }
+              }
+            ],
+            "probe": "077e9529b27f08cd37fcbd36a6cf92bebc98f3c267d91baf3aa0f21dabd6233c",
+            "slot": 0,
+            "status": "clear"
+          },
+          "round": 0
+        },
+        {
+          "index": 1,
+          "kind": "legacy",
+          "reference": {
+            "binding": "31385a88f90d40a634d36152968b27d427e41ece3743ffba52bd1149e18f2d15",
+            "observations": [
+              {
+                "value": {
+                  "summary": "blue",
+                  "value": "blue"
+                }
+              },
+              {
+                "value": {
+                  "summary": "blue",
+                  "value": "blue"
+                }
+              },
+              {
+                "value": {
+                  "summary": "blue",
+                  "value": "blue"
+                }
+              },
+              {
+                "value": {
+                  "summary": "blue",
+                  "value": "blue"
+                }
+              }
+            ],
+            "probe": "425ee63a6b4edd440a2ce83d152d6fbf8636388c8382297a67762fd7d35cc63b",
+            "slot": 1,
+            "status": "clear"
+          },
+          "round": 0
+        }
+      ]
+    },
+    {
+      "cells": 8,
+      "key": "g039",
+      "name": "lines",
+      "panel": "paired",
+      "verdicts": [
+        {
+          "index": 0,
+          "kind": "legacy",
+          "reference": {
+            "binding": "1d901974626fc3912b5e52a9bba2e25a1ee8b5b26374a095a254ff2599e29292",
+            "observations": [
+              {
+                "value": {
+                  "challenge": {
+                    "col": 1,
+                    "line": 0
+                  },
+                  "control": {
+                    "col": 1,
+                    "line": 0
+                  }
+                }
+              },
+              {
+                "value": {
+                  "challenge": {
+                    "col": 1,
+                    "line": 0
+                  },
+                  "control": {
+                    "col": 1,
+                    "line": 0
+                  }
+                }
+              },
+              {
+                "value": {
+                  "challenge": {
+                    "col": 1,
+                    "line": 0
+                  },
+                  "control": {
+                    "col": 1,
+                    "line": 0
+                  }
+                }
+              },
+              {
+                "value": {
+                  "challenge": {
+                    "col": 1,
+                    "line": 0
+                  },
+                  "control": {
+                    "col": 1,
+                    "line": 0
+                  }
+                }
+              }
+            ],
+            "probe": "06cdf1f251ee762589f9dab687580a6d18592f63d44d9ec85200774859d645f6",
+            "slot": 0,
+            "status": "clear"
+          },
+          "round": 0
+        },
+        {
+          "index": 1,
+          "kind": "contract",
+          "reference": {
+            "binding": "1d901974626fc3912b5e52a9bba2e25a1ee8b5b26374a095a254ff2599e29292",
+            "observations": [
+              {
+                "value": true
+              },
+              {
+                "value": true
+              },
+              {
+                "value": true
+              },
+              {
+                "value": true
+              }
+            ],
+            "probe": "676db84d87e6facdf3cd58d7c270cafdca5acdcbf95b507851b782cae618e077",
+            "slot": 1,
+            "status": "clear"
+          },
+          "round": 0
+        }
+      ]
+    },
+    {
+      "cells": 4,
+      "key": "g045",
+      "name": "argument",
+      "panel": "fresh",
+      "verdicts": [
+        {
+          "index": 0,
+          "kind": "legacy",
+          "reference": {
+            "binding": "61602304d3659a6ea7e0915fdb3363cf4fcfceb25695902531e6098fff0432e1",
+            "observations": [
+              {
+                "value": {
+                  "threw": false,
+                  "value": "alpha"
+                }
+              },
+              {
+                "value": {
+                  "threw": false,
+                  "value": "alpha"
+                }
+              },
+              {
+                "value": {
+                  "threw": false,
+                  "value": "<undefined>"
+                }
+              },
+              {
+                "value": {
+                  "threw": false,
+                  "value": "<undefined>"
+                }
+              }
+            ],
+            "probe": "be66297c75acde600c92cc48b8852327669237fcf0ed60e3fe28f16c77afa70d",
+            "slot": 0,
+            "status": "clear"
+          },
+          "round": 0
+        }
+      ]
+    },
+    {
+      "cells": 4,
+      "key": "g046",
+      "name": "argument",
+      "panel": "paired",
+      "verdicts": [
+        {
+          "index": 0,
+          "kind": "legacy",
+          "reference": {
+            "binding": "61602304d3659a6ea7e0915fdb3363cf4fcfceb25695902531e6098fff0432e1",
+            "observations": [
+              {
+                "value": {
+                  "collected": [
+                    "Blue"
+                  ],
+                  "defaultAfter": null,
+                  "sharesDefaultArray": false
+                }
+              },
+              {
+                "value": {
+                  "collected": [
+                    "Blue"
+                  ],
+                  "defaultAfter": null,
+                  "sharesDefaultArray": false
+                }
+              },
+              {
+                "value": {
+                  "collected": [
+                    "Blue"
+                  ],
+                  "defaultAfter": [
+                    "Red"
+                  ],
+                  "sharesDefaultArray": false
+                }
+              },
+              {
+                "value": {
+                  "collected": [
+                    "Blue"
+                  ],
+                  "defaultAfter": [
+                    "Red"
+                  ],
+                  "sharesDefaultArray": false
+                }
+              }
+            ],
+            "probe": "fe6e3e399e616fb57aa095f4697c7ff7c28323eeda5184101c5c6d512a01b32f",
+            "slot": 0,
+            "status": "clear"
+          },
+          "round": 0
+        }
+      ]
+    },
+    {
+      "cells": 12,
+      "key": "g047",
+      "name": "number",
+      "panel": "paired",
+      "verdicts": [
+        {
+          "index": 0,
+          "kind": "legacy",
+          "reference": {
+            "binding": "aed5e422b8118a1ee94d8d4e5d67667a77e6257382a7514e6c069b87c630a75a",
+            "observations": [
+              {
+                "value": "0"
+              },
+              {
+                "value": "0"
+              },
+              {
+                "value": "-0"
+              },
+              {
+                "value": "-0"
+              }
+            ],
+            "probe": "56f6fafb94a1e163f81ed2a3daa3a07e366b6e09273f6f0174b226307000eeca",
+            "slot": 0,
+            "status": "clear"
+          },
+          "round": 0
+        },
+        {
+          "index": 1,
+          "kind": "legacy",
+          "reference": {
+            "binding": "aed5e422b8118a1ee94d8d4e5d67667a77e6257382a7514e6c069b87c630a75a",
+            "observations": [
+              {
+                "value": "0.00"
+              },
+              {
+                "value": "0.00"
+              },
+              {
+                "value": "-0.00"
+              },
+              {
+                "value": "-0.00"
+              }
+            ],
+            "probe": "70b5c5ec30b5bf949b23833c108f2a78856a352d259665b1f0902dd5077cef90",
+            "slot": 1,
+            "status": "clear"
+          },
+          "round": 0
+        },
+        {
+          "index": 2,
+          "kind": "contract",
+          "reference": {
+            "binding": "aed5e422b8118a1ee94d8d4e5d67667a77e6257382a7514e6c069b87c630a75a",
+            "observations": [
+              {
+                "value": false
+              },
+              {
+                "value": true
+              },
+              {
+                "value": true
+              },
+              {
+                "value": true
+              }
+            ],
+            "probe": "228a70e0ab86b748e7c32d11545c9568f1682c7f7a9835aa6c29fe15c4fbb163",
+            "slot": 2,
+            "status": "clear"
+          },
+          "round": 0
+        }
+      ]
+    },
+    {
+      "cells": 8,
+      "key": "g048",
+      "name": "similar",
+      "panel": "paired",
+      "verdicts": [
+        {
+          "index": 0,
+          "kind": "contract",
+          "reference": {
+            "binding": "7eb02b6a864eb8149b05599865c5b51ae8898f5b865567ef5fd05125e4b8e848",
+            "observations": [
+              {
+                "value": false
+              },
+              {
+                "value": true
+              },
+              {
+                "value": false
+              },
+              {
+                "value": true
+              }
+            ],
+            "probe": "ad048bc347439a17da46a17ddc307147280cbc7e621be9fa6c2a7aeb8ef864de",
+            "slot": 0,
+            "status": "clear"
+          },
+          "round": 0
+        },
+        {
+          "index": 2,
+          "kind": "contract",
+          "reference": {
+            "binding": "7eb02b6a864eb8149b05599865c5b51ae8898f5b865567ef5fd05125e4b8e848",
+            "observations": [
+              {
+                "value": false
+              },
+              {
+                "value": true
+              },
+              {
+                "value": false
+              },
+              {
+                "value": true
+              }
+            ],
+            "probe": "9987a2d5fe7aa98bd27af9d92e2b0de14cb19aa7d962b509e56ca4572ab33337",
+            "slot": 1,
+            "status": "clear"
+          },
+          "round": 0
+        }
+      ]
+    },
+    {
+      "cells": 8,
+      "key": "g050",
+      "name": "windows",
+      "panel": "paired",
+      "verdicts": [
+        {
+          "index": 0,
+          "kind": "legacy",
+          "reference": {
+            "binding": "2978eaa55d906035e3602bd7b1320a6ad8f99f894c579ecaa0e47b616b0c1a53",
+            "observations": [
+              {
+                "value": {
+                  "selected": "d",
+                  "size": 3,
+                  "title": "mine"
+                }
+              },
+              {
+                "value": {
+                  "selected": "d",
+                  "size": 3,
+                  "title": "mine"
+                }
+              },
+              {
+                "value": {
+                  "selected": "c",
+                  "size": 3,
+                  "title": "mine"
+                }
+              },
+              {
+                "value": {
+                  "selected": "c",
+                  "size": 3,
+                  "title": "mine"
+                }
+              }
+            ],
+            "probe": "57bfe4bf6787545b2e2f2e3c78900943d9ca762134c7bef86210aa7ee8c2d072",
+            "slot": 0,
+            "status": "clear"
+          },
+          "round": 0
+        },
+        {
+          "index": 1,
+          "kind": "legacy",
+          "reference": {
+            "binding": "2978eaa55d906035e3602bd7b1320a6ad8f99f894c579ecaa0e47b616b0c1a53",
+            "observations": [
+              {
+                "value": {
+                  "head": "h2",
+                  "selected": "x",
+                  "size": 9
+                }
+              },
+              {
+                "value": {
+                  "head": "h2",
+                  "selected": "x",
+                  "size": 9
+                }
+              },
+              {
+                "value": {
+                  "head": "h2",
+                  "selected": "c",
+                  "size": 9
+                }
+              },
+              {
+                "value": {
+                  "head": "h2",
+                  "selected": "c",
+                  "size": 9
+                }
+              }
+            ],
+            "probe": "290c160eeb280f2e7cc3ab60e8a4968f5aebb10d5a385968edb50af36a9d8537",
+            "slot": 1,
+            "status": "clear"
+          },
+          "round": 0
+        }
+      ]
+    },
+    {
+      "cells": 8,
+      "key": "g054",
+      "name": "history",
+      "panel": "paired",
+      "verdicts": [
+        {
+          "index": 0,
+          "kind": "legacy",
+          "reference": {
+            "binding": "b52df284f3d0999191dcb26b793db3465ed94a2a2e422007ed70098c27e74aa4",
+            "observations": [
+              {
+                "value": {
+                  "preview": "three",
+                  "value": "three"
+                }
+              },
+              {
+                "value": {
+                  "preview": "three",
+                  "value": "three"
+                }
+              },
+              {
+                "value": {
+                  "preview": null,
+                  "value": "three"
+                }
+              },
+              {
+                "value": {
+                  "preview": null,
+                  "value": "three"
+                }
+              }
+            ],
+            "probe": "dcb58ff266d85b4c944d1439b5a6713a025a02e81ecf1546c5f668070090260d",
+            "slot": 0,
+            "status": "clear"
+          },
+          "round": 0
+        },
+        {
+          "index": 1,
+          "kind": "legacy",
+          "reference": {
+            "binding": "b52df284f3d0999191dcb26b793db3465ed94a2a2e422007ed70098c27e74aa4",
+            "observations": [
+              {
+                "value": {
+                  "caret": 0,
+                  "handled": true,
+                  "scroll": 7,
+                  "value": "draft"
+                }
+              },
+              {
+                "value": {
+                  "caret": 0,
+                  "handled": true,
+                  "scroll": 7,
+                  "value": "draft"
+                }
+              },
+              {
+                "value": {
+                  "caret": 5,
+                  "handled": false,
+                  "scroll": 90,
+                  "value": "three"
+                }
+              },
+              {
+                "value": {
+                  "caret": 5,
+                  "handled": false,
+                  "scroll": 90,
+                  "value": "three"
+                }
+              }
+            ],
+            "probe": "c2beb0907ebfc8038fbe79ae3a8d89d47067cb690e212d97f45c3b33ac893bf1",
+            "slot": 1,
+            "status": "clear"
+          },
+          "round": 0
+        }
+      ]
+    },
+    {
+      "cells": 8,
+      "key": "g056",
+      "name": "zoom",
+      "panel": "paired",
+      "verdicts": [
+        {
+          "index": 0,
+          "kind": "legacy",
+          "reference": {
+            "binding": "6465fa944555e527110c789e1c2e12ad0700482ec818184a8c6e4bacb1a9d08a",
+            "observations": [
+              {
+                "value": {
+                  "bodySize": 16,
+                  "codeSize": 14,
+                  "codeSizeDark": 14
+                }
+              },
+              {
+                "value": {
+                  "bodySize": 16,
+                  "codeSize": 14,
+                  "codeSizeDark": 14
+                }
+              },
+              {
+                "value": {
+                  "bodySize": 18,
+                  "codeSize": 16,
+                  "codeSizeDark": 16
+                }
+              },
+              {
+                "value": {
+                  "bodySize": 18,
+                  "codeSize": 16,
+                  "codeSizeDark": 16
+                }
+              }
+            ],
+            "probe": "e109d741f57b1dd1288810bca1fb6d3df8b9173ca7887ab80e2b86c646e57a37",
+            "slot": 0,
+            "status": "clear"
+          },
+          "round": 0
+        },
+        {
+          "index": 1,
+          "kind": "legacy",
+          "reference": {
+            "binding": "6465fa944555e527110c789e1c2e12ad0700482ec818184a8c6e4bacb1a9d08a",
+            "observations": [
+              {
+                "value": {
+                  "codeSize": 14,
+                  "codeSizeDark": 14,
+                  "windowDarkFontSize": 10.5
+                }
+              },
+              {
+                "value": {
+                  "codeSize": 14,
+                  "codeSizeDark": 14,
+                  "windowDarkFontSize": 10.5
+                }
+              },
+              {
+                "value": {
+                  "codeSize": 13,
+                  "codeSizeDark": 13,
+                  "windowDarkFontSize": 9.5
+                }
+              },
+              {
+                "value": {
+                  "codeSize": 13,
+                  "codeSizeDark": 13,
+                  "windowDarkFontSize": 9.5
+                }
+              }
+            ],
+            "probe": "6b0476284960d49e66e8dead5975b6451fc6a07e37c960ff4fd634fde64fe61a",
+            "slot": 1,
+            "status": "clear"
+          },
+          "round": 0
+        }
+      ]
+    },
+    {
+      "cells": 4,
+      "key": "g058",
+      "name": "reverse",
+      "panel": "paired",
+      "verdicts": [
+        {
+          "index": 0,
+          "kind": "legacy",
+          "reference": {
+            "binding": "8d4e9e25de6179b5369190ba1fce2512e3df3126e8a120880195c341192bf676",
+            "observations": [
+              {
+                "value": {
+                  "newFileName": "old1",
+                  "oldFileName": "new1"
+                }
+              },
+              {
+                "value": {
+                  "newFileName": "old1",
+                  "oldFileName": "new1"
+                }
+              },
+              {
+                "value": {
+                  "order": [
+                    "new3",
+                    "new2",
+                    "new1"
+                  ]
+                }
+              },
+              {
+                "value": {
+                  "order": [
+                    "new3",
+                    "new2",
+                    "new1"
+                  ]
+                }
+              }
+            ],
+            "probe": "620604ffa191614ca3eeb6ad2ad0a154c7f7f8fc520856d09236cd4e37fb085b",
+            "slot": 0,
+            "status": "clear"
+          },
+          "round": 0
+        }
+      ]
+    },
+    {
+      "cells": 8,
+      "key": "g059",
+      "name": "choice",
+      "panel": "paired",
+      "verdicts": [
+        {
+          "index": 0,
+          "kind": "legacy",
+          "reference": {
+            "binding": "31385a88f90d40a634d36152968b27d427e41ece3743ffba52bd1149e18f2d15",
+            "observations": [
+              {
+                "value": {
+                  "joined": "red",
+                  "native": "red"
+                }
+              },
+              {
+                "value": {
+                  "joined": "red",
+                  "native": "red"
+                }
+              },
+              {
+                "value": {
+                  "collision": "crimson",
+                  "fallback": "gold",
+                  "joined": "crimson"
+                }
+              },
+              {
+                "value": {
+                  "collision": "crimson",
+                  "fallback": "gold",
+                  "joined": "crimson"
+                }
+              }
+            ],
+            "probe": "9e1c36b8abfb9faaacc01e1a06d77326b59f15dc897395da097df905f3e474d7",
+            "slot": 0,
+            "status": "clear"
+          },
+          "round": 0
+        },
+        {
+          "index": 2,
+          "kind": "contract",
+          "reference": {
+            "binding": "31385a88f90d40a634d36152968b27d427e41ece3743ffba52bd1149e18f2d15",
+            "observations": [
+              {
+                "value": true
+              },
+              {
+                "value": true
+              },
+              {
+                "value": true
+              },
+              {
+                "value": true
+              }
+            ],
+            "probe": "780334a6b294d086151754f1e8b811df4f4dd7d846e9f13cc66293fd9ec43d08",
+            "slot": 1,
+            "status": "clear"
+          },
+          "round": 0
+        }
+      ]
+    },
+    {
+      "cells": 4,
+      "key": "g064",
+      "name": "lines",
+      "panel": "paired",
+      "verdicts": [
+        {
+          "index": 0,
+          "kind": "contract",
+          "reference": {
+            "binding": "1d901974626fc3912b5e52a9bba2e25a1ee8b5b26374a095a254ff2599e29292",
+            "observations": [
+              {
+                "value": true
+              },
+              {
+                "value": true
+              },
+              {
+                "value": true
+              },
+              {
+                "value": true
+              }
+            ],
+            "probe": "77bd69debb01cd3bd7a9338592650581ca1e0286cc555ebe29287c9ffc26884c",
+            "slot": 0,
+            "status": "clear"
+          },
+          "round": 0
+        }
+      ]
+    },
+    {
+      "cells": 8,
+      "key": "g068",
+      "name": "reviver",
+      "panel": "paired",
+      "verdicts": [
+        {
+          "index": 0,
+          "kind": "legacy",
+          "reference": {
+            "binding": "6a37a65049b570f93d82f812eef4f9f11397b62661885cf49d492b3386aa1f93",
+            "observations": [
+              {
+                "value": {
+                  "err": null,
+                  "order": [
+                    "a",
+                    "b",
+                    "c",
+                    ""
+                  ]
+                }
+              },
+              {
+                "value": {
+                  "err": null,
+                  "order": [
+                    "a",
+                    "b",
+                    "c",
+                    ""
+                  ]
+                }
+              },
+              {
+                "value": {
+                  "err": null,
+                  "order": [
+                    "c",
+                    "b",
+                    "a",
+                    ""
+                  ]
+                }
+              },
+              {
+                "value": {
+                  "err": null,
+                  "order": [
+                    "a",
+                    "b",
+                    "c",
+                    ""
+                  ]
+                }
+              }
+            ],
+            "probe": "6420f289a2dedd19d0e50bd7d4e6f75536626989ab890c0da53d4c4e3196b6d7",
+            "repeated": [
+              {
+                "value": {
+                  "err": null,
+                  "order": [
+                    "a",
+                    "b",
+                    "c",
+                    ""
+                  ]
+                }
+              },
+              {
+                "value": {
+                  "err": null,
+                  "order": [
+                    "a",
+                    "b",
+                    "c",
+                    ""
+                  ]
+                }
+              },
+              {
+                "value": {
+                  "err": null,
+                  "order": [
+                    "c",
+                    "b",
+                    "a",
+                    ""
+                  ]
+                }
+              },
+              {
+                "value": {
+                  "err": null,
+                  "order": [
+                    "a",
+                    "b",
+                    "c",
+                    ""
+                  ]
+                }
+              }
+            ],
+            "slot": 0,
+            "status": "witness"
+          },
+          "round": 0
+        }
+      ]
+    },
+    {
+      "cells": 4,
+      "key": "g074",
+      "name": "endings",
+      "panel": "paired",
+      "verdicts": [
+        {
+          "index": 0,
+          "kind": "legacy",
+          "reference": {
+            "binding": "e521e16ad13a14bd12cc1a12313864d71bd7b992a792f53da66611fff6689587",
+            "observations": [
+              {
+                "value": {
+                  "inputUntouched": true,
+                  "lines": [
+                    "-one\r",
+                    "+two\r",
+                    " old\r"
+                  ]
+                }
+              },
+              {
+                "value": {
+                  "inputUntouched": true,
+                  "lines": [
+                    "-one\r",
+                    "+two\r",
+                    " old\r"
+                  ]
+                }
+              },
+              {
+                "value": {
+                  "inputUntouched": true,
+                  "lines": [
+                    "-old",
+                    "\\ No newline at end of file",
+                    "+new",
+                    "\\ No newline at end of file"
+                  ]
+                }
+              },
+              {
+                "value": {
+                  "inputUntouched": true,
+                  "lines": [
+                    "-old",
+                    "\\ No newline at end of file",
+                    "+new",
+                    "\\ No newline at end of file"
+                  ]
+                }
+              }
+            ],
+            "probe": "36eb9d29bbd50c2fcc14833cd5e177193d72244de88aa703c3a09b6da60cbcf1",
+            "slot": 0,
+            "status": "clear"
+          },
+          "round": 0
+        }
+      ]
+    },
+    {
+      "cells": 8,
+      "key": "g075",
+      "name": "history",
+      "panel": "paired",
+      "verdicts": [
+        {
+          "index": 0,
+          "kind": "legacy",
+          "reference": {
+            "binding": "b52df284f3d0999191dcb26b793db3465ed94a2a2e422007ed70098c27e74aa4",
+            "observations": [
+              {
+                "value": {
+                  "first": "two",
+                  "second": "two",
+                  "value": "two"
+                }
+              },
+              {
+                "value": {
+                  "first": "two",
+                  "second": "two",
+                  "value": "two"
+                }
+              },
+              {
+                "value": {
+                  "first": null,
+                  "second": null,
+                  "value": "two"
+                }
+              },
+              {
+                "value": {
+                  "first": null,
+                  "second": null,
+                  "value": "two"
+                }
+              }
+            ],
+            "probe": "439a05f760e47987b9723e1858543bb42cc0ef9c7afc3f22f8faa928669e292b",
+            "slot": 0,
+            "status": "clear"
+          },
+          "round": 0
+        },
+        {
+          "index": 1,
+          "kind": "legacy",
+          "reference": {
+            "binding": "b52df284f3d0999191dcb26b793db3465ed94a2a2e422007ed70098c27e74aa4",
+            "observations": [
+              {
+                "value": {
+                  "caret": 0,
+                  "handled": true,
+                  "prevented": true,
+                  "scrollTop": 4,
+                  "value": "draft"
+                }
+              },
+              {
+                "value": {
+                  "caret": 0,
+                  "handled": true,
+                  "prevented": true,
+                  "scrollTop": 4,
+                  "value": "draft"
+                }
+              },
+              {
+                "value": {
+                  "caret": 5,
+                  "handled": false,
+                  "prevented": false,
+                  "scrollTop": 90,
+                  "value": "three"
+                }
+              },
+              {
+                "value": {
+                  "caret": 5,
+                  "handled": false,
+                  "prevented": false,
+                  "scrollTop": 90,
+                  "value": "three"
+                }
+              }
+            ],
+            "probe": "615116e92eb7ea18d6afccbf3c4aaa158dcc99cabb96e3d90b543ef4359f2904",
+            "slot": 1,
+            "status": "clear"
+          },
+          "round": 0
+        }
+      ]
+    },
+    {
+      "cells": 8,
+      "key": "g079",
+      "name": "argument",
+      "panel": "paired",
+      "verdicts": [
+        {
+          "index": 0,
+          "kind": "legacy",
+          "reference": {
+            "binding": "61602304d3659a6ea7e0915fdb3363cf4fcfceb25695902531e6098fff0432e1",
+            "observations": [
+              {
+                "value": {
+                  "defaultAfter": null,
+                  "seq": [
+                    "Red",
+                    "BLUE"
+                  ]
+                }
+              },
+              {
+                "value": {
+                  "defaultAfter": null,
+                  "seq": [
+                    "Red",
+                    "BLUE"
+                  ]
+                }
+              },
+              {
+                "value": {
+                  "defaultAfter": [
+                    "Default"
+                  ],
+                  "seq": [
+                    "Red",
+                    "BLUE"
+                  ]
+                }
+              },
+              {
+                "value": {
+                  "defaultAfter": [
+                    "Default"
+                  ],
+                  "seq": [
+                    "Red",
+                    "BLUE"
+                  ]
+                }
+              }
+            ],
+            "probe": "0191011a77c489c23cc50527c8db3aff88ab49408a70556986d770dda6c7e1e3",
+            "slot": 0,
+            "status": "clear"
+          },
+          "round": 0
+        },
+        {
+          "index": 2,
+          "kind": "contract",
+          "reference": {
+            "binding": "61602304d3659a6ea7e0915fdb3363cf4fcfceb25695902531e6098fff0432e1",
+            "observations": [
+              {
+                "value": false
+              },
+              {
+                "value": true
+              },
+              {
+                "value": false
+              },
+              {
+                "value": true
+              }
+            ],
+            "probe": "c28ecb8c37c1a4bfb37a173970105a41ba45e7b6d0d18acad73a7f40c7fd3c5d",
+            "slot": 1,
+            "status": "clear"
+          },
+          "round": 0
+        }
+      ]
+    },
+    {
+      "cells": 12,
+      "key": "g080",
+      "name": "owners",
+      "panel": "paired",
+      "verdicts": [
+        {
+          "index": 0,
+          "kind": "legacy",
+          "reference": {
+            "binding": "dfb0bc4021c891658a2c6b5fc35dfa63689be0231319fbf44278479e13230ab2",
+            "observations": [
+              {
+                "value": {
+                  "attachmentIdentity": true,
+                  "draftIdentity": true
+                }
+              },
+              {
+                "value": {
+                  "attachmentIdentity": true,
+                  "draftIdentity": true
+                }
+              },
+              {
+                "value": {
+                  "attachmentsArrayIdentity": true,
+                  "ownerIdentity": true
+                }
+              },
+              {
+                "value": {
+                  "attachmentsArrayIdentity": true,
+                  "ownerIdentity": true
+                }
+              }
+            ],
+            "probe": "b382a7173baefe661ece0e744d6ae3617a8bde0dc0b3e978891f2e8b4ae9e498",
+            "slot": 0,
+            "status": "clear"
+          },
+          "round": 0
+        },
+        {
+          "index": 1,
+          "kind": "legacy",
+          "reference": {
+            "binding": "dfb0bc4021c891658a2c6b5fc35dfa63689be0231319fbf44278479e13230ab2",
+            "observations": [
+              {
+                "value": {
+                  "passthroughIdentity": true
+                }
+              },
+              {
+                "value": {
+                  "passthroughIdentity": true
+                }
+              },
+              {
+                "value": {
+                  "mainStored": true,
+                  "steerStored": true
+                }
+              },
+              {
+                "value": {
+                  "mainStored": true,
+                  "steerStored": true
+                }
+              }
+            ],
+            "probe": "038a454beadb96d625739085288d940fef584662a3de44c247d04b37e405c1bd",
+            "slot": 1,
+            "status": "clear"
+          },
+          "round": 0
+        },
+        {
+          "index": 2,
+          "kind": "contract",
+          "reference": {
+            "binding": "dfb0bc4021c891658a2c6b5fc35dfa63689be0231319fbf44278479e13230ab2",
+            "observations": [
+              {
+                "value": true
+              },
+              {
+                "value": true
+              },
+              {
+                "value": true
+              },
+              {
+                "value": true
+              }
+            ],
+            "probe": "0a56d81e0c9e952e3e69600a3dd254b5e2b9999ab6cf03a7f41e711d6b3e7d94",
+            "slot": 2,
+            "status": "clear"
+          },
+          "round": 0
+        }
+      ]
+    },
+    {
+      "cells": 4,
+      "key": "g082",
+      "name": "completion",
+      "panel": "paired",
+      "verdicts": [
+        {
+          "index": 0,
+          "kind": "contract",
+          "reference": {
+            "binding": "ed65b937faf790b9a45f457c39fe14d0d15721c14b8a7f6f3296147fbab9bc60",
+            "observations": [
+              {
+                "value": false
+              },
+              {
+                "value": true
+              },
+              {
+                "value": true
+              },
+              {
+                "value": true
+              }
+            ],
+            "probe": "800eb746e3c2d751642992fb29a3ea9149009c49990892fa5922177c10457abe",
+            "slot": 0,
+            "status": "clear"
+          },
+          "round": 0
+        }
+      ]
+    },
+    {
+      "cells": 12,
+      "key": "g084",
+      "name": "notes",
+      "panel": "paired",
+      "verdicts": [
+        {
+          "index": 0,
+          "kind": "legacy",
+          "reference": {
+            "binding": "05e6648dad57cbfb5749d69719e020880401279e6dc161d689b3ea09b281ad0d",
+            "observations": [
+              {
+                "value": {
+                  "start": null
+                }
+              },
+              {
+                "value": {
+                  "start": null
+                }
+              },
+              {
+                "value": {
+                  "starts": [
+                    null,
+                    null
+                  ]
+                }
+              },
+              {
+                "value": {
+                  "starts": [
+                    null,
+                    null
+                  ]
+                }
+              }
+            ],
+            "probe": "6c0061bf095693f603da8f5a82506aef723094ceaf6011f1ea63362837c61ac2",
+            "slot": 0,
+            "status": "clear"
+          },
+          "round": 0
+        },
+        {
+          "index": 1,
+          "kind": "legacy",
+          "reference": {
+            "binding": "05e6648dad57cbfb5749d69719e020880401279e6dc161d689b3ea09b281ad0d",
+            "observations": [
+              {
+                "value": {
+                  "start": 3
+                }
+              },
+              {
+                "value": {
+                  "start": 3
+                }
+              },
+              {
+                "value": {
+                  "starts": [
+                    null,
+                    null
+                  ]
+                }
+              },
+              {
+                "value": {
+                  "starts": [
+                    null,
+                    null
+                  ]
+                }
+              }
+            ],
+            "probe": "bbcb2a57848043897a3b7de56c774cd29ea8350d5682db9f6ed7c146dd9e623c",
+            "slot": 1,
+            "status": "clear"
+          },
+          "round": 0
+        },
+        {
+          "index": 2,
+          "kind": "contract",
+          "reference": {
+            "binding": "05e6648dad57cbfb5749d69719e020880401279e6dc161d689b3ea09b281ad0d",
+            "observations": [
+              {
+                "value": false
+              },
+              {
+                "value": true
+              },
+              {
+                "value": false
+              },
+              {
+                "value": true
+              }
+            ],
+            "probe": "163751fa07117d3e20e91825a10cbf0286eb231d269bc4f99ba592076ee3a39a",
+            "slot": 2,
+            "status": "clear"
+          },
+          "round": 0
+        }
+      ]
+    },
+    {
+      "cells": 8,
+      "key": "g085",
+      "name": "step",
+      "panel": "historical",
+      "verdicts": [
+        {
+          "index": 0,
+          "kind": "legacy",
+          "reference": {
+            "binding": "7a870594bb0ae40b4ab1b2c922769d08271613cd3e25ed6806abf7358c5a6266",
+            "observations": [
+              {
+                "value": {
+                  "actions": [
+                    "add",
+                    "remove"
+                  ],
+                  "delivery": "unset",
+                  "outcome": "Error"
+                }
+              },
+              {
+                "value": {
+                  "actions": [
+                    "add",
+                    "remove"
+                  ],
+                  "delivery": "unset",
+                  "outcome": "Error"
+                }
+              },
+              {
+                "value": {
+                  "actions": [
+                    "add",
+                    "remove"
+                  ],
+                  "delivery": "unset",
+                  "outcome": "null"
+                }
+              },
+              {
+                "value": {
+                  "actions": [
+                    "add",
+                    "remove"
+                  ],
+                  "delivery": "unset",
+                  "outcome": "null"
+                }
+              }
+            ],
+            "probe": "426fc29e48073419ab85a9978f7ad8b00235a3733b6debf492086a7ffbc57b6f",
+            "slot": 0,
+            "status": "clear"
+          },
+          "round": 0
+        },
+        {
+          "index": 1,
+          "kind": "contract",
+          "reference": {
+            "binding": "7a870594bb0ae40b4ab1b2c922769d08271613cd3e25ed6806abf7358c5a6266",
+            "observations": [
+              {
+                "value": false
+              },
+              {
+                "value": true
+              },
+              {
+                "value": false
+              },
+              {
+                "value": true
+              }
+            ],
+            "probe": "bed033dc264486702ad54196712269e0e66fb669a2a28d6247579a3dfe71f93d",
+            "slot": 1,
+            "status": "clear"
+          },
+          "round": 0
+        }
+      ]
+    },
+    {
+      "cells": 12,
+      "key": "g086",
+      "name": "windows",
+      "panel": "paired",
+      "verdicts": [
+        {
+          "index": 0,
+          "kind": "legacy",
+          "reference": {
+            "binding": "2978eaa55d906035e3602bd7b1320a6ad8f99f894c579ecaa0e47b616b0c1a53",
+            "observations": [
+              {
+                "value": {
+                  "defaults": "n",
+                  "selected": "d",
+                  "size": 3,
+                  "title": "mine"
+                }
+              },
+              {
+                "value": {
+                  "defaults": "n",
+                  "selected": "d",
+                  "size": 3,
+                  "title": "mine"
+                }
+              },
+              {
+                "value": {
+                  "aSelected": "c",
+                  "bSelected": "c",
+                  "defaults": "n",
+                  "size": 3,
+                  "title": "mine"
+                }
+              },
+              {
+                "value": {
+                  "aSelected": "c",
+                  "bSelected": "c",
+                  "defaults": "n",
+                  "size": 3,
+                  "title": "mine"
+                }
+              }
+            ],
+            "probe": "6c9732a6fc6d99cfe9fc53215ea7a448d75792f03e050eff552bc96fc1569209",
+            "slot": 0,
+            "status": "clear"
+          },
+          "round": 0
+        },
+        {
+          "index": 1,
+          "kind": "legacy",
+          "reference": {
+            "binding": "2978eaa55d906035e3602bd7b1320a6ad8f99f894c579ecaa0e47b616b0c1a53",
+            "observations": [
+              {
+                "value": {
+                  "selected": "d",
+                  "size": 2,
+                  "title": "mine"
+                }
+              },
+              {
+                "value": {
+                  "selected": "d",
+                  "size": 2,
+                  "title": "mine"
+                }
+              },
+              {
+                "value": {
+                  "selected": "x",
+                  "size": 2,
+                  "title": "mine"
+                }
+              },
+              {
+                "value": {
+                  "selected": "x",
+                  "size": 2,
+                  "title": "mine"
+                }
+              }
+            ],
+            "probe": "08fed1e17c2d0e94c0c8f7c918ba0cf988dc7c2a468100d283ee687cce1a7548",
+            "slot": 1,
+            "status": "clear"
+          },
+          "round": 0
+        },
+        {
+          "index": 2,
+          "kind": "contract",
+          "reference": {
+            "binding": "2978eaa55d906035e3602bd7b1320a6ad8f99f894c579ecaa0e47b616b0c1a53",
+            "observations": [
+              {
+                "value": true
+              },
+              {
+                "value": true
+              },
+              {
+                "value": true
+              },
+              {
+                "value": true
+              }
+            ],
+            "probe": "fc2dddf24a7ad9203c0d462bc1d248a4bb9f8f580de5d540bfa673fe264af259",
+            "slot": 2,
+            "status": "clear"
+          },
+          "round": 0
+        }
+      ]
+    },
+    {
+      "cells": 8,
+      "key": "g090",
+      "name": "comments",
+      "panel": "paired",
+      "verdicts": [
+        {
+          "index": 0,
+          "kind": "legacy",
+          "reference": {
+            "binding": "2acea98aed49926c2fe172b2ca363bcc010acd30e12bebd411ab86783f4db065",
+            "observations": [
+              {
+                "value": "  #a\n\n  #b"
+              },
+              {
+                "value": "  #a\n\n  #b"
+              },
+              {
+                "value": "  #a\n \n  #b"
+              },
+              {
+                "value": "  #a\n \n  #b"
+              }
+            ],
+            "probe": "f7220429e945c22f80f05f19965156bfcc3e73a59ff82f7c424383d2a79952a8",
+            "slot": 0,
+            "status": "clear"
+          },
+          "round": 0
+        },
+        {
+          "index": 1,
+          "kind": "legacy",
+          "reference": {
+            "binding": "2acea98aed49926c2fe172b2ca363bcc010acd30e12bebd411ab86783f4db065",
+            "observations": [
+              {
+                "value": "\n  #a\n\n  #b"
+              },
+              {
+                "value": "\n  #a\n\n  #b"
+              },
+              {
+                "value": "\n  #a\n \n  #b"
+              },
+              {
+                "value": "\n  #a\n \n  #b"
+              }
+            ],
+            "probe": "768cbf07f200c09f832524cf74e2b1e60e49009c41025c8b60e6914567a34c66",
+            "slot": 1,
+            "status": "clear"
+          },
+          "round": 0
+        }
+      ]
+    },
+    {
+      "cells": 8,
+      "key": "g092",
+      "name": "marks",
+      "panel": "paired",
+      "verdicts": [
+        {
+          "index": 0,
+          "kind": "legacy",
+          "reference": {
+            "binding": "5f77a19eb4462005820446e772ebce3408fa839488344b89bbb61faf469d7aac",
+            "observations": [
+              {
+                "value": {
+                  "accepted": true,
+                  "strokes": 1,
+                  "totalPoints": 25000
+                }
+              },
+              {
+                "value": {
+                  "accepted": true,
+                  "strokes": 1,
+                  "totalPoints": 25000
+                }
+              },
+              {
+                "value": {
+                  "accepted": false,
+                  "msg": "白板笔迹无效或超过 40,000 个点。"
+                }
+              },
+              {
+                "value": {
+                  "accepted": false,
+                  "msg": "白板笔迹无效或超过 40,000 个点。"
+                }
+              }
+            ],
+            "probe": "199aaf27209cee83fd66be5e81eb9ea374b25ab01b3c8f007c4484e164ee1687",
+            "slot": 0,
+            "status": "clear"
+          },
+          "round": 0
+        },
+        {
+          "index": 2,
+          "kind": "legacy",
+          "reference": {
+            "binding": "5f77a19eb4462005820446e772ebce3408fa839488344b89bbb61faf469d7aac",
+            "observations": [
+              {
+                "value": {
+                  "accepted": true,
+                  "items": [
+                    "stroke",
+                    "note"
+                  ]
+                }
+              },
+              {
+                "value": {
+                  "accepted": true,
+                  "items": [
+                    "stroke",
+                    "note"
+                  ]
+                }
+              },
+              {
+                "value": {
+                  "accepted": false,
+                  "msg": "白板笔迹无效或超过 40,000 个点。"
+                }
+              },
+              {
+                "value": {
+                  "accepted": false,
+                  "msg": "白板笔迹无效或超过 40,000 个点。"
+                }
+              }
+            ],
+            "probe": "8e6e0a8ccfe8d62b8694bbee2ef3ad2ea55cbc4f5fc309405a556fb237ff5985",
+            "slot": 1,
+            "status": "clear"
+          },
+          "round": 0
+        }
+      ]
+    },
+    {
+      "cells": 4,
+      "key": "g096",
+      "name": "argument",
+      "panel": "fresh",
+      "verdicts": [
+        {
+          "index": 0,
+          "kind": "legacy",
+          "reference": {
+            "binding": "61602304d3659a6ea7e0915fdb3363cf4fcfceb25695902531e6098fff0432e1",
+            "observations": [
+              {
+                "value": {
+                  "threw": false,
+                  "value": "Alpha"
+                }
+              },
+              {
+                "value": {
+                  "threw": false,
+                  "value": "Alpha"
+                }
+              },
+              {
+                "value": {
+                  "threw": false,
+                  "value": "<undefined>"
+                }
+              },
+              {
+                "value": {
+                  "threw": false,
+                  "value": "<undefined>"
+                }
+              }
+            ],
+            "probe": "a676d81b18c0017514579b513687b2c04dbd8f78cd007e3906bc4ddd3a05ce54",
+            "slot": 0,
+            "status": "clear"
+          },
+          "round": 0
+        }
+      ]
+    },
+    {
+      "cells": 4,
+      "key": "g097",
+      "name": "reviver",
+      "panel": "paired",
+      "verdicts": [
+        {
+          "index": 0,
+          "kind": "legacy",
+          "reference": {
+            "binding": "6a37a65049b570f93d82f812eef4f9f11397b62661885cf49d492b3386aa1f93",
+            "observations": [
+              {
+                "value": {
+                  "calls": [
+                    "a",
+                    "c",
+                    ""
+                  ],
+                  "entries": [
+                    [
+                      "a",
+                      2
+                    ],
+                    [
+                      "c",
+                      4
+                    ]
+                  ],
+                  "rootReturned": true
+                }
+              },
+              {
+                "value": {
+                  "calls": [
+                    "a",
+                    "c",
+                    ""
+                  ],
+                  "entries": [
+                    [
+                      "a",
+                      2
+                    ],
+                    [
+                      "c",
+                      4
+                    ]
+                  ],
+                  "rootReturned": true
+                }
+              },
+              {
+                "value": {
+                  "calls": [
+                    "a",
+                    "c",
+                    ""
+                  ],
+                  "entries": [
+                    [
+                      "a",
+                      2
+                    ],
+                    [
+                      "c",
+                      4
+                    ],
+                    [
+                      "b",
+                      10
+                    ]
+                  ],
+                  "rootReturned": true
+                }
+              },
+              {
+                "value": {
+                  "calls": [
+                    "a",
+                    "c",
+                    ""
+                  ],
+                  "entries": [
+                    [
+                      "a",
+                      2
+                    ],
+                    [
+                      "c",
+                      4
+                    ],
+                    [
+                      "b",
+                      10
+                    ]
+                  ],
+                  "rootReturned": true
+                }
+              }
+            ],
+            "probe": "b54af034fb3b888d18bc2d9ffb739932add920ebd459b274e10bece8a026e940",
+            "slot": 0,
+            "status": "clear"
+          },
+          "round": 1
+        }
+      ]
+    },
+    {
+      "cells": 12,
+      "key": "g099",
+      "name": "number",
+      "panel": "paired",
+      "verdicts": [
+        {
+          "index": 0,
+          "kind": "legacy",
+          "reference": {
+            "binding": "aed5e422b8118a1ee94d8d4e5d67667a77e6257382a7514e6c069b87c630a75a",
+            "observations": [
+              {
+                "value": {
+                  "rendered": "0"
+                }
+              },
+              {
+                "value": {
+                  "rendered": "0"
+                }
+              },
+              {
+                "value": {
+                  "rendered": "-0"
+                }
+              },
+              {
+                "value": {
+                  "rendered": "-0"
+                }
+              }
+            ],
+            "probe": "b80a041f10503a143b8a718d61d1ddee3c9f5310e926b375aa6c7cf6f6cae3ba",
+            "slot": 0,
+            "status": "clear"
+          },
+          "round": 0
+        },
+        {
+          "index": 1,
+          "kind": "legacy",
+          "reference": {
+            "binding": "aed5e422b8118a1ee94d8d4e5d67667a77e6257382a7514e6c069b87c630a75a",
+            "observations": [
+              {
+                "value": {
+                  "rendered": "0.000"
+                }
+              },
+              {
+                "value": {
+                  "rendered": "0.000"
+                }
+              },
+              {
+                "value": {
+                  "rendered": "-0.000"
+                }
+              },
+              {
+                "value": {
+                  "rendered": "-0.000"
+                }
+              }
+            ],
+            "probe": "4ba2805aa880cf381d360b5ae633496562ca74992442cc5e531294d729c2780f",
+            "slot": 1,
+            "status": "clear"
+          },
+          "round": 0
+        },
+        {
+          "index": 2,
+          "kind": "contract",
+          "reference": {
+            "binding": "aed5e422b8118a1ee94d8d4e5d67667a77e6257382a7514e6c069b87c630a75a",
+            "observations": [
+              {
+                "value": true
+              },
+              {
+                "value": true
+              },
+              {
+                "value": true
+              },
+              {
+                "value": true
+              }
+            ],
+            "probe": "dcf30c1372e25ba2b8d994bd2e6e398abdf66e47df1d59e00b305c42c49fa560",
+            "slot": 2,
+            "status": "clear"
+          },
+          "round": 0
+        }
+      ]
+    },
+    {
+      "cells": 8,
+      "key": "g102",
+      "name": "similar",
+      "panel": "paired",
+      "verdicts": [
+        {
+          "index": 0,
+          "kind": "contract",
+          "reference": {
+            "binding": "7eb02b6a864eb8149b05599865c5b51ae8898f5b865567ef5fd05125e4b8e848",
+            "observations": [
+              {
+                "value": false
+              },
+              {
+                "value": true
+              },
+              {
+                "value": false
+              },
+              {
+                "value": true
+              }
+            ],
+            "probe": "b3811c66e95d3d0cc89a97a1683ea2ee98e55a73ad7ab52deb11c0ae0f039279",
+            "slot": 0,
+            "status": "clear"
+          },
+          "round": 0
+        },
+        {
+          "index": 1,
+          "kind": "contract",
+          "reference": {
+            "binding": "7eb02b6a864eb8149b05599865c5b51ae8898f5b865567ef5fd05125e4b8e848",
+            "observations": [
+              {
+                "value": false
+              },
+              {
+                "value": true
+              },
+              {
+                "value": false
+              },
+              {
+                "value": true
+              }
+            ],
+            "probe": "22d362e1da6c1e4601ee4009e5380fa31d4223cedd2d0c56c6b0c8c692e28459",
+            "slot": 1,
+            "status": "clear"
+          },
+          "round": 0
+        }
+      ]
+    },
+    {
+      "cells": 8,
+      "key": "g110",
+      "name": "rounds",
+      "panel": "historical",
+      "verdicts": [
+        {
+          "index": 0,
+          "kind": "legacy",
+          "reference": {
+            "binding": "c351aa9ae5646028c3ca159f9d27c53a89557d39c99936349dee12a9d42804b7",
+            "observations": [
+              {
+                "value": {
+                  "ok": true
+                }
+              },
+              {
+                "value": {
+                  "ok": true
+                }
+              },
+              {
+                "value": {
+                  "flashDup": "闪卡练习记录无效。",
+                  "flashRange": "闪卡练习记录无效。",
+                  "quizDup": "测验作答记录无效。",
+                  "quizHole": null
+                }
+              },
+              {
+                "value": {
+                  "flashDup": "闪卡练习记录无效。",
+                  "flashRange": "闪卡练习记录无效。",
+                  "quizDup": "测验作答记录无效。",
+                  "quizHole": "测验作答记录无效。"
+                }
+              }
+            ],
+            "probe": "43e340c213a4e887b77a1a51f21f8a3fe5cf49d130fa6f36611438e16e1b2e49",
+            "repeated": [
+              {
+                "value": {
+                  "ok": true
+                }
+              },
+              {
+                "value": {
+                  "ok": true
+                }
+              },
+              {
+                "value": {
+                  "flashDup": "闪卡练习记录无效。",
+                  "flashRange": "闪卡练习记录无效。",
+                  "quizDup": "测验作答记录无效。",
+                  "quizHole": null
+                }
+              },
+              {
+                "value": {
+                  "flashDup": "闪卡练习记录无效。",
+                  "flashRange": "闪卡练习记录无效。",
+                  "quizDup": "测验作答记录无效。",
+                  "quizHole": "测验作答记录无效。"
+                }
+              }
+            ],
+            "slot": 0,
+            "status": "witness"
+          },
+          "round": 0
+        }
+      ]
+    },
+    {
+      "cells": 12,
+      "key": "g116",
+      "name": "owners",
+      "panel": "paired",
+      "verdicts": [
+        {
+          "index": 0,
+          "kind": "legacy",
+          "reference": {
+            "binding": "dfb0bc4021c891658a2c6b5fc35dfa63689be0231319fbf44278479e13230ab2",
+            "observations": [
+              {
+                "value": {
+                  "control": true
+                }
+              },
+              {
+                "value": {
+                  "control": true
+                }
+              },
+              {
+                "value": {
+                  "challenge": true
+                }
+              },
+              {
+                "value": {
+                  "challenge": true
+                }
+              }
+            ],
+            "probe": "8ccdb378ee37a05d976ed1d53de81858e41dd5b906c9b46b2b2ce5f1ff40a485",
+            "slot": 0,
+            "status": "clear"
+          },
+          "round": 0
+        },
+        {
+          "index": 1,
+          "kind": "legacy",
+          "reference": {
+            "binding": "dfb0bc4021c891658a2c6b5fc35dfa63689be0231319fbf44278479e13230ab2",
+            "observations": [
+              {
+                "value": {
+                  "control": 2
+                }
+              },
+              {
+                "value": {
+                  "control": 2
+                }
+              },
+              {
+                "value": {
+                  "challenge": "sent"
+                }
+              },
+              {
+                "value": {
+                  "challenge": "sent"
+                }
+              }
+            ],
+            "probe": "87e43fc35c8a465cecafd8d1511cc84b2847d1922e13c0a83501bcd60b21f537",
+            "slot": 1,
+            "status": "clear"
+          },
+          "round": 0
+        },
+        {
+          "index": 2,
+          "kind": "legacy",
+          "reference": {
+            "binding": "dfb0bc4021c891658a2c6b5fc35dfa63689be0231319fbf44278479e13230ab2",
+            "observations": [
+              {
+                "value": {
+                  "control": true
+                }
+              },
+              {
+                "value": {
+                  "control": true
+                }
+              },
+              {
+                "value": {
+                  "challenge": 1,
+                  "got": 1
+                }
+              },
+              {
+                "value": {
+                  "challenge": 1,
+                  "got": 1
+                }
+              }
+            ],
+            "probe": "23b8b364fb6748a6f58f2571de31c0b6e2ba9ae2554552bf9ec21130d5de4a45",
+            "slot": 2,
+            "status": "clear"
+          },
+          "round": 0
+        }
+      ]
+    },
+    {
+      "cells": 8,
+      "key": "g118",
+      "name": "similar",
+      "panel": "paired",
+      "verdicts": [
+        {
+          "index": 0,
+          "kind": "contract",
+          "reference": {
+            "binding": "7eb02b6a864eb8149b05599865c5b51ae8898f5b865567ef5fd05125e4b8e848",
+            "observations": [
+              {
+                "value": false
+              },
+              {
+                "value": true
+              },
+              {
+                "value": false
+              },
+              {
+                "value": true
+              }
+            ],
+            "probe": "68c3efd6dfe638cc9409d720cae8296c78f683b492eaaf6bfdac534cf70ea4aa",
+            "slot": 0,
+            "status": "clear"
+          },
+          "round": 0
+        },
+        {
+          "index": 2,
+          "kind": "contract",
+          "reference": {
+            "binding": "7eb02b6a864eb8149b05599865c5b51ae8898f5b865567ef5fd05125e4b8e848",
+            "observations": [
+              {
+                "value": false
+              },
+              {
+                "value": true
+              },
+              {
+                "value": false
+              },
+              {
+                "value": true
+              }
+            ],
+            "probe": "d2a89612cae2dcdffa6fc0431b1a0a9ceb5a5afc1f0774b77c6bde6b4208367d",
+            "slot": 1,
+            "status": "clear"
+          },
+          "round": 0
+        }
+      ]
+    },
+    {
+      "cells": 8,
+      "key": "g120",
+      "name": "zoom",
+      "panel": "paired",
+      "verdicts": [
+        {
+          "index": 0,
+          "kind": "legacy",
+          "reference": {
+            "binding": "6465fa944555e527110c789e1c2e12ad0700482ec818184a8c6e4bacb1a9d08a",
+            "observations": [
+              {
+                "value": {
+                  "bodySize": 16,
+                  "codeSize": 14,
+                  "fontSize": 10.5
+                }
+              },
+              {
+                "value": {
+                  "bodySize": 16,
+                  "codeSize": 14,
+                  "fontSize": 10.5
+                }
+              },
+              {
+                "value": {
+                  "bodySize": 18,
+                  "codeSize": 16,
+                  "fontSize": 12
+                }
+              },
+              {
+                "value": {
+                  "bodySize": 18,
+                  "codeSize": 16,
+                  "fontSize": 12
+                }
+              }
+            ],
+            "probe": "0ddc1693bc84c7ff121af2543f62742aaefc036d91575ffb5ffa0fd3e721df42",
+            "slot": 0,
+            "status": "clear"
+          },
+          "round": 0
+        },
+        {
+          "index": 1,
+          "kind": "legacy",
+          "reference": {
+            "binding": "6465fa944555e527110c789e1c2e12ad0700482ec818184a8c6e4bacb1a9d08a",
+            "observations": [
+              {
+                "value": {
+                  "bodySizeDark": 21,
+                  "codeSize": 20,
+                  "codeSizeDark": 20
+                }
+              },
+              {
+                "value": {
+                  "bodySizeDark": 21,
+                  "codeSize": 20,
+                  "codeSizeDark": 20
+                }
+              },
+              {
+                "value": {
+                  "bodySizeDark": 21,
+                  "codeSize": 18,
+                  "codeSizeDark": 18
+                }
+              },
+              {
+                "value": {
+                  "bodySizeDark": 21,
+                  "codeSize": 18,
+                  "codeSizeDark": 18
+                }
+              }
+            ],
+            "probe": "68ee0f507001f543d0c59ad2f9a2241b7a4e3c04e01b23ecc7510c25f32663ac",
+            "slot": 1,
+            "status": "clear"
+          },
+          "round": 0
+        }
+      ]
+    },
+    {
+      "cells": 8,
+      "key": "g122",
+      "name": "windows",
+      "panel": "paired",
+      "verdicts": [
+        {
+          "index": 0,
+          "kind": "legacy",
+          "reference": {
+            "binding": "2978eaa55d906035e3602bd7b1320a6ad8f99f894c579ecaa0e47b616b0c1a53",
+            "observations": [
+              {
+                "value": {
+                  "defaults": {
+                    "model": "b"
+                  },
+                  "selected": "c2",
+                  "theme": "light",
+                  "titles": [
+                    "beta",
+                    "alpha2"
+                  ]
+                }
+              },
+              {
+                "value": {
+                  "defaults": {
+                    "model": "b"
+                  },
+                  "selected": "c2",
+                  "theme": "light",
+                  "titles": [
+                    "beta",
+                    "alpha2"
+                  ]
+                }
+              },
+              {
+                "value": {
+                  "defaults": {
+                    "model": "b"
+                  },
+                  "selected": "c1",
+                  "theme": "light",
+                  "titles": [
+                    "beta",
+                    "alpha2"
+                  ]
+                }
+              },
+              {
+                "value": {
+                  "defaults": {
+                    "model": "b"
+                  },
+                  "selected": "c1",
+                  "theme": "light",
+                  "titles": [
+                    "beta",
+                    "alpha2"
+                  ]
+                }
+              }
+            ],
+            "probe": "4fe205e6ac456355fadeb4a10dd3ab9cf55dd00203c2072199af73e235fd88a2",
+            "slot": 0,
+            "status": "clear"
+          },
+          "round": 0
+        },
+        {
+          "index": 1,
+          "kind": "legacy",
+          "reference": {
+            "binding": "2978eaa55d906035e3602bd7b1320a6ad8f99f894c579ecaa0e47b616b0c1a53",
+            "observations": [
+              {
+                "value": {
+                  "drafts": [
+                    "disk",
+                    "",
+                    "mine"
+                  ],
+                  "ids": [
+                    "r1",
+                    "c2",
+                    "c1"
+                  ],
+                  "selected": "c2",
+                  "theme": "light"
+                }
+              },
+              {
+                "value": {
+                  "drafts": [
+                    "disk",
+                    "",
+                    "mine"
+                  ],
+                  "ids": [
+                    "r1",
+                    "c2",
+                    "c1"
+                  ],
+                  "selected": "c2",
+                  "theme": "light"
+                }
+              },
+              {
+                "value": {
+                  "drafts": [
+                    "disk",
+                    "",
+                    "mine"
+                  ],
+                  "ids": [
+                    "r1",
+                    "c2",
+                    "c1"
+                  ],
+                  "selected": "c1",
+                  "theme": "light"
+                }
+              },
+              {
+                "value": {
+                  "drafts": [
+                    "disk",
+                    "",
+                    "mine"
+                  ],
+                  "ids": [
+                    "r1",
+                    "c2",
+                    "c1"
+                  ],
+                  "selected": "c1",
+                  "theme": "light"
+                }
+              }
+            ],
+            "probe": "e2a9b7b8499ec5541a7d0021cfe2434fb09ea8d878c8b6996f7d2f10601dab5c",
+            "slot": 1,
+            "status": "clear"
+          },
+          "round": 0
+        }
+      ]
+    },
+    {
+      "cells": 4,
+      "key": "g123",
+      "name": "history",
+      "panel": "paired",
+      "verdicts": [
+        {
+          "index": 0,
+          "kind": "legacy",
+          "reference": {
+            "binding": "b52df284f3d0999191dcb26b793db3465ed94a2a2e422007ed70098c27e74aa4",
+            "observations": [
+              {
+                "value": {
+                  "caret": 3,
+                  "handled": true,
+                  "preview": null,
+                  "value": "two"
+                }
+              },
+              {
+                "value": {
+                  "caret": 3,
+                  "handled": true,
+                  "preview": null,
+                  "value": "two"
+                }
+              },
+              {
+                "value": {
+                  "caret": 3,
+                  "handled": true,
+                  "preview": null,
+                  "value": "two"
+                }
+              },
+              {
+                "value": {
+                  "caret": 3,
+                  "handled": true,
+                  "preview": null,
+                  "value": "two"
+                }
+              }
+            ],
+            "probe": "cd7ad410d70fea571060d4eb2ad5e1e35f60a478d19983884c30cc059a6f8793",
+            "slot": 0,
+            "status": "clear"
+          },
+          "round": 0
+        }
+      ]
+    },
+    {
+      "cells": 4,
+      "key": "g124",
+      "name": "number",
+      "panel": "paired",
+      "verdicts": [
+        {
+          "index": 0,
+          "kind": "legacy",
+          "reference": {
+            "binding": "aed5e422b8118a1ee94d8d4e5d67667a77e6257382a7514e6c069b87c630a75a",
+            "observations": [
+              {
+                "value": {
+                  "challenge": "0",
+                  "control": "0"
+                }
+              },
+              {
+                "value": {
+                  "challenge": "0",
+                  "control": "0"
+                }
+              },
+              {
+                "value": {
+                  "challenge": "-0",
+                  "control": "0"
+                }
+              },
+              {
+                "value": {
+                  "challenge": "-0",
+                  "control": "0"
+                }
+              }
+            ],
+            "probe": "e9c493d54ea64e4ec32f6da67a3301669e9ab7fc69bd1c4863d577365791aa56",
+            "slot": 0,
+            "status": "clear"
+          },
+          "round": 0
+        }
+      ]
+    },
+    {
+      "cells": 8,
+      "key": "g130",
+      "name": "argument",
+      "panel": "paired",
+      "verdicts": [
+        {
+          "index": 0,
+          "kind": "legacy",
+          "reference": {
+            "binding": "61602304d3659a6ea7e0915fdb3363cf4fcfceb25695902531e6098fff0432e1",
+            "observations": [
+              {
+                "value": {
+                  "prevLen": 2,
+                  "r": [
+                    "seed",
+                    "a"
+                  ]
+                }
+              },
+              {
+                "value": {
+                  "prevLen": 2,
+                  "r": [
+                    "seed",
+                    "a"
+                  ]
+                }
+              },
+              {
+                "value": {
+                  "defaultLen": 1,
+                  "r": [
+                    "a"
+                  ],
+                  "sharedRef": false
+                }
+              },
+              {
+                "value": {
+                  "defaultLen": 1,
+                  "r": [
+                    "a"
+                  ],
+                  "sharedRef": false
+                }
+              }
+            ],
+            "probe": "5e84739f05a172d60a25bacc4d00cb92fa5a015a3e6ea893fbd2680976a57c73",
+            "slot": 0,
+            "status": "clear"
+          },
+          "round": 0
+        },
+        {
+          "index": 1,
+          "kind": "contract",
+          "reference": {
+            "binding": "61602304d3659a6ea7e0915fdb3363cf4fcfceb25695902531e6098fff0432e1",
+            "observations": [
+              {
+                "value": false
+              },
+              {
+                "value": true
+              },
+              {
+                "value": false
+              },
+              {
+                "value": true
+              }
+            ],
+            "probe": "bbcc0c72120092f6767af83c4050a45a1531c8ef35d633b419664ad7c3fdcc7b",
+            "slot": 1,
+            "status": "clear"
+          },
+          "round": 0
+        }
+      ]
+    },
+    {
+      "cells": 8,
+      "key": "g133",
+      "name": "choice",
+      "panel": "paired",
+      "verdicts": [
+        {
+          "index": 0,
+          "kind": "legacy",
+          "reference": {
+            "binding": "31385a88f90d40a634d36152968b27d427e41ece3743ffba52bd1149e18f2d15",
+            "observations": [
+              {
+                "value": {
+                  "answer_1": "Z",
+                  "joined": "Z"
+                }
+              },
+              {
+                "value": {
+                  "answer_1": "Z",
+                  "joined": "Z"
+                }
+              },
+              {
+                "value": {
+                  "answer_1": "blue",
+                  "joined": "blue"
+                }
+              },
+              {
+                "value": {
+                  "answer_1": "blue",
+                  "joined": "blue"
+                }
+              }
+            ],
+            "probe": "428529c2b562659ec3888d6f5d35375bb232da288cb240233a2e7d7b1224dde7",
+            "slot": 0,
+            "status": "clear"
+          },
+          "round": 0
+        },
+        {
+          "index": 1,
+          "kind": "legacy",
+          "reference": {
+            "binding": "31385a88f90d40a634d36152968b27d427e41ece3743ffba52bd1149e18f2d15",
+            "observations": [
+              {
+                "value": {
+                  "joined": "maybe",
+                  "v": [
+                    "maybe"
+                  ]
+                }
+              },
+              {
+                "value": {
+                  "joined": "maybe",
+                  "v": [
+                    "maybe"
+                  ]
+                }
+              },
+              {
+                "value": {
+                  "joined": "confirm, reject",
+                  "v": [
+                    "confirm",
+                    "reject"
+                  ]
+                }
+              },
+              {
+                "value": {
+                  "joined": "confirm, reject",
+                  "v": [
+                    "confirm",
+                    "reject"
+                  ]
+                }
+              }
+            ],
+            "probe": "1ec389367c9eaf2ec0ae08b59887f839edd7b596e68a42ae6a61f9e073bc22dd",
+            "slot": 1,
+            "status": "clear"
+          },
+          "round": 0
+        }
+      ]
+    },
+    {
+      "cells": 8,
+      "key": "g136",
+      "name": "reviver",
+      "panel": "paired",
+      "verdicts": [
+        {
+          "index": 0,
+          "kind": "legacy",
+          "reference": {
+            "binding": "6a37a65049b570f93d82f812eef4f9f11397b62661885cf49d492b3386aa1f93",
+            "observations": [
+              {
+                "value": {
+                  "bVal": "absent",
+                  "seen": [
+                    "x",
+                    ""
+                  ],
+                  "size": 1
+                }
+              },
+              {
+                "value": {
+                  "bVal": "absent",
+                  "seen": [
+                    "x",
+                    ""
+                  ],
+                  "size": 1
+                }
+              },
+              {
+                "value": {
+                  "bVal": "undefined",
+                  "seen": [
+                    "a",
+                    "b",
+                    ""
+                  ],
+                  "size": 1
+                }
+              },
+              {
+                "value": {
+                  "bVal": "undefined",
+                  "seen": [
+                    "a",
+                    "b",
+                    ""
+                  ],
+                  "size": 1
+                }
+              }
+            ],
+            "probe": "ffae24321544d86815036330b4ed83fa10214298b7db37ac35fcd5354c7fd668",
+            "slot": 0,
+            "status": "clear"
+          },
+          "round": 0
+        },
+        {
+          "index": 1,
+          "kind": "legacy",
+          "reference": {
+            "binding": "6a37a65049b570f93d82f812eef4f9f11397b62661885cf49d492b3386aa1f93",
+            "observations": [
+              {
+                "value": {
+                  "entries": [
+                    [
+                      "a",
+                      2
+                    ],
+                    [
+                      "b",
+                      4
+                    ]
+                  ],
+                  "seen": [
+                    "a",
+                    "b",
+                    ""
+                  ]
+                }
+              },
+              {
+                "value": {
+                  "entries": [
+                    [
+                      "a",
+                      2
+                    ],
+                    [
+                      "b",
+                      4
+                    ]
+                  ],
+                  "seen": [
+                    "a",
+                    "b",
+                    ""
+                  ]
+                }
+              },
+              {
+                "value": {
+                  "entries": [
+                    [
+                      "b",
+                      4
+                    ],
+                    [
+                      "a",
+                      2
+                    ]
+                  ],
+                  "seen": [
+                    "a",
+                    "b",
+                    ""
+                  ]
+                }
+              },
+              {
+                "value": {
+                  "entries": [
+                    [
+                      "b",
+                      4
+                    ],
+                    [
+                      "a",
+                      2
+                    ]
+                  ],
+                  "seen": [
+                    "a",
+                    "b",
+                    ""
+                  ]
+                }
+              }
+            ],
+            "probe": "5f71b0b6f6a600f7a330b8e79cc6307b0746d5272504985fd95de2f1af5c521c",
+            "slot": 1,
+            "status": "clear"
+          },
+          "round": 0
+        }
+      ]
+    },
+    {
+      "cells": 8,
+      "key": "g137",
+      "name": "reverse",
+      "panel": "paired",
+      "verdicts": [
+        {
+          "index": 0,
+          "kind": "legacy",
+          "reference": {
+            "binding": "8d4e9e25de6179b5369190ba1fce2512e3df3126e8a120880195c341192bf676",
+            "observations": [
+              {
+                "value": {
+                  "newNames": [
+                    "a"
+                  ],
+                  "order": [
+                    "b"
+                  ]
+                }
+              },
+              {
+                "value": {
+                  "newNames": [
+                    "a"
+                  ],
+                  "order": [
+                    "b"
+                  ]
+                }
+              },
+              {
+                "value": {
+                  "newNames": [
+                    "c",
+                    "a"
+                  ],
+                  "order": [
+                    "d",
+                    "b"
+                  ]
+                }
+              },
+              {
+                "value": {
+                  "newNames": [
+                    "c",
+                    "a"
+                  ],
+                  "order": [
+                    "d",
+                    "b"
+                  ]
+                }
+              }
+            ],
+            "probe": "1b604003a788a6e35d2d4715b537a126f56ad9bc0bfab7a98184455dcc94e14f",
+            "slot": 0,
+            "status": "clear"
+          },
+          "round": 0
+        },
+        {
+          "index": 2,
+          "kind": "legacy",
+          "reference": {
+            "binding": "8d4e9e25de6179b5369190ba1fce2512e3df3126e8a120880195c341192bf676",
+            "observations": [
+              {
+                "value": {
+                  "firstLines": [
+                    " ctx",
+                    "+a",
+                    "-b"
+                  ],
+                  "firstOld": "b",
+                  "intact": true
+                }
+              },
+              {
+                "value": {
+                  "firstLines": [
+                    " ctx",
+                    "+a",
+                    "-b"
+                  ],
+                  "firstOld": "b",
+                  "intact": true
+                }
+              },
+              {
+                "value": {
+                  "firstLines": [
+                    " ctx",
+                    "+a",
+                    "-b"
+                  ],
+                  "firstOld": "d",
+                  "intact": true
+                }
+              },
+              {
+                "value": {
+                  "firstLines": [
+                    " ctx",
+                    "+a",
+                    "-b"
+                  ],
+                  "firstOld": "d",
+                  "intact": true
+                }
+              }
+            ],
+            "probe": "8473c38982db7f40ebf9da3c86eb248f54cf3db5af264f2427c63c8534a57cc4",
+            "slot": 1,
+            "status": "clear"
+          },
+          "round": 0
+        }
+      ]
+    },
+    {
+      "cells": 12,
+      "key": "g138",
+      "name": "comments",
+      "panel": "paired",
+      "verdicts": [
+        {
+          "index": 0,
+          "kind": "legacy",
+          "reference": {
+            "binding": "2acea98aed49926c2fe172b2ca363bcc010acd30e12bebd411ab86783f4db065",
+            "observations": [
+              {
+                "value": {
+                  "out": "  #a\n  #b"
+                }
+              },
+              {
+                "value": {
+                  "out": "  #a\n  #b"
+                }
+              },
+              {
+                "value": {
+                  "out": "  #a\n \n  #b"
+                }
+              },
+              {
+                "value": {
+                  "out": "  #a\n \n  #b"
+                }
+              }
+            ],
+            "probe": "5f18979b39e5925b5c26e6da40aed2e44a4f8a65dd4919ad889dc7ef7c57cc3f",
+            "slot": 0,
+            "status": "clear"
+          },
+          "round": 0
+        },
+        {
+          "index": 1,
+          "kind": "legacy",
+          "reference": {
+            "binding": "2acea98aed49926c2fe172b2ca363bcc010acd30e12bebd411ab86783f4db065",
+            "observations": [
+              {
+                "value": {
+                  "out": " # note"
+                }
+              },
+              {
+                "value": {
+                  "out": " # note"
+                }
+              },
+              {
+                "value": {
+                  "out": "\n  # note\n \n  # more"
+                }
+              },
+              {
+                "value": {
+                  "out": "\n  # note\n \n  # more"
+                }
+              }
+            ],
+            "probe": "f6c8cc577b1c42e48903f263dcc2f6dd877ada6198d26c66429f5709db170afc",
+            "slot": 1,
+            "status": "clear"
+          },
+          "round": 0
+        },
+        {
+          "index": 2,
+          "kind": "contract",
+          "reference": {
+            "binding": "2acea98aed49926c2fe172b2ca363bcc010acd30e12bebd411ab86783f4db065",
+            "observations": [
+              {
+                "value": false
+              },
+              {
+                "value": true
+              },
+              {
+                "value": true
+              },
+              {
+                "value": true
+              }
+            ],
+            "probe": "52ab32e737af7d4edbd184c1126af8a95dd2b260ff34c6834fbeea4eb235e275",
+            "slot": 2,
+            "status": "clear"
+          },
+          "round": 0
+        }
+      ]
+    },
+    {
+      "cells": 4,
+      "key": "g139",
+      "name": "lines",
+      "panel": "paired",
+      "verdicts": [
+        {
+          "index": 0,
+          "kind": "contract",
+          "reference": {
+            "binding": "1d901974626fc3912b5e52a9bba2e25a1ee8b5b26374a095a254ff2599e29292",
+            "observations": [
+              {
+                "value": false
+              },
+              {
+                "value": true
+              },
+              {
+                "value": true
+              },
+              {
+                "value": true
+              }
+            ],
+            "probe": "7627585a58ae3c0965ef80b6e654f1c80d8f2a246bc732048c6da92afa93370e",
+            "slot": 0,
+            "status": "clear"
+          },
+          "round": 0
+        }
+      ]
+    },
+    {
+      "cells": 4,
+      "key": "g143",
+      "name": "marks",
+      "panel": "paired",
+      "verdicts": [
+        {
+          "index": 0,
+          "kind": "legacy",
+          "reference": {
+            "binding": "5f77a19eb4462005820446e772ebce3408fa839488344b89bbb61faf469d7aac",
+            "observations": [
+              {
+                "value": {
+                  "ok": true,
+                  "points": 100,
+                  "strokes": 1
+                }
+              },
+              {
+                "value": {
+                  "ok": true,
+                  "points": 100,
+                  "strokes": 1
+                }
+              },
+              {
+                "value": {
+                  "error": "白板笔迹无效或超过 40,000 个点。",
+                  "ok": false
+                }
+              },
+              {
+                "value": {
+                  "error": "白板笔迹无效或超过 40,000 个点。",
+                  "ok": false
+                }
+              }
+            ],
+            "probe": "db884741475f79ee767b13d81140703b9643434f9bab2dfb2a6d2597cb570abf",
+            "slot": 0,
+            "status": "clear"
+          },
+          "round": 0
+        }
+      ]
+    },
+    {
+      "cells": 4,
+      "key": "g145",
+      "name": "completion",
+      "panel": "paired",
+      "verdicts": [
+        {
+          "index": 0,
+          "kind": "contract",
+          "reference": {
+            "binding": "ed65b937faf790b9a45f457c39fe14d0d15721c14b8a7f6f3296147fbab9bc60",
+            "observations": [
+              {
+                "value": false
+              },
+              {
+                "value": true
+              },
+              {
+                "value": true
+              },
+              {
+                "value": true
+              }
+            ],
+            "probe": "4b2a8b9e49ba1191bd1be90f8e36b6494968720292f8bf1ef3a2770ffcddbb5e",
+            "slot": 0,
+            "status": "clear"
+          },
+          "round": 0
+        }
+      ]
+    },
+    {
+      "cells": 12,
+      "key": "g146",
+      "name": "endings",
+      "panel": "paired",
+      "verdicts": [
+        {
+          "index": 0,
+          "kind": "legacy",
+          "reference": {
+            "binding": "e521e16ad13a14bd12cc1a12313864d71bd7b992a792f53da66611fff6689587",
+            "observations": [
+              {
+                "value": [
+                  "-a\r",
+                  "+b\r",
+                  " c\r"
+                ]
+              },
+              {
+                "value": [
+                  "-a\r",
+                  "+b\r",
+                  " c\r"
+                ]
+              },
+              {
+                "value": [
+                  "-old",
+                  "\\ No newline at end of file"
+                ]
+              },
+              {
+                "value": [
+                  "-old",
+                  "\\ No newline at end of file"
+                ]
+              }
+            ],
+            "probe": "1ab86bdcc752babb569843332e15d6e88a50b8fdb45091c64db4bc77fb1c6bef",
+            "slot": 0,
+            "status": "clear"
+          },
+          "round": 0
+        },
+        {
+          "index": 1,
+          "kind": "legacy",
+          "reference": {
+            "binding": "e521e16ad13a14bd12cc1a12313864d71bd7b992a792f53da66611fff6689587",
+            "observations": [
+              {
+                "value": [
+                  [
+                    "-a\r",
+                    "+b\r"
+                  ],
+                  [
+                    " x\r"
+                  ]
+                ]
+              },
+              {
+                "value": [
+                  [
+                    "-a\r",
+                    "+b\r"
+                  ],
+                  [
+                    " x\r"
+                  ]
+                ]
+              },
+              {
+                "value": [
+                  [
+                    "-old",
+                    "\\ No newline at end of file"
+                  ],
+                  [
+                    "+new",
+                    "\\ No newline at end of file"
+                  ]
+                ]
+              },
+              {
+                "value": [
+                  [
+                    "-old",
+                    "\\ No newline at end of file"
+                  ],
+                  [
+                    "+new",
+                    "\\ No newline at end of file"
+                  ]
+                ]
+              }
+            ],
+            "probe": "4c2632840691406c29fe5dfe2c2569eb3020aa50612a576775ffa99c01e771d1",
+            "slot": 1,
+            "status": "clear"
+          },
+          "round": 0
+        },
+        {
+          "index": 2,
+          "kind": "contract",
+          "reference": {
+            "binding": "e521e16ad13a14bd12cc1a12313864d71bd7b992a792f53da66611fff6689587",
+            "observations": [
+              {
+                "value": true
+              },
+              {
+                "value": true
+              },
+              {
+                "value": true
+              },
+              {
+                "value": true
+              }
+            ],
+            "probe": "a425a91c13ce48145c052930ee2c7e3443005258f591c9bc8885cc4d17900b6a",
+            "slot": 2,
+            "status": "clear"
+          },
+          "round": 0
+        }
+      ]
+    }
+  ],
+  "receipts": "9057696326c9841ffd9c5fb7612193b9d83be3202848a8214728f0ddf3327b56"
+}

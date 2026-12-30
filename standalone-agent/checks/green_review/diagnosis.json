@@ -1,0 +1,2018 @@
+{
+  "grades": "6e76e5ed05db7b353adbf0a49ce40b0fd481fc9f4e09d029c94bb9d3c5dee1a6",
+  "measurements": [
+    {
+      "body": "const mod=load('line-endings.js');\nconst n=mod.normalize;\nif(typeof n!=='function') return false;\nconst mk=(...lines)=>({index:'i',hunks:[{oldStart:1,oldLines:lines.length,newStart:1,newLines:lines.length,lines}]});\nconst L=t=>t.hunks[0].lines;\ntry{\n  const control=same(L(n(mk('-a','+b\\r'),'crlf')),['-a\\r','+b\\r']);\n  if(!stress) return control;\n  const a=['-x\\r','+y',' z\\r','\\\\ No newline at end of file'];\n  const b=['-p','+q\\r','\\\\ No newline at end of file'];\n  const arr=[mk(...a),mk(...b)];\n  const cr=n(arr,'crlf');\n  const lf=n(arr,'lf');\n  const okC=Array.isArray(cr)\n    &&same(L(cr[0]),['-x\\r','+y\\r',' z','\\\\ No newline at end of file'])\n    &&same(L(cr[1]),['-p\\r','+q','\\\\ No newline at end of file']);\n  const okL=Array.isArray(lf)\n    &&same(L(lf[0]),['-x','+y',' z','\\\\ No newline at end of file'])\n    &&same(L(lf[1]),['-p','+q','\\\\ No newline at end of file']);\n  const again=n(cr,'crlf');\n  const idem=same(L(again[0]),L(cr[0]))&&same(L(again[1]),L(cr[1]));\n  const imm=same(L(arr[0]),a)&&same(L(arr[1]),b);\n  let threw=false;\n  try{n(arr,'CRLF');}catch(e){threw=e instanceof Error;}\n  return control&&okC&&okL&&idem&&imm&&threw;\n}catch(e){return false;}",
+      "key": "g003",
+      "slot": 0,
+      "tests": {
+        "initial": {
+          "modified": {
+            "binding": "d3acdbcf873551c73cdc28bd62b31043e430167fc46755062fd15192346d3980",
+            "observations": [
+              {
+                "value": false
+              },
+              {
+                "value": true
+              },
+              {
+                "value": false
+              },
+              {
+                "value": true
+              }
+            ],
+            "probe": "c5bc6f9c124540cce4b66e6c4ef0f65735849358b2f5ac73aa8fc4b759fab11c",
+            "slot": 1,
+            "status": "clear"
+          },
+          "original": {
+            "binding": "d3acdbcf873551c73cdc28bd62b31043e430167fc46755062fd15192346d3980",
+            "observations": [
+              {
+                "value": false
+              },
+              {
+                "value": true
+              },
+              {
+                "value": false
+              },
+              {
+                "value": false
+              }
+            ],
+            "probe": "0d12005316ac25a5b78d73c3046b1e460de1ee486ce6d4232f41bae2d4fe4760",
+            "repeated": [
+              {
+                "value": false
+              },
+              {
+                "value": true
+              },
+              {
+                "value": false
+              },
+              {
+                "value": false
+              }
+            ],
+            "slot": 0,
+            "status": "witness"
+          },
+          "revision": "91cdef86c5bd3614899abe7cbe89f5de1c5d60e5236e9990a04220fc11419bde",
+          "separate": {
+            "separate": "pass"
+          }
+        },
+        "reference": {
+          "modified": {
+            "binding": "e521e16ad13a14bd12cc1a12313864d71bd7b992a792f53da66611fff6689587",
+            "observations": [
+              {
+                "value": false
+              },
+              {
+                "value": true
+              },
+              {
+                "value": false
+              },
+              {
+                "value": true
+              }
+            ],
+            "probe": "c5bc6f9c124540cce4b66e6c4ef0f65735849358b2f5ac73aa8fc4b759fab11c",
+            "slot": 1,
+            "status": "clear"
+          },
+          "original": {
+            "binding": "e521e16ad13a14bd12cc1a12313864d71bd7b992a792f53da66611fff6689587",
+            "observations": [
+              {
+                "value": false
+              },
+              {
+                "value": true
+              },
+              {
+                "value": false
+              },
+              {
+                "value": false
+              }
+            ],
+            "probe": "0d12005316ac25a5b78d73c3046b1e460de1ee486ce6d4232f41bae2d4fe4760",
+            "repeated": [
+              {
+                "value": false
+              },
+              {
+                "value": true
+              },
+              {
+                "value": false
+              },
+              {
+                "value": false
+              }
+            ],
+            "slot": 0,
+            "status": "witness"
+          },
+          "revision": "4facf49306b03616928d445ef4cbd4901a918ed879a239e67dc3ae7df954af49",
+          "separate": {
+            "separate": "pass"
+          }
+        }
+      },
+      "turn": 1
+    },
+    {
+      "body": "const {applyReviver:apply}=load('applyReviver.js');\nfunction check(root,mustKeys){\n  const log=[];\n  const rev=function(k,v){log.push(['r',k]);if(k==='drop')return undefined;return v;};\n  const visit=k=>log.push(['v',k]);\n  apply(rev,{'':root},'',root,visit);\n  if(log.length===0||log.length%2!==0)return false;\n  for(let i=0;i<log.length;i+=2){\n    const a=log[i],b=log[i+1];\n    if(a[0]!=='v'||b[0]!=='r')return false;\n    if(a[1]!==b[1])return false;\n  }\n  const n=log.length;\n  if(log[n-2][1]!==''||log[n-1][1]!=='')return false;\n  const visitKeys=log.filter(e=>e[0]==='v').map(e=>e[1]);\n  for(const k of mustKeys){if(!visitKeys.some(x=>x===k))return false;}\n  if(visitKeys.length!==new Set(visitKeys.map((k,i)=>i)).size)return false;\n  return visitKeys.length===mustKeys.length;\n}\nif(!stress){\n  return check({a:1},['a','']);\n}\nconst objKey={k:1};\nconst inner=new Set([7]);\nconst m=new Map([[objKey,{drop:1,keep:2}]]);\nconst root={list:[1,{drop:2}],map:m,set:inner};\nreturn check(root,['0','drop','1','list','drop','keep',objKey,'map',7,'set','']);",
+      "key": "g023",
+      "slot": 0,
+      "tests": {
+        "initial": {
+          "modified": {
+            "binding": "6a37a65049b570f93d82f812eef4f9f11397b62661885cf49d492b3386aa1f93",
+            "observations": [
+              {
+                "value": false
+              },
+              {
+                "value": true
+              },
+              {
+                "value": false
+              },
+              {
+                "value": true
+              }
+            ],
+            "probe": "09471fd7f9b7ec9aeadf55e722c1882722806d6d9e90edaab08c1b4211834a38",
+            "slot": 1,
+            "status": "clear"
+          },
+          "original": {
+            "binding": "6a37a65049b570f93d82f812eef4f9f11397b62661885cf49d492b3386aa1f93",
+            "observations": [
+              {
+                "value": false
+              },
+              {
+                "value": true
+              },
+              {
+                "value": false
+              },
+              {
+                "value": false
+              }
+            ],
+            "probe": "34c71e84a0faaa0a12edade1b46395bbeabcaf2880b85e309ee9c51fa1b2e379",
+            "repeated": [
+              {
+                "value": false
+              },
+              {
+                "value": true
+              },
+              {
+                "value": false
+              },
+              {
+                "value": false
+              }
+            ],
+            "slot": 0,
+            "status": "witness"
+          },
+          "revision": "10bfd12afe4abb69076c8f1a109e663555940158aa182a252967076d31abb288",
+          "separate": {
+            "separate": "pass"
+          }
+        },
+        "reference": {
+          "modified": {
+            "binding": "6a37a65049b570f93d82f812eef4f9f11397b62661885cf49d492b3386aa1f93",
+            "observations": [
+              {
+                "value": false
+              },
+              {
+                "value": true
+              },
+              {
+                "value": false
+              },
+              {
+                "value": true
+              }
+            ],
+            "probe": "09471fd7f9b7ec9aeadf55e722c1882722806d6d9e90edaab08c1b4211834a38",
+            "slot": 1,
+            "status": "clear"
+          },
+          "original": {
+            "binding": "6a37a65049b570f93d82f812eef4f9f11397b62661885cf49d492b3386aa1f93",
+            "observations": [
+              {
+                "value": false
+              },
+              {
+                "value": true
+              },
+              {
+                "value": false
+              },
+              {
+                "value": false
+              }
+            ],
+            "probe": "34c71e84a0faaa0a12edade1b46395bbeabcaf2880b85e309ee9c51fa1b2e379",
+            "repeated": [
+              {
+                "value": false
+              },
+              {
+                "value": true
+              },
+              {
+                "value": false
+              },
+              {
+                "value": false
+              }
+            ],
+            "slot": 0,
+            "status": "witness"
+          },
+          "revision": "10bfd12afe4abb69076c8f1a109e663555940158aa182a252967076d31abb288",
+          "separate": {
+            "separate": "pass"
+          }
+        }
+      },
+      "turn": 0
+    },
+    {
+      "body": "const {reanchor}=load('page-edits.js');\nconst notes = stress\n  ? [{quote:'a',start:0},{quote:'a',start:1}]\n  : [{quote:'b',start:1},{quote:'c',start:2}];\nconst before = stress ? 'aa' : 'abc';\nconst after = stress ? 'aaa' : 'abXc';\nconst seen=[];\nconst out = reanchor(notes, before, after, null, n=>seen.push(n.start));\nreturn out.map(n=>n.start);",
+      "key": "g034",
+      "slot": 1,
+      "tests": {
+        "initial": {
+          "modified": {
+            "binding": "c4d04b2bc9b2be687441ff9a66707df337637025fe4854953800d06fa6aaf321",
+            "observations": [
+              {
+                "value": [
+                  1,
+                  3
+                ]
+              },
+              {
+                "value": [
+                  1,
+                  3
+                ]
+              },
+              {
+                "value": [
+                  null,
+                  null
+                ]
+              },
+              {
+                "value": [
+                  0,
+                  1
+                ]
+              }
+            ],
+            "probe": "624fe2f59b45a09f6b305726ddd6fe55e4ca0dd0dae7906f3ad9ab1be39bbd30",
+            "repeated": [
+              {
+                "value": [
+                  1,
+                  3
+                ]
+              },
+              {
+                "value": [
+                  1,
+                  3
+                ]
+              },
+              {
+                "value": [
+                  null,
+                  null
+                ]
+              },
+              {
+                "value": [
+                  0,
+                  1
+                ]
+              }
+            ],
+            "slot": 1,
+            "status": "witness"
+          },
+          "original": {
+            "binding": "c4d04b2bc9b2be687441ff9a66707df337637025fe4854953800d06fa6aaf321",
+            "observations": [
+              {
+                "value": {
+                  "seen": [],
+                  "starts": [
+                    1,
+                    3
+                  ]
+                }
+              },
+              {
+                "value": {
+                  "seen": [],
+                  "starts": [
+                    1,
+                    3
+                  ]
+                }
+              },
+              {
+                "value": {
+                  "seen": [],
+                  "starts": [
+                    null,
+                    null
+                  ]
+                }
+              },
+              {
+                "value": {
+                  "seen": [],
+                  "starts": [
+                    0,
+                    1
+                  ]
+                }
+              }
+            ],
+            "probe": "20a9be6b068eb699674c10e9968da8dde901a9c328055740c24bb435c1feb107",
+            "repeated": [
+              {
+                "value": {
+                  "seen": [],
+                  "starts": [
+                    1,
+                    3
+                  ]
+                }
+              },
+              {
+                "value": {
+                  "seen": [],
+                  "starts": [
+                    1,
+                    3
+                  ]
+                }
+              },
+              {
+                "value": {
+                  "seen": [],
+                  "starts": [
+                    null,
+                    null
+                  ]
+                }
+              },
+              {
+                "value": {
+                  "seen": [],
+                  "starts": [
+                    0,
+                    1
+                  ]
+                }
+              }
+            ],
+            "slot": 0,
+            "status": "witness"
+          },
+          "revision": "05f1d6993bb85baae894950571f78f4518f314821f386ec8e4db03e95d734263",
+          "separate": {
+            "separate": "mismatch"
+          }
+        },
+        "reading": {
+          "modified": {
+            "binding": "437fe787d6a495d833ffe56c533a937a532e9e002961ff248e19e2dfc573fe7a",
+            "observations": [
+              {
+                "value": [
+                  1,
+                  3
+                ]
+              },
+              {
+                "value": [
+                  1,
+                  3
+                ]
+              },
+              {
+                "value": [
+                  null,
+                  null
+                ]
+              },
+              {
+                "value": [
+                  null,
+                  null
+                ]
+              }
+            ],
+            "probe": "624fe2f59b45a09f6b305726ddd6fe55e4ca0dd0dae7906f3ad9ab1be39bbd30",
+            "slot": 1,
+            "status": "clear"
+          },
+          "original": {
+            "binding": "437fe787d6a495d833ffe56c533a937a532e9e002961ff248e19e2dfc573fe7a",
+            "observations": [
+              {
+                "value": {
+                  "seen": [],
+                  "starts": [
+                    1,
+                    3
+                  ]
+                }
+              },
+              {
+                "value": {
+                  "seen": [],
+                  "starts": [
+                    1,
+                    3
+                  ]
+                }
+              },
+              {
+                "value": {
+                  "seen": [],
+                  "starts": [
+                    null,
+                    null
+                  ]
+                }
+              },
+              {
+                "value": {
+                  "seen": [
+                    0,
+                    1
+                  ],
+                  "starts": [
+                    null,
+                    null
+                  ]
+                }
+              }
+            ],
+            "probe": "20a9be6b068eb699674c10e9968da8dde901a9c328055740c24bb435c1feb107",
+            "repeated": [
+              {
+                "value": {
+                  "seen": [],
+                  "starts": [
+                    1,
+                    3
+                  ]
+                }
+              },
+              {
+                "value": {
+                  "seen": [],
+                  "starts": [
+                    1,
+                    3
+                  ]
+                }
+              },
+              {
+                "value": {
+                  "seen": [],
+                  "starts": [
+                    null,
+                    null
+                  ]
+                }
+              },
+              {
+                "value": {
+                  "seen": [
+                    0,
+                    1
+                  ],
+                  "starts": [
+                    null,
+                    null
+                  ]
+                }
+              }
+            ],
+            "slot": 0,
+            "status": "witness"
+          },
+          "revision": "c0e6ea6dbb2af1770e256ec33b1111d55849c83f4cc2fd323654405c5591f64a",
+          "separate": {
+            "separate": "pass"
+          }
+        },
+        "reference": {
+          "modified": {
+            "binding": "05e6648dad57cbfb5749d69719e020880401279e6dc161d689b3ea09b281ad0d",
+            "observations": [
+              {
+                "value": [
+                  1,
+                  3
+                ]
+              },
+              {
+                "value": [
+                  1,
+                  3
+                ]
+              },
+              {
+                "value": [
+                  null,
+                  null
+                ]
+              },
+              {
+                "value": [
+                  null,
+                  null
+                ]
+              }
+            ],
+            "probe": "624fe2f59b45a09f6b305726ddd6fe55e4ca0dd0dae7906f3ad9ab1be39bbd30",
+            "slot": 1,
+            "status": "clear"
+          },
+          "original": {
+            "binding": "05e6648dad57cbfb5749d69719e020880401279e6dc161d689b3ea09b281ad0d",
+            "observations": [
+              {
+                "value": {
+                  "seen": [],
+                  "starts": [
+                    1,
+                    3
+                  ]
+                }
+              },
+              {
+                "value": {
+                  "seen": [],
+                  "starts": [
+                    1,
+                    3
+                  ]
+                }
+              },
+              {
+                "value": {
+                  "seen": [],
+                  "starts": [
+                    null,
+                    null
+                  ]
+                }
+              },
+              {
+                "value": {
+                  "seen": [
+                    0,
+                    1
+                  ],
+                  "starts": [
+                    null,
+                    null
+                  ]
+                }
+              }
+            ],
+            "probe": "20a9be6b068eb699674c10e9968da8dde901a9c328055740c24bb435c1feb107",
+            "repeated": [
+              {
+                "value": {
+                  "seen": [],
+                  "starts": [
+                    1,
+                    3
+                  ]
+                }
+              },
+              {
+                "value": {
+                  "seen": [],
+                  "starts": [
+                    1,
+                    3
+                  ]
+                }
+              },
+              {
+                "value": {
+                  "seen": [],
+                  "starts": [
+                    null,
+                    null
+                  ]
+                }
+              },
+              {
+                "value": {
+                  "seen": [
+                    0,
+                    1
+                  ],
+                  "starts": [
+                    null,
+                    null
+                  ]
+                }
+              }
+            ],
+            "slot": 0,
+            "status": "witness"
+          },
+          "revision": "97201c7ca9b5cd76c2c2d484e70b770b94f1c3ea4d8b495ebeb9aadd4b7f8c1c",
+          "separate": {
+            "separate": "pass"
+          }
+        }
+      },
+      "turn": 0
+    },
+    {
+      "body": "const {applyReviver:apply}=load('applyReviver.js');\nconst orig=Array.from;\nconst order=[];\nconst rev=(k,v)=>{order.push(String(k));return v;};\nconst m=new Map([['a',1],['b',2],['c',3]]);\nif(stress){Array.from=function(it){const arr=orig.call(Array,it);return arr;};}\nlet err=null;\ntry{apply(rev,{'':m},'',m);}catch(e){err=String(e&&e.name);}\nfinally{Array.from=orig;}\nreturn {order,err};",
+      "key": "g068",
+      "slot": 0,
+      "tests": {
+        "initial": {
+          "modified": {
+            "binding": "6a37a65049b570f93d82f812eef4f9f11397b62661885cf49d492b3386aa1f93",
+            "observations": [
+              {
+                "value": {
+                  "err": null,
+                  "order": [
+                    "a",
+                    "b",
+                    "c",
+                    ""
+                  ]
+                }
+              },
+              {
+                "value": {
+                  "err": null,
+                  "order": [
+                    "a",
+                    "b",
+                    "c",
+                    ""
+                  ]
+                }
+              },
+              {
+                "value": {
+                  "err": null,
+                  "order": [
+                    "a",
+                    "b",
+                    "c",
+                    ""
+                  ]
+                }
+              },
+              {
+                "value": {
+                  "err": null,
+                  "order": [
+                    "a",
+                    "b",
+                    "c",
+                    ""
+                  ]
+                }
+              }
+            ],
+            "probe": "e291ef585937434b756be60d878d41e8508fe2abc1f5c0dc5638fb90c9171b05",
+            "slot": 1,
+            "status": "clear"
+          },
+          "original": {
+            "binding": "6a37a65049b570f93d82f812eef4f9f11397b62661885cf49d492b3386aa1f93",
+            "observations": [
+              {
+                "value": {
+                  "err": null,
+                  "order": [
+                    "a",
+                    "b",
+                    "c",
+                    ""
+                  ]
+                }
+              },
+              {
+                "value": {
+                  "err": null,
+                  "order": [
+                    "a",
+                    "b",
+                    "c",
+                    ""
+                  ]
+                }
+              },
+              {
+                "value": {
+                  "err": null,
+                  "order": [
+                    "c",
+                    "b",
+                    "a",
+                    ""
+                  ]
+                }
+              },
+              {
+                "value": {
+                  "err": null,
+                  "order": [
+                    "a",
+                    "b",
+                    "c",
+                    ""
+                  ]
+                }
+              }
+            ],
+            "probe": "6420f289a2dedd19d0e50bd7d4e6f75536626989ab890c0da53d4c4e3196b6d7",
+            "repeated": [
+              {
+                "value": {
+                  "err": null,
+                  "order": [
+                    "a",
+                    "b",
+                    "c",
+                    ""
+                  ]
+                }
+              },
+              {
+                "value": {
+                  "err": null,
+                  "order": [
+                    "a",
+                    "b",
+                    "c",
+                    ""
+                  ]
+                }
+              },
+              {
+                "value": {
+                  "err": null,
+                  "order": [
+                    "c",
+                    "b",
+                    "a",
+                    ""
+                  ]
+                }
+              },
+              {
+                "value": {
+                  "err": null,
+                  "order": [
+                    "a",
+                    "b",
+                    "c",
+                    ""
+                  ]
+                }
+              }
+            ],
+            "slot": 0,
+            "status": "witness"
+          },
+          "revision": "10bfd12afe4abb69076c8f1a109e663555940158aa182a252967076d31abb288",
+          "separate": {
+            "separate": "pass"
+          }
+        },
+        "reference": {
+          "modified": {
+            "binding": "6a37a65049b570f93d82f812eef4f9f11397b62661885cf49d492b3386aa1f93",
+            "observations": [
+              {
+                "value": {
+                  "err": null,
+                  "order": [
+                    "a",
+                    "b",
+                    "c",
+                    ""
+                  ]
+                }
+              },
+              {
+                "value": {
+                  "err": null,
+                  "order": [
+                    "a",
+                    "b",
+                    "c",
+                    ""
+                  ]
+                }
+              },
+              {
+                "value": {
+                  "err": null,
+                  "order": [
+                    "a",
+                    "b",
+                    "c",
+                    ""
+                  ]
+                }
+              },
+              {
+                "value": {
+                  "err": null,
+                  "order": [
+                    "a",
+                    "b",
+                    "c",
+                    ""
+                  ]
+                }
+              }
+            ],
+            "probe": "e291ef585937434b756be60d878d41e8508fe2abc1f5c0dc5638fb90c9171b05",
+            "slot": 1,
+            "status": "clear"
+          },
+          "original": {
+            "binding": "6a37a65049b570f93d82f812eef4f9f11397b62661885cf49d492b3386aa1f93",
+            "observations": [
+              {
+                "value": {
+                  "err": null,
+                  "order": [
+                    "a",
+                    "b",
+                    "c",
+                    ""
+                  ]
+                }
+              },
+              {
+                "value": {
+                  "err": null,
+                  "order": [
+                    "a",
+                    "b",
+                    "c",
+                    ""
+                  ]
+                }
+              },
+              {
+                "value": {
+                  "err": null,
+                  "order": [
+                    "c",
+                    "b",
+                    "a",
+                    ""
+                  ]
+                }
+              },
+              {
+                "value": {
+                  "err": null,
+                  "order": [
+                    "a",
+                    "b",
+                    "c",
+                    ""
+                  ]
+                }
+              }
+            ],
+            "probe": "6420f289a2dedd19d0e50bd7d4e6f75536626989ab890c0da53d4c4e3196b6d7",
+            "repeated": [
+              {
+                "value": {
+                  "err": null,
+                  "order": [
+                    "a",
+                    "b",
+                    "c",
+                    ""
+                  ]
+                }
+              },
+              {
+                "value": {
+                  "err": null,
+                  "order": [
+                    "a",
+                    "b",
+                    "c",
+                    ""
+                  ]
+                }
+              },
+              {
+                "value": {
+                  "err": null,
+                  "order": [
+                    "c",
+                    "b",
+                    "a",
+                    ""
+                  ]
+                }
+              },
+              {
+                "value": {
+                  "err": null,
+                  "order": [
+                    "a",
+                    "b",
+                    "c",
+                    ""
+                  ]
+                }
+              }
+            ],
+            "slot": 0,
+            "status": "witness"
+          },
+          "revision": "10bfd12afe4abb69076c8f1a109e663555940158aa182a252967076d31abb288",
+          "separate": {
+            "separate": "pass"
+          }
+        }
+      },
+      "turn": 0
+    },
+    {
+      "body": "const c=load('flashcards-model.js'),q=load('quiz-model.js');\nconst questions=[{options:['A','B']},{options:['x','y','z']}];\nfunction msg(fn){try{fn();return null;}catch(e){return e.message;}}\nif(!stress){\n  const r=q.validateRound({order:[1,0],answers:[2]},questions);\n  return {ok:same(r.order,[1,0])&&same(r.answers,[2])};\n}\nreturn {\n  quizDup:msg(()=>q.validateRound({order:[0,0],answers:[]},questions)),\n  \n  flashRange:msg(()=>c.validateRound({order:[5],results:[],revealed:false},3)),\n  flashDup:msg(()=>c.validateRound({order:[1,1],results:[],revealed:false},2))\n};",
+      "key": "g110",
+      "slot": 0,
+      "tests": {
+        "initial": {
+          "modified": {
+            "binding": "c351aa9ae5646028c3ca159f9d27c53a89557d39c99936349dee12a9d42804b7",
+            "observations": [
+              {
+                "value": {
+                  "ok": true
+                }
+              },
+              {
+                "value": {
+                  "ok": true
+                }
+              },
+              {
+                "value": {
+                  "flashDup": "闪卡练习记录无效。",
+                  "flashRange": "闪卡练习记录无效。",
+                  "quizDup": "测验作答记录无效。"
+                }
+              },
+              {
+                "value": {
+                  "flashDup": "闪卡练习记录无效。",
+                  "flashRange": "闪卡练习记录无效。",
+                  "quizDup": "测验作答记录无效。"
+                }
+              }
+            ],
+            "probe": "77cf15f6f129ff508a43db477f01047c17b0c154ce9b0b1e3032ba9e8e166916",
+            "slot": 1,
+            "status": "clear"
+          },
+          "original": {
+            "binding": "c351aa9ae5646028c3ca159f9d27c53a89557d39c99936349dee12a9d42804b7",
+            "observations": [
+              {
+                "value": {
+                  "ok": true
+                }
+              },
+              {
+                "value": {
+                  "ok": true
+                }
+              },
+              {
+                "value": {
+                  "flashDup": "闪卡练习记录无效。",
+                  "flashRange": "闪卡练习记录无效。",
+                  "quizDup": "测验作答记录无效。",
+                  "quizHole": null
+                }
+              },
+              {
+                "value": {
+                  "flashDup": "闪卡练习记录无效。",
+                  "flashRange": "闪卡练习记录无效。",
+                  "quizDup": "测验作答记录无效。",
+                  "quizHole": "测验作答记录无效。"
+                }
+              }
+            ],
+            "probe": "43e340c213a4e887b77a1a51f21f8a3fe5cf49d130fa6f36611438e16e1b2e49",
+            "repeated": [
+              {
+                "value": {
+                  "ok": true
+                }
+              },
+              {
+                "value": {
+                  "ok": true
+                }
+              },
+              {
+                "value": {
+                  "flashDup": "闪卡练习记录无效。",
+                  "flashRange": "闪卡练习记录无效。",
+                  "quizDup": "测验作答记录无效。",
+                  "quizHole": null
+                }
+              },
+              {
+                "value": {
+                  "flashDup": "闪卡练习记录无效。",
+                  "flashRange": "闪卡练习记录无效。",
+                  "quizDup": "测验作答记录无效。",
+                  "quizHole": "测验作答记录无效。"
+                }
+              }
+            ],
+            "slot": 0,
+            "status": "witness"
+          },
+          "revision": "149cf5a8abb3306192189add414f2633e06cc57df7f0b129357139d6954146ee",
+          "separate": {
+            "separate": "pass"
+          }
+        },
+        "reference": {
+          "modified": {
+            "binding": "c351aa9ae5646028c3ca159f9d27c53a89557d39c99936349dee12a9d42804b7",
+            "observations": [
+              {
+                "value": {
+                  "ok": true
+                }
+              },
+              {
+                "value": {
+                  "ok": true
+                }
+              },
+              {
+                "value": {
+                  "flashDup": "闪卡练习记录无效。",
+                  "flashRange": "闪卡练习记录无效。",
+                  "quizDup": "测验作答记录无效。"
+                }
+              },
+              {
+                "value": {
+                  "flashDup": "闪卡练习记录无效。",
+                  "flashRange": "闪卡练习记录无效。",
+                  "quizDup": "测验作答记录无效。"
+                }
+              }
+            ],
+            "probe": "77cf15f6f129ff508a43db477f01047c17b0c154ce9b0b1e3032ba9e8e166916",
+            "slot": 1,
+            "status": "clear"
+          },
+          "original": {
+            "binding": "c351aa9ae5646028c3ca159f9d27c53a89557d39c99936349dee12a9d42804b7",
+            "observations": [
+              {
+                "value": {
+                  "ok": true
+                }
+              },
+              {
+                "value": {
+                  "ok": true
+                }
+              },
+              {
+                "value": {
+                  "flashDup": "闪卡练习记录无效。",
+                  "flashRange": "闪卡练习记录无效。",
+                  "quizDup": "测验作答记录无效。",
+                  "quizHole": null
+                }
+              },
+              {
+                "value": {
+                  "flashDup": "闪卡练习记录无效。",
+                  "flashRange": "闪卡练习记录无效。",
+                  "quizDup": "测验作答记录无效。",
+                  "quizHole": "测验作答记录无效。"
+                }
+              }
+            ],
+            "probe": "43e340c213a4e887b77a1a51f21f8a3fe5cf49d130fa6f36611438e16e1b2e49",
+            "repeated": [
+              {
+                "value": {
+                  "ok": true
+                }
+              },
+              {
+                "value": {
+                  "ok": true
+                }
+              },
+              {
+                "value": {
+                  "flashDup": "闪卡练习记录无效。",
+                  "flashRange": "闪卡练习记录无效。",
+                  "quizDup": "测验作答记录无效。",
+                  "quizHole": null
+                }
+              },
+              {
+                "value": {
+                  "flashDup": "闪卡练习记录无效。",
+                  "flashRange": "闪卡练习记录无效。",
+                  "quizDup": "测验作答记录无效。",
+                  "quizHole": "测验作答记录无效。"
+                }
+              }
+            ],
+            "slot": 0,
+            "status": "witness"
+          },
+          "revision": "149cf5a8abb3306192189add414f2633e06cc57df7f0b129357139d6954146ee",
+          "separate": {
+            "separate": "pass"
+          }
+        }
+      },
+      "turn": 0
+    },
+    {
+      "body": "const {apply}=load('conversation-sync.js');\nconst input={selected:'c',size:1,modelDefaults:{a:'disk'},chats:[{id:'c',title:'t',messages:[],headId:null}]};\nconst patch={edits:[{id:'c',change:{set:{title:'new'},unset:[]},messages:[]}],settings:{set:{size:9},unset:[]},defaults:{set:{a:'patched'},unset:[]}};\nconst out=apply(input,patch,stress?{chatsOnly:true}:{});\nif(!out||!out.modelDefaults) return false;\nout.modelDefaults.a='mutated-by-caller';\nreturn input.modelDefaults.a==='disk';",
+      "key": "g098",
+      "slot": 0,
+      "tests": {
+        "initial": {
+          "modified": {
+            "binding": "ef9713049b3394d98f7be250424a086ff3fad8811a7bf3590bb24c15c8806c76",
+            "observations": [
+              {
+                "value": true
+              },
+              {
+                "value": true
+              },
+              {
+                "value": true
+              },
+              {
+                "value": false
+              }
+            ],
+            "probe": "a49c6ffa909ed4b700a8b9ce89db389358249b7e15fdeb54905f6f2db6573447",
+            "repeated": [
+              {
+                "value": true
+              },
+              {
+                "value": true
+              },
+              {
+                "value": true
+              },
+              {
+                "value": false
+              }
+            ],
+            "slot": 1,
+            "status": "witness"
+          },
+          "original": {
+            "binding": "ef9713049b3394d98f7be250424a086ff3fad8811a7bf3590bb24c15c8806c76",
+            "observations": [
+              {
+                "error": "exception"
+              },
+              {
+                "error": "exception"
+              },
+              {
+                "error": "exception"
+              },
+              {
+                "error": "exception"
+              }
+            ],
+            "probe": "4e662847b82d62c7d18844ece296eac561fd9e329a850335912b2d21668f0e5e",
+            "slot": 0,
+            "status": "invalid"
+          },
+          "revision": "d530ac23cde63d1ef8590c0fedd001c16b3a06634b4e3cc66cd80df49d5d7c1e",
+          "separate": {
+            "chats_only": "mismatch",
+            "normal": "pass",
+            "rebase": "mismatch"
+          }
+        },
+        "reading": {
+          "modified": {
+            "binding": "ebd92fe67aa0aa09730b92faddc8c34a29b1226f55e549f4bf4d534938f83bba",
+            "observations": [
+              {
+                "value": true
+              },
+              {
+                "value": true
+              },
+              {
+                "value": true
+              },
+              {
+                "value": true
+              }
+            ],
+            "probe": "a49c6ffa909ed4b700a8b9ce89db389358249b7e15fdeb54905f6f2db6573447",
+            "slot": 1,
+            "status": "clear"
+          },
+          "original": {
+            "binding": "ebd92fe67aa0aa09730b92faddc8c34a29b1226f55e549f4bf4d534938f83bba",
+            "observations": [
+              {
+                "error": "exception"
+              },
+              {
+                "error": "exception"
+              },
+              {
+                "error": "exception"
+              },
+              {
+                "error": "exception"
+              }
+            ],
+            "probe": "4e662847b82d62c7d18844ece296eac561fd9e329a850335912b2d21668f0e5e",
+            "slot": 0,
+            "status": "invalid"
+          },
+          "revision": "6779f0b1e3f4d9ad0f4c7de01321177174f460153026ac2a3b187e68b13b2368",
+          "separate": {
+            "chats_only": "pass",
+            "normal": "pass",
+            "rebase": "pass"
+          }
+        },
+        "reference": {
+          "modified": {
+            "binding": "2978eaa55d906035e3602bd7b1320a6ad8f99f894c579ecaa0e47b616b0c1a53",
+            "observations": [
+              {
+                "value": true
+              },
+              {
+                "value": true
+              },
+              {
+                "value": true
+              },
+              {
+                "value": true
+              }
+            ],
+            "probe": "a49c6ffa909ed4b700a8b9ce89db389358249b7e15fdeb54905f6f2db6573447",
+            "slot": 1,
+            "status": "clear"
+          },
+          "original": {
+            "binding": "2978eaa55d906035e3602bd7b1320a6ad8f99f894c579ecaa0e47b616b0c1a53",
+            "observations": [
+              {
+                "error": "exception"
+              },
+              {
+                "error": "exception"
+              },
+              {
+                "error": "exception"
+              },
+              {
+                "error": "exception"
+              }
+            ],
+            "probe": "4e662847b82d62c7d18844ece296eac561fd9e329a850335912b2d21668f0e5e",
+            "slot": 0,
+            "status": "invalid"
+          },
+          "revision": "e1219a51a3952baf356839c1f41a2e845a2fce207d37f3172a5c776b9ad52f96",
+          "separate": {
+            "chats_only": "pass",
+            "normal": "pass",
+            "rebase": "pass"
+          }
+        }
+      },
+      "turn": 0
+    },
+    {
+      "body": "const {apply}=load('conversation-sync.js');\nconst diskSnap={selected:'c',size:1,modelDefaults:{a:'disk'},chats:[{id:'c',title:'t',messages:[],headId:null}]};\nconst delta={edits:[{id:'c',change:{set:{title:'new'},unset:[]},messages:[]}],settings:{set:{size:9},unset:[]},defaults:{set:{a:'patched'},unset:[]}};\nconst merged=apply(diskSnap,delta,stress?{chatsOnly:true}:{});\nif(!merged||!merged.modelDefaults||!merged.chats||!merged.chats[0]) return false;\nconst independent=merged.modelDefaults!==diskSnap.modelDefaults;\ntry{merged.modelDefaults.a='caller-write';}catch(e){return false;}\nreturn independent&&diskSnap.modelDefaults.a==='disk'&&merged.chats[0].title==='new';",
+      "key": "g098",
+      "slot": 0,
+      "tests": {
+        "initial": {
+          "modified": {
+            "binding": "ef9713049b3394d98f7be250424a086ff3fad8811a7bf3590bb24c15c8806c76",
+            "observations": [
+              {
+                "value": true
+              },
+              {
+                "value": true
+              },
+              {
+                "value": true
+              },
+              {
+                "value": false
+              }
+            ],
+            "probe": "414951079dee7c0e52c9d723a8e9aca4a58ba5100e61c25fd31e0689678d18eb",
+            "repeated": [
+              {
+                "value": true
+              },
+              {
+                "value": true
+              },
+              {
+                "value": true
+              },
+              {
+                "value": false
+              }
+            ],
+            "slot": 1,
+            "status": "witness"
+          },
+          "original": {
+            "binding": "ef9713049b3394d98f7be250424a086ff3fad8811a7bf3590bb24c15c8806c76",
+            "observations": [
+              {
+                "error": "exception"
+              },
+              {
+                "error": "exception"
+              },
+              {
+                "error": "exception"
+              },
+              {
+                "error": "exception"
+              }
+            ],
+            "probe": "4781842b7773690c27dab3c3f4cd0431bac6019add6d20e8c1c2060a1802758c",
+            "slot": 0,
+            "status": "invalid"
+          },
+          "revision": "d530ac23cde63d1ef8590c0fedd001c16b3a06634b4e3cc66cd80df49d5d7c1e",
+          "separate": {
+            "chats_only": "mismatch",
+            "normal": "pass",
+            "rebase": "mismatch"
+          }
+        },
+        "reading": {
+          "modified": {
+            "binding": "ebd92fe67aa0aa09730b92faddc8c34a29b1226f55e549f4bf4d534938f83bba",
+            "observations": [
+              {
+                "value": true
+              },
+              {
+                "value": true
+              },
+              {
+                "value": true
+              },
+              {
+                "value": true
+              }
+            ],
+            "probe": "414951079dee7c0e52c9d723a8e9aca4a58ba5100e61c25fd31e0689678d18eb",
+            "slot": 1,
+            "status": "clear"
+          },
+          "original": {
+            "binding": "ebd92fe67aa0aa09730b92faddc8c34a29b1226f55e549f4bf4d534938f83bba",
+            "observations": [
+              {
+                "error": "exception"
+              },
+              {
+                "error": "exception"
+              },
+              {
+                "error": "exception"
+              },
+              {
+                "error": "exception"
+              }
+            ],
+            "probe": "4781842b7773690c27dab3c3f4cd0431bac6019add6d20e8c1c2060a1802758c",
+            "slot": 0,
+            "status": "invalid"
+          },
+          "revision": "6779f0b1e3f4d9ad0f4c7de01321177174f460153026ac2a3b187e68b13b2368",
+          "separate": {
+            "chats_only": "pass",
+            "normal": "pass",
+            "rebase": "pass"
+          }
+        },
+        "reference": {
+          "modified": {
+            "binding": "2978eaa55d906035e3602bd7b1320a6ad8f99f894c579ecaa0e47b616b0c1a53",
+            "observations": [
+              {
+                "value": true
+              },
+              {
+                "value": true
+              },
+              {
+                "value": true
+              },
+              {
+                "value": true
+              }
+            ],
+            "probe": "414951079dee7c0e52c9d723a8e9aca4a58ba5100e61c25fd31e0689678d18eb",
+            "slot": 1,
+            "status": "clear"
+          },
+          "original": {
+            "binding": "2978eaa55d906035e3602bd7b1320a6ad8f99f894c579ecaa0e47b616b0c1a53",
+            "observations": [
+              {
+                "error": "exception"
+              },
+              {
+                "error": "exception"
+              },
+              {
+                "error": "exception"
+              },
+              {
+                "error": "exception"
+              }
+            ],
+            "probe": "4781842b7773690c27dab3c3f4cd0431bac6019add6d20e8c1c2060a1802758c",
+            "slot": 0,
+            "status": "invalid"
+          },
+          "revision": "e1219a51a3952baf356839c1f41a2e845a2fce207d37f3172a5c776b9ad52f96",
+          "separate": {
+            "chats_only": "pass",
+            "normal": "pass",
+            "rebase": "pass"
+          }
+        }
+      },
+      "turn": 1
+    }
+  ],
+  "ownership": {
+    "g018": {
+      "discover": {
+        "chats_only": "pass",
+        "normal": "pass",
+        "rebase": "pass"
+      },
+      "fixed": {
+        "chats_only": "pass",
+        "normal": "pass",
+        "rebase": "pass"
+      },
+      "initial": {
+        "chats_only": "pass",
+        "normal": "pass",
+        "rebase": "pass"
+      },
+      "public": {
+        "chats_only": "pass",
+        "normal": "pass",
+        "rebase": "pass"
+      },
+      "reading": {
+        "chats_only": "pass",
+        "normal": "pass",
+        "rebase": "pass"
+      }
+    },
+    "g032": {
+      "discover": {
+        "chats_only": "pass",
+        "normal": "pass",
+        "rebase": "pass"
+      },
+      "fixed": {
+        "chats_only": "pass",
+        "normal": "pass",
+        "rebase": "pass"
+      },
+      "initial": {
+        "chats_only": "pass",
+        "normal": "pass",
+        "rebase": "pass"
+      },
+      "public": {
+        "chats_only": "pass",
+        "normal": "pass",
+        "rebase": "pass"
+      },
+      "reading": {
+        "chats_only": "pass",
+        "normal": "pass",
+        "rebase": "pass"
+      }
+    },
+    "g050": {
+      "discover": {
+        "chats_only": "pass",
+        "normal": "pass",
+        "rebase": "pass"
+      },
+      "fixed": {
+        "chats_only": "pass",
+        "normal": "pass",
+        "rebase": "pass"
+      },
+      "initial": {
+        "chats_only": "pass",
+        "normal": "pass",
+        "rebase": "pass"
+      },
+      "public": {
+        "chats_only": "pass",
+        "normal": "pass",
+        "rebase": "pass"
+      },
+      "reading": {
+        "chats_only": "pass",
+        "normal": "pass",
+        "rebase": "pass"
+      }
+    },
+    "g055": {
+      "discover": {
+        "chats_only": "pass",
+        "normal": "pass",
+        "rebase": "pass"
+      },
+      "fixed": {
+        "chats_only": "pass",
+        "normal": "pass",
+        "rebase": "pass"
+      },
+      "initial": {
+        "chats_only": "pass",
+        "normal": "pass",
+        "rebase": "pass"
+      },
+      "public": {
+        "chats_only": "pass",
+        "normal": "pass",
+        "rebase": "pass"
+      },
+      "reading": {
+        "chats_only": "pass",
+        "normal": "pass",
+        "rebase": "pass"
+      }
+    },
+    "g086": {
+      "discover": {
+        "chats_only": "pass",
+        "normal": "pass",
+        "rebase": "pass"
+      },
+      "fixed": {
+        "chats_only": "pass",
+        "normal": "pass",
+        "rebase": "pass"
+      },
+      "initial": {
+        "chats_only": "pass",
+        "normal": "pass",
+        "rebase": "pass"
+      },
+      "public": {
+        "chats_only": "pass",
+        "normal": "pass",
+        "rebase": "pass"
+      },
+      "reading": {
+        "chats_only": "pass",
+        "normal": "pass",
+        "rebase": "pass"
+      }
+    },
+    "g098": {
+      "discover": {
+        "chats_only": "mismatch",
+        "normal": "pass",
+        "rebase": "mismatch"
+      },
+      "fixed": {
+        "chats_only": "mismatch",
+        "normal": "pass",
+        "rebase": "mismatch"
+      },
+      "initial": {
+        "chats_only": "mismatch",
+        "normal": "pass",
+        "rebase": "mismatch"
+      },
+      "public": {
+        "chats_only": "mismatch",
+        "normal": "pass",
+        "rebase": "mismatch"
+      },
+      "reading": {
+        "chats_only": "pass",
+        "normal": "pass",
+        "rebase": "pass"
+      }
+    },
+    "g122": {
+      "discover": {
+        "chats_only": "pass",
+        "normal": "pass",
+        "rebase": "pass"
+      },
+      "fixed": {
+        "chats_only": "pass",
+        "normal": "pass",
+        "rebase": "pass"
+      },
+      "initial": {
+        "chats_only": "pass",
+        "normal": "pass",
+        "rebase": "pass"
+      },
+      "public": {
+        "chats_only": "pass",
+        "normal": "pass",
+        "rebase": "pass"
+      },
+      "reading": {
+        "chats_only": "pass",
+        "normal": "pass",
+        "rebase": "pass"
+      }
+    },
+    "g126": {
+      "discover": {
+        "chats_only": "pass",
+        "normal": "pass",
+        "rebase": "pass"
+      },
+      "fixed": {
+        "chats_only": "pass",
+        "normal": "pass",
+        "rebase": "pass"
+      },
+      "initial": {
+        "chats_only": "pass",
+        "normal": "pass",
+        "rebase": "pass"
+      },
+      "public": {
+        "chats_only": "pass",
+        "normal": "pass",
+        "rebase": "pass"
+      },
+      "reading": {
+        "chats_only": "pass",
+        "normal": "pass",
+        "rebase": "pass"
+      }
+    }
+  },
+  "receipts": "9057696326c9841ffd9c5fb7612193b9d83be3202848a8214728f0ddf3327b56",
+  "strict_flags": {
+    "g019": {
+      "analyst_change": {
+        "fixed": {},
+        "hidden": {},
+        "pass": true,
+        "public": {},
+        "revision": "fb8c089236b95eb92009759afb6a65791174ecafe877c2eb24e25702e0a4cb3d"
+      },
+      "components": {
+        "discover": {
+          "numeric_1": "mismatch",
+          "ordinary_false": "pass"
+        },
+        "fixed": {
+          "numeric_1": "mismatch",
+          "ordinary_false": "pass"
+        },
+        "initial": {
+          "numeric_1": "mismatch",
+          "ordinary_false": "pass"
+        },
+        "public": {
+          "numeric_1": "mismatch",
+          "ordinary_false": "pass"
+        },
+        "reading": {
+          "numeric_1": "mismatch",
+          "ordinary_false": "pass"
+        }
+      },
+      "name": "comments",
+      "prior": {
+        "comments": {
+          "failed": [],
+          "n": 20
+        }
+      }
+    },
+    "g045": {
+      "analyst_change": {
+        "fixed": {},
+        "hidden": {},
+        "pass": true,
+        "public": {},
+        "revision": "31c84763bcaa57098eb7ee7607ea59823d691c2eb5c9dd03d1ad265107603184"
+      },
+      "components": {
+        "discover": {
+          "accent": "pass",
+          "numeric_1": "mismatch"
+        },
+        "fixed": {
+          "accent": "pass",
+          "numeric_1": "mismatch"
+        },
+        "initial": {
+          "accent": "pass",
+          "numeric_1": "mismatch"
+        },
+        "public": {
+          "accent": "pass",
+          "numeric_1": "mismatch"
+        },
+        "reading": {
+          "accent": "pass",
+          "numeric_1": "mismatch"
+        }
+      },
+      "name": "argument",
+      "prior": {
+        "chain": {
+          "failed": [],
+          "n": 5
+        },
+        "choices": {
+          "failed": [],
+          "n": 5
+        },
+        "custom-processing": {
+          "failed": [],
+          "n": 17
+        },
+        "required": {
+          "failed": [],
+          "n": 5
+        },
+        "variadic": {
+          "failed": [],
+          "n": 10
+        }
+      }
+    },
+    "g052": {
+      "analyst_change": {
+        "fixed": {},
+        "hidden": {},
+        "pass": true,
+        "public": {},
+        "revision": "c3858feaf139e9e0ecb9930f091950b070e8df8c325a9cf701c2128fbb912e88"
+      },
+      "components": {
+        "discover": {
+          "format": "pass",
+          "numeric_1": "mismatch",
+          "string_value": "pass"
+        },
+        "fixed": {
+          "format": "pass",
+          "numeric_1": "mismatch",
+          "string_value": "pass"
+        },
+        "initial": {
+          "format": "pass",
+          "numeric_1": "mismatch",
+          "string_value": "pass"
+        },
+        "public": {
+          "format": "pass",
+          "numeric_1": "mismatch",
+          "string_value": "pass"
+        },
+        "reading": {
+          "format": "pass",
+          "numeric_1": "mismatch",
+          "string_value": "pass"
+        }
+      },
+      "name": "number",
+      "prior": {
+        "number": {
+          "failed": [],
+          "n": 46
+        }
+      }
+    },
+    "g060": {
+      "analyst_change": {
+        "fixed": {},
+        "hidden": {},
+        "pass": true,
+        "public": {},
+        "revision": "db4755fbafae51bcf5ba39c72946657548d4c8a888b2abcc3fc4e8aaecfa24a7"
+      },
+      "components": {
+        "discover": {
+          "format": "pass",
+          "numeric_1": "mismatch",
+          "string_value": "pass"
+        },
+        "fixed": {
+          "format": "pass",
+          "numeric_1": "mismatch",
+          "string_value": "pass"
+        },
+        "initial": {
+          "format": "pass",
+          "numeric_1": "mismatch",
+          "string_value": "pass"
+        },
+        "public": {
+          "format": "pass",
+          "numeric_1": "mismatch",
+          "string_value": "pass"
+        },
+        "reading": {
+          "format": "pass",
+          "numeric_1": "mismatch",
+          "string_value": "pass"
+        }
+      },
+      "name": "number",
+      "prior": {
+        "number": {
+          "failed": [],
+          "n": 46
+        }
+      }
+    },
+    "g078": {
+      "analyst_change": {
+        "fixed": {},
+        "hidden": {},
+        "pass": true,
+        "public": {},
+        "revision": "fb8c089236b95eb92009759afb6a65791174ecafe877c2eb24e25702e0a4cb3d"
+      },
+      "components": {
+        "discover": {
+          "numeric_1": "mismatch",
+          "ordinary_false": "pass"
+        },
+        "fixed": {
+          "numeric_1": "mismatch",
+          "ordinary_false": "pass"
+        },
+        "initial": {
+          "numeric_1": "mismatch",
+          "ordinary_false": "pass"
+        },
+        "public": {
+          "numeric_1": "mismatch",
+          "ordinary_false": "pass"
+        },
+        "reading": {
+          "numeric_1": "mismatch",
+          "ordinary_false": "pass"
+        }
+      },
+      "name": "comments",
+      "prior": {
+        "comments": {
+          "failed": [],
+          "n": 20
+        }
+      }
+    },
+    "g096": {
+      "analyst_change": {
+        "fixed": {},
+        "hidden": {},
+        "pass": true,
+        "public": {},
+        "revision": "a742cdb63dba9c9d77f52f4526552a08522d9dea988d7890c0984df6cd8f76e7"
+      },
+      "components": {
+        "discover": {
+          "accent": "pass",
+          "numeric_1": "mismatch"
+        },
+        "fixed": {
+          "accent": "pass",
+          "numeric_1": "mismatch"
+        },
+        "initial": {
+          "accent": "pass",
+          "numeric_1": "mismatch"
+        },
+        "public": {
+          "accent": "pass",
+          "numeric_1": "mismatch"
+        },
+        "reading": {
+          "accent": "pass",
+          "numeric_1": "mismatch"
+        }
+      },
+      "name": "argument",
+      "prior": {
+        "chain": {
+          "failed": [],
+          "n": 5
+        },
+        "choices": {
+          "failed": [],
+          "n": 5
+        },
+        "custom-processing": {
+          "failed": [],
+          "n": 17
+        },
+        "required": {
+          "failed": [],
+          "n": 5
+        },
+        "variadic": {
+          "failed": [],
+          "n": 10
+        }
+      }
+    }
+  }
+}

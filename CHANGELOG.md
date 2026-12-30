@@ -2,6 +2,8 @@
 
 ## 独立智能体 · 2026-12-30
 
+- 发布[第七阶段实测结果](standalone-agent/RESPONSIBILITY-VERIFICATION.md)、[交付查看器](standalone-agent/RESPONSIBILITY.html)与[离线复核](standalone-agent/RESPONSIBILITY.md)。在 96 份配对起点上，自主相对固定多交付 27 份合格补丁，32 份现场初稿上少 1 份，18 份历史起点上少 9 份。记录误拦、实验失效和 264 笔请求的用量。修正补充汇总对四条实测路径与两条推演的键比较，保留原始评分及两套引擎的全部异常。未改动桌面端产品架构。
+
 - 增加[第七阶段判据压力测试](standalone-agent/checks/green_review/PROTOCOL.md#判据用反时会怎样)与离线查看器生成程序。16 份正确变更在故意把新承诺当成旧版兼容时均触发可复现的误报。该结果与模型的实际误报率分开。查看器验证了逐份重算、实验读数、评分切换和成本推演。
 
 - 为第七阶段固定[交付、分层、误报、用量与敏感性复核](standalone-agent/checks/green_review/PROTOCOL.md#统计核对)。验证整题配对判定、暂缓交付的损失、共享首问去重和两种离线组合。用本地模拟数据全程演练，未读取正式提案与成绩。

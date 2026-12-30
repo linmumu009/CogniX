@@ -1,0 +1,15 @@
+{
+  "chrome": "159.0.8154.113",
+  "counts": {
+    "extra.checks": 249,
+    "mutants.checks": 884,
+    "original.callbacks": 700,
+    "original.checks": 44,
+    "original.suites": 48,
+    "portable.cells": 1684
+  },
+  "differences": [],
+  "outcomes": "2e173a3748d0d1e40e5d9d59f64cb5283cbfaf4d391787728cccaad1df533281",
+  "panel": "8c395fc8942df51e4cff2fc45b34026f11a979a897d56660620ab5d03c1e4242",
+  "worker": "805de79c2c939ad707e99fb525266d6154b18edc7ddfbbbc689bf12ea77fa6a3"
+}

@@ -6,6 +6,10 @@
 
 ## 现有验收通过后，还需要继续检查吗？
 
+[第七阶段报告](RESPONSIBILITY-VERIFICATION.md) · [逐份查看 146 个起点](RESPONSIBILITY.html) · [重放与核账](RESPONSIBILITY.md)
+
+在有意构造的 96 份配对起点上，已有验收、固定扩展、自主实验分别合格 48、66、93 份。32 份现场初稿对应 26、26、25 份。自主组曾拒交正确实现，没有通过预定的零损失门槛。运行 `python -X utf8 -B -S -m checks.green_review --tables-only` 可离线核对。
+
 [第七阶段实验约定](checks/responsibility/PROTOCOL.md)在同一份合格补丁上比较直接交付、固定扩展检查和自主实验。使用第六阶段的 Node 24 与 QuickJS 依赖。运行 `python -X utf8 -B -S -m checks.responsibility check` 可核对封存条件和 19 对补丁，不调用模型。
 
 [补充复核](checks/green_review/PROTOCOL.md)用原仓库测试、真实调用路径和上游测试加强入口，分开测量实验复用与定位成本。

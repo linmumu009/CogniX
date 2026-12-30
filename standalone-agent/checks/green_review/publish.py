@@ -16,7 +16,7 @@ from engineering.runner import Data, failures
 from responsibility.agent import ARMS
 
 from . import compatibility, local, portability, transfer
-from .outcomes import PANELS, LENSES, cases, select, paid, reconcile
+from .outcomes import PANELS, LENSES, POLICIES, cases, select, paid, reconcile
 from .pathways import localization, pathways, review
 from .source import HERE
 from .statistics import gate, paired_subset, prevalence, repeatability
@@ -28,6 +28,14 @@ DRAWS = HERE / "screening.csv"
 
 def read(path: Path) -> Data:
     return parse_json(path.read_text("utf8"))
+
+
+def compare_observed(original: list[Data], data: list[Data]) -> None:
+    """Every measured cell must agree, separately from the two offline combinations."""
+    for s, x in zip(original, data, strict=True):
+        scores = x["scores"]["formal"]
+        check(s["key"] == x["key"] and set(scores) == set(POLICIES), "different trial or policy")
+        check(s["arms"] == {a: scores[a] for a in ARMS}, "recomputation differs " + s["key"])
 
 
 def inputs():
@@ -46,12 +54,7 @@ def inputs():
         check(report["receipts"] == text_hash(RECEIPTS), "other receipts")
     check(supplied["portable"]["panel"] == text_hash(portability.PANEL), "other challenge panel")
     data = cases(rows, grade, supplied["compat"], supplied["portable"])
-    original = table(rows, grade)
-    check(
-        [(s["key"], s["arms"]) for s in original]
-        == [(x["key"], x["scores"]["formal"]) for x in data],
-        "recomputation differs",
-    )
+    compare_observed(table(rows, grade), data)
     return rows, data, supplied
 
 

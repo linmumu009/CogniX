@@ -1,0 +1,36 @@
+{
+  "counts": {
+    "discover.cells": 252,
+    "discover.checks": 96,
+    "fixed.checks": 192,
+    "grade.checks": 300,
+    "opposite.cells": 88,
+    "public.checks": 63,
+    "reading.checks": 69,
+    "short.checks": 78,
+    "start.checks": 15
+  },
+  "differences": [
+    {
+      "expected": "pass",
+      "group": "cells",
+      "program": "f42516cc67c103cd08dc8fb0b4ca053fe2e7c10c0532421d87e835664975954b",
+      "received": "mismatch",
+      "stage": "discover",
+      "test": "10",
+      "trial": "h015",
+      "version": "f2ced1f143ad5718babd427a242ef5b70dcd803621feae154f26206e60962e9e"
+    },
+    {
+      "expected": "pass",
+      "group": "cells",
+      "program": "f42516cc67c103cd08dc8fb0b4ca053fe2e7c10c0532421d87e835664975954b",
+      "received": "mismatch",
+      "stage": "discover",
+      "test": "11",
+      "trial": "h015",
+      "version": "73705c5ead387342798a59533f571c9487fc4c4cfdacead3d6b22a077bee8ba2"
+    }
+  ],
+  "grades": "736b2c3825a4717bfdf6b76538a37998263beee09a5f12a88e62244eb58807cd"
+}

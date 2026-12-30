@@ -1,0 +1,30 @@
+{
+  "counts": {
+    "held-edits.cells": 1044,
+    "held-edits.checks": 1141
+  },
+  "differences": [
+    {
+      "expected": "pass",
+      "group": "cells",
+      "program": "f42516cc67c103cd08dc8fb0b4ca053fe2e7c10c0532421d87e835664975954b",
+      "received": "mismatch",
+      "stage": "held-edits",
+      "test": "10",
+      "trial": "h015",
+      "version": "f2ced1f143ad5718babd427a242ef5b70dcd803621feae154f26206e60962e9e"
+    },
+    {
+      "expected": "pass",
+      "group": "cells",
+      "program": "f42516cc67c103cd08dc8fb0b4ca053fe2e7c10c0532421d87e835664975954b",
+      "received": "mismatch",
+      "stage": "held-edits",
+      "test": "11",
+      "trial": "h015",
+      "version": "bb1f1c3d8cfef747aff75bce09fb8028099e824aca8ae1de6853775f6b85ce11"
+    }
+  ],
+  "first": "2244b9f1094c2ddfd8827e6620b4b11558e5fa767eadfcd4053cd46b3f09069b",
+  "second": "b88ab72fff14db300207d41a39de1c660e7dd5fd7990fe87a17f077ec7b037b2"
+}

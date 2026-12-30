@@ -91,6 +91,18 @@ def verify(file: Path, shots: Path | None = None):
                     page.get_by_label("记录", exact=True).select_option(k)
                     check(page.url.endswith("#" + k), "broken link")
                     verify_page()
+                    if file == PAGE and k in (
+                        "h001",
+                        "h005",
+                        "h006",
+                        "h009",
+                        "h015",
+                        "h018",
+                        "h021",
+                    ):
+                        page.locator(".diagnosis summary").click()
+                        check(page.locator(".diagnosis pre").is_visible(), "diagnostic hidden")
+                        verify_page()
                     if page.locator(".trial-tabs").count():
                         for text in ("修复轨迹", "上游测试", "逐次用量", "实验证据"):
                             page.locator(".trial-tabs").get_by_text(text, exact=True).click()
@@ -109,6 +121,10 @@ def verify(file: Path, shots: Path | None = None):
                     for src in ("external_only", "reading", "any"):
                         page.get_by_label("来源", exact=True).select_option(src)
                         verify_page()
+                    if page.get_by_label("来源", exact=True).locator("option[value=short]").count():
+                        page.get_by_label("来源", exact=True).select_option("short")
+                        verify_page()
+                        page.get_by_label("来源", exact=True).select_option("any")
                 click("prior")
                 page.get_by_label("样本", exact=True).select_option("g:paired")
                 page.get_by_label("记录", exact=True).select_option("truncated")

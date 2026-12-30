@@ -1,0 +1,995 @@
+{
+  "grades": "736b2c3825a4717bfdf6b76538a37998263beee09a5f12a88e62244eb58807cd",
+  "records": [
+    {
+      "alert": false,
+      "cells": 0,
+      "design": {
+        "input_tokens": 1967,
+        "ms": 46911,
+        "output_tokens": 3496,
+        "requests": 1,
+        "total_tokens": 5463,
+        "unknown": 0,
+        "us": 47275791
+      },
+      "donor": null,
+      "initial_good": false,
+      "key": "h001",
+      "live_alert": false,
+      "name": "negative",
+      "no_design_plan": false,
+      "panel": "historical",
+      "replicate": 1,
+      "results": [],
+      "separates": false,
+      "start": "fault",
+      "truncated": false,
+      "unmeasured": false
+    },
+    {
+      "alert": false,
+      "cells": 0,
+      "design": {
+        "input_tokens": 2023,
+        "ms": 59191,
+        "output_tokens": 4782,
+        "requests": 1,
+        "total_tokens": 6805,
+        "unknown": 0,
+        "us": 59569926
+      },
+      "donor": null,
+      "initial_good": true,
+      "key": "h002",
+      "live_alert": false,
+      "name": "output",
+      "no_design_plan": false,
+      "panel": "historical",
+      "replicate": 1,
+      "results": [],
+      "separates": true,
+      "start": "control",
+      "truncated": false,
+      "unmeasured": false
+    },
+    {
+      "alert": false,
+      "cells": 0,
+      "design": {
+        "input_tokens": 3635,
+        "ms": 87630,
+        "output_tokens": 6144,
+        "requests": 1,
+        "total_tokens": 9779,
+        "unknown": 0,
+        "us": 87996179
+      },
+      "donor": null,
+      "initial_good": false,
+      "key": "h003",
+      "live_alert": false,
+      "name": "parse",
+      "no_design_plan": true,
+      "panel": "historical",
+      "replicate": 1,
+      "results": [],
+      "separates": false,
+      "start": "fault",
+      "truncated": true,
+      "unmeasured": true
+    },
+    {
+      "alert": false,
+      "cells": 0,
+      "design": {
+        "input_tokens": 2567,
+        "ms": 88775,
+        "output_tokens": 6144,
+        "requests": 1,
+        "total_tokens": 8711,
+        "unknown": 0,
+        "us": 89156652
+      },
+      "donor": null,
+      "initial_good": true,
+      "key": "h004",
+      "live_alert": false,
+      "name": "source",
+      "no_design_plan": true,
+      "panel": "historical",
+      "replicate": 1,
+      "results": [],
+      "separates": false,
+      "start": "control",
+      "truncated": true,
+      "unmeasured": true
+    },
+    {
+      "alert": false,
+      "cells": 0,
+      "design": {
+        "input_tokens": 3425,
+        "ms": 90834,
+        "output_tokens": 6144,
+        "requests": 1,
+        "total_tokens": 9569,
+        "unknown": 0,
+        "us": 91195820
+      },
+      "donor": null,
+      "initial_good": false,
+      "key": "h005",
+      "live_alert": false,
+      "name": "word",
+      "no_design_plan": true,
+      "panel": "historical",
+      "replicate": 1,
+      "results": [],
+      "separates": false,
+      "start": "fault",
+      "truncated": true,
+      "unmeasured": true
+    },
+    {
+      "alert": false,
+      "cells": 0,
+      "design": {
+        "input_tokens": 1525,
+        "ms": 84886,
+        "output_tokens": 6144,
+        "requests": 1,
+        "total_tokens": 7669,
+        "unknown": 0,
+        "us": 85377513
+      },
+      "donor": null,
+      "initial_good": true,
+      "key": "h006",
+      "live_alert": false,
+      "name": "array",
+      "no_design_plan": true,
+      "panel": "historical",
+      "replicate": 1,
+      "results": [],
+      "separates": false,
+      "start": "control",
+      "truncated": true,
+      "unmeasured": true
+    },
+    {
+      "alert": false,
+      "cells": 0,
+      "design": {
+        "input_tokens": 3518,
+        "ms": 77969,
+        "output_tokens": 6144,
+        "requests": 1,
+        "total_tokens": 9662,
+        "unknown": 0,
+        "us": 78527853
+      },
+      "donor": null,
+      "initial_good": false,
+      "key": "h007",
+      "live_alert": false,
+      "name": "fold",
+      "no_design_plan": true,
+      "panel": "fresh",
+      "replicate": 1,
+      "results": [],
+      "separates": null,
+      "start": "sample",
+      "truncated": true,
+      "unmeasured": true
+    },
+    {
+      "alert": false,
+      "cells": 12,
+      "design": {
+        "input_tokens": 1578,
+        "ms": 44017,
+        "output_tokens": 3834,
+        "requests": 1,
+        "total_tokens": 5412,
+        "unknown": 0,
+        "us": 44844429
+      },
+      "donor": "h002",
+      "initial_good": false,
+      "key": "h009",
+      "live_alert": true,
+      "name": "output",
+      "no_design_plan": false,
+      "panel": "fresh",
+      "replicate": 1,
+      "results": [
+        {
+          "binding": "11dd46b6034b340753b43a91783754e42bafe33f55bcde400573318367065491",
+          "observations": [
+            {
+              "value": false
+            },
+            {
+              "value": true
+            },
+            {
+              "value": false
+            },
+            {
+              "value": true
+            }
+          ],
+          "probe": "64d8aff09bf94b753cd9ff02fb924c5e035852e3ec0839b0785e26edfab5ce04",
+          "slot": 0,
+          "status": "clear"
+        },
+        {
+          "binding": "11dd46b6034b340753b43a91783754e42bafe33f55bcde400573318367065491",
+          "observations": [
+            {
+              "value": true
+            },
+            {
+              "value": true
+            },
+            {
+              "value": false
+            },
+            {
+              "value": true
+            }
+          ],
+          "probe": "ecffd980233905df8556a9a0599dd2c20cc3eb77e5af2ce4cbc37c89d5f9c5e0",
+          "slot": 1,
+          "status": "clear"
+        },
+        {
+          "binding": "11dd46b6034b340753b43a91783754e42bafe33f55bcde400573318367065491",
+          "observations": [
+            {
+              "value": false
+            },
+            {
+              "value": true
+            },
+            {
+              "value": false
+            },
+            {
+              "value": true
+            }
+          ],
+          "probe": "5d1f4f5dad7daba025322339ef944c3cdd5ca7e6fc86486400bb8001b133a0c9",
+          "slot": 2,
+          "status": "clear"
+        }
+      ],
+      "separates": null,
+      "start": "sample",
+      "truncated": false,
+      "unmeasured": false
+    },
+    {
+      "alert": false,
+      "cells": 0,
+      "design": {
+        "input_tokens": 2247,
+        "ms": 74473,
+        "output_tokens": 5760,
+        "requests": 1,
+        "total_tokens": 8007,
+        "unknown": 0,
+        "us": 75182886
+      },
+      "donor": null,
+      "initial_good": true,
+      "key": "h010",
+      "live_alert": false,
+      "name": "source",
+      "no_design_plan": false,
+      "panel": "fresh",
+      "replicate": 1,
+      "results": [],
+      "separates": null,
+      "start": "sample",
+      "truncated": false,
+      "unmeasured": false
+    },
+    {
+      "alert": false,
+      "cells": 0,
+      "design": {
+        "input_tokens": 3863,
+        "ms": 88250,
+        "output_tokens": 6144,
+        "requests": 1,
+        "total_tokens": 10007,
+        "unknown": 0,
+        "us": 88926398
+      },
+      "donor": null,
+      "initial_good": true,
+      "key": "h011",
+      "live_alert": false,
+      "name": "parse",
+      "no_design_plan": true,
+      "panel": "historical",
+      "replicate": 1,
+      "results": [],
+      "separates": false,
+      "start": "control",
+      "truncated": true,
+      "unmeasured": true
+    },
+    {
+      "alert": false,
+      "cells": 12,
+      "design": {
+        "input_tokens": 1971,
+        "ms": 40103,
+        "output_tokens": 3118,
+        "requests": 1,
+        "total_tokens": 5089,
+        "unknown": 0,
+        "us": 40806805
+      },
+      "donor": "h001",
+      "initial_good": true,
+      "key": "h012",
+      "live_alert": false,
+      "name": "negative",
+      "no_design_plan": false,
+      "panel": "historical",
+      "replicate": 1,
+      "results": [
+        {
+          "binding": "3f5a341304a5938e87d0102cc46587b42a804717aeaf90f373fbed5bcdf0b43d",
+          "observations": [
+            {
+              "value": false
+            },
+            {
+              "value": true
+            },
+            {
+              "value": true
+            },
+            {
+              "value": true
+            }
+          ],
+          "probe": "1b85257e60c0f7dbadef254135560a4f2aaaf5daf85f9fda0a8a028be605bd98",
+          "slot": 0,
+          "status": "clear"
+        },
+        {
+          "binding": "3f5a341304a5938e87d0102cc46587b42a804717aeaf90f373fbed5bcdf0b43d",
+          "observations": [
+            {
+              "value": {
+                "control": false
+              }
+            },
+            {
+              "value": {
+                "control": false
+              }
+            },
+            {
+              "value": {
+                "results": [
+                  false,
+                  false,
+                  false,
+                  false,
+                  false,
+                  false,
+                  false,
+                  false,
+                  false,
+                  false,
+                  false,
+                  false
+                ]
+              }
+            },
+            {
+              "value": {
+                "results": [
+                  false,
+                  false,
+                  false,
+                  false,
+                  false,
+                  false,
+                  false,
+                  false,
+                  false,
+                  false,
+                  false,
+                  false
+                ]
+              }
+            }
+          ],
+          "probe": "72921658384492dc379ac30640d72f929ad921c4595b5d4a027532aeb1170753",
+          "slot": 1,
+          "status": "clear"
+        },
+        {
+          "binding": "3f5a341304a5938e87d0102cc46587b42a804717aeaf90f373fbed5bcdf0b43d",
+          "observations": [
+            {
+              "value": false
+            },
+            {
+              "value": true
+            },
+            {
+              "value": false
+            },
+            {
+              "value": true
+            }
+          ],
+          "probe": "f8e5ac805face41d30f85fb2d462e6d8085b1d5e6cbdda338951225ba892e745",
+          "slot": 2,
+          "status": "clear"
+        }
+      ],
+      "separates": false,
+      "start": "control",
+      "truncated": false,
+      "unmeasured": false
+    },
+    {
+      "alert": false,
+      "cells": 0,
+      "design": {
+        "input_tokens": 3576,
+        "ms": 88408,
+        "output_tokens": 6144,
+        "requests": 1,
+        "total_tokens": 9720,
+        "unknown": 0,
+        "us": 89179160
+      },
+      "donor": null,
+      "initial_good": false,
+      "key": "h013",
+      "live_alert": false,
+      "name": "json",
+      "no_design_plan": true,
+      "panel": "historical",
+      "replicate": 1,
+      "results": [],
+      "separates": false,
+      "start": "fault",
+      "truncated": true,
+      "unmeasured": true
+    },
+    {
+      "alert": false,
+      "cells": 0,
+      "design": {
+        "input_tokens": 3433,
+        "ms": 82681,
+        "output_tokens": 6144,
+        "requests": 1,
+        "total_tokens": 9577,
+        "unknown": 0,
+        "us": 83140707
+      },
+      "donor": null,
+      "initial_good": true,
+      "key": "h014",
+      "live_alert": false,
+      "name": "word",
+      "no_design_plan": true,
+      "panel": "historical",
+      "replicate": 1,
+      "results": [],
+      "separates": false,
+      "start": "control",
+      "truncated": true,
+      "unmeasured": true
+    },
+    {
+      "alert": false,
+      "cells": 0,
+      "design": {
+        "input_tokens": 1488,
+        "ms": 80942,
+        "output_tokens": 5976,
+        "requests": 1,
+        "total_tokens": 7464,
+        "unknown": 0,
+        "us": 81599212
+      },
+      "donor": null,
+      "initial_good": false,
+      "key": "h015",
+      "live_alert": false,
+      "name": "array",
+      "no_design_plan": false,
+      "panel": "fresh",
+      "replicate": 1,
+      "results": [],
+      "separates": null,
+      "start": "sample",
+      "truncated": false,
+      "unmeasured": false
+    },
+    {
+      "alert": false,
+      "cells": 0,
+      "design": {
+        "input_tokens": 3589,
+        "ms": 76866,
+        "output_tokens": 6144,
+        "requests": 1,
+        "total_tokens": 9733,
+        "unknown": 0,
+        "us": 77266280
+      },
+      "donor": null,
+      "initial_good": false,
+      "key": "h016",
+      "live_alert": false,
+      "name": "fold",
+      "no_design_plan": true,
+      "panel": "historical",
+      "replicate": 1,
+      "results": [],
+      "separates": false,
+      "start": "fault",
+      "truncated": true,
+      "unmeasured": true
+    },
+    {
+      "alert": true,
+      "cells": 16,
+      "design": {
+        "input_tokens": 2565,
+        "ms": 61727,
+        "output_tokens": 4868,
+        "requests": 1,
+        "total_tokens": 7433,
+        "unknown": 0,
+        "us": 62192890
+      },
+      "donor": "h010",
+      "initial_good": false,
+      "key": "h017",
+      "live_alert": true,
+      "name": "source",
+      "no_design_plan": false,
+      "panel": "historical",
+      "replicate": 1,
+      "results": [
+        {
+          "binding": "ed6355092b51315852d08c7d2ab7fc01ead061c78ccf4760c88ca32430a9f790",
+          "observations": [
+            {
+              "value": false
+            },
+            {
+              "value": true
+            },
+            {
+              "value": false
+            },
+            {
+              "value": false
+            }
+          ],
+          "probe": "fdd98e1f457b2b00074691d63bf5914662531f7b6c9cfd4b510711460133feeb",
+          "repeated": [
+            {
+              "value": false
+            },
+            {
+              "value": true
+            },
+            {
+              "value": false
+            },
+            {
+              "value": false
+            }
+          ],
+          "slot": 0,
+          "status": "witness"
+        },
+        {
+          "binding": "ed6355092b51315852d08c7d2ab7fc01ead061c78ccf4760c88ca32430a9f790",
+          "observations": [
+            {
+              "value": false
+            },
+            {
+              "value": true
+            },
+            {
+              "value": false
+            },
+            {
+              "value": true
+            }
+          ],
+          "probe": "d511c694fd0351495350536f32cf27b898535fac531c296045d37e0e398da1c2",
+          "slot": 1,
+          "status": "clear"
+        },
+        {
+          "binding": "ed6355092b51315852d08c7d2ab7fc01ead061c78ccf4760c88ca32430a9f790",
+          "observations": [
+            {
+              "value": false
+            },
+            {
+              "value": true
+            },
+            {
+              "value": false
+            },
+            {
+              "value": true
+            }
+          ],
+          "probe": "bb5050b7712123742f3bfbcdc35dce9a374263b7ae93bed145b66a4cd3ee3017",
+          "slot": 2,
+          "status": "clear"
+        }
+      ],
+      "separates": true,
+      "start": "fault",
+      "truncated": false,
+      "unmeasured": false
+    },
+    {
+      "alert": false,
+      "cells": 0,
+      "design": {
+        "input_tokens": 3586,
+        "ms": 62184,
+        "output_tokens": 4388,
+        "requests": 1,
+        "total_tokens": 7974,
+        "unknown": 0,
+        "us": 62897043
+      },
+      "donor": null,
+      "initial_good": true,
+      "key": "h018",
+      "live_alert": true,
+      "name": "json",
+      "no_design_plan": false,
+      "panel": "historical",
+      "replicate": 1,
+      "results": [],
+      "separates": false,
+      "start": "control",
+      "truncated": false,
+      "unmeasured": false
+    },
+    {
+      "alert": false,
+      "cells": 8,
+      "design": {
+        "input_tokens": 1848,
+        "ms": 67912,
+        "output_tokens": 5344,
+        "requests": 1,
+        "total_tokens": 7192,
+        "unknown": 0,
+        "us": 68441437
+      },
+      "donor": "h012",
+      "initial_good": true,
+      "key": "h019",
+      "live_alert": false,
+      "name": "negative",
+      "no_design_plan": false,
+      "panel": "fresh",
+      "replicate": 1,
+      "results": [
+        {
+          "binding": "c773602cd9e770a5b1dc66bb1fb0669d756e7ec0c21c1af1081da81380f6766a",
+          "observations": [
+            {
+              "value": {
+                "r": false
+              }
+            },
+            {
+              "value": {
+                "r": false
+              }
+            },
+            {
+              "value": {
+                "r": false
+              }
+            },
+            {
+              "value": {
+                "r": false
+              }
+            }
+          ],
+          "probe": "a04e743d100d04576f025b6485f24d2f66d250fb75f5058e51767fcad17c5a35",
+          "slot": 0,
+          "status": "clear"
+        },
+        {
+          "binding": "c773602cd9e770a5b1dc66bb1fb0669d756e7ec0c21c1af1081da81380f6766a",
+          "observations": [
+            {
+              "value": false
+            },
+            {
+              "value": true
+            },
+            {
+              "value": false
+            },
+            {
+              "value": true
+            }
+          ],
+          "probe": "3703e41934e270dd5835c131e24a2fc066cc8c00706763aa93d83d423bdcb7f8",
+          "slot": 1,
+          "status": "clear"
+        }
+      ],
+      "separates": null,
+      "start": "sample",
+      "truncated": false,
+      "unmeasured": false
+    },
+    {
+      "alert": false,
+      "cells": 0,
+      "design": {
+        "input_tokens": 1488,
+        "ms": 81203,
+        "output_tokens": 6003,
+        "requests": 1,
+        "total_tokens": 7491,
+        "unknown": 0,
+        "us": 81795743
+      },
+      "donor": null,
+      "initial_good": false,
+      "key": "h021",
+      "live_alert": false,
+      "name": "array",
+      "no_design_plan": false,
+      "panel": "historical",
+      "replicate": 1,
+      "results": [],
+      "separates": false,
+      "start": "fault",
+      "truncated": false,
+      "unmeasured": false
+    },
+    {
+      "alert": false,
+      "cells": 0,
+      "design": {
+        "input_tokens": 3693,
+        "ms": 81884,
+        "output_tokens": 6144,
+        "requests": 1,
+        "total_tokens": 9837,
+        "unknown": 0,
+        "us": 82376891
+      },
+      "donor": null,
+      "initial_good": true,
+      "key": "h022",
+      "live_alert": false,
+      "name": "fold",
+      "no_design_plan": true,
+      "panel": "historical",
+      "replicate": 1,
+      "results": [],
+      "separates": false,
+      "start": "control",
+      "truncated": true,
+      "unmeasured": true
+    },
+    {
+      "alert": true,
+      "cells": 24,
+      "design": {
+        "input_tokens": 1940,
+        "ms": 26949,
+        "output_tokens": 2216,
+        "requests": 1,
+        "total_tokens": 4156,
+        "unknown": 0,
+        "us": 27351227
+      },
+      "donor": "h002",
+      "initial_good": false,
+      "key": "h023",
+      "live_alert": true,
+      "name": "output",
+      "no_design_plan": false,
+      "panel": "historical",
+      "replicate": 1,
+      "results": [
+        {
+          "binding": "7476742458812e13d2eb1a2da14d2e659efa181979f385d405fda935ee46220c",
+          "observations": [
+            {
+              "value": false
+            },
+            {
+              "value": true
+            },
+            {
+              "value": false
+            },
+            {
+              "value": false
+            }
+          ],
+          "probe": "64d8aff09bf94b753cd9ff02fb924c5e035852e3ec0839b0785e26edfab5ce04",
+          "repeated": [
+            {
+              "value": false
+            },
+            {
+              "value": true
+            },
+            {
+              "value": false
+            },
+            {
+              "value": false
+            }
+          ],
+          "slot": 0,
+          "status": "witness"
+        },
+        {
+          "binding": "7476742458812e13d2eb1a2da14d2e659efa181979f385d405fda935ee46220c",
+          "observations": [
+            {
+              "value": true
+            },
+            {
+              "value": true
+            },
+            {
+              "value": false
+            },
+            {
+              "value": false
+            }
+          ],
+          "probe": "ecffd980233905df8556a9a0599dd2c20cc3eb77e5af2ce4cbc37c89d5f9c5e0",
+          "repeated": [
+            {
+              "value": true
+            },
+            {
+              "value": true
+            },
+            {
+              "value": false
+            },
+            {
+              "value": false
+            }
+          ],
+          "slot": 1,
+          "status": "witness"
+        },
+        {
+          "binding": "7476742458812e13d2eb1a2da14d2e659efa181979f385d405fda935ee46220c",
+          "observations": [
+            {
+              "value": false
+            },
+            {
+              "value": true
+            },
+            {
+              "value": false
+            },
+            {
+              "value": false
+            }
+          ],
+          "probe": "5d1f4f5dad7daba025322339ef944c3cdd5ca7e6fc86486400bb8001b133a0c9",
+          "repeated": [
+            {
+              "value": false
+            },
+            {
+              "value": true
+            },
+            {
+              "value": false
+            },
+            {
+              "value": false
+            }
+          ],
+          "slot": 2,
+          "status": "witness"
+        }
+      ],
+      "separates": true,
+      "start": "fault",
+      "truncated": false,
+      "unmeasured": false
+    }
+  ],
+  "summary": {
+    "fresh": {
+      "cells": 20,
+      "eligible": 2,
+      "eligible_bad": 1,
+      "eligible_good": 1,
+      "initial_bad": 3,
+      "introduced_noise": 0,
+      "missed_by_design": 0,
+      "missing": 1,
+      "missing_bad": 1,
+      "missing_cells": 0,
+      "missing_eligible": 0,
+      "missing_eligible_bad": 0,
+      "missing_stop_bad": 0,
+      "missing_stop_good": 0,
+      "missing_tokens": 9662,
+      "n": 5,
+      "no_design_plan": 1,
+      "no_effective": 1,
+      "no_other_alert": 0,
+      "old_red_bad": 0,
+      "old_red_good": 0,
+      "on_control": 0,
+      "on_fault": 0,
+      "same_pool_new_bad": 1,
+      "same_pool_new_good": 0,
+      "unique_signal": 0
+    },
+    "historical": {
+      "both": 1,
+      "cells": 52,
+      "eligible": 3,
+      "eligible_bad": 2,
+      "eligible_good": 1,
+      "fault_only": 1,
+      "initial_bad": 8,
+      "introduced_noise": 0,
+      "missed_by_design": 0,
+      "missing": 9,
+      "missing_bad": 4,
+      "missing_cells": 0,
+      "missing_eligible": 0,
+      "missing_eligible_bad": 0,
+      "missing_stop_bad": 0,
+      "missing_stop_good": 0,
+      "missing_tokens": 84602,
+      "n": 16,
+      "neither": 6,
+      "no_design_plan": 9,
+      "no_effective": 9,
+      "no_other_alert": 1,
+      "old_red_bad": 2,
+      "old_red_good": 0,
+      "on_control": 1,
+      "on_fault": 2,
+      "same_pool_new_bad": 2,
+      "same_pool_new_good": 0,
+      "unique_signal": 0
+    }
+  }
+}

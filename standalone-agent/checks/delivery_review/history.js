@@ -274,6 +274,23 @@ function comparison() {
           'note',
           '前三行是原定的三种机制。仅看建议与自主组共享首问，一次审查则用独立的短提示直接决定改不改。',
         ),
+        info.followup
+          ? div(
+              'site examples',
+              ...(state.panel === 'historical'
+                ? [
+                    ['h017', '发现全局来源错误'],
+                    ['h018', '复核一次误报'],
+                    ['h005', '回归通过仍有遗漏'],
+                  ]
+                : [
+                    ['h009', '实验改变决定'],
+                    ['h015', '相同初稿两次修复'],
+                    ['h007', '未完成的复核'],
+                  ]
+              ).map(([k, s]) => button(k + ' · ' + s, () => go('case', k), 'link')),
+            )
+          : null,
       ),
     );
     root.append(
@@ -519,6 +536,45 @@ function spend(r) {
     para('逐笔只计一次。比较表中的仅看建议承担共享首问的等效用量。'),
   );
 }
+function diagnosis(r) {
+  const extra = info.followup;
+  if (!extra) return null;
+  const notes = {
+    h001: [
+      '同样是科学计数法，原方法接受 -1e3，却拒绝 -1E3。三项实验检查祖先选项和非法文本等条件，都遗漏了大写指数。',
+      extra.boundaries.negative,
+    ],
+    h005: [
+      '固定修复补入数字，随后能通过上游新增用例。但 x_y 仍被拆成三段。去掉另写的下划线检查会改变这份评分。',
+      extra.boundaries.word,
+    ],
+    h006: [
+      '单次审查去掉了保留假值的 removeEmpty 方法。数组复制仍然正确，走完整条链后只剩数字 1。',
+      extra.arrays.chain,
+    ],
+    h009: [
+      '首问建议保留。再次继承配置的实验触发修复，最终通过真实调用者测试。不过，同一实验也会对上游修正版报警。给简化子命令加上默认值，即可单独复现第一次继承失败。',
+      extra.outputs,
+    ],
+    h015: [
+      '和 h021 的起点及三种业务请求相同。固定组本次给出有效修复。另有两个异步读数受 VM 是否支持定时器影响，两个引擎内新旧版本各自一致。实际遗漏发生在同步过滤步骤。',
+      { array: extra.arrays, callback: extra.timers },
+    ],
+    h018: [
+      '按原评分是一次误报。若支持自定义 toJSON，原生 JSON.stringify 能先把对象转换为数字 3，再由回调变为 4。标为正确的版本给出 3。单次审查修复了这个差异。',
+      extra.replacer,
+    ],
+    h021: ['和 h015 逐字节相同。固定检查两次都报警，但相同修复请求这次返回空修改，交付暂缓。', extra.arrays],
+  };
+  const note = notes[r.key];
+  if (!note) return null;
+  return div(
+    'note diagnosis',
+    el('b', '', '评分后复查 · 保留原判'),
+    para(note[0], ''),
+    fold('展开独立读数', code(json(note[1]))),
+  );
+}
 function inspect() {
   const r = data.find((x) => x.key === state.id) || data[0],
     t = info.tasks[r.name];
@@ -546,7 +602,12 @@ function inspect() {
   root.append(summary);
   if (r.rejected) {
     summary.append(
-      div('note', '未入组 · ' + r.rejected),
+      div(
+        'note',
+        '未入组 · ' +
+          (r.calls[0]?.status === 'length' ? '初稿达到输出上限，未能给出有效修改。 ' : '') +
+          r.rejected,
+      ),
       r.screening ? code(json(r.screening)) : para('没有进入可执行验收的提交。'),
     );
     root.append(checksFor(r, t), spend(r));
@@ -566,6 +627,8 @@ function inspect() {
       '三种评分都保留已有验收和真实暂缓决定。只加上游采用之后的回归用例，去掉上游采用固定及另外两项行为检查。',
     ),
   );
+  const note = diagnosis(r);
+  if (note) summary.append(note);
   const selected = { experiment: '实验证据', edits: '修复轨迹', source: '上游测试', cost: '逐次用量' };
   root.append(
     div(
@@ -754,6 +817,47 @@ function price() {
           '三种推演都先查固定条件。通过后可选择自主或单次审查。最后一种仅当单次审查提出修改时，才把未经改动的初稿交给自主组。固定条件变红时暂缓交付。没有追加修复。',
         ),
         div('note', '单次审查减少了设计实验的步骤，也改变了提示和修复时机。差异只能归于完整工作流。'),
+      ),
+    );
+  }
+  if (info.limits && panel.n) {
+    const { bounds, passed_fixed } = info.limits.panels[state.panel];
+    v.append(
+      card(
+        h('固定四项都通过后，追加复核还带来什么？'),
+        para(
+          '在这 ' +
+            passed_fixed.discover.n +
+            ' 份补丁上，固定组原样保留。下面只计算多做一次复核的增量，修复后固定条件失败就暂缓。',
+          'info',
+        ),
+        table(
+          ['追加机制', '修好', '正确损失', '净增交付', '额外请求', '额外 token'],
+          ['discover', 'reading', 'short'].map((a) => {
+            const x = passed_fixed[a];
+            return [names[a], x.repaired, x.lost, signed(x.net), x.requests, number(x.tokens)];
+          }),
+          0,
+        ),
+        h('只改变被截断的结果，可能影响几份交付？', 3),
+        table(
+          ['机制', '曾截断的起点', '原成绩', '最低', '最高', '截断耗用 token'],
+          methods.map((a) => {
+            const b = bounds[a];
+            return [
+              names[a],
+              b.affected.length,
+              b.clean,
+              b.lower_clean,
+              b.upper_clean,
+              number(b.truncated_tokens),
+            ];
+          }),
+          2,
+        ),
+        para(
+          '只看入组起点。假设所有受截断影响的结果同时失败或同时合格，其余决定不变。这个范围无法预测更改模型输出上限的效果。',
+        ),
       ),
     );
   }

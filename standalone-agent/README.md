@@ -6,15 +6,15 @@
 
 ## 现有验收通过后，还需要继续检查吗？
 
-[第七阶段报告](RESPONSIBILITY-VERIFICATION.md) · [逐份查看 146 个起点](RESPONSIBILITY.html) · [重放与核账](RESPONSIBILITY.md)
+[第七阶段报告](RESPONSIBILITY-VERIFICATION.md) · [主实验 146 个起点](RESPONSIBILITY.html) · [上游复验](RESPONSIBILITY-HISTORY.md) · [查看复验 24 份记录](RESPONSIBILITY-HISTORY.html) · [重放与核账](RESPONSIBILITY.md)
 
-在有意构造的 96 份配对起点上，已有验收、固定扩展、自主实验分别合格 48、66、93 份。32 份现场初稿对应 26、26、25 份。自主组曾拒交正确实现，没有通过预定的零损失门槛。运行 `python -X utf8 -B -S -m checks.green_review --tables-only` 可离线核对。
+在有意构造的 96 份配对起点上，已有验收、固定扩展、自主实验分别合格 48、66、93 份。32 份现场初稿对应 26、26、25 份。自主组曾拒交正确实现，没有通过预定的零损失门槛。运行 `python -X utf8 -B -S -m checks.delivery_review --tables-only` 可用 Python 离线核对两批数据，不需要模型或桌面凭据。
 
 [第七阶段实验约定](checks/responsibility/PROTOCOL.md)在同一份合格补丁上比较直接交付、固定扩展检查和自主实验。使用第六阶段的 Node 24 与 QuickJS 依赖。运行 `python -X utf8 -B -S -m checks.responsibility check` 可核对封存条件和 19 对补丁，不调用模型。
 
 [补充复核](checks/green_review/PROTOCOL.md)用原仓库测试、真实调用路径和上游测试加强入口，分开测量实验复用与定位成本。
 
-[历史复验](checks/lineage/PROTOCOL.md)用上游修复前后代码和后续增加的断言单独复核。在准备好[离线依赖](RESPONSIBILITY.md)的环境中运行 `python -X utf8 -B -S -m checks.lineage check`，可校准八对历史代码。
+[历史复验](checks/lineage/PROTOCOL.md)选取八次真实的上游修复，用后来增加的断言复核交付。修复前后共 16 份，三种机制分别合格 8、9、9 份。另有 8 份现场初稿中 5 份通过入口，分别合格 2、3、3 份。可对照[相同修复的复验与旧实验复用](checks/delivery_review/REVIEW.md)。准备好[离线依赖](RESPONSIBILITY.md)后，运行 `python -X utf8 -B -S -u -m checks.delivery_review` 重放两项研究。
 
 ## 在真实工程任务上能节省什么？
 

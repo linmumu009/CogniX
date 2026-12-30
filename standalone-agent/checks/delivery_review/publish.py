@@ -418,6 +418,9 @@ def run(create=False):
     )
     info = model(rows, grades, first, second)
     info["memory"] = mem
+    info["followup"] = read(HERE / "followup.json")
+    check(info["followup"]["receipts"] == grades["receipts"], "unrelated case analysis")
+    info["limits"] = read(HERE / "limits.json")["upstream"]
     html = render(info)
     publish.publish_text(CSV, table(rows, grades), create)
     publish.publish_text(PAGE, html, create)
@@ -427,6 +430,8 @@ def run(create=False):
 def inventory():
     parts = [
         HERE / "limits.json",
+        HERE / "followup.json",
+        HERE / "followup-v8.json",
         GUIDE,
         CSV,
         PAGE,

@@ -77,6 +77,18 @@ select {
   background: #e4edf6;
   color: #254c69;
 }
+.examples {
+  margin-top: 14px;
+  justify-content: flex-start;
+  column-gap: 25px;
+  row-gap: 6px;
+}
+.diagnosis p {
+  margin: 6px 0 10px;
+}
+.diagnosis pre {
+  max-height: 250px;
+}
 .legend {
   display: flex;
   gap: 10px;

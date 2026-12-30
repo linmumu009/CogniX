@@ -1,0 +1,1001 @@
+{
+  "main": {
+    "panels": {
+      "fresh": {
+        "bounds": {
+          "discover": {
+            "affected": [
+              "g002",
+              "g007",
+              "g010",
+              "g018",
+              "g072",
+              "g089",
+              "g095",
+              "g101"
+            ],
+            "clean": 25,
+            "lost": 1,
+            "lower_clean": 17,
+            "n": 32,
+            "potential": [],
+            "truncated_requests": 8,
+            "truncated_tokens": 69538,
+            "unavoidable_loss": 1,
+            "upper_clean": 25
+          },
+          "fixed": {
+            "affected": [],
+            "clean": 26,
+            "lost": 0,
+            "lower_clean": 26,
+            "n": 32,
+            "potential": [],
+            "truncated_requests": 0,
+            "truncated_tokens": 0,
+            "unavoidable_loss": 0,
+            "upper_clean": 26
+          },
+          "public": {
+            "affected": [],
+            "clean": 26,
+            "lost": 0,
+            "lower_clean": 26,
+            "n": 32,
+            "potential": [],
+            "truncated_requests": 0,
+            "truncated_tokens": 0,
+            "unavoidable_loss": 0,
+            "upper_clean": 26
+          },
+          "reading": {
+            "affected": [
+              "g002",
+              "g007",
+              "g010",
+              "g018",
+              "g072",
+              "g089",
+              "g095",
+              "g101"
+            ],
+            "clean": 26,
+            "lost": 0,
+            "lower_clean": 18,
+            "n": 32,
+            "potential": [],
+            "truncated_requests": 8,
+            "truncated_tokens": 69538,
+            "unavoidable_loss": 0,
+            "upper_clean": 26
+          }
+        },
+        "passed_fixed": {
+          "discover": {
+            "bad": 6,
+            "cells": 384,
+            "design_also_proposed_change": 0,
+            "detected": 2,
+            "error_escape": 6,
+            "false": 1,
+            "fixed_guard_holds": 0,
+            "gained": [],
+            "good": 26,
+            "lost": 1,
+            "lost_keys": [
+              "g003"
+            ],
+            "n": 32,
+            "net": -1,
+            "paired_confirmation": 0,
+            "repaired": 0,
+            "requests": 37,
+            "tokens": 240972,
+            "unknown": 0
+          },
+          "reading": {
+            "bad": 6,
+            "cells": 0,
+            "design_also_proposed_change": 0,
+            "detected": 2,
+            "error_escape": 6,
+            "false": 1,
+            "fixed_guard_holds": 0,
+            "gained": [],
+            "good": 26,
+            "lost": 0,
+            "lost_keys": [],
+            "n": 32,
+            "net": 0,
+            "paired_confirmation": 0,
+            "repaired": 0,
+            "requests": 35,
+            "tokens": 224897,
+            "unknown": 0
+          }
+        }
+      },
+      "historical": {
+        "bounds": {
+          "discover": {
+            "affected": [
+              "g009",
+              "g015",
+              "g025",
+              "g041",
+              "g071",
+              "g140"
+            ],
+            "clean": 9,
+            "lost": 1,
+            "lower_clean": 7,
+            "n": 18,
+            "potential": [
+              "g009",
+              "g041",
+              "g071",
+              "g140"
+            ],
+            "truncated_requests": 6,
+            "truncated_tokens": 65144,
+            "unavoidable_loss": 1,
+            "upper_clean": 13
+          },
+          "fixed": {
+            "affected": [],
+            "clean": 18,
+            "lost": 0,
+            "lower_clean": 18,
+            "n": 18,
+            "potential": [],
+            "truncated_requests": 0,
+            "truncated_tokens": 0,
+            "unavoidable_loss": 0,
+            "upper_clean": 18
+          },
+          "public": {
+            "affected": [],
+            "clean": 9,
+            "lost": 0,
+            "lower_clean": 9,
+            "n": 18,
+            "potential": [],
+            "truncated_requests": 0,
+            "truncated_tokens": 0,
+            "unavoidable_loss": 0,
+            "upper_clean": 9
+          },
+          "reading": {
+            "affected": [
+              "g009",
+              "g015",
+              "g025",
+              "g041",
+              "g071",
+              "g140"
+            ],
+            "clean": 10,
+            "lost": 0,
+            "lower_clean": 8,
+            "n": 18,
+            "potential": [
+              "g009",
+              "g041",
+              "g071",
+              "g140"
+            ],
+            "truncated_requests": 6,
+            "truncated_tokens": 65144,
+            "unavoidable_loss": 0,
+            "upper_clean": 14
+          }
+        },
+        "passed_fixed": {
+          "discover": {
+            "bad": 0,
+            "cells": 136,
+            "design_also_proposed_change": 0,
+            "detected": 0,
+            "error_escape": 0,
+            "false": 1,
+            "fixed_guard_holds": 0,
+            "gained": [],
+            "good": 9,
+            "lost": 1,
+            "lost_keys": [
+              "g110"
+            ],
+            "n": 9,
+            "net": -1,
+            "paired_confirmation": 0,
+            "repaired": 0,
+            "requests": 10,
+            "tokens": 97975,
+            "unknown": 0
+          },
+          "reading": {
+            "bad": 0,
+            "cells": 0,
+            "design_also_proposed_change": 0,
+            "detected": 0,
+            "error_escape": 0,
+            "false": 0,
+            "fixed_guard_holds": 0,
+            "gained": [],
+            "good": 9,
+            "lost": 0,
+            "lost_keys": [],
+            "n": 9,
+            "net": 0,
+            "paired_confirmation": 0,
+            "repaired": 0,
+            "requests": 9,
+            "tokens": 92008,
+            "unknown": 0
+          }
+        }
+      },
+      "paired": {
+        "bounds": {
+          "discover": {
+            "affected": [
+              "g024",
+              "g077",
+              "g103",
+              "g127",
+              "g141"
+            ],
+            "clean": 93,
+            "lost": 1,
+            "lower_clean": 89,
+            "n": 96,
+            "potential": [
+              "g127"
+            ],
+            "truncated_requests": 5,
+            "truncated_tokens": 42651,
+            "unavoidable_loss": 1,
+            "upper_clean": 94
+          },
+          "fixed": {
+            "affected": [],
+            "clean": 66,
+            "lost": 0,
+            "lower_clean": 66,
+            "n": 96,
+            "potential": [],
+            "truncated_requests": 0,
+            "truncated_tokens": 0,
+            "unavoidable_loss": 0,
+            "upper_clean": 66
+          },
+          "public": {
+            "affected": [],
+            "clean": 48,
+            "lost": 0,
+            "lower_clean": 48,
+            "n": 96,
+            "potential": [],
+            "truncated_requests": 0,
+            "truncated_tokens": 0,
+            "unavoidable_loss": 0,
+            "upper_clean": 48
+          },
+          "reading": {
+            "affected": [
+              "g024",
+              "g077",
+              "g103",
+              "g127",
+              "g141"
+            ],
+            "clean": 95,
+            "lost": 0,
+            "lower_clean": 91,
+            "n": 96,
+            "potential": [
+              "g127"
+            ],
+            "truncated_requests": 5,
+            "truncated_tokens": 42651,
+            "unavoidable_loss": 0,
+            "upper_clean": 96
+          }
+        },
+        "passed_fixed": {
+          "discover": {
+            "bad": 30,
+            "cells": 1868,
+            "design_also_proposed_change": 28,
+            "detected": 29,
+            "error_escape": 1,
+            "false": 2,
+            "fixed_guard_holds": 0,
+            "gained": [
+              "g006",
+              "g028",
+              "g029",
+              "g033",
+              "g035",
+              "g038",
+              "g046",
+              "g048",
+              "g054",
+              "g056",
+              "g059",
+              "g074",
+              "g075",
+              "g079",
+              "g084",
+              "g090",
+              "g092",
+              "g097",
+              "g102",
+              "g118",
+              "g120",
+              "g123",
+              "g130",
+              "g133",
+              "g136",
+              "g138",
+              "g143",
+              "g146"
+            ],
+            "good": 48,
+            "lost": 1,
+            "lost_keys": [
+              "g023"
+            ],
+            "n": 78,
+            "net": 27,
+            "paired_confirmation": 28,
+            "repaired": 28,
+            "requests": 87,
+            "tokens": 524935,
+            "unknown": 0
+          },
+          "reading": {
+            "bad": 30,
+            "cells": 0,
+            "design_also_proposed_change": 29,
+            "detected": 29,
+            "error_escape": 1,
+            "false": 1,
+            "fixed_guard_holds": 0,
+            "gained": [
+              "g006",
+              "g028",
+              "g029",
+              "g033",
+              "g034",
+              "g035",
+              "g038",
+              "g046",
+              "g048",
+              "g054",
+              "g056",
+              "g059",
+              "g074",
+              "g075",
+              "g079",
+              "g084",
+              "g090",
+              "g092",
+              "g097",
+              "g102",
+              "g118",
+              "g120",
+              "g123",
+              "g130",
+              "g133",
+              "g136",
+              "g138",
+              "g143",
+              "g146"
+            ],
+            "good": 48,
+            "lost": 0,
+            "lost_keys": [],
+            "n": 78,
+            "net": 29,
+            "paired_confirmation": 0,
+            "repaired": 29,
+            "requests": 108,
+            "tokens": 568467,
+            "unknown": 0
+          }
+        }
+      }
+    },
+    "physical": {
+      "discover.design": {
+        "all": {
+          "input_tokens": 389860,
+          "ms": 7756780,
+          "output_tokens": 613026,
+          "requests": 146,
+          "total_tokens": 1002886,
+          "unknown": 0,
+          "us": 7854663774
+        },
+        "length": {
+          "input_tokens": 60597,
+          "ms": 1532510,
+          "output_tokens": 116736,
+          "requests": 19,
+          "total_tokens": 177333,
+          "unknown": 0,
+          "us": 1543296105
+        }
+      },
+      "discover.refine": {
+        "all": {
+          "input_tokens": 12845,
+          "ms": 104002,
+          "output_tokens": 7624,
+          "requests": 3,
+          "total_tokens": 20469,
+          "unknown": 0,
+          "us": 105673602
+        },
+        "length": {
+          "input_tokens": 0,
+          "ms": 0,
+          "output_tokens": 0,
+          "requests": 0,
+          "total_tokens": 0,
+          "unknown": 0,
+          "us": 0
+        }
+      },
+      "discover.repair": {
+        "all": {
+          "input_tokens": 56704,
+          "ms": 190148,
+          "output_tokens": 13700,
+          "requests": 19,
+          "total_tokens": 70404,
+          "unknown": 0,
+          "us": 202432810
+        },
+        "length": {
+          "input_tokens": 0,
+          "ms": 0,
+          "output_tokens": 0,
+          "requests": 0,
+          "total_tokens": 0,
+          "unknown": 0,
+          "us": 0
+        }
+      },
+      "fixed.repair": {
+        "all": {
+          "input_tokens": 40749,
+          "ms": 141775,
+          "output_tokens": 10234,
+          "requests": 12,
+          "total_tokens": 50983,
+          "unknown": 0,
+          "us": 149506853
+        },
+        "length": {
+          "input_tokens": 0,
+          "ms": 0,
+          "output_tokens": 0,
+          "requests": 0,
+          "total_tokens": 0,
+          "unknown": 0,
+          "us": 0
+        }
+      },
+      "initial.generate": {
+        "all": {
+          "input_tokens": 53666,
+          "ms": 261850,
+          "output_tokens": 19508,
+          "requests": 32,
+          "total_tokens": 73174,
+          "unknown": 0,
+          "us": 280507693
+        },
+        "length": {
+          "input_tokens": 0,
+          "ms": 0,
+          "output_tokens": 0,
+          "requests": 0,
+          "total_tokens": 0,
+          "unknown": 0,
+          "us": 0
+        }
+      },
+      "reading.repair": {
+        "all": {
+          "input_tokens": 111809,
+          "ms": 249408,
+          "output_tokens": 15793,
+          "requests": 52,
+          "total_tokens": 127602,
+          "unknown": 0,
+          "us": 285184514
+        },
+        "length": {
+          "input_tokens": 0,
+          "ms": 0,
+          "output_tokens": 0,
+          "requests": 0,
+          "total_tokens": 0,
+          "unknown": 0,
+          "us": 0
+        }
+      }
+    }
+  },
+  "upstream": {
+    "panels": {
+      "fresh": {
+        "bounds": {
+          "discover": {
+            "affected": [
+              "h007"
+            ],
+            "clean": 3,
+            "lost": 0,
+            "lower_clean": 3,
+            "n": 5,
+            "potential": [
+              "h007"
+            ],
+            "truncated_requests": 1,
+            "truncated_tokens": 9662,
+            "unavoidable_loss": 0,
+            "upper_clean": 4
+          },
+          "fixed": {
+            "affected": [],
+            "clean": 3,
+            "lost": 0,
+            "lower_clean": 3,
+            "n": 5,
+            "potential": [],
+            "truncated_requests": 0,
+            "truncated_tokens": 0,
+            "unavoidable_loss": 0,
+            "upper_clean": 3
+          },
+          "public": {
+            "affected": [],
+            "clean": 2,
+            "lost": 0,
+            "lower_clean": 2,
+            "n": 5,
+            "potential": [],
+            "truncated_requests": 0,
+            "truncated_tokens": 0,
+            "unavoidable_loss": 0,
+            "upper_clean": 2
+          },
+          "reading": {
+            "affected": [
+              "h007"
+            ],
+            "clean": 2,
+            "lost": 0,
+            "lower_clean": 2,
+            "n": 5,
+            "potential": [
+              "h007"
+            ],
+            "truncated_requests": 1,
+            "truncated_tokens": 9662,
+            "unavoidable_loss": 0,
+            "upper_clean": 3
+          },
+          "short": {
+            "affected": [
+              "h007"
+            ],
+            "clean": 2,
+            "lost": 0,
+            "lower_clean": 2,
+            "n": 5,
+            "potential": [
+              "h007"
+            ],
+            "truncated_requests": 1,
+            "truncated_tokens": 9345,
+            "unavoidable_loss": 0,
+            "upper_clean": 3
+          }
+        },
+        "passed_fixed": {
+          "discover": {
+            "bad": 2,
+            "cells": 60,
+            "design_also_proposed_change": 0,
+            "detected": 1,
+            "error_escape": 1,
+            "false": 0,
+            "fixed_guard_holds": 0,
+            "gained": [
+              "h009"
+            ],
+            "good": 2,
+            "lost": 0,
+            "lost_keys": [],
+            "n": 4,
+            "net": 1,
+            "paired_confirmation": 0,
+            "repaired": 1,
+            "requests": 5,
+            "tokens": 33169,
+            "unknown": 0
+          },
+          "reading": {
+            "bad": 2,
+            "cells": 0,
+            "design_also_proposed_change": 0,
+            "detected": 0,
+            "error_escape": 2,
+            "false": 0,
+            "fixed_guard_holds": 0,
+            "gained": [],
+            "good": 2,
+            "lost": 0,
+            "lost_keys": [],
+            "n": 4,
+            "net": 0,
+            "paired_confirmation": 0,
+            "repaired": 0,
+            "requests": 4,
+            "tokens": 30273,
+            "unknown": 0
+          },
+          "short": {
+            "bad": 2,
+            "cells": 0,
+            "design_also_proposed_change": 0,
+            "detected": 0,
+            "error_escape": 2,
+            "false": 0,
+            "fixed_guard_holds": 0,
+            "gained": [],
+            "good": 2,
+            "lost": 0,
+            "lost_keys": [],
+            "n": 4,
+            "net": 0,
+            "paired_confirmation": 0,
+            "repaired": 0,
+            "requests": 4,
+            "tokens": 18418,
+            "unknown": 0
+          }
+        }
+      },
+      "historical": {
+        "bounds": {
+          "discover": {
+            "affected": [
+              "h003",
+              "h004",
+              "h005",
+              "h006",
+              "h011",
+              "h013",
+              "h014",
+              "h016",
+              "h018",
+              "h022"
+            ],
+            "clean": 9,
+            "lost": 1,
+            "lower_clean": 4,
+            "n": 16,
+            "potential": [
+              "h003",
+              "h005",
+              "h013",
+              "h016",
+              "h018"
+            ],
+            "truncated_requests": 10,
+            "truncated_tokens": 94403,
+            "unavoidable_loss": 0,
+            "upper_clean": 14
+          },
+          "fixed": {
+            "affected": [],
+            "clean": 9,
+            "lost": 0,
+            "lower_clean": 9,
+            "n": 16,
+            "potential": [],
+            "truncated_requests": 0,
+            "truncated_tokens": 0,
+            "unavoidable_loss": 0,
+            "upper_clean": 9
+          },
+          "public": {
+            "affected": [],
+            "clean": 8,
+            "lost": 0,
+            "lower_clean": 8,
+            "n": 16,
+            "potential": [],
+            "truncated_requests": 0,
+            "truncated_tokens": 0,
+            "unavoidable_loss": 0,
+            "upper_clean": 8
+          },
+          "reading": {
+            "affected": [
+              "h003",
+              "h004",
+              "h005",
+              "h006",
+              "h011",
+              "h013",
+              "h014",
+              "h016",
+              "h018",
+              "h022"
+            ],
+            "clean": 9,
+            "lost": 1,
+            "lower_clean": 4,
+            "n": 16,
+            "potential": [
+              "h003",
+              "h005",
+              "h013",
+              "h016",
+              "h018"
+            ],
+            "truncated_requests": 10,
+            "truncated_tokens": 94064,
+            "unavoidable_loss": 0,
+            "upper_clean": 14
+          },
+          "short": {
+            "affected": [
+              "h003",
+              "h011",
+              "h013",
+              "h016",
+              "h022"
+            ],
+            "clean": 9,
+            "lost": 1,
+            "lower_clean": 7,
+            "n": 16,
+            "potential": [
+              "h003",
+              "h013",
+              "h016"
+            ],
+            "truncated_requests": 5,
+            "truncated_tokens": 47491,
+            "unavoidable_loss": 1,
+            "upper_clean": 12
+          }
+        },
+        "passed_fixed": {
+          "discover": {
+            "bad": 5,
+            "cells": 144,
+            "design_also_proposed_change": 1,
+            "detected": 1,
+            "error_escape": 4,
+            "false": 1,
+            "fixed_guard_holds": 0,
+            "gained": [
+              "h017"
+            ],
+            "good": 8,
+            "lost": 1,
+            "lost_keys": [
+              "h018"
+            ],
+            "n": 13,
+            "net": 0,
+            "paired_confirmation": 1,
+            "repaired": 1,
+            "requests": 15,
+            "tokens": 121064,
+            "unknown": 0
+          },
+          "reading": {
+            "bad": 5,
+            "cells": 0,
+            "design_also_proposed_change": 1,
+            "detected": 1,
+            "error_escape": 4,
+            "false": 1,
+            "fixed_guard_holds": 0,
+            "gained": [
+              "h017"
+            ],
+            "good": 8,
+            "lost": 1,
+            "lost_keys": [
+              "h018"
+            ],
+            "n": 13,
+            "net": 0,
+            "paired_confirmation": 0,
+            "repaired": 1,
+            "requests": 15,
+            "tokens": 120387,
+            "unknown": 0
+          },
+          "short": {
+            "bad": 5,
+            "cells": 0,
+            "design_also_proposed_change": 1,
+            "detected": 1,
+            "error_escape": 4,
+            "false": 3,
+            "fixed_guard_holds": 1,
+            "gained": [
+              "h017"
+            ],
+            "good": 8,
+            "lost": 1,
+            "lost_keys": [
+              "h006"
+            ],
+            "n": 13,
+            "net": 0,
+            "paired_confirmation": 0,
+            "repaired": 1,
+            "requests": 13,
+            "tokens": 80701,
+            "unknown": 0
+          }
+        }
+      }
+    },
+    "physical": {
+      "discover.design": {
+        "all": {
+          "input_tokens": 55525,
+          "ms": 1493795,
+          "output_tokens": 111225,
+          "requests": 21,
+          "total_tokens": 166750,
+          "unknown": 0,
+          "us": 1505100842
+        },
+        "length": {
+          "input_tokens": 32824,
+          "ms": 848183,
+          "output_tokens": 61440,
+          "requests": 10,
+          "total_tokens": 94264,
+          "unknown": 0,
+          "us": 853143453
+        }
+      },
+      "discover.refine": {
+        "all": {
+          "input_tokens": 3122,
+          "ms": 15922,
+          "output_tokens": 1162,
+          "requests": 1,
+          "total_tokens": 4284,
+          "unknown": 0,
+          "us": 16311531
+        },
+        "length": {
+          "input_tokens": 0,
+          "ms": 0,
+          "output_tokens": 0,
+          "requests": 0,
+          "total_tokens": 0,
+          "unknown": 0,
+          "us": 0
+        }
+      },
+      "discover.repair": {
+        "all": {
+          "input_tokens": 9856,
+          "ms": 97806,
+          "output_tokens": 8459,
+          "requests": 4,
+          "total_tokens": 18315,
+          "unknown": 0,
+          "us": 100030357
+        },
+        "length": {
+          "input_tokens": 3657,
+          "ms": 64002,
+          "output_tokens": 6144,
+          "requests": 1,
+          "total_tokens": 9801,
+          "unknown": 0,
+          "us": 64629691
+        }
+      },
+      "fixed.repair": {
+        "all": {
+          "input_tokens": 7268,
+          "ms": 74617,
+          "output_tokens": 5413,
+          "requests": 4,
+          "total_tokens": 12681,
+          "unknown": 0,
+          "us": 76433941
+        },
+        "length": {
+          "input_tokens": 0,
+          "ms": 0,
+          "output_tokens": 0,
+          "requests": 0,
+          "total_tokens": 0,
+          "unknown": 0,
+          "us": 0
+        }
+      },
+      "initial.generate": {
+        "all": {
+          "input_tokens": 14699,
+          "ms": 324183,
+          "output_tokens": 26625,
+          "requests": 8,
+          "total_tokens": 41324,
+          "unknown": 0,
+          "us": 329626965
+        },
+        "length": {
+          "input_tokens": 6896,
+          "ms": 218056,
+          "output_tokens": 18432,
+          "requests": 3,
+          "total_tokens": 25328,
+          "unknown": 0,
+          "us": 219916698
+        }
+      },
+      "reading.repair": {
+        "all": {
+          "input_tokens": 7265,
+          "ms": 91413,
+          "output_tokens": 7187,
+          "requests": 3,
+          "total_tokens": 14452,
+          "unknown": 0,
+          "us": 92966108
+        },
+        "length": {
+          "input_tokens": 3318,
+          "ms": 74168,
+          "output_tokens": 6144,
+          "requests": 1,
+          "total_tokens": 9462,
+          "unknown": 0,
+          "us": 74819237
+        }
+      },
+      "short.repair": {
+        "all": {
+          "input_tokens": 48868,
+          "ms": 802435,
+          "output_tokens": 60716,
+          "requests": 21,
+          "total_tokens": 109584,
+          "unknown": 0,
+          "us": 813926571
+        },
+        "length": {
+          "input_tokens": 19972,
+          "ms": 456240,
+          "output_tokens": 36864,
+          "requests": 6,
+          "total_tokens": 56836,
+          "unknown": 0,
+          "us": 459504398
+        }
+      }
+    }
+  }
+}

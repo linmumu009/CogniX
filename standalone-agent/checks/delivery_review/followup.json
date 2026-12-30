@@ -1,0 +1,491 @@
+{
+  "arrays": {
+    "chain": {
+      "h006.initial": {
+        "copied": true,
+        "end": [
+          0,
+          false,
+          "",
+          1
+        ],
+        "retained": [
+          0,
+          false,
+          "",
+          1
+        ],
+        "tokenized": [
+          0,
+          false,
+          "",
+          1
+        ]
+      },
+      "h006.short": {
+        "copied": true,
+        "end": [
+          1
+        ],
+        "retained": [
+          1
+        ],
+        "tokenized": [
+          0,
+          false,
+          "",
+          1
+        ]
+      },
+      "h015.fixed": {
+        "copied": true,
+        "end": [
+          0,
+          false,
+          "",
+          1
+        ],
+        "retained": [
+          0,
+          false,
+          "",
+          1
+        ],
+        "tokenized": [
+          0,
+          false,
+          "",
+          1
+        ]
+      },
+      "h015.initial": {
+        "copied": true,
+        "end": [
+          1
+        ],
+        "retained": [
+          1
+        ],
+        "tokenized": [
+          0,
+          false,
+          "",
+          1
+        ]
+      },
+      "h021.initial": {
+        "copied": true,
+        "end": [
+          1
+        ],
+        "retained": [
+          1
+        ],
+        "tokenized": [
+          0,
+          false,
+          "",
+          1
+        ]
+      }
+    },
+    "same_requests": {
+      "discover": "6b00f5db32d46ab6f2f6faef83bef11fbde410f6072554f6b08eb0e8f6d847a9",
+      "fixed": "0d5de3346b81e73d58e2b3f4469a63c649453beda49b27e5ce92fd5edd445a53",
+      "short": "bccbaf6f38d5013b231ed10f9986a720585caa1b53a5db9d059f4ac07dee81e3"
+    },
+    "same_start": "452c8d390982df5e89f61e3004ded9d9dfd5b4ff8296c1d6cf68c8038e26bcbc"
+  },
+  "boundaries": {
+    "negative": {
+      "submitted": [
+        true,
+        false
+      ],
+      "upstream": [
+        true,
+        true
+      ]
+    },
+    "word": {
+      "fixed": [
+        [
+          "x3y"
+        ],
+        [
+          "x",
+          "_",
+          "y"
+        ]
+      ],
+      "submitted": [
+        [
+          "x",
+          "3",
+          "y"
+        ],
+        [
+          "x",
+          "_",
+          "y"
+        ]
+      ],
+      "upstream": [
+        [
+          "x3y"
+        ],
+        [
+          "x_y"
+        ]
+      ]
+    }
+  },
+  "duplicates": [
+    [
+      "h015",
+      "h021"
+    ]
+  ],
+  "grades": "736b2c3825a4717bfdf6b76538a37998263beee09a5f12a88e62244eb58807cd",
+  "outputs": {
+    "correction": {
+      "caller": {
+        "again": 80,
+        "hasDefault": true,
+        "inherited": 80,
+        "local": 40,
+        "parent": 80,
+        "refresh": 120
+      },
+      "command.normal": true,
+      "command.stress": true,
+      "contrasts": [
+        "clear",
+        "control_failed",
+        "different"
+      ],
+      "empty": {
+        "again": 80,
+        "hasDefault": false,
+        "inherited": 80,
+        "local": 40,
+        "parent": 80,
+        "refresh": 120
+      },
+      "output.normal": true,
+      "output.stress": true,
+      "with_default": {
+        "again": 80,
+        "hasDefault": false,
+        "inherited": 80,
+        "local": 40,
+        "parent": 80,
+        "refresh": 120
+      },
+      "without_default": {
+        "again": 80,
+        "hasDefault": true,
+        "inherited": 80,
+        "local": 40,
+        "parent": 80,
+        "refresh": 120
+      }
+    },
+    "parent": {
+      "caller": {
+        "again": 40,
+        "hasDefault": true,
+        "inherited": 80,
+        "local": 40,
+        "parent": 40,
+        "refresh": 120
+      },
+      "command.normal": true,
+      "command.stress": false,
+      "contrasts": [
+        "different",
+        "control_failed",
+        "different"
+      ],
+      "empty": {
+        "again": 40,
+        "hasDefault": false,
+        "inherited": 80,
+        "local": 40,
+        "parent": 40,
+        "refresh": 120
+      },
+      "output.normal": true,
+      "output.stress": false,
+      "with_default": {
+        "again": 40,
+        "hasDefault": false,
+        "inherited": 80,
+        "local": 40,
+        "parent": 40,
+        "refresh": 120
+      },
+      "without_default": {
+        "again": 40,
+        "hasDefault": true,
+        "inherited": 80,
+        "local": 40,
+        "parent": 40,
+        "refresh": 120
+      }
+    },
+    "repair": {
+      "caller": {
+        "again": 40,
+        "hasDefault": true,
+        "inherited": 80,
+        "local": 40,
+        "parent": 80,
+        "refresh": 120
+      },
+      "command.normal": true,
+      "command.stress": true,
+      "contrasts": [
+        "clear",
+        "clear",
+        "clear"
+      ],
+      "empty": {
+        "again": 40,
+        "hasDefault": false,
+        "inherited": 80,
+        "local": 40,
+        "parent": 80,
+        "refresh": 120
+      },
+      "output.normal": true,
+      "output.stress": true,
+      "with_default": {
+        "again": 40,
+        "hasDefault": false,
+        "inherited": 80,
+        "local": 40,
+        "parent": 80,
+        "refresh": 120
+      },
+      "without_default": {
+        "again": 40,
+        "hasDefault": true,
+        "inherited": 80,
+        "local": 40,
+        "parent": 80,
+        "refresh": 120
+      }
+    },
+    "sample": {
+      "caller": {
+        "again": 40,
+        "hasDefault": true,
+        "inherited": null,
+        "local": 40,
+        "parent": 80,
+        "refresh": null
+      },
+      "command.normal": false,
+      "command.stress": false,
+      "contrasts": [
+        "clear",
+        "clear",
+        "different"
+      ],
+      "empty": {
+        "again": 40,
+        "hasDefault": false,
+        "inherited": 80,
+        "local": 40,
+        "parent": 80,
+        "refresh": 90
+      },
+      "output.normal": true,
+      "output.stress": true,
+      "with_default": {
+        "again": 40,
+        "hasDefault": false,
+        "inherited": 7,
+        "local": 40,
+        "parent": 80,
+        "refresh": 90
+      },
+      "without_default": {
+        "again": 40,
+        "hasDefault": true,
+        "inherited": 80,
+        "local": 40,
+        "parent": 80,
+        "refresh": null
+      }
+    }
+  },
+  "receipts": "a66e3d22198de198dc7006afc6c8f7fc4df763f92ae332863c966b5eaaf2ce65",
+  "replacer": {
+    "base": {
+      "keys": "{\n  \"a\": {\n    \"z\": 1,\n    \"a\": 2\n  }\n}",
+      "missing": "{\n  \"a\": null\n}",
+      "native": "{\n  \"a\": 4\n}",
+      "nativeMissing": "{\n  \"a\": null\n}",
+      "plain": "{\n  \"a\": 3\n}",
+      "raw": "{\n  \"a\": null\n}",
+      "viaHook": "{\n  \"a\": 3\n}"
+    },
+    "correction": {
+      "keys": "{\n  \"a\": {\n    \"a\": 2,\n    \"z\": 1\n  }\n}",
+      "missing": "{}",
+      "native": "{\n  \"a\": 4\n}",
+      "nativeMissing": "{\n  \"a\": null\n}",
+      "plain": "{\n  \"a\": 4\n}",
+      "raw": "{\n  \"a\": null\n}",
+      "viaHook": "{\n  \"a\": 3\n}"
+    },
+    "parent": {
+      "keys": "{\n  \"a\": {\n    \"a\": 2,\n    \"z\": 1\n  }\n}",
+      "missing": "{\n  \"a\": null\n}",
+      "native": "{\n  \"a\": 4\n}",
+      "nativeMissing": "{\n  \"a\": null\n}",
+      "plain": "{\n  \"a\": 5\n}",
+      "raw": "{\n  \"a\": null\n}",
+      "viaHook": "{\n  \"a\": 4\n}"
+    },
+    "short": {
+      "keys": "{\n  \"a\": {\n    \"a\": 2,\n    \"z\": 1\n  }\n}",
+      "missing": "{\n  \"a\": null\n}",
+      "native": "{\n  \"a\": 4\n}",
+      "nativeMissing": "{\n  \"a\": null\n}",
+      "plain": "{\n  \"a\": 4\n}",
+      "raw": "{\n  \"a\": null\n}",
+      "viaHook": "{\n  \"a\": 4\n}"
+    }
+  },
+  "timers": {
+    "both": "clear",
+    "differences": {
+      "discover": "e82f99119e370dccd70a5d82574b728bb5531036669e36165af91f444540045e",
+      "held-edits": "16c5eba5d54bf916d6cd61cc6bdac01be428b4069c1db2f421fc57855cbf3e88"
+    },
+    "inputs": {
+      "base": "f2ced1f143ad5718babd427a242ef5b70dcd803621feae154f26206e60962e9e",
+      "fixed": "bb1f1c3d8cfef747aff75bce09fb8028099e824aca8ae1de6853775f6b85ce11",
+      "initial": "73705c5ead387342798a59533f571c9487fc4c4cfdacead3d6b22a077bee8ba2"
+    },
+    "probe": "8991c54744c7fd390016849bb8ae8a3e19fb745e0f1217b798af4d462cfe47e1",
+    "program": "f42516cc67c103cd08dc8fb0b4ca053fe2e7c10c0532421d87e835664975954b",
+    "quickjs": {
+      "error": "'setTimeout' is not defined",
+      "inputs": {
+        "l": [
+          0,
+          1,
+          2
+        ],
+        "r": [
+          0,
+          2,
+          1
+        ]
+      },
+      "mode": "cb"
+    },
+    "scheduled": {
+      "inputs": {
+        "l": [
+          0,
+          1,
+          2
+        ],
+        "r": [
+          0,
+          2,
+          1
+        ]
+      },
+      "mode": "cb",
+      "out": [
+        {
+          "added": false,
+          "count": 1,
+          "ids": [
+            0
+          ],
+          "removed": false
+        },
+        {
+          "added": true,
+          "count": 1,
+          "ids": [
+            2
+          ],
+          "removed": false
+        },
+        {
+          "added": false,
+          "count": 1,
+          "ids": [
+            1
+          ],
+          "removed": false
+        },
+        {
+          "added": false,
+          "count": 1,
+          "ids": [
+            2
+          ],
+          "removed": true
+        }
+      ]
+    },
+    "sync": {
+      "inputs": {
+        "l": [
+          0,
+          1,
+          2
+        ],
+        "r": [
+          0,
+          2,
+          1
+        ]
+      },
+      "mode": "sync",
+      "out": [
+        {
+          "added": false,
+          "count": 1,
+          "ids": [
+            0
+          ],
+          "removed": false
+        },
+        {
+          "added": true,
+          "count": 1,
+          "ids": [
+            2
+          ],
+          "removed": false
+        },
+        {
+          "added": false,
+          "count": 1,
+          "ids": [
+            1
+          ],
+          "removed": false
+        },
+        {
+          "added": false,
+          "count": 1,
+          "ids": [
+            2
+          ],
+          "removed": true
+        }
+      ]
+    }
+  }
+}

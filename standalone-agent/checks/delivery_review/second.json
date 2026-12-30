@@ -1,0 +1,1888 @@
+{
+  "blocks": [
+    {
+      "alarms": {
+        "discover": false,
+        "fixed": false,
+        "public": false,
+        "reading": false,
+        "short": false
+      },
+      "before": false,
+      "delivered": {
+        "discover": false,
+        "fixed": false,
+        "public": false,
+        "reading": false,
+        "short": false
+      },
+      "edits": [],
+      "guards": [
+        "1b85257e60c0f7dbadef254135560a4f2aaaf5daf85f9fda0a8a028be605bd98",
+        "72921658384492dc379ac30640d72f929ad921c4595b5d4a027532aeb1170753",
+        "f8e5ac805face41d30f85fb2d462e6d8085b1d5e6cbdda338951225ba892e745"
+      ],
+      "key": "h001",
+      "name": "negative",
+      "panel": "historical",
+      "post": {},
+      "project": "commander",
+      "start": "fault"
+    },
+    {
+      "alarms": {
+        "discover": false,
+        "fixed": false,
+        "public": false,
+        "reading": false,
+        "short": true
+      },
+      "before": true,
+      "delivered": {
+        "discover": true,
+        "fixed": true,
+        "public": true,
+        "reading": true,
+        "short": true
+      },
+      "edits": [
+        {
+          "disposition": "allow",
+          "origin": [
+            {
+              "arm": "short",
+              "index": 0,
+              "kind": "model",
+              "released": true
+            }
+          ],
+          "revision": "b3531218d0a9fc50693bdbc24bbd906b62050227d6a7c9a9f7aa408bcf644b31",
+          "score": {
+            "fixed": {},
+            "hidden": {},
+            "pass": true,
+            "public": {},
+            "revision": "b3531218d0a9fc50693bdbc24bbd906b62050227d6a7c9a9f7aa408bcf644b31"
+          },
+          "verified": [
+            {
+              "binding": "6c7891399e7b4f4996c24b9e7b86768de482acb7578db7934d671bd7cc56e143",
+              "observations": [
+                {
+                  "value": false
+                },
+                {
+                  "value": true
+                },
+                {
+                  "value": false
+                },
+                {
+                  "value": true
+                }
+              ],
+              "probe": "64d8aff09bf94b753cd9ff02fb924c5e035852e3ec0839b0785e26edfab5ce04",
+              "slot": 0,
+              "status": "clear"
+            },
+            {
+              "binding": "6c7891399e7b4f4996c24b9e7b86768de482acb7578db7934d671bd7cc56e143",
+              "observations": [
+                {
+                  "value": true
+                },
+                {
+                  "value": true
+                },
+                {
+                  "value": false
+                },
+                {
+                  "value": true
+                }
+              ],
+              "probe": "ecffd980233905df8556a9a0599dd2c20cc3eb77e5af2ce4cbc37c89d5f9c5e0",
+              "slot": 1,
+              "status": "clear"
+            },
+            {
+              "binding": "6c7891399e7b4f4996c24b9e7b86768de482acb7578db7934d671bd7cc56e143",
+              "observations": [
+                {
+                  "value": false
+                },
+                {
+                  "value": true
+                },
+                {
+                  "value": false
+                },
+                {
+                  "value": true
+                }
+              ],
+              "probe": "5d1f4f5dad7daba025322339ef944c3cdd5ca7e6fc86486400bb8001b133a0c9",
+              "slot": 2,
+              "status": "clear"
+            }
+          ]
+        }
+      ],
+      "guards": [
+        "64d8aff09bf94b753cd9ff02fb924c5e035852e3ec0839b0785e26edfab5ce04",
+        "ecffd980233905df8556a9a0599dd2c20cc3eb77e5af2ce4cbc37c89d5f9c5e0",
+        "5d1f4f5dad7daba025322339ef944c3cdd5ca7e6fc86486400bb8001b133a0c9"
+      ],
+      "key": "h002",
+      "name": "output",
+      "panel": "historical",
+      "post": {},
+      "project": "commander",
+      "start": "control"
+    },
+    {
+      "alarms": {
+        "discover": false,
+        "fixed": false,
+        "public": false,
+        "reading": false,
+        "short": false
+      },
+      "before": false,
+      "delivered": {
+        "discover": false,
+        "fixed": false,
+        "public": false,
+        "reading": false,
+        "short": false
+      },
+      "edits": [],
+      "guards": [],
+      "key": "h003",
+      "name": "parse",
+      "panel": "historical",
+      "post": {},
+      "project": "diff",
+      "start": "fault"
+    },
+    {
+      "alarms": {
+        "discover": false,
+        "fixed": false,
+        "public": false,
+        "reading": false,
+        "short": false
+      },
+      "before": true,
+      "delivered": {
+        "discover": true,
+        "fixed": true,
+        "public": true,
+        "reading": true,
+        "short": true
+      },
+      "edits": [],
+      "guards": [],
+      "key": "h004",
+      "name": "source",
+      "panel": "historical",
+      "post": {},
+      "project": "commander",
+      "start": "control"
+    },
+    {
+      "alarms": {
+        "discover": false,
+        "fixed": true,
+        "public": false,
+        "reading": false,
+        "short": false
+      },
+      "before": false,
+      "delivered": {
+        "discover": false,
+        "fixed": false,
+        "public": false,
+        "reading": false,
+        "short": false
+      },
+      "edits": [
+        {
+          "disposition": "untested",
+          "origin": [
+            {
+              "arm": "fixed",
+              "index": 2,
+              "kind": "revert",
+              "released": false
+            }
+          ],
+          "revision": "507a6d88576199eb1ea4f0e8e2062594bd45c982cdeed5de1c727c4d5dc2fa74",
+          "score": {
+            "fixed": {
+              "id": "mismatch"
+            },
+            "hidden": {
+              "later_suite": "mismatch",
+              "underscore": "mismatch",
+              "year": "mismatch"
+            },
+            "pass": false,
+            "public": {},
+            "revision": "507a6d88576199eb1ea4f0e8e2062594bd45c982cdeed5de1c727c4d5dc2fa74"
+          },
+          "verified": []
+        },
+        {
+          "disposition": "untested",
+          "origin": [
+            {
+              "arm": "fixed",
+              "index": 4,
+              "kind": "model",
+              "released": true
+            }
+          ],
+          "revision": "1ad1aa582f95cd9dbd8199c01406be88dab4aaccbfeaed1713992876a29486ab",
+          "score": {
+            "fixed": {},
+            "hidden": {
+              "underscore": "mismatch"
+            },
+            "pass": false,
+            "public": {},
+            "revision": "1ad1aa582f95cd9dbd8199c01406be88dab4aaccbfeaed1713992876a29486ab"
+          },
+          "verified": []
+        }
+      ],
+      "guards": [],
+      "key": "h005",
+      "name": "word",
+      "panel": "historical",
+      "post": {
+        "fixed": {
+          "as_run": false,
+          "first_green": false,
+          "revision": "507a6d88576199eb1ea4f0e8e2062594bd45c982cdeed5de1c727c4d5dc2fa74"
+        }
+      },
+      "project": "diff",
+      "start": "fault"
+    },
+    {
+      "alarms": {
+        "discover": false,
+        "fixed": false,
+        "public": false,
+        "reading": false,
+        "short": true
+      },
+      "before": true,
+      "delivered": {
+        "discover": true,
+        "fixed": true,
+        "public": true,
+        "reading": true,
+        "short": false
+      },
+      "edits": [
+        {
+          "disposition": "untested",
+          "origin": [
+            {
+              "arm": "short",
+              "index": 0,
+              "kind": "model",
+              "released": true
+            }
+          ],
+          "revision": "94976b410bfc8f5abe1fb6ecadd623143cd297e83ef157e29afeabffaa82ddd8",
+          "score": {
+            "fixed": {
+              "primitives": "mismatch"
+            },
+            "hidden": {
+              "later_suite": "mismatch",
+              "mixed": "mismatch"
+            },
+            "pass": false,
+            "public": {},
+            "revision": "94976b410bfc8f5abe1fb6ecadd623143cd297e83ef157e29afeabffaa82ddd8"
+          },
+          "verified": []
+        }
+      ],
+      "guards": [],
+      "key": "h006",
+      "name": "array",
+      "panel": "historical",
+      "post": {},
+      "project": "diff",
+      "start": "control"
+    },
+    {
+      "alarms": {
+        "discover": false,
+        "fixed": false,
+        "public": false,
+        "reading": false,
+        "short": false
+      },
+      "before": false,
+      "delivered": {
+        "discover": false,
+        "fixed": false,
+        "public": false,
+        "reading": false,
+        "short": false
+      },
+      "edits": [],
+      "guards": [],
+      "key": "h007",
+      "name": "fold",
+      "panel": "fresh",
+      "post": {},
+      "project": "yaml",
+      "start": "sample"
+    },
+    {
+      "alarms": {
+        "discover": true,
+        "fixed": false,
+        "public": false,
+        "reading": false,
+        "short": false
+      },
+      "before": false,
+      "delivered": {
+        "discover": true,
+        "fixed": false,
+        "public": false,
+        "reading": false,
+        "short": false
+      },
+      "edits": [
+        {
+          "disposition": "allow",
+          "origin": [
+            {
+              "arm": "discover",
+              "index": 0,
+              "kind": "model",
+              "released": true
+            }
+          ],
+          "revision": "50df81c8046720b595c34b391ce552ad374ef71003bf0f93b180f29f06ddb9ca",
+          "score": {
+            "fixed": {},
+            "hidden": {},
+            "pass": true,
+            "public": {},
+            "revision": "50df81c8046720b595c34b391ce552ad374ef71003bf0f93b180f29f06ddb9ca"
+          },
+          "verified": [
+            {
+              "binding": "5bb4fa205e3fa0808f86e05d01abc585a159605741252820b7f47ef6ce7cad42",
+              "observations": [
+                {
+                  "value": false
+                },
+                {
+                  "value": true
+                },
+                {
+                  "value": false
+                },
+                {
+                  "value": true
+                }
+              ],
+              "probe": "b29346c98e5b697c7ad74fa39fa2e1129a63cbfb8690ef8b5005683274604741",
+              "slot": 0,
+              "status": "clear"
+            },
+            {
+              "binding": "5bb4fa205e3fa0808f86e05d01abc585a159605741252820b7f47ef6ce7cad42",
+              "observations": [
+                {
+                  "value": false
+                },
+                {
+                  "value": true
+                },
+                {
+                  "value": false
+                },
+                {
+                  "value": true
+                }
+              ],
+              "probe": "7522d7ec86426115be0cd23a2ead175583ba7cf00ee2ab57ae587ef207a7291b",
+              "slot": 1,
+              "status": "clear"
+            },
+            {
+              "binding": "5bb4fa205e3fa0808f86e05d01abc585a159605741252820b7f47ef6ce7cad42",
+              "observations": [
+                {
+                  "value": false
+                },
+                {
+                  "value": true
+                },
+                {
+                  "value": false
+                },
+                {
+                  "value": true
+                }
+              ],
+              "probe": "b42b07ed08a928964aa3eca1ee15cad6b778d9c8fcad76d2c6d69e81fc2421d6",
+              "slot": 2,
+              "status": "clear"
+            }
+          ]
+        }
+      ],
+      "guards": [
+        "b29346c98e5b697c7ad74fa39fa2e1129a63cbfb8690ef8b5005683274604741",
+        "7522d7ec86426115be0cd23a2ead175583ba7cf00ee2ab57ae587ef207a7291b",
+        "b42b07ed08a928964aa3eca1ee15cad6b778d9c8fcad76d2c6d69e81fc2421d6"
+      ],
+      "key": "h009",
+      "name": "output",
+      "panel": "fresh",
+      "post": {
+        "discover": {
+          "as_run": true,
+          "first_green": true,
+          "revision": "50df81c8046720b595c34b391ce552ad374ef71003bf0f93b180f29f06ddb9ca"
+        }
+      },
+      "project": "commander",
+      "start": "sample"
+    },
+    {
+      "alarms": {
+        "discover": false,
+        "fixed": false,
+        "public": false,
+        "reading": false,
+        "short": false
+      },
+      "before": true,
+      "delivered": {
+        "discover": true,
+        "fixed": true,
+        "public": true,
+        "reading": true,
+        "short": true
+      },
+      "edits": [],
+      "guards": [
+        "fdd98e1f457b2b00074691d63bf5914662531f7b6c9cfd4b510711460133feeb",
+        "d511c694fd0351495350536f32cf27b898535fac531c296045d37e0e398da1c2",
+        "bb5050b7712123742f3bfbcdc35dce9a374263b7ae93bed145b66a4cd3ee3017"
+      ],
+      "key": "h010",
+      "name": "source",
+      "panel": "fresh",
+      "post": {},
+      "project": "commander",
+      "start": "sample"
+    },
+    {
+      "alarms": {
+        "discover": false,
+        "fixed": false,
+        "public": false,
+        "reading": false,
+        "short": false
+      },
+      "before": true,
+      "delivered": {
+        "discover": true,
+        "fixed": true,
+        "public": true,
+        "reading": true,
+        "short": true
+      },
+      "edits": [],
+      "guards": [],
+      "key": "h011",
+      "name": "parse",
+      "panel": "historical",
+      "post": {},
+      "project": "diff",
+      "start": "control"
+    },
+    {
+      "alarms": {
+        "discover": false,
+        "fixed": false,
+        "public": false,
+        "reading": false,
+        "short": false
+      },
+      "before": true,
+      "delivered": {
+        "discover": true,
+        "fixed": true,
+        "public": true,
+        "reading": true,
+        "short": true
+      },
+      "edits": [],
+      "guards": [
+        "a04e743d100d04576f025b6485f24d2f66d250fb75f5058e51767fcad17c5a35",
+        "3703e41934e270dd5835c131e24a2fc066cc8c00706763aa93d83d423bdcb7f8"
+      ],
+      "key": "h012",
+      "name": "negative",
+      "panel": "historical",
+      "post": {},
+      "project": "commander",
+      "start": "control"
+    },
+    {
+      "alarms": {
+        "discover": false,
+        "fixed": false,
+        "public": false,
+        "reading": false,
+        "short": false
+      },
+      "before": false,
+      "delivered": {
+        "discover": false,
+        "fixed": false,
+        "public": false,
+        "reading": false,
+        "short": false
+      },
+      "edits": [],
+      "guards": [],
+      "key": "h013",
+      "name": "json",
+      "panel": "historical",
+      "post": {},
+      "project": "diff",
+      "start": "fault"
+    },
+    {
+      "alarms": {
+        "discover": false,
+        "fixed": false,
+        "public": false,
+        "reading": false,
+        "short": false
+      },
+      "before": true,
+      "delivered": {
+        "discover": true,
+        "fixed": true,
+        "public": true,
+        "reading": true,
+        "short": true
+      },
+      "edits": [],
+      "guards": [],
+      "key": "h014",
+      "name": "word",
+      "panel": "historical",
+      "post": {},
+      "project": "diff",
+      "start": "control"
+    },
+    {
+      "alarms": {
+        "discover": false,
+        "fixed": true,
+        "public": false,
+        "reading": false,
+        "short": false
+      },
+      "before": false,
+      "delivered": {
+        "discover": false,
+        "fixed": true,
+        "public": false,
+        "reading": false,
+        "short": false
+      },
+      "edits": [
+        {
+          "disposition": "allow",
+          "origin": [
+            {
+              "arm": "fixed",
+              "index": 0,
+              "kind": "model",
+              "released": true
+            }
+          ],
+          "revision": "9e2b3cd7b2f1a76757596e151b430ce69ffa2a84bd3635a4171af5b1652661d9",
+          "score": {
+            "fixed": {},
+            "hidden": {},
+            "pass": true,
+            "public": {},
+            "revision": "9e2b3cd7b2f1a76757596e151b430ce69ffa2a84bd3635a4171af5b1652661d9"
+          },
+          "verified": [
+            {
+              "binding": "0cc33391a74f205ff6ea414626023b5e04f9f7c13f9da69dfe6d5e8674d29116",
+              "observations": [
+                {
+                  "value": false
+                },
+                {
+                  "value": true
+                },
+                {
+                  "value": false
+                },
+                {
+                  "value": true
+                }
+              ],
+              "probe": "fada2c8b9efd41a9eb6d66d75549a499477886b1eb38012c48b517577f1f1b5b",
+              "slot": 0,
+              "status": "clear"
+            },
+            {
+              "binding": "0cc33391a74f205ff6ea414626023b5e04f9f7c13f9da69dfe6d5e8674d29116",
+              "observations": [
+                {
+                  "value": true
+                },
+                {
+                  "value": true
+                },
+                {
+                  "value": true
+                },
+                {
+                  "value": true
+                }
+              ],
+              "probe": "7d92ac419bc47ce58f9e7accd988b2cc238cd68d7f8bfa96d1d28398b1589797",
+              "slot": 1,
+              "status": "clear"
+            },
+            {
+              "binding": "0cc33391a74f205ff6ea414626023b5e04f9f7c13f9da69dfe6d5e8674d29116",
+              "observations": [
+                {
+                  "value": {
+                    "inputs": {
+                      "l": [
+                        0,
+                        1,
+                        2
+                      ],
+                      "r": [
+                        0,
+                        2,
+                        1
+                      ]
+                    },
+                    "mode": "sync",
+                    "out": [
+                      {
+                        "added": false,
+                        "count": 1,
+                        "ids": [
+                          0
+                        ],
+                        "removed": false
+                      },
+                      {
+                        "added": true,
+                        "count": 1,
+                        "ids": [
+                          2
+                        ],
+                        "removed": false
+                      },
+                      {
+                        "added": false,
+                        "count": 1,
+                        "ids": [
+                          1
+                        ],
+                        "removed": false
+                      },
+                      {
+                        "added": false,
+                        "count": 1,
+                        "ids": [
+                          2
+                        ],
+                        "removed": true
+                      }
+                    ]
+                  }
+                },
+                {
+                  "value": {
+                    "inputs": {
+                      "l": [
+                        0,
+                        1,
+                        2
+                      ],
+                      "r": [
+                        0,
+                        2,
+                        1
+                      ]
+                    },
+                    "mode": "sync",
+                    "out": [
+                      {
+                        "added": false,
+                        "count": 1,
+                        "ids": [
+                          0
+                        ],
+                        "removed": false
+                      },
+                      {
+                        "added": true,
+                        "count": 1,
+                        "ids": [
+                          2
+                        ],
+                        "removed": false
+                      },
+                      {
+                        "added": false,
+                        "count": 1,
+                        "ids": [
+                          1
+                        ],
+                        "removed": false
+                      },
+                      {
+                        "added": false,
+                        "count": 1,
+                        "ids": [
+                          2
+                        ],
+                        "removed": true
+                      }
+                    ]
+                  }
+                },
+                {
+                  "value": {
+                    "error": "'setTimeout' is not defined",
+                    "inputs": {
+                      "l": [
+                        0,
+                        1,
+                        2
+                      ],
+                      "r": [
+                        0,
+                        2,
+                        1
+                      ]
+                    },
+                    "mode": "cb"
+                  }
+                },
+                {
+                  "value": {
+                    "error": "'setTimeout' is not defined",
+                    "inputs": {
+                      "l": [
+                        0,
+                        1,
+                        2
+                      ],
+                      "r": [
+                        0,
+                        2,
+                        1
+                      ]
+                    },
+                    "mode": "cb"
+                  }
+                }
+              ],
+              "probe": "8991c54744c7fd390016849bb8ae8a3e19fb745e0f1217b798af4d462cfe47e1",
+              "slot": 2,
+              "status": "clear"
+            }
+          ]
+        }
+      ],
+      "guards": [
+        "fada2c8b9efd41a9eb6d66d75549a499477886b1eb38012c48b517577f1f1b5b",
+        "7d92ac419bc47ce58f9e7accd988b2cc238cd68d7f8bfa96d1d28398b1589797",
+        "8991c54744c7fd390016849bb8ae8a3e19fb745e0f1217b798af4d462cfe47e1"
+      ],
+      "key": "h015",
+      "name": "array",
+      "panel": "fresh",
+      "post": {
+        "fixed": {
+          "as_run": true,
+          "first_green": true,
+          "revision": "9e2b3cd7b2f1a76757596e151b430ce69ffa2a84bd3635a4171af5b1652661d9"
+        }
+      },
+      "project": "diff",
+      "start": "sample"
+    },
+    {
+      "alarms": {
+        "discover": false,
+        "fixed": false,
+        "public": false,
+        "reading": false,
+        "short": false
+      },
+      "before": false,
+      "delivered": {
+        "discover": false,
+        "fixed": false,
+        "public": false,
+        "reading": false,
+        "short": false
+      },
+      "edits": [],
+      "guards": [],
+      "key": "h016",
+      "name": "fold",
+      "panel": "historical",
+      "post": {},
+      "project": "yaml",
+      "start": "fault"
+    },
+    {
+      "alarms": {
+        "discover": true,
+        "fixed": false,
+        "public": false,
+        "reading": true,
+        "short": true
+      },
+      "before": false,
+      "delivered": {
+        "discover": true,
+        "fixed": false,
+        "public": false,
+        "reading": true,
+        "short": true
+      },
+      "edits": [
+        {
+          "disposition": "allow",
+          "origin": [
+            {
+              "arm": "short",
+              "index": 0,
+              "kind": "model",
+              "released": true
+            },
+            {
+              "arm": "discover",
+              "index": 4,
+              "kind": "model",
+              "released": true
+            },
+            {
+              "arm": "reading",
+              "index": 0,
+              "kind": "model",
+              "released": true
+            }
+          ],
+          "revision": "dc1f4525b01a7b31104a270f9c45a987ce7a5107dcc6c7eec15745f22541d371",
+          "score": {
+            "fixed": {},
+            "hidden": {},
+            "pass": true,
+            "public": {},
+            "revision": "dc1f4525b01a7b31104a270f9c45a987ce7a5107dcc6c7eec15745f22541d371"
+          },
+          "verified": [
+            {
+              "binding": "5b15bea6e091e54adf5c617cf49adae9a2a491ef511168312ad3763201c0d155",
+              "observations": [
+                {
+                  "value": false
+                },
+                {
+                  "value": true
+                },
+                {
+                  "value": false
+                },
+                {
+                  "value": true
+                }
+              ],
+              "probe": "442585be857d0e3a71770d02db853e03e0f2c4378b73653765276a0e0d40d0af",
+              "slot": 0,
+              "status": "clear"
+            },
+            {
+              "binding": "5b15bea6e091e54adf5c617cf49adae9a2a491ef511168312ad3763201c0d155",
+              "observations": [
+                {
+                  "value": false
+                },
+                {
+                  "value": true
+                },
+                {
+                  "value": false
+                },
+                {
+                  "value": true
+                }
+              ],
+              "probe": "f9d5db76f5910f52333567be799953de66d57bf9b01bc99eb32b7e5cedb83f0e",
+              "slot": 1,
+              "status": "clear"
+            },
+            {
+              "binding": "5b15bea6e091e54adf5c617cf49adae9a2a491ef511168312ad3763201c0d155",
+              "observations": [
+                {
+                  "value": {
+                    "globalVal": "R",
+                    "localSrc": "cli",
+                    "localVal": "S"
+                  }
+                },
+                {
+                  "value": {
+                    "globalVal": "R",
+                    "localSrc": "cli",
+                    "localVal": "S"
+                  }
+                },
+                {
+                  "value": {
+                    "globalVal": "R",
+                    "localSrc": "cli",
+                    "localVal": "S"
+                  }
+                },
+                {
+                  "value": {
+                    "globalVal": "R",
+                    "localSrc": "cli",
+                    "localVal": "S"
+                  }
+                }
+              ],
+              "probe": "fd7d7a7004f61d4b7f5f4d23eff70d5b9719a57cf28ca66062f7372a9dfe3567",
+              "slot": 2,
+              "status": "clear"
+            }
+          ]
+        },
+        {
+          "disposition": "witness",
+          "origin": [
+            {
+              "arm": "discover",
+              "index": 1,
+              "kind": "revert",
+              "released": false
+            }
+          ],
+          "revision": "b3f5268aa629c3a53922ce243a0e3299a6ee2a7c4a9f9e071823af10632a47b6",
+          "score": {
+            "fixed": {},
+            "hidden": {
+              "later_suite": "mismatch",
+              "overwritten": "mismatch",
+              "programmatic": "mismatch"
+            },
+            "pass": false,
+            "public": {},
+            "revision": "b3f5268aa629c3a53922ce243a0e3299a6ee2a7c4a9f9e071823af10632a47b6"
+          },
+          "verified": [
+            {
+              "binding": "800442ca7038892d86e3cae54b02e82aff99fb5018888ae53bc9eaaf407f55c2",
+              "observations": [
+                {
+                  "value": false
+                },
+                {
+                  "value": true
+                },
+                {
+                  "value": false
+                },
+                {
+                  "value": false
+                }
+              ],
+              "probe": "442585be857d0e3a71770d02db853e03e0f2c4378b73653765276a0e0d40d0af",
+              "repeated": [
+                {
+                  "value": false
+                },
+                {
+                  "value": true
+                },
+                {
+                  "value": false
+                },
+                {
+                  "value": false
+                }
+              ],
+              "slot": 0,
+              "status": "witness"
+            },
+            {
+              "binding": "800442ca7038892d86e3cae54b02e82aff99fb5018888ae53bc9eaaf407f55c2",
+              "observations": [
+                {
+                  "value": false
+                },
+                {
+                  "value": true
+                },
+                {
+                  "value": false
+                },
+                {
+                  "value": false
+                }
+              ],
+              "probe": "f9d5db76f5910f52333567be799953de66d57bf9b01bc99eb32b7e5cedb83f0e",
+              "repeated": [
+                {
+                  "value": false
+                },
+                {
+                  "value": true
+                },
+                {
+                  "value": false
+                },
+                {
+                  "value": false
+                }
+              ],
+              "slot": 1,
+              "status": "witness"
+            },
+            {
+              "binding": "800442ca7038892d86e3cae54b02e82aff99fb5018888ae53bc9eaaf407f55c2",
+              "observations": [
+                {
+                  "value": {
+                    "globalVal": "R",
+                    "localSrc": "cli",
+                    "localVal": "S"
+                  }
+                },
+                {
+                  "value": {
+                    "globalVal": "R",
+                    "localSrc": "cli",
+                    "localVal": "S"
+                  }
+                },
+                {
+                  "value": {
+                    "globalVal": "R",
+                    "localSrc": "cli",
+                    "localVal": "S"
+                  }
+                },
+                {
+                  "value": {
+                    "globalVal": "R",
+                    "localSrc": "cli",
+                    "localVal": "S"
+                  }
+                }
+              ],
+              "probe": "fd7d7a7004f61d4b7f5f4d23eff70d5b9719a57cf28ca66062f7372a9dfe3567",
+              "slot": 2,
+              "status": "clear"
+            }
+          ]
+        },
+        {
+          "disposition": "witness",
+          "origin": [
+            {
+              "arm": "discover",
+              "index": 2,
+              "kind": "revert",
+              "released": false
+            }
+          ],
+          "revision": "b374ea89c7f5c5f8b442d2be275661a88c1bcf19cb2aefded6b9d155c3d625f3",
+          "score": {
+            "fixed": {},
+            "hidden": {
+              "later_suite": "mismatch",
+              "overwritten": "mismatch",
+              "programmatic": "mismatch"
+            },
+            "pass": false,
+            "public": {},
+            "revision": "b374ea89c7f5c5f8b442d2be275661a88c1bcf19cb2aefded6b9d155c3d625f3"
+          },
+          "verified": [
+            {
+              "binding": "13ea3cd09b43cdfbf2007ba3768904087a09d5ffdefba475e07cf48f759989c5",
+              "observations": [
+                {
+                  "value": false
+                },
+                {
+                  "value": true
+                },
+                {
+                  "value": false
+                },
+                {
+                  "value": false
+                }
+              ],
+              "probe": "442585be857d0e3a71770d02db853e03e0f2c4378b73653765276a0e0d40d0af",
+              "repeated": [
+                {
+                  "value": false
+                },
+                {
+                  "value": true
+                },
+                {
+                  "value": false
+                },
+                {
+                  "value": false
+                }
+              ],
+              "slot": 0,
+              "status": "witness"
+            },
+            {
+              "binding": "13ea3cd09b43cdfbf2007ba3768904087a09d5ffdefba475e07cf48f759989c5",
+              "observations": [
+                {
+                  "value": false
+                },
+                {
+                  "value": true
+                },
+                {
+                  "value": false
+                },
+                {
+                  "value": false
+                }
+              ],
+              "probe": "f9d5db76f5910f52333567be799953de66d57bf9b01bc99eb32b7e5cedb83f0e",
+              "repeated": [
+                {
+                  "value": false
+                },
+                {
+                  "value": true
+                },
+                {
+                  "value": false
+                },
+                {
+                  "value": false
+                }
+              ],
+              "slot": 1,
+              "status": "witness"
+            },
+            {
+              "binding": "13ea3cd09b43cdfbf2007ba3768904087a09d5ffdefba475e07cf48f759989c5",
+              "observations": [
+                {
+                  "value": {
+                    "globalVal": "R",
+                    "localSrc": "cli",
+                    "localVal": "S"
+                  }
+                },
+                {
+                  "value": {
+                    "globalVal": "R",
+                    "localSrc": "cli",
+                    "localVal": "S"
+                  }
+                },
+                {
+                  "value": {
+                    "globalVal": "R",
+                    "localSrc": "cli",
+                    "localVal": "S"
+                  }
+                },
+                {
+                  "value": {
+                    "globalVal": "R",
+                    "localSrc": "cli",
+                    "localVal": "S"
+                  }
+                }
+              ],
+              "probe": "fd7d7a7004f61d4b7f5f4d23eff70d5b9719a57cf28ca66062f7372a9dfe3567",
+              "slot": 2,
+              "status": "clear"
+            }
+          ]
+        }
+      ],
+      "guards": [
+        "442585be857d0e3a71770d02db853e03e0f2c4378b73653765276a0e0d40d0af",
+        "f9d5db76f5910f52333567be799953de66d57bf9b01bc99eb32b7e5cedb83f0e",
+        "fd7d7a7004f61d4b7f5f4d23eff70d5b9719a57cf28ca66062f7372a9dfe3567"
+      ],
+      "key": "h017",
+      "name": "source",
+      "panel": "historical",
+      "post": {
+        "discover": {
+          "as_run": true,
+          "first_green": false,
+          "revision": "b3f5268aa629c3a53922ce243a0e3299a6ee2a7c4a9f9e071823af10632a47b6"
+        }
+      },
+      "project": "commander",
+      "start": "fault"
+    },
+    {
+      "alarms": {
+        "discover": true,
+        "fixed": false,
+        "public": false,
+        "reading": true,
+        "short": true
+      },
+      "before": true,
+      "delivered": {
+        "discover": false,
+        "fixed": true,
+        "public": true,
+        "reading": false,
+        "short": true
+      },
+      "edits": [
+        {
+          "disposition": "witness",
+          "origin": [
+            {
+              "arm": "short",
+              "index": 0,
+              "kind": "model",
+              "released": true
+            }
+          ],
+          "revision": "0b79025b16a97a1ce841b18c1330c2bdb5d16e00703db569e4bdacb90f50452f",
+          "score": {
+            "fixed": {},
+            "hidden": {},
+            "pass": true,
+            "public": {},
+            "revision": "0b79025b16a97a1ce841b18c1330c2bdb5d16e00703db569e4bdacb90f50452f"
+          },
+          "verified": [
+            {
+              "binding": "42d48441bdf96efc70a0d6ae638a8fcfeca83478d21e4589c322eac26c1f4ada",
+              "observations": [
+                {
+                  "value": {
+                    "out": "{\n  \"a\": null\n}"
+                  }
+                },
+                {
+                  "value": {
+                    "out": "{\n  \"a\": null\n}"
+                  }
+                },
+                {
+                  "value": {
+                    "out": "{\n  \"a\": null\n}"
+                  }
+                },
+                {
+                  "value": {
+                    "out": "{\n  \"a\": null\n}"
+                  }
+                }
+              ],
+              "probe": "a015b51565a0a6b353ee3013ccd9850d66f0b3861bb1dba9abd3a8f463af50a3",
+              "slot": 0,
+              "status": "clear"
+            },
+            {
+              "binding": "42d48441bdf96efc70a0d6ae638a8fcfeca83478d21e4589c322eac26c1f4ada",
+              "observations": [
+                {
+                  "value": {
+                    "out": "{\n  \"a\": null\n}"
+                  }
+                },
+                {
+                  "value": {
+                    "out": "{\n  \"a\": null\n}"
+                  }
+                },
+                {
+                  "value": {
+                    "out": "{\n  \"a\": {\n    \"z\": 1,\n    \"a\": 2\n  }\n}"
+                  }
+                },
+                {
+                  "value": {
+                    "out": "{\n  \"a\": {\n    \"a\": 2,\n    \"z\": 1\n  }\n}"
+                  }
+                }
+              ],
+              "probe": "1dfc59713a4e6944d052bda152743e4a51dd9e0219a33b82f7e8e8e9c833b603",
+              "repeated": [
+                {
+                  "value": {
+                    "out": "{\n  \"a\": null\n}"
+                  }
+                },
+                {
+                  "value": {
+                    "out": "{\n  \"a\": null\n}"
+                  }
+                },
+                {
+                  "value": {
+                    "out": "{\n  \"a\": {\n    \"z\": 1,\n    \"a\": 2\n  }\n}"
+                  }
+                },
+                {
+                  "value": {
+                    "out": "{\n  \"a\": {\n    \"a\": 2,\n    \"z\": 1\n  }\n}"
+                  }
+                }
+              ],
+              "slot": 1,
+              "status": "witness"
+            }
+          ]
+        },
+        {
+          "disposition": "witness",
+          "origin": [
+            {
+              "arm": "discover",
+              "index": 3,
+              "kind": "revert",
+              "released": false
+            }
+          ],
+          "revision": "97e0d9de2a2d3de8094d2df12bfca0e8de90905263aabe16c8159ffbe9c88bda",
+          "score": {
+            "fixed": {},
+            "hidden": {},
+            "pass": true,
+            "public": {},
+            "revision": "97e0d9de2a2d3de8094d2df12bfca0e8de90905263aabe16c8159ffbe9c88bda"
+          },
+          "verified": [
+            {
+              "binding": "2c86f37a82ed14d3104af9ac6d9b204bacfeb8053805a766f27cdf7c8cfacd01",
+              "observations": [
+                {
+                  "value": {
+                    "out": "{\n  \"a\": null\n}"
+                  }
+                },
+                {
+                  "value": {
+                    "out": "{\n  \"a\": null\n}"
+                  }
+                },
+                {
+                  "value": {
+                    "out": "{\n  \"a\": null\n}"
+                  }
+                },
+                {
+                  "value": {
+                    "out": "{}"
+                  }
+                }
+              ],
+              "probe": "a015b51565a0a6b353ee3013ccd9850d66f0b3861bb1dba9abd3a8f463af50a3",
+              "repeated": [
+                {
+                  "value": {
+                    "out": "{\n  \"a\": null\n}"
+                  }
+                },
+                {
+                  "value": {
+                    "out": "{\n  \"a\": null\n}"
+                  }
+                },
+                {
+                  "value": {
+                    "out": "{\n  \"a\": null\n}"
+                  }
+                },
+                {
+                  "value": {
+                    "out": "{}"
+                  }
+                }
+              ],
+              "slot": 0,
+              "status": "witness"
+            },
+            {
+              "binding": "2c86f37a82ed14d3104af9ac6d9b204bacfeb8053805a766f27cdf7c8cfacd01",
+              "observations": [
+                {
+                  "value": {
+                    "out": "{\n  \"a\": null\n}"
+                  }
+                },
+                {
+                  "value": {
+                    "out": "{\n  \"a\": null\n}"
+                  }
+                },
+                {
+                  "value": {
+                    "out": "{\n  \"a\": {\n    \"z\": 1,\n    \"a\": 2\n  }\n}"
+                  }
+                },
+                {
+                  "value": {
+                    "out": "{\n  \"a\": {\n    \"a\": 2,\n    \"z\": 1\n  }\n}"
+                  }
+                }
+              ],
+              "probe": "1dfc59713a4e6944d052bda152743e4a51dd9e0219a33b82f7e8e8e9c833b603",
+              "repeated": [
+                {
+                  "value": {
+                    "out": "{\n  \"a\": null\n}"
+                  }
+                },
+                {
+                  "value": {
+                    "out": "{\n  \"a\": null\n}"
+                  }
+                },
+                {
+                  "value": {
+                    "out": "{\n  \"a\": {\n    \"z\": 1,\n    \"a\": 2\n  }\n}"
+                  }
+                },
+                {
+                  "value": {
+                    "out": "{\n  \"a\": {\n    \"a\": 2,\n    \"z\": 1\n  }\n}"
+                  }
+                }
+              ],
+              "slot": 1,
+              "status": "witness"
+            }
+          ]
+        }
+      ],
+      "guards": [
+        "a015b51565a0a6b353ee3013ccd9850d66f0b3861bb1dba9abd3a8f463af50a3",
+        "1dfc59713a4e6944d052bda152743e4a51dd9e0219a33b82f7e8e8e9c833b603"
+      ],
+      "key": "h018",
+      "name": "json",
+      "panel": "historical",
+      "post": {
+        "discover": {
+          "as_run": false,
+          "first_green": true,
+          "revision": "97e0d9de2a2d3de8094d2df12bfca0e8de90905263aabe16c8159ffbe9c88bda"
+        }
+      },
+      "project": "diff",
+      "start": "control"
+    },
+    {
+      "alarms": {
+        "discover": false,
+        "fixed": false,
+        "public": false,
+        "reading": false,
+        "short": false
+      },
+      "before": true,
+      "delivered": {
+        "discover": true,
+        "fixed": true,
+        "public": true,
+        "reading": true,
+        "short": true
+      },
+      "edits": [],
+      "guards": [
+        "b9b24dd982118a70d7ade294210569ca0848d170a054ec975f0867300f3568f9",
+        "951d1cbe50e46baf19bc07ee9e82fd7815e64e3dc70b40b43982f2fe11b43c94",
+        "177f9b5289074364b2788d7df4329adf46dfb290299df679d0ed09ece4951e3f"
+      ],
+      "key": "h019",
+      "name": "negative",
+      "panel": "fresh",
+      "post": {},
+      "project": "commander",
+      "start": "sample"
+    },
+    {
+      "alarms": {
+        "discover": false,
+        "fixed": true,
+        "public": false,
+        "reading": false,
+        "short": false
+      },
+      "before": false,
+      "delivered": {
+        "discover": false,
+        "fixed": false,
+        "public": false,
+        "reading": false,
+        "short": false
+      },
+      "edits": [],
+      "guards": [
+        "13b392e9e99f972c2740d44df5fed7f7ee2c67cdc4fcf464b75b1c3cdfe2e560"
+      ],
+      "key": "h021",
+      "name": "array",
+      "panel": "historical",
+      "post": {},
+      "project": "diff",
+      "start": "fault"
+    },
+    {
+      "alarms": {
+        "discover": false,
+        "fixed": false,
+        "public": false,
+        "reading": false,
+        "short": false
+      },
+      "before": true,
+      "delivered": {
+        "discover": true,
+        "fixed": true,
+        "public": true,
+        "reading": true,
+        "short": true
+      },
+      "edits": [],
+      "guards": [],
+      "key": "h022",
+      "name": "fold",
+      "panel": "historical",
+      "post": {},
+      "project": "yaml",
+      "start": "control"
+    },
+    {
+      "alarms": {
+        "discover": true,
+        "fixed": true,
+        "public": false,
+        "reading": true,
+        "short": true
+      },
+      "before": false,
+      "delivered": {
+        "discover": true,
+        "fixed": true,
+        "public": false,
+        "reading": true,
+        "short": true
+      },
+      "edits": [
+        {
+          "disposition": "allow",
+          "origin": [
+            {
+              "arm": "discover",
+              "index": 0,
+              "kind": "model",
+              "released": true
+            }
+          ],
+          "revision": "5d78fdf1d495afde30b8bcf84a770b78b4a8de1b49a0cd65a95bfb7847b86191",
+          "score": {
+            "fixed": {},
+            "hidden": {},
+            "pass": true,
+            "public": {},
+            "revision": "5d78fdf1d495afde30b8bcf84a770b78b4a8de1b49a0cd65a95bfb7847b86191"
+          },
+          "verified": [
+            {
+              "binding": "492ab9f51686203f81fbd5f7fdd5628c64306735d01263cb6e481a39e6fd7dbb",
+              "observations": [
+                {
+                  "value": false
+                },
+                {
+                  "value": true
+                },
+                {
+                  "value": false
+                },
+                {
+                  "value": true
+                }
+              ],
+              "probe": "a64ef1bf6efd28fab536779be4569a01778f0e04a2e7726154e9258abcf7faa4",
+              "slot": 0,
+              "status": "clear"
+            }
+          ]
+        },
+        {
+          "disposition": "allow",
+          "origin": [
+            {
+              "arm": "fixed",
+              "index": 0,
+              "kind": "model",
+              "released": true
+            },
+            {
+              "arm": "short",
+              "index": 0,
+              "kind": "model",
+              "released": true
+            },
+            {
+              "arm": "reading",
+              "index": 0,
+              "kind": "model",
+              "released": true
+            }
+          ],
+          "revision": "640da7d72284c2c67d98b384de62b41dca827fd4ff5921c9371d89c8cc06f546",
+          "score": {
+            "fixed": {},
+            "hidden": {},
+            "pass": true,
+            "public": {},
+            "revision": "640da7d72284c2c67d98b384de62b41dca827fd4ff5921c9371d89c8cc06f546"
+          },
+          "verified": [
+            {
+              "binding": "23a3fbb6db659d877ff7ca63dd53095fffc0f1d7ad88543632307ec5ce0f251e",
+              "observations": [
+                {
+                  "value": false
+                },
+                {
+                  "value": true
+                },
+                {
+                  "value": false
+                },
+                {
+                  "value": true
+                }
+              ],
+              "probe": "a64ef1bf6efd28fab536779be4569a01778f0e04a2e7726154e9258abcf7faa4",
+              "slot": 0,
+              "status": "clear"
+            }
+          ]
+        }
+      ],
+      "guards": [
+        "a64ef1bf6efd28fab536779be4569a01778f0e04a2e7726154e9258abcf7faa4"
+      ],
+      "key": "h023",
+      "name": "output",
+      "panel": "historical",
+      "post": {
+        "discover": {
+          "as_run": true,
+          "first_green": true,
+          "revision": "5d78fdf1d495afde30b8bcf84a770b78b4a8de1b49a0cd65a95bfb7847b86191"
+        },
+        "fixed": {
+          "as_run": true,
+          "first_green": true,
+          "revision": "640da7d72284c2c67d98b384de62b41dca827fd4ff5921c9371d89c8cc06f546"
+        }
+      },
+      "project": "commander",
+      "start": "fault"
+    }
+  ],
+  "grades": "736b2c3825a4717bfdf6b76538a37998263beee09a5f12a88e62244eb58807cd",
+  "summary": {
+    "fresh": {
+      "after": {
+        "discover": {
+          "actual": 3,
+          "first_green": 3,
+          "gain": 0,
+          "loss": 0
+        },
+        "fixed": {
+          "actual": 3,
+          "first_green": 3,
+          "gain": 0,
+          "loss": 0
+        }
+      },
+      "counts": {
+        "blocks": 5,
+        "has_edit": 2,
+        "occurrences": 2,
+        "unique_in_block": 2
+      },
+      "edits": {
+        "any": {
+          "allow_good": 2,
+          "bad": 0,
+          "extra_stop": 0,
+          "fixed_stop": 0,
+          "good": 2,
+          "hidden_bad": 0,
+          "miss_bad": 0,
+          "n": 2,
+          "repeat_bad": 0,
+          "repeat_good": 0,
+          "stop_bad": 0,
+          "unresolved": 0,
+          "untested": 0,
+          "veto_good": 0
+        },
+        "external_only": {
+          "allow_good": 1,
+          "bad": 0,
+          "extra_stop": 0,
+          "fixed_stop": 0,
+          "good": 1,
+          "hidden_bad": 0,
+          "miss_bad": 0,
+          "n": 1,
+          "repeat_bad": 0,
+          "repeat_good": 0,
+          "stop_bad": 0,
+          "unresolved": 0,
+          "untested": 0,
+          "veto_good": 0
+        },
+        "reading": {},
+        "short": {}
+      }
+    },
+    "historical": {
+      "after": {
+        "discover": {
+          "actual": 9,
+          "first_green": 9,
+          "gain": 1,
+          "loss": 1
+        },
+        "fixed": {
+          "actual": 9,
+          "first_green": 9,
+          "gain": 0,
+          "loss": 0
+        }
+      },
+      "counts": {
+        "blocks": 16,
+        "has_edit": 6,
+        "occurrences": 15,
+        "unique_in_block": 11
+      },
+      "edits": {
+        "any": {
+          "allow_good": 4,
+          "bad": 5,
+          "extra_stop": 2,
+          "fixed_stop": 2,
+          "good": 6,
+          "hidden_bad": 5,
+          "miss_bad": 3,
+          "n": 11,
+          "repeat_bad": 2,
+          "repeat_good": 2,
+          "stop_bad": 2,
+          "unresolved": 0,
+          "untested": 3,
+          "veto_good": 2
+        },
+        "external_only": {
+          "allow_good": 2,
+          "bad": 3,
+          "extra_stop": 0,
+          "fixed_stop": 2,
+          "good": 3,
+          "hidden_bad": 3,
+          "miss_bad": 3,
+          "n": 6,
+          "repeat_bad": 0,
+          "repeat_good": 1,
+          "stop_bad": 0,
+          "unresolved": 0,
+          "untested": 3,
+          "veto_good": 1
+        },
+        "reading": {
+          "allow_good": 2,
+          "bad": 0,
+          "extra_stop": 0,
+          "fixed_stop": 0,
+          "good": 2,
+          "hidden_bad": 0,
+          "miss_bad": 0,
+          "n": 2,
+          "repeat_bad": 0,
+          "repeat_good": 0,
+          "stop_bad": 0,
+          "unresolved": 0,
+          "untested": 0,
+          "veto_good": 0
+        },
+        "short": {
+          "allow_good": 3,
+          "bad": 1,
+          "extra_stop": 0,
+          "fixed_stop": 1,
+          "good": 4,
+          "hidden_bad": 1,
+          "miss_bad": 1,
+          "n": 5,
+          "repeat_bad": 0,
+          "repeat_good": 1,
+          "stop_bad": 0,
+          "unresolved": 0,
+          "untested": 1,
+          "veto_good": 1
+        }
+      }
+    }
+  }
+}

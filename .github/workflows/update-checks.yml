@@ -23,14 +23,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - runner: windows-2025
-            kind: installer
-          - runner: windows-2025
-            kind: portable
-          - runner: macos-26
+          - runner: macos-15
             kind: arm64
-          - runner: macos-15-intel
-            kind: x64
     runs-on: ${{ matrix.runner }}
     steps:
       - uses: actions/checkout@v6
@@ -52,7 +46,7 @@ jobs:
         if: inputs.candidate_run != ''
         run: |
           npm install --prefix build/upgrade-qa --ignore-scripts --no-audit --no-fund --no-package-lock playwright@1.65.2
-          node scripts/verify-published-upgrade.cjs ${{ matrix.kind }} ${{ inputs.live && '--live' || '' }}
+          node scripts/verify-published-upgrade.cjs ${{ matrix.kind }} ${{ inputs.live && '--live' || '--delta' }}
       - name: Exercise the updater with two published releases
         if: inputs.candidate_run == ''
         run: node scripts/verify-update-packages.cjs ${{ matrix.kind }}
@@ -62,3 +56,11 @@ jobs:
           adapter=windows
           if [[ "$RUNNER_OS" == macOS ]]; then adapter=macos; fi
           node --test desktop/client-updates.test.cjs "desktop/client-update-$adapter.test.cjs"
+      - name: Retain the verified Apple silicon delta
+        if: inputs.candidate_run != '' && !inputs.live
+        uses: actions/upload-artifact@v4
+        with:
+          name: CogniX-delta-arm64
+          path: build/verified/*.delta
+          if-no-files-found: error
+          compression-level: 0

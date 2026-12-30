@@ -8,7 +8,7 @@ const fs = require('node:fs/promises');
 const os = require('node:os');
 const path = require('node:path');
 const {bridgePaths,launchTurn} = require('../desktop/bridge.cjs');
-const {startProviderFixture} = require('./provider-fixture.cjs');
+const {startProviderFixture,switchedGeminiProvider} = require('./provider-fixture.cjs');
 
 async function verify(library,harness,protocol,version) {
   const dir = await fs.mkdtemp(path.join(await fs.realpath(os.tmpdir()),'cx-api-'));
@@ -31,8 +31,9 @@ async function verify(library,harness,protocol,version) {
       await new Promise(resolve=>setTimeout(resolve,50));
     }
   });
-  const provider = {id:'fixture',revision:'1',protocol,baseUrl:gateway.baseUrl,apiKey:gateway.apiKey,model};
   try {
+    const provider = harness==='antigravity' ? await switchedGeminiProvider(dir,gateway,harness,version) :
+      {id:'fixture',revision:'1',protocol,baseUrl:gateway.baseUrl,apiKey:gateway.apiKey,model};
     await fs.mkdir(cwd);
     let sessionId;
     for (const prompt of ['hello-741','next-742']) {

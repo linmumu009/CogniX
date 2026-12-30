@@ -132,14 +132,14 @@ function claudeSettings(input,models) {
 function routeId(id,protocol) { return 'api:' + id + ':' + protocol; }
 function ownerId(id) { return /^api:([a-z0-9_-]+):[a-z-]+$/.exec(id)?.[1] || id; }
 
-// Only derive routes on the saved origin. A custom gateway keeps its exact
-// base path. Known single-protocol hosts must never get a speculative route.
+// Only derive routes on the saved origin. Keep the custom gateway prefix.
+// Known single-protocol hosts must never get a speculative route.
 function switchEndpoint(source,protocol) {
   const {origin} = new URL(source.baseUrl);
   const template = providerTemplates.find(item => Object.values(item.endpoints).some(url => new URL(url).origin === origin));
   if (template && !template.endpoints[protocol]) return;
   const suggested = capabilities.siblingEndpoint(source.baseUrl,source.protocol,protocol);
-  if (!suggested && capabilities.bailianMessagesRoute({...source,protocol:'anthropic-messages'})) return;
+  if (!suggested && (protocol==='gemini' || capabilities.bailianMessagesRoute({...source,protocol:'anthropic-messages'}))) return;
   const {baseUrl} = providerEndpoints(suggested || source.baseUrl,protocol);
   if (new URL(baseUrl).origin === origin) return baseUrl;
 }

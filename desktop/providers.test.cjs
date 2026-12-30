@@ -128,6 +128,48 @@ test('CLI switch honors model restrictions, stale revisions and managed API rout
   assert.equal(await fs.readFile(file,'utf8'),before);
 });
 
+test('Gemini CLI and Antigravity share one derived Gemini API route and round-trip to Responses',async t=>{
+  const {store,file}=await setup(t);
+  const model='gemini-3.1-pro-preview';
+  const source=await store.save({...sample,apiKey:testKey,baseUrl:'https://example.test:9443/team/v1/responses',
+    models:[{id:'another'},{id:model,name:'Pro',contextWindow:65536},{id:'disabled',enabled:false}]});
+  const before=JSON.parse(await fs.readFile(file,'utf8'))[0];
+  const changes=await Promise.all([['antigravity','1.6.1'],['gemini','0.74.1'],['gemini','0.75.0-preview.1'],
+    ['antigravity','1.5.28']].map(([h,v])=>store.ensureProtocol(source.id,source.revision,model,h,v)));
+  for (const route of changes) assert.deepEqual(route,changes[0]);
+  const [route]=changes;
+  assert.equal(route.id,'api:gateway:gemini');
+  const {routes,...after}=JSON.parse(await fs.readFile(file,'utf8'))[0];
+  assert.deepEqual(after,before);
+  assert.deepEqual(routes,[{protocol:'gemini',baseUrl:'https://example.test:9443/team/v1beta',revision:route.revision}]);
+  const connection=await store.resolve(route.id,model);
+  assert.equal(connection.model,model);
+  assert.equal(connection.apiKey,testKey);
+  assert.equal((await store.list()).length,2);
+  assert.deepEqual(await store.ensureProtocol(route.id,route.revision,model,'codex','0.178.0'),
+    {id:source.id,revision:source.revision});
+});
+
+test('Google protocol suggestions preserve manual routes and reject unsupported hosts and model restrictions',async t=>{
+  const {store}=await setup(t);
+  const model='gemini-2.5-flash',models=[{id:model}];
+  const change=source=>store.ensureProtocol(source.id,source.revision,model,'antigravity','1.6.1');
+  const save=(id,baseUrl,extra)=>store.save({...sample,id,baseUrl,models,...extra});
+  const google=await save('google','https://generativelanguage.googleapis.com/v1beta/openai/chat/completions',
+    {protocol:'openai-chat'});
+  assert.equal((await store.resolve((await change(google)).id,model)).baseUrl,'https://generativelanguage.googleapis.com/v1beta');
+  for (const [id,url] of [['openai','https://api.openai.com/v1'],['deepseek','https://api.deepseek.com/v1'],
+    ['bailian','https://dashscope-intl.aliyuncs.com/compatible-mode/v1']])
+    assert.equal(await change(await save(id,url)),null);
+  for (const [id,flags] of [['disabled',{enabled:false}],['limited',{protocols:['openai-responses']}]])
+    assert.equal(await change(await save(id,'https://example.test/v1',{models:[{id:model,...flags}]})),null);
+  const manual=await save('manual','https://example.test/v1',{routes:[{protocol:'gemini',baseUrl:'https://example.test/google/v1beta'}]});
+  assert.equal((await store.resolve((await change(manual)).id,model)).baseUrl,'https://example.test/google/v1beta');
+  const legacy=await save('pinned','https://example.test/v1',{routes:[{protocol:'gemini',baseUrl:'https://example.test/v1'}]});
+  assert.equal(await change(legacy),null);
+  assert.equal((await store.resolve('api:pinned:gemini',model)).baseUrl,'https://example.test/v1');
+});
+
 test('CLI switch respects Qwen version differences and preserves custom gateway paths and ports',async t => {
   const {store}=await setup(t);
   const source=await store.save({...sample,protocol:'anthropic-messages',baseUrl:'https://example.test:9443/custom/v1'});

@@ -931,13 +931,22 @@ async function directAgentRoute(chat,harness) {
     enabledModels(row,harness).some(entry => entry.id === model);
   if (chat.providerId && (!source || source.revision !== chat.providerRevision ||
       !enabledModels(source).some(entry => entry.id === chat.model))) return;
-  // Keep native login usable. Never synthesize a Gemini endpoint for an
-  // unrelated account or send a non-Gemini model to Antigravity.
+  // An OpenAI or Messages connection can expose Gemini on the same gateway.
+  // Try the active model first. Preparing a different model must still leave
+  // the final choice to the user, even when the catalog has just one match.
+  let row = source, model = chat.model, needsModelChoice = false;
+  if (harness === 'antigravity' && source && isApi(source)) {
+    const models = source.models.filter(item => item.enabled !== false &&
+      CognixModelCapabilities.antigravityApiModel(item.id) &&
+      CognixModelCapabilities.modelAllowsProtocol({protocol:'gemini'},item));
+    if (!models.some(item => item.id === model)) {
+      model = models[0]?.id;
+      needsModelChoice = true;
+    }
+  }
   const nativeFallback = !apiProtocols(harness).length ||
     (harness === 'zcode' || harness === 'antigravity') && (!source || !isApi(source)) ||
-    harness === 'antigravity' && !compatibleConnections(harness).some(item =>
-      routeOwner(item.id) === routeOwner(chat.providerId) && available(item,chat.model));
-  let row = source, model = chat.model, needsModelChoice = false;
+    harness === 'antigravity' && !model;
   if (nativeFallback || !source || !isApi(source)) {
     for (const prior of [recent,saved]) {
       if (nativeFallback && prior && !prior.providerId) return routeSettings({...prior,harness});

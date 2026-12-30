@@ -198,13 +198,17 @@ namespace CognixModelCapabilities {
     return !isBailian(url) || !!url.port || ['openai-chat','openai-responses','anthropic-messages'].includes(protocol);
   }
 
+  export function antigravityApiModel(model: string) {
+    return /^gemini-[\w.-]+$/.test(model);
+  }
+
   export function supportsConnection(harness: string, connection: Provider) {
     const {protocol,baseUrl=''} = connection;
     if (!supportsProtocol(harness,protocol) || !modelAllowsProtocol(connection,connection.model)) return false;
     if (protocol === 'anthropic-messages') return baseUrl.endsWith('/v1');
     // ACP still has to confirm the exact model before sending a prompt.
     if (harness === 'antigravity') return baseUrl.endsWith('/v1beta') &&
-      (!connection.model || /^gemini-[\w.-]+$/.test(connection.model));
+      (!connection.model || antigravityApiModel(connection.model));
     // The Qwen and dsh Gemini adapters use the v1beta SDK endpoint.
     if ((harness === 'qwen' || harness === 'deepseek') && protocol === 'gemini') return baseUrl.endsWith('/v1beta');
     return true;
@@ -288,16 +292,28 @@ namespace CognixModelCapabilities {
     return url.protocol === 'https:' && (dashscope || workspace);
   }
 
-  // Suggested paths are displayed in the form before saving. Do not guess
-  // a path for a custom gateway or copy credentials embedded in a URL.
+  // Shared by explicit agent switches and the protocol/copy forms. Keep the
+  // configured gateway origin and tenant prefix when changing the API suffix.
   export function siblingEndpoint(input: string, from: string, to: string) {
     let url;
     try { url = new URL(input); } catch { return ''; }
-    if (url.username || url.password || url.search || url.hash) return '';
+    if (!['http:','https:'].includes(url.protocol) || url.username || url.password || url.search || url.hash) return '';
+    if (to === 'gemini' && from !== 'gemini') {
+      if ((!url.port && isBailian(url)) || ['https://api.openai.com','https://api.anthropic.com',
+          'https://api.deepseek.com'].includes(url.origin)) return '';
+      let prefix = url.pathname.replace(/\/+$/, '').replace(/\/(?:chat\/completions|responses|messages)$/, '');
+      // Google's OpenAI compatibility endpoint is /v1beta/openai. Earlier
+      // versions of the form may have appended the OpenAI /v1 suffix to it.
+      if (from.startsWith('openai-')) prefix = prefix.replace(/\/v1beta\/openai(?:\/v1)?$/, '');
+      prefix = prefix.replace(/\/v\d+(?:(?:alpha|beta)\d*)?$/i, '');
+      return url.origin + prefix + '/v1beta';
+    }
     if (isBailian(url) && !url.port && to !== 'gemini')
       return url.origin + (to === 'anthropic-messages' ? '/apps/anthropic' : '/compatible-mode/v1');
     if (url.origin === 'https://api.deepseek.com' && to !== 'gemini')
       return url.origin + (to === 'anthropic-messages' ? '/anthropic' : '/v1');
+    if (from === 'gemini' && to !== 'gemini' && url.origin !== 'https://generativelanguage.googleapis.com')
+      return url.origin + url.pathname.replace(/\/+$/, '').replace(/\/v1(?:beta|alpha)?$/, '') + '/v1';
     return from.startsWith('openai-') && to.startsWith('openai-') ? input : '';
   }
 

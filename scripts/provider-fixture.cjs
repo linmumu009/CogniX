@@ -129,4 +129,27 @@ async function startProviderFixture(protocol = 'openai-responses', apiVersion = 
     close() { server.closeAllConnections(); return new Promise(resolve => server.close(resolve)); }};
 }
 
-module.exports = {startProviderFixture};
+// Real CLI checks start at the same Responses connection used by a Codex chat.
+// The temporary vault only holds this loopback server's random test credential.
+async function switchedGeminiProvider(directory,gateway,harness,version) {
+  const assert = require('node:assert/strict');
+  const {ProviderStore} = require('../desktop/providers.cjs');
+  const path = require('node:path');
+  const store = new ProviderStore(path.join(directory,'providers.json'),{
+    isEncryptionAvailable:()=>true,
+    encryptString(value) {assert.equal(value,gateway.apiKey);return Buffer.from('fixture');},
+    decryptString(value) {assert.equal(value.toString(),'fixture');return gateway.apiKey;},
+  });
+  const model=gateway.model;
+  const source=await store.save({id:'fixture',protocol:'openai-responses',models:[{id:model}],
+    baseUrl:new URL('/v1',gateway.baseUrl).href,apiKey:gateway.apiKey});
+  const route=await store.ensureProtocol(source.id,source.revision,model,harness,version);
+  const provider=await store.resolve(route.id,model);
+  assert.equal(provider.baseUrl,gateway.baseUrl);
+  assert.equal(provider.protocol,'gemini');
+  assert.equal(provider.model,model);
+  assert.deepEqual(await store.ensureProtocol(route.id,route.revision,model,'codex','0.178.0'),
+    {id:source.id,revision:source.revision});
+  return {...provider,modelInfo:{...provider.modelInfo,id:model}};
+}
+module.exports = {startProviderFixture,switchedGeminiProvider};

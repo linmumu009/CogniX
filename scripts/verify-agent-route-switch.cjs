@@ -1,7 +1,8 @@
 'use strict';
 
 // Source Electron, isolated conversations and real provider storage. The CLI
-// availability feed is stubbed so this never sends a prompt or needs accounts.
+// availability feed is stubbed. Optional managed Google CLIs can exercise
+// the Test model buttons against a local fixture without a paid account.
 const assert = require('node:assert/strict');
 const fs = require('node:fs/promises');
 const path = require('node:path');
@@ -160,8 +161,11 @@ async function verify() {
   const electron = process.platform === 'darwin' ? 'Electron.app/Contents/MacOS/Electron' : 'electron.exe';
   const executablePath = process.env.COGNIX_ELECTRON || path.join(root,'build',process.platform === 'darwin' ? 'electron-45.6.0-darwin-'+process.arch : 'electron-45.6.0',electron);
   const errors = [];
-  let app;
+  let app,gateway;
   try {
+    const googleCLIs={gemini:process.env.COGNIX_QA_GEMINI,antigravity:process.env.COGNIX_QA_AGY};
+    for (const [id,library] of Object.entries(googleCLIs)) if (library)
+      await fs.cp(path.join(library,id),path.join(profile,'harnesses',id),{recursive:true});
     await fs.writeFile(path.join(profile,'desktop-navigation.json'),JSON.stringify({
       language:'zh-CN',tray:false,theme:'light',contrast:'standard',hotkey:'',notifications:false,
     }));
@@ -509,9 +513,73 @@ async function verify() {
     await expect(modal).toContainText('Choose an API connection and model');
     await button('Cancel').click();
     assert.equal((await snapshot())[2],'added');
+    // A Responses provider without a Google route should work whichever
+    // Google CLI is picked first, even when a different Gemini provider exists.
+    const googleModel='gemini-3.1-pro-preview';
+    gateway=await require('./provider-fixture.cjs').startProviderFixture('gemini',undefined,undefined,'OK',{id:googleModel});
+    for (const first of ['antigravity','gemini']) {
+      const owner='test-'+first;
+      const revision=await win.evaluate(async ({owner,key,url,model})=>{
+        CognixI18n.setLanguage('zh-CN');
+        const row=await api.providers.save({id:owner,name:owner,apiKey:key,protocol:'openai-responses',
+          baseUrl:url,models:[{id:'other-model'},{id:'gemini-2.5-flash'},{id:model}]});
+        await refreshProviderConnections();
+        for (const [id,version] of [['codex','0.178.0'],['gemini','0.74.1'],['antigravity','1.6.1']])
+          availability.set(id,{id,available:true,version});
+        Object.assign(selected(),{harness:'codex',providerId:owner,providerRevision:row.revision,model});
+        render();
+        await save(true);
+        return row.revision;
+      },{owner,key:gateway.apiKey,url:new URL('/v1/responses',gateway.baseUrl).href,model:googleModel});
+      const before=await snapshot();
+      let googleRevision;
+      for (const harness of [first,first==='gemini'?'antigravity':'gemini']) {
+        const calls=gateway.requests.length;
+        await switchTo(harness==='gemini'?'Gemini CLI':'Antigravity');
+        await expect(modal).toBeHidden();
+        const current=await snapshot();
+        assert.deepEqual(current.slice(1,4),[harness,'api:'+owner+':gemini',googleModel]);
+        assert.deepEqual(current.slice(4),before.slice(4));
+        const route=await win.evaluate(()=>chatConnection(selected().providerId));
+        assert.equal(route.baseUrl,gateway.baseUrl);
+        googleRevision ??= route.revision;
+        assert.equal(route.revision,googleRevision);
+        assert.equal(gateway.requests.length,calls,'switching must not send paid requests');
+        await win.evaluate(()=>openProviderSettings({selectedId:selected().providerId}));
+        const test=modal.locator('.connection-test');
+        await expect(test.locator('select').nth(0)).toHaveValue(googleModel);
+        await expect(test.locator('select').nth(1)).toHaveValue(harness);
+        await expect(test.locator('select').nth(2)).toHaveValue('gemini');
+        await expect(button('测试模型')).toBeEnabled();
+        if (first===harness && googleCLIs[harness]) {
+          await button('测试模型').click();
+          await expect(test.locator('.connection-status')).toHaveAttribute('data-state','success',{timeout:65000});
+          assert.ok(gateway.requests.length>calls && gateway.routes.every(row=>row.authorized));
+          console.log('PASS Test model via '+harness+' and loopback Gemini API');
+        }
+        await win.locator('#closeModal').click();
+        await switchTo('Codex');
+        await expect(modal).toBeHidden();
+        assert.deepEqual(await snapshot(),before);
+        assert.equal(await win.evaluate(()=>selected().providerRevision),revision);
+        assert.equal(await win.evaluate(()=>chatConnection(selected().providerId).routes.length),1);
+      }
+    }
+    // Do not substitute another billable model if the active one cannot
+    // be used by Antigravity. Cancelling keeps the source chat unchanged.
+    await win.evaluate(()=>{selected().model='other-model';render();});
+    const incompatible=await snapshot();
+    await switchTo('Antigravity');
+    await expect(modal.locator('.chat-model-picker[data-page=models]')).toBeVisible();
+    await win.keyboard.press('Escape');
+    await expect(modal.locator('.harness-options')).toBeVisible();
+    await win.keyboard.press('Escape');
+    await expect(modal).toBeHidden();
+    assert.deepEqual(await snapshot(),incompatible);
     assert.deepEqual(errors,[]);
     console.log('Agent switch verified in Electron');
   } finally {
+    await gateway?.close();
     await app?.close();
     if (path.dirname(profile) === temp && path.basename(profile).startsWith('cognix-agent-switch-'))
       await fs.rm(profile,{recursive:true,force:true,maxRetries:5,retryDelay:250});

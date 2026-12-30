@@ -1034,7 +1034,10 @@ function providerEditor(container, row, onSave, savedMessage, contextHarness, {c
     const available = [...entries.values()].filter(item => item.enabled !== false &&
       (dirty || agentRoutes.some(route => modelAvailableFor(testHarness.value,route,item))));
     testModel.replaceChildren(...available.map(item => optionFor(item.id,item.name || item.id)));
-    const preferredModel = model || (testHarness.value === 'claude' && row?.claude?.main);
+    const current = selected();
+    const activeModel = ['gemini','antigravity'].includes(testHarness.value) && current?.harness === testHarness.value &&
+      agentRoutes.some(route => route.id === current.providerId) && current.model;
+    const preferredModel = model || activeModel || (testHarness.value === 'claude' && row?.claude?.main);
     if (available.some(item => item.id === preferredModel)) testModel.value = preferredModel;
     const choices = dirty ? drafts : agentRoutes
       .filter(route => modelAvailableFor(testHarness.value,route,entries.get(testModel.value)));

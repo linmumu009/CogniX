@@ -57,7 +57,9 @@ jobs:
         run: node scripts/verify-prompt-history.cjs
       - name: Switch agents across providers
         if: ${{ !cancelled() }}
-        run: node scripts/verify-agent-route-switch.cjs
+        run: |
+          node --test desktop/providers.test.cjs
+          node scripts/verify-agent-route-switch.cjs
       - name: Check document links and actions
         if: ${{ !cancelled() }}
         run: node scripts/verify-turn-files.cjs

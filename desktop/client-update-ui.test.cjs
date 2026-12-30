@@ -102,6 +102,75 @@ test('progress and verified downloads survive dialog close, re-open and language
   assert.deepEqual(f.calls.at(-1),['install','1.3.0']);
 });
 
+test('incremental updates distinguish reconstructed progress, network bytes and savings after resume',async()=>{
+  for (const kind of ['installer','portable','arm64','x64']) {
+    const f=fixture({kind}),n=f.nodes;
+    await f.inspect(available);
+    const resumed={...available,phase:'downloading',transferMode:'delta',
+      received:63000000,downloadedBytes:3000000,downloadSize:15000000,resumedBytes:5000000};
+    f.push(resumed);
+    assert.equal(n.clientUpdateProgress.value,63000000);
+    assert.equal(n.clientUpdateProgress.max,available.size);
+    assert.equal(n.clientUpdatePercent.textContent,'更新进度 63%');
+    assert.equal(n.clientUpdateBytes.textContent,'增量下载 3.0 MB / 15.0 MB');
+    assert.match(n.clientUpdateMeta.textContent,/完整包 100\.0 MB/);
+    assert.match(n.clientUpdateResume.textContent,/5\.0 MB.*续传/);
+    assert.equal(n.clientUpdateSavings.textContent,'预计节省 80.0 MB (80%)');
+    f.action('later').click();
+    f.push({...resumed,phase:'verifying',downloadedBytes:15000000});
+    n.clientUpdateButton.onclick();
+    assert.equal(n.clientUpdateProgressRow.hidden,true);
+    assert.equal(f.action('install'),undefined);
+    f.push({...resumed,phase:'ready',downloadedBytes:15000000});
+    assert.equal(n.clientUpdateSavings.textContent,'已节省 80.0 MB (80%)');
+    f.english();
+    assert.match(n.clientUpdateMeta.textContent,/Full package 100\.0 MB/);
+    assert.equal(n.clientUpdateBytes.textContent,'Delta download 15.0 MB');
+    assert.match(n.clientUpdateButton.title,/Saved 80\.0 MB \(80%\)/);
+    assert.equal(n.clientUpdateResume.textContent,'Resumed from 5.0 MB.');
+    assert.ok(f.action('install'));
+  }
+});
+
+test('fallback counts failed traffic, clears the estimate and preserves cancel and restart controls',async()=>{
+  const f=fixture(),n=f.nodes;
+  await f.inspect(available);
+  const transfer={...available,phase:'downloading',received:10000000,downloadedBytes:10000000};
+  f.push({...transfer,transferMode:'delta',downloadSize:30000000});
+  const cancel=f.action('cancel');
+  const fallback={...transfer,transferMode:'fallback',downloadedBytes:15000000,downloadSize:105000000};
+  f.push(fallback);
+  assert.equal(n.clientUpdateBytes.textContent,'下载量 15.0 MB / 105.0 MB');
+  assert.equal(n.clientUpdateSavings.textContent,'');
+  assert.match(n.clientUpdateResume.textContent,/改用完整包/);
+  assert.equal(cancel,f.action('cancel'));
+  f.english();
+  f.push({...fallback,phase:'ready',downloadedBytes:105000000});
+  assert.equal(n.clientUpdateSavings.textContent,'');
+  assert.match(n.clientUpdateResume.textContent,/full package/);
+  assert.ok(f.action('install'));
+  f.push(available);
+  assert.equal(n.clientUpdateTransfer.hidden,true);
+  assert.equal(n.clientUpdateResume.textContent,'');
+});
+
+test('full downloads show network and resume amounts without counting resumed data as savings',async()=>{
+  const f=fixture(),n=f.nodes;
+  await f.inspect(available);
+  const full={...available,phase:'downloading',transferMode:'full',received:60000000,
+    downloadedBytes:10000000,downloadSize:50000000,resumedBytes:50000000};
+  f.push(full);
+  assert.equal(n.clientUpdateProgress.value,60000000);
+  assert.equal(n.clientUpdateBytes.textContent,'下载量 10.0 MB / 50.0 MB');
+  assert.match(n.clientUpdateResume.textContent,/50\.0 MB.*续传/);
+  assert.equal(n.clientUpdateSavings.textContent,'');
+  f.push({...full,phase:'ready',downloadedBytes:50000000});
+  assert.equal(n.clientUpdateSavings.textContent,'');
+  f.push({...full,phase:'error',reason:'integrity',retry:'download'});
+  assert.equal(n.clientUpdateTransfer.hidden,true);
+  assert.equal(n.clientUpdateResume.textContent,'');
+});
+
 test('Mac updates keep architecture, cancellation, retry and automatic download actions distinct',async()=>{
   for (const [kind,chip] of [['arm64','Apple silicon'],['x64','Intel']]) {
     const f=fixture({kind}),n=f.nodes;

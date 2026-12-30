@@ -70,6 +70,30 @@ test('an existing profile keeps legacy paths and reports only managed files and 
   await missing(path.join(data,'storage-locations.json'));
 });
 
+test('moving the update cache keeps the base file and resumable downloads without refreshing their age',async t=>{
+  const {storage,folder,move}=await fixture(t);
+  const partial='CogniX-0.50.0-win-x64-setup.exe.'+'a'.repeat(64)+'.part';
+  const original=storage.paths.packages;
+  await write(path.join(original,installer),'base');
+  const resume=await write(path.join(original,partial),'progress');
+  const other=await write(path.join(original,partial+'.txt'),'private');
+  const past=new Date('2025-01-01T12:00:00Z');
+  await fs.utimes(resume,past,past);
+  assert.equal((await storage.plan('cache',folder)).bytes,12);
+  const moved=await move(storage,'cache',folder);
+  await missing(resume);
+  await missing(path.join(original,installer));
+  assert.equal(await read(other),'private');
+  const dest=moved.paths.packages;
+  assert.equal(await read(path.join(dest,installer)),'base');
+  assert.equal(await read(path.join(dest,partial)),'progress');
+  assert.equal((await fs.stat(path.join(dest,partial))).mtimeMs,past.getTime());
+  const restored=await move(moved,'cache',null);
+  assert.equal(restored.paths.packages,original);
+  assert.equal(await read(resume),'progress');
+  assert.equal((await fs.stat(resume)).mtimeMs,past.getTime());
+});
+
 test('a root move waits for restart and preserves real chat snapshots and SQLite across app upgrades',async t=>{
   const {storage,folder,data,app,restart}=await fixture(t);
   const initial=storage.paths;

@@ -1,0 +1,100 @@
+'use strict';
+
+// Test the actual downloader against a measured loopback release. No package
+// creation, installation, login, or writes to an existing application profile.
+const assert=require('node:assert/strict');
+const fs=require('node:fs/promises');
+const {createReadStream}=require('node:fs');
+const os=require('node:os');
+const path=require('node:path');
+const http=require('node:http');
+const {once}=require('node:events');
+const {generateDelta}=require('./update-delta.cjs');
+const {ClientUpdates}=require('../desktop/client-updates.cjs');
+const {selectRelease,downloadAsset,verifyFile,suffixes}=require('../desktop/client-release.cjs');
+const {repository,releaseAPI,version}=require('../desktop/maintenance.cjs');
+
+async function verifyIncremental({base,candidate,kind,previous,current,directory}) {
+  const result=await generateDelta({base,candidate,kind,previous,current,directory});
+  if (!result) {
+    console.log('No advantage over the full package',kind);
+    return null;
+  }
+  const {patch,delta}=result;
+  const origin=repository+'/releases/download/v'+current+'/';
+  const asset=(file,meta)=>({name:path.basename(file),state:'uploaded',digest:'sha256:'+meta.sha256,
+    size:meta.size,browser_download_url:origin+path.basename(file)});
+  const release={tag_name:'v'+current,prerelease:false,draft:false,assets:[asset(candidate,result),asset(patch,delta)]};
+  let requests=0,bytes=0;
+  const server=http.createServer((req,res)=>{
+    if (req.url==='/latest') return res.end(JSON.stringify(release));
+    if (req.url!=='/patch') return res.writeHead(404).end();
+    requests++;
+    res.setHeader('Content-Length',delta.size);
+    const stream=createReadStream(patch);
+    stream.on('data',chunk=>{bytes+=chunk.length;});
+    stream.on('error',()=>res.destroy()).pipe(res);
+  });
+  const profile=await fs.mkdtemp(path.join(os.tmpdir(),'CogniX delta '));
+  let client;
+  try {
+    server.listen(0,'127.0.0.1');
+    await once(server,'listening');
+    const host='http://127.0.0.1:'+server.address().port;
+    const cache=path.join(profile,'client-updates','packages');
+    await fs.mkdir(cache,{recursive:true});
+    await fs.copyFile(base,path.join(cache,path.basename(base)));
+    client=new ClientUpdates({packaged:true,userData:profile,currentVersion:previous,detect:async()=>kind,
+      fetchImpl:(url,opts)=>{
+        if (url===releaseAPI) return fetch(host+'/latest',opts);
+        assert.equal(url,release.assets[1].browser_download_url);
+        return fetch(host+'/patch',opts);
+      }});
+    await client.command('enable-auto');
+    await client.check(false);
+    await client.pendingDownload;
+    const state=client.snapshot();
+    assert.equal(state.phase,'ready',JSON.stringify(state));
+    assert.equal(state.transferMode,'delta');
+    assert.equal(requests,1);
+    assert.equal(bytes,delta.size);
+    assert.equal(state.downloadedBytes,bytes);
+    assert.equal(state.resumedBytes,0);
+    await verifyFile(path.join(cache,path.basename(candidate)),result);
+    const saved=result.size-bytes;
+    console.log('PASS',JSON.stringify({kind,previous,current,full:result.size,downloaded:bytes,
+      saved,savedPercent:+(100*saved/result.size).toFixed(2),sha256:result.sha256,deltaSha256:delta.sha256}));
+    return result;
+  } finally {
+    await client?.close();
+    server.close();
+    server.closeAllConnections();
+    await fs.rm(profile,{force:true,recursive:true});
+  }
+}
+
+async function main() {
+  const [kind,previous,current,localBase,localNext]=process.argv.slice(2);
+  assert(Object.hasOwn(suffixes,kind) && version(previous) && version(current));
+  const directory=await fs.mkdtemp(path.join(os.tmpdir(),'CogniX comparison '));
+  async function original(v,file) {
+    const response=await fetch(releaseAPI.replace(/latest$/,'tags/v'+v),{
+      headers:{'User-Agent':'CogniX-Desktop'},redirect:'error',signal:AbortSignal.timeout(30000)});
+    assert.equal(response.status,200);
+    const target=selectRelease(await response.json(),'0.0.0',kind);
+    assert.equal(target.version,v);
+    if (file) {
+      await verifyFile(file,target);
+      return file;
+    }
+    return downloadAsset({fetchImpl:fetch,target,directory,signal:AbortSignal.timeout(600000)});
+  }
+  try {
+    const base=await original(previous,localBase);
+    const candidate=await original(current,localNext);
+    assert(await verifyIncremental({base,candidate,previous,current,kind,directory}));
+  } finally {await fs.rm(directory,{force:true,recursive:true});}
+}
+
+module.exports={verifyIncremental};
+if (require.main===module) main().catch(error=>{console.error(error);process.exitCode=1;});

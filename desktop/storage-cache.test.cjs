@@ -23,7 +23,7 @@ async function fixture(t) {
     clearCache:async()=>{size=0;},
     clearStorageData:assert.fail,clearAuthCache:assert.fail,
   }));
-  const clientUpdates = {env:{currentVersion},target:{name:next}};
+  const clientUpdates = {env:{currentVersion},kind:'portable',target:{name:next}};
   const f = {root,data,paths,sessions,clientUpdates,time:Date.now()};
   f.open = (options={})=>new StorageCache({...f,busy:()=>!!f.busy,now:()=>f.time,...options});
   f.write = async (id,name,body='test')=>{
@@ -64,6 +64,56 @@ test('preview and cleanup agree on obsolete downloads, stale fragments, abandone
     await assert.rejects(fs.access(file),{code:'ENOENT'});
   assert.deepEqual(await cache.info(),{days:0,lastClean:f.time,webBytes:0,cleanable:0});
   assert.deepEqual(await cache.clean(),{cleared:0});
+});
+
+test('cleanup protects exactly the current installation format, a pending upgrade and recent resumable bytes',async t=>{
+  for (const [kind,suffix] of Object.entries(suffixes)) {
+    const f = await fixture(t);
+    const {cache,write,clientUpdates} = f;
+    const base = 'CogniX-'+currentVersion+'-'+suffix, pending = 'CogniX-'+v+'-'+suffix;
+    clientUpdates.kind = kind;
+    clientUpdates.target = {name:pending};
+    const current = await write('packages',base,'base file');
+    const ready = await write('packages',pending);
+    const wrong = await write('packages','CogniX-'+currentVersion+'-'+(kind==='installer'?suffixes.portable:suffixes.installer));
+    const recent = await write('packages',pending+'.'+'b'.repeat(64)+'.part','progress');
+    const expired = await write('packages',pending+'.'+'c'.repeat(64)+'.part');
+    const unrelated = await write('packages',pending+'.'+'d'.repeat(65)+'.part');
+    for (const file of [expired,unrelated]) {
+      const past = new Date(f.time-8*day);
+      await fs.utimes(file,past,past);
+    }
+    const saved = new Date(f.time-6*day);
+    await fs.utimes(recent,saved,saved);
+    assert.deepEqual(await cache.info(),{days:0,lastClean:0,webBytes:42,cleanable:50,baseBytes:9,resumeBytes:8});
+    assert.deepEqual(await cache.clean(),{cleared:50});
+    for (const file of [expired,wrong]) await assert.rejects(fs.access(file),{code:'ENOENT'});
+    assert.equal(await fs.readFile(recent,'utf8'),'progress');
+    await cache.schedule(7);
+    f.time+=7*day;
+    clientUpdates.target = null; // before an online check after restarting
+    assert.deepEqual(await cache.clean(true),{cleared:8});
+    await assert.rejects(fs.access(recent),{code:'ENOENT'});
+    assert.equal((await cache.info()).baseBytes,9);
+    for (const file of [current,ready,unrelated]) await fs.access(file);
+    clientUpdates.env.currentVersion = v;
+    assert.deepEqual(await cache.clean(),{cleared:9});
+    await assert.rejects(fs.access(current),{code:'ENOENT'});
+    assert.equal((await cache.info()).baseBytes,4);
+  }
+});
+
+test('a missing installation kind does not discard the base and linked fragments are never removed',async t=>{
+  const {cache,clientUpdates,write,paths,data} = await fixture(t);
+  clientUpdates.kind='unknown';
+  const current=await write('packages','CogniX-'+currentVersion+'-'+suffixes.arm64);
+  const linked=path.join(data,'personal');
+  await fs.writeFile(linked,'keep');
+  await fs.utimes(linked,1,1);
+  await fs.link(linked,path.join(paths.packages,next+'.'+'a'.repeat(64)+'.part'));
+  assert.equal((await cache.clean()).cleared,42);
+  await fs.access(current);
+  assert.equal((await fs.stat(linked)).nlink,2);
 });
 
 test('skip an entire suspect tree, hard links, and linked cache folders',async t=>{

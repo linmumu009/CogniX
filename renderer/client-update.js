@@ -7,7 +7,9 @@ window.CognixClientUpdate = (() => {
   const t = (...args) => window.CognixI18n.t(...args);
   let state = {phase:'idle'};
   let sequence = 0, pending = '', settings;
-  const mb = bytes => (bytes / 1e6).toFixed(1)+' MB';
+  const amount = bytes => bytes>0 && bytes<1000 ? bytes+' B' : bytes>0 && bytes<1e6 ?
+    (bytes / 1e3).toFixed(1)+' KB' : (bytes / 1e6).toFixed(1)+' MB';
+  const percent = () => state.size ? Math.min(100,Math.floor((state.received || 0) / state.size * 100))+'%' : '';
   const visible = () => !state.skipped && (['available','downloading','verifying','ready','installing'].includes(state.phase) ||
     state.phase === 'error' && (state.reason==='install' || ['download','install'].includes(state.retry)));
 
@@ -51,20 +53,42 @@ window.CognixClientUpdate = (() => {
     }
   }
 
-  function drawSidebar() {
+  function transferSummary() {
+    const {phase,transferMode,size,downloadedBytes,downloadSize,resumedBytes=0} = state;
+    if (!transferMode || !['downloading','verifying','ready'].includes(phase) ||
+        !size || !Number.isSafeInteger(downloadedBytes)) return null;
+    const delta = transferMode==='delta';
+    const mode = delta ? t('增量下载','Delta download') : t('下载量','Downloaded');
+    const bytes = mode+' '+amount(downloadedBytes)+(phase==='downloading' && downloadSize>0 ? ' / '+amount(downloadSize) : '');
+    // A resumed prefix already cost bandwidth on a previous attempt. Only
+    // bytes avoided across the whole transfer count as savings.
+    const done = phase==='ready';
+    const saved = size - (done ? downloadedBytes : downloadSize) - resumedBytes;
+    const fraction = Math.round(saved/size*1000)/10;
+    const savings = delta && saved>0 ?
+      (done ? t('已节省','Saved') : t('预计节省','Est. savings'))+' '+amount(saved)+(fraction>0 ? ' ('+fraction+'%)' : '') : '';
+    const detail = [
+      transferMode==='fallback' && t('已改用完整包，下载量包含之前的增量尝试。','Switched to the full package. The total includes the delta attempt.'),
+      resumedBytes>0 && t('从 '+amount(resumedBytes)+' 处续传。','Resumed from '+amount(resumedBytes)+'.'),
+    ].filter(Boolean).join(' ');
+    return {bytes,savings,detail};
+  }
+
+  function drawSidebar(summary) {
     const trigger = $('clientUpdateButton');
     trigger.hidden = !visible();
     $('toggleSidebar').toggleAttribute('data-client-update',!trigger.hidden);
     if (trigger.hidden) return;
-    const {phase,received,size,notes} = state;
+    const {phase,notes} = state;
     if (trigger.dataset.phase !== phase) {
       trigger.dataset.phase = phase;
       $('clientUpdateIcon').replaceChildren(CognixIcon(['available','downloading'].includes(phase) ? 'arrow-down' : 'refresh'));
     }
-    const percent = phase==='downloading' && size ? ' '+Math.min(100,Math.floor((received || 0) / size * 100))+'%' : '';
-    const label = phase==='error' ? t('更新失败，点击重试','Update failed · Retry') : headline()+percent;
+    const label = phase==='error' ? t('更新失败，点击重试','Update failed · Retry') :
+      [headline(),phase==='downloading' && percent()].filter(Boolean).join(' ');
     $('clientUpdateLabel').textContent = label;
-    trigger.title = phase==='error' ? errorText() : [label,notes?.slice(0,320)].filter(Boolean).join('\n');
+    trigger.title = phase==='error' ? errorText() :
+      [label,summary?.bytes,summary?.savings,summary?.detail,notes?.slice(0,320)].filter(Boolean).join('\n');
   }
 
   function drawSettings() {
@@ -86,7 +110,7 @@ window.CognixClientUpdate = (() => {
       phase==='idle' ? '' : [headline(),edition()].filter(Boolean).join(' · ');
   }
 
-  function drawDialog() {
+  function drawDialog(summary) {
     const panel = dialog();
     const {phase,notes,version,currentVersion,received,size} = state;
     const transfer = phase==='downloading';
@@ -94,17 +118,25 @@ window.CognixClientUpdate = (() => {
     const title = headline();
     if ($('clientUpdateTitle').textContent !== title) $('clientUpdateTitle').textContent = title;
     const versions = [currentVersion,version!==currentVersion && version].filter(Boolean).join(' → ');
-    $('clientUpdateMeta').textContent = ['CogniX '+versions,edition(),!transfer && size && mb(size)].filter(Boolean).join(' · ');
+    const packageSize = summary ? t('完整包','Full package')+' '+amount(size) : !transfer && size && amount(size);
+    const packageInfo = [edition(),packageSize].filter(Boolean).join(' · ');
+    $('clientUpdateMeta').textContent = ['CogniX '+versions,packageInfo].filter(Boolean).join(summary ? '\n' : ' · ');
     const details = $('clientUpdateNotes');
     details.hidden = !notes;
     // Release notes come from the network. Do not parse them as HTML or actionable links.
     if (details.textContent !== (notes || '')) details.textContent = notes || '';
-    $('clientUpdateTransfer').hidden = !transfer;
+    $('clientUpdateTransfer').hidden = !transfer && !summary;
+    $('clientUpdateProgressRow').hidden = !transfer;
+    $('clientUpdateBytes').textContent = summary?.bytes || (transfer ? [amount(received || 0),size && amount(size)].filter(Boolean).join(' / ') : '');
+    $('clientUpdateSavings').textContent = summary?.savings || '';
+    $('clientUpdateResume').textContent = summary?.detail || '';
     if (transfer) {
       const progress = $('clientUpdateProgress');
+      const progressLabel = t('更新进度','Update progress');
+      progress.setAttribute('aria-label',progressLabel);
       if (size) {progress.max=size; progress.value=received || 0;}
       else progress.removeAttribute('value');
-      $('clientUpdateBytes').textContent = [mb(received || 0),size && mb(size)].filter(Boolean).join(' / ');
+      $('clientUpdatePercent').textContent = size ? progressLabel+' '+percent() : '';
     }
     const hint = $('clientUpdateHint');
     hint.textContent = error ? errorText() :
@@ -142,16 +174,17 @@ window.CognixClientUpdate = (() => {
   }
 
   function draw() {
-    drawSidebar();
+    const summary = transferSummary();
+    drawSidebar(summary);
     drawSettings();
     if (dialog().open) {
       if (state.skipped || state.phase==='idle') dialog().close();
-      else drawDialog();
+      else drawDialog(summary);
     }
   }
 
   function show() {
-    drawDialog();
+    drawDialog(transferSummary());
     if (!dialog().open) dialog().showModal();
   }
 

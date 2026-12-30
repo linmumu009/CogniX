@@ -82,4 +82,11 @@ jobs:
         run: |
           npm ci --ignore-scripts
           npm install --prefix build/upgrade-qa --ignore-scripts --no-audit --no-fund --no-package-lock playwright@1.65.2
-          node scripts/verify-published-upgrade.cjs ${{ matrix.kind }}
+          node scripts/verify-published-upgrade.cjs ${{ matrix.kind }} --delta
+      - name: Keep the verified delta separate from the original installer
+        uses: actions/upload-artifact@v4
+        with:
+          name: CogniX-delta-${{ matrix.kind }}
+          path: build/verified/*.delta
+          if-no-files-found: ignore
+          compression-level: 0

@@ -29,8 +29,8 @@ function platformPrepare(options) {
 }
 
 function cachedPackage(name) {
-  const match = /^CogniX-(\d+\.\d+\.\d+)-(macos-(?:x64|arm64)\.dmg|win-x64(?:-setup\.exe|\.zip))(\.[\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12}\.part)?$/.exec(name);
-  if (match && version(match[1])) return {version:match[1],partial:Boolean(match[3])};
+  const match = /^CogniX-(\d+\.\d+\.\d+)-(macos-(?:x64|arm64)\.dmg|win-x64(?:-setup\.exe|\.zip))(?:\.([\da-f]{64}|[\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12})\.part)?$/.exec(name);
+  if (match && version(match[1])) return {version:match[1],partial:Boolean(match[3]),resumable:match[3]?.length===64};
 }
 
 // One owner for every window. A renderer may select an action and the version
@@ -66,6 +66,13 @@ class ClientUpdates {
     this.autoDownload = saved?.autoDownload === true;
     this.skipped = version(saved?.skipped);
     this.paused = version(saved?.paused);
+    const last=saved?.lastTransfer;
+    if (last && typeof last.sha256==='string' && /^[a-f0-9]{64}$/.test(last.sha256) &&
+        ['delta','fallback','full'].includes(last.transferMode) &&
+        [last.downloadedBytes,last.resumedBytes].every(value=>Number.isSafeInteger(value) && value>=0)) {
+      const {sha256,transferMode,downloadedBytes,resumedBytes}=last;
+      this.lastTransfer={sha256,transferMode,downloadedBytes,resumedBytes};
+    }
     const recovery = path.join(this.root,'recovery.json');
     const failed = await new JsonFile(recovery).read().catch(()=>null);
     if (failed?.reason === 'install' && version(failed.version) && compare(failed.version,this.env.currentVersion)==='newer') {
@@ -91,13 +98,15 @@ class ClientUpdates {
   // user-configured data folders, nor follow links into installation backups.
   async cleanDownloads(keep) {
     const names = await fs.readdir(this.directory).catch(()=>[]);
+    const base = 'CogniX-'+this.env.currentVersion+'-'+suffixes[this.kind];
     for (const name of names) {
       const item = cachedPackage(name);
-      if (!item || name === keep) continue;
+      if (!item || name === keep || name === base) continue;
       if (item.partial || keep || compare(item.version,this.env.currentVersion) !== 'newer') {
         const file = path.join(this.directory,name);
         const stat = await fs.lstat(file).catch(()=>null);
-        if (!stat?.isFile() || stat.nlink!==1 || item.partial && stat.mtimeMs>Date.now()-24*60*minute) continue;
+        if (!stat?.isFile() || stat.nlink!==1 ||
+            item.partial && stat.mtimeMs>Date.now()-(item.resumable ? 7 : 1)*24*60*minute) continue;
         if (this.validateCache) await this.validateCache();
         await fs.unlink(file).catch(()=>{});
       }
@@ -151,7 +160,7 @@ class ClientUpdates {
 
   async save() {
     await this.ensureCache();
-    return this.prefs.write({autoDownload:this.autoDownload,skipped:this.skipped,paused:this.paused});
+    return this.prefs.write({autoDownload:this.autoDownload,skipped:this.skipped,paused:this.paused,lastTransfer:this.lastTransfer});
   }
 
   async command(action,selected) {
@@ -237,7 +246,7 @@ class ClientUpdates {
           if (this.userCheck || old.phase!=='ready' || previous?.sha256!==target.sha256 ||
               previous?.name!==name || !cached.isFile() || cached.size!==target.size)
             await verifyFile(file,target);
-          this.publish({phase:'ready'});
+          this.publish({phase:'ready',...this.statsFor(target)});
           return;
         } catch { await fs.unlink(file).catch(()=>{}); }
       }
@@ -252,6 +261,12 @@ class ClientUpdates {
     }
   }
 
+  statsFor(target) {
+    if (this.lastTransfer?.sha256!==target.sha256) return {};
+    const {transferMode,downloadedBytes,resumedBytes}=this.lastTransfer;
+    return {transferMode,downloadedBytes,resumedBytes,downloadSize:downloadedBytes,received:target.size};
+  }
+
   startDownload() {
     if (this.transfer || this.install || this.closed) return;
     const target=this.target;
@@ -259,15 +274,22 @@ class ClientUpdates {
     this.paused='';
     const controller=this.transfer=new AbortController();
     this.publish({phase:'downloading',received:0});
-    let last=0;
+    let last=0,stats={};
     this.pendingDownload=this.ensureCache().then(()=>downloadAsset({fetchImpl:this.fetchImpl,target,directory:this.directory,signal:controller.signal,
-      progress:received=>{
-        if (Date.now()-last<160 && received<target.size) return;
+      validateCache:()=>this.ensureCache(),
+      progress:(received,details)=>{
+        const changed=stats.transferMode!==details.transferMode || stats.resumedBytes!==details.resumedBytes;
+        stats=details;
+        if (!changed && Date.now()-last<160 && received<target.size) return;
         last=Date.now();
-        this.publish({phase:'downloading',received});
+        this.publish({phase:'downloading',received,...stats});
       },
-      verifying:()=>this.publish({phase:'verifying',received:target.size}),
-    })).then(()=>this.publish({phase:'ready',received:target.size}),error=>{
+      verifying:()=>this.publish({phase:'verifying',received:target.size,...stats}),
+    })).then(()=>{
+      this.lastTransfer={sha256:target.sha256,transferMode:stats.transferMode,
+        downloadedBytes:stats.downloadedBytes,resumedBytes:stats.resumedBytes};
+      this.publish({phase:'ready',received:target.size,...stats});
+    },error=>{
       if (controller.signal.aborted) this.publish({phase:'available'});
       else {
         this.paused=target.version;
@@ -306,7 +328,7 @@ class ClientUpdates {
         prepared=null; // Ownership passed to the external installer.
         return;
       }
-      this.publish({phase:'ready'});
+      this.publish({phase:'ready',...this.statsFor(this.target)});
     } catch (error) {
       const code=reason(error,'install');
       this.publish({phase:'error',reason:code,retry:code==='integrity'?'download':'install'});

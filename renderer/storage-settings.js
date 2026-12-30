@@ -6,7 +6,7 @@
     chats:['聊天记录','Chat history','对话 会话 conversations'],
     attachments:['附件','Attachments','文件 图片 files images'],
     library:['资料库','Library','文档 资料 documents'],
-    cache:['缓存','Cache','更新包 临时文件 downloads temporary files'],
+    cache:['缓存','Cache','更新包 增量更新 断点续传 临时文件 downloads incremental updates resume temporary files'],
   };
   const search = [
     ...Object.entries(folders).map(([id,[zh,en,aliases]]) => ['storage','#storage-'+id,zh,en,
@@ -136,6 +136,11 @@
         row.path.textContent = folder.path;
         const used = id === 'root' ? '' : uiText('占用 '+size(folder.bytes),size(folder.bytes)+' used')+' · ';
         row.usage.textContent = used+uiText('磁盘可用 '+size(folder.free),size(folder.free)+' free on disk');
+        if (id === 'cache') {
+          const {baseBytes,resumeBytes} = info.cache;
+          if (baseBytes) row.usage.textContent += uiText(' · 当前安装包 '+size(baseBytes),' · Current package '+size(baseBytes));
+          if (resumeBytes) row.usage.textContent += uiText(' · 可续传 '+size(resumeBytes),' · Resumable downloads '+size(resumeBytes));
+        }
         row.error.textContent = folder.error ? displayError(folder.error) : '';
       }
       if (!info) return;
@@ -145,8 +150,8 @@
       const cache = info.cache;
       cleanable.textContent = uiText('可清理 '+size(cache.cleanable),size(cache.cleanable)+' available to clear');
       detail.textContent = uiText(
-        '清理更新包、运行临时文件和浏览器 HTTP 缓存，不影响登录。HTTP 缓存（'+size(cache.webBytes)+'）计入缓存占用，其位置由系统管理。',
-        'Clears update packages, temporary files and browser HTTP cache without signing you out. The cache total includes '+size(cache.webBytes)+' of HTTP cache in a system-managed location.');
+        '清理旧更新包、临时文件和浏览器 HTTP 缓存，不影响登录。保留待安装更新、用于增量更新的当前版本安装包和最近 7 天的续传数据。缓存占用含系统管理的 HTTP 缓存（'+size(cache.webBytes)+'）。',
+        'Clears old updates, temporary files and browser HTTP cache without signing you out. Keeps pending updates, the current package for incremental updates and the last 7 days of resumable downloads. The total includes '+size(cache.webBytes)+' of HTTP cache managed by the system.');
       const when = cache.lastClean ? new Date(cache.lastClean).toLocaleString(document.documentElement.lang) : uiText('尚未清理','Never');
       last.textContent = uiText('上次清理 · ','Last cleanup · ')+when;
     }

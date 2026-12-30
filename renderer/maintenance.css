@@ -51,14 +51,21 @@
 .client-update-body {padding:0 16px 16px;display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
 .client-update-body p {margin:0;font-size:var(--type-caption);color:var(--muted);line-height:1.5}
 #clientUpdateHint:empty {display:none}
+#clientUpdateMeta {white-space:pre-line;text-wrap:balance}
 #clientUpdateNotes {
   white-space:pre-wrap;line-height:1.65;font-size:var(--type-control);user-select:text;
   max-height:min(15rem,35dvh);overflow:auto;scrollbar-width:thin;overscroll-behavior:contain;
   padding:10px 12px;border-radius:var(--control-radius);background:var(--work-quiet);
 }
-#clientUpdateTransfer:not([hidden]) {display:flex;align-items:center;flex-wrap:wrap;gap:10px}
+#clientUpdateTransfer:not([hidden]) {
+  display:grid;gap:5px;font-size:var(--type-caption);font-variant-numeric:tabular-nums;line-height:1.5;
+}
+#clientUpdateProgressRow:not([hidden]),.client-update-usage {display:flex;align-items:center;gap:3px 10px}
 #clientUpdateProgress {flex:1 1 130px;min-width:0;height:10px;accent-color:var(--teal)}
-#clientUpdateBytes {font-size:var(--type-caption);font-variant-numeric:tabular-nums;color:var(--muted)}
+#clientUpdatePercent {color:var(--muted)}
+.client-update-usage {flex-wrap:wrap;justify-content:space-between}
+#clientUpdateSavings {color:var(--work-brand-ink)}
+#clientUpdateSavings:empty,#clientUpdateResume:empty {display:none}
 #clientUpdateActions {margin:0;flex-wrap:wrap;align-items:center}
 #clientUpdateActions .dialog-btn {font-size:var(--type-control)}
 #clientUpdateActions [data-action=skip] {margin-inline-end:auto;background:transparent;color:var(--muted)}

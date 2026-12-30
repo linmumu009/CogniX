@@ -4,6 +4,7 @@ const fs = require('node:fs/promises');
 const path = require('node:path');
 const {JsonFile} = require('./storage.cjs');
 const {cachedPackage} = require('./client-updates.cjs');
+const {suffixes} = require('./client-release.cjs');
 const {compare,version} = require('./maintenance.cjs');
 
 const hour = 3600000, day = 24 * hour;
@@ -79,8 +80,10 @@ class StorageCache {
     return this.closed || this.busy() || updates.transfer || updates.install || updates.checking;
   }
 
-  async *candidates() {
+  async *candidates(retained) {
     const current = version(this.clientUpdates.env.currentVersion);
+    const kind = this.clientUpdates.kind;
+    const baseName = Object.hasOwn(suffixes,kind) ? 'CogniX-'+current+'-'+suffixes[kind] : null;
     for (const id of ['packages','turnImages','temporary']) {
       const dir = this.paths[id];
       const base = await stat(dir);
@@ -95,7 +98,20 @@ class StorageCache {
           if (!pkg || !current || name===this.clientUpdates.target?.name) continue;
           const item = await stat(file);
           if (!item?.isFile() || item.nlink!==1n || item.dev!==base.dev) continue;
-          if (pkg.partial ? Number(item.mtimeMs)>this.now()-day : compare(pkg.version,current)==='newer') continue;
+          if (pkg.partial) {
+            if (Number(item.mtimeMs)>this.now()-(pkg.resumable ? 7 : 1)*day) {
+              if (pkg.resumable && retained) retained.resumeBytes+=Number(item.size);
+              continue;
+            }
+          } else {
+            // If the installation kind is unknown, defer pruning this version
+            // until the updater can identify the one matching base package.
+            if (pkg.version===current && (!baseName || name===baseName)) {
+              if (baseName && retained) retained.baseBytes=Number(item.size);
+              continue;
+            }
+            if (compare(pkg.version,current)==='newer') continue;
+          }
           yield {dir,real,base,entries:[{file,item}]};
         } else {
           const images = id==='turnImages';
@@ -122,9 +138,14 @@ class StorageCache {
     try {
       await this.validateCache?.();
       let cleanable = webBytes;
-      for await (const {entries} of this.candidates())
+      const retained = {baseBytes:0,resumeBytes:0};
+      for await (const {entries} of this.candidates(retained))
         for (const {item} of entries) if (item.isFile()) cleanable+=Number(item.size);
-      if (!this.occupied()) result.cleanable = cleanable;
+      if (!this.occupied()) {
+        result.cleanable = cleanable;
+        if (retained.baseBytes) result.baseBytes = retained.baseBytes;
+        if (retained.resumeBytes) result.resumeBytes = retained.resumeBytes;
+      }
     } catch {
       // StorageLocations reports inaccessible paths on the affected row.
       // Keep other settings usable while a removable disk is disconnected.

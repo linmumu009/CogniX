@@ -342,8 +342,15 @@
       <p id="clientUpdateMeta"></p>
       <div id="clientUpdateNotes" tabindex="0" hidden></div>
       <div id="clientUpdateTransfer" hidden>
-        <progress id="clientUpdateProgress" aria-labelledby="clientUpdateTitle"></progress>
-        <span id="clientUpdateBytes"></span>
+        <div id="clientUpdateProgressRow">
+          <progress id="clientUpdateProgress" aria-describedby="clientUpdateBytes clientUpdateSavings clientUpdateResume"></progress>
+          <span id="clientUpdatePercent" aria-hidden="true"></span>
+        </div>
+        <div class="client-update-usage">
+          <span id="clientUpdateBytes"></span>
+          <span id="clientUpdateSavings"></span>
+        </div>
+        <p id="clientUpdateResume"></p>
       </div>
       <p id="clientUpdateHint"></p>
       <div id="clientUpdateActions" class="dialog-actions"></div>

@@ -66,6 +66,21 @@ test('storage settings keep per-folder choices local and lock changes on restart
     ['choose','cache'],['info',undefined],['reset','library']]);
 });
 
+test('cache displays retained package and resumable sizes separately from removable bytes',async () => {
+  for (const english of [true,false]) {
+    const {data,nodes,resume} = await fixture(english);
+    Object.assign(data.cache,{baseBytes:200*1024**2,resumeBytes:5*1024**2});
+    await resume();
+    assert.ok(nodes.some(n=>n.textContent.includes('200 MB') && n.textContent.includes('5 MB')));
+    assert.ok(nodes.some(n=>n.textContent.includes(english?'incremental updates':'增量更新') &&
+      n.textContent.includes(english?'7 days':'7 天')));
+    assert.ok(nodes.some(n=>n.textContent=== (english?'2 KB available to clear':'可清理 2 KB')));
+    delete data.cache.resumeBytes;
+    await resume();
+    assert.ok(!nodes.some(n=>n.textContent.includes('5 MB')));
+  }
+});
+
 test('cache schedule persists numeric intervals, recovers on failure and refreshes after clearing',async () => {
   const {api,find,feedback,nodes} = await fixture(true);
   const schedule = find('schedule');

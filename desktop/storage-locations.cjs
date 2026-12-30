@@ -304,8 +304,15 @@ class StorageLocations {
           await ensureDirectory(path.dirname(dest));
           await fs.copyFile(file.source,dest,constants.COPYFILE_EXCL);
           const info=await fs.lstat(dest);
-          created.push({dest,ino:info.ino,mtime:info.mtimeMs,size:info.size});
+          if (!info.isFile() || info.nlink!==1) throw new Error(changed);
+          const copy={dest,ino:info.ino,mtime:info.mtimeMs,size:info.size};
+          created.push(copy);
           await fs.chmod(dest,0o600);
+          // Copying a download between volumes must not reset its expiry.
+          if (file.key==='packages' && cachedPackage(file.name).partial) {
+            await fs.utimes(dest,info.atime,file.mtime/1000);
+            copy.mtime=(await fs.lstat(dest)).mtimeMs;
+          }
         }
         if (await hash(dest)!==hashBefore) throw new Error('迁移文件校验失败。');
         copies.push({source:file.source,dest,hashBefore});

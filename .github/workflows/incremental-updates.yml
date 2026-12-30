@@ -1,0 +1,43 @@
+name: Incremental update verification
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [codex/incremental-updates]
+    paths:
+      - '.github/workflows/incremental-updates.yml'
+      - 'desktop/client-*.cjs'
+      - 'desktop/storage-*.cjs'
+      - 'renderer/client-update.js'
+      - 'scripts/update-delta.cjs'
+      - 'scripts/verify-incremental-update.cjs'
+
+permissions:
+  contents: read
+
+jobs:
+  compare:
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {runner: windows-2025, kind: installer}
+          - {runner: windows-2025, kind: portable}
+          - {runner: macos-15, kind: arm64}
+          - {runner: macos-15-intel, kind: x64}
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - run: npm run build:shared
+      - name: Check transfers, recovery, storage and display
+        run: node --test desktop/client-delta.test.cjs desktop/client-transfer.test.cjs desktop/client-updates.test.cjs desktop/client-update-ui.test.cjs desktop/storage-cache.test.cjs desktop/storage-locations.test.cjs desktop/storage-ui.test.cjs
+      - name: Compare published packages without building or installing
+        run: node scripts/verify-incremental-update.cjs ${{ matrix.kind }} 0.49.0 0.50.0

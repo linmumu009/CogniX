@@ -165,6 +165,10 @@ async function verify() {
     assert.equal((await json(path.join(cache,'settings.json'))).autoDownload,true);
     console.log('PASS preserved history, draft, theme and automatic download preference',kind);
     console.log('PASS published auto-upgrade',kind,previous,'->',version,child.pid,'->',ids[0],sha);
+    if (!live && process.argv.includes('--delta')) {
+      const {verifyIncremental}=require('./verify-incremental-update.cjs');
+      await verifyIncremental({base:file,candidate,kind,previous,current:version,directory:path.dirname(candidate)});
+    }
   } finally {
     server?.close();
     server?.closeAllConnections();

@@ -1,22 +1,16 @@
 'use strict';
 
 const fs = require('node:fs/promises');
-const {createReadStream} = require('node:fs');
 const path = require('node:path');
-const {createHash,randomUUID} = require('node:crypto');
+const {transferFile,verifyFile,failure} = require('./client-transfer.cjs');
+const {reconstruct,maxBytes,headerSize} = require('./client-delta.cjs');
+const {randomUUID} = require('node:crypto');
 const {repository,releaseAPI,retrieve,compare,version} = require('./maintenance.cjs');
 
 const suffixes = Object.freeze({
   installer:'win-x64-setup.exe',portable:'win-x64.zip',
   arm64:'macos-arm64.dmg',x64:'macos-x64.dmg',
 });
-const downloadHosts = new Set(['release-assets.githubusercontent.com','objects.githubusercontent.com','github-releases.githubusercontent.com']);
-const maxBytes = 1024 * 1024 * 1024;
-const headers = {'User-Agent':'CogniX-Desktop'};
-
-function failure(code) {
-  return Object.assign(new Error('Client update: '+code),{code});
-}
 
 // Release bodies also contain download tables and checksums. Only expose plain
 // text, with no links, HTML or attachment URLs crossing the renderer boundary.
@@ -45,8 +39,19 @@ function selectRelease(data,current,kind,english=false) {
   const [asset] = candidates;
   if (candidates.length !== 1 || asset.browser_download_url !== url ||
       !Number.isSafeInteger(asset.size) || asset.size <= 0 || asset.size > maxBytes ||
-      !/^sha256:[a-f0-9]{64}$/.test(asset.digest)) throw failure('invalid');
-  return {name,url,version:latest,sha256:asset.digest.slice(7),size:asset.size,notes:releaseNotes(data.body,english)};
+      typeof asset.digest!=='string' || !/^sha256:[a-f0-9]{64}$/.test(asset.digest)) throw failure('invalid');
+  const target={name,url,version:latest,sha256:asset.digest.slice(7),size:asset.size,notes:releaseNotes(data.body,english)};
+  // Missing, ambiguous, larger or off-origin patches never block a full update.
+  const patchName=name+'.from-'+current+'.delta';
+  const matches=data.assets.filter(a=>a?.name===patchName && a.state==='uploaded');
+  const [patch]=matches;
+  if (matches.length===1 && patch.browser_download_url===url+'.from-'+current+'.delta' &&
+      Number.isSafeInteger(patch.size) && patch.size>=headerSize+8 && patch.size<target.size &&
+      typeof patch.digest==='string' && /^sha256:[a-f0-9]{64}$/.test(patch.digest) && patch.digest!==asset.digest) {
+    target.delta={name,url:patch.browser_download_url,sha256:patch.digest.slice(7),size:patch.size,
+      baseName:'CogniX-'+current+'-'+suffixes[kind]};
+  }
+  return target;
 }
 
 async function latestRelease(fetchImpl,current,kind,english) {
@@ -59,70 +64,59 @@ async function latestRelease(fetchImpl,current,kind,english) {
   return selectRelease(data,current,kind,english);
 }
 
-async function verifyFile(file,target,signal) {
-  const info = await fs.lstat(file);
-  if (!info.isFile() || info.size !== target.size) throw failure('integrity');
-  const hash = createHash('sha256');
-  for await (const bytes of createReadStream(file,{signal})) hash.update(bytes);
-  if (hash.digest('hex') !== target.sha256) throw failure('integrity');
-}
-
-async function openAsset(fetchImpl,target,signal) {
-  let url = target.url;
-  for (let i=0;i<4;i++) {
-    const res = await fetchImpl(url,{redirect:'manual',credentials:'omit',headers,signal});
-    if (res.status === 200 && res.body) return res;
-    await res.body?.cancel();
-    if (![301,302,303,307,308].includes(res.status)) throw failure('download');
-    let next;
-    try { next = new URL(res.headers.get('location')); } catch { throw failure('invalid'); }
-    if (next.protocol !== 'https:' || next.username || next.password || next.port || !downloadHosts.has(next.hostname))
-      throw failure('invalid');
-    url = next.href;
-  }
-  throw failure('download');
-}
-
-async function downloadAsset({fetchImpl,target,directory,signal,progress,verifying}) {
-  await fs.mkdir(directory,{recursive:true,mode:0o700});
-  const file = path.join(directory,target.name);
-  const temp = file+'.'+randomUUID()+'.part';
-  const timeout = AbortSignal.timeout(45*60*1000);
-  const idle = new AbortController();
-  const transfer = AbortSignal.any([signal,timeout,idle.signal]);
-  let received = 0;
-  const watchdog = setTimeout(()=>idle.abort(),60000).unref();
-  try {
-    const response = await openAsset(fetchImpl,target,transfer);
-    const length = response.headers.get('content-length');
-    if (length != null && Number(length) !== target.size) {
-      await response.body.cancel();
-      throw failure('integrity');
-    }
-    // Open before reading and explicitly close before unlink on Windows. A
-    // streaming failure can otherwise race with the creation of a .part file.
-    const output = await fs.open(temp,'wx',0o600);
-    try {
-      for await (const chunk of response.body) {
-        transfer.throwIfAborted();
-        watchdog.refresh();
-        received += chunk.byteLength;
-        if (received > target.size) throw failure('integrity');
-        await output.writeFile(chunk);
-        progress(received);
-      }
-    } finally { await output.close(); }
-    clearTimeout(watchdog);
-    if (received !== target.size) throw failure('integrity');
-    verifying();
-    await verifyFile(temp,target,signal);
-    signal.throwIfAborted();
+async function downloadAsset({fetchImpl,target,directory,signal,progress=()=>{},verifying=()=>{},validateCache}) {
+  const {delta,name,size}=target;
+  const file=path.join(directory,name);
+  const options={fetchImpl,directory,signal,validateCache};
+  let spent=0;
+  const download=async (asset,transferMode)=>{
+    const prior=spent;
+    const report=({received,downloadedBytes,resumedBytes})=>{
+      spent=prior+downloadedBytes;
+      const downloadSize=spent+asset.size-received;
+      progress(Math.floor(received/asset.size*size),{transferMode,downloadedBytes:spent,downloadSize,resumedBytes});
+    };
+    report({received:0,downloadedBytes:0,resumedBytes:0});
+    return transferFile({...options,target:asset,progress:report,verifying});
+  };
+  async function commit(temp) {
+    signal?.throwIfAborted();
+    await validateCache?.();
     await fs.rename(temp,file);
     return file;
-  } finally {
-    clearTimeout(watchdog);
-    await fs.unlink(temp).catch(()=>{});
   }
+
+  let fallback=false;
+  if (delta) {
+    const base=path.join(directory,delta.baseName);
+    const regular=async filename=>{
+      const item=await fs.lstat(filename).catch(()=>null);
+      return item?.isFile() && item.nlink===1 && item.size>0 && item.size<=maxBytes;
+    };
+    // Resume an interrupted full fallback in preference to re-fetching a bad delta.
+    if (await regular(base) && !await regular(file+'.'+target.sha256+'.part')) {
+      const output=file+'.'+randomUUID()+'.part';
+      let patch;
+      try {
+        patch=await download(delta,'delta');
+        await reconstruct({base,patch,output,target,signal,validateCache});
+        return await commit(output);
+      } catch (error) {
+        signal?.throwIfAborted();
+        // Keep a usable partial on transport loss. Local I/O and cache
+        // validation errors must not trigger a second, larger transfer.
+        if (!['download','integrity','invalid','ENOENT'].includes(error.code)) throw error;
+        fallback=true;
+      } finally {
+        for (const entry of [output,patch]) {
+          if (!entry) continue;
+          try {await validateCache?.();await fs.unlink(entry);} catch { /* cache sweep handles leftovers */ }
+        }
+      }
+    }
+  }
+  const temp=await download(target,fallback ? 'fallback' : 'full');
+  return commit(temp);
 }
 
 module.exports = {selectRelease,latestRelease,downloadAsset,verifyFile,failure,suffixes};

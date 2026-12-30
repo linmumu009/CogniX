@@ -83,11 +83,13 @@ test('native model settings prefer effective configuration and resolve catalog a
   for (const workspace of [project,unreadable]) fs.mkdirSync(workspace);
   mockCodex(dir,paths,`
     const path=require('node:path');
+    require('node:fs').appendFileSync(path.join(process.cwd(),'metadata-starts'),'1');
     require('node:readline').createInterface({input:process.stdin}).on('line',line => {
       const {id,method,params}=JSON.parse(line);
       if (method==='initialize') console.log(JSON.stringify({id,result:{}}));
       if (method==='config/read') {
-        require('node:assert/strict').equal(path.resolve(params.cwd).toLowerCase(),process.cwd().toLowerCase());
+        const real=require('node:fs').realpathSync;
+        require('node:assert/strict').equal(real(params.cwd),real(process.cwd()));
         const folder=path.basename(params.cwd);
         console.log(JSON.stringify(folder==='unreadable' ? {id,error:{code:-32603}} : {id,result:{config:
           folder==='project' ? {model:'local-project-model',model_reasoning_effort:'low'} : {}}}));
@@ -101,7 +103,14 @@ test('native model settings prefer effective configuration and resolve catalog a
       },{id:'historical-model',model:'hidden-model',hidden:true,supportedReasoningEfforts:[]}]}}));
     });
   `);
-  const serverDefault=await readCodexModelSettings(paths,dir);
+  const [serverDefault,picker]=await Promise.all([readCodexModelSettings(paths,dir),readCodexModelSettings(paths,dir)]);
+  assert.deepEqual(picker,serverDefault);
+  picker.visibleModels.length=0;
+  assert.deepEqual(await readCodexModelSettings(paths,dir,new AbortController().signal),serverDefault);
+  assert.equal(fs.readFileSync(path.join(dir,'metadata-starts'),'utf8'),'1','concurrent pickers and turn preparation share one process');
+  fs.writeFileSync(path.join(paths.env.CODEX_HOME,'config.toml'),'model = "changed"');
+  await readCodexModelSettings(paths,dir);
+  assert.equal(fs.readFileSync(path.join(dir,'metadata-starts'),'utf8'),'11','a config change starts a fresh process');
   assert.equal(serverDefault.status,'ready');
   assert.equal(serverDefault.model,'resolved-account-model');
   assert.equal(serverDefault.aliases['account-default'],'resolved-account-model');

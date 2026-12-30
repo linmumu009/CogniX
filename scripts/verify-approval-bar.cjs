@@ -8,6 +8,7 @@ const {createRequire} = require('node:module');
 const {taskProvider} = require('./task-provider-fixture.cjs');
 const {startProviderFixture} = require('./provider-fixture.cjs');
 const {providerProfile} = require('../desktop/provider-runtime.cjs');
+const {approvalFor} = require('../desktop/approval-modes.cjs');
 const root = path.resolve(__dirname,'..');
 const load = createRequire(path.resolve(process.env.COGNIX_PLAYWRIGHT_ROOT || root,'package.json'));
 const {_electron} = load('playwright');
@@ -87,7 +88,7 @@ async function verify() {
       await expect(menu).toBeVisible();
       await expect(modal).toBeHidden();
       await expect(menu).toHaveAttribute('data-placement','above');
-      await expect(menu.locator('.surface-menu-heading')).toHaveText('如何批准操作？');
+      await expect(menu.locator('.surface-menu-heading')).toHaveText('应如何批准 '+agent+' 的操作？');
       await expect(menu.locator('.surface-menu-note')).toHaveText('更改仅对下次发送生效。');
       const supported=await page.evaluate(()=>availability.get(selected().harness).approval.modes.text);
       await expect(modes).toHaveCount(supported.length+(agent==='Codex' ? 0 : 1));
@@ -111,6 +112,29 @@ async function verify() {
         await expect(page.locator('#prompt')).toBeFocused();
         await page.evaluate(() => window.cognix.desktop.update({theme:'dark'}));
         await expect(page.locator('html')).toHaveAttribute('data-color-theme','dark');
+        // Render on-demand agents without installing them or changing a saved chat.
+        for (const [id,name,version,labels] of [
+          ['zcode','ZCode','0.18.0',['变更前确认','自动编辑','自主模式','完全访问','计划模式']],
+          ['deepseek','DeepSeek Harness','0.3.0-rc.2',['工作区内修改','仅可查看','仅限工作区','完全权限']],
+        ]) {
+          await page.evaluate(({id,version,approval})=>{
+            const previous=availability.get(id);
+            availability.set(id,{id,version,available:true,approval});
+            try {
+              CognixApproval.composer({...selected(),harness:id},[]);
+              document.querySelector('#composerApproval').click();
+            } finally {
+              if (previous) availability.set(id,previous);
+              else availability.delete(id);
+            }
+          },{id,version,approval:approvalFor(id,version)});
+          await expect(menu.locator('.surface-menu-heading')).toHaveText('应如何批准 '+name+' 的操作？');
+          assert.deepEqual(await modes.evaluateAll(rows=>rows.map(row=>row.getAttribute('aria-label'))),labels);
+          await expect(trigger).toHaveAccessibleName('操作批准 · '+name+' · '+labels[0]);
+          await screenshot(id+'-dark-options');
+          await page.keyboard.press('Escape');
+          await page.evaluate(()=>syncSend());
+        }
       }
     }
     // The last selected CLI is Step Code. Change the real desktop preference and reopen its menu.

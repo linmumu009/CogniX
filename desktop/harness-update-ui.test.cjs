@@ -25,6 +25,7 @@ function fixture(id='codex',platform='Win32') {
   const context = {window,api,Event,CognixModelCapabilities:require('../build/shared/model-capabilities.js'),navigator:{platform},uiText:value=>value,providerError:error=>error.message,
     element,button:(label,cls,click) => Object.assign(element('button',cls,label),{click}),
     document:{createTextNode:text => ({textContent:text}),querySelectorAll:() => [row]}};
+  vm.runInNewContext(readFileSync(path.join(__dirname,'../renderer/approval.js'),'utf8'),context);
   vm.runInNewContext(readFileSync(path.join(__dirname,'../renderer/harness-updates.js'),'utf8'),context);
   window.CognixHarnessUpdates.append(row,{id},{available:true,version:'1.0.0',source:'系统 PATH',versionVerified:true,
     update:{state:'current',targetVersion:'1.0.0',canRollback:true,previousVersion:'0.9.0'}},async () => {});

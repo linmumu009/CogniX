@@ -904,6 +904,7 @@ async function detect() {
   if (!api) {detectionError = uiText('请在 CogniX 桌面应用中检测本机 CLI。');return;}
   try {
     const rows = await api.listHarnesses(); availability = new Map(rows.map(r => [r.id,r]));detectionError = '';
+    composerNativeCatalog=undefined;
   } catch(e) {availability.clear();detectionError = String(e.message || e);}
   for (const controls of document.querySelectorAll('dialog[open] :is(.model-limits,.preference-approval-defaults,.harness-options)'))
     controls.dispatchEvent(new Event('cognix:harness-catalog'));

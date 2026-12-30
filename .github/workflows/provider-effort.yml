@@ -6,12 +6,15 @@ on:
     branches: [codex/incremental-updates]
     paths:
       - 'desktop/provider-effort*.cjs'
+      - 'desktop/codex-models*.cjs'
+      - 'desktop/approval-menu.test.cjs'
       - 'desktop/provider-runtime.cjs'
       - 'desktop/zcode-*.cjs'
       - 'desktop/harness-adapters.cjs'
       - 'native/src/main.rs'
       - 'shared/model-capabilities.ts'
       - 'renderer/chat-model-picker.js'
+      - 'renderer/approval.js'
       - 'renderer/provider-settings.js'
       - 'scripts/verify-reasoning-wire.cjs'
       - 'scripts/verify-mac-guidance.cjs'
@@ -40,6 +43,10 @@ jobs:
       - run: npm run build:shared
       - run: cargo test --locked --manifest-path native/Cargo.toml
       - run: npm run native
+      - name: Verify model cache invalidation, native lookup count and approval labels
+        run: |
+          node --test desktop/codex-models.test.cjs desktop/approval-menu.test.cjs
+          node --test --test-name-pattern="native model settings" desktop/provider-runtime.test.cjs
       - name: Check capabilities, model selection and authenticated loopback
         run: node --test desktop/provider-effort.test.cjs desktop/managed-agents.test.cjs desktop/model-capabilities.test.cjs desktop/cli-capabilities.test.cjs
       - name: Run managed Mac CLIs against local model fixtures

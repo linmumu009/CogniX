@@ -63,7 +63,8 @@ window.CognixHarnessUpdates = (() => {
     const capabilities = CognixModelCapabilities.cliCapabilities(id,latestVersion);
     if (result.targetVersion) {
       if (capabilities.approval === 'ask') parts.push(uiText(
-        '仅提供「请求批准」，发送前由 CLI 确认是否支持。','Only Ask for approval is offered. The CLI must confirm it before sending.'));
+        '仅提供「{mode}」，发送前由 CLI 确认是否支持。','Only “{mode}” is offered. The CLI must confirm it before sending.',
+        {mode:window.CognixApproval.modeLabel('ask',id)}));
       else if (capabilities.approval === 'cli') parts.push(uiText(
         '此版本仅使用 CLI 默认权限。','This version uses CLI default permissions only.'));
       else parts.push(uiText('批准方式按版本保存，切回原版本可恢复。','Approval preferences are saved separately for each version.'));
@@ -120,7 +121,8 @@ window.CognixHarnessUpdates = (() => {
       const capabilities = CognixModelCapabilities.cliCapabilities(harness.id,detected.version);
       const features = [
         capabilities.approval === 'configured' ? uiText('操作批准','Approvals') :
-          capabilities.approval === 'ask' ? uiText('请求批准（发送前确认支持）','Ask for approval (checked at send)') : uiText('CLI 默认权限','CLI permissions'),
+          capabilities.approval === 'ask' ? uiText('{mode}（发送前确认支持）','{mode} (checked at send)',
+            {mode:window.CognixApproval.modeLabel('ask',harness.id)}) : uiText('CLI 默认权限','CLI permissions'),
         capabilities.questions && (harness.id==='claude'
           ? uiText('交互问答（内置工具增强）','Questions with enhanced tools')
           : uiText('交互问答','Questions')),

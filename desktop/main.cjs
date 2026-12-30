@@ -18,6 +18,7 @@ const {StorageCache} = require('./storage-cache.cjs');
 const {LibraryStore} = require('./library.cjs');
 const {ProjectStore} = require('./projects.cjs');
 const {bridgePaths, checkHarnessUpdate, installHarness, listHarnesses, openHarnessLogin, prepareImageDirectory, validateRun, launchTurn, withHarnessInUse, readCodexModelSettings} = require('./bridge.cjs');
+const {clearCodexModelCache} = require('./codex-models.cjs');
 const {codexConfigFile} = require('./codex-permissions.cjs');
 const {HarnessStorage} = require('./harness-storage.cjs');
 const {maintenanceState,withIdleHarnesses,inspectHarness,waitForRelocation,progress:harnessProgress} = require('./harness-updates.cjs');
@@ -846,7 +847,10 @@ function installHandlers() {
     const [result] = await Promise.all([revoke,temporary.stopProvider(id),extensions.cancelAuthorization(id),Promise.allSettled(affected.map(turn => turn.stop()))]);
     return result;
   });
-  handle('harness:list', () => detectHarnesses());
+  handle('harness:list', () => {
+    clearCodexModelCache();
+    return detectHarnesses();
+  });
   withWindow('storage:manage',manageStorage);
   withWindow('harness:storage',async (entry,action) => {
     if (action==='info') return harnessStorage.info();
@@ -912,6 +916,7 @@ function installHandlers() {
     try { return await installHarness(bridge(),id,operation,version); }
     finally {
       // A detection begun before the change may still describe the previous CLI.
+      if (id==='codex') clearCodexModelCache();
       await probe; lastDetection = null;
     }
   }

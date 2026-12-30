@@ -39,7 +39,7 @@ function fixture(approvalDefaults = {}) {
     $('temporaryApproval').onclick();
     return rows;
   }
-  return {approval,approvalDefaults,availability,chat,open,openTemporary,window};
+  return {approval,approvalDefaults,availability,chat,open,openTemporary,window,trigger:$('composerApproval')};
 }
 
 function selected(rows) {return rows.filter(row => row.checked).map(row => row.label);}
@@ -89,6 +89,8 @@ test('Codex shows the four client permission presets and keeps an old restrictiv
   ui.chat.harness = 'codex';
   const labels = ['请求批准','帮我批准','完全访问权限','自定义（config.toml）'];
   assert.deepEqual(ui.open().map(row => row.label),labels);
+  assert.match(ui.open()[0].description,/工作区外.*联网/);
+  assert.match(ui.open()[1].description,/风险.*批准或拒绝/);
   assert.equal(ui.open()[2].danger,true);
   assert.deepEqual(selected(ui.open()),[labels[0]]);
   assert.equal(ui.approval.composerMode(ui.chat,[]).mode,undefined);
@@ -114,7 +116,10 @@ test('Antigravity distinguishes CLI defaults while ZCode always starts at ask', 
   assert.deepEqual(selected(ui.open()),[channel]);
   assert.equal(ui.approval.composerMode(ui.chat,[]).mode,undefined);
   ui.chat.harness = 'zcode';
-  assert.deepEqual(selected(ui.open()),[ask]);
+  assert.deepEqual(ui.open().map(row=>row.label),['变更前确认','自动编辑','自主模式','完全访问','计划模式']);
+  assert.deepEqual(selected(ui.open()),['变更前确认']);
+  assert.match(ui.trigger['aria-label'],/变更前确认$/);
+  assert.match(ui.open()[2].description,/风险/);
   assert.ok(!ui.open().some(row=>row.label===channel));
 });
 
@@ -158,21 +163,24 @@ test('DeepSeek distinguishes write scope from approval, preserves old denials an
   const ui = fixture();
   ui.chat.harness='deepseek';
   ui.availability.get('deepseek').approval=approvalFor('deepseek','0.3.0-rc.2');
-  assert.deepEqual(ui.open().map(row=>row.label),['请求批准','只读','仅工作区','完全访问权限']);
-  assert.deepEqual(selected(ui.open()),['请求批准']);
+  assert.deepEqual(ui.open().map(row=>row.label),['工作区内修改','仅可查看','仅限工作区','完全权限']);
+  assert.deepEqual(selected(ui.open()),['工作区内修改']);
+  assert.match(ui.trigger['aria-label'],/工作区内修改$/);
+  assert.match(ui.open()[0].description,/额外权限时询问/);
+  assert.match(ui.open()[2].description,/自动拒绝额外权限/);
   assert.equal(ui.open()[3].danger,true);
   ui.approvalDefaults.deepseek='never';
-  assert.deepEqual(selected(ui.open()),['仅工作区']);
+  assert.deepEqual(selected(ui.open()),['仅限工作区']);
   ui.window.confirm=message=>{assert.match(message,/DeepSeek Harness/);return false;};
-  choose(ui.open(),'完全访问权限');
+  choose(ui.open(),'完全权限');
   assert.equal(ui.approval.confirmMode('deepseek-full-access',true),false);
-  assert.deepEqual(selected(ui.open()),['仅工作区']);
+  assert.deepEqual(selected(ui.open()),['仅限工作区']);
   ui.window.confirm=()=>true;
-  choose(ui.open(),'完全访问权限');
+  choose(ui.open(),'完全权限');
   assert.equal(ui.approval.composerMode(ui.chat,[]).mode,'deepseek-full-access');
   ui.approval.consumeComposer(ui.chat,[]);
-  assert.deepEqual(selected(ui.open()),['仅工作区']);
-  choose(ui.open(),'只读');
+  assert.deepEqual(selected(ui.open()),['仅限工作区']);
+  choose(ui.open(),'仅可查看');
   assert.equal(ui.approval.composerMode(ui.chat,[]).mode,'deepseek-read-only');
   for (const mode of ['deepseek-read-only','deepseek-full-access']) {
     assert.equal(supportsMode('deepseek',approvalFor('deepseek','0.9.9').modes,false,false,mode),false);

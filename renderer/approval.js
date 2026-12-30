@@ -18,21 +18,25 @@ window.CognixApproval = (() => {
     isolated: ['临时会话','Temporary session','使用独立配置，拒绝交互授权。','Uses isolated settings and denies approval requests.'],
     unrecorded: ['方式未记录','Mode not recorded','共享的运行记录没有提供本轮批准方式。','The shared run record did not include an approval mode.'],
     invalid: ['批准方式不可用','Approval mode unavailable','发送前选择可用的批准方式，或使用 CLI 默认。','Choose an available approval mode or use the CLI default before sending.'],
-    guardian: ['帮我批准','Approve for me','把批准请求交给 Codex 审核。','Let Codex review approval requests.'],
-    'codex-full-access': ['完全访问权限','Full access','可直接访问本机文件和互联网。','Allows unrestricted access to local files and the internet.'],
+    'codex-ask': ['请求批准','Ask for approval','修改工作区外文件或联网前询问','Ask before editing files outside the workspace or using the internet.'],
+    guardian: ['帮我批准','Approve for me','Codex 按风险自动批准或拒绝。','Codex assesses risk and automatically approves or denies requests.'],
+    'codex-full-access': ['完全访问权限','Full access','可自由访问本机文件和互联网。','Allows unrestricted access to local files and the internet.'],
     'qwen-full-access': ['完全访问权限','Full access','跳过 Qwen 的常规批准，可运行命令和修改文件。','Skip routine Qwen approvals for commands and file changes.'],
-    'deepseek-read-only': ['只读','Read only','禁止写入文件，自动拒绝额外权限请求。','Block file writes and decline extra permission requests.'],
-    'deepseek-workspace': ['仅工作区','Workspace only','可写入工作区和允许的临时目录。额外权限请求会被拒绝。','Allow writes in the workspace and permitted temporary folders. Decline extra permissions.'],
-    'deepseek-full-access': ['完全访问权限','Full access','可运行命令并修改工作区外的文件，无需逐次批准。','Run commands and change files outside the workspace without asking.'],
+    'deepseek-ask': ['工作区内修改','Workspace write','需要额外权限时询问你。','Edit files in the workspace and ask for extra permissions.'],
+    'deepseek-read-only': ['仅可查看','Read only','禁止写入，拒绝额外权限请求。','Block file writes and decline extra permission requests.'],
+    'deepseek-workspace': ['仅限工作区','Workspace only','可写入工作区和指定临时目录。自动拒绝额外权限请求。','Write only in the workspace and allowed temporary folders. Deny extra permission requests.'],
+    'deepseek-full-access': ['完全权限','Full access','可直接执行命令和修改任意文件。','Run commands and change files outside the workspace without asking.'],
     'claude-full-access':['跳过权限确认','Bypass permissions','使用 Claude 的 bypassPermissions，可直接执行命令、修改文件。','Use Claude bypassPermissions to run commands and edit files without routine prompts.'],
     'qwen-yolo':['跳过批准（YOLO）','Skip prompts (YOLO)','由 Qwen 直接执行工具，现有沙箱限制仍适用。','Run Qwen tools without prompts. Existing sandbox restrictions still apply.'],
     'gemini-full-access':['跳过批准（YOLO）','Skip prompts (YOLO)','自动批准 Gemini 工具请求，仍受原生策略限制。','Automatically approve Gemini tools within native policy limits.'],
-    'zcode-full-access':['跳过批准（YOLO）','Skip prompts (YOLO)','允许 ZCode 跳过常规工具确认。','Allow ZCode to skip routine tool confirmations.'],
-    'zcode-guarded':['受保护的自动批准','Guarded approval','自动批准大部分操作，危险命令仍可能询问。','Approve most operations. Risky commands may still prompt.'],
+    'zcode-ask':['变更前确认','Ask before changes','修改文件前先询问你。','Ask before changing files.'],
+    'zcode-edit':['自动编辑','Auto edit','自动修改文件，其他操作可能需确认。','Edit files automatically. Other actions may still require approval.'],
+    'zcode-full-access':['完全访问','Full access','可直接执行命令和修改文件。','Run commands and edit files without routine prompts.'],
+    'zcode-guarded':['自主模式','Autonomous mode','遇到有风险的操作时可能询问你。','Handle routine actions automatically. Risky actions may still prompt.'],
     'step-full-access':['完全访问权限','Full access','允许 Step Code 使用完全访问权限，需要额外确认。','Give Step Code full access. Additional confirmation is required.'],
     'antigravity-full-access':['跳过批准','Skip approvals','跳过逐项批准。终端沙箱仍由 Antigravity 管理。','Skip tool approval prompts. Antigravity still controls its terminal sandbox.'],
     'qwen-edit': ['自动批准编辑','Auto-approve edits','自动允许常规编辑，其他需要批准的操作会问你。','Allow routine edits and ask when other actions require approval.'],
-    'codex-custom': ['自定义（config.toml）','Custom (config.toml)','使用 CogniX 的 config.toml 中设置的权限。','Use the permissions in CogniX’s config.toml.'],
+    'codex-custom': ['自定义（config.toml）','Custom (config.toml)','按 CogniX 的 config.toml 授权。','Use the permissions in CogniX’s config.toml.'],
     never: ['拒绝额外权限','Deny extra permissions','需要额外权限的操作会被拦下。','Block actions that need extra permissions.'],
     default: ['拒绝权限请求','Deny permission requests','需要确认的操作会被拦下。','Block actions that need confirmation.'],
     edit: ['自动批准编辑','Auto-approve edits','自动允许常规编辑，其他操作可能仍需确认。','Allow routine edits. Other actions may still need confirmation.'],
@@ -45,6 +49,7 @@ window.CognixApproval = (() => {
   };
   const policyIcons = {ask:'task-approval',guardian:'spark',never:'lock',default:'lock','codex-full-access':'lock','qwen-full-access':'lock','qwen-edit':'edit','codex-custom':'settings',
     'claude-full-access':'lock','qwen-yolo':'lock','gemini-full-access':'lock','zcode-full-access':'lock',
+    'codex-ask':'task-approval','deepseek-ask':'task-approval','zcode-ask':'task-approval','zcode-edit':'edit',
     'zcode-guarded':'task-approval','antigravity-full-access':'lock','step-full-access':'lock',
     'deepseek-read-only':'file','deepseek-workspace':'lock','deepseek-full-access':'lock',
     edit:'edit',auto:'spark','antigravity-auto':'spark',plan:'file',confirm:'task-approval','temporary-confirm':'task-approval','step-auto':'spark'};
@@ -317,7 +322,7 @@ window.CognixApproval = (() => {
     if (harness === 'qwen' && installed.approval?.modes[media ? 'media' : 'text']?.includes('qwen-full-access')) return 'ask';
     if (harness === 'gemini' || harness === 'qwen') return media ? 'media' : 'cli';
     if (!installed.approval?.modes[media ? 'media' : 'text']?.length) return 'fallback';
-    if (['codex','antigravity','zcode','claude','deepseek'].includes(harness)) return 'ask';
+    if (['codex','antigravity','zcode','claude','deepseek'].includes(harness)) return policyKey('ask',false,harness);
     return harness === 'stepcode' ? 'extension' : 'unknown';
   }
 
@@ -325,8 +330,8 @@ window.CognixApproval = (() => {
   function confirmMode(mode,persistent = false) {
     if (mode === 'deepseek-full-access') {
       const question = persistent ?
-        uiText('将完全访问权限设为 DeepSeek Harness 的默认方式？','Make full access the default for DeepSeek Harness?') :
-        uiText('允许 DeepSeek Harness 在下一次发送时完全访问？','Give DeepSeek Harness full access for the next send?');
+        uiText('将「完全权限」设为 DeepSeek Harness 的默认方式？','Make full access the default for DeepSeek Harness?') :
+        uiText('下次发送时为 DeepSeek Harness 启用「完全权限」？','Give DeepSeek Harness full access for the next send?');
       return window.confirm(question+'\n\n'+uiText(
         'DeepSeek 可直接运行命令，修改或删除工作区以外的文件。请仅在信任任务和工作目录时继续。',
         'DeepSeek can run commands and change or delete files outside the workspace. Continue only for trusted tasks and folders.'));
@@ -352,6 +357,8 @@ window.CognixApproval = (() => {
   }
 
   function policyKey(mode,temporary,harness) {
+    if (mode === 'ask' && ['codex','deepseek','zcode'].includes(harness)) return harness+'-ask';
+    if (harness === 'zcode' && ['auto_edit','auto-edit'].includes(mode)) return 'zcode-edit';
     if (harness === 'qwen' && mode === 'auto-edit' && availability.get(harness)?.approval?.modes.text?.includes('qwen-full-access')) return 'qwen-edit';
     if (harness === 'deepseek' && mode === 'never') return 'deepseek-workspace';
     if (temporary && mode === 'confirm') return 'temporary-confirm';
@@ -383,7 +390,7 @@ window.CognixApproval = (() => {
     trigger.onclick = () => {
       const entries = [];
       const selectable = choices.length > 0 || invalid || defaultMode;
-      const heading = selectable ? uiText('如何批准操作？','How should actions be approved?') : label;
+      const heading = selectable ? uiText('应如何批准 {name} 的操作？','How should {name} actions be approved?',{name:provider(harness).name}) : label;
       let note = selectable ? uiText('更改仅对下次发送生效。','Changes apply to the next send only.') : detail;
       if (busy && live) {
         note = live.changing ? uiText('正在等待智能体确认…','Waiting for the agent to confirm…') :

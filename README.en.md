@@ -71,9 +71,13 @@ CogniX supports eight agents on Windows and macOS. Open **Desktop settings → A
 
 **Reasoning effort** · Expand **Reasoning effort** in the model editor to see available levels by installed agent and protocol. In a chat, open the model menu and choose **Reasoning level**. Leaving the default lets the CLI or model decide. Select **Off** to explicitly disable reasoning where supported. The menu explains when no level is available.
 
+CogniX checks API model capabilities locally. Opening the menu does not send a test request for each level. For native Codex settings, CogniX reuses the model catalog for up to 30 seconds per working folder. Run CLI detection again in Agent Manager to refresh it immediately.
+
 The chat model picker groups enabled models by provider, with separate groups for the original and each copy. Models the current agent cannot use stay visible in gray, with a reason. Search includes them too.
 
-You can download multiple agents at once. Claude Code falls back to Anthropic’s official npm package if the primary host is unavailable. Codex 0.178.0 offers four approval modes. DeepSeek Harness 0.3.0-rc.2 offers **Ask for approval**, **Read only**, **Workspace only** and **Full access**. Changing file access continues the chat with recent conversation text.
+You can download multiple agents at once. Claude Code falls back to Anthropic’s official npm package if the primary host is unavailable.
+
+**Approvals** · Select the shield in the composer to set permissions for the next send. **Approve for me** lets Codex review requests automatically. ZCode’s **Autonomous mode** may ask about risky actions. In DeepSeek Harness, **Workspace write** asks for additional permissions and **Workspace only** denies them automatically.
 
 Starting with 0.41.0, open **Desktop settings → Agent manager → Agent installation folder**, select **Change folder**, and choose an empty local folder. Confirm to move installed CLIs and their rollback versions. Future downloads and updates use this folder. Sign-ins, preferences, and chats stay in place. Use **Restore default** to move the agents back.
 

@@ -117,8 +117,11 @@ async function verify() {
     }
     assert.equal(ready.phase,'ready',JSON.stringify(ready));
     assert.equal(ready.version,version);
-    if (live) assert.match(ready.notes,/上下文与继承|Context and handoff/i);
-    else assert.equal(downloads,1);
+    if (live) {
+      assert.match(ready.notes,/推理强度|Reasoning effort/i);
+      assert.match(ready.notes,/断点续传|resume after interruptions/i);
+      assert.doesNotMatch(ready.notes,/https?:\/\/|SHA-256/i);
+    } else assert.equal(downloads,1);
     assert.equal(await digest(path.join(cache,'packages',filename(version))),sha);
     console.log('Automatically detected and verified',filename(version),sha);
     await page.locator('#clientUpdateButton').click();

@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'sha256-{{SCRIPT_HASH}}'; base-uri 'none'; form-action 'none'">
+<title>工程任务实测 · 独立智能体第六阶段</title>
+<style>{{STYLE}}</style>
+</head>
+<body>
+<div id="app">
+<header>
+  <div class="mast"><div class="mark"><svg width="32" height="23" viewBox="0 0 32 23" aria-hidden="true"><path d="M1 3H10L17 11.5H31M1 20H10L17 11.5M1 11.5H11" fill="none" stroke="currentColor" stroke-width="2.8"/><circle cx="26" cy="4" r="2.8" fill="currentColor"/></svg> 独立智能体 <span class="divider"></span> 第六阶段</div>
+  <span class="meta" id="build"></span></div>
+  <div class="heading">
+    <div><h1>同一模型下的工程交付</h1>
+    <p>同一批 12 项模块维护任务，统一工具与验收条件。一次只给文件清单，一次附上源码首屏，再选一种开场复测。</p></div>
+    <a class="jump" href="#evidence">查看逐步记录<span aria-hidden="true">↓</span></a>
+  </div>
+</header>
+<main>
+  <section id="totals" aria-labelledby="globalTitle">
+    <div class="section-head">
+      <h2 id="globalTitle"><span class="index">01</span>交付与开销</h2>
+      <label class="control"><span>样本</span><select id="sample">
+        <option value="primary">主比较 · 每组 24 次</option>
+        <option value="directory">仅给目录 · 每组 12 次</option>
+        <option value="preloaded">预给首屏 · 每组 12 次</option>
+        <option value="repeat">同题复测 · 每组 12 次</option>
+        <option value="all">四方合计 · 每组 36 次</option>
+      </select></label>
+    </div>
+    <div class="legend" id="key"></div>
+    <div class="rank" role="table" aria-label="交付结果与模型请求分布">
+      <div class="rank-row labels" role="row">
+        <span role="columnheader">执行方</span><span role="columnheader">合格</span>
+        <span role="columnheader">首次补丁合格</span><span role="columnheader">模型请求分布</span>
+        <span role="columnheader">已报 token</span><span role="columnheader">耗时中位数</span>
+      </div>
+      <div id="summary" role="rowgroup"></div>
+    </div>
+    <p id="finding" class="finding" aria-live="polite"></p>
+    <p id="missing" class="note" hidden></p>
+    <details class="notes" id="distribution">
+      <summary>哪些模型请求可以由本地决定</summary>
+      <p class="note">沿用当时的公开信息，本地策略是否会发出完全相同的命令。指令及参数全部相同才记一次。这里只统计观察到的重合，不推算改用本地策略后的成功率。</p>
+      <div id="breakdown"></div>
+    </details>
+    <details class="notes" id="preamble">
+      <summary>交给模型的业务内容相同时，输入相差多少</summary>
+      <p class="note">仅比较主试验里与纯模型对照的题面和全部操作历史完全相同的请求。额外输入包含本试验保留的各自系统指令。</p>
+      <div id="matching"></div>
+    </details>
+    <details class="notes">
+      <summary>这些数字怎样计入</summary>
+      <div class="columns">
+        <p>每个必需节点都修改了真实副本、通过公开与隐藏检查，并收到正常协议回执，才算合格。首次补丁一列只检查每个节点第一次写请求的代码质量。</p>
+        <p>模型请求按当时的动作分类。读取、修复和恢复都在相同工作台完成。独立 Agent 有些步骤能在本地决定，这些步骤不计模型请求。</p>
+        <p>纯模型对照关闭本地选步，沿用独立 Agent 的提案入口，只参加主比较。仅合计服务返回的用量，缺失项单列。耗时从节点开始至结束，包含原生客户端启动。</p>
+      </div>
+    </details>
+  </section>
+  <section id="evidence" aria-labelledby="traceTitle">
+    <div class="section-head">
+      <h2 id="traceTitle"><span class="index">02</span>从任务到补丁</h2>
+      <div class="tools">
+        <label class="control"><span>任务</span><select id="job"></select></label>
+        <label class="control"><span>起点</span><select id="start"></select></label>
+      </div>
+    </div>
+    <div id="brief" aria-live="polite"></div>
+    <div class="tray">
+      <div class="trail-key"><span class="sample-action paid">模型</span>请求后执行<span class="sample-action local">本地</span>直接执行</div>
+      <div class="tools">
+        <button type="button" id="legacy">下一处兼容风险 <span aria-hidden="true">→</span></button>
+        <button type="button" id="next">下一个未合格案例 <span aria-hidden="true">→</span></button>
+      </div>
+    </div>
+    <div id="traces" aria-label="各组工作步骤"></div>
+    <article id="examine">
+      <div class="section-head">
+        <h3 id="pick"></h3>
+        <label class="control" id="phase-control"><span>节点</span><select id="phase"></select></label>
+      </div>
+      <div id="checks" aria-live="polite"></div>
+      <details id="steps"><summary>逐步操作与模型用量</summary><div id="commands"></div></details>
+      <details id="change"><summary>代码差异</summary><p class="meta" id="version"></p><pre id="patch"></pre></details>
+    </article>
+  </section>
+</main>
+<footer>
+  <div><strong>复核范围</strong><p>模块级 JS 副本，原生 CLI 通过相同工具运行。没有测试完整桌面应用或默认产品体验。</p></div>
+  <div><a href="checks/engineering/PROTOCOL.md">试验约定</a> · <a href="checks/engineering_review/README.md">补充复查</a> · <a href="checks/engineering_review/attempts.csv" download>逐次数据</a> · <a href="ENGINEERING-VERIFICATION.md">完整分析</a><p class="meta" id="id"></p></div>
+</footer>
+</div>
+<script type="application/json" id="study">{{DATA}}</script>
+<script>{{CODE}}</script>
+</body>
+</html>

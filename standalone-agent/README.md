@@ -8,6 +8,8 @@
 
 [第六阶段实验约定](checks/engineering/PROTOCOL.md)给出四方同模型比较、纯模型消融和独立复测的具体条件。仅这项实验额外使用 Node 24 与 QuickJS，依赖和临时文件留在本目录内。在这里运行 `npm ci --prefix engineering --ignore-scripts --no-audit --no-fund`，再用 `python -X utf8 -B -S -m checks.engineering check` 离线检查封存清单。
 
+[第六阶段复核说明](ENGINEERING.md)介绍如何还原每次操作，区分原有测试、预先登记的验收与额外边界检查，以及在两个执行引擎中检查同一份文件。
+
 ## 如果两个解释一直都对，为什么还要继续查？
 
 [第五阶段 D 使用说明](DISCOVERY.md)介绍怎样构造新的表示、允许模型提出建议、验证候选并学习何时值得再查。查看[验证记录](DISCOVERY-VERIFICATION.md)了解前两次失败、第三次通过、离线追加验证和仍会漏掉的变化。

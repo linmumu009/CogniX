@@ -126,11 +126,11 @@ async function readHandle(file, limit) {
   return buffer.subarray(0, length);
 }
 
-function extractDocument(format, bytes) {
+function extractDocument(format, bytes, preview = false) {
   return new Promise((resolve, reject) => {
     const data = Uint8Array.from(bytes);
     const worker = new Worker(path.join(__dirname, 'attachment-document.cjs'), {
-      workerData:{format, data}, transferList:[data.buffer], resourceLimits:{maxOldGenerationSizeMb:192},
+      workerData:{format, data, preview}, transferList:[data.buffer], resourceLimits:{maxOldGenerationSizeMb:192},
     });
     const timeout = setTimeout(() => {
       reject(new Error('文档解析时间过长，请拆分文件后重试。'));
@@ -138,7 +138,7 @@ function extractDocument(format, bytes) {
     }, 30000);
     worker.once('message', result => {
       if (result.error) reject(new Error(result.error));
-      else resolve(result.text);
+      else resolve(preview ? result : result.text);
     });
     worker.once('error', () => reject(new Error('文档解析失败，请拆分文件或另存后重试。')));
     worker.once('exit', () => {
@@ -178,6 +178,22 @@ async function importFile(filename) {
   return importBytes(filename, bytes);
 }
 
+function isBinaryPreview(format) {
+  return documentTypes.has(format) || Object.hasOwn(imageTypes,format);
+}
+
+// Only explicit viewer requests get rich documents. Keep attachment snapshots
+// and conversation history on the existing import path.
+async function previewBytes(inputName,bytes,{rich=true}={}) {
+  const name = fileName(inputName);
+  const format = path.extname(name).slice(1).toLowerCase();
+  if (rich && documentTypes.has(format)) {
+    const office = await require('./office-preview.cjs').officePreview(name,bytes);
+    if (office) return {office,preview:{kind:'text',name,format,text:office.text || ''}};
+  }
+  return {preview:await importBytes(name,bytes)};
+}
+
 // Older callers expect only text and enforce one shared byte budget.
 async function readTextFiles(paths) {
   if (paths.length > maxFiles) throw new Error('每次最多可添加 5 个文件。');
@@ -197,4 +213,5 @@ async function readTextFiles(paths) {
   return files;
 }
 
-module.exports = {importFile, importBytes, pdfOriginal, isBinaryAttachment, validateAttachment, readTextFiles, readHandle, maxTextBytes, maxFileBytes};
+module.exports = {importFile, importBytes, previewBytes, isBinaryPreview, pdfOriginal, isBinaryAttachment, validateAttachment, readTextFiles, readHandle,
+  maxTextBytes, maxFileBytes, extractDocument, imageMime};

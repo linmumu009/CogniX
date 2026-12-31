@@ -28,7 +28,7 @@ async function verify() {
   }
   async function open() {
     await win.locator('#openWorkbench').click();
-    await win.locator('#wbTabTerminal').click();
+    await win.locator('#workbenchAdd').click();await win.locator('#wbTool-terminal').click();
     await expect(field('shell').locator('option[value=cmd]')).toBeAttached();
   }
   async function input(command) {

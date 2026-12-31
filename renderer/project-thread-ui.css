@@ -1,15 +1,4 @@
-/* Preserve the workbench's tab order and labels when the thread rail narrows. */
 #workspaceDialog {container: thread-dock / inline-size}
-#workspaceDialog .workbench-tabs {flex: none; flex-wrap: wrap}
-#workspaceDialog .workbench-tabs button {flex: none; min-width: max-content}
-@container thread-dock (max-width: 535px) {
-  #workspaceDialog .workbench-tabs {padding-inline: 6px; gap: 0}
-  #workspaceDialog .workbench-tabs button {flex: auto; padding-inline: 5px}
-  #workspaceDialog .workbench-tabs i {display: none}
-}
-@container thread-dock (max-width: 396px) {
-  #workspaceDialog:lang(en) .workbench-tabs button {flex-basis: 32%}
-}
 .wb-pane.wb-threads {padding: 0 12px 12px; scrollbar-width: thin}
 #projectThreadShortcut {min-width: 24px; max-width: 40%}
 #projectThreadShortcut svg {flex: none; width: 13px; height: 13px}

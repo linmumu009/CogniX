@@ -331,6 +331,10 @@ async function verify() {
     await win.keyboard.press('Escape');
     await win.evaluate(()=>CognixNavigation.openConversation('parent'));
 
+    // Returning to a conversation restores its open panel. Start the automatic
+    // narrow-window check from an explicitly collapsed panel.
+    await expect(locator(panel)).toBeVisible();
+    await locator('#closeWorkbench').click();
     await resize(480);
     await win.evaluate(()=>CognixProjectThreadUI.open({automatic:true}));
     await expect(locator('#workspaceDialog')).toBeHidden();

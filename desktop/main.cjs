@@ -26,6 +26,7 @@ const {HarnessStorage} = require('./harness-storage.cjs');
 const {maintenanceState,withIdleHarnesses,inspectHarness,waitForRelocation,progress:harnessProgress} = require('./harness-updates.cjs');
 const {createAccountUsage, usagePages} = require('./account-usage.cjs');
 const {importBytes} = require('./files.cjs');
+const {pdfAsset} = require('./office-preview.cjs');
 const {folderSnapshot} = require('./references.cjs');
 const {ArtifactStore, TurnOutputs, sourceURL, turnResult} = require('./artifacts.cjs');
 const {ProviderStore, providerTemplates, protocols, providerEndpoints, routeId} = require('./providers.cjs');
@@ -187,6 +188,11 @@ function setupProtocol() {
     if (url.pathname === '/terminal-assets/xterm.css') file = require.resolve('@xterm/xterm/css/xterm.css');
     if (url.pathname === '/shared-assets/model-capabilities.js') file = require.resolve('../build/shared/model-capabilities.js');
     try {
+      if (url.pathname.startsWith('/pdf-assets/')) {
+        const asset = await pdfAsset(url.pathname);
+        return asset ? new Response(asset, {headers:{'Content-Type':'text/javascript; charset=utf-8',
+          'Content-Security-Policy':csp, 'X-Content-Type-Options':'nosniff'}}) : new Response(null, {status:404});
+      }
       const source = await net.fetch(pathToFileURL(file).href);
       const headers = new Headers(source.headers);
       headers.set('Content-Security-Policy', csp);

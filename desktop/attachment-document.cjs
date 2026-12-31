@@ -60,8 +60,9 @@ async function pdfText(data) {
   } finally { await pdf.loadingTask.destroy(); }
 }
 
-// Only read text parts. Embedded images, external links, macros and other objects are never opened.
-async function officeParts(data, format) {
+// The import path only reads text parts. The preview may additionally read in-archive
+// picture relationships and a small pool of JPEG/PNGs. Never follow external links.
+async function officeParts(data, format, preview) {
   const patterns = {
     docx:/^word\/document\.xml$/,
     pptx:/^ppt\/(?:presentation\.xml|_rels\/presentation\.xml\.rels|slides\/[^/]+\.xml)$/,
@@ -69,15 +70,22 @@ async function officeParts(data, format) {
   };
   const zip = await fromBufferPromise(Buffer.from(data.buffer, data.byteOffset, data.byteLength));
   const parts = new Map();
-  let expanded = 0;
+  let expanded = 0, mediaBytes = 0, mediaCount = 0;
   try {
     if (zip.entryCount > 4096) throw new ImportError('文档内部文件太多，请拆分后重试。');
     for await (const entry of zip.eachEntry()) {
-      if (!patterns[format].test(entry.fileName)) continue;
+      const media = preview && format !== 'xlsx' && /^(?:word|ppt)\/media\/[^/]+\.(?:png|jpe?g)$/i.test(entry.fileName);
+      if (media) {
+        if (mediaBytes + entry.uncompressedSize > 4 * 1024 * 1024 || mediaCount >= 64) continue;
+        mediaBytes += entry.uncompressedSize;
+        mediaCount++;
+      } else if (!patterns[format].test(entry.fileName) &&
+        !(preview && /^(?:word\/_rels\/document\.xml|ppt\/slides\/_rels\/[^/]+\.xml)\.rels$/.test(entry.fileName))) continue;
       expanded += entry.uncompressedSize;
       if (expanded > 16 * 1024 * 1024) throw new ImportError('文档展开后过大，请拆分后重试。');
       if (parts.has(entry.fileName)) throw new ImportError('文档存在重复的内容，请重新导出。');
       const bytes = await readStream(await zip.openReadStreamPromise(entry));
+      if (media) { parts.set(entry.fileName,bytes); continue; }
       const utf16 = (bytes[0] === 0xff && bytes[1] === 0xfe) ? 'utf-16le' :
         (bytes[0] === 0xfe && bytes[1] === 0xff) ? 'utf-16be' : 'utf-8';
       parts.set(entry.fileName, new TextDecoder(utf16, {fatal:true}).decode(bytes));
@@ -105,21 +113,31 @@ function parse(xml, events) {
   parser.write(xml).close();
 }
 
-function richText(xml) {
+function richText(xml, section) {
   const output = new TextOutput();
   let deleted = 0;
   parse(xml, {
-    open({local}) {
+    open(tag) {
+      const {local} = tag;
       if (local === 'del') deleted++;
+      if (!deleted) section?.open(tag);
       if (!deleted && local === 'tab') output.add('\t');
       if (!deleted && ['br','cr'].includes(local)) output.add('\n');
     },
-    text(local, text) { if (!deleted && local === 't') output.add(text); },
-    close({local}) {
+    text(local, text) {
+      if (!deleted && local === 't') {
+        output.add(text);
+        section?.text(text);
+      }
+    },
+    close(tag) {
+      const {local} = tag;
+      if (!deleted) section?.close(tag);
       if (!deleted && local === 'p') output.add('\n');
       if (local === 'del') deleted--;
     },
   });
+  section?.finish();
   return output.finish();
 }
 
@@ -145,8 +163,9 @@ function orderedParts(parts, directory, document, tagName) {
       // A workbook can also contain chart sheets, whose contents are not cells.
       if (directory === 'xl' && key?.startsWith('xl/chartsheets/')) return;
       const xml = parts.get(key);
-      if (!xml) throw new ImportError('文档引用的页面或工作表缺失，请重新导出。');
-      ordered.push({xml, name:tag.attributes.name?.value});
+      if (typeof xml !== 'string' || !key.endsWith('.xml'))
+        throw new ImportError('文档引用的页面或工作表缺失，请重新导出。');
+      ordered.push({xml, key, name:tag.attributes.name?.value});
     },
   });
   return ordered;
@@ -170,11 +189,12 @@ function sharedStrings(xml) {
   return strings;
 }
 
-function sheetText(xml, strings) {
+function sheetText(xml, strings, sheet) {
   const output = new TextOutput();
   let cell;
   parse(xml, {
     open({local, attributes}) {
+      if (local === 'row') sheet?.row(attributes.r?.value);
       if (local === 'c') cell = {ref:attributes.r?.value, type:attributes.t?.value, value:'', formula:''};
     },
     text(local, text) {
@@ -191,6 +211,7 @@ function sheetText(xml, strings) {
         value = strings[Number(value)];
       } else if (cell.type === 'b') value = value === '1' ? 'TRUE' : 'FALSE';
       if (!value && cell.formula) value = '=' + cell.formula;
+      sheet?.cell(cell.ref,value);
       if (value) {
         if (cell.ref) output.add(cell.ref + '\t');
         output.add(value);
@@ -202,31 +223,32 @@ function sheetText(xml, strings) {
   return output.finish();
 }
 
-async function officeText(data, format) {
-  const parts = await officeParts(data, format);
-  if (format === 'docx') return richText(parts.get('word/document.xml'));
+async function officeText(data, format, view) {
+  const parts = await officeParts(data, format, !!view);
+  if (format === 'docx') return richText(parts.get('word/document.xml'),view?.section(parts,'word/document.xml'));
   const output = new TextOutput();
   if (format === 'pptx') {
     const slides = orderedParts(parts, 'ppt', 'presentation.xml', 'sldId');
     for (const [index, slide] of slides.entries()) {
-      const body = richText(slide.xml);
+      const body = richText(slide.xml,view?.section(parts,slide.key));
       if (body) output.add('第 ' + (index + 1) + ' 张幻灯片\n' + body + '\n\n');
     }
   } else {
     const strings = sharedStrings(parts.get('xl/sharedStrings.xml'));
     for (const sheet of orderedParts(parts, 'xl', 'workbook.xml', 'sheet')) {
-      const body = sheetText(sheet.xml, strings);
+      const body = sheetText(sheet.xml,strings,view?.sheet(sheet.name));
       if (body) output.add('工作表：' + sheet.name + '\n' + body + '\n\n');
     }
   }
   return output.finish();
 }
 
-async function extract({format, data}) {
+async function extract({format, data, preview}) {
   try {
-    const text = format === 'pdf' ? await pdfText(data) : await officeText(data, format);
-    if (!text) throw new ImportError('未提取到文字。扫描件请先进行 OCR，或将页面截图作为图片添加。');
-    parentPort.postMessage({text});
+    const view = preview && format !== 'pdf' ? require('./office-preview.cjs').createOfficeView(format,parse) : null;
+    const text = format === 'pdf' ? await pdfText(data) : await officeText(data,format,view);
+    if (!text && !preview) throw new ImportError('未提取到文字。扫描件请先进行 OCR，或将页面截图作为图片添加。');
+    parentPort.postMessage({format,text,...view?.result});
   } catch (error) {
     const message = error instanceof ImportError ? error.message : error.name === 'PasswordException' ?
       'PDF 受密码保护，请提供解锁后的副本。' : '文档无法解析，请检查文件是否损坏或加密，再重新导出。';

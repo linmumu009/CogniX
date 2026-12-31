@@ -88,7 +88,7 @@ async function verify() {
       await expect(page.locator('.message.assistant .message-content')).toHaveText('发送消息');
       await expect(page.locator('#prompt')).toHaveValue('取消');
       await expect(page.locator('#send')).toHaveAccessibleName('Send message');
-      await expect(page.locator('#openWorkbench')).toHaveAccessibleName('Code workspace');
+      await expect(page.locator('#openWorkbench')).toHaveAccessibleName('Right sidebar');
       await expect(page.locator('#historySettings')).toHaveAccessibleName('Filter and sort');
       await expect(page.locator('#searchChats')).toHaveAccessibleName('Search chats');
     }
@@ -107,6 +107,8 @@ async function verify() {
     await expect(main.locator('#taskTitle')).toHaveText('Task activity');
     await main.locator('#closeTasks').click();
     await main.locator('#openWorkbench').click();
+    await expect(main.locator('#wbTabSummary')).toHaveText('Summary');
+    await main.locator('#workbenchAdd').click();await main.locator('#wbTool-files').click();
     await expect(main.locator('#wbTabFiles')).toHaveText('Files');
     await expect(main.getByRole('searchbox',{name:'Search workspace'})).toBeVisible();
     await main.locator('#closeWorkbench').click();

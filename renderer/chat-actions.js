@@ -125,7 +125,7 @@ window.CognixChatActions = (() => {
       add('projects',t('项目与 Space','Projects and Space'),() => openProjects());
       if (chat.projectId) add('context',t('选择本轮项目上下文','Choose project context for this turn'),showTurnContext);
       add('schedule',t('计划任务','Schedules'),() => window.CognixSchedules.open());
-      add('workspace',t('打开代码工作区','Open code workspace'),() => window.CognixWorkspace.open());
+      add('workspace',t('打开代码工作区','Open code workspace'),() => window.CognixWorkspace.open('files'));
       if (!chat.sideChat && !activeIn(chat.id) &&
           currentWorkspacePath(chat).at(-1)?.sessionId && supportsSessionCompact(chat) &&
           /^\/[^\s]*$/.test($('prompt').value)) {

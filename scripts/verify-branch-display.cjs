@@ -162,7 +162,7 @@ async function verify() {
     await expect(panel.getByLabel('选择审阅文件')).toContainText(doc);
     await expect(panel).toContainText('来自原对话，批注只读。');
     await expect(panel.locator('.wr-note-button')).toHaveCount(0);
-    await win.locator('#wbTabOutputs').click();
+    await win.locator('#workbenchAdd').click();await win.locator('#wbTool-outputs').click();
     const output=win.locator('.wb-output-item').filter({hasText:report});
     await expect(output).toHaveCount(1);
     await output.click();

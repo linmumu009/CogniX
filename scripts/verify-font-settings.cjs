@@ -250,7 +250,7 @@ async function verifyRestart(profile) {
   evidence['restarted-chat'] = fonts;
   await screenshot(page,'restarted-english-chat-with-code');
   await page.locator('#openWorkbench').click();
-  await page.locator('#wbTabTerminal').click();
+  await page.locator('#workbenchAdd').click();await page.locator('#wbTool-terminal').click();
   await page.locator('[data-wt="shell"]').selectOption('cmd');
   await page.locator('[data-wt="start"]').click();
   const terminal = page.locator('.wt-screen .xterm-rows');

@@ -1,0 +1,120 @@
+.answer-preview-body:has(> .answer-preview-sheet[data-content=office]) {
+  padding: 0;
+  scrollbar-gutter: auto;
+}
+.answer-preview-sheet[data-content=office] {max-width: none; height: 100%}
+.office-view {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  height: 100%;
+  min-width: 0;
+  color: var(--ink);
+  background: var(--paper);
+  font-size: var(--type-control,13px);
+}
+.office-navigation, .office-tools, .office-sheets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px;
+  align-items: center;
+  background: var(--surface);
+}
+.office-tools, .office-sheets {padding: 5px 8px; border-bottom: 1px solid var(--line); justify-content: end}
+.office-sheets {margin-right:auto; max-width: 100%; justify-content: start; padding: 0; border: none}
+.office-navigation {margin-right: auto}
+.office-navigation[hidden] {display: none}
+.office-view :is(button,select) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 26px;
+  min-width: 26px;
+  max-width: 100%;
+  padding: 0 5px;
+  border: none;
+  border-radius: 6px;
+  color: var(--muted);
+  background: transparent;
+  font-size: var(--type-caption,12px);
+  font-variant-numeric: tabular-nums;
+}
+.office-view button svg {width: 14px; height: 14px}
+.office-view button:disabled {opacity: .4}
+.office-view :is(button,select):enabled:hover {color: var(--ink); background: var(--work-hover)}
+.office-view button[aria-pressed=true] {color: var(--teal); background: var(--work-quiet)}
+.office-view option {color: var(--ink); background: var(--surface)}
+.office-sheets select {color: var(--ink); background: var(--work-field); max-width: 14em}
+.office-note {padding: 8px 12px; font-size: var(--type-caption,12px); color: var(--muted); text-align: center}
+.office-body {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  padding: 12px;
+  user-select: text;
+  font-size: calc(var(--type-content,14px) * var(--office-scale,1));
+}
+.office-page, .office-pdf-text, cognix-pdf-page canvas {
+  display: block;
+  margin-inline: auto;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: var(--surface);
+  box-shadow: 0 2px 5px #00000009;
+}
+.office-page, .office-pdf-text {
+  max-width: 60em;
+  padding: clamp(14px,5%,36px);
+  line-height: 1.7;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+.office-view[data-format=docx] .office-page {min-height: 95%}
+.office-view[data-format=pptx] .office-page {aspect-ratio: 16/9; min-height: min-content}
+.office-page :is(h1,h2,h3,p) {margin: 0 0 .7em; font-family: inherit; font-size: 1em; line-height: inherit}
+.office-page h1, .office-view[data-format=pptx] .office-page > p:first-child {font-size: 1.38em; font-weight: 650}
+.office-page h2 {font-size: 1.2em}
+.office-page h3 {font-size: 1.08em}
+.office-page img {display: block; margin: .65em auto; max-width: 100%; height: auto}
+.office-bullet {padding-left: 1.1em; text-indent: -1em}
+.office-bullet::before {content: '•  '; color: var(--muted)}
+cognix-pdf-page {display: block}
+cognix-pdf-page canvas {width: calc(100% * var(--office-scale,1)); height: auto; max-width: none; background: #fff}
+.office-pdf-text {font: inherit; line-height: 1.65; margin-block: 0}
+.office-view[data-format=xlsx] .office-body {padding: 0; background: var(--surface)}
+.office-grid, .office-table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: .93em;
+  font-variant-numeric: tabular-nums;
+  text-align: start;
+}
+.office-table {border-top: 1px solid var(--line); border-left: 1px solid var(--line); margin-block: .7em}
+.office-table p:last-child {margin-bottom: 0}
+:is(.office-grid,.office-table) :is(td,th) {
+  padding: .35em .65em;
+  border-right: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.office-grid td {min-width: 6em; max-width: 28em}
+.office-grid .office-number {text-align: end}
+.office-grid th {
+  position: sticky;
+  z-index: 1;
+  left: 0;
+  width: 1px;
+  white-space: nowrap;
+  background: var(--paper);
+  color: var(--muted);
+  font-weight: 500;
+  text-align: center;
+}
+.office-grid tr:first-child th {top: 0; left: auto}
+.office-grid tr:first-child th:first-child {left: 0; z-index: 2}
+.office-grid tr:hover td {background: var(--work-hover)}

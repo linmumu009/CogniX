@@ -64,7 +64,7 @@ async function outputs(answer,artifacts) {
   const blocks=[];
   for (const item of cover.slice(0,10)) {
     try {
-      const row=await artifacts.preview(item.id);
+      const row=await artifacts.preview(item.id,{rich:false});
       if (row.preview) blocks.push(attachment(row.preview));
     } catch {} // A moved or unsupported result does not prevent sharing the answer.
   }
@@ -99,7 +99,7 @@ async function source(stores,input) {
     item={title:preset.name,blocks:[textBlock('助手提示词',preset.prompt),
       ...(preset.description ? [textBlock('助手说明',preset.description)] : [])]};
   } else {
-    const {name,preview}=await artifacts.preview(input.id);
+    const {name,preview}=await artifacts.preview(input.id,{rich:false});
     if (!preview) fail(404,'此成果没有可分享的文本或图片预览。');
     item={title:name,blocks:[attachment(preview,undefined,true)]};
   }

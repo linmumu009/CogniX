@@ -2,9 +2,9 @@
 
 (() => {
   const dock = document.getElementById('workspaceDialog');
-  const tabs = [...dock.querySelectorAll('[data-workspace-tab]')];
-  const panes = new Map();
-  let context, loading, directory, runId, tab, explorer, widths, gitLocation, opener, hiddenPosition, linkOrigin;
+  let context, loading, directory, runId, tab, explorer, widths, gitLocation, opener, hiddenPosition, pendingLink;
+  let strip, panes=new Map();
+  const compact=key=>key==='threads' || key==='summary';
   let full = false, fraction = .43, threadsWidth = 332;
 
   function limits() {
@@ -16,7 +16,7 @@
     const {width,min,max} = limits();
     const pixels = Math.round(Math.min(max,Math.max(min,value)));
     if (remember) {
-      if (tab==='threads') threadsWidth=pixels;
+      if (compact(tab)) threadsWidth=pixels;
       else fraction = pixels / width;
     }
     $('main').style.setProperty('--preview-width',pixels+'px');
@@ -44,7 +44,7 @@
     const label = full ? uiText('还原分屏','Restore split view') : uiText('展开为全宽','Expand to full width');
     expand.setAttribute('aria-label',label);expand.title=label;
     expand.replaceChildren(CognixIcon(full ? 'collapse' : 'expand'));
-    if (mode === 'split') setWidth(tab==='threads' ? threadsWidth : limits().width*fraction);
+    if (mode === 'split') setWidth(compact(tab) ? threadsWidth : limits().width*fraction);
     if (covered) {
       hiddenPosition = position;
       if (document.activeElement === divider || (narrow && document.activeElement === expand) ||
@@ -55,60 +55,113 @@
     }
   }
 
-  function activeControl() { return tabs.find(control => control.dataset.workspaceTab === tab); }
+  function activeControl() { return strip?.control(tab); }
+
+  function dispose(entry) {
+    entry.controller.abort();
+    entry.onClose?.();
+    entry.node.remove();
+  }
 
   function discard(key) {
     const entry = panes.get(key);
     if (!entry) return;
-    if (key==='files') {
-      explorer.remember?.();
-      explorer.read=explorer.remember=explorer.renderTree=null;
-    }
-    entry.controller.abort();entry.node.remove();panes.delete(key);
+    if (key==='files') explorer.renderTree=null;
+    dispose(entry);panes.delete(key);
+  }
+
+  function closeTab(key) {
+    if (key==='summary') return;
+    const next=strip.drop(key);
+    discard(key);
+    if (key==='review') runId=null;
+    if (key==='git') gitLocation=null;
+    if (next!==tab) show(next,true);
+    else activeControl()?.focus({preventScroll:true});
+  }
+
+  function hidePanel(entry) {
+    if (!entry) return;
+    entry.onVisibilityChange?.(false);
+    // Blink drops scroll offsets when a chat's DOM is detached. Snapshot
+    // just the scroll hosts, before hiding them (including inactive tabs).
+    const hosts=entry.node.querySelectorAll('.wb-reading,.wb-code,.wb-image-view,.office-body,.answer-preview-body,.cx-md-table-scroll');
+    entry.positions=[entry.node,...hosts].filter(n=>n.scrollTop || n.scrollLeft).map(n=>[n,n.scrollTop,n.scrollLeft]);
   }
 
   function close({restore = true,focus = true} = {}) {
     if (dock.hidden) return;
-    if (focus && CognixAnswerResults.closePreview(true,{returnToMessage:true})) return;
-    const origin = linkOrigin;
-    linkOrigin = undefined;
-    const fileReturn = panes.get('files')?.node.querySelector('.answer-preview-return');
-    if (fileReturn) fileReturn.hidden = true;
+    hidePanel(panes.get(tab));
     dock.hidden=true;
     layout(restore);
-    discard('terminal');discard('git');discard('review');
-    if (focus && origin) {CognixAnswerResults.returnToOrigin(origin);return;}
     if (focus) {
-      const anchor=opener?.dataset.answerAnchor;
-      const row=document.getElementById(opener?.closest('article')?.id || '');
-      const replacement=anchor && [...(row?.querySelectorAll('[data-answer-anchor]') || [])].find(node=>node.dataset.answerAnchor===anchor);
-      const target=opener?.isConnected ? opener : replacement;
-      (target?.getClientRects().length ? target : $('openWorkbench')).focus({preventScroll:true});
+      const origin=panes.get(tab)?.getOrigin?.();
+      if (origin?.inThread) {CognixAnswerResults.returnToOrigin(origin);return;}
+      const target=opener?.isConnected && !dock.contains(opener) && opener.getClientRects().length ? opener : $('openWorkbench');
+      target.focus({preventScroll:true});
     }
   }
 
-  function sameContext(chat) {
-    return chat && context?.chatId===chat.id && context.cwd===(chat.cwd || '') && context.projectId===(chat.projectId || null);
+  function matches(owner,chat) {
+    return chat && owner?.chatId===chat.id && owner.cwd===(chat.cwd || '') && owner.projectId===(chat.projectId || null);
   }
 
+  function sameContext(chat) {return matches(context,chat);}
+
+  // Only keep the last few ordinary chats in this window. Never write file
+  // contents, paths or preview permissions to the conversation or settings.
+  const recent = new Map();
+  function canKeep(owner) {
+    const chat=state.chats.find(c=>c.id===owner.chatId);
+    return matches(owner,chat) && !chat.sealed && !chat.archived && !chat.historyOnly && !chat.temporary &&
+      !window.CognixVault?.has(chat.id) && window.CognixPrivacy?.settings.historyEnabled!==false;
+  }
+  function forget(id) {
+    for (const entry of recent.get(id).panes.values()) dispose(entry);
+    recent.delete(id);
+  }
   function prepare(chat) {
     if (sameContext(chat)) return;
-    for (const key of panes.keys()) discard(key);
-    context = {chatId:chat.id,cwd:chat.cwd || '',projectId:chat.projectId || null};
-    loading=null;runId=null;widths={};gitLocation=null;
-    explorer = {expanded:new Set(['']),query:'',mode:'name',file:null,line:1,results:null,openFiles:new Map()};
-    directory=chat.cwd;
+    if (context) {
+      const visible=!dock.hidden;
+      close({restore:false,focus:false});
+      strip.detach();
+      // Live tools subscribe to the current directory and terminal output.
+      // Reconnect lazily, without replaying commands or starting a process.
+      for (const key of ['git','terminal','review','files','summary','threads','outputs']) discard(key);
+      for (const {node} of panes.values()) node.remove();
+      if (canKeep(context)) {
+        recent.set(context.chatId,{context,panes,strip,tab,visible,explorer,widths,gitLocation,runId,directory});
+        if (recent.size>6) forget(recent.keys().next().value);
+      } else for (const item of panes.values()) dispose(item);
+    }
+    loading=null;opener=null;pendingLink=null;full=false;
+    const saved=recent.get(chat.id);
+    if (saved && canKeep(saved.context)) {
+      recent.delete(chat.id);
+      ({context,panes,strip,tab,explorer,widths,gitLocation,runId,directory}=saved);
+      strip.attach();strip.translate();
+      for (const {node} of panes.values()) $('workbenchBody').append(node);
+      if (saved.visible) {reveal();show(tab);}
+    } else {
+      if (saved) forget(chat.id);
+      context={chatId:chat.id,cwd:chat.cwd || '',projectId:chat.projectId || null};
+      runId=null;widths={};gitLocation=null;panes=new Map();tab='summary';
+      explorer={expanded:new Set(['']),query:'',mode:'name',file:null,results:null};
+      directory=chat.cwd;
+      strip=CognixWorkspaceTabs.create({select:key=>show(key,true),close:closeTab});
+      strip.activate(tab);
+    }
     updatePath();
   }
 
   function updatePath() {
     const title = $('workbenchTitle');
-    const label = tab==='threads' ? uiText('项目线程','Project threads') : uiText('代码工作区','Code workspace');
+    const label = tab==='threads' ? uiText('项目线程','Project threads') : strip.control(tab)?.textContent || uiText('右侧栏','Right sidebar');
     if (title.textContent !== label) title.textContent = label;
-    const path = $('workbenchPath');
-    const name = tab==='threads' ? projectFor(selected())?.name : directory;
-    const value = name || uiText('当前对话','Current chat');
-    if (path.textContent !== value) path.textContent = path.title = value;
+    const path=$('workbenchPath');
+    const value=(compact(tab) ? projectFor(selected())?.name : directory) || uiText('当前对话','Current chat');
+    if (path.textContent!==value) path.textContent=path.title=value;
   }
 
   function readDirectory() {
@@ -206,16 +259,14 @@
     status.hidden = !message;
   }
 
-  async function open(initialTab = 'files',selectedRun,{focus = true} = {}) {
-    const chat = selected();
+  async function open(initialTab,selectedRun,{focus = true} = {}) {
+    const chat=selected();
     if (!chat || !window.cognix?.workbench) return;
-    // Threads reflect the live chat state, even if the project folder is offline.
-    if (initialTab!=='threads' && (!(await save(true)) || selected() !== chat)) return;
+    if (initialTab && !compact(initialTab) && (!(await save(true)) || selected()!==chat)) return;
     prepare(chat);
-    if (dock.hidden && loading) {loading=null;discard('files');}
-    if (selectedRun !== undefined) {runId=selectedRun;discard('review');}
+    if (selectedRun!==undefined && runId!==selectedRun) {runId=selectedRun;discard('review');}
     reveal();
-    return show(initialTab,focus);
+    return show(initialTab || tab,focus);
   }
 
   function reveal() {
@@ -226,58 +277,49 @@
     layout();
   }
 
-  async function openFile(relative,line = 1) {
-    const owner=explorer;
-    const parts = relative.split('/');
-    const oldSize=owner.expanded.size;
-    for (let i=1;i<parts.length;i++) owner.expanded.add(parts.slice(0,i).join('/'));
-    const updateTree=owner.read && oldSize!==owner.expanded.size && !owner.results;
-    await show('files',true);
-    if (explorer!==owner || tab!=='files' || dock.hidden) return;
-    const pending=owner.read?.(relative,line,true);
-    if (updateTree) owner.renderTree?.();
-    await pending;
+  function attach(key,kind,options) {
+    const {control}=strip.add(key,options);
+    const node=element('section','wb-pane wb-'+kind);
+    node.id=control.getAttribute('aria-controls');
+    node.setAttribute('role','tabpanel');node.setAttribute('aria-labelledby',control.id);
+    $('workbenchBody').append(node);
+    const entry={node,controller:new AbortController()};
+    panes.set(key,entry);
+    return entry;
   }
 
-  function show(next,focus = false) {
-    const changed=tab!==next;
-    const resizeDock=changed && (tab==='threads' || next==='threads');
+  function show(next,focus=false) {
+    pendingLink=null;
+    const changed=tab!==next,resizeDock=compact(tab)!==compact(next);
+    if (changed && !dock.hidden) hidePanel(panes.get(tab));
     tab=next;
-    updatePath();
+    const existing=panes.has(next);
+    const entry=panes.get(next) || attach(next,next);
+    const {node,controller:{signal}}=entry;
+    if (entry.folder) {strip.drop(next);discard(next);return openFolder(next.slice(5));}
+    strip.activate(next);
+    for (const [key,item] of panes) item.node.hidden=key!==next;
+    updatePath();report();
     if (resizeDock && !dock.hidden) layout();
-    report();
-    for (const control of tabs) {
-      const active = control.dataset.workspaceTab === tab;
-      control.setAttribute('aria-selected',String(active)); control.tabIndex = active ? 0 : -1;
+    if (!dock.hidden) {
+      for (const [host,top,left] of entry.positions || []) {
+        if (node.contains(host)) {host.scrollTop=top;host.scrollLeft=left;}
+      }
+      entry.positions=null;
+      entry.onVisibilityChange?.(true);
     }
-    for (const [key,{node}] of panes) node.hidden=key!==next;
     if (focus) activeControl()?.focus({preventScroll:true});
-    if (panes.has(next)) {
-      const entry=panes.get(next);
-      if (next==='outputs') CognixAnswerResults.renderOutputs(entry.node,selected());
-      if (next==='threads') CognixProjectThreadUI.renderPanel(entry.node,selected());
+    if (next==='summary') return renderSummary(node,selected());
+    if (next==='threads') return CognixProjectThreadUI.renderPanel(node,selected());
+    if (next==='outputs') return CognixAnswerResults.renderOutputs(node,selected());
+    if (existing) {
       if (next==='git' && changed) void entry.refresh?.();
       return entry.ready;
     }
-    const node=element('section','wb-pane wb-'+next);
-    node.id='wbPanel-'+next;
-    node.setAttribute('role','tabpanel');node.setAttribute('aria-labelledby',activeControl().id);
-    $('workbenchBody').append(node);
-    const controller=new AbortController(), {signal}=controller;
-    const entry={node,controller};panes.set(next,entry);
-    if (next==='threads') {
-      CognixProjectThreadUI.renderPanel(node,selected());
-      return;
-    }
-    if (next==='outputs') {
-      CognixAnswerResults.renderOutputs(node,selected());
-      void readDirectory();
-      return;
-    }
     const owner=context;
-    const history = next==='review' ? reviewHistory(selected()) : undefined;
-    if (history) entry.historyKey = reviewKey(history);
-    const modules = {git:window.CognixWorkspaceGit,terminal:window.CognixWorkspaceTerminal,review:window.CognixWorkspaceReview};
+    const history=next==='review' ? reviewHistory(selected()) : undefined;
+    if (history) entry.historyKey=reviewKey(history);
+    const modules={git:window.CognixWorkspaceGit,terminal:window.CognixWorkspaceTerminal,review:window.CognixWorkspaceReview};
     entry.ready=readDirectory().then(async details => {
       if (signal.aborted) return;
       if (details.directoryError && next!=='review') {
@@ -285,15 +327,58 @@
           element('p','wb-muted',details.directoryError));
         return;
       }
-      if (next==='files') await filesView(node,signal,details,owner);
+      if (next==='files') await filesView(node,signal,owner);
       else entry.refresh=await modules[next].open(node,{context:owner,openFile,runId,signal,diffSections,history,
         location:gitLocation,onLocation:value => {if (!signal.aborted) gitLocation=value;},
         split:(host,first,second,label) => splitView(host,first,second,label,signal,next),openTerminal:() => show('terminal',true)});
-    }).catch(error=>{if (!signal.aborted && tab===next) report(error.message);});
+    }).catch(error=>{if (!signal.aborted) node.append(element('p','wb-muted',fileError(error)));});
     return entry.ready;
   }
 
-  async function filesView(pane,signal,directory,owner) {
+  function renderSummary(node,chat) {
+    if (!node.firstChild) {
+      const changes=element('section','wb-summary-changes');
+      const git=button('Git','wb-link',()=>open('git'));
+      git.prepend(CognixIcon('branch'));
+      changes.append(git,element('div','wb-summary-review'));
+      const outputs=element('section','wb-summary-outputs');
+      const link=button(uiText('成果','Outputs'),'wb-summary-link',()=>open('outputs'));
+      link.append(CognixIcon('chevron-right'));
+      outputs.append(link,element('div','wb-summary-files'));
+      node.append(changes,outputs,element('div','wb-threads'),element('section','wb-summary-sources'));
+    }
+    const replies=displayConversationPath(chat).filter(reply=>reply.role==='assistant').reverse();
+    const run=replies.find(reply=>reply.reviewId);
+    const review=node.querySelector('.wb-summary-review');
+    if (run) CognixTasks.renderChanges(review,chat,run);
+    else if (!review.querySelector('.thread-empty')) {
+      delete review.dataset.review;
+      review.replaceChildren(element('h3','',uiText('更改','Changes')),element('p','thread-empty',uiText('暂无改动记录','No changes recorded')));
+    }
+    const files=node.querySelector('.wb-summary-files');
+    const outputs=new Map();
+    for (const reply of replies) {
+      for (const file of reply.artifacts || []) {
+        if (file?.id && file.name && file.path && !outputs.has(file.id)) outputs.set(file.id,{file,reply});
+        if (outputs.size===4) break;
+      }
+      if (outputs.size===4) break;
+    }
+    const key=JSON.stringify([document.documentElement.lang,...[...outputs.values()].map(({file,reply})=>[file.id,reply.id,file.name,file.path])]);
+    if (files.dataset.items!==key) {
+      files.dataset.items=key;
+      const rows=[...outputs.values()].map(({file,reply})=>{
+        const row=button('','thread-visit',()=>CognixAnswerResults.openArtifact(chat,reply,file,row));
+        row.append(CognixIcon('file'),element('span','thread-title',file.name));row.title=file.path;return row;
+      });
+      files.replaceChildren(...(rows.length ? rows : [element('p','thread-empty',uiText('暂无成果文件','No outputs yet'))]));
+    }
+    CognixProjectThreadUI.renderPanel(node.querySelector('.wb-threads'),chat);
+    const sources=node.querySelector('.wb-summary-sources');
+    CognixAnswerResults.renderSummarySources(sources,replies,chat);
+  }
+
+  async function filesView(pane,signal,owner) {
     const state=explorer;
     const files = op => window.cognix.workbench.files(owner,op);
     const side = element('section','wb-files-side');
@@ -307,13 +392,10 @@
     const submit = element('button','dialog-btn',uiText('搜索'));submit.type='submit';
     controls.append(field,mode,submit);
     const tree = element('div','wb-file-list');tree.setAttribute('aria-label',uiText('文件树与搜索结果'));
-    const preview = element('section','wb-file-preview');preview.setAttribute('aria-label',uiText('文件预览'));
-    side.append(element('h3','wb-rail-heading',uiText('文件树','File tree')),controls,tree);
-    splitView(pane,side,preview,uiText('调整文件树面板','Resize file tree'),signal,'files');
-    const openFiles=element('div','wb-open-files');
-    openFiles.setAttribute('role','group');
-    openFiles.setAttribute('aria-label',uiText('已打开的文件','Open files'));
-    let searchTicket = 0, previewTicket = 0;
+    side.append(controls,tree);
+    pane.append(side);
+    let searchTicket = 0;
+    const read=(path,line)=>openFile(path,line);
 
     async function listFolder(parent,relative,depth,offset = 0) {
       try {
@@ -373,7 +455,7 @@
       tree.append(reset,element('p','wb-muted',results.length+' 处结果'+(limited ? ' · 已到扫描上限，请缩小搜索词' : '')+
         (skipped ? ' · '+skipped+' 个条目无法读取或预览' : '')+'。'));
       for (const hit of results) {
-        const row = button('','wb-hit',() => read(hit.path,hit.line));
+        const row = button('','wb-hit',() => read(hit.path,hit.text==null ? undefined : hit.line));
         row.append(element('strong','',hit.path+(hit.text != null ? ' · '+hit.line : '')));
         if (hit.text != null) row.append(element('span','',hit.text));
         tree.append(row);
@@ -404,126 +486,81 @@
       searchTicket++;state.query='';state.results=null;submit.disabled=false;renderResults();
     };
 
-    function external(relative,line) {
-      const editors = element('div','wb-editor');
-      if (!directory.editors?.length) {editors.append(element('span','wb-muted',uiText('未检测到外部编辑器。')));return editors;}
-      const pick = element('select');pick.setAttribute('aria-label',uiText('外部编辑器'));
-      for (const option of directory.editors) pick.add(new Option(option.name,option.id));
-      if (directory.editors.some(item => item.id === state.editor)) pick.value=state.editor;
-      pick.onchange=() => {state.editor=pick.value;};
-      const launch = button(uiText('在编辑器打开'),'dialog-btn',async () => {
-        launch.disabled=true;
-        try {
-          await files({type:'editor',path:relative,line:state.file === relative ? state.line : line,editor:pick.value});
-          if (!signal.aborted) report('已交给'+pick.selectedOptions[0].text+'。');
-        } catch (error) {if (!signal.aborted) report(error.message);}
-        finally {launch.disabled=false;}
-      });
-      editors.append(pick,launch);return editors;
-    }
-
-    function remember() {
-      const oldCode=preview.querySelector('.wb-code');
-      const old=state.openFiles.get(state.file);
-      if (oldCode?.getClientRects().length && old) Object.assign(old,{top:oldCode.scrollTop,left:oldCode.scrollLeft,line:state.line});
-    }
-
-    async function read(relative,line,focusLine = false) {
-      remember();
-      const saved=state.openFiles.get(relative);
-      const requestedLine=line ?? saved?.line ?? 1;
-      const ticket = ++previewTicket;
-      state.file=relative;state.line=requestedLine;report();
-      if (!saved) state.openFiles.set(relative,{line:requestedLine});
-      openFiles.replaceChildren(...[...state.openFiles.keys()].map(path => {
-        const control=button(path,'wb-file-tab',() => read(path,undefined,true));
-        control.title=path;control.setAttribute('aria-pressed',String(path===relative));
-        return control;
-      }));
-      for (const trigger of tree.querySelectorAll('[data-file-path]')) {
-        if (trigger.dataset.filePath === relative) trigger.setAttribute('aria-current','true');
-        else trigger.removeAttribute('aria-current');
-      }
-      preview.replaceChildren(openFiles,element('p','wb-muted',uiText('正在读取文件…')));
-      const heading=element('h3','wb-file-path',relative);
-      const absolute=directory.cwd.replaceAll('\\','/').replace(/\/$/,'')+'/'+relative;
-      const fullPath=element('p','wb-full-path',absolute);fullPath.title=absolute;
-      const back=button(uiText('返回原消息','Return to message'),'answer-preview-return',()=>close());
-      back.prepend(CognixIcon('arrow-up'));
-      back.hidden = !linkOrigin;
-      try {
-        const file = await files({type:'read',path:relative,line:requestedLine});
-        if (signal.aborted || ticket !== previewTicket) return;
-        state.line = file.line;
-        const bar=element('div','wb-preview-actions'),jump=element('form','wb-line-form');
-        const input=element('input');input.type='number';input.value=String(file.line);input.min='1';input.max=String(file.total);
-        input.setAttribute('aria-label',uiText('行号'));
-        const go=element('button','dialog-btn',uiText('跳到行'));go.type='submit';
-        jump.onsubmit=event=>{event.preventDefault();if(jump.reportValidity()) void read(relative,Number(input.value));};
-        jump.append(input,element('span','wb-muted','/ '+file.total+' 行'),go);
-        const difference = button(uiText('在 Git 查看差异','Show Git diff'),'dialog-btn',() => {
-          const side=gitLocation?.path===relative ? gitLocation.side : undefined;
-          gitLocation={path:relative,line:state.line,side,focus:true};
-          discard('git');
-          void show('git');
-        });
-        const actions=element('div','wb-editor');actions.append(difference,external(relative,file.line));
-        bar.append(jump,actions);
-        const code=element('div','wb-code');code.tabIndex=0;code.setAttribute('aria-label',relative+' 文件内容');
-        let active;
-        file.lines.forEach((text,index) => {
-          const n=file.first+index;
-          const row=element('div','wb-code-line');row.dataset.line=n;
-          const number=button(String(n),'wb-line-num',() => {
-            code.querySelector('[aria-current=location]')?.removeAttribute('aria-current');
-            row.setAttribute('aria-current','location');state.line=n;input.value=String(n);
-          });
-          number.tabIndex=-1;
-          number.title=uiText('选中第 {line} 行','Select line {line}',{line:n});
-          row.append(number,element('code','',text));
-          if (n === file.line) {row.setAttribute('aria-current','location');active=row;}
-          code.append(row);
-        });
-        const paging=element('div','wb-paging');
-        const end=file.first+file.lines.length-1;
-        if (file.first>1) paging.append(button(uiText('上一页'),'wb-link',()=>read(relative,file.first-1)));
-        paging.append(element('span','wb-muted','第 '+file.first+'–'+end+' 行'));
-        if (end<file.total) paging.append(button(uiText('下一页'),'wb-link',()=>read(relative,end+1)));
-        const disk=element('p','wb-disk-note',uiText('磁盘快照 · 编辑器中未保存的内容会在保存并刷新后显示。',
-          'Disk snapshot · Save in your editor, then refresh to see changes.'));
-        preview.replaceChildren(openFiles,heading,fullPath,back,bar,code,paging,disk);
-        if (saved && line === undefined && saved.top !== undefined) {code.scrollTop=saved.top;code.scrollLeft=saved.left;}
-        else if (active) code.scrollTop=Math.max(0,active.offsetTop-code.clientHeight/2);
-        if (focusLine) code.focus({preventScroll:true});
-      } catch (error) {
-        if (!signal.aborted && ticket === previewTicket) {
-          const detail=fileError(error);
-          const feedback=element('p','wb-muted',detail);
-          feedback.setAttribute('role','status');
-          preview.replaceChildren(openFiles,heading,fullPath,back,feedback);
-          if (/^(?:文件超过文本预览上限|文件编码无法预览|二进制文件没有文本预览)/.test(detail))
-            preview.append(external(relative,requestedLine));
-          if (focusLine && !back.hidden) back.focus({preventScroll:true});
-        }
-      }
-    }
-    state.read=read;state.remember=remember;state.renderTree=renderResults;
+    state.renderTree=()=>{field.value=state.query;renderResults();};
     renderResults();
-    if (state.file) await read(state.file);
-    else preview.append(element('p','wb-file-empty',uiText('选择文件即可查看内容和行号。')));
   }
 
-  function mountPreview(chat,node) {
-    prepare(chat);reveal();show('outputs');
-    const panel=panes.get('outputs').node;
-    panel.querySelector('.wb-output-list').hidden=true;
-    panel.append(node);
+  function openFolder(relative) {
+    const state=explorer;
+    state.results=null;state.query='';
+    state.expanded.add(relative);
+    const existing=panes.has('files');
+    void show('files',true);
+    if (existing) state.renderTree?.();
   }
 
-  function showOutputs() {
-    const panel=panes.get('outputs')?.node;
-    if (panel) {CognixAnswerResults.renderOutputs(panel,selected());panel.querySelector('.wb-output-list').hidden=false;}
+  function openFile(relative,line,origin) {
+    const path=relative.replaceAll('\\','/').replace(/\/$/,'');
+    const components=path.split('/');
+    for (let i=1;i<components.length;i++) explorer.expanded.add(components.slice(0,i).join('/'));
+    if (!relative || relative.endsWith('/')) return openFolder(path);
+    explorer.file=path;
+    for (const row of panes.get('files')?.node.querySelectorAll('[data-file-path]') || []) {
+      if (row.dataset.filePath===path) row.setAttribute('aria-current','true');
+      else row.removeAttribute('aria-current');
+    }
+    const key='file:'+(directory?.[1]===':' ? path.toLowerCase() : path);
+    let entry=panes.get(key);
+    if (entry) {
+      show(key,true);
+      if (origin) entry.setOrigin(origin);
+      if (line!==undefined) return entry.read(line);
+      return entry.ready;
+    }
+    const absolute=directory.replaceAll('\\','/').replace(/\/$/,'')+'/'+path;
+    entry=attach(key,'file-preview',{title:components.at(-1),description:absolute});
+    const owner=context;
+    const active=()=>context===owner && tab===key && !dock.hidden;
+    Object.assign(entry,CognixWorkspacePreview.create(entry.node,{
+      path,origin,context:owner,state:explorer,active,signal:entry.controller.signal,fileError,
+      directory:readDirectory,back:from=>{close({focus:false});CognixAnswerResults.returnToOrigin(from);},
+      openDirectory:()=>{
+        if (!active()) {entry.folder=true;return;}
+        strip.drop(key);discard(key);openFolder(path);
+      },
+      diff:line=>{
+        const side=gitLocation?.path===path ? gitLocation.side : undefined;
+        gitLocation={path,line,side,focus:true};discard('git');void show('git',true);
+      }
+    }));
+    show(key,true);
+    entry.ready=entry.read(line);
+    return entry.ready;
   }
+
+  function mountPreview(chat,node,{key,title,onClose,onVisibilityChange}) {
+    if (chat!==selected()) {onClose();return;}
+    prepare(chat);reveal();
+    const entry=attach(key,'resource',{title});
+    Object.assign(entry,{preview:node,onClose,onVisibilityChange});
+    entry.node.append(node);show(key);
+  }
+
+  function activatePreview(chat,key) {
+    if (selected()!==chat || !sameContext(chat) || !panes.has(key)) return false;
+    reveal();show(key,true);return true;
+  }
+
+  function closePreview(node) {
+    for (const [key,entry] of panes) if (entry.preview===node) {closeTab(key);return;}
+    for (const saved of recent.values()) {
+      for (const [key,entry] of saved.panes) if (entry.preview===node) {
+        saved.tab=saved.strip.drop(key);dispose(entry);saved.panes.delete(key);return;
+      }
+    }
+  }
+
+  function isActivePreview(node) {return !dock.hidden && panes.get(tab)?.preview===node;}
 
   function fileError(error) {
     const message=String(error.message || error).replace(/^Error invoking remote method '[^']+': (Error: )?/, '');
@@ -535,10 +572,9 @@
   async function openLink(chat,path,line,source,message) {
     const origin = CognixAnswerResults.captureOrigin(chat,message,source);
     if (selected()!==chat || !await save(true) || selected()!==chat) return;
-    CognixAnswerResults.closePreview(false);
-    prepare(chat);reveal();opener=source;linkOrigin=origin;
+    prepare(chat);pendingLink=origin;
     const details=await readDirectory();
-    if (!sameContext(chat) || dock.hidden || linkOrigin!==origin) return;
+    if (!sameContext(chat) || pendingLink!==origin) return;
     if (details.directoryError) {
       CognixAnswerResults.showLinkFailure(chat,message,path,fileError(details.directoryError),source,origin);
       return;
@@ -557,7 +593,8 @@
         uiText('此文件不在当前工作目录内。','This file is outside the current working folder.'),source,origin);
       return;
     }
-    return openFile(absolute ? path.slice(root.length+1) : path,line);
+    reveal();opener=source;
+    return openFile(absolute ? path.slice(root.length+1) : path,line,origin);
   }
 
   // Only include runs from the path that was actually carried over. Listing
@@ -574,36 +611,43 @@
 
   function sync(chat) {
     if (!context) return;
-    if (sameContext(chat)) {
-      if (!dock.hidden) updatePath();
-      if (tab==='threads' && !dock.hidden) window.CognixProjectThreadUI?.sync();
-      const outputs = panes.get('outputs');
-      if (outputs && !dock.hidden && tab==='outputs') CognixAnswerResults.renderOutputs(outputs.node,chat);
-      const entry = panes.get('review');
-      if (entry && entry.historyKey !== reviewKey(reviewHistory(chat))) {
-        discard('review');
-        runId = null;
-        if (!dock.hidden && tab==='review') void show('review');
-      }
-      return;
+    for (const [id,saved] of recent) if (!canKeep(saved.context)) forget(id);
+    if (!chat || chat.sealed) {
+      close({restore:false,focus:false});
+      for (const key of panes.keys()) discard(key);
+      strip.detach();context=null;return;
     }
-    close({restore:false,focus:false});
-    prepare(chat);
+    if (!sameContext(chat)) {prepare(chat);return;}
+    if (!dock.hidden) {
+      strip.translate();updatePath();
+      if (tab==='threads') window.CognixProjectThreadUI?.sync();
+      if (tab==='summary') renderSummary(panes.get(tab).node,chat);
+      if (tab==='outputs') CognixAnswerResults.renderOutputs(panes.get(tab).node,chat);
+    }
+    const entry=panes.get('review');
+    if (entry && entry.historyKey!==reviewKey(reviewHistory(chat))) {
+      discard('review');runId=null;
+      if (!dock.hidden && tab==='review') void show('review');
+    }
+  }
+
+  function refresh() {
+    if (panes.get(tab)?.preview) return CognixAnswerResults.refreshPreview();
+    loading=null;
+    if (panes.get(tab)?.read) return panes.get(tab).read();
+    discard(tab);void show(tab,true);
   }
 
   const byId=id=>document.getElementById(id);
   const divider=byId('previewDivider'), canvas=byId('canvas');
   byId('closeWorkbench').onclick=() => close();
   byId('expandAnswerPreview').onclick=() => {full=!full;layout();};
-  byId('workbenchRefresh').onclick=() => {
-    if (tab==='outputs') {if (!CognixAnswerResults.refreshPreview()) showOutputs();return;}
-    loading=null;discard(tab);void show(tab);
-  };
+  byId('workbenchAdd').onclick=event=>strip.menu(event.currentTarget,open,refresh);
   byId('openWorkbench').onclick=() => dock.hidden ? open() : close();
   dock.addEventListener('keydown',event=>{
     if (event.key==='Escape' && !event.defaultPrevented) {
       event.preventDefault();
-      if (tab!=='outputs' || !CognixAnswerResults.closePreview()) close();
+      if (!CognixAnswerResults.closePreview()) close();
     }
   });
   const onSize=new ResizeObserver(() => {if (!dock.hidden) layout();});
@@ -628,18 +672,5 @@
     if (width===undefined) return;
     event.preventDefault();resize(width);
   };
-  for (const [i,control] of tabs.entries()) {
-    control.onclick=() => {
-      const next=control.dataset.workspaceTab;
-      // A threads-only view has not persisted an unsaved conversation yet.
-      if (tab==='threads' && next!=='threads') void open(next);
-      else show(next);
-    };
-    control.onkeydown=event => {
-      const keys={ArrowLeft:(i+tabs.length-1)%tabs.length,ArrowRight:(i+1)%tabs.length,Home:0,End:tabs.length-1};
-      if (!Object.hasOwn(keys,event.key)) return;
-      event.preventDefault();tabs[keys[event.key]].focus();tabs[keys[event.key]].click();
-    };
-  }
-  window.CognixWorkspace={open,openLink,mountPreview,showOutputs,close,sync};
+  window.CognixWorkspace={open,openLink,mountPreview,activatePreview,closePreview,isActivePreview,close,sync};
 })();

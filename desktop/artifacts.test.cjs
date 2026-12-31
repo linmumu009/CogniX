@@ -8,6 +8,7 @@ const path = require('node:path');
 const {LibraryStore} = require('./library.cjs');
 const {ArtifactStore, TurnOutputs, sourceURL, turnResult} = require('./artifacts.cjs');
 const {launchTurn} = require('./bridge.cjs');
+const {pdf} = require('../scripts/office-fixtures.cjs');
 
 async function fixture(t) {
   const temporary = await fs.realpath(os.tmpdir());
@@ -21,6 +22,32 @@ async function fixture(t) {
   });
   return {dir,cwd,library,store:new ArtifactStore(library),turn:new TurnOutputs(cwd)};
 }
+
+test('rich PDF bytes stay in checked viewer results and out of turn metadata and sharing',async t => {
+  const {store,turn,cwd}=await fixture(t);
+  const name='报告.PDF',filename=path.join(cwd,name);
+  const bytes=pdf('BT /F1 12 Tf 10 100 Td (Budget 42) Tj ET');
+  await fs.writeFile(filename,bytes);
+  turn.add(name);
+  const {artifacts}=await store.finish(turn);
+  const {id}=artifacts[0];
+  const view=await store.preview(id);
+  assert.equal(view.status,'available');
+  assert.equal(view.office.format,'pdf');
+  assert.equal(view.office.dataUrl,'data:application/pdf;base64,'+bytes.toString('base64'));
+  assert.equal(view.preview.kind,'text');
+  assert.match(view.preview.text,/Budget 42/);
+  const share=await store.preview(id,{rich:false});
+  assert.equal(share.office,undefined);
+  assert.deepEqual(share.preview,view.preview);
+  assert.deepEqual(artifacts,[{id,name,path:name}]);
+  assert.equal(store.lookup(id).office,undefined);
+  await fs.rename(filename,path.join(cwd,'old.pdf'));
+  await fs.writeFile(filename,bytes);
+  const replaced=await store.preview(id);
+  assert.equal(replaced.status,'unavailable');
+  assert.equal(replaced.office,undefined);
+});
 
 test('removing a chat retires only committed artifact metadata, keeping physical output and in-flight results', async t => {
   const {store,turn,cwd} = await fixture(t);
@@ -149,6 +176,19 @@ test('web sources accept only browser URLs without credentials', () => {
   }
 });
 
+test('a coalesced notification cannot register a linked file older than the turn', async t => {
+  const {cwd,turn} = await fixture(t);
+  const name = 'unchanged.txt';
+  const file = path.join(cwd,name);
+  await fs.writeFile(file,'old reference');
+  const {mtimeNs,birthtimeNs} = await fs.stat(file,{bigint:true});
+  turn.startedNs = (mtimeNs > birthtimeNs ? mtimeNs : birthtimeNs) + 1n;
+  turn.observed.set(name,name);
+  turn.append('[资料](unchanged.txt)');
+  await turn.collectLinks();
+  assert.equal(turn.paths.size,0);
+});
+
 test('shell outputs require both an observed change and a local Markdown link in the answer', async t => {
   const {cwd,dir,turn,store} = await fixture(t);
   const report = path.join(cwd,'weekly report.md');
@@ -156,8 +196,12 @@ test('shell outputs require both an observed change and a local Markdown link in
   await fs.writeFile(existing,'before');
   await fs.writeFile(path.join(cwd,'unchanged.txt'),'old reference');
   await fs.writeFile(path.join(dir,'outside.txt'),'outside');
+  // Separate the real writes across filesystem ticks. APFS can batch older
+  // events and NTFS timestamps can lag behind the JS clock on immediate writes.
+  await new Promise(resolve=>setTimeout(resolve,25));
   turn.watch();
   t.after(()=>turn.stopWatching());
+  await new Promise(resolve=>setTimeout(resolve,25));
   await fs.writeFile(report,'delivered');
   await fs.writeFile(existing,'updated');
   await fs.writeFile(path.join(cwd,'background.log'),'noise');

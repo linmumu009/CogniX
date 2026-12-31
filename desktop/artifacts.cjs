@@ -5,7 +5,7 @@ const {createWriteStream, watch} = require('node:fs');
 const {randomUUID} = require('node:crypto');
 const path = require('node:path');
 const {pipeline} = require('node:stream/promises');
-const {importBytes, readHandle, maxFileBytes} = require('./files.cjs');
+const {previewBytes, readHandle, maxFileBytes} = require('./files.cjs');
 
 const maxArtifacts = 64;
 // Only ask the OS to open common document types. Scripts, shortcuts and
@@ -103,7 +103,14 @@ class TurnOutputs {
   }
 
   watch() {
-    this.startedNs = BigInt(Date.now()) * 1000000n;
+    const now=Date.now();
+    this.startedNs=BigInt(now)*1000000n;
+    // macOS may coalesce changes from just before watch() with the first
+    // event batch. Compare APFS times within that same millisecond, too.
+    if (process.platform==='darwin') {
+      const precise=performance.timeOrigin+performance.now();
+      if (Math.trunc(precise)===now) this.startedNs+=BigInt(Math.trunc((precise-now)*1e6));
+    }
     // Windows delivers subtree notifications from a single directory handle.
     // On other systems avoid any recursive watch implementation that walks
     // the project to install watchers on each subdirectory.
@@ -316,16 +323,16 @@ class ArtifactStore {
     } catch (error) { await handle.close(); throw error; }
   }
 
-  async preview(id) { return this.previewFile(this.lookup(id)); }
+  async preview(id,options) { return this.previewFile(this.lookup(id),options); }
 
-  async previewFile(row) {
+  async previewFile(row,options) {
     const result = {name:row.name, path:row.filename, ...await this.check(row)};
     if (result.status !== 'available' || archiveExtension.test(row.name)) return result;
     if (result.size > maxFileBytes) return {...result,note:result.note + '文件超过 8 MiB，无法在应用内预览。'};
     let handle;
     try {
       handle = await this.openHandle(row);
-      result.preview = await importBytes(row.name, await readHandle(handle, maxFileBytes));
+      Object.assign(result,await previewBytes(row.name,await readHandle(handle,maxFileBytes),options));
     } catch (error) {
       Object.assign(result, await this.check(row));
       if (result.status === 'available') result.note += '无法预览：' + error.message;

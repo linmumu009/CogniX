@@ -168,7 +168,7 @@ async function packageApp(runtime, flags, compiler, qwenPreview) {
 try {
   if (process.platform !== 'win32' || process.arch !== 'x64') throw new Error('This distribution targets Windows x64.');
   const command = process.argv[2];
-  if (!['start', 'package'].includes(command)) throw new Error('Usage: node scripts/windows.mjs start | package [--installer] [--offline | --available | --system-only | --qwen-preview]');
+  if (!['start', 'runtime', 'package'].includes(command)) throw new Error('Usage: node scripts/windows.mjs start | runtime | package [--installer] [--offline | --available | --system-only | --qwen-preview]');
   const preview = process.argv.includes('--qwen-preview');
   if (['--offline','--system-only','--available','--qwen-preview'].filter(flag=>process.argv.includes(flag)).length>1)
     throw new Error('Select only one CLI packaging option.');
@@ -177,7 +177,7 @@ try {
   const compiler = command === 'package' && process.argv.includes('--installer') ? installerCompiler() : undefined;
   const runtime = await acquireRuntime();
   if (command === 'start') run(await developmentExecutable(runtime),[root,...process.argv.slice(3)]);
-  else await packageApp(runtime,process.argv.slice(3),compiler,preview);
+  else if (command==='package') await packageApp(runtime,process.argv.slice(3),compiler,preview);
 } catch (error) {
   console.error(error.message);
   process.exitCode = 1;

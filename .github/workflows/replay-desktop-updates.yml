@@ -1,0 +1,50 @@
+name: Replay desktop updates
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [codex/mac-update-study]
+    paths:
+      - '.github/workflows/replay-desktop-updates.yml'
+      - 'desktop/client-*.cjs'
+      - 'scripts/replay-zip-update.cjs'
+      - 'scripts/verify-published-upgrade.cjs'
+      - 'scripts/verify-incremental-update.cjs'
+      - 'scripts/update-delta.cjs'
+
+permissions:
+  contents: read
+
+jobs:
+  replay:
+    timeout-minutes: 23
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {runner: macos-26, kind: arm64}
+          - {runner: macos-15-intel, kind: x64}
+          - {runner: windows-2025, kind: portable}
+          - {runner: windows-2025, kind: installer}
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - name: Check the update service and platform adapter
+        shell: bash
+        run: |
+          tests=(desktop/client-update-windows.test.cjs)
+          if [[ "$RUNNER_OS" == macOS ]]; then
+            tests=(desktop/client-update-macos.test.cjs desktop/client-mac-archive.test.cjs)
+          fi
+          node --test desktop/client-{transfer,delta,updates,update-ui,mac-migration,release-pipeline}.test.cjs desktop/storage-cache.test.cjs "${tests[@]}"
+      - name: Install published fixtures and exercise the development updater
+        run: |
+          npm install --prefix build/upgrade-qa --ignore-scripts --no-audit --no-fund --no-package-lock playwright@1.65.2
+          node scripts/replay-zip-update.cjs ${{ matrix.kind }}

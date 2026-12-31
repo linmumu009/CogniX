@@ -36,6 +36,8 @@ Under **Desktop settings → Model settings → Protocols and endpoints**, a not
 
 **Incremental updates and resumable downloads** · Both Windows editions and both Mac architectures can reuse a cached installer and download just the changes. The update dialog shows transfer size and savings. Clients running 0.50.0 or earlier still need a full download for their first upgrade. [Measurements and requirements (Chinese)](docs/incremental-updates.md)
 
+The development branch adds ZIP updates on both Mac architectures and can convert a cached DMG locally. Clients running 0.52.0 still use a DMG for their next upgrade. Manual downloads remain DMGs. [Cache migration tests (Chinese)](docs/mac-update-study.md)
+
 **New in 0.45.0** · Duplicate providers and choose which protocols each model can use. The model picker groups models by provider and explains why some are unavailable. Claude Code displays streaming text as it arrives.
 
 **Sessions and branches** · A divider below the last inherited reply shows which chat the branch came from. Five agents can branch at a specific reply, rewind for edits and retries, and compact history. Verified versions of Codex, Claude Code and Step Code can switch models on the same saved API connection. In **Data controls**, preview and import managed transcripts as text or move unused records to recovery and restore them. [Version coverage and limitations for all eight agents (Chinese)](docs/session-lifecycle.md)
@@ -58,6 +60,7 @@ The macOS preview is ad-hoc signed and has yet to be notarized by Apple. You may
 
 - **Organize conversations and materials.** Group chats, documents, and working folders by project. Search history, preview and jump to turns in long chats, or branch into a new chat or a side chat from a reply.
 - **Independent project threads.** Type “Create a thread in this project and ask it who it is.” Click **New thread** or type `/thread` to choose an agent and send the same question to one to four new chats. Each chat has its own history and shares the project folder. The original agent receives the questions and replies for a summary. Use `/threads` to check progress, open the exact reply or ask a follow-up. Each agent may use its own project memory and incur additional model usage.
+- **Right sidebar (development build).** See changes, outputs and threads in Summary. Click a file link to read alongside the chat, drag tabs to reorder them and use **+** to open Files, Git or Terminal. Collapse and reopen the sidebar to pick up where you left off.
 - **Work in your project.** Choose an agent and model per conversation, preview files, use the terminal and Git, and review code changes. When extra permissions are requested, inspect the operation and its scope.
 - **Bring sources into a conversation.** Reference library items, selected text from a webpage, or another chat. Then revisit sources, open output files, or save a reply.
 - **Manage local data.** Use an isolated temporary chat, or export, back up, and restore saved data.

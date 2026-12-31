@@ -395,7 +395,7 @@ function rememberMessageFocus() {
   if (!row) return null;
   const action = focus.matches('button,a[href],summary') ? focus : null;
   return {id:row.id,name:action && (action.getAttribute('aria-label') || action.textContent),
-    anchor:focus.dataset.answerAnchor, runFold:focus.matches('.run-fold-toggle'),
+    anchor:focus.dataset.answerAnchor || row.dataset.pendingAnswerAnchor, runFold:focus.matches('.run-fold-toggle'),
     runSummary:focus.matches('.run-summary-trigger')};
 }
 function restoreMessageFocus(saved) {
@@ -405,6 +405,7 @@ function restoreMessageFocus(saved) {
   const action = [...row.querySelectorAll('button:not(:disabled),a[href],summary')].find(el =>
     saved.anchor ? el.dataset.answerAnchor === saved.anchor :
       saved.name && (el.getAttribute('aria-label') || el.textContent) === saved.name);
+  if (!action && saved.anchor) row.dataset.pendingAnswerAnchor=saved.anchor;
   (action || (saved.runFold && row.querySelector('.run-fold-toggle')) ||
     (saved.runSummary && row.querySelector('.run-summary-trigger')) || row).focus({preventScroll:true});
 }

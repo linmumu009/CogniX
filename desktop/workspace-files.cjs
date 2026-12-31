@@ -3,9 +3,10 @@
 const fs = require('node:fs/promises');
 const path = require('node:path');
 const {spawn} = require('node:child_process');
-const {readHandle} = require('./files.cjs');
+const {readHandle, previewBytes, isBinaryPreview, maxFileBytes, maxTextBytes} = require('./files.cjs');
 
 const maxPreviewBytes = 2 * 1024 * 1024;
+const renderedText = new Set(['md','markdown','mdx','tex','html','htm']);
 const pageLines = 120;
 const maxLineWidth = 4000;
 const ignoredSearchDirs = new Set(['node_modules','.venv','__pycache__','target','dist','build']);
@@ -18,12 +19,13 @@ function safePart(part) {
     !/^(con|prn|aux|nul|com[1-9¹²³]|lpt[1-9¹²³])(?:\.|$)/i.test(part);
 }
 
-// Keep the path passed to the editor and the path used by the text reader
+// Keep the path passed to the editor and the path used by the preview reader
 // inside the same approved, canonical root. A junction can occur at any depth.
 async function workspacePath(cwd,relative,kind = 'file') {
   if (typeof relative !== 'string' || relative.length > 4096) throw new Error(pathError);
   const parts = relative ? relative.replaceAll('\\','/').split('/') : [];
-  if (!parts.every(safePart) || (!parts.length && kind !== 'directory')) throw new Error(pathError);
+  const allowDirectory = kind === 'directory' || kind === 'preview';
+  if (!parts.every(safePart) || (!parts.length && !allowDirectory)) throw new Error(pathError);
   let filename = cwd;
   for (const part of parts) {
     // Windows can host case-sensitive directories. Test the actual directory
@@ -32,32 +34,36 @@ async function workspacePath(cwd,relative,kind = 'file') {
     filename = path.join(filename,part);
   }
   const stats = await fs.lstat(filename,{bigint:true});
-  if (kind === 'directory' ? !stats.isDirectory() : !stats.isFile() || stats.nlink !== 1n)
+  if (stats.isDirectory() ? !allowDirectory : kind === 'directory' || !stats.isFile() || stats.nlink !== 1n)
     throw new Error(pathError);
   const canonical = await fs.realpath(filename);
   if (path.relative(filename,canonical)) throw new Error('工作区无法跟随链接或重定向目录。');
   return {filename,stats};
 }
 
-async function readText(cwd,relative,limit = maxPreviewBytes) {
-  const {filename,stats} = await workspacePath(cwd,relative);
-  if (stats.size > limit) throw new Error('文件超过文本预览上限（2 MiB）。可在外部编辑器查看。');
+async function readChecked({filename,stats},limit) {
+  if (stats.size > limit) throw new Error(limit === maxPreviewBytes ?
+    '文件超过文本预览上限（2 MiB）。可在外部编辑器查看。' : '文件超过 8 MiB，无法在应用内预览。');
   const handle = await fs.open(filename,'r');
   try {
     const opened = await handle.stat({bigint:true});
     if (!opened.isFile() || opened.nlink !== 1n || opened.dev !== stats.dev || opened.ino !== stats.ino ||
         opened.birthtimeNs !== stats.birthtimeNs || path.relative(filename,await fs.realpath(filename)))
       throw new Error('读取时文件已被替换，请刷新后重试。');
-    const bytes = await readHandle(handle,limit);
-    // Most source is UTF-8. Windows PowerShell also creates BOM-tagged UTF-16.
-    const encoding = bytes[0] === 255 && bytes[1] === 254 ? 'utf-16le' :
-      bytes[0] === 254 && bytes[1] === 255 ? 'utf-16be' : 'utf-8';
-    let value;
-    try { value = new TextDecoder(encoding,{fatal:true}).decode(bytes); }
-    catch { throw new Error('文件编码无法预览。可在外部编辑器查看。'); }
-    if (/[\x00-\x08\x0e-\x1f]/.test(value)) throw new Error('二进制文件没有文本预览。');
-    return {value,bytes:bytes.length};
+    return await readHandle(handle,limit);
   } finally { await handle.close(); }
+}
+
+async function readText(entry) {
+  const bytes = await readChecked(entry,maxPreviewBytes);
+  // Most source is UTF-8. Windows PowerShell also creates BOM-tagged UTF-16.
+  const encoding = bytes[0] === 255 && bytes[1] === 254 ? 'utf-16le' :
+    bytes[0] === 254 && bytes[1] === 255 ? 'utf-16be' : 'utf-8';
+  let value;
+  try { value = new TextDecoder(encoding,{fatal:true}).decode(bytes); }
+  catch { throw new Error('文件编码无法预览。可在外部编辑器查看。'); }
+  if (/[\x00-\x08\x0e-\x1f]/.test(value)) throw new Error('二进制文件没有文本预览。');
+  return {value,bytes:bytes.length};
 }
 
 async function list(cwd,relative,offset = 0) {
@@ -103,7 +109,7 @@ async function search(cwd,{mode,query,scope = ''}) {
         continue;
       }
       let file;
-      try { file = await readText(cwd,relative); } catch { skipped++; continue; }
+      try { file = await readText(await workspacePath(cwd,relative)); } catch { skipped++; continue; }
       bytesRead += file.bytes;
       const lines = file.value.split(/\r\n|\r|\n/);
       for (let n = 0; n < lines.length; n++) {
@@ -126,12 +132,26 @@ function lineNumber(value) {
 }
 
 async function preview(cwd,op) {
-  const {value} = await readText(cwd,op.path);
+  const rich = op.type === 'preview';
+  const requestedLine = lineNumber(op.line);
+  const entry = await workspacePath(cwd,op.path,rich ? 'preview' : 'file');
+  if (entry.stats.isDirectory()) return {kind:'directory',path:op.path};
+  const name = path.basename(entry.filename);
+  const format = path.extname(name).slice(1).toLowerCase();
+  if (rich && isBinaryPreview(format)) {
+    const {office,preview} = await previewBytes(name,await readChecked(entry,maxFileBytes));
+    return office ? {kind:'office',path:op.path,name,format,office} : {path:op.path,...preview};
+  }
+  const {value} = await readText(entry);
   const lines = value.split(/\r\n|\r|\n/);
-  const line = Math.min(lines.length,lineNumber(op.line));
+  const line = Math.min(lines.length,requestedLine);
   const start = Math.floor((line-1)/pageLines)*pageLines;
-  return {path:op.path,total:lines.length,line,first:start+1,lines:lines.slice(start,start+pageLines)
+  const page = {path:op.path,total:lines.length,line,first:start+1,lines:lines.slice(start,start+pageLines)
     .map(text => text.length > maxLineWidth ? text.slice(0,maxLineWidth)+'…' : text)};
+  if (!rich) return page;
+  // Keep source paging and line jumps available even when rendering is too costly.
+  if (renderedText.has(format) && Buffer.byteLength(value) <= maxTextBytes) page.text = value;
+  return {kind:'text',format,...page};
 }
 
 function officeChoices(platform,env,home,extension) {
@@ -220,7 +240,8 @@ async function runFileAction(cwd,op) {
     }
     case 'list': return list(cwd,op.path ?? '',op.offset);
     case 'search': return search(cwd,op);
-    case 'read': return preview(cwd,op);
+    case 'read':
+    case 'preview': return preview(cwd,op);
     case 'editor': {
       const {filename} = await workspacePath(cwd,op.path);
       const editor = (await availableEditors()).find(entry => entry.id === op.editor);

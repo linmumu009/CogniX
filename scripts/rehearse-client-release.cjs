@@ -14,13 +14,14 @@ const {execFile,spawn} = require('node:child_process');
 const {setTimeout:delay} = require('node:timers/promises');
 const exec = promisify(execFile);
 const {repository,releaseAPI}=require('../desktop/maintenance.cjs');
-const {suffixes}=require('../desktop/client-release.cjs');
+const {suffixes,macZipSuffixes}=require('../desktop/client-release.cjs');
 const version=require('../package.json').version;
 const kind=process.argv[2];
 const mac=process.platform==='darwin';
 const installer=kind==='installer';
 const root=path.resolve(__dirname,'..');
 const name=v=>'CogniX-'+v+'-'+suffixes[kind];
+const archiveName=v=>'CogniX-'+v+'-'+macZipSuffixes[kind];
 const key='HKCU:/Software/Microsoft/Windows/CurrentVersion/Uninstall/CogniX.Workspace.WindowsInstaller_is1';
 const win=require('../desktop/client-update-windows-worker.cjs');
 
@@ -35,10 +36,15 @@ async function build(v) {
   const args=[command,'package',...(installer?['--installer']:[])];
   const child=spawn(process.execPath,args,{cwd:root,stdio:'inherit'});
   assert.equal((await once(child,'exit'))[0],0,'Build failed for '+v);
-  const file=path.join(root,'dist',name(v));
-  const sha=await digest(file);
-  console.log('Built',name(v),sha);
-  return {file,v,sha,size:(await fs.stat(file)).size};
+  async function inspect(filename) {
+    const file=path.join(root,'dist',filename);
+    const sha=await digest(file);
+    console.log('Built',filename,sha);
+    return {file,v,sha,size:(await fs.stat(file)).size};
+  }
+  const built=await inspect(name(v));
+  if (mac) built.zip=await inspect(archiveName(v));
+  return built;
 }
 
 // This function is serialized into the starting build only. The renderer
@@ -87,7 +93,8 @@ function testBoot(old,kind,api,repo,driveUI) {
   const original=globalThis.fetch;
   globalThis.fetch=(url,opts)=>{
     if (url===api || String(url).startsWith(repo+'/releases/download/'))
-      return original(process.env.COGNIX_TEST_FEED+(url===api?'/latest':'/package'),opts);
+      return original(process.env.COGNIX_TEST_FEED+(url===api?'/latest':
+        String(url).endsWith('-macos-'+kind+'.zip')?'/archive':'/package'),opts);
     return original(url,opts);
   };
   log({event:'start',recovered,version:app.getVersion()});
@@ -211,14 +218,16 @@ async function main() {
       const v=asset.v;
       if(req.url==='/latest') {
         res.setHeader('Content-Type','application/json');
-        res.end(JSON.stringify({tag_name:'v'+v,draft:false,prerelease:false,body:'## 更新内容\nRelease rehearsal',
-          assets:[{name:name(v),state:'uploaded',size:asset.size,digest:'sha256:'+asset.sha,
-            browser_download_url:repository+'/releases/download/v'+v+'/'+name(v)}]}));
-      } else if (req.url==='/package') {
-        console.log('Serving',name(v));
-        downloads.push(v);
-        res.setHeader('Content-Length',asset.size);
-        createReadStream(asset.file).on('error',()=>res.destroy()).pipe(res);
+        const assets=(mac?[asset,asset.zip]:[asset]).map(item=>({
+          name:path.basename(item.file),state:'uploaded',size:item.size,digest:'sha256:'+item.sha,
+          browser_download_url:repository+'/releases/download/v'+v+'/'+path.basename(item.file)}));
+        res.end(JSON.stringify({tag_name:'v'+v,draft:false,prerelease:false,body:'## 更新内容\nRelease rehearsal',assets}));
+      } else if (req.url==='/package' || (mac && req.url==='/archive')) {
+        const served=req.url==='/archive'?asset.zip:asset;
+        console.log('Serving',path.basename(served.file));
+        downloads.push(path.basename(served.file));
+        res.setHeader('Content-Length',served.size);
+        createReadStream(served.file).on('error',()=>res.destroy()).pipe(res);
       } else res.writeHead(404).end();
     } catch(error) {res.destroy(error);}
   });
@@ -252,7 +261,9 @@ async function main() {
     }
     const rows=await events();
     assert(finished,'No clean, confirmed launch of the release');
-    assert.deepEqual(downloads,[fault.v,version]);
+    // The new client must choose the ZIP even with the legacy DMG listed
+    // first. Exercise startup failure and rollback on this exact path.
+    assert.deepEqual(downloads,[fault.v,version].map(mac?archiveName:name));
     assert.deepEqual(rows.map(e=>e.event),['start','window','quit','fault','start','window','quit']);
     assert.equal(rows[3].version,fault.v);
     assert.equal(rows[4].version,from.v);
@@ -275,9 +286,12 @@ async function main() {
     assert.equal(chat.draft,'Keep my draft');
     assert.equal(chat.messages[1].text,'Keep this answer');
     assert.equal((await json(settings)).theme,'dark');
-    assert.equal(await digest(candidate.file),candidate.sha);
     await fs.mkdir(path.join(root,'build/verified'),{recursive:true});
-    await fs.rename(candidate.file,path.join(root,'build/verified',name(version)));
+    for (const asset of mac?[candidate,candidate.zip]:[candidate]) {
+      assert.equal(await digest(asset.file),asset.sha);
+      await fs.rename(asset.file,path.join(root,'build/verified',path.basename(asset.file)));
+      console.log('Verified release asset',path.basename(asset.file),asset.size,asset.sha);
+    }
     console.log('PASS: real exit, early failure, automatic rollback, retry, restart, draft and history.',kind,ids[0],candidate.sha);
   } finally {
     server.close();

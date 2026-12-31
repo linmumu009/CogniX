@@ -2,11 +2,13 @@
 
 (() => {
   const t = window.CognixI18n?.t || (text => text);
-  let currentPreview = null;
+  const previews = new Set();
+  let previewSequence = 0;
   let dismissHint, hintOwner;
   let previewObserver;
   const waitingPreviews = new Map();
   const replySources = new WeakMap();
+  const summaryItems = new WeakMap();
   const expandedSources = new Set();
   const artifactStates = new Map();
   const deliveryFolder = /^\.cognix-output\/[\da-f-]{36}\//i;
@@ -14,6 +16,8 @@
   function deferPreview(node,load) {
     queueMicrotask(() => {
       if (!node.isConnected) return;
+      // The sidebar sits outside the transcript observer's root.
+      if (node.closest('#workspaceDialog')) {load();return;}
       previewObserver ??= new IntersectionObserver(entries => {
         for (const {target,isIntersecting} of entries) {
           if (!isIntersecting) continue;
@@ -104,7 +108,9 @@
 
   function showWeb(url, title, excerpt, chat, message, opener, {onReturn} = {}) {
     if (chat && message && !onReturn) {
-      const {body,toolbar,feedback} = previewFrame(chat,message,{name:title,path:url.href},opener);
+      const frame = previewFrame(chat,message,{name:title,path:url.href},opener,{resource:'web:'+url.href,excerpt});
+      if (!frame) return;
+      const {body,toolbar,feedback} = frame;
       body.append(element(excerpt ? 'pre' : 'p',excerpt ? 'attachment-text' : 'answer-preview-note',
         excerpt || t('打开原网页阅读全文。','Open the source page to read the full text.')));
       previewAction(toolbar,feedback,t('打开网页','Open web page'),() => api.openSource(url.href));
@@ -254,6 +260,19 @@
       offset:inThread ? offset(opener) : null,rowOffset:offset(row),place:CognixThreadView.capture()};
   }
 
+  // File mentions and change links may be inserted after a transcript
+  // refresh. Restore only while focus is still on that same message.
+  function restoreFileFocus(container) {
+    const row=container.closest?.('#messages .message');
+    if (!row || document.activeElement!==row || !row.dataset.pendingAnswerAnchor) return;
+    const target=[...container.querySelectorAll('[data-answer-anchor]')]
+      .find(item=>item.dataset.answerAnchor===row.dataset.pendingAnswerAnchor);
+    if (target) {
+      delete row.dataset.pendingAnswerAnchor;
+      target.focus({preventScroll:true});
+    }
+  }
+
   function returnToOrigin(origin) {
     if (!origin || selected()?.id !== origin.chatId) return;
     const {opener,anchor,messageId,place,inThread}=origin;
@@ -262,6 +281,7 @@
     const replacement = anchor && [...(row?.querySelectorAll('[data-answer-anchor]') || [])]
       .find(node => node.dataset.answerAnchor === anchor);
     const target = inThread ? (row?.contains(opener) ? opener : replacement || row) : row;
+    if (row && target===row && inThread && anchor) row.dataset.pendingAnswerAnchor=anchor;
     const offset = target === row ? origin.rowOffset : origin.offset;
     const details = target?.closest('details');
     if (details && details !== target && !target.matches('summary')) details.open = true;
@@ -272,20 +292,34 @@
     (target?.getClientRects().length ? target : $('openWorkbench')).focus({preventScroll:true});
   }
 
+  function activePreview() {
+    for (const item of previews) if (CognixWorkspace.isActivePreview(item.pane)) return item;
+  }
+
+  function closeAllPreviews() {
+    for (const {pane} of [...previews]) CognixWorkspace.closePreview(pane);
+  }
+
   function closePreview(restoreFocus = true,{returnToMessage = false} = {}) {
-    if (!currentPreview) return false;
-    const {pane,origin} = currentPreview;
-    currentPreview = null;
-    pane.remove();
-    CognixWorkspace.showOutputs();
+    const current = activePreview();
+    if (!current) return false;
+    const {pane,origin} = current;
+    CognixWorkspace.closePreview(pane);
     if (!restoreFocus) return true;
     const {opener,inThread}=origin;
-    if (!returnToMessage && !inThread && opener?.isConnected && opener.getClientRects().length) {
+    if (returnToMessage) {
+      CognixWorkspace.close({focus:false});
+      returnToOrigin(origin);
+    } else if (!inThread && opener?.isConnected && opener.getClientRects().length) {
       opener.focus({preventScroll:true});
-      return true;
     }
-    CognixWorkspace.close({focus:false});
-    returnToOrigin(origin);
+    return true;
+  }
+
+  function refreshPreview() {
+    const refresh = activePreview()?.refresh;
+    if (!refresh || refresh.hidden || refresh.disabled) return false;
+    refresh.click();
     return true;
   }
 
@@ -305,28 +339,64 @@
     return pre;
   }
 
-  function previewFrame(chat,message,item,opener,onRefresh,origin=captureOrigin(chat,message,opener)) {
-    closePreview(false);
+  function renderPreviewFile(frame,snapshot) {
+    const {body,controls}=frame;
+    const file=snapshot.preview;
+    body.append(previewBody(snapshot));
+    if (!['md','markdown','tex','html','htm'].includes(file.format) || file.kind!=='text') return;
+    const rendered=[...body.childNodes];
+    const source=element('pre','answer-preview-text',file.text);
+    source.tabIndex=0;
+    const toggle=iconButton('code',t('查看源码','View source'),'icon-btn answer-source-toggle',()=>{
+      const raw=!body.contains(source);
+      if (raw) body.replaceChildren(source);
+      else body.replaceChildren(...rendered);
+      toggle.setAttribute('aria-pressed',String(raw));
+      toggle.title=raw ? t('返回预览','Show preview') : t('查看源码','View source');
+      toggle.setAttribute('aria-label',toggle.title);
+    });
+    toggle.setAttribute('aria-pressed','false');
+    controls.prepend(toggle);
+    frame.sourceToggle=toggle;
+  }
+
+  function previewFrame(chat,message,item,opener,{resource,excerpt,onRefresh,origin=captureOrigin(chat,message,opener)}) {
     dismissHint?.();
+    if (chat.sealed || selected()?.id !== chat.id || window.CognixVault?.has(chat.id)) return;
+    if (origin.sourceChatId && (window.displayOrigin?.(message)?.chat.sealed || window.CognixVault?.has(origin.sourceChatId))) return;
+    // Keep URLs, excerpts and source IDs out of tab keys. Even identical paths
+    // in two replies may have different permissions or point to different files.
+    for (const saved of previews) {
+      const from = saved.origin;
+      if (from.chatId !== origin.chatId || from.messageId !== origin.messageId ||
+          from.sourceChatId !== origin.sourceChatId || from.sourceReplyId !== origin.sourceReplyId ||
+          saved.resource !== resource || saved.excerpt !== excerpt) continue;
+      if (CognixWorkspace.activatePreview(chat,saved.key)) {
+        saved.origin = origin;
+        return;
+      }
+    }
+    const key = 'preview-' + (++previewSequence);
     const pane = element('aside','answer-preview');
-    pane.id = 'answerPreview';
-    pane.setAttribute('aria-labelledby','answerPreviewTitle');
-    const title = element('h2','',item.name);
-    title.id = 'answerPreviewTitle';
-    title.title = item.name;
-    title.tabIndex = -1;
+    const title = element('h2','sr-only',item.name);
+    function onVisibilityChange(visible) {
+      pane.id = visible ? 'answerPreview' : key;
+      title.id = pane.id+'Title';
+      pane.setAttribute('aria-labelledby',title.id);
+    }
+    onVisibilityChange(false);
     const heading = element('div','answer-preview-head');
     const close = iconButton('x',t('关闭预览','Close preview'),'icon-btn',() => closePreview());
     const refresh = iconButton('refresh',t('刷新','Refresh'),'icon-btn',onRefresh);
     refresh.hidden = !onRefresh;
     const location = element('p','answer-preview-path',item.path);
     location.title = item.path;
-    const back = button(t('返回原消息','Return to message'),'answer-preview-return',() => closePreview(true,{returnToMessage:true}));
-    back.prepend(CognixIcon('arrow-up'));
+    const back = iconButton('arrow-up',t('返回原消息','Return to message'),'icon-btn answer-preview-return',
+      () => closePreview(true,{returnToMessage:true}));
     const identity = element('div','answer-preview-identity');
-    identity.append(title,location,back);
+    identity.append(title,location);
     const controls = element('div','answer-preview-controls');
-    controls.append(refresh,close);
+    controls.append(back,refresh,close);
     heading.append(identity,controls);
     const viewport = element('div','answer-preview-body');
     const body = element('div','answer-preview-sheet');
@@ -338,10 +408,14 @@
     feedback.setAttribute('role','status');
     const toolbar = element('div','answer-preview-actions');
     pane.append(heading,viewport,feedback,toolbar);
-    CognixWorkspace.mountPreview(chat,pane);
-    currentPreview = {pane,origin,refresh};
+    const entry = {key,resource,excerpt,pane,origin,refresh};
+    previews.add(entry);
+    CognixWorkspace.mountPreview(chat,pane,{key,title:item.name,onVisibilityChange,onClose:() => previews.delete(entry)});
+    if (!previews.has(entry)) return;
     close.focus({preventScroll:true});
-    return {pane,body,feedback,toolbar,refresh,location,controls};
+    // The workspace detaches a chat while it is cached. Pending loads may
+    // finish offscreen, but must not update a closed or revoked preview.
+    return {pane,body,feedback,toolbar,refresh,location,controls,alive:() => previews.has(entry)};
   }
 
   function addPreviewZoom({body,controls}) {
@@ -357,8 +431,9 @@
 
   function openImage(chat,message,image,opener) {
     const info = {id:image.imageHash,name:image.name,path:t('保存在对话中的图片原件','Original image saved with this chat')};
-    const frame = previewFrame(chat,message,info,opener,load);
-    const {pane,body,feedback,toolbar,refresh} = frame;
+    const frame = previewFrame(chat,message,info,opener,{resource:image.imageHash ? 'image:'+image.imageHash : image,onRefresh:load});
+    if (!frame) return;
+    const {pane,body,feedback,toolbar,refresh,alive} = frame;
     pane.classList.add('media-image-viewer');
     const zoom = addPreviewZoom(frame);
     async function load() {
@@ -366,7 +441,7 @@
       previewState(body,feedback,'loading',t('正在读取图片…','Loading image…'));
       try {
         const original = image.dataUrl ? image : await api.loadImage(image);
-        if (!pane.isConnected) return;
+        if (!alive()) return;
         clearPreviewState(body,feedback);
         body.append(previewBody({name:image.name,preview:original}));
         zoom('image');
@@ -382,11 +457,29 @@
           }));
         }
       } catch (error) {
-        if (pane.isConnected) previewState(body,feedback,'error',t('无法预览图片','Image preview unavailable'),cleanError(error));
+        if (alive()) previewState(body,feedback,'error',t('无法预览图片','Image preview unavailable'),cleanError(error));
       }
       finally {refresh.disabled = false;}
     }
     void load();
+  }
+
+  async function showDocumentAttachment(file,{body,feedback,alive}) {
+    if (!window.CognixOfficePreview) {previewOriginalPdf(file,body);return;}
+    previewState(body,feedback,'loading',t('正在读取文件…','Reading file…'));
+    try {
+      const original = file.dataUrl ? file : await api.loadImage(file);
+      if (!alive()) return;
+      const documentView = window.CognixOfficePreview.render({format:'pdf',dataUrl:original.dataUrl,text:file.text || ''});
+      clearPreviewState(body,feedback);
+      body.dataset.content = 'office';
+      body.append(documentView);
+    } catch (error) {
+      if (!alive()) return;
+      clearPreviewState(body,feedback);
+      feedback.textContent = cleanError(error);
+      previewOriginalPdf(file,body);
+    }
   }
 
   function openAttachment(chat,message,file,opener) {
@@ -398,14 +491,21 @@
     }
     const snapshotPath=file.kind==='document' ? t('原件随消息保存','Original saved with this message') :
       t('快照随消息保存','Snapshot saved with this message');
-    const {body,feedback,toolbar}=previewFrame(chat,message,{name:file.name,path:snapshotPath},opener);
+    const resource=file.nameOnly ? 'missing:'+opener?.dataset.answerAnchor : file;
+    const frame=previewFrame(chat,message,{name:file.name,path:snapshotPath},opener,{resource});
+    if (!frame) return;
+    const {body,feedback,toolbar}=frame;
     if (file.unavailable) {
       previewState(body,feedback,'error',t('附件快照不可用','Attachment snapshot unavailable'),file.nameOnly ?
         t('这条旧消息仅保存了文件名。','This older message saved only the file name.') :
         t('本机缺少这份附件的快照。','The attachment snapshot is missing from this device.'));
       return;
     }
-    if (file.kind==='document') previewOriginalPdf(file,body);
+    if (file.kind==='document') void showDocumentAttachment(file,frame);
+    else if (['markdown','md','tex'].includes(file.format)) {
+      renderPreviewFile(frame,{name:file.name,preview:file});
+      addPreviewZoom(frame)('text');
+    }
     else {
       const text = element('pre','attachment-text',file.text);
       text.tabIndex = 0;
@@ -434,7 +534,9 @@
   }
 
   function showLinkFailure(chat,message,name,detail,opener,origin) {
-    const {body,feedback}=previewFrame(chat,message,{name,path:name},opener,undefined,origin);
+    const frame=previewFrame(chat,message,{name,path:name},opener,{resource:'error:'+name,origin});
+    if (!frame) return;
+    const {body,feedback}=frame;
     previewState(body,feedback,'error',t('无法预览文件','File preview unavailable'),detail);
   }
 
@@ -547,10 +649,12 @@
   }
 
   function openArtifact(chat, message, artifact, opener) {
+    if (!artifact.review && !message.artifacts?.some(file=>file?.id===artifact.id && file.path===artifact.path)) return;
     const scoped = artifact.review || message.reviewId || window.displayOrigin?.(message);
     const requestId = () => scoped ? fileRequest(chat,message,artifact) : artifact.id;
-    const frame = previewFrame(chat,message,artifact,opener,load);
-    const {pane,body,feedback,toolbar,refresh,location} = frame;
+    const frame = previewFrame(chat,message,artifact,opener,{resource:'artifact:'+artifact.id,onRefresh:load});
+    if (!frame) return;
+    const {pane,body,feedback,toolbar,refresh,location,alive} = frame;
     const type = artifactType(artifact);
     const meta = element('div','artifact-preview-meta');
     const status = element('span','artifact-status');
@@ -558,6 +662,7 @@
     location.replaceWith(meta);
     meta.append(element('span','artifact-format',type.label),status);
     if (folder) meta.append(element('span','artifact-card-location',folder));
+    location.classList.add('sr-only');
     meta.append(location);
     toolbar.classList.add('artifact-preview-toolbar');
     const originals = element('div','artifact-original-actions');
@@ -578,13 +683,13 @@
             feedback.textContent = t('已另存副本。','Copy saved.');
           }
         } catch (err) {
-          if (!pane.isConnected) return;
+          if (!alive() || !CognixWorkspace.isActivePreview(pane)) return;
           await load();
           feedback.textContent = [cleanError(err),feedback.textContent].filter(Boolean).join(' ');
         } finally {
           toolbar.inert = false;
           refresh.disabled = false;
-          if (pane.isConnected && returnFocus && document.activeElement === document.body)
+          if (alive() && returnFocus && CognixWorkspace.isActivePreview(pane) && document.activeElement === document.body)
             (control.isConnected ? control : refresh).focus({preventScroll:true});
         }
       });
@@ -597,16 +702,18 @@
       refresh.disabled = true;
       toolbar.replaceChildren(originals,extras);
       originals.replaceChildren();extras.replaceChildren();
+      frame.sourceToggle?.remove();frame.sourceToggle=null;
       setArtifactStatus(status,'');
       zoom('');
       previewState(body,feedback,'loading',t('正在读取文件…','Reading file…'));
       try {
         const data = scoped ? await api.artifactAction(requestId(),'preview') : await api.artifactPreview(artifact.id);
-        if (!pane.isConnected || sequence !== request) return;
-        location.title = location.textContent = data.path || artifact.path;
-        const state = data.status !== 'available' ? data.status : data.changed ? 'changed' : !data.preview ? 'original' : '';
+        if (!alive() || sequence !== request) return;
+        meta.title = location.title = location.textContent = data.path || artifact.path;
+        const office = data.office && window.CognixOfficePreview;
+        const state = data.status !== 'available' ? data.status : data.changed ? 'changed' : !data.preview && !office ? 'original' : '';
         setArtifactStatus(status,state);
-        rememberArtifactState(artifact.id,state);
+        if (selected()?.id === chat.id) rememberArtifactState(artifact.id,state);
         if (!artifact.review && /\.html?$/i.test(data.name)) {
           const publish = button(t('发布网站…','Publish website…'),'dialog-btn',() => publishSite(artifact.id,data));
           publish.setAttribute('aria-haspopup','dialog');
@@ -619,8 +726,11 @@
           return;
         }
         clearPreviewState(body,feedback);
-        if (data.preview) {
-          body.append(previewBody(data));
+        if (office) {
+          body.dataset.content = 'office';
+          body.append(office.render(data.office));
+        } else if (data.preview) {
+          renderPreviewFile(frame,data);
           zoom(data.preview.kind);
         }
         else {
@@ -634,7 +744,7 @@
         if (!artifact.review && data.preview) extras.append(button(t('分享成果预览','Share artifact preview'),'dialog-btn',
           ()=>window.CognixCollaboration.share({kind:'artifact',id:artifact.id})));
         const extracted = ['pdf','docx','pptx','xlsx'].includes(data.preview?.format);
-        if (data.preview) feedback.textContent = previewNote(data.note) || (extracted ? t('已提取文档文字。','Document text extracted.') : '');
+        if (data.preview && !office) feedback.textContent = previewNote(data.note) || (extracted ? t('已提取文档文字。','Document text extracted.') : '');
         if (data.preview?.kind === 'text') {
           const edit = button(t('在 Space 中编辑副本','Edit a copy in Space'),'dialog-btn',() => {
             const text = ['html','htm'].includes(data.preview.format) ? body.innerText : data.preview.text;
@@ -643,15 +753,15 @@
           extras.prepend(edit);
         }
       } catch (err) {
-        if (pane.isConnected && sequence === request) {
+        if (alive() && sequence === request) {
           setArtifactStatus(status,'unavailable');
-          rememberArtifactState(artifact.id,'unavailable');
+          if (selected()?.id === chat.id) rememberArtifactState(artifact.id,'unavailable');
           previewState(body,feedback,'error',t('无法预览文件','File preview unavailable'),cleanError(err));
         }
       } finally {
         if (sequence === request) {
           refresh.disabled = false;
-          if (pane.isConnected && returnFocus && document.activeElement === document.body) refresh.focus({preventScroll:true});
+          if (alive() && returnFocus && CognixWorkspace.isActivePreview(pane) && document.activeElement === document.body) refresh.focus({preventScroll:true});
         }
       }
     }
@@ -661,12 +771,16 @@
   function sync(chat, path) {
     dismissHint?.();
     discardPreviews();
-    const origin = currentPreview?.origin;
-    if (origin) {
+    for (const {origin,pane} of previews) {
+      if (window.CognixVault?.has(origin.chatId) || (origin.sourceChatId && window.CognixVault?.has(origin.sourceChatId))) {
+        CognixWorkspace.closePreview(pane);
+        continue;
+      }
+      if (chat.id !== origin.chatId) continue;
       const row = path.find(m => m.id === origin.messageId);
       const source = row && window.displayOrigin?.(row);
-      if (!row || chat.id !== origin.chatId || source?.chat.id !== origin.sourceChatId ||
-          source?.message.id !== origin.sourceReplyId) closePreview(false);
+      if (chat.sealed || !row || source?.chat.id !== origin.sourceChatId ||
+          source?.message.id !== origin.sourceReplyId) CognixWorkspace.closePreview(pane);
     }
   }
 
@@ -696,10 +810,11 @@
     const location=/(?:#L|:)([1-9]\d{0,6})$/i.exec(path);
     if (location) path=path.slice(0,location.index);
     path=path.replaceAll('\\','/').replace(/^\.\//,'');
-    const relative=path.replace(/^(?:[a-z]:\/|\/)/i,'');
+    const directory=path.endsWith('/');
+    const relative=path.replace(/^(?:[a-z]:\/|\/)/i,'').replace(/\/$/,'');
     if (!relative || path.length>2048 || /[\x00-\x1f:*?<>|#]/.test(relative) || relative.split('/').some(part=>!part || part==='.' || part==='..')) return null;
-    if (!/(?:\.[^./\s]+|(?:^|\/)(?:README|Makefile|Dockerfile))$/i.test(relative)) return null;
-    return {path,line:location ? Number(location[1]) : 1,hasLine:Boolean(location)};
+    if (directory ? location : !/(?:\.[^./\s]+|(?:^|\/)(?:README|Makefile|Dockerfile))$/i.test(relative)) return null;
+    return {path,line:location ? Number(location[1]) : undefined};
   }
 
   function inlineArtifact(chat,message,file,label,index) {
@@ -734,8 +849,8 @@
   }
 
   function render(content, chat, message, sourceArea = content) {
-    if (hintOwner && content.contains(hintOwner)) dismissHint?.();
-    discardPreviews(content);
+    if (hintOwner && content?.contains(hintOwner)) dismissHint?.();
+    if (content) discardPreviews(content);
     const source = window.displayOrigin?.(message);
     const original = source?.message || message;
     const parent = original.citationScheme === 1 && !original.inherited
@@ -781,6 +896,7 @@
     function link(label, raw) {
       const url = webAddress(raw);
       if (url) return reference(url.href,url.href,label,opener => showWeb(url,label,'',chat,message,opener),'answer-link',url.hostname);
+      if (!content) return null;
       const file = artifactFor(raw);
       if (!file) {
         const target=window.cognix?.workbench && window.CognixWorkspace && workspaceLink(raw);
@@ -797,26 +913,35 @@
           }
           void CognixWorkspace.openLink(chat,target.path,target.line,control,message);
         });
-        control.dataset.answerAnchor='workspace-link:'+target.path+':'+target.line+':'+referenceIndex++;
+        control.dataset.answerAnchor='workspace-link:'+target.path+':'+(target.line ?? '')+':'+referenceIndex++;
         control.title=target.path;
-        if (!target.hasLine) control.dataset.turnPath=target.path;
+        if (!target.line) control.dataset.turnPath=target.path;
         return control;
       }
       return fileLink(chat,message,file,label,'answer-link','artifact-link:' + file.id + ':' + referenceIndex++);
     }
 
     function image(label, raw) {
-      if (imageCount >= 4 || webAddress(raw)) return null;
+      if (!content || imageCount >= 4 || webAddress(raw)) return null;
       const file = artifactFor(raw);
       if (!file || artifactType(file).icon !== 'image') return null;
       return inlineArtifact(chat,message,file,label,imageCount++);
     }
-    content.replaceChildren(window.CognixMarkdown.render(message.text,{citation,link,image}));
+    const markdown=window.CognixMarkdown.render(message.text,{citation,link,image});
+    // A displayed branch can reuse the same persisted reply as another chat,
+    // but the source actions and return anchors belong to this chat alone.
+    if (!replySources.has(chat)) replySources.set(chat,new WeakMap());
+    replySources.get(chat).set(original,{items:sources,id:message.id,text:message.text,lang:document.documentElement?.lang});
+    if (!content) return sources;
+    content.replaceChildren(markdown);
     if (artifacts.length || message.reviewId) {
       const first = content.firstChild;
       deferPreview(content,async () => {
         const summary = message.reviewId && await window.CognixTasks.changeSummary(chat,message).catch(()=>null);
-        if (content.isConnected && content.firstChild === first) linkMentions(content,chat,message,artifacts,summary?.files || []);
+        if (content.isConnected && content.firstChild === first) {
+          linkMentions(content,chat,message,artifacts,summary?.files || []);
+          restoreFileFocus(content);
+        }
       });
     }
     if (artifacts.length) {
@@ -826,7 +951,6 @@
       for (const file of artifacts) group.append(artifactCard(chat,message,file));
       content.append(group);
     }
-    replySources.set(message,sources);
     if (sourceArea !== content) sourceArea.replaceChildren();
     if (sources.size) {
       const details = element('details','answer-sources');
@@ -860,17 +984,29 @@
     return list;
   }
 
-  function renderSummarySources(box,reply) {
-    const items = reply.status !== 'pending' ? replySources.get(reply) : undefined;
-    const key = JSON.stringify([document.documentElement.lang,[...items || []].map(([id,value]) => [id,value.name,value.description])]);
+  function cachedSources(chat,reply) {
+    const entry=replySources.get(chat)?.get(window.displayOrigin?.(reply)?.message || reply);
+    if (entry && entry.id===reply.id && entry.text===reply.text && entry.lang===document.documentElement?.lang) return entry.items;
+  }
+
+  function renderSummarySources(box,replies,chat=selected()) {
+    let items;
+    for (const reply of Array.isArray(replies) ? replies : [replies]) {
+      if (!reply || reply.status==='pending') continue;
+      items=cachedSources(chat,reply);
+      // An older answer may be outside the rendered transcript. Use the same
+      // Markdown parser so quoted code and invented citations stay inert.
+      if (!items && /https?:\/\/|\[(?:来源\s*)?\d/i.test(reply.text)) items=render(null,chat,reply);
+      if (items?.size) break;
+    }
     box.hidden = !items?.size;
-    if (box.dataset.sources === key) return;
-    box.dataset.sources = key;
+    if (summaryItems.get(box) === items && summaryItems.has(box)) return;
+    summaryItems.set(box,items);
     const focus = box.contains(document.activeElement) ? document.activeElement.dataset.answerAnchor : null;
     box.replaceChildren();
     if (!box.hidden) box.append(element('h4','',t('来源 · ','Sources · ')+items.size),sourceList(items,true));
     if (focus) ([...box.querySelectorAll('button')].find(el => el.dataset.answerAnchor === focus) ||
-      box.closest('.run-summary').querySelector('.run-summary-close')).focus({preventScroll:true});
+      box.closest('.run-summary')?.querySelector('.run-summary-close'))?.focus({preventScroll:true});
   }
 
   function artifactType(file) {
@@ -929,7 +1065,6 @@
     return [relative !== path && t('交付目录','Delivery folder'),directory].filter(Boolean).join(' / ');
   }
   window.CognixAnswerResults = Object.freeze({render,sync,webAddress,showWeb,openImage,openAttachment,showLinkFailure,captureOrigin,returnToOrigin,
-    deferPreview,renderSummarySources,renderOutputs,closePreview,changeLink,currentOrigin,
-    refreshPreview:() => currentPreview?.refresh && !currentPreview.refresh.hidden && (currentPreview.refresh.click(),true),
-    hasSources:reply => Boolean(replySources.get(reply)?.size)});
+    deferPreview,restoreFileFocus,renderSummarySources,renderOutputs,openArtifact,closePreview,closeAllPreviews,refreshPreview,changeLink,currentOrigin,
+    hasSources:reply => Boolean(cachedSources(selected(),reply)?.size)});
 })();

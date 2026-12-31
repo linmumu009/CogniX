@@ -1,7 +1,7 @@
 'use strict';
 
 const assert = require('node:assert/strict');
-const {execFileSync} = require('node:child_process');
+const {zip} = require('./office-fixtures.cjs');
 const fs = require('node:fs/promises');
 const os = require('node:os');
 const path = require('node:path');
@@ -61,9 +61,18 @@ async function verify() {
   const published = 'https://example.org/published-07/';
   const cardFiles = ['north/results.csv','south/results.csv','交付说明.docx','交付资料.zip'];
   const executable = process.env.COGNIX_REVIEW_EXE;
+  const binary = process.platform==='darwin' ?
+    'electron-45.6.0-darwin-'+process.arch+'/Electron.app/Contents/MacOS/Electron' : 'electron-45.6.0/electron.exe';
   let app,win;
   const errors = [];
   const button = name => win.getByRole('button',{name,exact:true});
+  const preview = selector => win.locator('#answerPreview '+selector);
+  const previewTab = title => win.locator('[data-workspace-tab^="preview-"]').filter({hasText:title});
+  async function openTool(name) {
+    if (await win.locator('#workspaceDialog').isHidden()) await win.locator('#openWorkbench').click();
+    await win.locator('#workbenchAdd').click();
+    await win.locator('#wbTool-'+name).click();
+  }
   const card = name => win.locator('.answer-artifact').filter({hasText:name});
   const sample = [
     '', '', '# 发布评审 · 工作台',
@@ -107,8 +116,9 @@ async function verify() {
   }
 
   async function launch() {
-    app = await _electron.launch({executablePath:executable || path.join(root,'build/electron-45.6.0/electron.exe'),
-      args:[...(executable ? [] : [root]),'--user-data-dir='+profile],timeout:30000});
+    app = await _electron.launch({executablePath:executable || process.env.COGNIX_ELECTRON || path.join(root,'build',binary),
+      args:[...(executable ? [] : [root]),'--user-data-dir='+profile],timeout:30000,
+      env:{...process.env,CODEX_HOME:path.join(profile,'cli-home')}});
     win = await app.firstWindow();
     win.on('pageerror',error => errors.push(error.message));
     if (visual || documentWorkspace || fileCards) await nativeWindow(window => window.setContentSize(1240,820));
@@ -141,16 +151,15 @@ async function verify() {
   }
 
   async function prepareCardFiles() {
-    const fixture = path.join(profile,'fixtures'), word = path.join(fixture,'word');
-    await Promise.all([word,path.join(fixture,'north'),path.join(fixture,'south')].map(dir=>fs.mkdir(dir,{recursive:true})));
-    await fs.writeFile(path.join(word,'document.xml'),'<w:document xmlns:w="urn:word"><w:p><w:r><w:t>确认本轮交付说明。</w:t></w:r></w:p></w:document>');
-    await fs.writeFile(path.join(fixture,'north','results.csv'),'地区,件数\r\n北区,12\r\n');
-    await fs.writeFile(path.join(fixture,'south','results.csv'),'地区,件数\r\n南区,8\r\n');
-    // BSD tar chooses the output archive format from its extension.
-    const doc = path.join(fixture,'document.zip');
-    execFileSync('tar.exe',['-acf',doc,'-C',fixture,'word/document.xml']);
-    await fs.rename(doc,path.join(fixture,'交付说明.docx'));
-    execFileSync('tar.exe',['-acf',path.join(fixture,'交付资料.zip'),'-C',fixture,'north/results.csv','south/results.csv']);
+    const fixture = path.join(profile,'fixtures');
+    const csv = {'north/results.csv':'地区,件数\r\n北区,12\r\n','south/results.csv':'地区,件数\r\n南区,8\r\n'};
+    for (const [name,text] of Object.entries(csv)) {
+      await fs.mkdir(path.dirname(path.join(fixture,name)),{recursive:true});
+      await fs.writeFile(path.join(fixture,name),text);
+    }
+    const word = '<w:document xmlns:w="urn:word"><w:body><w:p><w:r><w:t>确认本轮交付说明。</w:t></w:r></w:p></w:body></w:document>';
+    await fs.writeFile(path.join(fixture,'交付说明.docx'),zip({'word/document.xml':word}));
+    await fs.writeFile(path.join(fixture,'交付资料.zip'),zip(csv));
     await fs.writeFile(path.join(workspace,'notes.txt'),'Title\nSelected line\n');
   }
 
@@ -185,8 +194,7 @@ async function verify() {
     await button('返回原消息').press('Enter');
     await expect(notesLink).toBeFocused();
 
-    await win.locator('#openWorkbench').click();
-    await win.getByRole('tab',{name:'成果',exact:true}).click();
+    await openTool('outputs');
     const outputSouth = win.locator('.wb-output-item').filter({hasText:'south'});
     await expect(outputSouth.locator('.artifact-format')).toHaveText('CSV 表格');
     await outputSouth.press('Enter');
@@ -198,7 +206,7 @@ async function verify() {
     await win.locator('#openWorkbench').click();
 
     await doc.press('Enter');
-    await expect(pane).toContainText('确认本轮交付说明。');
+    await expect(pane.locator('[data-content=office]')).toContainText('确认本轮交付说明。');
     await expect(pane.locator('.artifact-format')).toHaveText('DOCX 文件');
     const open = pane.getByRole('button',{name:'打开原件',exact:true});
     await open.press('Enter');
@@ -249,8 +257,8 @@ async function verify() {
     await expect(sent).toContainText('请检查文档来源');
     await sent.focus();
     await sent.press('Enter');
-    await expect(win.locator('.attachment-text')).toContainText('发布时要再核对什么');
-    await win.keyboard.press('Escape');
+    await expect(preview('.attachment-text')).toContainText('发布时要再核对什么');
+    await button('返回原消息').press('Enter');
     await expect(sent).toBeFocused();
     await shot('sent-thread');
 
@@ -269,7 +277,7 @@ async function verify() {
     await cite.press('Enter');
     await expect(win.locator('#answerPreviewTitle')).toContainText('发布讨论');
     await expect(button('查看来源聊天')).toBeVisible();
-    await win.keyboard.press('Escape');
+    await button('返回原消息').press('Enter');
     await expect(cite).toBeFocused();
 
     const code = win.locator('.cx-md-codeblock');
@@ -282,11 +290,13 @@ async function verify() {
     await shot('inline-image');
 
     await app.evaluate(({ipcMain}) => {
-      const original = ipcMain._invokeHandlers.get('artifact:preview');
-      ipcMain.removeHandler('artifact:preview');
-      ipcMain.handle('artifact:preview',async (...args) => {
-        ipcMain.removeHandler('artifact:preview');
-        ipcMain.handle('artifact:preview',original);
+      const channel='artifact:action';
+      const original = ipcMain._invokeHandlers.get(channel);
+      ipcMain.removeHandler(channel);
+      ipcMain.handle(channel,async (...args) => {
+        if (args[2]!=='preview') return original(...args);
+        ipcMain.removeHandler(channel);
+        ipcMain.handle(channel,original);
         await new Promise(resolve => {globalThis.releaseV08Preview = resolve;});
         return original(...args);
       });
@@ -297,19 +307,19 @@ async function verify() {
     await opener.evaluate(el => el.focus({preventScroll:true}));
     const before = await offset();
     await win.keyboard.press('Enter');
-    await expect(win.locator('.answer-preview-body')).toHaveAttribute('aria-busy','true');
-    await expect(win.locator('.answer-preview-placeholder')).toHaveText('正在读取文件…');
+    await expect(preview('.answer-preview-body')).toHaveAttribute('aria-busy','true');
+    await expect(preview('.answer-preview-placeholder')).toHaveText('正在读取文件…');
     await shot('preview-loading');
     await app.evaluate(() => globalThis.releaseV08Preview());
-    await expect(win.locator('.answer-preview-image')).toBeVisible();
-    const fitted = (await win.locator('.answer-preview-image').boundingBox()).width;
+    await expect(preview('.answer-preview-image')).toBeVisible();
+    const fitted = (await preview('.answer-preview-image').boundingBox()).width;
     const zoom = win.getByLabel('预览缩放',{exact:true});
     await zoom.selectOption('150');
-    await expect.poll(async () => (await win.locator('.answer-preview-image').boundingBox()).width).toBeGreaterThan(fitted);
+    await expect.poll(async () => (await preview('.answer-preview-image').boundingBox()).width).toBeGreaterThan(fitted);
     await zoom.selectOption('100');
     await shot('preview-split');
     await win.evaluate(() => render());
-    await win.keyboard.press('Escape');
+    await button('返回原消息').press('Enter');
     await expect(opener).toBeFocused();
     assert.ok(Math.abs((await offset())-before)<=3,'closing a split preview preserves the image anchor');
 
@@ -337,9 +347,9 @@ async function verify() {
     const beforeCompact = await offset();
     await win.keyboard.press('Enter');
     await expect(win.locator('#canvas')).toHaveAttribute('data-preview-mode','compact');
-    await expect(win.locator('.answer-preview-image')).toBeVisible();
+    await expect(preview('.answer-preview-image')).toBeVisible();
     await shot('preview-compact');
-    await button('关闭预览').press('Enter');
+    await button('返回原消息').press('Enter');
     await expect(opener).toBeFocused();
     const afterCompact = await offset();
     assert.ok(Math.abs(afterCompact-beforeCompact)<=3,
@@ -350,22 +360,18 @@ async function verify() {
   }
   try {
     await fs.mkdir(workspace);
-    if (fileCards) {
-      await prepareCardFiles();
-      await fs.writeFile(path.join(profile,'desktop-navigation.json'),JSON.stringify({theme:'light',language:'zh-CN',tray:false,pet:false,hotkey:'',firstConnectionConfigured:true}));
-    }
+    if (fileCards) await prepareCardFiles();
+    await fs.writeFile(path.join(profile,'desktop-navigation.json'),JSON.stringify({theme:'light',language:'zh-CN',tray:false,notifications:false,pet:false,hotkey:'',firstConnectionConfigured:true}));
     if (visual && !baseline) {
       const history = {id:'v08-notes',title:'发布讨论',harness:'codex',scene:'chat',headId:'v08-a',updated:Date.now(),messages:[
         {id:'v08-q',role:'user',text:'发布时要再核对什么？',parentId:null},
         {id:'v08-a',role:'assistant',text:'请检查文档来源、图表数据和关闭预览后的位置。',status:'done',harness:'codex',parentId:'v08-q'},
       ]};
       await fs.writeFile(path.join(profile,'conversations.json'),JSON.stringify({version:2,chats:[history],selected:history.id}));
-      await fs.writeFile(path.join(profile,'desktop-navigation.json'),
-        JSON.stringify({theme:'light',language:'zh-CN',tray:false,pet:false,hotkey:'',firstConnectionConfigured:true}));
     }
     const cli = path.join(profile,'harnesses','codex');
     await fs.mkdir(cli,{recursive:true});
-    await fs.copyFile(process.execPath,path.join(cli,'..','node.exe'));
+    await fs.copyFile(process.execPath,path.join(cli,'..',process.platform==='win32' ? 'node.exe' : 'node'));
     const extraReply = fileCards ? '\n\n[工作说明第 2 行](notes.txt#L2)' : visual ? sample : '';
     await fs.writeFile(path.join(cli,'launch.cjs'),'('+codex.toString()+')(...'+JSON.stringify([log,extraReply,fileCards ? cardFiles : []])+');');
     await launch();
@@ -391,6 +397,8 @@ async function verify() {
       await win.locator('#prompt').fill('@发布讨论');
       await expect(win.locator('#mentions').getByRole('option').first()).toContainText('发布讨论');
       await win.locator('#prompt').press('Enter');
+      await expect(win.locator('#handoffPreview')).toContainText('发布时要再核对什么');
+      await win.locator('#modalBody .dialog-btn.primary').click();
       await expect(win.locator('#attachments')).toContainText('发布讨论');
     }
     await win.locator('#prompt').fill('请基于附件生成报告和网页。');
@@ -405,6 +413,25 @@ async function verify() {
     if (visual) await verifyVisual();
     await checkSnapshot();
 
+    if (await win.locator('#workspaceDialog').isHidden()) await win.locator('#openWorkbench').click();
+    await win.locator('#wbTabSummary').click();
+    const material=win.locator('.wb-summary-sources .answer-source').filter({hasText:'材料.txt'});
+    await expect(win.locator('.wb-summary .message-review-path').first()).toBeVisible();
+    await shot('summary');
+    await win.locator('#workbenchAdd').click();
+    await expect(win.locator('#wbTool-files')).toBeVisible();
+    await shot('tools');
+    await win.keyboard.press('Escape');
+    await material.click();
+    await expect(preview('.attachment-text')).toHaveText('本轮核对的原始材料。');
+    await button('关闭预览').click();
+    await expect(material).toBeFocused();
+    await win.locator('.wb-summary-files button').filter({hasText:'report-1.md'}).click();
+    await expect(preview('.answer-preview-body h2')).toHaveText('报告 1');
+    await shot('markdown');
+    await button('返回原消息').click();
+    await expect(win.locator('#messages .assistant').last()).toBeFocused();
+
     await button('网页出处').click();
     await expect(win.locator('#answerPreview .answer-preview-path')).toHaveText(website);
     await shot('web-source');
@@ -414,25 +441,38 @@ async function verify() {
     await button('返回原消息').press('Enter');
     await expect(button('网页出处')).toBeFocused();
     await button('下载报告').click();
-    await expect(win.locator('.answer-preview-body h2')).toHaveText('报告 1');
-    await expect(win.locator('.answer-preview-body .math-inline math')).toHaveCount(1);
+    await expect(preview('.answer-preview-body h2')).toHaveText('报告 1');
+    await expect(preview('.answer-preview-body .math-inline math')).toHaveCount(1);
     const thread = await win.locator('#thread').boundingBox(), pane = await win.locator('#answerPreview').boundingBox();
     assert.ok(thread.width > 200 && pane.width > 200 && thread.x + thread.width <= pane.x + 1);
     const filename = path.join(workspace,'report-1.md');
-    await expect(win.locator('.answer-preview-path')).toHaveText(filename);
+    await expect(preview('.answer-preview-path')).toHaveText(filename);
     if (!baseline) {
-      await expect(win.locator('#wbTabOutputs')).toHaveAttribute('aria-selected','true');
-      await win.locator('#wbTabFiles').click();
+      const reportTab=previewTab('report-1.md');
+      await expect(reportTab).toHaveAttribute('aria-selected','true');
+      await button('查看源码').click();
+      await expect(preview('.answer-preview-text')).toContainText('# 报告 1');
+      await button('返回预览').click();
+      await expect(preview('.answer-preview-body h2')).toHaveText('报告 1');
+      await win.getByLabel('预览缩放',{exact:true}).selectOption('125');
+      await button('网页出处').click();
+      await expect(win.locator('#answerPreviewTitle')).toHaveText('网页出处');
+      await expect(reportTab).toHaveAttribute('aria-selected','false');
+      await button('下载报告').click();
+      await expect(reportTab).toHaveCount(1);
+      await expect(reportTab).toHaveAttribute('aria-selected','true');
+      await expect(win.getByLabel('预览缩放',{exact:true})).toHaveValue('125');
+      await win.getByLabel('预览缩放',{exact:true}).selectOption('100');
+      await openTool('files');
       await expect(win.locator('#answerPreview')).toBeHidden();
-      await win.locator('#wbTabOutputs').click();
-      await expect(win.locator('.answer-preview-body h2')).toHaveText('报告 1');
-      await button('关闭预览').click();
+      await reportTab.click();
+      await expect(preview('.answer-preview-body h2')).toHaveText('报告 1');
+      await button('返回原消息').click();
       await expect(win.locator('#workspaceDialog')).toBeHidden();
       await expect(button('下载报告')).toBeFocused();
-      await win.locator('#openWorkbench').click();
-      await win.locator('#wbTabOutputs').click();
+      await openTool('outputs');
       await win.locator('.wb-output-item').filter({hasText:'report-1.md'}).click();
-      await expect(win.locator('.answer-preview-body h2')).toHaveText('报告 1');
+      await expect(preview('.answer-preview-body h2')).toHaveText('报告 1');
       await button('关闭预览').click();
       const output=win.locator('.wb-output-item').filter({hasText:'report-1.md'});
       await expect(output).toBeFocused();
@@ -440,17 +480,17 @@ async function verify() {
       await button('返回原消息').press('Enter');
       await expect(win.locator('#messages .assistant').last()).toBeFocused();
       await button('下载报告').click();
-      await expect(win.locator('.answer-preview-body h2')).toHaveText('报告 1');
+      await expect(preview('.answer-preview-body h2')).toHaveText('报告 1');
     }
-    await win.locator('.artifact-comments summary').click();
+    await preview('.artifact-comments summary').click();
     await win.getByLabel('评论内容').fill('请复核公式符号。');
     await button('添加评论').click();
-    await expect(win.locator('.artifact-comments li')).toContainText('请复核公式符号。');
+    await expect(preview('.artifact-comments li')).toContainText('请复核公式符号。');
     if (documentWorkspace) {
       await shot('artifact-split-comments');
       const zoom = win.getByLabel('预览缩放',{exact:true});
       await zoom.selectOption('150');
-      await expect.poll(() => win.locator('.answer-preview-sheet > .cx-md').evaluate(el => getComputedStyle(el).zoom)).toBe('1.5');
+      await expect.poll(() => preview('.answer-preview-sheet > .cx-md').evaluate(el => getComputedStyle(el).zoom)).toBe('1.5');
       await button('展开为全宽').press('Enter');
       await expect(win.locator('#canvas')).toHaveAttribute('data-preview-mode','full');
       await expect(win.locator('#thread')).not.toBeVisible();
@@ -459,11 +499,11 @@ async function verify() {
       await expect(win.locator('#canvas')).toHaveAttribute('data-preview-mode','split');
       await expect(zoom).toHaveValue('150');
     }
-    await win.locator('.artifact-comments summary').click();
+    await preview('.artifact-comments summary').click();
     await button('打开原件').click();
     await button('在文件夹中显示').click();
     await button('另存为…').click();
-    await expect(win.locator('.answer-preview-status')).toHaveText('已另存副本。');
+    await expect(preview('.answer-preview-status')).toHaveText('已另存副本。');
     assert.deepEqual(await fs.readFile(copy),await fs.readFile(filename));
     assert.deepEqual(await app.evaluate(() => globalThis.recordedAnswerActions),[
       ['web',website],['open',filename],['reveal',filename],['saveAs','report-1.md']]);
@@ -491,13 +531,14 @@ async function verify() {
       await button('返回成果预览').press('Enter');
       await expect(editCopy).toBeFocused();
       await win.keyboard.press('Escape');
-      await expect(button('下载报告')).toBeFocused();
+      await expect(previewTab('report-1.md')).toHaveCount(0);
+      await expect(win.locator('[data-workspace-tab][aria-selected=true]')).toBeFocused();
     }
     await win.evaluate(async () => { await window.cognix.projectsChange({type:'create',name:'站点'}); });
     await card('site-1.html').click();
     await expect(win.getByLabel('网页静态预览')).toContainText('网站预览 1');
     await expect(win.getByLabel('网页静态预览').locator('button')).toHaveCount(0);
-    const html = await win.locator('.answer-preview-path').textContent();
+    const html = await preview('.answer-preview-path').textContent();
     await button('发布网站…').click();
     await expect(win.locator('#modal')).toContainText(path.dirname(html));
     await expect(win.locator('#modal')).toContainText('只包含公开文件');
@@ -528,9 +569,9 @@ async function verify() {
     await button('重试').click();
     await checkCards(2);
     await card('report-2.md').click();
-    await expect(win.locator('.answer-preview-body h2')).toHaveText('报告 2');
-    await win.locator('.artifact-comments summary').click();
-    await expect(win.locator('.artifact-comments')).toContainText('暂无评论。');
+    await expect(preview('.answer-preview-body h2')).toHaveText('报告 2');
+    await preview('.artifact-comments summary').click();
+    await expect(preview('.artifact-comments')).toContainText('暂无评论。');
     await button('上一版本').click();
     await checkCards(1);
     await expect(win.locator('#answerPreview')).toHaveCount(0);
@@ -540,7 +581,7 @@ async function verify() {
     await checkSnapshot();
     await fs.rename(html,html+'.moved');
     await card('site-1.html').click();
-    await expect(win.locator('.answer-preview-status')).toContainText('可能已移动或删除');
+    await expect(preview('.answer-preview-status')).toContainText('可能已移动或删除');
     await button('发布网站…').click();
     await expect(button('定位源文件')).toBeDisabled();
     await expect(win.getByLabel('托管服务提供的发布网址')).toHaveValue(published);
@@ -548,18 +589,18 @@ async function verify() {
     assert.deepEqual(await app.evaluate(() => globalThis.recordedAnswerActions),[['web',published]]);
     await win.locator('#closeModal').click();
     await card('report-1.md').click();
-    await expect(win.locator('.answer-preview-body h2')).toHaveText('报告 1');
+    await expect(preview('.answer-preview-body h2')).toHaveText('报告 1');
     await fs.rename(filename,path.join(workspace,'moved.md'));
     await button('刷新').click();
-    await expect(win.locator('.answer-preview-status')).toContainText('可能已移动或删除');
-    await expect(win.locator('.answer-preview-placeholder[data-state=error]')).toContainText('无法预览文件');
+    await expect(preview('.answer-preview-status')).toContainText('可能已移动或删除');
+    await expect(preview('.answer-preview-placeholder[data-state=error]')).toContainText('无法预览文件');
     await shot('preview-error');
-    await expect(win.locator('.answer-preview-actions button')).toHaveCount(0);
-    await win.locator('.artifact-comments summary').click();
-    await expect(win.locator('.artifact-comments li')).toContainText('请复核公式符号。');
+    await expect(preview('.answer-preview-actions button')).toHaveCount(0);
+    await preview('.artifact-comments summary').click();
+    await expect(preview('.artifact-comments li')).toContainText('请复核公式符号。');
     await button('删除评论').click();
     await button('确认删除').click();
-    await expect(win.locator('.artifact-comments li')).toHaveCount(0);
+    await expect(preview('.artifact-comments li')).toHaveCount(0);
     await button('下一版本').click();
     await checkCards(2);
     await card('site-2.html').click();

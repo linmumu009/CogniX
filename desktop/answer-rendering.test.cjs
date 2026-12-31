@@ -8,12 +8,20 @@ const vm = require('node:vm');
 
 // Record the DOM built by the renderer without an Electron process or a real shell action.
 function element(tag, className, text) {
-  return {tag, className, children:[], dataset:{},
+  return {tag, className, children:[], dataset:{}, style:{removeProperty(){}},
+    get classList() {return {add:name=>{this.className+=' '+name;}};},
     get textContent() {
       return (text ?? '') + this.children.map(node => typeof node === 'string' ? node : node?.textContent ?? '').join('');
     },
     set textContent(value) { text = value; this.children = []; },
-    append(...children) { this.children.push(...children); },
+    append(...children) {
+      for (const child of children) if (child && typeof child==='object') child.parentElement=this;
+      this.children.push(...children);
+    },
+    replaceWith(child) {
+      this.parentElement.children.splice(this.parentElement.children.indexOf(this),1,child);
+      child.parentElement=this.parentElement;
+    },
     prepend(...children) { this.children.unshift(...children); },
     replaceChildren(...children) { text=undefined; this.children = children; },
     setAttribute(key,value) { this[key] = value; },
@@ -29,22 +37,47 @@ function all(root, property, value) {
 }
 function setup() {
   const window = {}, formulas = [], viewed = [];
-  const document = {createElement:element, createDocumentFragment:() => element('fragment'),getElementById:()=>null};
+  const document = {createElement:element, createDocumentFragment:() => element('fragment'),getElementById:()=>null,querySelectorAll:()=>[]};
   const button = (label,cls,click) => Object.assign(element('button',cls,label),{click});
   const thread = {contains:()=>false,getBoundingClientRect:()=>({top:0,bottom:0})};
+  const tabs=new Map();
+  let active;
+  const workspace={
+    mountPreview(chat,pane,options) {
+      tabs.set(options.key,{chat,pane,...options});
+      this.activatePreview(chat,options.key);
+    },
+    activatePreview(chat,key) {
+      const next=tabs.get(key);
+      if (!next || next.chat.id!==chat.id) return false;
+      active?.onVisibilityChange(false);
+      active=next;
+      active.onVisibilityChange(true);
+      viewed.push(all(active.pane,'id','answerPreviewTitle')[0].textContent);
+      return true;
+    },
+    isActivePreview:pane=>active?.pane===pane,
+    closePreview(pane) {
+      const tab=[...tabs.values()].find(item=>item.pane===pane);
+      if (active===tab) active=null;
+      tabs.delete(tab.key);
+      tab.onClose();
+    }
+  };
   window.CognixMath = {render(tex, display) {formulas.push({tex,display}); return element('math','',tex);}};
   const api = {window,document,element,button,CognixIcon:() => element('svg'),materialKind:()=>({icon:'file'}),
     $:() => thread,iconButton:(_icon,label,cls,click) => button(label,cls,click),CognixThreadView:{capture:()=>null},
-    CognixWorkspace:{mountPreview(_chat,pane) {viewed.push(all(pane,'id','answerPreviewTitle')[0].textContent);},showOutputs() {}},
+    selected:()=>({}),CognixWorkspace:workspace,CognixDocumentView:{zoom:()=>element('label')},
+    renderArtifactComments:()=>element('details'),cleanError:error=>error.message,
     URL,queueMicrotask};
   for (const name of ['conversation-turn.js','markdown.js','answer-results.js']) {
     vm.runInNewContext(fs.readFileSync(path.join(__dirname,'../renderer',name),'utf8'),api);
   }
-  return {window,formulas,viewed,globals:api};
+  return {window,formulas,viewed,tabs,globals:api};
 }
 
 test('cross-CLI history keeps original citations and scopes file menus to the saved source turn', async () => {
-  const {window,viewed,globals} = setup();
+  const {window,viewed,globals,tabs} = setup();
   const {displayOrigin,displayConversationPath,linkDisplayHistory,recentExchanges,inheritExchanges} = require('../renderer/conversation.js');
   const source = {id:'source',harness:'codex',title:'Original',cwd:'project',projectId:'team',headId:'reply',messages:[
     {id:'q',parentId:null,role:'user',text:'Q',attachments:[{name:'old.txt'}]},
@@ -73,15 +106,13 @@ test('cross-CLI history keeps original citations and scopes file menus to the sa
   await menu(card);
   const req={chatId:'source',replyId:'reply',cwd:'project',projectId:'team',action:'menu'};
   assert.deepEqual(actions,[{...req,artifactId:'file'},{...req,runId:'run',index:2},{...req,artifactId:'file'}]);
-  let closed=0;
-  globals.CognixWorkspace.showOutputs=()=>closed++;
   results.sync(branch,display());
-  assert.equal(closed,0);
+  assert.equal(tabs.size,1);
   source.sealed=true;
   assert.equal(display().at(-1).id,row.id);
   assert.equal(display().at(-1).reviewId,undefined);
   results.sync(branch,display());
-  assert.equal(closed,1);
+  assert.equal(tabs.size,0);
   results.renderOutputs(panel,branch);
   assert.equal(all(panel,'className','wb-output-item').length,0);
   await menu(card);
@@ -89,7 +120,7 @@ test('cross-CLI history keeps original citations and scopes file menus to the sa
 });
 
 test('citations resolve against their own question and leave code, legacy numbering and invented references inert', () => {
-  const {window,viewed} = setup();
+  const {window,viewed,tabs} = setup();
   const chat = {messages:[
     {id:'q1',role:'user',attachments:[{name:'old.txt'}]},
     {id:'q2',role:'user',attachments:[{name:'current.txt'},{name:'uncited.txt'}]},
@@ -106,10 +137,110 @@ test('citations resolve against their own question and leave code, legacy number
   assert.equal(source.textContent,'[1] current.txt');
   source.click();
   assert.deepEqual(viewed,['current.txt','current.txt']);
+  assert.equal(tabs.size,1);
   for (const changes of [{citationScheme:undefined},{inherited:true},{parentId:'absent'}]) {
     window.CognixAnswerResults.render(content,chat,{...reply,...changes});
     assert.equal(all(content,'className','answer-citation').length,0);
   }
+});
+
+test('the sidebar finds the latest real sources, including unmounted inherited replies, and binds actions to the displayed chat', () => {
+  const {window,globals,tabs}=setup();
+  const results=window.CognixAnswerResults;
+  const source={id:'original',messages:[{id:'q',role:'user',attachments:[{name:'source.txt',text:'snapshot'}]}]};
+  const original={id:'a',parentId:'q',role:'assistant',citationScheme:1,text:'See [1].'};
+  const branch={id:'branch',messages:[]}, projection={...original,id:'projected',inherited:true};
+  globals.selected=()=>branch;
+  window.displayOrigin=reply=>reply?.inherited ? {chat:source,message:original} : undefined;
+  results.render(element('div'),source,original);
+  const box=element('section');
+  box.contains=()=>false;
+  const newer=[{id:'stream',status:'pending',text:'https://pending.test/'},{id:'code',text:'`https://code.test/` [12]'}];
+  results.renderSummarySources(box,[...newer,projection],branch);
+  const [control]=all(box,'className','answer-source');
+  assert.equal(control.textContent,'[1] source.txt');
+  results.renderSummarySources(box,[...newer,{...projection}],branch);
+  assert.equal(all(box,'className','answer-source')[0],control);
+  control.click();
+  assert.equal([...tabs.values()][0].chat,branch);
+  results.renderSummarySources(box,newer,branch);
+  assert.equal(box.hidden,true);
+  assert.equal(all(box,'className','answer-source').length,0);
+});
+
+test('workspace links distinguish rendered files from explicit line one and folder navigation', () => {
+  const {window,globals}=setup();
+  const content=element('div'), links=[];
+  const reply={text:'[read](./out/a.md) [code](./out/a.md#L1) [file](D:/out/a.js:20) [folder](/Users/test/docs/) '+
+    '[Win folder](D:%5Cout%5C) [bad folder](./../docs/) [invalid](docs/#L1) [server](//share/folder/) [scheme](file:///foo/)'};
+  const chat={messages:[reply]};
+  window.CognixWorkspace=globals.CognixWorkspace;
+  window.cognix={workbench:{}};
+  globals.CognixWorkspace.openLink=(_chat,path,line)=>links.push([path,line]);
+  window.CognixAnswerResults.render(content,chat,reply);
+  for (const link of all(content,'className','answer-link')) link.click();
+  assert.deepEqual(links,[['out/a.md',undefined],['out/a.md',1],['D:/out/a.js',20],['/Users/test/docs/',undefined],['D:/out/',undefined]]);
+});
+
+test('preview tabs isolate chats, reuse an existing source and close only the active resource', () => {
+  const {window,tabs,globals}=setup();
+  const results=window.CognixAnswerResults;
+  const a={id:'a'}, b={id:'b'}, reply={id:'reply'}, opener=element('button');
+  let selected=a;
+  globals.selected=()=>selected;
+  const web=chat=>results.showWeb(new URL('https://example.org/doc?private=value'),'article','',chat,reply,opener);
+  const first={name:'same.txt',text:'original'};
+  results.openAttachment(a,reply,first,opener);
+  const initial=[...tabs.values()][0];
+  results.openAttachment(a,reply,{name:'same.txt',text:'other'},opener);
+  web(a);web(a);
+  assert.equal(tabs.size,3);
+  assert.equal(initial.pane.id,initial.key);
+  for (const key of tabs.keys()) assert.match(key,/^preview-\d+$/);
+  results.openAttachment(a,reply,first,opener);
+  assert.equal(initial.pane.id,'answerPreview');
+  assert.equal(results.refreshPreview(),false);
+  assert.equal(results.closePreview(),true);
+  assert.equal(results.closePreview(),false);
+  assert.equal(tabs.size,2);
+  selected=b;
+  web(a);web(b);
+  results.sync(b,[reply]);
+  assert.equal(tabs.size,3);
+  window.CognixVault={has:id=>id==='a'};
+  results.sync(b,[reply]);
+  assert.deepEqual([...tabs.values()].map(t=>t.chat.id),['b']);
+  results.closeAllPreviews();
+  assert.equal(tabs.size,0);
+});
+
+test('rich attachment and artifact previews finish in their own tab and ignore revoked loads', async () => {
+  const {window,globals,tabs}=setup();
+  const results=window.CognixAnswerResults;
+  const chat={id:'a'}, file={id:'id',name:'doc.docx',path:'out/doc.docx'}, reply={id:'reply',artifacts:[file]}, opener=element('button');
+  const rendered=[], reads=[];
+  globals.selected=()=>chat;
+  globals.api={artifactPreview:()=>new Promise(resolve=>reads.push(resolve))};
+  window.CognixOfficePreview={render(data) {rendered.push(data.format);return element('article','rich',data.format);}};
+  results.openArtifact(chat,reply,file,opener);
+  const doc=[...tabs.values()][0];
+  const pdf={name:'doc.pdf',kind:'document',dataUrl:'data:application/pdf;base64,JVBERi0='};
+  results.openAttachment(chat,reply,pdf,opener);
+  const loaded={status:'available',name:file.name,path:file.path,office:{format:'docx'},preview:{kind:'text',text:'fallback'}};
+  reads[0](loaded);
+  await new Promise(resolve=>setImmediate(resolve));
+  assert.deepEqual(rendered,['pdf','docx']);
+  assert.equal(all(doc.pane,'className','rich')[0].textContent,'docx');
+  assert.equal(results.refreshPreview(),false);
+  results.openArtifact(chat,reply,file,opener);
+  assert.equal(reads.length,1);
+  assert.equal(results.refreshPreview(),true);
+  assert.equal(reads.length,2);
+  results.sync(chat,[]);
+  assert.equal(tabs.size,0);
+  reads[1](loaded);
+  await new Promise(resolve=>setImmediate(resolve));
+  assert.deepEqual(rendered,['pdf','docx']);
 });
 
 test('only declared artifacts and HTTP(S) addresses become actionable Markdown links', () => {

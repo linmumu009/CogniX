@@ -1,0 +1,35 @@
+name: Compare Mac update formats
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [codex/mac-update-study]
+    paths:
+      - '.github/workflows/mac-update-study.yml'
+      - 'scripts/compare-mac-updates.cjs'
+
+permissions:
+  contents: read
+
+jobs:
+  compare:
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [macos-26, macos-15-intel]
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - run: node --test desktop/client-delta.test.cjs
+      - name: Check locally rebuilt ZIP bases and transferred bytes
+        env:
+          TZ: Asia/Shanghai
+        run: node scripts/compare-mac-updates.cjs ${{ github.event_name == 'push' && '--zip-only' || '' }}

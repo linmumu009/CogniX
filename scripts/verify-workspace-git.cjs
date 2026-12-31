@@ -11,10 +11,26 @@ const load = createRequire(path.resolve(process.env.COGNIX_PLAYWRIGHT_ROOT || ro
 const {_electron} = load('playwright');
 const {expect} = load('playwright/test');
 const {snapshot} = require('./workspace-visual-fixture.cjs');
+const runtime = process.platform === 'darwin' ?
+  'electron-45.6.0-darwin-'+process.arch+'/Electron.app/Contents/MacOS/Electron' : 'electron-45.6.0/electron.exe';
+
+async function menuAction(win,id) {
+  await win.locator('#workbenchAdd').click();
+  await win.locator('#'+id).click();
+}
+
+async function tool(win,name) {
+  const tab=win.locator('[data-workspace-tab="'+name+'"]');
+  if (await tab.count()) await tab.click();
+  else await menuAction(win,'wbTool-'+name);
+  await expect(tab).toHaveAttribute('aria-selected','true');
+}
 
 async function visualChecks({app,win,git,write,mixed,selected}) {
   const panel=win.locator('#workspaceDialog');
   const btn=name=>panel.getByRole('button',{name,exact:true});
+  const preview=panel.locator('.wb-file-preview:visible');
+  const code=preview.locator('.wb-code:visible');
   await btn('展开为全宽').click();
   const staged=panel.locator('.git-group').filter({has:win.getByRole('heading',{name:/^已暂存/})});
   await staged.getByRole('button',{name:mixed}).click();
@@ -27,21 +43,27 @@ async function visualChecks({app,win,git,write,mixed,selected}) {
   await expect(line.locator('.git-line-number')).toBeEmpty();
   await expect(line.getByRole('button')).toHaveText('2');
   const gitDivider=panel.getByRole('separator',{name:'调整 Git 文件列表'});
+  await expect(gitDivider).toHaveAttribute('aria-orientation','vertical');
   const before=Number(await gitDivider.getAttribute('aria-valuenow'));
   const handle=await gitDivider.boundingBox();
   await win.mouse.move(handle.x+handle.width/2, handle.y+handle.height/2);
-  await win.mouse.down();await win.mouse.move(handle.x-55,handle.y+handle.height/2,{steps:6});await win.mouse.up();
-  await expect.poll(async()=>Number(await gitDivider.getAttribute('aria-valuenow'))).toBeLessThan(before-35);
+  await win.mouse.down();
+  try {
+    await expect(gitDivider).toHaveAttribute('data-resizing','true');
+    await win.mouse.move(handle.x-55,handle.y+handle.height/2);
+    await expect.poll(async()=>Number(await gitDivider.getAttribute('aria-valuenow'))).toBeLessThan(before-35);
+  } finally {await win.mouse.up();}
   const narrowed=Number(await gitDivider.getAttribute('aria-valuenow'));
   await gitDivider.press('ArrowRight');
   await expect(gitDivider).toHaveAttribute('aria-valuenow',String(narrowed+16));
   await snapshot(app,win,'git-diff');
 
   await line.getByRole('button').click();
-  const selectedLine=panel.locator('.wb-code-line[aria-current=location]');
+  const selectedLine=code.locator('.wb-code-line[aria-current=location]');
   await expect(selectedLine).toHaveAttribute('data-line','3');
-  await expect(panel.locator('.wb-code')).toBeFocused();
+  await expect(code).toBeFocused();
   await snapshot(app,win,'files-and-line');
+  await preview.locator('.wb-file-more summary').click();
   await btn('在 Git 查看差异').click();
   await expect(panel.locator('.git-line[aria-current=location]')).toContainText('+staged original');
   await expect(panel.locator('.git-detail')).toBeFocused();
@@ -52,20 +74,23 @@ async function visualChecks({app,win,git,write,mixed,selected}) {
   await snapshot(app,win,'staged-commit');
   await staged.getByRole('checkbox',{name:'提交 '+mixed}).uncheck();
 
-  await win.locator('#wbTabFiles').click();
+  await tool(win,'files');
   await panel.locator('.wb-tree-button').filter({hasText:selected}).click();
   const draft='unsaved content in editor fixture\n';
-  await expect(panel.locator('.wb-code')).toContainText('later unstaged edits');
-  await expect(panel.locator('.wb-disk-note')).toContainText('未保存');
-  await panel.locator('#workbenchRefresh').click();
-  await expect(panel.locator('.wb-code')).not.toContainText(draft.trim());
+  await expect(preview).toContainText('later unstaged edits');
+  await preview.locator('.wb-file-more summary').click();
+  await expect(preview.locator('.wb-disk-note')).toContainText('未保存');
+  await preview.locator('.wb-file-more summary').click();
+  await menuAction(win,'workbenchRefresh');
+  await expect(preview).toContainText('later unstaged edits');
+  await expect(preview).not.toContainText(draft.trim());
   await snapshot(app,win,'disk-snapshot');
   await write(selected,draft);
-  await panel.locator('#workbenchRefresh').click();
-  await expect(panel.locator('.wb-code')).toContainText(draft.trim());
+  await menuAction(win,'workbenchRefresh');
+  await expect(preview).toContainText(draft.trim());
 
   await git('add','.');await git('commit','-m','V13 clean fixture');
-  await win.locator('#wbTabGit').click();
+  await tool(win,'git');
   await expect(panel.locator('.git-content')).toContainText('工作树干净');
   await snapshot(app,win,'clean');
   await git('switch','-c','fixture-side');
@@ -79,12 +104,12 @@ async function visualChecks({app,win,git,write,mixed,selected}) {
   await expect(btn('暂存此文件')).toHaveCount(0);
   await snapshot(app,win,'conflict');
   await btn('查看工作文件').click();
-  await expect(panel.locator('.wb-code')).toContainText('<<<<<<< HEAD');
-  await win.locator('#wbTabGit').click();
+  await expect(preview).toContainText('<<<<<<< HEAD');
+  await tool(win,'git');
   await btn('打开终端').click();
   await expect(win.locator('#wbTabTerminal')).toBeFocused();
   await expect(panel.locator('.wt-empty')).toBeVisible();
-  await panel.locator('[data-wt=shell]').selectOption('cmd');
+  await panel.locator('[data-wt=shell]').selectOption(process.platform==='win32' ? 'cmd' : 'bash');
   await btn('新建终端').click();await expect(panel.locator('.wt-screen .xterm')).toBeVisible({timeout:15000});
   await snapshot(app,win,'terminal');
 
@@ -100,18 +125,23 @@ async function visualChecks({app,win,git,write,mixed,selected}) {
   try {await native.evaluate(window=>window.setContentSize(740,590));}
   finally {await native.dispose();}
   await win.locator('#openWorkbench').click();
-  const fileDivider=panel.getByRole('separator',{name:'调整文件树面板'});
-  await expect(fileDivider).toHaveAttribute('aria-orientation','horizontal');
-  await fileDivider.press('Home');
-  assert.equal(await fileDivider.getAttribute('aria-valuenow'),await fileDivider.getAttribute('aria-valuemin'));
+  await tool(win,'files');
+  await expect(panel.getByRole('separator',{name:'调整文件树面板'})).toHaveCount(0);
+  await expect(panel.locator('.wb-file-list')).toBeVisible();
+  await expect(preview).toHaveCount(0);
   await panel.locator('.wb-tree-button').filter({hasText:selected}).click();
-  await expect(panel.locator('.wb-code')).toBeVisible();
+  const fileTab=panel.locator('[data-workspace-tab="file:'+selected+'"]');
+  await expect(fileTab).toHaveAttribute('aria-selected','true');
+  await expect(preview).toBeVisible();
+  await expect(panel.locator('.wb-file-list')).toBeHidden();
   await snapshot(app,win,'narrow-dark');
-  await win.locator('#wbTabFiles').press('ArrowRight');
+  await fileTab.press('Home');
+  await expect(win.locator('#wbTabSummary')).toHaveAttribute('aria-selected','true');
+  await win.locator('#wbTabSummary').press('ArrowRight');
   await expect(win.locator('#wbTabGit')).toHaveAttribute('aria-selected','true');
   await win.keyboard.press('Escape');
   await expect(win.locator('#openWorkbench')).toBeFocused();
-  console.log('PASS: expandable hunks, two gutters, pointer and keyboard splitter, round-trip line 3, commit area, disk snapshot, clean/conflict, ConPTY panel and narrow dark 130% layout.');
+  console.log('PASS: expandable hunks, two gutters, pointer and keyboard splitter, round-trip line 3, commit area, disk snapshot, clean/conflict, terminal and narrow dark layout with separate tree and file tabs.');
 }
 
 async function verify() {
@@ -122,9 +152,11 @@ async function verify() {
   const write = (file,body) => fs.writeFile(path.join(cwd,file),body);
   const git = async (...args) => (await exec('git',args,{cwd,windowsHide:true})).stdout.trimEnd();
   let app,win;
+  const errors=[];
   try {
     await fs.mkdir(cwd);await fs.mkdir(profile);
-    await fs.writeFile(path.join(profile,'desktop-navigation.json'),JSON.stringify({hotkey:'',tray:false,pet:false,language:'zh-CN',theme:'light'}));
+    await fs.writeFile(path.join(profile,'desktop-navigation.json'),JSON.stringify({firstConnectionConfigured:true,
+      hotkey:'',tray:false,pet:false,notifications:false,language:'zh-CN',theme:'light'}));
     await git('init','-b',branch);await git('config','user.name','CogniX Git UI');await git('config','user.email','cognix@example.invalid');
     await git('config','core.autocrlf','false');
     await write(mixed,'first\nsecond\nthird\n');await write(selected,'base\n');
@@ -137,9 +169,14 @@ async function verify() {
     await git('init','--bare',remote);await git('remote','add','origin',remote);
     const launch = async () => {
       const exe=process.env.COGNIX_REVIEW_EXE;
-      app=await _electron.launch({executablePath:exe || path.join(root,'build/electron-45.6.0/electron.exe'),
-        args:[...(exe?[]:[root]),'--user-data-dir='+profile],timeout:30000});
-      win=await app.firstWindow();await expect(win.locator('#windowTabs')).toBeVisible();
+      app=await _electron.launch({executablePath:exe || process.env.COGNIX_ELECTRON || path.join(root,'build',runtime),
+        args:[...(exe?[]:[root]),'--user-data-dir='+profile],timeout:30000,
+        env:{...process.env,HOME:dir,USERPROFILE:dir,CODEX_HOME:path.join(dir,'cli')}});
+      win=await app.firstWindow();
+      win.on('pageerror',error=>errors.push(error.message));
+      assert.equal(await app.evaluate(({app})=>app.getPath('userData')),profile);
+      await expect(win.locator('#startup')).toBeHidden({timeout:35000});
+      await expect(win.locator('#windowTabs')).toBeVisible();
     };
     await launch();
     // Only the native folder-picker response is supplied by the fixture.
@@ -153,14 +190,16 @@ async function verify() {
     const panel=win.locator('#workspaceDialog');
     const btn = name=>panel.getByRole('button',{name,exact:true});
     const group = text=>panel.locator('.git-group').filter({has:win.locator('h4').filter({hasText:text})});
-    await win.locator('#openWorkbench').click();await panel.getByRole('tab',{name:'Git',exact:true}).click();
+    await win.locator('#openWorkbench').click();await tool(win,'git');
     await group('已暂存').getByRole('button',{name:mixed,exact:true}).click();
     const line=panel.locator('.git-line.added').filter({hasText:'+staged original'}).getByRole('button');
     await expect(line).toHaveAttribute('title','在工作文件中打开第 3 行');
     await line.click();
-    await expect(panel.locator('.wb-code-line[aria-current=location]')).toHaveAttribute('data-line','3');
-    await expect(panel.locator('.wb-code-line[aria-current=location]')).toContainText('staged original');
-    await panel.getByRole('tab',{name:'Git',exact:true}).click();
+    await expect(panel.locator('[data-workspace-tab="file:'+mixed+'"]')).toHaveAttribute('aria-selected','true');
+    const current=panel.locator('.wb-code:visible .wb-code-line[aria-current=location]');
+    await expect(current).toHaveAttribute('data-line','3');
+    await expect(current).toContainText('staged original');
+    await tool(win,'git');
     await group('未暂存').getByRole('button',{name:selected,exact:true}).click();
     await btn('暂存此文件').click();
     await expect(group('已暂存').getByRole('button',{name:selected,exact:true})).toBeVisible();
@@ -181,10 +220,11 @@ async function verify() {
     await app.close();app=null;await launch();
     await win.locator('#openWorkbench').click();
     const restored=win.locator('#workspaceDialog');
-    await restored.getByRole('tab',{name:'Git',exact:true}).click();
+    await tool(win,'git');
     await expect(restored.locator('.git-toolbar').first()).toContainText(head.slice(0,9));
     await expect(restored.getByRole('checkbox',{name:'提交 '+mixed,exact:true})).toBeVisible();
     if (process.argv.includes('--visual')) await visualChecks({app,win,git,write,mixed,selected});
+    assert.deepEqual(errors,[]);
     console.log('PASS: Git desktop panel mapped staged line 2 to working line 3, staged and committed only selected index content, pushed to a bare remote, retained unrelated mixed file bytes/index and recovered state after restart.');
   } finally {
     if (app) await app.close().catch(()=>{});

@@ -32,6 +32,7 @@ async function verifyFile(file,target,signal) {
     const opened=await input.stat({bigint:true});
     if (!sameFile(entry,opened) || opened.nlink!==1n) throw failure('manual');
     const hash=createHash('sha256');
+    signal?.throwIfAborted();
     for await (const bytes of input.createReadStream({signal,autoClose:false})) hash.update(bytes);
     if (hash.digest('hex')!==target.sha256) throw failure('integrity');
     const after=await regular(file);

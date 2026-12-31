@@ -54,7 +54,8 @@ async function verify() {
       fs.writeFile(path.join(workspace,'notes.txt'),'Opening\nSelected line\nClosing'),
     ]);
     const exe = process.env.COGNIX_REVIEW_EXE;
-    app=await _electron.launch({executablePath:exe || path.join(root,'build','electron-45.6.0','electron.exe'),
+    app=await _electron.launch({executablePath:exe || path.join(root,'build',process.platform==='darwin' ?
+        'electron-45.6.0-darwin-'+process.arch+'/Electron.app/Contents/MacOS/Electron' : 'electron-45.6.0/electron.exe'),
       args:[...(exe ? [] : [root]),'--force-device-scale-factor=1','--user-data-dir='+profile],timeout:45000});
     const page=await app.firstWindow();
     const errors=[];
@@ -117,7 +118,7 @@ async function verify() {
     await back(file,offset);
     await fs.rename(path.join(workspace,'notes.txt'),path.join(workspace,'renamed.txt'));
     offset=await show(file);
-    await expect(dock.locator('.wb-file-path')).toHaveText('notes.txt');
+    await expect(dock.locator('.wb-file-tab[aria-selected=true]')).toHaveText('notes.txt');
     await expect(dock.locator('[role=status]').filter({hasText:'可能已移动或删除'})).toBeVisible();
     await expect(button('在编辑器打开')).toHaveCount(0);
     await shot('02-file-moved');
@@ -137,7 +138,7 @@ async function verify() {
       const channel='workbench:files', original=ipcMain._invokeHandlers.get(channel);
       ipcMain.removeHandler(channel);
       ipcMain.handle(channel,(event,...args)=>{
-        if (args.some(arg=>arg?.type==='read' && arg.path==='denied.txt')) throw new Error('EACCES: fixture denied');
+        if (args.some(arg=>arg?.type==='preview' && arg.path==='denied.txt')) throw new Error('EACCES: fixture denied');
         return original(event,...args);
       });
     });

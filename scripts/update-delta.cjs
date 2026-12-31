@@ -4,7 +4,7 @@ const fs = require('node:fs/promises');
 const path = require('node:path');
 const {createHash} = require('node:crypto');
 const {magic,headerSize,literal,maxOperations,maxBytes,reconstruct} = require('../desktop/client-delta.cjs');
-const {suffixes} = require('../desktop/client-release.cjs');
+const {suffixes,macZipSuffixes} = require('../desktop/client-release.cjs');
 const {version,compare} = require('../desktop/maintenance.cjs');
 
 function sha(bytes) {return createHash('sha256').update(bytes).digest('hex');}
@@ -56,9 +56,11 @@ function makeDelta(old,next) {
   return Buffer.concat([head,...data],size);
 }
 
-// No packaging or installation. Both inputs must be the exact release files.
+// Both inputs must have the same format and architecture. A ZIP rebuilt from a
+// cached DMG must first be created with the release encoder.
 async function generateDelta({base,candidate,previous,current,kind,directory}) {
-  const suffix=suffixes[kind];
+  const suffix=Object.hasOwn(macZipSuffixes,kind) && path.extname(candidate)==='.zip'
+    ? macZipSuffixes[kind] : suffixes[kind];
   const name='CogniX-'+current+'-'+suffix;
   if (!Object.hasOwn(suffixes,kind) || !previous || !current || version(previous)!==previous ||
       version(current)!==current || compare(current,previous)!=='newer' ||

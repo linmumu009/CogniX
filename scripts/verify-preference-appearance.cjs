@@ -274,7 +274,7 @@ async function check() {
     await revealSidebarActions(main);
     for (const [entry,selector] of [
       ['#openLibrary','#libraryHeading'],['#openProjects','#projectPicker'],['#openTasks','#taskTitle'],
-      ['#desktopSettings','#modalTitle'],['#openWorkbench','#workbenchPath'],
+      ['#desktopSettings','#modalTitle'],['#openWorkbench','#wbTabSummary'],
     ]) {
       await main.locator(entry).click();
       await legible(main,selector);

@@ -440,6 +440,7 @@ const CognixTasks = (() => {
           if (!data.reported) file.append(element('small','',uiText('本轮检测到','Detected this turn')));
           files.append(file);
         }
+        CognixAnswerResults.restoreFileFocus(files);
         const more = count > 3 ? uiText('另有 {n} 个文件','{n} more files',{n:count-3}) : '';
         note.textContent = [more,result.limited && uiText('记录有限','Partial record')].filter(Boolean).join(' · ');
         note.hidden = !note.textContent;

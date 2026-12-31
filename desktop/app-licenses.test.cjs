@@ -36,6 +36,7 @@ test('desktop packages retain the project license, brand guidelines and third-pa
     'renderer/agent-icons/SOURCES.md','renderer/agent-icons/LICENSE-Apache-2.0.txt',
     'renderer/agent-icons/LICENSE-DeepSeek.txt','renderer/agent-icons/LICENSE-Step-Code.txt',
     'renderer/agent-icons/LICENSE-LobeHub.txt','pdf-assets/LICENSE','pdf-assets/cmaps/LICENSE',
+    'pdf-assets/build/pdf.min.mjs','pdf-assets/build/pdf.worker.min.mjs',
     'pdf-assets/standard_fonts/LICENSE_LIBERATION','pdf-assets/standard_fonts/LICENSE_FOXIT',
     'node_modules/node-pty/deps/winpty/LICENSE','node_modules/unpdf/dist/licenses/LICENSE_PDFJS']) {
     assert.ok((await read(file)).trim(),file);

@@ -7,6 +7,7 @@ import {fileURLToPath} from 'node:url';
 import {pipeline} from 'node:stream/promises';
 import {copyAppPayload} from './app-payload.mjs';
 import {distributionHarnesses,copyPreparedHarnesses,preparedHarnessFolder} from './harness-bundle.mjs';
+import macArchive from '../desktop/client-mac-archive.cjs';
 
 const root = fileURLToPath(new URL('../',import.meta.url));
 const build = path.join(root,'build');
@@ -158,6 +159,17 @@ async function packageMac(runtime) {
     const output = path.join(dist,name);
     run('/usr/bin/hdiutil',['create','-ov','-volname','CogniX','-srcfolder',stage,'-format','UDZO',output]);
     console.log(output);
+    if (!bundled.length) {
+      // Derive the ZIP from the completed DMG. This matches the exact file
+      // metadata seen when a client later converts this cached image.
+      const zip=name.replace(/\.dmg$/,'.zip');
+      const sha=createHash('sha256');
+      for await (const chunk of createReadStream(output)) sha.update(chunk);
+      await macArchive.migrateMacBase({dmg:output,dmgSha256:sha.digest('hex'),arch,
+        version:appInfo.version,output:path.join(stage,zip)});
+      await rename(path.join(stage,zip),path.join(dist,zip));
+      console.log(path.join(dist,zip));
+    }
   } finally { await rm(stage,{recursive:true,force:true}); }
 }
 

@@ -15,57 +15,120 @@
 .workbench-heading {
   display: flex;
   align-items: center;
-  gap: 4px;
-  min-height: 50px;
-  padding: 7px 10px;
+  gap: 2px;
+  flex: none;
+  padding: 5px 8px;
+  border-bottom: 1px solid var(--line);
 }
-.workbench-heading h2 {margin: 0; font-size: var(--type-control); font-weight: 650}
-.workbench-heading > div {min-width: 0; flex: 1}
-.workbench-heading > button {flex: none}
-#workbenchPath {
-  margin: 3px 0 0;
-  color: var(--muted);
-  font: var(--wb-code-font);
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-  user-select: text;
-}
-.workbench-tabs {display: flex; gap: 3px; padding: 3px 8px 0; border-bottom: 1px solid var(--line); overflow-x: auto; scrollbar-width: thin}
-#workspaceDialog .workbench-tabs button {
-  display: inline-flex;
+.workbench-heading > button {flex: none; width: 26px; height: 28px; color: var(--muted)}
+.workbench-heading > button svg {width: 16px; height: 16px}
+.workbench-tabs {
+  min-width: 0;
+  flex: 1;
+  display: flex;
   align-items: center;
-  justify-content: center;
-  gap: 5px;
-  min-width: 48px;
-  border-radius: 6px 6px 0 0;
-  border-bottom: 2px solid transparent;
-  padding: 7px 8px;
+  gap: 3px;
+  overflow-x: auto;
+  scrollbar-width: thin;
+}
+.wb-tab {
+  flex: none;
+  display: flex;
+  align-items: center;
   color: var(--muted);
-  font-size: 13px;
-  white-space: nowrap;
+  border-radius: 7px;
+  max-width: min(176px,90%);
 }
-#workspaceDialog .workbench-tabs button:focus-visible {outline-offset: -2px}
-#workspaceDialog .workbench-tabs button:hover {background: var(--wb-hover)}
-#workspaceDialog .workbench-tabs button[aria-selected=true] {
-  border-color: var(--teal);
-  background: var(--wb-active);
-  color: var(--ink);
-  font-weight: 650;
+.wb-tab:hover, .wb-tab-close:hover {background: var(--wb-hover)}
+.wb-tab.chosen {color: var(--ink); background: var(--wb-active)}
+.wb-tab [role=tab] {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 8px;
+  min-width: 0;
+  height: 30px;
+  font-size: var(--type-control);
+  color: inherit;
+  border-radius: inherit;
 }
-.workbench-tabs button svg {width: 15px; height: 15px}
+.wb-tab [role=tab] span {overflow: hidden; text-overflow: ellipsis; white-space: nowrap}
+.wb-tab [role=tab] svg {flex: none; width: 15px; height: 15px}
+.wb-tab-close {padding: 0; flex: none; display: grid; place-items: center; width: 20px; height: 20px; margin-right: 4px; color: inherit; border-radius: 5px}
+.wb-tab-close svg {width: 13px; height: 13px}
+@container thread-dock (max-width: 365px) {
+  .workbench-heading {padding-inline: 5px}
+  .wb-tab [role=tab] {padding-inline: 6px; gap: 4px}
+  .wb-tab:first-child [role=tab] svg {display: none}
+  .wb-tab:only-child [role=tab] svg {display: block}
+}
+.wb-tab button:focus-visible {outline-offset: -2px}
+@media (hover:hover) and (pointer:fine) {
+  .wb-tab:not(.chosen,:hover,:focus-within) .wb-tab-close {opacity: 0}
+}
+#workspaceDialog .wb-resource {display: flex; flex-direction: column; padding: 0; min-height: 0}
+.wb-resource > .answer-preview {flex: 1; min-height: 0}
+.wb-side-turn {padding: 8px 5px; overflow-wrap: anywhere; user-select: text}
+.wb-side-turn h4 {margin: 0; font-size: var(--type-caption); color: var(--muted)}
+.wb-side-turn p {margin: 4px 0; white-space: pre-wrap; line-height: 1.55}
+.wb-summary > section {padding-block: 12px; border-bottom: 1px solid var(--line)}
+.wb-summary h3, .wb-summary h4, .wb-summary-link {
+  color: var(--muted);
+  font-size: var(--type-control);
+  font-weight: 560;
+  margin: 0;
+}
+.wb-summary-link {display: flex; align-items: center; justify-content: space-between; width: 100%; padding-inline: 5px}
+.wb-summary-link:hover {color: var(--ink)}
+.wb-summary-link svg,.wb-summary-changes > .wb-link svg {width: 14px; height: 14px}
+.wb-summary-changes > .wb-link {float: right; display: flex; align-items: center; gap: 4px; padding: 2px 5px; text-decoration: none; color: var(--muted)}
+.wb-summary-changes:has(.message-review) > .wb-link {display: none}
+.wb-summary-review > h3 {margin-left: 5px}
+.wb-summary .message-review {margin: 0; border: 0}
+.wb-summary .message-review-head,.wb-summary .message-review-files {padding: 0 5px; border: 0}
+.wb-summary .message-review-files {padding-top: 5px}
+.wb-summary .message-review-path {font-size: var(--type-control)}
+.wb-summary-sources {border-top: 1px solid var(--line)}
+.wb-summary-sources h4 {padding-inline: 5px}
+.wb-summary-sources ul {list-style: none; margin: 6px 0 0; padding: 0}
+.wb-summary-sources .answer-source {padding: 6px 5px; font-size: var(--type-control); color: var(--ink)}
+.wb-summary-sources .answer-source-icon {width: 16px; height: 16px; color: var(--muted); background: none}
+.wb-summary-sources .answer-source-name {overflow: hidden; white-space: nowrap; text-overflow: ellipsis}
+#workspaceDialog .wb-summary {padding-block: 0}
+#workspaceDialog .wb-files-side {height: 100%; background: var(--surface)}
+#workspaceDialog .wb-file-preview {height: 100%; min-height: 0; position: relative; padding: 8px 12px}
+.wb-file-preview > .wb-preview-actions:first-child {flex: none; gap: 4px; flex-wrap: nowrap}
+.wb-file-preview > .wb-preview-actions > .wb-editor {flex: 1; min-width: 0; justify-content: end}
+.wb-file-preview .wb-line-form {margin-inline-end: auto}
+.wb-file-preview .wb-line-form input {width: 6em}
+.wb-file-preview .answer-preview-return {margin-inline-end: auto}
+.wb-file-preview .wb-file-more > summary {display: grid; place-items: center; list-style: none}
+.wb-file-options {
+  position: absolute;
+  inset: 40px 12px auto auto;
+  z-index: 1;
+  padding: 12px;
+  width: min(300px,90%);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  box-shadow: 0 6px 20px #0002;
+  display: grid;
+  gap: 7px;
+}
+.wb-file-options select {min-width: 0; max-width: 100%; color: var(--ink); background: var(--surface)}
+.wb-reading,.wb-image-view {min-height: 0; flex: 1; overflow: auto; overscroll-behavior: contain; user-select: text}
+.wb-reading {padding: 4px 8px 24px; overflow-wrap: anywhere}
+.wb-image-view img {display: block; width: 100%; max-width: none; margin-inline: auto}
+.wb-keyword {color: var(--link-color,var(--teal)); font-weight: 600}
+.wb-comment {color: var(--muted)}
+.wb-string {color: var(--teal)}
 #workbenchBody {container: workbench / inline-size; flex: 1; min-height: 0; overflow: hidden}
 #openWorkbench[aria-expanded=true] {background: var(--work-selected); color: var(--ink)}
 .wb-pane[role=tabpanel] {height: 100%; overflow: auto}
 .wb-outputs {display: flex; flex-direction: column; height: 100%; min-height: 0; padding: 0}
-.wb-outputs .answer-preview {flex: 1; min-height: 0}
 .wb-output-list {display: grid; align-content: start; gap: 5px; padding: 10px; overflow: auto}
-.wb-open-files {display: flex; flex: none; gap: 4px; overflow-x: auto; scrollbar-width: thin; padding: 2px}
-.wb-file-tab {flex: none; max-width: min(230px,85%); padding: 4px 7px; border-radius: var(--control-radius); color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--type-caption)}
-.wb-file-tab[aria-pressed=true] {background: var(--wb-active); color: var(--ink)}
-.wb-file-tab:hover {background: var(--wb-hover)}
 .wb-output-list .wb-muted {margin: 0; padding: 8px 4px}
-.wb-output-list:not([hidden]) + .answer-preview {display: none}
 #workbenchStatus {font-size: 12px; color: var(--teal); padding: 8px 14px; margin: 0; border-top: 1px solid var(--line); overflow-wrap: anywhere}
 .wb-pane {min-height: 100%; min-width: 0; padding: 12px}
 .wb-pane:is(.wb-files,.wb-git) {height: 100%; min-height: 0; padding: 0}
@@ -131,8 +194,6 @@
 .wb-hit span {margin-top: 3px; font: var(--wb-code-font); color: var(--muted)}
 .wb-file-preview {display: flex; flex-direction: column; gap: 7px; padding: 12px 14px; overflow: auto}
 .wb-file-empty {margin: auto; max-width: 40ch; padding: 18px; text-align: center}
-.wb-file-path {font: 600 14px/1.5 Consolas,monospace; margin: 0; overflow-wrap: anywhere}
-.wb-file-path + .wb-full-path {margin: -4px 0 1px; color: var(--muted); font-size: var(--type-caption); overflow-wrap: anywhere}
 .wb-preview-actions,.wb-paging,.wb-editor,.wb-line-form {display: flex; align-items: center; gap: 5px; flex-wrap: wrap}
 .wb-preview-actions {justify-content: space-between}
 .wb-line-form input {width: 62px}
@@ -188,13 +249,4 @@
   .wb-splitter:is(:hover,:focus-visible,[data-resizing=true])::after {width: 24px; height: 5px}
   .wb-search {grid-template-columns: minmax(0,1fr) auto auto}
   .wb-search input {grid-column: auto}
-  .wb-file-preview {padding: 8px}
-}
-@media(max-width: 700px) {
-  .workbench-heading {padding: 8px}
-  .workbench-tabs {padding-inline: 6px}
-}
-@media(max-width: 460px) {
-  #workspaceDialog .workbench-tabs button {padding-inline: 5px}
-  .workbench-tabs button svg {width: 13px; height: 13px}
 }

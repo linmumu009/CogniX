@@ -29,8 +29,8 @@ export async function copyAppPayload(root,app,appInfo,{platform=process.platform
       return !file.endsWith('.pdb') && (folder !== 'prebuilds' || !prebuild || prebuild === platform+'-'+arch);
     }});
   }
-  // Keep CMap and font lookups offline, including their licenses.
-  for (const asset of ['cmaps','standard_fonts','LICENSE']) {
+  // The previewer loads only the browser and worker modules, with CMaps and fonts kept offline.
+  for (const asset of ['cmaps','standard_fonts','LICENSE','build/pdf.min.mjs','build/pdf.worker.min.mjs']) {
     await cp(path.join(root,'node_modules','pdfjs-assets',asset),path.join(app,'pdf-assets',asset),{recursive:true});
   }
   await mkdir(path.join(app,'native'));

@@ -1,9 +1,8 @@
 'use strict';
 
-// The DMG is authenticated by the release digest, not by today's ad-hoc
+// The archive is authenticated by the release digest, not by today's ad-hoc
 // signature. Never remove quarantine, elevate privileges or modify user data.
-const fs = require('node:fs/promises');
-const {createReadStream,constants} = require('node:fs');
+const {promises:fs,createReadStream,constants}=process.versions.electron?require('original-fs'):require('node:fs');
 const {createHash} = require('node:crypto');
 const {spawn,execFile,fork} = require('node:child_process');
 const {once} = require('node:events');
@@ -52,7 +51,9 @@ async function run(tool,args) {
   return exec(tool,args,{cwd:'/',timeout:120000,env:{PATH:'/usr/bin:/bin:/usr/sbin:/sbin',LC_ALL:'C',HOME:os.homedir()}});
 }
 
-async function checkApp(app,version,arch,command) {
+async function checkApp(app,version,arch,command=run) {
+  requireValid((await fs.lstat(app)).isDirectory() && ['arm64','x64'].includes(arch));
+  app=await fs.realpath(app);
   const root = resources(app);
   requireValid(await fs.realpath(executable(app)) === executable(app));
   await checkCPU(executable(app),arch);
@@ -76,11 +77,20 @@ async function checkApp(app,version,arch,command) {
   return {team,codeHash};
 }
 
-async function stageImage(file,sha256,stage,command) {
-  const image = path.join(stage,'release.dmg');
+async function stagePackage(file,sha256,stage,command) {
+  const ext=path.extname(file);
+  const image = path.join(stage,'release'+ext);
   // A private copy pins the bytes we hash even if the download cache is cleared.
-  await fs.copyFile(file,image,constants.COPYFILE_EXCL);
+  const stat=await fs.lstat(file);
+  requireValid(stat.isFile() && stat.size>0 && stat.size<=1024**3 && stat.nlink===1);
+  await fs.copyFile(file,image,constants.COPYFILE_EXCL | constants.COPYFILE_FICLONE);
   requireValid(await hash(image) === sha256);
+  if (ext==='.zip') {
+    await require('./client-mac-extract.cjs').extractBundle(image,stage);
+    await fs.unlink(image);
+    return;
+  }
+  requireValid(ext==='.dmg');
   const volume = await fs.mkdtemp(path.join(os.tmpdir(),'cognix-mount-'));
   try {
     await command('/usr/bin/hdiutil',['attach','-readonly','-nobrowse','-noautoopen','-mountpoint',volume,image]);
@@ -96,19 +106,36 @@ async function stageImage(file,sha256,stage,command) {
   await fs.unlink(image);
 }
 
-async function verifyStage(plan,command) {
-  const {app,stage,version,currentVersion,arch} = plan;
-  const next = path.join(stage,'CogniX.app');
-  requireValid(await identity(app) === plan.original && await identity(stage) === plan.stageId &&
-    await identity(next) === plan.nextId);
-  const original = await checkApp(app,currentVersion,arch,command);
-  const candidate = await checkApp(next,version,arch,command);
-  requireValid(original.team === 'not set' || candidate.team === original.team);
+async function checkLinks(next) {
   for (const item of await fs.readdir(next,{recursive:true,withFileTypes:true})) {
     if (!item.isSymbolicLink()) continue;
     const link = path.join(item.parentPath,item.name);
     requireValid(!path.isAbsolute(await fs.readlink(link)) && (await fs.realpath(link)).startsWith(next+path.sep));
   }
+}
+
+// The comparison workflow checks a freshly restored ZIP without a running
+// copy to replace. Production additionally verifies both teams and the handoff.
+async function extractMacZip({file,sha256,stage,version,arch}) {
+  requireValid(path.extname(file)==='.zip' && (await fs.lstat(stage)).isDirectory());
+  stage=await fs.realpath(stage);
+  await identity(stage);
+  await stagePackage(file,sha256,stage,run);
+  const next=path.join(stage,'CogniX.app');
+  await checkLinks(next);
+  await checkApp(next,version,arch);
+  return next;
+}
+
+async function verifyStage(plan,command) {
+  const {app,stage,version,currentVersion,arch} = plan;
+  const next = path.join(stage,'CogniX.app');
+  requireValid(await identity(app) === plan.original && await identity(stage) === plan.stageId &&
+    await identity(next) === plan.nextId);
+  await checkLinks(next);
+  const original = await checkApp(app,currentVersion,arch,command);
+  const candidate = await checkApp(next,version,arch,command);
+  requireValid(original.team === 'not set' || candidate.team === original.team);
   return candidate.codeHash;
 }
 
@@ -147,10 +174,11 @@ async function prepareMacUpdate(options,system={}) {
       parseVersion(version)===version && parseVersion(currentVersion)===currentVersion && version && currentVersion &&
       compare(version,currentVersion)==='newer' && /^[\da-f]{64}$/.test(sha256));
     const app = path.resolve(exePath,'../../..');
+    const stem='CogniX-'+version+'-macos-'+arch;
     requireValid(path.basename(app) === 'CogniX.app' && executable(app) === exePath &&
       !app.startsWith('/Volumes/') && !app.includes('/AppTranslocation/') &&
       path.isAbsolute(userData) && readyFile === path.join(userData,'client-updates','boot-'+version+'.ok') &&
-      path.isAbsolute(file) && path.basename(file) === 'CogniX-'+version+'-macos-'+arch+'.dmg' &&
+      path.isAbsolute(file) && [stem+'.dmg',stem+'.zip'].includes(path.basename(file)) &&
       (await fs.lstat(file)).isFile() && (await fs.lstat(path.dirname(readyFile))).isDirectory());
     for (const location of [userData,path.dirname(readyFile),file]) {
       const real = await fs.realpath(location);
@@ -159,7 +187,7 @@ async function prepareMacUpdate(options,system={}) {
     const original = await identity(app);
     const stage = await fs.mkdtemp(path.join(path.dirname(app),'.cognix-update-'));
     plan={app,original,stage,stageId:await identity(stage),version,currentVersion,userData,arch,readyFile,pid:process.pid};
-    await stageImage(file,sha256,stage,command);
+    await stagePackage(file,sha256,stage,command);
     plan.nextId=await identity(path.join(stage,'CogniX.app'));
     plan.codeHash=await verifyStage(plan,command);
     let helper,handedOff=false;
@@ -260,4 +288,4 @@ if (require.main === module && process.argv[2] === '--mac-update' && process.sen
   process.send('ready');
 }
 
-module.exports = {prepareMacUpdate,applyMacUpdate};
+module.exports = {prepareMacUpdate,applyMacUpdate,extractMacZip,checkApp};

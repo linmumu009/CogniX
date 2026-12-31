@@ -18,7 +18,7 @@ permissions:
 
 jobs:
   upgrade:
-    timeout-minutes: 18
+    timeout-minutes: 25
     strategy:
       fail-fast: false
       matrix:
@@ -55,6 +55,22 @@ jobs:
           github-token: ${{ github.token }}
           run-id: ${{ inputs.candidate_run }}
           name: CogniX-delta-${{ matrix.kind }}
+          path: build/verified
+      - name: Retrieve the Mac update ZIP from the candidate
+        if: inputs.candidate_run != '' && runner.os == 'macOS'
+        uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: ${{ inputs.candidate_run }}
+          name: CogniX-maczip-${{ matrix.kind }}
+          path: build/verified
+      - name: Retrieve the Mac ZIP patch for the public delta comparison
+        if: inputs.candidate_run != '' && inputs.live && runner.os == 'macOS'
+        uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: ${{ inputs.candidate_run }}
+          name: CogniX-delta-maczip-${{ matrix.kind }}
           path: build/verified
       - name: Upgrade the published client to the retained release candidate
         if: inputs.candidate_run != ''

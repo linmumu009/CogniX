@@ -43,7 +43,7 @@ jobs:
           npm ci
           npm run build:shared
           npm run native
-          node --test desktop/release-links.test.cjs desktop/client-updates.test.cjs desktop/client-update-ui.test.cjs
+          node --test desktop/release-links.test.cjs desktop/client-release-pipeline.test.cjs desktop/client-updates.test.cjs desktop/client-update-ui.test.cjs desktop/client-mac-migration.test.cjs
       - name: Build the release, then exercise failure, rollback and successful restart
         run: node scripts/rehearse-client-release.cjs ${{ matrix.kind }}
       - name: Upload only the exact release artifact that passed
@@ -53,10 +53,18 @@ jobs:
           path: build/verified/CogniX-*-${{ matrix.suffix }}
           if-no-files-found: error
           compression-level: 0
+      - name: Retain the signed app archive exercised by the new Mac updater
+        if: runner.os == 'macOS'
+        uses: actions/upload-artifact@v4
+        with:
+          name: CogniX-maczip-${{ matrix.kind }}
+          path: build/verified/CogniX-*-macos-${{ matrix.kind }}.zip
+          if-no-files-found: error
+          compression-level: 0
 
   upgrade:
     needs: verify
-    timeout-minutes: 15
+    timeout-minutes: 25
     strategy:
       fail-fast: false
       matrix:
@@ -78,6 +86,11 @@ jobs:
         with:
           name: CogniX-${{ matrix.kind }}
           path: build/verified
+      - uses: actions/download-artifact@v4
+        if: runner.os == 'macOS'
+        with:
+          name: CogniX-maczip-${{ matrix.kind }}
+          path: build/verified
       - name: Upgrade the published application using the delta and confirm restart
         run: |
           npm ci --ignore-scripts
@@ -87,6 +100,14 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: CogniX-delta-${{ matrix.kind }}
-          path: build/verified/*.delta
+          path: build/verified/CogniX-*-${{ matrix.suffix }}.from-*.delta
+          if-no-files-found: error
+          compression-level: 0
+      - name: Retain the Mac ZIP patch tested with both ZIP and DMG caches
+        if: runner.os == 'macOS'
+        uses: actions/upload-artifact@v4
+        with:
+          name: CogniX-delta-maczip-${{ matrix.kind }}
+          path: build/verified/CogniX-*-macos-${{ matrix.kind }}.zip.from-*.delta
           if-no-files-found: error
           compression-level: 0

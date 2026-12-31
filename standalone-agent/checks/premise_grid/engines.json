@@ -1,0 +1,12 @@
+{
+  "counts": {
+    "challenge.candidate.cells": 360,
+    "challenge.ref.cells": 360,
+    "grid.candidate.cells": 1155,
+    "grid.reference.cells": 2718,
+    "public.candidate.cells": 72,
+    "public.ref.cells": 72
+  },
+  "differences": [],
+  "report": "c9f0d2bceaa386b3b9c2e6363d2158c715f2b24515dff807329a239fb19ac4c6"
+}

@@ -1,0 +1,12 @@
+{
+  "counts": {
+    "enumerate.candidate.cells": 1155,
+    "enumerate.ref.cells": 1155,
+    "public.candidate.cells": 72,
+    "public.ref.cells": 72,
+    "repeat.candidate.cells": 1155,
+    "repeat.ref.cells": 1155
+  },
+  "differences": [],
+  "report": "9c27415d3cf2ac06e4cd8713f7481195ed5cc6216c1bc10aa686f12c77964f97"
+}

@@ -2,6 +2,7 @@
 
 ## 独立智能体 · 2026-12-31
 
+- 封存 16 个新移植任务的 28 笔脱敏回复，用量 139,662 token，保留 6 次截断。开分前记录[按完整范围复验和处理漏放的条件](standalone-agent/checks/premise_review/CONTINGENCY.md)，不回写原有六项预算的决定。
 - 按逐件记录发布[两批计分与配对核账](standalone-agent/checks/premise_review/account.json)。主试验入组 36 件，现有验收、固定和联合分别交付合格 24、31、36 件，净增全来自受控件。七组 52,304 项双引擎核对一致。另行登记[16 个新现场委托的完整有限范围](standalone-agent/checks/premise_grid/PROTOCOL.md)，对比反例附近和未覆盖的参数组合。
 - 封存第九阶段两批决策与 96 笔桌面模型回执，合计 288,646 token，全部可对账。首次评分前发现原汇总的暂缓动作与结果重名，登记[按逐件记录核算的勘误](standalone-agent/checks/premise_review/COUNTING.md)，保留原程序与原始数据。
 - 预登记[第九阶段配对复查](standalone-agent/checks/premise_paths/PROTOCOL.md)。将四种初稿检验分别配固定复查和本地复查。对尚未用完的条件关系能否帮助选择模型另设正反对照。只补充独有反例的修复，共用原总预算。

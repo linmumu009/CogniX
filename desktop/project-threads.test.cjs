@@ -5,6 +5,7 @@ const assert = require('node:assert/strict');
 const os = require('node:os');
 const path = require('node:path');
 const fs = require('node:fs/promises');
+const vm = require('node:vm');
 const {ConversationFile} = require('./storage.cjs');
 const {SharedConversations} = require('./shared-conversations.cjs');
 const {checkThreadStart,projectThreadRun} = require('./project-threads.cjs');
@@ -209,6 +210,94 @@ test('a window can remove a finished target while a provider is loading without 
   assert.match(report,/remaining answer/);
   assert.match(report,/"status":"missing"/);
   await assert.rejects(watch().collect({modelInfo:async()=>{await remove('two');}}),/No linked thread/);
+});
+
+test('project dispatch rechecks its lease and visibility before launching and closes abandoned runs',async t=>{
+  // Exercise the actual IPC handler with inert host services. Running just the
+  // coordinator would miss an await between reading the answer and launching.
+  const main=await fs.readFile(path.join(__dirname,'main.cjs'),'utf8');
+  const handler=main.slice(main.indexOf("withWindow('run:start'"),main.indexOf("withWindow('run:control'"));
+  for (const phase of ['release-source','release-target','release-late','review','authorization','protected','revoked','cancelled','partial']) {
+    const {shared,start,commit,finish,plan}=await setup(t,phase==='partial'?['one','two']:['one']);
+    await commit(s=>{
+      const c=get(s,'parent');
+      c.messages.push({id:'prior',role:'assistant',status:'done',parentId:null,text:'Prior',sessionId:'session'});
+      c.headId=plan.headId='prior';
+    });
+    await start();
+    if (!phase.startsWith('release-')) await finish('one','removed answer');
+    if (phase==='partial') await finish('two','visible answer');
+    const remove=()=>commit(s=>{s.chats=s.chats.filter(c=>c.id!=='one');},2);
+    const calls=[],events=[],runs=new Map(),none=()=>{},privacy={prefs:{historyEnabled:true}};
+    let dispatch,removing,reviewPrompt,watching=false,reviewsFinished=0;
+    async function authorize() {
+      if (phase==='release-late') removing=shared.finishRun('run-one',1);
+      if (phase==='partial') await remove();
+      if (phase==='revoked') privacy.prefs.historyEnabled=false;
+      if (phase==='cancelled') void runs.get('run').stop();
+      if (phase==='protected') await shared.enqueue(()=>{
+        const chats=shared.current.chats.map(c=>c.id==='one' ? require('./chat-vault.cjs').lockedChat(c.id) : c);
+        shared.current={...shared.current,chats};
+      });
+      // Enqueued by the other window, still awaiting its durable write.
+      if (phase==='authorization') removing=shared.commit({edits:[{id:'one',remove:true}]},{source:2});
+    }
+    vm.runInNewContext(handler,{
+      shared,projectThreadRun,checkThreadStart,AbortController,runs,
+      withWindow:(_,fn)=>{dispatch=fn;},validateRun:require('./bridge.cjs').validateRun,extensions:{checkStart:none},profileKey:none,
+      scheduleHost:{validateRequest:none,authorize},
+      forwardRunEvent:(_,channel,event)=>events.push(event),
+      windows:{record:()=>true,isReading:()=>true,retireHidden:none},
+      projects:{list:()=>({projects:[{id:'project',name:'P'}]}),runDirectory:async()=>'/work'},
+      system:{english:()=>true},privacy,connectionFor:async()=>({}),
+      workspace:'',workspaceKey:none,bridge:()=>({env:{}}),nativeProfileFor:none,maintenance:{note:none},
+      TurnOutputs:class {observed=new Map();watch(){watching=true;}stopWatching(){watching=false;}},
+      reviews:{begin:async(_,req)=>{reviewPrompt=req.prompt;if (phase==='review') await remove();},finish:async()=>{reviewsFinished++;}},
+      artifacts:{finish:async output=>{output.stopWatching();}},turnResult:event=>event,
+      launchTurn:(_,request,cwd,receive)=>{
+        calls.push(request);receive({type:'done'});return {closed:Promise.resolve()};
+      },
+    });
+    const request={chatId:'parent',runId:'run',projectId:'project',cwd:'/work',harness:'qwen',model:'qwen4-max',
+      providerId:'api',providerRevision:'v1',approvalMode:'ask',prompt:'My request',sessionId:'session'};
+    const owner={id:1,win:{webContents:{isDestroyed:()=>false}}};
+    if (phase.startsWith('release-')) {
+      if (phase!=='release-source') {
+        Object.assign(request,{chatId:'one',runId:'run-one',prompt:'你是谁？'});
+        delete request.sessionId;
+      }
+      // Admit run:start while a previously queued release is still writing.
+      const late=phase==='release-late';
+      if (!late) removing=shared.finishRun(request.runId,owner.id);
+      await assert.rejects(dispatch(owner,request),/生成权限/,phase);
+      await removing;
+      if (!late) assert.equal(last(shared.current,request.chatId).status,'cancelled');
+      assert.equal(shared.leases.has(request.chatId),false);
+      assert.equal(calls.length,0);
+      assert.equal(reviewsFinished,late?1:0);
+      assert.equal(watching,false);
+      assert.equal(runs.size,0);
+      continue;
+    }
+    await dispatch(owner,request);
+    await removing;
+    await new Promise(resolve=>setImmediate(resolve));
+    assert.equal(runs.size,0);
+    assert.equal(shared.observers.size,0);
+    assert.equal(watching,false);
+    assert.equal(reviewsFinished,1);
+    assert.equal(reviewPrompt,'My request');
+    assert.equal(calls.length,phase==='partial'?1:0,phase);
+    if (phase==='partial') {
+      assert.match(calls[0].prompt,/^My request[\s\S]*"status":"missing"[\s\S]*visible answer/);
+      assert.doesNotMatch(calls[0].prompt,/removed answer/);
+      assert.equal(calls[0].approvalMode,'ask');
+    } else {
+      assert.equal(events.at(-1).type,phase==='cancelled'?'cancelled':'error');
+      assert.equal(events.at(-1).sessionResumable,true);
+      assert.equal(events.at(-1).sessionId,'session');
+    }
+  }
 });
 
 test('a wait observes the exact delegated answer even after a later reply or a queued turn',async t=>{

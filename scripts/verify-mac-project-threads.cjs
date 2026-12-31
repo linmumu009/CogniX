@@ -1,6 +1,6 @@
 'use strict';
 
-// node scripts/verify-mac-project-threads.cjs [--tools-only | --desktop] [--agent=codex]
+// node scripts/verify-mac-project-threads.cjs [--tools-only | --desktop | --pairs] [--agent=codex]
 // Install each verified CLI version once in an isolated temporary library.
 // The downloads below are publisher binaries. Model calls are loopback-only.
 const {execFileSync} = require('node:child_process');
@@ -82,8 +82,51 @@ function releases(toolsOnly) {
   return [...new Map(rows.map(([id,asset])=>[id+'@'+asset.version,[id,asset]])).values()];
 }
 
+function setup(home) {
+  const paths=bridgePaths(path.resolve(__dirname,'..'),false,'',home);
+  paths.env.COGNIX_HARNESS_DIR=path.dirname(process.execPath);
+  paths.env.COGNIX_MANAGED_ONLY='1';
+  return paths;
+}
+
+async function installBuild(paths,id,asset) {
+  const install=()=>provisionRuntime(paths,id,asset.channel?'official-update':'install',asset,null,()=>{});
+  try {await install();}
+  catch (error) {
+    // A cold Step Code --help sometimes hits the 30 s process timeout
+    // on hosted macOS. Repeat that clean installation once only. Never
+    // retry a failed integrity check, a turn, or a desktop interaction.
+    if (id!=='stepcode' || !error.killed || error.signal!=='SIGTERM' ||
+        !error.cmd?.endsWith('/stepcode/stepcode --help') || error.stdout || error.stderr) throw error;
+    console.warn('Step Code --help timed out before any model test. Repeating the install check.',asset.version);
+    await install();
+  }
+}
+
+// Keep the two channel builds of each CLI in different libraries. Only
+// install the published channel samples, never modify the user's CLI paths.
+async function verifyPairs() {
+  const {samples,verifyPairs:run}=require('./verify-project-thread-pairs.cjs');
+  const temp=await fs.realpath('/tmp');
+  const home=await fs.mkdtemp(path.join(temp,'cx-matrix-'));
+  try {
+    const slots=[setup(path.join(home,'a')),setup(path.join(home,'b'))];
+    for (const [id,asset] of releases(false)) {
+      const index=samples[id].indexOf(asset.version);
+      if (index<0) continue;
+      console.log('Preparing',process.arch,id,asset.version);
+      await installBuild(slots[index],id,asset);
+    }
+    await run(slots.map(paths=>paths.env.COGNIX_USER_HARNESS_DIR),true);
+  } finally {
+    if (path.dirname(home)===temp && path.basename(home).startsWith('cx-matrix-') && await fs.realpath(home)===home)
+      await fs.rm(home,{recursive:true,force:true,maxRetries:4});
+  }
+}
+
 async function main() {
   if (process.platform!=='darwin' || !['x64','arm64'].includes(process.arch)) throw new Error('Requires macOS on Intel or Apple silicon');
+  if (process.argv.includes('--pairs')) return verifyPairs();
   const toolsOnly=process.argv.includes('--tools-only');
   const agent=process.argv.find(item=>item.startsWith('--agent='))?.slice('--agent='.length);
   const selected=releases(toolsOnly).filter(([id])=>agent===undefined || agent===id);
@@ -92,20 +135,8 @@ async function main() {
     const home=await fs.mkdtemp(path.join(await fs.realpath('/tmp'),'cx-qa-'));
     try {
       console.log('Testing',process.arch,id,asset.version);
-      const paths=bridgePaths(path.resolve(__dirname,'..'),false,'',home);
-      paths.env.COGNIX_HARNESS_DIR=path.dirname(process.execPath);
-      paths.env.COGNIX_MANAGED_ONLY='1';
-      const install=()=>provisionRuntime(paths,id,asset.channel?'official-update':'install',asset,null,()=>{});
-      try {await install();}
-      catch (error) {
-        // A cold Step Code --help sometimes hits the 30 s process timeout
-        // on hosted macOS. Repeat that clean installation once only. Never
-        // retry a failed integrity check, a turn, or a desktop interaction.
-        if (id!=='stepcode' || !error.killed || error.signal!=='SIGTERM' ||
-            !error.cmd?.endsWith('/stepcode/stepcode --help') || error.stdout || error.stderr) throw error;
-        console.warn('Step Code --help timed out before any model test. Repeating the install check.',asset.version);
-        await install();
-      }
+      const paths=setup(home);
+      await installBuild(paths,id,asset);
       const verify=file=>execFileSync(process.execPath,[path.join(__dirname,file),paths.env.COGNIX_USER_HARNESS_DIR],
         {stdio:'inherit',timeout:240000,killSignal:'SIGKILL',env:{...process.env,COGNIX_QA_AGENT:id}});
       if (nativeTools.includes(id)) verify('verify-cli-project-threads.cjs');

@@ -76,16 +76,15 @@ async function mixedPair(win,version,stateOf,previous,gateway,marker) {
   } finally {await partner.close();}
 }
 
-async function verify(library,harness,version,dir) {
-  console.log('Desktop',process.platform,process.arch,harness,version);
+async function prepareDesktop(dir,builds) {
   const directory = path.join(dir,'agents'), id = randomUUID(), profile = path.join(dir,'profile');
   await fs.mkdir(profile);
-  await fs.cp(path.join(library,harness),path.join(directory,harness),{recursive:true,verbatimSymlinks:true});
-  const partner = harness==='codex' && await fs.readFile(path.join(library,'qwen','distribution.json'),'utf8')
-    .then(data=>JSON.parse(data).version).catch(error=>{if (error.code!=='ENOENT') throw error;});
-  if (partner) await fs.cp(path.join(library,'qwen'),path.join(directory,'qwen'),{recursive:true,verbatimSymlinks:true});
-  if (harness==='codex' && version==='0.117.0')
-    await fs.cp(path.join(library,'launchers'),path.join(directory,'launchers'),{recursive:true});
+  for (const {library,harness,version} of builds) {
+    await fs.cp(path.join(library,harness),path.join(directory,harness),{recursive:true,verbatimSymlinks:true});
+    if (harness==='codex' && version==='0.117.0')
+      await fs.cp(path.join(library,'launchers'),path.join(directory,'launchers'),{recursive:true});
+  }
+  const {harness,version}=builds.find(b=>b.harness==='codex') || builds[0];
   // JS-based managed installs share a Node runtime with the desktop build.
   await fs.copyFile(process.execPath,path.join(directory,process.platform==='win32'?'node.exe':'node'));
   await fs.writeFile(path.join(directory,'.cognix-harness-location'),id);
@@ -104,6 +103,31 @@ async function verify(library,harness,version,dir) {
     if (process.env.TMPDIR) paths.env.TMPDIR=process.env.TMPDIR;
   }
   paths.env.GEMINI_CLI_TRUSTED_FOLDERS_PATH=path.join(dir,'trusted.json');
+  // Use the same Electron test identity as the multi-window fixture on
+  // macOS. Pass the keychain switch before Chromium starts. The app still
+  // saves and resolves both test credentials through its actual store.
+  const args=process.platform==='darwin' ? [path.join(root,'desktop','main.cjs'),'--use-mock-keychain'] : [root];
+  const launch = () => _electron.launch({executablePath:process.env.COGNIX_ELECTRON || path.join(root,'build',binary),
+    args:[...args,'--user-data-dir='+profile],env:paths.env,timeout:45000});
+  return {launch,profile,paths};
+}
+
+function readDesktop(win) {
+  return win.evaluate(()=>{
+    const s = selected(), a = s.messages.at(-1);
+    return {id:s.id,count:s.messages.length,total:state.chats.length,status:a?.status,text:a?.text,note:a?.note,session:a?.sessionId,
+      linked:CognixProjectThreads.describe(s,a).map(i=>({id:i.chatId,question:i.question?.text,answer:i.reply?.text,
+        projectId:i.chat?.projectId,harness:i.chat?.harness,provider:i.chat?.providerId,replyId:i.replyId,status:i.status,session:i.reply?.sessionId,count:i.chat?.messages.length}))};
+  });
+}
+
+async function verify(library,harness,version,dir) {
+  console.log('Desktop',process.platform,process.arch,harness,version);
+  const partner = harness==='codex' && await fs.readFile(path.join(library,'qwen','distribution.json'),'utf8')
+    .then(data=>JSON.parse(data).version).catch(error=>{if (error.code!=='ENOENT') throw error;});
+  const builds = [{library,harness,version}];
+  if (partner) builds.push({library,harness:'qwen',version:partner});
+  const {launch,profile,paths} = await prepareDesktop(dir,builds);
   const [model,protocol] = threadModel(harness,version);
   const gateway = await startProviderFixture(protocol,undefined,undefined,undefined,{id:model});
   const errors = [];
@@ -121,12 +145,7 @@ async function verify(library,harness,version,dir) {
     watchdog.unref();
   }
   try {
-    // Use the same Electron test identity as the multi-window fixture on
-    // macOS. Pass the keychain switch before Chromium starts. The app still
-    // saves and resolves both test credentials through its actual store.
-    const args=process.platform==='darwin' ? [path.join(root,'desktop','main.cjs'),'--use-mock-keychain'] : [root];
-    app = await _electron.launch({executablePath:process.env.COGNIX_ELECTRON || path.join(root,'build',binary),
-      args:[...args,'--user-data-dir='+profile],env:paths.env,timeout:45000});
+    app = await launch();
     progress('startup');
     win = await app.firstWindow({timeout:30000});
     win.on('pageerror',error=>errors.push(error.message));
@@ -162,12 +181,7 @@ async function verify(library,harness,version,dir) {
       const folder=path.join(profile,'project-workspaces',original.projectId);
       await fs.writeFile(paths.env.GEMINI_CLI_TRUSTED_FOLDERS_PATH,JSON.stringify({[folder]:'TRUST_FOLDER'}));
     }
-    const stateOf = () => win.evaluate(()=>{
-      const s = selected(), a = s.messages.at(-1);
-      return {id:s.id,count:s.messages.length,total:state.chats.length,status:a?.status,text:a?.text,note:a?.note,session:a?.sessionId,
-        linked:CognixProjectThreads.describe(s,a).map(i=>({id:i.chatId,question:i.question?.text,answer:i.reply?.text,
-          projectId:i.chat?.projectId,harness:i.chat?.harness,replyId:i.replyId,status:i.status,session:i.reply?.sessionId,count:i.chat?.messages.length}))};
-    });
+    const stateOf = () => readDesktop(win);
     const input = win.locator('#prompt');
     async function send(text,count) {
       progress('turn '+count/2);
@@ -241,7 +255,9 @@ async function verify(library,harness,version,dir) {
   }
 }
 
-forLibraries(ids,async (...args)=>{
+if (require.main===module) forLibraries(ids,async (...args)=>{
   try {await verify(...args);}
   catch (error) {console.error(error);process.exitCode=1;}
 }).catch(error=>{console.error(error);process.exitCode=1;});
+
+module.exports={prepareDesktop,readDesktop,expect};

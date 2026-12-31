@@ -36,6 +36,45 @@ function validateHistory(paths,request,capabilities) {
 // for every delegated message. Restrict the override to the checked schema.
 const quietThreadVersions = new Set(['0.28.6','0.30.9','0.35.1']);
 
+// Called once under the desktop's single-instance lock, before accepting
+// turns. Concurrent windows can still be using these files during a session.
+const runId = '[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}';
+const runSetting = new RegExp('^(?:cognix-qwen-'+runId+'\\.json|'+runId+'\\.json(?:\\.'+runId+'\\.tmp)?)$');
+async function cleanupQwenRunSettings(data,env=process.env) {
+  if (typeof data !== 'string' || !path.isAbsolute(data)) return;
+  const base = path.resolve(data);
+  if (path.dirname(base) === base) return;
+  const providers = path.join(base,'provider-sessions');
+  const directory = path.join(providers,'run-settings');
+  try {
+    for (const folder of [base,providers,directory]) if (!(await fs.lstat(folder)).isDirectory()) return;
+    const expected = path.join(await fs.realpath(base),'provider-sessions','run-settings');
+    if (path.relative(expected,await fs.realpath(directory))) return;
+    const keep = new Set(Object.entries(env).filter(([key,value])=>
+      /^QWEN_CODE_SYSTEM_(?:SETTINGS|DEFAULTS)_PATH$/i.test(key) && typeof value === 'string'
+    ).map(([,value])=>path.basename(value).toLowerCase()));
+    for (const name of await fs.readdir(directory)) {
+      if (!runSetting.test(name) || keep.has(name)) continue;
+      const file = path.join(directory,name);
+      try {
+        const stat = await fs.lstat(file);
+        if (!stat.isFile() || stat.nlink !== 1 || path.relative(expected,await fs.realpath(file)) !== name) continue;
+        // Legacy overlays and effortDefaults() use bare UUIDs. Require the
+        // generated settings shape before removing these less distinct names.
+        if (!name.startsWith('cognix-qwen-') && name.endsWith('.json')) {
+          if (stat.size > 4*1024*1024) continue;
+          const settings = JSON.parse(await fs.readFile(file,'utf8'));
+          if (!(settings?.ui?.enableSpeculation === false && settings.ui.enableCacheSharing === false) &&
+              typeof settings?.model?.reasoningEffort !== 'string') continue;
+        }
+        const current = await fs.lstat(file);
+        if (current.isFile() && current.nlink === 1 && current.dev === stat.dev && current.ino === stat.ino &&
+            current.ctimeMs === stat.ctimeMs) await fs.unlink(file);
+      } catch { /* Leave unknown, changed or busy files alone. */ }
+    }
+  } catch { /* No previous runs, or the private directory is unavailable. */ }
+}
+
 // Qwen 0.x starts follow-up generation itself on ACP end_turn, even when
 // the client ignores the notification. Give just this process its own UI
 // override. Keep operator settings and their original defaults location.
@@ -99,7 +138,7 @@ async function applySuggestionSettings({paths,cwd,cleanup},quiet) {
     ...(!paths.qwenPrediction && {enableFollowupSuggestions:false})};
   const directory = path.join(paths.providerDirectory,'run-settings');
   await fs.mkdir(directory,{recursive:true,mode:0o700});
-  const overlay = path.join(directory,randomUUID()+'.json');
+  const overlay = path.join(directory,'cognix-qwen-'+randomUUID()+'.json');
   const handle = await fs.open(overlay,'wx',0o600);
   cleanup.push(()=>fs.rm(overlay,{force:true}));
   try { await handle.writeFile(JSON.stringify(settings)); }
@@ -206,4 +245,4 @@ function launchQwenMediaTurn(paths,request,cwd,emit,attachments,killTree) {
   });
 }
 
-module.exports = {launchQwenMediaTurn,prepareQwenSuggestions};
+module.exports = {launchQwenMediaTurn,prepareQwenSuggestions,cleanupQwenRunSettings};

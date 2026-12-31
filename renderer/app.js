@@ -218,10 +218,11 @@ function createChat(options = {}) {
     cwd:options.cwd || '', projectId:options.projectId || null,
     headId:null, updated:Date.now(), pinned:false, archived:false, unread:false, group:''};
 }
-function openChat(id,{reveal=true,focusSidebar=false,restoring=false} = {}) {
+function openChat(id,{reveal=true,focusSidebar=false,restoring=false,threadReplyId} = {}) {
   if (window.CognixVault.has(id)) {window.CognixVault.open(id);return;}
   const chat = state.chats.find(c => c.id === id);
   if (!chat) return;
+  window.CognixProjectThreads?.enter(chat,threadReplyId);
   hideMentions();
   const markRead = chat.unread && hasReadingFocus() && $('startup').hidden;
   if (markRead) chat.unread = false;

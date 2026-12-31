@@ -53,6 +53,26 @@ const CognixProjectThreadState = (() => {
     return {chatId:source.id,replyId:reply.id,chat:source};
   }
 
+  // Navigation follows the specific answer opened by the user, or the latest
+  // linked exchange on this path. The original edge still owns the chat and
+  // is the only one used by canFollow to authorize another message.
+  function returnLink(chats,chat,anchorId) {
+    const root = origin(chats,chat);
+    if (!root) return null;
+    const path = workspacePath(chat);
+    const end = anchorId ? path.findIndex(m => m.id === anchorId) : path.length-1;
+    for (let i = end-1; i >= 0; i--) {
+      const question = path[i], link = question.threadSource;
+      if (question.role !== 'user' || !link) continue;
+      if (link.chatId !== root.chatId) return null;
+      const reply = root.chat.messages.find(m => m.id === link.replyId);
+      const rows = describe(chats,root.chat,reply).filter(r => r.question === question);
+      if (rows.length !== 1 || rows[0].reply !== path[i+1]) return null;
+      return {...root,replyId:reply.id};
+    }
+    return null;
+  }
+
   // Reading an exact historical result remains possible after switching
   // versions. Continuing it also requires both current paths to agree.
   function canFollow(chats,source,target) {
@@ -65,9 +85,13 @@ const CognixProjectThreadState = (() => {
     const rows = describe(chats,source,latest).filter(row => row.chatId === target.id);
     if (rows.length !== 1 || rows[0].chat !== target) return false;
     const path = workspacePath(target);
-    return path.includes(rows[0].question) && path.includes(rows[0].reply);
+    // A sibling branch may retain the first request but drop a follow-up
+    // that the target still remembers. Both paths must agree on the newest
+    // exchange. Unrelated regular messages in either chat remain valid.
+    return path.findLast(m => m.role === 'user' && m.threadSource) === rows[0].question &&
+      path.includes(rows[0].reply);
   }
-  return {valid,related,matches,describe,origin,statusOf,canFollow};
+  return {valid,related,matches,describe,origin,returnLink,statusOf,canFollow};
 })();
 
 if (typeof module !== 'undefined') module.exports = CognixProjectThreadState;

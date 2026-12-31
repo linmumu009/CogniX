@@ -251,6 +251,18 @@ async function verify() {
     await win.keyboard.press('Escape');
 
     await win.evaluate(()=>{
+      const child=state.chats.find(c=>c.id==='child');
+      child.messages.find(m=>m.id===child.headId).status='cancelled';
+      CognixProjectThreads.intercept(selected(),'追问刚才的线程：接着完成。');
+    });
+    await expect(locator('#threadSendHelp.thread-warning')).toContainText('之前的问题不会自动重发');
+    await expect(locator('#threadPrompt')).toHaveValue('接着完成。');
+    await win.keyboard.press('Escape');
+    assert.equal(await win.evaluate(()=>window.threadCalls.length),1);
+    await expect(prompt).toHaveValue('保留原草稿');
+    await win.evaluate(()=>{
+      const child=state.chats.find(c=>c.id==='child');
+      child.messages.find(m=>m.id===child.headId).status='done';
       connectionCatalog.providers.push({id:'qa-provider',name:'本地模拟供应商'});
       state.chats.find(c=>c.id==='child').providerId='qa-provider';
     });
@@ -260,6 +272,8 @@ async function verify() {
     await expect(locator('#threadCount')).toHaveCount(0);
     await expect(locator('#threadSendHelp')).toContainText('Qwen Code · 本地模拟供应商 · qwen4-max');
     await locator('#threadPrompt').fill('等待明确选择');
+    await rejectChange(()=>{state.chats.find(c=>c.id==='child').messages.find(m=>m.id==='child-later').status='error';},
+      ()=>{state.chats.find(c=>c.id==='child').messages.find(m=>m.id==='child-later').status='done';});
     await rejectChange(()=>{state.chats.find(c=>c.id==='child').headId='child-answer';},
       ()=>{state.chats.find(c=>c.id==='child').headId='child-later';});
     await locator('#threadPrompt').fill('保持对话上下文吗？');

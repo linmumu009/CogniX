@@ -62,13 +62,13 @@
     current = key; persistTabs(); openChat(currentId(item),options);
   }
 
-  function openConversation(id,{newTab = false,reveal = true} = {}) {
+  function openConversation(id,{newTab = false,reveal = true,threadReplyId} = {}) {
     const existing = tabs.find(item => currentId(item) === id);
-    if (existing) {pickTab(existing.key,{reveal});return;}
+    if (existing) {pickTab(existing.key,{reveal,threadReplyId});return;}
     if (newTab && booted && !compact()) {
       const item = makeTab(id);tabs.push(item);current = item.key;persistTabs();
     }
-    openChat(id,{reveal});
+    openChat(id,{reveal,threadReplyId});
   }
   function closeTab(key = current) {
     const n = tabs.findIndex(item => item.key === key);

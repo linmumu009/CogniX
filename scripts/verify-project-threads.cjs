@@ -171,6 +171,24 @@ async function verify() {
     assert.notEqual(next.linked[0].replyId,first.linked[0].replyId);
     assert.equal(await win.evaluate(id=>state.chats.find(c=>c.id===id).draft,child),'子线程草稿');
     assert.equal((await runLog())[2].sessionId,'fixture-'+child);
+    // The rail opens the latest result. A historical receipt must still
+    // bring the user back to its own source turn, even in an existing tab.
+    await win.evaluate(()=>CognixProjectThreadUI.open());
+    const panel = win.locator('#wbPanel-threads');
+    await panel.locator('[data-thread-control="open-'+next.linked[0].replyId+'"]').click();
+    await expect(win.locator('#message-'+next.linked[0].replyId)).toBeFocused();
+    await win.locator('#sideChatSource button').click();
+    await expect(win.locator('#message-'+next.reply.id)).toBeFocused();
+    await win.locator('#message-'+first.reply.id+' .thread-visit').click();
+    await expect(win.locator('#message-'+first.linked[0].replyId)).toBeFocused();
+    await win.evaluate(()=>CognixProjectThreadUI.open());
+    await panel.locator('[data-thread-control="visit-'+original+'"]').click();
+    await expect(win.locator('#message-'+first.reply.id)).toBeFocused();
+    await win.evaluate(id=>openChat(id),child);
+    await win.locator('#sideChatSource button').click();
+    await expect(win.locator('#message-'+next.reply.id)).toBeFocused();
+    assert.equal((await runLog()).length,4);
+    console.log('Latest and historical links return to the exact source without any new request');
     // Fail before writing, then lose the IPC acknowledgement on a real
     // successful write. Only the second attempt may launch any transports.
     await input.fill('在当前项目新建线程，原样发送“  你好！  ”');

@@ -2,10 +2,11 @@
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
+const {randomUUID} = require('node:crypto');
 const fs = require('node:fs/promises');
 const os = require('node:os');
 const path = require('node:path');
-const {launchQwenMediaTurn,prepareQwenSuggestions} = require('./qwen-media-turn.cjs');
+const {launchQwenMediaTurn,prepareQwenSuggestions,cleanupQwenRunSettings} = require('./qwen-media-turn.cjs');
 const {createTurnPrivacy} = require('./turn-privacy.cjs');
 const {effortDefaults} = require('./provider-runtime.cjs');
 
@@ -81,6 +82,81 @@ test('project thread turns keep Qwen memory and suggestion side requests out of 
   const malformed = {...base,paths:{...base.paths,projectThreadTurn:true}};
   await prepareQwenSuggestions(malformed,'0.35.1');
   assert.equal(malformed.paths.env,original);
+});
+
+test('Qwen startup removes abandoned private settings in the locked profile only',async t=>{
+  const turn = await makeTurn(t);
+  const {paths,cwd} = turn;
+  const original = paths.env;
+  const data = path.join(cwd,'current');
+  paths.providerDirectory = path.join(data,'provider-sessions');
+  paths.projectThreadTurn = true;
+  const directory = path.join(paths.providerDirectory,'run-settings');
+  await cleanupQwenRunSettings(data,original);
+  await assert.rejects(fs.access(directory),{code:'ENOENT'});
+  const policy = '{"ui":{"enableFollowupSuggestions":false},"tools":{"label":"private"}}';
+  const defaults = '{"model":{"label":"private"}}';
+  await fs.writeFile(original.QWEN_CODE_SYSTEM_SETTINGS_PATH,policy);
+  await fs.writeFile(original.QWEN_CODE_SYSTEM_DEFAULTS_PATH,defaults);
+  await prepareQwenSuggestions(turn,'0.35.1');
+  const overlay = paths.env.QWEN_CODE_SYSTEM_SETTINGS_PATH;
+  assert.equal(path.dirname(overlay),directory);
+  const effort = effortDefaults(paths,'high').file;
+  const legacy = path.join(directory,randomUUID()+'.json');
+  await fs.copyFile(overlay,legacy);
+  const partial = path.join(directory,'cognix-qwen-'+randomUUID()+'.json');
+  const pending = effort+'.'+randomUUID()+'.tmp';
+  for (const file of [partial,pending]) await fs.writeFile(file,'{"private":');
+  const sibling = path.join(cwd,'other','provider-sessions','run-settings',path.basename(overlay));
+  await fs.mkdir(path.dirname(sibling),{recursive:true});
+  await fs.copyFile(overlay,sibling);
+  // An interrupted run never got to execute its normal finally callbacks.
+  turn.cleanup.length = 0;
+  await cleanupQwenRunSettings(data,original);
+  await cleanupQwenRunSettings(data,original);
+  for (const file of [overlay,effort,legacy,partial,pending]) await assert.rejects(fs.access(file),{code:'ENOENT'});
+  assert.equal(JSON.parse(await fs.readFile(sibling,'utf8')).tools.label,'private');
+  assert.equal(await fs.readFile(original.QWEN_CODE_SYSTEM_SETTINGS_PATH,'utf8'),policy);
+  assert.equal(await fs.readFile(original.QWEN_CODE_SYSTEM_DEFAULTS_PATH,'utf8'),defaults);
+});
+
+test('Qwen startup preserves explicit settings, unknown names, directories and multiple links',async t=>{
+  const {cwd} = await makeTurn(t);
+  const dir = path.join(cwd,'provider-sessions','run-settings');
+  const named = ()=>path.join(dir,randomUUID()+'.json');
+  const policy = '{"ui":{"enableSpeculation":false,"enableCacheSharing":false}}';
+  const env = {QWEN_CODE_SYSTEM_SETTINGS_PATH:named(),qwen_code_system_defaults_path:named()};
+  const folder = named();
+  await fs.mkdir(folder,{recursive:true});
+  const linked = named();
+  const keep = [...Object.values(env),linked,path.join(dir,'settings.json'),named()+'.bak',
+    path.join(folder,'cognix-qwen-'+randomUUID()+'.json')];
+  for (const file of keep) await fs.writeFile(file,policy);
+  await fs.link(linked,path.join(cwd,'hard-link.json'));
+  const unknown = named(), invalid = named();
+  await fs.writeFile(unknown,'{"user":"private"}');
+  await fs.writeFile(invalid,'{');
+  await cleanupQwenRunSettings(cwd,env);
+  for (const file of keep) assert.equal(await fs.readFile(file,'utf8'),policy);
+  assert.equal(await fs.readFile(unknown,'utf8'),'{"user":"private"}');
+  assert.equal(await fs.readFile(invalid,'utf8'),'{');
+});
+
+test('Qwen startup never follows a linked profile, provider directory or run-settings directory',async t=>{
+  const {cwd} = await makeTurn(t);
+  for (const segments of [[],['provider-sessions'],['provider-sessions','run-settings']]) {
+    const data = path.join(cwd,'profile-'+segments.length);
+    const target = path.join(cwd,'outside-'+segments.length);
+    const link = path.join(data,...segments);
+    const other = path.join(target,...['provider-sessions','run-settings'].slice(segments.length),
+      'cognix-qwen-'+randomUUID()+'.json');
+    await fs.mkdir(path.dirname(other),{recursive:true});
+    await fs.mkdir(path.dirname(link),{recursive:true});
+    await fs.writeFile(other,'outside');
+    await fs.symlink(target,link,process.platform === 'win32' ? 'junction' : 'dir');
+    await cleanupQwenRunSettings(data,{});
+    assert.equal(await fs.readFile(other,'utf8'),'outside');
+  }
 });
 
 test('Qwen skips unsupported transports, unknown releases, sensitive prompts, attachments and operator opt-outs',async t=>{

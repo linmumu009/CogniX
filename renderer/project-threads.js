@@ -12,7 +12,14 @@ window.CognixProjectThreads = (() => {
       state.chats.includes(chat));
   }
   const describe = (chat,reply) => graph.describe(state.chats,chat,reply);
-  const origin = chat => graph.origin(state.chats,chat);
+  // Only pin an exact return position for this visit. Opening a sidebar row
+  // or extending/changing the branch should use that branch's latest link.
+  let anchor;
+  function enter(chat,replyId) {
+    anchor = replyId && {chatId:chat.id,headId:chat.headId,replyId};
+  }
+  const origin = chat => graph.returnLink(state.chats,chat,
+    anchor?.chatId === chat.id && anchor.headId === chat.headId ? anchor.replyId : undefined);
   function targets(source) {
     if (!available(source)) return [];
     return state.chats.filter(chat => chat.messages?.[0]?.threadSource?.chatId === source.id &&
@@ -64,6 +71,14 @@ window.CognixProjectThreads = (() => {
       Boolean(mode && !legacy && !modes.includes(mode))};
   }
 
+  // A session ID on a stopped turn can refer to the session *before* the
+  // unsent request. Text handoff also skips unfinished turns. Ask the user
+  // to restate any missing context without replaying a discarded question.
+  function needsFollowupReview(chat) {
+    const head = chat.messages.find(message => message.id === chat.headId);
+    return head?.role !== 'assistant' || graph.statusOf(head) !== 'done';
+  }
+
   function intercept(chat,text) {
     if (!chat.projectId || chat.sideChat || chat.draftAssistant) return false;
     const intent = CognixProjectThreadIntent.parse(text);
@@ -85,7 +100,7 @@ window.CognixProjectThreads = (() => {
       m.threadLinks.map(link => link?.chatId) : []));
     const data = {...intent,originalText:text};
     if (intent.confirm || intent.count !== 1 || (intent.harness && intent.harness !== chat.harness) ||
-        (linked && (dest.length !== 1 || known.size !== 1 || !known.has(dest[0].id) ||
+        (linked && (dest.length !== 1 || known.size !== 1 || !known.has(dest[0].id) || needsFollowupReview(dest[0]) ||
           !CognixStateSync.equal(turnRoute(dest[0]),turnRoute(chat))))) {
       window.CognixProjectThreadUI.compose(chat,undefined,data);
     } else {
@@ -235,5 +250,5 @@ window.CognixProjectThreads = (() => {
       syncSend();
     }
   }
-  return {available,targets,describe,origin,choices,snapshot,approval,submit,intercept};
+  return {available,targets,describe,origin,enter,choices,snapshot,approval,needsFollowupReview,submit,intercept};
 })();

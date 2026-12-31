@@ -62,7 +62,7 @@ window.CognixProjectThreadUI = (() => {
     }
     // A result may be outside the current sidebar filter or inside a folded
     // project. Open its tab without clearing either choice to reveal the row.
-    window.CognixNavigation.openConversation(chatId,{newTab:true,reveal:false});
+    window.CognixNavigation.openConversation(chatId,{newTab:true,reveal:false,threadReplyId:replyId});
     if (replyId) requestAnimationFrame(() => {
       if (selected()?.id === chatId) CognixThreadView.focusRow(replyId,{sourceChat:chatId,center:true});
     });
@@ -93,7 +93,7 @@ window.CognixProjectThreadUI = (() => {
   function routes(chat,follow) {
     if (!follow) return core().choices(chat);
     return core().targets(chat).filter(readable).map(item => ({
-      id:item.id,name:displayChatTitle(item),snapshot:core().snapshot(item),
+      id:item.id,name:displayChatTitle(item),snapshot:core().snapshot(item),unfinished:core().needsFollowupReview(item),
       model:[provider(item.harness).name,chatConnection(item.providerId)?.name,item.model].filter(Boolean).join(' · '),
     }));
   }
@@ -172,14 +172,18 @@ window.CognixProjectThreadUI = (() => {
         const hint = JSON.stringify([route.value,count?.value,prompt.value.length > 32000,slash]);
         if (lastHint === hint) return;
         lastHint = hint;
-        help.classList.toggle('thread-warning',Boolean(invalid));
+        help.classList.toggle('thread-warning',Boolean(invalid || chosen?.unfinished));
         if (prompt.value.length > 32000) help.textContent = t('请将消息缩短至 32,000 个字符以内。','Shorten the message to 32,000 characters or fewer.');
         else if (slash) help.textContent = t('请发送普通文字，暂不转发斜杠命令。','Send plain text. Slash commands cannot be forwarded.');
         else if (!chosen || chosen.disabled) help.textContent = follow ? t('请选择要追问的对话。','Choose the chat for this follow-up.') :
           t('请选择可用的智能体。','Choose an available agent.');
         else if (count && !count.value) help.textContent = t('每次可新建 1 至 4 个线程，请选择数量。','Choose between one and four new threads.');
-        else if (follow) help.textContent = t('由 {route} 在关联对话中回答。原对话的智能体会收到本次问题和回答。',
-          '{route} will answer in the linked chat. The original agent will receive this question and answer.',{route:chosen.model});
+        else if (follow) {
+          const caution = chosen.unfinished ? t('该线程上一轮未完成，请补充要继续的任务。之前的问题不会自动重发。',
+            'The last turn did not finish. Restate the task here. The previous message will not be resent automatically. ') : '';
+          help.textContent = caution+t('由 {route} 在关联对话中回答。原对话的智能体会收到本次问题和回答。',
+            '{route} will answer in the linked chat. The original agent will receive this question and answer.',{route:chosen.model});
+        }
         else help.textContent = Number(count.value)>1 ?
           t('向 {n} 个独立线程发送同一条消息。它们共用项目目录，分别消耗模型额度。原对话的智能体会汇总本次问答。','Send this message to {n} independent threads in the same folder. Each uses its own model quota. The original agent will summarize these exchanges.',{n:count.value}) :
           t('共用项目目录。只发送上面的消息，不附带原对话和附件。原对话的智能体会汇总本次问答。','Start in the same folder with only this message. Chat history and attachments stay here. The original agent will summarize this exchange.');
@@ -203,7 +207,8 @@ window.CognixProjectThreadUI = (() => {
         const valid = current?.id === sourceId && core().available(current) && !activeIn(sourceId) &&
           core().snapshot(current) === snapshot && projectFor(current)?.name === projectName;
         const next = valid && routes(current,follow).find(item => item.id === route.value);
-        if (!next || next.disabled || next.snapshot !== chosen.snapshot || next.name !== chosen.name || next.model !== chosen.model) {
+        if (!next || next.disabled || next.snapshot !== chosen.snapshot || next.name !== chosen.name || next.model !== chosen.model ||
+            next.unfinished !== chosen.unfinished) {
           submit.hidden = submit.disabled = true;
           review.hidden = false;
           help.classList.add('thread-warning');

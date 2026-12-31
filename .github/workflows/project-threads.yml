@@ -2,6 +2,11 @@ name: Project threads on macOS
 
 on:
   workflow_dispatch:
+    inputs:
+      real_pairs:
+        description: Check every compatible pair of published CLI builds
+        type: boolean
+        default: false
   push:
     branches: [codex/project-threads]
     paths: ['desktop/**', 'native/**', 'renderer/**', 'shared/**', 'scripts/**', 'package*.json', '.github/workflows/project-threads.yml']
@@ -70,3 +75,32 @@ jobs:
       - name: Check Antigravity against loopback models
         if: ${{ !cancelled() }}
         run: node scripts/verify-mac-project-threads.cjs --desktop --agent=antigravity
+
+  # Opt in to the slower 136-pair check only for a designated validation run.
+  pairs:
+    if: inputs.real_pairs || contains(github.event.head_commit.message, '[verify-thread-pairs]')
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [macos-15, macos-15-intel]
+    runs-on: ${{ matrix.runner }}
+    env:
+      COGNIX_PLAYWRIGHT_ROOT: ${{ github.workspace }}/build/mac-qa
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+          cache: npm
+      - name: Prepare Electron and source bridge
+        run: |
+          npm ci --ignore-scripts
+          npm install --prefix build/mac-qa --no-package-lock --no-audit --no-fund playwright@1.65.2
+          node scripts/macos.mjs runtime
+          npm run build:shared
+          npm run native
+      - name: Exercise real CLI pairs with loopback providers
+        run: node scripts/verify-mac-project-threads.cjs --pairs

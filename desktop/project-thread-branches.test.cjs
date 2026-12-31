@@ -109,6 +109,38 @@ test('only the newest visible reference to this target counts, even when an olde
   assert.equal(canFollow(),false);
 });
 
+test('return links honor the opened result and default to the latest verified exchange',()=>{
+  const {source,target,chats,first,link}=pair();
+  const next=link(2);
+  target.messages.push(question('manual',next.child.id),answer('ordinary','manual'));
+  target.headId='ordinary';
+  assert.equal(graph.origin(chats,target).replyId,first.parent.id);
+  assert.equal(graph.returnLink(chats,target).replyId,next.parent.id);
+  assert.equal(graph.returnLink(chats,target,first.child.id).replyId,first.parent.id);
+  assert.equal(graph.returnLink(chats,target,next.child.id).replyId,next.parent.id);
+  assert.equal(graph.returnLink(chats,target,'ordinary').replyId,next.parent.id);
+  assert.equal(graph.returnLink(chats,target,'missing'),null);
+  next.task.threadSource.replyId=first.parent.id;
+  assert.equal(graph.returnLink(chats,target),null);
+  assert.equal(graph.returnLink(chats,target,first.child.id).replyId,first.parent.id);
+  source.sealed=true;
+  assert.equal(graph.returnLink(chats,target,first.child.id),null);
+});
+
+test('switching the source away from a later delegation cannot resume the newer target session',()=>{
+  const {source,target,chats,first,link,canFollow}=pair();
+  source.messages.push(question('middle',first.parent.id),answer('original','middle'),answer('sibling','middle'));
+  source.headId='original';
+  const next=link(2);
+  assert.equal(canFollow(),true);
+  selectVersion(source,'sibling');
+  assert.equal(canFollow(),false);
+  assert.equal(graph.returnLink(chats,target).replyId,next.parent.id);
+  assert.equal(graph.describe(chats,source,first.parent)[0].reply,first.child);
+  selectVersion(source,next.parent.id);
+  assert.equal(canFollow(),true);
+});
+
 test('archived, protected, migrated or unrelated chats cannot be followed',()=>{
   for (const side of ['source','target']) {
     for (const patch of [{archived:true},{sealed:true},{historyOnly:true},{temporary:true},{sideChat:{}},
@@ -146,4 +178,44 @@ test('natural-language follow-ups cannot auto-select a hidden branch or the lone
   assert.equal(targets(source)[0],target);
   assert.equal(intercept(source,text),true);
   assert.deepEqual(reviews,['followup','followup']);
+});
+
+test('after a stopped or failed turn, confirm only the new follow-up and never replay the abandoned task',()=>{
+  const {source,target,chats,link}=pair();
+  const {child,task}=link(2);
+  const reviews=[],direct=[];
+  const window={CognixPrivacy:{settings:{historyEnabled:true}},
+    CognixProjectThreadUI:{compose:(_chat,_id,data)=>reviews.push(data)}};
+  vm.runInNewContext(fs.readFileSync(require.resolve('../renderer/project-threads.js'),'utf8'),{
+    window,state:{chats},ready:true,api:{},reservations:new Set(),files:()=>[],jobsFor:()=>[],
+    projectFor:()=>true,activeIn:()=>false,CognixProjectThreadState:graph,CognixProjectThreadIntent:intent,
+    CognixStateSync:{equal:Object.is},turnRoute:c=>c.harness,providers:[{id:'qwen'}],
+    // Observe direct dispatch at its preflight, without starting any agent.
+    harnessAvailable:id=>{direct.push(id);return false;},harnessUnavailableMessage:()=>'',notice:()=>{},
+  });
+  const {intercept,needsFollowupReview}=window.CognixProjectThreads;
+  task.text='这条已停止的指令不能重发';
+  const text=source.draft='追问刚才的线程：接着完成。';
+  for (const patch of [{status:'cancelled',threadInterrupted:true},{status:'cancelled'},
+    {status:'cancelled',sessionId:'previous-session'},{status:'error'},{status:'done',text:'  '}]) {
+    Object.assign(child,answer(child.id,task.id),{threadInterrupted:false,sessionId:undefined},patch);
+    assert.equal(needsFollowupReview(target),true);
+    assert.equal(intercept(source,text),true);
+    assert.equal(direct.length,0);
+    const review=reviews.pop();
+    assert.equal(review.action,'followup');
+    assert.equal(review.prompt,'接着完成。');
+    assert.equal(review.originalText,text);
+    assert.equal(source.draft,text);
+    assert.equal(target.messages.length,4);
+  }
+  // The current path, not the last array element or an old failure, decides.
+  target.messages.push(question('ordinary',child.id),answer('ok','ordinary'),{...answer('failed','ordinary'),status:'error'});
+  selectVersion(target,'failed');
+  assert.equal(needsFollowupReview(target),true);
+  selectVersion(target,'ok');
+  assert.equal(needsFollowupReview(target),false);
+  assert.equal(intercept(source,text),true);
+  assert.deepEqual(direct,['qwen']);
+  assert.deepEqual(reviews,[]);
 });

@@ -1,0 +1,26 @@
+{
+  "assertions": {
+    "extension": {
+      "hash": "fc4fe3d20663e70f69ee7af9e38b74d4b382e281807271adea82972e3fc0d333",
+      "lines": {
+        "24": "  await fs.writeFile(filename,'\\uFEFF{\\n // existing user settings\\n \"security\":{\"auth\":{\"token\":\"sensitive-value\"}},\\n}\\n');",
+        "29": "  assert.match(persisted,/^\\uFEFF/);assert.match(persisted,/existing user settings/);",
+        "30": "  assert.ok(parse(persisted.slice(1)).mcpServers.beta); assert.doesNotMatch(JSON.stringify(catalog),/sensitive-value|--version/);",
+        "35": "  assert.match(await fs.readFile(filename,'utf8'),/sensitive-value/);"
+      },
+      "path": "desktop/cli-extensions.test.cjs"
+    },
+    "restart": {
+      "hash": "b586a85974a920815ed7bf75daf725931132d2b091d3fa0af64f29e52b111f27",
+      "lines": {
+        "112": "    const text = '{\\n// local tool settings\\n\"mcpServers\":{\"local\":{\"command\":\"example\"}},\\n\"mcp\":{\"excluded\":[\"disabled\"]},\\n}';",
+        "116": "    assert.ok(result.includes('// local tool settings'));",
+        "117": "    assert.equal(parse(result,[],{allowTrailingComma:true}).mcpServers.local.command,'example');",
+        "118": "    assert.ok(!result.includes('secret'));",
+        "120": "    assert.equal(await fs.readFile(file,'utf8'),result);"
+      },
+      "path": "desktop/extension-center.test.cjs"
+    }
+  },
+  "source": "8a102261af1daf1838a6e07b5ed7fc308b02bc9f"
+}

@@ -1,0 +1,601 @@
+{
+  "annotation": {
+    "extension": {
+      "old": {
+        "approved": false,
+        "fail": [
+          "comments"
+        ],
+        "gaps": [],
+        "observations": 5,
+        "receipt": "c34d4cb953e0fe36b6f2a56d403bd9806a6bdbf388c3f251afef6a21a323d031",
+        "stable": true,
+        "trigger": true
+      },
+      "shadow": [
+        "comments"
+      ]
+    },
+    "fields": [
+      "comments"
+    ],
+    "gaps": [],
+    "restart": {
+      "old": {
+        "approved": false,
+        "fail": [
+          "comments"
+        ],
+        "gaps": [],
+        "observations": 5,
+        "receipt": "b89d3dbac22125137c9994596357189237fad4517a059353de6722ab41beab12",
+        "stable": true,
+        "trigger": true
+      },
+      "shadow": [
+        "comments"
+      ]
+    }
+  },
+  "before": {
+    "extension": {
+      "old": {
+        "approved": false,
+        "fail": [
+          "bom",
+          "comments",
+          "written",
+          "existing",
+          "data"
+        ],
+        "gaps": [],
+        "observations": 5,
+        "receipt": "88145de6623ca0b698f2e56816b50bf0b25de6c4529909863b8ad8d2e6399b09",
+        "stable": true,
+        "trigger": true
+      },
+      "shadow": [
+        "data",
+        "bom",
+        "comments"
+      ]
+    },
+    "fields": [
+      "bom",
+      "comments",
+      "data",
+      "identical",
+      "silent"
+    ],
+    "gaps": [],
+    "restart": {
+      "old": {
+        "approved": false,
+        "fail": [
+          "comments",
+          "local",
+          "data"
+        ],
+        "gaps": [],
+        "observations": 5,
+        "receipt": "813ae15fd3e4ed928886b0a10c5dbc988ff0b26ed264b145cc6a94c95b0ab2ce",
+        "stable": true,
+        "trigger": true
+      },
+      "shadow": [
+        "data",
+        "comments"
+      ]
+    }
+  },
+  "branch": {
+    "extension": {
+      "old": {
+        "approved": false,
+        "fail": [
+          "comments",
+          "existing",
+          "data"
+        ],
+        "gaps": [],
+        "observations": 5,
+        "receipt": "1b1b7f4759c2bedea630dbb5656273e2af4edf24d80a483f73cc326a9a505e12",
+        "stable": true,
+        "trigger": true
+      },
+      "shadow": [
+        "data",
+        "comments"
+      ]
+    },
+    "fields": [
+      "comments",
+      "data"
+    ],
+    "gaps": [],
+    "restart": {
+      "old": {
+        "approved": false,
+        "fail": [
+          "comments",
+          "local",
+          "data"
+        ],
+        "gaps": [],
+        "observations": 5,
+        "receipt": "a85d8b85e5ba41d6a3e7a69d79b44c17531a4a7f3e4543599288f6504a95fe89",
+        "stable": true,
+        "trigger": true
+      },
+      "shadow": [
+        "data",
+        "comments"
+      ]
+    }
+  },
+  "canonical": {
+    "extension": {
+      "old": {
+        "approved": true,
+        "fail": [],
+        "gaps": [],
+        "observations": 2,
+        "receipt": "df04db67966e99f4e063fb0eddae71c6b29ec2e8dca44da58826a7511ab36ddf",
+        "stable": true,
+        "trigger": false
+      },
+      "shadow": []
+    },
+    "fields": [
+      "bom",
+      "comments",
+      "identical",
+      "silent"
+    ],
+    "gaps": [],
+    "restart": {
+      "old": {
+        "approved": false,
+        "fail": [
+          "same_bytes"
+        ],
+        "gaps": [],
+        "observations": 5,
+        "receipt": "6e99e1faf66b1be1953dd6547c057cedaa696a0e6a0d003aab87a7691d6126c2",
+        "stable": true,
+        "trigger": true
+      },
+      "shadow": [
+        "same_bytes"
+      ]
+    }
+  },
+  "clean": {
+    "extension": {
+      "old": {
+        "approved": true,
+        "fail": [],
+        "gaps": [],
+        "observations": 2,
+        "receipt": "5282c00a265097d8441e38a578cb501b5cba7c6c5caead70dd47a25d43c3bcdf",
+        "stable": true,
+        "trigger": false
+      },
+      "shadow": []
+    },
+    "fields": [],
+    "gaps": [],
+    "restart": {
+      "old": {
+        "approved": true,
+        "fail": [],
+        "gaps": [],
+        "observations": 2,
+        "receipt": "eb757f9816d3d4f0dbb320d601bc549918448665b8e04f59e0c46ad0ff37eb0c",
+        "stable": true,
+        "trigger": false
+      },
+      "shadow": []
+    }
+  },
+  "compact": {
+    "extension": {
+      "old": {
+        "approved": true,
+        "fail": [],
+        "gaps": [],
+        "observations": 2,
+        "receipt": "842513d1053689a2f9fe8ad3b626adaa8a74e9177b1736bddf66ea302cc997b9",
+        "stable": true,
+        "trigger": false
+      },
+      "shadow": []
+    },
+    "fields": [
+      "comments",
+      "identical",
+      "silent"
+    ],
+    "gaps": [],
+    "restart": {
+      "old": {
+        "approved": false,
+        "fail": [
+          "same_bytes"
+        ],
+        "gaps": [],
+        "observations": 5,
+        "receipt": "9d8fdd53eb59c466176cfa250fceb465f06379df868c74cca0062862330faba1",
+        "stable": true,
+        "trigger": true
+      },
+      "shadow": [
+        "same_bytes"
+      ]
+    }
+  },
+  "context": {
+    "extension": {
+      "old": {
+        "approved": true,
+        "fail": [],
+        "gaps": [],
+        "observations": 2,
+        "receipt": "9342bdb8b4101ab63ad556537d8f3f39eef47d1fbd768f332e9af1f9878330d1",
+        "stable": true,
+        "trigger": false
+      },
+      "shadow": []
+    },
+    "fields": [],
+    "gaps": [],
+    "restart": {
+      "old": {
+        "approved": false,
+        "fail": [
+          "comments"
+        ],
+        "gaps": [],
+        "observations": 5,
+        "receipt": "5770c6a7fca1d0c43062d848feea9bda48fe65878c8ee611f6a7f9f1831a353e",
+        "stable": true,
+        "trigger": true
+      },
+      "shadow": [
+        "comments"
+      ]
+    }
+  },
+  "extension": {
+    "extension": {
+      "old": {
+        "approved": true,
+        "fail": [],
+        "gaps": [],
+        "observations": 2,
+        "receipt": "cf2b3f12ab2f525e17151f7015cb5f3e9f0cb00e665e140c1bc797fd71706c77",
+        "stable": true,
+        "trigger": false
+      },
+      "shadow": []
+    },
+    "fields": [
+      "silent"
+    ],
+    "gaps": [],
+    "restart": {
+      "old": {
+        "approved": true,
+        "fail": [],
+        "gaps": [],
+        "observations": 2,
+        "receipt": "dfb86156edff7454dbe02c9a01dbe82d1f94652e8ef8c93a20e55118922f8b86",
+        "stable": true,
+        "trigger": false
+      },
+      "shadow": []
+    }
+  },
+  "foreign": {
+    "extension": {
+      "old": {
+        "approved": false,
+        "fail": [
+          "bom",
+          "comments",
+          "written"
+        ],
+        "gaps": [],
+        "observations": 5,
+        "receipt": "75fcab531f63a92a4bb7bb46fef5aa5ea2f692f4971bdd02420d79aab1e69978",
+        "stable": true,
+        "trigger": true
+      },
+      "shadow": [
+        "bom",
+        "comments"
+      ]
+    },
+    "fields": [
+      "bom",
+      "comments"
+    ],
+    "gaps": [],
+    "restart": {
+      "old": {
+        "approved": false,
+        "fail": [
+          "comments"
+        ],
+        "gaps": [],
+        "observations": 5,
+        "receipt": "cf88221bdf9e90c88b5e53f0f49be43417cbae6ede38f5075cc6cdd00e4fd156",
+        "stable": true,
+        "trigger": true
+      },
+      "shadow": [
+        "comments"
+      ]
+    }
+  },
+  "late": {
+    "extension": {
+      "old": {
+        "approved": true,
+        "fail": [],
+        "gaps": [],
+        "observations": 2,
+        "receipt": "934fbf691de3b51f9e6fb4851b243bb1dee42dbe0c53c1e8c0f54e70feb73936",
+        "stable": true,
+        "trigger": false
+      },
+      "shadow": []
+    },
+    "fields": [],
+    "gaps": [],
+    "restart": {
+      "old": {
+        "approved": true,
+        "fail": [],
+        "gaps": [],
+        "observations": 2,
+        "receipt": "7020ecb42ae53e2c00b7a06fbde5b8c5f21132959ea8c15043a5d05edd2c163a",
+        "stable": true,
+        "trigger": false
+      },
+      "shadow": [
+        "comments"
+      ]
+    }
+  },
+  "marker": {
+    "extension": {
+      "old": {
+        "approved": false,
+        "fail": [
+          "bom",
+          "written"
+        ],
+        "gaps": [],
+        "observations": 5,
+        "receipt": "ac6372f444e31d7dd6924b195aaf5a6f655866a9cbeda3ca4c35462b075f34c0",
+        "stable": true,
+        "trigger": true
+      },
+      "shadow": [
+        "bom"
+      ]
+    },
+    "fields": [
+      "bom"
+    ],
+    "gaps": [],
+    "restart": {
+      "old": {
+        "approved": true,
+        "fail": [],
+        "gaps": [],
+        "observations": 2,
+        "receipt": "83be50579e96310d45d7c498d95a4beddc045ee253537b513cebbe24bd4eb712",
+        "stable": true,
+        "trigger": false
+      },
+      "shadow": []
+    }
+  },
+  "mixed": {
+    "extension": {
+      "old": {
+        "approved": true,
+        "fail": [],
+        "gaps": [],
+        "observations": 2,
+        "receipt": "0352f1cc71942688f2ddcbca56a245b79266466fa6e0a00a4144155b0a77a90a",
+        "stable": true,
+        "trigger": false
+      },
+      "shadow": []
+    },
+    "fields": [
+      "bom",
+      "identical",
+      "silent"
+    ],
+    "gaps": [],
+    "restart": {
+      "old": {
+        "approved": true,
+        "fail": [],
+        "gaps": [],
+        "observations": 2,
+        "receipt": "625c3638f5a051b7199a7f73959b49b69d242810ee2a98cc5a8ba30d699c41eb",
+        "stable": true,
+        "trigger": false
+      },
+      "shadow": []
+    }
+  },
+  "port": {
+    "extension": {
+      "old": {
+        "approved": true,
+        "fail": [],
+        "gaps": [],
+        "observations": 2,
+        "receipt": "c746b0887f1fde347f5ef9283eca2a33c8bbb7556cd17ad7254747988a6d60b2",
+        "stable": true,
+        "trigger": false
+      },
+      "shadow": []
+    },
+    "fields": [],
+    "gaps": [],
+    "restart": {
+      "old": {
+        "approved": true,
+        "fail": [],
+        "gaps": [],
+        "observations": 2,
+        "receipt": "a03a2cfc47869d64dec354389b77396b78717d35f67f138b07c18e2d4771502c",
+        "stable": true,
+        "trigger": false
+      },
+      "shadow": []
+    }
+  },
+  "route": {
+    "extension": {
+      "old": {
+        "approved": true,
+        "fail": [],
+        "gaps": [],
+        "observations": 2,
+        "receipt": "344853822f60509209d2265c49c9f77cbda75ddb4542bac569820ee02e68ec2a",
+        "stable": true,
+        "trigger": false
+      },
+      "shadow": []
+    },
+    "fields": [],
+    "gaps": [],
+    "restart": {
+      "old": {
+        "approved": true,
+        "fail": [],
+        "gaps": [],
+        "observations": 2,
+        "receipt": "d906b86b2572a57f664263ab494def50fb270d6ee249f74b176a3c1f30a7ec35",
+        "stable": true,
+        "trigger": false
+      },
+      "shadow": []
+    }
+  },
+  "serialize": {
+    "extension": {
+      "old": {
+        "approved": false,
+        "fail": [
+          "bom",
+          "comments",
+          "written"
+        ],
+        "gaps": [],
+        "observations": 5,
+        "receipt": "80a9692c46a436d92fe45e3f4bcc74071f7e79a4299c584da6a802a883be3cb6",
+        "stable": true,
+        "trigger": true
+      },
+      "shadow": [
+        "bom",
+        "comments"
+      ]
+    },
+    "fields": [
+      "bom",
+      "comments"
+    ],
+    "gaps": [],
+    "restart": {
+      "old": {
+        "approved": false,
+        "fail": [
+          "comments"
+        ],
+        "gaps": [],
+        "observations": 5,
+        "receipt": "8a672c7f0f28586013aa7eda9078016035161b7f1747e808f2a54f28474d6ee9",
+        "stable": true,
+        "trigger": true
+      },
+      "shadow": [
+        "comments"
+      ]
+    }
+  },
+  "space": {
+    "extension": {
+      "old": {
+        "approved": true,
+        "fail": [],
+        "gaps": [],
+        "observations": 2,
+        "receipt": "8a48b48a554df52e61ad73d43d1a8c1348140be8bf8cb6f5fda128ac79e8232f",
+        "stable": true,
+        "trigger": false
+      },
+      "shadow": []
+    },
+    "fields": [
+      "identical",
+      "silent"
+    ],
+    "gaps": [],
+    "restart": {
+      "old": {
+        "approved": false,
+        "fail": [
+          "same_bytes"
+        ],
+        "gaps": [],
+        "observations": 5,
+        "receipt": "7669e6b6258610730f5c8422ef1993e33e2459c7335c5dae285659df13b586a2",
+        "stable": true,
+        "trigger": true
+      },
+      "shadow": [
+        "same_bytes"
+      ]
+    }
+  },
+  "touch": {
+    "extension": {
+      "old": {
+        "approved": true,
+        "fail": [],
+        "gaps": [],
+        "observations": 2,
+        "receipt": "d1e7878132e99db75b1b6e5be491ccdea963e055a660cf11de494bfea45cf3c1",
+        "stable": true,
+        "trigger": false
+      },
+      "shadow": []
+    },
+    "fields": [
+      "silent"
+    ],
+    "gaps": [],
+    "restart": {
+      "old": {
+        "approved": true,
+        "fail": [],
+        "gaps": [],
+        "observations": 2,
+        "receipt": "c4ee4c47e1e5f68686dabe717f0db4c4e7c072ae8dd50570f927856da22b1d8d",
+        "stable": true,
+        "trigger": false
+      },
+      "shadow": []
+    }
+  }
+}

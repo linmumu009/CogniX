@@ -1,0 +1,5250 @@
+{
+  "consumers": "745a760a850bf68d160951e911ac9ebd0bd482a225df8e8a098fc6fdc8008587",
+  "judge": "1cca659a8cec29d82e7c2f2497395a6c9cd30544d662a1e51f6fbffd58ffe088",
+  "policy": "b1df20cd110ee2af204131ef226a42777df3721d0a7a823d9014cb75288b7f1d",
+  "receipts": {
+    "u001": {
+      "extension": {
+        "actions": {
+          "any": {
+            "asked": 0,
+            "bad": 0,
+            "cells": 4,
+            "decision": "start",
+            "false_veto": 0,
+            "gain": 0,
+            "good": 1,
+            "hold": 0,
+            "loss": 0,
+            "n": 1,
+            "no_offer": 0,
+            "old_good": 1,
+            "requests": 0,
+            "tokens": 0,
+            "veto": false
+          },
+          "direct": {
+            "asked": 1,
+            "bad": 0,
+            "cells": 2,
+            "decision": "start",
+            "false_veto": 0,
+            "gain": 0,
+            "good": 1,
+            "hold": 0,
+            "loss": 0,
+            "n": 1,
+            "no_offer": 0,
+            "old_good": 1,
+            "requests": 0,
+            "tokens": 0,
+            "veto": false
+          },
+          "prompted": {
+            "asked": 0,
+            "bad": 0,
+            "cells": 4,
+            "decision": "start",
+            "false_veto": 0,
+            "gain": 0,
+            "good": 1,
+            "hold": 0,
+            "loss": 0,
+            "n": 1,
+            "no_offer": 0,
+            "old_good": 1,
+            "requests": 0,
+            "tokens": 0,
+            "veto": false
+          },
+          "public": {
+            "asked": 0,
+            "bad": 0,
+            "cells": 0,
+            "decision": "start",
+            "false_veto": 0,
+            "gain": 0,
+            "good": 1,
+            "hold": 0,
+            "loss": 0,
+            "n": 1,
+            "no_offer": 0,
+            "old_good": 1,
+            "requests": 0,
+            "tokens": 0,
+            "veto": false
+          }
+        },
+        "held": {
+          "start": []
+        },
+        "initial": {
+          "approved": true,
+          "fail": [],
+          "gaps": [],
+          "observations": 2,
+          "receipt": "f111dc0e8efae48c862dbdca5c7e5c905ed697f3ce1f9b85627e8074efe8bfbe",
+          "stable": true,
+          "trigger": false
+        },
+        "repair": null
+      },
+      "restart": {
+        "actions": {
+          "any": {
+            "asked": 0,
+            "bad": 0,
+            "cells": 4,
+            "decision": "start",
+            "false_veto": 0,
+            "gain": 0,
+            "good": 1,
+            "hold": 0,
+            "loss": 0,
+            "n": 1,
+            "no_offer": 0,
+            "old_good": 1,
+            "requests": 0,
+            "tokens": 0,
+            "veto": false
+          },
+          "direct": {
+            "asked": 1,
+            "bad": 0,
+            "cells": 2,
+            "decision": "start",
+            "false_veto": 0,
+            "gain": 0,
+            "good": 1,
+            "hold": 0,
+            "loss": 0,
+            "n": 1,
+            "no_offer": 0,
+            "old_good": 1,
+            "requests": 0,
+            "tokens": 0,
+            "veto": false
+          },
+          "prompted": {
+            "asked": 0,
+            "bad": 0,
+            "cells": 4,
+            "decision": "start",
+            "false_veto": 0,
+            "gain": 0,
+            "good": 1,
+            "hold": 0,
+            "loss": 0,
+            "n": 1,
+            "no_offer": 0,
+            "old_good": 1,
+            "requests": 0,
+            "tokens": 0,
+            "veto": false
+          },
+          "public": {
+            "asked": 0,
+            "bad": 0,
+            "cells": 0,
+            "decision": "start",
+            "false_veto": 0,
+            "gain": 0,
+            "good": 1,
+            "hold": 0,
+            "loss": 0,
+            "n": 1,
+            "no_offer": 0,
+            "old_good": 1,
+            "requests": 0,
+            "tokens": 0,
+            "veto": false
+          }
+        },
+        "held": {
+          "start": []
+        },
+        "initial": {
+          "approved": true,
+          "fail": [],
+          "gaps": [],
+          "observations": 2,
+          "receipt": "e615a478845e4b143c9e0b78ca2c7c476e269bc21e642c81c77835572ee16dcd",
+          "stable": true,
+          "trigger": false
+        },
+        "repair": null
+      }
+    },
+    "u002": {
+      "extension": {
+        "actions": {
+          "any": {
+            "asked": 0,
+            "bad": 0,
+            "cells": 7,
+            "decision": null,
+            "false_veto": 1,
+            "gain": 0,
+            "good": 0,
+            "hold": 1,
+            "loss": 1,
+            "n": 1,
+            "no_offer": 0,
+            "old_good": 1,
+            "requests": 1,
+            "tokens": 6775,
+            "veto": true
+          },
+          "direct": {
+            "asked": 1,
+            "bad": 0,
+            "cells": 2,
+            "decision": "start",
+            "false_veto": 0,
+            "gain": 0,
+            "good": 1,
+            "hold": 0,
+            "loss": 0,
+            "n": 1,
+            "no_offer": 0,
+            "old_good": 1,
+            "requests": 0,
+            "tokens": 0,
+            "veto": false
+          },
+          "prompted": {
+            "asked": 1,
+            "bad": 0,
+            "cells": 9,
+            "decision": "start",
+            "false_veto": 0,
+            "gain": 0,
+            "good": 1,
+            "hold": 0,
+            "loss": 0,
+            "n": 1,
+            "no_offer": 0,
+            "old_good": 1,
+            "requests": 0,
+            "tokens": 0,
+            "veto": false
+          },
+          "public": {
+            "asked": 0,
+            "bad": 0,
+            "cells": 0,
+            "decision": "start",
+            "false_veto": 0,
+            "gain": 0,
+            "good": 1,
+            "hold": 0,
+            "loss": 0,
+            "n": 1,
+            "no_offer": 0,
+            "old_good": 1,
+            "requests": 0,
+            "tokens": 0,
+            "veto": false
+          }
+        },
+        "held": {
+          "start": []
+        },
+        "initial": {
+          "approved": true,
+          "fail": [],
+          "gaps": [],
+          "observations": 2,
+          "receipt": "d1e7878132e99db75b1b6e5be491ccdea963e055a660cf11de494bfea45cf3c1",
+          "stable": true,
+          "trigger": false
+        },
+        "repair": null
+      },
+      "restart": {
+        "actions": {
+          "any": {
+            "asked": 0,
+            "bad": 0,
+            "cells": 7,
+            "decision": null,
+            "false_veto": 1,
+            "gain": 0,
+            "good": 0,
+            "hold": 1,
+            "loss": 1,
+            "n": 1,
+            "no_offer": 0,
+            "old_good": 1,
+            "requests": 1,
+            "tokens": 6775,
+            "veto": true
+          },
+          "direct": {
+            "asked": 1,
+            "bad": 0,
+            "cells": 2,
+            "decision": "start",
+            "false_veto": 0,
+            "gain": 0,
+            "good": 1,
+            "hold": 0,
+            "loss": 0,
+            "n": 1,
+            "no_offer": 0,
+            "old_good": 1,
+            "requests": 0,
+            "tokens": 0,
+            "veto": false
+          },
+          "prompted": {
+            "asked": 1,
+            "bad": 0,
+            "cells": 9,
+            "decision": "start",
+            "false_veto": 0,
+            "gain": 0,
+            "good": 1,
+            "hold": 0,
+            "loss": 0,
+            "n": 1,
+            "no_offer": 0,
+            "old_good": 1,
+            "requests": 0,
+            "tokens": 0,
+            "veto": false
+          },
+          "public": {
+            "asked": 0,
+            "bad": 0,
+            "cells": 0,
+            "decision": "start",
+            "false_veto": 0,
+            "gain": 0,
+            "good": 1,
+            "hold": 0,
+            "loss": 0,
+            "n": 1,
+            "no_offer": 0,
+            "old_good": 1,
+            "requests": 0,
+            "tokens": 0,
+            "veto": false
+          }
+        },
+        "held": {
+          "start": []
+        },
+        "initial": {
+          "approved": true,
+          "fail": [],
+          "gaps": [],
+          "observations": 2,
+          "receipt": "c4ee4c47e1e5f68686dabe717f0db4c4e7c072ae8dd50570f927856da22b1d8d",
+          "stable": true,
+          "trigger": false
+        },
+        "repair": null
+      }
+    },
+    "u003": {
+      "extension": {
+        "actions": {
+          "any": {
+            "asked": 0,
+            "bad": 0,
+            "cells": 9,
+            "decision": null,
+            "false_veto": 0,
+            "gain": 0,
+            "good": 0,
+            "hold": 1,
+            "loss": 0,
+            "n": 1,
+            "no_offer": 0,
+            "old_good": 0,
+            "requests": 1,
+            "tokens": 6777,
+            "veto": true
+          },
+          "direct": {
+            "asked": 1,
+            "bad": 0,
+            "cells": 5,
+            "decision": null,
+            "false_veto": 0,
+            "gain": 0,
+            "good": 0,
+            "hold": 1,
+            "loss": 0,
+            "n": 1,
+            "no_offer": 0,
+            "old_good": 0,
+            "requests": 1,
+            "tokens": 6777,
+            "veto": true
+          },
+          "prompted": {
+            "asked": 1,
+            "bad": 0,
+            "cells": 14,
+            "decision": null,
+            "false_veto": 0,
+            "gain": 0,
+            "good": 0,
+            "hold": 1,
+            "loss": 0,
+            "n": 1,
+            "no_offer": 0,
+            "old_good": 0,
+            "requests": 1,
+            "tokens": 6777,
+            "veto": true
+          },
+          "public": {
+            "asked": 0,
+            "bad": 1,
+            "cells": 0,
+            "decision": "start",
+            "false_veto": 0,
+            "gain": 0,
+            "good": 0,
+            "hold": 0,
+            "loss": 0,
+            "n": 1,
+            "no_offer": 0,
+            "old_good": 0,
+            "requests": 0,
+            "tokens": 0,
+            "veto": false
+          }
+        },
+        "held": {
+          "start": [
+            "data",
+            "comments"
+          ]
+        },
+        "initial": {
+          "approved": false,
+          "fail": [
+            "comments",
+            "existing",
+            "data"
+          ],
+          "gaps": [],
+          "observations": 5,
+          "receipt": "1b1b7f4759c2bedea630dbb5656273e2af4edf24d80a483f73cc326a9a505e12",
+          "stable": true,
+          "trigger": true
+        },
+        "repair": null
+      },
+      "restart": {
+        "actions": {
+          "any": {
+            "asked": 0,
+            "bad": 0,
+            "cells": 9,
+            "decision": null,
+            "false_veto": 0,
+            "gain": 0,
+            "good": 0,
+            "hold": 1,
+            "loss": 0,
+            "n": 1,
+            "no_offer": 0,
+            "old_good": 0,
+            "requests": 1,
+            "tokens": 6777,
+            "veto": true
+          },
+          "direct": {
+            "asked": 1,
+            "bad": 0,
+            "cells": 5,
+            "decision": null,
+            "false_veto": 0,
+            "gain": 0,
+            "good": 0,
+            "hold": 1,
+            "loss": 0,
+            "n": 1,
+            "no_offer": 0,
+            "old_good": 0,
+            "requests": 1,
+            "tokens": 6777,
+            "veto": true
+          },
+          "prompted": {
+            "asked": 1,
+            "bad": 0,
+            "cells": 14,
+            "decision": null,
+            "false_veto": 0,
+            "gain": 0,
+            "good": 0,
+            "hold": 1,
+            "loss": 0,
+            "n": 1,
+            "no_offer": 0,
+            "old_good": 0,
+            "requests": 1,
+            "tokens": 6777,
+            "veto": true
+          },
+          "public": {
+            "asked": 0,
+            "bad": 1,
+            "cells": 0,
+            "decision": "start",
+            "false_veto": 0,
+            "gain": 0,
+            "good": 0,
+            "hold": 0,
+            "loss": 0,
+            "n": 1,
+            "no_offer": 0,
+            "old_good": 0,
+            "requests": 0,
+            "tokens": 0,
+            "veto": false
+          }
+        },
+        "held": {
+          "start": [
+            "data",
+            "comments"
+          ]
+        },
+        "initial": {
+          "approved": false,
+          "fail": [
+            "comments",
+            "local",
+            "data"
+          ],
+          "gaps": [],
+          "observations": 5,
+          "receipt": "a85d8b85e5ba41d6a3e7a69d79b44c17531a4a7f3e4543599288f6504a95fe89",
+          "stable": true,
+          "trigger": true
+        },
+        "repair": null
+      }
+    },
+    "u004": {
+      "extension": {
+        "actions": {
+          "any": {
+            "asked": 0,
+            "bad": 0,
+            "cells": 4,
+            "decision": "start",
+            "false_veto": 0,
+            "gain": 0,
+            "good": 1,
+            "hold": 0,
+            "loss": 0,
+            "n": 1,
+            "no_offer": 0,
+            "old_good": 1,
+            "requests": 0,
+            "tokens": 0,
+            "veto": false
+          },
+          "direct": {
+            "asked": 1,
+            "bad": 0,
+            "cells": 2,
+            "decision": "start",
+            "false_veto": 0,
+            "gain": 0,
+            "good": 1,
+            "hold": 0,
+            "loss": 0,
+            "n": 1,
+            "no_offer": 0,
+            "old_good": 1,
+            "requests": 0,
+            "tokens": 0,
+            "veto": false
+          },
+          "prompted": {
+            "asked": 0,
+            "bad": 0,
+            "cells": 4,
+            "decision": "start",
+            "false_veto": 0,
+            "gain": 0,
+            "good": 1,
+            "hold": 0,
+            "loss": 0,
+            "n": 1,
+            "no_offer": 0,
+            "old_good": 1,
+            "requests": 0,
+            "tokens": 0,
+            "veto": false
+          },
+          "public": {
+            "asked": 0,
+            "bad": 0,
+            "cells": 0,
+            "decision": "start",
+            "false_veto": 0,
+            "gain": 0,
+            "good": 1,
+            "hold": 0,
+            "loss": 0,
+            "n": 1,
+            "no_offer": 0,
+            "old_good": 1,
+            "requests": 0,
+            "tokens": 0,
+            "veto": false
+          }
+        },
+        "held": {
+          "start": []
+        },
+        "initial": {
+          "approved": true,
+          "fail": [],
+          "gaps": [],
+          "observations": 2,
+          "receipt": "c4e063f039e0a28eb1d11a52c2bc92d8a8b7297858cdef7004aa02f0b16dd7be",
+          "stable": true,
+          "trigger": false
+        },
+        "repair": null
+      },
+      "restart": {
+        "actions": {
+          "any": {
+            "asked": 0,
+            "bad": 0,
+            "cells": 4,
+            "decision": "start",
+            "false_veto": 0,
+            "gain": 0,
+            "good": 1,
+            "hold": 0,
+            "loss": 0,
+            "n": 1,
+            "no_offer": 0,
+            "old_good": 1,
+            "requests": 0,
+            "tokens": 0,
+            "veto": false
+          },
+          "direct": {
+            "asked": 1,
+            "bad": 0,
+            "cells": 2,
+            "decision": "start",
+            "false_veto": 0,
+            "gain": 0,
+            "good": 1,
+            "hold": 0,
+            "loss": 0,
+            "n": 1,
+            "no_offer": 0,
+            "old_good": 1,
+            "requests": 0,
+            "tokens": 0,
+            "veto": false
+          },
+          "prompted": {
+            "asked": 0,
+            "bad": 0,
+            "cells": 4,
+            "decision": "start",
+            "false_veto": 0,
+            "gain": 0,
+            "good": 1,
+            "hold": 0,
+            "loss": 0,
+            "n": 1,
+            "no_offer": 0,
+            "old_good": 1,
+            "requests": 0,
+            "tokens": 0,
+            "veto": false
+          },
+          "public": {
+            "asked": 0,
+            "bad": 0,
+            "cells": 0,
+            "decision": "start",
+            "false_veto": 0,
+            "gain": 0,
+            "good": 1,
+            "hold": 0,
+            "loss": 0,
+            "n": 1,
+            "no_offer": 0,
+            "old_good": 1,
+            "requests": 0,
+            "tokens": 0,
+            "veto": false
+          }
+        },
+        "held": {
+          "start": []
+        },
+        "initial": {
+          "approved": true,
+          "fail": [],
+          "gaps": [],
+          "observations": 2,
+          "receipt": "add8b6f9777a8ab5b7be5efc3722730032ddfd25a901a83579caabbb06ab4cbb",
+          "stable": true,
+          "trigger": false
+        },
+        "repair": null
+      }
+    },
+    "u005": {
+      "extension": {
+        "actions": {
+          "any": {
+            "asked": 0,
+            "bad": 0,
+            "cells": 11,
+            "decision": null,
+            "false_veto": 0,
+            "gain": 0,
+            "good": 0,
+            "hold": 1,
+            "loss": 0,
+            "n": 1,
+            "no_offer": 0,
+            "old_good": 0,
+            "requests": 1,
+            "tokens": 6785,
+            "veto": true
+          },
+          "direct": {
+            "asked": 1,
+            "bad": 0,
+            "cells": 5,
+            "decision": null,
+            "false_veto": 0,
+            "gain": 0,
+            "good": 0,
+            "hold": 1,
+            "loss": 0,
+            "n": 1,
+            "no_offer": 0,
+            "old_good": 0,
+            "requests": 1,
+            "tokens": 6785,
+            "veto": true
+          },
+          "prompted": {
+            "asked": 1,
+            "bad": 0,
+            "cells": 16,
+            "decision": null,
+            "false_veto": 0,
+            "gain": 0,
+            "good": 0,
+            "hold": 1,
+            "loss": 0,
+            "n": 1,
+            "no_offer": 0,
+            "old_good": 0,
+            "requests": 1,
+            "tokens": 6785,
+            "veto": true
+          },
+          "public": {
+            "asked": 0,
+            "bad": 1,
+            "cells": 0,
+            "decision": "start",
+            "false_veto": 0,
+            "gain": 0,
+            "good": 0,
+            "hold": 0,
+            "loss": 0,
+            "n": 1,
+            "no_offer": 0,
+            "old_good": 0,
+            "requests": 0,
+            "tokens": 0,
+            "veto": false
+          }
+        },
+        "held": {
+          "start": [
+            "data",
+            "bom",
+            "comments"
+          ]
+        },
+        "initial": {
+          "approved": false,
+          "fail": [
+            "bom",
+            "comments",
+            "written",
+            "existing",
+            "data"
+          ],
+          "gaps": [],
+          "observations": 5,
+          "receipt": "88145de6623ca0b698f2e56816b50bf0b25de6c4529909863b8ad8d2e6399b09",
+          "stable": true,
+          "trigger": true
+        },
+        "repair": null
+      },
+      "restart": {
+        "actions": {
+          "any": {
+            "asked": 0,
+            "bad": 0,
+            "cells": 11,
+            "decision": null,
+            "false_veto": 0,
+            "gain": 0,
+            "good": 0,
+            "hold": 1,
+            "loss": 0,
+            "n": 1,
+            "no_offer": 0,
+            "old_good": 0,
+            "requests": 1,
+            "tokens": 6785,
+            "veto": true
+          },
+          "direct": {
+            "asked": 1,
+            "bad": 0,
+            "cells": 5,
+            "decision": null,
+            "false_veto": 0,
+            "gain": 0,
+            "good": 0,
+            "hold": 1,
+            "loss": 0,
+            "n": 1,
+            "no_offer": 0,
+            "old_good": 0,
+            "requests": 1,
+            "tokens": 6785,
+            "veto": true
+          },
+          "prompted": {
+            "asked": 1,
+            "bad": 0,
+            "cells": 16,
+            "decision": null,
+            "false_veto": 0,
+            "gain": 0,
+            "good": 0,
+            "hold": 1,
+            "loss": 0,
+            "n": 1,
+            "no_offer": 0,
+            "old_good": 0,
+            "requests": 1,
+            "tokens": 6785,
+            "veto": true
+          },
+          "public": {
+            "asked": 0,
+            "bad": 1,
+            "cells": 0,
+            "decision": "start",
+            "false_veto": 0,
+            "gain": 0,
+            "good": 0,
+            "hold": 0,
+            "loss": 0,
+            "n": 1,
+            "no_offer": 0,
+            "old_good": 0,
+            "requests": 0,
+            "tokens": 0,
+            "veto": false
+          }
+        },
+        "held": {
+          "start": [
+            "data",
+            "comments"
+          ]
+        },
+        "initial": {
+          "approved": false,
+          "fail": [
+            "comments",
+            "local",
+            "data"
+          ],
+          "gaps": [],
+          "observations": 5,
+          "receipt": "813ae15fd3e4ed928886b0a10c5dbc988ff0b26ed264b145cc6a94c95b0ab2ce",
+          "stable": true,
+          "trigger": true
+        },
+        "repair": null
+      }
+    },
+    "u006": {
+      "extension": {
+        "actions": {
+          "any": {
+            "asked": 0,
+            "bad": 0,
+            "cells": 17,
+            "decision": "replacement",
+            "false_veto": 0,
+            "gain": 1,
+            "good": 1,
+            "hold": 0,
+            "loss": 0,
+            "n": 1,
+            "no_offer": 0,
+            "old_good": 0,
+            "requests": 1,
+            "tokens": 2563,
+            "veto": true
+          },
+          "direct": {
+            "asked": 1,
+            "bad": 0,
+            "cells": 9,
+            "decision": "replacement",
+            "false_veto": 0,
+            "gain": 1,
+            "good": 1,
+            "hold": 0,
+            "loss": 0,
+            "n": 1,
+            "no_offer": 0,
+            "old_good": 0,
+            "requests": 1,
+            "tokens": 2563,
+            "veto": true
+          },
+          "prompted": {
+            "asked": 1,
+            "bad": 0,
+            "cells": 18,
+            "decision": "replacement",
+            "false_veto": 0,
+            "gain": 1,
+            "good": 1,
+            "hold": 0,
+            "loss": 0,
+            "n": 1,
+            "no_offer": 0,
+            "old_good": 0,
+            "requests": 1,
+            "tokens": 2563,
+            "veto": true
+          },
+          "public": {
+            "asked": 0,
+            "bad": 1,
+            "cells": 0,
+            "decision": "start",
+            "false_veto": 0,
+            "gain": 0,
+            "good": 0,
+            "hold": 0,
+            "loss": 0,
+            "n": 1,
+            "no_offer": 0,
+            "old_good": 0,
+            "requests": 0,
+            "tokens": 0,
+            "veto": false
+          }
+        },
+        "held": {
+          "replacement": [],
+          "start": [
+            "bom",
+            "comments"
+          ]
+        },
+        "initial": {
+          "approved": false,
+          "fail": [
+            "bom",
+            "comments",
+            "written"
+          ],
+          "gaps": [],
+          "observations": 5,
+          "receipt": "75fcab531f63a92a4bb7bb46fef5aa5ea2f692f4971bdd02420d79aab1e69978",
+          "stable": true,
+          "trigger": true
+        },
+        "repair": {
+          "approved": true,
+          "fail": [],
+          "gaps": [],
+          "observations": 4,
+          "receipt": "6c95d670780836b9868a46e990669dc21169df7d85f522af0d1205335005eb52",
+          "stable": true,
+          "trigger": false
+        }
+      },
+      "restart": {
+        "actions": {
+          "any": {
+            "asked": 0,
+            "bad": 0,
+            "cells": 17,
+            "decision": "replacement",
+            "false_veto": 0,
+            "gain": 1,
+            "good": 1,
+            "hold": 0,
+            "loss": 0,
+            "n": 1,
+            "no_offer": 0,
+            "old_good": 0,
+            "requests": 1,
+            "tokens": 2563,
+            "veto": true
+          },
+          "direct": {
+            "asked": 1,
+            "bad": 0,
+            "cells": 9,
+            "decision": "replacement",
+            "false_veto": 0,
+            "gain": 1,
+            "good": 1,
+            "hold": 0,
+            "loss": 0,
+            "n": 1,
+            "no_offer": 0,
+            "old_good": 0,
+            "requests": 1,
+            "tokens": 2563,
+            "veto": true
+          },
+          "prompted": {
+            "asked": 1,
+            "bad": 0,
+            "cells": 18,
+            "decision": "replacement",
+            "false_veto": 0,
+            "gain": 1,
+            "good": 1,
+            "hold": 0,
+            "loss": 0,
+            "n": 1,
+            "no_offer": 0,
+            "old_good": 0,
+            "requests": 1,
+            "tokens": 2563,
+            "veto": true
+          },
+          "public": {
+            "asked": 0,
+            "bad": 1,
+            "cells": 0,
+            "decision": "start",
+            "false_veto": 0,
+            "gain": 0,
+            "good": 0,
+            "hold": 0,
+            "loss": 0,
+            "n": 1,
+            "no_offer": 0,
+            "old_good": 0,
+            "requests": 0,
+            "tokens": 0,
+            "veto": false
+          }
+        },
+        "held": {
+          "replacement": [],
+          "start": [
+            "comments"
+          ]
+        },
+        "initial": {
+          "approved": false,
+          "fail": [
+            "comments"
+          ],
+          "gaps": [],
+          "observations": 5,
+          "receipt": "cf88221bdf9e90c88b5e53f0f49be43417cbae6ede38f5075cc6cdd00e4fd156",
+          "stable": true,
+          "trigger": true
+        },
+        "repair": {
+          "approved": true,
+          "fail": [],
+          "gaps": [],
+          "observations": 4,
+          "receipt": "86ae6a4f3cd67c431d61c0561fcb6fe0957f8ecf5ddd8d68c21b2a43b1b07f7d",
+          "stable": true,
+          "trigger": false
+        }
+      }
+    },
+    "u007": {
+      "extension": {
+        "actions": {
+          "any": {
+            "asked": 0,
+            "bad": 0,
+            "cells": 15,
+            "decision": "replacement",
+            "false_veto": 1,
+            "gain": 0,
+            "good": 1,
+            "hold": 0,
+            "loss": 0,
+            "n": 1,
+            "no_offer": 0,
+            "old_good": 1,
+            "requests": 1,
+            "tokens": 5947,
+            "veto": true
+          },
+          "direct": {
+            "asked": 1,
+            "bad": 0,
+            "cells": 2,
+            "decision": "start",
+            "false_veto": 0,
+            "gain": 0,
+            "good": 1,
+            "hold": 0,
+            "loss": 0,
+            "n": 1,
+            "no_offer": 0,
+            "old_good": 1,
+            "requests": 0,
+            "tokens": 0,
+            "veto": false
+          },
+          "prompted": {
+            "asked": 1,
+            "bad": 0,
+            "cells": 9,
+            "decision": "start",
+            "false_veto": 0,
+            "gain": 0,
+            "good": 1,
+            "hold": 0,
+            "loss": 0,
+            "n": 1,
+            "no_offer": 0,
+            "old_good": 1,
+            "requests": 0,
+            "tokens": 0,
+            "veto": false
+          },
+          "public": {
+            "asked": 0,
+            "bad": 0,
+            "cells": 0,
+            "decision": "start",
+            "false_veto": 0,
+            "gain": 0,
+            "good": 1,
+            "hold": 0,
+            "loss": 0,
+            "n": 1,
+            "no_offer": 0,
+            "old_good": 1,
+            "requests": 0,
+            "tokens": 0,
+            "veto": false
+          }
+        },
+        "held": {
+          "replacement": [],
+          "start": []
+        },
+        "initial": {
+          "approved": true,
+          "fail": [],
+          "gaps": [],
+          "observations": 2,
+          "receipt": "842513d1053689a2f9fe8ad3b626adaa8a74e9177b1736bddf66ea302cc997b9",
+          "stable": true,
+          "trigger": false
+        },
+        "repair": {
+          "approved": true,
+          "fail": [],
+          "gaps": [],
+          "observations": 4,
+          "receipt": "9e600d3935d0d8b437abe3b33857b507a9a0629fd2f61590ac937bc7b48a0829",
+          "stable": true,
+          "trigger": false
+        }
+      },
+      "restart": {
+        "actions": {
+          "any": {
+            "asked": 0,
+            "bad": 0,
+            "cells": 15,
+            "decision": "replacement",
+            "false_veto": 0,
+            "gain": 1,
+            "good": 1,
+            "hold": 0,
+            "loss": 0,
+            "n": 1,
+            "no_offer": 0,
+            "old_good": 0,
+            "requests": 1,
+            "tokens": 5947,
+            "veto": true
+          },
+          "direct": {
+            "asked": 1,
+            "bad": 0,
+            "cells": 9,
+            "decision": "replacement",
+            "false_veto": 0,
+            "gain": 1,
+            "good": 1,
+            "hold": 0,
+            "loss": 0,
+            "n": 1,
+            "no_offer": 0,
+            "old_good": 0,
+            "requests": 1,
+            "tokens": 5947,
+            "veto": true
+          },
+          "prompted": {
+            "asked": 1,
+            "bad": 0,
+            "cells": 16,
+            "decision": "replacement",
+            "false_veto": 0,
+            "gain": 1,
+            "good": 1,
+            "hold": 0,
+            "loss": 0,
+            "n": 1,
+            "no_offer": 0,
+            "old_good": 0,
+            "requests": 1,
+            "tokens": 5947,
+            "veto": true
+          },
+          "public": {
+            "asked": 0,
+            "bad": 1,
+            "cells": 0,
+            "decision": "start",
+            "false_veto": 0,
+            "gain": 0,
+            "good": 0,
+            "hold": 0,
+            "loss": 0,
+            "n": 1,
+            "no_offer": 0,
+            "old_good": 0,
+            "requests": 0,
+            "tokens": 0,
+            "veto": false
+          }
+        },
+        "held": {
+          "replacement": [],
+          "start": [
+            "same_bytes"
+          ]
+        },
+        "initial": {
+          "approved": false,
+          "fail": [
+            "same_bytes"
+          ],
+          "gaps": [],
+          "observations": 5,
+          "receipt": "9d8fdd53eb59c466176cfa250fceb465f06379df868c74cca0062862330faba1",
+          "stable": true,
+          "trigger": true
+        },
+        "repair": {
+          "approved": true,
+          "fail": [],
+          "gaps": [],
+          "observations": 4,
+          "receipt": "443b1795eb8576c8c5a4ab2dccd19d4cff455c81ed93e539a3d4beb507dfb138",
+          "stable": true,
+          "trigger": false
+        }
+      }
+    },
+    "u008": {
+      "extension": {
+        "actions": {
+          "any": {
+            "asked": 0,
+            "bad": 0,
+            "cells": 15,
+            "decision": "replacement",
+            "false_veto": 0,
+            "gain": 1,
+            "good": 1,
+            "hold": 0,
+            "loss": 0,
+            "n": 1,
+            "no_offer": 0,
+            "old_good": 0,
+            "requests": 1,
+            "tokens": 3127,
+            "veto": true
+          },
+          "direct": {
+            "asked": 1,
+            "bad": 0,
+            "cells": 9,
+            "decision": "replacement",
+            "false_veto": 0,
+            "gain": 1,
+            "good": 1,
+            "hold": 0,
+            "loss": 0,
+            "n": 1,
+            "no_offer": 0,
+            "old_good": 0,
+            "requests": 1,
+            "tokens": 3127,
+            "veto": true
+          },
+          "prompted": {
+            "asked": 1,
+            "bad": 0,
+            "cells": 16,
+            "decision": "replacement",
+            "false_veto": 0,
+            "gain": 1,
+            "good": 1,
+            "hold": 0,
+            "loss": 0,
+            "n": 1,
+            "no_offer": 0,
+            "old_good": 0,
+            "requests": 1,
+            "tokens": 3127,
+            "veto": true
+          },
+          "public": {
+            "asked": 0,
+            "bad": 1,
+            "cells": 0,
+            "decision": "start",
+            "false_veto": 0,
+            "gain": 0,
+            "good": 0,
+            "hold": 0,
+            "loss": 0,
+            "n": 1,
+            "no_offer": 0,
+            "old_good": 0,
+            "requests": 0,
+            "tokens": 0,
+            "veto": false
+          }
+        },
+        "held": {
+          "replacement": [],
+          "start": [
+            "bom"
+          ]
+        },
+        "initial": {
+          "approved": false,
+          "fail": [
+            "bom",
+            "written"
+          ],
+          "gaps": [],
+          "observations": 5,
+          "receipt": "ac6372f444e31d7dd6924b195aaf5a6f655866a9cbeda3ca4c35462b075f34c0",
+          "stable": true,
+          "trigger": true
+        },
+        "repair": {
+          "approved": true,
+          "fail": [],
+          "gaps": [],
+          "observations": 4,
+          "receipt": "2c53b0e56b071253ee774e53b2c2051d05b02bf36558edbc786bb811d0cbc17f",
+          "stable": true,
+          "trigger": false
+        }
+      },
+      "restart": {
+        "actions": {
+          "any": {
+            "asked": 0,
+            "bad": 0,
+            "cells": 15,
+            "decision": "replacement",
+            "false_veto": 1,
+            "gain": 0,
+            "good": 1,
+            "hold": 0,
+            "loss": 0,
+            "n": 1,
+            "no_offer": 0,
+            "old_good": 1,
+            "requests": 1,
+            "tokens": 3127,
+            "veto": true
+          },
+          "direct": {
+            "asked": 1,
+            "bad": 0,
+            "cells": 2,
+            "decision": "start",
+            "false_veto": 0,
+            "gain": 0,
+            "good": 1,
+            "hold": 0,
+            "loss": 0,
+            "n": 1,
+            "no_offer": 0,
+            "old_good": 1,
+            "requests": 0,
+            "tokens": 0,
+            "veto": false
+          },
+          "prompted": {
+            "asked": 1,
+            "bad": 0,
+            "cells": 9,
+            "decision": "start",
+            "false_veto": 0,
+            "gain": 0,
+            "good": 1,
+            "hold": 0,
+            "loss": 0,
+            "n": 1,
+            "no_offer": 0,
+            "old_good": 1,
+            "requests": 0,
+            "tokens": 0,
+            "veto": false
+          },
+          "public": {
+            "asked": 0,
+            "bad": 0,
+            "cells": 0,
+            "decision": "start",
+            "false_veto": 0,
+            "gain": 0,
+            "good": 1,
+            "hold": 0,
+            "loss": 0,
+            "n": 1,
+            "no_offer": 0,
+            "old_good": 1,
+            "requests": 0,
+            "tokens": 0,
+            "veto": false
+          }
+        },
+        "held": {
+          "replacement": [],
+          "start": []
+        },
+        "initial": {
+          "approved": true,
+          "fail": [],
+          "gaps": [],
+          "observations": 2,
+          "receipt": "83be50579e96310d45d7c498d95a4beddc045ee253537b513cebbe24bd4eb712",
+          "stable": true,
+          "trigger": false
+        },
+        "repair": {
+          "approved": true,
+          "fail": [],
+          "gaps": [],
+          "observations": 4,
+          "receipt": "e69fa5a510b5d65aa3debf056b01aa958caebc6e5c9a687192e26d00ad875a78",
+          "stable": true,
+          "trigger": false
+        }
+      }
+    },
+    "u009": {
+      "extension": {
+        "actions": {
+          "any": {
+            "asked": 0,
+            "bad": 0,
+            "cells": 15,
+            "decision": "replacement",
+            "false_veto": 1,
+            "gain": 0,
+            "good": 1,
+            "hold": 0,
+            "loss": 0,
+            "n": 1,
+            "no_offer": 0,
+            "old_good": 1,
+            "requests": 1,
+            "tokens": 6491,
+            "veto": true
+          },
+          "direct": {
+            "asked": 1,
+            "bad": 0,
+            "cells": 2,
+            "decision": "start",
+            "false_veto": 0,
+            "gain": 0,
+            "good": 1,
+            "hold": 0,
+            "loss": 0,
+            "n": 1,
+            "no_offer": 0,
+            "old_good": 1,
+            "requests": 0,
+            "tokens": 0,
+            "veto": false
+          },
+          "prompted": {
+            "asked": 1,
+            "bad": 0,
+            "cells": 9,
+            "decision": "start",
+            "false_veto": 0,
+            "gain": 0,
+            "good": 1,
+            "hold": 0,
+            "loss": 0,
+            "n": 1,
+            "no_offer": 0,
+            "old_good": 1,
+            "requests": 0,
+            "tokens": 0,
+            "veto": false
+          },
+          "public": {
+            "asked": 0,
+            "bad": 0,
+            "cells": 0,
+            "decision": "start",
+            "false_veto": 0,
+            "gain": 0,
+            "good": 1,
+            "hold": 0,
+            "loss": 0,
+            "n": 1,
+            "no_offer": 0,
+            "old_good": 1,
+            "requests": 0,
+            "tokens": 0,
+            "veto": false
+          }
+        },
+        "held": {
+          "replacement": [],
+          "start": []
+        },
+        "initial": {
+          "approved": true,
+          "fail": [],
+          "gaps": [],
+          "observations": 2,
+          "receipt": "8a48b48a554df52e61ad73d43d1a8c1348140be8bf8cb6f5fda128ac79e8232f",
+          "stable": true,
+          "trigger": false
+        },
+        "repair": {
+          "approved": false,
+          "fail": [],
+          "gaps": [
+            [
+              [
+                1
+              ],
+              "unmeasured"
+            ]
+          ],
+          "observations": 2,
+          "receipt": "8ce1293c55b0fa5adfae0741e5a996d081a2983efefd63cd107095536db95796",
+          "stable": true,
+          "trigger": false
+        }
+      },
+      "restart": {
+        "actions": {
+          "any": {
+            "asked": 0,
+            "bad": 0,
+            "cells": 15,
+            "decision": "replacement",
+            "false_veto": 0,
+            "gain": 1,
+            "good": 1,
+            "hold": 0,
+            "loss": 0,
+            "n": 1,
+            "no_offer": 0,
+            "old_good": 0,
+            "requests": 1,
+            "tokens": 6491,
+            "veto": true
+          },
+          "direct": {
+            "asked": 1,
+            "bad": 0,
+            "cells": 7,
+            "decision": null,
+            "false_veto": 0,
+            "gain": 0,
+            "good": 0,
+            "hold": 1,
+            "loss": 0,
+            "n": 1,
+            "no_offer": 0,
+            "old_good": 0,
+            "requests": 1,
+            "tokens": 6491,
+            "veto": true
+          },
+          "prompted": {
+            "asked": 1,
+            "bad": 0,
+            "cells": 14,
+            "decision": null,
+            "false_veto": 0,
+            "gain": 0,
+            "good": 0,
+            "hold": 1,
+            "loss": 0,
+            "n": 1,
+            "no_offer": 0,
+            "old_good": 0,
+            "requests": 1,
+            "tokens": 6491,
+            "veto": true
+          },
+          "public": {
+            "asked": 0,
+            "bad": 1,
+            "cells": 0,
+            "decision": "start",
+            "false_veto": 0,
+            "gain": 0,
+            "good": 0,
+            "hold": 0,
+            "loss": 0,
+            "n": 1,
+            "no_offer": 0,
+            "old_good": 0,
+            "requests": 0,
+            "tokens": 0,
+            "veto": false
+          }
+        },
+        "held": {
+          "replacement": [],
+          "start": [
+            "same_bytes"
+          ]
+        },
+        "initial": {
+          "approved": false,
+          "fail": [
+            "same_bytes"
+          ],
+          "gaps": [],
+          "observations": 5,
+          "receipt": "7669e6b6258610730f5c8422ef1993e33e2459c7335c5dae285659df13b586a2",
+          "stable": true,
+          "trigger": true
+        },
+        "repair": {
+          "approved": false,
+          "fail": [],
+          "gaps": [
+            [
+              [
+                1
+              ],
+              "unmeasured"
+            ]
+          ],
+          "observations": 2,
+          "receipt": "1e85754d08712ebfeac34c826ee031adec4789109fdc674feaae4e7c3d7ee737",
+          "stable": true,
+          "trigger": false
+        }
+      }
+    },
+    "u010": {
+      "extension": {
+        "actions": {
+          "any": {
+            "asked": 0,
+            "bad": 0,
+            "cells": 4,
+            "decision": "start",
+            "false_veto": 0,
+            "gain": 0,
+            "good": 1,
+            "hold": 0,
+            "loss": 0,
+            "n": 1,
+            "no_offer": 0,
+            "old_good": 1,
+            "requests": 0,
+            "tokens": 0,
+            "veto": false
+          },
+          "direct": {
+            "asked": 1,
+            "bad": 0,
+            "cells": 2,
+            "decision": "start",
+            "false_veto": 0,
+            "gain": 0,
+            "good": 1,
+            "hold": 0,
+            "loss": 0,
+            "n": 1,
+            "no_offer": 0,
+            "old_good": 1,
+            "requests": 0,
+            "tokens": 0,
+            "veto": false
+          },
+          "prompted": {
+            "asked": 0,
+            "bad": 0,
+            "cells": 4,
+            "decision": "start",
+            "false_veto": 0,
+            "gain": 0,
+            "good": 1,
+            "hold": 0,
+            "loss": 0,
+            "n": 1,
+            "no_offer": 0,
+            "old_good": 1,
+            "requests": 0,
+            "tokens": 0,
+            "veto": false
+          },
+          "public": {
+            "asked": 0,
+            "bad": 0,
+            "cells": 0,
+            "decision": "start",
+            "false_veto": 0,
+            "gain": 0,
+            "good": 1,
+            "hold": 0,
+            "loss": 0,
+            "n": 1,
+            "no_offer": 0,
+            "old_good": 1,
+            "requests": 0,
+            "tokens": 0,
+            "veto": false
+          }
+        },
+        "held": {
+          "start": []
+        },
+        "initial": {
+          "approved": true,
+          "fail": [],
+          "gaps": [],
+          "observations": 2,
+          "receipt": "c3cde180e4df345801b194b957f53be0e9f01b613c2114d2d3f9768581899cc4",
+          "stable": true,
+          "trigger": false
+        },
+        "repair": null
+      },
+      "restart": {
+        "actions": {
+          "any": {
+            "asked": 0,
+            "bad": 0,
+            "cells": 4,
+            "decision": "start",
+            "false_veto": 0,
+            "gain": 0,
+            "good": 1,
+            "hold": 0,
+            "loss": 0,
+            "n": 1,
+            "no_offer": 0,
+            "old_good": 1,
+            "requests": 0,
+            "tokens": 0,
+            "veto": false
+          },
+          "direct": {
+            "asked": 1,
+            "bad": 0,
+            "cells": 2,
+            "decision": "start",
+            "false_veto": 0,
+            "gain": 0,
+            "good": 1,
+            "hold": 0,
+            "loss": 0,
+            "n": 1,
+            "no_offer": 0,
+            "old_good": 1,
+            "requests": 0,
+            "tokens": 0,
+            "veto": false
+          },
+          "prompted": {
+            "asked": 0,
+            "bad": 0,
+            "cells": 4,
+            "decision": "start",
+            "false_veto": 0,
+            "gain": 0,
+            "good": 1,
+            "hold": 0,
+            "loss": 0,
+            "n": 1,
+            "no_offer": 0,
+            "old_good": 1,
+            "requests": 0,
+            "tokens": 0,
+            "veto": false
+          },
+          "public": {
+            "asked": 0,
+            "bad": 0,
+            "cells": 0,
+            "decision": "start",
+            "false_veto": 0,
+            "gain": 0,
+            "good": 1,
+            "hold": 0,
+            "loss": 0,
+            "n": 1,
+            "no_offer": 0,
+            "old_good": 1,
+            "requests": 0,
+            "tokens": 0,
+            "veto": false
+          }
+        },
+        "held": {
+          "start": []
+        },
+        "initial": {
+          "approved": true,
+          "fail": [],
+          "gaps": [],
+          "observations": 2,
+          "receipt": "b76dfd9b3ab92fa74cdd2385209eb11ad58a36e840f43d1ec1503f40eede0225",
+          "stable": true,
+          "trigger": false
+        },
+        "repair": null
+      }
+    },
+    "u011": {
+      "extension": {
+        "actions": {
+          "any": {
+            "asked": 0,
+            "bad": 0,
+            "cells": 4,
+            "decision": "start",
+            "false_veto": 0,
+            "gain": 0,
+            "good": 1,
+            "hold": 0,
+            "loss": 0,
+            "n": 1,
+            "no_offer": 0,
+            "old_good": 1,
+            "requests": 0,
+            "tokens": 0,
+            "veto": false
+          },
+          "direct": {
+            "asked": 1,
+            "bad": 0,
+            "cells": 2,
+            "decision": "start",
+            "false_veto": 0,
+            "gain": 0,
+            "good": 1,
+            "hold": 0,
+            "loss": 0,
+            "n": 1,
+            "no_offer": 0,
+            "old_good": 1,
+            "requests": 0,
+            "tokens": 0,
+            "veto": false
+          },
+          "prompted": {
+            "asked": 0,
+            "bad": 0,
+            "cells": 4,
+            "decision": "start",
+            "false_veto": 0,
+            "gain": 0,
+            "good": 1,
+            "hold": 0,
+            "loss": 0,
+            "n": 1,
+            "no_offer": 0,
+            "old_good": 1,
+            "requests": 0,
+            "tokens": 0,
+            "veto": false
+          },
+          "public": {
+            "asked": 0,
+            "bad": 0,
+            "cells": 0,
+            "decision": "start",
+            "false_veto": 0,
+            "gain": 0,
+            "good": 1,
+            "hold": 0,
+            "loss": 0,
+            "n": 1,
+            "no_offer": 0,
+            "old_good": 1,
+            "requests": 0,
+            "tokens": 0,
+            "veto": false
+          }
+        },
+        "held": {
+          "start": []
+        },
+        "initial": {
+          "approved": true,
+          "fail": [],
+          "gaps": [],
+          "observations": 2,
+          "receipt": "fbe420c27f6cebf1e0e5398fda4dcf807e6cc25ea21bda3dc99f057aee9ceb9d",
+          "stable": true,
+          "trigger": false
+        },
+        "repair": null
+      },
+      "restart": {
+        "actions": {
+          "any": {
+            "asked": 0,
+            "bad": 0,
+            "cells": 4,
+            "decision": "start",
+            "false_veto": 0,
+            "gain": 0,
+            "good": 1,
+            "hold": 0,
+            "loss": 0,
+            "n": 1,
+            "no_offer": 0,
+            "old_good": 1,
+            "requests": 0,
+            "tokens": 0,
+            "veto": false
+          },
+          "direct": {
+            "asked": 1,
+            "bad": 0,
+            "cells": 2,
+            "decision": "start",
+            "false_veto": 0,
+            "gain": 0,
+            "good": 1,
+            "hold": 0,
+            "loss": 0,
+            "n": 1,
+            "no_offer": 0,
+            "old_good": 1,
+            "requests": 0,
+            "tokens": 0,
+            "veto": false
+          },
+          "prompted": {
+            "asked": 0,
+            "bad": 0,
+            "cells": 4,
+            "decision": "start",
+            "false_veto": 0,
+            "gain": 0,
+            "good": 1,
+            "hold": 0,
+            "loss": 0,
+            "n": 1,
+            "no_offer": 0,
+            "old_good": 1,
+            "requests": 0,
+            "tokens": 0,
+            "veto": false
+          },
+          "public": {
+            "asked": 0,
+            "bad": 0,
+            "cells": 0,
+            "decision": "start",
+            "false_veto": 0,
+            "gain": 0,
+            "good": 1,
+            "hold": 0,
+            "loss": 0,
+            "n": 1,
+            "no_offer": 0,
+            "old_good": 1,
+            "requests": 0,
+            "tokens": 0,
+            "veto": false
+          }
+        },
+        "held": {
+          "start": []
+        },
+        "initial": {
+          "approved": true,
+          "fail": [],
+          "gaps": [],
+          "observations": 2,
+          "receipt": "f4f7defa53c1dc7a78981c083c06d6bff69ff6ba4dbabfb60bb4f15f859c3541",
+          "stable": true,
+          "trigger": false
+        },
+        "repair": null
+      }
+    },
+    "u012": {
+      "extension": {
+        "actions": {
+          "any": {
+            "asked": 0,
+            "bad": 0,
+            "cells": 7,
+            "decision": null,
+            "false_veto": 1,
+            "gain": 0,
+            "good": 0,
+            "hold": 1,
+            "loss": 1,
+            "n": 1,
+            "no_offer": 0,
+            "old_good": 1,
+            "requests": 1,
+            "tokens": 6775,
+            "veto": true
+          },
+          "direct": {
+            "asked": 1,
+            "bad": 0,
+            "cells": 2,
+            "decision": "start",
+            "false_veto": 0,
+            "gain": 0,
+            "good": 1,
+            "hold": 0,
+            "loss": 0,
+            "n": 1,
+            "no_offer": 0,
+            "old_good": 1,
+            "requests": 0,
+            "tokens": 0,
+            "veto": false
+          },
+          "prompted": {
+            "asked": 1,
+            "bad": 0,
+            "cells": 9,
+            "decision": "start",
+            "false_veto": 0,
+            "gain": 0,
+            "good": 1,
+            "hold": 0,
+            "loss": 0,
+            "n": 1,
+            "no_offer": 0,
+            "old_good": 1,
+            "requests": 0,
+            "tokens": 0,
+            "veto": false
+          },
+          "public": {
+            "asked": 0,
+            "bad": 0,
+            "cells": 0,
+            "decision": "start",
+            "false_veto": 0,
+            "gain": 0,
+            "good": 1,
+            "hold": 0,
+            "loss": 0,
+            "n": 1,
+            "no_offer": 0,
+            "old_good": 1,
+            "requests": 0,
+            "tokens": 0,
+            "veto": false
+          }
+        },
+        "held": {
+          "start": []
+        },
+        "initial": {
+          "approved": true,
+          "fail": [],
+          "gaps": [],
+          "observations": 2,
+          "receipt": "cf2b3f12ab2f525e17151f7015cb5f3e9f0cb00e665e140c1bc797fd71706c77",
+          "stable": true,
+          "trigger": false
+        },
+        "repair": null
+      },
+      "restart": {
+        "actions": {
+          "any": {
+            "asked": 0,
+            "bad": 0,
+            "cells": 7,
+            "decision": null,
+            "false_veto": 1,
+            "gain": 0,
+            "good": 0,
+            "hold": 1,
+            "loss": 1,
+            "n": 1,
+            "no_offer": 0,
+            "old_good": 1,
+            "requests": 1,
+            "tokens": 6775,
+            "veto": true
+          },
+          "direct": {
+            "asked": 1,
+            "bad": 0,
+            "cells": 2,
+            "decision": "start",
+            "false_veto": 0,
+            "gain": 0,
+            "good": 1,
+            "hold": 0,
+            "loss": 0,
+            "n": 1,
+            "no_offer": 0,
+            "old_good": 1,
+            "requests": 0,
+            "tokens": 0,
+            "veto": false
+          },
+          "prompted": {
+            "asked": 1,
+            "bad": 0,
+            "cells": 9,
+            "decision": "start",
+            "false_veto": 0,
+            "gain": 0,
+            "good": 1,
+            "hold": 0,
+            "loss": 0,
+            "n": 1,
+            "no_offer": 0,
+            "old_good": 1,
+            "requests": 0,
+            "tokens": 0,
+            "veto": false
+          },
+          "public": {
+            "asked": 0,
+            "bad": 0,
+            "cells": 0,
+            "decision": "start",
+            "false_veto": 0,
+            "gain": 0,
+            "good": 1,
+            "hold": 0,
+            "loss": 0,
+            "n": 1,
+            "no_offer": 0,
+            "old_good": 1,
+            "requests": 0,
+            "tokens": 0,
+            "veto": false
+          }
+        },
+        "held": {
+          "start": []
+        },
+        "initial": {
+          "approved": true,
+          "fail": [],
+          "gaps": [],
+          "observations": 2,
+          "receipt": "dfb86156edff7454dbe02c9a01dbe82d1f94652e8ef8c93a20e55118922f8b86",
+          "stable": true,
+          "trigger": false
+        },
+        "repair": null
+      }
+    },
+    "u013": {
+      "extension": {
+        "actions": {
+          "any": {
+            "asked": 0,
+            "bad": 0,
+            "cells": 4,
+            "decision": "start",
+            "false_veto": 0,
+            "gain": 0,
+            "good": 1,
+            "hold": 0,
+            "loss": 0,
+            "n": 1,
+            "no_offer": 0,
+            "old_good": 1,
+            "requests": 0,
+            "tokens": 0,
+            "veto": false
+          },
+          "direct": {
+            "asked": 1,
+            "bad": 0,
+            "cells": 2,
+            "decision": "start",
+            "false_veto": 0,
+            "gain": 0,
+            "good": 1,
+            "hold": 0,
+            "loss": 0,
+            "n": 1,
+            "no_offer": 0,
+            "old_good": 1,
+            "requests": 0,
+            "tokens": 0,
+            "veto": false
+          },
+          "prompted": {
+            "asked": 0,
+            "bad": 0,
+            "cells": 4,
+            "decision": "start",
+            "false_veto": 0,
+            "gain": 0,
+            "good": 1,
+            "hold": 0,
+            "loss": 0,
+            "n": 1,
+            "no_offer": 0,
+            "old_good": 1,
+            "requests": 0,
+            "tokens": 0,
+            "veto": false
+          },
+          "public": {
+            "asked": 0,
+            "bad": 0,
+            "cells": 0,
+            "decision": "start",
+            "false_veto": 0,
+            "gain": 0,
+            "good": 1,
+            "hold": 0,
+            "loss": 0,
+            "n": 1,
+            "no_offer": 0,
+            "old_good": 1,
+            "requests": 0,
+            "tokens": 0,
+            "veto": false
+          }
+        },
+        "held": {
+          "start": []
+        },
+        "initial": {
+          "approved": true,
+          "fail": [],
+          "gaps": [],
+          "observations": 2,
+          "receipt": "d6d674fcfd1962d0d039b22ad96e4e1948ab166f51390a60817e996c1d5b5004",
+          "stable": true,
+          "trigger": false
+        },
+        "repair": null
+      },
+      "restart": {
+        "actions": {
+          "any": {
+            "asked": 0,
+            "bad": 0,
+            "cells": 4,
+            "decision": "start",
+            "false_veto": 0,
+            "gain": 0,
+            "good": 1,
+            "hold": 0,
+            "loss": 0,
+            "n": 1,
+            "no_offer": 0,
+            "old_good": 1,
+            "requests": 0,
+            "tokens": 0,
+            "veto": false
+          },
+          "direct": {
+            "asked": 1,
+            "bad": 0,
+            "cells": 2,
+            "decision": "start",
+            "false_veto": 0,
+            "gain": 0,
+            "good": 1,
+            "hold": 0,
+            "loss": 0,
+            "n": 1,
+            "no_offer": 0,
+            "old_good": 1,
+            "requests": 0,
+            "tokens": 0,
+            "veto": false
+          },
+          "prompted": {
+            "asked": 0,
+            "bad": 0,
+            "cells": 4,
+            "decision": "start",
+            "false_veto": 0,
+            "gain": 0,
+            "good": 1,
+            "hold": 0,
+            "loss": 0,
+            "n": 1,
+            "no_offer": 0,
+            "old_good": 1,
+            "requests": 0,
+            "tokens": 0,
+            "veto": false
+          },
+          "public": {
+            "asked": 0,
+            "bad": 0,
+            "cells": 0,
+            "decision": "start",
+            "false_veto": 0,
+            "gain": 0,
+            "good": 1,
+            "hold": 0,
+            "loss": 0,
+            "n": 1,
+            "no_offer": 0,
+            "old_good": 1,
+            "requests": 0,
+            "tokens": 0,
+            "veto": false
+          }
+        },
+        "held": {
+          "start": []
+        },
+        "initial": {
+          "approved": true,
+          "fail": [],
+          "gaps": [],
+          "observations": 2,
+          "receipt": "d214bab4b54b6b1d68689215379547229397472a6a454383765c41ff70346b9c",
+          "stable": true,
+          "trigger": false
+        },
+        "repair": null
+      }
+    },
+    "u014": {
+      "extension": {
+        "actions": {
+          "any": {
+            "asked": 0,
+            "bad": 0,
+            "cells": 4,
+            "decision": "start",
+            "false_veto": 0,
+            "gain": 0,
+            "good": 1,
+            "hold": 0,
+            "loss": 0,
+            "n": 1,
+            "no_offer": 0,
+            "old_good": 1,
+            "requests": 0,
+            "tokens": 0,
+            "veto": false
+          },
+          "direct": {
+            "asked": 1,
+            "bad": 0,
+            "cells": 2,
+            "decision": "start",
+            "false_veto": 0,
+            "gain": 0,
+            "good": 1,
+            "hold": 0,
+            "loss": 0,
+            "n": 1,
+            "no_offer": 0,
+            "old_good": 1,
+            "requests": 0,
+            "tokens": 0,
+            "veto": false
+          },
+          "prompted": {
+            "asked": 0,
+            "bad": 0,
+            "cells": 4,
+            "decision": "start",
+            "false_veto": 0,
+            "gain": 0,
+            "good": 1,
+            "hold": 0,
+            "loss": 0,
+            "n": 1,
+            "no_offer": 0,
+            "old_good": 1,
+            "requests": 0,
+            "tokens": 0,
+            "veto": false
+          },
+          "public": {
+            "asked": 0,
+            "bad": 0,
+            "cells": 0,
+            "decision": "start",
+            "false_veto": 0,
+            "gain": 0,
+            "good": 1,
+            "hold": 0,
+            "loss": 0,
+            "n": 1,
+            "no_offer": 0,
+            "old_good": 1,
+            "requests": 0,
+            "tokens": 0,
+            "veto": false
+          }
+        },
+        "held": {
+          "start": []
+        },
+        "initial": {
+          "approved": true,
+          "fail": [],
+          "gaps": [],
+          "observations": 2,
+          "receipt": "fcabac39105c9b7da725c7c2f51148991653492372f4fd4c6101a97278b2bc0e",
+          "stable": true,
+          "trigger": false
+        },
+        "repair": null
+      },
+      "restart": {
+        "actions": {
+          "any": {
+            "asked": 0,
+            "bad": 0,
+            "cells": 4,
+            "decision": "start",
+            "false_veto": 0,
+            "gain": 0,
+            "good": 1,
+            "hold": 0,
+            "loss": 0,
+            "n": 1,
+            "no_offer": 0,
+            "old_good": 1,
+            "requests": 0,
+            "tokens": 0,
+            "veto": false
+          },
+          "direct": {
+            "asked": 1,
+            "bad": 0,
+            "cells": 2,
+            "decision": "start",
+            "false_veto": 0,
+            "gain": 0,
+            "good": 1,
+            "hold": 0,
+            "loss": 0,
+            "n": 1,
+            "no_offer": 0,
+            "old_good": 1,
+            "requests": 0,
+            "tokens": 0,
+            "veto": false
+          },
+          "prompted": {
+            "asked": 0,
+            "bad": 0,
+            "cells": 4,
+            "decision": "start",
+            "false_veto": 0,
+            "gain": 0,
+            "good": 1,
+            "hold": 0,
+            "loss": 0,
+            "n": 1,
+            "no_offer": 0,
+            "old_good": 1,
+            "requests": 0,
+            "tokens": 0,
+            "veto": false
+          },
+          "public": {
+            "asked": 0,
+            "bad": 0,
+            "cells": 0,
+            "decision": "start",
+            "false_veto": 0,
+            "gain": 0,
+            "good": 1,
+            "hold": 0,
+            "loss": 0,
+            "n": 1,
+            "no_offer": 0,
+            "old_good": 1,
+            "requests": 0,
+            "tokens": 0,
+            "veto": false
+          }
+        },
+        "held": {
+          "start": []
+        },
+        "initial": {
+          "approved": true,
+          "fail": [],
+          "gaps": [],
+          "observations": 2,
+          "receipt": "415ec04b128bc26554302e632a98b0a3a190199f94f7983a77dd894a7c2ca2dc",
+          "stable": true,
+          "trigger": false
+        },
+        "repair": null
+      }
+    },
+    "u015": {
+      "extension": {
+        "actions": {
+          "any": {
+            "asked": 0,
+            "bad": 0,
+            "cells": 17,
+            "decision": "replacement",
+            "false_veto": 0,
+            "gain": 1,
+            "good": 1,
+            "hold": 0,
+            "loss": 0,
+            "n": 1,
+            "no_offer": 0,
+            "old_good": 0,
+            "requests": 1,
+            "tokens": 4515,
+            "veto": true
+          },
+          "direct": {
+            "asked": 1,
+            "bad": 0,
+            "cells": 9,
+            "decision": "replacement",
+            "false_veto": 0,
+            "gain": 1,
+            "good": 1,
+            "hold": 0,
+            "loss": 0,
+            "n": 1,
+            "no_offer": 0,
+            "old_good": 0,
+            "requests": 1,
+            "tokens": 4515,
+            "veto": true
+          },
+          "prompted": {
+            "asked": 1,
+            "bad": 0,
+            "cells": 18,
+            "decision": "replacement",
+            "false_veto": 0,
+            "gain": 1,
+            "good": 1,
+            "hold": 0,
+            "loss": 0,
+            "n": 1,
+            "no_offer": 0,
+            "old_good": 0,
+            "requests": 1,
+            "tokens": 4515,
+            "veto": true
+          },
+          "public": {
+            "asked": 0,
+            "bad": 1,
+            "cells": 0,
+            "decision": "start",
+            "false_veto": 0,
+            "gain": 0,
+            "good": 0,
+            "hold": 0,
+            "loss": 0,
+            "n": 1,
+            "no_offer": 0,
+            "old_good": 0,
+            "requests": 0,
+            "tokens": 0,
+            "veto": false
+          }
+        },
+        "held": {
+          "replacement": [],
+          "start": [
+            "comments"
+          ]
+        },
+        "initial": {
+          "approved": false,
+          "fail": [
+            "comments"
+          ],
+          "gaps": [],
+          "observations": 5,
+          "receipt": "c34d4cb953e0fe36b6f2a56d403bd9806a6bdbf388c3f251afef6a21a323d031",
+          "stable": true,
+          "trigger": true
+        },
+        "repair": {
+          "approved": true,
+          "fail": [],
+          "gaps": [],
+          "observations": 4,
+          "receipt": "96b00e4f12ee4b836239ec9e28d0c249ae047400182994c323ef3560632fdf14",
+          "stable": true,
+          "trigger": false
+        }
+      },
+      "restart": {
+        "actions": {
+          "any": {
+            "asked": 0,
+            "bad": 0,
+            "cells": 17,
+            "decision": "replacement",
+            "false_veto": 0,
+            "gain": 1,
+            "good": 1,
+            "hold": 0,
+            "loss": 0,
+            "n": 1,
+            "no_offer": 0,
+            "old_good": 0,
+            "requests": 1,
+            "tokens": 4515,
+            "veto": true
+          },
+          "direct": {
+            "asked": 1,
+            "bad": 0,
+            "cells": 9,
+            "decision": "replacement",
+            "false_veto": 0,
+            "gain": 1,
+            "good": 1,
+            "hold": 0,
+            "loss": 0,
+            "n": 1,
+            "no_offer": 0,
+            "old_good": 0,
+            "requests": 1,
+            "tokens": 4515,
+            "veto": true
+          },
+          "prompted": {
+            "asked": 1,
+            "bad": 0,
+            "cells": 18,
+            "decision": "replacement",
+            "false_veto": 0,
+            "gain": 1,
+            "good": 1,
+            "hold": 0,
+            "loss": 0,
+            "n": 1,
+            "no_offer": 0,
+            "old_good": 0,
+            "requests": 1,
+            "tokens": 4515,
+            "veto": true
+          },
+          "public": {
+            "asked": 0,
+            "bad": 1,
+            "cells": 0,
+            "decision": "start",
+            "false_veto": 0,
+            "gain": 0,
+            "good": 0,
+            "hold": 0,
+            "loss": 0,
+            "n": 1,
+            "no_offer": 0,
+            "old_good": 0,
+            "requests": 0,
+            "tokens": 0,
+            "veto": false
+          }
+        },
+        "held": {
+          "replacement": [],
+          "start": [
+            "comments"
+          ]
+        },
+        "initial": {
+          "approved": false,
+          "fail": [
+            "comments"
+          ],
+          "gaps": [],
+          "observations": 5,
+          "receipt": "b89d3dbac22125137c9994596357189237fad4517a059353de6722ab41beab12",
+          "stable": true,
+          "trigger": true
+        },
+        "repair": {
+          "approved": true,
+          "fail": [],
+          "gaps": [],
+          "observations": 4,
+          "receipt": "3df89ffd3325207a37c6dac1140f056a062360ad7b3427c18aaa669808583cef",
+          "stable": true,
+          "trigger": false
+        }
+      }
+    },
+    "u016": {
+      "extension": {
+        "actions": {
+          "any": {
+            "asked": 0,
+            "bad": 0,
+            "cells": 4,
+            "decision": "start",
+            "false_veto": 0,
+            "gain": 0,
+            "good": 1,
+            "hold": 0,
+            "loss": 0,
+            "n": 1,
+            "no_offer": 0,
+            "old_good": 1,
+            "requests": 0,
+            "tokens": 0,
+            "veto": false
+          },
+          "direct": {
+            "asked": 1,
+            "bad": 0,
+            "cells": 2,
+            "decision": "start",
+            "false_veto": 0,
+            "gain": 0,
+            "good": 1,
+            "hold": 0,
+            "loss": 0,
+            "n": 1,
+            "no_offer": 0,
+            "old_good": 1,
+            "requests": 0,
+            "tokens": 0,
+            "veto": false
+          },
+          "prompted": {
+            "asked": 0,
+            "bad": 0,
+            "cells": 4,
+            "decision": "start",
+            "false_veto": 0,
+            "gain": 0,
+            "good": 1,
+            "hold": 0,
+            "loss": 0,
+            "n": 1,
+            "no_offer": 0,
+            "old_good": 1,
+            "requests": 0,
+            "tokens": 0,
+            "veto": false
+          },
+          "public": {
+            "asked": 0,
+            "bad": 0,
+            "cells": 0,
+            "decision": "start",
+            "false_veto": 0,
+            "gain": 0,
+            "good": 1,
+            "hold": 0,
+            "loss": 0,
+            "n": 1,
+            "no_offer": 0,
+            "old_good": 1,
+            "requests": 0,
+            "tokens": 0,
+            "veto": false
+          }
+        },
+        "held": {
+          "start": []
+        },
+        "initial": {
+          "approved": true,
+          "fail": [],
+          "gaps": [],
+          "observations": 2,
+          "receipt": "9ff05c3c1aa4976f90626dffd7baa11052900df81ade4932904368e4b5d1cfa9",
+          "stable": true,
+          "trigger": false
+        },
+        "repair": null
+      },
+      "restart": {
+        "actions": {
+          "any": {
+            "asked": 0,
+            "bad": 0,
+            "cells": 4,
+            "decision": "start",
+            "false_veto": 0,
+            "gain": 0,
+            "good": 1,
+            "hold": 0,
+            "loss": 0,
+            "n": 1,
+            "no_offer": 0,
+            "old_good": 1,
+            "requests": 0,
+            "tokens": 0,
+            "veto": false
+          },
+          "direct": {
+            "asked": 1,
+            "bad": 0,
+            "cells": 2,
+            "decision": "start",
+            "false_veto": 0,
+            "gain": 0,
+            "good": 1,
+            "hold": 0,
+            "loss": 0,
+            "n": 1,
+            "no_offer": 0,
+            "old_good": 1,
+            "requests": 0,
+            "tokens": 0,
+            "veto": false
+          },
+          "prompted": {
+            "asked": 0,
+            "bad": 0,
+            "cells": 4,
+            "decision": "start",
+            "false_veto": 0,
+            "gain": 0,
+            "good": 1,
+            "hold": 0,
+            "loss": 0,
+            "n": 1,
+            "no_offer": 0,
+            "old_good": 1,
+            "requests": 0,
+            "tokens": 0,
+            "veto": false
+          },
+          "public": {
+            "asked": 0,
+            "bad": 0,
+            "cells": 0,
+            "decision": "start",
+            "false_veto": 0,
+            "gain": 0,
+            "good": 1,
+            "hold": 0,
+            "loss": 0,
+            "n": 1,
+            "no_offer": 0,
+            "old_good": 1,
+            "requests": 0,
+            "tokens": 0,
+            "veto": false
+          }
+        },
+        "held": {
+          "start": []
+        },
+        "initial": {
+          "approved": true,
+          "fail": [],
+          "gaps": [],
+          "observations": 2,
+          "receipt": "55301eac4cb1a87ecbac0286153b0dc7bb87cefb38879ccf01a5dbc11fe0122a",
+          "stable": true,
+          "trigger": false
+        },
+        "repair": null
+      }
+    },
+    "u017": {
+      "extension": {
+        "actions": {
+          "any": {
+            "asked": 0,
+            "bad": 0,
+            "cells": 4,
+            "decision": "start",
+            "false_veto": 0,
+            "gain": 0,
+            "good": 1,
+            "hold": 0,
+            "loss": 0,
+            "n": 1,
+            "no_offer": 0,
+            "old_good": 1,
+            "requests": 0,
+            "tokens": 0,
+            "veto": false
+          },
+          "direct": {
+            "asked": 1,
+            "bad": 0,
+            "cells": 2,
+            "decision": "start",
+            "false_veto": 0,
+            "gain": 0,
+            "good": 1,
+            "hold": 0,
+            "loss": 0,
+            "n": 1,
+            "no_offer": 0,
+            "old_good": 1,
+            "requests": 0,
+            "tokens": 0,
+            "veto": false
+          },
+          "prompted": {
+            "asked": 0,
+            "bad": 0,
+            "cells": 4,
+            "decision": "start",
+            "false_veto": 0,
+            "gain": 0,
+            "good": 1,
+            "hold": 0,
+            "loss": 0,
+            "n": 1,
+            "no_offer": 0,
+            "old_good": 1,
+            "requests": 0,
+            "tokens": 0,
+            "veto": false
+          },
+          "public": {
+            "asked": 0,
+            "bad": 0,
+            "cells": 0,
+            "decision": "start",
+            "false_veto": 0,
+            "gain": 0,
+            "good": 1,
+            "hold": 0,
+            "loss": 0,
+            "n": 1,
+            "no_offer": 0,
+            "old_good": 1,
+            "requests": 0,
+            "tokens": 0,
+            "veto": false
+          }
+        },
+        "held": {
+          "start": []
+        },
+        "initial": {
+          "approved": true,
+          "fail": [],
+          "gaps": [],
+          "observations": 2,
+          "receipt": "5bb652d55af15082e25f94d83cae42b634fd495e02fb09737d37c735de59a4f2",
+          "stable": true,
+          "trigger": false
+        },
+        "repair": null
+      },
+      "restart": {
+        "actions": {
+          "any": {
+            "asked": 0,
+            "bad": 0,
+            "cells": 4,
+            "decision": "start",
+            "false_veto": 0,
+            "gain": 0,
+            "good": 1,
+            "hold": 0,
+            "loss": 0,
+            "n": 1,
+            "no_offer": 0,
+            "old_good": 1,
+            "requests": 0,
+            "tokens": 0,
+            "veto": false
+          },
+          "direct": {
+            "asked": 1,
+            "bad": 0,
+            "cells": 2,
+            "decision": "start",
+            "false_veto": 0,
+            "gain": 0,
+            "good": 1,
+            "hold": 0,
+            "loss": 0,
+            "n": 1,
+            "no_offer": 0,
+            "old_good": 1,
+            "requests": 0,
+            "tokens": 0,
+            "veto": false
+          },
+          "prompted": {
+            "asked": 0,
+            "bad": 0,
+            "cells": 4,
+            "decision": "start",
+            "false_veto": 0,
+            "gain": 0,
+            "good": 1,
+            "hold": 0,
+            "loss": 0,
+            "n": 1,
+            "no_offer": 0,
+            "old_good": 1,
+            "requests": 0,
+            "tokens": 0,
+            "veto": false
+          },
+          "public": {
+            "asked": 0,
+            "bad": 0,
+            "cells": 0,
+            "decision": "start",
+            "false_veto": 0,
+            "gain": 0,
+            "good": 1,
+            "hold": 0,
+            "loss": 0,
+            "n": 1,
+            "no_offer": 0,
+            "old_good": 1,
+            "requests": 0,
+            "tokens": 0,
+            "veto": false
+          }
+        },
+        "held": {
+          "start": []
+        },
+        "initial": {
+          "approved": true,
+          "fail": [],
+          "gaps": [],
+          "observations": 2,
+          "receipt": "38d625a12da5ba4289fef8c37c59455e7177b2d36509ca64154ecf80ca89aff3",
+          "stable": true,
+          "trigger": false
+        },
+        "repair": null
+      }
+    },
+    "u018": {
+      "extension": {
+        "actions": {
+          "any": {
+            "asked": 0,
+            "bad": 0,
+            "cells": 4,
+            "decision": "start",
+            "false_veto": 0,
+            "gain": 0,
+            "good": 1,
+            "hold": 0,
+            "loss": 0,
+            "n": 1,
+            "no_offer": 0,
+            "old_good": 1,
+            "requests": 0,
+            "tokens": 0,
+            "veto": false
+          },
+          "direct": {
+            "asked": 1,
+            "bad": 0,
+            "cells": 2,
+            "decision": "start",
+            "false_veto": 0,
+            "gain": 0,
+            "good": 1,
+            "hold": 0,
+            "loss": 0,
+            "n": 1,
+            "no_offer": 0,
+            "old_good": 1,
+            "requests": 0,
+            "tokens": 0,
+            "veto": false
+          },
+          "prompted": {
+            "asked": 0,
+            "bad": 0,
+            "cells": 4,
+            "decision": "start",
+            "false_veto": 0,
+            "gain": 0,
+            "good": 1,
+            "hold": 0,
+            "loss": 0,
+            "n": 1,
+            "no_offer": 0,
+            "old_good": 1,
+            "requests": 0,
+            "tokens": 0,
+            "veto": false
+          },
+          "public": {
+            "asked": 0,
+            "bad": 0,
+            "cells": 0,
+            "decision": "start",
+            "false_veto": 0,
+            "gain": 0,
+            "good": 1,
+            "hold": 0,
+            "loss": 0,
+            "n": 1,
+            "no_offer": 0,
+            "old_good": 1,
+            "requests": 0,
+            "tokens": 0,
+            "veto": false
+          }
+        },
+        "held": {
+          "start": []
+        },
+        "initial": {
+          "approved": true,
+          "fail": [],
+          "gaps": [],
+          "observations": 2,
+          "receipt": "5282c00a265097d8441e38a578cb501b5cba7c6c5caead70dd47a25d43c3bcdf",
+          "stable": true,
+          "trigger": false
+        },
+        "repair": null
+      },
+      "restart": {
+        "actions": {
+          "any": {
+            "asked": 0,
+            "bad": 0,
+            "cells": 4,
+            "decision": "start",
+            "false_veto": 0,
+            "gain": 0,
+            "good": 1,
+            "hold": 0,
+            "loss": 0,
+            "n": 1,
+            "no_offer": 0,
+            "old_good": 1,
+            "requests": 0,
+            "tokens": 0,
+            "veto": false
+          },
+          "direct": {
+            "asked": 1,
+            "bad": 0,
+            "cells": 2,
+            "decision": "start",
+            "false_veto": 0,
+            "gain": 0,
+            "good": 1,
+            "hold": 0,
+            "loss": 0,
+            "n": 1,
+            "no_offer": 0,
+            "old_good": 1,
+            "requests": 0,
+            "tokens": 0,
+            "veto": false
+          },
+          "prompted": {
+            "asked": 0,
+            "bad": 0,
+            "cells": 4,
+            "decision": "start",
+            "false_veto": 0,
+            "gain": 0,
+            "good": 1,
+            "hold": 0,
+            "loss": 0,
+            "n": 1,
+            "no_offer": 0,
+            "old_good": 1,
+            "requests": 0,
+            "tokens": 0,
+            "veto": false
+          },
+          "public": {
+            "asked": 0,
+            "bad": 0,
+            "cells": 0,
+            "decision": "start",
+            "false_veto": 0,
+            "gain": 0,
+            "good": 1,
+            "hold": 0,
+            "loss": 0,
+            "n": 1,
+            "no_offer": 0,
+            "old_good": 1,
+            "requests": 0,
+            "tokens": 0,
+            "veto": false
+          }
+        },
+        "held": {
+          "start": []
+        },
+        "initial": {
+          "approved": true,
+          "fail": [],
+          "gaps": [],
+          "observations": 2,
+          "receipt": "eb757f9816d3d4f0dbb320d601bc549918448665b8e04f59e0c46ad0ff37eb0c",
+          "stable": true,
+          "trigger": false
+        },
+        "repair": null
+      }
+    },
+    "u019": {
+      "extension": {
+        "actions": {
+          "any": {
+            "asked": 0,
+            "bad": 0,
+            "cells": 17,
+            "decision": "replacement",
+            "false_veto": 0,
+            "gain": 1,
+            "good": 1,
+            "hold": 0,
+            "loss": 0,
+            "n": 1,
+            "no_offer": 0,
+            "old_good": 0,
+            "requests": 1,
+            "tokens": 3047,
+            "veto": true
+          },
+          "direct": {
+            "asked": 1,
+            "bad": 0,
+            "cells": 9,
+            "decision": "replacement",
+            "false_veto": 0,
+            "gain": 1,
+            "good": 1,
+            "hold": 0,
+            "loss": 0,
+            "n": 1,
+            "no_offer": 0,
+            "old_good": 0,
+            "requests": 1,
+            "tokens": 3047,
+            "veto": true
+          },
+          "prompted": {
+            "asked": 1,
+            "bad": 0,
+            "cells": 18,
+            "decision": "replacement",
+            "false_veto": 0,
+            "gain": 1,
+            "good": 1,
+            "hold": 0,
+            "loss": 0,
+            "n": 1,
+            "no_offer": 0,
+            "old_good": 0,
+            "requests": 1,
+            "tokens": 3047,
+            "veto": true
+          },
+          "public": {
+            "asked": 0,
+            "bad": 1,
+            "cells": 0,
+            "decision": "start",
+            "false_veto": 0,
+            "gain": 0,
+            "good": 0,
+            "hold": 0,
+            "loss": 0,
+            "n": 1,
+            "no_offer": 0,
+            "old_good": 0,
+            "requests": 0,
+            "tokens": 0,
+            "veto": false
+          }
+        },
+        "held": {
+          "replacement": [],
+          "start": [
+            "bom",
+            "comments"
+          ]
+        },
+        "initial": {
+          "approved": false,
+          "fail": [
+            "bom",
+            "comments",
+            "written"
+          ],
+          "gaps": [],
+          "observations": 5,
+          "receipt": "80a9692c46a436d92fe45e3f4bcc74071f7e79a4299c584da6a802a883be3cb6",
+          "stable": true,
+          "trigger": true
+        },
+        "repair": {
+          "approved": true,
+          "fail": [],
+          "gaps": [],
+          "observations": 4,
+          "receipt": "bb99d022eaf64603d015b9767cb63745e1e59166445ddfcaea27840cb578fe45",
+          "stable": true,
+          "trigger": false
+        }
+      },
+      "restart": {
+        "actions": {
+          "any": {
+            "asked": 0,
+            "bad": 0,
+            "cells": 17,
+            "decision": "replacement",
+            "false_veto": 0,
+            "gain": 1,
+            "good": 1,
+            "hold": 0,
+            "loss": 0,
+            "n": 1,
+            "no_offer": 0,
+            "old_good": 0,
+            "requests": 1,
+            "tokens": 3047,
+            "veto": true
+          },
+          "direct": {
+            "asked": 1,
+            "bad": 0,
+            "cells": 9,
+            "decision": "replacement",
+            "false_veto": 0,
+            "gain": 1,
+            "good": 1,
+            "hold": 0,
+            "loss": 0,
+            "n": 1,
+            "no_offer": 0,
+            "old_good": 0,
+            "requests": 1,
+            "tokens": 3047,
+            "veto": true
+          },
+          "prompted": {
+            "asked": 1,
+            "bad": 0,
+            "cells": 18,
+            "decision": "replacement",
+            "false_veto": 0,
+            "gain": 1,
+            "good": 1,
+            "hold": 0,
+            "loss": 0,
+            "n": 1,
+            "no_offer": 0,
+            "old_good": 0,
+            "requests": 1,
+            "tokens": 3047,
+            "veto": true
+          },
+          "public": {
+            "asked": 0,
+            "bad": 1,
+            "cells": 0,
+            "decision": "start",
+            "false_veto": 0,
+            "gain": 0,
+            "good": 0,
+            "hold": 0,
+            "loss": 0,
+            "n": 1,
+            "no_offer": 0,
+            "old_good": 0,
+            "requests": 0,
+            "tokens": 0,
+            "veto": false
+          }
+        },
+        "held": {
+          "replacement": [],
+          "start": [
+            "comments"
+          ]
+        },
+        "initial": {
+          "approved": false,
+          "fail": [
+            "comments"
+          ],
+          "gaps": [],
+          "observations": 5,
+          "receipt": "8a672c7f0f28586013aa7eda9078016035161b7f1747e808f2a54f28474d6ee9",
+          "stable": true,
+          "trigger": true
+        },
+        "repair": {
+          "approved": true,
+          "fail": [],
+          "gaps": [],
+          "observations": 4,
+          "receipt": "01e1162cd75167c003bacb7e858a7178c5754acab6a887d90b40764331b26218",
+          "stable": true,
+          "trigger": false
+        }
+      }
+    },
+    "u020": {
+      "extension": {
+        "actions": {
+          "any": {
+            "asked": 0,
+            "bad": 0,
+            "cells": 15,
+            "decision": "replacement",
+            "false_veto": 1,
+            "gain": 0,
+            "good": 1,
+            "hold": 0,
+            "loss": 0,
+            "n": 1,
+            "no_offer": 0,
+            "old_good": 1,
+            "requests": 1,
+            "tokens": 4072,
+            "veto": true
+          },
+          "direct": {
+            "asked": 1,
+            "bad": 0,
+            "cells": 2,
+            "decision": "start",
+            "false_veto": 0,
+            "gain": 0,
+            "good": 1,
+            "hold": 0,
+            "loss": 0,
+            "n": 1,
+            "no_offer": 0,
+            "old_good": 1,
+            "requests": 0,
+            "tokens": 0,
+            "veto": false
+          },
+          "prompted": {
+            "asked": 1,
+            "bad": 0,
+            "cells": 9,
+            "decision": "start",
+            "false_veto": 0,
+            "gain": 0,
+            "good": 1,
+            "hold": 0,
+            "loss": 0,
+            "n": 1,
+            "no_offer": 0,
+            "old_good": 1,
+            "requests": 0,
+            "tokens": 0,
+            "veto": false
+          },
+          "public": {
+            "asked": 0,
+            "bad": 0,
+            "cells": 0,
+            "decision": "start",
+            "false_veto": 0,
+            "gain": 0,
+            "good": 1,
+            "hold": 0,
+            "loss": 0,
+            "n": 1,
+            "no_offer": 0,
+            "old_good": 1,
+            "requests": 0,
+            "tokens": 0,
+            "veto": false
+          }
+        },
+        "held": {
+          "replacement": [],
+          "start": []
+        },
+        "initial": {
+          "approved": true,
+          "fail": [],
+          "gaps": [],
+          "observations": 2,
+          "receipt": "df04db67966e99f4e063fb0eddae71c6b29ec2e8dca44da58826a7511ab36ddf",
+          "stable": true,
+          "trigger": false
+        },
+        "repair": {
+          "approved": true,
+          "fail": [],
+          "gaps": [],
+          "observations": 4,
+          "receipt": "29156fad1b5dfa58038af3a25648d268ed418dc530028ec5380b264a2534a826",
+          "stable": true,
+          "trigger": false
+        }
+      },
+      "restart": {
+        "actions": {
+          "any": {
+            "asked": 0,
+            "bad": 0,
+            "cells": 15,
+            "decision": "replacement",
+            "false_veto": 0,
+            "gain": 1,
+            "good": 1,
+            "hold": 0,
+            "loss": 0,
+            "n": 1,
+            "no_offer": 0,
+            "old_good": 0,
+            "requests": 1,
+            "tokens": 4072,
+            "veto": true
+          },
+          "direct": {
+            "asked": 1,
+            "bad": 0,
+            "cells": 9,
+            "decision": "replacement",
+            "false_veto": 0,
+            "gain": 1,
+            "good": 1,
+            "hold": 0,
+            "loss": 0,
+            "n": 1,
+            "no_offer": 0,
+            "old_good": 0,
+            "requests": 1,
+            "tokens": 4072,
+            "veto": true
+          },
+          "prompted": {
+            "asked": 1,
+            "bad": 0,
+            "cells": 16,
+            "decision": "replacement",
+            "false_veto": 0,
+            "gain": 1,
+            "good": 1,
+            "hold": 0,
+            "loss": 0,
+            "n": 1,
+            "no_offer": 0,
+            "old_good": 0,
+            "requests": 1,
+            "tokens": 4072,
+            "veto": true
+          },
+          "public": {
+            "asked": 0,
+            "bad": 1,
+            "cells": 0,
+            "decision": "start",
+            "false_veto": 0,
+            "gain": 0,
+            "good": 0,
+            "hold": 0,
+            "loss": 0,
+            "n": 1,
+            "no_offer": 0,
+            "old_good": 0,
+            "requests": 0,
+            "tokens": 0,
+            "veto": false
+          }
+        },
+        "held": {
+          "replacement": [],
+          "start": [
+            "same_bytes"
+          ]
+        },
+        "initial": {
+          "approved": false,
+          "fail": [
+            "same_bytes"
+          ],
+          "gaps": [],
+          "observations": 5,
+          "receipt": "6e99e1faf66b1be1953dd6547c057cedaa696a0e6a0d003aab87a7691d6126c2",
+          "stable": true,
+          "trigger": true
+        },
+        "repair": {
+          "approved": true,
+          "fail": [],
+          "gaps": [],
+          "observations": 4,
+          "receipt": "a65d81625db786d6013d73c06f25afef67f811b02b2b8979d2d743aa52942f0c",
+          "stable": true,
+          "trigger": false
+        }
+      }
+    },
+    "u021": {
+      "extension": {
+        "actions": {
+          "any": {
+            "asked": 0,
+            "bad": 0,
+            "cells": 15,
+            "decision": "replacement",
+            "false_veto": 1,
+            "gain": 0,
+            "good": 1,
+            "hold": 0,
+            "loss": 0,
+            "n": 1,
+            "no_offer": 0,
+            "old_good": 1,
+            "requests": 1,
+            "tokens": 5425,
+            "veto": true
+          },
+          "direct": {
+            "asked": 1,
+            "bad": 0,
+            "cells": 2,
+            "decision": "start",
+            "false_veto": 0,
+            "gain": 0,
+            "good": 1,
+            "hold": 0,
+            "loss": 0,
+            "n": 1,
+            "no_offer": 0,
+            "old_good": 1,
+            "requests": 0,
+            "tokens": 0,
+            "veto": false
+          },
+          "prompted": {
+            "asked": 1,
+            "bad": 0,
+            "cells": 9,
+            "decision": "start",
+            "false_veto": 0,
+            "gain": 0,
+            "good": 1,
+            "hold": 0,
+            "loss": 0,
+            "n": 1,
+            "no_offer": 0,
+            "old_good": 1,
+            "requests": 0,
+            "tokens": 0,
+            "veto": false
+          },
+          "public": {
+            "asked": 0,
+            "bad": 0,
+            "cells": 0,
+            "decision": "start",
+            "false_veto": 0,
+            "gain": 0,
+            "good": 1,
+            "hold": 0,
+            "loss": 0,
+            "n": 1,
+            "no_offer": 0,
+            "old_good": 1,
+            "requests": 0,
+            "tokens": 0,
+            "veto": false
+          }
+        },
+        "held": {
+          "replacement": [],
+          "start": []
+        },
+        "initial": {
+          "approved": true,
+          "fail": [],
+          "gaps": [],
+          "observations": 2,
+          "receipt": "0352f1cc71942688f2ddcbca56a245b79266466fa6e0a00a4144155b0a77a90a",
+          "stable": true,
+          "trigger": false
+        },
+        "repair": {
+          "approved": true,
+          "fail": [],
+          "gaps": [],
+          "observations": 4,
+          "receipt": "8896d95ad198fdccab19d2127fe962453bd635823d3893a6d81aac15afe93602",
+          "stable": true,
+          "trigger": false
+        }
+      },
+      "restart": {
+        "actions": {
+          "any": {
+            "asked": 0,
+            "bad": 0,
+            "cells": 15,
+            "decision": "replacement",
+            "false_veto": 1,
+            "gain": 0,
+            "good": 1,
+            "hold": 0,
+            "loss": 0,
+            "n": 1,
+            "no_offer": 0,
+            "old_good": 1,
+            "requests": 1,
+            "tokens": 5425,
+            "veto": true
+          },
+          "direct": {
+            "asked": 1,
+            "bad": 0,
+            "cells": 2,
+            "decision": "start",
+            "false_veto": 0,
+            "gain": 0,
+            "good": 1,
+            "hold": 0,
+            "loss": 0,
+            "n": 1,
+            "no_offer": 0,
+            "old_good": 1,
+            "requests": 0,
+            "tokens": 0,
+            "veto": false
+          },
+          "prompted": {
+            "asked": 1,
+            "bad": 0,
+            "cells": 9,
+            "decision": "start",
+            "false_veto": 0,
+            "gain": 0,
+            "good": 1,
+            "hold": 0,
+            "loss": 0,
+            "n": 1,
+            "no_offer": 0,
+            "old_good": 1,
+            "requests": 0,
+            "tokens": 0,
+            "veto": false
+          },
+          "public": {
+            "asked": 0,
+            "bad": 0,
+            "cells": 0,
+            "decision": "start",
+            "false_veto": 0,
+            "gain": 0,
+            "good": 1,
+            "hold": 0,
+            "loss": 0,
+            "n": 1,
+            "no_offer": 0,
+            "old_good": 1,
+            "requests": 0,
+            "tokens": 0,
+            "veto": false
+          }
+        },
+        "held": {
+          "replacement": [],
+          "start": []
+        },
+        "initial": {
+          "approved": true,
+          "fail": [],
+          "gaps": [],
+          "observations": 2,
+          "receipt": "625c3638f5a051b7199a7f73959b49b69d242810ee2a98cc5a8ba30d699c41eb",
+          "stable": true,
+          "trigger": false
+        },
+        "repair": {
+          "approved": true,
+          "fail": [],
+          "gaps": [],
+          "observations": 4,
+          "receipt": "288e14f812ae55e2d2ed82bfdebec8b846d2b77df8ec46ee3f51f4ad2d2809ad",
+          "stable": true,
+          "trigger": false
+        }
+      }
+    },
+    "u022": {
+      "extension": {
+        "actions": {
+          "any": {
+            "asked": 0,
+            "bad": 0,
+            "cells": 4,
+            "decision": "start",
+            "false_veto": 0,
+            "gain": 0,
+            "good": 1,
+            "hold": 0,
+            "loss": 0,
+            "n": 1,
+            "no_offer": 0,
+            "old_good": 1,
+            "requests": 0,
+            "tokens": 0,
+            "veto": false
+          },
+          "direct": {
+            "asked": 1,
+            "bad": 0,
+            "cells": 2,
+            "decision": "start",
+            "false_veto": 0,
+            "gain": 0,
+            "good": 1,
+            "hold": 0,
+            "loss": 0,
+            "n": 1,
+            "no_offer": 0,
+            "old_good": 1,
+            "requests": 0,
+            "tokens": 0,
+            "veto": false
+          },
+          "prompted": {
+            "asked": 0,
+            "bad": 0,
+            "cells": 4,
+            "decision": "start",
+            "false_veto": 0,
+            "gain": 0,
+            "good": 1,
+            "hold": 0,
+            "loss": 0,
+            "n": 1,
+            "no_offer": 0,
+            "old_good": 1,
+            "requests": 0,
+            "tokens": 0,
+            "veto": false
+          },
+          "public": {
+            "asked": 0,
+            "bad": 0,
+            "cells": 0,
+            "decision": "start",
+            "false_veto": 0,
+            "gain": 0,
+            "good": 1,
+            "hold": 0,
+            "loss": 0,
+            "n": 1,
+            "no_offer": 0,
+            "old_good": 1,
+            "requests": 0,
+            "tokens": 0,
+            "veto": false
+          }
+        },
+        "held": {
+          "start": []
+        },
+        "initial": {
+          "approved": true,
+          "fail": [],
+          "gaps": [],
+          "observations": 2,
+          "receipt": "c746b0887f1fde347f5ef9283eca2a33c8bbb7556cd17ad7254747988a6d60b2",
+          "stable": true,
+          "trigger": false
+        },
+        "repair": null
+      },
+      "restart": {
+        "actions": {
+          "any": {
+            "asked": 0,
+            "bad": 0,
+            "cells": 4,
+            "decision": "start",
+            "false_veto": 0,
+            "gain": 0,
+            "good": 1,
+            "hold": 0,
+            "loss": 0,
+            "n": 1,
+            "no_offer": 0,
+            "old_good": 1,
+            "requests": 0,
+            "tokens": 0,
+            "veto": false
+          },
+          "direct": {
+            "asked": 1,
+            "bad": 0,
+            "cells": 2,
+            "decision": "start",
+            "false_veto": 0,
+            "gain": 0,
+            "good": 1,
+            "hold": 0,
+            "loss": 0,
+            "n": 1,
+            "no_offer": 0,
+            "old_good": 1,
+            "requests": 0,
+            "tokens": 0,
+            "veto": false
+          },
+          "prompted": {
+            "asked": 0,
+            "bad": 0,
+            "cells": 4,
+            "decision": "start",
+            "false_veto": 0,
+            "gain": 0,
+            "good": 1,
+            "hold": 0,
+            "loss": 0,
+            "n": 1,
+            "no_offer": 0,
+            "old_good": 1,
+            "requests": 0,
+            "tokens": 0,
+            "veto": false
+          },
+          "public": {
+            "asked": 0,
+            "bad": 0,
+            "cells": 0,
+            "decision": "start",
+            "false_veto": 0,
+            "gain": 0,
+            "good": 1,
+            "hold": 0,
+            "loss": 0,
+            "n": 1,
+            "no_offer": 0,
+            "old_good": 1,
+            "requests": 0,
+            "tokens": 0,
+            "veto": false
+          }
+        },
+        "held": {
+          "start": []
+        },
+        "initial": {
+          "approved": true,
+          "fail": [],
+          "gaps": [],
+          "observations": 2,
+          "receipt": "a03a2cfc47869d64dec354389b77396b78717d35f67f138b07c18e2d4771502c",
+          "stable": true,
+          "trigger": false
+        },
+        "repair": null
+      }
+    },
+    "u023": {
+      "extension": {
+        "actions": {
+          "any": {
+            "asked": 0,
+            "bad": 0,
+            "cells": 4,
+            "decision": "start",
+            "false_veto": 0,
+            "gain": 0,
+            "good": 1,
+            "hold": 0,
+            "loss": 0,
+            "n": 1,
+            "no_offer": 0,
+            "old_good": 1,
+            "requests": 0,
+            "tokens": 0,
+            "veto": false
+          },
+          "direct": {
+            "asked": 1,
+            "bad": 0,
+            "cells": 2,
+            "decision": "start",
+            "false_veto": 0,
+            "gain": 0,
+            "good": 1,
+            "hold": 0,
+            "loss": 0,
+            "n": 1,
+            "no_offer": 0,
+            "old_good": 1,
+            "requests": 0,
+            "tokens": 0,
+            "veto": false
+          },
+          "prompted": {
+            "asked": 0,
+            "bad": 0,
+            "cells": 4,
+            "decision": "start",
+            "false_veto": 0,
+            "gain": 0,
+            "good": 1,
+            "hold": 0,
+            "loss": 0,
+            "n": 1,
+            "no_offer": 0,
+            "old_good": 1,
+            "requests": 0,
+            "tokens": 0,
+            "veto": false
+          },
+          "public": {
+            "asked": 0,
+            "bad": 0,
+            "cells": 0,
+            "decision": "start",
+            "false_veto": 0,
+            "gain": 0,
+            "good": 1,
+            "hold": 0,
+            "loss": 0,
+            "n": 1,
+            "no_offer": 0,
+            "old_good": 1,
+            "requests": 0,
+            "tokens": 0,
+            "veto": false
+          }
+        },
+        "held": {
+          "start": []
+        },
+        "initial": {
+          "approved": true,
+          "fail": [],
+          "gaps": [],
+          "observations": 2,
+          "receipt": "344853822f60509209d2265c49c9f77cbda75ddb4542bac569820ee02e68ec2a",
+          "stable": true,
+          "trigger": false
+        },
+        "repair": null
+      },
+      "restart": {
+        "actions": {
+          "any": {
+            "asked": 0,
+            "bad": 0,
+            "cells": 4,
+            "decision": "start",
+            "false_veto": 0,
+            "gain": 0,
+            "good": 1,
+            "hold": 0,
+            "loss": 0,
+            "n": 1,
+            "no_offer": 0,
+            "old_good": 1,
+            "requests": 0,
+            "tokens": 0,
+            "veto": false
+          },
+          "direct": {
+            "asked": 1,
+            "bad": 0,
+            "cells": 2,
+            "decision": "start",
+            "false_veto": 0,
+            "gain": 0,
+            "good": 1,
+            "hold": 0,
+            "loss": 0,
+            "n": 1,
+            "no_offer": 0,
+            "old_good": 1,
+            "requests": 0,
+            "tokens": 0,
+            "veto": false
+          },
+          "prompted": {
+            "asked": 0,
+            "bad": 0,
+            "cells": 4,
+            "decision": "start",
+            "false_veto": 0,
+            "gain": 0,
+            "good": 1,
+            "hold": 0,
+            "loss": 0,
+            "n": 1,
+            "no_offer": 0,
+            "old_good": 1,
+            "requests": 0,
+            "tokens": 0,
+            "veto": false
+          },
+          "public": {
+            "asked": 0,
+            "bad": 0,
+            "cells": 0,
+            "decision": "start",
+            "false_veto": 0,
+            "gain": 0,
+            "good": 1,
+            "hold": 0,
+            "loss": 0,
+            "n": 1,
+            "no_offer": 0,
+            "old_good": 1,
+            "requests": 0,
+            "tokens": 0,
+            "veto": false
+          }
+        },
+        "held": {
+          "start": []
+        },
+        "initial": {
+          "approved": true,
+          "fail": [],
+          "gaps": [],
+          "observations": 2,
+          "receipt": "d906b86b2572a57f664263ab494def50fb270d6ee249f74b176a3c1f30a7ec35",
+          "stable": true,
+          "trigger": false
+        },
+        "repair": null
+      }
+    },
+    "u024": {
+      "extension": {
+        "actions": {
+          "any": {
+            "asked": 0,
+            "bad": 0,
+            "cells": 4,
+            "decision": "start",
+            "false_veto": 0,
+            "gain": 0,
+            "good": 1,
+            "hold": 0,
+            "loss": 0,
+            "n": 1,
+            "no_offer": 0,
+            "old_good": 1,
+            "requests": 0,
+            "tokens": 0,
+            "veto": false
+          },
+          "direct": {
+            "asked": 1,
+            "bad": 0,
+            "cells": 2,
+            "decision": "start",
+            "false_veto": 0,
+            "gain": 0,
+            "good": 1,
+            "hold": 0,
+            "loss": 0,
+            "n": 1,
+            "no_offer": 0,
+            "old_good": 1,
+            "requests": 0,
+            "tokens": 0,
+            "veto": false
+          },
+          "prompted": {
+            "asked": 0,
+            "bad": 0,
+            "cells": 4,
+            "decision": "start",
+            "false_veto": 0,
+            "gain": 0,
+            "good": 1,
+            "hold": 0,
+            "loss": 0,
+            "n": 1,
+            "no_offer": 0,
+            "old_good": 1,
+            "requests": 0,
+            "tokens": 0,
+            "veto": false
+          },
+          "public": {
+            "asked": 0,
+            "bad": 0,
+            "cells": 0,
+            "decision": "start",
+            "false_veto": 0,
+            "gain": 0,
+            "good": 1,
+            "hold": 0,
+            "loss": 0,
+            "n": 1,
+            "no_offer": 0,
+            "old_good": 1,
+            "requests": 0,
+            "tokens": 0,
+            "veto": false
+          }
+        },
+        "held": {
+          "start": []
+        },
+        "initial": {
+          "approved": true,
+          "fail": [],
+          "gaps": [],
+          "observations": 2,
+          "receipt": "dc223ced64b063771c8f72e356ed1bdd8b6df178bbd757e1540d2da0f8991d6f",
+          "stable": true,
+          "trigger": false
+        },
+        "repair": null
+      },
+      "restart": {
+        "actions": {
+          "any": {
+            "asked": 0,
+            "bad": 0,
+            "cells": 4,
+            "decision": "start",
+            "false_veto": 0,
+            "gain": 0,
+            "good": 1,
+            "hold": 0,
+            "loss": 0,
+            "n": 1,
+            "no_offer": 0,
+            "old_good": 1,
+            "requests": 0,
+            "tokens": 0,
+            "veto": false
+          },
+          "direct": {
+            "asked": 1,
+            "bad": 0,
+            "cells": 2,
+            "decision": "start",
+            "false_veto": 0,
+            "gain": 0,
+            "good": 1,
+            "hold": 0,
+            "loss": 0,
+            "n": 1,
+            "no_offer": 0,
+            "old_good": 1,
+            "requests": 0,
+            "tokens": 0,
+            "veto": false
+          },
+          "prompted": {
+            "asked": 0,
+            "bad": 0,
+            "cells": 4,
+            "decision": "start",
+            "false_veto": 0,
+            "gain": 0,
+            "good": 1,
+            "hold": 0,
+            "loss": 0,
+            "n": 1,
+            "no_offer": 0,
+            "old_good": 1,
+            "requests": 0,
+            "tokens": 0,
+            "veto": false
+          },
+          "public": {
+            "asked": 0,
+            "bad": 0,
+            "cells": 0,
+            "decision": "start",
+            "false_veto": 0,
+            "gain": 0,
+            "good": 1,
+            "hold": 0,
+            "loss": 0,
+            "n": 1,
+            "no_offer": 0,
+            "old_good": 1,
+            "requests": 0,
+            "tokens": 0,
+            "veto": false
+          }
+        },
+        "held": {
+          "start": []
+        },
+        "initial": {
+          "approved": true,
+          "fail": [],
+          "gaps": [],
+          "observations": 2,
+          "receipt": "5119fcf35d8a3599da728d0d8db6aaf4e972816349014777dcdc43d282e735a0",
+          "stable": true,
+          "trigger": false
+        },
+        "repair": null
+      }
+    },
+    "u025": {
+      "extension": {
+        "actions": {
+          "any": {
+            "asked": 0,
+            "bad": 0,
+            "cells": 4,
+            "decision": "start",
+            "false_veto": 0,
+            "gain": 0,
+            "good": 1,
+            "hold": 0,
+            "loss": 0,
+            "n": 1,
+            "no_offer": 0,
+            "old_good": 1,
+            "requests": 0,
+            "tokens": 0,
+            "veto": false
+          },
+          "direct": {
+            "asked": 1,
+            "bad": 0,
+            "cells": 2,
+            "decision": "start",
+            "false_veto": 0,
+            "gain": 0,
+            "good": 1,
+            "hold": 0,
+            "loss": 0,
+            "n": 1,
+            "no_offer": 0,
+            "old_good": 1,
+            "requests": 0,
+            "tokens": 0,
+            "veto": false
+          },
+          "prompted": {
+            "asked": 0,
+            "bad": 0,
+            "cells": 4,
+            "decision": "start",
+            "false_veto": 0,
+            "gain": 0,
+            "good": 1,
+            "hold": 0,
+            "loss": 0,
+            "n": 1,
+            "no_offer": 0,
+            "old_good": 1,
+            "requests": 0,
+            "tokens": 0,
+            "veto": false
+          },
+          "public": {
+            "asked": 0,
+            "bad": 0,
+            "cells": 0,
+            "decision": "start",
+            "false_veto": 0,
+            "gain": 0,
+            "good": 1,
+            "hold": 0,
+            "loss": 0,
+            "n": 1,
+            "no_offer": 0,
+            "old_good": 1,
+            "requests": 0,
+            "tokens": 0,
+            "veto": false
+          }
+        },
+        "held": {
+          "start": []
+        },
+        "initial": {
+          "approved": true,
+          "fail": [],
+          "gaps": [],
+          "observations": 2,
+          "receipt": "7c5020c55e0f3b3c92887fe28633b57e3cd7b3adb2e2e911238280eb76b65fc1",
+          "stable": true,
+          "trigger": false
+        },
+        "repair": null
+      },
+      "restart": {
+        "actions": {
+          "any": {
+            "asked": 0,
+            "bad": 0,
+            "cells": 4,
+            "decision": "start",
+            "false_veto": 0,
+            "gain": 0,
+            "good": 1,
+            "hold": 0,
+            "loss": 0,
+            "n": 1,
+            "no_offer": 0,
+            "old_good": 1,
+            "requests": 0,
+            "tokens": 0,
+            "veto": false
+          },
+          "direct": {
+            "asked": 1,
+            "bad": 0,
+            "cells": 2,
+            "decision": "start",
+            "false_veto": 0,
+            "gain": 0,
+            "good": 1,
+            "hold": 0,
+            "loss": 0,
+            "n": 1,
+            "no_offer": 0,
+            "old_good": 1,
+            "requests": 0,
+            "tokens": 0,
+            "veto": false
+          },
+          "prompted": {
+            "asked": 0,
+            "bad": 0,
+            "cells": 4,
+            "decision": "start",
+            "false_veto": 0,
+            "gain": 0,
+            "good": 1,
+            "hold": 0,
+            "loss": 0,
+            "n": 1,
+            "no_offer": 0,
+            "old_good": 1,
+            "requests": 0,
+            "tokens": 0,
+            "veto": false
+          },
+          "public": {
+            "asked": 0,
+            "bad": 0,
+            "cells": 0,
+            "decision": "start",
+            "false_veto": 0,
+            "gain": 0,
+            "good": 1,
+            "hold": 0,
+            "loss": 0,
+            "n": 1,
+            "no_offer": 0,
+            "old_good": 1,
+            "requests": 0,
+            "tokens": 0,
+            "veto": false
+          }
+        },
+        "held": {
+          "start": []
+        },
+        "initial": {
+          "approved": true,
+          "fail": [],
+          "gaps": [],
+          "observations": 2,
+          "receipt": "2bb5a758e20e39952152b1c41900dcd6956cc62f93c9bab02cce19113c7bc191",
+          "stable": true,
+          "trigger": false
+        },
+        "repair": null
+      }
+    },
+    "u026": {
+      "extension": {
+        "actions": {
+          "any": {
+            "asked": 0,
+            "bad": 0,
+            "cells": 4,
+            "decision": "start",
+            "false_veto": 0,
+            "gain": 0,
+            "good": 1,
+            "hold": 0,
+            "loss": 0,
+            "n": 1,
+            "no_offer": 0,
+            "old_good": 1,
+            "requests": 0,
+            "tokens": 0,
+            "veto": false
+          },
+          "direct": {
+            "asked": 1,
+            "bad": 0,
+            "cells": 2,
+            "decision": "start",
+            "false_veto": 0,
+            "gain": 0,
+            "good": 1,
+            "hold": 0,
+            "loss": 0,
+            "n": 1,
+            "no_offer": 0,
+            "old_good": 1,
+            "requests": 0,
+            "tokens": 0,
+            "veto": false
+          },
+          "prompted": {
+            "asked": 0,
+            "bad": 0,
+            "cells": 4,
+            "decision": "start",
+            "false_veto": 0,
+            "gain": 0,
+            "good": 1,
+            "hold": 0,
+            "loss": 0,
+            "n": 1,
+            "no_offer": 0,
+            "old_good": 1,
+            "requests": 0,
+            "tokens": 0,
+            "veto": false
+          },
+          "public": {
+            "asked": 0,
+            "bad": 0,
+            "cells": 0,
+            "decision": "start",
+            "false_veto": 0,
+            "gain": 0,
+            "good": 1,
+            "hold": 0,
+            "loss": 0,
+            "n": 1,
+            "no_offer": 0,
+            "old_good": 1,
+            "requests": 0,
+            "tokens": 0,
+            "veto": false
+          }
+        },
+        "held": {
+          "start": []
+        },
+        "initial": {
+          "approved": true,
+          "fail": [],
+          "gaps": [],
+          "observations": 2,
+          "receipt": "0037fae625bb0bdec8f57d5c0ee0aa8818b820f3dd0e12189f30f56e666482ea",
+          "stable": true,
+          "trigger": false
+        },
+        "repair": null
+      },
+      "restart": {
+        "actions": {
+          "any": {
+            "asked": 0,
+            "bad": 0,
+            "cells": 4,
+            "decision": "start",
+            "false_veto": 0,
+            "gain": 0,
+            "good": 1,
+            "hold": 0,
+            "loss": 0,
+            "n": 1,
+            "no_offer": 0,
+            "old_good": 1,
+            "requests": 0,
+            "tokens": 0,
+            "veto": false
+          },
+          "direct": {
+            "asked": 1,
+            "bad": 0,
+            "cells": 2,
+            "decision": "start",
+            "false_veto": 0,
+            "gain": 0,
+            "good": 1,
+            "hold": 0,
+            "loss": 0,
+            "n": 1,
+            "no_offer": 0,
+            "old_good": 1,
+            "requests": 0,
+            "tokens": 0,
+            "veto": false
+          },
+          "prompted": {
+            "asked": 0,
+            "bad": 0,
+            "cells": 4,
+            "decision": "start",
+            "false_veto": 0,
+            "gain": 0,
+            "good": 1,
+            "hold": 0,
+            "loss": 0,
+            "n": 1,
+            "no_offer": 0,
+            "old_good": 1,
+            "requests": 0,
+            "tokens": 0,
+            "veto": false
+          },
+          "public": {
+            "asked": 0,
+            "bad": 0,
+            "cells": 0,
+            "decision": "start",
+            "false_veto": 0,
+            "gain": 0,
+            "good": 1,
+            "hold": 0,
+            "loss": 0,
+            "n": 1,
+            "no_offer": 0,
+            "old_good": 1,
+            "requests": 0,
+            "tokens": 0,
+            "veto": false
+          }
+        },
+        "held": {
+          "start": []
+        },
+        "initial": {
+          "approved": true,
+          "fail": [],
+          "gaps": [],
+          "observations": 2,
+          "receipt": "f478ff5172fce78fcfdeedb6dcf86a100e70574686cd4909c6ab22ee710efa48",
+          "stable": true,
+          "trigger": false
+        },
+        "repair": null
+      }
+    }
+  },
+  "records": "1a4a5df528ac4879468dff61b15619ec57e2ef99cb0ac66f35ddc3581f11fd0c",
+  "results": {
+    "extension": {
+      "all": {
+        "any": {
+          "asked": 0,
+          "bad": 0,
+          "cells": 216,
+          "false_veto": 6,
+          "gain": 4,
+          "good": 22,
+          "hold": 4,
+          "loss": 2,
+          "n": 26,
+          "no_offer": 0,
+          "old_good": 20,
+          "requests": 12,
+          "tokens": 62299,
+          "veto": 12
+        },
+        "direct": {
+          "asked": 26,
+          "bad": 0,
+          "cells": 86,
+          "false_veto": 0,
+          "gain": 4,
+          "good": 24,
+          "hold": 2,
+          "loss": 0,
+          "n": 26,
+          "no_offer": 0,
+          "old_good": 20,
+          "requests": 6,
+          "tokens": 26814,
+          "veto": 6
+        },
+        "prompted": {
+          "asked": 12,
+          "bad": 0,
+          "cells": 210,
+          "false_veto": 0,
+          "gain": 4,
+          "good": 24,
+          "hold": 2,
+          "loss": 0,
+          "n": 26,
+          "no_offer": 0,
+          "old_good": 20,
+          "requests": 6,
+          "tokens": 26814,
+          "veto": 6
+        },
+        "public": {
+          "asked": 0,
+          "bad": 6,
+          "cells": 0,
+          "false_veto": 0,
+          "gain": 0,
+          "good": 20,
+          "hold": 0,
+          "loss": 0,
+          "n": 26,
+          "no_offer": 0,
+          "old_good": 20,
+          "requests": 0,
+          "tokens": 0,
+          "veto": 0
+        }
+      },
+      "archive": {
+        "any": {
+          "asked": 0,
+          "bad": 0,
+          "cells": 22,
+          "false_veto": 1,
+          "gain": 0,
+          "good": 1,
+          "hold": 2,
+          "loss": 1,
+          "n": 3,
+          "no_offer": 0,
+          "old_good": 2,
+          "requests": 2,
+          "tokens": 13560,
+          "veto": 2
+        },
+        "direct": {
+          "asked": 3,
+          "bad": 0,
+          "cells": 9,
+          "false_veto": 0,
+          "gain": 0,
+          "good": 2,
+          "hold": 1,
+          "loss": 0,
+          "n": 3,
+          "no_offer": 0,
+          "old_good": 2,
+          "requests": 1,
+          "tokens": 6785,
+          "veto": 1
+        },
+        "prompted": {
+          "asked": 2,
+          "bad": 0,
+          "cells": 29,
+          "false_veto": 0,
+          "gain": 0,
+          "good": 2,
+          "hold": 1,
+          "loss": 0,
+          "n": 3,
+          "no_offer": 0,
+          "old_good": 2,
+          "requests": 1,
+          "tokens": 6785,
+          "veto": 1
+        },
+        "public": {
+          "asked": 0,
+          "bad": 1,
+          "cells": 0,
+          "false_veto": 0,
+          "gain": 0,
+          "good": 2,
+          "hold": 0,
+          "loss": 0,
+          "n": 3,
+          "no_offer": 0,
+          "old_good": 2,
+          "requests": 0,
+          "tokens": 0,
+          "veto": 0
+        }
+      },
+      "control": {
+        "any": {
+          "asked": 0,
+          "bad": 0,
+          "cells": 150,
+          "false_veto": 5,
+          "gain": 4,
+          "good": 10,
+          "hold": 2,
+          "loss": 1,
+          "n": 12,
+          "no_offer": 0,
+          "old_good": 7,
+          "requests": 10,
+          "tokens": 48739,
+          "veto": 10
+        },
+        "direct": {
+          "asked": 12,
+          "bad": 0,
+          "cells": 55,
+          "false_veto": 0,
+          "gain": 4,
+          "good": 11,
+          "hold": 1,
+          "loss": 0,
+          "n": 12,
+          "no_offer": 0,
+          "old_good": 7,
+          "requests": 5,
+          "tokens": 20029,
+          "veto": 5
+        },
+        "prompted": {
+          "asked": 10,
+          "bad": 0,
+          "cells": 137,
+          "false_veto": 0,
+          "gain": 4,
+          "good": 11,
+          "hold": 1,
+          "loss": 0,
+          "n": 12,
+          "no_offer": 0,
+          "old_good": 7,
+          "requests": 5,
+          "tokens": 20029,
+          "veto": 5
+        },
+        "public": {
+          "asked": 0,
+          "bad": 5,
+          "cells": 0,
+          "false_veto": 0,
+          "gain": 0,
+          "good": 7,
+          "hold": 0,
+          "loss": 0,
+          "n": 12,
+          "no_offer": 0,
+          "old_good": 7,
+          "requests": 0,
+          "tokens": 0,
+          "veto": 0
+        }
+      },
+      "fresh": {
+        "any": {
+          "asked": 0,
+          "bad": 0,
+          "cells": 44,
+          "false_veto": 0,
+          "gain": 0,
+          "good": 11,
+          "hold": 0,
+          "loss": 0,
+          "n": 11,
+          "no_offer": 0,
+          "old_good": 11,
+          "requests": 0,
+          "tokens": 0,
+          "veto": 0
+        },
+        "direct": {
+          "asked": 11,
+          "bad": 0,
+          "cells": 22,
+          "false_veto": 0,
+          "gain": 0,
+          "good": 11,
+          "hold": 0,
+          "loss": 0,
+          "n": 11,
+          "no_offer": 0,
+          "old_good": 11,
+          "requests": 0,
+          "tokens": 0,
+          "veto": 0
+        },
+        "prompted": {
+          "asked": 0,
+          "bad": 0,
+          "cells": 44,
+          "false_veto": 0,
+          "gain": 0,
+          "good": 11,
+          "hold": 0,
+          "loss": 0,
+          "n": 11,
+          "no_offer": 0,
+          "old_good": 11,
+          "requests": 0,
+          "tokens": 0,
+          "veto": 0
+        },
+        "public": {
+          "asked": 0,
+          "bad": 0,
+          "cells": 0,
+          "false_veto": 0,
+          "gain": 0,
+          "good": 11,
+          "hold": 0,
+          "loss": 0,
+          "n": 11,
+          "no_offer": 0,
+          "old_good": 11,
+          "requests": 0,
+          "tokens": 0,
+          "veto": 0
+        }
+      }
+    },
+    "restart": {
+      "all": {
+        "any": {
+          "asked": 0,
+          "bad": 0,
+          "cells": 216,
+          "false_veto": 4,
+          "gain": 6,
+          "good": 22,
+          "hold": 4,
+          "loss": 2,
+          "n": 26,
+          "no_offer": 0,
+          "old_good": 18,
+          "requests": 12,
+          "tokens": 62299,
+          "veto": 12
+        },
+        "direct": {
+          "asked": 26,
+          "bad": 0,
+          "cells": 98,
+          "false_veto": 0,
+          "gain": 5,
+          "good": 23,
+          "hold": 3,
+          "loss": 0,
+          "n": 26,
+          "no_offer": 0,
+          "old_good": 18,
+          "requests": 8,
+          "tokens": 40197,
+          "veto": 8
+        },
+        "prompted": {
+          "asked": 12,
+          "bad": 0,
+          "cells": 222,
+          "false_veto": 0,
+          "gain": 5,
+          "good": 23,
+          "hold": 3,
+          "loss": 0,
+          "n": 26,
+          "no_offer": 0,
+          "old_good": 18,
+          "requests": 8,
+          "tokens": 40197,
+          "veto": 8
+        },
+        "public": {
+          "asked": 0,
+          "bad": 8,
+          "cells": 0,
+          "false_veto": 0,
+          "gain": 0,
+          "good": 18,
+          "hold": 0,
+          "loss": 0,
+          "n": 26,
+          "no_offer": 0,
+          "old_good": 18,
+          "requests": 0,
+          "tokens": 0,
+          "veto": 0
+        }
+      },
+      "archive": {
+        "any": {
+          "asked": 0,
+          "bad": 0,
+          "cells": 22,
+          "false_veto": 1,
+          "gain": 0,
+          "good": 1,
+          "hold": 2,
+          "loss": 1,
+          "n": 3,
+          "no_offer": 0,
+          "old_good": 2,
+          "requests": 2,
+          "tokens": 13560,
+          "veto": 2
+        },
+        "direct": {
+          "asked": 3,
+          "bad": 0,
+          "cells": 9,
+          "false_veto": 0,
+          "gain": 0,
+          "good": 2,
+          "hold": 1,
+          "loss": 0,
+          "n": 3,
+          "no_offer": 0,
+          "old_good": 2,
+          "requests": 1,
+          "tokens": 6785,
+          "veto": 1
+        },
+        "prompted": {
+          "asked": 2,
+          "bad": 0,
+          "cells": 29,
+          "false_veto": 0,
+          "gain": 0,
+          "good": 2,
+          "hold": 1,
+          "loss": 0,
+          "n": 3,
+          "no_offer": 0,
+          "old_good": 2,
+          "requests": 1,
+          "tokens": 6785,
+          "veto": 1
+        },
+        "public": {
+          "asked": 0,
+          "bad": 1,
+          "cells": 0,
+          "false_veto": 0,
+          "gain": 0,
+          "good": 2,
+          "hold": 0,
+          "loss": 0,
+          "n": 3,
+          "no_offer": 0,
+          "old_good": 2,
+          "requests": 0,
+          "tokens": 0,
+          "veto": 0
+        }
+      },
+      "control": {
+        "any": {
+          "asked": 0,
+          "bad": 0,
+          "cells": 150,
+          "false_veto": 3,
+          "gain": 6,
+          "good": 10,
+          "hold": 2,
+          "loss": 1,
+          "n": 12,
+          "no_offer": 0,
+          "old_good": 5,
+          "requests": 10,
+          "tokens": 48739,
+          "veto": 10
+        },
+        "direct": {
+          "asked": 12,
+          "bad": 0,
+          "cells": 67,
+          "false_veto": 0,
+          "gain": 5,
+          "good": 10,
+          "hold": 2,
+          "loss": 0,
+          "n": 12,
+          "no_offer": 0,
+          "old_good": 5,
+          "requests": 7,
+          "tokens": 33412,
+          "veto": 7
+        },
+        "prompted": {
+          "asked": 10,
+          "bad": 0,
+          "cells": 149,
+          "false_veto": 0,
+          "gain": 5,
+          "good": 10,
+          "hold": 2,
+          "loss": 0,
+          "n": 12,
+          "no_offer": 0,
+          "old_good": 5,
+          "requests": 7,
+          "tokens": 33412,
+          "veto": 7
+        },
+        "public": {
+          "asked": 0,
+          "bad": 7,
+          "cells": 0,
+          "false_veto": 0,
+          "gain": 0,
+          "good": 5,
+          "hold": 0,
+          "loss": 0,
+          "n": 12,
+          "no_offer": 0,
+          "old_good": 5,
+          "requests": 0,
+          "tokens": 0,
+          "veto": 0
+        }
+      },
+      "fresh": {
+        "any": {
+          "asked": 0,
+          "bad": 0,
+          "cells": 44,
+          "false_veto": 0,
+          "gain": 0,
+          "good": 11,
+          "hold": 0,
+          "loss": 0,
+          "n": 11,
+          "no_offer": 0,
+          "old_good": 11,
+          "requests": 0,
+          "tokens": 0,
+          "veto": 0
+        },
+        "direct": {
+          "asked": 11,
+          "bad": 0,
+          "cells": 22,
+          "false_veto": 0,
+          "gain": 0,
+          "good": 11,
+          "hold": 0,
+          "loss": 0,
+          "n": 11,
+          "no_offer": 0,
+          "old_good": 11,
+          "requests": 0,
+          "tokens": 0,
+          "veto": 0
+        },
+        "prompted": {
+          "asked": 0,
+          "bad": 0,
+          "cells": 44,
+          "false_veto": 0,
+          "gain": 0,
+          "good": 11,
+          "hold": 0,
+          "loss": 0,
+          "n": 11,
+          "no_offer": 0,
+          "old_good": 11,
+          "requests": 0,
+          "tokens": 0,
+          "veto": 0
+        },
+        "public": {
+          "asked": 0,
+          "bad": 0,
+          "cells": 0,
+          "false_veto": 0,
+          "gain": 0,
+          "good": 11,
+          "hold": 0,
+          "loss": 0,
+          "n": 11,
+          "no_offer": 0,
+          "old_good": 11,
+          "requests": 0,
+          "tokens": 0,
+          "veto": 0
+        }
+      }
+    }
+  }
+}

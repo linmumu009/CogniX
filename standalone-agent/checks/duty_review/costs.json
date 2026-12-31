@@ -1,0 +1,750 @@
+{
+  "client_archive": "1a4a5df528ac4879468dff61b15619ec57e2ef99cb0ac66f35ddc3581f11fd0c",
+  "main": {
+    "drafts": {
+      "input": 21136,
+      "model_us": 399815805,
+      "output": 31946,
+      "requests": 16,
+      "tokens": 53082,
+      "truncated": 2,
+      "truncated_tokens": 14134,
+      "unknown": 0
+    },
+    "excluded": {
+      "input": 1846,
+      "model_us": 146034152,
+      "output": 12288,
+      "requests": 2,
+      "tokens": 14134,
+      "truncated": 2,
+      "truncated_tokens": 14134,
+      "unknown": 0
+    },
+    "fresh": {
+      "direct": {
+        "all_planned": 16,
+        "held": {
+          "no_replacement": 1
+        },
+        "including_drafts": {
+          "input": 44150,
+          "model_us": 952739371,
+          "output": 75922,
+          "requests": 31,
+          "tokens": 120072,
+          "truncated": 4,
+          "truncated_tokens": 31929,
+          "unknown": 0
+        },
+        "maximum": 10523,
+        "over_4000": 5,
+        "per_green": 4785.0
+      },
+      "fixed": {
+        "all_planned": 16,
+        "held": {
+          "no_replacement": 1
+        },
+        "including_drafts": {
+          "input": 22013,
+          "model_us": 454114957,
+          "output": 36518,
+          "requests": 17,
+          "tokens": 58531,
+          "truncated": 2,
+          "truncated_tokens": 14134,
+          "unknown": 0
+        },
+        "maximum": 5449,
+        "over_4000": 1,
+        "per_green": 389.2142857142857
+      },
+      "follow": {
+        "all_planned": 16,
+        "held": {
+          "no_replacement": 1
+        },
+        "including_drafts": {
+          "input": 44150,
+          "model_us": 952739371,
+          "output": 75922,
+          "requests": 31,
+          "tokens": 120072,
+          "truncated": 4,
+          "truncated_tokens": 31929,
+          "unknown": 0
+        },
+        "maximum": 10523,
+        "over_4000": 5,
+        "per_green": 4785.0
+      },
+      "follow_guided": {
+        "all_planned": 16,
+        "held": {
+          "no_replacement": 1
+        },
+        "including_drafts": {
+          "input": 44248,
+          "model_us": 943809729,
+          "output": 75013,
+          "requests": 31,
+          "tokens": 119261,
+          "truncated": 4,
+          "truncated_tokens": 31929,
+          "unknown": 0
+        },
+        "maximum": 10523,
+        "over_4000": 5,
+        "per_green": 4727.071428571428
+      },
+      "local": {
+        "all_planned": 16,
+        "held": {
+          "no_replacement": 1
+        },
+        "including_drafts": {
+          "input": 22013,
+          "model_us": 454114957,
+          "output": 36518,
+          "requests": 17,
+          "tokens": 58531,
+          "truncated": 2,
+          "truncated_tokens": 14134,
+          "unknown": 0
+        },
+        "maximum": 5449,
+        "over_4000": 1,
+        "per_green": 389.2142857142857
+      },
+      "local_guided": {
+        "all_planned": 16,
+        "held": {},
+        "including_drafts": {
+          "input": 22111,
+          "model_us": 431314398,
+          "output": 34074,
+          "requests": 17,
+          "tokens": 56185,
+          "truncated": 2,
+          "truncated_tokens": 14134,
+          "unknown": 0
+        },
+        "maximum": 3103,
+        "over_4000": 0,
+        "per_green": 221.64285714285714
+      },
+      "public": {
+        "all_planned": 16,
+        "held": {},
+        "including_drafts": {
+          "input": 21136,
+          "model_us": 399815805,
+          "output": 31946,
+          "requests": 16,
+          "tokens": 53082,
+          "truncated": 2,
+          "truncated_tokens": 14134,
+          "unknown": 0
+        },
+        "maximum": 0,
+        "over_4000": 0,
+        "per_green": 0.0
+      },
+      "red": {
+        "all_planned": 16,
+        "held": {
+          "no_replacement": 1
+        },
+        "including_drafts": {
+          "input": 44150,
+          "model_us": 952739371,
+          "output": 75922,
+          "requests": 31,
+          "tokens": 120072,
+          "truncated": 4,
+          "truncated_tokens": 31929,
+          "unknown": 0
+        },
+        "maximum": 10523,
+        "over_4000": 5,
+        "per_green": 4785.0
+      },
+      "repeat": {
+        "all_planned": 16,
+        "held": {
+          "no_replacement": 2
+        },
+        "including_drafts": {
+          "input": 45158,
+          "model_us": 960540231,
+          "output": 76460,
+          "requests": 32,
+          "tokens": 121618,
+          "truncated": 4,
+          "truncated_tokens": 31929,
+          "unknown": 0
+        },
+        "maximum": 10523,
+        "over_4000": 6,
+        "per_green": 4895.428571428572
+      },
+      "select": {
+        "all_planned": 16,
+        "held": {
+          "no_replacement": 1
+        },
+        "including_drafts": {
+          "input": 40515,
+          "model_us": 864171144,
+          "output": 69185,
+          "requests": 28,
+          "tokens": 109700,
+          "truncated": 4,
+          "truncated_tokens": 31929,
+          "unknown": 0
+        },
+        "maximum": 10523,
+        "over_4000": 5,
+        "per_green": 4044.1428571428573
+      },
+      "sweep": {
+        "all_planned": 16,
+        "held": {
+          "no_replacement": 1
+        },
+        "including_drafts": {
+          "input": 22013,
+          "model_us": 454114957,
+          "output": 36518,
+          "requests": 17,
+          "tokens": 58531,
+          "truncated": 2,
+          "truncated_tokens": 14134,
+          "unknown": 0
+        },
+        "maximum": 5449,
+        "over_4000": 1,
+        "per_green": 389.2142857142857
+      },
+      "sweep_guided": {
+        "all_planned": 16,
+        "held": {},
+        "including_drafts": {
+          "input": 22111,
+          "model_us": 431314398,
+          "output": 34074,
+          "requests": 17,
+          "tokens": 56185,
+          "truncated": 2,
+          "truncated_tokens": 14134,
+          "unknown": 0
+        },
+        "maximum": 3103,
+        "over_4000": 0,
+        "per_green": 221.64285714285714
+      },
+      "vote": {
+        "all_planned": 16,
+        "held": {},
+        "including_drafts": {
+          "input": 43273,
+          "model_us": 898440219,
+          "output": 71350,
+          "requests": 30,
+          "tokens": 114623,
+          "truncated": 4,
+          "truncated_tokens": 31929,
+          "unknown": 0
+        },
+        "maximum": 10523,
+        "over_4000": 5,
+        "per_green": 4395.785714285715
+      }
+    },
+    "paired": {
+      "direct": {
+        "all_planned": 32,
+        "held": {
+          "length": 1,
+          "no_replacement": 2
+        },
+        "including_drafts": {
+          "input": 64145,
+          "model_us": 1491363759,
+          "output": 119251,
+          "requests": 46,
+          "tokens": 183396,
+          "truncated": 6,
+          "truncated_tokens": 53052,
+          "unknown": 0
+        },
+        "maximum": 12983,
+        "over_4000": 21,
+        "per_green": 5731.125
+      },
+      "fixed": {
+        "all_planned": 32,
+        "held": {
+          "length": 2,
+          "no_replacement": 2
+        },
+        "including_drafts": {
+          "input": 20521,
+          "model_us": 337992352,
+          "output": 25653,
+          "requests": 15,
+          "tokens": 46174,
+          "truncated": 2,
+          "truncated_tokens": 14144,
+          "unknown": 0
+        },
+        "maximum": 7196,
+        "over_4000": 4,
+        "per_green": 1442.9375
+      },
+      "follow": {
+        "all_planned": 32,
+        "held": {
+          "length": 2,
+          "no_replacement": 2
+        },
+        "including_drafts": {
+          "input": 69157,
+          "model_us": 1579430934,
+          "output": 126321,
+          "requests": 48,
+          "tokens": 195478,
+          "truncated": 7,
+          "truncated_tokens": 60000,
+          "unknown": 0
+        },
+        "maximum": 15657,
+        "over_4000": 21,
+        "per_green": 6108.6875
+      },
+      "follow_guided": {
+        "all_planned": 32,
+        "held": {
+          "length": 2
+        },
+        "including_drafts": {
+          "input": 70632,
+          "model_us": 1598114558,
+          "output": 129498,
+          "requests": 48,
+          "tokens": 200130,
+          "truncated": 7,
+          "truncated_tokens": 60227,
+          "unknown": 0
+        },
+        "maximum": 19036,
+        "over_4000": 21,
+        "per_green": 6254.0625
+      },
+      "local": {
+        "all_planned": 32,
+        "held": {
+          "length": 2,
+          "no_replacement": 2
+        },
+        "including_drafts": {
+          "input": 21216,
+          "model_us": 346449248,
+          "output": 25784,
+          "requests": 16,
+          "tokens": 47000,
+          "truncated": 2,
+          "truncated_tokens": 14144,
+          "unknown": 0
+        },
+        "maximum": 7196,
+        "over_4000": 4,
+        "per_green": 1468.75
+      },
+      "local_guided": {
+        "all_planned": 32,
+        "held": {
+          "length": 1,
+          "no_replacement": 1
+        },
+        "including_drafts": {
+          "input": 22729,
+          "model_us": 332980535,
+          "output": 26228,
+          "requests": 16,
+          "tokens": 48957,
+          "truncated": 1,
+          "truncated_tokens": 7078,
+          "unknown": 0
+        },
+        "maximum": 8513,
+        "over_4000": 4,
+        "per_green": 1529.90625
+      },
+      "public": {
+        "all_planned": 32,
+        "held": {},
+        "including_drafts": {},
+        "maximum": 0,
+        "over_4000": 0,
+        "per_green": 0.0
+      },
+      "red": {
+        "all_planned": 32,
+        "held": {
+          "length": 1,
+          "no_replacement": 1
+        },
+        "including_drafts": {
+          "input": 63268,
+          "model_us": 1463973111,
+          "output": 117243,
+          "requests": 45,
+          "tokens": 180511,
+          "truncated": 6,
+          "truncated_tokens": 53052,
+          "unknown": 0
+        },
+        "maximum": 12983,
+        "over_4000": 21,
+        "per_green": 5640.96875
+      },
+      "repeat": {
+        "all_planned": 32,
+        "held": {
+          "length": 1,
+          "no_replacement": 2
+        },
+        "including_drafts": {
+          "input": 64131,
+          "model_us": 1475503875,
+          "output": 117947,
+          "requests": 46,
+          "tokens": 182078,
+          "truncated": 6,
+          "truncated_tokens": 53052,
+          "unknown": 0
+        },
+        "maximum": 12983,
+        "over_4000": 22,
+        "per_green": 5689.9375
+      },
+      "select": {
+        "all_planned": 32,
+        "held": {
+          "length": 2,
+          "no_replacement": 2
+        },
+        "including_drafts": {
+          "input": 45163,
+          "model_us": 1031786257,
+          "output": 82464,
+          "requests": 33,
+          "tokens": 127627,
+          "truncated": 6,
+          "truncated_tokens": 49477,
+          "unknown": 0
+        },
+        "maximum": 14096,
+        "over_4000": 13,
+        "per_green": 3988.34375
+      },
+      "sweep": {
+        "all_planned": 32,
+        "held": {
+          "length": 2,
+          "no_replacement": 2
+        },
+        "including_drafts": {
+          "input": 21216,
+          "model_us": 346449248,
+          "output": 25784,
+          "requests": 16,
+          "tokens": 47000,
+          "truncated": 2,
+          "truncated_tokens": 14144,
+          "unknown": 0
+        },
+        "maximum": 7196,
+        "over_4000": 4,
+        "per_green": 1468.75
+      },
+      "sweep_guided": {
+        "all_planned": 32,
+        "held": {
+          "length": 1,
+          "no_replacement": 1
+        },
+        "including_drafts": {
+          "input": 22729,
+          "model_us": 332980535,
+          "output": 26228,
+          "requests": 16,
+          "tokens": 48957,
+          "truncated": 1,
+          "truncated_tokens": 7078,
+          "unknown": 0
+        },
+        "maximum": 8513,
+        "over_4000": 4,
+        "per_green": 1529.90625
+      },
+      "vote": {
+        "all_planned": 32,
+        "held": {
+          "length": 1,
+          "no_replacement": 1
+        },
+        "including_drafts": {
+          "input": 62939,
+          "model_us": 1468031644,
+          "output": 117479,
+          "requests": 45,
+          "tokens": 180418,
+          "truncated": 6,
+          "truncated_tokens": 53052,
+          "unknown": 0
+        },
+        "maximum": 12983,
+        "over_4000": 21,
+        "per_green": 5638.0625
+      }
+    },
+    "physical": {
+      "input": 156858,
+      "model_us": 3201688082,
+      "output": 253336,
+      "requests": 113,
+      "tokens": 410194,
+      "truncated": 13,
+      "truncated_tokens": 106300,
+      "unknown": 0
+    },
+    "uses": {
+      "draft": {
+        "input": 21136,
+        "model_us": 399815805,
+        "output": 31946,
+        "requests": 16,
+        "tokens": 53082,
+        "truncated": 2,
+        "truncated_tokens": 14134,
+        "unknown": 0
+      },
+      "forecast": {
+        "input": 70078,
+        "model_us": 1731606100,
+        "output": 139941,
+        "requests": 46,
+        "tokens": 210019,
+        "truncated": 7,
+        "truncated_tokens": 63651,
+        "unknown": 0
+      },
+      "unassisted": {
+        "input": 24683,
+        "model_us": 436865432,
+        "output": 32613,
+        "requests": 20,
+        "tokens": 57296,
+        "truncated": 2,
+        "truncated_tokens": 14144,
+        "unknown": 0
+      },
+      "witness": {
+        "input": 40961,
+        "model_us": 633400745,
+        "output": 48836,
+        "requests": 31,
+        "tokens": 89797,
+        "truncated": 2,
+        "truncated_tokens": 14371,
+        "unknown": 0
+      }
+    }
+  },
+  "primary_archive": "e742a1c6b867e23f55533e78b1323f2f1918cfc84fc9246210736fc4c0feba70",
+  "total": {
+    "input": 173020,
+    "model_us": 4190336865,
+    "output": 331091,
+    "requests": 136,
+    "tokens": 504111,
+    "truncated": 17,
+    "truncated_tokens": 133412
+  },
+  "transfer": {
+    "drafts": {
+      "input": 8549,
+      "model_us": 300797076,
+      "output": 23069,
+      "requests": 11,
+      "tokens": 31618,
+      "truncated": 0,
+      "truncated_tokens": 0,
+      "unknown": 0
+    },
+    "excluded": {},
+    "per_submission_mixture": {
+      "all": {
+        "expected": {
+          "input": 5346.416666666667,
+          "model_us": 473856471.1666667,
+          "output": 38297.416666666664,
+          "requests": 8.416666666666666,
+          "tokens": 43643.833333333336,
+          "truncated": 2.6666666666666665,
+          "truncated_tokens": 18078.666666666668,
+          "unknown": 0.0
+        },
+        "max_tokens": 62299,
+        "min_tokens": 13562
+      },
+      "any": {
+        "expected": {
+          "input": 7613.0,
+          "model_us": 687851707.0,
+          "output": 54686.0,
+          "requests": 12.0,
+          "tokens": 62299.0,
+          "truncated": 4.0,
+          "truncated_tokens": 27112.0,
+          "unknown": 0.0
+        },
+        "max_tokens": 62299,
+        "min_tokens": 62299
+      },
+      "ask1": {
+        "expected": {
+          "input": 5187.166666666667,
+          "model_us": 460679933.1666667,
+          "output": 37126.166666666664,
+          "requests": 8.166666666666666,
+          "tokens": 42313.333333333336,
+          "truncated": 2.6666666666666665,
+          "truncated_tokens": 18078.666666666668,
+          "unknown": 0.0
+        },
+        "max_tokens": 62299,
+        "min_tokens": 13562
+      },
+      "ask2": {
+        "expected": {
+          "input": 5346.416666666667,
+          "model_us": 473856471.1666667,
+          "output": 38297.416666666664,
+          "requests": 8.416666666666666,
+          "tokens": 43643.833333333336,
+          "truncated": 2.6666666666666665,
+          "truncated_tokens": 18078.666666666668,
+          "unknown": 0.0
+        },
+        "max_tokens": 62299,
+        "min_tokens": 13562
+      },
+      "consensus": {
+        "expected": {
+          "input": 1274.0,
+          "model_us": 159707868.0,
+          "output": 12288.0,
+          "requests": 2.0,
+          "tokens": 13562.0,
+          "truncated": 2.0,
+          "truncated_tokens": 13562.0,
+          "unknown": 0.0
+        },
+        "max_tokens": 13562,
+        "min_tokens": 13562
+      },
+      "fixed2": {
+        "expected": {
+          "input": 3972.25,
+          "model_us": 320494401.5,
+          "output": 26358.25,
+          "requests": 6.25,
+          "tokens": 30330.5,
+          "truncated": 2.0,
+          "truncated_tokens": 13562.0,
+          "unknown": 0.0
+        },
+        "max_tokens": 42258,
+        "min_tokens": 13562
+      },
+      "known": {
+        "expected": {
+          "input": 5346.416666666667,
+          "model_us": 473856471.1666667,
+          "output": 38297.416666666664,
+          "requests": 8.416666666666666,
+          "tokens": 43643.833333333336,
+          "truncated": 2.6666666666666665,
+          "truncated_tokens": 18078.666666666668,
+          "unknown": 0.0
+        },
+        "max_tokens": 62299,
+        "min_tokens": 13562
+      },
+      "public": {
+        "expected": {
+          "input": 0.0,
+          "model_us": 0.0,
+          "output": 0.0,
+          "requests": 0.0,
+          "tokens": 0.0,
+          "truncated": 0.0,
+          "truncated_tokens": 0.0,
+          "unknown": 0.0
+        },
+        "max_tokens": 0,
+        "min_tokens": 0
+      },
+      "split2": {
+        "expected": {
+          "input": 3972.25,
+          "model_us": 320494401.5,
+          "output": 26358.25,
+          "requests": 6.25,
+          "tokens": 30330.5,
+          "truncated": 2.0,
+          "truncated_tokens": 13562.0,
+          "unknown": 0.0
+        },
+        "max_tokens": 42258,
+        "min_tokens": 13562
+      }
+    },
+    "physical": {
+      "input": 16162,
+      "model_us": 988648783,
+      "output": 77755,
+      "requests": 23,
+      "tokens": 93917,
+      "truncated": 4,
+      "truncated_tokens": 27112,
+      "unknown": 0
+    },
+    "uses": {
+      "draft": {
+        "input": 8549,
+        "model_us": 300797076,
+        "output": 23069,
+        "requests": 11,
+        "tokens": 31618,
+        "truncated": 0,
+        "truncated_tokens": 0,
+        "unknown": 0
+      },
+      "repair": {
+        "input": 7613,
+        "model_us": 687851707,
+        "output": 54686,
+        "requests": 12,
+        "tokens": 62299,
+        "truncated": 4,
+        "truncated_tokens": 27112,
+        "unknown": 0
+      }
+    }
+  }
+}

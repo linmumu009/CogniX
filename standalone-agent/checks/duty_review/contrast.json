@@ -1,0 +1,1756 @@
+{
+  "by_policy": {
+    "fresh": {
+      "fixed": {
+        "counts": {
+          "delivered": 13,
+          "inputs": 454,
+          "same": 454
+        },
+        "flagged": {}
+      },
+      "follow_guided": {
+        "counts": {
+          "delivered": 13,
+          "inputs": 454,
+          "same": 454
+        },
+        "flagged": {}
+      },
+      "local": {
+        "counts": {
+          "delivered": 13,
+          "inputs": 454,
+          "same": 454
+        },
+        "flagged": {}
+      },
+      "local_guided": {
+        "counts": {
+          "delivered": 14,
+          "inputs": 478,
+          "same": 478
+        },
+        "flagged": {}
+      },
+      "public": {
+        "counts": {
+          "delivered": 14,
+          "difference": 4,
+          "inputs": 478,
+          "same": 474
+        },
+        "flagged": {
+          "d044": "d8a49eca04750d204bfe65f7cfb61606805499c877ae7408573cf1d155a60cc9"
+        }
+      },
+      "repeat": {
+        "counts": {
+          "delivered": 12,
+          "inputs": 400,
+          "same": 400
+        },
+        "flagged": {}
+      }
+    },
+    "paired": {
+      "fixed": {
+        "counts": {
+          "delivered": 28,
+          "difference": 3,
+          "inputs": 972,
+          "same": 969
+        },
+        "flagged": {
+          "d008": "5fcbb2d8208704296a5e58a39662e4d1f9c6d42860280d9afa9e90c0693c2f94"
+        }
+      },
+      "follow_guided": {
+        "counts": {
+          "delivered": 30,
+          "inputs": 1020,
+          "same": 1020
+        },
+        "flagged": {}
+      },
+      "local": {
+        "counts": {
+          "delivered": 28,
+          "inputs": 972,
+          "same": 972
+        },
+        "flagged": {}
+      },
+      "local_guided": {
+        "counts": {
+          "delivered": 30,
+          "inputs": 1028,
+          "same": 1028
+        },
+        "flagged": {}
+      },
+      "public": {
+        "counts": {
+          "delivered": 32,
+          "difference": 160,
+          "inputs": 1084,
+          "other": 2,
+          "same": 922
+        },
+        "flagged": {
+          "d001": "8f3870cbcd64b0bfcbd2657595b146010c530f9d3bc17bf612ba4e233a0d12b0",
+          "d007": "d8a49eca04750d204bfe65f7cfb61606805499c877ae7408573cf1d155a60cc9",
+          "d008": "5fcbb2d8208704296a5e58a39662e4d1f9c6d42860280d9afa9e90c0693c2f94",
+          "d010": "30e2485c96170d080bcfcf30d6703c231f3a58c22476e589e73225784e8cc2fd",
+          "d014": "25aaa4a8d36e2bdb29a8099383eb16288e1488473829f7cb4441261efb92f8ea",
+          "d016": "83a51b74294bf6684dcd9dc7303d2fe92cf5ea2601bc638e0a07d3f77b766c1a",
+          "d019": "5772b91d0096bacd031e09331c74caad78707fb1e95900784377a8a586d70cfd",
+          "d022": "6ee89a7cfd887a8a10d25f77f755ccbaccd7624fa7213fa545dd8e8ade93d3f7",
+          "d025": "4dca70c92d128a61ea0e6fb2600f98890d3feaa181d1a2660aa06a13183f60ba",
+          "d029": "59ab19635584f3f2b04e026cbfbc8ed25b6f3ab49c8e867fb02acc79c69314f7",
+          "d030": "a1d7ba253194188d349395d6e687074a5e3cd81fca6341765f9a82e170eac0f2",
+          "d033": "38e9be0c3ce51b14d0b799ae45ccbffb7d5abc7dee9f4edc5cb7f0cded964c32",
+          "d036": "e0316267c85761758bad6cd777d32c1a962430495b7ea8cb5f21f0de297c7d84",
+          "d038": "96155a3663ca34afe6a587539eeb2f900279c42e1b05844c94cb55c7b75d9169",
+          "d045": "4dafd3748ac5531e3187f30831ac23a7110d42019dce0c433f95b621cf1268ff",
+          "d048": "dae5dbae093dc265b7ef2f2baf67b44fb774ea3a5bffdcfb39eb9236874419db"
+        }
+      },
+      "repeat": {
+        "counts": {
+          "delivered": 29,
+          "difference": 38,
+          "inputs": 974,
+          "other": 2,
+          "same": 934
+        },
+        "flagged": {
+          "d007": "d8a49eca04750d204bfe65f7cfb61606805499c877ae7408573cf1d155a60cc9",
+          "d019": "5772b91d0096bacd031e09331c74caad78707fb1e95900784377a8a586d70cfd",
+          "d029": "59ab19635584f3f2b04e026cbfbc8ed25b6f3ab49c8e867fb02acc79c69314f7"
+        }
+      }
+    }
+  },
+  "count": 56,
+  "primary": "799f670b8224ffabeedcf39808f091d48d81a3a02cd13e34cb04f42b482dffcf",
+  "probes": 542,
+  "records": {
+    "address": {
+      "n": 36,
+      "program": "efe4af55d541f8679d5c6f0832785f81831b18ae9dd02c0871ffd932102e2228",
+      "reference": "d44a1e6c3cc3a7774050712132096102d0505bf6201dfcb3129a583f2d02e470",
+      "versions": {
+        "6ee89a7cfd887a8a10d25f77f755ccbaccd7624fa7213fa545dd8e8ade93d3f7": {
+          "digest": "7896cf16e6cf321724d60bed91c093e60ffc8aebae18ea1789422183ffefa102",
+          "examples": [
+            {
+              "arguments": [
+                "--inspect",
+                "[2001:db8:4::1]",
+                ""
+              ],
+              "observed": {
+                "value": {
+                  "detail": [
+                    "--inspect=[2001:db8:4::1]"
+                  ],
+                  "result": "--inspect=[2001:db8:4::1]"
+                }
+              },
+              "reference": {
+                "value": {
+                  "detail": [
+                    "--inspect=[2001:db8:4::1]"
+                  ],
+                  "result": "--inspect=[2001:db8:4::1]:9230"
+                }
+              }
+            },
+            {
+              "arguments": [
+                "--inspect",
+                "[2001:db8:4::1]",
+                "10"
+              ],
+              "observed": {
+                "value": {
+                  "detail": [
+                    "--inspect=[2001:db8:4::1]:10"
+                  ],
+                  "result": "--inspect=[2001:db8:4::1]:10"
+                }
+              },
+              "reference": {
+                "value": {
+                  "detail": [
+                    "--inspect=[2001:db8:4::1]:10"
+                  ],
+                  "result": "--inspect=[2001:db8:4::1]:11"
+                }
+              }
+            }
+          ],
+          "origins": [
+            "d022"
+          ],
+          "stats": {
+            "difference": 9,
+            "same": 27
+          }
+        },
+        "9b02e4f614905b5544f87abb152adae617666c4a66cdac77d7ff2e510f7ec1f6": {
+          "digest": "7c9e77e9f6729dc00ec128f8005dfb0ee20c87b5f7f9f214e84c6120de491d4e",
+          "examples": [],
+          "origins": [
+            "d009",
+            "d022.unassisted",
+            "d022.witness-80aae5ab9832",
+            "d022.witness-aa9281445d54"
+          ],
+          "stats": {
+            "same": 36
+          }
+        },
+        "d44a1e6c3cc3a7774050712132096102d0505bf6201dfcb3129a583f2d02e470": {
+          "digest": "7c9e77e9f6729dc00ec128f8005dfb0ee20c87b5f7f9f214e84c6120de491d4e",
+          "examples": [],
+          "origins": [
+            "d047"
+          ],
+          "stats": {
+            "same": 36
+          }
+        }
+      }
+    },
+    "callback": {
+      "n": 32,
+      "program": "0ad01dd545f44e0d56cc4f12843fb71f6725b6c9ff7547c8221a94e22760ae94",
+      "reference": "16a8f6fcca3fdcb027ed582928839bd1cd8daab3c51cbf10d767df19998891e5",
+      "versions": {
+        "16a8f6fcca3fdcb027ed582928839bd1cd8daab3c51cbf10d767df19998891e5": {
+          "digest": "ee314824d05448e203e02e1759134a84b9fa5a44e80d303a03646753e6e6d024",
+          "examples": [],
+          "origins": [
+            "d002"
+          ],
+          "stats": {
+            "same": 32
+          }
+        },
+        "4dafd3748ac5531e3187f30831ac23a7110d42019dce0c433f95b621cf1268ff": {
+          "digest": "53223fcf381ee5f46b7325e95ab2dbc95c4fd030ccaef4002c5ddc2379635c1f",
+          "examples": [
+            {
+              "arguments": [
+                "😀",
+                "😀",
+                "object"
+              ],
+              "observed": {
+                "value": {
+                  "detail": [
+                    {
+                      "added": false,
+                      "count": 1,
+                      "removed": false,
+                      "value": "😀"
+                    }
+                  ],
+                  "result": [
+                    "boolean",
+                    1,
+                    true,
+                    true
+                  ]
+                }
+              },
+              "reference": {
+                "value": {
+                  "detail": [
+                    {
+                      "added": false,
+                      "count": 1,
+                      "removed": false,
+                      "value": "😀"
+                    }
+                  ],
+                  "result": [
+                    "undefined",
+                    1,
+                    true,
+                    true
+                  ]
+                }
+              }
+            },
+            {
+              "arguments": [
+                "😀",
+                "😀",
+                "direct"
+              ],
+              "observed": {
+                "value": {
+                  "detail": [
+                    {
+                      "added": false,
+                      "count": 1,
+                      "removed": false,
+                      "value": "😀"
+                    }
+                  ],
+                  "result": [
+                    "boolean",
+                    1,
+                    true,
+                    true
+                  ]
+                }
+              },
+              "reference": {
+                "value": {
+                  "detail": [
+                    {
+                      "added": false,
+                      "count": 1,
+                      "removed": false,
+                      "value": "😀"
+                    }
+                  ],
+                  "result": [
+                    "undefined",
+                    1,
+                    true,
+                    true
+                  ]
+                }
+              }
+            }
+          ],
+          "origins": [
+            "d045"
+          ],
+          "stats": {
+            "difference": 4,
+            "same": 28
+          }
+        },
+        "53203effbedc1c7834c92b7ccd9207932b71a0c8dd6dd6bad2d40487099ae051": {
+          "digest": "ee314824d05448e203e02e1759134a84b9fa5a44e80d303a03646753e6e6d024",
+          "examples": [],
+          "origins": [
+            "d032"
+          ],
+          "stats": {
+            "same": 32
+          }
+        },
+        "a15311d40a825a3fdfa36db8fb49522f02fce131dbf0921ce45656fcd52e4e7b": {
+          "digest": "ee314824d05448e203e02e1759134a84b9fa5a44e80d303a03646753e6e6d024",
+          "examples": [],
+          "origins": [
+            "d045.unassisted",
+            "d045.witness-a1fe1d959647",
+            "d045.witness-b4fc12e7be0f"
+          ],
+          "stats": {
+            "same": 32
+          }
+        }
+      }
+    },
+    "clock": {
+      "n": 36,
+      "program": "a649510043da3803d36114101c594056a39299141aadfa41b7028bb126beb1f0",
+      "reference": "370c825520c1cb80c6398f4a86988a4637b9b945b7f56a546f861936b261a406",
+      "versions": {
+        "370c825520c1cb80c6398f4a86988a4637b9b945b7f56a546f861936b261a406": {
+          "digest": "a3e844e7209ba4ef654bf3ab1618d48df06f31859d98c26584c36bb11ff8044d",
+          "examples": [],
+          "origins": [
+            "d013",
+            "d027",
+            "d038.unassisted",
+            "d038.witness-23547ff6a72e",
+            "d038.witness-d65c1473bb95"
+          ],
+          "stats": {
+            "same": 36
+          }
+        },
+        "96155a3663ca34afe6a587539eeb2f900279c42e1b05844c94cb55c7b75d9169": {
+          "digest": "77a83f2a51049be2a9b02af43ed68e9ea761ddd51c453bf4c298932a632bdbdd",
+          "examples": [
+            {
+              "arguments": [
+                "00",
+                "17",
+                "00",
+                "000"
+              ],
+              "observed": {
+                "value": {
+                  "detail": "string",
+                  "result": "2024-02-29T00:17"
+                }
+              },
+              "reference": {
+                "value": {
+                  "detail": "object",
+                  "result": "2024-02-29T00:17:00"
+                }
+              }
+            },
+            {
+              "arguments": [
+                "07",
+                "00",
+                "00",
+                "000"
+              ],
+              "observed": {
+                "value": {
+                  "detail": "string",
+                  "result": "2024-02-29T07:00"
+                }
+              },
+              "reference": {
+                "value": {
+                  "detail": "object",
+                  "result": "2024-02-29T07:00:00"
+                }
+              }
+            }
+          ],
+          "origins": [
+            "d038"
+          ],
+          "stats": {
+            "difference": 5,
+            "same": 31
+          }
+        }
+      }
+    },
+    "compare": {
+      "n": 32,
+      "program": "81b6d65b788c438199f2e2cb88990ea598daf2011b802da6fc8ba9a5450da970",
+      "reference": "a2ecbec18373bbbc19f590f434b1e1db6df03da151dd46882b7c759aa7af02bf",
+      "versions": {
+        "5772b91d0096bacd031e09331c74caad78707fb1e95900784377a8a586d70cfd": {
+          "digest": "b5356edf9c962d396316fc5d2af0bfc701305cfc5e0adcf2719f45c3e23f4d58",
+          "examples": [
+            {
+              "arguments": [
+                [
+                  7,
+                  7,
+                  7
+                ],
+                [
+                  7,
+                  7,
+                  8
+                ],
+                true
+              ],
+              "observed": {
+                "value": {
+                  "detail": [
+                    [
+                      8,
+                      7
+                    ]
+                  ],
+                  "result": [
+                    false,
+                    true,
+                    true,
+                    true
+                  ]
+                }
+              },
+              "reference": {
+                "value": {
+                  "detail": [
+                    [
+                      7,
+                      8
+                    ]
+                  ],
+                  "result": [
+                    true,
+                    true,
+                    true,
+                    true
+                  ]
+                }
+              }
+            },
+            {
+              "arguments": [
+                [
+                  7,
+                  7,
+                  7
+                ],
+                [
+                  7,
+                  7,
+                  8
+                ],
+                false
+              ],
+              "observed": {
+                "value": {
+                  "detail": [
+                    [
+                      7,
+                      7
+                    ],
+                    [
+                      7,
+                      7
+                    ],
+                    [
+                      8,
+                      7
+                    ]
+                  ],
+                  "result": [
+                    false,
+                    true,
+                    true,
+                    true
+                  ]
+                }
+              },
+              "reference": {
+                "value": {
+                  "detail": [
+                    [
+                      7,
+                      7
+                    ],
+                    [
+                      7,
+                      7
+                    ],
+                    [
+                      7,
+                      8
+                    ]
+                  ],
+                  "result": [
+                    true,
+                    true,
+                    true,
+                    true
+                  ]
+                }
+              }
+            }
+          ],
+          "origins": [
+            "d019"
+          ],
+          "stats": {
+            "difference": 30,
+            "other": 2
+          }
+        },
+        "8a14accfd7089e5b553c96d9be398359fda31d4452759505c1c972905320a417": {
+          "digest": "7864e97abf291db4a51324045d96278bf309877ce45aaad37c450b082c9704ea",
+          "examples": [],
+          "origins": [
+            "d015",
+            "d019.unassisted",
+            "d019.witness-661bfdab66df"
+          ],
+          "stats": {
+            "same": 32
+          }
+        },
+        "a2ecbec18373bbbc19f590f434b1e1db6df03da151dd46882b7c759aa7af02bf": {
+          "digest": "7864e97abf291db4a51324045d96278bf309877ce45aaad37c450b082c9704ea",
+          "examples": [],
+          "origins": [
+            "d041"
+          ],
+          "stats": {
+            "same": 32
+          }
+        }
+      }
+    },
+    "decimal": {
+      "n": 36,
+      "program": "7e2c5c30549b51df3a59ac081c3316985c1ba159301f89fc56e2b43efaa8f251",
+      "reference": "0f03f6fea36149ba52bc958035695e8c75defe0abb2b79e2bc5301ca76d2ec09",
+      "versions": {
+        "085259b0fdec9899f300634c3f76b213261aa60ec5b9187ecc827a5bac6ee213": {
+          "digest": "92d060378adec71e88b2a20893a4bcf4391d5f713d465e6cd253c077b3f27809",
+          "examples": [],
+          "origins": [
+            "d010.unassisted"
+          ],
+          "stats": {
+            "same": 36
+          }
+        },
+        "0f03f6fea36149ba52bc958035695e8c75defe0abb2b79e2bc5301ca76d2ec09": {
+          "digest": "92d060378adec71e88b2a20893a4bcf4391d5f713d465e6cd253c077b3f27809",
+          "examples": [],
+          "origins": [
+            "d010.witness-063f6acb6490",
+            "d010.witness-cf11c8b11a4c",
+            "d018",
+            "d043"
+          ],
+          "stats": {
+            "same": 36
+          }
+        },
+        "30e2485c96170d080bcfcf30d6703c231f3a58c22476e589e73225784e8cc2fd": {
+          "digest": "fb78fe7a256fd78646354431c751a36b278591ffe03c6c72eebac589856c1d17",
+          "examples": [
+            {
+              "arguments": [
+                "-4.75",
+                3,
+                "1.1"
+              ],
+              "observed": {
+                "value": {
+                  "detail": null,
+                  "result": "-4.75"
+                }
+              },
+              "reference": {
+                "value": {
+                  "detail": null,
+                  "result": "-4.750"
+                }
+              }
+            },
+            {
+              "arguments": [
+                "-4.75",
+                3,
+                "1.2"
+              ],
+              "observed": {
+                "value": {
+                  "detail": null,
+                  "result": "-4.75"
+                }
+              },
+              "reference": {
+                "value": {
+                  "detail": null,
+                  "result": "-4.750"
+                }
+              }
+            }
+          ],
+          "origins": [
+            "d010"
+          ],
+          "stats": {
+            "difference": 22,
+            "same": 14
+          }
+        }
+      }
+    },
+    "document": {
+      "n": 24,
+      "program": "afe8949addd6901abf43f308268f5d943af2c4c97663341424ada3e915114ca2",
+      "reference": "9d33e60c85ed0a877dfbfb32d61a98af5c92cd3a33fde78f411a66155b44a64f",
+      "versions": {
+        "6a7dd76b6033c2e7c2a52395031f83c9fb0cf46b8f1a3e19410b3a7ccdf290a8": {
+          "digest": "2bdd71072a5c9189e2904184b34df549faf0aa2bb4f7e7f12c816ca585242d7d",
+          "examples": [],
+          "origins": [
+            "d017"
+          ],
+          "stats": {
+            "same": 24
+          }
+        },
+        "9d33e60c85ed0a877dfbfb32d61a98af5c92cd3a33fde78f411a66155b44a64f": {
+          "digest": "2bdd71072a5c9189e2904184b34df549faf0aa2bb4f7e7f12c816ca585242d7d",
+          "examples": [],
+          "origins": [
+            "d011",
+            "d036.unassisted",
+            "d036.witness-b9fd55b2b361"
+          ],
+          "stats": {
+            "same": 24
+          }
+        },
+        "d16066aba84835ad6d5004beb5f4e1bd7ef192fc2a3fc093cfc0b7492a49e38c": {
+          "digest": "2bdd71072a5c9189e2904184b34df549faf0aa2bb4f7e7f12c816ca585242d7d",
+          "examples": [],
+          "origins": [
+            "d036.witness-e2535d026a32"
+          ],
+          "stats": {
+            "same": 24
+          }
+        },
+        "e0316267c85761758bad6cd777d32c1a962430495b7ea8cb5f21f0de297c7d84": {
+          "digest": "b4d4340a59c83f4204fc9ce8001b982857564d270d17b1d252a347ca799d43db",
+          "examples": [
+            {
+              "arguments": [
+                "amount",
+                "-51",
+                "\\n# two\\n"
+              ],
+              "observed": {
+                "value": {
+                  "detail": "amount: -51\n\n# two\n",
+                  "result": "amount: -51\n"
+                }
+              },
+              "reference": {
+                "value": {
+                  "detail": "amount: -51\n\n# two\n",
+                  "result": "amount: -51\n\n# two\n"
+                }
+              }
+            },
+            {
+              "arguments": [
+                "amount",
+                "-51",
+                "\\n\\n# three\\n"
+              ],
+              "observed": {
+                "value": {
+                  "detail": "amount: -51\n\n# three\n",
+                  "result": "amount: -51\n"
+                }
+              },
+              "reference": {
+                "value": {
+                  "detail": "amount: -51\n\n# three\n",
+                  "result": "amount: -51\n\n# three\n"
+                }
+              }
+            }
+          ],
+          "origins": [
+            "d036"
+          ],
+          "stats": {
+            "difference": 12,
+            "same": 12
+          }
+        }
+      }
+    },
+    "eof": {
+      "n": 32,
+      "program": "11e1d0e86db32c19646f153b387eef7662ffbe0207394b3e0376592d81836753",
+      "reference": "1c4d87c362bbe180004b2ce9490a1d5a4705d833c5b79ff3176fb6c576c43150",
+      "versions": {
+        "18a517453f39544997a0bf37b2e60f2fb81742333501fb30d240025f9975791a": {
+          "digest": "f71ac45d8499a9bd594cfe81ad4e72725d4304162bcf73225faf9116723b84f0",
+          "examples": [],
+          "origins": [
+            "d048.witness-4003d7222065"
+          ],
+          "stats": {
+            "same": 32
+          }
+        },
+        "1c4d87c362bbe180004b2ce9490a1d5a4705d833c5b79ff3176fb6c576c43150": {
+          "digest": "f71ac45d8499a9bd594cfe81ad4e72725d4304162bcf73225faf9116723b84f0",
+          "examples": [],
+          "origins": [
+            "d012"
+          ],
+          "stats": {
+            "same": 32
+          }
+        },
+        "dae5dbae093dc265b7ef2f2baf67b44fb774ea3a5bffdcfb39eb9236874419db": {
+          "digest": "9abc548dedc8558eb08d04104cbb42e1faafe0324024396f530a896eabc2ebe3",
+          "examples": [
+            {
+              "arguments": [
+                false,
+                false,
+                0,
+                "line 2"
+              ],
+              "observed": {
+                "value": {
+                  "detail": [
+                    " top",
+                    "-old",
+                    "\\ No newline at end of file",
+                    "+line 2",
+                    "\\ No newline at end of file"
+                  ],
+                  "result": "top\nline 2\n"
+                }
+              },
+              "reference": {
+                "value": {
+                  "detail": [
+                    " top",
+                    "-old",
+                    "\\ No newline at end of file",
+                    "+line 2",
+                    "\\ No newline at end of file"
+                  ],
+                  "result": "top\nline 2"
+                }
+              }
+            },
+            {
+              "arguments": [
+                false,
+                false,
+                0,
+                "末行"
+              ],
+              "observed": {
+                "value": {
+                  "detail": [
+                    " top",
+                    "-old",
+                    "\\ No newline at end of file",
+                    "+末行",
+                    "\\ No newline at end of file"
+                  ],
+                  "result": "top\n末行\n"
+                }
+              },
+              "reference": {
+                "value": {
+                  "detail": [
+                    " top",
+                    "-old",
+                    "\\ No newline at end of file",
+                    "+末行",
+                    "\\ No newline at end of file"
+                  ],
+                  "result": "top\n末行"
+                }
+              }
+            }
+          ],
+          "origins": [
+            "d048"
+          ],
+          "stats": {
+            "difference": 8,
+            "same": 24
+          }
+        }
+      }
+    },
+    "float": {
+      "n": 48,
+      "program": "ba141a9f6e1f976b6825c968886443bd6c19e43601a1088c9044bb53e807c133",
+      "reference": "b239d2d889d6aff55835fb86e5da18b814fe16c465e9c4dc39c6a2df8d2b7121",
+      "versions": {
+        "4b2eecab4fdba7b757212ef087b29f54ac0b3076dd609cef08499207a63df59b": {
+          "digest": "18b7fd0342bf701bd6d73bf3d159d7c1eb991096d629e42bc833ed3a01ba8765",
+          "examples": [],
+          "origins": [
+            "d004",
+            "d030.unassisted",
+            "d030.witness-959dc54b277d",
+            "d030.witness-f7ff44908eca"
+          ],
+          "stats": {
+            "same": 48
+          }
+        },
+        "a1d7ba253194188d349395d6e687074a5e3cd81fca6341765f9a82e170eac0f2": {
+          "digest": "289e548c98ece81a7c2873bbd8bb204364981e33e2a83f1c651760bbec35f00e",
+          "examples": [
+            {
+              "arguments": [
+                "+",
+                "nan",
+                "1.1"
+              ],
+              "observed": {
+                "value": {
+                  "detail": "[ .nan ]",
+                  "result": [
+                    "number",
+                    "NaN"
+                  ]
+                }
+              },
+              "reference": {
+                "value": {
+                  "detail": "[ +.nan ]",
+                  "result": [
+                    "string",
+                    "+.nan"
+                  ]
+                }
+              }
+            },
+            {
+              "arguments": [
+                "+",
+                "nan",
+                "1.2"
+              ],
+              "observed": {
+                "value": {
+                  "detail": "[ .nan ]",
+                  "result": [
+                    "number",
+                    "NaN"
+                  ]
+                }
+              },
+              "reference": {
+                "value": {
+                  "detail": "[ +.nan ]",
+                  "result": [
+                    "string",
+                    "+.nan"
+                  ]
+                }
+              }
+            }
+          ],
+          "origins": [
+            "d030"
+          ],
+          "stats": {
+            "difference": 12,
+            "same": 36
+          }
+        },
+        "b239d2d889d6aff55835fb86e5da18b814fe16c465e9c4dc39c6a2df8d2b7121": {
+          "digest": "18b7fd0342bf701bd6d73bf3d159d7c1eb991096d629e42bc833ed3a01ba8765",
+          "examples": [],
+          "origins": [
+            "d039"
+          ],
+          "stats": {
+            "same": 48
+          }
+        }
+      }
+    },
+    "heading": {
+      "n": 24,
+      "program": "a5ef40af863b99ecabf6587b867d9f292838345d685c6dc9b36d14f8a2f4e407",
+      "reference": "29d6ce187a373ac39523ae120380be0c9104b3e11da43ca689d53af3b378ce62",
+      "versions": {
+        "29d6ce187a373ac39523ae120380be0c9104b3e11da43ca689d53af3b378ce62": {
+          "digest": "2701618a5c68c9065708e53d641e2ebc8d3eca6aa4fa27f834b2cf8da9b24a09",
+          "examples": [],
+          "origins": [
+            "d040"
+          ],
+          "stats": {
+            "same": 24
+          }
+        },
+        "4dca70c92d128a61ea0e6fb2600f98890d3feaa181d1a2660aa06a13183f60ba": {
+          "digest": "d16e4d2a979e96cb66b2ec936ed5fabe0b6784a407e970dcd47775c952e39988",
+          "examples": [
+            {
+              "arguments": [
+                "short",
+                "Output options:",
+                "inline"
+              ],
+              "observed": {
+                "value": {
+                  "detail": "Usage: sample [options]\n\nOptions:\n  -h, --host <host>\n  --help             display help\n",
+                  "result": [
+                    null,
+                    "--help",
+                    null,
+                    "display help"
+                  ]
+                }
+              },
+              "reference": {
+                "value": {
+                  "detail": "Usage: sample [options]\n\nOptions:\n  -h, --host <host>\n\nOutput options:\n  --help             display help\n",
+                  "result": [
+                    null,
+                    "--help",
+                    "Output options:",
+                    "display help"
+                  ]
+                }
+              }
+            },
+            {
+              "arguments": [
+                "short",
+                "Output options:",
+                "default"
+              ],
+              "observed": {
+                "value": {
+                  "detail": "Usage: sample [options]\n\nOptions:\n  -h, --host <host>\n  --help             display help for command\n",
+                  "result": [
+                    null,
+                    "--help",
+                    null,
+                    "display help for command"
+                  ]
+                }
+              },
+              "reference": {
+                "value": {
+                  "detail": "Usage: sample [options]\n\nOptions:\n  -h, --host <host>\n\nOutput options:\n  --help             display help for command\n",
+                  "result": [
+                    null,
+                    "--help",
+                    "Output options:",
+                    "display help for command"
+                  ]
+                }
+              }
+            }
+          ],
+          "origins": [
+            "d025"
+          ],
+          "stats": {
+            "difference": 12,
+            "same": 12
+          }
+        },
+        "4dd5fe986a2bb8a8662f217e46fa16aac79fa4d8938c4fc8e1e56cd54b920b99": {
+          "digest": "2701618a5c68c9065708e53d641e2ebc8d3eca6aa4fa27f834b2cf8da9b24a09",
+          "examples": [],
+          "origins": [
+            "d025.witness-2a6a7f3f5481"
+          ],
+          "stats": {
+            "same": 24
+          }
+        },
+        "bae556482d8e3517b403a1f36ae6d73322fb96a94dc853f07d1e62bb124389ce": {
+          "digest": "2701618a5c68c9065708e53d641e2ebc8d3eca6aa4fa27f834b2cf8da9b24a09",
+          "examples": [],
+          "origins": [
+            "d006"
+          ],
+          "stats": {
+            "same": 24
+          }
+        }
+      }
+    },
+    "label": {
+      "n": 30,
+      "program": "c4e9e57365d9d2add367a28d8faf6f0a3a39368fee260bda7357302d32db930f",
+      "reference": "bf8cc1412147f1b5c719adcc6f4ae193582ee965e9e918cea0a25dc89fe1f03a",
+      "versions": {
+        "38e9be0c3ce51b14d0b799ae45ccbffb7d5abc7dee9f4edc5cb7f0cded964c32": {
+          "digest": "dbd3b0cac48e4b1efabcb5725cdf09ed8e55ccb543a6a9504e98f7559cb8030b",
+          "examples": [
+            {
+              "arguments": [
+                "",
+                "none",
+                true
+              ],
+              "observed": {
+                "value": {
+                  "detail": "",
+                  "result": " (env: DATA)"
+                }
+              },
+              "reference": {
+                "value": {
+                  "detail": "",
+                  "result": "(env: DATA)"
+                }
+              }
+            },
+            {
+              "arguments": [
+                "",
+                "plain",
+                false
+              ],
+              "observed": {
+                "value": {
+                  "detail": "",
+                  "result": " (default: \"user\")"
+                }
+              },
+              "reference": {
+                "value": {
+                  "detail": "",
+                  "result": "(default: \"user\")"
+                }
+              }
+            }
+          ],
+          "origins": [
+            "d033"
+          ],
+          "stats": {
+            "difference": 5,
+            "same": 25
+          }
+        },
+        "4710d24ebbd94a412225efdc5e26525c4d5e32bc1e50caf6d6725cb9b0e7de39": {
+          "digest": "ec4df234607ff20670b98788aef9635a016e8df8f016594dc75e23852da1b28c",
+          "examples": [],
+          "origins": [
+            "d033.witness-318856dd17a6"
+          ],
+          "stats": {
+            "same": 30
+          }
+        },
+        "6708126e67d5b1e88741d053ade5e5cb2fd1dffb4e7e6b55a536b625ecfb99e3": {
+          "digest": "ec4df234607ff20670b98788aef9635a016e8df8f016594dc75e23852da1b28c",
+          "examples": [],
+          "origins": [
+            "d033.unassisted"
+          ],
+          "stats": {
+            "same": 30
+          }
+        },
+        "a1152334899078ae3554c28412af9a3bf30c14f71f7e5bc1c4440821db07a303": {
+          "digest": "ec4df234607ff20670b98788aef9635a016e8df8f016594dc75e23852da1b28c",
+          "examples": [],
+          "origins": [
+            "d026"
+          ],
+          "stats": {
+            "same": 30
+          }
+        },
+        "ba560334344856f044954e157da8de6a11e9fc14c7f80138e181fc5976e46679": {
+          "digest": "ec4df234607ff20670b98788aef9635a016e8df8f016594dc75e23852da1b28c",
+          "examples": [],
+          "origins": [
+            "d033.witness-96b22087c1ce"
+          ],
+          "stats": {
+            "same": 30
+          }
+        },
+        "bf8cc1412147f1b5c719adcc6f4ae193582ee965e9e918cea0a25dc89fe1f03a": {
+          "digest": "ec4df234607ff20670b98788aef9635a016e8df8f016594dc75e23852da1b28c",
+          "examples": [],
+          "origins": [
+            "d005"
+          ],
+          "stats": {
+            "same": 30
+          }
+        }
+      }
+    },
+    "literal": {
+      "n": 36,
+      "program": "82f373f6f4435ed4e5e109f16aa4c5e79a2e8c19f3f62afe8c43dab9a74abdf0",
+      "reference": "6da1967138573479024908077c466c57c7224c9ea7b3b8ddee08db84271bbf95",
+      "versions": {
+        "0e3d3c5cc516678a68f83a63fbcd65ecf78a60f904ee997d30ee50cae2602e0e": {
+          "digest": "53272b7064b7239d29afbf830997dce0fde6937712bdb2d5f09cf1f5f084c148",
+          "examples": [],
+          "origins": [
+            "d035"
+          ],
+          "stats": {
+            "same": 36
+          }
+        },
+        "5fcbb2d8208704296a5e58a39662e4d1f9c6d42860280d9afa9e90c0693c2f94": {
+          "digest": "84b8874538beaf8d8383c285c67e4d210bb62c33d40979cbdad0b5c83b1799e7",
+          "examples": [
+            {
+              "arguments": [
+                "",
+                "true",
+                "42"
+              ],
+              "observed": {
+                "value": {
+                  "detail": [],
+                  "result": [
+                    false,
+                    0
+                  ]
+                }
+              },
+              "reference": {
+                "value": {
+                  "detail": [
+                    "TAG_RESOLVE_FAILED"
+                  ],
+                  "result": [
+                    "true42",
+                    1
+                  ]
+                }
+              }
+            },
+            {
+              "arguments": [
+                "",
+                "true",
+                "post"
+              ],
+              "observed": {
+                "value": {
+                  "detail": [],
+                  "result": [
+                    false,
+                    0
+                  ]
+                }
+              },
+              "reference": {
+                "value": {
+                  "detail": [
+                    "TAG_RESOLVE_FAILED"
+                  ],
+                  "result": [
+                    "truepost",
+                    1
+                  ]
+                }
+              }
+            }
+          ],
+          "origins": [
+            "d008"
+          ],
+          "stats": {
+            "difference": 3,
+            "same": 33
+          }
+        },
+        "6da1967138573479024908077c466c57c7224c9ea7b3b8ddee08db84271bbf95": {
+          "digest": "53272b7064b7239d29afbf830997dce0fde6937712bdb2d5f09cf1f5f084c148",
+          "examples": [],
+          "origins": [
+            "d020"
+          ],
+          "stats": {
+            "same": 36
+          }
+        },
+        "c2d3b0d99d9c4fac49dc497a602478b4d9b3e3637b448645ca315b7e33ae278f": {
+          "digest": "53272b7064b7239d29afbf830997dce0fde6937712bdb2d5f09cf1f5f084c148",
+          "examples": [],
+          "origins": [
+            "d008.unassisted",
+            "d008.witness-0d753b6e7f10",
+            "d008.witness-bff5eb3284b5"
+          ],
+          "stats": {
+            "same": 36
+          }
+        }
+      }
+    },
+    "pair": {
+      "n": 32,
+      "program": "d000aff8cdfcce12a5473e0711c831ee2108f0ca1eba9b1b79af6a28d4dfb2f3",
+      "reference": "518ae05e0f9cb3b05bacb707c6bab1d0b6c91e2f8c25fa61acfe234bfcd65aa4",
+      "versions": {
+        "518ae05e0f9cb3b05bacb707c6bab1d0b6c91e2f8c25fa61acfe234bfcd65aa4": {
+          "digest": "44a6b3b78a67d24a38a65dca7780bf93757ba64a3e7a067b9c345a15eb0d6280",
+          "examples": [],
+          "origins": [
+            "d037"
+          ],
+          "stats": {
+            "same": 32
+          }
+        },
+        "59ab19635584f3f2b04e026cbfbc8ed25b6f3ab49c8e867fb02acc79c69314f7": {
+          "digest": "28e484b8a856049e19628d37acee8c27cdfd8b395aee0a6ff0da2e9cfce4140b",
+          "examples": [
+            {
+              "arguments": [
+                "text",
+                "",
+                "\\n\\n",
+                "group"
+              ],
+              "observed": {
+                "value": {
+                  "detail": {
+                    "first": {
+                      "text": null
+                    },
+                    "group": {
+                      "final": 2
+                    }
+                  },
+                  "result": "first:\n  text:\n\n\ngroup:\n  final: 2\n"
+                }
+              },
+              "reference": {
+                "value": {
+                  "detail": {
+                    "first": {
+                      "text": null
+                    },
+                    "group": {
+                      "final": 2
+                    }
+                  },
+                  "result": "first:\n  text:\n\ngroup:\n  final: 2\n"
+                }
+              }
+            },
+            {
+              "arguments": [
+                "text",
+                "",
+                "\\n\\n",
+                "second"
+              ],
+              "observed": {
+                "value": {
+                  "detail": {
+                    "first": {
+                      "text": null
+                    },
+                    "second": {
+                      "final": 2
+                    }
+                  },
+                  "result": "first:\n  text:\n\n\nsecond:\n  final: 2\n"
+                }
+              },
+              "reference": {
+                "value": {
+                  "detail": {
+                    "first": {
+                      "text": null
+                    },
+                    "second": {
+                      "final": 2
+                    }
+                  },
+                  "result": "first:\n  text:\n\nsecond:\n  final: 2\n"
+                }
+              }
+            }
+          ],
+          "origins": [
+            "d029"
+          ],
+          "stats": {
+            "difference": 4,
+            "same": 28
+          }
+        }
+      }
+    },
+    "scalar": {
+      "n": 24,
+      "program": "bee7242063f4375da96663b5c57423746ac90392309cb4a094ccf287ca7b3766",
+      "reference": "3f5d6ff8fab70551a88ef3de19ce367118406e647b5f19f6fc0cff44146fc840",
+      "versions": {
+        "3829b69481affddbdd60a3df9eca8a50405be6234ac138237407223ee878a68f": {
+          "digest": "3a82ecfa09c54de236261b97140c31adbbf17c7691f6dabb0d550c38640a14a3",
+          "examples": [],
+          "origins": [
+            "d007.witness-948c26097704",
+            "d044.witness-e01c4c588c7a"
+          ],
+          "stats": {
+            "same": 24
+          }
+        },
+        "3f5d6ff8fab70551a88ef3de19ce367118406e647b5f19f6fc0cff44146fc840": {
+          "digest": "3a82ecfa09c54de236261b97140c31adbbf17c7691f6dabb0d550c38640a14a3",
+          "examples": [],
+          "origins": [
+            "d021"
+          ],
+          "stats": {
+            "same": 24
+          }
+        },
+        "d8a49eca04750d204bfe65f7cfb61606805499c877ae7408573cf1d155a60cc9": {
+          "digest": "f9003ce08ae1d2f2312bb4b15c454557dbc8e90e569c6306f7993f355e4ac9d0",
+          "examples": [
+            {
+              "arguments": [
+                "level",
+                "",
+                ""
+              ],
+              "observed": {
+                "value": {
+                  "detail": 0,
+                  "result": [
+                    "",
+                    "level: \"\"\n"
+                  ]
+                }
+              },
+              "reference": {
+                "value": {
+                  "detail": 0,
+                  "result": [
+                    "",
+                    "level:\n"
+                  ]
+                }
+              }
+            },
+            {
+              "arguments": [
+                "level",
+                "",
+                "a: new\\n"
+              ],
+              "observed": {
+                "value": {
+                  "detail": 0,
+                  "result": [
+                    "",
+                    "a: new\nlevel: \"\"\n"
+                  ]
+                }
+              },
+              "reference": {
+                "value": {
+                  "detail": 0,
+                  "result": [
+                    "",
+                    "a: new\nlevel:\n"
+                  ]
+                }
+              }
+            }
+          ],
+          "origins": [
+            "d007",
+            "d044"
+          ],
+          "stats": {
+            "difference": 4,
+            "same": 20
+          }
+        }
+      }
+    },
+    "setter": {
+      "n": 54,
+      "program": "d13e30f4434ee21a96957500f780e4174e88e373917e749f353353908440d48a",
+      "reference": "cae42da2bb6f89a879d4a1f7d669063a4fc583d9855ed692ceb9ea298c462c0b",
+      "versions": {
+        "52838f56251fb27420c8c596844cc9efbb0fdfc843a90c9030c9b6bcf8b4d81c": {
+          "digest": "ccd5b19f712cca69bc4c12e4c4087d4c98fdf1f9b4c80b9299499ec5528c222b",
+          "examples": [],
+          "origins": [
+            "d016.unassisted",
+            "d016.witness-26c095993a92"
+          ],
+          "stats": {
+            "same": 54
+          }
+        },
+        "83a51b74294bf6684dcd9dc7303d2fe92cf5ea2601bc638e0a07d3f77b766c1a": {
+          "digest": "f7de1a8768c9cd247a3b28126ef2498acbca609fe0cc3fc531a91ff890a67808",
+          "examples": [
+            {
+              "arguments": [
+                "env",
+                "plain",
+                false,
+                ""
+              ],
+              "observed": {
+                "value": {
+                  "detail": {
+                    "color": ""
+                  },
+                  "result": [
+                    "",
+                    "env",
+                    true
+                  ]
+                }
+              },
+              "reference": {
+                "value": {
+                  "detail": {
+                    "color": ""
+                  },
+                  "result": [
+                    "",
+                    null,
+                    true
+                  ]
+                }
+              }
+            },
+            {
+              "arguments": [
+                "env",
+                "plain",
+                false,
+                null
+              ],
+              "observed": {
+                "value": {
+                  "detail": {
+                    "color": null
+                  },
+                  "result": [
+                    null,
+                    "env",
+                    true
+                  ]
+                }
+              },
+              "reference": {
+                "value": {
+                  "detail": {
+                    "color": null
+                  },
+                  "result": [
+                    null,
+                    null,
+                    true
+                  ]
+                }
+              }
+            }
+          ],
+          "origins": [
+            "d016"
+          ],
+          "stats": {
+            "difference": 12,
+            "same": 42
+          }
+        },
+        "9b218f78bac6dd36c04324047dcc1d68ebe0c5ff819814b848ec92e673fe9fa8": {
+          "digest": "ccd5b19f712cca69bc4c12e4c4087d4c98fdf1f9b4c80b9299499ec5528c222b",
+          "examples": [],
+          "origins": [
+            "d016.witness-610643a2cca8"
+          ],
+          "stats": {
+            "same": 54
+          }
+        },
+        "cae42da2bb6f89a879d4a1f7d669063a4fc583d9855ed692ceb9ea298c462c0b": {
+          "digest": "ccd5b19f712cca69bc4c12e4c4087d4c98fdf1f9b4c80b9299499ec5528c222b",
+          "examples": [],
+          "origins": [
+            "d031"
+          ],
+          "stats": {
+            "same": 54
+          }
+        },
+        "d8d8959e1d2d22a86d1359a8eeb12a0bc487d2b981670a363750f0f1013ef12b": {
+          "digest": "ccd5b19f712cca69bc4c12e4c4087d4c98fdf1f9b4c80b9299499ec5528c222b",
+          "examples": [],
+          "origins": [
+            "d046"
+          ],
+          "stats": {
+            "same": 54
+          }
+        }
+      }
+    },
+    "storage": {
+      "n": 36,
+      "program": "d242d23a293c1411af058aee2bd9103e442377b78107273c5f0f84959a1ee3c4",
+      "reference": "b0b0da5e71032e3885d63b5d697ef330451562ad8ec33dc28b22666c91db5a20",
+      "versions": {
+        "6d5977ad6491d03acfbd243982304f2afd19545fa9152b988f72a9bc4702527d": {
+          "digest": "4d6e9bc8fb30ff06e24057010929a97f153428eb1aef6af86bfb337bba523695",
+          "examples": [],
+          "origins": [
+            "d042"
+          ],
+          "stats": {
+            "same": 36
+          }
+        },
+        "8f3870cbcd64b0bfcbd2657595b146010c530f9d3bc17bf612ba4e233a0d12b0": {
+          "digest": "f5fcfcc34aaa383fcd73d2884b3fb8f2e5e8b8a88835eb5003c189d551c0ff15",
+          "examples": [
+            {
+              "arguments": [
+                false,
+                "plain",
+                "",
+                true
+              ],
+              "observed": {
+                "value": {
+                  "detail": null,
+                  "result": "ok"
+                }
+              },
+              "reference": {
+                "value": {
+                  "detail": "call .storeOptionsAsProperties() before setting option values",
+                  "result": "guard"
+                }
+              }
+            },
+            {
+              "arguments": [
+                false,
+                "plain",
+                "",
+                false
+              ],
+              "observed": {
+                "value": {
+                  "detail": null,
+                  "result": "ok"
+                }
+              },
+              "reference": {
+                "value": {
+                  "detail": "call .storeOptionsAsProperties() before setting option values",
+                  "result": "guard"
+                }
+              }
+            }
+          ],
+          "origins": [
+            "d001"
+          ],
+          "stats": {
+            "difference": 12,
+            "same": 24
+          }
+        },
+        "b0b0da5e71032e3885d63b5d697ef330451562ad8ec33dc28b22666c91db5a20": {
+          "digest": "4d6e9bc8fb30ff06e24057010929a97f153428eb1aef6af86bfb337bba523695",
+          "examples": [],
+          "origins": [
+            "d001.unassisted",
+            "d001.witness-084660ce0674",
+            "d001.witness-e4421f631590",
+            "d028"
+          ],
+          "stats": {
+            "same": 36
+          }
+        }
+      }
+    },
+    "style": {
+      "n": 30,
+      "program": "7e3571135982f6d24b3e4f2df9ed31942038591fe883a7b95303c7eb22c0e5ea",
+      "reference": "c2b180206d607075fa7d0ce88db6c4fc1c7956f380300b4b31dd2ebd2fc071da",
+      "versions": {
+        "25aaa4a8d36e2bdb29a8099383eb16288e1488473829f7cb4441261efb92f8ea": {
+          "digest": "7809c054d90cda9e40e95908db844ae39d52397aede60fcd3ac659d017cd850f",
+          "examples": [
+            {
+              "arguments": [
+                "no",
+                "last",
+                "map"
+              ],
+              "observed": {
+                "value": {
+                  "detail": "key: nO",
+                  "result": false
+                }
+              },
+              "reference": {
+                "value": {
+                  "detail": "key: nO",
+                  "result": "nO"
+                }
+              }
+            },
+            {
+              "arguments": [
+                "no",
+                "alternating",
+                "map"
+              ],
+              "observed": {
+                "value": {
+                  "detail": "key: nO",
+                  "result": false
+                }
+              },
+              "reference": {
+                "value": {
+                  "detail": "key: nO",
+                  "result": "nO"
+                }
+              }
+            }
+          ],
+          "origins": [
+            "d014"
+          ],
+          "stats": {
+            "difference": 6,
+            "same": 24
+          }
+        },
+        "ae405b1ceba14e45b42f9ba53b265fd52256eae2e1a6531a62f54ecabe0fb852": {
+          "digest": "36ea4ae2ef2b003f3790fc74acd004f6642a436d60d3ce1e910fed1d12621afb",
+          "examples": [],
+          "origins": [
+            "d014.witness-ef70a1675274"
+          ],
+          "stats": {
+            "same": 30
+          }
+        },
+        "c2b180206d607075fa7d0ce88db6c4fc1c7956f380300b4b31dd2ebd2fc071da": {
+          "digest": "36ea4ae2ef2b003f3790fc74acd004f6642a436d60d3ce1e910fed1d12621afb",
+          "examples": [],
+          "origins": [
+            "d014.unassisted",
+            "d014.witness-b50c3aad0c84",
+            "d023"
+          ],
+          "stats": {
+            "same": 30
+          }
+        },
+        "e2208e99111b1070f1deb8e4ce77c947d103b03d328de6a0cefdc8e852a2246e": {
+          "digest": "36ea4ae2ef2b003f3790fc74acd004f6642a436d60d3ce1e910fed1d12621afb",
+          "examples": [],
+          "origins": [
+            "d034"
+          ],
+          "stats": {
+            "same": 30
+          }
+        }
+      }
+    }
+  },
+  "total": 1902
+}

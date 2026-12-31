@@ -1,0 +1,131 @@
+/* Preserve the workbench's tab order and labels when the thread rail narrows. */
+#workspaceDialog {container: thread-dock / inline-size}
+#workspaceDialog .workbench-tabs {flex: none; flex-wrap: wrap}
+#workspaceDialog .workbench-tabs button {flex: none; min-width: max-content}
+@container thread-dock (max-width: 535px) {
+  #workspaceDialog .workbench-tabs {padding-inline: 6px; gap: 0}
+  #workspaceDialog .workbench-tabs button {flex: auto; padding-inline: 5px}
+  #workspaceDialog .workbench-tabs i {display: none}
+}
+@container thread-dock (max-width: 396px) {
+  #workspaceDialog:lang(en) .workbench-tabs button {flex-basis: 32%}
+}
+.wb-pane.wb-threads {padding: 0 12px 12px; scrollbar-width: thin}
+#projectThreadShortcut {min-width: 24px; max-width: 40%}
+#projectThreadShortcut svg {flex: none; width: 13px; height: 13px}
+.thread-section {padding-block: 12px}
+.thread-section + .thread-section {border-top: 1px solid var(--line)}
+.thread-section-head {display: flex; gap: 4px; align-items: center; justify-content: space-between; padding-inline-start: 5px}
+.thread-section-head h3 {margin: 0; color: var(--muted); font-size: var(--type-control); font-weight: 560}
+.thread-section-head + :not(.thread-empty) {margin-top: 4px}
+.thread-empty {margin: 7px 5px 1px; font-size: var(--type-caption); color: var(--muted)}
+.thread-receipt {
+  max-width: 100%;
+  margin-block: 10px;
+  padding: var(--menu-inset);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--work-quiet);
+  font: var(--type-control)/1.4 var(--ui-font);
+  letter-spacing: normal;
+  text-align: start;
+}
+.thread-new, .thread-panel-link, .thread-visit, .thread-item {
+  display: flex;
+  align-items: center;
+  gap: var(--menu-gap);
+  min-width: 0;
+  border-radius: var(--control-radius);
+  font-size: var(--type-control);
+  line-height: 1.4;
+}
+.thread-new, .thread-panel-link {
+  color: var(--muted);
+  font-size: var(--type-caption);
+  min-height: max(var(--menu-row),var(--menu-touch-min,0px));
+  padding: 0 var(--menu-pad-x);
+  gap: 5px;
+}
+.thread-result + .thread-result {border-top: 1px solid var(--line)}
+.thread-preview {padding: 0 var(--menu-pad-x) 3px; margin-inline-start: calc(var(--menu-icon) + var(--menu-gap))}
+.thread-preview summary, .thread-full {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  width: fit-content;
+  min-height: max(24px,var(--menu-touch-min,0px));
+  font-size: var(--type-caption);
+  color: var(--muted);
+  cursor: pointer;
+  list-style: none;
+}
+.thread-preview summary:hover {color: var(--ink)}
+.thread-preview summary svg {width: var(--menu-check); height: var(--menu-check)}
+.thread-preview[open] summary svg {transform: rotate(90deg)}
+.thread-preview p {
+  max-height: 12em;
+  overflow-y: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  line-height: 1.5;
+  margin: 5px 0;
+  user-select: text;
+}
+.thread-full {color: var(--chat-link); padding: 0}
+.thread-full:hover {text-decoration: underline}
+.thread-timeout {color: var(--danger-fg)}
+.thread-visit {
+  min-height: max(var(--menu-row),var(--menu-touch-min,0px));
+  padding: var(--menu-pad-y) var(--menu-pad-x);
+  width: 100%;
+  color: var(--ink);
+  text-align: start;
+}
+.thread-item {gap: 1px; container: thread-item / inline-size}
+.thread-item .thread-visit {flex: 1}
+.thread-visit > :is(svg,.provider-mark), .thread-new svg, .thread-panel-link svg,
+.icon-btn.thread-action svg {
+  flex: none;
+  width: var(--menu-icon);
+  height: var(--menu-icon);
+  color: var(--muted);
+}
+.thread-panel-link > svg:last-of-type {width: var(--menu-check); height: var(--menu-check)}
+.icon-btn.thread-action {
+  --size: max(var(--menu-row),var(--menu-touch-min,0px));
+  width: var(--size);
+  height: var(--size);
+  flex: none;
+}
+:is(.thread-new,.thread-panel-link,.thread-visit):enabled:hover {background: var(--work-hover); color: var(--ink)}
+.thread-text, .thread-visit > .thread-title, .thread-agent-count {min-width: 0; flex: 1}
+.thread-title, .thread-route {display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis}
+.thread-route, .thread-status, .thread-agent-count {color: var(--muted); font-size: var(--type-caption)}
+.thread-status {max-width: 42%; text-align: end; overflow-wrap: anywhere}
+.thread-new:disabled, .thread-action:disabled {opacity: .55}
+@container thread-item (max-width: 320px) {
+  .thread-item .thread-visit {display: grid; grid-template-columns: auto minmax(0,1fr); row-gap: 1px}
+  .thread-item .thread-status {grid-column: 2; text-align: start; max-width: 100%}
+}
+.thread-item[data-state=running] .thread-status {color: var(--teal)}
+.thread-item:is([data-state=error],[data-state=approval],[data-state=question],[data-state=interrupted]) .thread-status {
+  color: var(--danger-fg);
+}
+.thread-project {display: flex; align-items: center; gap: 6px; min-width: 0; font-size: var(--type-control); color: var(--muted)}
+.thread-project svg {flex: none; width: var(--menu-icon); height: var(--menu-icon)}
+.thread-project span {overflow-wrap: anywhere}
+.thread-fields {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: minmax(0,1fr) auto;
+  margin-block: 16px 10px;
+}
+.thread-fields > div {min-width: 0}
+.thread-fields > div:last-child, .thread-fields:not(:has(#threadCount)) > div {grid-column: 1/-1}
+#modal .thread-fields .modal-input {margin: 0; font-size: var(--type-control); text-overflow: ellipsis}
+#modal .thread-fields textarea.modal-input {height: auto; line-height: 1.5; resize: vertical; max-height: min(40vh,320px)}
+#threadSendHelp {overflow-wrap: anywhere}
+#threadSendHelp.thread-warning {color: var(--danger-fg)}
+@media (max-width: 400px) {
+  .thread-fields {grid-template-columns: minmax(0,1fr)}
+}

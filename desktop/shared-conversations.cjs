@@ -3,6 +3,7 @@
 const {randomUUID} = require('node:crypto');
 const {apply,equal} = require('../renderer/conversation-sync.js');
 const {preserveHistory} = require('./history-snapshots.cjs');
+const {reserveThreads,verifyThreadWrite} = require('./project-threads.cjs');
 const {interrupt:interruptReply,followups,readyFollowup} = require('../renderer/conversation-turn.js');
 const terminalReplies = new Set(['done','error','cancelled']);
 const maxQueued = 20;
@@ -45,7 +46,11 @@ function routeOf(chat) {
 class SharedConversations {
   constructor(file, onChanged = () => {}) {
     this.file = file;
-    this.onChanged = onChanged;
+    this.observers = new Set();
+    this.onChanged = (source,snapshot) => {
+      for (const observe of this.observers) observe(snapshot);
+      onChanged(source,snapshot);
+    };
     this.pending = Promise.resolve();
     this.current = null;
     this.deleted = new Set();
@@ -62,6 +67,7 @@ class SharedConversations {
         for (const chat of data.chats) for (const reply of chat.messages || []) {
           if (markInterrupted(reply)) changed = true;
           if (reply.status === 'pending') {
+            if (reply.threadLinks || chat.messages.some(q=>q.id === reply.parentId && q.threadSource)) reply.threadInterrupted = true;
             interruptReply(reply,'上次运行已中断。'); changed = true;
           }
         }
@@ -75,6 +81,11 @@ class SharedConversations {
   }
 
   read() { return this.enqueue(() => this.current); }
+
+  observe(listener) {
+    this.observers.add(listener);
+    return () => this.observers.delete(listener);
+  }
 
   markRead(chatId,isReading) {
     return this.enqueue(async () => {
@@ -161,6 +172,20 @@ class SharedConversations {
           (m.pendingRunId === lease.runId || (m.id === chat.headId && terminalReplies.has(m.status))));
         if (nextAnswer && parent?.queuedFollowup?.id === lease.queueId) advanceQueue(chat,parent,nextAnswer.id);
       }
+      const groups = new Set();
+      for (const {id} of patch.edits) {
+        const lease = this.leases.get(id);
+        if ((!lease?.threadGroup && !lease?.threadSource) || lease.committed) continue;
+        const chat = next.chats.find(c => c.id === id);
+        if (!chat?.messages.some(m => m.pendingRunId === lease.runId)) continue;
+        const parentId = lease.threadSource?.chatId || id;
+        const group = this.leases.get(parentId);
+        if (lease.owner !== source || group?.owner !== source || !group.threadGroup ||
+            group.threadGroup.targets.some(t => this.leases.get(t.chatId)?.runId !== t.runId))
+          throw new Error('请重新确认关联对话。');
+        if (!groups.has(group)) verifyThreadWrite(next.chats,next.chats.find(c => c.id === parentId),group);
+        groups.add(group);
+      }
       if (!next.chats.some(c => c.id === next.selected)) next.selected = next.chats[0]?.id || null;
       // Draft keystrokes and streaming deltas cannot change branch ownership.
       if (patch.edits.some(edit=>edit.remove || edit.create || ['displaySource','contextStart','projectId','cwd']
@@ -169,6 +194,13 @@ class SharedConversations {
       if (equal(this.current,next)) return this.current;
       await this.file.write(next);
       this.current = await this.file.read(); // Return the durable image references.
+      for (const lease of groups) {
+        lease.committed = true;
+        for (const target of lease.threadGroup.targets) {
+          const child = this.leases.get(target.chatId);
+          if (child?.runId === target.runId) child.committed = true;
+        }
+      }
       for (const [lease,inputId] of consumedReceipts) lease.deliveries.delete(inputId);
       for (const edit of patch.edits) if (edit.remove) this.deleted.add(edit.id);
       this.onChanged(source,this.current);
@@ -338,7 +370,7 @@ class SharedConversations {
     if (failure) throw failure;
   }
 
-  reserve({runId,chatId,headId,queueId,queueText,replay},owner) {
+  reserve({runId,chatId,headId,queueId,queueText,replay,threadGroup},owner) {
     return this.enqueue(() => {
       if (![runId,chatId].every(id => typeof id === 'string' && /^[\w:-]{1,200}$/.test(id))) throw new Error('对话标识无效。');
       if (this.leases.has(chatId) || [...this.leases.values()].some(lease => lease.runId === runId || lease.forkSource === chatId))
@@ -356,8 +388,12 @@ class SharedConversations {
       // The renderer transfers the session from the old head to the pending
       // turn. Retain its identity only for this lease to validate /compact.
       const parent = chat.messages.find(m=>m.id===headId);
+      if (threadGroup) {
+        if (replay || queueId) throw new Error('此轮无法同时重放或消费队列。');
+        reserveThreads(this,chat,runId,threadGroup,owner);
+      }
       // Conversation edits use copy-on-write. Retain the pre-edit path only while replaying.
-      this.leases.set(chatId,{owner,runId,queueId,headId,
+      this.leases.set(chatId,{owner,runId,queueId,headId,...(threadGroup && {threadGroup}),
         ...(parent?.sessionId && {nativeSession:parent.sessionId,nativeParent:parent}),
         ...(replay && !queueId && {replaySource:chat})});
       return true;
@@ -399,6 +435,7 @@ class SharedConversations {
         const reply = next.chats.find(c => c.id === id)?.messages.find(m => m.pendingRunId === lease.runId);
         if (reply && markInterrupted(reply)) changed = true;
         if (reply?.status === 'pending') {
+          if (lease.threadGroup || lease.threadSource) reply.threadInterrupted = true;
           interruptReply(reply,'生成窗口关闭，本轮已中断。'); changed = true;
         }
       }

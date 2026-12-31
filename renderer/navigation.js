@@ -62,13 +62,13 @@
     current = key; persistTabs(); openChat(currentId(item),options);
   }
 
-  function openConversation(id,{newTab = false} = {}) {
+  function openConversation(id,{newTab = false,reveal = true} = {}) {
     const existing = tabs.find(item => currentId(item) === id);
-    if (existing) {pickTab(existing.key);return;}
+    if (existing) {pickTab(existing.key,{reveal});return;}
     if (newTab && booted && !compact()) {
       const item = makeTab(id);tabs.push(item);current = item.key;persistTabs();
     }
-    openChat(id);
+    openChat(id,{reveal});
   }
   function closeTab(key = current) {
     const n = tabs.findIndex(item => item.key === key);
@@ -208,9 +208,14 @@
   }
   function openPresets() {
     const control = $('newChatPresets');
-    CognixSurfaces.open(control,t('新建对话选项'),presets.map(({scene,name,icon}) => ({
+    const source = selected();
+    const entries = presets.map(({scene,name,icon}) => ({
       id:'newChatPreset-'+scene,label:t(name),icon,action:run(() => startScene(scene)),
-    })),{matchWidth:control.parentElement});
+    }));
+    if (window.CognixProjectThreads?.available(source)) entries.push({
+      id:'newChatPreset-thread',label:t('新建独立线程并提问'),icon:'layers',action:run(() => window.CognixProjectThreadUI.compose(source)),
+    });
+    CognixSurfaces.open(control,t('新建对话选项'),entries,{matchWidth:control.parentElement});
   }
 
   function setKind(kind) {
@@ -396,6 +401,9 @@
     const items = [
       ['新建对话','Ctrl+Shift+O',newChat],
       ...presets.map(({scene,name,hint}) => [name,hint,() => startScene(scene)]),
+      ...(window.CognixProjectThreads?.available(selected()) ?
+        [['新建独立线程并提问','在当前项目中后台运行',() => window.CognixProjectThreadUI.compose(selected())]] : []),
+      ['查看关联对话与子智能体','打开线程面板',() => window.CognixProjectThreadUI.open()],
       ['开启旁聊','独立对话与上下文预览',() => window.CognixChatActions.openSideChat(selected())],
       ['新建临时聊天','仅在此窗口保留',() => window.CognixTemporary.open()],
       ['隐私与数据','历史、记忆和备份',() => window.CognixPrivacy.open()],

@@ -17,6 +17,7 @@ const {StorageLocations,overlaps} = require('./storage-locations.cjs');
 const {StorageCache} = require('./storage-cache.cjs');
 const {LibraryStore} = require('./library.cjs');
 const {ProjectStore} = require('./projects.cjs');
+const {checkThreadStart,projectThreadRun} = require('./project-threads.cjs');
 const {bridgePaths, checkHarnessUpdate, installHarness, listHarnesses, openHarnessLogin, prepareImageDirectory, validateRun, launchTurn, withHarnessInUse, readCodexModelSettings} = require('./bridge.cjs');
 const {clearCodexModelCache} = require('./codex-models.cjs');
 const {codexConfigFile} = require('./codex-permissions.cjs');
@@ -959,11 +960,40 @@ function installHandlers() {
     let cancelled = false;
     let stepInputs;
     let initialReplyId;
+    const waiting = new AbortController();
     const starting = (async () => {
       const snapshot = await shared.read();
       const chat = snapshot.chats.find(item => item.id === request.chatId);
       const lease = shared.leases.get(request.chatId);
       initialReplyId = chat?.messages.find(m => m.pendingRunId === request.runId && m.status === 'pending')?.id;
+      checkThreadStart(chat,lease,request,initialReplyId);
+      let projectThreadTools;
+      if (lease?.threadGroup) {
+        const project = projects.list().projects.find(p => p.id === chat.projectId);
+        if (!project) throw new Error('原项目已不存在。');
+        const coordination = projectThreadRun({shared,sourceId:chat.id,lease,projectName:project.name,
+          signal:waiting.signal,emit,english:system.english(),
+          allowed:() => !cancelled && !windows.exiting && !owner.isDestroyed() && privacy.prefs.historyEnabled});
+        try {
+          // Start no parent CLI, file watcher or review until dispatch finishes.
+          // The parent never occupies a CLI slot while its targets need one.
+          const report = await coordination.collect();
+          if (cancelled || windows.exiting) {emit({type:'cancelled'});return;}
+          request = {...request,prompt:request.prompt+report};
+          validateRun(request);
+          projectThreadTools = coordination.tools;
+        } catch (error) {
+          // The parent has not run yet. Its existing session still points at
+          // the previous turn and is safe to resume after cancelling a wait.
+          const session = request.sessionId ? {sessionResumable:true,sessionId:request.sessionId} : {};
+          if (cancelled || windows.exiting) emit({type:'cancelled',...session});
+          else {
+            emit({type:'error',message:error.message,...session});
+            await notify('error').catch(() => {});
+          }
+          return;
+        }
+      }
       if (request.harness === 'stepcode') {
         if (!initialReplyId) throw new Error('未找到需要运行的 Step Code 回答。');
         stepInputs = new StepInputs(shared,request,lease,initialReplyId);
@@ -1029,6 +1059,7 @@ function installHandlers() {
         await reviews.finish(review,[],'cancelled').catch(() => {});
         emit({type:'cancelled',reviewId:review?.id});return;
       }
+      if (projectThreadTools) paths.projectThreadTools = projectThreadTools;
       paths.env.COGNIX_OUTPUT_DIR = outputs.outputDirectory;
       paths.interactiveCodex = true;
       paths.interactiveApprovals = Boolean(initialReplyId);
@@ -1155,11 +1186,13 @@ function installHandlers() {
         else if (initialReplyId && replyId !== initialReplyId) throw new Error('此操作所属的回答已结束，请打开当前回答。');
       }, async stop() {
       cancelled = true;
+      waiting.abort();
       runs.get(request.runId)?.prediction?.cancel();
       const turn = await starting;
       await turn?.stop();
     }});
     const retire = () => {
+      waiting.abort();
       runs.delete(request.runId);
       void windows.retireHidden(entry);
     };

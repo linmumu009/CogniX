@@ -7,6 +7,7 @@ const {randomUUID} = require('node:crypto');
 const {readProtocolLines} = require('./protocol-lines.cjs');
 const {createPredictionOffer} = require('./composer-prediction.cjs');
 const {zcodeGuidance} = require('./zcode-guidance.cjs');
+const {zcodeProjectTools} = require('./zcode-project-threads.cjs');
 const {zcodeUsage} = require('../native/turn-usage.cjs');
 
 const {choiceQuestions} = require('./choice-questions.cjs');
@@ -60,6 +61,8 @@ function launchZCodeTurn({paths,request,cwd,emit,validId},killTree) {
   const calls = new Map();
   const approvals = new Map();
   const tools = new Map();
+  const projectTools = zcodeProjectTools(paths,request,cwd);
+  const projectCalls = new Map();
   const send = message => {
     if (child.stdin.writable && !child.stdin.destroyed) child.stdin.write(JSON.stringify(message)+'\n');
   };
@@ -191,7 +194,28 @@ function launchZCodeTurn({paths,request,cwd,emit,validId},killTree) {
     const p = message.params;
     if (message.method === 'session/requestRuntimePreferences') {
       send({id:message.id,result:{nativeSearchEnhancementsEnabled:false,agentAlwaysBackgroundEnabled:false,
-        askUserQuestionAutoResolutionEnabled:false}});
+        askUserQuestionAutoResolutionEnabled:false,...(projectTools && {appControlEnabled:true})}});
+      return;
+    }
+    if (projectTools && message.method.startsWith('appControl/')) {
+      const current = p?.callerSessionId===sessionId && receiving && accepted && turnId && !outcome;
+      if (message.method==='appControl/cancel') {
+        const cancelled=Boolean(current && (p.turnId==null || p.turnId===turnId) && projectCalls.get(p.callId));
+        if (cancelled) projectCalls.set(p.callId,false);
+        send({id:message.id,result:{cancelled}});
+        return;
+      }
+      if (!current || p.turnId!==turnId || projectCalls.has(p.callId) || projectCalls.size>=8) {
+        send({id:message.id,error:{code:-32602,message:'Invalid or expired project operation'}});
+        return;
+      }
+      projectCalls.set(p.callId,true);
+      const active = () => !outcome && receiving && p.turnId===turnId && projectCalls.get(p.callId);
+      void projectTools.handle(message.method,p,active).then(result=>{
+        if (active()) send({id:message.id,result});
+      }).catch(()=>{
+        if (active()) send({id:message.id,error:{code:-32603,message:'Project operation unavailable'}});
+      }).finally(()=>projectCalls.delete(p.callId));
       return;
     }
     const active = receiving && p?.sessionId === sessionId && (!p.turnId || p.turnId === turnId);

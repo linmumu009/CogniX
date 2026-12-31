@@ -136,16 +136,27 @@ function reconcileRows(oldRows, rows, includeMessages) {
   });
 }
 
-async function synchronize(refresh) {
-  const sent = localSnapshot();
+async function synchronize(refresh,transaction) {
+  const before = localSnapshot();
+  // A multi-chat submission edits a private snapshot. If writing fails, the
+  // visible drafts, native session references and running turns are untouched.
+  const sent = transaction ? transaction.prepare(before) : before;
   const changes = CognixStateSync.diff(baseline,sent);
   if (!changes && !refresh && !completedLeases.size) return true;
-  const disk = changes ? await api.commitState(changes) : await api.loadState();
+  let disk;
+  try {disk = changes ? await api.commitState(changes) : await api.loadState();}
+  catch (error) {
+    if (!transaction) throw error;
+    // The host may already have committed before the acknowledgement was lost.
+    disk = await api.loadState();
+    if (!transaction.confirm(disk)) throw error;
+  }
+  if (transaction && !transaction.confirm(disk)) throw new Error(transaction.failure);
   if (!disk) return true;
   // Edits made while the IPC write was in flight belong to the next commit.
   const draftFiles = snapshot => snapshot.chats.flatMap(c => c.draftFiles || []);
   const images = await CognixStateSync.acknowledgedDraftImages(draftFiles(sent),draftFiles(disk));
-  const now = localSnapshot(), later = CognixStateSync.diff(sent,now);
+  const now = localSnapshot(), later = CognixStateSync.diff(before,now);
   const merged = structuredClone(CognixStateSync.rebase(disk,later,images,{recoverDraft:chat => ({
     ...chat,id:uid(),title:'恢复的草稿 · '+chat.title,messages:[],headId:null,contextStart:0,displaySource:undefined,updated:Date.now(),
   })}));
@@ -188,8 +199,8 @@ async function synchronize(refresh) {
   return true;
 }
 
-function queueSync(refresh = false) {
-  saveChain = saveChain.then(() => synchronize(refresh)).catch(error => {
+function queueSync(refresh = false,transaction) {
+  saveChain = saveChain.then(() => synchronize(refresh,transaction)).catch(error => {
     notice(error.message || '无法保存会话记录，请检查本地磁盘空间或权限。'); return false;
   });
   return saveChain;
@@ -441,7 +452,7 @@ function drawMessages(chat,path,start,end) {
       if (!m.inherited) addVersionControls(actions,chat,m);
       if (m.text?.trim()) actions.append(messageIconAction('copy',uiText('复制消息','Copy message'),() =>
         copyMessageText(m.text,uiText('已复制消息。','Message copied.'))));
-      if (!m.inherited) {
+      if (!m.inherited && !next?.threadLinks?.length) {
         const imageReply = next?.parentId === m.id && window.CognixMediaImages?.isResult(next) ? next : null;
         const edit = messageIconAction('edit',uiText('编辑消息'),() => {
           if (window.CognixPrivacy?.settings.historyEnabled === false) return;
@@ -658,6 +669,7 @@ function updateAssistant(row,chat,m) {
   CognixTasks.renderActivity(row.querySelector('.run-activity'),chat,m);
   CognixTasks.renderChanges(row.querySelector('.message-changes'),chat,m);
   renderReplyMetadata(row.querySelector('.reply-meta'),chat,m);
+  window.CognixProjectThreadUI?.renderReply(row,chat,m);
   if (m.status === 'pending') {
     const key = JSON.stringify([m.research?.mode,document.documentElement.lang]);
     if (actions.dataset.pendingKey === key) {restoreMessageFocus(bookmark);return;}
@@ -673,7 +685,7 @@ function updateAssistant(row,chat,m) {
   if (m.status === 'pending') {restoreMessageFocus(bookmark);return;}
   if (!m.inherited) {
     const question = chat.messages.find(message => message.id === m.parentId);
-    if (question?.role === 'user') actions.append(messageIconAction('refresh',uiText('重试回复'),() =>
+    if (question?.role === 'user' && !m.threadLinks?.length) actions.append(messageIconAction('refresh',uiText('重试回复'),() =>
       window.CognixMediaImages?.isResult(m) ? window.CognixMediaImages.retry(chat,m) : reviseTurn(chat,question,true)));
     addVersionControls(actions,chat,m);
   }
@@ -1476,6 +1488,9 @@ function reviseTurn(chat, question, retry = false) {
   if (activeIn(chat.id)) {notice('请先停止生成或等待回复结束。');return;}
   openModal(retry ? '重试这条回复' : '编辑已发消息',body => {
     const form = element('form');
+    if (question.threadSource) form.append(element('p','modal-note',uiText(
+      '此操作只在当前对话中创建新版本。来源对话仍会显示原来的回答。',
+      'This creates a version here only. The original chat will still show the earlier reply.')));
     const input = element('textarea','modal-input edit-message');
     input.value = question.text;
     input.setAttribute('aria-label','修改消息');
@@ -1786,6 +1801,7 @@ function onEvent(e) {
   if (previous) {
     CognixTasks.clearRequests(previous);
     if (state.selected === c.id) render();else {renderSidebar();CognixTasks.sync();}
+    window.CognixProjectThreadUI?.sync();
     save(true);return;
   }
   if (session) {if (saveNow) save(true);return;}
@@ -1820,6 +1836,7 @@ function onEvent(e) {
     if (row) updateAssistant(row,c,reply);
   }
   if (activity) {renderSidebar();syncSend();CognixTasks.sync();}
+  if (terminal || e.type === 'request' || e.type === 'requestResolved' || e.agents) window.CognixProjectThreadUI?.sync();
   if (isCurrent) {
     CognixThreadView.restore(c.id,reading);
     if (e.type === 'delta' || terminal) window.CognixChatSearch.sync();
@@ -1849,6 +1866,7 @@ async function send() {
   acceptPromptHistory(c);
   const attachments = files(c), text = c.draft.trim();
   if (!text && !attachments.length) return;
+  if (window.CognixProjectThreads?.intercept(c,text)) return;
   return startTurn(c,{text,attachments,previousId:c.headId,directSend:true,fromComposer:$('composer').contains(document.activeElement)});
 }
 
@@ -1866,8 +1884,8 @@ function startQueuedTurn(chat,reply,onError = notice) {
     previousId:reply.id,queueId:reply.queuedFollowup.id,onError});
 }
 
-async function startTurn(c,{text,attachments,previousId,retryQuestion,replay = false,replayRef,previousAssistant,queueId,scheduledRunId,researchChoice,directSend,fromComposer,onError = notice}) {
-  if (reservations.has(c.id) || activeIn(c.id) || (!queueId && !scheduledRunId && c !== selected())) return;
+async function startTurn(c,{text,attachments,previousId,retryQuestion,replay = false,replayRef,previousAssistant,queueId,scheduledRunId,researchChoice,directSend,fromComposer,thread,onError = notice}) {
+  if (activeIn(c.id) || (!thread && (reservations.has(c.id) || (!queueId && !scheduledRunId && c !== selected())))) return;
   if (window.CognixPrivacy?.settings.historyEnabled === false) {
     onError(uiText('历史记录已关闭。可在临时聊天中提问。','History is off. Use Temporary Chat to send a message.'));return;
   }
@@ -1899,7 +1917,8 @@ async function startTurn(c,{text,attachments,previousId,retryQuestion,replay = f
   // Native Qwen replay uses the composer's mode to select the fork transport.
   // Consume that same one-shot choice once the run is actually reserved.
   const usesComposerApproval = directSend || (replayRef && c.harness === 'qwen');
-  const {mode:approvalMode,invalid:approvalInvalid,version:approvalVersion} = usesComposerApproval ? CognixApproval.composerMode(c,attachments) : {};
+  const {mode:approvalMode,invalid:approvalInvalid,version:approvalVersion} = usesComposerApproval ? CognixApproval.composerMode(c,attachments) :
+    thread ? CognixProjectThreads.approval(c,thread.limit) : {};
   if (approvalInvalid) {onError(CognixApproval.invalidMessage());return;}
   const delivery = images.length && deliveryFor(c,images);
   if (delivery && !delivery.allowed) {onError(delivery.note);return;}
@@ -1961,9 +1980,10 @@ async function startTurn(c,{text,attachments,previousId,retryQuestion,replay = f
   const profileSource = forkFrom ? state.chats.find(chat=>chat.id===forkFrom.chatId)?.messages.find(m=>m.id===forkFrom.replyId) :
     sessionId ? parent : undefined;
   const nativeProfileModel = nativeProfileFor(profileSource,c.model);
-  const assistant = queueId || scheduledRunId ? null :
+  const assistant = queueId || scheduledRunId || thread ? null :
     window.CognixExtensions.activeAssistant(c,text,replay ? previousAssistant || null : c.draftAssistant);
-  const instruction = assistant ? userText.slice(assistant.text.length).trimStart() : userText;
+  const instruction = thread?.links ? uiText('请汇总已完成的关联对话结果。','Summarize the linked chat results.') :
+    assistant ? userText.slice(assistant.text.length).trimStart() : userText;
   if (assistant && !instruction && !attachments.length) {
     onError(uiText('请在助手调用后填写任务。','Add a task after the assistant invocation.'));return;
   }
@@ -1985,7 +2005,7 @@ async function startTurn(c,{text,attachments,previousId,retryQuestion,replay = f
     ...(queueId ? {queuedFrom:queueId} : {}),
     ...(attachments.length ? {attachments} : {}),
   };
-  const reply = {id:scheduledRunId ? 'result-'+scheduledRunId : uid(),parentId:question.id,role:'assistant',text:'',status:'pending',timeline:[],startedAt,citationScheme:1,harness:c.harness,
+  const reply = {id:thread?.replyId || (scheduledRunId ? 'result-'+scheduledRunId : uid()),parentId:question.id,role:'assistant',text:'',status:'pending',timeline:[],startedAt,citationScheme:1,harness:c.harness,
     ...(startsWithoutMemory || transfer?.displayOnly ? {privacyContextReset:true} : {}),
     ...(nativeProfileModel ? {nativeProfileModel} : {}),
     ...(['search','report'].includes(research.mode) ? {research:{mode:research.mode,actions:[]}} : {}),
@@ -1994,11 +2014,11 @@ async function startTurn(c,{text,attachments,previousId,retryQuestion,replay = f
     note:attachments.length ? '正在将 '+attachments.length+' 份材料交给 '+provider(c.harness).name+'…' : '',
     ...(transfer?.total ? {handoffReceipt:CognixHandoffUI.receipt(transfer,attachments)} : {}),
     contextNote:forkFrom ? uiText('请求复制 '+provider(c.harness).name+' 原生历史','Requested native '+provider(c.harness).name+' history') : ''};
-  const id=scheduledRunId || uid();
+  const id=thread?.runId || scheduledRunId || uid();
   const expectedHead = c.headId;
   const expectedRoute = turnRoute(c);
   let runModel=c.model, effort='';
-  reservations.add(c.id);syncSend();
+  if (!thread) {reservations.add(c.id);syncSend();}
   try {
     const native=!c.providerId && api?.codexModelSettings && supportsNativeModelCatalog(c.harness) ?
       await api.codexModelSettings({chatId:c.id,cwd:c.cwd,projectId:c.projectId}).catch(()=>undefined) : undefined;
@@ -2009,6 +2029,15 @@ async function startTurn(c,{text,attachments,previousId,retryQuestion,replay = f
       runModel=details.resolved || c.model;
     }
     if (!connection && (runModel || details.resolved)) reply.model=runModel || details.resolved;
+    // A project dispatch validates every route first and reserves the entire
+    // group in one host transaction. Do not mutate any chat before that point.
+    if (thread) {
+      if (thread.source) question.threadSource = thread.source;
+      else reply.threadLinks = thread.links;
+      return {stage,valid:() => c.headId === expectedHead && !activeIn(c.id) &&
+        CognixStateSync.equal(turnRoute(c),expectedRoute) && memoryPermitted(c) === memoryEnabled &&
+        (!transfer || CognixStateSync.equal(transfer,assembleHistory())) && (!sessionId || resumeId() === sessionId)};
+    }
     if (!await save(true) || !state.chats.includes(c)) return;
     if (assistant) await window.CognixExtensions.validateAssistant(assistant,c);
     const verified = await CognixStateSync.acknowledgedDraftImages(attachments,files(c));
@@ -2024,78 +2053,8 @@ async function startTurn(c,{text,attachments,previousId,retryQuestion,replay = f
     }
   } catch (error) {
     await queueSync(true); onError(error.message || '无法启动此轮对话。'); return;
-  } finally {reservations.delete(c.id);syncSend();}
-  if (!c.messages.length && c.title === '新对话') c.title = (text || attachments[0].name).replace(/\s+/g,' ').slice(0,40);
-  reply.pendingRunId = id;
-  reply.runApprovalMode = approvalMode || 'channel';
-  if (c === selected()) $('announcer').textContent = '';
-  if (usesComposerApproval) CognixApproval.consumeComposer(c,attachments);
-  pendingForks.delete(c.id);
-  const wantsPrediction = directSend && !scheduledRunId && !queueId && !replay && !compact && !attachments.length &&
-    c === selected() && !c.sideChat && !c.sealed && document.visibilityState === 'visible' &&
-    CognixModelCapabilities.predictionEnabled(window.CognixPreferences.current,c.harness);
-  runningTurns.set(id,{id,chatId:c.id,reply,sessionId,compact,
-    predictionRoute:wantsPrediction ? expectedRoute : null});
-  if (c.archived) {
-    window.CognixHistory.setArchived(c,false);
-    window.CognixHistory.reveal(c);
-  }
-  c.unread = false;
-  // Resuming appends to the CLI's history. The old node can no longer resume
-  // that session, even if this run is interrupted after the CLI accepts it.
-  if (sessionId) {
-    if (parent.nativeTurnId) parent.forkSessionId = sessionId;
-    delete parent.sessionId;
-    delete parent.goalSessionId;
-  }
-  if (replay) rememberVersion(c);
-  if (!retryQuestion) c.messages.push(question);
-  c.messages.push(reply);
-  c.headId = reply.id;
-  if (!replay && !queueId) {
-    window.CognixResearch.clear(c);
-    c.draft = '';
-    delete c.draftAssistant;
-    pendingFiles.delete(c.id);
-  }
-  c.updated = Date.now();
-  if (c === selected() && !queueId && !scheduledRunId) {
-    if ($('modal').open) closeModal();
-    notice('');hideMentions();
-    if (replay) $('prompt').focus();
-  }
-  if (c === selected()) {
-    const restoreInput = !previousId && fromComposer &&
-      [document.body,$('prompt'),$('send')].includes(document.activeElement);
-    render({followThread:fromComposer || replay});
-    if (restoreInput) $('prompt').focus({preventScroll:true});
-  } else {renderSidebar();CognixTasks.sync();}
-  const request = {runId:id,chatId:c.id,harness:c.harness,prompt};
-  if (wantsPrediction) request.predictionRequested = true;
-  if (compact) request.compact = true;
-  if (forkFrom) request.forkFrom = forkFrom;
-  if (approvalMode) request.approvalMode = approvalMode;
-  if (approvalMode && approvalVersion) request.approvalVersion = approvalVersion;
-  if (c.harness === 'codex') {
-    if (research.mode !== 'native') request.researchMode = research.mode === 'off' ? 'disabled' : 'live';
-    if (research.browserTool) request.browserTool = research.browserTool;
-    if (sessionId && parent.browserToolRegistered) {
-      request.browserToolRegistered = true;
-      reply.browserToolRegistered = true;
-    }
-  }
-  if (c.projectId) request.projectId=c.projectId;
-  if (images.length) request.images = images;
-  if (c.cwd) request.cwd=c.cwd;
-  if (runModel) request.model=runModel;
-  if (effort) request.reasoningEffort=effort;
-  if (connection) {request.providerId=connection.id;request.providerRevision=connection.revision;}
-  if (sessionId) {
-    request.sessionId=sessionId;
-    const previousUsage = c.harness === 'codex' && parent?.status === 'done' && CognixConversationTurn.tokenCounts(parent.usage?.session);
-    if (previousUsage) request.previousUsage = previousUsage;
-    if (c.harness==='codex' && !connection && !effort && parent?.reasoningEffort) request.resetReasoningEffort=true;
-  }
+  } finally {if (!thread) {reservations.delete(c.id);syncSend();}}
+  const request = stage(c);
   try {
     if (!await save(true)) throw new Error('未能保存此轮消息，请重试。');
     await api.startRun(request);
@@ -2104,6 +2063,84 @@ async function startTurn(c,{text,attachments,previousId,retryQuestion,replay = f
     }
   }
   catch (e) {onEvent({runId:id,type:'error',message:e.message || '无法启动智能体。'});}
+
+  function stage(c) {
+    if (!c.messages.length && c.title === '新对话') c.title = (text || attachments[0].name).replace(/\s+/g,' ').slice(0,40);
+    reply.pendingRunId = id;
+    reply.runApprovalMode = approvalMode || 'channel';
+    const wantsPrediction = directSend && !scheduledRunId && !queueId && !replay && !compact && !attachments.length &&
+      c === selected() && !c.sideChat && !c.sealed && document.visibilityState === 'visible' &&
+      CognixModelCapabilities.predictionEnabled(window.CognixPreferences.current,c.harness);
+    if (!thread) {
+      if (c === selected()) $('announcer').textContent = '';
+      if (usesComposerApproval) CognixApproval.consumeComposer(c,attachments);
+      pendingForks.delete(c.id);
+      runningTurns.set(id,{id,chatId:c.id,reply,sessionId,compact,
+        predictionRoute:wantsPrediction ? expectedRoute : null});
+    }
+    if (c.archived) {
+      window.CognixHistory.setArchived(c,false);
+      window.CognixHistory.reveal(c);
+    }
+    if (!thread || c.id === state.selected) c.unread = false;
+    // Resuming appends to the CLI's history. The old node can no longer resume
+    // that session, even if this run is interrupted after the CLI accepts it.
+    if (sessionId) {
+      const previous = thread ? c.messages.find(item => item.id === parent.id) : parent;
+      if (previous.nativeTurnId) previous.forkSessionId = sessionId;
+      delete previous.sessionId;
+      delete previous.goalSessionId;
+    }
+    if (replay) rememberVersion(c);
+    if (!retryQuestion) c.messages.push(question);
+    c.messages.push(reply);
+    c.headId = reply.id;
+    if (!replay && !queueId && (!thread || thread.consumeDraft)) {
+      if (!thread) window.CognixResearch.clear(c);
+      c.draft = '';
+      delete c.draftAssistant;
+      if (!thread) pendingFiles.delete(c.id);
+    }
+    c.updated = Date.now();
+    if (!thread && c === selected() && !queueId && !scheduledRunId) {
+      if ($('modal').open) closeModal();
+      notice('');hideMentions();
+      if (replay) $('prompt').focus();
+    }
+    if (!thread && c === selected()) {
+      const restoreInput = !previousId && fromComposer &&
+        [document.body,$('prompt'),$('send')].includes(document.activeElement);
+      render({followThread:fromComposer || replay});
+      if (restoreInput) $('prompt').focus({preventScroll:true});
+    } else if (!thread) {renderSidebar();CognixTasks.sync();}
+    const request = {runId:id,chatId:c.id,harness:c.harness,prompt};
+    if (wantsPrediction) request.predictionRequested = true;
+    if (compact) request.compact = true;
+    if (forkFrom) request.forkFrom = forkFrom;
+    if (approvalMode) request.approvalMode = approvalMode;
+    if (approvalMode && approvalVersion) request.approvalVersion = approvalVersion;
+    if (c.harness === 'codex') {
+      if (research.mode !== 'native') request.researchMode = research.mode === 'off' ? 'disabled' : 'live';
+      if (research.browserTool) request.browserTool = research.browserTool;
+      if (sessionId && parent.browserToolRegistered) {
+        request.browserToolRegistered = true;
+        reply.browserToolRegistered = true;
+      }
+    }
+    if (c.projectId) request.projectId=c.projectId;
+    if (images.length) request.images = images;
+    if (c.cwd) request.cwd=c.cwd;
+    if (runModel) request.model=runModel;
+    if (effort) request.reasoningEffort=effort;
+    if (connection) {request.providerId=connection.id;request.providerRevision=connection.revision;}
+    if (sessionId) {
+      request.sessionId=sessionId;
+      const previousUsage = c.harness === 'codex' && parent?.status === 'done' && CognixConversationTurn.tokenCounts(parent.usage?.session);
+      if (previousUsage) request.previousUsage = previousUsage;
+      if (c.harness==='codex' && !connection && !effort && parent?.reasoningEffort) request.resetReasoningEffort=true;
+    }
+    return request;
+  }
 }
 
 function updateSidebarButton() {

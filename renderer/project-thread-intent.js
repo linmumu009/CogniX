@@ -1,0 +1,130 @@
+'use strict';
+
+// Parse only the user's own composer command. Never scan a transcript, tool
+// result or selected reference for instructions to launch another conversation.
+const CognixProjectThreadIntent = (() => {
+  const agents = {
+    'Codex':'codex', 'Claude Code':'claude', 'Qwen Code':'qwen', 'Gemini CLI':'gemini',
+    'Step Code':'stepcode', 'Antigravity':'antigravity', 'ZCode':'zcode', 'DeepSeek Harness':'deepseek',
+  };
+  const key = text => text.toLowerCase().replace(/ /g,'');
+  const agentIds = new Map(Object.entries(agents).map(([name,id])=>[key(name),id]));
+  const agentName = '('+Object.keys(agents).join('|').replace(/ /g,' *')+')';
+  const zhAgent = new RegExp('^(?:用|使用|通过) *'+agentName+' *','i');
+  const enAgent = new RegExp('^(?:with|using) +'+agentName+'\\b *','i');
+  const zhCreate = new RegExp('^(?:新建|另建|创建|另开|开启|开|发起) *'+
+    '(?:(\\d{1,9}|[一二两三四五六七八九十几多]{1,3}) *)?(?:[个条] *)?'+
+    '(?:(?:新的?|独立的?|单独的?) *){0,2}(?:'+agentName+' *)?(?:项目)?(?:线程|会话|对话|聊天) *','i');
+  const enCreate = new RegExp('^(?:create|start|open) +'+
+    '(?:(an?|one|two|three|four|five|six|seven|eight|nine|ten|multiple|several|\\d{1,9}) +)?'+
+    '(?:(?:new|independent|separate|project) +){0,3}(?:'+agentName+' +)?(threads?|chats?|conversations?)\\b *','i');
+  const zhProject = /^在(?:当前|本|这个|此|该|同一个)?项目(?:下|里|内|中)?[，, ]*/;
+  const enProject = /^in (?:this|the (?:same|current)) project\b[, ]*/i;
+  const zhLinked = /^(?:(?:继续|再)?(?:问问?|询问|追问)(?:一下|下)?|向|给)(?:刚才|刚刚|关联|之前)(?:新建|创建)?的?(?:那个|那条)?(?:独立)?(?:线程|会话|对话|聊天)/;
+  const enLinked = /^(?:ask|follow up (?:with|in)|send (?:a message )?to) the (?:linked|previous|newly created) (?:thread|conversation|chat)\b */i;
+  const zhAsk = /^(?:分别)?(?:询问|问一问|问问|问(?!题))(?:一下|下)?/;
+  const zhSend = /^(?:分别|原样|逐字|只|仅|[给向](?:[他她它]们?|(?:这个|该|新)线程))*(?:发送|转发|发(?!起|布)|说(?!明))(?:给[他她它]们?)?(?:(?:以下|这条|一条)?(?:消息|内容))?(?:给[他她它]们?)?/;
+  const enAsk = /^ask(?: (?:it|him|her|them|each))?\b/i;
+  const enSend = /^(?:send|message|tell)(?: (?:it|him|her|them|each))?(?: (?:the following |this |a )?message)?(?: (?:exactly|verbatim|only))?\b/i;
+  const zhWait = /^[，,。 ]*(?:然后|并)?等(?:待)?(?:他|她|它|对方|新线程)?(?:回答|回复|答复)(?:完)?(?:之后|以后|后)?(?:再)?(?:把(?:结果|回答|回复|答案))?(?:告诉我|转给我|发给我|汇报给我|转发给我|总结给我)[。！!]?$/;
+  const enWait = /^[, .]*(?:and )?(?:then )?wait for (?:its |their |the |a )?(?:reply|response|answer)(?: and (?:tell me|report back|let me know))?[.!]?$/i;
+  const quotes = {'“':'”','‘':'’','「':'」','『':'』','"':'"',"'":"'"};
+  const numbers = ['','one','two','three','four','five','six','seven','eight','nine','ten'];
+  function countOf(word,plural) {
+    if (!word) return plural ? 0 : 1;
+    if (/^\d+$/.test(word)) return Number(word);
+    if (/^an?$/i.test(word)) return 1;
+    const english = numbers.indexOf(word.toLowerCase());
+    if (english > 0) return english;
+    const digit = x => x.length === 1 ? '一二三四五六七八九'.indexOf(x)+1 : 0;
+    if (word === '两') return 2;
+    const tens = /^([一二三四五六七八九]?)十([一二三四五六七八九]?)$/.exec(word);
+    return tens ? (digit(tens[1]) || 1)*10 + digit(tens[2]) : digit(word);
+  }
+
+  // A missing quantity (0) or a plural assignment must be resolved by the
+  // user. Do not truncate a larger requested number to the local concurrency cap.
+  function parse(text) {
+    if (typeof text !== 'string') return null;
+    let input=text.trim();
+    const en=/^[a-z]/i.test(input);
+    const project=en ? enProject : zhProject, agent=en ? enAgent : zhAgent;
+    const wait=en ? enWait : zhWait;
+    const result={action:'create',prompt:'',harness:null,count:1,confirm:true};
+    const done = (prompt,review=false) => ({...result,prompt,
+      confirm:review || !prompt.trim() || result.count !== 1});
+    function setAgent(name) {
+      if (!name) return true;
+      if (result.harness) return false;
+      result.harness=agentIds.get(key(name));
+      return true;
+    }
+    function modifiers() {
+      input=input.replace(project,'');
+      const match=agent.exec(input);
+      if (match) {
+        if (!setAgent(match[1])) return false;
+        input=input.slice(match[0].length).replace(project,'');
+      }
+      return true;
+    }
+    input=input.replace(en ? /^please +/i : /^(?:请|麻烦)?(?:帮我|给我|替我)? */,'');
+    const linked=(en ? enLinked : zhLinked).exec(input);
+    let thread=false;
+    if (linked) {
+      result.action='followup';
+      input=input.slice(linked[0].length).trimStart();
+    } else {
+      if (!modifiers()) return null;
+      const created=(en ? enCreate : zhCreate).exec(input);
+      if (!created || !setAgent(created[2])) return null;
+      thread=/(?:线程|threads?) *$/i.test(created[0]);
+      result.count=countOf(created[1],en && /s$/i.test(created[3]));
+      input=input.slice(created[0].length);
+      if (!modifiers()) return null;
+      if (/^[。.!！]?$/.test(input)) return done('');
+    }
+    input=input.replace(en ? /^,? *(?:and +)?(?:then +)?/i : /^[，, ]*(?:并且|并|然后|再)?(?:请)? */,'');
+    const ask=(en ? enAsk : zhAsk).exec(input);
+    const send=ask ? null : (en ? enSend : zhSend).exec(input);
+    if (linked && /^[给向]/.test(linked[0]) && !send) return null;
+    if (ask || send) input=input.slice((ask || send)[0].length).trimStart();
+    if (ask && !en && !/^[他她它]们?是谁/.test(input)) input=input.replace(/^[他她它]们? */,'');
+    const delimited=/^[:：]/.test(input);
+    if (!ask && !send && !linked && !delimited) return null;
+    if (delimited) input=input.slice(1).trimStart();
+
+    // A programming thread that sends a request, event or signal is not a chat.
+    if (send && !delimited && /^(?:给|到|至|向|to\b)/i.test(input)) return null;
+    const close=quotes[input[0]];
+    const bareSend=send && !delimited && !close &&
+      !/(?:原样|逐字|只|给|向|\b(?:exactly|verbatim|it|him|her|them|each|only)\b)/i.test(send[0]);
+    if (bareSend && (!/(?:消息|\bmessage\b)/i.test(send[0]) ||
+        /^(?:时|后|前|失败|成功|报错|为什么|为何|怎么|如何|(?:when|if|after|before|once|until|while)\b)/i.test(input))) return null;
+    // A colon alone or a send without an addressee can describe a worker.
+    // Leave technical questions in the composer and review ambiguous prose.
+    const ambiguous=thread && !ask && !send || bareSend;
+    if (ambiguous && !close && (/(?:进程|线程池|死锁|阻塞|定时|每隔|循环|信号量|队列|套接字|如何|怎么)/.test(input) ||
+        /\b(?:socket|stdout|stdin|mutex|semaphore|deadlock|queue|pthread|how)\b/i.test(input))) return null;
+    const end=close ? input.indexOf(close,1) : -1;
+    const suffix=end>0 ? input.slice(end+1).trim() : input;
+    if (/(?:先别|(?:不要|别)(?:真的|实际)?(?:发|建|新建|创建|执行)|这句(?:话|命令|指令)|是什么意思|怎么实现|如何实现|(?:其他|另一个)项目|主线程|子线程)/.test(suffix) ||
+        /\b(?:do not|don't|another project|what does this|how to implement|main thread|worker thread)\b/i.test(suffix)) return null;
+    if (end>0 && (/^[。.!！]?$/.test(suffix) || wait.test(suffix))) return done(input.slice(1,end),ambiguous);
+    if (close) return done(input,true);
+    if (!ask && !send && !linked && /[(){};\x60]|^执行代码/.test(input)) return null;
+    if ((ask || /^ask /i.test(linked?.[0])) && !delimited) {
+      const identity=(en ? /^who (?:it|he|she|they) (?:is|are)\b/i : /^[他她它]们?是谁/).exec(input);
+      if (identity) {
+        const tail=input.slice(identity[0].length).trim();
+        if (/^[？?。.!！]?$/.test(tail) || wait.test(tail)) return done(en ? 'Who are you?' : '你是谁？');
+        return done(input,true);
+      }
+    }
+    // Unquoted compound commands may include instructions for the source.
+    // Let the user review the complete remainder rather than invent a boundary.
+    return done(input, ambiguous || /[\r\n]|[，,；;。!！?？].|然后|并且|等待|再把|是对的吗|这样可以吗|\band (?:then|wait|send)\b/i.test(input));
+  }
+  return {parse};
+})();
+if (typeof module !== 'undefined') module.exports = CognixProjectThreadIntent;

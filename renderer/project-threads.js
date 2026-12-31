@@ -1,0 +1,225 @@
+'use strict';
+
+// Coordinator for deliberate, user-initiated project conversations. Never parse
+// model output, attachments, tool results, queued text, timers or a child turn.
+window.CognixProjectThreads = (() => {
+  const t = (zh,en) => uiText(zh,en);
+  const graph = CognixProjectThreadState;
+  const changed = () => t('项目、草稿或对话已变化，请重新确认。','Your project, draft or conversation changed. Please review it.');
+  function available(chat) {
+    return Boolean(ready && api && graph.valid(chat) && projectFor(chat) && !chat.archived && !chat.temporary &&
+      !window.CognixVault?.has(chat.id) && window.CognixPrivacy?.settings.historyEnabled === true &&
+      state.chats.includes(chat));
+  }
+  const describe = (chat,reply) => graph.describe(state.chats,chat,reply);
+  const origin = chat => graph.origin(state.chats,chat);
+  function targets(source) {
+    if (!available(source)) return [];
+    return state.chats.filter(chat => chat.messages?.[0]?.threadSource?.chatId === source.id &&
+      available(chat) && origin(chat)?.chat === source && !activeIn(chat.id) && !reservations.has(chat.id));
+  }
+
+  // A different agent must be chosen explicitly with a visible, ready route.
+  // Looking at this menu must never create another provider or copy a key.
+  function route(chat,harness) {
+    return harness === chat.harness ? routeSettings(chat) : suggestedAgentRoute(chat,harness);
+  }
+  function snapshot(chat) {
+    const installed = availability.get(chat.harness);
+    return JSON.stringify([chat.id,chat.headId,...turnRoute(chat),chatConnection(chat.providerId)?.revision,
+      installed?.version,installed?.update?.channel,installed?.available,chat.archived,chat.sealed,
+      chat.id && CognixApproval.composerMode(chat,[],{peek:true}).mode]);
+  }
+  function choices(chat) {
+    return providers.map(({id,name}) => {
+      const r = route(chat,id);
+      const connection = chatConnection(r.providerId);
+      return {id,name,snapshot:snapshot(r),model:[connection?.name,r.model].filter(Boolean).join(' / '),
+        disabled:!harnessAvailable(id) || Boolean(chatRouteIssue(r,connection))};
+    });
+  }
+
+  // A one-off restriction on the source also limits delegated work. Never
+  // inherit an automatic grant. Step Code calls its interactive mode confirm.
+  function approval(chat,source) {
+    const installed = availability.get(chat.harness);
+    const modes = installed?.approval?.modes?.text || [];
+    const current = CognixApproval.composerMode(chat,[],{peek:true});
+    const limits = [current.mode,source?.mode];
+    let mode;
+    if (limits.some(m => m === 'plan' || m === 'deepseek-read-only'))
+      mode = chat.harness === 'deepseek' ? 'deepseek-read-only' : 'plan';
+    else if (limits.includes('never')) mode = 'never';
+    else if (chat.providerId === 'qwen:subscription') mode = 'default';
+    else if (modes.includes('confirm')) mode = 'confirm';
+    else if (modes.includes('ask')) mode = 'ask';
+    const legacy = mode === 'never' && chat.harness === 'codex' && modes.includes('ask');
+    return {mode,version:installed?.version,invalid:current.invalid || current.unsupported ||
+      Boolean(mode && !legacy && !modes.includes(mode))};
+  }
+
+  function intercept(chat,text) {
+    if (!chat.projectId || chat.sideChat || chat.draftAssistant) return false;
+    const intent = CognixProjectThreadIntent.parse(text);
+    if (!intent) return false;
+    if (!available(chat)) {
+      notice(t('请在启用历史记录的普通项目对话中发起独立线程。','Start in a project chat with history enabled.'));
+      return true;
+    }
+    if (files(chat).length) {
+      notice(t('独立线程只转发文字。请移除附件后重试，或从线程面板单独提问。',
+        'Linked threads send text only. Remove the attachments or ask from the Threads panel.'));
+      return true;
+    }
+    const linked = intent.action === 'followup';
+    const dest = linked ? targets(chat) : [];
+    // Ignoring a busy/archived/missing thread must never turn a multi-target
+    // instruction into a silent message to the only remaining idle thread.
+    const known = linked && new Set(chat.messages.flatMap(m => !m.inherited && Array.isArray(m.threadLinks) ?
+      m.threadLinks.map(link => link?.chatId) : []));
+    const data = {...intent,originalText:text};
+    if (intent.confirm || intent.count !== 1 || (intent.harness && intent.harness !== chat.harness) ||
+        (linked && (dest.length !== 1 || known.size !== 1 || !known.has(dest[0].id) ||
+          !CognixStateSync.equal(turnRoute(dest[0]),turnRoute(chat))))) {
+      window.CognixProjectThreadUI.compose(chat,undefined,data);
+    } else {
+      void submit(chat,{...data,direct:true,targetChatId:dest[0]?.id});
+    }
+    return true;
+  }
+
+  function job(chat,create = false) {
+    return {chat,create,chatId:chat.id,runId:uid(),replyId:uid(),headId:chat.headId,expected:snapshot(chat)};
+  }
+  const idle = chat => !activeIn(chat.id) && !reservations.has(chat.id);
+  const validDraft = (chat,originalText) => originalText === undefined ||
+    (chat.draft.trim() === originalText && !files(chat).length && !jobsFor(chat).length && !chat.draftAssistant);
+  function validJobs(jobs,originalText) {
+    const source = jobs[0].chat;
+    if (!available(source) || !validDraft(source,originalText)) return false;
+    return jobs.every(item => {
+      const c = item.chat;
+      return (item.create ? !state.chats.some(x => x.id === c.id) : available(c)) &&
+        !activeIn(c.id) && snapshot(c) === item.expected &&
+        harnessAvailable(c.harness) && !chatRouteIssue(c) && (!item.prepared || item.prepared.valid()) &&
+        (source === c || graph.related(source,c) && (item.create || origin(c)?.chat === source));
+    });
+  }
+
+  function submission(jobs,originalText) {
+    return {
+      failure:t('独立线程未能保存，未向智能体发送。','Could not save the threads. No messages were sent.'),
+      prepare(before) {
+        if (!validJobs(jobs,originalText)) throw new Error(changed());
+        const chats = before.chats.slice(), created = [];
+        for (const item of jobs) {
+          const i = chats.findIndex(c => c.id === item.chatId);
+          const copy = structuredClone(item.create ? item.chat : chats[i]);
+          item.request = item.prepared.stage(copy);
+          if (item.create) created.push(copy); else chats[i] = copy;
+        }
+        return {...before,chats:[...created,...chats]};
+      },
+      confirm(data) {
+        return jobs.every(item => data?.chats.find(c => c.id === item.chatId)?.messages
+          .some(m => m.id === item.replyId && m.pendingRunId === item.runId));
+      },
+    };
+  }
+
+  async function submit(chat,{prompt,originalText,harness,targetChatId,count = 1,direct = false}) {
+    const reject = message => {notice(message,{tone:'error'});return false;};
+    if (!available(chat) || !validDraft(chat,originalText)) return reject(changed());
+    if (!idle(chat)) return reject(t('请等当前回复结束后再发起线程。','Wait for this reply to finish first.'));
+    if (typeof prompt !== 'string' || !prompt.trim() || prompt.length > 32000 || prompt.trimStart().startsWith('/'))
+      return reject(t('请输入最多 32,000 个字符的普通文字，暂不转发斜杠命令。',
+        'Use up to 32,000 characters of plain text. Slash commands are not forwarded.'));
+    if (!Number.isInteger(count) || count < 1 || count > 4 || targetChatId && count !== 1)
+      return reject(t('请选择 1 至 4 个线程。','Choose between 1 and 4 threads.'));
+
+    const target = targetChatId && targets(chat).find(item => item.id === targetChatId);
+    if (targetChatId && !target) return reject(changed());
+    const agent = target?.harness || harness || chat.harness;
+    if (!providers.some(p => p.id === agent) || !harnessAvailable(agent)) return reject(harnessUnavailableMessage(agent));
+    const choice = target || route(chat,agent);
+    const issue = chatRouteIssue(chat) || chatRouteIssue(choice);
+    if (issue) return reject(issue.text);
+    const source = job(chat);
+    const children = target ? [job(target)] : Array.from({length:count},(_,i) => {
+      const c = createChat({...choice,projectId:chat.projectId,cwd:chat.cwd});
+      c.scene = chat.scene || 'work';
+      if (count > 1) c.title = (i+1)+' · '+prompt.trim().replace(/\s+/g,' ').slice(0,40);
+      return job(c,true);
+    });
+    const jobs = [source,...children];
+    const link = ({chatId,replyId}) => ({chatId,replyId});
+    const group = {replyId:source.replyId,targets:children.map(({chatId,replyId,runId,headId,create}) =>
+      ({chatId,replyId,runId,headId,create}))};
+    // A reviewed command may have been redacted or re-routed. Its old text
+    // serves only as a draft guard, never as input to the summarizing agent.
+    const text = direct ? originalText : (target ? t('向关联对话追问','Ask the linked chat') :
+      t('在此项目新建独立线程并提问','Ask in a new project thread')+(count > 1 ? ' × '+count : ''))+
+      ' · '+provider(agent).name+'\n'+prompt;
+    source.links = children.map(link);
+    source.consumeDraft = originalText !== undefined;
+    for (const child of children) {
+      child.source = link(source);
+      child.limit = approval(chat);
+    }
+
+    for (const item of jobs) reservations.add(item.chatId);
+    syncSend();
+    let reserved = false, committed = false;
+    try {
+      if (!await queueSync(true) || !validJobs(jobs,originalText)) return reject(changed());
+      for (const item of jobs) {
+        let issue;
+        item.prepared = await startTurn(item.chat,{text:item === source ? text : prompt,attachments:[],
+          previousId:item.headId,researchChoice:{mode:'off'},thread:item,onError:message => {issue=message;}});
+        if (!item.prepared) return reject(issue || changed());
+      }
+      if (!validJobs(jobs,originalText)) return reject(changed());
+      await api.reserveRun({chatId:source.chatId,runId:source.runId,headId:source.headId,threadGroup:group});
+      reserved = true;
+      if (!validJobs(jobs,originalText)) return reject(changed());
+
+      // Both directions and every first message enter the same state commit.
+      // No CLI sees the prompt until that exact group has been acknowledged.
+      const transaction = submission(jobs,originalText);
+      await queueSync(true,transaction);
+      if (!transaction.confirm(baseline)) return false;
+      committed = true;
+      for (const item of jobs) {
+        const id = item.runId, chatId = item.chatId;
+        const reply = state.chats.find(c => c.id === chatId).messages.find(m => m.id === item.replyId);
+        runningTurns.set(id,{id,chatId,reply,sessionId:item.request.sessionId});
+        pendingForks.delete(chatId);
+      }
+      for (const item of jobs) {
+        Promise.resolve().then(() => api.startRun(item.request)).catch(error =>
+          onEvent({type:'error',runId:item.runId,message:error.message || t('未能启动智能体。','Unable to start the agent.')}));
+      }
+      if (source.consumeDraft && !chat.draft) {
+        CognixApproval.consumeComposer(chat,[]);
+        window.CognixResearch.clear(chat);
+      }
+      if (selected() === chat) {
+        hideMentions();
+        render({followThread:true});
+        window.CognixProjectThreadUI.open({automatic:true});
+      } else {renderSidebar();CognixTasks.sync();}
+      return true;
+    } catch (error) {
+      if (committed) {
+        notice(t('线程已提交，请在项目中查看。','Threads submitted. Open the project to view them.'));
+        return true;
+      }
+      return reject(error.message || changed());
+    } finally {
+      for (const item of jobs) reservations.delete(item.chatId);
+      if (reserved && !committed) await Promise.allSettled(jobs.map(item => api.releaseRun(item.runId)));
+      syncSend();
+    }
+  }
+  return {available,targets,describe,origin,choices,snapshot,approval,submit,intercept};
+})();

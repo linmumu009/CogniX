@@ -7,6 +7,7 @@ const {choiceQuestions}=require('./choice-questions.cjs');
 const {readProtocolLines}=require('./protocol-lines.cjs');
 const {createPredictionOffer}=require('./composer-prediction.cjs');
 const {createClaudeGuidance}=require('./claude-guidance.cjs');
+const {claudeProjectTools}=require('./claude-project-threads.cjs');
 
 // Keep stdin open until the final result: Claude routes tool decisions back to
 // the host on this same stream. No CLI or project setting is written here.
@@ -38,7 +39,8 @@ function launchClaudeTurn({paths,request,cwd,emit,blocks,provider},killTree) {
     env.COGNIX_MODEL_SESSION=fork.threadId;
     env.COGNIX_MODEL_FORK_AT=fork.lastTurnId;
   }
-  const child=spawn(paths.executable,['claude-stream'],{cwd,env,windowsHide:true,
+  const projectTools=claudeProjectTools(paths,request);
+  const child=spawn(paths.executable,[projectTools?'claude-thread-stream':'claude-stream'],{cwd,env,windowsHide:true,
     detached:process.platform!=='win32',stdio:['pipe','pipe','pipe']});
   const pending=new Map();
   const liveModes=['ask','auto-edit'];
@@ -140,11 +142,19 @@ function launchClaudeTurn({paths,request,cwd,emit,blocks,provider},killTree) {
   function onControl(frame) {
     const id=frame.request_id, op=frame.request;
     if (typeof id!=='string' || !id || id.length>512 || !op) return fail('Claude Code 请求格式无效。');
+    if (projectTools && op.subtype==='mcp_message' && op.server_name==='cognix') {
+      const active=()=>sessionId && (!frame.session_id || frame.session_id===sessionId) &&
+        !terminal && !prediction && !childClosed && child.stdin.writable;
+      void projectTools.handle(frame,active,respond).catch(()=>fail('Claude Code 项目对话工具调用失败。'));
+      return;
+    }
     if (op.subtype!=='can_use_tool') {
       send({type:'control_response',response:{subtype:'error',request_id:id,error:'Unsupported request'}});
       return;
     }
-    if (!sessionId || !paths.interactiveApprovals || !op.input || typeof op.input!=='object' ||
+    const projectOp=op.mcp_server?.source==='sdk' && op.mcp_server.name==='cognix';
+    const permission=projectOp ? projectTools?.permission(op) : undefined;
+    if (projectOp && !permission || !sessionId || !paths.interactiveApprovals || !op.input || typeof op.input!=='object' ||
         pending.size>=24 || [...pending.values()].some(item=>item.id===id)) {
       respond(id,{behavior:'deny',message:'Interactive approval unavailable for this request.'});
       emit({type:'status',text:'当前操作无法通过此通道交互，已拒绝 Claude Code 请求。'});
@@ -172,8 +182,8 @@ function launchClaudeTurn({paths,request,cwd,emit,blocks,provider},killTree) {
       emit({type:'status',text:'无法完整显示或核对 Claude Code 的操作，已拒绝该请求。'});
       return;
     }
-    const rule=claudeRule(op,paths);
-    pending.set(requestId,{id,input:op.input,rule});
+    const rule=projectOp ? undefined : claudeRule(op,paths);
+    pending.set(requestId,{id,input:op.input,rule,permission});
     emit({type:'request',requestId,kind:'approval',title:'Claude Code · '+String(op.tool_name || 'Tool').slice(0,120),
       detail,...(rule && {rule:rule.preview}),decisions:rule?['allow','allowRule','deny','cancel']:['allow','deny','cancel'],...(command && {approval:{operation:'terminal',
         fields:[{kind:'command',text:command},...(typeof op.input.description==='string'?
@@ -216,7 +226,9 @@ function launchClaudeTurn({paths,request,cwd,emit,blocks,provider},killTree) {
     } else if (frame.type==='control_request') {
       onControl(frame);
     } else if (frame.type==='control_cancel_request') {
+      projectTools?.cancel(frame.request_id);
       for (const [requestId,item] of pending) if (item.id===frame.request_id) {
+        item.permission?.('cancel');
         pending.delete(requestId);
         emit({type:'requestResolved',requestId,outcome:'expired'});
       }
@@ -224,6 +236,7 @@ function launchClaudeTurn({paths,request,cwd,emit,blocks,provider},killTree) {
       if (!sessionId || frame.parent_tool_use_id || frame.error || frame.session_id && frame.session_id!==sessionId) return;
       if (frame.type==='stream_event') onStream(frame.event);
       else {
+        if (!frame.isReplay && frame.session_id===sessionId) projectTools?.observe(frame.message);
         nativeTurnId=uuid.test(frame.uuid) ? frame.uuid : undefined;
         onAssistant(frame.message);
       }
@@ -281,6 +294,7 @@ function launchClaudeTurn({paths,request,cwd,emit,blocks,provider},killTree) {
         !(item.question ? ['answer','cancel'] : item.rule ? ['allow','allowRule','deny','cancel'] : ['allow','deny','cancel']).includes(action.decision))
       throw new Error('此审批已结束或不支持所选操作。');
     const result=item.question?.respond(action);
+    item.permission?.(action.decision);
     pending.delete(action.requestId);
     const updatedInput=result?.action==='accept' ? {questions:item.input.questions,answers:result.content.answers} : item.input;
     respond(item.id,action.decision==='allowRule'?{behavior:'allow',updatedInput,updatedPermissions:[item.rule.update]}:

@@ -80,7 +80,7 @@ const CognixConversationTurn = (() => {
     if (event.type === 'done' && event.nativeTurnId) reply.nativeTurnId = event.nativeTurnId;
     const usage = event.type === 'done' && normalizeUsage(event.usage);
     if (usage) reply.usage = usage;
-    delete reply.pendingRunId; delete reply.runApprovalMode; delete reply.liveModes;
+    delete reply.pendingRunId; delete reply.runApprovalMode; delete reply.liveModes; delete reply.threadWaitTimedOut;
     delete reply.canSteer; delete reply.canFollowUp; delete reply.nativeQueue; delete reply.controlImages; delete reply.desktopQueue;
     if (event.type === 'done' || event.sessionResumable === true) {
       if (event.sessionId || sessionId) reply.sessionId = event.sessionId || sessionId;
@@ -276,7 +276,13 @@ const CognixConversationTurn = (() => {
     }
     if (event.type === 'research') recordResearch(reply,event);
     if (event.type === 'delta') {reply.text += event.text; reply.note = '';}
-    if (event.type === 'status') reply.note = event.text;
+    if (event.type === 'status') {
+      reply.note = event.text;
+      if (reply.threadLinks && typeof event.threadWaitTimedOut === 'boolean') {
+        if (event.threadWaitTimedOut) reply.threadWaitTimedOut = true;
+        else delete reply.threadWaitTimedOut;
+      }
+    }
     if (event.type === 'capabilities') {
       if (event.liveModes) reply.liveModes = event.liveModes;
       if (event.activeMode) reply.runApprovalMode = event.activeMode;

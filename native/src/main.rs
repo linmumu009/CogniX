@@ -410,7 +410,7 @@ fn deepseek_permissions(mode: &str) -> Result<(&'static str, &'static str), Stri
     }
 }
 
-fn managed_turn(id: &str) -> Result<(), String> {
+fn managed_turn(id: &str, project_threads: bool) -> Result<(), String> {
     #[cfg(windows)]
     windows_job::bind_turn().map_err(|e| format!("无法创建可取消的 CLI 进程组：{e}"))?;
     let directory = env::var_os("COGNIX_PROVIDER_PROFILE").map(std::path::PathBuf::from);
@@ -455,6 +455,11 @@ fn managed_turn(id: &str) -> Result<(), String> {
         }
     } else if id == "deepseek" { return Err("请先配置 DeepSeek API 连接。".into()); }
     if id == "claude" {
+        // In-process SDK transport over this turn's existing stdio. The host
+        // selects this fixed declaration, never an MCP command or user file.
+        if project_threads {
+            cmd.args(["--mcp-config",r#"{"mcpServers":{"cognix":{"type":"sdk","name":"cognix"}}}"#]);
+        }
         if let Ok(level) = env::var("COGNIX_PROVIDER_CLAUDE_EFFORT") {
             if !matches!(level.as_str(), "low" | "medium" | "high" | "xhigh" | "max") {
                 return Err("Claude Code 推理强度无效。".into());
@@ -501,8 +506,9 @@ fn managed_turn(id: &str) -> Result<(), String> {
 fn main() -> ExitCode {
     let mut args = env::args().skip(1);
     let result = match args.next().as_deref() {
-        Some("deepseek-acp") if args.next().is_none() => managed_turn("deepseek"),
-        Some("claude-stream") if args.next().is_none() => managed_turn("claude"),
+        Some("deepseek-acp") if args.next().is_none() => managed_turn("deepseek",false),
+        Some("claude-stream") if args.next().is_none() => managed_turn("claude",false),
+        Some("claude-thread-stream") if args.next().is_none() => managed_turn("claude",true),
         Some("probe") => { probe(); Ok(()) }
         Some("maintenance-lock") => login::maintenance(args),
         Some("run-managed-qwen") => run_managed_qwen(args),

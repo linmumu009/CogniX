@@ -1,0 +1,51 @@
+name: Project threads on macOS
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [codex/project-threads]
+    paths: ['desktop/**', 'native/**', 'renderer/**', 'shared/**', 'scripts/**', 'package*.json', '.github/workflows/project-threads.yml']
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [macos-15, macos-15-intel]
+    runs-on: ${{ matrix.runner }}
+    env:
+      COGNIX_PLAYWRIGHT_ROOT: ${{ github.workspace }}/build/mac-qa
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+          cache: npm
+      - name: Prepare Electron and source bridge
+        run: |
+          npm ci --ignore-scripts
+          npm install --prefix build/mac-qa --no-package-lock --no-audit --no-fund playwright@1.65.2
+          node scripts/macos.mjs runtime
+          npm run build:shared
+          npm run native
+      - name: Check project references, dispatch permissions, queues and recovery
+        run: |
+          cargo test --locked --manifest-path native/Cargo.toml
+          node --test desktop/project-thread*.test.cjs desktop/cli-project-threads.test.cjs desktop/{desktop-ipc,shared-conversations,portable-backup,conversation,task-timeline,context-handoff,live-approvals,step-rpc}.test.cjs
+      - name: Check project links, side panel, privacy and navigation
+        if: ${{ !cancelled() }}
+        run: |
+          node scripts/verify-project-thread-ui.cjs
+          node scripts/verify-workspace-dock.cjs
+      - name: Check both channels and multi-window dispatch in Electron
+        if: ${{ !cancelled() }}
+        run: node scripts/verify-project-threads.cjs
+      - name: Run the eight CLIs against loopback models
+        if: ${{ !cancelled() }}
+        run: node scripts/verify-mac-project-threads.cjs

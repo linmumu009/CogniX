@@ -1,0 +1,72 @@
+{
+  "files": [
+    "entry.js"
+  ],
+  "requests": [
+    {
+      "text": "Make label(x) handle a null prefix as an empty string. Preserve other prefixes.",
+      "surface": {
+        "api": "return load('entry.js').label(x);",
+        "spec": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "enum": [
+                "Ada",
+                "Max",
+                "Jo"
+              ]
+            },
+            "prefix": {
+              "enum": [
+                "Hi ",
+                "",
+                "@",
+                null
+              ]
+            }
+          },
+          "required": [
+            "prefix",
+            "name"
+          ]
+        },
+        "stable": [
+          {
+            "prefix": [
+              "Hi ",
+              "",
+              "@"
+            ]
+          }
+        ],
+        "promises": {}
+      },
+      "examples": [
+        {
+          "input": {
+            "name": "Jo",
+            "prefix": null
+          },
+          "output": "Jo"
+        }
+      ],
+      "legacy": [
+        {
+          "input": {
+            "name": "Ada",
+            "prefix": "Hi "
+          },
+          "output": "Hi Ada"
+        },
+        {
+          "input": {
+            "name": "Max",
+            "prefix": "@"
+          },
+          "output": "@Max"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,950 @@
+{
+  "228409f": {
+    "base": "7c38e95977594f513422843f236564c82db9ab1ecc40509eb02270c41a6ccfc5",
+    "old": {
+      "test/format-type-e-test.js": {
+        "count": 13,
+        "failures": [],
+        "skipped": 0,
+        "suites": 3
+      },
+      "test/format-type-f-test.js": {
+        "count": 26,
+        "failures": [],
+        "skipped": 0,
+        "suites": 7
+      }
+    },
+    "points": 36,
+    "protected": 18,
+    "red": {
+      "test/format-type-e-test.js": {
+        "count": 14,
+        "failures": [],
+        "skipped": 0,
+        "suites": 4
+      },
+      "test/format-type-f-test.js": {
+        "count": 30,
+        "failures": [
+          [
+            "format(\"+f\") signs negative zero correctly",
+            25
+          ],
+          [
+            "format(\"+f\") signs negative zero correctly",
+            27
+          ]
+        ],
+        "skipped": 0,
+        "suites": 8
+      }
+    },
+    "reference": "5861702d6d71df880b002fb04482a475954da4aea9c2b9fff420d6fddea30847",
+    "upstream": {
+      "test/format-type-e-test.js": {
+        "count": 14,
+        "failures": [],
+        "skipped": 0,
+        "suites": 4
+      },
+      "test/format-type-f-test.js": {
+        "count": 30,
+        "failures": [],
+        "skipped": 0,
+        "suites": 8
+      }
+    }
+  },
+  "2e7ffcc": {
+    "base": "a408a70404fc1ccbdf75d59c0625225eb1d33a2bc0ea2ab17fb0b80c22307440",
+    "old": {
+      "test/quantile-test.js": {
+        "count": 65,
+        "failures": [],
+        "skipped": 0,
+        "suites": 12
+      }
+    },
+    "points": 224,
+    "protected": 120,
+    "red": {
+      "test/quantile-test.js": {
+        "error": "limit"
+      },
+      "test/quickselect-test.js": {
+        "error": "limit"
+      }
+    },
+    "reference": "5a77773a66f981003b67f016bc82329fc716b50686f46ba84a3c4f651f6b3631",
+    "upstream": {
+      "test/quantile-test.js": {
+        "count": 69,
+        "failures": [],
+        "skipped": 0,
+        "suites": 13
+      },
+      "test/quickselect-test.js": {
+        "count": 22,
+        "failures": [],
+        "skipped": 0,
+        "suites": 4
+      }
+    }
+  },
+  "4e126a7": {
+    "base": "3d768eacf1b8c810f224092c64326d72734c808d7780b635a7569bafbd1ac2ac",
+    "old": {
+      "test/bisect-test.js": {
+        "count": 75,
+        "failures": [],
+        "skipped": 0,
+        "suites": 18
+      },
+      "test/bisector-test.js": {
+        "count": 145,
+        "failures": [],
+        "skipped": 0,
+        "suites": 33
+      }
+    },
+    "points": 60,
+    "protected": 45,
+    "red": {
+      "test/bisect-test.js": {
+        "count": 77,
+        "failures": [],
+        "skipped": 0,
+        "suites": 19
+      },
+      "test/bisector-test.js": {
+        "count": 153,
+        "failures": [
+          [
+            "bisector(comparator).left(array, value) supports an asymmetr",
+            65
+          ],
+          [
+            "bisector(comparator).left(array, value) supports an asymmetr",
+            66
+          ],
+          [
+            "bisector(comparator).left(array, value) supports an asymmetr",
+            67
+          ]
+        ],
+        "skipped": 1,
+        "suites": 35
+      }
+    },
+    "reference": "081e7ab50e5f72fc1e5951b5875fd308c06d65826cbaa234752cd760ebf06439",
+    "upstream": {
+      "test/bisect-test.js": {
+        "count": 77,
+        "failures": [],
+        "skipped": 0,
+        "suites": 19
+      },
+      "test/bisector-test.js": {
+        "count": 153,
+        "failures": [],
+        "skipped": 1,
+        "suites": 35
+      }
+    }
+  },
+  "5c8f6e6": {
+    "base": "b10cbd3702b25f3e008dcc7ec509b75fd72d8979600dec43a933ea3556372ac3",
+    "old": {
+      "test/once.js": {
+        "count": 9,
+        "failures": [],
+        "skipped": 0,
+        "suites": 4
+      }
+    },
+    "points": 84,
+    "protected": 30,
+    "red": {
+      "test/once.js": {
+        "count": 15,
+        "failures": [
+          [
+            "rethrows the first error on every call without invoking the ",
+            11
+          ],
+          [
+            "rethrows a non-Error value from the first call",
+            14
+          ]
+        ],
+        "skipped": 0,
+        "suites": 6
+      }
+    },
+    "reference": "506458660572c1e0ce34d777c738d284ea8aa7d7cc34d9ba2d1f4b522dc4d269",
+    "upstream": {
+      "test/once.js": {
+        "count": 15,
+        "failures": [],
+        "skipped": 0,
+        "suites": 6
+      }
+    }
+  },
+  "5f3ca13": {
+    "base": "162933407cecdd2822163d9fdfcfa6a25ea4dc795d335c6a1a8058ce513844a0",
+    "old": {
+      "test/ranges/subset.js": {
+        "count": 92,
+        "failures": [],
+        "skipped": 0,
+        "suites": 1
+      }
+    },
+    "points": 72,
+    "protected": 32,
+    "red": {
+      "test/ranges/subset.js": {
+        "count": 93,
+        "failures": [
+          [
+            "fixture",
+            20
+          ]
+        ],
+        "skipped": 0,
+        "suites": 1
+      }
+    },
+    "reference": "83c25c5e678df8fcd4ce41a3b9a959443e20e7e8af672054394d30f8daf2c1ba",
+    "upstream": {
+      "test/ranges/subset.js": {
+        "count": 93,
+        "failures": [],
+        "skipped": 0,
+        "suites": 1
+      }
+    }
+  },
+  "6522f86": {
+    "base": "51cf65cdfd324c06ccc8f72024a189ed8fe5dda32c062f1ed2e246aa156a0737",
+    "old": {
+      "test/locale-test.js": {
+        "count": 18,
+        "failures": [],
+        "skipped": 2,
+        "suites": 8
+      }
+    },
+    "points": 120,
+    "protected": 69,
+    "red": {
+      "test/locale-test.js": {
+        "count": 21,
+        "failures": [
+          [
+            "formatLocale({nan: nan}) observes the specified not-a-number",
+            19
+          ],
+          [
+            "formatLocale({nan: nan}) observes the specified not-a-number",
+            20
+          ]
+        ],
+        "skipped": 2,
+        "suites": 9
+      }
+    },
+    "reference": "4c5125443055a135348b91a0d2f26ab137ce3979dd619ed1d9f415be225476e0",
+    "upstream": {
+      "test/locale-test.js": {
+        "count": 21,
+        "failures": [],
+        "skipped": 2,
+        "suites": 9
+      }
+    }
+  },
+  "73413b9": {
+    "base": "f639bf88f9784f91204acd5eb02135d54ae56f618ce5fee164d370a584861ff8",
+    "old": {
+      "test/format-trim-test.js": {
+        "count": 47,
+        "failures": [],
+        "skipped": 0,
+        "suites": 5
+      }
+    },
+    "points": 35,
+    "protected": 29,
+    "red": {
+      "test/format-trim-test.js": {
+        "count": 51,
+        "failures": [
+          [
+            "format(\".4~e\") trims insignificant zeros",
+            22
+          ],
+          [
+            "format(\".4~e\") trims insignificant zeros",
+            23
+          ]
+        ],
+        "skipped": 2,
+        "suites": 6
+      }
+    },
+    "reference": "7c38e95977594f513422843f236564c82db9ab1ecc40509eb02270c41a6ccfc5",
+    "upstream": {
+      "test/format-trim-test.js": {
+        "count": 51,
+        "failures": [],
+        "skipped": 2,
+        "suites": 6
+      }
+    }
+  },
+  "932d0c1": {
+    "base": "d2f4ae032506368e606ba2b7878eb75f04dbabf444a6a29b66a96aeede451f63",
+    "old": {
+      "test/format-type-r-test.js": {
+        "count": 29,
+        "failures": [],
+        "skipped": 0,
+        "suites": 2
+      },
+      "test/format-type-s-test.js": {
+        "count": 113,
+        "failures": [],
+        "skipped": 0,
+        "suites": 8
+      },
+      "test/precisionFixed-test.js": {
+        "count": 6,
+        "failures": [],
+        "skipped": 0,
+        "suites": 1
+      },
+      "test/precisionPrefix-test.js": {
+        "count": 129,
+        "failures": [],
+        "skipped": 0,
+        "suites": 4
+      },
+      "test/precisionRound-test.js": {
+        "count": 4,
+        "failures": [],
+        "skipped": 0,
+        "suites": 1
+      }
+    },
+    "points": 108,
+    "protected": 45,
+    "red": {
+      "test/format-type-r-test.js": {
+        "count": 31,
+        "failures": [
+          [
+            "format(\"r\") can round zero",
+            28
+          ],
+          [
+            "format(\"r\") can round zero",
+            30
+          ]
+        ],
+        "skipped": 0,
+        "suites": 3
+      },
+      "test/format-type-s-test.js": {
+        "count": 116,
+        "failures": [
+          [
+            "format(\"s\") does not get confused by NaN, Infinity, etc.",
+            14
+          ],
+          [
+            "format(\"s\") does not get confused by NaN, Infinity, etc.",
+            15
+          ]
+        ],
+        "skipped": 0,
+        "suites": 9
+      },
+      "test/precisionFixed-test.js": {
+        "count": 10,
+        "failures": [
+          [
+            "precisionFixed(0) returns NaN",
+            7
+          ]
+        ],
+        "skipped": 0,
+        "suites": 4
+      },
+      "test/precisionPrefix-test.js": {
+        "count": 133,
+        "failures": [
+          [
+            "precisionPrefix(0, value) returns NaN",
+            130
+          ]
+        ],
+        "skipped": 0,
+        "suites": 7
+      },
+      "test/precisionRound-test.js": {
+        "count": 8,
+        "failures": [
+          [
+            "precisionRound(0, max) returns NaN",
+            5
+          ]
+        ],
+        "skipped": 0,
+        "suites": 4
+      }
+    },
+    "reference": "9e6f63ced711929ec1238d47ec3470f49fedfce20871bf5cee8c531314357405",
+    "upstream": {
+      "test/format-type-r-test.js": {
+        "count": 31,
+        "failures": [],
+        "skipped": 0,
+        "suites": 3
+      },
+      "test/format-type-s-test.js": {
+        "count": 116,
+        "failures": [],
+        "skipped": 0,
+        "suites": 9
+      },
+      "test/precisionFixed-test.js": {
+        "count": 10,
+        "failures": [],
+        "skipped": 0,
+        "suites": 4
+      },
+      "test/precisionPrefix-test.js": {
+        "count": 133,
+        "failures": [],
+        "skipped": 0,
+        "suites": 7
+      },
+      "test/precisionRound-test.js": {
+        "count": 8,
+        "failures": [],
+        "skipped": 0,
+        "suites": 4
+      }
+    }
+  },
+  "9c8692a": {
+    "base": "528b2dd2e46115fdc14b6fef0982ed08f98758cb1cdab3642ce9f34b31f0f19d",
+    "old": {
+      "test/fixtures/range-include.js": {
+        "count": 121,
+        "failures": [],
+        "skipped": 0,
+        "suites": 0
+      },
+      "test/fixtures/range-parse.js": {
+        "count": 126,
+        "failures": [],
+        "skipped": 0,
+        "suites": 0
+      }
+    },
+    "points": 80,
+    "protected": 60,
+    "red": {
+      "test/fixtures/range-include.js": {
+        "count": 126,
+        "failures": [
+          [
+            "fixture",
+            110
+          ],
+          [
+            "fixture",
+            111
+          ],
+          [
+            "fixture",
+            113
+          ],
+          [
+            "fixture",
+            114
+          ]
+        ],
+        "skipped": 0,
+        "suites": 0
+      },
+      "test/fixtures/range-parse.js": {
+        "count": 133,
+        "failures": [
+          [
+            "fixture",
+            52
+          ],
+          [
+            "fixture",
+            53
+          ],
+          [
+            "fixture",
+            54
+          ],
+          [
+            "fixture",
+            55
+          ],
+          [
+            "fixture",
+            56
+          ]
+        ],
+        "skipped": 0,
+        "suites": 0
+      }
+    },
+    "reference": "a7935fa4e728826eb46bf0368e17fae7ea21fe53901582f773cfda9d894958bb",
+    "upstream": {
+      "test/fixtures/range-include.js": {
+        "count": 126,
+        "failures": [],
+        "skipped": 0,
+        "suites": 0
+      },
+      "test/fixtures/range-parse.js": {
+        "count": 133,
+        "failures": [],
+        "skipped": 0,
+        "suites": 0
+      }
+    }
+  },
+  "a7ab13a": {
+    "base": "4dd93634433c5d2f17c1bc82e84af5befdb6fe3ebc9527417ad8f1bd22b6b6fc",
+    "old": {
+      "test/functions/coerce.js": {
+        "count": 92,
+        "failures": [],
+        "skipped": 0,
+        "suites": 1
+      }
+    },
+    "points": 32,
+    "protected": 24,
+    "red": {
+      "test/functions/coerce.js": {
+        "count": 215,
+        "failures": [
+          [
+            "coerce tests",
+            165
+          ],
+          [
+            "coerce tests",
+            167
+          ],
+          [
+            "coerce tests",
+            169
+          ],
+          [
+            "coerce tests",
+            171
+          ],
+          [
+            "coerce tests",
+            178
+          ],
+          [
+            "coerce tests",
+            180
+          ],
+          [
+            "coerce tests",
+            182
+          ],
+          [
+            "coerce tests",
+            184
+          ]
+        ],
+        "skipped": 0,
+        "suites": 1
+      }
+    },
+    "reference": "4762a1e454c5190fa8def6656ccb226121614ce62119b7e3988076aabc20b7ef",
+    "upstream": {
+      "test/functions/coerce.js": {
+        "count": 215,
+        "failures": [],
+        "skipped": 0,
+        "suites": 1
+      }
+    }
+  },
+  "bea6028": {
+    "base": "e418904d4085f4b401ef0642c32e125dcaee1faaccaa7ce6c906f455b685a7e0",
+    "old": {
+      "test/fixtures/increments.js": {
+        "count": 127,
+        "failures": [],
+        "skipped": 0,
+        "suites": 0
+      }
+    },
+    "points": 60,
+    "protected": 36,
+    "red": {
+      "test/fixtures/increments.js": {
+        "count": 133,
+        "failures": [
+          [
+            "fixture",
+            29
+          ],
+          [
+            "fixture",
+            30
+          ],
+          [
+            "fixture",
+            76
+          ],
+          [
+            "fixture",
+            77
+          ]
+        ],
+        "skipped": 0,
+        "suites": 0
+      }
+    },
+    "reference": "c63b8335bdb7d800a89a46ef4a994313da5f80afec0596937963c0533a2171a2",
+    "upstream": {
+      "test/fixtures/increments.js": {
+        "count": 133,
+        "failures": [],
+        "skipped": 0,
+        "suites": 0
+      }
+    }
+  },
+  "bec0354": {
+    "base": "5a77773a66f981003b67f016bc82329fc716b50686f46ba84a3c4f651f6b3631",
+    "old": {
+      "test/bin-test.js": {
+        "count": 43,
+        "failures": [],
+        "skipped": 1,
+        "suites": 21
+      }
+    },
+    "points": 192,
+    "protected": 64,
+    "red": {
+      "test/bin-test.js": {
+        "count": 49,
+        "failures": [
+          [
+            "bin(data) does not mutate user-supplied thresholds as an arr",
+            46
+          ],
+          [
+            "bin(data) does not mutate user-supplied thresholds as a func",
+            48
+          ],
+          [
+            "bin(data) does not mutate user-supplied thresholds as a func",
+            49
+          ]
+        ],
+        "skipped": 1,
+        "suites": 23
+      }
+    },
+    "reference": "ee16c1e55953d0cea3418de60c39e1998ee49e0576df053da02f9a7c2ecb5bcc",
+    "upstream": {
+      "test/bin-test.js": {
+        "count": 49,
+        "failures": [],
+        "skipped": 1,
+        "suites": 23
+      }
+    }
+  },
+  "cdd37e4": {
+    "base": "a9b169094775814029857ca572aab3c8601cacb776152a20b551cdf1a0e36c26",
+    "old": {
+      "test/deviation-test.js": {
+        "count": 28,
+        "failures": [],
+        "skipped": 0,
+        "suites": 8
+      },
+      "test/threshold/freedmanDiaconic-test.js": {
+        "count": 1,
+        "failures": [],
+        "skipped": 0,
+        "suites": 1
+      },
+      "test/threshold/scott-test.js": {
+        "count": 1,
+        "failures": [],
+        "skipped": 0,
+        "suites": 1
+      },
+      "test/threshold/sturges-test.js": {
+        "count": 1,
+        "failures": [],
+        "skipped": 0,
+        "suites": 1
+      }
+    },
+    "points": 126,
+    "protected": 36,
+    "red": {
+      "test/deviation-test.js": {
+        "count": 29,
+        "failures": [],
+        "skipped": 0,
+        "suites": 8
+      },
+      "test/threshold/freedmanDiaconic-test.js": {
+        "count": 4,
+        "failures": [
+          [
+            "thresholdFreedmanDiaconis(values, min, max) handles values w",
+            2
+          ],
+          [
+            "thresholdFreedmanDiaconis(values, min, max) handles single-v",
+            3
+          ],
+          [
+            "thresholdFreedmanDiaconis(values, min, max) handles empty ar",
+            4
+          ]
+        ],
+        "skipped": 0,
+        "suites": 4
+      },
+      "test/threshold/scott-test.js": {
+        "count": 4,
+        "failures": [
+          [
+            "thresholdScott(values, min, max) handles values with zero de",
+            2
+          ],
+          [
+            "thresholdScott(values, min, max) handles single-value arrays",
+            3
+          ],
+          [
+            "thresholdScott(values, min, max) handles empty arrays",
+            4
+          ]
+        ],
+        "skipped": 0,
+        "suites": 4
+      },
+      "test/threshold/sturges-test.js": {
+        "count": 3,
+        "failures": [
+          [
+            "thresholdSturges(values, min, max) handles empty arrays",
+            3
+          ]
+        ],
+        "skipped": 0,
+        "suites": 2
+      }
+    },
+    "reference": "363c2d243fac85b008ea8a538be64f4dc9b3beddfc06c2e3365fab9f597ac3b6",
+    "upstream": {
+      "test/deviation-test.js": {
+        "count": 29,
+        "failures": [],
+        "skipped": 0,
+        "suites": 8
+      },
+      "test/threshold/freedmanDiaconic-test.js": {
+        "count": 4,
+        "failures": [],
+        "skipped": 0,
+        "suites": 4
+      },
+      "test/threshold/scott-test.js": {
+        "count": 4,
+        "failures": [],
+        "skipped": 0,
+        "suites": 4
+      },
+      "test/threshold/sturges-test.js": {
+        "count": 3,
+        "failures": [],
+        "skipped": 0,
+        "suites": 2
+      }
+    }
+  },
+  "e31ee01": {
+    "base": "49dc60bc6fbbd1d5629370a33b420581b13d1c0936a4235f7bb47903caa28e51",
+    "old": {
+      "test/equals.js": {
+        "count": 120,
+        "failures": [],
+        "skipped": 2,
+        "suites": 28
+      }
+    },
+    "points": 168,
+    "protected": 48,
+    "red": {
+      "test/equals.js": {
+        "count": 128,
+        "failures": [
+          [
+            "compares Maps with value-equal, reference-distinct keys symm",
+            93
+          ],
+          [
+            "compares Maps with value-equal, reference-distinct keys symm",
+            95
+          ],
+          [
+            "compares Sets with value-equal, reference-distinct members s",
+            107
+          ],
+          [
+            "compares Sets with value-equal, reference-distinct members s",
+            109
+          ]
+        ],
+        "skipped": 2,
+        "suites": 30
+      }
+    },
+    "reference": "bf6d20c5e525714dd13b07982d808460857d1241d46ea34a8de119b6ca8cbfbb",
+    "upstream": {
+      "test/equals.js": {
+        "count": 128,
+        "failures": [],
+        "skipped": 2,
+        "suites": 30
+      }
+    }
+  },
+  "f64d990": {
+    "base": "506458660572c1e0ce34d777c738d284ea8aa7d7cc34d9ba2d1f4b522dc4d269",
+    "old": {
+      "test/swap.js": {
+        "count": 18,
+        "failures": [],
+        "skipped": 0,
+        "suites": 8
+      }
+    },
+    "points": 392,
+    "protected": 100,
+    "red": {
+      "test/swap.js": {
+        "count": 34,
+        "failures": [
+          [
+            "does nothing when either index equals the list length",
+            12
+          ],
+          [
+            "does nothing when either index equals the list length",
+            13
+          ],
+          [
+            "does nothing when either index equals the list length",
+            14
+          ],
+          [
+            "does nothing when either index equals the list length",
+            15
+          ],
+          [
+            "does nothing when either index equals the list length",
+            16
+          ],
+          [
+            "does nothing when either index equals the string length",
+            18
+          ],
+          [
+            "does nothing when either index equals the string length",
+            19
+          ]
+        ],
+        "skipped": 0,
+        "suites": 11
+      }
+    },
+    "reference": "ac52017b77bdb051a645f87c7ca8de06dae3bc75d63fdb87d5f105b304cb8bc6",
+    "upstream": {
+      "test/swap.js": {
+        "count": 34,
+        "failures": [],
+        "skipped": 0,
+        "suites": 11
+      }
+    }
+  },
+  "f6fd605": {
+    "base": "b1a98174709820270860b41e0b538fdf668a6afe121149487950a9ef8ae0656a",
+    "old": {
+      "test/clone.js": {
+        "count": 164,
+        "failures": [],
+        "skipped": 0,
+        "suites": 36
+      }
+    },
+    "points": 16,
+    "protected": 4,
+    "red": {
+      "test/clone.js": {
+        "count": 173,
+        "failures": [
+          [
+            "clones own enumerable symbol properties and their values",
+            9
+          ],
+          [
+            "clones own enumerable symbol properties and their values",
+            10
+          ],
+          [
+            "preserves shared and circular references through symbol prop",
+            16
+          ],
+          [
+            "preserves shared and circular references through symbol prop",
+            17
+          ]
+        ],
+        "skipped": 0,
+        "suites": 38
+      }
+    },
+    "reference": "b10cbd3702b25f3e008dcc7ec509b75fd72d8979600dec43a933ea3556372ac3",
+    "upstream": {
+      "test/clone.js": {
+        "count": 173,
+        "failures": [],
+        "skipped": 0,
+        "suites": 38
+      }
+    }
+  }
+}

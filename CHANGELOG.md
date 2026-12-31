@@ -2,6 +2,7 @@
 
 ## 独立智能体 · 2026-12-31
 
+- 新增[可独立运行的工程 Agent](standalone-agent/INTEGRATED.md)，预登记[第十阶段配对对照](standalone-agent/checks/tenth/PROTOCOL.md)。4 个公开 JS 项目的 16 个历史修复、40 个配对块、原生 CLI 与逐项开关共享任务和预算。真实请求前固定 Git 对象、两种引擎的评分和留出输入。未改桌面端执行路径。
 - 发布[第九阶段结论](standalone-agent/PREMISES.md)、[交互查看器](standalone-agent/PREMISES.html)与[离线核账和复现方式](standalone-agent/PREMISES-REPLAY.md)。三组共 124 笔桌面模型请求、428,308 token。共同复验前两组全部实际代码后，原验收、固定和联合合格数为 23、30、35，均以 36 份为分母。净增都来自受控件，三条路径都漏掉同一现场错误。13 组跨引擎核对 139,363 项无分歧。产品代码和发布权限保持不变。
 - 双引擎复现组合检验发现的两项新增错误。单独交换和插入都无法触发。默认顺序到第 74 项才发现，32 种顺序中仅 1 种在前六项命中。为覆盖另两条初检路径，登记[前两组全部代码的共同复验](standalone-agent/checks/premise_review/COVERAGE.md)。
 - 复现一份原先漏放的现场稿。把换行插回输入能重现 3 个旧错。固定补 1 通过既有验收，却在长度对照中引入 45 个新错。记录[两项独立改动的组合对照](standalone-agent/checks/premise_review/INTERACTION.md)，另存验证修复前后四个输入的程序和测试。

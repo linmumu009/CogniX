@@ -1,0 +1,2542 @@
+{
+  "228409f": [
+    {
+      "value": {
+        "result": {
+          "text": "-0.0"
+        }
+      }
+    },
+    {
+      "value": {
+        "result": {
+          "text": "-0.0"
+        }
+      }
+    },
+    {
+      "value": {
+        "result": {
+          "text": "+0.0"
+        }
+      }
+    },
+    {
+      "value": {
+        "result": {
+          "text": "-2.7"
+        }
+      }
+    },
+    {
+      "value": {
+        "result": {
+          "text": " 0.0"
+        }
+      }
+    },
+    {
+      "value": {
+        "result": {
+          "text": " 0.0"
+        }
+      }
+    },
+    {
+      "value": {
+        "result": {
+          "text": " 0.0"
+        }
+      }
+    },
+    {
+      "value": {
+        "result": {
+          "text": "-2.7"
+        }
+      }
+    },
+    {
+      "value": {
+        "result": {
+          "text": "0.0"
+        }
+      }
+    },
+    {
+      "value": {
+        "result": {
+          "text": "0.0"
+        }
+      }
+    },
+    {
+      "value": {
+        "result": {
+          "text": "0.0"
+        }
+      }
+    },
+    {
+      "value": {
+        "result": {
+          "text": "(2.7)"
+        }
+      }
+    },
+    {
+      "value": {
+        "result": {
+          "text": "-0.0%"
+        }
+      }
+    },
+    {
+      "value": {
+        "result": {
+          "text": "-0.1%"
+        }
+      }
+    },
+    {
+      "value": {
+        "result": {
+          "text": "+0.1%"
+        }
+      }
+    },
+    {
+      "value": {
+        "result": {
+          "text": "-272.0%"
+        }
+      }
+    }
+  ],
+  "2e7ffcc": [
+    {
+      "value": {
+        "result": {
+          "answer": "$undefined"
+        }
+      }
+    },
+    {
+      "value": {
+        "result": {
+          "answer": 1
+        }
+      }
+    },
+    {
+      "value": {
+        "result": {
+          "answer": 4
+        }
+      }
+    },
+    {
+      "value": {
+        "result": {
+          "answer": 7
+        }
+      }
+    },
+    {
+      "value": {
+        "result": {
+          "answer": "$undefined"
+        }
+      }
+    },
+    {
+      "value": {
+        "result": {
+          "answer": 1
+        }
+      }
+    },
+    {
+      "value": {
+        "result": {
+          "answer": 4
+        }
+      }
+    },
+    {
+      "value": {
+        "result": {
+          "answer": 7
+        }
+      }
+    },
+    {
+      "value": {
+        "result": {
+          "answer": "$undefined"
+        }
+      }
+    },
+    {
+      "value": {
+        "result": {
+          "answer": 1
+        }
+      }
+    },
+    {
+      "value": {
+        "result": {
+          "answer": 1
+        }
+      }
+    },
+    {
+      "value": {
+        "result": {
+          "answer": 0
+        }
+      }
+    },
+    {
+      "value": {
+        "result": {
+          "array": [
+            5,
+            4,
+            2,
+            1
+          ],
+          "same": true
+        }
+      }
+    },
+    {
+      "value": {
+        "result": {
+          "array": [
+            5,
+            4,
+            2,
+            1
+          ],
+          "same": true
+        }
+      }
+    },
+    {
+      "value": {
+        "result": {
+          "array": [
+            5,
+            4,
+            2,
+            1
+          ],
+          "same": true
+        }
+      }
+    },
+    {
+      "value": {
+        "result": {
+          "array": [
+            5,
+            4,
+            2,
+            1
+          ],
+          "same": true
+        }
+      }
+    }
+  ],
+  "4e126a7": [
+    {
+      "value": {
+        "result": {
+          "center": 0,
+          "left": 0,
+          "right": 0
+        }
+      }
+    },
+    {
+      "value": {
+        "result": {
+          "center": 1,
+          "left": 1,
+          "right": 3
+        }
+      }
+    },
+    {
+      "value": {
+        "result": {
+          "center": 3,
+          "left": 3,
+          "right": 3
+        }
+      }
+    },
+    {
+      "value": {
+        "result": {
+          "center": 4,
+          "left": 5,
+          "right": 5
+        }
+      }
+    },
+    {
+      "value": {
+        "result": {
+          "center": 0,
+          "left": 0,
+          "right": 0
+        }
+      }
+    },
+    {
+      "value": {
+        "result": {
+          "center": 1,
+          "left": 1,
+          "right": 3
+        }
+      }
+    },
+    {
+      "value": {
+        "result": {
+          "center": 3,
+          "left": 3,
+          "right": 3
+        }
+      }
+    },
+    {
+      "value": {
+        "result": {
+          "center": 4,
+          "left": 5,
+          "right": 5
+        }
+      }
+    },
+    {
+      "value": {
+        "result": {
+          "center": 0,
+          "left": 0,
+          "right": 0
+        }
+      }
+    },
+    {
+      "value": {
+        "result": {
+          "center": 1,
+          "left": 1,
+          "right": 3
+        }
+      }
+    },
+    {
+      "value": {
+        "result": {
+          "center": 3,
+          "left": 3,
+          "right": 3
+        }
+      }
+    },
+    {
+      "value": {
+        "result": {
+          "center": 4,
+          "left": 5,
+          "right": 5
+        }
+      }
+    },
+    {
+      "value": {
+        "result": {
+          "center": 4,
+          "left": 5,
+          "right": 5
+        }
+      }
+    },
+    {
+      "value": {
+        "result": {
+          "center": 2,
+          "left": 2,
+          "right": 4
+        }
+      }
+    },
+    {
+      "value": {
+        "result": {
+          "center": 2,
+          "left": 2,
+          "right": 2
+        }
+      }
+    },
+    {
+      "value": {
+        "result": {
+          "center": 0,
+          "left": 0,
+          "right": 0
+        }
+      }
+    }
+  ],
+  "5c8f6e6": [
+    {
+      "value": {
+        "result": {
+          "arity": 2,
+          "n": 1,
+          "trace": [
+            "same",
+            "same"
+          ]
+        }
+      }
+    },
+    {
+      "value": {
+        "result": {
+          "arity": 2,
+          "n": 1,
+          "trace": [
+            "same",
+            "same",
+            "same",
+            "same",
+            "same",
+            "same"
+          ]
+        }
+      }
+    },
+    {
+      "value": {
+        "result": {
+          "arity": 2,
+          "n": 1,
+          "trace": [
+            "same",
+            "same"
+          ]
+        }
+      }
+    },
+    {
+      "value": {
+        "result": {
+          "arity": 2,
+          "n": 1,
+          "trace": [
+            "same",
+            "same",
+            "same",
+            "same",
+            "same",
+            "same"
+          ]
+        }
+      }
+    },
+    {
+      "value": {
+        "result": {
+          "arity": 2,
+          "n": 1,
+          "trace": [
+            "same",
+            "same"
+          ]
+        }
+      }
+    },
+    {
+      "value": {
+        "result": {
+          "arity": 2,
+          "n": 1,
+          "trace": [
+            "same",
+            "same",
+            "same",
+            "same",
+            "same",
+            "same"
+          ]
+        }
+      }
+    },
+    {
+      "value": {
+        "result": {
+          "arity": 2,
+          "n": 1,
+          "trace": [
+            "same",
+            "same"
+          ]
+        }
+      }
+    },
+    {
+      "value": {
+        "result": {
+          "arity": 2,
+          "n": 1,
+          "trace": [
+            "same",
+            "same",
+            "same",
+            "same",
+            "same",
+            "same"
+          ]
+        }
+      }
+    },
+    {
+      "value": {
+        "result": {
+          "arity": 2,
+          "n": 1,
+          "trace": [
+            "same",
+            "same"
+          ]
+        }
+      }
+    },
+    {
+      "value": {
+        "result": {
+          "arity": 2,
+          "n": 1,
+          "trace": [
+            "same",
+            "same",
+            "same",
+            "same",
+            "same",
+            "same"
+          ]
+        }
+      }
+    },
+    {
+      "value": {
+        "result": {
+          "arity": 2,
+          "n": 1,
+          "trace": [
+            "same",
+            "same"
+          ]
+        }
+      }
+    },
+    {
+      "value": {
+        "result": {
+          "arity": 2,
+          "n": 1,
+          "trace": [
+            "same",
+            "same",
+            "same",
+            "same",
+            "same",
+            "same"
+          ]
+        }
+      }
+    },
+    {
+      "value": {
+        "result": {
+          "arity": 2,
+          "n": 1,
+          "trace": [
+            11,
+            11
+          ]
+        }
+      }
+    },
+    {
+      "value": {
+        "result": {
+          "arity": 2,
+          "n": 1,
+          "trace": [
+            11,
+            11,
+            11,
+            11,
+            11,
+            11
+          ]
+        }
+      }
+    },
+    {
+      "value": {
+        "result": {
+          "arity": 2,
+          "n": 1,
+          "trace": [
+            -1
+          ]
+        }
+      }
+    },
+    {
+      "value": {
+        "result": {
+          "arity": 2,
+          "n": 1,
+          "trace": [
+            "same",
+            "same",
+            "same",
+            "same",
+            "same",
+            "same",
+            "same",
+            "same",
+            "same"
+          ]
+        }
+      }
+    }
+  ],
+  "5f3ca13": [
+    {
+      "value": {
+        "result": {
+          "subset": true
+        }
+      }
+    },
+    {
+      "value": {
+        "result": {
+          "subset": true
+        }
+      }
+    },
+    {
+      "value": {
+        "result": {
+          "subset": false
+        }
+      }
+    },
+    {
+      "value": {
+        "result": {
+          "subset": false
+        }
+      }
+    },
+    {
+      "value": {
+        "result": {
+          "subset": true
+        }
+      }
+    },
+    {
+      "value": {
+        "result": {
+          "subset": true
+        }
+      }
+    },
+    {
+      "value": {
+        "result": {
+          "subset": true
+        }
+      }
+    },
+    {
+      "value": {
+        "result": {
+          "subset": true
+        }
+      }
+    },
+    {
+      "value": {
+        "result": {
+          "subset": false
+        }
+      }
+    },
+    {
+      "value": {
+        "result": {
+          "subset": false
+        }
+      }
+    },
+    {
+      "value": {
+        "result": {
+          "subset": false
+        }
+      }
+    },
+    {
+      "value": {
+        "result": {
+          "subset": true
+        }
+      }
+    },
+    {
+      "value": {
+        "result": {
+          "subset": true
+        }
+      }
+    },
+    {
+      "value": {
+        "result": {
+          "subset": true
+        }
+      }
+    },
+    {
+      "value": {
+        "result": {
+          "subset": true
+        }
+      }
+    },
+    {
+      "value": {
+        "result": {
+          "subset": true
+        }
+      }
+    }
+  ],
+  "6522f86": [
+    {
+      "value": {
+        "result": {
+          "text": "no       "
+        }
+      }
+    },
+    {
+      "value": {
+        "result": {
+          "text": "no       "
+        }
+      }
+    },
+    {
+      "value": {
+        "result": {
+          "text": "no       "
+        }
+      }
+    },
+    {
+      "value": {
+        "result": {
+          "text": "2undefined7"
+        }
+      }
+    },
+    {
+      "value": {
+        "result": {
+          "text": "    no    "
+        }
+      }
+    },
+    {
+      "value": {
+        "result": {
+          "text": "    no    "
+        }
+      }
+    },
+    {
+      "value": {
+        "result": {
+          "text": "    no    "
+        }
+      }
+    },
+    {
+      "value": {
+        "result": {
+          "text": "2undefined70"
+        }
+      }
+    },
+    {
+      "value": {
+        "result": {
+          "text": "? ?      "
+        }
+      }
+    },
+    {
+      "value": {
+        "result": {
+          "text": "? ?      "
+        }
+      }
+    },
+    {
+      "value": {
+        "result": {
+          "text": "? ?      "
+        }
+      }
+    },
+    {
+      "value": {
+        "result": {
+          "text": "2undefined7"
+        }
+      }
+    },
+    {
+      "value": {
+        "result": {
+          "text": "   ? ?    "
+        }
+      }
+    },
+    {
+      "value": {
+        "result": {
+          "text": "   ? ?    "
+        }
+      }
+    },
+    {
+      "value": {
+        "result": {
+          "text": "   ? ?    "
+        }
+      }
+    },
+    {
+      "value": {
+        "result": {
+          "text": "2undefined70"
+        }
+      }
+    }
+  ],
+  "73413b9": [
+    {
+      "value": {
+        "result": {
+          "text": "7.3169e+10"
+        }
+      }
+    },
+    {
+      "value": {
+        "result": {
+          "text": "1.23e-20"
+        }
+      }
+    },
+    {
+      "value": {
+        "result": {
+          "text": "-3.8417e-10"
+        }
+      }
+    },
+    {
+      "value": {
+        "result": {
+          "text": "6.302e+1"
+        }
+      }
+    },
+    {
+      "value": {
+        "result": {
+          "text": "7.3169e+10"
+        }
+      }
+    },
+    {
+      "value": {
+        "result": {
+          "text": "1.23e-20"
+        }
+      }
+    },
+    {
+      "value": {
+        "result": {
+          "text": "-3.8417e-10"
+        }
+      }
+    },
+    {
+      "value": {
+        "result": {
+          "text": "63.02"
+        }
+      }
+    },
+    {
+      "value": {
+        "result": {
+          "text": "7.3169e+10"
+        }
+      }
+    },
+    {
+      "value": {
+        "result": {
+          "text": "1.2300e-20"
+        }
+      }
+    },
+    {
+      "value": {
+        "result": {
+          "text": "-3.8417e-10"
+        }
+      }
+    },
+    {
+      "value": {
+        "result": {
+          "text": "6.3020e+1"
+        }
+      }
+    },
+    {
+      "value": {
+        "result": {
+          "text": "73169000000"
+        }
+      }
+    },
+    {
+      "value": {
+        "result": {
+          "text": "0.0000000000000000000123"
+        }
+      }
+    },
+    {
+      "value": {
+        "result": {
+          "text": "-0.00000000038417"
+        }
+      }
+    },
+    {
+      "value": {
+        "result": {
+          "text": "63.02"
+        }
+      }
+    }
+  ],
+  "932d0c1": [
+    {
+      "value": {
+        "result": {
+          "text": "0"
+        }
+      }
+    },
+    {
+      "value": {
+        "result": {
+          "text": "Infinity"
+        }
+      }
+    },
+    {
+      "value": {
+        "result": {
+          "text": "NaN"
+        }
+      }
+    },
+    {
+      "value": {
+        "result": {
+          "text": "124"
+        }
+      }
+    },
+    {
+      "value": {
+        "result": {
+          "text": "0.00000"
+        }
+      }
+    },
+    {
+      "value": {
+        "result": {
+          "text": "Infinity"
+        }
+      }
+    },
+    {
+      "value": {
+        "result": {
+          "text": "NaN"
+        }
+      }
+    },
+    {
+      "value": {
+        "result": {
+          "text": "124.000"
+        }
+      }
+    },
+    {
+      "value": {
+        "result": {
+          "text": "0.00"
+        }
+      }
+    },
+    {
+      "value": {
+        "result": {
+          "text": "Infinity"
+        }
+      }
+    },
+    {
+      "value": {
+        "result": {
+          "text": "NaN"
+        }
+      }
+    },
+    {
+      "value": {
+        "result": {
+          "text": "124"
+        }
+      }
+    },
+    {
+      "value": {
+        "result": {
+          "n": "$NaN"
+        }
+      }
+    },
+    {
+      "value": {
+        "result": {
+          "n": "$NaN"
+        }
+      }
+    },
+    {
+      "value": {
+        "result": {
+          "n": "$NaN"
+        }
+      }
+    },
+    {
+      "value": {
+        "result": {
+          "n": 2
+        }
+      }
+    }
+  ],
+  "9c8692a": [
+    {
+      "value": {
+        "result": {
+          "accepts": false,
+          "range": ">=6.7.0 <6.8.0-0"
+        }
+      }
+    },
+    {
+      "value": {
+        "result": {
+          "accepts": true,
+          "range": ">=6.7.0-0 <6.8.0-0"
+        }
+      }
+    },
+    {
+      "value": {
+        "result": {
+          "accepts": false,
+          "range": ">=6.7.0 <6.8.0-0"
+        }
+      }
+    },
+    {
+      "value": {
+        "result": {
+          "accepts": false,
+          "range": ">=6.7.0-0 <6.8.0-0"
+        }
+      }
+    },
+    {
+      "value": {
+        "result": {
+          "accepts": false,
+          "range": ">=6.0.0 <7.0.0-0"
+        }
+      }
+    },
+    {
+      "value": {
+        "result": {
+          "accepts": true,
+          "range": ">=6.0.0-0 <7.0.0-0"
+        }
+      }
+    },
+    {
+      "value": {
+        "result": {
+          "accepts": false,
+          "range": ">=6.0.0 <7.0.0-0"
+        }
+      }
+    },
+    {
+      "value": {
+        "result": {
+          "accepts": true,
+          "range": ">=6.0.0-0 <7.0.0-0"
+        }
+      }
+    },
+    {
+      "value": {
+        "result": {
+          "accepts": false,
+          "range": ">=6.7.0 <6.8.0-0"
+        }
+      }
+    },
+    {
+      "value": {
+        "result": {
+          "accepts": false,
+          "range": ">=6.7.0 <6.8.0-0"
+        }
+      }
+    },
+    {
+      "value": {
+        "result": {
+          "accepts": false,
+          "range": ">=6.7.1-alpha <6.8.0-0"
+        }
+      }
+    },
+    {
+      "value": {
+        "result": {
+          "accepts": false,
+          "range": ">=6.7.1-alpha <6.8.0-0"
+        }
+      }
+    },
+    {
+      "value": {
+        "result": {
+          "accepts": false,
+          "range": ">=6.7.0 <6.8.0-0"
+        }
+      }
+    },
+    {
+      "value": {
+        "result": {
+          "accepts": true,
+          "range": ">=6.7.0-0 <6.8.0-0"
+        }
+      }
+    },
+    {
+      "value": {
+        "result": {
+          "accepts": false,
+          "range": ">=0.1.0 <0.2.0-0"
+        }
+      }
+    },
+    {
+      "value": {
+        "result": {
+          "accepts": true,
+          "range": ">=0.1.0-0 <0.2.0-0"
+        }
+      }
+    }
+  ],
+  "a7ab13a": [
+    {
+      "value": {
+        "result": {
+          "build": [],
+          "raw": "3.4.7",
+          "repeat": "3.4.7",
+          "version": "3.4.7"
+        }
+      }
+    },
+    {
+      "value": {
+        "result": {
+          "build": [],
+          "raw": "3.4.7",
+          "repeat": "3.4.7",
+          "version": "3.4.7"
+        }
+      }
+    },
+    {
+      "value": {
+        "result": {
+          "build": [],
+          "raw": "7.0.0",
+          "repeat": "7.0.0",
+          "version": "7.0.0"
+        }
+      }
+    },
+    {
+      "value": {
+        "result": {
+          "build": [
+            "abc",
+            "7"
+          ],
+          "raw": "4.7.9-rc.4+abc.7",
+          "repeat": "4.7.9-rc.4+abc.7",
+          "version": "4.7.9-rc.4"
+        }
+      }
+    },
+    {
+      "value": {
+        "result": {
+          "build": [],
+          "raw": "3.0.0",
+          "repeat": "3.0.0",
+          "version": "3.0.0"
+        }
+      }
+    },
+    {
+      "value": {
+        "result": {
+          "build": [
+            "foo",
+            "4"
+          ],
+          "raw": "3.0.0-beta.2+foo.4",
+          "repeat": "3.0.0-beta.2+foo.4",
+          "version": "3.0.0-beta.2"
+        }
+      }
+    },
+    {
+      "value": {
+        "result": {
+          "build": [],
+          "raw": "9.0.0",
+          "repeat": "9.0.0",
+          "version": "9.0.0"
+        }
+      }
+    },
+    {
+      "value": {
+        "result": {
+          "build": [],
+          "raw": "9.0.0",
+          "repeat": "9.0.0",
+          "version": "9.0.0"
+        }
+      }
+    },
+    {
+      "value": {
+        "result": {
+          "build": [],
+          "raw": "6.0.0",
+          "repeat": "6.0.0",
+          "version": "6.0.0"
+        }
+      }
+    },
+    {
+      "value": {
+        "result": {
+          "build": [
+            "sha",
+            "55"
+          ],
+          "raw": "6.0.0+sha.55",
+          "repeat": "6.0.0+sha.55",
+          "version": "6.0.0"
+        }
+      }
+    },
+    {
+      "value": {
+        "result": {
+          "build": [],
+          "raw": "55.0.0",
+          "repeat": "55.0.0",
+          "version": "55.0.0"
+        }
+      }
+    },
+    {
+      "value": {
+        "result": {
+          "build": [
+            "sha",
+            "55"
+          ],
+          "raw": "6.0.0+sha.55",
+          "repeat": "6.0.0+sha.55",
+          "version": "6.0.0"
+        }
+      }
+    },
+    {
+      "value": {
+        "result": {
+          "build": [],
+          "raw": "20.4.1",
+          "repeat": "20.4.1",
+          "version": "20.4.1"
+        }
+      }
+    },
+    {
+      "value": {
+        "result": {
+          "build": [],
+          "raw": "20.4.1-rc.9.7.zip",
+          "repeat": "20.4.1-rc.9.7.zip",
+          "version": "20.4.1-rc.9.7.zip"
+        }
+      }
+    },
+    {
+      "value": {
+        "result": {
+          "build": [],
+          "raw": "9.7.0",
+          "repeat": "9.7.0",
+          "version": "9.7.0"
+        }
+      }
+    },
+    {
+      "value": {
+        "result": {
+          "build": [],
+          "raw": "20.4.1-rc.9.7.zip",
+          "repeat": "20.4.1-rc.9.7.zip",
+          "version": "20.4.1-rc.9.7.zip"
+        }
+      }
+    }
+  ],
+  "bea6028": [
+    {
+      "value": {
+        "result": {
+          "version": "4.6.0-red.sky.9.12"
+        }
+      }
+    },
+    {
+      "value": {
+        "result": {
+          "version": "4.6.0-red.sky.9.12"
+        }
+      }
+    },
+    {
+      "value": {
+        "result": {
+          "version": "4.6.0-red.sky.9.12"
+        }
+      }
+    },
+    {
+      "value": {
+        "result": {
+          "version": "4.6.0-red.sky.9.12"
+        }
+      }
+    },
+    {
+      "value": {
+        "result": {
+          "version": "4.6.0-red.sky.0"
+        }
+      }
+    },
+    {
+      "value": {
+        "result": {
+          "version": "4.6.0-red.sky.1"
+        }
+      }
+    },
+    {
+      "value": {
+        "result": {
+          "version": "4.6.0-red.sky.0"
+        }
+      }
+    },
+    {
+      "value": {
+        "result": {
+          "version": "4.6.0-red.sky.1"
+        }
+      }
+    },
+    {
+      "value": {
+        "result": {
+          "version": "4.6.0-red.0"
+        }
+      }
+    },
+    {
+      "value": {
+        "result": {
+          "version": "4.6.0-red.1"
+        }
+      }
+    },
+    {
+      "value": {
+        "result": {
+          "version": "4.6.0-red.sky.0"
+        }
+      }
+    },
+    {
+      "value": {
+        "result": {
+          "version": "4.6.0-red.sky.1"
+        }
+      }
+    },
+    {
+      "value": {
+        "result": {
+          "version": "4.6.1-red.sky.0"
+        }
+      }
+    },
+    {
+      "value": {
+        "result": {
+          "version": "4.6.1-red.sky.1"
+        }
+      }
+    },
+    {
+      "value": {
+        "result": {
+          "version": "4.6.0-rc.4"
+        }
+      }
+    },
+    {
+      "value": {
+        "result": {
+          "version": "4.6.0-rc.4"
+        }
+      }
+    }
+  ],
+  "bec0354": [
+    {
+      "value": {
+        "result": {
+          "bins": [
+            [
+              -1,
+              2,
+              [
+                0
+              ]
+            ],
+            [
+              2,
+              3,
+              [
+                2
+              ]
+            ],
+            [
+              3,
+              7,
+              [
+                3
+              ]
+            ]
+          ],
+          "repeat": true,
+          "unchanged": true
+        }
+      }
+    },
+    {
+      "value": {
+        "result": {
+          "bins": [
+            [
+              -1,
+              2,
+              [
+                0
+              ]
+            ],
+            [
+              2,
+              3,
+              [
+                2
+              ]
+            ],
+            [
+              3,
+              7,
+              [
+                3
+              ]
+            ]
+          ],
+          "repeat": true,
+          "unchanged": true
+        }
+      }
+    },
+    {
+      "value": {
+        "result": {
+          "bins": [
+            [
+              2,
+              3,
+              [
+                2
+              ]
+            ],
+            [
+              3,
+              3,
+              [
+                3
+              ]
+            ]
+          ],
+          "repeat": true,
+          "unchanged": true
+        }
+      }
+    },
+    {
+      "value": {
+        "result": {
+          "bins": [
+            [
+              2,
+              3,
+              [
+                2
+              ]
+            ],
+            [
+              3,
+              3,
+              [
+                3
+              ]
+            ]
+          ],
+          "repeat": true,
+          "unchanged": true
+        }
+      }
+    },
+    {
+      "value": {
+        "result": {
+          "bins": [
+            [
+              -1,
+              0,
+              []
+            ],
+            [
+              0,
+              1,
+              [
+                0
+              ]
+            ],
+            [
+              1,
+              2,
+              []
+            ],
+            [
+              2,
+              7,
+              [
+                3,
+                2
+              ]
+            ]
+          ],
+          "repeat": true,
+          "unchanged": true
+        }
+      }
+    },
+    {
+      "value": {
+        "result": {
+          "bins": [
+            [
+              -1,
+              0,
+              []
+            ],
+            [
+              0,
+              1,
+              [
+                0
+              ]
+            ],
+            [
+              1,
+              2,
+              []
+            ],
+            [
+              2,
+              7,
+              [
+                3,
+                2
+              ]
+            ]
+          ],
+          "repeat": true,
+          "unchanged": true
+        }
+      }
+    },
+    {
+      "value": {
+        "result": {
+          "bins": [
+            [
+              2,
+              3,
+              [
+                3,
+                2
+              ]
+            ]
+          ],
+          "repeat": true,
+          "unchanged": true
+        }
+      }
+    },
+    {
+      "value": {
+        "result": {
+          "bins": [
+            [
+              2,
+              3,
+              [
+                3,
+                2
+              ]
+            ]
+          ],
+          "repeat": true,
+          "unchanged": true
+        }
+      }
+    },
+    {
+      "value": {
+        "result": {
+          "bins": [
+            [
+              -1,
+              2,
+              [
+                0
+              ]
+            ],
+            [
+              2,
+              3,
+              [
+                2
+              ]
+            ],
+            [
+              3,
+              4,
+              [
+                3
+              ]
+            ],
+            [
+              4,
+              7,
+              []
+            ]
+          ],
+          "repeat": true,
+          "unchanged": true
+        }
+      }
+    },
+    {
+      "value": {
+        "result": {
+          "bins": [
+            [
+              -1,
+              2,
+              [
+                0
+              ]
+            ],
+            [
+              2,
+              3,
+              [
+                2
+              ]
+            ],
+            [
+              3,
+              4,
+              [
+                3
+              ]
+            ],
+            [
+              4,
+              7,
+              []
+            ]
+          ],
+          "repeat": true,
+          "unchanged": true
+        }
+      }
+    },
+    {
+      "value": {
+        "result": {
+          "bins": [
+            [
+              2,
+              3,
+              [
+                2
+              ]
+            ],
+            [
+              3,
+              3,
+              [
+                3
+              ]
+            ]
+          ],
+          "repeat": true,
+          "unchanged": true
+        }
+      }
+    },
+    {
+      "value": {
+        "result": {
+          "bins": [
+            [
+              2,
+              3,
+              [
+                2
+              ]
+            ],
+            [
+              3,
+              3,
+              [
+                3
+              ]
+            ]
+          ],
+          "repeat": true,
+          "unchanged": true
+        }
+      }
+    },
+    {
+      "value": {
+        "result": {
+          "bins": [
+            [
+              -1,
+              7,
+              [
+                3,
+                2,
+                0
+              ]
+            ],
+            [
+              7,
+              7,
+              []
+            ]
+          ],
+          "repeat": true,
+          "unchanged": true
+        }
+      }
+    },
+    {
+      "value": {
+        "result": {
+          "bins": [
+            [
+              -1,
+              7,
+              [
+                3,
+                2,
+                0
+              ]
+            ],
+            [
+              7,
+              7,
+              []
+            ]
+          ],
+          "repeat": true,
+          "unchanged": true
+        }
+      }
+    },
+    {
+      "value": {
+        "result": {
+          "bins": [
+            [
+              2,
+              3,
+              [
+                3,
+                2
+              ]
+            ]
+          ],
+          "repeat": true,
+          "unchanged": true
+        }
+      }
+    },
+    {
+      "value": {
+        "result": {
+          "bins": [
+            [
+              2,
+              3,
+              [
+                3,
+                2
+              ]
+            ]
+          ],
+          "repeat": true,
+          "unchanged": true
+        }
+      }
+    }
+  ],
+  "cdd37e4": [
+    {
+      "value": {
+        "result": {
+          "count": 1
+        }
+      }
+    },
+    {
+      "value": {
+        "result": {
+          "count": 1
+        }
+      }
+    },
+    {
+      "value": {
+        "result": {
+          "count": 1
+        }
+      }
+    },
+    {
+      "value": {
+        "result": {
+          "count": 5
+        }
+      }
+    },
+    {
+      "value": {
+        "result": {
+          "count": 1
+        }
+      }
+    },
+    {
+      "value": {
+        "result": {
+          "count": 1
+        }
+      }
+    },
+    {
+      "value": {
+        "result": {
+          "count": 1
+        }
+      }
+    },
+    {
+      "value": {
+        "result": {
+          "count": 3
+        }
+      }
+    },
+    {
+      "value": {
+        "result": {
+          "count": 3
+        }
+      }
+    },
+    {
+      "value": {
+        "result": {
+          "count": 1
+        }
+      }
+    },
+    {
+      "value": {
+        "result": {
+          "count": 1
+        }
+      }
+    },
+    {
+      "value": {
+        "result": {
+          "count": 4
+        }
+      }
+    },
+    {
+      "value": {
+        "result": {
+          "count": 4
+        }
+      }
+    },
+    {
+      "value": {
+        "result": {
+          "count": 4
+        }
+      }
+    },
+    {
+      "value": {
+        "result": {
+          "count": 1
+        }
+      }
+    },
+    {
+      "value": {
+        "result": {
+          "count": 4
+        }
+      }
+    }
+  ],
+  "e31ee01": [
+    {
+      "value": {
+        "result": {
+          "ab": false,
+          "ba": false,
+          "reflexive": true,
+          "symmetric": true
+        }
+      }
+    },
+    {
+      "value": {
+        "result": {
+          "ab": false,
+          "ba": false,
+          "reflexive": true,
+          "symmetric": true
+        }
+      }
+    },
+    {
+      "value": {
+        "result": {
+          "ab": true,
+          "ba": true,
+          "reflexive": true,
+          "symmetric": true
+        }
+      }
+    },
+    {
+      "value": {
+        "result": {
+          "ab": true,
+          "ba": true,
+          "reflexive": true,
+          "symmetric": true
+        }
+      }
+    },
+    {
+      "value": {
+        "result": {
+          "ab": false,
+          "ba": false,
+          "reflexive": true,
+          "symmetric": true
+        }
+      }
+    },
+    {
+      "value": {
+        "result": {
+          "ab": false,
+          "ba": false,
+          "reflexive": true,
+          "symmetric": true
+        }
+      }
+    },
+    {
+      "value": {
+        "result": {
+          "ab": false,
+          "ba": false,
+          "reflexive": true,
+          "symmetric": true
+        }
+      }
+    },
+    {
+      "value": {
+        "result": {
+          "ab": false,
+          "ba": false,
+          "reflexive": true,
+          "symmetric": true
+        }
+      }
+    },
+    {
+      "value": {
+        "result": {
+          "ab": false,
+          "ba": false,
+          "reflexive": true,
+          "symmetric": true
+        }
+      }
+    },
+    {
+      "value": {
+        "result": {
+          "ab": false,
+          "ba": false,
+          "reflexive": true,
+          "symmetric": true
+        }
+      }
+    },
+    {
+      "value": {
+        "result": {
+          "ab": true,
+          "ba": true,
+          "reflexive": true,
+          "symmetric": true
+        }
+      }
+    },
+    {
+      "value": {
+        "result": {
+          "ab": true,
+          "ba": true,
+          "reflexive": true,
+          "symmetric": true
+        }
+      }
+    },
+    {
+      "value": {
+        "result": {
+          "ab": false,
+          "ba": false,
+          "reflexive": true,
+          "symmetric": true
+        }
+      }
+    },
+    {
+      "value": {
+        "result": {
+          "ab": false,
+          "ba": false,
+          "reflexive": true,
+          "symmetric": true
+        }
+      }
+    },
+    {
+      "value": {
+        "result": {
+          "ab": true,
+          "ba": true,
+          "reflexive": true,
+          "symmetric": true
+        }
+      }
+    },
+    {
+      "value": {
+        "result": {
+          "ab": true,
+          "ba": true,
+          "reflexive": true,
+          "symmetric": true
+        }
+      }
+    }
+  ],
+  "f64d990": [
+    {
+      "value": {
+        "result": {
+          "swapped": [
+            "o",
+            "c",
+            "e",
+            "a",
+            "n"
+          ],
+          "unchanged": true
+        }
+      }
+    },
+    {
+      "value": {
+        "result": {
+          "swapped": [
+            "o",
+            "c",
+            "e",
+            "a",
+            "n"
+          ],
+          "unchanged": true
+        }
+      }
+    },
+    {
+      "value": {
+        "result": {
+          "swapped": [
+            "o",
+            "c",
+            "e",
+            "a",
+            "n"
+          ],
+          "unchanged": true
+        }
+      }
+    },
+    {
+      "value": {
+        "result": {
+          "swapped": [
+            "n",
+            "c",
+            "e",
+            "a",
+            "o"
+          ],
+          "unchanged": true
+        }
+      }
+    },
+    {
+      "value": {
+        "result": {
+          "swapped": [
+            "p"
+          ],
+          "unchanged": true
+        }
+      }
+    },
+    {
+      "value": {
+        "result": {
+          "swapped": [
+            "p"
+          ],
+          "unchanged": true
+        }
+      }
+    },
+    {
+      "value": {
+        "result": {
+          "swapped": [
+            "x",
+            "y"
+          ],
+          "unchanged": true
+        }
+      }
+    },
+    {
+      "value": {
+        "result": {
+          "swapped": [
+            "x",
+            "y"
+          ],
+          "unchanged": true
+        }
+      }
+    },
+    {
+      "value": {
+        "result": {
+          "swapped": "ocean",
+          "unchanged": true
+        }
+      }
+    },
+    {
+      "value": {
+        "result": {
+          "swapped": "ocean",
+          "unchanged": true
+        }
+      }
+    },
+    {
+      "value": {
+        "result": {
+          "swapped": "ocean",
+          "unchanged": true
+        }
+      }
+    },
+    {
+      "value": {
+        "result": {
+          "swapped": "nceao",
+          "unchanged": true
+        }
+      }
+    },
+    {
+      "value": {
+        "result": {
+          "swapped": "p",
+          "unchanged": true
+        }
+      }
+    },
+    {
+      "value": {
+        "result": {
+          "swapped": "p",
+          "unchanged": true
+        }
+      }
+    },
+    {
+      "value": {
+        "result": {
+          "swapped": "xy",
+          "unchanged": true
+        }
+      }
+    },
+    {
+      "value": {
+        "result": {
+          "swapped": "xy",
+          "unchanged": true
+        }
+      }
+    }
+  ],
+  "f6fd605": [
+    {
+      "value": {
+        "result": {
+          "count": 4,
+          "deep": true,
+          "inherited": 5,
+          "normal": true,
+          "ownOnly": true
+        }
+      }
+    },
+    {
+      "value": {
+        "result": {
+          "count": 4,
+          "deep": true,
+          "inherited": 5,
+          "normal": true,
+          "ownOnly": true
+        }
+      }
+    },
+    {
+      "value": {
+        "result": {
+          "count": 4,
+          "deep": true,
+          "inherited": "$undefined",
+          "normal": true,
+          "ownOnly": true
+        }
+      }
+    },
+    {
+      "value": {
+        "result": {
+          "count": 4,
+          "deep": true,
+          "inherited": "$undefined",
+          "normal": true,
+          "ownOnly": true
+        }
+      }
+    },
+    {
+      "value": {
+        "result": {
+          "count": 7,
+          "deep": true,
+          "inherited": 5,
+          "normal": true,
+          "ownOnly": true
+        }
+      }
+    },
+    {
+      "value": {
+        "result": {
+          "count": 7,
+          "deep": true,
+          "inherited": 5,
+          "normal": true,
+          "ownOnly": true
+        }
+      }
+    },
+    {
+      "value": {
+        "result": {
+          "count": 7,
+          "deep": true,
+          "inherited": "$undefined",
+          "normal": true,
+          "ownOnly": true
+        }
+      }
+    },
+    {
+      "value": {
+        "result": {
+          "count": 7,
+          "deep": true,
+          "inherited": "$undefined",
+          "normal": true,
+          "ownOnly": true
+        }
+      }
+    },
+    {
+      "value": {
+        "result": {
+          "count": 10,
+          "deep": true,
+          "inherited": 5,
+          "normal": true,
+          "ownOnly": true
+        }
+      }
+    },
+    {
+      "value": {
+        "result": {
+          "count": 10,
+          "deep": true,
+          "inherited": 5,
+          "normal": true,
+          "ownOnly": true
+        }
+      }
+    },
+    {
+      "value": {
+        "result": {
+          "count": 10,
+          "deep": true,
+          "inherited": "$undefined",
+          "normal": true,
+          "ownOnly": true
+        }
+      }
+    },
+    {
+      "value": {
+        "result": {
+          "count": 10,
+          "deep": true,
+          "inherited": "$undefined",
+          "normal": true,
+          "ownOnly": true
+        }
+      }
+    },
+    {
+      "value": {
+        "result": {
+          "count": 17,
+          "deep": true,
+          "inherited": 5,
+          "normal": true,
+          "ownOnly": true
+        }
+      }
+    },
+    {
+      "value": {
+        "result": {
+          "count": 17,
+          "deep": true,
+          "inherited": 5,
+          "normal": true,
+          "ownOnly": true
+        }
+      }
+    },
+    {
+      "value": {
+        "result": {
+          "count": 17,
+          "deep": true,
+          "inherited": "$undefined",
+          "normal": true,
+          "ownOnly": true
+        }
+      }
+    },
+    {
+      "value": {
+        "result": {
+          "count": 17,
+          "deep": true,
+          "inherited": "$undefined",
+          "normal": true,
+          "ownOnly": true
+        }
+      }
+    }
+  ]
+}

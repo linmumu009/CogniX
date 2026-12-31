@@ -15,15 +15,16 @@ const {install,processes,digest} = require('./rehearse-client-release.cjs');
 const {repository,releaseAPI} = require('../desktop/maintenance.cjs');
 const {downloadAsset,suffixes} = require('../desktop/client-release.cjs');
 const {version} = require('../package.json');
-const previous = '0.50.0';
+const previous = '0.51.0';
 const kind = process.argv[2];
 const live = process.argv.includes('--live');
+const incremental = live || process.argv.includes('--delta');
 const mac = process.platform === 'darwin';
 const pinned = {
-  installer:[183319755,'58320ebee522bd510550e59ad1df604883b5f704ddb894b1f8b4edb29ecd1b76'],
-  portable:[206496331,'b592a1f630959cf47c7865c022f849d38e3ab5c5cb357370af8f429503b1ef05'],
-  arm64:[200625494,'e04023ca10288f243332190aa894454f67e0134e374832a0e95cc42de28ab690'],
-  x64:[210153735,'3b1915a3f398ab4aa2122ddeaa813633d95b123e12f8713f1cabdd5b81187ed6'],
+  installer:[183329138,'52cc3871786422861bea3c32907e10b8ade58b97226a47d45bbe5c16ae6f5a59'],
+  portable:[206508399,'a4cbb6adb17d6daad47b26e5bd996a6577c8ce7cad8900d083c5cbbbf722e74c'],
+  arm64:[199383965,'718bcb4dbdef29d5ca738fb0ac33805ada836d688eae604b9b18fb2849e0e139'],
+  x64:[207058036,'f828a1b0f9514b58012a0e39cfc3cef32b23f2f0cc902660320a43c45cb6655d'],
 };
 const filename = v => 'CogniX-'+v+'-'+suffixes[kind];
 const url = v => repository+'/releases/download/v'+v+'/'+filename(v);
@@ -48,6 +49,27 @@ async function verify() {
   const file = await downloadAsset({fetchImpl:fetch,directory:path.join(temp,'baseline'),
     signal:new AbortController().signal,target:{name:filename(previous),url:url(previous),size,sha256},
     progress:()=>{},verifying:()=>console.log('Checking published package',filename(previous),sha256)});
+  const assets=[{name:filename(version),browser_download_url:url(version),state:'uploaded',size:bytes,digest:'sha256:'+sha}];
+  const suffix='.from-'+previous+'.delta';
+  const patch=candidate+suffix;
+  let patchBytes;
+  if (incremental) {
+    if (!live) {
+      const {verifyIncremental}=require('./verify-incremental-update.cjs');
+      const result=await verifyIncremental({base:file,candidate,kind,previous,current:version,directory:path.dirname(candidate)});
+      assert.ok(result,'No smaller delta produced');
+      assert.equal(result.patch,patch);
+      assets.push({name:path.basename(patch),browser_download_url:url(version)+suffix,state:'uploaded',
+        size:result.delta.size,digest:'sha256:'+result.delta.sha256});
+    }
+    // In live mode the retained CI patch is a size reference only. The
+    // installed client must get the data from its own public release feed.
+    patchBytes=(await fs.stat(patch)).size;
+    assert.ok(patchBytes>0 && patchBytes<bytes);
+    const packages=path.join(cache,'packages');
+    await fs.mkdir(packages,{recursive:true});
+    await fs.copyFile(file,path.join(packages,filename(previous)),fs.constants.COPYFILE_EXCL);
+  }
   await install({file,v:previous},temp,program);
   const metadata = path.join(program,mac?'Contents/Resources':'','distribution.json');
   assert.equal((await json(metadata)).version,previous);
@@ -60,13 +82,17 @@ async function verify() {
     id:'saved',title:'Previous chat',harness:'codex',draft:'Preserve draft',headId:'a',updated:1,
     messages:[{id:'q',role:'user',parentId:null,text:'Question'},{id:'a',parentId:'q',role:'assistant',status:'done',text:'Answer'}],
   }]}));
-  let checks=0,downloads=0;
+  let checks=0,downloads=0,patches=0;
   const server = live ? null : http.createServer((req,res)=>{
     if (req.url==='/latest') {
       checks++;
       res.setHeader('Content-Type','application/json');
       res.end(JSON.stringify({tag_name:'v'+version,draft:false,prerelease:false,body:'## 更新内容\nCogniX '+version,
-        assets:[{name:filename(version),browser_download_url:url(version),state:'uploaded',size:bytes,digest:'sha256:'+sha}]}));
+        assets}));
+    } else if (req.url==='/patch' && incremental) {
+      patches++;
+      res.setHeader('Content-Length',patchBytes);
+      createReadStream(patch).on('error',()=>res.destroy()).pipe(res);
     } else if (req.url==='/asset') {
       downloads++;
       res.setHeader('Content-Length',bytes);
@@ -82,7 +108,7 @@ async function verify() {
     app = await _electron.launch({executablePath:exe,args:['--user-data-dir='+profile],cwd:temp,timeout:60000});
     child = app.process();
     const source = live ? await app.evaluate(({app})=>({packaged:app.isPackaged,version:app.getVersion()}))
-      : await app.evaluate(({app},{endpoint,asset,base})=>{
+      : await app.evaluate(({app},{endpoint,asset,delta,base})=>{
       const load = process.getBuiltinModule('module').createRequire(app.getAppPath()+'/package.json');
       const {ClientUpdates} = load('./desktop/client-updates.cjs');
       const latest = ClientUpdates.prototype.latest;
@@ -90,12 +116,13 @@ async function verify() {
         this.fetchImpl=(url,options)=>{
           if (url===endpoint) return fetch(base+'/latest',options);
           if (url===asset) return fetch(base+'/asset',options);
+          if (url===delta) return fetch(base+'/patch',options);
           throw Error('Unexpected release URL');
         };
         return latest.call(this);
       };
       return {packaged:app.isPackaged,version:app.getVersion()};
-    },{endpoint:releaseAPI,asset:url(version),base:'http://127.0.0.1:'+server.address().port});
+    },{endpoint:releaseAPI,asset:url(version),delta:url(version)+suffix,base:'http://127.0.0.1:'+server.address().port});
     assert.deepEqual(source,{packaged:true,version:previous});
     const page=await app.firstWindow();
     const status=()=>page.evaluate(()=>window.cognix.maintenance.update('status'));
@@ -118,11 +145,20 @@ async function verify() {
     assert.equal(ready.phase,'ready',JSON.stringify(ready));
     assert.equal(ready.version,version);
     if (live) {
-      assert.match(ready.notes,/推理强度|Reasoning effort/i);
-      assert.match(ready.notes,/断点续传|resume after interruptions/i);
+      assert.match(ready.notes,/独立线程|independent (?:project )?threads/i);
+      assert.match(ready.notes,/追问|follow[- ]up/i);
       assert.doesNotMatch(ready.notes,/https?:\/\/|SHA-256/i);
-    } else assert.equal(downloads,1);
+    } else {
+      assert.equal(downloads,incremental ? 0 : 1);
+      assert.equal(patches,incremental ? 1 : 0);
+    }
+    assert.equal(ready.transferMode,incremental ? 'delta' : 'full',JSON.stringify(ready));
+    assert.equal(ready.downloadedBytes,incremental ? patchBytes : bytes);
+    assert.equal(ready.resumedBytes,0);
+    assert.equal(ready.size,bytes);
     assert.equal(await digest(path.join(cache,'packages',filename(version))),sha);
+    console.log('PASS packaged transfer',JSON.stringify({kind,live,previous,version,mode:ready.transferMode,
+      downloaded:ready.downloadedBytes,full:bytes,saved:bytes-ready.downloadedBytes,sha256:sha}));
     console.log('Automatically detected and verified',filename(version),sha);
     await page.locator('#clientUpdateButton').click();
     await page.locator('#clientUpdateDialog [data-action="install"]').click();
@@ -168,10 +204,6 @@ async function verify() {
     assert.equal((await json(path.join(cache,'settings.json'))).autoDownload,true);
     console.log('PASS preserved history, draft, theme and automatic download preference',kind);
     console.log('PASS published auto-upgrade',kind,previous,'->',version,child.pid,'->',ids[0],sha);
-    if (!live && process.argv.includes('--delta')) {
-      const {verifyIncremental}=require('./verify-incremental-update.cjs');
-      await verifyIncremental({base:file,candidate,kind,previous,current:version,directory:path.dirname(candidate)});
-    }
   } finally {
     server?.close();
     server?.closeAllConnections();

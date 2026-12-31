@@ -1,6 +1,10 @@
 # 更新记录
 
-## 未发布 · 2026-12-31
+## 0.52.0 · 2026-12-31
+
+在普通项目对话中输入 `/thread` 可发起独立提问，输入 `/threads` 可查看结果或继续追问。0.51.0 用户如果在更新缓存中保留了本版的匹配安装包，可自动下载差量。缺少基包时会下载完整包。
+
+### 许可与分发
 
 - CogniX 原创代码和文档采用 [Apache License 2.0](LICENSE)。新增[版权与署名声明](NOTICE)、[品牌使用说明](TRADEMARKS.md)和[第三方许可索引](THIRD_PARTY_NOTICES.md)，同步中英文 README、npm 和 Rust 包元数据。
 - Windows 和 macOS 的新构建随应用分发许可文件，保留 Electron、Chromium、Node.js 和其他组件各自的声明。补齐 macOS 运行时声明、saxes、ConPTY 和 KaTeX 字体许可，增加打包检查。

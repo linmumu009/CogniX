@@ -48,6 +48,14 @@ jobs:
           run-id: ${{ inputs.candidate_run }}
           name: CogniX-${{ matrix.kind }}
           path: build/verified
+      - name: Retrieve the verified patch for the live size comparison
+        if: inputs.candidate_run != '' && inputs.live
+        uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: ${{ inputs.candidate_run }}
+          name: CogniX-delta-${{ matrix.kind }}
+          path: build/verified
       - name: Upgrade the published client to the retained release candidate
         if: inputs.candidate_run != ''
         run: |

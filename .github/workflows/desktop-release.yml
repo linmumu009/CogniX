@@ -78,7 +78,7 @@ jobs:
         with:
           name: CogniX-${{ matrix.kind }}
           path: build/verified
-      - name: Upgrade from the published application with automatic checks and downloads
+      - name: Upgrade the published application using the delta and confirm restart
         run: |
           npm ci --ignore-scripts
           npm install --prefix build/upgrade-qa --ignore-scripts --no-audit --no-fund --no-package-lock playwright@1.65.2
@@ -88,5 +88,5 @@ jobs:
         with:
           name: CogniX-delta-${{ matrix.kind }}
           path: build/verified/*.delta
-          if-no-files-found: ignore
+          if-no-files-found: error
           compression-level: 0

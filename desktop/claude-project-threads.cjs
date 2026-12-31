@@ -8,7 +8,7 @@ const {isDeepStrictEqual}=require('node:util');
 function claudeProjectTools(paths,request) {
   const access = projectAccess(paths,request);
   if (!access || !paths.interactiveApprovals ||
-      !['2.1.345','2.1.348','2.1.352','2.1.354'].includes(paths.harnessVersion)) return;
+      !['2.1.345','2.1.348','2.1.352','2.1.354','2.1.358'].includes(paths.harnessVersion)) return;
   const pending = new Map();
   // SDK control frames have no session ID of their own. Bind each invocation
   // to the matching top-level tool_use, including the approved arguments.

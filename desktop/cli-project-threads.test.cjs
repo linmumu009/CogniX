@@ -34,7 +34,10 @@ test('only a verified interactive parent with a host grant may advertise project
       assert.equal(adapter(options,{...request,...extra}),undefined);
   }
   assert.deepEqual(codexProjectTools({...options,codexVersion:'0.117.0'},request),projectTools);
-  assert.ok(codexProjectTools({...options,codexVersion:'0.180.0-alpha.5'},request).every(t=>t.type==='function'));
+  for (const codexVersion of ['0.173.0','0.179.0','0.180.0-alpha.5','0.180.0','0.181.0-alpha.34'])
+    assert.deepEqual(codexProjectTools({...options,codexVersion},request),projectTools.map(t=>({type:'function',...t})));
+  for (const harnessVersion of ['2.1.345','2.1.348','2.1.352','2.1.354','2.1.358'])
+    assert.ok(claudeProjectTools({...options,harnessVersion},request));
 });
 
 test('reject injected fields, foreign targets, failed responses and expired grants',async ()=>{

@@ -52,6 +52,37 @@ test('Qwen ACP isolates concurrent suggestion preferences without changing polic
   assert.equal(env.QWEN_CODE_SYSTEM_SETTINGS_PATH,operator);
 });
 
+test('project thread turns keep Qwen memory and suggestion side requests out of the delegated session only',async t=>{
+  const base = await makeTurn(t);
+  const original = base.paths.env, operator = original.QWEN_CODE_SYSTEM_SETTINGS_PATH;
+  const settings = {ui:{enableFollowupSuggestions:false,theme:'light'},tools:{approvalMode:'default'},
+    memory:{enableManagedAutoMemory:true,enableAutoSkill:false}};
+  await fs.writeFile(operator,JSON.stringify(settings));
+  for (const version of ['0.28.6','0.30.9','0.35.1']) {
+    const thread = {...base,paths:{...base.paths,projectThreadTurn:true}};
+    await prepareQwenSuggestions(thread,version);
+    assert.equal(thread.paths.qwenPrediction,false);
+    const overlay = JSON.parse(await fs.readFile(thread.paths.env.QWEN_CODE_SYSTEM_SETTINGS_PATH,'utf8'));
+    assert.equal(overlay.ui.enableFollowupSuggestions,false);
+    assert.equal(overlay.ui.theme,'light');
+    assert.deepEqual(overlay.tools,settings.tools);
+    assert.deepEqual(overlay.memory,{...settings.memory,enableManagedAutoMemory:false});
+    const manual = {...base,paths:{...base.paths}};
+    await prepareQwenSuggestions(manual,version);
+    assert.equal(manual.paths.env,original);
+  }
+  assert.deepEqual(JSON.parse(await fs.readFile(operator,'utf8')),settings);
+  for (const [version,extra] of [['0.35.1',{qwenSubscription:true}],['1.0.0-preview.2',{}],['0.99.0',{}]]) {
+    const other = {...base,paths:{...base.paths,projectThreadTurn:true,...extra}};
+    await prepareQwenSuggestions(other,version);
+    assert.equal(other.paths.env,original);
+  }
+  await fs.writeFile(operator,'{"memory":[]}');
+  const malformed = {...base,paths:{...base.paths,projectThreadTurn:true}};
+  await prepareQwenSuggestions(malformed,'0.35.1');
+  assert.equal(malformed.paths.env,original);
+});
+
 test('Qwen skips unsupported transports, unknown releases, sensitive prompts, attachments and operator opt-outs',async t=>{
   const base = await makeTurn(t);
   for (const [request,paths,version='0.30.5'] of [

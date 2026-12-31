@@ -10,6 +10,7 @@ const path = require('node:path');
 const {launchTurn} = require('../desktop/bridge.cjs');
 const {startProviderFixture,switchedGeminiProvider} = require('./provider-fixture.cjs');
 const {isolatedPaths,delegation,forLibraries} = require('./verify-cli-project-threads.cjs');
+const {approvalFor} = require('../desktop/approval-modes.cjs');
 
 const models={codex:['gpt-5.4','openai-responses'],claude:['claude-sonnet-4-6','anthropic-messages'],
   zcode:['deepseek-v4-flash','anthropic-messages'],deepseek:['deepseek-v4-flash','openai-chat'],
@@ -24,6 +25,11 @@ async function exercise(library,harness,version,dir) {
   const {paths,cwd}=await isolatedPaths(library,harness,version,dir);
   paths.env.GEMINI_CLI_TRUSTED_FOLDERS_PATH=path.join(dir,'trusted.json');
   const [model,protocol]=threadModel(harness,version);
+  // Match the desktop's non-elevated route. A Step build without a verified
+  // interactive mode keeps its normal CLI policy, never an assumed override.
+  const modes=approvalFor(harness,version)?.modes?.text || [];
+  const approvalMode=modes.includes('confirm')?'confirm':modes.includes('ask')?'ask':undefined;
+  assert.ok(approvalMode || harness==='stepcode','Missing approval route for '+harness+' '+version);
   const gateway=await startProviderFixture(protocol,undefined,undefined,undefined,{id:model});
   try {
     const provider=protocol==='gemini'?await switchedGeminiProvider(dir,gateway,harness,version):
@@ -31,7 +37,7 @@ async function exercise(library,harness,version,dir) {
     async function run(prompt,runId,projectThreadTools) {
       const events=[];
       const start=gateway.requests.length;
-      const turn=launchTurn({...paths,projectThreadTools},{harness,model,runId,prompt,approvalMode:harness==='stepcode'?'confirm':'ask',
+      const turn=launchTurn({...paths,projectThreadTools,projectThreadTurn:true},{harness,model,runId,prompt,approvalMode,
         approvalVersion:version,providerId:provider.id,providerRevision:provider.revision},cwd,event=>events.push(event),provider);
       const timer=setTimeout(()=>void turn.stop(),45000);
       try {await turn.closed;} finally {clearTimeout(timer);}
@@ -54,7 +60,7 @@ async function exercise(library,harness,version,dir) {
     assert.notEqual(parent.session,target.session,'Parent unexpectedly reused the child session');
     assert.ok([marker,prompt,job.chatId,job.replyId,target.text].every(value=>parent.input.includes(value)));
     assert.ok(gateway.routes.length && gateway.routes.every(r=>r.authorized));
-    console.log(process.platform,process.arch,harness,version,'child → exact reply → new parent session OK');
+    console.log(process.platform,process.arch,harness,version,'child → exact reply → new parent session OK',approvalMode || 'CLI default');
   } finally {await gateway.close();}
 }
 

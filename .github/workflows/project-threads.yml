@@ -11,7 +11,7 @@ permissions:
 
 jobs:
   verify:
-    timeout-minutes: 40
+    timeout-minutes: 55
     strategy:
       fail-fast: false
       matrix:
@@ -37,7 +37,7 @@ jobs:
       - name: Check project references, dispatch permissions, queues and recovery
         run: |
           cargo test --locked --manifest-path native/Cargo.toml
-          node --test desktop/project-thread*.test.cjs desktop/cli-project-threads.test.cjs desktop/{desktop-ipc,shared-conversations,portable-backup,conversation,task-timeline,context-handoff,live-approvals,step-rpc}.test.cjs
+          node --test desktop/project-thread*.test.cjs desktop/cli-project-threads.test.cjs desktop/{qwen-prediction,external-harness-turn,desktop-ipc,shared-conversations,portable-backup,conversation,task-timeline,context-handoff,live-approvals,step-rpc}.test.cjs
       - name: Check project links, side panel, privacy and navigation
         if: ${{ !cancelled() }}
         run: |
@@ -45,29 +45,28 @@ jobs:
           node scripts/verify-workspace-dock.cjs
       - name: Check both channels and multi-window dispatch in Electron
         if: ${{ !cancelled() }}
-        run: node scripts/verify-project-threads.cjs
+        run: node scripts/verify-project-threads.cjs --all-pairs
       - name: Check Codex and parallel Qwen chats against loopback models
-        id: codex
         if: ${{ !cancelled() }}
         run: node scripts/verify-mac-project-threads.cjs --desktop --agent=codex
       - name: Check Claude Code against loopback models
-        if: ${{ !cancelled() && steps.codex.outcome == 'success' }}
+        if: ${{ !cancelled() }}
         run: node scripts/verify-mac-project-threads.cjs --desktop --agent=claude
       - name: Check ZCode against loopback models
-        if: ${{ !cancelled() && steps.codex.outcome == 'success' }}
+        if: ${{ !cancelled() }}
         run: node scripts/verify-mac-project-threads.cjs --desktop --agent=zcode
       - name: Check Qwen Code against loopback models
-        if: ${{ !cancelled() && steps.codex.outcome == 'success' }}
+        if: ${{ !cancelled() }}
         run: node scripts/verify-mac-project-threads.cjs --desktop --agent=qwen
       - name: Check DeepSeek Harness against loopback models
-        if: ${{ !cancelled() && steps.codex.outcome == 'success' }}
+        if: ${{ !cancelled() }}
         run: node scripts/verify-mac-project-threads.cjs --desktop --agent=deepseek
       - name: Check Gemini CLI against loopback models
-        if: ${{ !cancelled() && steps.codex.outcome == 'success' }}
+        if: ${{ !cancelled() }}
         run: node scripts/verify-mac-project-threads.cjs --desktop --agent=gemini
       - name: Check Step Code against loopback models
-        if: ${{ !cancelled() && steps.codex.outcome == 'success' }}
+        if: ${{ !cancelled() }}
         run: node scripts/verify-mac-project-threads.cjs --desktop --agent=stepcode
       - name: Check Antigravity against loopback models
-        if: ${{ !cancelled() && steps.codex.outcome == 'success' }}
+        if: ${{ !cancelled() }}
         run: node scripts/verify-mac-project-threads.cjs --desktop --agent=antigravity

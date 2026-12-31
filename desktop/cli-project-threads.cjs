@@ -76,7 +76,7 @@ function codexProjectTools(paths,request) {
   if (paths.codexVersion === '0.117.0') return projectTools;
   // New app servers require tagged dynamic tool declarations. Never guess
   // unverified protocol versions: the desktop also returns the job outcomes.
-  if (['0.173.0','0.179.0','0.180.0-alpha.5'].includes(paths.codexVersion))
+  if (['0.173.0','0.179.0','0.180.0-alpha.5','0.180.0','0.181.0-alpha.34'].includes(paths.codexVersion))
     return projectTools.map(spec=>({type:'function',...spec}));
 }
 

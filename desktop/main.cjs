@@ -1068,6 +1068,9 @@ function installHandlers() {
         await reviews.finish(review,[],'cancelled').catch(() => {});
         emit({type:'cancelled',reviewId:review?.id});return;
       }
+      // Only the source gets the scoped receipt tools. Both sides know that
+      // this is a delegated turn, independently of renderer preferences.
+      if (lease?.threadSource || projectThreadTools) paths.projectThreadTurn = true;
       if (projectThreadTools) paths.projectThreadTools = projectThreadTools;
       paths.env.COGNIX_OUTPUT_DIR = outputs.outputDirectory;
       paths.interactiveCodex = true;

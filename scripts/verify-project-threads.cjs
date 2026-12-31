@@ -46,7 +46,7 @@ function installFixture() {
     let done;
     const closed = new Promise(resolve => {done=resolve;});
     const parent = Boolean(paths.projectThreadTools);
-    qa.runs.push({...request,cwd,parent});
+    qa.runs.push({...request,cwd,parent,thread:paths.projectThreadTurn===true});
     const finish = (type,text) => {
       if (!qa.pending.delete(request.runId)) return;
       if (type === 'done') {
@@ -153,6 +153,8 @@ async function verify() {
     assert.equal(log.length,2);
     assert.equal(log[0].prompt,'你是谁？');
     assert.equal(log[0].sessionId,undefined);
+    assert.ok(log.every(r=>r.thread));
+    assert.equal(log[0].parent,false);
     assert.equal(log[1].parent,true);
     assert.ok(log[1].prompt.includes('来自目标的回答 '+child));
     assert.equal(log[0].cwd,log[1].cwd);

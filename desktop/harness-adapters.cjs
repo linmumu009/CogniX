@@ -152,7 +152,12 @@ const adapters = {
       // Antigravity exposes a process switch, not an ACP mode. Do not
       // disable the terminal sandbox or apply a second permission change.
       const skip = request.approvalMode === 'antigravity-full-access';
-      return launchAcpMediaTurn(paths,skip ? {...request,approvalMode:undefined} : request,cwd,emit,blocks,killTree,{
+      const acpRequest = {...request};
+      if (skip) acpRequest.approvalMode = undefined;
+      // Select and verify the same ACP ID, keeping the Gemini API route intact.
+      if (paths.providerProtocol === 'gemini' && request.model === 'gemini-3.1-pro-preview')
+        acpRequest.model = 'gemini-3.1-pro';
+      return launchAcpMediaTurn(paths,acpRequest,cwd,emit,blocks,killTree,{
         ...(skip && {args:['antigravity-acp','--skip-tool-approvals']}),
         command:'antigravity-acp',label:'Antigravity',agentName:'Antigravity ACP Server',desktopApprovals:true,standardFork:true,
         createGuidance:(agentInfo,emit,send,fail)=>require('./antigravity-guidance.cjs').antigravityGuidance(paths,request,agentInfo,emit,send,fail),
@@ -165,8 +170,6 @@ const adapters = {
           ...attachments.map(file => ({type:'image',mimeType:file.mime,data:file.data})),
         ],
         configureModel(result,model,sessionId) {
-          // The Gemini API and ACP use different IDs for this preview.
-          if (paths.providerProtocol === 'gemini' && model === 'gemini-3.1-pro-preview') model = 'gemini-3.1-pro';
           const option = result?.configOptions?.find(item => item.category === 'model' && item.type === 'select');
           if (option?.currentValue === model || result?.models?.currentModelId === model) return;
           const choices = option?.options?.flatMap(item => item.options || [item]);

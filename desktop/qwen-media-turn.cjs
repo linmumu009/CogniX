@@ -32,6 +32,10 @@ function validateHistory(paths,request,capabilities) {
     throw new Error('当前 Qwen Code 会话、输入或批准方式无法执行原生历史操作。');
 }
 
+// These ACP builds can start an extra memory extraction or suggestion query
+// for every delegated message. Restrict the override to the checked schema.
+const quietThreadVersions = new Set(['0.28.6','0.30.9','0.35.1']);
+
 // Qwen 0.x starts follow-up generation itself on ACP end_turn, even when
 // the client ignores the notification. Give just this process its own UI
 // override. Keep operator settings and their original defaults location.
@@ -42,13 +46,14 @@ async function prepareQwenSuggestions(turn,version) {
   validateHistory(paths,request,capabilities);
   const acp = request.images?.length || (canPromptAcp(paths,request.approvalMode) &&
     request.approvalMode && !/^\/goal(?:\s|$)/.test(request.prompt.trimStart()));
-  if (!acp || paths.qwenSubscription || !capabilities.prediction) {
+  const quiet = paths.projectThreadTurn === true && quietThreadVersions.has(version);
+  if (!acp || paths.qwenSubscription || (!capabilities.prediction && !quiet)) {
     paths.qwenPrediction = false;
     return;
   }
-  paths.qwenPrediction = canSuggest(paths,request);
+  paths.qwenPrediction = !quiet && canSuggest(paths,request);
   try {
-    await applySuggestionSettings(turn);
+    await applySuggestionSettings(turn,quiet);
   } catch {
     // Never replace a policy we cannot parse, or block the main chat when
     // a temporary override is unavailable. Leave the original CLI in charge.
@@ -56,7 +61,7 @@ async function prepareQwenSuggestions(turn,version) {
   }
 }
 
-async function applySuggestionSettings({paths,cwd,cleanup}) {
+async function applySuggestionSettings({paths,cwd,cleanup},quiet) {
   const systemDir = process.platform === 'win32' ? 'C:\\ProgramData\\qwen-code' :
     process.platform === 'darwin' ? '/Library/Application Support/QwenCode' : '/etc/qwen-code';
   const env = {...paths.env};
@@ -78,7 +83,13 @@ async function applySuggestionSettings({paths,cwd,cleanup}) {
       throw new Error('Qwen Code 系统设置无效。');
     }
   } catch (error) { if (error.code !== 'ENOENT') throw error; }
-  if (settings.ui?.enableFollowupSuggestions === false) {
+  if (quiet) {
+    if (settings.memory != null && (typeof settings.memory !== 'object' || Array.isArray(settings.memory)))
+      throw new Error('Qwen Code 记忆设置无效。');
+    // Preserve project instructions, explicit files and all unrelated operator
+    // settings. Never persist a preference or change a later manual turn.
+    settings.memory = {...settings.memory,enableManagedAutoMemory:false};
+  } else if (settings.ui?.enableFollowupSuggestions === false) {
     paths.qwenPrediction = false;
     return;
   }

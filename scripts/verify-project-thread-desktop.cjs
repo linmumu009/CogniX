@@ -61,15 +61,15 @@ async function mixedPair(win,version,stateOf,previous,gateway,marker) {
     }
     assert.ok(report.includes(marker) && !report.includes(partner.apiKey));
     assert.ok(partner.routes.length && partner.routes.every(r=>r.authorized));
-    // Some Qwen builds run a second, internal memory-extraction pass. Each
-    // original user request must account for precisely one of the replies.
+    // Reject side queries, even if the CLI would discard their responses.
+    // Two independent conversations here need exactly two model answers.
+    assert.equal(partner.requests.length,2,'Unexpected Qwen request during project delegation');
     const direct = [];
     for (const [i,request] of partner.requests.entries()) {
       const body = JSON.stringify(request);
       assert.ok(body.includes(prompt) && !body.includes(marker) && !body.includes(gateway.apiKey));
-      if (/managed memory extraction subagent/i.test(JSON.stringify(request.messages[0]))) {
-        assert.ok(request.messages.some(m=>m.role==='assistant'));
-      } else direct.push('COGNIX-OK-'+(i+1));
+      assert.ok(!request.messages.some(m=>m.role==='assistant'));
+      direct.push('COGNIX-OK-'+(i+1));
     }
     assert.deepEqual(direct.sort(),s.linked.map(r=>r.answer.trim()).sort());
     console.log('Codex + two Qwen',version,'independent sessions, separate providers, combined report OK');
@@ -241,8 +241,7 @@ async function verify(library,harness,version,dir) {
   }
 }
 
-const selectedIds = ids.filter(id=>!process.env.COGNIX_QA_AGENT || id===process.env.COGNIX_QA_AGENT);
-forLibraries(selectedIds,async (...args)=>{
+forLibraries(ids,async (...args)=>{
   try {await verify(...args);}
   catch (error) {console.error(error);process.exitCode=1;}
 }).catch(error=>{console.error(error);process.exitCode=1;});

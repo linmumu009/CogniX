@@ -11,7 +11,20 @@
 - `node --test desktop/project-thread*.test.cjs desktop/cli-project-threads.test.cjs` 检查命令识别、精确授权、分支、回传预算、保存和恢复。
 - `node scripts/verify-project-thread-ui.cjs` 检查侧栏、键盘操作、窗口宽度和中英文界面。`node scripts/verify-project-threads.cjs --all-pairs` 用真实 Electron 窗口、进程通信、项目目录和存储，模拟两个通道各 64 种智能体组合。不带参数时只遍历同智能体派发，仍覆盖跨智能体确认、多窗口竞争和重启恢复。
 - `node scripts/verify-project-thread-desktop.cjs <受管目录>` 复制指定目录下的真实 CLI，在本地模型服务上验证新建、追问和会话隔离。同目录提供 Codex 和 Qwen Code 时会额外验证不同供应商的两个并行问答。`node scripts/verify-cli-project-threads.cjs <受管目录>` 单独检查 Codex、Claude Code 和 ZCode 受限工具的回执。
-- Mac 上可用 `node scripts/verify-mac-project-threads.cjs --desktop --agent=codex` 单独检查一个智能体。去掉 `--agent=codex` 可检查全部已固定的版本。脚本会下载对应架构的 CLI 并校验发布方文件摘要。ZCode 当前只提供单一已验证版本，模拟通道不算独立预览版实测。
+- Mac 上可用 `node scripts/verify-mac-project-threads.cjs --desktop --agent=codex` 单独检查一个智能体。去掉 `--agent=codex` 可检查全部已固定的版本。脚本会下载对应架构的 CLI 并校验发布方文件摘要。Windows 可设置 `COGNIX_QA_AGENT` 指定要单独检查的智能体。
+
+本轮按三个平台的官方渠道查询结果选取以下测试样本。表中空缺表示本次没有查到独立的安装文件。额外回归版本和模拟通道单独计数。测试版本只用于验证，不改变客户端的推荐下载版本。
+
+| 智能体 | 稳定通道 | 预览通道 |
+| --- | --- | --- |
+| Codex | 0.180.0 | 0.181.0-alpha.34 |
+| Claude Code | 2.1.352 | 2.1.358 |
+| Qwen Code | 0.35.1 | 1.0.0-preview.2 |
+| Gemini CLI | 0.74.1 | 0.75.0-preview.1 |
+| Step Code | 0.3.1 | — |
+| Antigravity | 1.6.7 | — |
+| ZCode | 4.0.0 内置 CLI 0.18.0 | — |
+| DeepSeek Harness | — | 0.3.0-rc.2 |
 
 ### 其他桌面验证
 

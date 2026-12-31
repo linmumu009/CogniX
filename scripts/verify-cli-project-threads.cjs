@@ -129,6 +129,8 @@ async function exercise(library,harness,version,create,dir) {
 }
 
 async function forLibraries(ids,verify) {
+  if (process.env.COGNIX_QA_AGENT) ids=ids.filter(id=>id===process.env.COGNIX_QA_AGENT);
+  assert.ok(ids.length,'No matching CLI to verify');
   let checked=0;
   for (const arg of process.argv.slice(2)) {
     const library=path.resolve(arg);

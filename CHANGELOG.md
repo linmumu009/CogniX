@@ -2,6 +2,7 @@
 
 ## 独立智能体 · 2026-12-31
 
+- 预登记[第九阶段配对复查](standalone-agent/checks/premise_paths/PROTOCOL.md)。将四种初稿检验分别配固定复查和本地复查。对尚未用完的条件关系能否帮助选择模型另设正反对照。只补充独有反例的修复，共用原总预算。
 - 在主实验关账前登记[单处变化压力测试](standalone-agent/checks/premise_stress/PLAN.md)。复用正常原件上已选好的检查，分开统计旧错再现和原来可用的输入新失效。新增三项专项测试。
 - 补充[上游调用复核](standalone-agent/checks/premise_callers/CALLERS.md)。从 111 项上游测试采集 297 次调用，核实 133 条不同输入与原移植约定的边界。独立实现候选集合复查、修复归因及四种模拟委托的条件核实。
 - 用[历史实际调用和独立输入干预](standalone-agent/checks/premise_review/REVIEW.md)复现第八阶段两次漏放。在新样本计分前登记 32 种顺序、候选覆盖范围和同一替换件的追加比较。

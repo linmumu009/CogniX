@@ -1,0 +1,29 @@
+{
+  "call_cap": 56,
+  "cohorts": "all primary blocks",
+  "connection": {
+    "model": "qwen4-max",
+    "protocol": "openai-responses",
+    "provider": "aliyun",
+    "route": "0ce21dc9c4a82fc41144669c76b1edf93475a9ef7ffea2c12c1e423beb0b401b"
+  },
+  "files": {
+    "checks/premise_paths/PROTOCOL.md": "04454f968f9421d50e6403c0a5077f8427cbb3f6b85ef6500a4b9e37402db1c6",
+    "checks/premise_paths/__init__.py": "ba8cd54ecee3fcdbfa05518a598fac6bd2d4e584dd0aa46678923c3a12f6ed3d",
+    "checks/premise_paths/__main__.py": "ea88ff1dd9fcffedafd075a8f2b9eb02a2327c1d57024d43874ea844ddf3930c",
+    "checks/premise_paths/campaign.py": "d9b86c24d2ea022b1e56f17beb96d93b6592ce7a758b3b595f673a5d78ca5fb3",
+    "checks/premise_paths/decision.py": "42d9f92b455f7f1d6324e92dc87d2de586827468789e76cb092b15a0f9058ad7",
+    "checks/premise_paths/grading.py": "06c7b5caad9edb218605a0e1cf3e599dc767adabbd30dc728099ed876f33335d",
+    "checks/premise_paths/ledger.py": "6203bd9fef5ce1d75adbe0c1324268ff0b7d0f8bb6049e8c62d14f1c7229b272",
+    "checks/premise_review/evidence.py": "231afdaf84b5d0cbd40c9ae831384279b08c6571873dc81118b386d79b0ecf86",
+    "tests/test_premise_paths.py": "ef01c8a37fb17e0905fee6d85f0a898f6a0a093d580030425071cd95c218bcf9"
+  },
+  "joint_calls": 168,
+  "joint_stop": 600000,
+  "max_repairs_per_arm": 1,
+  "name": "premise-paths-v1",
+  "per_response": 6144,
+  "prior": "26e0a1d5a256b4f70b4c15a3a20e7123e89b0be194809665b86c806445194e0a",
+  "token_stop": 180000,
+  "workers": 1
+}

@@ -6,7 +6,11 @@
 
 ## 哪些前提从未单独检验过？
 
-[第九阶段约定](checks/premises/PROTOCOL.md)用四个库的调用记录检验[独立搜索与裁决](premise_agent/review.py)。准备好[离线依赖](RESPONSIBILITY.md)后，在本目录运行 `python -X utf8 -B -S -m unittest tests.test_premises`。这组测试不连接模型。
+[第九阶段实测](PREMISES.md) · [查看每份反例与修复](PREMISES.html) · [首轮分组和成本](PREMISES-RESULTS.md) · [离线复核及自定义调用](PREMISES-REPLAY.md)
+
+[独立检验程序](premise_agent/review.py)从已有调用里找出总是一起变化的条件。模型可以提出其他实验。可否阻止交付由委托范围和可复现的实测结果决定。四个库的首轮对照与新增现场组分别计分。整个实验没有接入产品发布路径。
+
+在本目录运行 `python -X utf8 -B -S -m probe_premises` 可以查看本地实验计划。准备好[重放依赖](PREMISES-REPLAY.md)后增加 `--preserve-all`，可以按明确的全范围兼容要求检验独立副本。参数值已全部列明时，可以用 `--all-combinations` 比较修复前后哪些输入从正确变成了错误。运行 `python -X utf8 -B -S -m probe_premises --fold current --feedback --preserve-all` 可重现一份评分后才发现的漏放。[组合对照示例](PREMISES-REPLAY.md#重现现场漏放与新增错误)也能检查修复新引入的限制。这些命令都不请求模型。
 
 ## 有差异就该阻止交付吗？
 

@@ -100,7 +100,7 @@ CogniX 会按 CLI 和版本分别保存批准方式。切回旧版本时会恢�
 - 工程任务比较 · [第六阶段报告](standalone-agent/ENGINEERING-VERIFICATION.md) · [逐步查看 168 份副本](standalone-agent/ENGINEERING.html) · [实验约定](standalone-agent/checks/engineering/PROTOCOL.md) · [离线复核](standalone-agent/ENGINEERING.md) · 在同模型下与 Codex、DeepSeek Harness、ZCode 比较 12 项模块改动，追查首次读取、写入恢复节省的请求与通过验收仍遗漏的行为。
 - 全绿后的独立复核 · [第七阶段报告](standalone-agent/RESPONSIBILITY-VERIFICATION.md) · [查看 146 个起点](standalone-agent/RESPONSIBILITY.html) · [离线重放](standalone-agent/RESPONSIBILITY.md) · 在相同补丁上比较已有验收、固定扩展和自主实验，分开看人工配对、现场初稿和历史遗漏的交付结果。
 - 上游历史复验 · [八次真实修复与费用](standalone-agent/RESPONSIBILITY-HISTORY.md) · [查看 24 份记录](standalone-agent/RESPONSIBILITY-HISTORY.html) · 用后续回归测试复核交付，区分找到遗漏、修好问题与误拦正确修改。
-- 前提检验 · [第九阶段约定](standalone-agent/checks/premises/PROTOCOL.md) · 对照真实库的行为，检验总是同时变化的条件和修复新引入的限制。
+- 前提检验 · [第九阶段实测](standalone-agent/PREMISES.md) · [逐项查看](standalone-agent/PREMISES.html) · [离线复核](standalone-agent/PREMISES-REPLAY.md) · 对照真实库，验证未拆开的条件和修复新引入的限制。
 - 交付裁决 · [第八阶段实测](standalone-agent/ADJUDICATION.md) · [逐件查看裁决与费用](standalone-agent/ADJUDICATION.html) · [离线重放](standalone-agent/ADJUDICATION-REPLAY.md) · 在 16 组上游修复与现场初稿上区分预测失败、实际违约和修复后的交付。
 - 调用方约定 · [同一修改的 12 种委托](standalone-agent/checks/authority/PROTOCOL.md) · [仓库断言复验](standalone-agent/checks/duty_review/CONSUMERS.md) · 在独立副本中验证何时值得追问，哪些证据足以阻止交付。
 

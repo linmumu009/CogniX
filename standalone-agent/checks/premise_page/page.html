@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>主动寻找反例，交付改善了吗？ · 第九阶段</title>
+<style>@@STYLE@@</style>
+</head>
+<body>
+<header>
+  <div class="frame">
+    <div class="rail">
+      <div class="brand"><svg width="29" height="25" aria-hidden="true" viewBox="0 0 29 25"><path d="M2 4h8l9 17h8M2 21h8L19 4h8" fill="none" stroke="currentColor" stroke-width="2.3"/><path d="M8 4L3 4" stroke="#fcba7a" stroke-width="4"/></svg>独立 Agent <span>研究记录　/　09</span></div>
+      <div class="stamp">离线证据<span> · </span><span id="archive"></span></div>
+    </div>
+    <div class="title"><div><h1>主动寻找反例，交付改善了吗？</h1>
+    <p>通过原验收后，每轮最多试 6 个新输入。以原库行为核实差异，最多修复一次。</p></div>
+    <div class="switch cohort" role="group" aria-label="研究组">
+      <button data-study="early">首轮与配对</button><button data-study="finite">新增现场组</button>
+    </div></div>
+  </div>
+</header>
+<main class="frame">
+<div id="early">
+<section class="panel lead">
+  <div class="heading"><div class="heading pick"><h2>交付结果</h2><div class="switch" role="group" aria-label="起点来源">
+      <button data-source="all">全部</button><button data-source="live">现场移植</button><button data-source="paired">受控对照</button>
+    </div></div>
+    <label>评分范围 <select id="scope"><option value="outcome">每题 96 个保留输入</option><option value="outside">剔除已测过的输入</option><option value="audit">保留输入与追加候选</option><option value="expanded" selected>计入事后换行复核</option></select></label>
+  </div>
+  <p class="muted" id="cohort"></p>
+  <div class="grid">
+    <div>
+      <div id="bars"></div>
+      <div class="legend"><span class="good">合格交付</span><span class="miss">不合格放行</span><span class="hold">暂缓</span></div>
+    </div>
+    <aside><h3>联合策略与固定扩查逐件对比</h3>
+      <div id="pairs"></div><p class="muted" id="pairnote"></p>
+    </aside>
+  </div>
+  <div class="caption" id="meaning"></div>
+  <div id="update"><span>三条路径都漏放了一份 YAML 现场稿。切换评分范围可对照原分。</span><button id="to-fold">查看折行反例 <span aria-hidden="true">→</span></button></div>
+</section>
+<nav aria-label="证据视图">
+  <button data-tab="case">逐件追查</button>
+  <button data-tab="fold">折行复核</button>
+  <button data-tab="order">改变检验预算</button>
+  <button data-tab="match">模型介入时机</button>
+  <button data-tab="old">两次旧案</button>
+</nav>
+<section class="panel inspector" id="case">
+  <div class="heading">
+    <div class="choose"><button id="prev" aria-label="上一份">‹</button><select id="sample" aria-label="选择程序"></select><button id="next" aria-label="下一份">›</button></div>
+    <div class="switch" id="mode" role="group" aria-label="处置方式"><button data-path="fixed">固定扩查</button><button data-path="joint">联合策略</button></div>
+  </div>
+  <div id="meta" aria-live="polite"></div>
+  <div id="record">
+    <div class="line" id="rounds"><button data-round="first">初稿检验</button><button data-round="after">修复后复查</button><span id="probe-caption"></span></div>
+    <div id="points" aria-label="实验输入"></div>
+    <div id="contrast"></div>
+    <details id="late"><summary>查看事后评分才使用的输入</summary><div id="hidden-observation"></div></details>
+    <details id="more"><summary>查看读数与证据编号</summary><div id="receipt"></div></details>
+  </div>
+</section>
+<section class="panel" id="fold" hidden>
+  <div class="heading"><h2>换行后，折行位置该怎样计算？</h2>
+    <div class="switch" role="group" aria-label="折行问题">
+      <button data-which="original">原来的漏放</button><button data-which="edit">修复引入的新错</button>
+    </div>
+  </div>
+  <p class="muted">这是一份独立存档的现场移植件。研究者先在评分后找到了反例，再设计字符插入检查和两种修法。下方均为事后复核。</p>
+  <div id="four-way">
+    <div id="levels" aria-label="选择组合" role="group"></div>
+    <div id="inspect-fold" aria-live="polite"></div>
+  </div>
+  <div class="caption" id="how-found"></div>
+  <div id="example-found"></div>
+  <h3>把换行后文本的长度、宽度、缩进和初始占用分开改变</h3>
+  <p class="muted" id="grid-size"></p>
+  <div class="safety" id="model-check"></div>
+  <p class="caption">这一组专门改变长度，只使用以换行开头、接字母 a、一个空格和若干个 b 的输入。这里正确无法推出任意文本都正确，不能将这些输入当成独立项目。</p>
+</section>
+<section class="panel" id="order" hidden>
+  <div class="heading"><h2>先试哪一项会改变发现率吗？</h2>
+  <div class="switch" role="group" aria-label="输入预算"><button data-n="1">1 项</button><button data-n="3">3 项</button><button data-n="6">6 项</button></div></div>
+  <p class="muted">使用相同的代码和模型提案，改变同分候选的先后顺序。柱长为 32 次重排平均发现违约的程序数。下方给出最少和最多发现数。</p>
+  <div id="ranks"></div>
+  <div id="ranknote" class="caption"></div>
+</section>
+<section class="panel" id="match" hidden>
+  <div class="heading"><h2>复查方式相同，初检该不该请模型？</h2>
+  <div class="switch" role="group" aria-label="补充实验复查方式"><button data-end="local">统一用本地复查</button><button data-end="fixed">统一用固定复查</button></div></div>
+  <p class="muted" id="match-basis"></p>
+  <div id="matched"></div>
+  <p class="caption">按条件提案会先试三个本地输入。如果后面三个还能拆开未检验的关联，就继续本地检验，否则请模型提案。反向规则用相反的分工。模型优先的空缺用固定扩查补齐。各路径费用不能相加。</p>
+</section>
+<section class="panel" id="old" hidden>
+  <div class="heading"><h2>同一反例，改变委托会怎样？</h2>
+    <div class="switch" aria-label="历史授权范围" role="group"><button data-right="old">原委托</button><button data-right="wide">扩大委托</button></div>
+  </div>
+  <p class="muted">取第八阶段两次漏放，展示本地推断的第一个输入。两次均为事后回测，排除在新样本之外。</p>
+  <div id="history"></div>
+</section>
+</div>
+<div id="finite" hidden>
+<section class="panel">
+  <div class="heading"><h2>新任务能否通过全部参数组合？</h2>
+    <label>修复后
+      <select id="last"><option value="local">本地推断复查</option><option value="fixed">固定复查</option><option value="cover">覆盖未试参数对</option><option value="neighborhood">先查反例附近</option><option value="retained">仅复放既有实验</option></select>
+    </label>
+  </div>
+  <p id="f-size" class="muted"></p>
+  <div class="grid">
+    <div>
+      <div id="finite-bars"></div>
+      <div class="legend"><span class="good">合格交付</span><span class="miss">不合格放行</span><span class="hold">暂缓</span></div>
+    </div>
+    <aside>
+      <h3>穷举还能发现多少漏放？</h3>
+      <div id="audit-info"></div>
+      <p class="muted">另行复测将交付的程序，只计新增拦截。复核不会改写左侧成绩或补做修复。</p>
+    </aside>
+  </div>
+  <p class="caption" id="f-desc"></p>
+</section>
+<section class="panel" id="explorer">
+  <div class="heading">
+    <div class="choose"><select id="exam" aria-label="选择新增现场稿"></select></div>
+    <div class="switch" id="opt" role="group" aria-label="初稿检验策略"><button data-pick="fixed">固定初检</button><button data-pick="joint">联合初检</button></div>
+  </div>
+  <div id="f-meta" aria-live="polite"></div>
+  <div id="observations">
+    <h3>逐个核对输入</h3>
+    <p class="muted">每格代表一个合法调用。带圆点的是这条路径实际试过的输入，其他格为事后核对。点击格子查看读数。</p>
+    <div id="colors"></div><div id="map" role="group" aria-label="全部输入"></div>
+    <div id="boundary"></div>
+    <div id="cell-info" aria-live="polite"></div>
+  </div>
+</section>
+</div>
+<footer><span id="usage"></span><span>仅用于实验副本 · 结果不代表真实产品发布</span></footer>
+</main>
+<script id="payload" type="application/json">@@DATA@@</script>
+<script>@@SCRIPT@@</script>
+</body>
+</html>

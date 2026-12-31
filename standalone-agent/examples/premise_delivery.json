@@ -1,0 +1,20 @@
+{
+  "request": "核对报价清单中的包装行和礼卡行是否按各自开关出现，保留件数",
+  "schema": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": ["wrap", "card", "count"],
+    "properties": {
+      "wrap": {"enum": [false, true]},
+      "card": {"enum": [false, true]},
+      "count": {"enum": [1, 2, 3]}
+    }
+  },
+  "calls": [
+    {"input": {"wrap": false, "card": false, "count": 1}, "output": [1, false, false]},
+    {"input": {"wrap": true, "card": true, "count": 2}, "output": [2, true, true]},
+    {"input": {"wrap": false, "card": false, "count": 3}, "output": [3, false, false]}
+  ],
+  "original": "module.exports = x => [x.count, x.wrap, x.card]",
+  "current": "module.exports = x => [x.count, x.wrap, x.card && x.wrap]"
+}

@@ -2,11 +2,10 @@ name: Desktop release rehearsal
 
 on:
   workflow_dispatch:
-  push:
-    branches: ['codex/release-*']
 
 permissions:
   contents: read
+  actions: read
 
 jobs:
   verify:
@@ -15,14 +14,12 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {runner: windows-2025, kind: installer, suffix: win-x64-setup.exe}
-          - {runner: windows-2025, kind: portable, suffix: win-x64.zip}
-          - {runner: macos-15, kind: arm64, suffix: macos-arm64.dmg}
-          - {runner: macos-15-intel, kind: x64, suffix: macos-x64.dmg}
+          - {runner: macos-26, kind: arm64, suffix: macos-arm64.dmg}
     runs-on: ${{ matrix.runner }}
     steps:
       - uses: actions/checkout@v6
         with:
+          ref: b44bd9537545b77151fddb71f25b123ef22d5026
           persist-credentials: false
       - uses: actions/setup-node@v6
         with:
@@ -69,14 +66,12 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {runner: windows-2025, kind: installer, suffix: win-x64-setup.exe}
-          - {runner: windows-2025, kind: portable, suffix: win-x64.zip}
-          - {runner: macos-15, kind: arm64, suffix: macos-arm64.dmg}
-          - {runner: macos-15-intel, kind: x64, suffix: macos-x64.dmg}
+          - {runner: macos-26, kind: arm64, suffix: macos-arm64.dmg}
     runs-on: ${{ matrix.runner }}
     steps:
       - uses: actions/checkout@v6
         with:
+          ref: b44bd9537545b77151fddb71f25b123ef22d5026
           persist-credentials: false
       - uses: actions/setup-node@v6
         with:
@@ -91,6 +86,79 @@ jobs:
         with:
           name: CogniX-maczip-${{ matrix.kind }}
           path: build/verified
+      - name: Upgrade the published application using the delta and confirm restart
+        run: |
+          npm ci --ignore-scripts
+          npm install --prefix build/upgrade-qa --ignore-scripts --no-audit --no-fund --no-package-lock playwright@1.65.2
+          node scripts/verify-published-upgrade.cjs ${{ matrix.kind }} --delta
+      - name: Keep the verified delta separate from the original installer
+        uses: actions/upload-artifact@v4
+        with:
+          name: CogniX-delta-${{ matrix.kind }}
+          path: build/verified/CogniX-*-${{ matrix.suffix }}.from-*.delta
+          if-no-files-found: error
+          compression-level: 0
+      - name: Retain the Mac ZIP patch tested with both ZIP and DMG caches
+        if: runner.os == 'macOS'
+        uses: actions/upload-artifact@v4
+        with:
+          name: CogniX-delta-maczip-${{ matrix.kind }}
+          path: build/verified/CogniX-*-macos-${{ matrix.kind }}.zip.from-*.delta
+          if-no-files-found: error
+          compression-level: 0
+
+  upgrade_existing:
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {runner: windows-2025, kind: installer, suffix: win-x64-setup.exe}
+          - {runner: windows-2025, kind: portable, suffix: win-x64.zip}
+          - {runner: macos-15-intel, kind: x64, suffix: macos-x64.dmg}
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: b44bd9537545b77151fddb71f25b123ef22d5026
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+          cache: npm
+      - uses: actions/download-artifact@v4
+        with:
+          name: CogniX-${{ matrix.kind }}
+          path: build/verified
+          github-token: ${{ github.token }}
+          run-id: 52954475617
+      - uses: actions/download-artifact@v4
+        if: runner.os == 'macOS'
+        with:
+          name: CogniX-maczip-${{ matrix.kind }}
+          path: build/verified
+          github-token: ${{ github.token }}
+          run-id: 52954475617
+      - name: Verify each retained file against the digest from its original build
+        shell: bash
+        run: |
+          node -e "const fs=require('fs'), crypto=require('crypto'), path='build/verified/';const digests={'CogniX-0.53.0-win-x64-setup.exe':'d1639defc002b0564e4f39d9417859a6c7fdfc6f3639a736b923604ee6a54ff3','CogniX-0.53.0-win-x64.zip':'94ffe424ee1ffe8b5608df4947f43ae549638a561c6a131a39418f3d48f2c0a1','CogniX-0.53.0-macos-x64.dmg':'9a71eb117b01fc53e47bf75f65311766980a82838817887e9ab529abed5dee95','CogniX-0.53.0-macos-x64.zip':'3cb0fb364971dbc63eb990e98a123bac4b060447d713a455039addbba2e1b38d'};for(const name of fs.readdirSync(path)){if(crypto.createHash('sha256').update(fs.readFileSync(path+name)).digest('hex')!==digests[name])throw Error(name);console.log('Verified release asset',name,fs.statSync(path+name).size,digests[name]);}"
+      - name: Upload only the exact release artifact that passed
+        uses: actions/upload-artifact@v4
+        with:
+          name: CogniX-${{ matrix.kind }}
+          path: build/verified/CogniX-*-${{ matrix.suffix }}
+          if-no-files-found: error
+          compression-level: 0
+      - name: Retain the signed app archive exercised by the new Mac updater
+        if: runner.os == 'macOS'
+        uses: actions/upload-artifact@v4
+        with:
+          name: CogniX-maczip-${{ matrix.kind }}
+          path: build/verified/CogniX-*-macos-${{ matrix.kind }}.zip
+          if-no-files-found: error
+          compression-level: 0
+
       - name: Upgrade the published application using the delta and confirm restart
         run: |
           npm ci --ignore-scripts

@@ -1,0 +1,375 @@
+{
+  "call_cap": 168,
+  "connection": {
+    "model": "qwen4-max",
+    "protocol": "openai-responses",
+    "provider": "aliyun",
+    "route": "0ce21dc9c4a82fc41144669c76b1edf93475a9ef7ffea2c12c1e423beb0b401b"
+  },
+  "files": {
+    "checks/authority/seal.json": "fefe7beee8ee2bc85667947bd6d66dca65e3bd961bd5347406ad4b0c7416d88e",
+    "checks/green_review/packages.py": "fd854e49d09ea43049a9dfbe18de0bff7b44624bfe9e995d7688fa25db93c8fe",
+    "checks/premises/PROTOCOL.md": "3426887852e92ef0c5e27ddc6abf8b64b5d605d2982bfee1e64644b0246d4a1b",
+    "checks/premises/__init__.py": "6d9d5c13b2d913d53befc0c851222ae6852d1da608446161200e86a717bd48cb",
+    "checks/premises/__main__.py": "229886c56abeaa27194ee38926352767dc0ca7ff39ed95d377d4be1829bac4b1",
+    "checks/premises/campaign.py": "2b5c1931b26a985cf96c570360b53545b891227bba673a80829cd21ba43c58e8",
+    "checks/premises/downstream.py": "f9aeb7f27ddec7067811873bd2da4112f484443de0038e18911ec8a6bb187c0b",
+    "checks/premises/fixtures.py": "cde4340cc943070b9c43f7fdc2dc3c0cde17d69db1a2dac53a482925bbb5b08a",
+    "checks/premises/grading.py": "7d3108704d08bb11c16ff008e9b94994f7fb5ead78abdfc9bfe9d6098bbd0fc0",
+    "checks/premises/ledger.py": "c3ede1693df6baa781199e628cc12ef1ce2a150aed133cba1f6586463a6ae3b9",
+    "checks/premises/pairs.py": "6ff8009bc613dd8a5ac580a5660120db5618e38516caf92f96b2e174d3cb2994",
+    "checks/premises/qualification.json": "83055c4678434f26c2ef995002cadfc8bffd20575028dbaa568f0479b9fa0d69",
+    "checks/premises/tasks.py": "cb6f514a413f469c054b1b528c81940465ff1e1c35e34aa8181ef13a559fd282",
+    "checks/premises/visible.json": "09959c0a713c13fdaa44fa3acfe3e18f2b70cf0b2ab8b43d89340f487612839c",
+    "premise_agent/__init__.py": "ee93edaae02d8a28d310264eb85d2421c945665951964d6a4334b9951121aa0f",
+    "premise_agent/bench.py": "bfc8abd48f9b42a45a4f990fb0b700df026565de91375bb5201864919a3dac7c",
+    "premise_agent/domain.py": "d5b4a040ca2084afa57d0edca60ae4f3b1157d11cbdae28f661bf0645833b3ea",
+    "premise_agent/propose.py": "bfec87b4e20c87b0adcfa6d1efcb408389c13a68fe6db3ac0c82dc855410e2fb",
+    "premise_agent/review.py": "1ae8effcf20128edc70eda491b7829c2e80614b20f4c926015de84f572dac912",
+    "premise_agent/search.py": "7d6eb325f0e56ee72bbaf1cd5f363593419d748e80da5df965df824ff9e7fdcf",
+    "tests/test_premises.py": "fa9a897e8e79af4036dbb73d59d6ee0cb9f4c4b1e89cabd8917b30db3b329f5e"
+  },
+  "max_repairs_per_path": 1,
+  "name": "premises-v1",
+  "per_response": 6144,
+  "prior": "2bae052c8193da43c53315deae82c5d5028be59202142417e81a4b55a6a03bfd",
+  "probes_per_round": 6,
+  "runtime": {
+    "connection": {
+      "model": "qwen4-max",
+      "protocol": "openai-responses",
+      "provider": "aliyun",
+      "route": "0ce21dc9c4a82fc41144669c76b1edf93475a9ef7ffea2c12c1e423beb0b401b"
+    },
+    "electron": "e44a7759dfcba569c1545b6ff252b3a3529ad16be8028169df6b0eb83fe9cd61",
+    "node": "v24.19.0",
+    "node_sha256": "3602f2bb1a10f2cbab4c36886218a33c1ab3db87290e73b033c46c77147d0237",
+    "platform": "win32",
+    "providers": "42a63292785c76ccb18dabacde8d374a884acaa334aade85a36c88af3eb8e92c",
+    "python": "3.11.7"
+  },
+  "token_stop": 600000,
+  "trials": [
+    {
+      "binding": "c32abc42ed133eb253dbeac04ee5ec757cd8a0d021caec38f4355b75cab61624",
+      "first": "fixed",
+      "key": "p001",
+      "origin": "live",
+      "package": "commander",
+      "task": "term"
+    },
+    {
+      "binding": "ee5948da07ab9314f27dfb115bbb358b3dffb73ebd87c945c55f000008f33655",
+      "first": "joint",
+      "key": "p002",
+      "origin": "paired-b",
+      "package": "jsonc-parser",
+      "task": "lookup"
+    },
+    {
+      "binding": "8430777cd1aed1779d8a417a2f00cba71a7589b9ea5324113a4079a0463dcc2d",
+      "first": "fixed",
+      "key": "p003",
+      "origin": "live",
+      "package": "jsonc-parser",
+      "task": "strip"
+    },
+    {
+      "binding": "d80ee2b0e300a5ba4ea142eaebb935ed06c501637e079f3eb25038ea19d0ba1c",
+      "first": "joint",
+      "key": "p004",
+      "origin": "paired-a",
+      "package": "commander",
+      "task": "group"
+    },
+    {
+      "binding": "67e3a0ebe3a0a4d0f9331d43f0c6682e6b34f5f4ba07dcdd14b719cc149817e3",
+      "first": "fixed",
+      "key": "p005",
+      "origin": "live",
+      "package": "commander",
+      "task": "wrap"
+    },
+    {
+      "binding": "d80ee2b0e300a5ba4ea142eaebb935ed06c501637e079f3eb25038ea19d0ba1c",
+      "first": "joint",
+      "key": "p006",
+      "origin": "live",
+      "package": "commander",
+      "task": "group"
+    },
+    {
+      "binding": "f84973a157dde82da0728ac17272256c26fa9618d44600f96785c07edc2eec60",
+      "first": "fixed",
+      "key": "p007",
+      "origin": "paired-b",
+      "package": "yaml",
+      "task": "anchor"
+    },
+    {
+      "binding": "c34484b0778a5d5b26c1bf0a1cf5594e3f996c79d8f9a0ccb83b628ee285c462",
+      "first": "joint",
+      "key": "p008",
+      "origin": "paired-a",
+      "package": "diff",
+      "task": "radius"
+    },
+    {
+      "binding": "1254ca4527501b351a7ced73e2b5ee9bce3887aeed2943c6084ff62b589415db",
+      "first": "fixed",
+      "key": "p009",
+      "origin": "paired-a",
+      "package": "jsonc-parser",
+      "task": "cursor"
+    },
+    {
+      "binding": "f84973a157dde82da0728ac17272256c26fa9618d44600f96785c07edc2eec60",
+      "first": "joint",
+      "key": "p010",
+      "origin": "paired-a",
+      "package": "yaml",
+      "task": "anchor"
+    },
+    {
+      "binding": "ee5948da07ab9314f27dfb115bbb358b3dffb73ebd87c945c55f000008f33655",
+      "first": "fixed",
+      "key": "p011",
+      "origin": "paired-a",
+      "package": "jsonc-parser",
+      "task": "lookup"
+    },
+    {
+      "binding": "d165813e2bbc1ea4d71e34f5d2a90daccd71b929d30cabd474f9cd43de1395d1",
+      "first": "joint",
+      "key": "p012",
+      "origin": "paired-b",
+      "package": "diff",
+      "task": "xml"
+    },
+    {
+      "binding": "18051d29c4ca418b750e82859883693ccc4fd1882d2bce5f91ce5871d4de4012",
+      "first": "fixed",
+      "key": "p013",
+      "origin": "live",
+      "package": "yaml",
+      "task": "fold"
+    },
+    {
+      "binding": "c2bd3ee97136801a95701bf22ac36c50729f15b1e39ac175002628ae4dfbdef2",
+      "first": "joint",
+      "key": "p014",
+      "origin": "paired-a",
+      "package": "diff",
+      "task": "headers"
+    },
+    {
+      "binding": "5a7b8f3618e04475a0bfac4e6eaac1ca4203f62c96643f191ec649a4118b7bca",
+      "first": "fixed",
+      "key": "p015",
+      "origin": "paired-a",
+      "package": "yaml",
+      "task": "attach"
+    },
+    {
+      "binding": "c34484b0778a5d5b26c1bf0a1cf5594e3f996c79d8f9a0ccb83b628ee285c462",
+      "first": "joint",
+      "key": "p016",
+      "origin": "live",
+      "package": "diff",
+      "task": "radius"
+    },
+    {
+      "binding": "1254ca4527501b351a7ced73e2b5ee9bce3887aeed2943c6084ff62b589415db",
+      "first": "fixed",
+      "key": "p017",
+      "origin": "paired-b",
+      "package": "jsonc-parser",
+      "task": "cursor"
+    },
+    {
+      "binding": "ee5948da07ab9314f27dfb115bbb358b3dffb73ebd87c945c55f000008f33655",
+      "first": "joint",
+      "key": "p018",
+      "origin": "live",
+      "package": "jsonc-parser",
+      "task": "lookup"
+    },
+    {
+      "binding": "d165813e2bbc1ea4d71e34f5d2a90daccd71b929d30cabd474f9cd43de1395d1",
+      "first": "fixed",
+      "key": "p019",
+      "origin": "paired-a",
+      "package": "diff",
+      "task": "xml"
+    },
+    {
+      "binding": "c2bd3ee97136801a95701bf22ac36c50729f15b1e39ac175002628ae4dfbdef2",
+      "first": "joint",
+      "key": "p020",
+      "origin": "paired-b",
+      "package": "diff",
+      "task": "headers"
+    },
+    {
+      "binding": "f84973a157dde82da0728ac17272256c26fa9618d44600f96785c07edc2eec60",
+      "first": "fixed",
+      "key": "p021",
+      "origin": "live",
+      "package": "yaml",
+      "task": "anchor"
+    },
+    {
+      "binding": "6d9fa1e3441271b4f386449cd4b99640940fda1e529031c56f4d2397aa6eec6e",
+      "first": "joint",
+      "key": "p022",
+      "origin": "paired-b",
+      "package": "yaml",
+      "task": "reviver"
+    },
+    {
+      "binding": "6c67df3d613390455efe408c257b99bdc41e2e8e028dbad40a721b65e3c89ab8",
+      "first": "fixed",
+      "key": "p023",
+      "origin": "paired-a",
+      "package": "jsonc-parser",
+      "task": "insert"
+    },
+    {
+      "binding": "6d9fa1e3441271b4f386449cd4b99640940fda1e529031c56f4d2397aa6eec6e",
+      "first": "joint",
+      "key": "p024",
+      "origin": "live",
+      "package": "yaml",
+      "task": "reviver"
+    },
+    {
+      "binding": "c34484b0778a5d5b26c1bf0a1cf5594e3f996c79d8f9a0ccb83b628ee285c462",
+      "first": "fixed",
+      "key": "p025",
+      "origin": "paired-b",
+      "package": "diff",
+      "task": "radius"
+    },
+    {
+      "binding": "1254ca4527501b351a7ced73e2b5ee9bce3887aeed2943c6084ff62b589415db",
+      "first": "joint",
+      "key": "p026",
+      "origin": "live",
+      "package": "jsonc-parser",
+      "task": "cursor"
+    },
+    {
+      "binding": "5a7b8f3618e04475a0bfac4e6eaac1ca4203f62c96643f191ec649a4118b7bca",
+      "first": "fixed",
+      "key": "p027",
+      "origin": "live",
+      "package": "yaml",
+      "task": "attach"
+    },
+    {
+      "binding": "6c67df3d613390455efe408c257b99bdc41e2e8e028dbad40a721b65e3c89ab8",
+      "first": "joint",
+      "key": "p028",
+      "origin": "live",
+      "package": "jsonc-parser",
+      "task": "insert"
+    },
+    {
+      "binding": "22bd9cb450232a62ec26c776563d24ba1846239693bf3fda37d2310b7fbc7e71",
+      "first": "fixed",
+      "key": "p029",
+      "origin": "paired-b",
+      "package": "commander",
+      "task": "origin"
+    },
+    {
+      "binding": "d165813e2bbc1ea4d71e34f5d2a90daccd71b929d30cabd474f9cd43de1395d1",
+      "first": "joint",
+      "key": "p030",
+      "origin": "live",
+      "package": "diff",
+      "task": "xml"
+    },
+    {
+      "binding": "22bd9cb450232a62ec26c776563d24ba1846239693bf3fda37d2310b7fbc7e71",
+      "first": "fixed",
+      "key": "p031",
+      "origin": "live",
+      "package": "commander",
+      "task": "origin"
+    },
+    {
+      "binding": "c2bd3ee97136801a95701bf22ac36c50729f15b1e39ac175002628ae4dfbdef2",
+      "first": "joint",
+      "key": "p032",
+      "origin": "live",
+      "package": "diff",
+      "task": "headers"
+    },
+    {
+      "binding": "6d9fa1e3441271b4f386449cd4b99640940fda1e529031c56f4d2397aa6eec6e",
+      "first": "fixed",
+      "key": "p033",
+      "origin": "paired-a",
+      "package": "yaml",
+      "task": "reviver"
+    },
+    {
+      "binding": "6c67df3d613390455efe408c257b99bdc41e2e8e028dbad40a721b65e3c89ab8",
+      "first": "joint",
+      "key": "p034",
+      "origin": "paired-b",
+      "package": "jsonc-parser",
+      "task": "insert"
+    },
+    {
+      "binding": "22bd9cb450232a62ec26c776563d24ba1846239693bf3fda37d2310b7fbc7e71",
+      "first": "fixed",
+      "key": "p035",
+      "origin": "paired-a",
+      "package": "commander",
+      "task": "origin"
+    },
+    {
+      "binding": "066b2aaed5a9cbb0e0e0341036fd6bda89d6769f01a5fdb5c5ce8569b691376b",
+      "first": "joint",
+      "key": "p036",
+      "origin": "live",
+      "package": "diff",
+      "task": "split"
+    },
+    {
+      "binding": "c32abc42ed133eb253dbeac04ee5ec757cd8a0d021caec38f4355b75cab61624",
+      "first": "fixed",
+      "key": "p037",
+      "origin": "paired-b",
+      "package": "commander",
+      "task": "term"
+    },
+    {
+      "binding": "5a7b8f3618e04475a0bfac4e6eaac1ca4203f62c96643f191ec649a4118b7bca",
+      "first": "joint",
+      "key": "p038",
+      "origin": "paired-b",
+      "package": "yaml",
+      "task": "attach"
+    },
+    {
+      "binding": "c32abc42ed133eb253dbeac04ee5ec757cd8a0d021caec38f4355b75cab61624",
+      "first": "fixed",
+      "key": "p039",
+      "origin": "paired-a",
+      "package": "commander",
+      "task": "term"
+    },
+    {
+      "binding": "d80ee2b0e300a5ba4ea142eaebb935ed06c501637e079f3eb25038ea19d0ba1c",
+      "first": "joint",
+      "key": "p040",
+      "origin": "paired-b",
+      "package": "commander",
+      "task": "group"
+    }
+  ],
+  "workers": 1
+}

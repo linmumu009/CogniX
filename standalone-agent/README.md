@@ -4,6 +4,10 @@
 
 **默认离线运行，只需 Python 3.11 标准库。** 整个目录可以单独复制。第一阶段在内存中推演，第二阶段在独立目录内实际读写和核验，第三阶段让模型提出可检验的解释、实验和修法。任务文件是受信的规则说明，程序无法自行发现说明中的事实错误。在线调用需要显式授权，命令行使用 `--cognix`，最新独立接口使用 `ledger=Path(...)`，沿用桌面端保存的连接。
 
+## 哪些前提从未单独检验过？
+
+[第九阶段约定](checks/premises/PROTOCOL.md)用四个库的调用记录检验[独立搜索与裁决](premise_agent/review.py)。准备好[离线依赖](RESPONSIBILITY.md)后，在本目录运行 `python -X utf8 -B -S -m unittest tests.test_premises`。这组测试不连接模型。
+
 ## 有差异就该阻止交付吗？
 
 [第八阶段报告](ADJUDICATION.md) · [交互查看裁决](ADJUDICATION.html) · [重放与核账](ADJUDICATION-REPLAY.md) · [仓库断言复验](checks/duty_review/CONSUMERS.md)

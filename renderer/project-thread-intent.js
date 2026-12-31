@@ -12,7 +12,7 @@ const CognixProjectThreadIntent = (() => {
   const agentName = '('+Object.keys(agents).join('|').replace(/ /g,' *')+')';
   const zhAgent = new RegExp('^(?:用|使用|通过) *'+agentName+' *','i');
   const enAgent = new RegExp('^(?:with|using) +'+agentName+'\\b *','i');
-  const zhCreate = new RegExp('^(?:新建|另建|创建|另开|开启|开|发起) *'+
+  const zhCreate = new RegExp('^(?:新建|另建|创建|新开|另开|开启|开|发起) *'+
     '(?:(\\d{1,9}|[一二两三四五六七八九十几多]{1,3}) *)?(?:[个条] *)?'+
     '(?:(?:新的?|独立的?|单独的?) *){0,2}(?:'+agentName+' *)?(?:项目)?(?:子?线程|会话|对话|聊天) *','i');
   const enCreate = new RegExp('^(?:create|start|open) +'+
@@ -20,8 +20,8 @@ const CognixProjectThreadIntent = (() => {
     '(?:(?:new|independent|separate|project) +){0,3}(?:'+agentName+' +)?((?:sub-?)?threads?|chats?|conversations?)\\b *','i');
   const zhProject = /^在(?:当前|本|这个|此|该|同一个)?项目(?:下|里|内|中)?[，, ]*/;
   const enProject = /^in (?:this|the (?:same|current)) project\b[, ]*/i;
-  const zhLinked = /^(?:(?:继续|再)?(?:问问?|询问|追问)(?:一下|下)?|向|给)(?:刚才|刚刚|关联|之前)(?:新建|创建)?的?(?:那个|那条)?(?:独立)?(?:线程|会话|对话|聊天)/;
-  const enLinked = /^(?:ask|follow up (?:with|in)|send (?:a message )?to) the (?:linked|previous|newly created) (?:thread|conversation|chat)\b */i;
+  const zhLinked = /^(?:(?:继续|再)?(?:问问?|询问|追问)(?:一下|下)?|向|给)(?:刚才|刚刚|关联|之前)(?:新建|创建)?的?(?:那个|那条)?(?:(?:独立|单独)的?)?(?:子?线程|会话|对话|聊天)/;
+  const enLinked = /^(?:ask|follow up (?:with|in)|send (?:a message )?to) the (?:linked|previous|newly created) (?:(?:independent|separate) )?(?:(?:sub-?)?thread|conversation|chat)\b */i;
   const zhAsk = /^(?:分别)?(?:询问|问一问|问问|问(?!题))(?:一下|下)?/;
   const zhSend = /^(?:分别|原样|逐字|只|仅|[给向](?:[他她它]们?|(?:这个|该|新)线程))*(?:发送|转发|发(?!起|布)|说(?!明))(?:给[他她它]们?)?(?:(?:以下|这条|一条)?(?:消息|内容))?(?:给[他她它]们?)?/;
   const enAsk = /^ask(?: (?:it|him|her|them|each))?\b/i;
@@ -30,8 +30,10 @@ const CognixProjectThreadIntent = (() => {
   const enWait = /^[, .]*(?:and )?(?:then )?wait for (?:its |their |the |a )?(?:reply|response|answer)(?: and (?:tell me|report back|let me know))?[.!]?$/i;
   // Outside a quoted payload, these are instructions to the current chat.
   const noDispatch = text =>
-    /先别|(?:不要|别|勿|不用|无需|不必|禁止)(?:真的|实际|再|自动|直接)?(?:发|转发|建|新建|创建|执行|追问|询问)/.test(text) ||
-    /\b(?:do not|don['’]t|without (?:actually )?(?:sending|posting|asking|forwarding)|no need to (?:send|post|ask|forward))\b/i.test(text);
+    /先别|(?:不要|别|勿|不用|无需|不必|禁止|(?:先|暂时?|暂且|现在|还)不)(?:真的|实际|再|自动|直接|立即|马上)?(?:发|转发|建|新建|创建|执行|追问|询问|问)/.test(text) ||
+    /(?:只|仅)(?:是|需|要)?(?:起草|写草稿|草稿)|(?:等待?|待|经)我(?:的)?(?:确认|同意|批准|允许)|算了|(?:^|[\s，,（(。；;—])(?:取消|撤回|作废)(?:发送|提问|操作)?[）)！!。.\s]*$/.test(text) ||
+    /\b(?:do not|don['’]t|without (?:actually )?(?:sending|posting|asking|forwarding)|no need to (?:send|post|ask|forward))\b/i.test(text) ||
+    /\b(?:draft only|just (?:a )?draft|cancel (?:this|that|it)|never ?mind|hold off|wait for my (?:approval|confirmation|permission|go-ahead))\b/i.test(text);
   const aboutFollowup = text =>
     /^[，, ]*(?:(?:的?时候?|[之以]?[前后])(?=[，,。？?为何怎可是否能要需会报出提没失败]|$)|的(?:方式|入口|功能|操作|意思))/.test(text) ||
     /^[，, ]*(?:需要|要不要|会|是否|为什么|为何|怎么|如何).{0,32}(?:授权|确认|批准|权限|扣费|收费|失败|报错)/.test(text) ||
@@ -79,29 +81,32 @@ const CognixProjectThreadIntent = (() => {
     }
     input=input.replace(en ? /^please +/i : /^(?:请|麻烦)?(?:帮我|给我|替我)? */,'');
     const linked=(en ? enLinked : zhLinked).exec(input);
+    if (!linked && !modifiers()) return null;
+    const command=linked || (en ? enCreate : zhCreate).exec(input);
+    if (!command) return null;
+    // "Independent subthread" can also refer to a worker or an internal
+    // agent task. Review creation and follow-up alike, never auto-dispatch.
+    subthread=/(?:子线程|sub-?threads?) *$/i.test(command[0]);
+    if (subthread && !/(?:独立|单独|\bindependent\b|\bseparate\b)/i.test(command[0])) return null;
+    input=input.slice(command[0].length);
     let thread=false;
     if (linked) {
       result.action='followup';
-      input=input.slice(linked[0].length).trimStart();
+      input=input.trimStart();
     } else {
-      if (!modifiers()) return null;
-      const created=(en ? enCreate : zhCreate).exec(input);
-      if (!created || !setAgent(created[2])) return null;
-      thread=/(?:线程|threads?) *$/i.test(created[0]);
-      // "Independent subthread" can also refer to a worker or an internal
-      // agent task. Offer a draft only for an explicit conversational request.
-      subthread=/(?:子线程|sub-?threads?) *$/i.test(created[0]);
-      if (subthread && !/(?:独立|单独|\bindependent\b|\bseparate\b)/i.test(created[0])) return null;
-      result.count=countOf(created[1],en && /s$/i.test(created[3]));
-      input=input.slice(created[0].length);
+      if (!setAgent(command[2])) return null;
+      thread=/(?:线程|threads?) *$/i.test(command[0]);
+      result.count=countOf(command[1],en && /s$/i.test(command[3]));
       if (!modifiers()) return null;
       if (/^[。.!！]?$/.test(input)) return subthread ? null : done('');
     }
     const comma=/^[，,]/.test(input);
     input=input.replace(en ? /^,? *(?:and +)?(?:then +)?/i : /^[，, ]*(?:并且|并|然后|再)?(?:请)? */,'');
+    // In “问问题时…” the second 问 belongs to 问题. Never strip it as 问问.
+    if (!en && /^(?:分别)?问问题/.test(input)) return null;
     const ask=(en ? enAsk : zhAsk).exec(input);
     const send=ask ? null : (en ? enSend : zhSend).exec(input);
-    if (subthread && !ask && !send) return null;
+    if (subthread && !linked && !ask && !send) return null;
     if (linked && /^[给向]/.test(linked[0]) && !send) return null;
     if (ask || send) input=input.slice((ask || send)[0].length).trimStart();
     if (ask && !en && !/^[他她它]们?是谁/.test(input)) input=input.replace(/^[他她它]们? */,'');
@@ -140,7 +145,8 @@ const CognixProjectThreadIntent = (() => {
     }
     // Unquoted compound commands may include instructions for the source.
     // Let the user review the complete remainder rather than invent a boundary.
-    return done(input, implicit || ambiguous || /[\r\n]|[，,；;。!！?？].|然后|并且|等待|再把|是对的吗|这样可以吗|\band (?:then|wait|send)\b/i.test(input));
+    const aside=!delimited && /[（(—]|\bbut\b/i.test(input);
+    return done(input, implicit || ambiguous || aside || /[\r\n]|[，,；;。!！?？].|然后|并且|等待|再把|是对的吗|这样可以吗|\band (?:then|wait|send)\b/i.test(input));
   }
   return {parse};
 })();

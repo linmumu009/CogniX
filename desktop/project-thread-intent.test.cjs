@@ -8,6 +8,7 @@ const create = (prompt,options={})=>({action:'create',prompt,harness:null,count:
 test('explicit project chat requests send only the question, never the original instruction',()=>{
   for (const text of [
     '帮我在这个项目下新建一个线程，问问他是谁',
+    '帮我在本项目中新开一个独立线程，问问它是谁',
     '请帮我在这个项目下新建一个线程，问问他是谁，等他回答后告诉我。',
     '在本项目中开个独立的对话并问一下它是谁，等待它回复后再把结果告诉我',
     '新建一条项目会话，然后问她是谁？',
@@ -29,6 +30,37 @@ test('an independent subthread with a message opens review without claiming prog
     '发起一个独立的子线程读取数据','创建一个独立的子线程：执行函数','Start an independent subthread to run the callback.',
     'Create a subthread and send it "hello"','Open a new subagent and ask it who it is.'])
     assert.equal(parse(text),null,text);
+});
+
+test('follow-ups can use the same independent subthread wording and always require review',()=>{
+  for (const text of ['向刚才的独立子线程发送“再举一个例子”','继续问刚才的独立的子线程：“再举一个例子”',
+    '给之前的单独子线程发消息“再举一个例子”','追问刚才的独立子线程：再举一个例子'])
+    assert.deepEqual(parse(text),create('再举一个例子',{action:'followup',confirm:true}),text);
+  for (const text of ['Ask the previous independent subthread "What else can you do?"',
+    'Send to the linked separate sub-thread: What else can you do?'])
+    assert.deepEqual(parse(text),create('What else can you do?',{action:'followup',confirm:true}),text);
+  for (const text of ['向刚才的子线程发送“stop”','询问刚才的子线程有什么用',
+    'Send to the previous subthread: signal','向刚才的独立子线程发送给另一个项目的消息'])
+    assert.equal(parse(text),null,text);
+});
+
+test('draft, withdrawal and hold instructions outside the payload do not delegate',()=>{
+  for (const text of [
+    '新建一个线程，问问进度（先不发）','新建一个线程，问问进度（暂不发送）',
+    '新建一个线程，问问进度——算了取消','新建一个线程，问问进度（仅起草）',
+    '新建一个线程，问问进度，等我确认后再发','向刚才的线程发送“你好”暂时不发',
+    '向刚才的独立子线程发送“你好”先不要问','新建一个线程，问问题时为什么会卡住？',
+    '新建一个对话，问问题前需要先授权吗？','新建一个线程，问问题的时候会收费吗？',
+    '追问刚才的线程，问问题前需要先授权吗？',
+    'Create a new chat and ask for a status update (draft only)',
+    'Create a thread and ask for progress — cancel that',
+    'Create a thread and ask for an update but wait for my approval before sending',
+    'Ask the previous chat "Hello" but hold off on sending',
+  ]) assert.equal(parse(text),null,text);
+  for (const payload of ['请先不发通知','问问题前需要先授权吗？','仅起草','等我确认再发送','draft only','cancel that'])
+    assert.deepEqual(parse('新建线程，原样发送“'+payload+'”'),create(payload),payload);
+  assert.deepEqual(parse('新建线程，问问它如何取消订阅'),create('如何取消订阅'));
+  assert.deepEqual(parse('新建线程，问问问题出在哪里'),create('问题出在哪里'));
 });
 
 test('all eight CLI selections resolve consistently without treating model names as agents',()=>{
@@ -130,6 +162,8 @@ test('multiple and over-limit counts must be reviewed, never silently clamped',(
 test('missing or ambiguous payloads require an editable review with the complete remainder',()=>{
   for (const [text,prompt] of [
     ['新建线程：整理最近的文档','整理最近的文档'],
+    ['新开线程，问问它进度（有条件再发）','进度（有条件再发）'],
+    ['Create a thread and ask for an update but show me first','for an update but show me first'],
     ['新建线程，发送消息你好','你好'],
     ['Create a thread: summarize this project','summarize this project'],
     ['Create a thread and send a message hello','hello'],

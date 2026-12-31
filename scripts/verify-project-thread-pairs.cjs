@@ -69,7 +69,7 @@ function batches(groups) {
 }
 
 async function checkBatch({builds,tasks},dir) {
-  const {prepareDesktop,readDesktop,expect}=require('./verify-project-thread-desktop.cjs');
+  const {prepareDesktop,readDesktop,reviewAndCancel,expect}=require('./verify-project-thread-desktop.cjs');
   const {launch,paths,profile}=await prepareDesktop(dir,builds);
   const gw={},errors=[];
   let app,win,stage,watchdog;
@@ -164,9 +164,11 @@ async function checkBatch({builds,tasks},dir) {
       }
       await expect(win.locator('#sidebar [data-chat-id="'+r.id+'"]').first()).toBeVisible();
       await expect(win.locator('.thread-receipt').first()).toContainText(prompt);
+      const elapsed=Date.now()-start;
+      await reviewAndCancel(win,s,Object.values(gw));
       assert.deepEqual(errors,[]);
       const calls=from===to?reports.length:reports.length+targets.length;
-      console.log('Pair verified',process.platform,process.arch,key,Date.now()-start+'ms',calls,'requests');
+      console.log('Pair verified',process.platform,process.arch,key,elapsed+'ms',calls,'requests');
     }
   } catch (error) {
     console.error('Pair failed at',stage,'request counts',Object.entries(gw).map(([h,g])=>[h,g.requests.length]));

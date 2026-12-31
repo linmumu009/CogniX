@@ -121,6 +121,31 @@ function readDesktop(win) {
   });
 }
 
+// The user may call the linked chat an independent subthread. Confirm the
+// exact destination, and make sure cancelling the preview touches neither CLI.
+async function reviewAndCancel(win,first,gateways) {
+  const requests=()=>gateways.map(g=>g.requests.length);
+  const held=requests();
+  const input=win.locator('#prompt');
+  const payload='确认前不要转发 '+randomUUID();
+  const review='向刚才的独立子线程发送“'+payload+'”';
+  await input.fill(review);
+  await input.press('Enter');
+  await expect(win.locator('#threadRoute')).toHaveValue(first.linked[0].id);
+  await expect(win.locator('#threadPrompt')).toHaveValue(payload);
+  await win.keyboard.press('Escape');
+  await expect(win.locator('#threadPrompt')).toBeHidden();
+  await expect(input).toHaveValue(review);
+  const after=await readDesktop(win);
+  assert.equal(after.id,first.id);
+  assert.equal(after.total,first.total);
+  assert.equal(after.count,first.count);
+  assert.equal(after.session,first.session);
+  assert.deepEqual(after.linked,first.linked);
+  assert.deepEqual(requests(),held);
+  return payload;
+}
+
 async function verify(library,harness,version,dir) {
   console.log('Desktop',process.platform,process.arch,harness,version);
   const partner = harness==='codex' && await fs.readFile(path.join(library,'qwen','distribution.json'),'utf8')
@@ -219,6 +244,8 @@ async function verify(library,harness,version,dir) {
     await expect(win.locator('.thread-receipt').first()).toContainText(child.question);
     console.log(harness,version,'fresh child, original session, exact answer and sidebar OK');
 
+    progress('review linked chat');
+    const cancelled=await reviewAndCancel(win,first,[gateway]);
     const follow = await send('向刚才的线程发送“请再介绍一次”',6);
     assert.equal(follow.total,first.total);
     assert.equal(follow.session,initial.session);
@@ -230,6 +257,7 @@ async function verify(library,harness,version,dir) {
     assert.equal(next.count,4);
     assert.equal(next.session,child.session);
     const requests = gateway.requests.slice(before+sent.length).map(r=>JSON.stringify(r));
+    assert.ok(requests.every(request=>!request.includes(cancelled)));
     assert.ok(requests[0].includes(next.question) && requests[0].includes(child.answer) && !requests[0].includes(marker));
     assert.ok(requests.at(-1).includes(next.replyId) && requests.at(-1).includes(next.answer));
     console.log(harness,version,'follow-up kept both original session IDs OK');
@@ -260,4 +288,4 @@ if (require.main===module) forLibraries(ids,async (...args)=>{
   catch (error) {console.error(error);process.exitCode=1;}
 }).catch(error=>{console.error(error);process.exitCode=1;});
 
-module.exports={prepareDesktop,readDesktop,expect};
+module.exports={prepareDesktop,readDesktop,reviewAndCancel,expect};

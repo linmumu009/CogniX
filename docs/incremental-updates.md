@@ -1,6 +1,6 @@
 # 桌面端增量更新
 
-关于两种 Mac 的下载量与 Windows 便携版差距较大的原因，见 [DMG 与 ZIP 对照实验](mac-update-study.md)。0.52.0 正式版仍使用 DMG。开发分支已接入 ZIP 更新，见[旧缓存迁移及重启回放](mac-update-study.md#开发分支升级回放)。
+关于两种 Mac 的下载量与 Windows 便携版差距较大的原因，见 [DMG 与 ZIP 对照实验](mac-update-study.md)。从 0.52.0 升级到 0.53.0 仍使用 DMG。安装 0.53.0 后，后续应用内更新优先使用 ZIP，见[旧缓存迁移及重启回放](mac-update-study.md#开发分支升级回放)。
 
 ## 下载量实测
 

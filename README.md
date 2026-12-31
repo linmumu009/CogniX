@@ -6,11 +6,13 @@
 
 CogniX 是一个支持 Windows 和 macOS 的桌面对话工作台。每个对话都能选择自己的 CLI 智能体、模型和工作目录，在同一个应用里处理代码、文档和研究任务。
 
-**[下载 Windows x64 安装版 0.52.0](https://github.com/linmumu009/CogniX/releases/download/v0.52.0/CogniX-0.52.0-win-x64-setup.exe)** · [Windows 便携 ZIP 0.52.0](https://github.com/linmumu009/CogniX/releases/download/v0.52.0/CogniX-0.52.0-win-x64.zip) · [0.52.0 发行说明](https://github.com/linmumu009/CogniX/releases/tag/v0.52.0)
+**[下载 Windows x64 安装版 0.53.0](https://github.com/linmumu009/CogniX/releases/download/v0.53.0/CogniX-0.53.0-win-x64-setup.exe)** · [Windows 便携 ZIP 0.53.0](https://github.com/linmumu009/CogniX/releases/download/v0.53.0/CogniX-0.53.0-win-x64.zip) · [0.53.0 发行说明](https://github.com/linmumu009/CogniX/releases/tag/v0.53.0)
 
-**macOS 预览版** · [Apple 芯片 DMG 0.52.0](https://github.com/linmumu009/CogniX/releases/download/v0.52.0/CogniX-0.52.0-macos-arm64.dmg) · [Intel 芯片 DMG 0.52.0](https://github.com/linmumu009/CogniX/releases/download/v0.52.0/CogniX-0.52.0-macos-x64.dmg)
+**macOS 预览版** · [Apple 芯片 DMG 0.53.0](https://github.com/linmumu009/CogniX/releases/download/v0.53.0/CogniX-0.53.0-macos-arm64.dmg) · [Intel 芯片 DMG 0.53.0](https://github.com/linmumu009/CogniX/releases/download/v0.53.0/CogniX-0.53.0-macos-x64.dmg)
 
-**0.52.0 新功能**　八个智能体都能在同一项目下新建独立线程。可并行提问、查看每条原答并继续追问，原对话会等待回复并汇总。
+**0.53.0 新功能**　点回复里的文件链接，在摘要旁打开预览标签。可拖动标签排序、切换 Markdown 源码与预览，也可用「＋」打开文件树、Git 和终端。两种 Mac 均支持在本地转换旧更新缓存。
+
+**项目独立线程**　八个智能体都能在同一项目下新建独立线程。可并行提问、查看每条原答并继续追问，原对话会等待回复并汇总。
 
 **系统图标**　在「桌面设置 → 外观与阅读 → 系统图标外观」中，让 Windows 任务栏、托盘或 Mac Dock 图标跟随客户端（默认）、跟随系统，或固定为浅色或深色。Mac 菜单栏标识自动适应背景。Windows 已固定的快捷方式可能保留原图标。
 
@@ -32,11 +34,11 @@ CogniX 是一个支持 Windows 和 macOS 的桌面对话工作台。每个对话
 
 **输入历史与文件操作**　在输入框按 ↑ 逐条调出当前对话里发过的消息，按 ↓ 往回翻，按 Esc 恢复草稿。支持按 CLI 能力选择批准方式、运行中调整本轮或预选下次发送的权限。点击核验过的文件可预览，右键可打开、定位、另存或复制路径。[使用说明和适用范围](docs/user-guide.md#运行中的批准与文件操作)
 
-**从 0.46.0 至 0.51.0 升级**　启动后会自动检查更新。侧栏出现提示后可下载，完成后点击「重启以更新」。可在「桌面设置 → 客户端维护」检查更新、查看更新说明或开启自动下载。确认重启后，CogniX 会按安装方式和架构更新。**从 0.45.0 或更早版本升级，请先手动安装一次。** [更新说明](docs/user-guide.md#客户端更新)
+**从 0.46.0 至 0.52.0 升级**　启动后会自动检查更新。侧栏出现提示后可下载，完成后点击「重启以更新」。可在「桌面设置 → 客户端维护」检查更新、查看更新说明或开启自动下载。确认重启后，CogniX 会按安装方式和架构更新。**从 0.45.0 或更早版本升级，请先手动安装一次。** [更新说明](docs/user-guide.md#客户端更新)
 
 **增量更新与断点续传**　Windows 安装版、便携版和两种 Mac 版可复用当前版本的缓存安装包，只下载差异。更新窗口会显示下载量和节省比例。0.50.0 及更早的正式客户端仍会完整下载首次升级。[实测数据与条件](docs/incremental-updates.md)
 
-开发分支已为两种 Mac 加入应用内 ZIP 更新，可在本地转换已缓存的 DMG。0.52.0 客户端首次升级仍使用 DMG，手动安装入口保持不变。[旧缓存迁移实测](docs/mac-update-study.md)
+从 0.52.0 升级到 0.53.0 仍使用 DMG。安装 0.53.0 后，两种 Mac 的后续应用内更新优先使用 ZIP，可在本地转换已缓存的 DMG。手动安装继续下载 DMG。[旧缓存迁移实测](docs/mac-update-study.md)
 
 **0.45.0 新功能**　可复制供应商，为每个模型指定可用协议。模型菜单按供应商分组，不兼容的模型置灰并说明原因。Claude Code 收到流式回复时逐段显示正文。
 
@@ -60,7 +62,7 @@ macOS 预览版使用临时签名，尚未完成 Apple 公证。首次打开时�
 
 - **组织对话与资料**。按项目管理聊天、文档和工作目录。可以搜索历史、从长对话左侧预览并跳转到某一轮，也可以从一条回复开新分支或旁聊。
 - **项目独立线程**。在项目中说「帮我在这个项目下新建一个线程，问问他是谁」。点「新建线程」或输入 `/thread` 可选智能体，一次向 1 至 4 个新线程提问。目标在左栏独立保存，原对话等待回答并汇总。输入 `/threads` 查看进度、原答和追问入口。[使用说明](docs/user-guide.md#项目独立线程与协作)
-- **右侧栏（开发版）**。从摘要查看改动、成果和线程。点击回复中的文件链接即可并排阅读，拖动标签可调整顺序。点「＋」打开文件树、Git、终端等工具。收起后再次打开可继续阅读。[右侧栏使用说明](docs/user-guide.md#代码工作区终端与-git)
+- **右侧栏**。从摘要查看改动、成果和线程。点击回复中的文件链接即可并排阅读，拖动标签可调整顺序。点「＋」打开文件树、Git、终端等工具。收起后再次打开可继续阅读。[右侧栏使用说明](docs/user-guide.md#代码工作区终端与-git)
 - **在项目里执行任务**。按对话选择智能体和模型，使用文件预览、终端、Git 和代码审阅。需要额外权限时，可查看申请的操作和范围。
 - **把资料带进对话**。从资料库、网页选文或其他聊天引用内容。完成后可回看来源、打开成果文件，或保存回答。
 - **管理本机数据**。使用独立的临时聊天，或导出、备份和恢复已有资料。

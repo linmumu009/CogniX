@@ -4,6 +4,17 @@
 
 ## 开发与验证
 
+### 项目独立线程
+
+先执行 `npm run build:shared` 和 `npm run native`。以下桌面测试使用独立临时档案，通过 `COGNIX_PLAYWRIGHT_ROOT` 指向安装了 Playwright 的目录。执行测试无需打包或使用付费模型。
+
+- `node --test desktop/project-thread*.test.cjs desktop/cli-project-threads.test.cjs` 检查命令识别、精确授权、分支、回传预算、保存和恢复。
+- `node scripts/verify-project-thread-ui.cjs` 检查侧栏、键盘操作、窗口宽度和中英文界面。`node scripts/verify-project-threads.cjs --all-pairs` 用真实 Electron 窗口、进程通信、项目目录和存储，模拟两个通道各 64 种智能体组合。不带参数时只遍历同智能体派发，仍覆盖跨智能体确认、多窗口竞争和重启恢复。
+- `node scripts/verify-project-thread-desktop.cjs <受管目录>` 复制指定目录下的真实 CLI，在本地模型服务上验证新建、追问和会话隔离。同目录提供 Codex 和 Qwen Code 时会额外验证不同供应商的两个并行问答。`node scripts/verify-cli-project-threads.cjs <受管目录>` 单独检查 Codex、Claude Code 和 ZCode 受限工具的回执。
+- Mac 上可用 `node scripts/verify-mac-project-threads.cjs --desktop --agent=codex` 单独检查一个智能体。去掉 `--agent=codex` 可检查全部已固定的版本。脚本会下载对应架构的 CLI 并校验发布方文件摘要。ZCode 当前只提供单一已验证版本，模拟通道不算独立预览版实测。
+
+### 其他桌面验证
+
 06 的原生附件验收使用本机受控模型端点。分别运行 `node scripts/verify-step-attachments.cjs`、`node scripts/verify-gemini-attachments.cjs`、`node scripts/verify-qwen-attachments.cjs` 和 `node scripts/verify-codex-attachments.cjs` 检查随包 CLI 实际发送的请求体。运行 `node scripts/verify-native-attachment-ui.cjs` 可复验桌面选图、重启、跨窗、模型拒绝和重试。桌面脚本可用 `COGNIX_REVIEW_EXE` 指定便携版，用 `COGNIX_PLAYWRIGHT_ROOT` 指定已安装 Playwright 的项目目录。
 
 14 的 `node scripts/verify-remote.cjs` 启动两个隔离的 Windows 应用档案，通过回环主机和随包 Codex 验证配对、断开与重连、后台主机、聊天与图片冲突、交接以及撤销。`COGNIX_REVIEW_EXE` 可指定便携版。`npm test` 还覆盖仅执行／仅同步凭据、主动断开在途同步，以及远端改名时保留原有本机回答资料。

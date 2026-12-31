@@ -99,8 +99,9 @@ async function verify(library,harness,version,dir) {
     // agent profiles, credentials and the CLI library isolated from the host.
     for (const key of ['USER','LOGNAME','SHELL','LC_ALL','LC_CTYPE','__CF_USER_TEXT_ENCODING'])
       if (process.env[key]) paths.env[key]=process.env[key];
-    paths.env.TMPDIR=dir+path.sep;
-    paths.env.MAC_CHROMIUM_TMPDIR=dir;
+    // Cocoa uses the session's per-user temporary directory. Keep this
+    // separate from the synthetic CLI home and its short socket paths.
+    if (process.env.TMPDIR) paths.env.TMPDIR=process.env.TMPDIR;
   }
   paths.env.GEMINI_CLI_TRUSTED_FOLDERS_PATH=path.join(dir,'trusted.json');
   const [model,protocol] = threadModel(harness,version);
@@ -120,8 +121,12 @@ async function verify(library,harness,version,dir) {
     watchdog.unref();
   }
   try {
+    // Use the same Electron test identity as the multi-window fixture on
+    // macOS. Pass the keychain switch before Chromium starts. The app still
+    // saves and resolves both test credentials through its actual store.
+    const args=process.platform==='darwin' ? [path.join(root,'desktop','main.cjs'),'--use-mock-keychain'] : [root];
     app = await _electron.launch({executablePath:process.env.COGNIX_ELECTRON || path.join(root,'build',binary),
-      args:[root,'--user-data-dir='+profile],env:paths.env,timeout:45000});
+      args:[...args,'--user-data-dir='+profile],env:paths.env,timeout:45000});
     progress('startup');
     win = await app.firstWindow({timeout:30000});
     win.on('pageerror',error=>errors.push(error.message));
@@ -129,21 +134,28 @@ async function verify(library,harness,version,dir) {
     await app.evaluate(({BrowserWindow})=>BrowserWindow.getAllWindows()[0].setSize(1420,910));
     progress('detect managed CLI');
     await win.evaluate(async()=>{await detect();});
-    progress('save local test provider');
-    const original = await win.evaluate(async ({harness,model,protocol,baseUrl,apiKey})=>{
+    progress('create isolated project',20000);
+    await win.evaluate(async harness=>{
       const installed = availability.get(harness);
       if (!installed?.available) throw Error('Managed CLI not detected: '+(installed?.detail || detectionError));
       state.projectCatalog = await api.projectsChange({type:'create',name:'线程协作验证'});
+    },harness);
+    progress('save local test provider',20000);
+    await win.evaluate(async ({model,protocol,baseUrl,apiKey})=>{
       await api.providers.save({id:'thread-test',name:'本地测试',protocol,apiKey,baseUrl,models:[{id:model}]});
-      await refreshProviderConnections();
+    },{model,protocol,baseUrl:gateway.baseUrl,apiKey:gateway.apiKey});
+    progress('refresh model catalog',20000);
+    await win.evaluate(async()=>{await refreshProviderConnections();});
+    progress('save source conversation',20000);
+    const original = await win.evaluate(async ({harness,model})=>{
       const c = createChat({harness,projectId:state.projectCatalog.projects[0].id,model,
         providerId:'thread-test',providerRevision:chatConnection('thread-test').revision});
       c.title = '独立线程验证';
       state.chats.unshift(c);
       openChat(c.id);
       await save(true);
-      return {id:c.id,projectId:c.projectId,version:installed.version};
-    },{harness,model,protocol,baseUrl:gateway.baseUrl,apiKey:gateway.apiKey});
+      return {id:c.id,projectId:c.projectId,version:availability.get(harness).version};
+    },{harness,model});
     assert.equal(original.version,version);
     if (harness==='gemini') {
       // Scope Gemini's offline consent fixture to this empty scratch project.

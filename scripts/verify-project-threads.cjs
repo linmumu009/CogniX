@@ -261,6 +261,28 @@ async function verify() {
     await peer.close();peer=null;
     console.log('Two actual desktop windows raced on one source, one question sent and both show the same result.');
 
+    // A new, empty source need not have a saved turn or a title yet.
+    const blank=await win.evaluate(projectId=>{
+      const c=createChat({harness:'qwen',projectId});
+      state.chats.unshift(c);openChat(c.id);
+      return c.id;
+    },projectId);
+    await win.locator('#projectThreadShortcut').click();
+    await win.locator('#threadCount').selectOption('4');
+    await win.locator('#threadPrompt').fill('你是谁？');
+    await win.locator('.thread-form button[type=submit]').click();
+    await expect.poll(async()=> (await stateOf()).linked.length).toBe(4);
+    const fresh=await complete();
+    assert.equal(fresh.source,blank);
+    assert.equal(new Set(fresh.linked.map(i=>i.id)).size,4);
+    for (const r of fresh.linked) {
+      assert.equal(r.projectId,projectId);
+      assert.equal(r.prompt,'你是谁？');
+      await expect(win.locator('#sidebar [data-chat-id="'+r.id+'"]').first()).toBeVisible();
+    }
+    console.log('First message in an empty project chat created four independent conversations.');
+
+    const allPairs=process.argv.includes('--all-pairs');
     for (const channel of ['stable','preview']) {
       await app.evaluate((_,channel)=>{globalThis.threadQA.channel=channel;},channel);
       await win.evaluate(()=>detect());
@@ -270,27 +292,37 @@ async function verify() {
         assert.equal(version,versions[id][channel === 'stable' ? 0 : 1],id);
         assert.equal(available,true,id);
       }
+      let pairs=0;
       for (const harness of Object.keys(versions)) {
         const parent = await source(harness);
-        const prompt = channel+' '+harness+' exact\n  body';
-        const before = (await runLog()).length;
-        await checked(prompt);
-        const current = await complete();
-        assert.equal(current.source,parent);
-        assert.equal(current.draft,'草稿不应被发送、清空或复制');
-        assert.equal(current.linked[0].harness,harness);
-        assert.equal(current.linked[0].status,'done');
-        const calls = (await runLog()).slice(before);
-        assert.equal(calls.length,2);
-        assert.equal(calls[0].prompt,prompt);
-        assert.equal(calls[0].harness,harness);
-        assert.equal(calls[1].chatId,parent);
-        assert.equal(calls[1].harness,harness);
-        if (harness==='stepcode') assert.deepEqual(calls.map(c=>c.approvalMode),['confirm','confirm']);
-        assert.ok(calls[1].prompt.includes(current.linked[0].answer));
-        assert.ok(!calls[0].forkFrom && !calls[0].sessionId && !calls[0].images);
+        for (const target of allPairs ? Object.keys(versions) : [harness]) {
+          const prompt = channel+' '+harness+' '+target+' exact\n  body';
+          const before = (await runLog()).length;
+          await checked(prompt,harness===target ? {} : {harness:target});
+          const current = await complete();
+          assert.equal(current.source,parent);
+          assert.equal(current.draft,'草稿不应被发送、清空或复制');
+          assert.equal(current.linked.length,1);
+          const [linked] = current.linked;
+          assert.equal(linked.projectId,projectId);
+          assert.equal(linked.harness,target);
+          assert.equal(linked.status,'done');
+          const calls = (await runLog()).slice(before);
+          assert.deepEqual(calls.map(c=>c.harness),[target,harness]);
+          assert.equal(calls[0].cwd,calls[1].cwd);
+          assert.equal(calls[0].prompt,prompt);
+          assert.equal(calls[1].chatId,parent);
+          for (const call of calls) {
+            if (call.harness==='stepcode') assert.equal(call.approvalMode,'confirm');
+            assert.doesNotMatch(call.approvalMode || '',/auto|full-access|yolo|guarded/);
+          }
+          assert.ok(calls[1].prompt.includes(linked.answer) && calls[1].prompt.includes(linked.replyId));
+          assert.ok(!calls[0].forkFrom && !calls[0].sessionId && !calls[0].images);
+          pairs++;
+        }
       }
-      console.log(channel+': 8/8 simulated transports completed through real desktop IPC');
+      assert.equal(pairs,allPairs ? 64 : 8);
+      console.log(channel,pairs,'simulated agent pairings completed through real desktop IPC');
     }
     const last = await source('qwen');
     await checked('[hold] parallel',{count:3});

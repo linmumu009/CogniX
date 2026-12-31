@@ -20,6 +20,17 @@ test('explicit project chat requests send only the question, never the original 
   ]) assert.deepEqual(parse(text),create('Who are you?'),text);
 });
 
+test('an independent subthread with a message opens review without claiming programming or CLI subtasks',()=>{
+  for (const text of ['帮我在这个项目下发起一个独立的子线程，问问他是谁','新建一个单独子线程，发消息给它：“你是谁？”'])
+    assert.deepEqual(parse(text),create('你是谁？',{confirm:true}),text);
+  for (const text of ['Open a separate sub-thread and send it "Who are you?"','Create an independent subthread and ask it who it is.'])
+    assert.deepEqual(parse(text),create('Who are you?',{confirm:true}),text);
+  for (const text of ['创建子线程，问它是谁','开启一个独立的子线程','创建一个独立子线程，向主线程发送信号',
+    '发起一个独立的子线程读取数据','创建一个独立的子线程：执行函数','Start an independent subthread to run the callback.',
+    'Create a subthread and send it "hello"','Open a new subagent and ask it who it is.'])
+    assert.equal(parse(text),null,text);
+});
+
 test('all eight CLI selections resolve consistently without treating model names as agents',()=>{
   const agents = {'Codex':'codex','Claude Code':'claude','Qwen Code':'qwen','Gemini CLI':'gemini',
     'Step Code':'stepcode','DeepSeek Harness':'deepseek','ZCode':'zcode','Antigravity':'antigravity'};

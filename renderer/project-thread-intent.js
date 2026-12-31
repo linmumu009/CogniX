@@ -14,10 +14,10 @@ const CognixProjectThreadIntent = (() => {
   const enAgent = new RegExp('^(?:with|using) +'+agentName+'\\b *','i');
   const zhCreate = new RegExp('^(?:新建|另建|创建|另开|开启|开|发起) *'+
     '(?:(\\d{1,9}|[一二两三四五六七八九十几多]{1,3}) *)?(?:[个条] *)?'+
-    '(?:(?:新的?|独立的?|单独的?) *){0,2}(?:'+agentName+' *)?(?:项目)?(?:线程|会话|对话|聊天) *','i');
+    '(?:(?:新的?|独立的?|单独的?) *){0,2}(?:'+agentName+' *)?(?:项目)?(?:子?线程|会话|对话|聊天) *','i');
   const enCreate = new RegExp('^(?:create|start|open) +'+
     '(?:(an?|one|two|three|four|five|six|seven|eight|nine|ten|multiple|several|\\d{1,9}) +)?'+
-    '(?:(?:new|independent|separate|project) +){0,3}(?:'+agentName+' +)?(threads?|chats?|conversations?)\\b *','i');
+    '(?:(?:new|independent|separate|project) +){0,3}(?:'+agentName+' +)?((?:sub-?)?threads?|chats?|conversations?)\\b *','i');
   const zhProject = /^在(?:当前|本|这个|此|该|同一个)?项目(?:下|里|内|中)?[，, ]*/;
   const enProject = /^in (?:this|the (?:same|current)) project\b[, ]*/i;
   const zhLinked = /^(?:(?:继续|再)?(?:问问?|询问|追问)(?:一下|下)?|向|给)(?:刚才|刚刚|关联|之前)(?:新建|创建)?的?(?:那个|那条)?(?:独立)?(?:线程|会话|对话|聊天)/;
@@ -59,8 +59,9 @@ const CognixProjectThreadIntent = (() => {
     const project=en ? enProject : zhProject, agent=en ? enAgent : zhAgent;
     const wait=en ? enWait : zhWait;
     const result={action:'create',prompt:'',harness:null,count:1,confirm:true};
+    let subthread=false;
     const done = (prompt,review=false) => ({...result,prompt,
-      confirm:review || !prompt.trim() || result.count !== 1});
+      confirm:review || subthread || !prompt.trim() || result.count !== 1});
     function setAgent(name) {
       if (!name) return true;
       if (result.harness) return false;
@@ -87,15 +88,20 @@ const CognixProjectThreadIntent = (() => {
       const created=(en ? enCreate : zhCreate).exec(input);
       if (!created || !setAgent(created[2])) return null;
       thread=/(?:线程|threads?) *$/i.test(created[0]);
+      // "Independent subthread" can also refer to a worker or an internal
+      // agent task. Offer a draft only for an explicit conversational request.
+      subthread=/(?:子线程|sub-?threads?) *$/i.test(created[0]);
+      if (subthread && !/(?:独立|单独|\bindependent\b|\bseparate\b)/i.test(created[0])) return null;
       result.count=countOf(created[1],en && /s$/i.test(created[3]));
       input=input.slice(created[0].length);
       if (!modifiers()) return null;
-      if (/^[。.!！]?$/.test(input)) return done('');
+      if (/^[。.!！]?$/.test(input)) return subthread ? null : done('');
     }
     const comma=/^[，,]/.test(input);
     input=input.replace(en ? /^,? *(?:and +)?(?:then +)?/i : /^[，, ]*(?:并且|并|然后|再)?(?:请)? */,'');
     const ask=(en ? enAsk : zhAsk).exec(input);
     const send=ask ? null : (en ? enSend : zhSend).exec(input);
+    if (subthread && !ask && !send) return null;
     if (linked && /^[给向]/.test(linked[0]) && !send) return null;
     if (ask || send) input=input.slice((ask || send)[0].length).trimStart();
     if (ask && !en && !/^[他她它]们?是谁/.test(input)) input=input.replace(/^[他她它]们? */,'');

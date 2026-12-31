@@ -227,6 +227,15 @@ async function verify() {
     // Commands spanning several threads require explicit review. Neither the
     // edited-away text nor an unconfirmed agent can be sent to either side.
     const reviewStart=(await runLog()).length;
+    const ambiguous='帮我在这个项目下发起一个独立的子线程，问问他是谁';
+    await input.fill(ambiguous);
+    await input.press('Enter');
+    await expect(win.locator('#threadPrompt')).toHaveValue('你是谁？');
+    await win.keyboard.press('Escape');
+    await expect(win.locator('#threadPrompt')).toBeHidden();
+    assert.equal(await input.inputValue(),ambiguous);
+    assert.equal((await stateOf()).rows,recovered.rows);
+    assert.equal((await runLog()).length,reviewStart);
     await input.fill('帮我新建两个独立线程，问问他“REMOVE THIS”');
     await input.press('Enter');
     await expect(win.locator('#threadPrompt')).toBeVisible();

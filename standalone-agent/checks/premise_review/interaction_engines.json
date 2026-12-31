@@ -1,0 +1,19 @@
+{
+  "counts": {
+    "confirm.candidate.cells": 2,
+    "confirm.ref.cells": 2,
+    "disabled.cells": 2,
+    "paired.after.candidate.cells": 4,
+    "paired.after.ref.cells": 4,
+    "paired.after.repeat.candidate.cells": 4,
+    "paired.after.repeat.ref.cells": 4,
+    "paired.before.candidate.cells": 4,
+    "paired.before.ref.cells": 4,
+    "paired.before.repeat.candidate.cells": 4,
+    "paired.before.repeat.ref.cells": 4,
+    "paired.program.cells": 5634,
+    "paired.ref.cells": 1791
+  },
+  "differences": [],
+  "report": "57e78fccd71d448bc4956f1b1624604347a455258d934135a0affc56683b6f1b"
+}

@@ -27,7 +27,7 @@ jobs:
             kind: installer
           - runner: windows-2025
             kind: portable
-          - runner: macos-15
+          - runner: macos-26
             kind: arm64
           - runner: macos-15-intel
             kind: x64
@@ -35,6 +35,7 @@ jobs:
     steps:
       - uses: actions/checkout@v6
         with:
+          ref: b44bd9537545b77151fddb71f25b123ef22d5026
           persist-credentials: false
       - uses: actions/setup-node@v6
         with:

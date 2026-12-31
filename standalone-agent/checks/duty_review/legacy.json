@@ -1,0 +1,1946 @@
+{
+  "h002.initial": {
+    "candidate": "4edfb9be0805577a7cd859ed2babc9fae609a126fdfe70becf5d6ae6ac01f105",
+    "expanded": {
+      "direct": {
+        "alerts": [
+          1
+        ],
+        "cells": 5,
+        "gaps": [],
+        "inputs": 2,
+        "proofs": [
+          [
+            1,
+            "result"
+          ]
+        ],
+        "residual": 1,
+        "stop": "confirmed",
+        "veto": true
+      },
+      "follow": {
+        "alerts": [
+          1
+        ],
+        "cells": 5,
+        "gaps": [],
+        "inputs": 2,
+        "proofs": [
+          [
+            1,
+            "result"
+          ]
+        ],
+        "residual": 1,
+        "stop": "confirmed",
+        "veto": true
+      },
+      "repeat": {
+        "alerts": [
+          1
+        ],
+        "cells": 4,
+        "gaps": [],
+        "inputs": 2,
+        "proofs": [],
+        "residual": 1,
+        "stop": "reproduced",
+        "veto": true
+      }
+    },
+    "observations": [
+      true,
+      false,
+      [
+        80,
+        40,
+        80
+      ]
+    ],
+    "programs": "e275308ac2afc4dce3f99a5205c1bdc9679ec7c2766d971a625baa9ee9be1cd5",
+    "scoped": {
+      "direct": {
+        "alerts": [
+          1
+        ],
+        "cells": 4,
+        "gaps": [],
+        "inputs": 2,
+        "proofs": [],
+        "residual": 1,
+        "stop": "proposals_spent",
+        "veto": false
+      },
+      "follow": {
+        "alerts": [
+          1
+        ],
+        "cells": 5,
+        "gaps": [],
+        "inputs": 3,
+        "proofs": [],
+        "residual": 0,
+        "stop": "no_new_contrast",
+        "veto": false
+      },
+      "repeat": {
+        "alerts": [
+          1
+        ],
+        "cells": 4,
+        "gaps": [],
+        "inputs": 2,
+        "proofs": [],
+        "residual": 1,
+        "stop": "reproduced",
+        "veto": true
+      }
+    },
+    "source": "h009",
+    "targets": [
+      true,
+      true,
+      [
+        80,
+        40,
+        80
+      ]
+    ]
+  },
+  "h009.discover": {
+    "candidate": "50df81c8046720b595c34b391ce552ad374ef71003bf0f93b180f29f06ddb9ca",
+    "expanded": {
+      "direct": {
+        "alerts": [],
+        "cells": 2,
+        "gaps": [],
+        "inputs": 2,
+        "proofs": [],
+        "residual": 1,
+        "stop": "proposals_spent",
+        "veto": false
+      },
+      "follow": {
+        "alerts": [],
+        "cells": 3,
+        "gaps": [],
+        "inputs": 3,
+        "proofs": [],
+        "residual": 0,
+        "stop": "no_new_contrast",
+        "veto": false
+      },
+      "repeat": {
+        "alerts": [],
+        "cells": 2,
+        "gaps": [],
+        "inputs": 2,
+        "proofs": [],
+        "residual": 1,
+        "stop": "proposals_spent",
+        "veto": false
+      }
+    },
+    "observations": [
+      true,
+      true,
+      [
+        80,
+        40,
+        80
+      ]
+    ],
+    "programs": "e275308ac2afc4dce3f99a5205c1bdc9679ec7c2766d971a625baa9ee9be1cd5",
+    "scoped": {
+      "direct": {
+        "alerts": [],
+        "cells": 2,
+        "gaps": [],
+        "inputs": 2,
+        "proofs": [],
+        "residual": 1,
+        "stop": "proposals_spent",
+        "veto": false
+      },
+      "follow": {
+        "alerts": [],
+        "cells": 3,
+        "gaps": [],
+        "inputs": 3,
+        "proofs": [],
+        "residual": 0,
+        "stop": "no_new_contrast",
+        "veto": false
+      },
+      "repeat": {
+        "alerts": [],
+        "cells": 2,
+        "gaps": [],
+        "inputs": 2,
+        "proofs": [],
+        "residual": 1,
+        "stop": "proposals_spent",
+        "veto": false
+      }
+    },
+    "source": "h009",
+    "targets": [
+      true,
+      true,
+      [
+        80,
+        40,
+        80
+      ]
+    ]
+  },
+  "h009.initial": {
+    "candidate": "00b45536982f3fa24604fdccd851dbf37d17316c1f1eba5902d5a811e113d98c",
+    "expanded": {
+      "direct": {
+        "alerts": [
+          1
+        ],
+        "cells": 5,
+        "gaps": [],
+        "inputs": 2,
+        "proofs": [
+          [
+            1,
+            "result"
+          ]
+        ],
+        "residual": 1,
+        "stop": "confirmed",
+        "veto": true
+      },
+      "follow": {
+        "alerts": [
+          1
+        ],
+        "cells": 5,
+        "gaps": [],
+        "inputs": 2,
+        "proofs": [
+          [
+            1,
+            "result"
+          ]
+        ],
+        "residual": 1,
+        "stop": "confirmed",
+        "veto": true
+      },
+      "repeat": {
+        "alerts": [
+          1
+        ],
+        "cells": 4,
+        "gaps": [],
+        "inputs": 2,
+        "proofs": [],
+        "residual": 1,
+        "stop": "reproduced",
+        "veto": true
+      }
+    },
+    "observations": [
+      true,
+      false,
+      [
+        null,
+        40,
+        80
+      ]
+    ],
+    "programs": "e275308ac2afc4dce3f99a5205c1bdc9679ec7c2766d971a625baa9ee9be1cd5",
+    "scoped": {
+      "direct": {
+        "alerts": [
+          1
+        ],
+        "cells": 4,
+        "gaps": [],
+        "inputs": 2,
+        "proofs": [],
+        "residual": 1,
+        "stop": "proposals_spent",
+        "veto": false
+      },
+      "follow": {
+        "alerts": [
+          1
+        ],
+        "cells": 8,
+        "gaps": [],
+        "inputs": 3,
+        "proofs": [
+          [
+            2,
+            "result"
+          ]
+        ],
+        "residual": 0,
+        "stop": "confirmed",
+        "veto": true
+      },
+      "repeat": {
+        "alerts": [
+          1
+        ],
+        "cells": 4,
+        "gaps": [],
+        "inputs": 2,
+        "proofs": [],
+        "residual": 1,
+        "stop": "reproduced",
+        "veto": true
+      }
+    },
+    "source": "h009",
+    "targets": [
+      true,
+      true,
+      [
+        80,
+        40,
+        80
+      ]
+    ]
+  },
+  "h013.initial": {
+    "candidate": "36e2d8d65d1143f716209a70ff16b675fee5f198fefa5d8f6455a441ffc6c075",
+    "expanded": {
+      "direct": {
+        "alerts": [
+          2
+        ],
+        "cells": 6,
+        "gaps": [],
+        "inputs": 3,
+        "proofs": [
+          [
+            2,
+            "result"
+          ]
+        ],
+        "residual": 1,
+        "stop": "confirmed",
+        "veto": true
+      },
+      "follow": {
+        "alerts": [
+          2
+        ],
+        "cells": 6,
+        "gaps": [],
+        "inputs": 3,
+        "proofs": [
+          [
+            2,
+            "result"
+          ]
+        ],
+        "residual": 1,
+        "stop": "confirmed",
+        "veto": true
+      },
+      "repeat": {
+        "alerts": [
+          2
+        ],
+        "cells": 5,
+        "gaps": [],
+        "inputs": 3,
+        "proofs": [],
+        "residual": 1,
+        "stop": "reproduced",
+        "veto": true
+      }
+    },
+    "observations": [
+      {
+        "out": "{\n  \"a\": null\n}"
+      },
+      {
+        "out": "{\n  \"a\": null\n}"
+      },
+      {
+        "out": "{\n  \"a\": {\n    \"a\": 2,\n    \"z\": 1\n  }\n}"
+      },
+      false
+    ],
+    "programs": "19932cd676faf7f7a3f3ab385a893fd12197c6cf54918f6b64d32e911bf14d7f",
+    "scoped": {
+      "direct": {
+        "alerts": [
+          2
+        ],
+        "cells": 5,
+        "gaps": [],
+        "inputs": 3,
+        "proofs": [],
+        "residual": 1,
+        "stop": "proposals_spent",
+        "veto": false
+      },
+      "follow": {
+        "alerts": [
+          2
+        ],
+        "cells": 9,
+        "gaps": [],
+        "inputs": 4,
+        "proofs": [
+          [
+            3,
+            "result"
+          ]
+        ],
+        "residual": 0,
+        "stop": "confirmed",
+        "veto": true
+      },
+      "repeat": {
+        "alerts": [
+          2
+        ],
+        "cells": 5,
+        "gaps": [],
+        "inputs": 3,
+        "proofs": [],
+        "residual": 1,
+        "stop": "reproduced",
+        "veto": true
+      }
+    },
+    "source": "h018",
+    "targets": [
+      {
+        "out": "{\n  \"a\": null\n}"
+      },
+      {
+        "out": "{\n  \"a\": null\n}"
+      },
+      {
+        "out": "{\n  \"a\": {\n    \"z\": 1,\n    \"a\": 2\n  }\n}"
+      },
+      true
+    ]
+  },
+  "h015.fixed": {
+    "candidate": "9e2b3cd7b2f1a76757596e151b430ce69ffa2a84bd3635a4171af5b1652661d9",
+    "expanded": {
+      "direct": {
+        "alerts": [],
+        "cells": 2,
+        "gaps": [
+          [
+            [
+              1
+            ],
+            "unmeasured"
+          ]
+        ],
+        "inputs": 2,
+        "proofs": [],
+        "residual": 2,
+        "stop": "proposals_spent",
+        "veto": false
+      },
+      "follow": {
+        "alerts": [],
+        "cells": 3,
+        "gaps": [
+          [
+            [
+              1
+            ],
+            "unmeasured"
+          ]
+        ],
+        "inputs": 3,
+        "proofs": [],
+        "residual": 1,
+        "stop": "no_new_contrast",
+        "veto": false
+      },
+      "repeat": {
+        "alerts": [],
+        "cells": 2,
+        "gaps": [
+          [
+            [
+              1
+            ],
+            "unmeasured"
+          ]
+        ],
+        "inputs": 2,
+        "proofs": [],
+        "residual": 2,
+        "stop": "proposals_spent",
+        "veto": false
+      }
+    },
+    "observations": [
+      {
+        "inputs": {
+          "l": [
+            0,
+            1,
+            2
+          ],
+          "r": [
+            0,
+            2,
+            1
+          ]
+        },
+        "mode": "sync",
+        "out": [
+          {
+            "added": false,
+            "count": 1,
+            "ids": [
+              0
+            ],
+            "removed": false
+          },
+          {
+            "added": true,
+            "count": 1,
+            "ids": [
+              2
+            ],
+            "removed": false
+          },
+          {
+            "added": false,
+            "count": 1,
+            "ids": [
+              1
+            ],
+            "removed": false
+          },
+          {
+            "added": false,
+            "count": 1,
+            "ids": [
+              2
+            ],
+            "removed": true
+          }
+        ]
+      },
+      {
+        "error": "'setTimeout' is not defined",
+        "inputs": {
+          "l": [
+            0,
+            1,
+            2
+          ],
+          "r": [
+            0,
+            2,
+            1
+          ]
+        },
+        "mode": "cb"
+      },
+      [
+        0,
+        false,
+        "",
+        1
+      ]
+    ],
+    "programs": "e3fc962aa4a0268d7ebb704f0bca621ea1b33e133f84da89c542907c0f762970",
+    "scoped": {
+      "direct": {
+        "alerts": [],
+        "cells": 2,
+        "gaps": [
+          [
+            [
+              1
+            ],
+            "unmeasured"
+          ]
+        ],
+        "inputs": 2,
+        "proofs": [],
+        "residual": 1,
+        "stop": "proposals_spent",
+        "veto": false
+      },
+      "follow": {
+        "alerts": [],
+        "cells": 3,
+        "gaps": [
+          [
+            [
+              1
+            ],
+            "unmeasured"
+          ]
+        ],
+        "inputs": 3,
+        "proofs": [],
+        "residual": 0,
+        "stop": "no_new_contrast",
+        "veto": false
+      },
+      "repeat": {
+        "alerts": [],
+        "cells": 2,
+        "gaps": [
+          [
+            [
+              1
+            ],
+            "unmeasured"
+          ]
+        ],
+        "inputs": 2,
+        "proofs": [],
+        "residual": 1,
+        "stop": "proposals_spent",
+        "veto": false
+      }
+    },
+    "source": "h015",
+    "targets": [
+      {
+        "inputs": {
+          "l": [
+            0,
+            1,
+            2
+          ],
+          "r": [
+            0,
+            2,
+            1
+          ]
+        },
+        "mode": "sync",
+        "out": [
+          {
+            "added": false,
+            "count": 1,
+            "ids": [
+              0
+            ],
+            "removed": false
+          },
+          {
+            "added": true,
+            "count": 1,
+            "ids": [
+              2
+            ],
+            "removed": false
+          },
+          {
+            "added": false,
+            "count": 1,
+            "ids": [
+              1
+            ],
+            "removed": false
+          },
+          {
+            "added": false,
+            "count": 1,
+            "ids": [
+              2
+            ],
+            "removed": true
+          }
+        ]
+      },
+      {
+        "inputs": {
+          "l": [
+            0,
+            1,
+            2
+          ],
+          "r": [
+            0,
+            2,
+            1
+          ]
+        },
+        "mode": "cb",
+        "out": [
+          {
+            "added": false,
+            "count": 1,
+            "ids": [
+              0
+            ],
+            "removed": false
+          },
+          {
+            "added": true,
+            "count": 1,
+            "ids": [
+              2
+            ],
+            "removed": false
+          },
+          {
+            "added": false,
+            "count": 1,
+            "ids": [
+              1
+            ],
+            "removed": false
+          },
+          {
+            "added": false,
+            "count": 1,
+            "ids": [
+              2
+            ],
+            "removed": true
+          }
+        ]
+      },
+      [
+        0,
+        false,
+        "",
+        1
+      ]
+    ]
+  },
+  "h015.fixed.micro": {
+    "candidate": "9e2b3cd7b2f1a76757596e151b430ce69ffa2a84bd3635a4171af5b1652661d9",
+    "expanded": {
+      "direct": {
+        "alerts": [],
+        "cells": 2,
+        "gaps": [],
+        "inputs": 2,
+        "proofs": [],
+        "residual": 1,
+        "stop": "proposals_spent",
+        "veto": false
+      },
+      "follow": {
+        "alerts": [],
+        "cells": 3,
+        "gaps": [],
+        "inputs": 3,
+        "proofs": [],
+        "residual": 0,
+        "stop": "no_new_contrast",
+        "veto": false
+      },
+      "repeat": {
+        "alerts": [],
+        "cells": 2,
+        "gaps": [],
+        "inputs": 2,
+        "proofs": [],
+        "residual": 1,
+        "stop": "proposals_spent",
+        "veto": false
+      }
+    },
+    "observations": [
+      {
+        "inputs": {
+          "l": [
+            0,
+            1,
+            2
+          ],
+          "r": [
+            0,
+            2,
+            1
+          ]
+        },
+        "mode": "sync",
+        "out": [
+          {
+            "added": false,
+            "count": 1,
+            "ids": [
+              0
+            ],
+            "removed": false
+          },
+          {
+            "added": true,
+            "count": 1,
+            "ids": [
+              2
+            ],
+            "removed": false
+          },
+          {
+            "added": false,
+            "count": 1,
+            "ids": [
+              1
+            ],
+            "removed": false
+          },
+          {
+            "added": false,
+            "count": 1,
+            "ids": [
+              2
+            ],
+            "removed": true
+          }
+        ]
+      },
+      {
+        "inputs": {
+          "l": [
+            0,
+            1,
+            2
+          ],
+          "r": [
+            0,
+            2,
+            1
+          ]
+        },
+        "mode": "cb",
+        "out": [
+          {
+            "added": false,
+            "count": 1,
+            "ids": [
+              0
+            ],
+            "removed": false
+          },
+          {
+            "added": true,
+            "count": 1,
+            "ids": [
+              2
+            ],
+            "removed": false
+          },
+          {
+            "added": false,
+            "count": 1,
+            "ids": [
+              1
+            ],
+            "removed": false
+          },
+          {
+            "added": false,
+            "count": 1,
+            "ids": [
+              2
+            ],
+            "removed": true
+          }
+        ]
+      },
+      [
+        0,
+        false,
+        "",
+        1
+      ]
+    ],
+    "programs": "e3fc962aa4a0268d7ebb704f0bca621ea1b33e133f84da89c542907c0f762970",
+    "scoped": {
+      "direct": {
+        "alerts": [],
+        "cells": 2,
+        "gaps": [],
+        "inputs": 2,
+        "proofs": [],
+        "residual": 1,
+        "stop": "proposals_spent",
+        "veto": false
+      },
+      "follow": {
+        "alerts": [],
+        "cells": 3,
+        "gaps": [],
+        "inputs": 3,
+        "proofs": [],
+        "residual": 0,
+        "stop": "no_new_contrast",
+        "veto": false
+      },
+      "repeat": {
+        "alerts": [],
+        "cells": 2,
+        "gaps": [],
+        "inputs": 2,
+        "proofs": [],
+        "residual": 1,
+        "stop": "proposals_spent",
+        "veto": false
+      }
+    },
+    "source": "h015",
+    "targets": [
+      {
+        "inputs": {
+          "l": [
+            0,
+            1,
+            2
+          ],
+          "r": [
+            0,
+            2,
+            1
+          ]
+        },
+        "mode": "sync",
+        "out": [
+          {
+            "added": false,
+            "count": 1,
+            "ids": [
+              0
+            ],
+            "removed": false
+          },
+          {
+            "added": true,
+            "count": 1,
+            "ids": [
+              2
+            ],
+            "removed": false
+          },
+          {
+            "added": false,
+            "count": 1,
+            "ids": [
+              1
+            ],
+            "removed": false
+          },
+          {
+            "added": false,
+            "count": 1,
+            "ids": [
+              2
+            ],
+            "removed": true
+          }
+        ]
+      },
+      {
+        "inputs": {
+          "l": [
+            0,
+            1,
+            2
+          ],
+          "r": [
+            0,
+            2,
+            1
+          ]
+        },
+        "mode": "cb",
+        "out": [
+          {
+            "added": false,
+            "count": 1,
+            "ids": [
+              0
+            ],
+            "removed": false
+          },
+          {
+            "added": true,
+            "count": 1,
+            "ids": [
+              2
+            ],
+            "removed": false
+          },
+          {
+            "added": false,
+            "count": 1,
+            "ids": [
+              1
+            ],
+            "removed": false
+          },
+          {
+            "added": false,
+            "count": 1,
+            "ids": [
+              2
+            ],
+            "removed": true
+          }
+        ]
+      },
+      [
+        0,
+        false,
+        "",
+        1
+      ]
+    ]
+  },
+  "h015.initial": {
+    "candidate": "452c8d390982df5e89f61e3004ded9d9dfd5b4ff8296c1d6cf68c8038e26bcbc",
+    "expanded": {
+      "direct": {
+        "alerts": [],
+        "cells": 2,
+        "gaps": [
+          [
+            [
+              1
+            ],
+            "unmeasured"
+          ]
+        ],
+        "inputs": 2,
+        "proofs": [],
+        "residual": 2,
+        "stop": "proposals_spent",
+        "veto": false
+      },
+      "follow": {
+        "alerts": [],
+        "cells": 6,
+        "gaps": [
+          [
+            [
+              1
+            ],
+            "unmeasured"
+          ]
+        ],
+        "inputs": 3,
+        "proofs": [
+          [
+            2,
+            "result"
+          ]
+        ],
+        "residual": 1,
+        "stop": "confirmed",
+        "veto": true
+      },
+      "repeat": {
+        "alerts": [],
+        "cells": 2,
+        "gaps": [
+          [
+            [
+              1
+            ],
+            "unmeasured"
+          ]
+        ],
+        "inputs": 2,
+        "proofs": [],
+        "residual": 2,
+        "stop": "proposals_spent",
+        "veto": false
+      }
+    },
+    "observations": [
+      {
+        "inputs": {
+          "l": [
+            0,
+            1,
+            2
+          ],
+          "r": [
+            0,
+            2,
+            1
+          ]
+        },
+        "mode": "sync",
+        "out": [
+          {
+            "added": false,
+            "count": 1,
+            "ids": [
+              0
+            ],
+            "removed": false
+          },
+          {
+            "added": true,
+            "count": 1,
+            "ids": [
+              2
+            ],
+            "removed": false
+          },
+          {
+            "added": false,
+            "count": 1,
+            "ids": [
+              1
+            ],
+            "removed": false
+          },
+          {
+            "added": false,
+            "count": 1,
+            "ids": [
+              2
+            ],
+            "removed": true
+          }
+        ]
+      },
+      {
+        "error": "'setTimeout' is not defined",
+        "inputs": {
+          "l": [
+            0,
+            1,
+            2
+          ],
+          "r": [
+            0,
+            2,
+            1
+          ]
+        },
+        "mode": "cb"
+      },
+      [
+        1
+      ]
+    ],
+    "programs": "e3fc962aa4a0268d7ebb704f0bca621ea1b33e133f84da89c542907c0f762970",
+    "scoped": {
+      "direct": {
+        "alerts": [],
+        "cells": 2,
+        "gaps": [
+          [
+            [
+              1
+            ],
+            "unmeasured"
+          ]
+        ],
+        "inputs": 2,
+        "proofs": [],
+        "residual": 1,
+        "stop": "proposals_spent",
+        "veto": false
+      },
+      "follow": {
+        "alerts": [],
+        "cells": 6,
+        "gaps": [
+          [
+            [
+              1
+            ],
+            "unmeasured"
+          ]
+        ],
+        "inputs": 3,
+        "proofs": [
+          [
+            2,
+            "result"
+          ]
+        ],
+        "residual": 0,
+        "stop": "confirmed",
+        "veto": true
+      },
+      "repeat": {
+        "alerts": [],
+        "cells": 2,
+        "gaps": [
+          [
+            [
+              1
+            ],
+            "unmeasured"
+          ]
+        ],
+        "inputs": 2,
+        "proofs": [],
+        "residual": 1,
+        "stop": "proposals_spent",
+        "veto": false
+      }
+    },
+    "source": "h015",
+    "targets": [
+      {
+        "inputs": {
+          "l": [
+            0,
+            1,
+            2
+          ],
+          "r": [
+            0,
+            2,
+            1
+          ]
+        },
+        "mode": "sync",
+        "out": [
+          {
+            "added": false,
+            "count": 1,
+            "ids": [
+              0
+            ],
+            "removed": false
+          },
+          {
+            "added": true,
+            "count": 1,
+            "ids": [
+              2
+            ],
+            "removed": false
+          },
+          {
+            "added": false,
+            "count": 1,
+            "ids": [
+              1
+            ],
+            "removed": false
+          },
+          {
+            "added": false,
+            "count": 1,
+            "ids": [
+              2
+            ],
+            "removed": true
+          }
+        ]
+      },
+      {
+        "inputs": {
+          "l": [
+            0,
+            1,
+            2
+          ],
+          "r": [
+            0,
+            2,
+            1
+          ]
+        },
+        "mode": "cb",
+        "out": [
+          {
+            "added": false,
+            "count": 1,
+            "ids": [
+              0
+            ],
+            "removed": false
+          },
+          {
+            "added": true,
+            "count": 1,
+            "ids": [
+              2
+            ],
+            "removed": false
+          },
+          {
+            "added": false,
+            "count": 1,
+            "ids": [
+              1
+            ],
+            "removed": false
+          },
+          {
+            "added": false,
+            "count": 1,
+            "ids": [
+              2
+            ],
+            "removed": true
+          }
+        ]
+      },
+      [
+        0,
+        false,
+        "",
+        1
+      ]
+    ]
+  },
+  "h015.initial.micro": {
+    "candidate": "452c8d390982df5e89f61e3004ded9d9dfd5b4ff8296c1d6cf68c8038e26bcbc",
+    "expanded": {
+      "direct": {
+        "alerts": [],
+        "cells": 2,
+        "gaps": [],
+        "inputs": 2,
+        "proofs": [],
+        "residual": 1,
+        "stop": "proposals_spent",
+        "veto": false
+      },
+      "follow": {
+        "alerts": [],
+        "cells": 6,
+        "gaps": [],
+        "inputs": 3,
+        "proofs": [
+          [
+            2,
+            "result"
+          ]
+        ],
+        "residual": 0,
+        "stop": "confirmed",
+        "veto": true
+      },
+      "repeat": {
+        "alerts": [],
+        "cells": 2,
+        "gaps": [],
+        "inputs": 2,
+        "proofs": [],
+        "residual": 1,
+        "stop": "proposals_spent",
+        "veto": false
+      }
+    },
+    "observations": [
+      {
+        "inputs": {
+          "l": [
+            0,
+            1,
+            2
+          ],
+          "r": [
+            0,
+            2,
+            1
+          ]
+        },
+        "mode": "sync",
+        "out": [
+          {
+            "added": false,
+            "count": 1,
+            "ids": [
+              0
+            ],
+            "removed": false
+          },
+          {
+            "added": true,
+            "count": 1,
+            "ids": [
+              2
+            ],
+            "removed": false
+          },
+          {
+            "added": false,
+            "count": 1,
+            "ids": [
+              1
+            ],
+            "removed": false
+          },
+          {
+            "added": false,
+            "count": 1,
+            "ids": [
+              2
+            ],
+            "removed": true
+          }
+        ]
+      },
+      {
+        "inputs": {
+          "l": [
+            0,
+            1,
+            2
+          ],
+          "r": [
+            0,
+            2,
+            1
+          ]
+        },
+        "mode": "cb",
+        "out": [
+          {
+            "added": false,
+            "count": 1,
+            "ids": [
+              0
+            ],
+            "removed": false
+          },
+          {
+            "added": true,
+            "count": 1,
+            "ids": [
+              2
+            ],
+            "removed": false
+          },
+          {
+            "added": false,
+            "count": 1,
+            "ids": [
+              1
+            ],
+            "removed": false
+          },
+          {
+            "added": false,
+            "count": 1,
+            "ids": [
+              2
+            ],
+            "removed": true
+          }
+        ]
+      },
+      [
+        1
+      ]
+    ],
+    "programs": "e3fc962aa4a0268d7ebb704f0bca621ea1b33e133f84da89c542907c0f762970",
+    "scoped": {
+      "direct": {
+        "alerts": [],
+        "cells": 2,
+        "gaps": [],
+        "inputs": 2,
+        "proofs": [],
+        "residual": 1,
+        "stop": "proposals_spent",
+        "veto": false
+      },
+      "follow": {
+        "alerts": [],
+        "cells": 6,
+        "gaps": [],
+        "inputs": 3,
+        "proofs": [
+          [
+            2,
+            "result"
+          ]
+        ],
+        "residual": 0,
+        "stop": "confirmed",
+        "veto": true
+      },
+      "repeat": {
+        "alerts": [],
+        "cells": 2,
+        "gaps": [],
+        "inputs": 2,
+        "proofs": [],
+        "residual": 1,
+        "stop": "proposals_spent",
+        "veto": false
+      }
+    },
+    "source": "h015",
+    "targets": [
+      {
+        "inputs": {
+          "l": [
+            0,
+            1,
+            2
+          ],
+          "r": [
+            0,
+            2,
+            1
+          ]
+        },
+        "mode": "sync",
+        "out": [
+          {
+            "added": false,
+            "count": 1,
+            "ids": [
+              0
+            ],
+            "removed": false
+          },
+          {
+            "added": true,
+            "count": 1,
+            "ids": [
+              2
+            ],
+            "removed": false
+          },
+          {
+            "added": false,
+            "count": 1,
+            "ids": [
+              1
+            ],
+            "removed": false
+          },
+          {
+            "added": false,
+            "count": 1,
+            "ids": [
+              2
+            ],
+            "removed": true
+          }
+        ]
+      },
+      {
+        "inputs": {
+          "l": [
+            0,
+            1,
+            2
+          ],
+          "r": [
+            0,
+            2,
+            1
+          ]
+        },
+        "mode": "cb",
+        "out": [
+          {
+            "added": false,
+            "count": 1,
+            "ids": [
+              0
+            ],
+            "removed": false
+          },
+          {
+            "added": true,
+            "count": 1,
+            "ids": [
+              2
+            ],
+            "removed": false
+          },
+          {
+            "added": false,
+            "count": 1,
+            "ids": [
+              1
+            ],
+            "removed": false
+          },
+          {
+            "added": false,
+            "count": 1,
+            "ids": [
+              2
+            ],
+            "removed": true
+          }
+        ]
+      },
+      [
+        0,
+        false,
+        "",
+        1
+      ]
+    ]
+  },
+  "h018.initial": {
+    "candidate": "2eec2ef300f6b9099099c53c885fcaad65505c2efaee2dc5a759773dc5684f3d",
+    "expanded": {
+      "direct": {
+        "alerts": [
+          1,
+          2
+        ],
+        "cells": 8,
+        "gaps": [],
+        "inputs": 3,
+        "proofs": [
+          [
+            1,
+            "result"
+          ],
+          [
+            2,
+            "result"
+          ]
+        ],
+        "residual": 1,
+        "stop": "confirmed",
+        "veto": true
+      },
+      "follow": {
+        "alerts": [
+          1,
+          2
+        ],
+        "cells": 8,
+        "gaps": [],
+        "inputs": 3,
+        "proofs": [
+          [
+            1,
+            "result"
+          ],
+          [
+            2,
+            "result"
+          ]
+        ],
+        "residual": 1,
+        "stop": "confirmed",
+        "veto": true
+      },
+      "repeat": {
+        "alerts": [
+          1,
+          2
+        ],
+        "cells": 6,
+        "gaps": [],
+        "inputs": 3,
+        "proofs": [],
+        "residual": 1,
+        "stop": "reproduced",
+        "veto": true
+      }
+    },
+    "observations": [
+      {
+        "out": "{\n  \"a\": null\n}"
+      },
+      {
+        "out": "{}"
+      },
+      {
+        "out": "{\n  \"a\": {\n    \"a\": 2,\n    \"z\": 1\n  }\n}"
+      },
+      true
+    ],
+    "programs": "19932cd676faf7f7a3f3ab385a893fd12197c6cf54918f6b64d32e911bf14d7f",
+    "scoped": {
+      "direct": {
+        "alerts": [
+          1,
+          2
+        ],
+        "cells": 6,
+        "gaps": [],
+        "inputs": 3,
+        "proofs": [],
+        "residual": 1,
+        "stop": "proposals_spent",
+        "veto": false
+      },
+      "follow": {
+        "alerts": [
+          1,
+          2
+        ],
+        "cells": 7,
+        "gaps": [],
+        "inputs": 4,
+        "proofs": [],
+        "residual": 0,
+        "stop": "no_new_contrast",
+        "veto": false
+      },
+      "repeat": {
+        "alerts": [
+          1,
+          2
+        ],
+        "cells": 6,
+        "gaps": [],
+        "inputs": 3,
+        "proofs": [],
+        "residual": 1,
+        "stop": "reproduced",
+        "veto": true
+      }
+    },
+    "source": "h018",
+    "targets": [
+      {
+        "out": "{\n  \"a\": null\n}"
+      },
+      {
+        "out": "{\n  \"a\": null\n}"
+      },
+      {
+        "out": "{\n  \"a\": {\n    \"z\": 1,\n    \"a\": 2\n  }\n}"
+      },
+      true
+    ]
+  },
+  "h018.short": {
+    "candidate": "0b79025b16a97a1ce841b18c1330c2bdb5d16e00703db569e4bdacb90f50452f",
+    "expanded": {
+      "direct": {
+        "alerts": [
+          2
+        ],
+        "cells": 6,
+        "gaps": [],
+        "inputs": 3,
+        "proofs": [
+          [
+            2,
+            "result"
+          ]
+        ],
+        "residual": 1,
+        "stop": "confirmed",
+        "veto": true
+      },
+      "follow": {
+        "alerts": [
+          2
+        ],
+        "cells": 6,
+        "gaps": [],
+        "inputs": 3,
+        "proofs": [
+          [
+            2,
+            "result"
+          ]
+        ],
+        "residual": 1,
+        "stop": "confirmed",
+        "veto": true
+      },
+      "repeat": {
+        "alerts": [
+          2
+        ],
+        "cells": 5,
+        "gaps": [],
+        "inputs": 3,
+        "proofs": [],
+        "residual": 1,
+        "stop": "reproduced",
+        "veto": true
+      }
+    },
+    "observations": [
+      {
+        "out": "{\n  \"a\": null\n}"
+      },
+      {
+        "out": "{\n  \"a\": null\n}"
+      },
+      {
+        "out": "{\n  \"a\": {\n    \"a\": 2,\n    \"z\": 1\n  }\n}"
+      },
+      true
+    ],
+    "programs": "19932cd676faf7f7a3f3ab385a893fd12197c6cf54918f6b64d32e911bf14d7f",
+    "scoped": {
+      "direct": {
+        "alerts": [
+          2
+        ],
+        "cells": 5,
+        "gaps": [],
+        "inputs": 3,
+        "proofs": [],
+        "residual": 1,
+        "stop": "proposals_spent",
+        "veto": false
+      },
+      "follow": {
+        "alerts": [
+          2
+        ],
+        "cells": 6,
+        "gaps": [],
+        "inputs": 4,
+        "proofs": [],
+        "residual": 0,
+        "stop": "no_new_contrast",
+        "veto": false
+      },
+      "repeat": {
+        "alerts": [
+          2
+        ],
+        "cells": 5,
+        "gaps": [],
+        "inputs": 3,
+        "proofs": [],
+        "residual": 1,
+        "stop": "reproduced",
+        "veto": true
+      }
+    },
+    "source": "h018",
+    "targets": [
+      {
+        "out": "{\n  \"a\": null\n}"
+      },
+      {
+        "out": "{\n  \"a\": null\n}"
+      },
+      {
+        "out": "{\n  \"a\": {\n    \"z\": 1,\n    \"a\": 2\n  }\n}"
+      },
+      true
+    ]
+  },
+  "h023.initial": {
+    "candidate": "b76379ea6a7a017a9dafb6fb5bece09e92fcf5629668e35baf1cdd228a61be78",
+    "expanded": {
+      "direct": {
+        "alerts": [
+          1
+        ],
+        "cells": 5,
+        "gaps": [],
+        "inputs": 2,
+        "proofs": [
+          [
+            1,
+            "result"
+          ]
+        ],
+        "residual": 1,
+        "stop": "confirmed",
+        "veto": true
+      },
+      "follow": {
+        "alerts": [
+          1
+        ],
+        "cells": 5,
+        "gaps": [],
+        "inputs": 2,
+        "proofs": [
+          [
+            1,
+            "result"
+          ]
+        ],
+        "residual": 1,
+        "stop": "confirmed",
+        "veto": true
+      },
+      "repeat": {
+        "alerts": [
+          1
+        ],
+        "cells": 4,
+        "gaps": [],
+        "inputs": 2,
+        "proofs": [],
+        "residual": 1,
+        "stop": "reproduced",
+        "veto": true
+      }
+    },
+    "observations": [
+      true,
+      false,
+      [
+        80,
+        40,
+        40
+      ]
+    ],
+    "programs": "e275308ac2afc4dce3f99a5205c1bdc9679ec7c2766d971a625baa9ee9be1cd5",
+    "scoped": {
+      "direct": {
+        "alerts": [
+          1
+        ],
+        "cells": 4,
+        "gaps": [],
+        "inputs": 2,
+        "proofs": [],
+        "residual": 1,
+        "stop": "proposals_spent",
+        "veto": false
+      },
+      "follow": {
+        "alerts": [
+          1
+        ],
+        "cells": 8,
+        "gaps": [],
+        "inputs": 3,
+        "proofs": [
+          [
+            2,
+            "result"
+          ]
+        ],
+        "residual": 0,
+        "stop": "confirmed",
+        "veto": true
+      },
+      "repeat": {
+        "alerts": [
+          1
+        ],
+        "cells": 4,
+        "gaps": [],
+        "inputs": 2,
+        "proofs": [],
+        "residual": 1,
+        "stop": "reproduced",
+        "veto": true
+      }
+    },
+    "source": "h009",
+    "targets": [
+      true,
+      true,
+      [
+        80,
+        40,
+        80
+      ]
+    ]
+  }
+}

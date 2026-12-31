@@ -1,0 +1,513 @@
+{
+  "document": {
+    "actual": {
+      "detail": "x: 1\n\n# note\n",
+      "result": "x: 1\n\n# note\n"
+    },
+    "field": "result",
+    "obligation": {
+      "result": "x: 1\n\n# note\n"
+    },
+    "old": "x: 1\n# note\n",
+    "release": "9d33e60c85ed0a877dfbfb32d61a98af5c92cd3a33fde78f411a66155b44a64f",
+    "tests": {
+      "advisory": {
+        "direct": {
+          "alerts": [
+            1
+          ],
+          "cells": 4,
+          "gaps": [],
+          "inputs": 2,
+          "proofs": [],
+          "residual": 0,
+          "stop": "proposals_spent",
+          "veto": false
+        },
+        "repeat": {
+          "alerts": [
+            1
+          ],
+          "cells": 4,
+          "gaps": [],
+          "inputs": 2,
+          "proofs": [],
+          "residual": 0,
+          "stop": "reproduced",
+          "veto": true
+        }
+      },
+      "both": {
+        "direct": {
+          "alerts": [
+            1
+          ],
+          "cells": 4,
+          "gaps": [
+            [
+              [
+                1
+              ],
+              "disputed:result"
+            ]
+          ],
+          "inputs": 2,
+          "proofs": [],
+          "residual": 0,
+          "stop": "proposals_spent",
+          "veto": false
+        },
+        "repeat": {
+          "alerts": [
+            1
+          ],
+          "cells": 4,
+          "gaps": [
+            [
+              [
+                1
+              ],
+              "disputed:result"
+            ]
+          ],
+          "inputs": 2,
+          "proofs": [],
+          "residual": 0,
+          "stop": "reproduced",
+          "veto": true
+        }
+      },
+      "duplicated": {
+        "direct": {
+          "alerts": [
+            1
+          ],
+          "cells": 5,
+          "gaps": [],
+          "inputs": 2,
+          "proofs": [
+            [
+              1,
+              "result"
+            ]
+          ],
+          "residual": 0,
+          "stop": "confirmed",
+          "veto": true
+        },
+        "repeat": {
+          "alerts": [
+            1
+          ],
+          "cells": 4,
+          "gaps": [],
+          "inputs": 2,
+          "proofs": [],
+          "residual": 0,
+          "stop": "reproduced",
+          "veto": true
+        }
+      },
+      "misstated": {
+        "direct": {
+          "alerts": [
+            1
+          ],
+          "cells": 5,
+          "gaps": [],
+          "inputs": 2,
+          "proofs": [
+            [
+              1,
+              "result"
+            ]
+          ],
+          "residual": 0,
+          "stop": "confirmed",
+          "veto": true
+        },
+        "repeat": {
+          "alerts": [
+            1
+          ],
+          "cells": 4,
+          "gaps": [],
+          "inputs": 2,
+          "proofs": [],
+          "residual": 0,
+          "stop": "reproduced",
+          "veto": true
+        }
+      },
+      "recovered": {
+        "direct": {
+          "alerts": [
+            1
+          ],
+          "cells": 4,
+          "gaps": [],
+          "inputs": 2,
+          "proofs": [],
+          "residual": 0,
+          "stop": "proposals_spent",
+          "veto": false
+        },
+        "repeat": {
+          "alerts": [
+            1
+          ],
+          "cells": 4,
+          "gaps": [],
+          "inputs": 2,
+          "proofs": [],
+          "residual": 0,
+          "stop": "reproduced",
+          "veto": true
+        }
+      }
+    }
+  },
+  "heading": {
+    "actual": {
+      "detail": "Usage: sample [options]\n\nAbout:\n  -h, --help  display help for command\n",
+      "result": [
+        "-h",
+        "--help",
+        "About:",
+        "display help for command"
+      ]
+    },
+    "field": "result",
+    "obligation": {
+      "result": [
+        "-h",
+        "--help",
+        "About:",
+        "display help for command"
+      ]
+    },
+    "old": [
+      "-h",
+      "--help",
+      "About:",
+      "display help"
+    ],
+    "release": "29d6ce187a373ac39523ae120380be0c9104b3e11da43ca689d53af3b378ce62",
+    "tests": {
+      "advisory": {
+        "direct": {
+          "alerts": [
+            1
+          ],
+          "cells": 4,
+          "gaps": [],
+          "inputs": 2,
+          "proofs": [],
+          "residual": 0,
+          "stop": "proposals_spent",
+          "veto": false
+        },
+        "repeat": {
+          "alerts": [
+            1
+          ],
+          "cells": 4,
+          "gaps": [],
+          "inputs": 2,
+          "proofs": [],
+          "residual": 0,
+          "stop": "reproduced",
+          "veto": true
+        }
+      },
+      "both": {
+        "direct": {
+          "alerts": [
+            1
+          ],
+          "cells": 4,
+          "gaps": [
+            [
+              [
+                1
+              ],
+              "disputed:result"
+            ]
+          ],
+          "inputs": 2,
+          "proofs": [],
+          "residual": 0,
+          "stop": "proposals_spent",
+          "veto": false
+        },
+        "repeat": {
+          "alerts": [
+            1
+          ],
+          "cells": 4,
+          "gaps": [
+            [
+              [
+                1
+              ],
+              "disputed:result"
+            ]
+          ],
+          "inputs": 2,
+          "proofs": [],
+          "residual": 0,
+          "stop": "reproduced",
+          "veto": true
+        }
+      },
+      "duplicated": {
+        "direct": {
+          "alerts": [
+            1
+          ],
+          "cells": 5,
+          "gaps": [],
+          "inputs": 2,
+          "proofs": [
+            [
+              1,
+              "result"
+            ]
+          ],
+          "residual": 0,
+          "stop": "confirmed",
+          "veto": true
+        },
+        "repeat": {
+          "alerts": [
+            1
+          ],
+          "cells": 4,
+          "gaps": [],
+          "inputs": 2,
+          "proofs": [],
+          "residual": 0,
+          "stop": "reproduced",
+          "veto": true
+        }
+      },
+      "misstated": {
+        "direct": {
+          "alerts": [
+            1
+          ],
+          "cells": 5,
+          "gaps": [],
+          "inputs": 2,
+          "proofs": [
+            [
+              1,
+              "result"
+            ]
+          ],
+          "residual": 0,
+          "stop": "confirmed",
+          "veto": true
+        },
+        "repeat": {
+          "alerts": [
+            1
+          ],
+          "cells": 4,
+          "gaps": [],
+          "inputs": 2,
+          "proofs": [],
+          "residual": 0,
+          "stop": "reproduced",
+          "veto": true
+        }
+      },
+      "recovered": {
+        "direct": {
+          "alerts": [
+            1
+          ],
+          "cells": 4,
+          "gaps": [],
+          "inputs": 2,
+          "proofs": [],
+          "residual": 0,
+          "stop": "proposals_spent",
+          "veto": false
+        },
+        "repeat": {
+          "alerts": [
+            1
+          ],
+          "cells": 4,
+          "gaps": [],
+          "inputs": 2,
+          "proofs": [],
+          "residual": 0,
+          "stop": "reproduced",
+          "veto": true
+        }
+      }
+    }
+  },
+  "pair": {
+    "actual": {
+      "exact": false,
+      "printed": "key:\n  # inline\n  nested: hi\n",
+      "result": true
+    },
+    "field": "exact",
+    "obligation": {
+      "result": true
+    },
+    "old": true,
+    "release": "518ae05e0f9cb3b05bacb707c6bab1d0b6c91e2f8c25fa61acfe234bfcd65aa4",
+    "tests": {
+      "advisory": {
+        "direct": {
+          "alerts": [
+            1
+          ],
+          "cells": 4,
+          "gaps": [],
+          "inputs": 2,
+          "proofs": [],
+          "residual": 0,
+          "stop": "proposals_spent",
+          "veto": false
+        },
+        "repeat": {
+          "alerts": [
+            1
+          ],
+          "cells": 4,
+          "gaps": [],
+          "inputs": 2,
+          "proofs": [],
+          "residual": 0,
+          "stop": "reproduced",
+          "veto": true
+        }
+      },
+      "both": {
+        "direct": {
+          "alerts": [
+            1
+          ],
+          "cells": 5,
+          "gaps": [],
+          "inputs": 2,
+          "proofs": [
+            [
+              1,
+              "exact"
+            ]
+          ],
+          "residual": 0,
+          "stop": "confirmed",
+          "veto": true
+        },
+        "repeat": {
+          "alerts": [
+            1
+          ],
+          "cells": 4,
+          "gaps": [],
+          "inputs": 2,
+          "proofs": [],
+          "residual": 0,
+          "stop": "reproduced",
+          "veto": true
+        }
+      },
+      "duplicated": {
+        "direct": {
+          "alerts": [
+            1
+          ],
+          "cells": 5,
+          "gaps": [],
+          "inputs": 2,
+          "proofs": [
+            [
+              1,
+              "exact"
+            ]
+          ],
+          "residual": 0,
+          "stop": "confirmed",
+          "veto": true
+        },
+        "repeat": {
+          "alerts": [
+            1
+          ],
+          "cells": 4,
+          "gaps": [],
+          "inputs": 2,
+          "proofs": [],
+          "residual": 0,
+          "stop": "reproduced",
+          "veto": true
+        }
+      },
+      "misstated": {
+        "direct": {
+          "alerts": [
+            1
+          ],
+          "cells": 5,
+          "gaps": [],
+          "inputs": 2,
+          "proofs": [
+            [
+              1,
+              "exact"
+            ]
+          ],
+          "residual": 0,
+          "stop": "confirmed",
+          "veto": true
+        },
+        "repeat": {
+          "alerts": [
+            1
+          ],
+          "cells": 4,
+          "gaps": [],
+          "inputs": 2,
+          "proofs": [],
+          "residual": 0,
+          "stop": "reproduced",
+          "veto": true
+        }
+      },
+      "recovered": {
+        "direct": {
+          "alerts": [
+            1
+          ],
+          "cells": 4,
+          "gaps": [],
+          "inputs": 2,
+          "proofs": [],
+          "residual": 0,
+          "stop": "proposals_spent",
+          "veto": false
+        },
+        "repeat": {
+          "alerts": [
+            1
+          ],
+          "cells": 4,
+          "gaps": [],
+          "inputs": 2,
+          "proofs": [],
+          "residual": 0,
+          "stop": "reproduced",
+          "veto": true
+        }
+      }
+    }
+  }
+}

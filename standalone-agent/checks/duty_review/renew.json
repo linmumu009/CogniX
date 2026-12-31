@@ -1,0 +1,37 @@
+{
+  "additional": {
+    "2": {
+      "allowed": 1491,
+      "extra": 4354,
+      "lost": 88,
+      "max": 2,
+      "n": 10272,
+      "resolved": 10104,
+      "spent": 8834
+    },
+    "3": {
+      "allowed": 1491,
+      "extra": 4522,
+      "lost": 0,
+      "max": 3,
+      "n": 10272,
+      "resolved": 10272,
+      "spent": 9002
+    },
+    "4": {
+      "allowed": 1491,
+      "extra": 4522,
+      "lost": 0,
+      "max": 3,
+      "n": 10272,
+      "resolved": 10272,
+      "spent": 9002
+    }
+  },
+  "initial_query_only": {
+    "allowed": 1491,
+    "lost": 1137,
+    "n": 10272,
+    "resolved": 6326
+  }
+}

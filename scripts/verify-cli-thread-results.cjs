@@ -16,10 +16,14 @@ const models={codex:['gpt-5.4','openai-responses'],claude:['claude-sonnet-4-6','
   gemini:['gemini-2.5-flash','gemini'],antigravity:['gemini-3.1-pro-preview','gemini'],
   stepcode:['fixture-chat-2048','openai-chat'],qwen:['qwen3-coder-plus','openai-chat']};
 
+function threadModel(harness,version) {
+  return harness==='qwen' && version.startsWith('1.')?['qwen4-max','openai-chat']:models[harness];
+}
+
 async function exercise(library,harness,version,dir) {
   const {paths,cwd}=await isolatedPaths(library,harness,version,dir);
   paths.env.GEMINI_CLI_TRUSTED_FOLDERS_PATH=path.join(dir,'trusted.json');
-  const [model,protocol]=harness==='qwen' && version.startsWith('1.')?['qwen4-max','openai-chat']:models[harness];
+  const [model,protocol]=threadModel(harness,version);
   const gateway=await startProviderFixture(protocol,undefined,undefined,undefined,{id:model});
   try {
     const provider=protocol==='gemini'?await switchedGeminiProvider(dir,gateway,harness,version):
@@ -54,4 +58,6 @@ async function exercise(library,harness,version,dir) {
   } finally {await gateway.close();}
 }
 
-forLibraries(Object.keys(models),exercise).catch(error=>{console.error(error);process.exitCode=1;});
+const ids=Object.keys(models);
+if (require.main===module) forLibraries(ids,exercise).catch(error=>{console.error(error);process.exitCode=1;});
+module.exports={ids,threadModel};

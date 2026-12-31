@@ -67,6 +67,7 @@ async function main() {
         {stdio:'inherit',timeout:210000});
       if (nativeTools.includes(id)) verify('verify-cli-project-threads.cjs');
       if (!toolsOnly) verify('verify-cli-thread-results.cjs');
+      if (!toolsOnly && process.argv.includes('--desktop')) verify('verify-project-thread-desktop.cjs');
     } catch (error) {
       console.error(id,asset.version,error);
       process.exitCode=1;

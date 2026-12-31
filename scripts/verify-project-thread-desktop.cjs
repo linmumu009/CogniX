@@ -1,0 +1,143 @@
+'use strict';
+
+// node scripts/verify-project-thread-desktop.cjs <managed library> [<library>...]
+// Reproduce the original desktop request end to end, on both CLI channels.
+// Use an empty app profile and a copy of one managed CLI. Only the model is a
+// fixture. Do not patch the renderer, IPC, filesystem, bridge or CLI adapters.
+const {randomUUID} = require('node:crypto');
+const fs = require('node:fs/promises');
+const path = require('node:path');
+const assert = require('node:assert/strict');
+const {isolatedPaths,forLibraries} = require('./verify-cli-project-threads.cjs');
+const {ids,threadModel} = require('./verify-cli-thread-results.cjs');
+const {startProviderFixture} = require('./provider-fixture.cjs');
+const root = path.resolve(__dirname,'..');
+const load = require('node:module').createRequire(path.resolve(process.env.COGNIX_PLAYWRIGHT_ROOT || root,'package.json'));
+const {_electron} = load('playwright'), {expect} = load('playwright/test');
+const binary = process.platform === 'darwin' ? 'electron-45.6.0-darwin-'+process.arch+'/Electron.app/Contents/MacOS/Electron' :
+  'electron-45.6.0/electron.exe';
+
+async function verify(library,harness,version,dir) {
+  console.log('Desktop',process.platform,process.arch,harness,version);
+  const directory = path.join(dir,'agents'), id = randomUUID(), profile = path.join(dir,'profile');
+  await fs.mkdir(profile);
+  await fs.cp(path.join(library,harness),path.join(directory,harness),{recursive:true,verbatimSymlinks:true});
+  if (harness==='codex' && version==='0.117.0')
+    await fs.cp(path.join(library,'launchers'),path.join(directory,'launchers'),{recursive:true});
+  // JS-based managed installs share a Node runtime with the desktop build.
+  await fs.copyFile(process.execPath,path.join(directory,process.platform==='win32'?'node.exe':'node'));
+  await fs.writeFile(path.join(directory,'.cognix-harness-location'),id);
+  await fs.writeFile(path.join(profile,'harness-location.json'),JSON.stringify({directory,id}));
+  await fs.writeFile(path.join(profile,'desktop-navigation.json'),JSON.stringify({
+    language:'zh-CN',tray:false,theme:'light',hotkey:'',notifications:false,
+  }));
+  const {paths} = await isolatedPaths(directory,harness,version,dir);
+  paths.env.GEMINI_CLI_TRUSTED_FOLDERS_PATH=path.join(dir,'trusted.json');
+  const [model,protocol] = threadModel(harness,version);
+  const gateway = await startProviderFixture(protocol,undefined,undefined,undefined,{id:model});
+  const errors = [];
+  let app,win;
+  try {
+    app = await _electron.launch({executablePath:process.env.COGNIX_ELECTRON || path.join(root,'build',binary),
+      args:[root,'--user-data-dir='+profile],env:paths.env,timeout:45000});
+    win = await app.firstWindow();
+    win.on('pageerror',error=>errors.push(error.message));
+    await expect(win.locator('#startup')).toBeHidden({timeout:45000});
+    await app.evaluate(({BrowserWindow})=>BrowserWindow.getAllWindows()[0].setSize(1420,910));
+    const original = await win.evaluate(async ({harness,model,protocol,baseUrl,apiKey})=>{
+      await detect();
+      const installed = availability.get(harness);
+      if (!installed?.available) throw Error('Managed CLI not detected: '+(installed?.detail || detectionError));
+      state.projectCatalog = await api.projectsChange({type:'create',name:'线程协作验证'});
+      await api.providers.save({id:'thread-test',name:'本地测试',protocol,apiKey,baseUrl,models:[{id:model}]});
+      await refreshProviderConnections();
+      const c = createChat({harness,projectId:state.projectCatalog.projects[0].id,model,
+        providerId:'thread-test',providerRevision:chatConnection('thread-test').revision});
+      c.title = '独立线程验证';
+      state.chats.unshift(c);
+      openChat(c.id);
+      await save(true);
+      return {id:c.id,projectId:c.projectId,version:installed.version};
+    },{harness,model,protocol,baseUrl:gateway.baseUrl,apiKey:gateway.apiKey});
+    assert.equal(original.version,version);
+    if (harness==='gemini') {
+      // Scope Gemini's offline consent fixture to this empty scratch project.
+      const folder=path.join(profile,'project-workspaces',original.projectId);
+      await fs.writeFile(paths.env.GEMINI_CLI_TRUSTED_FOLDERS_PATH,JSON.stringify({[folder]:'TRUST_FOLDER'}));
+    }
+    const stateOf = () => win.evaluate(()=>{
+      const s = selected(), a = s.messages.at(-1);
+      return {id:s.id,count:s.messages.length,total:state.chats.length,status:a?.status,text:a?.text,note:a?.note,session:a?.sessionId,
+        linked:CognixProjectThreads.describe(s,a).map(i=>({id:i.chatId,question:i.question?.text,answer:i.reply?.text,
+          projectId:i.chat?.projectId,replyId:i.replyId,status:i.status,session:i.reply?.sessionId,count:i.chat?.messages.length}))};
+    });
+    const input = win.locator('#prompt');
+    async function send(text,count) {
+      await input.fill(text);
+      await input.press('Enter');
+      await expect.poll(async()=>{
+        const s = await stateOf();
+        return s.count===count && s.status && s.status!=='pending';
+      },{timeout:60000}).toBe(true);
+      const s = await stateOf();
+      assert.equal(s.id,original.id);
+      assert.equal(s.status,'done',JSON.stringify(s));
+      assert.match(s.text,/COGNIX-OK-\d+/);
+      assert.ok(s.session);
+      return s;
+    }
+    const marker = '仅供原对话使用的标记 '+randomUUID();
+    const initial = await send(marker,2);
+    const before = gateway.requests.length;
+    const command = '帮我在这个项目下新建一个线程，问问他是谁';
+    const first = await send(command,4);
+    assert.equal(first.linked.length,1);
+    assert.equal(first.total,initial.total+1);
+    const child = first.linked[0];
+    assert.equal(child.projectId,original.projectId);
+    assert.notEqual(child.id,original.id);
+    assert.equal(child.count,2);
+    assert.equal(child.question,'你是谁？');
+    assert.ok(child.session && child.session!==initial.session);
+    assert.equal(first.session,initial.session);
+    const sent = gateway.requests.slice(before).map(r=>JSON.stringify(r));
+    assert.ok(sent[0].includes(child.question) && !sent[0].includes(marker) && !sent[0].includes(command));
+    assert.ok(sent.at(-1).includes(child.answer) && sent.at(-1).includes(child.replyId) && sent.at(-1).includes(marker));
+    await expect(win.locator('#sidebar [data-chat-id="'+child.id+'"]').first()).toBeVisible();
+    await expect(win.locator('.thread-receipt').first()).toContainText(child.question);
+    console.log(harness,version,'fresh child, original session, exact answer and sidebar OK');
+
+    const follow = await send('向刚才的线程发送“请再介绍一次”',6);
+    assert.equal(follow.total,first.total);
+    assert.equal(follow.session,initial.session);
+    assert.equal(follow.linked.length,1);
+    const next = follow.linked[0];
+    assert.equal(next.id,child.id);
+    assert.equal(next.question,'请再介绍一次');
+    assert.notEqual(next.replyId,child.replyId);
+    assert.equal(next.count,4);
+    assert.equal(next.session,child.session);
+    const requests = gateway.requests.slice(before+sent.length).map(r=>JSON.stringify(r));
+    assert.ok(requests[0].includes(next.question) && requests[0].includes(child.answer) && !requests[0].includes(marker));
+    assert.ok(requests.at(-1).includes(next.replyId) && requests.at(-1).includes(next.answer));
+    assert.ok(gateway.routes.length && gateway.routes.every(r=>r.authorized));
+    assert.deepEqual(errors,[]);
+    console.log(harness,version,'follow-up kept both original session IDs OK');
+  } catch (error) {
+    if (win && !win.isClosed()) {
+      const details = await win.evaluate(()=>({notice:document.querySelector('#notice')?.textContent,
+        replies:state.chats.map(c=>[c.messages.length,c.messages.at(-1)?.status,c.messages.at(-1)?.note?.slice(0,250)])})).catch(()=>null);
+      console.error('Desktop state',details,'model requests',gateway.requests.length,errors);
+    }
+    throw error;
+  } finally {
+    await app?.close().catch(()=>{});
+    await gateway.close();
+  }
+}
+
+const selectedIds = ids.filter(id=>!process.env.COGNIX_QA_AGENT || id===process.env.COGNIX_QA_AGENT);
+forLibraries(selectedIds,async (...args)=>{
+  try {await verify(...args);}
+  catch (error) {console.error(error);process.exitCode=1;}
+}).catch(error=>{console.error(error);process.exitCode=1;});

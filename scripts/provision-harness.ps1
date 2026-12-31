@@ -170,7 +170,10 @@ function Test-Cli($Folder, $ExpectedVersion, [switch]$PriorVersion) {
     $flags = switch ($Harness) {
         'codex' { @('--json','--skip-git-repo-check','resume') }
         'gemini' { @('stream-json','--resume') }
-        'qwen' { @('--output-format','--resume','--auth-type') }
+        'qwen' {
+            if ($ExpectedVersion.StartsWith('1.')) { @('--output-format','--resume','--config-dir','--print') }
+            else { @('--output-format','--resume','--auth-type') }
+        }
         'stepcode' { @('--mode','--session','--provider') }
         'antigravity' { @('acp','login') }
         'zcode' { @('app-server','login') }

@@ -167,7 +167,8 @@ async function probe(id,dir,version,home,bundled,official) {
   // Channel installs require a real launch and matching version. Protocol support is advisory.
   if (official) return;
   const flags={claude:['stream-json','--resume','--permission-prompts'],deepseek:['--profile','--patch'],codex:['--json','--skip-git-repo-check','resume'],gemini:['stream-json','--resume'],
-    qwen:['--output-format','--resume','--auth-type'],stepcode:['--mode','--session','--provider'],
+    qwen:version.startsWith('1.') ? ['--output-format','--resume','--config-dir','--print'] :
+      ['--output-format','--resume','--auth-type'],stepcode:['--mode','--session','--provider'],
     antigravity:['acp','login'],zcode:['app-server','login']};
   const help=await run(id==='codex'?['exec','--help']:['--help']);
   if (!flags[id].every(flag=>help.includes(flag)) ||

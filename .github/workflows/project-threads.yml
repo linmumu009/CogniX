@@ -48,4 +48,4 @@ jobs:
         run: node scripts/verify-project-threads.cjs
       - name: Run the eight CLIs against loopback models
         if: ${{ !cancelled() }}
-        run: node scripts/verify-mac-project-threads.cjs
+        run: node scripts/verify-mac-project-threads.cjs --desktop

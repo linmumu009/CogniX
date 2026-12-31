@@ -1,7 +1,7 @@
 'use strict';
 
 const http = require('node:http');
-const {once} = require('node:events');
+const {listenForFetch} = require('../desktop/provider-loopback.cjs');
 const {randomUUID} = require('node:crypto');
 
 // A deterministic gateway for exercising the real CLI without a paid account.
@@ -99,6 +99,16 @@ async function startProviderFixture(protocol = 'openai-responses', apiVersion = 
         created_at:Math.floor(Date.now()/1000), output:[msg], usage:{input_tokens:12,output_tokens:4,total_tokens:16}};
       stream();
       send('response.created', {response:{...response, status:'in_progress',output:[]}});
+      if (tool) {
+        const item = {id:'fc_'+count,type:'function_call',call_id:'call_'+count,name:tool.name,
+          arguments:JSON.stringify(tool.args),status:'completed'};
+        send('response.output_item.added',{output_index:0,item:{...item,status:'in_progress',arguments:''}});
+        send('response.function_call_arguments.delta',{item_id:item.id,output_index:0,delta:item.arguments});
+        send('response.function_call_arguments.done',{item_id:item.id,output_index:0,arguments:item.arguments});
+        send('response.output_item.done',{output_index:0,item});
+        send('response.completed',{response:{...response,output:[item]}});
+        res.end();return;
+      }
       let outputIndex = 0;
       const progress = text => {
         const index = outputIndex++;
@@ -121,9 +131,8 @@ async function startProviderFixture(protocol = 'openai-responses', apiVersion = 
       res.end();
     } catch { res.destroy(); }
   });
-  server.listen(0,'127.0.0.1');
-  await once(server,'listening');
-  return {baseUrl:'http://127.0.0.1:'+server.address().port+'/'+apiVersion, apiKey, model:defaultModel, requests,routes,
+  const url=await listenForFetch(server);
+  return {baseUrl:url+'/'+apiVersion, apiKey, model:defaultModel, requests,routes,
     allowModel(id) { models.add(id); },
     failNextCatalog() {failCatalog = true;},
     close() { server.closeAllConnections(); return new Promise(resolve => server.close(resolve)); }};

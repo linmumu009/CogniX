@@ -8,6 +8,7 @@ const {createInteractions} = require('./codex-interaction.cjs');
 const {researchEvent} = require('../native/events.cjs');
 const {cumulativeUsage,codexSnapshot} = require('../native/turn-usage.cjs');
 const {pageTool,readBrowserTool} = require('./research-browser-tool.cjs');
+const {projectTools,codexProjectTools,codexProjectResult} = require('./cli-project-threads.cjs');
 const {codexPermissions} = require('./codex-permissions.cjs');
 const {offerPrediction} = require('./codex-prediction.cjs');
 
@@ -57,6 +58,8 @@ function launchChatGPTTurn(paths, request, cwd, emit, imagePaths, killTree) {
   const interactive = Boolean(paths.interactiveCodex);
   const permissions = interactive ? codexPermissions(paths,request.approvalMode) : null;
   const browserTool = interactive && !paths.ephemeral ? paths.browserTool : null;
+  const threadTools = codexProjectTools(paths,request);
+  const projectCalls = new Set();
   const controls = new Map();
   let controlId = 10, announced = false;
   function send(message,confirm) {
@@ -69,6 +72,7 @@ function launchChatGPTTurn(paths, request, cwd, emit, imagePaths, killTree) {
   const updateSteps = trackSteps(emit);
 
   function closeControls() {
+    projectCalls.clear();
     interactions.close();
     for (const entry of controls.values()) entry.reject(Object.assign(new Error('Codex 轮次已结束。'),{deliveryUncertain:true}));
     controls.clear();
@@ -123,6 +127,21 @@ function launchChatGPTTurn(paths, request, cwd, emit, imagePaths, killTree) {
     if (!message || typeof message !== 'object' || Array.isArray(message)) return unknown(undefined,'frame');
     if (message.method && message.id != null) {
       const p = message.params;
+      if (message.method === 'item/tool/call' && projectTools.some(tool=>tool.name === p?.tool)) {
+        // A resumed thread can remember a tool name. The capability always
+        // comes from this live desktop turn, never from the saved declaration.
+        const accepted = Boolean(threadTools && turnRequested && turnId && !terminal && !prediction &&
+          p.namespace == null && p.threadId === threadId && p.turnId === turnId &&
+          !projectCalls.has(p.callId) && projectCalls.size<8);
+        if (accepted) projectCalls.add(p.callId);
+        const active = () => accepted && projectCalls.has(p.callId);
+        void codexProjectResult(paths.projectThreadTools,p,active).then(result=>{
+          if ((!accepted || active()) && !terminal && !prediction && !child.stdin.destroyed && child.stdin.writable)
+            send({id:message.id,result});
+          if (accepted) projectCalls.delete(p.callId);
+        });
+        return;
+      }
       if (message.method === 'item/tool/call' && p?.tool === pageTool.name) {
         const active = () => Boolean(turnRequested && turnId && !terminal && p.threadId === threadId && p.turnId === turnId);
         void readBrowserTool(browserTool,p.arguments,active).then(result => {
@@ -158,7 +177,8 @@ function launchChatGPTTurn(paths, request, cwd, emit, imagePaths, killTree) {
         if (permissions) Object.assign(params,permissions.params);
         if (request.researchMode) params.config = {...params.config,web_search:request.researchMode};
         if (paths.contextWindow) params.config = {...params.config,model_context_window:paths.contextWindow};
-        if (browserTool && !request.sessionId) params.dynamicTools = [pageTool];
+        if (!request.sessionId && (browserTool || threadTools))
+          params.dynamicTools = [...(browserTool ? [pageTool] : []),...(threadTools || [])];
         if (request.sessionId) params.threadId = request.sessionId;
         if (fork) Object.assign(params,{threadId:fork.threadId,lastTurnId:fork.lastTurnId});
         call(2, fork ? 'thread/fork' : request.sessionId ? 'thread/resume' : 'thread/start', params);

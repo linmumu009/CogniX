@@ -47,7 +47,9 @@ async function verify() {
     await fs.writeFile(path.join(data,'desktop-navigation.json'),JSON.stringify({language:'zh-CN',theme:'dark',tray:false,
       notifications:false,pet:false,hotkey:'',motion:'reduced',firstConnectionConfigured:true}));
     const exe=process.env.COGNIX_REVIEW_EXE;
-    app=await _electron.launch({executablePath:exe || path.join(root,'build','electron-45.6.0','electron.exe'),
+    const runtime=process.platform==='darwin' ?
+      'electron-45.6.0-darwin-'+process.arch+'/Electron.app/Contents/MacOS/Electron' : 'electron-45.6.0/electron.exe';
+    app=await _electron.launch({executablePath:exe || path.join(root,'build',runtime),
       args:[...(exe ? [] : [root]),'--force-device-scale-factor=1','--user-data-dir='+data],timeout:45000,
       env:{...process.env,CODEX_HOME:path.join(profile,'codex')}});
     const page=await app.firstWindow();window=await app.browserWindow(page);

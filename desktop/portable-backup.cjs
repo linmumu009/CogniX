@@ -3,7 +3,7 @@
 const fs = require('node:fs/promises');
 const path = require('node:path');
 const {randomUUID} = require('node:crypto');
-const {cleanChat,decode,hash,storeImage,maxBytes,missingChatImage} = require('./backup-format.cjs');
+const {cleanChat,copyThreadLinks,decode,hash,storeImage,maxBytes,missingChatImage} = require('./backup-format.cjs');
 const {catalogFor,cleanCatalog,mapProjects,insertCatalog} = require('./backup-catalog.cjs');
 const {exportSettings,prepareSettings,applySettings} = require('./backup-settings.cjs');
 const {readHandle,maxFileBytes} = require('./files.cjs');
@@ -177,6 +177,7 @@ class PortableBackup {
       const full=chatId==null,kind=full?'full':'chat';
       const openChats=chats.filter(c=>!c.sealed);
       const catalog=catalogFor(this.stores,openChats,full,images);
+      if (full && state.version===2) copyThreadLinks(selected,chats,catalog.projects);
       const protectedIds=new Set(state.chats.filter(c=>c.sealed).map(c=>c.id));
       for (const c of openChats) {
         if (protectedIds.has(c.sideChat?.chatId)) delete c.sideChat;
@@ -270,6 +271,17 @@ class PortableBackup {
           remapAttachments(c,maps);
           for (const imported of filesOf(c)) if (imported.imageHash) imageData[imported.imageHash]=b.images[imported.imageHash];
           for (const m of c.messages) {
+            // maps.chats also contains local conflict matches. Thread links
+            // must never bridge a freshly imported chat to an existing one.
+            if (m.threadLinks) {
+              m.threadLinks=m.threadLinks.filter(link=>sourceIds.has(link.chatId))
+                .map(link=>({chatId:maps.chats.get(link.chatId),replyId:link.replyId}));
+              if (!m.threadLinks.length) delete m.threadLinks;
+            }
+            if (m.threadSource) {
+              if (sourceIds.has(m.threadSource.chatId)) m.threadSource.chatId=maps.chats.get(m.threadSource.chatId);
+              else delete m.threadSource;
+            }
             if (m.reviewId) {m.reviewId=maps.reviews.get(m.reviewId);if (!m.reviewId) delete m.reviewId;}
             for (const a of m.artifacts || []) a.id=maps.artifacts.get(a.id);
           }

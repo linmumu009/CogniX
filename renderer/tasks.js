@@ -1312,6 +1312,6 @@ const CognixTasks = (() => {
       if (document.activeElement === document.body || $('taskDialog').contains(document.activeElement)) current?.focus({preventScroll:true});
     });
   }
-  return {wire,composer,open,openGoal,sync,syncRequest,requestPrefill,clearRequests,waiting,status,pendingLabel,respond,responseState,supportsGoals,goalOperation,renderActivity,renderChanges,changeSummary,subagents};
+  return {wire,composer,open,openGoal,sync,syncRequest,requestPrefill,clearRequests,waiting,status,pendingLabel,respond,responseState,supportsGoals,goalOperation,renderActivity,renderChanges,changeSummary,subagents,agentIcon,agentCount};
 })();
 window.CognixTasks = CognixTasks;

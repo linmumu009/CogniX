@@ -4,6 +4,7 @@ const {createHash} = require('node:crypto');
 const path = require('node:path');
 const {validateAttachment,maxFileBytes,isBinaryAttachment} = require('./files.cjs');
 const {sourceURL} = require('./artifacts.cjs');
+const threads = require('../renderer/project-thread-state.js');
 
 const hash = bytes => createHash('sha256').update(bytes).digest('hex');
 const fail = label => {throw new Error('备份内容无效：'+label);};
@@ -232,6 +233,61 @@ function cleanChat(c, images, legacy) {
   return result;
 }
 
+// cleanChat deliberately omits cross-chat capabilities (including in encrypted
+// single-chat exports). Only a full snapshot may reconstruct a verified pair.
+// Both lists have the same order after cleanChat validates every message ID.
+function copyThreadLinks(raw,chats,projects) {
+  if (!Array.isArray(projects)) return;
+  const included = new Set(projects.map(p=>p?.id));
+  const peers = new Map();
+  for (const [i,chat] of chats.entries()) {
+    if (included.has(chat.projectId) && threads.valid(chat) && threads.valid(raw[i]))
+      peers.set(chat.id,{chat,source:raw[i]});
+  }
+  function position(peer,id) {
+    peer.index ??= new Map(peer.source.messages.map((item,j)=>[item.id,j]));
+    return peer.index.get(id);
+  }
+  function markInterrupted(current,saved) {
+    if (saved.status==='cancelled' && (current.status==='pending' || current.threadInterrupted===true))
+      saved.threadInterrupted=true;
+  }
+  for (const owner of peers.values()) for (const [i,message] of owner.source.messages.entries()) {
+    const links=message.threadLinks;
+    if (!Array.isArray(links) || !links.length || links.length>4 ||
+        new Set(links.map(link=>link?.chatId)).size!==links.length) continue;
+    const request=owner.source.messages[position(owner,message.parentId)];
+    if (request?.role!=='user' || request.inherited) continue;
+    for (const link of links) {
+      const peer=peers.get(link?.chatId);
+      if (!peer) continue;
+      const answerAt=position(peer,link.replyId);
+      const reply=peer.source.messages[answerAt];
+      const questionAt=position(peer,reply?.parentId);
+      const question=peer.source.messages[questionAt];
+      if (!threads.matches(owner.source,message,peer.source,question,reply) ||
+          question.attachments?.length || !question.text.trim() || question.text.length>32000) continue;
+      if (questionAt===0) peer.owner=owner;
+      (owner.edges ??= []).push({peer,i,answerAt,questionAt});
+    }
+  }
+  // Only the first question can establish the owner. Walk from roots so a
+  // circular claim, orphaned follow-up or foreign sender cannot create a link.
+  const stack=[...peers.values()].filter(entry=>!entry.owner);
+  while (stack.length) {
+    const owner=stack.pop();
+    for (const {peer,i,answerAt,questionAt} of owner.edges || []) {
+      if (peer.owner!==owner) continue;
+      if (questionAt===0) stack.push(peer);
+      const saved=owner.chat.messages[i],reply=peer.chat.messages[answerAt];
+      (saved.threadLinks ??= []).push({chatId:peer.chat.id,replyId:reply.id});
+      peer.chat.messages[questionAt].threadSource={chatId:owner.chat.id,replyId:saved.id};
+      markInterrupted(owner.source.messages[i],saved);
+      markInterrupted(peer.source.messages[answerAt],reply);
+    }
+  }
+}
+
 function decode(raw) {
   let sourceFormat = raw?.format==='cognix.backup' ? 'cognix' : 'legacy';
   if (raw?.format !== 'cognix.backup' && !(raw?.format == null && [1,2].includes(raw?.version) && Array.isArray(raw.chats))) {
@@ -263,7 +319,8 @@ function decode(raw) {
     return lockedChat(chatId,originId!==chatId ? originId : undefined);
   }),'id');
   if (raw.kind === 'chat' && chats.length!==1) fail('单聊数量');
+  if (sourceFormat==='cognix' && raw.kind==='full') copyThreadLinks(raw.chats,chats,raw.catalog?.projects);
   return {kind:native ? raw.kind : 'full',sourceFormat,chats,sealedEnvelopes,images,catalog:native ? record(raw.catalog,'资料清单') : {},
     settings:native ? raw.settings : undefined};
 }
-module.exports = {maxBytes,storeImage,missingChatImage,cleanChat,accountLabel,decode,attachment,unique,hash,str,id,record,array,num,fail};
+module.exports = {maxBytes,storeImage,missingChatImage,cleanChat,copyThreadLinks,accountLabel,decode,attachment,unique,hash,str,id,record,array,num,fail};

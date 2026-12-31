@@ -3,7 +3,7 @@
 const http = require('node:http');
 const https = require('node:https');
 const {randomUUID} = require('node:crypto');
-const {once} = require('node:events');
+const {listenForFetch} = require('./provider-loopback.cjs');
 const {providerEndpoints} = require('./providers.cjs');
 const {geminiThinkingConfig} = require('../build/shared/model-capabilities.js');
 
@@ -142,9 +142,7 @@ async function openProviderRoute(turn,removeConfig) {
     server.closeAllConnections();
     return removeConfig?.();
   });
-  server.listen(0,'127.0.0.1');
-  await once(server,'listening');
-  const url='http://127.0.0.1:'+server.address().port;
+  const url=await listenForFetch(server,turn.signal);
   return {url,token};
 }
 

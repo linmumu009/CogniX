@@ -52,19 +52,25 @@ window.CognixChatActions = (() => {
 
   function renderSideChat(chat) {
     $('openSideChat').hidden = !historyOn();
+    window.CognixProjectThreadUI?.renderComposer(chat);
     const place = $('sideChatSource');
-    if (!chat.sideChat || !historyOn()) {place.hidden = true;place.replaceChildren();sourceDisplay = '';return;}
-    const {chatId,replyId} = chat.sideChat;
+    // Both share a return link, but only independently verified project
+    // edges may reveal a source outside the attached side-chat path.
+    const origin = chat.sideChat || window.CognixProjectThreads?.origin(chat);
+    if (!origin || !historyOn()) {place.hidden = true;place.replaceChildren();sourceDisplay = '';return;}
+    const {chatId,replyId} = origin;
     const source = state.chats.find(c => c.id === chatId);
     const answer = source?.messages.find(m => m.id === replyId);
-    const signature = JSON.stringify([chatId,replyId,source?.title,Boolean(answer),document.documentElement.lang]);
+    const protectedSource = source?.sealed || window.CognixVault?.has(chatId);
+    const signature = JSON.stringify([Boolean(chat.sideChat),chatId,replyId,protectedSource,source?.title,Boolean(answer),document.documentElement.lang]);
     place.hidden = false;
     if (signature === sourceDisplay) return;
     sourceDisplay = signature;
-    const label = element('span','',t('旁聊','Side chat'));
-    if (window.CognixVault?.has(chatId)) {place.replaceChildren(label,element('span','',t('原对话已受保护','The original chat is protected')));return;}
+    const label = element('span','',chat.sideChat ? t('旁聊','Side chat') : t('独立线程','Independent thread'));
+    if (protectedSource) {place.replaceChildren(label,element('span','',t('原对话已受保护','The original chat is protected')));return;}
     if (!source) {place.replaceChildren(label,element('span','',t('本机找不到原对话','Original chat is unavailable on this device')));return;}
     const link = button(t('返回原对话','Return to original chat')+' · '+source.title,'context-link',() => {
+      if (!chat.sideChat) return window.CognixProjectThreadUI.jump(chatId,replyId);
       window.CognixNavigation.openConversation(source.id);
       if (answer) {
         try {openProjectSource(source.id,answer.id);}
@@ -109,6 +115,9 @@ window.CognixChatActions = (() => {
     const add = (name,label,action) => rows.push({name,label,action});
     if (historyOn()) {
       add('aside',t('开启旁聊','Start a side chat'),() => openSideChat(chat));
+      if (window.CognixProjectThreads?.available(chat))
+        add('thread',t('新建独立线程并提问','Ask in a new thread'),() => window.CognixProjectThreadUI.compose(chat));
+      add('threads',t('查看关联对话与子智能体','View linked chats and subagents'),() => window.CognixProjectThreadUI.open());
       add('tasks',t('运行记录与审批','Runs and approvals'),() => CognixTasks.open());
       add('remote',t('远程运行与按对话同步','Remote runs and chat sync'),() => window.CognixRemote.open());
       if (chat.messages.length) add('share',t('预览并分享当前分支','Preview and share current branch'),

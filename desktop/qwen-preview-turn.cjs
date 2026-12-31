@@ -1,7 +1,7 @@
 'use strict';
 
 const {randomUUID} = require('node:crypto');
-const {once} = require('node:events');
+const {listenForFetch} = require('./provider-loopback.cjs');
 const fs = require('node:fs/promises');
 const http = require('node:http');
 const path = require('node:path');
@@ -175,10 +175,7 @@ async function prepareProvider({paths,request,provider,signal,cleanup},nativeId,
     finally { active.delete(directory); }
   });
   await fs.mkdir(directory,{recursive:true,mode:0o700});
-  signal.throwIfAborted();
-  const listening = once(server,'listening',{signal});
-  server.listen(0,'127.0.0.1');
-  await listening;
+  const url = await listenForFetch(server,signal);
   // Preview.2 replaces ACP images with a text placeholder unless vision is explicit.
   const capability = {tools:true,...(vision && {vision:true})};
   const effort = request.reasoningEffort;
@@ -189,7 +186,7 @@ async function prepareProvider({paths,request,provider,signal,cleanup},nativeId,
   const name = 'cognix/'+request.model;
   const model = {name,...(effort && {preferences:{[name]:{reasoning:{effort}}}})};
   await fs.writeFile(file,JSON.stringify({model,providers:{cognix:{
-    protocol:native,baseUrl:'http://127.0.0.1:'+server.address().port+'/v1',apiKey:token,model:request.model,
+    protocol:native,baseUrl:url+'/v1',apiKey:token,model:request.model,
     models:[{model:request.model,capabilities:capability,
       ...(provider.modelInfo?.contextWindow && {contextWindow:provider.modelInfo.contextWindow})}],
   }}}),{mode:0o600});

@@ -4,8 +4,8 @@
   const dock = document.getElementById('workspaceDialog');
   const tabs = [...dock.querySelectorAll('[data-workspace-tab]')];
   const panes = new Map();
-  let context, loading, runId, tab, explorer, widths, gitLocation, opener, hiddenPosition, linkOrigin;
-  let full = false, fraction = .43;
+  let context, loading, directory, runId, tab, explorer, widths, gitLocation, opener, hiddenPosition, linkOrigin;
+  let full = false, fraction = .43, threadsWidth = 332;
 
   function limits() {
     const width = $('canvas').clientWidth;
@@ -15,7 +15,10 @@
   function setWidth(value, remember = false) {
     const {width,min,max} = limits();
     const pixels = Math.round(Math.min(max,Math.max(min,value)));
-    if (remember) fraction = pixels / width;
+    if (remember) {
+      if (tab==='threads') threadsWidth=pixels;
+      else fraction = pixels / width;
+    }
     $('main').style.setProperty('--preview-width',pixels+'px');
     const divider = $('previewDivider');
     for (const [key,val] of [['min',min],['max',max],['now',pixels]]) divider.setAttribute('aria-value'+key,String(val));
@@ -41,7 +44,7 @@
     const label = full ? uiText('还原分屏','Restore split view') : uiText('展开为全宽','Expand to full width');
     expand.setAttribute('aria-label',label);expand.title=label;
     expand.replaceChildren(CognixIcon(full ? 'collapse' : 'expand'));
-    if (mode === 'split') setWidth(limits().width*fraction);
+    if (mode === 'split') setWidth(tab==='threads' ? threadsWidth : limits().width*fraction);
     if (covered) {
       hiddenPosition = position;
       if (document.activeElement === divider || (narrow && document.activeElement === expand) ||
@@ -94,8 +97,18 @@
     context = {chatId:chat.id,cwd:chat.cwd || '',projectId:chat.projectId || null};
     loading=null;runId=null;widths={};gitLocation=null;
     explorer = {expanded:new Set(['']),query:'',mode:'name',file:null,line:1,results:null,openFiles:new Map()};
+    directory=chat.cwd;
+    updatePath();
+  }
+
+  function updatePath() {
+    const title = $('workbenchTitle');
+    const label = tab==='threads' ? uiText('项目线程','Project threads') : uiText('代码工作区','Code workspace');
+    if (title.textContent !== label) title.textContent = label;
     const path = $('workbenchPath');
-    path.textContent = path.title = chat.cwd || uiText('当前对话','Current chat');
+    const name = tab==='threads' ? projectFor(selected())?.name : directory;
+    const value = name || uiText('当前对话','Current chat');
+    if (path.textContent !== value) path.textContent = path.title = value;
   }
 
   function readDirectory() {
@@ -103,7 +116,8 @@
     const owner=context;
     const pending=api.workbench.files(owner,{type:'info'}).catch(error => ({cwd:owner.cwd,editors:[],directoryError:error.message})).then(details => {
       if (context===owner && loading===pending) {
-        $('workbenchPath').textContent = $('workbenchPath').title = details.cwd || uiText('当前对话','Current chat');
+        directory=details.cwd;
+        updatePath();
       }
       return details;
     });
@@ -192,15 +206,16 @@
     status.hidden = !message;
   }
 
-  async function open(initialTab = 'files',selectedRun) {
+  async function open(initialTab = 'files',selectedRun,{focus = true} = {}) {
     const chat = selected();
     if (!chat || !window.cognix?.workbench) return;
-    if (!(await save(true)) || selected() !== chat) return;
+    // Threads reflect the live chat state, even if the project folder is offline.
+    if (initialTab!=='threads' && (!(await save(true)) || selected() !== chat)) return;
     prepare(chat);
     if (dock.hidden && loading) {loading=null;discard('files');}
     if (selectedRun !== undefined) {runId=selectedRun;discard('review');}
     reveal();
-    return show(initialTab,true);
+    return show(initialTab,focus);
   }
 
   function reveal() {
@@ -226,7 +241,10 @@
 
   function show(next,focus = false) {
     const changed=tab!==next;
+    const resizeDock=changed && (tab==='threads' || next==='threads');
     tab=next;
+    updatePath();
+    if (resizeDock && !dock.hidden) layout();
     report();
     for (const control of tabs) {
       const active = control.dataset.workspaceTab === tab;
@@ -237,6 +255,7 @@
     if (panes.has(next)) {
       const entry=panes.get(next);
       if (next==='outputs') CognixAnswerResults.renderOutputs(entry.node,selected());
+      if (next==='threads') CognixProjectThreadUI.renderPanel(entry.node,selected());
       if (next==='git' && changed) void entry.refresh?.();
       return entry.ready;
     }
@@ -246,6 +265,10 @@
     $('workbenchBody').append(node);
     const controller=new AbortController(), {signal}=controller;
     const entry={node,controller};panes.set(next,entry);
+    if (next==='threads') {
+      CognixProjectThreadUI.renderPanel(node,selected());
+      return;
+    }
     if (next==='outputs') {
       CognixAnswerResults.renderOutputs(node,selected());
       void readDirectory();
@@ -552,6 +575,8 @@
   function sync(chat) {
     if (!context) return;
     if (sameContext(chat)) {
+      if (!dock.hidden) updatePath();
+      if (tab==='threads' && !dock.hidden) window.CognixProjectThreadUI?.sync();
       const outputs = panes.get('outputs');
       if (outputs && !dock.hidden && tab==='outputs') CognixAnswerResults.renderOutputs(outputs.node,chat);
       const entry = panes.get('review');
@@ -604,7 +629,12 @@
     event.preventDefault();resize(width);
   };
   for (const [i,control] of tabs.entries()) {
-    control.onclick=() => show(control.dataset.workspaceTab);
+    control.onclick=() => {
+      const next=control.dataset.workspaceTab;
+      // A threads-only view has not persisted an unsaved conversation yet.
+      if (tab==='threads' && next!=='threads') void open(next);
+      else show(next);
+    };
     control.onkeydown=event => {
       const keys={ArrowLeft:(i+tabs.length-1)%tabs.length,ArrowRight:(i+1)%tabs.length,Home:0,End:tabs.length-1};
       if (!Object.hasOwn(keys,event.key)) return;

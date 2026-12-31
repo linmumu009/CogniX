@@ -44,6 +44,7 @@
   <link rel="stylesheet" href="./settings.css">
   <link rel="stylesheet" href="./thread-view.css">
   <link rel="stylesheet" href="./workspace-frame.css">
+  <link rel="stylesheet" href="./project-thread-ui.css">
   <link rel="stylesheet" href="./home.css">
   <link rel="stylesheet" href="./approval.css">
   <link rel="stylesheet" href="./surfaces.css">
@@ -112,6 +113,10 @@
   <script defer src="./remote.js"></script>
   <script defer src="./collaboration.js"></script>
   <script defer src="./scheduled-turn.js"></script>
+  <script defer src="./project-thread-state.js"></script>
+  <script defer src="./project-thread-intent.js"></script>
+  <script defer src="./project-threads.js"></script>
+  <script defer src="./project-thread-ui.js"></script>
   <script defer src="/terminal-assets/xterm.js"></script>
   <script defer src="./workspace-git.js"></script>
   <script defer src="./workspace-terminal.js"></script>
@@ -315,6 +320,7 @@
             <button type="button" class="icon-btn" id="closeWorkbench" title="关闭工作区" aria-label="关闭工作区"><i data-icon="x"></i></button>
           </div>
           <div class="workbench-tabs" role="tablist" aria-label="工作区视图">
+            <button type="button" role="tab" id="wbTabThreads" data-workspace-tab="threads" aria-controls="wbPanel-threads"><i data-icon="layers"></i>线程</button>
             <button type="button" role="tab" id="wbTabFiles" data-workspace-tab="files" aria-controls="wbPanel-files"><i data-icon="folder"></i>文件</button>
             <button type="button" role="tab" id="wbTabGit" data-workspace-tab="git" aria-controls="wbPanel-git"><i data-icon="branch"></i>Git</button>
             <button type="button" role="tab" id="wbTabReview" data-workspace-tab="review" aria-controls="wbPanel-review"><i data-icon="list"></i>轮次审阅</button>

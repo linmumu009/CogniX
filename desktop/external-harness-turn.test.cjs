@@ -8,7 +8,7 @@ const {test} = require('node:test');
 const {coreEvent} = require('../build/shared/desktop-ipc.js');
 const {adapters} = require('./harness-adapters.cjs');
 
-async function runFixture(t,harness,request,source) {
+async function runFixture(t,harness,request,source,providerProtocol) {
   const cwd = await fs.mkdtemp(path.join(os.tmpdir(),'cognix-external-harness-'));
   t.after(() => fs.rm(cwd,{recursive:true,force:true,maxRetries:3}));
   const fixture = `const assert = require('node:assert/strict');
@@ -19,7 +19,7 @@ async function runFixture(t,harness,request,source) {
     });`;
   await fs.writeFile(path.join(cwd,harness === 'antigravity' ? 'antigravity-acp' : 'zcode-app-server'),fixture);
   const events = [];
-  const turn = adapters[harness].start({paths:{executable:process.execPath,env:process.env},cwd,request,
+  const turn = adapters[harness].start({paths:{executable:process.execPath,env:process.env,providerProtocol},cwd,request,
     blocks:[],validId:value => typeof value === 'string',emit(event) {
       events.push(event);
       if (event.type === 'request') queueMicrotask(() => turn.control({type:'respond',requestId:event.requestId,decision:'allow'}));
@@ -43,6 +43,44 @@ test('ACP does not send the prompt when the CLI reports another approval mode',a
   assert.equal(events.at(-1)?.type,'error');
   assert.match(events.at(-1).message,/未确认所选批准方式/);
   assert.equal(events.some(event=>event.type==='session'),false);
+});
+
+test('Antigravity verifies the exact ACP ID for the Gemini 3.1 Pro API preview without changing the provider model',async t => {
+  const preview='gemini-3.1-pro-preview', acp='gemini-3.1-pro';
+  const run=async (model,protocol,reported,current='gemini-4-neon')=>{
+    const request=Object.freeze({model,prompt:'example'});
+    const events=await runFixture(t,'antigravity',request,`
+      if (call.method === 'initialize') send({id:1,result:{protocolVersion:1,agentInfo:{name:'Antigravity ACP Server'}}});
+      else if (call.method === 'session/new') send({id:2,result:{sessionId:'test',configOptions:[
+        {id:'model',type:'select',category:'model',currentValue:'${current}',options:[{value:'${acp}'},{value:'gemini-other'}]},
+      ]}});
+      else if (call.method === 'session/set_config_option') {
+        assert.deepEqual(call.params,{sessionId:'test',configId:'model',value:'${acp}'});
+        send({id:5,result:{configOptions:[{id:'model',category:'model',currentValue:'${reported}'}]}});
+      } else if (call.method === 'session/prompt') {
+        send({method:'session/update',params:{sessionId:'test',update:{sessionUpdate:'agent_message_chunk',content:{type:'text',text:'reply'}}}});
+        send({id:3,result:{stopReason:'end_turn'}});
+      } else assert.fail(call.method);
+    `,protocol);
+    assert.equal(request.model,model);
+    return events;
+  };
+  // 1.6.7 defaults to a different model. Older versions can already be on Pro.
+  for (const current of ['gemini-4-neon',acp]) {
+    const events=await run(preview,'gemini',acp,current);
+    assert.equal(events.at(-1).type,'done',events.at(-1).message);
+  }
+  for (const [model,protocol,reported,reason] of [
+    [preview,'gemini','gemini-4-neon',/返回的模型与选择不一致/],
+    [preview,'gemini',preview,/返回的模型与选择不一致/],
+    [preview,undefined,acp,/未声明该模型/],
+    ['gemini-other-preview','gemini','gemini-other',/未声明该模型/],
+  ]) {
+    const events=await run(model,protocol,reported);
+    assert.equal(events.at(-1).type,'error');
+    assert.match(events.at(-1).message,reason);
+    assert.equal(events.some(event=>event.type==='session' || event.type==='delta'),false);
+  }
 });
 
 test('Antigravity selects its advertised model and mode before sending, then approves once',async t => {

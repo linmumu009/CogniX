@@ -17,6 +17,8 @@ const {StorageLocations,overlaps} = require('./storage-locations.cjs');
 const {StorageCache} = require('./storage-cache.cjs');
 const {LibraryStore} = require('./library.cjs');
 const {ProjectStore} = require('./projects.cjs');
+const {checkThreadStart,projectThreadRun} = require('./project-threads.cjs');
+const {cleanupQwenRunSettings} = require('./qwen-media-turn.cjs');
 const {bridgePaths, checkHarnessUpdate, installHarness, listHarnesses, openHarnessLogin, prepareImageDirectory, validateRun, launchTurn, withHarnessInUse, readCodexModelSettings} = require('./bridge.cjs');
 const {clearCodexModelCache} = require('./codex-models.cjs');
 const {codexConfigFile} = require('./codex-permissions.cjs');
@@ -681,7 +683,7 @@ function installHandlers() {
     void windows.retireHidden(entry);
   });
   withWindow('run:release', async (entry, id, queueId) => {
-    await shared.release(id,entry.id,queueId);
+    await shared.finishRun(id,entry.id,queueId);
     void windows.retireHidden(entry);
   });
   ipcMain.on('state:flushed', (event,token,ok) => {
@@ -942,6 +944,12 @@ function installHandlers() {
     const owner = entry.win.webContents;
     if (!request.chatId || !shared.owned(request.runId,entry.id,request.chatId)) throw new Error('此窗口没有取得该对话的生成权限。');
     if (runs.has(request.runId)) throw new Error('相同请求正在运行。');
+    // A queued release can finish while read() drains. Never reinterpret a
+    // released thread as an ordinary turn or adopt a replacement reservation.
+    const lease = shared.leases.get(request.chatId);
+    const requireLease = () => {
+      if (!lease || shared.leases.get(request.chatId) !== lease) throw new Error('此请求的生成权限已失效。');
+    };
     const emit = event => {
       if (event.type === 'session' && request.forkFrom) {
         const lease = shared.leases.get(request.chatId);
@@ -959,11 +967,47 @@ function installHandlers() {
     let cancelled = false;
     let stepInputs;
     let initialReplyId;
+    const waiting = new AbortController();
     const starting = (async () => {
       const snapshot = await shared.read();
       const chat = snapshot.chats.find(item => item.id === request.chatId);
-      const lease = shared.leases.get(request.chatId);
+      requireLease();
       initialReplyId = chat?.messages.find(m => m.pendingRunId === request.runId && m.status === 'pending')?.id;
+      checkThreadStart(chat,lease,request,initialReplyId);
+      if (lease?.threadGroup || lease?.threadSource) {
+        if (lease.started) throw new Error('此线程任务已提交，请勿重复发送。');
+        lease.started = true;
+      }
+      let projectThreadTools,threadReport,connection;
+      async function finishUnstartedSummary(error) {
+        // The parent CLI has not run. The previous native session is still
+        // safe to resume even if a finished target vanished during setup.
+        const session = request.sessionId ? {sessionResumable:true,sessionId:request.sessionId} : {};
+        if (!error || cancelled || windows.exiting) emit({type:'cancelled',...session});
+        else {
+          emit({type:'error',message:error.message,...session});
+          await notify('error').catch(() => {});
+        }
+      }
+      if (lease?.threadGroup) {
+        const project = projects.list().projects.find(p => p.id === chat.projectId);
+        if (!project) throw new Error('原项目已不存在。');
+        const coordination = projectThreadRun({shared,sourceId:chat.id,lease,projectName:project.name,
+          signal:waiting.signal,emit,english:system.english(),
+          allowed:() => !cancelled && !windows.exiting && !owner.isDestroyed() && privacy.prefs.historyEnabled});
+        try {
+          // Start no parent CLI, file watcher or review until dispatch finishes.
+          // The parent never occupies a CLI slot while its targets need one.
+          threadReport = await coordination.prepareReport({prompt:request.prompt,prefs:system.prefs,modelInfo:async () => {
+            connection = await connectionFor(request);
+            return connection?.modelInfo;
+          }});
+          if (cancelled || windows.exiting) return finishUnstartedSummary();
+          projectThreadTools = coordination.tools;
+        } catch (error) {
+          return finishUnstartedSummary(error);
+        }
+      }
       if (request.harness === 'stepcode') {
         if (!initialReplyId) throw new Error('未找到需要运行的 Step Code 回答。');
         stepInputs = new StepInputs(shared,request,lease,initialReplyId);
@@ -977,8 +1021,11 @@ function installHandlers() {
       const cwd = await projects.runDirectory(chat?.sideChat ? chat : request, workspace);
       extensions.checkStart(request,cwd);
       runs.get(request.runId).workspace = workspaceKey(request.harness,cwd);
-      const connection = await connectionFor(request);
-      if (cancelled) {emit({type:'cancelled'}); return;}
+      if (!projectThreadTools) connection = await connectionFor(request);
+      if (cancelled) {
+        if (threadReport) return finishUnstartedSummary();
+        emit({type:'cancelled'});return;
+      }
       if (owner.isDestroyed() || !windows.record(owner)) throw new Error('桌面窗口已关闭。');
       const paths = bridge();
       let profileSource;
@@ -1027,8 +1074,13 @@ function installHandlers() {
       let review = await reviews.begin(cwd,request).catch(() => null);
       if (cancelled) {
         await reviews.finish(review,[],'cancelled').catch(() => {});
+        if (threadReport) return finishUnstartedSummary();
         emit({type:'cancelled',reviewId:review?.id});return;
       }
+      // Only the source gets the scoped receipt tools. Both sides know that
+      // this is a delegated turn, independently of renderer preferences.
+      if (lease?.threadSource || projectThreadTools) paths.projectThreadTurn = true;
+      if (projectThreadTools) paths.projectThreadTools = projectThreadTools;
       paths.env.COGNIX_OUTPUT_DIR = outputs.outputDirectory;
       paths.interactiveCodex = true;
       paths.interactiveApprovals = Boolean(initialReplyId);
@@ -1119,10 +1171,21 @@ function installHandlers() {
       outputs.watch();
       try {
         await scheduleHost.authorize(entry.id,request);
+        if (threadReport || lease.threadSource) await shared.read(); // Drain earlier changes from other windows.
         if (cancelled || windows.exiting) {
           outputs.stopWatching();
           await reviews.finish(review,[],'cancelled').catch(() => {});
+          if (threadReport) return finishUnstartedSummary();
           emit({type:'cancelled'});return;
+        }
+        requireLease();
+        if (threadReport) {
+          // No awaits between revalidating the group and handing it to the CLI.
+          const current = shared.current.chats.find(c => c.id === chat.id);
+          checkThreadStart(current,lease,request,initialReplyId);
+          request = {...request,prompt:request.prompt+threadReport()};
+          validateRun(request);
+          threadReport = null;
         }
         child = launchTurn({...paths,loadImage:image => state.loadImage(image),
           onTransportReady:() => receive({type:'capabilities',desktopQueue:true})},request,cwd,receive,connection);
@@ -1130,6 +1193,7 @@ function installHandlers() {
       catch (error) {
         outputs.stopWatching();
         await reviews.finish(review,[],'error').catch(() => {});
+        if (threadReport) return finishUnstartedSummary(error);
         throw error;
       }
       const closed = child.closed.catch(() => { terminal ??= {type:'error',message:'智能体进程意外结束。'}; })
@@ -1155,11 +1219,13 @@ function installHandlers() {
         else if (initialReplyId && replyId !== initialReplyId) throw new Error('此操作所属的回答已结束，请打开当前回答。');
       }, async stop() {
       cancelled = true;
+      waiting.abort();
       runs.get(request.runId)?.prediction?.cancel();
       const turn = await starting;
       await turn?.stop();
     }});
     const retire = () => {
+      waiting.abort();
       runs.delete(request.runId);
       void windows.retireHidden(entry);
     };
@@ -1307,6 +1373,7 @@ if (!app.requestSingleInstanceLock({launchArgs})) {
   app.on('open-url', (event,url) => {event.preventDefault(); const action = parseDeepLink(url); if (action) dispatchLaunch(action);});
   app.whenReady().then(async () => {
     const data = app.getPath('userData');
+    await cleanupQwenRunSettings(data);
     const installRoot=process.platform==='darwin' ? path.resolve(process.resourcesPath,'../..') : path.dirname(process.execPath);
     harnessStorage = await new HarnessStorage(data,app.isPackaged ? installRoot : null).load();
     for (;;) {

@@ -224,6 +224,7 @@ const englishInterface = Object.freeze({
   "在当前对话查找 (Ctrl+F)": "Find in current chat (Ctrl+F)",
   "选择工作目录": "Choose working folder",
   "代码工作区": "Code workspace",
+  "项目线程": "Project threads",
   "打开代码工作区": "Open code workspace",
   "在主窗打开": "Open in main window",
   "命令面板": "Command palette",

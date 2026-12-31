@@ -1,6 +1,8 @@
 'use strict';
 
 const {projectAccess,callProjectTool,identifier}=require('./cli-project-threads.cjs');
+const {randomUUID}=require('node:crypto');
+const {redact}=require('../renderer/context-handoff.js');
 
 // ZCode appControl uses sess_* references and an operation (session, command)
 // for each wait. Only expose this user turn's receipts, never CLI session IDs
@@ -8,7 +10,7 @@ const {projectAccess,callProjectTool,identifier}=require('./cli-project-threads.
 const unavailable = {ok:false,error:{code:'forbidden',message:'Only the project chats delegated in this turn are available.'}};
 const ok = result => ({ok:true,result});
 const states = {done:'completed',error:'failed',cancelled:'interrupted',interrupted:'interrupted',running:'running',
-  approval:'needs_attention',question:'needs_attention',missing:'unknown'};
+  approval:'needs_attention',question:'needs_attention',missing:'unknown',unknown:'unknown'};
 const idOf = value => typeof value === 'string' && /^sess_[\w-]{1,200}$/.test(value) ? value.slice(5) : undefined;
 const only = (object,...keys) => object && typeof object==='object' && !Array.isArray(object) &&
   Object.keys(object).every(key=>keys.includes(key));
@@ -21,24 +23,28 @@ const inputs = new Map([
   ['appControl/readSession',['session','sessionId','view','limit','cursor']],
 ]);
 
-function zcodeProjectTools(paths,request,cwd) {
+function zcodeProjectTools(paths,request) {
   const access = projectAccess(paths,request);
   if (!paths.interactiveApprovals || paths.harnessVersion !== '0.18.0' ||
       !identifier(access?.projectId) || !identifier(request.runId)) return;
   const project = {kind:'app',projectId:access.projectId};
+  // ZCode 0.18 requires an absolute-looking workspace reference even for
+  // app sessions. This opaque per-turn alias is never opened on disk.
+  const epoch = randomUUID();
+  const workspacePath = '/__cognix_project__/'+epoch;
   const searchScope = {scopes:[{...project,scope:'project'}],unavailableSources:[]};
   const sameProject = ref => only(ref,'kind','projectId') && ref.kind==='app' && ref.projectId===project.projectId;
   function target(input) {
     const ref = input?.session;
     if (ref!=null && (!only(ref,'kind','workspacePath','project','sessionId') ||
-        ref.kind!=='app' || ref.workspacePath!==cwd || ref.project && !sameProject(ref.project) ||
+        ref.kind!=='app' || ref.workspacePath!==workspacePath || ref.project && !sameProject(ref.project) ||
         input.sessionId!=null && input.sessionId!==ref.sessionId)) return;
     return idOf(input?.sessionId ?? ref?.sessionId);
   }
-  const session = row => ({kind:'app',workspacePath:cwd,project,sessionId:'sess_'+row.chatId});
+  const session = row => ({kind:'app',workspacePath,project,sessionId:'sess_'+row.chatId});
   const operation = row => ({session:session(row),sessionId:session(row).sessionId,commandId:row.replyId});
   const summary = row => ({session:session(row),title:row.prompt?.slice(0,120) || 'CogniX',
-    status:row.status==='running'?'running':row.status==='missing'?'unknown':
+    status:row.status==='running'?'running':states[row.status]==='unknown'?'unknown':
       states[row.status]==='needs_attention'?'needs_attention':'idle',availableActions:['readSession']});
   let revision = 0;
   async function handle(method,params,active) {
@@ -52,7 +58,7 @@ function zcodeProjectTools(paths,request,cwd) {
       const {threads} = await call('cognix_wait_threads',{timeoutMs:0});
       if (!threads) return unavailable;
       if (method==='appControl/listProjects') {
-        const title = access.projectName || project.projectId;
+        const title = redact(access.projectName || project.projectId);
         return ok({projects:input.cursor || input.query && !title.includes(input.query) ? [] : [{project,title}],searchScope});
       }
       if (input.cursor || input.archived==='only') return ok({sessions:[],searchScope});
@@ -64,9 +70,8 @@ function zcodeProjectTools(paths,request,cwd) {
       if (!identifier(input.requestId) || (create ? !sameProject(input.project) : !chatId)) return unavailable;
       const {threads} = create ? await call('cognix_create_thread',{prompt:input.prompt}) :
         await call('cognix_send_to_thread',{chatId,prompt:input.prompt});
-      const matches = threads?.filter(row=>row.prompt===input.prompt && (create || row.chatId===chatId));
-      if (matches?.length!==1 || matches[0].status==='missing') return unavailable;
-      const row = matches[0];
+      if (threads?.length!==1 || threads[0].status==='missing') return unavailable;
+      const [row] = threads;
       return ok({requestId:input.requestId,session:session(row),operation:operation(row),
         ...(create ? {creation:'created',firstInput:'accepted'} : {admission:'accepted'}),delivery:'start_now'});
     }
@@ -79,7 +84,7 @@ function zcodeProjectTools(paths,request,cwd) {
       const rows = ops.map(op=>threads?.find(row=>row.chatId===target(op) && row.replyId===op.commandId));
       if (rows.some(row=>!row) || new Set(rows).size!==rows.length) return unavailable;
       revision++;
-      const operations = rows.map(row=>({operation:operation(row),epoch:request.runId,revision,
+      const operations = rows.map(row=>({operation:operation(row),epoch,revision,
         status:states[row.status] || 'unknown',...(states[row.status]==='needs_attention' && {attention:{kind:row.status}})}));
       const settled = item=>!['unknown','running'].includes(item.status);
       const finished = input.mode==='any' ? operations.some(settled) : operations.every(settled);

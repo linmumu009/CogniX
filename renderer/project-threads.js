@@ -16,7 +16,7 @@ window.CognixProjectThreads = (() => {
   function targets(source) {
     if (!available(source)) return [];
     return state.chats.filter(chat => chat.messages?.[0]?.threadSource?.chatId === source.id &&
-      available(chat) && origin(chat)?.chat === source && !activeIn(chat.id) && !reservations.has(chat.id));
+      available(chat) && graph.canFollow(state.chats,source,chat) && !activeIn(chat.id) && !reservations.has(chat.id));
   }
 
   // A different agent must be chosen explicitly with a visible, ready route.
@@ -34,7 +34,7 @@ window.CognixProjectThreads = (() => {
     return providers.map(({id,name}) => {
       const r = route(chat,id);
       const connection = chatConnection(r.providerId);
-      return {id,name,snapshot:snapshot(r),model:[connection?.name,r.model].filter(Boolean).join(' / '),
+      return {id,name,snapshot:snapshot(r),model:[connection?.name,r.model].filter(Boolean).join(' / ') || t('CLI 默认','CLI default'),
         disabled:!harnessAvailable(id) || Boolean(chatRouteIssue(r,connection))};
     });
   }
@@ -45,16 +45,22 @@ window.CognixProjectThreads = (() => {
     const installed = availability.get(chat.harness);
     const modes = installed?.approval?.modes?.text || [];
     const current = CognixApproval.composerMode(chat,[],{peek:true});
-    const limits = [current.mode,source?.mode];
+    const limits = [current.mode,source?.mode,chat.providerId === 'qwen:subscription' ? 'default' : undefined];
+    const restrictions = new Set(limits.filter(m => ['plan','deepseek-read-only','never','default'].includes(m))
+      .map(m => m === 'deepseek-read-only' ? 'plan' : m));
     let mode;
-    if (limits.some(m => m === 'plan' || m === 'deepseek-read-only'))
+    if (restrictions.has('plan'))
       mode = chat.harness === 'deepseek' ? 'deepseek-read-only' : 'plan';
-    else if (limits.includes('never')) mode = 'never';
-    else if (chat.providerId === 'qwen:subscription') mode = 'default';
+    else if (restrictions.has('never')) mode = 'never';
+    else if (restrictions.has('default')) mode = 'default';
     else if (modes.includes('confirm')) mode = 'confirm';
     else if (modes.includes('ask')) mode = 'ask';
-    const legacy = mode === 'never' && chat.harness === 'codex' && modes.includes('ask');
-    return {mode,version:installed?.version,invalid:current.invalid || current.unsupported ||
+    const legacy = mode === 'never' && chat.harness === 'codex' && modes.includes('ask') ||
+      mode === 'default' && chat.harness === 'qwen' && modes.includes('qwen-full-access');
+    // A custom Codex file may be stricter than workspace-write or allow full
+    // access. Neither interpretation is safe to transfer to another session.
+    return {mode,version:installed?.version,invalid:current.invalid || current.unsupported || current.mode === 'codex-custom' ||
+      restrictions.size > 1 ||
       Boolean(mode && !legacy && !modes.includes(mode))};
   }
 
@@ -102,7 +108,7 @@ window.CognixProjectThreads = (() => {
       return (item.create ? !state.chats.some(x => x.id === c.id) : available(c)) &&
         !activeIn(c.id) && snapshot(c) === item.expected &&
         harnessAvailable(c.harness) && !chatRouteIssue(c) && (!item.prepared || item.prepared.valid()) &&
-        (source === c || graph.related(source,c) && (item.create || origin(c)?.chat === source));
+        (source === c || (item.create ? graph.related(source,c) : graph.canFollow(state.chats,source,c)));
     });
   }
 
@@ -127,8 +133,12 @@ window.CognixProjectThreads = (() => {
     };
   }
 
-  async function submit(chat,{prompt,originalText,harness,targetChatId,count = 1,direct = false}) {
-    const reject = message => {notice(message,{tone:'error'});return false;};
+  async function submit(chat,{prompt,originalText,harness,targetChatId,count = 1,direct = false},onError) {
+    const reject = message => {
+      if (onError) onError(message);
+      else notice(message,{tone:'error'});
+      return false;
+    };
     if (!available(chat) || !validDraft(chat,originalText)) return reject(changed());
     if (!idle(chat)) return reject(t('请等当前回复结束后再发起线程。','Wait for this reply to finish first.'));
     if (typeof prompt !== 'string' || !prompt.trim() || prompt.length > 32000 || prompt.trimStart().startsWith('/'))
@@ -162,9 +172,13 @@ window.CognixProjectThreads = (() => {
       ' · '+provider(agent).name+'\n'+prompt;
     source.links = children.map(link);
     source.consumeDraft = originalText !== undefined;
+    const limit = approval(chat);
+    if (limit.invalid || children.some(child => approval(child.chat,limit).invalid))
+      return reject(t('无法在这些线程中保留当前权限限制。请先选择双方都支持的批准方式。',
+        'These threads cannot preserve the current restrictions. Choose an approval mode supported by both agents.'));
     for (const child of children) {
       child.source = link(source);
-      child.limit = approval(chat);
+      child.limit = limit;
     }
 
     for (const item of jobs) reservations.add(item.chatId);

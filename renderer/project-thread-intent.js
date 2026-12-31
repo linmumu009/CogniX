@@ -28,6 +28,14 @@ const CognixProjectThreadIntent = (() => {
   const enSend = /^(?:send|message|tell)(?: (?:it|him|her|them|each))?(?: (?:the following |this |a )?message)?(?: (?:exactly|verbatim|only))?\b/i;
   const zhWait = /^[，,。 ]*(?:然后|并)?等(?:待)?(?:他|她|它|对方|新线程)?(?:回答|回复|答复)(?:完)?(?:之后|以后|后)?(?:再)?(?:把(?:结果|回答|回复|答案))?(?:告诉我|转给我|发给我|汇报给我|转发给我|总结给我)[。！!]?$/;
   const enWait = /^[, .]*(?:and )?(?:then )?wait for (?:its |their |the |a )?(?:reply|response|answer)(?: and (?:tell me|report back|let me know))?[.!]?$/i;
+  // Outside a quoted payload, these are instructions to the current chat.
+  const noDispatch = text =>
+    /先别|(?:不要|别|勿|不用|无需|不必|禁止)(?:真的|实际|再|自动|直接)?(?:发|转发|建|新建|创建|执行|追问|询问)/.test(text) ||
+    /\b(?:do not|don['’]t|without (?:actually )?(?:sending|posting|asking|forwarding)|no need to (?:send|post|ask|forward))\b/i.test(text);
+  const aboutFollowup = text =>
+    /^[，, ]*(?:(?:的?时候?|[之以]?[前后])(?=[，,。？?为何怎可是否能要需会报出提没失败]|$)|的(?:方式|入口|功能|操作|意思))/.test(text) ||
+    /^[，, ]*(?:需要|要不要|会|是否|为什么|为何|怎么|如何).{0,32}(?:授权|确认|批准|权限|扣费|收费|失败|报错)/.test(text) ||
+    /^,? *(?:does (?:this|that|it) (?:require|need)|requires?) (?:user )?(?:approval|permission|confirmation)\b/i.test(text);
   const quotes = {'“':'”','‘':'’','「':'」','『':'』','"':'"',"'":"'"};
   const numbers = ['','one','two','three','four','five','six','seven','eight','nine','ten'];
   function countOf(word,plural) {
@@ -84,6 +92,7 @@ const CognixProjectThreadIntent = (() => {
       if (!modifiers()) return null;
       if (/^[。.!！]?$/.test(input)) return done('');
     }
+    const comma=/^[，,]/.test(input);
     input=input.replace(en ? /^,? *(?:and +)?(?:then +)?/i : /^[，, ]*(?:并且|并|然后|再)?(?:请)? */,'');
     const ask=(en ? enAsk : zhAsk).exec(input);
     const send=ask ? null : (en ? enSend : zhSend).exec(input);
@@ -108,8 +117,10 @@ const CognixProjectThreadIntent = (() => {
         /\b(?:socket|stdout|stdin|mutex|semaphore|deadlock|queue|pthread|how)\b/i.test(input))) return null;
     const end=close ? input.indexOf(close,1) : -1;
     const suffix=end>0 ? input.slice(end+1).trim() : input;
-    if (/(?:先别|(?:不要|别)(?:真的|实际)?(?:发|建|新建|创建|执行)|这句(?:话|命令|指令)|是什么意思|怎么实现|如何实现|(?:其他|另一个)项目|主线程|子线程)/.test(suffix) ||
-        /\b(?:do not|don't|another project|what does this|how to implement|main thread|worker thread)\b/i.test(suffix)) return null;
+    const implicit=linked && !comma && !delimited && !close;
+    if (noDispatch(suffix) || (linked && (implicit || end>0) && aboutFollowup(suffix)) ||
+        /(?:这句(?:话|命令|指令)|是什么意思|怎么实现|如何实现|(?:其他|另一个)项目|主线程|子线程)/.test(suffix) ||
+        /\b(?:another project|what does this|how to implement|main thread|worker thread)\b/i.test(suffix)) return null;
     if (end>0 && (/^[。.!！]?$/.test(suffix) || wait.test(suffix))) return done(input.slice(1,end),ambiguous);
     if (close) return done(input,true);
     if (!ask && !send && !linked && /[(){};\x60]|^执行代码/.test(input)) return null;
@@ -123,7 +134,7 @@ const CognixProjectThreadIntent = (() => {
     }
     // Unquoted compound commands may include instructions for the source.
     // Let the user review the complete remainder rather than invent a boundary.
-    return done(input, ambiguous || /[\r\n]|[，,；;。!！?？].|然后|并且|等待|再把|是对的吗|这样可以吗|\band (?:then|wait|send)\b/i.test(input));
+    return done(input, implicit || ambiguous || /[\r\n]|[，,；;。!！?？].|然后|并且|等待|再把|是对的吗|这样可以吗|\band (?:then|wait|send)\b/i.test(input));
   }
   return {parse};
 })();

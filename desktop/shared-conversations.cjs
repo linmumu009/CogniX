@@ -60,6 +60,13 @@ class SharedConversations {
 
   enqueue(fn) {
     const task = this.pending.then(async () => {
+      // A committed group is already durable if only the index readback
+      // failed. Refresh it before taking any more edits, without treating
+      // other live windows as a cold restart.
+      if (this.refreshIndex) {
+        this.current = await this.file.read();
+        this.refreshIndex = false;
+      }
       if (!this.current) {
         const data = await this.file.read() || {version:2,chats:[],modelDefaults:{},selected:null};
         // Only a cold main process can safely declare every pending turn interrupted.
@@ -173,10 +180,18 @@ class SharedConversations {
         if (nextAnswer && parent?.queuedFollowup?.id === lease.queueId) advanceQueue(chat,parent,nextAnswer.id);
       }
       const groups = new Set();
-      for (const {id} of patch.edits) {
+      for (const {id,messages} of patch.edits) {
         const lease = this.leases.get(id);
-        if ((!lease?.threadGroup && !lease?.threadSource) || lease.committed) continue;
+        if (!lease?.threadGroup && !lease?.threadSource) continue;
+        const previous = this.current.chats.find(c => c.id === id);
         const chat = next.chats.find(c => c.id === id);
+        // A peer may save its draft or mark the thread as read. It cannot
+        // rewrite a delegated message, move it, or redirect the parent report.
+        if (source !== lease.owner && (!previous || messages?.length) ||
+            previous && (!chat || !equal(routeOf(previous),routeOf(chat)) ||
+              ['archived','reasoningEffort','contextStart'].some(key => previous[key] !== chat[key])))
+          throw new Error('关联对话正在运行，请等本轮结束后再修改。');
+        if (lease.committed) continue;
         if (!chat?.messages.some(m => m.pendingRunId === lease.runId)) continue;
         const parentId = lease.threadSource?.chatId || id;
         const group = this.leases.get(parentId);
@@ -193,7 +208,6 @@ class SharedConversations {
         preserveHistory(this.current,next);
       if (equal(this.current,next)) return this.current;
       await this.file.write(next);
-      this.current = await this.file.read(); // Return the durable image references.
       for (const lease of groups) {
         lease.committed = true;
         for (const target of lease.threadGroup.targets) {
@@ -201,6 +215,9 @@ class SharedConversations {
           if (child?.runId === target.runId) child.committed = true;
         }
       }
+      this.refreshIndex = groups.size > 0;
+      this.current = await this.file.read(); // Return the durable image references.
+      this.refreshIndex = false;
       for (const [lease,inputId] of consumedReceipts) lease.deliveries.delete(inputId);
       for (const edit of patch.edits) if (edit.remove) this.deleted.add(edit.id);
       this.onChanged(source,this.current);
@@ -393,7 +410,7 @@ class SharedConversations {
         reserveThreads(this,chat,runId,threadGroup,owner);
       }
       // Conversation edits use copy-on-write. Retain the pre-edit path only while replaying.
-      this.leases.set(chatId,{owner,runId,queueId,headId,...(threadGroup && {threadGroup}),
+      this.leases.set(chatId,{owner,runId,queueId,headId,...(threadGroup && {threadGroup,unsentDraft:chat.draft}),
         ...(parent?.sessionId && {nativeSession:parent.sessionId,nativeParent:parent}),
         ...(replay && !queueId && {replaySource:chat})});
       return true;
@@ -412,6 +429,42 @@ class SharedConversations {
     return [...leases].some(lease => lease && lease.runId === runId && lease.owner === owner);
   }
   finishQueue(id,owner) { if (this.handoffs.get(id) === owner) this.handoffs.delete(id); }
+  finishRun(runId,owner,queueId) {
+    return this.enqueue(async () => {
+      const entry = [...this.leases].find(([,l]) => l.runId === runId && l.owner === owner);
+      if (!entry) return false;
+      const [id,lease] = entry;
+      // The renderer may lose both the commit acknowledgement and its retry.
+      // Releasing an unstarted group must never leave orphaned pending replies.
+      if (lease.committed && !lease.started && (lease.threadGroup || lease.threadSource)) {
+        const parentId = lease.threadSource?.chatId || id;
+        const parent = this.leases.get(parentId);
+        const members = parent?.threadGroup && parent.owner === owner && !parent.started &&
+          (!lease.threadSource || parent.threadGroup.replyId === lease.threadSource.replyId)
+          ? [{chatId:parentId,runId:parent.runId},...parent.threadGroup.targets] : [{chatId:id,runId}];
+        const next = structuredClone(this.current);
+        let changed = false;
+        for (const member of members) {
+          const slot = this.leases.get(member.chatId);
+          if (!slot?.committed || slot.owner !== owner || slot.started || slot.runId !== member.runId) continue;
+          const c = next.chats.find(chat => chat.id === member.chatId);
+          const reply = c?.messages.find(m => m.pendingRunId === slot.runId && m.status === 'pending');
+          if (!reply) continue;
+          interruptReply(reply,'未能确认保存，本轮未发送。');
+          reply.threadInterrupted = true;
+          if (slot.nativeSession) reply.sessionId = slot.nativeSession;
+          if (slot.unsentDraft && !c.draft && !c.draftFiles?.length && !c.draftAssistant) c.draft = slot.unsentDraft;
+          changed = true;
+        }
+        if (changed) {
+          await this.file.write(next);
+          this.current = next;
+          this.onChanged(null,next);
+        }
+      }
+      return this.release(runId,owner,queueId);
+    });
+  }
   release(runId,owner,queueId) {
     for (const [id,lease] of this.leases) {
       if (lease.runId === runId && lease.owner === owner) {

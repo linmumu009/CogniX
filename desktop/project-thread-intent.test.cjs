@@ -63,6 +63,38 @@ test('only an explicitly linked follow-up can address a previous chat',()=>{
     assert.equal(parse(text),null,text);
 });
 
+test('questions about following up and explicit instructions not to send stay in the current conversation',()=>{
+  for (const text of [
+    '追问刚才的线程时为什么提示授权失败？','追问刚刚的线程需要用户确认吗？',
+    '追问刚才的线程是否需要我授权？','追问刚才的线程后会不会扣费？',
+    '继续问之前的对话的入口在哪里？','给刚才那个线程发送消息需要批准吗？',
+    '追问刚才的线程“你是谁”需要用户确认吗？',
+    '追问刚才的线程，问他是谁，不用发消息。','追问刚才的线程，问问它是谁，先不要再发送。',
+    '追问关联的对话：“进展如何？”但请勿转发。','追问刚才的线程：无需实际发送',
+    'Ask the linked chat how many tokens were used without sending anything',
+    'Ask the linked chat "Who are you?" without actually posting a message.',
+    'Ask the linked chat "Who are you?", does this require approval?',
+    'Ask the previous conversation who it is but don’t send anything yet.',
+    'Follow up with the linked thread: no need to send a message.',
+  ]) assert.equal(parse(text),null,text);
+});
+
+test('unclear linked requests require review but explicit punctuation and literal quotes keep their meaning',()=>{
+  for (const [text,prompt] of [
+    ['追问刚才的线程还能做什么？','还能做什么？'],
+    ['问刚刚的对话需要几个人','需要几个人'],
+    ['追问刚才的线程后端准备好了吗','后端准备好了吗'],
+    ['Ask the linked chat how many tokens were used','how many tokens were used'],
+  ]) assert.deepEqual(parse(text),create(prompt,{action:'followup',confirm:true}),text);
+  for (const [text,prompt] of [
+    ['追问刚才的线程，问他是谁','你是谁？'],
+    ['追问刚才的线程：需要用户确认吗？','需要用户确认吗？'],
+    ['继续问之前的线程“请勿转发这条消息”','请勿转发这条消息'],
+    ['Ask the linked chat: how many tokens were used','how many tokens were used'],
+    ['Ask the previous chat "Measure costs without sending anything."','Measure costs without sending anything.'],
+  ]) assert.deepEqual(parse(text),create(prompt,{action:'followup'}),text);
+});
+
 test('multiple and over-limit counts must be reviewed, never silently clamped',()=>{
   for (const [text,count] of [
     ['在这个项目下新建两个线程，分别问他们是谁',2],

@@ -46,7 +46,7 @@ test('reject injected fields, foreign targets, failed responses and expired gran
     assert.ok((await callProjectTool(host,name,params,'call',active)).error);
   assert.equal(count,0);
   for (const result of [receipt(),receipt(row,row),receipt({...row,chatId:'foreign'}),receipt({...row,text:''}),
-    receipt({...row,text:'x'.repeat(16001)}),...[ 'cancelled','interrupted','error','missing','running','question','approval' ]
+    receipt({...row,text:'x'.repeat(16001)}),...[ 'cancelled','interrupted','error','missing','unknown','running','question','approval' ]
       .map(status=>receipt({...row,status})),{error:'Sensitive data',threads:[row]}]) {
     const reply=await callProjectTool(access(async()=>result),read,args,'call',active);
     assert.ok(reply.error);
@@ -56,24 +56,61 @@ test('reject injected fields, foreign targets, failed responses and expired gran
   assert.ok((await callProjectTool(access(()=>{live=false;return receipt(row);}),read,args,'call',()=>live)).error);
   const notice=await callProjectTool(host,wait,{timeoutMs:120000},'call',active);
   assert.ok(!Object.hasOwn(notice.threads[0],'text'));
+  const invalid=access(()=>({status:'Sensitive data',threads:[row]}));
+  assert.ok((await callProjectTool(invalid,wait,{},'call',active)).error);
+});
+
+test('exact grant checks precede redaction of native tool receipts, summaries and replies',async ()=>{
+  const original='Check password=syntheticOriginal',masked='Check password=[redacted]';
+  const raw={...row,prompt:original,text:'Answer token=syntheticAnswer'};
+  const safe={...row,prompt:masked,text:'Answer token=[redacted]'};
+  const host=access(async (name,input)=>{
+    if (Object.hasOwn(input,'prompt') && input.prompt!==original) return {error:'forbidden'};
+    return receipt(safe);
+  });
+  for (const source of [host,access(()=>receipt(raw))]) {
+    const readResult=await callProjectTool(source,read,args,'read',active);
+    assert.deepEqual(readResult.threads,[safe]);
+    const waitResult=await callProjectTool(source,wait,{},'wait',active);
+    assert.equal(waitResult.threads[0].prompt,masked);
+    assert.ok(!Object.hasOwn(waitResult.threads[0],'text'));
+  }
+  const api=zcodeProjectTools({...options,harnessVersion:'0.18.0',
+    projectThreadTools:{...host,projectName:'token=syntheticTitle'}},request,cwd);
+  const call=(method,input)=>api.handle('appControl/'+method,{callId:'call',input},active);
+  for (const [method,target] of [['createSession',{project}],['sendToSession',{sessionId:'sess_linked'}]]) {
+    const invoke=prompt=>call(method,{...target,prompt,requestId:'r'});
+    assert.ok((await invoke(original)).ok);
+    assert.ok(!(await invoke('Check password=syntheticDifferent')).ok);
+    assert.ok(!(await invoke(masked)).ok);
+  }
+  assert.equal((await call('listProjects',{})).result.projects[0].title,'token=[redacted]');
+  assert.equal((await call('listSessions',{project})).result.sessions[0].title,masked);
+  const result=await call('readSession',{sessionId:'sess_linked',view:'messages'});
+  assert.deepEqual(result.result.messages.map(m=>m.text),[masked,safe.text]);
 });
 
 test('ZCode appControl scopes operations to a single project, linked session and exact command',async ()=>{
   let rows=[row];
   const host=access(async()=>receipt(...rows));
-  const api=zcodeProjectTools({...options,harnessVersion:'0.18.0',projectThreadTools:host},request,cwd);
+  const paths={...options,harnessVersion:'0.18.0',projectThreadTools:host};
+  const api=zcodeProjectTools(paths,request,cwd);
   const call=(method,input)=>api.handle('appControl/'+method,{callId:'call',input},active);
   const create={prompt:row.prompt,project,requestId:'r'};
   const result=await call('createSession',create);
   const {operation,session}=result.result;
   assert.equal(operation.commandId,row.replyId);
   assert.equal(session.sessionId,'sess_linked');
+  assert.match(session.workspacePath,/^\/__cognix_project__\/[\da-f-]+$/);
+  assert.notEqual(session.workspacePath,cwd);
   assert.equal((await call('sendToSession',{session,prompt:row.prompt,requestId:'s'})).result.admission,'accepted');
   assert.equal((await call('listSessions',{project})).result.sessions.length,1);
   assert.equal((await call('listProjects',{})).result.projects[0].title,'Study');
   const reading={session,view:'messages'};
+  const reopened=zcodeProjectTools(paths,request,cwd);
+  assert.equal((await reopened.handle('appControl/readSession',{callId:'new',input:reading},active)).ok,false);
   for (const input of [{...reading,sourceServerId:'other'},{...reading,sessionId:'sess_foreign'},
-    ...[{project:{...project,projectId:'other'}},{workspacePath:'untrusted'},{sourceServerId:'other'},
+    ...[{project:{...project,projectId:'other'}},{workspacePath:'untrusted'},{workspacePath:cwd},{sourceServerId:'other'},
       {kind:'external'}].map(ref=>({...reading,session:{...session,...ref}}))])
     assert.equal((await call('readSession',input)).ok,false);
   for (const extra of [{prompt:'Different'},{mode:'yolo'},{model:'x'},{workspacePath:'elsewhere'},
@@ -85,16 +122,27 @@ test('ZCode appControl scopes operations to a single project, linked session and
   assert.equal((await call('readSession',{...reading,cursor:first.nextCursor})).result.messages[0].text,row.text);
   assert.equal((await call('readSession',{...reading,cursor:'foreign'})).ok,false);
   const poll=(ops=[operation])=>call('waitSessions',{operations:ops,mode:'all',timeoutMs:0});
+  const epoch=(await poll()).result.operations[0].epoch;
+  assert.notEqual(epoch,request.runId);
+  assert.equal((await poll()).result.operations[0].epoch,epoch);
   assert.equal((await poll([{...operation,commandId:'wrong'}])).ok,false);
   assert.equal((await poll([operation,operation])).ok,false);
   for (const [status,out] of Object.entries({done:'completed',error:'failed',cancelled:'interrupted',
-    interrupted:'interrupted',running:'running',question:'needs_attention',approval:'needs_attention',missing:'unknown'})) {
+    interrupted:'interrupted',running:'running',question:'needs_attention',approval:'needs_attention',missing:'unknown',unknown:'unknown'})) {
     rows=[{...row,status}];
     assert.equal((await poll()).result.operations[0].status,out);
     assert.equal((await call('readSession',reading)).ok,status==='done');
   }
   rows=[row,{...row,chatId:'second'}];
   assert.equal((await call('createSession',create)).ok,false,'ambiguous singular receipt');
+  rows=[row,{chatId:'other',replyId:'other-reply',status:'unknown'}];
+  const operations=[operation,{sessionId:'sess_other',commandId:'other-reply'}];
+  const mixed=(await poll(operations)).result;
+  assert.deepEqual(mixed.operations.map(op=>op.status),['completed','unknown']);
+  assert.equal(mixed.status,'unknown');
+  assert.equal((await call('waitSessions',{operations,mode:'any',timeoutMs:0})).result.status,'completed');
+  assert.equal((await call('listSessions',{project})).result.sessions[1].status,'unknown');
+  assert.equal((await poll()).result.status,'completed');
 });
 
 function protocol(t,harness,patch={},input={}) {

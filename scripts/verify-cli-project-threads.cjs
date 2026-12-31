@@ -137,7 +137,11 @@ async function forLibraries(ids,verify) {
       const manifest=await fs.readFile(file,'utf8').catch(error=>{if (error.code!=='ENOENT') throw error;});
       if (!manifest) continue;
       const {version}=JSON.parse(manifest);
-      const dir=await fs.mkdtemp(path.join(await fs.realpath(os.tmpdir()),'cx-th-'));
+      // A macOS runner's default temporary path can already be 60 bytes
+      // before adding Chromium and CLI socket paths. Always use a private
+      // randomly named directory and resolve the system /tmp symlink first.
+      const temp=await fs.realpath(process.platform==='darwin'?'/tmp':os.tmpdir());
+      const dir=await fs.mkdtemp(path.join(temp,'cx-th-'));
       try {await verify(library,harness,version,dir);checked++;}
       finally {await fs.rm(dir,{recursive:true,force:true,maxRetries:4});}
     }

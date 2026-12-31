@@ -55,7 +55,7 @@ The macOS preview is ad-hoc signed and has yet to be notarized by Apple. You may
 ## What you can do
 
 - **Organize conversations and materials.** Group chats, documents, and working folders by project. Search history, preview and jump to turns in long chats, or branch into a new chat or a side chat from a reply.
-- **Independent project threads (development build).** Click **New thread** or type “Create a thread in this project and ask it who it is.” The new chat appears under the same project. The original chat waits for the answer and summarizes it. Use `/threads` to check progress, open the exact reply or ask a follow-up. Each thread has its own conversation history and shares the project folder.
+- **Independent project threads (development build).** Type “Create a thread in this project and ask it who it is.” Click **New thread** or type `/thread` to choose an agent and send the same question to one to four new chats. Each chat has its own history and shares the project folder. The original agent receives the questions and replies for a summary. Use `/threads` to check progress, open the exact reply or ask a follow-up. Each agent may use its own project memory and incur additional model usage.
 - **Work in your project.** Choose an agent and model per conversation, preview files, use the terminal and Git, and review code changes. When extra permissions are requested, inspect the operation and its scope.
 - **Bring sources into a conversation.** Reference library items, selected text from a webpage, or another chat. Then revisit sources, open output files, or save a reply.
 - **Manage local data.** Use an isolated temporary chat, or export, back up, and restore saved data.

@@ -2,7 +2,7 @@
 
 // node scripts/verify-project-thread-desktop.cjs <managed library> [<library>...]
 // Reproduce the original desktop request end to end, on both CLI channels.
-// Use an empty app profile and a copy of one managed CLI. Only the model is a
+// Use an empty app profile and copies of managed CLIs. Only the model is a
 // fixture. Do not patch the renderer, IPC, filesystem, bridge or CLI adapters.
 const {randomUUID} = require('node:crypto');
 const fs = require('node:fs/promises');
@@ -17,11 +17,73 @@ const {_electron} = load('playwright'), {expect} = load('playwright/test');
 const binary = process.platform === 'darwin' ? 'electron-45.6.0-darwin-'+process.arch+'/Electron.app/Contents/MacOS/Electron' :
   'electron-45.6.0/electron.exe';
 
+async function mixedPair(win,version,stateOf,previous,gateway,marker) {
+  const [model,protocol] = threadModel('qwen',version);
+  const partner = await startProviderFixture(protocol,undefined,undefined,undefined,{id:model});
+  const prompt = '请独立回答 '+randomUUID();
+  try {
+    const detected = await win.evaluate(async ({model,protocol,baseUrl,apiKey})=>{
+      await api.providers.save({id:'thread-partner',name:'另一个测试服务',protocol,apiKey,baseUrl,models:[{id:model}]});
+      await refreshProviderConnections();
+      state.modelDefaults.qwen = {harness:'qwen',providerId:'thread-partner',model,
+        providerRevision:chatConnection('thread-partner').revision};
+      await save(true);
+      return availability.get('qwen')?.version;
+    },{model,protocol,baseUrl:partner.baseUrl,apiKey:partner.apiKey});
+    assert.equal(detected,version);
+    await win.locator('#projectThreadShortcut').click();
+    await win.locator('#threadRoute').selectOption('qwen');
+    await expect(win.locator('#threadRoute option:checked')).toContainText('另一个测试服务');
+    await win.locator('#threadCount').selectOption('2');
+    await win.locator('#threadPrompt').fill(prompt);
+    await win.locator('.thread-form button[type=submit]').click();
+    await expect(win.locator('.thread-form')).toBeHidden();
+    await expect.poll(async()=>{
+      const s = await stateOf();
+      return s.count===previous.count+2 && s.status && s.status!=='pending';
+    },{timeout:60000}).toBe(true);
+    const s = await stateOf();
+    assert.equal(s.id,previous.id);
+    assert.equal(s.session,previous.session);
+    assert.equal(s.status,'done',JSON.stringify(s));
+    assert.equal(s.total,previous.total+2);
+    assert.equal(s.linked.length,2);
+    for (const field of ['id','session','replyId','answer']) assert.equal(new Set(s.linked.map(r=>r[field])).size,2,field);
+    const report = JSON.stringify(gateway.requests.at(-1));
+    for (const r of s.linked) {
+      assert.equal(r.projectId,previous.linked[0].projectId);
+      assert.equal(r.harness,'qwen');
+      assert.equal(r.question,prompt);
+      assert.equal(r.status,'done');
+      assert.ok(r.session && r.session!==previous.session && r.count===2);
+      assert.ok(report.includes(r.answer) && report.includes(r.replyId));
+      await expect(win.locator('#sidebar [data-chat-id="'+r.id+'"]').first()).toBeVisible();
+    }
+    assert.ok(report.includes(marker) && !report.includes(partner.apiKey));
+    assert.ok(partner.routes.length && partner.routes.every(r=>r.authorized));
+    // Some Qwen builds run a second, internal memory-extraction pass. Each
+    // original user request must account for precisely one of the replies.
+    const direct = [];
+    for (const [i,request] of partner.requests.entries()) {
+      const body = JSON.stringify(request);
+      assert.ok(body.includes(prompt) && !body.includes(marker) && !body.includes(gateway.apiKey));
+      if (/managed memory extraction subagent/i.test(JSON.stringify(request.messages[0]))) {
+        assert.ok(request.messages.some(m=>m.role==='assistant'));
+      } else direct.push('COGNIX-OK-'+(i+1));
+    }
+    assert.deepEqual(direct.sort(),s.linked.map(r=>r.answer.trim()).sort());
+    console.log('Codex + two Qwen',version,'independent sessions, separate providers, combined report OK');
+  } finally {await partner.close();}
+}
+
 async function verify(library,harness,version,dir) {
   console.log('Desktop',process.platform,process.arch,harness,version);
   const directory = path.join(dir,'agents'), id = randomUUID(), profile = path.join(dir,'profile');
   await fs.mkdir(profile);
   await fs.cp(path.join(library,harness),path.join(directory,harness),{recursive:true,verbatimSymlinks:true});
+  const partner = harness==='codex' && await fs.readFile(path.join(library,'qwen','distribution.json'),'utf8')
+    .then(data=>JSON.parse(data).version).catch(error=>{if (error.code!=='ENOENT') throw error;});
+  if (partner) await fs.cp(path.join(library,'qwen'),path.join(directory,'qwen'),{recursive:true,verbatimSymlinks:true});
   if (harness==='codex' && version==='0.117.0')
     await fs.cp(path.join(library,'launchers'),path.join(directory,'launchers'),{recursive:true});
   // JS-based managed installs share a Node runtime with the desktop build.
@@ -32,20 +94,43 @@ async function verify(library,harness,version,dir) {
     language:'zh-CN',tray:false,theme:'light',hotkey:'',notifications:false,
   }));
   const {paths} = await isolatedPaths(directory,harness,version,dir);
+  if (process.platform==='darwin') {
+    // LaunchServices and locale detection use login metadata. Keep HOME,
+    // agent profiles, credentials and the CLI library isolated from the host.
+    for (const key of ['USER','LOGNAME','SHELL','LC_ALL','LC_CTYPE','__CF_USER_TEXT_ENCODING'])
+      if (process.env[key]) paths.env[key]=process.env[key];
+    paths.env.TMPDIR=dir+path.sep;
+    paths.env.MAC_CHROMIUM_TMPDIR=dir;
+  }
   paths.env.GEMINI_CLI_TRUSTED_FOLDERS_PATH=path.join(dir,'trusted.json');
   const [model,protocol] = threadModel(harness,version);
   const gateway = await startProviderFixture(protocol,undefined,undefined,undefined,{id:model});
   const errors = [];
-  let app,win;
+  let app,win,stage='launch',watchdog;
+  function progress(next,timeout=75000) {
+    stage=next;
+    clearTimeout(watchdog);
+    // An unresponsive native dialog or a stuck app.close() must fail the
+    // individual fixture, with its stage, rather than hanging the matrix.
+    watchdog=setTimeout(()=>{
+      console.error('Desktop timeout',harness,version,stage);
+      process.exitCode=1;
+      app?.process()?.kill('SIGKILL');
+    },timeout);
+    watchdog.unref();
+  }
   try {
     app = await _electron.launch({executablePath:process.env.COGNIX_ELECTRON || path.join(root,'build',binary),
       args:[root,'--user-data-dir='+profile],env:paths.env,timeout:45000});
-    win = await app.firstWindow();
+    progress('startup');
+    win = await app.firstWindow({timeout:30000});
     win.on('pageerror',error=>errors.push(error.message));
     await expect(win.locator('#startup')).toBeHidden({timeout:45000});
     await app.evaluate(({BrowserWindow})=>BrowserWindow.getAllWindows()[0].setSize(1420,910));
+    progress('detect managed CLI');
+    await win.evaluate(async()=>{await detect();});
+    progress('save local test provider');
     const original = await win.evaluate(async ({harness,model,protocol,baseUrl,apiKey})=>{
-      await detect();
       const installed = availability.get(harness);
       if (!installed?.available) throw Error('Managed CLI not detected: '+(installed?.detail || detectionError));
       state.projectCatalog = await api.projectsChange({type:'create',name:'线程协作验证'});
@@ -69,10 +154,11 @@ async function verify(library,harness,version,dir) {
       const s = selected(), a = s.messages.at(-1);
       return {id:s.id,count:s.messages.length,total:state.chats.length,status:a?.status,text:a?.text,note:a?.note,session:a?.sessionId,
         linked:CognixProjectThreads.describe(s,a).map(i=>({id:i.chatId,question:i.question?.text,answer:i.reply?.text,
-          projectId:i.chat?.projectId,replyId:i.replyId,status:i.status,session:i.reply?.sessionId,count:i.chat?.messages.length}))};
+          projectId:i.chat?.projectId,harness:i.chat?.harness,replyId:i.replyId,status:i.status,session:i.reply?.sessionId,count:i.chat?.messages.length}))};
     });
     const input = win.locator('#prompt');
     async function send(text,count) {
+      progress('turn '+count/2);
       await input.fill(text);
       await input.press('Enter');
       await expect.poll(async()=>{
@@ -120,10 +206,15 @@ async function verify(library,harness,version,dir) {
     const requests = gateway.requests.slice(before+sent.length).map(r=>JSON.stringify(r));
     assert.ok(requests[0].includes(next.question) && requests[0].includes(child.answer) && !requests[0].includes(marker));
     assert.ok(requests.at(-1).includes(next.replyId) && requests.at(-1).includes(next.answer));
+    console.log(harness,version,'follow-up kept both original session IDs OK');
+    if (partner) {
+      progress('two cross-provider threads');
+      await mixedPair(win,partner,stateOf,follow,gateway,marker);
+    }
     assert.ok(gateway.routes.length && gateway.routes.every(r=>r.authorized));
     assert.deepEqual(errors,[]);
-    console.log(harness,version,'follow-up kept both original session IDs OK');
   } catch (error) {
+    console.error('Desktop failure',harness,version,stage);
     if (win && !win.isClosed()) {
       const details = await win.evaluate(()=>({notice:document.querySelector('#notice')?.textContent,
         replies:state.chats.map(c=>[c.messages.length,c.messages.at(-1)?.status,c.messages.at(-1)?.note?.slice(0,250)])})).catch(()=>null);
@@ -131,7 +222,9 @@ async function verify(library,harness,version,dir) {
     }
     throw error;
   } finally {
+    progress('close isolated desktop',20000);
     await app?.close().catch(()=>{});
+    clearTimeout(watchdog);
     await gateway.close();
   }
 }

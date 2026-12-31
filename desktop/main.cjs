@@ -682,7 +682,7 @@ function installHandlers() {
     void windows.retireHidden(entry);
   });
   withWindow('run:release', async (entry, id, queueId) => {
-    await shared.release(id,entry.id,queueId);
+    await shared.finishRun(id,entry.id,queueId);
     void windows.retireHidden(entry);
   });
   ipcMain.on('state:flushed', (event,token,ok) => {
@@ -967,7 +967,11 @@ function installHandlers() {
       const lease = shared.leases.get(request.chatId);
       initialReplyId = chat?.messages.find(m => m.pendingRunId === request.runId && m.status === 'pending')?.id;
       checkThreadStart(chat,lease,request,initialReplyId);
-      let projectThreadTools;
+      if (lease?.threadGroup || lease?.threadSource) {
+        if (lease.started) throw new Error('此线程任务已提交，请勿重复发送。');
+        lease.started = true;
+      }
+      let projectThreadTools,connection;
       if (lease?.threadGroup) {
         const project = projects.list().projects.find(p => p.id === chat.projectId);
         if (!project) throw new Error('原项目已不存在。');
@@ -977,8 +981,13 @@ function installHandlers() {
         try {
           // Start no parent CLI, file watcher or review until dispatch finishes.
           // The parent never occupies a CLI slot while its targets need one.
-          const report = await coordination.collect();
+          const report = await coordination.collect({prompt:request.prompt,prefs:system.prefs,modelInfo:async () => {
+            connection = await connectionFor(request);
+            return connection?.modelInfo;
+          }});
           if (cancelled || windows.exiting) {emit({type:'cancelled'});return;}
+          const current = (await shared.read()).chats.find(c => c.id === chat.id);
+          checkThreadStart(current,lease,request,initialReplyId);
           request = {...request,prompt:request.prompt+report};
           validateRun(request);
           projectThreadTools = coordination.tools;
@@ -1007,7 +1016,7 @@ function installHandlers() {
       const cwd = await projects.runDirectory(chat?.sideChat ? chat : request, workspace);
       extensions.checkStart(request,cwd);
       runs.get(request.runId).workspace = workspaceKey(request.harness,cwd);
-      const connection = await connectionFor(request);
+      if (!projectThreadTools) connection = await connectionFor(request);
       if (cancelled) {emit({type:'cancelled'}); return;}
       if (owner.isDestroyed() || !windows.record(owner)) throw new Error('桌面窗口已关闭。');
       const paths = bridge();

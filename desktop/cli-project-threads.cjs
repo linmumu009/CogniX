@@ -1,5 +1,7 @@
 'use strict';
 
+const {redact} = require('../renderer/context-handoff.js');
+
 // These tools can only refer to the jobs already dispatched by the desktop for
 // the current user turn. They never accept a path, a model or a permission mode.
 const prompt = {type:'string',minLength:1,maxLength:32000};
@@ -16,7 +18,8 @@ const projectTools = [
 const byName = new Map(projectTools.map(spec=>[spec.name,spec.inputSchema]));
 const identifier = id => typeof id === 'string' && id.length > 0 && id.length <= 4096 && id.trim() === id && !id.includes('\0');
 const denied = {error:'This project thread request is unavailable or outside the current user grant.'};
-const statuses = new Set(['done','error','cancelled','interrupted','running','approval','question','missing']);
+const statuses = new Set(['done','error','cancelled','interrupted','running','approval','question','missing','unknown']);
+const receiptStatuses = new Set([...statuses,'accepted','completed','timeout']);
 
 function projectAccess(paths,request) {
   const access = paths.projectThreadTools;
@@ -42,17 +45,27 @@ async function callProjectTool(access,name,args,id,active) {
   try {
     if (!access || !active() || !identifier(id) || !accepts(name,args)) return denied;
     const result = await access.call(name,args,id);
-    if (!active() || !Array.isArray(result?.threads) || result.error ||
+    if (!active() || !Array.isArray(result?.threads) || result.error || !receiptStatuses.has(result.status) ||
         !result.threads.length || result.threads.length>4) return denied;
     const read = name==='cognix_read_thread';
+    // Only the host can match the original, exact grant. Redaction is for
+    // validating and rendering a receipt, never for expanding authorization.
+    const expected = args.prompt && redact(args.prompt);
     if (args.chatId && result.threads.length!==1) return denied;
     const threads = [];
     for (const {chatId,replyId,prompt,status,text,truncated} of result.threads) {
       if (!identifier(chatId) || !identifier(replyId) || !statuses.has(status) ||
-          args.chatId && chatId!==args.chatId || args.prompt && prompt!==args.prompt) return denied;
+          args.chatId && chatId!==args.chatId || args.prompt && prompt!==expected) return denied;
       if (read && (!['done','completed'].includes(result.status) || status!=='done' ||
           typeof text!=='string' || !text.trim() || text.length>16000)) return denied;
-      threads.push({chatId,replyId,prompt,status,...(read && {text,...(truncated && {truncated:true})})});
+      const safe = {chatId,replyId,status};
+      if (typeof prompt==='string') safe.prompt=redact(prompt);
+      if (read) {
+        safe.text=redact(text);
+        if (safe.text.length>16000) return denied;
+        if (truncated) safe.truncated=true;
+      }
+      threads.push(safe);
     }
     return {status:result.status,threads};
   } catch {return denied;}

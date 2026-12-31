@@ -28,7 +28,10 @@ window.CognixProjectThreadUI = (() => {
   }
 
   function controlsFor(chat) {
-    return {id:chat.id,busy:Boolean(activeIn(chat.id)),targets:new Set(core().targets(chat).map(item => item.id))};
+    const targets = new Map(core().targets(chat).map(item =>
+      [item.id,new Set(currentWorkspacePath(item).map(message => message.id))]));
+    const follow = link => targets.get(link.chatId)?.has(link.replyId) === true;
+    return {id:chat.id,busy:Boolean(activeIn(chat.id)),follow};
   }
 
   // A sync from another window can replace a chat object without changing a
@@ -175,11 +178,11 @@ window.CognixProjectThreadUI = (() => {
         else if (!chosen || chosen.disabled) help.textContent = follow ? t('请选择要追问的对话。','Choose the chat for this follow-up.') :
           t('请选择可用的智能体。','Choose an available agent.');
         else if (count && !count.value) help.textContent = t('每次可新建 1 至 4 个线程，请选择数量。','Choose between one and four new threads.');
-        else if (follow) help.textContent = t('由 {route} 在关联对话中回答，结果会返回这里。',
-          '{route} will answer in the linked chat. Its reply will also appear here.',{route:chosen.model});
+        else if (follow) help.textContent = t('由 {route} 在关联对话中回答。原对话的智能体会收到本次问题和回答。',
+          '{route} will answer in the linked chat. The original agent will receive this question and answer.',{route:chosen.model});
         else help.textContent = Number(count.value)>1 ?
-          t('向 {n} 个独立线程发送同一条消息。它们共用项目目录，会分别消耗模型额度。','Send the same message to {n} independent threads. Each uses the same project folder and consumes its own model quota.',{n:count.value}) :
-          t('共用项目目录，独立开始对话。仅发送上面的消息，不附带原对话和附件。','Use the same project folder and start afresh with this message. Chat history and attachments stay here.');
+          t('向 {n} 个独立线程发送同一条消息。它们共用项目目录，分别消耗模型额度。原对话的智能体会汇总本次问答。','Send this message to {n} independent threads in the same folder. Each uses its own model quota. The original agent will summarize these exchanges.',{n:count.value}) :
+          t('共用项目目录。只发送上面的消息，不附带原对话和附件。原对话的智能体会汇总本次问答。','Start in the same folder with only this message. Chat history and attachments stay here. The original agent will summarize this exchange.');
       }
       form.addEventListener('input',refresh);
       form.addEventListener('change',refresh);
@@ -213,15 +216,23 @@ window.CognixProjectThreadUI = (() => {
         busy = true;
         form.setAttribute('aria-busy','true');
         for (const control of form.elements) control.disabled = true;
+        let problem;
         try {
-          const ok = await core().submit(current,{...options,prompt:prompt.value,originalText:intent.originalText});
+          const ok = await core().submit(current,{...options,prompt:prompt.value,originalText:intent.originalText},
+            message=>{problem=message;});
           if (ok && form.isConnected && $('modal').open) closeModal();
-        } catch (error) {notice(error.message);}
+          if (!ok && !problem) problem = t('未能确认保存，请先在项目中查看。','Could not confirm the save. Check the project before retrying.');
+        } catch (error) {problem=error.message;}
         finally {
           busy = false;
           form.removeAttribute('aria-busy');
           for (const control of form.elements) control.disabled = false;
           refresh();
+          if (problem) {
+            lastHint = undefined;
+            help.textContent = problem;
+            help.classList.add('thread-warning');
+          }
         }
       });
       refresh();
@@ -313,7 +324,7 @@ window.CognixProjectThreadUI = (() => {
         if (current?.id !== runId || current.reply?.id !== replyId || !readable(state.chats.find(c => c.id === chatId))) return unavailable();
         void stopTurn(runId,replyId);
       });
-    } else if (title && controls.targets.has(chatId)) {
+    } else if (title && controls.follow(link)) {
       const follow = control('follow-','chat',t('继续追问','Ask a follow-up'),withSource(controls.id,chat => compose(chat,chatId)));
       idleOnly(follow,controls.busy);
     }
@@ -345,7 +356,7 @@ window.CognixProjectThreadUI = (() => {
       row.insertBefore(host,row.querySelector('.reply-footer'));
     }
     controls ||= controlsFor(chat);
-    paint(host,[controls.id,controls.busy,message.threadWaitTimedOut,links,links.map(item => controls.targets.has(item.chatId))],() => {
+    paint(host,[controls.id,controls.busy,message.threadWaitTimedOut,links,links.map(controls.follow)],() => {
       host.setAttribute('aria-label',t('关联对话','Linked chats'));
       const header = button('','thread-panel-link',() => open());
       header.append(CognixIcon('layers'),element('span','',t('关联对话','Linked chats')),CognixIcon('chevron-right'));
@@ -405,7 +416,7 @@ window.CognixProjectThreadUI = (() => {
         return {id:item.id,title:displayChatTitle(item),status:run ? CognixTasks.status(run.reply) :
           item.unread ? t('未读','Unread') : ''};
       });
-    paint(node,[chat.id,source,links,[...controls.targets],controls.busy,available,sides,runs],() => {
+    paint(node,[chat.id,source,links,links.map(controls.follow),controls.busy,available,sides,runs],() => {
       const sections = [];
       if (source) sections.push(group(t('来源对话','Original chat'),[chatRow(source)]));
       let create;

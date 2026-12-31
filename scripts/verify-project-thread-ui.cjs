@@ -101,6 +101,7 @@ async function verify() {
     await expect(prompt).toBeFocused();
     await expect(prompt).toHaveValue('保留原草稿');
     await expect(locator('#workbenchPath')).toHaveText('线程协作');
+    await expect(locator('#workbenchTitle')).toHaveText('项目线程');
     await expect(locator(panel+' h3')).toHaveText(['关联对话','旁聊','子智能体']);
     await expect(locator(panel+' .thread-item')).toHaveCount(1);
     await expect(locator(panel+' .thread-item')).toContainText('通义千问身份介绍');
@@ -181,12 +182,39 @@ async function verify() {
     await expect(locator('#threadRoute option[value=gemini]')).toBeDisabled();
     await locator('#threadRoute').selectOption('codex');
     await locator('#threadCount').selectOption('2');
+    await expect(locator('#threadSendHelp')).toContainText('原对话的智能体会汇总');
     await locator('#threadPrompt').fill('  /compact');
     await expect(locator('.thread-form button[type=submit]')).toBeDisabled();
     await locator('#threadPrompt').fill('x'.repeat(32001));
     await expect(locator('.thread-form button[type=submit]')).toBeDisabled();
     await locator('#threadPrompt').fill('按原样转发 <literal> & 文字');
     await expect(locator('.thread-form button[type=submit]')).toBeEnabled();
+    await win.evaluate(()=>{
+      const submit = CognixProjectThreads.submit;
+      CognixProjectThreads.submit = async (_chat,_options,onError) => {
+        CognixProjectThreads.submit=submit;
+        onError('无法保留当前权限限制');
+        return false;
+      };
+    });
+    await locator('.thread-form button[type=submit]').click();
+    await expect(locator('#threadSendHelp.thread-warning')).toHaveText('无法保留当前权限限制');
+    await expect(locator('#threadPrompt')).toHaveValue('按原样转发 <literal> & 文字');
+    await locator('#threadPrompt').dispatchEvent('input');
+    await expect(locator('#threadSendHelp')).toContainText('原对话的智能体会汇总');
+    const createButton = locator('.thread-form button[type=submit]');
+    await locator('#threadPrompt').hover();
+    const foreground = await createButton.evaluate(btn=>{
+      const sample=document.createElement('span');
+      sample.style.color='var(--action-fg)';
+      btn.append(sample);
+      const color=getComputedStyle(sample).color;
+      sample.remove();
+      return color;
+    });
+    await expect(createButton).toHaveCSS('color',foreground);
+    await createButton.hover();
+    await expect(createButton).toHaveCSS('color',foreground);
     await fit();await shot('create');
     await locator('#threadPrompt').press(process.platform==='darwin' ? 'Meta+Enter' : 'Control+Enter');
     await expect(locator('#modal')).toBeHidden();
@@ -228,6 +256,7 @@ async function verify() {
     });
     await locator(panel+' [data-thread-control="follow-child-answer"]').click();
     await expect(locator('#threadRoute')).toHaveValue('child');
+    await expect(locator('#threadSendHelp')).toContainText('原对话的智能体会收到本次问题和回答');
     await expect(locator('#threadCount')).toHaveCount(0);
     await expect(locator('#threadSendHelp')).toContainText('Qwen Code · 本地模拟供应商 · qwen4-max');
     await locator('#threadPrompt').fill('等待明确选择');
@@ -295,8 +324,14 @@ async function verify() {
     await expect(locator('#canvas')).toHaveAttribute('data-preview-mode','compact');
     await expect(locator('#wbTabThreads')).toBeFocused();
     await fit();await shot('narrow');
-    await win.evaluate(()=>{CognixI18n.setLanguage('en');CognixProjectThreadUI.sync();});
+    // Use the same persisted preference as Settings. Saving the divider width
+    // also broadcasts preferences and must not reset the language under test.
+    await win.evaluate(async()=>{
+      CognixPreferences.apply(await api.desktop.update({language:'en'}));
+      CognixProjectThreadUI.sync();
+    });
     await expect(locator('#wbTabThreads')).toHaveText('Threads');
+    await expect(locator('#workbenchTitle')).toHaveText('Project threads');
     await expect(locator(panel+' h3')).toHaveText(['Linked chats','Side chats','Subagents']);
     await fit();
     await locator('#wbTabThreads').press('Escape');
@@ -306,15 +341,15 @@ async function verify() {
     await fit();await shot('english');
     await locator('#previewDivider').press('Home');
     await expect(locator('#previewDivider')).toHaveAttribute('aria-valuenow','300');
-    await win.evaluate(()=>{
+    await win.evaluate(async()=>{
       // A scoped fake run. No launch/cancel request ever reaches the host.
+      CognixPreferences.apply(await api.desktop.update({theme:'dark',menuDensity:'comfortable'}));
       window.threadStops=[];
       window.stopTurn=(run,reply)=>window.threadStops.push([run,reply]);
       const target=state.chats.find(c=>c.id==='child').messages[1];
       Object.assign(target,{status:'pending',pendingRunId:'qa-run',
         timeline:[{kind:'approval',status:'waiting',id:'qa-step',title:'Review this change'}]});
       Object.assign(selected().messages[1],{status:'pending',pendingRunId:'qa-parent'});
-      Object.assign(document.documentElement.dataset,{menuDensity:'comfortable',colorTheme:'dark'});
       CognixProjectThreadUI.sync();
     });
     const control=action=>locator(panel+' [data-thread-control="'+action+'-child-answer"]');

@@ -1,6 +1,6 @@
 'use strict';
 
-// node scripts/verify-mac-project-threads.cjs [--tools-only]
+// node scripts/verify-mac-project-threads.cjs [--tools-only | --desktop] [--agent=codex]
 // Install each verified CLI version once in an isolated temporary library.
 // The downloads below are publisher binaries. Model calls are loopback-only.
 const {execFileSync} = require('node:child_process');
@@ -55,7 +55,10 @@ function releases(toolsOnly) {
 async function main() {
   if (process.platform!=='darwin' || !['x64','arm64'].includes(process.arch)) throw new Error('Requires macOS on Intel or Apple silicon');
   const toolsOnly=process.argv.includes('--tools-only');
-  for (const [id,asset] of releases(toolsOnly)) {
+  const agent=process.argv.find(item=>item.startsWith('--agent='))?.slice('--agent='.length);
+  const selected=releases(toolsOnly).filter(([id])=>agent===undefined || agent===id);
+  if (!selected.length) throw new Error('No macOS releases for '+agent);
+  for (const [id,asset] of selected) {
     const home=await fs.mkdtemp(path.join(await fs.realpath(os.tmpdir()),'cx-qa-'));
     try {
       console.log('Testing',process.arch,id,asset.version);
@@ -64,10 +67,15 @@ async function main() {
       paths.env.COGNIX_MANAGED_ONLY='1';
       await provisionRuntime(paths,id,'install',asset,null,()=>{});
       const verify=file=>execFileSync(process.execPath,[path.join(__dirname,file),paths.env.COGNIX_USER_HARNESS_DIR],
-        {stdio:'inherit',timeout:210000});
+        {stdio:'inherit',timeout:240000,killSignal:'SIGKILL',env:{...process.env,COGNIX_QA_AGENT:id}});
       if (nativeTools.includes(id)) verify('verify-cli-project-threads.cjs');
       if (!toolsOnly) verify('verify-cli-thread-results.cjs');
-      if (!toolsOnly && process.argv.includes('--desktop')) verify('verify-project-thread-desktop.cjs');
+      if (!toolsOnly && process.argv.includes('--desktop')) {
+        if (id==='codex' && asset.version===pinnedAsset(id).version)
+          await provisionRuntime(paths,'qwen','install',pinnedAsset('qwen'),null,()=>{});
+        verify('verify-project-thread-desktop.cjs');
+        console.log('Desktop verified',process.arch,id,asset.version);
+      }
     } catch (error) {
       console.error(id,asset.version,error);
       process.exitCode=1;

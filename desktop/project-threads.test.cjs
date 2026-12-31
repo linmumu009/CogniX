@@ -10,6 +10,7 @@ const {SharedConversations} = require('./shared-conversations.cjs');
 const {checkThreadStart,projectThreadRun} = require('./project-threads.cjs');
 const {diff} = require('../renderer/conversation-sync.js');
 const graph = require('../renderer/project-thread-state.js');
+const {estimate,budget}=require('../renderer/context-handoff.js');
 
 const chat = id => ({id,title:id,projectId:'project',cwd:'/work',harness:'qwen',providerId:'api',
   providerRevision:'v1',model:'qwen4-max',messages:[],headId:null,draft:''});
@@ -119,6 +120,64 @@ test('partial, one-way or mismatched group writes cannot create orphan chats',as
   }
 });
 
+test('a peer can save a draft but cannot redirect or finish a live project thread',async t=>{
+  const {shared,before,start,commit,watch,finish}=await setup(t);
+  await start();
+  const stale=structuredClone(before);
+  Object.assign(get(stale,'parent'),{providerId:'other-provider',providerRevision:'v2'});
+  await assert.rejects(shared.commit(diff(before,stale),{source:2}),/关联对话/);
+  for (const id of ['parent','one']) {
+    for (const fields of [{projectId:'another'},{cwd:'/other'},{harness:'stepcode'},{model:'other-model'},
+      {archived:true},{contextStart:1},{reasoningEffort:'high'}])
+      await assert.rejects(commit(s=>Object.assign(get(s,id),fields),2),/关联对话/);
+    await assert.rejects(commit(s=>Object.assign(last(s,id),{status:'done',text:'forged'}),2),/关联对话/);
+    await commit(s=>{get(s,id).draft='my edits';},2);
+  }
+  const pending=watch().collect();
+  await finish('one','actual result');
+  const report=await pending;
+  assert.match(report,/actual result/);
+  assert.doesNotMatch(report,/forged|my edits/);
+  assert.equal(get(await shared.read(),'parent').providerId,'api');
+  assert.equal(get(await shared.read(),'one').draft,'my edits');
+});
+
+test('failed commit readback and lost acknowledgement cannot strand pending threads or release a peer',async t=>{
+  const {shared,plan,commit,stage,file}=await setup(t,['one','two']);
+  await commit(s=>{get(s,'parent').draft='original';});
+  await shared.reserve({chatId:'other',runId:'unrelated',headId:null},1);
+  await shared.reserve(plan,1);
+  const read=file.read.bind(file);
+  let failures=2;
+  file.read=async()=>{if (failures-->0) throw Error('read failure');return read();};
+  await assert.rejects(commit(s=>{stage(s);get(s,'parent').draft='';}),/read failure/);
+  await assert.rejects(shared.read(),/read failure/);
+  assert.equal(await shared.finishRun('run',2),false);
+  const members=['run-two','run','run-one'];
+  await Promise.all(members.map(id=>shared.finishRun(id,1)));
+  assert.deepEqual([...shared.leases.keys()],['other']);
+  const saved=await read();
+  for (const id of ['parent','one','two']) {
+    assert.equal(last(saved,id).status,'cancelled');
+    assert.equal(last(saved,id).threadInterrupted,true);
+    assert.equal(last(saved,id).pendingRunId,undefined);
+  }
+  assert.equal(get(saved,'parent').draft,'original');
+  assert.deepEqual(saved,await shared.read());
+});
+
+test('abandoning a failed start leaves an already dispatched independent thread running',async t=>{
+  const {shared,start,finish}=await setup(t);
+  await start();
+  shared.leases.get('one').started=true;
+  await shared.finishRun('run',1);
+  const s=await shared.read();
+  assert.equal(last(s,'parent').status,'cancelled');
+  assert.equal(last(s,'one').status,'pending');
+  await finish('one','completed separately');
+  assert.equal(last(await shared.read(),'one').text,'completed separately');
+});
+
 test('the main process checks the committed route, question and permissions again before starting',async t=>{
   const {shared,start}=await setup(t);
   await start();
@@ -133,6 +192,23 @@ test('the main process checks the committed route, question and permissions agai
   assert.throws(()=>checkThreadStart(c,{...lease,committed:false},request,c.headId));
   assert.throws(()=>checkThreadStart(c,lease,request,'other-reply'));
   checkThreadStart(c,lease,request,c.headId);
+  for (const approvalMode of ['qwen-yolo','auto','auto-edit','codex-custom','qwen-full-access']) {
+    c.messages.at(-1).runApprovalMode=approvalMode;
+    assert.throws(()=>checkThreadStart(c,lease,{...request,approvalMode},c.headId));
+  }
+});
+
+test('a window can remove a finished target while a provider is loading without leaking its old answer',async t=>{
+  const {start,watch,finish,commit}=await setup(t,['one','two']);
+  await start();
+  await finish('one','do not forward');
+  await finish('two','remaining answer');
+  const remove=id=>commit(s=>{s.chats=s.chats.filter(c=>c.id!==id);},2);
+  const report=await watch().collect({modelInfo:async()=>{await remove('one');}});
+  assert.doesNotMatch(report,/do not forward/);
+  assert.match(report,/remaining answer/);
+  assert.match(report,/"status":"missing"/);
+  await assert.rejects(watch().collect({modelInfo:async()=>{await remove('two');}}),/No linked thread/);
 });
 
 test('a wait observes the exact delegated answer even after a later reply or a queued turn',async t=>{
@@ -258,6 +334,21 @@ test('a long wait reports the delay, stays attached once and redacts credentials
   assert.equal(item.threads[0].text,'answer token=[redacted]');
 });
 
+test('only the exact requested prompt is accepted, even when its credential is masked on every return path',async t=>{
+  const {shared,plan,commit,stage,finish,watch}=await setup(t);
+  const prompt='Check token=private-test-marker';
+  await shared.reserve(plan,1);
+  await commit(s=>{stage(s);get(s,'one').messages[0].text=prompt;});
+  await finish('one','answer');
+  const {tools,collect}=watch();
+  assert.doesNotMatch(await collect(),/private-test-marker/);
+  for (const [method,args] of [['cognix_create_thread',{prompt}],['cognix_wait_threads',{}],['cognix_read_thread',{chatId:'one'}]]) {
+    const receipt=await tools.call(method,args);
+    assert.equal(receipt.threads[0].prompt,'Check token=[redacted]');
+  }
+  assert.ok((await tools.call('cognix_create_thread',{prompt:'Check token=[redacted]'})).error);
+});
+
 test('a failed, empty, unknown or interrupted result is never reported as a successful answer',async t=>{
   for (const [status,body] of [['error','partial'],['cancelled','partial'],['done','  '],['unknown','partial']]) {
     const {start,watch,finish}=await setup(t);
@@ -265,6 +356,29 @@ test('a failed, empty, unknown or interrupted result is never reported as a succ
     await finish('one',body,status);
     await assert.rejects(watch().collect(),/No linked thread/);
   }
+});
+
+test('the parent shares its configured budget across replies and never splits a Unicode pair',async t=>{
+  const {start,finish,watch,shared}=await setup(t,['one','two','three','four']);
+  await start();
+  const long='🌱'.repeat(15000);
+  await finish('one',long);
+  await finish('two','用中文回答'.repeat(5000));
+  await finish('three','summary');
+  await finish('four','private failure','error');
+  const model={contextWindow:16000},prefs={handoffPercent:'10'},prompt='summarize';
+  const report=await watch().collect({modelInfo:()=>model,prefs,prompt});
+  const index=report.lastIndexOf('\n')+1, json=report.slice(index),rows=JSON.parse(json);
+  assert.ok(estimate(json)<=budget(model,prefs,prompt+report.slice(0,index)));
+  assert.deepEqual(rows.map(row=>row.status),['done','done','done','error']);
+  assert.equal(rows[0].prompt,'你是谁？');
+  assert.equal(rows[1].sameQuestionAs,rows[0].replyId);
+  assert.ok(rows[0].text.length>8 && rows[0].text.isWellFormed() && rows[0].truncated);
+  assert.ok(rows[1].text.length>8 && rows[1].truncated);
+  assert.equal(rows[2].text,'summary');
+  assert.equal(rows[3].text,undefined);
+  assert.equal(last(await shared.read(),'one').text,long);
+  await assert.rejects(watch().collect({modelInfo:()=>({contextWindow:128}),prompt}),/budget/);
 });
 
 test('closing a window or restarting interrupts only its pending turns and does not resend',async t=>{

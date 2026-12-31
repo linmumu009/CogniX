@@ -22,12 +22,18 @@ function installFixture() {
   app.setAppPath(root);
   const qa = globalThis.threadQA = {runs:[],pending:new Map(),channel:'stable'};
   const commit = SharedConversations.prototype.commit;
+  const read = SharedConversations.prototype.read;
+  SharedConversations.prototype.read = async function() {
+    if (qa.failRead) {delete qa.failRead;throw new Error('Fixture lost readback');}
+    return read.call(this);
+  };
   SharedConversations.prototype.commit = async function(patch,options) {
     const fault = qa.fault && patch.edits.some(e=>e.messages?.some(m=>m.create?.threadLinks)) && qa.fault;
     if (fault) delete qa.fault;
     if (fault === 'write') throw new Error('Fixture write failure');
     const stored = await commit.call(this,patch,options);
-    if (fault === 'ack') throw new Error('Fixture lost acknowledgement');
+    if (fault === 'both') qa.failRead=true;
+    if (fault === 'ack' || fault === 'both') throw new Error('Fixture lost acknowledgement');
     return stored;
   };
   bridge.listHarnesses = async () => Object.entries(versions).map(([id,v]) => {
@@ -179,15 +185,24 @@ async function verify() {
     assert.equal(rejected.reply.sessionId,staged.reply.sessionId);
     assert.equal((await runLog()).length,callsBeforeFault);
     assert.equal(await win.evaluate(()=>runningTurns.size+reservations.size),0);
+    await app.evaluate(()=>{globalThis.threadQA.fault='both';});
+    assert.equal(await attempt(),false);
+    await expect.poll(async()=> (await stateOf()).reply?.threadInterrupted).toBe(true);
+    const abandoned = await stateOf();
+    assert.equal(abandoned.draft,staged.draft);
+    assert.equal(abandoned.reply.sessionId,staged.reply.sessionId);
+    assert.equal(abandoned.linked[0].status,'interrupted');
+    assert.equal((await runLog()).length,callsBeforeFault);
+    assert.equal(await win.evaluate(()=>runningTurns.size+reservations.size),0);
     await app.evaluate(()=>{globalThis.threadQA.fault='ack';});
     assert.equal(await attempt(),true);
     const recovered = await complete();
-    assert.equal(recovered.rows,staged.rows+1);
+    assert.equal(recovered.rows,abandoned.rows+1);
     assert.equal(recovered.draft,'');
     assert.equal((await runLog()).length,callsBeforeFault+2);
     assert.equal((await runLog())[callsBeforeFault].prompt,'  你好！  ');
     assert.equal((await runLog()).at(-1).sessionId,staged.reply.sessionId);
-    console.log('Failed write kept the draft and session. A lost acknowledgement caused no duplicate runs.');
+    console.log('Failed write and lost readback kept the draft and session. No orphaned or duplicate runs.');
 
     // Commands spanning several threads require explicit review. Neither the
     // edited-away text nor an unconfirmed agent can be sent to either side.

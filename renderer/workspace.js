@@ -102,6 +102,9 @@
   }
 
   function updatePath() {
+    const title = $('workbenchTitle');
+    const label = tab==='threads' ? uiText('项目线程','Project threads') : uiText('代码工作区','Code workspace');
+    if (title.textContent !== label) title.textContent = label;
     const path = $('workbenchPath');
     const name = tab==='threads' ? projectFor(selected())?.name : directory;
     const value = name || uiText('当前对话','Current chat');

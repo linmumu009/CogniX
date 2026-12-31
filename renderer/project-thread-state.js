@@ -3,6 +3,7 @@
 // The edge binds two specific turns, not a chat title or the latest response.
 // A copied branch, imported message or stale link cannot grant read access.
 const CognixProjectThreadState = (() => {
+  const workspacePath = typeof require === 'function' ? require('./conversation.js').currentWorkspacePath : currentWorkspacePath;
   const valid = c => Boolean(c?.projectId && !c.sideChat && !c.sealed && !c.historyOnly && !c.temporary &&
     Array.isArray(c.messages));
   const related = (a,b) => valid(a) && valid(b) && a !== b && a.id !== b.id &&
@@ -51,7 +52,22 @@ const CognixProjectThreadState = (() => {
     if (!describe(chats,source,reply).some(row => row.question === first)) return null;
     return {chatId:source.id,replyId:reply.id,chat:source};
   }
-  return {valid,related,matches,describe,origin,statusOf};
+
+  // Reading an exact historical result remains possible after switching
+  // versions. Continuing it also requires both current paths to agree.
+  function canFollow(chats,source,target) {
+    if (!related(source,target) || source.archived || target.archived || origin(chats,target)?.chat !== source) return false;
+    // Choose the newest visible reference *before* validating it. A broken
+    // reference must not silently delegate to a different, older version.
+    const latest = workspacePath(source).findLast(m => Array.isArray(m.threadLinks) &&
+      m.threadLinks.some(link => link?.chatId === target.id));
+    if (!latest) return false;
+    const rows = describe(chats,source,latest).filter(row => row.chatId === target.id);
+    if (rows.length !== 1 || rows[0].chat !== target) return false;
+    const path = workspacePath(target);
+    return path.includes(rows[0].question) && path.includes(rows[0].reply);
+  }
+  return {valid,related,matches,describe,origin,statusOf,canFollow};
 })();
 
 if (typeof module !== 'undefined') module.exports = CognixProjectThreadState;

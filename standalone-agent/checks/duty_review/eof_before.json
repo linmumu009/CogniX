@@ -1,0 +1,27 @@
+{
+  "parent": "939bb457cde09af47d4286527f0b59b67b62748a",
+  "parts": {
+    "manual": {
+      "content": "* `Diff.applyPatch(source, patch[, options])` - attempts to apply a unified diff patch.\n\n    Hunks are applied first to last. `applyPatch` first tries to apply the first hunk at the line number specified in the hunk header, and with all context lines matching exactly. If that fails, it tries scanning backwards and forwards, one line at a time, to find a place to apply the hunk where the context lines match exactly. If that still fails, and `fuzzFactor` is greater than zero, it increments the maximum number of mismatches (missing, extra, or changed context lines) that there can be between the hunk context and a region where we are trying to apply the patch such that the hunk will still be considered to match. Regardless of `fuzzFactor`, lines to be deleted in the hunk *must* be present for a hunk to match, and the context lines *immediately* before and after an insertion must match exactly.\n\n    Once a hunk is successfully fitted, the process begins again with the next hunk. Regardless of `fuzzFactor`, later hunks must be applied later in the file than earlier hunks.\n\n    If a hunk cannot be successfully fitted *anywhere* with fewer than `fuzzFactor` mismatches, `applyPatch` fails and returns `false`.\n\n    If a hunk is successfully fitted but not at the line number specified by the hunk header, all subsequent hunks have their target line number adjusted accordingly. (e.g. if the first hunk is applied 10 lines below where the hunk header said it should fit, `applyPatch` will *start* looking for somewhere to apply the second hunk 10 lines below where its hunk header says it goes.)\n\n    If the patch was applied successfully, returns a string containing the patched text. If the patch could not be applied (because some hunks in the patch couldn't be fitted to the text in `source`), `applyPatch` returns false.",
+      "from": 119,
+      "full": "cd29b337a34d86508544ce924aafb88fdc4776213b5d384e21077095b3e30899",
+      "path": "README.md",
+      "to": 129
+    },
+    "notes": {
+      "content": "  // Before anything else, handle EOFNL insertion/removal. If the patch tells us to make a change\n  // to the EOFNL that is redundant/impossible - i.e. to remove a newline that's not there, or add a\n  // newline that already exists - then we either return false and fail to apply the patch (if\n  // fuzzFactor is 0) or simply ignore the problem and do nothing (if fuzzFactor is >0).\n  // If we do need to remove/add a newline at EOF, this will always be in the final hunk:",
+      "from": 44,
+      "full": "80a55080677a5605cf06b35243f684d9d8e2cfeaafc5bc0b83340afca03e1c39",
+      "path": "src/patch/apply.js",
+      "to": 48
+    },
+    "tests": {
+      "content": "    it('fails if asked to remove a non-existent trailing newline with fuzzFactor 0', () => {\n      const oldFile = 'foo\\nbar\\nbaz\\nqux';\n      const diffFile =\n        'Index: bla\\n'\n        + '===================================================================\\n'\n        + '--- bla\\tOld Header\\n'\n        + '+++ bla\\tNew Header\\n'\n        + '@@ -4,1 +4,1 @@\\n'\n        + '-qux\\n'\n        + '+qux\\n'\n        + '\\\\ No newline at end of file\\n';\n\n      expect(applyPatch(oldFile, diffFile)).to.equal(false);\n    });\n\n    it('fails if asked to add an EOF newline, with fuzzFactor 0, when one already exists', () => {\n      const oldFile = 'foo\\nbar\\nbaz\\nqux\\n';\n      const diffFile =\n        'Index: bla\\n'\n        + '===================================================================\\n'\n        + '--- bla\\tOld Header\\n'\n        + '+++ bla\\tNew Header\\n'\n        + '@@ -4,1 +4,1 @@\\n'\n        + '-qux\\n'\n        + '\\\\ No newline at end of file\\n'\n        + '+qux\\n';\n\n      expect(applyPatch(oldFile, diffFile)).to.equal(false);\n    });\n\n    it('ignores being asked to remove a non-existent trailing newline if fuzzFactor >0', () => {\n      const oldFile = 'foo\\nbar\\nbaz\\nqux';\n      const diffFile =\n        'Index: bla\\n'\n        + '===================================================================\\n'\n        + '--- bla\\tOld Header\\n'\n        + '+++ bla\\tNew Header\\n'\n        + '@@ -4,1 +4,1 @@\\n'\n        + '-qux\\n'\n        + '+qux\\n'\n        + '\\\\ No newline at end of file\\n';\n\n      expect(applyPatch(oldFile, diffFile, {fuzzFactor: 1})).to.equal(oldFile);\n    });\n\n    it('ignores being asked to add an EOF newline when one already exists if fuzzFactor>0', () => {\n      const oldFile = 'foo\\nbar\\nbaz\\nqux\\n';\n      const diffFile =\n        'Index: bla\\n'\n        + '===================================================================\\n'\n        + '--- bla\\tOld Header\\n'\n        + '+++ bla\\tNew Header\\n'\n        + '@@ -4,1 +4,1 @@\\n'\n        + '-qux\\n'\n        + '\\\\ No newline at end of file\\n'\n        + '+qux\\n';\n\n      expect(applyPatch(oldFile, diffFile, {fuzzFactor: 1})).to.equal(oldFile);\n    });",
+      "from": 1495,
+      "full": "970a6902aec4b0cc360b39ec83d59c188533e1463fe58d412259f94a069f7281",
+      "path": "test/patch/apply.js",
+      "to": 1553
+    }
+  },
+  "url": "https://github.com/kpdecker/jsdiff"
+}

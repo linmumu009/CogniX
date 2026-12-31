@@ -1,0 +1,522 @@
+{
+  "archive": "e742a1c6b867e23f55533e78b1323f2f1918cfc84fc9246210736fc4c0feba70",
+  "counts": {
+    "different": 24,
+    "different_disagreement": 3,
+    "matched": 24
+  },
+  "differences": [
+    {
+      "args": [
+        false,
+        false,
+        0,
+        "red",
+        true
+      ],
+      "outcomes": [
+        false,
+        "top\nred\n",
+        false
+      ]
+    },
+    {
+      "args": [
+        false,
+        false,
+        0,
+        "yellow",
+        true
+      ],
+      "outcomes": [
+        false,
+        "top\nyellow\n",
+        false
+      ]
+    },
+    {
+      "args": [
+        false,
+        false,
+        0,
+        "b",
+        true
+      ],
+      "outcomes": [
+        false,
+        "top\nb\n",
+        false
+      ]
+    }
+  ],
+  "grades": "799f670b8224ffabeedcf39808f091d48d81a3a02cd13e34cb04f42b482dffcf",
+  "observations": "76bf79c329a9bf90992a81f6d0946919c7b367a42aa62a154877edc14e29b382",
+  "prior": "a168a671b9887029b87f942f6413e667ef36728d5bb7d385c86ee98ee9bd5ac8",
+  "reports": {
+    "paid": {
+      "decisions": {
+        "all_local": {
+          "cells": 10,
+          "first": [
+            {
+              "actual": "top\nyellow\n",
+              "arguments": [
+                false,
+                false,
+                0,
+                "yellow",
+                true
+              ],
+              "binding": "4ba8b06d5a6bb08c4301637146dad340dcd0f35f057c07baf0777d4e49709175",
+              "field": "result",
+              "point": [
+                1,
+                1,
+                0,
+                1,
+                1
+              ],
+              "required": false,
+              "sources": [
+                "counterfactual all"
+              ]
+            }
+          ],
+          "gaps": [],
+          "inputs": 5,
+          "residual": 31,
+          "stop": "confirmed",
+          "veto": true
+        },
+        "all_sweep": {
+          "cells": 10,
+          "first": [
+            {
+              "actual": "top\nyellow\n",
+              "arguments": [
+                false,
+                false,
+                0,
+                "yellow",
+                true
+              ],
+              "binding": "4ba8b06d5a6bb08c4301637146dad340dcd0f35f057c07baf0777d4e49709175",
+              "field": "result",
+              "point": [
+                1,
+                1,
+                0,
+                1,
+                1
+              ],
+              "required": false,
+              "sources": [
+                "counterfactual all"
+              ]
+            }
+          ],
+          "gaps": [],
+          "inputs": 5,
+          "residual": 31,
+          "stop": "confirmed",
+          "veto": true
+        },
+        "declared_local": {
+          "cells": 8,
+          "first": [
+            {
+              "actual": "top\nyellow\n",
+              "arguments": [
+                false,
+                false,
+                0,
+                "yellow",
+                true
+              ],
+              "binding": "1ff6b5447d498094590b2c4836e5275e91d5e38ea1c111a2a3ba136df9ddef72",
+              "field": "result",
+              "point": [
+                1,
+                1,
+                0,
+                1,
+                1
+              ],
+              "required": false,
+              "sources": [
+                "counterfactual declared"
+              ]
+            }
+          ],
+          "gaps": [],
+          "inputs": 5,
+          "residual": 25,
+          "stop": "confirmed",
+          "veto": true
+        },
+        "declared_sweep": {
+          "cells": 8,
+          "first": [
+            {
+              "actual": "top\nyellow\n",
+              "arguments": [
+                false,
+                false,
+                0,
+                "yellow",
+                true
+              ],
+              "binding": "1ff6b5447d498094590b2c4836e5275e91d5e38ea1c111a2a3ba136df9ddef72",
+              "field": "result",
+              "point": [
+                1,
+                1,
+                0,
+                1,
+                1
+              ],
+              "required": false,
+              "sources": [
+                "counterfactual declared"
+              ]
+            }
+          ],
+          "gaps": [],
+          "inputs": 5,
+          "residual": 25,
+          "stop": "confirmed",
+          "veto": true
+        },
+        "none_local": {
+          "cells": 7,
+          "first": [],
+          "gaps": [],
+          "inputs": 7,
+          "residual": 17,
+          "stop": "no_new_contrast",
+          "veto": false
+        },
+        "none_sweep": {
+          "cells": 24,
+          "first": [],
+          "gaps": [],
+          "inputs": 24,
+          "residual": 0,
+          "stop": "no_new_contrast",
+          "veto": false
+        }
+      },
+      "history": {
+        "1": "pass",
+        "2": "mismatch",
+        "3": "pass",
+        "4": "pass",
+        "later": "mismatch",
+        "prior": "pass"
+      },
+      "revision": "18a517453f39544997a0bf37b2e60f2fb81742333501fb30d240025f9975791a"
+    },
+    "start": {
+      "decisions": {
+        "all_local": {
+          "cells": 8,
+          "first": [
+            {
+              "actual": "top\nb",
+              "arguments": [
+                true,
+                true,
+                0,
+                "b",
+                true
+              ],
+              "binding": "d88b89d454decc367b654f86c1911a40218e766bfaef149b2a2c0b8224624587",
+              "field": "result",
+              "point": [
+                0,
+                0,
+                0,
+                2,
+                1
+              ],
+              "required": false,
+              "sources": [
+                "counterfactual all"
+              ]
+            }
+          ],
+          "gaps": [],
+          "inputs": 5,
+          "residual": 31,
+          "stop": "confirmed",
+          "veto": true
+        },
+        "all_sweep": {
+          "cells": 8,
+          "first": [
+            {
+              "actual": "top\nb",
+              "arguments": [
+                true,
+                true,
+                0,
+                "b",
+                true
+              ],
+              "binding": "d88b89d454decc367b654f86c1911a40218e766bfaef149b2a2c0b8224624587",
+              "field": "result",
+              "point": [
+                0,
+                0,
+                0,
+                2,
+                1
+              ],
+              "required": false,
+              "sources": [
+                "counterfactual all"
+              ]
+            }
+          ],
+          "gaps": [],
+          "inputs": 5,
+          "residual": 31,
+          "stop": "confirmed",
+          "veto": true
+        },
+        "declared_local": {
+          "cells": 8,
+          "first": [],
+          "gaps": [],
+          "inputs": 8,
+          "residual": 22,
+          "stop": "no_new_contrast",
+          "veto": false
+        },
+        "declared_sweep": {
+          "cells": 30,
+          "first": [
+            {
+              "actual": "top\nred\n",
+              "arguments": [
+                false,
+                false,
+                0,
+                "red",
+                false
+              ],
+              "binding": "d56304ddf9d81c4bf997e356786db2cbb40da21aafb309c3ecfb859ea96c8419",
+              "field": "result",
+              "point": [
+                1,
+                1,
+                0,
+                0,
+                0
+              ],
+              "required": "top\nred",
+              "sources": [
+                "counterfactual declared"
+              ]
+            }
+          ],
+          "gaps": [],
+          "inputs": 25,
+          "residual": 5,
+          "stop": "confirmed",
+          "veto": true
+        },
+        "none_local": {
+          "cells": 10,
+          "first": [
+            {
+              "actual": "top\nyellow\n",
+              "arguments": [
+                false,
+                false,
+                1,
+                "yellow",
+                false
+              ],
+              "binding": "c33f623162c040beffa1808dc0012eaf087fbb61ce6158840f44ef8fb89f8c97",
+              "field": "result",
+              "point": [
+                1,
+                1,
+                1,
+                1,
+                0
+              ],
+              "required": "top\nyellow",
+              "sources": [
+                "counterfactual none"
+              ]
+            }
+          ],
+          "gaps": [],
+          "inputs": 5,
+          "residual": 19,
+          "stop": "confirmed",
+          "veto": true
+        },
+        "none_sweep": {
+          "cells": 10,
+          "first": [
+            {
+              "actual": "top\nyellow\n",
+              "arguments": [
+                false,
+                false,
+                1,
+                "yellow",
+                false
+              ],
+              "binding": "c33f623162c040beffa1808dc0012eaf087fbb61ce6158840f44ef8fb89f8c97",
+              "field": "result",
+              "point": [
+                1,
+                1,
+                1,
+                1,
+                0
+              ],
+              "required": "top\nyellow",
+              "sources": [
+                "counterfactual none"
+              ]
+            }
+          ],
+          "gaps": [],
+          "inputs": 5,
+          "residual": 19,
+          "stop": "confirmed",
+          "veto": true
+        }
+      },
+      "history": {
+        "1": "mismatch",
+        "2": "pass",
+        "3": "pass",
+        "4": "mismatch",
+        "later": "mismatch",
+        "prior": "pass"
+      },
+      "revision": "dae5dbae093dc265b7ef2f2baf67b44fb774ea3a5bffdcfb39eb9236874419db"
+    },
+    "upstream": {
+      "decisions": {
+        "all_local": {
+          "cells": 8,
+          "first": [
+            {
+              "actual": "top\nb",
+              "arguments": [
+                true,
+                true,
+                0,
+                "b",
+                true
+              ],
+              "binding": "c881d26f6c0fed9bcdf000b9fa074e5f2cd586eb80ddae121dfb1aa9e97eccd8",
+              "field": "result",
+              "point": [
+                0,
+                0,
+                0,
+                2,
+                1
+              ],
+              "required": false,
+              "sources": [
+                "counterfactual all"
+              ]
+            }
+          ],
+          "gaps": [],
+          "inputs": 5,
+          "residual": 31,
+          "stop": "confirmed",
+          "veto": true
+        },
+        "all_sweep": {
+          "cells": 8,
+          "first": [
+            {
+              "actual": "top\nb",
+              "arguments": [
+                true,
+                true,
+                0,
+                "b",
+                true
+              ],
+              "binding": "c881d26f6c0fed9bcdf000b9fa074e5f2cd586eb80ddae121dfb1aa9e97eccd8",
+              "field": "result",
+              "point": [
+                0,
+                0,
+                0,
+                2,
+                1
+              ],
+              "required": false,
+              "sources": [
+                "counterfactual all"
+              ]
+            }
+          ],
+          "gaps": [],
+          "inputs": 5,
+          "residual": 31,
+          "stop": "confirmed",
+          "veto": true
+        },
+        "declared_local": {
+          "cells": 8,
+          "first": [],
+          "gaps": [],
+          "inputs": 8,
+          "residual": 22,
+          "stop": "no_new_contrast",
+          "veto": false
+        },
+        "declared_sweep": {
+          "cells": 30,
+          "first": [],
+          "gaps": [],
+          "inputs": 30,
+          "residual": 0,
+          "stop": "no_new_contrast",
+          "veto": false
+        },
+        "none_local": {
+          "cells": 7,
+          "first": [],
+          "gaps": [],
+          "inputs": 7,
+          "residual": 17,
+          "stop": "no_new_contrast",
+          "veto": false
+        },
+        "none_sweep": {
+          "cells": 24,
+          "first": [],
+          "gaps": [],
+          "inputs": 24,
+          "residual": 0,
+          "stop": "no_new_contrast",
+          "veto": false
+        }
+      },
+      "history": {
+        "1": "pass",
+        "2": "pass",
+        "3": "pass",
+        "4": "pass",
+        "later": "pass",
+        "prior": "pass"
+      },
+      "revision": "1c4d87c362bbe180004b2ce9490a1d5a4705d833c5b79ff3176fb6c576c43150"
+    }
+  }
+}

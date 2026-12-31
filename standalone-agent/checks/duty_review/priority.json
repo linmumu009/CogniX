@@ -1,0 +1,404 @@
+{
+  "calibration": "41d8488940fdd4fdeb0aa70dafff52cde9be490b79177e6d4c77621f16e90aa0",
+  "historical": {
+    "limits": {
+      "12": {
+        "inputs_protected": 1479,
+        "inputs_reranked": 1427,
+        "missed_if_protected": 3,
+        "missed_if_reranked": 0,
+        "n": 124,
+        "prior": 116,
+        "prior_lost_on_protected": 0,
+        "prior_lost_on_rerank": 0,
+        "protected": 121,
+        "reranked": 124
+      },
+      "16": {
+        "inputs_protected": 1913,
+        "inputs_reranked": 1708,
+        "missed_if_protected": 1,
+        "missed_if_reranked": 0,
+        "n": 124,
+        "prior": 116,
+        "prior_lost_on_protected": 0,
+        "prior_lost_on_rerank": 0,
+        "protected": 123,
+        "reranked": 124
+      },
+      "24": {
+        "inputs_protected": 2547,
+        "inputs_reranked": 1968,
+        "missed_if_protected": 0,
+        "missed_if_reranked": 0,
+        "n": 124,
+        "prior": 116,
+        "prior_lost_on_protected": 0,
+        "prior_lost_on_rerank": 0,
+        "protected": 124,
+        "reranked": 124
+      },
+      "4": {
+        "inputs_protected": 496,
+        "inputs_reranked": 496,
+        "missed_if_protected": 20,
+        "missed_if_reranked": 5,
+        "n": 124,
+        "prior": 74,
+        "prior_lost_on_protected": 0,
+        "prior_lost_on_rerank": 5,
+        "protected": 74,
+        "reranked": 89
+      },
+      "8": {
+        "inputs_protected": 992,
+        "inputs_reranked": 982,
+        "missed_if_protected": 12,
+        "missed_if_reranked": 0,
+        "n": 124,
+        "prior": 101,
+        "prior_lost_on_protected": 0,
+        "prior_lost_on_rerank": 0,
+        "protected": 103,
+        "reranked": 115
+      }
+    },
+    "lost_on_rerank": {
+      "12": [],
+      "16": [],
+      "24": [],
+      "4": [
+        [
+          "clock",
+          2,
+          2
+        ],
+        [
+          "pair",
+          1,
+          1
+        ],
+        [
+          "pair",
+          1,
+          3
+        ],
+        [
+          "style",
+          1,
+          1
+        ],
+        [
+          "style",
+          1,
+          2
+        ]
+      ],
+      "8": []
+    },
+    "opportunities_missed": {
+      "12": [
+        [
+          "clock",
+          2,
+          1
+        ],
+        [
+          "literal",
+          1,
+          1
+        ],
+        [
+          "pair",
+          2,
+          1
+        ]
+      ],
+      "16": [
+        [
+          "literal",
+          1,
+          1
+        ]
+      ],
+      "24": [],
+      "4": [
+        [
+          "address",
+          1,
+          2
+        ],
+        [
+          "address",
+          1,
+          3
+        ],
+        [
+          "callback",
+          0,
+          1
+        ],
+        [
+          "callback",
+          0,
+          2
+        ],
+        [
+          "callback",
+          1,
+          1
+        ],
+        [
+          "callback",
+          1,
+          2
+        ],
+        [
+          "decimal",
+          1,
+          2
+        ],
+        [
+          "decimal",
+          1,
+          3
+        ],
+        [
+          "eof",
+          0,
+          1
+        ],
+        [
+          "eof",
+          1,
+          1
+        ],
+        [
+          "float",
+          2,
+          1
+        ],
+        [
+          "label",
+          0,
+          2
+        ],
+        [
+          "scalar",
+          1,
+          3
+        ],
+        [
+          "setter",
+          0,
+          1
+        ],
+        [
+          "setter",
+          0,
+          2
+        ],
+        [
+          "setter",
+          0,
+          3
+        ],
+        [
+          "setter",
+          3,
+          1
+        ],
+        [
+          "setter",
+          3,
+          2
+        ],
+        [
+          "storage",
+          1,
+          1
+        ],
+        [
+          "storage",
+          1,
+          2
+        ]
+      ],
+      "8": [
+        [
+          "callback",
+          1,
+          1
+        ],
+        [
+          "clock",
+          2,
+          1
+        ],
+        [
+          "float",
+          2,
+          1
+        ],
+        [
+          "label",
+          0,
+          2
+        ],
+        [
+          "pair",
+          1,
+          2
+        ],
+        [
+          "pair",
+          2,
+          1
+        ],
+        [
+          "scalar",
+          1,
+          3
+        ],
+        [
+          "style",
+          0,
+          1
+        ],
+        [
+          "style",
+          0,
+          2
+        ],
+        [
+          "style",
+          0,
+          3
+        ],
+        [
+          "style",
+          0,
+          4
+        ],
+        [
+          "style",
+          0,
+          5
+        ]
+      ]
+    }
+  },
+  "postmortem": {
+    "extra": [
+      [
+        1,
+        1,
+        0,
+        1,
+        1
+      ],
+      [
+        1,
+        0,
+        0,
+        2,
+        1
+      ],
+      [
+        1,
+        1,
+        0,
+        0,
+        1
+      ],
+      [
+        1,
+        0,
+        0,
+        1,
+        1
+      ],
+      [
+        1,
+        1,
+        0,
+        2,
+        1
+      ]
+    ],
+    "original": [
+      [
+        1,
+        1,
+        1,
+        1,
+        0
+      ],
+      [
+        0,
+        0,
+        1,
+        2,
+        0
+      ],
+      [
+        1,
+        1,
+        0,
+        2,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        1,
+        0
+      ],
+      [
+        0,
+        1,
+        1,
+        0,
+        0
+      ],
+      [
+        1,
+        0,
+        0,
+        0,
+        0
+      ]
+    ],
+    "reports": {
+      "paid": {
+        "cells": 17,
+        "history": "d20b3c5ff1978604f958e6ce76b9907cf09756c518cd436af0ef837d65b98ab3",
+        "region": "additional",
+        "residual": 19,
+        "verdict": "confirmed",
+        "veto": true,
+        "visited": 10
+      },
+      "start": {
+        "cells": 10,
+        "history": "d94260645319e9ed8c4925627a01da18b133108f0bae66fe487169539cc052ee",
+        "region": "retained",
+        "residual": 25,
+        "verdict": "confirmed",
+        "veto": true,
+        "visited": 4
+      },
+      "upstream": {
+        "cells": 13,
+        "history": "856e3070b90135c9247e35d71aa7dcd36d8e963042cbaced5d49f1ed2c8b69ad",
+        "region": "additional",
+        "residual": 18,
+        "verdict": "unresolved",
+        "veto": false,
+        "visited": 11
+      }
+    }
+  },
+  "scope": "f6d6d67fd58b2b7cd8437e78cdfeaad78dd77cf34304d07d9bb26e7ddb7409c3"
+}

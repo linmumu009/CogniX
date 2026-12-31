@@ -34,7 +34,7 @@ async function openInput(file,size) {
 
 // The caller verified the sidecar against the release digest. Read it and
 // the base in bounded chunks, then independently verify the actual installer.
-async function reconstruct({base,patch,output,target,signal,validateCache,verifying}) {
+async function reconstruct({base,patch,output,target,signal,validateCache,verifying,prepareBase}) {
   signal?.throwIfAborted();
   await validateCache?.();
   const delta=await openInput(patch,target.delta.size);
@@ -50,7 +50,14 @@ async function reconstruct({base,patch,output,target,signal,validateCache,verify
         !count || count>maxOperations || cursor>target.delta.size) throw failure('integrity');
     const table=Buffer.alloc(count*8);
     await readExact(delta,table,headerSize);
-    await verifyFile(base,old,signal);
+    try {await verifyFile(base,old,signal);}
+    catch (error) {
+      if (!prepareBase || !['ENOENT','integrity'].includes(error.code)) throw error;
+      // The checked patch identifies the exact ZIP required. Never mount an
+      // old image when a matching ZIP is already present.
+      await prepareBase(old);
+      await verifyFile(base,old,signal);
+    }
     source=await openInput(base,old.size);
     await validateCache?.();
     destination=await fs.open(output,'wx',0o600);

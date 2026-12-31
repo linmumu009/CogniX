@@ -3,6 +3,7 @@
 const {test} = require('node:test');
 const assert = require('node:assert/strict');
 const {createHash} = require('node:crypto');
+const {crc32,deflateRawSync} = require('node:zlib');
 const fs = require('node:fs/promises');
 const path = require('node:path');
 const os = require('node:os');
@@ -192,3 +193,153 @@ test('Mac never overwrites a slow live app and keeps the original available',asy
   assert.equal(await installedVersion(path.join(f.system.plan.stage,'previous.app')),currentVersion);
   assert.deepEqual(f.launches,[[version,true]]);
 });
+
+// Build small Unix ZIPs in memory so the Mac safety checks also run on Windows.
+function zip(entries) {
+  const local=[],index=[];
+  let offset=0;
+  for(const [name,value='',options={}] of entries) {
+    const key=Buffer.from(name),data=Buffer.from(value);
+    const packed=options.deflate?deflateRawSync(data):data;
+    const mode=options.mode ?? (name.endsWith('/')?0o40755:0o100644);
+    const header=Buffer.alloc(30),central=Buffer.alloc(46);
+    header.writeUInt32LE(0x04034b50);
+    header.writeUInt16LE(20,4);
+    header.writeUInt16LE(options.deflate?8:0,8);
+    header.writeUInt32LE(options.crc ?? crc32(data),14);
+    header.writeUInt32LE(packed.length,18);
+    header.writeUInt32LE(options.size ?? data.length,22);
+    header.writeUInt16LE(key.length,26);
+    central.writeUInt32LE(0x02014b50);
+    central.writeUInt16LE(0x031e,4);
+    header.copy(central,6,4,30);
+    central.writeUInt16LE(mode,40);
+    central.writeUInt32LE(offset,42);
+    local.push(header,key,packed);
+    index.push(central,key);
+    offset+=header.length+key.length+packed.length;
+  }
+  const directory=Buffer.concat(index),end=Buffer.alloc(22);
+  end.writeUInt32LE(0x06054b50);
+  end.writeUInt16LE(entries.length,8);
+  end.writeUInt16LE(entries.length,10);
+  end.writeUInt32LE(directory.length,12);
+  end.writeUInt32LE(offset,16);
+  return Buffer.concat([...local,directory,end]);
+}
+
+const rootEntry=['CogniX.app/'];
+const link={mode:0o120777};
+async function writeZip(f,entries) {
+  const archive=zip(entries);
+  f.options.file=f.options.file.replace(/\.dmg$/,'.zip');
+  f.options.sha256=createHash('sha256').update(archive).digest('hex');
+  await fs.writeFile(f.options.file,archive);
+}
+
+async function zipFixture(t,arch,binaryArch=arch) {
+  const f=await fixture(t,arch);
+  const source=path.join(f.root,'source');
+  await bundle(source,version,binaryArch);
+  const entries=[rootEntry];
+  async function append(dir) {
+    for(const item of await fs.readdir(dir,{withFileTypes:true})) {
+      const file=path.join(dir,item.name);
+      const name='CogniX.app/'+path.relative(source,file).split(path.sep).join('/');
+      if(item.isDirectory()) {
+        entries.push([name+'/']);
+        await append(file);
+      } else entries.push([name,await fs.readFile(file),{mode:0o100755,deflate:true}]);
+    }
+  }
+  await append(source);
+  entries.push(['CogniX.app/空白 file','']);
+  await writeZip(f,entries);
+  return f;
+}
+
+for (const arch of ['arm64','x64']) {
+  test('Mac '+arch+' stages a verified ZIP privately and rechecks the signed app on handoff',async t=>{
+    const f=await zipFixture(t,arch);
+    const update=await f.prepare();
+    assert.equal(await installedVersion(f.app),currentVersion);
+    assert.ok(f.calls.every(([tool])=>!['/usr/bin/ditto','/usr/bin/hdiutil'].includes(tool)));
+    await fs.unlink(f.options.file);
+    await update.launch();
+    await f.apply();
+    assert.equal(await installedVersion(f.app),version);
+    assert.deepEqual(f.launches,[[version,true]]);
+    assert.equal(await fs.readFile(path.join(f.userData,'chats.json'),'utf8'),'kept');
+    assert.equal((await fs.stat(path.join(f.app,'空白 file'))).size,0);
+    if(process.platform!=='win32') assert.equal((await fs.stat(binary(f.app))).mode&0o777,0o755);
+    assert.equal(f.calls.filter(call=>call[1]==='--verify').length,4);
+    await assert.rejects(fs.stat(f.system.plan.stage),{code:'ENOENT'});
+  });
+
+  test('Mac '+arch+' restores the previous app after a ZIP update exits before boot',async t=>{
+    const f=await zipFixture(t,arch);
+    await (await f.prepare()).launch();
+    f.system.health='exited';
+    await f.apply();
+    assert.equal(await installedVersion(f.app),currentVersion);
+    assert.deepEqual(f.launches,[[version,true],[currentVersion,false]]);
+    assert.deepEqual(JSON.parse(await fs.readFile(f.recovery,'utf8')),{version,reason:'install'});
+    await assert.rejects(fs.stat(f.system.plan.stage),{code:'ENOENT'});
+  });
+}
+
+test('Mac ZIP requires the exact digest, CPU, identifier, signer and stable handoff hash',async t=>{
+  const f=await zipFixture(t,'arm64');
+  await assert.rejects(prepareMacUpdate({...f.options,sha256:'0'.repeat(64)},f.system),manual);
+  assert.equal(f.calls.length,0);
+  const wrong=await zipFixture(t,'arm64','x64');
+  await assert.rejects(wrong.prepare(),manual);
+  for (const flag of ['bundleId','badSignature','team']) {
+    f.system[flag]=true;
+    await assert.rejects(f.prepare(),manual);
+    delete f.system[flag];
+  }
+  await (await f.prepare()).launch();
+  f.system.codeHash='c'.repeat(40);
+  await f.apply();
+  assert.equal(await installedVersion(f.app),currentVersion);
+  assert.deepEqual(f.launches,[[currentVersion,false]]);
+  assert.ok(!(await fs.readdir(f.root)).some(name=>name.startsWith('.cognix-update-')));
+});
+
+test('Mac ZIP drops unsafe entries before checking or launching a bundle',async t=>{
+  const f=await fixture(t);
+  const item=(name,value='x',opts)=>['CogniX.app/'+name,value,opts];
+  const symlink=(name,target)=>item(name,target,link);
+  for (const extra of [
+    [rootEntry],[['/CogniX.app/file']],[['other/file']],[item('../outside')],[item('dir\\child')],
+    [item('/file')],[item('file:stream')],[item('A'),item('a')],[item('e\u0301'),item('é')],
+    [item('file'),item('file/','')],[item('folder/child')],[item('pipe','',{mode:0o10644})],
+    [item('suid','',{mode:0o104755})],[item('wrongCRC','data',{crc:0})],
+    [item('oversize','data',{deflate:true,size:1024**3+1})],
+    [item('largerThanDeclared','payload',{deflate:true,size:1})],
+    [symlink('link','/tmp/file')],[symlink('link','../../escape')],[symlink('link','missing')],
+    [symlink('link','other'),symlink('other','link')],[symlink('link','../'),item('link/child')],
+    [item('dir/',''),symlink('dir/link','../dir'),symlink('alias','dir/link/../../escape')],
+  ]) {
+    await writeZip(f,[rootEntry,...extra]);
+    await assert.rejects(f.prepare(),manual);
+    assert.equal(f.calls.length,0);
+    assert.ok(!(await fs.readdir(f.root)).some(name=>name.startsWith('.cognix-update-')));
+  }
+  assert.equal(await installedVersion(f.app),currentVersion);
+});
+
+test('Mac ZIP preserves framework symlinks only after regular files have been extracted',
+  {skip:process.platform==='win32' && 'requires POSIX symlinks'},async t=>{
+    const f=await fixture(t);
+    await writeZip(f,[rootEntry,['CogniX.app/F','Versions/Current/F',link],
+      ['CogniX.app/Versions/'],['CogniX.app/Versions/Current','A',link],
+      ['CogniX.app/Versions/A/'],['CogniX.app/Versions/A/F','signed bytes']]);
+    const stage=await fs.mkdtemp(path.join(f.root,'stage-'));
+    const {extractBundle}=require('./client-mac-extract.cjs');
+    await extractBundle(f.options.file,stage);
+    const target=path.join(stage,'CogniX.app','F');
+    assert.equal(await fs.readlink(target),'Versions/Current/F');
+    assert.equal(await fs.readFile(target,'utf8'),'signed bytes');
+  });

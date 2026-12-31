@@ -12,36 +12,87 @@ const {once} = require('node:events');
 const {setTimeout:delay} = require('node:timers/promises');
 const exec = require('node:util').promisify(require('node:child_process').execFile);
 const {install,processes,digest} = require('./rehearse-client-release.cjs');
-const {repository,releaseAPI} = require('../desktop/maintenance.cjs');
-const {downloadAsset,suffixes} = require('../desktop/client-release.cjs');
+const {repository,releaseAPI,compare} = require('../desktop/maintenance.cjs');
+const {downloadAsset,suffixes,macZipSuffixes} = require('../desktop/client-release.cjs');
+const {verifyIncremental,oldMacZip} = require('./verify-incremental-update.cjs');
 const {version} = require('../package.json');
-const previous = '0.51.0';
+const previous = '0.52.0';
 const kind = process.argv[2];
 const live = process.argv.includes('--live');
 const incremental = live || process.argv.includes('--delta');
 const mac = process.platform === 'darwin';
 const pinned = {
-  installer:[183329138,'52cc3871786422861bea3c32907e10b8ade58b97226a47d45bbe5c16ae6f5a59'],
-  portable:[206508399,'a4cbb6adb17d6daad47b26e5bd996a6577c8ce7cad8900d083c5cbbbf722e74c'],
-  arm64:[199383965,'718bcb4dbdef29d5ca738fb0ac33805ada836d688eae604b9b18fb2849e0e139'],
-  x64:[207058036,'f828a1b0f9514b58012a0e39cfc3cef32b23f2f0cc902660320a43c45cb6655d'],
+  installer:[183377578,'4c888493629fa13f814b894cb962c83c71bddd96f7d9bfb13f2b16234a6701d0'],
+  portable:[206571178,'a3fb6f30863426e5204c7b312cd46d4f8683ca51ba1c399323bdc71b75430860'],
+  arm64:[199630652,'5b3320e33de09ce66ca668b56a0d5a792cd6675ddac2a945e22fe29d1ab249b4'],
+  x64:[210242339,'489af8c35dd2d8c4033b76e150ca6609723219c309194b27cf2302a69206923e'],
 };
 const filename = v => 'CogniX-'+v+'-'+suffixes[kind];
 const url = v => repository+'/releases/download/v'+v+'/'+filename(v);
 const json = async file => JSON.parse(await fs.readFile(file,'utf8'));
 
-async function verify() {
+// 0.52.0 only accepts a DMG. Exercise both transfers in separate profiles so
+// downloading a partial or a full DMG cannot falsely satisfy the ZIP check.
+async function checkMacZip({directory,temp,file,sha256,assets,suffix}) {
+  const name='CogniX-'+version+'-'+macZipSuffixes[kind];
+  const candidate=path.join(directory,name);
+  const size=(await fs.stat(candidate)).size;
+  const sha=await digest(candidate);
+  const zipUrl=repository+'/releases/download/v'+version+'/'+name;
+  if (live) {
+    // Exercise the new downloader on the public feed as well as the original
+    // unmodified 0.52.0 application below. Only the old DMG is in this cache.
+    const {ClientUpdates}=require('../desktop/client-updates.cjs');
+    const userData=path.join(temp,'public-zip');
+    const cache=path.join(userData,'client-updates','packages');
+    await fs.mkdir(cache,{recursive:true});
+    await fs.copyFile(file,path.join(cache,filename(previous)),fs.constants.COPYFILE_EXCL);
+    await fs.writeFile(path.join(userData,'client-updates','settings.json'),JSON.stringify({
+      autoDownload:true,lastTransfer:{sha256,transferMode:'full',downloadedBytes:pinned[kind][0],resumedBytes:0}
+    }));
+    const client=new ClientUpdates({packaged:true,userData,currentVersion:previous});
+    try {
+      await client.initial;
+      await client.check(false);
+      await client.pendingDownload;
+      const state=client.snapshot();
+      assert.equal(state.phase,'ready',JSON.stringify(state));
+      assert.equal(state.version,version);
+      assert.equal(state.transferMode,'delta');
+      assert.equal(state.downloadedBytes,(await fs.stat(candidate+suffix)).size);
+      assert.equal(state.resumedBytes,0);
+      assert.equal(client.target?.delta?.sha256,await digest(candidate+suffix));
+      assert.equal(await digest(path.join(cache,name)),sha);
+      console.log('PASS public ZIP',JSON.stringify({kind,previous,version,full:size,downloaded:state.downloadedBytes,
+        saved:size-state.downloadedBytes,sha256:sha}));
+    } finally {await client.close();}
+    return;
+  }
+  if (incremental) {
+    const base=await oldMacZip({file,sha256,kind,previous,directory:temp});
+    const result=await verifyIncremental({base,candidate,kind,previous,current:version,directory,
+      legacyBase:{file,sha256},legacyAssets:assets});
+    assert.ok(result,'No smaller ZIP delta produced');
+    assert.equal(result.patch,candidate+suffix);
+    assert.equal(result.sha256,sha);
+    assets.push({name:name+suffix,browser_download_url:zipUrl+suffix,state:'uploaded',
+      size:result.delta.size,digest:'sha256:'+result.delta.sha256});
+  }
+  assets.push({name,browser_download_url:zipUrl,state:'uploaded',size,digest:'sha256:'+sha});
+}
+
+function guardRunner() {
   assert.equal(process.env.GITHUB_ACTIONS,'true');
   assert.equal(process.env.RUNNER_ENVIRONMENT,'github-hosted');
   assert.equal(process.env.GITHUB_REPOSITORY,'linmumu009/CogniX');
   assert(mac ? ['arm64','x64'].includes(kind) && kind === process.arch :
     process.platform === 'win32' && ['portable','installer'].includes(kind));
-  const {_electron} = require('../build/upgrade-qa/node_modules/playwright');
+}
+
+async function verify() {
+  guardRunner();
+  assert.equal(compare(version,previous),'newer','Set the release version above the pinned baseline before packaging');
   const temp = await fs.realpath(await fs.mkdtemp(path.join(process.env.RUNNER_TEMP,'CogniX upgrade ')));
-  const program = path.join(temp,mac?'CogniX.app':'CogniX');
-  const exe = path.join(program,mac?'Contents/MacOS/CogniX':'CogniX.exe');
-  const profile = path.join(temp,'profile');
-  const cache = path.join(profile,'client-updates');
   const candidate = path.resolve('build/verified',filename(version));
   const sha = await digest(candidate);
   const bytes = (await fs.stat(candidate)).size;
@@ -55,7 +106,6 @@ async function verify() {
   let patchBytes;
   if (incremental) {
     if (!live) {
-      const {verifyIncremental}=require('./verify-incremental-update.cjs');
       const result=await verifyIncremental({base:file,candidate,kind,previous,current:version,directory:path.dirname(candidate)});
       assert.ok(result,'No smaller delta produced');
       assert.equal(result.patch,patch);
@@ -66,15 +116,36 @@ async function verify() {
     // installed client must get the data from its own public release feed.
     patchBytes=(await fs.stat(patch)).size;
     assert.ok(patchBytes>0 && patchBytes<bytes);
-    const packages=path.join(cache,'packages');
+  }
+  if (mac) await checkMacZip({directory:path.dirname(candidate),temp,file,sha256,assets,suffix});
+  await exerciseUpgrade({temp,file,version,previous,candidate,sha,bytes,assets,patch,patchBytes,incremental,live});
+}
+
+// Ordinary release verification uses the previous app's own updater. The
+// opt-in replay loads the development updater into a disposable old process
+// to test changed code without rebuilding either signed release.
+async function exerciseUpgrade({temp,file,version,previous,candidate,sha,bytes,assets,patch,patchBytes,
+  incremental,live=false,replay=false}) {
+  guardRunner();
+  assert(!replay || !live);
+  const {_electron}=require('../build/upgrade-qa/node_modules/playwright');
+  const program=path.join(temp,mac?'CogniX.app':'CogniX');
+  const exe=path.join(program,mac?'Contents/MacOS/CogniX':'CogniX.exe');
+  const profile=path.join(temp,'profile');
+  const cache=path.join(profile,'client-updates');
+  const packages=path.join(cache,'packages');
+  const name=path.basename(candidate);
+  const asset=repository+'/releases/download/v'+version+'/'+name;
+  if (incremental) {
     await fs.mkdir(packages,{recursive:true});
-    await fs.copyFile(file,path.join(packages,filename(previous)),fs.constants.COPYFILE_EXCL);
+    await fs.copyFile(file,path.join(packages,path.basename(file)),fs.constants.COPYFILE_EXCL);
   }
   await install({file,v:previous},temp,program);
   const metadata = path.join(program,mac?'Contents/Resources':'','distribution.json');
   assert.equal((await json(metadata)).version,previous);
   await fs.mkdir(cache,{recursive:true});
-  await fs.writeFile(path.join(cache,'settings.json'),JSON.stringify({autoDownload:true}));
+  const lastTransfer=replay ? {sha256:await digest(file),transferMode:'full',downloadedBytes:(await fs.stat(file)).size,resumedBytes:0} : undefined;
+  await fs.writeFile(path.join(cache,'settings.json'),JSON.stringify({autoDownload:true,lastTransfer}));
   await fs.writeFile(path.join(profile,'desktop-navigation.json'),JSON.stringify({
     hotkey:'',theme:'dark',tray:false,language:'zh-CN',notifications:false}));
   const history = path.join(profile,'conversations.json');
@@ -108,7 +179,7 @@ async function verify() {
     app = await _electron.launch({executablePath:exe,args:['--user-data-dir='+profile],cwd:temp,timeout:60000});
     child = app.process();
     const source = live ? await app.evaluate(({app})=>({packaged:app.isPackaged,version:app.getVersion()}))
-      : await app.evaluate(({app},{endpoint,asset,delta,base})=>{
+      : await app.evaluate(({app},{endpoint,asset,delta,base,checkout})=>{
       const load = process.getBuiltinModule('module').createRequire(app.getAppPath()+'/package.json');
       const {ClientUpdates} = load('./desktop/client-updates.cjs');
       const latest = ClientUpdates.prototype.latest;
@@ -119,10 +190,18 @@ async function verify() {
           if (url===delta) return fetch(base+'/patch',options);
           throw Error('Unexpected release URL');
         };
+        if (checkout) {
+          const dev=process.getBuiltinModule('module').createRequire(checkout);
+          Object.setPrototypeOf(this,dev('./desktop/client-updates.cjs').ClientUpdates.prototype);
+          this.prepare=process.platform==='darwin' ? dev('./desktop/client-update-macos.cjs').prepareMacUpdate :
+            dev('./desktop/client-update-windows.cjs').prepareWindowsUpdate;
+          return this.latest();
+        }
         return latest.call(this);
       };
       return {packaged:app.isPackaged,version:app.getVersion()};
-    },{endpoint:releaseAPI,asset:url(version),delta:url(version)+suffix,base:'http://127.0.0.1:'+server.address().port});
+    },{endpoint:releaseAPI,asset,delta:asset+'.from-'+previous+'.delta',base:'http://127.0.0.1:'+server.address().port,
+      checkout:replay ? path.resolve(__dirname,'../package.json') : null});
     assert.deepEqual(source,{packaged:true,version:previous});
     const page=await app.firstWindow();
     const status=()=>page.evaluate(()=>window.cognix.maintenance.update('status'));
@@ -134,7 +213,7 @@ async function verify() {
     console.log('Waiting for automatic discovery',initial);
     // Await IPC in the driver. A pending Promise in a page predicate can
     // otherwise satisfy the wait while the app is still idle.
-    const deadline=Date.now()+(live ? 300000 : 125000);
+    const deadline=Date.now()+(live || replay ? 420000 : 125000);
     let ready=initial;
     while (Date.now()<deadline && !['ready','error'].includes(ready.phase)) {
       await delay(500);
@@ -145,8 +224,7 @@ async function verify() {
     assert.equal(ready.phase,'ready',JSON.stringify(ready));
     assert.equal(ready.version,version);
     if (live) {
-      assert.match(ready.notes,/独立线程|independent (?:project )?threads/i);
-      assert.match(ready.notes,/追问|follow[- ]up/i);
+      assert.ok(ready.notes?.trim(),'Expected public release notes');
       assert.doesNotMatch(ready.notes,/https?:\/\/|SHA-256/i);
     } else {
       assert.equal(downloads,incremental ? 0 : 1);
@@ -156,10 +234,15 @@ async function verify() {
     assert.equal(ready.downloadedBytes,incremental ? patchBytes : bytes);
     assert.equal(ready.resumedBytes,0);
     assert.equal(ready.size,bytes);
-    assert.equal(await digest(path.join(cache,'packages',filename(version))),sha);
+    assert.equal(await digest(path.join(packages,name)),sha);
+    if (mac && replay) {
+      const migrated=path.join(packages,'CogniX-'+previous+'-'+macZipSuffixes[kind]);
+      assert.equal(await digest(migrated),await digest(path.join(path.dirname(candidate),path.basename(migrated))));
+      console.log('PASS cached DMG migrated to verified ZIP',kind);
+    }
     console.log('PASS packaged transfer',JSON.stringify({kind,live,previous,version,mode:ready.transferMode,
       downloaded:ready.downloadedBytes,full:bytes,saved:bytes-ready.downloadedBytes,sha256:sha}));
-    console.log('Automatically detected and verified',filename(version),sha);
+    console.log('Automatically detected and verified',name,sha);
     await page.locator('#clientUpdateButton').click();
     await page.locator('#clientUpdateDialog [data-action="install"]').click();
     const marker=path.join(cache,'boot-'+version+'.ok');
@@ -203,11 +286,12 @@ async function verify() {
     assert.equal((await json(path.join(profile,'desktop-navigation.json'))).theme,'dark');
     assert.equal((await json(path.join(cache,'settings.json'))).autoDownload,true);
     console.log('PASS preserved history, draft, theme and automatic download preference',kind);
-    console.log('PASS published auto-upgrade',kind,previous,'->',version,child.pid,'->',ids[0],sha);
+    console.log(replay?'PASS development updater replay':'PASS published auto-upgrade',kind,previous,'->',version,child.pid,'->',ids[0],sha);
   } finally {
     server?.close();
     server?.closeAllConnections();
     if (app && child?.exitCode===null && !child.signalCode) await app.close().catch(()=>{});
   }
 }
-verify().catch(error=>{console.error(error);process.exitCode=1;});
+module.exports={exerciseUpgrade,guardRunner};
+if (require.main===module) verify().catch(error=>{console.error(error);process.exitCode=1;});

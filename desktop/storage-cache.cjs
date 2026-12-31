@@ -4,7 +4,7 @@ const fs = require('node:fs/promises');
 const path = require('node:path');
 const {JsonFile} = require('./storage.cjs');
 const {cachedPackage} = require('./client-updates.cjs');
-const {suffixes} = require('./client-release.cjs');
+const {baseNames} = require('./client-release.cjs');
 const {compare,version} = require('./maintenance.cjs');
 
 const hour = 3600000, day = 24 * hour;
@@ -83,7 +83,7 @@ class StorageCache {
   async *candidates(retained) {
     const current = version(this.clientUpdates.env.currentVersion);
     const kind = this.clientUpdates.kind;
-    const baseName = Object.hasOwn(suffixes,kind) ? 'CogniX-'+current+'-'+suffixes[kind] : null;
+    const bases = baseNames(kind,current);
     for (const id of ['packages','turnImages','temporary']) {
       const dir = this.paths[id];
       const base = await stat(dir);
@@ -105,9 +105,9 @@ class StorageCache {
             }
           } else {
             // If the installation kind is unknown, defer pruning this version
-            // until the updater can identify the one matching base package.
-            if (pkg.version===current && (!baseName || name===baseName)) {
-              if (baseName && retained) retained.baseBytes=Number(item.size);
+            // until the updater can identify the applicable base packages.
+            if (pkg.version===current && (!bases.length || bases.includes(name))) {
+              if (bases.length && retained) retained.baseBytes+=Number(item.size);
               continue;
             }
             if (compare(pkg.version,current)==='newer') continue;

@@ -1,7 +1,7 @@
 'use strict';
 
-// Test the actual downloader against a measured loopback release. No package
-// creation, installation, login, or writes to an existing application profile.
+// Test the actual downloader against a measured loopback release. Use a
+// disposable profile and the released artifacts, never an installed app.
 const assert=require('node:assert/strict');
 const fs=require('node:fs/promises');
 const {createReadStream}=require('node:fs');
@@ -11,10 +11,10 @@ const http=require('node:http');
 const {once}=require('node:events');
 const {generateDelta}=require('./update-delta.cjs');
 const {ClientUpdates}=require('../desktop/client-updates.cjs');
-const {selectRelease,downloadAsset,verifyFile,suffixes}=require('../desktop/client-release.cjs');
+const {selectRelease,downloadAsset,verifyFile,suffixes,macZipSuffixes}=require('../desktop/client-release.cjs');
 const {repository,releaseAPI,version}=require('../desktop/maintenance.cjs');
 
-async function verifyIncremental({base,candidate,kind,previous,current,directory}) {
+async function verifyIncremental({base,candidate,kind,previous,current,directory,legacyBase,legacyAssets=[]}) {
   const result=await generateDelta({base,candidate,kind,previous,current,directory});
   if (!result) {
     console.log('No advantage over the full package',kind);
@@ -24,7 +24,23 @@ async function verifyIncremental({base,candidate,kind,previous,current,directory
   const origin=repository+'/releases/download/v'+current+'/';
   const asset=(file,meta)=>({name:path.basename(file),state:'uploaded',digest:'sha256:'+meta.sha256,
     size:meta.size,browser_download_url:origin+path.basename(file)});
-  const release={tag_name:'v'+current,prerelease:false,draft:false,assets:[asset(candidate,result),asset(patch,delta)]};
+  const release={tag_name:'v'+current,prerelease:false,draft:false,
+    assets:[...legacyAssets,asset(candidate,result),asset(patch,delta)]};
+  await verifyTransfer({base,candidate,kind,previous,current,result,release});
+  if (legacyBase) {
+    assert.equal(path.basename(legacyBase.file),'CogniX-'+previous+'-'+suffixes[kind]);
+    assert.equal(path.basename(candidate),'CogniX-'+current+'-'+macZipSuffixes[kind]);
+    // Also exercise the production migration from the original cached DMG.
+    // This second client sees no precomputed ZIP in its cache.
+    await verifyTransfer({base:legacyBase.file,candidate,kind,previous,current,result,release,
+      previousDigest:legacyBase.sha256});
+  }
+  return result;
+}
+
+async function verifyTransfer({base,candidate,kind,previous,current,result,release,previousDigest}) {
+  const {patch,delta}=result;
+  const patchUrl=release.assets.find(item=>item.name===path.basename(patch)).browser_download_url;
   let requests=0,bytes=0;
   const server=http.createServer((req,res)=>{
     if (req.url==='/latest') return res.end(JSON.stringify(release));
@@ -44,10 +60,16 @@ async function verifyIncremental({base,candidate,kind,previous,current,directory
     const cache=path.join(profile,'client-updates','packages');
     await fs.mkdir(cache,{recursive:true});
     await fs.copyFile(base,path.join(cache,path.basename(base)));
+    if (previousDigest) {
+      const downloadedBytes=(await fs.stat(base)).size;
+      await fs.writeFile(path.join(profile,'client-updates','settings.json'),JSON.stringify({
+        lastTransfer:{sha256:previousDigest,transferMode:'full',downloadedBytes,resumedBytes:0}
+      }));
+    }
     client=new ClientUpdates({packaged:true,userData:profile,currentVersion:previous,detect:async()=>kind,
       fetchImpl:(url,opts)=>{
         if (url===releaseAPI) return fetch(host+'/latest',opts);
-        assert.equal(url,release.assets[1].browser_download_url);
+        assert.equal(url,patchUrl);
         return fetch(host+'/patch',opts);
       }});
     await client.command('enable-auto');
@@ -62,15 +84,26 @@ async function verifyIncremental({base,candidate,kind,previous,current,directory
     assert.equal(state.resumedBytes,0);
     await verifyFile(path.join(cache,path.basename(candidate)),result);
     const saved=result.size-bytes;
-    console.log('PASS',JSON.stringify({kind,previous,current,full:result.size,downloaded:bytes,
+    console.log('PASS',JSON.stringify({kind,previous,current,source:path.basename(base),package:path.basename(candidate),
+      full:result.size,downloaded:bytes,
       saved,savedPercent:+(100*saved/result.size).toFixed(2),sha256:result.sha256,deltaSha256:delta.sha256}));
-    return result;
   } finally {
     await client?.close();
     server.close();
     server.closeAllConnections();
     await fs.rm(profile,{force:true,recursive:true});
   }
+}
+
+// The source release may predate ZIP distribution. Derive a baseline only
+// from its authenticated DMG and use this exact encoder on both sides.
+async function oldMacZip({file,sha256,kind,previous,directory}) {
+  assert(Object.hasOwn(macZipSuffixes,kind));
+  assert.equal(path.basename(file),'CogniX-'+previous+'-'+suffixes[kind]);
+  const output=path.join(directory,'CogniX-'+previous+'-'+macZipSuffixes[kind]);
+  const {migrateMacBase}=require('../desktop/client-mac-archive.cjs');
+  await migrateMacBase({dmg:file,dmgSha256:sha256,output,arch:kind,version:previous});
+  return output;
 }
 
 async function main() {
@@ -86,20 +119,25 @@ async function main() {
     const response=await fetch(releaseAPI.replace(/latest$/,'tags/v'+v),{
       headers,redirect:'error',signal:AbortSignal.timeout(30000)});
     assert.equal(response.status,200,'Release v'+v+' metadata returned HTTP '+response.status);
-    const target=selectRelease(await response.json(),'0.0.0',kind);
+    const data=await response.json();
+    if (file) data.assets=data.assets.filter(a=>a.name===path.basename(file));
+    const target=selectRelease(data,'0.0.0',kind);
     assert.equal(target.version,v);
     if (file) {
       await verifyFile(file,target);
-      return file;
+      return {file:path.resolve(file),sha256:target.sha256};
     }
-    return downloadAsset({fetchImpl:fetch,target,directory,signal:AbortSignal.timeout(600000)});
+    return {file:await downloadAsset({fetchImpl:fetch,target,directory,signal:AbortSignal.timeout(600000)}),
+      sha256:target.sha256};
   }
   try {
-    const base=await original(previous,localBase);
-    const candidate=await original(current,localNext);
-    assert(await verifyIncremental({base,candidate,previous,current,kind,directory}));
+    const source=await original(previous,localBase);
+    const {file:candidate}=await original(current,localNext);
+    const migrate=Object.hasOwn(macZipSuffixes,kind) && source.file.endsWith('.dmg') && candidate.endsWith('.zip');
+    const base=migrate?await oldMacZip({...source,kind,previous,directory}):source.file;
+    assert(await verifyIncremental({base,candidate,previous,current,kind,directory,legacyBase:migrate?source:null}));
   } finally {await fs.rm(directory,{force:true,recursive:true});}
 }
 
-module.exports={verifyIncremental};
+module.exports={verifyIncremental,oldMacZip};
 if (require.main===module) main().catch(error=>{console.error(error);process.exitCode=1;});

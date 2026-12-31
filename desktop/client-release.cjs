@@ -12,6 +12,15 @@ const suffixes = Object.freeze({
   arm64:'macos-arm64.dmg',x64:'macos-x64.dmg',
 });
 
+const macZipSuffixes=Object.freeze({arm64:'macos-arm64.zip',x64:'macos-x64.zip'});
+
+function baseNames(kind,current) {
+  if (!Object.hasOwn(suffixes,kind)) return [];
+  const formats=[suffixes[kind]];
+  if (Object.hasOwn(macZipSuffixes,kind)) formats.push(macZipSuffixes[kind]);
+  return formats.map(suffix=>'CogniX-'+current+'-'+suffix);
+}
+
 // Release bodies also contain download tables and checksums. Only expose plain
 // text, with no links, HTML or attachment URLs crossing the renderer boundary.
 function releaseNotes(body,english) {
@@ -32,7 +41,19 @@ function selectRelease(data,current,kind,english=false) {
       data.prerelease !== false || !Array.isArray(data.assets)) throw failure('invalid');
   if (compare(latest,current) !== 'newer') return null;
   if (!Object.hasOwn(suffixes,kind)) throw failure('unsupported');
-  const name = 'CogniX-'+latest+'-'+suffixes[kind];
+  if (Object.hasOwn(macZipSuffixes,kind)) {
+    // A partial rollout or malformed optional ZIP cannot break legacy DMG
+    // releases. Each candidate must independently pass the same checks.
+    try {return selectPackage(data,current,latest,macZipSuffixes[kind],english);}
+    catch (error) {
+      if (!['invalid','missing-asset'].includes(error.code)) throw error;
+    }
+  }
+  return selectPackage(data,current,latest,suffixes[kind],english);
+}
+
+function selectPackage(data,current,latest,suffix,english) {
+  const name = 'CogniX-'+latest+'-'+suffix;
   const url = repository+'/releases/download/'+data.tag_name+'/'+name;
   const candidates = data.assets.filter(a => a?.name === name && a.state === 'uploaded');
   if (!candidates.length) throw failure('missing-asset');
@@ -49,9 +70,56 @@ function selectRelease(data,current,kind,english=false) {
       Number.isSafeInteger(patch.size) && patch.size>=headerSize+8 && patch.size<target.size &&
       typeof patch.digest==='string' && /^sha256:[a-f0-9]{64}$/.test(patch.digest) && patch.digest!==asset.digest) {
     target.delta={name,url:patch.browser_download_url,sha256:patch.digest.slice(7),size:patch.size,
-      baseName:'CogniX-'+current+'-'+suffixes[kind]};
+      baseName:'CogniX-'+current+'-'+suffix};
   }
   return target;
+}
+
+// The old updater records the SHA-256 of its last successful download. For
+// caches without that receipt, use only the official tag's DMG metadata.
+// Never fetch an old package just to build a differential update.
+async function imageDigest(fetchImpl,current,kind,signal) {
+  try {
+    const url=releaseAPI.replace(/latest$/,'tags/v'+current);
+    const result=await retrieve((address,init)=>fetchImpl(address,{...init,
+      signal:AbortSignal.any([signal,init.signal])}),url);
+    if (result.state==='ok') {
+      const data=JSON.parse(result.text);
+      if (data.tag_name==='v'+current && data.draft===false && data.prerelease===false && Array.isArray(data.assets))
+        return selectPackage(data,current,current,suffixes[kind],false).sha256;
+    }
+  } catch {signal.throwIfAborted();}
+  throw failure('integrity');
+}
+
+function legacyMacBase({kind,current,directory,target,receipt,fetchImpl,migrate,preparing}) {
+  if (!Object.hasOwn(macZipSuffixes,kind) || !target.delta || version(current)!==current) return;
+  const [image,zip]=baseNames(kind,current);
+  if (target.delta.baseName!==zip) return;
+  const dmg=path.join(directory,image);
+  return {dmg,async prepare({base,old,signal,validateCache}) {
+    signal.throwIfAborted();
+    preparing();
+    const dmgSha256=receipt || await imageDigest(fetchImpl,current,kind,signal);
+    const output=base+'.'+randomUUID()+'.part';
+    const convert=migrate || require('./client-mac-archive.cjs').migrateMacBase;
+    await convert({dmg,dmgSha256,arch:kind,version:current,output,signal,validateCache});
+    try {
+      await validateCache();
+      await verifyFile(output,old,signal);
+      const existing=await fs.lstat(base).catch(error=>{
+        if (error.code!=='ENOENT') throw error;
+      });
+      if (existing && (!existing.isFile() || existing.nlink!==1)) throw failure('manual');
+      await validateCache();
+      signal.throwIfAborted();
+      await fs.rename(output,base);
+    } catch (error) {
+      await validateCache();
+      await fs.unlink(output).catch(()=>{});
+      throw error;
+    }
+  }};
 }
 
 async function latestRelease(fetchImpl,current,kind,english) {
@@ -64,7 +132,7 @@ async function latestRelease(fetchImpl,current,kind,english) {
   return selectRelease(data,current,kind,english);
 }
 
-async function downloadAsset({fetchImpl,target,directory,signal,progress=()=>{},verifying=()=>{},validateCache}) {
+async function downloadAsset({fetchImpl,target,directory,signal,progress=()=>{},verifying=()=>{},validateCache,legacyMac}) {
   const {delta,name,size}=target;
   const file=path.join(directory,name);
   const options={fetchImpl,directory,signal,validateCache};
@@ -94,12 +162,14 @@ async function downloadAsset({fetchImpl,target,directory,signal,progress=()=>{},
       return item?.isFile() && item.nlink===1 && item.size>0 && item.size<=maxBytes;
     };
     // Resume an interrupted full fallback in preference to re-fetching a bad delta.
-    if (await regular(base) && !await regular(file+'.'+target.sha256+'.part')) {
+    const canMigrate=legacyMac && await regular(legacyMac.dmg);
+    if ((await regular(base) || canMigrate) && !await regular(file+'.'+target.sha256+'.part')) {
       const output=file+'.'+randomUUID()+'.part';
       let patch,applied=false;
       try {
         patch=await download(delta,'delta');
-        await reconstruct({base,patch,output,target,signal,validateCache});
+        const prepareBase=canMigrate ? old=>legacyMac.prepare({base,old,signal,validateCache}) : undefined;
+        await reconstruct({base,patch,output,target,signal,validateCache,prepareBase});
         const ready=await commit(output);
         applied=true;
         return ready;
@@ -123,4 +193,4 @@ async function downloadAsset({fetchImpl,target,directory,signal,progress=()=>{},
   return commit(temp);
 }
 
-module.exports = {selectRelease,latestRelease,downloadAsset,verifyFile,failure,suffixes};
+module.exports = {selectRelease,latestRelease,downloadAsset,verifyFile,failure,suffixes,macZipSuffixes,baseNames,legacyMacBase};

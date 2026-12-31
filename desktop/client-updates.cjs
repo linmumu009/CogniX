@@ -4,7 +4,7 @@ const fs = require('node:fs/promises');
 const path = require('node:path');
 const {JsonFile} = require('./storage.cjs');
 const {version,compare} = require('./maintenance.cjs');
-const {latestRelease,downloadAsset,verifyFile,failure,suffixes} = require('./client-release.cjs');
+const {latestRelease,downloadAsset,verifyFile,failure,suffixes,baseNames,legacyMacBase} = require('./client-release.cjs');
 
 const minute = 60000;
 const reasons = new Set(['offline','limited','unavailable','invalid','missing-asset','integrity','download','disk','install','manual','busy']);
@@ -29,7 +29,7 @@ function platformPrepare(options) {
 }
 
 function cachedPackage(name) {
-  const match = /^CogniX-(\d+\.\d+\.\d+)-(macos-(?:x64|arm64)\.dmg|win-x64(?:-setup\.exe|\.zip))(?:\.([\da-f]{64}|[\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12})\.part)?$/.exec(name);
+  const match = /^CogniX-(\d+\.\d+\.\d+)-(macos-(?:x64|arm64)\.(?:dmg|zip)|win-x64(?:-setup\.exe|\.zip))(?:\.([\da-f]{64}|[\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12})\.part)?$/.exec(name);
   if (match && version(match[1])) return {version:match[1],partial:Boolean(match[3]),resumable:match[3]?.length===64};
 }
 
@@ -37,9 +37,9 @@ function cachedPackage(name) {
 // it saw, never a package location, command, hash, file path or installation mode.
 class ClientUpdates {
   constructor({currentVersion,userData,packageDirectory,validateCache,packaged,platform=process.platform,arch=process.arch,exePath=process.execPath,
-    fetchImpl=globalThis.fetch,detect=packageKind,prepare=platformPrepare,notify=()=>{},english=()=>false,restart}) {
+    fetchImpl=globalThis.fetch,detect=packageKind,prepare=platformPrepare,notify=()=>{},english=()=>false,restart,migrateMacBase}) {
     this.env = {currentVersion,userData,packaged,platform,arch,exePath};
-    Object.assign(this,{fetchImpl,prepare,notify,english,restart});
+    Object.assign(this,{fetchImpl,prepare,notify,english,restart,migrateMacBase});
     this.root = path.join(userData,'client-updates');
     // Only downloads follow the storage setting. Boot receipts, preferences
     // and the restart helper must stay accessible at the fixed profile path.
@@ -98,10 +98,10 @@ class ClientUpdates {
   // user-configured data folders, nor follow links into installation backups.
   async cleanDownloads(keep) {
     const names = await fs.readdir(this.directory).catch(()=>[]);
-    const base = 'CogniX-'+this.env.currentVersion+'-'+suffixes[this.kind];
+    const bases=baseNames(this.kind,this.env.currentVersion);
     for (const name of names) {
       const item = cachedPackage(name);
-      if (!item || name === keep || name === base) continue;
+      if (!item || name === keep || bases.includes(name)) continue;
       if (item.partial || keep || compare(item.version,this.env.currentVersion) !== 'newer') {
         const file = path.join(this.directory,name);
         const stat = await fs.lstat(file).catch(()=>null);
@@ -276,6 +276,9 @@ class ClientUpdates {
     this.publish({phase:'downloading',received:0});
     let last=0,stats={};
     this.pendingDownload=this.ensureCache().then(()=>downloadAsset({fetchImpl:this.fetchImpl,target,directory:this.directory,signal:controller.signal,
+      legacyMac:legacyMacBase({kind:this.kind,current:this.env.currentVersion,directory:this.directory,target,
+        receipt:this.lastTransfer?.sha256,fetchImpl:this.fetchImpl,migrate:this.migrateMacBase,
+        preparing:()=>this.publish({phase:'migrating',...stats})}),
       validateCache:()=>this.ensureCache(),
       progress:(received,details)=>{
         const changed=stats.transferMode!==details.transferMode || stats.resumedBytes!==details.resumedBytes;

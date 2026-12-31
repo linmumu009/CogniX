@@ -10,7 +10,7 @@ window.CognixClientUpdate = (() => {
   const amount = bytes => bytes>0 && bytes<1000 ? bytes+' B' : bytes>0 && bytes<1e6 ?
     (bytes / 1e3).toFixed(1)+' KB' : (bytes / 1e6).toFixed(1)+' MB';
   const percent = () => state.size ? Math.min(100,Math.floor((state.received || 0) / state.size * 100))+'%' : '';
-  const visible = () => !state.skipped && (['available','downloading','verifying','ready','installing'].includes(state.phase) ||
+  const visible = () => !state.skipped && (['available','downloading','migrating','verifying','ready','installing'].includes(state.phase) ||
     state.phase === 'error' && (state.reason==='install' || ['download','install'].includes(state.retry)));
 
   function edition() {
@@ -44,6 +44,7 @@ window.CognixClientUpdate = (() => {
       case 'current': return t('已是最新版本','You’re up to date');
       case 'available': return t('发现新版本','Update available')+' '+state.version;
       case 'downloading': return t('正在下载','Downloading');
+      case 'migrating': return t('正在转换本地更新缓存…','Converting the cached update…');
       case 'verifying': return t('正在验证更新…','Verifying update…');
       case 'ready': return t('重启以更新','Restart to update');
       case 'installing': return t('正在准备重启…','Preparing to restart…');
@@ -55,7 +56,7 @@ window.CognixClientUpdate = (() => {
 
   function transferSummary() {
     const {phase,transferMode,size,downloadedBytes,downloadSize,resumedBytes=0} = state;
-    if (!transferMode || !['downloading','verifying','ready'].includes(phase) ||
+    if (!transferMode || !['downloading','migrating','verifying','ready'].includes(phase) ||
         !size || !Number.isSafeInteger(downloadedBytes)) return null;
     const delta = transferMode==='delta';
     const mode = delta ? t('增量下载','Delta download') : t('下载量','Downloaded');
@@ -104,7 +105,7 @@ window.CognixClientUpdate = (() => {
     check.disabled = !!pending || ['checking','installing'].includes(phase);
     check.textContent = visible() ? t('查看更新','View update') : t('检查更新','Check for updates');
     status.dataset.state = ['error','unsupported'].includes(phase) ? 'error' :
-      ['checking','downloading','verifying','installing'].includes(phase) ? 'busy' : 'info';
+      ['checking','downloading','migrating','verifying','installing'].includes(phase) ? 'busy' : 'info';
     status.textContent = skipped ? t('已跳过此版本','Skipped this version')+' · '+state.version :
       ['error','unsupported'].includes(phase) ? errorText() :
       phase==='idle' ? '' : [headline(),edition()].filter(Boolean).join(' · ');
@@ -113,7 +114,8 @@ window.CognixClientUpdate = (() => {
   function drawDialog(summary) {
     const panel = dialog();
     const {phase,notes,version,currentVersion,received,size} = state;
-    const transfer = phase==='downloading';
+    const migrating = phase==='migrating';
+    const transfer = phase==='downloading' || migrating;
     const error = ['error','unsupported'].includes(phase);
     const title = headline();
     if ($('clientUpdateTitle').textContent !== title) $('clientUpdateTitle').textContent = title;
@@ -126,11 +128,11 @@ window.CognixClientUpdate = (() => {
     // Release notes come from the network. Do not parse them as HTML or actionable links.
     if (details.textContent !== (notes || '')) details.textContent = notes || '';
     $('clientUpdateTransfer').hidden = !transfer && !summary;
-    $('clientUpdateProgressRow').hidden = !transfer;
+    $('clientUpdateProgressRow').hidden = !transfer || migrating;
     $('clientUpdateBytes').textContent = summary?.bytes || (transfer ? [amount(received || 0),size && amount(size)].filter(Boolean).join(' / ') : '');
     $('clientUpdateSavings').textContent = summary?.savings || '';
     $('clientUpdateResume').textContent = summary?.detail || '';
-    if (transfer) {
+    if (transfer && !migrating) {
       const progress = $('clientUpdateProgress');
       const progressLabel = t('更新进度','Update progress');
       progress.setAttribute('aria-label',progressLabel);
@@ -140,6 +142,7 @@ window.CognixClientUpdate = (() => {
     }
     const hint = $('clientUpdateHint');
     hint.textContent = error ? errorText() :
+      migrating ? t('正在用旧版安装包准备增量更新。关闭窗口后将继续转换。','Preparing a delta update from the old disk image. Conversion continues in the background.') :
       phase==='ready' ? t('更新将关闭并重新打开 CogniX。','CogniX will close and reopen to finish updating.') :
       transfer ? t('关闭窗口后将继续下载。','Closing this window keeps the download running.') : '';
     const actions = $('clientUpdateActions');
@@ -159,8 +162,9 @@ window.CognixClientUpdate = (() => {
         actions.append(item);
       };
       if (phase==='available') add('skip',t('跳过此版本','Skip version'));
-      if (transfer) add('cancel',t('取消下载','Cancel download'));
-      add('later',transfer ? t('后台下载','Keep downloading') : t('稍后','Later'),transfer);
+      if (transfer) add('cancel',migrating ? t('取消更新','Cancel update') : t('取消下载','Cancel download'));
+      add('later',migrating ? t('后台继续','Continue in background') :
+        transfer ? t('后台下载','Keep downloading') : t('稍后','Later'),transfer);
       if (phase==='available') add('download',t('下载更新','Download update'),true);
       if (phase==='ready') add('install',t('重启以更新','Restart to update'),true);
       if (error) {

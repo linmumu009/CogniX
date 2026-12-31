@@ -2,6 +2,7 @@
 
 ## 独立智能体 · 2026-12-31
 
+- 复现一份原先漏放的现场稿。把换行插回输入能重现 3 个旧错。固定补 1 通过既有验收，却在长度对照中引入 45 个新错。记录[两项独立改动的组合对照](standalone-agent/checks/premise_review/INTERACTION.md)，另存验证修复前后四个输入的程序和测试。
 - 新增现场组的 12 份入组程序均通过委托内全部 1,155 种组合，无需追加付费修复。前九组跨引擎核对 61,805 项。另在首轮现场稿中人工确认一个 YAML 换行漏放，登记[字符插入与折行位置复验](standalone-agent/checks/premise_review/FEEDBACK.md)，保留原分数。
 - 封存 16 个新移植任务的 28 笔脱敏回复，用量 139,662 token，保留 6 次截断。开分前记录[按完整范围复验和处理漏放的条件](standalone-agent/checks/premise_review/CONTINGENCY.md)，不回写原有六项预算的决定。
 - 按逐件记录发布[两批计分与配对核账](standalone-agent/checks/premise_review/account.json)。主试验入组 36 件，现有验收、固定和联合分别交付合格 24、31、36 件，净增全来自受控件。七组 52,304 项双引擎核对一致。另行登记[16 个新现场委托的完整有限范围](standalone-agent/checks/premise_grid/PROTOCOL.md)，对比反例附近和未覆盖的参数组合。

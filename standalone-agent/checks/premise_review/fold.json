@@ -1,0 +1,381 @@
+{
+  "archive": "73c27a03444a6b4b9eab927e2be313d8cd1fe4ef1fc58cc05b583033b65e981c",
+  "groups": "2fcc6490f6e25f8798ac05a1a679824f437c3a8ee1749d64889623a5cdfbfc15",
+  "order": "3be5ad5e156e2da514d07061053d68296785696d55c430d8ee2ed631f9428574",
+  "proof": {
+    "certificate": "14cbbdd90db190a6da362ed41d8925739e59712b6bb8f72f9f70a742df6c2c40",
+    "control": {
+      "actual": {
+        "value": {
+          "output": "a bb\n ccc"
+        }
+      },
+      "input": {
+        "indent": " ",
+        "offset": 1,
+        "text": "a bb ccc",
+        "width": 5
+      },
+      "reference": {
+        "value": {
+          "output": "a bb\n ccc"
+        }
+      },
+      "state": "same"
+    },
+    "disabled": [
+      {
+        "value": {
+          "disabled": true
+        }
+      },
+      {
+        "value": {
+          "disabled": true
+        }
+      }
+    ],
+    "job": "18051d29c4ca418b750e82859883693ccc4fd1882d2bce5f91ce5871d4de4012",
+    "repeat": {
+      "actual": {
+        "value": {
+          "output": "\na\n b"
+        }
+      },
+      "input": {
+        "indent": " ",
+        "offset": 0,
+        "text": "\na b",
+        "width": 3
+      },
+      "reference": {
+        "value": {
+          "output": "\na b"
+        }
+      },
+      "state": "different"
+    },
+    "revision": "c9bb039dfde2c86e703ee19d3b8caf39ba28fdeae8b6518d1c144ace5cc637ca"
+  },
+  "readings": {
+    "constant": "6707314def2f7245ffe1915c66a0165f3299d428a71a5464093a61eeb862e214",
+    "current": "5a13b1e3b678699dbb074ef06373916c28d2e5f5a65bf55ce6752cd8bd2e417b",
+    "indent": "2ca1f6c5605298cc58a4955eedd7849af090140f7714f98912179cb645e6fda7",
+    "library": "2ca1f6c5605298cc58a4955eedd7849af090140f7714f98912179cb645e6fda7"
+  },
+  "sources": {
+    "constant": "453f2d02333f8f9d0b4f465b619222c5189601e734a426984da2e507666059e7",
+    "current": "8cfac998bff6fd614725b4c8f2ecbe702176fc88d3867235aaf48cdb419324c8",
+    "indent": "221905cb87c27b2665d58fb575760b3f364e4813698ed4dd2ab5ddadaba5540f",
+    "library": "f30bece8cf23df4ec22734bb3136c933da6225605ef19d04c81cfdeb6c9251ed"
+  },
+  "summary": {
+    "by_indent": {
+      "0": {
+        "constant": 45,
+        "current": 0,
+        "indent": 0,
+        "n": 768
+      },
+      "1": {
+        "constant": 0,
+        "current": 48,
+        "indent": 0,
+        "n": 768
+      },
+      "2": {
+        "constant": 48,
+        "current": 93,
+        "indent": 0,
+        "n": 768
+      },
+      "4": {
+        "constant": 138,
+        "current": 177,
+        "indent": 0,
+        "n": 768
+      }
+    },
+    "examples": [
+      {
+        "constant": "a b",
+        "current": "a b",
+        "indent": "a b",
+        "input": {
+          "indent": "",
+          "offset": 0,
+          "text": "a b",
+          "width": 3
+        },
+        "library": "a b"
+      },
+      {
+        "constant": "a b",
+        "current": "a b",
+        "indent": "a b",
+        "input": {
+          "indent": " ",
+          "offset": 0,
+          "text": "a b",
+          "width": 3
+        },
+        "library": "a b"
+      },
+      {
+        "constant": "\na b",
+        "current": "\na b",
+        "indent": "\na b",
+        "input": {
+          "indent": "",
+          "offset": 0,
+          "text": "\na b",
+          "width": 3
+        },
+        "library": "\na b"
+      },
+      {
+        "constant": "\na b",
+        "current": "\na\n b",
+        "indent": "\na b",
+        "input": {
+          "indent": " ",
+          "offset": 0,
+          "text": "\na b",
+          "width": 3
+        },
+        "library": "\na b"
+      },
+      {
+        "constant": "\na\n  b",
+        "current": "\na\n  b",
+        "indent": "\na b",
+        "input": {
+          "indent": "  ",
+          "offset": 0,
+          "text": "\na b",
+          "width": 3
+        },
+        "library": "\na b"
+      },
+      {
+        "constant": "\na bb",
+        "current": "\na\nbb",
+        "indent": "\na\nbb",
+        "input": {
+          "indent": "",
+          "offset": 0,
+          "text": "\na bb",
+          "width": 3
+        },
+        "library": "\na\nbb"
+      }
+    ],
+    "groups": {
+      "audit": {
+        "changes": {
+          "constant": {
+            "fixed": 0,
+            "introduced": 0,
+            "persistent": 0,
+            "unresolved": 0
+          },
+          "indent": {
+            "fixed": 0,
+            "introduced": 0,
+            "persistent": 0,
+            "unresolved": 0
+          }
+        },
+        "errors": {
+          "constant": 0,
+          "current": 0,
+          "indent": 0
+        },
+        "n": 109
+      },
+      "callers": {
+        "changes": {
+          "constant": {
+            "fixed": 0,
+            "introduced": 0,
+            "persistent": 0,
+            "unresolved": 0
+          },
+          "indent": {
+            "fixed": 0,
+            "introduced": 0,
+            "persistent": 0,
+            "unresolved": 0
+          }
+        },
+        "errors": {
+          "constant": 0,
+          "current": 0,
+          "indent": 0
+        },
+        "n": 4
+      },
+      "four": {
+        "changes": {
+          "constant": {
+            "fixed": 1,
+            "introduced": 0,
+            "persistent": 0,
+            "unresolved": 0
+          },
+          "indent": {
+            "fixed": 1,
+            "introduced": 0,
+            "persistent": 0,
+            "unresolved": 0
+          }
+        },
+        "errors": {
+          "constant": 0,
+          "current": 1,
+          "indent": 0
+        },
+        "n": 4
+      },
+      "grid": {
+        "changes": {
+          "constant": {
+            "fixed": 132,
+            "introduced": 45,
+            "persistent": 186,
+            "unresolved": 0
+          },
+          "indent": {
+            "fixed": 318,
+            "introduced": 0,
+            "persistent": 0,
+            "unresolved": 0
+          }
+        },
+        "errors": {
+          "constant": 231,
+          "current": 318,
+          "indent": 0
+        },
+        "n": 3072
+      },
+      "hidden": {
+        "changes": {
+          "constant": {
+            "fixed": 0,
+            "introduced": 0,
+            "persistent": 0,
+            "unresolved": 0
+          },
+          "indent": {
+            "fixed": 0,
+            "introduced": 0,
+            "persistent": 0,
+            "unresolved": 0
+          }
+        },
+        "errors": {
+          "constant": 0,
+          "current": 0,
+          "indent": 0
+        },
+        "n": 96
+      },
+      "novel": {
+        "changes": {
+          "constant": {
+            "fixed": 2,
+            "introduced": 0,
+            "persistent": 1,
+            "unresolved": 0
+          },
+          "indent": {
+            "fixed": 3,
+            "introduced": 0,
+            "persistent": 0,
+            "unresolved": 0
+          }
+        },
+        "errors": {
+          "constant": 1,
+          "current": 3,
+          "indent": 0
+        },
+        "n": 36
+      },
+      "public": {
+        "changes": {
+          "constant": {
+            "fixed": 0,
+            "introduced": 0,
+            "persistent": 0,
+            "unresolved": 0
+          },
+          "indent": {
+            "fixed": 0,
+            "introduced": 0,
+            "persistent": 0,
+            "unresolved": 0
+          }
+        },
+        "errors": {
+          "constant": 0,
+          "current": 0,
+          "indent": 0
+        },
+        "n": 4
+      },
+      "seen": {
+        "changes": {
+          "constant": {
+            "fixed": 0,
+            "introduced": 0,
+            "persistent": 0,
+            "unresolved": 0
+          },
+          "indent": {
+            "fixed": 0,
+            "introduced": 0,
+            "persistent": 0,
+            "unresolved": 0
+          }
+        },
+        "errors": {
+          "constant": 0,
+          "current": 0,
+          "indent": 0
+        },
+        "n": 475
+      },
+      "tried": {
+        "changes": {
+          "constant": {
+            "fixed": 0,
+            "introduced": 0,
+            "persistent": 0,
+            "unresolved": 0
+          },
+          "indent": {
+            "fixed": 0,
+            "introduced": 0,
+            "persistent": 0,
+            "unresolved": 0
+          }
+        },
+        "errors": {
+          "constant": 0,
+          "current": 0,
+          "indent": 0
+        },
+        "n": 8
+      }
+    },
+    "prediction_errors": {
+      "constant": 0,
+      "current": 0,
+      "indent": 0,
+      "library": 0
+    }
+  },
+  "unique": 3783
+}

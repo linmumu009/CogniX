@@ -1,0 +1,11 @@
+{
+  "counts": {
+    "confirm.candidate.cells": 14,
+    "confirm.ref.cells": 14,
+    "disabled.cells": 14,
+    "transfer.candidate.cells": 10118,
+    "transfer.reference.cells": 3596
+  },
+  "differences": [],
+  "report": "7d2fa2709f804dd020ec7b97567a0ead57fc4e1c7ddbfa117bb874ae5bbd42d4"
+}

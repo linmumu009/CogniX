@@ -1,0 +1,13 @@
+{
+  "counts": {
+    "confirm.candidate.cells": 2,
+    "confirm.ref.cells": 2,
+    "disabled.cells": 2,
+    "line.constant.cells": 3783,
+    "line.current.cells": 3783,
+    "line.indent.cells": 3783,
+    "line.library.cells": 3783
+  },
+  "differences": [],
+  "report": "3b62c567ecc88e758d65d4429b079ff48efefa8ca48759df86bd5a98694bd03d"
+}

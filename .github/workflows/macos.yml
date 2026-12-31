@@ -12,6 +12,11 @@ on:
       - 'scripts/**'
       - 'shared/**'
       - 'package*.json'
+      - 'LICENSE'
+      - 'NOTICE'
+      - 'TRADEMARKS.md'
+      - 'THIRD_PARTY_NOTICES.md'
+      - 'licenses/**'
 
 permissions:
   contents: read

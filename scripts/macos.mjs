@@ -124,6 +124,9 @@ async function packageMac(runtime) {
     run('/usr/bin/ditto',[runtime,app]);
     await rebrand(app,appInfo.version);
     const resources = path.join(app,'Contents','Resources');
+    // The upstream zip places both notices beside Electron.app, outside the ditto copy.
+    for (const file of ['LICENSE','LICENSES.chromium.html'])
+      await cp(path.join(path.dirname(runtime),file),path.join(resources,file));
     await copyAppPayload(root,path.join(resources,'app'),appInfo);
     await mkdir(path.join(resources,'bin'));
     await cp(path.join(root,'native','target','release','cognix-bridge'),path.join(resources,'bin','cognix-bridge'));

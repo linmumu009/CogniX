@@ -1,5 +1,7 @@
 # CogniX
 
+[![许可证 Apache 2.0](https://img.shields.io/badge/License-Apache%202.0-blue.svg)](LICENSE)
+
 简体中文 | [English](README.en.md) | [下载最新版](https://github.com/linmumu009/CogniX/releases/latest)
 
 CogniX 是一个支持 Windows 和 macOS 的桌面对话工作台。每个对话都能选择自己的 CLI 智能体、模型和工作目录，在同一个应用里处理代码、文档和研究任务。
@@ -113,3 +115,9 @@ CogniX 会按 CLI 和版本分别保存批准方式。切回旧版本时会恢�
 npm ci
 npm start
 ```
+
+## 开源许可与品牌
+
+CogniX 的原创代码和文档采用 [Apache License 2.0](LICENSE)，允许商用、修改和再分发。分发修改版时，请随附许可证，标明修改过的文件，并保留适用的[版权与署名声明](NOTICE)。
+
+CogniX 名称、Logo 和应用图标的商标权益由权利人保留。发布独立衍生产品时，请使用自己的品牌。可以如实注明「基于 CogniX 开发」。详见[品牌使用说明](TRADEMARKS.md)和[第三方许可声明](THIRD_PARTY_NOTICES.md)。

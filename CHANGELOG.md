@@ -1,5 +1,10 @@
 # 更新记录
 
+## 未发布 · 2026-12-31
+
+- CogniX 原创代码和文档采用 [Apache License 2.0](LICENSE)。新增[版权与署名声明](NOTICE)、[品牌使用说明](TRADEMARKS.md)和[第三方许可索引](THIRD_PARTY_NOTICES.md)，同步中英文 README、npm 和 Rust 包元数据。
+- Windows 和 macOS 的新构建随应用分发许可文件，保留 Electron、Chromium、Node.js 和其他组件各自的声明。补齐 macOS 运行时声明、saxes、ConPTY 和 KaTeX 字体许可，增加打包检查。
+
 ## 0.51.0 · 2026-12-30
 
 0.50.0 用户可在侧栏下载完整更新，完成后点击「重启以更新」。升级到 0.51.0 后，只要本机缓存的安装包与下次发布提供的差量匹配，就能只下载变动的部分。

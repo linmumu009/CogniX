@@ -1,5 +1,7 @@
 # CogniX
 
+[![License Apache 2.0](https://img.shields.io/badge/License-Apache%202.0-blue.svg)](LICENSE)
+
 [简体中文](README.md) | English | [Download the latest release](https://github.com/linmumu009/CogniX/releases/latest)
 
 CogniX is a desktop workspace for coding, writing, and research on Windows and macOS. Choose a CLI agent, model, and working folder for each conversation.
@@ -113,3 +115,9 @@ Running from source on Windows x64 requires Node.js 22.13 or later, stable Rust,
 npm ci
 npm start
 ```
+
+## License and branding
+
+CogniX's original code and documentation are available under the [Apache License 2.0](LICENSE). Commercial use, modification and redistribution are permitted. When distributing a modified version, include the license, mark the files you changed and retain applicable [copyright and attribution notices](NOTICE).
+
+The rights holders reserve trademark rights in the CogniX name, logos and app icons. Use your own branding for independent products. You can describe your project as “based on CogniX.” See the [brand guidelines](TRADEMARKS.md) and [third-party notices](THIRD_PARTY_NOTICES.md).

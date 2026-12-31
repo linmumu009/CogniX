@@ -78,6 +78,12 @@ async function verify(file) {
     assert.equal(await fs.readlink(path.join(volume,'Applications')),'/Applications');
     await exec('/usr/bin/ditto',[path.join(volume,'CogniX.app'),appFolder],{timeout:90000});
     await exec('/usr/bin/codesign',['--verify','--deep','--strict',appFolder],{timeout:90000});
+    for (const file of ['LICENSE','NOTICE','TRADEMARKS.md','THIRD_PARTY_NOTICES.md']) {
+      assert.deepEqual(await fs.readFile(path.join(resources,'app',file)),
+        await fs.readFile(path.join(__dirname,'..',file)),file);
+    }
+    for (const file of ['LICENSE','LICENSES.chromium.html','harnesses/NODE-LICENSE.txt'])
+      assert.ok((await fs.stat(path.join(resources,file))).size > 0,file);
     const loadApp = createRequire(path.join(resources,'app','package.json'));
     const {bridgePaths,listHarnesses,installHarness,launchTurn} = loadApp('./desktop/bridge.cjs');
     const {HarnessStorage}=loadApp('./desktop/harness-storage.cjs');

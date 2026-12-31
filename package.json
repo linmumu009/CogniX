@@ -3,6 +3,7 @@
   "productName": "CogniX",
   "version": "0.51.0",
   "private": true,
+  "license": "Apache-2.0",
   "description": "A local desktop workspace for conversations with coding agents",
   "main": "desktop/main.cjs",
   "engines": {

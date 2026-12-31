@@ -3,6 +3,10 @@ import path from 'node:path';
 
 export async function copyAppPayload(root,app,appInfo,{platform=process.platform,arch=process.arch}={}) {
   await mkdir(app,{recursive:true});
+  // Keep project licensing together under app/ and leave Electron's LICENSE intact.
+  for (const file of ['LICENSE','NOTICE','TRADEMARKS.md','THIRD_PARTY_NOTICES.md','licenses']) {
+    await cp(path.join(root,file),path.join(app,file),{recursive:true});
+  }
   for (const folder of ['renderer','desktop']) {
     await cp(path.join(root,folder),path.join(app,folder),{recursive:true,filter:file=>!file.endsWith('.test.cjs')});
   }
@@ -33,6 +37,7 @@ export async function copyAppPayload(root,app,appInfo,{platform=process.platform
   for (const file of ['events.cjs','turn-usage.cjs'])
     await cp(path.join(root,'native',file),path.join(app,'native',file));
   await writeFile(path.join(app,'package.json'),JSON.stringify({
-    name:appInfo.name,productName:appInfo.productName,version:appInfo.version,main:appInfo.main,dependencies:appInfo.dependencies,
+    name:appInfo.name,productName:appInfo.productName,version:appInfo.version,license:appInfo.license,
+    main:appInfo.main,dependencies:appInfo.dependencies,
   },null,2));
 }

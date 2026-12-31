@@ -149,7 +149,14 @@ def account():
         stages=sum(len(row["stages"]) for row in rows),
         logical=cost(logical),
         physical=cost(paid),
-        provider_errors=dict(Counter(c["reply"]["error"] for c in paid if "error" in c["reply"])),
+        provider_errors=dict(
+            Counter(
+                c["reply"]["error"]
+                for c in paid
+                if "error" in c["reply"] and "origin" not in c["reply"]
+            )
+        ),
+        local_gaps=[c["ref"] for c in paid if c["reply"].get("origin") == "local_gap_marker"],
         failures=dict(Counter(s["error"] for row in rows for s in row["stages"] if s["error"])),
         archive=digest([digest(row) for row in rows]),
     )

@@ -71,6 +71,21 @@ class ReviewTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             inspect_call(a, "mock")
 
+    def test_marker_cannot_synthesize_an_answer_or_close_other_requests(self):
+        import json
+        from checks.tenth_review.interruption import META, marker
+
+        data = json.loads(META.read_bytes())
+        item = data["marker"]
+        self.assertEqual(marker(item["debit"]), item)
+        self.assertEqual(
+            item["reply"], {"error": "interrupted_no_receipt", "origin": "local_gap_marker"}
+        )
+        self.assertEqual(cost([item])["unmetered"], 1)
+        for change in ({"stage": 0}, {"turn": 0}, {"request": "different"}):
+            with self.assertRaises(ValueError):
+                marker(item["debit"] | change)
+
     def test_explanations(self):
         for state, args in {
             "false_hold": (True, True, True, True),

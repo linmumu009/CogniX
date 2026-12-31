@@ -1,0 +1,28 @@
+{
+  "completed": 285,
+  "contract": "313c35c77745ed8e49de6b840302c638a6b7d85bfec15f37062b727e567aa285",
+  "key": "b21-a7ab13a-plain-1-1",
+  "marker": {
+    "debit": {
+      "chars": 0,
+      "context": "12ae32cb1ec02d01eda3581b127c1fee3b0dc53572ed6baf239721a03d82e126",
+      "contract": "313c35c77745ed8e49de6b840302c638a6b7d85bfec15f37062b727e567aa285",
+      "request": "6c599344c4ab497c3f2328fb0947818d7164368edbc94e187b28e0ced3cadfdd",
+      "run": "b21-a7ab13a-plain",
+      "stage": 1,
+      "turn": 1,
+      "work": "4bec470b4c5ffa09dd35b5559e314b3504372acc82807e4e0e1fd1b72d76b1c4"
+    },
+    "reply": {
+      "error": "interrupted_no_receipt",
+      "origin": "local_gap_marker"
+    },
+    "us": 0
+  },
+  "registered": "2026-12-31T10:36:13.271522+00:00",
+  "reported_tokens": 3109268,
+  "reservation_digest": "5ca3905afa79351e91c5c7c0a3d40b79e8200830b00dd2a2cb2137ee39d397b1",
+  "reservations": 454,
+  "response_digest": "2c027bb8e50d5738051da9f929df021c75592354dff485c88fb52671d9c21f90",
+  "responses": 453
+}

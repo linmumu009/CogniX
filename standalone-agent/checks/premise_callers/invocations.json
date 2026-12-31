@@ -1,0 +1,3826 @@
+{
+  "cases": [
+    {
+      "equivalent": true,
+      "input": {
+        "indent": "    ",
+        "note": "#c0",
+        "text": "[ a ],"
+      },
+      "inside": true,
+      "output": " #c0",
+      "public": false,
+      "task": "attach",
+      "uses": [
+        [
+          "comments",
+          16
+        ]
+      ]
+    },
+    {
+      "equivalent": true,
+      "input": {
+        "indent": "    ",
+        "note": "#c0",
+        "text": "a,"
+      },
+      "inside": true,
+      "output": " #c0",
+      "public": false,
+      "task": "attach",
+      "uses": [
+        [
+          "comments",
+          15
+        ]
+      ]
+    },
+    {
+      "equivalent": true,
+      "input": {
+        "indent": "    ",
+        "note": "#c1",
+        "text": "[ b ]"
+      },
+      "inside": true,
+      "output": " #c1",
+      "public": false,
+      "task": "attach",
+      "uses": [
+        [
+          "comments",
+          16
+        ]
+      ]
+    },
+    {
+      "equivalent": true,
+      "input": {
+        "indent": "    ",
+        "note": "#c1",
+        "text": "b"
+      },
+      "inside": true,
+      "output": " #c1",
+      "public": false,
+      "task": "attach",
+      "uses": [
+        [
+          "comments",
+          15
+        ]
+      ]
+    },
+    {
+      "equivalent": true,
+      "input": {
+        "indent": "  ",
+        "note": "# comment",
+        "text": "key1:\n\n"
+      },
+      "inside": true,
+      "output": "  # comment",
+      "public": false,
+      "task": "attach",
+      "uses": [
+        [
+          "comments",
+          13
+        ]
+      ]
+    },
+    {
+      "equivalent": true,
+      "input": {
+        "indent": "  ",
+        "note": "#c0",
+        "text": "? { a: 1 },"
+      },
+      "inside": true,
+      "output": " #c0",
+      "public": false,
+      "task": "attach",
+      "uses": [
+        [
+          "comments",
+          18
+        ]
+      ]
+    },
+    {
+      "equivalent": true,
+      "input": {
+        "indent": "  ",
+        "note": "#c0",
+        "text": "a,"
+      },
+      "inside": true,
+      "output": " #c0",
+      "public": false,
+      "task": "attach",
+      "uses": [
+        [
+          "comments",
+          17
+        ]
+      ]
+    },
+    {
+      "equivalent": true,
+      "input": {
+        "indent": "  ",
+        "note": "#c1",
+        "text": "b: c,"
+      },
+      "inside": true,
+      "output": " #c1",
+      "public": false,
+      "task": "attach",
+      "uses": [
+        [
+          "comments",
+          17
+        ]
+      ]
+    },
+    {
+      "equivalent": true,
+      "input": {
+        "indent": "  ",
+        "note": "#c1",
+        "text": "b: { c: 2 },"
+      },
+      "inside": true,
+      "output": " #c1",
+      "public": false,
+      "task": "attach",
+      "uses": [
+        [
+          "comments",
+          18
+        ]
+      ]
+    },
+    {
+      "equivalent": true,
+      "input": {
+        "indent": "  ",
+        "note": "#c1",
+        "text": "map:"
+      },
+      "inside": true,
+      "output": " #c1",
+      "public": false,
+      "task": "attach",
+      "uses": [
+        [
+          "comments",
+          9
+        ]
+      ]
+    },
+    {
+      "equivalent": true,
+      "input": {
+        "indent": "  ",
+        "note": "#c2",
+        "text": "d"
+      },
+      "inside": true,
+      "output": " #c2",
+      "public": false,
+      "task": "attach",
+      "uses": [
+        [
+          "comments",
+          17
+        ],
+        [
+          "comments",
+          18
+        ]
+      ]
+    },
+    {
+      "equivalent": true,
+      "input": {
+        "indent": "  ",
+        "note": "#c2",
+        "text": "key2:"
+      },
+      "inside": true,
+      "output": " #c2",
+      "public": false,
+      "task": "attach",
+      "uses": [
+        [
+          "comments",
+          11
+        ]
+      ]
+    },
+    {
+      "equivalent": true,
+      "input": {
+        "indent": "  ",
+        "note": "#c4\n#c5",
+        "text": "key2:"
+      },
+      "inside": true,
+      "output": "\n  #c4\n  #c5",
+      "public": false,
+      "task": "attach",
+      "uses": [
+        [
+          "comments",
+          12
+        ]
+      ]
+    },
+    {
+      "equivalent": true,
+      "input": {
+        "indent": "",
+        "note": "# comment",
+        "text": "[ value1, value2 ]"
+      },
+      "inside": true,
+      "output": " # comment",
+      "public": false,
+      "task": "attach",
+      "uses": [
+        [
+          "comments",
+          19
+        ]
+      ]
+    },
+    {
+      "equivalent": true,
+      "input": {
+        "indent": "",
+        "note": "#comment",
+        "text": "\"string\\0\""
+      },
+      "inside": true,
+      "output": " #comment",
+      "public": false,
+      "task": "attach",
+      "uses": [
+        [
+          "comments",
+          1
+        ]
+      ]
+    },
+    {
+      "equivalent": true,
+      "input": {
+        "indent": "",
+        "note": "#comment",
+        "text": "string"
+      },
+      "inside": true,
+      "output": " #comment",
+      "public": false,
+      "task": "attach",
+      "uses": [
+        [
+          "comments",
+          0
+        ]
+      ]
+    },
+    {
+      "equivalent": true,
+      "input": {
+        "indent": "",
+        "note": "#comment\n#lines",
+        "text": "\"string\\0\""
+      },
+      "inside": true,
+      "output": "\n#comment\n#lines",
+      "public": false,
+      "task": "attach",
+      "uses": [
+        [
+          "comments",
+          4
+        ]
+      ]
+    },
+    {
+      "equivalent": true,
+      "input": {
+        "indent": "",
+        "note": "#comment\n#lines",
+        "text": "string"
+      },
+      "inside": true,
+      "output": "\n#comment\n#lines",
+      "public": false,
+      "task": "attach",
+      "uses": [
+        [
+          "comments",
+          3
+        ]
+      ]
+    },
+    {
+      "equivalent": true,
+      "input": {
+        "indent": "        ",
+        "offset": 0,
+        "text": "abc def ghi jkl mno pqr stu vwx yz\n",
+        "width": 7
+      },
+      "inside": false,
+      "output": "abc def\n        ghi\n        jkl\n        mno\n        pqr\n        stu\n        vwx\n        yz\n",
+      "public": false,
+      "task": "fold",
+      "uses": [
+        [
+          "folds",
+          4
+        ]
+      ]
+    },
+    {
+      "equivalent": true,
+      "input": {
+        "indent": "  ",
+        "offset": 0,
+        "text": "abc def ghi jkl mno pqr stu vwx yz\n",
+        "width": 10
+      },
+      "inside": true,
+      "output": "abc def\n  ghi jkl\n  mno pqr\n  stu vwx\n  yz\n",
+      "public": false,
+      "task": "fold",
+      "uses": [
+        [
+          "folds",
+          3
+        ]
+      ]
+    },
+    {
+      "equivalent": true,
+      "input": {
+        "indent": "",
+        "offset": -8,
+        "text": "abc def ghi jkl mno pqr stu vwx yz\n",
+        "width": 10
+      },
+      "inside": false,
+      "output": "abc def ghi jkl\nmno pqr\nstu vwx yz\n",
+      "public": false,
+      "task": "fold",
+      "uses": [
+        [
+          "folds",
+          7
+        ]
+      ]
+    },
+    {
+      "equivalent": true,
+      "input": {
+        "indent": "",
+        "offset": 0,
+        "text": "abc  def  ghi  jkl  mno  pqr  stu  vwx  yz\n",
+        "width": 10
+      },
+      "inside": true,
+      "output": "abc  def  ghi  jkl  mno  pqr  stu  vwx  yz\n",
+      "public": false,
+      "task": "fold",
+      "uses": [
+        [
+          "folds",
+          8
+        ]
+      ]
+    },
+    {
+      "equivalent": true,
+      "input": {
+        "indent": "",
+        "offset": 0,
+        "text": "abc def ghi jkl mno pqr stu vwx yz\n",
+        "width": 10
+      },
+      "inside": true,
+      "output": "abc def\nghi jkl\nmno pqr\nstu vwx yz\n",
+      "public": false,
+      "task": "fold",
+      "uses": [
+        [
+          "folds",
+          2
+        ]
+      ]
+    },
+    {
+      "equivalent": true,
+      "input": {
+        "indent": "",
+        "offset": 0,
+        "text": "abc def ghi jkl mno pqr stu vwx yz\n",
+        "width": 20
+      },
+      "inside": false,
+      "output": "abc def ghi jkl mno\npqr stu vwx yz\n",
+      "public": false,
+      "task": "fold",
+      "uses": [
+        [
+          "folds",
+          1
+        ]
+      ]
+    },
+    {
+      "equivalent": true,
+      "input": {
+        "indent": "",
+        "offset": 0,
+        "text": "abc def ghi jkl mno pqr stu vwx yz\n",
+        "width": 40
+      },
+      "inside": false,
+      "output": "abc def ghi jkl mno pqr stu vwx yz\n",
+      "public": false,
+      "task": "fold",
+      "uses": [
+        [
+          "folds",
+          0
+        ]
+      ]
+    },
+    {
+      "equivalent": true,
+      "input": {
+        "indent": "",
+        "offset": 8,
+        "text": "abc def ghi jkl mno pqr stu vwx yz\n",
+        "width": 10
+      },
+      "inside": true,
+      "output": "abc\ndef ghi\njkl mno\npqr stu\nvwx yz\n",
+      "public": false,
+      "task": "fold",
+      "uses": [
+        [
+          "folds",
+          6
+        ]
+      ]
+    },
+    {
+      "equivalent": true,
+      "input": {
+        "registered": [
+          "BBB:",
+          "CCC:",
+          "AAA:"
+        ],
+        "visible": [
+          "AAA:",
+          "BBB:",
+          "CCC:",
+          "Commands:"
+        ]
+      },
+      "inside": true,
+      "output": [
+        [
+          "BBB:",
+          [
+            1
+          ]
+        ],
+        [
+          "CCC:",
+          [
+            2
+          ]
+        ],
+        [
+          "AAA:",
+          [
+            0
+          ]
+        ],
+        [
+          "Commands:",
+          [
+            3
+          ]
+        ]
+      ],
+      "public": false,
+      "task": "group",
+      "uses": [
+        [
+          "groups",
+          28
+        ]
+      ]
+    },
+    {
+      "equivalent": true,
+      "input": {
+        "registered": [
+          "BBB:",
+          "CCC:",
+          "AAA:"
+        ],
+        "visible": [
+          "AAA:",
+          "BBB:",
+          "CCC:",
+          "Options:"
+        ]
+      },
+      "inside": true,
+      "output": [
+        [
+          "BBB:",
+          [
+            1
+          ]
+        ],
+        [
+          "CCC:",
+          [
+            2
+          ]
+        ],
+        [
+          "AAA:",
+          [
+            0
+          ]
+        ],
+        [
+          "Options:",
+          [
+            3
+          ]
+        ]
+      ],
+      "public": false,
+      "task": "group",
+      "uses": [
+        [
+          "groups",
+          17
+        ]
+      ]
+    },
+    {
+      "equivalent": true,
+      "input": {
+        "registered": [
+          "Commands:"
+        ],
+        "visible": [
+          "Commands:",
+          "Greek:"
+        ]
+      },
+      "inside": true,
+      "output": [
+        [
+          "Commands:",
+          [
+            0
+          ]
+        ],
+        [
+          "Greek:",
+          [
+            1
+          ]
+        ]
+      ],
+      "public": false,
+      "task": "group",
+      "uses": [
+        [
+          "groups",
+          25
+        ],
+        [
+          "groups",
+          26
+        ]
+      ]
+    },
+    {
+      "equivalent": true,
+      "input": {
+        "registered": [
+          "Greek:",
+          "Greek:"
+        ],
+        "visible": [
+          "Greek:",
+          "Greek:",
+          "Commands:"
+        ]
+      },
+      "inside": true,
+      "output": [
+        [
+          "Greek:",
+          [
+            0,
+            1
+          ]
+        ],
+        [
+          "Commands:",
+          [
+            2
+          ]
+        ]
+      ],
+      "public": false,
+      "task": "group",
+      "uses": [
+        [
+          "groups",
+          3
+        ],
+        [
+          "groups",
+          19
+        ]
+      ]
+    },
+    {
+      "equivalent": true,
+      "input": {
+        "registered": [
+          "Greek:",
+          "Greek:"
+        ],
+        "visible": [
+          "Greek:",
+          "Greek:",
+          "Options:"
+        ]
+      },
+      "inside": true,
+      "output": [
+        [
+          "Greek:",
+          [
+            0,
+            1
+          ]
+        ],
+        [
+          "Options:",
+          [
+            2
+          ]
+        ]
+      ],
+      "public": false,
+      "task": "group",
+      "uses": [
+        [
+          "groups",
+          1
+        ],
+        [
+          "groups",
+          5
+        ]
+      ]
+    },
+    {
+      "equivalent": true,
+      "input": {
+        "registered": [
+          "Greek:",
+          "Latin:"
+        ],
+        "visible": [
+          "Greek:",
+          "Latin:",
+          "Commands:"
+        ]
+      },
+      "inside": true,
+      "output": [
+        [
+          "Greek:",
+          [
+            0
+          ]
+        ],
+        [
+          "Latin:",
+          [
+            1
+          ]
+        ],
+        [
+          "Commands:",
+          [
+            2
+          ]
+        ]
+      ],
+      "public": false,
+      "task": "group",
+      "uses": [
+        [
+          "groups",
+          20
+        ]
+      ]
+    },
+    {
+      "equivalent": true,
+      "input": {
+        "registered": [
+          "Greek:",
+          "Latin:"
+        ],
+        "visible": [
+          "Greek:",
+          "Latin:",
+          "Options:"
+        ]
+      },
+      "inside": true,
+      "output": [
+        [
+          "Greek:",
+          [
+            0
+          ]
+        ],
+        [
+          "Latin:",
+          [
+            1
+          ]
+        ],
+        [
+          "Options:",
+          [
+            2
+          ]
+        ]
+      ],
+      "public": false,
+      "task": "group",
+      "uses": [
+        [
+          "groups",
+          6
+        ]
+      ]
+    },
+    {
+      "equivalent": true,
+      "input": {
+        "registered": [
+          "Greek:"
+        ],
+        "visible": [
+          "Commands:"
+        ]
+      },
+      "inside": true,
+      "output": [
+        [
+          "Greek:",
+          []
+        ],
+        [
+          "Commands:",
+          [
+            0
+          ]
+        ]
+      ],
+      "public": false,
+      "task": "group",
+      "uses": [
+        [
+          "groups",
+          24
+        ]
+      ]
+    },
+    {
+      "equivalent": true,
+      "input": {
+        "registered": [
+          "Greek:"
+        ],
+        "visible": [
+          "Greek:",
+          "Commands:"
+        ]
+      },
+      "inside": true,
+      "output": [
+        [
+          "Greek:",
+          [
+            0
+          ]
+        ],
+        [
+          "Commands:",
+          [
+            1
+          ]
+        ]
+      ],
+      "public": false,
+      "task": "group",
+      "uses": [
+        [
+          "groups",
+          2
+        ],
+        [
+          "groups",
+          18
+        ],
+        [
+          "groups",
+          21
+        ]
+      ]
+    },
+    {
+      "equivalent": true,
+      "input": {
+        "registered": [
+          "Greek:"
+        ],
+        "visible": [
+          "Greek:",
+          "Options:"
+        ]
+      },
+      "inside": true,
+      "output": [
+        [
+          "Greek:",
+          [
+            0
+          ]
+        ],
+        [
+          "Options:",
+          [
+            1
+          ]
+        ]
+      ],
+      "public": false,
+      "task": "group",
+      "uses": [
+        [
+          "groups",
+          0
+        ],
+        [
+          "groups",
+          4
+        ],
+        [
+          "groups",
+          7
+        ],
+        [
+          "groups",
+          15
+        ]
+      ]
+    },
+    {
+      "equivalent": true,
+      "input": {
+        "registered": [
+          "Greek:"
+        ],
+        "visible": [
+          "Options:"
+        ]
+      },
+      "inside": true,
+      "output": [
+        [
+          "Greek:",
+          []
+        ],
+        [
+          "Options:",
+          [
+            0
+          ]
+        ]
+      ],
+      "public": false,
+      "task": "group",
+      "uses": [
+        [
+          "groups",
+          10
+        ]
+      ]
+    },
+    {
+      "equivalent": true,
+      "input": {
+        "registered": [
+          "Latin:",
+          "Latin:",
+          "Greek:",
+          "Greek:"
+        ],
+        "visible": [
+          "Greek:",
+          "Greek:",
+          "Latin:",
+          "Commands:",
+          "Latin:"
+        ]
+      },
+      "inside": true,
+      "output": [
+        [
+          "Latin:",
+          [
+            2,
+            4
+          ]
+        ],
+        [
+          "Greek:",
+          [
+            0,
+            1
+          ]
+        ],
+        [
+          "Commands:",
+          [
+            3
+          ]
+        ]
+      ],
+      "public": false,
+      "task": "group",
+      "uses": [
+        [
+          "groups",
+          27
+        ]
+      ]
+    },
+    {
+      "equivalent": true,
+      "input": {
+        "registered": [
+          "Latin:",
+          "Latin:",
+          "Greek:",
+          "Greek:"
+        ],
+        "visible": [
+          "Greek:",
+          "Greek:",
+          "Latin:",
+          "Options:",
+          "Latin:"
+        ]
+      },
+      "inside": true,
+      "output": [
+        [
+          "Latin:",
+          [
+            2,
+            4
+          ]
+        ],
+        [
+          "Greek:",
+          [
+            0,
+            1
+          ]
+        ],
+        [
+          "Options:",
+          [
+            3
+          ]
+        ]
+      ],
+      "public": false,
+      "task": "group",
+      "uses": [
+        [
+          "groups",
+          16
+        ]
+      ]
+    },
+    {
+      "equivalent": true,
+      "input": {
+        "registered": [
+          "Latin:"
+        ],
+        "visible": [
+          "Latin:",
+          "Commands:"
+        ]
+      },
+      "inside": true,
+      "output": [
+        [
+          "Latin:",
+          [
+            0
+          ]
+        ],
+        [
+          "Commands:",
+          [
+            1
+          ]
+        ]
+      ],
+      "public": false,
+      "task": "group",
+      "uses": [
+        [
+          "groups",
+          22
+        ]
+      ]
+    },
+    {
+      "equivalent": true,
+      "input": {
+        "registered": [
+          "Latin:"
+        ],
+        "visible": [
+          "Latin:",
+          "Options:"
+        ]
+      },
+      "inside": true,
+      "output": [
+        [
+          "Latin:",
+          [
+            0
+          ]
+        ],
+        [
+          "Options:",
+          [
+            1
+          ]
+        ]
+      ],
+      "public": false,
+      "task": "group",
+      "uses": [
+        [
+          "groups",
+          8
+        ]
+      ]
+    },
+    {
+      "equivalent": true,
+      "input": {
+        "registered": [
+          "Options:"
+        ],
+        "visible": [
+          "Options:",
+          "Information:"
+        ]
+      },
+      "inside": false,
+      "output": [
+        [
+          "Options:",
+          [
+            0
+          ]
+        ],
+        [
+          "Information:",
+          [
+            1
+          ]
+        ]
+      ],
+      "public": false,
+      "task": "group",
+      "uses": [
+        [
+          "groups",
+          13
+        ],
+        [
+          "groups",
+          14
+        ]
+      ]
+    },
+    {
+      "equivalent": true,
+      "input": {
+        "registered": [],
+        "visible": [
+          "Greek:"
+        ]
+      },
+      "inside": true,
+      "output": [
+        [
+          "Greek:",
+          [
+            0
+          ]
+        ]
+      ],
+      "public": false,
+      "task": "group",
+      "uses": [
+        [
+          "groups",
+          11
+        ],
+        [
+          "groups",
+          12
+        ]
+      ]
+    },
+    {
+      "equivalent": true,
+      "input": {
+        "registered": [],
+        "visible": [
+          "Options:"
+        ]
+      },
+      "inside": true,
+      "output": [
+        [
+          "Options:",
+          [
+            0
+          ]
+        ]
+      ],
+      "public": false,
+      "task": "group",
+      "uses": [
+        [
+          "groups",
+          2
+        ],
+        [
+          "groups",
+          3
+        ],
+        [
+          "groups",
+          9
+        ],
+        [
+          "groups",
+          18
+        ],
+        [
+          "groups",
+          19
+        ],
+        [
+          "groups",
+          20
+        ],
+        [
+          "groups",
+          21
+        ],
+        [
+          "groups",
+          22
+        ],
+        [
+          "groups",
+          23
+        ],
+        [
+          "groups",
+          24
+        ],
+        [
+          "groups",
+          25
+        ],
+        [
+          "groups",
+          26
+        ],
+        [
+          "groups",
+          27
+        ],
+        [
+          "groups",
+          28
+        ]
+      ]
+    },
+    {
+      "equivalent": true,
+      "input": {
+        "registered": [],
+        "visible": []
+      },
+      "inside": true,
+      "output": [],
+      "public": true,
+      "task": "group",
+      "uses": [
+        [
+          "groups",
+          0
+        ],
+        [
+          "groups",
+          1
+        ],
+        [
+          "groups",
+          4
+        ],
+        [
+          "groups",
+          5
+        ],
+        [
+          "groups",
+          6
+        ],
+        [
+          "groups",
+          7
+        ],
+        [
+          "groups",
+          8
+        ],
+        [
+          "groups",
+          9
+        ],
+        [
+          "groups",
+          10
+        ],
+        [
+          "groups",
+          11
+        ],
+        [
+          "groups",
+          12
+        ],
+        [
+          "groups",
+          13
+        ],
+        [
+          "groups",
+          14
+        ],
+        [
+          "groups",
+          15
+        ],
+        [
+          "groups",
+          16
+        ],
+        [
+          "groups",
+          17
+        ],
+        [
+          "groups",
+          23
+        ]
+      ]
+    },
+    {
+      "equivalent": true,
+      "input": {
+        "negative": false,
+        "paired": true,
+        "preset": "FALSE",
+        "value": "FALSE"
+      },
+      "inside": false,
+      "output": false,
+      "public": false,
+      "task": "origin",
+      "uses": [
+        [
+          "origins",
+          11
+        ]
+      ]
+    },
+    {
+      "equivalent": true,
+      "input": {
+        "negative": false,
+        "paired": true,
+        "preset": "FALSE",
+        "value": "foo"
+      },
+      "inside": false,
+      "output": true,
+      "public": false,
+      "task": "origin",
+      "uses": [
+        [
+          "origins",
+          12
+        ]
+      ]
+    },
+    {
+      "equivalent": true,
+      "input": {
+        "negative": false,
+        "paired": true,
+        "value": false
+      },
+      "inside": true,
+      "output": false,
+      "public": true,
+      "task": "origin",
+      "uses": [
+        [
+          "origins",
+          7
+        ]
+      ]
+    },
+    {
+      "equivalent": true,
+      "input": {
+        "negative": false,
+        "paired": true,
+        "value": true
+      },
+      "inside": true,
+      "output": true,
+      "public": true,
+      "task": "origin",
+      "uses": [
+        [
+          "origins",
+          8
+        ]
+      ]
+    },
+    {
+      "equivalent": true,
+      "input": {
+        "negative": true,
+        "paired": true,
+        "preset": "FALSE",
+        "value": "FALSE"
+      },
+      "inside": false,
+      "output": true,
+      "public": false,
+      "task": "origin",
+      "uses": [
+        [
+          "origins",
+          9
+        ]
+      ]
+    },
+    {
+      "equivalent": true,
+      "input": {
+        "negative": true,
+        "paired": true,
+        "preset": "FALSE",
+        "value": "foo"
+      },
+      "inside": false,
+      "output": false,
+      "public": false,
+      "task": "origin",
+      "uses": [
+        [
+          "origins",
+          10
+        ]
+      ]
+    },
+    {
+      "equivalent": true,
+      "input": {
+        "negative": true,
+        "paired": true,
+        "value": false
+      },
+      "inside": true,
+      "output": true,
+      "public": true,
+      "task": "origin",
+      "uses": [
+        [
+          "origins",
+          5
+        ]
+      ]
+    },
+    {
+      "equivalent": true,
+      "input": {
+        "negative": true,
+        "paired": true,
+        "value": true
+      },
+      "inside": true,
+      "output": false,
+      "public": false,
+      "task": "origin",
+      "uses": [
+        [
+          "origins",
+          6
+        ]
+      ]
+    },
+    {
+      "equivalent": true,
+      "input": {
+        "separate": false,
+        "strip": false,
+        "text": ""
+      },
+      "inside": true,
+      "output": [],
+      "public": false,
+      "task": "split",
+      "uses": [
+        [
+          "lines",
+          5
+        ]
+      ]
+    },
+    {
+      "equivalent": true,
+      "input": {
+        "separate": false,
+        "strip": false,
+        "text": "[\n  10,\n  20,\n  30\n]"
+      },
+      "inside": true,
+      "output": [
+        "[\n",
+        "  10,\n",
+        "  20,\n",
+        "  30\n",
+        "]"
+      ],
+      "public": false,
+      "task": "split",
+      "uses": [
+        [
+          "lines",
+          15
+        ]
+      ]
+    },
+    {
+      "equivalent": true,
+      "input": {
+        "separate": false,
+        "strip": false,
+        "text": "a\nb"
+      },
+      "inside": true,
+      "output": [
+        "a\n",
+        "b"
+      ],
+      "public": true,
+      "task": "split",
+      "uses": [
+        [
+          "lines",
+          19
+        ],
+        [
+          "lines",
+          19
+        ],
+        [
+          "lines",
+          19
+        ]
+      ]
+    },
+    {
+      "equivalent": true,
+      "input": {
+        "separate": false,
+        "strip": false,
+        "text": "a\nb\nc"
+      },
+      "inside": true,
+      "output": [
+        "a\n",
+        "b\n",
+        "c"
+      ],
+      "public": false,
+      "task": "split",
+      "uses": [
+        [
+          "lines",
+          19
+        ],
+        [
+          "lines",
+          19
+        ],
+        [
+          "lines",
+          19
+        ]
+      ]
+    },
+    {
+      "equivalent": true,
+      "input": {
+        "separate": false,
+        "strip": false,
+        "text": "a\nb\nc\nd\n"
+      },
+      "inside": true,
+      "output": [
+        "a\n",
+        "b\n",
+        "c\n",
+        "d\n"
+      ],
+      "public": false,
+      "task": "split",
+      "uses": [
+        [
+          "lines",
+          6
+        ],
+        [
+          "lines",
+          6
+        ]
+      ]
+    },
+    {
+      "equivalent": true,
+      "input": {
+        "separate": false,
+        "strip": false,
+        "text": "a\nc\nb\nd\n"
+      },
+      "inside": true,
+      "output": [
+        "a\n",
+        "c\n",
+        "b\n",
+        "d\n"
+      ],
+      "public": false,
+      "task": "split",
+      "uses": [
+        [
+          "lines",
+          6
+        ],
+        [
+          "lines",
+          6
+        ]
+      ]
+    },
+    {
+      "equivalent": true,
+      "input": {
+        "separate": false,
+        "strip": false,
+        "text": "foo\n \nbar"
+      },
+      "inside": true,
+      "output": [
+        "foo\n",
+        " \n",
+        "bar"
+      ],
+      "public": false,
+      "task": "split",
+      "uses": [
+        [
+          "lines",
+          16
+        ]
+      ]
+    },
+    {
+      "equivalent": true,
+      "input": {
+        "separate": false,
+        "strip": false,
+        "text": "foo\n\nbar"
+      },
+      "inside": true,
+      "output": [
+        "foo\n",
+        "\n",
+        "bar"
+      ],
+      "public": false,
+      "task": "split",
+      "uses": [
+        [
+          "lines",
+          16
+        ]
+      ]
+    },
+    {
+      "equivalent": true,
+      "input": {
+        "separate": false,
+        "strip": false,
+        "text": "foo\nbar\n  \n  \n  \n"
+      },
+      "inside": true,
+      "output": [
+        "foo\n",
+        "bar\n",
+        "  \n",
+        "  \n",
+        "  \n"
+      ],
+      "public": false,
+      "task": "split",
+      "uses": [
+        [
+          "lines",
+          14
+        ]
+      ]
+    },
+    {
+      "equivalent": true,
+      "input": {
+        "separate": false,
+        "strip": false,
+        "text": "foo\nbar\n"
+      },
+      "inside": true,
+      "output": [
+        "foo\n",
+        "bar\n"
+      ],
+      "public": false,
+      "task": "split",
+      "uses": [
+        [
+          "lines",
+          14
+        ],
+        [
+          "lines",
+          14
+        ]
+      ]
+    },
+    {
+      "equivalent": true,
+      "input": {
+        "separate": false,
+        "strip": false,
+        "text": "foo\nbar\n\n"
+      },
+      "inside": true,
+      "output": [
+        "foo\n",
+        "bar\n",
+        "\n"
+      ],
+      "public": false,
+      "task": "split",
+      "uses": [
+        [
+          "lines",
+          14
+        ]
+      ]
+    },
+    {
+      "equivalent": true,
+      "input": {
+        "separate": false,
+        "strip": false,
+        "text": "foo\nbar\nbaz\nqux\n"
+      },
+      "inside": true,
+      "output": [
+        "foo\n",
+        "bar\n",
+        "baz\n",
+        "qux\n"
+      ],
+      "public": false,
+      "task": "split",
+      "uses": [
+        [
+          "lines",
+          8
+        ],
+        [
+          "lines",
+          8
+        ],
+        [
+          "lines",
+          9
+        ],
+        [
+          "lines",
+          10
+        ]
+      ]
+    },
+    {
+      "equivalent": true,
+      "input": {
+        "separate": false,
+        "strip": false,
+        "text": "fox\nbar\nbaz\nqux\n"
+      },
+      "inside": true,
+      "output": [
+        "fox\n",
+        "bar\n",
+        "baz\n",
+        "qux\n"
+      ],
+      "public": false,
+      "task": "split",
+      "uses": [
+        [
+          "lines",
+          9
+        ],
+        [
+          "lines",
+          10
+        ]
+      ]
+    },
+    {
+      "equivalent": true,
+      "input": {
+        "separate": false,
+        "strip": false,
+        "text": "line\n value\nline"
+      },
+      "inside": true,
+      "output": [
+        "line\n",
+        " value\n",
+        "line"
+      ],
+      "public": false,
+      "task": "split",
+      "uses": [
+        [
+          "lines",
+          13
+        ],
+        [
+          "lines",
+          13
+        ]
+      ]
+    },
+    {
+      "equivalent": true,
+      "input": {
+        "separate": false,
+        "strip": false,
+        "text": "line\n\nnew value\n\nline"
+      },
+      "inside": true,
+      "output": [
+        "line\n",
+        "\n",
+        "new value\n",
+        "\n",
+        "line"
+      ],
+      "public": false,
+      "task": "split",
+      "uses": [
+        [
+          "lines",
+          4
+        ]
+      ]
+    },
+    {
+      "equivalent": true,
+      "input": {
+        "separate": false,
+        "strip": false,
+        "text": "line\n\nold value \n\nline"
+      },
+      "inside": true,
+      "output": [
+        "line\n",
+        "\n",
+        "old value \n",
+        "\n",
+        "line"
+      ],
+      "public": false,
+      "task": "split",
+      "uses": [
+        [
+          "lines",
+          4
+        ],
+        [
+          "lines",
+          5
+        ]
+      ]
+    },
+    {
+      "equivalent": true,
+      "input": {
+        "separate": false,
+        "strip": false,
+        "text": "line\nnew value\nline"
+      },
+      "inside": true,
+      "output": [
+        "line\n",
+        "new value\n",
+        "line"
+      ],
+      "public": false,
+      "task": "split",
+      "uses": [
+        [
+          "lines",
+          0
+        ],
+        [
+          "lines",
+          7
+        ],
+        [
+          "lines",
+          11
+        ]
+      ]
+    },
+    {
+      "equivalent": true,
+      "input": {
+        "separate": false,
+        "strip": false,
+        "text": "line\nold value\nline"
+      },
+      "inside": true,
+      "output": [
+        "line\n",
+        "old value\n",
+        "line"
+      ],
+      "public": false,
+      "task": "split",
+      "uses": [
+        [
+          "lines",
+          0
+        ],
+        [
+          "lines",
+          7
+        ],
+        [
+          "lines",
+          11
+        ]
+      ]
+    },
+    {
+      "equivalent": true,
+      "input": {
+        "separate": false,
+        "strip": false,
+        "text": "line\nvalue \nline"
+      },
+      "inside": true,
+      "output": [
+        "line\n",
+        "value \n",
+        "line"
+      ],
+      "public": false,
+      "task": "split",
+      "uses": [
+        [
+          "lines",
+          2
+        ],
+        [
+          "lines",
+          13
+        ],
+        [
+          "lines",
+          13
+        ]
+      ]
+    },
+    {
+      "equivalent": true,
+      "input": {
+        "separate": false,
+        "strip": false,
+        "text": "line\nvalue\nline"
+      },
+      "inside": true,
+      "output": [
+        "line\n",
+        "value\n",
+        "line"
+      ],
+      "public": false,
+      "task": "split",
+      "uses": [
+        [
+          "lines",
+          1
+        ],
+        [
+          "lines",
+          1
+        ],
+        [
+          "lines",
+          2
+        ],
+        [
+          "lines",
+          12
+        ],
+        [
+          "lines",
+          12
+        ],
+        [
+          "lines",
+          13
+        ],
+        [
+          "lines",
+          13
+        ],
+        [
+          "lines",
+          13
+        ],
+        [
+          "lines",
+          13
+        ]
+      ]
+    },
+    {
+      "equivalent": true,
+      "input": {
+        "separate": false,
+        "strip": false,
+        "text": "line\r\nnew value\r\nline"
+      },
+      "inside": true,
+      "output": [
+        "line\r\n",
+        "new value\r\n",
+        "line"
+      ],
+      "public": false,
+      "task": "split",
+      "uses": [
+        [
+          "lines",
+          3
+        ],
+        [
+          "lines",
+          17
+        ]
+      ]
+    },
+    {
+      "equivalent": true,
+      "input": {
+        "separate": false,
+        "strip": false,
+        "text": "line\r\nold value \r\nline"
+      },
+      "inside": true,
+      "output": [
+        "line\r\n",
+        "old value \r\n",
+        "line"
+      ],
+      "public": false,
+      "task": "split",
+      "uses": [
+        [
+          "lines",
+          3
+        ],
+        [
+          "lines",
+          17
+        ]
+      ]
+    },
+    {
+      "equivalent": true,
+      "input": {
+        "separate": false,
+        "strip": false,
+        "text": "{\n  \"data\": [\n    10,\n    42,\n    30\n  ]\n}"
+      },
+      "inside": true,
+      "output": [
+        "{\n",
+        "  \"data\": [\n",
+        "    10,\n",
+        "    42,\n",
+        "    30\n",
+        "  ]\n",
+        "}"
+      ],
+      "public": false,
+      "task": "split",
+      "uses": [
+        [
+          "lines",
+          15
+        ]
+      ]
+    },
+    {
+      "equivalent": true,
+      "input": {
+        "separate": false,
+        "strip": true,
+        "text": "line\nline"
+      },
+      "inside": true,
+      "output": [
+        "line\n",
+        "line"
+      ],
+      "public": false,
+      "task": "split",
+      "uses": [
+        [
+          "lines",
+          -1
+        ]
+      ]
+    },
+    {
+      "equivalent": true,
+      "input": {
+        "separate": false,
+        "strip": true,
+        "text": "line\r\nline"
+      },
+      "inside": true,
+      "output": [
+        "line\n",
+        "line"
+      ],
+      "public": false,
+      "task": "split",
+      "uses": [
+        [
+          "lines",
+          -1
+        ]
+      ]
+    },
+    {
+      "equivalent": true,
+      "input": {
+        "separate": true,
+        "strip": false,
+        "text": "line1\nline2\n   \nline4\n \n"
+      },
+      "inside": true,
+      "output": [
+        "line1",
+        "\n",
+        "line2",
+        "\n",
+        "   ",
+        "\n",
+        "line4",
+        "\n",
+        " ",
+        "\n"
+      ],
+      "public": false,
+      "task": "split",
+      "uses": [
+        [
+          "lines",
+          18
+        ]
+      ]
+    },
+    {
+      "equivalent": true,
+      "input": {
+        "separate": true,
+        "strip": false,
+        "text": "line1\nline2\n\n\nline4\n   \n"
+      },
+      "inside": true,
+      "output": [
+        "line1",
+        "\n",
+        "line2",
+        "\n",
+        "",
+        "\n",
+        "",
+        "\n",
+        "line4",
+        "\n",
+        "   ",
+        "\n"
+      ],
+      "public": false,
+      "task": "split",
+      "uses": [
+        [
+          "lines",
+          18
+        ]
+      ]
+    },
+    {
+      "equivalent": true,
+      "input": {
+        "separate": true,
+        "strip": false,
+        "text": "restaurant"
+      },
+      "inside": true,
+      "output": [
+        "restaurant"
+      ],
+      "public": false,
+      "task": "split",
+      "uses": [
+        [
+          "lines",
+          -1
+        ],
+        [
+          "lines",
+          -1
+        ]
+      ]
+    },
+    {
+      "equivalent": true,
+      "input": {
+        "separate": true,
+        "strip": false,
+        "text": "restaurant\n"
+      },
+      "inside": true,
+      "output": [
+        "restaurant",
+        "\n"
+      ],
+      "public": false,
+      "task": "split",
+      "uses": [
+        [
+          "lines",
+          -1
+        ]
+      ]
+    },
+    {
+      "equivalent": true,
+      "input": {
+        "separate": true,
+        "strip": false,
+        "text": "restaurant\nhello"
+      },
+      "inside": true,
+      "output": [
+        "restaurant",
+        "\n",
+        "hello"
+      ],
+      "public": false,
+      "task": "split",
+      "uses": [
+        [
+          "lines",
+          -1
+        ]
+      ]
+    },
+    {
+      "equivalent": true,
+      "input": {
+        "aliases": [
+          "alias"
+        ],
+        "args": [
+          "<argument>"
+        ],
+        "flags": true,
+        "name": "program"
+      },
+      "inside": false,
+      "output": "program|alias [options] <argument>",
+      "public": false,
+      "task": "term",
+      "uses": [
+        [
+          "terms",
+          4
+        ]
+      ]
+    },
+    {
+      "equivalent": true,
+      "input": {
+        "aliases": [
+          "alias"
+        ],
+        "args": [],
+        "flags": false,
+        "name": "program"
+      },
+      "inside": true,
+      "output": "program|alias",
+      "public": false,
+      "task": "term",
+      "uses": [
+        [
+          "terms",
+          1
+        ]
+      ]
+    },
+    {
+      "equivalent": true,
+      "input": {
+        "aliases": [],
+        "args": [
+          "<argument>"
+        ],
+        "flags": false,
+        "name": "program"
+      },
+      "inside": false,
+      "output": "program <argument>",
+      "public": false,
+      "task": "term",
+      "uses": [
+        [
+          "terms",
+          3
+        ]
+      ]
+    },
+    {
+      "equivalent": true,
+      "input": {
+        "aliases": [],
+        "args": [
+          "[command]"
+        ],
+        "flags": false,
+        "name": "help"
+      },
+      "inside": false,
+      "output": "help [command]",
+      "public": false,
+      "task": "term",
+      "uses": [
+        [
+          "groups",
+          2
+        ],
+        [
+          "groups",
+          2
+        ],
+        [
+          "groups",
+          3
+        ],
+        [
+          "groups",
+          3
+        ],
+        [
+          "groups",
+          18
+        ],
+        [
+          "groups",
+          18
+        ],
+        [
+          "groups",
+          19
+        ],
+        [
+          "groups",
+          19
+        ],
+        [
+          "groups",
+          20
+        ],
+        [
+          "groups",
+          20
+        ],
+        [
+          "groups",
+          21
+        ],
+        [
+          "groups",
+          21
+        ],
+        [
+          "groups",
+          22
+        ],
+        [
+          "groups",
+          22
+        ],
+        [
+          "groups",
+          24
+        ],
+        [
+          "groups",
+          24
+        ],
+        [
+          "groups",
+          26
+        ],
+        [
+          "groups",
+          26
+        ],
+        [
+          "groups",
+          27
+        ],
+        [
+          "groups",
+          27
+        ],
+        [
+          "groups",
+          28
+        ],
+        [
+          "groups",
+          28
+        ]
+      ]
+    },
+    {
+      "equivalent": true,
+      "input": {
+        "aliases": [],
+        "args": [],
+        "flags": false,
+        "name": "aaa"
+      },
+      "inside": true,
+      "output": "aaa",
+      "public": false,
+      "task": "term",
+      "uses": [
+        [
+          "groups",
+          28
+        ],
+        [
+          "groups",
+          28
+        ]
+      ]
+    },
+    {
+      "equivalent": true,
+      "input": {
+        "aliases": [],
+        "args": [],
+        "flags": false,
+        "name": "alpha"
+      },
+      "inside": true,
+      "output": "alpha",
+      "public": false,
+      "task": "term",
+      "uses": [
+        [
+          "groups",
+          2
+        ],
+        [
+          "groups",
+          2
+        ],
+        [
+          "groups",
+          3
+        ],
+        [
+          "groups",
+          3
+        ],
+        [
+          "groups",
+          18
+        ],
+        [
+          "groups",
+          18
+        ],
+        [
+          "groups",
+          19
+        ],
+        [
+          "groups",
+          19
+        ],
+        [
+          "groups",
+          20
+        ],
+        [
+          "groups",
+          20
+        ],
+        [
+          "groups",
+          21
+        ],
+        [
+          "groups",
+          21
+        ],
+        [
+          "groups",
+          27
+        ],
+        [
+          "groups",
+          27
+        ]
+      ]
+    },
+    {
+      "equivalent": true,
+      "input": {
+        "aliases": [],
+        "args": [],
+        "flags": false,
+        "name": "assist"
+      },
+      "inside": true,
+      "output": "assist",
+      "public": false,
+      "task": "term",
+      "uses": [
+        [
+          "groups",
+          25
+        ],
+        [
+          "groups",
+          25
+        ]
+      ]
+    },
+    {
+      "equivalent": true,
+      "input": {
+        "aliases": [],
+        "args": [],
+        "flags": false,
+        "name": "bbb"
+      },
+      "inside": true,
+      "output": "bbb",
+      "public": false,
+      "task": "term",
+      "uses": [
+        [
+          "groups",
+          28
+        ],
+        [
+          "groups",
+          28
+        ]
+      ]
+    },
+    {
+      "equivalent": true,
+      "input": {
+        "aliases": [],
+        "args": [],
+        "flags": false,
+        "name": "beta"
+      },
+      "inside": true,
+      "output": "beta",
+      "public": false,
+      "task": "term",
+      "uses": [
+        [
+          "groups",
+          3
+        ],
+        [
+          "groups",
+          3
+        ],
+        [
+          "groups",
+          19
+        ],
+        [
+          "groups",
+          19
+        ],
+        [
+          "groups",
+          27
+        ],
+        [
+          "groups",
+          27
+        ]
+      ]
+    },
+    {
+      "equivalent": true,
+      "input": {
+        "aliases": [],
+        "args": [],
+        "flags": false,
+        "name": "ccc"
+      },
+      "inside": true,
+      "output": "ccc",
+      "public": false,
+      "task": "term",
+      "uses": [
+        [
+          "groups",
+          28
+        ],
+        [
+          "groups",
+          28
+        ]
+      ]
+    },
+    {
+      "equivalent": true,
+      "input": {
+        "aliases": [],
+        "args": [],
+        "flags": false,
+        "name": "duo"
+      },
+      "inside": true,
+      "output": "duo",
+      "public": false,
+      "task": "term",
+      "uses": [
+        [
+          "groups",
+          27
+        ],
+        [
+          "groups",
+          27
+        ]
+      ]
+    },
+    {
+      "equivalent": true,
+      "input": {
+        "aliases": [],
+        "args": [],
+        "flags": false,
+        "name": "foo"
+      },
+      "inside": true,
+      "output": "foo",
+      "public": false,
+      "task": "term",
+      "uses": [
+        [
+          "groups",
+          25
+        ],
+        [
+          "groups",
+          25
+        ],
+        [
+          "groups",
+          26
+        ],
+        [
+          "groups",
+          26
+        ]
+      ]
+    },
+    {
+      "equivalent": true,
+      "input": {
+        "aliases": [],
+        "args": [],
+        "flags": false,
+        "name": "program"
+      },
+      "inside": true,
+      "output": "program",
+      "public": false,
+      "task": "term",
+      "uses": [
+        [
+          "terms",
+          0
+        ]
+      ]
+    },
+    {
+      "equivalent": true,
+      "input": {
+        "aliases": [],
+        "args": [],
+        "flags": false,
+        "name": "unus"
+      },
+      "inside": true,
+      "output": "unus",
+      "public": false,
+      "task": "term",
+      "uses": [
+        [
+          "groups",
+          20
+        ],
+        [
+          "groups",
+          20
+        ],
+        [
+          "groups",
+          22
+        ],
+        [
+          "groups",
+          22
+        ],
+        [
+          "groups",
+          27
+        ],
+        [
+          "groups",
+          27
+        ]
+      ]
+    },
+    {
+      "equivalent": true,
+      "input": {
+        "aliases": [],
+        "args": [],
+        "flags": true,
+        "name": "program"
+      },
+      "inside": true,
+      "output": "program [options]",
+      "public": false,
+      "task": "term",
+      "uses": [
+        [
+          "terms",
+          2
+        ]
+      ]
+    },
+    {
+      "equivalent": true,
+      "input": {
+        "min": 1,
+        "text": " x x x x x x x x yy yy yy yy yy yy",
+        "width": 14
+      },
+      "inside": true,
+      "output": " x x x x x x x\nx yy yy yy yy\nyy yy",
+      "public": false,
+      "task": "wrap",
+      "uses": [
+        [
+          "wraps",
+          14
+        ]
+      ]
+    },
+    {
+      "equivalent": true,
+      "input": {
+        "min": 40,
+        "text": "  abc",
+        "width": 50
+      },
+      "inside": false,
+      "output": "  abc",
+      "public": false,
+      "task": "wrap",
+      "uses": [
+        [
+          "wraps",
+          4
+        ]
+      ]
+    },
+    {
+      "equivalent": true,
+      "input": {
+        "min": 40,
+        "text": " \t  ",
+        "width": 50
+      },
+      "inside": false,
+      "output": "",
+      "public": false,
+      "task": "wrap",
+      "uses": [
+        [
+          "wraps",
+          3
+        ]
+      ]
+    },
+    {
+      "equivalent": true,
+      "input": {
+        "min": 40,
+        "text": " x x x x x x x x yy yy yy yy yy yy",
+        "width": 14
+      },
+      "inside": false,
+      "output": " x x x x x x x x yy yy yy yy yy yy",
+      "public": false,
+      "task": "wrap",
+      "uses": [
+        [
+          "wraps",
+          13
+        ]
+      ]
+    },
+    {
+      "equivalent": true,
+      "input": {
+        "min": 40,
+        "text": "",
+        "width": 50
+      },
+      "inside": false,
+      "output": "",
+      "public": false,
+      "task": "wrap",
+      "uses": [
+        [
+          "wraps",
+          0
+        ]
+      ]
+    },
+    {
+      "equivalent": true,
+      "input": {
+        "min": 40,
+        "text": "123   456   ",
+        "width": 50
+      },
+      "inside": false,
+      "output": "123   456",
+      "public": false,
+      "task": "wrap",
+      "uses": [
+        [
+          "wraps",
+          6
+        ],
+        [
+          "wraps",
+          7
+        ]
+      ]
+    },
+    {
+      "equivalent": true,
+      "input": {
+        "min": 40,
+        "text": "123   456",
+        "width": 50
+      },
+      "inside": false,
+      "output": "123   456",
+      "public": false,
+      "task": "wrap",
+      "uses": [
+        [
+          "wraps",
+          5
+        ]
+      ]
+    },
+    {
+      "equivalent": true,
+      "input": {
+        "min": 40,
+        "text": "123 567 901 345 789 123 567 901 345 789 123 567 901",
+        "width": 45
+      },
+      "inside": false,
+      "output": "123 567 901 345 789 123 567 901 345 789 123\n567 901",
+      "public": false,
+      "task": "wrap",
+      "uses": [
+        [
+          "wraps",
+          8
+        ]
+      ]
+    },
+    {
+      "equivalent": true,
+      "input": {
+        "min": 40,
+        "text": "XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX 1 2 3",
+        "width": 40
+      },
+      "inside": false,
+      "output": "XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX\n1 2 3",
+      "public": false,
+      "task": "wrap",
+      "uses": [
+        [
+          "wraps",
+          12
+        ]
+      ]
+    },
+    {
+      "equivalent": true,
+      "input": {
+        "min": 40,
+        "text": "XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX 1 2 3",
+        "width": 41
+      },
+      "inside": false,
+      "output": "XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX 1\n2 3",
+      "public": false,
+      "task": "wrap",
+      "uses": [
+        [
+          "wraps",
+          12
+        ]
+      ]
+    },
+    {
+      "equivalent": true,
+      "input": {
+        "min": 40,
+        "text": "\n\n\n",
+        "width": 50
+      },
+      "inside": false,
+      "output": "\n\n\n",
+      "public": false,
+      "task": "wrap",
+      "uses": [
+        [
+          "wraps",
+          1
+        ]
+      ]
+    },
+    {
+      "equivalent": true,
+      "input": {
+        "min": 40,
+        "text": "\r\n\r\n\r\n",
+        "width": 50
+      },
+      "inside": false,
+      "output": "\n\n\n",
+      "public": false,
+      "task": "wrap",
+      "uses": [
+        [
+          "wraps",
+          2
+        ]
+      ]
+    },
+    {
+      "equivalent": false,
+      "input": {
+        "min": 40,
+        "text": "\u001b[4mXYZ\u001b[24m ABC ABC ABC ABC ABC ABC ABC ABC ABC ABC ABC ABC ABC ABC ABC ABC ABC ABC ABC",
+        "width": 44
+      },
+      "inside": false,
+      "output": "\u001b[4mXYZ\u001b[24m ABC ABC ABC ABC ABC ABC ABC ABC ABC ABC\nABC ABC ABC ABC ABC ABC ABC ABC ABC",
+      "public": false,
+      "task": "wrap",
+      "uses": [
+        [
+          "wraps",
+          9
+        ]
+      ]
+    },
+    {
+      "equivalent": true,
+      "input": {
+        "min": 40,
+        "text": "abcabcabcabcabcabcabcabcabcabcabcabcabcabcabcabcabcabcabcabc",
+        "width": 40
+      },
+      "inside": false,
+      "output": "abcabcabcabcabcabcabcabcabcabcabcabcabcabcabcabcabcabcabcabc",
+      "public": false,
+      "task": "wrap",
+      "uses": [
+        [
+          "wraps",
+          10
+        ]
+      ]
+    },
+    {
+      "equivalent": true,
+      "input": {
+        "min": 40,
+        "text": "display help for command",
+        "width": 62
+      },
+      "inside": false,
+      "output": "display help for command",
+      "public": false,
+      "task": "wrap",
+      "uses": [
+        [
+          "groups",
+          2
+        ],
+        [
+          "groups",
+          2
+        ],
+        [
+          "groups",
+          3
+        ],
+        [
+          "groups",
+          3
+        ],
+        [
+          "groups",
+          14
+        ],
+        [
+          "groups",
+          18
+        ],
+        [
+          "groups",
+          18
+        ],
+        [
+          "groups",
+          19
+        ],
+        [
+          "groups",
+          19
+        ],
+        [
+          "groups",
+          20
+        ],
+        [
+          "groups",
+          20
+        ],
+        [
+          "groups",
+          21
+        ],
+        [
+          "groups",
+          21
+        ],
+        [
+          "groups",
+          22
+        ],
+        [
+          "groups",
+          22
+        ],
+        [
+          "groups",
+          24
+        ],
+        [
+          "groups",
+          24
+        ],
+        [
+          "groups",
+          26
+        ],
+        [
+          "groups",
+          26
+        ],
+        [
+          "groups",
+          27
+        ],
+        [
+          "groups",
+          27
+        ],
+        [
+          "groups",
+          28
+        ],
+        [
+          "groups",
+          28
+        ]
+      ]
+    },
+    {
+      "equivalent": true,
+      "input": {
+        "min": 40,
+        "text": "display help for command",
+        "width": 63
+      },
+      "inside": false,
+      "output": "display help for command",
+      "public": false,
+      "task": "wrap",
+      "uses": [
+        [
+          "groups",
+          15
+        ]
+      ]
+    },
+    {
+      "equivalent": true,
+      "input": {
+        "min": 40,
+        "text": "display help for command",
+        "width": 66
+      },
+      "inside": false,
+      "output": "display help for command",
+      "public": false,
+      "task": "wrap",
+      "uses": [
+        [
+          "groups",
+          0
+        ],
+        [
+          "groups",
+          1
+        ],
+        [
+          "groups",
+          4
+        ],
+        [
+          "groups",
+          5
+        ],
+        [
+          "groups",
+          6
+        ],
+        [
+          "groups",
+          7
+        ],
+        [
+          "groups",
+          8
+        ],
+        [
+          "groups",
+          9
+        ],
+        [
+          "groups",
+          10
+        ],
+        [
+          "groups",
+          12
+        ],
+        [
+          "groups",
+          16
+        ],
+        [
+          "groups",
+          17
+        ],
+        [
+          "groups",
+          23
+        ],
+        [
+          "groups",
+          25
+        ],
+        [
+          "groups",
+          25
+        ]
+      ]
+    },
+    {
+      "equivalent": true,
+      "input": {
+        "min": 40,
+        "text": "display help for command",
+        "width": 68
+      },
+      "inside": false,
+      "output": "display help for command",
+      "public": false,
+      "task": "wrap",
+      "uses": [
+        [
+          "groups",
+          11
+        ]
+      ]
+    },
+    {
+      "equivalent": true,
+      "input": {
+        "min": 40,
+        "text": "display help",
+        "width": 59
+      },
+      "inside": false,
+      "output": "display help",
+      "public": false,
+      "task": "wrap",
+      "uses": [
+        [
+          "groups",
+          13
+        ]
+      ]
+    },
+    {
+      "equivalent": true,
+      "input": {
+        "min": 40,
+        "text": "output the version number",
+        "width": 63
+      },
+      "inside": false,
+      "output": "output the version number",
+      "public": false,
+      "task": "wrap",
+      "uses": [
+        [
+          "groups",
+          15
+        ]
+      ]
+    },
+    {
+      "equivalent": true,
+      "input": {
+        "min": 40,
+        "text": "xyz abcabcabcabcabcabcabcabcabcabcabcabcabcabcabcabcabcabcabcabc",
+        "width": 40
+      },
+      "inside": false,
+      "output": "xyz\nabcabcabcabcabcabcabcabcabcabcabcabcabcabcabcabcabcabcabcabc",
+      "public": false,
+      "task": "wrap",
+      "uses": [
+        [
+          "wraps",
+          11
+        ]
+      ]
+    },
+    {
+      "equivalent": true,
+      "input": {
+        "changes": [
+          {
+            "mark": "-",
+            "value": "[\n"
+          },
+          {
+            "mark": "+",
+            "value": "{\n  \"data\": [\n"
+          },
+          {
+            "mark": "=",
+            "value": "    10,\n"
+          },
+          {
+            "mark": "-",
+            "value": "  20,\n"
+          },
+          {
+            "mark": "+",
+            "value": "    42,\n"
+          },
+          {
+            "mark": "=",
+            "value": "    30\n  ]\n"
+          },
+          {
+            "mark": "+",
+            "value": "}"
+          }
+        ]
+      },
+      "inside": false,
+      "output": "<del>[\n</del><ins>{\n  &quot;data&quot;: [\n</ins>    10,\n<del>  20,\n</del><ins>    42,\n</ins>    30\n  ]\n<ins>}</ins>",
+      "public": false,
+      "task": "xml",
+      "uses": [
+        [
+          "lines",
+          15
+        ]
+      ]
+    },
+    {
+      "equivalent": true,
+      "input": {
+        "changes": [
+          {
+            "mark": "-",
+            "value": "line\n\nold value \n\nline"
+          }
+        ]
+      },
+      "inside": true,
+      "output": "<del>line\n\nold value \n\nline</del>",
+      "public": false,
+      "task": "xml",
+      "uses": [
+        [
+          "lines",
+          5
+        ]
+      ]
+    },
+    {
+      "equivalent": true,
+      "input": {
+        "changes": [
+          {
+            "mark": "=",
+            "value": "a\n"
+          },
+          {
+            "mark": "-",
+            "value": "b\n"
+          },
+          {
+            "mark": "=",
+            "value": "c\n"
+          },
+          {
+            "mark": "+",
+            "value": "b\n"
+          },
+          {
+            "mark": "=",
+            "value": "d\n"
+          }
+        ]
+      },
+      "inside": true,
+      "output": "a\n<del>b\n</del>c\n<ins>b\n</ins>d\n",
+      "public": false,
+      "task": "xml",
+      "uses": [
+        [
+          "lines",
+          6
+        ]
+      ]
+    },
+    {
+      "equivalent": true,
+      "input": {
+        "changes": [
+          {
+            "mark": "=",
+            "value": "a\n"
+          },
+          {
+            "mark": "-",
+            "value": "c\n"
+          },
+          {
+            "mark": "=",
+            "value": "b\n"
+          },
+          {
+            "mark": "+",
+            "value": "c\n"
+          },
+          {
+            "mark": "=",
+            "value": "d\n"
+          }
+        ]
+      },
+      "inside": true,
+      "output": "a\n<del>c\n</del>b\n<ins>c\n</ins>d\n",
+      "public": false,
+      "task": "xml",
+      "uses": [
+        [
+          "lines",
+          6
+        ]
+      ]
+    },
+    {
+      "equivalent": true,
+      "input": {
+        "changes": [
+          {
+            "mark": "=",
+            "value": "foo\n \nbar"
+          }
+        ]
+      },
+      "inside": true,
+      "output": "foo\n \nbar",
+      "public": false,
+      "task": "xml",
+      "uses": [
+        [
+          "lines",
+          16
+        ]
+      ]
+    },
+    {
+      "equivalent": true,
+      "input": {
+        "changes": [
+          {
+            "mark": "=",
+            "value": "foo\nbar\nbaz\nqux\n"
+          }
+        ]
+      },
+      "inside": true,
+      "output": "foo\nbar\nbaz\nqux\n",
+      "public": false,
+      "task": "xml",
+      "uses": [
+        [
+          "lines",
+          8
+        ]
+      ]
+    },
+    {
+      "equivalent": true,
+      "input": {
+        "changes": [
+          {
+            "mark": "=",
+            "value": "line1\nline2\n"
+          },
+          {
+            "mark": "-",
+            "value": "   "
+          },
+          {
+            "mark": "=",
+            "value": "\n"
+          },
+          {
+            "mark": "+",
+            "value": "\n"
+          },
+          {
+            "mark": "=",
+            "value": "line4\n   \n"
+          }
+        ]
+      },
+      "inside": true,
+      "output": "line1\nline2\n<del>   </del>\n<ins>\n</ins>line4\n   \n",
+      "public": false,
+      "task": "xml",
+      "uses": [
+        [
+          "lines",
+          18
+        ]
+      ]
+    },
+    {
+      "equivalent": true,
+      "input": {
+        "changes": [
+          {
+            "mark": "=",
+            "value": "line\n value\nline"
+          }
+        ]
+      },
+      "inside": true,
+      "output": "line\n value\nline",
+      "public": false,
+      "task": "xml",
+      "uses": [
+        [
+          "lines",
+          13
+        ]
+      ]
+    },
+    {
+      "equivalent": true,
+      "input": {
+        "changes": [
+          {
+            "mark": "=",
+            "value": "line\n"
+          },
+          {
+            "mark": "-",
+            "value": "old value\n"
+          },
+          {
+            "mark": "+",
+            "value": "new value\n"
+          },
+          {
+            "mark": "=",
+            "value": "line"
+          }
+        ]
+      },
+      "inside": true,
+      "output": "line\n<del>old value\n</del><ins>new value\n</ins>line",
+      "public": false,
+      "task": "xml",
+      "uses": [
+        [
+          "lines",
+          0
+        ],
+        [
+          "lines",
+          11
+        ]
+      ]
+    },
+    {
+      "equivalent": true,
+      "input": {
+        "changes": [
+          {
+            "mark": "=",
+            "value": "line\n"
+          },
+          {
+            "mark": "-",
+            "value": "value \n"
+          },
+          {
+            "mark": "+",
+            "value": "value\n"
+          },
+          {
+            "mark": "=",
+            "value": "line"
+          }
+        ]
+      },
+      "inside": true,
+      "output": "line\n<del>value \n</del><ins>value\n</ins>line",
+      "public": false,
+      "task": "xml",
+      "uses": [
+        [
+          "lines",
+          2
+        ]
+      ]
+    },
+    {
+      "equivalent": true,
+      "input": {
+        "changes": [
+          {
+            "mark": "=",
+            "value": "line\n\n"
+          },
+          {
+            "mark": "-",
+            "value": "old value \n"
+          },
+          {
+            "mark": "+",
+            "value": "new value\n"
+          },
+          {
+            "mark": "=",
+            "value": "\nline"
+          }
+        ]
+      },
+      "inside": true,
+      "output": "line\n\n<del>old value \n</del><ins>new value\n</ins>\nline",
+      "public": false,
+      "task": "xml",
+      "uses": [
+        [
+          "lines",
+          4
+        ]
+      ]
+    },
+    {
+      "equivalent": true,
+      "input": {
+        "changes": [
+          {
+            "mark": "=",
+            "value": "line\nvalue \nline"
+          }
+        ]
+      },
+      "inside": true,
+      "output": "line\nvalue \nline",
+      "public": false,
+      "task": "xml",
+      "uses": [
+        [
+          "lines",
+          13
+        ]
+      ]
+    },
+    {
+      "equivalent": true,
+      "input": {
+        "changes": [
+          {
+            "mark": "=",
+            "value": "line\nvalue\nline"
+          }
+        ]
+      },
+      "inside": true,
+      "output": "line\nvalue\nline",
+      "public": false,
+      "task": "xml",
+      "uses": [
+        [
+          "lines",
+          1
+        ],
+        [
+          "lines",
+          12
+        ],
+        [
+          "lines",
+          13
+        ],
+        [
+          "lines",
+          13
+        ]
+      ]
+    },
+    {
+      "equivalent": true,
+      "input": {
+        "changes": [
+          {
+            "mark": "=",
+            "value": "line\r\n"
+          },
+          {
+            "mark": "-",
+            "value": "old value \r\n"
+          },
+          {
+            "mark": "+",
+            "value": "new value\r\n"
+          },
+          {
+            "mark": "=",
+            "value": "line"
+          }
+        ]
+      },
+      "inside": true,
+      "output": "line\r\n<del>old value \r\n</del><ins>new value\r\n</ins>line",
+      "public": false,
+      "task": "xml",
+      "uses": [
+        [
+          "lines",
+          3
+        ],
+        [
+          "lines",
+          17
+        ]
+      ]
+    }
+  ],
+  "counts": {
+    "comments": {
+      "calls": 19,
+      "instrument": "44bfa6acfa526bc9bcdaa6f47f02d94ed8a110e427a5c642a49041f7a4387303",
+      "skipped": [],
+      "status": {
+        "failed": [],
+        "n": 20
+      }
+    },
+    "folds": {
+      "calls": 8,
+      "instrument": "27b42d983b59c46009e9547c8cd5cd6db23a27e2a85fb043a3783a61c1947261",
+      "skipped": [],
+      "status": {
+        "failed": [],
+        "n": 9
+      }
+    },
+    "groups": {
+      "calls": 162,
+      "instrument": "301d86e76067e5928c6378fefcb68b9a3c10f65153c1a30195763f07e742d567",
+      "skipped": [],
+      "status": {
+        "failed": [],
+        "n": 29
+      }
+    },
+    "lines": {
+      "calls": 79,
+      "instrument": "2a34787d6c601d229f8f84724d1e42ad814b8a64450b1359f59c6ef17baa15a5",
+      "skipped": [
+        "terminates early - async",
+        "supports async mode by passing a function as the options argument"
+      ],
+      "status": {
+        "failed": [],
+        "n": 20
+      }
+    },
+    "origins": {
+      "calls": 8,
+      "instrument": "c97b3de829473edc3d7e5281e9826660e19381abbdac6d0af282b42262147ba8",
+      "skipped": [],
+      "status": {
+        "failed": [],
+        "n": 13
+      }
+    },
+    "terms": {
+      "calls": 5,
+      "instrument": "e33c95d09b4fa59dc1dc1f62f36d2fce2a9d9dd2a735d41f62fece7aae8b1520",
+      "skipped": [],
+      "status": {
+        "failed": [],
+        "n": 5
+      }
+    },
+    "wraps": {
+      "calls": 16,
+      "instrument": "042066658e818ba8f7c505f670d1556231b66a01755e4adb909855fe5429bef7",
+      "skipped": [],
+      "status": {
+        "failed": [],
+        "n": 15
+      }
+    }
+  },
+  "sources": "d4ab4763d0c505cb157a6a5c9725426e6349d64694602969577ab72dc6ca994e"
+}

@@ -103,7 +103,14 @@ class TurnOutputs {
   }
 
   watch() {
-    this.startedNs = BigInt(Date.now()) * 1000000n;
+    const now=Date.now();
+    this.startedNs=BigInt(now)*1000000n;
+    // macOS may coalesce changes from just before watch() with the first
+    // event batch. Compare APFS times within that same millisecond, too.
+    if (process.platform==='darwin') {
+      const precise=performance.timeOrigin+performance.now();
+      if (Math.trunc(precise)===now) this.startedNs+=BigInt(Math.trunc((precise-now)*1e6));
+    }
     // Windows delivers subtree notifications from a single directory handle.
     // On other systems avoid any recursive watch implementation that walks
     // the project to install watchers on each subdirectory.

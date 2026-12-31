@@ -56,12 +56,21 @@
 .wb-tab [role=tab] svg {flex: none; width: 15px; height: 15px}
 .wb-tab-close {padding: 0; flex: none; display: grid; place-items: center; width: 20px; height: 20px; margin-right: 4px; color: inherit; border-radius: 5px}
 .wb-tab-close svg {width: 13px; height: 13px}
+@container thread-dock (max-width: 365px) {
+  .workbench-heading {padding-inline: 5px}
+  .wb-tab [role=tab] {padding-inline: 6px; gap: 4px}
+  .wb-tab:first-child [role=tab] svg {display: none}
+  .wb-tab:only-child [role=tab] svg {display: block}
+}
 .wb-tab button:focus-visible {outline-offset: -2px}
 @media (hover:hover) and (pointer:fine) {
   .wb-tab:not(.chosen,:hover,:focus-within) .wb-tab-close {opacity: 0}
 }
 #workspaceDialog .wb-resource {display: flex; flex-direction: column; padding: 0; min-height: 0}
 .wb-resource > .answer-preview {flex: 1; min-height: 0}
+.wb-side-turn {padding: 8px 5px; overflow-wrap: anywhere; user-select: text}
+.wb-side-turn h4 {margin: 0; font-size: var(--type-caption); color: var(--muted)}
+.wb-side-turn p {margin: 4px 0; white-space: pre-wrap; line-height: 1.55}
 .wb-summary > section {padding-block: 12px; border-bottom: 1px solid var(--line)}
 .wb-summary h3, .wb-summary h4, .wb-summary-link {
   color: var(--muted);

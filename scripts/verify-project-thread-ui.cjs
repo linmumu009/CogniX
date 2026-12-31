@@ -103,6 +103,18 @@ async function verify() {
     await expect(locator('#workbenchPath')).toHaveText('线程协作');
     await expect(locator('#workbenchTitle')).toHaveText('项目线程');
     await expect(locator(panel+' h3')).toHaveText(['关联对话','旁聊','子智能体']);
+    await locator('#wbTabSummary').click();
+    const summary=locator('#wbPanel-summary');
+    await summary.getByRole('button',{name:'旁聊讨论'}).click();
+    await expect(locator('.wb-related:visible')).toContainText('旁聊回答');
+    await expect(prompt).toHaveValue('保留原草稿');
+    await locator('#workspaceDialog [role=tab][aria-selected=true]').press('Delete');
+    await locator('#wbTabSummary').click();
+    await summary.locator('[data-thread-control="run-source-answer"]').click();
+    await expect(locator('.wb-related:visible .thread-visit')).toHaveCount(2);
+    await expect(locator('.wb-related:visible')).toContainText('2 完成');
+    await locator('#workspaceDialog [role=tab][aria-selected=true]').press('Delete');
+    await locator('#wbTabThreads').click();
     await expect(locator(panel+' .thread-item')).toHaveCount(1);
     await expect(locator(panel+' .thread-item')).toContainText('通义千问身份介绍');
     await expect(locator(panel)).toContainText('旁聊讨论');
@@ -173,7 +185,7 @@ async function verify() {
       }
     });
     assert.deepEqual(batch,[1,2,3,4].map(n=>[n+' · 你是谁？','reply'+n,'full-result'+n]));
-    await locator('.thread-agent-count').click();
+    await locator(panel+' .thread-agent-count').click();
     await expect(locator('#taskDialog .task-agent')).toHaveCount(2);
     await locator('#closeTasks').click();
 

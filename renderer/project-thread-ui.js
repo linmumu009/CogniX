@@ -259,7 +259,7 @@ window.CognixProjectThreadUI = (() => {
     signatures.set(host,key);
     if (active) {
       const controls = [...host.querySelectorAll('[data-thread-control]:not(:disabled)')];
-      (controls.find(control => control.dataset.threadControl === active) || controls[0] || $('wbTabThreads')).focus({preventScroll:true});
+      (controls.find(control => control.dataset.threadControl === active) || controls[0] || document.querySelector('#workspaceDialog [role=tab][aria-selected=true]')).focus({preventScroll:true});
     }
     host.scrollTop = scroll;
   }
@@ -384,8 +384,8 @@ window.CognixProjectThreadUI = (() => {
     return node;
   }
 
-  function chatRow(item) {
-    const link = button('','thread-visit',() => jump(item.id,item.replyId));
+  function chatRow(item,inspect) {
+    const link = button('','thread-visit',() => inspect ? inspect('side',item.id,item.title) : jump(item.id,item.replyId));
     const title = element('span','thread-title',item.title);
     title.title = item.title;
     link.append(CognixIcon(item.replyId ? 'branch' : 'chat'),title);
@@ -393,7 +393,7 @@ window.CognixProjectThreadUI = (() => {
     return action(link,'visit-'+item.id);
   }
 
-  function renderPanel(node,chat,controls) {
+  function renderPanel(node,chat,controls,inspect) {
     if (!readable(chat)) {
       paint(node,null,() => [element('p','thread-empty',t('当前无法显示关联对话。','Linked chats are unavailable here.'))]);
       return;
@@ -435,9 +435,9 @@ window.CognixProjectThreadUI = (() => {
         t('在项目对话中可新建独立线程。','Start independent threads in a project chat.'),create));
       const aside = action(iconButton('plus',t('开启旁聊'),'icon-btn thread-action',
         withSource(chat.id,window.CognixChatActions.openSideChat)),'aside');
-      sections.push(group(t('旁聊','Side chats'),sides.map(chatRow),t('暂无旁聊','No side chats yet'),aside));
+      sections.push(group(t('旁聊','Side chats'),sides.map(item=>chatRow(item,inspect)),t('暂无旁聊','No side chats yet'),aside));
       const agents = runs.reverse().map(({id,agents}) => {
-        const link = button('','thread-visit',event => CognixTasks.open(chat.id,id,event.currentTarget,true));
+        const link = button('','thread-visit',event => inspect ? inspect('agents',id,t('子智能体','Subagents')) : CognixTasks.open(chat.id,id,event.currentTarget,true));
         const icons = element('span','run-agent-icons');
         icons.append(...agents.slice(0,4).map(CognixTasks.agentIcon));
         link.append(icons,element('span','thread-agent-count',CognixTasks.agentCount(agents)),CognixIcon('chevron-right'));
@@ -445,6 +445,41 @@ window.CognixProjectThreadUI = (() => {
       });
       sections.push(group(t('子智能体','Subagents'),agents,t('暂无子智能体','No subagents yet')));
       return sections;
+    });
+  }
+
+  function renderRelated(node,chat,{kind,id}) {
+    const missing=()=>paint(node,null,()=>[element('p','thread-empty',t('此记录已不可用。','This record is unavailable.'))]);
+    if (!readable(chat)) return missing();
+    if (kind==='side') {
+      const side=state.chats.find(item=>item.id===id && item.sideChat?.chatId===chat.id);
+      if (!readable(side) || side.archived) return missing();
+      const path=conversationPath(side).filter(item=>!item.inherited && ['assistant','user'].includes(item.role)).slice(-8);
+      const rows=path.map(item=>({role:item.role,text:excerpt(item.text)}));
+      paint(node,[id,rows],()=>{
+        const visit=action(button(t('打开完整旁聊','Open side chat'),'wb-link',()=>jump(id)),'side');
+        const turns=rows.map(item=>{
+          const turn=element('section','wb-side-turn');
+          turn.append(element('h4','',item.role==='user' ? t('你','You') : t('回复','Reply')),element('p','',item.text));
+          return turn;
+        });
+        return [group(t('旁聊摘录','Side chat excerpts'),turns,t('暂无消息','No messages yet'),visit)];
+      });
+      return;
+    }
+    const reply=conversationPath(chat).find(item=>item.id===id && !item.inherited);
+    if (!reply?.subagents?.length) return missing();
+    const agents=CognixTasks.subagents(reply);
+    paint(node,[id,agents],()=>{
+      const details=action(button(t('查看运行记录','View run'),'wb-link',
+        event=>CognixTasks.open(chat.id,id,event.currentTarget,true)),'run');
+      const rows=agents.map((agent,index)=>{
+        const row=element('div','thread-visit');
+        row.append(CognixTasks.agentIcon(agent),element('span','thread-title',t('子智能体 {n}','Subagent {n}',{n:index+1})),
+          element('span','thread-status',agent.status==='closed' ? t('已结束','Closed') : label(agent.status)));
+        return row;
+      });
+      return [group(CognixTasks.agentCount(agents),rows,'',details)];
     });
   }
 
@@ -466,5 +501,5 @@ window.CognixProjectThreadUI = (() => {
     }
   }
 
-  return {compose,open,jump,renderComposer,renderReply,renderPanel,sync};
+  return {compose,open,jump,renderComposer,renderReply,renderPanel,renderRelated,sync};
 })();

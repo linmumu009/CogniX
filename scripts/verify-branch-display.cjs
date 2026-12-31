@@ -127,7 +127,8 @@ async function verify() {
     await toggle.click();
     await link.click();
     await expect(win.locator('#answerPreview')).toContainText('文档预览内容');
-    await win.locator('.answer-preview-head button').last().click();
+    await win.locator('#answerPreview .answer-preview-return').click();
+    await expect(link).toBeFocused();
     for (const [target,filename] of [[change,doc],[link,doc],[row.locator('.answer-artifact'),report]]) {
       await app.evaluate(()=>{globalThis.qa.menu=null;globalThis.qa.copied=null;});
       await target.click({button:'right'});
@@ -167,7 +168,7 @@ async function verify() {
     await expect(output).toHaveCount(1);
     await output.click();
     await expect(win.locator('#answerPreview')).toContainText('ARTIFACT_ONLY');
-    await win.locator('.answer-preview-head button').last().click();
+    await win.locator('#answerPreview .answer-preview-head button').last().click();
     if (await win.locator('#closeWorkbench').isVisible()) await win.locator('#closeWorkbench').click();
   }
 

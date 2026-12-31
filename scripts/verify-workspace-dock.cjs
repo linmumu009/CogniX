@@ -17,7 +17,7 @@ function seed(id,name,projectId,cwd) {
   const messages=[];
   for (let i=1;i<=16;i++) {
     messages.push({id:id+'q'+i,parentId:messages.at(-1)?.id || null,role:'user',text:'核对项目记录第 '+i+' 轮。'});
-    const text=i===7 ? '查看 [打开主要文件](src/shared.txt#L37) 或 [打开备份文件](backup/shared.txt)。' :
+    const text=i===7 ? '查看 [打开主要文件](src/shared.txt#L37) 或 [打开备份文件](backup/shared.txt)，或查看 [项目源码目录](src/)。' :
       '记录第 '+i+' 轮。\n\n这段回复用于验证文件栏缩放时的阅读停留位置。打开差异或终端后，可以回到原有段落。'.repeat(2);
     messages.push({id:id+'a'+i,parentId:messages.at(-1).id,role:'assistant',harness:'codex',status:'done',text});
   }
@@ -201,6 +201,12 @@ async function verify() {
     await expect(dock).toBeHidden();
     await expect(prompt).toHaveValue(draft);
     await expect(message('dock-1').getByRole('button',{name:'打开主要文件'})).toBeFocused();
+    await resize(1410,960);
+    await message('dock-1').getByRole('button',{name:'项目源码目录'}).click();
+    await expect(tab('files')).toHaveAttribute('aria-selected','true');
+    await expect(dock.locator('[data-file-path="src"]')).toHaveAttribute('aria-expanded','true');
+    await expect(dock.locator('[data-file-path="src/shared.txt"]')).toBeVisible();
+    await expect(dock.locator('.wb-file-tab')).toHaveCount(1);
     assert.deepEqual(errors,[]);
     console.log('PASS: dock and keyboard/pointer resize, reply file line, same-name paths and project isolation, diff, terminal and outputs, full and narrow modes, preserved draft/read position.');
   } finally {

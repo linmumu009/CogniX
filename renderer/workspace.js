@@ -296,7 +296,7 @@
     const existing=panes.has(next);
     const entry=panes.get(next) || attach(next,next);
     const {node,controller:{signal}}=entry;
-    if (entry.folder) {strip.drop(next);discard(next);return openFolder(next.slice(5));}
+    if (entry.folder) {strip.drop(next);discard(next);return openFolder(entry.folder);}
     strip.activate(next);
     for (const [key,item] of panes) item.node.hidden=key!==next;
     updatePath();report();
@@ -309,6 +309,7 @@
       entry.onVisibilityChange?.(true);
     }
     if (focus) activeControl()?.focus({preventScroll:true});
+    if (entry.related) return CognixProjectThreadUI.renderRelated(node,selected(),entry.related);
     if (next==='summary') return renderSummary(node,selected());
     if (next==='threads') return CognixProjectThreadUI.renderPanel(node,selected());
     if (next==='outputs') return CognixAnswerResults.renderOutputs(node,selected());
@@ -333,6 +334,15 @@
         split:(host,first,second,label) => splitView(host,first,second,label,signal,next),openTerminal:() => show('terminal',true)});
     }).catch(error=>{if (!signal.aborted) node.append(element('p','wb-muted',fileError(error)));});
     return entry.ready;
+  }
+
+  function inspectRelated(kind,id,title) {
+    const key=kind+':'+id;
+    if (!panes.has(key)) {
+      const entry=attach(key,'related',{title,icon:kind==='side' ? 'chat' : 'layers'});
+      entry.related={kind,id};
+    }
+    show(key,true);
   }
 
   function renderSummary(node,chat) {
@@ -373,7 +383,7 @@
       });
       files.replaceChildren(...(rows.length ? rows : [element('p','thread-empty',uiText('暂无成果文件','No outputs yet'))]));
     }
-    CognixProjectThreadUI.renderPanel(node.querySelector('.wb-threads'),chat);
+    CognixProjectThreadUI.renderPanel(node.querySelector('.wb-threads'),chat,undefined,inspectRelated);
     const sources=node.querySelector('.wb-summary-sources');
     CognixAnswerResults.renderSummarySources(sources,replies,chat);
   }
@@ -426,7 +436,14 @@
             parent.append(children);
             const expanded = state.expanded.has(item.path);
             trigger.setAttribute('aria-expanded',String(expanded));
-            if (expanded) {marker.textContent='▾';await listFolder(children,item.path,depth+1);}
+            if (expanded) {
+              marker.textContent='▾';
+              if (state.folder===item.path && !pane.hidden) {
+                trigger.focus({preventScroll:true});
+                trigger.scrollIntoView({block:'nearest'});state.folder=null;
+              }
+              await listFolder(children,item.path,depth+1);
+            }
           } else if (item.path === state.file) trigger.setAttribute('aria-current','true');
         }
         const next = offset+entries.length;
@@ -486,13 +503,13 @@
       searchTicket++;state.query='';state.results=null;submit.disabled=false;renderResults();
     };
 
-    state.renderTree=()=>{field.value=state.query;renderResults();};
+    state.renderTree=()=>{searchTicket++;submit.disabled=false;field.value=state.query;renderResults();};
     renderResults();
   }
 
   function openFolder(relative) {
     const state=explorer;
-    state.results=null;state.query='';
+    state.results=null;state.query='';state.folder=relative;
     state.expanded.add(relative);
     const existing=panes.has('files');
     void show('files',true);
@@ -503,12 +520,14 @@
     const path=relative.replaceAll('\\','/').replace(/\/$/,'');
     const components=path.split('/');
     for (let i=1;i<components.length;i++) explorer.expanded.add(components.slice(0,i).join('/'));
-    if (!relative || relative.endsWith('/')) return openFolder(path);
+    if (!relative) return openFolder('');
     explorer.file=path;
     for (const row of panes.get('files')?.node.querySelectorAll('[data-file-path]') || []) {
       if (row.dataset.filePath===path) row.setAttribute('aria-current','true');
       else row.removeAttribute('aria-current');
     }
+    // Validate folders through the same scoped IPC as files. Folder
+    // names alone must not expand an inaccessible or redirected path.
     const key='file:'+(directory?.[1]===':' ? path.toLowerCase() : path);
     let entry=panes.get(key);
     if (entry) {
@@ -525,7 +544,7 @@
       path,origin,context:owner,state:explorer,active,signal:entry.controller.signal,fileError,
       directory:readDirectory,back:from=>{close({focus:false});CognixAnswerResults.returnToOrigin(from);},
       openDirectory:()=>{
-        if (!active()) {entry.folder=true;return;}
+        if (!active()) {entry.folder=path;return;}
         strip.drop(key);discard(key);openFolder(path);
       },
       diff:line=>{
@@ -620,6 +639,8 @@
     if (!sameContext(chat)) {prepare(chat);return;}
     if (!dock.hidden) {
       strip.translate();updatePath();
+      const current=panes.get(tab);
+      if (current?.related) CognixProjectThreadUI.renderRelated(current.node,chat,current.related);
       if (tab==='threads') window.CognixProjectThreadUI?.sync();
       if (tab==='summary') renderSummary(panes.get(tab).node,chat);
       if (tab==='outputs') CognixAnswerResults.renderOutputs(panes.get(tab).node,chat);
@@ -632,6 +653,7 @@
   }
 
   function refresh() {
+    if (panes.get(tab)?.related) return show(tab,true);
     if (panes.get(tab)?.preview) return CognixAnswerResults.refreshPreview();
     loading=null;
     if (panes.get(tab)?.read) return panes.get(tab).read();

@@ -16,6 +16,8 @@
   function deferPreview(node,load) {
     queueMicrotask(() => {
       if (!node.isConnected) return;
+      // The sidebar sits outside the transcript observer's root.
+      if (node.closest('#workspaceDialog')) {load();return;}
       previewObserver ??= new IntersectionObserver(entries => {
         for (const {target,isIntersecting} of entries) {
           if (!isIntersecting) continue;
@@ -258,6 +260,19 @@
       offset:inThread ? offset(opener) : null,rowOffset:offset(row),place:CognixThreadView.capture()};
   }
 
+  // File mentions and change links may be inserted after a transcript
+  // refresh. Restore only while focus is still on that same message.
+  function restoreFileFocus(container) {
+    const row=container.closest?.('#messages .message');
+    if (!row || document.activeElement!==row || !row.dataset.pendingAnswerAnchor) return;
+    const target=[...container.querySelectorAll('[data-answer-anchor]')]
+      .find(item=>item.dataset.answerAnchor===row.dataset.pendingAnswerAnchor);
+    if (target) {
+      delete row.dataset.pendingAnswerAnchor;
+      target.focus({preventScroll:true});
+    }
+  }
+
   function returnToOrigin(origin) {
     if (!origin || selected()?.id !== origin.chatId) return;
     const {opener,anchor,messageId,place,inThread}=origin;
@@ -266,6 +281,7 @@
     const replacement = anchor && [...(row?.querySelectorAll('[data-answer-anchor]') || [])]
       .find(node => node.dataset.answerAnchor === anchor);
     const target = inThread ? (row?.contains(opener) ? opener : replacement || row) : row;
+    if (row && target===row && inThread && anchor) row.dataset.pendingAnswerAnchor=anchor;
     const offset = target === row ? origin.rowOffset : origin.offset;
     const details = target?.closest('details');
     if (details && details !== target && !target.matches('summary')) details.open = true;
@@ -899,7 +915,10 @@
       const first = content.firstChild;
       deferPreview(content,async () => {
         const summary = message.reviewId && await window.CognixTasks.changeSummary(chat,message).catch(()=>null);
-        if (content.isConnected && content.firstChild === first) linkMentions(content,chat,message,artifacts,summary?.files || []);
+        if (content.isConnected && content.firstChild === first) {
+          linkMentions(content,chat,message,artifacts,summary?.files || []);
+          restoreFileFocus(content);
+        }
       });
     }
     if (artifacts.length) {
@@ -1023,6 +1042,6 @@
     return [relative !== path && t('交付目录','Delivery folder'),directory].filter(Boolean).join(' / ');
   }
   window.CognixAnswerResults = Object.freeze({render,sync,webAddress,showWeb,openImage,openAttachment,showLinkFailure,captureOrigin,returnToOrigin,
-    deferPreview,renderSummarySources,renderOutputs,openArtifact,closePreview,closeAllPreviews,refreshPreview,changeLink,currentOrigin,
+    deferPreview,restoreFileFocus,renderSummarySources,renderOutputs,openArtifact,closePreview,closeAllPreviews,refreshPreview,changeLink,currentOrigin,
     hasSources:reply => Boolean(cachedSources(selected(),reply)?.size)});
 })();

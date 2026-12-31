@@ -2,6 +2,21 @@
 
 ## 下载量实测
 
+### 0.51.0 → 0.52.0
+
+四种安装方式均使用 GitHub 上发布的原版 0.51.0 客户端。每台测试机的独立更新缓存中预先放入对应的 0.51.0 原包。发布前将更新请求指向候选文件，发布后由客户端直接访问 [GitHub 正式版](https://github.com/linmumu009/CogniX/releases/tag/v0.52.0)。两次都只下载了对应的差量，重建后的完整包大小和 SHA-256 与发布文件一致。
+
+| 格式 | 完整包（字节） | 下载差量（字节） | 减少（字节） | 节省 |
+| --- | ---: | ---: | ---: | ---: |
+| Windows x64 安装版 | 183,377,578 | 41,392,403 | 141,985,175 | 77.43% |
+| Windows x64 便携版 | 206,571,178 | 1,153,516 | 205,417,662 | 99.44% |
+| macOS Apple 芯片 | 199,630,652 | 155,833,597 | 43,797,055 | 21.94% |
+| macOS Intel | 210,242,339 | 171,574,547 | 38,667,792 | 18.39% |
+
+两台 Mac 测试机首次检查版本时遇到 GitHub 匿名请求限流，稍后重试通过。点击「重启以更新」后，四台测试机的旧进程均已退出，0.52.0 成功启动，原对话、草稿、主题和自动下载偏好均保留。另用四台无基包缓存的测试机验证了整包升级。本地还分别破坏了旧包和差量的测试副本，四种格式均能回退到完整下载并通过校验。
+
+[发布前增量升级与安装回退](https://github.com/linmumu009/CogniX/actions/runs/52916023198) · [无缓存整包升级](https://github.com/linmumu009/CogniX/actions/runs/52916720455) · [公开更新复测](https://github.com/linmumu009/CogniX/actions/runs/52918019328)。
+
 ### 0.50.0 → 0.51.0
 
 0.50.0 客户端此次会下载完整包。下表使用 0.51.0 更新器，分别以四份 0.50.0 原包为基包。发布前从本机 HTTP 服务下载差量，发布后再从 [GitHub 发行页](https://github.com/linmumu009/CogniX/releases/tag/v0.51.0) 下载正式差量。两次传输的文件大小一致，四个还原文件的大小与 SHA-256 均与正式完整包匹配。[发布前验收](https://github.com/linmumu009/CogniX/actions/runs/52715110948) · [公开更新复测](https://github.com/linmumu009/CogniX/actions/runs/52720950206)。
@@ -31,7 +46,7 @@
 安装项目依赖后，在仓库根目录运行以下命令。支持 `installer`、`portable`、`arm64` 和 `x64`。脚本默认下载两份官方原包，也可以在两个版本号后依次传入旧包与新包的本地文件路径，两种方式都会核对 GitHub 的公开摘要。
 
 ```sh
-node scripts/verify-incremental-update.cjs portable 0.50.0 0.51.0
+node scripts/verify-incremental-update.cjs portable 0.51.0 0.52.0
 ```
 
 [四平台验证工作流](https://github.com/linmumu009/CogniX/actions/workflows/incremental-updates.yml)使用 0.49.0 和 0.50.0 样本，验证缓存、断点、更新界面、整包回退和实测字节数。对照实验临时生成差量，完成后清除测试目录。

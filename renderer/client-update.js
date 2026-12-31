@@ -227,7 +227,16 @@ window.CognixClientUpdate = (() => {
     $('clientUpdateButton').onclick = show;
     $('clientUpdateClose').onclick = () => dialog().close();
     document.addEventListener('cognix:language',draw);
-    client().onUpdate(result => {sequence++;pending='';state=result;draw();});
+    client().onUpdate(result => {
+      // The intermediate checking event may arrive before the IPC reply,
+      // with the matching available event still queued behind the reply.
+      if (pending!=='check' || result.phase!=='checking') {
+        sequence++;
+        pending='';
+      }
+      state=result;
+      draw();
+    });
     void run('status');
   }
 

@@ -57,6 +57,32 @@ function fixture(overrides={}) {
 
 const available = {phase:'available',version:'1.3.0',size:100000000,notes:'<a href="bad">Test</a>'};
 
+test('checking before the IPC reply still opens the update once, even when the available event arrives late',async()=>{
+  const f=fixture(),n=f.nodes;
+  const request=f.inspect(available);
+  f.push({phase:'checking'});
+  await request;
+  assert.equal(n.clientUpdateDialog.open,true);
+  assert.equal(n.clientUpdateNotes.textContent,available.notes);
+  f.action('later').click();
+  f.push(available);
+  assert.equal(n.clientUpdateDialog.open,false);
+  assert.equal(f.calls.filter(([action])=>action==='check').length,1);
+});
+
+test('a final event during a manual check supersedes the reply, including a withdrawn update',async()=>{
+  for(const phase of ['current','ready']){
+    const f=fixture(),n=f.nodes;
+    const request=f.inspect(available);
+    f.push({phase:'checking'});
+    f.push(phase==='current' ? {phase} : {...available,phase});
+    await request;
+    assert.equal(!!n.clientUpdateDialog.open,phase==='ready');
+    assert.equal(n.clientUpdateButton.hidden,phase==='current');
+    if(phase==='ready')assert.ok(f.action('install'));
+  }
+});
+
 test('manual checks reveal only the matching release, and skipped updates stay hidden until requested',async()=>{
   const f=fixture(),n=f.nodes;
   assert.equal(n.clientUpdateButton.hidden,true);

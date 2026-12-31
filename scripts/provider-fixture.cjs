@@ -1,7 +1,7 @@
 'use strict';
 
 const http = require('node:http');
-const {once} = require('node:events');
+const {listenForFetch} = require('../desktop/provider-loopback.cjs');
 const {randomUUID} = require('node:crypto');
 
 // A deterministic gateway for exercising the real CLI without a paid account.
@@ -131,9 +131,8 @@ async function startProviderFixture(protocol = 'openai-responses', apiVersion = 
       res.end();
     } catch { res.destroy(); }
   });
-  server.listen(0,'127.0.0.1');
-  await once(server,'listening');
-  return {baseUrl:'http://127.0.0.1:'+server.address().port+'/'+apiVersion, apiKey, model:defaultModel, requests,routes,
+  const url=await listenForFetch(server);
+  return {baseUrl:url+'/'+apiVersion, apiKey, model:defaultModel, requests,routes,
     allowModel(id) { models.add(id); },
     failNextCatalog() {failCatalog = true;},
     close() { server.closeAllConnections(); return new Promise(resolve => server.close(resolve)); }};

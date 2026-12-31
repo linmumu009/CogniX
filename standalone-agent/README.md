@@ -8,6 +8,8 @@
 
 [第八阶段实验约定](checks/duty/PROTOCOL.md)用 16 组上游修复检验继续调查与阻止交付的条件。[裁决程序](adjudication/review.py)只对受委托的输入和结果做决定。准备好[离线依赖](RESPONSIBILITY.md)后，在本目录运行 `python -X utf8 -B -S -m checks.duty check` 核对输入和验收。该命令不需要模型。
 
+[调用方约定复验](checks/authority/PROTOCOL.md)将同一份配置变更交给不同模拟客户。[裁决程序](scope_agent/decision.py)选择能改变处置的检查。运行 `python -X utf8 -B -S -m checks.authority check` 可离线核对两套规划算法、来源失效和调用者样例。
+
 ## 现有验收通过后，还需要继续检查吗？
 
 [第七阶段报告](RESPONSIBILITY-VERIFICATION.md) · [主实验 146 个起点](RESPONSIBILITY.html) · [上游复验](RESPONSIBILITY-HISTORY.md) · [查看复验 24 份记录](RESPONSIBILITY-HISTORY.html) · [重放与核账](RESPONSIBILITY.md)

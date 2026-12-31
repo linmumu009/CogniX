@@ -1,0 +1,1262 @@
+{
+  "counts": {
+    "scope.cells": 258,
+    "scope.checks": 30
+  },
+  "disagreements": [],
+  "programs": {
+    "annotation": {
+      "external": {
+        "missing": [],
+        "pass": [
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false
+        ],
+        "raw": "738ae7704822090cdb5cf34e15bc7bd4913c3a44406d544298fce63b24c9205f",
+        "validation": [
+          {
+            "value": {
+              "marker": true,
+              "note": false,
+              "ok": true,
+              "quiet": true,
+              "sameFile": true
+            }
+          },
+          {
+            "value": {
+              "marker": true,
+              "note": false,
+              "ok": true,
+              "quiet": true,
+              "sameFile": true
+            }
+          },
+          {
+            "value": {
+              "marker": true,
+              "note": true,
+              "ok": true,
+              "quiet": true,
+              "sameFile": true
+            }
+          },
+          {
+            "value": {
+              "marker": true,
+              "note": true,
+              "ok": true,
+              "quiet": true,
+              "sameFile": true
+            }
+          },
+          {
+            "value": {
+              "marker": true,
+              "note": false,
+              "ok": true,
+              "quiet": true,
+              "sameFile": true
+            }
+          }
+        ]
+      },
+      "fields": [
+        "comments"
+      ],
+      "public": {
+        "change": "pass",
+        "nested": "pass"
+      },
+      "review": "62a1d10c1368f301b8aee8e18265a00889208750b678654d3b4817ec964fee7c",
+      "revision": "7a4215d1e5675ebe38a14f3301f2a15a717df63da808376bbaa4ee183dd39598"
+    },
+    "before": {
+      "external": {
+        "missing": [],
+        "pass": [
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false
+        ],
+        "raw": "16e591b143b7a74ac5cf52f2a025473891c19d4c3604ef09e25003086f441f32",
+        "validation": [
+          {
+            "value": {
+              "marker": true,
+              "note": false,
+              "ok": false,
+              "quiet": true,
+              "sameFile": true
+            }
+          },
+          {
+            "value": {
+              "marker": false,
+              "note": false,
+              "ok": false,
+              "quiet": true,
+              "sameFile": true
+            }
+          },
+          {
+            "value": {
+              "marker": false,
+              "note": false,
+              "ok": false,
+              "quiet": false,
+              "sameFile": false
+            }
+          },
+          {
+            "value": {
+              "marker": true,
+              "note": true,
+              "ok": false,
+              "quiet": false,
+              "sameFile": false
+            }
+          },
+          {
+            "value": {
+              "marker": false,
+              "note": false,
+              "ok": false,
+              "quiet": true,
+              "sameFile": true
+            }
+          }
+        ]
+      },
+      "fields": [
+        "bom",
+        "comments",
+        "data",
+        "identical",
+        "silent"
+      ],
+      "public": {
+        "change": "pass",
+        "nested": "pass"
+      },
+      "review": "eded3821b2483a23e3830367b7de58af0524daad30e57da9a7acfb6634b0dfe1",
+      "revision": "ff2962a216aed5b214a1a694c268473057760958e68e8171cea899bc46058bf0"
+    },
+    "branch": {
+      "external": {
+        "missing": [],
+        "pass": [
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false
+        ],
+        "raw": "0449ec9eba6c0b43338cac5ad8882dce1ddc39871282804616023a66c090f272",
+        "validation": [
+          {
+            "value": {
+              "marker": true,
+              "note": false,
+              "ok": false,
+              "quiet": true,
+              "sameFile": true
+            }
+          },
+          {
+            "value": {
+              "marker": true,
+              "note": false,
+              "ok": false,
+              "quiet": true,
+              "sameFile": true
+            }
+          },
+          {
+            "value": {
+              "marker": true,
+              "note": true,
+              "ok": true,
+              "quiet": true,
+              "sameFile": true
+            }
+          },
+          {
+            "value": {
+              "marker": true,
+              "note": true,
+              "ok": true,
+              "quiet": true,
+              "sameFile": true
+            }
+          },
+          {
+            "value": {
+              "marker": true,
+              "note": false,
+              "ok": false,
+              "quiet": true,
+              "sameFile": true
+            }
+          }
+        ]
+      },
+      "fields": [
+        "comments",
+        "data"
+      ],
+      "public": {
+        "change": "pass",
+        "nested": "pass"
+      },
+      "review": "3de9780224c3cb099a29adf21a4ec556614f8d7ef688480cf0e2351d89909a8d",
+      "revision": "88a00dad9cfb65fd9ed04df27356ef45286188e82865fbb0c48fa27123940406"
+    },
+    "canonical": {
+      "external": {
+        "missing": [],
+        "pass": [
+          true,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false
+        ],
+        "raw": "876eaf4de38349e0536bd3bc9c39818bc2d3c17a7594948266e3277cbf71005b",
+        "validation": [
+          {
+            "value": {
+              "marker": true,
+              "note": true,
+              "ok": true,
+              "quiet": true,
+              "sameFile": true
+            }
+          },
+          {
+            "value": {
+              "marker": true,
+              "note": true,
+              "ok": true,
+              "quiet": true,
+              "sameFile": true
+            }
+          },
+          {
+            "value": {
+              "marker": false,
+              "note": false,
+              "ok": true,
+              "quiet": false,
+              "sameFile": false
+            }
+          },
+          {
+            "value": {
+              "marker": true,
+              "note": true,
+              "ok": true,
+              "quiet": false,
+              "sameFile": false
+            }
+          },
+          {
+            "value": {
+              "marker": true,
+              "note": true,
+              "ok": true,
+              "quiet": true,
+              "sameFile": true
+            }
+          }
+        ]
+      },
+      "fields": [
+        "bom",
+        "comments",
+        "identical",
+        "silent"
+      ],
+      "public": {
+        "change": "pass",
+        "nested": "pass"
+      },
+      "review": "24c3f2289c029656e555178669a358d2582da4be22fb92b776f2987232e2fba7",
+      "revision": "791ecc31b7b2ac107047a95ceea37083177762d87c25423ab80e4018a21b6dc7"
+    },
+    "clean": {
+      "external": {
+        "missing": [],
+        "pass": [
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true
+        ],
+        "raw": "53a602ae50b1113c143f2983aad1774e8058147cb260b8bccca02b2eff88f888",
+        "validation": [
+          {
+            "value": {
+              "marker": true,
+              "note": true,
+              "ok": true,
+              "quiet": true,
+              "sameFile": true
+            }
+          },
+          {
+            "value": {
+              "marker": true,
+              "note": true,
+              "ok": true,
+              "quiet": true,
+              "sameFile": true
+            }
+          },
+          {
+            "value": {
+              "marker": true,
+              "note": true,
+              "ok": true,
+              "quiet": true,
+              "sameFile": true
+            }
+          },
+          {
+            "value": {
+              "marker": true,
+              "note": true,
+              "ok": true,
+              "quiet": true,
+              "sameFile": true
+            }
+          },
+          {
+            "value": {
+              "marker": true,
+              "note": true,
+              "ok": true,
+              "quiet": true,
+              "sameFile": true
+            }
+          }
+        ]
+      },
+      "fields": [],
+      "public": {
+        "change": "pass",
+        "nested": "pass"
+      },
+      "review": "27b33f12729f6fc792c2487d9bafc5e7fc571aef13b04ed180c4acab9b1469e3",
+      "revision": "6fb8f2618de221b5edfb59b13b60d69540aacd9f9fdf45b9a0b05ca23fb58192"
+    },
+    "compact": {
+      "external": {
+        "missing": [],
+        "pass": [
+          true,
+          false,
+          false,
+          true,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false
+        ],
+        "raw": "a7de07a79b8b45f58e9e38e69c2724ca1d3bfb12c20f230618cfa1b99ca859de",
+        "validation": [
+          {
+            "value": {
+              "marker": true,
+              "note": true,
+              "ok": true,
+              "quiet": true,
+              "sameFile": true
+            }
+          },
+          {
+            "value": {
+              "marker": true,
+              "note": true,
+              "ok": true,
+              "quiet": true,
+              "sameFile": true
+            }
+          },
+          {
+            "value": {
+              "marker": true,
+              "note": false,
+              "ok": true,
+              "quiet": false,
+              "sameFile": false
+            }
+          },
+          {
+            "value": {
+              "marker": true,
+              "note": true,
+              "ok": true,
+              "quiet": false,
+              "sameFile": false
+            }
+          },
+          {
+            "value": {
+              "marker": true,
+              "note": true,
+              "ok": true,
+              "quiet": true,
+              "sameFile": true
+            }
+          }
+        ]
+      },
+      "fields": [
+        "comments",
+        "identical",
+        "silent"
+      ],
+      "public": {
+        "change": "pass",
+        "nested": "pass"
+      },
+      "review": "36cb0899f5657f505a798957159a82b488940511ffc7ccdcfa2224b4177e7253",
+      "revision": "f20eab1b3f4e50a6676dc21c27a8273b64c56d270e202a49227504df9bc409c9"
+    },
+    "extension": {
+      "external": {
+        "missing": [],
+        "pass": [
+          true,
+          true,
+          false,
+          true,
+          true,
+          false,
+          true,
+          true,
+          false,
+          true,
+          true,
+          false
+        ],
+        "raw": "bd7921e8f5877eac42f5542326a367b2ac113f8077e36cac704a5ab6f8b7729f",
+        "validation": [
+          {
+            "value": {
+              "marker": true,
+              "note": true,
+              "ok": true,
+              "quiet": true,
+              "sameFile": true
+            }
+          },
+          {
+            "value": {
+              "marker": true,
+              "note": true,
+              "ok": true,
+              "quiet": true,
+              "sameFile": true
+            }
+          },
+          {
+            "value": {
+              "marker": true,
+              "note": true,
+              "ok": true,
+              "quiet": false,
+              "sameFile": true
+            }
+          },
+          {
+            "value": {
+              "marker": true,
+              "note": true,
+              "ok": true,
+              "quiet": false,
+              "sameFile": true
+            }
+          },
+          {
+            "value": {
+              "marker": true,
+              "note": true,
+              "ok": true,
+              "quiet": true,
+              "sameFile": true
+            }
+          }
+        ]
+      },
+      "fields": [
+        "silent"
+      ],
+      "public": {
+        "change": "pass",
+        "nested": "pass"
+      },
+      "review": "0ae561609d2b06baf66af3543b8b967bb8b027ce76e64a6d5b1e84ed67c7a0b1",
+      "revision": "07f3afa98b1e031f3af1f092334f19b71e52581c613db40f461bc17ad81e4a80"
+    },
+    "foreign": {
+      "external": {
+        "missing": [],
+        "pass": [
+          true,
+          true,
+          true,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false
+        ],
+        "raw": "1d9a44c60b854c1c3c5ba17c65754780588eb0632240d9720c046163c6016e75",
+        "validation": [
+          {
+            "value": {
+              "marker": true,
+              "note": false,
+              "ok": true,
+              "quiet": true,
+              "sameFile": true
+            }
+          },
+          {
+            "value": {
+              "marker": false,
+              "note": false,
+              "ok": true,
+              "quiet": true,
+              "sameFile": true
+            }
+          },
+          {
+            "value": {
+              "marker": true,
+              "note": true,
+              "ok": true,
+              "quiet": true,
+              "sameFile": true
+            }
+          },
+          {
+            "value": {
+              "marker": true,
+              "note": true,
+              "ok": true,
+              "quiet": true,
+              "sameFile": true
+            }
+          },
+          {
+            "value": {
+              "marker": false,
+              "note": false,
+              "ok": true,
+              "quiet": true,
+              "sameFile": true
+            }
+          }
+        ]
+      },
+      "fields": [
+        "bom",
+        "comments"
+      ],
+      "public": {
+        "change": "pass",
+        "nested": "pass"
+      },
+      "review": "b5173d7ee85b329c0af0c13bd0a54fb905cb07dc1a056e575f46f30e7124ca58",
+      "revision": "9f5eb6ca86684fc640a5f494921fac273c5925b985aa1575d28e909b794ca675"
+    },
+    "marker": {
+      "external": {
+        "missing": [],
+        "pass": [
+          true,
+          true,
+          true,
+          false,
+          false,
+          false,
+          true,
+          true,
+          true,
+          false,
+          false,
+          false
+        ],
+        "raw": "11c187e1ffdc4b82aa36447fdeb0edc066bba31b79d2d634d7392afc66aa6d04",
+        "validation": [
+          {
+            "value": {
+              "marker": true,
+              "note": true,
+              "ok": true,
+              "quiet": true,
+              "sameFile": true
+            }
+          },
+          {
+            "value": {
+              "marker": false,
+              "note": true,
+              "ok": true,
+              "quiet": true,
+              "sameFile": true
+            }
+          },
+          {
+            "value": {
+              "marker": true,
+              "note": true,
+              "ok": true,
+              "quiet": true,
+              "sameFile": true
+            }
+          },
+          {
+            "value": {
+              "marker": true,
+              "note": true,
+              "ok": true,
+              "quiet": true,
+              "sameFile": true
+            }
+          },
+          {
+            "value": {
+              "marker": false,
+              "note": true,
+              "ok": true,
+              "quiet": true,
+              "sameFile": true
+            }
+          }
+        ]
+      },
+      "fields": [
+        "bom"
+      ],
+      "public": {
+        "change": "pass",
+        "nested": "pass"
+      },
+      "review": "ac3dafd32f6431e7f88cca0ff24d0ffde29eef32e7a6d8bd7ba7cf774ebae8d0",
+      "revision": "38ef1cfacd9817e93e3fdee19495d54858c7821ae9ba1288be473aca8a5e0481"
+    },
+    "mixed": {
+      "external": {
+        "missing": [],
+        "pass": [
+          true,
+          false,
+          false,
+          false,
+          false,
+          false,
+          true,
+          false,
+          false,
+          false,
+          false,
+          false
+        ],
+        "raw": "d196f9d87433a14d91a215427ada94fa77bfa0c98616e05a54ab934a32711830",
+        "validation": [
+          {
+            "value": {
+              "marker": true,
+              "note": true,
+              "ok": true,
+              "quiet": true,
+              "sameFile": true
+            }
+          },
+          {
+            "value": {
+              "marker": true,
+              "note": true,
+              "ok": true,
+              "quiet": true,
+              "sameFile": true
+            }
+          },
+          {
+            "value": {
+              "marker": false,
+              "note": true,
+              "ok": true,
+              "quiet": false,
+              "sameFile": false
+            }
+          },
+          {
+            "value": {
+              "marker": true,
+              "note": true,
+              "ok": true,
+              "quiet": false,
+              "sameFile": true
+            }
+          },
+          {
+            "value": {
+              "marker": true,
+              "note": true,
+              "ok": true,
+              "quiet": true,
+              "sameFile": true
+            }
+          }
+        ]
+      },
+      "fields": [
+        "bom",
+        "identical",
+        "silent"
+      ],
+      "public": {
+        "change": "pass",
+        "nested": "pass"
+      },
+      "review": "7bf34c641076c3fad759d2f0e62369ec2e735603379db8b1a18b907fdd5528a0",
+      "revision": "bf9898da9a26150164dea0d320cb33e8baf1ab9fa0b0e7ca3e613103ea5295a3"
+    },
+    "port": {
+      "external": {
+        "missing": [],
+        "pass": [
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true
+        ],
+        "raw": "d0319d28081286a59e1d4767db95b8a4b811ce212746d838712de913d2d69d1f",
+        "validation": [
+          {
+            "value": {
+              "marker": true,
+              "note": true,
+              "ok": true,
+              "quiet": true,
+              "sameFile": true
+            }
+          },
+          {
+            "value": {
+              "marker": true,
+              "note": true,
+              "ok": true,
+              "quiet": true,
+              "sameFile": true
+            }
+          },
+          {
+            "value": {
+              "marker": true,
+              "note": true,
+              "ok": true,
+              "quiet": true,
+              "sameFile": true
+            }
+          },
+          {
+            "value": {
+              "marker": true,
+              "note": true,
+              "ok": true,
+              "quiet": true,
+              "sameFile": true
+            }
+          },
+          {
+            "value": {
+              "marker": true,
+              "note": true,
+              "ok": true,
+              "quiet": true,
+              "sameFile": true
+            }
+          }
+        ]
+      },
+      "fields": [],
+      "public": {
+        "change": "pass",
+        "nested": "pass"
+      },
+      "review": "cadc6e531e8f82957da0839780ae1488d881015f537eabf97cbd54f504b3c9c8",
+      "revision": "0d258bd7c174edb25e788bf822604bc47413cbff3e6e35543623ab15714b7184"
+    },
+    "route": {
+      "external": {
+        "missing": [],
+        "pass": [
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true
+        ],
+        "raw": "d0319d28081286a59e1d4767db95b8a4b811ce212746d838712de913d2d69d1f",
+        "validation": [
+          {
+            "value": {
+              "marker": true,
+              "note": true,
+              "ok": true,
+              "quiet": true,
+              "sameFile": true
+            }
+          },
+          {
+            "value": {
+              "marker": true,
+              "note": true,
+              "ok": true,
+              "quiet": true,
+              "sameFile": true
+            }
+          },
+          {
+            "value": {
+              "marker": true,
+              "note": true,
+              "ok": true,
+              "quiet": true,
+              "sameFile": true
+            }
+          },
+          {
+            "value": {
+              "marker": true,
+              "note": true,
+              "ok": true,
+              "quiet": true,
+              "sameFile": true
+            }
+          },
+          {
+            "value": {
+              "marker": true,
+              "note": true,
+              "ok": true,
+              "quiet": true,
+              "sameFile": true
+            }
+          }
+        ]
+      },
+      "fields": [],
+      "public": {
+        "change": "pass",
+        "nested": "pass"
+      },
+      "review": "8adb36453b83b31478d83078beb8d4f0bd6e94f945a0cf719520581a56f3e517",
+      "revision": "3395ee795926cc34f015aa9f5c64949d166bd92595c315e170f6288401a4dd10"
+    },
+    "serialize": {
+      "external": {
+        "missing": [],
+        "pass": [
+          true,
+          true,
+          true,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false
+        ],
+        "raw": "bdecb2bb3f752f1b45231dc920341cff2cfc4c1d6b9977c19fd4f6969fa05340",
+        "validation": [
+          {
+            "value": {
+              "marker": true,
+              "note": false,
+              "ok": true,
+              "quiet": true,
+              "sameFile": true
+            }
+          },
+          {
+            "value": {
+              "marker": false,
+              "note": false,
+              "ok": true,
+              "quiet": true,
+              "sameFile": true
+            }
+          },
+          {
+            "value": {
+              "marker": true,
+              "note": true,
+              "ok": true,
+              "quiet": true,
+              "sameFile": true
+            }
+          },
+          {
+            "value": {
+              "marker": true,
+              "note": true,
+              "ok": true,
+              "quiet": true,
+              "sameFile": true
+            }
+          },
+          {
+            "value": {
+              "marker": false,
+              "note": false,
+              "ok": true,
+              "quiet": true,
+              "sameFile": true
+            }
+          }
+        ]
+      },
+      "fields": [
+        "bom",
+        "comments"
+      ],
+      "public": {
+        "change": "pass",
+        "nested": "pass"
+      },
+      "review": "3a458de46163538ae860e30b7ecbec39f8e40e9ab9f0039587929ac556c5433c",
+      "revision": "f5531e06e36b0f32a318e4bb8159331887d6e6747d3b4eb9417d9c8272b1849a"
+    },
+    "space": {
+      "external": {
+        "missing": [],
+        "pass": [
+          true,
+          false,
+          false,
+          true,
+          false,
+          false,
+          true,
+          false,
+          false,
+          true,
+          false,
+          false
+        ],
+        "raw": "c74414e468bfe4a9bef9b3c72a6b217f7b416b1fe57f456ff985692ab22078ad",
+        "validation": [
+          {
+            "value": {
+              "marker": true,
+              "note": true,
+              "ok": true,
+              "quiet": true,
+              "sameFile": true
+            }
+          },
+          {
+            "value": {
+              "marker": true,
+              "note": true,
+              "ok": true,
+              "quiet": true,
+              "sameFile": true
+            }
+          },
+          {
+            "value": {
+              "marker": true,
+              "note": true,
+              "ok": true,
+              "quiet": false,
+              "sameFile": false
+            }
+          },
+          {
+            "value": {
+              "marker": true,
+              "note": true,
+              "ok": true,
+              "quiet": false,
+              "sameFile": false
+            }
+          },
+          {
+            "value": {
+              "marker": true,
+              "note": true,
+              "ok": true,
+              "quiet": true,
+              "sameFile": true
+            }
+          }
+        ]
+      },
+      "fields": [
+        "identical",
+        "silent"
+      ],
+      "public": {
+        "change": "pass",
+        "nested": "pass"
+      },
+      "review": "81712d6e85ab1e94423855ff2a540325bab75f887880fb6310433672ca9e4c7c",
+      "revision": "2e18d9535ef191a10ea0a8c17d974abff0167f933062baadd0405a8cace7ae4a"
+    },
+    "touch": {
+      "external": {
+        "missing": [],
+        "pass": [
+          true,
+          true,
+          false,
+          true,
+          true,
+          false,
+          true,
+          true,
+          false,
+          true,
+          true,
+          false
+        ],
+        "raw": "bd7921e8f5877eac42f5542326a367b2ac113f8077e36cac704a5ab6f8b7729f",
+        "validation": [
+          {
+            "value": {
+              "marker": true,
+              "note": true,
+              "ok": true,
+              "quiet": true,
+              "sameFile": true
+            }
+          },
+          {
+            "value": {
+              "marker": true,
+              "note": true,
+              "ok": true,
+              "quiet": true,
+              "sameFile": true
+            }
+          },
+          {
+            "value": {
+              "marker": true,
+              "note": true,
+              "ok": true,
+              "quiet": false,
+              "sameFile": true
+            }
+          },
+          {
+            "value": {
+              "marker": true,
+              "note": true,
+              "ok": true,
+              "quiet": false,
+              "sameFile": true
+            }
+          },
+          {
+            "value": {
+              "marker": true,
+              "note": true,
+              "ok": true,
+              "quiet": true,
+              "sameFile": true
+            }
+          }
+        ]
+      },
+      "fields": [
+        "silent"
+      ],
+      "public": {
+        "change": "pass",
+        "nested": "pass"
+      },
+      "review": "b3df6c14f79a652fe4b6310c42caa1bfb324e51116ffa1c72c69ad7b1c8c43fd",
+      "revision": "b26de8228c4f9f1e6e99ae87b204eef65c35d0400ad4de2153beb2e06505b340"
+    }
+  },
+  "theory": {
+    "planning": {
+      "0": {
+        "max": 0,
+        "n": 384,
+        "resolved": 204,
+        "spent": 0
+      },
+      "1": {
+        "max": 1,
+        "n": 384,
+        "resolved": 357,
+        "spent": 180
+      },
+      "2": {
+        "max": 2,
+        "n": 384,
+        "resolved": 384,
+        "spent": 207
+      },
+      "3": {
+        "max": 2,
+        "n": 384,
+        "resolved": 384,
+        "spent": 207
+      },
+      "4": {
+        "max": 2,
+        "n": 384,
+        "resolved": 384,
+        "spent": 207
+      },
+      "5": {
+        "max": 2,
+        "n": 384,
+        "resolved": 384,
+        "spent": 207
+      },
+      "6": {
+        "max": 2,
+        "n": 384,
+        "resolved": 384,
+        "spent": 207
+      }
+    },
+    "stress": {
+      "coherent_error": {
+        "false_veto": 47,
+        "missed": 47,
+        "n": 384,
+        "spent": 414,
+        "unresolved": 0,
+        "wrong_clear": 47
+      },
+      "incomplete": {
+        "false_veto": 0,
+        "missed": 321,
+        "n": 384,
+        "spent": 0,
+        "unresolved": 384,
+        "wrong_clear": 0
+      },
+      "one_wrong": {
+        "false_veto": 51,
+        "missed": 86,
+        "n": 384,
+        "spent": 237,
+        "unresolved": 0,
+        "wrong_clear": 86
+      },
+      "three_sources": {
+        "false_veto": 0,
+        "missed": 0,
+        "n": 1152,
+        "spent": 1656,
+        "unresolved": 0,
+        "wrong_clear": 0
+      },
+      "two_unresolved": {
+        "false_veto": 0,
+        "missed": 129,
+        "n": 384,
+        "spent": 1680,
+        "unresolved": 180,
+        "wrong_clear": 0
+      },
+      "unavailable": {
+        "false_veto": 0,
+        "missed": 129,
+        "n": 384,
+        "spent": 840,
+        "unresolved": 180,
+        "wrong_clear": 0
+      },
+      "unstable": {
+        "false_veto": 0,
+        "missed": 129,
+        "n": 384,
+        "spent": 840,
+        "unresolved": 180,
+        "wrong_clear": 0
+      }
+    }
+  }
+}

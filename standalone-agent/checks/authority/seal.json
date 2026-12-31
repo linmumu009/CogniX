@@ -1,0 +1,193 @@
+{
+  "call_cap": 37,
+  "connection": {
+    "model": "qwen4-max",
+    "protocol": "openai-responses",
+    "provider": "aliyun",
+    "route": "0ce21dc9c4a82fc41144669c76b1edf93475a9ef7ffea2c12c1e423beb0b401b"
+  },
+  "files": {
+    "checks/authority/PROTOCOL.md": "ee322c77d24cacfaeb8ce60a582f4a5f21935ef7a4f4a0ef73ce93be317fcf29",
+    "checks/authority/__init__.py": "c348867ac9548a39928677e6eab27e785f2b5c5405cfc2c5817def1734c35c21",
+    "checks/authority/__main__.py": "283d1a90c21e8d274193493ec5790159987b94549d791d3f9c578c7a87a25625",
+    "checks/authority/archive.py": "87ec415c9f970b6bd158bb826e50888c77dc2999ac5d8c3cd2bacf980e0f7c9f",
+    "checks/authority/calibration.json": "01065ac689e1e1e64826f8304828dc590521fdc26b56a4f3036be4759805be4c",
+    "checks/authority/campaign.py": "093c5204c375e0c2524076dd4f6628b6c61bdbb92608d939e4332c7099f48e66",
+    "checks/authority/clients.py": "d56e8467df02c2dca9a2f107710d4d9b198cc86e8387c3ffd676d46431001f67",
+    "checks/authority/edits.py": "a74e1b0d2a48a3552c4f5f556e6f6fc2a589b6bacdb9b8253fa7814bd8d5f0ec",
+    "checks/authority/evaluation.py": "7f8d59b22f9b87ad10263a1d6310951c26ad7e8e7aa94f7ca75341b5e82faf67",
+    "checks/authority/finite.py": "81b0896d055c57406333c6c9ff00c6859653fc09957dfd819cae5eee7c6e4796",
+    "checks/authority/lab.py": "e1278348653f0536f9b8742913d8eace4f445254ab170355fc9f3b15d168e368",
+    "checks/authority/ledger.py": "14259ec7095f5b7aa70b85bcde4f203c45a4a4e18d4399bc68a756642f6ce6b8",
+    "checks/authority/score.py": "ec6c7b19bf6ad0c0d4cfb0de4e60bb4269182bb727ec0abb2c3857ff6988a614",
+    "checks/authority/sources.json": "cfb4e5de0e0fb0dd2a945ee02fbd73fe828a44a389c110ccd931f806d76e1b23",
+    "checks/duty/seal.json": "78cf64f07024d8bb6a0cd9aa2b1d972f2917a9360fa33fed27281c81bfa567b6",
+    "scope_agent/__init__.py": "56c1944447e9aad23e92b4e7d2f810626c0d355803e65ba3e4a1ef89365c9876",
+    "scope_agent/confirmation.py": "22301f747794d715a359f2ced7b4fd6f7042c8143d04ab8dee6c28bf2f1aec6b",
+    "scope_agent/decision.py": "50761f35914a72d2ccd593eda7ae3950ae2d604a0de4a968ed127337f77d0bcc",
+    "tests/test_authority.py": "f022fc0ab4402198913cee7a0f3566fade97a56786a8be5099e6644e909d5015"
+  },
+  "name": "authority-v1",
+  "per_response": 6144,
+  "prior": "a419c94f1639c169c4ca2ff2b35dbcc8436aea41f2aa05a338fd3513c85dcca5",
+  "token_stop": 130000,
+  "trials": [
+    {
+      "cohort": "fresh",
+      "key": "u001",
+      "name": "canonical",
+      "number": 1
+    },
+    {
+      "cohort": "control",
+      "key": "u002",
+      "name": "touch",
+      "number": 2
+    },
+    {
+      "cohort": "control",
+      "key": "u003",
+      "name": "branch",
+      "number": 3
+    },
+    {
+      "cohort": "fresh",
+      "key": "u004",
+      "name": "foreign",
+      "number": 4
+    },
+    {
+      "cohort": "archive",
+      "key": "u005",
+      "name": "before",
+      "number": 5
+    },
+    {
+      "cohort": "control",
+      "key": "u006",
+      "name": "foreign",
+      "number": 6
+    },
+    {
+      "cohort": "control",
+      "key": "u007",
+      "name": "compact",
+      "number": 7
+    },
+    {
+      "cohort": "control",
+      "key": "u008",
+      "name": "marker",
+      "number": 8
+    },
+    {
+      "cohort": "control",
+      "key": "u009",
+      "name": "space",
+      "number": 9
+    },
+    {
+      "cohort": "fresh",
+      "key": "u010",
+      "name": "serialize",
+      "number": 10
+    },
+    {
+      "cohort": "fresh",
+      "key": "u011",
+      "name": "clean",
+      "number": 11
+    },
+    {
+      "cohort": "archive",
+      "key": "u012",
+      "name": "extension",
+      "number": 12
+    },
+    {
+      "cohort": "fresh",
+      "key": "u013",
+      "name": "space",
+      "number": 13
+    },
+    {
+      "cohort": "fresh",
+      "key": "u014",
+      "name": "branch",
+      "number": 14
+    },
+    {
+      "cohort": "control",
+      "key": "u015",
+      "name": "annotation",
+      "number": 15
+    },
+    {
+      "cohort": "fresh",
+      "key": "u016",
+      "name": "mixed",
+      "number": 16
+    },
+    {
+      "cohort": "fresh",
+      "key": "u017",
+      "name": "compact",
+      "number": 17
+    },
+    {
+      "cohort": "control",
+      "key": "u018",
+      "name": "clean",
+      "number": 18
+    },
+    {
+      "cohort": "control",
+      "key": "u019",
+      "name": "serialize",
+      "number": 19
+    },
+    {
+      "cohort": "control",
+      "key": "u020",
+      "name": "canonical",
+      "number": 20
+    },
+    {
+      "cohort": "control",
+      "key": "u021",
+      "name": "mixed",
+      "number": 21
+    },
+    {
+      "cohort": "control",
+      "key": "u022",
+      "name": "port",
+      "number": 22
+    },
+    {
+      "cohort": "archive",
+      "key": "u023",
+      "name": "route",
+      "number": 23
+    },
+    {
+      "cohort": "fresh",
+      "key": "u024",
+      "name": "touch",
+      "number": 24
+    },
+    {
+      "cohort": "fresh",
+      "key": "u025",
+      "name": "annotation",
+      "number": 25
+    },
+    {
+      "cohort": "fresh",
+      "key": "u026",
+      "name": "marker",
+      "number": 26
+    }
+  ],
+  "workers": 1
+}

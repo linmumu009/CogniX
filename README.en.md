@@ -36,6 +36,8 @@ Under **Desktop settings → Model settings → Protocols and endpoints**, a not
 
 **Incremental updates and resumable downloads** · Both Windows editions and both Mac architectures can reuse a cached installer and download just the changes. The update dialog shows transfer size and savings. Clients running 0.50.0 or earlier still need a full download for their first upgrade. [Measurements and requirements (Chinese)](docs/incremental-updates.md)
 
+The development branch adds ZIP updates on both Mac architectures and can convert a cached DMG locally. Clients running 0.52.0 still use a DMG for their next upgrade. Manual downloads remain DMGs. [Cache migration tests (Chinese)](docs/mac-update-study.md)
+
 **New in 0.45.0** · Duplicate providers and choose which protocols each model can use. The model picker groups models by provider and explains why some are unavailable. Claude Code displays streaming text as it arrives.
 
 **Sessions and branches** · A divider below the last inherited reply shows which chat the branch came from. Five agents can branch at a specific reply, rewind for edits and retries, and compact history. Verified versions of Codex, Claude Code and Step Code can switch models on the same saved API connection. In **Data controls**, preview and import managed transcripts as text or move unused records to recovery and restore them. [Version coverage and limitations for all eight agents (Chinese)](docs/session-lifecycle.md)

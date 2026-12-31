@@ -99,10 +99,11 @@ Codex 上报子智能体身份和状态时，对话中的「子智能体」摘�
 - 运行 `node scripts/verify-client-updates.cjs` 可自动检查更新弹窗、下载、跳过与重试、任务中断确认和交接失败。加上 `--delta` 可用小型测试文件检查增量下载、取消后续传、总传输量和节省比例。需要 Playwright，必要时用 `COGNIX_PLAYWRIGHT_ROOT` 指定其安装根目录，`COGNIX_TEST_ELECTRON` 指定开发用 Electron 可执行文件。
 - GitHub Actions 的 [Client update checks](https://github.com/linmumu009/CogniX/actions/workflows/update-checks.yml) 仅手动运行。未填写 `candidate_run` 时，四台独立测试机使用已发布的 0.44.0 和 0.45.0 测试安装与回退，不生成安装包。两版均未实现启动确认，因此用测试回调模拟成功和提前退出。发布时使用下方的完整验收流程。
 - 在 `codex/release-*` 分支推送候选提交，或手动运行 [Desktop release rehearsal](https://github.com/linmumu009/CogniX/actions/workflows/desktop-release.yml)。四台独立测试机先构建正式候选包，再临时构建带测试下载源的起始版本和启动时退出的故障版本。测试从应用界面发起两次更新，核对退出、回退、重新下载、进程号、启动确认和档案。只有通过验证的原始候选包会作为工作流产物上传。故障版和起始版都不得用于发布。
-- 四个包通过回退测试后，工作流在新的测试机上安装上一版 GitHub 原包，开启自动下载。发布前仅把更新请求改到隔离的候选服务。预先在临时更新缓存里保留相同的原版安装包，核对实际传输模式和差量字节数，回退到完整包将导致增量验收失败。等待客户端自行检查、下载和校验，再从界面确认重启，检查进程、启动标记、版本、对话、草稿和偏好。发布新版本前，需同步更新 `scripts/verify-published-upgrade.cjs` 中的旧版版本号、大小、散列和本次双语说明的断言。
+- 只测试开发分支更新器时，可使用 [Replay desktop updates](../.github/workflows/replay-desktop-updates.yml)。它使用固定摘要的 0.51.0 与 0.52.0 原包，在托管测试机的临时档案中运行，不构建新版本。详见[回放边界与结果](mac-update-study.md#开发分支升级回放)。
+- 四个包通过回退测试后，工作流在新的测试机上安装上一版 GitHub 原包，开启自动下载。发布前仅把更新请求改到隔离的候选服务。预先在临时更新缓存里保留相同的原版安装包，核对实际传输模式和差量字节数，回退到完整包将导致增量验收失败。等待客户端自行检查、下载和校验，再从界面确认重启，检查进程、启动标记、版本、对话、草稿和偏好。发布新版本前，需核对 `scripts/verify-published-upgrade.cjs` 中的旧版版本号、大小和散列。当前基准为 0.52.0。其 Mac 客户端只识别 DMG，工作流另用新版更新器分别验证 ZIP 缓存和 DMG 转换。下次以支持 ZIP 的版本为基准时，需将旧客户端的预期自动更新目标切到 ZIP。
 - 发布后手动运行 **Client update checks**，填写构建任务的运行编号 `candidate_run`，勾选 `live`。客户端通过公开 GitHub 地址自动更新，保留的候选文件用来核对实际下载的 SHA-256。填写编号但不勾选 `live` 时，复测使用隔离的候选服务。
 
-完成四平台升级验收后，检查工作流中单独生成的 `CogniX-delta-*` 产物。正式发布时将通过还原校验的 `.delta` 文件和对应的四个完整安装包一起上传到同一个 GitHub Release，保持文件名不变。无下载量优势时不生成差量。完整包始终可独立使用。详见[增量更新的生成、验证和复测](incremental-updates.md)。
+完成四平台升级验收后，检查四个手动安装包、两个 Mac 应用内更新包 `CogniX-maczip-*` 和六个 `CogniX-delta-*` 差量。当前候选工作流要求这六种格式都产生更小的差量并通过还原校验。发布时将这 12 个文件原名上传到同一个 GitHub Release，README 仍提供四个安装入口。详见[增量更新的生成、验证和复测](incremental-updates.md)。
 
 ## 打包 Windows 版
 
@@ -121,7 +122,7 @@ npm ci
 npm run package:mac
 ```
 
-输出位于 `dist/`，文件名包含 `macos-arm64` 或 `macos-x64`。打开 DMG 后将 CogniX 拖到 Applications。GitHub Actions 在两种架构上构建，挂载 DMG 后验证空白档案、六个 CLI 的逐个下载、Codex 更新和回退、Codex 对话与续聊、桌面启动和 Zsh 终端。
+输出位于 `dist/`，文件名包含 `macos-arm64` 或 `macos-x64`。按需下载 CLI 的版本还会从最终 DMG 生成同名 ZIP，用于应用内更新。手动安装时，打开 DMG 后将 CogniX 拖到 Applications。GitHub Actions 在两种架构上构建，挂载 DMG 后验证空白档案、六个 CLI 的逐个下载、Codex 更新和回退、Codex 对话与续聊、桌面启动和 Zsh 终端。
 
 macOS 构建使用临时代码签名验证文件完整性。公开分发时如需通过 macOS 的默认首次打开检查，发行包须再使用 Apple Developer ID 签名并完成公证。Mac 默认包同样支持按需下载和独立更新。若需要离线包，先运行 `npm run bundle:harnesses`，再运行 `npm run package:mac -- --offline`。
 

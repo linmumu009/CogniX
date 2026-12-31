@@ -84,7 +84,16 @@
 .wb-summary-changes > .wb-link {float: right; display: flex; align-items: center; gap: 4px; padding: 2px 5px; text-decoration: none; color: var(--muted)}
 .wb-summary-changes:has(.message-review) > .wb-link {display: none}
 .wb-summary-review > h3 {margin-left: 5px}
+.wb-summary .message-review {margin: 0; border: 0}
+.wb-summary .message-review-head,.wb-summary .message-review-files {padding: 0 5px; border: 0}
+.wb-summary .message-review-files {padding-top: 5px}
+.wb-summary .message-review-path {font-size: var(--type-control)}
 .wb-summary-sources {border-top: 1px solid var(--line)}
+.wb-summary-sources h4 {padding-inline: 5px}
+.wb-summary-sources ul {list-style: none; margin: 6px 0 0; padding: 0}
+.wb-summary-sources .answer-source {padding: 6px 5px; font-size: var(--type-control); color: var(--ink)}
+.wb-summary-sources .answer-source-icon {width: 16px; height: 16px; color: var(--muted); background: none}
+.wb-summary-sources .answer-source-name {overflow: hidden; white-space: nowrap; text-overflow: ellipsis}
 #workspaceDialog .wb-summary {padding-block: 0}
 #workspaceDialog .wb-files-side {height: 100%; background: var(--surface)}
 #workspaceDialog .wb-file-preview {height: 100%; min-height: 0; position: relative; padding: 8px 12px}

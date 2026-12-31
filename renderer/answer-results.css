@@ -137,7 +137,12 @@ button.sent-material:hover {background: var(--work-quiet); border-color: var(--t
   white-space: nowrap;
   overflow: hidden;
 }
-.artifact-preview-meta .answer-preview-path {min-width: 0}
+.artifact-preview-meta .artifact-card-location {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 .answer-file-icon {
   display: grid;
   position: relative;

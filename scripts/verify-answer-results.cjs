@@ -416,12 +416,19 @@ async function verify() {
     if (await win.locator('#workspaceDialog').isHidden()) await win.locator('#openWorkbench').click();
     await win.locator('#wbTabSummary').click();
     const material=win.locator('.wb-summary-sources .answer-source').filter({hasText:'材料.txt'});
+    await expect(win.locator('.wb-summary .message-review-path').first()).toBeVisible();
+    await shot('summary');
+    await win.locator('#workbenchAdd').click();
+    await expect(win.locator('#wbTool-files')).toBeVisible();
+    await shot('tools');
+    await win.keyboard.press('Escape');
     await material.click();
     await expect(preview('.attachment-text')).toHaveText('本轮核对的原始材料。');
     await button('关闭预览').click();
     await expect(material).toBeFocused();
     await win.locator('.wb-summary-files button').filter({hasText:'report-1.md'}).click();
     await expect(preview('.answer-preview-body h2')).toHaveText('报告 1');
+    await shot('markdown');
     await button('返回原消息').click();
     await expect(win.locator('#messages .assistant').last()).toBeFocused();
 
@@ -443,6 +450,10 @@ async function verify() {
     if (!baseline) {
       const reportTab=previewTab('report-1.md');
       await expect(reportTab).toHaveAttribute('aria-selected','true');
+      await button('查看源码').click();
+      await expect(preview('.answer-preview-text')).toContainText('# 报告 1');
+      await button('返回预览').click();
+      await expect(preview('.answer-preview-body h2')).toHaveText('报告 1');
       await win.getByLabel('预览缩放',{exact:true}).selectOption('125');
       await button('网页出处').click();
       await expect(win.locator('#answerPreviewTitle')).toHaveText('网页出处');

@@ -339,6 +339,27 @@
     return pre;
   }
 
+  function renderPreviewFile(frame,snapshot) {
+    const {body,controls}=frame;
+    const file=snapshot.preview;
+    body.append(previewBody(snapshot));
+    if (!['md','markdown','tex','html','htm'].includes(file.format) || file.kind!=='text') return;
+    const rendered=[...body.childNodes];
+    const source=element('pre','answer-preview-text',file.text);
+    source.tabIndex=0;
+    const toggle=iconButton('code',t('查看源码','View source'),'icon-btn answer-source-toggle',()=>{
+      const raw=!body.contains(source);
+      if (raw) body.replaceChildren(source);
+      else body.replaceChildren(...rendered);
+      toggle.setAttribute('aria-pressed',String(raw));
+      toggle.title=raw ? t('返回预览','Show preview') : t('查看源码','View source');
+      toggle.setAttribute('aria-label',toggle.title);
+    });
+    toggle.setAttribute('aria-pressed','false');
+    controls.prepend(toggle);
+    frame.sourceToggle=toggle;
+  }
+
   function previewFrame(chat,message,item,opener,{resource,excerpt,onRefresh,origin=captureOrigin(chat,message,opener)}) {
     dismissHint?.();
     if (chat.sealed || selected()?.id !== chat.id || window.CognixVault?.has(chat.id)) return;
@@ -482,7 +503,7 @@
     }
     if (file.kind==='document') void showDocumentAttachment(file,frame);
     else if (['markdown','md','tex'].includes(file.format)) {
-      body.append(previewBody({name:file.name,preview:file}));
+      renderPreviewFile(frame,{name:file.name,preview:file});
       addPreviewZoom(frame)('text');
     }
     else {
@@ -640,7 +661,8 @@
     const folder = artifactDirectory(artifact);
     location.replaceWith(meta);
     meta.append(element('span','artifact-format',type.label),status);
-    if (folder) meta.append(element('span','artifact-card-location sr-only',folder));
+    if (folder) meta.append(element('span','artifact-card-location',folder));
+    location.classList.add('sr-only');
     meta.append(location);
     toolbar.classList.add('artifact-preview-toolbar');
     const originals = element('div','artifact-original-actions');
@@ -680,13 +702,14 @@
       refresh.disabled = true;
       toolbar.replaceChildren(originals,extras);
       originals.replaceChildren();extras.replaceChildren();
+      frame.sourceToggle?.remove();frame.sourceToggle=null;
       setArtifactStatus(status,'');
       zoom('');
       previewState(body,feedback,'loading',t('正在读取文件…','Reading file…'));
       try {
         const data = scoped ? await api.artifactAction(requestId(),'preview') : await api.artifactPreview(artifact.id);
         if (!alive() || sequence !== request) return;
-        location.title = location.textContent = data.path || artifact.path;
+        meta.title = location.title = location.textContent = data.path || artifact.path;
         const office = data.office && window.CognixOfficePreview;
         const state = data.status !== 'available' ? data.status : data.changed ? 'changed' : !data.preview && !office ? 'original' : '';
         setArtifactStatus(status,state);
@@ -707,7 +730,7 @@
           body.dataset.content = 'office';
           body.append(office.render(data.office));
         } else if (data.preview) {
-          body.append(previewBody(data));
+          renderPreviewFile(frame,data);
           zoom(data.preview.kind);
         }
         else {

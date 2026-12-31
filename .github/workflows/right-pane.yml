@@ -21,7 +21,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        runner: [windows-2025, macos-26, macos-15-intel]
+        runner: [windows-2025, macos-15, macos-15-intel]
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 25
     env:
@@ -64,6 +64,9 @@ jobs:
       - name: Check artifacts and previews
         if: ${{ !cancelled() }}
         run: node scripts/verify-answer-results.cjs --file-cards
+      - name: Check the summary, rendered Markdown and source switching
+        if: ${{ !cancelled() }}
+        run: node scripts/verify-answer-results.cjs
       - name: Check return to a source and inaccessible files
         if: ${{ !cancelled() }}
         run: node scripts/verify-source-return.cjs

@@ -2,6 +2,7 @@
 
 ## 独立智能体 · 2026-12-31
 
+- 用[历史实际调用和独立输入干预](standalone-agent/checks/premise_review/REVIEW.md)复现第八阶段两次漏放。在新样本计分前登记 32 种顺序、候选覆盖范围和同一替换件的追加比较。
 - 登记[第九阶段首批实验](standalone-agent/checks/premises/PROTOCOL.md)。在独立目录实现从调用记录推断关联、提出反例和复查修复的流程。16 项迁移任务分别使用四个原库核对结果。登记 24 份受控件、16 次现场移植和相同的新输入预算。
 - 发布[第八阶段实测](standalone-agent/ADJUDICATION.md)、[交互查看器](standalone-agent/ADJUDICATION.html)和[离线重放](standalone-agent/ADJUDICATION-REPLAY.md)。两批累计 136 次模型调用、504,111 token。14,074 项跨引擎复核无分歧。追加父对象创建责任后，8 次漏放改为暂缓，原分保留。模拟一项稳定错误时，六项本地核对仍有 229 种情况不能决定。明确记录责任来源、误判和修复失效的范围。产品架构与发布权限保持不变。
 - 封存第八阶段第二组 26 份原件与 23 笔模型请求。312 种原件和模拟委托组合中，按需核对 126 次与全查 1,872 次的处置一致。核对两组仓库断言并记录[创建父对象时拒绝更新](standalone-agent/checks/duty_review/PATHS.md)导致的 8 次漏放。单独登记追加输入与重验办法。第一组追加 1,902 项测量，无跨引擎差异。

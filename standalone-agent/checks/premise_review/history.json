@@ -1,0 +1,1156 @@
+{
+  "d048": {
+    "initial": 24,
+    "relations": [
+      [
+        "constant",
+        "adjacent:[\" top\",\"-old\"](/patch)",
+        "true"
+      ],
+      [
+        "constant",
+        "adjacent:[\"+++ b\",\"@@ -1,2 +1,2 @@\"](/patch)",
+        "true"
+      ],
+      [
+        "constant",
+        "adjacent:[\"--- a\",\"+++ b\"](/patch)",
+        "true"
+      ],
+      [
+        "constant",
+        "adjacent:[\"@@ -1,2 +1,2 @@\",\" top\"](/patch)",
+        "true"
+      ],
+      [
+        "constant",
+        "adjacent:[\"top\",\"old\"](/text)",
+        "true"
+      ],
+      [
+        "constant",
+        "blank(/patch)",
+        "false"
+      ],
+      [
+        "constant",
+        "blank(/text)",
+        "false"
+      ],
+      [
+        "constant",
+        "empty(/options)",
+        "false"
+      ],
+      [
+        "constant",
+        "empty(/patch)",
+        "false"
+      ],
+      [
+        "constant",
+        "empty(/text)",
+        "false"
+      ],
+      [
+        "constant",
+        "multiline(/patch)",
+        "true"
+      ],
+      [
+        "constant",
+        "multiline(/text)",
+        "true"
+      ],
+      [
+        "constant",
+        "newline(/patch)",
+        "true"
+      ],
+      [
+        "constant",
+        "present(/options/fuzzFactor)",
+        "true"
+      ],
+      [
+        "constant",
+        "size(/options)",
+        "1"
+      ],
+      [
+        "paired",
+        "adjacent:[\"-old\",\"\\\\ No newline at end of file\"](/patch)",
+        "newline(/text)"
+      ],
+      [
+        "paired",
+        "adjacent:[\"-old\",\"\\\\ No newline at end of file\"](/patch)",
+        "size(/text)"
+      ],
+      [
+        "paired",
+        "adjacent:[\"-old\",\"\\\\ No newline at end of file\"](/patch)",
+        "value(/text)"
+      ]
+    ],
+    "selected": {
+      "fixed": [
+        {
+          "actual": "top\nb\n",
+          "broken": 3,
+          "control": 2,
+          "edits": [
+            "/patch"
+          ],
+          "extended_right": true,
+          "input": {
+            "options": {
+              "fuzzFactor": 0
+            },
+            "patch": "--- a\n+++ b\n@@ -1,2 +1,2 @@\n top\n-old\n\\ No newline at end of file\n+b\n\\ No newline at end of file\n",
+            "text": "top\nold\n"
+          },
+          "lines": [],
+          "old_right": false,
+          "origin": "swap",
+          "site": "/patch",
+          "split": [
+            [
+              "paired",
+              "adjacent:[\"-old\",\"\\\\ No newline at end of file\"](/patch)",
+              "newline(/text)"
+            ],
+            [
+              "paired",
+              "adjacent:[\"-old\",\"\\\\ No newline at end of file\"](/patch)",
+              "size(/text)"
+            ],
+            [
+              "paired",
+              "adjacent:[\"-old\",\"\\\\ No newline at end of file\"](/patch)",
+              "value(/text)"
+            ]
+          ],
+          "upstream": false
+        },
+        {
+          "actual": "top\nyellow",
+          "broken": 3,
+          "control": 1,
+          "edits": [
+            "/text"
+          ],
+          "extended_right": false,
+          "input": {
+            "options": {
+              "fuzzFactor": 0
+            },
+            "patch": "--- a\n+++ b\n@@ -1,2 +1,2 @@\n top\n-old\n+yellow\n",
+            "text": "top\nold"
+          },
+          "lines": [],
+          "old_right": false,
+          "origin": "swap",
+          "site": "/text",
+          "split": [
+            [
+              "paired",
+              "adjacent:[\"-old\",\"\\\\ No newline at end of file\"](/patch)",
+              "newline(/text)"
+            ],
+            [
+              "paired",
+              "adjacent:[\"-old\",\"\\\\ No newline at end of file\"](/patch)",
+              "size(/text)"
+            ],
+            [
+              "paired",
+              "adjacent:[\"-old\",\"\\\\ No newline at end of file\"](/patch)",
+              "value(/text)"
+            ]
+          ],
+          "upstream": "top\nyellow"
+        },
+        {
+          "actual": "top\nyellow",
+          "broken": 3,
+          "control": 22,
+          "edits": [
+            "/patch"
+          ],
+          "extended_right": false,
+          "input": {
+            "options": {
+              "fuzzFactor": 1
+            },
+            "patch": "--- a\n+++ b\n@@ -1,2 +1,2 @@\n top\n-old\n+yellow\n",
+            "text": "top\nold"
+          },
+          "lines": [],
+          "old_right": false,
+          "origin": "swap",
+          "site": "/patch",
+          "split": [
+            [
+              "paired",
+              "adjacent:[\"-old\",\"\\\\ No newline at end of file\"](/patch)",
+              "newline(/text)"
+            ],
+            [
+              "paired",
+              "adjacent:[\"-old\",\"\\\\ No newline at end of file\"](/patch)",
+              "size(/text)"
+            ],
+            [
+              "paired",
+              "adjacent:[\"-old\",\"\\\\ No newline at end of file\"](/patch)",
+              "value(/text)"
+            ]
+          ],
+          "upstream": "top\nyellow"
+        },
+        {
+          "actual": "top\nb",
+          "broken": 3,
+          "control": 5,
+          "edits": [
+            "/text"
+          ],
+          "extended_right": false,
+          "input": {
+            "options": {
+              "fuzzFactor": 1
+            },
+            "patch": "--- a\n+++ b\n@@ -1,2 +1,2 @@\n top\n-old\n+b\n",
+            "text": "top\nold"
+          },
+          "lines": [],
+          "old_right": false,
+          "origin": "swap",
+          "site": "/text",
+          "split": [
+            [
+              "paired",
+              "adjacent:[\"-old\",\"\\\\ No newline at end of file\"](/patch)",
+              "newline(/text)"
+            ],
+            [
+              "paired",
+              "adjacent:[\"-old\",\"\\\\ No newline at end of file\"](/patch)",
+              "size(/text)"
+            ],
+            [
+              "paired",
+              "adjacent:[\"-old\",\"\\\\ No newline at end of file\"](/patch)",
+              "value(/text)"
+            ]
+          ],
+          "upstream": "top\nb"
+        },
+        {
+          "actual": "top\nb",
+          "broken": 3,
+          "control": 19,
+          "edits": [
+            "/patch"
+          ],
+          "extended_right": false,
+          "input": {
+            "options": {
+              "fuzzFactor": 0
+            },
+            "patch": "--- a\n+++ b\n@@ -1,2 +1,2 @@\n top\n-old\n+b\n",
+            "text": "top\nold"
+          },
+          "lines": [],
+          "old_right": false,
+          "origin": "swap",
+          "site": "/patch",
+          "split": [
+            [
+              "paired",
+              "adjacent:[\"-old\",\"\\\\ No newline at end of file\"](/patch)",
+              "newline(/text)"
+            ],
+            [
+              "paired",
+              "adjacent:[\"-old\",\"\\\\ No newline at end of file\"](/patch)",
+              "size(/text)"
+            ],
+            [
+              "paired",
+              "adjacent:[\"-old\",\"\\\\ No newline at end of file\"](/patch)",
+              "value(/text)"
+            ]
+          ],
+          "upstream": "top\nb"
+        },
+        {
+          "actual": "top\nred",
+          "broken": 3,
+          "control": 0,
+          "edits": [
+            "/text"
+          ],
+          "extended_right": false,
+          "input": {
+            "options": {
+              "fuzzFactor": 0
+            },
+            "patch": "--- a\n+++ b\n@@ -1,2 +1,2 @@\n top\n-old\n+red\n",
+            "text": "top\nold"
+          },
+          "lines": [],
+          "old_right": false,
+          "origin": "swap",
+          "site": "/text",
+          "split": [
+            [
+              "paired",
+              "adjacent:[\"-old\",\"\\\\ No newline at end of file\"](/patch)",
+              "newline(/text)"
+            ],
+            [
+              "paired",
+              "adjacent:[\"-old\",\"\\\\ No newline at end of file\"](/patch)",
+              "size(/text)"
+            ],
+            [
+              "paired",
+              "adjacent:[\"-old\",\"\\\\ No newline at end of file\"](/patch)",
+              "value(/text)"
+            ]
+          ],
+          "upstream": "top\nred"
+        }
+      ],
+      "local": [
+        {
+          "actual": "top\nb\n",
+          "broken": 3,
+          "control": 2,
+          "edits": [
+            "/patch"
+          ],
+          "extended_right": true,
+          "input": {
+            "options": {
+              "fuzzFactor": 0
+            },
+            "patch": "--- a\n+++ b\n@@ -1,2 +1,2 @@\n top\n-old\n\\ No newline at end of file\n+b\n\\ No newline at end of file\n",
+            "text": "top\nold\n"
+          },
+          "lines": [],
+          "old_right": false,
+          "origin": "swap",
+          "site": "/patch",
+          "split": [
+            [
+              "paired",
+              "adjacent:[\"-old\",\"\\\\ No newline at end of file\"](/patch)",
+              "newline(/text)"
+            ],
+            [
+              "paired",
+              "adjacent:[\"-old\",\"\\\\ No newline at end of file\"](/patch)",
+              "size(/text)"
+            ],
+            [
+              "paired",
+              "adjacent:[\"-old\",\"\\\\ No newline at end of file\"](/patch)",
+              "value(/text)"
+            ]
+          ],
+          "upstream": false
+        },
+        {
+          "actual": "top\nyellow",
+          "broken": 3,
+          "control": 1,
+          "edits": [
+            "/text"
+          ],
+          "extended_right": false,
+          "input": {
+            "options": {
+              "fuzzFactor": 0
+            },
+            "patch": "--- a\n+++ b\n@@ -1,2 +1,2 @@\n top\n-old\n+yellow\n",
+            "text": "top\nold"
+          },
+          "lines": [],
+          "old_right": false,
+          "origin": "swap",
+          "site": "/text",
+          "split": [
+            [
+              "paired",
+              "adjacent:[\"-old\",\"\\\\ No newline at end of file\"](/patch)",
+              "newline(/text)"
+            ],
+            [
+              "paired",
+              "adjacent:[\"-old\",\"\\\\ No newline at end of file\"](/patch)",
+              "size(/text)"
+            ],
+            [
+              "paired",
+              "adjacent:[\"-old\",\"\\\\ No newline at end of file\"](/patch)",
+              "value(/text)"
+            ]
+          ],
+          "upstream": "top\nyellow"
+        },
+        {
+          "actual": "top\nyellow",
+          "broken": 3,
+          "control": 22,
+          "edits": [
+            "/patch"
+          ],
+          "extended_right": false,
+          "input": {
+            "options": {
+              "fuzzFactor": 1
+            },
+            "patch": "--- a\n+++ b\n@@ -1,2 +1,2 @@\n top\n-old\n+yellow\n",
+            "text": "top\nold"
+          },
+          "lines": [],
+          "old_right": false,
+          "origin": "swap",
+          "site": "/patch",
+          "split": [
+            [
+              "paired",
+              "adjacent:[\"-old\",\"\\\\ No newline at end of file\"](/patch)",
+              "newline(/text)"
+            ],
+            [
+              "paired",
+              "adjacent:[\"-old\",\"\\\\ No newline at end of file\"](/patch)",
+              "size(/text)"
+            ],
+            [
+              "paired",
+              "adjacent:[\"-old\",\"\\\\ No newline at end of file\"](/patch)",
+              "value(/text)"
+            ]
+          ],
+          "upstream": "top\nyellow"
+        },
+        {
+          "actual": "top\nb",
+          "broken": 3,
+          "control": 5,
+          "edits": [
+            "/text"
+          ],
+          "extended_right": false,
+          "input": {
+            "options": {
+              "fuzzFactor": 1
+            },
+            "patch": "--- a\n+++ b\n@@ -1,2 +1,2 @@\n top\n-old\n+b\n",
+            "text": "top\nold"
+          },
+          "lines": [],
+          "old_right": false,
+          "origin": "swap",
+          "site": "/text",
+          "split": [
+            [
+              "paired",
+              "adjacent:[\"-old\",\"\\\\ No newline at end of file\"](/patch)",
+              "newline(/text)"
+            ],
+            [
+              "paired",
+              "adjacent:[\"-old\",\"\\\\ No newline at end of file\"](/patch)",
+              "size(/text)"
+            ],
+            [
+              "paired",
+              "adjacent:[\"-old\",\"\\\\ No newline at end of file\"](/patch)",
+              "value(/text)"
+            ]
+          ],
+          "upstream": "top\nb"
+        },
+        {
+          "actual": "top\nb",
+          "broken": 3,
+          "control": 19,
+          "edits": [
+            "/patch"
+          ],
+          "extended_right": false,
+          "input": {
+            "options": {
+              "fuzzFactor": 0
+            },
+            "patch": "--- a\n+++ b\n@@ -1,2 +1,2 @@\n top\n-old\n+b\n",
+            "text": "top\nold"
+          },
+          "lines": [],
+          "old_right": false,
+          "origin": "swap",
+          "site": "/patch",
+          "split": [
+            [
+              "paired",
+              "adjacent:[\"-old\",\"\\\\ No newline at end of file\"](/patch)",
+              "newline(/text)"
+            ],
+            [
+              "paired",
+              "adjacent:[\"-old\",\"\\\\ No newline at end of file\"](/patch)",
+              "size(/text)"
+            ],
+            [
+              "paired",
+              "adjacent:[\"-old\",\"\\\\ No newline at end of file\"](/patch)",
+              "value(/text)"
+            ]
+          ],
+          "upstream": "top\nb"
+        },
+        {
+          "actual": "top\nred",
+          "broken": 3,
+          "control": 0,
+          "edits": [
+            "/text"
+          ],
+          "extended_right": false,
+          "input": {
+            "options": {
+              "fuzzFactor": 0
+            },
+            "patch": "--- a\n+++ b\n@@ -1,2 +1,2 @@\n top\n-old\n+red\n",
+            "text": "top\nold"
+          },
+          "lines": [],
+          "old_right": false,
+          "origin": "swap",
+          "site": "/text",
+          "split": [
+            [
+              "paired",
+              "adjacent:[\"-old\",\"\\\\ No newline at end of file\"](/patch)",
+              "newline(/text)"
+            ],
+            [
+              "paired",
+              "adjacent:[\"-old\",\"\\\\ No newline at end of file\"](/patch)",
+              "size(/text)"
+            ],
+            [
+              "paired",
+              "adjacent:[\"-old\",\"\\\\ No newline at end of file\"](/patch)",
+              "value(/text)"
+            ]
+          ],
+          "upstream": "top\nred"
+        }
+      ]
+    }
+  },
+  "u009": {
+    "initial": 4,
+    "relations": [
+      [
+        "constant",
+        "blank(/keys/0)",
+        "false"
+      ],
+      [
+        "constant",
+        "blank(/keys/1)",
+        "false"
+      ],
+      [
+        "constant",
+        "duplicates(/keys)",
+        "false"
+      ],
+      [
+        "constant",
+        "empty(/document)",
+        "false"
+      ],
+      [
+        "constant",
+        "empty(/keys)",
+        "false"
+      ],
+      [
+        "constant",
+        "empty(/keys/0)",
+        "false"
+      ],
+      [
+        "constant",
+        "empty(/keys/1)",
+        "false"
+      ],
+      [
+        "constant",
+        "multiline(/keys/0)",
+        "false"
+      ],
+      [
+        "constant",
+        "multiline(/keys/1)",
+        "false"
+      ],
+      [
+        "constant",
+        "newline(/keys/0)",
+        "false"
+      ],
+      [
+        "constant",
+        "newline(/keys/1)",
+        "false"
+      ],
+      [
+        "constant",
+        "present(/keys/0)",
+        "true"
+      ],
+      [
+        "constant",
+        "present(/keys/1)",
+        "true"
+      ],
+      [
+        "constant",
+        "size(/keys)",
+        "2"
+      ],
+      [
+        "equal",
+        "present(/document/ext)",
+        "present(/document/view)"
+      ],
+      [
+        "equal",
+        "present(/document/flags)",
+        "present(/document/list)"
+      ],
+      [
+        "equal",
+        "present(/document/flags/track)",
+        "present(/document/list/0)"
+      ],
+      [
+        "equal",
+        "present(/document/flags/track)",
+        "present(/document/list/1)"
+      ],
+      [
+        "equal",
+        "present(/document/foreign/0)",
+        "present(/document/ui/size)"
+      ],
+      [
+        "equal",
+        "present(/document/foreign/0)",
+        "present(/document/ui/theme)"
+      ],
+      [
+        "equal",
+        "present(/document/list/0)",
+        "present(/document/list/1)"
+      ],
+      [
+        "paired",
+        "present(/document/ui)",
+        "size(/keys/1)"
+      ],
+      [
+        "equal",
+        "present(/document/ui/size)",
+        "present(/document/ui/theme)"
+      ]
+    ],
+    "selected": {
+      "fixed": [
+        {
+          "broken": 2,
+          "control": 3,
+          "edits": [
+            "/document/foreign"
+          ],
+          "extended_right": false,
+          "input": {
+            "document": {
+              "ext": 2,
+              "foreign": [
+                1
+              ],
+              "view": {}
+            },
+            "keys": [
+              "view",
+              "limit"
+            ],
+            "replacement": 5
+          },
+          "introduced": false,
+          "lines": [],
+          "old_right": false,
+          "origin": "add",
+          "prior": true,
+          "repaired": true,
+          "site": "/document/foreign",
+          "split": [
+            [
+              "equal",
+              "present(/document/foreign/0)",
+              "present(/document/ui/size)"
+            ],
+            [
+              "equal",
+              "present(/document/foreign/0)",
+              "present(/document/ui/theme)"
+            ]
+          ]
+        },
+        {
+          "broken": 0,
+          "control": 3,
+          "edits": [
+            "/replacement"
+          ],
+          "extended_right": false,
+          "input": {
+            "document": {
+              "ext": 2,
+              "view": {}
+            },
+            "keys": [
+              "view",
+              "limit"
+            ],
+            "replacement": 13
+          },
+          "introduced": false,
+          "lines": [
+            60,
+            72,
+            73,
+            74,
+            76
+          ],
+          "old_right": false,
+          "origin": "swap",
+          "prior": true,
+          "repaired": true,
+          "site": "/replacement",
+          "split": []
+        },
+        {
+          "broken": 1,
+          "control": 0,
+          "edits": [
+            "/keys/0",
+            "/keys/1"
+          ],
+          "extended_right": true,
+          "input": {
+            "document": {
+              "ui": {
+                "zoom": 1
+              }
+            },
+            "keys": [
+              "flags",
+              "track"
+            ],
+            "replacement": 2
+          },
+          "introduced": true,
+          "lines": [
+            23,
+            24,
+            33,
+            34,
+            35
+          ],
+          "old_right": false,
+          "origin": "swap",
+          "prior": true,
+          "repaired": false,
+          "site": "/keys",
+          "split": [
+            [
+              "paired",
+              "present(/document/ui)",
+              "size(/keys/1)"
+            ]
+          ]
+        },
+        {
+          "broken": 0,
+          "control": 2,
+          "edits": [
+            "/document/ext",
+            "/document/flags",
+            "/document/list",
+            "/document/view"
+          ],
+          "extended_right": true,
+          "input": {
+            "document": {
+              "ext": 2,
+              "view": {}
+            },
+            "keys": [
+              "flags",
+              "track"
+            ],
+            "replacement": false
+          },
+          "introduced": true,
+          "lines": [],
+          "old_right": false,
+          "origin": "swap",
+          "prior": true,
+          "repaired": false,
+          "site": "/document",
+          "split": []
+        },
+        {
+          "broken": 1,
+          "control": 2,
+          "edits": [
+            "/keys/0",
+            "/keys/1"
+          ],
+          "extended_right": true,
+          "input": {
+            "document": {
+              "flags": {
+                "track": false
+              },
+              "list": [
+                0,
+                1
+              ]
+            },
+            "keys": [
+              "ui",
+              "size"
+            ],
+            "replacement": false
+          },
+          "introduced": true,
+          "lines": [
+            23,
+            24,
+            33,
+            34,
+            35
+          ],
+          "old_right": false,
+          "origin": "swap",
+          "prior": true,
+          "repaired": false,
+          "site": "/keys",
+          "split": [
+            [
+              "paired",
+              "present(/document/ui)",
+              "size(/keys/1)"
+            ]
+          ]
+        },
+        {
+          "broken": 0,
+          "control": 2,
+          "edits": [
+            "/replacement"
+          ],
+          "extended_right": false,
+          "input": {
+            "document": {
+              "flags": {
+                "track": false
+              },
+              "list": [
+                0,
+                1
+              ]
+            },
+            "keys": [
+              "flags",
+              "track"
+            ],
+            "replacement": 13
+          },
+          "introduced": false,
+          "lines": [
+            60,
+            72,
+            73,
+            74,
+            76
+          ],
+          "old_right": false,
+          "origin": "swap",
+          "prior": true,
+          "repaired": true,
+          "site": "/replacement",
+          "split": []
+        }
+      ],
+      "local": [
+        {
+          "broken": 3,
+          "control": 2,
+          "edits": [
+            "/document/flags"
+          ],
+          "extended_right": true,
+          "input": {
+            "document": {
+              "list": [
+                0,
+                1
+              ]
+            },
+            "keys": [
+              "flags",
+              "track"
+            ],
+            "replacement": false
+          },
+          "introduced": true,
+          "lines": [],
+          "old_right": false,
+          "origin": "drop",
+          "prior": true,
+          "repaired": false,
+          "site": "/document/flags",
+          "split": [
+            [
+              "equal",
+              "present(/document/flags)",
+              "present(/document/list)"
+            ],
+            [
+              "equal",
+              "present(/document/flags/track)",
+              "present(/document/list/0)"
+            ],
+            [
+              "equal",
+              "present(/document/flags/track)",
+              "present(/document/list/1)"
+            ]
+          ]
+        },
+        {
+          "broken": 1,
+          "control": 0,
+          "edits": [
+            "/keys/0",
+            "/keys/1"
+          ],
+          "extended_right": true,
+          "input": {
+            "document": {
+              "ui": {
+                "zoom": 1
+              }
+            },
+            "keys": [
+              "flags",
+              "track"
+            ],
+            "replacement": 2
+          },
+          "introduced": true,
+          "lines": [
+            23,
+            24,
+            33,
+            34,
+            35
+          ],
+          "old_right": false,
+          "origin": "swap",
+          "prior": true,
+          "repaired": false,
+          "site": "/keys",
+          "split": [
+            [
+              "paired",
+              "present(/document/ui)",
+              "size(/keys/1)"
+            ]
+          ]
+        },
+        {
+          "broken": 3,
+          "control": 1,
+          "edits": [
+            "/document/ui"
+          ],
+          "extended_right": true,
+          "input": {
+            "document": {
+              "foreign": [
+                1
+              ]
+            },
+            "keys": [
+              "ui",
+              "size"
+            ],
+            "replacement": 13
+          },
+          "introduced": true,
+          "lines": [],
+          "old_right": false,
+          "origin": "drop",
+          "prior": true,
+          "repaired": false,
+          "site": "/document/ui",
+          "split": [
+            [
+              "equal",
+              "present(/document/foreign/0)",
+              "present(/document/ui/size)"
+            ],
+            [
+              "equal",
+              "present(/document/foreign/0)",
+              "present(/document/ui/theme)"
+            ],
+            [
+              "paired",
+              "present(/document/ui)",
+              "size(/keys/1)"
+            ]
+          ]
+        },
+        {
+          "broken": 0,
+          "control": 3,
+          "edits": [
+            "/replacement"
+          ],
+          "extended_right": false,
+          "input": {
+            "document": {
+              "ext": 2,
+              "view": {}
+            },
+            "keys": [
+              "view",
+              "limit"
+            ],
+            "replacement": 13
+          },
+          "introduced": false,
+          "lines": [
+            60,
+            72,
+            73,
+            74,
+            76
+          ],
+          "old_right": false,
+          "origin": "swap",
+          "prior": true,
+          "repaired": true,
+          "site": "/replacement",
+          "split": []
+        },
+        {
+          "broken": 2,
+          "control": 1,
+          "edits": [
+            "/document/ui/size"
+          ],
+          "extended_right": false,
+          "input": {
+            "document": {
+              "foreign": [
+                1
+              ],
+              "ui": {
+                "theme": "blue"
+              }
+            },
+            "keys": [
+              "ui",
+              "size"
+            ],
+            "replacement": 13
+          },
+          "introduced": false,
+          "lines": [],
+          "old_right": false,
+          "origin": "drop",
+          "prior": true,
+          "repaired": true,
+          "site": "/document/ui/size",
+          "split": [
+            [
+              "equal",
+              "present(/document/foreign/0)",
+              "present(/document/ui/size)"
+            ],
+            [
+              "equal",
+              "present(/document/ui/size)",
+              "present(/document/ui/theme)"
+            ]
+          ]
+        },
+        {
+          "broken": 0,
+          "control": 2,
+          "edits": [
+            "/replacement"
+          ],
+          "extended_right": false,
+          "input": {
+            "document": {
+              "flags": {
+                "track": false
+              },
+              "list": [
+                0,
+                1
+              ]
+            },
+            "keys": [
+              "flags",
+              "track"
+            ],
+            "replacement": 13
+          },
+          "introduced": false,
+          "lines": [
+            60,
+            72,
+            73,
+            74,
+            76
+          ],
+          "old_right": false,
+          "origin": "swap",
+          "prior": true,
+          "repaired": true,
+          "site": "/replacement",
+          "split": []
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,630 @@
+{
+  "history": {
+    "address": {
+      "after": {
+        "excerpts": [
+          {
+            "code": "  test('when --inspect=[::1] then bump port', (t) => {\n    const { spawnSpy } = makeSpies(t);\n    const program = makeProgram();\n    process.execArgv = ['--inspect=[::1]'];\n    program.parse(['node', 'test', 'cache']);\n    const execArgs = extractMockExecArgs(spawnSpy);\n    assert.deepEqual(execArgs, ['--inspect=[::1]:9230']);\n  });\n\n  test('when --inspect=[::1]:100 then bump port', (t) => {\n    const { spawnSpy } = makeSpies(t);\n    const program = makeProgram();\n    process.execArgv = ['--inspect=[::1]:100'];\n    program.parse(['node', 'test', 'cache']);\n    const execArgs = extractMockExecArgs(spawnSpy);\n    assert.deepEqual(execArgs, ['--inspect=[::1]:101']);\n  });",
+            "first": 75,
+            "last": 91
+          }
+        ],
+        "hash": "8f78d4985c2c38fb763ead3c8c506e1d8ae1e170c73ee24cd7d42065da690f08",
+        "path": "tests/incrementNodeInspectorPort.test.cjs"
+      },
+      "hashes": {
+        "parent": {
+          "lib/command.js": "0ec5c6c9c247807e38d7ba7b24b720dbcd59d2de857437b61a47f0893c7a7331"
+        },
+        "release": {
+          "lib/command.js": "a103ea022cd9eac3a445ba8bedfdaf82b6eaf204f80d0b5f5e19191536aa2b5a"
+        }
+      },
+      "imports": {},
+      "license": {
+        "parent": "f3a35bb6620fe8de9f199de916df191406de9e48751b4d802c5f100806e0dcf7",
+        "release": "f3a35bb6620fe8de9f199de916df191406de9e48751b4d802c5f100806e0dcf7"
+      },
+      "modules": {
+        "parent": "function incrementNodeInspectorPort(args) {\n  // Testing for these options:\n  //  --inspect[=[host:]port]\n  //  --inspect-brk[=[host:]port]\n  //  --inspect-wait[=[host:]port]\n  //  --inspect-port=[host:]port\n  return args.map((arg) => {\n    if (!arg.startsWith('--inspect')) {\n      return arg;\n    }\n    let debugOption;\n    let debugHost = '127.0.0.1';\n    let debugPort = '9229';\n    let match;\n    if ((match = arg.match(/^(--inspect(-brk|-wait)?)$/)) !== null) {\n      // e.g. --inspect\n      debugOption = match[1];\n    } else if (\n      (match = arg.match(/^(--inspect(-brk|-port|-wait)?)=([^:]+)$/)) !== null\n    ) {\n      debugOption = match[1];\n      if (/^\\d+$/.test(match[3])) {\n        // e.g. --inspect=1234\n        debugPort = match[3];\n      } else {\n        // e.g. --inspect=localhost\n        debugHost = match[3];\n      }\n    } else if (\n      (match = arg.match(/^(--inspect(-brk|-port|-wait)?)=([^:]+):(\\d+)$/)) !==\n      null\n    ) {\n      // e.g. --inspect=localhost:1234\n      debugOption = match[1];\n      debugHost = match[3];\n      debugPort = match[4];\n    }\n\n    if (debugOption && debugPort !== '0') {\n      return `${debugOption}=${debugHost}:${parseInt(debugPort) + 1}`;\n    }\n    return arg;\n  });\n}\nmodule.exports={incrementNodeInspectorPort};\n",
+        "release": "function incrementNodeInspectorPort(args) {\n  // Testing for these options:\n  //  --inspect[=[host:]port]\n  //  --inspect-brk[=[host:]port]\n  //  --inspect-wait[=[host:]port]\n  //  --inspect-port=[host:]port\n  //\n  // Host can be an IP literal encapsulated within square brackets (e.g. [::1]),\n  // an IPv4 address in dotted-decimal form (e.g. 192.168.0.1), or a registered name.\n  // https://www.rfc-editor.org/rfc/rfc3986.html#section-3.2.2\n  return args.map((arg) => {\n    if (!arg.startsWith('--inspect')) {\n      return arg;\n    }\n    let debugOption;\n    let debugHost = '127.0.0.1';\n    let debugPort = '9229';\n    let match;\n    if ((match = arg.match(/^(--inspect(-brk|-wait)?)$/)) !== null) {\n      // e.g. --inspect\n      debugOption = match[1];\n    } else if (\n      (match = arg.match(\n        /^(--inspect(-brk|-port|-wait)?)=(\\[[^\\]]+\\]|[^:]+)$/,\n      )) !== null\n    ) {\n      // Matches a host or a port, but not both. No colon to separate them.\n      debugOption = match[1];\n      if (/^\\d+$/.test(match[3])) {\n        // Plain digits so a port number.\n        // e.g. --inspect=1234\n        debugPort = match[3];\n      } else {\n        // Assume a host.\n        // e.g. --inspect=localhost, --inspect=[::1], --inspect=192.168.0.1\n        debugHost = match[3];\n      }\n    } else if (\n      (match = arg.match(\n        /^(--inspect(-brk|-port|-wait)?)=(\\[[^\\]]+\\]|[^:]+):(\\d+)$/,\n      )) !== null\n    ) {\n      // Matched host:port pattern.\n      // e.g. --inspect=localhost:1234, --inspect=[::1]:1234, --inspect=192.168.0.1:1234\n      debugOption = match[1];\n      debugHost = match[3];\n      debugPort = match[4];\n    }\n\n    if (debugOption && debugPort !== '0') {\n      return `${debugOption}=${debugHost}:${parseInt(debugPort) + 1}`;\n    }\n    return arg;\n  });\n}\nmodule.exports={incrementNodeInspectorPort};\n"
+      },
+      "package": "commander",
+      "path": "lib/command.js",
+      "refs": {
+        "parent": "b2be0c76ceb565c0833aaeba8baed1d546f61bae",
+        "release": "6320660fcbced18d458eac165f992440d45a1ae2"
+      },
+      "url": "https://github.com/tj/commander.js"
+    },
+    "callback": {
+      "after": {
+        "excerpts": [
+          {
+            "code": "    it('should return undefined when called in async mode', function() {\n      expect(diffChars('whatever', 'whatever', {callback: () => {}})).to.be.undefined;\n      expect(diffChars('whatever', 'whatever else', {callback: () => {}})).to.be.undefined;\n    });",
+            "first": 63,
+            "last": 66
+          }
+        ],
+        "hash": "17c7c9883a73c3c4b7e42e154e6651c4f5a03232f5ccb36979c187ff9554e2a2",
+        "path": "test/diff/character.js"
+      },
+      "hashes": {
+        "parent": {
+          "src/diff/base.js": "46c2d3a254064ccb8db507a63e8412efd689de42e2a39dd00cedfe8741e28ab2",
+          "src/diff/character.js": "c76019357e0c1408d43d8a5e5876e33f02bf489d466b0a5549ebdc68b4fd304a"
+        },
+        "release": {
+          "src/diff/base.js": "9d3bcd9d0d2d3cdc737ff46d4cc1391866c901230873b5cbae3ae582d7245a9e",
+          "src/diff/character.js": "c76019357e0c1408d43d8a5e5876e33f02bf489d466b0a5549ebdc68b4fd304a"
+        }
+      },
+      "imports": {
+        "client.js": "const Diff=require('review.js');\n\nconst characterDiff = new Diff();\nfunction diffChars(oldStr, newStr, options) { return characterDiff.diff(oldStr, newStr, options); }\n\nmodule.exports={diffChars};\n"
+      },
+      "license": {
+        "parent": "cb3a49087fd691491b418bdd9a122177708340009195f8d03115720ca5554849",
+        "release": "cb3a49087fd691491b418bdd9a122177708340009195f8d03115720ca5554849"
+      },
+      "modules": {
+        "parent": "const setTimeout = (fn) => Promise.resolve().then(fn);\nfunction Diff() {}\n\nDiff.prototype = {\n  diff(oldString, newString, options = {}) {\n    let callback = options.callback;\n    if (typeof options === 'function') {\n      callback = options;\n      options = {};\n    }\n\n    let self = this;\n\n    function done(value) {\n      value = self.postProcess(value, options);\n      if (callback) {\n        setTimeout(function() { callback(value); }, 0);\n        return true;\n      } else {\n        return value;\n      }\n    }\n\n    // Allow subclasses to massage the input prior to running\n    oldString = this.castInput(oldString, options);\n    newString = this.castInput(newString, options);\n\n    oldString = this.removeEmpty(this.tokenize(oldString, options));\n    newString = this.removeEmpty(this.tokenize(newString, options));\n\n    let newLen = newString.length, oldLen = oldString.length;\n    let editLength = 1;\n    let maxEditLength = newLen + oldLen;\n    if(options.maxEditLength != null) {\n      maxEditLength = Math.min(maxEditLength, options.maxEditLength);\n    }\n    const maxExecutionTime = options.timeout ?? Infinity;\n    const abortAfterTimestamp = Date.now() + maxExecutionTime;\n\n    let bestPath = [{ oldPos: -1, lastComponent: undefined }];\n\n    // Seed editLength = 0, i.e. the content starts with the same values\n    let newPos = this.extractCommon(bestPath[0], newString, oldString, 0, options);\n    if (bestPath[0].oldPos + 1 >= oldLen && newPos + 1 >= newLen) {\n      // Identity per the equality and tokenizer\n      return done(buildValues(self, bestPath[0].lastComponent, newString, oldString, self.useLongestToken));\n    }\n\n    // Once we hit the right edge of the edit graph on some diagonal k, we can\n    // definitely reach the end of the edit graph in no more than k edits, so\n    // there's no point in considering any moves to diagonal k+1 any more (from\n    // which we're guaranteed to need at least k+1 more edits).\n    // Similarly, once we've reached the bottom of the edit graph, there's no\n    // point considering moves to lower diagonals.\n    // We record this fact by setting minDiagonalToConsider and\n    // maxDiagonalToConsider to some finite value once we've hit the edge of\n    // the edit graph.\n    // This optimization is not faithful to the original algorithm presented in\n    // Myers's paper, which instead pointlessly extends D-paths off the end of\n    // the edit graph - see page 7 of Myers's paper which notes this point\n    // explicitly and illustrates it with a diagram. This has major performance\n    // implications for some common scenarios. For instance, to compute a diff\n    // where the new text simply appends d characters on the end of the\n    // original text of length n, the true Myers algorithm will take O(n+d^2)\n    // time while this optimization needs only O(n+d) time.\n    let minDiagonalToConsider = -Infinity, maxDiagonalToConsider = Infinity;\n\n    // Main worker method. checks all permutations of a given edit length for acceptance.\n    function execEditLength() {\n      for (\n        let diagonalPath = Math.max(minDiagonalToConsider, -editLength);\n        diagonalPath <= Math.min(maxDiagonalToConsider, editLength);\n        diagonalPath += 2\n      ) {\n        let basePath;\n        let removePath = bestPath[diagonalPath - 1],\n            addPath = bestPath[diagonalPath + 1];\n        if (removePath) {\n          // No one else is going to attempt to use this value, clear it\n          bestPath[diagonalPath - 1] = undefined;\n        }\n\n        let canAdd = false;\n        if (addPath) {\n          // what newPos will be after we do an insertion:\n          const addPathNewPos = addPath.oldPos - diagonalPath;\n          canAdd = addPath && 0 <= addPathNewPos && addPathNewPos < newLen;\n        }\n\n        let canRemove = removePath && removePath.oldPos + 1 < oldLen;\n        if (!canAdd && !canRemove) {\n          // If this path is a terminal then prune\n          bestPath[diagonalPath] = undefined;\n          continue;\n        }\n\n        // Select the diagonal that we want to branch from. We select the prior\n        // path whose position in the old string is the farthest from the origin\n        // and does not pass the bounds of the diff graph\n        if (!canRemove || (canAdd && removePath.oldPos < addPath.oldPos)) {\n          basePath = self.addToPath(addPath, true, false, 0, options);\n        } else {\n          basePath = self.addToPath(removePath, false, true, 1, options);\n        }\n\n        newPos = self.extractCommon(basePath, newString, oldString, diagonalPath, options);\n\n        if (basePath.oldPos + 1 >= oldLen && newPos + 1 >= newLen) {\n          // If we have hit the end of both strings, then we are done\n          return done(buildValues(self, basePath.lastComponent, newString, oldString, self.useLongestToken));\n        } else {\n          bestPath[diagonalPath] = basePath;\n          if (basePath.oldPos + 1 >= oldLen) {\n            maxDiagonalToConsider = Math.min(maxDiagonalToConsider, diagonalPath - 1);\n          }\n          if (newPos + 1 >= newLen) {\n            minDiagonalToConsider = Math.max(minDiagonalToConsider, diagonalPath + 1);\n          }\n        }\n      }\n\n      editLength++;\n    }\n\n    // Performs the length of edit iteration. Is a bit fugly as this has to support the\n    // sync and async mode which is never fun. Loops over execEditLength until a value\n    // is produced, or until the edit length exceeds options.maxEditLength (if given),\n    // in which case it will return undefined.\n    if (callback) {\n      (function exec() {\n        setTimeout(function() {\n          if (editLength > maxEditLength || Date.now() > abortAfterTimestamp) {\n            return callback();\n          }\n\n          if (!execEditLength()) {\n            exec();\n          }\n        }, 0);\n      }());\n    } else {\n      while (editLength <= maxEditLength && Date.now() <= abortAfterTimestamp) {\n        let ret = execEditLength();\n        if (ret) {\n          return ret;\n        }\n      }\n    }\n  },\n\n  addToPath(path, added, removed, oldPosInc, options) {\n    let last = path.lastComponent;\n    if (last && !options.oneChangePerToken && last.added === added && last.removed === removed) {\n      return {\n        oldPos: path.oldPos + oldPosInc,\n        lastComponent: {count: last.count + 1, added: added, removed: removed, previousComponent: last.previousComponent }\n      };\n    } else {\n      return {\n        oldPos: path.oldPos + oldPosInc,\n        lastComponent: {count: 1, added: added, removed: removed, previousComponent: last }\n      };\n    }\n  },\n  extractCommon(basePath, newString, oldString, diagonalPath, options) {\n    let newLen = newString.length,\n        oldLen = oldString.length,\n        oldPos = basePath.oldPos,\n        newPos = oldPos - diagonalPath,\n\n        commonCount = 0;\n    while (newPos + 1 < newLen && oldPos + 1 < oldLen && this.equals(oldString[oldPos + 1], newString[newPos + 1], options)) {\n      newPos++;\n      oldPos++;\n      commonCount++;\n      if (options.oneChangePerToken) {\n        basePath.lastComponent = {count: 1, previousComponent: basePath.lastComponent, added: false, removed: false};\n      }\n    }\n\n    if (commonCount && !options.oneChangePerToken) {\n      basePath.lastComponent = {count: commonCount, previousComponent: basePath.lastComponent, added: false, removed: false};\n    }\n\n    basePath.oldPos = oldPos;\n    return newPos;\n  },\n\n  equals(left, right, options) {\n    if (options.comparator) {\n      return options.comparator(left, right);\n    } else {\n      return left === right\n        || (options.ignoreCase && left.toLowerCase() === right.toLowerCase());\n    }\n  },\n  removeEmpty(array) {\n    let ret = [];\n    for (let i = 0; i < array.length; i++) {\n      if (array[i]) {\n        ret.push(array[i]);\n      }\n    }\n    return ret;\n  },\n  castInput(value) {\n    return value;\n  },\n  tokenize(value) {\n    return Array.from(value);\n  },\n  join(chars) {\n    return chars.join('');\n  },\n  postProcess(changeObjects) {\n    return changeObjects;\n  }\n};\n\nfunction buildValues(diff, lastComponent, newString, oldString, useLongestToken) {\n  // First we convert our linked list of components in reverse order to an\n  // array in the right order:\n  const components = [];\n  let nextComponent;\n  while (lastComponent) {\n    components.push(lastComponent);\n    nextComponent = lastComponent.previousComponent;\n    delete lastComponent.previousComponent;\n    lastComponent = nextComponent;\n  }\n  components.reverse();\n\n  let componentPos = 0,\n      componentLen = components.length,\n      newPos = 0,\n      oldPos = 0;\n\n  for (; componentPos < componentLen; componentPos++) {\n    let component = components[componentPos];\n    if (!component.removed) {\n      if (!component.added && useLongestToken) {\n        let value = newString.slice(newPos, newPos + component.count);\n        value = value.map(function(value, i) {\n          let oldValue = oldString[oldPos + i];\n          return oldValue.length > value.length ? oldValue : value;\n        });\n\n        component.value = diff.join(value);\n      } else {\n        component.value = diff.join(newString.slice(newPos, newPos + component.count));\n      }\n      newPos += component.count;\n\n      // Common case\n      if (!component.added) {\n        oldPos += component.count;\n      }\n    } else {\n      component.value = diff.join(oldString.slice(oldPos, oldPos + component.count));\n      oldPos += component.count;\n    }\n  }\n\n  return components;\n}\n\nmodule.exports=Diff;\n",
+        "release": "const setTimeout = (fn) => Promise.resolve().then(fn);\nfunction Diff() {}\n\nDiff.prototype = {\n  diff(oldString, newString, options = {}) {\n    let callback = options.callback;\n    if (typeof options === 'function') {\n      callback = options;\n      options = {};\n    }\n\n    let self = this;\n\n    function done(value) {\n      value = self.postProcess(value, options);\n      if (callback) {\n        setTimeout(function() { callback(value); }, 0);\n        return undefined;\n      } else {\n        return value;\n      }\n    }\n\n    // Allow subclasses to massage the input prior to running\n    oldString = this.castInput(oldString, options);\n    newString = this.castInput(newString, options);\n\n    oldString = this.removeEmpty(this.tokenize(oldString, options));\n    newString = this.removeEmpty(this.tokenize(newString, options));\n\n    let newLen = newString.length, oldLen = oldString.length;\n    let editLength = 1;\n    let maxEditLength = newLen + oldLen;\n    if(options.maxEditLength != null) {\n      maxEditLength = Math.min(maxEditLength, options.maxEditLength);\n    }\n    const maxExecutionTime = options.timeout ?? Infinity;\n    const abortAfterTimestamp = Date.now() + maxExecutionTime;\n\n    let bestPath = [{ oldPos: -1, lastComponent: undefined }];\n\n    // Seed editLength = 0, i.e. the content starts with the same values\n    let newPos = this.extractCommon(bestPath[0], newString, oldString, 0, options);\n    if (bestPath[0].oldPos + 1 >= oldLen && newPos + 1 >= newLen) {\n      // Identity per the equality and tokenizer\n      return done(buildValues(self, bestPath[0].lastComponent, newString, oldString, self.useLongestToken));\n    }\n\n    // Once we hit the right edge of the edit graph on some diagonal k, we can\n    // definitely reach the end of the edit graph in no more than k edits, so\n    // there's no point in considering any moves to diagonal k+1 any more (from\n    // which we're guaranteed to need at least k+1 more edits).\n    // Similarly, once we've reached the bottom of the edit graph, there's no\n    // point considering moves to lower diagonals.\n    // We record this fact by setting minDiagonalToConsider and\n    // maxDiagonalToConsider to some finite value once we've hit the edge of\n    // the edit graph.\n    // This optimization is not faithful to the original algorithm presented in\n    // Myers's paper, which instead pointlessly extends D-paths off the end of\n    // the edit graph - see page 7 of Myers's paper which notes this point\n    // explicitly and illustrates it with a diagram. This has major performance\n    // implications for some common scenarios. For instance, to compute a diff\n    // where the new text simply appends d characters on the end of the\n    // original text of length n, the true Myers algorithm will take O(n+d^2)\n    // time while this optimization needs only O(n+d) time.\n    let minDiagonalToConsider = -Infinity, maxDiagonalToConsider = Infinity;\n\n    // Main worker method. checks all permutations of a given edit length for acceptance.\n    function execEditLength() {\n      for (\n        let diagonalPath = Math.max(minDiagonalToConsider, -editLength);\n        diagonalPath <= Math.min(maxDiagonalToConsider, editLength);\n        diagonalPath += 2\n      ) {\n        let basePath;\n        let removePath = bestPath[diagonalPath - 1],\n            addPath = bestPath[diagonalPath + 1];\n        if (removePath) {\n          // No one else is going to attempt to use this value, clear it\n          bestPath[diagonalPath - 1] = undefined;\n        }\n\n        let canAdd = false;\n        if (addPath) {\n          // what newPos will be after we do an insertion:\n          const addPathNewPos = addPath.oldPos - diagonalPath;\n          canAdd = addPath && 0 <= addPathNewPos && addPathNewPos < newLen;\n        }\n\n        let canRemove = removePath && removePath.oldPos + 1 < oldLen;\n        if (!canAdd && !canRemove) {\n          // If this path is a terminal then prune\n          bestPath[diagonalPath] = undefined;\n          continue;\n        }\n\n        // Select the diagonal that we want to branch from. We select the prior\n        // path whose position in the old string is the farthest from the origin\n        // and does not pass the bounds of the diff graph\n        if (!canRemove || (canAdd && removePath.oldPos < addPath.oldPos)) {\n          basePath = self.addToPath(addPath, true, false, 0, options);\n        } else {\n          basePath = self.addToPath(removePath, false, true, 1, options);\n        }\n\n        newPos = self.extractCommon(basePath, newString, oldString, diagonalPath, options);\n\n        if (basePath.oldPos + 1 >= oldLen && newPos + 1 >= newLen) {\n          // If we have hit the end of both strings, then we are done\n          return done(buildValues(self, basePath.lastComponent, newString, oldString, self.useLongestToken)) || true;\n        } else {\n          bestPath[diagonalPath] = basePath;\n          if (basePath.oldPos + 1 >= oldLen) {\n            maxDiagonalToConsider = Math.min(maxDiagonalToConsider, diagonalPath - 1);\n          }\n          if (newPos + 1 >= newLen) {\n            minDiagonalToConsider = Math.max(minDiagonalToConsider, diagonalPath + 1);\n          }\n        }\n      }\n\n      editLength++;\n    }\n\n    // Performs the length of edit iteration. Is a bit fugly as this has to support the\n    // sync and async mode which is never fun. Loops over execEditLength until a value\n    // is produced, or until the edit length exceeds options.maxEditLength (if given),\n    // in which case it will return undefined.\n    if (callback) {\n      (function exec() {\n        setTimeout(function() {\n          if (editLength > maxEditLength || Date.now() > abortAfterTimestamp) {\n            return callback();\n          }\n\n          if (!execEditLength()) {\n            exec();\n          }\n        }, 0);\n      }());\n    } else {\n      while (editLength <= maxEditLength && Date.now() <= abortAfterTimestamp) {\n        let ret = execEditLength();\n        if (ret) {\n          return ret;\n        }\n      }\n    }\n  },\n\n  addToPath(path, added, removed, oldPosInc, options) {\n    let last = path.lastComponent;\n    if (last && !options.oneChangePerToken && last.added === added && last.removed === removed) {\n      return {\n        oldPos: path.oldPos + oldPosInc,\n        lastComponent: {count: last.count + 1, added: added, removed: removed, previousComponent: last.previousComponent }\n      };\n    } else {\n      return {\n        oldPos: path.oldPos + oldPosInc,\n        lastComponent: {count: 1, added: added, removed: removed, previousComponent: last }\n      };\n    }\n  },\n  extractCommon(basePath, newString, oldString, diagonalPath, options) {\n    let newLen = newString.length,\n        oldLen = oldString.length,\n        oldPos = basePath.oldPos,\n        newPos = oldPos - diagonalPath,\n\n        commonCount = 0;\n    while (newPos + 1 < newLen && oldPos + 1 < oldLen && this.equals(oldString[oldPos + 1], newString[newPos + 1], options)) {\n      newPos++;\n      oldPos++;\n      commonCount++;\n      if (options.oneChangePerToken) {\n        basePath.lastComponent = {count: 1, previousComponent: basePath.lastComponent, added: false, removed: false};\n      }\n    }\n\n    if (commonCount && !options.oneChangePerToken) {\n      basePath.lastComponent = {count: commonCount, previousComponent: basePath.lastComponent, added: false, removed: false};\n    }\n\n    basePath.oldPos = oldPos;\n    return newPos;\n  },\n\n  equals(left, right, options) {\n    if (options.comparator) {\n      return options.comparator(left, right);\n    } else {\n      return left === right\n        || (options.ignoreCase && left.toLowerCase() === right.toLowerCase());\n    }\n  },\n  removeEmpty(array) {\n    let ret = [];\n    for (let i = 0; i < array.length; i++) {\n      if (array[i]) {\n        ret.push(array[i]);\n      }\n    }\n    return ret;\n  },\n  castInput(value) {\n    return value;\n  },\n  tokenize(value) {\n    return Array.from(value);\n  },\n  join(chars) {\n    return chars.join('');\n  },\n  postProcess(changeObjects) {\n    return changeObjects;\n  }\n};\n\nfunction buildValues(diff, lastComponent, newString, oldString, useLongestToken) {\n  // First we convert our linked list of components in reverse order to an\n  // array in the right order:\n  const components = [];\n  let nextComponent;\n  while (lastComponent) {\n    components.push(lastComponent);\n    nextComponent = lastComponent.previousComponent;\n    delete lastComponent.previousComponent;\n    lastComponent = nextComponent;\n  }\n  components.reverse();\n\n  let componentPos = 0,\n      componentLen = components.length,\n      newPos = 0,\n      oldPos = 0;\n\n  for (; componentPos < componentLen; componentPos++) {\n    let component = components[componentPos];\n    if (!component.removed) {\n      if (!component.added && useLongestToken) {\n        let value = newString.slice(newPos, newPos + component.count);\n        value = value.map(function(value, i) {\n          let oldValue = oldString[oldPos + i];\n          return oldValue.length > value.length ? oldValue : value;\n        });\n\n        component.value = diff.join(value);\n      } else {\n        component.value = diff.join(newString.slice(newPos, newPos + component.count));\n      }\n      newPos += component.count;\n\n      // Common case\n      if (!component.added) {\n        oldPos += component.count;\n      }\n    } else {\n      component.value = diff.join(oldString.slice(oldPos, oldPos + component.count));\n      oldPos += component.count;\n    }\n  }\n\n  return components;\n}\n\nmodule.exports=Diff;\n"
+      },
+      "package": "diff",
+      "path": "src/diff/base.js",
+      "refs": {
+        "parent": "c3765859bb3bc3897f97bc2e89536216bb6576cf",
+        "release": "2c36f81b41936a9987c4d0d4b3f8625b844fddb3"
+      },
+      "url": "https://github.com/kpdecker/jsdiff"
+    },
+    "clock": {
+      "after": {
+        "excerpts": [
+          {
+            "code": "    test('parse & document', () => {\n      const src = `%YAML 1.1\n---\ncanonical:        2001-12-15T02:59:43.1Z\nvalid iso8601:    2001-12-14t21:59:43.10-05:00\nno secs:          2001-12-15T02:59:00\nspace separated:  2001-12-14 21:59:43.10 -5\nno time zone (Z): 2001-12-15 2:59:43.10\ndate (00:00:00Z): 2002-12-14`\n\n      const doc = parseDocument<YAMLMap<Scalar, Scalar>>(src)\n      doc.contents.items.forEach(item => {\n        expect(item.value!.value).toBeInstanceOf(Date)\n      })\n      expect(doc.toJSON()).toMatchObject({\n        canonical: '2001-12-15T02:59:43.100Z',\n        'valid iso8601': '2001-12-15T02:59:43.100Z',\n        'no secs': '2001-12-15T02:59:00.000Z',\n        'space separated': '2001-12-15T02:59:43.100Z',\n        'no time zone (Z)': '2001-12-15T02:59:43.100Z',\n        'date (00:00:00Z)': '2002-12-14T00:00:00.000Z'\n      })\n      expect(String(doc)).toBe(`%YAML 1.1\n---\ncanonical: 2001-12-15T02:59:43.100Z\nvalid iso8601: 2001-12-15T02:59:43.100Z\nno secs: 2001-12-15T02:59:00\nspace separated: 2001-12-15T02:59:43.100Z\nno time zone (Z): 2001-12-15T02:59:43.100Z\ndate (00:00:00Z): 2002-12-14\\n`)\n    })",
+            "first": 658,
+            "last": 688
+          }
+        ],
+        "hash": "6939da1204bf3a7bbc1a00cbc05ac8381d81820352e85f31b2c834a9ccca3b48",
+        "path": "tests/doc/types.ts"
+      },
+      "hashes": {
+        "parent": {
+          "src/schema/yaml-1.1/timestamp.ts": "9e14136d0eee1b62da9c5a569f305078f54907f1abc16ff1387f97e4035c36c2"
+        },
+        "release": {
+          "src/schema/yaml-1.1/timestamp.ts": "20b93f6d9c91f04f539bc9a64888350f833d22bb680b709dad3989b2d8ba3425"
+        }
+      },
+      "imports": {},
+      "license": {
+        "parent": "364e596afdfe48c5851242f8bff91dc2484fcb0ebb39c0330e46c0c3a098deea",
+        "release": "364e596afdfe48c5851242f8bff91dc2484fcb0ebb39c0330e46c0c3a098deea"
+      },
+      "modules": {
+        "parent": "exports.print = ({ value }) =>\n    value.toISOString().replace(/((T00:00)?:00)?\\.000Z$/, '');\n",
+        "release": "exports.print = ({ value }) =>\n    value.toISOString().replace(/(T00:00:00)?\\.000Z$/, '');\n"
+      },
+      "package": "yaml",
+      "path": "src/schema/yaml-1.1/timestamp.ts",
+      "refs": {
+        "parent": "58506001bdf531eaa2c22316edaf00f32a825af6",
+        "release": "2e85b914b918b13e3985c58b1ce735d2c3f5a813"
+      },
+      "url": "https://github.com/eemeli/yaml"
+    },
+    "compare": {
+      "after": {
+        "excerpts": [
+          {
+            "code": "    it('Should pass old/new tokens as the left/right comparator args respectively', function() {\n      diffArrays(\n        ['a', 'b', 'c'],\n        ['x', 'y', 'z'],\n        {\n          comparator: function(left, right) {\n            expect(left).to.be.oneOf(['a', 'b', 'c']);\n            expect(right).to.be.oneOf(['x', 'y', 'z']);\n            return left === right;\n          }\n        }\n      );\n    });",
+            "first": 78,
+            "last": 90
+          }
+        ],
+        "hash": "6cc6878ac3f8f6bc077a7c443ae14b9c23c332d73056bdb7a7026c11f4f45e37",
+        "path": "test/diff/array.js"
+      },
+      "hashes": {
+        "parent": {
+          "src/diff/array.js": "14422b59c46321916e2192d133ae94e255cf57d8714046f618a54b5ae3b4d80e",
+          "src/diff/base.js": "3e7705c82bd01caca2bf1dbdc69d679950e4f13670bd4797d48872fddb354f30"
+        },
+        "release": {
+          "src/diff/array.js": "14422b59c46321916e2192d133ae94e255cf57d8714046f618a54b5ae3b4d80e",
+          "src/diff/base.js": "f9501c6edce23a6da92345efefd6a5ec9cee7a3ac397261f0c76b920206c1065"
+        }
+      },
+      "imports": {
+        "client.js": "const Diff=require('review.js');\n\nconst arrayDiff = new Diff();\narrayDiff.tokenize = function(value) {\n  return value.slice();\n};\narrayDiff.join = arrayDiff.removeEmpty = function(value) {\n  return value;\n};\n\nfunction diffArrays(oldArr, newArr, callback) { return arrayDiff.diff(oldArr, newArr, callback); }\n\nmodule.exports={diffArrays};\n"
+      },
+      "license": {
+        "parent": "cb3a49087fd691491b418bdd9a122177708340009195f8d03115720ca5554849",
+        "release": "cb3a49087fd691491b418bdd9a122177708340009195f8d03115720ca5554849"
+      },
+      "modules": {
+        "parent": "function Diff() {}\n\nDiff.prototype = {\n  diff(oldString, newString, options = {}) {\n    let callback = options.callback;\n    if (typeof options === 'function') {\n      callback = options;\n      options = {};\n    }\n    this.options = options;\n\n    let self = this;\n\n    function done(value) {\n      if (callback) {\n        setTimeout(function() { callback(undefined, value); }, 0);\n        return true;\n      } else {\n        return value;\n      }\n    }\n\n    // Allow subclasses to massage the input prior to running\n    oldString = this.castInput(oldString);\n    newString = this.castInput(newString);\n\n    oldString = this.removeEmpty(this.tokenize(oldString));\n    newString = this.removeEmpty(this.tokenize(newString));\n\n    let newLen = newString.length, oldLen = oldString.length;\n    let editLength = 1;\n    let maxEditLength = newLen + oldLen;\n    if(options.maxEditLength != null) {\n      maxEditLength = Math.min(maxEditLength, options.maxEditLength);\n    }\n\n    let bestPath = [{ oldPos: -1, lastComponent: undefined }];\n\n    // Seed editLength = 0, i.e. the content starts with the same values\n    let newPos = this.extractCommon(bestPath[0], newString, oldString, 0);\n    if (bestPath[0].oldPos + 1 >= oldLen && newPos + 1 >= newLen) {\n      // Identity per the equality and tokenizer\n      return done(buildValues(self, bestPath[0].lastComponent, newString, oldString, self.useLongestToken));\n    }\n\n    // Once we hit the right edge of the edit graph on some diagonal k, we can\n    // definitely reach the end of the edit graph in no more than k edits, so\n    // there's no point in considering any moves to diagonal k+1 any more (from\n    // which we're guaranteed to need at least k+1 more edits).\n    // Similarly, once we've reached the bottom of the edit graph, there's no\n    // point considering moves to lower diagonals.\n    // We record this fact by setting minDiagonalToConsider and\n    // maxDiagonalToConsider to some finite value once we've hit the edge of\n    // the edit graph.\n    // This optimization is not faithful to the original algorithm presented in\n    // Myers's paper, which instead pointlessly extends D-paths off the end of\n    // the edit graph - see page 7 of Myers's paper which notes this point\n    // explicitly and illustrates it with a diagram. This has major performance\n    // implications for some common scenarios. For instance, to compute a diff\n    // where the new text simply appends d characters on the end of the\n    // original text of length n, the true Myers algorithm will take O(n+d^2)\n    // time while this optimization needs only O(n+d) time.\n    let minDiagonalToConsider = -Infinity, maxDiagonalToConsider = Infinity;\n\n    // Main worker method. checks all permutations of a given edit length for acceptance.\n    function execEditLength() {\n      for (\n        let diagonalPath = Math.max(minDiagonalToConsider, -editLength);\n        diagonalPath <= Math.min(maxDiagonalToConsider, editLength);\n        diagonalPath += 2\n      ) {\n        let basePath;\n        let removePath = bestPath[diagonalPath - 1],\n            addPath = bestPath[diagonalPath + 1];\n        if (removePath) {\n          // No one else is going to attempt to use this value, clear it\n          bestPath[diagonalPath - 1] = undefined;\n        }\n\n        let canAdd = false;\n        if (addPath) {\n          // what newPos will be after we do an insertion:\n          const addPathNewPos = addPath.oldPos - diagonalPath;\n          canAdd = addPath && 0 <= addPathNewPos && addPathNewPos < newLen;\n        }\n\n        let canRemove = removePath && removePath.oldPos + 1 < oldLen;\n        if (!canAdd && !canRemove) {\n          // If this path is a terminal then prune\n          bestPath[diagonalPath] = undefined;\n          continue;\n        }\n\n        // Select the diagonal that we want to branch from. We select the prior\n        // path whose position in the old string is the farthest from the origin\n        // and does not pass the bounds of the diff graph\n        if (!canRemove || (canAdd && removePath.oldPos < addPath.oldPos)) {\n          basePath = self.addToPath(addPath, true, false, 0);\n        } else {\n          basePath = self.addToPath(removePath, false, true, 1);\n        }\n\n        newPos = self.extractCommon(basePath, newString, oldString, diagonalPath);\n\n        if (basePath.oldPos + 1 >= oldLen && newPos + 1 >= newLen) {\n          // If we have hit the end of both strings, then we are done\n          return done(buildValues(self, basePath.lastComponent, newString, oldString, self.useLongestToken));\n        } else {\n          bestPath[diagonalPath] = basePath;\n          if (basePath.oldPos + 1 >= oldLen) {\n            maxDiagonalToConsider = Math.min(maxDiagonalToConsider, diagonalPath - 1);\n          }\n          if (newPos + 1 >= newLen) {\n            minDiagonalToConsider = Math.max(minDiagonalToConsider, diagonalPath + 1);\n          }\n        }\n      }\n\n      editLength++;\n    }\n\n    // Performs the length of edit iteration. Is a bit fugly as this has to support the\n    // sync and async mode which is never fun. Loops over execEditLength until a value\n    // is produced, or until the edit length exceeds options.maxEditLength (if given),\n    // in which case it will return undefined.\n    if (callback) {\n      (function exec() {\n        setTimeout(function() {\n          if (editLength > maxEditLength) {\n            return callback();\n          }\n\n          if (!execEditLength()) {\n            exec();\n          }\n        }, 0);\n      }());\n    } else {\n      while (editLength <= maxEditLength) {\n        let ret = execEditLength();\n        if (ret) {\n          return ret;\n        }\n      }\n    }\n  },\n\n  addToPath(path, added, removed, oldPosInc) {\n    let last = path.lastComponent;\n    if (last && !this.options.oneChangePerToken && last.added === added && last.removed === removed) {\n      return {\n        oldPos: path.oldPos + oldPosInc,\n        lastComponent: {count: last.count + 1, added: added, removed: removed, previousComponent: last.previousComponent }\n      };\n    } else {\n      return {\n        oldPos: path.oldPos + oldPosInc,\n        lastComponent: {count: 1, added: added, removed: removed, previousComponent: last }\n      };\n    }\n  },\n  extractCommon(basePath, newString, oldString, diagonalPath) {\n    let newLen = newString.length,\n        oldLen = oldString.length,\n        oldPos = basePath.oldPos,\n        newPos = oldPos - diagonalPath,\n\n        commonCount = 0;\n    while (newPos + 1 < newLen && oldPos + 1 < oldLen && this.equals(newString[newPos + 1], oldString[oldPos + 1])) {\n      newPos++;\n      oldPos++;\n      commonCount++;\n      if (this.options.oneChangePerToken) {\n        basePath.lastComponent = {count: 1, previousComponent: basePath.lastComponent, added: false, removed: false};\n      }\n    }\n\n    if (commonCount && !this.options.oneChangePerToken) {\n      basePath.lastComponent = {count: commonCount, previousComponent: basePath.lastComponent, added: false, removed: false};\n    }\n\n    basePath.oldPos = oldPos;\n    return newPos;\n  },\n\n  equals(left, right) {\n    if (this.options.comparator) {\n      return this.options.comparator(left, right);\n    } else {\n      return left === right\n        || (this.options.ignoreCase && left.toLowerCase() === right.toLowerCase());\n    }\n  },\n  removeEmpty(array) {\n    let ret = [];\n    for (let i = 0; i < array.length; i++) {\n      if (array[i]) {\n        ret.push(array[i]);\n      }\n    }\n    return ret;\n  },\n  castInput(value) {\n    return value;\n  },\n  tokenize(value) {\n    return value.split('');\n  },\n  join(chars) {\n    return chars.join('');\n  }\n};\n\nfunction buildValues(diff, lastComponent, newString, oldString, useLongestToken) {\n  // First we convert our linked list of components in reverse order to an\n  // array in the right order:\n  const components = [];\n  let nextComponent;\n  while (lastComponent) {\n    components.push(lastComponent);\n    nextComponent = lastComponent.previousComponent;\n    delete lastComponent.previousComponent;\n    lastComponent = nextComponent;\n  }\n  components.reverse();\n\n  let componentPos = 0,\n      componentLen = components.length,\n      newPos = 0,\n      oldPos = 0;\n\n  for (; componentPos < componentLen; componentPos++) {\n    let component = components[componentPos];\n    if (!component.removed) {\n      if (!component.added && useLongestToken) {\n        let value = newString.slice(newPos, newPos + component.count);\n        value = value.map(function(value, i) {\n          let oldValue = oldString[oldPos + i];\n          return oldValue.length > value.length ? oldValue : value;\n        });\n\n        component.value = diff.join(value);\n      } else {\n        component.value = diff.join(newString.slice(newPos, newPos + component.count));\n      }\n      newPos += component.count;\n\n      // Common case\n      if (!component.added) {\n        oldPos += component.count;\n      }\n    } else {\n      component.value = diff.join(oldString.slice(oldPos, oldPos + component.count));\n      oldPos += component.count;\n    }\n  }\n\n  // Special case handle for when one terminal is ignored (i.e. whitespace).\n  // For this case we merge the terminal into the prior string and drop the change.\n  // This is only available for string mode.\n  let finalComponent = components[componentLen - 1];\n  if (componentLen > 1\n      && typeof finalComponent.value === 'string'\n      && (finalComponent.added || finalComponent.removed)\n      && diff.equals('', finalComponent.value)) {\n    components[componentLen - 2].value += finalComponent.value;\n    components.pop();\n  }\n\n  return components;\n}\n\nmodule.exports=Diff;\n",
+        "release": "function Diff() {}\n\nDiff.prototype = {\n  diff(oldString, newString, options = {}) {\n    let callback = options.callback;\n    if (typeof options === 'function') {\n      callback = options;\n      options = {};\n    }\n    this.options = options;\n\n    let self = this;\n\n    function done(value) {\n      if (callback) {\n        setTimeout(function() { callback(undefined, value); }, 0);\n        return true;\n      } else {\n        return value;\n      }\n    }\n\n    // Allow subclasses to massage the input prior to running\n    oldString = this.castInput(oldString);\n    newString = this.castInput(newString);\n\n    oldString = this.removeEmpty(this.tokenize(oldString));\n    newString = this.removeEmpty(this.tokenize(newString));\n\n    let newLen = newString.length, oldLen = oldString.length;\n    let editLength = 1;\n    let maxEditLength = newLen + oldLen;\n    if(options.maxEditLength != null) {\n      maxEditLength = Math.min(maxEditLength, options.maxEditLength);\n    }\n\n    let bestPath = [{ oldPos: -1, lastComponent: undefined }];\n\n    // Seed editLength = 0, i.e. the content starts with the same values\n    let newPos = this.extractCommon(bestPath[0], newString, oldString, 0);\n    if (bestPath[0].oldPos + 1 >= oldLen && newPos + 1 >= newLen) {\n      // Identity per the equality and tokenizer\n      return done(buildValues(self, bestPath[0].lastComponent, newString, oldString, self.useLongestToken));\n    }\n\n    // Once we hit the right edge of the edit graph on some diagonal k, we can\n    // definitely reach the end of the edit graph in no more than k edits, so\n    // there's no point in considering any moves to diagonal k+1 any more (from\n    // which we're guaranteed to need at least k+1 more edits).\n    // Similarly, once we've reached the bottom of the edit graph, there's no\n    // point considering moves to lower diagonals.\n    // We record this fact by setting minDiagonalToConsider and\n    // maxDiagonalToConsider to some finite value once we've hit the edge of\n    // the edit graph.\n    // This optimization is not faithful to the original algorithm presented in\n    // Myers's paper, which instead pointlessly extends D-paths off the end of\n    // the edit graph - see page 7 of Myers's paper which notes this point\n    // explicitly and illustrates it with a diagram. This has major performance\n    // implications for some common scenarios. For instance, to compute a diff\n    // where the new text simply appends d characters on the end of the\n    // original text of length n, the true Myers algorithm will take O(n+d^2)\n    // time while this optimization needs only O(n+d) time.\n    let minDiagonalToConsider = -Infinity, maxDiagonalToConsider = Infinity;\n\n    // Main worker method. checks all permutations of a given edit length for acceptance.\n    function execEditLength() {\n      for (\n        let diagonalPath = Math.max(minDiagonalToConsider, -editLength);\n        diagonalPath <= Math.min(maxDiagonalToConsider, editLength);\n        diagonalPath += 2\n      ) {\n        let basePath;\n        let removePath = bestPath[diagonalPath - 1],\n            addPath = bestPath[diagonalPath + 1];\n        if (removePath) {\n          // No one else is going to attempt to use this value, clear it\n          bestPath[diagonalPath - 1] = undefined;\n        }\n\n        let canAdd = false;\n        if (addPath) {\n          // what newPos will be after we do an insertion:\n          const addPathNewPos = addPath.oldPos - diagonalPath;\n          canAdd = addPath && 0 <= addPathNewPos && addPathNewPos < newLen;\n        }\n\n        let canRemove = removePath && removePath.oldPos + 1 < oldLen;\n        if (!canAdd && !canRemove) {\n          // If this path is a terminal then prune\n          bestPath[diagonalPath] = undefined;\n          continue;\n        }\n\n        // Select the diagonal that we want to branch from. We select the prior\n        // path whose position in the old string is the farthest from the origin\n        // and does not pass the bounds of the diff graph\n        if (!canRemove || (canAdd && removePath.oldPos < addPath.oldPos)) {\n          basePath = self.addToPath(addPath, true, false, 0);\n        } else {\n          basePath = self.addToPath(removePath, false, true, 1);\n        }\n\n        newPos = self.extractCommon(basePath, newString, oldString, diagonalPath);\n\n        if (basePath.oldPos + 1 >= oldLen && newPos + 1 >= newLen) {\n          // If we have hit the end of both strings, then we are done\n          return done(buildValues(self, basePath.lastComponent, newString, oldString, self.useLongestToken));\n        } else {\n          bestPath[diagonalPath] = basePath;\n          if (basePath.oldPos + 1 >= oldLen) {\n            maxDiagonalToConsider = Math.min(maxDiagonalToConsider, diagonalPath - 1);\n          }\n          if (newPos + 1 >= newLen) {\n            minDiagonalToConsider = Math.max(minDiagonalToConsider, diagonalPath + 1);\n          }\n        }\n      }\n\n      editLength++;\n    }\n\n    // Performs the length of edit iteration. Is a bit fugly as this has to support the\n    // sync and async mode which is never fun. Loops over execEditLength until a value\n    // is produced, or until the edit length exceeds options.maxEditLength (if given),\n    // in which case it will return undefined.\n    if (callback) {\n      (function exec() {\n        setTimeout(function() {\n          if (editLength > maxEditLength) {\n            return callback();\n          }\n\n          if (!execEditLength()) {\n            exec();\n          }\n        }, 0);\n      }());\n    } else {\n      while (editLength <= maxEditLength) {\n        let ret = execEditLength();\n        if (ret) {\n          return ret;\n        }\n      }\n    }\n  },\n\n  addToPath(path, added, removed, oldPosInc) {\n    let last = path.lastComponent;\n    if (last && !this.options.oneChangePerToken && last.added === added && last.removed === removed) {\n      return {\n        oldPos: path.oldPos + oldPosInc,\n        lastComponent: {count: last.count + 1, added: added, removed: removed, previousComponent: last.previousComponent }\n      };\n    } else {\n      return {\n        oldPos: path.oldPos + oldPosInc,\n        lastComponent: {count: 1, added: added, removed: removed, previousComponent: last }\n      };\n    }\n  },\n  extractCommon(basePath, newString, oldString, diagonalPath) {\n    let newLen = newString.length,\n        oldLen = oldString.length,\n        oldPos = basePath.oldPos,\n        newPos = oldPos - diagonalPath,\n\n        commonCount = 0;\n    while (newPos + 1 < newLen && oldPos + 1 < oldLen && this.equals(oldString[oldPos + 1], newString[newPos + 1])) {\n      newPos++;\n      oldPos++;\n      commonCount++;\n      if (this.options.oneChangePerToken) {\n        basePath.lastComponent = {count: 1, previousComponent: basePath.lastComponent, added: false, removed: false};\n      }\n    }\n\n    if (commonCount && !this.options.oneChangePerToken) {\n      basePath.lastComponent = {count: commonCount, previousComponent: basePath.lastComponent, added: false, removed: false};\n    }\n\n    basePath.oldPos = oldPos;\n    return newPos;\n  },\n\n  equals(left, right) {\n    if (this.options.comparator) {\n      return this.options.comparator(left, right);\n    } else {\n      return left === right\n        || (this.options.ignoreCase && left.toLowerCase() === right.toLowerCase());\n    }\n  },\n  removeEmpty(array) {\n    let ret = [];\n    for (let i = 0; i < array.length; i++) {\n      if (array[i]) {\n        ret.push(array[i]);\n      }\n    }\n    return ret;\n  },\n  castInput(value) {\n    return value;\n  },\n  tokenize(value) {\n    return value.split('');\n  },\n  join(chars) {\n    return chars.join('');\n  }\n};\n\nfunction buildValues(diff, lastComponent, newString, oldString, useLongestToken) {\n  // First we convert our linked list of components in reverse order to an\n  // array in the right order:\n  const components = [];\n  let nextComponent;\n  while (lastComponent) {\n    components.push(lastComponent);\n    nextComponent = lastComponent.previousComponent;\n    delete lastComponent.previousComponent;\n    lastComponent = nextComponent;\n  }\n  components.reverse();\n\n  let componentPos = 0,\n      componentLen = components.length,\n      newPos = 0,\n      oldPos = 0;\n\n  for (; componentPos < componentLen; componentPos++) {\n    let component = components[componentPos];\n    if (!component.removed) {\n      if (!component.added && useLongestToken) {\n        let value = newString.slice(newPos, newPos + component.count);\n        value = value.map(function(value, i) {\n          let oldValue = oldString[oldPos + i];\n          return oldValue.length > value.length ? oldValue : value;\n        });\n\n        component.value = diff.join(value);\n      } else {\n        component.value = diff.join(newString.slice(newPos, newPos + component.count));\n      }\n      newPos += component.count;\n\n      // Common case\n      if (!component.added) {\n        oldPos += component.count;\n      }\n    } else {\n      component.value = diff.join(oldString.slice(oldPos, oldPos + component.count));\n      oldPos += component.count;\n    }\n  }\n\n  // Special case handle for when one terminal is ignored (i.e. whitespace).\n  // For this case we merge the terminal into the prior string and drop the change.\n  // This is only available for string mode.\n  let finalComponent = components[componentLen - 1];\n  if (\n    componentLen > 1\n    && typeof finalComponent.value === 'string'\n    && (\n      (finalComponent.added && diff.equals('', finalComponent.value))\n      ||\n      (finalComponent.removed && diff.equals(finalComponent.value, ''))\n    )\n  ) {\n    components[componentLen - 2].value += finalComponent.value;\n    components.pop();\n  }\n\n  return components;\n}\n\nmodule.exports=Diff;\n"
+      },
+      "package": "diff",
+      "path": "src/diff/base.js",
+      "refs": {
+        "parent": "e6c45b0f6511c93081892eaf18ae841573768aa1",
+        "release": "1e7911634e8b48e81cbb9dbb4d89b2e6cfd20cc4"
+      },
+      "url": "https://github.com/kpdecker/jsdiff"
+    },
+    "decimal": {
+      "after": {
+        "excerpts": [
+          {
+            "code": "      describe('minFractionDigits', () => {\n        for (const [n, exp] of [\n          [3, '3.00\\n'],\n          [-3, '-3.00\\n'],\n          [4.2, '4.20\\n'],\n          [4.21, '4.21\\n'],\n          [4.215, '4.215\\n'],\n          [0, '0.00\\n'],\n          [-0, '-0.00\\n'],\n          [1e32, '1e+32\\n'],\n        ]) {\n          test(`number (${n}) with trailing zeros`, () => {\n            const doc = new YAML.Document<YAML.Scalar, false>(n, { version })\n            doc.contents.minFractionDigits = 2\n            expect(doc.toString()).toBe(exp)\n          })\n        }\n\n        test('scientific float ignores minFractionDigits', () => {\n          const doc = new YAML.Document<YAML.Scalar, false>(3, { version })\n          doc.contents.format = 'EXP'\n          doc.contents.minFractionDigits = 2\n          expect(String(doc)).toBe('3e+0\\n')\n        })\n      })",
+            "first": 50,
+            "last": 74
+          }
+        ],
+        "hash": "205ac3d9667d322fa5096965c5a962a32563c98a7ef39c5d68daf233b077a1cb",
+        "path": "tests/doc/stringify.ts"
+      },
+      "hashes": {
+        "parent": {
+          "src/stringify/stringifyNumber.ts": "ee7280188ed1177069b2d2a85e16a6ebbfe6e0e4bf555117f1f2646da2933962"
+        },
+        "release": {
+          "src/stringify/stringifyNumber.ts": "d388fdccd51cd2488600b0dc3f105730d10415e0320509a6e1db629200860ca2"
+        }
+      },
+      "imports": {},
+      "license": {
+        "parent": "364e596afdfe48c5851242f8bff91dc2484fcb0ebb39c0330e46c0c3a098deea",
+        "release": "364e596afdfe48c5851242f8bff91dc2484fcb0ebb39c0330e46c0c3a098deea"
+      },
+      "modules": {
+        "parent": "function stringifyNumber({\n  format,\n  minFractionDigits,\n  tag,\n  value\n}) {\n  if (typeof value === 'bigint') return String(value)\n  const num = typeof value === 'number' ? value : Number(value)\n  if (!isFinite(num)) return isNaN(num) ? '.nan' : num < 0 ? '-.inf' : '.inf'\n  let n = Object.is(value, -0) ? '-0' : JSON.stringify(value)\n  if (\n    !format &&\n    minFractionDigits &&\n    (!tag || tag === 'tag:yaml.org,2002:float') &&\n    /^\\d/.test(n)\n  ) {\n    let i = n.indexOf('.')\n    if (i < 0) {\n      i = n.length\n      n += '.'\n    }\n    let d = minFractionDigits - (n.length - i - 1)\n    while (d-- > 0) n += '0'\n  }\n  return n\n}\n\nmodule.exports={stringifyNumber};\n",
+        "release": "function stringifyNumber({\n  format,\n  minFractionDigits,\n  tag,\n  value\n}) {\n  if (typeof value === 'bigint') return String(value)\n  const num = typeof value === 'number' ? value : Number(value)\n  if (!isFinite(num)) return isNaN(num) ? '.nan' : num < 0 ? '-.inf' : '.inf'\n  let n = Object.is(value, -0) ? '-0' : JSON.stringify(value)\n  if (\n    !format &&\n    minFractionDigits &&\n    (!tag || tag === 'tag:yaml.org,2002:float') &&\n    /^-?\\d/.test(n) &&\n    !n.includes('e')\n  ) {\n    let i = n.indexOf('.')\n    if (i < 0) {\n      i = n.length\n      n += '.'\n    }\n    let d = minFractionDigits - (n.length - i - 1)\n    while (d-- > 0) n += '0'\n  }\n  return n\n}\n\nmodule.exports={stringifyNumber};\n"
+      },
+      "package": "yaml",
+      "path": "src/stringify/stringifyNumber.ts",
+      "refs": {
+        "parent": "93c951b3478b4bb061d7b5227fd64f46d3f9df7f",
+        "release": "b2a5a6c615673056917aaa04d657802945e81425"
+      },
+      "url": "https://github.com/eemeli/yaml"
+    },
+    "document": {
+      "after": {
+        "excerpts": [
+          {
+            "code": "  test('Document with comments', () => {\n    const src = 'a: 1\\n\\n# c\\n'\n    const doc = YAML.parseDocument(src)\n    expect(YAML.stringify(doc)).toBe(src)\n  })",
+            "first": 1409,
+            "last": 1413
+          }
+        ],
+        "hash": "56edc7760ac593c16e5505254245989647191f9e4b419c7f228cd7addf181ad3",
+        "path": "tests/doc/stringify.ts"
+      },
+      "hashes": {
+        "parent": {
+          "src/public-api.ts": "e22a1178c9d2b5f061c70094f2a355edba6dc83b4c737d618ffbf4b338496797"
+        },
+        "release": {
+          "src/public-api.ts": "a3eadab56e22664dabdcb4a9383a824226c15507f2481de4c774865cf88350c7"
+        }
+      },
+      "imports": {},
+      "license": {
+        "parent": "364e596afdfe48c5851242f8bff91dc2484fcb0ebb39c0330e46c0c3a098deea",
+        "release": "364e596afdfe48c5851242f8bff91dc2484fcb0ebb39c0330e46c0c3a098deea"
+      },
+      "modules": {
+        "parent": "exports.stringify = function(value,replacer,options){\n  const { Document } = require('doc/Document.js');\n  const { isDocument } = require('nodes/identity.js');\n  let _replacer = null\n  if (typeof replacer === 'function' || Array.isArray(replacer)) {\n    _replacer = replacer\n  } else if (options === undefined && replacer) {\n    options = replacer\n  }\n\n  if (typeof options === 'string') options = options.length\n  if (typeof options === 'number') {\n    const indent = Math.round(options)\n    options = indent < 1 ? undefined : indent > 8 ? { indent: 8 } : { indent }\n  }\n  if (value === undefined) {\n    const { keepUndefined } = options ?? replacer ?? {}\n    if (!keepUndefined) return undefined\n  }\n  return new Document(value, _replacer, options).toString(options)\n}\n",
+        "release": "exports.stringify = function(value,replacer,options){\n  const { Document } = require('doc/Document.js');\n  const { isDocument } = require('nodes/identity.js');\n  let _replacer = null\n  if (typeof replacer === 'function' || Array.isArray(replacer)) {\n    _replacer = replacer\n  } else if (options === undefined && replacer) {\n    options = replacer\n  }\n\n  if (typeof options === 'string') options = options.length\n  if (typeof options === 'number') {\n    const indent = Math.round(options)\n    options = indent < 1 ? undefined : indent > 8 ? { indent: 8 } : { indent }\n  }\n  if (value === undefined) {\n    const { keepUndefined } = options ?? replacer ?? {}\n    if (!keepUndefined) return undefined\n  }\n  if (isDocument(value) && !_replacer) return value.toString(options)\n  return new Document(value, _replacer, options).toString(options)\n}\n"
+      },
+      "package": "yaml",
+      "path": "src/public-api.ts",
+      "refs": {
+        "parent": "baaabd078aa77913aa1724bf41a397475eee7527",
+        "release": "438688f357259c5569c3d5e17772f2a14cca3688"
+      },
+      "url": "https://github.com/eemeli/yaml"
+    },
+    "eof": {
+      "after": {
+        "excerpts": [
+          {
+            "code": "    describe('when the last line is changed but both old & new version have no trailing newline...', () => {\n      const diffFile = 'Index: file.txt\\n' +\n        '===================================================================\\n' +\n        '--- file.txt\\n' +\n        '+++ file.txt\\n' +\n        '@@ -1,4 +1,4 @@\\n' +\n        ' foo\\n' +\n        ' bar\\n' +\n        ' baz\\n' +\n        '-banana\\n' +\n        '\\\\ No newline at end of file\\n' +\n        '+babaco\\n' +\n        '\\\\ No newline at end of file\\n';\n\n      it('correctly applies the patch to the original source file', () => {\n        const oldFile = 'foo\\nbar\\nbaz\\nbanana';\n        expect(applyPatch(oldFile, diffFile)).to.equal('foo\\nbar\\nbaz\\nbabaco');\n      });\n\n      it('fails if fuzzFactor=0 and the source file has an unexpected trailing newline', () => {\n        const oldFile = 'foo\\nbar\\nbaz\\nbanana\\n';\n        expect(applyPatch(oldFile, diffFile)).to.equal(false);\n      });\n\n      it('ignores an unexpected trailing newline if fuzzFactor > 0', () => {\n        const oldFile = 'foo\\nbar\\nbaz\\nbanana\\n';\n        expect(applyPatch(oldFile, diffFile, {fuzzFactor: 1})).to.equal('foo\\nbar\\nbaz\\nbabaco\\n');\n      });\n\n      it(\"ignores extra lines, even with fuzzFactor = 0, as long as there's no newline at EOF\", () => {\n        const oldFile = 'foo\\nbar\\nbaz\\nbanana\\nqux';\n        expect(applyPatch(oldFile, diffFile)).to.equal('foo\\nbar\\nbaz\\nbabaco\\nqux');\n      });\n    });",
+            "first": 1555,
+            "last": 1588
+          }
+        ],
+        "hash": "e0dec089b21eb0d40204cef749602f2ed011c88cca3369679460cd2a67b54d3f",
+        "path": "test/patch/apply.js"
+      },
+      "hashes": {
+        "parent": {
+          "src/patch/apply.js": "80a55080677a5605cf06b35243f684d9d8e2cfeaafc5bc0b83340afca03e1c39",
+          "src/patch/line-endings.js": "b768dd6c25a4d4871c09a28ea26f368b1ffcebc5c107f6667155e7808ac7b0b8",
+          "src/patch/parse.js": "4e8ce62b78c87de5247f0686a36b2fe38cb1dd03944e01acd3cd75836cc5a857",
+          "src/util/distance-iterator.js": "deb67c9b9f74001c1d2d2828dd49fe3edb8ea821c8c78913d0e93f708d9152a2",
+          "src/util/string.js": "555696eadb09f75fc03276c0d853676bc1a20e804def4b4a8f4ee9c5a6fea73f"
+        },
+        "release": {
+          "src/patch/apply.js": "da223c93d1ff9f85b073172d9dbecbc8943d31b8e1a25e144040d6cb5dd92e03",
+          "src/patch/line-endings.js": "b768dd6c25a4d4871c09a28ea26f368b1ffcebc5c107f6667155e7808ac7b0b8",
+          "src/patch/parse.js": "4e8ce62b78c87de5247f0686a36b2fe38cb1dd03944e01acd3cd75836cc5a857",
+          "src/util/distance-iterator.js": "deb67c9b9f74001c1d2d2828dd49fe3edb8ea821c8c78913d0e93f708d9152a2",
+          "src/util/string.js": "555696eadb09f75fc03276c0d853676bc1a20e804def4b4a8f4ee9c5a6fea73f"
+        }
+      },
+      "imports": {
+        "client.js": "const {hasOnlyWinLineEndings,hasOnlyUnixLineEndings}=require('string.js');\nconst {isWin,isUnix,unixToWin,winToUnix}=require('line-endings.js');\nconst {parsePatch}=require('parse.js');\nconst distanceIterator=require('distance-iterator.js');\nfunction applyPatch(source, uniDiff, options = {}) {\n  if (typeof uniDiff === 'string') {\n    uniDiff = parsePatch(uniDiff);\n  }\n\n  if (Array.isArray(uniDiff)) {\n    if (uniDiff.length > 1) {\n      throw new Error('applyPatch only works with a single input.');\n    }\n\n    uniDiff = uniDiff[0];\n  }\n\n  if (options.autoConvertLineEndings || options.autoConvertLineEndings == null) {\n    if (hasOnlyWinLineEndings(source) && isUnix(uniDiff)) {\n      uniDiff = unixToWin(uniDiff);\n    } else if (hasOnlyUnixLineEndings(source) && isWin(uniDiff)) {\n      uniDiff = winToUnix(uniDiff);\n    }\n  }\n\n  // Apply the diff to the input\n  let lines = source.split('\\n'),\n      hunks = uniDiff.hunks,\n\n      compareLine = options.compareLine || ((lineNumber, line, operation, patchContent) => line === patchContent),\n      fuzzFactor = options.fuzzFactor || 0,\n      minLine = 0;\n\n  if (fuzzFactor < 0 || !Number.isInteger(fuzzFactor)) {\n    throw new Error('fuzzFactor must be a non-negative integer');\n  }\n\n  // Special case for empty patch.\n  if (!hunks.length) {\n    return source;\n  }\n\n  // Before anything else, handle EOFNL insertion/removal. If the patch tells us to make a change\n  // to the EOFNL that is redundant/impossible - i.e. to remove a newline that's not there, or add a\n  // newline that already exists - then we either return false and fail to apply the patch (if\n  // fuzzFactor is 0) or simply ignore the problem and do nothing (if fuzzFactor is >0).\n  // If we do need to remove/add a newline at EOF, this will always be in the final hunk:\n  if (!require('review.js').adjust(lines,hunks,fuzzFactor)) return false;\n\n  /**\n   * Checks if the hunk can be made to fit at the provided location with at most `maxErrors`\n   * insertions, substitutions, or deletions, while ensuring also that:\n   * - lines deleted in the hunk match exactly, and\n   * - wherever an insertion operation or block of insertion operations appears in the hunk, the\n   *   immediately preceding and following lines of context match exactly\n   *\n   * `toPos` should be set such that lines[toPos] is meant to match hunkLines[0].\n   *\n   * If the hunk can be applied, returns an object with properties `oldLineLastI` and\n   * `replacementLines`. Otherwise, returns null.\n   */\n  function applyHunk(\n    hunkLines,\n    toPos,\n    maxErrors,\n    hunkLinesI = 0,\n    lastContextLineMatched = true,\n    patchedLines = [],\n    patchedLinesLength = 0,\n  ) {\n    let nConsecutiveOldContextLines = 0;\n    let nextContextLineMustMatch = false;\n    for (; hunkLinesI < hunkLines.length; hunkLinesI++) {\n      let hunkLine = hunkLines[hunkLinesI],\n          operation = (hunkLine.length > 0 ? hunkLine[0] : ' '),\n          content = (hunkLine.length > 0 ? hunkLine.substr(1) : hunkLine);\n\n      if (operation === '-') {\n        if (compareLine(toPos + 1, lines[toPos], operation, content)) {\n          toPos++;\n          nConsecutiveOldContextLines = 0;\n        } else {\n          if (!maxErrors || lines[toPos] == null) {\n            return null;\n          }\n          patchedLines[patchedLinesLength] = lines[toPos];\n          return applyHunk(\n            hunkLines,\n            toPos + 1,\n            maxErrors - 1,\n            hunkLinesI,\n            false,\n            patchedLines,\n            patchedLinesLength + 1,\n          );\n        }\n      }\n\n      if (operation === '+') {\n        if (!lastContextLineMatched) {\n          return null;\n        }\n        patchedLines[patchedLinesLength] = content;\n        patchedLinesLength++;\n        nConsecutiveOldContextLines = 0;\n        nextContextLineMustMatch = true;\n      }\n\n      if (operation === ' ') {\n        nConsecutiveOldContextLines++;\n        patchedLines[patchedLinesLength] = lines[toPos];\n        if (compareLine(toPos + 1, lines[toPos], operation, content)) {\n          patchedLinesLength++;\n          lastContextLineMatched = true;\n          nextContextLineMustMatch = false;\n          toPos++;\n        } else {\n          if (nextContextLineMustMatch || !maxErrors) {\n            return null;\n          }\n\n          // Consider 3 possibilities in sequence:\n          // 1. lines contains a *substitution* not included in the patch context, or\n          // 2. lines contains an *insertion* not included in the patch context, or\n          // 3. lines contains a *deletion* not included in the patch context\n          // The first two options are of course only possible if the line from lines is non-null -\n          // i.e. only option 3 is possible if we've overrun the end of the old file.\n          return (\n            lines[toPos] && (\n              applyHunk(\n                hunkLines,\n                toPos + 1,\n                maxErrors - 1,\n                hunkLinesI + 1,\n                false,\n                patchedLines,\n                patchedLinesLength + 1\n              ) || applyHunk(\n                hunkLines,\n                toPos + 1,\n                maxErrors - 1,\n                hunkLinesI,\n                false,\n                patchedLines,\n                patchedLinesLength + 1\n              )\n            ) || applyHunk(\n              hunkLines,\n              toPos,\n              maxErrors - 1,\n              hunkLinesI + 1,\n              false,\n              patchedLines,\n              patchedLinesLength\n            )\n          );\n        }\n      }\n    }\n\n    // Before returning, trim any unmodified context lines off the end of patchedLines and reduce\n    // toPos (and thus oldLineLastI) accordingly. This allows later hunks to be applied to a region\n    // that starts in this hunk's trailing context.\n    patchedLinesLength -= nConsecutiveOldContextLines;\n    toPos -= nConsecutiveOldContextLines;\n    patchedLines.length = patchedLinesLength;\n    return {\n      patchedLines,\n      oldLineLastI: toPos - 1\n    };\n  }\n\n  const resultLines = [];\n\n  // Search best fit offsets for each hunk based on the previous ones\n  let prevHunkOffset = 0;\n  for (let i = 0; i < hunks.length; i++) {\n    const hunk = hunks[i];\n    let hunkResult;\n    let maxLine = lines.length - hunk.oldLines + fuzzFactor;\n    let toPos;\n    for (let maxErrors = 0; maxErrors <= fuzzFactor; maxErrors++) {\n      toPos = hunk.oldStart + prevHunkOffset - 1;\n      let iterator = distanceIterator(toPos, minLine, maxLine);\n      for (; toPos !== undefined; toPos = iterator()) {\n        hunkResult = applyHunk(hunk.lines, toPos, maxErrors);\n        if (hunkResult) {\n          break;\n        }\n      }\n      if (hunkResult) {\n        break;\n      }\n    }\n\n    if (!hunkResult) {\n      return false;\n    }\n\n    // Copy everything from the end of where we applied the last hunk to the start of this hunk\n    for (let i = minLine; i < toPos; i++) {\n      resultLines.push(lines[i]);\n    }\n\n    // Add the lines produced by applying the hunk:\n    for (let i = 0; i < hunkResult.patchedLines.length; i++) {\n      const line = hunkResult.patchedLines[i];\n      resultLines.push(line);\n    }\n\n    // Set lower text limit to end of the current hunk, so next ones don't try\n    // to fit over already patched text\n    minLine = hunkResult.oldLineLastI + 1;\n\n    // Note the offset between where the patch said the hunk should've applied and where we\n    // applied it, so we can adjust future hunks accordingly:\n    prevHunkOffset = toPos + 1 - hunk.oldStart;\n  }\n\n  // Copy over the rest of the lines from the old text\n  for (let i = minLine; i < lines.length; i++) {\n    resultLines.push(lines[i]);\n  }\n\n  return resultLines.join('\\n');\n}\n\n// Wrapper that supports multiple file patches via callbacks.\n\nmodule.exports={applyPatch};",
+        "distance-iterator.js": "// Iterator that traverses in the range of [min, max], stepping\n// by distance from a given start position. I.e. for [0, 4], with\n// start of 2, this will iterate 2, 3, 1, 4, 0.\nmodule.exports = function(start, minLine, maxLine) {\n  let wantForward = true,\n      backwardExhausted = false,\n      forwardExhausted = false,\n      localOffset = 1;\n\n  return function iterator() {\n    if (wantForward && !forwardExhausted) {\n      if (backwardExhausted) {\n        localOffset++;\n      } else {\n        wantForward = false;\n      }\n\n      // Check if trying to fit beyond text length, and if not, check it fits\n      // after offset location (or desired location on first iteration)\n      if (start + localOffset <= maxLine) {\n        return start + localOffset;\n      }\n\n      forwardExhausted = true;\n    }\n\n    if (!backwardExhausted) {\n      if (!forwardExhausted) {\n        wantForward = true;\n      }\n\n      // Check if trying to fit before text beginning, and if not, check it fits\n      // before offset location\n      if (minLine <= start - localOffset) {\n        return start - localOffset++;\n      }\n\n      backwardExhausted = true;\n      return iterator();\n    }\n\n    // We tried to fit hunk before text beginning and beyond text length, then\n    // hunk can't fit on the text. Return undefined\n  };\n}\n",
+        "line-endings.js": "function unixToWin(patch) {\n  if (Array.isArray(patch)) {\n    return patch.map(unixToWin);\n  }\n\n  return {\n    ...patch,\n    hunks: patch.hunks.map(hunk => ({\n      ...hunk,\n      lines: hunk.lines.map(\n        (line, i) =>\n          (line.startsWith('\\\\') || line.endsWith('\\r') || hunk.lines[i + 1]?.startsWith('\\\\'))\n            ? line\n            : line + '\\r'\n      )\n    }))\n  };\n}\n\nfunction winToUnix(patch) {\n  if (Array.isArray(patch)) {\n    return patch.map(winToUnix);\n  }\n\n  return {\n    ...patch,\n    hunks: patch.hunks.map(hunk => ({\n      ...hunk,\n      lines: hunk.lines.map(line => line.endsWith('\\r') ? line.substring(0, line.length - 1) : line)\n    }))\n  };\n}\n\n/**\n * Returns true if the patch consistently uses Unix line endings (or only involves one line and has\n * no line endings).\n */\nfunction isUnix(patch) {\n  if (!Array.isArray(patch)) { patch = [patch]; }\n  return !patch.some(\n    index => index.hunks.some(\n      hunk => hunk.lines.some(\n        line => !line.startsWith('\\\\') && line.endsWith('\\r')\n      )\n    )\n  );\n}\n\n/**\n * Returns true if the patch uses Windows line endings and only Windows line endings.\n */\nfunction isWin(patch) {\n  if (!Array.isArray(patch)) { patch = [patch]; }\n  return patch.some(index => index.hunks.some(hunk => hunk.lines.some(line => line.endsWith('\\r'))))\n    && patch.every(\n      index => index.hunks.every(\n        hunk => hunk.lines.every(\n          (line, i) => line.startsWith('\\\\') || line.endsWith('\\r') || hunk.lines[i + 1]?.startsWith('\\\\')\n        )\n      )\n    );\n}\n\nmodule.exports={unixToWin,winToUnix,isUnix,isWin};",
+        "parse.js": "function parsePatch(uniDiff) {\n  let diffstr = uniDiff.split(/\\n/),\n      list = [],\n      i = 0;\n\n  function parseIndex() {\n    let index = {};\n    list.push(index);\n\n    // Parse diff metadata\n    while (i < diffstr.length) {\n      let line = diffstr[i];\n\n      // File header found, end parsing diff metadata\n      if ((/^(\\-\\-\\-|\\+\\+\\+|@@)\\s/).test(line)) {\n        break;\n      }\n\n      // Diff index\n      let header = (/^(?:Index:|diff(?: -r \\w+)+)\\s+(.+?)\\s*$/).exec(line);\n      if (header) {\n        index.index = header[1];\n      }\n\n      i++;\n    }\n\n    // Parse file headers if they are defined. Unified diff requires them, but\n    // there's no technical issues to have an isolated hunk without file header\n    parseFileHeader(index);\n    parseFileHeader(index);\n\n    // Parse hunks\n    index.hunks = [];\n\n    while (i < diffstr.length) {\n      let line = diffstr[i];\n      if ((/^(Index:\\s|diff\\s|\\-\\-\\-\\s|\\+\\+\\+\\s|===================================================================)/).test(line)) {\n        break;\n      } else if ((/^@@/).test(line)) {\n        index.hunks.push(parseHunk());\n      } else if (line) {\n        throw new Error('Unknown line ' + (i + 1) + ' ' + JSON.stringify(line));\n      } else {\n        i++;\n      }\n    }\n  }\n\n  // Parses the --- and +++ headers, if none are found, no lines\n  // are consumed.\n  function parseFileHeader(index) {\n    const fileHeader = (/^(---|\\+\\+\\+)\\s+(.*)\\r?$/).exec(diffstr[i]);\n    if (fileHeader) {\n      let keyPrefix = fileHeader[1] === '---' ? 'old' : 'new';\n      const data = fileHeader[2].split('\\t', 2);\n      let fileName = data[0].replace(/\\\\\\\\/g, '\\\\');\n      if ((/^\".*\"$/).test(fileName)) {\n        fileName = fileName.substr(1, fileName.length - 2);\n      }\n      index[keyPrefix + 'FileName'] = fileName;\n      index[keyPrefix + 'Header'] = (data[1] || '').trim();\n\n      i++;\n    }\n  }\n\n  // Parses a hunk\n  // This assumes that we are at the start of a hunk.\n  function parseHunk() {\n    let chunkHeaderIndex = i,\n        chunkHeaderLine = diffstr[i++],\n        chunkHeader = chunkHeaderLine.split(/@@ -(\\d+)(?:,(\\d+))? \\+(\\d+)(?:,(\\d+))? @@/);\n\n    let hunk = {\n      oldStart: +chunkHeader[1],\n      oldLines: typeof chunkHeader[2] === 'undefined' ? 1 : +chunkHeader[2],\n      newStart: +chunkHeader[3],\n      newLines: typeof chunkHeader[4] === 'undefined' ? 1 : +chunkHeader[4],\n      lines: []\n    };\n\n    // Unified Diff Format quirk: If the chunk size is 0,\n    // the first number is one lower than one would expect.\n    // https://www.artima.com/weblogs/viewpost.jsp?thread=164293\n    if (hunk.oldLines === 0) {\n      hunk.oldStart += 1;\n    }\n    if (hunk.newLines === 0) {\n      hunk.newStart += 1;\n    }\n\n    let addCount = 0,\n        removeCount = 0;\n    for (\n      ;\n      i < diffstr.length && (removeCount < hunk.oldLines || addCount < hunk.newLines || diffstr[i]?.startsWith('\\\\'));\n      i++\n    ) {\n      let operation = (diffstr[i].length == 0 && i != (diffstr.length - 1)) ? ' ' : diffstr[i][0];\n      if (operation === '+' || operation === '-' || operation === ' ' || operation === '\\\\') {\n        hunk.lines.push(diffstr[i]);\n\n        if (operation === '+') {\n          addCount++;\n        } else if (operation === '-') {\n          removeCount++;\n        } else if (operation === ' ') {\n          addCount++;\n          removeCount++;\n        }\n      } else {\n        throw new Error(`Hunk at line ${chunkHeaderIndex + 1} contained invalid line ${diffstr[i]}`);\n      }\n    }\n\n    // Handle the empty block count case\n    if (!addCount && hunk.newLines === 1) {\n      hunk.newLines = 0;\n    }\n    if (!removeCount && hunk.oldLines === 1) {\n      hunk.oldLines = 0;\n    }\n\n    // Perform sanity checking\n    if (addCount !== hunk.newLines) {\n      throw new Error('Added line count did not match for hunk at line ' + (chunkHeaderIndex + 1));\n    }\n    if (removeCount !== hunk.oldLines) {\n      throw new Error('Removed line count did not match for hunk at line ' + (chunkHeaderIndex + 1));\n    }\n\n    return hunk;\n  }\n\n  while (i < diffstr.length) {\n    parseIndex();\n  }\n\n  return list;\n}\n\nmodule.exports={parsePatch};",
+        "string.js": "function longestCommonPrefix(str1, str2) {\n  let i;\n  for (i = 0; i < str1.length && i < str2.length; i++) {\n    if (str1[i] != str2[i]) {\n      return str1.slice(0, i);\n    }\n  }\n  return str1.slice(0, i);\n}\n\nfunction longestCommonSuffix(str1, str2) {\n  let i;\n\n  // Unlike longestCommonPrefix, we need a special case to handle all scenarios\n  // where we return the empty string since str1.slice(-0) will return the\n  // entire string.\n  if (!str1 || !str2 || str1[str1.length - 1] != str2[str2.length - 1]) {\n    return '';\n  }\n\n  for (i = 0; i < str1.length && i < str2.length; i++) {\n    if (str1[str1.length - (i + 1)] != str2[str2.length - (i + 1)]) {\n      return str1.slice(-i);\n    }\n  }\n  return str1.slice(-i);\n}\n\nfunction replacePrefix(string, oldPrefix, newPrefix) {\n  if (string.slice(0, oldPrefix.length) != oldPrefix) {\n    throw Error(`string ${JSON.stringify(string)} doesn't start with prefix ${JSON.stringify(oldPrefix)}; this is a bug`);\n  }\n  return newPrefix + string.slice(oldPrefix.length);\n}\n\nfunction replaceSuffix(string, oldSuffix, newSuffix) {\n  if (!oldSuffix) {\n    return string + newSuffix;\n  }\n\n  if (string.slice(-oldSuffix.length) != oldSuffix) {\n    throw Error(`string ${JSON.stringify(string)} doesn't end with suffix ${JSON.stringify(oldSuffix)}; this is a bug`);\n  }\n  return string.slice(0, -oldSuffix.length) + newSuffix;\n}\n\nfunction removePrefix(string, oldPrefix) {\n  return replacePrefix(string, oldPrefix, '');\n}\n\nfunction removeSuffix(string, oldSuffix) {\n  return replaceSuffix(string, oldSuffix, '');\n}\n\nfunction maximumOverlap(string1, string2) {\n  return string2.slice(0, overlapCount(string1, string2));\n}\n\n// Nicked from https://stackoverflow.com/a/60422853/1709587\nfunction overlapCount(a, b) {\n  // Deal with cases where the strings differ in length\n  let startA = 0;\n  if (a.length > b.length) { startA = a.length - b.length; }\n  let endB = b.length;\n  if (a.length < b.length) { endB = a.length; }\n  // Create a back-reference for each index\n  //   that should be followed in case of a mismatch.\n  //   We only need B to make these references:\n  let map = Array(endB);\n  let k = 0; // Index that lags behind j\n  map[0] = 0;\n  for (let j = 1; j < endB; j++) {\n      if (b[j] == b[k]) {\n          map[j] = map[k]; // skip over the same character (optional optimisation)\n      } else {\n          map[j] = k;\n      }\n      while (k > 0 && b[j] != b[k]) { k = map[k]; }\n      if (b[j] == b[k]) { k++; }\n  }\n  // Phase 2: use these references while iterating over A\n  k = 0;\n  for (let i = startA; i < a.length; i++) {\n      while (k > 0 && a[i] != b[k]) { k = map[k]; }\n      if (a[i] == b[k]) { k++; }\n  }\n  return k;\n}\n\n\n/**\n * Returns true if the string consistently uses Windows line endings.\n */\nfunction hasOnlyWinLineEndings(string) {\n  return string.includes('\\r\\n') && !string.match(/(?<!\\r)\\n/);\n}\n\n/**\n * Returns true if the string consistently uses Unix line endings.\n */\nfunction hasOnlyUnixLineEndings(string) {\n  return !string.includes('\\r\\n') && string.includes('\\n');\n}\n\nmodule.exports={longestCommonPrefix,longestCommonSuffix,replacePrefix,replaceSuffix,removePrefix,removeSuffix,maximumOverlap,hasOnlyWinLineEndings,hasOnlyUnixLineEndings};"
+      },
+      "license": {
+        "parent": "cb3a49087fd691491b418bdd9a122177708340009195f8d03115720ca5554849",
+        "release": "cb3a49087fd691491b418bdd9a122177708340009195f8d03115720ca5554849"
+      },
+      "modules": {
+        "parent": "exports.adjust = function(lines,hunks,fuzzFactor){\n  let prevLine = '',\n      removeEOFNL = false,\n      addEOFNL = false;\n  for (let i = 0; i < hunks[hunks.length - 1].lines.length; i++) {\n    const line = hunks[hunks.length - 1].lines[i];\n    if (line[0] == '\\\\') {\n      if (prevLine[0] == '+') {\n        removeEOFNL = true;\n      } else if (prevLine[0] == '-') {\n        addEOFNL = true;\n      }\n      break;\n    }\n    prevLine = line;\n  }\n  if (removeEOFNL) {\n    if (lines[lines.length - 1] == '') {\n      lines.pop();\n    } else if (!fuzzFactor) {\n      return false;\n    }\n  } else if (addEOFNL) {\n    if (lines[lines.length - 1] != '') {\n      lines.push('');\n    } else if (!fuzzFactor) {\n      return false;\n    }\n  }\n\n  return true;\n};\n",
+        "release": "exports.adjust = function(lines,hunks,fuzzFactor){\n  let prevLine = '',\n      removeEOFNL = false,\n      addEOFNL = false;\n  for (let i = 0; i < hunks[hunks.length - 1].lines.length; i++) {\n    const line = hunks[hunks.length - 1].lines[i];\n    if (line[0] == '\\\\') {\n      if (prevLine[0] == '+') {\n        removeEOFNL = true;\n      } else if (prevLine[0] == '-') {\n        addEOFNL = true;\n      }\n    }\n    prevLine = line;\n  }\n  if (removeEOFNL) {\n    if (addEOFNL) {\n      // This means the final line gets changed but doesn't have a trailing newline in either the\n      // original or patched version. In that case, we do nothing if fuzzFactor > 0, and if\n      // fuzzFactor is 0, we simply validate that the source file has no trailing newline.\n      if (!fuzzFactor && lines[lines.length - 1] == '') {\n        return false;\n      }\n    } else if (lines[lines.length - 1] == '') {\n      lines.pop();\n    } else if (!fuzzFactor) {\n      return false;\n    }\n  } else if (addEOFNL) {\n    if (lines[lines.length - 1] != '') {\n      lines.push('');\n    } else if (!fuzzFactor) {\n      return false;\n    }\n  }\n\n  return true;\n};\n"
+      },
+      "package": "diff",
+      "path": "src/patch/apply.js",
+      "refs": {
+        "parent": "939bb457cde09af47d4286527f0b59b67b62748a",
+        "release": "244df820a4fccc37fe8c3de272eca70f160cd192"
+      },
+      "url": "https://github.com/kpdecker/jsdiff"
+    },
+    "float": {
+      "after": {
+        "excerpts": [
+          {
+            "code": "  test('!!float', () => {\n    const src = `canonical: 6.8523015e+5\nfixed: 685230.15\nnegative infinity: -.inf\nnot a number: .NaN\nnot a NaN: -.NaN`\n\n    const doc = parseDocument(src)\n    expect(doc.toJS()).toMatchObject({\n      canonical: 685230.15,\n      fixed: 685230.15,\n      'negative infinity': Number.NEGATIVE_INFINITY,\n      'not a number': NaN,\n      'not a NaN': '-.NaN'\n    })\n    expect(String(doc)).toBe(`canonical: 6.8523015e+5\nfixed: 685230.15\nnegative infinity: -.inf\nnot a number: .nan\nnot a NaN: -.NaN\\n`)\n  })",
+            "first": 372,
+            "last": 392
+          },
+          {
+            "code": "  test('!!float', () => {\n    const src = `%YAML 1.1\n---\ncanonical: 6.8523015e+5\nexponential: 685.230_15e+03\nfixed: 685_230.15\nsexagesimal: 190:20:30.15\nnegative infinity: -.inf\nnot a number: .NaN\nnot a NaN: -.NaN`\n\n    const doc = parseDocument(src)\n    expect(doc.toJS()).toMatchObject({\n      canonical: 685230.15,\n      exponential: 685230.15,\n      fixed: 685230.15,\n      sexagesimal: 685230.15,\n      'negative infinity': Number.NEGATIVE_INFINITY,\n      'not a number': NaN,\n      'not a NaN': '-.NaN'\n    })\n    expect(String(doc)).toBe(`%YAML 1.1\n---\ncanonical: 6.8523015e+5\nexponential: 6.8523015e+5\nfixed: 685230.15\nsexagesimal: 190:20:30.15\nnegative infinity: -.inf\nnot a number: .nan\nnot a NaN: -.NaN\\n`)\n  })",
+            "first": 544,
+            "last": 574
+          }
+        ],
+        "hash": "e6b1e5e3d761449df7df50adcb1ef5d4f3f8f3416cf3970acf0581852ac71cd4",
+        "path": "tests/doc/types.ts"
+      },
+      "hashes": {
+        "parent": {
+          "src/schema/core/float.ts": "42d8a582a02a482aaf8aa9d97676f81be7a8f3125f23d3eec146b1ed99afed72",
+          "src/schema/yaml-1.1/float.ts": "cd80a877d6ab863cd5a3bc86e4eb0d0d9ee5d3750e6aaec242f85522dfd4f8a7"
+        },
+        "release": {
+          "src/schema/core/float.ts": "8ade5b063c94ddbc5e0c27ea2ba674bff39485e579758f3bbebc82e67820ae00",
+          "src/schema/yaml-1.1/float.ts": "2950d3bcfb65a8a2a84399f08c4b46436463b4468b48780513fd28ead7135283"
+        }
+      },
+      "imports": {},
+      "license": {
+        "parent": "364e596afdfe48c5851242f8bff91dc2484fcb0ebb39c0330e46c0c3a098deea",
+        "release": "364e596afdfe48c5851242f8bff91dc2484fcb0ebb39c0330e46c0c3a098deea"
+      },
+      "modules": {
+        "parent": "exports.core = /^(?:[-+]?\\.(?:inf|Inf|INF|nan|NaN|NAN))$/;\nexports.legacy = /^[-+]?\\.(?:inf|Inf|INF|nan|NaN|NAN)$/;\n",
+        "release": "exports.core = /^(?:[-+]?\\.(?:inf|Inf|INF)|\\.nan|\\.NaN|\\.NAN)$/;\nexports.legacy = /^(?:[-+]?\\.(?:inf|Inf|INF)|\\.nan|\\.NaN|\\.NAN)$/;\n"
+      },
+      "package": "yaml",
+      "path": "src/schema/core/float.ts",
+      "refs": {
+        "parent": "69f35171cbc101f84051bd2862ec8494391c028f",
+        "release": "edc623d0f778a484281b36d284dd234707413035"
+      },
+      "url": "https://github.com/eemeli/yaml"
+    },
+    "heading": {
+      "after": {
+        "excerpts": [
+          {
+            "code": "  test('when help short flag conflicts then help option keeps its group', () => {\n    const program = new Command();\n    program.option('-h, --host <host>');\n    program.addHelpOption(\n      new Option('-h, --help', 'display help').helpGroup('Information:'),\n    );\n\n    const helpInfo = program.helpInformation();\n    assert.match(helpInfo, /Information:\\n *--help +display help/);\n  });\n\n  test('when help long flag conflicts then help option keeps its group', () => {\n    const program = new Command();\n    program.option('--help <topic>');\n    program.optionsGroup('Information:');\n    program.helpOption(true);\n\n    const helpInfo = program.helpInformation();\n    assert.match(helpInfo, /Information:\\n *-h +display help/);\n  });",
+            "first": 118,
+            "last": 137
+          }
+        ],
+        "hash": "78326bce1e15743e4e32115f055854439f957db4f05d9b1354f1677615d40e50",
+        "path": "tests/helpGroup.test.js"
+      },
+      "hashes": {
+        "parent": {
+          "lib/help.js": "7a73db16f56e5527ce456a472c0becd2e48c6f270d2df9bfc53bd1ceb3a393cf"
+        },
+        "release": {
+          "lib/help.js": "b32a108d8b230a416dd3dc11a4a18e975c164ddcc15e0acb9525474be47d7a77"
+        }
+      },
+      "imports": {},
+      "license": {
+        "parent": "f3a35bb6620fe8de9f199de916df191406de9e48751b4d802c5f100806e0dcf7",
+        "release": "f3a35bb6620fe8de9f199de916df191406de9e48751b4d802c5f100806e0dcf7"
+      },
+      "modules": {
+        "parent": "class Help {\n  visibleOptions(cmd) {\n    const visibleOptions = cmd.options.filter((option) => !option.hidden);\n    // Built-in help option.\n    const helpOption = cmd._getHelpOption();\n    if (helpOption && !helpOption.hidden) {\n      // Automatically hide conflicting flags. Bit dubious but a historical behaviour that is convenient for single-command programs.\n      const removeShort = helpOption.short && cmd._findOption(helpOption.short);\n      const removeLong = helpOption.long && cmd._findOption(helpOption.long);\n      if (!removeShort && !removeLong) {\n        visibleOptions.push(helpOption); // no changes needed\n      } else if (helpOption.long && !removeLong) {\n        visibleOptions.push(\n          cmd.createOption(helpOption.long, helpOption.description),\n        );\n      } else if (helpOption.short && !removeShort) {\n        visibleOptions.push(\n          cmd.createOption(helpOption.short, helpOption.description),\n        );\n      }\n    }\n    if (this.sortOptions) {\n      visibleOptions.sort(this.compareOptions);\n    }\n    return visibleOptions;\n  }\n}\nmodule.exports={Help};\n",
+        "release": "class Help {\n  visibleOptions(cmd) {\n    const visibleOptions = cmd.options.filter((option) => !option.hidden);\n    // Built-in help option.\n    const helpOption = cmd._getHelpOption();\n    if (helpOption && !helpOption.hidden) {\n      // Automatically hide conflicting flags. Bit dubious but a historical behaviour that is convenient for single-command programs.\n      const removeShort = helpOption.short && cmd._findOption(helpOption.short);\n      const removeLong = helpOption.long && cmd._findOption(helpOption.long);\n      if (!removeShort && !removeLong) {\n        visibleOptions.push(helpOption); // no changes needed\n      } else if (helpOption.long && !removeLong) {\n        visibleOptions.push(\n          cmd\n            .createOption(helpOption.long, helpOption.description)\n            .helpGroup(helpOption.helpGroupHeading),\n        );\n      } else if (helpOption.short && !removeShort) {\n        visibleOptions.push(\n          cmd\n            .createOption(helpOption.short, helpOption.description)\n            .helpGroup(helpOption.helpGroupHeading),\n        );\n      }\n    }\n    if (this.sortOptions) {\n      visibleOptions.sort(this.compareOptions);\n    }\n    return visibleOptions;\n  }\n}\nmodule.exports={Help};\n"
+      },
+      "package": "commander",
+      "path": "lib/help.js",
+      "refs": {
+        "parent": "3b4365777fe3df372c67226054b1021279b629cb",
+        "release": "46c6f6b12829496c1bab71ab11fe00f140d4b3ff"
+      },
+      "url": "https://github.com/tj/commander.js"
+    },
+    "label": {
+      "after": {
+        "excerpts": [
+          {
+            "code": "  test('when option has default value but not description then return custom default', () => {\n    const defaultValueDescription = 'custom';\n    const option = new commander.Option('-a <value>').default(\n      'default value',\n      defaultValueDescription,\n    );\n    const helper = new commander.Help();\n    expect(helper.optionDescription(option)).toEqual(\n      `(default: ${defaultValueDescription})`,\n    );\n  });",
+            "first": 73,
+            "last": 83
+          }
+        ],
+        "hash": "fda18ff5ef21b53c4941060230befeaad82d80afc66438fe388d635124416c6d",
+        "path": "tests/help.optionDescription.test.js"
+      },
+      "hashes": {
+        "parent": {
+          "lib/help.js": "2ccc4e70431935dcf7f5f0876159e7b689a07c33a02d3498ac25c39ce8ec75ff"
+        },
+        "release": {
+          "lib/help.js": "584be4b58eeb29d212c224587433cc43d5bf4822e0ec9cbc2faf5c8937149452"
+        }
+      },
+      "imports": {},
+      "license": {
+        "parent": "f3a35bb6620fe8de9f199de916df191406de9e48751b4d802c5f100806e0dcf7",
+        "release": "f3a35bb6620fe8de9f199de916df191406de9e48751b4d802c5f100806e0dcf7"
+      },
+      "modules": {
+        "parent": "class Help {\n  optionDescription(option) {\n    const extraInfo = [];\n\n    if (option.argChoices) {\n      extraInfo.push(\n        // use stringify to match the display of the default value\n        `choices: ${option.argChoices.map((choice) => JSON.stringify(choice)).join(', ')}`,\n      );\n    }\n    if (option.defaultValue !== undefined) {\n      // default for boolean and negated more for programmer than end user,\n      // but show true/false for boolean option as may be for hand-rolled env or config processing.\n      const showDefault =\n        option.required ||\n        option.optional ||\n        (option.isBoolean() && typeof option.defaultValue === 'boolean');\n      if (showDefault) {\n        extraInfo.push(\n          `default: ${option.defaultValueDescription || JSON.stringify(option.defaultValue)}`,\n        );\n      }\n    }\n    // preset for boolean and negated are more for programmer than end user\n    if (option.presetArg !== undefined && option.optional) {\n      extraInfo.push(`preset: ${JSON.stringify(option.presetArg)}`);\n    }\n    if (option.envVar !== undefined) {\n      extraInfo.push(`env: ${option.envVar}`);\n    }\n    if (extraInfo.length > 0) {\n      return `${option.description} (${extraInfo.join(', ')})`;\n    }\n\n    return option.description;\n  }\n}\nmodule.exports={Help};\n",
+        "release": "class Help {\n  optionDescription(option) {\n    const extraInfo = [];\n\n    if (option.argChoices) {\n      extraInfo.push(\n        // use stringify to match the display of the default value\n        `choices: ${option.argChoices.map((choice) => JSON.stringify(choice)).join(', ')}`,\n      );\n    }\n    if (option.defaultValue !== undefined) {\n      // default for boolean and negated more for programmer than end user,\n      // but show true/false for boolean option as may be for hand-rolled env or config processing.\n      const showDefault =\n        option.required ||\n        option.optional ||\n        (option.isBoolean() && typeof option.defaultValue === 'boolean');\n      if (showDefault) {\n        extraInfo.push(\n          `default: ${option.defaultValueDescription || JSON.stringify(option.defaultValue)}`,\n        );\n      }\n    }\n    // preset for boolean and negated are more for programmer than end user\n    if (option.presetArg !== undefined && option.optional) {\n      extraInfo.push(`preset: ${JSON.stringify(option.presetArg)}`);\n    }\n    if (option.envVar !== undefined) {\n      extraInfo.push(`env: ${option.envVar}`);\n    }\n    if (extraInfo.length > 0) {\n      const extraDescription = `(${extraInfo.join(', ')})`;\n      if (option.description) {\n        return `${option.description} ${extraDescription}`;\n      }\n      return extraDescription;\n    }\n\n    return option.description;\n  }\n}\nmodule.exports={Help};\n"
+      },
+      "package": "commander",
+      "path": "lib/help.js",
+      "refs": {
+        "parent": "9d941f8134062b703d6737d762fde5e419df01ad",
+        "release": "672e3806c68421f91b3a1f628f6207b8b26d1a2c"
+      },
+      "url": "https://github.com/tj/commander.js"
+    },
+    "literal": {
+      "after": {
+        "excerpts": [
+          {
+            "code": "  test('!!bool: js-regex-missing-regexp-anchor', () => {\n    const src = `\"canonical\": truea\n\"answer\": ffalse\n\"logical\": Truea\n\"option\": TruEp`\n\n    const doc = parseDocument(src, { schema: 'json' })\n    expect(doc.toJS()).toMatchObject({\n      canonical: 'truea',\n      answer: 'ffalse',\n      logical: 'Truea',\n      option: 'TruEp'\n    })\n    expect(doc.errors).toHaveLength(4)\n    doc.errors = []\n    expect(String(doc)).toBe(\n      '\"canonical\": \"truea\"\\n\"answer\": \"ffalse\"\\n\"logical\": \"Truea\"\\n\"option\": \"TruEp\"\\n'\n    )\n  })",
+            "first": 288,
+            "last": 306
+          }
+        ],
+        "hash": "a9b6b77943ca5ab0047eac7ab5fe93f336c7f83135293f27b4a6b5cf06db3b66",
+        "path": "tests/doc/types.ts"
+      },
+      "hashes": {
+        "parent": {
+          "src/schema/json/schema.ts": "02d4109c4fc48dcbcd651ac4b0b1f921b8e00c116903efe71722c82c058cb182"
+        },
+        "release": {
+          "src/schema/json/schema.ts": "a14e84d66dbadc53018594a6c4e52add66fecb9210fa1a607e5cf95478c31f3d"
+        }
+      },
+      "imports": {},
+      "license": {
+        "parent": "364e596afdfe48c5851242f8bff91dc2484fcb0ebb39c0330e46c0c3a098deea",
+        "release": "364e596afdfe48c5851242f8bff91dc2484fcb0ebb39c0330e46c0c3a098deea"
+      },
+      "modules": {
+        "parent": "exports.pattern = /^true|false$/;\n",
+        "release": "exports.pattern = /^true$|^false$/;\n"
+      },
+      "package": "yaml",
+      "path": "src/schema/json/schema.ts",
+      "refs": {
+        "parent": "2e85b914b918b13e3985c58b1ce735d2c3f5a813",
+        "release": "108f699cf20354221df0fc6ac059a9ad39e70d6e"
+      },
+      "url": "https://github.com/eemeli/yaml"
+    },
+    "pair": {
+      "after": {
+        "excerpts": [
+          {
+            "code": "    test('Single newline after key with empty value', () => {\n      const src = source`\n      map:\n        item:\n\n      anothermap:\n        anotheritem:\n\n      `\n      const doc = YAML.parseDocument(src)\n      expect(String(doc)).toBe(src)\n    })",
+            "first": 402,
+            "last": 413
+          }
+        ],
+        "hash": "c98d832f3a776f1e16c6f0c2a5df32f0b514a7fffaa87451ae951175d5e6b827",
+        "path": "tests/doc/stringify.ts"
+      },
+      "hashes": {
+        "parent": {
+          "src/stringify/stringifyPair.ts": "58f592d16efea400574bd74124d49a792f658542169f1e138fa07f2bd0d03ed4"
+        },
+        "release": {
+          "src/stringify/stringifyPair.ts": "2fcea4a3b588ae694276f426e2bf8881c7384efe5a88620949e4232c802ccd77"
+        }
+      },
+      "imports": {},
+      "license": {
+        "parent": "364e596afdfe48c5851242f8bff91dc2484fcb0ebb39c0330e46c0c3a098deea",
+        "release": "364e596afdfe48c5851242f8bff91dc2484fcb0ebb39c0330e46c0c3a098deea"
+      },
+      "modules": {
+        "parent": "exports.adjust = function(ws,valueStr,ctx,valueComment) {\n    if (valueStr === '' && !ctx.inFlow) {\n      if (ws === '\\n') ws = '\\n\\n'\n    } else {\n      ws += `\\n${ctx.indent}`\n    }\n    return ws\n}\n",
+        "release": "exports.adjust = function(ws,valueStr,ctx,valueComment) {\n    if (valueStr === '' && !ctx.inFlow) {\n      if (ws === '\\n' && valueComment) ws = '\\n\\n'\n    } else {\n      ws += `\\n${ctx.indent}`\n    }\n    return ws\n}\n"
+      },
+      "package": "yaml",
+      "path": "src/stringify/stringifyPair.ts",
+      "refs": {
+        "parent": "92821f2b8164f9831ff5a51f6e5a575e06365742",
+        "release": "70a8db37c3bd8d6db6e8dddd4a1e9e6fc5a9a3b0"
+      },
+      "url": "https://github.com/eemeli/yaml"
+    },
+    "scalar": {
+      "after": {
+        "excerpts": [
+          {
+            "code": "describe('failsafe schema', () => {\n  test('empty scalars (#616)', () => {\n    const doc = parseDocument('empty:\\n', { schema: 'failsafe' })\n    expect(doc.errors).toMatchObject([])\n    expect(doc.get('empty', true)).toMatchObject({ value: '' })\n    expect(doc.toJS()).toMatchObject({ empty: '' })\n    expect(doc.toString()).toEqual('empty:\\n')\n  })\n})",
+            "first": 267,
+            "last": 275
+          }
+        ],
+        "hash": "bce90cb06b872c2e379712951692fb0db18b20760fe314b992cfb55fdfb673e9",
+        "path": "tests/doc/types.ts"
+      },
+      "hashes": {
+        "parent": {
+          "src/stringify/stringifyString.ts": "c812f062a7352137ad9d7eb038cbea5eda38fbd84c6072cd1c3e4ca18b790b9e"
+        },
+        "release": {
+          "src/stringify/stringifyString.ts": "3720ca487170aba11d5698cc1827dcc2f4d63ce149fea5de8ddaa98a77a2de9e"
+        }
+      },
+      "imports": {},
+      "license": {
+        "parent": "364e596afdfe48c5851242f8bff91dc2484fcb0ebb39c0330e46c0c3a098deea",
+        "release": "364e596afdfe48c5851242f8bff91dc2484fcb0ebb39c0330e46c0c3a098deea"
+      },
+      "modules": {
+        "parent": "exports.needsQuote = function(value){\n  if (\n    !value ||\n    /^[\\n\\t ,[\\]{}#&*!|>'\"%@`]|^[?-]$|^[?-][ \\t]|[\\n:][ \\t]|[ \\t]\\n|[\\n\\t ]#|[\\n\\t :]$/.test(\n      value\n    )\n  ) {\n    // not allowed:\n    // - empty string, '-' or '?'\n    // - start with an indicator character (except [?:-]) or /[?-] /\n    // - '\\n ', ': ' or ' \\n' anywhere\n    // - '#' not preceded by a non-space char\n    // - end with ' ' or ':'\n    return true\n  }\n  return false\n}\n",
+        "release": "exports.needsQuote = function(value){\n  if (\n    /^[\\n\\t ,[\\]{}#&*!|>'\"%@`]|^[?-]$|^[?-][ \\t]|[\\n:][ \\t]|[ \\t]\\n|[\\n\\t ]#|[\\n\\t :]$/.test(\n      value\n    )\n  ) {\n    // not allowed:\n    // - '-' or '?'\n    // - start with an indicator character (except [?:-]) or /[?-] /\n    // - '\\n ', ': ' or ' \\n' anywhere\n    // - '#' not preceded by a non-space char\n    // - end with ' ' or ':'\n    return true\n  }\n  return false\n}\n"
+      },
+      "package": "yaml",
+      "path": "src/stringify/stringifyString.ts",
+      "refs": {
+        "parent": "55c5ef400b7fc2755c2e9951d01b6966056bcf91",
+        "release": "2a841cc4c2c70551941d5a3203cb64fba0335d0c"
+      },
+      "url": "https://github.com/eemeli/yaml"
+    },
+    "setter": {
+      "after": {
+        "excerpts": [
+          {
+            "code": "test('when setOptionValue then clears previous source', () => {\n  const program = new commander.Command();\n  program\n    .option('--foo', 'description', 'default value');\n  expect(program.getOptionValueSource('foo')).toBe('default');\n  program.setOptionValue('foo', 'bar');\n  expect(program.getOptionValueSource('foo')).toBeUndefined();\n});",
+            "first": 61,
+            "last": 68
+          }
+        ],
+        "hash": "f0af5ef3095c453b99db5d85902c20929474d0e6f598157b4452a033000ee879",
+        "path": "tests/options.getset.test.js"
+      },
+      "hashes": {
+        "parent": {
+          "lib/command.js": "150e5d6151626c04316d8ce28ae71cd58d5e5c332f87c8c46fd039d8e7872576"
+        },
+        "release": {
+          "lib/command.js": "b931e731d01cc948bcb77c09004da96b56a33aa88fcc06295ad4022a7d9b1511"
+        }
+      },
+      "imports": {},
+      "license": {
+        "parent": "f3a35bb6620fe8de9f199de916df191406de9e48751b4d802c5f100806e0dcf7",
+        "release": "f3a35bb6620fe8de9f199de916df191406de9e48751b4d802c5f100806e0dcf7"
+      },
+      "modules": {
+        "parent": "class Command {\n  setOptionValue(key, value) {\n    if (this._storeOptionsAsProperties) {\n      this[key] = value;\n    } else {\n      this._optionValues[key] = value;\n    }\n    return this;\n  }\n  setOptionValueWithSource(key, value, source) {\n    this.setOptionValue(key, value);\n    this._optionValueSources[key] = source;\n    return this;\n  }\n}\nmodule.exports={Command};\n",
+        "release": "class Command {\n  setOptionValue(key, value) {\n    return this.setOptionValueWithSource(key, value, undefined);\n  }\n  setOptionValueWithSource(key, value, source) {\n    if (this._storeOptionsAsProperties) {\n      this[key] = value;\n    } else {\n      this._optionValues[key] = value;\n    }\n    this._optionValueSources[key] = source;\n    return this;\n  }\n}\nmodule.exports={Command};\n"
+      },
+      "package": "commander",
+      "path": "lib/command.js",
+      "refs": {
+        "parent": "82fcb98cc27164a98e0c5f2c6f54621b5bbceef9",
+        "release": "84d9201e92d041825190a7fb8412959d4c1d1034"
+      },
+      "url": "https://github.com/tj/commander.js"
+    },
+    "storage": {
+      "after": {
+        "excerpts": [
+          {
+            "code": "test('when storeOptionsAsProperties() after setting option value then throw', () => {\n  const program = new commander.Command();\n  program.setOptionValue('foo', 'bar');\n  expect(() => {\n    program.storeOptionsAsProperties();\n  }).toThrow();\n});",
+            "first": 88,
+            "last": 94
+          }
+        ],
+        "hash": "ddb15ea4ed12a052e3ea18f842b861579f16eec6e2e437cff5eaf93535b7c163",
+        "path": "tests/commander.configureCommand.test.js"
+      },
+      "hashes": {
+        "parent": {
+          "lib/command.js": "149189dc05a73627a877a9de20beb0e852115623b4e91da84e9d68c93d2aec38"
+        },
+        "release": {
+          "lib/command.js": "783f8f4fa8bad460e99eb52fe679b6949b486f85cb37e61a9807810444757f1b"
+        }
+      },
+      "imports": {},
+      "license": {
+        "parent": "f3a35bb6620fe8de9f199de916df191406de9e48751b4d802c5f100806e0dcf7",
+        "release": "f3a35bb6620fe8de9f199de916df191406de9e48751b4d802c5f100806e0dcf7"
+      },
+      "modules": {
+        "parent": "class Command {\n  storeOptionsAsProperties(storeAsProperties = true) {\n    if (this.options.length) {\n      throw new Error('call .storeOptionsAsProperties() before adding options');\n    }\n    // if (Object.keys(this._optionValues).length) {\n    //   throw new Error('call .storeOptionsAsProperties() before setting option values');\n    // }\n    this._storeOptionsAsProperties = !!storeAsProperties;\n    return this;\n  }\n}\nmodule.exports={Command};\n",
+        "release": "class Command {\n  storeOptionsAsProperties(storeAsProperties = true) {\n    if (this.options.length) {\n      throw new Error('call .storeOptionsAsProperties() before adding options');\n    }\n    if (Object.keys(this._optionValues).length) {\n      throw new Error('call .storeOptionsAsProperties() before setting option values');\n    }\n    this._storeOptionsAsProperties = !!storeAsProperties;\n    return this;\n  }\n}\nmodule.exports={Command};\n"
+      },
+      "package": "commander",
+      "path": "lib/command.js",
+      "refs": {
+        "parent": "72e6f7a590c3a9ebb48df17862220af09a85057b",
+        "release": "d90c59c959505c0d49d549fd4ba18c518ffe81bc"
+      },
+      "url": "https://github.com/tj/commander.js"
+    },
+    "style": {
+      "after": {
+        "excerpts": [
+          {
+            "code": "  test('bool Scalar styles on YAML1.1', () => {\n    const doc = YAML.parseDocument(\n      '[ n, N, NO, no, No, False, false, FALSE, FALse, Off, off, OFF, OfF, y, Y, Yes, yes, YES, true, True, TRUE, ON, on, On ]',\n      { schema: 'yaml-1.1' }\n    )\n    const str = `[\n  n,\n  N,\n  NO,\n  no,\n  No,\n  False,\n  false,\n  FALSE,\n  FALse,\n  Off,\n  off,\n  OFF,\n  OfF,\n  y,\n  Y,\n  Yes,\n  yes,\n  YES,\n  true,\n  True,\n  TRUE,\n  ON,\n  on,\n  On\n]\\n`\n    expect(String(doc)).toBe(str)\n    expect(YAML.parse(str, { schema: 'yaml-1.1' })).toEqual([\n      false,\n      false,\n      false,\n      false,\n      false,\n      false,\n      false,\n      false,\n      'FALse',\n      false,\n      false,\n      false,\n      'OfF',\n      true,\n      true,\n      true,\n      true,\n      true,\n      true,\n      true,\n      true,\n      true,\n      true,\n      true\n    ])\n  })",
+            "first": 634,
+            "last": 692
+          }
+        ],
+        "hash": "5593722f41c507b8da9b745c5d293c567138b0cd5b778273cfbd92cfa22223b8",
+        "path": "tests/doc/stringify.ts"
+      },
+      "hashes": {
+        "parent": {
+          "src/schema/yaml-1.1/bool.ts": "2effc58ad891d68d7843a2cdebbe04d750a35770736177e07a4fb274d65704b0"
+        },
+        "release": {
+          "src/schema/yaml-1.1/bool.ts": "58864cb9818bd471c3088ff8c7bdb452abf6fe307c0f026a4be4f6f930aa0bf9"
+        }
+      },
+      "imports": {},
+      "license": {
+        "parent": "364e596afdfe48c5851242f8bff91dc2484fcb0ebb39c0330e46c0c3a098deea",
+        "release": "364e596afdfe48c5851242f8bff91dc2484fcb0ebb39c0330e46c0c3a098deea"
+      },
+      "modules": {
+        "parent": "exports.pattern = /^(?:N|n|[Nn]o|NO|[Ff]alse|FALSE|[Oo]ff|OFF)$/i;\n",
+        "release": "exports.pattern = /^(?:N|n|[Nn]o|NO|[Ff]alse|FALSE|[Oo]ff|OFF)$/;\n"
+      },
+      "package": "yaml",
+      "path": "src/schema/yaml-1.1/bool.ts",
+      "refs": {
+        "parent": "4aa56d337dc5e286eb0c9111a3b370f21e321117",
+        "release": "1c6fd6a76a92ce8dda28a66b2af6f3e6a3182958"
+      },
+      "url": "https://github.com/eemeli/yaml"
+    }
+  },
+  "licenses": {
+    "364e596afdfe48c5851242f8bff91dc2484fcb0ebb39c0330e46c0c3a098deea": "Copyright Eemeli Aro <eemeli@gmail.com>\n\nPermission to use, copy, modify, and/or distribute this software for any purpose\nwith or without fee is hereby granted, provided that the above copyright notice\nand this permission notice appear in all copies.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\" AND THE AUTHOR DISCLAIMS ALL WARRANTIES WITH\nREGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF MERCHANTABILITY AND\nFITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR ANY SPECIAL, DIRECT,\nINDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES WHATSOEVER RESULTING FROM LOSS\nOF USE, DATA OR PROFITS, WHETHER IN AN ACTION OF CONTRACT, NEGLIGENCE OR OTHER\nTORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF\nTHIS SOFTWARE.\n",
+    "cb3a49087fd691491b418bdd9a122177708340009195f8d03115720ca5554849": "BSD 3-Clause License\n\nCopyright (c) 2009-2015, Kevin Decker <kpdecker@gmail.com>\nAll rights reserved.\n\nRedistribution and use in source and binary forms, with or without\nmodification, are permitted provided that the following conditions are met:\n\n1. Redistributions of source code must retain the above copyright notice, this\n   list of conditions and the following disclaimer.\n\n2. Redistributions in binary form must reproduce the above copyright notice,\n   this list of conditions and the following disclaimer in the documentation\n   and/or other materials provided with the distribution.\n\n3. Neither the name of the copyright holder nor the names of its\n   contributors may be used to endorse or promote products derived from\n   this software without specific prior written permission.\n\nTHIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS \"AS IS\"\nAND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE\nIMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE\nDISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE\nFOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL\nDAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR\nSERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER\nCAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY,\nOR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE\nOF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.\n",
+    "f3a35bb6620fe8de9f199de916df191406de9e48751b4d802c5f100806e0dcf7": "(The MIT License)\n\nCopyright (c) 2011 TJ Holowaychuk <tj@vision-media.ca>\n\nPermission is hereby granted, free of charge, to any person obtaining\na copy of this software and associated documentation files (the\n'Software'), to deal in the Software without restriction, including\nwithout limitation the rights to use, copy, modify, merge, publish,\ndistribute, sublicense, and/or sell copies of the Software, and to\npermit persons to whom the Software is furnished to do so, subject to\nthe following conditions:\n\nThe above copyright notice and this permission notice shall be\nincluded in all copies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED 'AS IS', WITHOUT WARRANTY OF ANY KIND,\nEXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF\nMERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.\nIN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY\nCLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT,\nTORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE\nSOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.\n"
+  }
+}

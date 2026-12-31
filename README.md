@@ -100,6 +100,7 @@ CogniX 会按 CLI 和版本分别保存批准方式。切回旧版本时会恢�
 - 工程任务比较 · [第六阶段报告](standalone-agent/ENGINEERING-VERIFICATION.md) · [逐步查看 168 份副本](standalone-agent/ENGINEERING.html) · [实验约定](standalone-agent/checks/engineering/PROTOCOL.md) · [离线复核](standalone-agent/ENGINEERING.md) · 在同模型下与 Codex、DeepSeek Harness、ZCode 比较 12 项模块改动，追查首次读取、写入恢复节省的请求与通过验收仍遗漏的行为。
 - 全绿后的独立复核 · [第七阶段报告](standalone-agent/RESPONSIBILITY-VERIFICATION.md) · [查看 146 个起点](standalone-agent/RESPONSIBILITY.html) · [离线重放](standalone-agent/RESPONSIBILITY.md) · 在相同补丁上比较已有验收、固定扩展和自主实验，分开看人工配对、现场初稿和历史遗漏的交付结果。
 - 上游历史复验 · [八次真实修复与费用](standalone-agent/RESPONSIBILITY-HISTORY.md) · [查看 24 份记录](standalone-agent/RESPONSIBILITY-HISTORY.html) · 用后续回归测试复核交付，区分找到遗漏、修好问题与误拦正确修改。
+- 交付裁决 · [第八阶段实验约定](standalone-agent/checks/duty/PROTOCOL.md) · 在独立副本上比较模型预测、调用契约、继续调查与修复复验。
 
 在 Windows x64 上从源码启动需要 Node.js 22.13 或更新版本、Rust stable 和 MSVC C++ 构建工具。在仓库根目录运行以下命令。
 

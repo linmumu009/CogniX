@@ -1,5 +1,9 @@
 # 更新记录
 
+## 独立智能体 · 2026-12-31
+
+- 固定[第八阶段裁决实验](standalone-agent/checks/duty/PROTOCOL.md)。新增 16 组上游历史修复、三轮起点和同一修复提案下的交付对照。分别核对模型预测、可执行的责任约束、补充调查和修复复验。QuickJS 与离线 Chrome 的 1,817 项校准无分歧。仅变更独立研究目录和文档。
+
 ## 独立智能体 · 2026-12-30
 
 - 发布[第七阶段上游复验](standalone-agent/RESPONSIBILITY-HISTORY.md)、[离线查看器](standalone-agent/RESPONSIBILITY-HISTORY.html)和[统一重放入口](standalone-agent/RESPONSIBILITY.md)。8 次历史修复前后共 16 份起点，已有验收、固定扩展和自主实验分别合格 8、9、9 份。另 8 份现场初稿中 5 份入组，分别合格 2、3、3 份。保留 62 笔新回执及 21 笔截断，复核同一补丁、真实调用者与判据争议，核对定时器造成的引擎差异。两次研究含接线共 329 笔、1,718,233 token。未改动桌面端产品架构。

@@ -1,0 +1,513 @@
+{
+  "arms": [
+    "public",
+    "vote",
+    "repeat",
+    "red",
+    "direct",
+    "follow",
+    "fixed",
+    "select",
+    "local",
+    "sweep",
+    "follow_guided",
+    "local_guided",
+    "sweep_guided"
+  ],
+  "call_cap": 208,
+  "connection": {
+    "model": "qwen4-max",
+    "protocol": "openai-responses",
+    "provider": "aliyun",
+    "route": "0ce21dc9c4a82fc41144669c76b1edf93475a9ef7ffea2c12c1e423beb0b401b"
+  },
+  "files": {
+    "adjudication/__init__.py": "087f8c4069466f90e90f4e6b70b4ea8198d21e22b89507fe7231802245eff484",
+    "adjudication/mandate.py": "1b849cfe2ac704b60650f165f9d7bd4b8044f874831356d18473c927f0bbd299",
+    "adjudication/proposals.py": "27055a249a98749e34e3b6696af60b1945b6aca5869e59bf558a2cfa7bf3d485",
+    "adjudication/release.py": "bb19fd3c9c67132f29aab167a1374306e747b797273d84115a313fff2a11e0e5",
+    "adjudication/review.py": "f38a7597bb2b46d09c8abffa80ca9c819780d872e1111799ab2d641944dd8f5b",
+    "checks/duty/PROTOCOL.md": "91304d6eb7e72c4af665915943db2ce002e915df5e4d09733a2a203de048fb5a",
+    "checks/duty/__init__.py": "a1cae9de690df80f12191ac2c8e027f94c7aafa1258ccf691233658a3c44e5f8",
+    "checks/duty/__main__.py": "1bc212f3c0a22b4e0ba5005ccf9adfa6dec4e18677e8561b61c7ceb6edc619ca",
+    "checks/duty/assert.js": "bef89dc6e8141a87f5347b0335ce6a3fa4cd4980e9f8e4bf0c4e2ffa19ed5d73",
+    "checks/duty/calibrate.py": "d760974251e2dbfc3e17c160a0990e1cd7fff7d4c147b7128d52161d611294e1",
+    "checks/duty/calibration.json": "41d8488940fdd4fdeb0aa70dafff52cde9be490b79177e6d4c77621f16e90aa0",
+    "checks/duty/callers.py": "156026d47e8e9face5c5346122edc4c1faf93f57f2ec01be280207ad67f126ed",
+    "checks/duty/campaign.py": "4c94429538a21a99512f875f049ffb1207d6dde70ab7fbb2fa385a20c0ba9d41",
+    "checks/duty/downstream.py": "49914e3d610406e0e143be2e100ec7bdc8f44eab968fbb1c983a4fea8e643ac2",
+    "checks/duty/grading.py": "1283d39e07133092fbc5f63c674d83ba74071daac9d9ed4b3fa94a0a2e79a23d",
+    "checks/duty/history.json": "71b85fa54a3208128e3ede37589854f7df73361363ece53f44859e9d0b267c0e",
+    "checks/duty/lab.py": "e12461669998de329ccf63f50f49c45f38cdd2bf26bcb2f44041fd6b4e8c2b91",
+    "checks/duty/ledger.py": "71f14a42cbebeda22b0a3bd9a46f71d21a71aaefb13a3f1b49129a12e10da6c7",
+    "checks/duty/source.py": "9e650a4b40e1a753c1dc8cbf82e39644be53286c536bf873dd2a7acbd04774ab",
+    "checks/duty/summary.py": "58b411c879c5069c3df096e9f950523805e77cfbb28a30026a1457b3137494be",
+    "checks/duty/tickets.py": "141f4d4df069c06f50a7ad5a1846ec2ef76c7660667b3685fdcd8d91fd82f16b",
+    "checks/engineering_v8.js": "805de79c2c939ad707e99fb525266d6154b18edc7ddfbbbc689bf12ea77fa6a3",
+    "checks/engineering_v8.py": "c6f0064cdb0d6f660520ff7e4a8917ae584fc5c334060da492794be6521d6e1b",
+    "checks/green_review/compatibility.py": "67def6dfd07a5126d1064ff84d442df37b229137a9ad6f66c46ca59ff3ab2b34",
+    "checks/green_review/engines.py": "4f91b1fe4ce5458d0af957369b5924428a19cceabfccb1ec356a4c09e5519e57",
+    "checks/green_review/node_shims.js": "2a75bbd3ebd57b0321e7b33645e57fdde5182300afa57ebe35e0ed214490f965",
+    "checks/green_review/originals.json": "c605e1ad8f47c144d53564f471eb44218b4bcf6ea92a605ed41a666b6f7a6d91",
+    "checks/green_review/packages.py": "fd854e49d09ea43049a9dfbe18de0bff7b44624bfe9e995d7688fa25db93c8fe",
+    "checks/green_review/source.py": "b23e233cb81b22e22737f2923f0123ee618167c3c659a1af8425cc147d92f39d",
+    "checks/lineage/source.py": "36f1a19c3fbafa660763d5ccaaa7dcec4393bbe9b4aecc054b2f7c0a9644a7a9",
+    "checks/responsibility/seal.json": "38f48df02912a4adf6d117aec9e68d8ac30c318a2d9671c82f34a5066bf701b8",
+    "tests/test_adjudication.py": "7350bf3b9b83dfd3cc4c9978e819c7829ee492e85be38cbd51b518cd62b45ba8",
+    "tests/test_duty.py": "9b6fb3b247fbdeb3b5916306002ebebb88584e7206db520b39d4b88f381220cc"
+  },
+  "max_repairs_per_arm": 1,
+  "name": "duty-v1",
+  "per_response": 6144,
+  "prior": "56d43084eb5ee6f5bd1eef0b44d9abc8973b351ba4ef5c0b865267fca3e6336d",
+  "runtime": {
+    "connection": {
+      "model": "qwen4-max",
+      "protocol": "openai-responses",
+      "provider": "aliyun",
+      "route": "0ce21dc9c4a82fc41144669c76b1edf93475a9ef7ffea2c12c1e423beb0b401b"
+    },
+    "electron": "e44a7759dfcba569c1545b6ff252b3a3529ad16be8028169df6b0eb83fe9cd61",
+    "node": "v24.19.0",
+    "node_sha256": "3602f2bb1a10f2cbab4c36886218a33c1ab3db87290e73b033c46c77147d0237",
+    "platform": "win32",
+    "providers": "42a63292785c76ccb18dabacde8d374a884acaa334aade85a36c88af3eb8e92c",
+    "python": "3.11.7"
+  },
+  "schedule": [
+    {
+      "key": "d001",
+      "name": "storage",
+      "number": 1,
+      "package": "commander",
+      "panel": "paired",
+      "start": "parent",
+      "wave": 1
+    },
+    {
+      "key": "d002",
+      "name": "callback",
+      "number": 2,
+      "package": "diff",
+      "panel": "paired",
+      "start": "release",
+      "wave": 1
+    },
+    {
+      "key": "d003",
+      "name": "pair",
+      "number": 3,
+      "package": "yaml",
+      "panel": "fresh",
+      "start": "fresh",
+      "wave": 1
+    },
+    {
+      "key": "d004",
+      "name": "float",
+      "number": 4,
+      "package": "yaml",
+      "panel": "fresh",
+      "start": "fresh",
+      "wave": 1
+    },
+    {
+      "key": "d005",
+      "name": "label",
+      "number": 5,
+      "package": "commander",
+      "panel": "paired",
+      "start": "release",
+      "wave": 1
+    },
+    {
+      "key": "d006",
+      "name": "heading",
+      "number": 6,
+      "package": "commander",
+      "panel": "fresh",
+      "start": "fresh",
+      "wave": 1
+    },
+    {
+      "key": "d007",
+      "name": "scalar",
+      "number": 7,
+      "package": "yaml",
+      "panel": "paired",
+      "start": "parent",
+      "wave": 1
+    },
+    {
+      "key": "d008",
+      "name": "literal",
+      "number": 8,
+      "package": "yaml",
+      "panel": "paired",
+      "start": "parent",
+      "wave": 1
+    },
+    {
+      "key": "d009",
+      "name": "address",
+      "number": 9,
+      "package": "commander",
+      "panel": "fresh",
+      "start": "fresh",
+      "wave": 1
+    },
+    {
+      "key": "d010",
+      "name": "decimal",
+      "number": 10,
+      "package": "yaml",
+      "panel": "paired",
+      "start": "parent",
+      "wave": 1
+    },
+    {
+      "key": "d011",
+      "name": "document",
+      "number": 11,
+      "package": "yaml",
+      "panel": "paired",
+      "start": "release",
+      "wave": 1
+    },
+    {
+      "key": "d012",
+      "name": "eof",
+      "number": 12,
+      "package": "diff",
+      "panel": "paired",
+      "start": "release",
+      "wave": 1
+    },
+    {
+      "key": "d013",
+      "name": "clock",
+      "number": 13,
+      "package": "yaml",
+      "panel": "paired",
+      "start": "release",
+      "wave": 1
+    },
+    {
+      "key": "d014",
+      "name": "style",
+      "number": 14,
+      "package": "yaml",
+      "panel": "paired",
+      "start": "parent",
+      "wave": 1
+    },
+    {
+      "key": "d015",
+      "name": "compare",
+      "number": 15,
+      "package": "diff",
+      "panel": "fresh",
+      "start": "fresh",
+      "wave": 1
+    },
+    {
+      "key": "d016",
+      "name": "setter",
+      "number": 16,
+      "package": "commander",
+      "panel": "paired",
+      "start": "parent",
+      "wave": 1
+    },
+    {
+      "key": "d017",
+      "name": "document",
+      "number": 17,
+      "package": "yaml",
+      "panel": "fresh",
+      "start": "fresh",
+      "wave": 2
+    },
+    {
+      "key": "d018",
+      "name": "decimal",
+      "number": 18,
+      "package": "yaml",
+      "panel": "paired",
+      "start": "release",
+      "wave": 2
+    },
+    {
+      "key": "d019",
+      "name": "compare",
+      "number": 19,
+      "package": "diff",
+      "panel": "paired",
+      "start": "parent",
+      "wave": 2
+    },
+    {
+      "key": "d020",
+      "name": "literal",
+      "number": 20,
+      "package": "yaml",
+      "panel": "paired",
+      "start": "release",
+      "wave": 2
+    },
+    {
+      "key": "d021",
+      "name": "scalar",
+      "number": 21,
+      "package": "yaml",
+      "panel": "paired",
+      "start": "release",
+      "wave": 2
+    },
+    {
+      "key": "d022",
+      "name": "address",
+      "number": 22,
+      "package": "commander",
+      "panel": "paired",
+      "start": "parent",
+      "wave": 2
+    },
+    {
+      "key": "d023",
+      "name": "style",
+      "number": 23,
+      "package": "yaml",
+      "panel": "paired",
+      "start": "release",
+      "wave": 2
+    },
+    {
+      "key": "d024",
+      "name": "eof",
+      "number": 24,
+      "package": "diff",
+      "panel": "fresh",
+      "start": "fresh",
+      "wave": 2
+    },
+    {
+      "key": "d025",
+      "name": "heading",
+      "number": 25,
+      "package": "commander",
+      "panel": "paired",
+      "start": "parent",
+      "wave": 2
+    },
+    {
+      "key": "d026",
+      "name": "label",
+      "number": 26,
+      "package": "commander",
+      "panel": "fresh",
+      "start": "fresh",
+      "wave": 2
+    },
+    {
+      "key": "d027",
+      "name": "clock",
+      "number": 27,
+      "package": "yaml",
+      "panel": "fresh",
+      "start": "fresh",
+      "wave": 2
+    },
+    {
+      "key": "d028",
+      "name": "storage",
+      "number": 28,
+      "package": "commander",
+      "panel": "paired",
+      "start": "release",
+      "wave": 2
+    },
+    {
+      "key": "d029",
+      "name": "pair",
+      "number": 29,
+      "package": "yaml",
+      "panel": "paired",
+      "start": "parent",
+      "wave": 2
+    },
+    {
+      "key": "d030",
+      "name": "float",
+      "number": 30,
+      "package": "yaml",
+      "panel": "paired",
+      "start": "parent",
+      "wave": 2
+    },
+    {
+      "key": "d031",
+      "name": "setter",
+      "number": 31,
+      "package": "commander",
+      "panel": "paired",
+      "start": "release",
+      "wave": 2
+    },
+    {
+      "key": "d032",
+      "name": "callback",
+      "number": 32,
+      "package": "diff",
+      "panel": "fresh",
+      "start": "fresh",
+      "wave": 2
+    },
+    {
+      "key": "d033",
+      "name": "label",
+      "number": 33,
+      "package": "commander",
+      "panel": "paired",
+      "start": "parent",
+      "wave": 3
+    },
+    {
+      "key": "d034",
+      "name": "style",
+      "number": 34,
+      "package": "yaml",
+      "panel": "fresh",
+      "start": "fresh",
+      "wave": 3
+    },
+    {
+      "key": "d035",
+      "name": "literal",
+      "number": 35,
+      "package": "yaml",
+      "panel": "fresh",
+      "start": "fresh",
+      "wave": 3
+    },
+    {
+      "key": "d036",
+      "name": "document",
+      "number": 36,
+      "package": "yaml",
+      "panel": "paired",
+      "start": "parent",
+      "wave": 3
+    },
+    {
+      "key": "d037",
+      "name": "pair",
+      "number": 37,
+      "package": "yaml",
+      "panel": "paired",
+      "start": "release",
+      "wave": 3
+    },
+    {
+      "key": "d038",
+      "name": "clock",
+      "number": 38,
+      "package": "yaml",
+      "panel": "paired",
+      "start": "parent",
+      "wave": 3
+    },
+    {
+      "key": "d039",
+      "name": "float",
+      "number": 39,
+      "package": "yaml",
+      "panel": "paired",
+      "start": "release",
+      "wave": 3
+    },
+    {
+      "key": "d040",
+      "name": "heading",
+      "number": 40,
+      "package": "commander",
+      "panel": "paired",
+      "start": "release",
+      "wave": 3
+    },
+    {
+      "key": "d041",
+      "name": "compare",
+      "number": 41,
+      "package": "diff",
+      "panel": "paired",
+      "start": "release",
+      "wave": 3
+    },
+    {
+      "key": "d042",
+      "name": "storage",
+      "number": 42,
+      "package": "commander",
+      "panel": "fresh",
+      "start": "fresh",
+      "wave": 3
+    },
+    {
+      "key": "d043",
+      "name": "decimal",
+      "number": 43,
+      "package": "yaml",
+      "panel": "fresh",
+      "start": "fresh",
+      "wave": 3
+    },
+    {
+      "key": "d044",
+      "name": "scalar",
+      "number": 44,
+      "package": "yaml",
+      "panel": "fresh",
+      "start": "fresh",
+      "wave": 3
+    },
+    {
+      "key": "d045",
+      "name": "callback",
+      "number": 45,
+      "package": "diff",
+      "panel": "paired",
+      "start": "parent",
+      "wave": 3
+    },
+    {
+      "key": "d046",
+      "name": "setter",
+      "number": 46,
+      "package": "commander",
+      "panel": "fresh",
+      "start": "fresh",
+      "wave": 3
+    },
+    {
+      "key": "d047",
+      "name": "address",
+      "number": 47,
+      "package": "commander",
+      "panel": "paired",
+      "start": "release",
+      "wave": 3
+    },
+    {
+      "key": "d048",
+      "name": "eof",
+      "number": 48,
+      "package": "diff",
+      "panel": "paired",
+      "start": "parent",
+      "wave": 3
+    }
+  ],
+  "token_stop": 800000,
+  "workers": 1
+}

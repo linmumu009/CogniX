@@ -1,0 +1,1134 @@
+{
+  "arghelp": [
+    {
+      "input": {
+        "a": "",
+        "b": "result",
+        "first": "from",
+        "legacy": false,
+        "second": "dest"
+      },
+      "output": [
+        [
+          "from",
+          "from"
+        ],
+        [
+          "to",
+          "dest"
+        ]
+      ]
+    },
+    {
+      "input": {
+        "a": "",
+        "b": "",
+        "first": "from",
+        "legacy": false,
+        "second": "dest"
+      },
+      "output": [
+        [
+          "from",
+          "from"
+        ],
+        [
+          "to",
+          "dest"
+        ]
+      ]
+    },
+    {
+      "input": {
+        "a": "in",
+        "b": "result",
+        "first": "src",
+        "legacy": true,
+        "second": "dest"
+      },
+      "output": [
+        [
+          "from",
+          "src"
+        ],
+        [
+          "to",
+          "dest"
+        ]
+      ]
+    },
+    {
+      "input": {
+        "a": "in",
+        "b": "",
+        "first": "",
+        "legacy": false,
+        "second": ""
+      },
+      "output": []
+    },
+    {
+      "input": {
+        "a": "in",
+        "b": "",
+        "first": "src",
+        "legacy": true,
+        "second": ""
+      },
+      "output": [
+        [
+          "from",
+          "src"
+        ],
+        [
+          "to",
+          ""
+        ]
+      ]
+    },
+    {
+      "input": {
+        "a": "",
+        "b": "result",
+        "first": "",
+        "legacy": true,
+        "second": "dest"
+      },
+      "output": [
+        [
+          "from",
+          ""
+        ],
+        [
+          "to",
+          "dest"
+        ]
+      ]
+    }
+  ],
+  "dmp": [
+    {
+      "input": {
+        "a": "ab",
+        "b": "b",
+        "first": "+",
+        "second": "="
+      },
+      "output": [
+        [
+          1,
+          "ab"
+        ],
+        [
+          0,
+          "b"
+        ]
+      ]
+    },
+    {
+      "input": {
+        "a": "a",
+        "b": "",
+        "first": "=",
+        "second": "+-"
+      },
+      "output": [
+        [
+          0,
+          "a"
+        ],
+        [
+          1,
+          ""
+        ]
+      ]
+    },
+    {
+      "input": {
+        "a": "",
+        "b": "b",
+        "first": "=",
+        "second": "="
+      },
+      "output": [
+        [
+          0,
+          ""
+        ],
+        [
+          0,
+          "b"
+        ]
+      ]
+    },
+    {
+      "input": {
+        "a": "ab",
+        "b": "b",
+        "first": "-",
+        "second": "-"
+      },
+      "output": [
+        [
+          -1,
+          "ab"
+        ],
+        [
+          -1,
+          "b"
+        ]
+      ]
+    },
+    {
+      "input": {
+        "a": "",
+        "b": "",
+        "first": "=",
+        "second": "+"
+      },
+      "output": [
+        [
+          0,
+          ""
+        ],
+        [
+          1,
+          ""
+        ]
+      ]
+    },
+    {
+      "input": {
+        "a": "ab",
+        "b": "b",
+        "first": "-",
+        "second": "+-"
+      },
+      "output": [
+        [
+          -1,
+          "ab"
+        ],
+        [
+          1,
+          "b"
+        ]
+      ]
+    }
+  ],
+  "ending": [
+    {
+      "input": {
+        "a": "-a\r",
+        "b": "-b",
+        "c": " c",
+        "mark": false
+      },
+      "output": [
+        false,
+        false
+      ]
+    },
+    {
+      "input": {
+        "a": "-a\r",
+        "b": " b",
+        "c": " c",
+        "mark": false
+      },
+      "output": [
+        false,
+        false
+      ]
+    },
+    {
+      "input": {
+        "a": " a\r",
+        "b": "-b",
+        "c": "+c",
+        "mark": true
+      },
+      "output": [
+        false,
+        false
+      ]
+    },
+    {
+      "input": {
+        "a": " a",
+        "b": "-b",
+        "c": "+c",
+        "mark": false
+      },
+      "output": [
+        true,
+        false
+      ]
+    },
+    {
+      "input": {
+        "a": " a",
+        "b": "-b",
+        "c": " c\r",
+        "mark": true
+      },
+      "output": [
+        false,
+        false
+      ]
+    },
+    {
+      "input": {
+        "a": "-a\r",
+        "b": "-b",
+        "c": " c\r",
+        "mark": true
+      },
+      "output": [
+        false,
+        false
+      ]
+    }
+  ],
+  "flags": [
+    {
+      "input": {
+        "body": "mode",
+        "env": false,
+        "flag": "--no-mode",
+        "preset": true,
+        "value": false
+      },
+      "output": "mode"
+    },
+    {
+      "input": {
+        "body": "",
+        "env": true,
+        "flag": "--mode",
+        "preset": false,
+        "value": false
+      },
+      "output": "(default: false, env: APP_MODE)"
+    },
+    {
+      "input": {
+        "body": "",
+        "env": false,
+        "flag": "--mode <type>",
+        "preset": false,
+        "value": 0
+      },
+      "output": "(default: 0)"
+    },
+    {
+      "input": {
+        "body": "mode",
+        "env": false,
+        "flag": "--mode",
+        "preset": false,
+        "value": true
+      },
+      "output": "mode (default: true)"
+    },
+    {
+      "input": {
+        "body": "mode",
+        "env": true,
+        "flag": "--mode <type>",
+        "preset": false,
+        "value": true
+      },
+      "output": "mode (default: true, env: APP_MODE)"
+    },
+    {
+      "input": {
+        "body": "",
+        "env": false,
+        "flag": "--mode [type]",
+        "preset": false,
+        "value": true
+      },
+      "output": "(default: true)"
+    }
+  ],
+  "helpflag": [
+    {
+      "input": {
+        "help": "--help",
+        "hide": false,
+        "quiet": false,
+        "user": "--home"
+      },
+      "output": [
+        "--home",
+        "--other",
+        "--help"
+      ]
+    },
+    {
+      "input": {
+        "help": "-h",
+        "hide": true,
+        "quiet": true,
+        "user": "-h, --help"
+      },
+      "output": [
+        "--other"
+      ]
+    },
+    {
+      "input": {
+        "help": "-h",
+        "hide": false,
+        "quiet": true,
+        "user": "-h, --help"
+      },
+      "output": [
+        "-h, --help",
+        "--other"
+      ]
+    },
+    {
+      "input": {
+        "help": "-h, --help",
+        "hide": false,
+        "quiet": true,
+        "user": "-u, --help"
+      },
+      "output": [
+        "-u, --help",
+        "--other"
+      ]
+    },
+    {
+      "input": {
+        "help": "-h, --help",
+        "hide": false,
+        "quiet": false,
+        "user": "-u, --help"
+      },
+      "output": [
+        "-u, --help",
+        "--other",
+        "-h"
+      ]
+    },
+    {
+      "input": {
+        "help": "-h",
+        "hide": true,
+        "quiet": false,
+        "user": "-u, --usage"
+      },
+      "output": [
+        "--other",
+        "-h"
+      ]
+    }
+  ],
+  "hint": [
+    {
+      "input": {
+        "choices": "cast,cats,car",
+        "option": false,
+        "word": "cheack"
+      },
+      "output": ""
+    },
+    {
+      "input": {
+        "choices": "show,shop",
+        "option": true,
+        "word": "shwo"
+      },
+      "output": "\n(Did you mean --show?)"
+    },
+    {
+      "input": {
+        "choices": "t,to",
+        "option": true,
+        "word": "list"
+      },
+      "output": ""
+    },
+    {
+      "input": {
+        "choices": "check,chess,check",
+        "option": false,
+        "word": "instal"
+      },
+      "output": ""
+    },
+    {
+      "input": {
+        "choices": "install,init",
+        "option": true,
+        "word": "car"
+      },
+      "output": ""
+    },
+    {
+      "input": {
+        "choices": "show,shop",
+        "option": true,
+        "word": "t"
+      },
+      "output": ""
+    }
+  ],
+  "letters": [
+    {
+      "input": {
+        "after": "",
+        "before": "a🌳",
+        "fold": false,
+        "singles": true
+      },
+      "output": [
+        [
+          "-",
+          "a"
+        ],
+        [
+          "-",
+          "🌳"
+        ]
+      ]
+    },
+    {
+      "input": {
+        "after": "a🌲",
+        "before": "Ax",
+        "fold": true,
+        "singles": true
+      },
+      "output": [
+        [
+          "=",
+          "a"
+        ],
+        [
+          "-",
+          "x"
+        ],
+        [
+          "+",
+          "🌲"
+        ]
+      ]
+    },
+    {
+      "input": {
+        "after": "ab",
+        "before": "aba",
+        "fold": false,
+        "singles": false
+      },
+      "output": [
+        [
+          "=",
+          "ab"
+        ],
+        [
+          "-",
+          "a"
+        ]
+      ]
+    },
+    {
+      "input": {
+        "after": "aa",
+        "before": "",
+        "fold": true,
+        "singles": true
+      },
+      "output": [
+        [
+          "+",
+          "a"
+        ],
+        [
+          "+",
+          "a"
+        ]
+      ]
+    },
+    {
+      "input": {
+        "after": "AB",
+        "before": "ab",
+        "fold": true,
+        "singles": true
+      },
+      "output": [
+        [
+          "=",
+          "A"
+        ],
+        [
+          "=",
+          "B"
+        ]
+      ]
+    },
+    {
+      "input": {
+        "after": "ab",
+        "before": "Ax",
+        "fold": true,
+        "singles": true
+      },
+      "output": [
+        [
+          "=",
+          "a"
+        ],
+        [
+          "-",
+          "x"
+        ],
+        [
+          "+",
+          "b"
+        ]
+      ]
+    }
+  ],
+  "lines": [
+    {
+      "input": {
+        "eof": true,
+        "next": "x\n",
+        "old": "x",
+        "trim": false
+      },
+      "output": 0
+    },
+    {
+      "input": {
+        "eof": false,
+        "next": "x\ny",
+        "old": "x\ny\n",
+        "trim": true
+      },
+      "output": 0
+    },
+    {
+      "input": {
+        "eof": false,
+        "next": "x\n",
+        "old": "",
+        "trim": false
+      },
+      "output": 1
+    },
+    {
+      "input": {
+        "eof": false,
+        "next": " x",
+        "old": "x\r\n",
+        "trim": true
+      },
+      "output": 0
+    },
+    {
+      "input": {
+        "eof": true,
+        "next": "y\n",
+        "old": " x \n",
+        "trim": true
+      },
+      "output": 2
+    },
+    {
+      "input": {
+        "eof": true,
+        "next": "x\ny",
+        "old": " x \n",
+        "trim": true
+      },
+      "output": 1
+    }
+  ],
+  "margin": [
+    {
+      "input": {
+        "head": " a",
+        "indent": "",
+        "tail": " "
+      },
+      "output": "# a\n#"
+    },
+    {
+      "input": {
+        "head": "text",
+        "indent": " ",
+        "tail": " "
+      },
+      "output": " #text\n #"
+    },
+    {
+      "input": {
+        "head": "  ",
+        "indent": "  ",
+        "tail": "x"
+      },
+      "output": "  #  \n  #x"
+    },
+    {
+      "input": {
+        "head": "text",
+        "indent": "",
+        "tail": "\n"
+      },
+      "output": "#text\n\n"
+    },
+    {
+      "input": {
+        "head": "  ",
+        "indent": "  ",
+        "tail": "\n"
+      },
+      "output": "  #  \n\n"
+    },
+    {
+      "input": {
+        "head": "  ",
+        "indent": " ",
+        "tail": ""
+      },
+      "output": " #  \n"
+    }
+  ],
+  "number": [
+    {
+      "input": {
+        "digits": 1,
+        "format": "",
+        "tag": "float",
+        "text": "-1.2"
+      },
+      "output": "-1.2"
+    },
+    {
+      "input": {
+        "digits": 3,
+        "format": "",
+        "tag": "",
+        "text": "0"
+      },
+      "output": "0.000"
+    },
+    {
+      "input": {
+        "digits": 0,
+        "format": "HEX",
+        "tag": "float",
+        "text": "-1.2"
+      },
+      "output": "-1.2"
+    },
+    {
+      "input": {
+        "digits": 3,
+        "format": "",
+        "tag": "float",
+        "text": "0"
+      },
+      "output": "0.000"
+    },
+    {
+      "input": {
+        "digits": 1,
+        "format": "",
+        "tag": "int",
+        "text": "3.125"
+      },
+      "output": "3.125"
+    },
+    {
+      "input": {
+        "digits": 0,
+        "format": "HEX",
+        "tag": "float",
+        "text": "0"
+      },
+      "output": "0"
+    }
+  ],
+  "offset": [
+    {
+      "input": {
+        "offset": 8,
+        "right": false,
+        "source": "[1, 2]"
+      },
+      "output": null
+    },
+    {
+      "input": {
+        "offset": 2,
+        "right": true,
+        "source": "{\"a\":0}"
+      },
+      "output": [
+        "string",
+        1,
+        3
+      ]
+    },
+    {
+      "input": {
+        "offset": 7,
+        "right": true,
+        "source": "{\"b\":[]}"
+      },
+      "output": [
+        "array",
+        5,
+        2
+      ]
+    },
+    {
+      "input": {
+        "offset": 3,
+        "right": true,
+        "source": "[1, 2]"
+      },
+      "output": [
+        "array",
+        0,
+        6
+      ]
+    },
+    {
+      "input": {
+        "offset": 1,
+        "right": false,
+        "source": "{\"a\":0}"
+      },
+      "output": [
+        "string",
+        1,
+        3
+      ]
+    },
+    {
+      "input": {
+        "offset": 1,
+        "right": true,
+        "source": "null"
+      },
+      "output": [
+        "null",
+        0,
+        4
+      ]
+    }
+  ],
+  "position": [
+    {
+      "input": {
+        "breaks": "",
+        "first": true,
+        "offset": 5
+      },
+      "output": {
+        "col": 6,
+        "line": 1
+      }
+    },
+    {
+      "input": {
+        "breaks": "",
+        "first": true,
+        "offset": 3
+      },
+      "output": {
+        "col": 4,
+        "line": 1
+      }
+    },
+    {
+      "input": {
+        "breaks": "",
+        "first": true,
+        "offset": 9
+      },
+      "output": {
+        "col": 10,
+        "line": 1
+      }
+    },
+    {
+      "input": {
+        "breaks": "2",
+        "first": true,
+        "offset": 8
+      },
+      "output": {
+        "col": 7,
+        "line": 2
+      }
+    },
+    {
+      "input": {
+        "breaks": "3,6",
+        "first": true,
+        "offset": 3
+      },
+      "output": {
+        "col": 1,
+        "line": 2
+      }
+    },
+    {
+      "input": {
+        "breaks": "2",
+        "first": true,
+        "offset": 4
+      },
+      "output": {
+        "col": 3,
+        "line": 2
+      }
+    }
+  ],
+  "pretty": [
+    {
+      "input": {
+        "doc": "[]",
+        "final": false,
+        "spaces": true,
+        "width": 1,
+        "windows": false
+      },
+      "output": "[]"
+    },
+    {
+      "input": {
+        "doc": "{}",
+        "final": true,
+        "spaces": true,
+        "width": 4,
+        "windows": true
+      },
+      "output": "{}\r\n"
+    },
+    {
+      "input": {
+        "doc": "{}",
+        "final": true,
+        "spaces": true,
+        "width": 4,
+        "windows": false
+      },
+      "output": "{}\n"
+    },
+    {
+      "input": {
+        "doc": "{\"a\":1}",
+        "final": true,
+        "spaces": false,
+        "width": 4,
+        "windows": true
+      },
+      "output": "{\r\n\t\"a\": 1\r\n}\r\n"
+    },
+    {
+      "input": {
+        "doc": "{}",
+        "final": false,
+        "spaces": true,
+        "width": 4,
+        "windows": false
+      },
+      "output": "{}"
+    },
+    {
+      "input": {
+        "doc": "{\"k\":{\"v\":true}}",
+        "final": false,
+        "spaces": false,
+        "width": 4,
+        "windows": false
+      },
+      "output": "{\n\t\"k\": {\n\t\t\"v\": true\n\t}\n}"
+    }
+  ],
+  "scanner": [
+    {
+      "input": {
+        "head": "\"s",
+        "skip": true,
+        "tail": ""
+      },
+      "output": [
+        1,
+        1
+      ]
+    },
+    {
+      "input": {
+        "head": "1",
+        "skip": false,
+        "tail": " \n"
+      },
+      "output": [
+        3,
+        0
+      ]
+    },
+    {
+      "input": {
+        "head": "\"s",
+        "skip": true,
+        "tail": " \n"
+      },
+      "output": [
+        1,
+        1
+      ]
+    },
+    {
+      "input": {
+        "head": "[ ",
+        "skip": false,
+        "tail": " \n"
+      },
+      "output": [
+        3,
+        0
+      ]
+    },
+    {
+      "input": {
+        "head": "true",
+        "skip": false,
+        "tail": ""
+      },
+      "output": [
+        1,
+        0
+      ]
+    },
+    {
+      "input": {
+        "head": "/* ",
+        "skip": false,
+        "tail": "//t"
+      },
+      "output": [
+        1,
+        1
+      ]
+    }
+  ],
+  "tag": [
+    {
+      "input": {
+        "custom": false,
+        "prefix": "local:",
+        "suffix": ""
+      },
+      "output": "!<local:>"
+    },
+    {
+      "input": {
+        "custom": true,
+        "prefix": "tag:yaml.org,2002:",
+        "suffix": "[A]"
+      },
+      "output": "!!%5BA%5D"
+    },
+    {
+      "input": {
+        "custom": false,
+        "prefix": "local:",
+        "suffix": "x{a}"
+      },
+      "output": "!<local:x{a}>"
+    },
+    {
+      "input": {
+        "custom": true,
+        "prefix": "!",
+        "suffix": "a!b"
+      },
+      "output": "!a!b"
+    },
+    {
+      "input": {
+        "custom": true,
+        "prefix": "local:",
+        "suffix": ""
+      },
+      "output": "!<local:>"
+    },
+    {
+      "input": {
+        "custom": false,
+        "prefix": "!",
+        "suffix": ""
+      },
+      "output": "!"
+    }
+  ],
+  "trailing": [
+    {
+      "input": {
+        "comma": true,
+        "items": "0 1",
+        "strict": true,
+        "suffix": ""
+      },
+      "output": false
+    },
+    {
+      "input": {
+        "comma": false,
+        "items": "1,",
+        "strict": false,
+        "suffix": ",/*t*/"
+      },
+      "output": false
+    },
+    {
+      "input": {
+        "comma": false,
+        "items": "1,",
+        "strict": false,
+        "suffix": ","
+      },
+      "output": false
+    },
+    {
+      "input": {
+        "comma": true,
+        "items": "1,",
+        "strict": false,
+        "suffix": ""
+      },
+      "output": true
+    },
+    {
+      "input": {
+        "comma": false,
+        "items": "/*a*/2",
+        "strict": true,
+        "suffix": "//x\n"
+      },
+      "output": false
+    },
+    {
+      "input": {
+        "comma": false,
+        "items": "true,null",
+        "strict": true,
+        "suffix": ",/*t*/"
+      },
+      "output": false
+    }
+  ]
+}

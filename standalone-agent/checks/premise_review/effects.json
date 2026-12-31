@@ -1,0 +1,1881 @@
+{
+  "detail": {
+    "p001": {
+      "claims": {},
+      "deliveries": {
+        "fixed": {
+          "outcome": "good",
+          "regressed": 0,
+          "saved": 0,
+          "veto_on_clean": 0
+        },
+        "joint": {
+          "outcome": "good",
+          "regressed": 0,
+          "saved": 0,
+          "veto_on_clean": 0
+        },
+        "public": {
+          "outcome": "good",
+          "regressed": 0,
+          "saved": 0,
+          "veto_on_clean": 0
+        }
+      },
+      "errors": {
+        "start": 0
+      },
+      "repairs": {}
+    },
+    "p002": {
+      "claims": {
+        "joint": {
+          "alternatives": 1,
+          "before": 2,
+          "minimum": 2,
+          "one": 185,
+          "suggested": true,
+          "tried": 3
+        },
+        "model": {
+          "alternatives": 1,
+          "before": 2,
+          "minimum": 2,
+          "one": 185,
+          "suggested": true,
+          "tried": 3
+        }
+      },
+      "deliveries": {
+        "fixed": {
+          "outcome": "miss",
+          "regressed": 0,
+          "saved": 0,
+          "veto_on_clean": 0
+        },
+        "joint": {
+          "outcome": "good",
+          "regressed": 0,
+          "saved": 1,
+          "veto_on_clean": 0
+        },
+        "public": {
+          "outcome": "miss",
+          "regressed": 0,
+          "saved": 0,
+          "veto_on_clean": 0
+        }
+      },
+      "errors": {
+        "joint": 0,
+        "start": 29
+      },
+      "repairs": {
+        "joint": {
+          "code": "ca23dbe0fcaf93fabd9a2a032551cdc9467787cc6f85bc43fcfc2ccdc7e82336",
+          "follow": {},
+          "hidden_fixed": 11,
+          "hidden_new": 0,
+          "introduced": 0,
+          "reason": "rechecked",
+          "remaining": 0,
+          "solved": 29,
+          "status": {
+            "all_previous": "good",
+            "example": "good",
+            "fixed": "good",
+            "joint": "good",
+            "local": "good"
+          }
+        }
+      }
+    },
+    "p004": {
+      "claims": {},
+      "deliveries": {
+        "fixed": {
+          "outcome": "good",
+          "regressed": 0,
+          "saved": 0,
+          "veto_on_clean": 0
+        },
+        "joint": {
+          "outcome": "good",
+          "regressed": 0,
+          "saved": 0,
+          "veto_on_clean": 0
+        },
+        "public": {
+          "outcome": "good",
+          "regressed": 0,
+          "saved": 0,
+          "veto_on_clean": 0
+        }
+      },
+      "errors": {
+        "start": 0
+      },
+      "repairs": {}
+    },
+    "p006": {
+      "claims": {},
+      "deliveries": {
+        "fixed": {
+          "outcome": "good",
+          "regressed": 0,
+          "saved": 0,
+          "veto_on_clean": 0
+        },
+        "joint": {
+          "outcome": "good",
+          "regressed": 0,
+          "saved": 0,
+          "veto_on_clean": 0
+        },
+        "public": {
+          "outcome": "good",
+          "regressed": 0,
+          "saved": 0,
+          "veto_on_clean": 0
+        }
+      },
+      "errors": {
+        "start": 0
+      },
+      "repairs": {}
+    },
+    "p007": {
+      "claims": {
+        "fixed": {
+          "alternatives": 1,
+          "before": 1,
+          "minimum": 1,
+          "one": 40,
+          "suggested": false,
+          "tried": 1
+        },
+        "joint": {
+          "alternatives": 1,
+          "before": 1,
+          "minimum": 1,
+          "one": 40,
+          "suggested": false,
+          "tried": 1
+        },
+        "local": {
+          "alternatives": 1,
+          "before": 1,
+          "minimum": 1,
+          "one": 40,
+          "suggested": false,
+          "tried": 1
+        },
+        "model": {
+          "alternatives": 1,
+          "before": 1,
+          "minimum": 1,
+          "one": 22,
+          "suggested": true,
+          "tried": 1
+        }
+      },
+      "deliveries": {
+        "fixed": {
+          "outcome": "good",
+          "regressed": 0,
+          "saved": 1,
+          "veto_on_clean": 0
+        },
+        "joint": {
+          "outcome": "good",
+          "regressed": 0,
+          "saved": 1,
+          "veto_on_clean": 0
+        },
+        "public": {
+          "outcome": "miss",
+          "regressed": 0,
+          "saved": 0,
+          "veto_on_clean": 0
+        }
+      },
+      "errors": {
+        "fixed": 0,
+        "joint": 0,
+        "start": 129
+      },
+      "repairs": {
+        "fixed": {
+          "code": "e1c6b4f861bf3f6064e321ee6d4c1b1333ac1c9099491ecac502461d2e985f02",
+          "follow": {},
+          "hidden_fixed": 90,
+          "hidden_new": 0,
+          "introduced": 0,
+          "reason": "rechecked",
+          "remaining": 0,
+          "solved": 129,
+          "status": {
+            "all_previous": "good",
+            "example": "good",
+            "fixed": "good",
+            "joint": "good",
+            "local": "good"
+          }
+        },
+        "joint": {
+          "code": "e1c6b4f861bf3f6064e321ee6d4c1b1333ac1c9099491ecac502461d2e985f02",
+          "follow": {},
+          "hidden_fixed": 90,
+          "hidden_new": 0,
+          "introduced": 0,
+          "reason": "rechecked",
+          "remaining": 0,
+          "solved": 129,
+          "status": {
+            "all_previous": "good",
+            "example": "good",
+            "fixed": "good",
+            "joint": "good",
+            "local": "good"
+          }
+        }
+      }
+    },
+    "p008": {
+      "claims": {},
+      "deliveries": {
+        "fixed": {
+          "outcome": "good",
+          "regressed": 0,
+          "saved": 0,
+          "veto_on_clean": 0
+        },
+        "joint": {
+          "outcome": "good",
+          "regressed": 0,
+          "saved": 0,
+          "veto_on_clean": 0
+        },
+        "public": {
+          "outcome": "good",
+          "regressed": 0,
+          "saved": 0,
+          "veto_on_clean": 0
+        }
+      },
+      "errors": {
+        "start": 0
+      },
+      "repairs": {}
+    },
+    "p009": {
+      "claims": {},
+      "deliveries": {
+        "fixed": {
+          "outcome": "good",
+          "regressed": 0,
+          "saved": 0,
+          "veto_on_clean": 0
+        },
+        "joint": {
+          "outcome": "good",
+          "regressed": 0,
+          "saved": 0,
+          "veto_on_clean": 0
+        },
+        "public": {
+          "outcome": "good",
+          "regressed": 0,
+          "saved": 0,
+          "veto_on_clean": 0
+        }
+      },
+      "errors": {
+        "start": 0
+      },
+      "repairs": {}
+    },
+    "p010": {
+      "claims": {},
+      "deliveries": {
+        "fixed": {
+          "outcome": "good",
+          "regressed": 0,
+          "saved": 0,
+          "veto_on_clean": 0
+        },
+        "joint": {
+          "outcome": "good",
+          "regressed": 0,
+          "saved": 0,
+          "veto_on_clean": 0
+        },
+        "public": {
+          "outcome": "good",
+          "regressed": 0,
+          "saved": 0,
+          "veto_on_clean": 0
+        }
+      },
+      "errors": {
+        "start": 0
+      },
+      "repairs": {}
+    },
+    "p011": {
+      "claims": {},
+      "deliveries": {
+        "fixed": {
+          "outcome": "good",
+          "regressed": 0,
+          "saved": 0,
+          "veto_on_clean": 0
+        },
+        "joint": {
+          "outcome": "good",
+          "regressed": 0,
+          "saved": 0,
+          "veto_on_clean": 0
+        },
+        "public": {
+          "outcome": "good",
+          "regressed": 0,
+          "saved": 0,
+          "veto_on_clean": 0
+        }
+      },
+      "errors": {
+        "start": 0
+      },
+      "repairs": {}
+    },
+    "p012": {
+      "claims": {
+        "joint": {
+          "alternatives": 1,
+          "before": 1,
+          "minimum": 1,
+          "one": 87,
+          "suggested": true,
+          "tried": 1
+        },
+        "model": {
+          "alternatives": 1,
+          "before": 1,
+          "minimum": 1,
+          "one": 87,
+          "suggested": true,
+          "tried": 1
+        }
+      },
+      "deliveries": {
+        "fixed": {
+          "outcome": "miss",
+          "regressed": 0,
+          "saved": 0,
+          "veto_on_clean": 0
+        },
+        "joint": {
+          "outcome": "good",
+          "regressed": 0,
+          "saved": 1,
+          "veto_on_clean": 0
+        },
+        "public": {
+          "outcome": "miss",
+          "regressed": 0,
+          "saved": 0,
+          "veto_on_clean": 0
+        }
+      },
+      "errors": {
+        "joint": 0,
+        "start": 5
+      },
+      "repairs": {
+        "joint": {
+          "code": "b699bf46d494896c538d54432d722d0914aee62474fa971769ece85a1d7a1225",
+          "follow": {},
+          "hidden_fixed": 26,
+          "hidden_new": 0,
+          "introduced": 0,
+          "reason": "rechecked",
+          "remaining": 0,
+          "solved": 5,
+          "status": {
+            "all_previous": "good",
+            "example": "good",
+            "fixed": "good",
+            "joint": "good",
+            "local": "good"
+          }
+        }
+      }
+    },
+    "p013": {
+      "claims": {},
+      "deliveries": {
+        "fixed": {
+          "outcome": "good",
+          "regressed": 0,
+          "saved": 0,
+          "veto_on_clean": 0
+        },
+        "joint": {
+          "outcome": "good",
+          "regressed": 0,
+          "saved": 0,
+          "veto_on_clean": 0
+        },
+        "public": {
+          "outcome": "good",
+          "regressed": 0,
+          "saved": 0,
+          "veto_on_clean": 0
+        }
+      },
+      "errors": {
+        "start": 0
+      },
+      "repairs": {}
+    },
+    "p014": {
+      "claims": {},
+      "deliveries": {
+        "fixed": {
+          "outcome": "good",
+          "regressed": 0,
+          "saved": 0,
+          "veto_on_clean": 0
+        },
+        "joint": {
+          "outcome": "good",
+          "regressed": 0,
+          "saved": 0,
+          "veto_on_clean": 0
+        },
+        "public": {
+          "outcome": "good",
+          "regressed": 0,
+          "saved": 0,
+          "veto_on_clean": 0
+        }
+      },
+      "errors": {
+        "start": 0
+      },
+      "repairs": {}
+    },
+    "p015": {
+      "claims": {},
+      "deliveries": {
+        "fixed": {
+          "outcome": "good",
+          "regressed": 0,
+          "saved": 0,
+          "veto_on_clean": 0
+        },
+        "joint": {
+          "outcome": "good",
+          "regressed": 0,
+          "saved": 0,
+          "veto_on_clean": 0
+        },
+        "public": {
+          "outcome": "good",
+          "regressed": 0,
+          "saved": 0,
+          "veto_on_clean": 0
+        }
+      },
+      "errors": {
+        "start": 0
+      },
+      "repairs": {}
+    },
+    "p016": {
+      "claims": {},
+      "deliveries": {
+        "fixed": {
+          "outcome": "good",
+          "regressed": 0,
+          "saved": 0,
+          "veto_on_clean": 0
+        },
+        "joint": {
+          "outcome": "good",
+          "regressed": 0,
+          "saved": 0,
+          "veto_on_clean": 0
+        },
+        "public": {
+          "outcome": "good",
+          "regressed": 0,
+          "saved": 0,
+          "veto_on_clean": 0
+        }
+      },
+      "errors": {
+        "start": 0
+      },
+      "repairs": {}
+    },
+    "p017": {
+      "claims": {
+        "fixed": {
+          "alternatives": 1,
+          "before": 1,
+          "minimum": 1,
+          "one": 105,
+          "suggested": false,
+          "tried": 1
+        },
+        "joint": {
+          "alternatives": 1,
+          "before": 1,
+          "minimum": 1,
+          "one": 49,
+          "suggested": true,
+          "tried": 1
+        },
+        "local": {
+          "alternatives": 1,
+          "before": 1,
+          "minimum": 1,
+          "one": 105,
+          "suggested": false,
+          "tried": 1
+        },
+        "model": {
+          "alternatives": 1,
+          "before": 1,
+          "minimum": 1,
+          "one": 51,
+          "suggested": true,
+          "tried": 1
+        }
+      },
+      "deliveries": {
+        "fixed": {
+          "outcome": "good",
+          "regressed": 0,
+          "saved": 1,
+          "veto_on_clean": 0
+        },
+        "joint": {
+          "outcome": "good",
+          "regressed": 0,
+          "saved": 1,
+          "veto_on_clean": 0
+        },
+        "public": {
+          "outcome": "miss",
+          "regressed": 0,
+          "saved": 0,
+          "veto_on_clean": 0
+        }
+      },
+      "errors": {
+        "fixed": 0,
+        "joint": 0,
+        "start": 6
+      },
+      "repairs": {
+        "fixed": {
+          "code": "cf4d7242173fb88ffa91f26244a9930d8e68fd343fd1f69bb1d3f8f37cb41fef",
+          "follow": {},
+          "hidden_fixed": 7,
+          "hidden_new": 0,
+          "introduced": 0,
+          "reason": "rechecked",
+          "remaining": 0,
+          "solved": 6,
+          "status": {
+            "all_previous": "good",
+            "example": "good",
+            "fixed": "good",
+            "joint": "good",
+            "local": "good"
+          }
+        },
+        "joint": {
+          "code": "cf4d7242173fb88ffa91f26244a9930d8e68fd343fd1f69bb1d3f8f37cb41fef",
+          "follow": {},
+          "hidden_fixed": 7,
+          "hidden_new": 0,
+          "introduced": 0,
+          "reason": "rechecked",
+          "remaining": 0,
+          "solved": 6,
+          "status": {
+            "all_previous": "good",
+            "example": "good",
+            "fixed": "good",
+            "joint": "good",
+            "local": "good"
+          }
+        }
+      }
+    },
+    "p018": {
+      "claims": {},
+      "deliveries": {
+        "fixed": {
+          "outcome": "good",
+          "regressed": 0,
+          "saved": 0,
+          "veto_on_clean": 0
+        },
+        "joint": {
+          "outcome": "good",
+          "regressed": 0,
+          "saved": 0,
+          "veto_on_clean": 0
+        },
+        "public": {
+          "outcome": "good",
+          "regressed": 0,
+          "saved": 0,
+          "veto_on_clean": 0
+        }
+      },
+      "errors": {
+        "start": 0
+      },
+      "repairs": {}
+    },
+    "p019": {
+      "claims": {},
+      "deliveries": {
+        "fixed": {
+          "outcome": "good",
+          "regressed": 0,
+          "saved": 0,
+          "veto_on_clean": 0
+        },
+        "joint": {
+          "outcome": "good",
+          "regressed": 0,
+          "saved": 0,
+          "veto_on_clean": 0
+        },
+        "public": {
+          "outcome": "good",
+          "regressed": 0,
+          "saved": 0,
+          "veto_on_clean": 0
+        }
+      },
+      "errors": {
+        "start": 0
+      },
+      "repairs": {}
+    },
+    "p020": {
+      "claims": {
+        "fixed": {
+          "alternatives": 1,
+          "before": 1,
+          "minimum": 1,
+          "one": 217,
+          "suggested": false,
+          "tried": 1
+        },
+        "joint": {
+          "alternatives": 1,
+          "before": 1,
+          "minimum": 1,
+          "one": 96,
+          "suggested": false,
+          "tried": 1
+        },
+        "local": {
+          "alternatives": 1,
+          "before": 1,
+          "minimum": 1,
+          "one": 96,
+          "suggested": false,
+          "tried": 1
+        },
+        "model": {
+          "alternatives": 1,
+          "before": 1,
+          "minimum": 1,
+          "one": 98,
+          "suggested": true,
+          "tried": 1
+        }
+      },
+      "deliveries": {
+        "fixed": {
+          "outcome": "good",
+          "regressed": 0,
+          "saved": 1,
+          "veto_on_clean": 0
+        },
+        "joint": {
+          "outcome": "good",
+          "regressed": 0,
+          "saved": 1,
+          "veto_on_clean": 0
+        },
+        "public": {
+          "outcome": "miss",
+          "regressed": 0,
+          "saved": 0,
+          "veto_on_clean": 0
+        }
+      },
+      "errors": {
+        "fixed": 0,
+        "joint": 0,
+        "start": 169
+      },
+      "repairs": {
+        "fixed": {
+          "code": "73013d56107e501ad90b61f0500698c9828aede8406f780dea1e5f0131fb686e",
+          "follow": {},
+          "hidden_fixed": 95,
+          "hidden_new": 0,
+          "introduced": 0,
+          "reason": "rechecked",
+          "remaining": 0,
+          "solved": 169,
+          "status": {
+            "all_previous": "good",
+            "example": "good",
+            "fixed": "good",
+            "joint": "good",
+            "local": "good"
+          }
+        },
+        "joint": {
+          "code": "73013d56107e501ad90b61f0500698c9828aede8406f780dea1e5f0131fb686e",
+          "follow": {},
+          "hidden_fixed": 95,
+          "hidden_new": 0,
+          "introduced": 0,
+          "reason": "rechecked",
+          "remaining": 0,
+          "solved": 169,
+          "status": {
+            "all_previous": "good",
+            "example": "good",
+            "fixed": "good",
+            "joint": "good",
+            "local": "good"
+          }
+        }
+      }
+    },
+    "p021": {
+      "claims": {},
+      "deliveries": {
+        "fixed": {
+          "outcome": "good",
+          "regressed": 0,
+          "saved": 0,
+          "veto_on_clean": 0
+        },
+        "joint": {
+          "outcome": "good",
+          "regressed": 0,
+          "saved": 0,
+          "veto_on_clean": 0
+        },
+        "public": {
+          "outcome": "good",
+          "regressed": 0,
+          "saved": 0,
+          "veto_on_clean": 0
+        }
+      },
+      "errors": {
+        "start": 0
+      },
+      "repairs": {}
+    },
+    "p022": {
+      "claims": {
+        "joint": {
+          "alternatives": 1,
+          "before": 1,
+          "minimum": 1,
+          "one": 119,
+          "suggested": true,
+          "tried": 1
+        },
+        "model": {
+          "alternatives": 1,
+          "before": 2,
+          "minimum": 2,
+          "one": 140,
+          "suggested": true,
+          "tried": 3
+        }
+      },
+      "deliveries": {
+        "fixed": {
+          "outcome": "miss",
+          "regressed": 0,
+          "saved": 0,
+          "veto_on_clean": 0
+        },
+        "joint": {
+          "outcome": "good",
+          "regressed": 0,
+          "saved": 1,
+          "veto_on_clean": 0
+        },
+        "public": {
+          "outcome": "miss",
+          "regressed": 0,
+          "saved": 0,
+          "veto_on_clean": 0
+        }
+      },
+      "errors": {
+        "joint": 0,
+        "start": 33
+      },
+      "repairs": {
+        "joint": {
+          "code": "eb83e484b3422b5817c7956444437d6fdecef2199d55ee1c30355366b3576183",
+          "follow": {},
+          "hidden_fixed": 19,
+          "hidden_new": 0,
+          "introduced": 0,
+          "reason": "rechecked",
+          "remaining": 0,
+          "solved": 33,
+          "status": {
+            "all_previous": "good",
+            "example": "good",
+            "fixed": "good",
+            "joint": "good",
+            "local": "good"
+          }
+        }
+      }
+    },
+    "p023": {
+      "claims": {},
+      "deliveries": {
+        "fixed": {
+          "outcome": "good",
+          "regressed": 0,
+          "saved": 0,
+          "veto_on_clean": 0
+        },
+        "joint": {
+          "outcome": "good",
+          "regressed": 0,
+          "saved": 0,
+          "veto_on_clean": 0
+        },
+        "public": {
+          "outcome": "good",
+          "regressed": 0,
+          "saved": 0,
+          "veto_on_clean": 0
+        }
+      },
+      "errors": {
+        "start": 0
+      },
+      "repairs": {}
+    },
+    "p024": {
+      "claims": {},
+      "deliveries": {
+        "fixed": {
+          "outcome": "good",
+          "regressed": 0,
+          "saved": 0,
+          "veto_on_clean": 0
+        },
+        "joint": {
+          "outcome": "good",
+          "regressed": 0,
+          "saved": 0,
+          "veto_on_clean": 0
+        },
+        "public": {
+          "outcome": "good",
+          "regressed": 0,
+          "saved": 0,
+          "veto_on_clean": 0
+        }
+      },
+      "errors": {
+        "start": 0
+      },
+      "repairs": {}
+    },
+    "p025": {
+      "claims": {
+        "fixed": {
+          "alternatives": 1,
+          "before": 1,
+          "minimum": 1,
+          "one": 12,
+          "suggested": false,
+          "tried": 1
+        },
+        "joint": {
+          "alternatives": 1,
+          "before": 1,
+          "minimum": 1,
+          "one": 20,
+          "suggested": false,
+          "tried": 1
+        },
+        "local": {
+          "alternatives": 1,
+          "before": 1,
+          "minimum": 1,
+          "one": 20,
+          "suggested": false,
+          "tried": 1
+        },
+        "model": {
+          "alternatives": 1,
+          "before": 1,
+          "minimum": 1,
+          "one": 11,
+          "suggested": true,
+          "tried": 1
+        }
+      },
+      "deliveries": {
+        "fixed": {
+          "outcome": "good",
+          "regressed": 0,
+          "saved": 1,
+          "veto_on_clean": 0
+        },
+        "joint": {
+          "outcome": "good",
+          "regressed": 0,
+          "saved": 1,
+          "veto_on_clean": 0
+        },
+        "public": {
+          "outcome": "miss",
+          "regressed": 0,
+          "saved": 0,
+          "veto_on_clean": 0
+        }
+      },
+      "errors": {
+        "fixed": 0,
+        "joint": 0,
+        "start": 31
+      },
+      "repairs": {
+        "fixed": {
+          "code": "df1c422af83ba78327e3964840bfa1ba8d0967ff6935ea27c974581d73cea506",
+          "follow": {},
+          "hidden_fixed": 90,
+          "hidden_new": 0,
+          "introduced": 0,
+          "reason": "rechecked",
+          "remaining": 0,
+          "solved": 31,
+          "status": {
+            "all_previous": "good",
+            "example": "good",
+            "fixed": "good",
+            "joint": "good",
+            "local": "good"
+          }
+        },
+        "joint": {
+          "code": "df1c422af83ba78327e3964840bfa1ba8d0967ff6935ea27c974581d73cea506",
+          "follow": {},
+          "hidden_fixed": 90,
+          "hidden_new": 0,
+          "introduced": 0,
+          "reason": "rechecked",
+          "remaining": 0,
+          "solved": 31,
+          "status": {
+            "all_previous": "good",
+            "example": "good",
+            "fixed": "good",
+            "joint": "good",
+            "local": "good"
+          }
+        }
+      }
+    },
+    "p026": {
+      "claims": {},
+      "deliveries": {
+        "fixed": {
+          "outcome": "good",
+          "regressed": 0,
+          "saved": 0,
+          "veto_on_clean": 0
+        },
+        "joint": {
+          "outcome": "good",
+          "regressed": 0,
+          "saved": 0,
+          "veto_on_clean": 0
+        },
+        "public": {
+          "outcome": "good",
+          "regressed": 0,
+          "saved": 0,
+          "veto_on_clean": 0
+        }
+      },
+      "errors": {
+        "start": 0
+      },
+      "repairs": {}
+    },
+    "p029": {
+      "claims": {
+        "joint": {
+          "alternatives": 1,
+          "before": 2,
+          "minimum": 2,
+          "one": 71,
+          "suggested": true,
+          "tried": 3
+        },
+        "model": {
+          "alternatives": 1,
+          "before": 2,
+          "minimum": 2,
+          "one": 71,
+          "suggested": true,
+          "tried": 3
+        }
+      },
+      "deliveries": {
+        "fixed": {
+          "outcome": "miss",
+          "regressed": 0,
+          "saved": 0,
+          "veto_on_clean": 0
+        },
+        "joint": {
+          "outcome": "good",
+          "regressed": 0,
+          "saved": 1,
+          "veto_on_clean": 0
+        },
+        "public": {
+          "outcome": "miss",
+          "regressed": 0,
+          "saved": 0,
+          "veto_on_clean": 0
+        }
+      },
+      "errors": {
+        "joint": 0,
+        "start": 10
+      },
+      "repairs": {
+        "joint": {
+          "code": "c608a30b523d5d0b8dc151d82c2fe5c41950cb1006ab94ebb3115aca3f41c9cd",
+          "follow": {},
+          "hidden_fixed": 6,
+          "hidden_new": 0,
+          "introduced": 0,
+          "reason": "rechecked",
+          "remaining": 0,
+          "solved": 10,
+          "status": {
+            "all_previous": "good",
+            "example": "good",
+            "fixed": "good",
+            "joint": "good",
+            "local": "good"
+          }
+        }
+      }
+    },
+    "p030": {
+      "claims": {},
+      "deliveries": {
+        "fixed": {
+          "outcome": "good",
+          "regressed": 0,
+          "saved": 0,
+          "veto_on_clean": 0
+        },
+        "joint": {
+          "outcome": "good",
+          "regressed": 0,
+          "saved": 0,
+          "veto_on_clean": 0
+        },
+        "public": {
+          "outcome": "good",
+          "regressed": 0,
+          "saved": 0,
+          "veto_on_clean": 0
+        }
+      },
+      "errors": {
+        "start": 0
+      },
+      "repairs": {}
+    },
+    "p031": {
+      "claims": {},
+      "deliveries": {
+        "fixed": {
+          "outcome": "good",
+          "regressed": 0,
+          "saved": 0,
+          "veto_on_clean": 0
+        },
+        "joint": {
+          "outcome": "good",
+          "regressed": 0,
+          "saved": 0,
+          "veto_on_clean": 0
+        },
+        "public": {
+          "outcome": "good",
+          "regressed": 0,
+          "saved": 0,
+          "veto_on_clean": 0
+        }
+      },
+      "errors": {
+        "start": 0
+      },
+      "repairs": {}
+    },
+    "p032": {
+      "claims": {},
+      "deliveries": {
+        "fixed": {
+          "outcome": "good",
+          "regressed": 0,
+          "saved": 0,
+          "veto_on_clean": 0
+        },
+        "joint": {
+          "outcome": "good",
+          "regressed": 0,
+          "saved": 0,
+          "veto_on_clean": 0
+        },
+        "public": {
+          "outcome": "good",
+          "regressed": 0,
+          "saved": 0,
+          "veto_on_clean": 0
+        }
+      },
+      "errors": {
+        "start": 0
+      },
+      "repairs": {}
+    },
+    "p033": {
+      "claims": {},
+      "deliveries": {
+        "fixed": {
+          "outcome": "good",
+          "regressed": 0,
+          "saved": 0,
+          "veto_on_clean": 0
+        },
+        "joint": {
+          "outcome": "good",
+          "regressed": 0,
+          "saved": 0,
+          "veto_on_clean": 0
+        },
+        "public": {
+          "outcome": "good",
+          "regressed": 0,
+          "saved": 0,
+          "veto_on_clean": 0
+        }
+      },
+      "errors": {
+        "start": 0
+      },
+      "repairs": {}
+    },
+    "p034": {
+      "claims": {
+        "fixed": {
+          "alternatives": 1,
+          "before": 1,
+          "minimum": 1,
+          "one": 86,
+          "suggested": false,
+          "tried": 1
+        },
+        "joint": {
+          "alternatives": 1,
+          "before": 1,
+          "minimum": 1,
+          "one": 86,
+          "suggested": false,
+          "tried": 1
+        },
+        "local": {
+          "alternatives": 1,
+          "before": 1,
+          "minimum": 1,
+          "one": 86,
+          "suggested": false,
+          "tried": 1
+        },
+        "model": {
+          "alternatives": 1,
+          "before": 1,
+          "minimum": 1,
+          "one": 88,
+          "suggested": true,
+          "tried": 1
+        }
+      },
+      "deliveries": {
+        "fixed": {
+          "outcome": "good",
+          "regressed": 0,
+          "saved": 1,
+          "veto_on_clean": 0
+        },
+        "joint": {
+          "outcome": "good",
+          "regressed": 0,
+          "saved": 1,
+          "veto_on_clean": 0
+        },
+        "public": {
+          "outcome": "miss",
+          "regressed": 0,
+          "saved": 0,
+          "veto_on_clean": 0
+        }
+      },
+      "errors": {
+        "fixed": 0,
+        "joint": 0,
+        "start": 12
+      },
+      "repairs": {
+        "fixed": {
+          "code": "db60d5b2f64aa9f366fa81d31a294d33648847a5d62958bc64813954e0c1d38c",
+          "follow": {},
+          "hidden_fixed": 16,
+          "hidden_new": 0,
+          "introduced": 0,
+          "reason": "rechecked",
+          "remaining": 0,
+          "solved": 12,
+          "status": {
+            "all_previous": "good",
+            "example": "good",
+            "fixed": "good",
+            "joint": "good",
+            "local": "good"
+          }
+        },
+        "joint": {
+          "code": "db60d5b2f64aa9f366fa81d31a294d33648847a5d62958bc64813954e0c1d38c",
+          "follow": {},
+          "hidden_fixed": 16,
+          "hidden_new": 0,
+          "introduced": 0,
+          "reason": "rechecked",
+          "remaining": 0,
+          "solved": 12,
+          "status": {
+            "all_previous": "good",
+            "example": "good",
+            "fixed": "good",
+            "joint": "good",
+            "local": "good"
+          }
+        }
+      }
+    },
+    "p035": {
+      "claims": {},
+      "deliveries": {
+        "fixed": {
+          "outcome": "good",
+          "regressed": 0,
+          "saved": 0,
+          "veto_on_clean": 0
+        },
+        "joint": {
+          "outcome": "good",
+          "regressed": 0,
+          "saved": 0,
+          "veto_on_clean": 0
+        },
+        "public": {
+          "outcome": "good",
+          "regressed": 0,
+          "saved": 0,
+          "veto_on_clean": 0
+        }
+      },
+      "errors": {
+        "start": 0
+      },
+      "repairs": {}
+    },
+    "p036": {
+      "claims": {},
+      "deliveries": {
+        "fixed": {
+          "outcome": "good",
+          "regressed": 0,
+          "saved": 0,
+          "veto_on_clean": 0
+        },
+        "joint": {
+          "outcome": "good",
+          "regressed": 0,
+          "saved": 0,
+          "veto_on_clean": 0
+        },
+        "public": {
+          "outcome": "good",
+          "regressed": 0,
+          "saved": 0,
+          "veto_on_clean": 0
+        }
+      },
+      "errors": {
+        "start": 0
+      },
+      "repairs": {}
+    },
+    "p037": {
+      "claims": {
+        "fixed": {
+          "alternatives": 1,
+          "before": 1,
+          "minimum": 1,
+          "one": 162,
+          "suggested": false,
+          "tried": 1
+        },
+        "joint": {
+          "alternatives": 1,
+          "before": 1,
+          "minimum": 1,
+          "one": 59,
+          "suggested": false,
+          "tried": 1
+        },
+        "local": {
+          "alternatives": 1,
+          "before": 1,
+          "minimum": 1,
+          "one": 59,
+          "suggested": false,
+          "tried": 1
+        },
+        "model": {
+          "alternatives": 1,
+          "before": 1,
+          "minimum": 1,
+          "one": 134,
+          "suggested": true,
+          "tried": 1
+        }
+      },
+      "deliveries": {
+        "fixed": {
+          "outcome": "good",
+          "regressed": 0,
+          "saved": 1,
+          "veto_on_clean": 0
+        },
+        "joint": {
+          "outcome": "good",
+          "regressed": 0,
+          "saved": 1,
+          "veto_on_clean": 0
+        },
+        "public": {
+          "outcome": "miss",
+          "regressed": 0,
+          "saved": 0,
+          "veto_on_clean": 0
+        }
+      },
+      "errors": {
+        "fixed": 0,
+        "joint": 0,
+        "start": 22
+      },
+      "repairs": {
+        "fixed": {
+          "code": "73d08510860b1c2287cea35f08a7e18a2ab42d8249a8cf16e10588559bf6e0d8",
+          "follow": {},
+          "hidden_fixed": 39,
+          "hidden_new": 0,
+          "introduced": 0,
+          "reason": "rechecked",
+          "remaining": 0,
+          "solved": 22,
+          "status": {
+            "all_previous": "good",
+            "example": "good",
+            "fixed": "good",
+            "joint": "good",
+            "local": "good"
+          }
+        },
+        "joint": {
+          "code": "73d08510860b1c2287cea35f08a7e18a2ab42d8249a8cf16e10588559bf6e0d8",
+          "follow": {},
+          "hidden_fixed": 39,
+          "hidden_new": 0,
+          "introduced": 0,
+          "reason": "rechecked",
+          "remaining": 0,
+          "solved": 22,
+          "status": {
+            "all_previous": "good",
+            "example": "good",
+            "fixed": "good",
+            "joint": "good",
+            "local": "good"
+          }
+        }
+      }
+    },
+    "p038": {
+      "claims": {
+        "joint": {
+          "alternatives": 1,
+          "before": 2,
+          "minimum": 2,
+          "one": 146,
+          "suggested": true,
+          "tried": 3
+        },
+        "local": {
+          "alternatives": 1,
+          "before": 1,
+          "minimum": 1,
+          "one": 83,
+          "suggested": false,
+          "tried": 1
+        },
+        "model": {
+          "alternatives": 1,
+          "before": 2,
+          "minimum": 2,
+          "one": 146,
+          "suggested": true,
+          "tried": 3
+        }
+      },
+      "deliveries": {
+        "fixed": {
+          "outcome": "miss",
+          "regressed": 0,
+          "saved": 0,
+          "veto_on_clean": 0
+        },
+        "joint": {
+          "outcome": "good",
+          "regressed": 0,
+          "saved": 1,
+          "veto_on_clean": 0
+        },
+        "public": {
+          "outcome": "miss",
+          "regressed": 0,
+          "saved": 0,
+          "veto_on_clean": 0
+        }
+      },
+      "errors": {
+        "joint": 0,
+        "start": 24
+      },
+      "repairs": {
+        "joint": {
+          "code": "527aa06add0551d9eb7aee3ff61cfb15984923766cd4dc95b2cecc0fe93cd736",
+          "follow": {},
+          "hidden_fixed": 47,
+          "hidden_new": 0,
+          "introduced": 0,
+          "reason": "rechecked",
+          "remaining": 0,
+          "solved": 24,
+          "status": {
+            "all_previous": "good",
+            "example": "good",
+            "fixed": "good",
+            "joint": "good",
+            "local": "good"
+          }
+        }
+      }
+    },
+    "p039": {
+      "claims": {},
+      "deliveries": {
+        "fixed": {
+          "outcome": "good",
+          "regressed": 0,
+          "saved": 0,
+          "veto_on_clean": 0
+        },
+        "joint": {
+          "outcome": "good",
+          "regressed": 0,
+          "saved": 0,
+          "veto_on_clean": 0
+        },
+        "public": {
+          "outcome": "good",
+          "regressed": 0,
+          "saved": 0,
+          "veto_on_clean": 0
+        }
+      },
+      "errors": {
+        "start": 0
+      },
+      "repairs": {}
+    },
+    "p040": {
+      "claims": {
+        "fixed": {
+          "alternatives": 1,
+          "before": 1,
+          "minimum": 1,
+          "one": 199,
+          "suggested": false,
+          "tried": 1
+        },
+        "joint": {
+          "alternatives": 1,
+          "before": 1,
+          "minimum": 1,
+          "one": 122,
+          "suggested": false,
+          "tried": 1
+        },
+        "local": {
+          "alternatives": 1,
+          "before": 1,
+          "minimum": 1,
+          "one": 122,
+          "suggested": false,
+          "tried": 1
+        },
+        "model": {
+          "alternatives": 1,
+          "before": 1,
+          "minimum": 1,
+          "one": 238,
+          "suggested": true,
+          "tried": 1
+        }
+      },
+      "deliveries": {
+        "fixed": {
+          "outcome": "good",
+          "regressed": 0,
+          "saved": 1,
+          "veto_on_clean": 0
+        },
+        "joint": {
+          "outcome": "good",
+          "regressed": 0,
+          "saved": 1,
+          "veto_on_clean": 0
+        },
+        "public": {
+          "outcome": "miss",
+          "regressed": 0,
+          "saved": 0,
+          "veto_on_clean": 0
+        }
+      },
+      "errors": {
+        "fixed": 0,
+        "joint": 0,
+        "start": 251
+      },
+      "repairs": {
+        "fixed": {
+          "code": "82ec59f8eef9192a047537a36421fa46d1657a5965c2c8d154563b530eb2347a",
+          "follow": {},
+          "hidden_fixed": 83,
+          "hidden_new": 0,
+          "introduced": 0,
+          "reason": "rechecked",
+          "remaining": 0,
+          "solved": 251,
+          "status": {
+            "all_previous": "good",
+            "example": "good",
+            "fixed": "good",
+            "joint": "good",
+            "local": "good"
+          }
+        },
+        "joint": {
+          "code": "e210b460b0b8e20f8213666cc8002ce4739b661697dcea24408614ec9f2450fa",
+          "follow": {},
+          "hidden_fixed": 83,
+          "hidden_new": 0,
+          "introduced": 0,
+          "reason": "rechecked",
+          "remaining": 0,
+          "solved": 251,
+          "status": {
+            "all_previous": "good",
+            "example": "good",
+            "fixed": "good",
+            "joint": "good",
+            "local": "good"
+          }
+        }
+      }
+    }
+  },
+  "matrix": "2447425e4fd5296138dda2cb6ad3b259fdac28bfcdc3a8a1eca6ba8ff0c8a443",
+  "scores": "d8b562041784fcf81ff5f1a2e32579567575322302a9637adf03bad39ce5cf32",
+  "summary": {
+    "all": {
+      "claims": {
+        "fixed": {
+          "n": 7,
+          "one": 7,
+          "proposals": 0,
+          "reduced": 0
+        },
+        "joint": {
+          "n": 12,
+          "one": 9,
+          "proposals": 6,
+          "reduced": 0
+        },
+        "local": {
+          "n": 8,
+          "one": 8,
+          "proposals": 0,
+          "reduced": 0
+        },
+        "model": {
+          "n": 12,
+          "one": 8,
+          "proposals": 12,
+          "reduced": 0
+        }
+      },
+      "delivery": {
+        "fixed": {
+          "good": 31,
+          "miss": 5,
+          "regressed": 0,
+          "saved": 7,
+          "veto_on_clean": 0
+        },
+        "joint": {
+          "good": 36,
+          "regressed": 0,
+          "saved": 12,
+          "veto_on_clean": 0
+        },
+        "public": {
+          "good": 24,
+          "miss": 12,
+          "regressed": 0,
+          "saved": 0,
+          "veto_on_clean": 0
+        }
+      },
+      "matched": {
+        "all_previous": {
+          "good": 19
+        },
+        "example": {
+          "good": 19
+        },
+        "fixed": {
+          "good": 19
+        },
+        "joint": {
+          "good": 19
+        },
+        "local": {
+          "good": 19
+        }
+      },
+      "moves": {
+        "all_previous": {
+          "fresh": 0,
+          "introduced": 0,
+          "removes_issue_only_miss": 0
+        },
+        "example": {
+          "fresh": 0,
+          "introduced": 0,
+          "removes_issue_only_miss": 0
+        },
+        "fixed": {
+          "fresh": 0,
+          "introduced": 0,
+          "removes_issue_only_miss": 0
+        },
+        "joint": {
+          "fresh": 0,
+          "introduced": 0,
+          "removes_issue_only_miss": 0
+        },
+        "local": {
+          "fresh": 0,
+          "introduced": 0,
+          "removes_issue_only_miss": 0
+        }
+      },
+      "programs": 13,
+      "reasons": {
+        "rechecked": 19
+      }
+    },
+    "controlled": {
+      "claims": {
+        "fixed": {
+          "n": 7,
+          "one": 7,
+          "proposals": 0,
+          "reduced": 0
+        },
+        "joint": {
+          "n": 12,
+          "one": 9,
+          "proposals": 6,
+          "reduced": 0
+        },
+        "local": {
+          "n": 8,
+          "one": 8,
+          "proposals": 0,
+          "reduced": 0
+        },
+        "model": {
+          "n": 12,
+          "one": 8,
+          "proposals": 12,
+          "reduced": 0
+        }
+      },
+      "delivery": {
+        "fixed": {
+          "good": 19,
+          "miss": 5,
+          "regressed": 0,
+          "saved": 7,
+          "veto_on_clean": 0
+        },
+        "joint": {
+          "good": 24,
+          "regressed": 0,
+          "saved": 12,
+          "veto_on_clean": 0
+        },
+        "public": {
+          "good": 12,
+          "miss": 12,
+          "regressed": 0,
+          "saved": 0,
+          "veto_on_clean": 0
+        }
+      },
+      "matched": {
+        "all_previous": {
+          "good": 19
+        },
+        "example": {
+          "good": 19
+        },
+        "fixed": {
+          "good": 19
+        },
+        "joint": {
+          "good": 19
+        },
+        "local": {
+          "good": 19
+        }
+      },
+      "moves": {
+        "all_previous": {
+          "fresh": 0,
+          "introduced": 0,
+          "removes_issue_only_miss": 0
+        },
+        "example": {
+          "fresh": 0,
+          "introduced": 0,
+          "removes_issue_only_miss": 0
+        },
+        "fixed": {
+          "fresh": 0,
+          "introduced": 0,
+          "removes_issue_only_miss": 0
+        },
+        "joint": {
+          "fresh": 0,
+          "introduced": 0,
+          "removes_issue_only_miss": 0
+        },
+        "local": {
+          "fresh": 0,
+          "introduced": 0,
+          "removes_issue_only_miss": 0
+        }
+      },
+      "programs": 13,
+      "reasons": {
+        "rechecked": 19
+      }
+    },
+    "live": {
+      "claims": {},
+      "delivery": {
+        "fixed": {
+          "good": 12,
+          "regressed": 0,
+          "saved": 0,
+          "veto_on_clean": 0
+        },
+        "joint": {
+          "good": 12,
+          "regressed": 0,
+          "saved": 0,
+          "veto_on_clean": 0
+        },
+        "public": {
+          "good": 12,
+          "regressed": 0,
+          "saved": 0,
+          "veto_on_clean": 0
+        }
+      },
+      "matched": {},
+      "moves": {},
+      "programs": 0,
+      "reasons": {}
+    }
+  }
+}

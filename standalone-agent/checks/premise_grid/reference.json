@@ -1,0 +1,114 @@
+{
+  "arghelp": {
+    "order": "e4f80711b2df0c18bf12f3e0352cc3e4a8ce84e4d8eb40cd30f67b361c8e3c8d",
+    "outputs": 16,
+    "producer": "5cbfac312c52ab3d2f43a10ef8042e0c255896c0bfddbb442a5cc4417d64d6ed",
+    "results": "47573b9af4682a5bdc2539441f3ea8d334bc1c0141a39da52dd4908f96b4c6ce",
+    "size": 72
+  },
+  "dmp": {
+    "order": "a91bf8b40b224e44dab50d0f2a9ca0de7b6ac96be26a4d2280b0a7f3c621e075",
+    "outputs": 54,
+    "producer": "934377ec53f51c0ea4ab336c7c8316cd9cd1cd22c529214f4348f6d8395f0c0d",
+    "results": "c4cf86c42ea5f210808ae60123e5f6d5e31996f3c935ce803045383a09100d17",
+    "size": 96
+  },
+  "ending": {
+    "order": "51ed643f5aadf7dbf89639cfbdb5bab131a81cb4496aea58a23331de86faeebd",
+    "outputs": 3,
+    "producer": "2c972ebf2fa01253827254705472d8dadcd0e73675a087ef94d7a7217b99e82a",
+    "results": "498891730622df2bfc79d995d9273e3873c20dd93b3d3f25bc287d3996da39ea",
+    "size": 96
+  },
+  "flags": {
+    "order": "bf4c62d4ece59f95e25632b91a517d7b8c86cceb17ba1b4a3277449a03ad73aa",
+    "outputs": 36,
+    "producer": "6c06e14d5f88d60bb837d19bb674be6554563de05e25f1cd9a39c658733bdae9",
+    "results": "29abcec9306161b3229cb80898935807ecd835954cd5728e0034e2f0ab3641d4",
+    "size": 128
+  },
+  "helpflag": {
+    "order": "b452db75b60077e05af3482fb26bdb67c5361e4358e4c3ab7ecf7867afc61c62",
+    "outputs": 17,
+    "producer": "c80046703e30e84179e821fa41f17de44822be45637d1fc2020bdeae3851e102",
+    "results": "9c152457e333df5953e874503cc80d5131f5885ba50b714b7e09963af95c57a1",
+    "size": 60
+  },
+  "hint": {
+    "order": "56627222483d506b93aa0248d7ec77edbac52baaeef9f35be6a9f65d08d3ffa0",
+    "outputs": 19,
+    "producer": "3c4c6b19366b89c2e0134a844cd04efe642854b5dd89d8794ccacd5db335f484",
+    "results": "6f1593190207acfcba0fed63c243bdd868c695d8f473141d6721e0b265eac776",
+    "size": 96
+  },
+  "letters": {
+    "order": "a3a959ee06b75f043b039f1567d77ee502264f1b1f2c848e7d245ed0088cbf4b",
+    "outputs": 59,
+    "producer": "de7ee26def76bd32cb1d974f83302b9cb01a109a24feec13874748624ab167b4",
+    "results": "5f90466c6732f4390886ad111993964568cefac112ee460b1e2e77dd8d6a765a",
+    "size": 120
+  },
+  "lines": {
+    "order": "ac04fae7fda727bad46a43e0d03bc230e22d67cef7a205cfc0ad0a481a69b3c3",
+    "outputs": 4,
+    "producer": "5306feea389fcbca0be80e211347db83b73b70c80a2003739fdd7b5c6862d628",
+    "results": "3bf67ab41e46a105466ea5f5fa7d8800be1d056133e38f4493535035da201889",
+    "size": 120
+  },
+  "margin": {
+    "order": "a3f1390690a39dcfaf02430798a3ace4efe101eab740b5b7aa0cbdb8ba276100",
+    "outputs": 71,
+    "producer": "3f7b2d40706ca5ae4add30aaa8fab335b18746d1c1321079f7c5d693f5ab94bc",
+    "results": "cfcbfe12a22b0bee1321517a775d8b835c8a396c4a92fcf905a953d21191f5d7",
+    "size": 75
+  },
+  "number": {
+    "order": "977b53b3b139eb8d2ee7f6c28f4c8df4344612344bb5606ecd562b1e7cb60628",
+    "outputs": 13,
+    "producer": "e5a0873cc264d4be968d5b3ec4888bedfb37bf8753f7a60a4add52444654245e",
+    "results": "3b8220aaeecab0c3d8d9a29fc9cbb5245dc31bb95db9fa5e405666b657ad8617",
+    "size": 108
+  },
+  "offset": {
+    "order": "654106cda4c15e40460e039c1bcff13471cd77de378bd83389e423e49ca1a111",
+    "outputs": 14,
+    "producer": "bb8c14b1fa8338db65932d5c29096661ecfb5b0e3083b8453254802614209213",
+    "results": "1cfcddda9ec2866aa962ec397cdcaf85c25f9695f3b61962cdc3aef46f3b9c98",
+    "size": 100
+  },
+  "position": {
+    "order": "3cb2feae2c853692776976076918c31115a76f7238bff7ac2525e75d39b37c23",
+    "outputs": 35,
+    "producer": "344591ea800463b1b25edcb3f35ecd049b12d0666ec96eab8e5cda305c11f3ad",
+    "results": "34b5384a5def81a62c31f08c8102beb7ed27bc09fb4bd5b1f8c8c39e721fb941",
+    "size": 80
+  },
+  "pretty": {
+    "order": "4f7cef616d5e0d11f8a00769e44fdf5bb612133042a1c28f4d97375d204ddde4",
+    "outputs": 70,
+    "producer": "ca3c5a92ef1e097d785b9d2ed73a633bb2558dc56a53f73c0b574601fb9c2100",
+    "results": "7945fe21ceed09a68cb7df22aa4ccb0415d1a516868dca2bca0f18cdf3b2c396",
+    "size": 144
+  },
+  "scanner": {
+    "order": "c4c4eb70fdd846513da25513153aba15731e0220965d55136b6dd667682fa31a",
+    "outputs": 8,
+    "producer": "277d8ed59a000225865204ad9e8e1692a328b45b311f87b985df6b0ae8b316f7",
+    "results": "6155f5fe537467083631e7f09094deb7cc577fb1f180e6fb7b515db0f7bc5d20",
+    "size": 84
+  },
+  "tag": {
+    "order": "6765452559fe24693fe58e0e67083f8e631511368120bdf888aad4a195cde02b",
+    "outputs": 40,
+    "producer": "c2c5efd238ec8fad75ec33f6dd8184de5ccc38e0d83c9f0b48ede155078281fa",
+    "results": "d165f404dde6af19c4d44f08f1877812edcfa91e22f1266f87e1ef6d2ccbf2a4",
+    "size": 64
+  },
+  "trailing": {
+    "order": "2697a894067629ebd2845ea36b481c3ce7b7a70fc7601e01ac56be6564c225b7",
+    "outputs": 2,
+    "producer": "091dcdbd044e7e4322891c8f5d76dd2c96a0f16b4b63ed9b74cc34a33f9aec22",
+    "results": "a6debac4be4ba39ba16091c1186b0182f67db25fd1d502f7eaf87d028e5350ec",
+    "size": 120
+  }
+}

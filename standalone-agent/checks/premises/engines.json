@@ -1,0 +1,17 @@
+{
+  "counts": {
+    "challenge.candidate.cells": 1116,
+    "challenge.ref.cells": 1116,
+    "confirm.candidate.cells": 116,
+    "confirm.ref.cells": 116,
+    "disabled.cells": 116,
+    "hidden.delivery.cells": 5280,
+    "hidden.vendor.cells": 3456,
+    "public.candidate.cells": 233,
+    "public.ref.cells": 233,
+    "retained.candidate.cells": 78,
+    "retained.ref.cells": 78
+  },
+  "differences": [],
+  "report": "9f139d973b44950ec2b1cc3dcfaab051d4d1bc0021b5034fd834b788b8bfd82f"
+}

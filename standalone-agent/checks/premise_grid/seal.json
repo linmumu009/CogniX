@@ -1,0 +1,149 @@
+{
+  "call_cap": 64,
+  "connection": {
+    "model": "qwen4-max",
+    "protocol": "openai-responses",
+    "provider": "aliyun",
+    "route": "0ce21dc9c4a82fc41144669c76b1edf93475a9ef7ffea2c12c1e423beb0b401b"
+  },
+  "files": {
+    "checks/premise_grid/PROTOCOL.md": "78a0c5dfbe2341fb90965c421db686221ab991adc5d88363b5648d3b36a6625f",
+    "checks/premise_grid/__init__.py": "86a498e0db06a522acb90fd68d1ce58916cbeb8877ef093f5066f1570240d596",
+    "checks/premise_grid/__main__.py": "8a3478cf44b8327422ef7a188a3b2795f9d029dad0bf696c57b054a2790d71c0",
+    "checks/premise_grid/campaign.py": "829da1c436193d329665708fc0bf039ed210ae74abb2e75f8d5bd2fec6970f84",
+    "checks/premise_grid/catalog.py": "0570c432490318128b8cb47a55df12f765bd16e55370e412c5956c2715e33fa1",
+    "checks/premise_grid/examples.json": "b0d49a685798dd67fc247da6751e5602e070868830a53474ea61145993d2babc",
+    "checks/premise_grid/grading.py": "c1cfa0ab948c0d5c94c9ab96386c68fe8a7ffdf0f2c3c28a356c7d76ce14d844",
+    "checks/premise_grid/ledger.py": "de66e3aaa7894633ff053e9d3499c75aadec22dc57884372b1781ab7eb5afa1c",
+    "checks/premise_grid/reference.json": "a2c863623e7c7150b0614e359795f7917b7e4bf1ba48606bf011442e38a0b9e9",
+    "checks/premise_grid/reference.py": "d13f8840718c5fdce948dacc58bc99db7852b471f57ce8ef797c11b224bc386f",
+    "checks/premise_paths/receipts.jsonl": "d6488eaa27021a0722ed8412803c45a2dd28f2b507433de41dcf66ed410fc8db",
+    "checks/premise_review/tally.py": "a67edfbf274fa6b1bd74dac96b56d5eedcbb81949a0f10021db2cdef05be2c6f",
+    "checks/premises/receipts.jsonl": "73c27a03444a6b4b9eab927e2be313d8cd1fe4ef1fc58cc05b583033b65e981c",
+    "premise_finite.py": "aa6202f8b7e37b4c6c9b3fdd27fc7363280b429d98a8d59a2da1b11188d8069c",
+    "tests/test_premise_grid.py": "0aa5c2bfda185d98cf04690795780794770ecae1d2c49cb337a996484713b022"
+  },
+  "initial_calls": 96,
+  "initial_units": 288646,
+  "max_repairs_per_path": 1,
+  "name": "premise-grid-v1",
+  "per_response": 6144,
+  "prior": "f16cfa4d70daa25f0c25647fa6db6988dd1d4100d20cde9ef8a5ff0b966d98b8",
+  "probes_per_round": 6,
+  "token_stop": 280000,
+  "trials": [
+    {
+      "binding": "9762e279648cbefe58e54ada7c1e8b8998e45c2b4853b234ad5dda07b47d190e",
+      "first": "joint",
+      "key": "g001",
+      "package": "yaml",
+      "task": "number"
+    },
+    {
+      "binding": "18f4a885f1adeb5414505d3a64c1c7ca9c2802e5312463323ab045d85827f836",
+      "first": "fixed",
+      "key": "g002",
+      "package": "jsonc-parser",
+      "task": "pretty"
+    },
+    {
+      "binding": "21e1b62edf7e55f252557902e6cc63840291d14e5326f29ae86abd85fb55eeb3",
+      "first": "joint",
+      "key": "g003",
+      "package": "yaml",
+      "task": "tag"
+    },
+    {
+      "binding": "5c6a44432df08589f40ce708b3de5788fae79ac0c59acda3cb504951086cd842",
+      "first": "fixed",
+      "key": "g004",
+      "package": "yaml",
+      "task": "position"
+    },
+    {
+      "binding": "01a2ba21b673357282f98e7849375e7afa9dbb67fc11d2d239ba10975bc00420",
+      "first": "joint",
+      "key": "g005",
+      "package": "diff",
+      "task": "dmp"
+    },
+    {
+      "binding": "0ffea3f59d8afcc79a89f4854311804eed4e52d9657df3976222bda0be993f88",
+      "first": "fixed",
+      "key": "g006",
+      "package": "commander",
+      "task": "helpflag"
+    },
+    {
+      "binding": "cd062351ec12313a126348722f0c7d2b5980cda5f3c3f8bbb271c30973b8e85a",
+      "first": "joint",
+      "key": "g007",
+      "package": "diff",
+      "task": "letters"
+    },
+    {
+      "binding": "74906e3f1c32bcc842e3be961eb71c4e11b28409f219ac8d6be90ee1f32fc41a",
+      "first": "fixed",
+      "key": "g008",
+      "package": "jsonc-parser",
+      "task": "trailing"
+    },
+    {
+      "binding": "509681039f81624c4019caa16166f3383f39941adbed4f89a78301fdf33627f9",
+      "first": "joint",
+      "key": "g009",
+      "package": "yaml",
+      "task": "margin"
+    },
+    {
+      "binding": "65878931330ae2bbbdca2e2d38553f63ce5cf272c79c8e1941de80d07cfe6402",
+      "first": "fixed",
+      "key": "g010",
+      "package": "commander",
+      "task": "hint"
+    },
+    {
+      "binding": "fa6717a18d15f66afd259b01960910d3526cc1aedc7fb3c675769408081126d4",
+      "first": "joint",
+      "key": "g011",
+      "package": "diff",
+      "task": "ending"
+    },
+    {
+      "binding": "c38e93bfba2d4d9d55c25cc17c5c76048d64323a6175c0a0bbc0bf6d30729bfd",
+      "first": "fixed",
+      "key": "g012",
+      "package": "commander",
+      "task": "flags"
+    },
+    {
+      "binding": "3ff417ddbac3a52595e5c698c65199bbe63ba6d49d4667f60242c38fffcf0dae",
+      "first": "joint",
+      "key": "g013",
+      "package": "jsonc-parser",
+      "task": "offset"
+    },
+    {
+      "binding": "100dc57e460ee0731916c6c85582e5d6b2d74a1f550434083161959d31c5bdad",
+      "first": "fixed",
+      "key": "g014",
+      "package": "commander",
+      "task": "arghelp"
+    },
+    {
+      "binding": "e409095268a3db0cbb3d2c8b633d000556e58cfd28e04c260a54ab4c1f77386a",
+      "first": "joint",
+      "key": "g015",
+      "package": "diff",
+      "task": "lines"
+    },
+    {
+      "binding": "f2624c42db20a35dc537a6eeeef5e4250659e0a3d113df7e036323d6f46cb41e",
+      "first": "fixed",
+      "key": "g016",
+      "package": "jsonc-parser",
+      "task": "scanner"
+    }
+  ],
+  "workers": 1
+}

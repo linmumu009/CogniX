@@ -1,0 +1,11 @@
+{
+  "counts": {
+    "stress.audit.cells": 7839,
+    "stress.before.cells": 1824,
+    "stress.parent.cells": 4941,
+    "stress.reference.cells": 4941,
+    "stress.screen.cells": 1322
+  },
+  "differences": [],
+  "stress": "2d20ed58262e3188f9172290f7c44d4fe2fa1ef4293d3c37a2b6f196fecadefc"
+}

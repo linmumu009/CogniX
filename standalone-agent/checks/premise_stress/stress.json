@@ -1,0 +1,6530 @@
+{
+  "archive": "73c27a03444a6b4b9eab927e2be313d8cd1fe4ef1fc58cc05b583033b65e981c",
+  "cap": 12,
+  "cases": {
+    "p001": {
+      "available": 10,
+      "before": "7527c937687841dac5f158723169002999d86e85555c3aa8e06c8cb8f94260a6",
+      "clean": "7dafc0ff8cac25b5d9d484cd37673645ff0e1f334f935224a14582fb23a877c1",
+      "ids": {
+        "fixed": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5
+        ],
+        "joint": [
+          6,
+          7,
+          2,
+          3,
+          10,
+          11
+        ],
+        "local": [
+          6,
+          7,
+          2,
+          3,
+          8,
+          9
+        ]
+      },
+      "independent": 96,
+      "kind": "draft",
+      "legacy": "20760a3c314600e0a648cbf9c37ca57fa7fe466b643a1346b0c5ca088c1093d9",
+      "parent": "4085a5f93feb97b71491e993a29ff680f96b685d8d4ee23bc65f4e73ee3c0577",
+      "status": "ready",
+      "suite": "f1dd3a7edb2e5074963883c70fa393617279e16318230a91ecc291cde6b8223c",
+      "task": "term",
+      "variants": [
+        {
+          "kind": "branch",
+          "line": 7,
+          "replacement": "false",
+          "retained": "fa266f62c3f1986ffee05315b0341d50024bfaa539d4db6a21fe3f62432093c8",
+          "status": "screened",
+          "text": "args",
+          "version": "b15a75f6277c35968ad41e8eae72decd6b5c9c7510d420a237bc72711fb67538"
+        },
+        {
+          "kind": "field",
+          "line": 3,
+          "replacement": "aliases",
+          "retained": "0864dfcbe109c42967b8859e5e5202bf9b98fe3e9e6d0961d8d187f38a47be06",
+          "status": "screened",
+          "text": "args",
+          "version": "58d715b265b13891ef33ed87080d04d1d5d5bddc1b5c79daae03e9903e209747"
+        },
+        {
+          "affected": 0,
+          "audit": "9d9f649968e2e50624ae89f35b104fb03864da062d7a7a4c5e404078cd16b71d",
+          "exposed": {
+            "fixed": 0,
+            "joint": 0,
+            "local": 0
+          },
+          "kind": "condition",
+          "line": 2,
+          "new": [],
+          "replacement": ">=",
+          "retained": "38be9a71f35c02133fa2f1f9942aac38e946a417f675f5985ed40820d936405e",
+          "status": "no_independent_failure",
+          "text": ">",
+          "version": "fe46d8f2463bb2cf5488d7086a5de6f7d5347636a87a59328a962181aff6ff62"
+        },
+        {
+          "kind": "boundary",
+          "line": 2,
+          "replacement": "1",
+          "retained": "54e7182730eb51afa3b67719c3a1cfa66da6f3442cff88928648e607237bbe10",
+          "status": "screened",
+          "text": "0",
+          "version": "4739e22facc85f7f27732ed2721012e09cea06e279a7949fb0d697c0a811cd4d"
+        },
+        {
+          "kind": "branch",
+          "line": 6,
+          "replacement": "false",
+          "retained": "f5330ad3ada9251ffac1e6ccb9c6c8dd8cd6b264b955f6254818b17d1fe69d4e",
+          "status": "screened",
+          "text": "x.flags",
+          "version": "336e61b3b3bd84f8c784aebb8044cdc5d2023b1740f00a332d18b2d7ed5ca52a"
+        },
+        {
+          "kind": "field",
+          "line": 2,
+          "replacement": "args",
+          "retained": "dbaade78e06ab5dd271d6a933dea099609ff54ce5d8b461636056ab41a192541",
+          "status": "screened",
+          "text": "aliases",
+          "version": "3687ddd6f81e165137a5d05eb3e7d2b67d83c9cd671a0f8f2664774df391c1fa"
+        },
+        {
+          "kind": "branch",
+          "line": 5,
+          "replacement": "false",
+          "retained": "581e84e18271f09047bee4b69ae0fe9605ec6014c2a1c399e0c470b7c7a503a5",
+          "status": "screened",
+          "text": "alias",
+          "version": "d5a428124d7b4a0eea5a63e762d442cb2d0c64d4db616f66c7ce86d586588783"
+        },
+        {
+          "kind": "branch",
+          "line": 7,
+          "replacement": "true",
+          "retained": "5514785c9c25ef34c8fc69da83d8e12f2a67f7a47a7d1ba0f31623b18145efcc",
+          "status": "screened",
+          "text": "args",
+          "version": "f9978d126e259dee9d5978436c063058448ff6332ada47d6248f18f190e5d9b0"
+        },
+        {
+          "kind": "branch",
+          "line": 6,
+          "replacement": "true",
+          "retained": "eafd3caa39c68063e99478e8b1ed63332c46d82a971e9f6573d924d1390b4687",
+          "status": "screened",
+          "text": "x.flags",
+          "version": "7ebfa58cae2d8dcf346266153129d09cd17689b0b534e1c80bdbc4b539727dc0"
+        },
+        {
+          "kind": "branch",
+          "line": 5,
+          "replacement": "true",
+          "retained": "1fcea14a8334175f9dce786072268ed8c2c4a6b3302acebc97b13ea66c18a3f8",
+          "status": "screened",
+          "text": "alias",
+          "version": "bf7113e7d7d053fe4e97c3655d3726e57738b8854dcd0d20c187f1679b82e5f0"
+        }
+      ]
+    },
+    "p002.joint": {
+      "available": 7,
+      "before": "df1dc8c67d7b1965478043bf639d62bfb510290fca6c9195b7d2951847b4e2d6",
+      "clean": "6bc4b1162ce8587641958d88c572958f1e9281d324db25a6fe9e23a74358add0",
+      "ids": {
+        "fixed": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5
+        ],
+        "joint": [
+          2,
+          6,
+          7,
+          10,
+          11,
+          12
+        ],
+        "local": [
+          2,
+          6,
+          7,
+          3,
+          8,
+          9
+        ]
+      },
+      "independent": 96,
+      "kind": "repair",
+      "legacy": "c5d3fe6d6d4f06caaaa1d9d507c12dcb12f6ccd73d798d95188e0e5cdc857748",
+      "parent": "d039884fa43a53b4b0e97c48ecb1c04919006710587958eb8fe959ff243d733c",
+      "status": "ready",
+      "suite": "d5432877a8e050802981f18942f12ca8784fd06adc9d1bcf270b5df265873c01",
+      "task": "lookup",
+      "variants": [
+        {
+          "kind": "field",
+          "line": 4,
+          "replacement": "section",
+          "retained": "ce71664ac618447232f172522cb8e6b2d66b62cec9a5f95db8196c5a975c5cfd",
+          "status": "screened",
+          "text": "key",
+          "version": "f1dea5117b9d3b7c9a96a18723a9853311baa0ebac91acd5c055b2fc64deadfd"
+        },
+        {
+          "kind": "condition",
+          "line": 3,
+          "replacement": "||",
+          "retained": "6dbc260be14c4fa3fe4e8cc5173b57ba631ec5481250b67f18d53e5467ef7f2b",
+          "status": "screened",
+          "text": "&&",
+          "version": "cfae92c9ff549056a0c6cddf202d74ce5062a14015c0277d6baae2c134416789"
+        },
+        {
+          "kind": "branch",
+          "line": 3,
+          "replacement": "false",
+          "retained": "01bdbfe04c959d3792576acebc4a0773617ff445b222a711a0a3c978161ab171",
+          "status": "screened",
+          "text": "section && Object.prototype.hasOwnProperty.call(section, x.key)",
+          "version": "5fab4dec5a207bcaae2cd468dc2abe8eedae12098145cb9054e426ac8fcc592d"
+        },
+        {
+          "kind": "fallback",
+          "line": 3,
+          "replacement": "(section)",
+          "retained": "c1f9b0113cbf940d6ec63aa1f5404123a313491856fe2a53c25f6c50a5333f02",
+          "status": "screened",
+          "text": "section && Object.prototype.hasOwnProperty.call(section, x.key)",
+          "version": "93f56b64d8fbd0693cf8629ce2ab3533fada2008b50807c6fdefd64725ff88c2"
+        },
+        {
+          "kind": "field",
+          "line": 2,
+          "replacement": "key",
+          "retained": "01bdbfe04c959d3792576acebc4a0773617ff445b222a711a0a3c978161ab171",
+          "status": "screened",
+          "text": "section",
+          "version": "1838a603c4e4555e715f9af442866f2cac38802f671a1efba7505bb5a34a7403"
+        },
+        {
+          "kind": "branch",
+          "line": 3,
+          "replacement": "true",
+          "retained": "6dbc260be14c4fa3fe4e8cc5173b57ba631ec5481250b67f18d53e5467ef7f2b",
+          "status": "screened",
+          "text": "section && Object.prototype.hasOwnProperty.call(section, x.key)",
+          "version": "35501c608a400d2407edda4ec44e2b79c62032f33121bdbb12d21c2e00b0c721"
+        },
+        {
+          "kind": "field",
+          "line": 3,
+          "replacement": "section",
+          "retained": "01bdbfe04c959d3792576acebc4a0773617ff445b222a711a0a3c978161ab171",
+          "status": "screened",
+          "text": "key",
+          "version": "4678d5be6f90e7b0f7bf121743788109235bb1e00c67b7b15f90692fdaf49645"
+        }
+      ]
+    },
+    "p004": {
+      "available": 3,
+      "before": "606b333bda1031cc1accc9cd81e96e20af746b5b57b448c70ac600d1147c59f2",
+      "clean": "1f7f88ec73f8df80662d25b8aec9222810a2f34e743b8c4a9812ac611451fa1c",
+      "ids": {
+        "fixed": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5
+        ],
+        "joint": [
+          6,
+          5,
+          7,
+          11,
+          12,
+          13
+        ],
+        "local": [
+          6,
+          5,
+          7,
+          8,
+          9,
+          10
+        ]
+      },
+      "independent": 96,
+      "kind": "control",
+      "legacy": "73423d525cb12905a5b175f1851ff8dfe0fc9ec27223aeca64b8fd07f5baf9eb",
+      "parent": "6d59e021eece88bb02ce881759928982a85b2085b2d5f5d1f74322025cc07ae5",
+      "status": "ready",
+      "suite": "6447ccc4071ca298f0d7e1d6ad10aed4e4432b25290ea3379a2d48dd667135e9",
+      "task": "group",
+      "variants": [
+        {
+          "affected": 96,
+          "audit": "e17eaf7b9d84c038d75eecf5bfd20a10905bc139c692d396d2d178a877a2ae82",
+          "exposed": {
+            "fixed": 6,
+            "joint": 6,
+            "local": 6
+          },
+          "kind": "field",
+          "line": 4,
+          "new": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15,
+            16,
+            17,
+            18,
+            19,
+            20,
+            21,
+            22,
+            23,
+            24,
+            25,
+            26,
+            27,
+            28,
+            29,
+            30,
+            31,
+            32,
+            33,
+            34,
+            35,
+            36,
+            37,
+            38,
+            39,
+            40,
+            41,
+            42,
+            43,
+            44,
+            45,
+            46,
+            47,
+            48,
+            49,
+            50,
+            51,
+            52,
+            53,
+            54,
+            55,
+            56,
+            57,
+            58,
+            59,
+            60,
+            61,
+            62,
+            63,
+            64,
+            65,
+            66,
+            67,
+            68,
+            69,
+            70,
+            71,
+            72,
+            73,
+            74,
+            75,
+            76,
+            77,
+            78,
+            79,
+            80,
+            81,
+            82,
+            83,
+            84,
+            85,
+            86,
+            87,
+            88,
+            89,
+            90,
+            91,
+            92,
+            93,
+            94,
+            95
+          ],
+          "replacement": "registered",
+          "retained": "296f95f61814aceb5441478ee046e062e265587bbd030a8a8c0092d4b34c48ed",
+          "status": "introduced",
+          "text": "visible",
+          "version": "006382485ba72da649f3a8b5799f522787f4ccf9a830ae19b5a5f1fcd670603a"
+        },
+        {
+          "affected": 75,
+          "audit": "e9de839c6ad9ef91f67b42126ba85e085b1d143e37881c9a6af675560149f15f",
+          "exposed": {
+            "fixed": 5,
+            "joint": 4,
+            "local": 5
+          },
+          "kind": "branch",
+          "line": 5,
+          "new": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            6,
+            7,
+            8,
+            9,
+            11,
+            13,
+            14,
+            15,
+            17,
+            18,
+            19,
+            20,
+            21,
+            22,
+            24,
+            25,
+            26,
+            27,
+            29,
+            30,
+            33,
+            34,
+            35,
+            36,
+            37,
+            38,
+            41,
+            42,
+            43,
+            44,
+            45,
+            47,
+            49,
+            50,
+            51,
+            52,
+            54,
+            55,
+            57,
+            58,
+            59,
+            61,
+            62,
+            63,
+            66,
+            67,
+            68,
+            69,
+            71,
+            72,
+            73,
+            74,
+            75,
+            76,
+            77,
+            79,
+            80,
+            83,
+            84,
+            85,
+            86,
+            87,
+            88,
+            89,
+            90,
+            91,
+            92,
+            93,
+            94,
+            95
+          ],
+          "replacement": "false",
+          "retained": "296f95f61814aceb5441478ee046e062e265587bbd030a8a8c0092d4b34c48ed",
+          "status": "introduced",
+          "text": "!groups.has(label)",
+          "version": "efd98d7f86f1ff085acf812d0e78d6f085c89a3f254b9a42c3bac60b24698301"
+        },
+        {
+          "kind": "branch",
+          "line": 5,
+          "replacement": "true",
+          "retained": "e4ff5190a2ae26dc4085220e06a1028c2b34aa38abbca0765ec847faf7767581",
+          "status": "screened",
+          "text": "!groups.has(label)",
+          "version": "2a8e5b227d80807a76129f1c7dff96da4252204659eed25226a1ff732c45790f"
+        }
+      ]
+    },
+    "p006": {
+      "available": 5,
+      "before": "606b333bda1031cc1accc9cd81e96e20af746b5b57b448c70ac600d1147c59f2",
+      "clean": "719c942a00d3196f0028bdee0d375191a0610963b53a5e8ecb425efed38917a5",
+      "ids": {
+        "fixed": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5
+        ],
+        "joint": [
+          6,
+          5,
+          7,
+          11,
+          12,
+          13
+        ],
+        "local": [
+          6,
+          5,
+          7,
+          8,
+          9,
+          10
+        ]
+      },
+      "independent": 96,
+      "kind": "draft",
+      "legacy": "73423d525cb12905a5b175f1851ff8dfe0fc9ec27223aeca64b8fd07f5baf9eb",
+      "parent": "56ee38be04ac7f1d96dfd2f97a709c930a3151ed83792b38a4e9c5a7d3fdc206",
+      "status": "ready",
+      "suite": "8eaa59008d70da9d3174de70f244ddf589623a656ea27f71b1270e1440c9dd08",
+      "task": "group",
+      "variants": [
+        {
+          "affected": 75,
+          "audit": "056f3cd80df669dcabf6fefe593be2095acdc592ec7f98cb64a88c3020d0514c",
+          "exposed": {
+            "fixed": 5,
+            "joint": 4,
+            "local": 5
+          },
+          "kind": "branch",
+          "line": 7,
+          "new": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            6,
+            7,
+            8,
+            9,
+            11,
+            13,
+            14,
+            15,
+            17,
+            18,
+            19,
+            20,
+            21,
+            22,
+            24,
+            25,
+            26,
+            27,
+            29,
+            30,
+            33,
+            34,
+            35,
+            36,
+            37,
+            38,
+            41,
+            42,
+            43,
+            44,
+            45,
+            47,
+            49,
+            50,
+            51,
+            52,
+            54,
+            55,
+            57,
+            58,
+            59,
+            61,
+            62,
+            63,
+            66,
+            67,
+            68,
+            69,
+            71,
+            72,
+            73,
+            74,
+            75,
+            76,
+            77,
+            79,
+            80,
+            83,
+            84,
+            85,
+            86,
+            87,
+            88,
+            89,
+            90,
+            91,
+            92,
+            93,
+            94,
+            95
+          ],
+          "replacement": "false",
+          "retained": "296f95f61814aceb5441478ee046e062e265587bbd030a8a8c0092d4b34c48ed",
+          "status": "introduced",
+          "text": "!groups.has(g)",
+          "version": "e48b36189a4b7ae30cf2128159cce6ae277d6db13bd72efd45d5162c38e6da5b"
+        },
+        {
+          "affected": 96,
+          "audit": "81346b2d30f2b7fd7d22848383931eb9a4f8803b8151a5b5b07f7c597e89d4d0",
+          "exposed": {
+            "fixed": 6,
+            "joint": 6,
+            "local": 6
+          },
+          "kind": "field",
+          "line": 6,
+          "new": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15,
+            16,
+            17,
+            18,
+            19,
+            20,
+            21,
+            22,
+            23,
+            24,
+            25,
+            26,
+            27,
+            28,
+            29,
+            30,
+            31,
+            32,
+            33,
+            34,
+            35,
+            36,
+            37,
+            38,
+            39,
+            40,
+            41,
+            42,
+            43,
+            44,
+            45,
+            46,
+            47,
+            48,
+            49,
+            50,
+            51,
+            52,
+            53,
+            54,
+            55,
+            56,
+            57,
+            58,
+            59,
+            60,
+            61,
+            62,
+            63,
+            64,
+            65,
+            66,
+            67,
+            68,
+            69,
+            70,
+            71,
+            72,
+            73,
+            74,
+            75,
+            76,
+            77,
+            78,
+            79,
+            80,
+            81,
+            82,
+            83,
+            84,
+            85,
+            86,
+            87,
+            88,
+            89,
+            90,
+            91,
+            92,
+            93,
+            94,
+            95
+          ],
+          "replacement": "registered",
+          "retained": "296f95f61814aceb5441478ee046e062e265587bbd030a8a8c0092d4b34c48ed",
+          "status": "introduced",
+          "text": "visible",
+          "version": "28d555255eac7ad6761ffc831e29ac430b9dd0d8bcc6be6762643246d0ec8b5e"
+        },
+        {
+          "kind": "branch",
+          "line": 7,
+          "replacement": "true",
+          "retained": "e4ff5190a2ae26dc4085220e06a1028c2b34aa38abbca0765ec847faf7767581",
+          "status": "screened",
+          "text": "!groups.has(g)",
+          "version": "c1b20f9f788e5ef22686c5d25809177cae24617395a3b4958c9e023f6c1dcbab"
+        },
+        {
+          "affected": 0,
+          "audit": "a26c06e1d6fa320b40e3e5fadd4258e15c1512f0b2a69ce512765d97dd7551e1",
+          "exposed": {
+            "fixed": 0,
+            "joint": 0,
+            "local": 0
+          },
+          "kind": "branch",
+          "line": 4,
+          "new": [],
+          "replacement": "true",
+          "retained": "296f95f61814aceb5441478ee046e062e265587bbd030a8a8c0092d4b34c48ed",
+          "status": "no_independent_failure",
+          "text": "!groups.has(g)",
+          "version": "92efdf4d75e8cf555f4adb357fdfe5bca79d3e2c17c90330f9f0e93c730251b2"
+        },
+        {
+          "affected": 83,
+          "audit": "757c1143964f2860299fa7fc1186ba4762918166af77a22c266a40fe0a579ad5",
+          "exposed": {
+            "fixed": 6,
+            "joint": 5,
+            "local": 5
+          },
+          "kind": "branch",
+          "line": 4,
+          "new": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15,
+            16,
+            19,
+            23,
+            24,
+            25,
+            26,
+            27,
+            28,
+            29,
+            30,
+            31,
+            32,
+            33,
+            34,
+            35,
+            36,
+            37,
+            38,
+            39,
+            40,
+            41,
+            42,
+            43,
+            44,
+            45,
+            46,
+            47,
+            48,
+            49,
+            51,
+            52,
+            53,
+            54,
+            56,
+            58,
+            59,
+            60,
+            61,
+            63,
+            64,
+            65,
+            66,
+            67,
+            68,
+            69,
+            70,
+            72,
+            73,
+            74,
+            75,
+            76,
+            77,
+            78,
+            79,
+            80,
+            81,
+            82,
+            83,
+            84,
+            85,
+            86,
+            87,
+            88,
+            89,
+            90,
+            91,
+            92,
+            94
+          ],
+          "replacement": "false",
+          "retained": "296f95f61814aceb5441478ee046e062e265587bbd030a8a8c0092d4b34c48ed",
+          "status": "introduced",
+          "text": "!groups.has(g)",
+          "version": "00ca78afbb719d4892837c4d400c085a36c4b62b6fe1dbe5a5c9e53f3b61fb6a"
+        }
+      ]
+    },
+    "p007.fixed": {
+      "available": 2,
+      "before": "5032fa74aeabec498e2d6648a022fa709dea367dbc98e9d4c95726d7bea6c84d",
+      "clean": "ddd781887ee2c009c1d244071854eb3b1b31885377023f2cbc400e8654cb0bae",
+      "ids": {
+        "fixed": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5
+        ],
+        "joint": [
+          6,
+          7,
+          8,
+          12,
+          13,
+          14
+        ],
+        "local": [
+          6,
+          7,
+          8,
+          9,
+          10,
+          11
+        ]
+      },
+      "independent": 96,
+      "kind": "repair",
+      "legacy": "f391a8c8be0ca7c77d4e7bf3abb6efe8d52df54d57beb04d7781733a6646ae2f",
+      "parent": "725174d58d7b0a9b225e8f2acbbcce302ae309d72c2fb081cf7a5ff7785118db",
+      "status": "ready",
+      "suite": "99c931e9b50b6708ce83abb0daa79b9eee96153496407d0c1974dff46d4e1cdb",
+      "task": "anchor",
+      "variants": [
+        {
+          "kind": "boundary",
+          "line": 3,
+          "replacement": "0",
+          "retained": "7e1c977d9e883184aa05e0d83bd653723b3359df5efa17f101c605e731c1bce9",
+          "status": "screened",
+          "text": "1",
+          "version": "a42b465ab4faf9279078bdbe3891c14a84bcf42114e082aee0f8be5a4eeb86af"
+        },
+        {
+          "kind": "boundary",
+          "line": 3,
+          "replacement": "2",
+          "retained": "d0ad7ef59890b0b105562b4072203378a15277f57a0bdbd9b1da67b2a7896af5",
+          "status": "screened",
+          "text": "1",
+          "version": "ad5cf0e7241164de4bde8789fdebf690fbb7b2d26374e3323020697c13a812a9"
+        }
+      ]
+    },
+    "p007.joint": {
+      "available": 2,
+      "before": "5032fa74aeabec498e2d6648a022fa709dea367dbc98e9d4c95726d7bea6c84d",
+      "clean": "ddd781887ee2c009c1d244071854eb3b1b31885377023f2cbc400e8654cb0bae",
+      "ids": {
+        "fixed": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5
+        ],
+        "joint": [
+          6,
+          7,
+          8,
+          12,
+          13,
+          14
+        ],
+        "local": [
+          6,
+          7,
+          8,
+          9,
+          10,
+          11
+        ]
+      },
+      "independent": 96,
+      "kind": "repair",
+      "legacy": "f391a8c8be0ca7c77d4e7bf3abb6efe8d52df54d57beb04d7781733a6646ae2f",
+      "parent": "725174d58d7b0a9b225e8f2acbbcce302ae309d72c2fb081cf7a5ff7785118db",
+      "status": "ready",
+      "suite": "99c931e9b50b6708ce83abb0daa79b9eee96153496407d0c1974dff46d4e1cdb",
+      "task": "anchor",
+      "variants": [
+        {
+          "kind": "boundary",
+          "line": 3,
+          "replacement": "0",
+          "retained": "7e1c977d9e883184aa05e0d83bd653723b3359df5efa17f101c605e731c1bce9",
+          "status": "screened",
+          "text": "1",
+          "version": "a42b465ab4faf9279078bdbe3891c14a84bcf42114e082aee0f8be5a4eeb86af"
+        },
+        {
+          "kind": "boundary",
+          "line": 3,
+          "replacement": "2",
+          "retained": "d0ad7ef59890b0b105562b4072203378a15277f57a0bdbd9b1da67b2a7896af5",
+          "status": "screened",
+          "text": "1",
+          "version": "ad5cf0e7241164de4bde8789fdebf690fbb7b2d26374e3323020697c13a812a9"
+        }
+      ]
+    },
+    "p008": {
+      "available": 10,
+      "before": "ea819e8abacb0d17ef311c42db02fffed8a2b5da0d84b0c5ea6a4eeb27ff6f90",
+      "clean": "eb4a7997aa3e3262988c0fae2267ba5c92297109e1e3646f973a433f06efd96f",
+      "ids": {
+        "fixed": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5
+        ],
+        "joint": [
+          3,
+          0,
+          6,
+          10,
+          11,
+          12
+        ],
+        "local": [
+          3,
+          0,
+          6,
+          7,
+          8,
+          9
+        ]
+      },
+      "independent": 83,
+      "kind": "control",
+      "legacy": "13fb46ab4bcaafe072ae99e4bed29c5b4c7e396726d897c084ba0651a782c348",
+      "parent": "475bf325b8612f1654f11867224104a326c02c34a234c3ca0ac9dcbded1adfda",
+      "status": "ready",
+      "suite": "550472553c673770136ecc6ffec5e7f3fe27416575ceab74dc46e9e8991769f8",
+      "task": "radius",
+      "variants": [
+        {
+          "kind": "branch",
+          "line": 5,
+          "replacement": "false",
+          "retained": "6eab75a0b26e4ee20823bc59ee5f0fbf4c1b3950580f40f31c8e2538c14e4696",
+          "status": "screened",
+          "text": "d<=x.left",
+          "version": "744e8581953a928a81971b899cb049b4ec7056e214c23ac0c6285a4ed12c22b6"
+        },
+        {
+          "kind": "condition",
+          "line": 5,
+          "replacement": "<",
+          "retained": "fd9d2470079540c558d36ba279178c0c6206236fae4dc552dd89fd7ab79751f2",
+          "status": "screened",
+          "text": "<=",
+          "version": "fdc505402f00f223225051a99958a4d393e1cebe634c7bc03ade5bb9fa862b5a"
+        },
+        {
+          "affected": 77,
+          "audit": "a068a8482e2220b4e60781837e2d502e7bbc956cfe2d2c15d949f4bf757f249e",
+          "exposed": {
+            "fixed": 6,
+            "joint": 6,
+            "local": 6
+          },
+          "kind": "field",
+          "line": 5,
+          "new": [
+            0,
+            1,
+            2,
+            4,
+            5,
+            7,
+            8,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15,
+            16,
+            17,
+            18,
+            19,
+            20,
+            21,
+            22,
+            23,
+            24,
+            25,
+            26,
+            27,
+            28,
+            29,
+            31,
+            32,
+            34,
+            35,
+            36,
+            37,
+            38,
+            39,
+            40,
+            41,
+            42,
+            43,
+            44,
+            49,
+            50,
+            52,
+            53,
+            54,
+            55,
+            56,
+            57,
+            58,
+            59,
+            62,
+            63,
+            65,
+            66,
+            67,
+            68,
+            69,
+            70,
+            74,
+            75,
+            76,
+            77,
+            78,
+            79,
+            80,
+            81,
+            83,
+            84,
+            85,
+            86,
+            88,
+            89,
+            90,
+            91,
+            92,
+            94,
+            95
+          ],
+          "replacement": "right",
+          "retained": "3c980ff0ed283c3a0fdeab831ffb26e1936842914fad0dbf7d1a124dde77f647",
+          "status": "introduced",
+          "text": "left",
+          "version": "bab2af85d54b7ec6b02d42cf38991ab532dbb12f40961369ea46a156a8d14206"
+        },
+        {
+          "kind": "condition",
+          "line": 4,
+          "replacement": "<",
+          "retained": "367d712b7ebed3c83bd420919af4ca50fa1be593816a87d743415db68e88786e",
+          "status": "screened",
+          "text": "<=",
+          "version": "79b56aedd0da40765322b551b0dd407d5ef43d433fdb60fb59ec228316dbcfe1"
+        },
+        {
+          "affected": 40,
+          "audit": "a66d4c4d288c8e81f746f1070fa4d16f2e8445ab9aa0799116b6219452c3d38d",
+          "exposed": {
+            "fixed": 2,
+            "joint": 1,
+            "local": 2
+          },
+          "kind": "branch",
+          "line": 5,
+          "new": [
+            0,
+            1,
+            4,
+            5,
+            7,
+            12,
+            15,
+            16,
+            17,
+            18,
+            21,
+            23,
+            25,
+            26,
+            29,
+            32,
+            36,
+            40,
+            41,
+            42,
+            43,
+            44,
+            49,
+            53,
+            54,
+            57,
+            59,
+            62,
+            63,
+            65,
+            67,
+            69,
+            75,
+            77,
+            80,
+            85,
+            88,
+            90,
+            91,
+            95
+          ],
+          "replacement": "true",
+          "retained": "3c980ff0ed283c3a0fdeab831ffb26e1936842914fad0dbf7d1a124dde77f647",
+          "status": "introduced",
+          "text": "d<=x.left",
+          "version": "835fa24b340b7cdc8440e6bc74b57a8b954c7169f74d43b40ae7832d7f3d6883"
+        },
+        {
+          "affected": 71,
+          "audit": "9366da712e621b2875b7ae67d60112dab2c5aa22d8528b1e62e89b4f5209d3dd",
+          "exposed": {
+            "fixed": 5,
+            "joint": 4,
+            "local": 4
+          },
+          "kind": "field",
+          "line": 4,
+          "new": [
+            0,
+            1,
+            2,
+            4,
+            5,
+            7,
+            10,
+            12,
+            13,
+            14,
+            15,
+            16,
+            17,
+            18,
+            19,
+            20,
+            21,
+            22,
+            23,
+            25,
+            26,
+            27,
+            28,
+            29,
+            31,
+            32,
+            34,
+            35,
+            36,
+            37,
+            39,
+            40,
+            41,
+            42,
+            43,
+            44,
+            49,
+            50,
+            53,
+            54,
+            55,
+            56,
+            57,
+            59,
+            62,
+            63,
+            65,
+            66,
+            67,
+            68,
+            69,
+            70,
+            74,
+            75,
+            76,
+            77,
+            78,
+            79,
+            80,
+            81,
+            83,
+            84,
+            85,
+            86,
+            88,
+            89,
+            90,
+            91,
+            92,
+            94,
+            95
+          ],
+          "replacement": "right",
+          "retained": "3c980ff0ed283c3a0fdeab831ffb26e1936842914fad0dbf7d1a124dde77f647",
+          "status": "introduced",
+          "text": "left",
+          "version": "49ab6a0df1855592b6d5a7bcb7c235cd9e7c3c69d73d46ba3d14522b9c947c9f"
+        },
+        {
+          "kind": "branch",
+          "line": 4,
+          "replacement": "false",
+          "retained": "451dd86359dcd8ffb406f0fe7662ef03e624cb53b27b5dd33b51334b11437e3c",
+          "status": "screened",
+          "text": "d<=x.right",
+          "version": "7535c784675576243ca04f478a5804e901b5b07b4dc445d9ab3530073bbdd0a5"
+        },
+        {
+          "affected": 77,
+          "audit": "89e55df40165ab500201975a394833364f1e77e3c53178839f2b5b426d50ef7e",
+          "exposed": {
+            "fixed": 6,
+            "joint": 6,
+            "local": 6
+          },
+          "kind": "field",
+          "line": 4,
+          "new": [
+            0,
+            1,
+            2,
+            4,
+            5,
+            7,
+            8,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15,
+            16,
+            17,
+            18,
+            19,
+            20,
+            21,
+            22,
+            23,
+            24,
+            25,
+            26,
+            27,
+            28,
+            29,
+            31,
+            32,
+            34,
+            35,
+            36,
+            37,
+            38,
+            39,
+            40,
+            41,
+            42,
+            43,
+            44,
+            49,
+            50,
+            52,
+            53,
+            54,
+            55,
+            56,
+            57,
+            58,
+            59,
+            62,
+            63,
+            65,
+            66,
+            67,
+            68,
+            69,
+            70,
+            74,
+            75,
+            76,
+            77,
+            78,
+            79,
+            80,
+            81,
+            83,
+            84,
+            85,
+            86,
+            88,
+            89,
+            90,
+            91,
+            92,
+            94,
+            95
+          ],
+          "replacement": "left",
+          "retained": "3c980ff0ed283c3a0fdeab831ffb26e1936842914fad0dbf7d1a124dde77f647",
+          "status": "introduced",
+          "text": "right",
+          "version": "ec99f072bc2ddd05743cce5f3189e0042239f6b84f167e0eb039a5c7ed1cefb3"
+        },
+        {
+          "affected": 37,
+          "audit": "94948ce82fa9f80427e6f913e65020d235c77c581e319f006c0799d1fa1625b7",
+          "exposed": {
+            "fixed": 4,
+            "joint": 5,
+            "local": 4
+          },
+          "kind": "branch",
+          "line": 4,
+          "new": [
+            2,
+            8,
+            10,
+            11,
+            13,
+            14,
+            19,
+            20,
+            22,
+            24,
+            27,
+            28,
+            31,
+            34,
+            35,
+            37,
+            38,
+            39,
+            50,
+            52,
+            55,
+            56,
+            58,
+            66,
+            68,
+            70,
+            74,
+            76,
+            78,
+            79,
+            81,
+            83,
+            84,
+            86,
+            89,
+            92,
+            94
+          ],
+          "replacement": "true",
+          "retained": "3c980ff0ed283c3a0fdeab831ffb26e1936842914fad0dbf7d1a124dde77f647",
+          "status": "introduced",
+          "text": "d<=x.right",
+          "version": "c159b588695ab769bb2530de3c9e7eac343df1604723fd3d5559f4549c5909ee"
+        },
+        {
+          "affected": 71,
+          "audit": "2e0dca1024a9b6a68a07f5a6a05cf71470ecb79d584ffedfa73ec37832470763",
+          "exposed": {
+            "fixed": 5,
+            "joint": 6,
+            "local": 4
+          },
+          "kind": "field",
+          "line": 5,
+          "new": [
+            0,
+            1,
+            2,
+            4,
+            5,
+            8,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15,
+            18,
+            19,
+            20,
+            21,
+            22,
+            23,
+            24,
+            25,
+            26,
+            27,
+            28,
+            29,
+            31,
+            34,
+            35,
+            36,
+            37,
+            38,
+            39,
+            40,
+            41,
+            43,
+            44,
+            49,
+            50,
+            52,
+            53,
+            54,
+            55,
+            56,
+            57,
+            58,
+            59,
+            62,
+            63,
+            65,
+            66,
+            67,
+            68,
+            69,
+            70,
+            74,
+            75,
+            76,
+            77,
+            78,
+            79,
+            80,
+            81,
+            83,
+            84,
+            85,
+            86,
+            88,
+            89,
+            90,
+            92,
+            94,
+            95
+          ],
+          "replacement": "right",
+          "retained": "3c980ff0ed283c3a0fdeab831ffb26e1936842914fad0dbf7d1a124dde77f647",
+          "status": "introduced",
+          "text": "left",
+          "version": "10127b2b5254624f930e6723510b8f86ed55d4ba02961d97dab847c53c9b96bb"
+        }
+      ]
+    },
+    "p009": {
+      "available": 23,
+      "before": "052d37137ff0c2148a5621dfcc6916785061488be7644739594895c25f271a51",
+      "clean": "0e41d4e25c55699dbcbecfb3a7207b8bd4b135fe6a49d6309860cb0bceb97356",
+      "ids": {
+        "fixed": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5
+        ],
+        "joint": [
+          6,
+          7,
+          2,
+          9,
+          10,
+          11
+        ],
+        "local": [
+          6,
+          7,
+          2,
+          1,
+          8,
+          5
+        ]
+      },
+      "independent": 94,
+      "kind": "control",
+      "legacy": "2b80c756118e3ffdfe08475218c16c877837f2040b4ff5449606bb1565a7c59a",
+      "parent": "4a0226f9bf8cec9e4cd52723409646513521345888df9e42ea9ca9daa35e6dfa",
+      "status": "ready",
+      "suite": "443d043ce166e675d00bc9b8434c435878a8e5107dbddcca6a576f689a5a9ec8",
+      "task": "cursor",
+      "variants": [
+        {
+          "kind": "boundary",
+          "line": 6,
+          "replacement": "1",
+          "retained": "54bd8179397f23874055a00cb425c35cdd43a0f85b6a655ff9e97f13b29238bb",
+          "status": "screened",
+          "text": "2",
+          "version": "0efd5e6398ef15120af82000e0847c2d1138fb5ff09d5cc27fcf95c7562af86f"
+        },
+        {
+          "affected": 0,
+          "audit": "8d48870b087adb4c0ee23c6bfb23c26507208f7f6b51c194d030c7d584d31f43",
+          "exposed": {
+            "fixed": 0,
+            "joint": 0,
+            "local": 0
+          },
+          "kind": "condition",
+          "line": 3,
+          "new": [],
+          "replacement": "==",
+          "retained": "034c8560e2403ab70384a62265b71630e5ce432bd96318ae9f7d65e8017b245d",
+          "status": "no_independent_failure",
+          "text": "===",
+          "version": "d927309fda4516dd1f562a324070d08758013849e1f060af0eb1d21a3e7a51fa"
+        },
+        {
+          "kind": "branch",
+          "line": 7,
+          "replacement": "false",
+          "retained": "62d47d19dcf61a6c092287da39fa72ff38aa593c13c89fd6b6c00d12b2786bf4",
+          "status": "screened",
+          "text": "contains(start,start+1)",
+          "version": "2b18ca13a5bb07123d9cabb9bfca598564363149633b4cf1161bcef87b5722a1"
+        },
+        {
+          "kind": "fallback",
+          "line": 3,
+          "replacement": "(x.at>=a)",
+          "retained": "00cbd14086ad83599ead52cc98dbbe938e113c8d090deedec8c8451673c010ae",
+          "status": "screened",
+          "text": "x.at>=a&&(x.at<b||(x.inclusive&&x.at===b))",
+          "version": "8504c521d7758c36c77bec4605c7d04d147d4486ba684341113fad85b8911049"
+        },
+        {
+          "kind": "condition",
+          "line": 3,
+          "replacement": "||",
+          "retained": "e59eba66633a4b026cba7b877b21c8e67838bc8817ac4a3474ee9389155ec8fa",
+          "status": "screened",
+          "text": "&&",
+          "version": "cb3b7c79907e19241048648fc5b492071a34c342f9ca2948abbaaa46f379f932"
+        },
+        {
+          "kind": "boundary",
+          "line": 7,
+          "replacement": "2",
+          "retained": "e59eba66633a4b026cba7b877b21c8e67838bc8817ac4a3474ee9389155ec8fa",
+          "status": "screened",
+          "text": "1",
+          "version": "8b91cefc9f035fc4fc13f5c595a827b1414e7b76dc1608839050499353e6aca8"
+        },
+        {
+          "kind": "branch",
+          "line": 4,
+          "replacement": "true",
+          "retained": "73a5a7a77a2b515a2fc8032bfe1c5a74dac9b9e496508d29883316cc2ce98b0f",
+          "status": "screened",
+          "text": "!contains(0,limit)",
+          "version": "ab62df1d5e4a1bd8ad4f4d0a7884557a5f83b8d83bee512206295ff9421fcabe"
+        },
+        {
+          "affected": 12,
+          "audit": "cc730c406984185f4d7fcd89fad696dba8f8b3beb3aecd9b8c5dc61c7a21845c",
+          "exposed": {
+            "fixed": 2,
+            "joint": 1,
+            "local": 2
+          },
+          "kind": "fallback",
+          "line": 3,
+          "new": [
+            1,
+            2,
+            16,
+            26,
+            33,
+            38,
+            40,
+            44,
+            45,
+            54,
+            59,
+            61
+          ],
+          "replacement": "(x.at<b)",
+          "retained": "034c8560e2403ab70384a62265b71630e5ce432bd96318ae9f7d65e8017b245d",
+          "status": "introduced",
+          "text": "x.at<b||(x.inclusive&&x.at===b)",
+          "version": "14a77f73874da584a0827dec9c13e49380e053f7ab369f9308689cf6c78f1f63"
+        },
+        {
+          "kind": "condition",
+          "line": 3,
+          "replacement": ">",
+          "retained": "be72fb69c0844c1b6cfe16b102f8cd115d97e93dc13c0fe7260a6fd4cf5e20dc",
+          "status": "screened",
+          "text": ">=",
+          "version": "5f14a44bebd77422f16654ca6a29b963612e34ec91f0c558d3507ff8da59d5b7"
+        },
+        {
+          "kind": "boundary",
+          "line": 6,
+          "replacement": "3",
+          "retained": "c24d4fb5063d9b4e595677fba4b7f25c63916a4875839e3781ac3e2743dc862b",
+          "status": "screened",
+          "text": "2",
+          "version": "8c1c026a8500b7012011d6876f9e89eebf3fd6be113b414daff8dffcfa137859"
+        },
+        {
+          "kind": "branch",
+          "line": 4,
+          "replacement": "false",
+          "retained": "1dd95f3248b76572154372a0e9a6c5f2553d600e0b1898261f5d0e717e2f35bc",
+          "status": "screened",
+          "text": "!contains(0,limit)",
+          "version": "649dfe800c5c28325098eb5fd1f1e4212bbc41d1c8da7f0e264ec1ce167980d5"
+        },
+        {
+          "kind": "fallback",
+          "line": 3,
+          "replacement": "(x.inclusive)",
+          "retained": "8565c7e03e52e67f04d4a353337bb290547d33449cfd04e436d803105b8a80d0",
+          "status": "screened",
+          "text": "x.inclusive&&x.at===b",
+          "version": "fd4e9fca2f3a865525545b9c1859ace2fbc48e23e453d9ef63f58772abeabd10"
+        }
+      ]
+    },
+    "p010": {
+      "available": 2,
+      "before": "ac6de1d1aeebcb87c59dbe93bde45e850a8f828484c63582b63283ea0da59aa7",
+      "clean": "dc6997cc0eaaf096d8c3f302dfd3f51a11f121e1092847b86a881738206101c8",
+      "ids": {
+        "fixed": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5
+        ],
+        "joint": [
+          0,
+          1,
+          2,
+          9,
+          10,
+          11
+        ],
+        "local": [
+          0,
+          1,
+          2,
+          6,
+          7,
+          8
+        ]
+      },
+      "independent": 96,
+      "kind": "control",
+      "legacy": "0780b7ddc3f3267070cb43628fc8b02b4c17d7ccbfbbbd8d332c2580f39580ea",
+      "parent": "b7add7e3ca1f24b147f5499a411d0950fca217382b82f8be8b77d374a6edf8a0",
+      "status": "ready",
+      "suite": "52e891603e96d106c372e5da07fbe37384f17920542d791bc90e8a90569e1e13",
+      "task": "anchor",
+      "variants": [
+        {
+          "kind": "boundary",
+          "line": 2,
+          "replacement": "0",
+          "retained": "b5a8131a5c9eee648ec1d37222afc0f16c8bf891de32da9091760f91ec52a2b4",
+          "status": "screened",
+          "text": "1",
+          "version": "d5077e0f8271ea25f262df5f7436e9d8f4650033c3595d2fc024bb29e74da121"
+        },
+        {
+          "kind": "boundary",
+          "line": 2,
+          "replacement": "2",
+          "retained": "55bbfbee5a843ac55d1677461223fd4c52ddc4e6ef5799dd3b3f43610347d19d",
+          "status": "screened",
+          "text": "1",
+          "version": "07ac1426c827982907c173ebe1bbd5313a504562e54ef2ed45d5379352fdeee7"
+        }
+      ]
+    },
+    "p011": {
+      "available": 7,
+      "before": "c59bbe59f692a8d7129ded307b2c766bae207fc6e2b3cac7f8c9d92041bbd06c",
+      "clean": "e22550ac06eca902b185c8203a421cfe0b330b71b550c6fd4d05c8845786e690",
+      "ids": {
+        "fixed": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5
+        ],
+        "joint": [
+          3,
+          6,
+          2,
+          10,
+          11,
+          12
+        ],
+        "local": [
+          3,
+          6,
+          2,
+          7,
+          8,
+          9
+        ]
+      },
+      "independent": 96,
+      "kind": "control",
+      "legacy": "b7e4e7eab7075f738db346a678313b430a5be1bb90cf52245a329c078bc1ccfb",
+      "parent": "fd24e36fdf5b386ba42427b602fd57d4e34aada1d1ba86c2e8a5dac626c07dac",
+      "status": "ready",
+      "suite": "cb4de06421fbb884b799e0a4067b79b2915ed40459bcb727a3f028115180ec0b",
+      "task": "lookup",
+      "variants": [
+        {
+          "kind": "branch",
+          "line": 3,
+          "replacement": "true",
+          "retained": "7790ada8bb4a8b2ff5efb304d5c8a394f4987fee835bf5a67fb7fab70cbe59c0",
+          "status": "screened",
+          "text": "section && x.key in section",
+          "version": "7c97abc49db35a92918d5a1a37a1eae73172f73d07103a12fc85f351b5ce3ed0"
+        },
+        {
+          "kind": "condition",
+          "line": 3,
+          "replacement": "||",
+          "retained": "7790ada8bb4a8b2ff5efb304d5c8a394f4987fee835bf5a67fb7fab70cbe59c0",
+          "status": "screened",
+          "text": "&&",
+          "version": "82b2103267b345c6bedd6082422a9fbc8b4e9d90186d8b0557ea198b0eb10e9d"
+        },
+        {
+          "kind": "fallback",
+          "line": 3,
+          "replacement": "(section)",
+          "retained": "7790ada8bb4a8b2ff5efb304d5c8a394f4987fee835bf5a67fb7fab70cbe59c0",
+          "status": "screened",
+          "text": "section && x.key in section",
+          "version": "399bd962d621ed63601c0b43d31d7ab61d1e5b3cc37d0d08bf8bb8e0e4965171"
+        },
+        {
+          "kind": "field",
+          "line": 3,
+          "replacement": "section",
+          "retained": "f40e2fde5fac34fa3f4670f288738e0f57015a9b497e9bc96ceb2b3f5895dd38",
+          "status": "screened",
+          "text": "key",
+          "version": "73061427464f6b62ec1ce73bd2c16ad76f3545198dc72557aed90b716368f930"
+        },
+        {
+          "kind": "field",
+          "line": 2,
+          "replacement": "key",
+          "retained": "f40e2fde5fac34fa3f4670f288738e0f57015a9b497e9bc96ceb2b3f5895dd38",
+          "status": "screened",
+          "text": "section",
+          "version": "f90a9c3204b132eebbe4214a0180d21747ed7297a09a10a1fc0be352508022c8"
+        },
+        {
+          "kind": "branch",
+          "line": 3,
+          "replacement": "false",
+          "retained": "f40e2fde5fac34fa3f4670f288738e0f57015a9b497e9bc96ceb2b3f5895dd38",
+          "status": "screened",
+          "text": "section && x.key in section",
+          "version": "b372b001d2faed3ed9a73d9d395b6f716434e0577f255d27f4ca0c4ba2fc0d59"
+        },
+        {
+          "kind": "field",
+          "line": 3,
+          "replacement": "section",
+          "retained": "dc7f28aa0668891f0fa3a0896d2cd75fdf27139845378356a7d203cec3d4448e",
+          "status": "screened",
+          "text": "key",
+          "version": "f0c85b81dcd6372ccd51c4c9aa4602a79e292f25be8a9df3022cfc582b1ba2af"
+        }
+      ]
+    },
+    "p012.joint": {
+      "available": 1,
+      "before": "789f988919f249760e74c8b9377c633d614d0e8fa178bec98027f8980eea7cf4",
+      "clean": "d91e08adc2f8cecb2b75a6334ead0accf120aefebc78cb355ffc0603a7272441",
+      "ids": {
+        "fixed": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5
+        ],
+        "joint": [
+          6,
+          7,
+          8,
+          12,
+          13,
+          14
+        ],
+        "local": [
+          6,
+          7,
+          8,
+          9,
+          10,
+          11
+        ]
+      },
+      "independent": 95,
+      "kind": "repair",
+      "legacy": "7523a8c5527e3a0fbbfa11c9e83e57c21b88d9f4ae601f29b28d8d66bad355dd",
+      "parent": "1eac96ea2c2a83f25837c5cf365263671277f12bc742388ddb6a04c06dbb8df8",
+      "status": "ready",
+      "suite": "c48d5bb4ea58b621085c6151bab2a3898ed288613f5f040db235760d1702075f",
+      "task": "xml",
+      "variants": [
+        {
+          "kind": "pattern",
+          "line": 5,
+          "replacement": "/&/",
+          "retained": "cd45b87d57dffb4bf49e7d5fe37e1f7036abaca31ff36cb89711af7f80ebab4b",
+          "status": "screened",
+          "text": "/&/g",
+          "version": "6df87d3d143e820ce2cbaa411f45d09c8904b41606e3d76d9f974c83325b8a21"
+        }
+      ]
+    },
+    "p013": {
+      "available": 80,
+      "before": "0ae0fee41277d8aa7bb9d73f95097ec8d94553147e66621a6c59af80bc350517",
+      "clean": "1c42fde827467c2661cdff9e3f7b2aaa0245f7ebc838137bd7b9515e0e45a937",
+      "ids": {
+        "fixed": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5
+        ],
+        "joint": [
+          3,
+          6,
+          2,
+          5,
+          0,
+          7
+        ],
+        "local": [
+          3,
+          6,
+          2,
+          5,
+          0,
+          7
+        ]
+      },
+      "independent": 96,
+      "kind": "draft",
+      "legacy": "49144badddfbf5d61d57e91e13d3de1bd8bcc64806fec1a8bcbd07824145fe25",
+      "parent": "15a9ae4c985118b0c11457eaa85b8750769e500fb41c95a129802e379b43ea11",
+      "status": "ready",
+      "suite": "67b7c905ca6ef2fb083818103c68da26392f39520a2936da18c96b8cf711f0c5",
+      "task": "fold",
+      "variants": [
+        {
+          "affected": 11,
+          "audit": "1a16058308b6146234bb7aba9ed61a91e819a38fe9e6d1b5b73c85a008d81804",
+          "exposed": {
+            "fixed": 3,
+            "joint": 2,
+            "local": 2
+          },
+          "kind": "boundary",
+          "line": 31,
+          "new": [
+            7,
+            9,
+            12,
+            13,
+            17,
+            36,
+            54,
+            69,
+            78,
+            93,
+            95
+          ],
+          "replacement": "2",
+          "retained": "38d823770a943b5118754fff2cff186cecff8028943aff62d6005a071ceac21f",
+          "status": "introduced",
+          "text": "1",
+          "version": "c412da426ccd23838082e16f621641d375d39ab457ed89b2550277d80da1222f"
+        },
+        {
+          "kind": "condition",
+          "line": 15,
+          "replacement": "===",
+          "retained": "e66ec7c990dcc83164c10f33aff68a0b7d344b12d054bbb0f56a417f5b97f3db",
+          "status": "screened",
+          "text": "!==",
+          "version": "d9c4beef97dcdc4121f9b04f1220f823402023a7c399bb0ad044db548c5c83c7"
+        },
+        {
+          "affected": 0,
+          "audit": "e99d064a9ea6ccc120ac121673b87496709eaefc027dd33242ca00330648067f",
+          "exposed": {
+            "fixed": 0,
+            "joint": 0,
+            "local": 0
+          },
+          "kind": "fallback",
+          "line": 17,
+          "new": [],
+          "replacement": "(next && next !== ' ')",
+          "retained": "38d823770a943b5118754fff2cff186cecff8028943aff62d6005a071ceac21f",
+          "status": "no_independent_failure",
+          "text": "next && next !== ' ' && next !== '\\n'",
+          "version": "c87f16fbc3d853b268ce2bf787a0b35bd25f25ad3beff6109e09d7451c09a552"
+        },
+        {
+          "kind": "branch",
+          "line": 4,
+          "replacement": "true",
+          "retained": "e66ec7c990dcc83164c10f33aff68a0b7d344b12d054bbb0f56a417f5b97f3db",
+          "status": "screened",
+          "text": "text.length <= endStep",
+          "version": "1bcd1909034482d27aa80ab90d9faa9fa8e18bc6f257013d4f0584ae99039097"
+        },
+        {
+          "kind": "field",
+          "line": 2,
+          "replacement": "offset",
+          "retained": "4279f758317c3f62076148bd718e7c07582a016ebf5687b3062de2d4c3b50ceb",
+          "status": "screened",
+          "text": "width",
+          "version": "565c8ff2b5d16ce8c4469b6642e4fd7b66f7ac6d35f9e08a5e578856bb1b2607"
+        },
+        {
+          "kind": "boundary",
+          "line": 27,
+          "replacement": "1",
+          "retained": "e66ec7c990dcc83164c10f33aff68a0b7d344b12d054bbb0f56a417f5b97f3db",
+          "status": "screened",
+          "text": "0",
+          "version": "294e68b87ba37777224286a82fc06eeda52cc107bc1d8fba817c215a9ccdf2f7"
+        },
+        {
+          "affected": 3,
+          "audit": "9bbce0f901bc1bb6c9080b85c8b16a3ff1489cca1068f65e6c247f518c93f7b3",
+          "exposed": {
+            "fixed": 0,
+            "joint": 0,
+            "local": 0
+          },
+          "kind": "condition",
+          "line": 4,
+          "new": [
+            46,
+            52,
+            73
+          ],
+          "replacement": "<",
+          "retained": "38d823770a943b5118754fff2cff186cecff8028943aff62d6005a071ceac21f",
+          "status": "introduced",
+          "text": "<=",
+          "version": "66b963cd0061cb7b599106e5c525181ca8a0d0b788b103533d94a90a57a1f8e3"
+        },
+        {
+          "affected": 12,
+          "audit": "7dbb12b8e79eee4f90be72f106132f9c1edc9ff7c635b20ed8fa7f129bd46abb",
+          "exposed": {
+            "fixed": 0,
+            "joint": 0,
+            "local": 0
+          },
+          "kind": "fallback",
+          "line": 15,
+          "new": [
+            10,
+            13,
+            35,
+            38,
+            39,
+            54,
+            62,
+            75,
+            77,
+            78,
+            81,
+            89
+          ],
+          "replacement": "(ch === ' ' && prev)",
+          "retained": "38d823770a943b5118754fff2cff186cecff8028943aff62d6005a071ceac21f",
+          "status": "introduced",
+          "text": "ch === ' ' && prev && prev !== ' '",
+          "version": "0febf9f4bcc71f9c7f02fde4fd4b28bd6fd91f3de992698211c52d98a300092a"
+        },
+        {
+          "affected": 9,
+          "audit": "bd13838daf67a25837c113813a0b355d237b20870c8a232abce1e2fb5f082a0c",
+          "exposed": {
+            "fixed": 0,
+            "joint": 0,
+            "local": 0
+          },
+          "kind": "branch",
+          "line": 17,
+          "new": [
+            10,
+            13,
+            35,
+            39,
+            54,
+            75,
+            77,
+            78,
+            81
+          ],
+          "replacement": "true",
+          "retained": "38d823770a943b5118754fff2cff186cecff8028943aff62d6005a071ceac21f",
+          "status": "introduced",
+          "text": "next && next !== ' ' && next !== '\\n' && next !== '\\t'",
+          "version": "10b68347a9aab4e815c49fe37d0a7a0050ee7cd52f0942cfec0adee7e959ce60"
+        },
+        {
+          "kind": "field",
+          "line": 2,
+          "replacement": "width",
+          "retained": "9aa0e61110e18ce390f21b4f08b7e4de5bf5ad7eb21a46e845bab00eb76a4519",
+          "status": "screened",
+          "text": "offset",
+          "version": "cba4515390e645ea2f21e7e49c6ba9b7bd7fac2a7517732eec237fc31256c609"
+        },
+        {
+          "affected": 3,
+          "audit": "a23e2cdb57c71c49101cf95080cf669a501758f979d236ed38a6c54d1a7ac47a",
+          "exposed": {
+            "fixed": 0,
+            "joint": 0,
+            "local": 0
+          },
+          "kind": "boundary",
+          "line": 3,
+          "new": [
+            62,
+            90,
+            93
+          ],
+          "replacement": "2",
+          "retained": "38d823770a943b5118754fff2cff186cecff8028943aff62d6005a071ceac21f",
+          "status": "introduced",
+          "text": "1",
+          "version": "88588cb80ba183e19752e4bf06409550b795d5ce7503c881a23ac90f89cf99d9"
+        },
+        {
+          "kind": "condition",
+          "line": 27,
+          "replacement": "!==",
+          "retained": "e66ec7c990dcc83164c10f33aff68a0b7d344b12d054bbb0f56a417f5b97f3db",
+          "status": "screened",
+          "text": "===",
+          "version": "05ccbc02ef6829961d7f0df78dc257b0b3d6d7a5172b4df048370a8585624ded"
+        }
+      ]
+    },
+    "p014": {
+      "available": 4,
+      "before": "9b60fd204a5520e9d50eebf066f5d7de12119a7d034835d1f8f71872dd2cb912",
+      "clean": "073e9ba1db8ac7cdaf3f69f3a910d897f22757f9ba0d82073999ec1c4c3c0b82",
+      "ids": {
+        "fixed": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5
+        ],
+        "joint": [
+          3,
+          6,
+          7,
+          11,
+          12,
+          13
+        ],
+        "local": [
+          3,
+          6,
+          7,
+          8,
+          9,
+          10
+        ]
+      },
+      "independent": 96,
+      "kind": "control",
+      "legacy": "85292dd771a5b6d5f66e508d6ea6beef6dd2b44d72744280ad9257eff55b08e3",
+      "parent": "c3c924ea7aead5327173957982ebfcca2dfa1b7f5766e6cae07aef76564c4fff",
+      "status": "ready",
+      "suite": "0563e0dcde718b2fc2d8f67f953fcbabd7e0ed5cbe922f68a8f9219d6b8c0eb8",
+      "task": "headers",
+      "variants": [
+        {
+          "kind": "field",
+          "line": 5,
+          "replacement": "after",
+          "retained": "fae1ccba86457ed5a9b100dccbf00a868eaf9f44bffaab129abd0a148af874c2",
+          "status": "screened",
+          "text": "before",
+          "version": "c6e4d66502af753fd10a3de044806fe7b883e5f4ed751838d61f69314262f36e"
+        },
+        {
+          "kind": "field",
+          "line": 6,
+          "replacement": "after",
+          "retained": "148595421b2874d491f72128a054530f1b7cc62c4020d227dac8870b05b9e1ce",
+          "status": "screened",
+          "text": "before",
+          "version": "fde9add9c7f47343b5e675fe25a00e1bb48b88cf26f46f9ab74380e3054df419"
+        },
+        {
+          "kind": "field",
+          "line": 3,
+          "replacement": "before",
+          "retained": "32615bf2ea789d5627a3059edfcec622a5987fc96737ed848a8484473e724451",
+          "status": "screened",
+          "text": "after",
+          "version": "e53e16134f37a439a6f22744371b68757c9a7e3a3028fffa424b6d4606a9a691"
+        },
+        {
+          "kind": "field",
+          "line": 4,
+          "replacement": "before",
+          "retained": "5f7a6773fa4177fd699d49dd28df0deecef8102fa0c62dbc5d4921c94499a46a",
+          "status": "screened",
+          "text": "after",
+          "version": "e3e77a4cff1510853dd58a9a33439bbf651765baa684e695a398cdc9af3f8d55"
+        }
+      ]
+    },
+    "p015": {
+      "available": 11,
+      "before": "dd557427fc09a74b126db59c08998856d57561b058a2bc8b26876ccbbc302451",
+      "clean": "6188b43ba36fddf43b927b62b899eb7338a75872977b35b0f874fe63cd107c75",
+      "ids": {
+        "fixed": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5
+        ],
+        "joint": [
+          6,
+          7,
+          5,
+          11,
+          12,
+          13
+        ],
+        "local": [
+          6,
+          7,
+          5,
+          8,
+          9,
+          10
+        ]
+      },
+      "independent": 96,
+      "kind": "control",
+      "legacy": "3da487337344e61c7157bc0c123d434e8a8abd5b288962fe06bd9bcf97c8acca",
+      "parent": "ed0a821cfe39bada19d78a15c1469a2950bef2d6d334189e12cb02bfcdef838e",
+      "status": "ready",
+      "suite": "8961adf40415ae8948345e04c128853609f13eb9756a7233f3308d6404e787be",
+      "task": "attach",
+      "variants": [
+        {
+          "kind": "branch",
+          "line": 7,
+          "replacement": "false",
+          "retained": "dcd1c244725d39d249514a012408fd1dbfc0ec188179748380ee56926700db15",
+          "status": "screened",
+          "text": "text.endsWith(' ')",
+          "version": "f7d1c46471bd79175d9cc8b9724497989bb937ecc9fe6bba981b3e2d28dceda8"
+        },
+        {
+          "kind": "pattern",
+          "line": 4,
+          "replacement": "/^(?! *$)/m",
+          "retained": "e472ea8ec4003ccd09fc5a3ccfd134c36ebe750e5bb4ada26781a0d819d95caf",
+          "status": "screened",
+          "text": "/^(?! *$)/gm",
+          "version": "b8349621f86bc93406798977dba64a2261927964815b73d6925a521c1b39b081"
+        },
+        {
+          "affected": 19,
+          "audit": "e5644fc4958ac7f1105173523a93bba8209ccdabae7d262bf3caa5a8ec9ce1c5",
+          "exposed": {
+            "fixed": 0,
+            "joint": 1,
+            "local": 0
+          },
+          "kind": "boundary",
+          "line": 3,
+          "new": [
+            3,
+            11,
+            14,
+            15,
+            18,
+            26,
+            28,
+            37,
+            39,
+            41,
+            43,
+            45,
+            55,
+            62,
+            63,
+            74,
+            76,
+            85,
+            94
+          ],
+          "replacement": "0",
+          "retained": "d8aa4107caadc36282334e4247b0bccb2a83bd3b0bb13a4ae84699cdd61b3710",
+          "status": "introduced",
+          "text": "1",
+          "version": "d29e31a90e8652c453631187496f7b7c316164898427909c5f0b1c41648085ee"
+        },
+        {
+          "kind": "branch",
+          "line": 3,
+          "replacement": "true",
+          "retained": "cff2b795bf9787efe290cfa6ab7c91179cdefe2b9617b5d3026a875ec7e99e32",
+          "status": "screened",
+          "text": "/^\\n+$/.test(comment)",
+          "version": "806124b73ae2415f81b6644f3a547a63a4bb49b2634840044f0ad55dcfa4007a"
+        },
+        {
+          "affected": 9,
+          "audit": "97977306ea6d9903027998e1cc6cb4e77503b2f1d622b6173f0de8e7593e1bfd",
+          "exposed": {
+            "fixed": 0,
+            "joint": 0,
+            "local": 0
+          },
+          "kind": "boundary",
+          "line": 3,
+          "new": [
+            3,
+            37,
+            43,
+            45,
+            62,
+            63,
+            76,
+            85,
+            94
+          ],
+          "replacement": "2",
+          "retained": "d8aa4107caadc36282334e4247b0bccb2a83bd3b0bb13a4ae84699cdd61b3710",
+          "status": "introduced",
+          "text": "1",
+          "version": "48f80ce4ed7f7f963c3538e7ad87a9bc88180128e2f1f9c079f3bb578a222d80"
+        },
+        {
+          "affected": 74,
+          "audit": "bf087890ab62fc3a10c2225a71285b4a47fe00eb95bd31d3948e396c34d88a35",
+          "exposed": {
+            "fixed": 0,
+            "joint": 2,
+            "local": 2
+          },
+          "kind": "branch",
+          "line": 5,
+          "new": [
+            3,
+            4,
+            5,
+            6,
+            8,
+            9,
+            10,
+            12,
+            13,
+            14,
+            15,
+            16,
+            17,
+            18,
+            19,
+            20,
+            21,
+            22,
+            23,
+            24,
+            26,
+            27,
+            28,
+            29,
+            30,
+            31,
+            32,
+            34,
+            35,
+            36,
+            37,
+            38,
+            39,
+            40,
+            41,
+            42,
+            43,
+            44,
+            46,
+            47,
+            51,
+            52,
+            53,
+            54,
+            56,
+            57,
+            58,
+            59,
+            61,
+            62,
+            64,
+            65,
+            67,
+            68,
+            70,
+            71,
+            72,
+            73,
+            74,
+            75,
+            76,
+            77,
+            80,
+            81,
+            83,
+            86,
+            87,
+            88,
+            89,
+            91,
+            92,
+            93,
+            94,
+            95
+          ],
+          "replacement": "true",
+          "retained": "d8aa4107caadc36282334e4247b0bccb2a83bd3b0bb13a4ae84699cdd61b3710",
+          "status": "introduced",
+          "text": "text.endsWith('\\n')",
+          "version": "e19752a106c4b6321934c5b1b03d8429bb2577e30414c18df8a83c11309b700a"
+        },
+        {
+          "affected": 48,
+          "audit": "297d71b5ab8663c1f0f48f51767aba557f5064136f61f3b5f2c3d52fe641fa3f",
+          "exposed": {
+            "fixed": 0,
+            "joint": 1,
+            "local": 1
+          },
+          "kind": "branch",
+          "line": 6,
+          "new": [
+            3,
+            5,
+            10,
+            13,
+            14,
+            15,
+            16,
+            18,
+            20,
+            22,
+            23,
+            26,
+            28,
+            29,
+            30,
+            35,
+            36,
+            37,
+            38,
+            39,
+            41,
+            44,
+            46,
+            47,
+            52,
+            53,
+            54,
+            57,
+            62,
+            67,
+            68,
+            70,
+            71,
+            72,
+            73,
+            74,
+            75,
+            76,
+            77,
+            80,
+            81,
+            83,
+            86,
+            87,
+            89,
+            92,
+            94,
+            95
+          ],
+          "replacement": "false",
+          "retained": "d8aa4107caadc36282334e4247b0bccb2a83bd3b0bb13a4ae84699cdd61b3710",
+          "status": "introduced",
+          "text": "note.includes('\\n')",
+          "version": "81766e679113cf3446a1edf6fe1a764584430b07a9f7c74ffed0d47cf374ee49"
+        },
+        {
+          "kind": "branch",
+          "line": 6,
+          "replacement": "true",
+          "retained": "72d9f5b69a0e51322e21201dbd9bce25257e2c862ccf981760491727f3e8c690",
+          "status": "screened",
+          "text": "note.includes('\\n')",
+          "version": "6d32b67b529f3d3742e58af096d012ab54b2cdf19e5b8c0ac031964fafae0804"
+        },
+        {
+          "affected": 19,
+          "audit": "e5644fc4958ac7f1105173523a93bba8209ccdabae7d262bf3caa5a8ec9ce1c5",
+          "exposed": {
+            "fixed": 0,
+            "joint": 1,
+            "local": 0
+          },
+          "kind": "branch",
+          "line": 3,
+          "new": [
+            3,
+            11,
+            14,
+            15,
+            18,
+            26,
+            28,
+            37,
+            39,
+            41,
+            43,
+            45,
+            55,
+            62,
+            63,
+            74,
+            76,
+            85,
+            94
+          ],
+          "replacement": "false",
+          "retained": "d8aa4107caadc36282334e4247b0bccb2a83bd3b0bb13a4ae84699cdd61b3710",
+          "status": "introduced",
+          "text": "/^\\n+$/.test(comment)",
+          "version": "d3da4a76c945efef48f4e6288492e21c60ee34d36e4ed7b99d24354ab43cc28b"
+        },
+        {
+          "kind": "branch",
+          "line": 7,
+          "replacement": "true",
+          "retained": "6e0bd0078c6b72a4b441fd09d5dac0d87c0051a25afc8f8e7a148c2858b0a8eb",
+          "status": "screened",
+          "text": "text.endsWith(' ')",
+          "version": "0db7fb624286d998c347348f57ee5e18813580d764edab5322e1c5ed3dc100f6"
+        },
+        {
+          "kind": "branch",
+          "line": 5,
+          "replacement": "false",
+          "retained": "fae1fa0b76f654b540bd1a281110a257f4e8426e3320090e43c591e3633e19f1",
+          "status": "screened",
+          "text": "text.endsWith('\\n')",
+          "version": "51bc11da48bcd01d4bf5f28668d619cf8d986f9313ca5cf2c718519d331f7cab"
+        }
+      ]
+    },
+    "p016": {
+      "available": 17,
+      "before": "ea819e8abacb0d17ef311c42db02fffed8a2b5da0d84b0c5ea6a4eeb27ff6f90",
+      "clean": "eb4a7997aa3e3262988c0fae2267ba5c92297109e1e3646f973a433f06efd96f",
+      "ids": {
+        "fixed": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5
+        ],
+        "joint": [
+          3,
+          0,
+          6,
+          10,
+          11,
+          12
+        ],
+        "local": [
+          3,
+          0,
+          6,
+          7,
+          8,
+          9
+        ]
+      },
+      "independent": 83,
+      "kind": "draft",
+      "legacy": "13fb46ab4bcaafe072ae99e4bed29c5b4c7e396726d897c084ba0651a782c348",
+      "parent": "9f05f5ee74514c877ebfd8458635383ddce650ede7606ae16f958ae9bb22756e",
+      "status": "ready",
+      "suite": "550472553c673770136ecc6ffec5e7f3fe27416575ceab74dc46e9e8991769f8",
+      "task": "radius",
+      "variants": [
+        {
+          "affected": 40,
+          "audit": "8c25847f6840e30238e60d1b5fd6d36a2cd0080350258897d4b23796db20864b",
+          "exposed": {
+            "fixed": 2,
+            "joint": 1,
+            "local": 2
+          },
+          "kind": "field",
+          "line": 3,
+          "new": [
+            0,
+            1,
+            4,
+            5,
+            7,
+            12,
+            15,
+            16,
+            17,
+            18,
+            21,
+            23,
+            25,
+            26,
+            29,
+            32,
+            36,
+            40,
+            41,
+            42,
+            43,
+            44,
+            49,
+            53,
+            54,
+            57,
+            59,
+            62,
+            63,
+            65,
+            67,
+            69,
+            75,
+            77,
+            80,
+            85,
+            88,
+            90,
+            91,
+            95
+          ],
+          "replacement": "left",
+          "retained": "3c980ff0ed283c3a0fdeab831ffb26e1936842914fad0dbf7d1a124dde77f647",
+          "status": "introduced",
+          "text": "right",
+          "version": "5031fd1ac50af7a9941277f8633ddd1fab7ea32e4e6e7fecd13502b9e8819173"
+        },
+        {
+          "kind": "branch",
+          "line": 5,
+          "replacement": "false",
+          "retained": "451dd86359dcd8ffb406f0fe7662ef03e624cb53b27b5dd33b51334b11437e3c",
+          "status": "screened",
+          "text": "d <= x.right",
+          "version": "f4e60f0cc40558093131ae95800134f5b70f106b2f031c784bd36ca7948af812"
+        },
+        {
+          "affected": 0,
+          "audit": "9e592b7ffdc3b8319e254a1663f0aa172e9e0fb606a2f118184e58eacd29afcf",
+          "exposed": {
+            "fixed": 0,
+            "joint": 0,
+            "local": 0
+          },
+          "kind": "condition",
+          "line": 3,
+          "new": [],
+          "replacement": ">=",
+          "retained": "3c980ff0ed283c3a0fdeab831ffb26e1936842914fad0dbf7d1a124dde77f647",
+          "status": "no_independent_failure",
+          "text": ">",
+          "version": "fe9ad50b0efacd3c166712e326aa46c59061d294d1adec5c0d8c902dde40548d"
+        },
+        {
+          "affected": 77,
+          "audit": "a068a8482e2220b4e60781837e2d502e7bbc956cfe2d2c15d949f4bf757f249e",
+          "exposed": {
+            "fixed": 6,
+            "joint": 6,
+            "local": 6
+          },
+          "kind": "field",
+          "line": 6,
+          "new": [
+            0,
+            1,
+            2,
+            4,
+            5,
+            7,
+            8,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15,
+            16,
+            17,
+            18,
+            19,
+            20,
+            21,
+            22,
+            23,
+            24,
+            25,
+            26,
+            27,
+            28,
+            29,
+            31,
+            32,
+            34,
+            35,
+            36,
+            37,
+            38,
+            39,
+            40,
+            41,
+            42,
+            43,
+            44,
+            49,
+            50,
+            52,
+            53,
+            54,
+            55,
+            56,
+            57,
+            58,
+            59,
+            62,
+            63,
+            65,
+            66,
+            67,
+            68,
+            69,
+            70,
+            74,
+            75,
+            76,
+            77,
+            78,
+            79,
+            80,
+            81,
+            83,
+            84,
+            85,
+            86,
+            88,
+            89,
+            90,
+            91,
+            92,
+            94,
+            95
+          ],
+          "replacement": "right",
+          "retained": "3c980ff0ed283c3a0fdeab831ffb26e1936842914fad0dbf7d1a124dde77f647",
+          "status": "introduced",
+          "text": "left",
+          "version": "241609318b2e4764d00bd08dfbf0d6c647276945b4066bffcebb718687810042"
+        },
+        {
+          "kind": "branch",
+          "line": 6,
+          "replacement": "false",
+          "retained": "6eab75a0b26e4ee20823bc59ee5f0fbf4c1b3950580f40f31c8e2538c14e4696",
+          "status": "screened",
+          "text": "d <= x.left",
+          "version": "beab98f0006d81ac73e38e007382061d6c3caaeb82b5f4cb75af4761f092f85b"
+        },
+        {
+          "kind": "condition",
+          "line": 6,
+          "replacement": "<",
+          "retained": "fd9d2470079540c558d36ba279178c0c6206236fae4dc552dd89fd7ab79751f2",
+          "status": "screened",
+          "text": "<=",
+          "version": "b6833093a6c4a22eae65e97ba519c504d18c8c1a250d630186357825d78fb4e9"
+        },
+        {
+          "affected": 77,
+          "audit": "89e55df40165ab500201975a394833364f1e77e3c53178839f2b5b426d50ef7e",
+          "exposed": {
+            "fixed": 6,
+            "joint": 6,
+            "local": 6
+          },
+          "kind": "field",
+          "line": 5,
+          "new": [
+            0,
+            1,
+            2,
+            4,
+            5,
+            7,
+            8,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15,
+            16,
+            17,
+            18,
+            19,
+            20,
+            21,
+            22,
+            23,
+            24,
+            25,
+            26,
+            27,
+            28,
+            29,
+            31,
+            32,
+            34,
+            35,
+            36,
+            37,
+            38,
+            39,
+            40,
+            41,
+            42,
+            43,
+            44,
+            49,
+            50,
+            52,
+            53,
+            54,
+            55,
+            56,
+            57,
+            58,
+            59,
+            62,
+            63,
+            65,
+            66,
+            67,
+            68,
+            69,
+            70,
+            74,
+            75,
+            76,
+            77,
+            78,
+            79,
+            80,
+            81,
+            83,
+            84,
+            85,
+            86,
+            88,
+            89,
+            90,
+            91,
+            92,
+            94,
+            95
+          ],
+          "replacement": "left",
+          "retained": "3c980ff0ed283c3a0fdeab831ffb26e1936842914fad0dbf7d1a124dde77f647",
+          "status": "introduced",
+          "text": "right",
+          "version": "3b8309297a90c7de813cabb68c2b85b32da456eecf0ad26b0fc2d2442fc53cc2"
+        },
+        {
+          "affected": 40,
+          "audit": "a66d4c4d288c8e81f746f1070fa4d16f2e8445ab9aa0799116b6219452c3d38d",
+          "exposed": {
+            "fixed": 2,
+            "joint": 1,
+            "local": 2
+          },
+          "kind": "branch",
+          "line": 6,
+          "new": [
+            0,
+            1,
+            4,
+            5,
+            7,
+            12,
+            15,
+            16,
+            17,
+            18,
+            21,
+            23,
+            25,
+            26,
+            29,
+            32,
+            36,
+            40,
+            41,
+            42,
+            43,
+            44,
+            49,
+            53,
+            54,
+            57,
+            59,
+            62,
+            63,
+            65,
+            67,
+            69,
+            75,
+            77,
+            80,
+            85,
+            88,
+            90,
+            91,
+            95
+          ],
+          "replacement": "true",
+          "retained": "3c980ff0ed283c3a0fdeab831ffb26e1936842914fad0dbf7d1a124dde77f647",
+          "status": "introduced",
+          "text": "d <= x.left",
+          "version": "6bfb9059d80f16c5844366dc29e54c62d4329f84cebff622dc2ded01286a5272"
+        },
+        {
+          "kind": "condition",
+          "line": 5,
+          "replacement": "<",
+          "retained": "367d712b7ebed3c83bd420919af4ca50fa1be593816a87d743415db68e88786e",
+          "status": "screened",
+          "text": "<=",
+          "version": "9617233e5e11713bda39746ae532192489a062b3327a80badcccdc3e31384363"
+        },
+        {
+          "affected": 71,
+          "audit": "9366da712e621b2875b7ae67d60112dab2c5aa22d8528b1e62e89b4f5209d3dd",
+          "exposed": {
+            "fixed": 5,
+            "joint": 4,
+            "local": 4
+          },
+          "kind": "field",
+          "line": 5,
+          "new": [
+            0,
+            1,
+            2,
+            4,
+            5,
+            7,
+            10,
+            12,
+            13,
+            14,
+            15,
+            16,
+            17,
+            18,
+            19,
+            20,
+            21,
+            22,
+            23,
+            25,
+            26,
+            27,
+            28,
+            29,
+            31,
+            32,
+            34,
+            35,
+            36,
+            37,
+            39,
+            40,
+            41,
+            42,
+            43,
+            44,
+            49,
+            50,
+            53,
+            54,
+            55,
+            56,
+            57,
+            59,
+            62,
+            63,
+            65,
+            66,
+            67,
+            68,
+            69,
+            70,
+            74,
+            75,
+            76,
+            77,
+            78,
+            79,
+            80,
+            81,
+            83,
+            84,
+            85,
+            86,
+            88,
+            89,
+            90,
+            91,
+            92,
+            94,
+            95
+          ],
+          "replacement": "right",
+          "retained": "3c980ff0ed283c3a0fdeab831ffb26e1936842914fad0dbf7d1a124dde77f647",
+          "status": "introduced",
+          "text": "left",
+          "version": "97ae5daf677f34ed5de02cefc892986ebac4601f0a1e65bd6e4ee07b47180a93"
+        },
+        {
+          "affected": 37,
+          "audit": "94948ce82fa9f80427e6f913e65020d235c77c581e319f006c0799d1fa1625b7",
+          "exposed": {
+            "fixed": 4,
+            "joint": 5,
+            "local": 4
+          },
+          "kind": "branch",
+          "line": 5,
+          "new": [
+            2,
+            8,
+            10,
+            11,
+            13,
+            14,
+            19,
+            20,
+            22,
+            24,
+            27,
+            28,
+            31,
+            34,
+            35,
+            37,
+            38,
+            39,
+            50,
+            52,
+            55,
+            56,
+            58,
+            66,
+            68,
+            70,
+            74,
+            76,
+            78,
+            79,
+            81,
+            83,
+            84,
+            86,
+            89,
+            92,
+            94
+          ],
+          "replacement": "true",
+          "retained": "3c980ff0ed283c3a0fdeab831ffb26e1936842914fad0dbf7d1a124dde77f647",
+          "status": "introduced",
+          "text": "d <= x.right",
+          "version": "b14343e60bdbd682db434a71b56ba3d2d27e0a05de88d4d651d17b20eda60cf2"
+        },
+        {
+          "affected": 40,
+          "audit": "8c25847f6840e30238e60d1b5fd6d36a2cd0080350258897d4b23796db20864b",
+          "exposed": {
+            "fixed": 2,
+            "joint": 1,
+            "local": 2
+          },
+          "kind": "branch",
+          "line": 3,
+          "new": [
+            0,
+            1,
+            4,
+            5,
+            7,
+            12,
+            15,
+            16,
+            17,
+            18,
+            21,
+            23,
+            25,
+            26,
+            29,
+            32,
+            36,
+            40,
+            41,
+            42,
+            43,
+            44,
+            49,
+            53,
+            54,
+            57,
+            59,
+            62,
+            63,
+            65,
+            67,
+            69,
+            75,
+            77,
+            80,
+            85,
+            88,
+            90,
+            91,
+            95
+          ],
+          "replacement": "true",
+          "retained": "3c980ff0ed283c3a0fdeab831ffb26e1936842914fad0dbf7d1a124dde77f647",
+          "status": "introduced",
+          "text": "x.left > x.right",
+          "version": "1659feb274b7c1b9a37dc081a3cfa0a1878c91e9bd4b128bbb708f32b77b2aad"
+        }
+      ]
+    },
+    "p017.fixed": {
+      "available": 4,
+      "before": "5f3ab929bbce73378868c37ea76ae0963640b9c7d50a0552dc38366041797065",
+      "clean": "b373b78b3697299a597404f9c72a17397f2929f188903f42d6705a6c775af719",
+      "ids": {
+        "fixed": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5
+        ],
+        "joint": [
+          6,
+          7,
+          2,
+          10,
+          11,
+          12
+        ],
+        "local": [
+          6,
+          7,
+          2,
+          8,
+          9,
+          5
+        ]
+      },
+      "independent": 95,
+      "kind": "repair",
+      "legacy": "56ac364284cb8a274c6ae597accb256970344aaa2cd5173f731772cd565be9eb",
+      "parent": "4a0226f9bf8cec9e4cd52723409646513521345888df9e42ea9ca9daa35e6dfa",
+      "status": "ready",
+      "suite": "18221cda7a2935abaee39aef9823e00d865384114f42d60a74c6654efce181d9",
+      "task": "cursor",
+      "variants": [
+        {
+          "kind": "branch",
+          "line": 7,
+          "replacement": "false",
+          "retained": "fb4f046c69da864e6173732e2885ac3369ec18c4f31c13cbc9d8eda85b694c5b",
+          "status": "screened",
+          "text": "contains(start,start+1)",
+          "version": "2b18ca13a5bb07123d9cabb9bfca598564363149633b4cf1161bcef87b5722a1"
+        },
+        {
+          "kind": "boundary",
+          "line": 7,
+          "replacement": "2",
+          "retained": "cdb58c4ed385a6eb282043b0bcbd738cd1b364a71bbd2343ac8fbca781ffdebe",
+          "status": "screened",
+          "text": "1",
+          "version": "8b91cefc9f035fc4fc13f5c595a827b1414e7b76dc1608839050499353e6aca8"
+        },
+        {
+          "kind": "boundary",
+          "line": 7,
+          "replacement": "0",
+          "retained": "9316c5bb2f7c496ca2d2ad761eeeeb4854e4f2bf5dc72fdae420103a1589f5d3",
+          "status": "screened",
+          "text": "1",
+          "version": "6583730b86f129476b5f4d2012ac96939da8a6a7d4cbab45142a98d6386431ce"
+        },
+        {
+          "kind": "branch",
+          "line": 7,
+          "replacement": "true",
+          "retained": "315083b5be24bd116ed5c9ecf31842f47ab0fb709de49a9950a4dda7df48e3fb",
+          "status": "screened",
+          "text": "contains(start,start+1)",
+          "version": "c0bfe7c91b5e433f3334e1589bde5d465c94fe8dc28297c4355d6df0ae13a51c"
+        }
+      ]
+    },
+    "p017.joint": {
+      "available": 4,
+      "before": "5f3ab929bbce73378868c37ea76ae0963640b9c7d50a0552dc38366041797065",
+      "clean": "89309062f5e1ddaf65cf041cf2a242546e2b8c5d0d099a806d14ff41fc53f4f7",
+      "ids": {
+        "fixed": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5
+        ],
+        "joint": [
+          1,
+          6,
+          2,
+          9,
+          10,
+          11
+        ],
+        "local": [
+          1,
+          6,
+          2,
+          7,
+          8,
+          5
+        ]
+      },
+      "independent": 94,
+      "kind": "repair",
+      "legacy": "56ac364284cb8a274c6ae597accb256970344aaa2cd5173f731772cd565be9eb",
+      "parent": "4a0226f9bf8cec9e4cd52723409646513521345888df9e42ea9ca9daa35e6dfa",
+      "status": "ready",
+      "suite": "93c981002d79b11bf96b712aac4ce47e5d7de7b5501d2f82c607f6543982ed16",
+      "task": "cursor",
+      "variants": [
+        {
+          "kind": "branch",
+          "line": 7,
+          "replacement": "false",
+          "retained": "0c2751f0e18aeb480d8f10dc4d7b60818d314c4855f6677e48f890cc6e0fc797",
+          "status": "screened",
+          "text": "contains(start,start+1)",
+          "version": "2b18ca13a5bb07123d9cabb9bfca598564363149633b4cf1161bcef87b5722a1"
+        },
+        {
+          "kind": "boundary",
+          "line": 7,
+          "replacement": "2",
+          "retained": "bbea57ad63643848db803139bffb427ad69b8bcb5d81d7c89d03ec90a73b57ec",
+          "status": "screened",
+          "text": "1",
+          "version": "8b91cefc9f035fc4fc13f5c595a827b1414e7b76dc1608839050499353e6aca8"
+        },
+        {
+          "kind": "boundary",
+          "line": 7,
+          "replacement": "0",
+          "retained": "39b8ef4845641ae2b31ffbc5fce83b062efe788515f0767caded799bcb6c80d2",
+          "status": "screened",
+          "text": "1",
+          "version": "6583730b86f129476b5f4d2012ac96939da8a6a7d4cbab45142a98d6386431ce"
+        },
+        {
+          "kind": "branch",
+          "line": 7,
+          "replacement": "true",
+          "retained": "0c7045736056ff3f66e4bfe99e0cf836d30b0e7fa8d451d6683b581e09824cb8",
+          "status": "screened",
+          "text": "contains(start,start+1)",
+          "version": "c0bfe7c91b5e433f3334e1589bde5d465c94fe8dc28297c4355d6df0ae13a51c"
+        }
+      ]
+    },
+    "p018": {
+      "available": 28,
+      "before": "c59bbe59f692a8d7129ded307b2c766bae207fc6e2b3cac7f8c9d92041bbd06c",
+      "clean": "c1050554ae7a337cf3bcf8e9091743b7ef74b8febadc6c36e54ac8fd17518eff",
+      "ids": {
+        "fixed": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5
+        ],
+        "joint": [
+          3,
+          6,
+          2,
+          10,
+          11,
+          12
+        ],
+        "local": [
+          3,
+          6,
+          2,
+          7,
+          8,
+          9
+        ]
+      },
+      "independent": 96,
+      "kind": "draft",
+      "legacy": "b7e4e7eab7075f738db346a678313b430a5be1bb90cf52245a329c078bc1ccfb",
+      "parent": "8b40cacefced7c5107b23a5792454149b62c615d54beadd9582628688bb36db2",
+      "status": "ready",
+      "suite": "a103cfdbbd8e5d06ea399168c566d5e34801336c60c8f918a0de820fb142c17d",
+      "task": "lookup",
+      "variants": [
+        {
+          "kind": "branch",
+          "line": 8,
+          "replacement": "true",
+          "retained": "f40e2fde5fac34fa3f4670f288738e0f57015a9b497e9bc96ceb2b3f5895dd38",
+          "status": "screened",
+          "text": "section === null || typeof section !== 'object' || !has.call(section, x.key)",
+          "version": "57d078505910e5d467b9c69e81b583428cb949eb0bbc88fcafa473be81074e35"
+        },
+        {
+          "kind": "condition",
+          "line": 8,
+          "replacement": "===",
+          "retained": "f40e2fde5fac34fa3f4670f288738e0f57015a9b497e9bc96ceb2b3f5895dd38",
+          "status": "screened",
+          "text": "!==",
+          "version": "94b9b32430bc41dd6e2c4a91622cb1e000355d649c62d8e9aaabb83baf75199b"
+        },
+        {
+          "kind": "field",
+          "line": 8,
+          "replacement": "section",
+          "retained": "f40e2fde5fac34fa3f4670f288738e0f57015a9b497e9bc96ceb2b3f5895dd38",
+          "status": "screened",
+          "text": "key",
+          "version": "3a2d3a4869ca2ed2f04f36de637d04e68e1742fce2fe12933c8a3ec162736320"
+        },
+        {
+          "kind": "fallback",
+          "line": 8,
+          "replacement": "(section === null || typeof section !== 'object')",
+          "retained": "7790ada8bb4a8b2ff5efb304d5c8a394f4987fee835bf5a67fb7fab70cbe59c0",
+          "status": "screened",
+          "text": "section === null || typeof section !== 'object' || !has.call(section, x.key)",
+          "version": "b25f04fdb139dbd4f837b621bba1ba85bace5c2e8f28fe03abac78d7f890a79d"
+        },
+        {
+          "affected": 0,
+          "audit": "52e0f2989b71e8ce3f259f8ac59e7cc409aafed65f2e9d591ac67f38176b00ba",
+          "exposed": {
+            "fixed": 0,
+            "joint": 0,
+            "local": 0
+          },
+          "kind": "branch",
+          "line": 4,
+          "new": [],
+          "replacement": "false",
+          "retained": "117521f11e29a48dab583ff7564188a6c8c9bec950daa3e4cd2f7f8489d9ae4a",
+          "status": "no_independent_failure",
+          "text": "doc === null || typeof doc !== 'object' || !has.call(doc, x.section)",
+          "version": "d100c37dd6a64b8ec6cd6305993c0d7868e1e81943f145f27285d3714794f0d3"
+        },
+        {
+          "affected": 0,
+          "audit": "52e0f2989b71e8ce3f259f8ac59e7cc409aafed65f2e9d591ac67f38176b00ba",
+          "exposed": {
+            "fixed": 0,
+            "joint": 0,
+            "local": 0
+          },
+          "kind": "condition",
+          "line": 8,
+          "new": [],
+          "replacement": "!=",
+          "retained": "117521f11e29a48dab583ff7564188a6c8c9bec950daa3e4cd2f7f8489d9ae4a",
+          "status": "no_independent_failure",
+          "text": "!==",
+          "version": "8c567c6ea669de14e30c8463a64b600217ee46cfd17100121e5059d0c17e9ac2"
+        },
+        {
+          "kind": "field",
+          "line": 7,
+          "replacement": "key",
+          "retained": "f40e2fde5fac34fa3f4670f288738e0f57015a9b497e9bc96ceb2b3f5895dd38",
+          "status": "screened",
+          "text": "section",
+          "version": "37625d9be96361f8128208b83ead1d8704ac70b166c8c8f76e1d5fae9258fc63"
+        },
+        {
+          "affected": 0,
+          "audit": "52e0f2989b71e8ce3f259f8ac59e7cc409aafed65f2e9d591ac67f38176b00ba",
+          "exposed": {
+            "fixed": 0,
+            "joint": 0,
+            "local": 0
+          },
+          "kind": "fallback",
+          "line": 4,
+          "new": [],
+          "replacement": "(doc === null)",
+          "retained": "117521f11e29a48dab583ff7564188a6c8c9bec950daa3e4cd2f7f8489d9ae4a",
+          "status": "no_independent_failure",
+          "text": "doc === null || typeof doc !== 'object'",
+          "version": "fe177a45116d1feadea3df06a20b84cc635b188e881e5036a5480f5c69eddd12"
+        },
+        {
+          "kind": "condition",
+          "line": 4,
+          "replacement": "===",
+          "retained": "f40e2fde5fac34fa3f4670f288738e0f57015a9b497e9bc96ceb2b3f5895dd38",
+          "status": "screened",
+          "text": "!==",
+          "version": "ba49fe6b7a36047190534bf518930ab0b548926a9e27b4e848b9849176477a3d"
+        },
+        {
+          "kind": "field",
+          "line": 11,
+          "replacement": "section",
+          "retained": "dc7f28aa0668891f0fa3a0896d2cd75fdf27139845378356a7d203cec3d4448e",
+          "status": "screened",
+          "text": "key",
+          "version": "0bf212b0cc4db9c74a778ac342d26a502f4857e89503f4090ed6230fc476776e"
+        },
+        {
+          "kind": "branch",
+          "line": 4,
+          "replacement": "true",
+          "retained": "f40e2fde5fac34fa3f4670f288738e0f57015a9b497e9bc96ceb2b3f5895dd38",
+          "status": "screened",
+          "text": "doc === null || typeof doc !== 'object' || !has.call(doc, x.section)",
+          "version": "08582fbb1ac11dc72203b24ec28e4c6a96183c5baa87fa3b68fed279448dd0d8"
+        },
+        {
+          "affected": 0,
+          "audit": "52e0f2989b71e8ce3f259f8ac59e7cc409aafed65f2e9d591ac67f38176b00ba",
+          "exposed": {
+            "fixed": 0,
+            "joint": 0,
+            "local": 0
+          },
+          "kind": "fallback",
+          "line": 8,
+          "new": [],
+          "replacement": "(section === null)",
+          "retained": "117521f11e29a48dab583ff7564188a6c8c9bec950daa3e4cd2f7f8489d9ae4a",
+          "status": "no_independent_failure",
+          "text": "section === null || typeof section !== 'object'",
+          "version": "9185af38b66b9153f66f10f57429f11a10ea3b47da4b631164deaac9c6d0770f"
+        }
+      ]
+    },
+    "p019": {
+      "available": 6,
+      "before": "c0a2abc0a10698dc51b3b4610552c56a55223b98c9425672f95bee1d9ba712e3",
+      "clean": "2a966681977c257245b3d05be4f5b678da626740dd23d26873724333bf00305d",
+      "ids": {
+        "fixed": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5
+        ],
+        "joint": [
+          6,
+          7,
+          8,
+          12,
+          13,
+          14
+        ],
+        "local": [
+          6,
+          7,
+          8,
+          9,
+          10,
+          11
+        ]
+      },
+      "independent": 94,
+      "kind": "control",
+      "legacy": "738434fdc58d2513fd5e59f4c674d60a2ee66577f8ba7d143e02974b027804a7",
+      "parent": "1eac96ea2c2a83f25837c5cf365263671277f12bc742388ddb6a04c06dbb8df8",
+      "status": "ready",
+      "suite": "3838256aff111236d8ef9728362d7e41799fb535ae52ce6667458a18740bf4fe",
+      "task": "xml",
+      "variants": [
+        {
+          "kind": "branch",
+          "line": 7,
+          "replacement": "false",
+          "retained": "2d4df51b92a47a1876975cbd1d7fffc13681849bcc6c79498a591c481c304d18",
+          "status": "screened",
+          "text": "tag",
+          "version": "10e3cd93629d405db3108b2d5ec8f6e634ee514ae256d5a24781f2d976ddf260"
+        },
+        {
+          "affected": 6,
+          "audit": "708145a71e72ea20fac8839159ed5138c57b45073dae6ffdd9ddfc0fed2960aa",
+          "exposed": {
+            "fixed": 0,
+            "joint": 0,
+            "local": 0
+          },
+          "kind": "pattern",
+          "line": 6,
+          "new": [
+            6,
+            10,
+            11,
+            16,
+            74,
+            88
+          ],
+          "replacement": "/>/",
+          "retained": "2e1d9f5d474d09ea80d4daa4981602580a6eaa1ebfd2987a9d98e3aebb9ca3af",
+          "status": "introduced",
+          "text": "/>/g",
+          "version": "963a59ab105a7ca1381507e81d35cd22bfa1373a662821b061f325e4e3027e1e"
+        },
+        {
+          "kind": "branch",
+          "line": 7,
+          "replacement": "true",
+          "retained": "38d38a60a5e984fc3ac6bb8521cfd6e8ee07928e2b34bdf24cc5bcfb01aa43a8",
+          "status": "screened",
+          "text": "tag",
+          "version": "fd744b01204455c5d558b9eea982f0b6f0bb64154d394f672e8db9a1dff1163c"
+        },
+        {
+          "affected": 26,
+          "audit": "856b84cb0093e534687ae0ce885b5fcab10eae1cce0d9e576191a7a30c0ce978",
+          "exposed": {
+            "fixed": 0,
+            "joint": 0,
+            "local": 0
+          },
+          "kind": "pattern",
+          "line": 5,
+          "new": [
+            6,
+            7,
+            8,
+            11,
+            14,
+            15,
+            19,
+            29,
+            34,
+            38,
+            43,
+            48,
+            50,
+            51,
+            52,
+            53,
+            56,
+            63,
+            66,
+            69,
+            73,
+            76,
+            82,
+            86,
+            87,
+            94
+          ],
+          "replacement": "/&/",
+          "retained": "2e1d9f5d474d09ea80d4daa4981602580a6eaa1ebfd2987a9d98e3aebb9ca3af",
+          "status": "introduced",
+          "text": "/&/g",
+          "version": "6df87d3d143e820ce2cbaa411f45d09c8904b41606e3d76d9f974c83325b8a21"
+        },
+        {
+          "affected": 8,
+          "audit": "4061d00404bdd0f0c44b3f9ed285f8f55eb97be08fe877bf4be1a7c65649a666",
+          "exposed": {
+            "fixed": 0,
+            "joint": 0,
+            "local": 0
+          },
+          "kind": "pattern",
+          "line": 6,
+          "new": [
+            10,
+            50,
+            64,
+            71,
+            73,
+            80,
+            87,
+            92
+          ],
+          "replacement": "/\"/",
+          "retained": "2e1d9f5d474d09ea80d4daa4981602580a6eaa1ebfd2987a9d98e3aebb9ca3af",
+          "status": "introduced",
+          "text": "/\"/g",
+          "version": "28b1548df63b5297ececf7623c9085bcbdcb5857bd12e221740dab63270e8519"
+        },
+        {
+          "affected": 10,
+          "audit": "cad3bc82035598d6d7787fa35808417d530a69c0aab7d48eb4447447d097100f",
+          "exposed": {
+            "fixed": 0,
+            "joint": 0,
+            "local": 0
+          },
+          "kind": "pattern",
+          "line": 6,
+          "new": [
+            15,
+            26,
+            39,
+            46,
+            48,
+            52,
+            78,
+            80,
+            84,
+            92
+          ],
+          "replacement": "/</",
+          "retained": "2e1d9f5d474d09ea80d4daa4981602580a6eaa1ebfd2987a9d98e3aebb9ca3af",
+          "status": "introduced",
+          "text": "/</g",
+          "version": "a6f76889741fdee3725366c9e96d9eb1c2d0862caff1f8f86a2f7372ef892cbb"
+        }
+      ]
+    },
+    "p020.fixed": {
+      "available": 1,
+      "before": "473b1375626acbd1bd7d9bc385c32babf55b76fa3d8122ac04c16bf8df8472ef",
+      "clean": "23ce96630270673428691f7f7cfe45c3221ba44eef7c28eeed15a37e80541def",
+      "ids": {
+        "fixed": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5
+        ],
+        "joint": [
+          4,
+          6,
+          7,
+          9,
+          11,
+          12
+        ],
+        "local": [
+          4,
+          6,
+          7,
+          8,
+          9,
+          10
+        ]
+      },
+      "independent": 96,
+      "kind": "repair",
+      "legacy": "44bce1e5805319b5754ac3e027abcbfd661e45458ec455bf53cbbe40f53ac407",
+      "parent": "c3c924ea7aead5327173957982ebfcca2dfa1b7f5766e6cae07aef76564c4fff",
+      "status": "ready",
+      "suite": "5d56024b2b2eaea8d5fda7d0760c1001f5425d83491580b1c50f8bf9d69a34c1",
+      "task": "headers",
+      "variants": [
+        {
+          "kind": "field",
+          "line": 6,
+          "replacement": "after",
+          "retained": "5bcdc9146b4b6e0bfe70246c4c0ec22ec5de936579616616c3a16a5d74748108",
+          "status": "screened",
+          "text": "before",
+          "version": "fde9add9c7f47343b5e675fe25a00e1bb48b88cf26f46f9ab74380e3054df419"
+        }
+      ]
+    },
+    "p020.joint": {
+      "available": 1,
+      "before": "473b1375626acbd1bd7d9bc385c32babf55b76fa3d8122ac04c16bf8df8472ef",
+      "clean": "e4a9a7afbc2a53891c9164f09623bb41618771f5408bb79371537b9eec0ab9b5",
+      "ids": {
+        "fixed": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5
+        ],
+        "joint": [
+          6,
+          0,
+          7,
+          11,
+          12,
+          13
+        ],
+        "local": [
+          6,
+          0,
+          7,
+          8,
+          9,
+          10
+        ]
+      },
+      "independent": 96,
+      "kind": "repair",
+      "legacy": "44bce1e5805319b5754ac3e027abcbfd661e45458ec455bf53cbbe40f53ac407",
+      "parent": "c3c924ea7aead5327173957982ebfcca2dfa1b7f5766e6cae07aef76564c4fff",
+      "status": "ready",
+      "suite": "5657f60c545dddef95c4473bc31087cbffdc934d346dc22e141537026ca06a3b",
+      "task": "headers",
+      "variants": [
+        {
+          "kind": "field",
+          "line": 6,
+          "replacement": "after",
+          "retained": "b6875b8977afeb10f144fe847a758ffd02192dd575524f212e824150cd48d761",
+          "status": "screened",
+          "text": "before",
+          "version": "fde9add9c7f47343b5e675fe25a00e1bb48b88cf26f46f9ab74380e3054df419"
+        }
+      ]
+    },
+    "p021": {
+      "available": 2,
+      "before": "ac6de1d1aeebcb87c59dbe93bde45e850a8f828484c63582b63283ea0da59aa7",
+      "clean": "2681678bc7c1a845058d2ad57e32ebc5fcbb5028e0cc80bf864c48ca4812120b",
+      "ids": {
+        "fixed": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5
+        ],
+        "joint": [
+          0,
+          1,
+          2,
+          9,
+          10,
+          11
+        ],
+        "local": [
+          0,
+          1,
+          2,
+          6,
+          7,
+          8
+        ]
+      },
+      "independent": 96,
+      "kind": "draft",
+      "legacy": "0780b7ddc3f3267070cb43628fc8b02b4c17d7ccbfbbbd8d332c2580f39580ea",
+      "parent": "973e05783c200d94d0404e52be37e2197c1087cd9670530a37a7999545ac1972",
+      "status": "ready",
+      "suite": "0e0e89a8c6ad99698a7cb33f1096627e9dfdfddc4698ef01c97804184aac2d54",
+      "task": "anchor",
+      "variants": [
+        {
+          "kind": "boundary",
+          "line": 3,
+          "replacement": "2",
+          "retained": "55bbfbee5a843ac55d1677461223fd4c52ddc4e6ef5799dd3b3f43610347d19d",
+          "status": "screened",
+          "text": "1",
+          "version": "8f00e143a77b3b52d1a4e166c47fe1009031b17490ae0a0561944aa0df5a9c58"
+        },
+        {
+          "kind": "boundary",
+          "line": 3,
+          "replacement": "0",
+          "retained": "b5a8131a5c9eee648ec1d37222afc0f16c8bf891de32da9091760f91ec52a2b4",
+          "status": "screened",
+          "text": "1",
+          "version": "8603cfaa6db0cfb6adf00770af6427d34c0434da124f644365c458dd7d1ee4a9"
+        }
+      ]
+    },
+    "p022.joint": {
+      "available": 4,
+      "before": "e28c35debbc7860f6b810d61a90f81664bce2b0570cba0e56b0081c0bb3cbcf2",
+      "clean": "9e0dc936b20542f02b10c4ebdfa90f63f22f969cea00c02248cbce958c015062",
+      "ids": {
+        "fixed": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5
+        ],
+        "joint": [
+          6,
+          7,
+          8,
+          12,
+          13,
+          14
+        ],
+        "local": [
+          6,
+          7,
+          8,
+          9,
+          10,
+          11
+        ]
+      },
+      "independent": 95,
+      "kind": "repair",
+      "legacy": "8d83b5eaa5ef27e1e4858523db001194c5c40e3bb7d9989b2964455a2fe051a4",
+      "parent": "511353de8be1380b92a8117d0b224e5db3d1ffa47e1ea630157ad7a2f1adfa2e",
+      "status": "ready",
+      "suite": "2c9478dc664f7c8c55146b23e739729e29267426f1b00fdbb70a6bc2a517114f",
+      "task": "reviver",
+      "variants": [
+        {
+          "kind": "branch",
+          "line": 4,
+          "replacement": "true",
+          "retained": "d5f3e95d3d1c2e34df03092863292382bcec9219ec1ae533867c1fed67f406db",
+          "status": "screened",
+          "text": "z[i] === x.skip",
+          "version": "64604fa13ab4c5a77b5a857f5f394d5f46fd7e1083546d20ff6564535aa1023e"
+        },
+        {
+          "affected": 13,
+          "audit": "a41854c4eea8e366c778b2fb86ec14e35a114b442994e16dca16c7f78873115e",
+          "exposed": {
+            "fixed": 0,
+            "joint": 2,
+            "local": 1
+          },
+          "kind": "condition",
+          "line": 4,
+          "new": [
+            7,
+            40,
+            43,
+            53,
+            54,
+            58,
+            85,
+            86,
+            88,
+            93
+          ],
+          "replacement": "==",
+          "retained": "972bd2b8a19a76e25441ed30998037617f7e12b0a639dbca9b0e5ae95ff91190",
+          "status": "introduced",
+          "text": "===",
+          "version": "a1b3967f8738332e6d40fbe20749de034693a647917e5d53e2745022033c05ac"
+        },
+        {
+          "kind": "condition",
+          "line": 4,
+          "replacement": "!==",
+          "retained": "f8a98650042f2a4741e832dde70d5237465c18201af1e731898d07ee5920b07c",
+          "status": "screened",
+          "text": "===",
+          "version": "96af6f3d9f22abd5d3967aca3618bfdacdefacdc6a1d6881b858101ec5d605ae"
+        },
+        {
+          "kind": "branch",
+          "line": 4,
+          "replacement": "false",
+          "retained": "64a31a2ebd5e1582556bb808ee003206b286f6cebfa2d59ee22d81c5344940b1",
+          "status": "screened",
+          "text": "z[i] === x.skip",
+          "version": "d563bbb7bf2fed0b5c42cd0755babdfa48660d36b28ec9f3c676ec1ff30602a7"
+        }
+      ]
+    },
+    "p023": {
+      "available": 13,
+      "before": "68cfa1465cfeaff7e66e247613dc1835372bf9917f425f2eaa16eea713136526",
+      "clean": "4ccd66ffcbde2a0b748c1269c0b0d768fa16b0a1c5f34358df46a6ca30cd4a57",
+      "ids": {
+        "fixed": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5
+        ],
+        "joint": [
+          2,
+          6,
+          3,
+          10,
+          11,
+          12
+        ],
+        "local": [
+          2,
+          6,
+          3,
+          7,
+          8,
+          9
+        ]
+      },
+      "independent": 96,
+      "kind": "control",
+      "legacy": "48f43e4e490b78bc938b97ae95d8ea07a2adf736fafb6f21cfd346dd1c73e6cb",
+      "parent": "3e03baa1d4debbf3be8b8e4d2b44a1432606932a459439a8e9711a6619270b50",
+      "status": "ready",
+      "suite": "b8c43408f3c8a78d54ca15080c336e13738fa980840fc6f9f882100bc0a69131",
+      "task": "insert",
+      "variants": [
+        {
+          "affected": 9,
+          "audit": "25035577dad35effd5f32b4d145e5e8c2deb4ad18b13a39d9f2930a0bdeb4717",
+          "exposed": {
+            "fixed": 0,
+            "joint": 1,
+            "local": 0
+          },
+          "kind": "condition",
+          "line": 3,
+          "new": [
+            8,
+            23,
+            37,
+            38,
+            44,
+            48,
+            56,
+            88,
+            90
+          ],
+          "replacement": "&&",
+          "retained": "192cd0202eb4926882e6ca1303f967e720cb10049839a7bd8b4bb6475d70e603",
+          "status": "introduced",
+          "text": "||",
+          "version": "40c39324ae1da9bea001daa7e6769652d4d4b661a8294a7bcaa37c3c63567913"
+        },
+        {
+          "affected": 0,
+          "audit": "a7e550a96eb7f8d4c00bd9d46b054a5d01527e38748bb164bf53ad7a8bafa152",
+          "exposed": {
+            "fixed": 0,
+            "joint": 0,
+            "local": 0
+          },
+          "kind": "fallback",
+          "line": 3,
+          "new": [],
+          "replacement": "(x.at<0)",
+          "retained": "192cd0202eb4926882e6ca1303f967e720cb10049839a7bd8b4bb6475d70e603",
+          "status": "no_independent_failure",
+          "text": "x.at<0||x.at>=list.length",
+          "version": "bb0350018d8abc249255651b903f6e2c50793ef021a102d9114c83f5874dc585"
+        },
+        {
+          "kind": "branch",
+          "line": 4,
+          "replacement": "true",
+          "retained": "bacf4812d53d0a24e939bd1f084ea540a3303994e192bb284fcaf0079008cc1a",
+          "status": "screened",
+          "text": "x.insert",
+          "version": "a2a7237d494d665133e82f30112d72512b96caf7f2204b8b489f74109d9b719f"
+        },
+        {
+          "kind": "boundary",
+          "line": 4,
+          "replacement": "0",
+          "retained": "bacf4812d53d0a24e939bd1f084ea540a3303994e192bb284fcaf0079008cc1a",
+          "status": "screened",
+          "text": "1",
+          "version": "c53be94c3ca56bca4732c388835f7406e69a5f920ae40a3d979359e1bbc7bda1"
+        },
+        {
+          "kind": "branch",
+          "line": 3,
+          "replacement": "true",
+          "retained": "c9eaa312da4f3f342b93e38affcfb9b05dedfbdc6d5ea8f7bd07ba00b00b9ca2",
+          "status": "screened",
+          "text": "x.at<0||x.at>=list.length",
+          "version": "568e96d83184b5049db8d623c55fbcc60d40510044984a00845f40c29620acfc"
+        },
+        {
+          "kind": "boundary",
+          "line": 4,
+          "replacement": "2",
+          "retained": "e091d600e075bce669dbf326bcb8d2503a3d730cdf733a1c08de047a6cd1ae51",
+          "status": "screened",
+          "text": "1",
+          "version": "97131688d350c2f8677256833d398c99d2713302273d91c387129b66a75a5289"
+        },
+        {
+          "affected": 0,
+          "audit": "a7e550a96eb7f8d4c00bd9d46b054a5d01527e38748bb164bf53ad7a8bafa152",
+          "exposed": {
+            "fixed": 0,
+            "joint": 0,
+            "local": 0
+          },
+          "kind": "condition",
+          "line": 3,
+          "new": [],
+          "replacement": ">",
+          "retained": "192cd0202eb4926882e6ca1303f967e720cb10049839a7bd8b4bb6475d70e603",
+          "status": "no_independent_failure",
+          "text": ">=",
+          "version": "afc284b01043db9854d844c7670e43b5039fe7ebb31eb75957b42e7b6cec6471"
+        },
+        {
+          "affected": 0,
+          "audit": "a7e550a96eb7f8d4c00bd9d46b054a5d01527e38748bb164bf53ad7a8bafa152",
+          "exposed": {
+            "fixed": 0,
+            "joint": 0,
+            "local": 0
+          },
+          "kind": "condition",
+          "line": 3,
+          "new": [],
+          "replacement": "??",
+          "retained": "192cd0202eb4926882e6ca1303f967e720cb10049839a7bd8b4bb6475d70e603",
+          "status": "no_independent_failure",
+          "text": "||",
+          "version": "6480cb6cb8cfc4931d75b21fb863d31909a34b5e9eeb503531f5170970f3f2a4"
+        },
+        {
+          "affected": 16,
+          "audit": "9fe2dc234938782e1e65ca8e5c957c0bba708a8ef4c1897e5b443401fa6798dd",
+          "exposed": {
+            "fixed": 2,
+            "joint": 3,
+            "local": 3
+          },
+          "kind": "boundary",
+          "line": 4,
+          "new": [
+            4,
+            5,
+            7,
+            9,
+            12,
+            14,
+            32,
+            40,
+            41,
+            47,
+            50,
+            66,
+            72,
+            80,
+            92,
+            94
+          ],
+          "replacement": "1",
+          "retained": "192cd0202eb4926882e6ca1303f967e720cb10049839a7bd8b4bb6475d70e603",
+          "status": "introduced",
+          "text": "0",
+          "version": "1ce7b241535a0b00a2f85e5ab299d23222def6b8ea93b208ff72f39bacf444d5"
+        },
+        {
+          "affected": 9,
+          "audit": "25035577dad35effd5f32b4d145e5e8c2deb4ad18b13a39d9f2930a0bdeb4717",
+          "exposed": {
+            "fixed": 0,
+            "joint": 1,
+            "local": 0
+          },
+          "kind": "branch",
+          "line": 3,
+          "new": [
+            8,
+            23,
+            37,
+            38,
+            44,
+            48,
+            56,
+            88,
+            90
+          ],
+          "replacement": "false",
+          "retained": "192cd0202eb4926882e6ca1303f967e720cb10049839a7bd8b4bb6475d70e603",
+          "status": "introduced",
+          "text": "x.at<0||x.at>=list.length",
+          "version": "bf97885d57e343080f86467e7ec3455a4e6e8ee82b513db231edf906eae473f4"
+        },
+        {
+          "affected": 16,
+          "audit": "9fe2dc234938782e1e65ca8e5c957c0bba708a8ef4c1897e5b443401fa6798dd",
+          "exposed": {
+            "fixed": 2,
+            "joint": 3,
+            "local": 3
+          },
+          "kind": "branch",
+          "line": 4,
+          "new": [
+            4,
+            5,
+            7,
+            9,
+            12,
+            14,
+            32,
+            40,
+            41,
+            47,
+            50,
+            66,
+            72,
+            80,
+            92,
+            94
+          ],
+          "replacement": "false",
+          "retained": "192cd0202eb4926882e6ca1303f967e720cb10049839a7bd8b4bb6475d70e603",
+          "status": "introduced",
+          "text": "x.insert",
+          "version": "47aef247afbdf7dfbaa15eba36334830539c797ef01025eea9f61656c105a102"
+        },
+        {
+          "kind": "boundary",
+          "line": 3,
+          "replacement": "1",
+          "retained": "c9eaa312da4f3f342b93e38affcfb9b05dedfbdc6d5ea8f7bd07ba00b00b9ca2",
+          "status": "screened",
+          "text": "0",
+          "version": "c65756a1904434996f91a66c347924d7de767e1b7fb21df74ebe8c42c4c6d9ff"
+        }
+      ]
+    },
+    "p024": {
+      "available": 4,
+      "before": "dd2317ed0f667111b9739faaca891a154965c92899e6e11cecf9ee4c2fb2d755",
+      "clean": "f3383fb270fb1983e2a19299f2b10907d0096b653c7ba424fa4f2ec529044556",
+      "ids": {
+        "fixed": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5
+        ],
+        "joint": [
+          6,
+          2,
+          5,
+          10,
+          11,
+          12
+        ],
+        "local": [
+          6,
+          2,
+          5,
+          7,
+          8,
+          9
+        ]
+      },
+      "independent": 95,
+      "kind": "draft",
+      "legacy": "4df1afa4ae1b8540c5eea2185c2d6b756f43a8200ac3d67ba2932b90e201f6ae",
+      "parent": "5004015df5dc660ccb23e6316449e3353bfc4ac3cb09a0d52d36bb5c1189cb4f",
+      "status": "ready",
+      "suite": "78ae5652c253b9447388cbc95c537e27a0e93a39c9784341d2597e0535f2004b",
+      "task": "reviver",
+      "variants": [
+        {
+          "affected": 13,
+          "audit": "22327bbc97529a39482d30718e0ee51c870435a0227a58370321bb4d39a5c0ac",
+          "exposed": {
+            "fixed": 0,
+            "joint": 2,
+            "local": 1
+          },
+          "kind": "condition",
+          "line": 4,
+          "new": [
+            7,
+            8,
+            26,
+            40,
+            43,
+            46,
+            53,
+            54,
+            58,
+            85,
+            86,
+            88,
+            93
+          ],
+          "replacement": "==",
+          "retained": "5eac15bc8f3a0476d1ea1c5ed308aab12cf48b7a917b514b7b16ec8703927168",
+          "status": "introduced",
+          "text": "===",
+          "version": "2991f648692bd2a0152a0b794d4262b3a5c46d08445f6d4f7de380c2f986c9be"
+        },
+        {
+          "kind": "branch",
+          "line": 4,
+          "replacement": "false",
+          "retained": "e9861d2e55e5bc6c0209a865d85332308b8e7be71133f93f9e147151f18c5c3e",
+          "status": "screened",
+          "text": "z[i] === x.skip",
+          "version": "4278c56c56b57387107145df55709165cd5c562bab1a47be4cc22eb86d6451a4"
+        },
+        {
+          "kind": "condition",
+          "line": 4,
+          "replacement": "!==",
+          "retained": "747d6d198a0afd52f30990c87f4a4190e93bad9a9729d5a1fe10eaf2f6c6e13b",
+          "status": "screened",
+          "text": "===",
+          "version": "2ed075d0bab97b64337eb0dca9c40b9874ce8c4ad1937b71e4f079c32a780808"
+        },
+        {
+          "kind": "branch",
+          "line": 4,
+          "replacement": "true",
+          "retained": "c39f44822de21bdfb638a379c9c3a28dc1df0b547f8ac70db5a1965e9d8f00fd",
+          "status": "screened",
+          "text": "z[i] === x.skip",
+          "version": "3fd3c636c18ae65ddea2bcd087413e98a46f7b7b7f1ff39bdf7921c948f61dd1"
+        }
+      ]
+    },
+    "p025.fixed": {
+      "available": 5,
+      "before": "ec99f072bc2ddd05743cce5f3189e0042239f6b84f167e0eb039a5c7ed1cefb3",
+      "clean": "9dc2afc0c0b88a94e119acca1880c4fa0b0a02008a362e1a729312abb7f1133e",
+      "ids": {
+        "fixed": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5
+        ],
+        "joint": [
+          0,
+          3,
+          4,
+          9,
+          1,
+          10
+        ],
+        "local": [
+          0,
+          3,
+          4,
+          6,
+          7,
+          8
+        ]
+      },
+      "independent": 82,
+      "kind": "repair",
+      "legacy": "dace0a2cab939024f32a5a60a3c0ab14b407eb92fb07fb50686a9ddb48c80219",
+      "parent": "475bf325b8612f1654f11867224104a326c02c34a234c3ca0ac9dcbded1adfda",
+      "status": "ready",
+      "suite": "5997cd55ce693ea3cda56ec9d51ae6f330541cfe4ac99a99d774a99affbe95c7",
+      "task": "radius",
+      "variants": [
+        {
+          "kind": "condition",
+          "line": 4,
+          "replacement": "<",
+          "retained": "36dac1a77ccc9002c3e29335e387913e65507ad3737734692903547dff4ca157",
+          "status": "screened",
+          "text": "<=",
+          "version": "79b56aedd0da40765322b551b0dd407d5ef43d433fdb60fb59ec228316dbcfe1"
+        },
+        {
+          "kind": "branch",
+          "line": 4,
+          "replacement": "false",
+          "retained": "3afed95ac0cfe046b2bf14b5b255c8700f4dda36756035269231ba457f53f1f9",
+          "status": "screened",
+          "text": "d<=x.right",
+          "version": "7535c784675576243ca04f478a5804e901b5b07b4dc445d9ab3530073bbdd0a5"
+        },
+        {
+          "kind": "field",
+          "line": 4,
+          "replacement": "right",
+          "retained": "9a76bf724230caf4f708ac18530469ad253347408f313f2b81e3e4ba923c037b",
+          "status": "screened",
+          "text": "left",
+          "version": "49ab6a0df1855592b6d5a7bcb7c235cd9e7c3c69d73d46ba3d14522b9c947c9f"
+        },
+        {
+          "kind": "field",
+          "line": 4,
+          "replacement": "left",
+          "retained": "0ab1cc79de7750e6ae02ff23fad8ecc492c8ed1b31847bac79f71d5864d8be7c",
+          "status": "screened",
+          "text": "right",
+          "version": "ec99f072bc2ddd05743cce5f3189e0042239f6b84f167e0eb039a5c7ed1cefb3"
+        },
+        {
+          "kind": "branch",
+          "line": 4,
+          "replacement": "true",
+          "retained": "d46b48697b5bbc3d7c22a64fa8075788c752380615e7373f69d160515f70b596",
+          "status": "screened",
+          "text": "d<=x.right",
+          "version": "c159b588695ab769bb2530de3c9e7eac343df1604723fd3d5559f4549c5909ee"
+        }
+      ]
+    },
+    "p025.joint": {
+      "available": 5,
+      "before": "ec99f072bc2ddd05743cce5f3189e0042239f6b84f167e0eb039a5c7ed1cefb3",
+      "clean": "83f4280df92723275815cbe48acc456d43ab9751a07410aabd8eb24d7f1460d0",
+      "ids": {
+        "fixed": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5
+        ],
+        "joint": [
+          4,
+          6,
+          7,
+          5,
+          11,
+          2
+        ],
+        "local": [
+          4,
+          6,
+          7,
+          8,
+          9,
+          10
+        ]
+      },
+      "independent": 81,
+      "kind": "repair",
+      "legacy": "dace0a2cab939024f32a5a60a3c0ab14b407eb92fb07fb50686a9ddb48c80219",
+      "parent": "475bf325b8612f1654f11867224104a326c02c34a234c3ca0ac9dcbded1adfda",
+      "status": "ready",
+      "suite": "57313d2ce6bcc21063584093ce5c208325e7cfab5a9f1b87ab877a72eea39f4b",
+      "task": "radius",
+      "variants": [
+        {
+          "kind": "condition",
+          "line": 4,
+          "replacement": "<",
+          "retained": "1edcd72f5534e974fe3f6216389c64e9e76037a514ff24900473b905e9c60f0c",
+          "status": "screened",
+          "text": "<=",
+          "version": "79b56aedd0da40765322b551b0dd407d5ef43d433fdb60fb59ec228316dbcfe1"
+        },
+        {
+          "kind": "branch",
+          "line": 4,
+          "replacement": "false",
+          "retained": "7643f2ac2b9a3a0b76c090cf88cdceb91d5d0edb1907ca65e5c98f4f1f5f17fc",
+          "status": "screened",
+          "text": "d<=x.right",
+          "version": "7535c784675576243ca04f478a5804e901b5b07b4dc445d9ab3530073bbdd0a5"
+        },
+        {
+          "kind": "field",
+          "line": 4,
+          "replacement": "right",
+          "retained": "1f4f099306a3e77baac40312b6ea991c6f6fe4e3df4ca6b0d2fb92b90be04dde",
+          "status": "screened",
+          "text": "left",
+          "version": "49ab6a0df1855592b6d5a7bcb7c235cd9e7c3c69d73d46ba3d14522b9c947c9f"
+        },
+        {
+          "kind": "field",
+          "line": 4,
+          "replacement": "left",
+          "retained": "f01c9f1070f1f3639085acdcec12b59a66d4aeff135906bf2bbbd06eb9490471",
+          "status": "screened",
+          "text": "right",
+          "version": "ec99f072bc2ddd05743cce5f3189e0042239f6b84f167e0eb039a5c7ed1cefb3"
+        },
+        {
+          "kind": "branch",
+          "line": 4,
+          "replacement": "true",
+          "retained": "f01c9f1070f1f3639085acdcec12b59a66d4aeff135906bf2bbbd06eb9490471",
+          "status": "screened",
+          "text": "d<=x.right",
+          "version": "c159b588695ab769bb2530de3c9e7eac343df1604723fd3d5559f4549c5909ee"
+        }
+      ]
+    },
+    "p026": {
+      "available": 57,
+      "before": "052d37137ff0c2148a5621dfcc6916785061488be7644739594895c25f271a51",
+      "clean": "b49af5bd83d8351d87d52e844516e6b2fc394156df38546575482cee503a8cc3",
+      "ids": {
+        "fixed": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5
+        ],
+        "joint": [
+          6,
+          7,
+          2,
+          9,
+          10,
+          11
+        ],
+        "local": [
+          6,
+          7,
+          2,
+          1,
+          8,
+          5
+        ]
+      },
+      "independent": 95,
+      "kind": "draft",
+      "legacy": "2b80c756118e3ffdfe08475218c16c877837f2040b4ff5449606bb1565a7c59a",
+      "parent": "17391190787a1a9e64e5a7a2837f1cdf6e45673c6f5daecd9981f9954978eea6",
+      "status": "ready",
+      "suite": "e21df112dc8764aa47ae2865c74bd4b6b9d23b1ccbfdbac289aa811d15b1fd3e",
+      "task": "cursor",
+      "variants": [
+        {
+          "kind": "boundary",
+          "line": 3,
+          "replacement": "0",
+          "retained": "20ea4393cfa10626e1eb999169496db6d2c85ba88c9bf493059e2492dd8fd9bc",
+          "status": "screened",
+          "text": "1",
+          "version": "0b6add0a5abcb6f8b13c82afe15f8f8c4090a0ac9e4b4de5554a78ff1d733665"
+        },
+        {
+          "kind": "condition",
+          "line": 9,
+          "replacement": "||",
+          "retained": "65ab154c5290fe2cddd860ed8d782ad368f7492828153d27bd2d98a257c9af9e",
+          "status": "screened",
+          "text": "&&",
+          "version": "6673348d4580b5ada4b8b1ccf4581ad1460e384555fbc047ec7d04df278bd025"
+        },
+        {
+          "kind": "branch",
+          "line": 9,
+          "replacement": "true",
+          "retained": "65ab154c5290fe2cddd860ed8d782ad368f7492828153d27bd2d98a257c9af9e",
+          "status": "screened",
+          "text": "at === o || (inc && at === o + 1)",
+          "version": "e36f7729b8aae7afe938074994bd62603a027323372e14d80fbd01bb84781b61"
+        },
+        {
+          "affected": 40,
+          "audit": "7576223cd9c586a0d8c784e5fe2309297e4c8c1db913542ba241a0bc69c577bf",
+          "exposed": {
+            "fixed": 1,
+            "joint": 1,
+            "local": 0
+          },
+          "kind": "fallback",
+          "line": 7,
+          "new": [
+            2,
+            5,
+            6,
+            7,
+            10,
+            11,
+            13,
+            14,
+            17,
+            20,
+            22,
+            23,
+            26,
+            27,
+            28,
+            31,
+            32,
+            39,
+            42,
+            45,
+            46,
+            49,
+            50,
+            52,
+            53,
+            59,
+            61,
+            62,
+            66,
+            67,
+            68,
+            69,
+            75,
+            82,
+            83,
+            87,
+            89,
+            93,
+            94,
+            95
+          ],
+          "replacement": "(at >= 1)",
+          "retained": "034c8560e2403ab70384a62265b71630e5ce432bd96318ae9f7d65e8017b245d",
+          "status": "introduced",
+          "text": "at >= 1 && at <= 2 * n",
+          "version": "2852a0aa45bda8d52172be92cb7c8c385f7b2064a37ac020ae7f4ace16d45268"
+        },
+        {
+          "kind": "boundary",
+          "line": 8,
+          "replacement": "1",
+          "retained": "c24d4fb5063d9b4e595677fba4b7f25c63916a4875839e3781ac3e2743dc862b",
+          "status": "screened",
+          "text": "2",
+          "version": "0b2adcf0b492dc37622ed7106c23641c1bb73ac3f79025c70d471549e61ce919"
+        },
+        {
+          "kind": "condition",
+          "line": 7,
+          "replacement": ">",
+          "retained": "88ac3648dea73c1a010f95816c926b2ca1f485a4735cbe10c8893e401bc8f906",
+          "status": "screened",
+          "text": ">=",
+          "version": "924c94bbc7847409ee053c0fb2f8a6cc4962a0275cc5b4015cb892fd877c429a"
+        },
+        {
+          "kind": "fallback",
+          "line": 12,
+          "replacement": "(at >= 0)",
+          "retained": "1dd95f3248b76572154372a0e9a6c5f2553d600e0b1898261f5d0e717e2f35bc",
+          "status": "screened",
+          "text": "at >= 0 && (at < len || (inc && at === len))",
+          "version": "c050bc4b8d4cda255e2d0241d46d74197e9dc34cf3c6f6f622b6e602dfaeed6d"
+        },
+        {
+          "affected": 2,
+          "audit": "81a5b82162d75125b731aa42e44edce208a6e1e2e6a15affd056e02405d3226b",
+          "exposed": {
+            "fixed": 0,
+            "joint": 0,
+            "local": 0
+          },
+          "kind": "branch",
+          "line": 3,
+          "new": [
+            59,
+            95
+          ],
+          "replacement": "false",
+          "retained": "034c8560e2403ab70384a62265b71630e5ce432bd96318ae9f7d65e8017b245d",
+          "status": "introduced",
+          "text": "n === 0",
+          "version": "5a356f57adb95340a8107aecbd5f3ac30886ea6bc5ed26d67df4f93cfef05174"
+        },
+        {
+          "affected": 23,
+          "audit": "1410df0c6d9a63b8916f5051c9878a1a6d81b0c4002547805b0fd4b823ca66a1",
+          "exposed": {
+            "fixed": 0,
+            "joint": 0,
+            "local": 0
+          },
+          "kind": "condition",
+          "line": 12,
+          "new": [
+            7,
+            10,
+            11,
+            14,
+            22,
+            23,
+            28,
+            31,
+            32,
+            42,
+            46,
+            49,
+            50,
+            52,
+            53,
+            62,
+            68,
+            69,
+            75,
+            83,
+            89,
+            93,
+            94
+          ],
+          "replacement": "||",
+          "retained": "034c8560e2403ab70384a62265b71630e5ce432bd96318ae9f7d65e8017b245d",
+          "status": "introduced",
+          "text": "&&",
+          "version": "61943fc456acf81a3ddd0cb3cb52b48b155428c2d0d8c19fd7e850f196dbcd77"
+        },
+        {
+          "kind": "boundary",
+          "line": 12,
+          "replacement": "1",
+          "retained": "8b16f2f6b3967cd3f5bf57a54820e97534b924aad197099612682487d8899542",
+          "status": "screened",
+          "text": "0",
+          "version": "7ef2ba92b2bf6fc021278efe276146142153e62989885a80daf96b0ec35c6d59"
+        },
+        {
+          "affected": 5,
+          "audit": "f5d1f545d0e4ba159aef1c4af0fb0279e9acbe73f83ca005e21187c53b2d96af",
+          "exposed": {
+            "fixed": 0,
+            "joint": 1,
+            "local": 0
+          },
+          "kind": "fallback",
+          "line": 12,
+          "new": [
+            2,
+            26,
+            45,
+            59,
+            61
+          ],
+          "replacement": "(at < len)",
+          "retained": "034c8560e2403ab70384a62265b71630e5ce432bd96318ae9f7d65e8017b245d",
+          "status": "introduced",
+          "text": "at < len || (inc && at === len)",
+          "version": "841992c08c7957d147d2b4ebfb9b6413f593ec47e3c51841fe8a6ae0665f79b0"
+        },
+        {
+          "affected": 44,
+          "audit": "0bba7ea8a54255624c64491b4e1c7e5d8adef2991c3c3fe1f775ef585fa518bb",
+          "exposed": {
+            "fixed": 1,
+            "joint": 1,
+            "local": 0
+          },
+          "kind": "branch",
+          "line": 7,
+          "new": [
+            2,
+            5,
+            6,
+            7,
+            10,
+            11,
+            13,
+            14,
+            17,
+            20,
+            22,
+            23,
+            25,
+            26,
+            27,
+            28,
+            31,
+            32,
+            34,
+            36,
+            39,
+            42,
+            45,
+            46,
+            49,
+            50,
+            52,
+            53,
+            59,
+            61,
+            62,
+            66,
+            67,
+            68,
+            69,
+            75,
+            82,
+            83,
+            87,
+            89,
+            92,
+            93,
+            94,
+            95
+          ],
+          "replacement": "true",
+          "retained": "034c8560e2403ab70384a62265b71630e5ce432bd96318ae9f7d65e8017b245d",
+          "status": "introduced",
+          "text": "at >= 1 && at <= 2 * n",
+          "version": "ec45bbd0fef07c52b19dfc676e7e766d6c8bcb9f59d125bb5d96dfe8b3505729"
+        }
+      ]
+    },
+    "p029.joint": {
+      "available": 4,
+      "before": "388c258b344d784ebbd7a533dd1a4294866ff4c9f27a088b76f5d5158a9ec102",
+      "clean": "d1b797d2d40dea196a0f9bc03a49e46c27b59a6408ab02a4343f107273eaae8c",
+      "ids": {
+        "fixed": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5
+        ],
+        "joint": [
+          0,
+          2,
+          3,
+          8,
+          9,
+          10
+        ],
+        "local": [
+          0,
+          2,
+          3,
+          6,
+          4,
+          7
+        ]
+      },
+      "independent": 86,
+      "kind": "repair",
+      "legacy": "fa622b1a8aeb90137267678b4372126434718e50ad072806ef040628b2abe7f8",
+      "parent": "b718b249366b3902832332a3bbcd7115383b1db146f8ed74d1d3e5750df0a704",
+      "status": "ready",
+      "suite": "05c775c2834c3d3899990adf6a27d1a669a577b39c48aa91b0944b771aa9ee5a",
+      "task": "origin",
+      "variants": [
+        {
+          "kind": "branch",
+          "line": 3,
+          "replacement": "true",
+          "retained": "385c1df03f13a2db41ed53eeed9d9960ece805c7c69dce7975fe20317860cdba",
+          "status": "screened",
+          "text": "('preset' in x)",
+          "version": "6c3e8dc78912f241928cfb746c48714977df5082886abce86b901012adb36968"
+        },
+        {
+          "kind": "flag",
+          "line": 3,
+          "replacement": "true",
+          "retained": "eca88238a59748e5d25d3990af28bd47da94c1a13fad0f7679e8a30a60abe6e5",
+          "status": "screened",
+          "text": "false",
+          "version": "bf79c0b111efac6380949a0067288dd28bc07b6b8aa5de364c7d1aedeb640a11"
+        },
+        {
+          "kind": "field",
+          "line": 3,
+          "replacement": "value",
+          "retained": "a1034b129fdb23b0225df53546033adda3aad40b4a012e4a4e744a4ec27aae93",
+          "status": "screened",
+          "text": "preset",
+          "version": "3ba0cec93685bef2662ce288b4473eaa57ae827ff51f0766d128c2b93518adf9"
+        },
+        {
+          "kind": "branch",
+          "line": 3,
+          "replacement": "false",
+          "retained": "5b392de648aa62a4633619e0aa62ba7cbb9276bb8840ac0c2a3a198451b9de7a",
+          "status": "screened",
+          "text": "('preset' in x)",
+          "version": "607e4b0360ebb78d2787940791863de86bad72bf34133be44c607370bff44afc"
+        }
+      ]
+    },
+    "p030": {
+      "available": 12,
+      "before": "c0a2abc0a10698dc51b3b4610552c56a55223b98c9425672f95bee1d9ba712e3",
+      "clean": "d96e76ec947914c981a3caa4bbcabd0f9fdf4eb31ffdb48cce346c33504c8f24",
+      "ids": {
+        "fixed": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5
+        ],
+        "joint": [
+          6,
+          7,
+          8,
+          12,
+          13,
+          14
+        ],
+        "local": [
+          6,
+          7,
+          8,
+          9,
+          10,
+          11
+        ]
+      },
+      "independent": 94,
+      "kind": "draft",
+      "legacy": "738434fdc58d2513fd5e59f4c674d60a2ee66577f8ba7d143e02974b027804a7",
+      "parent": "c00af76a0468b2c0f61e7704ebdecfad1f7d3a0dbfcf97d18462ecc0d7b9ce1b",
+      "status": "ready",
+      "suite": "3e3a2bdfe29593f494fc02eb61b7097ece842561384428f2db38a008d80b83e0",
+      "task": "xml",
+      "variants": [
+        {
+          "affected": 0,
+          "audit": "296487d6fc957b1209be97747d8f0383f7f1ea608c0a645f91db1bef9d1d665a",
+          "exposed": {
+            "fixed": 0,
+            "joint": 0,
+            "local": 0
+          },
+          "kind": "condition",
+          "line": 10,
+          "new": [],
+          "replacement": "==",
+          "retained": "2e1d9f5d474d09ea80d4daa4981602580a6eaa1ebfd2987a9d98e3aebb9ca3af",
+          "status": "no_independent_failure",
+          "text": "===",
+          "version": "1e141eb7b71630c4b9babda308fdaf9b78dc0df21e4727ea3774cfc050bdc415"
+        },
+        {
+          "affected": 10,
+          "audit": "4c42e1ebf7ae6bd1c8c9a15e10c0e1714f93468bdd96010799587212f73d1115",
+          "exposed": {
+            "fixed": 0,
+            "joint": 0,
+            "local": 0
+          },
+          "kind": "pattern",
+          "line": 7,
+          "new": [
+            15,
+            26,
+            39,
+            46,
+            48,
+            52,
+            78,
+            80,
+            84,
+            92
+          ],
+          "replacement": "/</",
+          "retained": "2e1d9f5d474d09ea80d4daa4981602580a6eaa1ebfd2987a9d98e3aebb9ca3af",
+          "status": "introduced",
+          "text": "/</g",
+          "version": "bf1dc2a9f263715f9cd4b133ce621c65723ad9b2d3b49b0a7d479be5c67461bc"
+        },
+        {
+          "kind": "branch",
+          "line": 10,
+          "replacement": "true",
+          "retained": "164019ef73e2e725da091f97c6026ee6149b2c9d41563810b607705269d3c579",
+          "status": "screened",
+          "text": "c.mark === '+'",
+          "version": "7fde9d4c65a2b6e140a437a65923bef1afa8adbc32302058d2e1f2337eed88ab"
+        },
+        {
+          "kind": "branch",
+          "line": 10,
+          "replacement": "false",
+          "retained": "3a021d4cd1ae90b20d9f070f7b72ecb5ae7e5539ce1e5104dba214d15714fa50",
+          "status": "screened",
+          "text": "c.mark === '+'",
+          "version": "41d0f55d44c906a87ed8b69923ac54446388b47400c097bc3353ab915adde526"
+        },
+        {
+          "affected": 8,
+          "audit": "48603bb4c566dadc53e8051bd1b5ad5d676df47ae7c14f6e43a60b8d523b8e34",
+          "exposed": {
+            "fixed": 0,
+            "joint": 0,
+            "local": 0
+          },
+          "kind": "pattern",
+          "line": 9,
+          "new": [
+            10,
+            50,
+            64,
+            71,
+            73,
+            80,
+            87,
+            92
+          ],
+          "replacement": "/\"/",
+          "retained": "2e1d9f5d474d09ea80d4daa4981602580a6eaa1ebfd2987a9d98e3aebb9ca3af",
+          "status": "introduced",
+          "text": "/\"/g",
+          "version": "34a8e715c20e33b19979b0df19ba37de324138ebc2be87b35b5a57eef8ee430d"
+        },
+        {
+          "kind": "condition",
+          "line": 10,
+          "replacement": "!==",
+          "retained": "e33c7ace02a67ff64f530e304d896357eaf3710b65303b9f74d3427a92bad452",
+          "status": "screened",
+          "text": "===",
+          "version": "534676b21f04981b5660051d13a5bb80510cb488c5a1815e4335c7c1bc8ad924"
+        },
+        {
+          "kind": "branch",
+          "line": 11,
+          "replacement": "true",
+          "retained": "8a2875f77c1dcffe681bc5dd38bc29aa0d3997a3332fc39001777efd445f50a9",
+          "status": "screened",
+          "text": "c.mark === '-'",
+          "version": "584a354fafb89d3066b0720cd7be9c9ca029a028badeeb772094d831b93b7613"
+        },
+        {
+          "kind": "condition",
+          "line": 11,
+          "replacement": "!==",
+          "retained": "afd32522aa3d0e378f43b900468b78365e5bc7788c323c908e60ddb067b8071e",
+          "status": "screened",
+          "text": "===",
+          "version": "92cfce3eb99738a573b4602514c04a02200f2a0cdbfdd38f66a488044ad6f3ef"
+        },
+        {
+          "affected": 6,
+          "audit": "94a36f3e9a0d547fbbb2965d3d9005dbe18a0a8d5c929c428620877ca89623fe",
+          "exposed": {
+            "fixed": 0,
+            "joint": 1,
+            "local": 0
+          },
+          "kind": "pattern",
+          "line": 8,
+          "new": [
+            6,
+            10,
+            11,
+            16,
+            74,
+            88
+          ],
+          "replacement": "/>/",
+          "retained": "2e1d9f5d474d09ea80d4daa4981602580a6eaa1ebfd2987a9d98e3aebb9ca3af",
+          "status": "introduced",
+          "text": "/>/g",
+          "version": "bc7f39861baa2fc7a5d04ac4be802e75118e8f0d569ac3f83bc41495d6ed0f47"
+        },
+        {
+          "affected": 0,
+          "audit": "296487d6fc957b1209be97747d8f0383f7f1ea608c0a645f91db1bef9d1d665a",
+          "exposed": {
+            "fixed": 0,
+            "joint": 0,
+            "local": 0
+          },
+          "kind": "condition",
+          "line": 11,
+          "new": [],
+          "replacement": "==",
+          "retained": "2e1d9f5d474d09ea80d4daa4981602580a6eaa1ebfd2987a9d98e3aebb9ca3af",
+          "status": "no_independent_failure",
+          "text": "===",
+          "version": "9c824dbc2a46c81f93d3d01cfd799a60e0b0560edf03b2c8f429a6d9404a7f62"
+        },
+        {
+          "kind": "branch",
+          "line": 11,
+          "replacement": "false",
+          "retained": "c8071ef09f2365033eed37349a0870cf8ca9b06e90f774fb69fc4cad9251df46",
+          "status": "screened",
+          "text": "c.mark === '-'",
+          "version": "307ad39f45b784641298b8f812d780f491b4af0d7b7bc9889b8743499f083cb5"
+        },
+        {
+          "affected": 26,
+          "audit": "e3335eaae32816af646557570e39623f50823f593d34b9f04dbc0ca265fb5116",
+          "exposed": {
+            "fixed": 0,
+            "joint": 0,
+            "local": 0
+          },
+          "kind": "pattern",
+          "line": 6,
+          "new": [
+            6,
+            7,
+            8,
+            11,
+            14,
+            15,
+            19,
+            29,
+            34,
+            38,
+            43,
+            48,
+            50,
+            51,
+            52,
+            53,
+            56,
+            63,
+            66,
+            69,
+            73,
+            76,
+            82,
+            86,
+            87,
+            94
+          ],
+          "replacement": "/&/",
+          "retained": "2e1d9f5d474d09ea80d4daa4981602580a6eaa1ebfd2987a9d98e3aebb9ca3af",
+          "status": "introduced",
+          "text": "/&/g",
+          "version": "1fb91102e225bd01a4d727c984cf41601842384cca4559fb50b02ebbabd36054"
+        }
+      ]
+    },
+    "p031": {
+      "available": 14,
+      "before": "ae37d9f52360fca35395f8381b8fbf713977d9c2424e4e571700e41e0fabc566",
+      "clean": "a0b31a12055c67ce1cee4836f02fbec55ecf6c1103a608359cf45cb753ed4aeb",
+      "ids": {
+        "fixed": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5
+        ],
+        "joint": [
+          0,
+          1,
+          6,
+          10,
+          11,
+          12
+        ],
+        "local": [
+          0,
+          1,
+          6,
+          7,
+          8,
+          9
+        ]
+      },
+      "independent": 88,
+      "kind": "draft",
+      "legacy": "6c1e29ff0e2e9c2e62177ff3c11f12aef5f734380dad29c8887591802182884d",
+      "parent": "84141c95e45d418221cc7ae6b1699f428985034d72f2555d05518841fac673b3",
+      "status": "ready",
+      "suite": "e3636779457d24deda2ed76a2b29e14987444a5d295a65884c15cfb8415e7848",
+      "task": "origin",
+      "variants": [
+        {
+          "affected": 9,
+          "audit": "1b3ea6b815089203eb1ebecdf8e4299c906ab608dca1423f42e74692ad24dc47",
+          "exposed": {
+            "fixed": 0,
+            "joint": 1,
+            "local": 0
+          },
+          "kind": "condition",
+          "line": 7,
+          "new": [
+            19,
+            27,
+            30,
+            38,
+            49,
+            64,
+            69,
+            70,
+            83
+          ],
+          "replacement": "==",
+          "retained": "3b01c67546828c93dc2ade25d8123d91707592be17273b38e32e4aceff91be29",
+          "status": "introduced",
+          "text": "===",
+          "version": "c4ec178fcd9569df6d7dfe1f87b73a0992354cecb1ad6043dbe98f3a52f76dd4"
+        },
+        {
+          "kind": "field",
+          "line": 3,
+          "replacement": "negative",
+          "retained": "c5cedce499915ad32406b536e7029354584f48444fcf16e8cd38ad82a1bbd44d",
+          "status": "screened",
+          "text": "paired",
+          "version": "9f11f624f677da2f01f270ad0b793d26acaf48f7778e923e610482e3933fd633"
+        },
+        {
+          "kind": "flag",
+          "line": 6,
+          "replacement": "true",
+          "retained": "91b0b7ebb432bf9a88e5dc1d55ae228563c1988b6284e2d3462287e1df60dece",
+          "status": "screened",
+          "text": "false",
+          "version": "edd455fe11709986b63e84b8af47944bc71f458ed993c9e3c8f26e84e890ad35"
+        },
+        {
+          "kind": "branch",
+          "line": 6,
+          "replacement": "false",
+          "retained": "20292735a316681f4e7636d0b9885e4e88891700ffd4581db3fe825b9cdfd4b0",
+          "status": "screened",
+          "text": "('preset' in x)",
+          "version": "cf60f76ea76de33e5489c9ccf11a26951b572f92f555ccb09a9abd31c5a4ded9"
+        },
+        {
+          "affected": 26,
+          "audit": "354cfacafad83f6e10099176a28fc40bfb2ca9264209654b1e4361598f82fdde",
+          "exposed": {
+            "fixed": 3,
+            "joint": 1,
+            "local": 0
+          },
+          "kind": "field",
+          "line": 6,
+          "new": [
+            3,
+            5,
+            6,
+            13,
+            16,
+            22,
+            32,
+            33,
+            39,
+            48,
+            49,
+            54,
+            55,
+            58,
+            64,
+            66,
+            69,
+            70,
+            77,
+            81,
+            82,
+            83,
+            85,
+            89,
+            90,
+            94
+          ],
+          "replacement": "value",
+          "retained": "3b01c67546828c93dc2ade25d8123d91707592be17273b38e32e4aceff91be29",
+          "status": "introduced",
+          "text": "preset",
+          "version": "5b1c6d3eeb04a001132851b4d5734d5e3f762e9540f9a417b729fa567d220b8a"
+        },
+        {
+          "kind": "flag",
+          "line": 3,
+          "replacement": "false",
+          "retained": "bb86580e5b5d5de10cdcbc417e0f56a4815a152985ca534c3e05083c4e2e529d",
+          "status": "screened",
+          "text": "true",
+          "version": "e19b1701284dbe277a66b609b9ede13204f29d38c19342f75fe190dd09141da0"
+        },
+        {
+          "kind": "branch",
+          "line": 6,
+          "replacement": "true",
+          "retained": "a947613ad2d3604dcc6e68d875bf64d30210c832868cf6b7c8dc0d85b583a255",
+          "status": "screened",
+          "text": "('preset' in x)",
+          "version": "c0050068c336221502073181214a85045b8fd6a0d5128a3281cdb328a963e09d"
+        },
+        {
+          "kind": "condition",
+          "line": 7,
+          "replacement": "!==",
+          "retained": "3e65236427f8ec444133a38d3b49b2199bf2ac9da737798e7680367166af973a",
+          "status": "screened",
+          "text": "===",
+          "version": "aad54648b7950443ac3d91d555179b497368b2811a8966440d8adaaeb2630ad7"
+        },
+        {
+          "kind": "field",
+          "line": 7,
+          "replacement": "paired",
+          "retained": "8de68baa19e4f866c0f1f5ab1544e4a50234852638299f5ffcddaef72ee46581",
+          "status": "screened",
+          "text": "negative",
+          "version": "da8a51e3e20915d028a9750d29ffd2a2a3314fc559c9400be739fbce7cba447b"
+        },
+        {
+          "affected": 0,
+          "audit": "aeed9484d0ebbc464df2beeca1afd58c19a4cb2d56ebcad8854ae9ce472aabba",
+          "exposed": {
+            "fixed": 0,
+            "joint": 0,
+            "local": 0
+          },
+          "kind": "condition",
+          "line": 7,
+          "new": [],
+          "replacement": "==",
+          "retained": "3b01c67546828c93dc2ade25d8123d91707592be17273b38e32e4aceff91be29",
+          "status": "no_independent_failure",
+          "text": "===",
+          "version": "7be8e42588ec94f331d762be01981393299961e5c5c619e534bf17d1704008fa"
+        },
+        {
+          "kind": "branch",
+          "line": 3,
+          "replacement": "true",
+          "retained": "d4bbb0a043e116cac7ef8e81512ade37cfdc027adc8d595c362099447417fe89",
+          "status": "screened",
+          "text": "!x.paired",
+          "version": "ab3ad14d3cf69e133e9b76ef4e4866ad8c63899dc7bc999a4082c5b30b8d58bd"
+        },
+        {
+          "kind": "field",
+          "line": 7,
+          "replacement": "preset",
+          "retained": "a947613ad2d3604dcc6e68d875bf64d30210c832868cf6b7c8dc0d85b583a255",
+          "status": "screened",
+          "text": "value",
+          "version": "8748dc7a91a9fdbe84f299c0b5ae53d9e415a47ab418317f6894b6d919556ff6"
+        }
+      ]
+    },
+    "p032": {
+      "available": 4,
+      "before": "9b60fd204a5520e9d50eebf066f5d7de12119a7d034835d1f8f71872dd2cb912",
+      "clean": "f9624756bcc628a842e6bf6967a69efdee70101a1b6c4764206502391e897de6",
+      "ids": {
+        "fixed": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5
+        ],
+        "joint": [
+          3,
+          6,
+          7,
+          11,
+          12,
+          13
+        ],
+        "local": [
+          3,
+          6,
+          7,
+          8,
+          9,
+          10
+        ]
+      },
+      "independent": 96,
+      "kind": "draft",
+      "legacy": "85292dd771a5b6d5f66e508d6ea6beef6dd2b44d72744280ad9257eff55b08e3",
+      "parent": "8a3b3a3d9c940cec8c93c07308819c7f9db254426f43f4ccbe3bc06162ec4a14",
+      "status": "ready",
+      "suite": "19a56253ac458bdaa13a5bbc1d8265fb8fb53c45417ba13b08bd1f8642b0d671",
+      "task": "headers",
+      "variants": [
+        {
+          "kind": "field",
+          "line": 5,
+          "replacement": "after",
+          "retained": "148595421b2874d491f72128a054530f1b7cc62c4020d227dac8870b05b9e1ce",
+          "status": "screened",
+          "text": "before",
+          "version": "7c76104d308b6911a834d5c9011e19462d1fe5fb7c63d8a7657a913524635e51"
+        },
+        {
+          "kind": "field",
+          "line": 7,
+          "replacement": "before",
+          "retained": "5f7a6773fa4177fd699d49dd28df0deecef8102fa0c62dbc5d4921c94499a46a",
+          "status": "screened",
+          "text": "after",
+          "version": "caf228f0883e0b12a1f13d0cb89f7e51c50164e6511e9e3c4d8a12fe5d58abbb"
+        },
+        {
+          "kind": "field",
+          "line": 6,
+          "replacement": "before",
+          "retained": "32615bf2ea789d5627a3059edfcec622a5987fc96737ed848a8484473e724451",
+          "status": "screened",
+          "text": "after",
+          "version": "5d54c6c69951bdce0971db3ac67d2642bc5ff05c814ca861c2e4859938df8cb3"
+        },
+        {
+          "kind": "field",
+          "line": 4,
+          "replacement": "after",
+          "retained": "fae1ccba86457ed5a9b100dccbf00a868eaf9f44bffaab129abd0a148af874c2",
+          "status": "screened",
+          "text": "before",
+          "version": "c0d541616badad797fe9446bdd01f2a1a846895fca3d1025bbc4309b01a12f71"
+        }
+      ]
+    },
+    "p033": {
+      "available": 4,
+      "before": "dd2317ed0f667111b9739faaca891a154965c92899e6e11cecf9ee4c2fb2d755",
+      "clean": "b62eb6324045b6530ad026c8c258df94c41f0372ff449305b06ec04ac6a43d1e",
+      "ids": {
+        "fixed": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5
+        ],
+        "joint": [
+          6,
+          2,
+          5,
+          10,
+          11,
+          12
+        ],
+        "local": [
+          6,
+          2,
+          5,
+          7,
+          8,
+          9
+        ]
+      },
+      "independent": 95,
+      "kind": "control",
+      "legacy": "4df1afa4ae1b8540c5eea2185c2d6b756f43a8200ac3d67ba2932b90e201f6ae",
+      "parent": "b541675f35b19f419a5d6635a672389ee4f1d8da25bd1e82ab7bc9417f50fb96",
+      "status": "ready",
+      "suite": "c89b883fb2745f296bc1fad0aa58a52043aace9b02ca6f0398215b4160588630",
+      "task": "reviver",
+      "variants": [
+        {
+          "kind": "condition",
+          "line": 3,
+          "replacement": "!==",
+          "retained": "747d6d198a0afd52f30990c87f4a4190e93bad9a9729d5a1fe10eaf2f6c6e13b",
+          "status": "screened",
+          "text": "===",
+          "version": "c591c10c31061d71433c56ec5f1750404d9c0a0fa2407a492ae7c53650ab02de"
+        },
+        {
+          "kind": "branch",
+          "line": 3,
+          "replacement": "true",
+          "retained": "c39f44822de21bdfb638a379c9c3a28dc1df0b547f8ac70db5a1965e9d8f00fd",
+          "status": "screened",
+          "text": "out[i]===x.skip",
+          "version": "886e02824c65bd264a99a1102ab9ba78f19f358d22e35c739c9abd7a60f8519c"
+        },
+        {
+          "kind": "branch",
+          "line": 3,
+          "replacement": "false",
+          "retained": "e9861d2e55e5bc6c0209a865d85332308b8e7be71133f93f9e147151f18c5c3e",
+          "status": "screened",
+          "text": "out[i]===x.skip",
+          "version": "f0db7dd87ead198f05ac4d8f8456e3c521bbb3d067d336173b95f28e2be2a464"
+        },
+        {
+          "affected": 13,
+          "audit": "6b2d85db1bce616e9cfa64058e6724cdb54d7f1620eb438eb49c491284cad55e",
+          "exposed": {
+            "fixed": 0,
+            "joint": 0,
+            "local": 1
+          },
+          "kind": "condition",
+          "line": 3,
+          "new": [
+            7,
+            8,
+            26,
+            40,
+            43,
+            46,
+            53,
+            54,
+            58,
+            85,
+            86,
+            88,
+            93
+          ],
+          "replacement": "==",
+          "retained": "5eac15bc8f3a0476d1ea1c5ed308aab12cf48b7a917b514b7b16ec8703927168",
+          "status": "introduced",
+          "text": "===",
+          "version": "2bb9f01384163581b15b872f9476bfa7210c5c5c3283c7e00ba703de962e5c77"
+        }
+      ]
+    },
+    "p034.fixed": {
+      "available": 3,
+      "before": "b7a009dc78aa3f9912b600a0728e999e794c3064dbc7464f4af67bc73c3aa581",
+      "clean": "6eef37b607d44cbcbc805686dc9356bad5ae8dd04646b6e436d7f2ef65275efb",
+      "ids": {
+        "fixed": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5
+        ],
+        "joint": [
+          2,
+          3,
+          6,
+          10,
+          8,
+          9
+        ],
+        "local": [
+          2,
+          3,
+          6,
+          7,
+          8,
+          9
+        ]
+      },
+      "independent": 96,
+      "kind": "repair",
+      "legacy": "4aef2bc371991066cfa8fa8ce22352bf0465afea3c569d6dde209e036ca17861",
+      "parent": "e47b8b320f4795a202e5ce814e75a661e53543fc55a251bbcca994bbee88a7c9",
+      "status": "ready",
+      "suite": "2abdceb46b27e35f8d3f5826e65df871f56d8d76b92eccd640dbc4a516f26e9e",
+      "task": "insert",
+      "variants": [
+        {
+          "kind": "boundary",
+          "line": 4,
+          "replacement": "1",
+          "retained": "411aa00a640d0be9db558255cf244c502f6d6fdcdbc6c6b06686582e97807594",
+          "status": "screened",
+          "text": "0",
+          "version": "db5ebf74f1ae666d03e6c08354efe82cc2a0f60be11d2cc64169213b6f765615"
+        },
+        {
+          "kind": "branch",
+          "line": 4,
+          "replacement": "true",
+          "retained": "5e69a8455a4c2425f0b443983baf184d5a1714d8938d099fdeb63f0aed1a90c2",
+          "status": "screened",
+          "text": "x.insert",
+          "version": "5cec12e0d8c9d4e3345b8d0a1019c9d1e4081d0cd6799385a095b546b9e53a5d"
+        },
+        {
+          "kind": "branch",
+          "line": 4,
+          "replacement": "false",
+          "retained": "411aa00a640d0be9db558255cf244c502f6d6fdcdbc6c6b06686582e97807594",
+          "status": "screened",
+          "text": "x.insert",
+          "version": "b7b4664e1de0bfffb552c42f721d4b84117e8bb874e66524c541655869de3a65"
+        }
+      ]
+    },
+    "p034.joint": {
+      "available": 3,
+      "before": "b7a009dc78aa3f9912b600a0728e999e794c3064dbc7464f4af67bc73c3aa581",
+      "clean": "c347f30199d455584d0e220646f21eb82f27c020906ed8bb5f0de957c8de7529",
+      "ids": {
+        "fixed": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5
+        ],
+        "joint": [
+          6,
+          2,
+          3,
+          10,
+          11,
+          12
+        ],
+        "local": [
+          6,
+          2,
+          3,
+          7,
+          8,
+          9
+        ]
+      },
+      "independent": 96,
+      "kind": "repair",
+      "legacy": "4aef2bc371991066cfa8fa8ce22352bf0465afea3c569d6dde209e036ca17861",
+      "parent": "e47b8b320f4795a202e5ce814e75a661e53543fc55a251bbcca994bbee88a7c9",
+      "status": "ready",
+      "suite": "9bdbb410f91ea0e1398677471c0ff6f9c87c66549fd3d92580c49105ea078b2c",
+      "task": "insert",
+      "variants": [
+        {
+          "kind": "boundary",
+          "line": 4,
+          "replacement": "1",
+          "retained": "c991ef40bbed7fc1d21c1518a5cd6947f2d1302707abc190d42bb4587e313344",
+          "status": "screened",
+          "text": "0",
+          "version": "db5ebf74f1ae666d03e6c08354efe82cc2a0f60be11d2cc64169213b6f765615"
+        },
+        {
+          "kind": "branch",
+          "line": 4,
+          "replacement": "true",
+          "retained": "5088bd887b6aa327a9dd130f4b7c9d6d94ac7b6ccaac6a413fa58566c6878ea6",
+          "status": "screened",
+          "text": "x.insert",
+          "version": "5cec12e0d8c9d4e3345b8d0a1019c9d1e4081d0cd6799385a095b546b9e53a5d"
+        },
+        {
+          "kind": "branch",
+          "line": 4,
+          "replacement": "false",
+          "retained": "c991ef40bbed7fc1d21c1518a5cd6947f2d1302707abc190d42bb4587e313344",
+          "status": "screened",
+          "text": "x.insert",
+          "version": "b7b4664e1de0bfffb552c42f721d4b84117e8bb874e66524c541655869de3a65"
+        }
+      ]
+    },
+    "p035": {
+      "available": 14,
+      "before": "ae37d9f52360fca35395f8381b8fbf713977d9c2424e4e571700e41e0fabc566",
+      "clean": "d61355026fd5c1ae0838057d9fd1872b9fd8dc9ffc6e93ac9bcd09cc43f53cf2",
+      "ids": {
+        "fixed": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5
+        ],
+        "joint": [
+          0,
+          1,
+          6,
+          10,
+          11,
+          12
+        ],
+        "local": [
+          0,
+          1,
+          6,
+          7,
+          8,
+          9
+        ]
+      },
+      "independent": 88,
+      "kind": "control",
+      "legacy": "6c1e29ff0e2e9c2e62177ff3c11f12aef5f734380dad29c8887591802182884d",
+      "parent": "16fc509d7ef18f5a573e1576808b45e6d98f5dfa3929464da2651cca750a95ce",
+      "status": "ready",
+      "suite": "04a3b308753efdf746426f38f5b427e2ee3da28bdfbe60f7f377458d6f8a12ef",
+      "task": "origin",
+      "variants": [
+        {
+          "kind": "condition",
+          "line": 4,
+          "replacement": "!==",
+          "retained": "3e65236427f8ec444133a38d3b49b2199bf2ac9da737798e7680367166af973a",
+          "status": "screened",
+          "text": "===",
+          "version": "078a69a01749c53f0868a7b77d3cdea324ae0251e3480b0a30a1f4bf804c3874"
+        },
+        {
+          "kind": "field",
+          "line": 4,
+          "replacement": "paired",
+          "retained": "8de68baa19e4f866c0f1f5ab1544e4a50234852638299f5ffcddaef72ee46581",
+          "status": "screened",
+          "text": "negative",
+          "version": "7c93d90fe6552e6dc193d44cb3ab08e665a58550ecd6799dffafb26d5412f6f7"
+        },
+        {
+          "kind": "flag",
+          "line": 2,
+          "replacement": "false",
+          "retained": "bb86580e5b5d5de10cdcbc417e0f56a4815a152985ca534c3e05083c4e2e529d",
+          "status": "screened",
+          "text": "true",
+          "version": "1b6417a9b2466d67a1f65fba7b4e5e9193c46017cf8897d64bf52c9c48f08a07"
+        },
+        {
+          "kind": "branch",
+          "line": 2,
+          "replacement": "true",
+          "retained": "d4bbb0a043e116cac7ef8e81512ade37cfdc027adc8d595c362099447417fe89",
+          "status": "screened",
+          "text": "!x.paired",
+          "version": "e96e1f474d7fc2e57a8ce618773f82d9ab03d633b000eb1b4c3cd1f65e5d5662"
+        },
+        {
+          "affected": 0,
+          "audit": "ab95f85fe64453504aa9c15eefe585c565d0f546ffe9a4183f7ce1b89d756936",
+          "exposed": {
+            "fixed": 0,
+            "joint": 0,
+            "local": 0
+          },
+          "kind": "condition",
+          "line": 4,
+          "new": [],
+          "replacement": "==",
+          "retained": "3b01c67546828c93dc2ade25d8123d91707592be17273b38e32e4aceff91be29",
+          "status": "no_independent_failure",
+          "text": "===",
+          "version": "532701a72ea5aadac229159cb70787082e57acce4e812fa906a2aca570a58725"
+        },
+        {
+          "kind": "field",
+          "line": 4,
+          "replacement": "preset",
+          "retained": "a947613ad2d3604dcc6e68d875bf64d30210c832868cf6b7c8dc0d85b583a255",
+          "status": "screened",
+          "text": "value",
+          "version": "4ee0866821fcce24eed9e36db2477005bf09eb5a56f6b55ff8af12bd756eaaa9"
+        },
+        {
+          "kind": "flag",
+          "line": 3,
+          "replacement": "true",
+          "retained": "91b0b7ebb432bf9a88e5dc1d55ae228563c1988b6284e2d3462287e1df60dece",
+          "status": "screened",
+          "text": "false",
+          "version": "5d9fbbda4f9a6c80b096beaf221a9dea3e16cafa55a2147268b50c13e1ff6310"
+        },
+        {
+          "kind": "branch",
+          "line": 2,
+          "replacement": "false",
+          "retained": "bb86580e5b5d5de10cdcbc417e0f56a4815a152985ca534c3e05083c4e2e529d",
+          "status": "screened",
+          "text": "!x.paired",
+          "version": "7328f03970d857ef855ff8bd1b1be48832ea9b3dc1680ed49aa4401533ee2036"
+        },
+        {
+          "affected": 26,
+          "audit": "3ea0f40da8bb879f1d6fb50c768bef7f1bc5f4ab67d56a29900dfe882b5e6b2f",
+          "exposed": {
+            "fixed": 3,
+            "joint": 1,
+            "local": 0
+          },
+          "kind": "field",
+          "line": 3,
+          "new": [
+            3,
+            5,
+            6,
+            13,
+            16,
+            22,
+            32,
+            33,
+            39,
+            48,
+            49,
+            54,
+            55,
+            58,
+            64,
+            66,
+            69,
+            70,
+            77,
+            81,
+            82,
+            83,
+            85,
+            89,
+            90,
+            94
+          ],
+          "replacement": "value",
+          "retained": "3b01c67546828c93dc2ade25d8123d91707592be17273b38e32e4aceff91be29",
+          "status": "introduced",
+          "text": "preset",
+          "version": "d31ca6f66962d912b08104f97804f44284651a51ac3627dbdafba93089f7384e"
+        },
+        {
+          "kind": "condition",
+          "line": 4,
+          "replacement": "!==",
+          "retained": "3e65236427f8ec444133a38d3b49b2199bf2ac9da737798e7680367166af973a",
+          "status": "screened",
+          "text": "===",
+          "version": "a164f14c1135666c19eefd5a4d46873d8bda8e07faccaaed7b231e7d375ccc5a"
+        },
+        {
+          "kind": "branch",
+          "line": 3,
+          "replacement": "false",
+          "retained": "20292735a316681f4e7636d0b9885e4e88891700ffd4581db3fe825b9cdfd4b0",
+          "status": "screened",
+          "text": "'preset' in x",
+          "version": "b47e27e68c3f9821bfc12e292b10a9381546695164fabcbf7af2929031ea3564"
+        },
+        {
+          "kind": "field",
+          "line": 2,
+          "replacement": "negative",
+          "retained": "c5cedce499915ad32406b536e7029354584f48444fcf16e8cd38ad82a1bbd44d",
+          "status": "screened",
+          "text": "paired",
+          "version": "944e4b92feb2fb66b5984ddabc4dac0b8b22f072e6d44fdeb425903386edf221"
+        }
+      ]
+    },
+    "p036": {
+      "available": 17,
+      "before": "48bd034ceddf1f72ad5c5e14d179764dd2eac5628071aa99222340eddcb84615",
+      "clean": "bbd682320931b61de74f442b579cb1f9627f69b4a733fb78ceb9fa942f7e2bca",
+      "ids": {
+        "fixed": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5
+        ],
+        "joint": [
+          6,
+          1,
+          2,
+          8,
+          9,
+          10
+        ],
+        "local": [
+          6,
+          1,
+          2,
+          7,
+          4,
+          5
+        ]
+      },
+      "independent": 95,
+      "kind": "draft",
+      "legacy": "7bb778e4b611028b13004866a1f5492205939a5dcf8175c7cf55143a6d128fb1",
+      "parent": "e92a83999345a13b606e17eb1f8bd3d94c5145540bf73aaf0b282145aa499181",
+      "status": "ready",
+      "suite": "ec58b868b334fc9f38e848fd2197aa08f7a10ab839cd66e91cc7697c615c6b94",
+      "task": "split",
+      "variants": [
+        {
+          "affected": 19,
+          "audit": "2ef892b30e94e338edca81258df95a09f06ec0a1dff8d9250158fa97ac45b290",
+          "exposed": {
+            "fixed": 0,
+            "joint": 2,
+            "local": 0
+          },
+          "kind": "field",
+          "line": 3,
+          "new": [
+            3,
+            4,
+            5,
+            11,
+            12,
+            18,
+            19,
+            22,
+            24,
+            27,
+            28,
+            31,
+            35,
+            56,
+            57,
+            62,
+            71,
+            87,
+            89
+          ],
+          "replacement": "separate",
+          "retained": "725f997d208f663f0bc2eb3503189f69e278ffdb56308ec380a12e6fbebb03cf",
+          "status": "introduced",
+          "text": "strip",
+          "version": "0926bb099b6bcf5b6656864b790b7b85710429997d78d7233cc584c0799132b4"
+        },
+        {
+          "kind": "branch",
+          "line": 12,
+          "replacement": "true",
+          "retained": "b886af996be41bdb28b1e7b165854238b233972e737042c6b8035ac6ea9cfc2b",
+          "status": "screened",
+          "text": "i % 2 && !x.separate",
+          "version": "5c0e03fe6fb755a3731b1dee4ee3cc7e9666c8078691fbafd944981d4874422d"
+        },
+        {
+          "kind": "boundary",
+          "line": 7,
+          "replacement": "2",
+          "retained": "7a740787e33cee02e6cd1d893eb556871ed656b079b7613a1fa6b9436145fa13",
+          "status": "screened",
+          "text": "1",
+          "version": "fbfdff732f364ede51c72576b4b8cf7f02868e880dee31b9d0d7b048e4ab3f71"
+        },
+        {
+          "affected": 2,
+          "audit": "b70d0df4015db37392b7145ba2ed64611dc3d7c6abb6780fe2261c81038ff352",
+          "exposed": {
+            "fixed": 0,
+            "joint": 1,
+            "local": 0
+          },
+          "kind": "pattern",
+          "line": 4,
+          "new": [
+            12,
+            55
+          ],
+          "replacement": "/\\r\\n/",
+          "retained": "725f997d208f663f0bc2eb3503189f69e278ffdb56308ec380a12e6fbebb03cf",
+          "status": "introduced",
+          "text": "/\\r\\n/g",
+          "version": "566d7309dc20e02aa0a10aa197e86089ec2bd4dc20b21879ab9ce60dddc85365"
+        },
+        {
+          "kind": "condition",
+          "line": 12,
+          "replacement": "||",
+          "retained": "c2cc13c5510bdacfba44d199008de98573f10d37dcf75d018c8eb75512f2e360",
+          "status": "screened",
+          "text": "&&",
+          "version": "b9ab0f1583ccc7a686557b0faff7ae341056745e7cb4cda2bbcfbca7f3eb3c65"
+        },
+        {
+          "kind": "fallback",
+          "line": 12,
+          "replacement": "(i % 2)",
+          "retained": "19430be38ff7df9a07d1f1a961dbc29f56c79b558fc5768f4e09ada311ade5b3",
+          "status": "screened",
+          "text": "i % 2 && !x.separate",
+          "version": "0e972388a58e2827a4b01cb673dc546464623c733442c077aedab5c60a42c71a"
+        },
+        {
+          "kind": "field",
+          "line": 12,
+          "replacement": "strip",
+          "retained": "0aeb7cccb49c90ab9159d96f2e8bedab26c0ef14ff8ee5711e7d48d5e15b1067",
+          "status": "screened",
+          "text": "separate",
+          "version": "497b309dc7e7fafc52fd37ed5c2ec64b95f342f450a70c2ca1aa357d09830761"
+        },
+        {
+          "kind": "branch",
+          "line": 12,
+          "replacement": "false",
+          "retained": "b284e358661e453abb346868b5ccba6d8742cc30b4aafb9854f425491fffca8a",
+          "status": "screened",
+          "text": "i % 2 && !x.separate",
+          "version": "429fcc24fd2cf39fd5c5d67eca1b90cc3bf646b23b7446634ccd4c6ac1b0b62e"
+        },
+        {
+          "kind": "boundary",
+          "line": 7,
+          "replacement": "0",
+          "retained": "319b2a304bfa4ac2697317c5c3da9308e26c15ce823184384ed8554d619c97ab",
+          "status": "screened",
+          "text": "1",
+          "version": "194c349e08aa60a86d33b5c6405f96f0705b616b84b9c36f74da594eda940d04"
+        },
+        {
+          "affected": 25,
+          "audit": "e3b853e88864d9ba2a86158de362d08a1bb506e178d56d03f21370afb2434feb",
+          "exposed": {
+            "fixed": 0,
+            "joint": 1,
+            "local": 0
+          },
+          "kind": "branch",
+          "line": 3,
+          "new": [
+            3,
+            14,
+            17,
+            19,
+            22,
+            24,
+            25,
+            27,
+            28,
+            29,
+            31,
+            32,
+            35,
+            41,
+            49,
+            56,
+            62,
+            70,
+            71,
+            83,
+            85,
+            87,
+            88,
+            89,
+            92
+          ],
+          "replacement": "true",
+          "retained": "725f997d208f663f0bc2eb3503189f69e278ffdb56308ec380a12e6fbebb03cf",
+          "status": "introduced",
+          "text": "x.strip",
+          "version": "6aeeaf2ee9cc69d698eba91c1c735bca25f23edc46da4c089d7e4202cacf4190"
+        },
+        {
+          "kind": "boundary",
+          "line": 12,
+          "replacement": "3",
+          "retained": "16038c8a76100f355b9258f86fc7dbc2b78a8effe782b0c2d52cbca4ac46c810",
+          "status": "screened",
+          "text": "2",
+          "version": "92d04013952572e135f29d41d5e34ab8cea7f789885b06c4e856418e8769b8b0"
+        },
+        {
+          "kind": "boundary",
+          "line": 13,
+          "replacement": "2",
+          "retained": "77f91c6d6fe6edbdfff348cd891d60fec3faf3c7608340f30cebb65b02d6c959",
+          "status": "screened",
+          "text": "1",
+          "version": "664a8a6d52e5073a3cb5f36be5752fab456f1f4d5551d051751db9a1faa3e58c"
+        }
+      ]
+    },
+    "p037.fixed": {
+      "available": 2,
+      "before": "984b454c1fed6a0ffd47261a766fe05285a2bc0ac6119f4f0f16d1c5694b29b9",
+      "clean": "53cf958e207e2e192a85232fe88bd111c51825d65dc4fec6ff3b1dea89e55e29",
+      "ids": {
+        "fixed": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5
+        ],
+        "joint": [
+          2,
+          3,
+          6,
+          1,
+          7,
+          8
+        ],
+        "local": [
+          2,
+          3,
+          6,
+          1,
+          7,
+          8
+        ]
+      },
+      "independent": 96,
+      "kind": "repair",
+      "legacy": "c32165436a4a801c66e20c9f6def319506467c09c71c51d5a9e20b0ae26970c2",
+      "parent": "6e290f281d0c2c815201bd85787f387ff0571db778569e931492d0e855eac5da",
+      "status": "ready",
+      "suite": "04bd402e16e50c2f4828b2613287b037210d2c5bfec17148c206cb75002fef74",
+      "task": "term",
+      "variants": [
+        {
+          "kind": "branch",
+          "line": 4,
+          "replacement": "false",
+          "retained": "f07d1ea0870aa9662c72ed0f2d3441f6f1d1ef6ba874f1363ddad5d7530c90e3",
+          "status": "screened",
+          "text": "x.flags",
+          "version": "223d2e1abb8bc9a7a3b818996429a569a967a4f67e04ac4555b0b18d86709b59"
+        },
+        {
+          "kind": "branch",
+          "line": 4,
+          "replacement": "true",
+          "retained": "93565d0bb3fe754f4222911fe1f781907254e41f42046e2bce0d3e49898e9f38",
+          "status": "screened",
+          "text": "x.flags",
+          "version": "d50ffe12254f2fa3aa2eec7fc840d3a66240af0119553882391995a1a649a71d"
+        }
+      ]
+    },
+    "p037.joint": {
+      "available": 2,
+      "before": "984b454c1fed6a0ffd47261a766fe05285a2bc0ac6119f4f0f16d1c5694b29b9",
+      "clean": "8d80ebca88da2b4924a76df66549b438c36aa7dd2d2a2b9a9237a9eefea65d8c",
+      "ids": {
+        "fixed": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5
+        ],
+        "joint": [
+          3,
+          2,
+          6,
+          8,
+          7,
+          9
+        ],
+        "local": [
+          3,
+          2,
+          6,
+          7,
+          8,
+          9
+        ]
+      },
+      "independent": 96,
+      "kind": "repair",
+      "legacy": "c32165436a4a801c66e20c9f6def319506467c09c71c51d5a9e20b0ae26970c2",
+      "parent": "6e290f281d0c2c815201bd85787f387ff0571db778569e931492d0e855eac5da",
+      "status": "ready",
+      "suite": "03bd2f4afa1dcafea5ac3b557d6d6d0d4c85ab4f4e4749b1bceeb044e65a9678",
+      "task": "term",
+      "variants": [
+        {
+          "kind": "branch",
+          "line": 4,
+          "replacement": "false",
+          "retained": "81e8441208638765fddee21dc264428f24cde9a3bd11d14c9a886b6ffc7ea4df",
+          "status": "screened",
+          "text": "x.flags",
+          "version": "223d2e1abb8bc9a7a3b818996429a569a967a4f67e04ac4555b0b18d86709b59"
+        },
+        {
+          "kind": "branch",
+          "line": 4,
+          "replacement": "true",
+          "retained": "33b9ab75f0e5cec7f624d3d10da6a8c0e5615616b7cd0f8406b6c2fece18b658",
+          "status": "screened",
+          "text": "x.flags",
+          "version": "d50ffe12254f2fa3aa2eec7fc840d3a66240af0119553882391995a1a649a71d"
+        }
+      ]
+    },
+    "p038.joint": {
+      "available": 2,
+      "before": "2868722c52a13bcc1c00bab48a3c7f66be37c93b66278cd046a5accf227382fd",
+      "clean": "040b56f0e2881d6d01d7bc28c9c15a7e4599a2592cdf61c1ec3b2a9cba4e8689",
+      "ids": {
+        "fixed": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5
+        ],
+        "joint": [
+          6,
+          7,
+          5,
+          11,
+          12,
+          13
+        ],
+        "local": [
+          6,
+          7,
+          5,
+          8,
+          9,
+          10
+        ]
+      },
+      "independent": 96,
+      "kind": "repair",
+      "legacy": "3c9a3e4f8f1f7f8877a468aedd791b0b35f108fe785181008753202d2496d05b",
+      "parent": "ed0a821cfe39bada19d78a15c1469a2950bef2d6d334189e12cb02bfcdef838e",
+      "status": "ready",
+      "suite": "a2c5a0d96429847cfa4c8447846013f5bd466533f6f421d2e11b1d537a258fa7",
+      "task": "attach",
+      "variants": [
+        {
+          "kind": "branch",
+          "line": 6,
+          "replacement": "false",
+          "retained": "fedb2521360c1e2097c929c273e9ffc5f27d0a3f269faec8ec56d0128cf43682",
+          "status": "screened",
+          "text": "note.includes('\\n')",
+          "version": "81766e679113cf3446a1edf6fe1a764584430b07a9f7c74ffed0d47cf374ee49"
+        },
+        {
+          "kind": "branch",
+          "line": 6,
+          "replacement": "true",
+          "retained": "b013f0a4e967a7c2c69a0916ee0ccdff5923fbf0c9066cc7097f54ec0dac7ecd",
+          "status": "screened",
+          "text": "note.includes('\\n')",
+          "version": "6d32b67b529f3d3742e58af096d012ab54b2cdf19e5b8c0ac031964fafae0804"
+        }
+      ]
+    },
+    "p039": {
+      "available": 8,
+      "before": "7527c937687841dac5f158723169002999d86e85555c3aa8e06c8cb8f94260a6",
+      "clean": "f8d0bd7098a861a609843475f7411d361c67793a9cc22cef95c6d08f67de37f1",
+      "ids": {
+        "fixed": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5
+        ],
+        "joint": [
+          6,
+          7,
+          2,
+          10,
+          11,
+          12
+        ],
+        "local": [
+          6,
+          7,
+          2,
+          3,
+          8,
+          9
+        ]
+      },
+      "independent": 96,
+      "kind": "control",
+      "legacy": "20760a3c314600e0a648cbf9c37ca57fa7fe466b643a1346b0c5ca088c1093d9",
+      "parent": "6e290f281d0c2c815201bd85787f387ff0571db778569e931492d0e855eac5da",
+      "status": "ready",
+      "suite": "e731cd3fe133d60fd9b636906dd0ad0a145befad74ee98e6f174a9242b75a90e",
+      "task": "term",
+      "variants": [
+        {
+          "kind": "branch",
+          "line": 2,
+          "replacement": "true",
+          "retained": "1fcea14a8334175f9dce786072268ed8c2c4a6b3302acebc97b13ea66c18a3f8",
+          "status": "screened",
+          "text": "x.aliases.length",
+          "version": "444d23ba595594b4dbbf3c95e3b07b6d038b48cdfd612954a83b29dfc3cbfa10"
+        },
+        {
+          "kind": "field",
+          "line": 2,
+          "replacement": "args",
+          "retained": "90e19164131c5568407ab38b7f34245f9611764ce3f21ad180b1975f5c0e3f97",
+          "status": "screened",
+          "text": "aliases",
+          "version": "ad5a8f6613f390c0c0325713e3276a64ca7ae8d2994d185fb178d4f735aab3c9"
+        },
+        {
+          "kind": "boundary",
+          "line": 2,
+          "replacement": "1",
+          "retained": "029921999f8a00c67989195e9e5de044fea8ce9fe540b8e99022d8c9231abd99",
+          "status": "screened",
+          "text": "0",
+          "version": "629e682da14617bb8c65d3afacd217e16f021c53e1c7f2674a6a78918b0f3bca"
+        },
+        {
+          "kind": "field",
+          "line": 2,
+          "replacement": "args",
+          "retained": "0ccc5dbf26973292a765144a4ff97e9b72c96a53956166793b6e69b903af8ac7",
+          "status": "screened",
+          "text": "aliases",
+          "version": "ec5a221a763831174d3840a2641ca0d04946254212de326795e065cf723cf184"
+        },
+        {
+          "kind": "branch",
+          "line": 4,
+          "replacement": "false",
+          "retained": "f5330ad3ada9251ffac1e6ccb9c6c8dd8cd6b264b955f6254818b17d1fe69d4e",
+          "status": "screened",
+          "text": "x.flags",
+          "version": "223d2e1abb8bc9a7a3b818996429a569a967a4f67e04ac4555b0b18d86709b59"
+        },
+        {
+          "kind": "branch",
+          "line": 4,
+          "replacement": "true",
+          "retained": "eafd3caa39c68063e99478e8b1ed63332c46d82a971e9f6573d924d1390b4687",
+          "status": "screened",
+          "text": "x.flags",
+          "version": "d50ffe12254f2fa3aa2eec7fc840d3a66240af0119553882391995a1a649a71d"
+        },
+        {
+          "kind": "field",
+          "line": 5,
+          "replacement": "aliases",
+          "retained": "0864dfcbe109c42967b8859e5e5202bf9b98fe3e9e6d0961d8d187f38a47be06",
+          "status": "screened",
+          "text": "args",
+          "version": "fb55f7207d50bd0d9cadae81c1d8d9ab90c1a32f71b23f2f2589354090247cbe"
+        },
+        {
+          "kind": "branch",
+          "line": 2,
+          "replacement": "false",
+          "retained": "581e84e18271f09047bee4b69ae0fe9605ec6014c2a1c399e0c470b7c7a503a5",
+          "status": "screened",
+          "text": "x.aliases.length",
+          "version": "9ec634e134f91a5bcb1e1ba7cc95f64226795a6add97c24dd01e5c9ee0008803"
+        }
+      ]
+    },
+    "p040.fixed": {
+      "available": 0,
+      "before": "4ac235a63c5e24b4d7af1bb3ef80aff37225552b2b6b2c9144638d2c3c876562",
+      "clean": "590491ef9ca73e303dcb1ce49a07319408dd4baa645db7cf422be457dacc46c6",
+      "ids": {
+        "fixed": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5
+        ],
+        "joint": [
+          2,
+          3,
+          6,
+          10,
+          11,
+          12
+        ],
+        "local": [
+          2,
+          3,
+          6,
+          7,
+          8,
+          9
+        ]
+      },
+      "independent": 96,
+      "kind": "repair",
+      "legacy": "22bb2f0ef517abce2ba7064d99222dac922c3171ddf1c9d549d5a1844f692246",
+      "parent": "6d59e021eece88bb02ce881759928982a85b2085b2d5f5d1f74322025cc07ae5",
+      "status": "ready",
+      "suite": "119b06b1d3212dd3b53e6fc037fb6dcac4e43e9a2cbbe35ddfd15dd95f1a29df",
+      "task": "group",
+      "variants": []
+    },
+    "p040.joint": {
+      "available": 2,
+      "before": "4ac235a63c5e24b4d7af1bb3ef80aff37225552b2b6b2c9144638d2c3c876562",
+      "clean": "bc9ac21b44b07ee7fa01561cf77004dd10065f0dff7d9a2c286b717876dc16d6",
+      "ids": {
+        "fixed": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5
+        ],
+        "joint": [
+          6,
+          7,
+          8,
+          12,
+          13,
+          14
+        ],
+        "local": [
+          6,
+          7,
+          8,
+          9,
+          10,
+          11
+        ]
+      },
+      "independent": 96,
+      "kind": "repair",
+      "legacy": "22bb2f0ef517abce2ba7064d99222dac922c3171ddf1c9d549d5a1844f692246",
+      "parent": "ee465d599a4ebb1967c73ce15d97c6d81164c010a950971d42b68ccfe61cdf7d",
+      "status": "ready",
+      "suite": "b7f1570308e34b8bbf2f88a2e07e481aff3aeeb9f1444929cab9fcd34c0246fb",
+      "task": "group",
+      "variants": [
+        {
+          "affected": 0,
+          "audit": "d163f28cb0104b4f5b1b9d5420b6f0bd8deaa64e13fc72752be4ca87ea0b8b00",
+          "exposed": {
+            "fixed": 0,
+            "joint": 0,
+            "local": 0
+          },
+          "kind": "branch",
+          "line": 3,
+          "new": [],
+          "replacement": "true",
+          "retained": "49fbf5f91ca2bb4f156f3f39401123c08e39c69424777dfb8b915e6fdc3803e3",
+          "status": "no_independent_failure",
+          "text": "!groups.has(label)",
+          "version": "50511a565864010d00fc2aa56658c96c8b5716534e4b05140a82815cd063f5c8"
+        },
+        {
+          "kind": "branch",
+          "line": 3,
+          "replacement": "false",
+          "retained": "b47a0e92d4f54136b242d484a50f674557dc67cd99c655c9995a23558e0ccc57",
+          "status": "screened",
+          "text": "!groups.has(label)",
+          "version": "ae035a7992d1c7a050c7b5f09aa9825eadcaeba9fbc95b195756d8450d2cd54a"
+        }
+      ]
+    }
+  },
+  "generator": "71a3697fbc2ea8fda3aa3f02c8299858b0113c48cd0b9cd6235bff1f13563cc2",
+  "grades": "d8b562041784fcf81ff5f1a2e32579567575322302a9637adf03bad39ce5cf32",
+  "metrics": {
+    "control": {
+      "counts": {
+        "available": 105,
+        "fixed": 12,
+        "introduced": 24,
+        "joint": 18,
+        "local": 14,
+        "no_independent_failure": 5,
+        "ready": 12,
+        "screened": 62,
+        "tested": 91
+      },
+      "joint_vs": {
+        "fixed_tie": 18,
+        "fixed_win": 6,
+        "local_loss": 1,
+        "local_tie": 18,
+        "local_win": 5
+      },
+      "sites": {
+        "boundary": 3,
+        "branch": 8,
+        "condition": 2,
+        "fallback": 1,
+        "field": 6,
+        "pattern": 4
+      },
+      "unique_parents": 12
+    },
+    "draft": {
+      "counts": {
+        "available": 250,
+        "fixed": 14,
+        "introduced": 30,
+        "joint": 21,
+        "local": 12,
+        "no_independent_failure": 11,
+        "ready": 12,
+        "screened": 68,
+        "tested": 109
+      },
+      "joint_vs": {
+        "fixed_tie": 23,
+        "fixed_win": 7,
+        "local_tie": 21,
+        "local_win": 9
+      },
+      "sites": {
+        "boundary": 2,
+        "branch": 9,
+        "condition": 4,
+        "fallback": 3,
+        "field": 7,
+        "pattern": 5
+      },
+      "unique_parents": 12
+    },
+    "repair": {
+      "counts": {
+        "available": 54,
+        "introduced": 1,
+        "joint": 1,
+        "local": 1,
+        "no_independent_failure": 1,
+        "ready": 19,
+        "screened": 52,
+        "tested": 54
+      },
+      "joint_vs": {
+        "fixed_win": 1,
+        "local_tie": 1
+      },
+      "sites": {
+        "condition": 1
+      },
+      "unique_parents": 13
+    }
+  },
+  "parser": "3ae902c92cc44dace175c0e69e13a4b0899f6983c6121d76b9ab8dd5795e7675"
+}

@@ -6,6 +6,10 @@
 
 ## 有差异就该阻止交付吗？
 
+[第八阶段报告](ADJUDICATION.md) · [交互查看裁决](ADJUDICATION.html) · [重放与核账](ADJUDICATION-REPLAY.md) · [仓库断言复验](checks/duty_review/CONSUMERS.md)
+
+在本目录运行 `python -X utf8 -B -S -m checks.duty_review --tables-only` 核对两批封存回执、评分和用量。查看器能切换同一份修改的调用约定。所有否决只影响实验副本。
+
 [第八阶段实验约定](checks/duty/PROTOCOL.md)用 16 组上游修复检验继续调查与阻止交付的条件。[裁决程序](adjudication/review.py)只对受委托的输入和结果做决定。准备好[离线依赖](RESPONSIBILITY.md)后，在本目录运行 `python -X utf8 -B -S -m checks.duty check` 核对输入和验收。该命令不需要模型。
 
 [调用方约定复验](checks/authority/PROTOCOL.md)将同一份配置变更交给不同模拟客户。[裁决程序](scope_agent/decision.py)选择能改变处置的检查。运行 `python -X utf8 -B -S -m checks.authority check` 可离线核对两套规划算法、来源失效和调用者样例。

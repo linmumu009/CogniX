@@ -1,0 +1,639 @@
+{
+  "assumption_broken": {
+    "shared": {
+      "costs": {
+        "0": 1344,
+        "10": 36,
+        "11": 11,
+        "12": 32,
+        "2": 271,
+        "3": 147,
+        "4": 47,
+        "5": 11,
+        "6": 52,
+        "7": 104,
+        "8": 20,
+        "9": 109
+      },
+      "counts": {
+        "bad": 92,
+        "false_clear": 40,
+        "false_veto": 50,
+        "good": 1872,
+        "held": 220,
+        "local": 1896,
+        "lost": 12,
+        "missed": 40,
+        "n": 2184,
+        "repairs": 717,
+        "units": 4272,
+        "unsettled": 0,
+        "unsettled_bad": 0,
+        "unsettled_good": 0,
+        "verified": 396
+      }
+    },
+    "two_errors": {
+      "costs": {
+        "0": 2880,
+        "2": 503,
+        "3": 510,
+        "4": 444,
+        "5": 270,
+        "6": 73
+      },
+      "counts": {
+        "bad": 483,
+        "false_clear": 126,
+        "false_veto": 167,
+        "good": 3749,
+        "held": 448,
+        "local": 6100,
+        "lost": 58,
+        "missed": 390,
+        "n": 4680,
+        "repairs": 1292,
+        "units": 6100,
+        "unsettled": 444,
+        "unsettled_bad": 264,
+        "unsettled_good": 180,
+        "verified": 0
+      }
+    }
+  },
+  "reliable": {
+    "both1": {
+      "costs": {
+        "0": 192,
+        "1": 114,
+        "2": 6
+      },
+      "counts": {
+        "bad": 8,
+        "false_clear": 0,
+        "false_veto": 0,
+        "good": 272,
+        "held": 32,
+        "local": 0,
+        "lost": 0,
+        "missed": 0,
+        "n": 312,
+        "repairs": 101,
+        "units": 126,
+        "unsettled": 0,
+        "unsettled_bad": 0,
+        "unsettled_good": 0,
+        "verified": 126
+      }
+    },
+    "both10": {
+      "costs": {
+        "0": 192,
+        "10": 8,
+        "13": 10,
+        "14": 8,
+        "15": 12,
+        "2": 48,
+        "20": 4,
+        "3": 26,
+        "4": 4
+      },
+      "counts": {
+        "bad": 8,
+        "false_clear": 0,
+        "false_veto": 0,
+        "good": 272,
+        "held": 32,
+        "local": 312,
+        "lost": 0,
+        "missed": 0,
+        "n": 312,
+        "repairs": 101,
+        "units": 772,
+        "unsettled": 0,
+        "unsettled_bad": 0,
+        "unsettled_good": 0,
+        "verified": 46
+      }
+    },
+    "both3": {
+      "costs": {
+        "0": 192,
+        "2": 8,
+        "3": 106,
+        "5": 2,
+        "6": 4
+      },
+      "counts": {
+        "bad": 8,
+        "false_clear": 0,
+        "false_veto": 0,
+        "good": 272,
+        "held": 32,
+        "local": 26,
+        "lost": 0,
+        "missed": 0,
+        "n": 312,
+        "repairs": 101,
+        "units": 368,
+        "unsettled": 0,
+        "unsettled_bad": 0,
+        "unsettled_good": 0,
+        "verified": 114
+      }
+    },
+    "both6": {
+      "costs": {
+        "0": 192,
+        "11": 2,
+        "12": 4,
+        "2": 48,
+        "3": 26,
+        "4": 4,
+        "6": 8,
+        "7": 16,
+        "8": 2,
+        "9": 10
+      },
+      "counts": {
+        "bad": 8,
+        "false_clear": 0,
+        "false_veto": 0,
+        "good": 272,
+        "held": 32,
+        "local": 250,
+        "lost": 0,
+        "missed": 0,
+        "n": 312,
+        "repairs": 101,
+        "units": 526,
+        "unsettled": 0,
+        "unsettled_bad": 0,
+        "unsettled_good": 0,
+        "verified": 46
+      }
+    },
+    "cautious2": {
+      "costs": {
+        "0": 192,
+        "1": 59,
+        "2": 61
+      },
+      "counts": {
+        "bad": 45,
+        "false_clear": 0,
+        "false_veto": 0,
+        "good": 243,
+        "held": 24,
+        "local": 181,
+        "lost": 0,
+        "missed": 41,
+        "n": 312,
+        "repairs": 60,
+        "units": 181,
+        "unsettled": 68,
+        "unsettled_bad": 41,
+        "unsettled_good": 27,
+        "verified": 0
+      }
+    },
+    "cautious6": {
+      "costs": {
+        "0": 192,
+        "2": 52,
+        "3": 28,
+        "4": 21,
+        "5": 18,
+        "6": 1
+      },
+      "counts": {
+        "bad": 23,
+        "false_clear": 0,
+        "false_veto": 0,
+        "good": 265,
+        "held": 24,
+        "local": 368,
+        "lost": 0,
+        "missed": 17,
+        "n": 312,
+        "repairs": 84,
+        "units": 368,
+        "unsettled": 33,
+        "unsettled_bad": 17,
+        "unsettled_good": 16,
+        "verified": 0
+      }
+    },
+    "trust": {
+      "costs": {
+        "0": 192,
+        "1": 114,
+        "2": 6
+      },
+      "counts": {
+        "bad": 8,
+        "false_clear": 0,
+        "false_veto": 0,
+        "good": 272,
+        "held": 32,
+        "local": 126,
+        "lost": 0,
+        "missed": 0,
+        "n": 312,
+        "repairs": 101,
+        "units": 126,
+        "unsettled": 0,
+        "unsettled_bad": 0,
+        "unsettled_good": 0,
+        "verified": 0
+      }
+    },
+    "verified1": {
+      "costs": {
+        "0": 192,
+        "1": 114,
+        "2": 6
+      },
+      "counts": {
+        "bad": 8,
+        "false_clear": 0,
+        "false_veto": 0,
+        "good": 272,
+        "held": 32,
+        "local": 0,
+        "lost": 0,
+        "missed": 0,
+        "n": 312,
+        "repairs": 101,
+        "units": 126,
+        "unsettled": 0,
+        "unsettled_bad": 0,
+        "unsettled_good": 0,
+        "verified": 126
+      }
+    },
+    "verified10": {
+      "costs": {
+        "0": 192,
+        "10": 114,
+        "20": 6
+      },
+      "counts": {
+        "bad": 8,
+        "false_clear": 0,
+        "false_veto": 0,
+        "good": 272,
+        "held": 32,
+        "local": 0,
+        "lost": 0,
+        "missed": 0,
+        "n": 312,
+        "repairs": 101,
+        "units": 1260,
+        "unsettled": 0,
+        "unsettled_bad": 0,
+        "unsettled_good": 0,
+        "verified": 126
+      }
+    },
+    "verified3": {
+      "costs": {
+        "0": 192,
+        "3": 114,
+        "6": 6
+      },
+      "counts": {
+        "bad": 8,
+        "false_clear": 0,
+        "false_veto": 0,
+        "good": 272,
+        "held": 32,
+        "local": 0,
+        "lost": 0,
+        "missed": 0,
+        "n": 312,
+        "repairs": 101,
+        "units": 378,
+        "unsettled": 0,
+        "unsettled_bad": 0,
+        "unsettled_good": 0,
+        "verified": 126
+      }
+    },
+    "verified6": {
+      "costs": {
+        "0": 192,
+        "12": 6,
+        "6": 114
+      },
+      "counts": {
+        "bad": 8,
+        "false_clear": 0,
+        "false_veto": 0,
+        "good": 272,
+        "held": 32,
+        "local": 0,
+        "lost": 0,
+        "missed": 0,
+        "n": 312,
+        "repairs": 101,
+        "units": 756,
+        "unsettled": 0,
+        "unsettled_bad": 0,
+        "unsettled_good": 0,
+        "verified": 126
+      }
+    }
+  },
+  "source": "7bd04dbaac947b7978b988514278837cc7360704c0e896ce24f61584a2d788de",
+  "unavoidable": 229,
+  "zero_or_one": {
+    "both1": {
+      "costs": {
+        "0": 1344,
+        "1": 798,
+        "2": 42
+      },
+      "counts": {
+        "bad": 56,
+        "false_clear": 0,
+        "false_veto": 0,
+        "good": 1904,
+        "held": 224,
+        "local": 0,
+        "lost": 0,
+        "missed": 0,
+        "n": 2184,
+        "repairs": 707,
+        "units": 882,
+        "unsettled": 0,
+        "unsettled_bad": 0,
+        "unsettled_good": 0,
+        "verified": 882
+      }
+    },
+    "both10": {
+      "costs": {
+        "0": 1344,
+        "10": 56,
+        "13": 111,
+        "14": 62,
+        "15": 45,
+        "16": 2,
+        "2": 271,
+        "20": 28,
+        "3": 167,
+        "4": 51,
+        "5": 26,
+        "6": 21
+      },
+      "counts": {
+        "bad": 56,
+        "false_clear": 0,
+        "false_veto": 0,
+        "good": 1904,
+        "held": 224,
+        "local": 2321,
+        "lost": 0,
+        "missed": 0,
+        "n": 2184,
+        "repairs": 707,
+        "units": 5641,
+        "unsettled": 0,
+        "unsettled_bad": 0,
+        "unsettled_good": 0,
+        "verified": 332
+      }
+    },
+    "both3": {
+      "costs": {
+        "0": 1344,
+        "2": 43,
+        "3": 749,
+        "5": 12,
+        "6": 36
+      },
+      "counts": {
+        "bad": 56,
+        "false_clear": 0,
+        "false_veto": 0,
+        "good": 1904,
+        "held": 224,
+        "local": 197,
+        "lost": 0,
+        "missed": 0,
+        "n": 2184,
+        "repairs": 707,
+        "units": 2609,
+        "unsettled": 0,
+        "unsettled_bad": 0,
+        "unsettled_good": 0,
+        "verified": 804
+      }
+    },
+    "both6": {
+      "costs": {
+        "0": 1344,
+        "10": 36,
+        "11": 11,
+        "12": 28,
+        "2": 271,
+        "3": 147,
+        "4": 47,
+        "5": 11,
+        "6": 56,
+        "7": 104,
+        "8": 20,
+        "9": 109
+      },
+      "counts": {
+        "bad": 56,
+        "false_clear": 0,
+        "false_veto": 0,
+        "good": 1904,
+        "held": 224,
+        "local": 1896,
+        "lost": 0,
+        "missed": 0,
+        "n": 2184,
+        "repairs": 707,
+        "units": 4248,
+        "unsettled": 0,
+        "unsettled_bad": 0,
+        "unsettled_good": 0,
+        "verified": 392
+      }
+    },
+    "cautious2": {
+      "costs": {
+        "0": 1344,
+        "1": 403,
+        "2": 437
+      },
+      "counts": {
+        "bad": 362,
+        "false_clear": 0,
+        "false_veto": 0,
+        "good": 1654,
+        "held": 168,
+        "local": 1277,
+        "lost": 0,
+        "missed": 338,
+        "n": 2184,
+        "repairs": 369,
+        "units": 1277,
+        "unsettled": 543,
+        "unsettled_bad": 338,
+        "unsettled_good": 205,
+        "verified": 0
+      }
+    },
+    "cautious6": {
+      "costs": {
+        "0": 1344,
+        "2": 297,
+        "3": 205,
+        "4": 181,
+        "5": 116,
+        "6": 41
+      },
+      "counts": {
+        "bad": 159,
+        "false_clear": 0,
+        "false_veto": 0,
+        "good": 1829,
+        "held": 196,
+        "local": 2759,
+        "lost": 0,
+        "missed": 118,
+        "n": 2184,
+        "repairs": 589,
+        "units": 2759,
+        "unsettled": 229,
+        "unsettled_bad": 118,
+        "unsettled_good": 111,
+        "verified": 0
+      }
+    },
+    "trust": {
+      "costs": {
+        "0": 1344,
+        "1": 786,
+        "2": 54
+      },
+      "counts": {
+        "bad": 120,
+        "false_clear": 68,
+        "false_veto": 46,
+        "good": 1832,
+        "held": 232,
+        "local": 894,
+        "lost": 20,
+        "missed": 68,
+        "n": 2184,
+        "repairs": 685,
+        "units": 894,
+        "unsettled": 0,
+        "unsettled_bad": 0,
+        "unsettled_good": 0,
+        "verified": 0
+      }
+    },
+    "verified1": {
+      "costs": {
+        "0": 1344,
+        "1": 798,
+        "2": 42
+      },
+      "counts": {
+        "bad": 56,
+        "false_clear": 0,
+        "false_veto": 0,
+        "good": 1904,
+        "held": 224,
+        "local": 0,
+        "lost": 0,
+        "missed": 0,
+        "n": 2184,
+        "repairs": 707,
+        "units": 882,
+        "unsettled": 0,
+        "unsettled_bad": 0,
+        "unsettled_good": 0,
+        "verified": 882
+      }
+    },
+    "verified10": {
+      "costs": {
+        "0": 1344,
+        "10": 798,
+        "20": 42
+      },
+      "counts": {
+        "bad": 56,
+        "false_clear": 0,
+        "false_veto": 0,
+        "good": 1904,
+        "held": 224,
+        "local": 0,
+        "lost": 0,
+        "missed": 0,
+        "n": 2184,
+        "repairs": 707,
+        "units": 8820,
+        "unsettled": 0,
+        "unsettled_bad": 0,
+        "unsettled_good": 0,
+        "verified": 882
+      }
+    },
+    "verified3": {
+      "costs": {
+        "0": 1344,
+        "3": 798,
+        "6": 42
+      },
+      "counts": {
+        "bad": 56,
+        "false_clear": 0,
+        "false_veto": 0,
+        "good": 1904,
+        "held": 224,
+        "local": 0,
+        "lost": 0,
+        "missed": 0,
+        "n": 2184,
+        "repairs": 707,
+        "units": 2646,
+        "unsettled": 0,
+        "unsettled_bad": 0,
+        "unsettled_good": 0,
+        "verified": 882
+      }
+    },
+    "verified6": {
+      "costs": {
+        "0": 1344,
+        "12": 42,
+        "6": 798
+      },
+      "counts": {
+        "bad": 56,
+        "false_clear": 0,
+        "false_veto": 0,
+        "good": 1904,
+        "held": 224,
+        "local": 0,
+        "lost": 0,
+        "missed": 0,
+        "n": 2184,
+        "repairs": 707,
+        "units": 5292,
+        "unsettled": 0,
+        "unsettled_bad": 0,
+        "unsettled_good": 0,
+        "verified": 882
+      }
+    }
+  }
+}

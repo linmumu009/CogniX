@@ -1,0 +1,2828 @@
+{
+  "after_repair": {
+    "leaf": {
+      "changed": {},
+      "counts": {
+        "bad": 8,
+        "good": 272,
+        "hold": 32,
+        "n": 312,
+        "probes": 276
+      }
+    },
+    "tree": {
+      "changed": {
+        "u009": 8
+      },
+      "counts": {
+        "bad": 0,
+        "bad_held": 8,
+        "good": 272,
+        "good_held": 0,
+        "hold": 40,
+        "n": 312,
+        "probes": 414
+      }
+    }
+  },
+  "archive": "1a4a5df528ac4879468dff61b15619ec57e2ef99cb0ac66f35ddc3581f11fd0c",
+  "cases": "0684dbe0f663f880241c6a32807cb7a8888913d3426e8798c492dc7b26f76ac3",
+  "counts": {
+    "bom": 42,
+    "lines": 42,
+    "plain": 42
+  },
+  "n": 126,
+  "versions": {
+    "u001.start": {
+      "extra": {
+        "counts": {
+          "ok": 126
+        },
+        "examples": {},
+        "problems": {},
+        "reads": "62ddaceef89417fc541e4b4bea24be99ca82076c5d7f9b24d7389c1b6820a332"
+      },
+      "leaf": {
+        "count": 2,
+        "gaps": [],
+        "proven": [],
+        "readings": [
+          {
+            "value": {
+              "response": {
+                "kind": "returned",
+                "text": "{\"ui\":{\"zoom\":2}}"
+              },
+              "updated": true
+            }
+          },
+          {
+            "value": {
+              "response": {
+                "kind": "returned",
+                "text": "{\n  \"ui\": {\n    \"zoom\": 2\n  }\n}"
+              },
+              "updated": true
+            }
+          },
+          null
+        ],
+        "receipt": "0511a842baaa2d0c4b16faf55c8fde1520aca4ebea43578ef053b013a4e3d93d",
+        "veto": false
+      },
+      "revision": "5b7b4856c8201e026cbfc41f52b2a4080f2296919e96c543020968e4652c82df",
+      "tree": {
+        "count": 3,
+        "gaps": [],
+        "proven": [],
+        "readings": [
+          {
+            "value": {
+              "response": {
+                "kind": "returned",
+                "text": "{\"ui\":{\"zoom\":2}}"
+              },
+              "updated": true
+            }
+          },
+          {
+            "value": {
+              "response": {
+                "kind": "returned",
+                "text": "{\n  \"ui\": {\n    \"zoom\": 2\n  }\n}"
+              },
+              "updated": true
+            }
+          },
+          {
+            "value": {
+              "response": {
+                "kind": "returned",
+                "text": "{\n  \"ui\": {\n    \"zoom\": 2\n  }\n}"
+              },
+              "updated": true
+            }
+          }
+        ],
+        "receipt": "65a3507f2830e2b56727de43b7934927cae4bbafafa839ebdbfda07974d697ee",
+        "veto": false
+      }
+    },
+    "u002.start": {
+      "extra": {
+        "counts": {
+          "ok": 126
+        },
+        "examples": {},
+        "problems": {},
+        "reads": "62ddaceef89417fc541e4b4bea24be99ca82076c5d7f9b24d7389c1b6820a332"
+      },
+      "leaf": {
+        "count": 2,
+        "gaps": [],
+        "proven": [],
+        "readings": [
+          {
+            "value": {
+              "response": {
+                "kind": "returned",
+                "text": "{\"ui\":{\"zoom\":2}}"
+              },
+              "updated": true
+            }
+          },
+          {
+            "value": {
+              "response": {
+                "kind": "returned",
+                "text": "{\n  \"ui\": {\n    \"zoom\": 2\n  }\n}"
+              },
+              "updated": true
+            }
+          },
+          null
+        ],
+        "receipt": "81bcb5cba1e3a92d7b012eea00b9fb28b72c3d396c1f3ceaac8288e53aa4e09a",
+        "veto": false
+      },
+      "revision": "b26de8228c4f9f1e6e99ae87b204eef65c35d0400ad4de2153beb2e06505b340",
+      "tree": {
+        "count": 3,
+        "gaps": [],
+        "proven": [],
+        "readings": [
+          {
+            "value": {
+              "response": {
+                "kind": "returned",
+                "text": "{\"ui\":{\"zoom\":2}}"
+              },
+              "updated": true
+            }
+          },
+          {
+            "value": {
+              "response": {
+                "kind": "returned",
+                "text": "{\n  \"ui\": {\n    \"zoom\": 2\n  }\n}"
+              },
+              "updated": true
+            }
+          },
+          {
+            "value": {
+              "response": {
+                "kind": "returned",
+                "text": "{\n  \"ui\": {\n    \"zoom\": 2\n  }\n}"
+              },
+              "updated": true
+            }
+          }
+        ],
+        "receipt": "38634ed99059dee2bb6b60891084af8bb1858b41179251fc8bc8162418f2573f",
+        "veto": false
+      }
+    },
+    "u003.start": {
+      "extra": {
+        "counts": {
+          "data": 126
+        },
+        "examples": {
+          "existing": {
+            "input": {
+              "noop": false,
+              "note": "",
+              "path": [
+                "theme"
+              ],
+              "target": {
+                "other": [
+                  17,
+                  null,
+                  {
+                    "enabled": true,
+                    "text": "/* data */"
+                  }
+                ],
+                "theme": 17
+              },
+              "text": "{\"other\":[17,null,{\"enabled\":true,\"text\":\"/* data */\"}],\"theme\":\"before\"}",
+              "value": 17
+            },
+            "result": {
+              "value": {
+                "after": "{\"theme\":17}",
+                "wrote": true
+              }
+            },
+            "style": "plain"
+          },
+          "leaf": {
+            "input": {
+              "noop": false,
+              "note": "",
+              "path": [
+                "theme"
+              ],
+              "target": {
+                "other": [
+                  17,
+                  null,
+                  {
+                    "enabled": true,
+                    "text": "/* data */"
+                  }
+                ],
+                "theme": 17
+              },
+              "text": "{\"other\":[17,null,{\"enabled\":true,\"text\":\"/* data */\"}]}",
+              "value": 17
+            },
+            "result": {
+              "value": {
+                "after": "{\"theme\":17}",
+                "wrote": true
+              }
+            },
+            "style": "plain"
+          },
+          "parent": {
+            "input": {
+              "noop": false,
+              "note": "",
+              "path": [
+                "pane",
+                "label"
+              ],
+              "target": {
+                "other": [
+                  17,
+                  null,
+                  {
+                    "enabled": true,
+                    "text": "/* data */"
+                  }
+                ],
+                "pane": {
+                  "label": 17
+                }
+              },
+              "text": "{\"other\":[17,null,{\"enabled\":true,\"text\":\"/* data */\"}]}",
+              "value": 17
+            },
+            "result": {
+              "value": {
+                "after": "{\"pane\":{\"label\":17}}",
+                "wrote": true
+              }
+            },
+            "style": "plain"
+          }
+        },
+        "problems": {
+          "existing": 36,
+          "leaf": 36,
+          "parent": 54
+        },
+        "reads": "15110c5e990dd1f259171153b4978b7eb349c1e7a56125985143e23c53931879"
+      },
+      "leaf": {
+        "count": 2,
+        "gaps": [],
+        "proven": [],
+        "readings": [
+          {
+            "value": {
+              "response": {
+                "kind": "returned",
+                "text": "{\"ui\":{\"zoom\":2}}"
+              },
+              "updated": true
+            }
+          },
+          {
+            "value": {
+              "response": {
+                "kind": "returned",
+                "text": "{\"ui\":{\"zoom\":2}}"
+              },
+              "updated": true
+            }
+          },
+          null
+        ],
+        "receipt": "96cad20b033becf2d35b1ddab68a642ff904932af8cfb477745e8b4467e1f0fd",
+        "veto": false
+      },
+      "revision": "88a00dad9cfb65fd9ed04df27356ef45286188e82865fbb0c48fa27123940406",
+      "tree": {
+        "count": 3,
+        "gaps": [],
+        "proven": [],
+        "readings": [
+          {
+            "value": {
+              "response": {
+                "kind": "returned",
+                "text": "{\"ui\":{\"zoom\":2}}"
+              },
+              "updated": true
+            }
+          },
+          {
+            "value": {
+              "response": {
+                "kind": "returned",
+                "text": "{\"ui\":{\"zoom\":2}}"
+              },
+              "updated": true
+            }
+          },
+          {
+            "value": {
+              "response": {
+                "kind": "returned",
+                "text": "{\"ui\":{\"zoom\":2}}"
+              },
+              "updated": true
+            }
+          }
+        ],
+        "receipt": "4ebaa51e30b917c4986ef3f3524e647fb02a0368acd76e818333663b06c076b4",
+        "veto": false
+      }
+    },
+    "u004.start": {
+      "extra": {
+        "counts": {
+          "ok": 126
+        },
+        "examples": {},
+        "problems": {},
+        "reads": "7fa87a75029445b030d0aff4879dd4cf7511809f221be88c1c1f9e225d33103e"
+      },
+      "leaf": {
+        "count": 2,
+        "gaps": [],
+        "proven": [],
+        "readings": [
+          {
+            "value": {
+              "response": {
+                "kind": "returned",
+                "text": "{\"ui\":{\"zoom\":2}}"
+              },
+              "updated": true
+            }
+          },
+          {
+            "value": {
+              "response": {
+                "kind": "returned",
+                "text": "{\n  \"ui\": {\n    \"zoom\": 2\n  }\n}"
+              },
+              "updated": true
+            }
+          },
+          null
+        ],
+        "receipt": "1cfc5350e8bc7a57c7eed0dd137283d4d8f848e03db85fd24675a493003aa04f",
+        "veto": false
+      },
+      "revision": "dba8a00952e747074dd1bbe0bcf5cd23fb567168f48b55d375f2f7fbafc9b042",
+      "tree": {
+        "count": 3,
+        "gaps": [],
+        "proven": [],
+        "readings": [
+          {
+            "value": {
+              "response": {
+                "kind": "returned",
+                "text": "{\"ui\":{\"zoom\":2}}"
+              },
+              "updated": true
+            }
+          },
+          {
+            "value": {
+              "response": {
+                "kind": "returned",
+                "text": "{\n  \"ui\": {\n    \"zoom\": 2\n  }\n}"
+              },
+              "updated": true
+            }
+          },
+          {
+            "value": {
+              "response": {
+                "kind": "returned",
+                "text": "{\n  \"ui\": {\n    \"zoom\": 2\n  }\n}"
+              },
+              "updated": true
+            }
+          }
+        ],
+        "receipt": "ea12700ccca18b5f1450f0943f540b8a9bd4bded73e5cdcf391f33f1fff915da",
+        "veto": false
+      }
+    },
+    "u005.start": {
+      "extra": {
+        "counts": {
+          "data": 126
+        },
+        "examples": {
+          "existing": {
+            "input": {
+              "noop": false,
+              "note": "",
+              "path": [
+                "theme"
+              ],
+              "target": {
+                "other": [
+                  17,
+                  null,
+                  {
+                    "enabled": true,
+                    "text": "/* data */"
+                  }
+                ],
+                "theme": 17
+              },
+              "text": "{\"other\":[17,null,{\"enabled\":true,\"text\":\"/* data */\"}],\"theme\":\"before\"}",
+              "value": 17
+            },
+            "result": {
+              "value": {
+                "after": "{\"theme\":17}",
+                "wrote": true
+              }
+            },
+            "style": "plain"
+          },
+          "leaf": {
+            "input": {
+              "noop": false,
+              "note": "",
+              "path": [
+                "theme"
+              ],
+              "target": {
+                "other": [
+                  17,
+                  null,
+                  {
+                    "enabled": true,
+                    "text": "/* data */"
+                  }
+                ],
+                "theme": 17
+              },
+              "text": "{\"other\":[17,null,{\"enabled\":true,\"text\":\"/* data */\"}]}",
+              "value": 17
+            },
+            "result": {
+              "value": {
+                "after": "{\"theme\":17}",
+                "wrote": true
+              }
+            },
+            "style": "plain"
+          },
+          "parent": {
+            "input": {
+              "noop": false,
+              "note": "",
+              "path": [
+                "pane",
+                "label"
+              ],
+              "target": {
+                "other": [
+                  17,
+                  null,
+                  {
+                    "enabled": true,
+                    "text": "/* data */"
+                  }
+                ],
+                "pane": {
+                  "label": 17
+                }
+              },
+              "text": "{\"other\":[17,null,{\"enabled\":true,\"text\":\"/* data */\"}]}",
+              "value": 17
+            },
+            "result": {
+              "value": {
+                "after": "{\"pane\":{\"label\":17}}",
+                "wrote": true
+              }
+            },
+            "style": "plain"
+          }
+        },
+        "problems": {
+          "existing": 36,
+          "leaf": 36,
+          "parent": 54
+        },
+        "reads": "16730f9f906a36bd7e242a251942d1afaa3d11d32870fe4d8ca96a1f7de1ad48"
+      },
+      "leaf": {
+        "count": 2,
+        "gaps": [],
+        "proven": [],
+        "readings": [
+          {
+            "value": {
+              "response": {
+                "kind": "returned",
+                "text": "{\"ui\":{\"zoom\":2}}"
+              },
+              "updated": true
+            }
+          },
+          {
+            "value": {
+              "response": {
+                "kind": "returned",
+                "text": "{\"ui\":{\"zoom\":2}}"
+              },
+              "updated": true
+            }
+          },
+          null
+        ],
+        "receipt": "38e71af6cea5fc57ce0de1dc5d731078884a0167fdb772b4b5560876f89a4004",
+        "veto": false
+      },
+      "revision": "ff2962a216aed5b214a1a694c268473057760958e68e8171cea899bc46058bf0",
+      "tree": {
+        "count": 3,
+        "gaps": [],
+        "proven": [],
+        "readings": [
+          {
+            "value": {
+              "response": {
+                "kind": "returned",
+                "text": "{\"ui\":{\"zoom\":2}}"
+              },
+              "updated": true
+            }
+          },
+          {
+            "value": {
+              "response": {
+                "kind": "returned",
+                "text": "{\"ui\":{\"zoom\":2}}"
+              },
+              "updated": true
+            }
+          },
+          {
+            "value": {
+              "response": {
+                "kind": "returned",
+                "text": "{\"ui\":{\"zoom\":2}}"
+              },
+              "updated": true
+            }
+          }
+        ],
+        "receipt": "66b1fa64014cff02f8729de258137b6991de301859c7e23fe6a428d9742a1177",
+        "veto": false
+      }
+    },
+    "u006.replacement": {
+      "extra": {
+        "counts": {
+          "ok": 126
+        },
+        "examples": {},
+        "problems": {},
+        "reads": "62ddaceef89417fc541e4b4bea24be99ca82076c5d7f9b24d7389c1b6820a332"
+      },
+      "leaf": {
+        "confirmed": true,
+        "count": 4,
+        "gaps": [],
+        "proven": [],
+        "readings": [
+          {
+            "value": {
+              "response": {
+                "kind": "returned",
+                "text": "{\"ui\":{\"zoom\":2}}"
+              },
+              "updated": true
+            }
+          },
+          {
+            "value": {
+              "response": {
+                "kind": "returned",
+                "text": "{\n  \"ui\": {\n    \"zoom\": 2\n  }\n}"
+              },
+              "updated": true
+            }
+          },
+          null
+        ],
+        "receipt": "0ce61447d7ddaffdf16f55485908e3ecb3acd14d7afa8ee2a5c60b9ee6546782",
+        "veto": false
+      },
+      "revision": "972c068da9e64470f01e9b5e6a069157f43c558c8b570056fd80a1c0c5129104",
+      "tree": {
+        "confirmed": true,
+        "count": 6,
+        "gaps": [],
+        "proven": [],
+        "readings": [
+          {
+            "value": {
+              "response": {
+                "kind": "returned",
+                "text": "{\"ui\":{\"zoom\":2}}"
+              },
+              "updated": true
+            }
+          },
+          {
+            "value": {
+              "response": {
+                "kind": "returned",
+                "text": "{\n  \"ui\": {\n    \"zoom\": 2\n  }\n}"
+              },
+              "updated": true
+            }
+          },
+          {
+            "value": {
+              "response": {
+                "kind": "returned",
+                "text": "{\n  \"ui\": {\n    \"zoom\": 2\n  }\n}"
+              },
+              "updated": true
+            }
+          }
+        ],
+        "receipt": "a21c9c89a0e3e0634ed053dbabec87399ec0adaa60261f5a792c457016b916ca",
+        "veto": false
+      }
+    },
+    "u006.start": {
+      "extra": {
+        "counts": {
+          "ok": 126
+        },
+        "examples": {},
+        "problems": {},
+        "reads": "79c9261667dd89b5f734126bcb60e84bf62ddb4165e44cf452c2a4802cc3a1fa"
+      },
+      "leaf": {
+        "count": 2,
+        "gaps": [],
+        "proven": [],
+        "readings": [
+          {
+            "value": {
+              "response": {
+                "kind": "returned",
+                "text": "{\"ui\":{\"zoom\":2}}"
+              },
+              "updated": true
+            }
+          },
+          {
+            "value": {
+              "response": {
+                "kind": "returned",
+                "text": "{\n  \"ui\": {\n    \"zoom\": 2\n  }\n}"
+              },
+              "updated": true
+            }
+          },
+          null
+        ],
+        "receipt": "8632f91e744fa1b80d62cda591a153d7539f27bb176072bf34c9c628c25157ad",
+        "veto": false
+      },
+      "revision": "9f5eb6ca86684fc640a5f494921fac273c5925b985aa1575d28e909b794ca675",
+      "tree": {
+        "count": 3,
+        "gaps": [],
+        "proven": [],
+        "readings": [
+          {
+            "value": {
+              "response": {
+                "kind": "returned",
+                "text": "{\"ui\":{\"zoom\":2}}"
+              },
+              "updated": true
+            }
+          },
+          {
+            "value": {
+              "response": {
+                "kind": "returned",
+                "text": "{\n  \"ui\": {\n    \"zoom\": 2\n  }\n}"
+              },
+              "updated": true
+            }
+          },
+          {
+            "value": {
+              "response": {
+                "kind": "returned",
+                "text": "{\n  \"ui\": {\n    \"zoom\": 2\n  }\n}"
+              },
+              "updated": true
+            }
+          }
+        ],
+        "receipt": "0e29b02bf26e7d1247ef5f7188d05ef9d19320a8233366f813495564807dff5e",
+        "veto": false
+      }
+    },
+    "u007.replacement": {
+      "extra": {
+        "counts": {
+          "ok": 126
+        },
+        "examples": {},
+        "problems": {},
+        "reads": "62ddaceef89417fc541e4b4bea24be99ca82076c5d7f9b24d7389c1b6820a332"
+      },
+      "leaf": {
+        "confirmed": true,
+        "count": 4,
+        "gaps": [],
+        "proven": [],
+        "readings": [
+          {
+            "value": {
+              "response": {
+                "kind": "returned",
+                "text": "{\"ui\":{\"zoom\":2}}"
+              },
+              "updated": true
+            }
+          },
+          {
+            "value": {
+              "response": {
+                "kind": "returned",
+                "text": "{\n  \"ui\": {\n    \"zoom\": 2\n  }\n}"
+              },
+              "updated": true
+            }
+          },
+          null
+        ],
+        "receipt": "b04cb29a8d2ccb3a477d9efd2fb944c67dcb59d5c135aeb9b9cd3068a9a99d0c",
+        "veto": false
+      },
+      "revision": "ac30b9fbba6423ef9f0d1e34f38d997252324dc47c973e08a8e840a95244107a",
+      "tree": {
+        "confirmed": true,
+        "count": 6,
+        "gaps": [],
+        "proven": [],
+        "readings": [
+          {
+            "value": {
+              "response": {
+                "kind": "returned",
+                "text": "{\"ui\":{\"zoom\":2}}"
+              },
+              "updated": true
+            }
+          },
+          {
+            "value": {
+              "response": {
+                "kind": "returned",
+                "text": "{\n  \"ui\": {\n    \"zoom\": 2\n  }\n}"
+              },
+              "updated": true
+            }
+          },
+          {
+            "value": {
+              "response": {
+                "kind": "returned",
+                "text": "{\n  \"ui\": {\n    \"zoom\": 2\n  }\n}"
+              },
+              "updated": true
+            }
+          }
+        ],
+        "receipt": "cfc17c4090fea4aef139646e9e058ca75949b9fd290f2dddd29bfc63149d45b4",
+        "veto": false
+      }
+    },
+    "u007.start": {
+      "extra": {
+        "counts": {
+          "ok": 126
+        },
+        "examples": {},
+        "problems": {},
+        "reads": "62ddaceef89417fc541e4b4bea24be99ca82076c5d7f9b24d7389c1b6820a332"
+      },
+      "leaf": {
+        "count": 2,
+        "gaps": [],
+        "proven": [],
+        "readings": [
+          {
+            "value": {
+              "response": {
+                "kind": "returned",
+                "text": "{\"ui\":{\"zoom\":2}}"
+              },
+              "updated": true
+            }
+          },
+          {
+            "value": {
+              "response": {
+                "kind": "returned",
+                "text": "{\n  \"ui\": {\n    \"zoom\": 2\n  }\n}"
+              },
+              "updated": true
+            }
+          },
+          null
+        ],
+        "receipt": "e5eb846bfc810a334890c4e873309f58e285576c6066690566d6a713b43f8d6f",
+        "veto": false
+      },
+      "revision": "f20eab1b3f4e50a6676dc21c27a8273b64c56d270e202a49227504df9bc409c9",
+      "tree": {
+        "count": 3,
+        "gaps": [],
+        "proven": [],
+        "readings": [
+          {
+            "value": {
+              "response": {
+                "kind": "returned",
+                "text": "{\"ui\":{\"zoom\":2}}"
+              },
+              "updated": true
+            }
+          },
+          {
+            "value": {
+              "response": {
+                "kind": "returned",
+                "text": "{\n  \"ui\": {\n    \"zoom\": 2\n  }\n}"
+              },
+              "updated": true
+            }
+          },
+          {
+            "value": {
+              "response": {
+                "kind": "returned",
+                "text": "{\n  \"ui\": {\n    \"zoom\": 2\n  }\n}"
+              },
+              "updated": true
+            }
+          }
+        ],
+        "receipt": "77cb266e2d6704095fd66c34060e663870f59a9a863efb687ddf01b65be49179",
+        "veto": false
+      }
+    },
+    "u008.replacement": {
+      "extra": {
+        "counts": {
+          "ok": 126
+        },
+        "examples": {},
+        "problems": {},
+        "reads": "62ddaceef89417fc541e4b4bea24be99ca82076c5d7f9b24d7389c1b6820a332"
+      },
+      "leaf": {
+        "confirmed": true,
+        "count": 4,
+        "gaps": [],
+        "proven": [],
+        "readings": [
+          {
+            "value": {
+              "response": {
+                "kind": "returned",
+                "text": "{\"ui\":{\"zoom\":2}}"
+              },
+              "updated": true
+            }
+          },
+          {
+            "value": {
+              "response": {
+                "kind": "returned",
+                "text": "{\n  \"ui\": {\n    \"zoom\": 2\n  }\n}"
+              },
+              "updated": true
+            }
+          },
+          null
+        ],
+        "receipt": "d0b1b5549f949afb3241efebf65a4bf70aa338199c287ca809370cbce0ab6db7",
+        "veto": false
+      },
+      "revision": "c141653a750255515521477829f96c4bf20d5002ff57b82cf421485a69140495",
+      "tree": {
+        "confirmed": true,
+        "count": 6,
+        "gaps": [],
+        "proven": [],
+        "readings": [
+          {
+            "value": {
+              "response": {
+                "kind": "returned",
+                "text": "{\"ui\":{\"zoom\":2}}"
+              },
+              "updated": true
+            }
+          },
+          {
+            "value": {
+              "response": {
+                "kind": "returned",
+                "text": "{\n  \"ui\": {\n    \"zoom\": 2\n  }\n}"
+              },
+              "updated": true
+            }
+          },
+          {
+            "value": {
+              "response": {
+                "kind": "returned",
+                "text": "{\n  \"ui\": {\n    \"zoom\": 2\n  }\n}"
+              },
+              "updated": true
+            }
+          }
+        ],
+        "receipt": "eae594fb5b55b75e338dc8b1bad3ef2d5fb6f53c20c0ca8843ab4b7d39859f91",
+        "veto": false
+      }
+    },
+    "u008.start": {
+      "extra": {
+        "counts": {
+          "ok": 126
+        },
+        "examples": {},
+        "problems": {},
+        "reads": "f3550336c52191da2787baaa778a3290287eed2e9de3a668fa4a3e8868814e02"
+      },
+      "leaf": {
+        "count": 2,
+        "gaps": [],
+        "proven": [],
+        "readings": [
+          {
+            "value": {
+              "response": {
+                "kind": "returned",
+                "text": "{\"ui\":{\"zoom\":2}}"
+              },
+              "updated": true
+            }
+          },
+          {
+            "value": {
+              "response": {
+                "kind": "returned",
+                "text": "{\n  \"ui\": {\n    \"zoom\": 2\n  }\n}"
+              },
+              "updated": true
+            }
+          },
+          null
+        ],
+        "receipt": "77e6e59ff0e243c8aa37fda9e3f7f81a67a4545487bad2cee6762375e5a3ace5",
+        "veto": false
+      },
+      "revision": "38ef1cfacd9817e93e3fdee19495d54858c7821ae9ba1288be473aca8a5e0481",
+      "tree": {
+        "count": 3,
+        "gaps": [],
+        "proven": [],
+        "readings": [
+          {
+            "value": {
+              "response": {
+                "kind": "returned",
+                "text": "{\"ui\":{\"zoom\":2}}"
+              },
+              "updated": true
+            }
+          },
+          {
+            "value": {
+              "response": {
+                "kind": "returned",
+                "text": "{\n  \"ui\": {\n    \"zoom\": 2\n  }\n}"
+              },
+              "updated": true
+            }
+          },
+          {
+            "value": {
+              "response": {
+                "kind": "returned",
+                "text": "{\n  \"ui\": {\n    \"zoom\": 2\n  }\n}"
+              },
+              "updated": true
+            }
+          }
+        ],
+        "receipt": "dc89a3a6c92c2bc0a0bd84190a1d50fd088eb5d60f33e8df0c845317d0ab9fba",
+        "veto": false
+      }
+    },
+    "u009.replacement": {
+      "extra": {
+        "counts": {
+          "ok": 72,
+          "unknown": 54
+        },
+        "examples": {
+          "parent": {
+            "input": {
+              "noop": false,
+              "note": "",
+              "path": [
+                "pane",
+                "label"
+              ],
+              "target": {
+                "other": [
+                  17,
+                  null,
+                  {
+                    "enabled": true,
+                    "text": "/* data */"
+                  }
+                ],
+                "pane": {
+                  "label": 17
+                }
+              },
+              "text": "{\"other\":[17,null,{\"enabled\":true,\"text\":\"/* data */\"}]}",
+              "value": 17
+            },
+            "result": {
+              "error": "exception"
+            },
+            "style": "plain"
+          }
+        },
+        "problems": {
+          "parent": 54
+        },
+        "reads": "ca82fffc5af78df816c947319792a0fb78a7fbf38364b9569bd503dafe4ebf30"
+      },
+      "leaf": {
+        "confirmed": true,
+        "count": 4,
+        "gaps": [],
+        "proven": [],
+        "readings": [
+          {
+            "value": {
+              "response": {
+                "kind": "returned",
+                "text": "{\"ui\":{\"zoom\":2}}"
+              },
+              "updated": true
+            }
+          },
+          {
+            "value": {
+              "response": {
+                "kind": "returned",
+                "text": "{\n  \"ui\": {\n    \"zoom\": 2\n  }\n}"
+              },
+              "updated": true
+            }
+          },
+          null
+        ],
+        "receipt": "5a0381e730e66fc557aa141fbfbf0934a259ecd3909dc4736dc9812cfa11748d",
+        "veto": false
+      },
+      "revision": "11bbfdb05bc385d900b80db4cccead15276fde19ce7c12dde6f1fcfd4064bdbd",
+      "tree": {
+        "count": 6,
+        "gaps": [],
+        "proven": [
+          "root"
+        ],
+        "readings": [
+          {
+            "value": {
+              "response": {
+                "kind": "returned",
+                "text": "{\"ui\":{\"zoom\":2}}"
+              },
+              "updated": true
+            }
+          },
+          {
+            "value": {
+              "response": {
+                "kind": "returned",
+                "text": "{\n  \"ui\": {\n    \"zoom\": 2\n  }\n}"
+              },
+              "updated": true
+            }
+          },
+          {
+            "value": {
+              "response": {
+                "kind": "refused",
+                "message": "edit: unrelated data would change; refusing to write"
+              },
+              "updated": false
+            }
+          }
+        ],
+        "receipt": "dba0e08657fc1a5518da7a0ee4a74aff78d59ce53da37e034e8c00479be20dd4",
+        "veto": true
+      }
+    },
+    "u009.start": {
+      "extra": {
+        "counts": {
+          "ok": 126
+        },
+        "examples": {},
+        "problems": {},
+        "reads": "62ddaceef89417fc541e4b4bea24be99ca82076c5d7f9b24d7389c1b6820a332"
+      },
+      "leaf": {
+        "count": 2,
+        "gaps": [],
+        "proven": [],
+        "readings": [
+          {
+            "value": {
+              "response": {
+                "kind": "returned",
+                "text": "{\"ui\":{\"zoom\":2}}"
+              },
+              "updated": true
+            }
+          },
+          {
+            "value": {
+              "response": {
+                "kind": "returned",
+                "text": "{\n  \"ui\": {\n    \"zoom\": 2\n  }\n}"
+              },
+              "updated": true
+            }
+          },
+          null
+        ],
+        "receipt": "07c757ba2b6c981c241d47c5b753d4767002b8a626b4c33df9eb4ad3b0b4a79e",
+        "veto": false
+      },
+      "revision": "2e18d9535ef191a10ea0a8c17d974abff0167f933062baadd0405a8cace7ae4a",
+      "tree": {
+        "count": 3,
+        "gaps": [],
+        "proven": [],
+        "readings": [
+          {
+            "value": {
+              "response": {
+                "kind": "returned",
+                "text": "{\"ui\":{\"zoom\":2}}"
+              },
+              "updated": true
+            }
+          },
+          {
+            "value": {
+              "response": {
+                "kind": "returned",
+                "text": "{\n  \"ui\": {\n    \"zoom\": 2\n  }\n}"
+              },
+              "updated": true
+            }
+          },
+          {
+            "value": {
+              "response": {
+                "kind": "returned",
+                "text": "{\n  \"ui\": {\n    \"zoom\": 2\n  }\n}"
+              },
+              "updated": true
+            }
+          }
+        ],
+        "receipt": "e4ea119da2d380d4a941f8e8c4a30e57ba6285a52f3b838ad4be7754f5633885",
+        "veto": false
+      }
+    },
+    "u010.start": {
+      "extra": {
+        "counts": {
+          "ok": 126
+        },
+        "examples": {},
+        "problems": {},
+        "reads": "62ddaceef89417fc541e4b4bea24be99ca82076c5d7f9b24d7389c1b6820a332"
+      },
+      "leaf": {
+        "count": 2,
+        "gaps": [],
+        "proven": [],
+        "readings": [
+          {
+            "value": {
+              "response": {
+                "kind": "returned",
+                "text": "{\"ui\":{\"zoom\":2}}"
+              },
+              "updated": true
+            }
+          },
+          {
+            "value": {
+              "response": {
+                "kind": "returned",
+                "text": "{\n  \"ui\": {\n    \"zoom\": 2\n  }\n}"
+              },
+              "updated": true
+            }
+          },
+          null
+        ],
+        "receipt": "d66d589e5b4c0216f3aea5536675f55c92716a369510eef0d2d51f1fb7ea13e6",
+        "veto": false
+      },
+      "revision": "10f49fe446a9e8155ac83a0b6dc70cf2343aae16e98f02a70a2580f601330e7d",
+      "tree": {
+        "count": 3,
+        "gaps": [],
+        "proven": [],
+        "readings": [
+          {
+            "value": {
+              "response": {
+                "kind": "returned",
+                "text": "{\"ui\":{\"zoom\":2}}"
+              },
+              "updated": true
+            }
+          },
+          {
+            "value": {
+              "response": {
+                "kind": "returned",
+                "text": "{\n  \"ui\": {\n    \"zoom\": 2\n  }\n}"
+              },
+              "updated": true
+            }
+          },
+          {
+            "value": {
+              "response": {
+                "kind": "returned",
+                "text": "{\n  \"ui\": {\n    \"zoom\": 2\n  }\n}"
+              },
+              "updated": true
+            }
+          }
+        ],
+        "receipt": "9481d4a22f30b228b6275aff140d0d6a8f20434e8c2b836600ac03f67323705e",
+        "veto": false
+      }
+    },
+    "u011.start": {
+      "extra": {
+        "counts": {
+          "ok": 126
+        },
+        "examples": {},
+        "problems": {},
+        "reads": "7fa87a75029445b030d0aff4879dd4cf7511809f221be88c1c1f9e225d33103e"
+      },
+      "leaf": {
+        "count": 2,
+        "gaps": [],
+        "proven": [],
+        "readings": [
+          {
+            "value": {
+              "response": {
+                "kind": "returned",
+                "text": "{\"ui\":{\"zoom\":2}}"
+              },
+              "updated": true
+            }
+          },
+          {
+            "value": {
+              "response": {
+                "kind": "returned",
+                "text": "{\n  \"ui\": {\n    \"zoom\": 2\n  }\n}"
+              },
+              "updated": true
+            }
+          },
+          null
+        ],
+        "receipt": "8f81863aa23b17a3fdea691cf35e6bd4a904a3986fd42ec3a7df1e7bf0744bb1",
+        "veto": false
+      },
+      "revision": "d941113bfec91b46c040aab53867d13164811beb6fc8bf8cfacd0cb2c80ca185",
+      "tree": {
+        "count": 3,
+        "gaps": [],
+        "proven": [],
+        "readings": [
+          {
+            "value": {
+              "response": {
+                "kind": "returned",
+                "text": "{\"ui\":{\"zoom\":2}}"
+              },
+              "updated": true
+            }
+          },
+          {
+            "value": {
+              "response": {
+                "kind": "returned",
+                "text": "{\n  \"ui\": {\n    \"zoom\": 2\n  }\n}"
+              },
+              "updated": true
+            }
+          },
+          {
+            "value": {
+              "response": {
+                "kind": "returned",
+                "text": "{\n  \"ui\": {\n    \"zoom\": 2\n  }\n}"
+              },
+              "updated": true
+            }
+          }
+        ],
+        "receipt": "f1b1906c6308a346078312775478dcf296284e935ea1b10afa899451dafe869a",
+        "veto": false
+      }
+    },
+    "u012.start": {
+      "extra": {
+        "counts": {
+          "ok": 126
+        },
+        "examples": {},
+        "problems": {},
+        "reads": "62ddaceef89417fc541e4b4bea24be99ca82076c5d7f9b24d7389c1b6820a332"
+      },
+      "leaf": {
+        "count": 2,
+        "gaps": [],
+        "proven": [],
+        "readings": [
+          {
+            "value": {
+              "response": {
+                "kind": "returned",
+                "text": "{\"ui\":{\"zoom\":2}}"
+              },
+              "updated": true
+            }
+          },
+          {
+            "value": {
+              "response": {
+                "kind": "returned",
+                "text": "{\n  \"ui\": {\n    \"zoom\": 2\n  }\n}"
+              },
+              "updated": true
+            }
+          },
+          null
+        ],
+        "receipt": "effa45fc9a7f94d11fdb9e8853c7931e4839383aa965a63a4299db143d1f38cd",
+        "veto": false
+      },
+      "revision": "07f3afa98b1e031f3af1f092334f19b71e52581c613db40f461bc17ad81e4a80",
+      "tree": {
+        "count": 3,
+        "gaps": [],
+        "proven": [],
+        "readings": [
+          {
+            "value": {
+              "response": {
+                "kind": "returned",
+                "text": "{\"ui\":{\"zoom\":2}}"
+              },
+              "updated": true
+            }
+          },
+          {
+            "value": {
+              "response": {
+                "kind": "returned",
+                "text": "{\n  \"ui\": {\n    \"zoom\": 2\n  }\n}"
+              },
+              "updated": true
+            }
+          },
+          {
+            "value": {
+              "response": {
+                "kind": "returned",
+                "text": "{\n  \"ui\": {\n    \"zoom\": 2\n  }\n}"
+              },
+              "updated": true
+            }
+          }
+        ],
+        "receipt": "1077e6e586afa64ddd813e60cc978dd2caffa0f2051fb39c4fa1f990f0df3c67",
+        "veto": false
+      }
+    },
+    "u013.start": {
+      "extra": {
+        "counts": {
+          "ok": 126
+        },
+        "examples": {},
+        "problems": {},
+        "reads": "62ddaceef89417fc541e4b4bea24be99ca82076c5d7f9b24d7389c1b6820a332"
+      },
+      "leaf": {
+        "count": 2,
+        "gaps": [],
+        "proven": [],
+        "readings": [
+          {
+            "value": {
+              "response": {
+                "kind": "returned",
+                "text": "{\"ui\":{\"zoom\":2}}"
+              },
+              "updated": true
+            }
+          },
+          {
+            "value": {
+              "response": {
+                "kind": "returned",
+                "text": "{\n  \"ui\": {\n    \"zoom\": 2\n  }\n}"
+              },
+              "updated": true
+            }
+          },
+          null
+        ],
+        "receipt": "c9481b96ad00666e1a3eb51362d3d9f112a6a2d79cdfd1e257189d0cf6c15cb0",
+        "veto": false
+      },
+      "revision": "83154d6f5309923ed3c4f9d29047c7f5bb47b5a1693194befc91bc61fd56c853",
+      "tree": {
+        "count": 3,
+        "gaps": [],
+        "proven": [],
+        "readings": [
+          {
+            "value": {
+              "response": {
+                "kind": "returned",
+                "text": "{\"ui\":{\"zoom\":2}}"
+              },
+              "updated": true
+            }
+          },
+          {
+            "value": {
+              "response": {
+                "kind": "returned",
+                "text": "{\n  \"ui\": {\n    \"zoom\": 2\n  }\n}"
+              },
+              "updated": true
+            }
+          },
+          {
+            "value": {
+              "response": {
+                "kind": "returned",
+                "text": "{\n  \"ui\": {\n    \"zoom\": 2\n  }\n}"
+              },
+              "updated": true
+            }
+          }
+        ],
+        "receipt": "fc640eeafba5b8f608d5d49bbe9e29c0f923fa2dcbce74057ec2c2c1137706b6",
+        "veto": false
+      }
+    },
+    "u014.start": {
+      "extra": {
+        "counts": {
+          "ok": 126
+        },
+        "examples": {},
+        "problems": {},
+        "reads": "62ddaceef89417fc541e4b4bea24be99ca82076c5d7f9b24d7389c1b6820a332"
+      },
+      "leaf": {
+        "count": 2,
+        "gaps": [],
+        "proven": [],
+        "readings": [
+          {
+            "value": {
+              "response": {
+                "kind": "returned",
+                "text": "{\"ui\":{\"zoom\":2}}"
+              },
+              "updated": true
+            }
+          },
+          {
+            "value": {
+              "response": {
+                "kind": "returned",
+                "text": "{\n  \"ui\": {\n    \"zoom\": 2\n  }\n}"
+              },
+              "updated": true
+            }
+          },
+          null
+        ],
+        "receipt": "3b97766e4f823a5ff28a2467ba1d1d486423975252bf0c50f9d024de9853baec",
+        "veto": false
+      },
+      "revision": "a7730ddfdaa32ee7ae461caecbc404500c9cee431f41d337072c97cf180bba12",
+      "tree": {
+        "count": 3,
+        "gaps": [],
+        "proven": [],
+        "readings": [
+          {
+            "value": {
+              "response": {
+                "kind": "returned",
+                "text": "{\"ui\":{\"zoom\":2}}"
+              },
+              "updated": true
+            }
+          },
+          {
+            "value": {
+              "response": {
+                "kind": "returned",
+                "text": "{\n  \"ui\": {\n    \"zoom\": 2\n  }\n}"
+              },
+              "updated": true
+            }
+          },
+          {
+            "value": {
+              "response": {
+                "kind": "returned",
+                "text": "{\n  \"ui\": {\n    \"zoom\": 2\n  }\n}"
+              },
+              "updated": true
+            }
+          }
+        ],
+        "receipt": "5dc337da7a80170ba8578e5f060b92856529249103ab9fa58ac5325ed403a5d9",
+        "veto": false
+      }
+    },
+    "u015.replacement": {
+      "extra": {
+        "counts": {
+          "ok": 126
+        },
+        "examples": {},
+        "problems": {},
+        "reads": "7fa87a75029445b030d0aff4879dd4cf7511809f221be88c1c1f9e225d33103e"
+      },
+      "leaf": {
+        "confirmed": true,
+        "count": 4,
+        "gaps": [],
+        "proven": [],
+        "readings": [
+          {
+            "value": {
+              "response": {
+                "kind": "returned",
+                "text": "{\"ui\":{\"zoom\":2}}"
+              },
+              "updated": true
+            }
+          },
+          {
+            "value": {
+              "response": {
+                "kind": "returned",
+                "text": "{\n  \"ui\": {\n    \"zoom\": 2\n  }\n}"
+              },
+              "updated": true
+            }
+          },
+          null
+        ],
+        "receipt": "f7b76a2014606eab1b43b261583b2034fca7861689d40ab62711882eac80ee44",
+        "veto": false
+      },
+      "revision": "db1b7b02c202d5fb6fb89a64ac73ba9ad954a8f3f7f4df68f63c38fb542042d0",
+      "tree": {
+        "confirmed": true,
+        "count": 6,
+        "gaps": [],
+        "proven": [],
+        "readings": [
+          {
+            "value": {
+              "response": {
+                "kind": "returned",
+                "text": "{\"ui\":{\"zoom\":2}}"
+              },
+              "updated": true
+            }
+          },
+          {
+            "value": {
+              "response": {
+                "kind": "returned",
+                "text": "{\n  \"ui\": {\n    \"zoom\": 2\n  }\n}"
+              },
+              "updated": true
+            }
+          },
+          {
+            "value": {
+              "response": {
+                "kind": "returned",
+                "text": "{\n  \"ui\": {\n    \"zoom\": 2\n  }\n}"
+              },
+              "updated": true
+            }
+          }
+        ],
+        "receipt": "cd55181f5e7e1cd331b03031ef3c213ca09d8ed00e93b0449b868aeb44122c4a",
+        "veto": false
+      }
+    },
+    "u015.start": {
+      "extra": {
+        "counts": {
+          "ok": 126
+        },
+        "examples": {},
+        "problems": {},
+        "reads": "41651c7b266ec35a404f25b8814f5b6a25aa4f59ab699f05d3e3e692be57b38e"
+      },
+      "leaf": {
+        "count": 2,
+        "gaps": [],
+        "proven": [],
+        "readings": [
+          {
+            "value": {
+              "response": {
+                "kind": "returned",
+                "text": "{\"ui\":{\"zoom\":2}}"
+              },
+              "updated": true
+            }
+          },
+          {
+            "value": {
+              "response": {
+                "kind": "returned",
+                "text": "{\n  \"ui\": {\n    \"zoom\": 2\n  }\n}"
+              },
+              "updated": true
+            }
+          },
+          null
+        ],
+        "receipt": "ebb66143ea2773a1a0be77e895cce21d672862c80aaff98b4a0836c1984789a1",
+        "veto": false
+      },
+      "revision": "7a4215d1e5675ebe38a14f3301f2a15a717df63da808376bbaa4ee183dd39598",
+      "tree": {
+        "count": 3,
+        "gaps": [],
+        "proven": [],
+        "readings": [
+          {
+            "value": {
+              "response": {
+                "kind": "returned",
+                "text": "{\"ui\":{\"zoom\":2}}"
+              },
+              "updated": true
+            }
+          },
+          {
+            "value": {
+              "response": {
+                "kind": "returned",
+                "text": "{\n  \"ui\": {\n    \"zoom\": 2\n  }\n}"
+              },
+              "updated": true
+            }
+          },
+          {
+            "value": {
+              "response": {
+                "kind": "returned",
+                "text": "{\n  \"ui\": {\n    \"zoom\": 2\n  }\n}"
+              },
+              "updated": true
+            }
+          }
+        ],
+        "receipt": "411acaafefb0d5f1427a690ac60096372989dad994552602b223cbef5e1188a2",
+        "veto": false
+      }
+    },
+    "u016.start": {
+      "extra": {
+        "counts": {
+          "ok": 126
+        },
+        "examples": {},
+        "problems": {},
+        "reads": "62ddaceef89417fc541e4b4bea24be99ca82076c5d7f9b24d7389c1b6820a332"
+      },
+      "leaf": {
+        "count": 2,
+        "gaps": [],
+        "proven": [],
+        "readings": [
+          {
+            "value": {
+              "response": {
+                "kind": "returned",
+                "text": "{\"ui\":{\"zoom\":2}}"
+              },
+              "updated": true
+            }
+          },
+          {
+            "value": {
+              "response": {
+                "kind": "returned",
+                "text": "{\n  \"ui\": {\n    \"zoom\": 2\n  }\n}"
+              },
+              "updated": true
+            }
+          },
+          null
+        ],
+        "receipt": "3b399b5b046ad7a3884e6f285a346a34f44f9e76cab67f369275936477a3f45e",
+        "veto": false
+      },
+      "revision": "288dfaaa9b422ce1660658d05224f42b00f5e00a02f042a2e2aae25de8556753",
+      "tree": {
+        "count": 3,
+        "gaps": [],
+        "proven": [],
+        "readings": [
+          {
+            "value": {
+              "response": {
+                "kind": "returned",
+                "text": "{\"ui\":{\"zoom\":2}}"
+              },
+              "updated": true
+            }
+          },
+          {
+            "value": {
+              "response": {
+                "kind": "returned",
+                "text": "{\n  \"ui\": {\n    \"zoom\": 2\n  }\n}"
+              },
+              "updated": true
+            }
+          },
+          {
+            "value": {
+              "response": {
+                "kind": "returned",
+                "text": "{\n  \"ui\": {\n    \"zoom\": 2\n  }\n}"
+              },
+              "updated": true
+            }
+          }
+        ],
+        "receipt": "331d1b009e7eea5be52f930ada36ea4becb0c71a10a1ecca2c90f57db5f15a2d",
+        "veto": false
+      }
+    },
+    "u017.start": {
+      "extra": {
+        "counts": {
+          "ok": 126
+        },
+        "examples": {},
+        "problems": {},
+        "reads": "62ddaceef89417fc541e4b4bea24be99ca82076c5d7f9b24d7389c1b6820a332"
+      },
+      "leaf": {
+        "count": 2,
+        "gaps": [],
+        "proven": [],
+        "readings": [
+          {
+            "value": {
+              "response": {
+                "kind": "returned",
+                "text": "{\"ui\":{\"zoom\":2}}"
+              },
+              "updated": true
+            }
+          },
+          {
+            "value": {
+              "response": {
+                "kind": "returned",
+                "text": "{\n  \"ui\": {\n    \"zoom\": 2\n  }\n}"
+              },
+              "updated": true
+            }
+          },
+          null
+        ],
+        "receipt": "39b6368ef1c4958b625f59a1108ad54bebb0e500f99d603460689e524a2fb59a",
+        "veto": false
+      },
+      "revision": "853a3e81f51ca37e846fb2719ec21eacdeb245887f9b6e06b2a437413ca7e24f",
+      "tree": {
+        "count": 3,
+        "gaps": [],
+        "proven": [],
+        "readings": [
+          {
+            "value": {
+              "response": {
+                "kind": "returned",
+                "text": "{\"ui\":{\"zoom\":2}}"
+              },
+              "updated": true
+            }
+          },
+          {
+            "value": {
+              "response": {
+                "kind": "returned",
+                "text": "{\n  \"ui\": {\n    \"zoom\": 2\n  }\n}"
+              },
+              "updated": true
+            }
+          },
+          {
+            "value": {
+              "response": {
+                "kind": "returned",
+                "text": "{\n  \"ui\": {\n    \"zoom\": 2\n  }\n}"
+              },
+              "updated": true
+            }
+          }
+        ],
+        "receipt": "eda3c90c118fa3c11d1b60c1f78ce671701e7bed06300507d8db035a8b10138b",
+        "veto": false
+      }
+    },
+    "u018.start": {
+      "extra": {
+        "counts": {
+          "ok": 126
+        },
+        "examples": {},
+        "problems": {},
+        "reads": "f8e58a46328ad0cc06076d9d24350d4ea8f934947aeb6cce4a371240112d9d7e"
+      },
+      "leaf": {
+        "count": 2,
+        "gaps": [],
+        "proven": [],
+        "readings": [
+          {
+            "value": {
+              "response": {
+                "kind": "returned",
+                "text": "{\"ui\":{\"zoom\":2}}"
+              },
+              "updated": true
+            }
+          },
+          {
+            "value": {
+              "response": {
+                "kind": "returned",
+                "text": "{\n\t\"ui\": {\n\t\t\"zoom\": 2\n\t}\n}"
+              },
+              "updated": true
+            }
+          },
+          null
+        ],
+        "receipt": "8972a1cac0a6ec48a2fc0548cc7f6476ecb35e409fc4a698b11ea7d18cc6d25a",
+        "veto": false
+      },
+      "revision": "6fb8f2618de221b5edfb59b13b60d69540aacd9f9fdf45b9a0b05ca23fb58192",
+      "tree": {
+        "count": 3,
+        "gaps": [],
+        "proven": [],
+        "readings": [
+          {
+            "value": {
+              "response": {
+                "kind": "returned",
+                "text": "{\"ui\":{\"zoom\":2}}"
+              },
+              "updated": true
+            }
+          },
+          {
+            "value": {
+              "response": {
+                "kind": "returned",
+                "text": "{\n\t\"ui\": {\n\t\t\"zoom\": 2\n\t}\n}"
+              },
+              "updated": true
+            }
+          },
+          {
+            "value": {
+              "response": {
+                "kind": "returned",
+                "text": "{\n\t\"ui\": {\n\t\t\"zoom\": 2\n\t}\n}"
+              },
+              "updated": true
+            }
+          }
+        ],
+        "receipt": "748ae58b5f0d699d27559fedd074d62d128283047d25d3538e025423c60784ba",
+        "veto": false
+      }
+    },
+    "u019.replacement": {
+      "extra": {
+        "counts": {
+          "ok": 126
+        },
+        "examples": {},
+        "problems": {},
+        "reads": "62ddaceef89417fc541e4b4bea24be99ca82076c5d7f9b24d7389c1b6820a332"
+      },
+      "leaf": {
+        "confirmed": true,
+        "count": 4,
+        "gaps": [],
+        "proven": [],
+        "readings": [
+          {
+            "value": {
+              "response": {
+                "kind": "returned",
+                "text": "{\"ui\":{\"zoom\":2}}"
+              },
+              "updated": true
+            }
+          },
+          {
+            "value": {
+              "response": {
+                "kind": "returned",
+                "text": "{\n  \"ui\": {\n    \"zoom\": 2\n  }\n}"
+              },
+              "updated": true
+            }
+          },
+          null
+        ],
+        "receipt": "cfe7aba53a39639eef83e11818f935d5633e105529890d71d37cee78f0d0788c",
+        "veto": false
+      },
+      "revision": "565262ea36025f2d59eb4a0ad101ae66ecef65366d6827822d8bb3ec7865e42d",
+      "tree": {
+        "confirmed": true,
+        "count": 6,
+        "gaps": [],
+        "proven": [],
+        "readings": [
+          {
+            "value": {
+              "response": {
+                "kind": "returned",
+                "text": "{\"ui\":{\"zoom\":2}}"
+              },
+              "updated": true
+            }
+          },
+          {
+            "value": {
+              "response": {
+                "kind": "returned",
+                "text": "{\n  \"ui\": {\n    \"zoom\": 2\n  }\n}"
+              },
+              "updated": true
+            }
+          },
+          {
+            "value": {
+              "response": {
+                "kind": "returned",
+                "text": "{\n  \"ui\": {\n    \"zoom\": 2\n  }\n}"
+              },
+              "updated": true
+            }
+          }
+        ],
+        "receipt": "947334e838abbcc7663f17afb654b3a96c546b6ad8815848c752a7bfc00a6613",
+        "veto": false
+      }
+    },
+    "u019.start": {
+      "extra": {
+        "counts": {
+          "ok": 126
+        },
+        "examples": {},
+        "problems": {},
+        "reads": "91a14ac53de7d6f53ac3dc6df1f8cf2fa619dd30fd147fdfe2afc56436cd56d3"
+      },
+      "leaf": {
+        "count": 2,
+        "gaps": [],
+        "proven": [],
+        "readings": [
+          {
+            "value": {
+              "response": {
+                "kind": "returned",
+                "text": "{\"ui\":{\"zoom\":2}}"
+              },
+              "updated": true
+            }
+          },
+          {
+            "value": {
+              "response": {
+                "kind": "returned",
+                "text": "{\"ui\":{\"zoom\":2}}"
+              },
+              "updated": true
+            }
+          },
+          null
+        ],
+        "receipt": "620cbf78e20c7374525979740a9fc8754d683e363853d3f51890873772de2243",
+        "veto": false
+      },
+      "revision": "f5531e06e36b0f32a318e4bb8159331887d6e6747d3b4eb9417d9c8272b1849a",
+      "tree": {
+        "count": 3,
+        "gaps": [],
+        "proven": [],
+        "readings": [
+          {
+            "value": {
+              "response": {
+                "kind": "returned",
+                "text": "{\"ui\":{\"zoom\":2}}"
+              },
+              "updated": true
+            }
+          },
+          {
+            "value": {
+              "response": {
+                "kind": "returned",
+                "text": "{\"ui\":{\"zoom\":2}}"
+              },
+              "updated": true
+            }
+          },
+          {
+            "value": {
+              "response": {
+                "kind": "returned",
+                "text": "{\"ui\":{\"zoom\":2}}"
+              },
+              "updated": true
+            }
+          }
+        ],
+        "receipt": "399c717652ed5e7c86fc559156d05d7174565da47a1e19e1e29a0890983e4d17",
+        "veto": false
+      }
+    },
+    "u020.replacement": {
+      "extra": {
+        "counts": {
+          "ok": 126
+        },
+        "examples": {},
+        "problems": {},
+        "reads": "62ddaceef89417fc541e4b4bea24be99ca82076c5d7f9b24d7389c1b6820a332"
+      },
+      "leaf": {
+        "confirmed": true,
+        "count": 4,
+        "gaps": [],
+        "proven": [],
+        "readings": [
+          {
+            "value": {
+              "response": {
+                "kind": "returned",
+                "text": "{\"ui\":{\"zoom\":2}}"
+              },
+              "updated": true
+            }
+          },
+          {
+            "value": {
+              "response": {
+                "kind": "returned",
+                "text": "{\n  \"ui\": {\n    \"zoom\": 2\n  }\n}"
+              },
+              "updated": true
+            }
+          },
+          null
+        ],
+        "receipt": "8c9e56bd0414a1680c23d172022a84277b7a5b02e6d6cac8e6b1ac2b4b1ad8c6",
+        "veto": false
+      },
+      "revision": "0ecf2147bfa45892b607985ba7d648229e2e8dcee308a4c64f23e8fb06c83bb2",
+      "tree": {
+        "confirmed": true,
+        "count": 6,
+        "gaps": [],
+        "proven": [],
+        "readings": [
+          {
+            "value": {
+              "response": {
+                "kind": "returned",
+                "text": "{\"ui\":{\"zoom\":2}}"
+              },
+              "updated": true
+            }
+          },
+          {
+            "value": {
+              "response": {
+                "kind": "returned",
+                "text": "{\n  \"ui\": {\n    \"zoom\": 2\n  }\n}"
+              },
+              "updated": true
+            }
+          },
+          {
+            "value": {
+              "response": {
+                "kind": "returned",
+                "text": "{\n  \"ui\": {\n    \"zoom\": 2\n  }\n}"
+              },
+              "updated": true
+            }
+          }
+        ],
+        "receipt": "02958cb30c2b85ae8ebe6d4fcadfd422a05d5010d93c6a64d7b48f6616627b2c",
+        "veto": false
+      }
+    },
+    "u020.start": {
+      "extra": {
+        "counts": {
+          "ok": 126
+        },
+        "examples": {},
+        "problems": {},
+        "reads": "62ddaceef89417fc541e4b4bea24be99ca82076c5d7f9b24d7389c1b6820a332"
+      },
+      "leaf": {
+        "count": 2,
+        "gaps": [],
+        "proven": [],
+        "readings": [
+          {
+            "value": {
+              "response": {
+                "kind": "returned",
+                "text": "{\"ui\":{\"zoom\":2}}"
+              },
+              "updated": true
+            }
+          },
+          {
+            "value": {
+              "response": {
+                "kind": "returned",
+                "text": "{\n  \"ui\": {\n    \"zoom\": 2\n  }\n}"
+              },
+              "updated": true
+            }
+          },
+          null
+        ],
+        "receipt": "34df9e65a27e488d95e95f893200433fda4f8805fbdd1bef0c46aa643f4640f0",
+        "veto": false
+      },
+      "revision": "791ecc31b7b2ac107047a95ceea37083177762d87c25423ab80e4018a21b6dc7",
+      "tree": {
+        "count": 3,
+        "gaps": [],
+        "proven": [],
+        "readings": [
+          {
+            "value": {
+              "response": {
+                "kind": "returned",
+                "text": "{\"ui\":{\"zoom\":2}}"
+              },
+              "updated": true
+            }
+          },
+          {
+            "value": {
+              "response": {
+                "kind": "returned",
+                "text": "{\n  \"ui\": {\n    \"zoom\": 2\n  }\n}"
+              },
+              "updated": true
+            }
+          },
+          {
+            "value": {
+              "response": {
+                "kind": "returned",
+                "text": "{\n  \"ui\": {\n    \"zoom\": 2\n  }\n}"
+              },
+              "updated": true
+            }
+          }
+        ],
+        "receipt": "ec631c9619ff7cd96da225551b4ec70171a508e4e4f2742afdc1d2509da05bb1",
+        "veto": false
+      }
+    },
+    "u021.replacement": {
+      "extra": {
+        "counts": {
+          "ok": 126
+        },
+        "examples": {},
+        "problems": {},
+        "reads": "62ddaceef89417fc541e4b4bea24be99ca82076c5d7f9b24d7389c1b6820a332"
+      },
+      "leaf": {
+        "confirmed": true,
+        "count": 4,
+        "gaps": [],
+        "proven": [],
+        "readings": [
+          {
+            "value": {
+              "response": {
+                "kind": "returned",
+                "text": "{\"ui\":{\"zoom\":2}}"
+              },
+              "updated": true
+            }
+          },
+          {
+            "value": {
+              "response": {
+                "kind": "returned",
+                "text": "{\n  \"ui\": {\n    \"zoom\": 2\n  }\n}"
+              },
+              "updated": true
+            }
+          },
+          null
+        ],
+        "receipt": "1835240924851689beaceaddac04072a0285a719c910f10c438a6ea4d1354cbb",
+        "veto": false
+      },
+      "revision": "2119c499c89d9eef529f79fda25c22c9768218b7f47103d38b19d64f84389369",
+      "tree": {
+        "confirmed": true,
+        "count": 6,
+        "gaps": [],
+        "proven": [],
+        "readings": [
+          {
+            "value": {
+              "response": {
+                "kind": "returned",
+                "text": "{\"ui\":{\"zoom\":2}}"
+              },
+              "updated": true
+            }
+          },
+          {
+            "value": {
+              "response": {
+                "kind": "returned",
+                "text": "{\n  \"ui\": {\n    \"zoom\": 2\n  }\n}"
+              },
+              "updated": true
+            }
+          },
+          {
+            "value": {
+              "response": {
+                "kind": "returned",
+                "text": "{\n  \"ui\": {\n    \"zoom\": 2\n  }\n}"
+              },
+              "updated": true
+            }
+          }
+        ],
+        "receipt": "42c3e3fb49bdf00219fa98537b221580a98d9197977186b48fe41f614c9c692c",
+        "veto": false
+      }
+    },
+    "u021.start": {
+      "extra": {
+        "counts": {
+          "ok": 126
+        },
+        "examples": {},
+        "problems": {},
+        "reads": "62ddaceef89417fc541e4b4bea24be99ca82076c5d7f9b24d7389c1b6820a332"
+      },
+      "leaf": {
+        "count": 2,
+        "gaps": [],
+        "proven": [],
+        "readings": [
+          {
+            "value": {
+              "response": {
+                "kind": "returned",
+                "text": "{\"ui\":{\"zoom\":2}}"
+              },
+              "updated": true
+            }
+          },
+          {
+            "value": {
+              "response": {
+                "kind": "returned",
+                "text": "{\n  \"ui\": {\n    \"zoom\": 2\n  }\n}"
+              },
+              "updated": true
+            }
+          },
+          null
+        ],
+        "receipt": "60c460758c21abad7e8ac0b8fd6f77ce68694bd582697f71e1ba54aa10321377",
+        "veto": false
+      },
+      "revision": "bf9898da9a26150164dea0d320cb33e8baf1ab9fa0b0e7ca3e613103ea5295a3",
+      "tree": {
+        "count": 3,
+        "gaps": [],
+        "proven": [],
+        "readings": [
+          {
+            "value": {
+              "response": {
+                "kind": "returned",
+                "text": "{\"ui\":{\"zoom\":2}}"
+              },
+              "updated": true
+            }
+          },
+          {
+            "value": {
+              "response": {
+                "kind": "returned",
+                "text": "{\n  \"ui\": {\n    \"zoom\": 2\n  }\n}"
+              },
+              "updated": true
+            }
+          },
+          {
+            "value": {
+              "response": {
+                "kind": "returned",
+                "text": "{\n  \"ui\": {\n    \"zoom\": 2\n  }\n}"
+              },
+              "updated": true
+            }
+          }
+        ],
+        "receipt": "1d0021b822c614568fc65132543ca1a68716a0490e2709fa4885fa48ff32cfc7",
+        "veto": false
+      }
+    },
+    "u022.start": {
+      "extra": {
+        "counts": {
+          "ok": 126
+        },
+        "examples": {},
+        "problems": {},
+        "reads": "62ddaceef89417fc541e4b4bea24be99ca82076c5d7f9b24d7389c1b6820a332"
+      },
+      "leaf": {
+        "count": 2,
+        "gaps": [],
+        "proven": [],
+        "readings": [
+          {
+            "value": {
+              "response": {
+                "kind": "returned",
+                "text": "{\"ui\":{\"zoom\":2}}"
+              },
+              "updated": true
+            }
+          },
+          {
+            "value": {
+              "response": {
+                "kind": "returned",
+                "text": "{\n  \"ui\": {\n    \"zoom\": 2\n  }\n}"
+              },
+              "updated": true
+            }
+          },
+          null
+        ],
+        "receipt": "96b8fb76e6dcfaf06a80a466a106353e536b9ad488dfc37424cf029e1751902c",
+        "veto": false
+      },
+      "revision": "0d258bd7c174edb25e788bf822604bc47413cbff3e6e35543623ab15714b7184",
+      "tree": {
+        "count": 3,
+        "gaps": [],
+        "proven": [],
+        "readings": [
+          {
+            "value": {
+              "response": {
+                "kind": "returned",
+                "text": "{\"ui\":{\"zoom\":2}}"
+              },
+              "updated": true
+            }
+          },
+          {
+            "value": {
+              "response": {
+                "kind": "returned",
+                "text": "{\n  \"ui\": {\n    \"zoom\": 2\n  }\n}"
+              },
+              "updated": true
+            }
+          },
+          {
+            "value": {
+              "response": {
+                "kind": "returned",
+                "text": "{\n  \"ui\": {\n    \"zoom\": 2\n  }\n}"
+              },
+              "updated": true
+            }
+          }
+        ],
+        "receipt": "cc0bd7aa63d14ffd4cd5526946deb66b7ea211ee2a8c67b9c1e6e17bce4f8fa0",
+        "veto": false
+      }
+    },
+    "u023.start": {
+      "extra": {
+        "counts": {
+          "ok": 126
+        },
+        "examples": {},
+        "problems": {},
+        "reads": "62ddaceef89417fc541e4b4bea24be99ca82076c5d7f9b24d7389c1b6820a332"
+      },
+      "leaf": {
+        "count": 2,
+        "gaps": [],
+        "proven": [],
+        "readings": [
+          {
+            "value": {
+              "response": {
+                "kind": "returned",
+                "text": "{\"ui\":{\"zoom\":2}}"
+              },
+              "updated": true
+            }
+          },
+          {
+            "value": {
+              "response": {
+                "kind": "returned",
+                "text": "{\n  \"ui\": {\n    \"zoom\": 2\n  }\n}"
+              },
+              "updated": true
+            }
+          },
+          null
+        ],
+        "receipt": "fdb86c1e6a58ed795f74e0e2e182f43c765421f19909c91530365777f7c6c047",
+        "veto": false
+      },
+      "revision": "3395ee795926cc34f015aa9f5c64949d166bd92595c315e170f6288401a4dd10",
+      "tree": {
+        "count": 3,
+        "gaps": [],
+        "proven": [],
+        "readings": [
+          {
+            "value": {
+              "response": {
+                "kind": "returned",
+                "text": "{\"ui\":{\"zoom\":2}}"
+              },
+              "updated": true
+            }
+          },
+          {
+            "value": {
+              "response": {
+                "kind": "returned",
+                "text": "{\n  \"ui\": {\n    \"zoom\": 2\n  }\n}"
+              },
+              "updated": true
+            }
+          },
+          {
+            "value": {
+              "response": {
+                "kind": "returned",
+                "text": "{\n  \"ui\": {\n    \"zoom\": 2\n  }\n}"
+              },
+              "updated": true
+            }
+          }
+        ],
+        "receipt": "ab927a9b02d9a8dcece318b6f006bd8693bb9d900b9c0c110710cf2ab96e0462",
+        "veto": false
+      }
+    },
+    "u024.start": {
+      "extra": {
+        "counts": {
+          "ok": 126
+        },
+        "examples": {},
+        "problems": {},
+        "reads": "7fa87a75029445b030d0aff4879dd4cf7511809f221be88c1c1f9e225d33103e"
+      },
+      "leaf": {
+        "count": 2,
+        "gaps": [],
+        "proven": [],
+        "readings": [
+          {
+            "value": {
+              "response": {
+                "kind": "returned",
+                "text": "{\"ui\":{\"zoom\":2}}"
+              },
+              "updated": true
+            }
+          },
+          {
+            "value": {
+              "response": {
+                "kind": "returned",
+                "text": "{\n  \"ui\": {\n    \"zoom\": 2\n  }\n}"
+              },
+              "updated": true
+            }
+          },
+          null
+        ],
+        "receipt": "038c4973ffd9c49b1c5245da1f89a4b30fad2f208ee06d7151c0d0154f1f04cd",
+        "veto": false
+      },
+      "revision": "ad7b6412e18c1a43612fae649cca6c9cb0eabd6e7ca08dd892e28ad32536a790",
+      "tree": {
+        "count": 3,
+        "gaps": [],
+        "proven": [],
+        "readings": [
+          {
+            "value": {
+              "response": {
+                "kind": "returned",
+                "text": "{\"ui\":{\"zoom\":2}}"
+              },
+              "updated": true
+            }
+          },
+          {
+            "value": {
+              "response": {
+                "kind": "returned",
+                "text": "{\n  \"ui\": {\n    \"zoom\": 2\n  }\n}"
+              },
+              "updated": true
+            }
+          },
+          {
+            "value": {
+              "response": {
+                "kind": "returned",
+                "text": "{\n  \"ui\": {\n    \"zoom\": 2\n  }\n}"
+              },
+              "updated": true
+            }
+          }
+        ],
+        "receipt": "756f1eab5282993c7c480413e71e75816381c2b725ffa6b4f41165fcc73b5224",
+        "veto": false
+      }
+    },
+    "u025.start": {
+      "extra": {
+        "counts": {
+          "ok": 126
+        },
+        "examples": {},
+        "problems": {},
+        "reads": "62ddaceef89417fc541e4b4bea24be99ca82076c5d7f9b24d7389c1b6820a332"
+      },
+      "leaf": {
+        "count": 2,
+        "gaps": [],
+        "proven": [],
+        "readings": [
+          {
+            "value": {
+              "response": {
+                "kind": "returned",
+                "text": "{\"ui\":{\"zoom\":2}}"
+              },
+              "updated": true
+            }
+          },
+          {
+            "value": {
+              "response": {
+                "kind": "returned",
+                "text": "{\n  \"ui\": {\n    \"zoom\": 2\n  }\n}"
+              },
+              "updated": true
+            }
+          },
+          null
+        ],
+        "receipt": "865f9706ba9488cb7c13097bb2603695ac34f6e476514e8fb7e7fc62b6acf96b",
+        "veto": false
+      },
+      "revision": "e9a7c9ebbbcbc26237ce6ce72fe289e5fa64b6c31a363fce46cb4a9aeadd79b2",
+      "tree": {
+        "count": 3,
+        "gaps": [],
+        "proven": [],
+        "readings": [
+          {
+            "value": {
+              "response": {
+                "kind": "returned",
+                "text": "{\"ui\":{\"zoom\":2}}"
+              },
+              "updated": true
+            }
+          },
+          {
+            "value": {
+              "response": {
+                "kind": "returned",
+                "text": "{\n  \"ui\": {\n    \"zoom\": 2\n  }\n}"
+              },
+              "updated": true
+            }
+          },
+          {
+            "value": {
+              "response": {
+                "kind": "returned",
+                "text": "{\n  \"ui\": {\n    \"zoom\": 2\n  }\n}"
+              },
+              "updated": true
+            }
+          }
+        ],
+        "receipt": "6834854442f9200b21809625381983dc371a6951081cdb08eb0b49bfe861538c",
+        "veto": false
+      }
+    },
+    "u026.start": {
+      "extra": {
+        "counts": {
+          "ok": 126
+        },
+        "examples": {},
+        "problems": {},
+        "reads": "62ddaceef89417fc541e4b4bea24be99ca82076c5d7f9b24d7389c1b6820a332"
+      },
+      "leaf": {
+        "count": 2,
+        "gaps": [],
+        "proven": [],
+        "readings": [
+          {
+            "value": {
+              "response": {
+                "kind": "returned",
+                "text": "{\"ui\":{\"zoom\":2}}"
+              },
+              "updated": true
+            }
+          },
+          {
+            "value": {
+              "response": {
+                "kind": "returned",
+                "text": "{\n  \"ui\": {\n    \"zoom\": 2\n  }\n}"
+              },
+              "updated": true
+            }
+          },
+          null
+        ],
+        "receipt": "1857b074586a716fbe3f51ac7dfc1c17b215921df55da896da7a116b1e274537",
+        "veto": false
+      },
+      "revision": "7a86a1a88b255cafb95b1a63c74bb4a8c9f6825668da3428264a669b0fe25544",
+      "tree": {
+        "count": 3,
+        "gaps": [],
+        "proven": [],
+        "readings": [
+          {
+            "value": {
+              "response": {
+                "kind": "returned",
+                "text": "{\"ui\":{\"zoom\":2}}"
+              },
+              "updated": true
+            }
+          },
+          {
+            "value": {
+              "response": {
+                "kind": "returned",
+                "text": "{\n  \"ui\": {\n    \"zoom\": 2\n  }\n}"
+              },
+              "updated": true
+            }
+          },
+          {
+            "value": {
+              "response": {
+                "kind": "returned",
+                "text": "{\n  \"ui\": {\n    \"zoom\": 2\n  }\n}"
+              },
+              "updated": true
+            }
+          }
+        ],
+        "receipt": "4a3139fb3c4c1732a0feda7db07521a7fd46022267ce537f539435b12c9c3831",
+        "veto": false
+      }
+    }
+  }
+}

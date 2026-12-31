@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>谁有权阻止交付？ · 独立 Agent 第八阶段</title>
+<style>@@STYLE@@</style>
+</head>
+<body>
+<header>
+<div class="width">
+<div class="brand">
+<svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 8L16 1l14 7-14 7zM2 15l14 7 14-7M2 22l14 7 14-7"/></svg>
+<span>独立 AGENT <b>／</b> 第八阶段</span><span class="marker">离线实验记录</span>
+</div>
+<h1>谁有权阻止交付？</h1>
+<p>同一份修改，换一种裁决方式或调用约定，追踪它能否通过交付后的独立检查。</p>
+<nav aria-label="实验">
+<button data-tab="main" aria-pressed="true">01　工程交付</button>
+<button data-tab="roles" aria-pressed="false">02　变更委托</button>
+<button data-tab="actual" aria-pressed="false">03　原有断言</button>
+</nav>
+</div>
+</header>
+<main class="width">
+<noscript>需要开启本地 JavaScript 才能切换记录。也可直接阅读同目录的 ADJUDICATION.md。</noscript>
+<div id="segment" class="barline"></div>
+<section class="metrics" id="metrics" aria-label="当前组概览"></section>
+<div class="board">
+<section class="card" id="measures"></section>
+<section class="card detail" aria-label="单个起点" id="detail">
+<div id="chooser"></div>
+<div id="facts" aria-live="polite"></div>
+</section>
+</div>
+<section id="caveat"></section>
+<footer><div><strong>本次实际用量</strong><p id="bill"></p></div><a href="ADJUDICATION.md">阅读实验报告 ↗</a></footer>
+</main>
+<script id="dataset" type="application/json">@@DATA@@</script>
+<script>@@CODE@@</script>
+</body>
+</html>

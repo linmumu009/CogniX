@@ -56,6 +56,68 @@ class ReviewTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             list(moments(broken))
 
+    def test_recovery_table_and_replay_a_stalled_real_writer(self):
+        from checks.tenth_review.handoff import complete, equivalence, events, move
+
+        self.assertEqual(len(equivalence()), 40)
+        self.assertEqual(move("unknown", 1), "stop")
+        self.assertEqual(move("written", 1), "verify")
+        self.assertEqual(move("partial", 1), "retry")
+        spec = Trial(1, 1, 1, "cdd37e4", False, "no-resume")
+        rt = Runtime()
+        row = execute(spec, Fixed(spec.h), rt)
+        (item,) = events(row)
+        self.assertFalse(item["closed"])
+        self.assertEqual(item["rejected"], 5)
+        self.assertEqual(item["cost"]["calls"], 5)
+        restored, f = complete(row, spec, item, rt)
+        self.assertEqual(f, tree(spec.h, True))
+        self.assertEqual(restored["steps"], [["status", "partial"], ["retry", "submitted"]])
+        self.assertTrue(row["pending"])
+        bad = deepcopy(row)
+        bad["stages"][0]["actions"][item["action"]]["response"] = "different"
+        with self.assertRaises(ValueError):
+            complete(bad, spec, item, rt)
+
+    def test_distinguish_reread_after_recheck_from_refresh_after_patch(self):
+        from checks.tenth_review.mechanisms import refresh_paths, used
+
+        r = {
+            "stages": [
+                {"decisions": [{"why": "locate"}], "actions": []},
+                {
+                    "decisions": [
+                        {"why": k} for k in ["revalidate", "locate", "propose", "refresh"]
+                    ],
+                    "actions": [{"status": k} for k in ["failed", "read", "failed", "read"]],
+                },
+            ]
+        }
+        self.assertEqual(refresh_paths(r), {"after_recheck": 1, "changed_files": 1})
+        r["stages"][1]["decisions"] = r["stages"][1]["decisions"][:2]
+        self.assertTrue(used(r, {"trial": {"arm": "no-refresh"}}))
+        r["stages"].pop()
+        self.assertFalse(used(r, {"trial": {"arm": "no-refresh"}}))
+
+    def test_location_diagnostic_matches_verified_lines_and_insertion_boundaries(self):
+        from checks.tenth_review.reading import locations, lines, source, analyze_one
+
+        before = {"a": "a\nb\nc\n"}
+        after = {"a": "q\na\nb\nz\n"}
+        self.assertEqual(list(locations(before, after)), [{("a", 1)}, {("a", 3)}])
+        idx, _ = source("cdd37e4")
+        with self.assertRaises(ValueError):
+            list(lines(idx, idx.label(idx.names[0]) + "\n1|other"))
+        spec = Trial(1, 1, 1, "cdd37e4", False, "independent")
+        row = execute(spec, Fixed(spec.h), Runtime())
+        item = analyze_one(row)
+        self.assertTrue(item["proposed"])
+        self.assertGreater(item["shown"], 0)
+        self.assertEqual(item["initial_hits"], item["final_hits"])
+        row["stages"][0]["actions"][0]["response"] = "different"
+        with self.assertRaises(ValueError):
+            analyze_one(row)
+
     def test_full_charge_includes_failed_proposals(self):
         a = dict(
             debit={"turn": 0, "contract": "mock"},

@@ -13,6 +13,19 @@ def log(row):
     return [[(a["plan"], a["status"], a["response"]) for a in s["actions"]] for s in row["stages"]]
 
 
+def refresh_paths(full):
+    # The refresh flag controls two paths. A cold recheck may leave latest empty,
+    # in which case the controller logs "locate" even though refresh was required.
+    paths = Counter()
+    for s in full["stages"]:
+        for i, d in enumerate(s["decisions"]):
+            if d["why"] == "refresh":
+                paths["changed_files"] += 1
+            elif d["why"] == "locate" and i and s["actions"][i - 1]["status"] == "failed":
+                paths["after_recheck"] += 1
+    return dict(paths)
+
+
 def used(full, other):
     arm = other["trial"]["arm"]
     if arm == "no-repair":
@@ -32,10 +45,11 @@ def used(full, other):
         )
     if arm in ("minimal", "plain"):
         return True
+    if arm == "no-refresh":
+        return bool(refresh_paths(full))
     why = {
         "no-opening": "locate",
         "no-resume": "reconcile",
-        "no-refresh": "refresh",
         "no-recheck": "revalidate",
     }
     return any(d["why"] == why[arm] for s in full["stages"] for d in s["decisions"])
@@ -82,6 +96,7 @@ def analyze():
                     h=x["h"],
                     wave=x["wave"],
                     activated=used(a, b),
+                    **({"read_paths": refresh_paths(a)} if arm == "no-refresh" else {}),
                     model=requests(a) != requests(b),
                     same_requests_different_turns=requests(a) != requests(b)
                     and any(

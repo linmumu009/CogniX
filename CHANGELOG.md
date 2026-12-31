@@ -2,6 +2,7 @@
 
 ## 独立智能体 · 2026-12-31
 
+- 在模型补丁隐藏评分前补记[开关触发勘误、恢复和读码诊断](standalone-agent/checks/tenth_review/DIAGNOSTICS.md)。检查换题后首读与修改后回读的重叠，将固定恢复规则与通用规划器在 40 种状态下逐项核对。原试验不变。
 - 记录第十阶段[第 21 组现场中断](standalone-agent/checks/tenth_review/INTERRUPTION.md)。454 笔已登记请求中 453 份原始回执均可核对。一处缺口保留为本地中断标记，未重发，不推定模型输出或用量。将受影响的三个对照单列，另对所有方案配对排除该组。
 - 登记第十阶段[补充诊断](standalone-agent/checks/tenth_review/PLAN.md)与独立复核程序。补丁按实际内容去重，区分无权阻止、未抽中和输入范围外的遗漏，另核对同题重采样、断点恢复与串并行耗时。正式运行仍按前一份封存协议执行。
 - 新增[可独立运行的工程 Agent](standalone-agent/INTEGRATED.md)，预登记[第十阶段配对对照](standalone-agent/checks/tenth/PROTOCOL.md)。4 个公开 JS 项目的 16 个历史修复、40 个配对块、原生 CLI 与逐项开关共享任务和预算。真实请求前固定 Git 对象、两种引擎的评分和留出输入。未改桌面端执行路径。

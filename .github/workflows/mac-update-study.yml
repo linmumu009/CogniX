@@ -29,4 +29,7 @@ jobs:
           cache: npm
       - run: npm ci --ignore-scripts
       - run: node --test desktop/client-delta.test.cjs
-      - run: node scripts/compare-mac-updates.cjs
+      - name: Check locally rebuilt ZIP bases and transferred bytes
+        env:
+          TZ: Asia/Shanghai
+        run: node scripts/compare-mac-updates.cjs ${{ github.event_name == 'push' && '--zip-only' || '' }}

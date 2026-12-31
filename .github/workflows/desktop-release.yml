@@ -43,7 +43,7 @@ jobs:
           npm ci
           npm run build:shared
           npm run native
-          node --test desktop/release-links.test.cjs desktop/client-release-pipeline.test.cjs desktop/client-updates.test.cjs desktop/client-update-ui.test.cjs
+          node --test desktop/release-links.test.cjs desktop/client-release-pipeline.test.cjs desktop/client-updates.test.cjs desktop/client-update-ui.test.cjs desktop/client-mac-migration.test.cjs
       - name: Build the release, then exercise failure, rollback and successful restart
         run: node scripts/rehearse-client-release.cjs ${{ matrix.kind }}
       - name: Upload only the exact release artifact that passed

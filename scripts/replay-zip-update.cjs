@@ -78,7 +78,8 @@ async function replay() {
     candidate=await oldMacZip({file:full,sha256:next[1],kind,previous:version,directory:temp});
     assert.equal(await digest(candidate),zipHash);
   }
-  const result=await verifyIncremental({base,candidate,kind,previous,current:version,directory:temp,legacyAssets:assets});
+  const result=await verifyIncremental({base,candidate,kind,previous,current:version,directory:temp,
+    legacyAssets:assets,legacyBase:zipHash?{file:image,sha256:old[1]}:undefined});
   assert.equal(result.delta.size,expected);
   offer(candidate,result.size,result.sha256);
   offer(result.patch,result.delta.size,result.delta.sha256);

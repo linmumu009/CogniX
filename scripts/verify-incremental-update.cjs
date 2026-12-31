@@ -41,7 +41,7 @@ async function verifyIncremental({base,candidate,kind,previous,current,directory
 async function verifyTransfer({base,candidate,kind,previous,current,result,release,previousDigest}) {
   const {patch,delta}=result;
   const patchUrl=release.assets.find(item=>item.name===path.basename(patch)).browser_download_url;
-  let requests=0,bytes=0;
+  let requests=0,bytes=0,cancel;
   const server=http.createServer((req,res)=>{
     if (req.url==='/latest') return res.end(JSON.stringify(release));
     if (req.url!=='/patch') return res.writeHead(404).end();
@@ -67,6 +67,11 @@ async function verifyTransfer({base,candidate,kind,previous,current,result,relea
       }));
     }
     client=new ClientUpdates({packaged:true,userData:profile,currentVersion:previous,detect:async()=>kind,
+      notify:state=>{
+        // Stop the DMG conversion once the patch is authenticated, then
+        // exercise the same retry the user can request from the dialog.
+        if (previousDigest && state.phase==='migrating' && !cancel) cancel=client.command('cancel',current);
+      },
       fetchImpl:(url,opts)=>{
         if (url===releaseAPI) return fetch(host+'/latest',opts);
         assert.equal(url,patchUrl);
@@ -75,14 +80,24 @@ async function verifyTransfer({base,candidate,kind,previous,current,result,relea
     await client.command('enable-auto');
     await client.check(false);
     await client.pendingDownload;
+    if (previousDigest) {
+      assert.ok(cancel,'Expected local cache conversion');
+      await cancel;
+      assert.equal(client.snapshot().phase,'available');
+      assert.equal(requests,1);
+      assert.equal(bytes,delta.size);
+      await client.command('download',current);
+      await client.pendingDownload;
+    }
     const state=client.snapshot();
     assert.equal(state.phase,'ready',JSON.stringify(state));
     assert.equal(state.transferMode,'delta');
     assert.equal(requests,1);
     assert.equal(bytes,delta.size);
-    assert.equal(state.downloadedBytes,bytes);
-    assert.equal(state.resumedBytes,0);
+    assert.equal(state.downloadedBytes,previousDigest?0:bytes);
+    assert.equal(state.resumedBytes,previousDigest?delta.size:0);
     await verifyFile(path.join(cache,path.basename(candidate)),result);
+    if (previousDigest) console.log('PASS cancelled migration resumed without a second request',kind,state.resumedBytes);
     const saved=result.size-bytes;
     console.log('PASS',JSON.stringify({kind,previous,current,source:path.basename(base),package:path.basename(candidate),
       full:result.size,downloaded:bytes,

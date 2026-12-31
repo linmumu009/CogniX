@@ -43,7 +43,7 @@ jobs:
           if [[ "$RUNNER_OS" == macOS ]]; then
             tests=(desktop/client-update-macos.test.cjs desktop/client-mac-archive.test.cjs)
           fi
-          node --test desktop/client-{transfer,delta,updates,update-ui}.test.cjs desktop/storage-cache.test.cjs "${tests[@]}"
+          node --test desktop/client-{transfer,delta,updates,update-ui,mac-migration,release-pipeline}.test.cjs desktop/storage-cache.test.cjs "${tests[@]}"
       - name: Install published fixtures and exercise the development updater
         run: |
           npm install --prefix build/upgrade-qa --ignore-scripts --no-audit --no-fund --no-package-lock playwright@1.65.2

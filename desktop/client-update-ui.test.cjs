@@ -197,6 +197,21 @@ test('full downloads show network and resume amounts without counting resumed da
   assert.equal(n.clientUpdateResume.textContent,'');
 });
 
+test('Mac cache conversion has distinct background and cancel controls without a misleading progress bar',()=>{
+  const f=fixture({kind:'x64'}),n=f.nodes;
+  f.push({...available,phase:'migrating',transferMode:'delta',downloadedBytes:1234,downloadSize:1234});
+  n.clientUpdateButton.onclick();
+  assert.equal(n.clientUpdateProgressRow.hidden,true);
+  assert.match(n.clientUpdateHint.textContent,/旧版安装包/);
+  assert.equal(f.action('later').textContent,'后台继续');
+  f.english();
+  assert.match(n.clientUpdateHint.textContent,/background/);
+  f.action('cancel').click();
+  assert.deepEqual(f.calls.at(-1),['cancel','1.3.0']);
+  f.push(available);
+  assert.ok(f.action('download'));
+});
+
 test('Mac updates keep architecture, cancellation, retry and automatic download actions distinct',async()=>{
   for (const [kind,chip] of [['arm64','Apple silicon'],['x64','Intel']]) {
     const f=fixture({kind}),n=f.nodes;

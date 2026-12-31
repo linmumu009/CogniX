@@ -66,6 +66,22 @@ test('preview and cleanup agree on obsolete downloads, stale fragments, abandone
   assert.deepEqual(await cache.clean(),{cleared:0});
 });
 
+test('Mac cleanup counts and keeps both the original image and converted base for this architecture',async t=>{
+  for (const kind of ['arm64','x64']) {
+    const {clientUpdates,write,cache}=await fixture(t);
+    clientUpdates.kind=kind;
+    const name='CogniX-'+currentVersion+'-macos-';
+    const dmg=await write('packages',name+kind+'.dmg','image');
+    const zip=await write('packages',name+kind+'.zip','archive');
+    const wrong=await write('packages',name+(kind==='x64'?'arm64':'x64')+'.zip');
+    assert.equal((await cache.info()).baseBytes,12);
+    await cache.clean();
+    await assert.rejects(fs.access(wrong),{code:'ENOENT'});
+    assert.equal(await fs.readFile(dmg,'utf8'),'image');
+    assert.equal(await fs.readFile(zip,'utf8'),'archive');
+  }
+});
+
 test('cleanup protects exactly the current installation format, a pending upgrade and recent resumable bytes',async t=>{
   for (const [kind,suffix] of Object.entries(suffixes)) {
     const f = await fixture(t);

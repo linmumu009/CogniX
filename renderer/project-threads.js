@@ -39,6 +39,11 @@ window.CognixProjectThreads = (() => {
   }
   const managed = id => harnessAvailable(id) && availability.get(id)?.cognixInstalled === true;
   const keyOf = r=>JSON.stringify([r.harness,r.providerId,r.providerRevision,r.model,r.reasoningEffort]);
+  function providerLabel(id,name,duplicate=false) {
+    if (!name || !id) return name;
+    return duplicate || connectionCatalog.providers.some(item=>item.name===name && item.id!==id)
+      ? name+' · '+id : name;
+  }
   function models(chat,id) {
     const candidates=[route(chat,id)];
     for (const row of compatibleConnections(id)) for (const model of enabledModels(row,id)) {
@@ -49,7 +54,7 @@ window.CognixProjectThreads = (() => {
     return candidates.map(r=>{
       const connection=chatConnection(r.providerId);
       const limits=approval(r,approval(chat));
-      const model=[connection?.name,r.model].filter(Boolean).join(' / ') || t('CLI 默认','CLI default');
+      const model=[providerLabel(r.providerId,connection?.name),r.model].filter(Boolean).join(' / ') || t('CLI 默认','CLI default');
       return {r,key:keyOf(r),snapshot:snapshot(r),model,mode:limits.mode,
         disabled:!managed(id) || Boolean(chatRouteIssue(r,connection)) || limits.invalid};
     });
@@ -204,6 +209,8 @@ window.CognixProjectThreads = (() => {
         'Use up to 32,000 characters of plain text. Slash commands are not forwarded.'));
 
     const target = targetChatId && targets(chat).find(item => item.id === targetChatId);
+    if (plan && plan.replace.some((row,i)=>graph.needsFiles(row) && !items[i].files?.length))
+      return reject(t('重试前请重新选择项目材料。','Select the required project files again before retrying.'));
     if (targetChatId && !target) return reject(changed());
     const agents = harnesses || Array(count).fill(target?.harness || harness || chat.harness);
     if (!Array.isArray(agents) || agents.length!==count ||
@@ -338,5 +345,5 @@ window.CognixProjectThreads = (() => {
       syncSend();
     }
   }
-  return {available,targets,describe,origin,enter,choices,snapshot,approval,needsFollowupReview,submit,intercept,workspace};
+  return {available,targets,describe,origin,enter,choices,snapshot,approval,needsFollowupReview,submit,intercept,workspace,providerLabel};
 })();

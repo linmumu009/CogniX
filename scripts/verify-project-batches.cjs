@@ -125,9 +125,16 @@ module.exports=async function({app,win,expect,source,runLog,stateOf,complete,che
   const active=(await stateOf()).reply.id;
   await expect(receipt(active).locator('.thread-totals')).toContainText('待批准或补充 1');
   await expect(receipt(active).locator('.thread-totals')).toContainText('运行中 1');
+  await win.evaluate(()=>{
+    const run=activeIn(selected().id);
+    onEvent({type:'status',runId:run.id,threadWaitTimedOut:true,text:'仍在等待'});
+  });
+  const waitNote=receipt(active).locator('.thread-wait-note');
+  await expect(waitNote).toHaveText('仍在等待');
   await shot('approval');
   await action('wait',active).click();
   await expect.poll(async()=>(await stateOf()).reply.status).toBe('cancelled');
+  await expect(waitNote).toHaveText('已停止等待');
   await wait(2);
   await action('all',active).click();
   await win.keyboard.press('Escape');
@@ -137,6 +144,7 @@ module.exports=async function({app,win,expect,source,runLog,stateOf,complete,che
   await wait(0);
   await expect.poll(async()=>(await stateOf()).linked.map(r=>r.status)).toEqual(['cancelled','cancelled']);
   await expect(receipt(active).locator('.thread-totals')).toContainText('已停止 2');
+  await expect(waitNote).toHaveCount(0);
   console.log('Wait cancellation left both turns active, exact batch cancellation settled both receipts.');
 
   const failedParent=await source('qwen');
@@ -149,6 +157,25 @@ module.exports=async function({app,win,expect,source,runLog,stateOf,complete,che
   await checked('later independent follow-up',{targetChatId:partial.linked[0].id});
   const followup=await complete();
   const beforeRetry=(await runLog()).length;
+  // Reproduce a restored task with no portable path. Generic confirmation
+  // must not allow a formerly file-based task to run in an empty folder.
+  const restored=await win.evaluate(id=>{
+    const question=state.chats.find(c=>c.id===id).messages[0];
+    const prior=question.threadTask;
+    question.threadTask={prompt:question.text,needsFiles:true};
+    return prior;
+  },partial.linked[1].id);
+  await action('retry',old).click();
+  await win.locator('.thread-confirm input').check();
+  await expect(win.locator('#threadSendHelp')).toContainText('重新选择项目材料');
+  await expect(submit).toBeDisabled();
+  await win.keyboard.press('Escape');
+  await win.evaluate(({id,prior})=>{
+    const question=state.chats.find(c=>c.id===id).messages[0];
+    if (prior) question.threadTask=prior;
+    else delete question.threadTask;
+  },{id:partial.linked[1].id,prior:restored});
+  assert.equal((await runLog()).length,beforeRetry);
   await action('retry',old).click();
   await expect(win.locator('#threadPrompt')).toHaveValue('[error]');
   await expect(win.locator('#threadRoute')).toHaveValue('codex');
@@ -291,6 +318,53 @@ module.exports=async function({app,win,expect,source,runLog,stateOf,complete,che
     assert.equal(await fs.readFile(file,'utf8'),'uncommitted');
   } finally {await app.evaluate(({dialog})=>{dialog.showMessageBox=globalThis.threadQA.restore;});}
   console.log('Removed a disposable Git workspace through the desktop. History stayed visible and sending was blocked.');
+
+  // Prepare a stale edit in a second window, then commit it after the first
+  // window has saved. This makes the race deterministic on all platforms.
+  const sharedId=trees.linked[1].id;
+  await win.evaluate(id=>openChat(id),sharedId);
+  await win.evaluate(()=>save(true));
+  const opening=app.waitForEvent('window');
+  await win.evaluate(()=>api.desktop.action({type:'window',chatId:selected().id}));
+  const peer=await opening;
+  let recoveredId;
+  try {
+    await expect(peer.locator('#startup')).toBeHidden({timeout:45000});
+    const stale=await peer.evaluate(async id=>{
+      const before=await api.loadState(),after=structuredClone(before);
+      after.chats.find(c=>c.id===id).draft='second window draft';
+      return CognixStateSync.diff(before,after);
+    },sharedId);
+    await input.fill('first window draft');
+    await win.evaluate(()=>save(true));
+    recoveredId=await peer.evaluate(async patch=>{
+      const disk=await api.commitState(patch);
+      return disk.chats.find(c=>c.threadWorkspace?.unavailable && c.draft==='first window draft')?.id;
+    },stale);
+    assert.ok(recoveredId);
+  } finally {await peer.close();}
+  await win.evaluate(async id=>{await queueSync(true);openChat(id);},recoveredId);
+  await expect(input).toHaveValue('first window draft');
+  await expect(win.locator('#send')).toBeDisabled();
+  await win.locator('#recoverWorkspaceDraft').click();
+  await win.keyboard.press('Escape');
+  assert.equal(await win.evaluate(()=>selected().id),recoveredId);
+  await win.locator('#recoverWorkspaceDraft').click();
+  await confirm();
+  await expect.poll(()=>win.evaluate(()=>selected().id)).not.toBe(recoveredId);
+  await expect(input).toHaveValue('first window draft');
+  assert.equal(await win.evaluate(async ({recoveredId,sharedId})=>{
+    await save(true);
+    const {chats}=await api.loadState();
+    const next=chats.find(c=>c.id===selected().id);
+    const original=chats.find(c=>c.id===sharedId);
+    const preserved=chats.find(c=>c.id===recoveredId);
+    return !next.threadWorkspace && !next.messages.length && next.projectId===original.projectId &&
+      next.draft===preserved.draft && preserved.threadWorkspace.unavailable && !preserved.threadWorkspace.id &&
+      original.draft==='second window draft' && Boolean(original.threadWorkspace.id);
+  },{recoveredId,sharedId}),true);
+  assert.equal((await runLog()).length,entries);
+  console.log('Two desktop windows preserved both drafts. Recovery required consent and sent no turns.');
 
   for(const channel of ['stable','preview']) {
     await app.evaluate((_,key)=>{globalThis.threadQA.channel=key;},channel);

@@ -105,7 +105,15 @@ window.CognixThreadEditor = (() => {
     function models(row,wanted) {
       const {model,mark}=row;
       const agent=target(row);
-      const current=wanted || model.value;
+      const current=wanted ?? model.value;
+      const keep=agent?.variants?.find(v=>!v.disabled && v.key===current);
+      // A lost selection must stay empty across layout and count changes.
+      // Only a user selection can clear it, even if the old model ID exists
+      // under a new connection revision or another provider.
+      if (wanted!==undefined && !keep && (agent?.variants || wanted)) {
+        row.needsModel=true;
+        reconfirm();
+      }
       model.replaceChildren();
       mark.replaceChildren();
       if (agent) {
@@ -113,14 +121,17 @@ window.CognixThreadEditor = (() => {
         if (row.index && !different()) mark.append(element('span','',agent.name));
       }
       if (agent?.variants) {
+        if (row.needsModel) {
+          const choose=new Option(t('请重新选择模型','Choose a model again'),'');
+          choose.disabled=true;
+          model.add(choose);
+        }
         for (const v of agent.variants) {
           const option=new Option(v.model,v.key);
           option.disabled=Boolean(v.disabled);
           model.add(option);
         }
-        const keep=agent.variants.find(v=>!v.disabled && v.key===current);
-        if (wanted && !keep) reconfirm();
-        model.value=keep?.key || agent.key;
+        model.value=row.needsModel ? '' : keep?.key || agent.key;
       }
       model.parentElement.hidden=!agent?.variants;
     }
@@ -189,7 +200,11 @@ window.CognixThreadEditor = (() => {
         if (separate()) reconfirm();
         render();
       };
-      model.onchange=()=>{if (!caution.hidden) check.checked=false;};
+      model.onchange=()=>{
+        const selected=modelOf(row);
+        if (selected && !selected.disabled) row.needsModel=false;
+        if (!caution.hidden) check.checked=false;
+      };
       return row;
     }
     function showFiles(row) {
@@ -268,7 +283,8 @@ window.CognixThreadEditor = (() => {
       while (rows.length<countVisible()) {
         const row=card(rows.length);
         rows.push(row);
-        models(row,intent.modelKeys?.[row.index]);
+        const restoring=retry || intent.reviewed && row.index<intent.count;
+        models(row,intent.modelKeys?.[row.index] ?? (restoring ? '' : undefined));
         showFiles(row);
       }
       for (const row of visible()) {
@@ -301,6 +317,7 @@ window.CognixThreadEditor = (() => {
       const ids=selectRows().map(r=>r.route.value);
       const tasks=visible().map(r=>task(separate() ? r : rows[0]));
       const models=visible().map(modelFor);
+      const reselect=visible().find(r=>r.needsModel && (!r.index || separate() || different()));
       const missing=visible().some((row,i)=>!target(row) || target(row).disabled ||
         target(row).variants && (!models[i] || models[i].disabled));
       const shortage=different() && !retry && plan.available<n();
@@ -312,6 +329,8 @@ window.CognixThreadEditor = (() => {
       else if (shortage) issue=t('当前仅有 {n} 个符合条件的智能体。请减少线程数或检查安装和模型配置。','Only {n} eligible agents. Reduce the count or check installations and models.',{n:plan.available});
       else if (repeated) issue=t('请为每个线程选择不同的智能体。','Choose a different agent for each thread.');
       else if (intent.unresolved && !ids[0]) issue=t('无法确定智能体名称或数量，请核对每个目标和首条消息。','Check the agent names, count and first message.');
+      else if (reselect) issue=t('线程 {n} 的原连接或模型已变更或不可用，请重新选择模型。',
+        'The original connection or model for thread {n} changed or is unavailable. Choose a model again.',{n:reselect.index+1});
       else if (missing) issue=t('请选择可用的智能体和模型。','Choose an available agent and model.');
       else if (tasks.some(a=>a.prompt.trimStart().startsWith('/'))) issue=t('请发送普通文字，暂不转发斜杠命令。','Send plain text. Slash commands cannot be forwarded.');
       else if (tasks.some(a=>graph.taskText(a,document.documentElement.lang.startsWith('en')).length>32000))
@@ -338,9 +357,9 @@ window.CognixThreadEditor = (() => {
         disabled:Boolean(issue || invalid || waiting || !caution.hidden && !check.checked)};
     }
     function reviewOptions() {
-      const {settings,ids}=read();
+      const {settings,ids,models}=read();
       return {...intent,...settings,include:ids,distinct:distinct.checked,split:separate(),unresolved:false,
-        tasks:taskRows().map(task),reviewed:true,placement:place.value};
+        modelKeys:models.map(v=>v?.key ?? ''),tasks:taskRows().map(task),reviewed:true,placement:place.value};
     }
     return {read,reviewOptions};
   }

@@ -12,7 +12,7 @@ window.CognixProjectThreadUI = (() => {
     starting:['启动中','Starting'], running:['运行中','Running'], approval:['等待批准','Approval needed'],
     question:['等待补充','Input needed'], done:['已完成','Completed'], error:['失败','Failed'],
     cancelled:['已停止','Stopped'], missing:['不可用','Unavailable'], interrupted:['已中断','Interrupted'],
-    timeout:['等待超时','Wait timed out'],unknown:['状态未知','Unknown status'],
+    unknown:['状态未知','Unknown status'],
   };
   const label = status => t(...(Object.hasOwn(statuses,status) ? statuses[status] : statuses.unknown));
   const signatures = new WeakMap();
@@ -95,7 +95,7 @@ window.CognixProjectThreadUI = (() => {
     if (!follow) return core().choices(chat);
     return core().targets(chat).filter(readable).map(item => ({
       id:item.id,name:displayChatTitle(item),snapshot:core().snapshot(item),unfinished:core().needsFollowupReview(item),
-      model:[provider(item.harness).name,chatConnection(item.providerId)?.name,item.model,
+      model:[provider(item.harness).name,core().providerLabel(item.providerId,chatConnection(item.providerId)?.name),item.model,
         item.threadWorkspace?.mode==='git' ? t('独立工作树','Worktree') :
         item.threadWorkspace?.mode==='copy' ? t('独立副本','Separate folder') : '',
         CognixProjectThreadState.readOnlyThread(item,state.chats) ? t('只读','Read only') : ''].filter(Boolean).join(' · '),
@@ -106,6 +106,10 @@ window.CognixProjectThreadUI = (() => {
     if (!chat || selected() !== chat || !core().available(chat)) return unavailable();
     if (activeIn(chat.id)) return notice(busyMessage());
     const sourceId = chat.id, snapshot = core().snapshot(chat), projectName = projectFor(chat)?.name;
+    // The same chat can move, or a project can be rebound in another window.
+    // Never reinterpret relative materials in a different working directory.
+    const location = item => JSON.stringify([item.projectId,item.cwd,projectFor(item)?.directory,item.threadWorkspace]);
+    const originalLocation=location(chat);
     const follow = Boolean(targetChatId || intent.action === 'followup');
     if (window.CognixPrivacy?.settings.internalThreads === false)
       return notice(t('项目线程协作已关闭，请在隐私与数据中开启。','Enable project threads in Privacy and data.'));
@@ -132,6 +136,13 @@ window.CognixProjectThreadUI = (() => {
       const review=button(t('重新确认','Review changes'),'dialog-btn',()=>{
         const current=selected();
         if (current?.id!==sourceId) return unavailable();
+        if (location(current)!==originalLocation) {
+          help.textContent=t('项目或工作目录已更换。请重新打开线程窗口并重新选择材料。消息尚未发送。',
+            'The project or folder changed. Reopen this dialog and select your files again. Nothing was sent.');
+          review.disabled=true;
+          cancel.focus();
+          return;
+        }
         compose(current,route?.value,follow ? {...intent,prompt:prompt.value} : editor.reviewOptions());
       });
       review.hidden=true;
@@ -191,7 +202,7 @@ window.CognixProjectThreadUI = (() => {
         const {settings,ids,models}=read();
         const current=selected();
         const valid=current?.id===sourceId && core().available(current) && !activeIn(sourceId) &&
-          core().snapshot(current)===snapshot && projectFor(current)?.name===projectName;
+          core().snapshot(current)===snapshot && projectFor(current)?.name===projectName && location(current)===originalLocation;
         const updated=valid && routes(current,follow).filter(allowed);
         const stale=ids.some(id=>{
           const before=choices.find(c=>c.id===id);
@@ -292,10 +303,13 @@ window.CognixProjectThreadUI = (() => {
     return core().describe(chat,message).map((link,index,group) => {
       if (!readable(link.chat)) return {chatId:link.chatId,replyId:link.replyId,status:'missing'};
       const {reply,question,chat:target} = link;
+      const duplicate=reply?.providerName && group.some(row=>readable(row.chat) &&
+        row.reply?.providerName===reply.providerName && row.reply.providerId!==reply.providerId);
       return {chatId:link.chatId,replyId:link.replyId,status:link.status,
         title:displayChatTitle(target),harness:reply?.harness || target.harness,reused:Boolean(link.fromReplyId),
         deliverable:link.status==='done' && Boolean(reply?.artifacts?.length),
-        model:reply?.model || target.model,
+        model:[core().providerLabel(reply?.providerId,reply?.providerName,duplicate),reply ? reply.model : target.model]
+          .filter(Boolean).join(' / '),
         question:inline && excerpt(question?.text),number:inline && group.length>1 ? index+1 : null,
         preview:inline && link.status==='done' && excerpt(reply?.text),
         runId:reply?.status === 'pending' && reply.pendingRunId || null};
@@ -369,13 +383,15 @@ window.CognixProjectThreadUI = (() => {
     }
     controls ||= controlsFor(chat);
     const actions=CognixThreadActions.controls(chat,message,links,controls.busy);
-    paint(host,[controls.id,controls.busy,message.threadWaitTimedOut,links,links.map(controls.follow),actions],() => {
+    paint(host,[controls.id,controls.busy,message.status,message.threadWaitTimedOut,links,links.map(controls.follow),actions],() => {
       host.setAttribute('aria-label',t('关联对话','Linked chats'));
       const header = button('','thread-panel-link',() => open());
       header.append(CognixIcon('layers'),element('span','',t('关联对话','Linked chats')),CognixIcon('chevron-right'));
-      if (message.threadWaitTimedOut) {
-        const note = element('span','thread-timeout',label('timeout'));
-        note.title = t('原对话已停止等待，下面显示各线程的实际进度。','The original chat stopped waiting. The thread statuses below stay current.');
+      const stopped=message.status==='cancelled';
+      if (actions.pending && !actions.stopping && (stopped || message.status==='pending' && message.threadWaitTimedOut)) {
+        const note = element('span','thread-wait-note',stopped ? t('已停止等待','No longer waiting') : t('仍在等待','Still waiting'));
+        note.title = stopped ? t('独立线程仍在运行或等待处理，可选择停止本次全部。','Linked threads remain active. You can stop this entire batch.') :
+          t('原对话仍在等待，全部线程结束后将自动汇总。','The original chat will summarize the results when all linked threads finish.');
         header.append(note);
       }
       header.setAttribute('aria-controls','workspaceDialog');

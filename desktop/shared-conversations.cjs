@@ -1,12 +1,20 @@
 'use strict';
 
 const {randomUUID} = require('node:crypto');
-const {apply,equal} = require('../renderer/conversation-sync.js');
+const {apply,equal,recoverDraft} = require('../renderer/conversation-sync.js');
 const {preserveHistory} = require('./history-snapshots.cjs');
 const {reserveThreads,verifyThreadWrite} = require('./project-threads.cjs');
 const {interrupt:interruptReply,followups,readyFollowup} = require('../renderer/conversation-turn.js');
 const terminalReplies = new Set(['done','error','cancelled']);
 const maxQueued = 20;
+
+// A renderer may have recovered a concurrent edit while an IPC save was in
+// flight. The placeholder grants no workspace access and cannot start a turn.
+function unavailableDraft(chat) {
+  const marker = chat.threadWorkspace;
+  return ['copy','git'].includes(marker?.mode) && marker.unavailable === true && Object.keys(marker).length === 2 &&
+    chat.cwd === '' && chat.headId === null && Array.isArray(chat.messages) && !chat.messages.length;
+}
 
 function setFollowups(reply,items) {
   if (items.length) reply.queuedFollowup = items[0];
@@ -124,7 +132,8 @@ class SharedConversations {
           throw new Error('独立工作目录不能移到另一个项目。');
         // The renderer can only attach a binding that the host prepared for
         // this exact new turn. Dropping it would silently expose the original.
-        if (edit.create?.threadWorkspace && (!lease?.threadSource || lease.owner!==source ||
+        if (edit.create?.threadWorkspace && (lease || !unavailableDraft(edit.create)) &&
+            (!lease?.threadSource || lease.owner!==source ||
             !equal(edit.create.threadWorkspace,lease.binding) ||
             !edit.create.messages?.some(m=>m.pendingRunId===lease.runId)) ||
             Object.hasOwn(edit.change?.set || {},'threadWorkspace') || edit.change?.unset?.includes('threadWorkspace'))
@@ -143,10 +152,7 @@ class SharedConversations {
         primary, deleted:this.deleted, protectedHead:id => {
           const lease = this.leases.get(id);
           return lease && lease.owner !== source;
-        }, recoverDraft:chat => ({
-          ...chat,id:randomUUID(),title:'恢复的草稿 · '+chat.title,messages:[],headId:null,
-          archived:false,unread:false,pinned:false,updated:Date.now(),contextStart:0,displaySource:undefined,
-        }),
+        }, recoverDraft:chat => recoverDraft(chat,randomUUID(),true),
       });
       // Consume only in the same disk transaction as the new question and
       // pending reply. A crash before that write leaves a recoverable queue.

@@ -110,7 +110,7 @@ test('portable tasks retain exact retry/summary slots but discard reusable folde
   assert.equal(summary[1].reply,rows[1].reply);
   assert.equal(recovery(chats,root,'a1','retry'),undefined);
   assert.equal(recovery(chats,root,'a3','summary').rows.length,2);
-  assert.deepEqual(child.question.threadTask,{prompt:'Check',role:'Reader',deliverable:'Report',english:true});
+  assert.deepEqual(child.question.threadTask,{prompt:'Check',role:'Reader',deliverable:'Report',english:true,needsFiles:true});
   assert.equal(child.question.text,taskText(child.question.threadTask,true));
   const workspace=path.join(dst.dataDirectory,'workspace');
   dst.projects.threadWorkspaces=new ThreadWorkspaces({data:dst.dataDirectory,workspace});
@@ -120,8 +120,29 @@ test('portable tasks retain exact retry/summary slots but discard reusable folde
   }
   await dst.backup.exportFile(filename);
   const again=decode(await read()).chats;
+  assert.equal(again.find(c=>c.id===child.chat.id).messages[0].threadTask.needsFiles,true);
   assert.deepEqual(again.find(c=>c.id===child.chat.id).threadWorkspace,{mode:'copy',unavailable:true});
   assert.deepEqual(again.find(c=>c.id===root.id).messages[5].threadLinks,root.messages[5].threadLinks);
+});
+
+test('a restored failure requires fresh project files without retaining their names',async t=>{
+  const {src,dst,filename,read,restore,projectId}=await sandbox(t);
+  const [parent,child,failed]=assignments(projectId);
+  parent.messages=parent.messages.slice(0,2);
+  parent.headId='a1';
+  parent.messages[1].status='cancelled';
+  const task={prompt:'Check the spreadsheet',files:['private-sheet.xlsx']};
+  Object.assign(failed.messages[0],{threadTask:task,text:taskText(task,false)});
+  await src.shared.file.write({version:2,chats:[parent,child,failed],selected:'parent'});
+  src.shared.current=await src.shared.file.read();
+  await src.backup.exportFile(filename);
+  assert.doesNotMatch(JSON.stringify(await read()),/private-/);
+  await restore();
+  const {chats}=await dst.shared.read();
+  const root=chats.find(c=>c.portableOriginId==='parent');
+  const {replace}=recovery(chats,root,'a1','retry');
+  assert.equal(replace.length,1);
+  assert.deepEqual(replace[0].question.threadTask,{prompt:task.prompt,english:false,needsFiles:true});
 });
 
 test('a skipped failed task invalidates its retry and summary quotations, preserving independent edges',async t=>{

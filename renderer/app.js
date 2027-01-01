@@ -157,9 +157,9 @@ async function synchronize(refresh,transaction) {
   const draftFiles = snapshot => snapshot.chats.flatMap(c => c.draftFiles || []);
   const images = await CognixStateSync.acknowledgedDraftImages(draftFiles(sent),draftFiles(disk));
   const now = localSnapshot(), later = CognixStateSync.diff(before,now);
-  const merged = structuredClone(CognixStateSync.rebase(disk,later,images,{recoverDraft:chat => ({
-    ...chat,id:uid(),title:'恢复的草稿 · '+chat.title,messages:[],headId:null,contextStart:0,displaySource:undefined,updated:Date.now(),
-  })}));
+  const merged = structuredClone(CognixStateSync.rebase(disk,later,images,{
+    recoverDraft:chat => CognixStateSync.recoverDraft(chat,uid()),
+  }));
   const ordinary = window.CognixVault.ordinary(merged.chats,disk.chats);
   const keep = ordinary.some(c => c.id === now.selected) ? now.selected :
     ordinary.find(c => c.id === merged.selected)?.id || ordinary[0]?.id || null;
@@ -238,7 +238,7 @@ function newChat() {
   const old = selected();
   const project = projectFor(old);
   const preferred = state.modelDefaults[old?.harness || 'codex'];
-  if (old && !old.archived && !old.group && !old.pinned && !old.unread && old.title === '新对话' &&
+  if (old && !old.threadWorkspace && !old.archived && !old.group && !old.pinned && !old.unread && old.title === '新对话' &&
       !old.messages.length && !old.draft && !files(old).length && !jobsFor(old).length &&
       (!project || old.cwd === (project.directory || ''))) {
     if (preferred) Object.assign(old,preferred);
@@ -767,6 +767,7 @@ function acceptPromptHistory(chat) {
 function syncSend() {
   composerPrediction?.sync();
   const c = selected();if (!c) return;
+  renderDraftRecovery(c);
   const running = activeIn(c.id);
   $('composer').dataset.running = String(Boolean(running));
   const materials = permittedContextFiles(files(c),c);
@@ -1266,10 +1267,56 @@ function availableFork(chat) {
   if (nativeForkMode(source,chat,ref)) return ref;
 }
 
-function confirmOriginalProject(chat,proceed) {
+function renderDraftRecovery(chat) {
+  let trigger=$('recoverWorkspaceDraft');
+  if (!chat.threadWorkspace?.unavailable || (!chat.draft && !files(chat).length) ||
+      window.CognixPrivacy?.settings.historyEnabled===false) {
+    if (trigger) trigger.hidden=true;
+    return;
+  }
+  if (!trigger) {
+    trigger=button('','compose-context-action',recoverWorkspaceDraft);
+    trigger.id='recoverWorkspaceDraft';
+    trigger.setAttribute('aria-haspopup','dialog');
+    $('previewHandoff').before(trigger);
+  }
+  trigger.textContent=uiText('取回草稿','Recover draft');
+  trigger.hidden=false;
+  trigger.disabled=!ready || jobsFor(chat).length>0 || reservations.has(chat.id);
+}
+
+function recoverWorkspaceDraft() {
+  const chat=selected(), project=projectFor(chat);
+  if (!chat?.threadWorkspace?.unavailable || (!chat.draft && !files(chat).length) ||
+      window.CognixPrivacy?.settings.historyEnabled===false) return;
+  if (!project) return notice(uiText('原项目不可用，草稿和附件仍保留在此对话。','Project unavailable. The draft and attachments remain here.'));
+  const cwd=project.directory || '';
+  const snapshot=()=>({draft:chat.draft,files:files(chat),assistant:chat.draftAssistant,route:routeSettings(chat)});
+  const before=structuredClone(snapshot());
+  confirmOriginalProject(chat,()=>{
+    const target=projectFor(chat);
+    if (!chat.threadWorkspace?.unavailable || !target || (target.directory || '')!==cwd ||
+        window.CognixPrivacy?.settings.historyEnabled===false ||
+        jobsFor(chat).length || reservations.has(chat.id) || !CognixStateSync.equal(before,snapshot()))
+      return notice(uiText('草稿或项目已变化，请重试。','The draft or project changed. Please try again.'));
+    const next=createChat({...before.route,projectId:chat.projectId,cwd});
+    if (chat.scene) next.scene=chat.scene;
+    next.draft=before.draft;
+    if (before.files.length) pendingFiles.set(next.id,before.files);
+    if (before.assistant) next.draftAssistant=before.assistant;
+    state.chats.unshift(next);
+    openChat(next.id);
+    void save(true);
+  },true);
+}
+
+function confirmOriginalProject(chat,proceed,copyDraft=false) {
   const {headId,projectId,cwd}=chat;
   openModal(uiText('回到原项目创建新对话？','Create a new chat in the original project?'),body=>{
-    body.append(element('p','modal-note',uiText('新对话将使用原项目目录，不带入工作副本中的文件或 CLI 会话。此后运行的任务可能直接修改原项目。',
+    body.append(element('p','modal-note',copyDraft ? uiText(
+      '将草稿和附件复制到原项目的新对话，不会自动发送。原草稿仍保留在这里。新对话不沿用工作副本或 CLI 会话，后续任务可能直接修改原项目。',
+      'Copy the draft and attachments to a new chat in the original project without sending. The original draft stays here. The new chat will not reuse the workspace or CLI session. Future tasks may edit the original project.') :
+      uiText('新对话将使用原项目目录，不带入工作副本中的文件或 CLI 会话。此后运行的任务可能直接修改原项目。',
       'The new chat will use the original project. Files from the separate folder and the CLI session stay here. Future tasks may edit the original project.')));
     const actions=element('div','dialog-actions');
     actions.append(button(uiText('取消','Cancel'),'dialog-btn',closeModal),

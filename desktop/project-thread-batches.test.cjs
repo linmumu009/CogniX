@@ -146,6 +146,25 @@ test('recovery holds original reciprocal answers, not follow-ups; explicit cance
   assert.equal(graph.describe(chats,source,next)[0].status,'missing');
 });
 
+test('a retry must stage fresh input for the exact failed slot, including after importing a backup',()=>{
+  for (const prior of [{needsFiles:true},{files:['budget.xlsx']}]) {
+    const {source,chats,reply,add}=fixture(['done','error']);
+    const [success,failed]=graph.describe(chats,source,reply);
+    failed.question.threadTask={prompt:failed.question.text,...prior};
+    const target={chatId:'retry-child',replyId:'retry-answer',harness:failed.reply.harness,create:true};
+    const group={targets:[target],operation:'retry',previous:reply.id,placement:'copy'};
+    assert.throws(()=>planBatch(chats,source,{...group,placement:'serial'}));
+    const lease={...planBatch(chats,source,group),threadGroup:group,headId:source.headId};
+    const next=add(source,'retry',{threadBatch:batchInfo(group),threadLinks:lease.reportTargets}).reply;
+    lease.preparedFiles=new Map([[success.chatId,['other.xlsx']],[target.chatId,[]]]);
+    assert.throws(()=>verifyBatch(chats,source,next,lease));
+    lease.preparedFiles.set(target.chatId,['chosen-again.xlsx']);
+    assert.doesNotThrow(()=>verifyBatch(chats,source,next,lease));
+    delete failed.question.threadTask;
+    assert.throws(()=>verifyBatch(chats,source,next,lease));
+  }
+});
+
 test('a report-only turn cannot re-run tasks, create pointer chains or retry an invalid path',()=>{
   const {chats,source,reply,add,children}=fixture();
   const group={operation:'summary',previous:reply.id,targets:[]};

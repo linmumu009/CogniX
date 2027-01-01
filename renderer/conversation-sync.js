@@ -30,6 +30,7 @@ const CognixStateSync = (() => {
           change.unset.includes('draftFiles'))) {
         edit.oldDraft = prev.draft || '';
         edit.oldFiles = prev.draftFiles || [];
+        if (prev.threadWorkspace && prev.draftAssistant) edit.oldAssistant = prev.draftAssistant;
       }
       edits.push(edit);
     }
@@ -76,6 +77,17 @@ const CognixStateSync = (() => {
       return {...metadata,imageHash:hash};
     });
   }
+  function recoverDraft(chat,id,resetFlags = false) {
+    const common = {id,title:'恢复的草稿 · '+chat.title,messages:[],headId:null,contextStart:0,updated:Date.now()};
+    const flags = {archived:false,unread:false,pinned:false};
+    if (!chat.threadWorkspace) return {...chat,...common,displaySource:undefined,...(resetFlags && flags)};
+    // A workspace belongs to one chat ID. A conflict copy keeps draft material
+    // only, never that chat's folder grant, CLI session or links to other turns.
+    const {projectId,harness,providerId,providerRevision,model,reasoningEffort,scene,draft,draftFiles,draftAssistant} = chat;
+    return {...common,...flags,projectId,cwd:'',harness,providerId,providerRevision,model,reasoningEffort,scene,
+      draft:draft || '',...(draftFiles?.length && {draftFiles}),...(draftAssistant && {draftAssistant}),
+      threadWorkspace:{mode:chat.threadWorkspace.mode === 'git' ? 'git' : 'copy',unavailable:true}};
+  }
   function rebase(disk,later,images,options) {
     if (images.size) for (const edit of later?.edits || []) {
       if (edit.oldFiles) edit.oldFiles=asReferences(edit.oldFiles,images);
@@ -111,9 +123,25 @@ const CognixStateSync = (() => {
             options.protectedHead?.(edit.id))) next.headId = row.headId;
         if (Object.hasOwn(edit,'oldDraft') && options.recoverDraft &&
             (row.draft || (row.draftFiles || []).length) &&
-            (!equal(edit.oldDraft,row.draft || '') || !equal(edit.oldFiles,row.draftFiles || [])) &&
-            (!equal(next.draft,row.draft) || !equal(next.draftFiles || [],row.draftFiles || []))) {
-          added.push(options.recoverDraft(row));
+            (!equal(edit.oldDraft,row.draft || '') || !equal(edit.oldFiles,row.draftFiles || []))) {
+          // A text-only edit by one window must not pick up an attachment
+          // added by the other one, or vice versa.
+          const touched = key => Object.hasOwn(edit.change.set,key) || edit.change.unset.includes(key);
+          // A privacy change in another window can strip the draft fields
+          // from an in-flight edit. In that case oldDraft is not a write.
+          if (row.threadWorkspace && (touched('draft') || touched('draftFiles'))) {
+            if (!touched('draft')) next.draft = edit.oldDraft;
+            if (!touched('draftFiles')) {
+              if (edit.oldFiles?.length) next.draftFiles = edit.oldFiles;
+              else delete next.draftFiles;
+            }
+            if (!touched('draftAssistant')) {
+              if (edit.oldAssistant) next.draftAssistant = edit.oldAssistant;
+              else delete next.draftAssistant;
+            }
+          }
+          if (!equal(next.draft,row.draft) || !equal(next.draftFiles || [],row.draftFiles || []))
+            added.push(options.recoverDraft(row));
         }
         next.messages = applyRecords(row.messages,edit.messages,false,options);
       }
@@ -131,7 +159,7 @@ const CognixStateSync = (() => {
     result.chats = applyRecords(data.chats || [],patch.edits,true,options);
     return result;
   }
-  return {diff,apply,equal,acknowledgedDraftImages,asReferences,rebase};
+  return {diff,apply,equal,acknowledgedDraftImages,asReferences,rebase,recoverDraft};
 })();
 
 if (typeof module !== 'undefined') module.exports = CognixStateSync;

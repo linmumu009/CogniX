@@ -60,6 +60,43 @@ async function configure(win,routes) {
   },routes);
 }
 
+// Only rotate a synthetic key in the disposable profile. Restore the same
+// fixture before the next request, keeping the name, model and URL identical.
+async function rotateConnection(win,key,gateway) {
+  await win.evaluate(async ({key,apiKey})=>{
+    const {id,name,protocol,baseUrl,models,revision}=chatConnection('split-'+key);
+    const draft={id,name,protocol,baseUrl,models:models.map(({id})=>({id}))};
+    await api.providers.save({...draft,clearKey:true},id);
+    const next=await api.providers.save({...draft,apiKey},id);
+    await refreshProviderConnections();
+    if (next.revision===revision || next.revision!==chatConnection(id).revision)
+      throw Error('Failed to rotate the fixture connection');
+    if (state.modelDefaults[key]?.providerId===id) {
+      state.modelDefaults[key].providerRevision=next.revision;
+      await save(true);
+    }
+  },{key,apiKey:gateway.apiKey});
+}
+
+async function pickModel(model,id) {
+  const label=(await model.locator('option').allTextContents()).find(text=>text.startsWith('Split '+id+' / '));
+  assert.ok(label,'Missing compatible provider '+id);
+  await model.selectOption({label});
+}
+
+async function reselect(win,submit,task,key='') {
+  const model=win.locator('#threadModel'+key);
+  const confirm=win.locator('.thread-confirm input');
+  await expect(model).toHaveValue('');
+  await expect(win.locator('#threadSendHelp')).toContainText('请重新选择模型');
+  await confirm.check();
+  await expect(submit).toBeDisabled();
+  await pickModel(model,task.id);
+  await expect(confirm).not.toBeChecked();
+  await confirm.check();
+  await expect(submit).toBeEnabled();
+}
+
 async function review(win,tasks) {
   await win.locator('#projectThreadShortcut').click();
   await win.locator('#threadCount').selectOption(String(tasks.length));
@@ -74,11 +111,7 @@ async function review(win,tasks) {
     if (!same) await win.locator('#threadRoute'+key).selectOption(harness);
     const prefix='Split '+id+' / ';
     const model=win.locator('#threadModel'+key);
-    if (same) {
-      const label=(await model.locator('option').allTextContents()).find(text=>text.startsWith(prefix));
-      assert.ok(label,'Missing compatible provider '+id);
-      await model.selectOption({label});
-    }
+    if (same) await pickModel(model,id);
     await expect(model.locator('option:checked')).toContainText(prefix);
     await win.locator('.thread-card').nth(index).locator('summary').click();
     for (const [field,text] of Object.entries(fields)) await win.locator('#thread'+field+key).fill(text);
@@ -144,6 +177,23 @@ async function exercise(win,projectId,gateways,[parent,...ids],reject=false) {
   await expect(submit).toBeHidden();
   assert.deepEqual(counts(),before);
   const mode=await review(win,tasks);
+  if (ids[1]==='codex-second') {
+    const firstModel=await win.locator('#threadModel').inputValue();
+    // Repeat the stale review, including hiding and restoring the second
+    // card. The first provider must never become the second card's default.
+    for (let pass=0;pass<2;pass++) {
+      await rotateConnection(win,ids[1],gateways[ids[1]]);
+      await submit.click();
+      await expect(win.locator('#threadSendHelp')).toContainText('消息尚未发送');
+      await win.locator('.thread-form button').filter({hasText:'重新确认'}).click();
+      await expect(win.locator('#threadModel1')).toHaveValue('');
+      await win.locator('#threadCount').selectOption('1');
+      await win.locator('#threadCount').selectOption('2');
+      await expect(win.locator('#threadModel')).toHaveValue(firstModel);
+      await expect(win.locator('#threadPrompt1')).toHaveValue(tasks[1].fields.Prompt);
+      await reselect(win,submit,tasks[1],'1');
+    }
+  }
   assert.deepEqual(counts(),before);
   const failed=reject && ids.at(-1);
   if (failed) gateways[failed].rejectGenerations(true);
@@ -184,8 +234,10 @@ async function exercise(win,projectId,gateways,[parent,...ids],reject=false) {
     await win.keyboard.press('Escape');
     await expect(submit).toBeHidden();
     assert.deepEqual(counts(),after);
+    await rotateConnection(win,failed,gateways[failed]);
     await retry.click();
-    await win.locator('.thread-confirm input').check();
+    await reselect(win,submit,tasks.at(-1));
+    assert.deepEqual(counts(),after);
     await send(win,submit);
     expected[failed]++;
   } else {

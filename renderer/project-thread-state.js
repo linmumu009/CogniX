@@ -95,6 +95,10 @@ const CognixProjectThreadState = (() => {
       {chatId:row.chatId,replyId:row.replyId,fromReplyId:row.question.threadSource.replyId});
   }
 
+  function needsFiles(row) {
+    const task=row.question?.threadTask;
+    return Boolean(task?.files?.length || task?.needsFiles===true);
+  }
   function taskText(task,english=false,{summary=false}={}) {
     const {prompt,role,deliverable,material,files}=task;
     const parts=[prompt];
@@ -155,7 +159,7 @@ const CognixProjectThreadState = (() => {
     return path.findLast(m => m.role === 'user' && m.threadSource) === rows[0].question &&
       path.includes(rows[0].reply);
   }
-  return {valid,related,matches,describe,origin,returnLink,statusOf,canFollow,active,failed,counts,recovery,combine,taskText,readOnlyThread};
+  return {valid,related,matches,describe,origin,returnLink,statusOf,canFollow,active,failed,counts,recovery,combine,taskText,readOnlyThread,needsFiles};
 })();
 
 if (typeof module !== 'undefined') module.exports = CognixProjectThreadState;

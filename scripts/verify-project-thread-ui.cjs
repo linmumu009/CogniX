@@ -139,7 +139,7 @@ async function verify() {
     });
     await expect(preview.locator('summary')).toBeFocused();
     await expect(preview.locator('p')).toBeVisible();
-    await expect(locator('.thread-timeout')).toHaveText('等待超时');
+    await expect(locator('.thread-receipt :is(.thread-timeout,.thread-wait-note)')).toHaveCount(0);
     await expect(locator('.thread-receipt .thread-status')).toHaveText('已完成');
     await expect.poll(()=>win.evaluate(()=>[...(CSS.highlights.get('cx-private') || [])].some(range=>
       range.startContainer.parentElement?.matches('.thread-preview p') && range.toString()==='qa@example.test'))).toBe(true);
@@ -260,6 +260,14 @@ async function verify() {
     await rejectChange(()=>{selected().model='changed-model';},()=>{selected().model='qwen4-max';});
     await rejectChange(()=>{window.originalProject=selected().projectId;selected().projectId=null;},
       ()=>{selected().projectId=window.originalProject;});
+    await win.evaluate(()=>{selected().cwd='changed-while-choosing-files';});
+    await locator('.thread-form button[type=submit]').click();
+    await locator('.thread-form button').filter({hasText:'重新确认'}).click();
+    await expect(locator('#threadSendHelp')).toContainText('请重新打开');
+    await expect(locator('.thread-form button[type=submit]')).toBeDisabled();
+    await expect(locator('#threadPrompt')).toHaveValue('等待明确选择');
+    assert.equal(await win.evaluate(()=>window.threadCalls.length),1);
+    await win.evaluate(()=>{selected().cwd='';});
     await win.keyboard.press('Escape');
 
     await win.evaluate(()=>{
@@ -291,9 +299,23 @@ async function verify() {
     await locator('#threadPrompt').fill('保持对话上下文吗？');
     await locator('.thread-form button[type=submit]').click();
     assert.equal(await win.evaluate(()=>window.threadCalls[1][1].targetChatId),'child');
+    // The receipt describes the original turn, even if the linked chat has
+    // switched to another connection with the same name and model ID.
     await win.evaluate(()=>{
-      delete state.chats.find(c=>c.id==='child').providerId;
-      connectionCatalog.providers=connectionCatalog.providers.filter(c=>c.id!=='qa-provider');
+      const answer=state.chats.find(c=>c.id==='child').messages[1];
+      connectionCatalog.providers.push({id:'qa-original',name:'本地模拟供应商'});
+      Object.assign(answer,{providerId:'qa-original',providerName:'本地模拟供应商'});
+      CognixProjectThreadUI.sync();
+    });
+    await expect(locator('.thread-receipt .thread-route')).toContainText('本地模拟供应商 · qa-original / qwen4-max');
+    await expect(locator('.thread-receipt .thread-route')).not.toContainText('qa-provider');
+    await win.evaluate(()=>{
+      const child=state.chats.find(c=>c.id==='child');
+      delete child.providerId;
+      delete child.messages[1].providerId;
+      delete child.messages[1].providerName;
+      connectionCatalog.providers=connectionCatalog.providers.filter(c=>!['qa-provider','qa-original'].includes(c.id));
+      CognixProjectThreadUI.sync();
     });
     const project=locator('.history-project-current');
     await project.press('ArrowLeft');

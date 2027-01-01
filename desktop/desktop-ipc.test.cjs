@@ -11,6 +11,7 @@ test('malformed arguments in all four IPC groups are rejected before their servi
     ['providers:update-model',['gateway','v1',{id:'abc'},{id:'abc',protocols:['unknown']}]],
     ['chatgpt:select',[{id:'chatgpt:old'}]],
     ['account-usage:read',[{harness:'codex',providerId:[]}]],
+    ['state:commit',[{edits:[{id:'draft',oldDraft:'',oldAssistant:'not-a-draft-reference'}]}]],
     ['run:start',[{chatId:'chat',runId:'turn',harness:'codex',prompt:'Open a report.',images:{length:1}}]],
     ['run:queue',[{chatId:'chat',replyId:'answer',action:'restore'}]],
     ['run:queue',[{chatId:'chat',replyId:'answer',queueId:'input',expectedText:'old',action:'move',direction:0}]],

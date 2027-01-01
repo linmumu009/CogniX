@@ -77,8 +77,8 @@ window.CognixThreadActions = (() => {
     const choices=core().choices(chat);
     const include=plan.replace.map(row=>row.reply.harness);
     const modelKeys=plan.replace.map(({reply})=>choices.find(c=>c.id===reply.harness)?.variants?.find(v=>
-      (v.r.providerId || '')===(reply.providerId || '') && (v.r.providerRevision || '')===(reply.providerRevision || '') &&
-      (v.r.model===reply.model || !reply.providerId && !v.r.model))?.key);
+      !v.disabled && (v.r.providerId || '')===(reply.providerId || '') && (v.r.providerRevision || '')===(reply.providerRevision || '') &&
+      (v.r.model || '')===(reply.model || ''))?.key ?? '');
     const tasks=plan.replace.map(row=>{
       const task=row.question.threadTask;
       // Relative file names are scoped to the original run. In particular a
@@ -93,7 +93,7 @@ window.CognixThreadActions = (() => {
     // retry the user explicitly reviews context and grants fresh inputs.
     ui().compose(chat,undefined,{operation:'retry',previous:reply.id,include,count:tasks.length,tasks,modelKeys,
       split:tasks.length>1,placement:placement==='git' || placement==='read-only' ? placement : 'copy',
-      needsFiles:plan.replace.map(row=>Boolean(row.question.threadTask?.files?.length)),
+      needsFiles:plan.replace.map(graph.needsFiles),
       base:plan.replace[0].chat.threadWorkspace?.base});
   }
   function summarize(chat,reply) {

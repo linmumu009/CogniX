@@ -14,7 +14,7 @@ function batchInfo(group) {
     ...(operation==='summary' && {summaryOf:previous}),...(operation==='retry' && {retryOf:previous})};
 }
 function evidence(row) {
-  return [row.chatId,row.replyId,row.status,row.question?.threadSource?.replyId,row.question?.text,
+  return [row.chatId,row.replyId,row.status,row.question?.threadSource?.replyId,row.question?.text,graph.needsFiles(row),
     row.reply?.harness,row.reply?.model,row.reply?.providerId,row.reply?.providerRevision,row.reply?.text];
 }
 function planBatch(chats,source,group) {
@@ -33,8 +33,10 @@ function planBatch(chats,source,group) {
   // A retry is a fresh session on the failed agent(s). Never consume a
   // follow-up, copy a grant, or shift an assignment onto another CLI.
   if (plan.replace.some((row,i)=>row.reply.harness!==targets[i].harness)) throw Error(stale);
+  const required=targets.filter((_,i)=>graph.needsFiles(plan.replace[i])).map(item=>item.chatId);
+  if (required.length && placement!=='copy') throw Error(stale);
   const reportTargets=graph.combine(plan,targets);
-  return {reportTargets,prior:plan.rows.map(evidence)};
+  return {reportTargets,prior:plan.rows.map(evidence),required};
 }
 
 function verifyBatch(chats,source,reply,lease) {
@@ -48,7 +50,7 @@ function verifyBatch(chats,source,reply,lease) {
   if (prior) {
     const original={...source,headId:lease.headId};
     const fresh=planBatch(chats,original,group);
-    if (!equal(prior,fresh.prior)) throw Error(stale);
+    if (!equal(prior,fresh.prior) || fresh.required.some(id=>!lease.preparedFiles?.get(id)?.length)) throw Error(stale);
   }
 }
 function verifyReused(rows,lease) {

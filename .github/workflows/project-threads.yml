@@ -128,7 +128,7 @@ jobs:
       - name: Recheck batch controls, workspace copies, deliveries and update discovery
         if: inputs.focus == 'batch-controls'
         run: |
-          node --test desktop/project-thread*.test.cjs desktop/client-*.test.cjs desktop/artifact*.test.cjs
+          node --test desktop/project-thread*.test.cjs desktop/client-*.test.cjs desktop/artifact*.test.cjs desktop/{shared-conversations,desktop-ipc}.test.cjs
           node scripts/verify-project-threads.cjs --batch-controls
           node scripts/verify-project-thread-ui.cjs
           node scripts/verify-artifact-delivery.cjs

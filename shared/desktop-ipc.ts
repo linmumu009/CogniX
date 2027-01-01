@@ -152,7 +152,8 @@ const fieldEdit = shape({set:record,unset:list(shortText,256)});
 const edit = {id:nonblank(200),remove:optional(bool),change:optional(nullable(fieldEdit))};
 const messageEdit = shape({...edit,create:optional(shape({id:nonblank(200)}))});
 const chatEdit = shape({...edit,create:optional(shape({id:nonblank(200),messages:list(record,500000)})),
-  messages:optional(list(messageEdit,500000)),oldHead:optional(nullable(shortText)),oldDraft:optional(text),oldFiles:optional(list(record,5))});
+  messages:optional(list(messageEdit,500000)),oldHead:optional(nullable(shortText)),oldDraft:optional(text),
+  oldFiles:optional(list(record,5)),oldAssistant:optional(record)});
 const patch = shape({edits:list(chatEdit,500000),settings:optional(nullable(fieldEdit)),defaults:optional(nullable(fieldEdit))});
 // Old chat rows are interpreted by the existing conversation migration, not by IPC.
 const snapshot = shape({chats:(value): value is unknown[] => Array.isArray(value),

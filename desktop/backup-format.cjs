@@ -166,6 +166,8 @@ function portableTask(message) {
     if (names.length>64) fail('任务文件');
     for (const name of names) str(name,4096,'任务文件');
   }
+  // A second export must still require new input, without any original paths.
+  if (task.files?.length || task.needsFiles===true) saved.needsFiles=true;
   if (threads.taskText(task,saved.english)!==message.text) fail('线程分工与消息内容不一致');
   return saved;
 }

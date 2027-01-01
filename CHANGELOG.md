@@ -2,6 +2,8 @@
 
 ## 独立智能体 · 2027-01-01
 
+- 登记第十一阶段[独立核账、预算与次序敏感性、旧补丁迁移复查](standalone-agent/checks/eleven_review/PLAN.md)。将先前已经知道结果的接口单列，旧实验原分保持不变，补充复查不调用远端模型。
+
 - 实现[第十一阶段决策与纠错程序](standalone-agent/deliberation)，封存[采样清单](standalone-agent/checks/eleven/seal.json)及[校准办法](standalone-agent/checks/eleven/DESIGN.md)。在独立副本交付前比较可执行预测，提前运行只读候选、按声明顺序归并，重复验证反例后重新选案。12 个题目的 24 种配置均通过输入分离检查。
 
 - 登记独立 Agent [第十一阶段实验](standalone-agent/checks/eleven/PROTOCOL.md)。固定同初稿、同查询预算的覆盖与决策对照，要求先预测、复核反例、再修订。12 项新迁移任务各有两种配置，上限 60 笔模型请求。第十阶段记录不变。

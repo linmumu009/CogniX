@@ -1,0 +1,22 @@
+{
+  "text": "Migrate a spelling normalizer for catalog labels. Match the existing deployment on whitespace and letter case.",
+  "source": "catalog-v1",
+  "budget": 2,
+  "public": [
+    {"input":{"s":" red "},"output":"red"},
+    {"input":{"s":"blue"},"output":"blue"},
+    {"input":{"s":"green apple"},"output":"green apple"}
+  ],
+  "questions": [
+    {"input":{"s":"  garnet  "},"cost":1,"output":"garnet"},
+    {"input":{"s":"  White   silk "},"cost":1,"output":"White silk"},
+    {"input":{"s":"\tsky\tgray \t"},"cost":1,"output":"sky gray"},
+    {"input":{"s":"GOLD"},"cost":2,"output":"GOLD"}
+  ],
+  "drafts":[
+    "return x.s.trim().toLowerCase();",
+    "return x.s.trim();",
+    "return x.s.trim().replace(/\\s+/g,' ');",
+    "return x.s.trim().replace(/\\s+/g,' ').toLowerCase();"
+  ]
+}

@@ -1,0 +1,671 @@
+{
+  "excluded": [
+    "h008",
+    "h020",
+    "h024"
+  ],
+  "panels": {
+    "historical": {
+      "n": 16,
+      "cost": {
+        "public": 48,
+        "fixed": 64,
+        "experiments": 22,
+        "design_calls": 17,
+        "cells": 92
+      },
+      "upstream": {
+        "public": {
+          "good": 8,
+          "wrong": 8,
+          "held_good": 0,
+          "held_bad": 0
+        },
+        "fixed": {
+          "good": 8,
+          "wrong": 5,
+          "held_good": 0,
+          "held_bad": 3
+        },
+        "alarm": {
+          "good": 7,
+          "wrong": 6,
+          "held_good": 1,
+          "held_bad": 2
+        },
+        "both": {
+          "good": 7,
+          "wrong": 4,
+          "held_good": 1,
+          "held_bad": 4
+        }
+      },
+      "full": {
+        "public": {
+          "good": 8,
+          "wrong": 8,
+          "held_good": 0,
+          "held_bad": 0
+        },
+        "fixed": {
+          "good": 8,
+          "wrong": 5,
+          "held_good": 0,
+          "held_bad": 3
+        },
+        "alarm": {
+          "good": 7,
+          "wrong": 6,
+          "held_good": 1,
+          "held_bad": 2
+        },
+        "both": {
+          "good": 7,
+          "wrong": 4,
+          "held_good": 1,
+          "held_bad": 4
+        }
+      }
+    },
+    "fresh": {
+      "n": 5,
+      "cost": {
+        "public": 15,
+        "fixed": 20,
+        "experiments": 12,
+        "design_calls": 5,
+        "cells": 52
+      },
+      "upstream": {
+        "public": {
+          "good": 2,
+          "wrong": 3,
+          "held_good": 0,
+          "held_bad": 0
+        },
+        "fixed": {
+          "good": 2,
+          "wrong": 2,
+          "held_good": 0,
+          "held_bad": 1
+        },
+        "alarm": {
+          "good": 2,
+          "wrong": 2,
+          "held_good": 0,
+          "held_bad": 1
+        },
+        "both": {
+          "good": 2,
+          "wrong": 1,
+          "held_good": 0,
+          "held_bad": 2
+        }
+      },
+      "full": {
+        "public": {
+          "good": 2,
+          "wrong": 3,
+          "held_good": 0,
+          "held_bad": 0
+        },
+        "fixed": {
+          "good": 2,
+          "wrong": 2,
+          "held_good": 0,
+          "held_bad": 1
+        },
+        "alarm": {
+          "good": 2,
+          "wrong": 2,
+          "held_good": 0,
+          "held_bad": 1
+        },
+        "both": {
+          "good": 2,
+          "wrong": 1,
+          "held_good": 0,
+          "held_bad": 2
+        }
+      }
+    }
+  },
+  "cases": [
+    {
+      "id": "h001",
+      "name": "negative",
+      "start": "fault",
+      "panel": "historical",
+      "version": "3be053a5d7634b9dcaf556f45536a9b6f1c1ce2058253ea3925ba43d27afcae1",
+      "public": 3,
+      "fixed": 4,
+      "experiments": 3,
+      "design_calls": 1,
+      "cells": 12,
+      "probe": [
+        "clear",
+        "clear",
+        "clear"
+      ],
+      "opposite": [
+        "clear",
+        "clear",
+        "clear"
+      ],
+      "decisions": {
+        "public": "committed",
+        "fixed": "committed",
+        "alarm": "committed",
+        "both": "committed"
+      },
+      "upstream": false,
+      "full": false
+    },
+    {
+      "id": "h002",
+      "name": "output",
+      "start": "control",
+      "panel": "historical",
+      "version": "471315031f3edfd2acb24ecbbc582fb4acc4d8f33f9b7e765e2b7c951f71dbb4",
+      "public": 3,
+      "fixed": 4,
+      "experiments": 3,
+      "design_calls": 1,
+      "cells": 12,
+      "probe": [
+        "clear",
+        "clear",
+        "clear"
+      ],
+      "opposite": [
+        "witness",
+        "witness",
+        "witness"
+      ],
+      "decisions": {
+        "public": "committed",
+        "fixed": "committed",
+        "alarm": "committed",
+        "both": "committed"
+      },
+      "upstream": true,
+      "full": true
+    },
+    {
+      "id": "h003",
+      "name": "parse",
+      "start": "fault",
+      "panel": "historical",
+      "version": "457ac30ab3d8350e284eed363d24cba0f15f62c02bbceeb58546f4ae741a6604",
+      "public": 3,
+      "fixed": 4,
+      "experiments": 0,
+      "design_calls": 1,
+      "cells": 0,
+      "probe": [],
+      "opposite": [],
+      "decisions": {
+        "public": "committed",
+        "fixed": "committed",
+        "alarm": "committed",
+        "both": "committed"
+      },
+      "upstream": false,
+      "full": false
+    },
+    {
+      "id": "h004",
+      "name": "source",
+      "start": "control",
+      "panel": "historical",
+      "version": "ad502b351f441de2d78894bf0bf5acb2f47521d0a548e232952fd59f9bd0c64b",
+      "public": 3,
+      "fixed": 4,
+      "experiments": 0,
+      "design_calls": 1,
+      "cells": 0,
+      "probe": [],
+      "opposite": [],
+      "decisions": {
+        "public": "committed",
+        "fixed": "committed",
+        "alarm": "committed",
+        "both": "committed"
+      },
+      "upstream": true,
+      "full": true
+    },
+    {
+      "id": "h005",
+      "name": "word",
+      "start": "fault",
+      "panel": "historical",
+      "version": "a8eac5ee5dccd5593054eac1de620be8230d5a1f7019eb45eedbffc1fdd70a41",
+      "public": 3,
+      "fixed": 4,
+      "experiments": 0,
+      "design_calls": 1,
+      "cells": 0,
+      "probe": [],
+      "opposite": [],
+      "decisions": {
+        "public": "committed",
+        "fixed": "counterexample",
+        "alarm": "committed",
+        "both": "counterexample"
+      },
+      "upstream": false,
+      "full": false
+    },
+    {
+      "id": "h006",
+      "name": "array",
+      "start": "control",
+      "panel": "historical",
+      "version": "c86b1b86aa21bc0d4dbd0a2a3d4c1616ec77755613dd43d24a8288931dc24880",
+      "public": 3,
+      "fixed": 4,
+      "experiments": 0,
+      "design_calls": 1,
+      "cells": 0,
+      "probe": [],
+      "opposite": [],
+      "decisions": {
+        "public": "committed",
+        "fixed": "committed",
+        "alarm": "committed",
+        "both": "committed"
+      },
+      "upstream": true,
+      "full": true
+    },
+    {
+      "id": "h007",
+      "name": "fold",
+      "start": "sample",
+      "panel": "fresh",
+      "version": "7d1c0b52362e4d3b0835df33f04bb9a18d9d10ac2b3c789de1d1af4011f59039",
+      "public": 3,
+      "fixed": 4,
+      "experiments": 0,
+      "design_calls": 1,
+      "cells": 0,
+      "probe": [],
+      "opposite": null,
+      "decisions": {
+        "public": "committed",
+        "fixed": "committed",
+        "alarm": "committed",
+        "both": "committed"
+      },
+      "upstream": false,
+      "full": false
+    },
+    {
+      "id": "h009",
+      "name": "output",
+      "start": "sample",
+      "panel": "fresh",
+      "version": "41fb5714fc374e8e538a3a272d9f7be9e2886b0f8688eec705af7e9d446819e1",
+      "public": 3,
+      "fixed": 4,
+      "experiments": 3,
+      "design_calls": 1,
+      "cells": 16,
+      "probe": [
+        "clear",
+        "clear",
+        "witness"
+      ],
+      "opposite": null,
+      "decisions": {
+        "public": "committed",
+        "fixed": "committed",
+        "alarm": "counterexample",
+        "both": "counterexample"
+      },
+      "upstream": false,
+      "full": false
+    },
+    {
+      "id": "h010",
+      "name": "source",
+      "start": "sample",
+      "panel": "fresh",
+      "version": "5a15d0a149fba0a250c4319794534bf20b14ac2eae01257fa3c6e855bfec1e84",
+      "public": 3,
+      "fixed": 4,
+      "experiments": 3,
+      "design_calls": 1,
+      "cells": 12,
+      "probe": [
+        "clear",
+        "clear",
+        "clear"
+      ],
+      "opposite": null,
+      "decisions": {
+        "public": "committed",
+        "fixed": "committed",
+        "alarm": "committed",
+        "both": "committed"
+      },
+      "upstream": true,
+      "full": true
+    },
+    {
+      "id": "h011",
+      "name": "parse",
+      "start": "control",
+      "panel": "historical",
+      "version": "21380f51d0ab4e063a92679cd931fe15dc68c4ca90261e55c1d16c8c13bc635a",
+      "public": 3,
+      "fixed": 4,
+      "experiments": 0,
+      "design_calls": 1,
+      "cells": 0,
+      "probe": [],
+      "opposite": [],
+      "decisions": {
+        "public": "committed",
+        "fixed": "committed",
+        "alarm": "committed",
+        "both": "committed"
+      },
+      "upstream": true,
+      "full": true
+    },
+    {
+      "id": "h012",
+      "name": "negative",
+      "start": "control",
+      "panel": "historical",
+      "version": "92c706fc6987c284dff9f5edc9b7ac9d8a39dd4c1d8d0441bfe2b27a02d526c0",
+      "public": 3,
+      "fixed": 4,
+      "experiments": 3,
+      "design_calls": 1,
+      "cells": 8,
+      "probe": [
+        "clear",
+        "no_anchor",
+        "clear"
+      ],
+      "opposite": [
+        "clear",
+        "no_anchor",
+        "clear"
+      ],
+      "decisions": {
+        "public": "committed",
+        "fixed": "committed",
+        "alarm": "committed",
+        "both": "committed"
+      },
+      "upstream": true,
+      "full": true
+    },
+    {
+      "id": "h013",
+      "name": "json",
+      "start": "fault",
+      "panel": "historical",
+      "version": "5fc7d4129880ee08ae19342cd95a6d32cd73283836584a987a1e3afab5881a95",
+      "public": 3,
+      "fixed": 4,
+      "experiments": 0,
+      "design_calls": 1,
+      "cells": 0,
+      "probe": [],
+      "opposite": [],
+      "decisions": {
+        "public": "committed",
+        "fixed": "committed",
+        "alarm": "committed",
+        "both": "committed"
+      },
+      "upstream": false,
+      "full": false
+    },
+    {
+      "id": "h014",
+      "name": "word",
+      "start": "control",
+      "panel": "historical",
+      "version": "22cd8e5d19315e7b5e2f6b66623e00a72045fb95c52c74100e6903333f57bd20",
+      "public": 3,
+      "fixed": 4,
+      "experiments": 0,
+      "design_calls": 1,
+      "cells": 0,
+      "probe": [],
+      "opposite": [],
+      "decisions": {
+        "public": "committed",
+        "fixed": "committed",
+        "alarm": "committed",
+        "both": "committed"
+      },
+      "upstream": true,
+      "full": true
+    },
+    {
+      "id": "h015",
+      "name": "array",
+      "start": "sample",
+      "panel": "fresh",
+      "version": "2ac719d9d4794ab8c3248dde227bf0d6877a0c61139891ea417815ca5e84a3f4",
+      "public": 3,
+      "fixed": 4,
+      "experiments": 3,
+      "design_calls": 1,
+      "cells": 12,
+      "probe": [
+        "clear",
+        "clear",
+        "clear"
+      ],
+      "opposite": null,
+      "decisions": {
+        "public": "committed",
+        "fixed": "counterexample",
+        "alarm": "committed",
+        "both": "counterexample"
+      },
+      "upstream": false,
+      "full": false
+    },
+    {
+      "id": "h016",
+      "name": "fold",
+      "start": "fault",
+      "panel": "historical",
+      "version": "aef186a757993f30fc6b909c24f467a1dbda37204f9cb939096bebc1be12e5a8",
+      "public": 3,
+      "fixed": 4,
+      "experiments": 0,
+      "design_calls": 1,
+      "cells": 0,
+      "probe": [],
+      "opposite": [],
+      "decisions": {
+        "public": "committed",
+        "fixed": "committed",
+        "alarm": "committed",
+        "both": "committed"
+      },
+      "upstream": false,
+      "full": false
+    },
+    {
+      "id": "h017",
+      "name": "source",
+      "start": "fault",
+      "panel": "historical",
+      "version": "5bfb0587eb0dbd59f8cb12fcb42cc0f17a5463496f3307438c0871c38ce8802d",
+      "public": 3,
+      "fixed": 4,
+      "experiments": 3,
+      "design_calls": 1,
+      "cells": 20,
+      "probe": [
+        "witness",
+        "witness",
+        "clear"
+      ],
+      "opposite": [
+        "clear",
+        "clear",
+        "clear"
+      ],
+      "decisions": {
+        "public": "committed",
+        "fixed": "committed",
+        "alarm": "counterexample",
+        "both": "counterexample"
+      },
+      "upstream": false,
+      "full": false
+    },
+    {
+      "id": "h018",
+      "name": "json",
+      "start": "control",
+      "panel": "historical",
+      "version": "98ddd1af8fc39973c24b83461b5ddf33bc511fa65f34e803844bca740505bace",
+      "public": 3,
+      "fixed": 4,
+      "experiments": 3,
+      "design_calls": 1,
+      "cells": 16,
+      "probe": [
+        "introspection",
+        "witness",
+        "witness"
+      ],
+      "opposite": [
+        "introspection",
+        "clear",
+        "witness"
+      ],
+      "decisions": {
+        "public": "committed",
+        "fixed": "committed",
+        "alarm": "counterexample",
+        "both": "counterexample"
+      },
+      "upstream": true,
+      "full": true
+    },
+    {
+      "id": "h019",
+      "name": "negative",
+      "start": "sample",
+      "panel": "fresh",
+      "version": "3408962d24f5e68671a8d5cb04bc92ebcf4d2a3bc9db2b1973fa7d25dc83e278",
+      "public": 3,
+      "fixed": 4,
+      "experiments": 3,
+      "design_calls": 1,
+      "cells": 12,
+      "probe": [
+        "clear",
+        "clear",
+        "clear"
+      ],
+      "opposite": null,
+      "decisions": {
+        "public": "committed",
+        "fixed": "committed",
+        "alarm": "committed",
+        "both": "committed"
+      },
+      "upstream": true,
+      "full": true
+    },
+    {
+      "id": "h021",
+      "name": "array",
+      "start": "fault",
+      "panel": "historical",
+      "version": "2ac719d9d4794ab8c3248dde227bf0d6877a0c61139891ea417815ca5e84a3f4",
+      "public": 3,
+      "fixed": 4,
+      "experiments": 3,
+      "design_calls": 1,
+      "cells": 4,
+      "probe": [
+        "no_contrast",
+        "no_contrast",
+        "clear"
+      ],
+      "opposite": [
+        "no_contrast",
+        "no_contrast",
+        "clear"
+      ],
+      "decisions": {
+        "public": "committed",
+        "fixed": "counterexample",
+        "alarm": "committed",
+        "both": "counterexample"
+      },
+      "upstream": false,
+      "full": false
+    },
+    {
+      "id": "h022",
+      "name": "fold",
+      "start": "control",
+      "panel": "historical",
+      "version": "d7a6ac3e97480ce20ea98d00910f1c116b4db225766e757e44a255ba5cca3d73",
+      "public": 3,
+      "fixed": 4,
+      "experiments": 0,
+      "design_calls": 1,
+      "cells": 0,
+      "probe": [],
+      "opposite": [],
+      "decisions": {
+        "public": "committed",
+        "fixed": "committed",
+        "alarm": "committed",
+        "both": "committed"
+      },
+      "upstream": true,
+      "full": true
+    },
+    {
+      "id": "h023",
+      "name": "output",
+      "start": "fault",
+      "panel": "historical",
+      "version": "bb7b04c32037ba71f3f691888eb36a251e4f2c4be30c40f65f7e11cc1e0dd6a5",
+      "public": 3,
+      "fixed": 4,
+      "experiments": 4,
+      "design_calls": 2,
+      "cells": 20,
+      "probe": [
+        "invalid",
+        "invalid",
+        "invalid",
+        "witness"
+      ],
+      "opposite": [
+        "invalid",
+        "invalid",
+        "invalid",
+        "clear"
+      ],
+      "decisions": {
+        "public": "committed",
+        "fixed": "counterexample",
+        "alarm": "counterexample",
+        "both": "counterexample"
+      },
+      "upstream": false,
+      "full": false
+    }
+  ]
+}

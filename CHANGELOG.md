@@ -2,6 +2,8 @@
 
 ## 独立智能体 · 2027-01-01
 
+- 完成[单循环架构设计和可执行规格](standalone-agent/minimal/README.md)，提供[交互结构图](standalone-agent/minimal/architecture.html)和[复核步骤](standalone-agent/minimal/REPLAY.md)。模型可直接提请交付，普通调查记录与强制验收分开，宿主在本地生效时核对委托和版本。回放 132 条封存路径，复核 20 个决策情境、20 次中断和 20 组并发提交。[上游修复对照](standalone-agent/minimal/HISTORY.md)显示，在固定扩展之外加入重复差异否决，多拦住 1 份坏稿也误拦了 1 份修订版。未新增模型请求，未改正式应用或 CLI。
+
 - 完成[双模型交叉盲测](standalone-agent/crossover/README.md)和[离线复验](standalone-agent/crossover/REPLAY.md)。封存 132 条路径、177 次请求。主试验直接交付组原验收 40/48，强制计划组 33/48。发现两个引擎共用加载器造成 6 次误拒，兼容本地导入后 106 份返回文件通过 5,067 项检查。保留主成绩、附加对照和 44 次故障复验。正式应用与 CLI 未改动。
 
 - 发布[模型升级后的架构取舍研究](standalone-agent/research/harness/README.md)。三个线程分别完成七个项目与论文核查、八项跨领域假设和交接试验。复算第十阶段 192 条路径，核对 522 条交接试验记录，发现“仅有一种查法才自动执行”会推迟取得现成反例。另做两种顺序各十轮预测重放，前缀复用减少 25% 求值但未带来稳定加速。新增[换模型后的盲测草案](standalone-agent/research/harness/MODEL-UPGRADE.md)。未使用新的桌面模型额度，正式 CLI 保持原状。

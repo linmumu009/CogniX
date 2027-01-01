@@ -1,0 +1,1042 @@
+{
+  "factors": [
+    "code",
+    "runner",
+    "input",
+    "domain",
+    "expectation",
+    "submit"
+  ],
+  "total": {
+    "fresh": 64,
+    "exact": 63,
+    "raw": 61
+  },
+  "same_outcome": 64,
+  "rows": [
+    {
+      "changed": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "outcome": "probe_passed",
+      "calls": {
+        "fresh": 1,
+        "exact": 0,
+        "raw": 0
+      }
+    },
+    {
+      "changed": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        1
+      ],
+      "outcome": "conditional",
+      "calls": {
+        "fresh": 1,
+        "exact": 1,
+        "raw": 1
+      }
+    },
+    {
+      "changed": [
+        0,
+        0,
+        0,
+        0,
+        1,
+        0
+      ],
+      "outcome": "counterexample",
+      "calls": {
+        "fresh": 1,
+        "exact": 1,
+        "raw": 0
+      }
+    },
+    {
+      "changed": [
+        0,
+        0,
+        0,
+        0,
+        1,
+        1
+      ],
+      "outcome": "counterexample",
+      "calls": {
+        "fresh": 1,
+        "exact": 1,
+        "raw": 0
+      }
+    },
+    {
+      "changed": [
+        0,
+        0,
+        0,
+        1,
+        0,
+        0
+      ],
+      "outcome": "probe_passed",
+      "calls": {
+        "fresh": 1,
+        "exact": 1,
+        "raw": 1
+      }
+    },
+    {
+      "changed": [
+        0,
+        0,
+        0,
+        1,
+        0,
+        1
+      ],
+      "outcome": "conditional",
+      "calls": {
+        "fresh": 1,
+        "exact": 1,
+        "raw": 1
+      }
+    },
+    {
+      "changed": [
+        0,
+        0,
+        0,
+        1,
+        1,
+        0
+      ],
+      "outcome": "counterexample",
+      "calls": {
+        "fresh": 1,
+        "exact": 1,
+        "raw": 1
+      }
+    },
+    {
+      "changed": [
+        0,
+        0,
+        0,
+        1,
+        1,
+        1
+      ],
+      "outcome": "counterexample",
+      "calls": {
+        "fresh": 1,
+        "exact": 1,
+        "raw": 1
+      }
+    },
+    {
+      "changed": [
+        0,
+        0,
+        1,
+        0,
+        0,
+        0
+      ],
+      "outcome": "counterexample",
+      "calls": {
+        "fresh": 1,
+        "exact": 1,
+        "raw": 1
+      }
+    },
+    {
+      "changed": [
+        0,
+        0,
+        1,
+        0,
+        0,
+        1
+      ],
+      "outcome": "counterexample",
+      "calls": {
+        "fresh": 1,
+        "exact": 1,
+        "raw": 1
+      }
+    },
+    {
+      "changed": [
+        0,
+        0,
+        1,
+        0,
+        1,
+        0
+      ],
+      "outcome": "probe_passed",
+      "calls": {
+        "fresh": 1,
+        "exact": 1,
+        "raw": 1
+      }
+    },
+    {
+      "changed": [
+        0,
+        0,
+        1,
+        0,
+        1,
+        1
+      ],
+      "outcome": "conditional",
+      "calls": {
+        "fresh": 1,
+        "exact": 1,
+        "raw": 1
+      }
+    },
+    {
+      "changed": [
+        0,
+        0,
+        1,
+        1,
+        0,
+        0
+      ],
+      "outcome": "counterexample",
+      "calls": {
+        "fresh": 1,
+        "exact": 1,
+        "raw": 1
+      }
+    },
+    {
+      "changed": [
+        0,
+        0,
+        1,
+        1,
+        0,
+        1
+      ],
+      "outcome": "counterexample",
+      "calls": {
+        "fresh": 1,
+        "exact": 1,
+        "raw": 1
+      }
+    },
+    {
+      "changed": [
+        0,
+        0,
+        1,
+        1,
+        1,
+        0
+      ],
+      "outcome": "probe_passed",
+      "calls": {
+        "fresh": 1,
+        "exact": 1,
+        "raw": 1
+      }
+    },
+    {
+      "changed": [
+        0,
+        0,
+        1,
+        1,
+        1,
+        1
+      ],
+      "outcome": "conditional",
+      "calls": {
+        "fresh": 1,
+        "exact": 1,
+        "raw": 1
+      }
+    },
+    {
+      "changed": [
+        0,
+        1,
+        0,
+        0,
+        0,
+        0
+      ],
+      "outcome": "counterexample",
+      "calls": {
+        "fresh": 1,
+        "exact": 1,
+        "raw": 1
+      }
+    },
+    {
+      "changed": [
+        0,
+        1,
+        0,
+        0,
+        0,
+        1
+      ],
+      "outcome": "counterexample",
+      "calls": {
+        "fresh": 1,
+        "exact": 1,
+        "raw": 1
+      }
+    },
+    {
+      "changed": [
+        0,
+        1,
+        0,
+        0,
+        1,
+        0
+      ],
+      "outcome": "probe_passed",
+      "calls": {
+        "fresh": 1,
+        "exact": 1,
+        "raw": 1
+      }
+    },
+    {
+      "changed": [
+        0,
+        1,
+        0,
+        0,
+        1,
+        1
+      ],
+      "outcome": "conditional",
+      "calls": {
+        "fresh": 1,
+        "exact": 1,
+        "raw": 1
+      }
+    },
+    {
+      "changed": [
+        0,
+        1,
+        0,
+        1,
+        0,
+        0
+      ],
+      "outcome": "counterexample",
+      "calls": {
+        "fresh": 1,
+        "exact": 1,
+        "raw": 1
+      }
+    },
+    {
+      "changed": [
+        0,
+        1,
+        0,
+        1,
+        0,
+        1
+      ],
+      "outcome": "counterexample",
+      "calls": {
+        "fresh": 1,
+        "exact": 1,
+        "raw": 1
+      }
+    },
+    {
+      "changed": [
+        0,
+        1,
+        0,
+        1,
+        1,
+        0
+      ],
+      "outcome": "probe_passed",
+      "calls": {
+        "fresh": 1,
+        "exact": 1,
+        "raw": 1
+      }
+    },
+    {
+      "changed": [
+        0,
+        1,
+        0,
+        1,
+        1,
+        1
+      ],
+      "outcome": "conditional",
+      "calls": {
+        "fresh": 1,
+        "exact": 1,
+        "raw": 1
+      }
+    },
+    {
+      "changed": [
+        0,
+        1,
+        1,
+        0,
+        0,
+        0
+      ],
+      "outcome": "counterexample",
+      "calls": {
+        "fresh": 1,
+        "exact": 1,
+        "raw": 1
+      }
+    },
+    {
+      "changed": [
+        0,
+        1,
+        1,
+        0,
+        0,
+        1
+      ],
+      "outcome": "counterexample",
+      "calls": {
+        "fresh": 1,
+        "exact": 1,
+        "raw": 1
+      }
+    },
+    {
+      "changed": [
+        0,
+        1,
+        1,
+        0,
+        1,
+        0
+      ],
+      "outcome": "counterexample",
+      "calls": {
+        "fresh": 1,
+        "exact": 1,
+        "raw": 1
+      }
+    },
+    {
+      "changed": [
+        0,
+        1,
+        1,
+        0,
+        1,
+        1
+      ],
+      "outcome": "counterexample",
+      "calls": {
+        "fresh": 1,
+        "exact": 1,
+        "raw": 1
+      }
+    },
+    {
+      "changed": [
+        0,
+        1,
+        1,
+        1,
+        0,
+        0
+      ],
+      "outcome": "counterexample",
+      "calls": {
+        "fresh": 1,
+        "exact": 1,
+        "raw": 1
+      }
+    },
+    {
+      "changed": [
+        0,
+        1,
+        1,
+        1,
+        0,
+        1
+      ],
+      "outcome": "counterexample",
+      "calls": {
+        "fresh": 1,
+        "exact": 1,
+        "raw": 1
+      }
+    },
+    {
+      "changed": [
+        0,
+        1,
+        1,
+        1,
+        1,
+        0
+      ],
+      "outcome": "counterexample",
+      "calls": {
+        "fresh": 1,
+        "exact": 1,
+        "raw": 1
+      }
+    },
+    {
+      "changed": [
+        0,
+        1,
+        1,
+        1,
+        1,
+        1
+      ],
+      "outcome": "counterexample",
+      "calls": {
+        "fresh": 1,
+        "exact": 1,
+        "raw": 1
+      }
+    },
+    {
+      "changed": [
+        1,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "outcome": "counterexample",
+      "calls": {
+        "fresh": 1,
+        "exact": 1,
+        "raw": 1
+      }
+    },
+    {
+      "changed": [
+        1,
+        0,
+        0,
+        0,
+        0,
+        1
+      ],
+      "outcome": "counterexample",
+      "calls": {
+        "fresh": 1,
+        "exact": 1,
+        "raw": 1
+      }
+    },
+    {
+      "changed": [
+        1,
+        0,
+        0,
+        0,
+        1,
+        0
+      ],
+      "outcome": "probe_passed",
+      "calls": {
+        "fresh": 1,
+        "exact": 1,
+        "raw": 1
+      }
+    },
+    {
+      "changed": [
+        1,
+        0,
+        0,
+        0,
+        1,
+        1
+      ],
+      "outcome": "conditional",
+      "calls": {
+        "fresh": 1,
+        "exact": 1,
+        "raw": 1
+      }
+    },
+    {
+      "changed": [
+        1,
+        0,
+        0,
+        1,
+        0,
+        0
+      ],
+      "outcome": "counterexample",
+      "calls": {
+        "fresh": 1,
+        "exact": 1,
+        "raw": 1
+      }
+    },
+    {
+      "changed": [
+        1,
+        0,
+        0,
+        1,
+        0,
+        1
+      ],
+      "outcome": "counterexample",
+      "calls": {
+        "fresh": 1,
+        "exact": 1,
+        "raw": 1
+      }
+    },
+    {
+      "changed": [
+        1,
+        0,
+        0,
+        1,
+        1,
+        0
+      ],
+      "outcome": "probe_passed",
+      "calls": {
+        "fresh": 1,
+        "exact": 1,
+        "raw": 1
+      }
+    },
+    {
+      "changed": [
+        1,
+        0,
+        0,
+        1,
+        1,
+        1
+      ],
+      "outcome": "conditional",
+      "calls": {
+        "fresh": 1,
+        "exact": 1,
+        "raw": 1
+      }
+    },
+    {
+      "changed": [
+        1,
+        0,
+        1,
+        0,
+        0,
+        0
+      ],
+      "outcome": "counterexample",
+      "calls": {
+        "fresh": 1,
+        "exact": 1,
+        "raw": 1
+      }
+    },
+    {
+      "changed": [
+        1,
+        0,
+        1,
+        0,
+        0,
+        1
+      ],
+      "outcome": "counterexample",
+      "calls": {
+        "fresh": 1,
+        "exact": 1,
+        "raw": 1
+      }
+    },
+    {
+      "changed": [
+        1,
+        0,
+        1,
+        0,
+        1,
+        0
+      ],
+      "outcome": "counterexample",
+      "calls": {
+        "fresh": 1,
+        "exact": 1,
+        "raw": 1
+      }
+    },
+    {
+      "changed": [
+        1,
+        0,
+        1,
+        0,
+        1,
+        1
+      ],
+      "outcome": "counterexample",
+      "calls": {
+        "fresh": 1,
+        "exact": 1,
+        "raw": 1
+      }
+    },
+    {
+      "changed": [
+        1,
+        0,
+        1,
+        1,
+        0,
+        0
+      ],
+      "outcome": "counterexample",
+      "calls": {
+        "fresh": 1,
+        "exact": 1,
+        "raw": 1
+      }
+    },
+    {
+      "changed": [
+        1,
+        0,
+        1,
+        1,
+        0,
+        1
+      ],
+      "outcome": "counterexample",
+      "calls": {
+        "fresh": 1,
+        "exact": 1,
+        "raw": 1
+      }
+    },
+    {
+      "changed": [
+        1,
+        0,
+        1,
+        1,
+        1,
+        0
+      ],
+      "outcome": "counterexample",
+      "calls": {
+        "fresh": 1,
+        "exact": 1,
+        "raw": 1
+      }
+    },
+    {
+      "changed": [
+        1,
+        0,
+        1,
+        1,
+        1,
+        1
+      ],
+      "outcome": "counterexample",
+      "calls": {
+        "fresh": 1,
+        "exact": 1,
+        "raw": 1
+      }
+    },
+    {
+      "changed": [
+        1,
+        1,
+        0,
+        0,
+        0,
+        0
+      ],
+      "outcome": "counterexample",
+      "calls": {
+        "fresh": 1,
+        "exact": 1,
+        "raw": 1
+      }
+    },
+    {
+      "changed": [
+        1,
+        1,
+        0,
+        0,
+        0,
+        1
+      ],
+      "outcome": "counterexample",
+      "calls": {
+        "fresh": 1,
+        "exact": 1,
+        "raw": 1
+      }
+    },
+    {
+      "changed": [
+        1,
+        1,
+        0,
+        0,
+        1,
+        0
+      ],
+      "outcome": "probe_passed",
+      "calls": {
+        "fresh": 1,
+        "exact": 1,
+        "raw": 1
+      }
+    },
+    {
+      "changed": [
+        1,
+        1,
+        0,
+        0,
+        1,
+        1
+      ],
+      "outcome": "conditional",
+      "calls": {
+        "fresh": 1,
+        "exact": 1,
+        "raw": 1
+      }
+    },
+    {
+      "changed": [
+        1,
+        1,
+        0,
+        1,
+        0,
+        0
+      ],
+      "outcome": "counterexample",
+      "calls": {
+        "fresh": 1,
+        "exact": 1,
+        "raw": 1
+      }
+    },
+    {
+      "changed": [
+        1,
+        1,
+        0,
+        1,
+        0,
+        1
+      ],
+      "outcome": "counterexample",
+      "calls": {
+        "fresh": 1,
+        "exact": 1,
+        "raw": 1
+      }
+    },
+    {
+      "changed": [
+        1,
+        1,
+        0,
+        1,
+        1,
+        0
+      ],
+      "outcome": "probe_passed",
+      "calls": {
+        "fresh": 1,
+        "exact": 1,
+        "raw": 1
+      }
+    },
+    {
+      "changed": [
+        1,
+        1,
+        0,
+        1,
+        1,
+        1
+      ],
+      "outcome": "conditional",
+      "calls": {
+        "fresh": 1,
+        "exact": 1,
+        "raw": 1
+      }
+    },
+    {
+      "changed": [
+        1,
+        1,
+        1,
+        0,
+        0,
+        0
+      ],
+      "outcome": "counterexample",
+      "calls": {
+        "fresh": 1,
+        "exact": 1,
+        "raw": 1
+      }
+    },
+    {
+      "changed": [
+        1,
+        1,
+        1,
+        0,
+        0,
+        1
+      ],
+      "outcome": "counterexample",
+      "calls": {
+        "fresh": 1,
+        "exact": 1,
+        "raw": 1
+      }
+    },
+    {
+      "changed": [
+        1,
+        1,
+        1,
+        0,
+        1,
+        0
+      ],
+      "outcome": "counterexample",
+      "calls": {
+        "fresh": 1,
+        "exact": 1,
+        "raw": 1
+      }
+    },
+    {
+      "changed": [
+        1,
+        1,
+        1,
+        0,
+        1,
+        1
+      ],
+      "outcome": "counterexample",
+      "calls": {
+        "fresh": 1,
+        "exact": 1,
+        "raw": 1
+      }
+    },
+    {
+      "changed": [
+        1,
+        1,
+        1,
+        1,
+        0,
+        0
+      ],
+      "outcome": "counterexample",
+      "calls": {
+        "fresh": 1,
+        "exact": 1,
+        "raw": 1
+      }
+    },
+    {
+      "changed": [
+        1,
+        1,
+        1,
+        1,
+        0,
+        1
+      ],
+      "outcome": "counterexample",
+      "calls": {
+        "fresh": 1,
+        "exact": 1,
+        "raw": 1
+      }
+    },
+    {
+      "changed": [
+        1,
+        1,
+        1,
+        1,
+        1,
+        0
+      ],
+      "outcome": "counterexample",
+      "calls": {
+        "fresh": 1,
+        "exact": 1,
+        "raw": 1
+      }
+    },
+    {
+      "changed": [
+        1,
+        1,
+        1,
+        1,
+        1,
+        1
+      ],
+      "outcome": "counterexample",
+      "calls": {
+        "fresh": 1,
+        "exact": 1,
+        "raw": 1
+      }
+    }
+  ]
+}

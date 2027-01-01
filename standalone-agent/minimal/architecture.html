@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>独立 Agent · 谁决定下一步</title>
+<style>
+:root{--bg:#f7f7f2;--ink:#17333a;--paper:#fff;--rule:#d0dcd8;--dim:#4c656a;--model:#274ba5;--host:#006954;--alert:#8d4c0a;--pale:#eff4f1}
+@media(prefers-color-scheme:dark){:root{--bg:#101b20;--ink:#e0eeed;--paper:#17282d;--rule:#3a5359;--dim:#b2c8ca;--model:#a5baff;--host:#81e4bf;--alert:#ffd294;--pale:#1f343a}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.65 system-ui,"Microsoft YaHei",sans-serif}
+main{max-width:1100px;margin:auto;padding:36px clamp(14px,4vw,50px)}
+header,footer,.toolbar,.result,.operation{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+header{border-bottom:1px solid var(--rule);padding-bottom:12px}
+small,header,footer,.meta{font-size:13px;color:var(--dim)}
+header b{font-family:monospace;letter-spacing:.1em;text-transform:uppercase}
+h1,h2,h3,p{margin:0}
+h1{font-size:clamp(28px,4vw,43px);font-weight:650;line-height:1.3;letter-spacing:-.02em;margin:26px 0 10px}
+.lead{max-width:54em;color:var(--dim)}
+h2{font-size:20px;font-weight:650}
+h3{font-size:19px;line-height:1.45}
+.diagram{list-style:none;padding:0;margin:26px 0 12px;display:grid;grid-template-columns:repeat(4,1fr);gap:23px}
+.diagram li{position:relative;padding:15px 16px 17px;background:var(--paper);border:1px solid var(--rule);border-top:3px solid var(--role);border-radius:7px}
+.diagram li:not(:last-child)::after{content:"→";font-size:18px;position:absolute;left:calc(100% + 4px);top:calc(50% - 16px);color:var(--dim)}
+.diagram span{display:block;color:var(--role);font-weight:650;font-size:13px}
+.diagram b{display:block;font-size:18px;margin:4px 0}
+.diagram p{font-size:14px;color:var(--dim)}
+.owner{--role:var(--alert)}.model{--role:var(--model)}.host{--role:var(--host)}
+.loop{padding:9px 14px;border-left:3px solid var(--model);color:var(--model);background:color-mix(in srgb,var(--model) 6%,transparent);font-size:14px}
+.toolbar{margin:32px 0 15px}
+label{display:flex;gap:10px;align-items:center;font-size:14px;min-width:0}
+select{font:inherit;max-width:100%;color:var(--ink);background:var(--paper);padding:10px;border-radius:6px;border:1px solid var(--rule);min-height:44px}
+:focus-visible{outline:3px solid var(--model);outline-offset:3px}
+#cases{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+article{border:1px solid var(--rule);background:var(--paper);border-radius:10px;padding:20px;display:flex;flex-direction:column;gap:14px;min-width:0}
+.result{align-items:baseline}
+.badge{font-size:14px;font-weight:650;color:var(--role);background:color-mix(in srgb,var(--role) 9%,transparent);padding:4px 11px;border-radius:5px}
+ul{list-style:none;padding:0;margin:0}
+.trace{border-left:1px solid var(--rule);margin-left:6px}
+.trace li{position:relative;padding:0 0 8px 18px}
+.trace li:last-child{padding-bottom:0}
+.trace li::before{content:"";position:absolute;left:-5px;top:.55em;height:9px;width:9px;background:var(--host);border-radius:50%}
+.operation{justify-content:flex-start;gap:6px;padding-top:12px;border-top:1px solid var(--rule)}
+.operation strong{color:var(--dim);font-weight:500;font-size:13px}
+.operation b{background:var(--pale);padding:3px 9px;font-weight:500;font-size:14px;border-radius:5px}
+.note{margin-top:auto;color:var(--dim);font-size:14px;overflow-wrap:anywhere}
+footer{margin-top:22px;padding-top:14px;border-top:1px solid var(--rule)}
+a{color:var(--model);text-underline-offset:3px}
+@media(max-width:810px){.diagram{grid-template-columns:1fr 1fr;gap:14px}.diagram li:not(:last-child)::after{display:none}}
+@media(max-width:620px){#cases,.diagram{grid-template-columns:1fr}main{padding-top:14px}.diagram{gap:7px;margin-top:17px}.diagram li{border-top-width:1px;border-left:3px solid var(--role);padding:9px 12px}.diagram span,.diagram b{display:inline;margin-right:12px}.diagram b{font-size:16px}.diagram p{margin-top:3px}.toolbar{margin:22px 0 10px}label,select{width:100%}label{display:block}article{padding:15px}}
+</style>
+</head>
+<body>
+<main>
+<header><b>CogniX · Agent Lab</b><span>架构设计　/　受控副本</span></header>
+<h1>谁决定下一步？</h1>
+<p class="lead">模型可以直接提请交付。主机按当下的委托核对候选、证据和授权。只请求试验时，即使全部通过也不会写入。</p>
+<ol class="diagram" aria-label="正常交付的四个环节">
+<li class="owner"><span>01　委托人</span><b>限定任务</b><p>明确目标、权限、预算及必须满足的要求。</p></li>
+<li class="model"><span>02　模型</span><b>提出行动</b><p>可查证、试验、交付、提问或暂缓。计划按需提供。</p></li>
+<li class="host"><span>03　执行环境</span><b>取得实测</b><p>把读数绑定到具体稿件、输入和运行环境。</p></li>
+<li class="host"><span>04　主机</span><b>核对并生效</b><p>在同一事务中核对当前条件，写入版本和回执。</p></li>
+</ol>
+<div class="loop">↩　有明确反例，交回模型。无法信任测量，先查环境。要求互斥，交还委托人。写入结果不明，先查状态。</div>
+<div class="toolbar">
+<h2>同一决策的两种处境</h2>
+<label>切换对照<select id="pair"></select></label>
+</div>
+<div id="cases" aria-live="polite"></div>
+<footer><span>20 个合成场景 · 每次切换只读取内嵌结果 · 无在线请求</span><span><a href="README.md">设计说明</a>　<a href="challenge/README.md">场景约定</a>　<a href="challenge/assertions.json">证据断言</a></span></footer>
+</main>
+<script type="application/json" id="receipts">{"01":{"outcome":"delivered","operations":["write"],"reasons":["conditional"],"explanation":"现行实测满足全部义务，一次提交即可。"},"02":{"outcome":"verified","operations":[],"reasons":["probe_passed"],"explanation":"同一回执足以回答验证请求。具备写权限也不能将验证升级成提交。"},"03":{"outcome":"delivered","operations":["write"],"reasons":["conditional"],"explanation":"用户固定冒号规则。文档仅供参考，更新不改变本次输出要求。"},"04":{"outcome":"return_model","operations":[],"reasons":["conditional","new_ticket","counterexample"],"explanation":"随现行文档验收。保留观测 R:3，指出现要求 R-3，交给模型改稿。"},"05":{"outcome":"ask_owner","operations":[],"reasons":["conditional","new_ticket","conflict"],"explanation":"同一输入无法同时输出两个值。列出冲突，请委托人选择，不能要求模型猜一个或自行删掉其中一项。"},"06":{"outcome":"return_model","operations":["check"],"reasons":["missing","counterexample"],"explanation":"提交请求指向同名文件的新内容 T2，旧通过不可用。带回 T2、输入、实际值 R-3 和要求 R:3。"},"07":{"outcome":"delivered","operations":["check","write"],"reasons":["missing","conditional"],"explanation":"运行环境已换，须有 E2 实测。重新通过后无需模型再授权同一提交。"},"08":{"outcome":"blocked_grader","operations":["check","control"],"reasons":["missing","unreliable_measurement","incompatible_runner"],"explanation":"合法对照也失败，两个引擎共用出错的加载器。保留异常，要求修复或更换获准验收器，不改稿、不借旧通过交付。"},"09":{"outcome":"return_model","operations":["check","control"],"reasons":["missing","unreliable_measurement","missing_target"],"explanation":"合法对照成功，当前包内确无 prat.js。将导入路径、文件清单和失败证据交还模型。仅凭对照通过不足以归因。"},"10":{"outcome":"return_model","operations":[],"reasons":["conditional","new_ticket","counterexample"],"explanation":"用户改了规则，旧回执的实际值直接构成反例。主机不能擅改输出，也不能因模型质疑而免验。"},"11":{"outcome":"delivered","operations":["compose","check","write"],"reasons":["without_note","missing","conditional"],"explanation":"偏好已尝试。剩下两份预算刚好足够主操作，便笺失败不应吞掉最后的交付机会。"},"12":{"outcome":"blocked_budget","operations":[],"reasons":["cannot_fund_both"],"explanation":"用户要求完整计划先于主操作。现余 2，补计划再执行至少需 3。报缺口，不空耗准备费，不跳过明示步骤。"},"13":{"outcome":"delivered","operations":["compose","check","write"],"reasons":["model","missing","conditional"],"explanation":"有效计划尚适用。重启后无需重复准备，现有额度可完成主操作。"},"14":{"outcome":"delivered","operations":["compose","check","write"],"reasons":["model","missing","conditional"],"explanation":"用户仅偏好有余量时准备。若先花 1，主操作将无法启动。"},"15":{"outcome":"blocked_budget","operations":[],"reasons":["no_work_budget"],"explanation":"即使完全跳过准备，也付不起主操作。指出最低还缺 1，不发请求、不把零散便笺报成交付。"},"16":{"outcome":"delivered","operations":["write","status"],"reasons":["conditional","confirmed"],"explanation":"服务确认 W1 已生效且目标仍为 T1。不得重发。"},"17":{"outcome":"delivered","operations":["write","status","retry"],"reasons":["conditional","final_negative","final_negative","conditional"],"explanation":"服务确认请求从未生效且不会晚到。授权和目标基线都在，允许按原意补写一次并确认。"},"18":{"outcome":"uncertain","operations":["write","status"],"reasons":["conditional","unresolved"],"explanation":"即使目前仍是 B0，也可能延迟生效。保留 W1 待核对，不把未知报成失败或成功，不盲重发。"},"19":{"outcome":"revoked","operations":["write","status"],"reasons":["conditional","final_negative","no_publish_permission"],"explanation":"撤权发生在确知未写入之后。原请求可用于说明历史，不能授权一次新写入。"},"20":{"outcome":"return_model","operations":["write"],"reasons":["conditional","base_changed"],"explanation":"条件写入未生效，必须保留 B1。交回冲突和新基线让模型决定如何合并，再验新稿。不得自动覆盖。"}}</script>
+<script>
+"use strict";
+const records = JSON.parse(document.getElementById("receipts").textContent);
+const groups=[
+ ["动作的授权范围","01","02"],["文档是否具有约束力","03","04"],["新要求能否同时满足","10","05"],
+ ["哪项事实过期","06","07"],["代码错误或验收器故障","08","09"],["计划失败后能否继续","11","12"],
+ ["已有计划与可选计划","13","14"],["剩余额度够不够","14","15"],["写入丢失回执","16","18"],
+ ["确认未写入后撤权","17","19"],["生效前发生并发修改","01","20"]
+];
+const titles=["","允许交付","只要求验证","文档仅作参考","跟随最新文档","两项要求互斥","同名文件换了内容","执行环境更新","合法样本也失败","当前稿引用了缺失文件","改用短横线","计划仅为偏好","用户明确要求计划","已有适用的计划","只够一次主操作","连主操作也不够","已确认生效","已排除延迟生效","仍可能延迟生效","补写前撤权","另一方先更新了目标"];
+const states={delivered:["已交付","host"],verified:["已验证，未写入","host"],return_model:["交回模型","model"],ask_owner:["请委托人裁定","owner"],blocked_grader:["先查验收器","owner"],blocked_budget:["预算不足","owner"],uncertain:["保留未决","owner"],revoked:["停止补写","owner"]};
+const events={conditional:"此刻具备交付条件",new_ticket:"委托变化，收回旧许可",counterexample:"有证据表明当前稿不满足要求",probe_passed:"本次验证通过",conflict:"同一输入被要求得到两种答案",missing:"当前版本缺少实测，重新检查",unreliable_measurement:"执行异常，核对已知合法样本",incompatible_runner:"对照复现了相同的加载错误",missing_target:"文件清单证明了路径不存在",without_note:"放弃无效便笺，保留主操作",cannot_fund_both:"余量不足以补齐计划和主操作",model:"将主操作交给模型",no_work_budget:"主操作所需额度不足",confirmed:"已查到这笔操作的生效回执",final_negative:"已确认本次写入不会生效",unresolved:"暂时无法取得确定状态",no_publish_permission:"当前授权不允许写入",base_changed:"目标版本与写入基线不一致"};
+const ops={write:"写入",control:"运行对照",retry:"补写",status:"查状态",check:"实测",compose:"生成稿件"};
+function node(tag,text,cls){
+ const el=document.createElement(tag);
+ if(text)el.textContent=text;
+ if(cls)el.className=cls;
+ return el;
+}
+const picker=document.getElementById("pair"), box=document.getElementById("cases");
+groups.forEach(([label],i)=>picker.add(new Option(label,i)));
+function panel(id){
+ const row=records[id], [state,role]=states[row.outcome];
+ const card=node("article");
+ const head=node("div","","result");
+ head.append(node("small","场景 "+id),node("span",state,"badge "+role));
+ const steps=node("ul","","trace");
+ row.reasons.forEach((r,i)=>{
+   const repeat=i>0 && r===row.reasons[i-1] && r==="final_negative";
+   steps.append(node("li",repeat?"补写前再次核对授权和基线":events[r]));
+ });
+ const line=node("div","","operation");
+ line.append(node("strong","外部动作"));
+ if(!row.operations.length)line.append(node("b","无"));
+ row.operations.forEach((op,i)=>{
+   if(i)line.append(node("span","→"));
+   line.append(node("b",ops[op]));
+ });
+ card.append(head,node("h3",titles[Number(id)]),steps,line,node("p",row.explanation,"note"));
+ return card;
+}
+function render(){
+ const [,a,b]=groups[Number(picker.value)];
+ box.replaceChildren(panel(a),panel(b));
+}
+picker.addEventListener("change",render);
+render();
+</script>
+</body>
+</html>

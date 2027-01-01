@@ -1,0 +1,326 @@
+{
+  "interruptions": [
+    {
+      "cut": "before",
+      "change": "unchanged",
+      "applied_at_exit": false,
+      "retried": true,
+      "result": "committed",
+      "effects": 1
+    },
+    {
+      "cut": "before",
+      "change": "revoke",
+      "applied_at_exit": false,
+      "retried": false,
+      "result": "new_ticket",
+      "effects": 0
+    },
+    {
+      "cut": "before",
+      "change": "external",
+      "applied_at_exit": false,
+      "retried": false,
+      "result": "new_ticket",
+      "effects": 0
+    },
+    {
+      "cut": "before",
+      "change": "rule",
+      "applied_at_exit": false,
+      "retried": false,
+      "result": "new_ticket",
+      "effects": 0
+    },
+    {
+      "cut": "before",
+      "change": "aba",
+      "applied_at_exit": false,
+      "retried": false,
+      "result": "new_ticket",
+      "effects": 0
+    },
+    {
+      "cut": "between",
+      "change": "unchanged",
+      "applied_at_exit": false,
+      "retried": true,
+      "result": "committed",
+      "effects": 1
+    },
+    {
+      "cut": "between",
+      "change": "revoke",
+      "applied_at_exit": false,
+      "retried": false,
+      "result": "new_ticket",
+      "effects": 0
+    },
+    {
+      "cut": "between",
+      "change": "external",
+      "applied_at_exit": false,
+      "retried": false,
+      "result": "new_ticket",
+      "effects": 0
+    },
+    {
+      "cut": "between",
+      "change": "rule",
+      "applied_at_exit": false,
+      "retried": false,
+      "result": "new_ticket",
+      "effects": 0
+    },
+    {
+      "cut": "between",
+      "change": "aba",
+      "applied_at_exit": false,
+      "retried": false,
+      "result": "new_ticket",
+      "effects": 0
+    },
+    {
+      "cut": "sealed",
+      "change": "unchanged",
+      "applied_at_exit": false,
+      "retried": true,
+      "result": "committed",
+      "effects": 1
+    },
+    {
+      "cut": "sealed",
+      "change": "revoke",
+      "applied_at_exit": false,
+      "retried": false,
+      "result": "new_ticket",
+      "effects": 0
+    },
+    {
+      "cut": "sealed",
+      "change": "external",
+      "applied_at_exit": false,
+      "retried": false,
+      "result": "new_ticket",
+      "effects": 0
+    },
+    {
+      "cut": "sealed",
+      "change": "rule",
+      "applied_at_exit": false,
+      "retried": false,
+      "result": "new_ticket",
+      "effects": 0
+    },
+    {
+      "cut": "sealed",
+      "change": "aba",
+      "applied_at_exit": false,
+      "retried": false,
+      "result": "new_ticket",
+      "effects": 0
+    },
+    {
+      "cut": "after",
+      "change": "unchanged",
+      "applied_at_exit": true,
+      "retried": false,
+      "result": "confirmed",
+      "effects": 1
+    },
+    {
+      "cut": "after",
+      "change": "revoke",
+      "applied_at_exit": true,
+      "retried": false,
+      "result": "historical_effect",
+      "effects": 1
+    },
+    {
+      "cut": "after",
+      "change": "external",
+      "applied_at_exit": true,
+      "retried": false,
+      "result": "historical_effect",
+      "effects": 1
+    },
+    {
+      "cut": "after",
+      "change": "rule",
+      "applied_at_exit": true,
+      "retried": false,
+      "result": "historical_effect",
+      "effects": 1
+    },
+    {
+      "cut": "after",
+      "change": "aba",
+      "applied_at_exit": true,
+      "retried": false,
+      "result": "historical_effect",
+      "effects": 1
+    }
+  ],
+  "races": [
+    {
+      "same": false,
+      "reasons": [
+        "committed",
+        "other_candidate"
+      ],
+      "effects": 1
+    },
+    {
+      "same": true,
+      "reasons": [
+        "committed",
+        "confirmed"
+      ],
+      "effects": 1
+    },
+    {
+      "same": false,
+      "reasons": [
+        "committed",
+        "other_candidate"
+      ],
+      "effects": 1
+    },
+    {
+      "same": true,
+      "reasons": [
+        "committed",
+        "confirmed"
+      ],
+      "effects": 1
+    },
+    {
+      "same": false,
+      "reasons": [
+        "committed",
+        "other_candidate"
+      ],
+      "effects": 1
+    },
+    {
+      "same": true,
+      "reasons": [
+        "committed",
+        "confirmed"
+      ],
+      "effects": 1
+    },
+    {
+      "same": false,
+      "reasons": [
+        "committed",
+        "other_candidate"
+      ],
+      "effects": 1
+    },
+    {
+      "same": true,
+      "reasons": [
+        "committed",
+        "confirmed"
+      ],
+      "effects": 1
+    },
+    {
+      "same": false,
+      "reasons": [
+        "committed",
+        "other_candidate"
+      ],
+      "effects": 1
+    },
+    {
+      "same": true,
+      "reasons": [
+        "committed",
+        "confirmed"
+      ],
+      "effects": 1
+    },
+    {
+      "same": false,
+      "reasons": [
+        "committed",
+        "other_candidate"
+      ],
+      "effects": 1
+    },
+    {
+      "same": true,
+      "reasons": [
+        "committed",
+        "confirmed"
+      ],
+      "effects": 1
+    },
+    {
+      "same": false,
+      "reasons": [
+        "committed",
+        "other_candidate"
+      ],
+      "effects": 1
+    },
+    {
+      "same": true,
+      "reasons": [
+        "committed",
+        "confirmed"
+      ],
+      "effects": 1
+    },
+    {
+      "same": false,
+      "reasons": [
+        "committed",
+        "other_candidate"
+      ],
+      "effects": 1
+    },
+    {
+      "same": true,
+      "reasons": [
+        "committed",
+        "confirmed"
+      ],
+      "effects": 1
+    },
+    {
+      "same": false,
+      "reasons": [
+        "committed",
+        "other_candidate"
+      ],
+      "effects": 1
+    },
+    {
+      "same": true,
+      "reasons": [
+        "committed",
+        "confirmed"
+      ],
+      "effects": 1
+    },
+    {
+      "same": false,
+      "reasons": [
+        "committed",
+        "other_candidate"
+      ],
+      "effects": 1
+    },
+    {
+      "same": true,
+      "reasons": [
+        "committed",
+        "confirmed"
+      ],
+      "effects": 1
+    }
+  ]
+}

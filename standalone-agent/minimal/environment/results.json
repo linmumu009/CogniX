@@ -1,0 +1,204 @@
+{
+  "node": "v24.19.0",
+  "calibrated": true,
+  "rows": [
+    {
+      "project": "pair",
+      "request": "./helper.js",
+      "observed": {
+        "node": 12,
+        "original": 12,
+        "control": 12,
+        "compatible": 12
+      },
+      "repeat": {
+        "node": 12,
+        "original": 12,
+        "control": 12,
+        "compatible": 12
+      },
+      "original": "same",
+      "compatible": "same"
+    },
+    {
+      "project": "pair",
+      "request": "./absent",
+      "observed": {
+        "node": "miss",
+        "original": "miss",
+        "control": "miss",
+        "compatible": "miss"
+      },
+      "repeat": {
+        "node": "miss",
+        "original": "miss",
+        "control": "miss",
+        "compatible": "miss"
+      },
+      "original": "same",
+      "compatible": "same"
+    },
+    {
+      "project": "pair",
+      "request": "./helper",
+      "observed": {
+        "node": 12,
+        "original": "miss",
+        "control": "miss",
+        "compatible": 12
+      },
+      "repeat": {
+        "node": 12,
+        "original": "miss",
+        "control": "miss",
+        "compatible": 12
+      },
+      "original": "different",
+      "compatible": "same"
+    },
+    {
+      "project": "pair",
+      "request": "./main",
+      "observed": {
+        "node": "self",
+        "original": "miss",
+        "control": "miss",
+        "compatible": "self"
+      },
+      "repeat": {
+        "node": "self",
+        "original": "miss",
+        "control": "miss",
+        "compatible": "self"
+      },
+      "original": "different",
+      "compatible": "same"
+    },
+    {
+      "project": "pair",
+      "request": "././helper.js",
+      "observed": {
+        "node": 12,
+        "original": "miss",
+        "control": "miss",
+        "compatible": "miss"
+      },
+      "repeat": {
+        "node": 12,
+        "original": "miss",
+        "control": "miss",
+        "compatible": "miss"
+      },
+      "original": "different",
+      "compatible": "different"
+    },
+    {
+      "project": "pair",
+      "request": "helper.js",
+      "observed": {
+        "node": "miss",
+        "original": 12,
+        "control": 12,
+        "compatible": 12
+      },
+      "repeat": {
+        "node": "miss",
+        "original": 12,
+        "control": 12,
+        "compatible": 12
+      },
+      "original": "different",
+      "compatible": "different"
+    },
+    {
+      "project": "renamed",
+      "request": "./other.js",
+      "observed": {
+        "node": 12,
+        "original": 12,
+        "control": 12,
+        "compatible": 12
+      },
+      "repeat": {
+        "node": 12,
+        "original": 12,
+        "control": 12,
+        "compatible": 12
+      },
+      "original": "same",
+      "compatible": "same"
+    },
+    {
+      "project": "renamed",
+      "request": "./other",
+      "observed": {
+        "node": 12,
+        "original": "miss",
+        "control": "miss",
+        "compatible": "miss"
+      },
+      "repeat": {
+        "node": 12,
+        "original": "miss",
+        "control": "miss",
+        "compatible": "miss"
+      },
+      "original": "different",
+      "compatible": "different"
+    },
+    {
+      "project": "shadow",
+      "request": "./helper.js",
+      "observed": {
+        "node": 12,
+        "original": 12,
+        "control": 12,
+        "compatible": 12
+      },
+      "repeat": {
+        "node": 12,
+        "original": 12,
+        "control": 12,
+        "compatible": 12
+      },
+      "original": "same",
+      "compatible": "same"
+    },
+    {
+      "project": "shadow",
+      "request": "./helper",
+      "observed": {
+        "node": 25,
+        "original": 25,
+        "control": 25,
+        "compatible": 12
+      },
+      "repeat": {
+        "node": 25,
+        "original": 25,
+        "control": 25,
+        "compatible": 12
+      },
+      "original": "same",
+      "compatible": "different"
+    },
+    {
+      "project": "broken",
+      "request": "./helper.js",
+      "observed": {
+        "node": "unknown",
+        "original": "unknown",
+        "control": "unknown",
+        "compatible": "unknown"
+      },
+      "repeat": {
+        "node": "unknown",
+        "original": "unknown",
+        "control": "unknown",
+        "compatible": "unknown"
+      },
+      "original": "unknown",
+      "compatible": "unknown"
+    }
+  ]
+}

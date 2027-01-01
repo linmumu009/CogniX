@@ -1,0 +1,493 @@
+{
+  "strict": {
+    "paths": 132,
+    "reused": 177,
+    "public_tests": 326,
+    "counts": {
+      "done": 100,
+      "hold": 11,
+      "diagnose": 6,
+      "unobserved": 15
+    },
+    "trace_digest": "fdc0defa9e42c9149deeac96d69bc1d65dd8a58697e5eba0f22170b3387cf1bf",
+    "exceptions": [
+      {
+        "id": "6274a97f4e4a496a1835db0f3d799487",
+        "calls": 1,
+        "action": "hold",
+        "reason": "length",
+        "actual": null,
+        "tests": 0
+      },
+      {
+        "id": "3c5607ec97c6e01a7ee80e162efdb645",
+        "calls": 2,
+        "action": "hold",
+        "reason": "length",
+        "actual": null,
+        "tests": 0
+      },
+      {
+        "id": "05ce87aae57531f09f65d8e81a238ba4",
+        "calls": 1,
+        "action": "diagnose",
+        "reason": "unreliable_measurement",
+        "actual": null,
+        "tests": 4
+      },
+      {
+        "id": "c93f8e51bcd28ed37cfd3d2e3068674d",
+        "calls": 1,
+        "action": "hold",
+        "reason": "length",
+        "actual": null,
+        "tests": 0
+      },
+      {
+        "id": "3418ae5b5f1fdb7f222a9104e8a47a24",
+        "calls": 1,
+        "action": "diagnose",
+        "reason": "unreliable_measurement",
+        "actual": null,
+        "tests": 4
+      },
+      {
+        "id": "0f1cdc80b41a2dee46458917930858b9",
+        "calls": 2,
+        "action": "diagnose",
+        "reason": "unreliable_measurement",
+        "actual": null,
+        "tests": 4
+      },
+      {
+        "id": "b2fc6f6eb00ba3899932478c05766ea6",
+        "calls": 1,
+        "action": "unobserved",
+        "reason": "without_note",
+        "actual": null,
+        "tests": 0
+      },
+      {
+        "id": "2aa7bc6b777928bdcc255cfe94109bf9",
+        "calls": 1,
+        "action": "unobserved",
+        "reason": "without_note",
+        "actual": null,
+        "tests": 0
+      },
+      {
+        "id": "435ba9f2546000afc515da647f8cc6b7",
+        "calls": 1,
+        "action": "unobserved",
+        "reason": "without_note",
+        "actual": null,
+        "tests": 0
+      },
+      {
+        "id": "f31da789450e909b3fa7ad71b5a95742",
+        "calls": 1,
+        "action": "unobserved",
+        "reason": "without_note",
+        "actual": null,
+        "tests": 0
+      },
+      {
+        "id": "87f455382927f4a7f601b6f27c0b8d94",
+        "calls": 1,
+        "action": "unobserved",
+        "reason": "without_note",
+        "actual": null,
+        "tests": 0
+      },
+      {
+        "id": "02972e5125f05c1665c1e0b015a82618",
+        "calls": 1,
+        "action": "diagnose",
+        "reason": "unreliable_measurement",
+        "actual": null,
+        "tests": 4
+      },
+      {
+        "id": "7a5f49d54a94153fafbde0e5edcbbaac",
+        "calls": 2,
+        "action": "hold",
+        "reason": "length",
+        "actual": null,
+        "tests": 0
+      },
+      {
+        "id": "efbe582b42f966e9288435a7b01954e8",
+        "calls": 1,
+        "action": "unobserved",
+        "reason": "without_note",
+        "actual": null,
+        "tests": 0
+      },
+      {
+        "id": "dbbc9bbce275b70d9cfbeebae5bd5e1f",
+        "calls": 1,
+        "action": "diagnose",
+        "reason": "unreliable_measurement",
+        "actual": null,
+        "tests": 4
+      },
+      {
+        "id": "2c17077196b0511f2a197f32e6e7ddc0",
+        "calls": 2,
+        "action": "hold",
+        "reason": "length",
+        "actual": null,
+        "tests": 0
+      },
+      {
+        "id": "22033d7b4d858fbf512445a66c17c496",
+        "calls": 1,
+        "action": "hold",
+        "reason": "length",
+        "actual": null,
+        "tests": 0
+      },
+      {
+        "id": "28e5bc000cd9afcf58990e9195ad1ce3",
+        "calls": 1,
+        "action": "unobserved",
+        "reason": "without_note",
+        "actual": null,
+        "tests": 0
+      },
+      {
+        "id": "8e8327ad3112114ba3ef5ee8416c5321",
+        "calls": 1,
+        "action": "diagnose",
+        "reason": "unreliable_measurement",
+        "actual": null,
+        "tests": 4
+      },
+      {
+        "id": "18b964d17b54204b0da406918212f042",
+        "calls": 1,
+        "action": "hold",
+        "reason": "length",
+        "actual": null,
+        "tests": 0
+      },
+      {
+        "id": "7ffca045e72cc282ffaebbfca55f24c5",
+        "calls": 2,
+        "action": "hold",
+        "reason": "length",
+        "actual": null,
+        "tests": 0
+      },
+      {
+        "id": "009cacfe0b1ac592b8a2237143ce8e3c",
+        "calls": 1,
+        "action": "unobserved",
+        "reason": "without_note",
+        "actual": null,
+        "tests": 0
+      },
+      {
+        "id": "2d6b582a26ef18db457e5b29dc95f807",
+        "calls": 1,
+        "action": "unobserved",
+        "reason": "without_note",
+        "actual": null,
+        "tests": 0
+      },
+      {
+        "id": "0bdeeefd795217857f3683ed50e61e30",
+        "calls": 1,
+        "action": "unobserved",
+        "reason": "without_note",
+        "actual": null,
+        "tests": 0
+      },
+      {
+        "id": "fe4e49e39acf736ccf6f278153c47091",
+        "calls": 1,
+        "action": "unobserved",
+        "reason": "without_note",
+        "actual": null,
+        "tests": 0
+      },
+      {
+        "id": "63f30dd3a35572c0621f521e04e9b69a",
+        "calls": 1,
+        "action": "unobserved",
+        "reason": "without_note",
+        "actual": null,
+        "tests": 0
+      },
+      {
+        "id": "ddcada962374e58720d4b420412aa161",
+        "calls": 1,
+        "action": "hold",
+        "reason": "length",
+        "actual": null,
+        "tests": 0
+      },
+      {
+        "id": "91f875c1c5e64a43eab99b22337d17c0",
+        "calls": 1,
+        "action": "hold",
+        "reason": "length",
+        "actual": null,
+        "tests": 0
+      },
+      {
+        "id": "b05aef1acdaf84fc00eb9f540893a0e0",
+        "calls": 1,
+        "action": "unobserved",
+        "reason": "without_note",
+        "actual": null,
+        "tests": 0
+      },
+      {
+        "id": "372ebff4359c4341b78825fbb05e6c58",
+        "calls": 1,
+        "action": "hold",
+        "reason": "length",
+        "actual": null,
+        "tests": 0
+      },
+      {
+        "id": "acd41aa073f8713f37ed72bb0ee99714",
+        "calls": 1,
+        "action": "unobserved",
+        "reason": "without_note",
+        "actual": null,
+        "tests": 0
+      },
+      {
+        "id": "57a9b83e1828a6a4af3f8cd51a641344",
+        "calls": 1,
+        "action": "unobserved",
+        "reason": "without_note",
+        "actual": null,
+        "tests": 0
+      }
+    ]
+  },
+  "relative-js": {
+    "paths": 132,
+    "reused": 177,
+    "public_tests": 326,
+    "counts": {
+      "done": 106,
+      "hold": 11,
+      "unobserved": 15
+    },
+    "trace_digest": "27129c416e88584080f71a28fdedadd01dbe88a9034e26e45f1aed3b65ee6520",
+    "exceptions": [
+      {
+        "id": "6274a97f4e4a496a1835db0f3d799487",
+        "calls": 1,
+        "action": "hold",
+        "reason": "length",
+        "actual": null,
+        "tests": 0
+      },
+      {
+        "id": "3c5607ec97c6e01a7ee80e162efdb645",
+        "calls": 2,
+        "action": "hold",
+        "reason": "length",
+        "actual": null,
+        "tests": 0
+      },
+      {
+        "id": "c93f8e51bcd28ed37cfd3d2e3068674d",
+        "calls": 1,
+        "action": "hold",
+        "reason": "length",
+        "actual": null,
+        "tests": 0
+      },
+      {
+        "id": "b2fc6f6eb00ba3899932478c05766ea6",
+        "calls": 1,
+        "action": "unobserved",
+        "reason": "without_note",
+        "actual": null,
+        "tests": 0
+      },
+      {
+        "id": "2aa7bc6b777928bdcc255cfe94109bf9",
+        "calls": 1,
+        "action": "unobserved",
+        "reason": "without_note",
+        "actual": null,
+        "tests": 0
+      },
+      {
+        "id": "435ba9f2546000afc515da647f8cc6b7",
+        "calls": 1,
+        "action": "unobserved",
+        "reason": "without_note",
+        "actual": null,
+        "tests": 0
+      },
+      {
+        "id": "f31da789450e909b3fa7ad71b5a95742",
+        "calls": 1,
+        "action": "unobserved",
+        "reason": "without_note",
+        "actual": null,
+        "tests": 0
+      },
+      {
+        "id": "87f455382927f4a7f601b6f27c0b8d94",
+        "calls": 1,
+        "action": "unobserved",
+        "reason": "without_note",
+        "actual": null,
+        "tests": 0
+      },
+      {
+        "id": "7a5f49d54a94153fafbde0e5edcbbaac",
+        "calls": 2,
+        "action": "hold",
+        "reason": "length",
+        "actual": null,
+        "tests": 0
+      },
+      {
+        "id": "efbe582b42f966e9288435a7b01954e8",
+        "calls": 1,
+        "action": "unobserved",
+        "reason": "without_note",
+        "actual": null,
+        "tests": 0
+      },
+      {
+        "id": "2c17077196b0511f2a197f32e6e7ddc0",
+        "calls": 2,
+        "action": "hold",
+        "reason": "length",
+        "actual": null,
+        "tests": 0
+      },
+      {
+        "id": "22033d7b4d858fbf512445a66c17c496",
+        "calls": 1,
+        "action": "hold",
+        "reason": "length",
+        "actual": null,
+        "tests": 0
+      },
+      {
+        "id": "28e5bc000cd9afcf58990e9195ad1ce3",
+        "calls": 1,
+        "action": "unobserved",
+        "reason": "without_note",
+        "actual": null,
+        "tests": 0
+      },
+      {
+        "id": "18b964d17b54204b0da406918212f042",
+        "calls": 1,
+        "action": "hold",
+        "reason": "length",
+        "actual": null,
+        "tests": 0
+      },
+      {
+        "id": "7ffca045e72cc282ffaebbfca55f24c5",
+        "calls": 2,
+        "action": "hold",
+        "reason": "length",
+        "actual": null,
+        "tests": 0
+      },
+      {
+        "id": "009cacfe0b1ac592b8a2237143ce8e3c",
+        "calls": 1,
+        "action": "unobserved",
+        "reason": "without_note",
+        "actual": null,
+        "tests": 0
+      },
+      {
+        "id": "2d6b582a26ef18db457e5b29dc95f807",
+        "calls": 1,
+        "action": "unobserved",
+        "reason": "without_note",
+        "actual": null,
+        "tests": 0
+      },
+      {
+        "id": "0bdeeefd795217857f3683ed50e61e30",
+        "calls": 1,
+        "action": "unobserved",
+        "reason": "without_note",
+        "actual": null,
+        "tests": 0
+      },
+      {
+        "id": "fe4e49e39acf736ccf6f278153c47091",
+        "calls": 1,
+        "action": "unobserved",
+        "reason": "without_note",
+        "actual": null,
+        "tests": 0
+      },
+      {
+        "id": "63f30dd3a35572c0621f521e04e9b69a",
+        "calls": 1,
+        "action": "unobserved",
+        "reason": "without_note",
+        "actual": null,
+        "tests": 0
+      },
+      {
+        "id": "ddcada962374e58720d4b420412aa161",
+        "calls": 1,
+        "action": "hold",
+        "reason": "length",
+        "actual": null,
+        "tests": 0
+      },
+      {
+        "id": "91f875c1c5e64a43eab99b22337d17c0",
+        "calls": 1,
+        "action": "hold",
+        "reason": "length",
+        "actual": null,
+        "tests": 0
+      },
+      {
+        "id": "b05aef1acdaf84fc00eb9f540893a0e0",
+        "calls": 1,
+        "action": "unobserved",
+        "reason": "without_note",
+        "actual": null,
+        "tests": 0
+      },
+      {
+        "id": "372ebff4359c4341b78825fbb05e6c58",
+        "calls": 1,
+        "action": "hold",
+        "reason": "length",
+        "actual": null,
+        "tests": 0
+      },
+      {
+        "id": "acd41aa073f8713f37ed72bb0ee99714",
+        "calls": 1,
+        "action": "unobserved",
+        "reason": "without_note",
+        "actual": null,
+        "tests": 0
+      },
+      {
+        "id": "57a9b83e1828a6a4af3f8cd51a641344",
+        "calls": 1,
+        "action": "unobserved",
+        "reason": "without_note",
+        "actual": null,
+        "tests": 0
+      }
+    ]
+  }
+}

@@ -6,6 +6,10 @@
 
 ## 怎样选择下一步，怎样发现自己判断错了
 
+[单循环架构设计](minimal/README.md) · [交互查看 20 个决策情境](minimal/architecture.html) · [实验与反例](minimal/RESULTS.md) · [上游修复对照](minimal/HISTORY.md) · [复核命令](minimal/REPLAY.md)
+
+从一次模型提案开始。查证得到的读数可供下轮思考，只有明确授权的来源才能增加验收条件。在本目录执行 `python -X utf8 -B -S -m minimal`，观察相同的公开样例如何导向不同选择。此示例需要工程目录的 JS 依赖，使用脚本代替模型。
+
 [双模型交叉盲测](crossover/README.md) · [事前约定](crossover/PROTOCOL.md) · [逐题配对分析](crossover/batch/analysis/REPORT.md) · [离线复验](crossover/REPLAY.md)
 
 [新模型还需要旧的提示和流程吗？](research/harness/README.md) · [七个项目和论文](research/harness/EVIDENCE.md) · [架构设计与反驳](research/harness/DESIGN.md) · [换模型后的对照试验草案](research/harness/MODEL-UPGRADE.md)

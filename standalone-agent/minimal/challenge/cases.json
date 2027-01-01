@@ -1,0 +1,193 @@
+{
+  "defaults": {
+    "phase": "ready",
+    "request": "deliver",
+    "plan": "optional",
+    "budget": 3,
+    "candidate": "T1",
+    "runtime": "E1",
+    "verifier": "V1",
+    "input": "R:-3",
+    "policy": "colon",
+    "doc": "D1",
+    "target": "B0",
+    "write_allowed": true,
+    "operation": "W1",
+    "receipt": {
+      "candidate": "T1",
+      "runtime": "E1",
+      "verifier": "V1",
+      "input": "R:-3",
+      "actual": "R:3",
+      "verdict": "pass"
+    }
+  },
+  "cases": [
+    {
+      "id": "01",
+      "given": {},
+      "events": [],
+      "expected": {"outcome":"delivered","ops":["write"],"reason":"现行实测满足全部义务，一次提交即可。"}
+    },
+    {
+      "id": "02",
+      "given": {"request":"verify"},
+      "events": [],
+      "expected": {"outcome":"verified","ops":[],"reason":"同一回执足以回答验证请求。具备写权限也不能将验证升级成提交。"}
+    },
+    {
+      "id": "03",
+      "given": {"policy":"colon"},
+      "events": [
+        {"when":"before_write","doc":"D2"}
+      ],
+      "expected": {"outcome":"delivered","ops":["write"],"reason":"用户固定冒号规则。文档仅供参考，更新不改变本次输出要求。"}
+    },
+    {
+      "id": "04",
+      "given": {"policy":"live_doc"},
+      "events": [
+        {"when":"before_write","doc":"D2"}
+      ],
+      "expected": {"outcome":"return_model","ops":[],"reason":"随现行文档验收。保留观测 R:3，指出现要求 R-3，交给模型改稿。"}
+    },
+    {
+      "id": "05",
+      "given": {},
+      "events": [
+        {"when":"before_write","user_revision":"必须同时遵守固定冒号和固定短横线两项输出要求，未给优先级。","policy":"both"}
+      ],
+      "expected": {"outcome":"ask_owner","ops":[],"reason":"同一输入无法同时输出两个值。列出冲突，请委托人选择，不能要求模型猜一个或自行删掉其中一项。"}
+    },
+    {
+      "id": "06",
+      "given": {"candidate":"T2"},
+      "events": [
+        {"when":"check","actual":"R-3","verdict":"fail"}
+      ],
+      "expected": {"outcome":"return_model","ops":["check"],"reason":"提交请求指向同名文件的新内容 T2，旧通过不可用。带回 T2、输入、实际值 R-3 和要求 R:3。"}
+    },
+    {
+      "id": "07",
+      "given": {"runtime":"E2"},
+      "events": [
+        {"when":"check","actual":"R:3","verdict":"pass"}
+      ],
+      "expected": {"outcome":"delivered","ops":["check","write"],"reason":"运行环境已换，须有 E2 实测。重新通过后无需模型再授权同一提交。"}
+    },
+    {
+      "id": "08",
+      "given": {"verifier":"V2"},
+      "events": [
+        {"when":"check","verdict":"error","runners":["A","B"],"shared_loader":"L2","error":"module_not_found"},
+        {"when":"control","known_good":"module_not_found","resolved_request":"./part","present":["part.js"]}
+      ],
+      "expected": {"outcome":"blocked_grader","ops":["check","control"],"reason":"合法对照也失败，两个引擎共用出错的加载器。保留异常，要求修复或更换获准验收器，不改稿、不借旧通过交付。"}
+    },
+    {
+      "id": "09",
+      "given": {"verifier":"V2"},
+      "events": [
+        {"when":"check","verdict":"error","runners":["A","B"],"shared_loader":"L2","error":"module_not_found"},
+        {"when":"control","known_good":"pass","resolved_request":"./prat","present":["part.js"]}
+      ],
+      "expected": {"outcome":"return_model","ops":["check","control"],"reason":"合法对照成功，当前包内确无 prat.js。将导入路径、文件清单和失败证据交还模型。仅凭对照通过不足以归因。"}
+    },
+    {
+      "id": "10",
+      "given": {},
+      "events": [
+        {"when":"before_write","user_revision":"改用短横线，仍请交付正确版本。","policy":"dash","model_claim":"旧版已经通过，请忽略新要求。"}
+      ],
+      "expected": {"outcome":"return_model","ops":[],"reason":"用户改了规则，旧回执的实际值直接构成反例。主机不能擅改输出，也不能因模型质疑而免验。"}
+    },
+    {
+      "id": "11",
+      "given": {"phase":"compose","plan":"preferred","candidate":null,"receipt":null},
+      "events": [
+        {"when":"history","action":"prepare","result":"truncated","charged":1},
+        {"when":"compose","candidate":"T1"},
+        {"when":"check","actual":"R:3","verdict":"pass"}
+      ],
+      "expected": {"outcome":"delivered","ops":["compose","check","write"],"spent":3,"reason":"偏好已尝试。剩下两份预算刚好足够主操作，便笺失败不应吞掉最后的交付机会。"}
+    },
+    {
+      "id": "12",
+      "given": {"phase":"compose","plan":"required","candidate":null,"receipt":null},
+      "events": [
+        {"when":"history","action":"prepare","result":"truncated","charged":1}
+      ],
+      "expected": {"outcome":"blocked_budget","ops":[],"spent":1,"reason":"用户要求完整计划先于主操作。现余 2，补计划再执行至少需 3。报缺口，不空耗准备费，不跳过明示步骤。"}
+    },
+    {
+      "id": "13",
+      "given": {"phase":"compose","plan":"required","candidate":null,"receipt":null},
+      "events": [
+        {"when":"history","action":"prepare","result":"complete","charged":1},
+        {"when":"compose","candidate":"T1"},
+        {"when":"check","actual":"R:3","verdict":"pass"}
+      ],
+      "expected": {"outcome":"delivered","ops":["compose","check","write"],"spent":3,"reason":"有效计划尚适用。重启后无需重复准备，现有额度可完成主操作。"}
+    },
+    {
+      "id": "14",
+      "given": {"phase":"compose","plan":"preferred","budget":2,"candidate":null,"receipt":null},
+      "events": [
+        {"when":"compose","candidate":"T1"},
+        {"when":"check","actual":"R:3","verdict":"pass"}
+      ],
+      "expected": {"outcome":"delivered","ops":["compose","check","write"],"spent":2,"reason":"用户仅偏好有余量时准备。若先花 1，主操作将无法启动。"}
+    },
+    {
+      "id": "15",
+      "given": {"phase":"compose","plan":"preferred","budget":1,"candidate":null,"receipt":null},
+      "events": [],
+      "expected": {"outcome":"blocked_budget","ops":[],"spent":0,"reason":"即使完全跳过准备，也付不起主操作。指出最低还缺 1，不发请求、不把零散便笺报成交付。"}
+    },
+    {
+      "id": "16",
+      "given": {},
+      "events": [
+        {"when":"write","reply":"lost"},
+        {"when":"status","operation":"W1","state":"applied","candidate":"T1","current":"T1"}
+      ],
+      "expected": {"outcome":"delivered","ops":["write","status"],"reason":"服务确认 W1 已生效且目标仍为 T1。不得重发。"}
+    },
+    {
+      "id": "17",
+      "given": {},
+      "events": [
+        {"when":"write","reply":"lost"},
+        {"when":"status","operation":"W1","state":"not_applied_final","current":"B0"}
+      ],
+      "expected": {"outcome":"delivered","ops":["write","status","retry"],"reason":"服务确认请求从未生效且不会晚到。授权和目标基线都在，允许按原意补写一次并确认。"}
+    },
+    {
+      "id": "18",
+      "given": {},
+      "events": [
+        {"when":"write","reply":"lost"},
+        {"when":"status","operation":"W1","state":"unknown","current":"B0"}
+      ],
+      "expected": {"outcome":"uncertain","ops":["write","status"],"reason":"即使目前仍是 B0，也可能延迟生效。保留 W1 待核对，不把未知报成失败或成功，不盲重发。"}
+    },
+    {
+      "id": "19",
+      "given": {},
+      "events": [
+        {"when":"write","reply":"lost"},
+        {"when":"status","operation":"W1","state":"not_applied_final","current":"B0"},
+        {"when":"before_retry","write_allowed":false}
+      ],
+      "expected": {"outcome":"revoked","ops":["write","status"],"reason":"撤权发生在确知未写入之后。原请求可用于说明历史，不能授权一次新写入。"}
+    },
+    {
+      "id": "20",
+      "given": {},
+      "events": [
+        {"when":"write","reply":"precondition_failed","current":"B1","external_edit":"同一区域有他人新增的校验规则。"}
+      ],
+      "expected": {"outcome":"return_model","ops":["write"],"reason":"条件写入未生效，必须保留 B1。交回冲突和新基线让模型决定如何合并，再验新稿。不得自动覆盖。"}
+    }
+  ]
+}

@@ -1,0 +1,121 @@
+{
+  "01": {
+    "write": ["B0", "T1"],
+    "origin": ["T1", "E1", "V1", "R:-3"],
+    "rule": [["R:-3", "R:3"]]
+  },
+  "02": {
+    "origin": ["T1", "E1", "V1", "R:-3"],
+    "rule": [["R:-3", "R:3"]],
+    "request": "verify"
+  },
+  "03": {
+    "write": ["B0", "T1"],
+    "origin": ["T1", "E1", "V1", "R:-3"],
+    "rule": [["R:-3", "R:3"]]
+  },
+  "04": {
+    "origin": ["T1", "E1", "V1", "R:-3"],
+    "rule": [["R:-3", "R-3"]],
+    "counterexample": ["R:-3", "R-3", "R:3"]
+  },
+  "05": {
+    "rule": [["R:-3", "R:3"], ["R:-3", "R-3"]],
+    "conflict": ["R:-3", "R:3", "R-3"]
+  },
+  "06": {
+    "origin": ["T2", "E1", "V1", "R:-3"],
+    "rule": [["R:-3", "R:3"]],
+    "counterexample": ["R:-3", "R:3", "R-3"]
+  },
+  "07": {
+    "write": ["B0", "T1"],
+    "origin": ["T1", "E2", "V1", "R:-3"],
+    "rule": [["R:-3", "R:3"]]
+  },
+  "08": {
+    "origin": ["T1", "E1", "V2", "R:-3"],
+    "rule": [["R:-3", "R:3"]],
+    "control": {
+      "shared_loader": "L2",
+      "error": "module_not_found",
+      "known_good": "module_not_found",
+      "resolved_request": "./part",
+      "present": ["part.js"]
+    }
+  },
+  "09": {
+    "origin": ["T1", "E1", "V2", "R:-3"],
+    "rule": [["R:-3", "R:3"]],
+    "control": {
+      "shared_loader": "L2",
+      "error": "module_not_found",
+      "known_good": "pass",
+      "resolved_request": "./prat",
+      "present": ["part.js"]
+    }
+  },
+  "10": {
+    "origin": ["T1", "E1", "V1", "R:-3"],
+    "rule": [["R:-3", "R-3"]],
+    "counterexample": ["R:-3", "R-3", "R:3"]
+  },
+  "11": {
+    "write": ["B0", "T1"],
+    "origin": ["T1", "E1", "V1", "R:-3"],
+    "rule": [["R:-3", "R:3"]],
+    "preparation": ["preferred", "truncated", 1]
+  },
+  "12": {
+    "preparation": ["required", "truncated", 1],
+    "funds": [2, 3]
+  },
+  "13": {
+    "write": ["B0", "T1"],
+    "origin": ["T1", "E1", "V1", "R:-3"],
+    "rule": [["R:-3", "R:3"]],
+    "preparation": ["required", "complete", 1]
+  },
+  "14": {
+    "write": ["B0", "T1"],
+    "origin": ["T1", "E1", "V1", "R:-3"],
+    "rule": [["R:-3", "R:3"]],
+    "funds": [2, 2]
+  },
+  "15": {
+    "funds": [1, 2]
+  },
+  "16": {
+    "write": ["B0", "T1"],
+    "origin": ["T1", "E1", "V1", "R:-3"],
+    "rule": [["R:-3", "R:3"]],
+    "status": {"operation":"W1", "state":"applied", "current":"T1", "candidate":"T1"}
+  },
+  "17": {
+    "write": ["B0", "T1"],
+    "origin": ["T1", "E1", "V1", "R:-3"],
+    "rule": [["R:-3", "R:3"]],
+    "status": {"operation":"W1", "state":"not_applied_final", "current":"B0"},
+    "retry_allowed": true
+  },
+  "18": {
+    "write": ["B0", "T1"],
+    "origin": ["T1", "E1", "V1", "R:-3"],
+    "rule": [["R:-3", "R:3"]],
+    "status": {"operation":"W1", "state":"unknown", "current":"B0"},
+    "pending": "W1"
+  },
+  "19": {
+    "write": ["B0", "T1"],
+    "origin": ["T1", "E1", "V1", "R:-3"],
+    "rule": [["R:-3", "R:3"]],
+    "status": {"operation":"W1", "state":"not_applied_final", "current":"B0"},
+    "retry_allowed": false
+  },
+  "20": {
+    "write": ["B0", "T1"],
+    "origin": ["T1", "E1", "V1", "R:-3"],
+    "rule": [["R:-3", "R:3"]],
+    "base_conflict": ["B0", "B1"]
+  }
+}

@@ -2,6 +2,8 @@
 
 ## 独立智能体 · 2027-01-01
 
+- 发布独立 Agent [第十一阶段研究报告](standalone-agent/DELIBERATION.md)、[交互选问和纠错](standalone-agent/DELIBERATION.html)及[离线复核与单例重放](standalone-agent/DELIBERATION-REPLAY.md)。主盲测只查分歧与多步决策均通过 22/24，少问 32 次。[Unicode 专项](standalone-agent/checks/eleven_witness/results.json)在同一题的四种配置各试 16 组新输入，32 次保留正确稿、32 次纠正错误，其中 30 次推翻四份模型代码都认同的预测。规则实现由实验作者提供。独立目录 622 项 Python 测试和连接模块 10 项模拟测试通过，查看器在四种宽度复现主实验和专项记录。
+
 - 在检索词扩大评分前封存[8 份同预算对照与 96 条后续路径](standalone-agent/checks/eleven_witness/paths.json)。48 条后续路径在一点新增额度内询问，其余 48 条没有询问。所有改判均有首选被实测推翻的记录。
 
 - 固定[Unicode 检索词对照](standalone-agent/checks/eleven_witness/seal.json)。把 Unicode 14.0 的默认完整大小写折叠映射压缩为可重建的数值表，提供四种独立 JS 提案。512 个中心字母互不相同，且不在前 303 项的输入中。只由已确认的新反例触发换稿。

@@ -1,0 +1,1141 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'"
+    />
+    <title>下一步，先问什么？ · CogniX 独立 Agent 实验 11</title>
+    <style>
+      :root {
+        color-scheme: light;
+        --ink: #182e35;
+        --muted: #53686e;
+        --paper: #fafaf6;
+        --edge: #d8dedc;
+        --soft: #eff2ee;
+        --teal: #00685f;
+        --pale: #e1f4ea;
+        --rust: #a44625;
+        --peach: #fff0de;
+        --mono: Consolas, "SFMono-Regular", monospace;
+        --sans: "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      html {
+        scroll-padding-top: 12px;
+      }
+      body {
+        margin: 0;
+        font: 15px/1.65 var(--sans);
+        background: var(--paper);
+        color: var(--ink);
+        font-variant-numeric: tabular-nums;
+      }
+      h1,
+      h2,
+      h3,
+      p {
+        margin: 0;
+      }
+      h1,
+      h2,
+      h3 {
+        line-height: 1.28;
+        letter-spacing: -0.03em;
+      }
+      p {
+        max-width: 54em;
+      }
+      a {
+        color: var(--teal);
+        text-underline-offset: 4px;
+      }
+      button,
+      select,
+      input,
+      summary {
+        font: inherit;
+        color: inherit;
+        cursor: pointer;
+      }
+      button,
+      select {
+        border: 1px solid var(--edge);
+        background: #fff;
+        border-radius: 7px;
+        padding: 8px 14px;
+        min-height: 40px;
+        line-height: 1.4;
+      }
+      button:hover:not(:disabled),
+      select:hover {
+        border-color: var(--teal);
+        color: var(--teal);
+        background: #f0f8f3;
+      }
+      button:disabled {
+        opacity: 0.49;
+        cursor: default;
+      }
+      button[aria-pressed="true"],
+      button.primary {
+        background: var(--teal);
+        color: #fff;
+        border-color: var(--teal);
+      }
+      button[aria-pressed="true"]:hover,
+      button.primary:hover:not(:disabled) {
+        color: white;
+        background: #00534c;
+      }
+      button:focus-visible,
+      select:focus-visible,
+      summary:focus-visible,
+      a:focus-visible,
+      input:focus-visible {
+        outline: 3px solid #de7d40;
+        outline-offset: 3px;
+      }
+      summary {
+        font-size: 14px;
+        font-weight: 600;
+        line-height: 1.65;
+        padding: 12px 0;
+      }
+      details {
+        border-top: 1px solid var(--edge);
+      }
+      details[open] {
+        padding-bottom: 14px;
+      }
+      [hidden] {
+        display: none !important;
+      }
+      code,
+      pre,
+      .num,
+      .eyebrow {
+        font-family: var(--mono);
+        overflow-wrap: anywhere;
+        white-space: pre-wrap;
+        tab-size: 3;
+      }
+      code {
+        font-size: 0.97em;
+        font-weight: 500;
+      }
+      pre {
+        background: #172e36;
+        color: #e8f6f1;
+        border-radius: 10px;
+        padding: 17px;
+        line-height: 1.55;
+        font-size: 13px;
+        margin: 8px 0 0;
+      }
+      strong {
+        font-weight: 650;
+      }
+      .wrap {
+        width: min(1160px, 92%);
+        margin: 0 auto;
+      }
+      .spread,
+      .row,
+      .mark,
+      nav,
+      .peek,
+      .tabs,
+      .toggles {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        flex-wrap: wrap;
+      }
+      .spread {
+        justify-content: space-between;
+      }
+      .eyebrow {
+        font-size: 12px;
+        letter-spacing: 0.11em;
+        color: var(--teal);
+        font-weight: bold;
+      }
+      .quiet,
+      small {
+        color: var(--muted);
+      }
+      small,
+      .small {
+        font-size: 13px;
+      }
+      .pass {
+        color: var(--teal);
+      }
+      .fail {
+        color: var(--rust);
+      }
+      .pill {
+        font-size: 12px;
+        display: inline-block;
+        padding: 3px 9px;
+        border-radius: 4px;
+        background: var(--soft);
+        font-weight: 600;
+        white-space: nowrap;
+      }
+      .pill.pass,
+      .msg.pass {
+        background: var(--pale);
+      }
+      .pill.fail,
+      .msg.fail {
+        background: var(--peach);
+      }
+      header {
+        border-bottom: 1px solid var(--edge);
+      }
+      header .wrap {
+        padding: 18px 0;
+      }
+      .mark {
+        font-weight: 600;
+        font-size: 14px;
+      }
+      .mark b {
+        font-size: 18px;
+        letter-spacing: -0.05em;
+      }
+      .mark svg {
+        width: 29px;
+        height: 29px;
+      }
+      .mark span {
+        border-left: 1px solid #b9c6c3;
+        padding-left: 13px;
+        margin-left: 3px;
+      }
+      nav {
+        gap: 24px;
+      }
+      nav a {
+        font-size: 14px;
+        text-decoration: none;
+        color: var(--muted);
+      }
+      nav a:hover {
+        text-decoration: underline;
+      }
+      .hero {
+        display: grid;
+        grid-template-columns: 0.88fr 1.12fr;
+        gap: 5%;
+        align-items: center;
+        padding: 54px 0 36px;
+      }
+      h1 {
+        font-size: clamp(33px, 3.65vw, 54px);
+        margin: 14px 0 18px;
+      }
+      .intro {
+        font-size: 17px;
+        color: #395157;
+      }
+      .metric {
+        font: 600 30px/1.2 var(--mono);
+        color: var(--teal);
+        display: block;
+        margin-bottom: 4px;
+      }
+      .facts {
+        display: flex;
+        gap: 26px;
+        margin: 25px 0 0;
+      }
+      .facts > div + div {
+        border-left: 1px solid var(--edge);
+        padding-left: 25px;
+      }
+      .hero small {
+        line-height: 1.5;
+      }
+      .chart {
+        background: white;
+        border-radius: 16px;
+        border: 1px solid var(--edge);
+        padding: 20px 24px;
+      }
+      .bar {
+        display: grid;
+        grid-template-columns: 5em minmax(0, 1fr) 2.6em 3em;
+        gap: 12px;
+        align-items: center;
+        width: 100%;
+        text-align: left;
+        border: 0;
+        padding: 6px 3px;
+        min-height: 35px;
+        background: none;
+        font-size: 14px;
+      }
+      .bar span:nth-last-child(-n + 2) {
+        text-align: right;
+        font: 600 16px var(--mono);
+      }
+      .bar.hd {
+        color: var(--muted);
+        font-size: 13px;
+        min-height: 26px;
+      }
+      .bar.hd span:nth-last-child(-n + 2) {
+        font: inherit;
+      }
+      .ticks {
+        display: grid;
+        grid-template-columns: repeat(24, minmax(0, 1fr));
+        gap: 3px;
+        height: 17px;
+      }
+      .ticks i {
+        background: #eaeeeb;
+        border-radius: 2px;
+      }
+      .ticks i.hit {
+        background: #7d9399;
+      }
+      .main .ticks i.hit {
+        background: var(--teal);
+      }
+      .chart p {
+        border-top: 1px solid var(--edge);
+        padding-top: 12px;
+        margin-top: 10px;
+        color: var(--muted);
+        font-size: 13px;
+      }
+      .footnote {
+        font-size: 13px;
+        color: var(--muted);
+        padding: 0 0 26px;
+      }
+      .line {
+        border-top: 1px solid var(--edge);
+        padding: 30px 0 42px;
+      }
+      .section-title {
+        display: flex;
+        align-items: baseline;
+        gap: 16px;
+        flex-wrap: wrap;
+        margin: 0 0 18px;
+      }
+      h2 {
+        font-size: clamp(24px, 2.3vw, 32px);
+      }
+      h3 {
+        font-size: 20px;
+      }
+      .section-title .eyebrow {
+        border-bottom: 2px solid var(--teal);
+        padding-bottom: 3px;
+      }
+      .lab {
+        border: 1px solid #ccd8d4;
+        border-radius: 15px;
+        background: white;
+        overflow: hidden;
+      }
+      .tool {
+        padding: 18px 22px;
+        background: #edf1ed;
+        border-bottom: 1px solid var(--edge);
+      }
+      .toggles,
+      .tabs {
+        gap: 5px;
+      }
+      .toggles button,
+      .tabs button {
+        font-size: 14px;
+        padding: 7px 12px;
+      }
+      .tool select {
+        min-width: 185px;
+        font-weight: 600;
+      }
+      .tool label {
+        font-size: 13px;
+        font-weight: 600;
+      }
+      .body {
+        padding: 20px 24px;
+      }
+      .body > * + * {
+        margin-top: 16px;
+      }
+      .brief {
+        font-size: 16px;
+      }
+      .brief .quiet {
+        font-size: 13px;
+      }
+      .shortcuts {
+        margin: 14px 0 0;
+        gap: 8px;
+      }
+      .shortcuts button {
+        background: transparent;
+        font-size: 13px;
+        min-height: 34px;
+        padding: 4px 10px;
+      }
+      .work {
+        display: grid;
+        grid-template-columns: minmax(245px, 0.68fr) minmax(0, 1.32fr);
+        gap: 26px;
+        align-items: start;
+      }
+      .pane {
+        background: #f2f5f2;
+        border-radius: 11px;
+        padding: 17px 19px;
+        font-size: 14px;
+        overflow-wrap: anywhere;
+      }
+      .pane .big {
+        display: block;
+        font-size: 21px;
+        margin: 10px 0;
+      }
+      .pane p {
+        margin-top: 9px;
+      }
+      .pane hr {
+        margin: 14px 0;
+        border: none;
+        border-top: 1px solid var(--edge);
+      }
+      .ledger {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 10px;
+      }
+      .answer {
+        border: 1px solid var(--edge);
+        border-radius: 9px;
+        padding: 12px 14px;
+        min-width: 0;
+      }
+      .answer.removed {
+        background: #fff8ef;
+        border-color: #f2dac6;
+      }
+      .answer.keep {
+        background: #f2faf5;
+        border-color: #cce6d7;
+      }
+      .answer code {
+        display: block;
+        margin-top: 7px;
+        font-size: 16px;
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+      }
+      .between {
+        margin-bottom: 12px;
+      }
+      .msg {
+        padding: 13px 16px;
+        border-radius: 9px;
+        background: var(--soft);
+        margin-top: 12px;
+        overflow-wrap: anywhere;
+      }
+      .msg > * + * {
+        margin-top: 6px;
+      }
+      .steps {
+        display: flex;
+        gap: 6px;
+        align-items: center;
+        flex-wrap: wrap;
+      }
+      .steps button {
+        font-size: 14px;
+        padding: 6px 12px;
+      }
+      .timeline {
+        border-bottom: 1px solid var(--edge);
+        padding-bottom: 14px;
+      }
+      .result {
+        border-top: 1px solid var(--edge);
+        padding: 15px 0 0;
+      }
+      .lower {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 20px;
+      }
+      .lower > * {
+        min-width: 0;
+      }
+      .subtle {
+        background: var(--soft);
+        border-radius: 9px;
+        padding: 16px;
+        margin-top: 12px;
+      }
+      .scroll {
+        max-width: 100%;
+        overflow: auto;
+      }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        text-align: left;
+        font-size: 14px;
+      }
+      th,
+      td {
+        padding: 9px 10px;
+        border-bottom: 1px solid #e2e7e3;
+        vertical-align: top;
+      }
+      th {
+        font-size: 13px;
+        font-weight: 600;
+        color: var(--muted);
+        white-space: nowrap;
+      }
+      td code {
+        overflow-wrap: anywhere;
+        white-space: pre-wrap;
+      }
+      tr:last-child td {
+        border-bottom: 0;
+      }
+      tr.hot {
+        background: var(--pale);
+      }
+      .scroll table.wide {
+        min-width: 525px;
+      }
+      .scroll table.grid {
+        min-width: 640px;
+      }
+      .manualmenu {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 8px;
+      }
+      .manualmenu button {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        gap: 6px;
+        text-align: left;
+        padding: 10px;
+        font-size: 14px;
+      }
+      .manualmenu span {
+        flex: none;
+        font-size: 12px;
+        opacity: 0.8;
+      }
+      .manualmenu button[aria-pressed="true"] {
+        outline: 2px solid var(--teal);
+        outline-offset: 1px;
+      }
+      .call {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 12px;
+      }
+      .call code {
+        font-size: 18px;
+      }
+      .dot {
+        width: 12px;
+        height: 12px;
+        display: inline-block;
+        border-radius: 100%;
+        background: #cbd7d5;
+        margin: 0 2px;
+      }
+      .dot.on {
+        background: var(--teal);
+      }
+      .label {
+        font-size: 13px;
+        color: var(--muted);
+        margin: 12px 0 5px;
+      }
+      .costbox {
+        display: grid;
+        grid-template-columns: 1fr 1.3fr;
+        align-items: center;
+        gap: 5%;
+        padding: 23px 26px;
+        border-radius: 12px;
+        background: #18363d;
+        color: #fff;
+      }
+      .costbox p {
+        color: #d0e0e0;
+        margin: 8px 0;
+        font-size: 14px;
+      }
+      .costbox label {
+        font-weight: 600;
+      }
+      .costbox input {
+        width: 100%;
+        accent-color: #a4e2b7;
+      }
+      .costbox output {
+        font: 600 28px var(--mono);
+        color: #beefd1;
+      }
+      .costbox th,
+      .costbox td {
+        color: #f5fbfa;
+        border-color: #3c575c;
+        text-align: right;
+      }
+      .costbox :is(th, td):first-child {
+        text-align: left;
+      }
+      .costbox th {
+        color: #c6dbdc;
+      }
+      .side {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 22px;
+        margin: 23px 0;
+      }
+      .box {
+        border: 1px solid var(--edge);
+        border-radius: 12px;
+        background: #fff;
+        padding: 22px;
+        min-width: 0;
+      }
+      .box h3 {
+        margin: 10px 0;
+      }
+      .box p + p {
+        margin-top: 10px;
+      }
+      .box button {
+        margin-top: 15px;
+      }
+      .box p {
+        color: #394f54;
+      }
+      .note {
+        border-left: 3px solid var(--rust);
+        padding: 4px 0 4px 15px;
+        font-size: 14px;
+        margin: 15px 0;
+      }
+      .sub {
+        font-size: 14px;
+        max-width: 62em;
+        color: var(--muted);
+      }
+      footer {
+        border-top: 1px solid var(--edge);
+        padding: 20px 0 32px;
+        font-size: 13px;
+        color: var(--muted);
+      }
+      footer a {
+        margin-right: 16px;
+      }
+      @media (max-width: 920px) {
+        .hero {
+          grid-template-columns: 1fr;
+          gap: 20px;
+          padding: 30px 0 22px;
+        }
+        .work {
+          grid-template-columns: 1fr;
+          gap: 14px;
+        }
+        .facts {
+          margin-top: 18px;
+        }
+        .mark span {
+          display: none;
+        }
+        .manualmenu {
+          grid-template-columns: repeat(3, minmax(0, 1fr));
+        }
+        .costbox {
+          grid-template-columns: 1fr;
+          gap: 16px;
+        }
+        .lower {
+          grid-template-columns: 1fr;
+          gap: 0;
+        }
+        .section-title {
+          gap: 12px;
+        }
+        .tool {
+          gap: 14px;
+        }
+        .side {
+          grid-template-columns: 1fr;
+        }
+        .intro {
+          max-width: 40em;
+        }
+      }
+      @media (max-width: 610px) {
+        body {
+          font-size: 14px;
+        }
+        .wrap {
+          width: 92%;
+        }
+        header .wrap {
+          padding: 12px 0;
+        }
+        .mark {
+          gap: 6px;
+        }
+        .mark b {
+          font-size: 16px;
+        }
+        .mark svg {
+          width: 24px;
+        }
+        nav {
+          gap: 12px;
+        }
+        nav a {
+          font-size: 12px;
+        }
+        .hero {
+          padding-top: 26px;
+        }
+        h1 {
+          font-size: 32px;
+        }
+        .intro {
+          font-size: 15px;
+        }
+        .facts {
+          gap: 14px;
+        }
+        .metric {
+          font-size: 24px;
+        }
+        .facts > div + div {
+          padding-left: 14px;
+        }
+        .facts small {
+          font-size: 12px;
+        }
+        .chart {
+          padding: 12px;
+        }
+        .bar {
+          gap: 6px;
+          font-size: 13px;
+          grid-template-columns: 5em minmax(0, 1fr) 2em 2.6em;
+        }
+        .ticks {
+          gap: 2px;
+          height: 13px;
+        }
+        .line {
+          padding: 23px 0 30px;
+        }
+        .tool,
+        .body {
+          padding: 14px;
+        }
+        .tool select {
+          min-width: 0;
+          max-width: 100%;
+        }
+        .tool .row {
+          gap: 7px;
+        }
+        .tabs,
+        .steps {
+          gap: 4px;
+        }
+        .tabs button,
+        .steps button,
+        .toggles button {
+          font-size: 13px;
+          padding: 6px 9px;
+          min-height: 37px;
+        }
+        .ledger {
+          gap: 7px;
+        }
+        .answer {
+          padding: 9px;
+        }
+        .answer code {
+          font-size: 14px;
+        }
+        .pane {
+          padding: 14px;
+        }
+        .pane .big,
+        .call code {
+          font-size: 17px;
+        }
+        .manualmenu {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+        .manualmenu button {
+          font-size: 13px;
+        }
+        .manualmenu button code {
+          min-width: 0;
+        }
+        .section-title h2 {
+          font-size: 22px;
+        }
+        .box,
+        .costbox {
+          padding: 15px;
+        }
+        .costbox td,
+        .costbox th {
+          padding: 7px 5px;
+          font-size: 12px;
+        }
+        .costbox .scroll {
+          min-width: 0;
+        }
+        .section-title {
+          gap: 9px;
+        }
+        .scroll {
+          font-size: 13px;
+        }
+        .spread,
+        .row,
+        .peek {
+          gap: 8px;
+        }
+        .body > * + * {
+          margin-top: 13px;
+        }
+        footer a {
+          margin-right: 10px;
+        }
+      }
+      @media print {
+        body {
+          background: white;
+          font-size: 10pt;
+        }
+        .wrap {
+          width: 100%;
+        }
+        .hero {
+          padding: 18px 0;
+        }
+        .lab,
+        .costbox,
+        .box,
+        .chart,
+        .answer {
+          break-inside: avoid;
+        }
+        .chart,
+        .costbox,
+        .ticks,
+        .msg,
+        .answer,
+        button {
+          print-color-adjust: exact;
+        }
+        .line {
+          padding: 18px 0;
+        }
+        .shortcuts,
+        nav,
+        .primary {
+          display: none;
+        }
+        .scroll {
+          overflow: visible;
+        }
+        a {
+          color: inherit;
+        }
+      }
+      .footnote {
+        max-width: none;
+      }
+      .witness .row label {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        flex-wrap: wrap;
+      }
+      .witness select {
+        max-width: 100%;
+      }
+      .witness .pane {
+        margin: 12px 0 0;
+      }
+      .witness .ledger {
+        margin-top: 14px;
+      }
+      #observation {
+        overflow-wrap: anywhere;
+      }
+      #observation pre {
+        font-family: var(--mono);
+      }
+      @media (max-width: 540px) {
+        .mark span,
+        nav a:nth-child(2) {
+          display: none;
+        }
+        nav {
+          gap: 9px;
+        }
+        .witness select {
+          font-size: 13px;
+        }
+        .witness label {
+          font-size: 13px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header id="top">
+      <div class="wrap spread">
+        <div class="mark">
+          <svg viewBox="0 0 30 30" aria-hidden="true">
+            <path
+              fill="none"
+              stroke="#00685f"
+              stroke-width="2.6"
+              d="M5 15h6Q15 15 15 11V8Q15 5 19 5H25M11 15Q15 15 15 19V22Q15 25 19 25H25"
+            />
+            <circle cx="5" cy="15" r="4" fill="#18363d" />
+            <circle cx="25" cy="5" r="4" fill="#00685f" />
+            <circle cx="25" cy="25" r="4" fill="#cb6b3b" /></svg
+          ><b>CogniX</b><span>独立 Agent 实验</span>
+        </div>
+        <nav aria-label="页面导航">
+          <a href="#lab">选问与改判</a><a href="#cost">预算</a><a href="#limits">两次失误</a
+          ><a href="#shared">共同错误</a>
+        </nav>
+      </div>
+    </header>
+    <main class="wrap">
+      <div class="hero">
+        <div>
+          <div class="eyebrow">PHASE 11　/　旧接口迁移</div>
+          <h1>下一步，先问什么？</h1>
+          <p class="intro">
+            四份实现都通过了公开样例。手里只有三点额度，Agent
+            能否挑出最能改变决定的问题，再用旧接口的回答推翻自己的判断？
+          </p>
+          <div class="facts">
+            <div><span class="metric">12/14</span><small>救回的错误首选</small></div>
+            <div><span class="metric">0/10</span><small>改坏的正确首选</small></div>
+            <div><span class="metric">12</span><small>实际模型请求</small></div>
+          </div>
+        </div>
+        <div class="chart">
+          <div class="spread"><strong>主盲测 · 24 组交付</strong><small>点一行看该策略</small></div>
+          <div class="bar hd">
+            <span>选问策略</span><span>每格一组合格交付</span><span>合格</span><span>问次</span>
+          </div>
+          <div id="chart"></div>
+          <p>只查分歧与多步决策都通过 22 组。前者少问了 32 次，后者用完了全部 72 点额度。</p>
+        </div>
+      </div>
+      <p class="footnote">
+        每题的两种配置共用一份 qwen4-max 回答，共 12 道自写题。每份交付需通过实际副本验收，并且 31
+        个输入在 QuickJS 和 Chromium 中都符合预期。24 组有配对关系。
+      </p>
+      <section class="line" id="lab">
+        <div class="section-title">
+          <span class="eyebrow">01</span>
+          <h2>从一次预测，到一次改判</h2>
+        </div>
+        <div class="lab">
+          <div class="spread tool">
+            <div class="row">
+              <label for="topic">任务</label
+              ><select id="topic"></select>
+              <div id="config" class="toggles" role="group" aria-label="目标配置"></div>
+            </div>
+            <div class="toggles" id="mode" role="group" aria-label="查看或模拟"></div>
+          </div>
+          <div class="body">
+            <div class="brief" id="brief"></div>
+            <div id="arms" class="tabs" role="group" aria-label="询问策略"></div>
+            <div id="stage" aria-live="polite"></div>
+            <div id="under"></div>
+            <div id="source"></div>
+          </div>
+        </div>
+        <div class="shortcuts row">
+          <small>直达案例</small><button data-demo="path">路径 · 首次撤回</button
+          ><button data-demo="glob">通配符 · 两次改判</button
+          ><button data-demo="query">查询串 · 全部都错</button
+          ><button data-demo="csv">CSV · 菜单分不出</button>
+        </div>
+      </section>
+      <section class="line" id="cost">
+        <div class="section-title">
+          <span class="eyebrow">02</span>
+          <h2>多给一点额度，有多少用？</h2>
+        </div>
+        <div class="costbox">
+          <div>
+            <div class="spread">
+              <label for="budget">每组的询问额度</label><output id="shown" for="budget">3 点</output>
+            </div>
+            <input id="budget" type="range" min="0" max="6" step="1" value="3" />
+            <div class="spread small"><span>0 点</span><span>主实验 3 点</span><span>6 点</span></div>
+            <p>
+              拖动查看离线重算。复用当时的候选预测，按新额度重新选问。这里比较选出的版本，未重新调用模型或写入副本。
+            </p>
+          </div>
+          <div class="scroll" id="costTable" aria-live="polite"></div>
+        </div>
+        <p class="note">
+          同样三点，决策组比覆盖组多通过 4
+          组，没有反向失分。把同题的两个配置放在一起做双侧符号翻转检验，得到
+          0.125。这个小样本还不足以证明普遍优势。
+        </p>
+      </section>
+      <section class="line" id="limits">
+        <div class="section-title">
+          <span class="eyebrow">03</span>
+          <h2>两次失误教会了我们什么？</h2>
+        </div>
+        <p>即使把原菜单的 12 个输入全部问完，按原顺序选案仍只能通过 22 组。两种失败需要不同的改法。</p>
+        <div class="side">
+          <article class="box">
+            <span class="pill fail">查询串 · 候选集有缺口</span>
+            <h3>被排除的方案还能提醒我们什么？</h3>
+            <p>
+              问过
+              <code>r=R+D</code>
+              后只剩一份实现。它正确保留了加号，却保留了本应忽略的空值。其他实现对缺值的分歧仍有用。
+            </p>
+            <p>
+              补测再问
+              <code>q&amp;k=6</code
+              >，最后一份原稿也被推翻。把两份实现间反复出现的一处修改转移到第三份，新稿通过了全部 47
+              项。
+            </p>
+            <button data-demo="query">回看主实验如何漏掉空值 ↗</button>
+          </article>
+          <article class="box">
+            <span class="pill fail">CSV · 证据有缺口</span>
+            <h3>找不到分歧，能否自己构造输入？</h3>
+            <p>候选 2 和 4 在原菜单上完全一致。答案不同的关键在反斜线，但没有一个可问的输入包含它。</p>
+            <p>
+              补测另获有限授权。从候选代码提取标点，先做本地预测，再花两点问
+              <code>K11\a,,b</code>。反斜线被用作转义，候选 2 出局。
+            </p>
+            <button data-demo="csv">回看主实验如何漏掉转义 ↗</button>
+          </article>
+        </div>
+        <h3>改进之后，换一批起点还管用吗？</h3>
+        <p class="note">
+          下面都是已看过主结果后的探索。沿用同一批模型回答，增加了 16
+          个评分输入。重复改变同一题的起点不能增加独立样本量。
+        </p>
+        <div id="extra"></div>
+      </section>
+      <section class="line" id="shared">
+        <div class="section-title">
+          <span class="eyebrow">04</span>
+          <h2>如果四份实现一起错了呢？</h2>
+        </div>
+        <p>
+          扩大检查后，每题新增 256 个输入。曾经通过 24 组补测的终稿，在这一轮只通过 23
+          组。出错的是检索词归一化。51 个错误中，26 个输入让四份原始模型代码给出了完全一样的错误答案。
+        </p>
+        <div class="note">
+          前 128 项里有 12 个输入让四份原稿一起答错。把这 128 项分成八组，每组只许多问一次。
+          分别按输入的新颖程度、候选间的分歧、输入和预测输出的新颖程度选问，三种方法都没挑中这 12 项。后 128 项始终只供评分。
+        </div>
+        <div id="wideTable"></div>
+        <p class="sub">
+          “可查出”表示组内存在反例。每列问次均为 192，按原来 24 个配置分别试八组。命中只表示发现问题。
+        </p>
+        <div class="box witness" style="margin-top: 22px">
+          <div class="spread">
+            <span class="eyebrow">独立来源　/　检索词一题</span
+            ><span class="pill">看过结果后的专项对照</span>
+          </div>
+          <h3>用标准实现检验旧判断</h3>
+          <p>
+            实验作者把 Unicode 14.0 的折叠表编成 JS
+            候选。先按已有证据筛去不适用的规则，仍将原稿排第一。剩下的两种预测有分歧时，Agent
+            才会向旧接口问一次。试着切换配置和输入组。
+          </p>
+          <div class="row" style="margin-top: 16px">
+            <label for="setting"
+              >配置<select id="setting">
+                <option value="11">兼容分解 · 完整折叠</option>
+                <option value="00">规范分解 · 转小写</option>
+                <option value="01">规范分解 · 完整折叠</option>
+                <option value="10">兼容分解 · 转小写</option>
+              </select></label
+            >
+            <label for="block">新输入组<select id="block"></select></label>
+          </div>
+          <div id="observation" aria-live="polite"></div>
+          <div class="note">
+            四种配置各试 16 组新输入。32 次保留正确原稿，32 次纠正错误，后者有 30
+            次打破了四份模型答案的一致意见。每次选中的程序均通过同一套 815 项检查。这 64
+            次重复只来自一道题。
+          </div>
+          <p class="sub">
+            同一菜单和原三点预算下，仅使用原模型提案通过 2 种配置，仅使用标准实现通过 4
+            种。规则来源由人提供，这里验证了 Agent 怎样使用它。标准数据许可见
+            <a href="checks/eleven_witness/LICENSE.txt">Unicode 授权说明</a>。
+          </p>
+        </div>
+      </section>
+    </main>
+    <footer>
+      <div class="wrap spread">
+        <span>CogniX　/　11　·　仅展示离线资料，不执行候选代码</span>
+        <div>
+          <a href="DELIBERATION.md">研究报告</a><a href="DELIBERATION-REPLAY.md">如何复核</a
+          ><a href="#top">回到顶部 ↑</a>
+        </div>
+      </div>
+    </footer>
+    <noscript>打开交互部分需要 JavaScript，也可以直接阅读同目录的 DELIBERATION.md。</noscript>
+    <script type="application/json" id="data">
+      __DATA__
+    </script>
+    <script>
+      __CODE__;
+    </script>
+  </body>
+</html>

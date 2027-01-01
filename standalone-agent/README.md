@@ -2,13 +2,15 @@
 
 给它目标、可用操作、限制和已知事实，它决定下一步。给它这一步的回执，它重新判断剩余目标、证据和花费。它可以说“还差一次”“这条路无法保证完成”或“原请求结果未明，先别重发”。
 
-**默认离线运行，只需 Python 3.11 标准库。** 整个目录可以单独复制。第一阶段在内存中推演，第二阶段在独立目录内实际读写和核验，第三阶段让模型提出可检验的解释、实验和修法。任务文件是受信的规则说明，程序无法自行发现说明中的事实错误。在线调用需要显式授权，命令行使用 `--cognix`，最新独立接口使用 `ledger=Path(...)`，沿用桌面端保存的连接。
+**默认离线运行，基础示例只需 Python 3.11 标准库。** 整个目录可以单独复制。第一阶段在内存中推演，第二阶段在独立目录内实际读写和核验，第三阶段让模型提出可检验的解释、实验和修法。工程副本还需要 Node 和相关 JS 依赖。任务文件是受信的规则说明，程序无法自行发现说明中的事实错误。在线调用需要显式授权，相关命令行使用 `--cognix`，部分研究接口使用 `ledger=Path(...)`，沿用桌面端保存的连接。
 
 ## 怎样选择下一步，怎样发现自己判断错了
 
-[第十一阶段实验约定](checks/eleven/PROTOCOL.md)让同一批候选在看不到目标配置时，先预测、再询问旧接口、根据反证重新选择。先比较修订之前的选问效果，再检查追加提案能否纠错。
+[第十一阶段结果](DELIBERATION.md) · [逐条看改判或自己选问](DELIBERATION.html) · [重放、示例与证据索引](DELIBERATION-REPLAY.md) · [事先约定](checks/eleven/PROTOCOL.md)
 
-在本目录按[工程依赖说明](INTEGRATED.md)准备 QuickJS 与 TypeScript 后，运行 `python -X utf8 -B -S -m deliberation deliberation/example.json --out runs/catalog-first`。请用新目录。查看 `steps.jsonl` 中预先登记的预测与复查，`src-copy/port.js` 是实际副本。示例完全离线，验收只保证已观察的调用。运行 `python -X utf8 -B -S -m checks.eleven` 检查[正式试验清单](checks/eleven/seal.json)。
+以独立控制器为核心，隔离运行多份候选，按声明顺序接收并发预测。主盲测含 12 题和 24 个部署。直接取首选、按输入覆盖度问、多步决策分别通过 10、18、22 组。只查分歧同样通过 22 组，少问 32 次。扩大输入后，四份模型代码仍有共同错误。[检索词专项](checks/eleven_witness/PLAN.md)给出人工提供另一种实现后，由控制器自己选问、复现反例和重新交付的例子。
+
+在本目录运行 `python -X utf8 -B -S -m checks.eleven_review.verify` 可离线核对第十一阶段记录。按[工程依赖说明](INTEGRATED.md)准备 QuickJS 与 TypeScript 后，运行 `python -X utf8 -B -S -m deliberation deliberation/example.json --policy dispute --out runs/catalog-first` 试用只查分歧。请用新目录。查看 `steps.jsonl` 中预先登记的预测与复查，`src-copy/port.js` 是实际副本。示例完全离线，验收只保证已观察的调用。
 
 已知两处漏放后的[补充实验](checks/eleven_extra/PLAN.md)另用 `python -X utf8 -B -S -m challenge_agent challenge_agent/example.json --out runs/challenge-first`。示例在原有预算内查出两处不同的错误，尝试从三份都不合格的实现中组合新稿。只有另列 `extension.allowed` 才能询问原清单以外的输入。
 

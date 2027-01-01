@@ -2,6 +2,8 @@
 
 ## 独立智能体 · 2027-01-01
 
+- 在扩大输入揭晓前保存[6,272 个本地预测和 1,152 次选问](standalone-agent/checks/eleven_boundary/choices.json)。只读复核逐项重算了多步决策和补测终稿的三种选问，均未使用新的模型请求。
+
 - 固定[组合生成程序和 3,072 个新输入的摘要](standalone-agent/checks/eleven_boundary/seal.json)。两种既有终稿在每题八组新输入中分别选问，每组 16 选 1，另留 128 项只供核对。测试覆盖输入分离、选择、复现和引擎分歧。
 
 - 登记[第十一阶段的扩大输入检查](standalone-agent/checks/eleven_boundary/PLAN.md)。单独检验既有终稿在每题新增的 256 个组合上的表现，比较有一次额外授权时能否利用输出预测找出共同失误。不增加在线请求。

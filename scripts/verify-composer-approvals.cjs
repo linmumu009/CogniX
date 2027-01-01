@@ -128,7 +128,7 @@ export default function (pi) {
     if (stepConnection) chats.push(['step-qa','扩展确认验收','stepcode',stepConnection,step.model]);
     await fs.writeFile(path.join(profile,'conversations.json'),JSON.stringify({version:2,selected:'codex-qa',
       chats:chats.map(([id,title,harness,c,model])=>({id,title,harness,model,cwd:work,
-        providerId:c.id,providerRevision:c.revision,updated:Date.now(),messages:[],draft:''}))}));
+        ...(toolbar && {reasoningEffort:'high'}),providerId:c.id,providerRevision:c.revision,updated:Date.now(),messages:[],draft:''}))}));
     await open();
     const win = await app.browserWindow(page);
     try {await win.evaluate(window=>window.setContentSize(1080,740));}
@@ -207,7 +207,7 @@ export default function (pi) {
             row.querySelector('.compose-utilities').getBoundingClientRect().bottom,
           tools: [...row.querySelectorAll('button:not([hidden])')].map(button => button.id),
         }));
-        assert.ok(layout.model>=90,`model label loses its space at ${width}px`);
+        assert.ok(layout.model>=90,`model label loses its space at ${width}px (${layout.model}px)`);
         assert.equal(layout.actionsBelow,width!==1240);
         assert.deepEqual(layout.tools,['pickFiles','composerApproval','pickHarness','pickModel','dictate','send']);
         assert.ok(await page.locator('.compose-tools').evaluate(row => {

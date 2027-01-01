@@ -135,12 +135,24 @@ async function verify() {
     assert.equal(await live(),false);
     await expect(id('speechStatus')).toContainText('503');
     await id('dictationRetry').click();
-    await expect.poll(async () => await id('speechDialog').isVisible() ? await id('speechStatus').innerText() : 'ok').toBe('ok');
+    await expect(id('speechDialog')).toBeHidden();
     await expect(id('prompt')).toHaveValue('已有草稿\n听写草稿。');
     assert.equal(requests.length,2);
     assert.deepEqual(requests[0],requests[1]);
     assert.equal(await app.evaluate(()=>globalThis.micCount),1);
     assert.deepEqual(await page.evaluate(async ()=>(await window.cognix.providers.list()).find(r=>r.id==='local').models),[]);
+    await id('desktopSettings').click();
+    await id('settingsSearch').fill('听写');
+    await page.locator('.preference-search-result').filter({hasText:'听写模型'}).click();
+    await expect(id('dictationModel')).toHaveValue('audio-only');
+    await id('clearDictation').click();
+    await expect(id('clearDictation')).toBeHidden();
+    assert.equal(await page.evaluate(()=>window.cognix.media.dictation()),null);
+    await page.keyboard.press('Escape');
+    await id('dictate').click();
+    await expect(id('dictationProvider')).toHaveValue('');
+    assert.equal(await live(),false);
+    assert.equal(requests.length,2);
     assert.deepEqual(issues,[]);
     console.log(process.platform,process.arch,'project settings, browser, tools, microphone, restart, cancel, retry and draft verified');
   } finally {

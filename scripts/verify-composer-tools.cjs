@@ -30,6 +30,16 @@ async function verify() {
   const web = () => loc('researchOptions');
   const media = () => loc('openMedia');
   const modal = () => loc('modal');
+  const mic = () => loc('dictate');
+  const add = () => loc('pickFiles');
+  const anchor = item => baseline ? item : add();
+  async function showTools() {
+    if (!baseline) await add().click();
+  }
+  async function openWeb() {
+    await showTools();
+    await web().click();
+  }
   async function open() {
     app = await _electron.launch({executablePath:exe || process.env.COGNIX_TEST_ELECTRON_EXE ||
       path.join(root,'build/electron-45.6.0/electron.exe'),
@@ -65,7 +75,8 @@ async function verify() {
   }
   async function bounds(width) {
     return page.evaluate(width => {
-      const tools = ['pickFiles','composerApproval','pickHarness','pickModel','researchOptions','openMedia','send']
+      const options = document.getElementById('dictate') ? ['dictate'] : ['researchOptions','openMedia'];
+      const tools = ['pickFiles','composerApproval','pickHarness','pickModel',...options,'send']
         .filter(id => !document.getElementById(id).hidden);
       const row = document.querySelector('.compose-tools').getBoundingClientRect();
       const items = tools.map(id => {
@@ -79,7 +90,7 @@ async function verify() {
         if (a.left < b.right-.5 && b.left < a.right-.5 && a.top < b.bottom-.5 && b.top < a.bottom-.5)
           throw new Error(a.id+' overlaps '+b.id);
       }
-      const icons = items.filter(item => ['researchOptions','openMedia'].includes(item.id));
+      const icons = items.filter(item => options.includes(item.id));
       if (icons.some(icon => icon.width !== width || icon.height !== width))
         throw new Error('Tool targets must be '+width+' square CSS pixels: '+JSON.stringify(icons));
       return Object.fromEntries(items.map(item => [item.id,Math.round(item.width)]));
@@ -87,7 +98,7 @@ async function verify() {
   }
   async function tip(trigger, label, input, running = false) {
     const tooltip = page.locator('#surfaceTooltip:popover-open');
-    const target = trigger === 'web' ? web() : media();
+    const target = trigger === 'mic' ? mic() : trigger === 'web' ? web() : media();
     await loc('prompt').hover();
     if (input === 'mouse') {
       await loc('prompt').click();
@@ -131,6 +142,20 @@ async function verify() {
     await expect(trigger).toBeFocused();
   }
   async function icons(zh, running = false) {
+    if (!baseline) {
+      await expect(mic()).toBeEnabled();
+      await expect(mic()).toHaveAccessibleName(zh ? '听写' : 'Dictate');
+      await expect(mic().locator('[data-icon=microphone] svg')).toBeVisible();
+      await iconOnly(mic());
+      await expect(loc('composer').locator('#openMedia,#researchOptions')).toHaveCount(0);
+      await showTools();
+      await expect(web()).toHaveAccessibleName(zh ? '本轮网页工具' : 'Web tools for this turn');
+      await expect(web()).toBeEnabled({enabled:!running});
+      await expect(media()).toHaveAccessibleName(zh ? '图像与语音' : 'Images and voice');
+      await expect(media()).toBeEnabled();
+      await escape(add());
+      return;
+    }
     for (const [button,name,symbol] of [[web(),zh ? '本轮网页工具' : 'Web tools for this turn','globe'],
       [media(),zh ? '图像与语音' : 'Images and voice','image-voice']]) {
       await expect(button).toBeVisible();
@@ -154,18 +179,20 @@ async function verify() {
     await icons(zh);
     const webName = zh ? '本轮网页工具' : 'Web tools for this turn';
     const mediaName = zh ? '图像与语音' : 'Images and voice';
-    for (const [trigger,label] of [['web',[webName,detail].filter(Boolean).join(' · ')],['media',mediaName]]) {
+    const tips = baseline ? [['web',[webName,detail].filter(Boolean).join(' · ')],['media',mediaName]] : [['mic',zh ? '听写' : 'Dictate']];
+    for (const [trigger,label] of tips) {
       for (const input of ['mouse','keyboard']) {
         await tip(trigger,label,input);
         await shot(stage+'-'+trigger+'-'+input);
       }
     }
-    console.log(stage+': both tool icons, accessible names, hover and keyboard focus');
+    console.log(stage+': tool entries, accessible names, hover and keyboard focus');
     await loc('prompt').click();
   }
   async function mediaMenu(zh) {
+    await showTools();
     await media().click();
-    await opened(media(),zh ? '图像与语音' : 'Images and voice');
+    await opened(anchor(media()),zh ? '图像与语音' : 'Images and voice');
     for (const name of zh ? ['生成或编辑图片','听写到草稿','实时语音对话'] :
         ['Generate or edit an image','Dictate into draft','Realtime voice conversation']) {
       await expect(modal().getByRole('button',{name,exact:true})).toBeVisible();
@@ -187,12 +214,12 @@ async function verify() {
           }
           console.log(presentation+' viewport: '+await page.evaluate(() => [innerWidth,innerHeight].join('×')));
           await checkTips(false,presentation+'-en');
-          await web().click();
-          await opened(web(),'Web tools for this turn');
+          await openWeb();
+          await opened(anchor(web()),'Web tools for this turn');
           await expect(loc('applyResearch')).toHaveText('Apply to this turn');
-          await escape(web());
+          await escape(anchor(web()));
           await mediaMenu(false);
-          await escape(media());
+          await escape(anchor(media()));
         }
       } finally {
         await win.evaluate(window => window.close()).catch(() => {});
@@ -233,7 +260,7 @@ async function verify() {
     await mediaMenu(true);
     await expect(loc('openMediaImages')).toBeFocused();
     await shot('media-menu-zh');
-    await escape(media());
+    await escape(anchor(media()));
 
     await page.evaluate(() => window.cognix.desktop.update({language:'en',theme:'dark'}));
     await expect(page.locator('html')).toHaveAttribute('lang','en');
@@ -249,11 +276,13 @@ async function verify() {
     await cdp.send('Emulation.setTouchEmulationEnabled',{enabled:true,maxTouchPoints:1});
     await expect.poll(() => page.evaluate(() => matchMedia('(any-pointer: coarse)').matches)).toBe(true);
     metrics.touch = await bounds(44);
+    await showTools();
+    await media().scrollIntoViewIfNeeded();
     const box = await media().boundingBox();
     const point = {x:box.x+4,y:Math.round(box.y+box.height/2)};
     await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[point]});
     await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
-    await opened(media(),'Images and voice');
+    await opened(anchor(media()),'Images and voice');
     await shot('touch-menu-en');
     await loc('closeModal').click();
     await cdp.send('Emulation.setTouchEmulationEnabled',{enabled:false});
@@ -261,36 +290,39 @@ async function verify() {
 
     const approval = loc('composerApproval');
     await loc('prompt').focus();
-    for (const trigger of [loc('pickFiles'),approval,web()]) {
+    for (const trigger of (baseline ? [add(),approval,web()] : [add(),approval,loc('pickHarness'),loc('pickModel'),mic()])) {
       await page.keyboard.press('Tab');
       await expect(trigger).toBeFocused();
     }
-    assert.equal(await web().evaluate(button => button.matches(':focus-visible') && getComputedStyle(button).outlineWidth),'2px');
-    await page.keyboard.press('Space');
-    await opened(web(),'Web tools for this turn');
+    assert.equal(await (baseline ? web() : mic()).evaluate(button => button.matches(':focus-visible') && getComputedStyle(button).outlineWidth),'2px');
+    if (!baseline) await add().press('Enter');
+    await web().press('Space');
+    await opened(anchor(web()),'Web tools for this turn');
     await expect(loc('researchMode')).toBeFocused();
     await expect(loc('researchTab')).toBeDisabled();
     await page.keyboard.press('End');
     await expect(loc('researchMode')).toHaveValue('report');
     await loc('applyResearch').press('Enter');
     await expect(loc('prompt')).toBeFocused();
-    await expect(web()).toHaveAccessibleDescription('Multi-source report');
-    await expect(web()).toHaveAttribute('data-active','true');
+    await expect(anchor(web())).toHaveAccessibleDescription('Multi-source report');
     await checkTips(false,'chat-report-enabled-en','Multi-source report');
+    await showTools();
+    await expect(web()).toHaveAttribute('data-active','true');
     await web().press('Enter');
-    await opened(web(),'Web tools for this turn');
+    await opened(anchor(web()),'Web tools for this turn');
     await expect(loc('researchMode')).toHaveValue('report');
     await expect(loc('researchMode').locator('option')).toHaveText([
       'Use Codex search settings','Off','Web search','Multi-source report']);
     await expect(modal().getByRole('button',{name:'Web browser',exact:true})).toBeVisible();
     await expect(modal().getByRole('button',{name:'Research history',exact:true})).toBeVisible();
     await shot('web-menu-en');
-    await escape(web());
-    await page.keyboard.press('Tab');
+    await escape(anchor(web()));
+    if (baseline) await page.keyboard.press('Tab');
+    else {await add().press('Enter');await media().focus();}
     await expect(media()).toBeFocused();
     await page.keyboard.press('Enter');
-    await opened(media(),'Images and voice');
-    await escape(media());
+    await opened(anchor(media()),'Images and voice');
+    await escape(anchor(media()));
     await approval.press('Enter');
     await expect(baseline ? modal().locator('.approval-option') :
       page.locator('#workspaceMenu').getByRole('menuitemradio')).toHaveCount(baseline ? 3 : 4);
@@ -309,10 +341,11 @@ async function verify() {
     }
     await expect(loc('pickHarness')).toBeDisabled();
     await expect(loc('pickModel')).toBeDisabled();
-    await tip('web','Web tools for this turn','mouse',true);
+    if (baseline) await tip('web','Web tools for this turn','mouse',true);
     await shot('chat-running-en-web-mouse');
     for (const input of ['mouse','keyboard']) {
-      await tip('media','Images and voice',input,true);
+      if (baseline) await tip('media','Images and voice',input,true);
+      else await tip('mic','Dictate',input,true);
       await shot('chat-running-en-media-'+input);
     }
     console.log('chat-running-en: web disabled, media enabled, both visually checked');
@@ -321,12 +354,13 @@ async function verify() {
     release();
     await expect(loc('composer')).toHaveAttribute('data-running','false',wait);
     await expect(loc('messages')).toContainText('COMPOSER_REPORT_OK');
+    await showTools();
     await expect(web()).toBeEnabled();
     await web().click();
     await loc('researchMode').selectOption('off');
     await loc('applyResearch').click();
-    await expect(web()).toHaveAccessibleDescription('Search off');
-    await tip('web','Web tools for this turn · Search off','mouse');
+    await expect(anchor(web())).toHaveAccessibleDescription('Search off');
+    if (baseline) await tip('web','Web tools for this turn · Search off','mouse');
     await shot('chat-search-off-en-web-mouse');
     research.enqueue({text:'COMPOSER_SEARCH_OFF_OK'});
     await loc('prompt').fill('关闭网页检索');
@@ -347,23 +381,23 @@ async function verify() {
     await modal().locator('.provider-row').filter({hasText:'Qwen Code'}).click();
     await expect(loc('currentHarness')).toHaveText('Qwen Code');
     await checkTips(false,'work-qwen-en');
-    await web().click();
+    await openWeb();
     await expect(loc('researchMode')).toHaveCount(0);
     await expect(modal().getByRole('button',{name:'Web browser',exact:true})).toBeVisible();
     await modal().getByRole('button',{name:'Research history',exact:true}).click();
     await expect(modal()).toHaveAccessibleName('Research history');
     await loc('closeModal').click();
     await mediaMenu(false);
-    await escape(media());
+    await escape(anchor(media()));
     await chooseChatPreset(page,'codex');
     assert.equal(await page.evaluate(() => selected().scene),'codex');
     await expect(loc('currentHarness')).toHaveText('Qwen Code');
     await loc('pickHarness').click();
     await modal().locator('.provider-row').filter({hasText:'Codex'}).click();
     await checkTips(false,'codex-en');
-    await web().click();
+    await openWeb();
     await expect(loc('researchMode')).toHaveValue('native');
-    await escape(web());
+    await escape(anchor(web()));
     await mediaMenu(false);
     await loc('openMediaImages').click();
     await expect(loc('imagePrompt')).toBeVisible();
@@ -378,6 +412,7 @@ async function verify() {
     assert.deepEqual({url,key,model,prompt,size},
       {url:'/v1/images/generations',key:'Bearer fixture-only',model:'fixture-image',prompt:'输入框图标验收',size:'1024x1536'});
     await expect(modal()).toBeHidden();
+    await showTools();
     await media().click();
     await loc('openMediaImages').click();
     await expect(page.locator('[data-media-provider]')).toHaveValue('tool-review-media');
@@ -385,7 +420,7 @@ async function verify() {
     await loc('closeModal').click();
     await loc('newTemporaryChat').click();
     await expect(loc('temporaryDialog')).toBeVisible();
-    await expect(loc('temporaryDialog').locator('#researchOptions,#openMedia')).toHaveCount(0);
+    await expect(loc('temporaryDialog').locator('#researchOptions,#openMedia,#dictate')).toHaveCount(0);
     await expect(loc('temporaryDialog').getByRole('button',{name:/Web tools for this turn|Images and voice/})).toHaveCount(0);
     await shot('temporary-en');
     console.log('temporary-en: the active chat dialog does not offer either tool trigger');

@@ -152,9 +152,11 @@ async function verify() {
     });
     assert.ok(outline.visible && outline.screenPixels >= 2,'keyboard focus indicator is visible');
     await page.keyboard.press('Enter');
-    await page.keyboard.press('ArrowDown');
-    await page.keyboard.press('ArrowDown');
-    await expect(page.locator('.harness-options button').filter({hasText:'Qwen Code'})).toBeFocused();
+    const enabled = page.locator('.harness-options button:enabled');
+    const qwenIndex = (await enabled.allTextContents()).findIndex(label => label.includes('Qwen Code'));
+    assert.ok(qwenIndex > 0);
+    for (let i=0;i<qwenIndex;i++) await page.keyboard.press('ArrowDown');
+    await expect(enabled.nth(qwenIndex)).toBeFocused();
     await page.keyboard.press('Enter');
     await page.locator('#modal .switch-native').press('Enter');
     await expect(page.locator('#currentHarness')).toHaveText('Qwen Code');

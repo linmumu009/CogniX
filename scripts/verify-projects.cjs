@@ -86,6 +86,7 @@ async function main() {
     await btn('发送消息').click();
     await expect(win.locator('.message.assistant .message-content').last()).toHaveText('QA_REPLY_'+n,{timeout:18000});
     // Text can arrive before the bridge exits and the desktop records outputs.
+    await expect(win.locator('#composer')).toHaveAttribute('data-running','false');
     await expect(win.locator('.message.assistant .message-content').last()).not.toHaveClass(/\blive\b/);
   }
   try {

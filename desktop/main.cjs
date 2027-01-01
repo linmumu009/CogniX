@@ -466,8 +466,9 @@ function installHandlers() {
       if (quick && !route) return false;
       const allowed = () => !windows.exiting && !privacy.busy && !entry.closing &&
         !entry.win.isDestroyed() && entry.win.isVisible();
+      if (!allowed()) return false;
       const key = route && JSON.stringify([route.providerId,route.providerRevision,route.model]);
-      if (key && entry.dictationConsent === key) return allowed();
+      if (key && entry.dictationConsent === key) return true;
       const answer = await dialog.showMessageBox(entry.win,{
         type:'question',title:shellText('CogniX · 麦克风','CogniX · Microphone'),
         message:shellText('允许 CogniX 在本次操作中使用麦克风？','Allow CogniX to use the microphone for this action?'),
@@ -475,7 +476,7 @@ function installHandlers() {
         detail:route ? shellText('点「结束并转写」后，录音会发送至 ','Finish and transcribe sends audio to ')+
           route.baseUrl+' · '+route.model : shellText('停止或关闭窗口后会释放麦克风。内置浏览器的网页没有这项权限。',
           'Stopping or closing the window releases the microphone. Web pages in the built-in browser have separate permissions.'),
-        buttons:[shellText('允许这一次','Allow once'),shellText('取消','Cancel')],defaultId:1,cancelId:1});
+        buttons:[route ? shellText('允许','Allow') : shellText('允许这一次','Allow once'),shellText('取消','Cancel')],defaultId:1,cancelId:1});
       if (answer.response !== 0 || !allowed()) return false;
       if (key && answer.checkboxChecked) entry.dictationConsent = key;
       return true;
@@ -814,7 +815,11 @@ function installHandlers() {
   });
   catalogChange('projects:change','projects', op => projects.change(op));
   handle('providers:dictation',() => providers.dictation());
-  catalogChange('providers:set-dictation','providers',selection => providers.setDictation(selection));
+  catalogChange('providers:set-dictation','providers',async selection => {
+    const result = await providers.setDictation(selection);
+    for (const entry of windows.all()) delete entry.dictationConsent;
+    return result;
+  });
   handle('providers:info', () => ({templates:providerTemplates, protocols, compatibility:supportedProtocols}));
   const compatibleHarnesses = row => Object.keys(supportedProtocols).filter(id => supportsConnection(id,row));
   handle('providers:list', async () => {

@@ -385,7 +385,9 @@ body:has(#modal[open][data-surface=chat-model-picker]) .composer-route-notice {v
 }
 @container (max-width: 310px) {
   .compose-route {padding-inline: 0}
-  .compose-route .tool-pill {padding-inline: 3px}
+  .compose-actions {gap: 3px}
+  .compose-route .tool-pill {padding-inline: 2px}
+  .compose-route .tool-pill > i[data-icon=chevron-down] {display: none}
   #currentModel {gap: 3px}
   #currentEffort:not(:empty)::before {margin-inline-end: 2px}
 }

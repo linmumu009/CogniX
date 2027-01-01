@@ -436,7 +436,8 @@ async function dictationSettings(editor,addProvider) {
     service.disabled = !connections.length;
     service.onchange = refresh;
     model.oninput = validate;
-    actions.append(save,clear,add);
+    actions.append(save,clear);
+    if (!connections.length) actions.append(add);
     controls.append(help,field(uiText('供应商','Provider'),service),field(uiText('转写模型 ID','Transcription model ID'),model),list,destination,actions);
     form.insertBefore(controls,status);
     refresh();

@@ -25,11 +25,13 @@ async function chooseChatPreset(page,scene,{keyboard=false} = {}) {
 }
 
 async function openBrowser(page) {
+  const expand = !await page.locator('#openBrowser').isVisible() && !await page.locator('#workbenchAdd').isVisible();
   if (!await page.locator('#openBrowser').isVisible()) {
-    if (!await page.locator('#workbenchAdd').isVisible()) await page.locator('#openWorkbench').click();
+    if (expand) await page.locator('#openWorkbench').click();
     await page.locator('#workbenchAdd').click();
   }
   await page.locator('#openBrowser').click();
+  if (expand) await page.locator('#openWorkbench').click();
 }
 
 module.exports = {revealSidebarActions,chooseChatPreset,openBrowser};

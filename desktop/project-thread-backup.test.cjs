@@ -7,7 +7,8 @@ const path=require('node:path');
 const {profile}=require('../scripts/backup-fixture.cjs');
 const {decode}=require('./backup-format.cjs');
 const {ChatVault}=require('./chat-vault.cjs');
-const {describe,origin}=require('../renderer/project-thread-state.js');
+const {describe,origin,recovery,taskText}=require('../renderer/project-thread-state.js');
+const {ThreadWorkspaces}=require('./project-thread-workspaces.cjs');
 
 function pair(projectId) {
   const chat=(id,messages)=>({id,title:id,projectId,harness:'qwen',cwd:'private-directory',messages,
@@ -42,6 +43,158 @@ async function sandbox(t) {
 }
 const noLinks=chat=>assert.ok(chat.messages.every(m=>!m.threadSource && !m.threadLinks),chat.id);
 const full=chats=>({format:'cognix.backup',kind:'full',version:2,chats,catalog:{projects:[{id:'p'},{id:'other'}]}});
+
+function assignments(projectId) {
+  const [parent,child]=pair(projectId);
+  const make=(id,replyId,mode)=>{
+    const item=structuredClone(child);
+    item.id=id;
+    item.harness='claude';
+    item.messages[0].threadSource.replyId=replyId;
+    item.threadWorkspace={mode,id:'private-binding',base:'private-commit',directory:'private-directory'};
+    return item;
+  };
+  const failed=make('failed','a1','copy'),replacement=make('replacement','a2','git');
+  failed.messages[1].status='error';
+  child.threadWorkspace={mode:'copy',id:'private-binding'};
+  const task={prompt:'Check',role:'Reader',deliverable:'Report',english:true,
+    files:['private-file.txt'],material:'private-excerpt',extra:'private-metadata'};
+  const text=taskText(task,true);
+  child.title=text.replace(/\s+/g,' ').slice(0,40);
+  Object.assign(child.messages[0],{threadTask:task,text});
+  const quote={chatId:'child',replyId:'a1',fromReplyId:'a1',extra:'private-metadata'};
+  const fresh={chatId:'replacement',replyId:'a1'};
+  parent.messages[1].threadBatch={placement:'copy',split:true,inputs:'private-file.txt'};
+  parent.messages[1].threadLinks.push({chatId:'failed',replyId:'a1'});
+  parent.messages.push(
+    {id:'q2',parentId:'a1',role:'user',text:'Retry'},
+    {id:'a2',parentId:'q2',role:'assistant',text:'Retried',status:'done',
+      threadBatch:{retryOf:'a1',placement:'git'},threadLinks:[quote,fresh]},
+    {id:'q3',parentId:'a2',role:'user',text:'Summarize'},
+    {id:'a3',parentId:'q3',role:'assistant',text:'',status:'pending',
+      threadBatch:{summaryOf:'a2'},threadLinks:[{...quote},{...fresh,fromReplyId:'a2'}]});
+  parent.headId='a3';
+  return [parent,child,failed,replacement];
+}
+
+async function seedWorkspaces(src,projectId) {
+  // A renderer may not manufacture local workspace markers. Simulate an
+  // already committed host snapshot rather than granting a synthetic lease.
+  const chats=assignments(projectId);
+  await src.shared.file.write({version:2,chats,selected:'parent'});
+  src.shared.current=await src.shared.file.read();
+}
+
+test('portable tasks retain exact retry/summary slots but discard reusable folders and one-off inputs',async t=>{
+  const {src,dst,filename,read,restore,projectId}=await sandbox(t);
+  await seedWorkspaces(src,projectId);
+  await src.backup.exportFile(filename);
+  assert.doesNotMatch(JSON.stringify(await read()),/private-/);
+  assert.equal(src.shared.current.chats[1].messages[0].threadTask.material,'private-excerpt');
+  assert.equal((await restore()).imported,4);
+  const {chats}=await dst.shared.read();
+  const root=chats.find(c=>c.portableOriginId==='parent');
+  assert.deepEqual(root.messages[1].threadBatch,{placement:'copy',split:true});
+  assert.deepEqual(root.messages[3].threadBatch,{placement:'git',retryOf:'a1'});
+  assert.deepEqual(root.messages[5].threadBatch,{summaryOf:'a2'});
+  assert.equal(root.messages[5].threadInterrupted,true);
+  const [child,failed]=describe(chats,root,root.messages[1]);
+  const rows=describe(chats,root,root.messages[3]);
+  const summary=describe(chats,root,root.messages[5]);
+  assert.equal(rows[0].chat,child.chat);
+  assert.equal(rows[0].fromReplyId,'a1');
+  assert.equal(rows[1].chat.portableOriginId,'replacement');
+  assert.equal(rows[1].fromReplyId,undefined);
+  assert.equal(origin(chats,rows[1].chat).replyId,'a2');
+  assert.deepEqual(summary.map(r=>r.fromReplyId),['a1','a2']);
+  assert.equal(summary[1].reply,rows[1].reply);
+  assert.equal(recovery(chats,root,'a1','retry'),undefined);
+  assert.equal(recovery(chats,root,'a3','summary').rows.length,2);
+  assert.deepEqual(child.question.threadTask,{prompt:'Check',role:'Reader',deliverable:'Report',english:true});
+  assert.equal(child.question.text,taskText(child.question.threadTask,true));
+  const workspace=path.join(dst.dataDirectory,'workspace');
+  dst.projects.threadWorkspaces=new ThreadWorkspaces({data:dst.dataDirectory,workspace});
+  for (const [row,mode] of [[child,'copy'],[failed,'copy'],[rows[1],'git']]) {
+    assert.deepEqual(row.chat.threadWorkspace,{mode,unavailable:true});
+    await assert.rejects(dst.projects.runDirectory(row.chat,workspace),/工作目录/);
+  }
+  await dst.backup.exportFile(filename);
+  const again=decode(await read()).chats;
+  assert.deepEqual(again.find(c=>c.id===child.chat.id).threadWorkspace,{mode:'copy',unavailable:true});
+  assert.deepEqual(again.find(c=>c.id===root.id).messages[5].threadLinks,root.messages[5].threadLinks);
+});
+
+test('a skipped failed task invalidates its retry and summary quotations, preserving independent edges',async t=>{
+  const {src,dst,filename,read,restore,projectId}=await sandbox(t);
+  await seedWorkspaces(src,projectId);
+  await src.backup.exportFile(filename,{chatId:'failed'});
+  const [single]=(await read()).chats;
+  noLinks(single);
+  assert.deepEqual(single.threadWorkspace,{mode:'copy',unavailable:true});
+  await restore();
+  await src.backup.exportFile(filename);
+  assert.equal((await restore()).skipped,1);
+  const {chats}=await dst.shared.read();
+  const root=chats.find(c=>c.portableOriginId==='parent');
+  const [retry]=describe(chats,root,root.messages[3]);
+  assert.equal(retry.chat.portableOriginId,'replacement');
+  assert.equal(root.messages[3].threadLinks.length,1);
+  assert.equal(root.messages[3].threadBatch,undefined);
+  assert.equal(root.messages[5].threadLinks,undefined);
+  assert.equal(root.messages[5].threadBatch,undefined);
+  noLinks(chats.find(c=>c.portableOriginId==='failed'));
+});
+
+test('portable vault unlock cannot revive a folder or material grant, local unlock keeps it',async t=>{
+  const {src,dst,filename,restore,projectId}=await sandbox(t);
+  await seedWorkspaces(src,projectId);
+  const vault=src.backup.stores.vault=new ChatVault(src);
+  const target=dst.backup.stores.vault=new ChatVault(dst);
+  const password='temporary workspace fixture';
+  await vault.lock('child',password);
+  await src.backup.exportFile(filename);
+  await vault.unlock('child',password);
+  const local=(await src.shared.read()).chats.find(c=>c.id==='child');
+  assert.equal(local.threadWorkspace.id,'private-binding');
+  assert.equal(local.messages[0].threadTask.material,'private-excerpt');
+  await restore();
+  const sealed=(await dst.shared.read()).chats.find(c=>c.sealed);
+  await target.unlock(sealed.id,password);
+  const restored=(await dst.shared.read()).chats.find(c=>c.id===sealed.id);
+  assert.deepEqual(restored.threadWorkspace,{mode:'copy',unavailable:true});
+  assert.doesNotMatch(JSON.stringify(restored),/private-/);
+  noLinks(restored);
+});
+
+test('backup reconstruction rejects wrong slots, commands, indirect ownership and cross-branch references',()=>{
+  for (const change of [
+    ([a])=>{a.messages[3].threadLinks.reverse();},
+    ([a])=>{a.messages[2].parentId=null;},
+    ([a])=>{a.contextStart=2;},
+    ([a])=>{a.messages[3].threadBatch.summaryOf='a1';},
+    ([a])=>{a.messages[3].threadBatch.retryOf='a3';},
+    ([a])=>{a.messages[3].threadLinks[0].fromReplyId='a2';},
+    ([a])=>{a.messages[3].threadLinks[0].replyId='missing';},
+    ([a])=>{a.messages[5].threadLinks[0].fromReplyId='a2';},
+    ([a])=>{a.messages[5].threadBatch.summaryOf='a1';},
+    ([a])=>{a.messages[5].threadLinks[0]=null;},
+    ([a])=>{a.messages[5].inherited=true;},
+    ([,,,b])=>{b.harness='codex';},
+    ([,,b])=>{b.messages[1].status='cancelled';},
+  ]) {
+    const raw=full(assignments('p'));
+    change(raw.chats);
+    const root=decode(raw).chats[0];
+    assert.equal(root.messages[5].threadLinks,undefined);
+    assert.equal(root.messages[5].threadBatch,undefined);
+  }
+  for (const prompt of ['hidden prompt',' /execute']) {
+    const raw=full(assignments('p')),m=raw.chats[1].messages[0];
+    m.threadTask.prompt=prompt;
+    if (prompt.startsWith(' ')) m.text=taskText(m.threadTask,true);
+    assert.throws(()=>decode(raw),/线程/);
+  }
+});
 
 test('complete backup remaps only reciprocal turns, including follow-ups, concurrent targets and interrupted activity',async t=>{
   const {src,dst,filename,read,restore,save,projectId}=await sandbox(t);

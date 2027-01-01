@@ -232,7 +232,7 @@ async function verify() {
     await expect(locator('#modal')).toBeHidden();
     await expect(prompt).toHaveValue('保留原草稿');
     assert.deepEqual(await win.evaluate(()=>JSON.parse(JSON.stringify(window.threadCalls))),[
-      ['parent',{prompt:'按原样转发 <literal> & 文字',harness:'codex',count:2}],
+      ['parent',{prompt:'按原样转发 <literal> & 文字',harness:'codex',count:2,placement:'copy'}],
     ]);
     await win.evaluate(()=>CognixProjectThreadUI.compose(selected(),undefined,{count:8,prompt:'等待明确选择'}));
     await expect(locator('#threadCount')).toHaveValue('');

@@ -7,7 +7,7 @@ window.CognixProjectThreads = (() => {
   const graph = CognixProjectThreadState;
   const changed = () => t('项目、草稿或对话已变化，请重新确认。','Your project, draft or conversation changed. Please review it.');
   function available(chat) {
-    return Boolean(ready && api && graph.valid(chat) && projectFor(chat) && !chat.archived && !chat.temporary &&
+    return Boolean(ready && api && graph.valid(chat) && projectFor(chat) && !chat.archived && !chat.temporary && !chat.threadWorkspace?.unavailable &&
       !window.CognixVault?.has(chat.id) && window.CognixPrivacy?.settings.historyEnabled === true &&
       state.chats.includes(chat));
   }
@@ -33,18 +33,38 @@ window.CognixProjectThreads = (() => {
   }
   function snapshot(chat) {
     const installed = availability.get(chat.harness);
-    return JSON.stringify([chat.id,chat.headId,...turnRoute(chat),chatConnection(chat.providerId)?.revision,
+    return JSON.stringify([chat.id,chat.headId,chat.threadWorkspace,...turnRoute(chat),chatConnection(chat.providerId)?.revision,
       installed?.version,installed?.update?.channel,installed?.available,installed?.cognixInstalled,chat.archived,chat.sealed,
       chat.id && CognixApproval.composerMode(chat,[],{peek:true}).mode]);
   }
   const managed = id => harnessAvailable(id) && availability.get(id)?.cognixInstalled === true;
+  const keyOf = r=>JSON.stringify([r.harness,r.providerId,r.providerRevision,r.model,r.reasoningEffort]);
+  function models(chat,id) {
+    const candidates=[route(chat,id)];
+    for (const row of compatibleConnections(id)) for (const model of enabledModels(row,id)) {
+      if (candidates[0].providerId===row.id && candidates[0].model===model.id &&
+          candidates[0].providerRevision===row.revision) continue;
+      candidates.push(routeSettings({harness:id,providerId:row.id,providerRevision:row.revision,model:model.id}));
+    }
+    return candidates.map(r=>{
+      const connection=chatConnection(r.providerId);
+      const limits=approval(r,approval(chat));
+      const model=[connection?.name,r.model].filter(Boolean).join(' / ') || t('CLI 默认','CLI default');
+      return {r,key:keyOf(r),snapshot:snapshot(r),model,mode:limits.mode,
+        disabled:!managed(id) || Boolean(chatRouteIssue(r,connection)) || limits.invalid};
+    });
+  }
   function choices(chat) {
     return providers.map(({id,name}) => {
-      const r = route(chat,id);
-      const connection = chatConnection(r.providerId);
-      return {id,name,snapshot:snapshot(r),model:[connection?.name,r.model].filter(Boolean).join(' / ') || t('CLI 默认','CLI default'),
-        disabled:!managed(id) || Boolean(chatRouteIssue(r,connection)) || approval(r,approval(chat)).invalid};
+      const variants=models(chat,id);
+      const best=variants.find(item=>!item.disabled) || variants[0];
+      return {id,name,...best,variants,readOnly:id==='deepseek' &&
+        availability.get(id)?.approval?.modes?.text?.includes('deepseek-read-only') &&
+        !approval(best.r,{mode:'plan'}).invalid && !['never','default'].includes(approval(chat).mode)};
     });
+  }
+  function workspace(chat,action,options={}) {
+    return api.threadPlacement(action,{...options,chatId:chat.id,projectId:chat.projectId,cwd:chat.cwd || ''});
   }
 
   // A one-off restriction on the source also limits delegated work. Never
@@ -53,7 +73,8 @@ window.CognixProjectThreads = (() => {
     const installed = availability.get(chat.harness);
     const modes = installed?.approval?.modes?.text || [];
     const current = CognixApproval.composerMode(chat,[],{peek:true});
-    const limits = [current.mode,source?.mode,chat.providerId === 'qwen:subscription' ? 'default' : undefined];
+    const limits = [current.mode,source?.mode,chat.providerId === 'qwen:subscription' ? 'default' : undefined,
+      graph.readOnlyThread(chat,state.chats) ? 'deepseek-read-only' : undefined];
     const restrictions = new Set(limits.filter(m => ['plan','deepseek-read-only','never','default'].includes(m))
       .map(m => m === 'deepseek-read-only' ? 'plan' : m));
     let mode;
@@ -68,6 +89,7 @@ window.CognixProjectThreads = (() => {
     // A custom Codex file may be stricter than workspace-write or allow full
     // access. Neither interpretation is safe to transfer to another session.
     return {mode,version:installed?.version,invalid:current.invalid || current.unsupported || current.mode === 'codex-custom' ||
+      limits.includes('deepseek-read-only') && mode!=='deepseek-read-only' ||
       restrictions.size > 1 ||
       Boolean(mode && !legacy && !modes.includes(mode))};
   }
@@ -108,7 +130,7 @@ window.CognixProjectThreads = (() => {
     const known = linked && new Set(chat.messages.flatMap(m => !m.inherited && Array.isArray(m.threadLinks) ?
       m.threadLinks.map(link => link?.chatId) : []));
     const data = {...intent,originalText:text};
-    if (intent.confirm || intent.count !== 1 || (intent.harness && intent.harness !== chat.harness) ||
+    if (intent.confirm || chat.threadWorkspace || intent.count !== 1 || (intent.harness && intent.harness !== chat.harness) ||
         (linked && (dest.length !== 1 || known.size !== 1 || !known.has(dest[0].id) || needsFollowupReview(dest[0]) ||
           !CognixStateSync.equal(turnRoute(dest[0]),turnRoute(chat))))) {
       window.CognixProjectThreadUI.compose(chat,undefined,data);
@@ -157,7 +179,8 @@ window.CognixProjectThreads = (() => {
     };
   }
 
-  async function submit(chat,{prompt,originalText,harness,harnesses,exclude=[],targetChatId,count = 1,direct = false},onError) {
+  async function submit(chat,{prompt,originalText,harness,harnesses,exclude=[],targetChatId,count=1,direct=false,
+    tasks,modelKeys,split=false,operation,previous,placement,base,merge},onError) {
     const reject = message => {
       if (onError) onError(message);
       else notice(message,{tone:'error'});
@@ -165,21 +188,33 @@ window.CognixProjectThreads = (() => {
     };
     if (!available(chat) || !validDraft(chat,originalText)) return reject(changed());
     if (!idle(chat)) return reject(t('请等当前回复结束后再发起线程。','Wait for this reply to finish first.'));
-    if (typeof prompt !== 'string' || !prompt.trim() || prompt.length > 32000 || prompt.trimStart().startsWith('/'))
+    const plan=operation && graph.recovery(state.chats,chat,previous,operation);
+    const summary=operation==='summary';
+    if (operation && (!plan || targetChatId || direct || count!==plan.replace.length)) return reject(changed());
+    if (count>1 && !placement) placement='copy';
+    if ((chat.threadWorkspace && !targetChatId && !summary && !['copy','git'].includes(placement)) ||
+        (targetChatId && (placement || tasks || modelKeys)) || (merge && (placement!=='copy' || count!==1))) return reject(changed());
+    if (!Number.isInteger(count) || count < (summary ? 0 : 1) || count > 4 || targetChatId && count !== 1)
+      return reject(t('请选择 1 至 4 个线程。','Choose between 1 and 4 threads.'));
+    const items=tasks || Array.from({length:count},()=>({prompt}));
+    if (!Array.isArray(items) || items.length!==count || items.some(task=>typeof task?.prompt!=='string' ||
+        !task.prompt.trim() || task.prompt.trimStart().startsWith('/') || graph.taskText(task).length>32000 ||
+        (task.files?.length && placement!=='copy')))
       return reject(t('请输入最多 32,000 个字符的普通文字，暂不转发斜杠命令。',
         'Use up to 32,000 characters of plain text. Slash commands are not forwarded.'));
-    if (!Number.isInteger(count) || count < 1 || count > 4 || targetChatId && count !== 1)
-      return reject(t('请选择 1 至 4 个线程。','Choose between 1 and 4 threads.'));
 
     const target = targetChatId && targets(chat).find(item => item.id === targetChatId);
     if (targetChatId && !target) return reject(changed());
     const agents = harnesses || Array(count).fill(target?.harness || harness || chat.harness);
     if (!Array.isArray(agents) || agents.length!==count ||
-        harnesses && (target || new Set(agents).size!==count) || agents.some(id=>exclude.includes(id))) return reject(changed());
+        harnesses && (target || !operation && new Set(agents).size!==count) || agents.some(id=>exclude.includes(id)) ||
+        (modelKeys && (!Array.isArray(modelKeys) || modelKeys.length!==count)) ||
+        (plan && plan.replace.some((row,i)=>row.reply.harness!==agents[i]))) return reject(changed());
     const routes=[];
-    for (const id of agents) {
+    for (const [i,id] of agents.entries()) {
       if (!providers.some(p=>p.id===id) || !managed(id)) return reject(harnessUnavailableMessage(id));
-      const choice = target || route(chat,id);
+      const choice = target || (modelKeys ? models(chat,id).find(item=>item.key===modelKeys[i] && !item.disabled)?.r : route(chat,id));
+      if (!choice) return reject(changed());
       const issue = chatRouteIssue(chat) || chatRouteIssue(choice);
       if (issue) return reject(issue.text);
       routes.push(choice);
@@ -189,28 +224,48 @@ window.CognixProjectThreads = (() => {
     const children = target ? [job(target)] : routes.map((choice,i) => {
       const c = createChat({...choice,projectId:chat.projectId,cwd:chat.cwd});
       c.scene = chat.scene || 'work';
-      if (count > 1) c.title = (harnesses ? provider(choice.harness).name : i+1)+' · '+prompt.trim().replace(/\s+/g,' ').slice(0,40);
+      if (count>1 || operation || merge) c.title = (items[i].role || provider(choice.harness).name)+' · '+
+        items[i].prompt.trim().replace(/\s+/g,' ').slice(0,40);
       return job(c,true);
     });
     const jobs = [source,...children];
     const link = ({chatId,replyId}) => ({chatId,replyId});
     const group = {replyId:source.replyId,targets:children.map(({chatId,replyId,runId,headId,create,chat}) =>
       ({chatId,replyId,runId,headId,create,harness:chat.harness})),sourceHarness:chat.harness,
-      ...(harnesses && {distinct:true})};
+      ...(harnesses && new Set(agents).size===count && {distinct:true}),...(split && {split:true}),
+      ...(operation && {operation,previous}),...(placement && {placement})};
     // A reviewed command may have been redacted or re-routed. Its old text
     // serves only as a draft guard, never as input to the summarizing agent.
-    const text = direct ? originalText : (target ? t('向关联对话追问','Ask the linked chat') :
+    const english=document.documentElement.lang.startsWith('en');
+    const brief=(item,i)=>provider(agents[i]).name+' · '+graph.taskText(item,english,{summary:true});
+    const text = summary ? t('只重新汇总本次原答','Summarize these replies again') : direct ? originalText :
+      (operation ? t('仅重试失败项','Retry failed tasks only') : merge ? t('合并选定交付物','Combine selected deliveries') :
+      target ? t('向关联对话追问','Ask the linked chat') :
       t('在此项目新建独立线程并提问','Ask in a new project thread')+(count > 1 ? ' × '+count : ''))+
-      ' · '+[...new Set(agents)].map(id=>provider(id).name).join(' / ')+'\n'+prompt;
-    source.links = children.map(link);
+      (split ? '\n'+items.map(brief).join('\n') :
+        ' · '+[...new Set(agents)].map(id=>provider(id).name).join(' / ')+'\n'+graph.taskText(items[0],english,{summary:true}));
+    source.links = graph.combine(plan,children.map(link));
+    source.batch = {...(placement && {placement}),...(split && {split:true}),
+      ...(operation==='retry' && {retryOf:previous}),...(summary && {summaryOf:previous})};
     source.consumeDraft = originalText !== undefined;
-    const limit = approval(chat);
+    if (placement==='read-only' && chat.harness==='deepseek') source.limit={mode:'deepseek-read-only'};
+    const limit = approval(chat,source.limit);
     if (limit.invalid || children.some(child => approval(child.chat,limit).invalid))
       return reject(t('无法在这些线程中保留当前权限限制。请先选择双方都支持的批准方式。',
         'These threads cannot preserve the current restrictions. Choose an approval mode supported by both agents.'));
-    for (const child of children) {
+    for (const [i,child] of children.entries()) {
       child.source = link(source);
-      child.limit = limit;
+      child.isolated=placement==='copy' || placement==='git';
+      child.limit = placement==='read-only' ? {mode:'deepseek-read-only'} : limit;
+      const restriction=approval(child.chat,child.limit);
+      if (placement==='read-only' && (restriction.mode!=='deepseek-read-only' || restriction.invalid ||
+          ['never','default'].includes(limit.mode))) return reject(changed());
+      if (count>1 && placement!=='serial' && !restriction.mode)
+        return reject(t('此版本没有可核验的权限模式，请改为逐个执行。','Unverified permission mode. Choose sequential execution.'));
+      child.task=items[i];
+      child.text=graph.taskText(items[i],english);
+      if (child.text.length>32000) return reject(t('任务过长，请缩短至 32,000 个字符以内。','Shorten this task to 32,000 characters.'));
+      child.english=english;
     }
 
     for (const item of jobs) reservations.add(item.chatId);
@@ -220,7 +275,7 @@ window.CognixProjectThreads = (() => {
       if (!await queueSync(true) || !validJobs(jobs,originalText)) return reject(changed());
       for (const item of jobs) {
         let issue;
-        item.prepared = await startTurn(item.chat,{text:item === source ? text : prompt,attachments:[],
+        item.prepared = await startTurn(item.chat,{text:item === source ? text : item.text,attachments:[],
           previousId:item.headId,researchChoice:{mode:'off'},thread:item,onError:message => {issue=message;}});
         if (!item.prepared) return reject(issue || changed());
       }
@@ -228,6 +283,15 @@ window.CognixProjectThreads = (() => {
       await api.reserveRun({chatId:source.chatId,runId:source.runId,headId:source.headId,threadGroup:group});
       reserved = true;
       if (!validJobs(jobs,originalText)) return reject(changed());
+      if (['copy','git'].includes(placement)) {
+        const spaces=await workspace(chat,'prepare',{runId:source.runId,base,merge,files:items.map(item=>
+          merge ? [] : item.files || [])});
+        if (!validJobs(jobs,originalText) || spaces.length!==children.length) return reject(changed());
+        children.forEach((item,i)=>{
+          item.chat.threadWorkspace=spaces[i];
+          item.expected=snapshot(item.chat);
+        });
+      }
 
       // Both directions and every first message enter the same state commit.
       // No CLI sees the prompt until that exact group has been acknowledged.
@@ -267,5 +331,5 @@ window.CognixProjectThreads = (() => {
       syncSend();
     }
   }
-  return {available,targets,describe,origin,enter,choices,snapshot,approval,needsFollowupReview,submit,intercept};
+  return {available,targets,describe,origin,enter,choices,snapshot,approval,needsFollowupReview,submit,intercept,workspace};
 })();

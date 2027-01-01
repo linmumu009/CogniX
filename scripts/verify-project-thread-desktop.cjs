@@ -33,7 +33,8 @@ async function mixedPair(win,version,stateOf,previous,gateway,marker) {
     assert.equal(detected,version);
     await win.locator('#projectThreadShortcut').click();
     await win.locator('#threadRoute').selectOption('qwen');
-    await expect(win.locator('#threadRoute option:checked')).toContainText('另一个测试服务');
+    await expect(win.locator('#threadRoute')).toHaveValue('qwen');
+    await expect(win.locator('#threadModel option:checked')).toContainText('另一个测试服务');
     await win.locator('#threadCount').selectOption('2');
     await win.locator('#threadPrompt').fill(prompt);
     await win.locator('.thread-form button[type=submit]').click();

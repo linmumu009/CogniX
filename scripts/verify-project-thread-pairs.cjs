@@ -14,7 +14,7 @@ const {startProviderFixture}=require('./provider-fixture.cjs');
 // Channel samples, independent of the client's preferred install versions.
 const samples={
   codex:['0.180.0','0.181.0-alpha.34'],claude:['2.1.352','2.1.358'],
-  qwen:['0.35.1','1.0.0-preview.2'],gemini:['0.74.1','0.75.0-preview.1'],
+  qwen:['0.36.0','1.0.0-preview.2'],gemini:['0.74.1','0.75.0-preview.1'],
   antigravity:['1.6.7'],deepseek:['0.3.0-rc.2'],stepcode:['0.3.1'],zcode:['0.18.0'],
 };
 
@@ -126,7 +126,8 @@ async function checkBatch({builds,tasks},dir) {
       const base=Object.fromEntries(Object.entries(gw).map(([k,g])=>[k,g.requests.length]));
       await win.locator('#projectThreadShortcut').click({timeout:15000});
       await win.locator('#threadRoute').selectOption(to,{timeout:15000});
-      await expect(win.locator('#threadRoute option:checked')).toContainText('Pair '+to);
+      await expect(win.locator('#threadRoute')).toHaveValue(to);
+      await expect(win.locator('#threadModel option:checked')).toContainText('Pair '+to);
       await win.locator('#threadPrompt').fill(prompt);
       await win.locator('.thread-form button[type=submit]').click();
       await expect(win.locator('.thread-form')).toBeHidden();

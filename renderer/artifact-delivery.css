@@ -1,0 +1,58 @@
+.artifact-evidence {
+  font-size: var(--type-caption);
+  color: var(--muted);
+  font-weight: 400;
+  line-height: 1.4;
+  min-width: 0;
+}
+.artifact-evidence[data-delivered] {color: var(--teal)}
+.artifact-evidence.compact {
+  margin-inline-start: auto;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  max-width: 42%;
+}
+.delivery-strip {
+  margin: 0 10px 6px;
+  overflow: auto;
+  flex: 0 1 auto;
+  max-height: 38%;
+  min-height: 26px;
+  color: var(--muted);
+  font-size: var(--type-caption);
+  scrollbar-width: thin;
+}
+.delivery-versions {display: flex; gap: 4px; flex-wrap: wrap; margin-bottom: 2px}
+.delivery-versions:empty {display:none}
+.delivery-versions .delivery-tab {
+  font-size: var(--type-control);
+  line-height: 1.5;
+  padding: 4px 8px;
+  border-radius: var(--control-radius);
+  color: var(--muted);
+  text-align: start;
+}
+.delivery-versions .delivery-tab[aria-pressed=true] {background: var(--work-quiet); color: var(--ink); font-weight: 600}
+.delivery-versions .delivery-tab:hover {background: var(--work-hover); color: var(--ink)}
+.delivery-info summary {cursor: pointer; padding: 5px 2px; line-height: 1.45}
+.delivery-info summary:hover,.delivery-info summary:focus-visible {color: var(--ink)}
+.delivery-detail {border-radius: var(--control-radius); padding: 8px; background: var(--work-quiet)}
+.delivery-detail p,.delivery-note {margin: 0 0 5px; line-height: 1.5; overflow-wrap: anywhere}
+.delivery-detail p:first-of-type {color: var(--ink)}
+.delivery-digest {display: block; overflow-wrap: anywhere; user-select: all; font: inherit; font-family: monospace}
+.delivery-controls {display: flex; gap: 5px; flex-wrap: wrap}
+.delivery-controls .dialog-btn {padding: 4px 7px; font-size: var(--type-caption)}
+.delivery-note {margin-top: 5px; color: var(--ink)}
+.delivery-note:empty {display: none}
+.delivery-management-item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding-block: 8px;
+  border-bottom: 1px solid var(--line);
+}
+.delivery-management-item > span {display: grid; gap: 3px; flex: 1 1 180px; overflow-wrap: anywhere}
+.delivery-management-item small {color: var(--muted); font-size: var(--type-caption)}
+.delivery-management-item:last-child {border-bottom: none}

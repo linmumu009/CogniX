@@ -6,7 +6,7 @@ on:
       focus:
         description: Run all checks or a targeted desktop scenario
         type: choice
-        options: [all, managed-batch, codex, claude, qwen, zcode, deepseek, gemini, stepcode, antigravity]
+        options: [all, batch-controls, managed-batch, assignments, codex, claude, qwen, zcode, deepseek, gemini, stepcode, antigravity]
         default: all
       real_pairs:
         description: Check every compatible pair of published CLI builds
@@ -54,9 +54,20 @@ jobs:
         run: |
           node scripts/verify-project-thread-ui.cjs
           node scripts/verify-workspace-dock.cjs
+      - name: Check thread workspaces, retained files and update-source failover
+        if: ${{ !cancelled() }}
+        run: |
+          node --test desktop/client-*.test.cjs desktop/{artifacts,artifact-delivery,chat-vault,projects,workspace-git,workspace-files,turn-file-actions}.test.cjs
+          node scripts/verify-project-threads.cjs --batch-controls
+          node scripts/verify-artifact-delivery.cjs
+          node scripts/verify-turn-files.cjs
+          node scripts/verify-client-updates.cjs --delta --signed
       - name: Check both channels and multi-window dispatch in Electron
         if: ${{ !cancelled() }}
         run: node scripts/verify-project-threads.cjs --all-pairs
+      - name: Check separate briefs and summary-only recovery against loopback models
+        if: ${{ !cancelled() }}
+        run: node scripts/verify-mac-project-threads.cjs --managed-batch
       - name: Check Codex and parallel Qwen chats against loopback models
         if: ${{ !cancelled() }}
         run: node scripts/verify-mac-project-threads.cjs --desktop --agent=codex
@@ -111,8 +122,20 @@ jobs:
       - name: Exercise managed multi-agent dispatch with loopback providers
         if: inputs.focus == 'managed-batch'
         run: node scripts/verify-mac-project-threads.cjs --managed-batch
+      - name: Exercise split assignments and failure recovery with published CLI builds
+        if: inputs.focus == 'assignments'
+        run: node scripts/verify-mac-project-threads.cjs --assignments
+      - name: Recheck batch controls, workspace copies, deliveries and update discovery
+        if: inputs.focus == 'batch-controls'
+        run: |
+          node --test desktop/project-thread*.test.cjs desktop/client-*.test.cjs desktop/artifact*.test.cjs
+          node scripts/verify-project-threads.cjs --batch-controls
+          node scripts/verify-project-thread-ui.cjs
+          node scripts/verify-artifact-delivery.cjs
+          node scripts/verify-turn-files.cjs
+          node scripts/verify-client-updates.cjs --delta --signed
       - name: Exercise one agent with loopback providers
-        if: inputs.focus && inputs.focus != 'all' && inputs.focus != 'managed-batch'
+        if: inputs.focus && inputs.focus != 'all' && inputs.focus != 'managed-batch' && inputs.focus != 'assignments' && inputs.focus != 'batch-controls'
         env:
           AGENT: ${{ inputs.focus }}
         run: node scripts/verify-mac-project-threads.cjs --desktop --agent="$AGENT"

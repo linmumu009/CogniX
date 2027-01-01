@@ -53,10 +53,11 @@ async function makeLocalDirectory(directory) {
 }
 
 class ProjectStore {
-  constructor(library, {approvedDirectories, readState}) {
+  constructor(library, {approvedDirectories, readState, threadWorkspaces}) {
     this.library = library;
     this.approvedDirectories = approvedDirectories;
     this.readState = readState;
+    this.threadWorkspaces = threadWorkspaces;
   }
 
   database() {
@@ -153,6 +154,12 @@ class ProjectStore {
 
   async runDirectory(context, workspace) {
     const {directory,managed} = this.workingDirectory(context,workspace);
+    // The logical cwd still links a delegated chat to its project. Never
+    // recreate a missing copy or run a restored thread in the original.
+    if (context.threadWorkspace !== undefined) {
+      if (!this.threadWorkspaces) throw new Error('此设备上没有可用的线程工作目录。');
+      return this.threadWorkspaces.resolve(context,directory);
+    }
     if (!managed) return checkDirectory(directory);
     await makeLocalDirectory(path.dirname(directory));
     return makeLocalDirectory(directory);

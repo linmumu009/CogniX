@@ -34,7 +34,7 @@ function validateHistory(paths,request,capabilities) {
 
 // These ACP builds can start an extra memory extraction or suggestion query
 // for every delegated message. Restrict the override to the checked schema.
-const quietThreadVersions = new Set(['0.28.6','0.30.9','0.35.1']);
+const quietThreadVersions = new Set(['0.28.6','0.30.9','0.35.1','0.36.0']);
 
 // Called once under the desktop's single-instance lock, before accepting
 // turns. Concurrent windows can still be using these files during a session.

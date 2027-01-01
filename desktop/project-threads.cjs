@@ -1,6 +1,8 @@
 'use strict';
 
-const {valid,describe,canFollow} = require('../renderer/project-thread-state.js');
+const {valid,describe,canFollow,taskText,readOnlyThread} = require('../renderer/project-thread-state.js');
+const {planBatch,verifyBatch,verifyReused} = require('./project-thread-batches.cjs');
+const {isDeepStrictEqual:equal} = require('node:util');
 const {redact,estimate,budget} = require('../renderer/context-handoff.js');
 
 const unavailable = '项目、对话或关联任务已变化，请检查后重试。';
@@ -21,8 +23,9 @@ function reserveThreads(shared,source,runId,group,owner) {
   const {chats} = shared.current;
   const {targets,replyId} = group;
   if (group.sourceHarness && group.sourceHarness!==source.harness) throw new Error(unavailable);
-  if (!valid(source) || source.archived || !Array.isArray(targets) || targets.length < 1 || targets.length > 4 ||
+  if (!valid(source) || source.archived || source.threadWorkspace?.unavailable || !Array.isArray(targets) || targets.length > 4 ||
       source.messages.some(m => m.id === replyId || m.status === 'pending')) throw new Error(unavailable);
+  const plan=planBatch(chats,source,group);
   const ids = new Set([source.id,runId,replyId]);
   if (ids.size !== 3 || !identifier(replyId)) throw new Error(unavailable);
   const leases = [];
@@ -36,20 +39,23 @@ function reserveThreads(shared,source,runId,group,owner) {
         l.runId === item.runId || l.forkSource === item.chatId)) throw new Error('关联对话正在运行，请稍后重试。');
     if (item.create) {
       if (chat || item.headId !== null || shared.deleted.has(item.chatId)) throw new Error(unavailable);
-    } else if (targets.length !== 1 || !canFollow(chats,source,chat) || chat.headId !== item.headId ||
+    } else if (targets.length !== 1 || !canFollow(chats,source,chat) || chat.threadWorkspace?.unavailable || chat.headId !== item.headId ||
         chat.messages.some(m => m.id === item.replyId || m.status === 'pending')) {
       throw new Error(unavailable);
     }
     const parent = chat?.messages.find(m => m.id === item.headId);
     leases.push([item.chatId,{owner,runId:item.runId,headId:item.headId,
       threadSource:{chatId:source.id,replyId},targetReplyId:item.replyId,
+      ...(group.placement==='serial' && leases.length && {after:targets.slice(0,leases.length)}),
       ...(parent?.sessionId && {nativeSession:parent.sessionId,nativeParent:parent})}]);
   }
   for (const [id,lease] of leases) shared.leases.set(id,lease);
+  return plan;
 }
 
 function verifyThreadWrite(chats,source,lease) {
-  const {targets,replyId} = lease.threadGroup;
+  const {replyId,placement} = lease.threadGroup;
+  const targets=lease.reportTargets || lease.threadGroup.targets;
   const reply = source?.messages.find(m => m.id === replyId && m.status === 'pending' && m.pendingRunId === lease.runId);
   const rows = describe(chats,source,reply);
   const question = reply && source.messages.find(m => m.id === reply.parentId && m.role === 'user');
@@ -57,8 +63,25 @@ function verifyThreadWrite(chats,source,lease) {
       (lease.threadGroup.sourceHarness && source.harness!==lease.threadGroup.sourceHarness) ||
       !onRoute(source,reply) || source.archived || source.headId !== replyId || rows.length !== targets.length)
     throw new Error(unavailable);
+  verifyBatch(chats,source,reply,lease);
+  if ((readOnlyThread(source,chats) || placement==='read-only' && source.harness==='deepseek') &&
+      reply.runApprovalMode!=='deepseek-read-only') throw new Error(unavailable);
   for (const [i,target] of targets.entries()) {
     const row = rows[i];
+    if (target.fromReplyId) continue;
+    const binding=lease.preparedSpaces?.get(target.chatId);
+    if (target.create && (!equal(row.chat?.threadWorkspace,binding) ||
+        (['copy','git'].includes(placement) && binding?.mode!==placement))) throw new Error(unavailable);
+    const task=row.question?.threadTask;
+    if (task && (typeof task.prompt!=='string' || !task.prompt.trim() || task.prompt.trimStart().startsWith('/') ||
+        ['role','deliverable','material'].some(key=>task[key]!=null && typeof task[key]!=='string') ||
+        taskText(task,task.english===true)!==row.question.text) ||
+        !equal(task?.files || [],lease.preparedFiles?.get(target.chatId) || [])) throw new Error(unavailable);
+    if ((placement==='read-only' || readOnlyThread(row.chat,chats)) &&
+          (row.reply?.harness!=='deepseek' || row.reply?.runApprovalMode!=='deepseek-read-only') ||
+        reply.runApprovalMode==='deepseek-read-only' && row.reply?.runApprovalMode!=='deepseek-read-only' ||
+        targets.length>1 && ['copy','git'].includes(placement) && (!row.reply?.runApprovalMode || row.reply.runApprovalMode==='channel'))
+      throw new Error(unavailable);
     if ((target.harness && row.chat?.harness!==target.harness) || !same(row,target) || row.status !== 'running' || row.reply.pendingRunId !== target.runId ||
         row.chat.headId !== target.replyId || row.chat.archived || row.question.parentId !== target.headId ||
         !onRoute(row.chat,row.reply) || row.question.attachments?.length || !row.question.text?.trim() ||
@@ -93,9 +116,11 @@ const prefix = (text,n) => text.slice(0,n).replace(/[\uD800-\uDBFF]$/,'');
 function receipts(rows,includeText = false) {
   return rows.map(row => {
     const record = {chatId:row.chatId,replyId:row.replyId,status:row.status};
-    if (row.question) record.prompt = redact(row.question.text);
+    if (row.question) record.prompt = redact(row.question.threadTask ?
+      taskText(row.question.threadTask,false,{summary:true}) : row.question.text);
     if (includeText && row.status === 'done') {
-      const safe = redact(row.reply.text);
+      const safe = redact(row.reply.text || '');
+      if (row.reply.artifacts?.length) record.artifactCount=row.reply.artifacts.length;
       record.text = prefix(safe,16000);
       if (record.text.length < safe.length) record.truncated = true;
     }
@@ -132,7 +157,8 @@ function fitResults(list,cap) {
 }
 
 function projectThreadRun({shared,sourceId,lease,projectName,signal,allowed,emit,english = false,waitNoticeMs=120000}) {
-  const {targets,replyId} = lease.threadGroup;
+  const {replyId} = lease.threadGroup;
+  const targets=lease.reportTargets || lease.threadGroup.targets;
   const t = (zh,en) => english ? en : zh;
   function rows({chats}) {
     if (signal.aborted || !allowed() || shared.leases.get(sourceId) !== lease || lease.cancelled) throw new Error(unavailable);
@@ -140,6 +166,7 @@ function projectThreadRun({shared,sourceId,lease,projectName,signal,allowed,emit
     const reply = source?.messages.find(m => m.id === replyId && m.status === 'pending' && m.pendingRunId === lease.runId);
     const list = describe(chats,source,reply);
     if (source?.archived || list.length !== targets.length || !list.every((row,i) => same(row,targets[i]))) throw new Error(unavailable);
+    verifyReused(list,lease);
     return list;
   }
 
@@ -202,7 +229,7 @@ function projectThreadRun({shared,sourceId,lease,projectName,signal,allowed,emit
       }
       const create = name === 'cognix_create_thread' && fields('prompt');
       const send = name === 'cognix_send_to_thread' && fields('chatId','prompt');
-      const matches = list.filter((row,i) => row.question && row.question.text === args.prompt &&
+      const matches = list.filter((row,i) => !targets[i].fromReplyId && row.question && row.question.text === args.prompt &&
         (create && targets[i].create || send && !targets[i].create && row.chatId === args.chatId));
       if (matches.length) return {status:'accepted',threads:receipts(matches)};
     } catch { /* An expired grant and an unknown target are indistinguishable. */ }

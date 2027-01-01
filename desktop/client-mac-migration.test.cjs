@@ -65,7 +65,7 @@ async function setup(t,{kind='arm64',receipt=true,oldImage=image,zip}={}) {
   if (receipt) await fs.writeFile(path.join(root,'settings.json'),JSON.stringify({
     lastTransfer:{sha256:sha(image),transferMode:'full',downloadedBytes:image.length,resumedBytes:0}
   }));
-  f.open=(v=current)=>new ClientUpdates({currentVersion:v,userData,packageDirectory:directory,packaged:true,
+  f.open=(v=current)=>new ClientUpdates({currentVersion:v,userData,updateKeys:[],packageDirectory:directory,packaged:true,
     arch:kind,platform:'darwin',notify:state=>f.events.push(state),
     validateCache:async()=>{if(f.changed)throw Object.assign(Error('changed'),{code:'manual'});},
     fetchImpl:async(url,init)=>{

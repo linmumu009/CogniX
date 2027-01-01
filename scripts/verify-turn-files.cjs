@@ -73,9 +73,9 @@ async function verify() {
     // basename elsewhere. Leave line links to the workspace editor.
     await expect(win.locator('.answer-link').filter({hasText:'根目录'})).toHaveAttribute('title','unique.txt');
     await expect(win.locator('.answer-link').filter({hasText:'指定行'})).toHaveAttribute('title','a/unique.txt');
-    const change = win.locator('button.message-review-path').filter({hasText:doc});
+    const change = win.locator('#messages button.message-review-path').filter({hasText:doc});
     await expect(change).toBeVisible();
-    await expect(win.locator('.message-review')).toContainText('本轮检测到');
+    await expect(win.locator('#messages .message-review')).toContainText('本轮检测到');
     await link.click();
     await expect(win.locator('#answerPreview')).toContainText('已验证的文档');
     await win.locator('.answer-preview-head button').last().click();

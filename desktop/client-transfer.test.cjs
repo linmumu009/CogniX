@@ -127,7 +127,7 @@ test('a complete checkpoint is verified offline and a corrupt prefix costs at mo
 
 test('reject invalid full responses and digest mismatches without leaving poisoned checkpoints',async t=>{
   const f=await fixture(t);
-  for (const response of [partial(),new Response(prefix),new Response(Buffer.alloc(size)),
+  for (const response of [partial(),new Response(null),new Response(prefix),new Response(Buffer.alloc(size)),
     new Response(Buffer.alloc(size+1)),new Response(payload,{headers:{'Content-Length':String(offset)}})]) {
     await assert.rejects(f.run({fetchImpl:()=>response}),{code:'integrity'});
     assert.deepEqual(await fs.readdir(f.directory),[]);

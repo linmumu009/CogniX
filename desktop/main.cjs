@@ -20,6 +20,9 @@ const {StorageCache} = require('./storage-cache.cjs');
 const {LibraryStore} = require('./library.cjs');
 const {ProjectStore} = require('./projects.cjs');
 const {checkThreadStart,projectThreadRun} = require('./project-threads.cjs');
+const {cancelBatch,waitForPredecessors} = require('./project-thread-batches.cjs');
+const {ThreadWorkspaces} = require('./project-thread-workspaces.cjs');
+const {placement} = require('./project-thread-placement.cjs');
 const {cleanupQwenRunSettings} = require('./qwen-media-turn.cjs');
 const {bridgePaths, checkHarnessUpdate, installHarness, listHarnesses, openHarnessLogin, prepareImageDirectory, validateRun, launchTurn, withHarnessInUse, readCodexModelSettings} = require('./bridge.cjs');
 const {clearCodexModelCache} = require('./codex-models.cjs');
@@ -382,8 +385,8 @@ function installHandlers() {
   }
   // Content writes already in progress must finish before a restore/clear.
   // Keep the window flush handshake and read-only snapshot reads available.
-  const mutations = new Set(['state:commit','run:reserve','run:queue','projects:change',
-    'whiteboard:save','artifact:site-address','artifact:comments','library:save','library:change','study:save','study:update',
+  const mutations = new Set(['state:commit','run:reserve','run:queue','projects:change','threads:placement',
+    'whiteboard:save','artifact:site-address','artifact:comments','artifact:delivery','library:save','library:change','study:save','study:update',
     'providers:save','providers:set-dictation','providers:ensure-protocol','providers:update-model','providers:remove','workbench:terminal','workbench:git','workbench:review',
     'extensions:change','presets:save','presets:remove','schedules:save','schedules:state','schedules:manual','schedules:webhook-change',
     'remote:host','remote:pair','remote:peer','remote:sync','remote:job','collaboration:host','collaboration:preview','collaboration:publish','collaboration:join','collaboration:forget',
@@ -677,6 +680,10 @@ function installHandlers() {
   workbench('git',(cwd,op) => runGitAction(cwd,op,{approvedDirectories:approved}));
   workbench('terminal',(cwd,op) => terminals.action(cwd,op));
   workbench('review',(cwd,op,chatId) => reviews.action(cwd,chatId,op));
+  withWindow('threads:placement',(entry,action,input)=>placement({
+    shared,projects,workspace,entry,privacy,store:projects.threadWorkspaces,terminals,artifacts,dialog,shell,t:shellText,
+  },action,input));
+  handle('run:cancel-batch',input=>cancelBatch({shared,runs},input));
   withWindow('run:reserve', async (entry, request) => {
     if (windows.exiting) throw new Error('CogniX 正在退出。');
     if (!privacy.prefs.historyEnabled) throw new Error('已关闭聊天历史，请使用临时聊天。');
@@ -686,6 +693,15 @@ function installHandlers() {
       paths.env.COGNIX_MANAGED_ONLY='1';
       const items=await listHarnesses(paths,true);
       checkRoster(request.threadGroup,items,privacy.prefs.internalThreads);
+      if (request.threadGroup.targets.length>1 && !request.threadGroup.placement)
+        throw new Error('请先选择每个线程的工作目录或逐个执行。');
+      const {chats}=await shared.read();
+      const prior=[request.chatId,...request.threadGroup.targets.filter(t=>!t.create).map(t=>t.chatId)];
+      for (const id of prior) {
+        const chat=chats.find(c=>c.id===id);
+        if (chat?.threadWorkspace) await projects.runDirectory(chat,workspace);
+      }
+      if (!privacy.prefs.internalThreads) throw new Error('项目线程协作已关闭。');
       if (!privacy.prefs.historyEnabled || entry.win.isDestroyed() || windows.exiting) throw new Error('线程请求已失效。');
     }
     return shared.reserve(request,entry.id);
@@ -749,11 +765,16 @@ function installHandlers() {
     if (!settings.tray && !windows.all().some(entry => entry.win.isVisible())) windows.show('main');
     return settings;
   });
-  handle('folder:current', context => projects.workingDirectory(context,workspace).directory);
+  async function currentDirectory(context) {
+    const chat=context?.id && (await shared.read()).chats.find(c=>c.id===context.id);
+    if (chat?.sealed) throw Error('此聊天已锁定。');
+    return chat?.threadWorkspace ? projects.runDirectory(chat,workspace) : projects.workingDirectory(context,workspace).directory;
+  }
+  handle('folder:current',currentDirectory);
   withWindow('folder:choose', async ({win}, context, includeName) => {
     let defaultPath;
     if (context) {
-      try {defaultPath = projects.workingDirectory(context,workspace).directory;} catch {}
+      try {defaultPath=await currentDirectory(context);} catch {}
     }
     const {canceled, filePaths} = await dialog.showOpenDialog(win, {
       title:shellText('选择工作目录','Choose working directory'), properties:['openDirectory', 'createDirectory'],
@@ -769,6 +790,16 @@ function installHandlers() {
   handle('source:open', url => shell.openExternal(sourceURL(url)));
   handle('artifact:site-address', (id, value) => artifacts.siteAddress(id, value));
   handle('artifact:preview', id => artifacts.preview(id));
+  withWindow('artifact:delivery', (entry,action,input) =>
+    require('./artifact-delivery.cjs').deliveryAction({artifacts,shared,projects,workspace,privacy,
+      async chooseDestination(name) {
+        const choice = await dialog.showSaveDialog(entry.win,{title:shellText('另存交付时版本','Save the delivered version'),defaultPath:name});
+        return choice.canceled || entry.win.isDestroyed() ? null : choice.filePath;
+      },
+      notify(id) {
+        for (const target of windows.all()) if (target.ready && !target.win.isDestroyed())
+          target.win.webContents.send('artifact:delivery-changed',id);
+      }},action,input));
   handle('artifact:comments', (id, op) => require('./artifact-comments.cjs').artifactComments(artifacts, id, op));
   withWindow('artifact:action', (entry, id, action) => {
     const host = {
@@ -930,7 +961,7 @@ function installHandlers() {
   });
   handle('harness:codex-model-settings', async ({chatId,cwd,projectId} = {}) => {
     const chat=chatId && (await shared.read()).chats.find(item => item.id===chatId);
-    const directory=await projects.runDirectory(chat?.sideChat ? chat : {cwd,projectId},workspace);
+    const directory=await projects.runDirectory(chat?.sideChat || chat?.threadWorkspace ? chat : {cwd,projectId},workspace);
     return inspectHarness('codex',() => readCodexModelSettings(bridge(),directory));
   });
   handle('account-usage:read', selection => {
@@ -942,8 +973,9 @@ function installHandlers() {
     return shell.openExternal(usagePages[source]);
   });
   handle('harness:login', async (id, context) => {
+    const chat=context?.chatId && (await shared.read()).chats.find(c=>c.id===context.chatId);
     const directory = id === 'gemini' && context
-      ? await projects.runDirectory({cwd:context.cwd, projectId:context.projectId}, workspace) : workspace;
+      ? await projects.runDirectory(chat?.threadWorkspace ? chat : {cwd:context.cwd, projectId:context.projectId}, workspace) : workspace;
     return withHarnessInUse(id,()=>openHarnessLogin(bridge(), id, directory));
   });
   async function changeHarness(id,operation,version) {
@@ -1017,6 +1049,17 @@ function installHandlers() {
         if (lease.started) throw new Error('此线程任务已提交，请勿重复发送。');
         lease.started = true;
       }
+      if (lease.after?.length) {
+        emit({type:'status',text:shellText('按顺序执行，正在等待前面的线程。','Queued behind earlier threads.')});
+        try { await waitForPredecessors(shared,lease,waiting.signal); }
+        catch (error) {
+          if (cancelled || windows.exiting) {emit({type:'cancelled'});return;}
+          throw error;
+        }
+        requireLease();
+        checkThreadStart(shared.current.chats.find(c=>c.id===chat.id),lease,request,initialReplyId);
+        if (!privacy.prefs.historyEnabled || !privacy.prefs.internalThreads) throw new Error('项目线程协作已关闭。');
+      }
       let projectThreadTools,threadReport,connection;
       async function finishUnstartedSummary(error) {
         // The parent CLI has not run. The previous native session is still
@@ -1033,7 +1076,7 @@ function installHandlers() {
         if (!project) throw new Error('原项目已不存在。');
         const coordination = projectThreadRun({shared,sourceId:chat.id,lease,projectName:project.name,
           signal:waiting.signal,emit,english:system.english(),
-          allowed:() => !cancelled && !windows.exiting && !owner.isDestroyed() && privacy.prefs.historyEnabled});
+          allowed:() => !cancelled && !windows.exiting && !owner.isDestroyed() && privacy.prefs.historyEnabled && privacy.prefs.internalThreads});
         try {
           // Start no parent CLI, file watcher or review until dispatch finishes.
           // The parent never occupies a CLI slot while its targets need one.
@@ -1057,7 +1100,9 @@ function installHandlers() {
         if (!lease || shared.leases.has(request.forkFrom.chatId)) throw new Error('原对话正在运行，请稍后再创建分支。');
         lease.forkSource = request.forkFrom.chatId;
       }
-      const cwd = await projects.runDirectory(chat?.sideChat ? chat : request, workspace);
+      if (chat?.threadWorkspace && ((chat.cwd || '')!==(request.cwd || '') || chat.projectId!==request.projectId))
+        throw new Error('此线程的工作目录已变化，请重新打开。');
+      const cwd = await projects.runDirectory(chat?.sideChat || chat?.threadWorkspace ? chat : request, workspace);
       extensions.checkStart(request,cwd);
       runs.get(request.runId).workspace = workspaceKey(request.harness,cwd);
       if (!projectThreadTools) connection = await connectionFor(request);
@@ -1068,7 +1113,7 @@ function installHandlers() {
       if (owner.isDestroyed() || !windows.record(owner)) throw new Error('桌面窗口已关闭。');
       const paths = bridge();
       paths.english=system.english();
-      if (delegated) paths.env.COGNIX_MANAGED_ONLY='1';
+      if (delegated || chat?.threadWorkspace) paths.env.COGNIX_MANAGED_ONLY='1';
       const agent=externalIntent(instruction);
       if (agent) {
         if (delegated || !privacy.prefs.externalAgentRequests || !entry.win.isFocused() || request.images?.length || instruction.length>2000)
@@ -1126,7 +1171,9 @@ function installHandlers() {
         paths.browserTool = turnPageAccess(browser,{ownerId:entry.id,chatId:request.chatId},request.browserTool,
           () => !cancelled && !windows.exiting && shared.owned(request.runId,entry.id,request.chatId));
       } else if (request.browserTool) throw new Error('此智能体未接入内置网页工具。');
-      let outputs = new TurnOutputs(cwd);
+      const outputsFor = replyId => new TurnOutputs(cwd,{chatId:request.chatId,replyId,
+        runId:request.runId,harness:request.harness});
+      let outputs = outputsFor(initialReplyId);
       // Capture the user's existing index and worktree before starting the CLI.
       // A tracking failure must allow the conversation to continue.
       let review = await reviews.begin(cwd,request).catch(() => null);
@@ -1182,7 +1229,7 @@ function installHandlers() {
         if (stepInputs?.lease.nativeQueue) event.replyId ||= stepInputs.replyId;
         else if (event.type === 'request' || event.type === 'requestResolved') event.replyId = initialReplyId;
         if (event.type === 'nativeDelivery' && event.mode === 'follow_up') {
-          const previous = outputs, next = new TurnOutputs(cwd);
+          const previous = outputs, next = outputsFor(event.replyId);
           // The existing Step process retains its output directory. Split the
           // watcher and timestamp range at the actual user-message boundary.
           previous.stopWatching();
@@ -1237,6 +1284,10 @@ function installHandlers() {
           emit({type:'cancelled'});return;
         }
         requireLease();
+        if (lease.threadSource) {
+          if (!privacy.prefs.internalThreads || !privacy.prefs.historyEnabled) throw new Error('项目线程协作已关闭。');
+          checkThreadStart(shared.current.chats.find(c=>c.id===chat.id),lease,request,initialReplyId);
+        }
         if (threadReport) {
           // No awaits between revalidating the group and handing it to the CLI.
           const current = shared.current.chats.find(c => c.id === chat.id);
@@ -1499,12 +1550,13 @@ if (!app.requestSingleInstanceLock({launchArgs})) {
     reviews = new WorkspaceReviews(library);
     terminals = new WorkspaceTerminals(data,bridge().executable);
     artifacts = new ArtifactStore(library);
-    projects = new ProjectStore(library,{approvedDirectories:approved,readState:() => shared.read()});
     folders = new JsonFile(path.join(data, 'approved-folders.json'));
     for (const folder of (await folders.read()) || []) approved.add(folder);
     workspace = path.join(data, 'workspace');
     await fs.mkdir(workspace, {recursive:true, mode:0o700});
     workspace = await fs.realpath(workspace);
+    projects = new ProjectStore(library,{approvedDirectories:approved,readState:() => shared.read(),
+      threadWorkspaces:new ThreadWorkspaces({data,workspace})});
     temporary = new TemporaryTurns({directory:paths.temporary,validateCache,bridge,connectionFor,emit:(owner,event) => {
       const entry = windows?.entries.get(owner);
       if (entry && !entry.win.isDestroyed()) forwardRunEvent(entry.win.webContents,'temporary:event',event);

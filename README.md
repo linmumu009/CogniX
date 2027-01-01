@@ -16,6 +16,8 @@ CogniX 是一个支持 Windows 和 macOS 的桌面对话工作台。每个对话
 
 **项目独立线程**　八个智能体都能在同一项目下新建独立线程。可并行提问、查看每条原答并继续追问，原对话会等待回复并汇总。
 
+**开发分支预览，尚未发布**　同一批线程可以分别写提纲、核对数据，使用独立文件副本或 Git 工作树。可单独重试失败任务、重做汇总，或选择已交付的版本合稿。[分工与恢复](docs/project-thread-batches.md) · [工作目录](docs/project-thread-workspaces.md) · [交付版本](docs/artifact-delivery.md) · [更新来源与启用条件](docs/client-update-sources.md)
+
 **系统图标**　在「桌面设置 → 外观与阅读 → 系统图标外观」中，让 Windows 任务栏、托盘或 Mac Dock 图标跟随客户端（默认）、跟随系统，或固定为浅色或深色。Mac 菜单栏标识自动适应背景。Windows 已固定的快捷方式可能保留原图标。
 
 任务运行时，可用发送键排入最多 20 条追问，在输入框上方编辑、排序或取回。Codex、Step Code、Claude Code、Qwen Code 0.x、ZCode、DeepSeek Harness 和 Antigravity 的适用版本还可点「引导」补充当前任务。Gemini CLI 使用普通排队。标为「未送入本轮」的文字可取回或改为追问。[八个智能体的版本和投递条件](docs/agent-queue-audit.md)

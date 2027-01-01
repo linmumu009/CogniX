@@ -137,6 +137,11 @@ async function verify() {
         return c.id;
       },{projectId,harness});
     }
+    if (process.argv.includes('--batch-controls')) {
+      await require('./verify-project-batches.cjs')({app,win,expect,source,runLog,stateOf,complete,checked,finish,profile});
+      assert.deepEqual(errors,[]);
+      return;
+    }
     const original = await source('qwen');
     const input = win.locator('#prompt');
     await input.fill('帮我在这个项目下新建一个线程，问问他是谁');

@@ -119,6 +119,16 @@ class SharedConversations {
             edit.change?.unset?.includes('sealed')) throw new Error('请从隐私设置更改聊天保护。');
         const lease = this.leases.get(edit.id);
         if (lease && edit.remove) throw new Error('请等待此对话生成结束后再删除。');
+        if (edit.change && this.current.chats.find(chat=>chat.id===edit.id)?.threadWorkspace &&
+            ['cwd','projectId'].some(key=>Object.hasOwn(edit.change.set || {},key) || edit.change.unset?.includes(key)))
+          throw new Error('独立工作目录不能移到另一个项目。');
+        // The renderer can only attach a binding that the host prepared for
+        // this exact new turn. Dropping it would silently expose the original.
+        if (edit.create?.threadWorkspace && (!lease?.threadSource || lease.owner!==source ||
+            !equal(edit.create.threadWorkspace,lease.binding) ||
+            !edit.create.messages?.some(m=>m.pendingRunId===lease.runId)) ||
+            Object.hasOwn(edit.change?.set || {},'threadWorkspace') || edit.change?.unset?.includes('threadWorkspace'))
+          throw new Error('工作副本已变化，请重新创建线程。');
         // The host owns the queue field. An older renderer snapshot must
         // never erase a peer's queued message or restore a consumed one.
         for (const item of edit.messages || []) {
@@ -207,9 +217,12 @@ class SharedConversations {
         .some(key=>Object.hasOwn(edit.change?.set || {},key) || edit.change?.unset?.includes(key))))
         preserveHistory(this.current,next);
       if (equal(this.current,next)) return this.current;
+      for (const group of groups) group.verifyDeliveries?.(next);
       await this.file.write(next);
       for (const lease of groups) {
+        delete lease.verifyDeliveries;
         lease.committed = true;
+        lease.commitSpaces?.();
         for (const target of lease.threadGroup.targets) {
           const child = this.leases.get(target.chatId);
           if (child?.runId === target.runId) child.committed = true;
@@ -394,6 +407,7 @@ class SharedConversations {
         throw new Error('这段对话已在另一个窗口生成回复。');
       const chat = this.current.chats.find(c => c.id === chatId);
       if (chat?.sealed) throw new Error('此聊天已锁定。');
+      if (chat?.threadWorkspace?.unavailable) throw new Error('工作副本不可用。请从原项目新开对话。');
       if (!chat || (chat.headId || null) !== (headId || null)) throw new Error('这段对话已有变化，请检查最新消息后再发送。');
       if (queueId != null) {
         const parent = chat.messages.find(m => m.id === headId);
@@ -405,12 +419,13 @@ class SharedConversations {
       // The renderer transfers the session from the old head to the pending
       // turn. Retain its identity only for this lease to validate /compact.
       const parent = chat.messages.find(m=>m.id===headId);
+      let batch;
       if (threadGroup) {
         if (replay || queueId) throw new Error('此轮无法同时重放或消费队列。');
-        reserveThreads(this,chat,runId,threadGroup,owner);
+        batch=reserveThreads(this,chat,runId,threadGroup,owner);
       }
       // Conversation edits use copy-on-write. Retain the pre-edit path only while replaying.
-      this.leases.set(chatId,{owner,runId,queueId,headId,...(threadGroup && {threadGroup,unsentDraft:chat.draft}),
+      this.leases.set(chatId,{owner,runId,queueId,headId,...(threadGroup && {threadGroup,...batch,unsentDraft:chat.draft}),
         ...(parent?.sessionId && {nativeSession:parent.sessionId,nativeParent:parent}),
         ...(replay && !queueId && {replaySource:chat})});
       return true;
@@ -462,6 +477,10 @@ class SharedConversations {
           this.onChanged(null,next);
         }
       }
+      if (!lease.committed && lease.discardSpaces) {
+        try {await lease.discardSpaces();}
+        catch (error) {this.release(runId,owner,queueId);throw error;}
+      }
       return this.release(runId,owner,queueId);
     });
   }
@@ -484,6 +503,7 @@ class SharedConversations {
       let changed = false;
       for (const [id,lease] of this.leases) {
         if (lease.owner !== owner) continue;
+        if (!lease.committed) await lease.discardSpaces?.().catch(error=>console.warn(error.message));
         this.leases.delete(id);
         const reply = next.chats.find(c => c.id === id)?.messages.find(m => m.pendingRunId === lease.runId);
         if (reply && markInterrupted(reply)) changed = true;

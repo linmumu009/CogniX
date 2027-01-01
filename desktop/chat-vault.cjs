@@ -172,7 +172,7 @@ class ChatVault {
           this.shared.file.savedHashes=null;
           await this.publish(this.shared.current);
           const undo=JSON.parse(row.undo);
-          transaction(db,()=>dropRows(db,undo.files,undo.reviews));
+          transaction(db,()=>dropRows(db,undo.files,undo.reviews,undo.deliveries));
           finishSealingDatabase(db,row.chat);
         } else db.prepare('DELETE FROM chat_vault WHERE chat=?').run(row.chat);
       }

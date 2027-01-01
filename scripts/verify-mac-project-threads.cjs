@@ -1,6 +1,6 @@
 'use strict';
 
-// node scripts/verify-mac-project-threads.cjs [--tools-only | --desktop | --pairs | --managed-batch] [--agent=codex]
+// node scripts/verify-mac-project-threads.cjs [--tools-only | --desktop | --pairs | --managed-batch | --assignments] [--agent=codex]
 // Install each verified CLI version once in an isolated temporary library.
 // The downloads below are publisher binaries. Model calls are loopback-only.
 const {execFileSync} = require('node:child_process');
@@ -46,9 +46,9 @@ function releases(toolsOnly) {
     arm64:'82c0947e258f28cc8531d6d37fb367f06f2731c9bc06368a54038250c34b8d89',
     x64:'eecc86ad5372e942031159798bd6a37d2652a57fc750fabde95469ee72310870',
   },'preview');
-  extra('qwen','0.35.1','SHA256',{
-    arm64:'3d93245ae47f380f51c8119a984ceb1d67dc0e828af854a6209aa73e9692b341',
-    x64:'27527025fda6cc64d48dab76cf32bdb6967c60716ff63fbd9c96c8fe0d222c66',
+  extra('qwen','0.36.0','SHA256',{
+    arm64:'807f85be1fde8b1a97790449507e12dfd76faa1d0cb5d158719cbef3eb47a3fa',
+    x64:'2165d90f3514465855f975048b41550ca017d50d2e3a6d49c3632c266c8a00ee',
   },'stable');
   extra('stepcode','0.3.1','SHA256',{
     arm64:'92f80e64b2bfec356290d6bad012f47cf0d91b8b1978bc11c7443a418946a42a',
@@ -119,7 +119,7 @@ async function installBuild(paths,id,asset) {
 
 // Keep the two channel builds of each CLI in different libraries. Only
 // install the published channel samples, never modify the user's CLI paths.
-async function verifyPairs(managedBatch=false) {
+async function verifyPairs(managedBatch=false,assignmentsOnly=false) {
   const {samples,verifyPairs:run}=require('./verify-project-thread-pairs.cjs');
   const temp=await fs.realpath('/tmp');
   const home=await fs.mkdtemp(path.join(temp,'cx-matrix-'));
@@ -141,7 +141,10 @@ async function verifyPairs(managedBatch=false) {
       await fs.cp(path.join(libraries[0],'antigravity'),path.join(libraries[1],'antigravity'),
         {recursive:true,verbatimSymlinks:true,errorOnExist:true,force:false});
       await verify([libraries[1]]);
-    } else await run(libraries,true);
+    } else {
+      if (!assignmentsOnly) await run(libraries,true);
+      await require('./verify-managed-thread-assignments.cjs').verify(libraries);
+    }
   } finally {
     if (path.dirname(home)===temp && path.basename(home).startsWith('cx-matrix-') && await fs.realpath(home)===home)
       await fs.rm(home,{recursive:true,force:true,maxRetries:4});
@@ -151,6 +154,7 @@ async function verifyPairs(managedBatch=false) {
 async function main() {
   if (process.platform!=='darwin' || !['x64','arm64'].includes(process.arch)) throw new Error('Requires macOS on Intel or Apple silicon');
   if (process.argv.includes('--pairs')) return verifyPairs();
+  if (process.argv.includes('--assignments')) return verifyPairs(false,true);
   if (process.argv.includes('--managed-batch')) return verifyPairs(true);
   const toolsOnly=process.argv.includes('--tools-only');
   const agent=process.argv.find(item=>item.startsWith('--agent='))?.slice('--agent='.length);

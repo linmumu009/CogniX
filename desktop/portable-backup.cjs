@@ -270,12 +270,21 @@ class PortableBackup {
           }
           remapAttachments(c,maps);
           for (const imported of filesOf(c)) if (imported.imageHash) imageData[imported.imageHash]=b.images[imported.imageHash];
+          const incomplete=new Set();
           for (const m of c.messages) {
             // maps.chats also contains local conflict matches. Thread links
             // must never bridge a freshly imported chat to an existing one.
             if (m.threadLinks) {
-              m.threadLinks=m.threadLinks.filter(link=>sourceIds.has(link.chatId))
-                .map(link=>({chatId:maps.chats.get(link.chatId),replyId:link.replyId}));
+              // Message IDs stay local to the remapped owner. If the user
+              // skips any member of a batch, its other direct edges survive
+              // but it no longer has a complete set of results to quote.
+              const previous=m.threadBatch?.retryOf || m.threadBatch?.summaryOf;
+              if (incomplete.has(previous) || m.threadLinks.some(link=>!sourceIds.has(link.chatId))) {
+                incomplete.add(m.id);
+                m.threadLinks=m.threadLinks.filter(link=>!link.fromReplyId && sourceIds.has(link.chatId));
+                delete m.threadBatch;
+              }
+              m.threadLinks=m.threadLinks.map(link=>({...link,chatId:maps.chats.get(link.chatId)}));
               if (!m.threadLinks.length) delete m.threadLinks;
             }
             if (m.threadSource) {

@@ -379,7 +379,9 @@
       files.dataset.items=key;
       const rows=[...outputs.values()].map(({file,reply})=>{
         const row=button('','thread-visit',()=>CognixAnswerResults.openArtifact(chat,reply,file,row));
-        row.append(CognixIcon('file'),element('span','thread-title',file.name));row.title=file.path;return row;
+        row.append(CognixIcon('file'),element('span','thread-title',file.name));
+        if (window.CognixArtifactDelivery) row.append(CognixArtifactDelivery.badge(chat,reply,file,true));
+        row.title=file.path;return row;
       });
       files.replaceChildren(...(rows.length ? rows : [element('p','thread-empty',uiText('暂无成果文件','No outputs yet'))]));
     }

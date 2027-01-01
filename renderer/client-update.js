@@ -22,10 +22,14 @@ window.CognixClientUpdate = (() => {
 
   function errorText() {
     const errors = {
-      offline:t('无法连接 GitHub，请检查网络。','Could not reach GitHub. Check your connection.'),
+      offline:t('无法连接 GitHub 或其他可用更新源，请检查网络。','Could not reach GitHub or another update source. Check your connection.'),
       limited:t('GitHub 请求已限流，请稍后重试。','GitHub rate-limited this request. Try again later.'),
       unavailable:t('更新服务暂时不可用，请稍后重试。','Update service unavailable. Try again later.'),
       invalid:t('发布信息不完整，请查看发布页。','Incomplete release information. Check the releases page.'),
+      signature:t('更新清单签名未通过验证，已停止更新。','The update signature could not be verified. Update stopped.'),
+      expired:t('更新清单已过期，请确认系统时间或稍后重试。','The update manifest has expired. Check the system clock or try again later.'),
+      conflict:t('发布版本或文件校验信息不一致，已停止更新。','Release versions or file digests disagree. Update stopped.'),
+      rollback:t('收到较早的发布版本，已停止更新。','An older release was returned. Update stopped.'),
       unsupported:t('此设备暂不支持应用内更新。','In-app updates are unavailable on this device.'),
       'missing-asset':t('此版本暂无适用于本机的安装包。','This release has no matching package for this device.'),
       integrity:t('文件校验失败，请重新下载。','The package failed verification. Download it again.'),
@@ -36,6 +40,16 @@ window.CognixClientUpdate = (() => {
       busy:t('仍有任务需要处理，请稍后重试。','Tasks are still active. Try again later.'),
     };
     return errors[state.reason] || t('更新失败，请重试。','Update failed. Try again.');
+  }
+
+  function sourceText() {
+    if (state.phase==='checking' || state.phase==='error' && state.retry==='check') return '';
+    const names={github:'GitHub','github-web':t('GitHub 发布页','GitHub Releases'),
+      site:t('CogniX 官网','CogniX website'),both:t('GitHub 与官网','GitHub and CogniX website')};
+    const source=names[state.releaseSource],download=names[state.downloadSource];
+    return [source && t('版本来源 ','Release source ')+source,
+      state.releaseSigned && t('已验证签名','Signature verified'),
+      download && download!==source && t('下载来源 ','Download source ')+download].filter(Boolean).join(' · ');
   }
 
   function headline() {
@@ -103,12 +117,12 @@ window.CognixClientUpdate = (() => {
     hint.textContent = t('后台检查新版，重启前征求确认。智能体 CLI 单独更新。',
       'Checks in the background and asks before restarting. Agent CLIs update separately.');
     check.disabled = !!pending || ['checking','installing'].includes(phase);
-    check.textContent = visible() ? t('查看更新','View update') : t('检查更新','Check for updates');
+    check.textContent = visible() ? t('查看更新','View update') : phase==='error' ? t('重新检查','Check again') : t('检查更新','Check for updates');
     status.dataset.state = ['error','unsupported'].includes(phase) ? 'error' :
       ['checking','downloading','migrating','verifying','installing'].includes(phase) ? 'busy' : 'info';
     status.textContent = skipped ? t('已跳过此版本','Skipped this version')+' · '+state.version :
       ['error','unsupported'].includes(phase) ? errorText() :
-      phase==='idle' ? '' : [headline(),edition()].filter(Boolean).join(' · ');
+      phase==='idle' ? '' : [headline(),edition(),sourceText()].filter(Boolean).join(' · ');
   }
 
   function drawDialog(summary) {
@@ -122,7 +136,8 @@ window.CognixClientUpdate = (() => {
     const versions = [currentVersion,version!==currentVersion && version].filter(Boolean).join(' → ');
     const packageSize = summary ? t('完整包','Full package')+' '+amount(size) : !transfer && size && amount(size);
     const packageInfo = [edition(),packageSize].filter(Boolean).join(' · ');
-    $('clientUpdateMeta').textContent = ['CogniX '+versions,packageInfo].filter(Boolean).join(summary ? '\n' : ' · ');
+    const info=['CogniX '+versions,packageInfo].filter(Boolean).join(summary ? '\n' : ' · ');
+    $('clientUpdateMeta').textContent = [info,sourceText()].filter(Boolean).join('\n');
     const details = $('clientUpdateNotes');
     details.hidden = !notes;
     // Release notes come from the network. Do not parse them as HTML or actionable links.
@@ -161,6 +176,7 @@ window.CognixClientUpdate = (() => {
         item.dataset.action = action;
         actions.append(item);
       };
+      if (phase==='available' || phase==='ready') add('check',t('重新检查','Check again'));
       if (phase==='available') add('skip',t('跳过此版本','Skip version'));
       if (transfer) add('cancel',migrating ? t('取消更新','Cancel update') : t('取消下载','Cancel download'));
       add('later',migrating ? t('后台继续','Continue in background') :

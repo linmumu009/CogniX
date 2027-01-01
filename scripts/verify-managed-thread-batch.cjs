@@ -88,6 +88,43 @@ async function verify(libraries) {
       assert(summary.includes(r.replyId) && summary.includes(r.answer));
     }
     console.log('Three real managed agents, one parent summary, excluded agent idle',agents.map(a=>a.key));
+    const count=()=>ids.map(id=>gateways.get(id).requests.length);
+    const ask='用 Codex 和 Claude Code 新建两个线程，分别让前者写提纲、后者核对数据';
+    await input.fill(ask);
+    await input.press('Enter');
+    await expect(win.locator('#threadPrompt')).toHaveValue('写提纲');
+    await expect(win.locator('#threadPrompt1')).toHaveValue('核对数据');
+    await expect(win.locator('#threadPlacement')).toHaveValue('copy');
+    await win.keyboard.press('Escape');
+    assert.deepEqual(count(),[2,1,1,0]);
+    await input.press('Enter');
+    await win.locator('.thread-form button[type=submit]').click();
+    await expect.poll(async()=>{
+      const row=await readDesktop(win);
+      return row.linked.length===2 && row.status==='done';
+    },{timeout:95000}).toBe(true);
+    const reviewed=await readDesktop(win);
+    assert.deepEqual(reviewed.linked.map(row=>[row.harness,row.question,row.status]),
+      [['codex','写提纲','done'],['claude','核对数据','done']]);
+    assert.deepEqual(count(),[4,1,2,0]);
+    for (const [id,expected,excluded] of [['codex','写提纲','核对数据'],['claude','核对数据','写提纲']]) {
+      const received=JSON.stringify(gateways.get(id).requests[id==='codex'?2:1]);
+      assert.ok(received.includes(expected) && !received.includes(excluded),id+' got only its own task');
+    }
+    const markers=await win.evaluate(()=>CognixProjectThreads.describe(selected(),selected().messages.at(-1)).
+      map(r=>r.chat.threadWorkspace));
+    assert.ok(markers.every(marker=>marker?.mode==='copy'));
+    assert.notEqual(markers[0].id,markers[1].id);
+    console.log('Two reviewed briefs reached only their assigned CLI and model. Cancel left all gateways untouched.');
+    await win.locator('.thread-receipt [data-thread-control^="summary-"]').last().click();
+    await win.locator('#modal .dialog-btn.primary').click();
+    await expect.poll(async()=>{
+      const row=await readDesktop(win);
+      return row.count===reviewed.count+2 && row.status==='done';
+    },{timeout:95000}).toBe(true);
+    assert.deepEqual(count(),[5,1,2,0]);
+    assert.deepEqual((await readDesktop(win)).linked,reviewed.linked);
+    console.log('Summary only used one Codex request and preserved both prior results.');
   } finally {
     await app?.close().catch(()=>{});
     await Promise.allSettled([...gateways.values()].map(g=>g.close()));

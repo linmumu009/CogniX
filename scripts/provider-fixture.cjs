@@ -12,6 +12,7 @@ async function startProviderFixture(protocol = 'openai-responses', apiVersion = 
   const requests = [];
   const routes = [];
   let failCatalog = false;
+  let rejectGenerations = false;
   const server = http.createServer(async (req, res) => {
     const url = new URL(req.url,'http://localhost');
     const pathname = url.pathname;
@@ -48,6 +49,14 @@ async function startProviderFixture(protocol = 'openai-responses', apiVersion = 
       const model = protocol === 'gemini' ? defaultModel : input.model;
       if (!models.has(model)) { res.writeHead(400).end(); return; }
       const count = requests.push(input);
+      // Reject actual generation attempts, not account checks or the model
+      // catalogue. A CLI may repeat a rejected request before returning.
+      if (rejectGenerations) {
+        res.writeHead(400,{'content-type':'application/json'});
+        res.end(JSON.stringify({type:'error',error:{type:'invalid_request_error',
+          code:'invalid_request',message:'Synthetic rejection in the local model fixture'}}));
+        return;
+      }
       const text = replyText || 'COGNIX-OK-' + count;
       const tool = toolCall?.(input);
       function stream() {res.writeHead(200, {'content-type':'text/event-stream'});}
@@ -135,6 +144,7 @@ async function startProviderFixture(protocol = 'openai-responses', apiVersion = 
   return {baseUrl:url+'/'+apiVersion, apiKey, model:defaultModel, requests,routes,
     allowModel(id) { models.add(id); },
     failNextCatalog() {failCatalog = true;},
+    rejectGenerations(value) {rejectGenerations = value === true;},
     close() { server.closeAllConnections(); return new Promise(resolve => server.close(resolve)); }};
 }
 

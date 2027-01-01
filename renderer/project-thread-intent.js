@@ -58,14 +58,76 @@ const CognixProjectThreadIntent = (() => {
     ['deepseekharness','deepseek'],['千问','qwen'],['通义千问','qwen'],['agy','antigravity']]);
   const nameList = value => value.split(/\s*(?:、|\/|和|与|及|\band\b|\+)\s*/i)
     .map(name => aliases.get(key(name.trim()).replace(/[-_]/g,'')));
+
+  // A split is a suggestion for a review form, never an executable command.
+  // Resolve ordered references only when every slot is present exactly once.
+  const actor = '(前者|后者|第一|第二|第三|第四|第[1-4]|(?:the +)?(?:first|second|third|fourth|former|latter)\\b|'+
+    'DeepSeek(?: *Harness)?|Claude(?: *Code)?|Qwen(?: *Code)?|Step *Code|Gemini(?: *CLI)?|通义千问|千问|Codex|ZCode|Antigravity|agy)(?![a-z0-9_-])';
+  const taskPrefix = '(?:(?:让|请|由|给|安排|使用|用|ask +|have +|use +)\\s*)?'+actor+
+    '(?:个|条)?(?:线程|对话|智能体| +thread\\b)?\\s*(?:来?负责|来|to\\b)?\\s*[:：]?\\s*';
+  const firstTask = new RegExp('^'+taskPrefix,'i');
+  const ordered = ['第一','第二','第三','第四','first','second','third','fourth'];
+  function divided(result,value) {
+    const {count,include=[],exclude=[]}=result;
+    if (count<2 || count>4 || result.unresolved || !value || value.length>128000) return;
+    const body=value.trim().replace(/^[。.，,;；：:\s]+/,'');
+    const raw=body.replace(/^(?:分别|分工|各自|respectively\b)\s*[:：]?\s*/i,'');
+    const ambiguous={...result,confirm:true,prompt:'',split:true,unresolvedTasks:true};
+    if (!firstTask.test(raw)) {
+      if (/^(?:分别|分工|各自)/.test(body) && !/^(?:询问|问|发送|发消息|说|用|使用)/.test(raw))
+        return ambiguous;
+      return;
+    }
+    const parts=[],names=[],tasks=Array(count).fill(null);
+    // Quoted text stays together, including phrases that look like other roles.
+    let start=0,close;
+    for (let i=0;i<raw.length;i++) {
+      if (close) {if (raw[i]===close) close=undefined;continue;}
+      if (quotes[raw[i]] && (raw[i]!=="'" || !/[a-z]/i.test(raw[i-1] || ''))) {close=quotes[raw[i]];continue;}
+      const sep=/[，,;；、。\n]/.test(raw[i]) ? 1 :
+        raw[i]===' ' && /^ and /i.test(raw.slice(i,i+5)) ? 5 : 0;
+      if (sep && i>start && firstTask.test(raw.slice(i+sep).trimStart().replace(/^and +/i,''))) {
+        parts.push(raw.slice(start,i).trim());
+        start=i+sep;
+        if (parts.length>4) break;
+      }
+    }
+    parts.push(raw.slice(start).trim());
+    if (parts.length===1 && !/^(?:分别|分工|前者|后者|第[一二三四1-4]|让|(?:ask |have )?(?:the )?(?:first|second|former|latter)\b)/i.test(body)) return;
+    if (parts.length!==count || close) return ambiguous;
+    for (const part of parts) {
+      const chunk=part.replace(/^and +/i,'');
+      const match=firstTask.exec(chunk);
+      if (!match) return ambiguous;
+      const token=match[1].toLowerCase().replace(/^the +/,'');
+      const id=aliases.get(key(token));
+      let index;
+      if (id) {
+        if (exclude.includes(id) || names.includes(id)) return ambiguous;
+        names.push(id);
+        index=include.length ? include.indexOf(id) : names.length-1;
+      } else if (/^(前者|后者|former|latter)$/.test(token)) {
+        if (count!==2) return ambiguous;
+        index=/^(前者|former)$/.test(token) ? 0 : 1;
+      } else index=/^第[1-4]$/.test(token) ? Number(token[1])-1 : ordered.indexOf(token)%4;
+      const prompt=chunk.slice(match[0].length).trim();
+      if (index<0 || index>=count || tasks[index] || !prompt) return ambiguous;
+      tasks[index]={prompt:quotes[prompt[0]] && quotes[prompt[0]]===prompt.at(-1) ? prompt.slice(1,-1) : prompt};
+    }
+    if (names.length && names.length!==count) return ambiguous;
+    return {...result,confirm:true,prompt:'',split:true,tasks,
+      ...(names.length && {include:include.length ? include : names,distinct:true})};
+  }
+  const omission=/^(?:但)?(?:不要(?:用|使用)?|排除|不含|不包括|不用|不使用|除了?|except\b|exclude\b|excluding\b|without\b)\s*(.+?)(?:以外|之外)?$/i;
   function routed(input,result) {
-    if (!/(?:cli|智能体|代理|agent|排除|不要|不含|不包括|except|exclude|excluding|without|分别用|分别使用|[、+]|(?:使用|用|with|using).{1,64}(?:和|与|及|\band\b))/i.test(input)) return;
+    if (!/(?:cli|智能体|代理|agent|排除|不要|不含|不包括|不用|不使用|除|except|exclude|excluding|without|分别用|分别使用|[、+]|(?:使用|用|with|using).{1,64}(?:和|与|及|\band\b))/i.test(input)) return;
     const clauses = [],separators=[];
     let start=0, close;
     for (let i=0;i<input.length;i++) {
       if (close) {if (input[i] === close) close=undefined;continue;}
       if (quotes[input[i]] && (input[i]!=="'" || !/[a-z]/i.test(input[i-1] || ''))) close=quotes[input[i]];
-      else if (/[，,；;]/.test(input[i])) {
+      else if (/[，,；;]/.test(input[i]) || /[。！!.？?\s]/.test(input[i]) &&
+        /^(?:但)?(?:不要|排除|不含|不包括|不用|不使用|除|except\b|exclude\b|excluding\b|without\b)/i.test(input.slice(i+1,i+32).trimStart())) {
         clauses.push(input.slice(start,i).trim());
         separators.push(input[i]+(/^\s*/.exec(input.slice(i+1))[0]));
         start=i+1;
@@ -80,9 +142,16 @@ const CognixProjectThreadIntent = (() => {
       const different=/^(?:每|各|分别|用|使用|选择|不同|不一样|智能体|cli|代理|each\b|with\b|use\b|using\b|different\b|distinct\b|one\b)/i.test(clause) &&
         /cli|智能体|代理|agent/i.test(clause) && /不同|不一样|不重复|不能重复|different|distinct|unique/i.test(clause);
       if (different) {distinct=true;mode=null;continue;}
-      const omit=/^(?:但)?(?:不要(?:用|使用)?|排除|不含|不包括|不用|不使用|除了?|except\b|exclude\b|excluding\b|without\b)\s*(.+?)(?:以外|之外)?$/i.exec(clause);
+      const omit=omission.exec(clause);
       const use=/^(?:(?:分别|各自)?(?:使用|用|选择|指定)|(?:using|with|use)\s+)\s*(.+)$/i.exec(clause);
       const names=nameList((omit || use)?.[1] || clause);
+      // “用 Codex 写提纲” assigns a brief. “用 Codex 和 Claude” names
+      // a roster. Neither is permission to run a partially recognized team.
+      if (use && !names.every(Boolean) && firstTask.test(use[1]) && !/[、+和与及/]|\band\b/i.test(use[1])) {
+        mode=null;
+        parts.push((parts.length ? separators[index-1] || '' : '')+part);
+        continue;
+      }
       if (omit || use || (mode || names.length>1) && names.every(Boolean)) {
         if (omit) mode=exclude;
         else if (use || !mode) mode=include;
@@ -113,8 +182,9 @@ const CognixProjectThreadIntent = (() => {
     if (result.harness) include.unshift(result.harness);
     if (include.length>1 && result.count===0) result.count=include.length;
     if (include.length>result.count || include.length>1 && include.length!==result.count) invalid=true;
-    return {...result,confirm:true,prompt:invalid ? '' : payload,distinct:distinct || include.length>1,
+    const review={...result,confirm:true,prompt:invalid ? '' : payload,distinct:distinct || include.length>1,
       include,exclude,unresolved:invalid};
+    return !literal && divided(review,payload) || review;
   }
 
   function plan(intent,choices) {
@@ -184,11 +254,13 @@ const CognixProjectThreadIntent = (() => {
       if (!setAgent(command[2])) return null;
       thread=/(?:线程|threads?) *$/i.test(command[0]);
       result.count=countOf(command[1],en && /s$/i.test(command[3]));
-      if (!modifiers()) return null;
+      const leadingList=/^(?:using|with)\s+[^,;\n]{1,100}\band\b(?!\s+(?:then\s+)?(?:ask|send|tell|message|wait|have)\b)/i.test(input.replace(project,''));
+      if (en && leadingList) input=input.replace(project,'');
+      else if (!modifiers()) return null;
       if (prefix) input=prefix+input;
       if (/^[。.!！]?$/.test(input)) return subthread ? null : done('');
       if (!subthread && !noDispatch(input)) {
-        const assignment=routed(input,result);
+        const assignment=routed(input,result) || divided(result,input);
         if (assignment) return assignment;
       }
     }

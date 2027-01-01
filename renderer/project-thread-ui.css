@@ -63,6 +63,18 @@
 .thread-full {color: var(--chat-link); padding: 0}
 .thread-full:hover {text-decoration: underline}
 .thread-timeout {color: var(--danger-fg)}
+.thread-totals, .thread-commands {display:flex;align-items:center;flex-wrap:wrap;color:var(--muted);font-size:var(--type-caption)}
+.thread-totals {padding:1px var(--menu-pad-x) 6px;gap:4px 14px;font-variant-numeric:tabular-nums}
+.thread-totals [data-count=done], .thread-totals [data-count=running] {color:var(--teal)}
+.thread-totals :is([data-count=failed],[data-count=attention]) {color:var(--danger-fg)}
+.thread-commands:not(:empty) {border-top:1px solid var(--line);padding-top:4px;margin-top:4px;gap:4px}
+.thread-commands .thread-new {color:var(--ink)}
+.thread-commands .thread-stop-all {color:var(--danger-fg)}
+.thread-delivery {display:flex;align-items:baseline;padding:9px var(--menu-pad-x);gap:10px;cursor:pointer;
+  overflow-wrap:anywhere;font-size:var(--type-control);border-radius:var(--control-radius)}
+.thread-delivery:hover {background:var(--work-hover)}
+.thread-delivery small {display:block;margin-top:3px;color:var(--muted);font-size:var(--type-caption)}
+.thread-delivery:has(:disabled) {opacity:.6}
 .thread-visit {
   min-height: max(var(--menu-row),var(--menu-touch-min,0px));
   padding: var(--menu-pad-y) var(--menu-pad-x);
@@ -103,21 +115,78 @@
 .thread-project {display: flex; align-items: center; gap: 6px; min-width: 0; font-size: var(--type-control); color: var(--muted)}
 .thread-project svg {flex: none; width: var(--menu-icon); height: var(--menu-icon)}
 .thread-project span {overflow-wrap: anywhere}
-.thread-fields {
-  display: grid;
-  gap: 12px;
-  grid-template-columns: minmax(0,1fr) auto;
-  margin-block: 16px 10px;
+#modal[data-surface=project-thread] {width:min(610px,calc(100% - 24px)); scrollbar-width: thin}
+#modal[data-surface=project-thread]:has(.thread-per-task) {width:min(770px,calc(100% - 24px))}
+#modal[data-surface=project-thread][open]:has(.thread-form) {
+  display:flex;flex-direction:column;max-height: min(92vh,1080px);overflow:hidden
 }
-.thread-fields > div {min-width: 0}
-.thread-assignment:not([hidden]) {display:flex; align-items:center; justify-content:space-between; gap:12px}
-.thread-assignment, .thread-fields .thread-extra-route {grid-column:1/-1}
-.thread-fields > div:last-child, .thread-fields:not(:has(#threadCount)) > div {grid-column: 1/-1}
-#modal .thread-fields .modal-input {margin: 0; font-size: var(--type-control); text-overflow: ellipsis}
+#modal[data-surface=project-thread] .modal-head {flex:none}
+#modal[data-surface=project-thread] #modalBody:has(.thread-form), #modal[data-surface=project-thread] .thread-form {
+  display:flex;flex-direction:column;min-height:0;min-width:0
+}
+#modal[data-surface=project-thread] .thread-form {container: thread-form / inline-size}
+.thread-form :is(.thread-project,.dialog-actions,#threadSendHelp) {flex:none}
+.thread-form .dialog-actions {margin-top:0}
+.thread-fields, .thread-board, .thread-card, .thread-task-fields, .thread-scope, .thread-brief, .thread-selectors {
+  display:grid; min-width:0; grid-template-columns:minmax(0,1fr); gap:10px
+}
+.thread-fields {margin:8px 0;min-height:0;min-width:0;grid-auto-rows:max-content;padding:4px 7px;overflow:auto;scrollbar-width:thin;scroll-padding:8px}
+.thread-fields :is(.thread-field,.thread-batch-info) {min-width:0}
+.thread-fields .modal-note {margin:0}
+.thread-fields .model-heading {font-size:var(--type-caption); margin:0 0 4px; color:var(--muted); font-weight:500}
+.thread-layout, .thread-assignment, .thread-confirm, .thread-mode,
+.thread-row-heading, .thread-agent-mark, .thread-file-list, .thread-input-chip {
+  display:flex; align-items:center; gap:8px; font-size:var(--type-control)
+}
+.thread-layout, .thread-file-list, .thread-form .dialog-actions {flex-wrap:wrap}
+.thread-layout > .thread-field {display:flex;align-items:center;gap:6px}
+.thread-layout .model-heading {margin:0}
+.thread-layout .modal-input {width:auto;min-width:56px}
+.thread-mode {padding:3px;background:var(--work-quiet);border:1px solid var(--line);border-radius:10px;gap:2px}
+#modal .thread-mode .dialog-btn {background:transparent;color:var(--muted);font-size:var(--type-caption);padding:6px 9px;font-weight:500}
+#modal .thread-mode .dialog-btn[aria-pressed=true] {color:var(--ink);background:var(--surface);box-shadow:0 1px 4px #0002}
+.thread-assignment {margin-inline-start:auto;font-size:var(--type-caption)}
+.thread-row-heading {font-size:var(--type-caption);color:var(--muted)}
+.thread-row-heading strong {font-weight:550}
+.thread-agent-mark .provider-mark {width:16px;height:16px}
+.thread-card + .thread-card {border-top:1px solid var(--line);padding-top:12px}
+.thread-selectors:has(> :nth-child(2):not([hidden])):not(:has(> :first-child[hidden])) {grid-template-columns:minmax(0,2fr) minmax(0,3fr)}
+.thread-brief {margin-top:8px;grid-template-columns:minmax(0,1fr) minmax(0,2fr)}
+.thread-brief > :last-child {grid-column:1/-1}
+.thread-options, .thread-source-text, .thread-input-chip {font-size:var(--type-caption);color:var(--muted)}
+.thread-options summary, .thread-source-text summary {cursor:pointer;width:fit-content}
+.thread-source-text p {white-space:pre-wrap;overflow-wrap:anywhere;max-height:9em;overflow:auto;user-select:text}
+.thread-input-chip {border-radius:6px;background:var(--work-quiet);padding:4px 7px;overflow-wrap:anywhere;min-width:0}
+.thread-input-chip button {flex:none}
+.thread-task-fields .thread-new {justify-self:start;border:1px solid var(--line)}
+.thread-scope {padding-top:10px;border-top:1px solid var(--line);gap:6px}
+.thread-fields .thread-warning {color:var(--danger-fg)}
+.thread-layout + .thread-warning:not([hidden]) {margin-block-start:8px}
+.thread-confirm {align-items:baseline;font-size:var(--type-caption);cursor:pointer}
+.thread-confirm input {flex:none}
+.thread-form [hidden] {display:none !important}
+.thread-batch-info:has(> .thread-layout[hidden] + .thread-warning[hidden]):not(:has(details)) {display:none}
+#modal .thread-fields .modal-input {margin:0; font-size:var(--type-control);padding:7px 8px;text-overflow:ellipsis}
 #modal .thread-fields textarea.modal-input {height: auto; line-height: 1.5; resize: vertical; max-height: min(40vh,320px)}
 #modal .thread-form .dialog-btn.primary:enabled {color: var(--action-fg)}
 #threadSendHelp {overflow-wrap: anywhere}
 #threadSendHelp.thread-warning {color: var(--danger-fg)}
-@media (max-width: 400px) {
-  .thread-fields {grid-template-columns: minmax(0,1fr)}
+@container thread-form (min-width:620px) {
+  .thread-per-task {grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;align-items:start}
+  .thread-per-task .thread-card, .thread-per-task .thread-card + .thread-card {
+    gap:9px;padding:12px;border-radius:12px;border:1px solid var(--line)
+  }
+  .thread-per-task .thread-selectors:has(> :nth-child(2):not([hidden])):not(:has(> :first-child[hidden])) {
+    grid-template-columns:minmax(0,1fr) minmax(0,1.25fr)
+  }
+  .thread-per-task .thread-brief {grid-template-columns:minmax(0,1fr)}
+}
+@media (max-height:500px) {
+  #modal[data-surface=project-thread] #modalBody:has(.thread-form) {padding-block:7px}
+  .thread-form .thread-project {display:none}
+  #threadSendHelp {max-height:3.6em;overflow:auto;margin-bottom:5px}
+}
+@container thread-form (max-width: 410px) {
+  .thread-fields .thread-card .thread-selectors, .thread-brief {grid-template-columns:minmax(0,1fr)}
+  .thread-assignment {margin-inline-start:0}
 }

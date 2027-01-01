@@ -170,6 +170,9 @@ async function exerciseUpgrade({temp,file,version,previous,candidate,sha,bytes,a
       const {ClientUpdates} = load('./desktop/client-updates.cjs');
       const latest = ClientUpdates.prototype.latest;
       ClientUpdates.prototype.latest=function() {
+        // This loopback simulation receives one unsigned candidate before
+        // cross-platform checks can finish. Live checks use bundled keys.
+        this.updateKeys=[];
         this.fetchImpl=(url,options)=>{
           if (url===endpoint) return fetch(base+'/latest',options);
           if (url===asset) return fetch(base+'/asset',options);
@@ -210,7 +213,10 @@ async function exerciseUpgrade({temp,file,version,previous,candidate,sha,bytes,a
     assert.equal(ready.phase,'ready',JSON.stringify(ready));
     assert.equal(ready.version,version);
     if (live) {
-      assert.ok(ready.notes?.trim(),'Expected public release notes');
+      // The rate-limited legacy path reads only GitHub's asset table,
+      // deliberately leaving the release page HTML out of the renderer.
+      if (ready.releaseSource==='github-web' && ready.releaseSigned===false) assert.equal(ready.notes,'');
+      else assert.ok(ready.notes?.trim(),'Expected public release notes');
       assert.doesNotMatch(ready.notes,/https?:\/\/|SHA-256/i);
     } else {
       assert.equal(downloads,incremental ? 0 : 1);

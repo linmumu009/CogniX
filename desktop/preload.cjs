@@ -191,6 +191,12 @@ const desktopApi = {
   openSource: url => ipcRenderer.invoke('source:open', url),
   artifactSiteAddress: (id, value) => ipcRenderer.invoke('artifact:site-address', id, value),
   artifactPreview: id => ipcRenderer.invoke('artifact:preview', id),
+  artifactDelivery: (action,input) => ipcRenderer.invoke('artifact:delivery',action,input),
+  onArtifactDeliveryChanged(listener) {
+    const receive = (_event,id) => listener(id);
+    ipcRenderer.on('artifact:delivery-changed',receive);
+    return () => ipcRenderer.off('artifact:delivery-changed',receive);
+  },
   artifactComments: (id, op) => ipcRenderer.invoke('artifact:comments', id, op),
   artifactAction: (id, action) => ipcRenderer.invoke('artifact:action', id, action),
   chooseFolderSnapshot: () => ipcRenderer.invoke('files:folder'),
@@ -262,6 +268,8 @@ const desktopApi = {
   finishQueue: id => invokeCore('run:finish-queue',id),
   controlRun: (runId,action) => invokeCore('run:control',runId,action),
   cancelRun: (runId,replyId) => invokeCore('run:cancel',runId,replyId),
+  cancelThreadBatch: input => invokeCore('run:cancel-batch',input),
+  threadPlacement: (action,input) => ipcRenderer.invoke('threads:placement',action,input),
   onFlushState(listener) {
     ipcRenderer.on('state:flush', async (_event,token,purpose) => {
       let saved = false;

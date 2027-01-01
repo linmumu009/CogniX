@@ -59,7 +59,7 @@ test('project thread turns keep Qwen memory and suggestion side requests out of 
   const settings = {ui:{enableFollowupSuggestions:false,theme:'light'},tools:{approvalMode:'default'},
     memory:{enableManagedAutoMemory:true,enableAutoSkill:false}};
   await fs.writeFile(operator,JSON.stringify(settings));
-  for (const version of ['0.28.6','0.30.9','0.35.1']) {
+  for (const version of ['0.28.6','0.30.9','0.35.1','0.36.0']) {
     const thread = {...base,paths:{...base.paths,projectThreadTurn:true}};
     await prepareQwenSuggestions(thread,version);
     assert.equal(thread.paths.qwenPrediction,false);

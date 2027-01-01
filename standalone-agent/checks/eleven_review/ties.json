@@ -1,0 +1,130 @@
+{
+  "ambiguous": {
+    "cross_missing-query-0-2-neighbor": {
+      "hits": [
+        4
+      ],
+      "pick": 4,
+      "tied": [
+        2,
+        4
+      ]
+    },
+    "seen_missing-decimal-0-1-neighbor": {
+      "hits": [
+        10,
+        6
+      ],
+      "pick": 9,
+      "tied": [
+        10,
+        3,
+        6,
+        7,
+        9
+      ]
+    },
+    "seen_missing-indent-0-1-neighbor": {
+      "hits": [
+        2
+      ],
+      "pick": 2,
+      "tied": [
+        1,
+        2
+      ]
+    },
+    "seen_missing-query-1-2-neighbor": {
+      "hits": [
+        4
+      ],
+      "pick": 4,
+      "tied": [
+        2,
+        4
+      ]
+    }
+  },
+  "summary": {
+    "cross_full_coverage": {
+      "anchored": 0,
+      "asked": 5,
+      "changes": 0,
+      "expected": "0",
+      "maximum": 0,
+      "minimum": 0,
+      "observed": 0,
+      "tied": 0
+    },
+    "cross_full_neighbor": {
+      "anchored": 4,
+      "asked": 5,
+      "changes": 0,
+      "expected": "0",
+      "maximum": 0,
+      "minimum": 0,
+      "observed": 0,
+      "tied": 3
+    },
+    "cross_missing_coverage": {
+      "anchored": 0,
+      "asked": 35,
+      "changes": 0,
+      "expected": "0",
+      "maximum": 0,
+      "minimum": 0,
+      "observed": 0,
+      "tied": 7
+    },
+    "cross_missing_neighbor": {
+      "anchored": 25,
+      "asked": 35,
+      "changes": 1,
+      "expected": "1/2",
+      "maximum": 1,
+      "minimum": 0,
+      "observed": 1,
+      "tied": 15
+    },
+    "seen_full_coverage": {
+      "anchored": 0,
+      "asked": 17,
+      "changes": 0,
+      "expected": "0",
+      "maximum": 0,
+      "minimum": 0,
+      "observed": 0,
+      "tied": 4
+    },
+    "seen_full_neighbor": {
+      "anchored": 10,
+      "asked": 17,
+      "changes": 0,
+      "expected": "0",
+      "maximum": 0,
+      "minimum": 0,
+      "observed": 0,
+      "tied": 4
+    },
+    "seen_missing_coverage": {
+      "anchored": 0,
+      "asked": 79,
+      "changes": 0,
+      "expected": "3",
+      "maximum": 3,
+      "minimum": 3,
+      "observed": 3,
+      "tied": 17
+    },
+    "seen_missing_neighbor": {
+      "anchored": 40,
+      "asked": 79,
+      "changes": 3,
+      "expected": "17/5",
+      "maximum": 5,
+      "minimum": 2,
+      "observed": 4,
+      "tied": 23
+    }
+  }
+}

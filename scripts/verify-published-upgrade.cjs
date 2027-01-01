@@ -16,20 +16,20 @@ const {repository,releaseAPI,compare} = require('../desktop/maintenance.cjs');
 const {downloadAsset,suffixes,macZipSuffixes} = require('../desktop/client-release.cjs');
 const {verifyIncremental} = require('./verify-incremental-update.cjs');
 const {version} = require('../package.json');
-const previous = '0.55.0';
+const previous = '0.56.0';
 const kind = process.argv[2];
 const live = process.argv.includes('--live');
 const incremental = live || process.argv.includes('--delta');
 const mac = process.platform === 'darwin';
 const pinned = {
-  installer:[183895403,'423de3c5f0ec762b3ab5815fa7fe6831509b4be7fc023cd681899161b1928ec8'],
-  portable:[207120085,'9407165924d549da09891e352311bc3d599323b1e44461480b317467bb081e3d'],
-  arm64:[202360756,'807e952f50e66a73bd3a518b5f680f660de41af6752dde1ba5d0cdee163a98fa'],
-  x64:[211511058,'70e682ab8376da9e835c5a2f9dc4d5973e5f07a89074ccb47d147092701267f3'],
+  installer:[183896482,'05c039c371f27613094da1a658e4a030887d7c9b137d2bcd27f890a2f8654a03'],
+  portable:[207121473,'65c89f993533c884f2b53904e232b580dc89ce4895de65246fe4bf7a88e85ce2'],
+  arm64:[201610681,'55d639c558c0284e3d5b8d4bd622060685618cefa821c60d441de8f5ccc2446c'],
+  x64:[211513303,'7da6ea476b94e267a6c0a70b5c546baecc357d8111fcab6d81772b1f83de52db'],
 };
 const pinnedZip = {
-  arm64:[170394796,'6f1dbe91543fba56b779e51539c40448f7bcca70ca87d55403280e98e814a0f3'],
-  x64:[179965786,'ad8cb877187643250a462489efa7f7fe15424ae152cb1dec6bfb719211e94005'],
+  arm64:[170396149,'8d2922d355a13f6f398f40d46a054ff3b34ee2920a83ee947ad66c95158fe8f5'],
+  x64:[179967213,'f676e10db755fd2d27d150498309452e8655422544b55b7f7c68cd1f3d23d32c'],
 };
 const filename = v => 'CogniX-'+v+'-'+suffixes[kind];
 const url = v => repository+'/releases/download/v'+v+'/'+filename(v);

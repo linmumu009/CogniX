@@ -6,11 +6,11 @@
 
 CogniX 是一个支持 Windows 和 macOS 的桌面对话工作台。每个对话都能选择自己的 CLI 智能体、模型和工作目录，在同一个应用里处理代码、文档和研究任务。
 
-**[下载 Windows x64 安装版 0.56.0](https://github.com/linmumu009/CogniX/releases/download/v0.56.0/CogniX-0.56.0-win-x64-setup.exe)** · [Windows 便携 ZIP 0.56.0](https://github.com/linmumu009/CogniX/releases/download/v0.56.0/CogniX-0.56.0-win-x64.zip) · [0.56.0 发行说明](https://github.com/linmumu009/CogniX/releases/tag/v0.56.0)
+**[下载 Windows x64 安装版 0.57.0](https://github.com/linmumu009/CogniX/releases/download/v0.57.0/CogniX-0.57.0-win-x64-setup.exe)** · [Windows 便携 ZIP 0.57.0](https://github.com/linmumu009/CogniX/releases/download/v0.57.0/CogniX-0.57.0-win-x64.zip) · [0.57.0 发行说明](https://github.com/linmumu009/CogniX/releases/tag/v0.57.0)
 
-**macOS 预览版** · [Apple 芯片 DMG 0.56.0](https://github.com/linmumu009/CogniX/releases/download/v0.56.0/CogniX-0.56.0-macos-arm64.dmg) · [Intel 芯片 DMG 0.56.0](https://github.com/linmumu009/CogniX/releases/download/v0.56.0/CogniX-0.56.0-macos-x64.dmg)
+**macOS 预览版** · [Apple 芯片 DMG 0.57.0](https://github.com/linmumu009/CogniX/releases/download/v0.57.0/CogniX-0.57.0-macos-arm64.dmg) · [Intel 芯片 DMG 0.57.0](https://github.com/linmumu009/CogniX/releases/download/v0.57.0/CogniX-0.57.0-macos-x64.dmg)
 
-**0.56.0 · Antigravity 支持百炼等供应商**　从 Codex 或 Claude Code 切换时，CogniX 会为同一模型复用或添加 Chat Completions 连接。供应商需为该模型提供此接口。
+**0.57.0 · 多智能体项目协作**　在同一个项目里，可以让不同的智能体分别回答同一问题，再由原对话汇总。发送前可逐个核对智能体和模型，也能指定排除项。项目线程只使用安装在 CogniX 中的 CLI。
 
 **右侧栏**　点回复里的文件链接，在摘要旁打开预览标签。可拖动标签排序、切换 Markdown 源码与预览，也可用「＋」打开文件树、Git 和终端。两种 Mac 均支持在本地转换旧更新缓存。
 
@@ -36,11 +36,11 @@ CogniX 是一个支持 Windows 和 macOS 的桌面对话工作台。每个对话
 
 **输入历史与文件操作**　在输入框按 ↑ 逐条调出当前对话里发过的消息，按 ↓ 往回翻，按 Esc 恢复草稿。支持按 CLI 能力选择批准方式、运行中调整本轮或预选下次发送的权限。点击核验过的文件可预览，右键可打开、定位、另存或复制路径。[使用说明和适用范围](docs/user-guide.md#运行中的批准与文件操作)
 
-**从 0.46.0 至 0.55.0 升级**　启动后会自动检查更新。侧栏出现提示后可下载，完成后点击「重启以更新」。可在「桌面设置 → 客户端维护」检查更新、查看更新说明或开启自动下载。确认重启后，CogniX 会按安装方式和架构更新。**从 0.45.0 或更早版本升级，请先手动安装一次。** [更新说明](docs/user-guide.md#客户端更新)
+**从 0.46.0 至 0.56.0 升级**　启动后会自动检查更新。侧栏出现提示后可下载，完成后点击「重启以更新」。可在「桌面设置 → 客户端维护」检查更新、查看更新说明或开启自动下载。确认重启后，CogniX 会按安装方式和架构更新。**从 0.45.0 或更早版本升级，请先手动安装一次。** [更新说明](docs/user-guide.md#客户端更新)
 
 **增量更新与断点续传**　Windows 安装版、便携版和两种 Mac 版可复用当前版本的缓存安装包，只下载差异。更新窗口会显示下载量和节省比例。0.50.0 及更早的正式客户端仍会完整下载首次升级。[实测数据与条件](docs/incremental-updates.md)
 
-从 0.55.0 升级到 0.56.0 时，两种 Mac 均优先使用 ZIP。有匹配的 DMG 缓存时，客户端可以在本地转换并应用差量。手动安装请下载 DMG。[旧缓存迁移实测](docs/mac-update-study.md)
+从 0.56.0 升级到 0.57.0 时，两种 Mac 均优先使用 ZIP。有匹配的 DMG 缓存时，客户端可以在本地转换并应用差量。手动安装请下载 DMG。[旧缓存迁移实测](docs/mac-update-study.md)
 
 **0.45.0 新功能**　可复制供应商，为每个模型指定可用协议。模型菜单按供应商分组，不兼容的模型置灰并说明原因。Claude Code 收到流式回复时逐段显示正文。
 

@@ -58,7 +58,7 @@ test('API protocols depend on the adapter and installed CLI generation',()=>{
     qwen:['openai-chat','openai-responses','anthropic-messages','gemini'],
     stepcode:['openai-chat','openai-responses','anthropic-messages'],
     deepseek:['anthropic-messages','openai-chat','openai-responses','gemini'],
-    antigravity:['gemini'],zcode:['openai-chat','openai-responses','anthropic-messages'],
+    antigravity:['gemini','openai-chat'],zcode:['openai-chat','openai-responses','anthropic-messages'],
   };
   for (const id of caps.harnessIds) assert.deepEqual(caps.protocolsForHarness(id),matrix[id]);
   assert.deepEqual(caps.protocolsForHarness('qwen','1.0.0-preview.1'),['openai-chat','openai-responses']);
@@ -70,6 +70,10 @@ test('API protocols depend on the adapter and installed CLI generation',()=>{
   assert.equal(caps.supportsConnection('antigravity',google),true);
   assert.equal(caps.supportsConnection('antigravity',{...google,model:'custom'}),false);
   assert.equal(caps.supportsConnection('antigravity',{...google,baseUrl:'https://example.com/v1'}),false);
+  const chat={protocol:'openai-chat',baseUrl:'https://dashscope.aliyuncs.com/compatible-mode/v1',model:'qwen4-max'};
+  assert.equal(caps.supportsConnection('antigravity',chat),true);
+  assert.equal(caps.supportsConnection('antigravity',{...chat,protocol:'openai-responses'}),false);
+  assert.equal(caps.supportsConnection('antigravity',{...chat,models:[{id:chat.model,protocols:['openai-responses']}]}),false);
   assert.equal(caps.supportsConnection('zcode',google),false);
 });
 const {checkModelInput,canCountInput}=require('./model-input.cjs');

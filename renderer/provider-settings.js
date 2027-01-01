@@ -46,7 +46,8 @@ const shortProtocolNames = {'openai-chat':'Chat','openai-responses':'Responses',
 
 function modelAvailableFor(harness,row,model) {
   return CognixModelCapabilities.modelAllowsProtocol(row,model) && (harness !== 'antigravity' ||
-    CognixModelCapabilities.supportsConnection(harness,{...row,model:typeof model === 'string' ? model : model?.id}));
+    CognixModelCapabilities.supportsConnection(harness,{protocol:row.protocol,baseUrl:row.baseUrl,
+      model:typeof model === 'string' ? model : model?.id}));
 }
 
 function enabledModels(row,harness) {

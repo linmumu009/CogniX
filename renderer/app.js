@@ -937,8 +937,21 @@ function updateProviderRow(row,p) {
   status.textContent = text;
   if (row.matches('button')) row.disabled = !ok;
 }
-// Resolve an explicit switch only. Catalog refreshes, startup and ordinary
-// model selection must never add endpoints or silently change a chat's route.
+// Only explicit agent or model choices may add a route. The store rechecks
+// the source revision, model restrictions and origin before writing.
+async function ensureAgentConnection(row,model,harness) {
+  if (!harnessAvailable(harness)) return;
+  const owner = routeOwner(row.id);
+  const version = availability.get(harness)?.version || '';
+  const created = await api.providers.ensureProtocol(row.id,row.revision,model,harness,version);
+  if (!created) return;
+  await refreshProviderConnections();
+  const target = chatConnection(created.id);
+  if (harnessAvailable(harness) && target && target.revision === created.revision &&
+      routeOwner(target.id) === owner && canUseConnection(harness,target) &&
+      enabledModels(target,harness).some(entry => entry.id === model)) return target;
+}
+
 async function directAgentRoute(chat,harness) {
   if (!harnessAvailable(harness)) return;
   const recent = recentAgentRoutes.get(harness), saved = state.modelDefaults[harness];
@@ -948,14 +961,14 @@ async function directAgentRoute(chat,harness) {
     enabledModels(row,harness).some(entry => entry.id === model);
   if (chat.providerId && (!source || source.revision !== chat.providerRevision ||
       !enabledModels(source).some(entry => entry.id === chat.model))) return;
-  // An OpenAI or Messages connection can expose Gemini on the same gateway.
-  // Try the active model first. Preparing a different model must still leave
+  // Try the active model on Gemini or Chat first. Preparing a different model must still leave
   // the final choice to the user, even when the catalog has just one match.
   let row = source, model = chat.model, needsModelChoice = false;
   if (harness === 'antigravity' && source && isApi(source)) {
     const models = source.models.filter(item => item.enabled !== false &&
-      CognixModelCapabilities.antigravityApiModel(item.id) &&
-      CognixModelCapabilities.modelAllowsProtocol({protocol:'gemini'},item));
+      (CognixModelCapabilities.modelAllowsProtocol({protocol:'openai-chat'},item) ||
+       CognixModelCapabilities.antigravityApiModel(item.id) &&
+       CognixModelCapabilities.modelAllowsProtocol({protocol:'gemini'},item)));
     if (!models.some(item => item.id === model)) {
       model = models[0]?.id;
       needsModelChoice = true;
@@ -994,12 +1007,8 @@ async function directAgentRoute(chat,harness) {
     if (sibling) row = sibling;
     else {
       if (!isApi(row)) return;
-      const version = availability.get(harness)?.version || '';
-      const created = await api.providers.ensureProtocol(row.id,row.revision,model,harness,version);
-      if (!created) return;
-      await refreshProviderConnections();
-      row = chatConnection(created.id);
-      if (!available(row,model) || row.revision !== created.revision || routeOwner(row.id) !== owner) return;
+      row = await ensureAgentConnection(row,model,harness);
+      if (!row) return;
     }
   }
   if (needsModelChoice) return;
@@ -1067,7 +1076,7 @@ async function switchAgent(harness,list) {
     if (!open()) return;
     if (route && use(route)) return;
     if (!open()) return;
-    if (compatibleConnections(harness).some(row => enabledModels(row).length)) choose();
+    if (compatibleConnections(harness).some(row => enabledModels(row,harness).length)) choose();
     else manage();
   } catch (error) {
     if (open()) {closeModal();notice(error.message);}
@@ -1126,8 +1135,8 @@ function renderAgentManager(body) {
       'Google sign-in is available to organization accounts with an active Gemini Code Assist license. Personal free, Pro and Ultra accounts use Antigravity.'],
     stepcode:['Step Plan 订阅可在官方 CLI 登录时选择对应的国内或海外站点。开放平台 API Key 单独计费。',
       'Sign in through the official CLI on the China or international site where you have Step Plan. Platform API keys are billed separately.'],
-    antigravity:['可在官方 CLI 登录 Google，也可在模型设置中添加 Gemini API 连接。可用模型以 CLI 声明的列表为准。',
-      'Sign in with Google in the CLI or add a Gemini API connection in Model settings. Models must be supported by the CLI.'],
+    antigravity:['可在官方 CLI 登录 Google，或使用 Gemini API 和 OpenAI Chat Completions。切换时可为百炼等供应商自动添加同名模型的 Chat 连接。',
+      'Sign in with Google in the CLI or use Gemini API or OpenAI Chat Completions. Switching can add a Chat route for the same model on providers such as Bailian.'],
     deepseek:['官方 dsh 独立运行包目前提供预览版。请在「模型设置」中添加 API 连接并选择模型。Mac 需要 macOS 14 或更新版本。',
       'The standalone dsh runtime is in preview. Add an API connection and select a model in Model settings. Requires macOS 14 or later on Mac.'],
     claude:['可在独立的官方 CLI 中登录，或添加 Anthropic Messages 连接。最新通道比稳定版更早获得更新。',

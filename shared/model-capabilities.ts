@@ -79,7 +79,8 @@ namespace CognixModelCapabilities {
   type Harness = keyof typeof integrations;
   // A provider route can be verified independently of the approval transport.
   const reasoningVersions: Partial<Record<Harness, string[]>> = {
-    claude:['2.1.348','2.1.352','2.1.354'], deepseek:['0.3.0-rc.4'], antigravity:['1.5.31','1.6.0','1.6.1'],
+    claude:['2.1.348','2.1.352','2.1.354'], deepseek:['0.3.0-rc.4'],
+    antigravity:['1.5.31','1.6.0','1.6.1','1.6.5','1.6.7'],
   };
   // Approval transport checks alone do not certify reasoning, questions or goals.
   const approvalVersions: Partial<Record<Harness, string[]>> = {
@@ -173,7 +174,7 @@ namespace CognixModelCapabilities {
     qwen: Object.freeze(['openai-chat','openai-responses','anthropic-messages','gemini']),
     stepcode: Object.freeze(['openai-chat','openai-responses','anthropic-messages']),
     zcode: Object.freeze(['openai-chat','openai-responses','anthropic-messages']),
-    antigravity: Object.freeze(['gemini']),
+    antigravity: Object.freeze(['gemini','openai-chat']),
     deepseek: Object.freeze(['anthropic-messages','openai-chat','openai-responses','gemini']),
     claude: Object.freeze(['anthropic-messages']),
   });
@@ -211,8 +212,13 @@ namespace CognixModelCapabilities {
     if (!supportsProtocol(harness,protocol) || !modelAllowsProtocol(connection,connection.model)) return false;
     if (protocol === 'anthropic-messages') return baseUrl.endsWith('/v1');
     // ACP still has to confirm the exact model before sending a prompt.
-    if (harness === 'antigravity') return baseUrl.endsWith('/v1beta') &&
-      (!connection.model || antigravityApiModel(connection.model));
+    if (harness === 'antigravity') {
+      if (protocol === 'gemini') return baseUrl.endsWith('/v1beta') &&
+        (!connection.model || antigravityApiModel(connection.model));
+      // The normalized /v1beta/openai/v1 path is not Google's Chat endpoint.
+      // Keep using the native /v1beta route for this provider.
+      return documentedProvider(baseUrl) !== 'Google';
+    }
     // The Qwen and dsh Gemini adapters use the v1beta SDK endpoint.
     if ((harness === 'qwen' || harness === 'deepseek') && protocol === 'gemini') return baseUrl.endsWith('/v1beta');
     return true;
@@ -517,13 +523,13 @@ namespace CognixModelCapabilities {
         declared=declared.filter(level=>limits.includes(level));
       }
     }
-    if (harness === 'gemini' || harness === 'antigravity' || (harness === 'deepseek' && protocol==='gemini')) {
+    if (harness === 'gemini' || (['antigravity','deepseek'].includes(harness) && protocol==='gemini')) {
       const official=/^https:\/\/generativelanguage\.googleapis\.com(?:\/|$)/i.test(baseUrl);
       if (official && !/\/v1(?:beta|alpha)?$/.test(baseUrl)) return [];
       return connected && protocol==='gemini' && (official || declared.length) ? levels.filter(level => geminiThinkingConfig(model,level) &&
         (!Array.isArray(info?.reasoningLevels) || declared.includes(level))) : [];
     }
-    if (['deepseek','zcode','claude'].includes(harness)) {
+    if (['deepseek','zcode','claude','antigravity'].includes(harness)) {
       if (!connected) return [];
       const wire = protocol==='anthropic-messages' ? qwenFull :
         protocol==='openai-chat' || protocol==='openai-responses' ? byHarness.codex : [];

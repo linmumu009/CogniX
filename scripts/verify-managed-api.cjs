@@ -8,7 +8,7 @@ const fs = require('node:fs/promises');
 const os = require('node:os');
 const path = require('node:path');
 const {bridgePaths,launchTurn} = require('../desktop/bridge.cjs');
-const {startProviderFixture,switchedGeminiProvider} = require('./provider-fixture.cjs');
+const {startProviderFixture,switchedApiProvider} = require('./provider-fixture.cjs');
 
 async function verify(library,harness,protocol,version) {
   const dir = await fs.mkdtemp(path.join(await fs.realpath(os.tmpdir()),'cx-api-'));
@@ -21,20 +21,26 @@ async function verify(library,harness,protocol,version) {
     COGNIX_HARNESS_DIR:path.dirname(process.execPath),COGNIX_HARNESS_PROFILE_DIR:path.join(dir,'profiles'),
     NO_PROXY:'localhost,127.0.0.1,::1',HTTP_PROXY:'http://127.0.0.1:1',HTTPS_PROXY:'http://127.0.0.1:1'};
   paths.interactiveApprovals = true;
-  const model = harness === 'antigravity' ? 'gemini-3.1-pro-preview' :
+  const agyChat=harness==='antigravity' && protocol==='openai-chat';
+  const model = agyChat ? 'qwen4-max' : harness === 'antigravity' ? 'gemini-3.1-pro-preview' :
     harness === 'zcode' && protocol === 'openai-responses' ? 'gpt-5.4' : 'deepseek-v4-flash';
   const response = '## Heading\n\n**first**\n\n- next\n- last\n\nComplete.';
   let events, streamed;
-  const gateway = await startProviderFixture(protocol,undefined,undefined,response,{id:model},undefined,async () => {
+  const marker=randomUUID(), file=path.join(cwd,'marker.txt');
+  const readMarker=input=>input.tools?.some(t=>t.function?.name==='read_file') &&
+    input.messages.some(m=>m.role==='user' && JSON.stringify(m).includes('hello-741')) &&
+    !input.messages.some(m=>m.role==='tool') && {name:'read_file',args:{Path:file}};
+  const gateway = await startProviderFixture(protocol,undefined,undefined,response,{id:model},agyChat ? readMarker : undefined,async () => {
     for (let i=0;i<60;i++) {
       if (events.some(e=>['previewDelta','delta'].includes(e.type) && e.text)) {streamed = true;break;}
       await new Promise(resolve=>setTimeout(resolve,50));
     }
   });
   try {
-    const provider = harness==='antigravity' ? await switchedGeminiProvider(dir,gateway,harness,version) :
+    const provider = harness==='antigravity' ? await switchedApiProvider(dir,gateway,harness,version,protocol) :
       {id:'fixture',revision:'1',protocol,baseUrl:gateway.baseUrl,apiKey:gateway.apiKey,model};
     await fs.mkdir(cwd);
+    if (agyChat) await fs.writeFile(file,marker);
     let sessionId;
     for (const prompt of ['hello-741','next-742']) {
       events = [];streamed = false;
@@ -53,7 +59,12 @@ async function verify(library,harness,protocol,version) {
       const id = events.find(e=>e.type==='session')?.sessionId;
       assert.ok(id && (!sessionId || sessionId === id));
       sessionId = id;
-      assert.equal(end.usage?.turn?.total,16);
+      if (agyChat) {
+        assert.ok(gateway.requests.every(r=>r.model===model && r.reasoning_effort===undefined));
+        assert.ok(gateway.requests.some(({messages})=>messages.some(m=>m.role==='tool' &&
+          m.content.includes(marker) && messages.some(a=>a.tool_calls?.some(c=>c.id===m.tool_call_id)))));
+      }
+      assert.equal(end.usage?.turn?.total,agyChat && prompt==='hello-741' ? 32 : 16);
       if (harness === 'zcode') {
         const files = await fs.readdir(paths.providerDirectory,{recursive:true});
         assert.ok(!files.some(p=>/^[\da-f-]{36}\.json$/.test(path.basename(p))));
@@ -73,7 +84,7 @@ async function verify(library,harness,protocol,version) {
       const manifest = await fs.readFile(path.join(library,harness,'distribution.json'),'utf8')
         .catch(error=>{if (error.code!=='ENOENT') throw error;});
       if (!manifest) continue;
-      const protocols = harness==='antigravity' ? ['gemini'] : ['openai-chat','openai-responses','anthropic-messages'];
+      const protocols = harness==='antigravity' ? ['gemini','openai-chat'] : ['openai-chat','openai-responses','anthropic-messages'];
       for (const protocol of protocols) {
         checks++;
         await verify(library,harness,protocol,JSON.parse(manifest).version)

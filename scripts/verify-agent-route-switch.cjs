@@ -321,7 +321,14 @@ async function verify() {
     assert.equal((await snapshot()).at(-1),2,'repeated switching before sending must reuse the continuation');
     await switchTo('Antigravity');
     await expect(modal).toBeHidden();
-    assert.deepEqual((await snapshot()).slice(1,4),['antigravity','','']);
+    assert.deepEqual((await snapshot()).slice(1,4),['antigravity','api:copy:openai-chat','same-model']);
+    await switchTo('Claude Code');
+    await expect(modal).toBeHidden();
+    assert.deepEqual((await snapshot()).slice(1,4),['claude','copy','same-model']);
+    await switchTo('Antigravity');
+    await expect(modal).toBeHidden();
+    assert.deepEqual((await snapshot()).slice(1,4),['antigravity','api:copy:openai-chat','same-model']);
+    assert.equal(await win.evaluate(()=>chatConnection('copy').routes.length),2);
     await win.evaluate(()=>{openChat('source');selected().providerRevision='stale';});
     await switchTo('Codex');
     await expect(modal.locator('.chat-model-picker[data-page=models]')).toBeVisible();
@@ -447,7 +454,7 @@ async function verify() {
         ['gemini','0.74.0','0.75.0-preview.0',[gemini]],
         ['stepcode','0.2.1','0.2.1-preview.test',[chat,responses,messages]],
         ['zcode','0.18.0','0.18.0-preview.test',[chat,responses,messages]],
-        ['antigravity','1.5.31','1.5.31-preview.test',[gemini]],
+        ['antigravity','1.5.31','1.5.31-preview.test',[gemini,chat]],
       ];
       const fixtures=[messages,chat,responses,gemini].map(protocol => ({
         id:protocol,name:'Fixture',kind:'api',protocol,revision:'1',ownerId:messages,
@@ -535,7 +542,7 @@ async function verify() {
       const revision=await win.evaluate(async ({owner,key,url,model})=>{
         CognixI18n.setLanguage('zh-CN');
         const row=await api.providers.save({id:owner,name:owner,apiKey:key,protocol:'openai-responses',
-          baseUrl:url,models:[{id:'other-model'},{id:'gemini-2.5-flash'},{id:model}]});
+          baseUrl:url,models:[{id:'other-model',protocols:['openai-responses']},{id:'gemini-2.5-flash'},{id:model}]});
         await refreshProviderConnections();
         for (const [id,version] of [['codex','0.178.0'],['gemini','0.74.1'],['antigravity','1.6.1']])
           availability.set(id,{id,available:true,version});
@@ -589,6 +596,41 @@ async function verify() {
     await win.keyboard.press('Escape');
     await expect(modal).toBeHidden();
     assert.deepEqual(await snapshot(),incompatible);
+    // Native Antigravity users can pick a model from a Responses-only row.
+    // Browsing the menu must neither persist an endpoint nor send a request.
+    await gateway.close();
+    gateway=await require('./provider-fixture.cjs').startProviderFixture('openai-chat',undefined,undefined,'OK',{id:'qwen4-max'});
+    await win.evaluate(async ({baseUrl,apiKey})=>{
+      await api.providers.save({id:'bailian',name:'Chat fixture',protocol:'openai-responses',baseUrl,apiKey,
+        models:[{id:'qwen4-max'},{id:'restricted',protocols:['openai-responses']}]});
+      await refreshProviderConnections();
+      Object.assign(selected(),{harness:'antigravity',providerId:'',providerRevision:'',model:'',messages:[],headId:''});
+      render();
+      await save(true);
+    },{baseUrl:gateway.baseUrl,apiKey:gateway.apiKey});
+    const models=await require('./model-picker-fixture.cjs').showChatModelList(win);
+    await expect(models.locator('[data-provider="bailian"][data-model="restricted"]')).toBeDisabled();
+    assert.equal(await win.evaluate(()=>chatConnection('bailian').routes?.length || 0),0);
+    await models.locator('[data-provider="bailian"][data-model="qwen4-max"]').click();
+    await expect(modal).toBeHidden();
+    assert.deepEqual((await snapshot()).slice(1,4),['antigravity','api:bailian:openai-chat','qwen4-max']);
+    await switchTo('Codex');
+    await expect(modal).toBeHidden();
+    assert.deepEqual((await snapshot()).slice(1,4),['codex','bailian','qwen4-max']);
+    await switchTo('Antigravity');
+    await expect(modal).toBeHidden();
+    assert.equal(await win.evaluate(()=>chatConnection('bailian').routes.length),1);
+    assert.equal(gateway.requests.length,0);
+    await win.evaluate(()=>openProviderSettings({selectedId:selected().providerId}));
+    const test=modal.locator('.connection-test');
+    for (const [index,value] of ['qwen4-max','antigravity','openai-chat'].entries())
+      await expect(test.locator('select').nth(index)).toHaveValue(value);
+    if (googleCLIs.antigravity) {
+      await button('测试模型').click();
+      await expect(test.locator('.connection-status')).toHaveAttribute('data-state','success',{timeout:65000});
+      assert.ok(gateway.requests.length && gateway.routes.every(row=>row.authorized));
+      console.log('PASS Test model via Antigravity and loopback Chat Completions');
+    }
     assert.deepEqual(errors,[]);
     console.log('Agent switch verified in Electron');
   } finally {

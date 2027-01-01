@@ -32,7 +32,7 @@ function writeRoutingSettings(file, fields) {
   const errors = [];
   const current = parse(text, errors, {allowTrailingComma:true});
   if (errors.length || !current || typeof current !== 'object' || Array.isArray(current))
-    throw new Error('模型连接的 CLI 设置文件格式无效，请先修复 settings.json。');
+    throw new Error('模型连接的 CLI 设置文件格式无效，请先修复 '+path.basename(file)+'。');
   const previous = text;
   for (const [keys,value] of fields) {
     if (JSON.stringify(keys.reduce((node,key) => node?.[key],current)) === JSON.stringify(value)) continue;
@@ -126,8 +126,21 @@ function providerEnvironment(paths, harness, model, provider, effort, approvalMo
     env.COGNIX_PROVIDER_PROFILE = directory;
   } else if (harness === 'antigravity') {
     env.COGNIX_PROVIDER_PROFILE = directory;
-    env.COGNIX_PROVIDER_BASE_URL = baseUrl.slice(0,-'/v1beta'.length);
-    writeRoutingSettings(path.join(directory,'.gemini','antigravity-cli','settings.json'),[[['modelProvider'],'gemini']]);
+    if (provider.protocol === 'openai-chat') {
+      // The profile is scoped to one provider revision and model. Keep the
+      // session helper on that same model and all per-turn data out of it.
+      delete env.COGNIX_MODEL_API_KEY;
+      const {contextWindow,maxOutputTokens} = modelCaps.normalize(provider.modelInfo);
+      const entry = {modelId:model,...(contextWindow && {maxTokens:contextWindow}),
+        ...(maxOutputTokens && {maxOutputTokens})};
+      writeRoutingSettings(path.join(directory,'.gemini','config','config.json'),[
+        [['gateway'],{enabled:true,wireProtocol:'openai'}],
+        [['models'],{defaultModelId:model,list:[entry]}],
+      ]);
+    } else {
+      env.COGNIX_PROVIDER_BASE_URL = baseUrl.slice(0,-'/v1beta'.length);
+      writeRoutingSettings(path.join(directory,'.gemini','antigravity-cli','settings.json'),[[['modelProvider'],'gemini']]);
+    }
   } else if (harness === 'claude' || harness === 'deepseek') {
     env.COGNIX_PROVIDER_PROFILE = origin?.directory || directory;
     env.COGNIX_PROVIDER_BASE_URL = baseUrl.replace(/\/v1$/, '');

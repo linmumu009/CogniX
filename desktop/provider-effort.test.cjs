@@ -47,7 +47,8 @@ test('all eight adapters require an eligible version, model, protocol and explic
     ['gemini',['0.73.0','0.74.0-preview.0'],'gemini','gemini-3.1-pro-preview'],
     ['stepcode',['0.1.8','0.2.0'],'openai-chat','custom'],
     ['claude',['2.1.345','2.1.352','2.1.354'],'anthropic-messages','qwen4-max'],
-    ['antigravity',['1.5.28','1.5.31','1.6.1'],'gemini','gemini-3.1-pro-preview'],
+    ['antigravity',['1.5.28','1.5.31','1.6.1','1.6.5','1.6.7'],'gemini','gemini-3.1-pro-preview'],
+    ['antigravity',['1.5.28','1.5.31','1.6.1','1.6.5','1.6.7'],'openai-chat','qwen4-max'],
     ['deepseek',['0.2.3-alpha.3','0.3.0-rc.2','0.3.0-rc.4'],'openai-chat','glm-5.4'],
     ['zcode',['0.18.0'],'openai-responses','glm-5.4'],
   ]) for (const version of versions) {
@@ -93,8 +94,33 @@ async function fixture(t) {
     const fail=()=>{turn.emit({type:'error',message:'Failed to process error response'});return events.at(-1).message;};
     return {send,fail,token};
   }
-  return {captured,route};
+  return {captured,route,base};
 }
+
+test('Antigravity Chat keeps concurrent default and explicit turns isolated and pinned to the selected model',async t=>{
+  const {captured,base}=await fixture(t);
+  const model='qwen4-max', protocol='openai-chat', apiKey='fixture-secret';
+  const choose=level=>resolve('antigravity','1.6.5',model,protocol,bailian,undefined,level);
+  assert.equal(choose('none').effort,'');
+  assert.equal(choose('high').effort,'high');
+  async function prepare(reasoningEffort) {
+    const cleanup=[], env={};
+    t.after(()=>cleanup.forEach(fn=>fn()));
+    await prepareApiEffort({provider:{baseUrl:base+'/compatible-mode/v1',protocol,apiKey},paths:{env},
+      request:{harness:'antigravity',model,reasoningEffort},cleanup,emit:()=>{}});
+    assert.equal(env.COGNIX_PROVIDER_PROTOCOL,protocol);
+    assert.notEqual(env.COGNIX_MODEL_API_KEY,apiKey);
+    return env;
+  }
+  const [a,b]=await Promise.all([prepare(),prepare('high')]);
+  const send=(env,id=model,token=env.COGNIX_MODEL_API_KEY)=>fetch(env.COGNIX_PROVIDER_BASE_URL+'/chat/completions',
+    {method:'POST',headers:{authorization:'Bearer '+token},body:JSON.stringify({model:id,reasoning_effort:'low'})});
+  assert.equal((await send(a,model,b.COGNIX_MODEL_API_KEY)).status,403);
+  assert.equal((await send(b,'other')).status,400);
+  for (const env of [a,b]) assert.equal((await send(env)).status,200);
+  assert.deepEqual(captured.map(r=>r.body),[{model},{model,reasoning_effort:'high'}]);
+  assert.ok(captured.every(r=>r.url==='/compatible-mode/v1/chat/completions' && r.headers.authorization==='Bearer '+apiKey));
+});
 
 test('ZCode strips injected defaults and only emits the selected protocol field',async t=>{
   const {captured,route}=await fixture(t);

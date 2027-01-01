@@ -28,11 +28,11 @@ CogniX 是一个支持 Windows 和 macOS 的桌面对话工作台。每个对话
 
 **切换智能体**　在输入框选择已安装且可用的 CLI。未下载的选项会置灰，可从菜单底部的「智能体管理」下载。CogniX 会保留原模型，优先复用同一供应商的兼容连接，必要时自动添加同域协议连接。尚未添加供应商时会打开填写页。自定义网关是否支持新协议，可在模型设置里测试。[切换规则](docs/user-guide.md#切换智能体后能看到什么)
 
-例如，网关同时支持 OpenAI Responses 和 Gemini API 时，从 Codex 切到 Gemini CLI 或 Antigravity 可自动补充同一网关的 `/v1beta` 连接。两个智能体共用这份连接，切回 Codex 可继续使用原来的 Responses 配置。切换本身不发送模型请求。
+例如，使用百炼的 `qwen4-max` 从 Codex 或 Claude Code 切到 Antigravity 时，开发版会复用或自动添加同一供应商的 Chat Completions 连接，模型名保持不变。切回原智能体可继续使用原协议。切换本身不发送模型请求。
 
 「桌面设置 → 模型设置 → 协议与地址」下方会按 API 地址提示供应商公布的协议。百炼和 DeepSeek 都提供 Responses，官方文档暂未列出 Gemini API。DeepSeek 预设可直接选择 OpenAI Responses。[查看常见供应商与协议](docs/user-guide.md#常见供应商与协议)
 
-**API 连接与用量**　ZCode 支持 OpenAI Chat Completions、Responses 和 Anthropic Messages，Antigravity 支持 CLI 列出的 Gemini API 模型。两者也可沿用原生登录。生成过程中可直接阅读 Markdown。打开「桌面设置 → 账号与连接 → 账号、套餐与额度」，可按时段查看当前 API 连接在本机记录的 Token 用量。[配置与统计范围](docs/user-guide.md#智能体-api-连接与用量)
+**API 连接与用量**　ZCode 支持 OpenAI Chat Completions、Responses 和 Anthropic Messages，Antigravity 支持 Gemini API，开发版还支持 OpenAI Chat Completions。两者也可沿用原生登录。生成过程中可直接阅读 Markdown。打开「桌面设置 → 账号与连接 → 账号、套餐与额度」，可按时段查看当前 API 连接在本机记录的 Token 用量。[配置与统计范围](docs/user-guide.md#智能体-api-连接与用量)
 
 **输入历史与文件操作**　在输入框按 ↑ 逐条调出当前对话里发过的消息，按 ↓ 往回翻，按 Esc 恢复草稿。支持按 CLI 能力选择批准方式、运行中调整本轮或预选下次发送的权限。点击核验过的文件可预览，右键可打开、定位、另存或复制路径。[使用说明和适用范围](docs/user-guide.md#运行中的批准与文件操作)
 

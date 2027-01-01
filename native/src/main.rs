@@ -380,9 +380,13 @@ fn external_protocol(harness: &str, cli_args: &[&str], stdin: Stdio) -> Result<(
         let mut cmd = discovery::turn_program(harness, home.clone())?.command();
         if let Some(home) = home {
             if harness == "antigravity" {
-                let key = env::var_os("COGNIX_MODEL_API_KEY").ok_or("缺少 Gemini API Key。")?;
-                let url = env::var_os("COGNIX_PROVIDER_BASE_URL").ok_or("缺少 Gemini API 地址。")?;
-                cmd.env("GEMINI_API_KEY", key).env("GOOGLE_GEMINI_BASE_URL", url);
+                let key = env::var_os("COGNIX_MODEL_API_KEY").ok_or("缺少 Antigravity API 凭据。")?;
+                let url = env::var_os("COGNIX_PROVIDER_BASE_URL").ok_or("缺少 Antigravity API 地址。")?;
+                if env::var("COGNIX_PROVIDER_PROTOCOL").as_deref() == Ok("openai-chat") {
+                    cmd.env("AGY_LLM_GATEWAY_API_KEY", key).env("AGY_LLM_GATEWAY_URL", url);
+                } else {
+                    cmd.env("GEMINI_API_KEY", key).env("GOOGLE_GEMINI_BASE_URL", url);
+                }
             } else {
                 let file = env::var_os("COGNIX_PROVIDER_ZCODE_CONFIG").map(std::path::PathBuf::from)
                     .filter(|file| file.parent() == Some(home.as_path()) && file.is_file())
@@ -391,7 +395,8 @@ fn external_protocol(harness: &str, cli_args: &[&str], stdin: Stdio) -> Result<(
             }
         }
         cmd.env_remove("COGNIX_PROVIDER_PROFILE").env_remove("COGNIX_MODEL_API_KEY")
-            .env_remove("COGNIX_PROVIDER_BASE_URL").env_remove("COGNIX_PROVIDER_ZCODE_CONFIG");
+            .env_remove("COGNIX_PROVIDER_BASE_URL").env_remove("COGNIX_PROVIDER_PROTOCOL")
+            .env_remove("COGNIX_PROVIDER_ZCODE_CONFIG");
         cmd
     };
     let status = command.args(cli_args)

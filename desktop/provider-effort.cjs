@@ -147,10 +147,13 @@ async function openProviderRoute(turn,removeConfig) {
 }
 
 async function prepareApiEffort(turn) {
-  if (!turn.provider || !turn.request.reasoningEffort) return;
-  const {url,token}=await openProviderRoute(turn);
+  if (!turn.provider) return;
   const {protocol}=turn.provider;
-  const suffix=protocol==='anthropic-messages' || turn.request.harness==='antigravity' ? '' :
+  const gateway = turn.request.harness==='antigravity' && protocol==='openai-chat';
+  if (!gateway && !turn.request.reasoningEffort) return;
+  const {url,token}=await openProviderRoute(turn);
+  if (gateway) turn.paths.env.COGNIX_PROVIDER_PROTOCOL=protocol;
+  const suffix=protocol==='anthropic-messages' || (protocol==='gemini' && turn.request.harness==='antigravity') ? '' :
     protocol==='gemini' ? '/v1beta' : '/v1';
   Object.assign(turn.paths.env,{COGNIX_MODEL_API_KEY:token,COGNIX_PROVIDER_BASE_URL:url+suffix});
 }

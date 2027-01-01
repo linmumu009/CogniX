@@ -8,7 +8,7 @@ const assert = require('node:assert/strict');
 const {randomUUID} = require('node:crypto');
 const path = require('node:path');
 const {launchTurn} = require('../desktop/bridge.cjs');
-const {startProviderFixture,switchedGeminiProvider} = require('./provider-fixture.cjs');
+const {startProviderFixture,switchedApiProvider} = require('./provider-fixture.cjs');
 const {isolatedPaths,delegation,forLibraries} = require('./verify-cli-project-threads.cjs');
 const {approvalFor} = require('../desktop/approval-modes.cjs');
 
@@ -32,7 +32,7 @@ async function exercise(library,harness,version,dir) {
   assert.ok(approvalMode || harness==='stepcode','Missing approval route for '+harness+' '+version);
   const gateway=await startProviderFixture(protocol,undefined,undefined,undefined,{id:model});
   try {
-    const provider=protocol==='gemini'?await switchedGeminiProvider(dir,gateway,harness,version):
+    const provider=protocol==='gemini'?await switchedApiProvider(dir,gateway,harness,version):
       {id:'fixture',revision:'1',protocol,baseUrl:gateway.baseUrl,apiKey:gateway.apiKey,model};
     async function run(prompt,runId,projectThreadTools) {
       const events=[];

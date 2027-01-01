@@ -2,6 +2,8 @@
 
 ## 独立智能体 · 2027-01-01
 
+- 登记[第十一阶段的扩大输入检查](standalone-agent/checks/eleven_boundary/PLAN.md)。单独检验既有终稿在每题新增的 256 个组合上的表现，比较有一次额外授权时能否利用输出预测找出共同失误。不增加在线请求。
+
 - [交叉配置评分](standalone-agent/checks/eleven_guard/results.json)中，邻近复查问 40 次拦住一份错稿，覆盖问 40 次未拦住。[并列复核](standalone-agent/checks/eleven_review/ties.json)显示这一次取决于两个同分输入的顺序。另以[60 对本机实测](standalone-agent/checks/eleven_review/timing.json)验证串行与有界并发的预测完全一致，空缓存和已编译两种条件分开计时。
 
 - 封存[180 个起点的交付前复查](standalone-agent/checks/eleven_guard/actions.json)。两种追加策略各在 96 个已见起点和 40 个交叉配置起点各询问一次，其余起点都未追加操作。交叉配置仍沿用同一批模型初稿。

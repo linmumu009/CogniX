@@ -118,6 +118,55 @@ class ReviewTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             analyze_one(row)
 
+    def test_second_edit_has_matching_failures_and_distinct_histories(self):
+        from checks.tenth_review import second_edit as m
+
+        rt = Runtime()
+        t = Trial(14, 1, 1, "cdd37e4", False, "independent")
+        parent = execute(t, Fixed(t.h), rt)
+        self.assertEqual(len(m.order()), 64)
+        self.assertEqual(len({v["key"] for v in m.order()}), 64)
+        starts = set()
+        lengths = {}
+
+        class Stop:
+            def ask(self, key, stage, index, q):
+                return {"reply": {"end": "stop"}}
+
+        for spec in m.order():
+            if spec["origin"] != t.key or spec["rep"] != 1:
+                continue
+            r = m.execute(spec, parent, Stop(), rt)
+            (s,) = r["stages"]
+            self.assertEqual(s["actions"][1]["status"], "failed")
+            starts.add(digest(s["actions"][:2]))
+            lengths[spec["arm"]] = [c["kept"] for c in s["calls"]]
+        self.assertEqual(len(starts), 1)
+        self.assertEqual(
+            lengths, {"independent": [2], "no-refresh": [1], "no-compact": [3], "no-repair": []}
+        )
+
+    def test_second_edit_ledger_rejects_early_finish_and_foreign_credit(self):
+        from checks.tenth_review import second_edit as m
+
+        t = m.order()[0]
+
+        def fake(cap):
+            cfg = {"call_cap": cap, "token_stop": 11}
+            code = digest(cfg)
+            d = dict(contract=code, turn=0, stage=1, request="abc", run=t["key"])
+            c = dict(debit=d, shared=False, reply=dict(end="stop", total_tokens=10), us=100)
+            r = {"trial": t, "contract": code, "stages": [{"calls": [c], "actions": []}]}
+            return [r], cfg
+
+        self.assertEqual(len(m.audit(*fake(1))), 1)
+        with self.assertRaises(ValueError):
+            m.audit(*fake(2))
+        rows, cfg = fake(1)
+        rows[0]["stages"][0]["calls"][0]["shared"] = True
+        with self.assertRaises(ValueError):
+            m.audit(rows, cfg)
+
     def test_full_charge_includes_failed_proposals(self):
         a = dict(
             debit={"turn": 0, "contract": "mock"},

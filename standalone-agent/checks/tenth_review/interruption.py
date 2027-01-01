@@ -117,4 +117,22 @@ def sensitivity(rows):
                 for pair in [paired(batch, k)]
             },
         )
+    # The primary, preregistered exclusion is the one proven reservation gap above.
+    # Also drop whole blocks that include any transport record without token counts.
+    missing = {
+        r["trial"]["key"]: [
+            c["ref"] for s in r["stages"] for c in s["calls"] if "total_tokens" not in c["reply"]
+        ]
+        for r in rows
+    }
+    omitted = sorted({r["trial"]["block"] for r in rows if missing[r["trial"]["key"]]})
+    complete = [entry(r) for r in rows if r["trial"]["block"] not in omitted]
+    metered = {"excluded": omitted, "affected": {k: v for k, v in missing.items() if v}}
+    for label, batch in [
+        ("primary", [x for x in complete if x["wave"] != 3]),
+        ("repeat", [x for x in complete if x["wave"] == 3]),
+        ("all", complete),
+    ]:
+        metered[label] = {k: summary([v for v in batch if v["arm"] == k]) for k in NAMES}
+    result["fully_metered_blocks"] = metered
     return result

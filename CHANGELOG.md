@@ -2,6 +2,7 @@
 
 ## 独立智能体 · 2027-01-01
 
+- 将[原子流程图](standalone-agent/AGENT-LOOPS.html)扩展到第十阶段实测的 Codex CLI 0.117.0。四图按同一套色标对齐九类共有职责，补充部分共有和单图可见的对照表，以及读取文件时的调度和反馈路径。
 - 新增[三种 Agent 的原子流程图](standalone-agent/AGENT-LOOPS.html)。并排对照独立 Agent、DeepSeek Harness 与 ZCode 的 117 个动作与判断，提供输入输出、源码定位、同类高亮、单图 SVG 导出和整页打印。
 - 发布第十阶段[四方交付与精简结论](standalone-agent/INTEGRATED-RESULTS.md)、[离线查看器](standalone-agent/INTEGRATED.html)和[核验入口](standalone-agent/INTEGRATED-REPLAY.md)。组合精简后重放主试验及复测的 115 次提案，交付结果相同，少做 552 次附加观测。扩大边界后确认第 13 组遗漏默认格式的正号和百分号。对三类已知错误分开验证调用方式、授权和选样，保留封存成绩及 CogniX 产品架构。
 - 封存第十阶段[双引擎配对评分](standalone-agent/checks/tenth_review/paired.json)和[第二稿对照](standalone-agent/checks/tenth_review/second_review.json)。主实验合格交付分别为 29、22、21、23。对第二稿只附加现场字段顺序，保留原档，64 条重放和 78 次提案摘要全部匹配。记录全体交付的[事后边界检查](standalone-agent/checks/tenth_review/BOUNDARY.md)，每题另取 24 个新输入。

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; base-uri 'none'; form-action 'none'">
-<title>三种 Agent 如何决定下一步 · CogniX</title>
+<title>四种 Agent 如何决定下一步 · CogniX</title>
 <style>
 :root{--ink:#192d3c;--quiet:#536776;--light:#d7e0e4;--paper:#f4f6f7;--mono:"SFMono-Regular",Consolas,monospace}
 *{box-sizing:border-box}html{scroll-behavior:smooth;scroll-padding-top:78px}
@@ -12,7 +12,7 @@ body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.65 "Segoe UI"
 button,a,select{font:inherit;color:inherit}button,select{cursor:pointer}button{background:none;border:none;padding:0}a{text-underline-offset:4px}button:hover,a:hover{color:#1267aa}
 button:focus-visible,a:focus-visible,select:focus-visible{outline:3px solid #4184ef;outline-offset:3px}
 svg{display:block}button svg{width:17px;height:17px}h1,h2,h3,p{margin:0}
-.wrap{width:min(1480px,95%);margin:auto}
+.wrap{width:min(1920px,96%);margin:auto}
 header{padding:26px 0 23px;background:#fff;border-bottom:1px solid var(--light)}
 .line,nav,.group,.identity,.options,.bar,.ctas,.kinds,.lens,.tabs,.actions,.head,.stamp{display:flex;align-items:center}
 .line,.bar,.head,.stamp{justify-content:space-between;gap:16px}.group,.options,.actions{gap:8px}.identity{gap:11px}
@@ -30,7 +30,7 @@ h1{font-size:clamp(26px,3vw,42px);line-height:1.3;letter-spacing:-.04em;margin:2
 .lens button[aria-pressed=true],.tabs button[aria-pressed=true]{background:#1b3142;color:#fff}
 .kinds{gap:17px;font-size:12px;color:var(--quiet);flex-wrap:wrap}.kinds span{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
 .kinds svg{width:19px;height:17px}.tabs{display:none}
-.graphs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-top:20px;align-items:start}
+.graphs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;margin-top:20px;align-items:start}
 article{background:white;border:1px solid var(--light);border-radius:15px;overflow:hidden;box-shadow:0 2px 4px #17334405}
 .head{padding:18px 20px 6px;gap:8px}.id{display:grid;place-items:center;flex-shrink:0;background:var(--tint);color:var(--tone);width:39px;height:39px;border-radius:11px}
 .id svg{width:26px;height:26px}
@@ -66,7 +66,7 @@ dialog::backdrop{background:#11283852}
 .zoom{display:flex;align-items:center;gap:7px;padding:7px 6px;color:var(--tone);border-radius:6px}
 .zoom:hover{background:var(--tint);color:var(--tone)}.zoom svg{width:15px}
 #inspector,.reset{display:none}
-@media(min-width:1041px){
+@media screen and (min-width:1041px){
  .single .compNav{position:sticky;top:61px;z-index:2;background:var(--paper)}
  .single .tabs{display:flex;justify-content:center;gap:8px;padding:9px 0;font-size:14px}
  .single .reset{display:flex;align-items:center;gap:7px;border-right:1px solid #d4dee4;margin-right:9px}
@@ -80,9 +80,9 @@ dialog::backdrop{background:#11283852}
  .single .feature{min-height:unset}
  .node{scroll-margin:155px 0 100px}
 }
-@media(max-width:1190px){.graphs{gap:9px}.wrap{width:97%}.head{padding:16px 14px 6px}.feature{padding:5px 14px 13px;font-size:13px}.identity{gap:7px}.num{font-size:12px}.kinds{gap:10px}.lens button{padding:6px 10px}}
-@media(max-width:1040px){.wrap{width:min(720px,94%)}.zoom svg,.reset{display:none}.zoom{pointer-events:none}.tabs{display:flex;gap:5px;margin:0 auto;width:100%;justify-content:center}.tabs button{flex:1;padding:6px;font-size:14px}.bar{justify-content:center}.graphs{grid-template-columns:minmax(0,560px);margin:12px auto;justify-content:center}.graphs article:not(.active){display:none}.feature{min-height:0}.sticky{position:static}.tabs{background:var(--paper)}.compNav{position:sticky;top:0;z-index:3;background:var(--paper);padding:10px 0 0}.summary{padding:17px}.kinds{justify-content:center}.head{padding:16px 18px 5px}.feature{padding:6px 18px 14px;font-size:14px}h2{font-size:22px}.kinds{gap:14px}}
-@media(max-width:590px){header{padding:18px 0}.lead{font-size:14px}.wrap{width:94%}.crumb{display:none}.brand{font-size:16px}.options .outline{padding:6px 9px;font-size:12px}.lens{gap:2px;font-size:12px}.lens button{padding:6px 8px}.kinds{font-size:11px;gap:9px}.kinds span{gap:3px}.bar{gap:10px}.tabs button{font-size:13px}.sheet{padding:19px}.num{display:none}.summary{padding:15px 12px}table{min-width:0}thead{display:none}tr,th,td{display:block}th:first-child{width:auto}td{padding:7px 0;border:none}td::before{display:block;color:var(--case);content:attr(data-label);font-size:12px;font-weight:600}.chart{min-width:0}}
+@media screen and (max-width:1190px){.graphs{gap:9px}.wrap{width:97%}.head{padding:16px 14px 6px}.feature{padding:5px 14px 13px;font-size:13px}.identity{gap:7px}.num{font-size:12px}.kinds{gap:10px}.lens button{padding:6px 10px}}
+@media screen and (max-width:1040px){.wrap{width:min(720px,94%)}.zoom svg,.reset{display:none}.zoom{pointer-events:none}.tabs{display:flex;gap:5px;margin:0 auto;width:100%;justify-content:center}.tabs button{flex:1;padding:6px;font-size:14px}.bar{justify-content:center}.graphs{grid-template-columns:minmax(0,560px);margin:12px auto;justify-content:center}.graphs article:not(.active){display:none}.feature{min-height:0}.sticky{position:static}.tabs{background:var(--paper)}.compNav{position:sticky;top:0;z-index:3;background:var(--paper);padding:10px 0 0}.summary{padding:17px}.kinds{justify-content:center}.head{padding:16px 18px 5px}.feature{padding:6px 18px 14px;font-size:14px}h2{font-size:22px}.kinds{gap:14px}}
+@media screen and (max-width:590px){#lookup th:first-child{width:100%}header{padding:18px 0}.lead{font-size:14px}.wrap{width:94%}.crumb{display:none}.brand{font-size:16px}.options .outline{padding:6px 9px;font-size:12px}.lens{gap:2px;font-size:12px}.lens button{padding:6px 8px}.kinds{font-size:11px;gap:9px}.kinds span{gap:3px}.bar{gap:10px}.tabs button{font-size:13px}.sheet{padding:19px}.num{display:none}.summary{padding:15px 12px}table{min-width:0}thead{display:none}tr,th,td{display:block}th:first-child{width:auto}td{padding:7px 0;border:none}td::before{display:block;color:var(--case);content:attr(data-label);font-size:12px;font-weight:600}.chart{min-width:0}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.node .frame{transition:none}}
 @page{size:A3 portrait;margin:11mm}
 @media print{
@@ -96,7 +96,77 @@ dialog::backdrop{background:#11283852}
  .summary th:first-child{width:13%}
  .summary .scroll{overflow:visible}
 }
-@media print{*{print-color-adjust:exact;-webkit-print-color-adjust:exact}html,body,.wrap{width:100%;margin:0;max-width:none;background:white}header{padding:0 0 10px}header .line,.lens,.tabs,.compNav,.options,.ctas,dialog,footer,#inspector,.zoom svg{display:none!important}.sticky{position:static;background:white;border:0}.bar{justify-content:flex-start;padding:8px 0}.graphs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:2mm;margin-top:5px}.single .graphs,.graphs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:2mm;margin-top:5px}.graphs article{display:block!important;break-inside:avoid}.node.faint{opacity:1}.node.emphasis .frame,.node.chosen .frame{stroke-width:1.2;filter:none}.head{padding:10px 9px 4px}.feature{padding:4px 9px 12px;font-size:12px;min-height:54px}h1{margin:0;font-size:24px}h2{font-size:17px}.lead{font-size:13px}.id{width:30px;height:30px}}
+@media print{*{print-color-adjust:exact;-webkit-print-color-adjust:exact}html,body,.wrap{width:100%;margin:0;max-width:none;background:white}header{padding:0 0 10px}header .line,.lens,.tabs,.compNav,.options,.ctas,dialog,footer,#inspector,.zoom svg{display:none!important}.sticky{position:static;background:white;border:0}.bar{justify-content:flex-start;padding:8px 0}.graphs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:2mm;margin-top:5px}.single .graphs,.graphs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:2mm;margin-top:5px}.graphs article{display:block!important;break-inside:avoid}.node.faint{opacity:1}.node.emphasis .frame,.node.chosen .frame{stroke-width:1.2;filter:none}.head{padding:10px 9px 4px}.feature{padding:4px 9px 12px;font-size:12px;min-height:54px}h1{margin:0;font-size:24px}h2{font-size:17px}.lead{font-size:13px}.id{width:30px;height:30px}}
+
+.bar{gap:8px 16px;padding:10px 0}.kinds button{font-size:13px;color:#176395;font-weight:600}
+.lens button{padding:5px 12px}.lens select{font-size:13px;border:1px solid #cbd6db;border-radius:7px;padding:5px;color:var(--quiet);background:white}
+#legend{width:100%;display:grid;grid-template-columns:repeat(9,1fr);gap:6px}
+.key,.sample{background:var(--bg);color:var(--fg);font-size:13px;border:1px solid transparent;border-radius:7px;font-weight:610;padding:5px;display:inline-flex;align-items:center;gap:7px;justify-content:center}
+.key:hover,.key[aria-pressed=true]{border-color:var(--fg);color:var(--fg);box-shadow:0 0 0 1px var(--fg)}
+.key b,.sample b{font:700 12px/18px var(--mono);background:var(--fg);color:white;border-radius:4px;width:18px}
+.key:last-child b,.sample.final b{color:#34495e}.key:last-child[aria-pressed=true]{box-shadow:0 0 0 2px #1b3142}
+.sample{padding:2px 7px;vertical-align:middle}.marker{display:inline-block;text-align:center;border-radius:5px;margin-right:5px;padding:1px 5px;font-weight:650;font-size:12px;line-height:1.45}
+.marker.part{border:1px dashed #607587;color:#40566b;background:#edf1f6}.marker.one{border:1px solid #c09477;color:#89431b;background:#fff7ee}
+#matched{font-size:13px;padding-bottom:9px;color:#385161}#matched>button{float:right;color:#125688;font-weight:600;padding:0 5px}#matched>strong{color:#152f41;margin-right:12px}
+#matched .choices{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+.choices button,.jumpnode{font-size:13px;background:white;color:#244459;padding:3px 8px;border-radius:6px;border:1px solid var(--light);margin:1px 3px 1px 0}
+.choices button:hover,.jumpnode:hover{border-color:#7395a4;color:#135893}
+.graphs{gap:12px;margin-top:15px}.head{padding:15px 14px 6px}.identity{gap:9px}.feature{padding:5px 14px 11px;min-height:74px;font-size:13.5px}
+.head h2{font-size:clamp(17px,1.35vw,24px)}.head .version{font-size:11px}.head .num{font-size:11px}
+.node.faint{opacity:.19}.node.chosen .frame,.node:focus-visible .frame,.node.emphasis .frame{stroke-opacity:1;stroke-width:2.5}
+#graphs .node.chosen{opacity:1}.node.chosen .frame{stroke:#112f49;stroke-width:3}
+#catalog{scroll-margin-top:calc(var(--offset,105px) - 40px)}.summary>p{color:var(--quiet);font-size:14px;margin:9px 0 14px}
+#sections{background:#f2f5f6;width:fit-content;border-radius:8px;padding:3px}
+#lookup th,#lookup td{padding:8px 7px;vertical-align:middle}
+#lookup th:first-child{width:16%}.summary td{padding:10px 12px}
+#lookup tr:hover{background:#fafcfd}
+.cases{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px;margin-top:15px}
+.case{padding:14px 15px;background:#f8fafb;border-top:3px solid var(--tone);border-radius:3px 3px 10px 10px}
+.case strong{color:var(--tone)}.case p{color:#344e60;font-size:14px;margin:8px 0 0}.case div{font-size:12px;color:#59717a;margin-top:10px;line-height:2}
+.case button{color:var(--tone);text-decoration:underline;text-decoration-color:#b7c9d5;text-underline-offset:3px}
+.correspond{margin-top:13px;display:flex;gap:6px;flex-wrap:wrap;font-size:13px;align-items:center}
+.correspond button{border:1px solid #d8e2e6;background:#f8fafb;padding:4px 8px;border-radius:7px}
+.correspond button:hover{border-color:#829bad}.correspond span{color:#526579}
+#inspector .actions{flex-wrap:wrap}
+@media screen and (min-width:1041px){
+ .single .compNav{top:var(--offset,105px)}
+ .single #inspector{top:calc(var(--offset,105px) + 68px);max-height:calc(100dvh - var(--offset,105px) - 90px)}
+ .single .feature{min-height:0}.single .head h2{font-size:23px}
+ .node{scroll-margin:0}
+}
+@media screen and (min-width:1041px) and (max-width:1500px){
+ .num{display:none}.id{width:31px;height:31px}.id svg{width:22px;height:22px}
+ .graphs{gap:8px}.head{padding:12px 10px 4px;gap:3px}.identity{gap:6px}
+ .feature{font-size:13px;min-height:82px;padding:4px 10px 9px}
+ .ctas{padding:9px}.zoom{padding:6px 3px}
+}
+@media screen and (min-width:1041px) and (max-width:1200px){.head h2{font-size:16px}.head .id{display:none}.feature{min-height:95px}.ctas{font-size:11px}}
+@media screen and (max-width:1040px){.bar{justify-content:flex-start}.kinds{justify-content:flex-start}.tabs button{font-size:13px;padding:5px 2px}.feature{min-height:0}.head h2{font-size:22px}.cases{grid-template-columns:1fr 1fr}.wrap{width:min(95%,820px)}#legend{grid-template-columns:repeat(5,1fr)}.lens button{padding:5px 9px}.graphs{max-width:600px}}
+@media screen and (max-width:740px){#legend{grid-template-columns:repeat(3,1fr)}.lens{gap:4px}.lens button,.lens select{font-size:12px;padding:4px 6px}.key{font-size:12px;gap:5px}.tabs{gap:1px}.tabs button{font-size:12px}.cases{grid-template-columns:1fr}.head h2{font-size:20px}.summary h2{font-size:19px}.kinds{gap:12px}.sticky .bar{gap:6px}#catalog{scroll-margin-top:0}.case p{font-size:13px}.sheet .actions{flex-wrap:wrap}}
+@media screen{
+ .chart .unused{opacity:.11}
+ .chart .traced{stroke:var(--tone);stroke-width:2.7}
+ #lens [data-lens="walk"]{border:1px solid #acbecb}
+}
+@media print{
+ .walk-hint,#catalog,#matched,#see,.sticky .lens,.cases button::after{display:none!important}
+ .graphs article{margin:0}.num,.id{display:none}.head h2{font-size:16px}.head{padding:7px 8px 3px}.head .version{font-size:9px}
+ .graphs .feature,.single .graphs .feature{font-size:11.3px;min-height:69px;padding:5px 8px;line-height:1.5}
+ .sticky .bar{gap:5px;padding:5px 0}.kinds{font-size:10px}.kinds:before{content:"字母对应下方色标　　虚线 2 / 3 表示部分共有　　暖色 1 表示仅本图单列"}
+ .node.faint{opacity:1}.node.chosen .frame,.node.emphasis .frame{stroke:var(--edge)!important;stroke-opacity:.75;stroke-width:1.35}
+ #legend{grid-template-columns:repeat(9,1fr);gap:4px}.key{padding:3px 0;font-size:11px;box-shadow:none!important}
+ .summary{break-inside:avoid}.cases{gap:9px;margin-top:7px;grid-template-columns:repeat(4,1fr)}.case{padding:6px 9px;font-size:11px}
+ .case p,.case div{font-size:10.5px;margin:3px 0 0}.case button{font-size:10px;text-decoration:none}
+ .summary table{font-size:10.5px}.summary th,.summary td{padding:3px 8px}
+ .graphs .feature,.single .graphs .feature{min-height:55px;padding:4px 8px}
+ .summary{margin:9px 0 0}footer p{margin:2px 0}.cases{margin-top:4px}
+ .case{padding:4px 7px}.case div{line-height:1.6}
+ html,body,.wrap{width:100%!important;max-width:none!important}
+ .graphs,.single .graphs{max-width:none!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:6px!important}
+ .sticky .kinds{font-size:10px}.graphs .head h2{font-size:15px}.graphs .head .version{font-size:10px}
+ .head .zoom{display:none}
+ footer{display:block!important;font-size:10px;line-height:1.4;margin:10px auto 0;padding:0}
+}
 </style>
 </head>
 <body>
@@ -106,32 +176,31 @@ dialog::backdrop{background:#11283852}
 <div class="identity brand"><svg viewBox="0 0 32 32" fill="none" aria-hidden="true"><rect width="32" height="32" rx="9" fill="#1b3142"/><path d="M22 9h-8a7 7 0 0 0 0 14h8M11 16h11" stroke="#91e1d2" stroke-width="2.4" stroke-linecap="round"/><circle cx="22" cy="16" r="3" fill="#fff"/></svg>CogniX <span class="crumb">架构研究　/　10</span></div>
 <div class="options">
 <button class="outline" id="how"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="9"/><path d="M12 11v6m0-10v2"/></svg>读图说明</button>
-<button class="outline" id="print"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="M6 8V3h12v5M6 17H3V8h18v9h-3M6 13h12v8H6zM16 11h2"/></svg>打印三图</button>
+<button class="outline" id="print"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="M6 8V3h12v5M6 17H3V8h18v9h-3M6 13h12v8H6zM16 11h2"/></svg>打印四图</button>
 </div>
 </div>
-<h1>三种 Agent 如何决定下一步？</h1>
-<p class="lead">每个框表示一个动作或判断。沿箭头追踪任务，点击节点查看输入、输出和源码。</p>
+<h1>四种 Agent 如何决定下一步？</h1>
+<p class="lead">同色同字母表示四方共有的职责。数字表示有几张图单列这一步。点色标对齐同一能力，点节点查输入、输出与源码。</p>
 </div>
 </header>
 <div class="sticky">
 <div class="bar wrap">
-<nav class="lens" id="lens" aria-label="高亮同类环节"></nav>
-<div class="kinds">
-<span><svg viewBox="0 0 20 18"><rect x="1" y="2" width="18" height="14" rx="4" fill="white" stroke="#849bab"/></svg>程序动作</span>
-<span><svg viewBox="0 0 20 18"><path d="M10 0Q11.5 7.5 19 9Q11.5 10.5 10 18Q8.5 10.5 1 9Q8.5 7.5 10 0" fill="#7850bc"/></svg>模型生成</span>
-<span><svg viewBox="0 0 20 18"><path d="m10 1 9 8-9 8-9-8z" stroke="#a46212" fill="#fff1cf" stroke-width="1.5"/></svg>条件分支</span>
-<span><svg viewBox="0 0 20 18"><path d="M18 15H7a5 5 0 0 1 0-10h8m-4-4 5 4-5 4" stroke="#397582" fill="none" stroke-width="1.7"/></svg>返回循环</span>
-<span><svg viewBox="0 0 20 18"><rect x="1" y="2" width="18" height="14" rx="7" fill="#243b4c"/></svg>结束</span>
+<nav class="lens" id="lens" aria-label="按覆盖范围或环节高亮"></nav>
+<div class="kinds"><span>◆ 条件判断</span><span>↩ 返回循环</span><button id="see">能力对照表 ↓</button></div>
+<nav id="legend" aria-label="四方共有的九类职责"></nav>
 </div>
-</div>
+<div class="wrap" id="matched" hidden></div>
 </div>
 <div class="compNav"><nav class="tabs wrap" aria-label="切换流程图" id="tabs"></nav></div>
 <main class="wrap">
-<section class="graphs" id="graphs" aria-label="三张原子流程图"><aside class="sheet" id="inspector" aria-live="polite" style="grid-column:2;grid-row:1"></aside></section>
-<section class="summary"><h2>把同一类决定放在一起看</h2><div class="scroll" id="matrix"></div></section>
+<section class="graphs" id="graphs" aria-label="四张原子流程图"><aside class="sheet" id="inspector" aria-live="polite" style="grid-column:2;grid-row:1"></aside></section>
+<section class="summary"><h2>同样要读两个文件，四条路径如何组合？</h2><p class="walk-hint">选择顶部的「读取示例」追踪一次读取。独立 Agent 从本地索引开始，另外三种假设模型已决定读取，工具均获准执行。示例忽略重复调用的次数。</p><div class="cases" id="cases"></div></section>
+<section class="summary" id="catalog"><h2>按能力横向对照</h2><p>每行对齐一项职责。点击左侧名称高亮原图，点击节点查证。「—」表示本图没有单独画出对应节点。一个节点可承担多项职责，图上优先显示覆盖范围最广的标记。</p>
+<nav id="sections" class="lens" aria-label="对照表范围"></nav><div class="scroll" id="lookup"></div></section>
+<section class="summary"><h2>四种架构怎样选择、执行和收尾？</h2><div class="scroll" id="matrix"></div></section>
 </main>
 <footer class="wrap">
-<p>范围限定在单个 Agent 的常规主循环。独立 Agent 取第十阶段完整策略。DeepSeek Harness 取默认驱动器。ZCode 取 CLI 常规模型轮次。三图按各自源码绘制，第十阶段实验用的统一工具桥没有画入。</p>
+<p>范围限定在单个 Agent 的常规主循环。独立 Agent 取第十阶段完整策略。DeepSeek Harness 取默认驱动器。ZCode 取 CLI 常规模型轮次。Codex 取第十阶段客户端对应的 Rust 0.117.0 常规任务，审批分支以经协调器执行的命令为例。四图按各自源码绘制，第十阶段实验用的统一工具桥没有画入。</p>
 <p>模型的内部推理无法从调用记录中单独验证。图中只把可观察的输入、输出和控制决定拆开。插件、压缩与审批按配置或条件触发。未展开所有取消、异常和后台任务。节点数量不表示能力强弱。</p>
 </footer>
 <dialog id="detail" aria-labelledby="title"><div class="sheet" id="sheet"></div></dialog>
@@ -154,8 +223,8 @@ const own=define({
  id:'own',name:'独立 Agent',short:'独立 Agent',code:'A',version:'阶段 10 · 814cc665',tone:'#087665',tint:'#e2f5ef',
  icon:'<path d="M12 3v5m0 8v5M7 12H3m18 0h-4M12 7l5 5-5 5-5-5z"/><circle cx="12" cy="12" r="1" fill="currentColor"/>',
  intro:'<strong>先查本地状态。</strong> 有确定动作时直接执行。需要提案时才请求模型，交付由验收结果决定。',
- repo:'linmumu009/CogniX',commit:'814cc665f2f0b2ee17f74cddfadb54f045e50972',root:'standalone-agent/integrated_agent/',
- paths:{m:'__main__.py',w:'work.py',c:'controller.py',r:'review.py',s:'storage.py'},
+ repo:'linmumu009/CogniX',commit:'814cc665f2f0b2ee17f74cddfadb54f045e50972',root:'standalone-agent/',
+ paths:{m:'integrated_agent/__main__.py',w:'integrated_agent/work.py',c:'integrated_agent/controller.py',r:'integrated_agent/review.py',s:'integrated_agent/storage.py',b:'engineering/bridge.py',d:'engineering/desktop.cjs',a:'engineering/agent.py'},
 },`
 job|L0|a|i|读取委托清单|任务文件|授权源码与请求序列|清单提供行为目标、公开示例、兼容范围和允许读取的 JS 文件。|m26-48
 copy|R0|a|i|建立工作副本|初始文件|独立目录|本轮修改只发生在副本里。多段委托共享这份实际副本。|s30-46
@@ -165,37 +234,39 @@ local|L2|g|m|本地可决定？|写入状态与上次回执|本地或模型路�
 choose|L3|a|t|选定本地动作|当前状态|一条工具指令|本地可选查状态、补写、验收、首次读取或失败回读。读取不会消耗模型提案额度。|c105-126
 quota|R2|a|m|检查提案预算|本段调用数|允许请求或停止|每段至多六次提案，还要满足总调用上限和时间限制。用尽额度会保留失败状态。|c83-93
 history|R3|a|m|筛选有效历史|版本标记与回执|模型可见上下文|修改后可去掉旧版本的搜索、读码窗口。模型仍能看到操作及失败回执。|c72-81
-model|R4|m|m|提出一项操作|目标与可见历史|结构化提案|模型一次提出一项操作，例如按行编辑。它不能自行给副本判分。未返回有效提案会结束本段。|c92-103
-gate|L4|a|t|核对操作约束|一条指令|可执行指令或拒绝回执|检查参数和当前允许的操作。写入未知时只能查状态，已写全且处于恢复流程时只能验收。拒绝也会进入历史。|w120-150,w64-74
-route|L5|g|t|分派工具|已接受的指令|对应工具入口|读、搜和修改走独立路径。直接验收可跳过写入。中断时的查状态与补写在下方展开。|w64-109
-read|R5|a|t|读取源码|文件号与位置|带行号的源码|未指定文件时按索引选择窗口。失败回读可限定到刚改过的文件。回执交回控制器。|w45-62,c117-126
-search|R6|a|t|查找文本|查询词|匹配位置|按给定文本检索，匹配结果进入下一次判断。|w45-62
-receipt|R7|a|f|记录查询回执|源码窗口或匹配结果|可用于决策的历史|按当前版本记录本次操作与响应。下一步可直接利用已返回的信息，不需要先向模型复述。|w137-152,c64-70
-patch|L6|a|t|生成候选内容|行区间与替换文本|内存中的新文件|在当前内容上应用编辑，记录哪些文件发生变化。此时还没有落盘。|w91-98
-intent|L7|a|t|记录写入意图|变更与委托标识|目标版本与写入清单|先核对当前磁盘内容，再把原版本、目标版本及每项编辑写入意图文件。|s60-85
-write|L8|a|t|写入副本|写入清单|写入进程回执|写入器在独立进程里工作。受控中断可能使回执未知。控制进程仍持有意图时才有这条恢复路径。|s87-105
-status|R8|a|f|请求查证写入|未知回执|查证指令|受控中断后，控制器优先调用 status。它会消耗工具步数，不能盲目重发原指令。|c105-113,w82-86
-reconcile|L9|g|f|文件写齐了？|写入意图与磁盘内容|齐全、缺项或冲突|逐项核对原值和目标值。遇到外部改动或委托冲突立即拒绝覆盖。|s107-147
-retry|R9|a|t|补写缺项|确认未写的文件|补写结果|全未写或只写入部分时，按原意图仅发送缺项。补写前还会再次核对。|s149-153
-clean|R10|a|f|确认补写结果|最新磁盘状态|已解决的写入|仍有未决写入或外部变化时，不能把当前副本交给验收。|s101-105,s155-158
-proof|L10|a|f|绑定验收版本|委托、基线与副本|本次检查标识|同一测试结论仅对这组要求和文件内容有效。只验收而不修改时可直接来到这里。|r111-127
-compile|L11|a|t|编译候选代码|副本与入口模块|可执行模块|编译失败会把错误作为失败证据返回，无法进入通过分支。|r127-131
-tests|R11|a|t|运行公开用例|目标示例与兼容调用|实测输出|在受限执行环境里运行任务作者定义的全部公开检查。|r132-134
-compare|R12|a|f|逐项比对输出|实测值与期望值|失败用例列表|比较结构化观察值，保留失败数量与示例供下一轮修正。|r135-142
-green|L12|g|f|公开用例全过？|失败列表|继续检查或修正|任何必需用例失败都会返回控制器。预算允许时回读代码并请求修复。|r139-145,c117-125
-sample|L13|a|f|选择附加输入|已知调用与改动|至多六个探针|完整策略保留已证实反例，再根据单项变化及两项组合覆盖选择新输入。|r36-62
-old|L14|a|t|运行原版|附加输入|基线输出|对同一输入运行未修改的基线代码。两侧可以并发执行。|r102-109,r145-151
-new|R14|a|t|运行候选版|相同附加输入|当前版本输出|针对同一批输入取得副本上的观察结果。|r102-109,r145-151
-diff|L15|a|f|比较两版结果|成对观察值|差异记录|旧版若不能正常返回，单靠行为变化无法推导兼容性违规。|r74-91
-licensed|L16|g|f|有否决依据？|观察结果与授权条款|待复现的违规候选|检查明确的兼容范围与命名输出承诺。单纯出现差异不足以阻止交付。|r74-91,r151-161
-repeat|R16|a|f|重跑可疑用例|违规候选|独立重跑结果|在新的执行环境再次运行两版，另放入一个已知正常的兼容输入。|r162-170
-control|R17|a|f|核验正常对照|两版的对照结果|对照是否可信|两版的正常对照都必须得到预先约定的正确输出。|r163-174
-confirmed|R18|g|f|确认违规？|重复结果与对照|已证实或未证实|需两次结果一致且正常对照通过。旧反例仍未解决时也不能按新通过提交。|r171-196
-carry|R19|a|f|保留反例|违规输入与证据|下一次修正依据|保留已确认的输入，携带失败证据返回控制器。修复后仍须检查原有义务。|r183-200
-fresh|L18|a|f|复核当前版本|验收标识与实际文件|仍然有效的结论|提交前再次核对委托和副本版本，证据失效则停止。|w107-116
-submit|L19|a|f|确认本段提交|有效的通过回执|已提交状态|控制器见到 submitted 才把副本标为就绪。这只说明当前委托通过，独立隐藏评分仍在外部进行。|w115-118
-record|L20|a|f|保存阶段回执|阶段执行轨迹|阶段记录|命令行保存操作、调用和验证结果。无未决写入时，下一段委托可以沿用实际副本。|m84-101
-end|R20|e|f|结束本段|已保存的结果|本段终态|图示为通过分支。提案耗尽、超时等也可结束本段，但不会产生通过回执。|c144-172,m84-103
+request|R4|a|m|构造模型请求|任务、操作与回执|带工具描述的请求|将历史中的每项操作与回执配对，生成用户输入、调用、调用结果序列，并设定当前工作工具的参数约束。|c91-95,b46-62
+model|R5|m|m|提出一项操作|模型请求|模型响应|模型一次提议一项操作，例如按行编辑。决定是否采纳与是否交付的权力仍在程序一侧。|c92-103,d65-84
+extract|R6|a|t|提取操作提案|模型输出|结构化操作|取出唯一工作工具调用的 plan 对象。没有可用提案或一次给出多项调用会结束本段，不能靠文本宣告通过。|d18-40,c95-103
+gate|L6|a|t|核对操作约束|一条指令|可执行指令或拒绝回执|检查参数和当前允许的操作。写入未知时只能查状态，已写全且处于恢复流程时只能验收。拒绝也会进入历史。|w120-150,w64-74
+route|L7|g|t|分派工具|已接受的指令|对应工具入口|读、搜和修改走独立路径。直接验收可跳过写入。中断时的查状态与补写在下方展开。|w64-109
+read|R7|a|t|读取源码|文件号与位置|带行号的源码|未指定文件时按索引选择窗口。失败回读可限定到刚改过的文件。回执交回控制器。|w45-62,c117-126
+search|R8|a|t|查找文本|查询词|匹配位置|按给定文本检索，匹配结果进入下一次判断。|w45-62
+receipt|R9|a|f|记录查询回执|源码窗口或匹配结果|可用于决策的历史|按当前版本记录本次操作与响应。下一步可直接利用已返回的信息，不需要先向模型复述。|w137-152,c64-70,a69-75
+patch|L8|a|t|生成候选内容|行区间与替换文本|内存中的新文件|在当前内容上应用编辑，记录哪些文件发生变化。此时还没有落盘。|w91-98
+intent|L9|a|t|记录写入意图|变更与委托标识|目标版本与写入清单|先核对当前磁盘内容，再把原版本、目标版本及每项编辑写入意图文件。|s60-85
+write|L10|a|t|写入副本|写入清单|写入进程回执|写入器在独立进程里工作。受控中断可能使回执未知。控制进程仍持有意图时才有这条恢复路径。|s87-105
+status|R10|a|f|请求查证写入|未知回执|查证指令|受控中断后，控制器优先调用 status。它会消耗工具步数，不能盲目重发原指令。|c105-113,w82-86
+reconcile|L11|g|f|文件写齐了？|写入意图与磁盘内容|齐全、缺项或冲突|逐项核对原值和目标值。遇到外部改动或委托冲突立即拒绝覆盖。|s107-147
+retry|R11|a|t|补写缺项|确认未写的文件|补写结果|全未写或只写入部分时，按原意图仅发送缺项。补写前还会再次核对。|s149-153
+clean|R12|a|f|确认补写结果|最新磁盘状态|已解决的写入|仍有未决写入或外部变化时，不能把当前副本交给验收。|s101-105,s155-158
+proof|L12|a|f|绑定验收版本|委托、基线与副本|本次检查标识|同一测试结论仅对这组要求和文件内容有效。只验收而不修改时可直接来到这里。|r111-127
+compile|L13|a|t|编译候选代码|副本与入口模块|可执行模块|编译失败会把错误作为失败证据返回，无法进入通过分支。|r127-131
+tests|R13|a|t|运行公开用例|目标示例与兼容调用|实测输出|在受限执行环境里运行任务作者定义的全部公开检查。|r132-134
+compare|R14|a|f|逐项比对输出|实测值与期望值|失败用例列表|比较结构化观察值，保留失败数量与示例供下一轮修正。|r135-142
+green|L14|g|f|公开用例全过？|失败列表|继续检查或修正|任何必需用例失败都会返回控制器。预算允许时回读代码并请求修复。|r139-145,c117-125
+sample|L15|a|f|选择附加输入|已知调用与改动|至多六个探针|完整策略保留已证实反例，再根据单项变化及两项组合覆盖选择新输入。|r36-62
+old|L16|a|t|运行原版|附加输入|基线输出|对同一输入运行未修改的基线代码。两侧可以并发执行。|r102-109,r145-151
+new|R16|a|t|运行候选版|相同附加输入|当前版本输出|针对同一批输入取得副本上的观察结果。|r102-109,r145-151
+diff|L17|a|f|比较两版结果|成对观察值|差异记录|旧版若不能正常返回，单靠行为变化无法推导兼容性违规。|r74-91
+licensed|L18|g|f|有否决依据？|观察结果与授权条款|待复现的违规候选|检查明确的兼容范围与命名输出承诺。单纯出现差异不足以阻止交付。|r74-91,r151-161
+repeat|R18|a|f|重跑可疑用例|违规候选|独立重跑结果|在新的执行环境再次运行两版，另放入一个已知正常的兼容输入。|r162-170
+control|R19|a|f|核验正常对照|两版的对照结果|对照是否可信|两版的正常对照都必须得到预先约定的正确输出。|r163-174
+confirmed|R20|g|f|确认违规？|重复结果与对照|已证实或未证实|需两次结果一致且正常对照通过。旧反例仍未解决时也不能按新通过提交。|r171-196
+carry|R21|a|f|保留反例|违规输入与证据|下一次修正依据|保留已确认的输入，携带失败证据返回控制器。修复后仍须检查原有义务。|r183-200
+fresh|L20|a|f|复核当前版本|验收标识与实际文件|仍然有效的结论|提交前再次核对委托和副本版本，证据失效则停止。|w107-116
+submit|L21|a|f|确认本段提交|有效的通过回执|已提交状态|控制器见到 submitted 才把副本标为就绪。这只说明当前委托通过，独立隐藏评分仍在外部进行。|w115-118
+record|L22|a|f|保存阶段回执|阶段执行轨迹|阶段记录|命令行保存操作、调用和验证结果。无未决写入时，下一段委托可以沿用实际副本。|m84-101
+end|R22|e|f|结束本段|已保存的结果|本段终态|图示为通过分支。提案耗尽、超时等也可结束本段，但不会产生通过回执。|c144-172,m84-103
 `);
 
 const deep=define({
@@ -231,18 +302,19 @@ approval|R11|a|t|请求批准|待审批调用|审批结果|调用审批服务获
 allow|L11|g|t|最终允许执行？|审批与工具限制|允许或阻止|对已允许的调用进一步检查工具限制。拒绝或取消不会进入工具主体。|p321-345
 deny|L12|a|t|生成阻止结果|拒绝或取消原因|带调用身份的结果|把阻止原因转成结果，后续能完整配对调用和反馈。|p322-340
 run|R12|a|t|执行工具主体|已放行的调用|原始工具结果|有界并发池允许多个工具主体重叠执行。前置处理以及最终提交各自有顺序约束。|p421-460,b162-173
-post|L13|a|t|应用结果策略|待处理结果|最终工具内容|对需要后处理的结果运行 tools/post-execute。已经完成的特殊结果可跳过该钩子。|p463-505,p612-648
-commit|R13|a|f|按序提交结果|多个完成槽位|有序工具记录|只有从头连续完成的槽位才能向前提交，先执行完不一定先写进历史。|b138-152
-extra|R14|a|f|加入补充上下文|工具附带消息|下一步收件箱|批次返回的附加上下文放入 next-step。工具结果本身已经由批次提交。|a572-579
-endstep|R15|a|f|记录步骤结束|步骤结果|步骤结束事件|写入 step/end。若步骤抛错，恢复观察器尝试为悬空工具调用补记结果。|a357-376
-finish|L15|g|f|已有结束信号？|本步返回值|准备收尾或继续|无调用、工具明确结束本轮或达到输出上限等可产生结束信号。普通工具批次通常要求下一步。|a355-360,a566-579
-pending|L16|g|f|已有引导消息？|下一步收件箱|续步或收尾|若已有可供下一步处理的消息，先恢复循环，不触发本次停止钩子。|a377-383
-hook|R16|a|f|触发停止钩子|轮次与取消信号|插件处理结果|即将收尾且队列为空时，串行调用 agent/turn-stopping，插件有机会添加新输入。|a378-381
-again|R17|g|f|钩子追加输入？|钩子后的收件箱|再次领取或结束|钩子结束后再检查 next-step。新增消息仍可进入当前轮。|a378-384
-loop|L17|a|f|切换到下步队列|续步决定|next-step 目标|仍在同一个轮次。下次领取的是下一步消息，工具回执经会话历史可见。|a378-384
-settle|L18|a|f|记录轮次结束|结束原因|轮次结束事件|turn/end 记录完成、受阻、取消或错误等原因。图中展开常规完成和步前受阻两条路径。|a385-415
-next|R18|g|f|还有待办输入？|收件箱|新轮次或空闲|正常结束后若还有待办输入，重置本轮计数并开启下一轮。受阻或错误另走提前返回。|a415-420,a272-282
-idle|R20|e|f|回到空闲|本次驱动结束|空闲状态|驱动器释放运行状态。若退出期间已收到新的唤醒请求，则再次检查收件箱。|a271-283
+order|L13|a|f|按序取完成项|多个结果槽|下一个待提交结果|并发结束时先把结果放到各自槽位。只从头部连续就绪的位置向前处理，再运行相应的结果策略。|b138-149,b163-179
+post|L14|a|t|应用结果策略|待处理结果|最终工具内容|对需要后处理的结果运行 tools/post-execute。已经完成的特殊结果可跳过该钩子。|p463-505,p612-648
+commit|R14|a|f|按序提交结果|已处理的结果|有序工具记录|只有从头连续完成的槽位才能向前提交，先执行完不一定先写进历史。|b138-152
+extra|R15|a|f|加入补充上下文|工具附带消息|下一步收件箱|批次返回的附加上下文放入 next-step。工具结果本身已经由批次提交。|a572-579
+endstep|R16|a|f|记录步骤结束|步骤结果|步骤结束事件|写入 step/end。若步骤抛错，恢复观察器尝试为悬空工具调用补记结果。|a357-376
+finish|L16|g|f|已有结束信号？|本步返回值|准备收尾或继续|无调用、工具明确结束本轮或达到输出上限等可产生结束信号。普通工具批次通常要求下一步。|a355-360,a566-579
+pending|L17|g|f|已有引导消息？|下一步收件箱|续步或收尾|若已有可供下一步处理的消息，先恢复循环，不触发本次停止钩子。|a377-383
+hook|R17|a|f|触发停止钩子|轮次与取消信号|插件处理结果|即将收尾且队列为空时，串行调用 agent/turn-stopping，插件有机会添加新输入。|a378-381
+again|R18|g|f|钩子追加输入？|钩子后的收件箱|再次领取或结束|钩子结束后再检查 next-step。新增消息仍可进入当前轮。|a378-384
+loop|L18|a|f|切换到下步队列|续步决定|next-step 目标|仍在同一个轮次。下次领取的是下一步消息，工具回执经会话历史可见。|a378-384
+settle|L19|a|f|记录轮次结束|结束原因|轮次结束事件|turn/end 记录完成、受阻、取消或错误等原因。图中展开常规完成路径。|a385-415
+next|R19|g|f|还有待办输入？|收件箱|新轮次或空闲|正常结束后若还有待办输入，重置本轮计数并开启下一轮。受阻或错误另走提前返回。|a415-420,a272-282
+idle|R21|e|f|回到空闲|本次驱动结束|空闲状态|驱动器释放运行状态。若退出期间已收到新的唤醒请求，则再次检查收件箱。|a271-283
 `);
 
 const zcode=define({
@@ -276,24 +348,81 @@ schedule|R10|a|t|编排工具批次|完整调用集合|调度计划|建立批次
 exclude|L10|a|t|排除已完成项|调用标识与提前结果|尚需执行的调用|按调用 ID 排除已有结果的项。避免同一个调用重复执行。|u152-160
 pending|L11|g|t|还有待执行项？|剩余调用列表|执行或直接汇总|若只完成了一部分，则对余项重新调度。所有结果已齐时直接进入归并。|u159-184
 prehook|R11|a|t|运行工具前钩子|单次调用的解析参数|钩子决定|普通执行路径先处理输入并运行 PreToolUse。阻止时产生结果，不进入工具主体。|x349-418
-permission|R12|g|t|权限允许？|工具风险与项目规则|允许、询问或拒绝|权限服务结合项目规则与运行模式判断。必要时交给审批通道，拒绝结果也参与归并。|x450-480,a112-129,a263-285
+ask|R12|g|t|需要审批？|工具风险与项目规则|直接决定或请求审批|按策略判断是否需要询问。直接允许和直接拒绝都不产生审批请求。|x450-480,a205-254
+approval|L12|a|t|请求批准|待审批的输入|审批答复|构造请求交给审批通道。输入发生变化时可能需要重新检查。|a256-286,a300-319
+permission|L13|g|t|权限允许？|规则或审批结果|放行或拒绝|只有获得许可的输入才能执行。拒绝会生成失败结果参与归并。|a213-243,a352-378,x450-480
 run|R13|a|t|执行获准工具|已授权调用|原始执行结果|执行器控制超时与错误传播，工具输出进入后续的结果转换。|x644-671
-serialize|R14|a|t|序列化工具结果|原始结果|可记录的结果|把返回内容转换为工具记录。成功与失败可分别触发后置钩子。|x670-721
-merge|L14|a|f|按编号归并结果|提前结果与普通结果|按声明排列的结果|先用调用 ID 合并，再沿原始调用列表取回，避免完成顺序改变模型看到的顺序。|u263-285
-feedback|L15|a|f|回填工具消息|完整批次|下一次请求历史|把这批工具结果写入模型请求条目，后续模型可以依据结果改变动作。|r102-134
-persist|R15|a|f|持久化结果片段|工具结果与调用标识|可恢复的片段|记录可见片段，并按需生成文件变更检查点与流恢复锚点。|r169-204,r253-298
-stop|R16|g|f|工具要求停止？|工具结果中的控制信号|结束或继续|工具可要求结果入账后终止本轮。自动化数量上限另有只允许文字收尾的特殊路径。|u302-341
-toolend|L16|e|f|按工具要求结束|明确的停止信号|轮次完成|常规工具停止会把尚未接纳的引导交还队列，完成轮次并跳出循环。|u320-340,t934-981
-guide|R17|a|f|读取后续引导|完整工具结果与待处理消息|新一轮模型输入|工具批次处理完毕后领取符合条件的引导，回到当前轮次的请求准备。|u343-359
-text|L17|a|f|保存文本回复|无本地调用的回复|已记录的助手消息|文本已保存仍可能继续本轮。普通路径先检查有没有用户追加的引导。|h179-189,h207-214
-more|L18|g|f|有可用引导？|当前轮的引导队列|接纳或检查停止钩子|只针对可在当前轮接入的输入。普通排队消息不会因此自动加入当前轮。|h207-214
-take|R18|a|i|接纳引导|可接入的用户消息|追加后的历史|引导以用户角色进入历史，在同一活动轮次发出下一次请求。|h207-212
-hook|L19|a|f|运行停止钩子|回复、工具次数与续行状态|钩子返回值|无可用引导时，执行 Stop 钩子。钩子可提供需要进一步处理的信息。|h214-221
-continue|R19|g|f|需要继续？|钩子结果与续行次数|续跑或完成|符合继续条件时，将附加上下文持久化后重入请求循环。否则关闭当前轮次。|h221-255
-complete|R20|a|f|标记轮次完成|收尾决定|完成状态|TurnMachine 将轮次标记为完成，主循环退出。|h247-255
-end|L20|e|f|记录完成事件|完成状态与轮次信息|完成事件|外层运行时记录完成事件。它表明交互轮次结束，具体工程验收取决于已执行的工具与任务约定。|t934-986
+serialize|R14|a|t|序列化工具结果|工具输出|可记录的结果|把返回内容转换为模型可用的记录，然后进入后置钩子。|x670-677
+post|R15|a|t|运行工具后钩子|返回值与错误标记|后置上下文|按结果分别选择成功或失败钩子。额外上下文由结算过程单独写回。|x678-721
+merge|L15|a|f|按编号归并结果|提前结果与普通结果|按声明排列的结果|先用调用 ID 合并，再沿原始调用列表取回，避免完成顺序改变模型看到的顺序。|u263-285
+feedback|L16|a|f|回填工具消息|完整批次|下一次请求历史|把这批工具结果写入模型请求条目，后续模型可以依据结果改变动作。|r102-134
+persist|R16|a|f|持久化结果片段|工具结果与调用标识|可恢复的片段|记录可见片段，并按需生成文件变更检查点与流恢复锚点。|r169-204,r253-298
+stop|R17|g|f|工具要求停止？|工具结果中的控制信号|结束或继续|工具可要求结果入账后终止本轮。自动化数量上限另有只允许文字收尾的特殊路径。|u302-341
+toolend|L17|e|f|按工具要求结束|明确的停止信号|轮次完成|常规工具停止会把尚未接纳的引导交还队列，完成轮次并跳出循环。|u320-340,t934-981
+guide|R18|a|f|读取后续引导|完整工具结果与待处理消息|新一轮模型输入|工具批次处理完毕后领取符合条件的引导，回到当前轮次的请求准备。|u343-359
+text|L18|a|f|保存文本回复|无本地调用的回复|已记录的助手消息|文本已保存仍可能继续本轮。普通路径先检查有没有用户追加的引导。|h179-189,h207-214
+more|L19|g|f|有可用引导？|当前轮的引导队列|接纳或检查停止钩子|只针对可在当前轮接入的输入。普通排队消息不会因此自动加入当前轮。|h207-214
+take|R19|a|i|接纳引导|可接入的用户消息|追加后的历史|引导以用户角色进入历史，在同一活动轮次发出下一次请求。|h207-212
+hook|L20|a|f|运行停止钩子|回复、工具次数与续行状态|钩子返回值|无可用引导时，执行 Stop 钩子。钩子可提供需要进一步处理的信息。|h214-221
+continue|R20|g|f|需要继续？|钩子结果与续行次数|续跑或完成|符合继续条件时，将附加上下文持久化后重入请求循环。否则关闭当前轮次。|h221-255
+complete|R21|a|f|标记轮次完成|收尾决定|完成状态|TurnMachine 将轮次标记为完成，主循环退出。|h247-255
+end|L21|e|f|记录完成事件|完成状态与轮次信息|完成事件|外层运行时记录完成事件。它表明交互轮次结束，具体工程验收取决于已执行的工具与任务约定。|t934-986
 `);
 
+const codex=define({
+ id:'codex',name:'Codex',short:'Codex',code:'D',version:'CLI 0.117.0 · 4c70bff4',tone:'#70459c',tint:'#f2eafe',
+ icon:'<rect x="2" y="4" width="20" height="16" rx="4"/><path d="m7 9 3 3-3 3m6 0h4"/>',
+ intro:'<strong>逐项启动工具。</strong> 每完成一项调用就可启动任务，共享或独占执行锁，流结束后按序回填。',
+ repo:'openai/codex',commit:'4c70bff480af37b1bf1a9b352b8341060fe55755',root:'codex-rs/core/src/',
+ paths:{c:'codex.rs',r:'tasks/regular.rs',s:'stream_events_utils.rs',p:'tools/parallel.rs',d:'tools/router.rs',g:'tools/registry.rs',o:'tools/orchestrator.rs',t:'tasks/mod.rs'},
+},`
+input|L0|a|i|接收用户请求|用户操作|消息与轮次设置|从用户轮次或用户输入操作中取得内容与设置，按提交标识准备轮次上下文。|c4590-4649
+admit|R0|g|i|能引导当前轮？|输入与活动轮次|引导或新建|先尝试将输入交给活动轮次。已有轮次接收时，内容进入那一轮的待处理队列。下方沿无活动轮次的分支展开。|c4650-4675
+start|R1|a|i|发出开始事件|常规任务上下文|轮次开始事件|常规任务在等待预热结果前就发出 TurnStarted。外层再次进入 run_turn 时不会重复发这个事件。|r38-55
+warm|L1|a|m|领取预热会话|预热状态|可复用的模型会话或空值|有预热会话就先复用。若没有，可在本轮创建会话。预热结果只传给首次 run_turn。|r56-75,c5797-5805
+compact|L2|a|m|轮前按需压缩|现有用量与窗口|整理后的历史|有初始输入或排队输入才进入。切换到较小窗口时可先用上一个模型压缩。此处先看已有历史，再加入新输入。|c5590-5606,c6075-6096,c6124-6138
+context|R2|a|i|记录环境变化|当前轮次环境|更新后的参考上下文|在准备技能和用户消息前，记录与参考上下文相比发生的变化，设定新的参照。|c5608-5616
+skills|R3|a|i|解析技能引用|输入与可用技能|命中的技能|从显式提及中解析应带入本轮的技能。插件及连接器的可用性会影响实际注入内容。|c5650-5679,c5711-5716
+admission|L3|a|i|运行输入钩子|初始用户消息|准入决定与附加内容|检查待触发的会话启动钩子。有初始消息时运行 UserPromptSubmit。要求停止则不继续下方正常路径。|c5732-5754
+save|L4|a|i|记录用户消息|获准的初始内容|历史中的用户项|写入对话并发出用户项。只带待处理输入重入时，不重复记录上一条初始消息。|c5735-5758
+inject|R4|a|i|写入扩展上下文|钩子、技能与插件内容|附加历史项|把适用的补充内容记入会话。这里完成一次 run_turn 的准备，后续多次采样可以共用。|c5767-5788
+take|R5|a|i|接纳排队输入|当前任务的待处理队列|通过检查的新增消息|每次采样前取出并逐项检查待处理输入。若某项受阻，可把未检查的余项放回。图示为可继续的路径。|c5805-5854
+project|L5|a|m|投影可见历史|当前对话历史|给模型的条目序列|按模型所支持的输入类型取得历史视图，包含上次采样后已回填的工具结果。|c5856-5879
+tools|L6|a|t|建立工具路由|上下文与连接器|工具路由表|按当前输入、连接器和可用技能组装本次路由。已注册工具未必全部暴露给模型。|c6374-6384,d50-99
+request|R6|a|m|构造模型请求|历史、工具与指令|模型请求|筛选模型可见的工具规格，再带上基础指令、并行能力与输出约束。|c6322-6351,c6384-6392
+model|R7|m|m|生成响应流|模型请求|连续的响应事件|通过会话发起一次流式请求。一个响应可以先后完成多个调用、消息或其他输出项。|c7195-7218
+event|L7|g|m|收到完成项？|当前流事件|单项完成或响应结束|只画 OutputItemDone 和 Completed 两类边界。文本增量等事件在同一条流内继续处理，不会重发模型请求。|c7218-7257,c7378-7402
+extract|L8|a|t|提取工具调用|一条完整输出项|调用对象或非工具项|工具路由器按输出项类型构造调用。解析不合规时还可反馈错误。这里展开有效调用与普通内容两条主路。|s197-207,d116-161
+called|R8|g|t|是工具调用？|路由结果|工具或内容路径|这里按单个输出项分流。同一次响应里可以同时出现普通文本和多个工具调用。|s205-232
+text|R9|a|m|保存非工具项|文本等内容|对话条目|发出适用的完成事件，记录这项内容并更新可用的最后助手消息，随后继续收流。|s229-261,c7296-7299
+message|L9|a|t|保存调用项|已识别的调用|对话中的调用记录|先保存已完成的调用条目，再启动工具处理。尚未收到整个响应的完成事件也可以走到这里。|s206-225
+launch|L10|a|t|启动工具任务|工具调用与取消信号|运行中的异步任务|handle_tool_call 创建任务后返回可等待的结果。工具执行和收流可以重叠，启动任务不等于工具主体已经获得执行许可。|s219-227,p56-69,p81-106
+queue|R10|a|t|登记待收结果|工具任务的返回句柄|按序等待队列|将句柄追加到 FuturesOrdered 队列并记下需要续行。主路继续等同一响应中的下一项，另一支处理实际工具。|c7208-7211,c7290-7300,s225-227
+lock|L11|a|t|获取执行锁|工具并发能力|共享或独占许可|工具支持并发时获取共享读锁，否则等待独占写锁。这里判断的是调度资格，后面仍有处理器和策略检查。|p81-87,p98-122,d108-115
+validate|R11|a|t|核对工具与参数|名称、命名空间与载荷|匹配的处理器|从注册表查找处理器并核对参数类别。未知工具或类别不匹配时返回错误。|g259-297
+prehook|R12|a|t|运行工具前钩子|适用的工具输入|放行或阻止|能构造钩子载荷的工具可以在执行前被阻止。会改变状态的工具还要等待相应许可。|g298-314,g327-336
+ask|L12|g|t|需要审批？|调用与运行策略|直接决定或请求审批|以下展开由工具协调器管理的命令执行路径。协调器读取工具的审批要求，必要时才发起请求。|o119-141
+approval|R13|a|t|请求批准|待审批的执行请求|审批决定|按政策交给适用的审批渠道。拒绝与中止将返回工具错误。|o133-173
+allow|L13|g|t|允许执行？|策略与审批决定|放行或拒绝|汇合直接决定与审批答复，拒绝时不会尝试执行。其他处理器可有自己的准入路径。|g330-341,o119-173
+sandbox|L14|a|t|选择执行环境|工具偏好与沙箱策略|执行环境|按工具、平台与策略选择首次执行环境。图中省略被拒后的条件重试。普通内置工具可能无需经过该协调器。|o174-216,o282-351
+run|R14|a|t|执行工具主体|已放行的调用|执行输出或错误|获得执行资格后由处理器执行。以命令为例，协调器在选定环境中发起尝试。|g327-343,o51-79,o211-226
+post|R15|a|t|运行工具后钩子|工具输出及状态|处理后的结果|成功且处理器提供载荷时运行 PostToolUse。结果可能补入上下文或被替换。|g355-380,g396-424
+serialize|L15|a|t|封装返回值|工具结果或非致命拒绝|模型输入项|转换为与调用对应的输入项。可反馈的错误也形成返回值。致命错误与取消另行处理。|p61-69,p136-161,g85-93
+usage|L16|a|m|更新用量|整个响应完成事件|累计用量|主收流路径收到 Completed 后更新 token 统计。这个时点不保证所有并发工具已完成。|c7378-7394
+pending|R16|a|f|检查待处理输入|待处理队列|更新后的续行标记|响应结束时把有无新输入并入已有续行标记。此检查发生在等待工具结果之前。|c7391-7400
+drain|R17|a|f|按序等候结果|待收队列与已完成的任务|下一项有序结果|流结束后按入队次序逐个取结果。先完成的后项要等前项。空队列直接通过，等待和回填按项交替。|c7149-7165,c7490-7494
+feedback|L17|a|f|回填工具结果|已取回的结果|对话历史|每取回一项就写入对话，直至队列为空。没有工具调用时不新增工具记录。|c7154-7163
+follow|L18|g|f|需要续行？|工具标记与新增输入|再采样或准备停止|工具调用通常会要求继续采样。流结束时已有的待处理输入也会使标记成立。没有续行要求才走向停止钩子。|s219-227,c7391-7400,c5885-5922
+limit|R18|g|m|达到压缩线？|已用 token 与阈值|先压缩或直接续行|只在还需要采样的路径上决定是否先压缩历史。|c5889-5894,c5906-5921
+shrink|R19|a|m|压缩轮中历史|超限的会话|可继续采样的上下文|以最后一条用户消息为参照注入上下文。成功后回到待处理输入检查。|c5907-5919,c6143-6164
+hook|L19|a|f|运行停止钩子|最后回复与本轮状态|钩子决定|本轮已无常规续行需求时运行 Stop 钩子。钩子仍可以提出继续处理的理由。|c5921-5955
+again|L20|g|f|有续行提示？|钩子决定及提示内容|继续或收尾|只有要求阻止停止且能构造追加消息时才继续。要求继续却没有可用提示会发出警告。|c5956-5977
+append|R20|a|f|写入续行提示|可用的钩子消息|新增对话项|将消息写入对话并标记停止钩子已经激活，然后重新准备输入。|c5956-5966
+after|L21|a|f|触发结束钩子|本次结果与用户消息|轮末处理结果|调用 AfterAgent。成功或允许继续的失败可以正常收尾。致命钩子失败会中止。|c5980-6038
+late|R21|g|f|仍有待办输入？|run_turn 返回时的队列|重入或结束任务|常规任务在内层循环返回后再次查看待处理输入，覆盖较晚到达的消息。重入仍属于同一个常规任务。|r66-82
+clear|R22|a|i|清空初始输入|已处理的初始消息|空的初始输入列表|清空的是上次传入的消息列表，队列保留。以待处理输入重新进入轮前准备。|r68-82,c5583-5602
+end|L22|e|f|发出轮次完成|最后回复与轮次标识|完成事件|常规任务返回最后一条助手消息，任务收尾向外发出 TurnComplete。该事件本身不证明工程验收已通过。|r78-82,t411-415
+`);
 const Y=r=>32+62*r;
 function routes(g,draw){
  const b=g.by;
@@ -301,7 +430,7 @@ function routes(g,draw){
   const a=b[from],z=b[to];
   if(!a||!z)throw Error(from+' / '+to);
   const dir=ports||(a.x===z.x?a.y<z.y?'bt':'tb':a.x<z.x?'rl':'lr');
-  const port=(n,d)=>({t:[n.x,n.y-19],b:[n.x,n.y+19],l:[n.x-83,n.y],r:[n.x+83,n.y]})[d];
+  const port=(n,d)=>({t:[n.x,n.y-19],b:[n.x,n.y+19],l:[n.x-83,n.y],r:[n.x+83,n.y],v:[n.x+67,n.y+19]})[d];
   const p=[port(a,dir[0]),...via,port(z,dir[1])];
   const pos=at||[(a.x+z.x)/2+(a.x===z.x&&Math.abs(a.y-z.y)===62?8+label.length*6:0),(a.y+z.y)/2];
   g.edges.push({from,to,p,label,pos,kind});
@@ -313,47 +442,47 @@ function routes(g,draw){
 routes(own,(e,c,n)=>{
  c('job copy bind budget local');
  e('local','choose','是'); e('local','quota','否');
- c('quota history model gate route');
- e('choose','gate');
- e('route','read','读'); e('route','search','搜','bt',[[122,Y(5.5)],[330,Y(5.5)]],[265,Y(5.5)]);
- e('route','patch','改','bt',[],[106,Y(5.5)]);
- e('route','proof','直接验收','ll',[[26,Y(5)],[26,Y(10)]],[26,Y(7.3)],'by');
+ c('quota history request model extract gate route');
+ e('choose','gate','','ll',[[32,Y(3)],[32,Y(6)]]);
+ e('route','read','读'); e('route','search','搜','bt',[[122,Y(7.5)],[330,Y(7.5)]],[265,Y(7.5)]);
+ e('route','patch','改','bt',[],[106,Y(7.5)]);
+ e('route','proof','直接验收','ll',[[26,Y(7)],[26,Y(12)]],[26,Y(9.3)],'by');
  c('patch intent write');
  e('write','status','不明');
- e('write','reconcile','已写','bt',[],[95,Y(8.5)]);
- e('status','reconcile','','bt',[[330,Y(8.5)],[122,Y(8.5)]]);
+ e('write','reconcile','已写','bt',[],[95,Y(10.5)]);
+ e('status','reconcile','','bt',[[330,Y(10.5)],[122,Y(10.5)]]);
  e('reconcile','retry','缺项');e('reconcile','proof','齐全');c('retry clean proof compile tests compare green');
- e('green','budget','失败后重新选步','ll',[[10,Y(12)],[10,Y(1)]],[10,Y(3)],'back');
+ e('green','budget','失败后重新选步','ll',[[10,Y(14)],[10,Y(1)]],[10,Y(3)],'back');
  e('green','sample','是');
- e('sample','old');e('sample','new','','bt',[[122,Y(13.5)],[330,Y(13.5)]]);
- e('old','diff');e('new','diff','','bt',[[330,Y(14.5)],[122,Y(14.5)]]);
+ e('sample','old');e('sample','new','','bt',[[122,Y(15.5)],[330,Y(15.5)]]);
+ e('old','diff');e('new','diff','','bt',[[330,Y(16.5)],[122,Y(16.5)]]);
  e('diff','licensed');e('licensed','repeat','是');
  e('licensed','fresh','否');c('repeat control confirmed');
  e('confirmed','fresh','否');e('confirmed','carry','是');
  c('fresh submit record end');
- e('read','receipt','','rt',[[423,Y(5)],[423,Y(6.5)],[330,Y(6.5)]]);
+ e('read','receipt','','rt',[[423,Y(7)],[423,Y(8.5)],[330,Y(8.5)]]);
  e('search','receipt');
- for(const id of ['receipt','carry'])e(id,'budget',id==='carry'?'带反例回到选步':'返回选步','rr',[[441,own.by[id].y],[441,Y(1.5)],[226,Y(1.5)],[226,Y(1)]],id==='receipt'?[441,Y(3)]:[441,Y(13)],'back');
- n(330,13,'同一批输入','两版可并行');n(330,15,'差异本身不足以否决');
+ for(const id of ['receipt','carry'])e(id,'budget',id==='carry'?'带反例回到选步':'返回选步','rr',[[441,own.by[id].y],[441,Y(1.5)],[226,Y(1.5)],[226,Y(1)]],id==='receipt'?[441,Y(3)]:[441,Y(15)],'back');
+ n(122,4.5,'有明确动作时','绕过本次模型请求');n(330,15,'同一批输入','两版可并行');n(330,17,'差异本身不足以否决');
 });
 routes(deep,(e,c,n)=>{
  c('send wake start claim select tools prompt admit step config project append request model stream message extract batch');
- e('batch','group','有');e('batch','endstep','无调用','rr',[[423,Y(8)],[423,Y(15)]],[423,Y(11.5)],'by');
+ e('batch','group','有');e('batch','endstep','无调用','rr',[[423,Y(8)],[423,Y(16)]],[423,Y(11.5)],'by');
  c('group register policy ask');
  e('ask','approval','是');e('ask','allow','否','bt',[[330,Y(10.5)],[122,Y(10.5)]],[226,Y(10.5)]);
  e('approval','allow');
  e('allow','deny','否','bt',[],[106,Y(11.5)]);e('allow','run','是','bt',[[122,Y(11.5)],[330,Y(11.5)]],[226,Y(11.5)]);
- e('deny','post');e('run','post','','bt',[[330,Y(12.5)],[122,Y(12.5)]]);
- c('post commit extra endstep finish');
+ e('deny','order');e('run','order','','bt',[[330,Y(12.5)],[122,Y(12.5)]]);
+ c('order post commit extra endstep finish');
  e('finish','pending','是');
- e('finish','loop','否','ll',[[28,Y(15)],[28,Y(17)]],[28,Y(15.5)],'by');
+ e('finish','loop','否','ll',[[28,Y(16)],[28,Y(18)]],[28,Y(16.5)],'by');
  e('pending','loop','有');e('pending','hook','无');e('hook','again');
- e('again','loop','有');e('again','settle','无','bt',[[330,Y(17.5)],[122,Y(17.5)]],[226,Y(17.5)]);
- e('loop','claim','下一步','ll',[[11,Y(17)],[11,Y(1)]],[11,Y(8)],'back');
+ e('again','loop','有');e('again','settle','无','bt',[[330,Y(18.5)],[122,Y(18.5)]],[226,Y(18.5)]);
+ e('loop','claim','下一步','ll',[[11,Y(18)],[11,Y(1)]],[11,Y(8)],'back');
  e('settle','next');
- e('next','start','下一轮','rr',[[441,Y(18)],[441,Y(1)]],[441,Y(5)],'back');
+ e('next','start','下一轮','rr',[[441,Y(19)],[441,Y(1)]],[441,Y(5)],'back');
  e('next','idle','无');
- n(122,14,'批内可并行','按声明次序提交');n(122,19.45,'每轮可包含多步','每步可有多次调用');
+ n(122,15,'批内可并行','按声明次序提交');n(122,20,'每轮可包含多步','每步可有多次调用');
 });
 routes(zcode,(e,c,n)=>{
  c('input admit');e('admit','reserve','新轮次');
@@ -361,17 +490,127 @@ routes(zcode,(e,c,n)=>{
  e('notice','early','调用');e('notice','extract','流结束','bt',[],[98,Y(6.5)]);
  e('early','pre','是');e('early','extract','否','bt',[[330,Y(6.5)],[122,Y(6.5)]],[226,Y(6.5)]);
  c('pre cache join called');e('extract','join');
- e('called','message','有');e('called','text','无本地调用','ll',[[18,Y(9)],[18,Y(17)]],[18,Y(13.5)],'by');
+ e('called','message','有');e('called','text','无本地调用','ll',[[10,Y(9)],[10,Y(18)]],[10,Y(13.5)],'by');
  c('message schedule exclude pending');
- e('pending','prehook','有');e('pending','merge','无','bt',[],[138,Y(11.6)]);
- e('prehook','permission');e('permission','run','允许');
- e('permission','merge','拒绝','lt',[[226,Y(12)],[226,Y(13.5)],[122,Y(13.5)]],[226,Y(12.85)],'by');
- c('run serialize merge feedback persist stop');
+ e('pending','prehook','有');e('pending','merge','无','ll',[[30,Y(11)],[30,Y(15)]],[30,Y(12.6)],'by');
+ e('prehook','ask');e('ask','approval','是');e('ask','permission','否','bt',[[330,Y(12.5)],[122,Y(12.5)]],[226,Y(12.5)]);
+ e('approval','permission');e('permission','run','允许');e('permission','merge','拒绝','bt',[],[141,Y(14)]);
+ c('run serialize post merge feedback persist stop');
  e('stop','toolend','是');e('stop','guide','否');
  c('text more');e('more','take','有');e('more','hook','无');e('hook','continue');
  e('continue','complete','否');e('complete','end');
- for(const id of ['guide','take','continue'])e(id,'tools',id==='guide'?'准备下次请求':id==='continue'?'是':'','rr',[[435,zcode.by[id].y],[435,Y(2)]],id==='guide'?[435,Y(9.5)]:[435,Y(18.5)],'back');
+ for(const id of ['guide','take','continue'])e(id,'tools',id==='guide'?'准备下次请求':id==='continue'?'是':'','rr',[[435,zcode.by[id].y],[435,Y(2)]],id==='guide'?[435,Y(9.5)]:[435,Y(19.5)],'back');
 });
+
+routes(codex,(e,c,n)=>{
+ c('input admit');e('admit','start','新建');
+ c('start warm compact context skills admission save inject take project tools request model event');
+ e('event','extract','是');e('event','usage','响应流结束','ll',[[13,Y(7)],[13,Y(16)]],[13,Y(10.5)],'by');
+ e('extract','called');e('called','text','否');
+ e('called','message','是','bt',[[330,Y(8.5)],[122,Y(8.5)]],[226,Y(8.5)]);
+ c('message launch');e('launch','queue','收流');e('launch','lock','工具');
+ for(const id of ['text','queue'])e(id,'event',id==='text'?'继续收流':'','rv',[[424,codex.by[id].y],[424,Y(7.5)],[189,Y(7.5)]], [424,Y(8.2)],'back');
+ c('lock validate prehook ask');
+ e('ask','approval','是','bt',[[122,Y(12.5)],[330,Y(12.5)]],[226,Y(12.5)]);
+ e('ask','allow','否','bt',[],[105,Y(12.5)]);e('approval','allow');
+ e('allow','sandbox','是');e('allow','serialize','否','ll',[[29,Y(13)],[29,Y(15)]],[29,Y(14)],'by');
+ c('sandbox run post serialize');
+ e('serialize','drain','工具完成','br',[[122,Y(15.5)],[424,Y(15.5)],[424,Y(17)]],[226,Y(15.5)]);
+ c('usage pending drain feedback follow');
+ e('follow','limit','是');e('follow','hook','否');
+ e('limit','shrink','是');
+ c('hook again');e('again','append','是');e('again','after','否');e('after','late');
+ for(const id of ['limit','shrink','append'])e(id,'take',id==='limit'?'否，直接续行':id==='shrink'?'重新准备输入':'','rr',[[434,codex.by[id].y],[434,Y(5)]],id==='limit'?[434,Y(11.7)]:[434,Y(6.4)],'back');
+ e('late','clear','有');e('late','end','无','bt',[[330,Y(21.5)],[122,Y(21.5)]],[226,Y(21.5)]);
+ e('clear','compact','重入轮前准备','rt',[[446,Y(22)],[446,Y(1.5)],[122,Y(1.5)]],[330,Y(1.5)],'outer');
+});
+// Each row matches a single observable responsibility. Cells follow the order of the four charts.
+const common=[
+ ['A','接收任务','取得本次要处理的外部请求。','job','send','input','input','#dcecff','#1d5ea6'],
+ ['B','构造请求','把任务与可用信息整理为这一次模型请求。','history request','request','project','project request','#e6e4ff','#5343bb'],
+ ['C','模型生成','由模型生成候选内容，可能包含工具调用。','model','model','model','model','#f5deff','#8533a1'],
+ ['D','提取调用','从模型响应中识别可用的工具调用。ZCode 既在流中识别，又在流后复核。','extract','extract','notice extract','extract','#ffefd0','#995305'],
+ ['E','执行准入','判断这次操作是否获准执行。检查依据随架构而变。','gate','allow','permission','allow','#ffdfd5','#aa3d1b'],
+ ['F','执行工具','执行已放行的操作。独立 Agent 展开读、搜、写，另外三图保留通用工具入口。','read search write','run','pre run','run','#d6f2e4','#087347'],
+ ['G','回写结果','把工具反馈记入下一步能用的历史。独立 Agent 以查询回执为例。','receipt','commit','feedback','feedback','#cef1f6','#006778'],
+ ['H','判断续行','依据执行状态决定再次行动或转入收尾。条件、作用范围与证明力度各有不同。','green confirmed','finish','stop continue','follow','#f8dfed','#993363'],
+ ['I','结束本轮','退出图示的工作单元。独立 Agent 为一段委托，其余为驱动器或常规轮次。','end','idle','toolend end','end','#34495e','#ffffff']
+];
+const partial=[
+ ['输入分流','在新轮次与引导当前轮次之间选择。','','','admit','admit'],
+ ['开启轮次','建立或公布本轮的身份。','','start','reserve','start'],
+ ['输入钩子','允许插件检查输入是否可以继续。','','admit','','admission'],
+ ['记录用户输入','把已接纳的输入写入对话。','','append','save','save'],
+ ['接纳后续消息','领取可以参与本次循环的输入。','','claim','guide take','take'],
+ ['取得可用工具','确定本次模型和执行器可用的工具集合。','','tools','tools','tools'],
+ ['删减旧结果','筛除或精简已不需要的旧工具结果。','history','','micro',''],
+ ['记录环境信息','将运行时的环境变化写入模型可见的上下文。','','project','','context'],
+ ['回填额外上下文','将扩展产生的附加内容放入可见历史或后续输入队列。','','extra','','inject'],
+ ['单独保存执行记录','单列保存阶段轨迹或持久化结果片段的动作。','record','','persist',''],
+ ['记录轮次收尾','显式标记轮次已结束。','','settle','complete','end'],
+ ['压缩上下文','在上下文压力下压缩会话。','','','compact','compact shrink'],
+ ['记录调用内容','保存包含工具调用的助手输出。','','message','message','message'],
+ ['保存非工具内容','保存文本等非工具输出。DeepSeek 的同一保存节点也覆盖普通回复。','','message','text','text'],
+ ['选择工具或文本路径','根据输出决定进入正常工具路径还是普通回复路径。','','batch','called','called'],
+ ['流内启动任务','在整条响应完成前，有条件地启动一项工具任务。','','','pre','launch'],
+ ['并发调度','决定哪些调用可以重叠运行。','','group','schedule','lock'],
+ ['工具前置策略','执行工具之前先让策略或钩子检查。','','policy','prehook','prehook'],
+ ['判断审批需要','确定是否应发起审批。','','ask','ask','ask'],
+ ['发起审批','请求适用的审批通道给出决定。','','approval','approval','approval'],
+ ['工具后置处理','在适用条件下运行结果处理策略或后置钩子。','','post','post','post'],
+ ['封装工具结果','把工具返回值转换为可记录的形式。','','','serialize','serialize'],
+ ['恢复调用顺序','让可并行的操作按原有调用顺序交回结果。','','order','merge','drain'],
+ ['检查追加输入','查看是否已有待处理输入，可能改变收尾决定。','','pending','more','pending'],
+ ['停止钩子','收尾前向扩展询问是否还有工作。','','hook','hook','hook'],
+ ['钩子要求续行','判断停止钩子的结果是否要求继续。','','again','continue','again'],
+ ['轮末再查队列','内层结束后再次查看未处理的输入。两者重新进入的位置不同。','','next','','late']
+].map(([title,...rest],i)=>['p'+i,title,...rest]);
+const groups=[...common,...partial].map(([key,name,note,...cells])=>{
+ const members=list.map((g,i)=>cells[i].split(' ').filter(Boolean).map(id=>{
+   if(!g.by[id])throw Error(g.name+' / '+id);
+   return g.by[id];
+ }));
+ const count=members.filter(x=>x.length).length;
+ if(key.startsWith('p')?count<2||count>3:count!==4)throw Error(key);
+ return {key,name,note,members,count,fill:cells[4],ink:cells[5]};
+});
+const byKey=Object.fromEntries(groups.map(a=>[a.key,a]));
+const shared=groups.filter(a=>a.count===4);
+const overlap=groups.filter(a=>a.count<4);
+for(const [i,g] of list.entries()){
+ for(const n of g.nodes){
+  n.groups=groups.filter(a=>a.members[i].includes(n));
+  n.groups.sort((a,b)=>b.count-a.count);
+  n.rank=n.groups[0]?.count??1;
+  n.scope=n.rank===4?'all':n.rank===1?'only':'some';
+ }
+}
+const unmatched=g=>g.nodes.filter(n=>n.rank===1);
+const uniquePalette={fill:'#fff7ee',ink:'#89431b'};
+const subsetPalette={fill:'#edf1f6',ink:'#40566b'};
+const palette=n=>n.rank===4?n.groups[0]:n.rank===1?uniquePalette:subsetPalette;
+const matches=(n,key)=>key==='*'||n.scope===key||n.groups.some(a=>a.key===key)||key==='phase-'+n.focus;
+// Each line describes edges on one representative path. Both asynchronous branches are retained.
+const readPaths=[
+ ['budget local choose gate route read receipt budget'],
+ ['claim select tools prompt admit step config project append request model stream message extract batch group register policy ask allow run order post commit extra endstep finish loop claim'],
+ ['tools attach micro compact project state model notice early pre cache join called message schedule exclude pending merge feedback persist stop guide tools','notice extract join'],
+ ['take project tools request model event extract called message launch queue event usage pending drain feedback follow limit take','launch lock validate prehook ask allow sandbox run post serialize drain']
+];
+for(const [i,g] of list.entries()){
+ g.walk=new Set();
+ g.arcs=new Set();
+ for(const path of readPaths[i]){
+  const ids=path.split(' ');
+  ids.forEach((id,j)=>{
+   g.walk.add(id);
+   if(!j)return;
+   const from=ids[j-1];
+   if(!g.edges.some(e=>e.from===from&&e.to===id))throw Error(g.name+' / '+from+' → '+id);
+   g.arcs.add(from+'_'+id);
+  });
+ }
+}
 
 const kinds={a:'程序动作',m:'模型生成',g:'条件分支',e:'结束'};
 const font="'Segoe UI','PingFang SC','Microsoft YaHei',sans-serif";
@@ -392,34 +631,36 @@ function fig(g){
  const uid=g.code, ink='#1b3444', arrow='#7e919e', bg='#fbfcfd', accent=g.tone;
  const marker=(id,color)=>`<marker id="${uid}${id}" markerWidth="7" markerHeight="8" viewBox="0 0 8 8" refX="7.5" refY="4" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0L8 4L0 8Z" fill="${color}"/></marker>`;
  const wires=g.edges.map(({from,to,p,kind})=>{
-   const back=kind==='back';
+   const back=kind==='back'||kind==='outer';
    const color=back?accent:arrow;
    return `<path data-edge="${from}_${to}" d="${linePath(p)}" fill="none" stroke="${color}" stroke-width="${back?1.8:1.5}" stroke-linejoin="round" marker-end="url(#${uid}${back?'ret':'arr'})"/>`;
  }).join('');
- const labels=g.edges.map(({label,pos:[x,y],kind})=>{
+ const labels=g.edges.map(({label,pos:[x,y],kind,from,to})=>{
   if(!label)return '';
   const vertical=kind==='back'||kind==='by',w=vertical?16:label.length*12+6,h=vertical?label.length*14+7:17;
-  const color=kind==='back'?accent:'#4c6473';
-  return `<g transform="translate(${x},${y})"><rect x="${-w/2}" y="${-h/2}" width="${w}" height="${h}" rx="4" fill="${bg}"/><text fill="${color}" text-anchor="middle" font-size="12" font-weight="550">${vertical?[...label].map((s,i)=>`<tspan x="0" y="${4+(i-(label.length-1)/2)*14}">${safe(s)}</tspan>`).join(''):`<tspan x="0" y="4">${safe(label)}</tspan>`}</text></g>`;
+  const color=kind==='back'||kind==='outer'?accent:'#4c6473';
+  return `<g data-label-edge="${from}_${to}" transform="translate(${x},${y})"><rect x="${-w/2}" y="${-h/2}" width="${w}" height="${h}" rx="4" fill="${bg}"/><text fill="${color}" text-anchor="middle" font-size="12" font-weight="550">${vertical?[...label].map((s,i)=>`<tspan x="0" y="${4+(i-(label.length-1)/2)*14}">${safe(s)}</tspan>`).join(''):`<tspan x="0" y="4">${safe(label)}</tspan>`}</text></g>`;
  }).join('');
  const notes=g.notes.map(({x,y,lines})=>lines.map((line,i)=>`<text x="${x}" y="${y+4+(i-(lines.length-1)/2)*17}" text-anchor="middle" font-size="12.4" fill="#5b7181">${line}</text>`).join('')).join('');
  const blocks=g.nodes.map(n=>{
    const decision=n.type==='g',end=n.type==='e',model=n.type==='m';
-   const fill=decision?'#fff5df':end?ink:model?'#f1ebff':'white',edge=decision?'#dbab60':end?ink:model?'#af96de':'#b7c9d4',fg=end?'#fff':model?'#52318c':decision?'#784709':ink;
-   const icon=decision?'<path d="M-65 -6.7L-58 0L-65 6.7L-72 0Z" fill="#fffaf0" stroke="#ac670f" stroke-width="1.7"/>':model?'<path d="M-65 -9Q-63 -2 -56 0Q-63 2 -65 9Q-67 2 -74 0Q-67 -2 -65 -9" fill="#794fc0"/>':end?'<rect x="-68" y="-4" width="8" height="8" fill="#eefaff" rx="1.5"/>':`<text x="-65" y="4" font-size="11.8" text-anchor="middle" font-family="Consolas,monospace" fill="#617c8e">${index(n.i)}</text>`;
-   return `<g class="node" id="${g.id}-${n.id}" transform="translate(${n.x},${n.y})" tabindex="0" role="button" aria-label="${safe(g.name)} · ${kinds[n.type]} · ${n.title}" aria-haspopup="dialog"><title>${n.title} · ${safe(n.input)} → ${safe(n.output)}</title><rect class="frame" width="166" height="38" x="-83" y="-19" rx="${end?19:8}" fill="${fill}" stroke="${edge}" stroke-width="1.2"/>${icon}<text x="10" y="5.35" font-size="${n.title.length>8?14:15.25}" text-anchor="middle" font-weight="${n.type==='a'?520:630}" fill="${fg}">${n.title}</text></g>`;
+   const {fill,ink:fg}=palette(n), edge=end?'#34495e':fg;
+   const mark=n.rank===4?n.groups[0].key:n.rank;
+   const shape=decision?'<path d="M-65 -14L-51 0L-65 14L-79 0Z"/>':'<rect x="-76" y="-11" width="22" height="22" rx="'+(end?11:5)+'"/>';
+   const icon=`<g fill="${end?'#fff':fg}">${shape}</g><text x="-65" y="4.6" font-size="13" text-anchor="middle" font-family="Consolas,monospace" font-weight="700" fill="${end?'#34495e':'white'}">${mark}</text>`;
+   const caption=n.groups.map(a=>a.name).join(' / ')||'本图单列';
+   return `<g class="node" data-scope="${n.scope}" id="${g.id}-${n.id}" transform="translate(${n.x},${n.y})" tabindex="0" role="button" aria-label="${safe(g.name)} · ${kinds[n.type]} · ${n.title} · ${caption}" aria-haspopup="dialog"><title>${caption} · ${n.title} · ${safe(n.input)} → ${safe(n.output)}</title><rect class="frame" style="--edge:${edge}" width="166" height="38" x="-83" y="-19" rx="${end?19:8}" fill="${fill}" stroke="${edge}" stroke-opacity="${n.rank===4?.7:.46}" stroke-width="1.35"${n.scope==='some'?' stroke-dasharray="5 3"':''}/>${icon}<text x="12" y="5.45" font-size="${n.title.length>8?14:n.title.length>7?15.5:16.4}" text-anchor="middle" font-weight="${decision||model||end?680:550}" fill="${fg}">${n.title}</text></g>`;
  }).join('');
- return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 452 1304" width="452" height="1304" class="chart" font-family="${font}" role="group" aria-label="${safe(g.name)} 原子流程图"><defs>${marker('arr',arrow)}${marker('ret',accent)}<pattern id="${uid}grid" width="15.5" height="15.5" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r=".78" fill="#dde5ea"/></pattern></defs><rect width="452" height="1304" fill="${bg}"/><rect width="452" height="1304" fill="url(#${uid}grid)"/>${wires}${notes}${labels}${blocks}</svg>`;
+ return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 452 1428" width="452" height="1428" class="chart" font-family="${font}" role="group" aria-label="${safe(g.name)} 原子流程图"><defs>${marker('arr',arrow)}${marker('ret',accent)}<pattern id="${uid}grid" width="15.5" height="15.5" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r=".78" fill="#dde5ea"/></pattern></defs><rect width="452" height="1428" fill="${bg}"/><rect width="452" height="1428" fill="url(#${uid}grid)"/>${wires}${notes}${labels}${blocks}</svg>`;
 }
 
 const icon=(body)=>`<svg viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">${body}</svg>`;
 const download=icon('<path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/>');
 const closeIcon=icon('<path d="m6 6 12 12M6 18 18 6"/>');
-const cross=[['先由谁选步','本地按写入状态、委托变化和上次结果选步。需要新提案时才调用模型。','步前插件决定哪些消息进入本步，模型再给出内容和工具调用。','运行时决定输入进入哪一轮，模型在该轮内声明工具调用。'],
- ['何时动手','提案符合状态约束后执行。写入之前保存意图，回执不明时先查文件。','正常生成结束，先保存助手消息，再提取调用。并发执行仍按声明顺序提交。','部分只读调用可与生成重叠。流结束后按调用编号去重，再执行余项。'],
- ['要读两个文件','可先按本地索引读取源码。若模型指定文件，一次 read 可列出最多四个文件编号。','假设助手声明两次读取，消息成形后才交给调度器。允许并发时可重叠读取，按声明顺序提交。','假设助手声明两次读取，第一项符合条件时可在第二项还在生成时启动。流结束后按编号核对。'],
- ['如何利用反馈','公开验收失败会返回证据。附加差异还要有否决依据，并用正常对照复现。','工具结果进入会话，补充上下文进入下一步队列。后续步骤可用这些信息。','结果进入请求历史，消息片段单独保存。工具批次完成后可接收用户引导。'],
- ['什么算结束','提交要求本段检查通过且版本仍有效。预算耗尽会停止，但不产生通过回执。','本步发出结束信号后，还要检查新增输入及停止钩子。下一轮可继续。','工具可以要求结束。普通文字回复保存后，仍检查引导及停止钩子。']];
+const cross=[['谁选下一步','本地先查写入状态、委托与回执，需要新提案才请求模型。','步前插件处理输入，模型给出内容与工具调用。','运行时安排输入进入哪一轮，模型在该轮中声明工具调用。','当前轮在每次采样前接纳队列输入，再由模型决定生成哪些项。'],
+ ['何时动手','本地动作或模型提案通过操作约束后执行。写入前记录意图。','正常流结束后先保存助手消息，再提取调用并按组调度。','部分只读调用可与生成重叠，流结束后执行剩余调用。','单个输出项完成即可启动任务，取得共享或独占执行锁后才派发。'],
+ ['如何回到循环','查询回执返回本地选步。验收失败会带证据返回，附加差异需要证明违规。','按调用顺序提交结果，补充上下文进入下一步队列。','按调用编号归并早期与常规结果，写入历史并接纳可用引导。','流结束后按序回填结果。需要续行且达到阈值时先压缩历史。'],
+ ['什么算结束','要提交须通过验收并复核版本。预算用尽只会停止。','检查步骤结束信号、引导消息与停止钩子，轮末再查下一轮队列。','工具可要求停止。普通回复仍须检查引导与停止钩子。','无续行需求才触发停止钩子。内层返回后常规任务还会再查输入。']];
 const chooseTab=(g,keep=false)=>{
  const before=document.querySelector('article.active')?.getBoundingClientRect().top;
  for(const t of list){
@@ -430,16 +671,17 @@ const chooseTab=(g,keep=false)=>{
 };
 function exportSVG(g){
  const copy=$(g.id).querySelector('svg.chart').cloneNode(true);
+ copy.querySelectorAll('.traced,.unused,.emphasis,.chosen,.faint').forEach(el=>el.classList.remove('traced','unused','emphasis','chosen','faint'));
  copy.querySelectorAll('[tabindex]').forEach(n=>{n.removeAttribute('tabindex');n.removeAttribute('role');n.removeAttribute('aria-haspopup')});
  const inside=copy.innerHTML;
- const title=`<rect width="452" height="1450" fill="#fff"/><rect width="452" height="5" fill="${g.tone}"/><text x="20" y="39" font-size="22" font-weight="700" fill="#1b3142">${g.name}</text><text x="20" y="61" fill="${g.tone}" font-size="12">${g.version}　·　主循环</text>`;
- const body=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 452 1450" width="904" height="2900" font-family="${font}"><title>${g.name} · 主循环</title>${title}<g transform="translate(0,78)">${inside}</g><text x="20" y="1411" fill="#465f6c" font-size="12">白底为程序动作　紫色为模型生成　菱形为条件分支</text><text x="20" y="1432" font-size="12" fill="#465f6c">彩色箭头返回循环　深色节点表示结束　·　CogniX</text></svg>`;
+ const title=`<rect width="452" height="1620" fill="#fff"/><rect width="452" height="5" fill="${g.tone}"/><text x="20" y="39" font-size="22" font-weight="700" fill="#1b3142">${g.name}</text><text x="20" y="61" fill="${g.tone}" font-size="12">${g.version}　·　主循环</text>`;
+ const body=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 452 1620" width="904" height="3240" font-family="${font}"><title>${g.name} · 主循环</title>${title}<g transform="translate(0,78)">${inside}</g><text x="20" y="1531" fill="#465f6c" font-size="12">字母同色为四方共有　数字为覆盖图数　菱形表示判断</text><text x="20" y="1553" fill="#465f6c" font-size="12">A 接收任务　B 构造请求　C 模型生成　D 提取调用　E 执行准入</text><text x="20" y="1575" fill="#465f6c" font-size="12">F 执行工具　G 回写结果　H 判断续行　I 结束本轮</text><text x="20" y="1597" font-size="12" fill="#465f6c">彩色箭头返回循环　1 仅表示本图单列　·　CogniX</text></svg>`;
  const a=document.createElement('a'),u=URL.createObjectURL(new Blob([body],{type:'image/svg+xml;charset=utf-8'}));
  a.href=u;a.download=g.id+'-agent-loop.svg';a.click();setTimeout(()=>URL.revokeObjectURL(u),3000);
 }
 const wide=matchMedia('(min-width:1041px)');
 const solo=()=>wide.matches&&document.body.classList.contains('single');
-const reset=document.createElement('button');reset.className='reset';reset.textContent='三图并排';$('tabs').append(reset);
+const reset=document.createElement('button');reset.className='reset';reset.textContent='四图并排';$('tabs').append(reset);
 function display(g,scroll=false){
  document.querySelector('.node.chosen')?.classList.remove('chosen');
  $('sheet').replaceChildren();$('inspector').replaceChildren();
@@ -447,11 +689,11 @@ function display(g,scroll=false){
  chooseTab(g||own);
  for(const t of list){
   const btn=$(t.id).querySelector('.zoom');
-  const label=g?'返回三图并排':'放大 '+t.name;
+  const label=g?'返回四图并排':'放大 '+t.name;
   A(btn,'aria-label',label);btn.title=label;btn.tabIndex=wide.matches?0:-1;
  }
- if(g&&wide.matches)show(g,g.by[{own:'local',deepseek:'batch',zcode:'early'}[g.id]]);
- if(scroll)window.scrollTo({top:Math.max(0,$('graphs').getBoundingClientRect().top+scrollY-(solo()?125:75)),behavior:'instant'});
+ if(g&&wide.matches)show(g,g.by[{own:'local',deepseek:'batch',zcode:'early',codex:'launch'}[g.id]]);
+ if(scroll)window.scrollTo({top:Math.max(0,$('graphs').getBoundingClientRect().top+scrollY-(wide.matches?shell.offsetHeight+(solo()?65:10):55)),behavior:'instant'});
 }
 function mode(g){
  history.replaceState(null,'',location.pathname+location.search+(g?'#'+g.id:''));
@@ -479,19 +721,103 @@ for(const g of list){
 }
 chooseTab(own);
 $('matrix').innerHTML=`<table><thead><tr><th>对照问题</th>${list.map(g=>`<th style="color:${g.tone}">${g.name}</th>`).join('')}</tr></thead><tbody>${cross.map(([q,...cells])=>`<tr><th scope="row">${q}</th>${cells.map((v,i)=>`<td data-label="${list[i].name}" style="--case:${list[i].tone}">${v}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
-const filters=[['*','完整流程'],['i','输入'],['m','模型请求'],['t','工具执行'],['f','反馈与停止']];
-for(const [k,label] of filters){
- const btn=document.createElement('button');btn.textContent=label;btn.dataset.lens=k;A(btn,'aria-pressed',k==='*');
- btn.onclick=()=>{
-  for(const b of $('lens').children)A(b,'aria-pressed',b===btn);
-  for(const g of list)for(const n of g.nodes){
-   const classes=$(g.id+'-'+n.id).classList;
-   classes.toggle('faint',k!=='*'&&n.focus!==k);
-   classes.toggle('emphasis',k!=='*'&&n.focus===k);
-  }
- };
- $('lens').append(btn);
+const cases=[
+ ['无需提案时可按索引直接读。模型指定文件时，一次读取最多可列出四个编号。回执返回本地选步。','local choose read receipt'],
+ ['假设模型声明两次读取。先收齐助手消息，再分组调度。可重叠读取，前项未就绪时后项不能先提交。','message extract group order commit'],
+ ['若第一项符合提前执行条件，它可以在第二项尚未生成时开始。收流后排除已完成项，按调用编号归并。','early pre exclude merge feedback'],
+ ['每完成一个调用项就能启动任务。是否并发取决于工具声明和执行锁。流结束后按入队顺序把结果交回历史。','extract launch lock drain feedback']
+];
+function nodeButton(g,id,css='jumpnode'){
+ return `<button class="${css}" data-which="${g.id}" data-step="${id}">${g.by[id].title}</button>`;
 }
+$('cases').innerHTML=list.map((g,i)=>`<div class="case" style="--tone:${g.tone}"><strong>${g.name}</strong><p>${cases[i][0]}</p><div>${cases[i][1].split(' ').map(id=>nodeButton(g,id,'trace')).join(' → ')}</div></div>`).join('');
+const headers='<thead><tr><th>原子职责</th>'+list.map(g=>`<th style="color:${g.tone}">${g.name}</th>`).join('')+'</tr></thead>';
+const chip=(a,cls='sample')=>`<button class="${cls}${a.key==='I'?' final':''}" style="--fg:${a.ink};--bg:${a.fill}" data-match="${a.key}" title="${a.note}"><b>${a.key}</b>${a.name}</button>`;
+const badge=k=>`<span class="marker ${k===1?'one':'part'}">${k}</span>`;
+const displayNames={walk:'读取示例',all:'四方共有',some:'部分共有',only:'仅此图可见'};
+const scopes=['all','some','only'];
+$('legend').innerHTML=shared.map(a=>chip(a,'key')).join('');
+$('sections').innerHTML=scopes.map(k=>`<button data-section="${k}">${displayNames[k]}</button>`).join('');
+function lookup(k){
+ for(const b of $('sections').children)A(b,'aria-pressed',b.dataset.section===k);
+ const row=(name,cols)=>'<tr><th scope="row">'+name+'</th>'+cols.map((v,i)=>`<td data-label="${list[i].name}" style="--case:${list[i].tone}">${v||'—'}</td>`).join('')+'</tr>';
+ const nodes=(members,i)=>members.map(n=>nodeButton(list[i],n.id)).join(' ');
+ let body;
+ if(k==='only'){
+  const phases={i:'输入',m:'模型请求',t:'工具执行',f:'反馈与停止'};
+  body=Object.entries(phases).map(([key,title])=>row(title,list.map((g,i)=>nodes(unmatched(g).filter(n=>n.focus===key),i)))).join('');
+ }else{
+  body=(k==='all'?shared:overlap).map(a=>row(a.count===4?chip(a):`<button data-match="${a.key}" title="${a.note}">${badge(a.count)}${a.name}</button>`,a.members.map(nodes))).join('');
+ }
+ $('lookup').innerHTML='<table>'+headers+'<tbody>'+body+'</tbody></table>';
+}
+lookup('all');
+const lens=$('lens');
+const filters=[['*','完整流程'],['all','四方共有'],['some',badge('2 / 3')+'部分共有'],['only',badge(1)+'仅此图可见'],['walk','读取示例']];
+lens.innerHTML=filters.map(([k,v])=>`<button data-lens="${k}">${v}</button>`).join('')+
+ '<select id="phase" aria-label="按流程环节高亮"><option value="*">按环节查看</option><option value="phase-i">输入</option><option value="phase-m">模型请求</option><option value="phase-t">工具执行</option><option value="phase-f">反馈与停止</option></select>';
+const shell=document.querySelector('.sticky');
+function measure(){document.documentElement.style.setProperty('--offset',shell.offsetHeight+'px')}
+new ResizeObserver(measure).observe(shell);
+const hints={walk:'跟着加粗箭头看一次读取怎样回到决策点。假设无需询问，ZCode 可提前读取，Codex 未到压缩线。下方用两个文件对比调度次序。',all:'同色同字母代表同一职责。字母是对照索引，实际次序、旁路和回路请沿箭头读。',some:'虚线框内的数字表示有几张图单列了相同职责。下方对照表可逐项选取。',only:'暖色 1 表示仅这张图把该动作单列。其他产品可能在工具内部、插件或未画路径承担同一职责。'};
+function applyFilter(k,go=false){
+ const a=byKey[k];
+ for(const b of lens.querySelectorAll('[data-lens]'))A(b,'aria-pressed',b.dataset.lens===k);
+ for(const b of $('legend').children)A(b,'aria-pressed',b.dataset.match===k);
+ $('phase').value=k.startsWith('phase-')?k:'*';
+ const hits=[];
+ for(const [i,g] of list.entries()){
+  for(const edge of $(g.id).querySelectorAll('[data-edge],[data-label-edge]')){
+   const used=g.arcs.has(edge.dataset.edge||edge.dataset.labelEdge);
+   edge.classList.toggle('traced',!!edge.dataset.edge&&k==='walk'&&used);
+   edge.classList.toggle('unused',k==='walk'&&!used);
+  }
+  for(const n of g.nodes){
+   const el=$(g.id+'-'+n.id),match=k==='walk'?g.walk.has(n.id):matches(n,k);
+   el.classList.toggle('faint',k!=='*'&&!match);
+   el.classList.toggle('emphasis',k!=='*'&&match);
+   if(match)hits.push(el);
+  }
+ }
+ const panel=$('matched');
+ panel.hidden=!(a||hints[k]);
+ panel.innerHTML=panel.hidden?'':`<button data-lens="*" aria-label="取消高亮">取消高亮 ×</button><strong>${a?a.name:displayNames[k]}</strong>${a?a.note:hints[k]}`+
+ (a?'<div class="choices">'+a.members.map((members,i)=>members.map(n=>`<button data-which="${list[i].id}" data-step="${n.id}">${list[i].short} · ${n.title}</button>`).join('')).join('')+'</div>':'');
+ if(a||scopes.includes(k))lookup(a?(a.count===4?'all':'some'):k);
+ measure();
+ if(go){
+  const targets=hits.filter(el=>el.getClientRects().length);
+  const first=Math.min(...targets.map(el=>el.getBoundingClientRect().top));
+  if(go==='top'&&wide.matches)window.scrollBy({top:$('graphs').getBoundingClientRect().top-shell.offsetHeight-10,behavior:'instant'});
+  else if(a&&wide.matches&&Number.isFinite(first))window.scrollBy({top:first-shell.offsetHeight-(solo()?145:100),behavior:'instant'});
+  else if(!wide.matches)$(a?'matched':'graphs').scrollIntoView({block:'start',behavior:'instant'});
+ }
+}
+$('phase').onchange=()=>applyFilter($('phase').value);
+$('see').onclick=()=>window.scrollBy({top:$('catalog').getBoundingClientRect().top-(wide.matches?shell.offsetHeight+(solo()?70:10):56),behavior:'instant'});
+document.addEventListener('click',ev=>{
+ const b=ev.target.closest('button');
+ if(!b)return;
+ const {section,lens,match,which,step}=b.dataset;
+ if(section)lookup(section);
+ if(lens){
+  if(lens==='walk'&&solo())mode(null);
+  applyFilter(lens,lens==='walk'?'top':lens!=='*'&&!wide.matches);
+ }
+ if(match){
+  if(dialog.open)dialog.close();
+  if(solo())mode(null);
+  applyFilter(b.getAttribute('aria-pressed')==='true'?'*':match,true);
+ }
+ if(which){
+  const g=list.find(g=>g.id===which);
+  if(solo()&&!$(g.id).classList.contains('active'))mode(g);
+  if(!wide.matches)chooseTab(g);
+  $(g.id+'-'+step).scrollIntoView({block:'center',behavior:'instant'});
+  show(g,g.by[step]);
+ }
+});
+applyFilter('*');
 const dialog=$('detail');
 let current=null;
 function links(g,n){
@@ -508,9 +834,13 @@ function begin(g,label,inner,inline=false){
  sheet.style.setProperty('--tint',g.tint);
  sheet.innerHTML=`<div class="stamp"><span>${label}</span><button class="close" aria-label="关闭">${closeIcon}</button></div>`+inner;
  const close=sheet.querySelector('.close');
- if(inline){close.setAttribute('aria-label','返回三图并排');close.onclick=()=>mode(null);sheet.scrollTop=0;return}
+ if(inline){close.setAttribute('aria-label','返回四图并排');close.onclick=()=>mode(null);sheet.scrollTop=0;return}
  close.onclick=()=>dialog.close();
  if(!dialog.open)dialog.showModal();dialog.scrollTop=0;close.focus({preventScroll:true});
+}
+function correspondence(g,n){
+ if(!n.groups.length)return '<div class="correspond">'+badge(1)+'<span>本图单列，未在其他三张主循环中直接对齐。</span></div>';
+ return n.groups.map(a=>`<div class="correspond"><button data-match="${a.key}">${a.count===4?a.key+' · ':badge(a.count)}${a.name} ↗</button><span>${a.members.map((m,i)=>m.length?list[i].short:'').filter(Boolean).join(' / ')}</span></div>`).join('');
 }
 function show(g,n){
  const inline=solo(),sheet=inline?$('inspector'):$('sheet');
@@ -521,23 +851,23 @@ function show(g,n){
   if(!found.length)return '';
   return `<div class="jump"><small>${label}</small>${found.map(e=>`<button data-target="${e[other]}">${e.label?e.label+' · ':''}${g.by[e[other]].title}</button>`).join('')}</div>`;
  };
- begin(g,g.name+'　/　'+g.code+index(n.i)+'　/　'+kinds[n.type],`<h2 id="${inline?'active-title':'title'}">${n.title}</h2><p>${n.desc}</p>
+ begin(g,g.name+'　/　节点 '+index(n.i)+'　/　'+kinds[n.type],`<h2 id="${inline?'active-title':'title'}">${n.title}</h2><p>${n.desc}</p>${correspondence(g,n)}
  <div class="io"><div><small>输入</small>${n.input}</div><div>→</div><div><small>输出</small>${n.output}</div></div>
  ${row('来自','to','from')}${row('去往','from','to')}
  <div class="linkrow"><small>源码 · ${g.commit.slice(0,8)}</small>${links(g,n)}</div>
- <div class="actions"><button class="outline" id="locate">在图中定位</button><button class="outline" id="compare">高亮同类环节</button></div>`,inline);
+ <div class="actions"><button class="outline" id="locate">在图中定位</button><button class="outline" id="compare">对齐同类环节</button></div>`,inline);
  for(const b of sheet.querySelectorAll('[data-target]'))b.onclick=()=>{show(g,g.by[b.dataset.target]);if(inline)current.scrollIntoView({block:'center'})};
  sheet.querySelector('#locate').onclick=()=>{if(!inline)dialog.close();chooseTab(g);current.scrollIntoView({block:'center'});current.focus({preventScroll:true})};
- sheet.querySelector('#compare').onclick=()=>{sheet.querySelector('#locate').click();document.querySelector('[data-lens="'+n.focus+'"]').click()};
+ sheet.querySelector('#compare').onclick=()=>{if(dialog.open)dialog.close();if(solo())mode(null);applyFilter(n.groups[0]?.key||'only',true);if(!n.groups.length)$(g.id+'-'+n.id).scrollIntoView({block:'center'})};
 }
 dialog.addEventListener('click',ev=>{if(ev.target===dialog)dialog.close()});
 dialog.onclose=()=>{if(!solo())current?.classList.remove('chosen')};
 $('print').onclick=()=>window.print();
-$('how').onclick=()=>begin(own,'CogniX　/　读图说明',`<div class="help"><h2 id="title">怎样对照三条循环</h2>
-<h3>从左上角出发</h3><p>顺着箭头读。框内编号用来找节点，执行顺序由箭头决定。彩色长线返回先前的决定点。并行分支可以重叠执行。</p>
+$('how').onclick=()=>begin(own,'CogniX　/　读图说明',`<div class="help"><h2 id="title">怎样对照四条循环</h2>
+<h3>从左上角出发</h3><p>顺着箭头读。A 到 I 标识四方共有的职责，执行顺序由箭头决定。彩色长线返回先前的决定点。并行分支可以重叠执行。</p>
 <h3>一个框承担一项可观察的职责</h3><p>例如“准备写入”“写入副本”“核对落盘”分别改变意图、文件和已知状态。模型内部是否做了计划或反思，调用记录无法拆分。图中以真实发生的提案、验证、反馈和再决策表示。</p>
-<h3>看同一类步骤</h3><p>用顶部按钮同时高亮三图中的同类动作。点节点查看输入、输出与相邻节点。键盘可用 Tab、回车和 Esc。点击图名旁的放大按钮进入单图模式，侧栏可沿着「来自」和「去往」逐步查看。窄屏可切换图名。</p>
-<h3>离线使用</h3><p>图表本身无需联网。源码链接指向三个固定提交，点击后访问 GitHub。可单独保存各图的矢量版，或打印整页三图。</p></div>`);
+<h3>怎样判定共有</h3><p>先核对节点的输入、输出和对下一步的作用，再按职责对齐。颜色表示四方都有该职责，例如准入都能放行或拒绝，具体依据各有差异。同一框可兼任多项职责，数字 2 或 3 取覆盖图数较大的对齐项。暖色 1 只表示本图单列，无法推断其他产品不具备。图中展示主循环和有代表性的条件路径，未穷举所有功能。</p><h3>看同一类步骤</h3><p>用顶部按钮同时高亮四图中的同类动作。点节点查看输入、输出与相邻节点。键盘可用 Tab、回车和 Esc。点击图名旁的放大按钮进入单图模式，侧栏可沿着「来自」和「去往」逐步查看。窄屏可切换图名。</p>
+<h3>离线使用</h3><p>图表本身无需联网。源码链接指向四个固定提交，点击后访问 GitHub。可单独保存各图的矢量版，或打印整页四图。</p></div>`);
 wide.addEventListener('change',()=>{if(dialog.open)dialog.close();init()});
 window.addEventListener('hashchange',init);
 init();

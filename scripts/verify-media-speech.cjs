@@ -176,6 +176,8 @@ async function verify() {
     if (visual) {
       await win.waitForTimeout(3900);
       await snapshot(app,win,'dictation-recording-dark');
+      // Capture the bar at normal zoom too. Locator screenshots use unscaled CSS coordinates.
+      await layout(app,win,{width:1240,height:820,theme:'dark'});
       await win.locator('#composer').screenshot({path:path.join(root,'build','qa-dictation-waveform.png')});
     }
     await win.locator('#dictationCancel').click();
